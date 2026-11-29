@@ -1954,7 +1954,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         return (src, p.end, p.speed * fast, at, p)
 
     # ---- 1.57.110: plain stretches through QtMultimedia (qt_media; measured in tools/bench_editor.py)
-    MEDIA_RATES = (0.25, 4.0)
+    MEDIA_RATE = 1.0                    # CI (windows): Media Foundation showed no picture of a ×4 stretch – tempo
+    #                                     and J/K/L spooling stay with ffmpeg, Qt plays at the file's own pace
 
     def _media_player(self):
         if self._mplayer is None and not self._media_off:
@@ -1967,7 +1968,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         return self._mplayer
 
     def _media_fits(self, seg) -> bool:
-        """A stretch Qt can play as the file is: no effect (tempo only), no short canvas, no zoom frame being edited,
+        """A stretch Qt can play as the file is: no effect, the file's own tempo, no short canvas, no zoom frame being edited,
         no music on A2 and no input card under it, and – with sound – the sources at their full volume (Qt plays the
         recording's track 1, the mix of all). Everything else goes the ffmpeg way, which knows all of it."""
         if self._media_off:
@@ -1975,7 +1976,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         part = seg_part(seg)
         if part is None or clipedit.has_effects(part) or self._short_view or self._zoom_edit is not None:
             return False
-        if not self.MEDIA_RATES[0] <= seg[2] <= self.MEDIA_RATES[1] or self._play_music(seg) is not None:
+        if abs(seg[2] - self.MEDIA_RATE) > 1e-6 or self._play_music(seg) is not None:
             return False
         spec = getattr(self, "_input_spec", None)
         if spec is not None and spec.on and self._input_has():

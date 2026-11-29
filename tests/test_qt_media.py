@@ -284,8 +284,8 @@ def test_a_stretch_with_an_effect_plays_the_ffmpeg_way_and_the_cut_goes_on_from_
 
 
 def test_what_qt_cannot_show_goes_the_ffmpeg_way(qapp, clip, tmp_path):
-    """Reverse, still, zoom, the short's canvas, music on A2, an input card, a sound mix below full volume and tempi
-    outside 0.25…4 stay with ffmpeg, which knows all of them."""
+    """Reverse, still, zoom, the short's canvas, music on A2, an input card, a sound mix below full volume and any
+    tempo but the file's own stay with ffmpeg, which knows all of them."""
     from types import SimpleNamespace
     from fogscout import clipedit
     win = _editor(clip, tmp_path)
@@ -296,9 +296,8 @@ def test_what_qt_cannot_show_goes_the_ffmpeg_way(qapp, clip, tmp_path):
             p = clipedit.Part(1.0, 3.0, **kw)
             return (p.start, p.end, p.speed, 0.0, p)
         assert win._media_fits(seg())
-        assert win._media_fits(seg(speed=2.0))
         for bad in (seg(reverse=True), seg(color=(0.1, 1.0, 1.0)), seg(zoom=((0, 0, 1, 1), (0, 0, .5, .5))),
-                    seg(speed=8.0)):
+                    seg(speed=2.0), seg(speed=0.5)):                         # CI windows: MF showed no ×4 picture
             assert not win._media_fits(bad), bad
         still = clipedit.Part(1.0, 1.0, hold=2.0)
         assert not win._media_fits((1.0, 1.0, 1.0, 0.0, still, 2.0))
@@ -405,16 +404,16 @@ def test_an_editor_opened_again_takes_the_strip_from_the_cache(qapp, clip, tmp_p
 
 
 def test_the_editor_cut_plays_through_when_seeks_land_late_and_positions_never_come(qapp, clip, tmp_path):
-    """CI (windows, Media Foundation): the jump to the next stretch lands late and positions come rarely – the
-    playback of [8–10 s, 0–4 s ×4] ran on the old position (playhead past the end) or showed nothing of the ×4
-    stretch. Here both are made so (seek 150 ms late, no positionChanged at all; [5–7 s, 0–4 s ×4] – the clip is
-    8 s): every stretch shows its pictures, in order, the playhead never passes the end, the clock ends each."""
+    """CI (windows, Media Foundation): the jump to the next stretch lands late, positions come rarely and a frame's
+    time is not the file's – the playback ran on the old position (playhead past the end) or showed nothing of a
+    stretch. Here all three are made so (seek 150 ms late, no positionChanged, frames without the file's time;
+    [5–7 s, 0–2 s] – the clip is 8 s): both stretches show pictures, in order, and the clock ends each in time."""
     from PySide6.QtCore import QTimer
     from fogscout import clipedit
     win = _editor(clip, tmp_path)
     try:
         _ready(qapp, win)
-        win.parts = [clipedit.Part(5.0, 7.0), clipedit.Part(0.0, 4.0, 4.0)]
+        win.parts = [clipedit.Part(5.0, 7.0), clipedit.Part(0.0, 2.0)]
         win.timeline.set_parts(win.parts)
         win._commit()
         win.goto(0.0)
@@ -448,6 +447,28 @@ def test_the_editor_cut_plays_through_when_seeks_land_late_and_positions_never_c
         assert _pump(qapp, lambda: not win.playing, 25)
         starts = [s for s, _p in seen]
         assert 5.0 in starts and 0.0 in starts and starts.index(5.0) < starts.index(0.0), starts[:5]
-        assert max(p for _s, p in seen) <= 3.05
+        assert max(p for _s, p in seen) <= 4.05 and win.pos == pytest.approx(4.0, abs=0.25)
     finally:
         win.close()
+
+
+def test_a_stretch_ends_on_time_even_without_any_picture_or_position(qapp, clip):
+    """CI (windows): a stretch whose pictures and positions never came was never "landed" and the playback hung –
+    the jump lands after SETTLE_S by a timer and the stretch ends by its length."""
+    from fogscout import qt_media
+    view = qt_media.MediaView(to_height=180)
+    ended = []
+    view.ended.connect(lambda: ended.append(time.perf_counter()))
+    try:
+        view.player.positionChanged.disconnect(view._moved)
+        view.sink.videoFrameChanged.disconnect(view._frame)
+        assert view.open(clip)
+        view.play(0.0)                                                       # the file loads first
+        assert _pump(qapp, lambda: view._landed is not None or view._pending is None and view.playing(), 10)
+        view.play(2.0, 2.6)
+        t0 = time.perf_counter()
+        assert _pump(qapp, lambda: ended, 5)
+        assert 0.5 <= ended[0] - t0 < 3.0                                    # 0.6 s after landing (≤ SETTLE_S)
+    finally:
+        view.release()
+        view.close()

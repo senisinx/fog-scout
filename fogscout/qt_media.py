@@ -101,6 +101,9 @@ class MediaView(QWidget):
         self._watch = QTimer(self)
         self._watch.setSingleShot(True)
         self._watch.timeout.connect(lambda: self.frames or self._fail("no picture"))
+        self._settle = QTimer(self)         # a jump lands after SETTLE_S at the latest – also without any picture
+        self._settle.setSingleShot(True)    # or position (CI windows: neither came for a ×4 stretch – it hung)
+        self._settle.timeout.connect(lambda: self._landed is None and self.playing() and self._land())
         self._stop_at = QTimer(self)        # the end of the stretch by the clock (its output length)
         self._stop_at.setSingleShot(True)
         self._stop_at.setTimerType(Qt.PreciseTimer)
@@ -131,6 +134,7 @@ class MediaView(QWidget):
         self._seek_at = time.monotonic()
         self._landed = None
         self._stop_at.stop()
+        self._settle.stop()
         self._done = False                  # ``ended`` once per play()
         self.frames = 0
         self._watch.start(int(FIRST_FRAME_S * 1000))
@@ -140,11 +144,13 @@ class MediaView(QWidget):
             return                                      # from 0; _status starts it at LoadedMedia
         self._pending = None
         self.player.setPosition(int(max(0.0, start) * 1000))
+        self._settle.start(int(SETTLE_S * 1000))
         self.player.play()
 
     def pause(self):
         self._watch.stop()
         self._stop_at.stop()
+        self._settle.stop()
         self._pending = None
         self._landed = None
         if self.player.playbackState() == self._mm.QMediaPlayer.PlaybackState.PlayingState:
@@ -167,6 +173,7 @@ class MediaView(QWidget):
         deleted): before the window closes and when the page is left."""
         self._watch.stop()
         self._stop_at.stop()
+        self._settle.stop()
         self._pending = None
         self._landed = None
         self.player.stop()
@@ -177,6 +184,7 @@ class MediaView(QWidget):
     def _land(self):
         """The jump counts as landed: the clock of the stretch starts, and its end is timed by its output length."""
         import time
+        self._settle.stop()
         self._landed = time.monotonic()
         self._seek_at = self._landed
         if self.until is not None:
@@ -235,6 +243,9 @@ class MediaView(QWidget):
         if status == st.LoadedMedia and self._pending is not None:
             start, self._pending = self._pending, None
             self.player.setPosition(int(start * 1000))
+            import time
+            self._seek_at = time.monotonic()
+            self._settle.start(int(SETTLE_S * 1000))
             self.player.play()
         elif status == st.EndOfMedia:
             if self.until is None or self._landed is not None:  # a late one from before a jump ends nothing
