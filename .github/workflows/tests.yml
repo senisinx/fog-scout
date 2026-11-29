@@ -76,3 +76,5 @@ jobs:
         env:
           PYTHONUNBUFFERED: "1"            # a crash at the very end must not swallow the summary
         run: python -X faulthandler -m pytest -q --timeout=900 tests
+      - name: Messwerte Wiedergabe (Media Foundation, nur Ausgabe – keine Grenze)
+        run: python -m pytest -q -s --timeout=300 tests/test_windows.py -k media_foundation

@@ -51,18 +51,31 @@ class MediaView(QWidget):
     position = Signal(float)
     ended = Signal()
     failed = Signal(str)
+    picture = Signal(float, object)         # 1.57.110: (seconds, QImage) with ``to_height`` – the editor's preview
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, to_height: int | None = None, fps_cap: float = 30.0):
+        """``to_height`` (1.57.110, the big editor): no picture of its own – each frame (at most ``fps_cap`` a
+        second) goes out as a QImage of that height through ``picture``, so the editor's preview draws it with its
+        censor boxes, drawings and crop frame on top (measured: ~9 ms per picture in the window's thread)."""
         super().__init__(parent)
         mm, mw = _modules()
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(0, 0, 0, 0)
-        self.video = mw.QVideoWidget(self)
-        lay.addWidget(self.video)
         self.player = mm.QMediaPlayer(self)
         self.audio = mm.QAudioOutput(self)
         self.player.setAudioOutput(self.audio)
-        self.player.setVideoOutput(self.video)
+        self.to_height = to_height
+        self._gap = 1.0 / max(1.0, float(fps_cap))
+        self._last_pic = 0.0
+        if to_height:
+            self.video = None
+            self.sink = mm.QVideoSink(self)
+            self.player.setVideoOutput(self.sink)
+        else:
+            lay = QVBoxLayout(self)
+            lay.setContentsMargins(0, 0, 0, 0)
+            self.video = mw.QVideoWidget(self)
+            lay.addWidget(self.video)
+            self.player.setVideoOutput(self.video)
+            self.sink = self.video.videoSink()
         self._mm = mm
         self.path = None
         self.until = None                   # s: playback stops here (None = the end of the file)
@@ -72,7 +85,7 @@ class MediaView(QWidget):
         self.player.positionChanged.connect(self._moved)
         self.player.mediaStatusChanged.connect(self._status)
         self.player.errorOccurred.connect(lambda _e, text: self._fail(text or "error"))
-        self.video.videoSink().videoFrameChanged.connect(self._frame)
+        self.sink.videoFrameChanged.connect(self._frame)
         self._watch = QTimer(self)
         self._watch.setSingleShot(True)
         self._watch.timeout.connect(lambda: self.frames or self._fail("no picture"))
@@ -87,10 +100,15 @@ class MediaView(QWidget):
             self.player.setSource(QUrl.fromLocalFile(os.path.abspath(path)))
         return True
 
+    def set_rate(self, rate: float):
+        """1.57.110: the clip's tempo (×0.5 … ×4, J/K/L) – Qt plays faster or slower, the sound with it."""
+        self.player.setPlaybackRate(max(0.1, float(rate or 1.0)))
+
     def play(self, start: float, until: float | None = None):
         if self._broken or self.path is None:
             return
         self.until = until
+        self._last_pic = 0.0
         self.frames = 0
         self._watch.start(int(FIRST_FRAME_S * 1000))
         st = self._mm.QMediaPlayer.MediaStatus
@@ -129,8 +147,22 @@ class MediaView(QWidget):
         self.path = None
 
     # ---- Qt's signals
-    def _frame(self, _frame):
+    def _frame(self, frame):
         self.frames += 1
+        if not self.to_height or self._pending is not None or not frame.isValid():
+            return
+        import time
+        now = time.monotonic()
+        if now - self._last_pic < self._gap * 0.9:              # at most fps_cap pictures a second to the preview
+            return
+        self._last_pic = now
+        img = frame.toImage()
+        if img.isNull():
+            return
+        if img.height() > self.to_height:
+            from PySide6.QtCore import Qt
+            img = img.scaledToHeight(self.to_height, Qt.SmoothTransformation)
+        self.picture.emit(self.player.position() / 1000.0, img)
 
     def _moved(self, ms):
         t = ms / 1000.0

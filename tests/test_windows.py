@@ -760,3 +760,36 @@ def test_the_player_decodes_with_media_foundation_and_never_loads_qts_ffmpeg(roo
     if not res["ok"]:
         pytest.skip(f"Media Foundation plays nothing here: {res['reason']}")
     assert res["first_ms"] is not None
+    # 1.57.110: a jump while paused – Qt (Media Foundation) against the editor's ffmpeg read; printed only, it
+    # decides whether the editor's scrubbing moves to Qt as well (on Linux both took ~270 ms)
+    import statistics
+    from PySide6.QtWidgets import QApplication
+    from fogscout import clipedit
+    view = qt_media.MediaView(to_height=540)
+    got = []
+    view.picture.connect(lambda t, img: got.append(time.perf_counter()))
+    view.set_sound(False)
+    view.open(video)
+    view.play(0.0)
+    end = time.perf_counter() + 5
+    while time.perf_counter() < end and len(got) < 3:
+        QApplication.processEvents()
+    view.pause()
+    qt_ms, ff_ms = [], []
+    for k in range(5):
+        at = 0.37 + k * 0.51
+        n, t0 = len(got), time.perf_counter()
+        view.player.setPosition(int(at * 1000))
+        end = t0 + 3
+        while time.perf_counter() < end and len(got) <= n:
+            QApplication.processEvents()
+        if len(got) > n:
+            qt_ms.append((got[n] - t0) * 1000)
+        t0 = time.perf_counter()
+        clipedit.frame_at(video, at, clipedit.PREVIEW_H, ffmpeg=ff)
+        ff_ms.append((time.perf_counter() - t0) * 1000)
+    view.release()
+    view.close()
+    print("paused jump → picture, median ms: Qt", statistics.median(qt_ms) if qt_ms else None,
+          "· ffmpeg", round(statistics.median(ff_ms)))
+    assert qt_media.qt_ffmpeg_loaded() == []

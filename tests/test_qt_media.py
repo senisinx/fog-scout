@@ -186,3 +186,189 @@ def test_the_media_module_uses_only_local_file_urls():
                 assert not node.args, ast.dump(node)
             if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id == "QUrl":
                 assert f.attr == "fromLocalFile", f.attr
+
+
+# ---- 1.57.110: the big editor plays plain stretches through QtMultimedia
+def _editor(clip, tmp_path, **kw):
+    from fogscout import qt_editor
+    win = qt_editor.EditorWindow(clip, kw.pop("marks", []), str(tmp_path / "Clips"), sound=False, **kw)
+    win.resize(1200, 800)
+    win.show()
+    return win
+
+
+def _ready(app, win):
+    assert _pump(app, lambda: win.preview._img is not None and (win.loading is None or win.loading.finished)
+                 and win._pstate != "loading", 30)
+
+
+def test_the_editor_plays_a_plain_stretch_through_qtmultimedia_into_its_own_preview(qapp, clip, tmp_path):
+    """No ffmpeg player: Qt's pictures go into the editor's preview (censor boxes and drawings stay on top), the
+    playhead follows in output time, the end of the cut ends the playback; closing lets go of the file."""
+    from fogscout import clipedit
+    win = _editor(clip, tmp_path)
+    try:
+        _ready(qapp, win)
+        win.parts = [clipedit.Part(1.0, 2.5)]
+        win.timeline.set_parts(win.parts)
+        win._commit()
+        win.goto(0.0)
+        shown = []
+        real = win.preview.set_frame
+        win.preview.set_frame = lambda img: (shown.append(img), real(img))
+        win.toggle_play()
+        assert win.playing and win._mseg and win.player is None and win._mplayer is not None
+        assert _pump(qapp, lambda: len(shown) >= 3 and win.pos > 0.2)
+        from PySide6.QtGui import QImage
+        assert isinstance(shown[0], QImage) and shown[0].height() <= clipedit.PREVIEW_H
+        assert _pump(qapp, lambda: not win.playing, 10)
+        assert win.pos == pytest.approx(win.timeline.total(), abs=0.25) and not win._mseg
+        m = win._mplayer
+    finally:
+        win.close()
+    assert m.path is None                                                    # the file was let go
+
+
+def test_a_stretch_with_an_effect_plays_the_ffmpeg_way_and_the_cut_goes_on_from_one_to_the_other(qapp, clip, tmp_path):
+    """Clip 1 plain (Qt), clip 2 with colour (ffmpeg, its filters): the playback hands over between them."""
+    from fogscout import clipedit
+    win = _editor(clip, tmp_path)
+    try:
+        _ready(qapp, win)
+        win.parts = [clipedit.Part(1.0, 1.8), clipedit.Part(4.0, 4.8, color=(0.1, 1.2, 1.0))]
+        win.timeline.set_parts(win.parts)
+        win._commit()
+        win.goto(0.0)
+        ways = []
+        orig = win._played_at
+
+        def spy(t):
+            orig(t)
+            ways.append("qt" if win._mseg else "ffmpeg")
+        win._played_at = spy
+        win.toggle_play()
+        assert _pump(qapp, lambda: not win.playing, 15)
+        assert "qt" in ways and "ffmpeg" in ways and ways.index("qt") < ways.index("ffmpeg")
+    finally:
+        win.close()
+
+
+def test_what_qt_cannot_show_goes_the_ffmpeg_way(qapp, clip, tmp_path):
+    """Reverse, still, zoom, the short's canvas, music on A2, an input card, a sound mix below full volume and tempi
+    outside 0.25…4 stay with ffmpeg, which knows all of them."""
+    from types import SimpleNamespace
+    from fogscout import clipedit
+    win = _editor(clip, tmp_path)
+    try:
+        _ready(qapp, win)
+
+        def seg(**kw):
+            p = clipedit.Part(1.0, 3.0, **kw)
+            return (p.start, p.end, p.speed, 0.0, p)
+        assert win._media_fits(seg())
+        assert win._media_fits(seg(speed=2.0))
+        for bad in (seg(reverse=True), seg(color=(0.1, 1.0, 1.0)), seg(zoom=((0, 0, 1, 1), (0, 0, .5, .5))),
+                    seg(speed=8.0)):
+            assert not win._media_fits(bad), bad
+        still = clipedit.Part(1.0, 1.0, hold=2.0)
+        assert not win._media_fits((1.0, 1.0, 1.0, 0.0, still, 2.0))
+        win._short_view = True
+        assert not win._media_fits(seg())
+        win._short_view = False
+        win._play_music = lambda s: ("spec", 0.0, 2.0, 2.0)
+        assert not win._media_fits(seg())
+        del win._play_music
+        win._input_spec, win._input_has = SimpleNamespace(on=True), lambda: True
+        assert not win._media_fits(seg())
+        win._input_spec = None
+        win._sound_wanted = lambda: True
+        win.mix = lambda: {"game": 1.0, "discord": 0.5}
+        assert not win._media_fits(seg())
+        win.mix = lambda: {"game": 1.0, "discord": 1.0}
+        assert win._media_fits(seg())
+    finally:
+        win.close()
+
+
+def test_a_file_qt_cannot_play_hands_the_editor_to_ffmpeg_from_the_playhead(qapp, clip, tmp_path):
+    from fogscout import clipedit
+    win = _editor(clip, tmp_path)
+    try:
+        _ready(qapp, win)
+        win.parts = [clipedit.Part(0.0, 6.0)]
+        win.timeline.set_parts(win.parts)
+        win._commit()
+        win.goto(1.0)
+        win.toggle_play()
+        assert _pump(qapp, lambda: win._mplayer.frames > 0 and win.pos > 1.1)
+        win._mplayer._fail("no decoder")
+        assert win._media_off and win._mplayer is None
+        assert win.playing and win.player is not None and win._seg[0] >= 1.0   # ffmpeg from where it was
+    finally:
+        win.close()
+
+
+# ---- 1.57.110: the strip of an earlier opening (cache/analysis)
+def test_the_strip_is_kept_and_comes_back_only_for_the_same_file(tmp_path):
+    from PIL import Image
+    from fogscout import clipedit
+    video = tmp_path / "round.mkv"
+    video.write_bytes(b"x" * 5000)
+    cache = str(tmp_path / "cache" / "analysis")
+    pics = {i: Image.new("RGB", (192, 108), (i * 10, 50, 90)) for i in range(4)}
+    clipedit.strip_keep(cache, str(video), 4, {0: pics[0]}, None)          # incomplete: not kept
+    assert clipedit.strip_cached(cache, str(video), 4) is None
+    clipedit.strip_keep(cache, str(video), 4, pics, (0.1, 0.0, 0.8, 1.0))
+    got, box = clipedit.strip_cached(cache, str(video), 4)
+    assert sorted(got) == [0, 1, 2, 3] and got[2].size == (192, 108) and box == pytest.approx((0.1, 0.0, 0.8, 1.0))
+    assert abs(got[3].getpixel((5, 5))[0] - 30) <= 4                        # the picture, through JPEG
+    assert clipedit.strip_cached(cache, str(video), 5) is None              # another strip length
+    os.utime(video, ns=(1, 1))                                             # the recording changed
+    assert clipedit.strip_cached(cache, str(video), 4) is None
+
+
+def test_a_broken_or_foreign_strip_entry_is_not_used(tmp_path):
+    import base64
+    import json
+    from fogscout import clipedit
+    video = tmp_path / "round.mkv"
+    video.write_bytes(b"y" * 5000)
+    cache = str(tmp_path / "cache" / "analysis")
+    os.makedirs(cache)
+    file = clipedit._analysis_file(cache, str(video), "strip", f"2|{clipedit.THUMB_SRC_H}")
+    with open(file, "w", encoding="utf-8") as fh:
+        fh.write("{not json")
+    assert clipedit.strip_cached(cache, str(video), 2) is None and not os.path.exists(file)   # removed
+    png = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * 40).decode()
+    with open(file, "w", encoding="utf-8") as fh:
+        json.dump({"thumbs": [png, png], "box": None}, fh)
+    assert clipedit.strip_cached(cache, str(video), 2) is None               # only JPEGs it wrote itself
+    with open(file, "w", encoding="utf-8") as fh:
+        json.dump({"thumbs": ["a", "b"], "box": [0, 0, 2, 1]}, fh)            # a box outside 0…1
+    assert clipedit.strip_cached(cache, str(video), 2) is None
+
+
+def test_an_editor_opened_again_takes_the_strip_from_the_cache(qapp, clip, tmp_path, monkeypatch):
+    """1.57.110 (measured ~0.9 s at every opening): the second editor on the same recording reads no strip picture
+    with ffmpeg – they come from cache/analysis, as many as before."""
+    from fogscout import clipedit
+    cache = str(tmp_path / "cache" / "analysis")
+    first = _editor(clip, tmp_path, analysis_dir=cache)
+    try:
+        _ready(qapp, first)
+        assert _pump(qapp, lambda: len(first.timeline.thumbs) >= first.timeline.n_thumbs)
+        assert _pump(qapp, lambda: any(n.startswith("strip-") for n in os.listdir(cache)) if os.path.isdir(cache)
+                     else False)
+        n = len(first.timeline.thumbs)
+    finally:
+        first.close()
+
+    def no_ffmpeg(*_a, **_k):
+        raise AssertionError("strip read again")
+    monkeypatch.setattr(clipedit, "thumb_strip", no_ffmpeg)
+    again = _editor(clip, tmp_path, analysis_dir=cache)
+    try:
+        assert _pump(qapp, lambda: len(again.timeline.thumbs) >= n)
+        assert again._load_state["thumbs"] >= n
+    finally:
+        again.close()

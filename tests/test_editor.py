@@ -995,6 +995,7 @@ def test_the_sound_plays_in_pieces_on_one_clock_and_leaves_no_wav(qapp, clip, tm
     monkeypatch.setitem(sys.modules, "winsound", types.SimpleNamespace(
         PlaySound=play, SND_FILENAME=1, SND_ASYNC=2, SND_NODEFAULT=4, SND_PURGE=8))
     win = _window(qapp, clip, tmp_path)
+    win._media_off = True               # 1.57.110: the ffmpeg way (stretches with effects/music still take it)
     try:
         win.parts = [clipedit.Part(2.0, 6.0)]
         win.timeline.set_parts(win.parts)
