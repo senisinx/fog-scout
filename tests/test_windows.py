@@ -790,6 +790,6 @@ def test_the_player_decodes_with_media_foundation_and_never_loads_qts_ffmpeg(roo
         ff_ms.append((time.perf_counter() - t0) * 1000)
     view.release()
     view.close()
-    print("paused jump → picture, median ms: Qt", statistics.median(qt_ms) if qt_ms else None,
-          "· ffmpeg", round(statistics.median(ff_ms)))
+    print("paused jump -> picture, median ms: Qt", statistics.median(qt_ms) if qt_ms else None,   # ASCII: cp1252 console
+          "| ffmpeg", round(statistics.median(ff_ms)))
     assert qt_media.qt_ffmpeg_loaded() == []
