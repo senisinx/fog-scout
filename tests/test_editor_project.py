@@ -490,3 +490,30 @@ def test_the_library_reads_the_project_heads_in_a_thread(tmp_path, monkeypatch):
     qt_editor.EditorWindow._fill_library(s)
     assert done.wait(10)
     assert threads == ["library-scan"] and got == [set()] and shown and item.project is False
+
+
+def test_a_waiting_quit_is_dropped_with_its_test(app_root, clip, tmp_path, monkeypatch):
+    """1.57.110 (CI): a quit that waits for an unsaved editor is remembered in DEFERRED and _secure_drop ends it –
+    its timer then never quits the App later (tests/conftest.py drops every one after its test)."""
+    from fogscout import app_recordings
+    from fogscout.app import App
+    gate, reg = _held(monkeypatch)
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    win = None
+    try:
+        qapp = app.root.qapp
+        win = _app_editor(app, clip, tmp_path)
+        _cut(win)
+        app.quit()
+        assert app in app_recordings.DEFERRED and app._secure_job is not None and not app._quitting
+        app._secure_drop()
+        assert app not in app_recordings.DEFERRED and app._secure_job is None and app._secure_then is None
+        gate.set()
+        _pump(qapp, lambda: False, 0.5)                               # secured now – but nothing quits by itself
+        assert not app._quitting
+    finally:
+        gate.set()
+        if win is not None and not app._quitting:
+            win._closing_asked = True
+            win.close()
+        app.quit()

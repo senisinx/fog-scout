@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QButtonGroup, QCh
                                QToolButton, QVBoxLayout, QWidget)
 
 from . import annotate, clipedit, hudnames, imageedit, launch, medialib, obsrec, project, qt_icons, qt_theme, sequence
-from . import textfind
+from . import qt_media, textfind
 from .i18n import N_, _
 from .editorclaude import ClaudeMixin
 from .editorinputs import InputMixin
@@ -365,6 +365,9 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._moments_init()                # 1.39.2: moments, idle, loading screen (editormoments)
         self._short_view = False            # 1.20: the preview shows the composed short
         self._crop_saved = (None, None, False)
+        self._mplayer = None                # 1.57.110: QtMultimedia for the plain stretches (qt_media) …
+        self._mseg = False                  # … playing the stretch self._seg right now
+        self._media_off = not qt_media.available()   # … or not at all (missing, or a file it could not play)
         super().__init__(path, marks, clips_dir, mode, sound, flags=Qt.Window, **kw)
         self.resize(1480, 900)
         self.setMinimumSize(MIN_W, MIN_H)
@@ -1949,6 +1952,108 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         if p.reverse:                                   # backwards: the source up to here, played from its end
             return (p.start, src, p.speed * fast, at, p)
         return (src, p.end, p.speed * fast, at, p)
+
+    # ---- 1.57.110: plain stretches through QtMultimedia (qt_media; measured in tools/bench_editor.py)
+    MEDIA_RATE = 1.0                    # CI (windows): Media Foundation showed no picture of a ×4 stretch – tempo
+    #                                     and J/K/L spooling stay with ffmpeg, Qt plays at the file's own pace
+
+    def _media_player(self):
+        if self._mplayer is None and not self._media_off:
+            m = qt_media.MediaView(self, to_height=clipedit.PREVIEW_H, fps_cap=clipedit.FPS_CAP)
+            m.hide()                                         # only its sound and its pictures: the preview draws them
+            m.picture.connect(self._media_picture)
+            m.position.connect(self._media_position)            # also without a picture: the end of each stretch
+            m.ended.connect(self._media_seg_end)
+            m.failed.connect(self._media_failed)
+            self._mplayer = m
+        return self._mplayer
+
+    def _media_fits(self, seg) -> bool:
+        """A stretch Qt can play as the file is: no effect, the file's own tempo, no short canvas, no zoom frame being edited,
+        no music on A2 and no input card under it, and – with sound – the sources at their full volume (Qt plays the
+        recording's track 1, the mix of all). Everything else goes the ffmpeg way, which knows all of it."""
+        if self._media_off:
+            return False
+        part = seg_part(seg)
+        if part is None or clipedit.has_effects(part) or self._short_view or self._zoom_edit is not None:
+            return False
+        if abs(seg[2] - self.MEDIA_RATE) > 1e-6 or self._play_music(seg) is not None:
+            return False
+        spec = getattr(self, "_input_spec", None)
+        if spec is not None and spec.on and self._input_has():
+            return False
+        if self._sound_wanted():
+            mix = self.mix()
+            if mix and any(abs(v - 1.0) > 1e-6 for v in mix.values()):
+                return False
+        return os.path.isfile(self._src_path(part)) and self._media_player() is not None
+
+    def _next_segment(self):
+        if self._queue and self._media_fits(self._queue[0]):
+            self._seg = seg = self._queue.pop(0)
+            start, end, speed = seg[:3]
+            m = self._mplayer
+            if not m.open(self._src_path(seg_part(seg))):
+                self._queue.insert(0, seg)
+                self._media_off = True
+                return super()._next_segment()
+            m.set_sound(self._sound_wanted(), self._volume)
+            m.set_rate(speed)
+            self._mseg = True
+            m.play(start, end)
+            return
+        self._media_pause()
+        super()._next_segment()
+
+    def _media_picture(self, t, img):
+        if not (self.playing and self._mseg and self._seg is not None):
+            return
+        self._played_at(t)
+        self.preview.set_now(t, getattr(seg_part(self._seg), "src", 0))
+        self._show_pos()
+        self.preview.set_frame(img)
+
+    def _media_position(self, t):
+        if self.playing and self._mseg and self._seg is not None:
+            self._played_at(t)
+            self._show_pos()
+
+    def _media_seg_end(self):
+        if not (self.playing and self._mseg):
+            return
+        self._mseg = False
+        if self._queue:
+            self._next_segment()
+        else:
+            self._finish_playing()
+
+    def _media_pause(self):
+        self._mseg = False
+        if self._mplayer is not None:
+            self._mplayer.pause()
+
+    def _media_failed(self, _reason):
+        """Qt cannot play this file: the ffmpeg way for this window, from where the playhead is."""
+        m, self._mplayer, self._media_off = self._mplayer, None, True
+        was = self.playing and self._mseg
+        self._mseg = False
+        if m is not None:
+            m.release()
+            m.deleteLater()
+        if was:
+            back, fast = self._play_to, getattr(self, "_shuttle", 1.0)
+            self._stop_player()
+            self._play_to, self._shuttle = back, fast
+            self.toggle_play()
+
+    def _stop_player(self):
+        self._media_pause()
+        super()._stop_player()
+
+    def _release(self):
+        if self._mplayer is not None:                        # the file is let go before the window goes
+            self._mplayer.release()
+        super()._release()
 
     def _played_at(self, t):
         if self._seg is None:

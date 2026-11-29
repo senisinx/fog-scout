@@ -47,7 +47,8 @@ jobs:
         run: python -m pyflakes fogscout tests tools
       - name: pytest
         # 1.50.4: in parallel on every core (pytest-xdist); Windows stays serial (native windows, hotkeys)
-        run: python -m pytest -q --timeout=900 -n auto tests
+        # 1.57.110: a hung test dumps its stack and names itself (300 s, a thread) – the job's 15 min cut it off silently
+        run: python -m pytest -q --timeout=300 --timeout-method=thread -n auto tests
 
   windows:
     name: ${{ matrix.python == '3.12' && 'windows' || format('windows ({0})', matrix.python) }}
@@ -76,3 +77,5 @@ jobs:
         env:
           PYTHONUNBUFFERED: "1"            # a crash at the very end must not swallow the summary
         run: python -X faulthandler -m pytest -q --timeout=900 tests
+      - name: Messwerte Wiedergabe (Media Foundation, nur Ausgabe – keine Grenze)
+        run: python -m pytest -q -s --timeout=300 tests/test_windows.py -k media_foundation

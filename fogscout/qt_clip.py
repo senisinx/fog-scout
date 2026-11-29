@@ -1773,6 +1773,19 @@ class ClipBase(QWidget):
 
     def _thumb_loop(self):
         times = clipedit.thumb_times(self.info.duration, self.timeline.n_thumbs)
+        n = len(times)
+        kept = clipedit.strip_cached(self._analysis_dir, self.path, n)     # 1.57.110: the strip of an earlier opening
+        if kept is not None:
+            pics, box = kept
+            for i in range(n):
+                if self._closed:
+                    return
+                self.bridge.thumb.emit(i, pics[i])
+            if box is not None and not self._closed:
+                self.bridge.content.emit(box)
+            if not self._closed:
+                self.bridge.strip_done.emit()
+            return
         got = {}                                     # 1.7.1: one ffmpeg run for the whole strip (key frames only)
         for i, img in clipedit.thumb_strip(self.path, times, clipedit.THUMB_SRC_H, self.info, self.ffmpeg,
                                            stop=lambda: self._closed):
@@ -1787,22 +1800,24 @@ class ClipBase(QWidget):
             if img is not None and not self._closed:
                 got[i] = img
                 self.bridge.thumb.emit(i, img)
-        self._find_content(times, got)
+        box = self._find_content(times, got)
         if not self._closed:
             self.bridge.strip_done.emit()
+            clipedit.strip_keep(self._analysis_dir, self.path, n, got, box)
 
     def _find_content(self, times, got):
         """1.12.6 (thread, PIL only): black borders from the strip's pictures, the edges on one sharper picture –
         the strip picture with the most game in it, fetched again at preview size (key frame, ~40 ms)."""
         box = clipedit.content_box(got.values())
         if box is None or self._closed:
-            return
+            return None
         best = max(got, key=lambda i: sum(got[i].convert("L").point(lambda v: v > clipedit.CONTENT_DARK and 255)
                                           .histogram()[255:]))
         sharp = clipedit.frame_at(self.path, times[best], clipedit.PREVIEW_H, self.info, self.ffmpeg, keyframe=True)
         box = clipedit.refine_box(box, sharp)
         if not self._closed:
             self.bridge.content.emit(box)
+        return box
 
     # ---- loading screen (1.8.3)
     def _thumb_loaded(self, _i, _img):

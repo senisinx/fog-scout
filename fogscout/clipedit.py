@@ -391,6 +391,55 @@ def thumb_strip(path: str, times: list, height: int = THUMB_H, info: Info | None
                 yield jobs[fut], img
 
 
+STRIP_JPEG_Q = 82                # 1.57.110: quality of the strip pictures kept in cache/analysis
+
+
+def strip_cached(cache_dir, path: str, n: int, height: int = THUMB_SRC_H):
+    """1.57.110 (measured: the strip took ~0.9 s at every opening, the waveform and levels were kept already): the
+    strip pictures and the game part (content_box fractions) of an earlier opening – ({index: PIL image}, box or
+    None), or None when there is no complete entry for this file as it is now (_analysis_file: a changed recording
+    never finds an old one)."""
+    import base64
+    import io
+    from PIL import Image
+
+    def valid(d):
+        return (isinstance(d, dict) and isinstance(d.get("thumbs"), list) and len(d["thumbs"]) == n
+                and all(isinstance(t, str) for t in d["thumbs"]) and (d.get("box") is None or (
+                    isinstance(d["box"], list) and len(d["box"]) == 4
+                    and all(isinstance(v, (int, float)) and 0.0 <= v <= 1.0 for v in d["box"]))))
+    file = _analysis_file(cache_dir, path, "strip", f"{n}|{height}")
+    data = _analysis_read(cache_dir, file, valid)
+    if data is None:
+        return None
+    try:
+        pics = {}
+        for i, b64 in enumerate(data["thumbs"]):
+            img = Image.open(io.BytesIO(base64.b64decode(b64, validate=True)))
+            if img.format != "JPEG" or img.width > 4 * height * 4 or img.height > height * 2:
+                return None                                 # only what strip_keep writes: small JPEGs
+            pics[i] = img.convert("RGB")
+    except (ValueError, OSError):
+        return None
+    return pics, (tuple(data["box"]) if data.get("box") else None)
+
+
+def strip_keep(cache_dir, path: str, n: int, pics: dict, box, height: int = THUMB_SRC_H):
+    """Keep a complete strip (every index 0…n−1) and its game part for the next opening; an incomplete one is not
+    kept (the missing pictures are fetched anew then)."""
+    import base64
+    import io
+    if not cache_dir or sorted(pics) != list(range(n)):
+        return
+    out = []
+    for i in range(n):
+        buf = io.BytesIO()
+        pics[i].convert("RGB").save(buf, "JPEG", quality=STRIP_JPEG_Q)
+        out.append(base64.b64encode(buf.getvalue()).decode("ascii"))
+    _analysis_write(cache_dir, _analysis_file(cache_dir, path, "strip", f"{n}|{height}"),
+                    {"thumbs": out, "box": [round(float(v), 6) for v in box] if box else None})
+
+
 def thumb_times(duration: float, n: int = THUMBS) -> list[float]:
     """Moments for the strip: the middle of n equal stretches."""
     n = max(1, n)

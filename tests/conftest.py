@@ -113,3 +113,18 @@ def file_link():
             raise
         return True
     return make
+
+
+@pytest.fixture(autouse=True)
+def _no_quit_waits_into_the_next_test():
+    """1.57.110 (CI): a test that quits an App with an editor still unsaved leaves a waiting quit behind
+    (app_recordings._quit_phase1, a timer); it fired in a later test of the same worker and stopped that test's
+    clip save ("beim Beenden abgebrochen"). Each test's waiting quits end with it."""
+    yield
+    mod = sys.modules.get("fogscout.app_recordings")
+    if mod is not None:
+        for app in list(mod.DEFERRED):
+            try:
+                app._secure_drop()
+            except Exception:                       # its window is gone already – the timer with it
+                mod.DEFERRED.discard(app)
