@@ -402,3 +402,37 @@ def test_an_editor_opened_again_takes_the_strip_from_the_cache(qapp, clip, tmp_p
         assert again._load_state["thumbs"] >= n
     finally:
         again.close()
+
+
+def test_the_editor_cut_plays_through_when_seeks_land_late_and_positions_never_come(qapp, clip, tmp_path):
+    """CI (windows, Media Foundation): the jump to the next stretch lands late and positions come rarely – the
+    playback of [8–10 s, 0–4 s ×4] ran on the old position (playhead past the end) or showed nothing of the ×4
+    stretch. Here both are made so (seek 150 ms late, no positionChanged at all): every stretch shows its own
+    pictures, in order, the playhead never passes the end, and the frames' own times end each stretch."""
+    from PySide6.QtCore import QTimer
+    from fogscout import clipedit
+    win = _editor(clip, tmp_path)
+    try:
+        _ready(qapp, win)
+        win.parts = [clipedit.Part(8.0, 10.0), clipedit.Part(0.0, 4.0, 4.0)]
+        win.timeline.set_parts(win.parts)
+        win._commit()
+        win.goto(0.0)
+        m = win._media_player()
+        m.player.positionChanged.disconnect(m._moved)                       # positions never come
+        real = m.player.setPosition
+        m.player.setPosition = lambda ms: QTimer.singleShot(150, lambda: real(ms))
+        seen = []
+        orig = win._played_at
+
+        def spy(t):
+            orig(t)
+            seen.append((win._seg[0], round(win.pos, 2)))
+        win._played_at = spy
+        win.toggle_play()
+        assert _pump(qapp, lambda: not win.playing, 25)
+        starts = [s for s, _p in seen]
+        assert 8.0 in starts and 0.0 in starts and starts.index(8.0) < starts.index(0.0), starts[:5]
+        assert max(p for _s, p in seen) <= 3.05
+    finally:
+        win.close()
