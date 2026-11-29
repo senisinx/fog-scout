@@ -407,14 +407,14 @@ def test_an_editor_opened_again_takes_the_strip_from_the_cache(qapp, clip, tmp_p
 def test_the_editor_cut_plays_through_when_seeks_land_late_and_positions_never_come(qapp, clip, tmp_path):
     """CI (windows, Media Foundation): the jump to the next stretch lands late and positions come rarely – the
     playback of [8–10 s, 0–4 s ×4] ran on the old position (playhead past the end) or showed nothing of the ×4
-    stretch. Here both are made so (seek 150 ms late, no positionChanged at all): every stretch shows its own
-    pictures, in order, the playhead never passes the end, and the frames' own times end each stretch."""
+    stretch. Here both are made so (seek 150 ms late, no positionChanged at all; [5–7 s, 0–4 s ×4] – the clip is
+    8 s): every stretch shows its pictures, in order, the playhead never passes the end, the clock ends each."""
     from PySide6.QtCore import QTimer
     from fogscout import clipedit
     win = _editor(clip, tmp_path)
     try:
         _ready(qapp, win)
-        win.parts = [clipedit.Part(8.0, 10.0), clipedit.Part(0.0, 4.0, 4.0)]
+        win.parts = [clipedit.Part(5.0, 7.0), clipedit.Part(0.0, 4.0, 4.0)]
         win.timeline.set_parts(win.parts)
         win._commit()
         win.goto(0.0)
@@ -422,6 +422,21 @@ def test_the_editor_cut_plays_through_when_seeks_land_late_and_positions_never_c
         m.player.positionChanged.disconnect(m._moved)                       # positions never come
         real = m.player.setPosition
         m.player.setPosition = lambda ms: QTimer.singleShot(150, lambda: real(ms))
+
+        class NoFileTime:                                                    # MF: a frame's time is not the file's
+            def __init__(self, f):
+                self.f = f
+
+            def isValid(self):
+                return self.f.isValid()
+
+            def toImage(self):
+                return self.f.toImage()
+
+            def startTime(self):
+                return 123456
+        m.sink.videoFrameChanged.disconnect(m._frame)
+        m.sink.videoFrameChanged.connect(lambda f: m._frame(NoFileTime(f)))
         seen = []
         orig = win._played_at
 
@@ -432,7 +447,7 @@ def test_the_editor_cut_plays_through_when_seeks_land_late_and_positions_never_c
         win.toggle_play()
         assert _pump(qapp, lambda: not win.playing, 25)
         starts = [s for s, _p in seen]
-        assert 8.0 in starts and 0.0 in starts and starts.index(8.0) < starts.index(0.0), starts[:5]
+        assert 5.0 in starts and 0.0 in starts and starts.index(5.0) < starts.index(0.0), starts[:5]
         assert max(p for _s, p in seen) <= 3.05
     finally:
         win.close()

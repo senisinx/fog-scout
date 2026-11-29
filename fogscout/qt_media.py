@@ -15,12 +15,14 @@ import logging
 import os
 import sys
 
-from PySide6.QtCore import QTimer, QUrl, Signal
+from PySide6.QtCore import Qt, QTimer, QUrl, Signal
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 log = logging.getLogger(__name__)
 BACKEND = "windows"                 # Windows' Media Foundation (hardware decoding, no FFmpeg DLLs of Qt)
 SEEK_SLACK_S = 2.5                  # s: a position this close to a jump's target is the jump's (a key frame earlier)
+SETTLE_S = 0.25                     # s: a jump counts as landed after this at the latest (no position came near it)
+POS_EVERY_S = 0.1                   # s: ``position`` from the pictures at most this often
 FIRST_FRAME_S = 3.0                 # s: no picture after play() this long – the file is not for this player
 _LOADED = None                      # (QtMultimedia, QtMultimediaWidgets) or False after a failed import
 
@@ -82,7 +84,14 @@ class MediaView(QWidget):
         self.until = None                   # s: playback stops here (None = the end of the file)
         self.frames = 0                     # pictures shown since the last play() (tests, the first-frame check)
         self._pending = None                # s: where to start once the file is loaded (a seek before is ignored)
-        self._seek_to = None                # s: the last jump – until a position near it arrives, older ones are stale
+        self._seek_to = None                # s: the last jump's target (the stretch's start)
+        self._seek_at = 0.0                 # monotonic time of the jump
+        self._landed = None                 # monotonic time the jump counted as landed (None: not yet) – from then
+        #                                     on the playhead is the clock's: start + elapsed × rate (CI, windows:
+        #                                     Media Foundation reports positions late and rarely and its frames carry
+        #                                     no time of the file – neither may move or end a stretch)
+        self._rate = 1.0
+        self._last_pos = 0.0
         self._done = False                  # ``ended`` was said for this play()
         self._broken = False
         self.player.positionChanged.connect(self._moved)
@@ -92,6 +101,10 @@ class MediaView(QWidget):
         self._watch = QTimer(self)
         self._watch.setSingleShot(True)
         self._watch.timeout.connect(lambda: self.frames or self._fail("no picture"))
+        self._stop_at = QTimer(self)        # the end of the stretch by the clock (its output length)
+        self._stop_at.setSingleShot(True)
+        self._stop_at.setTimerType(Qt.PreciseTimer)
+        self._stop_at.timeout.connect(self._end)
 
     # ---- what the caller does
     def open(self, path: str) -> bool:
@@ -105,15 +118,19 @@ class MediaView(QWidget):
 
     def set_rate(self, rate: float):
         """1.57.110: the clip's tempo (×0.5 … ×4, J/K/L) – Qt plays faster or slower, the sound with it."""
-        self.player.setPlaybackRate(max(0.1, float(rate or 1.0)))
+        self._rate = max(0.1, float(rate or 1.0))
+        self.player.setPlaybackRate(self._rate)
 
     def play(self, start: float, until: float | None = None):
         if self._broken or self.path is None:
             return
         self.until = until
         self._last_pic = 0.0
-        self._seek_to = max(0.0, start)     # CI (windows): Media Foundation seeks later – a position of the stretch
-        #                                     before (past this ``until``) arrived first and ended the new one at once
+        import time
+        self._seek_to = max(0.0, start)
+        self._seek_at = time.monotonic()
+        self._landed = None
+        self._stop_at.stop()
         self._done = False                  # ``ended`` once per play()
         self.frames = 0
         self._watch.start(int(FIRST_FRAME_S * 1000))
@@ -127,7 +144,9 @@ class MediaView(QWidget):
 
     def pause(self):
         self._watch.stop()
+        self._stop_at.stop()
         self._pending = None
+        self._landed = None
         if self.player.playbackState() == self._mm.QMediaPlayer.PlaybackState.PlayingState:
             self.player.pause()
 
@@ -147,24 +166,29 @@ class MediaView(QWidget):
         """The file is let go (Windows keeps it open while it is the source – a recording could not be moved or
         deleted): before the window closes and when the page is left."""
         self._watch.stop()
+        self._stop_at.stop()
         self._pending = None
+        self._landed = None
         self.player.stop()
         self.player.setSource(QUrl())
         self.path = None
 
     # ---- Qt's signals
-    def _fresh(self, t: float) -> bool:
-        """Is media second ``t`` (a position or a frame's own time) of the stretch asked for? After a jump Media
-        Foundation still delivers some of the stretch before: anything outside [target − SEEK_SLACK_S, until +
-        SEEK_SLACK_S] is from there. One near the target shows the jump has landed – from then on all count."""
-        if self._seek_to is None:
-            return True
-        hi = (self.until if self.until is not None else float("inf")) + SEEK_SLACK_S
-        if not self._seek_to - SEEK_SLACK_S <= t <= hi:
-            return False
-        if t <= self._seek_to + SEEK_SLACK_S:
-            self._seek_to = None
-        return True
+    def _land(self):
+        """The jump counts as landed: the clock of the stretch starts, and its end is timed by its output length."""
+        import time
+        self._landed = time.monotonic()
+        self._seek_at = self._landed
+        if self.until is not None:
+            self._stop_at.start(max(0, int((self.until - self._seek_to) / self._rate * 1000)))
+
+    def _now(self) -> float:
+        """Media second of the playhead – by the clock since the landing (start + elapsed × rate)."""
+        import time
+        if self._landed is None:
+            return self._seek_to or 0.0
+        t = self._seek_to + (time.monotonic() - self._landed) * self._rate
+        return min(t, self.until) if self.until is not None else t
 
     def _end(self):
         if not self._done:
@@ -174,21 +198,21 @@ class MediaView(QWidget):
 
     def _frame(self, frame):
         self.frames += 1
-        if self._pending is not None or not frame.isValid():
+        if self._pending is not None or self._done or not frame.isValid() or not self.playing():
             return
-        us = frame.startTime()                                  # the frame's own media time (µs; −1 unknown)
-        t = us / 1e6 if us is not None and us >= 0 else self.player.position() / 1000.0
-        if not self._fresh(t):
-            return                                              # a picture from before the jump
-        if self.until is not None and t >= self.until and self.playing():
-            self._end()                                         # positions may come rarely (MF): the frame says it
-            return
-        if not self.to_height:
-            return
+        if self._landed is None:
+            import time
+            if time.monotonic() - self._seek_at < SETTLE_S:
+                return                                          # maybe a picture from before the jump: dropped
+            self._land()
+        t = self._now()
         import time
         now = time.monotonic()
-        if now - self._last_pic < self._gap * 0.9:              # at most fps_cap pictures a second to the preview
-            return
+        if now - self._last_pos >= POS_EVERY_S:
+            self._last_pos = now
+            self.position.emit(t)
+        if not self.to_height or now - self._last_pic < self._gap * 0.9:
+            return                                              # at most fps_cap pictures a second to the preview
         self._last_pic = now
         img = frame.toImage()
         if img.isNull():
@@ -199,14 +223,12 @@ class MediaView(QWidget):
         self.picture.emit(t, img)
 
     def _moved(self, ms):
-        t = ms / 1000.0
-        if self._pending is not None or not self.playing() or self._done:
-            return                                      # the 0 of a file still loading is not the playhead
-        if not self._fresh(t):
-            return                                      # from before the jump
-        self.position.emit(t)
-        if self.until is not None and t >= self.until:
-            self._end()
+        """Qt's positions only say that a jump has landed (one near its target) – they never move or end a stretch
+        (late ones from before a jump did both, CI windows)."""
+        if self._pending is not None or self._landed is not None or self._seek_to is None or not self.playing():
+            return
+        if abs(ms / 1000.0 - self._seek_to) <= SEEK_SLACK_S:
+            self._land()
 
     def _status(self, status):
         st = self._mm.QMediaPlayer.MediaStatus
@@ -215,8 +237,9 @@ class MediaView(QWidget):
             self.player.setPosition(int(start * 1000))
             self.player.play()
         elif status == st.EndOfMedia:
-            self._watch.stop()
-            self._end()
+            if self.until is None or self._landed is not None:  # a late one from before a jump ends nothing
+                self._watch.stop()
+                self._end()
         elif status == st.InvalidMedia:
             self._fail("invalid media")
 
