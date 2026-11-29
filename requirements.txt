@@ -218,6 +218,14 @@ PySide6-Essentials==6.11.2 \
     --hash=sha256:c8a29def77032773a30879f7f24415b5395ad08592d147c170824ef4c735dfc1 \
     --hash=sha256:d3ec6e1885c46e57f16364f38ea8040ffc5dc0b18341058f608fede3ba930567 \
     --hash=sha256:fadd75c5c20800d64dd0a586ea8cb337c5e630aa2246df0e5105738afa46e02c
+# Abspielen von Clips/Aufnahmen (1.57.109, QtMultimedia; LGPL-3.0, unverändert genutzt; Wheel ~170 MB, in der .exe nur
+# QtMultimedia + das Windows-Media-Foundation-Backend – Qts eigene ffmpeg-DLLs bleiben draussen, siehe qt_media.py)
+PySide6-Addons==6.11.2 \
+    --hash=sha256:354c574a839f7d0751960ba03f33bec87c95e0f2796dca3287f54d03abe97dac \
+    --hash=sha256:a2ca3c73e5f060d4aca49451abd9fba68dd0e1c66ff40cea3a1fe0415def579a \
+    --hash=sha256:a8b00956925fbdeffc7052cf933506391289f35ac4f3f71a0a167ec195cd47b4 \
+    --hash=sha256:d5606af369484b862b4d5741cfc179e19d2b8819c3e04d210b8188e0c9f85988 \
+    --hash=sha256:f449ea4431da20e7b86752cca8d166f93434516fe417f981c27e5f8e1b554407
 # von PySide6-Essentials (LGPL-3.0)
 shiboken6==6.11.2 \
     --hash=sha256:4bbbd6fa4d7cff5ec5e12bc4c10e1d845fa30c89457ecb13cc64f7bddb77f6f9 \

@@ -23,7 +23,7 @@ from PySide6.QtGui import QColor, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit,
                                QProgressBar, QPushButton, QSizePolicy, QSlider, QVBoxLayout, QWidget)
 
-from . import annotate, clipedit, encoders, imageedit, launch, obsrec, qt_theme
+from . import annotate, clipedit, encoders, imageedit, launch, obsrec, qt_media, qt_theme
 from .i18n import N_, _
 from .qt_common import Bridge, Channel, guard_wheel
 from .qt_layouts import FlowRow
@@ -2410,6 +2410,16 @@ class ClipWindow(ClipBase):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(12, 12, 12, 12)
         lay.setSpacing(10)
+        self.media = None                                    # 1.57.109: QtMultimedia plays (qt_media)
+        if self.player_only and qt_media.available():
+            self.media = qt_media.MediaView()
+            self.media.setMaximumHeight(PLAYER_PREVIEW_H)
+            self.media.setMinimumSize(320, 180)
+            self.media.position.connect(self._media_at)
+            self.media.ended.connect(self._media_ended)
+            self.media.failed.connect(self._media_failed)
+            self.media.hide()
+            lay.addWidget(self.media, 1)
         lay.addWidget(self.preview, 1)
         lay.addWidget(self.timeline)
         lay.addLayout(row)
@@ -2517,6 +2527,9 @@ class ClipWindow(ClipBase):
         """The playhead to source second ``t``: stops a playback, asks the scrub thread for the picture."""
         if self.playing:
             self._stop_player()
+        if getattr(self, "media", None) is not None and self.media.isVisible():
+            self.media.hide()                   # 1.57.109: a still from the scrub thread again
+            self.preview.show()
         t = min(max(0.0, float(t)), self.info.duration or 0.0)
         self.timeline.set_position(t)
         self.preview.set_now(t)
@@ -2528,11 +2541,74 @@ class ClipWindow(ClipBase):
         end = self.timeline.end if start < self.timeline.end - 0.05 else self.info.duration
         return [(start, end, 1.0, start)]
 
-    def _played_at(self, t):
-        self.timeline.set_position(t)
+    # ---- 1.57.109: playback through QtMultimedia (the player above the tiles; qt_media)
+    def _media_ok(self) -> bool:
+        return self.media is not None and self.info.ok
+
+    def toggle_play(self):
+        if not self._media_ok():
+            return super().toggle_play()
+        if self.playing:
+            self._play_to = None
+            self._stop_player()
+            return
+        segs = self._segments()
+        if not segs or not self.media.open(self.path):
+            return super().toggle_play()
+        start, end = segs[0][0], segs[0][1]
+        self.playing = True
+        self._show_playing(True)
+        self.media.set_sound(self.sound_box.isChecked(), self._volume)
+        self.preview.hide()
+        self.media.show()
+        self.media.play(start, end if end < (self.info.duration or 0.0) - 0.05 else None)
+
+    def _stop_player(self):
+        if self.media is not None:
+            self.media.pause()
+        super()._stop_player()
+
+    def _media_at(self, t):
+        if self.playing:
+            self._played_at(t)
+            self._show_pos()
+
+    def _media_ended(self):
+        if self.playing:
+            self._finish_playing()
+
+    def _media_failed(self, _reason):
+        """The file is not for QtMultimedia (codec, no picture): the ffmpeg path from here on, for this window."""
+        media, self.media = self.media, None
+        at, was = self.timeline.pos, self.playing
+        media.hide()
+        self.preview.show()
+        self.playing = False
+        self._show_playing(False)
+        self.goto(at)
+        if was:
+            super().toggle_play()
 
     def _after_playing(self, back):
+        if self.media is not None and back is None and self.media.isVisible():
+            self._show_pos()                    # the paused picture is the playhead's – no ffmpeg look needed
+            return
         self.goto(back if back is not None else self.timeline.pos)
+
+    def stop(self):
+        super().stop()
+        if self.media is not None:              # the page was left: the file is let go …
+            self.media.release()
+            if self.media.isVisible():          # … and the still of the playhead stands where the picture was
+                self.goto(self.timeline.pos)
+
+    def _release(self):
+        if getattr(self, "media", None) is not None:
+            self.media.release()
+        super()._release()
+
+    def _played_at(self, t):
+        self.timeline.set_position(t)
 
     def step(self, seconds: float):
         self.goto(self.timeline.pos + seconds)
