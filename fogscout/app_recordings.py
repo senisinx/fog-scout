@@ -12,6 +12,7 @@ import os
 import sys
 import threading
 import time
+import weakref
 from types import SimpleNamespace
 
 from . import encoders, history, launch, obsrec, project, recquality, steamshots, uimodel as ui
@@ -42,6 +43,7 @@ REC_SORTS = (("new", N_("Neueste zuerst")), ("old", N_("Älteste zuerst")), ("ma
 CLIP_VIEWS = (("tiles", N_("Kacheln")), ("list", N_("Liste")))
 SHOT_THUMBS = os.path.join("cache", "shots")   # 1.12.2: the gallery's thumbnails (thumbs.py), gitignored
 SECURE_POLL_MS = 100                 # 1.18.1: quit phase 1 looks this often whether the editors' states are safe
+DEFERRED = weakref.WeakSet()   # 1.57.110: Apps whose quit/update waits for the editors (tests end them)
 SECURE_NOTE_S = 1.0                  # … says so after this long
 SECURE_ASK_S = 10.0                  # … and asks after this long (never ends the process with a state unsaved)
 log = logging.getLogger("fogscout")
@@ -1980,11 +1982,21 @@ class RecordingsTab:
             self._secure_since = time.monotonic()
             self._secure_noted = False
             self._secure_job = self.root.after(SECURE_POLL_MS, self._secure_poll)
+        DEFERRED.add(self)
         return False
+
+    def _secure_drop(self):
+        """1.57.110: a waiting quit/update is dropped (a test ended with it – its timer must not quit later, in the
+        middle of another test: it stopped that test's clip save, CI)."""
+        job, self._secure_job, self._secure_then = getattr(self, "_secure_job", None), None, None
+        if job is not None:
+            self.root.after_cancel(job)
+        DEFERRED.discard(self)
 
     def _secure_poll(self):
         self._secure_job = None
         if self._editors_secure(flush=False):
+            DEFERRED.discard(self)
             then, self._secure_then = self._secure_then, None
             if then is not None:
                 then()
@@ -2008,6 +2020,7 @@ class RecordingsTab:
                          ok_text=_("Trotzdem beenden"), danger=True):
             return
         self._secure_force = True
+        DEFERRED.discard(self)
         then, self._secure_then = self._secure_then, None
         if then is not None:
             then()
