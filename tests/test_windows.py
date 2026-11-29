@@ -737,3 +737,26 @@ def test_powershell_output_with_umlauts_comes_back(tmp_path):
     assert powershell('Write-Output "Grüße äöü"') == (True, "Grüße äöü")
     ok, out = powershell('[Console]::Error.WriteLine("Zugriff verweigert: ü"); exit 1')
     assert not ok and out == "Zugriff verweigert: ü"
+
+
+def test_the_player_decodes_with_media_foundation_and_never_loads_qts_ffmpeg(root, tmp_path):
+    """1.57.109 (qt_media, docs/regeln/obs.md „ffmpeg nur aus imageio-ffmpeg“): the player above the tiles plays an
+    H.264 recording with Windows' Media Foundation – QT_MEDIA_BACKEND is "windows" and none of Qt's FFmpeg DLLs are
+    in this process afterwards. A runner without Media Foundation (Server without the feature) skips with the
+    reason; the time to the first picture is printed (no limit – a shared runner)."""
+    import subprocess
+    from fogscout import obsrec, qt_media
+    ff = obsrec.ffmpeg_exe()
+    if ff is None:
+        pytest.skip("imageio-ffmpeg not installed")
+    video = str(tmp_path / "probe.mkv")
+    subprocess.run([ff, "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi",
+                    "-i", "testsrc=duration=3:size=1280x720:rate=60", "-f", "lavfi", "-i", "sine=duration=3",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", video], check=True, timeout=120)
+    res = qt_media.probe(video)
+    assert os.environ.get("QT_MEDIA_BACKEND") == "windows"
+    assert qt_media.qt_ffmpeg_loaded() == []
+    print("QtMultimedia (Media Foundation):", res)
+    if not res["ok"]:
+        pytest.skip(f"Media Foundation plays nothing here: {res['reason']}")
+    assert res["first_ms"] is not None

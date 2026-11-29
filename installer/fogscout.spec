@@ -69,7 +69,11 @@ a = Analysis(
 # - PySide6/translations (13.7 MB): Qt's own texts for its standard dialogs, only through a QTranslator – none here
 # - cv2/opencv_videoio_ffmpeg*.dll (30.9 MB): OpenCV's video reader plugin, only for cv2.VideoCapture/VideoWriter –
 #   recordings and clips go through the imageio-ffmpeg executable (obsrec.ffmpeg_exe), OpenCV only does pictures
-UNUSED = ("opengl32sw.dll", "/translations/", "opencv_videoio_ffmpeg")
+# - PySide6/plugins/multimedia/ffmpegmediaplugin.dll + avcodec/avformat/avutil/swresample/swscale (~19 MB): Qt
+#   Multimedia's FFmpeg backend – the player decodes with Windows' Media Foundation (qt_media.BACKEND); ffmpeg is
+#   only the imageio-ffmpeg executable (docs/regeln/obs.md), so Qt's FFmpeg libraries must not even be there
+UNUSED = ("opengl32sw.dll", "/translations/", "opencv_videoio_ffmpeg", "ffmpegmediaplugin", "/avcodec-", "/avformat-",
+          "/avutil-", "/swresample-", "/swscale-")
 
 
 def used(entry) -> bool:

@@ -187,6 +187,9 @@ def test_the_bundle_leaves_out_only_what_is_never_used():
     spec = _spec()
     for name in ("opengl32sw.dll", "/translations/", "opencv_videoio_ffmpeg"):
         assert f'"{name}"' in spec, name
+    # 1.57.109: Qt Multimedia's FFmpeg backend and its libraries – the player uses Media Foundation (qt_media)
+    for name in ("ffmpegmediaplugin", "/avcodec-", "/avformat-", "/avutil-", "/swresample-", "/swscale-"):
+        assert f'"{name}"' in spec, name
     assert "a.binaries = [e for e in a.binaries if used(e)]" in spec and "a.datas = [e for e in a.datas if used(e)]" in spec
     needs = re.compile(r"QTranslator|QOpenGL|QtOpenGL|QtQuick|QQuick|QtQml|VideoCapture|VideoWriter")
     pkg = os.path.join(ROOT, "fogscout")

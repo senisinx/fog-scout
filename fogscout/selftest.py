@@ -26,7 +26,7 @@ FILES = ("maps.json", "HISTORY.md", "models/ch_PP-OCRv4_rec_infer.onnx", "models
          "fogscout/fonts/Inter-Medium.otf", "fogscout/fonts/Inter-SemiBold.otf", "fogscout/fonts/Inter-Bold.otf")
 # third-party modules imported lazily somewhere (only Windows: the ones start.bat installs only there)
 LIBRARIES = ("numpy", "cv2", "onnxruntime", "PIL.Image", "mss", "PySide6.QtCore", "PySide6.QtGui", "PySide6.QtWidgets",
-             "imageio_ffmpeg")
+             "PySide6.QtMultimedia", "PySide6.QtMultimediaWidgets", "imageio_ffmpeg")
 WIN_LIBRARIES = ("pystray", "winrt.windows.foundation", "winrt.windows.media.control", "winrt.windows.storage.streams",
                  "windows_capture")
 MIN_MODULES = 100           # fogscout has 125 modules (1.31); far fewer means PyInstaller left the package out
@@ -161,6 +161,45 @@ def _launch() -> str:
     return "Bundle bei Fog Scout" if before else "ohne eigene DLL-Suche"
 
 
+def _playback() -> str:
+    """1.57.109: the player above the tiles (qt_media) – in the .exe Qt's Media Foundation plugin is there and Qt's
+    FFmpeg plugin and libraries are not (installer/fogscout.spec UNUSED); a one-second test video made with the
+    imageio-ffmpeg executable is played until its first picture, and none of Qt's FFmpeg DLLs got loaded. A PC
+    without Media Foundation (Windows N without the Media Feature Pack) only notes it: the player falls back to
+    ffmpeg."""
+    import tempfile
+    from . import launch, qt_media
+    from .obsrec import ffmpeg_exe
+    bundle = launch.bundle_dir()
+    if bundle and sys.platform == "win32":
+        plugins = os.path.join(bundle, "PySide6", "plugins", "multimedia")
+        if not os.path.isfile(os.path.join(plugins, "windowsmediaplugin.dll")):
+            raise FileNotFoundError("windowsmediaplugin.dll fehlt")
+        extra = [n for n in ("ffmpegmediaplugin.dll",) if os.path.exists(os.path.join(plugins, n))]
+        extra += [n for n in qt_media.QT_FFMPEG_DLLS if os.path.exists(os.path.join(bundle, "PySide6", n))]
+        if extra:
+            raise RuntimeError("Qt-FFmpeg im Bundle: " + ", ".join(extra))
+    if not qt_media.available():
+        raise ImportError("QtMultimedia fehlt")
+    folder = tempfile.mkdtemp(prefix="fogscout-play-")
+    try:
+        video = os.path.join(folder, "probe.mkv")
+        subprocess.run([ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi",
+                        "-i", "testsrc=duration=1:size=320x180:rate=30", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                        video], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       timeout=60, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        res = qt_media.probe(video)
+    finally:
+        import shutil
+        shutil.rmtree(folder, ignore_errors=True)
+    loaded = qt_media.qt_ffmpeg_loaded()
+    if loaded:
+        raise RuntimeError("Qt-FFmpeg geladen: " + ", ".join(loaded))
+    if not res["ok"]:
+        return f"Rückfall auf ffmpeg ({res['reason'][:60]})"
+    return f"erstes Bild nach {res['first_ms']} ms"
+
+
 PROBE_DLL = "fogscout-pathprobe.dll"
 
 
@@ -213,6 +252,7 @@ def run(root: str, clock=None) -> dict:
     c.run("OCR", lambda: _ocr(root))
     c.run("ffmpeg", _ffmpeg)
     c.run("Qt", _qt)
+    c.run("Abspielen", _playback)
     c.run("Programme starten", _launch)
     c.run("DLL-Suche", _dll_search)
     start = {"modules_ms": modules_ms}
