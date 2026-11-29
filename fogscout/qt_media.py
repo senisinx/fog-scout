@@ -20,6 +20,7 @@ from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 log = logging.getLogger(__name__)
 BACKEND = "windows"                 # Windows' Media Foundation (hardware decoding, no FFmpeg DLLs of Qt)
+SEEK_SLACK_S = 2.5                  # s: a position this close to a jump's target is the jump's (a key frame earlier)
 FIRST_FRAME_S = 3.0                 # s: no picture after play() this long – the file is not for this player
 _LOADED = None                      # (QtMultimedia, QtMultimediaWidgets) or False after a failed import
 
@@ -81,6 +82,7 @@ class MediaView(QWidget):
         self.until = None                   # s: playback stops here (None = the end of the file)
         self.frames = 0                     # pictures shown since the last play() (tests, the first-frame check)
         self._pending = None                # s: where to start once the file is loaded (a seek before is ignored)
+        self._seek_to = None                # s: the last jump – until a position near it arrives, older ones are stale
         self._broken = False
         self.player.positionChanged.connect(self._moved)
         self.player.mediaStatusChanged.connect(self._status)
@@ -109,6 +111,8 @@ class MediaView(QWidget):
             return
         self.until = until
         self._last_pic = 0.0
+        self._seek_to = max(0.0, start)     # CI (windows): Media Foundation seeks later – a position of the stretch
+        #                                     before (past this ``until``) arrived first and ended the new one at once
         self.frames = 0
         self._watch.start(int(FIRST_FRAME_S * 1000))
         st = self._mm.QMediaPlayer.MediaStatus
@@ -149,7 +153,7 @@ class MediaView(QWidget):
     # ---- Qt's signals
     def _frame(self, frame):
         self.frames += 1
-        if not self.to_height or self._pending is not None or not frame.isValid():
+        if not self.to_height or self._pending is not None or self._seek_to is not None or not frame.isValid():
             return
         import time
         now = time.monotonic()
@@ -168,6 +172,10 @@ class MediaView(QWidget):
         t = ms / 1000.0
         if self._pending is not None or not self.playing():
             return                                      # the 0 of a file still loading is not the playhead
+        if self._seek_to is not None:
+            if not self._seek_to - SEEK_SLACK_S <= t <= self._seek_to + SEEK_SLACK_S:
+                return                                  # from before the jump
+            self._seek_to = None
         self.position.emit(t)
         if self.until is not None and t >= self.until:
             self.pause()

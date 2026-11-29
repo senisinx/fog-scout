@@ -100,6 +100,36 @@ def test_playback_starts_where_the_playhead_is_even_while_the_file_still_loads(q
         view.close()
 
 
+def test_a_position_from_before_a_jump_neither_moves_nor_ends_the_new_stretch(qapp, clip):
+    """CI (windows, Media Foundation seeks later): after play(1.0, until=2.0) a position of the stretch before
+    (5.5 s, past the new end) arrived first and ended the new stretch at once – such stale positions and their
+    pictures are ignored until one near the jump comes."""
+    from fogscout import qt_media
+    view = qt_media.MediaView(to_height=180)
+    seen, ended, pics = [], [], []
+    view.position.connect(seen.append)
+    view.ended.connect(lambda: ended.append(1))
+    view.picture.connect(lambda t, img: pics.append(t))
+    try:
+        assert view.open(clip)
+        view.play(5.0)
+        assert _pump(qapp, lambda: seen and seen[-1] > 5.2)
+        seen.clear()
+        pics.clear()
+        from PySide6.QtCore import QTimer
+        real = view.player.setPosition
+        view.player.setPosition = lambda ms: QTimer.singleShot(150, lambda: real(ms))   # a seek as late as MF's
+        view.play(1.0, 2.0)
+        _pump(qapp, lambda: False, 0.1)                                      # the old positions (~5.5 s) go on
+        assert not ended and not seen
+        assert _pump(qapp, lambda: ended, 10)                                # the real end of the new stretch
+        assert seen and min(seen) >= 1.0 - qt_media.SEEK_SLACK_S and max(seen) < 3.0
+        assert all(t < 3.0 for t in pics)
+    finally:
+        view.release()
+        view.close()
+
+
 def test_autoplay_starts_the_media_player_and_it_stops_at_the_end_of_the_range(qapp, clip, tmp_path):
     """``autoplay`` (a clicked tile) plays at once; a range ending before the file ends stops there."""
     win = _player(clip, tmp_path, marks=[3.0], autoplay=True)               # a mark: 0 … 3 + MARK_AFTER_S (8 s file)
