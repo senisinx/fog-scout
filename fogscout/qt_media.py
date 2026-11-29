@@ -15,7 +15,7 @@ import logging
 import os
 import sys
 
-from PySide6.QtCore import Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import Q_ARG, QMetaObject, Qt, QTimer, QUrl, Signal
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 log = logging.getLogger(__name__)
@@ -84,6 +84,7 @@ class MediaView(QWidget):
         self.until = None                   # s: playback stops here (None = the end of the file)
         self.frames = 0                     # pictures shown since the last play() (tests, the first-frame check)
         self._pending = None                # s: where to start once the file is loaded (a seek before is ignored)
+        self._loading = False               # "asked"/"loading": a new source is on its way (setSource is queued)
         self._seek_to = None                # s: the last jump's target (the stretch's start)
         self._seek_at = 0.0                 # monotonic time of the jump
         self._landed = None                 # monotonic time the jump counted as landed (None: not yet) – from then
@@ -116,8 +117,17 @@ class MediaView(QWidget):
             return False
         if path != self.path:
             self.path = path
-            self.player.setSource(QUrl.fromLocalFile(os.path.abspath(path)))
+            self._loading = "asked"             # until its LoadedMedia: a play() waits for it (_pending)
+            self._later("setSource", QUrl.fromLocalFile(os.path.abspath(path)))
         return True
+
+    def _later(self, slot: str, *args):
+        """CI (linux, a native stack of the hang): stop()/setSource() tear the playback down, and a Qt thread of
+        the backend then destroyed an object whose PySide wrapper waited for Python's GIL – while the window's
+        thread held the GIL inside stop() and waited for that thread's mutex. Such calls go through the event loop
+        (queued, no Python on the way): Qt runs them while the GIL is free."""
+        QMetaObject.invokeMethod(self.player, slot, Qt.QueuedConnection,
+                                 *[Q_ARG(type(a), a) for a in args])
 
     def set_rate(self, rate: float):
         """1.57.110: the clip's tempo (×0.5 … ×4, J/K/L) – Qt plays faster or slower, the sound with it."""
@@ -139,7 +149,7 @@ class MediaView(QWidget):
         self.frames = 0
         self._watch.start(int(FIRST_FRAME_S * 1000))
         st = self._mm.QMediaPlayer.MediaStatus
-        if self.player.mediaStatus() in (st.NoMedia, st.LoadingMedia):
+        if self._loading or self.player.mediaStatus() in (st.NoMedia, st.LoadingMedia):
             self._pending = max(0.0, start)             # measured: setPosition while loading is dropped – it played
             return                                      # from 0; _status starts it at LoadedMedia
         self._pending = None
@@ -176,8 +186,9 @@ class MediaView(QWidget):
         self._settle.stop()
         self._pending = None
         self._landed = None
-        self.player.stop()
-        self.player.setSource(QUrl())
+        self._loading = False
+        self._later("stop")
+        self._later("setSource", QUrl())
         self.path = None
 
     # ---- Qt's signals
@@ -201,6 +212,8 @@ class MediaView(QWidget):
     def _end(self):
         if not self._done:
             self._done = True
+            if self.until is not None and self._landed is not None:
+                self.position.emit(self.until)      # the playhead at the end, not where the last picture left it
             self.pause()
             self.ended.emit()
 
@@ -240,6 +253,13 @@ class MediaView(QWidget):
 
     def _status(self, status):
         st = self._mm.QMediaPlayer.MediaStatus
+        if status == st.LoadingMedia and self._loading:
+            self._loading = "loading"           # the queued setSource has run – its LoadedMedia counts
+            return
+        if status == st.LoadedMedia and self._loading:
+            if self._loading != "loading":
+                return                          # from a stop() queued before it (same file): not the new load
+            self._loading = False
         if status == st.LoadedMedia and self._pending is not None:
             start, self._pending = self._pending, None
             self.player.setPosition(int(start * 1000))
@@ -260,7 +280,7 @@ class MediaView(QWidget):
         self._broken = True
         self._watch.stop()
         try:
-            self.player.stop()
+            self._later("stop")
         except RuntimeError:                # the C++ side already went with the window
             return
         log.info("Abspielen mit QtMultimedia nicht möglich (%s) – weiter über ffmpeg", reason[:80])

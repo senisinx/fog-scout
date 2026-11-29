@@ -472,3 +472,33 @@ def test_a_stretch_ends_on_time_even_without_any_picture_or_position(qapp, clip)
     finally:
         view.release()
         view.close()
+
+
+def test_tearing_the_playback_down_goes_through_the_event_loop(qapp, clip):
+    """CI (linux, native stack of a hang, 7 of 24 loaded runs): stop()/setSource() called from Python held the GIL
+    while a Qt thread of the backend, destroying an object, waited for it – and the window's thread waited for that
+    thread's mutex. release() and _fail() only queue these calls; Qt runs them from the event loop, GIL free (the
+    same loaded runs afterwards: 0 of 40 hung)."""
+    from fogscout import qt_media
+    view = qt_media.MediaView(to_height=180)
+    calls = []
+    real = qt_media.QMetaObject.invokeMethod
+    try:
+        assert view.open(clip)
+        view.play(0.0)
+        assert _pump(qapp, lambda: view.frames > 2)
+        qt_media.QMetaObject.invokeMethod = lambda obj, slot, kind, *a: (calls.append((slot, kind)),
+                                                                         real(obj, slot, kind, *a))[1]
+        view.release()
+        assert ("stop", qt_media.Qt.QueuedConnection) in calls
+        assert ("setSource", qt_media.Qt.QueuedConnection) in calls
+        calls.clear()
+        view.open(clip)
+        assert calls == [("setSource", qt_media.Qt.QueuedConnection)]
+    finally:
+        qt_media.QMetaObject.invokeMethod = real
+        view.release()
+        view.close()
+    with open(os.path.join(ROOT, "fogscout", "qt_media.py"), encoding="utf-8") as fh:
+        source = fh.read()
+    assert "self.player.stop()" not in source and "self.player.setSource(" not in source

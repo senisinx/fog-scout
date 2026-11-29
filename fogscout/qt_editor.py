@@ -1962,6 +1962,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             m = qt_media.MediaView(self, to_height=clipedit.PREVIEW_H, fps_cap=clipedit.FPS_CAP)
             m.hide()                                         # only its sound and its pictures: the preview draws them
             m.picture.connect(self._media_picture)
+            m.position.connect(self._media_position)            # also without a picture: the end of each stretch
             m.ended.connect(self._media_seg_end)
             m.failed.connect(self._media_failed)
             self._mplayer = m
@@ -2011,6 +2012,11 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.preview.set_now(t, getattr(seg_part(self._seg), "src", 0))
         self._show_pos()
         self.preview.set_frame(img)
+
+    def _media_position(self, t):
+        if self.playing and self._mseg and self._seg is not None:
+            self._played_at(t)
+            self._show_pos()
 
     def _media_seg_end(self):
         if not (self.playing and self._mseg):
