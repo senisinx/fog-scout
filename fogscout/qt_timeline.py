@@ -31,6 +31,7 @@ PAD_END_S = 2.0                                # seconds of room after the last 
 SUB_BAND = 9                                   # 1.42.1: px at the foot of the ruler where a subtitle bar is grabbed
 MIN_SUB_S = 0.1                                # … and the shortest it can be trimmed to
 SNAP_PX = 6                                    # a trimmed edge snaps to the playhead / a mark this close
+SKIM_HALF = 44                                 # 1.57.108: px left/right of the hover line its time chip may cover
 CLIP_COLOURS = {True: {"video": "#355a80", "audio": "#2f6b4c", "text": "#ffffff", "label": QColor(0, 0, 0, 110)},
                 False: {"video": "#a9c4e2", "audio": "#b4dac2", "text": "#17191c", "label": QColor(255, 255, 255, 140)}}
 MUSIC_COLOURS = {True: "#6a4c93", False: "#cdb8e8"}   # 1.21: the clips on A2
@@ -95,6 +96,7 @@ class SequenceTimeline(QWidget):
         self.auto_fit = True          # keep the whole sequence in view until the user zooms
         self.selection = None
         self.hover = None             # (kind, index) under the mouse: ("edge_start"/"edge_end"/"body", i)
+        self.skim_x = None            # 1.57.108: x of the mouse over the tracks – a thin line with its time
         self._drag = None             # see mousePressEvent
         self._drop_hover = False
         self._menu = None
@@ -416,8 +418,44 @@ class SequenceTimeline(QWidget):
                 self._layer = (key, pm)
             p.drawPixmap(0, 0, self._layer[1])
         p.setClipRect(QRectF(HEAD_W, 0, self._track_width(), self.height()))
+        if self.skim_x is not None and self._drag is None:
+            self._paint_skim(p, c)
         self._paint_playhead(p, c)
         p.end()
+
+    def _paint_skim(self, p, c):
+        """1.57.108: where a click would put the playhead – a thin line through the tracks and its time in the
+        ruler (as the skimmer of Final Cut and the hover line of Premiere). Drawn over the cached layer, so a mouse
+        move repaints only the strip around it."""
+        x = self.skim_x
+        line = QColor(c["head"])
+        line.setAlpha(90)
+        p.setPen(QPen(line, 1))
+        p.drawLine(QPointF(x + 0.5, RULER_H), QPointF(x + 0.5, self.height()))
+        font = QFont(self.font())
+        font.setPixelSize(11)
+        p.setFont(font)
+        text = clipedit.fmt_pos(min(max(0.0, self._t(x)), self.total()))
+        w = min(2 * SKIM_HALF - 4, p.fontMetrics().horizontalAdvance(text) + 12)
+        chip = QRectF(x - w / 2, 3, w, RULER_H - 9)
+        p.setPen(QPen(QColor(c["border"]), 1))
+        p.setBrush(QColor(c["field"]))
+        p.drawRoundedRect(chip, 4, 4)
+        p.setPen(QColor(c["head"]))
+        p.drawText(chip, Qt.AlignCenter, text)
+
+    def _skim_to(self, x):
+        """The hover line to ``x`` (None: away) – only the strips around the old and the new line are repainted."""
+        if x is not None:
+            x = float(round(x))
+            if x < HEAD_W or self._t(x) > self.total() + 1e-6:
+                x = None
+        if x == self.skim_x:
+            return
+        for old in (self.skim_x, x):
+            if old is not None:
+                self.update(int(old) - SKIM_HALF, 0, 2 * SKIM_HALF + 2, self.height())
+        self.skim_x = x
 
     def _paint_tracks(self, p, c, cc):
         p.fillRect(self.rect(), QColor(c["panel"]))
@@ -782,6 +820,7 @@ class SequenceTimeline(QWidget):
         pt = e.position()
         if self._drag is None:
             kind, i = self._hit(pt)
+            self._skim_to(pt.x() if kind not in ("head", None) else None)
             hover = (kind, i) if kind in ("edge_start", "edge_end", "body") else None   # A2 has no hover look
             if hover != self.hover:
                 self.hover = hover
@@ -965,6 +1004,7 @@ class SequenceTimeline(QWidget):
             self.seek.emit(self.subs[i][0])
 
     def leaveEvent(self, e):
+        self._skim_to(None)
         if self.hover is not None:
             self.hover = None
             self.update()

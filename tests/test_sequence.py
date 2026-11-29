@@ -97,3 +97,35 @@ def test_trim_leaves_a_still_as_it_is():
         assert out[1] == still and out[1].start == out[1].end == 5.0
         assert out == parts and out is not parts
     assert sequence.duration(sequence.trim(parts, 1, "start", 5.0, 40.0)) == pytest.approx(12.0)
+
+
+def test_the_cut_points_are_the_start_every_boundary_and_the_end():
+    """1.57.108 (↑/↓ as in Premiere/Resolve): each cut once and in order; from a cut ↓ goes to the next one, ↑ to the
+    one before – a playhead a hair beside a cut counts as on it, nothing past the ends."""
+    parts = [Part(10, 14), Part(2, 6, 2.0), Part(20, 21, 0.5)]        # cuts at 0, 4, 6, 8
+    assert sequence.edit_points(parts) == pytest.approx([0.0, 4.0, 6.0, 8.0])
+    assert sequence.next_edit(parts, 0.0) == pytest.approx(4.0)
+    assert sequence.next_edit(parts, 4.01) == pytest.approx(6.0)     # on the cut: on to the next one
+    assert sequence.next_edit(parts, 5.0) == pytest.approx(6.0)
+    assert sequence.next_edit(parts, 8.0) is None
+    assert sequence.prev_edit(parts, 5.0) == pytest.approx(4.0)       # inside a clip: its start
+    assert sequence.prev_edit(parts, 4.0) == pytest.approx(0.0)
+    assert sequence.prev_edit(parts, 0.0) is None
+    assert sequence.edit_points([]) == [0.0] and sequence.next_edit([], 0.0) is None
+    still = [Part(5, 5, 1.0, hold=2.0), Part(0, 3)]
+    assert sequence.edit_points(still) == pytest.approx([0.0, 2.0, 5.0])
+
+
+@pytest.mark.parametrize("text, now, want", [
+    ("83", 0, 83.0), ("83.5", 0, 83.5), ("1:23", 0, 83.0), ("1:23,5", 0, 83.5), (" 0:01:23.5 ", 0, 83.5),
+    ("1:00:00", 0, 3600.0), ("+5", 10, 15.0), ("-2", 10, 8.0), ("−1:00", 90, 30.0), ("-20", 5, 0.0),
+    ("0", 3, 0.0)])
+def test_a_typed_time_is_read_absolute_or_relative(text, now, want):
+    """1.57.108: the editor's time field takes what Premiere's and Resolve's timecode fields take."""
+    assert sequence.parse_time(text, now) == pytest.approx(want)
+
+
+@pytest.mark.parametrize("text", ["", "abc", "1:", ":5", "1:60", "1:61:00", "1:2:3:4", "nan", "inf", "+", "1..2",
+                                  "--5", "-1:-2"])
+def test_anything_else_is_no_time(text):
+    assert sequence.parse_time(text, 10.0) is None

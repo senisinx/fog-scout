@@ -4606,8 +4606,8 @@ T = {
         '最短的在前',
     'Lautstärke der Vorschau (nicht des Clips).':
         '预览的音量（不是片段的音量）。',
-    '? alle Tastenkürzel · Leertaste Abspielen · ←/→ 1 s · Shift 5 s · Strg oder ,/. 1 Bild · I/O Clip beginnt/endet hier · S Teilen · Entf Löschen · Strg+Z/Y Rückgängig/Wiederholen · F Vollbild · Strg+S Projekt · Strg+E Export':
-        '? 所有快捷键 · Space 播放 · ←/→ 1 秒 · Shift 5 秒 · Ctrl 或 ,/. 1 帧 · I/O 片段从此处开始/结束 · S 分割 · Del 删除 · Ctrl+Z/Y 撤销/重做 · F 全屏 · Ctrl+S 项目 · Ctrl+E 导出',
+    '? alle Tastenkürzel · Leertaste Abspielen · ←/→ 1 s · Shift 5 s · Strg oder ,/. 1 Bild · ↑/↓ Schnitt · I/O Clip beginnt/endet hier · S Teilen · Entf Löschen · Strg+Z/Y Rückgängig/Wiederholen · F Vollbild · Strg+S Projekt · Strg+E Export':
+        '? 所有快捷键 · Space 播放 · ←/→ 1 秒 · Shift 5 秒 · Ctrl 或 ,/. 1 帧 · ↑/↓ 剪辑点 · I/O 片段从此处开始/结束 · S 分割 · Del 删除 · Ctrl+Z/Y 撤销/重做 · F 全屏 · Ctrl+S 项目 · Ctrl+E 导出',
     'Längste zuerst':
         '最长的在前',
     'Löschen':
@@ -6538,4 +6538,12 @@ T = {
         '继续设置',
     'Zurück zum Einrichtungs-Assistenten, an die Stelle, an der du ihn verlassen hast.':
         '回到设置向导，停在你离开的那一步。',
+    'Zum vorherigen / nächsten Schnitt':
+        '跳到上一个 / 下一个剪辑点',
+    'Klicken klappt diesen Abschnitt ein oder aus.':
+        '点击折叠或展开此部分。',
+    'Klicken und eine Zeit eintippen, Enter springt hin – z. B. 1:23.5, 83, +5 oder -2 (relativ). Esc bricht ab.':
+        '点击并输入时间，按 Enter 跳转 – 例如 1:23.5、83、+5 或 -2（相对）。Esc 取消。',
+    '„{text}“ ist keine Zeit – z. B. 1:23.5, 83 oder +5.':
+        '“{text}”不是时间 – 例如 1:23.5、83 或 +5。',
 }

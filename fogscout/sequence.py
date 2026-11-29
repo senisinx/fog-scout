@@ -196,6 +196,54 @@ def ruler_step(px_per_s: float, gap_px: float = LABEL_GAP_PX) -> tuple[float, in
     return RULER_STEPS[-1], 6
 
 
+EDIT_EPS = 0.02                  # s: a playhead this close to a cut counts as on it (↑/↓ go past it)
+
+
+def edit_points(parts) -> list:
+    """1.57.108: the output seconds where something cuts – the start, every boundary between two clips, the end –
+    once each and in order (what ↑/↓ step through, as in Premiere, Resolve and Final Cut)."""
+    out = []
+    for t in starts(parts):
+        if not out or t - out[-1] > EDIT_EPS:
+            out.append(round(t, 6))
+    return out
+
+
+def next_edit(parts, t: float) -> float | None:
+    """The first cut after output second ``t`` (None when ``t`` is at or past the last one)."""
+    return next((x for x in edit_points(parts) if x > t + EDIT_EPS), None)
+
+
+def prev_edit(parts, t: float) -> float | None:
+    """The last cut before output second ``t`` (None when ``t`` is at or before the first one)."""
+    return next((x for x in reversed(edit_points(parts)) if x < t - EDIT_EPS), None)
+
+
+def parse_time(text: str, now: float = 0.0) -> float | None:
+    """1.57.108: a time typed into the editor's time display – ``83``, ``83.5``, ``1:23``, ``1:23,5``, ``0:01:23.5``
+    or, relative to ``now``, ``+5`` / ``-1:00`` (as the timecode field of Premiere and Resolve takes it). Seconds,
+    never below 0; None for anything else (the caller says so and keeps the playhead)."""
+    s = (text or "").strip().replace(",", ".").replace("−", "-").replace(" ", "")
+    sign = 0
+    if s[:1] in "+-" and s:
+        sign, s = (1 if s[0] == "+" else -1), s[1:]
+    parts = s.split(":")
+    if not s or len(parts) > 3:
+        return None
+    try:
+        nums = [float(p) for p in parts]
+    except ValueError:
+        return None
+    if any(n < 0 or n != n or n in (float("inf"),) for n in nums) or any(p.strip() == "" for p in parts):
+        return None
+    if len(nums) > 1 and nums[-1] >= 60 or len(nums) > 2 and nums[-2] >= 60:
+        return None
+    secs = 0.0
+    for n in nums:
+        secs = secs * 60 + n
+    return max(0.0, now + sign * secs) if sign else secs
+
+
 def fmt_ruler(t: float, step: float) -> str:
     """m:ss (or m:ss.t below a one-second step) for a ruler label."""
     t = max(0.0, t)

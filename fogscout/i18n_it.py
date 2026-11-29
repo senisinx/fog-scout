@@ -4606,8 +4606,8 @@ T = {
         'Prima le più corte',
     'Lautstärke der Vorschau (nicht des Clips).':
         "Volume dell'anteprima (non della clip).",
-    '? alle Tastenkürzel · Leertaste Abspielen · ←/→ 1 s · Shift 5 s · Strg oder ,/. 1 Bild · I/O Clip beginnt/endet hier · S Teilen · Entf Löschen · Strg+Z/Y Rückgängig/Wiederholen · F Vollbild · Strg+S Projekt · Strg+E Export':
-        '? tutte le scorciatoie · Spazio riproduci · ←/→ 1 s · Shift 5 s · Ctrl o ,/. 1 fotogramma · I/O la clip inizia/finisce qui · S dividi · Canc elimina · Ctrl+Z/Y annulla/ripeti · F schermo intero · Ctrl+S progetto · Ctrl+E esporta',
+    '? alle Tastenkürzel · Leertaste Abspielen · ←/→ 1 s · Shift 5 s · Strg oder ,/. 1 Bild · ↑/↓ Schnitt · I/O Clip beginnt/endet hier · S Teilen · Entf Löschen · Strg+Z/Y Rückgängig/Wiederholen · F Vollbild · Strg+S Projekt · Strg+E Export':
+        '? tutte le scorciatoie · Spazio riproduci · ←/→ 1 s · Shift 5 s · Ctrl o ,/. 1 fotogramma · ↑/↓ taglio · I/O la clip inizia/finisce qui · S dividi · Canc elimina · Ctrl+Z/Y annulla/ripeti · F schermo intero · Ctrl+S progetto · Ctrl+E esporta',
     'Längste zuerst':
         'Prima le più lunghe',
     'Löschen':
@@ -6538,4 +6538,12 @@ T = {
         'Continua la configurazione',
     'Zurück zum Einrichtungs-Assistenten, an die Stelle, an der du ihn verlassen hast.':
         "Torna alla configurazione guidata, al punto in cui l'hai lasciata.",
+    'Zum vorherigen / nächsten Schnitt':
+        'Al taglio precedente / successivo',
+    'Klicken klappt diesen Abschnitt ein oder aus.':
+        'Clic per comprimere o espandere questa sezione.',
+    'Klicken und eine Zeit eintippen, Enter springt hin – z. B. 1:23.5, 83, +5 oder -2 (relativ). Esc bricht ab.':
+        'Clic e digita un tempo, Invio ci salta – ad es. 1:23.5, 83, +5 o -2 (relativo). Esc annulla.',
+    '„{text}“ ist keine Zeit – z. B. 1:23.5, 83 oder +5.':
+        '«{text}» non è un tempo – ad es. 1:23.5, 83 o +5.',
 }

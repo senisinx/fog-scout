@@ -205,6 +205,8 @@ Since 1.8.8 choice boxes and tick boxes have their own style like buttons and fi
 
 **Diagnosis: more exact and without foreign text** (since 1.57.107): under “Letzte Banner”, text that fits no map is named by its length only – no player name ends up in a diagnosis that is passed on. The line “Erkennungs-Takt” now lists the score OCR too, and a slow build of the Recordings page names its slow part under “Fenster-Hänger”.
 
+**Clip editor: fold sections, type a time, cut to cut** (since 1.57.108, after DaVinci Resolve, Premiere and Final Cut): in the **inspector** a click on a heading folds the section away or opens it; the editor remembers what is folded. “Mit Claude bearbeiten” stays folded with “off” while Claude is not switched on; a tool (draw, censor) always opens its section. **Type a time:** a click on the time display under the preview turns it into a field – `1:23.5`, `83`, `0:01:23` or relative `+5`/`-2`, Enter jumps there, Esc cancels. **↑/↓** go to the previous/next cut (start, clip boundaries, end). Over the timeline a thin **line with its time** shows where a click would put the playhead.
+
 **Switches in the settings** (since 1.57.88): the tick boxes of the settings are on/off switches – as on the overview and in the list of overlay elements.
 
 **Overlay page as a "stage"** (since 1.57.87): the **preview** is on top across the page, below it the **row of all elements** with lock and on/off switch, below that the **settings of the element picked** – quick place, size and opacity on the left, its own settings on the right. In a narrow window everything is below each other.
