@@ -4606,8 +4606,8 @@ T = {
         '短い順',
     'Lautstärke der Vorschau (nicht des Clips).':
         'プレビューの音量（クリップの音量ではありません）。',
-    '? alle Tastenkürzel · Leertaste Abspielen · ←/→ 1 s · Shift 5 s · Strg oder ,/. 1 Bild · I/O Clip beginnt/endet hier · S Teilen · Entf Löschen · Strg+Z/Y Rückgängig/Wiederholen · F Vollbild · Strg+S Projekt · Strg+E Export':
-        '? すべてのショートカット · スペース 再生 · ←/→ 1 秒 · Shift 5 秒 · Ctrl または ,/. 1 フレーム · I/O クリップの開始/終了をここに · S 分割 · Del 削除 · Ctrl+Z/Y 元に戻す/やり直し · F フルスクリーン · Ctrl+S プロジェクト · Ctrl+E エクスポート',
+    '? alle Tastenkürzel · Leertaste Abspielen · ←/→ 1 s · Shift 5 s · Strg oder ,/. 1 Bild · ↑/↓ Schnitt · I/O Clip beginnt/endet hier · S Teilen · Entf Löschen · Strg+Z/Y Rückgängig/Wiederholen · F Vollbild · Strg+S Projekt · Strg+E Export':
+        '? すべてのショートカット · スペース 再生 · ←/→ 1 秒 · Shift 5 秒 · Ctrl または ,/. 1 フレーム · ↑/↓ カット点 · I/O クリップの開始/終了をここに · S 分割 · Del 削除 · Ctrl+Z/Y 元に戻す/やり直し · F フルスクリーン · Ctrl+S プロジェクト · Ctrl+E エクスポート',
     'Längste zuerst':
         '長い順',
     'Löschen':
@@ -6538,4 +6538,12 @@ T = {
         '設定を続ける',
     'Zurück zum Einrichtungs-Assistenten, an die Stelle, an der du ihn verlassen hast.':
         'セットアップアシスタントの、離れた手順に戻ります。',
+    'Zum vorherigen / nächsten Schnitt':
+        '前 / 次のカット点へ',
+    'Klicken klappt diesen Abschnitt ein oder aus.':
+        'クリックでこのセクションを折りたたむ / 開きます。',
+    'Klicken und eine Zeit eintippen, Enter springt hin – z. B. 1:23.5, 83, +5 oder -2 (relativ). Esc bricht ab.':
+        'クリックして時間を入力し、Enter でジャンプ – 例: 1:23.5、83、+5、-2（相対）。Esc で中止。',
+    '„{text}“ ist keine Zeit – z. B. 1:23.5, 83 oder +5.':
+        '「{text}」は時間ではありません – 例: 1:23.5、83、+5。',
 }

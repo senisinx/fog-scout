@@ -4606,8 +4606,8 @@ T = {
         '짧은 순',
     'Lautstärke der Vorschau (nicht des Clips).':
         '미리 보기의 음량(클립의 음량 아님).',
-    '? alle Tastenkürzel · Leertaste Abspielen · ←/→ 1 s · Shift 5 s · Strg oder ,/. 1 Bild · I/O Clip beginnt/endet hier · S Teilen · Entf Löschen · Strg+Z/Y Rückgängig/Wiederholen · F Vollbild · Strg+S Projekt · Strg+E Export':
-        '? 모든 단축키 · Space 재생 · ←/→ 1초 · Shift 5초 · Ctrl 또는 ,/. 1프레임 · I/O 클립 시작/끝 · S 분할 · Del 삭제 · Ctrl+Z/Y 실행 취소/다시 실행 · F 전체 화면 · Ctrl+S 프로젝트 · Ctrl+E 내보내기',
+    '? alle Tastenkürzel · Leertaste Abspielen · ←/→ 1 s · Shift 5 s · Strg oder ,/. 1 Bild · ↑/↓ Schnitt · I/O Clip beginnt/endet hier · S Teilen · Entf Löschen · Strg+Z/Y Rückgängig/Wiederholen · F Vollbild · Strg+S Projekt · Strg+E Export':
+        '? 모든 단축키 · Space 재생 · ←/→ 1초 · Shift 5초 · Ctrl 또는 ,/. 1프레임 · ↑/↓ 컷 · I/O 클립 시작/끝 · S 분할 · Del 삭제 · Ctrl+Z/Y 실행 취소/다시 실행 · F 전체 화면 · Ctrl+S 프로젝트 · Ctrl+E 내보내기',
     'Längste zuerst':
         '긴 순',
     'Löschen':
@@ -6538,4 +6538,12 @@ T = {
         '설정 계속하기',
     'Zurück zum Einrichtungs-Assistenten, an die Stelle, an der du ihn verlassen hast.':
         '설정 도우미로 돌아가 떠났던 단계부터 계속합니다.',
+    'Zum vorherigen / nächsten Schnitt':
+        '이전 / 다음 컷으로',
+    'Klicken klappt diesen Abschnitt ein oder aus.':
+        '클릭하여 이 섹션을 접거나 펼칩니다.',
+    'Klicken und eine Zeit eintippen, Enter springt hin – z. B. 1:23.5, 83, +5 oder -2 (relativ). Esc bricht ab.':
+        '클릭하고 시간을 입력하면 Enter로 이동합니다 – 예: 1:23.5, 83, +5 또는 -2(상대). Esc는 취소.',
+    '„{text}“ ist keine Zeit – z. B. 1:23.5, 83 oder +5.':
+        '“{text}”은(는) 시간이 아닙니다 – 예: 1:23.5, 83 또는 +5.',
 }

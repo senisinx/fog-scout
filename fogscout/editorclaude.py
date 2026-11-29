@@ -64,6 +64,7 @@ class _NoStill(Exception):
 class ClaudeMixin:
     def _claude_init(self):
         self.claude_key = lambda: ""         # set by the App: the key while the user allows Claude in the editor
+        self._claude_off = None              # 1.57.108: off and no templates – its section was folded for that
         self._claude_seq = 0                 # number of the last wish sent (older answers are dropped)
         self._claude_base = None             # the state the shown proposal was made for
         self._claude_result = None           # (new state, new mode or None)
@@ -261,6 +262,13 @@ class ClaudeMixin:
         if getattr(self, "cl_field", None) is None:
             return
         on = bool(self.claude_key())
+        sec = getattr(self, "sections", {}).get("claude")
+        if sec is not None:                  # 1.57.108: off and without templates (they work without Claude) the
+            idle = not on and not self.tpl_box.count()           # section folds by itself – only on a change, so a
+            if idle != self._claude_off:                         # click on its heading still opens it
+                self._claude_off = idle
+                sec.set_folded(idle or "claude" in self._user_folded)
+            sec.set_note("" if on else _("aus"))
         frame_ok = on and bool(self.claude_frame())
         self.cl_frame_box.setVisible(frame_ok)
         if not frame_ok:

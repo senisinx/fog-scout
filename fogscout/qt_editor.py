@@ -14,7 +14,7 @@ import os
 import threading
 from dataclasses import replace
 
-from PySide6.QtCore import QEvent, QSize, Qt, QTimer
+from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QButtonGroup, QCheckBox, QFrame, QGridLayout,
                                QHBoxLayout, QLabel, QLineEdit, QListWidget, QProgressBar, QPushButton, QScrollArea, QScrollBar, QSizePolicy, QSlider, QSplitter,
@@ -48,7 +48,7 @@ MODE_TIPS = {"select": N_("Clips auf der Zeitleiste wählen, verschieben und tri
              "crop": N_("Bildausschnitt – den Rahmen in der Vorschau ziehen (C)."),
              "draw": N_("Pfeile, Rahmen, Freihand und Text ins Bild zeichnen (D)."),
              "censor": N_("Bereiche unkenntlich machen – Namen, Chat, Freundesliste (X).")}
-KEY_HINT = N_("? alle Tastenkürzel · Leertaste Abspielen · ←/→ 1 s · Shift 5 s · Strg oder ,/. 1 Bild · I/O Clip beginnt/endet hier · S Teilen · "
+KEY_HINT = N_("? alle Tastenkürzel · Leertaste Abspielen · ←/→ 1 s · Shift 5 s · Strg oder ,/. 1 Bild · ↑/↓ Schnitt · I/O Clip beginnt/endet hier · S Teilen · "
               "Entf Löschen · Strg+Z/Y Rückgängig/Wiederholen · F Vollbild · Strg+S Projekt · Strg+E Export")
 LAYOUT_SAVE_MS = 600
 _SH, _CT = Qt.ShiftModifier, Qt.ControlModifier
@@ -67,6 +67,7 @@ SHORTCUTS = (
         (N_("Pos1 / Ende"), N_("Zum Anfang / zum Schluss"), ((Qt.Key_Home, 0, "goto"), (Qt.Key_End, 0, "goto"))),
         ("J / K / L", N_("Zurückspringen / Anhalten / Abspielen – L mehrmals: ×2, ×4"),
          ((Qt.Key_J, 0, "shuttle_back"), (Qt.Key_K, 0, "shuttle_stop"), (Qt.Key_L, 0, "shuttle_forward"))),
+        ("↑ / ↓", N_("Zum vorherigen / nächsten Schnitt"), ((Qt.Key_Up, 0, "prev_edit"), (Qt.Key_Down, 0, "next_edit"))),
         ("M", N_("Zur nächsten Marke"), ((Qt.Key_M, 0, "next_mark"),)),
         ("F", N_("Vollbild an / aus"), ((Qt.Key_F, 0, "toggle_fullscreen"),)))),
     (N_("Zeitleiste"), (
@@ -157,6 +158,28 @@ class KeyHelp(QFrame):
         self.setGeometry((p.width() - w) // 2, (p.height() - h) // 2, w, h)
 
 
+class ClickLabel(QLabel):
+    """1.57.108: a label that says when it is clicked (the time display of the transport)."""
+    clicked = Signal()
+
+    def mousePressEvent(self, e):
+        if e.button() == Qt.LeftButton:
+            self.clicked.emit()
+            e.accept()
+        else:
+            super().mousePressEvent(e)
+
+
+class TimeEdit(QLineEdit):
+    """1.57.108: the field over the time display – ``left`` when it loses the focus (Enter, Esc, a click elsewhere;
+    Qt 6's editingFinished stays silent when nothing was typed)."""
+    left = Signal()
+
+    def focusOutEvent(self, e):
+        super().focusOutEvent(e)
+        self.left.emit()
+
+
 def editor_qss(c: dict, zoom: float = 1.0) -> str:
     """The editor's own style on top of the window's sheet: flat panels, tool buttons, the viewer's transport."""
     TYPE, RADIUS = qt_theme.TYPE, qt_theme.RADIUS          # 1.23: the window's scales
@@ -180,6 +203,8 @@ QLineEdit#projectname {{ background: transparent; border: 1px solid transparent;
     font-size: {px(TYPE['body'])}; font-weight: 600; color: {c['head']}; }}
 QLineEdit#projectname:hover {{ border-color: {c['border']}; background: {c['field']}; }}
 QLineEdit#projectname:focus {{ border-color: {c['accent']}; background: {c['field']}; }}
+QLineEdit#timeedit {{ background: {c['field']}; border: 1px solid {c['accent']}; border-radius: {RADIUS['m']}px; padding: 2px 6px;
+    font-size: {px(TYPE['body'])}; font-weight: 600; color: {c['head']}; }}
 QLineEdit#search {{ background: {c['field']}; border: 1px solid {c['border']}; border-radius: {RADIUS['m']}px; padding: 4px 8px; }}
 QLineEdit#search:focus {{ border-color: {c['accent']}; }}  /* 1.22.3: the ID rule hid the focus */
 QToolButton#toolbtn {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['m']}px; padding: 3px; }}
@@ -223,26 +248,71 @@ QListWidget#marks::item:selected {{ background: {c['select']}; color: {c['on_sel
 QListWidget#marks::item:hover:!selected {{ background: {c['hover']}; }}
 QProgressBar#busy {{ max-height: 4px; min-height: 4px; }}
 QFrame#section {{ background: transparent; border: none; border-bottom: 1px solid {c['border']}; }}
+QToolButton#sechead {{ background: transparent; border: none; padding: 4px 0; color: {c['dim']}; font-size: {px(TYPE['label'])};
+    font-weight: 700; letter-spacing: 1px; text-align: left; }}
+QToolButton#sechead:hover {{ color: {c['head']}; }}
 QPushButton[class="swatch"] {{ border: 2px solid {c['border']}; border-radius: 11px; padding: 0; }}
 QPushButton[class="swatch"]:checked {{ border: 2px solid {c['head']}; }}
 """
 
 
 class Section(QFrame):
-    """One block of the inspector: a small heading and a body; ``show_if`` hides the whole block."""
+    """One block of the inspector: a heading and a body; ``show_if`` hides the whole block. 1.57.108: the heading is
+    a button that folds the body away (as the inspectors of DaVinci Resolve and Premiere) – ``folded`` says when
+    the user did it, ``set_note`` puts a short dim word beside the heading (Claude: „aus“)."""
 
-    def __init__(self, title: str):
+    def __init__(self, title: str, icons=None):
         super().__init__()
         self.setObjectName("section")
+        self._icons = icons                                 # (open, folded) QIcons, None in a bare test
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(14, 12, 14, 14)
-        lay.setSpacing(8)
-        self.head = QLabel(title.upper())
-        self.head.setProperty("class", "section")
-        lay.addWidget(self.head)
-        self.body = QVBoxLayout()
+        lay.setContentsMargins(14, 8, 14, 10)
+        lay.setSpacing(6)
+        top = QHBoxLayout()
+        top.setContentsMargins(0, 0, 0, 0)
+        top.setSpacing(4)
+        self.head = QToolButton()
+        self.head.setObjectName("sechead")
+        self.head.setText(title.upper())
+        self.head.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        self.head.setIconSize(QSize(12, 12))
+        self.head.setCursor(Qt.PointingHandCursor)
+        self.head.setFocusPolicy(Qt.NoFocus)
+        self.head.setToolTip(_("Klicken klappt diesen Abschnitt ein oder aus."))
+        self.head.clicked.connect(lambda: self.set_folded(not self.is_folded(), by_user=True))
+        top.addWidget(self.head)
+        self.note = QLabel("")
+        self.note.setProperty("class", "dim")
+        self.note.hide()
+        top.addWidget(self.note)
+        top.addStretch()
+        lay.addLayout(top)
+        self.content = QWidget()
+        self.body = QVBoxLayout(self.content)
+        self.body.setContentsMargins(0, 2, 0, 4)
         self.body.setSpacing(8)
-        lay.addLayout(self.body)
+        lay.addWidget(self.content)
+        self.folded = None                                  # callback(section, folded) after a click on the heading
+        self._show_icon()
+
+    def is_folded(self) -> bool:
+        return self.content.isHidden()
+
+    def set_folded(self, on: bool, by_user: bool = False):
+        if bool(on) == self.is_folded():
+            return
+        self.content.setVisible(not on)
+        self._show_icon()
+        if by_user and self.folded is not None:
+            self.folded(self, bool(on))
+
+    def set_note(self, text: str):
+        self.note.setText(text)
+        self.note.setVisible(bool(text))
+
+    def _show_icon(self):
+        if self._icons:
+            self.head.setIcon(self._icons[1 if self.is_folded() else 0])
 
     def row(self, label: str, widget=None, stretch=True):
         """A form row: dim label left, the widget right."""
@@ -504,10 +574,23 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         lay = QHBoxLayout(bar)
         lay.setContentsMargins(12, 0, 12, 0)
         lay.setSpacing(4)
-        self.pos_label = QLabel("0:00.0 / 0:00.0")
+        self.pos_label = ClickLabel("0:00.0 / 0:00.0")
         self.pos_label.setProperty("class", "time")
         self.pos_label.setMinimumWidth(130)
+        self.pos_label.setCursor(Qt.IBeamCursor)            # 1.57.108: click, type a time, Enter (as in Resolve)
+        self.pos_label.setToolTip(_("Klicken und eine Zeit eintippen, Enter springt hin – z. B. 1:23.5, 83, +5 "
+                                    "oder -2 (relativ). Esc bricht ab."))
+        self.pos_label.clicked.connect(self.edit_time)
         lay.addWidget(self.pos_label)
+        self.pos_edit = TimeEdit()
+        self.pos_edit.setObjectName("timeedit")
+        self.pos_edit.setFixedWidth(130)
+        self.pos_edit.setPlaceholderText("1:23.5")
+        self.pos_edit.setToolTip(self.pos_label.toolTip())
+        self.pos_edit.returnPressed.connect(self._time_typed)
+        self.pos_edit.left.connect(self._time_edit_done)
+        self.pos_edit.hide()
+        lay.addWidget(self.pos_edit)
         lay.addStretch(1)
         self.b_start = self._tool("to_start", _("Zum Anfang (Pos1)."), lambda: self.goto(0.0))
         self.b_back5 = self._tool("rewind", _("5 Sekunden zurück (Shift+←)."), lambda: self.step(-STEP_BIG))
@@ -592,6 +675,9 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         bl.setContentsMargins(0, 0, 0, 0)
         bl.setSpacing(0)
         self.sections = {}
+        icons = (qt_icons.icon("chevron_down", c["dim"], c["head"], size=12, ratio=self.ratio),
+                 qt_icons.icon("chevron_right", c["dim"], c["head"], size=12, ratio=self.ratio))
+        self._user_folded = {str(k) for k in self._layout.get("folded") or () if isinstance(k, str)}   # 1.57.108
         for key, title, build in (("claude", _("Mit Claude bearbeiten"), self._section_claude),   # 1.27
                                   ("clip", _("Clip"), self._section_clip), ("fx", _("Effekte"), self._section_fx),
                                   ("marks", _("Marken (F8)"), self._section_marks),
@@ -602,8 +688,11 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
                                   ("sound", _("Ton"), self._section_sound),
                                   ("export", _("Export"), self._section_export),
                                   ("short", _("Short (9:16)"), self._section_short)):
-            sec = Section(title)
+            sec = Section(title, icons)
+            sec.key = key
             build(sec, mode)
+            sec.set_folded(key in self._user_folded)
+            sec.folded = self._section_folded
             self.sections[key] = sec
             bl.addWidget(sec)
         bl.addStretch()
@@ -1405,6 +1494,12 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             sc.activated.connect(slot)
 
     # ---- panels and layout
+    def _section_folded(self, sec, on: bool):
+        """1.57.108: a heading clicked – remembered with the panels (setting editor_layout, key folded); a section
+        that folds or opens by itself (a tool, Claude off) is not the user's choice and is not remembered."""
+        (self._user_folded.add if on else self._user_folded.discard)(sec.key)
+        self._layout_changed()
+
     def _toggle_panel(self, panel, on: bool):
         panel.setVisible(bool(on))
         self._layout_changed()
@@ -1421,7 +1516,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         if self._fullscreen is not None or self._closed:
             return
         data = {"h": self.hsplit.sizes(), "v": self.vsplit.sizes(), "lib": self.lib_btn.isChecked(),
-                "insp": self.insp_btn.isChecked()}
+                "insp": self.insp_btn.isChecked(),
+                "folded": sorted(self._user_folded)}
         if all(v > 0 for v in data["v"]) and data != self._layout:
             self._layout = data
             self._setting("editor_layout", data)
@@ -1685,6 +1781,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
                 self.clip_facts.setText(_("Bild bei {at} der Aufnahme · {length} s ohne Ton",
                                           at=clipedit.fmt_pos(p.start), length=f"{p.hold:g}"))
             self._fx_show()
+        if self.mode in ("draw", "censor"):                     # 1.57.108: a tool's section is never folded away
+            secs[self.mode].set_folded(False)
         self.insp_title.setText({"select": _("Inspector"), "crop": _("Ausschnitt"), "draw": _("Zeichnen"),
                                  "censor": _("Zensieren")}[self.mode])
         self.delete_btn.setEnabled(sel is not None)
@@ -1797,6 +1895,31 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
 
     def step_frame(self, n: int):
         self.goto(self.pos + n / max(1.0, self.info.fps))
+
+    def edit_time(self):
+        """1.57.108: the time display becomes a field – a typed time (sequence.parse_time) moves the playhead."""
+        if not self.parts:
+            return
+        self.pos_label.hide()
+        self.pos_edit.setText(clipedit.fmt_pos(self.pos))
+        self.pos_edit.show()
+        self.pos_edit.setFocus()
+        self.pos_edit.selectAll()
+
+    def _time_typed(self):
+        t = sequence.parse_time(self.pos_edit.text(), self.pos)
+        if t is None:
+            self.status.setText(_("„{text}“ ist keine Zeit – z. B. 1:23.5, 83 oder +5.", text=self.pos_edit.text()[:20]))
+        else:
+            self.goto(t)
+        self.setFocus()                                  # → TimeEdit.left: the label comes back
+        self._time_edit_done()
+
+    def _time_edit_done(self):
+        if self.pos_edit.isHidden():
+            return
+        self.pos_edit.hide()
+        self.pos_label.show()
 
     def _show_pos(self):
         fast = getattr(self, "_shuttle", 1.0)
@@ -2044,6 +2167,18 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         later = [m for m in self.marks if m > src + 0.05]
         if later or self.marks:
             self.goto_src(later[0] if later else self.marks[0])
+
+    def next_edit(self):
+        """1.57.108: ↓ – the playhead to the next cut (a clip's start or the end of the sequence)."""
+        t = sequence.next_edit(self.parts, self.pos)
+        if t is not None:
+            self.goto(t)
+
+    def prev_edit(self):
+        """1.57.108: ↑ – the playhead to the cut before it (the start of the clip, or of the one before)."""
+        t = sequence.prev_edit(self.parts, self.pos)
+        if t is not None:
+            self.goto(t)
 
     def _wave_arrived(self, bins):
         self.timeline.set_wave(bins, clipedit.WAVE_PER_S)
@@ -2456,6 +2591,10 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.set_start()
         elif k == Qt.Key_O:
             self.set_end()
+        elif k == Qt.Key_Up and not frame:                        # 1.57.108: cut points, as in Premiere/Resolve
+            self.prev_edit()
+        elif k == Qt.Key_Down and not frame:
+            self.next_edit()
         elif k == Qt.Key_M:
             self.next_mark()
         elif k == Qt.Key_J:                                       # 1.40: shuttle as in most editors

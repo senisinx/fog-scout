@@ -4606,8 +4606,8 @@ T = {
         'Сначала короткие',
     'Lautstärke der Vorschau (nicht des Clips).':
         'Громкость предпросмотра (не клипа).',
-    '? alle Tastenkürzel · Leertaste Abspielen · ←/→ 1 s · Shift 5 s · Strg oder ,/. 1 Bild · I/O Clip beginnt/endet hier · S Teilen · Entf Löschen · Strg+Z/Y Rückgängig/Wiederholen · F Vollbild · Strg+S Projekt · Strg+E Export':
-        '? все сочетания · Пробел воспр. · ←/→ 1 с · Shift 5 с · Ctrl или ,/. 1 кадр · I/O клип начинается/заканчивается здесь · S разрезать · Del удалить · Ctrl+Z/Y отменить/повторить · F полный экран · Ctrl+S проект · Ctrl+E экспорт',
+    '? alle Tastenkürzel · Leertaste Abspielen · ←/→ 1 s · Shift 5 s · Strg oder ,/. 1 Bild · ↑/↓ Schnitt · I/O Clip beginnt/endet hier · S Teilen · Entf Löschen · Strg+Z/Y Rückgängig/Wiederholen · F Vollbild · Strg+S Projekt · Strg+E Export':
+        '? все сочетания · Пробел воспр. · ←/→ 1 с · Shift 5 с · Ctrl или ,/. 1 кадр · ↑/↓ стык · I/O клип начинается/заканчивается здесь · S разрезать · Del удалить · Ctrl+Z/Y отменить/повторить · F полный экран · Ctrl+S проект · Ctrl+E экспорт',
     'Längste zuerst':
         'Сначала длинные',
     'Löschen':
@@ -6538,4 +6538,12 @@ T = {
         'Продолжить настройку',
     'Zurück zum Einrichtungs-Assistenten, an die Stelle, an der du ihn verlassen hast.':
         'Назад к мастеру настройки, к шагу, на котором вы его оставили.',
+    'Zum vorherigen / nächsten Schnitt':
+        'К предыдущему / следующему стыку',
+    'Klicken klappt diesen Abschnitt ein oder aus.':
+        'Щелчок сворачивает или разворачивает этот раздел.',
+    'Klicken und eine Zeit eintippen, Enter springt hin – z. B. 1:23.5, 83, +5 oder -2 (relativ). Esc bricht ab.':
+        'Щёлкните и введите время, Enter переходит туда – напр. 1:23.5, 83, +5 или -2 (относительно). Esc отменяет.',
+    '„{text}“ ist keine Zeit – z. B. 1:23.5, 83 oder +5.':
+        '«{text}» – не время, напр. 1:23.5, 83 или +5.',
 }

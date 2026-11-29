@@ -1017,3 +1017,117 @@ def test_the_sound_plays_in_pieces_on_one_clock_and_leaves_no_wav(qapp, clip, tm
         win._stop_player()
     finally:
         win.close()
+
+
+def test_the_time_display_takes_a_typed_time_and_esc_or_garbage_keep_the_playhead(qapp, clip, tmp_path):
+    """1.57.108 (as the timecode field of Resolve/Premiere): a click on the time display opens a field; Enter with
+    1:23.5-style or relative (+2) times moves the playhead, something else says so in the status line and keeps it;
+    afterwards the display is back."""
+    from fogscout import clipedit
+    win = _window(qapp, clip, tmp_path)
+    try:
+        win.parts = [clipedit.Part(0.0, 12.0)]
+        win.timeline.set_parts(win.parts)
+        win._commit()
+        win.goto(1.0)
+        win.pos_label.clicked.emit()
+        assert win.pos_edit.isVisibleTo(win) and not win.pos_label.isVisibleTo(win)
+        win.pos_edit.setText("0:07.5")
+        win.pos_edit.returnPressed.emit()
+        assert win.pos == pytest.approx(7.5) and win.pos_label.isVisibleTo(win) and not win.pos_edit.isVisibleTo(win)
+        win.edit_time()
+        win.pos_edit.setText("-2,5")
+        win.pos_edit.returnPressed.emit()
+        assert win.pos == pytest.approx(5.0)
+        win.edit_time()
+        win.pos_edit.setText("bald")
+        win.pos_edit.returnPressed.emit()
+        assert win.pos == pytest.approx(5.0) and "keine Zeit" in win.status.text()
+        win.edit_time()
+        win.pos_edit.setText("9")
+        win.pos_edit.left.emit()                               # Esc / a click elsewhere: nothing jumps
+        assert win.pos == pytest.approx(5.0) and win.pos_label.isVisibleTo(win)
+    finally:
+        win.close()
+
+
+def test_up_and_down_go_from_cut_to_cut(qapp, clip, tmp_path):
+    """1.57.108: ↓ the next cut (a clip's start, the end), ↑ the one before – as in Premiere, Resolve, Final Cut."""
+    from PySide6.QtGui import QKeyEvent
+    from fogscout import clipedit, qt_editor
+
+    def press(key):
+        win.keyPressEvent(QKeyEvent(QKeyEvent.Type.KeyPress, key, qt_editor.Qt.NoModifier, ""))
+    win = _window(qapp, clip, tmp_path)
+    try:
+        win.parts = [clipedit.Part(0.0, 3.0), clipedit.Part(5.0, 9.0)]       # cuts at 0, 3, 7
+        win.timeline.set_parts(win.parts)
+        win._commit()
+        win.goto(1.0)
+        press(qt_editor.Qt.Key_Down)
+        assert win.pos == pytest.approx(3.0)
+        press(qt_editor.Qt.Key_Down)
+        assert win.pos == pytest.approx(7.0)
+        press(qt_editor.Qt.Key_Down)                                          # the end: stays
+        assert win.pos == pytest.approx(7.0)
+        win.goto(5.0)
+        press(qt_editor.Qt.Key_Up)
+        assert win.pos == pytest.approx(3.0)
+        press(qt_editor.Qt.Key_Up)
+        assert win.pos == pytest.approx(0.0)
+    finally:
+        win.close()
+
+
+def test_inspector_sections_fold_by_their_heading_and_the_fold_is_remembered(qapp, clip, tmp_path):
+    """1.57.108 (inspector as in DaVinci Resolve): a click on a heading folds the body away (the section itself stays
+    – its heading is there), the choice goes into editor_layout and a new editor starts with it; Claude off folds its
+    section by itself (note „aus“) without remembering that, a key opens it again; a tool opens its section."""
+    saved = {}
+    win = _window(qapp, clip, tmp_path, marks=[3.0])
+    try:
+        win._setting = lambda key, value: saved.__setitem__(key, value)
+        claude = win.sections["claude"]
+        assert claude.is_folded() and claude.note.text() == "aus"           # Claude off
+        win.claude_key = lambda: "sk-test"
+        win._claude_refresh()
+        assert not claude.is_folded() and not claude.note.isVisibleTo(win)
+        marks = win.sections["marks"]
+        marks.head.click()
+        assert marks.is_folded() and marks.isVisibleTo(win) and not marks.content.isVisibleTo(win)
+        win.sections["draw"].head.click()
+        win._layout_save()
+        assert saved["editor_layout"]["folded"] == ["draw", "marks"]          # Claude's own fold is not in it
+        win._set_mode("draw")
+        assert not win.sections["draw"].is_folded()
+        layout = saved["editor_layout"]
+    finally:
+        win.close()
+    again = _window(qapp, clip, tmp_path, layout=layout)
+    try:
+        assert again.sections["marks"].is_folded() and again.sections["draw"].is_folded()
+        assert not again.sections["clip"].is_folded()
+    finally:
+        again.close()
+
+
+def test_the_hover_line_follows_the_mouse_over_the_tracks_only(qapp, clip, tmp_path):
+    """1.57.108 (skimming position as in Final Cut / Premiere): over the ruler and the tracks a thin line with its
+    time, none over the track names, past the end or after the mouse left; it never changes the playhead."""
+    from PySide6.QtCore import QEvent
+    from fogscout import qt_timeline
+    win = _window(qapp, clip, tmp_path)
+    try:
+        tl = win.timeline
+        before = win.pos
+        x = tl._x(min(4.0, tl.total() / 2))
+        _mouse(tl, "move", x, qt_timeline.RULER_H + 20)
+        assert tl.skim_x == pytest.approx(round(x))
+        tl.repaint()                                                        # the chip paints without an error
+        _mouse(tl, "move", 10, qt_timeline.RULER_H + 20)                    # over V1/A1/A2
+        assert tl.skim_x is None
+        _mouse(tl, "move", x, qt_timeline.RULER_H + 20)
+        tl.leaveEvent(QEvent(QEvent.Type.Leave))
+        assert tl.skim_x is None and win.pos == before
+    finally:
+        win.close()

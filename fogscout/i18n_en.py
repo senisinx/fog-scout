@@ -3373,8 +3373,8 @@ EN = {
     "Keine Clips auf der Zeitleiste.": "No clips on the timeline.",
     "Kürzeste zuerst": "Shortest first",
     "Lautstärke der Vorschau (nicht des Clips).": "Volume of the preview (not of the clip).",
-    "? alle Tastenkürzel · Leertaste Abspielen · ←/→ 1 s · Shift 5 s · Strg oder ,/. 1 Bild · I/O Clip beginnt/endet hier · S Teilen · Entf Löschen · Strg+Z/Y Rückgängig/Wiederholen · F Vollbild · Strg+S Projekt · Strg+E Export":
-        "? all shortcuts · Space play · ←/→ 1 s · Shift 5 s · Ctrl or ,/. 1 frame · I/O clip starts/ends here · S split · Del delete · Ctrl+Z/Y undo/redo · F full screen · Ctrl+S project · Ctrl+E export",
+    "? alle Tastenkürzel · Leertaste Abspielen · ←/→ 1 s · Shift 5 s · Strg oder ,/. 1 Bild · ↑/↓ Schnitt · I/O Clip beginnt/endet hier · S Teilen · Entf Löschen · Strg+Z/Y Rückgängig/Wiederholen · F Vollbild · Strg+S Projekt · Strg+E Export":
+        "? all shortcuts · Space play · ←/→ 1 s · Shift 5 s · Ctrl or ,/. 1 frame · ↑/↓ cut · I/O clip starts/ends here · S split · Del delete · Ctrl+Z/Y undo/redo · F full screen · Ctrl+S project · Ctrl+E export",
     "Längste zuerst": "Longest first",
     "Löschen": "Delete",
     "Name A–Z": "Name A–Z",
@@ -4986,4 +4986,12 @@ EN = {
         'Continue the setup',
     'Zurück zum Einrichtungs-Assistenten, an die Stelle, an der du ihn verlassen hast.':
         'Back to the setup assistant, at the step where you left it.',
+    'Zum vorherigen / nächsten Schnitt':
+        'To the previous / next cut',
+    'Klicken klappt diesen Abschnitt ein oder aus.':
+        'Click to fold or unfold this section.',
+    'Klicken und eine Zeit eintippen, Enter springt hin – z. B. 1:23.5, 83, +5 oder -2 (relativ). Esc bricht ab.':
+        'Click and type a time, Enter jumps there – e.g. 1:23.5, 83, +5 or -2 (relative). Esc cancels.',
+    '„{text}“ ist keine Zeit – z. B. 1:23.5, 83 oder +5.':
+        '“{text}” is not a time – e.g. 1:23.5, 83 or +5.',
 }
