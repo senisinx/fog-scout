@@ -767,7 +767,8 @@ def test_the_player_decodes_with_media_foundation_and_never_loads_qts_ffmpeg(roo
     from fogscout import clipedit
     view = qt_media.MediaView(to_height=540)
     got = []
-    view.picture.connect(lambda t, img: got.append(time.perf_counter()))
+    # the sink's own frames: MediaView hands pictures on only while it plays (a paused jump showed "None")
+    view.sink.videoFrameChanged.connect(lambda f: got.append(time.perf_counter()))
     view.set_sound(False)
     view.open(video)
     view.play(0.0)
