@@ -190,14 +190,21 @@ def test_statistics_never_render_the_recordings_page_themselves():
     assert calls == []
 
 
-def test_switching_farming_only_marks_the_recordings_page():
+@pytest.mark.parametrize("page, visible, minimized, at_once", [
+    ("rec", True, False, True),             # on display: its own box follows at once (CI found it a tick late)
+    ("stats", True, False, False), ("rec", False, False, False), ("rec", True, True, False)])
+def test_switching_farming_renders_the_recordings_only_on_display(page, visible, minimized, at_once):
+    from fogscout.app_recordings import RecordingsTab
     from fogscout.app_stats import StatsTab
     done = []
-    s = SimpleNamespace(_rec_dirty=False, _farming_set=lambda on: done.append(on),
-                        _stats_render=lambda: done.append("stats"), _rec_render=lambda **k: done.append("rec"))
-    s._rec_stale = lambda: StatsTab._rec_stale(s)
+    s = SimpleNamespace(_rec_dirty=False, tab_recordings="rec", nb=SimpleNamespace(select=lambda: page),
+                        qt=SimpleNamespace(isVisible=lambda: visible, isMinimized=lambda: minimized),
+                        _farming_set=lambda on: done.append(on), _stats_render=lambda: done.append("stats"),
+                        _rec_render=lambda force=False: done.append("rec"))
+    s._rec_on_display = lambda: RecordingsTab._rec_on_display(s)
+    s._rec_stale = lambda: RecordingsTab._rec_stale(s)
     StatsTab._farming_switch(s, SimpleNamespace(get=lambda: True))
-    assert done == [True, "stats"] and s._rec_dirty
+    assert done == [True, "stats"] + (["rec"] if at_once else []) and s._rec_dirty
 
 
 @pytest.mark.parametrize("there", [False, True])

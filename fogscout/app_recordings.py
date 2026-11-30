@@ -722,6 +722,18 @@ class RecordingsTab:
         only = next((k for k, lbl in self._rec_onlys if lbl == self.rec_only_var.get()), "all")
         return period, map_label, None if role == "all" else role, None if only == "all" else only
 
+    def _rec_on_display(self) -> bool:
+        """The recordings page is open in a window that can be seen."""
+        q = getattr(self, "qt", None)
+        return self.nb.select() == str(self.tab_recordings) and             (q is None or (q.isVisible() and not q.isMinimized()))
+
+    def _rec_stale(self):
+        """1.57.111: "Farming ausblenden" was switched (its box is on this page, too): on display it follows at once,
+        else when it is opened – rendering it looked at every file for a page nobody saw."""
+        self._rec_dirty = True
+        if self._rec_on_display():
+            self._rec_render(force=True)
+
     def _rec_tab_tick(self):
         """From App._rec_tick (4×/s): a change from the recorder or the refresh interval re-reads the index –
         only while the tab is on display. 1.22.4 (audit, prompt.md): and only while the window can be seen – the
@@ -729,10 +741,7 @@ class RecordingsTab:
         screenshots were read every REC_REFRESH_S and OBS asked every STATUS_POLL_S for nobody."""
         self._clip_windows_prune()
         self._rec_protect()
-        if self.nb.select() != str(self.tab_recordings):
-            return
-        q = getattr(self, "qt", None)
-        if q is not None and (not q.isVisible() or q.isMinimized()):
+        if not self._rec_on_display():
             return
         if self._rec_dirty or time.time() - self._rec_rendered > REC_REFRESH_S:
             self._rec_render()

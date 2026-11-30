@@ -1747,11 +1747,6 @@ class StatsTab:
         self._stats_render()
         self._rec_stale()
 
-    def _rec_stale(self):
-        """1.57.111: the recordings page follows "Farming ausblenden" – on its next tick while it is on display
-        (_rec_tab_tick), else when it is opened; rendering it here looked at every file for a page nobody saw."""
-        self._rec_dirty = True
-
     def _show_round(self, t: float) -> bool:
         """1.17.1: Statistik → Letzte Runden with the round that started at ``t`` marked and in view. False when the
         filters of the page hide it (the page opens all the same – the user's filters are not changed)."""

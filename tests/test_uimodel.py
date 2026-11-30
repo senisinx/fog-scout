@@ -843,11 +843,16 @@ def test_the_recordings_tab_lists_the_index_and_acts_on_the_marked_row(app_root)
         app._rec_render(force=True)
         assert [t.item(i, "values")[1] for i in t.get_children()] == ["Sprithimmel"]
         app.rec_role_var.set("Alle Rollen")
+        app.nb.select(app.tab_recordings)                                          # on display: it follows at once
         app._farming_vars[0].set(True)                                             # "Farming ausblenden"
         app._farming_switch(app._farming_vars[0])
         assert [t.item(i, "values")[1] for i in t.get_children()] == ["Kohlelager"]
-        app._farming_vars[0].set(False)
+        app.nb.select(app.tab_stats)                                               # 1.57.111: not on display – the
+        app._farming_vars[0].set(False)                                            # drive is left alone until it is
         app._farming_switch(app._farming_vars[0])
+        assert app._rec_dirty and [t.item(i, "values")[1] for i in t.get_children()] == ["Kohlelager"]
+        app.nb.select(app.tab_recordings)
+        assert [t.item(i, "values")[1] for i in t.get_children()] == ["Sprithimmel", "Kohlelager"]
         t.selection_set(repr(t1))
         app._rec_keep()                                        # → recorder thread → "changed" event
         deadline = time.time() + 5
