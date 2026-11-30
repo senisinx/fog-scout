@@ -23,7 +23,7 @@ from .detector import (ROI, Accumulator, BannerReader, OutOfMatchWatcher, curren
                        is_dark, letterbox_rows)
 from .layout import MIN_VBAR
 from .lobby import LobbyReader, QueueTracker, SteadyCorner, corner_box, crossplay_box, crossplay_off, result_box
-from .ticktime import CpuShare, LookTimes
+from .ticktime import CpuShare, GrabTimes, LookTimes
 from .matchstart import LOADING_LOOKS, MatchStart
 from .matchend import LookLog, MatchEndTracker, Signals
 from .ocr import LazyRecognizer, ModelPool
@@ -273,6 +273,7 @@ class DetectionWorker(threading.Thread):
         self.watch_status = _("keine Map angezeigt")
         self.capture_info = "Bildschirm"                     # where the pictures come from (diagnosis)
         self.end_history = collections.deque(maxlen=80)     # for the diagnosis
+        self.grabs = GrabTimes()                             # 1.57.112: its grabs by size and source
         self.times = LookTimes()                             # 1.38.22: what each look costs (diagnosis)
         self.cpu = CpuShare()                                # … and this thread's CPU share
         self.queue = QueueTracker()                          # lobby: search / waiting time / role
@@ -572,8 +573,11 @@ class DetectionWorker(threading.Thread):
                             x, y, w, h = box
                             if x >= 0 and y >= 0 and x + w <= whole.shape[1] and y + h <= whole.shape[0]:
                                 return whole[y:y + h, x:x + w].copy()
+                        t0, c0 = time.perf_counter(), time.thread_time()
                         if _cap is not None and _win is not None:
                             img = _wgc_grab(_cap, _win, box)
+                            if img is not None or getattr(_cap, "timed_out", False):
+                                self._note_grab(box, fw, fh, "WGC" if img is not None else "WGC-Timeout", t0, c0)
                             if img is not None:
                                 via["screen"] = False
                                 return img
@@ -581,11 +585,15 @@ class DetectionWorker(threading.Thread):
                         rect = (_o[0] + box[0], _o[1] + box[1], box[2], box[3])
                         if _win is not None and not _fg:
                             if not _covers:
-                                _covers.append(windows_above(_win.hwnd))
+                                with self.times.measure("above"):
+                                    _covers.append(windows_above(_win.hwnd))
                             if overlaps(rect, _covers[0]):
                                 self.hidden_looks += 1
                                 return None
-                        return grabber.grab(*rect)
+                        t0, c0 = time.perf_counter(), time.thread_time()
+                        img = grabber.grab(*rect)
+                        self._note_grab(box, fw, fh, "mss", t0, c0)
+                        return img
                     grab = self.times.timed("grab", grab)
 
                 if not self.settings.get("auto_detect", True):
@@ -1236,6 +1244,12 @@ class DetectionWorker(threading.Thread):
         with self._measure("mask"):
             return self._mask_overlay(img, left, top)
 
+    def _note_grab(self, box, fw, fh, source, t0, c0):
+        """1.57.112: one grab for the diagnosis (ticktime.GrabTimes): its size, its source, its time."""
+        size = ("Vollbild" if tuple(box) == (0, 0, fw, fh) else "Score" if tuple(box) == tuple(score_box(fw, fh))
+                else "Teilbild")
+        self.grabs.add(size, source, (time.perf_counter() - t0) * 1000, (time.thread_time() - c0) * 1000)
+
     def _measure(self, step: str):
         """``times.measure(step)`` – a no-op for a worker built without __init__ (tests call the helpers alone)."""
         times = getattr(self, "times", None)
@@ -1366,7 +1380,9 @@ class DetectionWorker(threading.Thread):
                 return
             self._mask_screen(img, from_screen(), origin[0] + box[0], origin[1] + box[1])
             rows = []
-            if score_shown(img):
+            with self.times.measure("shown"):
+                shown = score_shown(img)
+            if shown:
                 st["shown"] += 1
                 with self.times.measure("score"):
                     rows = scoreevents.read_rows(rec, img)

@@ -2594,7 +2594,9 @@ class StatsTab:
             # asked now (a stale one would be waited for and then thrown away)
             if busy is not None and busy.is_alive() and busy_for is not None and busy_for[0] == key \
                     and busy_for[1] is self.catalog:
+                t0 = time.perf_counter()
                 busy.join()
+                self.root.note("Statistik: auf Verknüpfung warten", (time.perf_counter() - t0) * 1000)   # 1.57.112
             ahead = getattr(self, "_joined_ahead", None)
             if ahead is not None and ahead[0] == key and ahead[1] is self.catalog:
                 cached = self._joined_cache = ahead

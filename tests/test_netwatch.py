@@ -165,7 +165,7 @@ def test_poll_says_how_long_each_part_took(tmp_path, monkeypatch):
     w, control, result = _watch(tmp_path, monkeypatch)
     result.write_text(json.dumps({"ok": True, "t": 1000.0, "flows": []}))
     w.poll(1001.0)
-    assert set(w.poll_ms) == {"Ports", "Dateien", "Auswertung"} and all(v >= 0 for v in w.poll_ms.values())
+    assert set(w.poll_ms) == {"Ports", "Datei auffrischen", "Datei lesen", "JSON", "Auswertung"} and all(v >= 0 for v in w.poll_ms.values())
     w.proc = None                                                 # not running any more
     w.poll(1002.0)
     assert w.poll_ms == {}

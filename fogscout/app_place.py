@@ -69,11 +69,12 @@ class OverlayPlacement:
 
     TIMED_STEPS = {"hud": "_hud_place", "today": "_today_card", "music": "_media_card", "charts": "_charts_card",
                    "info": "_info_card",
-                   "inputs": "_inputs_place", "loadouts": "_loadouts_place", "resolve": "_el_resolve", "guides": "_guides_place"}
+                   "inputs": "_inputs_place", "loadouts": "_loadouts_place", "resolve": "_el_resolve", "guides": "_guides_place",
+                   "window": "_game_rect"}
 
     def _tick_times(self):
         """1.8.31: the tick's steps timed for the diagnosis (ticktime.TickTimes) – the methods wrapped once on
-        the instance; the map is the rest of the tick."""
+        the instance (drawing: ticktime.during); the map's placing is the rest of the tick."""
         tt = getattr(self, "_ticktimes", None)
         if tt is None:
             from .ticktime import TickTimes

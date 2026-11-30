@@ -17,6 +17,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from .mapimage import FONT as FIRA
 from .overlay import BACKDROP
+from .ticktime import during
 
 BORDER = (224, 176, 0, 255)
 
@@ -465,6 +466,7 @@ class Same:
         return f"Same({type(self.obj).__name__})"
 
 
+@during("bgra")
 def premultiplied_bgra(img: Image.Image) -> bytes:
     """Pixels for UpdateLayeredWindow: colour multiplied by alpha, in B G R A order. 1.6.1: Pillow's own "RGBa"
     mode does it in C – the same bytes as the numpy version (test), 6.4 → 1.6 ms for a 420×560 map, and this runs

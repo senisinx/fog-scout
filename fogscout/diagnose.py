@@ -290,9 +290,11 @@ def collect(app) -> str:
     tt = getattr(app, "_ticktimes", None)                 # 1.8.31: where the overlay's tick spends its time
     if tt is not None:
         lines.append(tt.line())
+        lines.append(tt.worst_line())
     wk = getattr(app, "worker", None)                    # 1.38.22: the detection's looks and its thread's CPU
     if getattr(wk, "times", None) is not None:
         lines.append(wk.times.line())
+        lines.append(wk.grabs.line())
         lines.append(wk.cpu.line())
     errs = getattr(app, "_errors_seen", set())
     counts = getattr(app, "_error_counts", {}) or {}                 # 1.38.9: how often each kind came

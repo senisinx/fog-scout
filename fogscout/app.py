@@ -19,6 +19,7 @@ from .catalog import Catalog
 from .config import DEFAULTS as CONFIG_DEFAULTS, Settings
 from .toast import Toast
 from .bloodpoints import BloodpointWatch
+from .mainloop import SLOW_MS
 from .connwatch import ConnectionWatch, IdlePause, Restart
 from .official import FolderWatch, OpenAfterGame
 from .i18n import N_, _
@@ -1467,13 +1468,21 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
         # 1.8.67 (user: "Statistik dauert ewig zum Laden"; the diagnosis only said "App._tick_overlay 6005 ms"): each
         # step that holds the window up gets its own line in the lag list ("Takt: Qt", "Takt: offizielle Daten" …)
         for key, names in self.TICK_STEPS:
-            t0 = time.perf_counter()
+            t0, slow = time.perf_counter(), False
             try:
                 for name in names:
-                    getattr(self, name)()
+                    t1 = time.perf_counter()
+                    try:
+                        getattr(self, name)()
+                    finally:
+                        took = (time.perf_counter() - t1) * 1000
+                        if len(names) > 1 and took >= SLOW_MS:      # 1.57.112: which of them ("Takt: overlay 6539 ms")
+                            slow = True
+                            self.root.note(f"Takt: {key} ({name})", took)
             except Exception:
                 self._report_once(key, traceback.format_exc())
-            self.root.note(f"Takt: {key}", (time.perf_counter() - t0) * 1000)
+            if not slow:
+                self.root.note(f"Takt: {key}", (time.perf_counter() - t0) * 1000)
         try:
             status = _("Rundenende-Erkennung: {state}", state=self.worker.watch_status)
             if status != self.watch_var.get():

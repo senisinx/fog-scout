@@ -57,6 +57,7 @@ class WindowCapture:
         self.hwnd = int(hwnd)
         self.error = ""
         self.closed = False
+        self.timed_out = False
         self.options = {}
         self.size = None                 # (width, height) of the last picture
         self._ctrl = None
@@ -118,6 +119,7 @@ class WindowCapture:
     def grab(self, x: int, y: int, w: int, h: int, expect_size=None, timeout: float = WAIT):
         """Region of the next picture, or None (no picture in time, closed, or the picture does not have
         the expected window size – e.g. a title bar – so window pixels would not line up)."""
+        self.timed_out = False           # 1.57.112: True = waited for a picture in vain (the worker's timing)
         if self.closed or self._ctrl is None:
             return None
         if expect_size is not None and self.size is not None and self.size != tuple(expect_size):
@@ -132,6 +134,7 @@ class WindowCapture:
             with self._lock:
                 self._want = None
             self._no_wait_until = time.monotonic() + STALE_PAUSE
+            self.timed_out = True
             return None
         with self._lock:
             out, self._out = self._out, None    # the picture is the caller's now (no copy kept)

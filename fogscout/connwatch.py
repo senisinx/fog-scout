@@ -365,9 +365,10 @@ class ConnectionWatch:
             except OSError:
                 pass
             self._touched = now
-        data = self._read()
         t2 = time.perf_counter()
-        self.poll_ms = {"Ports": (t1 - t0) * 1000, "Dateien": (t2 - t1) * 1000}
+        self.poll_ms = {"Ports": (t1 - t0) * 1000, "Datei auffrischen": (t2 - t1) * 1000}     # 1.57.112: "Dateien"
+        data = self._read()                                                                   # in three parts
+        t2 = time.perf_counter()
         try:
             self._evaluate(now, data)
         finally:
@@ -471,11 +472,20 @@ class ConnectionWatch:
             self._pinging = False
 
     def _read(self):
+        t0, text = time.perf_counter(), None
         try:
             with open(self.result, encoding="utf-8") as fh:
-                return json.load(fh)
+                text = fh.read()
         except (OSError, ValueError, TypeError):
-            return None                          # not written yet / being written right now
+            pass                                 # not written yet / being written right now
+        t1 = time.perf_counter()
+        try:
+            return None if text is None else json.loads(text)
+        except ValueError:
+            return None
+        finally:
+            self.poll_ms["Datei lesen"] = (t1 - t0) * 1000
+            self.poll_ms["JSON"] = (time.perf_counter() - t1) * 1000
 
     def _region(self, ip: str) -> str | None:
         if aws_global(ip):
