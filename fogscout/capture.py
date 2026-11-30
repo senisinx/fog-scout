@@ -16,6 +16,8 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
+from .ticktime import during
+
 IS_WIN = sys.platform == "win32"
 
 
@@ -395,6 +397,11 @@ class ScreenGrabber:
         shot = self._sct.grab({"left": int(left), "top": int(top), "width": int(width), "height": int(height)})
         # 1.3.5: straight from mss' own buffer, BGRA -> BGR by OpenCV – the numpy copy of the 3 of 4 channels
         # (plus ``shot.bgra``, another copy) took 28 ms for a 3440×1440 look, cvtColor < 1 ms
+        return self._convert(shot)
+
+    @staticmethod
+    @during("convert")
+    def _convert(shot):
         arr = np.frombuffer(shot.raw, dtype=np.uint8).reshape(shot.height, shot.width, 4)
         return cv2.cvtColor(arr, cv2.COLOR_BGRA2BGR)
 

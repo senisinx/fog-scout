@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import collections
+import time
 
 from PySide6.QtCore import QByteArray, QEvent, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QPalette, QPixmap
@@ -818,6 +819,7 @@ class MainWindow(QMainWindow):
     def __init__(self, post, icon_path: str | None = None, layouts: dict | None = None, thumb_cache: str | None = None):
         super().__init__()
         self._post = post
+        self.on_slow = lambda what, ms: None      # 1.57.112: the App's lag list (MainLoop.note)
         self.allow_close = False          # closing = quitting the program, through the App
         self.geometry_changed = False     # read and reset by the App (it saves the geometry, debounced)
         self.minimised = False
@@ -1022,10 +1024,17 @@ class MainWindow(QMainWindow):
         if row < 0:
             return
         key = self.nav.item(row).data(Qt.UserRole)
+        # 1.57.112: before the "page" event, so in none of its times
+        t0 = time.perf_counter()
         page = self._page(key)
+        t1 = time.perf_counter()
+        self.on_slow(f"Seite {key}: aufbauen", (t1 - t0) * 1000)
         if page is not None:
             self._style_page(page)
+            t2 = time.perf_counter()
+            self.on_slow(f"Seite {key}: Stil", (t2 - t1) * 1000)
             self.stack.setCurrentWidget(page)
+            self.on_slow(f"Seite {key}: wechseln", (time.perf_counter() - t2) * 1000)
         self._nav_mark(key)
         self._setup_button()
         self._post("page", key)                                    # the App fills it now
@@ -1550,9 +1559,11 @@ class MainWindow(QMainWindow):
             return False
 
     def bring_to_front(self):
+        t0 = time.perf_counter()
         self.showNormal()
         self.raise_()
         self.activateWindow()
+        self.on_slow("Fenster zeigen", (time.perf_counter() - t0) * 1000)      # without the first paint after it
 
     def hwnd(self) -> int:
         try:

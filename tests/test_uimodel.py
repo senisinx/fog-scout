@@ -468,7 +468,8 @@ def test_slow_steps_of_the_tick_and_the_statistics_are_named_for_the_diagnosis(a
         monkeypatch.setattr(app, "_official_tick", lambda: time.sleep(0.05))
         app._tick_overlay(reschedule=False)
         names = [s[1] for s in app.root.slow]
-        assert "Takt: offizielle Daten" in names and "Takt: hotkeys" not in names
+        assert "Takt: offizielle Daten (_official_tick)" in names and "Takt: hotkeys" not in names
+        assert "Takt: offizielle Daten" not in names                      # 1.57.112: the method, not its group too
         assert all(n.startswith("Takt: ") for n in names)                 # nothing else noted for this tick
         app.root.slow.clear()
         monkeypatch.setattr(app, "_stats_part_records", lambda c: time.sleep(0.05))
@@ -476,7 +477,7 @@ def test_slow_steps_of_the_tick_and_the_statistics_are_named_for_the_diagnosis(a
         app._stats_render()
         names = [s[1] for s in app.root.slow]
         assert "Statistik-Reiter: Rekorde" in names and "Statistik: Auswahl berechnen" in names
-        assert "Takt: offizielle Daten" not in names
+        assert not any(n.startswith("Takt: offizielle Daten") for n in names)
         assert any("Statistik-Reiter: Rekorde" in line for line in diagnose.lag_lines(app.root.slow))
     finally:
         app.quit()
