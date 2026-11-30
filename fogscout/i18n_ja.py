@@ -6546,4 +6546,13 @@ T = {
         'クリックして時間を入力し、Enter でジャンプ – 例: 1:23.5、83、+5、-2（相対）。Esc で中止。',
     '„{text}“ ist keine Zeit – z. B. 1:23.5, 83 oder +5.':
         '「{text}」は時間ではありません – 例: 1:23.5、83、+5。',
+    # 1.57.111
+    "Steuerdatei nicht mehr aufgefrischt":
+        "制御ファイルが更新されていません",
+    "Steuerdatei nicht lesbar":
+        "制御ファイルを読み取れません",
+    "Mitschnitt beendet ({reason}).":
+        "キャプチャが終了しました（{reason}）。",
+    "Spielserver-Anzeige startet in {s} s neu (Versuch {n} von {total}).":
+        "ゲームサーバー表示を {s} 秒後に再開します（{total} 回中 {n} 回目）。",
 }

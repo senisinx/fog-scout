@@ -6546,4 +6546,13 @@ T = {
         '点击并输入时间，按 Enter 跳转 – 例如 1:23.5、83、+5 或 -2（相对）。Esc 取消。',
     '„{text}“ ist keine Zeit – z. B. 1:23.5, 83 oder +5.':
         '“{text}”不是时间 – 例如 1:23.5、83 或 +5。',
+    # 1.57.111
+    "Steuerdatei nicht mehr aufgefrischt":
+        "控制文件不再更新",
+    "Steuerdatei nicht lesbar":
+        "无法读取控制文件",
+    "Mitschnitt beendet ({reason}).":
+        "捕获已结束（{reason}）。",
+    "Spielserver-Anzeige startet in {s} s neu (Versuch {n} von {total}).":
+        "游戏服务器显示将在 {s} 秒后重新启动（第 {n} 次，共 {total} 次）。",
 }

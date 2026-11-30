@@ -19,7 +19,7 @@ from .catalog import Catalog
 from .config import DEFAULTS as CONFIG_DEFAULTS, Settings
 from .toast import Toast
 from .bloodpoints import BloodpointWatch
-from .connwatch import ConnectionWatch, IdlePause
+from .connwatch import ConnectionWatch, IdlePause, Restart
 from .official import FolderWatch, OpenAfterGame
 from .i18n import N_, _
 from .hotkeys import pretty
@@ -171,6 +171,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
         self._conn_next = 0.0
         self._conn_last = None
         self._conn_idle = IdlePause()    # capture paused while DBD is not running
+        self._conn_restart = Restart()   # 1.57.111: ... and started again when it ended by itself
+        self._conn_again = False         # the start that runs now is such a restart
         self._start_step("OBS, Verbindung")
 
         self._progress(0.42, _("Bereite Overlay vor …"))

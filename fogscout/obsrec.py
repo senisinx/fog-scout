@@ -1329,7 +1329,7 @@ class Recorder(threading.Thread):
                 return
             hit.yt = video_id
             save_index(folder, recs)
-        self._post("changed", what="link", file=rel, kind=kind, id=video_id)
+        self._post("changed", what="link", file=rel, item=kind, id=video_id)     # "kind" is the callback's own name
 
     def _delete_one(self, t):
         folder = self.folder()

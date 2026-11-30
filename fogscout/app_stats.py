@@ -700,8 +700,7 @@ class StatsTab:
         """1.57.99: a click on a chip – that filter back to "all"."""
         if kind == "farming":
             self._farming_set(False)
-            if hasattr(self, "_rec_render"):
-                self._rec_render(force=True)
+            self._rec_stale()
         else:
             var, choices = {"region": (self.stats_region_var, self._stats_regions),
                             "killer": (self.stats_killer_var, self._stats_killers),
@@ -755,8 +754,7 @@ class StatsTab:
         self.settings.set("stats_mode", "")
         if self._farming_hidden():
             self._farming_set(False)
-            if hasattr(self, "_rec_render"):
-                self._rec_render(force=True)
+            self._rec_stale()
         self.settings.save()
         self._stats_more_open = False
         self._stats_render()
@@ -808,8 +806,7 @@ class StatsTab:
         self.settings.set("stats_mode", "")
         if kind == "day" and part in ("last", "farming") and role in ("", "all") and self._farming_hidden():
             self._farming_set(False)
-            if hasattr(self, "_rec_render"):
-                self._rec_render(force=True)
+            self._rec_stale()
         self.settings.save()
         self.qt.show_page("stats")
         self._stats_select(_(title))
@@ -1748,8 +1745,12 @@ class StatsTab:
     def _farming_switch(self, var):
         self._farming_set(bool(var.get()))
         self._stats_render()
-        if hasattr(self, "_rec_render"):
-            self._rec_render(force=True)
+        self._rec_stale()
+
+    def _rec_stale(self):
+        """1.57.111: the recordings page follows "Farming ausblenden" – on its next tick while it is on display
+        (_rec_tab_tick), else when it is opened; rendering it here looked at every file for a page nobody saw."""
+        self._rec_dirty = True
 
     def _show_round(self, t: float) -> bool:
         """1.17.1: Statistik → Letzte Runden with the round that started at ``t`` marked and in view. False when the

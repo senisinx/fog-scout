@@ -35,6 +35,29 @@ class Signals:
     obs: object | None = None      # EndObservation of a screen check in this tick, else None
 
 
+class LookLog:
+    """1.57.111: which round-end looks go to the log and the diagnosis. Every look with any text or a loading bar was
+    written (thousands of equal lines per session – they also pushed the useful ones out of the diagnosis). Kept:
+    every event and every cue, a changed state, and one look per GAP_S; changing fits and texts are no change."""
+    GAP_S = 30.0
+    CONTINUE_NEAR = -4.0       # = detector.OutOfMatchWatcher.CONTINUE_OK (a test keeps them equal)
+
+    def __init__(self):
+        self._state, self._t = None, 0.0
+
+    def wants(self, t: float, obs, events, foreground, pointer) -> bool:
+        if obs is None:
+            return bool(events)
+        state = (bool(obs.loading), bool(obs.loading and obs.static), bool(obs.loading and obs.dark),
+                 obs.continue_fit is not None and obs.continue_fit >= self.CONTINUE_NEAR,
+                 bool(obs.currency_groups), bool(foreground), pointer)
+        keep = bool(events or obs.reason) or state != self._state or t - self._t >= self.GAP_S
+        self._state = state
+        if keep:
+            self._t = t
+        return keep
+
+
 class MatchEndTracker:
     SOFT_DELAY = 2.5       # pointer visible this long -> menu open, pause overlay
     SOFT_RELEASE = 1.0     # pointer hidden this long -> back in the game
