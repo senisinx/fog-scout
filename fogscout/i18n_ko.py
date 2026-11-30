@@ -6546,4 +6546,13 @@ T = {
         '클릭하고 시간을 입력하면 Enter로 이동합니다 – 예: 1:23.5, 83, +5 또는 -2(상대). Esc는 취소.',
     '„{text}“ ist keine Zeit – z. B. 1:23.5, 83 oder +5.':
         '“{text}”은(는) 시간이 아닙니다 – 예: 1:23.5, 83 또는 +5.',
+    # 1.57.111
+    "Steuerdatei nicht mehr aufgefrischt":
+        "제어 파일이 더 이상 갱신되지 않음",
+    "Steuerdatei nicht lesbar":
+        "제어 파일을 읽을 수 없음",
+    "Mitschnitt beendet ({reason}).":
+        "캡처가 종료되었습니다 ({reason}).",
+    "Spielserver-Anzeige startet in {s} s neu (Versuch {n} von {total}).":
+        "게임 서버 표시를 {s}초 후 다시 시작합니다 ({total}번 중 {n}번째 시도).",
 }

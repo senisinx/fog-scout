@@ -25,7 +25,7 @@ from .layout import MIN_VBAR
 from .lobby import LobbyReader, QueueTracker, SteadyCorner, corner_box, crossplay_box, crossplay_off, result_box
 from .ticktime import CpuShare, LookTimes
 from .matchstart import LOADING_LOOKS, MatchStart
-from .matchend import MatchEndTracker, Signals
+from .matchend import LookLog, MatchEndTracker, Signals
 from .ocr import LazyRecognizer, ModelPool
 from .textnorm import MAIN, MODEL_FILES, fold
 
@@ -447,7 +447,7 @@ class DetectionWorker(threading.Thread):
         quit_t = -1e9                     # 1.57.21: when "QUIT" (the pause menu) was read last – a controller's menu
         round_since = 0.0                 # 1.57.14: … the round's first map (loadouts: shown again = same round)
         last_end_check = 0.0
-        last_hist = 0.0
+        looks = LookLog()                 # 1.57.111: which round-end looks are written down
         last_status = None
         black_since = None
         capture_warn = None               # 1.55.3: black/failed capture – overrides "DBD gefunden" until a good look
@@ -964,8 +964,7 @@ class DetectionWorker(threading.Thread):
                     self.watch_status = tracker.describe()
                     interesting = obs is not None and (obs.reason or obs.continue_fit is not None
                                                        or obs.currency_groups or obs.loading)
-                    if interesting or events or (obs is not None and tick - last_hist > 30):
-                        last_hist = tick
+                    if looks.wants(tick, obs, events, foreground, pointer):
                         ptr = "–" if pointer is None else ("sichtbar" if pointer else "verborgen")
                         line = (f"{time.strftime('%H:%M:%S')} {obs.describe() if obs else '(kein Bild)'} · "
                                 f"Maus {ptr} · DBD aktiv {'ja' if foreground else 'nein'} · {tracker.describe()}")

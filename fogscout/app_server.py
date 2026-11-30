@@ -66,6 +66,8 @@ class ServerTab:
         on = bool(self.conn_show_var.get())
         self.settings.set("show_connection", on)
         self._save_soon()
+        self._conn_restart.reset()
+        self._conn_again = False
         if on:
             self._conn_start()
         else:
@@ -91,11 +93,14 @@ class ServerTab:
 
     def _conn_started(self, err):
         self._conn_busy = False
+        again, self._conn_again = self._conn_again, False
         if not err and not self.conn_show_var.get():      # unticked while Windows was asking
             self.conn.stop()
         elif err:
             self._log(_("Spielserver-Anzeige: {error}", error=err.get("error") or _("Fehler")), "Fehler")
             self.conn.error = err.get("error", "")
+            if again:                                     # 1.57.111: a failed restart counts as one, too
+                self._conn_restart_later()
             if err.get("cancelled") or not IS_WIN:
                 self.conn_show_var.set(False)
                 self.settings.set("show_connection", False)
@@ -104,6 +109,12 @@ class ServerTab:
         else:
             self._log(_("Spielserver-Anzeige läuft (liest nur Paketköpfe, keine Inhalte)."), "System")
         self._conn_tick(force=True)
+
+    def _conn_restart_later(self):
+        delay = self._conn_restart.ended(time.time(), True)
+        if delay is not None:
+            self._log(_("Spielserver-Anzeige startet in {s} s neu (Versuch {n} von {total}).", s=int(delay),
+                        n=self._conn_restart.tries, total=len(self._conn_restart.DELAYS)), "System")
 
     def _conn_tick(self, force=False):
         now = time.time()
@@ -115,16 +126,23 @@ class ServerTab:
             act = self._conn_idle.update(now, self.game is not None, self.conn.running, self.conn.in_process)
             if act == "pause":
                 self.conn.stop()
+                self._conn_restart.reset()
                 self._log(_("Spielserver-Anzeige pausiert – DBD läuft nicht (startet automatisch mit DBD)."), "System")
             elif act == "resume" and not self.conn.running:
                 self._conn_start()
+            elif not self._quitting and self._conn_restart.update(now, self.conn.running, self.game is not None):
+                if connwatch.is_admin():                  # never a UAC prompt that nobody asked for
+                    self._conn_again = True
+                    self._conn_start()
         self.root.note("Verbindung: Pause/Start", (time.perf_counter() - t0) * 1000)   # 1.38.40: the parts
-        was_running = self.conn.running
+        was_running, free = self.conn.running, self.conn.in_process    # before poll(): its stop() forgets the thread
         self.conn.poll(now, self.game.hwnd if self.game is not None else None)   # 1.11.6: DBD's own ports
         for part, ms in (getattr(self.conn, "poll_ms", None) or {}).items():
             self.root.note("Verbindung: " + part, ms)
         if was_running and not self.conn.running and self.conn.error:
             self._log(_("Spielserver-Anzeige beendet: {error}", error=self.conn.error), "Fehler")
+            if free and self.conn_show_var.get():
+                self._conn_restart_later()
         srv = self.conn.server
         if srv and self._hist is not None and srv["region"] != connwatch.UNKNOWN:
             self._hist["region"] = srv["region"]           # region only, never the address

@@ -6546,4 +6546,13 @@ T = {
         'Щёлкните и введите время, Enter переходит туда – напр. 1:23.5, 83, +5 или -2 (относительно). Esc отменяет.',
     '„{text}“ ist keine Zeit – z. B. 1:23.5, 83 oder +5.':
         '«{text}» – не время, напр. 1:23.5, 83 или +5.',
+    # 1.57.111
+    "Steuerdatei nicht mehr aufgefrischt":
+        "управляющий файл больше не обновляется",
+    "Steuerdatei nicht lesbar":
+        "управляющий файл не читается",
+    "Mitschnitt beendet ({reason}).":
+        "Захват завершён ({reason}).",
+    "Spielserver-Anzeige startet in {s} s neu (Versuch {n} von {total}).":
+        "Отображение игрового сервера перезапустится через {s} с (попытка {n} из {total}).",
 }

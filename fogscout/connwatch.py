@@ -34,7 +34,7 @@ import threading
 import time
 
 from . import fsops, netwatch, regions
-from .i18n import _
+from .i18n import N_, _
 
 IS_WIN = sys.platform == "win32"
 MIN_PPS = 10.0         # a running match exchanges dozens of packets per second with its server
@@ -211,6 +211,48 @@ class IdlePause:
         self.paused, self._gone_since = False, None
 
 
+ENDED = {"stale": N_("Steuerdatei nicht mehr aufgefrischt"),     # netwatch.why_stop -> words (nothing else is shown)
+         "unreadable": N_("Steuerdatei nicht lesbar")}
+
+
+class Restart:
+    """Start a capture again that ended by itself (pure logic, 1.57.111): it stayed off until the program's next
+    start. Only where that is free (the thread of the administrator program – never a UAC prompt), after DELAYS
+    and only while it is wanted (DBD runs); STABLE_S of running give the tries back."""
+    DELAYS = (5.0, 15.0, 60.0)
+    STABLE_S = 300.0
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self.tries, self._due, self._up = 0, None, None
+
+    def ended(self, t: float, free: bool) -> float | None:
+        """The capture ended (or its restart failed): seconds until the next try, None = none."""
+        self._due = self._up = None
+        if not free or self.tries >= len(self.DELAYS):
+            return None
+        delay = self.DELAYS[self.tries]
+        self.tries += 1
+        self._due = t + delay
+        return delay
+
+    def update(self, t: float, running: bool, wanted: bool) -> bool:
+        """Once a second: True = start the capture now."""
+        if running:
+            self._due = None
+            self._up = t if self._up is None else self._up
+            if t - self._up >= self.STABLE_S:
+                self.tries = 0
+            return False
+        self._up = None
+        if self._due is None or not wanted or t < self._due:
+            return False
+        self._due = None
+        return True
+
+
 class ConnectionWatch:
     def __init__(self):
         self.proc = None               # helper process handle, or the capture thread when already admin
@@ -337,7 +379,9 @@ class ConnectionWatch:
         else:
             code = regions.exit_code(self.proc)
         if code is not None:                     # capture ended by itself
-            self.error = (data or {}).get("error") or _("Mitschnitt beendet (Code {code}).", code=code)
+            why = ENDED.get(str((data or {}).get("ended") or ""))
+            self.error = (data or {}).get("error") or (_("Mitschnitt beendet ({reason}).", reason=_(why)) if why else
+                                                       _("Mitschnitt beendet (Code {code}).", code=code))
             self.stop()
             return
         if not data or not data.get("ok"):

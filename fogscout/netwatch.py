@@ -32,6 +32,7 @@ import time
 
 STALE = 20.0             # control file not refreshed for this long -> the program is gone, stop
 WINDOW = 5.0             # packet rates are averaged over this many seconds
+READ_MISSES = 3          # 1.57.111: looks in a row (one per 2 s) at an unreadable control file before it ends
 WRITE_EVERY = 1.0
 REBIND_EVERY = 10.0      # the default-route interface may change (VPN on/off)
 RCVALL_IPLEVEL = getattr(socket, "RCVALL_IPLEVEL", 3)   # own traffic only; RCVALL_ON (1) = promiscuous, never used
@@ -186,14 +187,34 @@ def local_ip() -> str:
         return s.getsockname()[0]
 
 
-def keep_running(control: str, now: float) -> bool:
+def why_stop(control: str, now: float) -> str:
+    """Why the capture has to end: "" (go on), "stop" (asked to), "gone", "stale" (the program no longer refreshes
+    the file) or "unreadable" (maybe only just being written, see Looks)."""
     try:
         if now - os.stat(control).st_mtime > STALE:
-            return False
+            return "stale"
         with open(control, encoding="utf-8") as fh:
-            return not json.load(fh).get("stop")
+            return "stop" if json.load(fh).get("stop") else ""
+    except FileNotFoundError:
+        return "gone"
     except (OSError, ValueError, AttributeError):
-        return False
+        return "unreadable"
+
+
+def keep_running(control: str, now: float) -> bool:
+    return not why_stop(control, now)
+
+
+class Looks:
+    """1.57.111: the looks at the control file – a file that cannot be read ends the capture only after READ_MISSES
+    looks in a row (one read error ended it for good); a stop, a missing or a stale file ends it at once."""
+
+    def __init__(self):
+        self.misses = 0
+
+    def ends(self, why: str) -> str:
+        self.misses = self.misses + 1 if why == "unreadable" else 0
+        return "" if why == "unreadable" and self.misses < READ_MISSES else why
 
 
 def _open_result(path: str):
@@ -242,7 +263,7 @@ def write(result: str, data: dict) -> None:
 
 
 def watch(control: str, result: str) -> None:
-    table = FlowTable()
+    table, looks = FlowTable(), Looks()
     while True:
         local = local_ip()
         s = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_IP)
@@ -270,7 +291,10 @@ def watch(control: str, result: str) -> None:
                 if n:
                     feed(table, now, local_b, local, buf, n)
                 if now >= next_check:
-                    if not keep_running(control, now):
+                    why = looks.ends(why_stop(control, now))
+                    if why:
+                        if why not in ("stop", "gone"):        # the program did not end it: say why (a fixed word)
+                            write(result, {"ok": False, "t": now, "ended": why})
                         return
                     next_check = now + 2.0
                 if now >= next_write:

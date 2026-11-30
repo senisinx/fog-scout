@@ -572,8 +572,7 @@ class QtShell:
         elif action == "search":
             self._qt_search = str(arg or "")
             self._qt_maps_rev = getattr(self, "_qt_maps_rev", 0) + 1
-            self._fill_list()
-            self._qt_refresh()                       # 1.8.72: the hits now, not with the next overlay tick (≤ 250 ms)
+            self._fill_list()                        # 1.8.72: the hits now – the refresh at the end shows them
         elif action == "search_open":                # the search reads the texts of all pages: fill them now
             self.qt.build_all()                      # 1.8.72: the pages not visited yet
             reg, auto = self.__dict__.get("_qt_reg", {}), self._qt_auto

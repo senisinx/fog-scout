@@ -6546,4 +6546,13 @@ T = {
         'Clic e digita un tempo, Invio ci salta – ad es. 1:23.5, 83, +5 o -2 (relativo). Esc annulla.',
     '„{text}“ ist keine Zeit – z. B. 1:23.5, 83 oder +5.':
         '«{text}» non è un tempo – ad es. 1:23.5, 83 o +5.',
+    # 1.57.111
+    "Steuerdatei nicht mehr aufgefrischt":
+        "file di controllo non più aggiornato",
+    "Steuerdatei nicht lesbar":
+        "file di controllo non leggibile",
+    "Mitschnitt beendet ({reason}).":
+        "Cattura terminata ({reason}).",
+    "Spielserver-Anzeige startet in {s} s neu (Versuch {n} von {total}).":
+        "La visualizzazione del server di gioco si riavvia tra {s} s (tentativo {n} di {total}).",
 }

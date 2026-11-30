@@ -4994,4 +4994,13 @@ EN = {
         'Click and type a time, Enter jumps there – e.g. 1:23.5, 83, +5 or -2 (relative). Esc cancels.',
     '„{text}“ ist keine Zeit – z. B. 1:23.5, 83 oder +5.':
         '“{text}” is not a time – e.g. 1:23.5, 83 or +5.',
+    # 1.57.111
+    "Steuerdatei nicht mehr aufgefrischt":
+        "control file no longer refreshed",
+    "Steuerdatei nicht lesbar":
+        "control file not readable",
+    "Mitschnitt beendet ({reason}).":
+        "Capture ended ({reason}).",
+    "Spielserver-Anzeige startet in {s} s neu (Versuch {n} von {total}).":
+        "Game server display starts again in {s} s (try {n} of {total}).",
 }

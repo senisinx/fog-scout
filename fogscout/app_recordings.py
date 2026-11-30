@@ -400,6 +400,7 @@ class RecordingsTab:
         """1.8.13: everything in Clips/ the program made – editor clips, F8 instant clips, stills – with the round
         each came from (role, killer, map), filters and play / Explorer / delete."""
         self._clip_rows = {}
+        self._clip_files = {}                # 1.57.111: path of a tile -> its file name (no look at the drive)
         fr = ui.Frame(f)
         fr.pack(fill="x", pady=(0, 6))
         self.clip_period_var = ui.StringVar(value=self._rec_periods[0][1])
@@ -721,6 +722,18 @@ class RecordingsTab:
         only = next((k for k, lbl in self._rec_onlys if lbl == self.rec_only_var.get()), "all")
         return period, map_label, None if role == "all" else role, None if only == "all" else only
 
+    def _rec_on_display(self) -> bool:
+        """The recordings page is open in a window that can be seen."""
+        q = getattr(self, "qt", None)
+        return self.nb.select() == str(self.tab_recordings) and             (q is None or (q.isVisible() and not q.isMinimized()))
+
+    def _rec_stale(self):
+        """1.57.111: "Farming ausblenden" was switched (its box is on this page, too): on display it follows at once,
+        else when it is opened – rendering it looked at every file for a page nobody saw."""
+        self._rec_dirty = True
+        if self._rec_on_display():
+            self._rec_render(force=True)
+
     def _rec_tab_tick(self):
         """From App._rec_tick (4×/s): a change from the recorder or the refresh interval re-reads the index –
         only while the tab is on display. 1.22.4 (audit, prompt.md): and only while the window can be seen – the
@@ -728,10 +741,7 @@ class RecordingsTab:
         screenshots were read every REC_REFRESH_S and OBS asked every STATUS_POLL_S for nobody."""
         self._clip_windows_prune()
         self._rec_protect()
-        if self.nb.select() != str(self.tab_recordings):
-            return
-        q = getattr(self, "qt", None)
-        if q is not None and (not q.isVisible() or q.isMinimized()):
+        if not self._rec_on_display():
             return
         if self._rec_dirty or time.time() - self._rec_rendered > REC_REFRESH_S:
             self._rec_render()
@@ -936,9 +946,12 @@ class RecordingsTab:
     def _show_round_recording(self, t: float) -> bool:
         """1.17.1: the page Aufnahmen → Runden with the recording of the round at ``t`` marked (the compact editor
         follows the marking as for a click). False when there is none or the filters hide it."""
-        self.qt.show_page("recordings")
         self.rec_nb.select(self.rec_nb.tabs()[0])
-        self._rec_render(force=True)
+        if self.nb.select() == str(self.tab_recordings):
+            self._rec_render(force=True)
+        else:                                      # 1.57.111: rendered once, by _tab_changed – the window's "page"
+            self.nb.select(self.tab_recordings)    # event finds the page open already
+        self.qt.show_page("recordings")
         iid = repr(t)
         if not self.rec_table.exists(iid):
             return False
@@ -1183,6 +1196,7 @@ class RecordingsTab:
         if keep:
             t.selection_set(keep)
         base = obsrec.clips_dir(folder) if folder else None        # once – _clip_path asks the recorder per clip
+        self._clip_files = {os.path.join(base, c.file): c.file for c in shown} if base else {}
         self._clip_tiles = [(os.path.join(base, c.file) if base else None, map_shown(c.label) if c.label and c.label not in ("Clip", _("Clip"))
                              else _(CLIP_KIND_NAMES.get(c.kind, "Clip")),
                              " · ".join(x for x in (time.strftime("%d.%m.%y %H:%M", time.localtime(c.t)),
@@ -1391,8 +1405,7 @@ class RecordingsTab:
     def _clip_tile_picked(self, paths):
         """Tiles were chosen (1.57.90: several with Ctrl/Shift, for a montage): the table marks the same clips
         (it is what the buttons read)."""
-        by_path = {self._clip_path(c): f for f, c in self._clip_rows.items()}
-        files = [by_path.get(p) for p in ([paths] if isinstance(paths, str) else paths or ())]
+        files = [self._clip_files.get(p) for p in ([paths] if isinstance(paths, str) else paths or ())]
         self.clip_table.selection_set([f for f in files if f is not None and self.clip_table.exists(f)])
         self._clip_buttons()
         self._qt_refresh()
@@ -1404,6 +1417,15 @@ class RecordingsTab:
     def _clip_path(self, c):
         folder = self.recorder.folder()
         return os.path.join(obsrec.clips_dir(folder), c.file) if folder and c is not None else None
+
+    def _clip_source(self, c):
+        """clip_round() of clip ``c``; None (logged) when the recordings' drive went away meanwhile (1.57.111: that
+        was a TypeError, and the index was parsed again for every preview)."""
+        folder = self.recorder.folder()
+        if folder is None:
+            self._log(_("Aufnahme-Laufwerk nicht angeschlossen."), "Fehler")
+            return None
+        return clip_round(c, self._rec_index(folder)[0])
 
     def _clip_buttons(self):
         state = "normal" if self._clip_selected() is not None else "disabled"
@@ -1485,7 +1507,12 @@ class RecordingsTab:
         path = self._clip_editable(c)
         if path is None:
             return
-        win = self._editor_for(path) or self._clip_window(clip_round(c, obsrec.load_index(self.recorder.folder())), path)
+        win = self._editor_for(path)
+        if win is None:
+            src = self._clip_source(c)
+            if src is None:
+                return
+            win = self._clip_window(src, path)
         if at is not None and win.info.ok:
             win.take_over(*at)
         self._editor_show(win)
@@ -1541,7 +1568,10 @@ class RecordingsTab:
             return
         if seq != self._probe_seq.get("clip"):
             return
-        win = self._clip_window(clip_round(c, obsrec.load_index(self.recorder.folder())), path, compact=True,
+        src = self._clip_source(c)
+        if src is None:
+            return
+        win = self._clip_window(src, path, compact=True,
                                 parent=host, on_expand=lambda s, e, p: self._clip_edit(at=(s, e, p)), info=info,
                                 autoplay=self._clips_as_tiles() and not self._hist,   # never beside a running round
                                 player_only=self._clips_as_tiles(), on_step=lambda d: self._tile_step("clip", d),

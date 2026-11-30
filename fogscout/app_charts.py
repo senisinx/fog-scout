@@ -51,7 +51,7 @@ class ChartsCard:
     def _charts_init(self):
         self.charts_win = None
         self._charts_sys = charts.SystemHistory()
-        self._charts_cache = None            # (key, [Chart]) of the charts built from the history (once a minute)
+        self._charts_cache = None            # (join, key, charts): the charts built from the history (once a minute)
         self._charts_box = None
         if IS_WIN:
             try:
@@ -78,9 +78,10 @@ class ChartsCard:
         the round's map or role changed (a full pass over thousands of rounds is too much for every tick)."""
         j = self._joined()
         hist = self._hist or {}
-        key = (id(j), hist.get("map_id"), self._charts_role(), int(now // 60), bool(hist))
-        if self._charts_cache is not None and self._charts_cache[0] == key:
-            return self._charts_cache[1]
+        key = (hist.get("map_id"), self._charts_role(), int(now // 60), bool(hist))
+        cache = self._charts_cache                # j itself, not its id: a new join may get the old one's id
+        if cache is not None and cache[0] is j and cache[1] == key:
+            return cache[2]
         rounds, off = j.rounds, j.off
         today = charts.today_outcomes(rounds, off, now)
         role = self._charts_role()
@@ -101,7 +102,7 @@ class ChartsCard:
                "wait": charts.wait_chart([r.wait for r in sorted(rounds, key=lambda r: r.t)
                                           if r.t >= since and history.normal(r) and r.wait is not None]),
                "_avg": (sum(times) / len(times)) if times else None}
-        self._charts_cache = (key, out)
+        self._charts_cache = (j, key, out)
         return out
 
     def _charts_items(self, now: float) -> list:
