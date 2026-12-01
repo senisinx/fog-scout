@@ -3917,11 +3917,13 @@ def test_switching_light_and_dark_reaches_every_statistics_chart(app_root):
 def test_a_map_without_a_picture_still_runs_the_round_and_shows_the_timer(app_root):
     """1.57.51 (Saru: "die map gibt es noch nicht … Wichtig ist das wenn ich die map aktuell kriege timer etc trotzdem
     laufen"): Hartshorne Mall has no callout picture yet – show_map stopped at "kein Bild" and nothing showed. Now the
-    round is counted and the overlay shows the info lines alone, like "nur Infos"."""
+    round is counted and the overlay shows the info lines alone, like "nur Infos". Since 1.57.113 its picture is
+    supplied – the test takes it away again, the next new map comes without one."""
     from fogscout.app import App
     from fogscout.worker import Event
     app = App(str(app_root), simulate=str(app_root / "sim"))
     try:
+        app.catalog.maps["hartshorne-mall"].variants[1] = None
         assert app.catalog.image_path("hartshorne-mall")[0] is None
         app._dispatch(Event("detected", dict(lobby=None, map_id="hartshorne-mall", variant=1, probability=1.0,
                                              variant_probability=1.0, name_text="HARTSHORNE MALL",

@@ -189,16 +189,18 @@ def test_every_map_stays_the_same_picture(dark_maps):
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(WORKERS) as ex:
         styled = sum(ex.map(check, dark_maps.items()))
-    assert styled == 53                          # 1.8.55: + Trickster's Delusion
+    assert styled == 54                          # 1.8.55: + Trickster's Delusion; 1.57.113: + Hartshorne Mall
 
 
 def test_the_boxes_get_their_colours_on_every_map(dark_maps):
     """M dark red / S olive where the map has them; WT/H/P boxes grey, never red or olive (Hawkins, Léry's: none)."""
     no_m = {"Midwich.gif", "Wreckers.webp", "Rotten Fields.webp", "Dead Sands.webp", "Hawkins.webp", "Lerys.webp", "THE GAME.webp",
-            "Rpd East Wing.webp", "Rpd West Wing.webp"}
+            "Rpd East Wing.webp", "Rpd West Wing.webp",
+            "Hartshorne Mall.webp"}    # 1.57.113: stairs drawn inside the M box – letter match 0.13 < M_MIN: grey
     no_s = {"Midwich.gif", "Nostromo Wreckage.webp", "Haddonfield.webp", "Hawkins.webp", "Lerys.webp", "THE GAME.webp",
             "Rpd East Wing.webp", "Rpd West Wing.webp",
-            "Trickster's Delusion.webp"}     # 1.8.55: a curly S with the "8" in its box – 0.31 (0.72 without the 8) < S_MIN
+            "Trickster's Delusion.webp",     # 1.8.55: a curly S with the "8" in its box – 0.31 (0.72 without the 8) < S_MIN
+            "Hartshorne Mall.webp"}          # 1.57.113: its S matches 0.71 < S_MIN – grey like the other boxes
     def check(item):
         path, out = item
         if out == path:
@@ -333,7 +335,7 @@ def test_no_map_keeps_the_black_ring_in_a_floor_style(map_cache):
 
     with ThreadPoolExecutor(WORKERS) as ex:
         shares = [s for s in ex.map(check, _supplied()) if s is not None]
-    assert len(shares) == 55 and sorted(shares)[len(shares) // 2] < 0.05
+    assert len(shares) == 56 and sorted(shares)[len(shares) // 2] < 0.05   # 1.57.113: + Hartshorne Mall
     src = _pic("Raccoon City/Rpd West Wing.webp")                  # the text on the outline stays white
     top = title_split(src)[2]
     rim = cv2_erode_edge(mapstyle._outline(np.asarray(src)[top:, :, 3]), 14)
