@@ -3578,14 +3578,10 @@ T = {
         '현재 {n}',
     'zuletzt {date}':
         '마지막 {date}',
-    '4K-Serie':
-        '4K 연속',
     'Ø {kills} Kills · {n} Runden als {killer}':
         'Ø {kills}처치 · {killer}(으)로 {n}라운드',
     '{share} entkommen · {n} Runden gegen {killer}':
         '{share} 탈출 · {killer} 상대로 {n}라운드',
-    '4K-Serie {n}':
-        '4K 연속 {n}',
     'Entkommen-Serie {n}':
         '탈출 연속 {n}',
     'Entkommen-Serie':
@@ -6611,4 +6607,28 @@ T = {
         "체이스 {n}회 · 최장 {time}",
     "Ø Chase":
         "평균 체이스",
+    "Beste Serie mit einem Killer":
+        "한 킬러 최고 연승",
+    "Letzte Runde ({map}) als Niederlage gezählt.":
+        "지난 판({map})을 패배로 기록했습니다.",
+    "Letzte Runde ({map}) als Sieg gezählt.":
+        "지난 판({map})을 승리로 기록했습니다.",
+    "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":
+        "아직 저장된 판이 없습니다. 승패는 판이 끝난 뒤에 기록됩니다.",
+    "Runde gewonnen":
+        "판 승리",
+    "Runde verloren":
+        "판 패배",
+    "Serie mit diesem Killer bzw. als Survivor (Sieg ab 3K)":
+        "이 킬러 또는 생존자로서의 연승 (3킬부터 승리)",
+    "Sieg-Serie (Killer)":
+        "연승 (킬러)",
+    "Sieg-Serie {n}":
+        "연승 {n}",
+    "Zeigt unter dem Timer die aktuelle Serie und den Rekord mit dem Killer dieser Runde bzw. als Survivor – aus den Daten der Stats-Seite oder, solange die fehlen, aus deinen Hotkeys „Runde gewonnen/verloren“.":
+        "타이머 아래에 이번 판 킬러 또는 생존자로서의 현재 연승과 기록을 표시합니다. 통계 페이지 데이터에서, 아직 없으면 단축키 \"판 승리/패배\"에서 가져옵니다.",
+    "{n} × SIEG":
+        "{n} × 승리",
+    "{who}: Serie {n} · Rekord {best}":
+        "{who}: 연승 {n} · 기록 {best}",
 }

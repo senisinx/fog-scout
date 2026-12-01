@@ -3578,14 +3578,10 @@ T = {
         '当前 {n}',
     'zuletzt {date}':
         '最近 {date}',
-    '4K-Serie':
-        '4 杀连胜',
     'Ø {kills} Kills · {n} Runden als {killer}':
         '平均 {kills} 击杀 · 作为 {killer} {n} 局',
     '{share} entkommen · {n} Runden gegen {killer}':
         '{share} 逃脱 · 对阵 {killer} {n} 局',
-    '4K-Serie {n}':
-        '4 杀连胜 {n}',
     'Entkommen-Serie {n}':
         '逃脱连胜 {n}',
     'Entkommen-Serie':
@@ -6611,4 +6607,28 @@ T = {
         "{n} 次追逐 · 最长 {time}",
     "Ø Chase":
         "平均追逐",
+    "Beste Serie mit einem Killer":
+        "单个杀手最佳连胜",
+    "Letzte Runde ({map}) als Niederlage gezählt.":
+        "上一局（{map}）记为失败。",
+    "Letzte Runde ({map}) als Sieg gezählt.":
+        "上一局（{map}）记为胜利。",
+    "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":
+        "还没有保存的对局——胜负要在对局结束后才计入。",
+    "Runde gewonnen":
+        "本局胜利",
+    "Runde verloren":
+        "本局失败",
+    "Serie mit diesem Killer bzw. als Survivor (Sieg ab 3K)":
+        "该杀手或幸存者的连胜（3 杀起算胜利）",
+    "Sieg-Serie (Killer)":
+        "连胜（杀手）",
+    "Sieg-Serie {n}":
+        "连胜 {n}",
+    "Zeigt unter dem Timer die aktuelle Serie und den Rekord mit dem Killer dieser Runde bzw. als Survivor – aus den Daten der Stats-Seite oder, solange die fehlen, aus deinen Hotkeys „Runde gewonnen/verloren“.":
+        "在计时器下方显示本局杀手或幸存者的当前连胜和纪录——来自统计页数据，缺少时来自你的热键“本局胜利/失败”。",
+    "{n} × SIEG":
+        "{n} × 胜",
+    "{who}: Serie {n} · Rekord {best}":
+        "{who}：连胜 {n} · 纪录 {best}",
 }

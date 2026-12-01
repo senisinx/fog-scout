@@ -3578,14 +3578,10 @@ T = {
         'текущая {n}',
     'zuletzt {date}':
         'последний раз {date}',
-    '4K-Serie':
-        'Серия 4K',
     'Ø {kills} Kills · {n} Runden als {killer}':
         'Ср. {kills} убийств · раунды за {killer}: {n}',
     '{share} entkommen · {n} Runden gegen {killer}':
         'побеги {share} · раунды против {killer}: {n}',
-    '4K-Serie {n}':
-        'Серия 4K: {n}',
     'Entkommen-Serie {n}':
         'Серия побегов: {n}',
     'Entkommen-Serie':
@@ -6611,4 +6607,28 @@ T = {
         "Погонь: {n} · самая долгая {time}",
     "Ø Chase":
         "Ø погоня",
+    "Beste Serie mit einem Killer":
+        "Лучшая серия одним убийцей",
+    "Letzte Runde ({map}) als Niederlage gezählt.":
+        "Последний раунд ({map}) засчитан как поражение.",
+    "Letzte Runde ({map}) als Sieg gezählt.":
+        "Последний раунд ({map}) засчитан как победа.",
+    "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":
+        "Ещё нет сохранённого раунда – победа/поражение засчитывается только после конца раунда.",
+    "Runde gewonnen":
+        "Раунд выигран",
+    "Runde verloren":
+        "Раунд проигран",
+    "Serie mit diesem Killer bzw. als Survivor (Sieg ab 3K)":
+        "Серия этим убийцей или выжившим (победа от 3K)",
+    "Sieg-Serie (Killer)":
+        "Серия побед (убийца)",
+    "Sieg-Serie {n}":
+        "Серия побед {n}",
+    "Zeigt unter dem Timer die aktuelle Serie und den Rekord mit dem Killer dieser Runde bzw. als Survivor – aus den Daten der Stats-Seite oder, solange die fehlen, aus deinen Hotkeys „Runde gewonnen/verloren“.":
+        "Показывает под таймером текущую серию и рекорд с убийцей этого раунда или выжившим – по данным страницы статистики, а пока их нет – по твоим горячим клавишам «Раунд выигран/проигран».",
+    "{n} × SIEG":
+        "{n} × ПОБЕДА",
+    "{who}: Serie {n} · Rekord {best}":
+        "{who}: серия {n} · рекорд {best}",
 }

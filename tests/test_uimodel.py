@@ -1380,7 +1380,7 @@ def test_the_discord_state_follows_round_and_lobby_and_the_records_tab_draws(app
         app._stats_select("Rekorde")
         app._stats_render_tab()
         titles = [t.title for t in app.stats_records.data]
-        assert titles[:2] == ["4K-Serie", "Entkommen-Serie"] and "Längste Runde" in titles
+        assert titles[:2] == ["Sieg-Serie (Killer)", "Entkommen-Serie"] and "Längste Runde" in titles
     finally:
         app.quit()
 

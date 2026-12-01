@@ -1275,7 +1275,9 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
          "timer_1": lambda: self.timer_start(0), "timer_2": lambda: self.timer_start(1),           # 1.57.116
          "timer_3": lambda: self.timer_start(2), "timer_4": lambda: self.timer_start(3),
          "timer_clear": self.timer_clear, "chase_toggle": self.chase_toggle,                      # 1.57.117
-         "chase_swap": self.chase_swap, "chase_reset": self.chase_reset}.get(name, lambda: None)()
+         "chase_swap": self.chase_swap, "chase_reset": self.chase_reset,
+         "streak_win": lambda: self.streak_verdict(True),                                           # 1.57.118
+         "streak_loss": lambda: self.streak_verdict(False)}.get(name, lambda: None)()
 
     def _event(self, ev):
         k, d = ev.kind, ev.data

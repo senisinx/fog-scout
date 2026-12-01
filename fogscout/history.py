@@ -72,6 +72,7 @@ class Round:
     est: float | None = None        # DBD's queue estimate ("EST.") when the search began, seconds (None: not read)
     score: dict | None = None       # 1.57.56: points per category counted from the score events ({category: points})
     chases: list | None = None      # 1.57.117: the 1v1 chases timed by hotkey, [[side, seconds]] (0 = own, 1 = opponent)
+    verdict: str | None = None      # 1.57.118: the user's own win/loss by hotkey ("W" / "L") – official data wins over it
 
 
 _FIELDS = tuple(f.name for f in fields(Round))
@@ -376,7 +377,7 @@ def _round_line(line: str):
                  ping=_num(d.get("ping"), 0.0, MAX_PING),
                  killer=str(d.get("killer") or ""), sys=_sys(d.get("sys")), **_stalls(d),
                  balance=_balance(d.get("balance")), score=_score(d.get("score")), chases=_chases(d.get("chases")),
-                 **_extra(d))
+                 verdict=d.get("verdict") if d.get("verdict") in VERDICTS else None, **_extra(d))
 
 
 SCORE_MAX = 100_000           # 1.57.56: a category's points in a round – the cap is 10 000; anything above is broken
@@ -392,6 +393,7 @@ def _score(v) -> dict | None:
     return out or None
 
 
+VERDICTS = ("W", "L")         # 1.57.118: Round.verdict
 MAX_CHASES = 50               # 1.57.117: chases kept per round – more is a broken line
 
 
@@ -730,6 +732,20 @@ def set_role(path: str, t: float, role: str):
     """Correct the role of the round that started at ``t`` (role: killer | survivor | custom).
     Rewrites the file; returns the changed round or None."""
     return _first(set_role_many(path, [t], role))
+
+
+def set_verdict(path: str, t: float, verdict: str | None):
+    """1.57.118: the user's own win/loss ("W" / "L", None = none) of the round that started at ``t``. Returns the
+    changed round, or None (no such round / already so)."""
+    if verdict is not None and verdict not in VERDICTS:
+        raise ValueError(verdict)
+
+    def change(hit):
+        if hit.verdict == verdict:
+            return False
+        hit.verdict = verdict
+        return True
+    return _first(_change(path, [t], change))
 
 
 def set_result_role(path: str, t: float, role: str):

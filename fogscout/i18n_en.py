@@ -2645,10 +2645,8 @@ EN = {
     'Noch keine Runden in dieser Auswahl.': 'No rounds in this selection yet.',
     'aktuell {n}': 'current {n}',
     'zuletzt {date}': 'last {date}',
-    '4K-Serie': '4K streak',
     'Ø {kills} Kills · {n} Runden als {killer}': 'Ø {kills} kills · {n} rounds as {killer}',
     '{share} entkommen · {n} Runden gegen {killer}': '{share} escaped · {n} rounds against {killer}',
-    '4K-Serie {n}': '4K streak {n}',
     'Entkommen-Serie {n}': 'Escape streak {n}',
     'Entkommen-Serie': 'Escape streak',
     'Beste Woche als Killer': 'Best week as killer',
@@ -5059,4 +5057,28 @@ EN = {
         "{n} chases · longest {time}",
     "Ø Chase":
         "Avg chase",
+    "Beste Serie mit einem Killer":
+        "Best streak with one killer",
+    "Letzte Runde ({map}) als Niederlage gezählt.":
+        "Last round ({map}) counted as a loss.",
+    "Letzte Runde ({map}) als Sieg gezählt.":
+        "Last round ({map}) counted as a win.",
+    "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":
+        "No round saved yet – a win or loss counts only after the round has ended.",
+    "Runde gewonnen":
+        "Round won",
+    "Runde verloren":
+        "Round lost",
+    "Serie mit diesem Killer bzw. als Survivor (Sieg ab 3K)":
+        "Streak with this killer or as survivor (win from 3K)",
+    "Sieg-Serie (Killer)":
+        "Win streak (killer)",
+    "Sieg-Serie {n}":
+        "Win streak {n}",
+    "Zeigt unter dem Timer die aktuelle Serie und den Rekord mit dem Killer dieser Runde bzw. als Survivor – aus den Daten der Stats-Seite oder, solange die fehlen, aus deinen Hotkeys „Runde gewonnen/verloren“.":
+        "Shows below the timer the current streak and the record with this round's killer or as survivor – from the stats page's data or, while that is missing, from your hotkeys \"Round won/lost\".",
+    "{n} × SIEG":
+        "{n} × WIN",
+    "{who}: Serie {n} · Rekord {best}":
+        "{who}: streak {n} · record {best}",
 }

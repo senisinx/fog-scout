@@ -3578,14 +3578,10 @@ T = {
         '現在 {n}',
     'zuletzt {date}':
         '最終 {date}',
-    '4K-Serie':
-        '4K 連続',
     'Ø {kills} Kills · {n} Runden als {killer}':
         '平均 {kills} キル · {killer} で {n} ラウンド',
     '{share} entkommen · {n} Runden gegen {killer}':
         '脱出 {share} · {killer} 相手に {n} ラウンド',
-    '4K-Serie {n}':
-        '4K 連続 {n}',
     'Entkommen-Serie {n}':
         '脱出連続 {n}',
     'Entkommen-Serie':
@@ -6611,4 +6607,28 @@ T = {
         "チェイス {n} 回 · 最長 {time}",
     "Ø Chase":
         "平均チェイス",
+    "Beste Serie mit einem Killer":
+        "1 キラーでの最高連勝",
+    "Letzte Runde ({map}) als Niederlage gezählt.":
+        "前の試合（{map}）を負けとして記録しました。",
+    "Letzte Runde ({map}) als Sieg gezählt.":
+        "前の試合（{map}）を勝ちとして記録しました。",
+    "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":
+        "まだ試合が保存されていません。勝敗は試合終了後に記録されます。",
+    "Runde gewonnen":
+        "試合に勝った",
+    "Runde verloren":
+        "試合に負けた",
+    "Serie mit diesem Killer bzw. als Survivor (Sieg ab 3K)":
+        "このキラー/サバイバーでの連勝（3K 以上で勝ち）",
+    "Sieg-Serie (Killer)":
+        "連勝（キラー）",
+    "Sieg-Serie {n}":
+        "連勝 {n}",
+    "Zeigt unter dem Timer die aktuelle Serie und den Rekord mit dem Killer dieser Runde bzw. als Survivor – aus den Daten der Stats-Seite oder, solange die fehlen, aus deinen Hotkeys „Runde gewonnen/verloren“.":
+        "タイマーの下に、この試合のキラーまたはサバイバーでの現在の連勝と記録を表示します。統計ページのデータから、まだない間はホットキー「試合に勝った/負けた」から。",
+    "{n} × SIEG":
+        "{n} × 勝ち",
+    "{who}: Serie {n} · Rekord {best}":
+        "{who}：連勝 {n} · 記録 {best}",
 }

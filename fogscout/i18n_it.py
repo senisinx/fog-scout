@@ -3578,14 +3578,10 @@ T = {
         'attuale {n}',
     'zuletzt {date}':
         'ultima {date}',
-    '4K-Serie':
-        'Serie di 4K',
     'Ø {kills} Kills · {n} Runden als {killer}':
         'Ø {kills} uccisioni · {n} round come {killer}',
     '{share} entkommen · {n} Runden gegen {killer}':
         '{share} fughe · {n} round contro {killer}',
-    '4K-Serie {n}':
-        'Serie di 4K {n}',
     'Entkommen-Serie {n}':
         'Serie di fughe {n}',
     'Entkommen-Serie':
@@ -6611,4 +6607,28 @@ T = {
         "{n} chase · il più lungo {time}",
     "Ø Chase":
         "Chase medio",
+    "Beste Serie mit einem Killer":
+        "Miglior serie con un killer",
+    "Letzte Runde ({map}) als Niederlage gezählt.":
+        "Ultima partita ({map}) contata come sconfitta.",
+    "Letzte Runde ({map}) als Sieg gezählt.":
+        "Ultima partita ({map}) contata come vittoria.",
+    "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":
+        "Nessuna partita salvata – vittoria/sconfitta conta solo a fine partita.",
+    "Runde gewonnen":
+        "Partita vinta",
+    "Runde verloren":
+        "Partita persa",
+    "Serie mit diesem Killer bzw. als Survivor (Sieg ab 3K)":
+        "Serie con questo killer o da sopravvissuto (vittoria da 3K)",
+    "Sieg-Serie (Killer)":
+        "Serie di vittorie (killer)",
+    "Sieg-Serie {n}":
+        "Serie di vittorie {n}",
+    "Zeigt unter dem Timer die aktuelle Serie und den Rekord mit dem Killer dieser Runde bzw. als Survivor – aus den Daten der Stats-Seite oder, solange die fehlen, aus deinen Hotkeys „Runde gewonnen/verloren“.":
+        "Mostra sotto il timer la serie attuale e il record con il killer di questa partita o da sopravvissuto – dai dati della pagina delle statistiche o, finché mancano, dai tuoi tasti «Partita vinta/persa».",
+    "{n} × SIEG":
+        "{n} × VITTORIA",
+    "{who}: Serie {n} · Rekord {best}":
+        "{who}: serie {n} · record {best}",
 }
