@@ -6631,4 +6631,16 @@ T = {
         "{n} × 勝ち",
     "{who}: Serie {n} · Rekord {best}":
         "{who}：連勝 {n} · 記録 {best}",
+    "Die Namen genau wie in OBS. Gewechselt wird nur zwischen diesen beiden Szenen – zeigt OBS gerade eine andere (z. B. eine Pause-Szene), bleibt sie stehen. Geht auch ohne eingeschaltete Aufnahmen.":
+        "名前は OBS とまったく同じにしてください。切り替えるのはこの 2 つのシーンの間だけで、OBS が別のシーン（休憩シーンなど）を表示しているときはそのままです。録画がオフでも使えます。",
+    "OBS-Szene mit dem Spiel wechseln":
+        "ゲームに合わせて OBS のシーンを切り替える",
+    "OBS-Szene nicht gewechselt: {error}":
+        "OBS のシーンを切り替えられませんでした：{error}",
+    "Schaltet OBS beim Matchbeginn auf deine Match-Szene und danach zurück auf die Lobby-Szene – nur zwischen den beiden Szenen, die du hier nennst.":
+        "試合開始時に OBS を試合用シーンへ、終了後にロビー用シーンへ戻します。ここで指定した 2 つのシーンの間だけです。",
+    "Szene Lobby/Menü":
+        "ロビー/メニューのシーン",
+    "Szene im Match":
+        "試合中のシーン",
 }

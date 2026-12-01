@@ -6631,4 +6631,16 @@ T = {
         "{n} × 胜",
     "{who}: Serie {n} · Rekord {best}":
         "{who}：连胜 {n} · 纪录 {best}",
+    "Die Namen genau wie in OBS. Gewechselt wird nur zwischen diesen beiden Szenen – zeigt OBS gerade eine andere (z. B. eine Pause-Szene), bleibt sie stehen. Geht auch ohne eingeschaltete Aufnahmen.":
+        "名称须与 OBS 中完全一致。只在这两个场景之间切换——如果 OBS 当前显示的是其他场景（如暂停场景），则保持不变。未开启录制时也可使用。",
+    "OBS-Szene mit dem Spiel wechseln":
+        "OBS 场景随游戏切换",
+    "OBS-Szene nicht gewechselt: {error}":
+        "未切换 OBS 场景：{error}",
+    "Schaltet OBS beim Matchbeginn auf deine Match-Szene und danach zurück auf die Lobby-Szene – nur zwischen den beiden Szenen, die du hier nennst.":
+        "对局开始时把 OBS 切到你的对局场景，结束后切回大厅场景——只在你在此填写的两个场景之间切换。",
+    "Szene Lobby/Menü":
+        "大厅/菜单场景",
+    "Szene im Match":
+        "对局中场景",
 }

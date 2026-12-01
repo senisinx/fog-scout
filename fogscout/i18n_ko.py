@@ -6631,4 +6631,16 @@ T = {
         "{n} × 승리",
     "{who}: Serie {n} · Rekord {best}":
         "{who}: 연승 {n} · 기록 {best}",
+    "Die Namen genau wie in OBS. Gewechselt wird nur zwischen diesen beiden Szenen – zeigt OBS gerade eine andere (z. B. eine Pause-Szene), bleibt sie stehen. Geht auch ohne eingeschaltete Aufnahmen.":
+        "이름은 OBS와 정확히 같아야 합니다. 이 두 장면 사이에서만 전환하며, OBS가 다른 장면(예: 휴식 장면)을 보여 주고 있으면 그대로 둡니다. 녹화를 켜지 않아도 됩니다.",
+    "OBS-Szene mit dem Spiel wechseln":
+        "게임에 맞춰 OBS 장면 전환",
+    "OBS-Szene nicht gewechselt: {error}":
+        "OBS 장면을 전환하지 못했습니다: {error}",
+    "Schaltet OBS beim Matchbeginn auf deine Match-Szene und danach zurück auf die Lobby-Szene – nur zwischen den beiden Szenen, die du hier nennst.":
+        "매치가 시작되면 OBS를 매치 장면으로, 끝나면 로비 장면으로 되돌립니다. 여기에 적은 두 장면 사이에서만 전환합니다.",
+    "Szene Lobby/Menü":
+        "로비/메뉴 장면",
+    "Szene im Match":
+        "매치 중 장면",
 }

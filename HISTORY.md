@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **OBS scene follows the game 1.57.119** – OBS can switch between two of your scenes on its own: to the match scene when the match begins and back to the lobby scene after the round.
 - **Streaks from 3K 1.57.118** – Streaks count a killer round as a win from 3 kills; the overlay can show the streak and the record with the round's killer or as survivor, and the hotkeys "Round won/lost" count until the stats page has the result.
 - **1v1 chase clock 1.57.117** – The element "Timers" can show a 1v1 chase clock: your time and your opponent's, started and stopped by hotkey, coloured against the other side; stopped chases are kept with the round ("Avg chase" in the statistics).
 - **Timers 1.57.116** – New overlay element "Timers": four countdowns (unhook protection, Borrowed Time, Decisive Strike, Off the Record, Dragon's Grip or an own timer), each started by its own hotkey.

@@ -6631,4 +6631,16 @@ T = {
         "{n} × ПОБЕДА",
     "{who}: Serie {n} · Rekord {best}":
         "{who}: серия {n} · рекорд {best}",
+    "Die Namen genau wie in OBS. Gewechselt wird nur zwischen diesen beiden Szenen – zeigt OBS gerade eine andere (z. B. eine Pause-Szene), bleibt sie stehen. Geht auch ohne eingeschaltete Aufnahmen.":
+        "Названия точно как в OBS. Переключение только между этими двумя сценами – если OBS сейчас показывает другую (например, сцену паузы), она остаётся. Работает и без включённой записи.",
+    "OBS-Szene mit dem Spiel wechseln":
+        "Менять сцену OBS вместе с игрой",
+    "OBS-Szene nicht gewechselt: {error}":
+        "Сцена OBS не переключена: {error}",
+    "Schaltet OBS beim Matchbeginn auf deine Match-Szene und danach zurück auf die Lobby-Szene – nur zwischen den beiden Szenen, die du hier nennst.":
+        "Переключает OBS на твою сцену матча в начале матча и обратно на сцену лобби после него – только между двумя сценами, которые ты здесь указал.",
+    "Szene Lobby/Menü":
+        "Сцена лобби/меню",
+    "Szene im Match":
+        "Сцена в матче",
 }

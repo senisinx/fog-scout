@@ -57,6 +57,8 @@ class FakeObs(threading.Thread):
         self.profile = {("Output", "Mode"): "Advanced", ("AdvOut", "RecTracks"): "31",  # 1.8.19: tracks 1–5 ticked
                         ("AdvOut", "RecEncoder"): "jim_nvenc", ("AdvOut", "RecRBTime"): "20"}   # 1.15: the card
         self.scenes = {}                            # 1.8.18: {scene: [scene items]}
+        self.scene = "Szene"                        # 1.57.119: the program scene on air …
+        self.scene_names = ["Szene", "Lobby", "Match", "Pause"]   # … and the scenes OBS has
         self.windows = []                           # 1.8.20: what OBS lists for an application audio capture
         self.replay_fails = False                   # 1.8.42: the encoder cannot start the replay buffer
         self.source_size = (3440, 1440)             # 1.8.89: what every source reports as its picture size
@@ -187,7 +189,13 @@ class FakeObs(threading.Thread):
             elif kind == "GetInputList":              # 1.6: audio sources
                 out = {"inputs": [{"inputName": n} for n in self.inputs]}
             elif kind == "GetCurrentProgramScene":
-                out = {"currentProgramSceneName": "Szene", "sceneName": "Szene"}
+                out = {"currentProgramSceneName": self.scene, "sceneName": self.scene}
+            elif kind == "SetCurrentProgramScene":        # 1.57.119: only a scene OBS has
+                ok = data.get("sceneName") in self.scene_names
+                if ok:
+                    self.scene = data["sceneName"]
+                else:
+                    comment = "No source was found by the name."
             elif kind == "CreateInput":
                 self.inputs[data["inputName"]] = dict(data, muted=False)
                 out = {"sceneItemId": self._item(data["sceneName"], data["inputName"],
@@ -2955,3 +2963,81 @@ def test_the_last_look_before_a_move_needs_the_file_and_no_link_below_the_folder
     dir_link(folder, tmp_path / "chosen")                                        # the folder itself may be a link
     assert obsrec.obs_file(str(tmp_path / "chosen" / "sub" / "a.mkv"), inside=str(tmp_path / "chosen"),
                            strict=True) != ""
+
+
+def test_the_scene_follows_the_game_only_between_the_two_scenes_the_user_named(obs, tmp_path):
+    """1.57.119 (docs/regeln/obs.md): with the tick set and DBD running, "match"/"lobby" switch OBS between the two
+    named scenes – never from a scene the user chose by hand, never without the tick, never to a scene not named;
+    only GetCurrentProgramScene and SetCurrentProgramScene are asked."""
+    r, posted = _recorder(obs, str(tmp_path), pre=False, scenes=True, scene_lobby="Lobby", scene_match="Match")
+    obs.scene = "Lobby"
+    r._scene("match")
+    assert obs.scene == "Lobby"                                # DBD not running: nothing
+    r._game = True
+    del obs.requests[:]
+    r._scene("match")
+    assert obs.scene == "Match"
+    assert [k for k, _d in obs.requests if k not in ("GetVersion",)] == ["GetCurrentProgramScene",
+                                                                        "SetCurrentProgramScene"]
+    r._scene("match")                                          # already there: only looked at
+    assert [k for k, _d in obs.requests].count("SetCurrentProgramScene") == 1
+    r._scene("lobby")
+    assert obs.scene == "Lobby"
+    obs.scene = "Pause"                                        # the user's own choice is left alone
+    r._scene("match")
+    assert obs.scene == "Pause"
+    obs.scene = "Lobby"
+    r._scene("loading")                                        # a state without a scene
+    assert obs.scene == "Lobby"
+    r.cfg = obsrec.Config(on=True, port=obs.port, scenes=False, scene_lobby="Lobby", scene_match="Match")
+    r._scene("match")
+    assert obs.scene == "Lobby"                                # tick off
+    r.cfg = obsrec.Config(on=True, port=obs.port, scenes=True, scene_lobby="Lobby", scene_match="Gibt es nicht")
+    r._scene("match")
+    assert obs.scene == "Lobby"                                # OBS has no such scene: said, nothing switched
+    kinds = [k for k, _d in iter(lambda: posted.get_nowait() if not posted.empty() else None, None)]
+    assert "status" in kinds
+    r.scene("lobby")
+    assert r.cmds.get_nowait() == ("scene", "lobby")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Linux: the Windows job tests the native parts")
+def test_the_app_tells_the_recorder_only_when_the_game_changes_between_lobby_and_match(tmp_path):
+    """1.57.119: with the tick set and DBD there, the 250-ms tick sends "lobby", then "match" from the spawn on
+    (held until the banner opened the round) and "lobby" again after the round – each once; nothing without the tick."""
+    import json
+    import time
+    from fogscout.app import App
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for name in ("maps", "models", "maps.json"):
+        os.symlink(os.path.join(root, name), tmp_path / name)
+    (tmp_path / "sim").mkdir()
+    (tmp_path / "settings.json").write_text(json.dumps({"welcome_seen": True}), encoding="utf-8")
+    app = App(str(tmp_path), simulate=str(tmp_path / "sim"))
+    try:
+        sent = []
+        app.recorder.scene = sent.append
+        app.simulate, app.game = None, object()
+        app._scene_tick()
+        assert sent == []                                          # tick off
+        app.settings.set("rec_scenes", True)
+        app._scene_tick()
+        app._scene_tick()
+        assert sent == ["lobby"]
+        app._scene_hold = time.time() + 60                         # the loading screen ended
+        app._scene_tick()
+        app._hist = {"t": time.time(), "map_id": "x"}
+        app._scene_hold = 0.0
+        app._scene_tick()
+        assert sent == ["lobby", "match"]
+        app._hist = None
+        app._scene_tick()
+        assert sent == ["lobby", "match", "lobby"]
+        app.game = None                                            # DBD gone: the next start says its state again
+        app._scene_tick()
+        app.game = object()
+        app._scene_tick()
+        assert sent[-2:] == ["lobby", "lobby"]
+    finally:
+        app.game, app._hist = None, None
+        app.quit()
