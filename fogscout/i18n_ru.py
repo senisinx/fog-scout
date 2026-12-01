@@ -6631,4 +6631,40 @@ T = {
         "{n} × ПОБЕДА",
     "{who}: Serie {n} · Rekord {best}":
         "{who}: серия {n} · рекорд {best}",
+    "Die Namen genau wie in OBS. Gewechselt wird nur zwischen diesen beiden Szenen – zeigt OBS gerade eine andere (z. B. eine Pause-Szene), bleibt sie stehen. Geht auch ohne eingeschaltete Aufnahmen.":
+        "Названия точно как в OBS. Переключение только между этими двумя сценами – если OBS сейчас показывает другую (например, сцену паузы), она остаётся. Работает и без включённой записи.",
+    "OBS-Szene mit dem Spiel wechseln":
+        "Менять сцену OBS вместе с игрой",
+    "OBS-Szene nicht gewechselt: {error}":
+        "Сцена OBS не переключена: {error}",
+    "Schaltet OBS beim Matchbeginn auf deine Match-Szene und danach zurück auf die Lobby-Szene – nur zwischen den beiden Szenen, die du hier nennst.":
+        "Переключает OBS на твою сцену матча в начале матча и обратно на сцену лобби после него – только между двумя сценами, которые ты здесь указал.",
+    "Szene Lobby/Menü":
+        "Сцена лобби/меню",
+    "Szene im Match":
+        "Сцена в матче",
+    "Gewürfelt – {text}":
+        "Выпало – {text}",
+    "Killer würfeln":
+        "Случайный убийца",
+    "Killer-Perks":
+        "Навыки убийцы",
+    "Killer-Perks würfeln":
+        "Случайные навыки убийцы",
+    "Killer-Runde: noch {n} von {total} – jeder kommt einmal dran, dann beginnt sie neu.":
+        "Круг убийц: осталось {n} из {total} – каждый выпадает один раз, затем круг начинается заново.",
+    "Noch nichts gewürfelt.":
+        "Пока ничего не выпало.",
+    "Survivor-Perks":
+        "Навыки выжившего",
+    "Survivor-Perks würfeln":
+        "Случайные навыки выжившего",
+    "Wählt zufällig einen Killer – keiner kommt zweimal, bevor alle einmal dran waren. Nur eine Anzeige, im Spiel wird nichts gewählt.":
+        "Выбирает случайного убийцу – никто не выпадет дважды, пока не выпали все. Только показывается здесь, в игре ничего не выбирается.",
+    "Wählt zufällig vier Killer-Perks aus allen Perks des Spiels.":
+        "Выбирает четыре случайных навыка убийцы из всех навыков игры.",
+    "Wählt zufällig vier Survivor-Perks aus allen Perks des Spiels.":
+        "Выбирает четыре случайных навыка выжившего из всех навыков игры.",
+    "Würfeln":
+        "Случайный выбор",
 }

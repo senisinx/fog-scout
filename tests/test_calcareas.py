@@ -795,8 +795,8 @@ def test_the_result_stands_beside_the_choices_on_a_wide_page(app_root):
         for _i in range(6):
             QApplication.processEvents()
         # every card can still be moved within its column: a card per Survivor now, the Killer and the assumptions
-        assert [len(c.cards) for c in page.columns] == [1, g.MAX_SURVIVORS, 2, 4]    # area · builds · Killer,
-        #                                                                 assumptions · the result
+        assert [len(c.cards) for c in page.columns] == [1, g.MAX_SURVIVORS, 2, 4, 1]   # area · builds · Killer,
+        #                                                assumptions · the result · 1.57.120 the shuffle below it all
     finally:
         app.quit()
 

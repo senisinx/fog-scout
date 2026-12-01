@@ -6631,4 +6631,40 @@ T = {
         "{n} × VITTORIA",
     "{who}: Serie {n} · Rekord {best}":
         "{who}: serie {n} · record {best}",
+    "Die Namen genau wie in OBS. Gewechselt wird nur zwischen diesen beiden Szenen – zeigt OBS gerade eine andere (z. B. eine Pause-Szene), bleibt sie stehen. Geht auch ohne eingeschaltete Aufnahmen.":
+        "I nomi esattamente come in OBS. Si passa solo tra queste due scene – se OBS ne mostra un'altra (ad es. una scena di pausa), resta quella. Funziona anche senza registrazioni attive.",
+    "OBS-Szene mit dem Spiel wechseln":
+        "Cambia la scena di OBS con il gioco",
+    "OBS-Szene nicht gewechselt: {error}":
+        "Scena di OBS non cambiata: {error}",
+    "Schaltet OBS beim Matchbeginn auf deine Match-Szene und danach zurück auf die Lobby-Szene – nur zwischen den beiden Szenen, die du hier nennst.":
+        "Passa OBS alla tua scena di partita all'inizio e poi di nuovo alla scena della lobby – solo tra le due scene che indichi qui.",
+    "Szene Lobby/Menü":
+        "Scena lobby/menu",
+    "Szene im Match":
+        "Scena in partita",
+    "Gewürfelt – {text}":
+        "Estratto – {text}",
+    "Killer würfeln":
+        "Estrai killer",
+    "Killer-Perks":
+        "Competenze killer",
+    "Killer-Perks würfeln":
+        "Estrai competenze killer",
+    "Killer-Runde: noch {n} von {total} – jeder kommt einmal dran, dann beginnt sie neu.":
+        "Giro dei killer: ne restano {n} su {total} – ognuno esce una volta, poi si ricomincia.",
+    "Noch nichts gewürfelt.":
+        "Ancora nessuna estrazione.",
+    "Survivor-Perks":
+        "Competenze sopravvissuto",
+    "Survivor-Perks würfeln":
+        "Estrai competenze sopravvissuto",
+    "Wählt zufällig einen Killer – keiner kommt zweimal, bevor alle einmal dran waren. Nur eine Anzeige, im Spiel wird nichts gewählt.":
+        "Sceglie un killer a caso – nessuno esce due volte prima che siano usciti tutti. Solo un'indicazione, nel gioco non viene scelto nulla.",
+    "Wählt zufällig vier Killer-Perks aus allen Perks des Spiels.":
+        "Sceglie a caso quattro competenze killer tra tutte quelle del gioco.",
+    "Wählt zufällig vier Survivor-Perks aus allen Perks des Spiels.":
+        "Sceglie a caso quattro competenze sopravvissuto tra tutte quelle del gioco.",
+    "Würfeln":
+        "Estrazione",
 }

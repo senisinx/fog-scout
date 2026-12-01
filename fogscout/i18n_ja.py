@@ -6631,4 +6631,40 @@ T = {
         "{n} × 勝ち",
     "{who}: Serie {n} · Rekord {best}":
         "{who}：連勝 {n} · 記録 {best}",
+    "Die Namen genau wie in OBS. Gewechselt wird nur zwischen diesen beiden Szenen – zeigt OBS gerade eine andere (z. B. eine Pause-Szene), bleibt sie stehen. Geht auch ohne eingeschaltete Aufnahmen.":
+        "名前は OBS とまったく同じにしてください。切り替えるのはこの 2 つのシーンの間だけで、OBS が別のシーン（休憩シーンなど）を表示しているときはそのままです。録画がオフでも使えます。",
+    "OBS-Szene mit dem Spiel wechseln":
+        "ゲームに合わせて OBS のシーンを切り替える",
+    "OBS-Szene nicht gewechselt: {error}":
+        "OBS のシーンを切り替えられませんでした：{error}",
+    "Schaltet OBS beim Matchbeginn auf deine Match-Szene und danach zurück auf die Lobby-Szene – nur zwischen den beiden Szenen, die du hier nennst.":
+        "試合開始時に OBS を試合用シーンへ、終了後にロビー用シーンへ戻します。ここで指定した 2 つのシーンの間だけです。",
+    "Szene Lobby/Menü":
+        "ロビー/メニューのシーン",
+    "Szene im Match":
+        "試合中のシーン",
+    "Gewürfelt – {text}":
+        "シャッフル結果 – {text}",
+    "Killer würfeln":
+        "キラーをシャッフル",
+    "Killer-Perks":
+        "キラーパーク",
+    "Killer-Perks würfeln":
+        "キラーパークをシャッフル",
+    "Killer-Runde: noch {n} von {total} – jeder kommt einmal dran, dann beginnt sie neu.":
+        "キラー一巡：残り {n}/{total}。全員が 1 回ずつ出たら最初からです。",
+    "Noch nichts gewürfelt.":
+        "まだシャッフルしていません。",
+    "Survivor-Perks":
+        "サバイバーパーク",
+    "Survivor-Perks würfeln":
+        "サバイバーパークをシャッフル",
+    "Wählt zufällig einen Killer – keiner kommt zweimal, bevor alle einmal dran waren. Nur eine Anzeige, im Spiel wird nichts gewählt.":
+        "ランダムにキラーを選びます。全員が出るまで同じキラーは出ません。表示だけで、ゲーム内では何も選びません。",
+    "Wählt zufällig vier Killer-Perks aus allen Perks des Spiels.":
+        "ゲームの全パークからキラーパークを 4 つランダムに選びます。",
+    "Wählt zufällig vier Survivor-Perks aus allen Perks des Spiels.":
+        "ゲームの全パークからサバイバーパークを 4 つランダムに選びます。",
+    "Würfeln":
+        "シャッフル",
 }

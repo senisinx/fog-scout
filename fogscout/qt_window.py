@@ -320,6 +320,11 @@ SPECS = {
                     ("row", (("button", "st.more.rec_dir"), ("hint", "st.more.rec_folder"))),
                     ("row", (("label", "st.more.rec_limit.label"), ("combo", "st.more.rec_limit"), ("stretch",))),
                     ("check", "st.more.rec_obs_start"),
+                    ("check", "st.more.rec_scenes"),                                                # 1.57.119
+                    ("indent", (("row", (("label", "st.more.rec_scene_lobby.label"), ("entry", "st.more.rec_scene_lobby"),
+                                         ("label", "st.more.rec_scene_match.label"), ("entry", "st.more.rec_scene_match"),
+                                         ("stretch",))),
+                                ("hint", "st.more.rec_scenes_hint"))),
                     ("hint", "st.more.rec_status"), ("hint", "st.more.rec_ffmpeg"), ("hint", "st.more.rec_link_hint"),
                     ("fold", N_("Erklärung"), (("hint", "st.more.rec_text"),)))),
                 ("card", "st.rec.when", (

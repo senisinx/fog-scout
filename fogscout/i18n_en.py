@@ -5081,4 +5081,40 @@ EN = {
         "{n} × WIN",
     "{who}: Serie {n} · Rekord {best}":
         "{who}: streak {n} · record {best}",
+    "Die Namen genau wie in OBS. Gewechselt wird nur zwischen diesen beiden Szenen – zeigt OBS gerade eine andere (z. B. eine Pause-Szene), bleibt sie stehen. Geht auch ohne eingeschaltete Aufnahmen.":
+        "The names exactly as in OBS. Only these two scenes are switched between – if OBS shows another one right now (e.g. a pause scene), it stays. Works without recordings switched on, too.",
+    "OBS-Szene mit dem Spiel wechseln":
+        "Switch the OBS scene with the game",
+    "OBS-Szene nicht gewechselt: {error}":
+        "OBS scene not switched: {error}",
+    "Schaltet OBS beim Matchbeginn auf deine Match-Szene und danach zurück auf die Lobby-Szene – nur zwischen den beiden Szenen, die du hier nennst.":
+        "Switches OBS to your match scene when the match begins and back to the lobby scene afterwards – only between the two scenes you name here.",
+    "Szene Lobby/Menü":
+        "Scene lobby/menu",
+    "Szene im Match":
+        "Scene in the match",
+    "Gewürfelt – {text}":
+        "Shuffled – {text}",
+    "Killer würfeln":
+        "Shuffle killer",
+    "Killer-Perks":
+        "Killer perks",
+    "Killer-Perks würfeln":
+        "Shuffle killer perks",
+    "Killer-Runde: noch {n} von {total} – jeder kommt einmal dran, dann beginnt sie neu.":
+        "Killer round: {n} of {total} left – each has one turn, then it starts over.",
+    "Noch nichts gewürfelt.":
+        "Nothing shuffled yet.",
+    "Survivor-Perks":
+        "Survivor perks",
+    "Survivor-Perks würfeln":
+        "Shuffle survivor perks",
+    "Wählt zufällig einen Killer – keiner kommt zweimal, bevor alle einmal dran waren. Nur eine Anzeige, im Spiel wird nichts gewählt.":
+        "Picks a random killer – none comes twice before all had their turn. Only shown here, nothing is chosen in the game.",
+    "Wählt zufällig vier Killer-Perks aus allen Perks des Spiels.":
+        "Picks four random killer perks from all perks of the game.",
+    "Wählt zufällig vier Survivor-Perks aus allen Perks des Spiels.":
+        "Picks four random survivor perks from all perks of the game.",
+    "Würfeln":
+        "Shuffle",
 }

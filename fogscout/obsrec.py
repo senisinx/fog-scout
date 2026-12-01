@@ -815,6 +815,9 @@ class Config:
     obs_start: bool = False          # 1.8.47: start OBS when DBD starts and OBS cannot be reached
     overlay: bool = False            # 1.8.89: our overlay as an image source over the window capture
     overlay_file: str = ""           # … the PNG obsoverlay writes (absolute)
+    scenes: bool = False             # 1.57.119: OBS's scene follows the game (lobby/menus ↔ match) …
+    scene_lobby: str = ""            # … between these two scenes of the user's, by name ("" = not switched)
+    scene_match: str = ""
 
     @property
     def wants_buffer(self) -> bool:
@@ -1035,6 +1038,11 @@ class Recorder(threading.Thread):
         None = nothing shown; our image item in OBS is moved there (own source only). Called from the writer."""
         self.cmds.put(("overlay", tuple(int(v) for v in box) if box else None))
 
+    def scene(self, state: str):
+        """1.57.119: the game is in the lobby/menus ("lobby") or in a match ("match") – OBS shows the scene the user
+        picked for it (Config.scenes; docs/regeln/obs.md)."""
+        self.cmds.put(("scene", str(state)))
+
     def set_game(self, on: bool):
         """DBD running or not (1.4.1): starts/stops OBS's replay buffer, checks OBS and the drive once."""
         if bool(on) != self._game:
@@ -1161,6 +1169,8 @@ class Recorder(threading.Thread):
                     self._game_changed(arg)         # again – each reset the once-per-DBD-start guards
             elif cmd == "overlay":
                 self._overlay_moved(arg)
+            elif cmd == "scene":
+                self._scene(arg)
             elif cmd == "mark":
                 self._mark()
             elif cmd == "inputs":
@@ -2522,6 +2532,33 @@ class Recorder(threading.Thread):
         for n in notes:
             log.info("OBS: %s", n)
         return ""
+
+    def _scene(self, state: str):
+        """1.57.119 (the user's wish, docs/regeln/obs.md): show the scene picked for ``state`` – only with the tick
+        set, only while DBD runs, only a scene the user named, and only when OBS shows the other named scene right
+        now (a scene the user switched to by hand – a pause screen – is left alone). Reads GetCurrentProgramScene,
+        sends SetCurrentProgramScene; nothing is created, renamed or deleted."""
+        cfg = self.cfg
+        want = {"lobby": cfg.scene_lobby, "match": cfg.scene_match}.get(state, "").strip()
+        ours = {cfg.scene_lobby.strip(), cfg.scene_match.strip()} - {""}
+        if not cfg.scenes or not want or not self._game:
+            return
+        try:
+            c = self._client()
+        except ObsError as e:
+            log.info("OBS: Szene nicht gewechselt (%s)", e)
+            return
+        try:
+            cur = c.request("GetCurrentProgramScene")
+            now = cur.get("currentProgramSceneName") or cur.get("sceneName") or ""
+            if now == want or now not in ours:
+                return
+            c.request("SetCurrentProgramScene", {"sceneName": want})
+            log.info("OBS: Szene gewechselt (%s)", state)
+        except ObsError as e:
+            self._say(_("OBS-Szene nicht gewechselt: {error}", error=e), False)
+        finally:
+            c.close()
 
     def _overlay_moved(self, box):
         """The writer wrote a picture for ``box`` (relative to the DBD window, None = nothing shown)."""

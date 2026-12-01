@@ -5,7 +5,7 @@ builds side by side): up to four Survivor builds and one Killer build for one ar
 gencalc.py, the numbers perkdata.json. Everything stays on this PC; the builds are kept in the setting ``calc``."""
 from __future__ import annotations
 
-from . import gencalc, perkicons
+from . import gencalc, perkicons, shuffle
 from . import uimodel as ui
 from .i18n import N_, _
 
@@ -269,6 +269,52 @@ class CalcTab:
         c._dbdms_tip = lambda: "" if var.get() in ("", NONE) else var.get()
         return c
 
+    # ---- 1.57.120: shuffle (shuffle.py) – only shows a result, nothing is chosen in the game
+    def _shuffle_box(self, parent):
+        box = ui.LabelFrame(parent, text=_("Würfeln"), padding=8)
+        box.pack(fill="x", pady=(8, 0))
+        row = ui.Frame(box)
+        row.pack(fill="x")
+        ui.Button(row, text=_("Killer würfeln"), command=self.shuffle_killer).pack(side="left")
+        ui.Button(row, text=_("Killer-Perks würfeln"), command=lambda: self.shuffle_perks("K")).pack(
+            side="left", padx=(8, 0))
+        ui.Button(row, text=_("Survivor-Perks würfeln"), command=lambda: self.shuffle_perks("S")).pack(
+            side="left", padx=(8, 0))
+        self.shuffle_var = ui.StringVar(value=_("Noch nichts gewürfelt."))
+        ui.Label(box, textvariable=self.shuffle_var, wraplength=640).pack(anchor="w", pady=(6, 0))
+        self.shuffle_left_var = ui.StringVar(value=self._shuffle_left_text())
+        ui.Label(box, textvariable=self.shuffle_left_var, style="Dim.TLabel", wraplength=640).pack(anchor="w")
+
+    def _shuffle_left_text(self) -> str:
+        pool = shuffle.killers()
+        used = [k for k in self.settings.get("shuffle_used") or [] if k in pool]
+        return _("Killer-Runde: noch {n} von {total} – jeder kommt einmal dran, dann beginnt sie neu.",
+                 n=len(pool) - len(used), total=len(pool))
+
+    def shuffle_killer(self) -> None:
+        """A random Killer that did not have its turn yet in this round of the roulette (settings shuffle_used)."""
+        from .lobby import killer_label
+        pick, used = shuffle.draw_killer(shuffle.killers(), self.settings.get("shuffle_used") or [])
+        if pick is None:
+            return
+        self.settings.set("shuffle_used", used)
+        text = _("Killer: {name}", name=killer_label(pick))
+        self._shuffle_show(text)
+
+    def shuffle_perks(self, side: str) -> None:
+        """Four random perks of the side ("K" / "S")."""
+        picks = shuffle.draw_perks(side)
+        if not picks:
+            return
+        who = _("Killer-Perks") if side == "K" else _("Survivor-Perks")
+        self._shuffle_show(f"{who}: " + " · ".join(picks))
+
+    def _shuffle_show(self, text: str) -> None:
+        if hasattr(self, "shuffle_var"):
+            self.shuffle_var.set(text)
+            self.shuffle_left_var.set(self._shuffle_left_text())
+        self._log(_("Gewürfelt – {text}", text=text), "System")
+
     def _tab_calc(self):
         outer, f = self._scroll_tab()
         d = self._calc_data()
@@ -521,6 +567,7 @@ class CalcTab:
                             "Datenordners erscheinen nach dem nächsten Start in den Auswahllisten.",
                             folder=perkicons.USER_FOLDER),
                  style="Dim.TLabel", wraplength=640).pack(anchor="w", pady=(2, 0))
+        self._shuffle_box(f)                                 # 1.57.120: a random Killer / perk build, below it all
         self._calc_render()
         return outer
 

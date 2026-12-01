@@ -6631,4 +6631,40 @@ T = {
         "{n} × 승리",
     "{who}: Serie {n} · Rekord {best}":
         "{who}: 연승 {n} · 기록 {best}",
+    "Die Namen genau wie in OBS. Gewechselt wird nur zwischen diesen beiden Szenen – zeigt OBS gerade eine andere (z. B. eine Pause-Szene), bleibt sie stehen. Geht auch ohne eingeschaltete Aufnahmen.":
+        "이름은 OBS와 정확히 같아야 합니다. 이 두 장면 사이에서만 전환하며, OBS가 다른 장면(예: 휴식 장면)을 보여 주고 있으면 그대로 둡니다. 녹화를 켜지 않아도 됩니다.",
+    "OBS-Szene mit dem Spiel wechseln":
+        "게임에 맞춰 OBS 장면 전환",
+    "OBS-Szene nicht gewechselt: {error}":
+        "OBS 장면을 전환하지 못했습니다: {error}",
+    "Schaltet OBS beim Matchbeginn auf deine Match-Szene und danach zurück auf die Lobby-Szene – nur zwischen den beiden Szenen, die du hier nennst.":
+        "매치가 시작되면 OBS를 매치 장면으로, 끝나면 로비 장면으로 되돌립니다. 여기에 적은 두 장면 사이에서만 전환합니다.",
+    "Szene Lobby/Menü":
+        "로비/메뉴 장면",
+    "Szene im Match":
+        "매치 중 장면",
+    "Gewürfelt – {text}":
+        "뽑기 결과 – {text}",
+    "Killer würfeln":
+        "킬러 뽑기",
+    "Killer-Perks":
+        "킬러 퍽",
+    "Killer-Perks würfeln":
+        "킬러 퍽 뽑기",
+    "Killer-Runde: noch {n} von {total} – jeder kommt einmal dran, dann beginnt sie neu.":
+        "킬러 한 바퀴: {total}명 중 {n}명 남음 – 모두 한 번씩 나오면 다시 시작합니다.",
+    "Noch nichts gewürfelt.":
+        "아직 뽑지 않았습니다.",
+    "Survivor-Perks":
+        "생존자 퍽",
+    "Survivor-Perks würfeln":
+        "생존자 퍽 뽑기",
+    "Wählt zufällig einen Killer – keiner kommt zweimal, bevor alle einmal dran waren. Nur eine Anzeige, im Spiel wird nichts gewählt.":
+        "킬러를 무작위로 고릅니다. 모두 한 번씩 나오기 전에는 중복되지 않습니다. 표시만 하며 게임에서는 아무것도 선택하지 않습니다.",
+    "Wählt zufällig vier Killer-Perks aus allen Perks des Spiels.":
+        "게임의 모든 퍽에서 킬러 퍽 네 개를 무작위로 고릅니다.",
+    "Wählt zufällig vier Survivor-Perks aus allen Perks des Spiels.":
+        "게임의 모든 퍽에서 생존자 퍽 네 개를 무작위로 고릅니다.",
+    "Würfeln":
+        "뽑기",
 }

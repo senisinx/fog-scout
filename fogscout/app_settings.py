@@ -366,6 +366,27 @@ class SettingsTab:
         self._reg("st.more.rec_obs_start", ui.Checkbutton(rc, text=_("OBS mit DBD starten, falls es noch nicht läuft"),
                                                            variable=self.rec_obs_start_var,
                                                            command=self._rec_setting)).pack(anchor="w")
+        # 1.57.119: OBS's scene follows the game – between two scenes the user names (docs/regeln/obs.md)
+        self.rec_scenes_var = ui.BooleanVar(value=bool(self.settings.get("rec_scenes", False)))
+        self._reg("st.more.rec_scenes", ui.Checkbutton(rc, text=_("OBS-Szene mit dem Spiel wechseln"),
+                                                        variable=self.rec_scenes_var,
+                                                        command=self._rec_setting)).pack(anchor="w")
+        sr = ui.Frame(rc)
+        sr.pack(fill="x")
+        self._reg("st.more.rec_scene_lobby.label", ui.Label(sr, text=_("Szene Lobby/Menü"))).pack(side="left")
+        self.rec_scene_lobby_var = ui.StringVar(value=str(self.settings.get("rec_scene_lobby", "")))
+        self.rec_scene_lobby_var.trace_add("write", lambda *a: self._rec_setting())
+        self._reg("st.more.rec_scene_lobby", ui.Entry(sr, textvariable=self.rec_scene_lobby_var, width=18)).pack(
+            side="left", padx=6)
+        self._reg("st.more.rec_scene_match.label", ui.Label(sr, text=_("Szene im Match"))).pack(side="left")
+        self.rec_scene_match_var = ui.StringVar(value=str(self.settings.get("rec_scene_match", "")))
+        self.rec_scene_match_var.trace_add("write", lambda *a: self._rec_setting())
+        self._reg("st.more.rec_scene_match", ui.Entry(sr, textvariable=self.rec_scene_match_var, width=18)).pack(
+            side="left", padx=6)
+        self._reg("st.more.rec_scenes_hint", ui.Label(rc, text=_(
+            "Die Namen genau wie in OBS. Gewechselt wird nur zwischen diesen beiden Szenen – zeigt OBS gerade eine "
+            "andere (z. B. eine Pause-Szene), bleibt sie stehen. Geht auch ohne eingeschaltete Aufnahmen."),
+            style="Dim.TLabel", wraplength=420)).pack(anchor="w")
         self.rec_window_var = ui.BooleanVar(value=bool(self.settings.get("rec_window", False)))   # 1.8.41
         self._reg("st.more.rec_window", ui.Checkbutton(rc, text=_("Nur das DBD-Fenster aufnehmen"),
                                                         variable=self.rec_window_var, command=self._rec_setting)).pack(anchor="w")
@@ -891,6 +912,9 @@ class SettingsTab:
                              window=bool(self.rec_window_var.get()), obs_start=bool(self.rec_obs_start_var.get()),
                              capture="game" if self.rec_game_var.get() else "window",                # 1.11.7
                              overlay=bool(self.rec_overlay_var.get()), overlay_file=obsoverlay.path(self.data_dir),
+                             scenes=bool(self.rec_scenes_var.get()),                                 # 1.57.119
+                             scene_lobby=" ".join(self.rec_scene_lobby_var.get().split())[:100],
+                             scene_match=" ".join(self.rec_scene_match_var.get().split())[:100],
                              merge=bool(self.rec_merge_var.get()), farming_sub=bool(self.rec_farming_var.get()),
                              early=bool(self.rec_early_var.get()), instant=bool(self.rec_instant_var.get()),
                              clip_s=next((s for s, lbl in self._rec_clips if lbl == self.rec_clip_var.get()),
@@ -1004,6 +1028,7 @@ class SettingsTab:
         one is off – its value stays."""
         pairs = ((self.rec_pre_var, ("st.more.rec_merge",)),
                  (self.rec_window_var, ("st.more.rec_game", "st.more.rec_overlay")),
+                 (self.rec_scenes_var, ("st.more.rec_scene_lobby", "st.more.rec_scene_match")),   # 1.57.119
                  (self.rec_audio_var, ("st.more.rec_audio_dbd", "st.more.rec_audio_discord",
                                        "st.more.rec_audio_desktop", "st.more.rec_audio_mic")),
                  (self.rec_instant_var, ("st.more.rec_clip", "st.more.rec_clip_notify", "st.more.rec_clip_dbd",
@@ -1041,6 +1066,9 @@ class SettingsTab:
             self.settings.set("rec_capture", cfg.capture)
             self.settings.set("rec_overlay", cfg.overlay)
             self.settings.set("rec_obs_start", cfg.obs_start)
+            self.settings.set("rec_scenes", cfg.scenes)                  # 1.57.119
+            self.settings.set("rec_scene_lobby", cfg.scene_lobby)
+            self.settings.set("rec_scene_match", cfg.scene_match)
             self.settings.set("rec_merge", cfg.merge)
             self.settings.set("rec_farming_dir", cfg.farming_sub)
             self.settings.set("rec_farming_days", int(cfg.farming_days))
@@ -1074,6 +1102,7 @@ class SettingsTab:
         farming = bool(f is not None and f.crossplay_off and not f.custom
                        and self.settings.get("farming_crossplay", True))
         self._log(_("Ladebildschirm vorbei – das Match beginnt."), "Erkennung")
+        self._scene_hold = time.time() + self.SCENE_HOLD_S           # 1.57.119: OBS's match scene from the spawn on
         # the loading time (lobby found → end of the loading screen) for the round the banner opens next; a custom
         # lobby waits as long as its host wants – no loading time there
         t = d.get("t") or time.time()
@@ -1249,6 +1278,25 @@ class SettingsTab:
         self.tray.set_status(status.tray_dot(st, bool(u and u.get("shown")),
                                              self.game is not None or bool(self.simulate)),
                              rec=self.recorder.recording)
+
+    SCENE_HOLD_S = 90.0              # after the spawn the match scene stays until the banner opened the round
+
+    def _scene_state(self, now: float) -> str:
+        """1.57.119: "match" while a round is open (or just after the loading screen ended), else "lobby"."""
+        if self._hist is not None or now < getattr(self, "_scene_hold", 0.0):
+            return "match"
+        return "lobby"
+
+    def _scene_tick(self):
+        """1.57.119: tell the recorder when the game went from lobby/menus to a match or back (only a change, only
+        with the tick set and DBD running) – it switches OBS's scene (obsrec.Recorder._scene)."""
+        if not self.settings.get("rec_scenes", False) or self.game is None or self.simulate:
+            self._scene_sent = None
+            return
+        state = self._scene_state(time.time())
+        if state != getattr(self, "_scene_sent", None):
+            self._scene_sent = state
+            self.recorder.scene(state)
 
     def _rec_tick(self):
         """1.4.1: the recorder learns whether DBD runs (replay buffer, checks); the overlay shows a REC dot."""
