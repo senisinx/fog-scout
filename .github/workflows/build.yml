@@ -208,6 +208,7 @@ jobs:
             fogscout/whatsnew.py
             tools/release_notes.py
             tools/release_guide.md
+            tools/release_downloads.py
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7.0.0
         with:
@@ -230,7 +231,20 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG gibt es schon (erneuter Lauf)"; exit 0; fi
           # the version the newest release had ("Fog Scout 1.33.3 (Build 13)") – the notes list what came since
           prev=$(gh release view --json name -q .name 2>/dev/null | sed -n 's/^Fog Scout \([0-9][0-9.]*\) (Build [0-9]*)$/\1/p' || true)
+          # 1.57.114 (Saru: "merke dir die Downloads von den releases damit wir die immer haben"): deleting a release
+          # loses GitHub's download counts – the new release carries them on in downloads.json. An older release that
+          # has the file must hand it over (no "|| true"): a failure stops the job before anything is deleted.
+          gh api "repos/$GH_REPO/releases?per_page=100" > releases.json
+          mkdir kept
+          with_file=$(jq -r '.[] | select(any(.assets[]; .name == "downloads.json")) | .tag_name' releases.json)
+          for t in $with_file; do
+            if [[ "$t" =~ ^build-[0-9]+$ ]] && [ "$t" != "$TAG" ]; then
+              gh release download "$t" --pattern downloads.json --output "kept/$t.json"
+            fi
+          done
           cd setup
+          total=$(python3 ../tools/release_downloads.py ../releases.json ../kept downloads.json "$TAG")
+          [[ "$total" =~ ^[0-9]{1,13}$ ]]
           setup=$(ls FogScout-Setup-*.exe)
           [ "$(ls FogScout-Setup-*.exe | wc -l)" -eq 1 ]
           version=${setup#FogScout-Setup-}; version=${version%.exe}
@@ -241,13 +255,15 @@ jobs:
             printf 'Fog Scout %s (Build %s), Commit %s\n\n' "$version" "$SHOWN" "$GITHUB_SHA"
             if [ -n "$news" ]; then printf '## Neu\n\n%s\n\n' "$news"; fi
             printf 'SHA-256 von %s: %s\n\n' "$setup" "$sum"
+            printf 'Downloads früherer Builds (Setup): %s – je Build in downloads.json\n\n' "$total"
             printf 'Nicht signiert: Windows SmartScreen fragt beim ersten Start (Weitere Informationen → Trotzdem ausführen). Alle Versionen: [HISTORY.md](https://github.com/%s/blob/%s/HISTORY.md)\n\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA"
             # 1.46.7 (Saru: "Anleitung auf english und deutsch"): install/update guide in both languages
             cat ../tools/release_guide.md
           } > notes.md
-          gh release create "$TAG" "$setup" "$setup.sha256" --target "$GITHUB_SHA" \
+          gh release create "$TAG" "$setup" "$setup.sha256" downloads.json --target "$GITHUB_SHA" \
             --title "Fog Scout $version (Build $SHOWN)" --notes-file notes.md --latest
-          # 1.33.4 (Saru: "alte Builds entfernen"): only the newest release stays – Fog Scout only asks for it.
+          # 1.33.4 (Saru: "alte Builds entfernen"): only the newest release stays – Fog Scout only asks for it; its
+          # downloads.json (1.57.114) keeps the counts of the ones removed here.
           # Only our own build-<N> releases and their tags, never this one; a failure here leaves the new release.
           for t in $(gh release list --limit 100 --json tagName -q '.[].tagName'); do
             if [[ "$t" =~ ^build-[0-9]+$ ]] && [ "$t" != "$TAG" ]; then

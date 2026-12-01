@@ -526,9 +526,18 @@ def test_only_a_start_by_hand_on_main_publishes_and_only_that_job_may_write():
     assert 'gh release delete "$t" --cleanup-tag --yes' in release
     assert '[[ "$t" =~ ^build-[0-9]+$ ]] && [ "$t" != "$TAG" ]' in release
     assert release.index("gh release create") < release.index("gh release delete")   # the new one exists first
+    # 1.57.114: the download counts of the removed releases go on in the new one's downloads.json – gathered before
+    # it is made, uploaded with it, an existing file fetched without "|| true" (a failure deletes nothing)
+    assert "tools/release_downloads.py" in release.split("run: |", 1)[0]
+    gather = release.index('gh api "repos/$GH_REPO/releases?per_page=100" > releases.json')
+    fetch = release.index('gh release download "$t" --pattern downloads.json --output "kept/$t.json"')
+    combine = release.index('python3 ../tools/release_downloads.py ../releases.json ../kept downloads.json "$TAG"')
+    assert gather < fetch < combine < release.index("gh release create") < release.index("gh release delete")
+    assert 'gh release create "$TAG" "$setup" "$setup.sha256" downloads.json' in release
+    assert release[fetch:release.index("\n", fetch)].endswith('"kept/$t.json"')                   # no "|| true"
     # 1.33.5: tags left behind by releases deleted on the website go too – only build-<N>, never this one
     assert 'gh api -X DELETE "repos/$GH_REPO/git/refs/tags/$t"' in release
-    assert release.count('[[ "$t" =~ ^build-[0-9]+$ ]] && [ "$t" != "$TAG" ]') == 2
+    assert release.count('[[ "$t" =~ ^build-[0-9]+$ ]] && [ "$t" != "$TAG" ]') == 3   # 1.57.114: + downloads.json
     assert relupdate.TAG.match("build-123") and relupdate.SETUP.match("FogScout-Setup-1.33.exe")
     assert "build-info.json" in wf and "GITHUB_RUN_NUMBER" in wf
     # 1.38.56: the title shows the merges since BUILD_BASE; the tag and the comparison keep the run number
