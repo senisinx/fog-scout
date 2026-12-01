@@ -251,7 +251,7 @@ def test_today_card_shows_the_streak_row_only_when_switched_on_and_keeps_its_wid
     j = SimpleNamespace(rounds=rs, off=off, matches=list(off.values()))
     text = lambda rows: ["".join(t for t, _c in r) for r in rows]
     assert not any(t.startswith("SERIE") for t in text(today_rows(j, now, "normal")))
-    assert text(today_rows(j, now, "normal", streak=True))[-1] == "SERIE 2 × 4K"
+    assert text(today_rows(j, now, "normal", streak=True))[-1] == "SERIE 2 × SIEG"          # 1.57.118: a win = 3K or more
     empty = SimpleNamespace(rounds=[], off={}, matches=[])
     assert text(today_rows(empty, now, "normal", streak=True))[-1] == "SERIE –"     # the row stays: no jump
     # the App: the setting is part of the minute cache's key
