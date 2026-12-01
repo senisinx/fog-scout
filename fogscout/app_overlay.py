@@ -218,6 +218,7 @@ class OverlayTab:
         self.waiting_var = ui.BooleanVar(value=o.get("show_waiting", True))
         self.floor_auto_var = ui.BooleanVar(value=o.get("floor_auto", True))
         self.record_var = ui.BooleanVar(value=o.get("show_record", False))
+        self.streak_var = ui.BooleanVar(value=o.get("show_streak", False))       # 1.57.118
         self.notes_var = ui.BooleanVar(value=o.get("show_notes", True))
         self.last_round_var = ui.BooleanVar(value=o.get("show_last_round", False))
         self.score_show_var = ui.BooleanVar(value=o.get("show_score", True))       # 1.57.56
@@ -242,12 +243,14 @@ class OverlayTab:
                                ("floors", N_("Etagen untereinander zeigen"),
                                 self.floor_auto_var),
                                ("record", N_("Eigene Bilanz unter dem Timer"), self.record_var),
+                               ("streak", N_("Serie mit diesem Killer bzw. als Survivor (Sieg ab 3K)"),
+                                self.streak_var),                                           # 1.57.118
                                ("last_round", N_("Zuletzt auf dieser Map (Datum, Ergebnis)"), self.last_round_var),
                                ("score", N_("Gezählte Punkte je Kategorie (Score Events)"), self.score_show_var),
                                ("notes", N_("Eigene Notiz unter dem Timer"), self.notes_var),
                                ("transparent", N_("Transparenter Rand um die Karte"), self.transp_var)):
-            self._reg(f"ov.{key}", ui.Checkbutton(info if key in ("timer", "server", "record", "last_round", "score",
-                                                               "notes")
+            self._reg(f"ov.{key}", ui.Checkbutton(info if key in ("timer", "server", "record", "streak", "last_round",
+                                                               "score", "notes")
                                                    else look, text=_(text), variable=var,
                                                    command=self._overlay_flags_changed)).pack(anchor="w", pady=1)
         # 1.57.64 (user: "den Kreis mit den Symbolen wie im Spiel"): how the counted points look
@@ -480,6 +483,15 @@ class OverlayTab:
                                                          "Zeiten sind die der höchsten Stufe laut Dead by Daylight "
                                                          "Wiki. Nichts wird aus dem Spiel gelesen."),
                                              style="Dim.TLabel", wraplength=420)).pack(anchor="w")
+        self.chase_on_var = ui.BooleanVar(value=bool(o.get("chase_on", False)))          # 1.57.117: the 1v1
+        self._reg("ov.chase_on", ui.Checkbutton(tf, text=_("1v1-Chase-Uhr in der Karte"), variable=self.chase_on_var,
+                                                command=self._chase_on_changed)).pack(anchor="w", pady=(6, 0))
+        self._reg("ov.chase_hint", ui.Label(tf, text=_("Zwei Zeilen: deine Zeit und die des Gegners. „Chase "
+                                                        "starten/stoppen“ misst die Seite mit ▶, „Chase: andere "
+                                                        "Seite“ gibt die Uhr weiter. Grün = länger als der Gegner, "
+                                                        "orange = höchstens 10 s darunter, rot = weiter darunter. "
+                                                        "Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“)."),
+                                            style="Dim.TLabel", wraplength=420)).pack(anchor="w")
 
     def _hud_view_changed(self):
         """1.57.75: the system values as text rows or as one of the picture views (sysview)."""
@@ -836,8 +848,10 @@ class OverlayTab:
         o["fill_bar"] = bool(self.fill_bar_var.get())
         o["show_waiting"] = bool(self.waiting_var.get())
         if (bool(self.record_var.get()) != o.get("show_record", False)
+                or bool(self.streak_var.get()) != o.get("show_streak", False)
                 or bool(self.last_round_var.get()) != o.get("show_last_round", False)):
             o["show_record"] = bool(self.record_var.get())
+            o["show_streak"] = bool(self.streak_var.get())                       # 1.57.118
             o["show_last_round"] = bool(self.last_round_var.get())
             self._update_record()
         if bool(self.score_show_var.get()) != o.get("show_score", True):        # 1.57.56

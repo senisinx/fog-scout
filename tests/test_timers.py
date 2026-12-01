@@ -157,3 +157,75 @@ def test_the_app_starts_a_timer_by_hotkey_shows_it_in_a_bar_and_hides_it_with_th
         assert not win.shown and app.worker.timers_rect is None
     finally:
         app.quit()
+
+
+# ------------------------------------------------------------------ 1.57.117: the 1v1 chase clock
+def test_the_chase_clock_runs_one_side_swaps_and_keeps_the_last_times():
+    c = timers.Chase()
+    assert not c.running() and c.now(0, 5.0) is None
+    assert c.toggle(10.0) is None and c.running()
+    assert c.now(0, 25.5) == pytest.approx(15.5)
+    assert c.toggle(30.0) == pytest.approx(20.0) and not c.running()
+    c.swap(31.0)
+    assert c.side == 1
+    c.toggle(40.0)
+    c.swap(52.0)                                           # a running chase is stopped and counted first
+    assert c.side == 0 and c.times == [pytest.approx(20.0), pytest.approx(12.0)]
+    assert c.take_done() == [(0, 20.0), (1, 12.0)] and c.take_done() == []
+    c.toggle(0.0)
+    assert c.toggle(99999.0) == timers.CHASE_MAX_S                 # a forgotten stop does not count for hours
+    c.reset()
+    assert c.side == 0 and c.times == [None, None] and not c.running()
+
+
+def test_the_chase_figures_and_tones():
+    assert [timers.chase_clock(s) for s in (0, 9.94, 61.25, 3600)] == ["0:00.0", "0:09.9", "1:01.2", "60:00.0"]
+    assert timers.chase_tone(50, 48.3) == "good" and timers.chase_tone(41, 48.3) == "warn"
+    assert timers.chase_tone(30, 48.3) == "bad" and timers.chase_tone(30, None) == "" == timers.chase_tone(None, 3)
+
+
+def test_the_chase_rows_mark_the_turn_and_never_breathe():
+    c = timers.Chase()
+    rows = timers.chase_rows(c, 0.0)
+    assert [r.title for r in rows] == ["▶ ICH", "GEGNER"] and all(r.value == "–" for r in rows)
+    sample = timers.chase_sample()
+    assert sample[0].value == "0:41.0" and sample[0].tone == "warn" and sample[1].value == "0:48.3"
+    assert sample[1].tone == ""                            # only the side whose turn it is has a colour
+    assert sample[0].data == (41.0, 48.3)
+    o = dict(DEFAULTS["overlay"], chase_on=True)
+    look = look_of(o, (201, 162, 39, 255))
+    w = timers.card_width(o, 1440, 400)
+    sizes = {charts.draw(timers.rows(o, None, 0.0) + r, w, look).size
+             for r in (rows, sample, timers.chase_rows(c, 0.0))}
+    assert len(sizes) == 1
+
+
+@WHOLE_APP
+def test_the_app_counts_a_stopped_chase_for_the_open_round(tmp_path):
+    from fogscout.app import App
+    from fogscout.dashboard import tiles
+    from fogscout import history
+    for name in ("maps", "models", "maps.json"):
+        os.symlink(os.path.join(ROOT, name), tmp_path / name)
+    (tmp_path / "sim").mkdir()
+    (tmp_path / "settings.json").write_text(json.dumps({"welcome_seen": True, "overlay": {
+        "show_timers": True, "chase_on": True}}), encoding="utf-8")
+    app = App(str(tmp_path), simulate=str(tmp_path / "sim"))
+    try:
+        app._hist = {"t": time.time() - 120, "map_id": "shattered-square", "map": "Shattered Square",
+                     "role": "survivor"}
+        app._hotkey("chase_toggle")
+        app._chase.started -= 33.0                         # as if it ran 33 s
+        app._hotkey("chase_toggle")
+        app._hotkey("chase_swap")
+        assert app._chase.side == 1 and app._hist["chases"][0][0] == 0
+        assert app._hist["chases"][0][1] == pytest.approx(33.0, abs=0.5)
+        app._hist_close(time.time())
+        got = history.load(app._hist_path())
+        assert got and got[-1].chases[0][0] == 0
+        assert any(t.title == "Ø Chase" for t in tiles(got, []))
+        app.settings["overlay"]["chase_on"] = False
+        app._hotkey("chase_toggle")
+        assert not app._chase.running()                    # off: the key does nothing
+    finally:
+        app.quit()

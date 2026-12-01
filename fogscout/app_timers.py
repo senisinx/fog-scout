@@ -38,6 +38,7 @@ class TimersCard:
     def _timers_init(self):
         self.timers_win = None
         self._timer_board = timers.TimerBoard()
+        self._chase = timers.Chase()                       # 1.57.117: the 1v1 chase clock
         self._timers_box = None
         if IS_WIN:
             try:
@@ -73,6 +74,45 @@ class TimersCard:
         self._timer_board.clear()
         self._tick_overlay(reschedule=False)
 
+    # ---- 1.57.117: the 1v1 chase clock (hotkeys chase_toggle / chase_swap / chase_reset)
+    def _chase_on(self) -> bool:
+        o = self.settings["overlay"]
+        return bool(o.get("show_timers", False)) and bool(o.get("chase_on", False))
+
+    def chase_toggle(self) -> None:
+        """Hotkey: start the chase of the side whose turn it is, or stop it – a stopped chase counts for the round."""
+        if not self._chase_on():
+            return
+        self._chase.toggle(time.time())
+        self._chase_keep()
+        self._tick_overlay(reschedule=False)
+
+    def chase_swap(self) -> None:
+        """Hotkey: the other side's turn (a running chase is stopped first)."""
+        if not self._chase_on():
+            return
+        self._chase.swap(time.time())
+        self._chase_keep()
+        self._tick_overlay(reschedule=False)
+
+    def chase_reset(self) -> None:
+        self._chase.reset()
+        self._tick_overlay(reschedule=False)
+
+    def _chase_keep(self) -> None:
+        """The chases stopped since the last call go to the open round (history.Round.chases), else nowhere."""
+        done = self._chase.take_done()
+        if done and self._hist is not None:
+            self._hist.setdefault("chases", []).extend([side, s] for side, s in done)
+
+    def _timers_rows(self, now: float, sample: bool) -> list:
+        """The card's rows: the countdowns, then (overlay.chase_on) the two rows of the 1v1."""
+        o = self.settings["overlay"]
+        out = timers.sample(o) if sample else timers.rows(o, self._timer_board, now)
+        if o.get("chase_on", False):
+            out = out + (timers.chase_sample() if sample else timers.chase_rows(self._chase, now))
+        return out
+
     def _timers_ring(self, now: float) -> None:
         """A sound when a timer ran out (overlay.timers_sound) – local only, like the lobby notice."""
         if not self._timer_board.rang(now) or not self.settings["overlay"].get("timers_sound", True):
@@ -103,12 +143,12 @@ class TimersCard:
         bar = layout.bar_width(gw, gh) if gh else 0
         forced = getattr(self, "_forced", False)
         fade = bool(o.get("fade", True)) and not editing
-        live = self._hist is not None or self._timer_board.running(now)
+        live = self._hist is not None or self._timer_board.running(now) or self._chase.running()
         possible = bool(self._media_ctx and (show or editing) and (self.game is not None or editing or forced)
                         and (live or editing or forced)
                         and (bar >= layout.MIN_BAR or spot == "custom" or editing))
         sample = editing or (forced and self._hist is None)
-        items = (timers.sample(o) if sample else timers.rows(o, self._timer_board, now)) if on and possible else []
+        items = self._timers_rows(now, sample) if on and possible else []
         if not items:
             self._fade_hide("timers", fade)
             self.worker.timers_rect = None
@@ -184,6 +224,13 @@ class TimersCard:
 
     def _timers_backdrop_changed(self) -> None:
         self.settings["overlay"]["timers_backdrop"] = bool(self.timers_backdrop_var.get())
+        self._save_soon()
+        self._tick_overlay(reschedule=False)
+
+    def _chase_on_changed(self) -> None:
+        self.settings["overlay"]["chase_on"] = bool(self.chase_on_var.get())
+        if not self.settings["overlay"]["chase_on"]:
+            self._chase.reset()
         self._save_soon()
         self._tick_overlay(reschedule=False)
 

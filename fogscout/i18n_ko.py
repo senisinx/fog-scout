@@ -3578,14 +3578,10 @@ T = {
         '현재 {n}',
     'zuletzt {date}':
         '마지막 {date}',
-    '4K-Serie':
-        '4K 연속',
     'Ø {kills} Kills · {n} Runden als {killer}':
         'Ø {kills}처치 · {killer}(으)로 {n}라운드',
     '{share} entkommen · {n} Runden gegen {killer}':
         '{share} 탈출 · {killer} 상대로 {n}라운드',
-    '4K-Serie {n}':
-        '4K 연속 {n}',
     'Entkommen-Serie {n}':
         '탈출 연속 {n}',
     'Entkommen-Serie':
@@ -6591,4 +6587,48 @@ T = {
         "언훅 보호 (모든 생존자)",
     "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Nichts wird aus dem Spiel gelesen.":
         "각 타이머는 자신의 단축키로 시작합니다(설정 → 단축키 → 타이머). 다시 누르면 처음부터 다시 시작합니다. 시간은 Dead by Daylight Wiki 기준 최고 티어 값입니다. 게임에서는 아무것도 읽지 않습니다.",
+    "1v1-Chase-Uhr in der Karte":
+        "카드에 1v1 체이스 시계 표시",
+    "Chase starten/stoppen":
+        "체이스 시작/정지",
+    "Chase zurücksetzen":
+        "체이스 초기화",
+    "Chase: andere Seite":
+        "체이스: 상대 쪽",
+    "GEGNER":
+        "상대",
+    "ICH":
+        "나",
+    "Zeigt unter den Timern zwei Zeilen für ein 1v1: deine Chase-Zeit und die des Gegners, gestartet und gestoppt per Hotkey.":
+        "타이머 아래에 1v1용 두 줄을 표시합니다. 내 체이스 시간과 상대의 시간이며, 단축키로 시작하고 멈춥니다.",
+    "Zwei Zeilen: deine Zeit und die des Gegners. „Chase starten/stoppen“ misst die Seite mit ▶, „Chase: andere Seite“ gibt die Uhr weiter. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
+        "두 줄: 내 시간과 상대의 시간. \"체이스 시작/정지\"는 ▶ 표시된 쪽을 재고, \"체이스: 상대 쪽\"은 시계를 넘깁니다. 초록 = 상대보다 김, 주황 = 최대 10초 짧음, 빨강 = 그보다 더 짧음. 멈춘 체이스는 그 판에 기록됩니다(통계 \"평균 체이스\").",
+    "{n} Chases · längste {time}":
+        "체이스 {n}회 · 최장 {time}",
+    "Ø Chase":
+        "평균 체이스",
+    "Beste Serie mit einem Killer":
+        "한 킬러 최고 연승",
+    "Letzte Runde ({map}) als Niederlage gezählt.":
+        "지난 판({map})을 패배로 기록했습니다.",
+    "Letzte Runde ({map}) als Sieg gezählt.":
+        "지난 판({map})을 승리로 기록했습니다.",
+    "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":
+        "아직 저장된 판이 없습니다. 승패는 판이 끝난 뒤에 기록됩니다.",
+    "Runde gewonnen":
+        "판 승리",
+    "Runde verloren":
+        "판 패배",
+    "Serie mit diesem Killer bzw. als Survivor (Sieg ab 3K)":
+        "이 킬러 또는 생존자로서의 연승 (3킬부터 승리)",
+    "Sieg-Serie (Killer)":
+        "연승 (킬러)",
+    "Sieg-Serie {n}":
+        "연승 {n}",
+    "Zeigt unter dem Timer die aktuelle Serie und den Rekord mit dem Killer dieser Runde bzw. als Survivor – aus den Daten der Stats-Seite oder, solange die fehlen, aus deinen Hotkeys „Runde gewonnen/verloren“.":
+        "타이머 아래에 이번 판 킬러 또는 생존자로서의 현재 연승과 기록을 표시합니다. 통계 페이지 데이터에서, 아직 없으면 단축키 \"판 승리/패배\"에서 가져옵니다.",
+    "{n} × SIEG":
+        "{n} × 승리",
+    "{who}: Serie {n} · Rekord {best}":
+        "{who}: 연승 {n} · 기록 {best}",
 }

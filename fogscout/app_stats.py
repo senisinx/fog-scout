@@ -2428,6 +2428,24 @@ class StatsTab:
     def _hist_path(self):
         return os.path.join(self.data_dir, history.FILE)
 
+    def streak_verdict(self, win: bool) -> None:
+        """1.57.118: hotkeys "Runde gewonnen" / "Runde verloren" – the user's own result of the last stored round
+        (Round.verdict) counts for the streaks until the official match data says otherwise."""
+        path = self._hist_path()
+        rounds = history.load(path)
+        if not rounds:
+            self._log(_("Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende."), "Statistik")
+            return
+        last = max(rounds, key=lambda r: r.t)
+        try:
+            history.set_verdict(path, last.t, "W" if win else "L")
+        except OSError as e:
+            self._report_once("history", f"{e}")
+            return
+        self._log(_("Letzte Runde ({map}) als Sieg gezählt.", map=shown(last.map)) if win else
+                  _("Letzte Runde ({map}) als Niederlage gezählt.", map=shown(last.map)), "Statistik")
+        self._update_record()
+
     def _hist_quit(self):
         """1.38.24 (review STAB-7): a round still open when the program quits is kept as a lost round ("quit") –
         before it vanished without a trace (only a later banner in the same session wrote one)."""
@@ -2459,16 +2477,31 @@ class StatsTab:
         by_map, by_pair = self._map_records()
         return records.record_line(by_map, by_pair, map_id, role, killer or "", killer_label, RECORD_MIN)
 
+    def _streak_text(self, role, killer) -> str:
+        """1.57.118: "Nurse: Serie 3 · Rekord 7" – the streak of the killer / as survivor over the normal rounds
+        (records.streak_text: official result, else the own verdict)."""
+        j = self._joined()
+        return records.streak_text([r for r in j.rounds if history.normal(r)], j.off, role or "", killer or "",
+                                   killer_label)
+
     def _update_record(self):
-        """Own record for the map on display into the overlay (setting overlay.show_record)."""
+        """Own record for the map on display into the overlay (setting overlay.show_record), and (1.57.118,
+        overlay.show_streak) the streak of the killer / as survivor on the same line."""
         text = ""
         hist = self._hist or {}
-        if self.current and self.settings["overlay"].get("show_record", False) and not hist.get("custom"):
+        o = self.settings["overlay"]
+        role = hist.get("role") or self._queue.get("role")
+        killer = hist.get("killer") or self._queue.get("killer") or ""
+        if self.current and o.get("show_record", False) and not hist.get("custom"):
             try:
-                text = self._record_text(self.current[0], hist.get("role") or self._queue.get("role"),
-                                         hist.get("killer") or self._queue.get("killer") or "")
+                text = self._record_text(self.current[0], role, killer)
             except Exception:
                 log.exception("record")
+        if self.current and o.get("show_streak", False) and not hist.get("custom"):
+            try:
+                text = " · ".join(t for t in (text, self._streak_text(role, killer)) if t)
+            except Exception:
+                log.exception("streak")
         self.overlay.set_record(text)
         last = ()
         if self.current and self.settings["overlay"].get("show_last_round", False):

@@ -194,6 +194,7 @@ def _registered_keys():
                                                               "banner_missed_notify",
                                                               "show_map", "focus", "caption", "timer", "server",
                                                               "waiting", "floors", "record", "notes", "transparent",
+                                                              "streak",                              # 1.57.118
                                                               "last_round", "score"] + \
                         [code for code, _l in LANGS] + ["chart_" + c for c in CHART_IDS] + \
                         list(TIMER_SLOTS)                                       # 1.57.116: ov.timer_<slot>
@@ -3913,7 +3914,8 @@ def test_the_hotkeys_tab_lists_every_hotkey_once_in_groups():
     assert sorted(keys) == sorted(["toggle_overlay", "next_variant", "scan_now", "prev_map", "next_map", "bigger",
                                    "smaller", "edit_position", "rotate_map", "next_floor", "reject_map", "mark_clip",
                                    "record_toggle", "record_pause",
-                                   "timer_1", "timer_2", "timer_3", "timer_4", "timer_clear"])
+                                   "timer_1", "timer_2", "timer_3", "timer_4", "timer_clear",
+                                   "chase_toggle", "chase_swap", "chase_reset", "streak_win", "streak_loss"])
     spec = str(qt_window.SPECS["settings"])
     assert all(f"st.hk.{k}" in spec for k in keys) and spec.count("('sub',") >= 3
 

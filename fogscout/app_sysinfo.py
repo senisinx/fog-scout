@@ -42,7 +42,7 @@ def today_rows(j, now: float, mode: str | None = None, streak: bool = False) -> 
     """HUD rows of today (pure apart from the clock): [[(text, colour), ...], ...]. 1.8.56 (user: tell normal and
     farming rounds apart): normal rounds with their escape rate (and Ø kills), farming rounds with their Ø
     bloodpoints. ``mode`` (1.8.57, today_mode): only that kind, its row even with no round yet; None = each kind
-    played today. ``streak`` (setting overlay.today_streak): with the normal rounds a row "SERIE" – the 4Ks / escapes
+    played today. ``streak`` (setting overlay.today_streak): with the normal rounds a row "SERIE" – the wins (3K+) / escapes
     in a row of the running session (records.session_streak), "–" without one; the row stays while it is on, so
     the card never grows or shrinks between rounds."""
     d = history.today(j.rounds, now)
@@ -60,7 +60,7 @@ def today_rows(j, now: float, mode: str | None = None, streak: bool = False) -> 
         rows.append(res)
         if streak:
             run = records.session_streak([r for r in j.rounds if history.normal(r)], j.off, now)
-            text = "–" if run is None else (f"{run[1]} × 4K" if run[0] == "killer"
+            text = "–" if run is None else (_("{n} × SIEG", n=run[1]) if run[0] == "killer"
                                             else _("{n} × ENTKOMMEN", n=run[1]))
             rows.append([(_("SERIE "), sysinfo.DIM), (text, sysinfo.WHITE)])
     if mode == "farming" or (mode is None and d["farming"]):

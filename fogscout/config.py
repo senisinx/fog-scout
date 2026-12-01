@@ -56,6 +56,7 @@ DEFAULTS = {
         "map_rotations": {},            # map id -> map turned clockwise by 90/180/270° (button / hotkey)
         "floor_auto": True,             # maps with floors (Midwich): all one below the other (False: bottom only)
         "show_record": False,           # own record on the map below the timer (official match data); 1.11.11 off
+        "show_streak": False,           # 1.57.118: the streak of the killer / as survivor on the record's line
         "show_notes": True,             # 1.8.54: own note on the map below the timer (mapnotes)
         "show_last_round": False,       # "Zuletzt hier": date (+ official result) of the own last round on the map
         "show_score": True,             # 1.57.56: the points counted from the score events (scorecount.line)
@@ -132,6 +133,7 @@ DEFAULTS = {
         "timers_backdrop": True,        #   dark area behind the timers (look "classic")
         "timers_look": "classic",       #   classic / map / glass / line (charts.LOOKS)
         "timers_sound": True,           #   a sound when a timer ran out (local, like the lobby notice)
+        "chase_on": False,              #   1.57.117: the two rows of the 1v1 chase clock in the card
         "locked": [],                   # 1.46: elements locked in place ("map", "hud", "today", …) – not dragged
     },
     "hotkeys": {
@@ -154,6 +156,11 @@ DEFAULTS = {
         "timer_3": "",
         "timer_4": "",
         "timer_clear": "",
+        "chase_toggle": "",             # 1.57.117: the 1v1 chase clock – start/stop, the other side's turn, reset
+        "chase_swap": "",
+        "chase_reset": "",
+        "streak_win": "",               # 1.57.118: the last round as a win / a loss for the streaks (own verdict)
+        "streak_loss": "",
     },
     "overlay_on": True,               # 1.8.18: master switch – off hides every overlay window, detection goes on
     "overlay_small_off": True,        # 1.8.62: a small DBD window (app_place.small_window) hides it the same way

@@ -115,4 +115,7 @@ HOTKEY_LABELS = [("toggle_overlay", N_("Karte ein/aus")), ("next_variant", N_("L
                  ("record_pause", N_("Aufnahme pausieren/weiter")),                      # 1.15
                  ("timer_1", N_("Timer 1 starten")), ("timer_2", N_("Timer 2 starten")),   # 1.57.116
                  ("timer_3", N_("Timer 3 starten")), ("timer_4", N_("Timer 4 starten")),
-                 ("timer_clear", N_("Timer zurücksetzen"))]
+                 ("timer_clear", N_("Timer zurücksetzen")),
+                 ("chase_toggle", N_("Chase starten/stoppen")), ("chase_swap", N_("Chase: andere Seite")),  # 1.57.117
+                 ("chase_reset", N_("Chase zurücksetzen")),
+                 ("streak_win", N_("Runde gewonnen")), ("streak_loss", N_("Runde verloren"))]          # 1.57.118

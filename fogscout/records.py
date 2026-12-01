@@ -17,6 +17,7 @@ from .i18n import _
 from .textnorm import fmt_duration
 
 WEEK_MIN = 5              # a week needs this many rounds with a result to be "the best week"
+WIN_KILLS = 3             # 1.57.118 (user: "3K oder mehr"): a killer round counts as a win for the streaks from here
 SESSION_GAP = 45 * 60     # rounds further apart than this (end -> next start) are two sessions
 
 
@@ -26,6 +27,26 @@ class Streak:
     best_end: float = 0.0     # start of the last round of the best streak
     current: int = 0          # the run the newest rounds are on
     rounds: int = 0           # rounds with a known result
+
+
+def won(role: str, kills=None, escaped=None):
+    """1.57.118: a win for the streaks – killer: at least WIN_KILLS kills, survivor: escaped; None = not known."""
+    if role == "killer":
+        return None if kills is None else kills >= WIN_KILLS
+    if role == "survivor":
+        return escaped
+    return None
+
+
+def result(r, m=None):
+    """1.57.118: the round's win/loss – the official match ``m`` when it says so, else the user's own verdict
+    (hotkey, ``Round.verdict`` "W"/"L"), else None. The official data always wins over the verdict."""
+    if m is not None:
+        hit = won(m.role, official.kills(m), official.escaped(m))
+        if hit is not None:
+            return hit
+    v = getattr(r, "verdict", None)
+    return None if v not in ("W", "L") else v == "W"
 
 
 def streak(items) -> Streak:
@@ -105,22 +126,17 @@ def sessions(rounds, gap=SESSION_GAP) -> list:
 
 
 def session_streak(rounds, off: dict, now: float, gap=SESSION_GAP):
-    """The streak the running session is on, for the card "Heute": ("killer", n) = n 4Ks in a row, ("survivor", n)
-    = n escapes in a row, counted over the session's rounds with an official result (``off``: id(round) -> match)
-    in the role of the latest of them; ``rounds`` = the normal rounds. The session runs while its last round ended
+    """The streak the running session is on, for the card "Heute": ("killer", n) = n wins (WIN_KILLS kills or more)
+    in a row, ("survivor", n) = n escapes in a row, counted over the session's rounds with a result (``result``:
+    official, else the own verdict; ``off``: id(round) -> match) in the role of the latest of them; ``rounds`` = the normal rounds. The session runs while its last round ended
     at most ``gap`` before ``now`` (as ``sessions``). None without a running session or without a result in it."""
     ss = sessions([r for r in rounds if r.t <= now], gap)
     if not ss or now - ss[-1][1] > gap:
         return None
     start = ss[-1][0]
 
-    def hit(m):                                  # a 4K / an escape; None = no result in the official data
-        if m.role == "killer":
-            k = official.kills(m)
-            return None if k is None else k == 4
-        return official.escaped(m) if m.role == "survivor" else None
-    rated = sorted(((r.t, off[id(r)].role, hit(off[id(r)])) for r in rounds
-                    if start <= r.t <= now and id(r) in off), key=lambda x: x[0])
+    rated = sorted(((r.t, off[id(r)].role if id(r) in off else r.role, result(r, off.get(id(r)))) for r in rounds
+                    if start <= r.t <= now), key=lambda x: x[0])
     rated = [x for x in rated if x[2] is not None]
     if not rated:
         return None
@@ -253,9 +269,14 @@ def tiles(rounds, pairs, killer_name=None) -> list:
     esc = [(r.t, official.escaped(m)) for r, m in pairs]
     # 1.38.54 (user: "mach das auch für die anderen Kacheln, wo es Sinn macht"): every record that comes from rounds
     # marks them under „Letzte Runden“ on a click (dashboard.rounds_target)
-    four = [(t, None if k is None else k == 4) for t, k in kills]
-    out = [_streak_tile(_("4K-Serie"), streak(four), _("keine Killer-Runden mit Stats-Daten"), four),
+    four = [(r.t, result(r, m)) for r, m in pairs if m.role == "killer"]      # 1.57.118: 3K or more
+    out = [_streak_tile(_("Sieg-Serie (Killer)"), streak(four), _("keine Killer-Runden mit Stats-Daten"), four),
            _streak_tile(_("Entkommen-Serie"), streak(esc), _("keine Survivor-Runden mit Stats-Daten"), esc)]
+    kb = killer_bests(rounds, {id(r): m for r, m in pairs})                  # 1.57.118: per killer
+    if kb:
+        k, best, cur = kb[0]
+        out.append(Tile(_("Beste Serie mit einem Killer"), str(best),
+                        (killer_name or str)(k) + " · " + _("aktuell {n}", n=cur)))
 
     def week_rounds(items, start):
         return rounds_target([t for t, v in items if v is not None and week_start(t) == start])
@@ -306,7 +327,7 @@ def record_line(by_map: dict, by_pair: dict, map_id: str, role: str, killer: str
                 min_rounds: int = 3) -> str:
     """The line under the timer for the map on display. With a killer known for this round and at least
     ``min_rounds`` results on this map with that killer: "Ø 3.2 Kills · 5 Runden als Nurse"; else the map alone as
-    before (1.8.x). A current streak of two or more in the group shown is appended ("4K-Serie 3", "Entkommen-Serie
+    before (1.8.x). A current streak of two or more in the group shown is appended ("Sieg-Serie 3", "Entkommen-Serie
     2"). "" below ``min_rounds``. 1.55.5 (review F15): the survivor text with a killer ("40 % entkommen · 5 Runden gegen
     Nurse") needs ``by_pair`` entries with a killer for survivor rounds – the app stores none (a survivor round's
     ``killer`` is ""), so there a survivor always gets the line of the whole map; the branch stays for such data."""
@@ -324,8 +345,8 @@ def record_line(by_map: dict, by_pair: dict, map_id: str, role: str, killer: str
                 avg = f"{sum(k for _t, k in ks) / len(ks):.1f}"
                 text = (_("Ø {kills} Kills · {n} Runden als {killer}", kills=avg, n=len(ks), killer=name) if with_killer
                         else _("Ø {kills} Kills · {n} Runden", kills=avg, n=len(ks)))
-                run = streak([(t, k == 4) for t, k in ks]).current
-                return text + (" · " + _("4K-Serie {n}", n=run) if run >= 2 else "")
+                run = streak([(t, k >= WIN_KILLS) for t, k in ks]).current
+                return text + (" · " + _("Sieg-Serie {n}", n=run) if run >= 2 else "")
         else:
             es = [(t, e) for t, _k, e in group if e is not None]
             if len(es) >= min_rounds:
@@ -335,3 +356,33 @@ def record_line(by_map: dict, by_pair: dict, map_id: str, role: str, killer: str
                 run = streak(es).current
                 return text + (" · " + _("Entkommen-Serie {n}", n=run) if run >= 2 else "")
     return ""
+
+
+# ---------------------------------------------------------------- 1.57.118: the streak of the killer / role on display
+def role_streak(rounds, off: dict, role: str, killer: str = "") -> Streak:
+    """The streak of the normal ``rounds`` played as ``role`` – as killer only those with ``killer`` – in time order;
+    each round's win from ``result`` (official, else the own verdict)."""
+    return streak([(r.t, result(r, off.get(id(r)))) for r in rounds
+                   if r.role == role and (role != "killer" or r.killer == killer)])
+
+
+def streak_text(rounds, off: dict, role: str, killer: str = "", killer_name=None) -> str:
+    """The streak line of the overlay: "Nurse: Serie 3 · Rekord 7" (killer) / "Survivor: Serie 2 · Rekord 5"; ""
+    without a role (or a killer) or without a round with a result."""
+    if role not in ("killer", "survivor") or (role == "killer" and not killer):
+        return ""
+    s = role_streak(rounds, off, role, killer)
+    if not s.rounds:
+        return ""
+    who = (killer_name or (lambda k: k))(killer) if role == "killer" else _("Survivor")
+    return _("{who}: Serie {n} · Rekord {best}", who=who, n=s.current, best=s.best)
+
+
+def killer_bests(rounds, off: dict) -> list:
+    """[(killer, best streak, current)] of every killer with a result, longest best first – the records page."""
+    out = []
+    for k in sorted({r.killer for r in rounds if r.role == "killer" and r.killer}):
+        s = role_streak(rounds, off, "killer", k)
+        if s.rounds:
+            out.append((k, s.best, s.current))
+    return sorted(out, key=lambda x: (-x[1], -x[2], x[0]))

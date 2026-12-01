@@ -3578,14 +3578,10 @@ T = {
         '当前 {n}',
     'zuletzt {date}':
         '最近 {date}',
-    '4K-Serie':
-        '4 杀连胜',
     'Ø {kills} Kills · {n} Runden als {killer}':
         '平均 {kills} 击杀 · 作为 {killer} {n} 局',
     '{share} entkommen · {n} Runden gegen {killer}':
         '{share} 逃脱 · 对阵 {killer} {n} 局',
-    '4K-Serie {n}':
-        '4 杀连胜 {n}',
     'Entkommen-Serie {n}':
         '逃脱连胜 {n}',
     'Entkommen-Serie':
@@ -6591,4 +6587,48 @@ T = {
         "解救保护（所有幸存者）",
     "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Nichts wird aus dem Spiel gelesen.":
         "每个计时器用自己的热键启动（设置 → 热键 → 计时器），再按一次会重新开始。时长为 Dead by Daylight Wiki 中最高等级的数值。不会从游戏读取任何内容。",
+    "1v1-Chase-Uhr in der Karte":
+        "卡片中显示 1v1 追逐计时",
+    "Chase starten/stoppen":
+        "开始/停止追逐计时",
+    "Chase zurücksetzen":
+        "重置追逐计时",
+    "Chase: andere Seite":
+        "追逐：换另一方",
+    "GEGNER":
+        "对手",
+    "ICH":
+        "我",
+    "Zeigt unter den Timern zwei Zeilen für ein 1v1: deine Chase-Zeit und die des Gegners, gestartet und gestoppt per Hotkey.":
+        "在计时器下方显示 1v1 的两行：你的追逐时间和对手的，用热键开始和停止。",
+    "Zwei Zeilen: deine Zeit und die des Gegners. „Chase starten/stoppen“ misst die Seite mit ▶, „Chase: andere Seite“ gibt die Uhr weiter. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
+        "两行：你的时间和对手的时间。“开始/停止追逐计时”计时带 ▶ 的一方，“追逐：换另一方”把计时交给对方。绿色 = 比对手久，橙色 = 最多短 10 秒，红色 = 更短。停止的追逐计入本局（统计“平均追逐”）。",
+    "{n} Chases · längste {time}":
+        "{n} 次追逐 · 最长 {time}",
+    "Ø Chase":
+        "平均追逐",
+    "Beste Serie mit einem Killer":
+        "单个杀手最佳连胜",
+    "Letzte Runde ({map}) als Niederlage gezählt.":
+        "上一局（{map}）记为失败。",
+    "Letzte Runde ({map}) als Sieg gezählt.":
+        "上一局（{map}）记为胜利。",
+    "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":
+        "还没有保存的对局——胜负要在对局结束后才计入。",
+    "Runde gewonnen":
+        "本局胜利",
+    "Runde verloren":
+        "本局失败",
+    "Serie mit diesem Killer bzw. als Survivor (Sieg ab 3K)":
+        "该杀手或幸存者的连胜（3 杀起算胜利）",
+    "Sieg-Serie (Killer)":
+        "连胜（杀手）",
+    "Sieg-Serie {n}":
+        "连胜 {n}",
+    "Zeigt unter dem Timer die aktuelle Serie und den Rekord mit dem Killer dieser Runde bzw. als Survivor – aus den Daten der Stats-Seite oder, solange die fehlen, aus deinen Hotkeys „Runde gewonnen/verloren“.":
+        "在计时器下方显示本局杀手或幸存者的当前连胜和纪录——来自统计页数据，缺少时来自你的热键“本局胜利/失败”。",
+    "{n} × SIEG":
+        "{n} × 胜",
+    "{who}: Serie {n} · Rekord {best}":
+        "{who}：连胜 {n} · 纪录 {best}",
 }

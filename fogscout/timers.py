@@ -184,3 +184,99 @@ def sample(o: dict) -> list:
 def card_width(o: dict, gh: int, avail: float) -> int:
     """The card's width: its size setting, never wider than the room – never from the values."""
     return max(60, int(min(gh * TIMER_WIDTH * timer_scale(o), avail)))
+
+
+# ------------------------------------------------------------------ 1v1 chase (1.57.117)
+CHASE_SIDES = (N_("ICH"), N_("GEGNER"))      # side 0 = the user, side 1 = the opponent of a 1v1
+CHASE_WARN_S = 10.0             # the running chase is "warn" this close below the other side's time
+CHASE_FLOOR_S = 30.0            # the bar's scale is at least this long (a first chase still shows movement)
+CHASE_MAX_S = 3600.0            # a chase is never longer – a forgotten stop does not count for hours
+CHASE_KEEP = 3                  # finished 1v1 rounds kept for the card's "last" line
+
+
+class Chase:
+    """A 1v1 chase clock: one side runs at a time (hotkey start/stop), the swap hotkey hands the clock to the other
+    side, reset clears both. The last time of each side stays shown until it runs again."""
+
+    def __init__(self):
+        self.side = 0
+        self.started: float | None = None
+        self.times = [None, None]           # the last finished chase of each side (seconds)
+        self.done: list = []                # [(side, seconds)] finished since taken (take_done)
+
+    def running(self) -> bool:
+        return self.started is not None
+
+    def toggle(self, now: float):
+        """Start the active side's chase, or stop it: returns the seconds of a stopped chase, else None."""
+        if self.started is None:
+            self.started = now
+            return None
+        seconds = min(CHASE_MAX_S, max(0.0, now - self.started))
+        self.started = None
+        self.times[self.side] = seconds
+        self.done.append((self.side, round(seconds, 1)))
+        return seconds
+
+    def swap(self, now: float) -> None:
+        """The other side's turn – a running chase is stopped (and counted) first."""
+        if self.started is not None:
+            self.toggle(now)
+        self.side = 1 - self.side
+
+    def reset(self) -> None:
+        self.side, self.started, self.times = 0, None, [None, None]
+
+    def now(self, side: int, now: float):
+        """The side's time to show: running, else its last one, else None."""
+        if side == self.side and self.started is not None:
+            return min(CHASE_MAX_S, max(0.0, now - self.started))
+        return self.times[side]
+
+    def take_done(self) -> list:
+        out, self.done = self.done, []
+        return out
+
+
+def chase_clock(seconds: float) -> str:
+    """m:ss.t – always the same form (the card never breathes)."""
+    t = max(0, int(seconds * 10))
+    return f"{t // 600}:{t // 10 % 60:02d}.{t % 10}"
+
+
+def chase_tone(mine, other) -> str:
+    """Against the other side's time: past it "good", within CHASE_WARN_S below it "warn", further below "bad" –
+    no tone without both times."""
+    if mine is None or other is None:
+        return ""
+    if mine >= other:
+        return "good"
+    return "warn" if other - mine <= CHASE_WARN_S else "bad"
+
+
+def chase_rows(chase: Chase | None, now: float) -> list:
+    """The two rows of the 1v1 (kind "pair": the bar fills with the time, a mark at the other side's): the side whose
+    turn it is marked "▶" and coloured against the other's time (chase_tone); both always there, "–" without a
+    time."""
+    vals = [chase.now(s, now) if chase is not None else None for s in (0, 1)]
+    top = max([CHASE_FLOOR_S] + [v for v in vals if v is not None]) * 1.1
+    out = []
+    for s in (0, 1):
+        mine, other = vals[s], vals[1 - s]
+        turn = chase is not None and chase.side == s
+        name = ("▶ " if turn else "") + _(CHASE_SIDES[s])
+        if mine is None:
+            out.append(charts.Chart(f"chase{s}", "pair", (), 0, top, name=name))
+            continue
+        data = (mine, other) if other is not None else (mine,)
+        out.append(charts.Chart(f"chase{s}", "pair", data, 0, top, value=chase_clock(mine), name=name,
+                                tone=chase_tone(mine, other) if turn else ""))
+    return out
+
+
+def chase_sample() -> list:
+    """Made-up 1v1 (preview): the opponent lasted 48.3 s, the user runs at 41.0 s."""
+    c = Chase()
+    c.side, c.times = 0, [None, 48.3]
+    c.started = 0.0
+    return chase_rows(c, 41.0)

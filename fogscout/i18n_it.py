@@ -3578,14 +3578,10 @@ T = {
         'attuale {n}',
     'zuletzt {date}':
         'ultima {date}',
-    '4K-Serie':
-        'Serie di 4K',
     'Ø {kills} Kills · {n} Runden als {killer}':
         'Ø {kills} uccisioni · {n} round come {killer}',
     '{share} entkommen · {n} Runden gegen {killer}':
         '{share} fughe · {n} round contro {killer}',
-    '4K-Serie {n}':
-        'Serie di 4K {n}',
     'Entkommen-Serie {n}':
         'Serie di fughe {n}',
     'Entkommen-Serie':
@@ -6591,4 +6587,48 @@ T = {
         "Protezione dopo lo sgancio (tutti i Sopravvissuti)",
     "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Nichts wird aus dem Spiel gelesen.":
         "Ogni timer parte con il suo tasto (Impostazioni → Tasti rapidi → Timer); premendolo di nuovo riparte da capo. I tempi sono quelli del livello più alto secondo il Dead by Daylight Wiki. Nulla viene letto dal gioco.",
+    "1v1-Chase-Uhr in der Karte":
+        "Cronometro chase 1v1 nella scheda",
+    "Chase starten/stoppen":
+        "Avvia/ferma chase",
+    "Chase zurücksetzen":
+        "Azzera chase",
+    "Chase: andere Seite":
+        "Chase: altro lato",
+    "GEGNER":
+        "AVVERSARIO",
+    "ICH":
+        "IO",
+    "Zeigt unter den Timern zwei Zeilen für ein 1v1: deine Chase-Zeit und die des Gegners, gestartet und gestoppt per Hotkey.":
+        "Mostra sotto i timer due righe per un 1v1: il tuo tempo di chase e quello dell'avversario, avviati e fermati con un tasto.",
+    "Zwei Zeilen: deine Zeit und die des Gegners. „Chase starten/stoppen“ misst die Seite mit ▶, „Chase: andere Seite“ gibt die Uhr weiter. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
+        "Due righe: il tuo tempo e quello dell'avversario. «Avvia/ferma chase» misura il lato con ▶, «Chase: altro lato» passa il cronometro. Verde = più dell'avversario, arancione = al massimo 10 s sotto, rosso = più sotto. I chase fermati contano per la partita (statistica «Chase medio»).",
+    "{n} Chases · längste {time}":
+        "{n} chase · il più lungo {time}",
+    "Ø Chase":
+        "Chase medio",
+    "Beste Serie mit einem Killer":
+        "Miglior serie con un killer",
+    "Letzte Runde ({map}) als Niederlage gezählt.":
+        "Ultima partita ({map}) contata come sconfitta.",
+    "Letzte Runde ({map}) als Sieg gezählt.":
+        "Ultima partita ({map}) contata come vittoria.",
+    "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":
+        "Nessuna partita salvata – vittoria/sconfitta conta solo a fine partita.",
+    "Runde gewonnen":
+        "Partita vinta",
+    "Runde verloren":
+        "Partita persa",
+    "Serie mit diesem Killer bzw. als Survivor (Sieg ab 3K)":
+        "Serie con questo killer o da sopravvissuto (vittoria da 3K)",
+    "Sieg-Serie (Killer)":
+        "Serie di vittorie (killer)",
+    "Sieg-Serie {n}":
+        "Serie di vittorie {n}",
+    "Zeigt unter dem Timer die aktuelle Serie und den Rekord mit dem Killer dieser Runde bzw. als Survivor – aus den Daten der Stats-Seite oder, solange die fehlen, aus deinen Hotkeys „Runde gewonnen/verloren“.":
+        "Mostra sotto il timer la serie attuale e il record con il killer di questa partita o da sopravvissuto – dai dati della pagina delle statistiche o, finché mancano, dai tuoi tasti «Partita vinta/persa».",
+    "{n} × SIEG":
+        "{n} × VITTORIA",
+    "{who}: Serie {n} · Rekord {best}":
+        "{who}: serie {n} · record {best}",
 }

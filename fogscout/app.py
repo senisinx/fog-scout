@@ -1274,7 +1274,10 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
          "record_pause": self.record_pause_toggle,                                               # 1.15
          "timer_1": lambda: self.timer_start(0), "timer_2": lambda: self.timer_start(1),           # 1.57.116
          "timer_3": lambda: self.timer_start(2), "timer_4": lambda: self.timer_start(3),
-         "timer_clear": self.timer_clear}.get(name, lambda: None)()
+         "timer_clear": self.timer_clear, "chase_toggle": self.chase_toggle,                      # 1.57.117
+         "chase_swap": self.chase_swap, "chase_reset": self.chase_reset,
+         "streak_win": lambda: self.streak_verdict(True),                                           # 1.57.118
+         "streak_loss": lambda: self.streak_verdict(False)}.get(name, lambda: None)()
 
     def _event(self, ev):
         k, d = ev.kind, ev.data
@@ -1592,7 +1595,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
         chart_items = charts_samples(o) if o.get("show_charts", False) else []       # 1.57.73: made-up values
         layout_ch = ((lambda gh, avail: charts_picture(o, chart_items, gh, avail, accent, bool(self.overlay.editing)))
                      if chart_items else None)
-        timer_items = timers.sample(o) if o.get("show_timers", False) else []        # 1.57.116: made-up values
+        timer_items = (timers.sample(o) + (timers.chase_sample() if o.get("chase_on") else [])   # 1.57.116/117
+                       if o.get("show_timers", False) else [])                                  # made-up values
         layout_ti = ((lambda gh, avail: timers_picture(o, timer_items, gh, avail, accent, bool(self.overlay.editing)))
                      if timer_items else None)
         key = (gw, gh, repr(sorted((k, v) for k, v in o.items() if not isinstance(v, dict))), hud_side,

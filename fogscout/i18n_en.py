@@ -2645,10 +2645,8 @@ EN = {
     'Noch keine Runden in dieser Auswahl.': 'No rounds in this selection yet.',
     'aktuell {n}': 'current {n}',
     'zuletzt {date}': 'last {date}',
-    '4K-Serie': '4K streak',
     'Ø {kills} Kills · {n} Runden als {killer}': 'Ø {kills} kills · {n} rounds as {killer}',
     '{share} entkommen · {n} Runden gegen {killer}': '{share} escaped · {n} rounds against {killer}',
-    '4K-Serie {n}': '4K streak {n}',
     'Entkommen-Serie {n}': 'Escape streak {n}',
     'Entkommen-Serie': 'Escape streak',
     'Beste Woche als Killer': 'Best week as killer',
@@ -5039,4 +5037,48 @@ EN = {
         "Unhook protection (every Survivor)",
     "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Nichts wird aus dem Spiel gelesen.":
         "Each timer starts with its hotkey (Settings → Hotkeys → Timers); pressing it again starts it over. The times are those of the highest tier according to the Dead by Daylight Wiki. Nothing is read from the game.",
+    "1v1-Chase-Uhr in der Karte":
+        "1v1 chase clock in the card",
+    "Chase starten/stoppen":
+        "Start/stop chase",
+    "Chase zurücksetzen":
+        "Reset chase",
+    "Chase: andere Seite":
+        "Chase: other side",
+    "GEGNER":
+        "OPPONENT",
+    "ICH":
+        "ME",
+    "Zeigt unter den Timern zwei Zeilen für ein 1v1: deine Chase-Zeit und die des Gegners, gestartet und gestoppt per Hotkey.":
+        "Shows two rows for a 1v1 below the timers: your chase time and your opponent's, started and stopped by hotkey.",
+    "Zwei Zeilen: deine Zeit und die des Gegners. „Chase starten/stoppen“ misst die Seite mit ▶, „Chase: andere Seite“ gibt die Uhr weiter. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
+        "Two rows: your time and your opponent's. \"Start/stop chase\" times the side marked ▶, \"Chase: other side\" hands the clock over. Green = longer than the opponent, orange = at most 10 s below, red = further below. Stopped chases count for the round (statistics \"Avg chase\").",
+    "{n} Chases · längste {time}":
+        "{n} chases · longest {time}",
+    "Ø Chase":
+        "Avg chase",
+    "Beste Serie mit einem Killer":
+        "Best streak with one killer",
+    "Letzte Runde ({map}) als Niederlage gezählt.":
+        "Last round ({map}) counted as a loss.",
+    "Letzte Runde ({map}) als Sieg gezählt.":
+        "Last round ({map}) counted as a win.",
+    "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":
+        "No round saved yet – a win or loss counts only after the round has ended.",
+    "Runde gewonnen":
+        "Round won",
+    "Runde verloren":
+        "Round lost",
+    "Serie mit diesem Killer bzw. als Survivor (Sieg ab 3K)":
+        "Streak with this killer or as survivor (win from 3K)",
+    "Sieg-Serie (Killer)":
+        "Win streak (killer)",
+    "Sieg-Serie {n}":
+        "Win streak {n}",
+    "Zeigt unter dem Timer die aktuelle Serie und den Rekord mit dem Killer dieser Runde bzw. als Survivor – aus den Daten der Stats-Seite oder, solange die fehlen, aus deinen Hotkeys „Runde gewonnen/verloren“.":
+        "Shows below the timer the current streak and the record with this round's killer or as survivor – from the stats page's data or, while that is missing, from your hotkeys \"Round won/lost\".",
+    "{n} × SIEG":
+        "{n} × WIN",
+    "{who}: Serie {n} · Rekord {best}":
+        "{who}: streak {n} · record {best}",
 }

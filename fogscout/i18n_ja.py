@@ -3578,14 +3578,10 @@ T = {
         '現在 {n}',
     'zuletzt {date}':
         '最終 {date}',
-    '4K-Serie':
-        '4K 連続',
     'Ø {kills} Kills · {n} Runden als {killer}':
         '平均 {kills} キル · {killer} で {n} ラウンド',
     '{share} entkommen · {n} Runden gegen {killer}':
         '脱出 {share} · {killer} 相手に {n} ラウンド',
-    '4K-Serie {n}':
-        '4K 連続 {n}',
     'Entkommen-Serie {n}':
         '脱出連続 {n}',
     'Entkommen-Serie':
@@ -6591,4 +6587,48 @@ T = {
         "フック救助後の保護（全サバイバー）",
     "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Nichts wird aus dem Spiel gelesen.":
         "各タイマーは専用のホットキーで開始します（設定 → ホットキー → タイマー）。もう一度押すと最初からやり直します。時間は Dead by Daylight Wiki の最高ティアの値です。ゲームからは何も読み取りません。",
+    "1v1-Chase-Uhr in der Karte":
+        "カードに 1v1 チェイス時計を表示",
+    "Chase starten/stoppen":
+        "チェイス開始/停止",
+    "Chase zurücksetzen":
+        "チェイスをリセット",
+    "Chase: andere Seite":
+        "チェイス：相手側へ",
+    "GEGNER":
+        "相手",
+    "ICH":
+        "自分",
+    "Zeigt unter den Timern zwei Zeilen für ein 1v1: deine Chase-Zeit und die des Gegners, gestartet und gestoppt per Hotkey.":
+        "タイマーの下に 1v1 用の 2 行を表示します。自分と相手のチェイス時間で、ホットキーで開始・停止します。",
+    "Zwei Zeilen: deine Zeit und die des Gegners. „Chase starten/stoppen“ misst die Seite mit ▶, „Chase: andere Seite“ gibt die Uhr weiter. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
+        "2 行：自分の時間と相手の時間。「チェイス開始/停止」は ▶ の側を計測し、「チェイス：相手側へ」で時計を渡します。緑 = 相手より長い、オレンジ = 10 秒以内の差で短い、赤 = それ以上短い。止めたチェイスはその試合に記録されます（統計「平均チェイス」）。",
+    "{n} Chases · längste {time}":
+        "チェイス {n} 回 · 最長 {time}",
+    "Ø Chase":
+        "平均チェイス",
+    "Beste Serie mit einem Killer":
+        "1 キラーでの最高連勝",
+    "Letzte Runde ({map}) als Niederlage gezählt.":
+        "前の試合（{map}）を負けとして記録しました。",
+    "Letzte Runde ({map}) als Sieg gezählt.":
+        "前の試合（{map}）を勝ちとして記録しました。",
+    "Noch keine Runde gespeichert – Sieg/Niederlage zählt erst nach dem Rundenende.":
+        "まだ試合が保存されていません。勝敗は試合終了後に記録されます。",
+    "Runde gewonnen":
+        "試合に勝った",
+    "Runde verloren":
+        "試合に負けた",
+    "Serie mit diesem Killer bzw. als Survivor (Sieg ab 3K)":
+        "このキラー/サバイバーでの連勝（3K 以上で勝ち）",
+    "Sieg-Serie (Killer)":
+        "連勝（キラー）",
+    "Sieg-Serie {n}":
+        "連勝 {n}",
+    "Zeigt unter dem Timer die aktuelle Serie und den Rekord mit dem Killer dieser Runde bzw. als Survivor – aus den Daten der Stats-Seite oder, solange die fehlen, aus deinen Hotkeys „Runde gewonnen/verloren“.":
+        "タイマーの下に、この試合のキラーまたはサバイバーでの現在の連勝と記録を表示します。統計ページのデータから、まだない間はホットキー「試合に勝った/負けた」から。",
+    "{n} × SIEG":
+        "{n} × 勝ち",
+    "{who}: Serie {n} · Rekord {best}":
+        "{who}：連勝 {n} · 記録 {best}",
 }

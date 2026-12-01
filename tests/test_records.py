@@ -4,6 +4,8 @@ import os
 import sys
 import time
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from fogscout import records  # noqa: E402
@@ -64,7 +66,7 @@ def test_the_tiles_of_the_records_tab(monkeypatch):
     ms = [_killer_match(r.t, k) for r, k in zip(rs[:6], (4, 4, 4, 2, 4, 4))]
     ms += [_survivor_match(r.t, e) for r, e in zip(rs[6:], (True, False, True))]
     tiles = {t.title: t for t in records.tiles(rs, list(zip(rs, ms)))}
-    assert tiles["4K-Serie"].value == "3" and tiles["4K-Serie"].sub.startswith("aktuell 2 ·")
+    assert tiles["Sieg-Serie (Killer)"].value == "3" and tiles["Sieg-Serie (Killer)"].sub.startswith("aktuell 2 ·")
     assert tiles["Entkommen-Serie"].value == "1" and "3 Runden" in tiles["Entkommen-Serie"].sub
     assert tiles["Beste Woche als Killer"].value == "Ø 3.67 Kills" and "6 Runden" in tiles["Beste Woche als Killer"].sub
     assert tiles["Beste Woche als Survivor"].value == "–"           # three survivor rounds: fewer than WEEK_MIN
@@ -72,8 +74,8 @@ def test_the_tiles_of_the_records_tab(monkeypatch):
     assert tiles["Längste Sitzung"].sub.endswith("6 Runden")
     assert tiles["Längste Runde"].value == "11:40" and tiles["Längste Runde"].sub.startswith("Kohlelager")      # 1.50: in the UI language
     empty = {t.title: t for t in records.tiles([], [])}
-    assert set(empty) == {"4K-Serie", "Entkommen-Serie", "Beste Woche als Killer", "Beste Woche als Survivor"}
-    assert empty["4K-Serie"].value == "–"
+    assert set(empty) == {"Sieg-Serie (Killer)", "Entkommen-Serie", "Beste Woche als Killer", "Beste Woche als Survivor"}
+    assert empty["Sieg-Serie (Killer)"].value == "–"
 
 
 def test_fastest_4k_takes_the_pages_time_and_names_the_killer(monkeypatch):
@@ -102,10 +104,10 @@ def test_the_overlay_record_line_prefers_this_map_with_this_killer_and_names_a_s
     by_map = records.record_groups(pairs, lambda r: r.map_id)
     by_pair = records.record_groups(pairs, lambda r: (r.map_id, r.killer))
     name = lambda k: k.title()                                                   # noqa: E731
-    assert records.record_line(by_map, by_pair, "a", "killer", "nurse", name) == "Ø 4.0 Kills · 4 Runden als Nurse · 4K-Serie 4"
+    assert records.record_line(by_map, by_pair, "a", "killer", "nurse", name) == "Ø 4.0 Kills · 4 Runden als Nurse · Sieg-Serie 4"
     assert records.record_line(by_map, by_pair, "a", "killer", "wraith", name) == "Ø 2.0 Kills · 4 Runden als Wraith"
-    assert records.record_line(by_map, by_pair, "a", "killer", "", name) == "Ø 3.0 Kills · 8 Runden"       # no killer known
-    assert records.record_line(by_map, by_pair, "a", "killer", "hag", name) == "Ø 3.0 Kills · 8 Runden"    # none with her: the map
+    assert records.record_line(by_map, by_pair, "a", "killer", "", name) == "Ø 3.0 Kills · 8 Runden · Sieg-Serie 2"   # no killer known (4, 3 last: 3K+)
+    assert records.record_line(by_map, by_pair, "a", "killer", "hag", name) == "Ø 3.0 Kills · 8 Runden · Sieg-Serie 2"   # none with her: the map
     assert records.record_line(by_map, by_pair, "a", "", "nurse", name).startswith("Ø 4.0 Kills")          # role from the map
     assert records.record_line(by_map, by_pair, "b", "killer", "nurse", name) == ""                        # never played there
     # survivor: escapes against this killer, the escape streak; fewer than min_rounds → the map
@@ -158,7 +160,7 @@ def test_record_tiles_open_the_rounds_they_come_from():
     pairs = [(r, _killer_match(r.t, 4)) for r in rs]
     got = {t.title: t.open for t in records.tiles(rs, pairs)}
     ts = lambda *rounds: "rounds:" + ",".join(repr(float(r.t)) for r in rounds)   # noqa: E731
-    assert got["4K-Serie"] == ts(*rs)
+    assert got["Sieg-Serie (Killer)"] == ts(*rs)
     assert got["Meiste Runden an einem Tag"] == ts(rs[0], rs[1])
     assert got["Längste Sitzung"] == ts(rs[0], rs[1])
     assert got["Längste Runde"] == ts(rs[2]) and got["Schnellste 4K"] == ts(rs[0])
@@ -166,3 +168,66 @@ def test_record_tiles_open_the_rounds_they_come_from():
     from fogscout import dashboard
     dash = {t.title: t.open for t in dashboard.tiles(rs, pairs)}
     assert dash["Runden"] == "tab:last" and dash["Ø Kills"] == "tab:last:killer"
+
+
+def test_a_win_is_three_kills_or_an_escape_and_the_own_verdict_fills_in():
+    """1.57.118 (user: "3K oder mehr"): a killer round counts as a win from WIN_KILLS kills; the own verdict
+    (hotkey, Round.verdict) counts while the official data is missing – the official result wins over it."""
+    assert records.won("killer", 3) is True and records.won("killer", 2) is False and records.won("killer") is None
+    assert records.won("survivor", escaped=True) is True and records.won("", 4) is None
+    r = Round(_t(5), 600, "a", "A", role="killer", killer="nurse", verdict="L")
+    assert records.result(r) is False
+    assert records.result(r, _killer_match(r.t, 3)) is True                     # official beats the verdict
+    assert records.result(Round(_t(5), 600, "a", "A", verdict="x")) is None
+
+
+def test_the_streak_of_a_killer_and_as_survivor_counts_official_and_own_results():
+    rs = [Round(_t(6, 10) + i * 1800, 600, "a", "A", role="killer", killer="nurse") for i in range(5)]
+    rs.append(Round(_t(6, 20), 600, "a", "A", role="killer", killer="hag"))
+    rs.append(Round(_t(6, 21), 600, "a", "A", role="survivor", verdict="W"))
+    off = {id(rs[0]): _killer_match(rs[0].t, 4), id(rs[1]): _killer_match(rs[1].t, 3),
+           id(rs[2]): _killer_match(rs[2].t, 1), id(rs[3]): _killer_match(rs[3].t, 3),
+           id(rs[5]): _killer_match(rs[5].t, 4)}
+    rs[4].verdict = "W"                                                           # no official data yet
+    s = records.role_streak(rs, off, "killer", "nurse")
+    assert (s.best, s.current, s.rounds) == (2, 2, 5)
+    name = lambda k: k.title()                                                   # noqa: E731
+    assert records.streak_text(rs, off, "killer", "nurse", name) == "Nurse: Serie 2 · Rekord 2"
+    assert records.streak_text(rs, off, "survivor") == "Survivor: Serie 1 · Rekord 1"
+    assert records.streak_text(rs, off, "killer", "") == "" == records.streak_text(rs, off, "killer", "trapper")
+    assert records.killer_bests(rs, off) == [("nurse", 2, 2), ("hag", 1, 1)]
+    tiles = {t.title: t for t in records.tiles(rs, [(r, off[id(r)]) for r in rs if id(r) in off], name)}
+    assert tiles["Beste Serie mit einem Killer"].value == "2" and tiles["Beste Serie mit einem Killer"].sub.startswith("Nurse")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Linux: the Windows job tests the native parts")
+def test_the_app_counts_the_hotkeys_verdict_and_shows_the_killers_streak(tmp_path):
+    """1.57.118: "Runde gewonnen" marks the last stored round; with overlay.show_streak the line under the timer
+    names the killer's streak – from the verdict while no official data exists."""
+    import json
+    from fogscout import history
+    from fogscout.app import App
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for name in ("maps", "models", "maps.json"):
+        os.symlink(os.path.join(root, name), tmp_path / name)
+    (tmp_path / "sim").mkdir()
+    (tmp_path / "settings.json").write_text(json.dumps({"welcome_seen": True, "overlay": {"show_streak": True}}),
+                                            encoding="utf-8")
+    app = App(str(tmp_path), simulate=str(tmp_path / "sim"))
+    try:
+        app._hotkey("streak_win")                                  # nothing stored yet: only a log line
+        path = app._hist_path()
+        for i in range(2):
+            history.append(path, Round(time.time() - 4000 + i * 1000, 600, "shattered-square", "Shattered Square",
+                                       role="killer", killer="The Nurse"))
+            app._hotkey("streak_win")
+        assert [r.verdict for r in history.load(path)] == ["W", "W"]
+        app.show_map("shattered-square", 1, "auto")
+        app._hist = {"t": time.time(), "map_id": "shattered-square", "role": "killer", "killer": "The Nurse"}
+        app._update_record()
+        assert "2" in app.overlay._raw["record"] and "Rekord 2" in app.overlay._raw["record"]
+        app._hotkey("streak_loss")
+        assert history.load(path)[-1].verdict == "L"
+    finally:
+        app._hist = None
+        app.quit()

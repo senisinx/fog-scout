@@ -105,9 +105,10 @@ PAGES = (("overview", N_("Übersicht")), ("maps", N_("Maps")), ("overlay", N_("O
 HOTKEY_GROUPS = (                  # 1.25: the hotkeys tab in groups (keys and bindings unchanged)
     (N_("Karte im Spiel"), ("toggle_overlay", "next_variant", "prev_map", "next_map", "edit_position",   # the grid
                             "bigger", "smaller", "rotate_map", "next_floor")),    # fills by column: pairs stay together
-    (N_("Erkennung"), ("scan_now", "reject_map")),
+    (N_("Erkennung"), ("scan_now", "reject_map", "streak_win", "streak_loss")),                 # 1.57.118
     (N_("Aufnahmen"), ("mark_clip", "record_toggle", "record_pause")),
-    (N_("Timer"), ("timer_1", "timer_2", "timer_3", "timer_4", "timer_clear")))                # 1.57.116
+    (N_("Timer"), ("timer_1", "timer_2", "timer_3", "timer_4", "timer_clear",                  # 1.57.116
+                   "chase_toggle", "chase_swap", "chase_reset")))                              # 1.57.117
 
 
 NAV_ICON = 18                     # px (logical): every icon of the navigation in the same box
@@ -186,7 +187,7 @@ SPECS = {
               ("ov.info_f", N_("Infos"), (
                   ("row", (("label", "ov.info_pos.label"), ("combo", "ov.info_pos"), ("stretch",))),     # 1.8.24
                   ("sub", N_("Zeilen")), ("check", "ov.timer"), ("check", "ov.server"),
-                  ("check", "ov.record"), ("check", "ov.last_round"), ("check", "ov.score"),
+                  ("check", "ov.record"), ("check", "ov.streak"), ("check", "ov.last_round"), ("check", "ov.score"),
                   ("row", (("label", "ov.score_style.label"), ("combo", "ov.score_style"), ("stretch",))),   # 1.57.64
                   ("check", "ov.notes"))),
               ("ov.sys", N_("Systemwerte"), (
@@ -237,7 +238,8 @@ SPECS = {
                            ("label", "ov.timer_own_s.label"), ("entry", "ov.timer_own_s"), ("stretch",))),
                   ("row", (("label", "ov.timers_pos.label"), ("combo", "ov.timers_pos"), ("stretch",))),
                   ("row", (("label", "ov.timers_look.label"), ("combo", "ov.timers_look"), ("stretch",))),
-                  ("check", "ov.timers_backdrop"), ("check", "ov.timers_sound"), ("hint", "ov.timers_hint"))),
+                  ("check", "ov.timers_backdrop"), ("check", "ov.timers_sound"), ("hint", "ov.timers_hint"),
+                  ("check", "ov.chase_on"), ("hint", "ov.chase_hint"))),                           # 1.57.117
               ("ov.pos", N_("Allgemein"), (
                   ("check", "ov.master"),                                                          # 1.8.18
                   ("check", "ov.small_off"),                                                       # 1.8.62
