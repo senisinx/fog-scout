@@ -412,7 +412,74 @@ class OverlayTab:
         self._inputs_box_ui(f, o)
         self._loadouts_box_ui(f, o)
         self._charts_box_ui(f, o)                           # 1.57.73
+        self._timers_box_ui(f, o)                           # 1.57.116
         return outer
+
+    def _timers_box_ui(self, f, o):
+        """1.57.116: the tab "Timer" – what each of the four hotkeys counts down, the own timer, where the card
+        stands, its look, the dark area and the sound."""
+        from . import timers
+        from .appconst import CHART_LOOKS, TIMER_SPOTS
+        tf = self._reg("ov.timers_f", ui.LabelFrame(f, text=_("Timer"), padding=8))
+        tf.pack(fill="x", pady=(8, 0))
+        self.timers_on_var = ui.BooleanVar(value=bool(o.get("show_timers", False)))   # switched in the list
+        names = dict(timers.choices())
+        self.timer_slot_vars = []
+        for i, sid in enumerate(timers.slots(o)):
+            slot = timers.SLOT_KEYS[i]
+            row = ui.Frame(tf)
+            row.pack(fill="x", pady=(4, 0))
+            self._reg(f"ov.timer_{slot}.label", ui.Label(row, text=_("Timer {n}", n=i + 1), width=12)).pack(side="left")
+            var = ui.StringVar(value=_(names.get(sid, names[""])))
+            self.timer_slot_vars.append(var)
+            cb = self._reg(f"ov.timer_{slot}", ui.Combobox(row, textvariable=var, state="readonly", width=38,
+                                                             values=[_(t) for _k, t in timers.choices()]))
+            cb.pack(side="left", padx=6)
+            cb.bind("<<ComboboxSelected>>", lambda e, n=i: self._timers_slot_changed(n))
+        orow = ui.Frame(tf)
+        orow.pack(fill="x", pady=(4, 0))
+        self._reg("ov.timer_own_name.label", ui.Label(orow, text=_("Eigener Timer"), width=12)).pack(side="left")
+        self.timer_own_name_var = ui.StringVar(value=str(o.get("timer_own_name", "")))
+        self.timer_own_name_var.trace_add("write", lambda *a: self._timers_own_changed())
+        self._reg("ov.timer_own_name", ui.Entry(orow, textvariable=self.timer_own_name_var, width=10)).pack(
+            side="left", padx=6)
+        self._reg("ov.timer_own_s.label", ui.Label(orow, text=_("Sekunden"))).pack(side="left")
+        self.timer_own_s_var = ui.StringVar(value=str(timers.own_seconds(o)))
+        self.timer_own_s_var.trace_add("write", lambda *a: self._timers_own_changed())
+        self._reg("ov.timer_own_s", ui.Entry(orow, textvariable=self.timer_own_s_var, width=6)).pack(side="left",
+                                                                                                   padx=6)
+        pr = ui.Frame(tf)
+        pr.pack(fill="x", pady=(4, 0))
+        self._reg("ov.timers_pos.label", ui.Label(pr, text=_("Position"), width=12)).pack(side="left")
+        spots = dict(TIMER_SPOTS)
+        self.timers_pos_var = ui.StringVar(value=_(spots.get(o.get("timers_pos", "under_today"), spots["under_today"])))
+        pcb = self._reg("ov.timers_pos", ui.Combobox(pr, textvariable=self.timers_pos_var, state="readonly", width=38,
+                                                      values=[_(t) for _k, t in TIMER_SPOTS]))
+        pcb.pack(side="left", padx=6)
+        pcb.bind("<<ComboboxSelected>>", lambda e: self._timers_spot_changed())
+        lr = ui.Frame(tf)
+        lr.pack(fill="x", pady=(4, 0))
+        self._reg("ov.timers_look.label", ui.Label(lr, text=_("Aussehen"), width=12)).pack(side="left")
+        looks = dict(CHART_LOOKS)
+        self.timers_look_var = ui.StringVar(value=_(looks.get(o.get("timers_look", "classic"), looks["classic"])))
+        lcb = self._reg("ov.timers_look", ui.Combobox(lr, textvariable=self.timers_look_var, state="readonly", width=38,
+                                                       values=[_(t) for _k, t in CHART_LOOKS]))
+        lcb.pack(side="left", padx=6)
+        lcb.bind("<<ComboboxSelected>>", lambda e: self._timers_look_changed())
+        self.timers_backdrop_var = ui.BooleanVar(value=bool(o.get("timers_backdrop", True)))
+        self._reg("ov.timers_backdrop", ui.Checkbutton(tf, text=_("Dunkle Fläche hinter den Timern"),
+                                                       variable=self.timers_backdrop_var,
+                                                       command=self._timers_backdrop_changed)).pack(anchor="w",
+                                                                                                    pady=(2, 0))
+        self.timers_sound_var = ui.BooleanVar(value=bool(o.get("timers_sound", True)))
+        self._reg("ov.timers_sound", ui.Checkbutton(tf, text=_("Ton, wenn ein Timer abgelaufen ist"),
+                                                    variable=self.timers_sound_var,
+                                                    command=self._timers_sound_changed)).pack(anchor="w", pady=(2, 0))
+        self._reg("ov.timers_hint", ui.Label(tf, text=_("Jeder Timer startet mit seinem Hotkey (Einstellungen → "
+                                                         "Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die "
+                                                         "Zeiten sind die der höchsten Stufe laut Dead by Daylight "
+                                                         "Wiki. Nichts wird aus dem Spiel gelesen."),
+                                             style="Dim.TLabel", wraplength=420)).pack(anchor="w")
 
     def _hud_view_changed(self):
         """1.57.75: the system values as text rows or as one of the picture views (sysview)."""

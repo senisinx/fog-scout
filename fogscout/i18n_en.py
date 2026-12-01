@@ -5003,4 +5003,40 @@ EN = {
         "Capture ended ({reason}).",
     "Spielserver-Anzeige startet in {s} s neu (Versuch {n} von {total}).":
         "Game server display starts again in {s} s (try {n} of {total}).",
+    "Timer":
+        "Timers",
+    "TIMER":
+        "TIMER",
+    "Timer {n}":
+        "Timer {n}",
+    "Countdowns per Hotkey":
+        "Countdowns by hotkey",
+    "Dunkle Fläche hinter den Timern":
+        "Dark area behind the timers",
+    "Eine halb durchsichtige dunkle Fläche mit runden Ecken hinter den Timern.":
+        "A half-transparent dark area with round corners behind the timers.",
+    "Eigener Timer":
+        "Own timer",
+    "Sekunden":
+        "Seconds",
+    "Timer 1 starten":
+        "Start timer 1",
+    "Timer 2 starten":
+        "Start timer 2",
+    "Timer 3 starten":
+        "Start timer 3",
+    "Timer 4 starten":
+        "Start timer 4",
+    "Timer zurücksetzen":
+        "Reset timers",
+    "Ton, wenn ein Timer abgelaufen ist":
+        "Sound when a timer has run out",
+    "Spielt den Windows-Hinweiston, sobald ein Timer bei 0:00 ankommt – nur auf diesem PC, nichts geht ans Spiel.":
+        "Plays the Windows notification sound as soon as a timer reaches 0:00 – only on this PC, nothing goes to the game.",
+    "UNHOOK":
+        "UNHOOK",
+    "Unhook-Schutz (alle Survivor)":
+        "Unhook protection (every Survivor)",
+    "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Nichts wird aus dem Spiel gelesen.":
+        "Each timer starts with its hotkey (Settings → Hotkeys → Timers); pressing it again starts it over. The times are those of the highest tier according to the Dead by Daylight Wiki. Nothing is read from the game.",
 }

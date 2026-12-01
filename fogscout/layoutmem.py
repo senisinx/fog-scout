@@ -10,7 +10,8 @@ OVERLAY_KEYS = ("anchor", "pos_x", "pos_y", "height", "map_heights", "text_scale
                 "bar_limits_on", "bar_limits", "bar_limits_same", "info_pos", "info_xy",
                 "cards_same_width", "inputs_pos", "inputs_xy", "inputs_scale",     # 1.39
                 "loadouts_pos", "loadouts_xy", "loadouts_scale",                                                    # 1.57
-                "charts_pos", "charts_xy", "charts_scale")                                                          # 1.57.73
+                "charts_pos", "charts_xy", "charts_scale",
+                "timers_pos", "timers_xy", "timers_scale")                                                          # 1.57.73
 TOP_KEYS = ("sysinfo", "sysinfo_pos")
 # 1.2.9 (user's pick: "Layout-Vorlagen"): ready-made arrangements – partial layouts, applied like an undo step
 PRESETS = {

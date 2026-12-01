@@ -133,6 +133,11 @@ TIPS = {
     # 1.57.73: the element "Diagramme" – the dark area and every chart of the catalogue (charts.CATALOGUE)
     "Dunkle Fläche hinter den Diagrammen":
         "Eine halb durchsichtige dunkle Fläche mit runden Ecken hinter den Diagrammen.",
+    # 1.57.116: the element "Timer"
+    "Dunkle Fläche hinter den Timern":
+        "Eine halb durchsichtige dunkle Fläche mit runden Ecken hinter den Timern.",
+    "Ton, wenn ein Timer abgelaufen ist":
+        "Spielt den Windows-Hinweiston, sobald ein Timer bei 0:00 ankommt – nur auf diesem PC, nichts geht ans Spiel.",
     "Ping-Verlauf der Runde":
         "Der Ping zur Region des Spielservers während der Runde – braucht die Anzeige des Spielservers.",
     "Punkte dieser Runde je Kategorie":

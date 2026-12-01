@@ -106,7 +106,8 @@ HOTKEY_GROUPS = (                  # 1.25: the hotkeys tab in groups (keys and b
     (N_("Karte im Spiel"), ("toggle_overlay", "next_variant", "prev_map", "next_map", "edit_position",   # the grid
                             "bigger", "smaller", "rotate_map", "next_floor")),    # fills by column: pairs stay together
     (N_("Erkennung"), ("scan_now", "reject_map")),
-    (N_("Aufnahmen"), ("mark_clip", "record_toggle", "record_pause")))
+    (N_("Aufnahmen"), ("mark_clip", "record_toggle", "record_pause")),
+    (N_("Timer"), ("timer_1", "timer_2", "timer_3", "timer_4", "timer_clear")))                # 1.57.116
 
 
 NAV_ICON = 18                     # px (logical): every icon of the navigation in the same box
@@ -227,6 +228,16 @@ SPECS = {
                   ("check", "ov.chart_kills"), ("check", "ov.chart_form"), ("check", "ov.chart_map"),
                   ("check", "ov.chart_wait"), ("check", "ov.chart_bp"), ("check", "ov.chart_fps"),
                   ("check", "ov.chart_gpu"), ("check", "ov.chart_cpu"), ("hint", "ov.charts_hint"))),
+              ("ov.timers_f", N_("Timer"), (                                                       # 1.57.116
+                  ("row", (("label", "ov.timer_slot0.label"), ("combo", "ov.timer_slot0"), ("stretch",))),
+                  ("row", (("label", "ov.timer_slot1.label"), ("combo", "ov.timer_slot1"), ("stretch",))),
+                  ("row", (("label", "ov.timer_slot2.label"), ("combo", "ov.timer_slot2"), ("stretch",))),
+                  ("row", (("label", "ov.timer_slot3.label"), ("combo", "ov.timer_slot3"), ("stretch",))),
+                  ("row", (("label", "ov.timer_own_name.label"), ("entry", "ov.timer_own_name"),
+                           ("label", "ov.timer_own_s.label"), ("entry", "ov.timer_own_s"), ("stretch",))),
+                  ("row", (("label", "ov.timers_pos.label"), ("combo", "ov.timers_pos"), ("stretch",))),
+                  ("row", (("label", "ov.timers_look.label"), ("combo", "ov.timers_look"), ("stretch",))),
+                  ("check", "ov.timers_backdrop"), ("check", "ov.timers_sound"), ("hint", "ov.timers_hint"))),
               ("ov.pos", N_("Allgemein"), (
                   ("check", "ov.master"),                                                          # 1.8.18
                   ("check", "ov.small_off"),                                                       # 1.8.62

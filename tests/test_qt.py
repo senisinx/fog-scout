@@ -173,6 +173,7 @@ def _registered_keys():
     import os
     from fogscout.app import LANGS
     from fogscout.charts import IDS as CHART_IDS
+    from fogscout.timers import SLOT_KEYS as TIMER_SLOTS
     from fogscout.app_hotkeys import HOTKEY_LABELS
     pkg = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "fogscout")
     keys = set()
@@ -194,7 +195,8 @@ def _registered_keys():
                                                               "show_map", "focus", "caption", "timer", "server",
                                                               "waiting", "floors", "record", "notes", "transparent",
                                                               "last_round", "score"] + \
-                        [code for code, _l in LANGS] + ["chart_" + c for c in CHART_IDS]    # 1.57.73: ov.chart_<id>
+                        [code for code, _l in LANGS] + ["chart_" + c for c in CHART_IDS] + \
+                        list(TIMER_SLOTS)                                       # 1.57.116: ov.timer_<slot>
                     keys.update(pattern.format(k) for k in names)
     return keys
 
@@ -231,9 +233,9 @@ def test_form_page_shows_states_and_posts_clicks(qapp, keep):
     assert page.controls["ov.map_size_reset"][1].isHidden() and page.controls["ov.pos_hint"][1].isHidden()
     kind, tabs, body = page.controls["ov.pos"]                 # 1.66.4: the cards of the page are tabs
     index = tabs.indexOf(body)                                 # 1.7.6: addressed by widget – tabs can be moved
-    assert kind == "tab" and tabs.tabText(index) == "Allgemein" and tabs.count() == 9   # 1.2.12: one per element (1.57.73 Diagramme)
-    assert [tabs.tabText(i) for i in range(9)] == ["Karte", "Infos", "Systemwerte", "Heute", "Musik", "Eingaben", "Loadouts",
-                                                   "Diagramme", "Allgemein"]                        # 1.57.73
+    assert kind == "tab" and tabs.tabText(index) == "Allgemein" and tabs.count() == 10  # 1.2.12: one per element (1.57.73 Diagramme, 1.57.116 Timer)
+    assert [tabs.tabText(i) for i in range(10)] == ["Karte", "Infos", "Systemwerte", "Heute", "Musik", "Eingaben",
+                                                    "Loadouts", "Diagramme", "Timer", "Allgemein"]  # 1.57.73, 1.57.116
     page.show_states({"ov.sys": {"text": "Systemwerte", "visible": False}})
     assert not tabs.isTabVisible(tabs.indexOf(page.controls["ov.sys"][2])) and tabs.isTabVisible(index)
     assert posted.empty()                                   # showing a state never sends anything back
@@ -2193,7 +2195,7 @@ def test_the_navigation_and_the_overlay_tabs_can_be_reordered_and_remembered(qap
     assert tabs_id == frames[0] and tabs.tabBar().isMovable()
     form.apply_tab_order({tabs_id: list(reversed(frames))})
     assert form._tab_ids(tabs, ids) == list(reversed(frames))
-    assert [tabs.tabText(i) for i in range(tabs.count())] == ["Allgemein", "Diagramme", "Loadouts", "Eingaben", "Musik", "Heute",
+    assert [tabs.tabText(i) for i in range(tabs.count())] == ["Allgemein", "Timer", "Diagramme", "Loadouts", "Eingaben", "Musik", "Heute",
                                                               "Systemwerte", "Infos", "Karte"]
     win.open_tab("overlay", frames[0])
     assert tabs.currentWidget() is form.controls[frames[0]][2]
@@ -2323,7 +2325,7 @@ def test_the_overlay_editor_has_a_tool_bar_list_canvas_and_inspector_in_three_wi
     assert ed.canvas is page.controls["ov.preview"][1] and ed.canvas_box.isAncestorOf(ed.canvas)
     assert ed.inspector.isAncestorOf(page.controls["ov.anchors"][1])
     assert ed.inspector.isAncestorOf(page.controls["ov.sel_size"][1]) and ed.inspector.isAncestorOf(ed.tabs)
-    assert ed.tabs.tabBar().isHidden() and ed.tabs.count() == 9         # the list picks the tab, not a tab row
+    assert ed.tabs.tabBar().isHidden() and ed.tabs.count() == 10        # the list picks the tab, not a tab row
     assert not ed.canvas.hasHeightForWidth()                           # fills its place – no 380-px cap
     # 1.57.87 (user picked the draft "Bühne"): narrow – the preview on top, the elements below it, the settings below
     # them. 1.57.106 (draft "D"): wide – the elements as a list on the left, the preview and the settings beside it;
@@ -3904,12 +3906,14 @@ def test_status_signs_are_drawn_glyphs_with_words(qapp, keep):
 
 
 def test_the_hotkeys_tab_lists_every_hotkey_once_in_groups():
-    """1.25: the 14 hotkeys in groups (map, detection, recordings) – none lost, none twice, the keys unchanged."""
+    """1.25: the hotkeys in groups (map, detection, recordings, 1.57.116 timers) – none lost, none twice, the keys
+    unchanged."""
     from fogscout import qt_window
     keys = [k for _title, group in qt_window.HOTKEY_GROUPS for k in group]
     assert sorted(keys) == sorted(["toggle_overlay", "next_variant", "scan_now", "prev_map", "next_map", "bigger",
                                    "smaller", "edit_position", "rotate_map", "next_floor", "reject_map", "mark_clip",
-                                   "record_toggle", "record_pause"])
+                                   "record_toggle", "record_pause",
+                                   "timer_1", "timer_2", "timer_3", "timer_4", "timer_clear"])
     spec = str(qt_window.SPECS["settings"])
     assert all(f"st.hk.{k}" in spec for k in keys) and spec.count("('sub',") >= 3
 

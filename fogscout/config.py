@@ -121,6 +121,17 @@ DEFAULTS = {
         "charts_backdrop": True,        #   dark area behind the charts (look "classic")
         "charts_look": "classic",       #   1.57.74: classic / map / glass / line (charts.LOOKS)
         "charts_dense": False,          #   1.57.74: one row per chart
+        "show_timers": False,           # 1.57.116: the element "Timer" (timers.py) – countdowns started by a hotkey
+        "timer_slots": ["unhook", "bt", "ds", "otr"],   # the hotkeys timer_1 … timer_4 ("" off, "own" the own timer)
+        "timer_own_name": "",           #   the own timer: its label (at most 8 characters) …
+        "timer_own_s": 90,              #   … and its seconds (1–3600)
+        "timers_pos": "under_today",    #   stacked like the charts (layout.place_cards) / bottom corners / custom
+        "timers_xy": [0.94, 0.6],       #   custom: centre of the card as a share of the window
+        "timers_scale": 1.0,            #   size (slider 60–200 %)
+        "timers_opacity": 0.9,
+        "timers_backdrop": True,        #   dark area behind the timers (look "classic")
+        "timers_look": "classic",       #   classic / map / glass / line (charts.LOOKS)
+        "timers_sound": True,           #   a sound when a timer ran out (local, like the lobby notice)
         "locked": [],                   # 1.46: elements locked in place ("map", "hud", "today", …) – not dragged
     },
     "hotkeys": {
@@ -138,6 +149,11 @@ DEFAULTS = {
         "mark_clip": "f8",              # 1.4.2: a mark in the running OBS recording (single key: only while DBD is in front)
         "record_toggle": "f9",          # 1.15: start / stop an OBS recording by hand (only while DBD is in front)
         "record_pause": "f10",          # 1.15: pause / resume the recording on air
+        "timer_1": "",                  # 1.57.116: start the element "Timer"'s slots (off until the user sets a key)
+        "timer_2": "",
+        "timer_3": "",
+        "timer_4": "",
+        "timer_clear": "",
     },
     "overlay_on": True,               # 1.8.18: master switch – off hides every overlay window, detection goes on
     "overlay_small_off": True,        # 1.8.62: a small DBD window (app_place.small_window) hides it the same way

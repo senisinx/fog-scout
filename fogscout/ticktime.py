@@ -10,7 +10,8 @@ import time
 from collections import deque
 
 KEPT = 120
-STEPS = (("hud", "Systemwerte"), ("today", "Heute"), ("music", "Musik"), ("charts", "Diagramme"), ("info", "Infos"),
+STEPS = (("hud", "Systemwerte"), ("today", "Heute"), ("music", "Musik"), ("charts", "Diagramme"),
+         ("timers", "Timer"), ("info", "Infos"),
          ("inputs", "Eingaben"), ("loadouts", "Loadouts"), ("resolve", "Ausweichen"), ("guides", "Hilfslinien"),
          ("window", "Fenstersuche"),                # 1.57.112: these were part of "Karte" (all windows together)
          ("draw", "Karte zeichnen"), ("bgra", "Umwandeln"), ("push", "Anzeigen"))

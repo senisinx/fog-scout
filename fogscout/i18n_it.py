@@ -6555,4 +6555,40 @@ T = {
         "Cattura terminata ({reason}).",
     "Spielserver-Anzeige startet in {s} s neu (Versuch {n} von {total}).":
         "La visualizzazione del server di gioco si riavvia tra {s} s (tentativo {n} di {total}).",
+    "Timer":
+        "Timer",
+    "TIMER":
+        "TIMER",
+    "Timer {n}":
+        "Timer {n}",
+    "Countdowns per Hotkey":
+        "Conti alla rovescia con un tasto",
+    "Dunkle Fläche hinter den Timern":
+        "Area scura dietro i timer",
+    "Eine halb durchsichtige dunkle Fläche mit runden Ecken hinter den Timern.":
+        "Un'area scura semitrasparente con angoli arrotondati dietro i timer.",
+    "Eigener Timer":
+        "Timer personale",
+    "Sekunden":
+        "Secondi",
+    "Timer 1 starten":
+        "Avvia timer 1",
+    "Timer 2 starten":
+        "Avvia timer 2",
+    "Timer 3 starten":
+        "Avvia timer 3",
+    "Timer 4 starten":
+        "Avvia timer 4",
+    "Timer zurücksetzen":
+        "Azzera i timer",
+    "Ton, wenn ein Timer abgelaufen ist":
+        "Suono quando un timer è scaduto",
+    "Spielt den Windows-Hinweiston, sobald ein Timer bei 0:00 ankommt – nur auf diesem PC, nichts geht ans Spiel.":
+        "Riproduce il suono di notifica di Windows appena un timer arriva a 0:00 – solo su questo PC, niente va al gioco.",
+    "UNHOOK":
+        "SGANCIO",
+    "Unhook-Schutz (alle Survivor)":
+        "Protezione dopo lo sgancio (tutti i Sopravvissuti)",
+    "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Nichts wird aus dem Spiel gelesen.":
+        "Ogni timer parte con il suo tasto (Impostazioni → Tasti rapidi → Timer); premendolo di nuovo riparte da capo. I tempi sono quelli del livello più alto secondo il Dead by Daylight Wiki. Nulla viene letto dal gioco.",
 }

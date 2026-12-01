@@ -11,7 +11,7 @@ import time
 import traceback
 
 from . import corpus, i18n, inputs, launch, layout, mapimage, mapnotes, mapstyle, obsrec, regions, restart, tooltip
-from . import scoreview, sysview
+from . import scoreview, sysview, timers
 from .skin import accent_rgba
 from . import uimodel as ui
 from .capture import IS_WIN, find_game_window
@@ -49,6 +49,7 @@ from .app_palette import PaletteMixin
 from .app_inputs import InputsCard
 from .app_loadouts import SAMPLE as LOADOUT_SAMPLE, LoadoutsCard, placed as loadouts_placed
 from .app_charts import ChartsCard, picture as charts_picture, samples as charts_samples
+from .app_timers import TimersCard, picture as timers_picture
 from .app_calc import CalcTab
 
 LANGS = [("en", "EN"), ("de", "DE"), ("fr", "FR"), ("es", "ES"), ("es-MX", "ES-MX"), ("it", "IT"),
@@ -85,7 +86,7 @@ log = logging.getLogger("fogscout")
 
 class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, SpotifyUpNext, YouTubeUpload, LobbyInfo,
           Hotkeys, SettingsTab, PaletteMixin, CalcTab,
-          SysInfo, InputsCard, LoadoutsCard, ChartsCard, OverlayPlacement, LayoutMemory, OverlayTab, QtShell):
+          SysInfo, InputsCard, LoadoutsCard, ChartsCard, TimersCard, OverlayPlacement, LayoutMemory, OverlayTab, QtShell):
     def __init__(self, root_dir: str, simulate: str | None = None, start_in_tray: bool = False, progress=None,
                  data_dir: str | None = None, start_clock=None):
         self.root_dir = root_dir
@@ -191,6 +192,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
         self._inputs_init()              # 1.39: the input card (keys / mouse / gamepad held right now)
         self._loadouts_init()            # 1.57: the other survivors' loadouts from the pause menu
         self._charts_init()              # 1.57.73: the charts the user picked
+        self._timers_init()              # 1.57.116: the countdowns started by a hotkey
         self._start_step("Overlay")
 
         self._progress(0.5, _("Baue Oberfläche …"))
@@ -1269,7 +1271,10 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
          "bigger": lambda: self._resize(0.03), "smaller": lambda: self._resize(-0.03),
          "edit_position": self.toggle_edit, "rotate_map": self.rotate_map, "next_floor": self.next_floor,
          "reject_map": self.reject_detection, "mark_clip": self.mark_clip, "record_toggle": self.record_toggle,
-         "record_pause": self.record_pause_toggle}.get(name, lambda: None)()                     # 1.15
+         "record_pause": self.record_pause_toggle,                                               # 1.15
+         "timer_1": lambda: self.timer_start(0), "timer_2": lambda: self.timer_start(1),           # 1.57.116
+         "timer_3": lambda: self.timer_start(2), "timer_4": lambda: self.timer_start(3),
+         "timer_clear": self.timer_clear}.get(name, lambda: None)()
 
     def _event(self, ev):
         k, d = ev.kind, ev.data
@@ -1587,6 +1592,9 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
         chart_items = charts_samples(o) if o.get("show_charts", False) else []       # 1.57.73: made-up values
         layout_ch = ((lambda gh, avail: charts_picture(o, chart_items, gh, avail, accent, bool(self.overlay.editing)))
                      if chart_items else None)
+        timer_items = timers.sample(o) if o.get("show_timers", False) else []        # 1.57.116: made-up values
+        layout_ti = ((lambda gh, avail: timers_picture(o, timer_items, gh, avail, accent, bool(self.overlay.editing)))
+                     if timer_items else None)
         key = (gw, gh, repr(sorted((k, v) for k, v in o.items() if not isinstance(v, dict))), hud_side,
                bool(self.overlay.editing), accent,
                repr(rows), repr(today_rows), repr(self.settings.get("sysinfo_pos")), id(pic), caption, repr(info),
@@ -1600,7 +1608,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
             layers, rect = preview.layers(round(gw * f), round(gh * f), o, hud_side, rows,
                                           self.settings.get("sysinfo_pos"), pic, caption, info, self._map_height(),
                                           music, today_rows, bool(self.overlay.editing), accent, upnext, fits,
-                                          inputs=layout_in, loadouts=layout_lo, charts=layout_ch, hud_pic=hud_pic)
+                                          inputs=layout_in, loadouts=layout_lo, charts=layout_ch, hud_pic=hud_pic,
+                                          timers=layout_ti)
             self._preview_cache = cached = (key, layers, tuple(round(v / f) for v in rect), f, fits)
         _key, layers, (x, y, w, h), f, fits = cached
         boxes = [(name, (round(lx / f), round(ly / f), round(img.width / f), round(img.height / f)))
@@ -1701,6 +1710,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
         reg = self.__dict__.get("_qt_reg", {})
         dark = reg.get({"map": "ov.map_backdrop", "text": "ov.map_backdrop", "hud": "ov.hud_backdrop",
                         "today": "ov.today_backdrop", "charts": "ov.charts_backdrop",
+                        "timers": "ov.timers_backdrop",
                         "music": "ov.media_backdrop"}.get(name, ""))
         locked = self._el_locked(name)
         items = [("place", _("Position zurücksetzen"), not locked),     # 1.44.2: like a right click in the game
@@ -1750,7 +1760,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
                 extra, shift = layout.own_block(dict(self.settings["overlay"], anchor="custom"), lines,
                                                 layout.stack_gap(self.settings["overlay"], gh))
                 fy = round(min(1.0, max(0.0, (y - shift) / max(1, gh - size[1] - extra))), 4)
-            if name in ("music", "today", "text", "inputs", "loadouts", "charts"):
+            if name in ("music", "today", "text", "inputs", "loadouts", "charts", "timers"):
                 fx, fy = layout.media_own(gw, gh, size, x, y)       # by its centre (1.2.5)
             if name == "hud":
                 self._hud_own_place(fx, fy)
@@ -1766,6 +1776,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
                 self._loadouts_own_place(fx, fy)
             elif name == "charts":                                   # 1.57.73
                 self._charts_own_place(fx, fy)
+            elif name == "timers":                                   # 1.57.116
+                self._timers_own_place(fx, fy)
             elif name == "map":
                 self._map_own_place(fx, fy)
             return
@@ -2134,7 +2146,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
             # 1.8.38: every step on its own – one that raises must not skip saving or the other stops
             wins = [w for w in (self.media_win, getattr(self, "today_win", None), getattr(self, "info_win", None),
                                 getattr(self, "inputs_win", None), getattr(self, "loadouts_win", None),
-                                getattr(self, "charts_win", None))
+                                getattr(self, "charts_win", None), getattr(self, "timers_win", None))
                     if w is not None]
             # first the clip saves still running: stopped, or done ones into the clips list while the recorder runs
             steps = [self._clip_saves_stop, self._tile_loaders_stop,   # 1.57.84: no ffmpeg for tiles after the end
