@@ -549,11 +549,29 @@ def test_only_a_start_by_hand_on_main_publishes_and_only_that_job_may_write():
     assert release.index("cat ../tools/release_guide.md") < release.index("} > notes.md")
     with open(os.path.join(ROOT, "tools", "release_guide.md"), encoding="utf-8") as fh:
         guide = fh.read()
-    assert "## Anleitung (Deutsch)" in guide and "## Guide (English)" in guide
-    assert "Trotzdem ausführen" in guide and "Run anyway" in guide and "Get-FileHash" in guide
+    with open(os.path.join(ROOT, "tools", "release_guide.de.md"), encoding="utf-8") as fh:
+        german = fh.read()
+    assert "## Guide" in guide and "Run anyway" in guide and "Get-FileHash" in guide
+    assert "## Anleitung" in german and "Trotzdem ausführen" in german and "Get-FileHash" in german
+    assert "Anleitung" not in guide and "Guide" not in german
     with open(os.path.join(ROOT, "installer", "fogscout.spec"), encoding="utf-8") as fh:
         assert '"build-info.json"' in fh.read()
     assert re.search(r"/build-info\.json", open(os.path.join(ROOT, ".gitignore"), encoding="utf-8").read())
+
+
+def test_the_release_is_in_english_first():
+    """1.57.115: Google called Fog Scout a German tool – the notes have the whole English part first, then the
+    German one; every file they need is in the job's sparse checkout."""
+    with open(os.path.join(ROOT, ".github", "workflows", "build.yml"), encoding="utf-8") as fh:
+        release = fh.read().split("\n  release:", 1)[1]
+    checkout, script = release.split("run: |", 1)
+    for name in ("HISTORY.md", "HISTORY.de.md", "tools/release_guide.md", "tools/release_guide.de.md"):
+        assert re.search(rf"^ +{re.escape(name)}$", checkout, re.M), name
+        assert f"../{name}" in script and os.path.isfile(os.path.join(ROOT, *name.split("/"))), name
+    notes = script[script.index("printf 'Fog Scout %s"):script.index("} > notes.md")]
+    order = [notes.index(s) for s in ("## What is new", "SHA-256 of", "Run anyway", "cat ../tools/release_guide.md",
+                                      "# Deutsch", "## Neu\\n", "Trotzdem", "cat ../tools/release_guide.de.md")]
+    assert order == sorted(order)
 
 
 def test_the_download_is_held_and_checked_again_while_windows_asks(update_folder):

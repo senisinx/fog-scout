@@ -1731,8 +1731,8 @@ T = {
         'Copia giornaliera di rounds.jsonl e official.jsonl in {folder}/ (solo se ci sono modifiche, le ultime {n} copie per file; una in più prima di «Elimina tutti i round»): {state}',
     'Verstanden':
         'Ho capito',
-    'Aus HISTORY.md (Deutsch), die neuesten zuerst.':
-        'Da HISTORY.md (in tedesco), i più recenti per primi.',
+    'Aus HISTORY.de.md, die neuesten zuerst.':
+        'Da HISTORY.md (in inglese), i più recenti per primi.',
     'Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.':
         'Nasconde la scheda «Novità dalla …» fino alla prossima nuova versione.',
     'Offizielle Match-Daten':

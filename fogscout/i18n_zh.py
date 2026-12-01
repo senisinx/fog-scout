@@ -1731,8 +1731,8 @@ T = {
         '每天将 rounds.jsonl 和 official.jsonl 复制到 {folder}/（仅在有更改时，每个文件保留最近 {n} 份副本；“删除所有对局”前会再复制一份）：{state}',
     'Verstanden':
         '知道了',
-    'Aus HISTORY.md (Deutsch), die neuesten zuerst.':
-        '来自 HISTORY.md（德语），最新的在前。',
+    'Aus HISTORY.de.md, die neuesten zuerst.':
+        '来自 HISTORY.md（英语），最新的在前。',
     'Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.':
         '隐藏“…以来的新内容”卡片，直到下一个新版本发布。',
     'Offizielle Match-Daten':

@@ -1,4 +1,5 @@
-"""1.33.4: the notes of a GitHub release from HISTORY.md (.github/workflows/build.yml, job ``release``).
+"""1.33.4: the notes of a GitHub release from HISTORY.md (English) or HISTORY.de.md
+(.github/workflows/build.yml, job ``release``).
 
     python tools/release_notes.py HISTORY.md <version> [<previous version>]
 

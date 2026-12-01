@@ -1731,8 +1731,8 @@ T = {
         'rounds.jsonl과 official.jsonl을 매일 {folder}/에 복사합니다(변경이 있을 때만, 파일마다 최근 사본 {n}개, ‘모든 라운드 삭제’ 전에 하나 더): {state}',
     'Verstanden':
         '확인',
-    'Aus HISTORY.md (Deutsch), die neuesten zuerst.':
-        'HISTORY.md(독일어)에서, 최신순.',
+    'Aus HISTORY.de.md, die neuesten zuerst.':
+        'HISTORY.md(영어)에서, 최신순.',
     'Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.':
         '다음 새 버전이 나올 때까지 ‘… 이후 새로운 기능’ 카드를 숨깁니다.',
     'Offizielle Match-Daten':

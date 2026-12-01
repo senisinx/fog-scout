@@ -198,16 +198,18 @@ jobs:
       id-token: write      # only for the build-provenance attestation
       attestations: write
     steps:
-      # 1.33.4: HISTORY.md for the notes – only these files, no token left in the checkout
+      # 1.33.4: the version history for the notes (English and German) – only these files, no token left in the checkout
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           persist-credentials: false
           sparse-checkout: |
             HISTORY.md
+            HISTORY.de.md
             fogscout/__init__.py
             fogscout/whatsnew.py
             tools/release_notes.py
             tools/release_guide.md
+            tools/release_guide.de.md
             tools/release_downloads.py
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7.0.0
@@ -251,14 +253,20 @@ jobs:
           sha256sum "$setup" | awk '{print $1 "  " $2}' > "$setup.sha256"
           sum=$(cut -d' ' -f1 "$setup.sha256")
           news=$(python3 ../tools/release_notes.py ../HISTORY.md "$version" "$prev")
+          neu=$(python3 ../tools/release_notes.py ../HISTORY.de.md "$version" "$prev")
           {
             printf 'Fog Scout %s (Build %s), Commit %s\n\n' "$version" "$SHOWN" "$GITHUB_SHA"
-            if [ -n "$news" ]; then printf '## Neu\n\n%s\n\n' "$news"; fi
-            printf 'SHA-256 von %s: %s\n\n' "$setup" "$sum"
-            printf 'Downloads früherer Builds (Setup): %s – je Build in downloads.json\n\n' "$total"
-            printf 'Nicht signiert: Windows SmartScreen fragt beim ersten Start (Weitere Informationen → Trotzdem ausführen). Alle Versionen: [HISTORY.md](https://github.com/%s/blob/%s/HISTORY.md)\n\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA"
-            # 1.46.7 (Saru: "Anleitung auf english und deutsch"): install/update guide in both languages
+            if [ -n "$news" ]; then printf '## What is new\n\n%s\n\n' "$news"; fi
+            printf 'SHA-256 of %s: %s\n\n' "$setup" "$sum"
+            printf 'Downloads of earlier builds (setup): %s – per build in downloads.json\n\n' "$total"
+            printf 'Not signed: Windows SmartScreen asks at the first start (More info → Run anyway). All versions: [HISTORY.md](https://github.com/%s/blob/%s/HISTORY.md)\n\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA"
+            # 1.46.7 (Saru: "Anleitung auf english und deutsch"): install/update guide in both languages;
+            # 1.57.115: everything in English first, then everything in German
             cat ../tools/release_guide.md
+            printf '\n---\n\n# Deutsch\n\n'
+            if [ -n "$neu" ]; then printf '## Neu\n\n%s\n\n' "$neu"; fi
+            printf 'Nicht signiert: Windows SmartScreen fragt beim ersten Start (Weitere Informationen → Trotzdem ausführen). Alle Versionen: [HISTORY.de.md](https://github.com/%s/blob/%s/HISTORY.de.md)\n\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA"
+            cat ../tools/release_guide.de.md
           } > notes.md
           gh release create "$TAG" "$setup" "$setup.sha256" downloads.json --target "$GITHUB_SHA" \
             --title "Fog Scout $version (Build $SHOWN)" --notes-file notes.md --latest
