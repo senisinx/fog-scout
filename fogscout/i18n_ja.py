@@ -6643,4 +6643,28 @@ T = {
         "ロビー/メニューのシーン",
     "Szene im Match":
         "試合中のシーン",
+    "Gewürfelt – {text}":
+        "シャッフル結果 – {text}",
+    "Killer würfeln":
+        "キラーをシャッフル",
+    "Killer-Perks":
+        "キラーパーク",
+    "Killer-Perks würfeln":
+        "キラーパークをシャッフル",
+    "Killer-Runde: noch {n} von {total} – jeder kommt einmal dran, dann beginnt sie neu.":
+        "キラー一巡：残り {n}/{total}。全員が 1 回ずつ出たら最初からです。",
+    "Noch nichts gewürfelt.":
+        "まだシャッフルしていません。",
+    "Survivor-Perks":
+        "サバイバーパーク",
+    "Survivor-Perks würfeln":
+        "サバイバーパークをシャッフル",
+    "Wählt zufällig einen Killer – keiner kommt zweimal, bevor alle einmal dran waren. Nur eine Anzeige, im Spiel wird nichts gewählt.":
+        "ランダムにキラーを選びます。全員が出るまで同じキラーは出ません。表示だけで、ゲーム内では何も選びません。",
+    "Wählt zufällig vier Killer-Perks aus allen Perks des Spiels.":
+        "ゲームの全パークからキラーパークを 4 つランダムに選びます。",
+    "Wählt zufällig vier Survivor-Perks aus allen Perks des Spiels.":
+        "ゲームの全パークからサバイバーパークを 4 つランダムに選びます。",
+    "Würfeln":
+        "シャッフル",
 }

@@ -229,6 +229,7 @@ DEFAULTS = {
     "rec_tail_s": 5,                    # 1.4.1: seconds recorded after the detected end (result screen)
     "rec_buffer_auto": True,            # 1.4.1: start/stop OBS's replay buffer with DBD
     "rec_obs_start": False,             # 1.8.47: start OBS when DBD starts (OBS stays open afterwards)
+    "shuffle_used": [],                 # 1.57.120: the Killers the shuffle drew in the running round of its roulette
     "rec_scenes": False,                # 1.57.119: OBS's scene follows the game between the two scenes named here
     "rec_scene_lobby": "",
     "rec_scene_match": "",

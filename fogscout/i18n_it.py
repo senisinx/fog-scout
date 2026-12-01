@@ -6643,4 +6643,28 @@ T = {
         "Scena lobby/menu",
     "Szene im Match":
         "Scena in partita",
+    "Gewürfelt – {text}":
+        "Estratto – {text}",
+    "Killer würfeln":
+        "Estrai killer",
+    "Killer-Perks":
+        "Competenze killer",
+    "Killer-Perks würfeln":
+        "Estrai competenze killer",
+    "Killer-Runde: noch {n} von {total} – jeder kommt einmal dran, dann beginnt sie neu.":
+        "Giro dei killer: ne restano {n} su {total} – ognuno esce una volta, poi si ricomincia.",
+    "Noch nichts gewürfelt.":
+        "Ancora nessuna estrazione.",
+    "Survivor-Perks":
+        "Competenze sopravvissuto",
+    "Survivor-Perks würfeln":
+        "Estrai competenze sopravvissuto",
+    "Wählt zufällig einen Killer – keiner kommt zweimal, bevor alle einmal dran waren. Nur eine Anzeige, im Spiel wird nichts gewählt.":
+        "Sceglie un killer a caso – nessuno esce due volte prima che siano usciti tutti. Solo un'indicazione, nel gioco non viene scelto nulla.",
+    "Wählt zufällig vier Killer-Perks aus allen Perks des Spiels.":
+        "Sceglie a caso quattro competenze killer tra tutte quelle del gioco.",
+    "Wählt zufällig vier Survivor-Perks aus allen Perks des Spiels.":
+        "Sceglie a caso quattro competenze sopravvissuto tra tutte quelle del gioco.",
+    "Würfeln":
+        "Estrazione",
 }

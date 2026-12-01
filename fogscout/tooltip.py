@@ -346,6 +346,13 @@ TIPS = {
     "Aufnahmeordner wählen …": "Ordner, in den OBS die Runden legt – z. B. auf der externen Platte. Gemerkt wird das "
                                "Laufwerk, nicht der Buchstabe: bekommt die Platte einen anderen, findet das "
                                "Programm den Ordner trotzdem.",
+    "Killer würfeln":
+        "Wählt zufällig einen Killer – keiner kommt zweimal, bevor alle einmal dran waren. Nur eine Anzeige, im "
+        "Spiel wird nichts gewählt.",
+    "Killer-Perks würfeln":
+        "Wählt zufällig vier Killer-Perks aus allen Perks des Spiels.",
+    "Survivor-Perks würfeln":
+        "Wählt zufällig vier Survivor-Perks aus allen Perks des Spiels.",
     "OBS-Szene mit dem Spiel wechseln":
         "Schaltet OBS beim Matchbeginn auf deine Match-Szene und danach zurück auf die Lobby-Szene – nur zwischen "
         "den beiden Szenen, die du hier nennst.",

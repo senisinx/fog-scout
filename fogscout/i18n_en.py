@@ -5093,4 +5093,28 @@ EN = {
         "Scene lobby/menu",
     "Szene im Match":
         "Scene in the match",
+    "Gewürfelt – {text}":
+        "Shuffled – {text}",
+    "Killer würfeln":
+        "Shuffle killer",
+    "Killer-Perks":
+        "Killer perks",
+    "Killer-Perks würfeln":
+        "Shuffle killer perks",
+    "Killer-Runde: noch {n} von {total} – jeder kommt einmal dran, dann beginnt sie neu.":
+        "Killer round: {n} of {total} left – each has one turn, then it starts over.",
+    "Noch nichts gewürfelt.":
+        "Nothing shuffled yet.",
+    "Survivor-Perks":
+        "Survivor perks",
+    "Survivor-Perks würfeln":
+        "Shuffle survivor perks",
+    "Wählt zufällig einen Killer – keiner kommt zweimal, bevor alle einmal dran waren. Nur eine Anzeige, im Spiel wird nichts gewählt.":
+        "Picks a random killer – none comes twice before all had their turn. Only shown here, nothing is chosen in the game.",
+    "Wählt zufällig vier Killer-Perks aus allen Perks des Spiels.":
+        "Picks four random killer perks from all perks of the game.",
+    "Wählt zufällig vier Survivor-Perks aus allen Perks des Spiels.":
+        "Picks four random survivor perks from all perks of the game.",
+    "Würfeln":
+        "Shuffle",
 }

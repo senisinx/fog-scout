@@ -6643,4 +6643,28 @@ T = {
         "大厅/菜单场景",
     "Szene im Match":
         "对局中场景",
+    "Gewürfelt – {text}":
+        "随机结果 – {text}",
+    "Killer würfeln":
+        "随机杀手",
+    "Killer-Perks":
+        "杀手技能",
+    "Killer-Perks würfeln":
+        "随机杀手技能",
+    "Killer-Runde: noch {n} von {total} – jeder kommt einmal dran, dann beginnt sie neu.":
+        "杀手轮次：还剩 {n}/{total}——每个各出一次，然后重新开始。",
+    "Noch nichts gewürfelt.":
+        "尚未随机。",
+    "Survivor-Perks":
+        "幸存者技能",
+    "Survivor-Perks würfeln":
+        "随机幸存者技能",
+    "Wählt zufällig einen Killer – keiner kommt zweimal, bevor alle einmal dran waren. Nur eine Anzeige, im Spiel wird nichts gewählt.":
+        "随机选一个杀手——全部出过之前不会重复。仅在此显示，不会在游戏中选择任何东西。",
+    "Wählt zufällig vier Killer-Perks aus allen Perks des Spiels.":
+        "从游戏的全部技能中随机选四个杀手技能。",
+    "Wählt zufällig vier Survivor-Perks aus allen Perks des Spiels.":
+        "从游戏的全部技能中随机选四个幸存者技能。",
+    "Würfeln":
+        "随机",
 }
