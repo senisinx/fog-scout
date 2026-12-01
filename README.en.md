@@ -1,5 +1,7 @@
 # Fog Scout
 
+**Dead by Daylight clock callout overlay for Windows:** detects the map when the match starts and shows the [Hens333](https://hens333.com/callouts/) callout map (1–12). No Overwolf, no account. [fogforge.app/scout](https://fogforge.app/scout/)
+
 *[Deutsche Fassung: README.md](README.md)*
 
 **Contents:** [Installation](#installation-once) · [Usage](#usage) · [Choosing the server region](#choosing-the-server-region-like-make-your-choice) · [How detection works](#how-detection-works) · [Own / new maps](#own--new-maps) · [When something does not work](#when-something-does-not-work) · [Rules / fair play](#rules--fair-play) · [Structure](#structure)
