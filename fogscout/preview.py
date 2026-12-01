@@ -151,7 +151,7 @@ def music_rows(now: media.NowPlaying, wall: float):
 
 def layers(gw: int, gh: int, o: dict, hud_side: str, hud_rows: list, hud_own, map_pic, caption: str,
            info: dict, height_frac: float, music=None, today=None, editing: bool = False, accent=None,
-           upnext=None, fits=None, inputs=None, loadouts=None, charts=None, hud_pic=None):
+           upnext=None, fits=None, inputs=None, loadouts=None, charts=None, hud_pic=None, timers=None):
     """[(name, picture, x, y)] in screen pixels, bottom to top, + the map's (x, y, w, h) for clicks.
     ``o`` = settings["overlay"], ``hud_side`` = settings["sysinfo"] ("" for none), ``info`` = timer/server/ping/
     record lines, ``music`` = (rows, cover) or None, ``today`` = rows of "today" (its own card, 1.2.6) or None,
@@ -160,6 +160,7 @@ def layers(gw: int, gh: int, o: dict, hud_side: str, hud_rows: list, hud_own, ma
     ``hud_pic`` = (``f(height, min width)`` -> the system values as a picture, cache key) for a sysview view
     (1.57.75) or None = the text rows,
     ``charts`` = ``f(game height, room)`` -> the charts' card (1.57.73, app_charts.picture with made-up values) or None,
+    ``timers`` = the same for the countdowns' card (1.57.116, app_timers.picture) or None,
     ``upnext`` = (label, items) of the Spotify queue on the music card (1.8) or None, ``fits`` (1.8.24): a dict
     that gets {element: shown size / asked size} – "map", "text", "hud", "today", "music"."""
     fits = {} if fits is None else fits
@@ -174,6 +175,7 @@ def layers(gw: int, gh: int, o: dict, hud_side: str, hud_rows: list, hud_own, ma
         today = today if o.get("today_pos", "below") == "custom" else None
         music = music if o.get("media_pos", "below") == "custom" else None
         charts = charts if o.get("charts_pos", "under_music") == "custom" else None
+        timers = timers if o.get("timers_pos", "under_today") == "custom" else None
     style = o.get("style", "classic") if o.get("style", "classic") in skin.STYLES else "classic"   # 1.3
     modern = style != "classic"
     game = (0, 0, gw, gh)
@@ -234,6 +236,9 @@ def layers(gw: int, gh: int, o: dict, hud_side: str, hud_rows: list, hud_own, ma
         if charts is not None:                              # 1.57.73: like App._charts_card
             cspot = o.get("charts_pos", "under_music")
             cards["charts"] = (charts(gh, avail if cspot != "custom" else gw / 3), cspot, o.get("charts_xy"))
+        if timers is not None:                              # 1.57.116: like App._timers_card
+            tspot = o.get("timers_pos", "under_today")
+            cards["timers"] = (timers(gh, avail if tspot != "custom" else gw / 3), tspot, o.get("timers_xy"))
         return hud, cards
 
     def place_all(hud, cards):
@@ -380,7 +385,7 @@ def layers(gw: int, gh: int, o: dict, hud_side: str, hud_rows: list, hud_own, ma
             out.append(("loadouts",) + tuple(at))
     # 1.8.25: like App._el_resolve – nothing on the map, on another element or on a keep-out area (Discord)
     names = {n: i for i, (n, *_r) in enumerate(out)}
-    order = [n for n in ("hud", "text", "today", "music", "charts", "inputs", "loadouts") if n in names]
+    order = [n for n in ("hud", "text", "today", "music", "charts", "timers", "inputs", "loadouts") if n in names]
     boxes = [(n, (out[names[n]][2], out[names[n]][3], out[names[n]][1].width, out[names[n]][1].height))
              for n in order]
     own = layout.own_places(o, hud_side)                    # 1.45: put there by hand – they stay

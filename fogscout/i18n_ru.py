@@ -6555,4 +6555,40 @@ T = {
         "Захват завершён ({reason}).",
     "Spielserver-Anzeige startet in {s} s neu (Versuch {n} von {total}).":
         "Отображение игрового сервера перезапустится через {s} с (попытка {n} из {total}).",
+    "Timer":
+        "Таймеры",
+    "TIMER":
+        "ТАЙМЕР",
+    "Timer {n}":
+        "Таймер {n}",
+    "Countdowns per Hotkey":
+        "Обратный отсчёт по горячей клавише",
+    "Dunkle Fläche hinter den Timern":
+        "Тёмная подложка за таймерами",
+    "Eine halb durchsichtige dunkle Fläche mit runden Ecken hinter den Timern.":
+        "Полупрозрачная тёмная подложка со скруглёнными углами за таймерами.",
+    "Eigener Timer":
+        "Свой таймер",
+    "Sekunden":
+        "Секунды",
+    "Timer 1 starten":
+        "Запустить таймер 1",
+    "Timer 2 starten":
+        "Запустить таймер 2",
+    "Timer 3 starten":
+        "Запустить таймер 3",
+    "Timer 4 starten":
+        "Запустить таймер 4",
+    "Timer zurücksetzen":
+        "Сбросить таймеры",
+    "Ton, wenn ein Timer abgelaufen ist":
+        "Звук, когда таймер истёк",
+    "Spielt den Windows-Hinweiston, sobald ein Timer bei 0:00 ankommt – nur auf diesem PC, nichts geht ans Spiel.":
+        "Воспроизводит звук уведомления Windows, как только таймер дойдёт до 0:00, – только на этом ПК, в игру ничего не передаётся.",
+    "UNHOOK":
+        "СНЯТИЕ",
+    "Unhook-Schutz (alle Survivor)":
+        "Защита после снятия с крюка (все выжившие)",
+    "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Nichts wird aus dem Spiel gelesen.":
+        "Каждый таймер запускается своей горячей клавишей (Настройки → Горячие клавиши → Таймеры), повторное нажатие запускает его заново. Время взято для высшего уровня по Dead by Daylight Wiki. Из игры ничего не считывается.",
 }

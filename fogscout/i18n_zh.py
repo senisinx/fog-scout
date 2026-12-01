@@ -6555,4 +6555,40 @@ T = {
         "捕获已结束（{reason}）。",
     "Spielserver-Anzeige startet in {s} s neu (Versuch {n} von {total}).":
         "游戏服务器显示将在 {s} 秒后重新启动（第 {n} 次，共 {total} 次）。",
+    "Timer":
+        "计时器",
+    "TIMER":
+        "计时器",
+    "Timer {n}":
+        "计时器 {n}",
+    "Countdowns per Hotkey":
+        "按热键倒计时",
+    "Dunkle Fläche hinter den Timern":
+        "计时器后的深色背景",
+    "Eine halb durchsichtige dunkle Fläche mit runden Ecken hinter den Timern.":
+        "计时器后面一块圆角的半透明深色背景。",
+    "Eigener Timer":
+        "自定义计时器",
+    "Sekunden":
+        "秒",
+    "Timer 1 starten":
+        "启动计时器 1",
+    "Timer 2 starten":
+        "启动计时器 2",
+    "Timer 3 starten":
+        "启动计时器 3",
+    "Timer 4 starten":
+        "启动计时器 4",
+    "Timer zurücksetzen":
+        "重置计时器",
+    "Ton, wenn ein Timer abgelaufen ist":
+        "计时器结束时播放提示音",
+    "Spielt den Windows-Hinweiston, sobald ein Timer bei 0:00 ankommt – nur auf diesem PC, nichts geht ans Spiel.":
+        "计时器到 0:00 时播放 Windows 提示音——仅在本机，不向游戏发送任何内容。",
+    "UNHOOK":
+        "解救",
+    "Unhook-Schutz (alle Survivor)":
+        "解救保护（所有幸存者）",
+    "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Nichts wird aus dem Spiel gelesen.":
+        "每个计时器用自己的热键启动（设置 → 热键 → 计时器），再按一次会重新开始。时长为 Dead by Daylight Wiki 中最高等级的数值。不会从游戏读取任何内容。",
 }

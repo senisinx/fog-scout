@@ -84,10 +84,11 @@ class Chart:
     ticks: tuple = ()
     labels: tuple = ()
     value: str = "–"
+    name: str = ""              # a title of its own (the countdowns of timers.py), else the catalogue's
 
     @property
     def title(self) -> str:
-        return _(dict((c[0], c[1]) for c in CATALOGUE)[self.id])
+        return self.name or _(dict((c[0], c[1]) for c in CATALOGUE)[self.id])
 
 
 # ------------------------------------------------------------------ series

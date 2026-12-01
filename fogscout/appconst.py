@@ -45,7 +45,8 @@ OPACITY_KEYS = {"hud": "hud_opacity", "today": "today_opacity", "music": "media_
                 "text": "info_opacity",      # 1.8.24: the lines as their own element
                 "inputs": "inputs_opacity",  # 1.39: the input card
                 "loadouts": "loadouts_opacity",  # 1.57: the other survivors' loadouts
-                "charts": "charts_opacity"}      # 1.57.73: the charts
+                "charts": "charts_opacity",      # 1.57.73: the charts
+                "timers": "timers_opacity"}      # 1.57.116: the countdowns
 
 # from app_sysinfo
 MEDIA_STYLES = [("big", N_("Gross – Cover oben, Titel darunter")), ("compact", N_("Kompakt – Cover links"))]
@@ -59,7 +60,8 @@ SELECTABLE = (("map", N_("Karte")), ("text", N_("Infos und Schrift (Name, Timer,
               ("hud", N_("Systemwerte")), ("today", N_("Heute")), ("music", N_("Musik")),
               ("inputs", N_("Eingaben")),                                                     # 1.39
               ("loadouts", N_("Loadouts")),                                                   # 1.57
-              ("charts", N_("Diagramme")))                                                    # 1.57.73
+              ("charts", N_("Diagramme")),                                                    # 1.57.73
+              ("timers", N_("Timer")))                                                        # 1.57.116
 
 # from app_inputs (1.39): the input card's place and device
 INPUT_SPOTS = [("bottom_left", N_("Links unten im Balken")), ("bottom_right", N_("Rechts unten im Balken")),
@@ -72,6 +74,11 @@ CHART_SPOTS = [("under_music", N_("Unter der Musik")), ("under_today", N_("Unter
 CHART_LOOKS = [("classic", N_("Klassisch")), ("map", N_("Kartentisch")), ("glass", N_("Glas")),   # 1.57.74
                ("line", N_("Linie"))]
 CHART_DENSITIES = [("normal", N_("Normal (Diagramm unter dem Titel)")), ("dense", N_("Kompakt (eine Zeile je Diagramm)"))]
+# from app_timers (1.57.116): the countdowns' place – stacked like the charts
+TIMER_SPOTS = [("under_today", N_("Unter „Heute“")), ("under_music", N_("Unter der Musik")),
+               ("below", N_("Unter den Systemwerten")),
+               ("bottom_right", N_("Rechts unten im Balken")), ("bottom_left", N_("Links unten im Balken")),
+               ("custom", N_("Eigene Position (mit der Maus verschieben)"))]
 # from app_loadouts (1.57): the loadouts' place
 LOADOUT_SPOTS = [("hud", N_("Neben der Survivor-Liste")), ("name", N_("Unter dem Namen")),
                  ("custom", N_("Eigene Position (mit der Maus verschieben)"))]
@@ -105,4 +112,7 @@ HOTKEY_LABELS = [("toggle_overlay", N_("Karte ein/aus")), ("next_variant", N_("L
                  ("edit_position", N_("Mit Maus verschieben")), ("rotate_map", N_("Karte drehen")),
                  ("next_floor", N_("Etage wechseln")), ("reject_map", N_("Falsch erkannt")),
                  ("mark_clip", N_("Clip-Marke setzen")), ("record_toggle", N_("Aufnahme starten/stoppen")),
-                 ("record_pause", N_("Aufnahme pausieren/weiter"))]                      # 1.15
+                 ("record_pause", N_("Aufnahme pausieren/weiter")),                      # 1.15
+                 ("timer_1", N_("Timer 1 starten")), ("timer_2", N_("Timer 2 starten")),   # 1.57.116
+                 ("timer_3", N_("Timer 3 starten")), ("timer_4", N_("Timer 4 starten")),
+                 ("timer_clear", N_("Timer zurücksetzen"))]

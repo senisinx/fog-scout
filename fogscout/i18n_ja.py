@@ -6555,4 +6555,40 @@ T = {
         "キャプチャが終了しました（{reason}）。",
     "Spielserver-Anzeige startet in {s} s neu (Versuch {n} von {total}).":
         "ゲームサーバー表示を {s} 秒後に再開します（{total} 回中 {n} 回目）。",
+    "Timer":
+        "タイマー",
+    "TIMER":
+        "タイマー",
+    "Timer {n}":
+        "タイマー {n}",
+    "Countdowns per Hotkey":
+        "ホットキーでカウントダウン",
+    "Dunkle Fläche hinter den Timern":
+        "タイマーの後ろに暗い背景",
+    "Eine halb durchsichtige dunkle Fläche mit runden Ecken hinter den Timern.":
+        "タイマーの後ろに角の丸い半透明の暗い背景を表示します。",
+    "Eigener Timer":
+        "独自タイマー",
+    "Sekunden":
+        "秒",
+    "Timer 1 starten":
+        "タイマー 1 を開始",
+    "Timer 2 starten":
+        "タイマー 2 を開始",
+    "Timer 3 starten":
+        "タイマー 3 を開始",
+    "Timer 4 starten":
+        "タイマー 4 を開始",
+    "Timer zurücksetzen":
+        "タイマーをリセット",
+    "Ton, wenn ein Timer abgelaufen ist":
+        "タイマー終了時に音を鳴らす",
+    "Spielt den Windows-Hinweiston, sobald ein Timer bei 0:00 ankommt – nur auf diesem PC, nichts geht ans Spiel.":
+        "タイマーが 0:00 になるとすぐに Windows の通知音を鳴らします。この PC だけで、ゲームには何も送りません。",
+    "UNHOOK":
+        "フック救助",
+    "Unhook-Schutz (alle Survivor)":
+        "フック救助後の保護（全サバイバー）",
+    "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Nichts wird aus dem Spiel gelesen.":
+        "各タイマーは専用のホットキーで開始します（設定 → ホットキー → タイマー）。もう一度押すと最初からやり直します。時間は Dead by Daylight Wiki の最高ティアの値です。ゲームからは何も読み取りません。",
 }

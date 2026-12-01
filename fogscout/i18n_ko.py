@@ -6555,4 +6555,40 @@ T = {
         "캡처가 종료되었습니다 ({reason}).",
     "Spielserver-Anzeige startet in {s} s neu (Versuch {n} von {total}).":
         "게임 서버 표시를 {s}초 후 다시 시작합니다 ({total}번 중 {n}번째 시도).",
+    "Timer":
+        "타이머",
+    "TIMER":
+        "타이머",
+    "Timer {n}":
+        "타이머 {n}",
+    "Countdowns per Hotkey":
+        "단축키로 카운트다운",
+    "Dunkle Fläche hinter den Timern":
+        "타이머 뒤 어두운 배경",
+    "Eine halb durchsichtige dunkle Fläche mit runden Ecken hinter den Timern.":
+        "타이머 뒤에 모서리가 둥근 반투명 어두운 배경을 표시합니다.",
+    "Eigener Timer":
+        "사용자 타이머",
+    "Sekunden":
+        "초",
+    "Timer 1 starten":
+        "타이머 1 시작",
+    "Timer 2 starten":
+        "타이머 2 시작",
+    "Timer 3 starten":
+        "타이머 3 시작",
+    "Timer 4 starten":
+        "타이머 4 시작",
+    "Timer zurücksetzen":
+        "타이머 초기화",
+    "Ton, wenn ein Timer abgelaufen ist":
+        "타이머가 끝나면 소리 내기",
+    "Spielt den Windows-Hinweiston, sobald ein Timer bei 0:00 ankommt – nur auf diesem PC, nichts geht ans Spiel.":
+        "타이머가 0:00이 되면 바로 Windows 알림음을 재생합니다. 이 PC에서만 재생되며 게임에는 아무것도 보내지 않습니다.",
+    "UNHOOK":
+        "언훅",
+    "Unhook-Schutz (alle Survivor)":
+        "언훅 보호 (모든 생존자)",
+    "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Nichts wird aus dem Spiel gelesen.":
+        "각 타이머는 자신의 단축키로 시작합니다(설정 → 단축키 → 타이머). 다시 누르면 처음부터 다시 시작합니다. 시간은 Dead by Daylight Wiki 기준 최고 티어 값입니다. 게임에서는 아무것도 읽지 않습니다.",
 }

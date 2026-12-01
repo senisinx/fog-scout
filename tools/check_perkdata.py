@@ -186,6 +186,7 @@ def used(data: dict) -> dict:
     add("addon", (n for k in ("killer_addon_lists", "item_addon_lists")
                   for names in data.get(k, {}).values() for n in names), False)
     add("killer", (e["name"] for e in data.get("killers", ())), True)
+    add("perk", (e["perk"] for e in data.get("timers", ()) if e.get("perk")), True)   # the overlay's countdowns
     return out
 
 
