@@ -748,3 +748,20 @@ def test_a_line_no_reader_can_take_is_kept_aside_and_never_deleted_by_a_correcti
     h.set_balance(p, t0, 7)                                            # nothing odd left: nothing added again
     with open(p + h.REJECTED, encoding="utf-8") as fh:
         assert fh.read().splitlines() == [broken]
+
+
+def test_the_chases_of_a_round_round_trip_and_broken_ones_are_dropped(tmp_path):
+    """1.57.117: the 1v1 chases timed by hotkey – [side, seconds]; a line without them, or with broken ones, loads."""
+    p = str(tmp_path / h.FILE)
+    r = rnd("Coal Tower", 600, 1.0)
+    r.chases = [[0, 41.5], [1, 48.3]]
+    h.append(p, r)
+    with open(p, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"t": 2.0, "seconds": 300, "map_id": "x", "chases": [[2, 5], [0, -1], [True, 3],
+                                                                                 [0, "7"], [1, 12.0], "x"]}) + "\n")
+        fh.write(json.dumps({"t": 3.0, "seconds": 300, "map_id": "y", "chases": "nope"}) + "\n")
+    got = h.load(p)
+    assert [g.chases for g in got] == [[[0, 41.5], [1, 48.3]], [[1, 12.0]], None]
+    s = h.chase_summary(got)
+    assert s == {"count": 1, "avg": 41.5, "longest": 41.5}
+    assert h.chase_summary(got, side=1)["count"] == 2 and h.chase_summary([])["count"] == 0

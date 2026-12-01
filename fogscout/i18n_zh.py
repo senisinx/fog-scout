@@ -6591,4 +6591,24 @@ T = {
         "解救保护（所有幸存者）",
     "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Nichts wird aus dem Spiel gelesen.":
         "每个计时器用自己的热键启动（设置 → 热键 → 计时器），再按一次会重新开始。时长为 Dead by Daylight Wiki 中最高等级的数值。不会从游戏读取任何内容。",
+    "1v1-Chase-Uhr in der Karte":
+        "卡片中显示 1v1 追逐计时",
+    "Chase starten/stoppen":
+        "开始/停止追逐计时",
+    "Chase zurücksetzen":
+        "重置追逐计时",
+    "Chase: andere Seite":
+        "追逐：换另一方",
+    "GEGNER":
+        "对手",
+    "ICH":
+        "我",
+    "Zeigt unter den Timern zwei Zeilen für ein 1v1: deine Chase-Zeit und die des Gegners, gestartet und gestoppt per Hotkey.":
+        "在计时器下方显示 1v1 的两行：你的追逐时间和对手的，用热键开始和停止。",
+    "Zwei Zeilen: deine Zeit und die des Gegners. „Chase starten/stoppen“ misst die Seite mit ▶, „Chase: andere Seite“ gibt die Uhr weiter. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
+        "两行：你的时间和对手的时间。“开始/停止追逐计时”计时带 ▶ 的一方，“追逐：换另一方”把计时交给对方。绿色 = 比对手久，橙色 = 最多短 10 秒，红色 = 更短。停止的追逐计入本局（统计“平均追逐”）。",
+    "{n} Chases · längste {time}":
+        "{n} 次追逐 · 最长 {time}",
+    "Ø Chase":
+        "平均追逐",
 }

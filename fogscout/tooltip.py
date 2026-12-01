@@ -138,6 +138,9 @@ TIPS = {
         "Eine halb durchsichtige dunkle Fläche mit runden Ecken hinter den Timern.",
     "Ton, wenn ein Timer abgelaufen ist":
         "Spielt den Windows-Hinweiston, sobald ein Timer bei 0:00 ankommt – nur auf diesem PC, nichts geht ans Spiel.",
+    "1v1-Chase-Uhr in der Karte":
+        "Zeigt unter den Timern zwei Zeilen für ein 1v1: deine Chase-Zeit und die des Gegners, gestartet und gestoppt "
+        "per Hotkey.",
     "Ping-Verlauf der Runde":
         "Der Ping zur Region des Spielservers während der Runde – braucht die Anzeige des Spielservers.",
     "Punkte dieser Runde je Kategorie":

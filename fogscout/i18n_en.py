@@ -5039,4 +5039,24 @@ EN = {
         "Unhook protection (every Survivor)",
     "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Nichts wird aus dem Spiel gelesen.":
         "Each timer starts with its hotkey (Settings → Hotkeys → Timers); pressing it again starts it over. The times are those of the highest tier according to the Dead by Daylight Wiki. Nothing is read from the game.",
+    "1v1-Chase-Uhr in der Karte":
+        "1v1 chase clock in the card",
+    "Chase starten/stoppen":
+        "Start/stop chase",
+    "Chase zurücksetzen":
+        "Reset chase",
+    "Chase: andere Seite":
+        "Chase: other side",
+    "GEGNER":
+        "OPPONENT",
+    "ICH":
+        "ME",
+    "Zeigt unter den Timern zwei Zeilen für ein 1v1: deine Chase-Zeit und die des Gegners, gestartet und gestoppt per Hotkey.":
+        "Shows two rows for a 1v1 below the timers: your chase time and your opponent's, started and stopped by hotkey.",
+    "Zwei Zeilen: deine Zeit und die des Gegners. „Chase starten/stoppen“ misst die Seite mit ▶, „Chase: andere Seite“ gibt die Uhr weiter. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
+        "Two rows: your time and your opponent's. \"Start/stop chase\" times the side marked ▶, \"Chase: other side\" hands the clock over. Green = longer than the opponent, orange = at most 10 s below, red = further below. Stopped chases count for the round (statistics \"Avg chase\").",
+    "{n} Chases · längste {time}":
+        "{n} chases · longest {time}",
+    "Ø Chase":
+        "Avg chase",
 }

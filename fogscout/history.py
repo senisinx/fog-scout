@@ -71,6 +71,7 @@ class Round:
     load: float | None = None       # seconds from the lobby found to the end of the loading screen (None: not seen)
     est: float | None = None        # DBD's queue estimate ("EST.") when the search began, seconds (None: not read)
     score: dict | None = None       # 1.57.56: points per category counted from the score events ({category: points})
+    chases: list | None = None      # 1.57.117: the 1v1 chases timed by hotkey, [[side, seconds]] (0 = own, 1 = opponent)
 
 
 _FIELDS = tuple(f.name for f in fields(Round))
@@ -374,7 +375,8 @@ def _round_line(line: str):
                  custom=bool(d.get("custom")), farming=bool(d.get("farming")),
                  ping=_num(d.get("ping"), 0.0, MAX_PING),
                  killer=str(d.get("killer") or ""), sys=_sys(d.get("sys")), **_stalls(d),
-                 balance=_balance(d.get("balance")), score=_score(d.get("score")), **_extra(d))
+                 balance=_balance(d.get("balance")), score=_score(d.get("score")), chases=_chases(d.get("chases")),
+                 **_extra(d))
 
 
 SCORE_MAX = 100_000           # 1.57.56: a category's points in a round – the cap is 10 000; anything above is broken
@@ -387,6 +389,22 @@ def _score(v) -> dict | None:
     from .scoreevents import CATEGORIES
     out = {k: n for k, n in v.items() if k in CATEGORIES and isinstance(n, int) and not isinstance(n, bool)
            and 0 <= n <= SCORE_MAX}
+    return out or None
+
+
+MAX_CHASES = 50               # 1.57.117: chases kept per round – more is a broken line
+
+
+def _chases(v) -> list | None:
+    """1.57.117: the stored 1v1 chases – pairs [side 0/1, seconds 0..MAX_SECONDS], at most MAX_CHASES; else None."""
+    if not isinstance(v, list):
+        return None
+    out = []
+    for e in v[:MAX_CHASES]:
+        if isinstance(e, (list, tuple)) and len(e) == 2 and e[0] in (0, 1) and not isinstance(e[0], bool):
+            s = _num(e[1], 0.0, MAX_SECONDS)
+            if s is not None:
+                out.append([int(e[0]), s])
     return out or None
 
 
@@ -427,6 +445,12 @@ def clear(path: str) -> None:
 def summary(rounds) -> dict:
     total = sum(r.seconds for r in rounds)
     return {"count": len(rounds), "total": total, "avg": total / len(rounds) if rounds else 0.0}
+
+
+def chase_summary(rounds, side: int = 0) -> dict:
+    """1.57.117: the 1v1 chases of one side timed in these rounds – count, average and the longest (seconds)."""
+    times = [s for r in rounds for sd, s in (r.chases or ()) if sd == side]
+    return {"count": len(times), "avg": sum(times) / len(times) if times else 0.0, "longest": max(times, default=0.0)}
 
 
 def today(rounds, now: float) -> dict:

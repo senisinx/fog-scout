@@ -107,7 +107,8 @@ HOTKEY_GROUPS = (                  # 1.25: the hotkeys tab in groups (keys and b
                             "bigger", "smaller", "rotate_map", "next_floor")),    # fills by column: pairs stay together
     (N_("Erkennung"), ("scan_now", "reject_map")),
     (N_("Aufnahmen"), ("mark_clip", "record_toggle", "record_pause")),
-    (N_("Timer"), ("timer_1", "timer_2", "timer_3", "timer_4", "timer_clear")))                # 1.57.116
+    (N_("Timer"), ("timer_1", "timer_2", "timer_3", "timer_4", "timer_clear",                  # 1.57.116
+                   "chase_toggle", "chase_swap", "chase_reset")))                              # 1.57.117
 
 
 NAV_ICON = 18                     # px (logical): every icon of the navigation in the same box
@@ -237,7 +238,8 @@ SPECS = {
                            ("label", "ov.timer_own_s.label"), ("entry", "ov.timer_own_s"), ("stretch",))),
                   ("row", (("label", "ov.timers_pos.label"), ("combo", "ov.timers_pos"), ("stretch",))),
                   ("row", (("label", "ov.timers_look.label"), ("combo", "ov.timers_look"), ("stretch",))),
-                  ("check", "ov.timers_backdrop"), ("check", "ov.timers_sound"), ("hint", "ov.timers_hint"))),
+                  ("check", "ov.timers_backdrop"), ("check", "ov.timers_sound"), ("hint", "ov.timers_hint"),
+                  ("check", "ov.chase_on"), ("hint", "ov.chase_hint"))),                           # 1.57.117
               ("ov.pos", N_("Allgemein"), (
                   ("check", "ov.master"),                                                          # 1.8.18
                   ("check", "ov.small_off"),                                                       # 1.8.62

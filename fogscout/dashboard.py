@@ -221,6 +221,10 @@ def tiles(rounds, pairs) -> list:
     if o["bp_matches"]:
         out.append(Tile(_("Ø Bloodpoints"), _bp(o["bp"] / o["bp_matches"]), _("{n} Matches", n=o["bp_matches"]),
                         open="tab:bp"))
+    cs = history.chase_summary(rounds)                          # 1.57.117: the 1v1 chases timed by hotkey
+    if cs["count"]:
+        out.append(Tile(_("Ø Chase"), fmt_duration(cs["avg"]),
+                        _("{n} Chases · längste {time}", n=cs["count"], time=fmt_duration(cs["longest"]))))
     rate = bp_rate(pairs)                                       # 1.6.3: what farming earns
     if rate.per_hour:
         out.append(Tile(_("Bloodpoints pro Stunde"), _bp(rate.per_hour),

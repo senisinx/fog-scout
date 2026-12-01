@@ -6591,4 +6591,24 @@ T = {
         "Protezione dopo lo sgancio (tutti i Sopravvissuti)",
     "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Nichts wird aus dem Spiel gelesen.":
         "Ogni timer parte con il suo tasto (Impostazioni → Tasti rapidi → Timer); premendolo di nuovo riparte da capo. I tempi sono quelli del livello più alto secondo il Dead by Daylight Wiki. Nulla viene letto dal gioco.",
+    "1v1-Chase-Uhr in der Karte":
+        "Cronometro chase 1v1 nella scheda",
+    "Chase starten/stoppen":
+        "Avvia/ferma chase",
+    "Chase zurücksetzen":
+        "Azzera chase",
+    "Chase: andere Seite":
+        "Chase: altro lato",
+    "GEGNER":
+        "AVVERSARIO",
+    "ICH":
+        "IO",
+    "Zeigt unter den Timern zwei Zeilen für ein 1v1: deine Chase-Zeit und die des Gegners, gestartet und gestoppt per Hotkey.":
+        "Mostra sotto i timer due righe per un 1v1: il tuo tempo di chase e quello dell'avversario, avviati e fermati con un tasto.",
+    "Zwei Zeilen: deine Zeit und die des Gegners. „Chase starten/stoppen“ misst die Seite mit ▶, „Chase: andere Seite“ gibt die Uhr weiter. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
+        "Due righe: il tuo tempo e quello dell'avversario. «Avvia/ferma chase» misura il lato con ▶, «Chase: altro lato» passa il cronometro. Verde = più dell'avversario, arancione = al massimo 10 s sotto, rosso = più sotto. I chase fermati contano per la partita (statistica «Chase medio»).",
+    "{n} Chases · längste {time}":
+        "{n} chase · il più lungo {time}",
+    "Ø Chase":
+        "Chase medio",
 }

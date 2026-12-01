@@ -85,6 +85,7 @@ class Chart:
     labels: tuple = ()
     value: str = "–"
     name: str = ""              # a title of its own (the countdowns of timers.py), else the catalogue's
+    tone: str = ""              # 1.57.117: "good" / "warn" / "bad" colours the figure and the bar (the 1v1 chase)
 
     @property
     def title(self) -> str:
@@ -253,6 +254,7 @@ GRID = (62, 66, 74, 255)
 BACK = (16, 17, 19, 214)
 GOOD = (111, 207, 138, 255)
 BAD = (224, 103, 95, 255)
+WARN = (232, 170, 64, 255)     # 1.57.117: a tone between good and bad (Chart.tone "warn"), the same in every look
 
 
 def palette(look: Look) -> Palette:
@@ -328,7 +330,7 @@ def draw(charts, width: int, look: Look = Look()) -> Image.Image:
             if p.rules and i:
                 d.line((pad, y, w - pad, y), fill=p.grid, width=1)
             d.text((pad, y + rh / 2), c.title, font=row_f, fill=p.dim, anchor="lm")
-            d.text((w - pad, y + rh / 2), c.value, font=value_f, fill=p.fg, anchor="rm")
+            d.text((w - pad, y + rh / 2), c.value, font=value_f, fill=_tone(c, p) or p.fg, anchor="rm")
             _mini(d, c, (mid[0], y + rh * 0.22, mid[1], y + rh * 0.78), p, back)
             y += rh
         return pic
@@ -343,6 +345,11 @@ def draw(charts, width: int, look: Look = Look()) -> Image.Image:
         _plot(d, c, (pad, y, w - pad, y + ph), small, p, back)
         y += ph + int(w * GAP_H)
     return pic
+
+
+def _tone(c: Chart, p: Palette):
+    """The colour of a chart's tone (Chart.tone), None without one."""
+    return {"good": p.good, "warn": WARN, "bad": p.bad}.get(c.tone)
 
 
 def _bar(d, box, colour, p: Palette, solid: bool = False) -> None:
@@ -500,7 +507,8 @@ def _mini(d, c: Chart, box, p: Palette, back) -> None:
     elif c.kind == "pair":
         d.rectangle((x0, y0 + h * 0.3, x1, y1 - h * 0.3), fill=p.grid)
         if c.data and c.hi:
-            d.rectangle((x0, y0 + h * 0.3, x0 + (x1 - x0) * min(1.0, c.data[0] / c.hi), y1 - h * 0.3), fill=p.accent)
+            d.rectangle((x0, y0 + h * 0.3, x0 + (x1 - x0) * min(1.0, c.data[0] / c.hi), y1 - h * 0.3),
+                        fill=_tone(c, p) or p.accent)
             if len(c.data) > 1 and c.data[1]:
                 mx = x0 + (x1 - x0) * min(1.0, c.data[1] / c.hi)
                 d.line((mx, y0, mx, y1), fill=p.fg, width=max(1, int(h / 8)))

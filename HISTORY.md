@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **1v1 chase clock 1.57.117** – The element "Timers" can show a 1v1 chase clock: your time and your opponent's, started and stopped by hotkey, coloured against the other side; stopped chases are kept with the round ("Avg chase" in the statistics).
 - **Timers 1.57.116** – New overlay element "Timers": four countdowns (unhook protection, Borrowed Time, Decisive Strike, Off the Record, Dragon's Grip or an own timer), each started by its own hotkey.
 - **English first on GitHub 1.57.115** – The README, the version list and the release notes on GitHub are now in English first, with German versions alongside; "New since …" shows German only when the program runs in German, and English otherwise.
 - **Release download counts 1.57.114** – Download counts from earlier versions are no longer lost when a new release replaces the old one.

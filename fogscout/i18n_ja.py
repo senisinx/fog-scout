@@ -6591,4 +6591,24 @@ T = {
         "フック救助後の保護（全サバイバー）",
     "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Nichts wird aus dem Spiel gelesen.":
         "各タイマーは専用のホットキーで開始します（設定 → ホットキー → タイマー）。もう一度押すと最初からやり直します。時間は Dead by Daylight Wiki の最高ティアの値です。ゲームからは何も読み取りません。",
+    "1v1-Chase-Uhr in der Karte":
+        "カードに 1v1 チェイス時計を表示",
+    "Chase starten/stoppen":
+        "チェイス開始/停止",
+    "Chase zurücksetzen":
+        "チェイスをリセット",
+    "Chase: andere Seite":
+        "チェイス：相手側へ",
+    "GEGNER":
+        "相手",
+    "ICH":
+        "自分",
+    "Zeigt unter den Timern zwei Zeilen für ein 1v1: deine Chase-Zeit und die des Gegners, gestartet und gestoppt per Hotkey.":
+        "タイマーの下に 1v1 用の 2 行を表示します。自分と相手のチェイス時間で、ホットキーで開始・停止します。",
+    "Zwei Zeilen: deine Zeit und die des Gegners. „Chase starten/stoppen“ misst die Seite mit ▶, „Chase: andere Seite“ gibt die Uhr weiter. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
+        "2 行：自分の時間と相手の時間。「チェイス開始/停止」は ▶ の側を計測し、「チェイス：相手側へ」で時計を渡します。緑 = 相手より長い、オレンジ = 10 秒以内の差で短い、赤 = それ以上短い。止めたチェイスはその試合に記録されます（統計「平均チェイス」）。",
+    "{n} Chases · längste {time}":
+        "チェイス {n} 回 · 最長 {time}",
+    "Ø Chase":
+        "平均チェイス",
 }

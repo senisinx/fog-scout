@@ -480,6 +480,15 @@ class OverlayTab:
                                                          "Zeiten sind die der höchsten Stufe laut Dead by Daylight "
                                                          "Wiki. Nichts wird aus dem Spiel gelesen."),
                                              style="Dim.TLabel", wraplength=420)).pack(anchor="w")
+        self.chase_on_var = ui.BooleanVar(value=bool(o.get("chase_on", False)))          # 1.57.117: the 1v1
+        self._reg("ov.chase_on", ui.Checkbutton(tf, text=_("1v1-Chase-Uhr in der Karte"), variable=self.chase_on_var,
+                                                command=self._chase_on_changed)).pack(anchor="w", pady=(6, 0))
+        self._reg("ov.chase_hint", ui.Label(tf, text=_("Zwei Zeilen: deine Zeit und die des Gegners. „Chase "
+                                                        "starten/stoppen“ misst die Seite mit ▶, „Chase: andere "
+                                                        "Seite“ gibt die Uhr weiter. Grün = länger als der Gegner, "
+                                                        "orange = höchstens 10 s darunter, rot = weiter darunter. "
+                                                        "Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“)."),
+                                            style="Dim.TLabel", wraplength=420)).pack(anchor="w")
 
     def _hud_view_changed(self):
         """1.57.75: the system values as text rows or as one of the picture views (sysview)."""

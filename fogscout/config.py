@@ -132,6 +132,7 @@ DEFAULTS = {
         "timers_backdrop": True,        #   dark area behind the timers (look "classic")
         "timers_look": "classic",       #   classic / map / glass / line (charts.LOOKS)
         "timers_sound": True,           #   a sound when a timer ran out (local, like the lobby notice)
+        "chase_on": False,              #   1.57.117: the two rows of the 1v1 chase clock in the card
         "locked": [],                   # 1.46: elements locked in place ("map", "hud", "today", …) – not dragged
     },
     "hotkeys": {
@@ -154,6 +155,9 @@ DEFAULTS = {
         "timer_3": "",
         "timer_4": "",
         "timer_clear": "",
+        "chase_toggle": "",             # 1.57.117: the 1v1 chase clock – start/stop, the other side's turn, reset
+        "chase_swap": "",
+        "chase_reset": "",
     },
     "overlay_on": True,               # 1.8.18: master switch – off hides every overlay window, detection goes on
     "overlay_small_off": True,        # 1.8.62: a small DBD window (app_place.small_window) hides it the same way
