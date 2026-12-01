@@ -252,7 +252,7 @@ class OverviewPage(QWidget):
         nh.addWidget(self.news_button)
         self.news_lay.addLayout(nh)
         self.news_rows = []
-        self.news_lay.addWidget(_label(_("Aus HISTORY.md (Deutsch), die neuesten zuerst."), "dim"))
+        self.news_lay.addWidget(_label(_("Aus HISTORY.de.md, die neuesten zuerst."), "dim"))
         self.news_card.setVisible(False)
         page.addWidget(self.news_card)
 

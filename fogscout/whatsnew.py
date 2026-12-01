@@ -1,6 +1,8 @@
-"""What changed since the version last run (1.8.79): the rows of HISTORY.md after that version.
+"""What changed since the version last run (1.8.79): the entries of the version history after that version.
 
-Pure. HISTORY.md is a Markdown table whose version rows read "Title 1.8.78 (background …) – one sentence for the
+Pure. Since 1.57.115 there are two files (``file_name``): HISTORY.md, a list for users in English, the newest
+first ("- **Title 1.8.78** – one sentence"), and HISTORY.de.md, the German original with the development notes.
+HISTORY.de.md is a Markdown table whose version rows read "Title 1.8.78 (background …) – one sentence for the
 user | …" and are appended in order of release, so everything after the row of the version the user last ran is
 news. The card shows the title and that sentence; the background in parentheses (the user's request, a review
 item) is never shown – until 1.14 it was, and the user read their own request there. Rows whose first cell names a
@@ -14,6 +16,12 @@ MAX_ROWS = 8          # the overview shows at most this many versions, the newes
 RELEASE_ROWS = 20     # 1.33.4: at most this many versions in a GitHub release's notes
 DETAIL_CHARS = 240    # a longer background is cut with an ellipsis
 _VERSION = re.compile(r"\b(\d+\.\d+(?:\.\d+)*)\b")
+_ITEM = re.compile(r"- \*\*(.+) (\d+\.\d+(?:\.\d+)*)\*\*(?: – (.*))?")     # a line of HISTORY.md
+
+
+def file_name(lang: str) -> str:
+    """1.57.115: the history the program shows in the language ``lang``: German for "de", English for the rest."""
+    return "HISTORY.de.md" if lang == "de" else "HISTORY.md"
 
 
 def parse_version(text) -> tuple:
@@ -25,8 +33,11 @@ def parse_version(text) -> tuple:
 
 
 def entries(text: str, cut: int = DETAIL_CHARS) -> list:
-    """[(version, title, detail)] of every version row of the table text, in file order; ``detail`` cut at ``cut``
-    characters (0 = whole)."""
+    """[(version, title, detail)] of every version in ``text``, the oldest first (the German table as it is, the
+    English list turned round); ``detail`` cut at ``cut`` characters (0 = whole)."""
+    items = [m for m in map(_ITEM.fullmatch, text.splitlines()) if m]
+    if items:
+        return [(m[2], m[1], _cut(m[3] or "", cut)) for m in reversed(items)]
     out = []
     for line in text.splitlines():
         if not line.startswith("|"):
@@ -42,10 +53,12 @@ def entries(text: str, cut: int = DETAIL_CHARS) -> list:
         version = found[-1]
         title = title[:title.rfind(version)].strip(" –-")
         detail = _after_parentheses(rest) if _sep else ""
-        if cut and len(detail) > cut:
-            detail = detail[:cut - 1].rstrip() + "…"
-        out.append((version, title or version, detail))
+        out.append((version, title or version, _cut(detail, cut)))
     return out
+
+
+def _cut(detail: str, cut: int) -> str:
+    return detail[:cut - 1].rstrip() + "…" if cut and len(detail) > cut else detail
 
 
 def _after_parentheses(rest: str) -> str:

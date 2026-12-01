@@ -1299,7 +1299,7 @@ EN = {
     "Tägliche Kopie von rounds.jsonl und official.jsonl nach {folder}/ (nur bei Änderungen, die letzten {n} Stände je Datei; vor „Alle Runden löschen“ eine zusätzliche): {state}":
         "Daily copy of rounds.jsonl and official.jsonl to {folder}/ (only on changes, the last {n} copies per file; one more before \"Delete all rounds\"): {state}",
     "Verstanden": "Got it",
-    "Aus HISTORY.md (Deutsch), die neuesten zuerst.": "From HISTORY.md (German), newest first.",
+    "Aus HISTORY.de.md, die neuesten zuerst.": "From HISTORY.md, newest first.",
     "Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.":
         "Hides the card \"New since …\" until the next new version arrives.",
     "Offizielle Match-Daten": "Official match data",

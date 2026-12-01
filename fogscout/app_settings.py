@@ -1674,12 +1674,12 @@ class SettingsTab:
         self.show_diagnose()
 
     def _news_check(self):
-        """1.8.79: after an update the overview lists what changed since the version last run (the rows of
-        HISTORY.md after it) until "Verstanden"; a first start or nothing to tell only remembers the version."""
+        """1.8.79: after an update the overview lists what changed since the version last run (the entries
+        of whatsnew.file_name after it) until "Verstanden"; a first start or nothing to tell only remembers the version."""
         seen = str(self.settings.get("seen_version") or "")
         self._news, self._news_since = [], seen
         if seen and seen != __version__:
-            self._news = whatsnew.load(os.path.join(self.root_dir, "HISTORY.md"), seen)
+            self._news = whatsnew.load(os.path.join(self.root_dir, whatsnew.file_name(i18n.current())), seen)
         if not self._news:
             self._news_seen()
 

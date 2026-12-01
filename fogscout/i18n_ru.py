@@ -1731,8 +1731,8 @@ T = {
         'Ежедневная копия rounds.jsonl и official.jsonl в {folder}/ (только при изменениях, последние {n} копий каждого файла; ещё одна перед «Удалить все раунды»): {state}',
     'Verstanden':
         'Понятно',
-    'Aus HISTORY.md (Deutsch), die neuesten zuerst.':
-        'Из HISTORY.md (на немецком), новое сверху.',
+    'Aus HISTORY.de.md, die neuesten zuerst.':
+        'Из HISTORY.md (на английском), новое сверху.',
     'Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.':
         'Скрывает карточку «Новое с…» до выхода следующей новой версии.',
     'Offizielle Match-Daten':

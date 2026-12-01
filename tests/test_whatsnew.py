@@ -1,4 +1,4 @@
-"""1.8.79: "Neu seit …" on the overview – the HISTORY.md rows after the version last run (whatsnew.py)."""
+"""1.8.79: "Neu seit …" on the overview – the HISTORY(.de).md entries after the version last run (whatsnew.py)."""
 import os
 
 from fogscout import __version__, whatsnew
@@ -47,9 +47,34 @@ def test_the_file_is_read_and_a_missing_one_is_no_news(tmp_path):
     assert whatsnew.load(str(tmp_path / "nope.md"), "1.8.74") == []
 
 
+def test_the_english_list_is_read_oldest_first():
+    """1.57.115: HISTORY.md is an English list, the newest first; news and notes work as with the table."""
+    text = "# History\n\n- **Third (new) 1.10** – A – sentence with **stars**.\n- **Second 1.9.2** – " + "y" * 400
+    text += "\n- **First 1.9**\n- a plain item\n"
+    rows = whatsnew.entries(text)
+    assert rows[0] == ("1.9", "First", "") and rows[2] == ("1.10", "Third (new)", "A – sentence with **stars**.")
+    assert len(rows[1][2]) == whatsnew.DETAIL_CHARS and rows[1][2].endswith("…")
+    assert [r[0] for r in whatsnew.news(text, "1.9")] == ["1.10", "1.9.2"]
+    notes = whatsnew.release_notes(text, "1.10", "1.9")
+    assert notes.splitlines() == text.splitlines()[2:4]                  # whole, the newest first
+    assert whatsnew.file_name("de") == "HISTORY.de.md"
+    assert {whatsnew.file_name(c) for c in ("en", "it", "ja")} == {"HISTORY.md"}
+
+
+def test_both_histories_tell_the_same_versions():
+    """1.57.115: the English list names every version of the German table in the same order, with a sentence
+    wherever the German one has one – a new version needs both."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    both = []
+    for lang in ("de", "en"):
+        with open(os.path.join(root, whatsnew.file_name(lang)), encoding="utf-8") as fh:
+            both.append([(v, bool(detail)) for v, _title, detail in whatsnew.entries(fh.read(), cut=0)])
+    assert both[0] == both[1] and both[1][-1] == (__version__, True)
+
+
 def test_the_real_history_ends_with_the_current_version():
-    """Every version gets a row in HISTORY.md (CLAUDE.md → Arbeitsweise) – the card would otherwise miss it."""
-    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "HISTORY.md")
+    """Every version gets a row in HISTORY.de.md (CLAUDE.md → Arbeitsweise) – the card would otherwise miss it."""
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "HISTORY.de.md")
     with open(path, encoding="utf-8") as fh:
         rows = whatsnew.entries(fh.read())
     assert rows and rows[-1][0] == __version__ and rows[-1][1] and rows[-1][2]
@@ -79,10 +104,11 @@ def test_the_release_script_prints_the_notes_of_the_current_version():
     import subprocess
     import sys
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    out = subprocess.run([sys.executable, os.path.join(root, "tools", "release_notes.py"),
-                          os.path.join(root, "HISTORY.md"), __version__, ""], capture_output=True,
-                         check=True).stdout.decode("utf-8")
-    assert out.startswith("- **") and f" {__version__}**" in out.splitlines()[0]
+    for name in ("HISTORY.md", "HISTORY.de.md"):
+        out = subprocess.run([sys.executable, os.path.join(root, "tools", "release_notes.py"),
+                              os.path.join(root, name), __version__, ""], capture_output=True,
+                             check=True).stdout.decode("utf-8")
+        assert out.startswith("- **") and f" {__version__}**" in out.splitlines()[0]
     assert subprocess.run([sys.executable, os.path.join(root, "tools", "release_notes.py")],
                           capture_output=True).returncode == 2
 
