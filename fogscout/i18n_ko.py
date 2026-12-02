@@ -1732,7 +1732,7 @@ T = {
     'Verstanden':
         '확인',
     'Aus HISTORY.de.md, die neuesten zuerst.':
-        'HISTORY.md(영어)에서, 최신순.',
+        'HISTORY.ko.md에서, 최신순.',
     'Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.':
         '다음 새 버전이 나올 때까지 ‘… 이후 새로운 기능’ 카드를 숨깁니다.',
     'Offizielle Match-Daten':

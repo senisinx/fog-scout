@@ -1,0 +1,41 @@
+# Fog Scout – cronologia delle versioni
+
+*[English: HISTORY.md](HISTORY.md) · [Deutsch: HISTORY.de.md](HISTORY.de.md)*
+
+Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
+
+- **Note in sette lingue 1.57.124** – La scheda "Novità da …" mostra ora le note di aggiornamento nella lingua del programma – anche in italiano, russo, cinese, giapponese e coreano (dalla 1.57.90; le versioni precedenti in inglese).
+- **Esilio e barra dell'Endgame 1.57.123** – L'esilio di The Judgement conta come gancio (la sua fine avvia i timer di sgancio), e Fog Scout riconosce la barra dell'Endgame Collapse in alto nell'immagine – per ora la mostra solo nella diagnosi.
+- **Ganci e atterramenti: una settimana di registrazioni 1.57.122** – L'elenco dei sopravvissuti viene letto in modo più affidabile: la gabbia di Pyramid Head conta come gancio, i simboli dentro una cornice di filo spinato vengono riconosciuti, i trattini del gancio si trovano anche quando un'icona di stato li sposta a destra, e un simbolo letto male sul gancio non sembra più uno sgancio.
+- **Ganci e atterramenti da soli 1.57.121** – Fog Scout può leggere dall'elenco dei sopravvissuti di DBD lo stato e la fase di gancio di ognuno: le fasi come riga della scheda "Timer" (da killer), i timer di sgancio partono a uno sgancio e un atterramento ferma il cronometro chase 1v1 – tre spunte, tutte disattivate di default.
+- **Estrazione 1.57.120** – La pagina Calcolatore può estrarre un killer a caso (nessuno due volte prima che tutti siano usciti) e quattro competenze casuali da killer o da sopravvissuto.
+- **La scena OBS segue il gioco 1.57.119** – OBS può passare da solo tra due delle tue scene: alla scena della partita quando inizia il match e di nuovo alla scena della lobby dopo la partita.
+- **Serie da 3K 1.57.118** – Le serie contano una partita da killer come vittoria da 3 uccisioni; l'overlay può mostrare la serie e il record con il killer della partita o da sopravvissuto, e i tasti "Partita vinta/persa" contano finché la pagina delle statistiche non ha il risultato.
+- **Cronometro chase 1v1 1.57.117** – L'elemento "Timer" può mostrare un cronometro chase 1v1: il tuo tempo e quello dell'avversario, avviati e fermati con un tasto, colorati rispetto all'altra parte; le chase fermate restano con la partita ("Ø chase" nelle statistiche).
+- **Timer 1.57.116** – Nuovo elemento dell'overlay "Timer": quattro conti alla rovescia (protezione dopo lo sgancio, Borrowed Time, Decisive Strike, Off the Record, Dragon's Grip o un timer tuo), ognuno avviato dal suo tasto.
+- **Prima l'inglese su GitHub 1.57.115** – Il README, la lista delle versioni e le note di rilascio su GitHub sono ora prima in inglese, con le versioni tedesche accanto; "Novità da …" mostra il tedesco solo se il programma è in tedesco, altrimenti l'inglese.
+- **Conteggio dei download 1.57.114** – I conteggi dei download delle versioni precedenti non vanno più persi quando una nuova release sostituisce la vecchia.
+- **Hartshorne Mall con la sua mappa 1.57.113** – Hartshorne Mall (The Subdivisions) ora mostra la sua mappa con i callout nell'overlay invece di solo timer, server e ping.
+- **La diagnosi mostra cosa si blocca 1.57.112** – "Copia diagnosi" ora mostra più precisamente quale passaggio trattiene la finestra, l'overlay o la cattura dello schermo.
+- **Errori corretti e lavoro ripetuto eliminato 1.57.111** – Dopo un caricamento su YouTube non compare più un falso messaggio di errore, la visualizzazione del server di gioco riparte dopo un arresto imprevisto con i diritti di amministratore, e il log resta molto più corto.
+- **Editor: riproduzione e apertura più veloci 1.57.110** – L'editor usa QtMultimedia per riprodurre le parti senza effetti e mostra subito la striscia delle miniature delle registrazioni già aperte.
+- **Clip riprodotte con QtMultimedia 1.57.109** – Il lettore sopra i riquadri ora riproduce clip e registrazioni con il lettore video di Qt: immagine e audio restano sincronizzati fino a 60 fotogrammi al secondo, su Windows con la scheda grafica.
+- **Editor delle clip: sezioni ripiegabili, tempo digitabile, salto tra i tagli 1.57.108** – Nell'editor delle clip puoi ripiegare le sezioni dell'ispettore con un clic, digitare un tempo o premere ↑/↓ per saltare da un taglio all'altro; una linea mostra il tempo sotto il mouse.
+- **Diagnosi senza testo estraneo, tempi più precisi 1.57.107** – Per un testo che non corrisponde a nessuna mappa la diagnosi mostra ora solo la lunghezza; mostra anche con più precisione dove si spende il tempo.
+- **Overlay: elenco a sinistra, meno cursori 1.57.106** – Gli elementi sono ora in un elenco a sinistra; sono visibili solo posizione, dimensione e opacità, il resto sotto "Altre impostazioni".
+- **Server: schede per regione con barre del ping 1.57.105** – Le regioni dei server appaiono ora in una scheda per continente con barre del ping colorate, con la più veloce evidenziata.
+- **Log: filtri con conteggi, errori evidenziati 1.57.104** – I tipi del log sono ora pulsanti con il loro conteggio, "Solo errori" richiede un clic e le righe di errore hanno uno sfondo evidenziato.
+- **Mappe: riquadri grandi, preferiti 1.57.103** – In alto ci sono solo Tutte/Ultime giocate/Preferiti e una scelta del realm; riquadri più grandi occupano tutta la larghezza e le mappe si possono salvare come preferite.
+- **The Terrifier nella lobby 1.57.102** – Il nuovo killer The Terrifier viene riconosciuto nella lobby; il suo nome e quello di The Judgment ci sono in tutte le lingue.
+- **Calcolatore di nuovo nella barra laterale 1.57.101** – Il calcolatore ha di nuovo una voce propria nella navigazione.
+- **Precaricamento in background 1.57.100** – I riquadri delle mappe e le miniature di clip e registrazioni sono pronti alla prima apertura, e la scheda Server mostra subito gli ultimi ping.
+- **Statistiche su una pagina 1.57.99** – Le statistiche non hanno più barre di schede: tutto parte dalla prima pagina, un clic su una barra filtra per essa, e i filtri appaiono in alto come pulsanti rimovibili con ×.
+- **Configurazione con elenco dei passi 1.57.98** – Tutti i passi appaiono ora in un elenco con segni di spunta accanto alla configurazione; un clic su un passo porta lì.
+- **Miniature nitide 1.57.97** – I riquadri di partite e clip mostrano ora immagini nitide alla dimensione del riquadro invece di piccole immagini ingrandite.
+- **Usabilità: ricerca competenze, riprendi la configurazione, lettore con avanti/indietro 1.57.96** – La scelta delle competenze ha una ricerca, una configurazione non finita si può riprendere, e la pagina Registrazioni ha "Mostra tutto", un lettore con pulsanti avanti/indietro/chiudi e riquadri a tutta larghezza.
+- **Calcolatore con schede delle build 1.57.95** – Nel calcolatore ogni build ha una scheda con gli slot delle competenze come riquadri, il risultato è mostrato in grande sopra, e i suggerimenti si applicano con "Inserisci".
+- **Registrazioni: clic per riprodurre le partite, tutta la larghezza, niente pulsanti morti 1.57.94** – Un clic su un riquadro di partita ora la riproduce subito sopra i riquadri, i riquadri riempiono la riga, e il riquadro "Registrazione" non mostra più pulsanti disattivati senza OBS.
+- **Impostazioni su due colonne, clic per riprodurre le clip 1.57.93** – In una finestra larga le caselle delle impostazioni stanno su due colonne, e un clic su un riquadro di clip la riproduce subito in un lettore sopra i riquadri.
+- **Panoramica sempre aperta, con grafici; stato in fondo alla barra laterale 1.57.92** – Tutto nella panoramica resta aperto e ci sono quattro nuovi grafici; in fondo alla barra laterale stato, OBS e server appaiono come tre voci con piccoli titoli.
+- **Ordinare le registrazioni, più filtri 1.57.91** – Ordina partite e clip per ora, mappa, durata o dimensione; puoi anche filtrare le partite per killer e le clip per mappa.
+- **Selezionare più riquadri, "Configura" per ogni collegamento 1.57.90** – Nei riquadri delle registrazioni usa Ctrl o Maiusc per selezionare più partite o clip; ogni riga di "Stato dei collegamenti" ha "Configura", che porta alla casella di quel collegamento.

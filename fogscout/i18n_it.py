@@ -1732,7 +1732,7 @@ T = {
     'Verstanden':
         'Ho capito',
     'Aus HISTORY.de.md, die neuesten zuerst.':
-        'Da HISTORY.md (in inglese), i più recenti per primi.',
+        'Da HISTORY.it.md, i più recenti per primi.',
     'Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.':
         'Nasconde la scheda «Novità dalla …» fino alla prossima nuova versione.',
     'Offizielle Match-Daten':
