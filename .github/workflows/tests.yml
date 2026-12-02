@@ -79,11 +79,3 @@ jobs:
         run: python -X faulthandler -m pytest -q --timeout=900 tests
       - name: Messwerte Wiedergabe (Media Foundation, nur Ausgabe – keine Grenze)
         run: python -m pytest -q -s --timeout=300 tests/test_windows.py -k media_foundation
-      - name: VORÜBERGEHEND – Media Foundation 15× (Absturz 0xc0000374, wird vor dem Merge entfernt)
-        shell: pwsh
-        run: |
-          for ($i = 1; $i -le 15; $i++) {
-            Write-Output "== Durchgang $i"
-            python -X faulthandler -m pytest -q --timeout=300 tests/test_windows.py tests/test_qt_media.py -k "media_foundation or dispose or probe"
-            if ($LASTEXITCODE -ne 0) { throw "Durchgang $i: Code $LASTEXITCODE" }
-          }
