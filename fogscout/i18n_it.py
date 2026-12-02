@@ -6755,4 +6755,12 @@ T = {
         "Posizione e aspetto nell'overlay …",
     "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stehen Platz, Grösse, Deckkraft und Aussehen der Karte.":
         "Apre la pagina Overlay con l'elemento «Timer» – lì trovi posizione, dimensione, opacità e aspetto della scheda.",
+    "WIN":
+        "VINTO",
+    "LOSE":
+        "PERSO",
+    "Punkt für {name} · Als Nächstes: {next}":
+        "Punto per {name} · Prossimo: {next}",
+    "Unentschieden · Als Nächstes: {next}":
+        "Pareggio · Prossimo: {next}",
 }

@@ -6755,4 +6755,12 @@ T = {
         "오버레이에서의 위치와 모양 …",
     "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stehen Platz, Grösse, Deckkraft und Aussehen der Karte.":
         "오버레이 페이지를 열고 '타이머' 요소를 고릅니다. 카드의 위치, 크기, 불투명도, 모양이 거기 있습니다.",
+    "WIN":
+        "승",
+    "LOSE":
+        "패",
+    "Punkt für {name} · Als Nächstes: {next}":
+        "{name} 득점 · 다음: {next}",
+    "Unentschieden · Als Nächstes: {next}":
+        "무승부 · 다음: {next}",
 }

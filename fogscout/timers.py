@@ -236,6 +236,9 @@ class Chase:
         self.done: list = []                # [(side, seconds)] finished since taken (take_done)
         self.score = [0, 0]                 # 1.57.125: pairs won – each side chased once, the longer one wins
         self._pair: dict = {}
+        # 1.57.129 (user: "Win/Lose anzeigen nach Farben"): the side that won the last pair (0 / 1), -1 = a draw,
+        # None = no pair decided since the last chase started
+        self.result: int | None = None
 
     def running(self) -> bool:
         return self.started is not None
@@ -244,6 +247,7 @@ class Chase:
         """Start the active side's chase, or stop it: returns the seconds of a stopped chase, else None."""
         if self.started is None:
             self.started = now
+            self.result = None                           # a new chase: the last pair's WIN / LOSE goes away
             return None
         seconds = min(CHASE_MAX_S, max(0.0, now - self.started))
         self.started = None
@@ -254,6 +258,7 @@ class Chase:
             a, b = self._pair[0], self._pair[1]
             if a != b:
                 self.score[0 if a > b else 1] += 1
+            self.result = -1 if a == b else (0 if a > b else 1)
             self._pair = {}
         return seconds
 
@@ -265,7 +270,7 @@ class Chase:
 
     def reset(self) -> None:
         self.side, self.started, self.times = 0, None, [None, None]
-        self.score, self._pair = [0, 0], {}
+        self.score, self._pair, self.result = [0, 0], {}, None
 
     def now(self, side: int, now: float):
         """The side's time to show: running, else its last one, else None."""

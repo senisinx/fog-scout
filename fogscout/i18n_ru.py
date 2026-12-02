@@ -6755,4 +6755,12 @@ T = {
         "Место и вид в оверлее …",
     "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stehen Platz, Grösse, Deckkraft und Aussehen der Karte.":
         "Открывает страницу «Оверлей» с элементом «Таймеры» – там место, размер, непрозрачность и вид карточки.",
+    "WIN":
+        "ПОБЕДА",
+    "LOSE":
+        "ПРОИГР.",
+    "Punkt für {name} · Als Nächstes: {next}":
+        "Очко: {name} · Следующий: {next}",
+    "Unentschieden · Als Nächstes: {next}":
+        "Ничья · Следующий: {next}",
 }

@@ -235,6 +235,51 @@ def test_the_1v1_board_never_breathes_and_stands_at_the_top():
     assert duel.names(dict(o, duel_me="  saru  ", duel_them="x" * 30)) == ("SARU", "X" * duel.NAME_CHARS)
 
 
+def test_the_last_pair_shows_win_and_lose_and_each_side_has_its_colour():
+    """1.57.129 (user: "Win/Lose anzeigen nach Farben, linker Spieler andere Farbe als rechter"): a decided pair
+    leaves its result until the next chase starts – the winner's time green, the loser's red; each side keeps its
+    own colour (its edge of the board and its number of the score); a long name gives way to WIN / LOSE."""
+    from fogscout import duel
+    c = timers.Chase()
+    c.toggle(0.0)
+    c.toggle(40.0)                                         # me: 40 s – one side alone decides nothing
+    assert c.result is None
+    c.swap(41.0)
+    c.toggle(50.0)
+    c.toggle(80.0)                                         # opponent: 30 s
+    assert c.result == 0 and c.score == [1, 0]
+    h = 108
+    pic = duel.picture(c, 81.0, h).convert("RGB")
+    w = pic.width
+
+    def has(colour, box):
+        return any(max(abs(a - b) for a, b in zip(px, colour[:3])) < 30
+                   for px in pic.crop(box).get_flattened_data())
+    left, right = (0, int(h * 0.45), w // 2 - int(h * 0.6), h), (w // 2 + int(h * 0.6), int(h * 0.45), w, h)
+    assert has(duel.WIN, left) and not has(duel.LOSE, left)               # my time green …
+    assert has(duel.LOSE, right) and not has(duel.WIN, right)             # … the opponent's red
+    assert pic.getpixel((2, h // 2)) == duel.SIDE_COLOURS[0][:3]          # each side's edge in its colour
+    assert pic.getpixel((w - 3, h // 2)) == duel.SIDE_COLOURS[1][:3]
+    assert duel.SIDE_COLOURS[0] != duel.SIDE_COLOURS[1] and not {duel.WIN, duel.LOSE} & set(duel.SIDE_COLOURS)
+    c.toggle(90.0)                                         # the next chase starts: WIN / LOSE goes away
+    assert c.result is None
+    c.toggle(100.0)
+    c.swap(101.0)
+    c.toggle(110.0)
+    c.toggle(120.0)                                        # 10 s each: a draw
+    assert c.result == -1 and c.score == [1, 0]
+    c.reset()
+    assert c.result is None
+    # a long name is cut so that it never runs into the score
+    c.times, c.result = [52.4, 48.3], 1
+    from PIL import ImageDraw, Image
+    d = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    font = duel._font(int(h * 0.17))
+    cut = duel._fit(d, "W" * 12, font, 80)
+    assert cut.endswith("…") and d.textlength(cut, font=font) <= 80 and duel._fit(d, "ICH", font, 80) == "ICH"
+    assert duel.picture(c, 0.0, h, labels=("W" * 12, "M" * 12)).size == (int(h * duel.WIDTH), h)
+
+
 def test_the_old_chase_switch_becomes_the_element():
     from fogscout.config import _load
     assert _load({"overlay": {"chase_on": True}})["overlay"]["show_duel"] is True
