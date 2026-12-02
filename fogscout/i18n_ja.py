@@ -6126,6 +6126,8 @@ T = {
         'マーククリップ：{total} 本中 {done} 本 …',
     'Marken-Clips werden abgebrochen …':
         'マーククリップを中止しています …',
+    'Marken-Clips werden vorbereitet …':
+        'マーククリップを準備しています …',
     'Marken-Clips fehlgeschlagen: {error}':
         'マーククリップに失敗しました：{error}',
     'Marken-Clips: {made} gespeichert, {there} schon vorhanden, {failed} fehlgeschlagen.':

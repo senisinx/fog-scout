@@ -21,7 +21,7 @@ from fogscout.app_timers import look_of  # noqa: E402
 from fogscout.config import DEFAULTS  # noqa: E402
 from fogscout.hookstate import (CARRIED, DEAD, DOWNED, ESCAPED, HEALTHY, HOOKED, INJURED, Tracker)  # noqa: E402
 
-WHOLE_APP = pytest.mark.skipif(sys.platform == "win32", reason="Linux: the Windows job tests the native parts")
+WHOLE_APP = pytest.mark.skipif(sys.platform == "win32", reason="whole app on Linux only (CI); native parts: tests/test_windows.py")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "tests", "data")
 HUD = os.path.join(DATA, "hud")

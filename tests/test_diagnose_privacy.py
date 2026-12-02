@@ -36,7 +36,7 @@ def test_the_home_folder_is_shortened_to_a_tilde(monkeypatch):
 
 def test_the_match_data_line_of_the_diagnosis_shows_the_download_folder_with_a_tilde(tmp_path):
     if sys.platform == "win32":
-        pytest.skip("Linux: the Windows job tests the native parts; the app would touch the system there")
+        pytest.skip("whole app on Linux only (CI) - here it would touch the system; native parts: tests/test_windows.py")
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
     for name in ("maps", "models", "maps.json"):
         os.symlink(os.path.join(ROOT, name), tmp_path / name)
@@ -87,7 +87,7 @@ def test_the_whole_diagnosis_shows_the_home_folder_as_tilde(tmp_path):
     """V-001 (code review): only the crash lines were masked – a status line or an exception text with a path of the
     user's folder went to the clipboard and diagnose.txt with the account name."""
     if sys.platform == "win32":
-        pytest.skip("Linux: the Windows job tests the native parts; the app would touch the system there")
+        pytest.skip("whole app on Linux only (CI) - here it would touch the system; native parts: tests/test_windows.py")
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
     for name in ("maps", "models", "maps.json"):
         os.symlink(os.path.join(ROOT, name), tmp_path / name)

@@ -127,7 +127,7 @@ def test_stopping_during_the_restart_pause_ends_at_once_without_a_crash(tmp_path
 @pytest.fixture
 def app(tmp_path):
     if sys.platform == "win32":
-        pytest.skip("Linux: the Windows job tests the native parts; the app would touch the system there")
+        pytest.skip("whole app on Linux only (CI) - here it would touch the system; native parts: tests/test_windows.py")
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
     for name in ("maps", "models", "maps.json"):
         os.symlink(os.path.join(ROOT, name), tmp_path / name)
@@ -368,7 +368,7 @@ def test_stopping_the_worker_does_not_wait_for_its_nap(tmp_path, monkeypatch):
 def _start(tmp_path, settings, rounds=None, matches=None):
     """A real App on a root with the given settings.json and history files (None = file missing)."""
     if sys.platform == "win32":
-        pytest.skip("Linux: the Windows job tests the native parts; the app would touch the system there")
+        pytest.skip("whole app on Linux only (CI) - here it would touch the system; native parts: tests/test_windows.py")
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
     for name in ("maps", "models", "maps.json"):
         os.symlink(os.path.join(ROOT, name), tmp_path / name)

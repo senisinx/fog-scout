@@ -4,7 +4,8 @@
     python tools/bench.py --runs 3 --only startup,pages
     python tools/bench.py --json out.json    # also write the raw numbers
 
-Every run is a child process on a throw-away root (symlinked maps/models/maps.json, its own settings.json,
+Every run is a child process on a throw-away root (maps/models/maps.json symlinked, copied where Windows allows no
+link; its own settings.json,
 rounds.jsonl, recordings folder, DBDMS_DATA_DIR and HOME) – the real program folder and the user's data are never
 touched. Qt runs offscreen, so these are Linux/CI numbers: they compare before and after on the same machine, they
 are no Windows timings. Windows-only costs (drive letters, EnumWindows, fsync) are counted (calls), not timed.
@@ -24,9 +25,11 @@ Scenarios (each prints one JSON line of milliseconds or counts):
 from __future__ import annotations
 
 import argparse
+import atexit
 import json
 import os
 import random
+import shutil
 import statistics
 import subprocess
 import sys
@@ -38,10 +41,44 @@ SCENARIOS = ("startup", "pages", "overview", "stats", "recordings", "idle", "lat
 
 
 # ---------------------------------------------------------------- the child: one scenario on a fresh root
+SHARED = ("maps", "maps_dark", "models", "maps.json")
+
+
+def _share(src: str, dst: str):
+    """A read-only part of the program folder in the throw-away root: a link where the system allows one, else a
+    copy. 1.57.136 (test on Windows): a symlink needs admin rights or developer mode there (WinError 1314), and
+    tools/screenshots.py stopped before its first picture."""
+    is_dir = os.path.isdir(src)
+    try:
+        os.symlink(src, dst, target_is_directory=is_dir)
+    except OSError:
+        if is_dir:
+            shutil.copytree(src, dst)
+        else:
+            shutil.copy2(src, dst)
+
+
+def _drop(tmp: str):
+    """The throw-away root away at exit – the links first, on their own (unlink/rmdir of the link itself), so the
+    removal can never reach the program folder behind them; copies (Windows) are ~60 MB per run otherwise."""
+    for name in SHARED:
+        path = os.path.join(tmp, name)
+        try:
+            if os.path.islink(path) or (os.name == "nt" and os.path.isjunction(path)):
+                if os.path.isdir(path) and os.name == "nt":
+                    os.rmdir(path)                      # a directory link on Windows: rmdir removes the link only
+                else:
+                    os.unlink(path)
+        except OSError:
+            return                                      # a link left: keep the whole root rather than risk it
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
 def _root(rounds: int = 0, recordings: int = 0) -> str:
     tmp = tempfile.mkdtemp(prefix="fogscout-bench-")
-    for name in ("maps", "maps_dark", "models", "maps.json"):
-        os.symlink(os.path.join(ROOT, name), os.path.join(tmp, name))
+    atexit.register(_drop, tmp)
+    for name in SHARED:
+        _share(os.path.join(ROOT, name), os.path.join(tmp, name))
     os.makedirs(os.path.join(tmp, "sim"))
     os.environ["DBDMS_DATA_DIR"] = os.path.join(tmp, "data")
     os.environ["HOME"] = os.path.join(tmp, "home")
