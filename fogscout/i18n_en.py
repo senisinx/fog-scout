@@ -5035,8 +5035,8 @@ EN = {
         "UNHOOK",
     "Unhook-Schutz (alle Survivor)":
         "Unhook protection (every Survivor)",
-    "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Nichts wird aus dem Spiel gelesen.":
-        "Each timer starts with its hotkey (Settings → Hotkeys → Timers); pressing it again starts it over. The times are those of the highest tier according to the Dead by Daylight Wiki. Nothing is read from the game.",
+    "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Ohne die drei Häkchen ganz unten liest der Timer nichts vom Bildschirm.":
+        "Each timer starts with its hotkey (Settings → Hotkeys → Timers); pressing it again starts it over. The times are those of the highest tier according to the Dead by Daylight Wiki. Without the three check marks at the very bottom the timer reads nothing from the screen.",
     "1v1-Chase-Uhr in der Karte":
         "1v1 chase clock in the card",
     "Chase starten/stoppen":
@@ -5117,4 +5117,20 @@ EN = {
         "Picks four random survivor perks from all perks of the game.",
     "Würfeln":
         "Shuffle",
+    "HAKEN":
+        "HOOKS",
+    "Hook-Stufen der Survivor in der Karte (als Killer)":
+        "Survivors' hook stages in the card (as killer)",
+    "Unhook-Timer beim Abhängen automatisch starten":
+        "Start the unhook timers automatically on an unhook",
+    "Chase-Uhr bei einem Down automatisch stoppen":
+        "Stop the chase clock automatically on a down",
+    "Dafür liest Fog Scout während der Runde DBDs Survivor-Liste links im Bild: nur Bildschirmpixel dieser Liste (Symbole und Striche, keine Namen), nichts aus dem Spiel selbst. Ein Wechsel zählt nach zwei gleichen Blicken, also nach etwa einer Sekunde. Gilt für DBDs übliche HUD-Grösse.":
+        "For this Fog Scout reads DBD's survivor list at the left of the picture during the round: only screen pixels of that list (symbols and strokes, no names), nothing from the game itself. A change counts after two equal looks, i.e. after about a second. Works at DBD's usual HUD size.",
+    "Zeigt als Killer eine Zeile mit der Hook-Stufe jedes Survivors (0, 1, 2; x = tot), gelesen von den Strichen in DBDs Survivor-Liste.":
+        "As killer, shows a row with each survivor's hook stage (0, 1, 2; x = dead), read from the strokes in DBD's survivor list.",
+    "Startet jeden Timer-Platz mit „Unhook-Schutz“, sobald ein Survivor vom Haken kommt – erkannt an DBDs Survivor-Liste, etwa eine Sekunde später.":
+        "Starts every timer slot set to “Unhook protection” as soon as a survivor comes off the hook – seen in DBD's survivor list, about a second later.",
+    "Stoppt die laufende 1v1-Chase-Uhr, sobald ein Survivor in DBDs Survivor-Liste am Boden liegt – wie der Hotkey „Chase starten/stoppen“.":
+        "Stops the running 1v1 chase clock as soon as a survivor is on the ground in DBD's survivor list – like the hotkey “Start/stop chase”.",
 }

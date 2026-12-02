@@ -6585,8 +6585,8 @@ T = {
         "СНЯТИЕ",
     "Unhook-Schutz (alle Survivor)":
         "Защита после снятия с крюка (все выжившие)",
-    "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Nichts wird aus dem Spiel gelesen.":
-        "Каждый таймер запускается своей горячей клавишей (Настройки → Горячие клавиши → Таймеры), повторное нажатие запускает его заново. Время взято для высшего уровня по Dead by Daylight Wiki. Из игры ничего не считывается.",
+    "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Ohne die drei Häkchen ganz unten liest der Timer nichts vom Bildschirm.":
+        "Каждый таймер запускается своей горячей клавишей (Настройки → Горячие клавиши → Таймеры), повторное нажатие запускает его заново. Время взято для высшего уровня по Dead by Daylight Wiki. Без трёх галочек в самом низу таймер ничего не читает с экрана.",
     "1v1-Chase-Uhr in der Karte":
         "Часы погони 1v1 в карточке",
     "Chase starten/stoppen":
@@ -6667,4 +6667,20 @@ T = {
         "Выбирает четыре случайных навыка выжившего из всех навыков игры.",
     "Würfeln":
         "Случайный выбор",
+    "HAKEN":
+        "КРЮКИ",
+    "Hook-Stufen der Survivor in der Karte (als Killer)":
+        "Стадии крюка выживших в карточке (за убийцу)",
+    "Unhook-Timer beim Abhängen automatisch starten":
+        "Автоматически запускать таймеры снятия при снятии с крюка",
+    "Chase-Uhr bei einem Down automatisch stoppen":
+        "Автоматически останавливать часы погони при падении",
+    "Dafür liest Fog Scout während der Runde DBDs Survivor-Liste links im Bild: nur Bildschirmpixel dieser Liste (Symbole und Striche, keine Namen), nichts aus dem Spiel selbst. Ein Wechsel zählt nach zwei gleichen Blicken, also nach etwa einer Sekunde. Gilt für DBDs übliche HUD-Grösse.":
+        "Для этого Fog Scout во время раунда читает список выживших DBD слева на экране: только пиксели экрана этого списка (значки и штрихи, без имён), ничего из самой игры. Изменение засчитывается после двух одинаковых взглядов, то есть примерно через секунду. Работает при обычном размере HUD.",
+    "Zeigt als Killer eine Zeile mit der Hook-Stufe jedes Survivors (0, 1, 2; x = tot), gelesen von den Strichen in DBDs Survivor-Liste.":
+        "За убийцу показывает строку со стадией крюка каждого выжившего (0, 1, 2; x = мёртв), прочитанной по штрихам в списке выживших DBD.",
+    "Startet jeden Timer-Platz mit „Unhook-Schutz“, sobald ein Survivor vom Haken kommt – erkannt an DBDs Survivor-Liste, etwa eine Sekunde später.":
+        "Запускает каждый слот таймера с «Защитой после снятия», как только выжившего сняли с крюка – по списку выживших DBD, примерно через секунду.",
+    "Stoppt die laufende 1v1-Chase-Uhr, sobald ein Survivor in DBDs Survivor-Liste am Boden liegt – wie der Hotkey „Chase starten/stoppen“.":
+        "Останавливает идущие часы погони 1v1, как только выживший в списке выживших DBD лежит на земле – как горячая клавиша «Запустить/остановить погоню».",
 }

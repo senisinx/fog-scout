@@ -129,7 +129,8 @@ class TickTimes:
 LOOK_STEPS = (("grab", "Aufnahme"), ("mask", "Schwärzen"), ("banner", "Banner-OCR"), ("lobby", "Lobby-OCR"),
               ("end", "Rundenende"), ("loadouts", "Loadouts"), ("score", "Score-OCR"), ("vbars", "Balken"),
               ("window", "Fenstersuche"), ("convert", "Umwandeln"),          # 1.57.112: both were part of "Aufnahme"
-              ("above", "Fenster darüber"), ("shown", "Score suchen"))
+              ("above", "Fenster darüber"), ("shown", "Score suchen"),
+              ("hooks", "Survivor-Liste"))                                   # 1.57.121
 
 
 class GrabTimes:

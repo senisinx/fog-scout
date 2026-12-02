@@ -2,9 +2,11 @@
 Decisive Strike, Off the Record, Dragon's Grip or a timer of the user's own (name and seconds).
 
 Pure: the durations come from ``perkdata.json`` (section ``timers``, the Dead by Daylight Wiki, highest tier; checked
-after a patch with ``tools/check_perkdata.py``), the board counts down and says what to draw. Nothing is read from
-the game – a timer runs because the user pressed its key. The App mixin is app_timers.TimersCard; the card is drawn
-by charts.draw (one row per timer, dense), so it looks like the element "Diagramme".
+after a patch with ``tools/check_perkdata.py``), the board counts down and says what to draw. A timer runs because
+the user pressed its key – or, with the user's check marks (1.57.121, all off by default), because hookstate.py saw
+an unhook or a down in DBD's survivor list: screen pixels of that list only, nothing else is read. The App mixin is
+app_timers.TimersCard; the card is drawn by charts.draw (one row per timer, dense), so it looks like the element
+"Diagramme".
 
 Never breathe: the card has one row per slot that is set, idle or running – a timer starting or ending never changes
 its size, and the figures always have the form m:ss."""
@@ -179,6 +181,32 @@ def sample(o: dict) -> list:
         sid = slots(o)[first]
         board.start(first, own_seconds(o) if sid == OWN else presets()[sid].seconds, 0.0)
     return rows(o, board, 7.4)
+
+
+# ------------------------------------------------------------------ hook stages (1.57.121)
+HOOK_MAX = 2                    # the stages DBD's list shows: 0, 1, 2 strokes
+HOOK_DEAD = "x"                 # a dead survivor in the figure
+
+
+def hook_row(stages=None, states=None):
+    """The row "HAKEN" (overlay.hook_row, as the killer): one short bar per survivor – empty, half, full for hook
+    stage 0, 1, 2 – and the stages as the figure ("1 2 0 x": x = dead, "–" = not read yet). ``stages`` / ``states``
+    as hookstate.Tracker has them (None: nothing read). Always the same form – the card never breathes."""
+    name = _("HAKEN")
+    labels = ("1", "2", "3", "4")
+    if not stages or all(s is None for s in stages):
+        return charts.Chart("hooks", "hbars", (), 0, HOOK_MAX, labels=labels, name=name)
+    stages = (list(stages) + [None] * 4)[:4]
+    states = (list(states or ()) + [None] * 4)[:4]
+    data = tuple(float(min(HOOK_MAX, s or 0)) for s in stages)
+    figure = " ".join(HOOK_DEAD if st == "dead" else "–" if s is None else str(min(HOOK_MAX, s))
+                      for s, st in zip(stages, states))
+    return charts.Chart("hooks", "hbars", data, 0, HOOK_MAX, labels=labels, value=figure, name=name)
+
+
+def hook_sample():
+    """Made-up stages (preview, "Overlay testen")."""
+    return hook_row((1, 2, 0, 2), ("injured", "hooked", "healthy", "dead"))
 
 
 def card_width(o: dict, gh: int, avail: float) -> int:
