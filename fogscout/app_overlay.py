@@ -501,7 +501,7 @@ class OverlayTab:
         self._duel_box_ui(f, o)                             # 1.57.125
 
     def _duel_box_ui(self, f, o):
-        """1.57.125: the tab "1v1" – where the scoreboard stands, the two names, the stop on a down."""
+        """1.57.125: the tab "1v1" – where the scoreboard stands (the rest: the page "1v1", TimersCard._tab_duel)."""
         from . import duel
         df = self._reg("ov.duel_f", ui.LabelFrame(f, text=_("1v1"), padding=8))
         df.pack(fill="x", pady=(8, 0))
@@ -515,27 +515,9 @@ class OverlayTab:
                                                     values=[_(t) for _k, t in duel.SPOTS]))
         pcb.pack(side="left", padx=6)
         pcb.bind("<<ComboboxSelected>>", lambda e: self._duel_spot_changed())
-        nr = ui.Frame(df)
-        nr.pack(fill="x", pady=(4, 0))
-        self._reg("ov.duel_me.label", ui.Label(nr, text=_("Namen"), width=12)).pack(side="left")
-        self.duel_me_var = ui.StringVar(value=str(o.get("duel_me", "")))
-        self.duel_me_var.trace_add("write", lambda *a: self._duel_names_changed())
-        self._reg("ov.duel_me", ui.Entry(nr, textvariable=self.duel_me_var, width=12)).pack(side="left", padx=6)
-        self._reg("ov.duel_them.label", ui.Label(nr, text=_("gegen"))).pack(side="left")
-        self.duel_them_var = ui.StringVar(value=str(o.get("duel_them", "")))
-        self.duel_them_var.trace_add("write", lambda *a: self._duel_names_changed())
-        self._reg("ov.duel_them", ui.Entry(nr, textvariable=self.duel_them_var, width=12)).pack(side="left", padx=6)
-        self.chase_stop_on_down_var = ui.BooleanVar(value=bool(o.get("chase_stop_on_down", False)))
-        self._reg("ov.chase_stop_on_down", ui.Checkbutton(
-            df, text=_("Chase-Uhr bei einem Down automatisch stoppen"), variable=self.chase_stop_on_down_var,
-            command=self._chase_stop_on_down_changed)).pack(anchor="w", pady=(6, 0))
         self._reg("ov.duel_hint", ui.Label(df, text=_(
-            "Eine Anzeigetafel oben im Bild: links deine Chase-Zeit, rechts die des Gegners, in der Mitte der "
-            "Spielstand. „Chase starten/stoppen“ misst die markierte Seite, „Chase: andere Seite“ gibt die Uhr "
-            "weiter, „Chase zurücksetzen“ setzt Zeiten und Spielstand auf null. Haben beide Seiten gejagt, bekommt "
-            "die längere Chase den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = "
-            "weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“)."),
-            style="Dim.TLabel", wraplength=420)).pack(anchor="w")
+            "Namen, Spielstand, Hotkeys und das automatische Stoppen stehen auf der Seite „1v1“ links in der "
+            "Navigation."), style="Dim.TLabel", wraplength=420)).pack(anchor="w")
 
     def _hud_view_changed(self):
         """1.57.75: the system values as text rows or as one of the picture views (sysview)."""

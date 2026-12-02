@@ -5141,4 +5141,42 @@ EN = {
         "vs",
     "Eine Anzeigetafel oben im Bild: links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. „Chase starten/stoppen“ misst die markierte Seite, „Chase: andere Seite“ gibt die Uhr weiter, „Chase zurücksetzen“ setzt Zeiten und Spielstand auf null. Haben beide Seiten gejagt, bekommt die längere Chase den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
         "A scoreboard at the top of the picture: your chase time on the left, your opponent's on the right, the score in the middle. \"Start/stop chase\" times the marked side, \"Chase: other side\" hands the clock over, \"Reset chase\" sets the times and the score to zero. Once both sides have chased, the longer chase gets the point. Green = longer than the opponent, orange = at most 10 s below, red = further below. Stopped chases count for the round (statistics \"Avg chase\").",
+    "1v1-Anzeigetafel im Spiel zeigen":
+        "Show the 1v1 scoreboard in the game",
+    "Als Nächstes: {name}":
+        "Next: {name}",
+    "Anzeigetafel":
+        "Scoreboard",
+    "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
+        "Off – the switch above (or \"1v1\" in the overlay list) turns the chase clock on.",
+    "Automatik und Hotkeys":
+        "Automation and hotkeys",
+    "Chase-Uhr für 1v1 – Zeiten, Spielstand und Anzeigetafel im Spiel":
+        "Chase clock for 1v1 – times, score and the scoreboard in the game",
+    "Hotkeys ändern …":
+        "Change hotkeys …",
+    "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
+        "Empty = \"ME\" and \"OPPONENT\". At most 12 characters per name.",
+    "Läuft: {name}":
+        "Running: {name}",
+    "Namen, Spielstand, Hotkeys und das automatische Stoppen stehen auf der Seite „1v1“ links in der Navigation.":
+        "Names, score, hotkeys and the automatic stop are on the page \"1v1\" in the navigation on the left.",
+    "Platz und Grösse im Overlay …":
+        "Place and size in the overlay …",
+    "keine Taste":
+        "no key",
+    "Zeigt die 1v1-Anzeigetafel oben im Spielbild und schaltet die Chase-Uhr mit ihren Hotkeys ein.":
+        "Shows the 1v1 scoreboard at the top of the game picture and turns the chase clock and its hotkeys on.",
+    "Öffnet die Seite Overlay mit dem Element „1v1“ – dort stehen Platz, Grösse und Deckkraft.":
+        "Opens the Overlay page with the element \"1v1\" – place, size and opacity are there.",
+    "Öffnet Einstellungen → Hotkeys, wo du die drei Chase-Tasten belegst.":
+        "Opens Settings → Hotkeys, where you set the three chase keys.",
+    "Startet die Chase der markierten Seite oder stoppt sie – wie der Hotkey.":
+        "Starts the marked side's chase or stops it – like the hotkey.",
+    "Gibt die Uhr an die andere Seite weiter; eine laufende Chase wird vorher gestoppt.":
+        "Hands the clock to the other side; a running chase is stopped first.",
+    "Setzt beide Zeiten und den Spielstand auf null.":
+        "Sets both times and the score to zero.",
+    "Wer spielt":
+        "Who plays",
 }

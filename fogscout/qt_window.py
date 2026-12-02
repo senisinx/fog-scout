@@ -97,7 +97,8 @@ __all__ = (
 # key, label (the navigation's icons are drawn by nav_icon: same size and place for all)
 NAV_KEYS = 9                      # 1.17: Ctrl+1 … Ctrl+9 jump to the pages of the navigation
 PAGES = (("overview", N_("Übersicht")), ("maps", N_("Maps")), ("overlay", N_("Overlay")), ("stats", N_("Statistik")),
-         ("recordings", N_("Aufnahmen")), ("calc", N_("Rechner")), ("server", N_("Server")),
+         ("recordings", N_("Aufnahmen")), ("calc", N_("Rechner")), ("duel", N_("1v1")),      # 1.57.126: 1v1
+         ("server", N_("Server")),
          ("settings", N_("Einstellungen")),
          ("log", N_("Log")))          # 1.8.78: "Erkennung" went into the settings (cards) and the log ("Erweitert")
 
@@ -142,7 +143,7 @@ def nav_compact_w() -> int:
 NAV_COMPACT_BELOW = 960           # px (logical) window width from which the navigation shows only icons
 
 
-AUTO_PAGES = ("stats", "recordings", "calc", "server", "log")   # built from the tab's structure (app_qt.ui_layout)
+AUTO_PAGES = ("stats", "recordings", "calc", "duel", "server", "log")   # built from the tab's structure (app_qt.ui_layout)
 
 
 FOUND_MS = 1800                   # ms a search hit's card stays lit
@@ -243,9 +244,7 @@ SPECS = {
                   ("hint", "ov.hooks_hint"))),
               ("ov.duel_f", N_("1v1"), (                                                           # 1.57.125
                   ("row", (("label", "ov.duel_pos.label"), ("combo", "ov.duel_pos"), ("stretch",))),
-                  ("row", (("label", "ov.duel_me.label"), ("entry", "ov.duel_me"),
-                           ("label", "ov.duel_them.label"), ("entry", "ov.duel_them"), ("stretch",))),
-                  ("check", "ov.chase_stop_on_down"), ("hint", "ov.duel_hint"))),
+                  ("hint", "ov.duel_hint"))),
               ("ov.pos", N_("Allgemein"), (
                   ("check", "ov.master"),                                                          # 1.8.18
                   ("check", "ov.small_off"),                                                       # 1.8.62
@@ -507,6 +506,12 @@ def nav_icon(key: str, colour: str, ratio: float = 1.0, alert: bool = False) -> 
         for x in (c - 2.6, c + 2.6):
             for y in (c + 1.2, c + 5.0):
                 p.drawEllipse(QPointF(x, y), 0.9, 0.9)
+    elif key == "duel":                        # 1.57.126: a scoreboard – two halves and a mark between them
+        p.drawRoundedRect(QRectF(m, m + 3, size - 2 * m, size - 2 * m - 6), 2, 2)
+        p.drawLine(QPointF(c, m + 3), QPointF(c, size - m - 3))
+        p.setBrush(col)
+        p.drawEllipse(QPointF(c - 3.6, c), 1.1, 1.1)
+        p.drawEllipse(QPointF(c + 3.6, c), 1.1, 1.1)
     elif key == "server":                      # globe
         p.drawEllipse(QPointF(c, c), 6.5, 6.5)
         p.drawEllipse(QPointF(c, c), 2.8, 6.5)

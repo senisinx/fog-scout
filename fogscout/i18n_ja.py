@@ -6691,4 +6691,42 @@ T = {
         "対",
     "Eine Anzeigetafel oben im Bild: links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. „Chase starten/stoppen“ misst die markierte Seite, „Chase: andere Seite“ gibt die Uhr weiter, „Chase zurücksetzen“ setzt Zeiten und Spielstand auf null. Haben beide Seiten gejagt, bekommt die längere Chase den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
         "画面上部のスコアボード：左に自分のチェイス時間、右に相手の時間、中央にスコア。「チェイス開始/停止」は印の付いた側を計り、「チェイス：もう一方」で時計を渡し、「チェイスをリセット」で時間とスコアを0に戻します。両方がチェイスを終えると、長かった方に1点。緑 = 相手より長い、オレンジ = 最大 10 秒短い、赤 = それ以上短い。止めたチェイスは試合に記録されます（統計の「Ø チェイス」）。",
+    "1v1-Anzeigetafel im Spiel zeigen":
+        "ゲーム内に 1v1 スコアボードを表示",
+    "Als Nächstes: {name}":
+        "次：{name}",
+    "Anzeigetafel":
+        "スコアボード",
+    "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
+        "オフ – 上のスイッチ（またはオーバーレイ一覧の「1v1」）でチェイス時計をオンにします。",
+    "Automatik und Hotkeys":
+        "自動化とホットキー",
+    "Chase-Uhr für 1v1 – Zeiten, Spielstand und Anzeigetafel im Spiel":
+        "1v1 用チェイス時計 – 時間、スコア、ゲーム内のスコアボード",
+    "Hotkeys ändern …":
+        "ホットキーを変更 …",
+    "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
+        "空欄 = 「自分」と「相手」。名前は最大 12 文字。",
+    "Läuft: {name}":
+        "計測中：{name}",
+    "Namen, Spielstand, Hotkeys und das automatische Stoppen stehen auf der Seite „1v1“ links in der Navigation.":
+        "名前、スコア、ホットキー、自動停止は左のナビゲーションの「1v1」ページにあります。",
+    "Platz und Grösse im Overlay …":
+        "オーバーレイでの位置とサイズ …",
+    "keine Taste":
+        "キーなし",
+    "Zeigt die 1v1-Anzeigetafel oben im Spielbild und schaltet die Chase-Uhr mit ihren Hotkeys ein.":
+        "ゲーム画面の上部に 1v1 スコアボードを表示し、チェイス時計とそのホットキーを有効にします。",
+    "Öffnet die Seite Overlay mit dem Element „1v1“ – dort stehen Platz, Grösse und Deckkraft.":
+        "オーバーレイのページを開いて「1v1」要素を選びます。位置・サイズ・不透明度はそこで設定します。",
+    "Öffnet Einstellungen → Hotkeys, wo du die drei Chase-Tasten belegst.":
+        "設定 → ホットキー を開きます。チェイスの 3 つのキーはそこで割り当てます。",
+    "Startet die Chase der markierten Seite oder stoppt sie – wie der Hotkey.":
+        "印の付いた側のチェイスを開始または停止します。ホットキーと同じです。",
+    "Gibt die Uhr an die andere Seite weiter; eine laufende Chase wird vorher gestoppt.":
+        "時計をもう一方に渡します。計測中のチェイスは先に止まります。",
+    "Setzt beide Zeiten und den Spielstand auf null.":
+        "両方の時間とスコアを 0 に戻します。",
+    "Wer spielt":
+        "対戦者",
 }

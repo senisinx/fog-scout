@@ -84,6 +84,7 @@ PAGE_SUBTITLES = {
     "stats": N_("Deine Runden, Kills und Wartezeiten – nur auf diesem PC gespeichert"),
     "recordings": N_("Runden, Clips und Screenshots – abspielen, schneiden, aufräumen"),
     "calc": N_("Perks kombinieren und ausrechnen, was sie nach Diminishing Returns bringen"),
+    "duel": N_("Chase-Uhr für 1v1 – Zeiten, Spielstand und Anzeigetafel im Spiel"),
     "server": N_("Server-Regionen wählen und die Verbindung im Blick behalten"),
     "settings": N_("Alles, was Fog Scout tut – suchen mit Strg+F"),
     "log": N_("Was das Programm gemacht hat – zum Nachlesen und für die Fehlersuche"),
