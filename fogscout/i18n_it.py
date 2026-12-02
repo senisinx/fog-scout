@@ -6817,4 +6817,42 @@ T = {
         "Ogni round con i personaggi segnati conta come round di farming – anche quelli più vecchi. Le registrazioni restano dove sono.",
     "Die markierten Charaktere zählen nicht mehr als Farming-Gegner; ihre Runden zählen wieder normal, ausser sie sind aus einem anderen Grund Farming.":
         "I personaggi segnati non contano più come avversari di farming; i loro round tornano normali, salvo che siano farming per un altro motivo.",
+    "Schon ausprobiert?":
+        "Già provato?",
+    "Ansehen":
+        "Scopri",
+    "Keine Tipps mehr":
+        "Niente più suggerimenti",
+    "Öffnet die Stelle, an der du diese Funktion einschaltest und einstellst.":
+        "Apre il punto in cui attivi e configuri questa funzione.",
+    "Diese Funktion nicht mehr vorstellen – als Nächstes kommt die folgende.":
+        "Non presentare più questa funzione – segue la prossima.",
+    "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
+        "La scheda «Già provato?» non comparirà più. Tutte le funzioni restano dove sono.",
+    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
+        "Altre funzioni come loadout, timer o registrazioni te le presenta poi la panoramica – una dopo l'altra, finché non le provi o le nascondi.",
+    "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
+        "Mostra perk, oggetti e add-on degli altri sopravvissuti accanto alla loro riga nell'HUD – letti dal menu di pausa, senza che Fog Scout prema un tasto.",
+    "Timer und Haken-Stufen":
+        "Timer e fasi dell'uncino",
+    "Vier Countdowns für Decisive Strike, Borrowed Time & Co.; auf Wunsch startet der Unhook-Timer von selbst und als Killer stehen die Haken-Stufen jedes Survivors darunter.":
+        "Quattro conti alla rovescia per Decisive Strike, Borrowed Time e simili; se vuoi, il timer di sgancio parte da solo e da killer sotto compaiono le fasi dell'uncino di ogni sopravvissuto.",
+    "Jede Runde aufnehmen":
+        "Registra ogni round",
+    "Mit OBS nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und räumt alte Aufnahmen nach Grösse auf.":
+        "Con OBS Fog Scout registra ogni round, dà al file il nome di mappa e killer, mette segni con F8 e riordina le registrazioni vecchie in base allo spazio.",
+    "Diagramme im Spiel":
+        "Grafici nel gioco",
+    "Bis zu sechs kleine Diagramme im Balken: Ping, Punkte, Kills heute, die letzten zehn Runden, FPS …":
+        "Fino a sei piccoli grafici nella barra: ping, punti, uccisioni di oggi, gli ultimi dieci round, FPS …",
+    "Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt.":
+        "Un cronometro della chase come nel calcio: il tuo tempo contro quello dell'avversario, avviato e scambiato con un tasto.",
+    "Zeigt, welche Tasten, Maustasten oder Gamepad-Knöpfe gerade gedrückt sind – auch für Aufnahmen und Clips.":
+        "Mostra quali tasti, pulsanti del mouse o del gamepad sono premuti in questo momento – anche per registrazioni e clip.",
+    "Notizen je Map und Killer":
+        "Note per mappa e killer",
+    "Ein paar Zeilen zu einer Map oder einem Killer, die im Spiel unter der Karte stehen, sobald die Map erkannt ist.":
+        "Qualche riga su una mappa o un killer che compare sotto la mappa nel gioco appena la mappa è riconosciuta.",
+    "Strg+F findet Seiten, Einstellungen, Maps und deine letzten Runden – und führt Befehle direkt aus.":
+        "Ctrl+F trova pagine, impostazioni, mappe e i tuoi ultimi round – ed esegue subito i comandi.",
 }

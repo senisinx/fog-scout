@@ -12,6 +12,10 @@ from .i18n import _, source
 
 # German label -> German info text (buttons/checkboxes with a fixed label); both translated via i18n
 TIPS = {
+    # 1.57.132: the overview's card "Schon ausprobiert?"
+    "Ansehen": "Öffnet die Stelle, an der du diese Funktion einschaltest und einstellst.",
+    "Ausblenden": "Diese Funktion nicht mehr vorstellen – als Nächstes kommt die folgende.",
+    "Keine Tipps mehr": "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.",
     # 1.57.131: buttons for what was a right click only
     "Gewonnen": "Zählt die markierten Runden als gewonnen, solange die Stats-Seite kein Ergebnis kennt – für Serien und "
                 "„Heute“. Noch einmal klicken nimmt es zurück.",

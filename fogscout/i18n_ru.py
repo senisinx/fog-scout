@@ -6817,4 +6817,42 @@ T = {
         "Каждый раунд с отмеченными персонажами считается фарм-раундом – и более старые тоже. Записи остаются на месте.",
     "Die markierten Charaktere zählen nicht mehr als Farming-Gegner; ihre Runden zählen wieder normal, ausser sie sind aus einem anderen Grund Farming.":
         "Отмеченные персонажи больше не считаются фарм-соперниками; их раунды снова обычные, если только они не фарм по другой причине.",
+    "Schon ausprobiert?":
+        "Уже пробовали?",
+    "Ansehen":
+        "Посмотреть",
+    "Keine Tipps mehr":
+        "Больше без подсказок",
+    "Öffnet die Stelle, an der du diese Funktion einschaltest und einstellst.":
+        "Открывает место, где эта функция включается и настраивается.",
+    "Diese Funktion nicht mehr vorstellen – als Nächstes kommt die folgende.":
+        "Больше не показывать эту функцию – дальше будет следующая.",
+    "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
+        "Карточка «Уже пробовали?» больше не появится. Все функции остаются на своих местах.",
+    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
+        "Другие функции – лоадауты, таймеры или запись – потом покажет обзор: по одной, пока вы их не попробуете или не скроете.",
+    "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
+        "Показывает перки, предметы и аддоны других выживших рядом с их строкой в HUD – прочитано из меню паузы, Fog Scout при этом не нажимает клавиш.",
+    "Timer und Haken-Stufen":
+        "Таймеры и стадии крюка",
+    "Vier Countdowns für Decisive Strike, Borrowed Time & Co.; auf Wunsch startet der Unhook-Timer von selbst und als Killer stehen die Haken-Stufen jedes Survivors darunter.":
+        "Четыре отсчёта для Decisive Strike, Borrowed Time и т. п.; по желанию таймер снятия с крюка запускается сам, а за убийцу ниже видны стадии крюка каждого выжившего.",
+    "Jede Runde aufnehmen":
+        "Записывать каждый раунд",
+    "Mit OBS nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und räumt alte Aufnahmen nach Grösse auf.":
+        "С OBS Fog Scout записывает каждый раунд, называет файл по карте и убийце, ставит метки по F8 и убирает старые записи по размеру.",
+    "Diagramme im Spiel":
+        "Диаграммы в игре",
+    "Bis zu sechs kleine Diagramme im Balken: Ping, Punkte, Kills heute, die letzten zehn Runden, FPS …":
+        "До шести маленьких диаграмм в полосе: пинг, очки, убийства за сегодня, последние десять раундов, FPS …",
+    "Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt.":
+        "Часы погони как в футболе: ваше время против времени соперника, запуск и смена по клавише.",
+    "Zeigt, welche Tasten, Maustasten oder Gamepad-Knöpfe gerade gedrückt sind – auch für Aufnahmen und Clips.":
+        "Показывает, какие клавиши, кнопки мыши или геймпада нажаты сейчас, – и для записей и клипов.",
+    "Notizen je Map und Killer":
+        "Заметки к картам и убийцам",
+    "Ein paar Zeilen zu einer Map oder einem Killer, die im Spiel unter der Karte stehen, sobald die Map erkannt ist.":
+        "Несколько строк о карте или убийце, которые в игре стоят под картой, как только карта распознана.",
+    "Strg+F findet Seiten, Einstellungen, Maps und deine letzten Runden – und führt Befehle direkt aus.":
+        "Ctrl+F находит страницы, настройки, карты и ваши последние раунды – и сразу выполняет команды.",
 }

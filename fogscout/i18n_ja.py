@@ -6817,4 +6817,42 @@ T = {
         "マークしたキャラクターとのラウンドはすべてファーミングとして数えます（過去のものも）。録画はそのままです。",
     "Die markierten Charaktere zählen nicht mehr als Farming-Gegner; ihre Runden zählen wieder normal, ausser sie sind aus einem anderen Grund Farming.":
         "マークしたキャラクターはファーミング相手ではなくなり、そのラウンドは別の理由がない限り通常に戻ります。",
+    "Schon ausprobiert?":
+        "もう試しましたか？",
+    "Ansehen":
+        "見てみる",
+    "Keine Tipps mehr":
+        "ヒントを表示しない",
+    "Öffnet die Stelle, an der du diese Funktion einschaltest und einstellst.":
+        "この機能をオンにして設定する場所を開きます。",
+    "Diese Funktion nicht mehr vorstellen – als Nächstes kommt die folgende.":
+        "この機能は今後紹介しません – 次の機能に進みます。",
+    "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
+        "「もう試しましたか？」カードは今後表示されません。機能はすべてそのままです。",
+    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
+        "ロードアウト、タイマー、録画などのほかの機能は、このあと概要で一つずつ紹介されます。試すか非表示にするまで続きます。",
+    "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
+        "ほかのサバイバーのパーク、アイテム、アドオンを HUD の各行の横に表示します。ポーズメニューから読み取り、Fog Scout がキーを押すことはありません。",
+    "Timer und Haken-Stufen":
+        "タイマーとフック段階",
+    "Vier Countdowns für Decisive Strike, Borrowed Time & Co.; auf Wunsch startet der Unhook-Timer von selbst und als Killer stehen die Haken-Stufen jedes Survivors darunter.":
+        "Decisive Strike や Borrowed Time などのための 4 つのカウントダウン。必要ならフック救助タイマーが自動で始まり、キラーのときは各サバイバーのフック段階が下に表示されます。",
+    "Jede Runde aufnehmen":
+        "毎ラウンド録画する",
+    "Mit OBS nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und räumt alte Aufnahmen nach Grösse auf.":
+        "OBS を使って Fog Scout が毎ラウンド録画し、ファイル名をマップとキラーで付け、F8 でマークを付け、古い録画をサイズに応じて整理します。",
+    "Diagramme im Spiel":
+        "ゲーム内のグラフ",
+    "Bis zu sechs kleine Diagramme im Balken: Ping, Punkte, Kills heute, die letzten zehn Runden, FPS …":
+        "黒帯に最大 6 つの小さなグラフ：Ping、ポイント、今日のキル、直近 10 ラウンド、FPS …",
+    "Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt.":
+        "サッカーのようなチェイス時計：あなたの時間と相手の時間を、キーで開始・切り替えします。",
+    "Zeigt, welche Tasten, Maustasten oder Gamepad-Knöpfe gerade gedrückt sind – auch für Aufnahmen und Clips.":
+        "いま押されているキー、マウスボタン、ゲームパッドのボタンを表示します。録画やクリップにも使えます。",
+    "Notizen je Map und Killer":
+        "マップとキラーごとのメモ",
+    "Ein paar Zeilen zu einer Map oder einem Killer, die im Spiel unter der Karte stehen, sobald die Map erkannt ist.":
+        "マップやキラーについての数行のメモ。マップが認識されるとゲーム内でマップの下に表示されます。",
+    "Strg+F findet Seiten, Einstellungen, Maps und deine letzten Runden – und führt Befehle direkt aus.":
+        "Ctrl+F でページ、設定、マップ、最近のラウンドを検索し、コマンドをすぐ実行できます。",
 }

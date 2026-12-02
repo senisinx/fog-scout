@@ -97,9 +97,56 @@ class Overview:
     week: list = field(default_factory=list)           # 1.8.83: this week against the last one (Facts); [] = no rounds
     week_note: str = ""
     news_since: str = ""                      # the card's title
+    discover: tuple | None = None             # 1.57.132: (key, title, sentence) of the card "Schon ausprobiert?"
     charts: object = None                     # 1.57.92: Charts – more diagrams below the numbers
     days: dict = field(default_factory=dict)  # 1.11.14: chart data (trendchart panel "killer") – {} = no round in DAYS
     dark: bool = True
+
+
+# 1.57.132 (analysis: much is off by default and the setup assistant names none of it): one feature at a time on
+# the overview until it is used or clicked away – key, title, sentence, "is it used?" (settings -> bool)
+def _ov(key):
+    return lambda st: bool((st.get("overlay") or {}).get(key))
+
+
+DISCOVER = (
+    ("loadouts", N_("Loadouts der Mitspieler"),
+     N_("Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, "
+        "ohne dass Fog Scout eine Taste drückt."), _ov("show_loadouts")),
+    ("timers", N_("Timer und Haken-Stufen"),
+     N_("Vier Countdowns für Decisive Strike, Borrowed Time & Co.; auf Wunsch startet der Unhook-Timer von selbst "
+        "und als Killer stehen die Haken-Stufen jedes Survivors darunter."), _ov("show_timers")),
+    ("rec", N_("Jede Runde aufnehmen"),
+     N_("Mit OBS nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und "
+        "räumt alte Aufnahmen nach Grösse auf."), lambda st: bool(st.get("rec_on"))),
+    ("charts", N_("Diagramme im Spiel"),
+     N_("Bis zu sechs kleine Diagramme im Balken: Ping, Punkte, Kills heute, die letzten zehn Runden, FPS …"),
+     _ov("show_charts")),
+    ("duel", N_("1v1-Anzeigetafel"),
+     N_("Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt."),
+     _ov("show_duel")),
+    ("inputs", N_("Eingaben im Spiel"),
+     N_("Zeigt, welche Tasten, Maustasten oder Gamepad-Knöpfe gerade gedrückt sind – auch für Aufnahmen und Clips."),
+     _ov("show_inputs")),
+    ("notes", N_("Notizen je Map und Killer"),
+     N_("Ein paar Zeilen zu einer Map oder einem Killer, die im Spiel unter der Karte stehen, sobald die Map "
+        "erkannt ist."), lambda st: bool(st.get("map_notes") or st.get("killer_notes"))),
+    ("palette", N_("Befehlspalette"),
+     N_("Strg+F findet Seiten, Einstellungen, Maps und deine letzten Runden – und führt Befehle direkt aus."),
+     lambda st: bool(st.get("palette_recent"))),
+)
+
+
+def discover(settings, in_round: bool = False):
+    """1.57.132: the one feature the card "Schon ausprobiert?" shows – the first of DISCOVER that is neither used
+    nor clicked away, as (key, title, sentence); None while a round runs or when nothing is left."""
+    if in_round:
+        return None
+    gone = set(settings.get("discover_dismissed") or ())
+    for key, title, text, used in DISCOVER:
+        if key not in gone and not used(settings):
+            return key, _(title), _(text)
+    return None
 
 
 def headline(app, label: str) -> str:
@@ -792,4 +839,6 @@ def overview_model(app, now: float, is_win: bool) -> Overview:
     o.news = list(getattr(app, "_news", None) or ())
     if o.news:
         o.news_since = _("Neu seit {version}", version=getattr(app, "_news_since", ""))
+    else:                                    # 1.57.132: never beside "Neu seit …"
+        o.discover = discover(app.settings, getattr(app, "_hist", None) is not None)
     return o

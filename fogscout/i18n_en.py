@@ -5267,4 +5267,42 @@ EN = {
         "Every round with the marked characters counts as a farming round – older ones too. The recordings stay where they are.",
     "Die markierten Charaktere zählen nicht mehr als Farming-Gegner; ihre Runden zählen wieder normal, ausser sie sind aus einem anderen Grund Farming.":
         "The marked characters no longer count as farming partners; their rounds count as normal again unless they are farming for another reason.",
+    "Schon ausprobiert?":
+        "Tried this yet?",
+    "Ansehen":
+        "Show me",
+    "Keine Tipps mehr":
+        "No more tips",
+    "Öffnet die Stelle, an der du diese Funktion einschaltest und einstellst.":
+        "Opens the place where you switch this feature on and set it up.",
+    "Diese Funktion nicht mehr vorstellen – als Nächstes kommt die folgende.":
+        "Don't introduce this feature any more – the next one follows.",
+    "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
+        "The card \"Tried this yet?\" won't come any more. Every feature stays where it is.",
+    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
+        "More features such as loadouts, timers or recordings are introduced afterwards on the overview – one after the other, until you try them or hide them.",
+    "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
+        "Shows the other survivors' perks, items and add-ons beside their row in the HUD – read from the pause menu, without Fog Scout pressing a key.",
+    "Timer und Haken-Stufen":
+        "Timers and hook stages",
+    "Vier Countdowns für Decisive Strike, Borrowed Time & Co.; auf Wunsch startet der Unhook-Timer von selbst und als Killer stehen die Haken-Stufen jedes Survivors darunter.":
+        "Four countdowns for Decisive Strike, Borrowed Time and the like; if you want, the unhook timer starts by itself, and as killer each survivor's hook stage stands below.",
+    "Jede Runde aufnehmen":
+        "Record every round",
+    "Mit OBS nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und räumt alte Aufnahmen nach Grösse auf.":
+        "With OBS, Fog Scout records every round, names the file after map and killer, sets marks with F8 and tidies old recordings by size.",
+    "Diagramme im Spiel":
+        "Charts in the game",
+    "Bis zu sechs kleine Diagramme im Balken: Ping, Punkte, Kills heute, die letzten zehn Runden, FPS …":
+        "Up to six small charts in the bar: ping, points, kills today, the last ten rounds, FPS …",
+    "Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt.":
+        "A chase clock like in football: your time against your opponent's, started and switched with a key.",
+    "Zeigt, welche Tasten, Maustasten oder Gamepad-Knöpfe gerade gedrückt sind – auch für Aufnahmen und Clips.":
+        "Shows which keys, mouse buttons or gamepad buttons are pressed right now – for recordings and clips too.",
+    "Notizen je Map und Killer":
+        "Notes per map and killer",
+    "Ein paar Zeilen zu einer Map oder einem Killer, die im Spiel unter der Karte stehen, sobald die Map erkannt ist.":
+        "A few lines about a map or a killer that stand below the map in the game as soon as the map is detected.",
+    "Strg+F findet Seiten, Einstellungen, Maps und deine letzten Runden – und führt Befehle direkt aus.":
+        "Ctrl+F finds pages, settings, maps and your last rounds – and runs commands right away.",
 }

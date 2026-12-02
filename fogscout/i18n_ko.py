@@ -6817,4 +6817,42 @@ T = {
         "표시한 캐릭터와의 모든 라운드를 파밍 라운드로 집계합니다(예전 라운드 포함). 녹화는 그대로 둡니다.",
     "Die markierten Charaktere zählen nicht mehr als Farming-Gegner; ihre Runden zählen wieder normal, ausser sie sind aus einem anderen Grund Farming.":
         "표시한 캐릭터는 더 이상 파밍 상대가 아닙니다. 다른 이유로 파밍이 아니라면 그 라운드는 다시 일반으로 집계됩니다.",
+    "Schon ausprobiert?":
+        "써 보셨나요?",
+    "Ansehen":
+        "보기",
+    "Keine Tipps mehr":
+        "팁 그만 보기",
+    "Öffnet die Stelle, an der du diese Funktion einschaltest und einstellst.":
+        "이 기능을 켜고 설정하는 곳을 엽니다.",
+    "Diese Funktion nicht mehr vorstellen – als Nächstes kommt die folgende.":
+        "이 기능은 더 이상 소개하지 않습니다 – 다음 기능이 나옵니다.",
+    "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
+        "'써 보셨나요?' 카드는 더 이상 나오지 않습니다. 모든 기능은 그대로 있습니다.",
+    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
+        "로드아웃, 타이머, 녹화 같은 다른 기능은 이후 개요에서 하나씩 소개합니다. 써 보거나 숨길 때까지 이어집니다.",
+    "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
+        "다른 생존자의 퍽, 아이템, 애드온을 HUD의 각 줄 옆에 보여 줍니다. 일시 정지 메뉴에서 읽으며 Fog Scout가 키를 누르지 않습니다.",
+    "Timer und Haken-Stufen":
+        "타이머와 갈고리 단계",
+    "Vier Countdowns für Decisive Strike, Borrowed Time & Co.; auf Wunsch startet der Unhook-Timer von selbst und als Killer stehen die Haken-Stufen jedes Survivors darunter.":
+        "Decisive Strike, Borrowed Time 등을 위한 4개의 카운트다운. 원하면 구출 타이머가 저절로 시작되고, 살인마일 때는 각 생존자의 갈고리 단계가 아래에 표시됩니다.",
+    "Jede Runde aufnehmen":
+        "모든 라운드 녹화",
+    "Mit OBS nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und räumt alte Aufnahmen nach Grösse auf.":
+        "OBS로 Fog Scout가 모든 라운드를 녹화하고, 파일 이름을 맵과 살인마로 붙이고, F8로 마크를 남기며, 오래된 녹화를 용량에 맞춰 정리합니다.",
+    "Diagramme im Spiel":
+        "게임 속 차트",
+    "Bis zu sechs kleine Diagramme im Balken: Ping, Punkte, Kills heute, die letzten zehn Runden, FPS …":
+        "검은 띠에 최대 6개의 작은 차트: 핑, 점수, 오늘의 킬, 최근 10라운드, FPS …",
+    "Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt.":
+        "축구 같은 체이스 시계: 내 시간과 상대의 시간을 키로 시작하고 전환합니다.",
+    "Zeigt, welche Tasten, Maustasten oder Gamepad-Knöpfe gerade gedrückt sind – auch für Aufnahmen und Clips.":
+        "지금 누르고 있는 키, 마우스 버튼, 게임패드 버튼을 보여 줍니다. 녹화와 클립에도 쓸 수 있습니다.",
+    "Notizen je Map und Killer":
+        "맵과 살인마별 메모",
+    "Ein paar Zeilen zu einer Map oder einem Killer, die im Spiel unter der Karte stehen, sobald die Map erkannt ist.":
+        "맵이나 살인마에 대한 몇 줄의 메모. 맵이 인식되면 게임 속 지도 아래에 표시됩니다.",
+    "Strg+F findet Seiten, Einstellungen, Maps und deine letzten Runden – und führt Befehle direkt aus.":
+        "Ctrl+F로 페이지, 설정, 맵, 최근 라운드를 찾고 명령을 바로 실행합니다.",
 }
