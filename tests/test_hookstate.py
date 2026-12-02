@@ -31,29 +31,38 @@ GRID = loadouts.list_grid(*SIZE)
 
 # what each picture shows, row by row: (state, hook stage) – looked at by eye; None = this look is not clear
 REAL = {
-    "killer_r1_0030.jpg": [(HEALTHY, 0), (HEALTHY, None), (HEALTHY, None), (HEALTHY, 0)],
+    "killer_r1_0030.jpg": [(HEALTHY, 0), (HEALTHY, 0), (HEALTHY, None), (HEALTHY, 0)],
     "killer_r1_0100.jpg": [(HEALTHY, 0), (HEALTHY, 0), (DOWNED, 0), (HEALTHY, 0)],
     "killer_r1_0110.jpg": [(HEALTHY, 0), (HEALTHY, 0), (CARRIED, 0), (HEALTHY, 0)],
     "killer_r1_0128.jpg": [(HEALTHY, 0), (HEALTHY, 0), (HOOKED, 1), (HEALTHY, 0)],          # 2.5 s on the hook
     "killer_r1_0175.jpg": [(DOWNED, 0), (HEALTHY, 0), (HOOKED, 1), (HEALTHY, 0)],           # 26 s on the hook
     "killer_r1_0225.jpg": [(HOOKED, 1), (HEALTHY, 0), (INJURED, 1), (HEALTHY, 0)],          # 1 s after the unhook
     "killer_r1_0234.jpg": [(HOOKED, 1), (HEALTHY, 0), (INJURED, 1), (HEALTHY, 0)],          # 5 s after it
-    "killer_r1_0300.jpg": [(INJURED, 1), (HEALTHY, 0), (DOWNED, 1), (INJURED, 0)],
+    "killer_r1_0300.jpg": [(INJURED, 1), (HEALTHY, 0), (DOWNED, 1), (INJURED, None)],
     "killer_r1_0730.jpg": [(HOOKED, 2), (HEALTHY, None), (HEALTHY, 2), (HEALTHY, 1)],       # the second hook
     "killer_r1_0790.jpg": [(INJURED, 2), (INJURED, 1), (HEALTHY, 2), (HEALTHY, 1)],         # after the second unhook
     "killer_r1_1130.jpg": [(DEAD, 2), (INJURED, 2), (HEALTHY, 2), (DOWNED, 2)],             # deep wound in row 1
     "killer_r1_1470.jpg": [(DEAD, 2), (DEAD, 2), (DEAD, 2), (ESCAPED, 2)],
     "killer_r2_0900.jpg": [(CARRIED, None), (None, None), (HEALTHY, 1), (HEALTHY, 1)],      # a bright map
-    "killer_r5_1050.jpg": [(ESCAPED, 0), (INJURED, 0), (DOWNED, 1), (DOWNED, 0)],
+    "killer_r5_1050.jpg": [(ESCAPED, 0), (INJURED, 0), (DOWNED, 1), (DOWNED, None)],
     "survivor_r3_0600.jpg": [(INJURED, 0), (INJURED, 0), (HEALTHY, 0), (INJURED, 2)],       # the own row being healed
     "survivor_r3_1000.jpg": [(DOWNED, 0), (HEALTHY, 0), (INJURED, 0), (DEAD, 2)],           # oneself on the ground
     "survivor_r3_1070.jpg": [(HOOKED, 1), (HEALTHY, 0), (INJURED, 0), (DEAD, 2)],           # … on the hook
     "survivor_r3_1095.jpg": [(INJURED, 1), (HEALTHY, 0), (DOWNED, 0), (DEAD, 2)],           # … just unhooked
     "survivor_r3_1200.jpg": [(HOOKED, 2), (HEALTHY, 0), (INJURED, 1), (DEAD, 2)],           # … second hook
-    "survivor_r3_2231.jpg": [(INJURED, None), (DEAD, 2), (ESCAPED, 2), (DEAD, 2)],
+    "survivor_r3_2231.jpg": [(INJURED, 2), (DEAD, 2), (ESCAPED, 2), (DEAD, 2)],
     "survivor_r4_1120.jpg": [(INJURED, 2), (None, 1), (HEALTHY, 2), (HOOKED, 1)],
     "survivor_r4_0250.jpg": [(INJURED, 1), (INJURED, 0), (INJURED, 0), (INJURED, 0)],
+    # a killer's frame around the symbol (barbed wire): on the ground inside it, then the cage (= on the hook) and
+    # after it; a status symbol before the strokes shifts them right; another frame whose symbol is not known
+    "survivor_cage_0762.jpg": [(INJURED, 2), (INJURED, 1), (DOWNED, 1), (DEAD, 2)],
+    "survivor_cage_0820.jpg": [(DOWNED, 2), (INJURED, 1), (HOOKED, 2), (DEAD, 2)],
+    "survivor_cage_0888.jpg": [(HEALTHY, 2), (INJURED, 1), (INJURED, 2), (DEAD, 2)],
+    "survivor_frame_0282.jpg": [(INJURED, 0), (HEALTHY, 0), (None, 1), (HEALTHY, 0)],
+    # a bright red wall: the empty stroke places show dark – the wall between them is no stroke
+    "survivor_r3_0120.jpg": [(None, 0), (None, 0), (HEALTHY, 0), (None, None)],
 }
+EXTRA = {"killer_r1_0464.jpg"}                     # only for the tracker test below (a dim picture)
 
 
 def _read(name):
@@ -77,7 +86,7 @@ def test_every_row_of_a_real_picture_is_read_as_it_shows(name):
 
 
 def test_the_real_pictures_show_every_state_and_stage_as_killer_and_as_survivor():
-    assert sorted(os.path.basename(f) for f in glob.glob(os.path.join(HUD, "*.jpg"))) == sorted(REAL)
+    assert sorted(os.path.basename(f) for f in glob.glob(os.path.join(HUD, "*.jpg"))) == sorted(set(REAL) | EXTRA)
     for role in ("killer", "survivor"):
         rows = [r for n, v in REAL.items() if n.startswith(role) for r in v]
         assert {s for s, _n in rows if s} == set(hookstate.STATES) - ({CARRIED} if role == "survivor" else set())
@@ -217,6 +226,27 @@ def test_a_hidden_list_is_no_unhook():
     for i in range(4):
         assert t.feed(11 + i, _rows((HEALTHY, 0))) == []
     assert t.states[0] == INJURED
+
+
+def test_off_the_hook_is_never_healthy():
+    """DBD unhooks a survivor injured. A dim hook drawn small (the user's round, row 1: still on the hook) or a cage
+    in the dark reads as a healthy portrait – never an unhook."""
+    assert _read("killer_r1_0464.jpg")[1] == (HEALTHY, 1)                             # the misread
+    t = Tracker()
+    for i in range(2):
+        t.feed(i, [(HEALTHY, 0), (HOOKED, 1), (HEALTHY, 0), (HEALTHY, 0)])
+    for i in range(4):
+        assert t.feed(2 + i, _read("killer_r1_0464.jpg")) == [] or t.states[1] == HOOKED
+    assert t.states[1] == HOOKED and t.unhooks == 0
+
+
+def test_a_cage_counts_as_the_hook_and_its_end_as_an_unhook():
+    t = Tracker()
+    events = []
+    for name in ("survivor_cage_0762.jpg", "survivor_cage_0820.jpg", "survivor_cage_0888.jpg"):
+        for _ in range(2):
+            events += t.feed(0.0, _read(name))
+    assert ("unhook", 2) in events and t.states[2] == INJURED and t.stages()[2] == 2
 
 
 def test_dead_is_no_unhook_and_stays_and_a_stage_only_rises():

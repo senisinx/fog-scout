@@ -46,10 +46,16 @@ SHAPES = {
     CARRIED: ((11, 28), (11, 27)),
     DEAD: ((11, 27), (5, 33)),
     ESCAPED: ((10, 27), (4, 31)),
+    "cage": ((11, 30), (5, 33)),        # a killer's cage instead of the hook: counts as on the hook
 }
 # a symbol's white cells (measured, 5th…95th percentile: on the ground 97…110, carried 138…157, hook 101…119,
-# dead 200…218, escaped about 186)
-COUNT = {DOWNED: (80, 130), CARRIED: (115, 180), HOOKED: (80, 140), DEAD: (175, 240), ESCAPED: (160, 215)}
+# dead 200…218, escaped about 186, cage 139…157)
+COUNT = {DOWNED: (80, 130), CARRIED: (115, 180), HOOKED: (80, 140), DEAD: (175, 240), ESCAPED: (160, 215),
+         "cage": (125, 175)}
+# some killers draw a frame around the symbol (barbed wire, measured at 2…3 cells wide just outside the portrait):
+# with that much white outside INNER cells from the centre, the symbol is read once more without it
+INNER = 16
+FRAME_MIN = 30
 SHAFT = (18, 22, 17, 27)            # the hook's shaft (x0, x1, y0, y1): full
 BROW = (13, 26, 8, 14)              # the skull's forehead: full – the door of "escaped" is hollow there
 TOP = (14, 26, 11, 16)              # the carried figure's back: full
@@ -81,10 +87,15 @@ BAR_RUN = 0.12
 BAR_CLEAR = 0.04                    # the rows around it: less red than this
 
 # ---- the hook strokes above the name
-STROKE_X = {True: 80.0, False: 131.5}   # the first stroke's centre, px right of the portrait's: killer, survivor
+# measured: the first stroke's centre 80 px right of the portrait's as the killer sees the list, 131.5 px as a
+# survivor (after the action symbol's place), further right after a status symbol – looked for in STROKE_SEARCH
+STROKE_SEARCH = (68, 216)
 STROKE_PITCH = 10.0
+STROKE_PITCH_TOL = 2.5
 STROKE_Y = (-23, -7)                # the part of a stroke that is always lit (it spans −26…−4)
 STROKE_ABOVE = (-34, -30)
+STROKE_SAT = 140                    # a stroke is white: less colour than this
+STROKE_ABOVE_SHARE = 0.5            # above a stroke: at most halfway from the background to the stroke
 STROKE_GAIN = 40                    # brighter than the gap beside it by this much (measured 70…240)
 STROKE_RATIO = 1.8
 STROKE_EVEN = 0.55                  # every row of the stroke at least this share of its mean
@@ -153,33 +164,79 @@ def symbol(cut):
     if not grey.any():
         return "", None
     top = float(np.percentile(v[grey], 99.5))
-    cells = _cells(grey & (v > max(WHITE_MIN, WHITE_SHARE * top)))
+    lit = grey & (v > max(WHITE_MIN, WHITE_SHARE * top))
+    cells = _cells(lit)
+    found = _shape(cells, _pure(lit, s, v, top))
+    if found is None:
+        outside = cells & ~_INSIDE
+        if int(outside.sum()) >= FRAME_MIN:                  # a frame around the symbol: read what is inside
+            inner = cells & _INSIDE
+            inside = lit & _INSIDE_PX
+            pure = _pure(inside, s, v, top)
+            found = _shape(inner, pure) if pure else None    # only a symbol's white – never light hair inside
+            if found is not None or _odd(inside, s, v, top, inner):
+                return found, inner
+    if found is not None:
+        return found, cells
+    return (None if _odd(lit, s, v, top, cells) else ""), cells
+
+
+_YY, _XX = np.mgrid[0:CELLS, 0:CELLS]
+_INSIDE = np.hypot(_XX - (CELLS - 1) / 2, _YY - (CELLS - 1) / 2) <= INNER
+_INSIDE_PX = np.repeat(np.repeat(_INSIDE, 2, 0), 2, 1)
+
+
+def _pure(lit, s, v, top) -> bool:
+    """The white is a symbol's: mostly without any colour and evenly bright (measured: symbols 0.74…0.87 and
+    0.56…0.73, a portrait's light hair or skin 0.11…0.45 and 0.19…0.47)."""
+    count = max(1, int(lit.sum()))
+    return bool(int((lit & (s < PURE_S)).sum()) >= ODD_PURE * count
+                and int((lit & (v > 0.85 * top)).sum()) >= ODD_EVEN * count)
+
+
+def _shape(cells, pure: bool = True):
+    """The state whose symbol the white ``cells`` are, else None. The cage only with ``pure`` white (its box is a
+    portrait's)."""
     n = int(cells.sum())
     if n < min(c[0] for c in COUNT.values()):
-        return "", cells
-    ys, xs = np.nonzero(cells)
+        return None
+    ys, xs = np.nonzero(_joined(cells))
+    if not len(xs):
+        return None
     x0, x1, y0, y1 = int(xs.min()), int(xs.max()), int(ys.min()), int(ys.max())
     fits = [k for k, (bx, by) in SHAPES.items()
             if COUNT[k][0] <= n <= COUNT[k][1] and _fits(x0, x1, bx) and _fits(y0, y1, by)]
-    if fits:
-        if DOWNED in fits:
-            return DOWNED, cells
-        if CARRIED in fits and _full(cells, TOP) >= TOP_FULL:
-            return CARRIED, cells
-        brow = _full(cells, BROW)
-        if DEAD in fits and brow >= BROW_FULL:
-            return DEAD, cells
-        if HOOKED in fits and _full(cells, SHAFT) >= SHAFT_FULL and brow < BROW_HOLLOW:
-            return HOOKED, cells
-        if ESCAPED in fits and brow < BROW_HOLLOW and _full(cells, SHAFT) < SHAFT_FULL:
-            return ESCAPED, cells
-    if ODD_CELLS[0] <= n <= ODD_CELLS[1]:
-        lit = grey & (v > max(WHITE_MIN, WHITE_SHARE * top))
-        count = max(1, int(lit.sum()))
-        if (int((lit & (s < PURE_S)).sum()) >= ODD_PURE * count
-                and int((lit & (v > 0.85 * top)).sum()) >= ODD_EVEN * count):
-            return None, cells                   # white like a symbol's that is none of them
-    return "", cells
+    if not fits:
+        return None
+    if DOWNED in fits:
+        return DOWNED
+    if CARRIED in fits and _full(cells, TOP) >= TOP_FULL:
+        return CARRIED
+    brow = _full(cells, BROW)
+    if DEAD in fits and brow >= BROW_FULL:
+        return DEAD
+    if HOOKED in fits and _full(cells, SHAFT) >= SHAFT_FULL and brow < BROW_HOLLOW:
+        return HOOKED
+    if ESCAPED in fits and brow < BROW_HOLLOW and _full(cells, SHAFT) < SHAFT_FULL:
+        return ESCAPED
+    if "cage" in fits and pure:
+        return HOOKED
+    return None
+
+
+def _joined(cells):
+    """The cells with at least one lit neighbour – the box of a symbol leaves out stray dots of a frame or the
+    picture behind it."""
+    c = cells.astype(np.uint8)
+    p = np.pad(c, 1)
+    near = sum(p[1 + dy:1 + dy + CELLS, 1 + dx:1 + dx + CELLS]
+               for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)
+    return cells & (near > 0)
+
+
+def _odd(lit, s, v, top, cells) -> bool:
+    """White like a symbol's that is none of them – not clear, and no portrait either."""
+    return ODD_CELLS[0] <= int(cells.sum()) <= ODD_CELLS[1] and _pure(lit, s, v, top)
 
 
 def scratched(cut):
@@ -207,43 +264,58 @@ def bar(cut) -> bool:
     return all(float(rows(a, b).max()) < BAR_CLEAR for a, b in BAR_EDGE)
 
 
-def _stroke(grey, x: float):
-    """A hook stroke with its centre ``x`` px right of the portrait's: True / False, None when the place is too
-    bright to tell."""
-    best = False
-    for dx in (-1, 0, 1):
-        c = CX + int(round(x)) + dx
-        y0, y1 = CY + STROKE_Y[0], CY + STROKE_Y[1]
-        core = grey[y0:y1, c - 1:c + 2].mean(axis=1)
-        side = (float(grey[y0:y1, c - 5:c - 3].mean()), float(grey[y0:y1, c + 4:c + 6].mean()))
-        above = float(grey[CY + STROKE_ABOVE[0]:CY + STROKE_ABOVE[1], c - 1:c + 2].mean())
-        a, b = float(core.mean()), max(side)
-        if b >= STROKE_DARK:
-            return None
-        if (a - b >= STROKE_GAIN and a >= STROKE_RATIO * b and float(core.min()) >= STROKE_EVEN * a
-                and above <= 0.6 * a):
-            best = True
-    return best
+def _stroke_columns(grey, sat=None):
+    """Per px column of the search range: (stroke here?, too bright to tell?). ``sat``: the cut's saturation – a
+    stroke is white; on a bright, coloured background the empty stroke places show dark and the background
+    between them looks like a stroke (measured: strokes ≤ 118, such gaps 159…207)."""
+    y0, y1 = CY + STROKE_Y[0], CY + STROKE_Y[1]
+    xs = np.arange(CX + STROKE_SEARCH[0], CX + STROKE_SEARCH[1])
+    band = grey[y0:y1]
+    core = (band[:, xs - 1] + band[:, xs] + band[:, xs + 1]) / 3             # rows × columns
+    a = core.mean(axis=0)
+    side = np.maximum((band[:, xs - 5] + band[:, xs - 4]).mean(axis=0) / 2,
+                      (band[:, xs + 4] + band[:, xs + 5]).mean(axis=0) / 2)
+    above = grey[CY + STROKE_ABOVE[0]:CY + STROKE_ABOVE[1]][:, xs].mean(axis=0)
+    like = ((a - side >= STROKE_GAIN) & (a >= STROKE_RATIO * side) & (core.min(axis=0) >= STROKE_EVEN * a)
+            & (side < STROKE_DARK))
+    if sat is not None:
+        sb = sat[y0:y1]
+        like &= ((sb[:, xs - 1] + sb[:, xs] + sb[:, xs + 1]) / 3).mean(axis=0) < STROKE_SAT
+    ok = like & (above <= side + STROKE_ABOVE_SHARE * (a - side))        # a stroke ends: dark above it
+    # a stroke-like column with light above it: something bright over the line – the stage cannot be told
+    unsure = bool((like & ~ok).any()) or float(np.median(band[:, xs])) >= STROKE_DARK
+    return xs - CX, ok, unsure
 
 
-def strokes(cut, killer) -> int | None:
-    """The hook stage the strokes above the name show: 0, 1, 2 – None when not clear. ``killer``: the list as the
-    killer sees it (True), as a survivor (False: the strokes stand further right, after the action symbol's
-    place), None = not known (both places are tried)."""
+def strokes(cut, killer=None) -> int | None:
+    """The hook stage the strokes above the name show: 0, 1, 2 – None when not clear. The strokes are the last
+    thing on that line: after the action symbol (as a survivor) and any status symbols, so they are looked for
+    over the whole line and the rightmost ones count – 1.57.121: a status symbol shifts them right. ``killer`` is
+    kept for the callers; the search needs no role."""
     import cv2
     grey = cv2.cvtColor(cut, cv2.COLOR_BGR2GRAY).astype(np.float32)
-    found = None
-    for side in ((True, False) if killer is None else (bool(killer),)):
-        first, second = _stroke(grey, STROKE_X[side]), _stroke(grey, STROKE_X[side] + STROKE_PITCH)
-        if first is None or second is None:
-            return None
-        if second and not first:
-            return None
-        n = int(first) + int(second)
-        if n:
-            return n if found in (None, 0) else None     # strokes at both places: not clear
-        found = 0
-    return found
+    sat = cv2.cvtColor(cut, cv2.COLOR_BGR2HSV)[..., 1].astype(np.float32)
+    xs, ok, bright = _stroke_columns(grey, sat)
+    centres = []
+    run = []
+    for x, hit in zip(xs.tolist(), ok.tolist()):
+        if hit and (not run or x - run[-1] <= 2):
+            run.append(x)
+            continue
+        if run:
+            centres.append(sum(run) / len(run))
+        run = [x] if hit else []
+    if run:
+        centres.append(sum(run) / len(run))
+    if not centres:
+        return None if bright else 0
+    last = centres[-1]
+    near = [c for c in centres[:-1] if last - c <= STROKE_PITCH * 2.6]
+    if not near:
+        return 1
+    if len(near) == 1 and abs(last - near[0] - STROKE_PITCH) <= STROKE_PITCH_TOL:
+        return 2
+    return None
 
 
 def read_row(cut, killer=None) -> tuple:
@@ -314,10 +386,13 @@ class Tracker:
     def _seen(self, k: int, state: str, stage) -> bool:
         """A portrait says little – DBD hides the whole list at times, and a picture without it reads as four
         healthy survivors. So a portrait counts only while the row's hook strokes are there as before, and after
-        the hook only with a stroke in the same look (a survivor on the hook always has one)."""
+        the hook only injured (DBD unhooks a survivor injured; a healthy portrait there is a symbol misread – a dim
+        hook, a cage in the dark) and with a stroke in the same look (a survivor on the hook always has one)."""
         if state not in (HEALTHY, INJURED):
             return True
         known = self._stages[k]
+        if self.states[k] == HOOKED and state == HEALTHY:
+            return False                          # off the hook a survivor is always injured: a misread symbol
         if self.states[k] == HOOKED:
             return stage is not None and stage >= 1 and (known is None or stage >= known)
         return not known or (stage is not None and stage >= known)
