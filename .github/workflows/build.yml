@@ -122,7 +122,44 @@ jobs:
         run: |
           $setup = "dist\FogScout-Setup-$env:FOGSCOUT_VERSION.exe"
           $dir = Join-Path $env:RUNNER_TEMP "Fog Scout & Co"
-          $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=`"$dir`"" -Wait -PassThru
+          $out = Join-Path $env:RUNNER_TEMP "selftest-installed.json"
+          $log = Join-Path $env:RUNNER_TEMP "setup-update.log"
+          # 1.57.135: every wait is bounded – a hang ran silently into the job's 30 min and cancelled a release
+          # (runs 46325904178, 46963030277). The old wait switch of a process start also waited for every descendant;
+          # setup and uninstaller run through a copy of themselves, so for them the wait covers those names too.
+          function Show-Hang([string]$what, [int]$seconds, [string]$logFile) {
+            Write-Output "!! $what nach $seconds s nicht fertig"
+            if ($logFile -and (Test-Path $logFile)) { Write-Output "-- $logFile"; Get-Content $logFile -Tail 60 }
+            if (Test-Path $out) { Write-Output "-- $out"; Get-Content $out }
+            $left = Get-Process -Name "FogScout*", "unins*", "_iu*" -ErrorAction SilentlyContinue
+            $left | Format-Table Id, ProcessName, StartTime -AutoSize | Out-String | Write-Output
+            $left | Stop-Process -Force -ErrorAction SilentlyContinue
+            throw "$what hängt (über $seconds s)"
+          }
+          function Wait-Bounded($p, [string]$what, [int]$seconds, [string[]]$names = @(), [string]$logFile = "") {
+            $deadline = (Get-Date).AddSeconds($seconds)
+            while (-not $p.HasExited -or ($names -and (Get-Process -Name $names -ErrorAction SilentlyContinue))) {
+              if ((Get-Date) -gt $deadline) { Show-Hang $what $seconds $logFile }
+              Start-Sleep -Milliseconds 500
+            }
+            $p.WaitForExit()                                  # the exit code is set only after this
+            return $p
+          }
+          function Invoke-Setup([string]$what, [string[]]$extra, [string]$logFile) {
+            Write-Output "== $what"
+            $a = @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") + $extra + @("/LOG=`"$logFile`"", "/DIR=`"$dir`"")
+            $p = Start-Process -FilePath $setup -ArgumentList $a -PassThru
+            return Wait-Bounded $p $what 300 @("FogScout-Setup*") $logFile
+          }
+          function Invoke-Selftest([string]$what) {
+            Write-Output "== $what"
+            $p = Start-Process -FilePath (Join-Path $dir "FogScout.exe") -ArgumentList "--selftest", "`"$out`"" -PassThru
+            $p = Wait-Bounded $p $what 180
+            $left = Get-Process -Name "FogScout" -ErrorAction SilentlyContinue      # a child left behind: say so
+            if ($left) { Write-Output "Nach dem Selbsttest laufen noch: $(($left | ForEach-Object Id) -join ', ')" }
+            return $p
+          }
+          $p = Invoke-Setup "Installation" @("/SP-") (Join-Path $env:RUNNER_TEMP "setup-install.log")
           if ($p.ExitCode -ne 0) { throw "Setup: Code $($p.ExitCode)" }
           foreach ($f in "FogScout.exe", "unins000.exe", "_internal\maps.json", "_internal\build-info.json") {
             if (-not (Test-Path (Join-Path $dir $f))) { throw "nach der Installation fehlt $f" }
@@ -134,29 +171,31 @@ jobs:
           if ($task.Principal.RunLevel -ne "Highest") { throw "Aufgabe ohne höchste Rechte" }
           $lnk = Join-Path ([Environment]::GetFolderPath("Programs")) "Fog Scout.lnk"
           if (-not (Test-Path $lnk)) { throw "Startmenü-Verknüpfung fehlt" }
-          $out = Join-Path $env:RUNNER_TEMP "selftest-installed.json"
-          $s = Start-Process -FilePath (Join-Path $dir "FogScout.exe") -ArgumentList "--selftest", "`"$out`"" -Wait -PassThru
+          $s = Invoke-Selftest "Selbsttest der installierten .exe"
           Get-Content $out
           if ($s.ExitCode -ne 0) { throw "Selbsttest der installierten .exe: Code $($s.ExitCode)" }
           # 1.33.2: an update while Fog Scout is still closing (its mutex held) – the setup must wait, then finish
-          $log = Join-Path $env:RUNNER_TEMP "setup-update.log"
+          Write-Output "== Update, während das Programm noch läuft"
           $mutex = [System.Threading.Mutex]::new($true, "Local\FogScout.SingleInstance")
           $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/update=1", "/LOG=`"$log`"", "/DIR=`"$dir`"" -PassThru
           Start-Sleep -Seconds 5
           if ($p.HasExited) { throw "Setup hat nicht auf das Programmende gewartet (Code $($p.ExitCode))" }
           $mutex.ReleaseMutex(); $mutex.Dispose()
-          $p.WaitForExit()
+          $p = Wait-Bounded $p "Update-Setup" 300 @("FogScout-Setup*") $log
           if ($p.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "Update-Setup: Code $($p.ExitCode)" }
           schtasks /end /tn "Fog Scout" 2>$null | Out-Null
           Get-Process FogScout -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep -Seconds 2
-          $s = Start-Process -FilePath (Join-Path $dir "FogScout.exe") -ArgumentList "--selftest", "`"$out`"" -Wait -PassThru
+          $s = Invoke-Selftest "Selbsttest nach dem Update"
           if ($s.ExitCode -ne 0) { Get-Content $out; throw "Selbsttest nach dem Update: Code $($s.ExitCode)" }
           # an update that breaks off (a program file still in use) must leave the old, working program behind
           $dll = Get-ChildItem (Join-Path $dir "_internal") -Filter "python3*.dll" | Select-Object -First 1
           $lock = [System.IO.File]::Open($dll.FullName, "Open", "Read", "None")
-          $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/update=1", "/LOG=`"$log`"", "/DIR=`"$dir`"" -Wait -PassThru
-          $lock.Close()
+          try {
+            $p = Invoke-Setup "Update mit gesperrter Datei" @("/update=1") $log
+          } finally {
+            $lock.Close()
+          }
           Write-Output "Update mit gesperrter Datei: Code $($p.ExitCode)"
           schtasks /end /tn "Fog Scout" 2>$null | Out-Null
           Get-Process FogScout -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -164,9 +203,11 @@ jobs:
           foreach ($f in "FogScout.exe", "_internal\maps.json", ("_internal\" + $dll.Name)) {
             if (-not (Test-Path (Join-Path $dir $f))) { Get-Content $log -Tail 40; throw "nach dem abgebrochenen Update fehlt $f" }
           }
-          $s = Start-Process -FilePath (Join-Path $dir "FogScout.exe") -ArgumentList "--selftest", "`"$out`"" -Wait -PassThru
+          $s = Invoke-Selftest "Selbsttest nach abgebrochenem Update"
           if ($s.ExitCode -ne 0) { Get-Content $out; Get-Content $log -Tail 40; throw "Selbsttest nach abgebrochenem Update: Code $($s.ExitCode)" }
-          $u = Start-Process -FilePath (Join-Path $dir "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+          Write-Output "== Deinstallation"
+          $u = Start-Process -FilePath (Join-Path $dir "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -PassThru
+          $u = Wait-Bounded $u "Deinstallation" 300 @("unins000", "_iu*")
           if ($u.ExitCode -ne 0) { throw "Deinstallation: Code $($u.ExitCode)" }
           Start-Sleep -Seconds 3      # the uninstaller removes itself through a copy that ends a moment later
           if (Get-ScheduledTask -TaskName "Fog Scout" -ErrorAction SilentlyContinue) { throw "Aufgabe nach der Deinstallation noch da" }
