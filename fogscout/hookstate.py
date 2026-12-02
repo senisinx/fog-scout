@@ -47,15 +47,16 @@ SHAPES = {
     DEAD: ((11, 27), (5, 33)),
     ESCAPED: ((10, 27), (4, 31)),
     "cage": ((11, 30), (5, 33)),        # a killer's cage instead of the hook: counts as on the hook
+    "exile": ((12, 28), (4, 27)),       # The Judgement's exile (user: "die Figur ist der Haken"): on the hook
 }
 # a symbol's white cells (measured, 5th…95th percentile: on the ground 97…110, carried 138…157, hook 101…119,
 # dead 200…218, escaped about 186, cage 139…157)
 COUNT = {DOWNED: (80, 130), CARRIED: (115, 180), HOOKED: (80, 140), DEAD: (175, 240), ESCAPED: (160, 215),
-         "cage": (125, 175)}
+         "cage": (125, 175), "exile": (90, 135)}         # exile: measured 105…117 over 19 looks
 # some killers draw a frame around the symbol (barbed wire, measured at 2…3 cells wide just outside the portrait):
 # with that much white outside INNER cells from the centre, the symbol is read once more without it
 INNER = 16
-FRAME_MIN = 30
+FRAME_MIN = 1                       # any white outside: the inner read needs a symbol's pure white anyway
 SHAFT = (18, 22, 17, 27)            # the hook's shaft (x0, x1, y0, y1): full
 BROW = (13, 26, 8, 14)              # the skull's forehead: full – the door of "escaped" is hollow there
 TOP = (14, 26, 11, 16)              # the carried figure's back: full
@@ -221,6 +222,8 @@ def _shape(cells, pure: bool = True):
         return ESCAPED
     if "cage" in fits and pure:
         return HOOKED
+    if "exile" in fits and pure:
+        return HOOKED
     return None
 
 
@@ -361,10 +364,24 @@ class Tracker:
         self.unhooks = 0
         self.downs = 0
         self.looks = 0
+        self.endgame = None                 # 1.57.123: "orange" / "grey" once the collapse bar was seen twice
+        self._pend_end = [None, 0]
 
     def stages(self) -> tuple:
         """The hook stage of each row (0, 1, 2), None while it was never read."""
         return tuple(self._stages)
+
+    def feed_endgame(self, kind) -> bool:
+        """One look at the top of the picture (endgame): True when it confirmed a change. Once the collapse runs it
+        runs until the round ends – a look without the bar (covered, a flash) changes nothing."""
+        if kind is None:
+            return False
+        p = self._pend_end
+        p[0], p[1] = (kind, p[1] + 1) if p[0] == kind else (kind, 1)
+        if p[1] >= self.LOOKS and kind != self.endgame:
+            self.endgame = kind
+            return True
+        return False
 
     def feed(self, t: float, rows) -> list:
         """One look (read). Returns what it confirmed: [("unhook" | "down" | "state" | "stage", row)] – empty when
@@ -416,3 +433,82 @@ class Tracker:
             self.downs += 1
             out.append(("down", k))
         return out
+
+
+# ------------------------------------------------------------------ the Endgame Collapse bar (1.57.123)
+# User: "Wenn alle Ausgänge offen sind (orangene Leiste am oberen Rand …) ist der Endurance timer niedriger" – and
+# "wenn jemand hängt wird die Leiste grau, da der Timer dann halb so schnell ist; wenn niemand hängt orange".
+# Measured on the user's recordings (3440×1440, 16:9 picture 2560 px wide from x 440): a red tip at x 916…925, the
+# bar from there to x 2515, its band y 44…50 – filled orange (hue 5…25, saturation ≥ 170) or silver (saturation
+# ≤ 60) from the tip on, the rest a dark band. Shares of the 16:9 picture:
+EG_TIP = (0.183, 0.196)             # x of the red tip
+EG_START = (0.198, 0.214)           # x right of it: always filled while the collapse runs
+EG_LINE = (0.20, 0.80)              # x the whole bar spans
+EG_BAND = (0.0306, 0.0347)          # y of the band (44…50 px of 1440)
+EG_ABOVE = (0.0215, 0.0250)         # y of rows above …
+EG_BELOW = (0.0430, 0.0465)         # … and below it
+EG_TIP_Y = (0.024, 0.044)           # y the tip spans (34…64 px)
+EG_TIP_RED = 0.25                   # red share of a tip row …
+EG_TIP_ROWS = 0.8                   # … in this share of its rows (it tapers at the top)
+EG_GAIN = 1.3                       # filled band this much brighter than the rows around it, or …
+EG_SAT_APART = 60                   # … its colour this much apart from theirs (silver on a bright background)
+EG_APART = 20                       # along the bar: band and the rows around it differ by this much in
+EG_SAT_LINE = 50                    # brightness or this much in colour …
+EG_SHARE = 0.6                      # … in this share of the columns (measured 0.60…0.85 on real bars)
+
+
+def _box(frame, xs, ys, width, height, origin):
+    vw = min(width, height * 16 / 9)
+    vx = (width - vw) / 2
+    x0, x1 = int(vx + xs[0] * vw - origin[0]), int(vx + xs[1] * vw - origin[0])
+    y0, y1 = int(ys[0] * height - origin[1]), int(round(ys[1] * height - origin[1]))
+    if x0 < 0 or y0 < 0 or x1 > frame.shape[1] or y1 > frame.shape[0] or x1 <= x0 or y1 <= y0:
+        return None
+    return frame[y0:y1, x0:x1]
+
+
+def endgame_box(width: int, height: int) -> tuple:
+    """The part of the picture the bar lies in (x, y, w, h px): what the worker grabs for one look."""
+    vw = min(width, height * 16 / 9)
+    vx = (width - vw) / 2
+    x0, x1 = int(vx + EG_TIP[0] * vw) - 2, int(vx + EG_LINE[1] * vw) + 2
+    y0, y1 = int(EG_ABOVE[0] * height) - 2, int(EG_TIP_Y[1] * height) + 4
+    return max(0, x0), max(0, y0), min(width, x1) - max(0, x0), min(height, y1) - max(0, y0)
+
+
+def endgame(frame, width=None, height=None, origin=(0, 0)):
+    """The Endgame Collapse bar at the top: "orange" (it runs), "grey" (half speed – somebody is on the hook) or
+    None (no bar). ``frame`` = the whole picture, or a part of it from ``origin`` (endgame_box)."""
+    import cv2
+    h, w = frame.shape[:2]
+    width, height = width or w, height or h
+    parts = {}
+    for name, xs, ys in (("tip", EG_TIP, EG_TIP_Y), ("start", EG_START, EG_BAND), ("start_a", EG_START, EG_ABOVE),
+                         ("start_b", EG_START, EG_BELOW), ("line", EG_LINE, EG_BAND), ("line_a", EG_LINE, EG_ABOVE),
+                         ("line_b", EG_LINE, EG_BELOW)):
+        part = _box(frame, xs, ys, width, height, origin)
+        if part is None:
+            return None
+        parts[name] = part
+    tip = cv2.cvtColor(parts["tip"], cv2.COLOR_BGR2HSV)
+    if float((_red(tip, 150, 90).mean(axis=1) >= EG_TIP_RED).mean()) < EG_TIP_ROWS:
+        return None
+    hsv = cv2.cvtColor(parts["start"], cv2.COLOR_BGR2HSV).reshape(-1, 3).astype(np.float32)
+    hue, sat, val = float(np.median(hsv[:, 0])), float(hsv[:, 1].mean()), float(hsv[:, 2].mean())
+    near = [cv2.cvtColor(parts[k], cv2.COLOR_BGR2HSV).reshape(-1, 3).astype(np.float32) for k in ("start_a", "start_b")]
+    around = max(float(n[:, 2].mean()) for n in near)
+    sat_around = sum(float(n[:, 1].mean()) for n in near) / 2
+    if val < EG_GAIN * around and abs(sat - sat_around) < EG_SAT_APART:
+        return None
+    kind = "orange" if 5 <= hue <= 28 and sat >= 170 else "grey" if sat <= 60 else None
+    if kind is None:
+        return None
+    def cols(k, ch):
+        return cv2.cvtColor(parts[k], cv2.COLOR_BGR2HSV)[..., ch].astype(np.float32).mean(axis=0)
+    band_v, band_s = cols("line", 2), cols("line", 1)
+    apart = np.ones(len(band_v), bool)
+    for k in ("line_a", "line_b"):
+        v, s = cols(k, 2), cols(k, 1)
+        n = min(len(v), len(apart))
+        apart = apart[:n] & ((np.abs(band_v[:n] - v[:n]) >= EG_APART) | (np.abs(band_s[:n] - s[:n]) >= EG_SAT_LINE))
+    return kind if float(apart.mean()) >= EG_SHARE else None
