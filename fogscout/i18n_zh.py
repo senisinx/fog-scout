@@ -6729,4 +6729,32 @@ T = {
         "把双方时间和比分清零。",
     "Wer spielt":
         "对战双方",
+    "Timer im Spiel":
+        "游戏中的计时器",
+    "1v1-Anzeigetafel":
+        "1v1 记分牌",
+    "Countdowns für Unhook-Schutz und Perks – starten, zurücksetzen, Tasten":
+        "救人保护和技能的倒计时——开始、重置、按键",
+    "Countdowns":
+        "倒计时",
+    "Timer-Karte im Spiel zeigen":
+        "在游戏中显示计时器卡片",
+    "Einstellungen und Hotkeys":
+        "设置与热键",
+    "Timer einstellen …":
+        "设置计时器 …",
+    "Was jeder der vier Timer zählt, der eigene Timer, Platz und Aussehen der Karte sowie das automatische Starten beim Abhängen und die Hook-Stufen stehen auf der Seite Overlay beim Element „Timer“.":
+        "四个计时器各自计什么、自定义计时器、卡片的位置和外观，以及被救下时自动开始和挂钩阶段，都在叠加层页面的“计时器”元素里。",
+    "nicht belegt":
+        "未设置",
+    "Aus – der Schalter oben (oder „Timer“ in der Overlay-Liste) schaltet die Timer ein.":
+        "已关闭——上方的开关（或叠加层列表中的“计时器”）可开启计时器。",
+    "Zeigt die Timer-Karte im Spiel und schaltet die Timer-Hotkeys ein.":
+        "在游戏中显示计时器卡片，并启用计时器热键。",
+    "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stellst du ein, was jeder Timer zählt.":
+        "打开叠加层页面并选中“计时器”元素——在那里设置每个计时器计什么。",
+    "Startet diesen Timer (neu) – wie sein Hotkey.":
+        "（重新）开始这个计时器——与它的热键相同。",
+    "Setzt alle Timer zurück – wie der Hotkey.":
+        "重置所有计时器——与热键相同。",
 }

@@ -382,6 +382,8 @@ def switches(app, is_win: bool = True) -> list:
     out.append(Switch("today", _("„Heute“ im Spiel"), bool(o.get("show_today", True))))
     out.append(Switch("media", _("Musik im Spiel"), bool(o.get("show_media", True))))
     out.append(Switch("inputs", _("Eingaben im Spiel"), bool(o.get("show_inputs", False))))       # 1.39
+    out.append(Switch("timers", _("Timer im Spiel"), bool(o.get("show_timers", False))))          # 1.57.127
+    out.append(Switch("duel", _("1v1-Anzeigetafel"), bool(o.get("show_duel", False))))
     if st.get("discord_client_id"):
         out.append(Switch("discord", _("Discord-Status"), bool(st.get("discord_on", False))))
     if st.get("spotify_client_id"):

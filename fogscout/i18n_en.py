@@ -5179,4 +5179,32 @@ EN = {
         "Sets both times and the score to zero.",
     "Wer spielt":
         "Who plays",
+    "Timer im Spiel":
+        "Timers in the game",
+    "1v1-Anzeigetafel":
+        "1v1 scoreboard",
+    "Countdowns für Unhook-Schutz und Perks – starten, zurücksetzen, Tasten":
+        "Countdowns for unhook protection and perks – start, reset, keys",
+    "Countdowns":
+        "Countdowns",
+    "Timer-Karte im Spiel zeigen":
+        "Show the timers card in the game",
+    "Einstellungen und Hotkeys":
+        "Settings and hotkeys",
+    "Timer einstellen …":
+        "Set up timers …",
+    "Was jeder der vier Timer zählt, der eigene Timer, Platz und Aussehen der Karte sowie das automatische Starten beim Abhängen und die Hook-Stufen stehen auf der Seite Overlay beim Element „Timer“.":
+        "What each of the four timers counts, the own timer, the card's place and look, the automatic start on an unhook and the hook stages are on the Overlay page at the element \"Timers\".",
+    "nicht belegt":
+        "not set",
+    "Aus – der Schalter oben (oder „Timer“ in der Overlay-Liste) schaltet die Timer ein.":
+        "Off – the switch above (or \"Timers\" in the overlay list) turns the timers on.",
+    "Zeigt die Timer-Karte im Spiel und schaltet die Timer-Hotkeys ein.":
+        "Shows the timers card in the game and turns the timer hotkeys on.",
+    "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stellst du ein, was jeder Timer zählt.":
+        "Opens the Overlay page with the element \"Timers\" – there you set what each timer counts.",
+    "Startet diesen Timer (neu) – wie sein Hotkey.":
+        "Starts this timer (again) – like its hotkey.",
+    "Setzt alle Timer zurück – wie der Hotkey.":
+        "Resets all timers – like the hotkey.",
 }

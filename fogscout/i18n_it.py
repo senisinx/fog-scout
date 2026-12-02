@@ -6729,4 +6729,32 @@ T = {
         "Azzera entrambi i tempi e il punteggio.",
     "Wer spielt":
         "Chi gioca",
+    "Timer im Spiel":
+        "Timer nel gioco",
+    "1v1-Anzeigetafel":
+        "Tabellone 1v1",
+    "Countdowns für Unhook-Schutz und Perks – starten, zurücksetzen, Tasten":
+        "Conti alla rovescia per protezione dopo lo sgancio e competenze – avvia, azzera, tasti",
+    "Countdowns":
+        "Conti alla rovescia",
+    "Timer-Karte im Spiel zeigen":
+        "Mostra la scheda dei timer nel gioco",
+    "Einstellungen und Hotkeys":
+        "Impostazioni e tasti rapidi",
+    "Timer einstellen …":
+        "Imposta i timer …",
+    "Was jeder der vier Timer zählt, der eigene Timer, Platz und Aussehen der Karte sowie das automatische Starten beim Abhängen und die Hook-Stufen stehen auf der Seite Overlay beim Element „Timer“.":
+        "Cosa conta ciascuno dei quattro timer, il timer personale, posizione e aspetto della scheda, l'avvio automatico allo sgancio e le fasi di gancio sono nella pagina Overlay all'elemento «Timer».",
+    "nicht belegt":
+        "non assegnato",
+    "Aus – der Schalter oben (oder „Timer“ in der Overlay-Liste) schaltet die Timer ein.":
+        "Spento – l'interruttore sopra (o «Timer» nell'elenco dell'overlay) accende i timer.",
+    "Zeigt die Timer-Karte im Spiel und schaltet die Timer-Hotkeys ein.":
+        "Mostra la scheda dei timer nel gioco e attiva i tasti rapidi dei timer.",
+    "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stellst du ein, was jeder Timer zählt.":
+        "Apre la pagina Overlay con l'elemento «Timer» – lì imposti cosa conta ogni timer.",
+    "Startet diesen Timer (neu) – wie sein Hotkey.":
+        "Avvia (di nuovo) questo timer – come il suo tasto rapido.",
+    "Setzt alle Timer zurück – wie der Hotkey.":
+        "Azzera tutti i timer – come il tasto rapido.",
 }

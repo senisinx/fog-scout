@@ -159,6 +159,20 @@ TIPS = {
         "Gibt die Uhr an die andere Seite weiter; eine laufende Chase wird vorher gestoppt.",
     "Chase zurücksetzen":
         "Setzt beide Zeiten und den Spielstand auf null.",
+    "Timer-Karte im Spiel zeigen":
+        "Zeigt die Timer-Karte im Spiel und schaltet die Timer-Hotkeys ein.",
+    "Timer einstellen …":
+        "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stellst du ein, was jeder Timer zählt.",
+    "Timer zurücksetzen":
+        "Setzt alle Timer zurück – wie der Hotkey.",
+    "Timer 1 starten":
+        "Startet diesen Timer (neu) – wie sein Hotkey.",
+    "Timer 2 starten":
+        "Startet diesen Timer (neu) – wie sein Hotkey.",
+    "Timer 3 starten":
+        "Startet diesen Timer (neu) – wie sein Hotkey.",
+    "Timer 4 starten":
+        "Startet diesen Timer (neu) – wie sein Hotkey.",
     "Chase-Uhr bei einem Down automatisch stoppen":
         "Stoppt die laufende 1v1-Chase-Uhr, sobald ein Survivor in DBDs Survivor-Liste am Boden liegt – wie der "
         "Hotkey „Chase starten/stoppen“.",

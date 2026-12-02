@@ -98,6 +98,7 @@ __all__ = (
 NAV_KEYS = 9                      # 1.17: Ctrl+1 … Ctrl+9 jump to the pages of the navigation
 PAGES = (("overview", N_("Übersicht")), ("maps", N_("Maps")), ("overlay", N_("Overlay")), ("stats", N_("Statistik")),
          ("recordings", N_("Aufnahmen")), ("calc", N_("Rechner")), ("duel", N_("1v1")),      # 1.57.126: 1v1
+         ("timers", N_("Timer")),                                                            # 1.57.127
          ("server", N_("Server")),
          ("settings", N_("Einstellungen")),
          ("log", N_("Log")))          # 1.8.78: "Erkennung" went into the settings (cards) and the log ("Erweitert")
@@ -108,8 +109,8 @@ HOTKEY_GROUPS = (                  # 1.25: the hotkeys tab in groups (keys and b
                             "bigger", "smaller", "rotate_map", "next_floor")),    # fills by column: pairs stay together
     (N_("Erkennung"), ("scan_now", "reject_map", "streak_win", "streak_loss")),                 # 1.57.118
     (N_("Aufnahmen"), ("mark_clip", "record_toggle", "record_pause")),
-    (N_("Timer"), ("timer_1", "timer_2", "timer_3", "timer_4", "timer_clear",                  # 1.57.116
-                   "chase_toggle", "chase_swap", "chase_reset")))                              # 1.57.117
+    (N_("Timer"), ("timer_1", "timer_2", "timer_3", "timer_4", "timer_clear")),                # 1.57.116
+    (N_("1v1"), ("chase_toggle", "chase_swap", "chase_reset")))                 # 1.57.117; 1.57.127 its own group
 
 
 NAV_ICON = 18                     # px (logical): every icon of the navigation in the same box
@@ -143,7 +144,7 @@ def nav_compact_w() -> int:
 NAV_COMPACT_BELOW = 960           # px (logical) window width from which the navigation shows only icons
 
 
-AUTO_PAGES = ("stats", "recordings", "calc", "duel", "server", "log")   # built from the tab's structure (app_qt.ui_layout)
+AUTO_PAGES = ("stats", "recordings", "calc", "duel", "timers", "server", "log")   # built from the tab's structure (app_qt.ui_layout)
 
 
 FOUND_MS = 1800                   # ms a search hit's card stays lit
@@ -506,6 +507,10 @@ def nav_icon(key: str, colour: str, ratio: float = 1.0, alert: bool = False) -> 
         for x in (c - 2.6, c + 2.6):
             for y in (c + 1.2, c + 5.0):
                 p.drawEllipse(QPointF(x, y), 0.9, 0.9)
+    elif key == "timers":                      # 1.57.127: a stopwatch – dial, crown and a hand
+        p.drawEllipse(QPointF(c, c + 1), 5.6, 5.6)
+        p.drawLine(QPointF(c - 1.8, m), QPointF(c + 1.8, m))
+        p.drawLine(QPointF(c, c + 1), QPointF(c + 2.6, c - 1.6))
     elif key == "duel":                        # 1.57.126: a scoreboard – two halves and a mark between them
         p.drawRoundedRect(QRectF(m, m + 3, size - 2 * m, size - 2 * m - 6), 2, 2)
         p.drawLine(QPointF(c, m + 3), QPointF(c, size - m - 3))

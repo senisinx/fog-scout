@@ -171,11 +171,13 @@ class TimersCard:
         seconds = timers.own_seconds(o) if sid == timers.OWN else timers.presets()[sid].seconds
         self._timer_board.start(slot, seconds, time.time())
         self._tick_overlay(reschedule=False)
+        self._timers_page_tick()
 
     def timer_clear(self) -> None:
         """Hotkey "Timer zurücksetzen": every countdown back to idle."""
         self._timer_board.clear()
         self._tick_overlay(reschedule=False)
+        self._timers_page_tick()
 
     # ---- 1.57.117: the 1v1 chase clock (hotkeys chase_toggle / chase_swap / chase_reset)
     def _chase_on(self) -> bool:
@@ -284,6 +286,7 @@ class TimersCard:
         o = self.settings["overlay"]
         win = self.timers_win
         self._hooks_want()
+        self._timers_page_tick()
         if win is None:
             return None
         now = time.time()
@@ -570,3 +573,76 @@ class TimersCard:
     def _duel_open_hotkeys(self) -> None:
         if getattr(self, "qt", None) is not None:
             self.qt.reveal("settings", "st.hotkeys")
+
+    # ---- 1.57.127 (user picked "Timer-Einstellungen ebenfalls als eigene Seite links"): the page "Timer"
+    def _tab_timers(self):
+        """The timers' page: the element's switch, each slot with what it counts, its time and a button that starts
+        it (the same as its hotkey), reset, the keys in use and the way to the settings on the overlay page (what
+        each slot counts, look, automation) – no control twice."""
+        outer, f = self._scroll_tab()
+        card = ui.LabelFrame(f, text=_("Countdowns"), padding=8)
+        card.pack(fill="x")
+        self._reg("timers.on", ui.Checkbutton(card, text=_("Timer-Karte im Spiel zeigen"), variable=self.timers_on_var,
+                                              command=self._timers_on_changed)).pack(anchor="w")
+        self.timer_live_vars = []
+        from .appconst import HOTKEY_LABELS
+        starts = dict(HOTKEY_LABELS)                       # "Timer 1 starten" … – the hotkeys' own names
+        for i in range(timers.SLOTS):
+            row = ui.Frame(card)
+            row.pack(fill="x", pady=(6 if i == 0 else 2, 0))
+            ui.Button(row, text=_(starts[f"timer_{i + 1}"]), command=lambda n=i: self.timer_start(n)).pack(
+                side="left")
+            var = ui.StringVar(value="")
+            self.timer_live_vars.append(var)
+            ui.Label(row, textvariable=var).pack(side="left", padx=8)
+        ui.Button(card, text=_("Timer zurücksetzen"), command=self.timer_clear).pack(anchor="w", pady=(6, 0))
+        self.timers_state_var = ui.StringVar(value="")
+        ui.Label(card, textvariable=self.timers_state_var, style="Dim.TLabel", wraplength=540).pack(anchor="w",
+                                                                                                    pady=(4, 0))
+        more = ui.LabelFrame(f, text=_("Einstellungen und Hotkeys"), padding=8)
+        more.pack(fill="x", pady=(8, 0))
+        self.timers_keys_var = ui.StringVar(value="")
+        ui.Label(more, textvariable=self.timers_keys_var, wraplength=540).pack(anchor="w")
+        row = ui.Frame(more)
+        row.pack(fill="x", pady=(6, 0))
+        ui.Button(row, text=_("Timer einstellen …"), command=self._timers_open_overlay).pack(side="left")
+        ui.Button(row, text=_("Hotkeys ändern …"), command=self._duel_open_hotkeys).pack(side="left", padx=6)
+        ui.Label(more, text=_(
+            "Was jeder der vier Timer zählt, der eigene Timer, Platz und Aussehen der Karte sowie das automatische "
+            "Starten beim Abhängen und die Hook-Stufen stehen auf der Seite Overlay beim Element „Timer“."),
+            style="Dim.TLabel", wraplength=540).pack(anchor="w", pady=(6, 0))
+        self._timers_page_tick()
+        return outer
+
+    def _timers_page_tick(self) -> None:
+        """The page's lines (set only when they changed; the overlay tick calls it four times a second)."""
+        if not hasattr(self, "timer_live_vars"):
+            return
+        o = self.settings["overlay"]
+        now = time.time()
+        for i, sid in enumerate(timers.slots(o)):
+            if not sid:
+                text = _("nicht belegt")
+            else:
+                name = timers.own_name(o) if sid == timers.OWN else _(timers.LABELS[sid][1])
+                left = self._timer_board.left(i, now)
+                text = name if left is None else "{name}  ·  {time}".format(name=name, time=timers.clock(left))
+            if text != self.timer_live_vars[i].get():
+                self.timer_live_vars[i].set(text)
+        state = "" if self._timers_on() else _(
+            "Aus – der Schalter oben (oder „Timer“ in der Overlay-Liste) schaltet die Timer ein.")
+        if state != self.timers_state_var.get():
+            self.timers_state_var.set(state)
+        from .appconst import HOTKEY_LABELS
+        labels = dict(HOTKEY_LABELS)
+        keys = self.settings["hotkeys"]
+        text = "   ·   ".join("{what}: {key}".format(what=_(labels[k]), key=keys.get(k) or _("keine Taste"))
+                              for k in ("timer_1", "timer_2", "timer_3", "timer_4", "timer_clear"))
+        if text != self.timers_keys_var.get():
+            self.timers_keys_var.set(text)
+
+    def _timers_open_overlay(self) -> None:
+        """To the overlay page with the element "Timer" picked."""
+        self._select("timers")
+        if getattr(self, "qt", None) is not None:
+            self.qt.show_page("overlay")
