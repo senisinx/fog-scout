@@ -6587,8 +6587,6 @@ T = {
         "フック救助後の保護（全サバイバー）",
     "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Ohne die drei Häkchen ganz unten liest der Timer nichts vom Bildschirm.":
         "各タイマーは専用のホットキーで開始します（設定 → ホットキー → タイマー）。もう一度押すと最初からやり直します。時間は Dead by Daylight Wiki の最高ティアの値です。一番下の 3 つのチェックがなければ、タイマーは画面から何も読み取りません。",
-    "1v1-Chase-Uhr in der Karte":
-        "カードに 1v1 チェイス時計を表示",
     "Chase starten/stoppen":
         "チェイス開始/停止",
     "Chase zurücksetzen":
@@ -6599,10 +6597,6 @@ T = {
         "相手",
     "ICH":
         "自分",
-    "Zeigt unter den Timern zwei Zeilen für ein 1v1: deine Chase-Zeit und die des Gegners, gestartet und gestoppt per Hotkey.":
-        "タイマーの下に 1v1 用の 2 行を表示します。自分と相手のチェイス時間で、ホットキーで開始・停止します。",
-    "Zwei Zeilen: deine Zeit und die des Gegners. „Chase starten/stoppen“ misst die Seite mit ▶, „Chase: andere Seite“ gibt die Uhr weiter. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
-        "2 行：自分の時間と相手の時間。「チェイス開始/停止」は ▶ の側を計測し、「チェイス：相手側へ」で時計を渡します。緑 = 相手より長い、オレンジ = 10 秒以内の差で短い、赤 = それ以上短い。止めたチェイスはその試合に記録されます（統計「平均チェイス」）。",
     "{n} Chases · längste {time}":
         "チェイス {n} 回 · 最長 {time}",
     "Ø Chase":
@@ -6683,4 +6677,18 @@ T = {
         "サバイバーがフックから救助されると、「救助後の保護」に設定したタイマー枠をすべて開始します。DBD のサバイバー一覧で検出し、約 1 秒後に反応します。",
     "Stoppt die laufende 1v1-Chase-Uhr, sobald ein Survivor in DBDs Survivor-Liste am Boden liegt – wie der Hotkey „Chase starten/stoppen“.":
         "DBD のサバイバー一覧でサバイバーがダウンすると、動作中の 1v1 チェイス時計を停止します。ホットキー「チェイス開始/停止」と同じです。",
+    "1v1":
+        "1v1",
+    "Chase-Uhr mit Spielstand":
+        "スコア付きチェイス時計",
+    "Oben in der Mitte":
+        "上部中央",
+    "SCORE":
+        "スコア",
+    "Namen":
+        "名前",
+    "gegen":
+        "対",
+    "Eine Anzeigetafel oben im Bild: links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. „Chase starten/stoppen“ misst die markierte Seite, „Chase: andere Seite“ gibt die Uhr weiter, „Chase zurücksetzen“ setzt Zeiten und Spielstand auf null. Haben beide Seiten gejagt, bekommt die längere Chase den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
+        "画面上部のスコアボード：左に自分のチェイス時間、右に相手の時間、中央にスコア。「チェイス開始/停止」は印の付いた側を計り、「チェイス：もう一方」で時計を渡し、「チェイスをリセット」で時間とスコアを0に戻します。両方がチェイスを終えると、長かった方に1点。緑 = 相手より長い、オレンジ = 最大 10 秒短い、赤 = それ以上短い。止めたチェイスは試合に記録されます（統計の「Ø チェイス」）。",
 }

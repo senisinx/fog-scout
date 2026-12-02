@@ -484,15 +484,6 @@ class OverlayTab:
                                                          "Wiki. Ohne die drei Häkchen ganz unten liest der Timer "
                                                          "nichts vom Bildschirm."),
                                              style="Dim.TLabel", wraplength=420)).pack(anchor="w")
-        self.chase_on_var = ui.BooleanVar(value=bool(o.get("chase_on", False)))          # 1.57.117: the 1v1
-        self._reg("ov.chase_on", ui.Checkbutton(tf, text=_("1v1-Chase-Uhr in der Karte"), variable=self.chase_on_var,
-                                                command=self._chase_on_changed)).pack(anchor="w", pady=(6, 0))
-        self._reg("ov.chase_hint", ui.Label(tf, text=_("Zwei Zeilen: deine Zeit und die des Gegners. „Chase "
-                                                        "starten/stoppen“ misst die Seite mit ▶, „Chase: andere "
-                                                        "Seite“ gibt die Uhr weiter. Grün = länger als der Gegner, "
-                                                        "orange = höchstens 10 s darunter, rot = weiter darunter. "
-                                                        "Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“)."),
-                                            style="Dim.TLabel", wraplength=420)).pack(anchor="w")
         # 1.57.121: three check marks that use the survivors' states read from DBD's list (hookstate.py)
         self.hook_row_var = ui.BooleanVar(value=bool(o.get("hook_row", False)))
         self._reg("ov.hook_row", ui.Checkbutton(tf, text=_("Hook-Stufen der Survivor in der Karte (als Killer)"),
@@ -502,14 +493,48 @@ class OverlayTab:
         self._reg("ov.timers_auto_unhook", ui.Checkbutton(
             tf, text=_("Unhook-Timer beim Abhängen automatisch starten"), variable=self.timers_auto_unhook_var,
             command=self._timers_auto_unhook_changed)).pack(anchor="w", pady=(2, 0))
-        self.chase_stop_on_down_var = ui.BooleanVar(value=bool(o.get("chase_stop_on_down", False)))
-        self._reg("ov.chase_stop_on_down", ui.Checkbutton(
-            tf, text=_("Chase-Uhr bei einem Down automatisch stoppen"), variable=self.chase_stop_on_down_var,
-            command=self._chase_stop_on_down_changed)).pack(anchor="w", pady=(2, 0))
         self._reg("ov.hooks_hint", ui.Label(tf, text=_(
             "Dafür liest Fog Scout während der Runde DBDs Survivor-Liste links im Bild: nur Bildschirmpixel dieser "
             "Liste (Symbole und Striche, keine Namen), nichts aus dem Spiel selbst. Ein Wechsel zählt nach zwei "
             "gleichen Blicken, also nach etwa einer Sekunde. Gilt für DBDs übliche HUD-Grösse."),
+            style="Dim.TLabel", wraplength=420)).pack(anchor="w")
+        self._duel_box_ui(f, o)                             # 1.57.125
+
+    def _duel_box_ui(self, f, o):
+        """1.57.125: the tab "1v1" – where the scoreboard stands, the two names, the stop on a down."""
+        from . import duel
+        df = self._reg("ov.duel_f", ui.LabelFrame(f, text=_("1v1"), padding=8))
+        df.pack(fill="x", pady=(8, 0))
+        self.duel_on_var = ui.BooleanVar(value=bool(o.get("show_duel", False)))       # switched in the list
+        pr = ui.Frame(df)
+        pr.pack(fill="x", pady=(4, 0))
+        self._reg("ov.duel_pos.label", ui.Label(pr, text=_("Position"), width=12)).pack(side="left")
+        spots = dict(duel.SPOTS)
+        self.duel_pos_var = ui.StringVar(value=_(spots.get(o.get("duel_pos", "top"), spots["top"])))
+        pcb = self._reg("ov.duel_pos", ui.Combobox(pr, textvariable=self.duel_pos_var, state="readonly", width=38,
+                                                    values=[_(t) for _k, t in duel.SPOTS]))
+        pcb.pack(side="left", padx=6)
+        pcb.bind("<<ComboboxSelected>>", lambda e: self._duel_spot_changed())
+        nr = ui.Frame(df)
+        nr.pack(fill="x", pady=(4, 0))
+        self._reg("ov.duel_me.label", ui.Label(nr, text=_("Namen"), width=12)).pack(side="left")
+        self.duel_me_var = ui.StringVar(value=str(o.get("duel_me", "")))
+        self.duel_me_var.trace_add("write", lambda *a: self._duel_names_changed())
+        self._reg("ov.duel_me", ui.Entry(nr, textvariable=self.duel_me_var, width=12)).pack(side="left", padx=6)
+        self._reg("ov.duel_them.label", ui.Label(nr, text=_("gegen"))).pack(side="left")
+        self.duel_them_var = ui.StringVar(value=str(o.get("duel_them", "")))
+        self.duel_them_var.trace_add("write", lambda *a: self._duel_names_changed())
+        self._reg("ov.duel_them", ui.Entry(nr, textvariable=self.duel_them_var, width=12)).pack(side="left", padx=6)
+        self.chase_stop_on_down_var = ui.BooleanVar(value=bool(o.get("chase_stop_on_down", False)))
+        self._reg("ov.chase_stop_on_down", ui.Checkbutton(
+            df, text=_("Chase-Uhr bei einem Down automatisch stoppen"), variable=self.chase_stop_on_down_var,
+            command=self._chase_stop_on_down_changed)).pack(anchor="w", pady=(6, 0))
+        self._reg("ov.duel_hint", ui.Label(df, text=_(
+            "Eine Anzeigetafel oben im Bild: links deine Chase-Zeit, rechts die des Gegners, in der Mitte der "
+            "Spielstand. „Chase starten/stoppen“ misst die markierte Seite, „Chase: andere Seite“ gibt die Uhr "
+            "weiter, „Chase zurücksetzen“ setzt Zeiten und Spielstand auf null. Haben beide Seiten gejagt, bekommt "
+            "die längere Chase den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = "
+            "weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“)."),
             style="Dim.TLabel", wraplength=420)).pack(anchor="w")
 
     def _hud_view_changed(self):

@@ -60,6 +60,7 @@ class OverlayPlacement:
         self._fade_hide("music", bool(o.get("media_fade", True)))
         self._fade_hide("charts", bool(o.get("fade", True)))      # 1.57.73
         self._fade_hide("timers", bool(o.get("fade", True)))      # 1.57.116
+        self._duel_hide()                                          # 1.57.125
         self._info_hide(bool(o.get("fade", True)))
         self._inputs_hide(stop_reading=True)        # 1.39: no card, and the keys are not looked at
         self._loadouts_hide()                       # 1.57
@@ -70,7 +71,7 @@ class OverlayPlacement:
         self._guides_place()
 
     TIMED_STEPS = {"hud": "_hud_place", "today": "_today_card", "music": "_media_card", "charts": "_charts_card",
-                   "timers": "_timers_card", "info": "_info_card",
+                   "timers": "_timers_card", "duel": "_duel_place", "info": "_info_card",
                    "inputs": "_inputs_place", "loadouts": "_loadouts_place", "resolve": "_el_resolve", "guides": "_guides_place",
                    "window": "_game_rect"}
 
@@ -108,6 +109,7 @@ class OverlayPlacement:
                 self._cards_place()                 # "today" and the music card, stacked (1.2.6 / 1.2.7)
             self._cards_done = False
             self._inputs_place()                    # 1.39: the input card (its own place, never moves the map)
+            self._duel_place()                      # 1.57.125: the 1v1 scoreboard at the top of the game picture
             self._loadouts_place()                  # 1.57: the other survivors' loadouts beside DBD's list
             self._el_resolve()                      # 1.8.25: nothing on top of anything else
             self._guides_place()                    # centre cross while moving (1.64.5)

@@ -536,7 +536,7 @@ def own_places(o: dict, sysinfo: str) -> set:
     only the others make way (resolve ``keep``)."""
     spots = {"hud": sysinfo, "today": o.get("today_pos"), "music": o.get("media_pos"), "text": o.get("info_pos"),
              "inputs": o.get("inputs_pos"), "loadouts": o.get("loadouts_pos"), "charts": o.get("charts_pos"),
-             "timers": o.get("timers_pos")}
+             "timers": o.get("timers_pos"), "duel": o.get("duel_pos")}
     return {name for name, spot in spots.items() if spot == "custom"}
 
 

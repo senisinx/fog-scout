@@ -95,10 +95,10 @@ def test_every_control_has_an_accessible_name(app_root):
         icons = q.findChildren(QAbstractButton, "ovicon") + q.findChildren(QAbstractButton, "ovcell")
         assert len(icons) >= 12 and all(b.accessibleName() for b in icons)
         switches = q.findChildren(QAbstractButton, "ovswitch")             # 1.57.49: on / off instead of the eye
-        # 1.57.76: the overview's functions are the same switches – the nine of the overlay's list (1.57.116 Timer) and
-        # those, all named
-        assert len(switches) >= 9 and all(b.accessibleName() for b in switches)
-        assert sum(": Ein – " in b.accessibleName() or ": Aus – " in b.accessibleName() for b in switches) == 9
+        # 1.57.76: the overview's functions are the same switches – the ten of the overlay's list (1.57.116 Timer,
+        # 1.57.125 1v1) and those, all named
+        assert len(switches) >= 10 and all(b.accessibleName() for b in switches)
+        assert sum(": Ein – " in b.accessibleName() or ": Aus – " in b.accessibleName() for b in switches) == 10
         assert any(b.accessibleName() == "Karte: Ein – zum Ausschalten klicken" for b in switches)
     finally:
         app.quit()

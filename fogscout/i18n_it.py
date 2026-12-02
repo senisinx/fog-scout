@@ -6587,8 +6587,6 @@ T = {
         "Protezione dopo lo sgancio (tutti i Sopravvissuti)",
     "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Ohne die drei Häkchen ganz unten liest der Timer nichts vom Bildschirm.":
         "Ogni timer parte con il suo tasto (Impostazioni → Tasti rapidi → Timer); premendolo di nuovo riparte da capo. I tempi sono quelli del livello più alto secondo il Dead by Daylight Wiki. Senza le tre spunte in fondo il timer non legge nulla dallo schermo.",
-    "1v1-Chase-Uhr in der Karte":
-        "Cronometro chase 1v1 nella scheda",
     "Chase starten/stoppen":
         "Avvia/ferma chase",
     "Chase zurücksetzen":
@@ -6599,10 +6597,6 @@ T = {
         "AVVERSARIO",
     "ICH":
         "IO",
-    "Zeigt unter den Timern zwei Zeilen für ein 1v1: deine Chase-Zeit und die des Gegners, gestartet und gestoppt per Hotkey.":
-        "Mostra sotto i timer due righe per un 1v1: il tuo tempo di chase e quello dell'avversario, avviati e fermati con un tasto.",
-    "Zwei Zeilen: deine Zeit und die des Gegners. „Chase starten/stoppen“ misst die Seite mit ▶, „Chase: andere Seite“ gibt die Uhr weiter. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
-        "Due righe: il tuo tempo e quello dell'avversario. «Avvia/ferma chase» misura il lato con ▶, «Chase: altro lato» passa il cronometro. Verde = più dell'avversario, arancione = al massimo 10 s sotto, rosso = più sotto. I chase fermati contano per la partita (statistica «Chase medio»).",
     "{n} Chases · längste {time}":
         "{n} chase · il più lungo {time}",
     "Ø Chase":
@@ -6683,4 +6677,18 @@ T = {
         "Avvia ogni slot impostato su «Protezione sgancio» appena un sopravvissuto viene tolto dal gancio – riconosciuto dall'elenco dei sopravvissuti di DBD, circa un secondo dopo.",
     "Stoppt die laufende 1v1-Chase-Uhr, sobald ein Survivor in DBDs Survivor-Liste am Boden liegt – wie der Hotkey „Chase starten/stoppen“.":
         "Ferma il cronometro chase 1v1 in corso appena un sopravvissuto risulta a terra nell'elenco dei sopravvissuti di DBD – come il tasto «Avvia/ferma chase».",
+    "1v1":
+        "1v1",
+    "Chase-Uhr mit Spielstand":
+        "Cronometro chase con punteggio",
+    "Oben in der Mitte":
+        "In alto al centro",
+    "SCORE":
+        "PUNTI",
+    "Namen":
+        "Nomi",
+    "gegen":
+        "contro",
+    "Eine Anzeigetafel oben im Bild: links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. „Chase starten/stoppen“ misst die markierte Seite, „Chase: andere Seite“ gibt die Uhr weiter, „Chase zurücksetzen“ setzt Zeiten und Spielstand auf null. Haben beide Seiten gejagt, bekommt die längere Chase den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
+        "Un tabellone in alto nell'immagine: a sinistra il tuo tempo di chase, a destra quello dell'avversario, al centro il punteggio. «Avvia/ferma chase» misura il lato evidenziato, «Chase: altro lato» passa il cronometro, «Azzera chase» riporta tempi e punteggio a zero. Quando entrambi hanno inseguito, la chase più lunga prende il punto. Verde = più lunga dell'avversario, arancione = al massimo 10 s sotto, rosso = più sotto. Le chase fermate contano per la partita (statistica «Ø chase»).",
 }

@@ -239,9 +239,13 @@ SPECS = {
                   ("row", (("label", "ov.timers_pos.label"), ("combo", "ov.timers_pos"), ("stretch",))),
                   ("row", (("label", "ov.timers_look.label"), ("combo", "ov.timers_look"), ("stretch",))),
                   ("check", "ov.timers_backdrop"), ("check", "ov.timers_sound"), ("hint", "ov.timers_hint"),
-                  ("check", "ov.chase_on"), ("hint", "ov.chase_hint"),                             # 1.57.117
                   ("check", "ov.hook_row"), ("check", "ov.timers_auto_unhook"),                    # 1.57.121
-                  ("check", "ov.chase_stop_on_down"), ("hint", "ov.hooks_hint"))),
+                  ("hint", "ov.hooks_hint"))),
+              ("ov.duel_f", N_("1v1"), (                                                           # 1.57.125
+                  ("row", (("label", "ov.duel_pos.label"), ("combo", "ov.duel_pos"), ("stretch",))),
+                  ("row", (("label", "ov.duel_me.label"), ("entry", "ov.duel_me"),
+                           ("label", "ov.duel_them.label"), ("entry", "ov.duel_them"), ("stretch",))),
+                  ("check", "ov.chase_stop_on_down"), ("hint", "ov.duel_hint"))),
               ("ov.pos", N_("Allgemein"), (
                   ("check", "ov.master"),                                                          # 1.8.18
                   ("check", "ov.small_off"),                                                       # 1.8.62

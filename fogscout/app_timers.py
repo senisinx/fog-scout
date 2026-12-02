@@ -12,9 +12,11 @@ Mixin of App (app.py) – the methods use App's attributes. Imports no other mix
 from __future__ import annotations
 
 import logging
+import os
 import time
+from functools import lru_cache
 
-from . import charts, layout, timers
+from . import charts, duel, layout, timers
 from .appconst import TIMER_SPOTS
 from .capture import IS_WIN
 from .i18n import _
@@ -29,11 +31,92 @@ def look_of(o: dict, accent) -> charts.Look:
                        True)
 
 
+ROW = 0.24            # 1.57.125: a row's height, share of the card's width
+ICON = 0.86           # … the symbol, share of the row's height
+PAD = 0.04            # the card's padding, share of its width
+
+
+@lru_cache(maxsize=16)
+def _icon(name: str, size: int):
+    """A timer's symbol (timers.ICONS, fogscout/perkicons) at ``size`` px, or None."""
+    from PIL import Image
+    try:
+        with Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "perkicons", name)) as im:
+            return im.convert("RGBA").resize((size, size), Image.LANCZOS)
+    except (OSError, ValueError):
+        return None
+
+
+def card_size(rows, width: int) -> tuple:
+    """(w, h) of the card – one fixed row height per row, never from the values (it never breathes)."""
+    w = max(80, int(width))
+    return w, 2 * max(3, int(w * PAD)) + int(w * ROW) * len(rows)
+
+
+def draw(o: dict, rows, width: int, look: charts.Look):
+    """1.57.125 (user: "viel zu klein, die Symbole sollen die Perksymbole sein"): one row per timer – its symbol
+    (timers.ICONS) on the left, its name and the bar that empties beside it, the time large on the right; the hook
+    stages' row (timers.hook_row) with four marks instead of a bar."""
+    from PIL import Image, ImageDraw
+    w, h = card_size(rows, width)
+    pic = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(pic)
+    p = charts.palette(look)
+    pad = max(3, int(w * PAD))
+    if p.back is not None:
+        d.rounded_rectangle((0, 0, w - 1, h - 1), radius=max(4, int(pad * 1.6 * p.radius)), fill=p.back,
+                            outline=p.edge)
+    rh = int(w * ROW)
+    isz = int(rh * ICON)
+    name_f, value_f = charts._font(int(rh * 0.24), True), charts._font(int(rh * 0.42), True)
+    slots = timers.slots(o)
+    y = pad
+    for i, c in enumerate(rows):
+        if p.rules and i:
+            d.line((pad, y, w - pad, y), fill=p.grid, width=1)
+        sid = slots[int(c.id[5:])] if c.id.startswith("timer") and c.id[5:].isdigit() else ""
+        icon = _icon(timers.ICONS[sid], isz) if sid in timers.ICONS else None
+        ix, iy = pad, y + (rh - isz) // 2
+        if icon is not None:
+            pic.alpha_composite(icon if c.data else _faded(icon), (ix, iy))
+        else:                                            # the own timer / the hook row: a plain mark
+            d.ellipse((ix + isz * 0.18, iy + isz * 0.18, ix + isz * 0.82, iy + isz * 0.82), outline=p.dim,
+                      width=max(2, isz // 14))
+        tx = ix + isz + int(pad * 0.8)
+        vx = w - pad
+        vw = int(d.textlength("0:00", font=value_f)) if c.kind == "progress" else int(d.textlength("x x x x",
+                                                                                                  font=value_f))
+        d.text((tx, y + rh * 0.36), c.title, font=name_f, fill=p.fg if c.data else p.dim, anchor="ls")
+        bar = (tx, y + rh * 0.52, vx - vw - int(pad * 0.8), y + rh * 0.66)
+        if c.kind == "progress":
+            charts._progress(d, c, bar, p)
+        else:                                            # the hook stages: one mark per survivor, filled per stage
+            n = max(1, len(c.labels) or 4)
+            gap = max(2, int((bar[2] - bar[0]) * 0.04))
+            bw = (bar[2] - bar[0] - gap * (n - 1)) / n
+            for k in range(n):
+                bx = bar[0] + k * (bw + gap)
+                d.rectangle((bx, bar[1], bx + bw, bar[3]), fill=p.grid)
+                v = c.data[k] if k < len(c.data) else 0
+                if v:
+                    d.rectangle((bx, bar[1], bx + bw * min(1.0, v / (c.hi or 1)), bar[3]), fill=p.accent)
+        d.text((vx, y + rh / 2), c.value, font=value_f, fill=charts._tone(c, p) or p.fg, anchor="rm")
+        y += rh
+    return pic
+
+
+def _faded(icon):
+    """An idle timer's symbol: half as bright."""
+    out = icon.copy()
+    out.putalpha(out.getchannel("A").point(lambda a: a * 45 // 100))
+    return out
+
+
 def picture(o: dict, items, gh: int, avail: float, accent, editing: bool = False):
     """The card of ``items`` (timers.rows) for a game ``gh`` px tall in ``avail`` px of room (App and preview)."""
     from .overlay_render import add_border
     from .skin import accent_rgba
-    pic = charts.draw(items, timers.card_width(o, gh, avail), look_of(o, accent_rgba(accent)))
+    pic = draw(o, items, timers.card_width(o, gh, avail), look_of(o, accent_rgba(accent)))
     return add_border(pic, _("TIMER")) if editing else pic
 
 
@@ -57,6 +140,20 @@ class TimersCard:
             self.timers_win.on_menu = lambda: self.events.put(("call", self._game_menu, ("timers",)))
             self._edit_comfort("timers", self.timers_win)
             self.timers_win.edit_label = _("TIMER")
+        # 1.57.125 (user: "1v1 soll eigenes Element werden"): the scoreboard of the chase clock, its own window
+        self.duel_win = None
+        if IS_WIN:
+            try:
+                from .overlay_win32 import HudWindow
+                self.duel_win = HudWindow("Fog Scout 1v1")
+            except Exception as e:
+                log.warning("1v1-Fenster nicht verfügbar: %s", e)
+        if self.duel_win is not None:
+            self.duel_win.on_moved = lambda x, y: self.events.put(("call", self._duel_dragged, (x, y)))
+            self.duel_win.on_reset = lambda: self.events.put(("call", self._el_reset, ("duel",)))
+            self.duel_win.on_menu = lambda: self.events.put(("call", self._game_menu, ("duel",)))
+            self._edit_comfort("duel", self.duel_win)
+            self.duel_win.edit_label = _("1v1")
 
     def _timers_on(self) -> bool:
         return bool(self.settings["overlay"].get("show_timers", False))
@@ -81,8 +178,8 @@ class TimersCard:
 
     # ---- 1.57.117: the 1v1 chase clock (hotkeys chase_toggle / chase_swap / chase_reset)
     def _chase_on(self) -> bool:
-        o = self.settings["overlay"]
-        return bool(o.get("show_timers", False)) and bool(o.get("chase_on", False))
+        """1.57.125: the chase clock belongs to the element "1v1" (overlay.show_duel)."""
+        return bool(self.settings["overlay"].get("show_duel", False))
 
     def chase_toggle(self) -> None:
         """Hotkey: start the chase of the side whose turn it is, or stop it – a stopped chase counts for the round."""
@@ -118,8 +215,8 @@ class TimersCard:
     def _hooks_want(self) -> None:
         """Tell the worker whether to look at the survivor list: only while one of the three check marks needs it."""
         o = self.settings["overlay"]
-        want = self._timers_on() and bool(o.get("hook_row", False) or o.get("timers_auto_unhook", False)
-                                          or (o.get("chase_stop_on_down", False) and o.get("chase_on", False)))
+        want = ((self._timers_on() and bool(o.get("hook_row", False) or o.get("timers_auto_unhook", False)))
+                or (self._chase_on() and bool(o.get("chase_stop_on_down", False))))
         role = self._hook_role()
         self.worker.hook_wanted = bool(want)
         self.worker.hook_killer = None if role is None else role == "killer"
@@ -133,10 +230,11 @@ class TimersCard:
         # 1.57.123: the Endgame Collapse bar ("orange" / "grey"); kept for the unhook time once its value is known –
         # the timer stays at the wiki's 10 s until then
         self._hook_endgame = d.get("endgame")
-        if self._timers_on():
-            now = time.time()
+        now = time.time()
+        if self._timers_on() or self._chase_on():
             for event, _row in d.get("events") or ():
-                if event == "unhook" and o.get("timers_auto_unhook", False) and "unhook" in timers.presets():
+                if (event == "unhook" and self._timers_on() and o.get("timers_auto_unhook", False)
+                        and "unhook" in timers.presets()):
                     for slot, sid in enumerate(timers.slots(o)):
                         if sid == "unhook":
                             self._timer_board.start(slot, timers.presets()["unhook"].seconds, now)
@@ -154,12 +252,11 @@ class TimersCard:
         return timers.hook_row(seen[1], seen[2])
 
     def _timers_rows(self, now: float, sample: bool) -> list:
-        """The card's rows: the countdowns, then (overlay.chase_on) the two rows of the 1v1, then (overlay.hook_row,
-        as the killer) the hook stages – there with the check mark whatever was read, so the card keeps its size."""
+        """The card's rows: the countdowns, then (overlay.hook_row, as the killer) the hook stages – there with the
+        check mark whatever was read, so the card keeps its size. (1.57.117–1.57.124 the 1v1 chase clock was two rows
+        here; since 1.57.125 it is the element "1v1".)"""
         o = self.settings["overlay"]
         out = timers.sample(o) if sample else timers.rows(o, self._timer_board, now)
-        if o.get("chase_on", False):
-            out = out + (timers.chase_sample() if sample else timers.chase_rows(self._chase, now))
         if o.get("hook_row", False) and (sample or self._hook_role() == "killer"):
             out = out + [timers.hook_sample() if sample else self._hook_row()]
         return out
@@ -195,7 +292,7 @@ class TimersCard:
         bar = layout.bar_width(gw, gh) if gh else 0
         forced = getattr(self, "_forced", False)
         fade = bool(o.get("fade", True)) and not editing
-        live = self._hist is not None or self._timer_board.running(now) or self._chase.running()
+        live = self._hist is not None or self._timer_board.running(now)
         possible = bool(self._media_ctx and (show or editing) and (self.game is not None or editing or forced)
                         and (live or editing or forced)
                         and (bar >= layout.MIN_BAR or spot == "custom" or editing))
@@ -279,13 +376,6 @@ class TimersCard:
         self._save_soon()
         self._tick_overlay(reschedule=False)
 
-    def _chase_on_changed(self) -> None:
-        self.settings["overlay"]["chase_on"] = bool(self.chase_on_var.get())
-        if not self.settings["overlay"]["chase_on"]:
-            self._chase.reset()
-        self._save_soon()
-        self._tick_overlay(reschedule=False)
-
     def _hook_row_changed(self) -> None:
         self.settings["overlay"]["hook_row"] = bool(self.hook_row_var.get())
         self._save_soon()
@@ -304,3 +394,75 @@ class TimersCard:
     def _timers_sound_changed(self) -> None:
         self.settings["overlay"]["timers_sound"] = bool(self.timers_sound_var.get())
         self._save_soon()
+
+    # ---- 1.57.125: the element "1v1" – the chase clock's scoreboard (duel.py), at the top of the game picture
+    def _duel_place(self) -> None:
+        """Called by the overlay tick before the elements are moved apart (_el_resolve): shown while the element is
+        on and a round is open, the clock runs, or the overlay is edited or tested."""
+        win = getattr(self, "duel_win", None)
+        if win is None:
+            return
+        o = self.settings["overlay"]
+        on = self._chase_on()
+        editing = on and self.overlay.editing
+        win.set_editing(editing and not self._el_locked("duel"))
+        gx, gy, gw, gh = game = self._game_rect()
+        forced = getattr(self, "_forced", False)
+        live = self._hist is not None or self._chase.running()
+        if not on or gh <= 0 or not (self.game is not None or editing or forced) or not (live or editing or forced):
+            self._duel_hide()
+            return
+        sample = editing or (forced and self._hist is None)
+        chase, now = duel.sample() if sample else (self._chase, time.time())
+        from .skin import accent_rgba
+        accent = self._skin_accent()
+        h = duel.height(o, gh)
+        figures = tuple(None if v is None else round(v, 1) for v in (chase.now(0, now), chase.now(1, now)))
+        key = (h, figures, chase.side, chase.running(), tuple(chase.score), duel.names(o), accent, win.editing)
+        if key != getattr(win, "_key", None):
+            win.set_picture(duel.picture(chase, now, h, accent_rgba(accent), duel.names(o), win.editing), key)
+        win.opacity = o.get("duel_opacity", o["opacity"])
+        self._fade_show("duel", bool(o.get("fade", True)) and not self.overlay.editing)
+        x, y = duel.xy(o.get("duel_pos", "top"), game, win.size, o.get("duel_xy"))
+        self.worker.duel_rect = self._el_show("duel", win, x, y, win.size)
+
+    def _duel_hide(self) -> None:
+        if getattr(self, "duel_win", None) is not None:
+            self._fade_hide("duel", bool(self.settings["overlay"].get("fade", True)))
+        self.worker.duel_rect = None
+
+    def _duel_dragged(self, x, y) -> None:
+        self._layout_mark()
+        gx, gy, gw, gh = self._game_rect()
+        self._duel_own_place(*layout.media_own(gw, gh, self.duel_win.size, x - gx, y - gy))
+
+    def _duel_own_place(self, fx, fy) -> None:
+        """Dragged in the preview or the game: its own place (its centre, share of the window)."""
+        o = self.settings["overlay"]
+        o["duel_xy"], o["duel_pos"] = [fx, fy], "custom"
+        if hasattr(self, "duel_pos_var"):
+            self.duel_pos_var.set(_(dict(duel.SPOTS)["custom"]))
+        self._el_dropped("duel")
+        self._save_soon()
+        self._tick_overlay(reschedule=False)
+
+    def _duel_on_changed(self) -> None:
+        self.settings["overlay"]["show_duel"] = bool(self.duel_on_var.get())
+        if not self.settings["overlay"]["show_duel"]:
+            self._chase.reset()
+        self._save_soon()
+        self._tick_overlay(reschedule=False)
+
+    def _duel_spot_changed(self) -> None:
+        self._layout_mark()
+        key = dict((_(label), k) for k, label in duel.SPOTS).get(self.duel_pos_var.get(), "top")
+        self.settings["overlay"]["duel_pos"] = key
+        self._save_soon()
+        self._tick_overlay(reschedule=False)
+
+    def _duel_names_changed(self) -> None:
+        o = self.settings["overlay"]
+        o["duel_me"] = " ".join(str(self.duel_me_var.get()).split())[:duel.NAME_CHARS]
+        o["duel_them"] = " ".join(str(self.duel_them_var.get()).split())[:duel.NAME_CHARS]
+        self._save_soon()
+        self._tick_overlay(reschedule=False)

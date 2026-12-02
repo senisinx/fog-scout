@@ -413,7 +413,7 @@ def test_the_mixin_alone_starts_stops_and_shows_what_the_check_marks_ask_for():
     import copy
     from fogscout.app_timers import TimersCard
     o = copy.deepcopy(DEFAULTS["overlay"])
-    o.update(show_timers=True, chase_on=True, timer_slots=["unhook", "ds", "unhook", ""])
+    o.update(show_timers=True, show_duel=True, timer_slots=["unhook", "ds", "unhook", ""])
     ticks = []
     a = types.SimpleNamespace(settings={"overlay": o}, _timer_board=timers.TimerBoard(), _chase=timers.Chase(),
                               _hook_seen=None, _hist={"role": "killer"}, _watch_gen=3,
@@ -429,7 +429,7 @@ def test_the_mixin_alone_starts_stops_and_shows_what_the_check_marks_ask_for():
     a._hooks_event(event)
     now = time.time()
     assert a._timer_board.left(0, now) is None and a._chase.running() and ticks  # … and nothing happens
-    assert [r.title for r in a._timers_rows(now, False)] == ["UNHOOK 1", "DS", "UNHOOK 2", "▶ ICH", "GEGNER"]
+    assert [r.title for r in a._timers_rows(now, False)] == ["UNHOOK 1", "DS", "UNHOOK 2"]     # 1v1: own element
     o.update(timers_auto_unhook=True, chase_stop_on_down=True, hook_row=True)
     a._hooks_want()
     assert a.worker.hook_wanted is True
@@ -452,6 +452,9 @@ def test_the_mixin_alone_starts_stops_and_shows_what_the_check_marks_ask_for():
     a._hooks_want()
     assert a.worker.hook_killer is None                                         # role not known
     o["show_timers"] = False
+    a._hooks_want()
+    assert a.worker.hook_wanted is True                                         # the 1v1 stops on a down still
+    o["show_duel"] = False
     a._hooks_want()
     assert a.worker.hook_wanted is False
 
