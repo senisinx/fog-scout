@@ -938,3 +938,22 @@ def test_sync_never_opens_the_page_while_dbd_runs():
     f.game = None
     app_stats.StatsTab._official_sync(f)
     assert opened == [False]
+
+
+def test_accuracy_compares_the_own_reading_with_the_page_without_custom_games():
+    """1.57.133: map, role and killer as the program read them against the stats page – custom games, unknown
+    maps, matches without role and rounds without killer are not counted; a round without role is told apart."""
+    ids = {"Coal Tower": "coal", "Azarov's Resting Place": "azarov", "Somewhere New": None}
+    rounds = [history.Round(T0, 600, "coal", "Coal Tower", role="killer", killer="The Nurse"),
+              history.Round(T0 + 1000, 600, "coal", "Coal Tower", role="survivor"),        # wrong map + role
+              history.Round(T0 + 2000, 600, "coal", "Coal Tower", role=""),                # no role read
+              history.Round(T0 + 3000, 600, "coal", "Coal Tower", role="killer", killer="The Hag"),
+              history.Round(T0 + 4000, 600, "coal", "Coal Tower", role="killer", custom=True)]
+    tied = {0: o.Match(T0, "Coal Tower", role="killer", character="The Nurse"),
+            1: o.Match(T0 + 1000, "Azarov's Resting Place", role="killer", character="The Nurse"),
+            2: o.Match(T0 + 2000, "Somewhere New", role="survivor"),
+            3: o.Match(T0 + 3000, "Coal Tower", role="killer", character="The Nurse"),
+            4: o.Match(T0 + 4000, "Azarov's Resting Place", role="killer", custom=True)}
+    acc = o.accuracy(rounds, tied, ids.get)
+    assert acc == {"maps": (2, 3), "roles": (2, 3), "killers": (1, 2), "no_role": 1}
+    assert o.accuracy([], {}, ids.get) == {"maps": (0, 0), "roles": (0, 0), "killers": (0, 0), "no_role": 0}

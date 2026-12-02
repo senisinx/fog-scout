@@ -5305,4 +5305,12 @@ EN = {
         "A few lines about a map or a killer that stand below the map in the game as soon as the map is detected.",
     "Strg+F findet Seiten, Einstellungen, Maps und deine letzten Runden – und führt Befehle direkt aus.":
         "Ctrl+F finds pages, settings, maps and your last rounds – and runs commands right away.",
+    "Map {share} ({right} von {n})":
+        "map {share} ({right} of {n})",
+    "Rolle {share} ({right} von {n})":
+        "role {share} ({right} of {n})",
+    "Killer {share} ({right} von {n})":
+        "killer {share} ({right} of {n})",
+    "Richtig erkannt laut Seite: {list}":
+        "Detected right according to the page: {list}",
 }

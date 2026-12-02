@@ -855,6 +855,32 @@ def rescued_seconds(r, m: Match):
     return seconds if seconds >= MIN_ROUND else None
 
 
+def accuracy(rounds, tied, map_id_of, killer_of=lambda name: name) -> dict:
+    """1.57.133: how often the own detection agreed with the stats page over the rounds tied to a match (custom
+    games left out on both sides: other layouts, no role read). ``rounds`` as stored (before the join corrects
+    them), ``tied`` = {index: Match} (link). -> {"maps"|"roles"|"killers": (right, counted), "no_role": n} –
+    a map the catalog does not know, a match without role and a round without own killer are not counted."""
+    out = {"maps": [0, 0], "roles": [0, 0], "killers": [0, 0], "no_role": 0}
+
+    def count(key, right):
+        out[key][0] += bool(right)
+        out[key][1] += 1
+    for i, m in tied.items():
+        r = rounds[i]
+        if m.custom or r.custom:
+            continue
+        mid = map_id_of(m.map)
+        if mid:
+            count("maps", mid == r.map_id)
+        if m.role and r.role:
+            count("roles", r.role == m.role)
+        elif m.role:
+            out["no_role"] += 1
+        if m.role == "killer" and r.role == "killer" and r.killer and m.character:
+            count("killers", killer_of(m.character) == killer_of(r.killer))
+    return {k: tuple(v) if isinstance(v, list) else v for k, v in out.items()}
+
+
 def detection(matches, linked_ids, since=None) -> tuple:
     """How many official matches the program detected: ([detected], [missed]) of the matches since
     ``since`` (the first round the program stored) that were long enough to be a round."""

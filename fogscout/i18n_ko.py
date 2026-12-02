@@ -6855,4 +6855,12 @@ T = {
         "맵이나 살인마에 대한 몇 줄의 메모. 맵이 인식되면 게임 속 지도 아래에 표시됩니다.",
     "Strg+F findet Seiten, Einstellungen, Maps und deine letzten Runden – und führt Befehle direkt aus.":
         "Ctrl+F로 페이지, 설정, 맵, 최근 라운드를 찾고 명령을 바로 실행합니다.",
+    "Map {share} ({right} von {n})":
+        "맵 {share} ({n}개 중 {right})",
+    "Rolle {share} ({right} von {n})":
+        "역할 {share} ({n}개 중 {right})",
+    "Killer {share} ({right} von {n})":
+        "살인마 {share} ({n}개 중 {right})",
+    "Richtig erkannt laut Seite: {list}":
+        "페이지 기준 올바르게 인식: {list}",
 }

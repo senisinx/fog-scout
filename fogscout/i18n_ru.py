@@ -6855,4 +6855,12 @@ T = {
         "Несколько строк о карте или убийце, которые в игре стоят под картой, как только карта распознана.",
     "Strg+F findet Seiten, Einstellungen, Maps und deine letzten Runden – und führt Befehle direkt aus.":
         "Ctrl+F находит страницы, настройки, карты и ваши последние раунды – и сразу выполняет команды.",
+    "Map {share} ({right} von {n})":
+        "карта {share} ({right} из {n})",
+    "Rolle {share} ({right} von {n})":
+        "роль {share} ({right} из {n})",
+    "Killer {share} ({right} von {n})":
+        "убийца {share} ({right} из {n})",
+    "Richtig erkannt laut Seite: {list}":
+        "Верно распознано по данным страницы: {list}",
 }

@@ -6855,4 +6855,12 @@ T = {
         "关于地图或杀手的几行文字，一旦识别出地图就会在游戏中显示在地图下方。",
     "Strg+F findet Seiten, Einstellungen, Maps und deine letzten Runden – und führt Befehle direkt aus.":
         "Ctrl+F 可查找页面、设置、地图和你最近的对局——并直接执行命令。",
+    "Map {share} ({right} von {n})":
+        "地图 {share}（{n} 中 {right}）",
+    "Rolle {share} ({right} von {n})":
+        "角色 {share}（{n} 中 {right}）",
+    "Killer {share} ({right} von {n})":
+        "杀手 {share}（{n} 中 {right}）",
+    "Richtig erkannt laut Seite: {list}":
+        "按页面核对识别正确：{list}",
 }

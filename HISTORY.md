@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Detection against the stats page 1.57.133** – Settings → Match data now shows how often Fog Scout got map, role and killer right according to the stats page.
 - **Tried this yet? 1.57.132** – The overview introduces features you don't use yet one at a time – loadouts, timers, recordings, charts and more – with "Show me", "Hide" and "No more tips".
 - **Buttons instead of right clicks 1.57.131** – Under "Last rounds" you count marked rounds as won or lost yourself and play their recording; farming partners, mark clips and "Go to the round" have buttons of their own.
 - **Sync reminder 1.57.130** – Fog Scout counts the rounds not yet synced from the stats page, shows them on the overview from 10 on with "Sync …" and reminds you after the game from 20 on, before the page forgets them after 30 matches.

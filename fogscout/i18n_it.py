@@ -6855,4 +6855,12 @@ T = {
         "Qualche riga su una mappa o un killer che compare sotto la mappa nel gioco appena la mappa è riconosciuta.",
     "Strg+F findet Seiten, Einstellungen, Maps und deine letzten Runden – und führt Befehle direkt aus.":
         "Ctrl+F trova pagine, impostazioni, mappe e i tuoi ultimi round – ed esegue subito i comandi.",
+    "Map {share} ({right} von {n})":
+        "mappa {share} ({right} su {n})",
+    "Rolle {share} ({right} von {n})":
+        "ruolo {share} ({right} su {n})",
+    "Killer {share} ({right} von {n})":
+        "killer {share} ({right} su {n})",
+    "Richtig erkannt laut Seite: {list}":
+        "Riconosciuto correttamente secondo la pagina: {list}",
 }

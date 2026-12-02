@@ -2784,6 +2784,15 @@ class StatsTab:
             lines.append(_("Nicht erkannt (oder das Programm lief nicht): {list}", list=", ".join(
                 f"{shown(m.map)} {time.strftime('%d.%m. %H:%M', time.localtime(m.t))}" for m in missed[::-1][:5])
                 + (" …" if len(missed) > 5 else "")))
+        # 1.57.133: the own reading against the page – from the rounds as stored (the join corrects them)
+        raw = history.load(self._hist_path())
+        tied, _other = official.link(raw, j.matches, self._official_map_id)
+        acc = official.accuracy(raw, tied, self._official_map_id, self._killer_of)
+        parts = [_(label, share=f"{right / n:.0%}", right=right, n=n) for label, (right, n) in (
+            (N_("Map {share} ({right} von {n})"), acc["maps"]), (N_("Rolle {share} ({right} von {n})"), acc["roles"]),
+            (N_("Killer {share} ({right} von {n})"), acc["killers"])) if n]
+        if parts:
+            lines.append(_("Richtig erkannt laut Seite: {list}", list=" · ".join(parts)))
         saved = {id(r) for r in j.rescued}
         ends = [official.end_offset(r, j.off[id(r)]) for r in j.rounds if id(r) in j.off and id(r) not in saved]
         if ends:
@@ -3068,5 +3077,10 @@ class StatsTab:
         if lost:
             lt, _other = official.link(lost, matches, self._official_map_id)
             lines.append(f"  Runden ohne erkanntes Ende: {len(lost)}, davon mit offiziellem Match: {len(lt)}")
+        acc = official.accuracy(rounds, tied, self._official_map_id, self._killer_of)     # 1.57.133
+        lines.append("  Erkennung laut Seite: " + ", ".join(
+            f"{name} {right}/{n}" for name, (right, n) in (("Map", acc["maps"]), ("Rolle", acc["roles"]),
+                                                           ("Killer", acc["killers"])))
+            + f", ohne Rolle {acc['no_role']}")
         lines.extend(f"  Status {k}: {n}×" for k, n in sorted(statuses.items(), key=lambda x: -x[1])[:20])
         return lines

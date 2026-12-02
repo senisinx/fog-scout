@@ -6855,4 +6855,12 @@ T = {
         "マップやキラーについての数行のメモ。マップが認識されるとゲーム内でマップの下に表示されます。",
     "Strg+F findet Seiten, Einstellungen, Maps und deine letzten Runden – und führt Befehle direkt aus.":
         "Ctrl+F でページ、設定、マップ、最近のラウンドを検索し、コマンドをすぐ実行できます。",
+    "Map {share} ({right} von {n})":
+        "マップ {share}（{n} 件中 {right}）",
+    "Rolle {share} ({right} von {n})":
+        "役割 {share}（{n} 件中 {right}）",
+    "Killer {share} ({right} von {n})":
+        "キラー {share}（{n} 件中 {right}）",
+    "Richtig erkannt laut Seite: {list}":
+        "ページと照合して正しく認識：{list}",
 }
