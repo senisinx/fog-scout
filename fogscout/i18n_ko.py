@@ -6781,4 +6781,40 @@ T = {
         "통계 페이지에 아직 {n}라운드가 없습니다 – 최근 30개만 보여 줍니다. 개요에서 '동기화 …'를 누르면 유저스크립트가 저장합니다.",
     "Die Stats-Seite öffnet sich nie, während Dead by Daylight läuft. Nach dem Spiel noch einmal auf „Abgleichen …“ klicken – oder in Einstellungen → Match-Daten „Stats-Seite öffnen, wenn DBD beendet wird“ einschalten.":
         "Dead by Daylight가 실행 중일 때는 통계 페이지가 절대 열리지 않습니다. 게임이 끝난 뒤 '동기화 …'를 다시 누르거나 설정 → 매치 데이터에서 'DBD를 닫으면 통계 페이지 열기'를 켜세요.",
+    "Ergebnis von Hand:":
+        "직접 입력한 결과:",
+    "Gewonnen":
+        "승리",
+    "Verloren":
+        "패배",
+    "Als gewonnen zählen":
+        "승리로 집계",
+    "Als verloren zählen":
+        "패배로 집계",
+    "{n} Runden als gewonnen gezählt.":
+        "{n}라운드를 승리로 집계했습니다.",
+    "{n} Runden als verloren gezählt.":
+        "{n}라운드를 패배로 집계했습니다.",
+    "{n} Runden ohne eigenes Ergebnis.":
+        "{n}라운드에서 직접 입력한 결과를 지웠습니다.",
+    "Sieg (von Hand)":
+        "승리(직접)",
+    "Niederlage (von Hand)":
+        "패배(직접)",
+    "Als Farming-Gegner":
+        "파밍 상대로 지정",
+    "Nicht mehr Farming-Gegner":
+        "파밍 상대에서 제외",
+    "Zählt die markierten Runden als gewonnen, solange die Stats-Seite kein Ergebnis kennt – für Serien und „Heute“. Noch einmal klicken nimmt es zurück.":
+        "통계 페이지에 결과가 없는 동안 표시한 라운드를 승리로 집계합니다(연승과 '오늘'). 다시 누르면 취소됩니다.",
+    "Zählt die markierten Runden als verloren, solange die Stats-Seite kein Ergebnis kennt – für Serien und „Heute“. Noch einmal klicken nimmt es zurück.":
+        "통계 페이지에 결과가 없는 동안 표시한 라운드를 패배로 집계합니다(연승과 '오늘'). 다시 누르면 취소됩니다.",
+    "Spielt die Aufnahme der markierten Runde im Standard-Videoplayer ab.":
+        "표시한 라운드의 녹화를 기본 동영상 플레이어로 재생합니다.",
+    "Zeigt die Aufnahme der Runde, aus der dieser Clip stammt, im Reiter „Runden“.":
+        "이 클립이 나온 라운드의 녹화를 '라운드' 탭에 보여 줍니다.",
+    "Jede Runde mit den markierten Charakteren zählt als Farming-Runde – auch ältere. Die Aufnahmen bleiben, wo sie sind.":
+        "표시한 캐릭터와의 모든 라운드를 파밍 라운드로 집계합니다(예전 라운드 포함). 녹화는 그대로 둡니다.",
+    "Die markierten Charaktere zählen nicht mehr als Farming-Gegner; ihre Runden zählen wieder normal, ausser sie sind aus einem anderen Grund Farming.":
+        "표시한 캐릭터는 더 이상 파밍 상대가 아닙니다. 다른 이유로 파밍이 아니라면 그 라운드는 다시 일반으로 집계됩니다.",
 }

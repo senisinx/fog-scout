@@ -6781,4 +6781,40 @@ T = {
         "統計ページにまだ {n} ラウンドが足りません – 直近 30 件しか表示されません。概要で「同期 …」をクリックすると、ユーザースクリプトが保存します。",
     "Die Stats-Seite öffnet sich nie, während Dead by Daylight läuft. Nach dem Spiel noch einmal auf „Abgleichen …“ klicken – oder in Einstellungen → Match-Daten „Stats-Seite öffnen, wenn DBD beendet wird“ einschalten.":
         "Dead by Daylight の実行中は統計ページは決して開きません。ゲームの後にもう一度「同期 …」をクリックするか、設定 → マッチデータ で「DBD を閉じたら統計ページを開く」をオンにしてください。",
+    "Ergebnis von Hand:":
+        "手動の結果:",
+    "Gewonnen":
+        "勝ち",
+    "Verloren":
+        "負け",
+    "Als gewonnen zählen":
+        "勝ちとして数える",
+    "Als verloren zählen":
+        "負けとして数える",
+    "{n} Runden als gewonnen gezählt.":
+        "{n} ラウンドを勝ちとして数えました。",
+    "{n} Runden als verloren gezählt.":
+        "{n} ラウンドを負けとして数えました。",
+    "{n} Runden ohne eigenes Ergebnis.":
+        "{n} ラウンドの手動の結果を消しました。",
+    "Sieg (von Hand)":
+        "勝ち（手動）",
+    "Niederlage (von Hand)":
+        "負け（手動）",
+    "Als Farming-Gegner":
+        "ファーミング相手にする",
+    "Nicht mehr Farming-Gegner":
+        "ファーミング相手から外す",
+    "Zählt die markierten Runden als gewonnen, solange die Stats-Seite kein Ergebnis kennt – für Serien und „Heute“. Noch einmal klicken nimmt es zurück.":
+        "統計ページに結果がない間、マークしたラウンドを勝ちとして数えます（連勝と「今日」用）。もう一度クリックすると取り消します。",
+    "Zählt die markierten Runden als verloren, solange die Stats-Seite kein Ergebnis kennt – für Serien und „Heute“. Noch einmal klicken nimmt es zurück.":
+        "統計ページに結果がない間、マークしたラウンドを負けとして数えます（連勝と「今日」用）。もう一度クリックすると取り消します。",
+    "Spielt die Aufnahme der markierten Runde im Standard-Videoplayer ab.":
+        "マークしたラウンドの録画を既定の動画プレーヤーで再生します。",
+    "Zeigt die Aufnahme der Runde, aus der dieser Clip stammt, im Reiter „Runden“.":
+        "このクリップの元になったラウンドの録画を「ラウンド」タブに表示します。",
+    "Jede Runde mit den markierten Charakteren zählt als Farming-Runde – auch ältere. Die Aufnahmen bleiben, wo sie sind.":
+        "マークしたキャラクターとのラウンドはすべてファーミングとして数えます（過去のものも）。録画はそのままです。",
+    "Die markierten Charaktere zählen nicht mehr als Farming-Gegner; ihre Runden zählen wieder normal, ausser sie sind aus einem anderen Grund Farming.":
+        "マークしたキャラクターはファーミング相手ではなくなり、そのラウンドは別の理由がない限り通常に戻ります。",
 }

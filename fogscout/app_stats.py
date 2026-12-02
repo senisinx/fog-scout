@@ -311,6 +311,17 @@ class StatsTab:
         self.stats_delete_btn = ui.danger(ui.Button(r1, text=_("Runde löschen"), command=self._stats_delete_round,
                                                      state="disabled"))
         self.stats_delete_btn.pack(side="left", padx=(6, 0))
+        # 1.57.131 (analysis: the own result was a hotkey without a default key, the recording a right click only)
+        vr = ui.Frame(sel)
+        vr.pack(fill="x", pady=(6, 0))
+        ui.Label(vr, text=_("Ergebnis von Hand:")).pack(side="left")
+        for verdict, label in (("W", N_("Gewonnen")), ("L", N_("Verloren"))):
+            b = ui.Button(vr, text=_(label), command=lambda v=verdict: self._stats_set_verdict(v), state="disabled")
+            b.pack(side="left", padx=(6, 0))
+            self.stats_role_btns.append(b)
+        self.stats_play_btn = ui.Button(vr, text=_("Aufnahme abspielen"), state="disabled",
+                                        command=lambda: self._stats_last_menu_act("rec_play"))
+        self.stats_play_btn.pack(side="left", padx=(18, 0))
         kr = ui.Frame(sel)                                  # 1.8.2: two tidy rows (the delete button stood alone)
         kr.pack(fill="x", pady=(6, 0))
         ui.Label(kr, text=_("Killer der Runde:")).pack(side="left")
@@ -528,6 +539,16 @@ class StatsTab:
         # 1.8.73 right click; 1.8.74: the table must be selectable – the Qt view opens no row menu on a NoSelection
         # table (user: "das geht nicht")
         self._table_menu(self.stats_opp, self._stats_opp_menu_items, self._stats_opp_menu_act)
+        # 1.57.131 (analysis: the farming partners were a right click only): the same as buttons
+        orow = ui.Frame(box_o)
+        orow.pack(fill="x", pady=(6, 0))
+        self.stats_opp_on_btn = ui.Button(orow, text=_("Als Farming-Gegner"), state="disabled",
+                                          command=lambda: self._stats_opp_buttons_act(True))
+        self.stats_opp_on_btn.pack(side="left")
+        self.stats_opp_off_btn = ui.Button(orow, text=_("Nicht mehr Farming-Gegner"), state="disabled",
+                                           command=lambda: self._stats_opp_buttons_act(False))
+        self.stats_opp_off_btn.pack(side="left", padx=(6, 0))
+        self.stats_opp.bind("<<TreeviewSelect>>", lambda e: self._stats_opp_buttons())
         ui.folded(ui.Label(box_o, text=_("Laut Stats-Seite: als Killer die Survivor gegen dich und wie ihr Match endete, als "
                                 "Survivor der Killer und wie dein Match endete. „Getötet“ = vom Killer direkt "
                                 "getötet (z. B. Mori), „Aufgegeben“ schließt verlassene Matches ein. „Ø Kills ohne "
@@ -1646,7 +1667,7 @@ class StatsTab:
                      values=(time.strftime("%d.%m.%y %H:%M", time.localtime(r.t)), shown(r.map),
                                                        fmt_duration(r.seconds),
                                                        self._wait_text(r), role,
-                                                       self._official_result(off.get(id(r))),
+                                                       self._official_result(off.get(id(r)), r),
                                                        self._server_cell(r)))
         kept = [k for k in keep if t.exists(k)]              # 1.5.4: every marked row stays marked
         if kept:
@@ -1792,6 +1813,9 @@ class StatsTab:
         self.stats_round_map_cb.configure(state="readonly" if state == "normal" else "disabled")
         self.stats_round_map_btn.configure(state=state)
         self.stats_delete_btn.configure(state=state)
+        ts = self._stats_selected_ts() if len(sel) == 1 else []          # 1.57.131: one round with a recording
+        self.stats_play_btn.configure(state="normal" if ts and self._stats_recording(ts[0]) is not None
+                                      else "disabled")
         marked, sel_row, hint = bool(sel), self.stats_sel, self.stats_sel_hint     # 1.17.1: bar only when marked
         if marked and not sel_row.winfo_manager():
             hint.pack_forget()
@@ -1871,6 +1895,20 @@ class StatsTab:
                                                   "Farming)", name=name), True))
         return items
 
+    def _stats_opp_buttons(self):
+        """1.57.131: "Als Farming-Gegner" for a marked character that is not one yet, "Nicht mehr …" for one that is."""
+        marked = set(self.settings.get("farming_opponents") or [])
+        names = self._stats_opp_selected()
+        self.stats_opp_on_btn.configure(state="normal" if any(n not in marked for n in names) else "disabled")
+        self.stats_opp_off_btn.configure(state="normal" if any(n in marked for n in names) else "disabled")
+
+    def _stats_opp_buttons_act(self, on: bool):
+        marked = set(self.settings.get("farming_opponents") or [])
+        for name in self._stats_opp_selected():
+            if (name in marked) != on:
+                self._stats_set_farming_opponent(name, on)
+        self._stats_opp_buttons()
+
     def _stats_opp_menu_act(self, ident):
         kind, _sep, name = str(ident).partition(":")
         if kind in ("opp_on", "opp_off") and name:
@@ -1917,6 +1955,7 @@ class StatsTab:
         return rec + [("killer", _("Als Killer-Runde"), ok), ("survivor", _("Als Survivor-Runde"), ok),
                 ("custom", _("Als Custom Game"), ok), None,
                 ("farming", _("Farming an/aus"), ok), None,
+                ("won", _("Als gewonnen zählen"), ok), ("lost", _("Als verloren zählen"), ok), None,   # 1.57.131
                 ("site", _("Stats-Seite öffnen"), True), None,
                 ("delete", _("Runde löschen") if n == 1 else _("{n} Runden löschen", n=n), ok)]
 
@@ -1930,6 +1969,8 @@ class StatsTab:
             self._stats_set_role(ident)
         elif ident == "farming":
             self._stats_toggle_farming()
+        elif ident in ("won", "lost"):
+            self._stats_set_verdict("W" if ident == "won" else "L")
         elif ident == "site":
             self._official_open(False)
         elif ident == "delete":
@@ -2004,6 +2045,30 @@ class StatsTab:
                         when=time.strftime("%d.%m.%y %H:%M", time.localtime(r.t)), role=name), "System")
         elif done:
             self._log(_("Rolle für {n} Runden auf {role} geändert.", n=len(done), role=name), "System")
+        self._stats_render()
+
+    def _stats_set_verdict(self, verdict):
+        """1.57.131: the marked rounds of "Letzte Runden" as won ("W") / lost ("L") by hand – the same Round.verdict
+        as the hotkeys "Runde gewonnen/verloren" (which take the newest round); clicked again when every marked
+        round already says so, the own result goes. The official result always wins over it (records.result)."""
+        ts = self._stats_selected_ts()
+        if not ts:
+            return
+        rounds = {r.t: r for r in history.load(self._hist_path())}
+        picked = [rounds[t] for t in ts if t in rounds]
+        if not picked:
+            return
+        new = None if all(r.verdict == verdict for r in picked) else verdict
+        try:
+            done = history.set_verdict_many(self._hist_path(), [r.t for r in picked], new)
+        except OSError as e:
+            self._report_once("history", f"{e}")
+            return
+        if done:
+            self._log(_("{n} Runden als gewonnen gezählt.", n=len(done)) if new == "W" else
+                      _("{n} Runden als verloren gezählt.", n=len(done)) if new == "L" else
+                      _("{n} Runden ohne eigenes Ergebnis.", n=len(done)), "Statistik")
+        self._update_record()
         self._stats_render()
 
     def _stats_toggle_farming(self, ts=None):
@@ -2650,10 +2715,12 @@ class StatsTab:
             idx = self._off_index = (self.catalog, official.map_index(self.catalog.maps))
         return idx[1].get(fold(name))
 
-    def _official_result(self, m):
-        """Column "Ergebnis" in "Letzte Runden": 3K / escaped / died / – (no official match)."""
+    def _official_result(self, m, r=None):
+        """Column "Ergebnis" in "Letzte Runden": 3K / escaped / died / – (no official match); 1.57.131: without one
+        the own result of round ``r`` (hotkey or button) – marked as by hand."""
         if m is None:
-            return "–"
+            v = getattr(r, "verdict", None)
+            return _("Sieg (von Hand)") if v == "W" else _("Niederlage (von Hand)") if v == "L" else "–"
         if m.role == "killer":
             k = official.kills(m)
             return "?" if k is None else f"{k}K"

@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Pulsanti invece del clic destro 1.57.131** – In «Ultimi round» conti tu i round segnati come vinti o persi e ne riproduci la registrazione; avversari di farming, clip dai segni e «Vai al round» hanno pulsanti propri.
 - **Promemoria di sincronizzazione 1.57.130** – Fog Scout conta i round non ancora sincronizzati dalla pagina statistiche, li mostra nella panoramica da 10 in su con «Sincronizza …» e da 20 te lo ricorda dopo il gioco, prima che la pagina li dimentichi dopo 30 partite.
 - **Colori 1v1 1.57.129** – Ogni lato del tabellone 1v1 ha il suo colore, e dopo ogni coppia il vincitore mostra WIN in verde, l'altro LOSE in rosso.
 - **Pagine più semplici 1.57.128** – I tasti di timer e 1v1 si assegnano direttamente nelle loro pagine, la pagina Timer contiene tutto ciò che un timer conta e gli interruttori della panoramica sono ordinati in tre gruppi.

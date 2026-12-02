@@ -5231,4 +5231,40 @@ EN = {
         "{n} rounds are still missing from the stats page – it shows only the last 30. Click \"Sync …\" on the overview so the userscript saves them.",
     "Die Stats-Seite öffnet sich nie, während Dead by Daylight läuft. Nach dem Spiel noch einmal auf „Abgleichen …“ klicken – oder in Einstellungen → Match-Daten „Stats-Seite öffnen, wenn DBD beendet wird“ einschalten.":
         "The stats page never opens while Dead by Daylight is running. Click \"Sync …\" again after the game – or switch on \"Open the stats page when DBD is closed\" in Settings → Match data.",
+    "Ergebnis von Hand:":
+        "Result by hand:",
+    "Gewonnen":
+        "Won",
+    "Verloren":
+        "Lost",
+    "Als gewonnen zählen":
+        "Count as won",
+    "Als verloren zählen":
+        "Count as lost",
+    "{n} Runden als gewonnen gezählt.":
+        "{n} rounds counted as won.",
+    "{n} Runden als verloren gezählt.":
+        "{n} rounds counted as lost.",
+    "{n} Runden ohne eigenes Ergebnis.":
+        "{n} rounds without an own result.",
+    "Sieg (von Hand)":
+        "Win (by hand)",
+    "Niederlage (von Hand)":
+        "Loss (by hand)",
+    "Als Farming-Gegner":
+        "As farming partner",
+    "Nicht mehr Farming-Gegner":
+        "No longer a farming partner",
+    "Zählt die markierten Runden als gewonnen, solange die Stats-Seite kein Ergebnis kennt – für Serien und „Heute“. Noch einmal klicken nimmt es zurück.":
+        "Counts the marked rounds as won as long as the stats page knows no result – for streaks and \"Today\". Clicking again takes it back.",
+    "Zählt die markierten Runden als verloren, solange die Stats-Seite kein Ergebnis kennt – für Serien und „Heute“. Noch einmal klicken nimmt es zurück.":
+        "Counts the marked rounds as lost as long as the stats page knows no result – for streaks and \"Today\". Clicking again takes it back.",
+    "Spielt die Aufnahme der markierten Runde im Standard-Videoplayer ab.":
+        "Plays the marked round's recording in the default video player.",
+    "Zeigt die Aufnahme der Runde, aus der dieser Clip stammt, im Reiter „Runden“.":
+        "Shows the recording of the round this clip comes from in the tab \"Rounds\".",
+    "Jede Runde mit den markierten Charakteren zählt als Farming-Runde – auch ältere. Die Aufnahmen bleiben, wo sie sind.":
+        "Every round with the marked characters counts as a farming round – older ones too. The recordings stay where they are.",
+    "Die markierten Charaktere zählen nicht mehr als Farming-Gegner; ihre Runden zählen wieder normal, ausser sie sind aus einem anderen Grund Farming.":
+        "The marked characters no longer count as farming partners; their rounds count as normal again unless they are farming for another reason.",
 }

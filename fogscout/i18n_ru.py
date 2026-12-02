@@ -6781,4 +6781,40 @@ T = {
         "На странице статистики ещё нет {n} раундов – она показывает только последние 30. Нажмите «Сверить …» в обзоре, чтобы юзерскрипт их сохранил.",
     "Die Stats-Seite öffnet sich nie, während Dead by Daylight läuft. Nach dem Spiel noch einmal auf „Abgleichen …“ klicken – oder in Einstellungen → Match-Daten „Stats-Seite öffnen, wenn DBD beendet wird“ einschalten.":
         "Страница статистики никогда не открывается, пока запущен Dead by Daylight. После игры ещё раз нажмите «Сверить …» – или включите «Открывать страницу статистики после закрытия DBD» в Настройки → Данные матчей.",
+    "Ergebnis von Hand:":
+        "Результат вручную:",
+    "Gewonnen":
+        "Победа",
+    "Verloren":
+        "Поражение",
+    "Als gewonnen zählen":
+        "Считать победой",
+    "Als verloren zählen":
+        "Считать поражением",
+    "{n} Runden als gewonnen gezählt.":
+        "Раундов засчитано как победа: {n}.",
+    "{n} Runden als verloren gezählt.":
+        "Раундов засчитано как поражение: {n}.",
+    "{n} Runden ohne eigenes Ergebnis.":
+        "Раундов без собственного результата: {n}.",
+    "Sieg (von Hand)":
+        "Победа (вручную)",
+    "Niederlage (von Hand)":
+        "Поражение (вручную)",
+    "Als Farming-Gegner":
+        "Как фарм-соперник",
+    "Nicht mehr Farming-Gegner":
+        "Больше не фарм-соперник",
+    "Zählt die markierten Runden als gewonnen, solange die Stats-Seite kein Ergebnis kennt – für Serien und „Heute“. Noch einmal klicken nimmt es zurück.":
+        "Считает отмеченные раунды победой, пока страница статистики не знает результата, – для серий и «Сегодня». Повторный щелчок отменяет.",
+    "Zählt die markierten Runden als verloren, solange die Stats-Seite kein Ergebnis kennt – für Serien und „Heute“. Noch einmal klicken nimmt es zurück.":
+        "Считает отмеченные раунды поражением, пока страница статистики не знает результата, – для серий и «Сегодня». Повторный щелчок отменяет.",
+    "Spielt die Aufnahme der markierten Runde im Standard-Videoplayer ab.":
+        "Воспроизводит запись отмеченного раунда в стандартном видеоплеере.",
+    "Zeigt die Aufnahme der Runde, aus der dieser Clip stammt, im Reiter „Runden“.":
+        "Показывает на вкладке «Раунды» запись раунда, из которого взят этот клип.",
+    "Jede Runde mit den markierten Charakteren zählt als Farming-Runde – auch ältere. Die Aufnahmen bleiben, wo sie sind.":
+        "Каждый раунд с отмеченными персонажами считается фарм-раундом – и более старые тоже. Записи остаются на месте.",
+    "Die markierten Charaktere zählen nicht mehr als Farming-Gegner; ihre Runden zählen wieder normal, ausser sie sind aus einem anderen Grund Farming.":
+        "Отмеченные персонажи больше не считаются фарм-соперниками; их раунды снова обычные, если только они не фарм по другой причине.",
 }

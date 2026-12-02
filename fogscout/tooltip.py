@@ -12,6 +12,17 @@ from .i18n import _, source
 
 # German label -> German info text (buttons/checkboxes with a fixed label); both translated via i18n
 TIPS = {
+    # 1.57.131: buttons for what was a right click only
+    "Gewonnen": "Zählt die markierten Runden als gewonnen, solange die Stats-Seite kein Ergebnis kennt – für Serien und "
+                "„Heute“. Noch einmal klicken nimmt es zurück.",
+    "Verloren": "Zählt die markierten Runden als verloren, solange die Stats-Seite kein Ergebnis kennt – für Serien und "
+                "„Heute“. Noch einmal klicken nimmt es zurück.",
+    "Aufnahme abspielen": "Spielt die Aufnahme der markierten Runde im Standard-Videoplayer ab.",
+    "Zur Runde springen": "Zeigt die Aufnahme der Runde, aus der dieser Clip stammt, im Reiter „Runden“.",
+    "Als Farming-Gegner": "Jede Runde mit den markierten Charakteren zählt als Farming-Runde – auch ältere. Die "
+                          "Aufnahmen bleiben, wo sie sind.",
+    "Nicht mehr Farming-Gegner": "Die markierten Charaktere zählen nicht mehr als Farming-Gegner; ihre Runden zählen "
+                                 "wieder normal, ausser sie sind aus einem anderen Grund Farming.",
     'Nur Fehler':
         'Zeigt nur die Fehler – zum schnellen Nachsehen, was schiefging.',   # 1.57.104
     'Alle Runden der Auswahl':

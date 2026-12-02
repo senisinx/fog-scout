@@ -6781,4 +6781,40 @@ T = {
         "Mancano ancora {n} round sulla pagina statistiche – mostra solo gli ultimi 30. Clicca «Sincronizza …» nella panoramica, così lo userscript li salva.",
     "Die Stats-Seite öffnet sich nie, während Dead by Daylight läuft. Nach dem Spiel noch einmal auf „Abgleichen …“ klicken – oder in Einstellungen → Match-Daten „Stats-Seite öffnen, wenn DBD beendet wird“ einschalten.":
         "La pagina statistiche non si apre mai mentre Dead by Daylight è in esecuzione. Dopo il gioco clicca di nuovo «Sincronizza …» – oppure attiva «Apri la pagina statistiche quando DBD viene chiuso» in Impostazioni → Dati partita.",
+    "Ergebnis von Hand:":
+        "Risultato a mano:",
+    "Gewonnen":
+        "Vinto",
+    "Verloren":
+        "Perso",
+    "Als gewonnen zählen":
+        "Conta come vinto",
+    "Als verloren zählen":
+        "Conta come perso",
+    "{n} Runden als gewonnen gezählt.":
+        "{n} round contati come vinti.",
+    "{n} Runden als verloren gezählt.":
+        "{n} round contati come persi.",
+    "{n} Runden ohne eigenes Ergebnis.":
+        "{n} round senza risultato proprio.",
+    "Sieg (von Hand)":
+        "Vittoria (a mano)",
+    "Niederlage (von Hand)":
+        "Sconfitta (a mano)",
+    "Als Farming-Gegner":
+        "Come avversario di farming",
+    "Nicht mehr Farming-Gegner":
+        "Non più avversario di farming",
+    "Zählt die markierten Runden als gewonnen, solange die Stats-Seite kein Ergebnis kennt – für Serien und „Heute“. Noch einmal klicken nimmt es zurück.":
+        "Conta i round segnati come vinti finché la pagina statistiche non conosce un risultato – per serie e «Oggi». Un altro clic lo annulla.",
+    "Zählt die markierten Runden als verloren, solange die Stats-Seite kein Ergebnis kennt – für Serien und „Heute“. Noch einmal klicken nimmt es zurück.":
+        "Conta i round segnati come persi finché la pagina statistiche non conosce un risultato – per serie e «Oggi». Un altro clic lo annulla.",
+    "Spielt die Aufnahme der markierten Runde im Standard-Videoplayer ab.":
+        "Riproduce la registrazione del round segnato nel lettore video predefinito.",
+    "Zeigt die Aufnahme der Runde, aus der dieser Clip stammt, im Reiter „Runden“.":
+        "Mostra nella scheda «Round» la registrazione del round da cui proviene questo clip.",
+    "Jede Runde mit den markierten Charakteren zählt als Farming-Runde – auch ältere. Die Aufnahmen bleiben, wo sie sind.":
+        "Ogni round con i personaggi segnati conta come round di farming – anche quelli più vecchi. Le registrazioni restano dove sono.",
+    "Die markierten Charaktere zählen nicht mehr als Farming-Gegner; ihre Runden zählen wieder normal, ausser sie sind aus einem anderen Grund Farming.":
+        "I personaggi segnati non contano più come avversari di farming; i loro round tornano normali, salvo che siano farming per un altro motivo.",
 }

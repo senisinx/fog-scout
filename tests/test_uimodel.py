@@ -1775,7 +1775,7 @@ def test_right_click_menus_of_recordings_last_rounds_and_the_overlay_preview(app
         items, _pos = shown[-1]
         # 1.38.46: one round marked – its recording first (greyed out here: t2 has none of its own)
         assert [i[0] for i in items if i] == ["rec_show", "rec_play", "rec_clip", "killer", "survivor", "custom",
-                                              "farming", "site", "delete"]
+                                              "farming", "won", "lost", "site", "delete"]          # 1.57.131
         assert not any(i[2] for i in items if i and i[0].startswith("rec_"))
         app._menu_act("killer")
         assert history.load(str(app_root / "rounds.jsonl"))[0].role == "killer"
