@@ -6727,4 +6727,6 @@ T = {
         "시계를 다른 쪽에 넘깁니다. 진행 중인 추격은 먼저 멈춥니다.",
     "Setzt beide Zeiten und den Spielstand auf null.":
         "두 시간과 점수를 0으로 되돌립니다.",
+    "Wer spielt":
+        "대결 상대",
 }

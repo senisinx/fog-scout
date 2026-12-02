@@ -499,12 +499,13 @@ class TimersCard:
         ui.Button(board, text=_("Platz und Grösse im Overlay …"), command=self._duel_open_overlay).pack(
             anchor="w", pady=(8, 0))
 
-        who = ui.LabelFrame(f, text=_("Namen"), padding=8)
+        who = ui.LabelFrame(f, text=_("Wer spielt"), padding=8)
         who.pack(fill="x", pady=(8, 0))
         nr = ui.Frame(who)
         nr.pack(fill="x")
         self.duel_me_var = ui.StringVar(value=str(o.get("duel_me", "")))
         self.duel_me_var.trace_add("write", lambda *a: self._duel_names_changed())
+        ui.Label(nr, text=_("Namen")).pack(side="left", padx=(0, 6))       # names the first field (screen readers)
         self._reg("duel.me", ui.Entry(nr, textvariable=self.duel_me_var, width=14)).pack(side="left")
         ui.Label(nr, text=_("gegen")).pack(side="left", padx=6)
         self.duel_them_var = ui.StringVar(value=str(o.get("duel_them", "")))

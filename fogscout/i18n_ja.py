@@ -6727,4 +6727,6 @@ T = {
         "時計をもう一方に渡します。計測中のチェイスは先に止まります。",
     "Setzt beide Zeiten und den Spielstand auf null.":
         "両方の時間とスコアを 0 に戻します。",
+    "Wer spielt":
+        "対戦者",
 }

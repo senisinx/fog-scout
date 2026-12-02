@@ -5177,4 +5177,6 @@ EN = {
         "Hands the clock to the other side; a running chase is stopped first.",
     "Setzt beide Zeiten und den Spielstand auf null.":
         "Sets both times and the score to zero.",
+    "Wer spielt":
+        "Who plays",
 }

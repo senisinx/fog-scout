@@ -6727,4 +6727,6 @@ T = {
         "Passa il cronometro all'altro lato; una chase in corso viene prima fermata.",
     "Setzt beide Zeiten und den Spielstand auf null.":
         "Azzera entrambi i tempi e il punteggio.",
+    "Wer spielt":
+        "Chi gioca",
 }

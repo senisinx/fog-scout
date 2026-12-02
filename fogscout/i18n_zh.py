@@ -6727,4 +6727,6 @@ T = {
         "把计时交给另一方；正在进行的追逐会先停止。",
     "Setzt beide Zeiten und den Spielstand auf null.":
         "把双方时间和比分清零。",
+    "Wer spielt":
+        "对战双方",
 }
