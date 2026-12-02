@@ -502,3 +502,41 @@ def test_tearing_the_playback_down_goes_through_the_event_loop(qapp, clip):
     with open(os.path.join(ROOT, "fogscout", "qt_media.py"), encoding="utf-8") as fh:
         source = fh.read()
     assert "self.player.stop()" not in source and "self.player.setSource(" not in source
+
+
+def test_a_disposed_view_lets_the_file_go_before_it_is_deleted_and_never_reaches_its_window(qapp, clip):
+    """1.57.136 (CI windows (3.14), run 46971432105: after probe() deleted its view right behind the queued
+    stop/setSource, the next view crashed in processEvents() with a heap corruption, 0xc0000374): dispose() releases,
+    leaves the window, stays alive (qt_media._PARKED) until the player says NoMedia – at most DISPOSE_WAIT_S – and is
+    deleted only then; its signals no longer reach the window; a second dispose() changes nothing."""
+    from PySide6.QtWidgets import QWidget
+    from shiboken6 import isValid
+    from fogscout import qt_media
+    window = QWidget()
+    view = qt_media.MediaView(window, to_height=180)
+    told = []
+    view.ended.connect(lambda: told.append("ended"))
+    view.failed.connect(told.append)
+    assert view.open(clip)
+    view.play(0.0)
+    assert _pump(qapp, lambda: view.frames > 2)
+    view.dispose()
+    view.dispose()
+    assert view in qt_media._PARKED and qt_media._PARKED.count(view) == 1
+    assert view.parent() is None and view.path is None
+    window.deleteLater()                                       # the window goes at once – the view does not
+    qapp.processEvents()
+    assert isValid(view.player)
+    view.ended.emit()
+    view._fail("late")
+    assert told == []
+    assert _pump(qapp, lambda: view not in qt_media._PARKED, qt_media.DISPOSE_WAIT_S + 5)
+    assert _pump(qapp, lambda: not isValid(view), 5)
+
+
+def test_probe_disposes_its_view(qapp, clip, monkeypatch):
+    from fogscout import qt_media
+    gone = []
+    monkeypatch.setattr(qt_media.MediaView, "dispose", lambda self: (gone.append(self), self.release()))
+    res = qt_media.probe(clip)
+    assert res["ok"] and len(gone) == 1

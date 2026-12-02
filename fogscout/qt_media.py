@@ -24,6 +24,8 @@ SEEK_SLACK_S = 2.5                  # s: a position this close to a jump's targe
 SETTLE_S = 0.25                     # s: a jump counts as landed after this at the latest (no position came near it)
 POS_EVERY_S = 0.1                   # s: ``position`` from the pictures at most this often
 FIRST_FRAME_S = 3.0                 # s: no picture after play() this long – the file is not for this player
+DISPOSE_WAIT_S = 2.0                # s: a disposed view waits this long at most for its player to let the file go
+_PARKED = []                        # views disposed but not deleted yet (dispose): kept alive until NoMedia
 _LOADED = None                      # (QtMultimedia, QtMultimediaWidgets) or False after a failed import
 
 
@@ -191,6 +193,38 @@ class MediaView(QWidget):
         self._later("setSource", QUrl())
         self.path = None
 
+    def dispose(self):
+        """1.57.136: the view goes for good – the file is let go (``release``: stop and an empty source, queued), and
+        the view with its player is deleted only once the player says NoMedia, at most DISPOSE_WAIT_S later. Until
+        then it hangs on no window (a closing window deleted its children with it) and Python keeps it (``_PARKED``).
+        CI (windows (3.14), run 46971432105): ``probe`` deleted its view right after the queued stop/setSource and
+        the next view crashed in processEvents() with a heap corruption (0xc0000374) – Media Foundation still tore
+        the old stream down on its own threads while Qt deleted the objects under it."""
+        if self in _PARKED:
+            return
+        self.release()
+        self._broken = True                 # no "failed" from the teardown, and nothing reaches the closed window
+        import warnings
+        with warnings.catch_warnings():     # PySide warns about a signal nothing was connected to
+            warnings.simplefilter("ignore", RuntimeWarning)
+            for sig in (self.position, self.ended, self.failed, self.picture):
+                try:
+                    sig.disconnect()
+                except (RuntimeError, TypeError):
+                    pass                    # nothing was connected
+        self.hide()
+        if self.parent() is not None:
+            self.setParent(None)
+        _PARKED.append(self)
+        no_media = self._mm.QMediaPlayer.MediaStatus.NoMedia
+        self.player.mediaStatusChanged.connect(lambda s: s == no_media and self._disposed())
+        QTimer.singleShot(int(DISPOSE_WAIT_S * 1000), self._disposed)
+
+    def _disposed(self):
+        if self in _PARKED:
+            _PARKED.remove(self)
+            self.deleteLater()
+
     # ---- Qt's signals
     def _land(self):
         """The jump counts as landed: the clock of the stretch starts, and its end is timed by its output length."""
@@ -330,9 +364,7 @@ def probe(path: str, wait_s: float = 8.0) -> dict:
             time.sleep(0.002)
     else:
         failed.append("keine Datei")
-    view.release()
-    view.close()
-    view.deleteLater()
+    view.dispose()                          # 1.57.136: deleted once the player has let the file go
     app.processEvents()
     return {"ok": first is not None, "first_ms": None if first is None else round((first - t0) * 1000),
             "reason": (failed or [""])[0] if first is None else ""}

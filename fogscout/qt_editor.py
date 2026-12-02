@@ -2038,8 +2038,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         was = self.playing and self._mseg
         self._mseg = False
         if m is not None:
-            m.release()
-            m.deleteLater()
+            m.dispose()                                      # 1.57.136: deleted once it let the file go
         if was:
             back, fast = self._play_to, getattr(self, "_shuttle", 1.0)
             self._stop_player()
@@ -2051,8 +2050,9 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         super()._stop_player()
 
     def _release(self):
-        if self._mplayer is not None:                        # the file is let go before the window goes
-            self._mplayer.release()
+        if self._mplayer is not None:                        # the file is let go before the window goes – 1.57.136:
+            m, self._mplayer = self._mplayer, None           # and the player outlives the window until it has
+            m.dispose()
         super()._release()
 
     def _played_at(self, t):
