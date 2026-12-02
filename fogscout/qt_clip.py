@@ -2618,8 +2618,9 @@ class ClipWindow(ClipBase):
                 self.goto(self.timeline.pos)
 
     def _release(self):
-        if getattr(self, "media", None) is not None:
-            self.media.release()
+        if getattr(self, "media", None) is not None:          # 1.57.137: the player outlives the window until it
+            m, self.media = self.media, None                  # has let the file go (qt_media.MediaView.dispose)
+            m.dispose()
         super()._release()
 
     def _played_at(self, t):
