@@ -85,5 +85,5 @@ jobs:
           for ($i = 1; $i -le 15; $i++) {
             Write-Output "== Durchgang $i"
             python -X faulthandler -m pytest -q --timeout=300 tests/test_windows.py tests/test_qt_media.py -k "media_foundation or dispose or probe"
-            if ($LASTEXITCODE -ne 0) { throw "Durchgang $i: Code $LASTEXITCODE" }
+            if ($LASTEXITCODE -ne 0) { throw "Durchgang ${i}: Code $LASTEXITCODE" }
           }
