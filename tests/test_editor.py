@@ -152,17 +152,22 @@ def test_playback_runs_through_the_clips_in_play_order_and_at_their_tempo(qapp, 
 
         def spy(t):
             orig(t)
-            seen.append((win._seg[0], round(win.pos, 2)))
+            seen.append((win._seg[0], win._seg[2], t, round(win.pos, 2)))
         win._played_at = spy
-        t0 = time.monotonic()
         win.toggle_play()
         assert win.playing
         assert _pump(qapp, lambda: not win.playing, 25)
-        took = time.monotonic() - t0
-        assert took < 8.0, took                                               # 3 s of output, not 6 s of source
-        starts = [s for s, _p in seen]
+        # 1.57.135: the tempo from the playback itself, not from the wall clock (shared CI runners took 9.3 s for
+        # 3 s of output) – the ×4 clip plays its source at tempo 4: a second of output for 4 s of source
+        starts = [s for s, *_r in seen]
         assert 8.0 in starts and 0.0 in starts and starts.index(8.0) < starts.index(0.0)
-        assert max(p for _s, p in seen) <= 3.05 and win.pos == pytest.approx(win.timeline.total(), abs=0.2)
+        fast = [(t, p) for s, speed, t, p in seen if s == 0.0]
+        assert fast and all(speed == 4.0 for s, speed, _t, _p in seen if s == 0.0)
+        assert max(t for t, _p in fast) >= 3.0                                # most of its 4 s of source played …
+        for t, p in fast:                                                     # … each source second a quarter of
+            assert p == pytest.approx(2.0 + t / 4.0, abs=0.05), (t, p)       # one in output time (it starts at 2 s)
+        assert all(speed == 1.0 for s, speed, _t, _p in seen if s == 8.0)
+        assert max(p for *_r, p in seen) <= 3.05 and win.pos == pytest.approx(win.timeline.total(), abs=0.2)
     finally:
         win.close()
 

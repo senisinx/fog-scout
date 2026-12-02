@@ -44,3 +44,18 @@ def test_the_tests_run_on_every_python_start_bat_accepts():
     assert "name: ${{ matrix.python == '3.12' && 'pytest'" in text            # required checks keep their names
     assert "name: ${{ matrix.python == '3.12' && 'windows'" in text
     assert "if: matrix.python == '3.12'" in text and "pyflakes fogscout tests tools" in text
+
+
+def test_the_installer_check_never_waits_without_a_limit():
+    """1.57.135: the step "Installer ausprobieren" hung twice until the job's 30 minutes (runs 46325904178,
+    46963030277 – the second one a release, which was then skipped) without a line of output. Every wait in it is
+    bounded (Wait-Bounded) and says which call hung; Start-Process -Wait and a bare WaitForExit() never come back."""
+    text = _read("build.yml")
+    start = text.index("- name: Installer ausprobieren")
+    step = text[start:text.index("- uses:", start)]
+    assert not re.search(r"-Wait\b", step)                        # Start-Process -Wait waits without end
+    assert step.count(".WaitForExit()") == 1                           # only inside Wait-Bounded, after the bound
+    starts = re.findall(r"Start-Process [^\n]*", step)
+    assert starts and all("-PassThru" in call for call in starts)
+    assert len(starts) == len(re.findall(r"Wait-Bounded \$\w+ ", step))   # each start has its bounded wait
+    assert "function Wait-Bounded" in step and "function Show-Hang" in step and "Get-Content $logFile" in step

@@ -2396,8 +2396,13 @@ def test_a_dragged_statistics_tab_shows_its_content_at_once(app_root, monkeypatc
             app.quit()
 
     def check():
+        # 1.57.135: wait for the switch instead of a fixed 1.5 s – a slow CI runner had not got there yet
         try:
             tw = seen["tw"]
+            ready = tw.currentWidget() is seen["want"] and app._stats_current_title() == "Letzte Runden"
+            if not ready and time.time() < seen.setdefault("until", time.time() + 30):
+                app.root.after(100, check)
+                return
             assert tw.currentWidget() is seen["want"]
             assert app._stats_current_title() == "Letzte Runden" and len(app.stats_last.get_children()) == 2
             seen["rows"] = [t.topLevelItemCount() for t in tw.currentWidget().findChildren(Table)]
@@ -2405,8 +2410,12 @@ def test_a_dragged_statistics_tab_shows_its_content_at_once(app_root, monkeypatc
             failed.append(e)
         app.quit()
 
-    app.root.after(300, start)
-    app.root.after(1500, check)
+    def start_then_check():
+        start()
+        if not failed:
+            app.root.after(300, check)
+
+    app.root.after(300, start_then_check)
     app.root.mainloop()
     assert not failed, failed
     assert seen["rows"] == [2]                                         # in the window, not only in the model
