@@ -532,6 +532,8 @@ def test_every_perk_of_the_calculator_has_its_picture_in_the_program():
     used = {index.find(part, kind) for n, kind in want for part in n.split(" / ")} - {None}
     from fogscout import loadouts                             # 1.57: and every survivor perk / item / add-on
     used = {os.path.basename(p) for p in used} | {f for kind in loadouts.load_names().values() for f in kind}
+    from fogscout import timers                               # 1.57.125: and the symbols of the element "Timer"
+    used |= set(timers.ICONS.values())
     files = sorted(os.listdir(folder))                        # … (the reader's own names file)
     assert sorted(used) == files and len(files) > 1000
     for name in files:

@@ -11,7 +11,7 @@ import time
 import traceback
 
 from . import corpus, i18n, inputs, launch, layout, mapimage, mapnotes, mapstyle, obsrec, regions, restart, tooltip
-from . import scoreview, sysview, timers
+from . import duel, scoreview, sysview, timers
 from .skin import accent_rgba
 from . import uimodel as ui
 from .capture import IS_WIN, find_game_window
@@ -1598,9 +1598,11 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
         chart_items = charts_samples(o) if o.get("show_charts", False) else []       # 1.57.73: made-up values
         layout_ch = ((lambda gh, avail: charts_picture(o, chart_items, gh, avail, accent, bool(self.overlay.editing)))
                      if chart_items else None)
-        timer_items = (timers.sample(o) + (timers.chase_sample() if o.get("chase_on") else [])   # 1.57.116/117
-                       + ([timers.hook_sample()] if o.get("hook_row") else [])                   # 1.57.121
+        timer_items = (timers.sample(o) + ([timers.hook_sample()] if o.get("hook_row") else [])   # 1.57.116/121
                        if o.get("show_timers", False) else [])                                  # made-up values
+        layout_du = ((lambda gh: duel.picture(*duel.sample(), duel.height(o, gh), accent_rgba(accent), duel.names(o),
+                                              bool(self.overlay.editing)))
+                     if o.get("show_duel", False) else None)                    # 1.57.125: the 1v1 scoreboard
         layout_ti = ((lambda gh, avail: timers_picture(o, timer_items, gh, avail, accent, bool(self.overlay.editing)))
                      if timer_items else None)
         key = (gw, gh, repr(sorted((k, v) for k, v in o.items() if not isinstance(v, dict))), hud_side,
@@ -1617,7 +1619,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
                                           self.settings.get("sysinfo_pos"), pic, caption, info, self._map_height(),
                                           music, today_rows, bool(self.overlay.editing), accent, upnext, fits,
                                           inputs=layout_in, loadouts=layout_lo, charts=layout_ch, hud_pic=hud_pic,
-                                          timers=layout_ti)
+                                          timers=layout_ti, duel=layout_du)
             self._preview_cache = cached = (key, layers, tuple(round(v / f) for v in rect), f, fits)
         _key, layers, (x, y, w, h), f, fits = cached
         boxes = [(name, (round(lx / f), round(ly / f), round(img.width / f), round(img.height / f)))
@@ -1768,7 +1770,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
                 extra, shift = layout.own_block(dict(self.settings["overlay"], anchor="custom"), lines,
                                                 layout.stack_gap(self.settings["overlay"], gh))
                 fy = round(min(1.0, max(0.0, (y - shift) / max(1, gh - size[1] - extra))), 4)
-            if name in ("music", "today", "text", "inputs", "loadouts", "charts", "timers"):
+            if name in ("music", "today", "text", "inputs", "loadouts", "charts", "timers", "duel"):
                 fx, fy = layout.media_own(gw, gh, size, x, y)       # by its centre (1.2.5)
             if name == "hud":
                 self._hud_own_place(fx, fy)
@@ -1786,6 +1788,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
                 self._charts_own_place(fx, fy)
             elif name == "timers":                                   # 1.57.116
                 self._timers_own_place(fx, fy)
+            elif name == "duel":                                     # 1.57.125
+                self._duel_own_place(fx, fy)
             elif name == "map":
                 self._map_own_place(fx, fy)
             return
@@ -2154,7 +2158,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
             # 1.8.38: every step on its own – one that raises must not skip saving or the other stops
             wins = [w for w in (self.media_win, getattr(self, "today_win", None), getattr(self, "info_win", None),
                                 getattr(self, "inputs_win", None), getattr(self, "loadouts_win", None),
-                                getattr(self, "charts_win", None), getattr(self, "timers_win", None))
+                                getattr(self, "charts_win", None), getattr(self, "timers_win", None),
+                                getattr(self, "duel_win", None))
                     if w is not None]
             # first the clip saves still running: stopped, or done ones into the clips list while the recorder runs
             steps = [self._clip_saves_stop, self._tile_loaders_stop,   # 1.57.84: no ffmpeg for tiles after the end

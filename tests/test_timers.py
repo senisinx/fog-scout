@@ -9,7 +9,7 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from fogscout import charts, layout, timers  # noqa: E402
-from fogscout.app_timers import look_of, picture  # noqa: E402
+from fogscout.app_timers import card_size, draw, look_of, picture  # noqa: E402
 from fogscout.config import DEFAULTS  # noqa: E402
 
 WHOLE_APP = pytest.mark.skipif(sys.platform == "win32", reason="Linux: the Windows job tests the native parts")
@@ -84,9 +84,9 @@ def test_the_card_never_breathes_whatever_runs():
         b = timers.TimerBoard()
         for i, s in enumerate((10, 20, 60, 3600)):
             b.start(i, s, 0.0)
-        sizes.add(charts.draw(timers.rows(o, b, now), timers.card_width(o, 1440, 400), look).size)
-    sizes.add(charts.draw(timers.rows(o, None, 0.0), timers.card_width(o, 1440, 400), look).size)
-    assert len(sizes) == 1
+        sizes.add(draw(o, timers.rows(o, b, now), timers.card_width(o, 1440, 400), look).size)
+    sizes.add(draw(o, timers.rows(o, None, 0.0), timers.card_width(o, 1440, 400), look).size)
+    assert len(sizes) == 1 and sizes == {card_size(timers.rows(o, None, 0.0), timers.card_width(o, 1440, 400))}
     bigger = dict(o, timers_scale=1.5)
     assert timers.card_width(bigger, 1440, 1000) > timers.card_width(o, 1440, 1000)
     assert timers.card_width(bigger, 1440, 100) == 100                                   # never wider than the room
@@ -184,20 +184,63 @@ def test_the_chase_figures_and_tones():
     assert timers.chase_tone(30, 48.3) == "bad" and timers.chase_tone(30, None) == "" == timers.chase_tone(None, 3)
 
 
-def test_the_chase_rows_mark_the_turn_and_never_breathe():
+def test_the_score_counts_each_pair_of_chases_for_the_longer_one():
+    """1.57.125: both sides chased once – the longer chase wins the pair; a tie gives nobody a point; reset clears it."""
     c = timers.Chase()
-    rows = timers.chase_rows(c, 0.0)
-    assert [r.title for r in rows] == ["▶ ICH", "GEGNER"] and all(r.value == "–" for r in rows)
-    sample = timers.chase_sample()
-    assert sample[0].value == "0:41.0" and sample[0].tone == "warn" and sample[1].value == "0:48.3"
-    assert sample[1].tone == ""                            # only the side whose turn it is has a colour
-    assert sample[0].data == (41.0, 48.3)
-    o = dict(DEFAULTS["overlay"], chase_on=True)
-    look = look_of(o, (201, 162, 39, 255))
-    w = timers.card_width(o, 1440, 400)
-    sizes = {charts.draw(timers.rows(o, None, 0.0) + r, w, look).size
-             for r in (rows, sample, timers.chase_rows(c, 0.0))}
-    assert len(sizes) == 1
+    c.toggle(0.0)
+    c.toggle(40.0)                                         # me: 40 s
+    assert c.score == [0, 0]
+    c.swap(41.0)
+    c.toggle(50.0)
+    c.toggle(80.0)                                         # opponent: 30 s
+    assert c.score == [1, 0]
+    c.swap(81.0)
+    c.toggle(90.0)
+    c.toggle(110.0)                                        # me: 20 s
+    c.swap(111.0)
+    c.toggle(120.0)
+    c.toggle(145.0)                                        # opponent: 25 s
+    assert c.score == [1, 1]
+    c.swap(146.0)
+    c.toggle(150.0)
+    c.toggle(160.0)
+    c.swap(161.0)
+    c.toggle(170.0)
+    c.toggle(180.0)                                        # 10 s each: nobody
+    assert c.score == [1, 1]
+    c.reset()
+    assert c.score == [0, 0] and c.times == [None, None]
+
+
+def test_the_1v1_board_never_breathes_and_stands_at_the_top():
+    from fogscout import duel
+    o = dict(DEFAULTS["overlay"])
+    h = duel.height(o, 1440)
+    sizes = set()
+    c = timers.Chase()
+    sizes.add(duel.picture(c, 0.0, h).size)                # nothing yet
+    sizes.add(duel.picture(*duel.sample(), h).size)
+    c.toggle(0.0)
+    c.score = [12, 99]
+    sizes.add(duel.picture(c, 3599.9, h).size)             # 59:59.9 running, big score
+    sizes.add(duel.picture(c, 3599.9, h, labels=("A" * 12, "B" * 12), editing=False).size)
+    assert len(sizes) == 1 and next(iter(sizes)) == (int(h * duel.WIDTH), h)
+    assert duel.height(dict(o, duel_scale=2.0), 1440) == 2 * h and duel.height(dict(o, duel_scale=9), 1440) == 2 * h
+    game = (440, 0, 2560, 1440)                            # the 16:9 picture inside a 3440 window
+    x, y = duel.xy("top", game, (480, 108))
+    assert x == 440 + (2560 - 480) // 2 and y == int(1440 * duel.TOP)
+    assert y > 50                                          # below DBD's Endgame bar (y 44…50, hookstate.EG_BAND)
+    assert duel.xy("custom", game, (480, 108), [0.0, 0.0]) == (440, 0)      # never outside the window
+    assert duel.names(o) == ("ICH", "GEGNER")
+    assert duel.names(dict(o, duel_me="  saru  ", duel_them="x" * 30)) == ("SARU", "X" * duel.NAME_CHARS)
+
+
+def test_the_old_chase_switch_becomes_the_element():
+    from fogscout.config import _load
+    assert _load({"overlay": {"chase_on": True}})["overlay"]["show_duel"] is True
+    loaded = _load({"overlay": {"chase_on": False}})["overlay"]
+    assert loaded["show_duel"] is False and "chase_on" not in loaded
+    assert _load({"overlay": {"show_duel": True, "chase_on": False}})["overlay"]["show_duel"] is True
 
 
 @WHOLE_APP
@@ -209,7 +252,7 @@ def test_the_app_counts_a_stopped_chase_for_the_open_round(tmp_path):
         os.symlink(os.path.join(ROOT, name), tmp_path / name)
     (tmp_path / "sim").mkdir()
     (tmp_path / "settings.json").write_text(json.dumps({"welcome_seen": True, "overlay": {
-        "show_timers": True, "chase_on": True}}), encoding="utf-8")
+        "show_timers": True, "chase_on": True}}), encoding="utf-8")       # 1.57.125: becomes show_duel
     app = App(str(tmp_path), simulate=str(tmp_path / "sim"))
     try:
         app._hist = {"t": time.time() - 120, "map_id": "shattered-square", "map": "Shattered Square",
@@ -224,7 +267,7 @@ def test_the_app_counts_a_stopped_chase_for_the_open_round(tmp_path):
         got = history.load(app._hist_path())
         assert got and got[-1].chases[0][0] == 0
         assert any(t.title == "Ø Chase" for t in tiles(got, []))
-        app.settings["overlay"]["chase_on"] = False
+        app.settings["overlay"]["show_duel"] = False
         app._hotkey("chase_toggle")
         assert not app._chase.running()                    # off: the key does nothing
     finally:

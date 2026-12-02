@@ -5037,8 +5037,6 @@ EN = {
         "Unhook protection (every Survivor)",
     "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Ohne die drei Häkchen ganz unten liest der Timer nichts vom Bildschirm.":
         "Each timer starts with its hotkey (Settings → Hotkeys → Timers); pressing it again starts it over. The times are those of the highest tier according to the Dead by Daylight Wiki. Without the three check marks at the very bottom the timer reads nothing from the screen.",
-    "1v1-Chase-Uhr in der Karte":
-        "1v1 chase clock in the card",
     "Chase starten/stoppen":
         "Start/stop chase",
     "Chase zurücksetzen":
@@ -5049,10 +5047,6 @@ EN = {
         "OPPONENT",
     "ICH":
         "ME",
-    "Zeigt unter den Timern zwei Zeilen für ein 1v1: deine Chase-Zeit und die des Gegners, gestartet und gestoppt per Hotkey.":
-        "Shows two rows for a 1v1 below the timers: your chase time and your opponent's, started and stopped by hotkey.",
-    "Zwei Zeilen: deine Zeit und die des Gegners. „Chase starten/stoppen“ misst die Seite mit ▶, „Chase: andere Seite“ gibt die Uhr weiter. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
-        "Two rows: your time and your opponent's. \"Start/stop chase\" times the side marked ▶, \"Chase: other side\" hands the clock over. Green = longer than the opponent, orange = at most 10 s below, red = further below. Stopped chases count for the round (statistics \"Avg chase\").",
     "{n} Chases · längste {time}":
         "{n} chases · longest {time}",
     "Ø Chase":
@@ -5133,4 +5127,18 @@ EN = {
         "Starts every timer slot set to “Unhook protection” as soon as a survivor comes off the hook – seen in DBD's survivor list, about a second later.",
     "Stoppt die laufende 1v1-Chase-Uhr, sobald ein Survivor in DBDs Survivor-Liste am Boden liegt – wie der Hotkey „Chase starten/stoppen“.":
         "Stops the running 1v1 chase clock as soon as a survivor is on the ground in DBD's survivor list – like the hotkey “Start/stop chase”.",
+    "1v1":
+        "1v1",
+    "Chase-Uhr mit Spielstand":
+        "Chase clock with score",
+    "Oben in der Mitte":
+        "Top centre",
+    "SCORE":
+        "SCORE",
+    "Namen":
+        "Names",
+    "gegen":
+        "vs",
+    "Eine Anzeigetafel oben im Bild: links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. „Chase starten/stoppen“ misst die markierte Seite, „Chase: andere Seite“ gibt die Uhr weiter, „Chase zurücksetzen“ setzt Zeiten und Spielstand auf null. Haben beide Seiten gejagt, bekommt die längere Chase den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
+        "A scoreboard at the top of the picture: your chase time on the left, your opponent's on the right, the score in the middle. \"Start/stop chase\" times the marked side, \"Chase: other side\" hands the clock over, \"Reset chase\" sets the times and the score to zero. Once both sides have chased, the longer chase gets the point. Green = longer than the opponent, orange = at most 10 s below, red = further below. Stopped chases count for the round (statistics \"Avg chase\").",
 }

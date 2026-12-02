@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Timer con simboli delle competenze, tabellone 1v1 1.57.125** – La scheda dei timer è più grande e mostra il simbolo della competenza di ogni timer (per la protezione dopo lo sgancio il simbolo di Endurance), e il cronometro chase 1v1 è ora un elemento dell'overlay a sé: un tabellone in alto nell'immagine con i due tempi e il punteggio.
 - **Note in sette lingue 1.57.124** – La scheda "Novità da …" mostra ora le note di aggiornamento nella lingua del programma – anche in italiano, russo, cinese, giapponese e coreano (dalla 1.57.90; le versioni precedenti in inglese).
 - **Esilio e barra dell'Endgame 1.57.123** – L'esilio di The Judgement conta come gancio (la sua fine avvia i timer di sgancio), e Fog Scout riconosce la barra dell'Endgame Collapse in alto nell'immagine – per ora la mostra solo nella diagnosi.
 - **Ganci e atterramenti: una settimana di registrazioni 1.57.122** – L'elenco dei sopravvissuti viene letto in modo più affidabile: la gabbia di Pyramid Head conta come gancio, i simboli dentro una cornice di filo spinato vengono riconosciuti, i trattini del gancio si trovano anche quando un'icona di stato li sposta a destra, e un simbolo letto male sul gancio non sembra più uno sgancio.

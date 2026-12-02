@@ -151,7 +151,7 @@ def music_rows(now: media.NowPlaying, wall: float):
 
 def layers(gw: int, gh: int, o: dict, hud_side: str, hud_rows: list, hud_own, map_pic, caption: str,
            info: dict, height_frac: float, music=None, today=None, editing: bool = False, accent=None,
-           upnext=None, fits=None, inputs=None, loadouts=None, charts=None, hud_pic=None, timers=None):
+           upnext=None, fits=None, inputs=None, loadouts=None, charts=None, hud_pic=None, timers=None, duel=None):
     """[(name, picture, x, y)] in screen pixels, bottom to top, + the map's (x, y, w, h) for clicks.
     ``o`` = settings["overlay"], ``hud_side`` = settings["sysinfo"] ("" for none), ``info`` = timer/server/ping/
     record lines, ``music`` = (rows, cover) or None, ``today`` = rows of "today" (its own card, 1.2.6) or None,
@@ -379,13 +379,19 @@ def layers(gw: int, gh: int, o: dict, hud_side: str, hud_rows: list, hud_own, ma
         ix, iy = layout.inputs_xy(o.get("inputs_pos", "bottom_right"), game, ipic.size, margin, o.get("inputs_xy"),
                                   bands)
         out.append(("inputs", ipic, ix, iy))
+    if duel is not None:                                # 1.57.125: like App._duel_place
+        from .duel import xy as duel_xy
+        dpic = duel(gh)
+        dx, dy = duel_xy(o.get("duel_pos", "top"), game, dpic.size, o.get("duel_xy"))
+        out.append(("duel", dpic, dx, dy))
     if loadouts is not None:                            # 1.57: like App._loadouts_place
         at = loadouts(o, game)
         if at is not None:
             out.append(("loadouts",) + tuple(at))
     # 1.8.25: like App._el_resolve – nothing on the map, on another element or on a keep-out area (Discord)
     names = {n: i for i, (n, *_r) in enumerate(out)}
-    order = [n for n in ("hud", "text", "today", "music", "charts", "timers", "inputs", "loadouts") if n in names]
+    order = [n for n in ("hud", "text", "today", "music", "charts", "timers", "inputs", "duel", "loadouts")
+             if n in names]
     boxes = [(n, (out[names[n]][2], out[names[n]][3], out[names[n]][1].width, out[names[n]][1].height))
              for n in order]
     own = layout.own_places(o, hud_side)                    # 1.45: put there by hand – they stay

@@ -81,7 +81,7 @@ TEXT_BASE = 0.36                            # … of the text at the standard ma
 # 1.2.12: the tab of the overlay page (qt_window.SPECS frame keys) that holds each element's settings
 ELEMENT_TABS = {"map": "ov.look", "text": "ov.info_f", "hud": "ov.sys", "today": "ov.today_f", "music": "ov.music_f",
                 "inputs": "ov.inputs_f", "loadouts": "ov.loadouts_f", "charts": "ov.charts_f",
-                "timers": "ov.timers_f"}                                                 # 1.57.116
+                "timers": "ov.timers_f", "duel": "ov.duel_f"}                            # 1.57.116/125
 
 
 def text_scale(o: dict) -> float:
@@ -802,14 +802,15 @@ class SysInfo:
     # ---- fading (1.2.4 the music card, 1.2.9 map, system values and "today" too): media.Fader per window
     def _fade_win(self, name):
         attr = {"map": "overlay", "hud": "hud", "today": "today_win", "music": "media_win", "info": "info_win",
-                "inputs": "inputs_win", "loadouts": "loadouts_win", "charts": "charts_win", "timers": "timers_win"}[name]
+                "inputs": "inputs_win", "loadouts": "loadouts_win", "charts": "charts_win", "timers": "timers_win",
+                "duel": "duel_win"}[name]
         return getattr(self, attr, None)
 
     # 1.55.6 (audit B6): the worker's rectangle of each window – the App clears it the moment a window should go, but
     # a fading window stays on the screen for Fader.OUT_S; until _fade_tick hides it, it is blacked out from here
     FADE_RECTS = {"map": "overlay_rect", "hud": "hud_rect", "today": "today_rect", "music": "media_rect",
                   "info": "info_rect", "inputs": "inputs_rect", "loadouts": "loadouts_rect", "charts": "charts_rect",
-                  "timers": "timers_rect"}
+                  "timers": "timers_rect", "duel": "duel_rect"}
 
     def _fade_mask(self, name, rect=None):
         """Keep ``rect`` blacked out while ``name`` fades out (None: no longer – hidden or shown again)."""
@@ -901,7 +902,8 @@ class SysInfo:
                        ("inputs", "inputs_win", "inputs_rect"),                                  # 1.39
                        ("loadouts", "loadouts_win", "loadouts_rect"),                            # 1.57
                        ("charts", "charts_win", "charts_rect"),                                  # 1.57.73
-                       ("timers", "timers_win", "timers_rect"))                                  # 1.57.116
+                       ("timers", "timers_win", "timers_rect"),                                  # 1.57.116
+                       ("duel", "duel_win", "duel_rect"))                                        # 1.57.125
 
     def _el_show(self, name, win, x, y, size):
         """Show an element where its placement put it, moved by what the last check gave it (no back and forth
@@ -974,7 +976,7 @@ class SysInfo:
     # 1.45.1: comfort while dragging in the game – the same snap lines as the preview, Ctrl+Z, arrow keys
     SNAP_RECTS = (("map", "overlay_rect"), ("hud", "hud_rect"), ("text", "info_rect"), ("today", "today_rect"),
                   ("music", "media_rect"), ("inputs", "inputs_rect"), ("loadouts", "loadouts_rect"),
-                  ("charts", "charts_rect"), ("timers", "timers_rect"))
+                  ("charts", "charts_rect"), ("timers", "timers_rect"), ("duel", "duel_rect"))
 
     def _edit_comfort(self, name, win):
         """Hook an overlay window up: it snaps while dragged (asked at once, inside Windows' move loop), Ctrl+Z
@@ -1023,7 +1025,7 @@ class SysInfo:
     def _el_any_dragged(self):
         return any(getattr(getattr(self, attr, None), "dragging", False)
                    for attr in ("overlay", "hud", "info_win", "today_win", "media_win", "inputs_win", "loadouts_win",
-                                "charts_win", "timers_win"))
+                                "charts_win", "timers_win", "duel_win"))
 
     def _guides_place(self):
         """Centre cross over the DBD window while moving (1.64.5): two thin click-through windows, hidden
@@ -1128,6 +1130,9 @@ class SysInfo:
         if name == "timers":                                       # 1.57.116
             from .timers import TIMER_SCALE, timer_scale
             return TIMER_SCALE + (timer_scale(o) * 100,)
+        if name == "duel":                                         # 1.57.125
+            from .duel import SCALE, scale
+            return SCALE + (scale(o) * 100,)
         return MAP_SCALE + (self._map_height() * 100,)
 
     def _select(self, name):
@@ -1204,6 +1209,8 @@ class SysInfo:
             o["charts_scale"] = round(percent / 100, 2)
         elif name == "timers":                                     # 1.57.116
             o["timers_scale"] = round(percent / 100, 2)
+        elif name == "duel":                                       # 1.57.125
+            o["duel_scale"] = round(percent / 100, 2)
         else:
             value = round(percent / 100, 3)
             mid = self._own_size_map()

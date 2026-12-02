@@ -133,7 +133,13 @@ DEFAULTS = {
         "timers_backdrop": True,        #   dark area behind the timers (look "classic")
         "timers_look": "classic",       #   classic / map / glass / line (charts.LOOKS)
         "timers_sound": True,           #   a sound when a timer ran out (local, like the lobby notice)
-        "chase_on": False,              #   1.57.117: the two rows of the 1v1 chase clock in the card
+        "show_duel": False,             # 1.57.125: the element "1v1" (duel.py) – the chase clock's scoreboard
+        "duel_pos": "top",              #   top centre of the game picture / custom
+        "duel_xy": [0.5, 0.09],         #   custom: centre of the board as a share of the window
+        "duel_scale": 1.0,              #   size (slider 50–200 %)
+        "duel_opacity": 0.95,
+        "duel_me": "",                  #   the two sides' names ("" = ICH / GEGNER), at most 12 characters
+        "duel_them": "",
         "hook_row": False,              #   1.57.121: the survivors' hook stages as a row (as the killer) …
         "timers_auto_unhook": False,    #   … an unhook seen in DBD's survivor list starts the unhook timers …
         "chase_stop_on_down": False,    #   … a down seen there stops the running chase (hookstate.py)
@@ -572,6 +578,10 @@ def _load(raw, fixed: list | None = None) -> dict:
         data["color_theme"], data["oled_black"] = "gold", True
     for key in ("keep_out_on", "keep_out"):         # 1.57.10 (user: "Drin soll nur Fog Scout sein"): Discord's areas gone
         (data.get("overlay") or {}).pop(key, None)
+    ov = data.get("overlay")
+    if isinstance(ov, dict) and "chase_on" in ov:  # 1.57.125: the chase rows of the timers became the element "1v1"
+        if ov.pop("chase_on"):
+            ov["show_duel"] = True
     data["settings_version"] = SETTINGS_VERSION
     return data
 

@@ -234,9 +234,9 @@ def test_form_page_shows_states_and_posts_clicks(qapp, keep):
     assert page.controls["ov.map_size_reset"][1].isHidden() and page.controls["ov.pos_hint"][1].isHidden()
     kind, tabs, body = page.controls["ov.pos"]                 # 1.66.4: the cards of the page are tabs
     index = tabs.indexOf(body)                                 # 1.7.6: addressed by widget – tabs can be moved
-    assert kind == "tab" and tabs.tabText(index) == "Allgemein" and tabs.count() == 10  # 1.2.12: one per element (1.57.73 Diagramme, 1.57.116 Timer)
-    assert [tabs.tabText(i) for i in range(10)] == ["Karte", "Infos", "Systemwerte", "Heute", "Musik", "Eingaben",
-                                                    "Loadouts", "Diagramme", "Timer", "Allgemein"]  # 1.57.73, 1.57.116
+    assert kind == "tab" and tabs.tabText(index) == "Allgemein" and tabs.count() == 11  # 1.2.12: one per element (1.57.73 Diagramme, 1.57.116 Timer, 1.57.125 1v1)
+    assert [tabs.tabText(i) for i in range(11)] == ["Karte", "Infos", "Systemwerte", "Heute", "Musik", "Eingaben",
+                                                    "Loadouts", "Diagramme", "Timer", "1v1", "Allgemein"]
     page.show_states({"ov.sys": {"text": "Systemwerte", "visible": False}})
     assert not tabs.isTabVisible(tabs.indexOf(page.controls["ov.sys"][2])) and tabs.isTabVisible(index)
     assert posted.empty()                                   # showing a state never sends anything back
@@ -2196,8 +2196,8 @@ def test_the_navigation_and_the_overlay_tabs_can_be_reordered_and_remembered(qap
     assert tabs_id == frames[0] and tabs.tabBar().isMovable()
     form.apply_tab_order({tabs_id: list(reversed(frames))})
     assert form._tab_ids(tabs, ids) == list(reversed(frames))
-    assert [tabs.tabText(i) for i in range(tabs.count())] == ["Allgemein", "Timer", "Diagramme", "Loadouts", "Eingaben", "Musik", "Heute",
-                                                              "Systemwerte", "Infos", "Karte"]
+    assert [tabs.tabText(i) for i in range(tabs.count())] == ["Allgemein", "1v1", "Timer", "Diagramme", "Loadouts", "Eingaben",
+                                                              "Musik", "Heute", "Systemwerte", "Infos", "Karte"]
     win.open_tab("overlay", frames[0])
     assert tabs.currentWidget() is form.controls[frames[0]][2]
     form.show_states({"ov.sys": {"text": "Systemwerte", "visible": False}})
@@ -2326,7 +2326,7 @@ def test_the_overlay_editor_has_a_tool_bar_list_canvas_and_inspector_in_three_wi
     assert ed.canvas is page.controls["ov.preview"][1] and ed.canvas_box.isAncestorOf(ed.canvas)
     assert ed.inspector.isAncestorOf(page.controls["ov.anchors"][1])
     assert ed.inspector.isAncestorOf(page.controls["ov.sel_size"][1]) and ed.inspector.isAncestorOf(ed.tabs)
-    assert ed.tabs.tabBar().isHidden() and ed.tabs.count() == 10        # the list picks the tab, not a tab row
+    assert ed.tabs.tabBar().isHidden() and ed.tabs.count() == 11        # the list picks the tab, not a tab row
     assert not ed.canvas.hasHeightForWidth()                           # fills its place – no 380-px cap
     # 1.57.87 (user picked the draft "Bühne"): narrow – the preview on top, the elements below it, the settings below
     # them. 1.57.106 (draft "D"): wide – the elements as a list on the left, the preview and the settings beside it;

@@ -46,7 +46,8 @@ OPACITY_KEYS = {"hud": "hud_opacity", "today": "today_opacity", "music": "media_
                 "inputs": "inputs_opacity",  # 1.39: the input card
                 "loadouts": "loadouts_opacity",  # 1.57: the other survivors' loadouts
                 "charts": "charts_opacity",      # 1.57.73: the charts
-                "timers": "timers_opacity"}      # 1.57.116: the countdowns
+                "timers": "timers_opacity",      # 1.57.116: the countdowns
+                "duel": "duel_opacity"}          # 1.57.125: the 1v1 scoreboard
 
 # from app_sysinfo
 MEDIA_STYLES = [("big", N_("Gross – Cover oben, Titel darunter")), ("compact", N_("Kompakt – Cover links"))]
@@ -61,7 +62,8 @@ SELECTABLE = (("map", N_("Karte")), ("text", N_("Infos und Schrift (Name, Timer,
               ("inputs", N_("Eingaben")),                                                     # 1.39
               ("loadouts", N_("Loadouts")),                                                   # 1.57
               ("charts", N_("Diagramme")),                                                    # 1.57.73
-              ("timers", N_("Timer")))                                                        # 1.57.116
+              ("timers", N_("Timer")),                                                        # 1.57.116
+              ("duel", N_("1v1")))                                                            # 1.57.125
 
 # from app_inputs (1.39): the input card's place and device
 INPUT_SPOTS = [("bottom_left", N_("Links unten im Balken")), ("bottom_right", N_("Rechts unten im Balken")),

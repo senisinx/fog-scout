@@ -6587,8 +6587,6 @@ T = {
         "解救保护（所有幸存者）",
     "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Ohne die drei Häkchen ganz unten liest der Timer nichts vom Bildschirm.":
         "每个计时器用自己的热键启动（设置 → 热键 → 计时器），再按一次会重新开始。时长为 Dead by Daylight Wiki 中最高等级的数值。不勾选最下面的三个选项时，计时器不会从屏幕读取任何内容。",
-    "1v1-Chase-Uhr in der Karte":
-        "卡片中显示 1v1 追逐计时",
     "Chase starten/stoppen":
         "开始/停止追逐计时",
     "Chase zurücksetzen":
@@ -6599,10 +6597,6 @@ T = {
         "对手",
     "ICH":
         "我",
-    "Zeigt unter den Timern zwei Zeilen für ein 1v1: deine Chase-Zeit und die des Gegners, gestartet und gestoppt per Hotkey.":
-        "在计时器下方显示 1v1 的两行：你的追逐时间和对手的，用热键开始和停止。",
-    "Zwei Zeilen: deine Zeit und die des Gegners. „Chase starten/stoppen“ misst die Seite mit ▶, „Chase: andere Seite“ gibt die Uhr weiter. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
-        "两行：你的时间和对手的时间。“开始/停止追逐计时”计时带 ▶ 的一方，“追逐：换另一方”把计时交给对方。绿色 = 比对手久，橙色 = 最多短 10 秒，红色 = 更短。停止的追逐计入本局（统计“平均追逐”）。",
     "{n} Chases · längste {time}":
         "{n} 次追逐 · 最长 {time}",
     "Ø Chase":
@@ -6683,4 +6677,18 @@ T = {
         "一旦有逃生者被救下钩，就开始所有设为“救人保护”的计时器位——根据 DBD 逃生者列表识别，大约晚一秒。",
     "Stoppt die laufende 1v1-Chase-Uhr, sobald ein Survivor in DBDs Survivor-Liste am Boden liegt – wie der Hotkey „Chase starten/stoppen“.":
         "一旦 DBD 逃生者列表中有逃生者倒地，就停止正在运行的 1v1 追逐计时——与热键“开始/停止追逐”相同。",
+    "1v1":
+        "1v1",
+    "Chase-Uhr mit Spielstand":
+        "带比分的追逐计时",
+    "Oben in der Mitte":
+        "顶部居中",
+    "SCORE":
+        "比分",
+    "Namen":
+        "名字",
+    "gegen":
+        "对",
+    "Eine Anzeigetafel oben im Bild: links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. „Chase starten/stoppen“ misst die markierte Seite, „Chase: andere Seite“ gibt die Uhr weiter, „Chase zurücksetzen“ setzt Zeiten und Spielstand auf null. Haben beide Seiten gejagt, bekommt die längere Chase den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
+        "画面顶部的记分牌：左边是你的追逐时间，右边是对手的，中间是比分。“开始/停止追逐”计时被标记的一方，“追逐：另一方”把计时交给对方，“重置追逐”把时间和比分清零。双方都追逐过一次后，追逐更久的一方得一分。绿色 = 比对手久，橙色 = 最多少 10 秒，红色 = 少更多。停止的追逐计入本局（统计中的“Ø 追逐”）。",
 }

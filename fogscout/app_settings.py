@@ -1315,7 +1315,8 @@ class SettingsTab:
     OVERLAY_FEED = (("map", "overlay", "overlay_rect"), ("text", "info_win", "info_rect"), ("hud", "hud", "hud_rect"),
                     ("today", "today_win", "today_rect"), ("music", "media_win", "media_rect"),
                     ("charts", "charts_win", "charts_rect"),                                    # 1.57.73
-                    ("timers", "timers_win", "timers_rect"))                                    # 1.57.116
+                    ("timers", "timers_win", "timers_rect"),                                    # 1.57.116
+                    ("duel", "duel_win", "duel_rect"))                                          # 1.57.125
 
     def _overlay_feed(self):
         """1.8.89 (user: "nur das DBD-Fenster aufnehmen und das Overlay im Spiel"): the visible elements – their

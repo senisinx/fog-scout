@@ -27,11 +27,16 @@ OWN = "own"                     # the slot runs the user's own timer (overlay.ti
 OWN_RANGE = (1, 3600)           # seconds
 DONE_HOLD_S = 3.0               # a timer that ran out stays at 0:00 this long, then goes back to idle
 TIMER_SCALE = (60, 200)         # size slider, percent
-TIMER_WIDTH = 0.15              # the card's width at 100 %, share of the game height
+TIMER_WIDTH = 0.26              # the card's width at 100 %, share of the game height (1.57.125: was 0.15 – "viel zu
+                                # klein")
 DEFAULT_SLOTS = ["unhook", "bt", "ds", "otr"]
 # the label in the card (upper case like the other cards) and the name in the settings
 LABELS = {"unhook": (N_("UNHOOK"), N_("Unhook-Schutz (alle Survivor)")), "bt": ("BT", "Borrowed Time"),
           "ds": ("DS", "Decisive Strike"), "otr": ("OTR", "Off the Record"), "grip": ("GRIP", "Dragon's Grip")}
+# 1.57.125 (user: "die Symbole sollen die Perksymbole sein, Unhook protection das Endurance-Symbol"): the picture in
+# front of each timer – files in fogscout/perkicons (Dead by Daylight Wiki, THIRD_PARTY.md); the own timer has none
+ICONS = {"unhook": "IconStatusEffects_enduranceSurvivor.png", "bt": "IconPerks_borrowedTime.png",
+         "ds": "IconPerks_decisiveStrike.png", "otr": "IconPerks_offTheRecord.png", "grip": "IconPerks_dragonsGrip.png"}
 
 
 @dataclass(frozen=True)
@@ -215,9 +220,7 @@ def card_width(o: dict, gh: int, avail: float) -> int:
 
 
 # ------------------------------------------------------------------ 1v1 chase (1.57.117)
-CHASE_SIDES = (N_("ICH"), N_("GEGNER"))      # side 0 = the user, side 1 = the opponent of a 1v1
 CHASE_WARN_S = 10.0             # the running chase is "warn" this close below the other side's time
-CHASE_FLOOR_S = 30.0            # the bar's scale is at least this long (a first chase still shows movement)
 CHASE_MAX_S = 3600.0            # a chase is never longer – a forgotten stop does not count for hours
 CHASE_KEEP = 3                  # finished 1v1 rounds kept for the card's "last" line
 
@@ -231,6 +234,8 @@ class Chase:
         self.started: float | None = None
         self.times = [None, None]           # the last finished chase of each side (seconds)
         self.done: list = []                # [(side, seconds)] finished since taken (take_done)
+        self.score = [0, 0]                 # 1.57.125: pairs won – each side chased once, the longer one wins
+        self._pair: dict = {}
 
     def running(self) -> bool:
         return self.started is not None
@@ -244,6 +249,12 @@ class Chase:
         self.started = None
         self.times[self.side] = seconds
         self.done.append((self.side, round(seconds, 1)))
+        self._pair[self.side] = seconds
+        if len(self._pair) == 2:                         # both sides chased: the longer chase wins the pair
+            a, b = self._pair[0], self._pair[1]
+            if a != b:
+                self.score[0 if a > b else 1] += 1
+            self._pair = {}
         return seconds
 
     def swap(self, now: float) -> None:
@@ -254,6 +265,7 @@ class Chase:
 
     def reset(self) -> None:
         self.side, self.started, self.times = 0, None, [None, None]
+        self.score, self._pair = [0, 0], {}
 
     def now(self, side: int, now: float):
         """The side's time to show: running, else its last one, else None."""
@@ -280,31 +292,3 @@ def chase_tone(mine, other) -> str:
     if mine >= other:
         return "good"
     return "warn" if other - mine <= CHASE_WARN_S else "bad"
-
-
-def chase_rows(chase: Chase | None, now: float) -> list:
-    """The two rows of the 1v1 (kind "pair": the bar fills with the time, a mark at the other side's): the side whose
-    turn it is marked "▶" and coloured against the other's time (chase_tone); both always there, "–" without a
-    time."""
-    vals = [chase.now(s, now) if chase is not None else None for s in (0, 1)]
-    top = max([CHASE_FLOOR_S] + [v for v in vals if v is not None]) * 1.1
-    out = []
-    for s in (0, 1):
-        mine, other = vals[s], vals[1 - s]
-        turn = chase is not None and chase.side == s
-        name = ("▶ " if turn else "") + _(CHASE_SIDES[s])
-        if mine is None:
-            out.append(charts.Chart(f"chase{s}", "pair", (), 0, top, name=name))
-            continue
-        data = (mine, other) if other is not None else (mine,)
-        out.append(charts.Chart(f"chase{s}", "pair", data, 0, top, value=chase_clock(mine), name=name,
-                                tone=chase_tone(mine, other) if turn else ""))
-    return out
-
-
-def chase_sample() -> list:
-    """Made-up 1v1 (preview): the opponent lasted 48.3 s, the user runs at 41.0 s."""
-    c = Chase()
-    c.side, c.times = 0, [None, 48.3]
-    c.started = 0.0
-    return chase_rows(c, 41.0)

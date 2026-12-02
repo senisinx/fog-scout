@@ -216,7 +216,7 @@ def test_no_table_names_a_text_twice():
 # 1.55.7 (audit T-1): texts that may read the same as in English – names, units, technical words, signs. Key caps:
 # Russian, Chinese, Japanese and Korean keyboards print them in English; Italian ones do not (Ins, Canc, Fine …).
 SAME_AS_ENGLISH = {
-    "Claude", "DBD", "Discord", "Spotify", "YouTube", "Steam (F12)", "RAM", "VRAM", "P100", "4K", "OK", "Ping",
+    "Claude", "DBD", "Discord", "Spotify", "YouTube", "Steam (F12)", "RAM", "VRAM", "P100", "4K", "OK", "Ping", "1v1",
     "BP", "{bp} BP", "+{n} P", "{n} K", "{n} S", "{n}M", "≤ {n} MB", "({how})", "S{n}: {v} c/s", "GPU: {name}",
     "CPU, GPU, RAM", "CPU (x264/x265)", "FPS low", "Short (9:16)", "Short / TikTok (9:16)",
     "Short 1080×1920, {fps} fps",

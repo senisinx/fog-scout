@@ -6587,8 +6587,6 @@ T = {
         "Защита после снятия с крюка (все выжившие)",
     "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Ohne die drei Häkchen ganz unten liest der Timer nichts vom Bildschirm.":
         "Каждый таймер запускается своей горячей клавишей (Настройки → Горячие клавиши → Таймеры), повторное нажатие запускает его заново. Время взято для высшего уровня по Dead by Daylight Wiki. Без трёх галочек в самом низу таймер ничего не читает с экрана.",
-    "1v1-Chase-Uhr in der Karte":
-        "Часы погони 1v1 в карточке",
     "Chase starten/stoppen":
         "Запустить/остановить погоню",
     "Chase zurücksetzen":
@@ -6599,10 +6597,6 @@ T = {
         "СОПЕРНИК",
     "ICH":
         "Я",
-    "Zeigt unter den Timern zwei Zeilen für ein 1v1: deine Chase-Zeit und die des Gegners, gestartet und gestoppt per Hotkey.":
-        "Показывает под таймерами две строки для 1v1: твоё время погони и время соперника, запуск и остановка горячей клавишей.",
-    "Zwei Zeilen: deine Zeit und die des Gegners. „Chase starten/stoppen“ misst die Seite mit ▶, „Chase: andere Seite“ gibt die Uhr weiter. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
-        "Две строки: твоё время и время соперника. «Запустить/остановить погоню» засекает сторону с ▶, «Погоня: другая сторона» передаёт часы. Зелёный = дольше соперника, оранжевый = не больше чем на 10 с меньше, красный = ещё меньше. Остановленные погони засчитываются в раунд (статистика «Ø погоня»).",
     "{n} Chases · längste {time}":
         "Погонь: {n} · самая долгая {time}",
     "Ø Chase":
@@ -6683,4 +6677,18 @@ T = {
         "Запускает каждый слот таймера с «Защитой после снятия», как только выжившего сняли с крюка – по списку выживших DBD, примерно через секунду.",
     "Stoppt die laufende 1v1-Chase-Uhr, sobald ein Survivor in DBDs Survivor-Liste am Boden liegt – wie der Hotkey „Chase starten/stoppen“.":
         "Останавливает идущие часы погони 1v1, как только выживший в списке выживших DBD лежит на земле – как горячая клавиша «Запустить/остановить погоню».",
+    "1v1":
+        "1v1",
+    "Chase-Uhr mit Spielstand":
+        "Часы погони со счётом",
+    "Oben in der Mitte":
+        "Сверху по центру",
+    "SCORE":
+        "СЧЁТ",
+    "Namen":
+        "Имена",
+    "gegen":
+        "против",
+    "Eine Anzeigetafel oben im Bild: links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. „Chase starten/stoppen“ misst die markierte Seite, „Chase: andere Seite“ gibt die Uhr weiter, „Chase zurücksetzen“ setzt Zeiten und Spielstand auf null. Haben beide Seiten gejagt, bekommt die längere Chase den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
+        "Табло вверху экрана: слева ваше время погони, справа – соперника, в центре счёт. «Запустить/остановить погоню» измеряет отмеченную сторону, «Погоня: другая сторона» передаёт часы, «Сбросить погоню» обнуляет время и счёт. Когда погоня была у обеих сторон, очко получает более долгая. Зелёный = дольше соперника, оранжевый = не более чем на 10 с меньше, красный = ещё меньше. Остановленные погони учитываются в раунде (статистика «Ø погоня»).",
 }

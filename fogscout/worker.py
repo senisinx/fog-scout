@@ -234,6 +234,7 @@ class DetectionWorker(threading.Thread):
     loadouts_rect = None             # 1.57: the survivors' loadouts on screen (the same)
     charts_rect = None               # 1.57.73: the charts on screen (the same)
     timers_rect = None               # 1.57.116: the countdowns on screen (the same)
+    duel_rect = None                 # 1.57.125: the 1v1 scoreboard on screen (the same)
     menu_open = False                # 1.57.2 (the same)
     fade_rects = ()                  # 1.55.6: windows still fading out (their *_rect is cleared already)
 
@@ -265,6 +266,7 @@ class DetectionWorker(threading.Thread):
         self.loadouts_rect = None        # … and of the survivors' loadouts (1.57)
         self.charts_rect = None          # … and of the charts (1.57.73)
         self.timers_rect = None          # … and of the countdowns (1.57.116)
+        self.duel_rect = None            # … and of the 1v1 scoreboard (1.57.125)
         self.loadouts_wanted = False     # set by the UI: the loadouts are shown (1.57; 1.57.36 as the killer too)
         self.hook_wanted = False         # set by the UI: something uses the survivors' states (1.57.121)
         self.hook_killer = None          # … and the user's role: True killer, False survivor, None not known
@@ -1229,7 +1231,8 @@ class DetectionWorker(threading.Thread):
     def _own_windows(self) -> bool:
         """Any of our own windows up (the UI sets their screen rectangles): a screen picture needs them blacked out."""
         return bool(self.overlay_rect or self.hud_rect or self.media_rect or self.today_rect or self.info_rect
-                    or self.inputs_rect or self.loadouts_rect or self.charts_rect or self.timers_rect or self.guide_rects
+                    or self.inputs_rect or self.loadouts_rect or self.charts_rect or self.timers_rect or self.duel_rect
+                    or self.guide_rects
                     or self.toast_rect or self.fade_rects)
 
     def _note_full_width(self, img, screen: bool, origin, tick):
@@ -1248,7 +1251,8 @@ class DetectionWorker(threading.Thread):
         h, w = shape[:2]
         out = []
         for r in (self.overlay_rect, self.info_rect, self.hud_rect, self.media_rect, self.today_rect,
-                  self.inputs_rect, self.loadouts_rect, self.charts_rect, self.timers_rect, self.toast_rect,
+                  self.inputs_rect, self.loadouts_rect, self.charts_rect, self.timers_rect, self.duel_rect,
+                  self.toast_rect,
                   *self.guide_rects,
                   *self.fade_rects):
             if r:
@@ -1288,7 +1292,7 @@ class DetectionWorker(threading.Thread):
         """Black out our own overlay in a screenshot (it is always on top and would
         otherwise be read as part of the game picture)."""
         for r in (self.hud_rect, self.media_rect, self.today_rect, self.inputs_rect, self.loadouts_rect, self.charts_rect,
-                  self.timers_rect,
+                  self.timers_rect, self.duel_rect,
                   self.toast_rect, *self.guide_rects, *self.fade_rects):
             if r:
                 self._black_out(img, r, left, top)
