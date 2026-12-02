@@ -73,6 +73,9 @@ class Round:
     score: dict | None = None       # 1.57.56: points per category counted from the score events ({category: points})
     chases: list | None = None      # 1.57.117: the 1v1 chases timed by hotkey, [[side, seconds]] (0 = own, 1 = opponent)
     verdict: str | None = None      # 1.57.118: the user's own win/loss by hotkey ("W" / "L") – official data wins over it
+    # 1.57.134: the survivor list's last confirmed states at the round's end (hookstate) – only measured against the
+    # stats page so far, shown nowhere: {"dead": n, "escaped": n, "own": state of row 0 | None, "looks": n}
+    hud: dict | None = None
 
 
 _FIELDS = tuple(f.name for f in fields(Round))
@@ -377,7 +380,8 @@ def _round_line(line: str):
                  ping=_num(d.get("ping"), 0.0, MAX_PING),
                  killer=str(d.get("killer") or ""), sys=_sys(d.get("sys")), **_stalls(d),
                  balance=_balance(d.get("balance")), score=_score(d.get("score")), chases=_chases(d.get("chases")),
-                 verdict=d.get("verdict") if d.get("verdict") in VERDICTS else None, **_extra(d))
+                 verdict=d.get("verdict") if d.get("verdict") in VERDICTS else None, hud=_hud(d.get("hud")),
+                 **_extra(d))
 
 
 SCORE_MAX = 100_000           # 1.57.56: a category's points in a round – the cap is 10 000; anything above is broken
@@ -391,6 +395,21 @@ def _score(v) -> dict | None:
     out = {k: n for k, n in v.items() if k in CATEGORIES and isinstance(n, int) and not isinstance(n, bool)
            and 0 <= n <= SCORE_MAX}
     return out or None
+
+
+HUD_STATES = ("healthy", "injured", "downed", "carried", "hooked", "dead", "escaped")   # = hookstate.STATES (no numpy here)
+
+
+def _hud(v) -> dict | None:
+    """1.57.134: the stored end of the survivor list – counts 0..4, a known state or None for row 0; else None."""
+    if not isinstance(v, dict):
+        return None
+    counts = {k: v.get(k) for k in ("dead", "escaped", "looks")}
+    if not all(isinstance(n, int) and not isinstance(n, bool) and n >= 0 for n in counts.values()):
+        return None
+    if counts["dead"] + counts["escaped"] > 4 or v.get("own") not in HUD_STATES + (None,):
+        return None
+    return {**counts, "own": v.get("own")}
 
 
 VERDICTS = ("W", "L")         # 1.57.118: Round.verdict

@@ -12,6 +12,10 @@ from .i18n import _, source
 
 # German label -> German info text (buttons/checkboxes with a fixed label); both translated via i18n
 TIPS = {
+    "Rundenergebnis aus der Survivor-Liste mitschreiben":                                         # 1.57.134
+        "Fog Scout merkt sich am Rundenende, welche Survivor laut der Liste links tot oder entkommen sind, und "
+        "vergleicht das in „Diagnose kopieren“ mit der Stats-Seite. Angezeigt wird es noch nirgends – erst wenn "
+        "die Messung zeigt, dass es stimmt. Nur Bildpixel der Liste, nie Namen.",
     # 1.57.132: the overview's card "Schon ausprobiert?"
     "Ansehen": "Öffnet die Stelle, an der du diese Funktion einschaltest und einstellst.",
     "Ausblenden": "Diese Funktion nicht mehr vorstellen – als Nächstes kommt die folgende.",

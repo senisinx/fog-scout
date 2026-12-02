@@ -5313,4 +5313,10 @@ EN = {
         "killer {share} ({right} of {n})",
     "Richtig erkannt laut Seite: {list}":
         "Detected right according to the page: {list}",
+    "Rundenergebnis aus der Survivor-Liste mitschreiben":
+        "Record the round's result from the survivor list",
+    "alle 2 s ein Blick auf die Liste links; nur gemessen gegen die Stats-Seite (Diagnose), noch nirgends angezeigt":
+        "a look at the list on the left every 2 s; only measured against the stats page (diagnosis), not shown anywhere yet",
+    "Fog Scout merkt sich am Rundenende, welche Survivor laut der Liste links tot oder entkommen sind, und vergleicht das in „Diagnose kopieren“ mit der Stats-Seite. Angezeigt wird es noch nirgends – erst wenn die Messung zeigt, dass es stimmt. Nur Bildpixel der Liste, nie Namen.":
+        "At the end of a round Fog Scout remembers which survivors are dead or escaped according to the list on the left, and compares that with the stats page in \"Copy diagnosis\". It is not shown anywhere yet – only once the measurement shows it is right. Only the list's pixels, never names.",
 }

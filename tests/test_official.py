@@ -957,3 +957,22 @@ def test_accuracy_compares_the_own_reading_with_the_page_without_custom_games():
     acc = o.accuracy(rounds, tied, ids.get)
     assert acc == {"maps": (2, 3), "roles": (2, 3), "killers": (1, 2), "no_role": 1}
     assert o.accuracy([], {}, ids.get) == {"maps": (0, 0), "roles": (0, 0), "killers": (0, 0), "no_role": 0}
+
+
+def test_hud_check_counts_the_list_s_end_against_the_page_s_result():
+    """1.57.134: kills as killer = dead rows, escape as survivor = row 0 "escaped" – only rounds with a reading and a
+    result on the page, never custom games."""
+    def r(t, hud, role="killer", custom=False):
+        return history.Round(T0 + t, 600, "coal", "Coal Tower", role=role, custom=custom, hud=hud)
+    four = [o.Player(role="survivor", status="SACRIFICED") for _i in range(3)] + [o.Player(role="survivor",
+                                                                                          status="ESCAPED")]
+    killer = o.Match(T0, "Coal Tower", role="killer", opp=four)
+    rounds = [r(0, {"dead": 3, "escaped": 1, "own": "healthy", "looks": 90}),
+              r(1000, {"dead": 2, "escaped": 2, "own": "healthy", "looks": 90}),
+              r(2000, {"dead": 0, "escaped": 0, "own": "escaped", "looks": 90}, role="survivor"),
+              r(3000, None),
+              r(4000, {"dead": 3, "escaped": 1, "own": None, "looks": 9}, custom=True)]
+    tied = {0: killer, 1: killer, 2: o.Match(T0 + 2000, "Coal Tower", role="survivor", status="ESCAPED"),
+            3: killer, 4: killer}
+    assert o.kills(killer) == 3 and o.escaped(tied[2]) is True
+    assert o.hud_check(rounds, tied) == {"killer": (1, 2), "survivor": (1, 1)}

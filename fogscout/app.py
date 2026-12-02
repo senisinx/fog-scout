@@ -374,6 +374,14 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
         self._reg("st.det_score_hint", ui.Label(
             auto, text=_("im Match bis zu 4 Blicke pro Sekunde auf die Ecke; die Punkte je Kategorie kommen zur Runde"),
             style="Dim.TLabel", wraplength=400)).pack(anchor="w", padx=(22, 0))
+        self.hud_result_var = ui.BooleanVar(value=self.settings.get("hud_result", True))      # 1.57.134
+        self._reg("st.det_hud", ui.Checkbutton(auto, text=_("Rundenergebnis aus der Survivor-Liste mitschreiben"),
+                                                variable=self.hud_result_var,
+                                                command=self._detect_flags_changed)).pack(anchor="w", pady=(4, 1))
+        self._reg("st.det_hud_hint", ui.Label(
+            auto, text=_("alle 2 s ein Blick auf die Liste links; nur gemessen gegen die Stats-Seite (Diagnose), noch "
+                         "nirgends angezeigt"),
+            style="Dim.TLabel", wraplength=400)).pack(anchor="w", padx=(22, 0))
         # 1.38.12: the two settings of the old "Erweitert" (log page) live with the other detection settings
         tech = self._reg("st.det_tech", ui.LabelFrame(f, text=_("Technik"), padding=8))
         tech.pack(fill="x", pady=(8, 0))
@@ -1287,7 +1295,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
 
     def _event(self, ev):
         k, d = ev.kind, ev.data
-        if (k in ("menu", "match_end", "score", "hooks")                    # CR-2: score too; 1.57.121: hooks
+        if (k in ("menu", "match_end", "score", "hooks", "hook_final")      # CR-2: score too; 1.57.121: hooks
                 and d.get("gen") not in (None, self._watch_gen)):
             return                               # about a map that is no longer on display
         if k == "status":
@@ -1349,6 +1357,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
             self._bp_reading(d)
         elif k == "hooks":                        # 1.57.121: the survivors' states read from DBD's list
             self._hooks_event(d)
+        elif k == "hook_final":                   # 1.57.134: … their last states at the round's end
+            self._hud_event(d)
         elif k == "score":                        # 1.57.56: points per category counted from the score events
             self._score_event(d)
         elif k == "score_icon":                   # 1.57.67: the game's own icon of a category, taken from the screen
@@ -1830,6 +1840,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
         self.settings.set("pause_in_menus", bool(self.menu_var.get()))
         self.settings.set("window_capture", bool(self.wgc_var.get()))
         self.settings.set("score_track", bool(self.score_var.get()))
+        self.settings.set("hud_result", bool(self.hud_result_var.get()))           # 1.57.134
         if not self.menu_var.get() and self.menu_paused:
             self.menu_paused = False
             self._tick_overlay(reschedule=False)

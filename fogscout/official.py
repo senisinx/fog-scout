@@ -881,6 +881,30 @@ def accuracy(rounds, tied, map_id_of, killer_of=lambda name: name) -> dict:
     return {k: tuple(v) if isinstance(v, list) else v for k, v in out.items()}
 
 
+def hud_check(rounds, tied) -> dict:
+    """1.57.134: the round's result read from the survivor list at its end (``Round.hud``) against the stats page –
+    as killer the dead rows against ``kills`` (abandons count there), as survivor row 0 "escaped" against
+    ``escaped``. -> {"killer": (same, counted), "survivor": (same, counted)}; custom games and rounds without a
+    reading or without a result on the page are not counted. Measured only – the program shows it nowhere yet."""
+    out = {"killer": [0, 0], "survivor": [0, 0]}
+    for i, m in tied.items():
+        r = rounds[i]
+        hud = getattr(r, "hud", None)
+        if not hud or m.custom or r.custom:
+            continue
+        if m.role == "killer":
+            k = kills(m)
+            if k is not None:
+                out["killer"][0] += hud["dead"] == k
+                out["killer"][1] += 1
+        elif m.role == "survivor" and hud.get("own") is not None:
+            e = escaped(m)
+            if e is not None:
+                out["survivor"][0] += (hud["own"] == "escaped") == e
+                out["survivor"][1] += 1
+    return {k: tuple(v) for k, v in out.items()}
+
+
 def detection(matches, linked_ids, since=None) -> tuple:
     """How many official matches the program detected: ([detected], [missed]) of the matches since
     ``since`` (the first round the program stored) that were long enough to be a round."""

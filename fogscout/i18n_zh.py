@@ -6863,4 +6863,10 @@ T = {
         "杀手 {share}（{n} 中 {right}）",
     "Richtig erkannt laut Seite: {list}":
         "按页面核对识别正确：{list}",
+    "Rundenergebnis aus der Survivor-Liste mitschreiben":
+        "根据幸存者列表记录对局结果",
+    "alle 2 s ein Blick auf die Liste links; nur gemessen gegen die Stats-Seite (Diagnose), noch nirgends angezeigt":
+        "每 2 秒查看一次左侧列表；仅与统计页面对比测量（诊断），尚未在任何地方显示",
+    "Fog Scout merkt sich am Rundenende, welche Survivor laut der Liste links tot oder entkommen sind, und vergleicht das in „Diagnose kopieren“ mit der Stats-Seite. Angezeigt wird es noch nirgends – erst wenn die Messung zeigt, dass es stimmt. Nur Bildpixel der Liste, nie Namen.":
+        "对局结束时，Fog Scout 会根据左侧列表记下哪些幸存者死亡或逃脱，并在“复制诊断”中与统计页面对比。目前还不在任何地方显示——要等测量证明准确后才会显示。只读取列表的像素，从不读取名字。",
 }

@@ -6863,4 +6863,10 @@ T = {
         "キラー {share}（{n} 件中 {right}）",
     "Richtig erkannt laut Seite: {list}":
         "ページと照合して正しく認識：{list}",
+    "Rundenergebnis aus der Survivor-Liste mitschreiben":
+        "サバイバー一覧からラウンドの結果を記録する",
+    "alle 2 s ein Blick auf die Liste links; nur gemessen gegen die Stats-Seite (Diagnose), noch nirgends angezeigt":
+        "2 秒ごとに左の一覧を見ます。統計ページと照合して測るだけで（診断）、まだどこにも表示しません",
+    "Fog Scout merkt sich am Rundenende, welche Survivor laut der Liste links tot oder entkommen sind, und vergleicht das in „Diagnose kopieren“ mit der Stats-Seite. Angezeigt wird es noch nirgends – erst wenn die Messung zeigt, dass es stimmt. Nur Bildpixel der Liste, nie Namen.":
+        "ラウンドの終わりに Fog Scout は左の一覧から、どのサバイバーが死亡・脱出したかを覚え、「診断をコピー」で統計ページと照合します。まだどこにも表示しません – 測定で正しいと分かってからです。一覧のピクセルだけで、名前は読みません。",
 }

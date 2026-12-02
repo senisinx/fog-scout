@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Risultato del round misurato in silenzio 1.57.134** – A fine round Fog Scout si ricorda chi è morto o fuggito secondo la lista dei sopravvissuti e lo confronta con la pagina statistiche nella diagnosi; verrà mostrato quando la misura dimostrerà che è giusto.
 - **Riconoscimento confrontato con la pagina statistiche 1.57.133** – In Impostazioni → Dati partita ora vedi quante volte Fog Scout ha riconosciuto correttamente mappa, ruolo e killer secondo la pagina statistiche.
 - **Già provato? 1.57.132** – La panoramica ti presenta una alla volta le funzioni che non usi ancora – loadout, timer, registrazioni, grafici e altro – con «Scopri», «Nascondi» e «Niente più suggerimenti».
 - **Pulsanti invece del clic destro 1.57.131** – In «Ultimi round» conti tu i round segnati come vinti o persi e ne riproduci la registrazione; avversari di farming, clip dai segni e «Vai al round» hanno pulsanti propri.

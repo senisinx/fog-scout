@@ -229,8 +229,12 @@ class TimersCard:
         o = self.settings["overlay"]
         want = ((self._timers_on() and bool(o.get("hook_row", False) or o.get("timers_auto_unhook", False)))
                 or (self._chase_on() and bool(o.get("chase_stop_on_down", False))))
+        # 1.57.134: the round's result from the list, measured against the stats page (setting hud_result) –
+        # alone it looks every HOOK_RESULT_INTERVAL instead of twice a second
+        result = bool(self.settings.get("hud_result", True))
         role = self._hook_role()
-        self.worker.hook_wanted = bool(want)
+        self.worker.hook_wanted = bool(want) or result
+        self.worker.hook_slow = not want and result
         self.worker.hook_killer = None if role is None else role == "killer"
 
     def _hooks_event(self, d: dict) -> None:

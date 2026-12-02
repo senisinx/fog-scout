@@ -2423,6 +2423,16 @@ class StatsTab:
         self._log(_("Punkte dieser Runde (gezählt, oben rechts): {points}",
                     points=" · ".join(f"{c.capitalize()} {v}" for c, v in totals.items())), "Erkennung")
 
+    def _hud_event(self, d):
+        """1.57.134: the survivor list's last confirmed states when the round ended (just before "match_end") – kept
+        with the round as counts and states only, measured against the stats page in the diagnosis, shown nowhere."""
+        rec = self._hist
+        states = [s if s in history.HUD_STATES else None for s in (d.get("states") or [])][:4]
+        if rec is None or not states:
+            return
+        rec["hud"] = {"dead": states.count("dead"), "escaped": states.count("escaped"), "own": states[0],
+                      "looks": int(d.get("looks") or 0)}
+
     def _hist_follow(self, map_id, label):
         """1.8.39 (QA audit): the map on display changed while a round is open – a later banner frame read the other
         layout (Coal Tower I → II), or the user corrected it (layout button, a map picked). Before, the round and
@@ -3082,5 +3092,9 @@ class StatsTab:
             f"{name} {right}/{n}" for name, (right, n) in (("Map", acc["maps"]), ("Rolle", acc["roles"]),
                                                            ("Killer", acc["killers"])))
             + f", ohne Rolle {acc['no_role']}")
+        hud = official.hud_check(rounds, tied)                                              # 1.57.134
+        lines.append(f"  HUD-Ergebnis laut Seite (nur gemessen): Killer {hud['killer'][0]}/{hud['killer'][1]} gleich, "
+                     f"Survivor {hud['survivor'][0]}/{hud['survivor'][1]} gleich, "
+                     f"Runden mit Lesung {sum(1 for r in rounds if r.hud)}")
         lines.extend(f"  Status {k}: {n}×" for k, n in sorted(statuses.items(), key=lambda x: -x[1])[:20])
         return lines
