@@ -6691,4 +6691,40 @@ T = {
         "против",
     "Eine Anzeigetafel oben im Bild: links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. „Chase starten/stoppen“ misst die markierte Seite, „Chase: andere Seite“ gibt die Uhr weiter, „Chase zurücksetzen“ setzt Zeiten und Spielstand auf null. Haben beide Seiten gejagt, bekommt die längere Chase den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
         "Табло вверху экрана: слева ваше время погони, справа – соперника, в центре счёт. «Запустить/остановить погоню» измеряет отмеченную сторону, «Погоня: другая сторона» передаёт часы, «Сбросить погоню» обнуляет время и счёт. Когда погоня была у обеих сторон, очко получает более долгая. Зелёный = дольше соперника, оранжевый = не более чем на 10 с меньше, красный = ещё меньше. Остановленные погони учитываются в раунде (статистика «Ø погоня»).",
+    "1v1-Anzeigetafel im Spiel zeigen":
+        "Показывать табло 1v1 в игре",
+    "Als Nächstes: {name}":
+        "Следующий: {name}",
+    "Anzeigetafel":
+        "Табло",
+    "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
+        "Выключено – переключатель выше (или «1v1» в списке оверлея) включает часы погони.",
+    "Automatik und Hotkeys":
+        "Автоматика и горячие клавиши",
+    "Chase-Uhr für 1v1 – Zeiten, Spielstand und Anzeigetafel im Spiel":
+        "Часы погони для 1v1 – время, счёт и табло в игре",
+    "Hotkeys ändern …":
+        "Изменить горячие клавиши …",
+    "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
+        "Пусто = «Я» и «СОПЕРНИК». Не более 12 символов в имени.",
+    "Läuft: {name}":
+        "Идёт: {name}",
+    "Namen, Spielstand, Hotkeys und das automatische Stoppen stehen auf der Seite „1v1“ links in der Navigation.":
+        "Имена, счёт, горячие клавиши и автоматическая остановка – на странице «1v1» слева в навигации.",
+    "Platz und Grösse im Overlay …":
+        "Место и размер в оверлее …",
+    "keine Taste":
+        "нет клавиши",
+    "Zeigt die 1v1-Anzeigetafel oben im Spielbild und schaltet die Chase-Uhr mit ihren Hotkeys ein.":
+        "Показывает табло 1v1 вверху игрового экрана и включает часы погони с их горячими клавишами.",
+    "Öffnet die Seite Overlay mit dem Element „1v1“ – dort stehen Platz, Grösse und Deckkraft.":
+        "Открывает страницу «Оверлей» с элементом «1v1» – там место, размер и непрозрачность.",
+    "Öffnet Einstellungen → Hotkeys, wo du die drei Chase-Tasten belegst.":
+        "Открывает Настройки → Горячие клавиши, где назначаются три клавиши погони.",
+    "Startet die Chase der markierten Seite oder stoppt sie – wie der Hotkey.":
+        "Запускает погоню отмеченной стороны или останавливает её – как горячая клавиша.",
+    "Gibt die Uhr an die andere Seite weiter; eine laufende Chase wird vorher gestoppt.":
+        "Передаёт часы другой стороне; идущая погоня сначала останавливается.",
+    "Setzt beide Zeiten und den Spielstand auf null.":
+        "Обнуляет оба времени и счёт.",
 }

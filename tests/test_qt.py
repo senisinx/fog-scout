@@ -3374,8 +3374,8 @@ def test_the_navigation_shows_six_pages_and_the_others_are_reached_from_their_pl
     win.show()
     hidden = lambda: [win.nav.item(r).data(0x0100) for r in range(win.nav.count()) if win.nav.isRowHidden(r)]  # noqa: E731
     # 1.57.101 (user: "wieder in die Seitenleiste"): the calculator has its row again
-    assert win.nav_shown() == ["overview", "maps", "overlay", "stats", "recordings", "calc", "settings"]
-    assert sorted(hidden()) == ["log", "server"] and len(win.nav_keys()) == 9
+    assert win.nav_shown() == ["overview", "maps", "overlay", "stats", "recordings", "calc", "duel", "settings"]
+    assert sorted(hidden()) == ["log", "server"] and len(win.nav_keys()) == 10       # 1.57.126: the page "1v1"
     win.set_nav_order(["server", "settings", "calc"])
     assert sorted(hidden()) == ["log", "server"] and win.nav_shown()[:2] == ["settings", "calc"]
     win.show_page("settings")

@@ -147,6 +147,18 @@ TIPS = {
     "Unhook-Timer beim Abhängen automatisch starten":
         "Startet jeden Timer-Platz mit „Unhook-Schutz“, sobald ein Survivor vom Haken kommt – erkannt an DBDs "
         "Survivor-Liste, etwa eine Sekunde später.",
+    "1v1-Anzeigetafel im Spiel zeigen":
+        "Zeigt die 1v1-Anzeigetafel oben im Spielbild und schaltet die Chase-Uhr mit ihren Hotkeys ein.",
+    "Platz und Grösse im Overlay …":
+        "Öffnet die Seite Overlay mit dem Element „1v1“ – dort stehen Platz, Grösse und Deckkraft.",
+    "Hotkeys ändern …":
+        "Öffnet Einstellungen → Hotkeys, wo du die drei Chase-Tasten belegst.",
+    "Chase starten/stoppen":
+        "Startet die Chase der markierten Seite oder stoppt sie – wie der Hotkey.",
+    "Chase: andere Seite":
+        "Gibt die Uhr an die andere Seite weiter; eine laufende Chase wird vorher gestoppt.",
+    "Chase zurücksetzen":
+        "Setzt beide Zeiten und den Spielstand auf null.",
     "Chase-Uhr bei einem Down automatisch stoppen":
         "Stoppt die laufende 1v1-Chase-Uhr, sobald ein Survivor in DBDs Survivor-Liste am Boden liegt – wie der "
         "Hotkey „Chase starten/stoppen“.",

@@ -6691,4 +6691,40 @@ T = {
         "contro",
     "Eine Anzeigetafel oben im Bild: links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. „Chase starten/stoppen“ misst die markierte Seite, „Chase: andere Seite“ gibt die Uhr weiter, „Chase zurücksetzen“ setzt Zeiten und Spielstand auf null. Haben beide Seiten gejagt, bekommt die längere Chase den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
         "Un tabellone in alto nell'immagine: a sinistra il tuo tempo di chase, a destra quello dell'avversario, al centro il punteggio. «Avvia/ferma chase» misura il lato evidenziato, «Chase: altro lato» passa il cronometro, «Azzera chase» riporta tempi e punteggio a zero. Quando entrambi hanno inseguito, la chase più lunga prende il punto. Verde = più lunga dell'avversario, arancione = al massimo 10 s sotto, rosso = più sotto. Le chase fermate contano per la partita (statistica «Ø chase»).",
+    "1v1-Anzeigetafel im Spiel zeigen":
+        "Mostra il tabellone 1v1 nel gioco",
+    "Als Nächstes: {name}":
+        "Prossimo: {name}",
+    "Anzeigetafel":
+        "Tabellone",
+    "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
+        "Spento – l'interruttore sopra (o «1v1» nell'elenco dell'overlay) accende il cronometro chase.",
+    "Automatik und Hotkeys":
+        "Automatismi e tasti rapidi",
+    "Chase-Uhr für 1v1 – Zeiten, Spielstand und Anzeigetafel im Spiel":
+        "Cronometro chase per 1v1 – tempi, punteggio e tabellone nel gioco",
+    "Hotkeys ändern …":
+        "Cambia tasti rapidi …",
+    "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
+        "Vuoto = «IO» e «AVVERSARIO». Al massimo 12 caratteri per nome.",
+    "Läuft: {name}":
+        "In corso: {name}",
+    "Namen, Spielstand, Hotkeys und das automatische Stoppen stehen auf der Seite „1v1“ links in der Navigation.":
+        "Nomi, punteggio, tasti rapidi e l'arresto automatico sono nella pagina «1v1» a sinistra nella navigazione.",
+    "Platz und Grösse im Overlay …":
+        "Posizione e dimensione nell'overlay …",
+    "keine Taste":
+        "nessun tasto",
+    "Zeigt die 1v1-Anzeigetafel oben im Spielbild und schaltet die Chase-Uhr mit ihren Hotkeys ein.":
+        "Mostra il tabellone 1v1 in alto nell'immagine di gioco e attiva il cronometro chase con i suoi tasti.",
+    "Öffnet die Seite Overlay mit dem Element „1v1“ – dort stehen Platz, Grösse und Deckkraft.":
+        "Apre la pagina Overlay con l'elemento «1v1» – lì trovi posizione, dimensione e opacità.",
+    "Öffnet Einstellungen → Hotkeys, wo du die drei Chase-Tasten belegst.":
+        "Apre Impostazioni → Tasti rapidi, dove assegni i tre tasti della chase.",
+    "Startet die Chase der markierten Seite oder stoppt sie – wie der Hotkey.":
+        "Avvia la chase del lato evidenziato o la ferma – come il tasto rapido.",
+    "Gibt die Uhr an die andere Seite weiter; eine laufende Chase wird vorher gestoppt.":
+        "Passa il cronometro all'altro lato; una chase in corso viene prima fermata.",
+    "Setzt beide Zeiten und den Spielstand auf null.":
+        "Azzera entrambi i tempi e il punteggio.",
 }

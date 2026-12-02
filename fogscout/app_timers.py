@@ -17,6 +17,7 @@ import time
 from functools import lru_cache
 
 from . import charts, duel, layout, timers
+from . import uimodel as ui
 from .appconst import TIMER_SPOTS
 from .capture import IS_WIN
 from .i18n import _
@@ -188,6 +189,7 @@ class TimersCard:
         self._chase.toggle(time.time())
         self._chase_keep()
         self._tick_overlay(reschedule=False)
+        self._duel_page_tick()
 
     def chase_swap(self) -> None:
         """Hotkey: the other side's turn (a running chase is stopped first)."""
@@ -196,10 +198,12 @@ class TimersCard:
         self._chase.swap(time.time())
         self._chase_keep()
         self._tick_overlay(reschedule=False)
+        self._duel_page_tick()
 
     def chase_reset(self) -> None:
         self._chase.reset()
         self._tick_overlay(reschedule=False)
+        self._duel_page_tick()
 
     def _chase_keep(self) -> None:
         """The chases stopped since the last call go to the open round (history.Round.chases), else nowhere."""
@@ -399,6 +403,7 @@ class TimersCard:
     def _duel_place(self) -> None:
         """Called by the overlay tick before the elements are moved apart (_el_resolve): shown while the element is
         on and a round is open, the clock runs, or the overlay is edited or tested."""
+        self._duel_page_tick()
         win = getattr(self, "duel_win", None)
         if win is None:
             return
@@ -452,6 +457,7 @@ class TimersCard:
             self._chase.reset()
         self._save_soon()
         self._tick_overlay(reschedule=False)
+        self._duel_page_tick()
 
     def _duel_spot_changed(self) -> None:
         self._layout_mark()
@@ -466,3 +472,100 @@ class TimersCard:
         o["duel_them"] = " ".join(str(self.duel_them_var.get()).split())[:duel.NAME_CHARS]
         self._save_soon()
         self._tick_overlay(reschedule=False)
+
+    # ---- 1.57.126 (user: "links als eigener Registereintrag"): the page "1v1" of the navigation
+    def _tab_duel(self):
+        """The 1v1 page: the element's switch, the clock as text with its three buttons (the same as the hotkeys),
+        the two names, the stop on a down and the hotkeys' keys. Built after the overlay page (its variables)."""
+        outer, f = self._scroll_tab()
+        o = self.settings["overlay"]
+        board = ui.LabelFrame(f, text=_("Anzeigetafel"), padding=8)
+        board.pack(fill="x")
+        self._reg("duel.on", ui.Checkbutton(board, text=_("1v1-Anzeigetafel im Spiel zeigen"),
+                                            variable=self.duel_on_var,
+                                            command=self._duel_on_changed)).pack(anchor="w")
+        self.duel_live_var = ui.StringVar(value="")
+        ui.Label(board, textvariable=self.duel_live_var, style="Big.TLabel", wraplength=540).pack(anchor="w",
+                                                                                                 pady=(6, 0))
+        self.duel_turn_var = ui.StringVar(value="")
+        ui.Label(board, textvariable=self.duel_turn_var, style="Dim.TLabel", wraplength=540).pack(anchor="w")
+        row = ui.Frame(board)
+        row.pack(fill="x", pady=(6, 0))
+        self.duel_btns = [ui.primary(ui.Button(row, text=_("Chase starten/stoppen"), command=self.chase_toggle)),
+                          ui.Button(row, text=_("Chase: andere Seite"), command=self.chase_swap),
+                          ui.Button(row, text=_("Chase zurücksetzen"), command=self.chase_reset)]
+        for i, b in enumerate(self.duel_btns):
+            b.pack(side="left", padx=(0 if i == 0 else 6, 0))
+        ui.Button(board, text=_("Platz und Grösse im Overlay …"), command=self._duel_open_overlay).pack(
+            anchor="w", pady=(8, 0))
+
+        who = ui.LabelFrame(f, text=_("Namen"), padding=8)
+        who.pack(fill="x", pady=(8, 0))
+        nr = ui.Frame(who)
+        nr.pack(fill="x")
+        self.duel_me_var = ui.StringVar(value=str(o.get("duel_me", "")))
+        self.duel_me_var.trace_add("write", lambda *a: self._duel_names_changed())
+        self._reg("duel.me", ui.Entry(nr, textvariable=self.duel_me_var, width=14)).pack(side="left")
+        ui.Label(nr, text=_("gegen")).pack(side="left", padx=6)
+        self.duel_them_var = ui.StringVar(value=str(o.get("duel_them", "")))
+        self.duel_them_var.trace_add("write", lambda *a: self._duel_names_changed())
+        self._reg("duel.them", ui.Entry(nr, textvariable=self.duel_them_var, width=14)).pack(side="left")
+        ui.Label(who, text=_("Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name."), style="Dim.TLabel",
+                 wraplength=540).pack(anchor="w", pady=(4, 0))
+
+        auto = ui.LabelFrame(f, text=_("Automatik und Hotkeys"), padding=8)
+        auto.pack(fill="x", pady=(8, 0))
+        self.chase_stop_on_down_var = ui.BooleanVar(value=bool(o.get("chase_stop_on_down", False)))
+        self._reg("duel.stop_on_down", ui.Checkbutton(
+            auto, text=_("Chase-Uhr bei einem Down automatisch stoppen"), variable=self.chase_stop_on_down_var,
+            command=self._chase_stop_on_down_changed)).pack(anchor="w")
+        self.duel_keys_var = ui.StringVar(value="")
+        ui.Label(auto, textvariable=self.duel_keys_var, wraplength=540).pack(anchor="w", pady=(6, 0))
+        ui.Button(auto, text=_("Hotkeys ändern …"), command=self._duel_open_hotkeys).pack(anchor="w", pady=(6, 0))
+        ui.Label(auto, text=_(
+            "Eine Anzeigetafel oben im Bild: links deine Chase-Zeit, rechts die des Gegners, in der Mitte der "
+            "Spielstand. „Chase starten/stoppen“ misst die markierte Seite, „Chase: andere Seite“ gibt die Uhr "
+            "weiter, „Chase zurücksetzen“ setzt Zeiten und Spielstand auf null. Haben beide Seiten gejagt, bekommt "
+            "die längere Chase den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = "
+            "weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“)."),
+            style="Dim.TLabel", wraplength=540).pack(anchor="w", pady=(8, 0))
+        self._duel_page_tick()
+        return outer
+
+    def _duel_page_tick(self) -> None:
+        """The page's clock as text (set only when it changed; the overlay tick calls it four times a second)."""
+        if not hasattr(self, "duel_live_var"):
+            return
+        o = self.settings["overlay"]
+        c, now = self._chase, time.time()
+        me, them = duel.names(o)
+        fig = [timers.chase_clock(v) if v is not None else "–:––.–" for v in (c.now(0, now), c.now(1, now))]
+        live = f"{me}  {fig[0]}     {c.score[0]} – {c.score[1]}     {fig[1]}  {them}"
+        if live != self.duel_live_var.get():
+            self.duel_live_var.set(live)
+        side = (me, them)[c.side]
+        if not self._chase_on():
+            turn = _("Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.")
+        elif c.running():
+            turn = _("Läuft: {name}", name=side)
+        else:
+            turn = _("Als Nächstes: {name}", name=side)
+        if turn != self.duel_turn_var.get():
+            self.duel_turn_var.set(turn)
+        from .appconst import HOTKEY_LABELS
+        labels = dict(HOTKEY_LABELS)
+        keys = self.settings["hotkeys"]
+        text = "   ·   ".join("{what}: {key}".format(what=_(labels[k]), key=keys.get(k) or _("keine Taste"))
+                              for k in ("chase_toggle", "chase_swap", "chase_reset"))
+        if text != self.duel_keys_var.get():
+            self.duel_keys_var.set(text)
+
+    def _duel_open_overlay(self) -> None:
+        """To the overlay page with the element "1v1" picked (its place, size and opacity)."""
+        self._select("duel")
+        if getattr(self, "qt", None) is not None:
+            self.qt.show_page("overlay")
+
+    def _duel_open_hotkeys(self) -> None:
+        if getattr(self, "qt", None) is not None:
+            self.qt.reveal("settings", "st.hotkeys")

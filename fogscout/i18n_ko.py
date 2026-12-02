@@ -6691,4 +6691,40 @@ T = {
         "대",
     "Eine Anzeigetafel oben im Bild: links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. „Chase starten/stoppen“ misst die markierte Seite, „Chase: andere Seite“ gibt die Uhr weiter, „Chase zurücksetzen“ setzt Zeiten und Spielstand auf null. Haben beide Seiten gejagt, bekommt die längere Chase den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
         "화면 위쪽의 점수판: 왼쪽에 내 추격 시간, 오른쪽에 상대 시간, 가운데에 점수. '추격 시작/정지'는 표시된 쪽을 재고, '추격: 다른 쪽'은 시계를 넘기며, '추격 초기화'는 시간과 점수를 0으로 되돌립니다. 양쪽이 모두 추격하면 더 긴 추격이 점수를 얻습니다. 초록 = 상대보다 김, 주황 = 최대 10초 짧음, 빨강 = 그보다 짧음. 멈춘 추격은 판에 기록됩니다(통계의 'Ø 추격').",
+    "1v1-Anzeigetafel im Spiel zeigen":
+        "게임에 1v1 점수판 표시",
+    "Als Nächstes: {name}":
+        "다음: {name}",
+    "Anzeigetafel":
+        "점수판",
+    "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
+        "꺼짐 – 위의 스위치(또는 오버레이 목록의 '1v1')로 추격 시계를 켭니다.",
+    "Automatik und Hotkeys":
+        "자동과 단축키",
+    "Chase-Uhr für 1v1 – Zeiten, Spielstand und Anzeigetafel im Spiel":
+        "1v1용 추격 시계 – 시간, 점수, 게임 안의 점수판",
+    "Hotkeys ändern …":
+        "단축키 변경 …",
+    "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
+        "비워 두면 '나'와 '상대'. 이름은 최대 12자.",
+    "Läuft: {name}":
+        "진행 중: {name}",
+    "Namen, Spielstand, Hotkeys und das automatische Stoppen stehen auf der Seite „1v1“ links in der Navigation.":
+        "이름, 점수, 단축키, 자동 정지는 왼쪽 내비게이션의 '1v1' 페이지에 있습니다.",
+    "Platz und Grösse im Overlay …":
+        "오버레이에서의 위치와 크기 …",
+    "keine Taste":
+        "키 없음",
+    "Zeigt die 1v1-Anzeigetafel oben im Spielbild und schaltet die Chase-Uhr mit ihren Hotkeys ein.":
+        "게임 화면 위쪽에 1v1 점수판을 표시하고 추격 시계와 단축키를 켭니다.",
+    "Öffnet die Seite Overlay mit dem Element „1v1“ – dort stehen Platz, Grösse und Deckkraft.":
+        "오버레이 페이지를 열고 '1v1' 요소를 고릅니다. 위치, 크기, 불투명도가 거기 있습니다.",
+    "Öffnet Einstellungen → Hotkeys, wo du die drei Chase-Tasten belegst.":
+        "설정 → 단축키를 엽니다. 추격 키 세 개를 거기서 지정합니다.",
+    "Startet die Chase der markierten Seite oder stoppt sie – wie der Hotkey.":
+        "표시된 쪽의 추격을 시작하거나 멈춥니다. 단축키와 같습니다.",
+    "Gibt die Uhr an die andere Seite weiter; eine laufende Chase wird vorher gestoppt.":
+        "시계를 다른 쪽에 넘깁니다. 진행 중인 추격은 먼저 멈춥니다.",
+    "Setzt beide Zeiten und den Spielstand auf null.":
+        "두 시간과 점수를 0으로 되돌립니다.",
 }

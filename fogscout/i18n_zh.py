@@ -6691,4 +6691,40 @@ T = {
         "对",
     "Eine Anzeigetafel oben im Bild: links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. „Chase starten/stoppen“ misst die markierte Seite, „Chase: andere Seite“ gibt die Uhr weiter, „Chase zurücksetzen“ setzt Zeiten und Spielstand auf null. Haben beide Seiten gejagt, bekommt die längere Chase den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
         "画面顶部的记分牌：左边是你的追逐时间，右边是对手的，中间是比分。“开始/停止追逐”计时被标记的一方，“追逐：另一方”把计时交给对方，“重置追逐”把时间和比分清零。双方都追逐过一次后，追逐更久的一方得一分。绿色 = 比对手久，橙色 = 最多少 10 秒，红色 = 少更多。停止的追逐计入本局（统计中的“Ø 追逐”）。",
+    "1v1-Anzeigetafel im Spiel zeigen":
+        "在游戏中显示 1v1 记分牌",
+    "Als Nächstes: {name}":
+        "下一个：{name}",
+    "Anzeigetafel":
+        "记分牌",
+    "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
+        "已关闭——上方的开关（或叠加层列表中的“1v1”）可开启追逐计时。",
+    "Automatik und Hotkeys":
+        "自动与热键",
+    "Chase-Uhr für 1v1 – Zeiten, Spielstand und Anzeigetafel im Spiel":
+        "1v1 追逐计时——时间、比分和游戏中的记分牌",
+    "Hotkeys ändern …":
+        "更改热键 …",
+    "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
+        "留空 = “我”和“对手”。每个名字最多 12 个字符。",
+    "Läuft: {name}":
+        "进行中：{name}",
+    "Namen, Spielstand, Hotkeys und das automatische Stoppen stehen auf der Seite „1v1“ links in der Navigation.":
+        "名字、比分、热键和自动停止都在左侧导航的“1v1”页面。",
+    "Platz und Grösse im Overlay …":
+        "叠加层中的位置和大小 …",
+    "keine Taste":
+        "未设置按键",
+    "Zeigt die 1v1-Anzeigetafel oben im Spielbild und schaltet die Chase-Uhr mit ihren Hotkeys ein.":
+        "在游戏画面顶部显示 1v1 记分牌，并启用追逐计时及其热键。",
+    "Öffnet die Seite Overlay mit dem Element „1v1“ – dort stehen Platz, Grösse und Deckkraft.":
+        "打开叠加层页面并选中“1v1”元素——位置、大小和不透明度在那里设置。",
+    "Öffnet Einstellungen → Hotkeys, wo du die drei Chase-Tasten belegst.":
+        "打开 设置 → 热键，在那里设置三个追逐按键。",
+    "Startet die Chase der markierten Seite oder stoppt sie – wie der Hotkey.":
+        "开始或停止被标记一方的追逐——与热键相同。",
+    "Gibt die Uhr an die andere Seite weiter; eine laufende Chase wird vorher gestoppt.":
+        "把计时交给另一方；正在进行的追逐会先停止。",
+    "Setzt beide Zeiten und den Spielstand auf null.":
+        "把双方时间和比分清零。",
 }

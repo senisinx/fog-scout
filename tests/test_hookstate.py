@@ -417,7 +417,8 @@ def test_the_mixin_alone_starts_stops_and_shows_what_the_check_marks_ask_for():
     ticks = []
     a = types.SimpleNamespace(settings={"overlay": o}, _timer_board=timers.TimerBoard(), _chase=timers.Chase(),
                               _hook_seen=None, _hist={"role": "killer"}, _watch_gen=3,
-                              worker=types.SimpleNamespace(), _tick_overlay=lambda reschedule=True: ticks.append(1))
+                              worker=types.SimpleNamespace(), _tick_overlay=lambda reschedule=True: ticks.append(1),
+                              _duel_page_tick=lambda: None)
     for name in ("_timers_on", "_chase_on", "_hooks_event", "_hooks_want", "_hook_role", "_hook_row", "_timers_rows",
                  "_chase_keep", "chase_toggle"):
         setattr(a, name, types.MethodType(getattr(TimersCard, name), a))

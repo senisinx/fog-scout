@@ -290,12 +290,14 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
         self.tab_stats = self._tab_stats()
         self.tab_recordings = self._tab_recordings()          # 1.5
         self.tab_calc = self._tab_calc()                      # 1.51: the generator calculator
+        self.tab_duel = self._tab_duel()                      # 1.57.126: the 1v1 chase clock's own page
         self.tab_settings = self._tab_settings()
         self.nb.add(self.tab_maps, text="Maps")
         self.nb.add(self.tab_overlay, text=_("Overlay"))
         self.nb.add(self.tab_stats, text=_("Statistik"))
         self.nb.add(self.tab_recordings, text=_("Aufnahmen"))
         self.nb.add(self.tab_calc, text=_("Rechner"))
+        self.nb.add(self.tab_duel, text=_("1v1"))
         self.nb.add(self.tab_server, text=_("Server"))
         self.nb.add(self.tab_settings, text=_("Einstellungen"))
         self.nb.add(self.tab_log, text=_("Log"))
