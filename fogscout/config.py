@@ -134,6 +134,9 @@ DEFAULTS = {
         "timers_look": "classic",       #   classic / map / glass / line (charts.LOOKS)
         "timers_sound": True,           #   a sound when a timer ran out (local, like the lobby notice)
         "chase_on": False,              #   1.57.117: the two rows of the 1v1 chase clock in the card
+        "hook_row": False,              #   1.57.121: the survivors' hook stages as a row (as the killer) …
+        "timers_auto_unhook": False,    #   … an unhook seen in DBD's survivor list starts the unhook timers …
+        "chase_stop_on_down": False,    #   … a down seen there stops the running chase (hookstate.py)
         "locked": [],                   # 1.46: elements locked in place ("map", "hud", "today", …) – not dragged
     },
     "hotkeys": {

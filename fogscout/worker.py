@@ -15,7 +15,8 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from . import __version__, bloodpoints, corpus, fsops, gamelang, loadouts, scorecount, scoreevents, scoreicons
+from . import (__version__, bloodpoints, corpus, fsops, gamelang, hookstate, loadouts, scorecount, scoreevents,
+               scoreicons)
 from .capture import (IS_WIN, ImageSource, ScreenGrabber, cursor_state, find_game_window, foreground_root,
                       overlaps, windows_above)
 from .i18n import _
@@ -83,6 +84,10 @@ DEBUG_NAME = re.compile(r"^\d{8}-\d{6}(?:-[\w.-]+)?\.(?:jpg|webp|png|txt)$", re.
 # (16:9 viewport fractions): words x 0.83–0.96, three rows y 0.10–0.29 – the box leaves room for longer words and more rows
 SCORE_BOX = (0.62, 0.06, 1.0, 0.50)   # x0, y0 (fraction of the height), x1, y1 – inside the 16:9 viewport
 SCORE_KEPT = 120                  # newest pictures kept in debug/score
+# 1.57.121: the survivor list of the HUD (hookstate.py) is looked at this often while a round runs – a change
+# counts after two equal looks, so an unhook or a down is known within about a second
+HOOK_INTERVAL = 0.5
+HOOK_KEPT = 60                    # newest pictures kept in debug/hud
 SCORE_SAVE_GAP_S = 1.0            # at most one a second
 SCORE_WHITE = 0.0004              # share of near-white pixels (the words) …
 SCORE_RED = 0.00004               # … and of red ones (the points) for "something is shown" (screenshots: ≥ 0.0011 / 0.00012)
@@ -261,6 +266,8 @@ class DetectionWorker(threading.Thread):
         self.charts_rect = None          # … and of the charts (1.57.73)
         self.timers_rect = None          # … and of the countdowns (1.57.116)
         self.loadouts_wanted = False     # set by the UI: the loadouts are shown (1.57; 1.57.36 as the killer too)
+        self.hook_wanted = False         # set by the UI: something uses the survivors' states (1.57.121)
+        self.hook_killer = None          # … and the user's role: True killer, False survivor, None not known
         self.loadout_info = "–"          # 1.57: last look at the pause menu's loadouts (diagnosis)
         self.loadout_menu_info = "–"     # 1.57.11: … the last one at the menu itself (not the HUD / result)
         self.loadout_menu_tally = {}     # 1.57.16: the outcomes of this round's menu looks ("kein Raster": 8)
@@ -298,6 +305,9 @@ class DetectionWorker(threading.Thread):
         self.full_width_at = -1e9                        # … and when that was last seen (lobby, menus, result screen)
         self.score_info = "–"                            # 1.57.56: the live score tracker for the diagnosis
         self._score = None                               # (gen, ScoreCounter) of the round on display
+        self.hook_info = "–"                             # 1.57.121: the survivors' states for the diagnosis
+        self._hooks = None                               # (gen, hookstate.Tracker) of the round on display
+        self._hook_stats = {"looks": 0, "covered": 0, "ms": 0.0}
         self._score_icons = None                         # 1.57.67: scoreicons.Collector, made at the first look
         self._score_stats = {"looks": 0, "shown": 0, "covered": 0, "ms": 0.0}
         self._last_sighting_save = 0.0
@@ -434,6 +444,7 @@ class DetectionWorker(threading.Thread):
 
         role_retry = None                 # 1.11.8: {"gen", "t", "due": [tick …], "crop", "text"} after a role-less end
         score_next = 0.0                  # 1.57.56: next look at the score corner
+        hook_next = 0.0                   # 1.57.121: next look at the survivor list
         self.hidden_looks = 0
         self.scan_rate = 0.0                                 # 1.6.4: banner scans per second right now (diagnosis)
         self._globe_saved = 0.0           # 1.5.4: last saved cross-play crop             # looks skipped: DBD in the background, another window over it
@@ -832,6 +843,7 @@ class DetectionWorker(threading.Thread):
                     # round, its survivors stay (and are posted for the new generation)
                     same_round = same_round_again(gen, tracker_gen, tracker.ended, tick - round_since)
                     self._score_round(gen, same_round)
+                    self._hook_round(gen, same_round)
                     tracker.reset(gen[0] if gen else None, gen[1] if gen else None, tick)
                     tracker_gen = gen
                     trial_since = tick
@@ -1009,6 +1021,7 @@ class DetectionWorker(threading.Thread):
                                 except Exception:
                                     self._report("Rolle", traceback.format_exc())
                             self._score_final(tracker.generation)          # 1.57.56: the round's points first
+                            self._hook_final()
                             self.post("match_end", reason=ev[1], gen=tracker.generation, t=tracker.end_t, role=role)
                         elif ev[0] == "armed" and tracker.source != "auto":
                             self.post("watch_info", text=_("Rundenende-Erkennung für die gewählte Map ist jetzt aktiv."))
@@ -1041,6 +1054,10 @@ class DetectionWorker(threading.Thread):
                 score_on = bool(self._score is not None and in_match and watching and not tracker.ended
                                 and self.settings.get("score_track", True)
                                 and (window is not None or source is not None))
+                # 1.57.121: … and the survivor list, when the app uses it (hook stages, unhook timers, chase stop)
+                hook_on = bool(self.hook_wanted and self._hooks is not None and in_match and watching
+                               and not tracker.ended and (window is not None or source is not None))
+                between = score_on or hook_on
                 deadline = tick + 1.0 / rate
                 while True:
                     now = time.time()
@@ -1049,15 +1066,23 @@ class DetectionWorker(threading.Thread):
                         shot.clear()                 # the tick's whole picture is old now: grab the corner anew
                         self._score_look(grab, fw, fh, origin, from_screen, now, rec)
                         now = time.time()
+                    if hook_on and now >= hook_next:
+                        hook_next = now + HOOK_INTERVAL
+                        shot.clear()
+                        self._hook_look(grab, fw, fh, origin, from_screen, now)
+                        now = time.time()
                     left = deadline - now
-                    if left <= 0 and score_on:
+                    if left <= 0 and between:
                         break
+                    if between:
+                        left = min([left] + [n - now for on, n in ((score_on, score_next), (hook_on, hook_next))
+                                             if on])
                     try:
-                        cmd = self.commands.get(timeout=max(0.02, min(left, score_next - now) if score_on else left))
+                        cmd = self.commands.get(timeout=max(0.02, left))
                         self.commands.put(cmd)       # handled at the top of the next loop
                         break
                     except queue.Empty:
-                        if not score_on:
+                        if not between:
                             break
             except Exception:                    # 1.8.38: one bad frame must not end the detection for good
                 fails, failed = fails + 1, True
@@ -1450,6 +1475,80 @@ class DetectionWorker(threading.Thread):
         self.score_info = (f"{looks} Blicke ({st['shown']} mit Events, {st['covered']} verdeckt), "
                            f"Ø {st['ms'] / max(1, looks):.0f} ms · {len(counter.events)} Events, "
                            f"{counter.dropped} verworfen" + (f" · {parts}" if parts else ""))
+
+    # ------------------------------------------------------------------ 1.57.121: the survivors' states (hookstate)
+    def _hook_round(self, gen, same_round: bool):
+        """A new map on display: a new tracker – the same round shown again keeps its own (like the score)."""
+        if same_round and self._hooks is not None:
+            self._hooks = (gen, self._hooks[1])
+        else:
+            self._hooks = (gen, hookstate.Tracker()) if gen is not None else None
+            self._hook_stats = {"looks": 0, "covered": 0, "ms": 0.0}
+
+    def _hook_look(self, grab, fw, fh, origin, from_screen, t):
+        """One look at DBD's survivor list (screen pixels of the list only, own windows blacked out): each row's
+        state and hook stage; "hooks" to the app when a change was confirmed. Covered = no look."""
+        if self._hooks is None:
+            return
+        gen, tracker = self._hooks
+        st = self._hook_stats
+        t0 = time.perf_counter()
+        try:
+            grid = loadouts.list_grid(fw, fh)
+            box = hookstate.box(grid, fw, fh)
+            img = grab(box)
+            st["looks"] += 1
+            if img is None:
+                st["covered"] += 1
+                return
+            self._mask_screen(img, from_screen(), origin[0] + box[0], origin[1] + box[1])
+            with self.times.measure("hooks"):
+                rows = hookstate.read(img, grid, self.hook_killer, size=(fw, fh), origin=(box[0], box[1]))
+            events = tracker.feed(t, rows)
+            if events:
+                if isinstance(gen, tuple):       # the map's generation as "menu"/"match_end" carry it (see score)
+                    gen = gen[0] if gen else None
+                self.post("hooks", gen=gen, stages=list(tracker.stages()), states=list(tracker.states),
+                          events=[(e, k) for e, k in events if e in ("unhook", "down")])
+                if self.settings.get("save_debug_images"):
+                    self._save_hook_look(img)
+        except Exception:
+            self._report("Survivor-Liste", traceback.format_exc())
+        finally:
+            st["ms"] += (time.perf_counter() - t0) * 1000
+            self._hook_describe()
+
+    def _hook_final(self):
+        """The round ended: its tracker goes, the last line stays for the diagnosis."""
+        if self._hooks is None:
+            return
+        self._hook_describe()
+        self._hooks = None
+        self.hook_info = f"{time.strftime('%H:%M:%S')} Runde vorbei: {self.hook_info}"
+
+    def _hook_describe(self):
+        """Counters and states only – never a name."""
+        if self._hooks is None:
+            return
+        st, tracker = self._hook_stats, self._hooks[1]
+        looks = st["looks"]
+        states = " ".join((s or "?")[:4] for s in tracker.states)
+        stages = "".join("–" if n is None else str(n) for n in tracker.stages())
+        self.hook_info = (f"{looks} Blicke ({st['covered']} verdeckt), Ø {st['ms'] / max(1, looks):.1f} ms · "
+                          f"Zustände {states} · Stufen {stages} · {tracker.unhooks}× abgehängt, "
+                          f"{tracker.downs}× am Boden")
+
+    def _save_hook_look(self, img):
+        """The list as it was read when a change was confirmed (own windows already blacked out), in debug/hud,
+        the newest HOOK_KEPT. Only with "Debug-Bilder speichern"; the reader is tuned on them."""
+        try:
+            d = _debug_dir(self.data_dir, "hud")
+            if d is None:
+                return
+            write_lossless(os.path.join(d, f"{_stamp()}-hud.webp"), img)
+            _prune_debug(d, [f for f in os.listdir(d) if f.endswith("-hud.webp")], HOOK_KEPT)
+        except Exception:
+            pass
 
     def _save_score_look(self, frame, tick):
         """1.57.52: the top right of the 16:9 picture at full size (own windows already blacked out) to debug/score

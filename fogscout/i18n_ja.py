@@ -6585,8 +6585,8 @@ T = {
         "フック救助",
     "Unhook-Schutz (alle Survivor)":
         "フック救助後の保護（全サバイバー）",
-    "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Nichts wird aus dem Spiel gelesen.":
-        "各タイマーは専用のホットキーで開始します（設定 → ホットキー → タイマー）。もう一度押すと最初からやり直します。時間は Dead by Daylight Wiki の最高ティアの値です。ゲームからは何も読み取りません。",
+    "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Ohne die drei Häkchen ganz unten liest der Timer nichts vom Bildschirm.":
+        "各タイマーは専用のホットキーで開始します（設定 → ホットキー → タイマー）。もう一度押すと最初からやり直します。時間は Dead by Daylight Wiki の最高ティアの値です。一番下の 3 つのチェックがなければ、タイマーは画面から何も読み取りません。",
     "1v1-Chase-Uhr in der Karte":
         "カードに 1v1 チェイス時計を表示",
     "Chase starten/stoppen":
@@ -6667,4 +6667,20 @@ T = {
         "ゲームの全パークからサバイバーパークを 4 つランダムに選びます。",
     "Würfeln":
         "シャッフル",
+    "HAKEN":
+        "フック",
+    "Hook-Stufen der Survivor in der Karte (als Killer)":
+        "サバイバーのフック段階をカードに表示（キラー時）",
+    "Unhook-Timer beim Abhängen automatisch starten":
+        "救助されたら救助タイマーを自動で開始",
+    "Chase-Uhr bei einem Down automatisch stoppen":
+        "ダウンでチェイス時計を自動で停止",
+    "Dafür liest Fog Scout während der Runde DBDs Survivor-Liste links im Bild: nur Bildschirmpixel dieser Liste (Symbole und Striche, keine Namen), nichts aus dem Spiel selbst. Ein Wechsel zählt nach zwei gleichen Blicken, also nach etwa einer Sekunde. Gilt für DBDs übliche HUD-Grösse.":
+        "このために Fog Scout は試合中、画面左の DBD のサバイバー一覧を読み取ります。読むのはその一覧の画面ピクセル（アイコンと縦線。名前は読みません）だけで、ゲーム自体からは何も読み取りません。同じ結果が 2 回続くと変化として扱います（約 1 秒後）。DBD の通常の HUD サイズで動作します。",
+    "Zeigt als Killer eine Zeile mit der Hook-Stufe jedes Survivors (0, 1, 2; x = tot), gelesen von den Strichen in DBDs Survivor-Liste.":
+        "キラー時に、各サバイバーのフック段階（0、1、2。x = 死亡）を 1 行で表示します。DBD のサバイバー一覧の縦線から読み取ります。",
+    "Startet jeden Timer-Platz mit „Unhook-Schutz“, sobald ein Survivor vom Haken kommt – erkannt an DBDs Survivor-Liste, etwa eine Sekunde später.":
+        "サバイバーがフックから救助されると、「救助後の保護」に設定したタイマー枠をすべて開始します。DBD のサバイバー一覧で検出し、約 1 秒後に反応します。",
+    "Stoppt die laufende 1v1-Chase-Uhr, sobald ein Survivor in DBDs Survivor-Liste am Boden liegt – wie der Hotkey „Chase starten/stoppen“.":
+        "DBD のサバイバー一覧でサバイバーがダウンすると、動作中の 1v1 チェイス時計を停止します。ホットキー「チェイス開始/停止」と同じです。",
 }

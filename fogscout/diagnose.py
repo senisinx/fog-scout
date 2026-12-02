@@ -221,6 +221,8 @@ def collect(app) -> str:
         lines.append(f"  Zustand: {getattr(w, 'loadout_state', '–')}")
         lines.append(f"Score-Tracker (oben rechts): an={bool(getattr(app, 'settings', {}).get('score_track', True))} · "
                      f"{getattr(w, 'score_info', '–')}")                # 1.57.56: looks, time per look, counted
+        lines.append(f"Survivor-Liste (Haken, Zustände): gewünscht={getattr(w, 'hook_wanted', None)} · "
+                     f"{getattr(w, 'hook_info', '–')}")                 # 1.57.121: counters and states, no names
         lines.append(f"Runde: {getattr(app, '_hist', None)} · Lobby der App: "
                      f"{ {k: v for k, v in getattr(app, '_queue', {}).items() if k != 'since'} }")
         try:                                                  # 1.38.29: the corpus of decided banners

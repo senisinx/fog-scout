@@ -481,7 +481,8 @@ class OverlayTab:
         self._reg("ov.timers_hint", ui.Label(tf, text=_("Jeder Timer startet mit seinem Hotkey (Einstellungen → "
                                                          "Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die "
                                                          "Zeiten sind die der höchsten Stufe laut Dead by Daylight "
-                                                         "Wiki. Nichts wird aus dem Spiel gelesen."),
+                                                         "Wiki. Ohne die drei Häkchen ganz unten liest der Timer "
+                                                         "nichts vom Bildschirm."),
                                              style="Dim.TLabel", wraplength=420)).pack(anchor="w")
         self.chase_on_var = ui.BooleanVar(value=bool(o.get("chase_on", False)))          # 1.57.117: the 1v1
         self._reg("ov.chase_on", ui.Checkbutton(tf, text=_("1v1-Chase-Uhr in der Karte"), variable=self.chase_on_var,
@@ -492,6 +493,24 @@ class OverlayTab:
                                                         "orange = höchstens 10 s darunter, rot = weiter darunter. "
                                                         "Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“)."),
                                             style="Dim.TLabel", wraplength=420)).pack(anchor="w")
+        # 1.57.121: three check marks that use the survivors' states read from DBD's list (hookstate.py)
+        self.hook_row_var = ui.BooleanVar(value=bool(o.get("hook_row", False)))
+        self._reg("ov.hook_row", ui.Checkbutton(tf, text=_("Hook-Stufen der Survivor in der Karte (als Killer)"),
+                                                variable=self.hook_row_var,
+                                                command=self._hook_row_changed)).pack(anchor="w", pady=(6, 0))
+        self.timers_auto_unhook_var = ui.BooleanVar(value=bool(o.get("timers_auto_unhook", False)))
+        self._reg("ov.timers_auto_unhook", ui.Checkbutton(
+            tf, text=_("Unhook-Timer beim Abhängen automatisch starten"), variable=self.timers_auto_unhook_var,
+            command=self._timers_auto_unhook_changed)).pack(anchor="w", pady=(2, 0))
+        self.chase_stop_on_down_var = ui.BooleanVar(value=bool(o.get("chase_stop_on_down", False)))
+        self._reg("ov.chase_stop_on_down", ui.Checkbutton(
+            tf, text=_("Chase-Uhr bei einem Down automatisch stoppen"), variable=self.chase_stop_on_down_var,
+            command=self._chase_stop_on_down_changed)).pack(anchor="w", pady=(2, 0))
+        self._reg("ov.hooks_hint", ui.Label(tf, text=_(
+            "Dafür liest Fog Scout während der Runde DBDs Survivor-Liste links im Bild: nur Bildschirmpixel dieser "
+            "Liste (Symbole und Striche, keine Namen), nichts aus dem Spiel selbst. Ein Wechsel zählt nach zwei "
+            "gleichen Blicken, also nach etwa einer Sekunde. Gilt für DBDs übliche HUD-Grösse."),
+            style="Dim.TLabel", wraplength=420)).pack(anchor="w")
 
     def _hud_view_changed(self):
         """1.57.75: the system values as text rows or as one of the picture views (sysview)."""

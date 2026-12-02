@@ -144,6 +144,15 @@ TIPS = {
     "1v1-Chase-Uhr in der Karte":
         "Zeigt unter den Timern zwei Zeilen für ein 1v1: deine Chase-Zeit und die des Gegners, gestartet und gestoppt "
         "per Hotkey.",
+    "Hook-Stufen der Survivor in der Karte (als Killer)":
+        "Zeigt als Killer eine Zeile mit der Hook-Stufe jedes Survivors (0, 1, 2; x = tot), gelesen von den Strichen "
+        "in DBDs Survivor-Liste.",
+    "Unhook-Timer beim Abhängen automatisch starten":
+        "Startet jeden Timer-Platz mit „Unhook-Schutz“, sobald ein Survivor vom Haken kommt – erkannt an DBDs "
+        "Survivor-Liste, etwa eine Sekunde später.",
+    "Chase-Uhr bei einem Down automatisch stoppen":
+        "Stoppt die laufende 1v1-Chase-Uhr, sobald ein Survivor in DBDs Survivor-Liste am Boden liegt – wie der "
+        "Hotkey „Chase starten/stoppen“.",
     "Ping-Verlauf der Runde":
         "Der Ping zur Region des Spielservers während der Runde – braucht die Anzeige des Spielservers.",
     "Punkte dieser Runde je Kategorie":

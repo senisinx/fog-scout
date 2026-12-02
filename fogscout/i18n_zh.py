@@ -6585,8 +6585,8 @@ T = {
         "解救",
     "Unhook-Schutz (alle Survivor)":
         "解救保护（所有幸存者）",
-    "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Nichts wird aus dem Spiel gelesen.":
-        "每个计时器用自己的热键启动（设置 → 热键 → 计时器），再按一次会重新开始。时长为 Dead by Daylight Wiki 中最高等级的数值。不会从游戏读取任何内容。",
+    "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Ohne die drei Häkchen ganz unten liest der Timer nichts vom Bildschirm.":
+        "每个计时器用自己的热键启动（设置 → 热键 → 计时器），再按一次会重新开始。时长为 Dead by Daylight Wiki 中最高等级的数值。不勾选最下面的三个选项时，计时器不会从屏幕读取任何内容。",
     "1v1-Chase-Uhr in der Karte":
         "卡片中显示 1v1 追逐计时",
     "Chase starten/stoppen":
@@ -6667,4 +6667,20 @@ T = {
         "从游戏的全部技能中随机选四个幸存者技能。",
     "Würfeln":
         "随机",
+    "HAKEN":
+        "挂钩",
+    "Hook-Stufen der Survivor in der Karte (als Killer)":
+        "在卡片中显示逃生者的挂钩阶段（杀手时）",
+    "Unhook-Timer beim Abhängen automatisch starten":
+        "有人被救下钩时自动开始救人计时器",
+    "Chase-Uhr bei einem Down automatisch stoppen":
+        "有人倒地时自动停止追逐计时",
+    "Dafür liest Fog Scout während der Runde DBDs Survivor-Liste links im Bild: nur Bildschirmpixel dieser Liste (Symbole und Striche, keine Namen), nichts aus dem Spiel selbst. Ein Wechsel zählt nach zwei gleichen Blicken, also nach etwa einer Sekunde. Gilt für DBDs übliche HUD-Grösse.":
+        "为此，Fog Scout 会在对局中读取画面左侧的 DBD 逃生者列表：只读取该列表的屏幕像素（图标和竖线，不读名字），不读取游戏本身的任何内容。连续两次读取相同才算变化，也就是大约一秒后。适用于 DBD 的默认 HUD 大小。",
+    "Zeigt als Killer eine Zeile mit der Hook-Stufe jedes Survivors (0, 1, 2; x = tot), gelesen von den Strichen in DBDs Survivor-Liste.":
+        "作为杀手时显示一行，列出每位逃生者的挂钩阶段（0、1、2；x = 死亡），根据 DBD 逃生者列表中的竖线读取。",
+    "Startet jeden Timer-Platz mit „Unhook-Schutz“, sobald ein Survivor vom Haken kommt – erkannt an DBDs Survivor-Liste, etwa eine Sekunde später.":
+        "一旦有逃生者被救下钩，就开始所有设为“救人保护”的计时器位——根据 DBD 逃生者列表识别，大约晚一秒。",
+    "Stoppt die laufende 1v1-Chase-Uhr, sobald ein Survivor in DBDs Survivor-Liste am Boden liegt – wie der Hotkey „Chase starten/stoppen“.":
+        "一旦 DBD 逃生者列表中有逃生者倒地，就停止正在运行的 1v1 追逐计时——与热键“开始/停止追逐”相同。",
 }

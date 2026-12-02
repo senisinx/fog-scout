@@ -1281,7 +1281,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
 
     def _event(self, ev):
         k, d = ev.kind, ev.data
-        if k in ("menu", "match_end", "score") and d.get("gen") not in (None, self._watch_gen):   # CR-2: score too
+        if (k in ("menu", "match_end", "score", "hooks")                    # CR-2: score too; 1.57.121: hooks
+                and d.get("gen") not in (None, self._watch_gen)):
             return                               # about a map that is no longer on display
         if k == "status":
             self._set_status(d["text"], d.get("problem", False))
@@ -1340,6 +1341,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
             self._loadouts_event(d)
         elif k == "bloodpoints":                  # 1.13: a reading of the bloodpoint counter in the lobby
             self._bp_reading(d)
+        elif k == "hooks":                        # 1.57.121: the survivors' states read from DBD's list
+            self._hooks_event(d)
         elif k == "score":                        # 1.57.56: points per category counted from the score events
             self._score_event(d)
         elif k == "score_icon":                   # 1.57.67: the game's own icon of a category, taken from the screen
@@ -1596,6 +1599,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
         layout_ch = ((lambda gh, avail: charts_picture(o, chart_items, gh, avail, accent, bool(self.overlay.editing)))
                      if chart_items else None)
         timer_items = (timers.sample(o) + (timers.chase_sample() if o.get("chase_on") else [])   # 1.57.116/117
+                       + ([timers.hook_sample()] if o.get("hook_row") else [])                   # 1.57.121
                        if o.get("show_timers", False) else [])                                  # made-up values
         layout_ti = ((lambda gh, avail: timers_picture(o, timer_items, gh, avail, accent, bool(self.overlay.editing)))
                      if timer_items else None)

@@ -3,7 +3,10 @@ stacked like "Heute", the music and the charts (layout.place_cards, the same for
 is open (never in the lobby), or while a timer still runs.
 
 Only local: a hotkey starts a slot, the card counts down, a sound may say it ran out (like the lobby notice,
-app_lobby._notify) – nothing goes to the game.
+app_lobby._notify) – nothing goes to the game. 1.57.121 (user's wish, three check marks, all off by default): the
+worker reads the survivors' states from DBD's survivor list (hookstate.py – screen pixels of the list only) and posts
+"hooks": the hook stages as a row of the card (as the killer), an unhook starts the unhook timers, a down stops the
+running 1v1 chase.
 
 Mixin of App (app.py) – the methods use App's attributes. Imports no other mixin (tests/test_mixins.py)."""
 from __future__ import annotations
@@ -39,6 +42,7 @@ class TimersCard:
         self.timers_win = None
         self._timer_board = timers.TimerBoard()
         self._chase = timers.Chase()                       # 1.57.117: the 1v1 chase clock
+        self._hook_seen = None                             # 1.57.121: (gen, stages, states) the worker last read
         self._timers_box = None
         if IS_WIN:
             try:
@@ -105,12 +109,55 @@ class TimersCard:
         if done and self._hist is not None:
             self._hist.setdefault("chases", []).extend([side, s] for side, s in done)
 
+    # ---- 1.57.121: the survivors' states read from DBD's list (worker._hook_look → "hooks")
+    def _hook_role(self):
+        """The user's role in the open round: "killer", "survivor" or None (not known)."""
+        return (self._hist or {}).get("role") or None
+
+    def _hooks_want(self) -> None:
+        """Tell the worker whether to look at the survivor list: only while one of the three check marks needs it."""
+        o = self.settings["overlay"]
+        want = self._timers_on() and bool(o.get("hook_row", False) or o.get("timers_auto_unhook", False)
+                                          or (o.get("chase_stop_on_down", False) and o.get("chase_on", False)))
+        role = self._hook_role()
+        self.worker.hook_wanted = bool(want)
+        self.worker.hook_killer = None if role is None else role == "killer"
+
+    def _hooks_event(self, d: dict) -> None:
+        """The worker confirmed a change in the survivor list of the round on display: remember the stages; an
+        unhook starts every slot set to the unhook protection, a down stops the running chase (as its hotkey would)
+        – each only with its check mark."""
+        o = self.settings["overlay"]
+        self._hook_seen = (d.get("gen"), tuple(d.get("stages") or ()), tuple(d.get("states") or ()))
+        if self._timers_on():
+            now = time.time()
+            for event, _row in d.get("events") or ():
+                if event == "unhook" and o.get("timers_auto_unhook", False) and "unhook" in timers.presets():
+                    for slot, sid in enumerate(timers.slots(o)):
+                        if sid == "unhook":
+                            self._timer_board.start(slot, timers.presets()["unhook"].seconds, now)
+                elif (event == "down" and o.get("chase_stop_on_down", False) and self._chase_on()
+                      and self._chase.running()):
+                    self._chase.toggle(now)
+                    self._chase_keep()
+        self._tick_overlay(reschedule=False)
+
+    def _hook_row(self):
+        """The row of the hook stages for this tick: what was read for the round on display, else "–"."""
+        seen = self._hook_seen
+        if seen is None or self._hist is None or seen[0] != self._watch_gen:
+            return timers.hook_row()
+        return timers.hook_row(seen[1], seen[2])
+
     def _timers_rows(self, now: float, sample: bool) -> list:
-        """The card's rows: the countdowns, then (overlay.chase_on) the two rows of the 1v1."""
+        """The card's rows: the countdowns, then (overlay.chase_on) the two rows of the 1v1, then (overlay.hook_row,
+        as the killer) the hook stages – there with the check mark whatever was read, so the card keeps its size."""
         o = self.settings["overlay"]
         out = timers.sample(o) if sample else timers.rows(o, self._timer_board, now)
         if o.get("chase_on", False):
             out = out + (timers.chase_sample() if sample else timers.chase_rows(self._chase, now))
+        if o.get("hook_row", False) and (sample or self._hook_role() == "killer"):
+            out = out + [timers.hook_sample() if sample else self._hook_row()]
         return out
 
     def _timers_ring(self, now: float) -> None:
@@ -131,6 +178,7 @@ class TimersCard:
         """The card for this tick: its size, or None (hidden) – placed by _cards_place like "Heute"."""
         o = self.settings["overlay"]
         win = self.timers_win
+        self._hooks_want()
         if win is None:
             return None
         now = time.time()
@@ -231,6 +279,21 @@ class TimersCard:
         self.settings["overlay"]["chase_on"] = bool(self.chase_on_var.get())
         if not self.settings["overlay"]["chase_on"]:
             self._chase.reset()
+        self._save_soon()
+        self._tick_overlay(reschedule=False)
+
+    def _hook_row_changed(self) -> None:
+        self.settings["overlay"]["hook_row"] = bool(self.hook_row_var.get())
+        self._save_soon()
+        self._tick_overlay(reschedule=False)
+
+    def _timers_auto_unhook_changed(self) -> None:
+        self.settings["overlay"]["timers_auto_unhook"] = bool(self.timers_auto_unhook_var.get())
+        self._save_soon()
+        self._tick_overlay(reschedule=False)
+
+    def _chase_stop_on_down_changed(self) -> None:
+        self.settings["overlay"]["chase_stop_on_down"] = bool(self.chase_stop_on_down_var.get())
         self._save_soon()
         self._tick_overlay(reschedule=False)
 

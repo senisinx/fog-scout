@@ -6585,8 +6585,8 @@ T = {
         "언훅",
     "Unhook-Schutz (alle Survivor)":
         "언훅 보호 (모든 생존자)",
-    "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Nichts wird aus dem Spiel gelesen.":
-        "각 타이머는 자신의 단축키로 시작합니다(설정 → 단축키 → 타이머). 다시 누르면 처음부터 다시 시작합니다. 시간은 Dead by Daylight Wiki 기준 최고 티어 값입니다. 게임에서는 아무것도 읽지 않습니다.",
+    "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Ohne die drei Häkchen ganz unten liest der Timer nichts vom Bildschirm.":
+        "각 타이머는 자신의 단축키로 시작합니다(설정 → 단축키 → 타이머). 다시 누르면 처음부터 다시 시작합니다. 시간은 Dead by Daylight Wiki 기준 최고 티어 값입니다. 맨 아래의 세 체크 표시가 없으면 타이머는 화면에서 아무것도 읽지 않습니다.",
     "1v1-Chase-Uhr in der Karte":
         "카드에 1v1 체이스 시계 표시",
     "Chase starten/stoppen":
@@ -6667,4 +6667,20 @@ T = {
         "게임의 모든 퍽에서 생존자 퍽 네 개를 무작위로 고릅니다.",
     "Würfeln":
         "뽑기",
+    "HAKEN":
+        "갈고리",
+    "Hook-Stufen der Survivor in der Karte (als Killer)":
+        "카드에 생존자의 갈고리 단계 표시(살인마일 때)",
+    "Unhook-Timer beim Abhängen automatisch starten":
+        "구출되면 구출 타이머 자동 시작",
+    "Chase-Uhr bei einem Down automatisch stoppen":
+        "쓰러지면 추격 시계 자동 정지",
+    "Dafür liest Fog Scout während der Runde DBDs Survivor-Liste links im Bild: nur Bildschirmpixel dieser Liste (Symbole und Striche, keine Namen), nichts aus dem Spiel selbst. Ein Wechsel zählt nach zwei gleichen Blicken, also nach etwa einer Sekunde. Gilt für DBDs übliche HUD-Grösse.":
+        "이를 위해 Fog Scout는 경기 중 화면 왼쪽의 DBD 생존자 목록을 읽습니다. 그 목록의 화면 픽셀(아이콘과 세로선, 이름은 읽지 않음)만 읽으며 게임 자체에서는 아무것도 읽지 않습니다. 같은 결과가 두 번 이어지면 변화로 칩니다(약 1초 뒤). DBD의 기본 HUD 크기에서 동작합니다.",
+    "Zeigt als Killer eine Zeile mit der Hook-Stufe jedes Survivors (0, 1, 2; x = tot), gelesen von den Strichen in DBDs Survivor-Liste.":
+        "살인마일 때 각 생존자의 갈고리 단계(0, 1, 2; x = 사망)를 한 줄로 표시합니다. DBD 생존자 목록의 세로선에서 읽습니다.",
+    "Startet jeden Timer-Platz mit „Unhook-Schutz“, sobald ein Survivor vom Haken kommt – erkannt an DBDs Survivor-Liste, etwa eine Sekunde später.":
+        "생존자가 갈고리에서 구출되면 ‘구출 보호’로 설정한 모든 타이머 칸을 시작합니다. DBD 생존자 목록으로 인식하며 약 1초 뒤에 반응합니다.",
+    "Stoppt die laufende 1v1-Chase-Uhr, sobald ein Survivor in DBDs Survivor-Liste am Boden liegt – wie der Hotkey „Chase starten/stoppen“.":
+        "DBD 생존자 목록에서 생존자가 쓰러지면 실행 중인 1v1 추격 시계를 멈춥니다. 단축키 ‘추격 시작/정지’와 같습니다.",
 }

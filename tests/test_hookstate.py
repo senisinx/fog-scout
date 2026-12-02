@@ -1,0 +1,508 @@
+"""1.57.121: the survivors' state and hook stage read from DBD's survivor list (hookstate.py), the worker's look at
+it and what the App does with it (the row of hook stages, the unhook timers, the chase stop).
+
+``tests/data/hud``: the list's part of pictures out of the user's own recordings of normal rounds (3440×1440, the
+picture from x 536, y 545; names made unreadable) – ``killer_*`` as the killer sees the list, ``survivor_*`` as a
+survivor (row 0 is the own one, the hook strokes stand further right)."""
+import glob
+import json
+import os
+import sys
+import time
+import types
+
+import cv2
+import numpy as np
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from fogscout import charts, hookstate, loadouts, timers  # noqa: E402
+from fogscout.app_timers import look_of  # noqa: E402
+from fogscout.config import DEFAULTS  # noqa: E402
+from fogscout.hookstate import (CARRIED, DEAD, DOWNED, ESCAPED, HEALTHY, HOOKED, INJURED, Tracker)  # noqa: E402
+
+WHOLE_APP = pytest.mark.skipif(sys.platform == "win32", reason="Linux: the Windows job tests the native parts")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(ROOT, "tests", "data")
+HUD = os.path.join(DATA, "hud")
+SIZE = (3440, 1440)
+ORIGIN = (536, 545)
+GRID = loadouts.list_grid(*SIZE)
+
+# what each picture shows, row by row: (state, hook stage) – looked at by eye; None = this look is not clear
+REAL = {
+    "killer_r1_0030.jpg": [(HEALTHY, 0), (HEALTHY, None), (HEALTHY, None), (HEALTHY, 0)],
+    "killer_r1_0100.jpg": [(HEALTHY, 0), (HEALTHY, 0), (DOWNED, 0), (HEALTHY, 0)],
+    "killer_r1_0110.jpg": [(HEALTHY, 0), (HEALTHY, 0), (CARRIED, 0), (HEALTHY, 0)],
+    "killer_r1_0128.jpg": [(HEALTHY, 0), (HEALTHY, 0), (HOOKED, 1), (HEALTHY, 0)],          # 2.5 s on the hook
+    "killer_r1_0175.jpg": [(DOWNED, 0), (HEALTHY, 0), (HOOKED, 1), (HEALTHY, 0)],           # 26 s on the hook
+    "killer_r1_0225.jpg": [(HOOKED, 1), (HEALTHY, 0), (INJURED, 1), (HEALTHY, 0)],          # 1 s after the unhook
+    "killer_r1_0234.jpg": [(HOOKED, 1), (HEALTHY, 0), (INJURED, 1), (HEALTHY, 0)],          # 5 s after it
+    "killer_r1_0300.jpg": [(INJURED, 1), (HEALTHY, 0), (DOWNED, 1), (INJURED, 0)],
+    "killer_r1_0730.jpg": [(HOOKED, 2), (HEALTHY, None), (HEALTHY, 2), (HEALTHY, 1)],       # the second hook
+    "killer_r1_0790.jpg": [(INJURED, 2), (INJURED, 1), (HEALTHY, 2), (HEALTHY, 1)],         # after the second unhook
+    "killer_r1_1130.jpg": [(DEAD, 2), (INJURED, 2), (HEALTHY, 2), (DOWNED, 2)],             # deep wound in row 1
+    "killer_r1_1470.jpg": [(DEAD, 2), (DEAD, 2), (DEAD, 2), (ESCAPED, 2)],
+    "killer_r2_0900.jpg": [(CARRIED, None), (None, None), (HEALTHY, 1), (HEALTHY, 1)],      # a bright map
+    "killer_r5_1050.jpg": [(ESCAPED, 0), (INJURED, 0), (DOWNED, 1), (DOWNED, 0)],
+    "survivor_r3_0600.jpg": [(INJURED, 0), (INJURED, 0), (HEALTHY, 0), (INJURED, 2)],       # the own row being healed
+    "survivor_r3_1000.jpg": [(DOWNED, 0), (HEALTHY, 0), (INJURED, 0), (DEAD, 2)],           # oneself on the ground
+    "survivor_r3_1070.jpg": [(HOOKED, 1), (HEALTHY, 0), (INJURED, 0), (DEAD, 2)],           # … on the hook
+    "survivor_r3_1095.jpg": [(INJURED, 1), (HEALTHY, 0), (DOWNED, 0), (DEAD, 2)],           # … just unhooked
+    "survivor_r3_1200.jpg": [(HOOKED, 2), (HEALTHY, 0), (INJURED, 1), (DEAD, 2)],           # … second hook
+    "survivor_r3_2231.jpg": [(INJURED, None), (DEAD, 2), (ESCAPED, 2), (DEAD, 2)],
+    "survivor_r4_1120.jpg": [(INJURED, 2), (None, 1), (HEALTHY, 2), (HOOKED, 1)],
+    "survivor_r4_0250.jpg": [(INJURED, 1), (INJURED, 0), (INJURED, 0), (INJURED, 0)],
+}
+
+
+def _read(name):
+    img = cv2.imread(os.path.join(HUD, name))
+    assert img is not None, name
+    return hookstate.read(img, GRID, name.startswith("killer"), size=SIZE, origin=ORIGIN)
+
+
+def _frame(name):
+    """The picture's part back in a whole 3440×1440 picture."""
+    part = cv2.imread(os.path.join(HUD, name))
+    frame = np.zeros((SIZE[1], SIZE[0], 3), np.uint8)
+    frame[ORIGIN[1]:ORIGIN[1] + part.shape[0], ORIGIN[0]:ORIGIN[0] + part.shape[1]] = part
+    return frame
+
+
+# ------------------------------------------------------------------ reading real pictures
+@pytest.mark.parametrize("name", sorted(REAL))
+def test_every_row_of_a_real_picture_is_read_as_it_shows(name):
+    assert _read(name) == REAL[name]
+
+
+def test_the_real_pictures_show_every_state_and_stage_as_killer_and_as_survivor():
+    assert sorted(os.path.basename(f) for f in glob.glob(os.path.join(HUD, "*.jpg"))) == sorted(REAL)
+    for role in ("killer", "survivor"):
+        rows = [r for n, v in REAL.items() if n.startswith(role) for r in v]
+        assert {s for s, _n in rows if s} == set(hookstate.STATES) - ({CARRIED} if role == "survivor" else set())
+        assert {n for _s, n in rows if n is not None} == {0, 1, 2}
+    assert CARRIED in {s for s, _n in REAL["killer_r1_0110.jpg"]}
+
+
+def test_the_role_need_not_be_known_for_the_strokes():
+    """Role not known: both places of the strokes are tried – the same stages come out."""
+    for name, want in REAL.items():
+        img = cv2.imread(os.path.join(HUD, name))
+        got = hookstate.read(img, GRID, None, size=SIZE, origin=ORIGIN)
+        for (state, stage), (w_state, w_stage) in zip(got, want):
+            assert state == w_state
+            assert stage in (w_stage, None), name                 # never another stage, at most "not clear"
+
+
+def test_the_box_holds_the_four_rows_and_rows_above_the_first_are_left_out():
+    x, y, w, h = hookstate.box(GRID, *SIZE)
+    assert 440 <= x < 612 - 72 + 2 and x + w >= 612 + 6 * 72 and y < 608 - 59 + 2 and y + h >= 962 + 59
+    whole = _frame("killer_r1_0300.jpg")
+    part = whole[y:y + h, x:x + w]
+    assert hookstate.read(part, GRID, True, size=SIZE, origin=(x, y)) == REAL["killer_r1_0300.jpg"]
+    assert hookstate.read(whole, GRID, True, first_row=1)[0] == (None, None)
+    assert hookstate.row_cut(part, -5.0, 40.0, 72.0) is None           # not in the picture: no row
+    assert hookstate.read_row(None) == (None, None)
+
+
+def test_another_resolution_reads_the_same():
+    """The list scales with the picture's height: 2560×1080 (the same 21:9 picture, smaller)."""
+    whole = _frame("killer_r1_0300.jpg")
+    small = cv2.resize(whole, (2560, 1072), interpolation=cv2.INTER_AREA)
+    got = hookstate.read(small, loadouts.list_grid(2560, 1072), True)
+    assert [s for s, _n in got] == [s for s, _n in REAL["killer_r1_0300.jpg"]]
+
+
+def test_normal_pictures_show_no_symbol_and_no_stroke():
+    """No false alarm: the HUD pictures of the loadouts' tests at their sizes, menus, lobbies, result screens – no
+    hook, no down, nothing dead, no hook stage."""
+    seen = 0
+    for path in glob.glob(os.path.join(DATA, "**", "*"), recursive=True):
+        if os.sep + "hud" + os.sep in path or not path.lower().endswith((".jpg", ".png", ".webp")):
+            continue
+        img = cv2.imread(path)
+        if img is None or img.shape[0] < 600 or img.shape[1] < 1000:
+            continue
+        seen += 1
+        h, w = img.shape[:2]
+        for state, stage in hookstate.read(img, loadouts.list_grid(w, h), None):
+            assert state in (None, HEALTHY) and stage in (None, 0), os.path.basename(path)
+    assert seen >= 30
+    names = [n for n in os.listdir(os.path.join(DATA, "loadouts")) if n.startswith(("hud_3440", "real_hud_killer"))]
+    assert len(names) >= 7
+
+
+def test_the_real_huds_of_the_loadouts_tests_are_read_too():
+    """Full-size HUD pictures of a survivor's match (the left of a 3440×1440 picture from x 440): the own hook, a
+    hurt and a carried teammate – and never a down or an unhook out of them."""
+    def read(name):
+        crop = cv2.imread(os.path.join(DATA, "loadouts", name))
+        return hookstate.read(crop, GRID, False, size=SIZE, origin=(440, 0))
+    first = read("real_hud_crop_1.jpg")
+    assert first[0] == (HOOKED, 1) and first[1] == (INJURED, 1) and first[2][0] == CARRIED and first[3][0] == HEALTHY
+    twins = read("real_hud_twins_1.jpg")
+    assert twins[0] == (INJURED, 2) and twins[3] == (HOOKED, 1)
+    t = Tracker()
+    events = []
+    for name in ("real_hud_claudettes.jpg", "real_hud_thalitas.jpg", "real_hud_twins_1.jpg", "real_hud_twins_2.jpg"):
+        for _ in range(2):
+            events += t.feed(0.0, read(name))
+    assert not [e for e in events if e[0] in ("unhook", "down")]
+
+
+def test_black_and_noise_are_never_a_symbol():
+    rng = np.random.default_rng(7)
+    for frame in (np.zeros((SIZE[1], SIZE[0], 3), np.uint8), np.full((SIZE[1], SIZE[0], 3), 255, np.uint8),
+                  rng.integers(0, 256, (SIZE[1], SIZE[0], 3), dtype=np.uint8)):
+        for state, stage in hookstate.read(frame, GRID, None):
+            assert state in (None, HEALTHY) and stage in (None, 0)
+
+
+# ------------------------------------------------------------------ the tracker
+def _rows(row0, others=(HEALTHY, 0)):
+    return [row0, others, others, others]
+
+
+def test_a_change_counts_after_two_equal_looks_in_a_row():
+    t = Tracker()
+    assert t.feed(0.0, _rows((HEALTHY, 0))) == []
+    assert ("state", 0) in t.feed(0.5, _rows((HEALTHY, 0))) and t.states[0] == HEALTHY
+    assert t.feed(1.0, _rows((DOWNED, 0))) == [] and t.states[0] == HEALTHY          # one look: nothing yet
+    assert t.feed(1.5, _rows((HEALTHY, 0))) == []                                     # … and it was a slip
+    assert t.feed(2.0, _rows((DOWNED, 0))) == []                                      # counted anew
+    assert t.feed(2.5, _rows((DOWNED, 0))) == [("state", 0), ("down", 0)]
+    assert t.downs == 1 and t.feed(3.0, _rows((DOWNED, 0))) == []                     # told once
+
+
+def test_an_unclear_look_neither_confirms_nor_clears():
+    t = Tracker()
+    for i in range(2):
+        t.feed(i, _rows((INJURED, 0)))
+    assert t.feed(2, _rows((DOWNED, 0))) == []
+    assert t.feed(3, _rows((None, None))) == []                                       # does not confirm …
+    assert t.feed(4, _rows((DOWNED, 0))) == [("state", 0), ("down", 0)]               # … and does not clear
+    for i in range(10):
+        assert t.feed(5 + i, [(None, None)] * 4) == []
+    assert t.states[0] == DOWNED and t.stages()[0] == 0
+
+
+def test_the_real_pictures_in_order_give_one_down_and_one_unhook():
+    """Row 2 of the user's killer round: on the ground, carried, hooked, unhooked – each picture seen twice."""
+    t = Tracker()
+    events = []
+    for name in ("killer_r1_0030.jpg", "killer_r1_0100.jpg", "killer_r1_0110.jpg", "killer_r1_0128.jpg",
+                 "killer_r1_0175.jpg", "killer_r1_0225.jpg", "killer_r1_0234.jpg"):
+        for _ in range(2):
+            events += [(e, k, name) for e, k in t.feed(0.0, _read(name))]
+    assert [(e, k) for e, k, _n in events if e in ("unhook", "down")] == [("down", 2), ("down", 0), ("unhook", 2)]
+    assert [n for e, k, n in events if e == "unhook"] == ["killer_r1_0225.jpg"]       # a second after it happened
+    assert t.stages() == (1, 0, 1, 0) and t.states == [HOOKED, HEALTHY, INJURED, HEALTHY]
+    assert (t.unhooks, t.downs) == (1, 2)
+
+
+def test_a_hidden_list_is_no_unhook():
+    """DBD hides the whole list at times (the user's recording: twice within a second) – such a picture reads as
+    four healthy survivors without a stroke. A portrait after the hook counts only with the hook's stroke."""
+    t = Tracker()
+    for i in range(2):
+        t.feed(i, _rows((HOOKED, 1)))
+    for i in range(6):
+        assert t.feed(2 + i, _rows((HEALTHY, 0))) == []
+        assert t.feed(2 + i, _rows((INJURED, None))) == []
+    assert t.states[0] == HOOKED and t.unhooks == 0
+    t.feed(9, _rows((INJURED, 1)))
+    assert t.feed(10, _rows((INJURED, 1))) == [("state", 0), ("unhook", 0)]
+    # the same for a survivor off the hook: the list hidden does not make an injured one healthy
+    for i in range(4):
+        assert t.feed(11 + i, _rows((HEALTHY, 0))) == []
+    assert t.states[0] == INJURED
+
+
+def test_dead_is_no_unhook_and_stays_and_a_stage_only_rises():
+    t = Tracker()
+    for i in range(2):
+        t.feed(i, _rows((HOOKED, 2)))
+    assert t.stages()[0] == 2
+    assert t.feed(2, _rows((DEAD, 2))) == []
+    assert t.feed(3, _rows((DEAD, 2))) == [("state", 0)] and t.unhooks == 0
+    for i in range(4):
+        assert t.feed(4 + i, _rows((HEALTHY, 2))) == []                               # gone is gone
+    assert t.states[0] == DEAD
+    for i in range(4):
+        t.feed(8 + i, [(HEALTHY, 0), (HEALTHY, 1), (HEALTHY, 0), (HEALTHY, 0)])
+    assert t.stages() == (2, 1, 0, 0)
+    for i in range(4):
+        t.feed(12 + i, [(HEALTHY, 0), (HEALTHY, 0), (HEALTHY, 0), (HEALTHY, 0)])
+    assert t.stages() == (2, 1, 0, 0)                                                 # never back down
+
+
+def test_a_down_is_told_only_from_a_survivor_on_the_feet():
+    t = Tracker()
+    for state in (CARRIED, DOWNED, CARRIED, HOOKED):                                  # dropped: no new down
+        for i in range(2):
+            ev = t.feed(i, _rows((state, 1 if state == HOOKED else 0)))
+    assert t.downs == 0 and ev == [("state", 0), ("stage", 0)]
+    fresh = Tracker()                                                                 # the first look of a round
+    for i in range(3):
+        fresh.feed(i, _rows((DOWNED, 0)))
+    assert fresh.downs == 0 and fresh.states[0] == DOWNED
+
+
+# ------------------------------------------------------------------ the worker's look
+def _worker_stub(posts, **settings):
+    import tempfile
+    from fogscout import worker
+    from fogscout.ticktime import LookTimes
+    w = types.SimpleNamespace(settings=dict(settings), times=LookTimes(), post=lambda k, **d: posts.append((k, d)),
+                              _report=lambda what, text: posts.append(("report", {"what": what, "text": text})),
+                              _mask_screen=lambda img, *a: None, _hooks=None, hook_killer=True, hook_info="–",
+                              _hook_stats={"looks": 0, "covered": 0, "ms": 0.0},
+                              data_dir=tempfile.mkdtemp(prefix="fogscout-test-"))
+    for name in ("_hook_round", "_hook_look", "_hook_final", "_hook_describe", "_save_hook_look"):
+        setattr(w, name, types.MethodType(getattr(worker.DetectionWorker, name), w))
+    return w
+
+
+def _look(w, frame, t):
+    grabbed = []
+
+    def grab(box):
+        grabbed.append(box)
+        return None if frame is None else frame[box[1]:box[1] + box[3], box[0]:box[0] + box[2]].copy()
+    w._hook_look(grab, SIZE[0], SIZE[1], (0, 0), lambda: False, t)
+    return grabbed
+
+
+def test_the_worker_looks_at_the_list_only_and_posts_a_confirmed_change():
+    posts = []
+    w = _worker_stub(posts)
+    _look(w, _frame("killer_r1_0128.jpg"), 0.0)
+    assert posts == []                                             # no round on display: no look
+    w._hook_round((7, "auto"), same_round=False)
+    boxes = []
+    for i, name in enumerate(["killer_r1_0128.jpg"] * 2 + ["killer_r1_0225.jpg"] * 2):
+        boxes += _look(w, _frame(name), i * 0.5)
+    assert set(boxes) == {hookstate.box(GRID, *SIZE)}              # the list's part, nothing else
+    x, y, bw, bh = boxes[0]
+    assert bw * bh < 0.06 * SIZE[0] * SIZE[1]
+    _look(w, None, 2.0)                                            # covered: no look, nothing changes
+    hooks = [d for k, d in posts if k == "hooks"]
+    assert [k for k, _d in posts if k == "report"] == []
+    assert all(d["gen"] == 7 for d in hooks)
+    assert hooks[0]["events"] == [] and hooks[0]["states"][2] == HOOKED and hooks[0]["stages"][2] == 1
+    assert hooks[-1]["events"] == [("unhook", 2)] and hooks[-1]["states"][2] == INJURED
+    assert len(hooks) == 2                                         # only when something was confirmed
+    assert "5 Blicke (1 verdeckt)" in w.hook_info and "1× abgehängt" in w.hook_info
+    kept = w._hooks[1]
+    w._hook_round((8, "auto"), same_round=True)                    # the same round shown again keeps its tracker
+    assert w._hooks == ((8, "auto"), kept)
+    w._hook_final()
+    assert w._hooks is None and "Runde vorbei" in w.hook_info
+    w._hook_round((9, "auto"), same_round=False)
+    assert w._hooks[1] is not kept and w._hooks[1].states == [None] * 4
+
+
+def test_the_diagnosis_line_has_counters_only_and_debug_pictures_only_when_asked(tmp_path):
+    from fogscout import ticktime
+    assert ("hooks", "Survivor-Liste") in ticktime.LOOK_STEPS
+    for save in (False, True):
+        posts = []
+        w = _worker_stub(posts, save_debug_images=save)
+        w.data_dir = str(tmp_path / str(save))
+        os.makedirs(w.data_dir)
+        w._hook_round((1, "auto"), same_round=False)
+        for i in range(2):
+            _look(w, _frame("killer_r1_0128.jpg"), i * 0.5)
+        folder = os.path.join(w.data_dir, "debug", "hud")
+        assert (os.path.isdir(folder) and len(os.listdir(folder)) == 1) if save else not os.path.exists(folder)
+        assert set(w.hook_info) <= set("0123456789 ()×,.·–?ØBlickeverdecktmsZuständeStufenabgehängtamBodenhealthyinjureddownedcarriedhookeddeadescaped")
+
+
+def test_a_broken_look_is_reported_and_does_not_end_the_detection():
+    posts = []
+    w = _worker_stub(posts)
+    w._hook_round((1, "auto"), same_round=False)
+    w._hook_look(lambda box: 1 / 0, SIZE[0], SIZE[1], (0, 0), lambda: False, 0.0)
+    assert [d["what"] for k, d in posts if k == "report"] == ["Survivor-Liste"]
+
+
+# ------------------------------------------------------------------ the row of hook stages
+def test_the_hook_row_has_one_form_and_never_breathes():
+    empty = timers.hook_row()
+    assert empty.title == "HAKEN" and empty.value == "–" and empty.data == () and empty.kind == "hbars"
+    assert timers.hook_row((None,) * 4).value == "–"
+    row = timers.hook_row((1, 2, 0, None), (INJURED, HOOKED, HEALTHY, None))
+    assert row.value == "1 2 0 –" and row.data == (1.0, 2.0, 0.0, 0.0) and row.hi == 2
+    assert timers.hook_row((2, 2, 1, 5), (DEAD, ESCAPED, HEALTHY, HOOKED)).value == "x 2 1 2"
+    assert timers.hook_sample().value == "1 2 0 x"
+    o = dict(DEFAULTS["overlay"], hook_row=True)
+    look = look_of(o, (201, 162, 39, 255))
+    width = timers.card_width(o, 1440, 400)
+    sizes = {charts.draw(timers.rows(o, None, 0.0) + [r], width, look).size
+             for r in (empty, row, timers.hook_sample(), timers.hook_row((0, 0, 0, 0), (HEALTHY,) * 4))}
+    assert len(sizes) == 1
+    assert charts.draw(timers.rows(o, None, 0.0) + [row], width, look).size[1] > \
+        charts.draw(timers.rows(o, None, 0.0), width, look).size[1]
+
+
+def test_the_three_check_marks_are_off_by_default():
+    o = DEFAULTS["overlay"]
+    assert (o["hook_row"], o["timers_auto_unhook"], o["chase_stop_on_down"]) == (False, False, False)
+
+
+# ------------------------------------------------------------------ the App
+def test_the_mixin_alone_starts_stops_and_shows_what_the_check_marks_ask_for():
+    """The same on every platform, without the whole App: TimersCard's methods on a stand-in."""
+    import copy
+    from fogscout.app_timers import TimersCard
+    o = copy.deepcopy(DEFAULTS["overlay"])
+    o.update(show_timers=True, chase_on=True, timer_slots=["unhook", "ds", "unhook", ""])
+    ticks = []
+    a = types.SimpleNamespace(settings={"overlay": o}, _timer_board=timers.TimerBoard(), _chase=timers.Chase(),
+                              _hook_seen=None, _hist={"role": "killer"}, _watch_gen=3,
+                              worker=types.SimpleNamespace(), _tick_overlay=lambda reschedule=True: ticks.append(1))
+    for name in ("_timers_on", "_chase_on", "_hooks_event", "_hooks_want", "_hook_role", "_hook_row", "_timers_rows",
+                 "_chase_keep", "chase_toggle"):
+        setattr(a, name, types.MethodType(getattr(TimersCard, name), a))
+    event = {"gen": 3, "stages": [1, 2, 0, 2], "states": [INJURED, HOOKED, HEALTHY, DEAD],
+             "events": [("unhook", 0), ("down", 2)]}
+    a._hooks_want()
+    assert a.worker.hook_wanted is False and a.worker.hook_killer is True       # no check mark: no look
+    a.chase_toggle()
+    a._hooks_event(event)
+    now = time.time()
+    assert a._timer_board.left(0, now) is None and a._chase.running() and ticks  # … and nothing happens
+    assert [r.title for r in a._timers_rows(now, False)] == ["UNHOOK 1", "DS", "UNHOOK 2", "▶ ICH", "GEGNER"]
+    o.update(timers_auto_unhook=True, chase_stop_on_down=True, hook_row=True)
+    a._hooks_want()
+    assert a.worker.hook_wanted is True
+    a._chase.started -= 20.0
+    a._hooks_event(event)
+    now = time.time()
+    assert [a._timer_board.left(i, now) is not None for i in range(4)] == [True, False, True, False]
+    assert not a._chase.running() and a._hist["chases"] == [[0, pytest.approx(20.0, abs=0.5)]]
+    rows = a._timers_rows(now, False)
+    assert (rows[-1].title, rows[-1].value) == ("HAKEN", "1 2 0 x")
+    a._watch_gen = 4                                                            # another map on display
+    assert a._timers_rows(now, False)[-1].value == "–"
+    a._watch_gen, a._hist = 3, None                                             # no round open
+    assert "HAKEN" not in [r.title for r in a._timers_rows(now, False)]
+    assert a._timers_rows(now, True)[-1].value == "1 2 0 x"                     # the preview's sample
+    a._hist = {"role": "survivor"}
+    a._hooks_want()
+    assert a.worker.hook_killer is False and "HAKEN" not in [r.title for r in a._timers_rows(now, False)]
+    a._hist = {}
+    a._hooks_want()
+    assert a.worker.hook_killer is None                                         # role not known
+    o["show_timers"] = False
+    a._hooks_want()
+    assert a.worker.hook_wanted is False
+
+
+def _app(tmp_path, **overlay):
+    from fogscout.app import App
+    for name in ("maps", "models", "maps.json"):
+        os.symlink(os.path.join(ROOT, name), tmp_path / name)
+    (tmp_path / "sim").mkdir()
+    (tmp_path / "settings.json").write_text(json.dumps({"welcome_seen": True, "sysinfo": "right", "overlay": dict(
+        {"show_timers": True, "fade": False}, **overlay)}), encoding="utf-8")
+    return App(str(tmp_path), simulate=str(tmp_path / "sim"))
+
+
+def _hooks(app, events, gen=None, stages=(1, 0, 0, 0), states=(INJURED, HEALTHY, HEALTHY, HEALTHY)):
+    from fogscout.worker import Event
+    app._event(Event("hooks", {"gen": app._watch_gen if gen is None else gen, "stages": list(stages),
+                               "states": list(states), "events": list(events)}))
+
+
+@WHOLE_APP
+def test_an_unhook_starts_the_unhook_timers_only_with_the_check_mark(tmp_path):
+    app = _app(tmp_path, timers_auto_unhook=True, timer_slots=["unhook", "ds", "unhook", ""])
+    try:
+        app._hist = {"t": time.time() - 30, "map_id": "shattered-square", "role": "killer"}
+        now = time.time()
+        _hooks(app, [("unhook", 0)], gen=app._watch_gen + 5)                 # about another map: ignored
+        assert app._timer_board.left(0, now) is None and app._hook_seen is None
+        _hooks(app, [("down", 1)])                                           # a down starts no timer
+        assert app._timer_board.left(0, now) is None
+        _hooks(app, [("unhook", 0)])
+        assert app._timer_board.left(0, time.time()) == pytest.approx(10, abs=1)
+        assert app._timer_board.left(2, time.time()) == pytest.approx(10, abs=1)     # every slot set to it
+        assert app._timer_board.left(1, time.time()) is None                 # Decisive Strike is the user's key
+        app._timer_board.clear()
+        app.settings["overlay"]["timers_auto_unhook"] = False
+        _hooks(app, [("unhook", 0)])
+        assert app._timer_board.left(0, time.time()) is None                 # no check mark: nothing starts
+        app.settings["overlay"].update(timers_auto_unhook=True, show_timers=False)
+        _hooks(app, [("unhook", 0)])
+        assert app._timer_board.left(0, time.time()) is None                 # the element off: nothing either
+    finally:
+        app.quit()
+
+
+@WHOLE_APP
+def test_a_down_stops_the_running_chase_only_with_the_check_mark(tmp_path):
+    app = _app(tmp_path, chase_on=True, chase_stop_on_down=True)
+    try:
+        app._hist = {"t": time.time() - 120, "map_id": "shattered-square", "role": "survivor"}
+        _hooks(app, [("down", 0)])
+        assert not app._chase.running() and "chases" not in app._hist       # none runs: a down starts none
+        app._hotkey("chase_toggle")
+        app._chase.started -= 21.0
+        _hooks(app, [("unhook", 1)])
+        assert app._chase.running()                                         # an unhook does not stop it
+        _hooks(app, [("down", 0)], gen=app._watch_gen + 1)
+        assert app._chase.running()                                         # about another map
+        _hooks(app, [("down", 0)])
+        assert not app._chase.running()
+        assert app._hist["chases"] == [[0, pytest.approx(21.0, abs=0.5)]]   # counted like the hotkey's stop
+        app.settings["overlay"]["chase_stop_on_down"] = False
+        app._hotkey("chase_toggle")
+        _hooks(app, [("down", 0)])
+        assert app._chase.running()                                         # no check mark: it runs on
+    finally:
+        app.quit()
+
+
+@WHOLE_APP
+def test_the_app_asks_for_the_looks_only_while_a_check_mark_needs_them_and_shows_the_row_as_the_killer(tmp_path):
+    from test_info_apart import _DrawWin
+    app = _app(tmp_path)
+    try:
+        app.info_win, app.hud = _DrawWin("INFOS"), _DrawWin("SYSTEM")
+        app.today_win, app.media_win, app.timers_win = _DrawWin("HEUTE"), _DrawWin("MUSIK"), _DrawWin("TIMER")
+        app._game_rect = lambda: (0, 0, 3440, 1440)
+        app._force_until = time.time() + 30
+        app._forced = True
+        app.show_map("shattered-square", 1, "auto")
+        app._hist = {"t": time.time() - 30, "map_id": "shattered-square", "role": "killer"}
+        o = app.settings["overlay"]
+        app._place_overlay()
+        assert app.worker.hook_wanted is False                             # nothing asked for: no look at the list
+        before = app.timers_win.size
+        o["chase_stop_on_down"] = True
+        app._place_overlay()
+        assert app.worker.hook_wanted is False                             # … the chase clock is off
+        o["hook_row"] = True
+        app._place_overlay()
+        assert app.worker.hook_wanted is True and app.worker.hook_killer is True
+        titles = [r.title for r in app._timers_rows(time.time(), False)]
+        assert titles[-1] == "HAKEN" and app._timers_rows(time.time(), False)[-1].value == "–"
+        grown = app.timers_win.size
+        assert grown[0] == before[0] and grown[1] > before[1]
+        _hooks(app, [], stages=(1, 2, 0, 2), states=(INJURED, HOOKED, HEALTHY, DEAD))
+        app._place_overlay()
+        assert app._timers_rows(time.time(), False)[-1].value == "1 2 0 x"
+        assert app.timers_win.size == grown                                # the card never breathes
+        app.show_map("shattered-square", 1, "auto")                        # a new map: the old stages are gone
+        assert app._timers_rows(time.time(), False)[-1].value == "–"
+        app._hist["role"] = "survivor"
+        app._place_overlay()
+        assert "HAKEN" not in [r.title for r in app._timers_rows(time.time(), False)]
+        assert app.worker.hook_killer is False and app.timers_win.size == before
+        app._el_show_switch("timers", False)
+        app._place_overlay()
+        assert app.worker.hook_wanted is False                             # the element off: no look
+    finally:
+        app.quit()
