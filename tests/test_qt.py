@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from fogscout import history, overview, qt_theme, theme
+from fogscout import history, official, overview, qt_theme, theme
 from fogscout.roundtimer import RoundTimer
 
 
@@ -192,6 +192,7 @@ def _registered_keys():
                     names = [k for k, _l in HOTKEY_LABELS] + ["lobby_notify", "lobby_remind", "notify_background_only",
                                                               "bp_cap_notify", "session_notify",    # 1.13, 1.38.27
                                                               "banner_missed_notify",
+                                                              "official_remind",                     # 1.57.130
                                                               "show_map", "focus", "caption", "timer", "server",
                                                               "waiting", "floors", "record", "notes", "transparent",
                                                               "streak",                              # 1.57.118
@@ -3031,7 +3032,8 @@ def test_the_overview_drops_tiles_that_would_only_say_nothing():
     day = history.period_start("day", now)
     rnd = history.Round(max(now - 600, day), 540, "coal", "Coal Tower", role="killer", killer="The Oni")
     app = fake_app(rounds=[rnd])
-    app._joined().matches = [object()]                                        # match data set up, none today
+    # match data set up, none today (1.57.130: a real match – the overview counts the rounds after the newest)
+    app._joined().matches = [official.Match(day - 86400, "Coal Tower")]
     tiles, _note = overview.today(app, now)
     assert [t.title for t in tiles] == ["Runden"]
     app._joined().matches = []                                                # never set up: the way there stays

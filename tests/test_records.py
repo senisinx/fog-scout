@@ -231,3 +231,56 @@ def test_the_app_counts_the_hotkeys_verdict_and_shows_the_killers_streak(tmp_pat
     finally:
         app._hist = None
         app.quit()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Linux: the Windows job tests the native parts")
+def test_the_buttons_of_the_marked_rounds_set_and_clear_the_own_result_and_find_the_recording(tmp_path):
+    """1.57.131 (analysis: the own result was a hotkey without a default key): "Gewonnen"/"Verloren" act on the
+    marked rounds, a second click clears, the column "Ergebnis" says it is by hand; "Aufnahme abspielen" only with
+    one marked round that has a recording; the farming partners as buttons."""
+    import json
+    from fogscout import history
+    from fogscout.app import App
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for name in ("maps", "models", "maps.json"):
+        os.symlink(os.path.join(root, name), tmp_path / name)
+    (tmp_path / "sim").mkdir()
+    (tmp_path / "settings.json").write_text(json.dumps({"welcome_seen": True}), encoding="utf-8")
+    app = App(str(tmp_path), simulate=str(tmp_path / "sim"))
+    try:
+        path = app._hist_path()
+        now = time.time()
+        for i in range(3):
+            history.append(path, Round(now - 9000 + i * 1000, 600, "shattered-square", "Shattered Square",
+                                       role="killer", killer="The Nurse"))
+        app._stats_select("Letzte Runden")
+        app._stats_render()
+        t = app.stats_last
+        rows = t.get_children()
+        t.selection_set(rows[:2])
+        app._stats_role_buttons()
+        won = next(b for b in app.stats_role_btns if b.cget("text") == "Gewonnen")
+        assert won.instate(["!disabled"]) and app.stats_play_btn.instate(["disabled"])      # two rows: no player
+        won.invoke()
+        assert sorted(r.verdict or "-" for r in history.load(path)) == ["-", "W", "W"]
+        assert "Sieg (von Hand)" in [t.item(i, "values")[5] for i in t.get_children()]
+        t.selection_set([i for i in t.get_children() if t.item(i, "values")[5] == "Sieg (von Hand)"])
+        won.invoke()                                                    # every marked one is a win: cleared
+        assert [r.verdict for r in history.load(path)] == [None, None, None]
+        app._stats_last_menu_act("lost")
+        assert sorted(r.verdict or "-" for r in history.load(path)) == ["-", "L", "L"]
+        app._recording_for = lambda when: "/x.mkv"                      # one marked round with a recording
+        t.selection_set(t.get_children()[:1])
+        app._stats_role_buttons()
+        assert app.stats_play_btn.instate(["!disabled"])
+        app.settings.set("farming_opponents", [])
+        app._stats_opp_selected = lambda: ["Meg Thomas"]
+        app._stats_opp_buttons()
+        assert app.stats_opp_on_btn.instate(["!disabled"]) and app.stats_opp_off_btn.instate(["disabled"])
+        app.stats_opp_on_btn.invoke()
+        assert app.settings.get("farming_opponents") == ["Meg Thomas"]
+        assert app.stats_opp_on_btn.instate(["disabled"]) and app.stats_opp_off_btn.instate(["!disabled"])
+        app.stats_opp_off_btn.invoke()
+        assert app.settings.get("farming_opponents") == []
+    finally:
+        app.quit()

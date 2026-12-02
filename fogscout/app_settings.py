@@ -92,7 +92,9 @@ class SettingsTab:
                            ("bp_cap_notify", N_("Melden, wenn eine Runde keine Blutpunkte gebracht hat (Cap "
                                                 "erreicht)")),
                            ("banner_missed_notify", N_("Hinweis, wenn nach dem Matchbeginn kein Map-Banner erkannt wurde")),
-                           ("session_notify", N_("Bilanz der Sitzung zeigen, wenn DBD beendet wurde"))):
+                           ("session_notify", N_("Bilanz der Sitzung zeigen, wenn DBD beendet wurde")),
+                           ("official_remind", N_("Erinnern, wenn viele Runden noch nicht von der Stats-Seite "
+                                                  "abgeglichen sind"))):
             v = self.notify_vars[key] = ui.BooleanVar(value=bool(self.settings.get(key, True)))
             self._reg(f"st.{key}", ui.Checkbutton(nt, text=_(label), variable=v,
                                                    command=self._notify_flags_changed)).pack(anchor="w")
@@ -1739,6 +1741,34 @@ class SettingsTab:
             self._news = whatsnew.load(os.path.join(self.root_dir, whatsnew.file_name(i18n.current())), seen)
         if not self._news:
             self._news_seen()
+
+    def _discover(self, action, key):
+        """1.57.132: the overview's card "Schon ausprobiert?" – open the place of the feature, click it away, or
+        every tip away at once (overview.DISCOVER; clicked away = settings discover_dismissed)."""
+        from .overview import DISCOVER
+        gone = list(self.settings.get("discover_dismissed") or [])
+        if action == "discover_off":
+            gone = [k for k, *_rest in DISCOVER]
+        elif action == "discover_hide" and key and key not in gone:
+            gone.append(key)
+        elif action == "discover_open":
+            qt = getattr(self, "qt", None)
+            if qt is None or not key:
+                return
+            if key in ("loadouts", "charts", "inputs"):
+                qt.show_page("overlay")
+                self._select(key)
+            elif key in ("timers", "duel"):
+                qt.show_page(key)
+            elif key == "rec":
+                self._reveal_rec()
+            elif key == "notes":
+                qt.show_page("maps")
+            elif key == "palette":
+                qt.focus_search()
+            return
+        self.settings.set("discover_dismissed", gone)
+        self._save_soon()
 
     def _news_seen(self):
         """"Verstanden" on the overview's card – and the start without anything to show."""

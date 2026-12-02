@@ -12,6 +12,21 @@ from .i18n import _, source
 
 # German label -> German info text (buttons/checkboxes with a fixed label); both translated via i18n
 TIPS = {
+    # 1.57.132: the overview's card "Schon ausprobiert?"
+    "Ansehen": "Öffnet die Stelle, an der du diese Funktion einschaltest und einstellst.",
+    "Ausblenden": "Diese Funktion nicht mehr vorstellen – als Nächstes kommt die folgende.",
+    "Keine Tipps mehr": "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.",
+    # 1.57.131: buttons for what was a right click only
+    "Gewonnen": "Zählt die markierten Runden als gewonnen, solange die Stats-Seite kein Ergebnis kennt – für Serien und "
+                "„Heute“. Noch einmal klicken nimmt es zurück.",
+    "Verloren": "Zählt die markierten Runden als verloren, solange die Stats-Seite kein Ergebnis kennt – für Serien und "
+                "„Heute“. Noch einmal klicken nimmt es zurück.",
+    "Aufnahme abspielen": "Spielt die Aufnahme der markierten Runde im Standard-Videoplayer ab.",
+    "Zur Runde springen": "Zeigt die Aufnahme der Runde, aus der dieser Clip stammt, im Reiter „Runden“.",
+    "Als Farming-Gegner": "Jede Runde mit den markierten Charakteren zählt als Farming-Runde – auch ältere. Die "
+                          "Aufnahmen bleiben, wo sie sind.",
+    "Nicht mehr Farming-Gegner": "Die markierten Charaktere zählen nicht mehr als Farming-Gegner; ihre Runden zählen "
+                                 "wieder normal, ausser sie sind aus einem anderen Grund Farming.",
     'Nur Fehler':
         'Zeigt nur die Fehler – zum schnellen Nachsehen, was schiefging.',   # 1.57.104
     'Alle Runden der Auswahl':
@@ -55,6 +70,13 @@ TIPS = {
         "Match-Daten – Ø Kills, Entkommen und Bloodpoints. Steht auch im Log.",
     "Hinweis, wenn nach dem Matchbeginn kein Map-Banner erkannt wurde":
         "Kommt eine Minute nach dem Ladebildschirm kein Map-Banner, sagt Fog Scout einmal je Runde, wie du mit „Bildschirm scannen“ nachhilfst – mit Ton und Meldung, auch wenn DBD im Vordergrund ist; nie in Custom Games.",
+    "Erinnern, wenn viele Runden noch nicht von der Stats-Seite abgeglichen sind":
+        "Die Stats-Seite zeigt nur die letzten 30 Matches – ältere fehlen später für immer. Etwa 15 s nachdem DBD "
+        "geschlossen wurde, erinnert Fog Scout einmal, wenn seit dem letzten Abgleich 20 oder mehr Runden "
+        "dazugekommen sind. Nur mit eingerichteten Match-Daten.",
+    "Abgleichen …":
+        "Öffnet die Stats-Seite im Browser; das Userscript speichert die Matches. Solange DBD läuft, öffnet sie sich "
+        "nie – dann erst nach dem Spiel.",
     "Melden, wenn eine Runde keine Blutpunkte gebracht hat (Cap erreicht)":
         "Fog Scout liest in der Lobby den Blutpunkte-Stand oben rechts. Ist er nach einer gezählten Runde derselbe "
         "wie davor, ist das Cap erreicht (normal 5 Millionen, nach Tome-Belohnungen auch mehr) – die Punkte der "

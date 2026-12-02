@@ -6763,4 +6763,96 @@ T = {
         "{name} 득점 · 다음: {next}",
     "Unentschieden · Als Nächstes: {next}":
         "무승부 · 다음: {next}",
+    "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
+        "라운드가 아직 동기화되지 않음 – 페이지는 최근 30개만 보여 줍니다",
+    "Abgleichen …":
+        "동기화 …",
+    "Abgleichen":
+        "동기화",
+    "Erinnern, wenn viele Runden noch nicht von der Stats-Seite abgeglichen sind":
+        "많은 라운드가 아직 통계 페이지와 동기화되지 않았으면 알림",
+    "Die Stats-Seite zeigt nur die letzten 30 Matches – ältere fehlen später für immer. Etwa 15 s nachdem DBD geschlossen wurde, erinnert Fog Scout einmal, wenn seit dem letzten Abgleich 20 oder mehr Runden dazugekommen sind. Nur mit eingerichteten Match-Daten.":
+        "통계 페이지는 최근 30개 매치만 보여 줍니다 – 더 오래된 것은 나중에 영영 사라집니다. DBD를 닫고 약 15초 뒤, 마지막 동기화 이후 20라운드 이상 늘었으면 Fog Scout가 한 번 알려 줍니다. 매치 데이터를 설정한 경우에만.",
+    "Öffnet die Stats-Seite im Browser; das Userscript speichert die Matches. Solange DBD läuft, öffnet sie sich nie – dann erst nach dem Spiel.":
+        "브라우저에서 통계 페이지를 엽니다. 유저스크립트가 매치를 저장합니다. DBD가 실행 중일 때는 절대 열리지 않고 게임이 끝난 뒤에만 열립니다.",
+    "{n} Runden seit dem letzten Abgleich fehlen hier noch – nach dem Spiel die Stats-Seite öffnen (Übersicht → „Abgleichen …“).":
+        "마지막 동기화 이후 {n}라운드가 아직 여기에 없습니다 – 게임이 끝난 뒤 통계 페이지를 여세요(개요 → '동기화 …').",
+    "{n} Runden fehlen noch auf der Stats-Seite – sie zeigt nur die letzten 30. Auf der Übersicht „Abgleichen …“ klicken, damit das Userscript sie speichert.":
+        "통계 페이지에 아직 {n}라운드가 없습니다 – 최근 30개만 보여 줍니다. 개요에서 '동기화 …'를 누르면 유저스크립트가 저장합니다.",
+    "Die Stats-Seite öffnet sich nie, während Dead by Daylight läuft. Nach dem Spiel noch einmal auf „Abgleichen …“ klicken – oder in Einstellungen → Match-Daten „Stats-Seite öffnen, wenn DBD beendet wird“ einschalten.":
+        "Dead by Daylight가 실행 중일 때는 통계 페이지가 절대 열리지 않습니다. 게임이 끝난 뒤 '동기화 …'를 다시 누르거나 설정 → 매치 데이터에서 'DBD를 닫으면 통계 페이지 열기'를 켜세요.",
+    "Ergebnis von Hand:":
+        "직접 입력한 결과:",
+    "Gewonnen":
+        "승리",
+    "Verloren":
+        "패배",
+    "Als gewonnen zählen":
+        "승리로 집계",
+    "Als verloren zählen":
+        "패배로 집계",
+    "{n} Runden als gewonnen gezählt.":
+        "{n}라운드를 승리로 집계했습니다.",
+    "{n} Runden als verloren gezählt.":
+        "{n}라운드를 패배로 집계했습니다.",
+    "{n} Runden ohne eigenes Ergebnis.":
+        "{n}라운드에서 직접 입력한 결과를 지웠습니다.",
+    "Sieg (von Hand)":
+        "승리(직접)",
+    "Niederlage (von Hand)":
+        "패배(직접)",
+    "Als Farming-Gegner":
+        "파밍 상대로 지정",
+    "Nicht mehr Farming-Gegner":
+        "파밍 상대에서 제외",
+    "Zählt die markierten Runden als gewonnen, solange die Stats-Seite kein Ergebnis kennt – für Serien und „Heute“. Noch einmal klicken nimmt es zurück.":
+        "통계 페이지에 결과가 없는 동안 표시한 라운드를 승리로 집계합니다(연승과 '오늘'). 다시 누르면 취소됩니다.",
+    "Zählt die markierten Runden als verloren, solange die Stats-Seite kein Ergebnis kennt – für Serien und „Heute“. Noch einmal klicken nimmt es zurück.":
+        "통계 페이지에 결과가 없는 동안 표시한 라운드를 패배로 집계합니다(연승과 '오늘'). 다시 누르면 취소됩니다.",
+    "Spielt die Aufnahme der markierten Runde im Standard-Videoplayer ab.":
+        "표시한 라운드의 녹화를 기본 동영상 플레이어로 재생합니다.",
+    "Zeigt die Aufnahme der Runde, aus der dieser Clip stammt, im Reiter „Runden“.":
+        "이 클립이 나온 라운드의 녹화를 '라운드' 탭에 보여 줍니다.",
+    "Jede Runde mit den markierten Charakteren zählt als Farming-Runde – auch ältere. Die Aufnahmen bleiben, wo sie sind.":
+        "표시한 캐릭터와의 모든 라운드를 파밍 라운드로 집계합니다(예전 라운드 포함). 녹화는 그대로 둡니다.",
+    "Die markierten Charaktere zählen nicht mehr als Farming-Gegner; ihre Runden zählen wieder normal, ausser sie sind aus einem anderen Grund Farming.":
+        "표시한 캐릭터는 더 이상 파밍 상대가 아닙니다. 다른 이유로 파밍이 아니라면 그 라운드는 다시 일반으로 집계됩니다.",
+    "Schon ausprobiert?":
+        "써 보셨나요?",
+    "Ansehen":
+        "보기",
+    "Keine Tipps mehr":
+        "팁 그만 보기",
+    "Öffnet die Stelle, an der du diese Funktion einschaltest und einstellst.":
+        "이 기능을 켜고 설정하는 곳을 엽니다.",
+    "Diese Funktion nicht mehr vorstellen – als Nächstes kommt die folgende.":
+        "이 기능은 더 이상 소개하지 않습니다 – 다음 기능이 나옵니다.",
+    "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
+        "'써 보셨나요?' 카드는 더 이상 나오지 않습니다. 모든 기능은 그대로 있습니다.",
+    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
+        "로드아웃, 타이머, 녹화 같은 다른 기능은 이후 개요에서 하나씩 소개합니다. 써 보거나 숨길 때까지 이어집니다.",
+    "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
+        "다른 생존자의 퍽, 아이템, 애드온을 HUD의 각 줄 옆에 보여 줍니다. 일시 정지 메뉴에서 읽으며 Fog Scout가 키를 누르지 않습니다.",
+    "Timer und Haken-Stufen":
+        "타이머와 갈고리 단계",
+    "Vier Countdowns für Decisive Strike, Borrowed Time & Co.; auf Wunsch startet der Unhook-Timer von selbst und als Killer stehen die Haken-Stufen jedes Survivors darunter.":
+        "Decisive Strike, Borrowed Time 등을 위한 4개의 카운트다운. 원하면 구출 타이머가 저절로 시작되고, 살인마일 때는 각 생존자의 갈고리 단계가 아래에 표시됩니다.",
+    "Jede Runde aufnehmen":
+        "모든 라운드 녹화",
+    "Mit OBS nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und räumt alte Aufnahmen nach Grösse auf.":
+        "OBS로 Fog Scout가 모든 라운드를 녹화하고, 파일 이름을 맵과 살인마로 붙이고, F8로 마크를 남기며, 오래된 녹화를 용량에 맞춰 정리합니다.",
+    "Diagramme im Spiel":
+        "게임 속 차트",
+    "Bis zu sechs kleine Diagramme im Balken: Ping, Punkte, Kills heute, die letzten zehn Runden, FPS …":
+        "검은 띠에 최대 6개의 작은 차트: 핑, 점수, 오늘의 킬, 최근 10라운드, FPS …",
+    "Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt.":
+        "축구 같은 체이스 시계: 내 시간과 상대의 시간을 키로 시작하고 전환합니다.",
+    "Zeigt, welche Tasten, Maustasten oder Gamepad-Knöpfe gerade gedrückt sind – auch für Aufnahmen und Clips.":
+        "지금 누르고 있는 키, 마우스 버튼, 게임패드 버튼을 보여 줍니다. 녹화와 클립에도 쓸 수 있습니다.",
+    "Notizen je Map und Killer":
+        "맵과 살인마별 메모",
+    "Ein paar Zeilen zu einer Map oder einem Killer, die im Spiel unter der Karte stehen, sobald die Map erkannt ist.":
+        "맵이나 살인마에 대한 몇 줄의 메모. 맵이 인식되면 게임 속 지도 아래에 표시됩니다.",
+    "Strg+F findet Seiten, Einstellungen, Maps und deine letzten Runden – und führt Befehle direkt aus.":
+        "Ctrl+F로 페이지, 설정, 맵, 최근 라운드를 찾고 명령을 바로 실행합니다.",
 }

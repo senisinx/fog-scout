@@ -5213,4 +5213,96 @@ EN = {
         "Point for {name} · Next: {next}",
     "Unentschieden · Als Nächstes: {next}":
         "Draw · Next: {next}",
+    "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
+        "rounds not synced yet – the page shows only the last 30",
+    "Abgleichen …":
+        "Sync …",
+    "Abgleichen":
+        "Sync",
+    "Erinnern, wenn viele Runden noch nicht von der Stats-Seite abgeglichen sind":
+        "Remind me when many rounds are not synced from the stats page yet",
+    "Die Stats-Seite zeigt nur die letzten 30 Matches – ältere fehlen später für immer. Etwa 15 s nachdem DBD geschlossen wurde, erinnert Fog Scout einmal, wenn seit dem letzten Abgleich 20 oder mehr Runden dazugekommen sind. Nur mit eingerichteten Match-Daten.":
+        "The stats page shows only the last 30 matches – older ones are lost for good later. About 15 s after DBD was closed, Fog Scout reminds you once if 20 or more rounds were added since the last sync. Only with match data set up.",
+    "Öffnet die Stats-Seite im Browser; das Userscript speichert die Matches. Solange DBD läuft, öffnet sie sich nie – dann erst nach dem Spiel.":
+        "Opens the stats page in the browser; the userscript saves the matches. It never opens while DBD is running – only after the game.",
+    "{n} Runden seit dem letzten Abgleich fehlen hier noch – nach dem Spiel die Stats-Seite öffnen (Übersicht → „Abgleichen …“).":
+        "{n} rounds since the last sync are still missing here – open the stats page after the game (Overview → \"Sync …\").",
+    "{n} Runden fehlen noch auf der Stats-Seite – sie zeigt nur die letzten 30. Auf der Übersicht „Abgleichen …“ klicken, damit das Userscript sie speichert.":
+        "{n} rounds are still missing from the stats page – it shows only the last 30. Click \"Sync …\" on the overview so the userscript saves them.",
+    "Die Stats-Seite öffnet sich nie, während Dead by Daylight läuft. Nach dem Spiel noch einmal auf „Abgleichen …“ klicken – oder in Einstellungen → Match-Daten „Stats-Seite öffnen, wenn DBD beendet wird“ einschalten.":
+        "The stats page never opens while Dead by Daylight is running. Click \"Sync …\" again after the game – or switch on \"Open the stats page when DBD is closed\" in Settings → Match data.",
+    "Ergebnis von Hand:":
+        "Result by hand:",
+    "Gewonnen":
+        "Won",
+    "Verloren":
+        "Lost",
+    "Als gewonnen zählen":
+        "Count as won",
+    "Als verloren zählen":
+        "Count as lost",
+    "{n} Runden als gewonnen gezählt.":
+        "{n} rounds counted as won.",
+    "{n} Runden als verloren gezählt.":
+        "{n} rounds counted as lost.",
+    "{n} Runden ohne eigenes Ergebnis.":
+        "{n} rounds without an own result.",
+    "Sieg (von Hand)":
+        "Win (by hand)",
+    "Niederlage (von Hand)":
+        "Loss (by hand)",
+    "Als Farming-Gegner":
+        "As farming partner",
+    "Nicht mehr Farming-Gegner":
+        "No longer a farming partner",
+    "Zählt die markierten Runden als gewonnen, solange die Stats-Seite kein Ergebnis kennt – für Serien und „Heute“. Noch einmal klicken nimmt es zurück.":
+        "Counts the marked rounds as won as long as the stats page knows no result – for streaks and \"Today\". Clicking again takes it back.",
+    "Zählt die markierten Runden als verloren, solange die Stats-Seite kein Ergebnis kennt – für Serien und „Heute“. Noch einmal klicken nimmt es zurück.":
+        "Counts the marked rounds as lost as long as the stats page knows no result – for streaks and \"Today\". Clicking again takes it back.",
+    "Spielt die Aufnahme der markierten Runde im Standard-Videoplayer ab.":
+        "Plays the marked round's recording in the default video player.",
+    "Zeigt die Aufnahme der Runde, aus der dieser Clip stammt, im Reiter „Runden“.":
+        "Shows the recording of the round this clip comes from in the tab \"Rounds\".",
+    "Jede Runde mit den markierten Charakteren zählt als Farming-Runde – auch ältere. Die Aufnahmen bleiben, wo sie sind.":
+        "Every round with the marked characters counts as a farming round – older ones too. The recordings stay where they are.",
+    "Die markierten Charaktere zählen nicht mehr als Farming-Gegner; ihre Runden zählen wieder normal, ausser sie sind aus einem anderen Grund Farming.":
+        "The marked characters no longer count as farming partners; their rounds count as normal again unless they are farming for another reason.",
+    "Schon ausprobiert?":
+        "Tried this yet?",
+    "Ansehen":
+        "Show me",
+    "Keine Tipps mehr":
+        "No more tips",
+    "Öffnet die Stelle, an der du diese Funktion einschaltest und einstellst.":
+        "Opens the place where you switch this feature on and set it up.",
+    "Diese Funktion nicht mehr vorstellen – als Nächstes kommt die folgende.":
+        "Don't introduce this feature any more – the next one follows.",
+    "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
+        "The card \"Tried this yet?\" won't come any more. Every feature stays where it is.",
+    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
+        "More features such as loadouts, timers or recordings are introduced afterwards on the overview – one after the other, until you try them or hide them.",
+    "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
+        "Shows the other survivors' perks, items and add-ons beside their row in the HUD – read from the pause menu, without Fog Scout pressing a key.",
+    "Timer und Haken-Stufen":
+        "Timers and hook stages",
+    "Vier Countdowns für Decisive Strike, Borrowed Time & Co.; auf Wunsch startet der Unhook-Timer von selbst und als Killer stehen die Haken-Stufen jedes Survivors darunter.":
+        "Four countdowns for Decisive Strike, Borrowed Time and the like; if you want, the unhook timer starts by itself, and as killer each survivor's hook stage stands below.",
+    "Jede Runde aufnehmen":
+        "Record every round",
+    "Mit OBS nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und räumt alte Aufnahmen nach Grösse auf.":
+        "With OBS, Fog Scout records every round, names the file after map and killer, sets marks with F8 and tidies old recordings by size.",
+    "Diagramme im Spiel":
+        "Charts in the game",
+    "Bis zu sechs kleine Diagramme im Balken: Ping, Punkte, Kills heute, die letzten zehn Runden, FPS …":
+        "Up to six small charts in the bar: ping, points, kills today, the last ten rounds, FPS …",
+    "Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt.":
+        "A chase clock like in football: your time against your opponent's, started and switched with a key.",
+    "Zeigt, welche Tasten, Maustasten oder Gamepad-Knöpfe gerade gedrückt sind – auch für Aufnahmen und Clips.":
+        "Shows which keys, mouse buttons or gamepad buttons are pressed right now – for recordings and clips too.",
+    "Notizen je Map und Killer":
+        "Notes per map and killer",
+    "Ein paar Zeilen zu einer Map oder einem Killer, die im Spiel unter der Karte stehen, sobald die Map erkannt ist.":
+        "A few lines about a map or a killer that stand below the map in the game as soon as the map is detected.",
+    "Strg+F findet Seiten, Einstellungen, Maps und deine letzten Runden – und führt Befehle direkt aus.":
+        "Ctrl+F finds pages, settings, maps and your last rounds – and runs commands right away.",
 }

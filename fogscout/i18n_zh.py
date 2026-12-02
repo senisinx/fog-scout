@@ -6763,4 +6763,96 @@ T = {
         "{name} 得分 · 下一个：{next}",
     "Unentschieden · Als Nächstes: {next}":
         "平局 · 下一个：{next}",
+    "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
+        "局尚未同步——页面只显示最近 30 局",
+    "Abgleichen …":
+        "同步 …",
+    "Abgleichen":
+        "同步",
+    "Erinnern, wenn viele Runden noch nicht von der Stats-Seite abgeglichen sind":
+        "有许多对局尚未从统计页面同步时提醒",
+    "Die Stats-Seite zeigt nur die letzten 30 Matches – ältere fehlen später für immer. Etwa 15 s nachdem DBD geschlossen wurde, erinnert Fog Scout einmal, wenn seit dem letzten Abgleich 20 oder mehr Runden dazugekommen sind. Nur mit eingerichteten Match-Daten.":
+        "统计页面只显示最近 30 场比赛——更早的之后会永久丢失。关闭 DBD 约 15 秒后，如果自上次同步以来新增了 20 局或更多，Fog Scout 会提醒一次。仅在已设置比赛数据时。",
+    "Öffnet die Stats-Seite im Browser; das Userscript speichert die Matches. Solange DBD läuft, öffnet sie sich nie – dann erst nach dem Spiel.":
+        "在浏览器中打开统计页面；用户脚本会保存比赛。DBD 运行时绝不打开——只在游戏结束后。",
+    "{n} Runden seit dem letzten Abgleich fehlen hier noch – nach dem Spiel die Stats-Seite öffnen (Übersicht → „Abgleichen …“).":
+        "自上次同步以来的 {n} 局在这里仍然缺失——游戏结束后打开统计页面（概览 →“同步 …”）。",
+    "{n} Runden fehlen noch auf der Stats-Seite – sie zeigt nur die letzten 30. Auf der Übersicht „Abgleichen …“ klicken, damit das Userscript sie speichert.":
+        "统计页面上还缺 {n} 局——它只显示最近 30 局。在概览中点击“同步 …”，让用户脚本保存它们。",
+    "Die Stats-Seite öffnet sich nie, während Dead by Daylight läuft. Nach dem Spiel noch einmal auf „Abgleichen …“ klicken – oder in Einstellungen → Match-Daten „Stats-Seite öffnen, wenn DBD beendet wird“ einschalten.":
+        "Dead by Daylight 运行时统计页面绝不会打开。游戏结束后再点击一次“同步 …”——或在 设置 → 比赛数据 中开启“关闭 DBD 时打开统计页面”。",
+    "Ergebnis von Hand:":
+        "手动结果：",
+    "Gewonnen":
+        "胜",
+    "Verloren":
+        "负",
+    "Als gewonnen zählen":
+        "计为胜",
+    "Als verloren zählen":
+        "计为负",
+    "{n} Runden als gewonnen gezählt.":
+        "{n} 局计为胜。",
+    "{n} Runden als verloren gezählt.":
+        "{n} 局计为负。",
+    "{n} Runden ohne eigenes Ergebnis.":
+        "{n} 局没有自定结果。",
+    "Sieg (von Hand)":
+        "胜（手动）",
+    "Niederlage (von Hand)":
+        "负（手动）",
+    "Als Farming-Gegner":
+        "设为刷分对手",
+    "Nicht mehr Farming-Gegner":
+        "不再是刷分对手",
+    "Zählt die markierten Runden als gewonnen, solange die Stats-Seite kein Ergebnis kennt – für Serien und „Heute“. Noch einmal klicken nimmt es zurück.":
+        "在统计页面没有结果时，将标记的对局计为胜——用于连胜和“今天”。再次点击可撤销。",
+    "Zählt die markierten Runden als verloren, solange die Stats-Seite kein Ergebnis kennt – für Serien und „Heute“. Noch einmal klicken nimmt es zurück.":
+        "在统计页面没有结果时，将标记的对局计为负——用于连胜和“今天”。再次点击可撤销。",
+    "Spielt die Aufnahme der markierten Runde im Standard-Videoplayer ab.":
+        "用默认视频播放器播放所标记对局的录像。",
+    "Zeigt die Aufnahme der Runde, aus der dieser Clip stammt, im Reiter „Runden“.":
+        "在“对局”选项卡中显示此片段所属对局的录像。",
+    "Jede Runde mit den markierten Charakteren zählt als Farming-Runde – auch ältere. Die Aufnahmen bleiben, wo sie sind.":
+        "与所标记角色的每一局都计为刷分对局——包括更早的。录像保留在原处。",
+    "Die markierten Charaktere zählen nicht mehr als Farming-Gegner; ihre Runden zählen wieder normal, ausser sie sind aus einem anderen Grund Farming.":
+        "所标记的角色不再算作刷分对手；他们的对局重新计为普通对局，除非因其他原因属于刷分。",
+    "Schon ausprobiert?":
+        "试过了吗？",
+    "Ansehen":
+        "查看",
+    "Keine Tipps mehr":
+        "不再提示",
+    "Öffnet die Stelle, an der du diese Funktion einschaltest und einstellst.":
+        "打开开启和设置此功能的位置。",
+    "Diese Funktion nicht mehr vorstellen – als Nächstes kommt die folgende.":
+        "不再介绍此功能——接下来显示下一个。",
+    "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
+        "“试过了吗？”卡片不再出现。所有功能都留在原处。",
+    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
+        "之后概览会逐一介绍更多功能，例如配装、计时器或录像——直到你试用或隐藏它们。",
+    "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
+        "在 HUD 中每位其他幸存者的行旁显示其技能、道具和配件——从暂停菜单读取，Fog Scout 不会按任何键。",
+    "Timer und Haken-Stufen":
+        "计时器和挂钩阶段",
+    "Vier Countdowns für Decisive Strike, Borrowed Time & Co.; auf Wunsch startet der Unhook-Timer von selbst und als Killer stehen die Haken-Stufen jedes Survivors darunter.":
+        "为 Decisive Strike、Borrowed Time 等提供四个倒计时；可选择让解救计时器自动开始，作为杀手时下方会显示每位幸存者的挂钩阶段。",
+    "Jede Runde aufnehmen":
+        "录制每一局",
+    "Mit OBS nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und räumt alte Aufnahmen nach Grösse auf.":
+        "借助 OBS，Fog Scout 会录制每一局，按地图和杀手命名文件，用 F8 设置标记，并按大小清理旧录像。",
+    "Diagramme im Spiel":
+        "游戏内图表",
+    "Bis zu sechs kleine Diagramme im Balken: Ping, Punkte, Kills heute, die letzten zehn Runden, FPS …":
+        "黑边中最多六个小图表：延迟、分数、今日击杀、最近十局、FPS ……",
+    "Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt.":
+        "像足球比赛一样的追逐计时：你的时间对比对手的时间，用按键开始和切换。",
+    "Zeigt, welche Tasten, Maustasten oder Gamepad-Knöpfe gerade gedrückt sind – auch für Aufnahmen und Clips.":
+        "显示当前按下了哪些按键、鼠标键或手柄键——也可用于录像和片段。",
+    "Notizen je Map und Killer":
+        "按地图和杀手记笔记",
+    "Ein paar Zeilen zu einer Map oder einem Killer, die im Spiel unter der Karte stehen, sobald die Map erkannt ist.":
+        "关于地图或杀手的几行文字，一旦识别出地图就会在游戏中显示在地图下方。",
+    "Strg+F findet Seiten, Einstellungen, Maps und deine letzten Runden – und führt Befehle direkt aus.":
+        "Ctrl+F 可查找页面、设置、地图和你最近的对局——并直接执行命令。",
 }

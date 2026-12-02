@@ -817,6 +817,21 @@ def mean(values):
     return sum(values) / len(values) if values else None
 
 
+# 1.57.130: rounds played since the newest stored match – the page keeps only its newest PAGE_LIMIT, so these are
+# lost for good once more than PAGE_LIMIT matches stand between them and the next visit
+OPEN_TILE_AT = 10                       # the overview's tile "Stats-Seite" counts them from here …
+REMIND_AT = 20                          # … turns yellow and the notification after the session comes from here
+
+
+def open_rounds(rounds, matches) -> int:
+    """1.57.130: how many own rounds started after the newest stored match could still link to it (``LINK_AFTER``)
+    – the rounds the stats page has to deliver next. 0 without matches (never set up: nothing to remind of)."""
+    if not matches or not rounds:
+        return 0
+    newest = max(m.t for m in matches)
+    return sum(1 for r in rounds if r.t > newest + LINK_AFTER)
+
+
 def summary(matches) -> dict:
     """Totals for the line above the table."""
     ks = [k for k in (kills(m) for m in matches) if k is not None]

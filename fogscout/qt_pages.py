@@ -121,7 +121,10 @@ SETUP = (
         ("check", "srv.conn"),
         ("note", N_("Auf der Seite Server lässt sich ausserdem festlegen, in welchen Regionen DBD Matches sucht. "
                     "Das ist freiwillig.")),
-        ("row", (("button", "setup.server"), ("stretch",))))),
+        ("row", (("button", "setup.server"), ("stretch",))),
+        # 1.57.132: what the assistant leaves out comes later, one at a time (overview.DISCOVER)
+        ("note", N_("Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – "
+                    "eine nach der anderen, bis du sie ausprobierst oder ausblendest.")))),
 )
 
 
@@ -258,6 +261,33 @@ class OverviewPage(QWidget):
         self.news_lay.addWidget(_label(_("Aus HISTORY.de.md, die neuesten zuerst."), "dim"))
         self.news_card.setVisible(False)
         page.addWidget(self.news_card)
+
+        # 1.57.132: one feature not used yet (overview.discover) – "Ansehen", "Ausblenden", "Keine Tipps mehr"
+        self.disc_card = _card()
+        dl = QVBoxLayout(self.disc_card)
+        dl.setContentsMargins(*qt_theme.PAD_CARD)
+        self.disc_head = _label(_("Schon ausprobiert?").upper(), cls="h2")
+        dl.addWidget(self.disc_head)
+        self.disc_title = _label(wrap=True)
+        self.disc_text = _label(cls="dim", wrap=True)
+        dl.addWidget(self.disc_title)
+        dl.addWidget(self.disc_text)
+        db = QHBoxLayout()
+        self._disc_key = None
+        for label, action in ((N_("Ansehen"), "discover_open"), (N_("Ausblenden"), "discover_hide")):
+            b = QPushButton(_(label))
+            b.setToolTip(_tip(label))
+            b.clicked.connect(lambda _c=False, a=action: self._post(a, self._disc_key))
+            db.addWidget(b)
+        db.addStretch()
+        off = QPushButton(_("Keine Tipps mehr"))
+        off.setToolTip(_tip("Keine Tipps mehr"))
+        off.setFlat(True)
+        off.clicked.connect(lambda _c=False: self._post("discover_off"))
+        db.addWidget(off)
+        dl.addLayout(db)
+        self.disc_card.setVisible(False)
+        page.addWidget(self.disc_card)
 
         # today, the week, the system card, the last rounds and the charts – 1.57.76 below a fold, 1.57.92 always
         # open again (user: "gefällt mir nicht das man es aufklappen muss … die option soll weg")
@@ -647,6 +677,12 @@ class OverviewPage(QWidget):
                 _set(body, detail)
         _set(self.news_title, o.news_since.upper())
         self.news_card.setVisible(bool(o.news))      # isVisible() lies while the window is hidden
+        d = getattr(o, "discover", None)
+        self._disc_key = d[0] if d else None
+        if d:
+            _set(self.disc_title, d[1])
+            _set(self.disc_text, d[2])
+        self.disc_card.setVisible(bool(d))
 
     def _show_system(self, o):
         while len(self.sys_rows) < len(o.system):

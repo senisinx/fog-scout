@@ -6763,4 +6763,96 @@ T = {
         "Очко: {name} · Следующий: {next}",
     "Unentschieden · Als Nächstes: {next}":
         "Ничья · Следующий: {next}",
+    "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
+        "раундов ещё не сверено – страница показывает только последние 30",
+    "Abgleichen …":
+        "Сверить …",
+    "Abgleichen":
+        "Сверка",
+    "Erinnern, wenn viele Runden noch nicht von der Stats-Seite abgeglichen sind":
+        "Напоминать, если много раундов ещё не сверено со страницей статистики",
+    "Die Stats-Seite zeigt nur die letzten 30 Matches – ältere fehlen später für immer. Etwa 15 s nachdem DBD geschlossen wurde, erinnert Fog Scout einmal, wenn seit dem letzten Abgleich 20 oder mehr Runden dazugekommen sind. Nur mit eingerichteten Match-Daten.":
+        "Страница статистики показывает только последние 30 матчей – более старые потом теряются навсегда. Примерно через 15 с после закрытия DBD Fog Scout один раз напомнит, если с последней сверки добавилось 20 или больше раундов. Только с настроенными данными матчей.",
+    "Öffnet die Stats-Seite im Browser; das Userscript speichert die Matches. Solange DBD läuft, öffnet sie sich nie – dann erst nach dem Spiel.":
+        "Открывает страницу статистики в браузере; юзерскрипт сохраняет матчи. Пока DBD запущен, она никогда не открывается – только после игры.",
+    "{n} Runden seit dem letzten Abgleich fehlen hier noch – nach dem Spiel die Stats-Seite öffnen (Übersicht → „Abgleichen …“).":
+        "Здесь ещё нет {n} раундов с последней сверки – после игры откройте страницу статистики (Обзор → «Сверить …»).",
+    "{n} Runden fehlen noch auf der Stats-Seite – sie zeigt nur die letzten 30. Auf der Übersicht „Abgleichen …“ klicken, damit das Userscript sie speichert.":
+        "На странице статистики ещё нет {n} раундов – она показывает только последние 30. Нажмите «Сверить …» в обзоре, чтобы юзерскрипт их сохранил.",
+    "Die Stats-Seite öffnet sich nie, während Dead by Daylight läuft. Nach dem Spiel noch einmal auf „Abgleichen …“ klicken – oder in Einstellungen → Match-Daten „Stats-Seite öffnen, wenn DBD beendet wird“ einschalten.":
+        "Страница статистики никогда не открывается, пока запущен Dead by Daylight. После игры ещё раз нажмите «Сверить …» – или включите «Открывать страницу статистики после закрытия DBD» в Настройки → Данные матчей.",
+    "Ergebnis von Hand:":
+        "Результат вручную:",
+    "Gewonnen":
+        "Победа",
+    "Verloren":
+        "Поражение",
+    "Als gewonnen zählen":
+        "Считать победой",
+    "Als verloren zählen":
+        "Считать поражением",
+    "{n} Runden als gewonnen gezählt.":
+        "Раундов засчитано как победа: {n}.",
+    "{n} Runden als verloren gezählt.":
+        "Раундов засчитано как поражение: {n}.",
+    "{n} Runden ohne eigenes Ergebnis.":
+        "Раундов без собственного результата: {n}.",
+    "Sieg (von Hand)":
+        "Победа (вручную)",
+    "Niederlage (von Hand)":
+        "Поражение (вручную)",
+    "Als Farming-Gegner":
+        "Как фарм-соперник",
+    "Nicht mehr Farming-Gegner":
+        "Больше не фарм-соперник",
+    "Zählt die markierten Runden als gewonnen, solange die Stats-Seite kein Ergebnis kennt – für Serien und „Heute“. Noch einmal klicken nimmt es zurück.":
+        "Считает отмеченные раунды победой, пока страница статистики не знает результата, – для серий и «Сегодня». Повторный щелчок отменяет.",
+    "Zählt die markierten Runden als verloren, solange die Stats-Seite kein Ergebnis kennt – für Serien und „Heute“. Noch einmal klicken nimmt es zurück.":
+        "Считает отмеченные раунды поражением, пока страница статистики не знает результата, – для серий и «Сегодня». Повторный щелчок отменяет.",
+    "Spielt die Aufnahme der markierten Runde im Standard-Videoplayer ab.":
+        "Воспроизводит запись отмеченного раунда в стандартном видеоплеере.",
+    "Zeigt die Aufnahme der Runde, aus der dieser Clip stammt, im Reiter „Runden“.":
+        "Показывает на вкладке «Раунды» запись раунда, из которого взят этот клип.",
+    "Jede Runde mit den markierten Charakteren zählt als Farming-Runde – auch ältere. Die Aufnahmen bleiben, wo sie sind.":
+        "Каждый раунд с отмеченными персонажами считается фарм-раундом – и более старые тоже. Записи остаются на месте.",
+    "Die markierten Charaktere zählen nicht mehr als Farming-Gegner; ihre Runden zählen wieder normal, ausser sie sind aus einem anderen Grund Farming.":
+        "Отмеченные персонажи больше не считаются фарм-соперниками; их раунды снова обычные, если только они не фарм по другой причине.",
+    "Schon ausprobiert?":
+        "Уже пробовали?",
+    "Ansehen":
+        "Посмотреть",
+    "Keine Tipps mehr":
+        "Больше без подсказок",
+    "Öffnet die Stelle, an der du diese Funktion einschaltest und einstellst.":
+        "Открывает место, где эта функция включается и настраивается.",
+    "Diese Funktion nicht mehr vorstellen – als Nächstes kommt die folgende.":
+        "Больше не показывать эту функцию – дальше будет следующая.",
+    "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
+        "Карточка «Уже пробовали?» больше не появится. Все функции остаются на своих местах.",
+    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
+        "Другие функции – лоадауты, таймеры или запись – потом покажет обзор: по одной, пока вы их не попробуете или не скроете.",
+    "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
+        "Показывает перки, предметы и аддоны других выживших рядом с их строкой в HUD – прочитано из меню паузы, Fog Scout при этом не нажимает клавиш.",
+    "Timer und Haken-Stufen":
+        "Таймеры и стадии крюка",
+    "Vier Countdowns für Decisive Strike, Borrowed Time & Co.; auf Wunsch startet der Unhook-Timer von selbst und als Killer stehen die Haken-Stufen jedes Survivors darunter.":
+        "Четыре отсчёта для Decisive Strike, Borrowed Time и т. п.; по желанию таймер снятия с крюка запускается сам, а за убийцу ниже видны стадии крюка каждого выжившего.",
+    "Jede Runde aufnehmen":
+        "Записывать каждый раунд",
+    "Mit OBS nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und räumt alte Aufnahmen nach Grösse auf.":
+        "С OBS Fog Scout записывает каждый раунд, называет файл по карте и убийце, ставит метки по F8 и убирает старые записи по размеру.",
+    "Diagramme im Spiel":
+        "Диаграммы в игре",
+    "Bis zu sechs kleine Diagramme im Balken: Ping, Punkte, Kills heute, die letzten zehn Runden, FPS …":
+        "До шести маленьких диаграмм в полосе: пинг, очки, убийства за сегодня, последние десять раундов, FPS …",
+    "Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt.":
+        "Часы погони как в футболе: ваше время против времени соперника, запуск и смена по клавише.",
+    "Zeigt, welche Tasten, Maustasten oder Gamepad-Knöpfe gerade gedrückt sind – auch für Aufnahmen und Clips.":
+        "Показывает, какие клавиши, кнопки мыши или геймпада нажаты сейчас, – и для записей и клипов.",
+    "Notizen je Map und Killer":
+        "Заметки к картам и убийцам",
+    "Ein paar Zeilen zu einer Map oder einem Killer, die im Spiel unter der Karte stehen, sobald die Map erkannt ist.":
+        "Несколько строк о карте или убийце, которые в игре стоят под картой, как только карта распознана.",
+    "Strg+F findet Seiten, Einstellungen, Maps und deine letzten Runden – und führt Befehle direkt aus.":
+        "Ctrl+F находит страницы, настройки, карты и ваши последние раунды – и сразу выполняет команды.",
 }

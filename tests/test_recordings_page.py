@@ -478,6 +478,8 @@ def test_the_clips_are_tiles_and_a_chosen_tile_marks_the_clip_for_the_buttons(ap
         mp4 = next(p for p in gallery.paths() if p.endswith("clip.mp4"))
         app._clip_tile_picked(mp4)
         assert app._clip_selected().file == "clip.mp4" and app.clip_play_btn.cget("state") == "normal"
+        c = app._clip_selected()                                  # 1.57.131: "Zur Runde springen" as a button
+        assert app.clip_round_btn.cget("state") == ("normal" if c.source else "disabled")
         assert app._clip_preview_key == "clip.mp4"                # 1.57.93: a clicked tile plays – draft B: above
         assert app._clip_preview_place()[0] is app.clip_top_host  # the tiles, as wide as the page
         assert app.clip_top_host.master is app.clip_tiles_host.master
@@ -1200,13 +1202,15 @@ def test_the_marks_of_a_round_become_single_clips_in_a_thread(app_root, tmp_path
         app.settings.set("rec_clip_s", 2)
         app._rec_render(force=True)
         app.rec_table.selection_set(repr(t))
+        app._rec_buttons()
+        assert app.rec_marks_btn.winfo_manager() and app.rec_marks_btn.instate(["!disabled"])   # 1.57.131: a button
         items = app._rec_menu_items()
         assert ("marks_clips", "Marken als einzelne Clips speichern", True) in items
         app._rec_menu_act("marks_clips")
-        assert app.rec_job_cancel_btn.winfo_manager()
+        assert app.rec_job_cancel_btn.winfo_manager() and app.rec_marks_btn.instate(["disabled"])
         assert ("marks_cancel", "Marken-Clips abbrechen", True) in app._rec_menu_items()
         wait()
-        assert not app.rec_job_cancel_btn.winfo_manager()
+        assert not app.rec_job_cancel_btn.winfo_manager() and app.rec_marks_btn.instate(["!disabled"])
         assert app.rec_job_var.get() == "Marken-Clips: 2 gespeichert, 0 schon vorhanden, 0 fehlgeschlagen."
         names = sorted(m["file"] for m in added)
         assert names == ["2026-10-17 21-40 Coal Tower – Nurse – Clip 0m01s-0m03s.mp4",

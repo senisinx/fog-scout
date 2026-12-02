@@ -207,6 +207,7 @@ DEFAULTS = {
     "bp_cap_notify": True,              # 1.13: sound + notification when a round left the bloodpoint balance unchanged (cap)
     "banner_missed_notify": True,       # sound + notification when no banner came within a minute of the match start
     "session_notify": True,             # 1.38.27: notification with the session's numbers once DBD was closed
+    "official_remind": True,            # 1.57.130: … and when official.REMIND_AT rounds are not on the stats page yet
     "auto_update": True,                # start.bat: pull the newest state from GitHub before starting
     "user_aliases": {},                 # own assignments of unknown banner texts: {map_id: [text, ...]}
     "map_notes": {},                    # 1.8.54: own notes per map, shown with the map: {map_id: text}
@@ -306,6 +307,7 @@ DEFAULTS = {
     "claude_model": "opus",             # 1.36: opus | sonnet | haiku for every Claude request (askclaude.MODELS)
     "claude_spent": {},                 # 1.36: {"YYYY-MM": estimated $} – what the requests cost per month, this PC
     "claude_key": "",                   # the user's own Anthropic API key, DPAPI-protected (spotify.protect), PC-specific
+    "discover_dismissed": [],           # 1.57.132: overview card "Schon ausprobiert?" – keys clicked away (overview.DISCOVER)
     "palette_recent": [],               # 1.26: ids of the palette's last picks (palette.RECENT_KEPT), PC-specific
     "sysinfo": "right",                 # system values at the top of a black bar: off | left | right | custom
     "sysinfo_pos": [1.0, 0.0],          # sysinfo = custom: 0..1 of the free space in the DBD window (x, y)
@@ -315,7 +317,8 @@ DEFAULTS = {
 RECENT_KEPT = 8                         # palette.RECENT_KEPT (palette imports nothing from here)
 # 1.28 (audit F11): settings whose type the code relies on – a hand-edited "claude_on": "false" counted as on
 TYPED = {"claude_on": bool, "claude_editor": bool, "claude_image": bool, "claude_frame": bool, "claude_stats": bool,
-         "claude_model": str, "claude_spent": dict, "palette_recent": list, "rec_obs_before": dict}
+         "claude_model": str, "claude_spent": dict, "palette_recent": list, "rec_obs_before": dict,
+         "discover_dismissed": list}
 
 
 def _typed(key, value, default):

@@ -6763,4 +6763,96 @@ T = {
         "{name} に 1 点 · 次：{next}",
     "Unentschieden · Als Nächstes: {next}":
         "引き分け · 次：{next}",
+    "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
+        "ラウンドが未同期 – ページは直近 30 件しか表示しません",
+    "Abgleichen …":
+        "同期 …",
+    "Abgleichen":
+        "同期",
+    "Erinnern, wenn viele Runden noch nicht von der Stats-Seite abgeglichen sind":
+        "多くのラウンドが統計ページとまだ同期されていないときに知らせる",
+    "Die Stats-Seite zeigt nur die letzten 30 Matches – ältere fehlen später für immer. Etwa 15 s nachdem DBD geschlossen wurde, erinnert Fog Scout einmal, wenn seit dem letzten Abgleich 20 oder mehr Runden dazugekommen sind. Nur mit eingerichteten Match-Daten.":
+        "統計ページは直近 30 マッチしか表示しません – それより古いものは後で永久に失われます。DBD を閉じて約 15 秒後、前回の同期から 20 ラウンド以上増えていれば Fog Scout が一度知らせます。マッチデータを設定している場合のみ。",
+    "Öffnet die Stats-Seite im Browser; das Userscript speichert die Matches. Solange DBD läuft, öffnet sie sich nie – dann erst nach dem Spiel.":
+        "ブラウザで統計ページを開きます。ユーザースクリプトがマッチを保存します。DBD の実行中は決して開かず、ゲームの後だけです。",
+    "{n} Runden seit dem letzten Abgleich fehlen hier noch – nach dem Spiel die Stats-Seite öffnen (Übersicht → „Abgleichen …“).":
+        "前回の同期以降の {n} ラウンドがまだここにありません – ゲームの後に統計ページを開いてください（概要 →「同期 …」）。",
+    "{n} Runden fehlen noch auf der Stats-Seite – sie zeigt nur die letzten 30. Auf der Übersicht „Abgleichen …“ klicken, damit das Userscript sie speichert.":
+        "統計ページにまだ {n} ラウンドが足りません – 直近 30 件しか表示されません。概要で「同期 …」をクリックすると、ユーザースクリプトが保存します。",
+    "Die Stats-Seite öffnet sich nie, während Dead by Daylight läuft. Nach dem Spiel noch einmal auf „Abgleichen …“ klicken – oder in Einstellungen → Match-Daten „Stats-Seite öffnen, wenn DBD beendet wird“ einschalten.":
+        "Dead by Daylight の実行中は統計ページは決して開きません。ゲームの後にもう一度「同期 …」をクリックするか、設定 → マッチデータ で「DBD を閉じたら統計ページを開く」をオンにしてください。",
+    "Ergebnis von Hand:":
+        "手動の結果:",
+    "Gewonnen":
+        "勝ち",
+    "Verloren":
+        "負け",
+    "Als gewonnen zählen":
+        "勝ちとして数える",
+    "Als verloren zählen":
+        "負けとして数える",
+    "{n} Runden als gewonnen gezählt.":
+        "{n} ラウンドを勝ちとして数えました。",
+    "{n} Runden als verloren gezählt.":
+        "{n} ラウンドを負けとして数えました。",
+    "{n} Runden ohne eigenes Ergebnis.":
+        "{n} ラウンドの手動の結果を消しました。",
+    "Sieg (von Hand)":
+        "勝ち（手動）",
+    "Niederlage (von Hand)":
+        "負け（手動）",
+    "Als Farming-Gegner":
+        "ファーミング相手にする",
+    "Nicht mehr Farming-Gegner":
+        "ファーミング相手から外す",
+    "Zählt die markierten Runden als gewonnen, solange die Stats-Seite kein Ergebnis kennt – für Serien und „Heute“. Noch einmal klicken nimmt es zurück.":
+        "統計ページに結果がない間、マークしたラウンドを勝ちとして数えます（連勝と「今日」用）。もう一度クリックすると取り消します。",
+    "Zählt die markierten Runden als verloren, solange die Stats-Seite kein Ergebnis kennt – für Serien und „Heute“. Noch einmal klicken nimmt es zurück.":
+        "統計ページに結果がない間、マークしたラウンドを負けとして数えます（連勝と「今日」用）。もう一度クリックすると取り消します。",
+    "Spielt die Aufnahme der markierten Runde im Standard-Videoplayer ab.":
+        "マークしたラウンドの録画を既定の動画プレーヤーで再生します。",
+    "Zeigt die Aufnahme der Runde, aus der dieser Clip stammt, im Reiter „Runden“.":
+        "このクリップの元になったラウンドの録画を「ラウンド」タブに表示します。",
+    "Jede Runde mit den markierten Charakteren zählt als Farming-Runde – auch ältere. Die Aufnahmen bleiben, wo sie sind.":
+        "マークしたキャラクターとのラウンドはすべてファーミングとして数えます（過去のものも）。録画はそのままです。",
+    "Die markierten Charaktere zählen nicht mehr als Farming-Gegner; ihre Runden zählen wieder normal, ausser sie sind aus einem anderen Grund Farming.":
+        "マークしたキャラクターはファーミング相手ではなくなり、そのラウンドは別の理由がない限り通常に戻ります。",
+    "Schon ausprobiert?":
+        "もう試しましたか？",
+    "Ansehen":
+        "見てみる",
+    "Keine Tipps mehr":
+        "ヒントを表示しない",
+    "Öffnet die Stelle, an der du diese Funktion einschaltest und einstellst.":
+        "この機能をオンにして設定する場所を開きます。",
+    "Diese Funktion nicht mehr vorstellen – als Nächstes kommt die folgende.":
+        "この機能は今後紹介しません – 次の機能に進みます。",
+    "Die Karte „Schon ausprobiert?“ kommt nicht mehr. Alle Funktionen bleiben, wo sie sind.":
+        "「もう試しましたか？」カードは今後表示されません。機能はすべてそのままです。",
+    "Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – eine nach der anderen, bis du sie ausprobierst oder ausblendest.":
+        "ロードアウト、タイマー、録画などのほかの機能は、このあと概要で一つずつ紹介されます。試すか非表示にするまで続きます。",
+    "Zeigt Perks, Items und Add-ons der anderen Survivor neben ihrer Zeile im HUD – gelesen aus dem Pausenmenü, ohne dass Fog Scout eine Taste drückt.":
+        "ほかのサバイバーのパーク、アイテム、アドオンを HUD の各行の横に表示します。ポーズメニューから読み取り、Fog Scout がキーを押すことはありません。",
+    "Timer und Haken-Stufen":
+        "タイマーとフック段階",
+    "Vier Countdowns für Decisive Strike, Borrowed Time & Co.; auf Wunsch startet der Unhook-Timer von selbst und als Killer stehen die Haken-Stufen jedes Survivors darunter.":
+        "Decisive Strike や Borrowed Time などのための 4 つのカウントダウン。必要ならフック救助タイマーが自動で始まり、キラーのときは各サバイバーのフック段階が下に表示されます。",
+    "Jede Runde aufnehmen":
+        "毎ラウンド録画する",
+    "Mit OBS nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und räumt alte Aufnahmen nach Grösse auf.":
+        "OBS を使って Fog Scout が毎ラウンド録画し、ファイル名をマップとキラーで付け、F8 でマークを付け、古い録画をサイズに応じて整理します。",
+    "Diagramme im Spiel":
+        "ゲーム内のグラフ",
+    "Bis zu sechs kleine Diagramme im Balken: Ping, Punkte, Kills heute, die letzten zehn Runden, FPS …":
+        "黒帯に最大 6 つの小さなグラフ：Ping、ポイント、今日のキル、直近 10 ラウンド、FPS …",
+    "Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt.":
+        "サッカーのようなチェイス時計：あなたの時間と相手の時間を、キーで開始・切り替えします。",
+    "Zeigt, welche Tasten, Maustasten oder Gamepad-Knöpfe gerade gedrückt sind – auch für Aufnahmen und Clips.":
+        "いま押されているキー、マウスボタン、ゲームパッドのボタンを表示します。録画やクリップにも使えます。",
+    "Notizen je Map und Killer":
+        "マップとキラーごとのメモ",
+    "Ein paar Zeilen zu einer Map oder einem Killer, die im Spiel unter der Karte stehen, sobald die Map erkannt ist.":
+        "マップやキラーについての数行のメモ。マップが認識されるとゲーム内でマップの下に表示されます。",
+    "Strg+F findet Seiten, Einstellungen, Maps und deine letzten Runden – und führt Befehle direkt aus.":
+        "Ctrl+F でページ、設定、マップ、最近のラウンドを検索し、コマンドをすぐ実行できます。",
 }

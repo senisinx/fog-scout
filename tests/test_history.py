@@ -780,3 +780,17 @@ def test_the_own_verdict_of_a_round_is_kept_and_only_w_or_l(tmp_path):
     with open(p, "a", encoding="utf-8") as fh:
         fh.write(json.dumps({"t": 2.0, "seconds": 300, "map_id": "x", "verdict": "maybe"}) + "\n")
     assert [r.verdict for r in h.load(p)] == ["W", None]
+
+
+def test_the_own_verdict_of_several_rounds_is_set_in_one_go(tmp_path):
+    """1.57.131: the buttons "Gewonnen/Verloren" of "Letzte Runden" – several marked rounds at once, None clears."""
+    p = str(tmp_path / h.FILE)
+    for t in (1.0, 2.0, 3.0):
+        h.append(p, rnd("Coal Tower", 600, t))
+    assert [r.t for r in h.set_verdict_many(p, [1.0, 3.0, 9.0], "L")] == [1.0, 3.0]
+    assert [r.verdict for r in h.load(p)] == ["L", None, "L"]
+    assert h.set_verdict_many(p, [1.0], "L") == []                                 # already so: nothing written
+    assert len(h.set_verdict_many(p, [1.0, 3.0], None)) == 2
+    assert [r.verdict for r in h.load(p)] == [None, None, None]
+    with pytest.raises(ValueError):
+        h.set_verdict_many(p, [1.0], "draw")

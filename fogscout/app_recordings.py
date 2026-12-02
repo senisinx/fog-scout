@@ -329,6 +329,9 @@ class RecordingsTab:
         self.rec_yt_btn = ui.Button(sel, text=_("Auf YouTube hochladen"), command=self._rec_youtube, state="disabled")  # 1.10
         self.rec_yt_btn.pack(side="left", padx=(6, 0))
         # 1.23 (audit, prompt.md): several rows marked – the montage was only in the right-click menu
+        # 1.57.131 (analysis: was a right click only) – shown while the marked recording has F8 marks
+        self.rec_marks_btn = ui.Button(sel, text=_("Marken als einzelne Clips speichern"),
+                                       command=self._rec_marks_clips)
         self.rec_montage_btn = ui.Button(sel, text=_("Als Montage öffnen …"), command=self._recs_montage)
         self._clip_windows = []
         self.rec_folder_btn = ui.Button(row, text=_("Aufnahmeordner öffnen"), command=self._rec_open_folder)
@@ -475,6 +478,9 @@ class RecordingsTab:
         self.clip_delete_btn.pack(side="left", padx=(6, 0))
         self.clip_yt_btn = ui.Button(sel, text=_("Auf YouTube hochladen"), command=self._clip_youtube, state="disabled")
         self.clip_yt_btn.pack(side="left", padx=(6, 0))                                                      # 1.10
+        self.clip_round_btn = ui.Button(sel, text=_("Zur Runde springen"), command=self._clip_round_show,
+                                        state="disabled")                  # 1.57.131: was a right click only
+        self.clip_round_btn.pack(side="left", padx=(6, 0))
         self.clip_montage_btn = ui.Button(sel, text=_("Als Montage öffnen …"), command=self._clips_montage)  # 1.23
         self.clip_folder_btn = ui.Button(row, text=_("Clips-Ordner öffnen"), command=self._clip_open_folder)
         self.clip_folder_btn.pack(side="right")
@@ -1434,6 +1440,7 @@ class RecordingsTab:
         c = self._clip_selected()
         self.clip_edit_btn.configure(state="normal" if c is not None else "disabled")      # 1.12: stills too
         self.clip_yt_btn.configure(state="normal" if c is not None and self._clip_uploadable(c) else "disabled")
+        self.clip_round_btn.configure(state="normal" if c is not None and c.source else "disabled")    # 1.57.131
         self._sel_buttons(self.clip_sel_row, self.clip_sel_hint, c is not None)
         self._montage_button(self.clip_montage_btn, len(self._clips_selected()))
         # 1.57.93: the preview beside the tiles too – a click on a tile plays the clip there at once; several
@@ -1716,6 +1723,12 @@ class RecordingsTab:
         self.rec_keep_btn.configure(text=_("Nicht mehr behalten") if r is not None and r.keep else _("Behalten"))
         self.rec_yt_btn.configure(state="normal" if r is not None and self._rec_uploadable(r) else "disabled")
         self._sel_buttons(self.rec_sel_row, self.rec_sel_hint, r is not None)
+        marks = r is not None and bool(r.marks) and len(self._recs_selected()) == 1         # 1.57.131
+        if marks and not self.rec_marks_btn.winfo_manager():
+            self.rec_marks_btn.pack(side="left", padx=(6, 0), before=self.rec_montage_btn)
+        elif not marks and self.rec_marks_btn.winfo_manager():
+            self.rec_marks_btn.pack_forget()
+        self.rec_marks_btn.configure(state="disabled" if getattr(self, "_mark_job", None) is not None else "normal")
         self._montage_button(self.rec_montage_btn, len(self._recs_selected()))
         # 1.57.94: a clicked tile plays above the tiles, as the clips do (1.57.93); several marked: no player
         one = r if len(self._recs_selected()) == 1 else None
@@ -1920,6 +1933,7 @@ class RecordingsTab:
         clip_s = int(self.settings.get("rec_clip_s", 0) or obsrec.DEFAULT_CLIP_S)
         cdir = obsrec.clips_dir(folder)
         cancel = self._mark_job = threading.Event()
+        self.rec_marks_btn.configure(state="disabled")                     # 1.57.131: one job at a time
         self.rec_job_var.set(_("Marken-Clips: {done} von {total} …", done=0, total=len(r.marks)))
         if not self.rec_job_cancel_btn.winfo_manager():
             self.rec_job_cancel_btn.pack(side="left", padx=(8, 0))
@@ -1950,6 +1964,7 @@ class RecordingsTab:
 
     def _rec_marks_done(self, r, res, cancelled):
         self._mark_job = None
+        self.rec_marks_btn.configure(state="normal")
         if self.rec_job_cancel_btn.winfo_manager():
             self.rec_job_cancel_btn.pack_forget()
         if isinstance(res, Exception):

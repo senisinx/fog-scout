@@ -776,6 +776,19 @@ def set_balance(path: str, t: float, balance: int):
     return _first(_change(path, [t], change))
 
 
+def set_verdict_many(path: str, ts, verdict: str | None) -> list:
+    """1.57.131: set_verdict for the rounds that started at ``ts`` in one rewrite; returns the rounds changed."""
+    if verdict is not None and verdict not in VERDICTS:
+        raise ValueError(verdict)
+
+    def change(hit):
+        if hit.verdict == verdict:
+            return False
+        hit.verdict = verdict
+        return True
+    return _change(path, ts, change)
+
+
 def set_farming_many(path: str, ts, farming: bool) -> list:
     """1.2.20: mark / unmark the rounds that started at ``ts`` as farming rounds (the role stays).
     1.5.5: marking a round as farming also drops "custom game" – a farming round is a public round, and a
