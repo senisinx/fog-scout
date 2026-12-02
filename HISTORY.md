@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Game events in the editor 1.57.138** – In the editor each kind of game event has its own shape and colour with an explanation on hover, N and Shift+N jump to the next and previous one, a choice shows a single kind, and during a recorded round the marks are more precise.
 - **Playback without a crash on closing 1.57.137** – A closed player or editor now waits until Windows has let go of the file before it goes; before, playback could crash afterwards.
 - **Go to the round only with its recording 1.57.136** – "Go to the round" is on for a clip only while the recording of its round is still there and no longer resets your filters otherwise; "Save marks as separate clips" counts the real number of clips.
 - **Game events in recordings 1.57.135** – Next to each round recording, hooks, unhooks, downs, deaths/escapes and chase ends now lie with their time; the editor shows them as dots on the timeline and as moments.

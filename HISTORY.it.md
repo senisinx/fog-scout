@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Eventi di gioco nell'editor 1.57.138** – Nell'editor ogni tipo di evento di gioco ha forma e colore propri con una spiegazione al passaggio del mouse, N e Maiusc+N saltano al successivo e al precedente, una scelta mostra un solo tipo, e durante un round registrato i segni sono più precisi.
 - **Riproduzione senza crash alla chiusura 1.57.137** – Un lettore o editor chiuso ora aspetta che Windows abbia rilasciato il file prima di sparire; prima la riproduzione successiva poteva bloccarsi con un crash.
 - **Vai al round solo con la registrazione 1.57.136** – "Vai al round" è attivo per una clip solo finché la registrazione del suo round esiste e non reimposta più i filtri; "Salva i segni come clip singole" conta il numero reale di clip.
 - **Eventi di gioco nelle registrazioni 1.57.135** – Accanto a ogni registrazione di round ora ci sono uncini, sganci, atterramenti, morti/fughe e fine delle chase con il loro momento; l'editor li mostra come punti sulla timeline e come momenti.

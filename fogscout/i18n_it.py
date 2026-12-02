@@ -6881,4 +6881,16 @@ T = {
         "morto/fuggito",
     "Chase-Ende":
         "fine chase",
+    "Spielereignis":
+        "evento di gioco",
+    "N / Shift+N":
+        "N / Maiusc+N",
+    "Zum nächsten / vorigen Spielereignis (Haken, Down …)":
+        "All'evento di gioco successivo / precedente (uncino, a terra …)",
+    "Alle Spielereignisse":
+        "Tutti gli eventi di gioco",
+    "Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen.":
+        "Quali eventi di gioco mostra la timeline e su quali saltano N / Maiusc+N.",
+    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
+        "Timeline: ■ uncino · ○ sganciato · ● a terra · ✕ morto/fuggito · │ fine chase – passa il mouse per i dettagli",
 }

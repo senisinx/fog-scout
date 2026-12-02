@@ -1137,3 +1137,68 @@ def test_the_hover_line_follows_the_mouse_over_the_tracks_only(qapp, clip, tmp_p
         assert tl.skim_x is None and win.pos == before
     finally:
         win.close()
+
+
+def test_game_events_show_their_kind_jump_with_n_and_follow_the_filter(qapp, clip, tmp_path):
+    """1.57.138 (user's pick: Beschriftung + Farben, Springen per Taste): the events next to the recording keep kind
+    and survivor row on the ruler, the tooltip names them, N / Shift+N jump to the next / previous one (round the
+    end), the filter limits ruler and jumps and is remembered with the editor layout."""
+    import shutil
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QKeyEvent
+    from fogscout import moments
+    video = str(tmp_path / os.path.basename(clip))
+    shutil.copy(clip, video)
+    with open(video + moments.EVENTS_SUFFIX, "wb") as fh:
+        fh.write(moments.dump_game([(2.0, "hook", 2), (5.0, "down", 3), (9.0, "chase", 0)]))
+    win = _window(qapp, video, tmp_path)
+    try:
+        tl = win.timeline
+        assert tl.game_marks[0] == [(2.0, "hook", 2), (5.0, "down", 3), (9.0, "chase", 0)]
+        assert [k for _t, k, _r, _m in tl.shown_game_marks()] == ["hook", "down", "chase"]
+        assert tl.game_tip((2.0, "hook", 2)).startswith("Haken · Survivor 2 · ")
+        assert "Survivor" not in tl.game_tip((9.0, "chase", 0))
+        hit = tl.game_mark_at(tl._x(5.0) + 2, qt_timeline_game_y())
+        assert hit is not None and hit[1] == "down" and tl.game_mark_at(tl._x(5.0), 200) is None
+
+        def press(shift=False):
+            win.keyPressEvent(QKeyEvent(QKeyEvent.Type.KeyPress, Qt.Key_N,
+                                        Qt.ShiftModifier if shift else Qt.NoModifier, ""))
+        win.goto(0.0)
+        press()
+        assert win.pos == pytest.approx(2.0, abs=0.05)
+        press()
+        assert win.pos == pytest.approx(5.0, abs=0.05)
+        press(shift=True)
+        assert win.pos == pytest.approx(2.0, abs=0.05)
+        press(shift=True)                                         # before the first: round to the last
+        assert win.pos == pytest.approx(9.0, abs=0.05)
+        assert win.game_filter_box.isVisible() and win.game_legend.isVisible()
+        win.game_filter_box.setCurrentIndex(win.game_filter_box.findData("down"))
+        assert tl.game_filter == "down" and [k for _t, k, _r, _m in tl.shown_game_marks()] == ["down"]
+        win.goto(0.0)
+        press()
+        assert win.pos == pytest.approx(5.0, abs=0.05)
+        press()                                                   # the only one: stays on it (round)
+        assert win.pos == pytest.approx(5.0, abs=0.05)
+        win._layout_save()
+        assert win._layout.get("game_filter") == "down"
+    finally:
+        win.close()
+
+
+def qt_timeline_game_y():
+    from fogscout import qt_timeline
+    return qt_timeline.GAME_Y
+
+
+def test_without_game_events_the_filter_and_legend_stay_hidden(qapp, clip, tmp_path):
+    win = _window(qapp, clip, tmp_path)
+    try:
+        win._moments_refresh()
+        assert not win.game_filter_box.isVisible() and not win.game_legend.isVisible()
+        before = win.pos
+        win.next_game_event()
+        assert win.pos == before
+    finally:
+        win.close()

@@ -69,6 +69,8 @@ SHORTCUTS = (
          ((Qt.Key_J, 0, "shuttle_back"), (Qt.Key_K, 0, "shuttle_stop"), (Qt.Key_L, 0, "shuttle_forward"))),
         ("↑ / ↓", N_("Zum vorherigen / nächsten Schnitt"), ((Qt.Key_Up, 0, "prev_edit"), (Qt.Key_Down, 0, "next_edit"))),
         ("M", N_("Zur nächsten Marke"), ((Qt.Key_M, 0, "next_mark"),)),
+        (N_("N / Shift+N"), N_("Zum nächsten / vorigen Spielereignis (Haken, Down …)"),               # 1.57.138
+         ((Qt.Key_N, 0, "next_game_event"), (Qt.Key_N, _SH, "prev_game_event"))),
         ("F", N_("Vollbild an / aus"), ((Qt.Key_F, 0, "toggle_fullscreen"),)))),
     (N_("Zeitleiste"), (
         ("I / O", N_("Clip beginnt / endet am Abspielkopf"), ((Qt.Key_I, 0, "set_start"), (Qt.Key_O, 0, "set_end"))),
@@ -1520,7 +1522,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             return
         data = {"h": self.hsplit.sizes(), "v": self.vsplit.sizes(), "lib": self.lib_btn.isChecked(),
                 "insp": self.insp_btn.isChecked(),
-                "folded": sorted(self._user_folded)}
+                "folded": sorted(self._user_folded),
+                "game_filter": getattr(self.timeline, "game_filter", "")}                     # 1.57.138
         if all(v > 0 for v in data["v"]) and data != self._layout:
             self._layout = data
             self._setting("editor_layout", data)
@@ -2702,6 +2705,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.next_edit()
         elif k == Qt.Key_M:
             self.next_mark()
+        elif k == Qt.Key_N and not frame:                         # 1.57.138: the game's events (editormoments)
+            self.prev_game_event() if big else self.next_game_event()
         elif k == Qt.Key_J:                                       # 1.40: shuttle as in most editors
             self.shuttle_back()
         elif k == Qt.Key_K:
