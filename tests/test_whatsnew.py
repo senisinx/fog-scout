@@ -58,7 +58,8 @@ def test_the_english_list_is_read_oldest_first():
     notes = whatsnew.release_notes(text, "1.10", "1.9")
     assert notes.splitlines() == text.splitlines()[2:4]                  # whole, the newest first
     assert whatsnew.file_name("de") == "HISTORY.de.md"
-    assert {whatsnew.file_name(c) for c in ("en", "it", "ja")} == {"HISTORY.md"}
+    assert {whatsnew.file_name(c) for c in ("en", "fr", "")} == {"HISTORY.md"}
+    assert [whatsnew.file_name(c) for c in ("it", "ja")] == ["HISTORY.it.md", "HISTORY.ja.md"]       # 1.57.124
 
 
 def test_both_histories_tell_the_same_versions():
@@ -70,6 +71,41 @@ def test_both_histories_tell_the_same_versions():
         with open(os.path.join(root, whatsnew.file_name(lang)), encoding="utf-8") as fh:
             both.append([(v, bool(detail)) for v, _title, detail in whatsnew.entries(fh.read(), cut=0)])
     assert both[0] == both[1] and both[1][-1] == (__version__, True)
+
+
+def test_every_language_has_its_notes_from_the_first_translated_version_on():
+    """1.57.124 (user: "mach die Notizen in allen sieben Sprachen"): each translated list names exactly the English
+    list's versions from LANG_FROM on, in the same order, each with a title and a sentence – a new version needs its
+    line in all seven files. The card shows the program's language; older versions come in English."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(root, "HISTORY.md"), encoding="utf-8") as fh:
+        english = fh.read()
+    want = [v for v, _t, _d in whatsnew.entries(english) if whatsnew.parse_version(v) >= whatsnew.parse_version(
+        whatsnew.LANG_FROM)]
+    assert want and want[-1] == __version__
+    from fogscout import i18n
+    assert set(whatsnew.LANGS) == set(i18n.CODES) - {"de", "en"}
+    for code in whatsnew.LANGS:
+        path = os.path.join(root, whatsnew.file_name(code))
+        with open(path, encoding="utf-8") as fh:
+            own = whatsnew.entries(fh.read(), cut=0)
+        assert [v for v, _t, _d in own] == want, code
+        assert all(t and d for _v, t, d in own), code
+        english_rows = {v: (t, d) for v, t, d in whatsnew.entries(english, cut=0)}
+        assert all((t, d) != english_rows[v] for v, t, d in own), code          # translated, not copied
+        rows = whatsnew.load(path, "1.57.80", limit=99)
+        assert rows[0][0] == __version__ and rows[-1][0] == "1.57.81"
+        assert dict((v, t) for v, t, _d in rows)["1.57.89"] == english_rows["1.57.89"][0]     # older: English
+        assert dict((v, t) for v, t, _d in rows)["1.57.90"] == dict((v, t) for v, t, _d in own)["1.57.90"]
+
+
+def test_a_translated_list_without_the_english_one_is_shown_as_it_is(tmp_path):
+    p = tmp_path / "HISTORY.it.md"
+    p.write_text("\n".join(["- **Due 1.2** – b", "- **Uno 1.1** – a"]), encoding="utf-8")
+    assert [r[0] for r in whatsnew.load(str(p), "1.0")] == ["1.2", "1.1"]
+    (tmp_path / "HISTORY.md").write_text("\n".join(["- **Three 1.3** – c", "- **Two 1.2** – b", "- **One 1.1** – a"]),
+                                         encoding="utf-8")
+    assert [(r[0], r[1]) for r in whatsnew.load(str(p), "1.0")] == [("1.3", "Three"), ("1.2", "Due"), ("1.1", "Uno")]
 
 
 def test_the_real_history_ends_with_the_current_version():

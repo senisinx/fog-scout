@@ -16,7 +16,8 @@ import subprocess
 import sys
 
 # files the program reads from its own folder (root_dir) – relative paths
-FILES = ("maps.json", "HISTORY.md", "HISTORY.de.md", "models/ch_PP-OCRv4_rec_infer.onnx",
+FILES = ("maps.json", "HISTORY.md", "HISTORY.de.md", "HISTORY.it.md", "HISTORY.ru.md", "HISTORY.zh.md",
+         "HISTORY.ja.md", "HISTORY.ko.md", "models/ch_PP-OCRv4_rec_infer.onnx",
          "models/ch_PP-OCRv4_det_infer.onnx",
          # 1.49: the models of the other scripts, each with its character list
          "models/PP-OCRv5_mobile_rec.onnx", "models/PP-OCRv5_mobile_rec.txt",

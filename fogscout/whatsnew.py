@@ -7,9 +7,15 @@ user | …" and are appended in order of release, so everything after the row of
 news. The card shows the title and that sentence; the background in parentheses (the user's request, a review
 item) is never shown – until 1.14 it was, and the user read their own request there. Rows whose first cell names a
 file (`app.py`) or a theme carry no version and are skipped. The overview shows the result once, until
-"Verstanden" (App._news_seen)."""
+"Verstanden" (App._news_seen).
+
+1.57.124 (user: "mach die Notizen in allen sieben Sprachen"): the other five languages have a list of their own,
+HISTORY.<code>.md in the form of HISTORY.md, translated from ``LANG_FROM`` on; a version older than that comes from
+the English list (``load`` fills it in). Every new version needs its line in all of them
+(tests/test_whatsnew.py)."""
 from __future__ import annotations
 
+import os
 import re
 
 MAX_ROWS = 8          # the overview shows at most this many versions, the newest first
@@ -17,11 +23,17 @@ RELEASE_ROWS = 20     # 1.33.4: at most this many versions in a GitHub release's
 DETAIL_CHARS = 240    # a longer background is cut with an ellipsis
 _VERSION = re.compile(r"\b(\d+\.\d+(?:\.\d+)*)\b")
 _ITEM = re.compile(r"- \*\*(.+) (\d+\.\d+(?:\.\d+)*)\*\*(?: – (.*))?")     # a line of HISTORY.md
+LANGS = ("it", "ru", "zh", "ja", "ko")    # 1.57.124: a list of their own (HISTORY.<code>.md)
+LANG_FROM = "1.57.90"                     # … translated from this version on; older ones in English
+ENGLISH = "HISTORY.md"
 
 
 def file_name(lang: str) -> str:
-    """1.57.115: the history the program shows in the language ``lang``: German for "de", English for the rest."""
-    return "HISTORY.de.md" if lang == "de" else "HISTORY.md"
+    """The history the program shows in the language ``lang``: German for "de" (1.57.115), its own list for the
+    languages of ``LANGS`` (1.57.124), English for the rest."""
+    if lang == "de":
+        return "HISTORY.de.md"
+    return f"HISTORY.{lang}.md" if lang in LANGS else ENGLISH
 
 
 def parse_version(text) -> tuple:
@@ -78,7 +90,17 @@ def _after_parentheses(rest: str) -> str:
 def news(text: str, seen: str, limit: int = MAX_ROWS) -> list:
     """The version rows after ``seen`` (the version last run), the newest first, at most ``limit``. A version the
     table does not name (its row was skipped) falls back to the numbers: every row newer than it."""
-    rows = entries(text)
+    return _news(entries(text), seen, limit)
+
+
+def merged(own: str, english: str) -> list:
+    """1.57.124: the rows of a translated list (``own``) with every version it lacks taken from the English list,
+    the oldest first – the versions and their order are the English list's."""
+    mine = {v: (v, t, d) for v, t, d in entries(own)}
+    return [mine.get(v, (v, t, d)) for v, t, d in entries(english)]
+
+
+def _news(rows: list, seen: str, limit: int) -> list:
     at = [i for i, r in enumerate(rows) if r[0] == seen]
     if at:
         fresh = rows[at[-1] + 1:]
@@ -89,12 +111,19 @@ def news(text: str, seen: str, limit: int = MAX_ROWS) -> list:
 
 
 def load(path: str, seen: str, limit: int = MAX_ROWS) -> list:
-    """``news`` of the file at ``path``; [] when it cannot be read."""
+    """``news`` of the file at ``path``; [] when it cannot be read. A translated list (HISTORY.<code>.md of
+    ``LANGS``) is filled in from HISTORY.md next to it; without that, it is shown as it is."""
     try:
         with open(path, encoding="utf-8") as fh:
             text = fh.read()
     except OSError:
         return []
+    if os.path.basename(path) in {file_name(c) for c in LANGS}:
+        try:
+            with open(os.path.join(os.path.dirname(path), ENGLISH), encoding="utf-8") as fh:
+                return _news(merged(text, fh.read()), seen, limit)
+        except OSError:
+            pass
     return news(text, seen, limit)
 
 

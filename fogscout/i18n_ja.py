@@ -1732,7 +1732,7 @@ T = {
     'Verstanden':
         '了解',
     'Aus HISTORY.de.md, die neuesten zuerst.':
-        'HISTORY.md（英語）より、新しい順。',
+        'HISTORY.ja.md より、新しい順。',
     'Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.':
         '次の新バージョンが届くまで「… 以降の新機能」カードを隠します。',
     'Offizielle Match-Daten':

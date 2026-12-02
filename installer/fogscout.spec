@@ -23,6 +23,11 @@ datas = [
     (os.path.join(ROOT, "maps.json"), "."),
     (os.path.join(ROOT, "HISTORY.md"), "."),               # the overview's card "Neu seit …" (English)
     (os.path.join(ROOT, "HISTORY.de.md"), "."),            # … and in German (whatsnew.file_name)
+    (os.path.join(ROOT, "HISTORY.it.md"), "."),            # 1.57.124: … and in the other five languages
+    (os.path.join(ROOT, "HISTORY.ru.md"), "."),
+    (os.path.join(ROOT, "HISTORY.zh.md"), "."),
+    (os.path.join(ROOT, "HISTORY.ja.md"), "."),
+    (os.path.join(ROOT, "HISTORY.ko.md"), "."),
     (os.path.join(ROOT, "THIRD_PARTY.md"), "."),
     (os.path.join(ROOT, "PRIVACY.md"), "."),
     (os.path.join(ROOT, "LICENSE"), "."),               # 1.38.43: the terms, next to the program

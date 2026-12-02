@@ -1732,7 +1732,7 @@ T = {
     'Verstanden':
         '知道了',
     'Aus HISTORY.de.md, die neuesten zuerst.':
-        '来自 HISTORY.md（英语），最新的在前。',
+        '来自 HISTORY.zh.md，最新的在前。',
     'Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.':
         '隐藏“…以来的新内容”卡片，直到下一个新版本发布。',
     'Offizielle Match-Daten':

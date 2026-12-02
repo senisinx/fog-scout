@@ -1732,7 +1732,7 @@ T = {
     'Verstanden':
         'Понятно',
     'Aus HISTORY.de.md, die neuesten zuerst.':
-        'Из HISTORY.md (на английском), новое сверху.',
+        'Из HISTORY.ru.md, новое сверху.',
     'Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.':
         'Скрывает карточку «Новое с…» до выхода следующей новой версии.',
     'Offizielle Match-Daten':
