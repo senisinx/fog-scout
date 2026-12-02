@@ -432,7 +432,8 @@ class TimersCard:
         accent = self._skin_accent()
         h = duel.height(o, gh)
         figures = tuple(None if v is None else round(v, 1) for v in (chase.now(0, now), chase.now(1, now)))
-        key = (h, figures, chase.side, chase.running(), tuple(chase.score), duel.names(o), accent, win.editing)
+        key = (h, figures, chase.side, chase.running(), tuple(chase.score), chase.result, duel.names(o), accent,
+               win.editing)
         if key != getattr(win, "_key", None):
             win.set_picture(duel.picture(chase, now, h, accent_rgba(accent), duel.names(o), win.editing), key)
         win.opacity = o.get("duel_opacity", o["opacity"])
@@ -570,7 +571,11 @@ class TimersCard:
         if live != self.duel_live_var.get():
             self.duel_live_var.set(live)
         side = (me, them)[c.side]
-        if not self._chase_on():
+        if self._chase_on() and c.result in (0, 1) and not c.running():     # 1.57.129: who won the last pair
+            turn = _("Punkt für {name} · Als Nächstes: {next}", name=(me, them)[c.result], next=side)
+        elif self._chase_on() and c.result == -1 and not c.running():
+            turn = _("Unentschieden · Als Nächstes: {next}", next=side)
+        elif not self._chase_on():
             turn = _("Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.")
         elif c.running():
             turn = _("Läuft: {name}", name=side)

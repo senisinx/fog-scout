@@ -6755,4 +6755,12 @@ T = {
         "オーバーレイでの位置と見た目 …",
     "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stehen Platz, Grösse, Deckkraft und Aussehen der Karte.":
         "オーバーレイのページを開いて「タイマー」要素を選びます。カードの位置・サイズ・不透明度・見た目はそこで設定します。",
+    "WIN":
+        "勝ち",
+    "LOSE":
+        "負け",
+    "Punkt für {name} · Als Nächstes: {next}":
+        "{name} に 1 点 · 次：{next}",
+    "Unentschieden · Als Nächstes: {next}":
+        "引き分け · 次：{next}",
 }

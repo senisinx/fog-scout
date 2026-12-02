@@ -6755,4 +6755,12 @@ T = {
         "叠加层中的位置和外观 …",
     "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stehen Platz, Grösse, Deckkraft und Aussehen der Karte.":
         "打开叠加层页面并选中“计时器”元素——卡片的位置、大小、不透明度和外观在那里设置。",
+    "WIN":
+        "胜",
+    "LOSE":
+        "负",
+    "Punkt für {name} · Als Nächstes: {next}":
+        "{name} 得分 · 下一个：{next}",
+    "Unentschieden · Als Nächstes: {next}":
+        "平局 · 下一个：{next}",
 }

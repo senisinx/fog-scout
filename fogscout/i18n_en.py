@@ -5205,4 +5205,12 @@ EN = {
         "Place and look in the overlay …",
     "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stehen Platz, Grösse, Deckkraft und Aussehen der Karte.":
         "Opens the Overlay page with the element \"Timers\" – the card's place, size, opacity and look are there.",
+    "WIN":
+        "WIN",
+    "LOSE":
+        "LOSE",
+    "Punkt für {name} · Als Nächstes: {next}":
+        "Point for {name} · Next: {next}",
+    "Unentschieden · Als Nächstes: {next}":
+        "Draw · Next: {next}",
 }

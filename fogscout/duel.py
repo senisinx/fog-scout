@@ -22,6 +22,12 @@ WIDTH = 4.6                             # its width, in heights
 TOP = 0.055                             # spot "top": its top edge below the game's top, share of the game height
 SPOTS = [("top", N_("Oben in der Mitte")), ("custom", N_("Eigene Position (mit der Maus verschieben)"))]
 
+# 1.57.129 (user: "Linker Spieler andere Farbe als rechter Spieler"): each side's own colour – name, the line under
+# its time, its edge of the board and its number of the score; blue and violet, apart from the green / red of a
+# pair's WIN / LOSE
+SIDE_COLOURS = ((74, 158, 255, 255), (190, 110, 255, 255))
+WIN = (111, 207, 138, 255)
+LOSE = (224, 103, 95, 255)
 BACK = (14, 15, 18, 226)
 EDGE_ALPHA = 150
 FG = (236, 237, 240, 255)
@@ -66,18 +72,34 @@ def _mix(a, b, t):
     return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(4))
 
 
+def _fit(d, text: str, font, room: float) -> str:
+    """``text`` cut with "…" until it is at most ``room`` px wide (a long name beside WIN / LOSE)."""
+    if d.textlength(text, font=font) <= room:
+        return text
+    while text and d.textlength(text + "…", font=font) > room:
+        text = text[:-1]
+    return text.rstrip() + "…"
+
+
 def picture(chase, now: float, h: int, accent=(201, 162, 39, 255), labels=("ICH", "GEGNER"), editing=False):
     """The board ``h`` px high for ``chase`` (timers.Chase or None) at ``now``."""
     w = int(h * WIDTH)
-    pic = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(pic)
     r = max(4, h // 5)
-    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=r, fill=BACK,
-                        outline=accent[:3] + (EDGE_ALPHA,), width=max(1, h // 40))
+    stripe = max(4, h // 9)
+    # the board: each side's colour along its outer edge, the dark face between them, cut to the rounded shape
+    pic = Image.new("RGBA", (w, h), BACK)
+    d = ImageDraw.Draw(pic)
+    d.rectangle((0, 0, stripe - 1, h - 1), fill=SIDE_COLOURS[0])
+    d.rectangle((w - stripe, 0, w - 1, h - 1), fill=SIDE_COLOURS[1])
+    shape = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(shape).rounded_rectangle((0, 0, w - 1, h - 1), radius=r, fill=255)
+    pic.putalpha(Image.composite(pic.getchannel("A"), shape, shape))
+    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=r, outline=accent[:3] + (EDGE_ALPHA,), width=max(1, h // 40))
     vals = [chase.now(s, now) if chase is not None else None for s in (0, 1)]
     turn = chase.side if chase is not None else 0
     running = chase is not None and chase.running()
     score = tuple(chase.score) if chase is not None else (0, 0)
+    result = getattr(chase, "result", None)
     pad = int(h * 0.30)
     label_f, time_f = _font(int(h * 0.17)), _font(int(h * 0.42))
     mid_w = int(h * 1.15)
@@ -86,14 +108,25 @@ def picture(chase, now: float, h: int, accent=(201, 162, 39, 255), labels=("ICH"
         x = pad if left else w - pad
         anchor_l, anchor_t = ("ls", "ls") if left else ("rs", "rs")
         mine, other = vals[s], vals[1 - s]
-        if s == turn:
+        side = SIDE_COLOURS[s]
+        if result in (0, 1):                             # a pair was decided: the winner's time green, the other red
+            colour = WIN if result == s else LOSE
+        elif s == turn:
             tone = timers.chase_tone(mine, other) if running else ""
-            colour = {"good": (111, 207, 138, 255), "warn": (232, 170, 64, 255),
-                      "bad": (224, 103, 95, 255)}.get(tone, accent)
+            colour = {"good": WIN, "warn": (232, 170, 64, 255), "bad": LOSE}.get(tone, FG)
         else:
             colour = IDLE
         name = labels[s][:NAME_CHARS]
-        d.text((x, int(h * 0.36)), name, font=label_f, fill=FG if s == turn else DIM, anchor=anchor_l)
+        word = (_("WIN") if result == s else _("LOSE")) if result in (0, 1) else ""
+        room = w / 2 - mid_w / 2 - pad - int(h * 0.08)   # up to the score's box
+        if word:                                         # WIN / LOSE beside the name, towards the middle
+            room -= d.textlength("  " + word, font=label_f)
+        name = _fit(d, name, label_f, room)
+        d.text((x, int(h * 0.36)), name, font=label_f, fill=side if s == turn or result is not None else
+               _mix(side, BACK, 0.45), anchor=anchor_l)
+        if word:
+            nx = x + d.textlength(name + "  ", font=label_f) if left else x - d.textlength(name + "  ", font=label_f)
+            d.text((nx, int(h * 0.36)), word, font=label_f, fill=colour, anchor=anchor_l)
         figure = timers.chase_clock(mine) if mine is not None else "–:––.–"
         d.text((x, int(h * 0.80)), figure, font=time_f, fill=colour, anchor=anchor_t)
         if s == turn:                                    # a glowing line under the side whose turn it is
@@ -101,14 +134,19 @@ def picture(chase, now: float, h: int, accent=(201, 162, 39, 255), labels=("ICH"
             y = int(h * 0.88)
             x0, x1 = (x, x + tw) if left else (x - tw, x)
             d.rounded_rectangle((x0, y, x1, y + max(2, h // 28)), radius=max(1, h // 56),
-                                fill=_mix(colour, (0, 0, 0, 0), 0.25 if running else 0.55))
+                                fill=_mix(side, (0, 0, 0, 0), 0.15 if running else 0.5))
     cx = w // 2
     d.text((cx, int(h * 0.30)), _("SCORE"), font=_font(int(h * 0.13)), fill=DIM, anchor="ms")
     bx0, bx1 = cx - mid_w // 2, cx + mid_w // 2
     by0, by1 = int(h * 0.40), int(h * 0.80)
-    d.rounded_rectangle((bx0, by0, bx1, by1), radius=max(3, (by1 - by0) // 4), fill=accent[:3] + (235,))
-    text = f"{min(99, score[0])} – {min(99, score[1])}"
-    d.text((cx, (by0 + by1) // 2), text, font=_font(int(h * 0.26)), fill=(18, 18, 20, 255), anchor="mm")
+    d.rounded_rectangle((bx0, by0, bx1, by1), radius=max(3, (by1 - by0) // 4), fill=(34, 36, 42, 245),
+                        outline=accent[:3] + (200,), width=max(1, h // 40))
+    sf = _font(int(h * 0.26))
+    cy = (by0 + by1) // 2
+    d.text((cx, cy), "–", font=sf, fill=FG, anchor="mm")
+    gap = int(h * 0.12)
+    d.text((cx - gap, cy), str(min(99, score[0])), font=sf, fill=SIDE_COLOURS[0], anchor="rm")
+    d.text((cx + gap, cy), str(min(99, score[1])), font=sf, fill=SIDE_COLOURS[1], anchor="lm")
     if editing:
         from .overlay_render import add_border
         pic = add_border(pic, _("1v1"))
@@ -116,11 +154,11 @@ def picture(chase, now: float, h: int, accent=(201, 162, 39, 255), labels=("ICH"
 
 
 def sample():
-    """Made-up board (preview, "Overlay testen"): the opponent lasted 48.3 s, the user runs at 41.0 s, 2 – 1."""
+    """Made-up board (preview, "Overlay testen"): the user lasted 52.4 s, the opponent 48.3 s – the user won the
+    pair (WIN / LOSE), 3 – 1."""
     c = timers.Chase()
-    c.side, c.times, c.score = 0, [None, 48.3], [2, 1]
-    c.started = 0.0
-    return c, 41.0
+    c.side, c.times, c.score, c.result = 1, [52.4, 48.3], [3, 1], 0
+    return c, 0.0
 
 
 def xy(spot: str, game, size, own=None) -> tuple:
