@@ -794,3 +794,17 @@ def test_the_own_verdict_of_several_rounds_is_set_in_one_go(tmp_path):
     assert [r.verdict for r in h.load(p)] == [None, None, None]
     with pytest.raises(ValueError):
         h.set_verdict_many(p, [1.0], "draw")
+
+
+def test_the_end_of_the_survivor_list_is_kept_and_only_when_it_makes_sense(tmp_path):
+    """1.57.134: Round.hud – counts 0..4 and a known state for row 0; a broken value loads as None."""
+    p = str(tmp_path / h.FILE)
+    good = {"dead": 3, "escaped": 1, "own": "healthy", "looks": 120}
+    h.append(p, h.Round(1.0, 600, "coal", "Coal Tower", hud=good))
+    h.append(p, h.Round(2.0, 600, "coal", "Coal Tower"))
+    for i, bad in enumerate(({"dead": 4, "escaped": 1, "own": None, "looks": 1}, {"dead": 1, "escaped": 0,
+                             "own": "maybe", "looks": 1}, {"dead": True, "escaped": 0, "own": None, "looks": 1},
+                             "dead")):
+        with open(p, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"t": 3.0 + i, "seconds": 300, "map_id": "x", "hud": bad}) + "\n")
+    assert [r.hud for r in h.load(p)] == [good, None, None, None, None, None]

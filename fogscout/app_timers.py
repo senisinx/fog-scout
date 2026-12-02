@@ -218,6 +218,31 @@ class TimersCard:
         done = self._chase.take_done()
         if done and self._hist is not None:
             self._hist.setdefault("chases", []).extend([side, s] for side, s in done)
+            self._game_note([(time.time(), "chase", 0)] * len(done))          # 1.57.135: a mark per chase end
+
+    def _game_note(self, items) -> None:
+        """1.57.135: [(wall time, kind, row)] for the open round's recording ("<file>.events.json") – kinds only
+        (moments.GAME_KINDS), rows 1–4 of DBD's list, never a name; nothing while no round is open."""
+        log = getattr(self, "_game_log", None)
+        if log is not None and self._hist is not None and items:
+            log.extend(items)
+
+    def _game_changes(self, prev, d) -> list:
+        """1.57.135: what the confirmed reading ``d`` adds to the last one of the same round (``prev`` = _hook_seen):
+        a higher hook stage = "hook", the worker's "unhook"/"down", dead or escaped = "gone"."""
+        now = time.time()
+        old_stages, old_states = (prev[1], prev[2]) if prev else ((), ())
+        out = []
+        for k, n in enumerate(d.get("stages") or ()):
+            before = old_stages[k] if k < len(old_stages) else None
+            if n is not None and n > (before or 0):
+                out.append((now, "hook", k + 1))
+        out += [(now, e, k + 1) for e, k in d.get("events") or () if e in ("unhook", "down")]
+        for k, s in enumerate(d.get("states") or ()):
+            before = old_states[k] if k < len(old_states) else None
+            if s in ("dead", "escaped") and before not in ("dead", "escaped"):
+                out.append((now, "gone", k + 1))
+        return out
 
     # ---- 1.57.121: the survivors' states read from DBD's list (worker._hook_look → "hooks")
     def _hook_role(self):
@@ -229,8 +254,12 @@ class TimersCard:
         o = self.settings["overlay"]
         want = ((self._timers_on() and bool(o.get("hook_row", False) or o.get("timers_auto_unhook", False)))
                 or (self._chase_on() and bool(o.get("chase_stop_on_down", False))))
+        # 1.57.134: the round's result from the list, measured against the stats page (setting hud_result) –
+        # alone it looks every HOOK_RESULT_INTERVAL instead of twice a second
+        result = bool(self.settings.get("hud_result", True))
         role = self._hook_role()
-        self.worker.hook_wanted = bool(want)
+        self.worker.hook_wanted = bool(want) or result
+        self.worker.hook_slow = not want and result
         self.worker.hook_killer = None if role is None else role == "killer"
 
     def _hooks_event(self, d: dict) -> None:
@@ -238,6 +267,8 @@ class TimersCard:
         unhook starts every slot set to the unhook protection, a down stops the running chase (as its hotkey would)
         – each only with its check mark."""
         o = self.settings["overlay"]
+        prev = self._hook_seen if self._hook_seen and self._hook_seen[0] == d.get("gen") else None
+        self._game_note(self._game_changes(prev, d))                             # 1.57.135: marks for the recording
         self._hook_seen = (d.get("gen"), tuple(d.get("stages") or ()), tuple(d.get("states") or ()))
         # 1.57.123: the Endgame Collapse bar ("orange" / "grey"); kept for the unhook time once its value is known –
         # the timer stays at the wiki's 10 s until then

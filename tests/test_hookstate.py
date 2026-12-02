@@ -355,6 +355,14 @@ def test_the_worker_looks_at_the_list_only_and_posts_a_confirmed_change():
     assert w._hooks == ((8, "auto"), kept)
     w._hook_final()
     assert w._hooks is None and "Runde vorbei" in w.hook_info
+    # 1.57.134: the last confirmed states go to the app before the tracker does – counts and states only
+    final = [d for k, d in posts if k == "hook_final"]
+    assert final == [{"gen": 8, "states": kept.states, "stages": list(kept.stages()), "looks": 4}]
+    w._hook_final()                                                # nothing open: nothing posted again
+    assert len([k for k, _d in posts if k == "hook_final"]) == 1
+    w._hook_round((9, "auto"), same_round=False)
+    w._hook_final()                                                # a round without a single seen look: nothing
+    assert len([k for k, _d in posts if k == "hook_final"]) == 1
     w._hook_round((9, "auto"), same_round=False)
     assert w._hooks[1] is not kept and w._hooks[1].states == [None] * 4
 
@@ -415,12 +423,14 @@ def test_the_mixin_alone_starts_stops_and_shows_what_the_check_marks_ask_for():
     o = copy.deepcopy(DEFAULTS["overlay"])
     o.update(show_timers=True, show_duel=True, timer_slots=["unhook", "ds", "unhook", ""])
     ticks = []
-    a = types.SimpleNamespace(settings={"overlay": o}, _timer_board=timers.TimerBoard(), _chase=timers.Chase(),
+    # 1.57.134: "hud_result" off – the result alone has its own test
+    a = types.SimpleNamespace(settings={"overlay": o, "hud_result": False}, _timer_board=timers.TimerBoard(),
+                              _chase=timers.Chase(),
                               _hook_seen=None, _hist={"role": "killer"}, _watch_gen=3,
                               worker=types.SimpleNamespace(), _tick_overlay=lambda reschedule=True: ticks.append(1),
                               _duel_page_tick=lambda: None)
     for name in ("_timers_on", "_chase_on", "_hooks_event", "_hooks_want", "_hook_role", "_hook_row", "_timers_rows",
-                 "_chase_keep", "chase_toggle"):
+                 "_chase_keep", "chase_toggle", "_game_note", "_game_changes"):                     # 1.57.135
         setattr(a, name, types.MethodType(getattr(TimersCard, name), a))
     event = {"gen": 3, "stages": [1, 2, 0, 2], "states": [INJURED, HOOKED, HEALTHY, DEAD],
              "events": [("unhook", 0), ("down", 2)]}
@@ -538,6 +548,7 @@ def test_the_app_asks_for_the_looks_only_while_a_check_mark_needs_them_and_shows
         app.show_map("shattered-square", 1, "auto")
         app._hist = {"t": time.time() - 30, "map_id": "shattered-square", "role": "killer"}
         o = app.settings["overlay"]
+        app.settings.set("hud_result", False)                              # 1.57.134: on by default (slow looks)
         app._place_overlay()
         assert app.worker.hook_wanted is False                             # nothing asked for: no look at the list
         before = app.timers_win.size
@@ -566,3 +577,25 @@ def test_the_app_asks_for_the_looks_only_while_a_check_mark_needs_them_and_shows
         assert app.worker.hook_wanted is False                             # the element off: no look
     finally:
         app.quit()
+
+
+def test_the_result_alone_asks_for_a_slow_look_and_the_round_keeps_the_end_of_the_list():
+    """1.57.134: with only "hud_result" the worker looks every HOOK_RESULT_INTERVAL; with a timer's check mark at
+    full rate; the app keeps the last states of "hook_final" with the open round (counts, row 0's state)."""
+    from fogscout import app_stats, app_timers, history, worker
+    assert worker.HOOK_RESULT_INTERVAL > worker.HOOK_INTERVAL
+    assert history.HUD_STATES == hookstate.STATES
+    w = types.SimpleNamespace(hook_wanted=False, hook_slow=False, hook_killer=None)
+    for settings, timing, wanted, slow in (({"overlay": {}}, False, True, True),
+                                           ({"overlay": {}, "hud_result": False}, False, False, False),
+                                           ({"overlay": {"hook_row": True}}, True, True, False)):
+        app = types.SimpleNamespace(settings=settings, worker=w, _timers_on=lambda t=timing: t,
+                                    _chase_on=lambda: False, _hook_role=lambda: "killer")
+        app_timers.TimersCard._hooks_want(app)
+        assert (w.hook_wanted, w.hook_slow, w.hook_killer) == (wanted, slow, True), settings
+    app = types.SimpleNamespace(_hist={"t": 1.0})
+    app_stats.StatsTab._hud_event(app, {"states": ["escaped", DEAD, "bogus", HOOKED], "looks": 40})
+    assert app._hist["hud"] == {"dead": 1, "escaped": 1, "own": "escaped", "looks": 40}
+    closed = types.SimpleNamespace(_hist=None)
+    app_stats.StatsTab._hud_event(closed, {"states": [DEAD] * 4, "looks": 3})     # no round open: nothing kept
+    assert closed._hist is None

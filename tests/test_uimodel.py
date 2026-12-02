@@ -1576,6 +1576,7 @@ def test_the_builds_hint_says_when_the_selection_leaves_the_loadouts_out(app_roo
         lines = app._official_diag()
         assert any(x.strip().startswith("Felder ab Userscript 3: Modus 1, Loadout 1, Embleme 0, Punkte 0 von 1")
                    for x in lines)
+        assert any(x.strip().startswith("Erkennung laut Seite: Map ") and "Rolle 1/1" in x for x in lines), lines   # 1.57.133
         official.clear(str(app_root / official.FILE))                     # no loadout saved anywhere: as before
         official.merge(str(app_root / official.FILE), [official.Match(t=t - 38, map="Coal Tower", role="killer")])
         app._stats_render()

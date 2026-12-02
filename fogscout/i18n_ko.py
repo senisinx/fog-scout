@@ -6855,4 +6855,28 @@ T = {
         "맵이나 살인마에 대한 몇 줄의 메모. 맵이 인식되면 게임 속 지도 아래에 표시됩니다.",
     "Strg+F findet Seiten, Einstellungen, Maps und deine letzten Runden – und führt Befehle direkt aus.":
         "Ctrl+F로 페이지, 설정, 맵, 최근 라운드를 찾고 명령을 바로 실행합니다.",
+    "Map {share} ({right} von {n})":
+        "맵 {share} ({n}개 중 {right})",
+    "Rolle {share} ({right} von {n})":
+        "역할 {share} ({n}개 중 {right})",
+    "Killer {share} ({right} von {n})":
+        "살인마 {share} ({n}개 중 {right})",
+    "Richtig erkannt laut Seite: {list}":
+        "페이지 기준 올바르게 인식: {list}",
+    "Rundenergebnis aus der Survivor-Liste mitschreiben":
+        "생존자 목록에서 라운드 결과 기록",
+    "alle 2 s ein Blick auf die Liste links; nur gemessen gegen die Stats-Seite (Diagnose), noch nirgends angezeigt":
+        "2초마다 왼쪽 목록을 봅니다. 통계 페이지와 비교해 측정만 하고(진단) 아직 어디에도 표시하지 않습니다",
+    "Fog Scout merkt sich am Rundenende, welche Survivor laut der Liste links tot oder entkommen sind, und vergleicht das in „Diagnose kopieren“ mit der Stats-Seite. Angezeigt wird es noch nirgends – erst wenn die Messung zeigt, dass es stimmt. Nur Bildpixel der Liste, nie Namen.":
+        "라운드가 끝나면 Fog Scout가 왼쪽 목록을 보고 어떤 생존자가 죽었거나 탈출했는지 기억하고, '진단 복사'에서 통계 페이지와 비교합니다. 아직 어디에도 표시하지 않으며, 측정으로 정확하다고 확인된 뒤에야 표시합니다. 목록의 픽셀만 읽고 이름은 절대 읽지 않습니다.",
+    "Haken":
+        "갈고리",
+    "abgehängt":
+        "구출",
+    "am Boden":
+        "쓰러짐",
+    "tot/entkommen":
+        "사망/탈출",
+    "Chase-Ende":
+        "체이스 종료",
 }

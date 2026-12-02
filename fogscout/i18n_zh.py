@@ -6855,4 +6855,28 @@ T = {
         "关于地图或杀手的几行文字，一旦识别出地图就会在游戏中显示在地图下方。",
     "Strg+F findet Seiten, Einstellungen, Maps und deine letzten Runden – und führt Befehle direkt aus.":
         "Ctrl+F 可查找页面、设置、地图和你最近的对局——并直接执行命令。",
+    "Map {share} ({right} von {n})":
+        "地图 {share}（{n} 中 {right}）",
+    "Rolle {share} ({right} von {n})":
+        "角色 {share}（{n} 中 {right}）",
+    "Killer {share} ({right} von {n})":
+        "杀手 {share}（{n} 中 {right}）",
+    "Richtig erkannt laut Seite: {list}":
+        "按页面核对识别正确：{list}",
+    "Rundenergebnis aus der Survivor-Liste mitschreiben":
+        "根据幸存者列表记录对局结果",
+    "alle 2 s ein Blick auf die Liste links; nur gemessen gegen die Stats-Seite (Diagnose), noch nirgends angezeigt":
+        "每 2 秒查看一次左侧列表；仅与统计页面对比测量（诊断），尚未在任何地方显示",
+    "Fog Scout merkt sich am Rundenende, welche Survivor laut der Liste links tot oder entkommen sind, und vergleicht das in „Diagnose kopieren“ mit der Stats-Seite. Angezeigt wird es noch nirgends – erst wenn die Messung zeigt, dass es stimmt. Nur Bildpixel der Liste, nie Namen.":
+        "对局结束时，Fog Scout 会根据左侧列表记下哪些幸存者死亡或逃脱，并在“复制诊断”中与统计页面对比。目前还不在任何地方显示——要等测量证明准确后才会显示。只读取列表的像素，从不读取名字。",
+    "Haken":
+        "挂钩",
+    "abgehängt":
+        "被救下",
+    "am Boden":
+        "倒地",
+    "tot/entkommen":
+        "死亡/逃脱",
+    "Chase-Ende":
+        "追逐结束",
 }

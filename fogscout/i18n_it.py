@@ -6855,4 +6855,28 @@ T = {
         "Qualche riga su una mappa o un killer che compare sotto la mappa nel gioco appena la mappa è riconosciuta.",
     "Strg+F findet Seiten, Einstellungen, Maps und deine letzten Runden – und führt Befehle direkt aus.":
         "Ctrl+F trova pagine, impostazioni, mappe e i tuoi ultimi round – ed esegue subito i comandi.",
+    "Map {share} ({right} von {n})":
+        "mappa {share} ({right} su {n})",
+    "Rolle {share} ({right} von {n})":
+        "ruolo {share} ({right} su {n})",
+    "Killer {share} ({right} von {n})":
+        "killer {share} ({right} su {n})",
+    "Richtig erkannt laut Seite: {list}":
+        "Riconosciuto correttamente secondo la pagina: {list}",
+    "Rundenergebnis aus der Survivor-Liste mitschreiben":
+        "Registra il risultato del round dalla lista dei sopravvissuti",
+    "alle 2 s ein Blick auf die Liste links; nur gemessen gegen die Stats-Seite (Diagnose), noch nirgends angezeigt":
+        "uno sguardo alla lista a sinistra ogni 2 s; solo misurato rispetto alla pagina statistiche (diagnosi), non ancora mostrato",
+    "Fog Scout merkt sich am Rundenende, welche Survivor laut der Liste links tot oder entkommen sind, und vergleicht das in „Diagnose kopieren“ mit der Stats-Seite. Angezeigt wird es noch nirgends – erst wenn die Messung zeigt, dass es stimmt. Nur Bildpixel der Liste, nie Namen.":
+        "A fine round Fog Scout si ricorda quali sopravvissuti sono morti o fuggiti secondo la lista a sinistra e lo confronta con la pagina statistiche in «Copia diagnosi». Non è ancora mostrato da nessuna parte – solo quando la misura dimostra che è giusto. Solo i pixel della lista, mai nomi.",
+    "Haken":
+        "uncino",
+    "abgehängt":
+        "sganciato",
+    "am Boden":
+        "a terra",
+    "tot/entkommen":
+        "morto/fuggito",
+    "Chase-Ende":
+        "fine chase",
 }

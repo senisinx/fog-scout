@@ -16,7 +16,7 @@ import os
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QSlider, QWidget
 
-from . import inputs, inputtrack
+from . import inputs, inputtrack, moments
 from .i18n import N_, _
 from .qt_common import guard_wheel
 
@@ -31,6 +31,11 @@ def companion(path: str) -> str:
     return str(path) + inputs.INPUTS_SUFFIX
 
 
+def read_game(path: str) -> list:
+    """1.57.135: what the game showed in the recording (moments.EVENTS_SUFFIX next to it), [] without."""
+    return moments.load_game(str(path) + moments.EVENTS_SUFFIX) if path else []
+
+
 def read_inputs(path: str) -> list:
     """The recording's input changes, [] without a (valid) companion file."""
     p = companion(path)
@@ -40,6 +45,7 @@ def read_inputs(path: str) -> list:
 class InputMixin:
     def _inputs_init(self, path):
         self._input_events = {0: read_inputs(path)}     # source → [(second of that recording, code)]
+        self._game_events = {0: read_game(path)}        # 1.57.135: source → [(second, kind, row)] of the game
         self._input_spec = None                         # inputtrack.InputSpec once touched (None = never, not in the
         #                                                 project – an old cut keeps its content)
 
@@ -49,11 +55,15 @@ class InputMixin:
     def _input_source(self, s: int, path: str):
         """1.22/1.39.1: a montage source joins – its own input file."""
         self._input_events[s] = read_inputs(path)
+        self._game_events[s] = read_game(path)          # 1.57.135
         self._input_timeline(s)
         if getattr(self, "sections", None):
             self._inspector_refresh()
 
     def _input_timeline(self, s: int | None = None):
+        for src, game in getattr(self, "_game_events", {}).items():      # 1.57.135: the game's moments as ticks
+            if s is None or src == s:
+                self.timeline.set_game_marks(src, [g[0] for g in game])
         for src, events in self._input_events.items():
             if s is not None and src != s:
                 continue

@@ -87,6 +87,7 @@ SCORE_KEPT = 120                  # newest pictures kept in debug/score
 # 1.57.121: the survivor list of the HUD (hookstate.py) is looked at this often while a round runs – a change
 # counts after two equal looks, so an unhook or a down is known within about a second
 HOOK_INTERVAL = 0.5
+HOOK_RESULT_INTERVAL = 2.0              # 1.57.134: only the round's result wants the list (hook_slow): a look every 2 s
 HOOK_KEPT = 60                    # newest pictures kept in debug/hud
 SCORE_SAVE_GAP_S = 1.0            # at most one a second
 SCORE_WHITE = 0.0004              # share of near-white pixels (the words) …
@@ -270,6 +271,7 @@ class DetectionWorker(threading.Thread):
         self.loadouts_wanted = False     # set by the UI: the loadouts are shown (1.57; 1.57.36 as the killer too)
         self.hook_wanted = False         # set by the UI: something uses the survivors' states (1.57.121)
         self.hook_killer = None          # … and the user's role: True killer, False survivor, None not known
+        self.hook_slow = False           # 1.57.134: only the round's result wants it – HOOK_RESULT_INTERVAL
         self.loadout_info = "–"          # 1.57: last look at the pause menu's loadouts (diagnosis)
         self.loadout_menu_info = "–"     # 1.57.11: … the last one at the menu itself (not the HUD / result)
         self.loadout_menu_tally = {}     # 1.57.16: the outcomes of this round's menu looks ("kein Raster": 8)
@@ -1069,7 +1071,7 @@ class DetectionWorker(threading.Thread):
                         self._score_look(grab, fw, fh, origin, from_screen, now, rec)
                         now = time.time()
                     if hook_on and now >= hook_next:
-                        hook_next = now + HOOK_INTERVAL
+                        hook_next = now + (HOOK_RESULT_INTERVAL if self.hook_slow else HOOK_INTERVAL)
                         shot.clear()
                         self._hook_look(grab, fw, fh, origin, from_screen, now)
                         now = time.time()
@@ -1538,9 +1540,16 @@ class DetectionWorker(threading.Thread):
         return tracker.feed_endgame(kind)
 
     def _hook_final(self):
-        """The round ended: its tracker goes, the last line stays for the diagnosis."""
+        """The round ended: its tracker goes, the last line stays for the diagnosis. 1.57.134: before it, the last
+        confirmed states as "hook_final" (the app keeps them with the round – counts and states only)."""
         if self._hooks is None:
             return
+        gen, tracker = self._hooks
+        if isinstance(gen, tuple):
+            gen = gen[0] if gen else None
+        looks = self._hook_stats.get("looks", 0) - self._hook_stats.get("covered", 0)
+        if looks > 0:
+            self.post("hook_final", gen=gen, states=list(tracker.states), stages=list(tracker.stages()), looks=looks)
         self._hook_describe()
         self._hooks = None
         self.hook_info = f"{time.strftime('%H:%M:%S')} Runde vorbei: {self.hook_info}"

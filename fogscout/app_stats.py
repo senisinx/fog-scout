@@ -2333,6 +2333,7 @@ class StatsTab:
                           "Erkennung")
             except OSError:
                 pass
+        self._game_log = []                          # 1.57.135: the game's events of this round (TimersCard._game_note)
         self._hist = {"t": now, "map_id": map_id, "map": m.label(variant) if m else map_id,
                       "region": "", "source": source}
         self._sysrec = sysinfo.SysRecorder()          # system values during this round
@@ -2423,6 +2424,23 @@ class StatsTab:
         self._log(_("Punkte dieser Runde (gezählt, oben rechts): {points}",
                     points=" · ".join(f"{c.capitalize()} {v}" for c, v in totals.items())), "Erkennung")
 
+    def _game_round_end(self):
+        """1.57.135: the round's game events (TimersCard._game_note) to its recording – the recorder keeps them only
+        while it records this round; the log closes until the next round opens."""
+        game, self._game_log = getattr(self, "_game_log", None) or [], None
+        if game:
+            self.recorder.events(game)
+
+    def _hud_event(self, d):
+        """1.57.134: the survivor list's last confirmed states when the round ended (just before "match_end") – kept
+        with the round as counts and states only, measured against the stats page in the diagnosis, shown nowhere."""
+        rec = self._hist
+        states = [s if s in history.HUD_STATES else None for s in (d.get("states") or [])][:4]
+        if rec is None or not states:
+            return
+        rec["hud"] = {"dead": states.count("dead"), "escaped": states.count("escaped"), "own": states[0],
+                      "looks": int(d.get("looks") or 0)}
+
     def _hist_follow(self, map_id, label):
         """1.8.39 (QA audit): the map on display changed while a round is open – a later banner frame read the other
         layout (Coal Tower I → II), or the user corrected it (layout button, a map picked). Before, the round and
@@ -2438,6 +2456,7 @@ class StatsTab:
     def _hist_close(self, t, role=None):
         rec, self._hist = self._hist, None
         self._inputs_round_end()                    # 1.39.1: the round's inputs go to its recording (before the stop)
+        self._game_round_end()                       # 1.57.135: … and what the game showed
         farm_region = self.settings.get("farming_region") or None       # 1.5.3: the region counts as farming too
         self.recorder.stop_round(role=role or (rec or {}).get("role", ""), killer=(rec or {}).get("killer", ""),
                                  farming=bool(rec and ((rec.get("farming") and not rec.get("custom"))
@@ -2784,6 +2803,15 @@ class StatsTab:
             lines.append(_("Nicht erkannt (oder das Programm lief nicht): {list}", list=", ".join(
                 f"{shown(m.map)} {time.strftime('%d.%m. %H:%M', time.localtime(m.t))}" for m in missed[::-1][:5])
                 + (" …" if len(missed) > 5 else "")))
+        # 1.57.133: the own reading against the page – from the rounds as stored (the join corrects them)
+        raw = history.load(self._hist_path())
+        tied, _other = official.link(raw, j.matches, self._official_map_id)
+        acc = official.accuracy(raw, tied, self._official_map_id, self._killer_of)
+        parts = [_(label, share=f"{right / n:.0%}", right=right, n=n) for label, (right, n) in (
+            (N_("Map {share} ({right} von {n})"), acc["maps"]), (N_("Rolle {share} ({right} von {n})"), acc["roles"]),
+            (N_("Killer {share} ({right} von {n})"), acc["killers"])) if n]
+        if parts:
+            lines.append(_("Richtig erkannt laut Seite: {list}", list=" · ".join(parts)))
         saved = {id(r) for r in j.rescued}
         ends = [official.end_offset(r, j.off[id(r)]) for r in j.rounds if id(r) in j.off and id(r) not in saved]
         if ends:
@@ -3068,5 +3096,14 @@ class StatsTab:
         if lost:
             lt, _other = official.link(lost, matches, self._official_map_id)
             lines.append(f"  Runden ohne erkanntes Ende: {len(lost)}, davon mit offiziellem Match: {len(lt)}")
+        acc = official.accuracy(rounds, tied, self._official_map_id, self._killer_of)     # 1.57.133
+        lines.append("  Erkennung laut Seite: " + ", ".join(
+            f"{name} {right}/{n}" for name, (right, n) in (("Map", acc["maps"]), ("Rolle", acc["roles"]),
+                                                           ("Killer", acc["killers"])))
+            + f", ohne Rolle {acc['no_role']}")
+        hud = official.hud_check(rounds, tied)                                              # 1.57.134
+        lines.append(f"  HUD-Ergebnis laut Seite (nur gemessen): Killer {hud['killer'][0]}/{hud['killer'][1]} gleich, "
+                     f"Survivor {hud['survivor'][0]}/{hud['survivor'][1]} gleich, "
+                     f"Runden mit Lesung {sum(1 for r in rounds if r.hud)}")
         lines.extend(f"  Status {k}: {n}×" for k, n in sorted(statuses.items(), key=lambda x: -x[1])[:20])
         return lines
