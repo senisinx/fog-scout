@@ -230,10 +230,13 @@ class OverviewPage(QWidget):
         swl.setSpacing(8)
         # 1.24 (phase 2): "Funktionen" – each box with what it does now below it (overview.switch_state)
         swl.addWidget(_label(_("Funktionen").upper(), "h2"))
-        # 1.28.3 (user: "nicht alles sauber in einer Reihe"): equal columns, rows evened out (9 = 3 × 3 or 5 + 4)
-        self.switch_row = TileGrid(min_width=SWITCH_W, columns=6, spacing=18)
-        swl.addLayout(self.switch_row)
+        # 1.28.3 (user: "nicht alles sauber in einer Reihe"): equal columns
+        # 1.57.128 (draft E): a grid per group (overview.Switch.group) under its heading – the same columns in each
+        self.switch_box = swl
+        self.switch_grids = []                    # (heading label, TileGrid) per group on display, in order
+        self._switch_groups = None                # the group of every box when the grids were last filled
         self.switches = []
+        self.switch_items = []
         self.switch_states = []                   # the words under each box (QLabel, property "state")
         self.switch_card.setVisible(False)
         page.addWidget(self.switch_card)
@@ -498,9 +501,13 @@ class OverviewPage(QWidget):
             col.addWidget(w)
             col.addWidget(state)
             col.addStretch(1)                                  # top-aligned when a neighbour wraps to two lines
-            self.switch_row.addWidget(item)
             self.switches.append(w)
+            self.switch_items.append(item)                     # kept: it has no parent until it is in a grid
             self.switch_states.append(state)
+            self._switch_groups = None                         # a new box: fill the grids again
+        groups = [getattr(sw, "group", "") for sw in switches]
+        if groups != self._switch_groups:
+            self._group_switches(groups)
         look = (qt_theme.look_key(), qt_theme.current_zoom())
         for i, w in enumerate(self.switches):
             shown = i < len(switches)
@@ -534,6 +541,31 @@ class OverviewPage(QWidget):
             if w.isEnabled() != sw.enabled:
                 w.setEnabled(sw.enabled)
         self.switch_card.setVisible(bool(switches))
+
+    def _group_switches(self, groups):
+        """1.57.128: every box into the grid of its group, in the model's order; a heading above each named group.
+        Boxes the model does not name now rest (hidden) in the last grid."""
+        self._switch_groups = list(groups)
+        items = self.switch_items
+        for _head, grid in self.switch_grids:
+            for it in items:
+                grid.removeWidget(it)
+        names = list(dict.fromkeys(groups)) or [""]
+        while len(self.switch_grids) < len(names):
+            head = _label("", "sub")
+            grid = TileGrid(min_width=SWITCH_W, columns=6, spacing=18, stretch=bool(len(names) == 1))
+            self.switch_box.addWidget(head)
+            self.switch_box.addLayout(grid)
+            self.switch_grids.append((head, grid))
+        for i, (head, grid) in enumerate(self.switch_grids):
+            name = names[i] if i < len(names) else ""
+            grid.stretch = len(names) == 1             # one group: rows evened out (3 × 3); more: the same columns
+            _set(head, name.upper())
+            if head.isHidden() == bool(name):
+                head.setVisible(bool(name))
+        for i, it in enumerate(items):
+            at = names.index(groups[i]) if i < len(groups) else len(names) - 1
+            self.switch_grids[at][1].addWidget(it)
 
     def _op_clicked(self, op):
         if op is None or not op.action:
@@ -1019,7 +1051,8 @@ def make_control(kind, key, post, switch=False, slot=None):
     extra = None
     if kind == "check" and switch:
         from .qt_overlay import SwitchButton
-        w = WrapCheck(SwitchButton(), right=True)        # 1.57.89: a row – the name left, the switch right
+        # 1.57.89: a row – the name left, the switch right; 1.57.128 ``switch="left"``: the switch before its name
+        w = WrapCheck(SwitchButton(), right=switch != "left")
         w.clicked.connect(lambda checked: post("act", (key, checked)))
     elif kind == "check":
         w = WrapCheck()                           # its text wraps in a narrow window (QCheckBox's does not)
@@ -1203,7 +1236,7 @@ def show_control(kind, w, extra, st):
             if pil is None:
                 w.setText(st.get("text", ""))
             else:
-                w.setPixmap(pixmap_from_pil(pil, pil.height, w.devicePixelRatioF()))
+                w.setPixmap(pixmap_from_pil(pil, getattr(w, "_px", 0) or pil.height, w.devicePixelRatioF()))
     elif kind == "combo":
         if w.isEditable() != bool(st.get("editable")):
             w.setEditable(bool(st.get("editable")))
@@ -2367,7 +2400,12 @@ class AutoPage(QWidget, _Arranged):
             return
         if n.get("fold") and not isinstance(lay, (QHBoxLayout, FlowRow)):
             lay = make_fold(n["fold"], lay)               # 1.38.13: a long explanation shut behind "Erklärung"
-        w, extra = make_control(kind, key, self._post, slot=n.get("slot") if kind == "combo" else None)
+        w, extra = make_control(kind, key, self._post, slot=n.get("slot") if kind == "combo" else None,
+                                switch="left" if n.get("switch") else False)
+        if kind == "image" and n.get("px"):               # 1.57.128: a small symbol in a row (the timers' perks)
+            w.setMinimumSize(0, 0)
+            w._px = int(n["px"])
+            on_zoom(w, lambda z, w=w, px=n["px"]: w.setFixedSize(round(px * z), round(px * z)))
         if kind == "combo" and n.get("px"):               # 1.51: as wide as the model says, whatever its longest
             w.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)     # entry (the list shows all
             w.view().setTextElideMode(Qt.ElideNone)                                     # of it: view at its own width)

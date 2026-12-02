@@ -47,6 +47,15 @@ class Switch:
     enabled: bool = True
     level: str = ""                           # 1.24: ok | warn | err | off – "" = nothing to say (switch_state)
     state: str = ""                           # 1.24: the words under the box ("OBS nicht erreichbar")
+    group: str = ""                           # 1.57.128: the heading it stands under (SWITCH_GROUPS), "" = none
+
+
+# 1.57.128 (user picked draft E – "neun Schalter ohne Ordnung"): the card "Funktionen" in three groups
+SWITCH_GROUPS = (
+    (N_("Erkennung und Aufnahme"), ("detect", "rec", "notify")),
+    (N_("Im Spiel sichtbar"), ("sysinfo", "today", "media", "inputs", "timers", "duel")),
+    (N_("Verbindungen"), ("conn", "discord", "spotify", "youtube")),
+)
 
 
 @dataclass
@@ -390,7 +399,11 @@ def switches(app, is_win: bool = True) -> list:
         out.append(Switch("spotify", _("Spotify „Als nächstes“"), bool(st.get("spotify_on", False))))
     if st.get("youtube_client_id"):
         out.append(Switch("youtube", _("YouTube-Upload"), bool(st.get("youtube_on", False))))
+    order = {k: (g, i) for g, (_name, keys) in enumerate(SWITCH_GROUPS) for i, k in enumerate(keys)}
+    names = {k: name for name, keys in SWITCH_GROUPS for k in keys}
+    out.sort(key=lambda sw: order.get(sw.key, (len(SWITCH_GROUPS), 0)))     # 1.57.128: group by group
     for sw in out:                                             # 1.24: does it work now – and if not, why
+        sw.group = _(names[sw.key]) if sw.key in names else ""
         sw.level, sw.state = switch_state(app, sw.key, sw.on, is_win)
         if sw.on and not sw.state:                             # 1.24.7 (visual QA): every box says something –
             sw.state = _("an")                                 # no empty band, the row's boxes on one height

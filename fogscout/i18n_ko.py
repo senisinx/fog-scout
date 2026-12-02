@@ -6585,8 +6585,6 @@ T = {
         "언훅",
     "Unhook-Schutz (alle Survivor)":
         "언훅 보호 (모든 생존자)",
-    "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Ohne die drei Häkchen ganz unten liest der Timer nichts vom Bildschirm.":
-        "각 타이머는 자신의 단축키로 시작합니다(설정 → 단축키 → 타이머). 다시 누르면 처음부터 다시 시작합니다. 시간은 Dead by Daylight Wiki 기준 최고 티어 값입니다. 맨 아래의 세 체크 표시가 없으면 타이머는 화면에서 아무것도 읽지 않습니다.",
     "Chase starten/stoppen":
         "체이스 시작/정지",
     "Chase zurücksetzen":
@@ -6699,12 +6697,8 @@ T = {
         "점수판",
     "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
         "꺼짐 – 위의 스위치(또는 오버레이 목록의 '1v1')로 추격 시계를 켭니다.",
-    "Automatik und Hotkeys":
-        "자동과 단축키",
     "Chase-Uhr für 1v1 – Zeiten, Spielstand und Anzeigetafel im Spiel":
         "1v1용 추격 시계 – 시간, 점수, 게임 안의 점수판",
-    "Hotkeys ändern …":
-        "단축키 변경 …",
     "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
         "비워 두면 '나'와 '상대'. 이름은 최대 12자.",
     "Läuft: {name}":
@@ -6713,14 +6707,10 @@ T = {
         "이름, 점수, 단축키, 자동 정지는 왼쪽 내비게이션의 '1v1' 페이지에 있습니다.",
     "Platz und Grösse im Overlay …":
         "오버레이에서의 위치와 크기 …",
-    "keine Taste":
-        "키 없음",
     "Zeigt die 1v1-Anzeigetafel oben im Spielbild und schaltet die Chase-Uhr mit ihren Hotkeys ein.":
         "게임 화면 위쪽에 1v1 점수판을 표시하고 추격 시계와 단축키를 켭니다.",
     "Öffnet die Seite Overlay mit dem Element „1v1“ – dort stehen Platz, Grösse und Deckkraft.":
         "오버레이 페이지를 열고 '1v1' 요소를 고릅니다. 위치, 크기, 불투명도가 거기 있습니다.",
-    "Öffnet Einstellungen → Hotkeys, wo du die drei Chase-Tasten belegst.":
-        "설정 → 단축키를 엽니다. 추격 키 세 개를 거기서 지정합니다.",
     "Startet die Chase der markierten Seite oder stoppt sie – wie der Hotkey.":
         "표시된 쪽의 추격을 시작하거나 멈춥니다. 단축키와 같습니다.",
     "Gibt die Uhr an die andere Seite weiter; eine laufende Chase wird vorher gestoppt.":
@@ -6739,22 +6729,30 @@ T = {
         "카운트다운",
     "Timer-Karte im Spiel zeigen":
         "게임에 타이머 카드 표시",
-    "Einstellungen und Hotkeys":
-        "설정과 단축키",
-    "Timer einstellen …":
-        "타이머 설정 …",
-    "Was jeder der vier Timer zählt, der eigene Timer, Platz und Aussehen der Karte sowie das automatische Starten beim Abhängen und die Hook-Stufen stehen auf der Seite Overlay beim Element „Timer“.":
-        "네 타이머가 각각 무엇을 세는지, 직접 만든 타이머, 카드의 위치와 모양, 구출 시 자동 시작과 갈고리 단계는 오버레이 페이지의 '타이머' 요소에 있습니다.",
-    "nicht belegt":
-        "지정 안 됨",
     "Aus – der Schalter oben (oder „Timer“ in der Overlay-Liste) schaltet die Timer ein.":
         "꺼짐 – 위의 스위치(또는 오버레이 목록의 '타이머')로 타이머를 켭니다.",
     "Zeigt die Timer-Karte im Spiel und schaltet die Timer-Hotkeys ein.":
         "게임에 타이머 카드를 표시하고 타이머 단축키를 켭니다.",
-    "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stellst du ein, was jeder Timer zählt.":
-        "오버레이 페이지를 열고 '타이머' 요소를 고릅니다. 각 타이머가 무엇을 셀지 거기서 정합니다.",
     "Startet diesen Timer (neu) – wie sein Hotkey.":
         "이 타이머를 (다시) 시작합니다. 단축키와 같습니다.",
     "Setzt alle Timer zurück – wie der Hotkey.":
         "모든 타이머를 초기화합니다. 단축키와 같습니다.",
+    "Tasten":
+        "키",
+    "Automatik":
+        "자동",
+    "Erkennung und Aufnahme":
+        "인식과 녹화",
+    "Im Spiel sichtbar":
+        "게임에서 보임",
+    "Jeder Timer startet mit seinem Knopf oder seiner Taste, ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki.":
+        "각 타이머는 자기 버튼이나 키로 시작하며, 다시 누르면 처음부터 시작합니다. 시간은 Dead by Daylight Wiki의 최고 단계 기준입니다.",
+    "Platz, Grösse, Deckkraft, Aussehen und die dunkle Fläche der Karte stehen auf der Seite Overlay beim Element „Timer“.":
+        "카드의 위치, 크기, 불투명도, 모양, 어두운 배경은 오버레이 페이지의 '타이머' 요소에 있습니다.",
+    "Was jeder Timer zählt, die Tasten, der Ton und das automatische Starten stehen auf der Seite „Timer“ links in der Navigation.":
+        "각 타이머가 무엇을 세는지, 키, 소리, 자동 시작은 왼쪽 내비게이션의 '타이머' 페이지에 있습니다.",
+    "Platz und Aussehen im Overlay …":
+        "오버레이에서의 위치와 모양 …",
+    "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stehen Platz, Grösse, Deckkraft und Aussehen der Karte.":
+        "오버레이 페이지를 열고 '타이머' 요소를 고릅니다. 카드의 위치, 크기, 불투명도, 모양이 거기 있습니다.",
 }

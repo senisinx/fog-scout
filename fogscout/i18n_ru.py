@@ -6585,8 +6585,6 @@ T = {
         "СНЯТИЕ",
     "Unhook-Schutz (alle Survivor)":
         "Защита после снятия с крюка (все выжившие)",
-    "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Ohne die drei Häkchen ganz unten liest der Timer nichts vom Bildschirm.":
-        "Каждый таймер запускается своей горячей клавишей (Настройки → Горячие клавиши → Таймеры), повторное нажатие запускает его заново. Время взято для высшего уровня по Dead by Daylight Wiki. Без трёх галочек в самом низу таймер ничего не читает с экрана.",
     "Chase starten/stoppen":
         "Запустить/остановить погоню",
     "Chase zurücksetzen":
@@ -6699,12 +6697,8 @@ T = {
         "Табло",
     "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
         "Выключено – переключатель выше (или «1v1» в списке оверлея) включает часы погони.",
-    "Automatik und Hotkeys":
-        "Автоматика и горячие клавиши",
     "Chase-Uhr für 1v1 – Zeiten, Spielstand und Anzeigetafel im Spiel":
         "Часы погони для 1v1 – время, счёт и табло в игре",
-    "Hotkeys ändern …":
-        "Изменить горячие клавиши …",
     "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
         "Пусто = «Я» и «СОПЕРНИК». Не более 12 символов в имени.",
     "Läuft: {name}":
@@ -6713,14 +6707,10 @@ T = {
         "Имена, счёт, горячие клавиши и автоматическая остановка – на странице «1v1» слева в навигации.",
     "Platz und Grösse im Overlay …":
         "Место и размер в оверлее …",
-    "keine Taste":
-        "нет клавиши",
     "Zeigt die 1v1-Anzeigetafel oben im Spielbild und schaltet die Chase-Uhr mit ihren Hotkeys ein.":
         "Показывает табло 1v1 вверху игрового экрана и включает часы погони с их горячими клавишами.",
     "Öffnet die Seite Overlay mit dem Element „1v1“ – dort stehen Platz, Grösse und Deckkraft.":
         "Открывает страницу «Оверлей» с элементом «1v1» – там место, размер и непрозрачность.",
-    "Öffnet Einstellungen → Hotkeys, wo du die drei Chase-Tasten belegst.":
-        "Открывает Настройки → Горячие клавиши, где назначаются три клавиши погони.",
     "Startet die Chase der markierten Seite oder stoppt sie – wie der Hotkey.":
         "Запускает погоню отмеченной стороны или останавливает её – как горячая клавиша.",
     "Gibt die Uhr an die andere Seite weiter; eine laufende Chase wird vorher gestoppt.":
@@ -6739,22 +6729,30 @@ T = {
         "Обратные отсчёты",
     "Timer-Karte im Spiel zeigen":
         "Показывать карточку таймеров в игре",
-    "Einstellungen und Hotkeys":
-        "Настройки и горячие клавиши",
-    "Timer einstellen …":
-        "Настроить таймеры …",
-    "Was jeder der vier Timer zählt, der eigene Timer, Platz und Aussehen der Karte sowie das automatische Starten beim Abhängen und die Hook-Stufen stehen auf der Seite Overlay beim Element „Timer“.":
-        "Что считает каждый из четырёх таймеров, свой таймер, место и вид карточки, автозапуск при снятии с крюка и стадии крюка – на странице «Оверлей» у элемента «Таймеры».",
-    "nicht belegt":
-        "не назначен",
     "Aus – der Schalter oben (oder „Timer“ in der Overlay-Liste) schaltet die Timer ein.":
         "Выключено – переключатель выше (или «Таймеры» в списке оверлея) включает таймеры.",
     "Zeigt die Timer-Karte im Spiel und schaltet die Timer-Hotkeys ein.":
         "Показывает карточку таймеров в игре и включает горячие клавиши таймеров.",
-    "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stellst du ein, was jeder Timer zählt.":
-        "Открывает страницу «Оверлей» с элементом «Таймеры» – там задаётся, что считает каждый таймер.",
     "Startet diesen Timer (neu) – wie sein Hotkey.":
         "Запускает этот таймер (заново) – как его горячая клавиша.",
     "Setzt alle Timer zurück – wie der Hotkey.":
         "Сбрасывает все таймеры – как горячая клавиша.",
+    "Tasten":
+        "Клавиши",
+    "Automatik":
+        "Автоматика",
+    "Erkennung und Aufnahme":
+        "Распознавание и запись",
+    "Im Spiel sichtbar":
+        "Видно в игре",
+    "Jeder Timer startet mit seinem Knopf oder seiner Taste, ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki.":
+        "Каждый таймер запускается своей кнопкой или клавишей; повторное нажатие запускает его заново. Время – для высшего уровня по данным Dead by Daylight Wiki.",
+    "Platz, Grösse, Deckkraft, Aussehen und die dunkle Fläche der Karte stehen auf der Seite Overlay beim Element „Timer“.":
+        "Место, размер, непрозрачность, вид и тёмная подложка карточки – на странице «Оверлей», элемент «Таймеры».",
+    "Was jeder Timer zählt, die Tasten, der Ton und das automatische Starten stehen auf der Seite „Timer“ links in der Navigation.":
+        "Что считает каждый таймер, клавиши, звук и автоматический запуск – на странице «Таймеры» слева в навигации.",
+    "Platz und Aussehen im Overlay …":
+        "Место и вид в оверлее …",
+    "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stehen Platz, Grösse, Deckkraft und Aussehen der Karte.":
+        "Открывает страницу «Оверлей» с элементом «Таймеры» – там место, размер, непрозрачность и вид карточки.",
 }

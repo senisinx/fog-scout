@@ -48,6 +48,12 @@ def _icon(name: str, size: int):
         return None
 
 
+@lru_cache(maxsize=16)
+def _page_icon(name: str):
+    """The symbol beside a slot on the page "Timer" (one object per file: the page compares by identity)."""
+    return _icon(name, 64) if name else None
+
+
 def card_size(rows, width: int) -> tuple:
     """(w, h) of the card – one fixed row height per row, never from the values (it never breathes)."""
     w = max(80, int(width))
@@ -477,16 +483,31 @@ class TimersCard:
         self._tick_overlay(reschedule=False)
 
     # ---- 1.57.126 (user: "links als eigener Registereintrag"): the page "1v1" of the navigation
+    def _hk_rows(self, parent, keys) -> None:
+        """1.57.128 (draft A): one row per hotkey – what it does and the button that records its key in place."""
+        from .appconst import HOTKEY_LABELS
+        labels = dict(HOTKEY_LABELS)
+        for k in keys:
+            row = ui.Frame(parent)
+            row.pack(fill="x", pady=(2, 0))
+            name = ui.Label(row, text=_(labels[k]))
+            name._dbdms_px = 190
+            name.pack(side="left")
+            self._hk_button(row, k).pack(side="left", padx=6)
+        ui.Label(parent, textvariable=self._hk_status_var(), style="Dim.TLabel", wraplength=540).pack(
+            anchor="w", pady=(4, 0))
+
     def _tab_duel(self):
         """The 1v1 page: the element's switch, the clock as text with its three buttons (the same as the hotkeys),
-        the two names, the stop on a down and the hotkeys' keys. Built after the overlay page (its variables)."""
+        the two names, the stop on a down and the hotkeys – each recorded right here (1.57.128). Built after the
+        overlay page (its variables)."""
         outer, f = self._scroll_tab()
         o = self.settings["overlay"]
         board = ui.LabelFrame(f, text=_("Anzeigetafel"), padding=8)
         board.pack(fill="x")
-        self._reg("duel.on", ui.Checkbutton(board, text=_("1v1-Anzeigetafel im Spiel zeigen"),
-                                            variable=self.duel_on_var,
-                                            command=self._duel_on_changed)).pack(anchor="w")
+        self._reg("duel.on", ui.switch(ui.Checkbutton(board, text=_("1v1-Anzeigetafel im Spiel zeigen"),
+                                                      variable=self.duel_on_var,
+                                                      command=self._duel_on_changed))).pack(anchor="w")
         self.duel_live_var = ui.StringVar(value="")
         ui.Label(board, textvariable=self.duel_live_var, style="Big.TLabel", wraplength=540).pack(anchor="w",
                                                                                                  pady=(6, 0))
@@ -517,22 +538,23 @@ class TimersCard:
         ui.Label(who, text=_("Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name."), style="Dim.TLabel",
                  wraplength=540).pack(anchor="w", pady=(4, 0))
 
-        auto = ui.LabelFrame(f, text=_("Automatik und Hotkeys"), padding=8)
+        keys = ui.LabelFrame(f, text=_("Tasten"), padding=8)
+        keys.pack(fill="x", pady=(8, 0))
+        self._hk_rows(keys, ("chase_toggle", "chase_swap", "chase_reset"))
+
+        auto = ui.LabelFrame(f, text=_("Automatik"), padding=8)
         auto.pack(fill="x", pady=(8, 0))
         self.chase_stop_on_down_var = ui.BooleanVar(value=bool(o.get("chase_stop_on_down", False)))
-        self._reg("duel.stop_on_down", ui.Checkbutton(
+        self._reg("duel.stop_on_down", ui.switch(ui.Checkbutton(
             auto, text=_("Chase-Uhr bei einem Down automatisch stoppen"), variable=self.chase_stop_on_down_var,
-            command=self._chase_stop_on_down_changed)).pack(anchor="w")
-        self.duel_keys_var = ui.StringVar(value="")
-        ui.Label(auto, textvariable=self.duel_keys_var, wraplength=540).pack(anchor="w", pady=(6, 0))
-        ui.Button(auto, text=_("Hotkeys ändern …"), command=self._duel_open_hotkeys).pack(anchor="w", pady=(6, 0))
-        ui.Label(auto, text=_(
+            command=self._chase_stop_on_down_changed))).pack(anchor="w")
+        ui.folded(ui.Label(auto, text=_(
             "Eine Anzeigetafel oben im Bild: links deine Chase-Zeit, rechts die des Gegners, in der Mitte der "
             "Spielstand. „Chase starten/stoppen“ misst die markierte Seite, „Chase: andere Seite“ gibt die Uhr "
             "weiter, „Chase zurücksetzen“ setzt Zeiten und Spielstand auf null. Haben beide Seiten gejagt, bekommt "
             "die längere Chase den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = "
             "weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“)."),
-            style="Dim.TLabel", wraplength=540).pack(anchor="w", pady=(8, 0))
+            style="Dim.TLabel", wraplength=540)).pack(anchor="w", pady=(8, 0))
         self._duel_page_tick()
         return outer
 
@@ -556,13 +578,6 @@ class TimersCard:
             turn = _("Als Nächstes: {name}", name=side)
         if turn != self.duel_turn_var.get():
             self.duel_turn_var.set(turn)
-        from .appconst import HOTKEY_LABELS
-        labels = dict(HOTKEY_LABELS)
-        keys = self.settings["hotkeys"]
-        text = "   ·   ".join("{what}: {key}".format(what=_(labels[k]), key=keys.get(k) or _("keine Taste"))
-                              for k in ("chase_toggle", "chase_swap", "chase_reset"))
-        if text != self.duel_keys_var.get():
-            self.duel_keys_var.set(text)
 
     def _duel_open_overlay(self) -> None:
         """To the overlay page with the element "1v1" picked (its place, size and opacity)."""
@@ -570,76 +585,120 @@ class TimersCard:
         if getattr(self, "qt", None) is not None:
             self.qt.show_page("overlay")
 
-    def _duel_open_hotkeys(self) -> None:
-        if getattr(self, "qt", None) is not None:
-            self.qt.reveal("settings", "st.hotkeys")
-
     # ---- 1.57.127 (user picked "Timer-Einstellungen ebenfalls als eigene Seite links"): the page "Timer"
     def _tab_timers(self):
-        """The timers' page: the element's switch, each slot with what it counts, its time and a button that starts
-        it (the same as its hotkey), reset, the keys in use and the way to the settings on the overlay page (what
-        each slot counts, look, automation) – no control twice."""
+        """The timers' page. 1.57.128 (drafts A–C): everything about the timers but the card's place and look – the
+        switch, one row per slot (its symbol, what it counts, the time left, the button that starts it and the
+        button that records its hotkey), the own timer, reset, and the automation (sound, hook stages, start on an
+        unhook). The overlay's tab keeps place, look and the dark area – no control twice."""
         outer, f = self._scroll_tab()
-        card = ui.LabelFrame(f, text=_("Countdowns"), padding=8)
-        card.pack(fill="x")
-        self._reg("timers.on", ui.Checkbutton(card, text=_("Timer-Karte im Spiel zeigen"), variable=self.timers_on_var,
-                                              command=self._timers_on_changed)).pack(anchor="w")
-        self.timer_live_vars = []
+        o = self.settings["overlay"]
         from .appconst import HOTKEY_LABELS
         starts = dict(HOTKEY_LABELS)                       # "Timer 1 starten" … – the hotkeys' own names
-        for i in range(timers.SLOTS):
+        card = ui.LabelFrame(f, text=_("Countdowns"), padding=8)
+        card.pack(fill="x")
+        self._reg("timers.on", ui.switch(ui.Checkbutton(card, text=_("Timer-Karte im Spiel zeigen"),
+                                                        variable=self.timers_on_var,
+                                                        command=self._timers_on_changed))).pack(anchor="w")
+        self.timers_state_var = ui.StringVar(value="")
+        ui.Label(card, textvariable=self.timers_state_var, style="Dim.TLabel", wraplength=540).pack(anchor="w")
+        names = dict(timers.choices())
+        self.timer_slot_vars, self.timer_live_vars, self.timer_icons = [], [], []
+        for i, sid in enumerate(timers.slots(o)):
             row = ui.Frame(card)
             row.pack(fill="x", pady=(6 if i == 0 else 2, 0))
+            icon = ui.Label(row, text="")
+            icon._dbdms_pil, icon._dbdms_px = None, 28
+            icon.pack(side="left")
+            self.timer_icons.append(icon)
+            var = ui.StringVar(value=_(names.get(sid, names[""])))
+            self.timer_slot_vars.append(var)
+            cb = ui.Combobox(row, textvariable=var, state="readonly", width=38,
+                             values=[_(t) for _k, t in timers.choices()])
+            cb._dbdms_px, cb._dbdms_name = 250, _("Timer {n}", n=i + 1)
+            cb.pack(side="left", padx=6)
+            cb.bind("<<ComboboxSelected>>", lambda e, n=i: self._timers_slot_changed(n))
+            live = ui.StringVar(value="")
+            self.timer_live_vars.append(live)
+            lab = ui.Label(row, textvariable=live)
+            lab._dbdms_px = 56
+            lab.pack(side="left")
             ui.Button(row, text=_(starts[f"timer_{i + 1}"]), command=lambda n=i: self.timer_start(n)).pack(
-                side="left")
-            var = ui.StringVar(value="")
-            self.timer_live_vars.append(var)
-            ui.Label(row, textvariable=var).pack(side="left", padx=8)
-        ui.Button(card, text=_("Timer zurücksetzen"), command=self.timer_clear).pack(anchor="w", pady=(6, 0))
-        self.timers_state_var = ui.StringVar(value="")
-        ui.Label(card, textvariable=self.timers_state_var, style="Dim.TLabel", wraplength=540).pack(anchor="w",
-                                                                                                    pady=(4, 0))
-        more = ui.LabelFrame(f, text=_("Einstellungen und Hotkeys"), padding=8)
+                side="left", padx=6)
+            self._hk_button(row, f"timer_{i + 1}").pack(side="left")
+        orow = ui.Frame(card)
+        orow.pack(fill="x", pady=(6, 0))
+        ui.Label(orow, text=_("Eigener Timer")).pack(side="left")
+        self.timer_own_name_var = ui.StringVar(value=str(o.get("timer_own_name", "")))
+        self.timer_own_name_var.trace_add("write", lambda *a: self._timers_own_changed())
+        self._reg("timers.own_name", ui.Entry(orow, textvariable=self.timer_own_name_var, width=10)).pack(
+            side="left", padx=6)
+        ui.Label(orow, text=_("Sekunden")).pack(side="left")
+        self.timer_own_s_var = ui.StringVar(value=str(timers.own_seconds(o)))
+        self.timer_own_s_var.trace_add("write", lambda *a: self._timers_own_changed())
+        self._reg("timers.own_s", ui.Entry(orow, textvariable=self.timer_own_s_var, width=6)).pack(side="left",
+                                                                                                 padx=6)
+        rrow = ui.Frame(card)
+        rrow.pack(fill="x", pady=(6, 0))
+        ui.Button(rrow, text=_("Timer zurücksetzen"), command=self.timer_clear).pack(side="left")
+        self._hk_button(rrow, "timer_clear").pack(side="left", padx=6)
+        ui.Label(card, textvariable=self._hk_status_var(), style="Dim.TLabel", wraplength=540).pack(
+            anchor="w", pady=(4, 0))
+        ui.Label(card, text=_(
+            "Jeder Timer startet mit seinem Knopf oder seiner Taste, ein zweiter Druck startet ihn neu. Die Zeiten "
+            "sind die der höchsten Stufe laut Dead by Daylight Wiki."),
+            style="Dim.TLabel", wraplength=540).pack(anchor="w")
+
+        auto = ui.LabelFrame(f, text=_("Automatik"), padding=8)
+        auto.pack(fill="x", pady=(8, 0))
+        self.timers_sound_var = ui.BooleanVar(value=bool(o.get("timers_sound", True)))
+        self._reg("timers.sound", ui.switch(ui.Checkbutton(
+            auto, text=_("Ton, wenn ein Timer abgelaufen ist"), variable=self.timers_sound_var,
+            command=self._timers_sound_changed))).pack(anchor="w")
+        # 1.57.121: two check marks that use the survivors' states read from DBD's list (hookstate.py)
+        self.timers_auto_unhook_var = ui.BooleanVar(value=bool(o.get("timers_auto_unhook", False)))
+        self._reg("timers.auto_unhook", ui.switch(ui.Checkbutton(
+            auto, text=_("Unhook-Timer beim Abhängen automatisch starten"), variable=self.timers_auto_unhook_var,
+            command=self._timers_auto_unhook_changed))).pack(anchor="w", pady=(2, 0))
+        self.hook_row_var = ui.BooleanVar(value=bool(o.get("hook_row", False)))
+        self._reg("timers.hook_row", ui.switch(ui.Checkbutton(
+            auto, text=_("Hook-Stufen der Survivor in der Karte (als Killer)"), variable=self.hook_row_var,
+            command=self._hook_row_changed))).pack(anchor="w", pady=(2, 0))
+        ui.Label(auto, text=_(
+            "Dafür liest Fog Scout während der Runde DBDs Survivor-Liste links im Bild: nur Bildschirmpixel dieser "
+            "Liste (Symbole und Striche, keine Namen), nichts aus dem Spiel selbst. Ein Wechsel zählt nach zwei "
+            "gleichen Blicken, also nach etwa einer Sekunde. Gilt für DBDs übliche HUD-Grösse."),
+            style="Dim.TLabel", wraplength=540).pack(anchor="w", pady=(4, 0))
+
+        more = ui.LabelFrame(f, text=_("Karte im Spiel"), padding=8)
         more.pack(fill="x", pady=(8, 0))
-        self.timers_keys_var = ui.StringVar(value="")
-        ui.Label(more, textvariable=self.timers_keys_var, wraplength=540).pack(anchor="w")
-        row = ui.Frame(more)
-        row.pack(fill="x", pady=(6, 0))
-        ui.Button(row, text=_("Timer einstellen …"), command=self._timers_open_overlay).pack(side="left")
-        ui.Button(row, text=_("Hotkeys ändern …"), command=self._duel_open_hotkeys).pack(side="left", padx=6)
+        ui.Button(more, text=_("Platz und Aussehen im Overlay …"), command=self._timers_open_overlay).pack(
+            anchor="w")
         ui.Label(more, text=_(
-            "Was jeder der vier Timer zählt, der eigene Timer, Platz und Aussehen der Karte sowie das automatische "
-            "Starten beim Abhängen und die Hook-Stufen stehen auf der Seite Overlay beim Element „Timer“."),
-            style="Dim.TLabel", wraplength=540).pack(anchor="w", pady=(6, 0))
+            "Platz, Grösse, Deckkraft, Aussehen und die dunkle Fläche der Karte stehen auf der Seite Overlay beim "
+            "Element „Timer“."), style="Dim.TLabel", wraplength=540).pack(anchor="w", pady=(4, 0))
         self._timers_page_tick()
         return outer
 
     def _timers_page_tick(self) -> None:
-        """The page's lines (set only when they changed; the overlay tick calls it four times a second)."""
+        """The page's rows (set only when they changed; the overlay tick calls it four times a second): each slot's
+        symbol and the time left, "–" while it rests."""
         if not hasattr(self, "timer_live_vars"):
             return
         o = self.settings["overlay"]
         now = time.time()
         for i, sid in enumerate(timers.slots(o)):
-            if not sid:
-                text = _("nicht belegt")
-            else:
-                name = timers.own_name(o) if sid == timers.OWN else _(timers.LABELS[sid][1])
-                left = self._timer_board.left(i, now)
-                text = name if left is None else "{name}  ·  {time}".format(name=name, time=timers.clock(left))
+            left = self._timer_board.left(i, now) if sid else None
+            text = "–" if left is None else timers.clock(left)
             if text != self.timer_live_vars[i].get():
                 self.timer_live_vars[i].set(text)
+            pic = _page_icon(timers.ICONS.get(sid, ""))
+            if pic is not self.timer_icons[i]._dbdms_pil:
+                self.timer_icons[i]._dbdms_pil = pic
         state = "" if self._timers_on() else _(
             "Aus – der Schalter oben (oder „Timer“ in der Overlay-Liste) schaltet die Timer ein.")
         if state != self.timers_state_var.get():
             self.timers_state_var.set(state)
-        from .appconst import HOTKEY_LABELS
-        labels = dict(HOTKEY_LABELS)
-        keys = self.settings["hotkeys"]
-        text = "   ·   ".join("{what}: {key}".format(what=_(labels[k]), key=keys.get(k) or _("keine Taste"))
-                              for k in ("timer_1", "timer_2", "timer_3", "timer_4", "timer_clear"))
-        if text != self.timers_keys_var.get():
-            self.timers_keys_var.set(text)
 
     def _timers_open_overlay(self) -> None:
         """To the overlay page with the element "Timer" picked."""

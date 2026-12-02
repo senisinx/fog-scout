@@ -6585,8 +6585,6 @@ T = {
         "解救",
     "Unhook-Schutz (alle Survivor)":
         "解救保护（所有幸存者）",
-    "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Ohne die drei Häkchen ganz unten liest der Timer nichts vom Bildschirm.":
-        "每个计时器用自己的热键启动（设置 → 热键 → 计时器），再按一次会重新开始。时长为 Dead by Daylight Wiki 中最高等级的数值。不勾选最下面的三个选项时，计时器不会从屏幕读取任何内容。",
     "Chase starten/stoppen":
         "开始/停止追逐计时",
     "Chase zurücksetzen":
@@ -6699,12 +6697,8 @@ T = {
         "记分牌",
     "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
         "已关闭——上方的开关（或叠加层列表中的“1v1”）可开启追逐计时。",
-    "Automatik und Hotkeys":
-        "自动与热键",
     "Chase-Uhr für 1v1 – Zeiten, Spielstand und Anzeigetafel im Spiel":
         "1v1 追逐计时——时间、比分和游戏中的记分牌",
-    "Hotkeys ändern …":
-        "更改热键 …",
     "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
         "留空 = “我”和“对手”。每个名字最多 12 个字符。",
     "Läuft: {name}":
@@ -6713,14 +6707,10 @@ T = {
         "名字、比分、热键和自动停止都在左侧导航的“1v1”页面。",
     "Platz und Grösse im Overlay …":
         "叠加层中的位置和大小 …",
-    "keine Taste":
-        "未设置按键",
     "Zeigt die 1v1-Anzeigetafel oben im Spielbild und schaltet die Chase-Uhr mit ihren Hotkeys ein.":
         "在游戏画面顶部显示 1v1 记分牌，并启用追逐计时及其热键。",
     "Öffnet die Seite Overlay mit dem Element „1v1“ – dort stehen Platz, Grösse und Deckkraft.":
         "打开叠加层页面并选中“1v1”元素——位置、大小和不透明度在那里设置。",
-    "Öffnet Einstellungen → Hotkeys, wo du die drei Chase-Tasten belegst.":
-        "打开 设置 → 热键，在那里设置三个追逐按键。",
     "Startet die Chase der markierten Seite oder stoppt sie – wie der Hotkey.":
         "开始或停止被标记一方的追逐——与热键相同。",
     "Gibt die Uhr an die andere Seite weiter; eine laufende Chase wird vorher gestoppt.":
@@ -6739,22 +6729,30 @@ T = {
         "倒计时",
     "Timer-Karte im Spiel zeigen":
         "在游戏中显示计时器卡片",
-    "Einstellungen und Hotkeys":
-        "设置与热键",
-    "Timer einstellen …":
-        "设置计时器 …",
-    "Was jeder der vier Timer zählt, der eigene Timer, Platz und Aussehen der Karte sowie das automatische Starten beim Abhängen und die Hook-Stufen stehen auf der Seite Overlay beim Element „Timer“.":
-        "四个计时器各自计什么、自定义计时器、卡片的位置和外观，以及被救下时自动开始和挂钩阶段，都在叠加层页面的“计时器”元素里。",
-    "nicht belegt":
-        "未设置",
     "Aus – der Schalter oben (oder „Timer“ in der Overlay-Liste) schaltet die Timer ein.":
         "已关闭——上方的开关（或叠加层列表中的“计时器”）可开启计时器。",
     "Zeigt die Timer-Karte im Spiel und schaltet die Timer-Hotkeys ein.":
         "在游戏中显示计时器卡片，并启用计时器热键。",
-    "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stellst du ein, was jeder Timer zählt.":
-        "打开叠加层页面并选中“计时器”元素——在那里设置每个计时器计什么。",
     "Startet diesen Timer (neu) – wie sein Hotkey.":
         "（重新）开始这个计时器——与它的热键相同。",
     "Setzt alle Timer zurück – wie der Hotkey.":
         "重置所有计时器——与热键相同。",
+    "Tasten":
+        "按键",
+    "Automatik":
+        "自动",
+    "Erkennung und Aufnahme":
+        "识别与录制",
+    "Im Spiel sichtbar":
+        "游戏中可见",
+    "Jeder Timer startet mit seinem Knopf oder seiner Taste, ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki.":
+        "每个计时器用自己的按钮或按键启动，再按一次会重新开始。时间取自 Dead by Daylight Wiki 的最高等级。",
+    "Platz, Grösse, Deckkraft, Aussehen und die dunkle Fläche der Karte stehen auf der Seite Overlay beim Element „Timer“.":
+        "卡片的位置、大小、不透明度、外观和深色底在叠加层页面的“计时器”元素中设置。",
+    "Was jeder Timer zählt, die Tasten, der Ton und das automatische Starten stehen auf der Seite „Timer“ links in der Navigation.":
+        "每个计时器计什么、按键、提示音和自动启动都在左侧导航的“计时器”页面。",
+    "Platz und Aussehen im Overlay …":
+        "叠加层中的位置和外观 …",
+    "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stehen Platz, Grösse, Deckkraft und Aussehen der Karte.":
+        "打开叠加层页面并选中“计时器”元素——卡片的位置、大小、不透明度和外观在那里设置。",
 }

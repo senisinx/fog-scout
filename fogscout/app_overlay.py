@@ -419,38 +419,12 @@ class OverlayTab:
         return outer
 
     def _timers_box_ui(self, f, o):
-        """1.57.116: the tab "Timer" – what each of the four hotkeys counts down, the own timer, where the card
-        stands, its look, the dark area and the sound."""
-        from . import timers
+        """1.57.116: the tab "Timer" – where the card stands, its look and the dark area (1.57.128: what each slot
+        counts, the own timer, the sound and the automation are on the page "Timer", TimersCard._tab_timers)."""
         from .appconst import CHART_LOOKS, TIMER_SPOTS
         tf = self._reg("ov.timers_f", ui.LabelFrame(f, text=_("Timer"), padding=8))
         tf.pack(fill="x", pady=(8, 0))
         self.timers_on_var = ui.BooleanVar(value=bool(o.get("show_timers", False)))   # switched in the list
-        names = dict(timers.choices())
-        self.timer_slot_vars = []
-        for i, sid in enumerate(timers.slots(o)):
-            slot = timers.SLOT_KEYS[i]
-            row = ui.Frame(tf)
-            row.pack(fill="x", pady=(4, 0))
-            self._reg(f"ov.timer_{slot}.label", ui.Label(row, text=_("Timer {n}", n=i + 1), width=12)).pack(side="left")
-            var = ui.StringVar(value=_(names.get(sid, names[""])))
-            self.timer_slot_vars.append(var)
-            cb = self._reg(f"ov.timer_{slot}", ui.Combobox(row, textvariable=var, state="readonly", width=38,
-                                                             values=[_(t) for _k, t in timers.choices()]))
-            cb.pack(side="left", padx=6)
-            cb.bind("<<ComboboxSelected>>", lambda e, n=i: self._timers_slot_changed(n))
-        orow = ui.Frame(tf)
-        orow.pack(fill="x", pady=(4, 0))
-        self._reg("ov.timer_own_name.label", ui.Label(orow, text=_("Eigener Timer"), width=12)).pack(side="left")
-        self.timer_own_name_var = ui.StringVar(value=str(o.get("timer_own_name", "")))
-        self.timer_own_name_var.trace_add("write", lambda *a: self._timers_own_changed())
-        self._reg("ov.timer_own_name", ui.Entry(orow, textvariable=self.timer_own_name_var, width=10)).pack(
-            side="left", padx=6)
-        self._reg("ov.timer_own_s.label", ui.Label(orow, text=_("Sekunden"))).pack(side="left")
-        self.timer_own_s_var = ui.StringVar(value=str(timers.own_seconds(o)))
-        self.timer_own_s_var.trace_add("write", lambda *a: self._timers_own_changed())
-        self._reg("ov.timer_own_s", ui.Entry(orow, textvariable=self.timer_own_s_var, width=6)).pack(side="left",
-                                                                                                   padx=6)
         pr = ui.Frame(tf)
         pr.pack(fill="x", pady=(4, 0))
         self._reg("ov.timers_pos.label", ui.Label(pr, text=_("Position"), width=12)).pack(side="left")
@@ -474,30 +448,9 @@ class OverlayTab:
                                                        variable=self.timers_backdrop_var,
                                                        command=self._timers_backdrop_changed)).pack(anchor="w",
                                                                                                     pady=(2, 0))
-        self.timers_sound_var = ui.BooleanVar(value=bool(o.get("timers_sound", True)))
-        self._reg("ov.timers_sound", ui.Checkbutton(tf, text=_("Ton, wenn ein Timer abgelaufen ist"),
-                                                    variable=self.timers_sound_var,
-                                                    command=self._timers_sound_changed)).pack(anchor="w", pady=(2, 0))
-        self._reg("ov.timers_hint", ui.Label(tf, text=_("Jeder Timer startet mit seinem Hotkey (Einstellungen → "
-                                                         "Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die "
-                                                         "Zeiten sind die der höchsten Stufe laut Dead by Daylight "
-                                                         "Wiki. Ohne die drei Häkchen ganz unten liest der Timer "
-                                                         "nichts vom Bildschirm."),
-                                             style="Dim.TLabel", wraplength=420)).pack(anchor="w")
-        # 1.57.121: three check marks that use the survivors' states read from DBD's list (hookstate.py)
-        self.hook_row_var = ui.BooleanVar(value=bool(o.get("hook_row", False)))
-        self._reg("ov.hook_row", ui.Checkbutton(tf, text=_("Hook-Stufen der Survivor in der Karte (als Killer)"),
-                                                variable=self.hook_row_var,
-                                                command=self._hook_row_changed)).pack(anchor="w", pady=(6, 0))
-        self.timers_auto_unhook_var = ui.BooleanVar(value=bool(o.get("timers_auto_unhook", False)))
-        self._reg("ov.timers_auto_unhook", ui.Checkbutton(
-            tf, text=_("Unhook-Timer beim Abhängen automatisch starten"), variable=self.timers_auto_unhook_var,
-            command=self._timers_auto_unhook_changed)).pack(anchor="w", pady=(2, 0))
-        self._reg("ov.hooks_hint", ui.Label(tf, text=_(
-            "Dafür liest Fog Scout während der Runde DBDs Survivor-Liste links im Bild: nur Bildschirmpixel dieser "
-            "Liste (Symbole und Striche, keine Namen), nichts aus dem Spiel selbst. Ein Wechsel zählt nach zwei "
-            "gleichen Blicken, also nach etwa einer Sekunde. Gilt für DBDs übliche HUD-Grösse."),
-            style="Dim.TLabel", wraplength=420)).pack(anchor="w")
+        self._reg("ov.timers_hint", ui.Label(tf, text=_(
+            "Was jeder Timer zählt, die Tasten, der Ton und das automatische Starten stehen auf der Seite „Timer“ "
+            "links in der Navigation."), style="Dim.TLabel", wraplength=420)).pack(anchor="w")
         self._duel_box_ui(f, o)                             # 1.57.125
 
     def _duel_box_ui(self, f, o):

@@ -2858,20 +2858,23 @@ def test_the_overview_offers_quick_switches_for_what_is_set_up():
     (Discord, Spotify, YouTube) only with a client id; the server switch waits while Windows asks for rights."""
     app = fake_app()
     sw = {s.key: s for s in overview.switches(app)}
-    assert list(sw) == ["detect", "notify", "conn", "sysinfo", "today", "media", "inputs", "timers", "duel"]
+    # 1.57.128: group by group – detection and recording, visible in the game, connections
+    assert list(sw) == ["detect", "notify", "sysinfo", "today", "media", "inputs", "timers", "duel", "conn"]
+    assert [s.group for s in sw.values()] == ["Erkennung und Aufnahme"] * 2 + ["Im Spiel sichtbar"] * 6 + ["Verbindungen"]
     assert not sw["timers"].on and not sw["duel"].on                         # 1.57.127: off by default
     assert sw["detect"].on and sw["notify"].on and not sw["conn"].on and not sw["sysinfo"].on
     assert sw["today"].on and sw["media"].on and not sw["inputs"].on and all(s.enabled for s in sw.values())
-    assert [s.label for s in sw.values()] == ["Automatische Erkennung", "Lobby-Meldung", "Spielserver anzeigen",
+    assert [s.label for s in sw.values()] == ["Automatische Erkennung", "Lobby-Meldung",
                                               "Systemwerte im Spiel", "„Heute“ im Spiel", "Musik im Spiel",
-                                              "Eingaben im Spiel", "Timer im Spiel", "1v1-Anzeigetafel"]
+                                              "Eingaben im Spiel", "Timer im Spiel", "1v1-Anzeigetafel",
+                                              "Spielserver anzeigen"]
     app.settings.update({"rec_folder": "D:\\Aufnahmen", "discord_client_id": "123", "spotify_client_id": "abc",
                          "youtube_client_id": "x.apps.googleusercontent.com", "sysinfo": "right", "youtube_on": True,
                          "overlay": {"show_today": False}})
     app._conn_busy = True
     sw = {s.key: s for s in overview.switches(app)}
-    assert list(sw) == ["detect", "rec", "notify", "conn", "sysinfo", "today", "media", "inputs", "timers", "duel",
-                        "discord", "spotify",
+    assert list(sw) == ["detect", "rec", "notify", "sysinfo", "today", "media", "inputs", "timers", "duel",
+                        "conn", "discord", "spotify",
                         "youtube"]
     assert not sw["rec"].on and not sw["conn"].enabled and sw["sysinfo"].on and not sw["today"].on
     assert not sw["discord"].on and not sw["spotify"].on and sw["youtube"].on
@@ -2897,8 +2900,12 @@ def test_the_overview_shows_the_quick_switches_and_posts_only_a_click(qapp, keep
     assert not page.switch_card.isHidden()
     shown = [w for w in page.switches if not w.isHidden()]
     assert [w.text() for w in shown] == ["Automatische Erkennung", "Aufnahmen mit OBS", "Lobby-Meldung",
-                                         "Spielserver anzeigen", "Systemwerte im Spiel", "„Heute“ im Spiel",
-                                         "Musik im Spiel", "Eingaben im Spiel", "Timer im Spiel", "1v1-Anzeigetafel"]
+                                         "Systemwerte im Spiel", "„Heute“ im Spiel",
+                                         "Musik im Spiel", "Eingaben im Spiel", "Timer im Spiel", "1v1-Anzeigetafel",
+                                         "Spielserver anzeigen"]
+    # 1.57.128: a heading per group, every box in the grid of its group
+    assert [h.text() for h, _g in page.switch_grids] == ["ERKENNUNG UND AUFNAHME", "IM SPIEL SICHTBAR", "VERBINDUNGEN"]
+    assert [g.count() for _h, g in page.switch_grids] == [3, 6, 1]
     assert shown[0].isChecked() and not shown[1].isChecked() and "OBS" in shown[1].toolTip()
     shown[1].click()
     assert posted.get_nowait() == ("switch", ("rec", True))
@@ -2907,11 +2914,12 @@ def test_the_overview_shows_the_quick_switches_and_posts_only_a_click(qapp, keep
     app.settings.update({"rec_on": True, "auto_detect": False, "show_connection": False})
     app._conn_busy = True
     win.show_model(overview.overview_model(app, now, is_win=True))
-    assert shown[1].isChecked() and not shown[0].isChecked() and not shown[3].isEnabled() and posted.empty()
+    assert shown[1].isChecked() and not shown[0].isChecked() and not shown[9].isEnabled() and posted.empty()
     app.settings.update({"rec_on": False, "rec_folder": ""})
     app._conn_busy = False
     win.show_model(overview.overview_model(app, now, is_win=True))
-    assert [w.text() for w in page.switches if not w.isHidden()][1] == "Lobby-Meldung" and shown[3].isEnabled()
+    assert [w.text() for w in page.switches if not w.isHidden()][1] == "Lobby-Meldung" and shown[8].isEnabled()
+    assert shown[8].text() == "Spielserver anzeigen" and [g.count() for _h, g in page.switch_grids] == [2, 6, 2]
     assert len(page.switches) == 10 and page.switches[9].isHidden()          # boxes by position: the last one rests
 
 

@@ -232,17 +232,10 @@ SPECS = {
                   ("check", "ov.chart_wait"), ("check", "ov.chart_bp"), ("check", "ov.chart_fps"),
                   ("check", "ov.chart_gpu"), ("check", "ov.chart_cpu"), ("hint", "ov.charts_hint"))),
               ("ov.timers_f", N_("Timer"), (                                                       # 1.57.116
-                  ("row", (("label", "ov.timer_slot0.label"), ("combo", "ov.timer_slot0"), ("stretch",))),
-                  ("row", (("label", "ov.timer_slot1.label"), ("combo", "ov.timer_slot1"), ("stretch",))),
-                  ("row", (("label", "ov.timer_slot2.label"), ("combo", "ov.timer_slot2"), ("stretch",))),
-                  ("row", (("label", "ov.timer_slot3.label"), ("combo", "ov.timer_slot3"), ("stretch",))),
-                  ("row", (("label", "ov.timer_own_name.label"), ("entry", "ov.timer_own_name"),
-                           ("label", "ov.timer_own_s.label"), ("entry", "ov.timer_own_s"), ("stretch",))),
+                  # 1.57.128: what each slot counts, sound and automation moved to the page "Timer"
                   ("row", (("label", "ov.timers_pos.label"), ("combo", "ov.timers_pos"), ("stretch",))),
                   ("row", (("label", "ov.timers_look.label"), ("combo", "ov.timers_look"), ("stretch",))),
-                  ("check", "ov.timers_backdrop"), ("check", "ov.timers_sound"), ("hint", "ov.timers_hint"),
-                  ("check", "ov.hook_row"), ("check", "ov.timers_auto_unhook"),                    # 1.57.121
-                  ("hint", "ov.hooks_hint"))),
+                  ("check", "ov.timers_backdrop"), ("hint", "ov.timers_hint"))),
               ("ov.duel_f", N_("1v1"), (                                                           # 1.57.125
                   ("row", (("label", "ov.duel_pos.label"), ("combo", "ov.duel_pos"), ("stretch",))),
                   ("hint", "ov.duel_hint"))),
