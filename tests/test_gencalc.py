@@ -122,7 +122,7 @@ def test_the_data_file_is_complete_and_sourced():
 def app_root(tmp_path):
     """The whole program offscreen (like tests/test_uimodel.py)."""
     if sys.platform == "win32":
-        pytest.skip("Linux: the Windows job tests the native parts; the app would touch the system there")
+        pytest.skip("whole app on Linux only (CI) - here it would touch the system; native parts: tests/test_windows.py")
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     for name in ("maps", "models", "maps.json"):

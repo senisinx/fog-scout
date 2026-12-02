@@ -3001,7 +3001,7 @@ def test_the_scene_follows_the_game_only_between_the_two_scenes_the_user_named(o
     assert r.cmds.get_nowait() == ("scene", "lobby")
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="Linux: the Windows job tests the native parts")
+@pytest.mark.skipif(sys.platform == "win32", reason="whole app on Linux only (CI); native parts: tests/test_windows.py")
 def test_the_app_tells_the_recorder_only_when_the_game_changes_between_lobby_and_match(tmp_path):
     """1.57.119: with the tick set and DBD there, the 250-ms tick sends "lobby", then "match" from the spawn on
     (held until the banner opened the round) and "lobby" again after the round – each once; nothing without the tick."""

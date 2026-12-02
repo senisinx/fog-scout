@@ -12,7 +12,7 @@ from fogscout import charts, layout, timers  # noqa: E402
 from fogscout.app_timers import card_size, draw, look_of, picture  # noqa: E402
 from fogscout.config import DEFAULTS  # noqa: E402
 
-WHOLE_APP = pytest.mark.skipif(sys.platform == "win32", reason="Linux: the Windows job tests the native parts")
+WHOLE_APP = pytest.mark.skipif(sys.platform == "win32", reason="whole app on Linux only (CI); native parts: tests/test_windows.py")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 

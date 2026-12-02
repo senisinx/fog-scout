@@ -6126,6 +6126,8 @@ T = {
         '标记片段：{done} / {total} …',
     'Marken-Clips werden abgebrochen …':
         '正在停止生成标记片段 …',
+    'Marken-Clips werden vorbereitet …':
+        '正在准备标记片段 …',
     'Marken-Clips fehlgeschlagen: {error}':
         '标记片段生成失败：{error}',
     'Marken-Clips: {made} gespeichert, {there} schon vorhanden, {failed} fehlgeschlagen.':

@@ -45,7 +45,7 @@ def test_the_app_writes_nothing_into_the_program_folder_when_it_has_a_data_folde
     """Settings, rounds, the style cache, the OBS overlay picture, diagnosis and own map pictures go to data_dir;
     the program folder (maps, models, maps.json) is only read."""
     if sys.platform == "win32":
-        pytest.skip("Linux: the Windows job tests the native parts; the app would touch the system there")
+        pytest.skip("whole app on Linux only (CI) - here it would touch the system; native parts: tests/test_windows.py")
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
     from fogscout import backups, catalog, history, mapimage, obsoverlay, official
     program = tmp_path / "program"

@@ -149,7 +149,7 @@ def test_the_context_menu_opens_the_note(page):
     assert ("map_preview", ("coal", 1)) in _posts(page)
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="Linux: the Windows job tests the native parts")
+@pytest.mark.skipif(sys.platform == "win32", reason="whole app on Linux only (CI); native parts: tests/test_windows.py")
 def test_the_program_keeps_the_note_and_shows_it_with_the_map(tmp_path):
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
     for name in ("maps", "models", "maps.json"):

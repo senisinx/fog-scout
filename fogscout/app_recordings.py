@@ -1433,6 +1433,15 @@ class RecordingsTab:
             return None
         return clip_round(c, self._rec_index(folder)[0])
 
+    def _clip_has_round(self, c) -> bool:
+        """1.57.136 (test on Windows: one of 23 clips named a round whose recording was deleted, and "Zur Runde
+        springen" then reset every filter for nothing): the recording of the clip's round is still in the index.
+        From the cached index (_rec_index) – no file is read again for a button."""
+        if c is None or not c.source:
+            return False
+        folder = self.recorder.folder()
+        return bool(folder) and c.source in self._rec_index(folder)[1]
+
     def _clip_buttons(self):
         state = "normal" if self._clip_selected() is not None else "disabled"
         for b in (self.clip_play_btn, self.clip_show_btn, self.clip_delete_btn):
@@ -1440,7 +1449,7 @@ class RecordingsTab:
         c = self._clip_selected()
         self.clip_edit_btn.configure(state="normal" if c is not None else "disabled")      # 1.12: stills too
         self.clip_yt_btn.configure(state="normal" if c is not None and self._clip_uploadable(c) else "disabled")
-        self.clip_round_btn.configure(state="normal" if c is not None and c.source else "disabled")    # 1.57.131
+        self.clip_round_btn.configure(state="normal" if self._clip_has_round(c) else "disabled")    # 1.57.131/136
         self._sel_buttons(self.clip_sel_row, self.clip_sel_hint, c is not None)
         self._montage_button(self.clip_montage_btn, len(self._clips_selected()))
         # 1.57.93: the preview beside the tiles too – a click on a tile plays the clip there at once; several
@@ -1464,7 +1473,7 @@ class RecordingsTab:
         c = self._clip_selected()
         items = [("play", _("Abspielen"), True), ("edit", _("Im Editor öffnen …"), True),   # a still: picture editor
                  ("explorer", _("Im Explorer zeigen"), True), ("copy", _("Datei kopieren (zum Einfügen)"), True),
-                 ("round", _("Zur Runde springen"), bool(c.source)), None]
+                 ("round", _("Zur Runde springen"), self._clip_has_round(c)), None]
         if c.yt:                                                                   # 1.10
             items += [("yt_link", _("YouTube-Link kopieren"), True), ("yt_open", _("Auf YouTube öffnen"), True), None]
         elif c.kind != "still":
@@ -1608,6 +1617,9 @@ class RecordingsTab:
         """1.8.60: from a clip to the recording of its round – sub-tab Runden, filters opened up if they hide it."""
         c = self._clip_selected()
         if c is None or not c.source:
+            return
+        if not self._clip_has_round(c):              # 1.57.136: say so before any filter changes, on the page
+            self._inform(_("Zur Runde springen"), _("Die Aufnahme dieser Runde gibt es nicht mehr."))
             return
         iid = repr(c.source)
         if not self.rec_table.exists(iid):
@@ -1934,7 +1946,8 @@ class RecordingsTab:
         cdir = obsrec.clips_dir(folder)
         cancel = self._mark_job = threading.Event()
         self.rec_marks_btn.configure(state="disabled")                     # 1.57.131: one job at a time
-        self.rec_job_var.set(_("Marken-Clips: {done} von {total} …", done=0, total=len(r.marks)))
+        # 1.57.136: no total yet – the clips are the marks' stretches (clipedit.mark_spans), which can be fewer
+        self.rec_job_var.set(_("Marken-Clips werden vorbereitet …"))
         if not self.rec_job_cancel_btn.winfo_manager():
             self.rec_job_cancel_btn.pack(side="left", padx=(8, 0))
 

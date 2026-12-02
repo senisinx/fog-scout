@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from fogscout import charts, layout  # noqa: E402
 from fogscout.config import DEFAULTS  # noqa: E402
 
-WHOLE_APP = pytest.mark.skipif(sys.platform == "win32", reason="Linux: the Windows job tests the native parts")
+WHOLE_APP = pytest.mark.skipif(sys.platform == "win32", reason="whole app on Linux only (CI); native parts: tests/test_windows.py")
 
 
 def test_the_picked_charts_are_known_in_catalogue_order_and_limited():
