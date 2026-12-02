@@ -4,7 +4,8 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
-- **Riproduzione senza crash alla chiusura 1.57.136** – Un lettore o editor chiuso ora aspetta che Windows abbia rilasciato il file prima di sparire; prima la riproduzione successiva poteva bloccarsi con un crash.
+- **Riproduzione senza crash alla chiusura 1.57.137** – Un lettore o editor chiuso ora aspetta che Windows abbia rilasciato il file prima di sparire; prima la riproduzione successiva poteva bloccarsi con un crash.
+- **Vai al round solo con la registrazione 1.57.136** – "Vai al round" è attivo per una clip solo finché la registrazione del suo round esiste e non reimposta più i filtri; "Salva i segni come clip singole" conta il numero reale di clip.
 - **Eventi di gioco nelle registrazioni 1.57.135** – Accanto a ogni registrazione di round ora ci sono uncini, sganci, atterramenti, morti/fughe e fine delle chase con il loro momento; l'editor li mostra come punti sulla timeline e come momenti.
 - **Risultato del round misurato in silenzio 1.57.134** – A fine round Fog Scout si ricorda chi è morto o fuggito secondo la lista dei sopravvissuti e lo confronta con la pagina statistiche nella diagnosi; verrà mostrato quando la misura dimostrerà che è giusto.
 - **Riconoscimento confrontato con la pagina statistiche 1.57.133** – In Impostazioni → Dati partita ora vedi quante volte Fog Scout ha riconosciuto correttamente mappa, ruolo e killer secondo la pagina statistiche.

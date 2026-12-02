@@ -4576,6 +4576,8 @@ EN = {
         'Mark clips: {done} of {total} …',
     'Marken-Clips werden abgebrochen …':
         'Stopping mark clips …',
+    'Marken-Clips werden vorbereitet …':
+        'Preparing mark clips …',
     'Marken-Clips fehlgeschlagen: {error}':
         'Mark clips failed: {error}',
     'Marken-Clips: {made} gespeichert, {there} schon vorhanden, {failed} fehlgeschlagen.':

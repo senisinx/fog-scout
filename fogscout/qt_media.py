@@ -194,7 +194,7 @@ class MediaView(QWidget):
         self.path = None
 
     def dispose(self):
-        """1.57.136: the view goes for good – the file is let go (``release``: stop and an empty source, queued), and
+        """1.57.137: the view goes for good – the file is let go (``release``: stop and an empty source, queued), and
         the view with its player is deleted only once the player says NoMedia, at most DISPOSE_WAIT_S later. Until
         then it hangs on no window (a closing window deleted its children with it) and Python keeps it (``_PARKED``).
         CI (windows (3.14), run 46971432105): ``probe`` deleted its view right after the queued stop/setSource and
@@ -364,7 +364,7 @@ def probe(path: str, wait_s: float = 8.0) -> dict:
             time.sleep(0.002)
     else:
         failed.append("keine Datei")
-    view.dispose()                          # 1.57.136: deleted once the player has let the file go
+    view.dispose()                          # 1.57.137: deleted once the player has let the file go
     app.processEvents()
     return {"ok": first is not None, "first_ms": None if first is None else round((first - t0) * 1000),
             "reason": (failed or [""])[0] if first is None else ""}

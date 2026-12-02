@@ -19,7 +19,7 @@ def _tool():
 @pytest.fixture
 def app_root(tmp_path):
     if sys.platform == "win32":
-        pytest.skip("Linux: the Windows job tests the native parts; the app would touch the system there")
+        pytest.skip("whole app on Linux only (CI) - here it would touch the system; native parts: tests/test_windows.py")
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
     for name in ("maps", "models", "maps.json"):
         os.symlink(os.path.join(ROOT, name), tmp_path / name)
@@ -102,3 +102,60 @@ def test_every_control_has_an_accessible_name(app_root):
         assert any(b.accessibleName() == "Karte: Ein – zum Ausschalten klicken" for b in switches)
     finally:
         app.quit()
+
+
+def _bench():
+    spec = importlib.util.spec_from_file_location("bench", os.path.join(ROOT, "tools", "bench.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _program(tmp_path):
+    """A small stand-in for the program folder: two folders and a file, as bench.SHARED names them."""
+    prog = tmp_path / "prog"
+    for name in ("maps", "models"):
+        (prog / name / "sub").mkdir(parents=True)
+        (prog / name / "sub" / "a.bin").write_bytes(b"x" * 10)
+    (prog / "maps.json").write_text("{}", encoding="utf-8")
+    return prog
+
+
+def test_the_throw_away_root_copies_where_no_link_is_allowed(tmp_path, monkeypatch):
+    """1.57.136 (test on Windows: WinError 1314 – a symlink needs admin rights or developer mode, and
+    tools/screenshots.py stopped before its first picture): without a link the parts are copied."""
+    bench = _bench()
+    prog = _program(tmp_path)
+
+    def refuse(*_a, **_k):
+        raise OSError(1314, "A required privilege is not held by the client")
+    monkeypatch.setattr(bench.os, "symlink", refuse)
+    root = tmp_path / "root"
+    root.mkdir()
+    for name in ("maps", "models", "maps.json"):
+        bench._share(str(prog / name), str(root / name))
+    assert (root / "maps" / "sub" / "a.bin").read_bytes() == b"x" * 10
+    assert (root / "models" / "sub" / "a.bin").is_file() and (root / "maps.json").read_text() == "{}"
+    assert not os.path.islink(root / "maps")
+    bench._drop(str(root))
+    assert not root.exists()
+    assert (prog / "maps" / "sub" / "a.bin").is_file()                  # the original stays
+
+
+def test_the_throw_away_root_drops_its_links_never_what_they_point_to(tmp_path):
+    """1.57.136: the root goes at exit – the links themselves first, so the removal never reaches the folder behind
+    them (the real program folder in a run of tools/bench.py or tools/screenshots.py)."""
+    bench = _bench()
+    prog = _program(tmp_path)
+    root = tmp_path / "root"
+    root.mkdir()
+    try:
+        os.symlink(prog / "maps", root / "maps", target_is_directory=True)
+        os.symlink(prog / "maps.json", root / "maps.json")
+    except OSError:
+        pytest.skip("no symlinks here (Windows without developer mode) – the copy path is tested above")
+    (root / "rounds.jsonl").write_text("", encoding="utf-8")
+    bench._drop(str(root))
+    assert not root.exists()
+    assert (prog / "maps" / "sub" / "a.bin").read_bytes() == b"x" * 10
+    assert (prog / "maps.json").is_file()

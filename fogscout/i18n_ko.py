@@ -6126,6 +6126,8 @@ T = {
         '마크 클립: {total}개 중 {done}개 …',
     'Marken-Clips werden abgebrochen …':
         '마크 클립을 중지하는 중 …',
+    'Marken-Clips werden vorbereitet …':
+        '마크 클립을 준비하는 중 …',
     'Marken-Clips fehlgeschlagen: {error}':
         '마크 클립 실패: {error}',
     'Marken-Clips: {made} gespeichert, {there} schon vorhanden, {failed} fehlgeschlagen.':

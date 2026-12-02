@@ -136,7 +136,7 @@ def test_rs_001_the_statistics_still_open_after_restoring_a_hostile_backup(tmp_p
     """The impact of RS-001 in the real program: after the restore, every page and every statistics tab renders
     without an error (before: OverflowError/ValueError on each render – the statistics stayed broken for good)."""
     if WIN:
-        pytest.skip("Linux: the Windows job tests the native parts; the app would touch the system there")
+        pytest.skip("whole app on Linux only (CI) - here it would touch the system; native parts: tests/test_windows.py")
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
     from test_robustness import _pump_app, _start
     root = tmp_path / "root"

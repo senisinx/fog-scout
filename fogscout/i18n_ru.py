@@ -6126,6 +6126,8 @@ T = {
         'Клипы по меткам: {done} из {total} …',
     'Marken-Clips werden abgebrochen …':
         'Остановка клипов по меткам …',
+    'Marken-Clips werden vorbereitet …':
+        'Подготовка клипов по меткам …',
     'Marken-Clips fehlgeschlagen: {error}':
         'Клипы по меткам не созданы: {error}',
     'Marken-Clips: {made} gespeichert, {there} schon vorhanden, {failed} fehlgeschlagen.':

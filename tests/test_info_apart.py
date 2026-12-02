@@ -15,7 +15,7 @@ from fogscout.mapimage import title_split  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # the whole program, like tests/test_uimodel.py: Linux only – on Windows it would touch the system (hosts file …)
-WHOLE_APP = pytest.mark.skipif(sys.platform == "win32", reason="Linux: the Windows job tests the native parts")
+WHOLE_APP = pytest.mark.skipif(sys.platform == "win32", reason="whole app on Linux only (CI); native parts: tests/test_windows.py")
 COAL = os.path.join(ROOT, "maps", "McMillan", "Coal Tower.webp")
 W, H = 3440, 1440
 INFO = {"timer": "3:27", "server": "Frankfurt", "ping": 31.0, "record": "Bilanz: Ø 2,8 Kills · 12 Runden",

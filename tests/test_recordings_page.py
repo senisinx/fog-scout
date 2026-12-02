@@ -107,7 +107,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 @pytest.fixture
 def app_root(tmp_path, monkeypatch):
     if sys.platform == "win32":
-        pytest.skip("Linux: the Windows job tests the native parts; the app would touch the system there")
+        pytest.skip("whole app on Linux only (CI) - here it would touch the system; native parts: tests/test_windows.py")
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
     for name in ("maps", "models", "maps.json"):
         os.symlink(os.path.join(ROOT, name), tmp_path / name)
@@ -501,6 +501,73 @@ def test_the_clips_are_tiles_and_a_chosen_tile_marks_the_clip_for_the_buttons(ap
         assert app._clip_preview_place()[0] is app.clip_host      # the table keeps its preview beside it
         assert not app.clip_top_host.winfo_manager()
         assert not app.clip_tiles_host.winfo_manager()
+    finally:
+        app.quit()
+
+
+def test_go_to_the_round_needs_the_recording_still_in_the_index(monkeypatch):
+    """1.57.136 (test on Windows: one of 23 clips named a round whose recording was deleted): "Zur Runde springen"
+    counts only while the round's recording is in the index – the button and the menu are off otherwise, and a
+    click (a race with a deletion) says so in a window before any filter changes. Without the whole app (runs on
+    Windows too); the page itself: the next test."""
+    from types import SimpleNamespace as N
+    from fogscout.app_recordings import RecordingsTab
+    calls = []
+    fake = N(recorder=N(folder=lambda: "REC"), _rec_index=lambda folder: ([], {100.0: object()}),
+             _inform=lambda title, text: calls.append((title, text)))
+    has = lambda c: RecordingsTab._clip_has_round(fake, c)                                    # noqa: E731
+    assert has(N(source=100.0)) and not has(N(source=99.0)) and not has(N(source=0.0)) and not has(None)
+    fake.recorder = N(folder=lambda: None)                                    # the drive went away
+    assert not has(N(source=100.0))
+    fake.recorder = N(folder=lambda: "REC")
+    fake._clip_selected = lambda: N(source=99.0)
+    fake._clip_has_round = has
+    RecordingsTab._clip_round_show(fake)                        # no rec_table touched: it would raise here
+    assert calls == [("Zur Runde springen", "Die Aufnahme dieser Runde gibt es nicht mehr.")]
+
+
+def test_go_to_the_round_is_off_for_a_deleted_recording_and_keeps_the_filters(app_root, tmp_path, monkeypatch):
+    """1.57.136: on the page – a clip of a round that is still recorded jumps to it; one whose recording is gone has
+    the button and the menu entry off, and a click leaves every filter as it was."""
+    import time
+    from fogscout import obsrec
+    from fogscout.app import App
+    folder = str(tmp_path / "rec")
+    cdir = os.path.join(folder, obsrec.CLIPS_DIR)
+    os.makedirs(cdir)
+    t = time.mktime((2026, 10, 17, 21, 40, 0, 0, 0, -1))
+    with open(os.path.join(folder, "round.mkv"), "wb") as fh:
+        fh.write(b"\0" * 100)
+    obsrec.save_index(folder, [obsrec.Recording(t=t, file="round.mkv", label="Coal Tower", role="killer",
+                                                end=t + 600, size=100)])
+    for name in ("kept.mp4", "gone.mp4"):
+        with open(os.path.join(cdir, name), "wb") as fh:
+            fh.write(b"\0" * 100)
+    obsrec.save_clips(cdir, [obsrec.Clip(file="kept.mp4", t=t + 60, kind="clip", label="Coal Tower", size=100,
+                                         source=t),
+                             obsrec.Clip(file="gone.mp4", t=t + 90, kind="clip", label="Coal Tower", size=100,
+                                         source=t - 86400)])
+    _settings(app_root, rec_on=True, rec_folder=folder, clips_view="list")
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    monkeypatch.setattr(app.recorder, "folder", lambda: folder)
+    try:
+        app._rec_render(force=True)
+        period = app._rec_periods[1][1]
+        app.rec_period_var.set(period)                             # a filter of the user's own
+        app._rec_render(force=True)
+        app.clip_table.selection_set("gone.mp4")
+        app._clip_buttons()
+        assert app.clip_round_btn.cget("state") == "disabled"
+        assert ("round", "Zur Runde springen", False) in app._clip_menu_items()
+        app._clip_round_show()
+        assert app.rec_period_var.get() == period
+        assert app._qt_question[:2] == ("Zur Runde springen", "Die Aufnahme dieser Runde gibt es nicht mehr.")
+        app.clip_table.selection_set("kept.mp4")
+        app._clip_buttons()
+        assert app.clip_round_btn.cget("state") == "normal"
+        assert ("round", "Zur Runde springen", True) in app._clip_menu_items()
+        app._clip_round_show()
+        assert list(app.rec_table.selection()) == [repr(t)]          # filters opened up for a round still there
     finally:
         app.quit()
 
@@ -1207,6 +1274,8 @@ def test_the_marks_of_a_round_become_single_clips_in_a_thread(app_root, tmp_path
         items = app._rec_menu_items()
         assert ("marks_clips", "Marken als einzelne Clips speichern", True) in items
         app._rec_menu_act("marks_clips")
+        # 1.57.136: no total before the stretches are known (two marks need not be two clips)
+        assert app.rec_job_var.get() == "Marken-Clips werden vorbereitet …"
         assert app.rec_job_cancel_btn.winfo_manager() and app.rec_marks_btn.instate(["disabled"])
         assert ("marks_cancel", "Marken-Clips abbrechen", True) in app._rec_menu_items()
         wait()

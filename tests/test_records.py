@@ -200,7 +200,7 @@ def test_the_streak_of_a_killer_and_as_survivor_counts_official_and_own_results(
     assert tiles["Beste Serie mit einem Killer"].value == "2" and tiles["Beste Serie mit einem Killer"].sub.startswith("Nurse")
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="Linux: the Windows job tests the native parts")
+@pytest.mark.skipif(sys.platform == "win32", reason="whole app on Linux only (CI); native parts: tests/test_windows.py")
 def test_the_app_counts_the_hotkeys_verdict_and_shows_the_killers_streak(tmp_path):
     """1.57.118: "Runde gewonnen" marks the last stored round; with overlay.show_streak the line under the timer
     names the killer's streak – from the verdict while no official data exists."""
@@ -233,7 +233,7 @@ def test_the_app_counts_the_hotkeys_verdict_and_shows_the_killers_streak(tmp_pat
         app.quit()
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="Linux: the Windows job tests the native parts")
+@pytest.mark.skipif(sys.platform == "win32", reason="whole app on Linux only (CI); native parts: tests/test_windows.py")
 def test_the_buttons_of_the_marked_rounds_set_and_clear_the_own_result_and_find_the_recording(tmp_path):
     """1.57.131 (analysis: the own result was a hotkey without a default key): "Gewonnen"/"Verloren" act on the
     marked rounds, a second click clears, the column "Ergebnis" says it is by hand; "Aufnahme abspielen" only with

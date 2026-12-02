@@ -6126,6 +6126,8 @@ T = {
         'Clip dai segni: {done} di {total} …',
     'Marken-Clips werden abgebrochen …':
         'Interruzione delle clip dai segni …',
+    'Marken-Clips werden vorbereitet …':
+        'Preparazione delle clip dai segni …',
     'Marken-Clips fehlgeschlagen: {error}':
         'Clip dai segni non riuscite: {error}',
     'Marken-Clips: {made} gespeichert, {there} schon vorhanden, {failed} fehlgeschlagen.':

@@ -789,7 +789,7 @@ def test_the_player_decodes_with_media_foundation_and_never_loads_qts_ffmpeg(roo
         t0 = time.perf_counter()
         clipedit.frame_at(video, at, clipedit.PREVIEW_H, ffmpeg=ff)
         ff_ms.append((time.perf_counter() - t0) * 1000)
-    view.dispose()                                  # 1.57.136: deleted only once it let the file go
+    view.dispose()                                  # 1.57.137: deleted only once it let the file go
     print("paused jump -> picture, median ms: Qt", statistics.median(qt_ms) if qt_ms else None,   # ASCII: cp1252 console
           "| ffmpeg", round(statistics.median(ff_ms)))
     assert qt_media.qt_ffmpeg_loaded() == []

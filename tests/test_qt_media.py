@@ -505,7 +505,7 @@ def test_tearing_the_playback_down_goes_through_the_event_loop(qapp, clip):
 
 
 def test_a_disposed_view_lets_the_file_go_before_it_is_deleted_and_never_reaches_its_window(qapp, clip):
-    """1.57.136 (CI windows (3.14), run 46971432105: after probe() deleted its view right behind the queued
+    """1.57.137 (CI windows (3.14), run 46971432105: after probe() deleted its view right behind the queued
     stop/setSource, the next view crashed in processEvents() with a heap corruption, 0xc0000374): dispose() releases,
     leaves the window, stays alive (qt_media._PARKED) until the player says NoMedia – at most DISPOSE_WAIT_S – and is
     deleted only then; its signals no longer reach the window; a second dispose() changes nothing."""
