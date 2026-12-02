@@ -6869,4 +6869,14 @@ T = {
         "2초마다 왼쪽 목록을 봅니다. 통계 페이지와 비교해 측정만 하고(진단) 아직 어디에도 표시하지 않습니다",
     "Fog Scout merkt sich am Rundenende, welche Survivor laut der Liste links tot oder entkommen sind, und vergleicht das in „Diagnose kopieren“ mit der Stats-Seite. Angezeigt wird es noch nirgends – erst wenn die Messung zeigt, dass es stimmt. Nur Bildpixel der Liste, nie Namen.":
         "라운드가 끝나면 Fog Scout가 왼쪽 목록을 보고 어떤 생존자가 죽었거나 탈출했는지 기억하고, '진단 복사'에서 통계 페이지와 비교합니다. 아직 어디에도 표시하지 않으며, 측정으로 정확하다고 확인된 뒤에야 표시합니다. 목록의 픽셀만 읽고 이름은 절대 읽지 않습니다.",
+    "Haken":
+        "갈고리",
+    "abgehängt":
+        "구출",
+    "am Boden":
+        "쓰러짐",
+    "tot/entkommen":
+        "사망/탈출",
+    "Chase-Ende":
+        "체이스 종료",
 }

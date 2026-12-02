@@ -6869,4 +6869,14 @@ T = {
         "uno sguardo alla lista a sinistra ogni 2 s; solo misurato rispetto alla pagina statistiche (diagnosi), non ancora mostrato",
     "Fog Scout merkt sich am Rundenende, welche Survivor laut der Liste links tot oder entkommen sind, und vergleicht das in „Diagnose kopieren“ mit der Stats-Seite. Angezeigt wird es noch nirgends – erst wenn die Messung zeigt, dass es stimmt. Nur Bildpixel der Liste, nie Namen.":
         "A fine round Fog Scout si ricorda quali sopravvissuti sono morti o fuggiti secondo la lista a sinistra e lo confronta con la pagina statistiche in «Copia diagnosi». Non è ancora mostrato da nessuna parte – solo quando la misura dimostra che è giusto. Solo i pixel della lista, mai nomi.",
+    "Haken":
+        "uncino",
+    "abgehängt":
+        "sganciato",
+    "am Boden":
+        "a terra",
+    "tot/entkommen":
+        "morto/fuggito",
+    "Chase-Ende":
+        "fine chase",
 }

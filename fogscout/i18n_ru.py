@@ -6869,4 +6869,14 @@ T = {
         "взгляд на список слева каждые 2 с; только сравнивается со страницей статистики (диагностика), пока нигде не показывается",
     "Fog Scout merkt sich am Rundenende, welche Survivor laut der Liste links tot oder entkommen sind, und vergleicht das in „Diagnose kopieren“ mit der Stats-Seite. Angezeigt wird es noch nirgends – erst wenn die Messung zeigt, dass es stimmt. Nur Bildpixel der Liste, nie Namen.":
         "В конце раунда Fog Scout запоминает, какие выжившие по списку слева мертвы или сбежали, и сравнивает это со страницей статистики в «Копировать диагностику». Пока это нигде не показывается – только когда измерение подтвердит точность. Только пиксели списка, никогда имена.",
+    "Haken":
+        "крюк",
+    "abgehängt":
+        "снят с крюка",
+    "am Boden":
+        "лежит",
+    "tot/entkommen":
+        "мёртв/сбежал",
+    "Chase-Ende":
+        "конец погони",
 }

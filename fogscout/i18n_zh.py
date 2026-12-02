@@ -6869,4 +6869,14 @@ T = {
         "每 2 秒查看一次左侧列表；仅与统计页面对比测量（诊断），尚未在任何地方显示",
     "Fog Scout merkt sich am Rundenende, welche Survivor laut der Liste links tot oder entkommen sind, und vergleicht das in „Diagnose kopieren“ mit der Stats-Seite. Angezeigt wird es noch nirgends – erst wenn die Messung zeigt, dass es stimmt. Nur Bildpixel der Liste, nie Namen.":
         "对局结束时，Fog Scout 会根据左侧列表记下哪些幸存者死亡或逃脱，并在“复制诊断”中与统计页面对比。目前还不在任何地方显示——要等测量证明准确后才会显示。只读取列表的像素，从不读取名字。",
+    "Haken":
+        "挂钩",
+    "abgehängt":
+        "被救下",
+    "am Boden":
+        "倒地",
+    "tot/entkommen":
+        "死亡/逃脱",
+    "Chase-Ende":
+        "追逐结束",
 }

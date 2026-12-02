@@ -24,7 +24,10 @@ from .qt_layouts import FlowRow
 
 log = logging.getLogger(__name__)
 
-KIND_WORDS = {"mark": N_("F8-Marke"), "keys": N_("viele Tasten"), "sound": N_("laut")}
+KIND_WORDS = {"mark": N_("F8-Marke"), "keys": N_("viele Tasten"), "sound": N_("laut"),
+              # 1.57.135: what the game showed (moments.GAME_KINDS, the round's events file)
+              "hook": N_("Haken"), "unhook": N_("abgehängt"), "down": N_("am Boden"), "gone": N_("tot/entkommen"),
+              "chase": N_("Chase-Ende")}
 DARK_SCAN_S = 20.0             # seconds looked at, at the start and at the end
 DARK_STEP_S = 1.0
 
@@ -53,12 +56,15 @@ class MomentsMixin:
 
     def _moments_now(self) -> list:
         srcs = self._moment_sources()
+        games = getattr(self, "_game_events", {}) or {}
         key = (tuple(repr(p) for p in self.parts),
-               tuple((s, len(e), len(w), tuple(m), round(n, 2)) for s, (e, w, _ps, m, n) in srcs.items()))
+               tuple((s, len(e), len(w), tuple(m), round(n, 2), len(games.get(s) or ()))
+                     for s, (e, w, _ps, m, n) in srcs.items()))
         if key != self._moments_key:
             found = []
             for s, (events, wave, per_s, marks, length) in srcs.items():
-                for a, b, _peak, score, kind in moments.find(events, wave, per_s, marks, length):
+                for a, b, _peak, score, kind in moments.find(events, wave, per_s, marks, length,
+                                                             games.get(s) or ()):
                     for x, y in moments.to_output(self.parts, [(a, b)], s):
                         found.append((x, y, score, kind, s, a, b))
             self._moments, self._moments_key = sorted(found), key

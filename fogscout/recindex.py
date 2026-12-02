@@ -21,6 +21,8 @@ from dataclasses import MISSING, asdict, dataclass, field
 from . import fsops, history
 from .fsops import rel_path
 from .inputs import INPUTS_SUFFIX
+
+EVENTS_SUFFIX = ".events.json"     # = moments.EVENTS_SUFFIX (1.57.135; moments imports sequence, which needs this module)
 from .i18n import _
 
 log = logging.getLogger("fogscout")
@@ -68,6 +70,7 @@ class Recording:
     pre_s: float = 0.0           # 1.4.2: seconds of pre-roll at the start of the file (0 = none or separate)
     yt: str = ""                 # 1.10: the YouTube video id once uploaded (ytupload)
     inputs: str = ""             # 1.39.1: companion file with the round's input changes ("<file>.inputs.json")
+    events: str = ""             # 1.57.135: companion file with what the game showed ("<file>.events.json")
 
 
 def adopt_old_file(folder: str, old: str, new: str) -> bool:
@@ -146,20 +149,21 @@ def deletable(name: str, companion: bool = False) -> bool:
     """1.38.57 (security review): may pruning delete the index's ``name``? Only a recording file (VIDEO_EXTS), never
     one of the index files – the index is user-writable, an entry {"file": "fogscout-recordings.jsonl"} would
     otherwise delete the index itself. ``companion`` (1.39.1): the input file next to a recording – only names with
-    INPUTS_SUFFIX."""
+    INPUTS_SUFFIX; 1.57.135: or the game's events (EVENTS_SUFFIX)."""
     if not isinstance(name, str) or not name:
         return False
     base = re.split(r"[\\/]", name)[-1]
     if base.lower() in {n.lower() for n in (INDEX, OLD_INDEX, CLIPS_INDEX, OLD_CLIPS_INDEX)}:
         return False
     if companion:
-        return base.lower().endswith(INPUTS_SUFFIX)
+        return base.lower().endswith((INPUTS_SUFFIX, EVENTS_SUFFIX))
     return base.lower().endswith(VIDEO_EXTS)
 
 
 def own_files(r: Recording) -> list:
-    """1.39.1: (name, deletable) of every file a recording entry owns – the video, its pre-roll, its inputs."""
-    return [(n, deletable(n, companion=i == 2)) for i, n in enumerate((r.file, r.pre, r.inputs)) if n]
+    """1.39.1: (name, deletable) of every file a recording entry owns – the video, its pre-roll, its inputs and
+    (1.57.135) its game events."""
+    return [(n, deletable(n, companion=i >= 2)) for i, n in enumerate((r.file, r.pre, r.inputs, r.events)) if n]
 
 
 def load_index(folder: str) -> list[Recording]:
@@ -667,7 +671,7 @@ def unindexed_videos(folder: str, recs: list[Recording], now: float | None = Non
     ``max_age_s`` and ``quiet_s`` ago. Regular files only (no links). Only reads. Returns [(index name, size,
     mtime)] oldest first; index names as in Recording.file ("Farming/x.mkv" with "/")."""
     now = time.time() if now is None else now
-    named = {os.path.normcase(n.replace("\\", "/")) for r in recs for n in (r.file, r.pre, r.inputs) if n}
+    named = {os.path.normcase(n.replace("\\", "/")) for r in recs for n in (r.file, r.pre, r.inputs, r.events) if n}
     out = []
     for sub in ("", FARMING_SUB):
         base = os.path.join(folder, sub) if sub else folder

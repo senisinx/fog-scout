@@ -75,6 +75,7 @@ class SequenceTimeline(QWidget):
         self.duration = 1.0           # seconds of the recording (the strip's thumbnails span it)
         self.fps = 30.0
         self.marks = []
+        self.game_marks = {}              # 1.57.135: source → seconds of what the game showed (moments.load_game)
         self.subs = []                    # 1.20: (from, to) of the short's subtitles, output seconds
         self.music = []                   # 1.21: musictrack.AudioClip on A2 (output times)
         self.music_lengths = {}           # 1.21: {path: seconds of the file} – trimming stops at the file's end
@@ -148,6 +149,11 @@ class SequenceTimeline(QWidget):
 
     def set_marks(self, marks):
         self.marks = sorted(float(m) for m in marks)
+        self.update()
+
+    def set_game_marks(self, src: int, times):
+        """1.57.135: hooks, downs, chase ends … of recording ``src`` – small dots under the F8 triangles."""
+        self.game_marks[src] = sorted(float(t) for t in times)
         self.update()
 
     def set_source(self, src: int, duration=None, wave=None, marks=None, name=None):
@@ -581,6 +587,12 @@ class SequenceTimeline(QWidget):
                 x = self._x(t)
                 p.drawPolygon(QPolygonF([QPointF(x - 4, RULER_H - 14), QPointF(x + 4, RULER_H - 14),
                                          QPointF(x, RULER_H - 7)]))
+        game = QColor(c["accent"])                                     # 1.57.135: the game's moments as dots
+        p.setBrush(game)
+        for s, ts in self.game_marks.items():
+            for m in ts:
+                for t in sequence.occurrences(self.parts, m, source=s):
+                    p.drawEllipse(QPointF(self._x(t), RULER_H - 4), 2.5, 2.5)
         if self.subs:                                                 # 1.20: the short's subtitles
             sub = QColor(c["accent"])
             sub.setAlpha(170)

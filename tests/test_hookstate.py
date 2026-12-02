@@ -430,7 +430,7 @@ def test_the_mixin_alone_starts_stops_and_shows_what_the_check_marks_ask_for():
                               worker=types.SimpleNamespace(), _tick_overlay=lambda reschedule=True: ticks.append(1),
                               _duel_page_tick=lambda: None)
     for name in ("_timers_on", "_chase_on", "_hooks_event", "_hooks_want", "_hook_role", "_hook_row", "_timers_rows",
-                 "_chase_keep", "chase_toggle"):
+                 "_chase_keep", "chase_toggle", "_game_note", "_game_changes"):                     # 1.57.135
         setattr(a, name, types.MethodType(getattr(TimersCard, name), a))
     event = {"gen": 3, "stages": [1, 2, 0, 2], "states": [INJURED, HOOKED, HEALTHY, DEAD],
              "events": [("unhook", 0), ("down", 2)]}

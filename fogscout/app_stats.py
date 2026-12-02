@@ -2333,6 +2333,7 @@ class StatsTab:
                           "Erkennung")
             except OSError:
                 pass
+        self._game_log = []                          # 1.57.135: the game's events of this round (TimersCard._game_note)
         self._hist = {"t": now, "map_id": map_id, "map": m.label(variant) if m else map_id,
                       "region": "", "source": source}
         self._sysrec = sysinfo.SysRecorder()          # system values during this round
@@ -2423,6 +2424,13 @@ class StatsTab:
         self._log(_("Punkte dieser Runde (gezählt, oben rechts): {points}",
                     points=" · ".join(f"{c.capitalize()} {v}" for c, v in totals.items())), "Erkennung")
 
+    def _game_round_end(self):
+        """1.57.135: the round's game events (TimersCard._game_note) to its recording – the recorder keeps them only
+        while it records this round; the log closes until the next round opens."""
+        game, self._game_log = getattr(self, "_game_log", None) or [], None
+        if game:
+            self.recorder.events(game)
+
     def _hud_event(self, d):
         """1.57.134: the survivor list's last confirmed states when the round ended (just before "match_end") – kept
         with the round as counts and states only, measured against the stats page in the diagnosis, shown nowhere."""
@@ -2448,6 +2456,7 @@ class StatsTab:
     def _hist_close(self, t, role=None):
         rec, self._hist = self._hist, None
         self._inputs_round_end()                    # 1.39.1: the round's inputs go to its recording (before the stop)
+        self._game_round_end()                       # 1.57.135: … and what the game showed
         farm_region = self.settings.get("farming_region") or None       # 1.5.3: the region counts as farming too
         self.recorder.stop_round(role=role or (rec or {}).get("role", ""), killer=(rec or {}).get("killer", ""),
                                  farming=bool(rec and ((rec.get("farming") and not rec.get("custom"))

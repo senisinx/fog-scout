@@ -8,7 +8,18 @@ Times here are seconds of the recording (source time); ``*_ops`` turn them into 
 cut's output time (sequence.occurrences), latest first so the earlier times stay right while they are applied."""
 from __future__ import annotations
 
+import json
+import os
+
 from . import sequence
+
+# 1.57.135: what the game showed during a round (the survivor list, the chase clock) next to its recording as
+# "<file>.events.json" – seconds of the file, a kind and the list's row 1–4 (0 = none); never names
+EVENTS_SUFFIX = ".events.json"
+EVENTS_FORMAT = "fogscout-events"
+GAME_KINDS = ("hook", "unhook", "down", "gone", "chase")
+MAX_GAME = 2000                     # events kept per recording – more is a broken file
+MAX_GAME_BYTES = 200_000
 
 WINDOW_S = 5                  # seconds summed around each second for the score
 MIN_GAP_S = 15.0              # two moments at least this far apart (peak to peak)
@@ -65,12 +76,41 @@ def scores(events, wave, wave_per_s: int, marks, length: float) -> list:
     return out
 
 
-def find(events, wave, wave_per_s: int, marks, length: float) -> list:
-    """The moments of one recording: [(t0, t1, peak second, score, kind)], sorted by time. ``kind`` = "mark" (an F8
-    mark near the peak), "keys" (busy keys) or "sound" (loud game sound)."""
-    if length <= 0 or not (events or wave or marks):
+def dump_game(events) -> bytes:
+    """1.57.135: [(second of the file, kind, row)] → the companion file's bytes (fsops.write_new)."""
+    rows = [[round(float(t), 2), k, int(r)] for t, k, r in events if k in GAME_KINDS][:MAX_GAME]
+    return json.dumps({"format": EVENTS_FORMAT, "version": 1, "events": rows}).encode("utf-8")
+
+
+def load_game(path: str) -> list:
+    """1.57.135: the companion file of a recording → [(second, kind, row)] sorted; [] when missing, too big or not
+    ours (only known kinds, rows 0–4, finite seconds ≥ 0)."""
+    try:
+        if not path or os.path.getsize(path) > MAX_GAME_BYTES:
+            return []
+        with open(path, encoding="utf-8") as fh:
+            d = json.load(fh)
+    except (OSError, ValueError):
         return []
-    sc = scores(events, wave, wave_per_s, marks, length)
+    if not isinstance(d, dict) or d.get("format") != EVENTS_FORMAT or not isinstance(d.get("events"), list):
+        return []
+    out = []
+    for e in d["events"][:MAX_GAME]:
+        if (isinstance(e, list) and len(e) == 3 and isinstance(e[0], (int, float)) and not isinstance(e[0], bool)
+                and 0 <= e[0] < 1e7 and e[1] in GAME_KINDS and isinstance(e[2], int) and not isinstance(e[2], bool)
+                and 0 <= e[2] <= 4):
+            out.append((float(e[0]), e[1], e[2]))
+    return sorted(out)
+
+
+def find(events, wave, wave_per_s: int, marks, length: float, game=()) -> list:
+    """The moments of one recording: [(t0, t1, peak second, score, kind)], sorted by time. ``kind`` = "mark" (an F8
+    mark near the peak), one of GAME_KINDS (1.57.135: what the game showed near it – ``game`` = [(second, kind, …)]),
+    "keys" (busy keys) or "sound" (loud game sound)."""
+    if length <= 0 or not (events or wave or marks or game):
+        return []
+    marks = list(marks)
+    sc = scores(events, wave, wave_per_s, marks + [g[0] for g in game], length)
     best = max(scores(events, wave, wave_per_s, (), length), default=0)   # the marks' bonus never raises the bar
     if max(sc, default=0) <= 0:
         return []
@@ -83,7 +123,8 @@ def find(events, wave, wave_per_s: int, marks, length: float) -> list:
         if any(abs(k - p) < MIN_GAP_S for p, *_r in taken):
             continue
         near_mark = any(abs(m - k) <= BEFORE_S for m in marks)
-        kind = "mark" if near_mark else ("keys" if inp[k] >= 0.5 else "sound")
+        near_game = min((g for g in game if abs(g[0] - k) <= BEFORE_S), key=lambda g: abs(g[0] - k), default=None)
+        kind = "mark" if near_mark else near_game[1] if near_game else ("keys" if inp[k] >= 0.5 else "sound")
         taken.append((k, round(sc[k], 3), kind))
     out = [(max(0.0, p - BEFORE_S), min(float(length), p + AFTER_S), float(p), s, kind) for p, s, kind in taken]
     return sorted(out, key=lambda m: m[0])

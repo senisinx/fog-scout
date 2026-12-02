@@ -45,8 +45,9 @@ from .recindex import (  # 1.38.35: index, clips and pruning live there; every n
     _failed, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming, own_files, file_name, in_use,
     list_clips,
     load_clips, load_index, part_key, protected_paths, prune, prune_farming, prune_rank, save_clips, save_index, select_clips, select_recordings, settle_parts, space, whole,
-    FARMING_SUB, FORECAST_MIN, UNINDEXED_MAX_AGE_S, UNINDEXED_QUIET_S, rounds_left, unindexed_videos, SORTS, sort_items)
-_INDEX_NAMES = (CLIPS_DIR, CLIPS_INDEX, CLIP_EXTS, CLIP_KINDS, Clip, DEFAULT_FARMING_DAYS, FARMING_CHECK_S, FARMING_DAYS, INDEX, NAME_CHARS, OLD_CLIPS_INDEX, OLD_INDEX, PARTS_CHECK_S, PARTS_WRITING, PART_EXT, PART_STALE_S, RESERVE, Recording, SHORT_ROUND_S, STILL_EXTS, Space, VIDEO_EXTS, _COPY_RE, _SPACE, _STAMP_RE, _entry, _finite_num, _index_stamp, _kind_value, _failed, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming, own_files, file_name, in_use, list_clips, load_clips, load_index, part_key, protected_paths, prune, prune_farming, prune_rank, save_clips, save_index, select_clips, select_recordings, settle_parts, space, whole, FARMING_SUB, FORECAST_MIN, UNINDEXED_MAX_AGE_S, UNINDEXED_QUIET_S, rounds_left, unindexed_videos, SORTS, sort_items)   # re-exported
+    FARMING_SUB, FORECAST_MIN, UNINDEXED_MAX_AGE_S, UNINDEXED_QUIET_S, rounds_left, unindexed_videos, SORTS, sort_items,
+    EVENTS_SUFFIX)
+_INDEX_NAMES = (EVENTS_SUFFIX, CLIPS_DIR, CLIPS_INDEX, CLIP_EXTS, CLIP_KINDS, Clip, DEFAULT_FARMING_DAYS, FARMING_CHECK_S, FARMING_DAYS, INDEX, NAME_CHARS, OLD_CLIPS_INDEX, OLD_INDEX, PARTS_CHECK_S, PARTS_WRITING, PART_EXT, PART_STALE_S, RESERVE, Recording, SHORT_ROUND_S, STILL_EXTS, Space, VIDEO_EXTS, _COPY_RE, _SPACE, _STAMP_RE, _entry, _finite_num, _index_stamp, _kind_value, _failed, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming, own_files, file_name, in_use, list_clips, load_clips, load_index, part_key, protected_paths, prune, prune_farming, prune_rank, save_clips, save_index, select_clips, select_recordings, settle_parts, space, whole, FARMING_SUB, FORECAST_MIN, UNINDEXED_MAX_AGE_S, UNINDEXED_QUIET_S, rounds_left, unindexed_videos, SORTS, sort_items)   # re-exported
 
 log = logging.getLogger("fogscout")
 
@@ -997,6 +998,12 @@ class Recorder(threading.Thread):
         if events:
             self.cmds.put(("inputs", list(events)))
 
+    def events(self, events):
+        """1.57.135: what the game showed in a round as [(wall time, kind, row)] – kept with the recording on air
+        (seconds of its file) and written next to it as "<file>.events.json"; the editor shows them as moments."""
+        if events:
+            self.cmds.put(("events", list(events)))
+
     def set_keep(self, t: float, on: bool):
         """1.5: "behalten" – never deleted for room. Index writes stay on this thread."""
         self.cmds.put(("keep", (float(t), bool(on))))
@@ -1175,6 +1182,8 @@ class Recorder(threading.Thread):
                 self._mark()
             elif cmd == "inputs":
                 self._inputs(arg)
+            elif cmd == "events":
+                self._events(arg)
             elif cmd == "rec_start":
                 self._manual_start(arg)
             elif cmd == "rec_stop":
@@ -1264,6 +1273,18 @@ class Recorder(threading.Thread):
             if pos is not None and len(out) < MAX_INPUT_EVENTS:
                 out.append((round(pos, 2), int(code)))
 
+    def _events(self, events):
+        """1.57.135: wall times → seconds of the recording on air (before it and in a pause: left out)."""
+        from .moments import MAX_GAME
+        a = self.active
+        if a is None:
+            return
+        out = a.setdefault("events", [])
+        for wall, kind, row in events:
+            pos = rec_position(a, float(wall))
+            if pos is not None and len(out) < MAX_GAME:
+                out.append((round(pos, 2), str(kind), int(row)))
+
     def _set_keep(self, t, on):
         folder = self.folder()
         if folder is None:
@@ -1294,7 +1315,7 @@ class Recorder(threading.Thread):
                 os.makedirs(dest, exist_ok=True)
             except OSError:
                 dest = None
-            for attr in ("file", "pre", "inputs"):                  # 1.39.1: the input file goes along
+            for attr in ("file", "pre", "inputs", "events"):        # 1.39.1: the input file goes along (1.57.135: events)
                 name = getattr(hit, attr)
                 src = rel_path(folder, name) if name else None
                 if dest is None or not src or not os.path.exists(src):
@@ -1302,15 +1323,16 @@ class Recorder(threading.Thread):
                 base = os.path.basename(src)
                 if os.path.dirname(src) == os.path.normpath(dest):
                     continue                                # already where it belongs
-                if attr == "inputs":                        # 1.39.1: named after its video (the editor finds it so)
+                if attr in ("inputs", "events"):            # 1.39.1: named after its video (the editor finds it so)
                     from .inputs import INPUTS_SUFFIX
-                    base = os.path.basename(hit.file) + INPUTS_SUFFIX
+                    from .moments import EVENTS_SUFFIX
+                    base = os.path.basename(hit.file) + (INPUTS_SUFFIX if attr == "inputs" else EVENTS_SUFFIX)
                     if os.path.exists(os.path.join(dest, base)):
                         continue
                     target = os.path.join(dest, base)
                     moved = self._move(src, target)
                     if moved == target:
-                        hit.inputs = prefix + base
+                        setattr(hit, attr, prefix + base)
                     continue
                 target = os.path.join(dest, self._unique(dest, base))
                 moved = self._move(src, target)
@@ -1352,7 +1374,7 @@ class Recorder(threading.Thread):
             return
         gone = []
         for n, own in own_files(hit):
-            if n == hit.inputs and not own:
+            if n in (hit.inputs, hit.events) and not own:
                 continue                                                  # 1.39.1: only our own input file
             p = rel_path(folder, n) if n else None                        # only inside the folder
             if p:
@@ -1936,6 +1958,8 @@ class Recorder(threading.Thread):
             entry.pre = prefix + pre_name if pre_name else ""      # 1.55.1: a pre-roll left after a join stays ours
         inputs_name = self._write_inputs(dest, final, rec.get("inputs"), shift)
         entry.inputs = prefix + inputs_name if inputs_name else ""
+        events_name = self._write_events(dest, final, rec.get("events"), shift)          # 1.57.135
+        entry.events = prefix + events_name if events_name else ""
         limit = int(self.cfg.limit_gb) * 1024 ** 3
         save_index(folder, recs)         # 1.38.24 (review STAB-3): the round is in the index before anything is deleted
         recs, deleted = prune(folder, recs, limit, protect=self._protected)
@@ -1977,6 +2001,21 @@ class Recorder(threading.Thread):
             fsops.write_new(os.path.join(dest, name), dump([(t + shift, c) for t, c in events]))
         except (OSError, fsops.UnsupportedFS) as e:
             log.warning("Eingaben der Runde nicht gespeichert (%s)", type(e).__name__)
+            return ""
+        return name
+
+    @staticmethod
+    def _write_events(dest, video, events, shift):
+        """1.57.135: what the game showed next to the file ("<file>.events.json", seconds of the file – moved by the
+        pre-roll like the marks). Never overwrites; returns the name or ""."""
+        if not events:
+            return ""
+        from .moments import EVENTS_SUFFIX, dump_game
+        name = os.path.basename(video) + EVENTS_SUFFIX
+        try:
+            fsops.write_new(os.path.join(dest, name), dump_game([(t + shift, k, r) for t, k, r in events]))
+        except (OSError, fsops.UnsupportedFS) as e:
+            log.warning("Spielereignisse der Runde nicht gespeichert (%s)", type(e).__name__)
             return ""
         return name
 
