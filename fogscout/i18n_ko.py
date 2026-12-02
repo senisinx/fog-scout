@@ -6729,4 +6729,32 @@ T = {
         "두 시간과 점수를 0으로 되돌립니다.",
     "Wer spielt":
         "대결 상대",
+    "Timer im Spiel":
+        "게임 속 타이머",
+    "1v1-Anzeigetafel":
+        "1v1 점수판",
+    "Countdowns für Unhook-Schutz und Perks – starten, zurücksetzen, Tasten":
+        "구출 보호와 퍽 카운트다운 – 시작, 초기화, 키",
+    "Countdowns":
+        "카운트다운",
+    "Timer-Karte im Spiel zeigen":
+        "게임에 타이머 카드 표시",
+    "Einstellungen und Hotkeys":
+        "설정과 단축키",
+    "Timer einstellen …":
+        "타이머 설정 …",
+    "Was jeder der vier Timer zählt, der eigene Timer, Platz und Aussehen der Karte sowie das automatische Starten beim Abhängen und die Hook-Stufen stehen auf der Seite Overlay beim Element „Timer“.":
+        "네 타이머가 각각 무엇을 세는지, 직접 만든 타이머, 카드의 위치와 모양, 구출 시 자동 시작과 갈고리 단계는 오버레이 페이지의 '타이머' 요소에 있습니다.",
+    "nicht belegt":
+        "지정 안 됨",
+    "Aus – der Schalter oben (oder „Timer“ in der Overlay-Liste) schaltet die Timer ein.":
+        "꺼짐 – 위의 스위치(또는 오버레이 목록의 '타이머')로 타이머를 켭니다.",
+    "Zeigt die Timer-Karte im Spiel und schaltet die Timer-Hotkeys ein.":
+        "게임에 타이머 카드를 표시하고 타이머 단축키를 켭니다.",
+    "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stellst du ein, was jeder Timer zählt.":
+        "오버레이 페이지를 열고 '타이머' 요소를 고릅니다. 각 타이머가 무엇을 셀지 거기서 정합니다.",
+    "Startet diesen Timer (neu) – wie sein Hotkey.":
+        "이 타이머를 (다시) 시작합니다. 단축키와 같습니다.",
+    "Setzt alle Timer zurück – wie der Hotkey.":
+        "모든 타이머를 초기화합니다. 단축키와 같습니다.",
 }

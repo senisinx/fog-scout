@@ -2858,18 +2858,20 @@ def test_the_overview_offers_quick_switches_for_what_is_set_up():
     (Discord, Spotify, YouTube) only with a client id; the server switch waits while Windows asks for rights."""
     app = fake_app()
     sw = {s.key: s for s in overview.switches(app)}
-    assert list(sw) == ["detect", "notify", "conn", "sysinfo", "today", "media", "inputs"]
+    assert list(sw) == ["detect", "notify", "conn", "sysinfo", "today", "media", "inputs", "timers", "duel"]
+    assert not sw["timers"].on and not sw["duel"].on                         # 1.57.127: off by default
     assert sw["detect"].on and sw["notify"].on and not sw["conn"].on and not sw["sysinfo"].on
     assert sw["today"].on and sw["media"].on and not sw["inputs"].on and all(s.enabled for s in sw.values())
     assert [s.label for s in sw.values()] == ["Automatische Erkennung", "Lobby-Meldung", "Spielserver anzeigen",
                                               "Systemwerte im Spiel", "„Heute“ im Spiel", "Musik im Spiel",
-                                              "Eingaben im Spiel"]
+                                              "Eingaben im Spiel", "Timer im Spiel", "1v1-Anzeigetafel"]
     app.settings.update({"rec_folder": "D:\\Aufnahmen", "discord_client_id": "123", "spotify_client_id": "abc",
                          "youtube_client_id": "x.apps.googleusercontent.com", "sysinfo": "right", "youtube_on": True,
                          "overlay": {"show_today": False}})
     app._conn_busy = True
     sw = {s.key: s for s in overview.switches(app)}
-    assert list(sw) == ["detect", "rec", "notify", "conn", "sysinfo", "today", "media", "inputs", "discord", "spotify",
+    assert list(sw) == ["detect", "rec", "notify", "conn", "sysinfo", "today", "media", "inputs", "timers", "duel",
+                        "discord", "spotify",
                         "youtube"]
     assert not sw["rec"].on and not sw["conn"].enabled and sw["sysinfo"].on and not sw["today"].on
     assert not sw["discord"].on and not sw["spotify"].on and sw["youtube"].on
@@ -2896,7 +2898,7 @@ def test_the_overview_shows_the_quick_switches_and_posts_only_a_click(qapp, keep
     shown = [w for w in page.switches if not w.isHidden()]
     assert [w.text() for w in shown] == ["Automatische Erkennung", "Aufnahmen mit OBS", "Lobby-Meldung",
                                          "Spielserver anzeigen", "Systemwerte im Spiel", "„Heute“ im Spiel",
-                                         "Musik im Spiel", "Eingaben im Spiel"]
+                                         "Musik im Spiel", "Eingaben im Spiel", "Timer im Spiel", "1v1-Anzeigetafel"]
     assert shown[0].isChecked() and not shown[1].isChecked() and "OBS" in shown[1].toolTip()
     shown[1].click()
     assert posted.get_nowait() == ("switch", ("rec", True))
@@ -2910,7 +2912,7 @@ def test_the_overview_shows_the_quick_switches_and_posts_only_a_click(qapp, keep
     app._conn_busy = False
     win.show_model(overview.overview_model(app, now, is_win=True))
     assert [w.text() for w in page.switches if not w.isHidden()][1] == "Lobby-Meldung" and shown[3].isEnabled()
-    assert len(page.switches) == 8 and page.switches[7].isHidden()           # boxes by position: the last one rests
+    assert len(page.switches) == 10 and page.switches[9].isHidden()          # boxes by position: the last one rests
 
 
 def test_each_feature_says_whether_it_works_now_and_what_is_missing():
@@ -3374,8 +3376,9 @@ def test_the_navigation_shows_six_pages_and_the_others_are_reached_from_their_pl
     win.show()
     hidden = lambda: [win.nav.item(r).data(0x0100) for r in range(win.nav.count()) if win.nav.isRowHidden(r)]  # noqa: E731
     # 1.57.101 (user: "wieder in die Seitenleiste"): the calculator has its row again
-    assert win.nav_shown() == ["overview", "maps", "overlay", "stats", "recordings", "calc", "duel", "settings"]
-    assert sorted(hidden()) == ["log", "server"] and len(win.nav_keys()) == 10       # 1.57.126: the page "1v1"
+    assert win.nav_shown() == ["overview", "maps", "overlay", "stats", "recordings", "calc", "duel", "timers",
+                               "settings"]
+    assert sorted(hidden()) == ["log", "server"] and len(win.nav_keys()) == 11       # 1.57.126/127: "1v1", "Timer"
     win.set_nav_order(["server", "settings", "calc"])
     assert sorted(hidden()) == ["log", "server"] and win.nav_shown()[:2] == ["settings", "calc"]
     win.show_page("settings")

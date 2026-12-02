@@ -6729,4 +6729,32 @@ T = {
         "Обнуляет оба времени и счёт.",
     "Wer spielt":
         "Кто играет",
+    "Timer im Spiel":
+        "Таймеры в игре",
+    "1v1-Anzeigetafel":
+        "Табло 1v1",
+    "Countdowns für Unhook-Schutz und Perks – starten, zurücksetzen, Tasten":
+        "Обратные отсчёты для защиты после снятия и навыков – запуск, сброс, клавиши",
+    "Countdowns":
+        "Обратные отсчёты",
+    "Timer-Karte im Spiel zeigen":
+        "Показывать карточку таймеров в игре",
+    "Einstellungen und Hotkeys":
+        "Настройки и горячие клавиши",
+    "Timer einstellen …":
+        "Настроить таймеры …",
+    "Was jeder der vier Timer zählt, der eigene Timer, Platz und Aussehen der Karte sowie das automatische Starten beim Abhängen und die Hook-Stufen stehen auf der Seite Overlay beim Element „Timer“.":
+        "Что считает каждый из четырёх таймеров, свой таймер, место и вид карточки, автозапуск при снятии с крюка и стадии крюка – на странице «Оверлей» у элемента «Таймеры».",
+    "nicht belegt":
+        "не назначен",
+    "Aus – der Schalter oben (oder „Timer“ in der Overlay-Liste) schaltet die Timer ein.":
+        "Выключено – переключатель выше (или «Таймеры» в списке оверлея) включает таймеры.",
+    "Zeigt die Timer-Karte im Spiel und schaltet die Timer-Hotkeys ein.":
+        "Показывает карточку таймеров в игре и включает горячие клавиши таймеров.",
+    "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stellst du ein, was jeder Timer zählt.":
+        "Открывает страницу «Оверлей» с элементом «Таймеры» – там задаётся, что считает каждый таймер.",
+    "Startet diesen Timer (neu) – wie sein Hotkey.":
+        "Запускает этот таймер (заново) – как его горячая клавиша.",
+    "Setzt alle Timer zurück – wie der Hotkey.":
+        "Сбрасывает все таймеры – как горячая клавиша.",
 }

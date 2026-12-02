@@ -6729,4 +6729,32 @@ T = {
         "両方の時間とスコアを 0 に戻します。",
     "Wer spielt":
         "対戦者",
+    "Timer im Spiel":
+        "ゲーム内のタイマー",
+    "1v1-Anzeigetafel":
+        "1v1 スコアボード",
+    "Countdowns für Unhook-Schutz und Perks – starten, zurücksetzen, Tasten":
+        "救助後の保護とパークのカウントダウン – 開始、リセット、キー",
+    "Countdowns":
+        "カウントダウン",
+    "Timer-Karte im Spiel zeigen":
+        "ゲーム内にタイマーカードを表示",
+    "Einstellungen und Hotkeys":
+        "設定とホットキー",
+    "Timer einstellen …":
+        "タイマーを設定 …",
+    "Was jeder der vier Timer zählt, der eigene Timer, Platz und Aussehen der Karte sowie das automatische Starten beim Abhängen und die Hook-Stufen stehen auf der Seite Overlay beim Element „Timer“.":
+        "4 つのタイマーがそれぞれ何を数えるか、自分のタイマー、カードの位置と見た目、救助時の自動開始、フック段階は、オーバーレイのページの「タイマー」要素にあります。",
+    "nicht belegt":
+        "未設定",
+    "Aus – der Schalter oben (oder „Timer“ in der Overlay-Liste) schaltet die Timer ein.":
+        "オフ – 上のスイッチ（またはオーバーレイ一覧の「タイマー」）でタイマーをオンにします。",
+    "Zeigt die Timer-Karte im Spiel und schaltet die Timer-Hotkeys ein.":
+        "ゲーム内にタイマーカードを表示し、タイマーのホットキーを有効にします。",
+    "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stellst du ein, was jeder Timer zählt.":
+        "オーバーレイのページを開いて「タイマー」要素を選びます。各タイマーが何を数えるかはそこで設定します。",
+    "Startet diesen Timer (neu) – wie sein Hotkey.":
+        "このタイマーを（もう一度）開始します。ホットキーと同じです。",
+    "Setzt alle Timer zurück – wie der Hotkey.":
+        "すべてのタイマーをリセットします。ホットキーと同じです。",
 }
