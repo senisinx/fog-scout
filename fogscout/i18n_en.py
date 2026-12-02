@@ -5213,4 +5213,22 @@ EN = {
         "Point for {name} · Next: {next}",
     "Unentschieden · Als Nächstes: {next}":
         "Draw · Next: {next}",
+    "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
+        "rounds not synced yet – the page shows only the last 30",
+    "Abgleichen …":
+        "Sync …",
+    "Abgleichen":
+        "Sync",
+    "Erinnern, wenn viele Runden noch nicht von der Stats-Seite abgeglichen sind":
+        "Remind me when many rounds are not synced from the stats page yet",
+    "Die Stats-Seite zeigt nur die letzten 30 Matches – ältere fehlen später für immer. Etwa 15 s nachdem DBD geschlossen wurde, erinnert Fog Scout einmal, wenn seit dem letzten Abgleich 20 oder mehr Runden dazugekommen sind. Nur mit eingerichteten Match-Daten.":
+        "The stats page shows only the last 30 matches – older ones are lost for good later. About 15 s after DBD was closed, Fog Scout reminds you once if 20 or more rounds were added since the last sync. Only with match data set up.",
+    "Öffnet die Stats-Seite im Browser; das Userscript speichert die Matches. Solange DBD läuft, öffnet sie sich nie – dann erst nach dem Spiel.":
+        "Opens the stats page in the browser; the userscript saves the matches. It never opens while DBD is running – only after the game.",
+    "{n} Runden seit dem letzten Abgleich fehlen hier noch – nach dem Spiel die Stats-Seite öffnen (Übersicht → „Abgleichen …“).":
+        "{n} rounds since the last sync are still missing here – open the stats page after the game (Overview → \"Sync …\").",
+    "{n} Runden fehlen noch auf der Stats-Seite – sie zeigt nur die letzten 30. Auf der Übersicht „Abgleichen …“ klicken, damit das Userscript sie speichert.":
+        "{n} rounds are still missing from the stats page – it shows only the last 30. Click \"Sync …\" on the overview so the userscript saves them.",
+    "Die Stats-Seite öffnet sich nie, während Dead by Daylight läuft. Nach dem Spiel noch einmal auf „Abgleichen …“ klicken – oder in Einstellungen → Match-Daten „Stats-Seite öffnen, wenn DBD beendet wird“ einschalten.":
+        "The stats page never opens while Dead by Daylight is running. Click \"Sync …\" again after the game – or switch on \"Open the stats page when DBD is closed\" in Settings → Match data.",
 }

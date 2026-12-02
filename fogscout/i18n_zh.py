@@ -6763,4 +6763,22 @@ T = {
         "{name} 得分 · 下一个：{next}",
     "Unentschieden · Als Nächstes: {next}":
         "平局 · 下一个：{next}",
+    "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
+        "局尚未同步——页面只显示最近 30 局",
+    "Abgleichen …":
+        "同步 …",
+    "Abgleichen":
+        "同步",
+    "Erinnern, wenn viele Runden noch nicht von der Stats-Seite abgeglichen sind":
+        "有许多对局尚未从统计页面同步时提醒",
+    "Die Stats-Seite zeigt nur die letzten 30 Matches – ältere fehlen später für immer. Etwa 15 s nachdem DBD geschlossen wurde, erinnert Fog Scout einmal, wenn seit dem letzten Abgleich 20 oder mehr Runden dazugekommen sind. Nur mit eingerichteten Match-Daten.":
+        "统计页面只显示最近 30 场比赛——更早的之后会永久丢失。关闭 DBD 约 15 秒后，如果自上次同步以来新增了 20 局或更多，Fog Scout 会提醒一次。仅在已设置比赛数据时。",
+    "Öffnet die Stats-Seite im Browser; das Userscript speichert die Matches. Solange DBD läuft, öffnet sie sich nie – dann erst nach dem Spiel.":
+        "在浏览器中打开统计页面；用户脚本会保存比赛。DBD 运行时绝不打开——只在游戏结束后。",
+    "{n} Runden seit dem letzten Abgleich fehlen hier noch – nach dem Spiel die Stats-Seite öffnen (Übersicht → „Abgleichen …“).":
+        "自上次同步以来的 {n} 局在这里仍然缺失——游戏结束后打开统计页面（概览 →“同步 …”）。",
+    "{n} Runden fehlen noch auf der Stats-Seite – sie zeigt nur die letzten 30. Auf der Übersicht „Abgleichen …“ klicken, damit das Userscript sie speichert.":
+        "统计页面上还缺 {n} 局——它只显示最近 30 局。在概览中点击“同步 …”，让用户脚本保存它们。",
+    "Die Stats-Seite öffnet sich nie, während Dead by Daylight läuft. Nach dem Spiel noch einmal auf „Abgleichen …“ klicken – oder in Einstellungen → Match-Daten „Stats-Seite öffnen, wenn DBD beendet wird“ einschalten.":
+        "Dead by Daylight 运行时统计页面绝不会打开。游戏结束后再点击一次“同步 …”——或在 设置 → 比赛数据 中开启“关闭 DBD 时打开统计页面”。",
 }

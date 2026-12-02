@@ -55,6 +55,13 @@ TIPS = {
         "Match-Daten – Ø Kills, Entkommen und Bloodpoints. Steht auch im Log.",
     "Hinweis, wenn nach dem Matchbeginn kein Map-Banner erkannt wurde":
         "Kommt eine Minute nach dem Ladebildschirm kein Map-Banner, sagt Fog Scout einmal je Runde, wie du mit „Bildschirm scannen“ nachhilfst – mit Ton und Meldung, auch wenn DBD im Vordergrund ist; nie in Custom Games.",
+    "Erinnern, wenn viele Runden noch nicht von der Stats-Seite abgeglichen sind":
+        "Die Stats-Seite zeigt nur die letzten 30 Matches – ältere fehlen später für immer. Etwa 15 s nachdem DBD "
+        "geschlossen wurde, erinnert Fog Scout einmal, wenn seit dem letzten Abgleich 20 oder mehr Runden "
+        "dazugekommen sind. Nur mit eingerichteten Match-Daten.",
+    "Abgleichen …":
+        "Öffnet die Stats-Seite im Browser; das Userscript speichert die Matches. Solange DBD läuft, öffnet sie sich "
+        "nie – dann erst nach dem Spiel.",
     "Melden, wenn eine Runde keine Blutpunkte gebracht hat (Cap erreicht)":
         "Fog Scout liest in der Lobby den Blutpunkte-Stand oben rechts. Ist er nach einer gezählten Runde derselbe "
         "wie davor, ist das Cap erreicht (normal 5 Millionen, nach Tome-Belohnungen auch mehr) – die Punkte der "

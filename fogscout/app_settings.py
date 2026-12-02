@@ -92,7 +92,9 @@ class SettingsTab:
                            ("bp_cap_notify", N_("Melden, wenn eine Runde keine Blutpunkte gebracht hat (Cap "
                                                 "erreicht)")),
                            ("banner_missed_notify", N_("Hinweis, wenn nach dem Matchbeginn kein Map-Banner erkannt wurde")),
-                           ("session_notify", N_("Bilanz der Sitzung zeigen, wenn DBD beendet wurde"))):
+                           ("session_notify", N_("Bilanz der Sitzung zeigen, wenn DBD beendet wurde")),
+                           ("official_remind", N_("Erinnern, wenn viele Runden noch nicht von der Stats-Seite "
+                                                  "abgeglichen sind"))):
             v = self.notify_vars[key] = ui.BooleanVar(value=bool(self.settings.get(key, True)))
             self._reg(f"st.{key}", ui.Checkbutton(nt, text=_(label), variable=v,
                                                    command=self._notify_flags_changed)).pack(anchor="w")

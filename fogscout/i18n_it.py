@@ -6763,4 +6763,22 @@ T = {
         "Punto per {name} · Prossimo: {next}",
     "Unentschieden · Als Nächstes: {next}":
         "Pareggio · Prossimo: {next}",
+    "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
+        "round non ancora sincronizzati – la pagina mostra solo gli ultimi 30",
+    "Abgleichen …":
+        "Sincronizza …",
+    "Abgleichen":
+        "Sincronizza",
+    "Erinnern, wenn viele Runden noch nicht von der Stats-Seite abgeglichen sind":
+        "Ricorda quando molti round non sono ancora sincronizzati dalla pagina statistiche",
+    "Die Stats-Seite zeigt nur die letzten 30 Matches – ältere fehlen später für immer. Etwa 15 s nachdem DBD geschlossen wurde, erinnert Fog Scout einmal, wenn seit dem letzten Abgleich 20 oder mehr Runden dazugekommen sind. Nur mit eingerichteten Match-Daten.":
+        "La pagina statistiche mostra solo le ultime 30 partite – quelle più vecchie poi mancano per sempre. Circa 15 s dopo la chiusura di DBD, Fog Scout lo ricorda una volta se dall'ultima sincronizzazione si sono aggiunti 20 o più round. Solo con i dati partita configurati.",
+    "Öffnet die Stats-Seite im Browser; das Userscript speichert die Matches. Solange DBD läuft, öffnet sie sich nie – dann erst nach dem Spiel.":
+        "Apre la pagina statistiche nel browser; lo userscript salva le partite. Non si apre mai mentre DBD è in esecuzione – solo dopo il gioco.",
+    "{n} Runden seit dem letzten Abgleich fehlen hier noch – nach dem Spiel die Stats-Seite öffnen (Übersicht → „Abgleichen …“).":
+        "Qui mancano ancora {n} round dall'ultima sincronizzazione – dopo il gioco apri la pagina statistiche (Panoramica → «Sincronizza …»).",
+    "{n} Runden fehlen noch auf der Stats-Seite – sie zeigt nur die letzten 30. Auf der Übersicht „Abgleichen …“ klicken, damit das Userscript sie speichert.":
+        "Mancano ancora {n} round sulla pagina statistiche – mostra solo gli ultimi 30. Clicca «Sincronizza …» nella panoramica, così lo userscript li salva.",
+    "Die Stats-Seite öffnet sich nie, während Dead by Daylight läuft. Nach dem Spiel noch einmal auf „Abgleichen …“ klicken – oder in Einstellungen → Match-Daten „Stats-Seite öffnen, wenn DBD beendet wird“ einschalten.":
+        "La pagina statistiche non si apre mai mentre Dead by Daylight è in esecuzione. Dopo il gioco clicca di nuovo «Sincronizza …» – oppure attiva «Apri la pagina statistiche quando DBD viene chiuso» in Impostazioni → Dati partita.",
 }

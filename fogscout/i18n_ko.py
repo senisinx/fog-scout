@@ -6763,4 +6763,22 @@ T = {
         "{name} 득점 · 다음: {next}",
     "Unentschieden · Als Nächstes: {next}":
         "무승부 · 다음: {next}",
+    "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
+        "라운드가 아직 동기화되지 않음 – 페이지는 최근 30개만 보여 줍니다",
+    "Abgleichen …":
+        "동기화 …",
+    "Abgleichen":
+        "동기화",
+    "Erinnern, wenn viele Runden noch nicht von der Stats-Seite abgeglichen sind":
+        "많은 라운드가 아직 통계 페이지와 동기화되지 않았으면 알림",
+    "Die Stats-Seite zeigt nur die letzten 30 Matches – ältere fehlen später für immer. Etwa 15 s nachdem DBD geschlossen wurde, erinnert Fog Scout einmal, wenn seit dem letzten Abgleich 20 oder mehr Runden dazugekommen sind. Nur mit eingerichteten Match-Daten.":
+        "통계 페이지는 최근 30개 매치만 보여 줍니다 – 더 오래된 것은 나중에 영영 사라집니다. DBD를 닫고 약 15초 뒤, 마지막 동기화 이후 20라운드 이상 늘었으면 Fog Scout가 한 번 알려 줍니다. 매치 데이터를 설정한 경우에만.",
+    "Öffnet die Stats-Seite im Browser; das Userscript speichert die Matches. Solange DBD läuft, öffnet sie sich nie – dann erst nach dem Spiel.":
+        "브라우저에서 통계 페이지를 엽니다. 유저스크립트가 매치를 저장합니다. DBD가 실행 중일 때는 절대 열리지 않고 게임이 끝난 뒤에만 열립니다.",
+    "{n} Runden seit dem letzten Abgleich fehlen hier noch – nach dem Spiel die Stats-Seite öffnen (Übersicht → „Abgleichen …“).":
+        "마지막 동기화 이후 {n}라운드가 아직 여기에 없습니다 – 게임이 끝난 뒤 통계 페이지를 여세요(개요 → '동기화 …').",
+    "{n} Runden fehlen noch auf der Stats-Seite – sie zeigt nur die letzten 30. Auf der Übersicht „Abgleichen …“ klicken, damit das Userscript sie speichert.":
+        "통계 페이지에 아직 {n}라운드가 없습니다 – 최근 30개만 보여 줍니다. 개요에서 '동기화 …'를 누르면 유저스크립트가 저장합니다.",
+    "Die Stats-Seite öffnet sich nie, während Dead by Daylight läuft. Nach dem Spiel noch einmal auf „Abgleichen …“ klicken – oder in Einstellungen → Match-Daten „Stats-Seite öffnen, wenn DBD beendet wird“ einschalten.":
+        "Dead by Daylight가 실행 중일 때는 통계 페이지가 절대 열리지 않습니다. 게임이 끝난 뒤 '동기화 …'를 다시 누르거나 설정 → 매치 데이터에서 'DBD를 닫으면 통계 페이지 열기'를 켜세요.",
 }

@@ -6763,4 +6763,22 @@ T = {
         "{name} に 1 点 · 次：{next}",
     "Unentschieden · Als Nächstes: {next}":
         "引き分け · 次：{next}",
+    "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
+        "ラウンドが未同期 – ページは直近 30 件しか表示しません",
+    "Abgleichen …":
+        "同期 …",
+    "Abgleichen":
+        "同期",
+    "Erinnern, wenn viele Runden noch nicht von der Stats-Seite abgeglichen sind":
+        "多くのラウンドが統計ページとまだ同期されていないときに知らせる",
+    "Die Stats-Seite zeigt nur die letzten 30 Matches – ältere fehlen später für immer. Etwa 15 s nachdem DBD geschlossen wurde, erinnert Fog Scout einmal, wenn seit dem letzten Abgleich 20 oder mehr Runden dazugekommen sind. Nur mit eingerichteten Match-Daten.":
+        "統計ページは直近 30 マッチしか表示しません – それより古いものは後で永久に失われます。DBD を閉じて約 15 秒後、前回の同期から 20 ラウンド以上増えていれば Fog Scout が一度知らせます。マッチデータを設定している場合のみ。",
+    "Öffnet die Stats-Seite im Browser; das Userscript speichert die Matches. Solange DBD läuft, öffnet sie sich nie – dann erst nach dem Spiel.":
+        "ブラウザで統計ページを開きます。ユーザースクリプトがマッチを保存します。DBD の実行中は決して開かず、ゲームの後だけです。",
+    "{n} Runden seit dem letzten Abgleich fehlen hier noch – nach dem Spiel die Stats-Seite öffnen (Übersicht → „Abgleichen …“).":
+        "前回の同期以降の {n} ラウンドがまだここにありません – ゲームの後に統計ページを開いてください（概要 →「同期 …」）。",
+    "{n} Runden fehlen noch auf der Stats-Seite – sie zeigt nur die letzten 30. Auf der Übersicht „Abgleichen …“ klicken, damit das Userscript sie speichert.":
+        "統計ページにまだ {n} ラウンドが足りません – 直近 30 件しか表示されません。概要で「同期 …」をクリックすると、ユーザースクリプトが保存します。",
+    "Die Stats-Seite öffnet sich nie, während Dead by Daylight läuft. Nach dem Spiel noch einmal auf „Abgleichen …“ klicken – oder in Einstellungen → Match-Daten „Stats-Seite öffnen, wenn DBD beendet wird“ einschalten.":
+        "Dead by Daylight の実行中は統計ページは決して開きません。ゲームの後にもう一度「同期 …」をクリックするか、設定 → マッチデータ で「DBD を閉じたら統計ページを開く」をオンにしてください。",
 }

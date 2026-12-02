@@ -819,6 +819,7 @@ def test_the_tick_takes_the_downloads_only_when_due_but_always_while_the_user_wa
     calls = []
     fake = types.SimpleNamespace(_off_open=types.SimpleNamespace(update=lambda now, running: False), game=None,
                                  _session_end=types.SimpleNamespace(update=lambda now, running: False),   # 1.38.27
+                                 _off_remind=types.SimpleNamespace(update=lambda now, running: False),    # 1.57.130
                                  settings={}, simulate=True, _off_next=0.0, _off_fast_until=0.0,
                                  _off_watch=types.SimpleNamespace(due=lambda folder, now: False),
                                  _official_folder=lambda: "/nirgends", _official_take=lambda: calls.append(1))
@@ -867,3 +868,73 @@ def test_matches_beyond_the_limit_go_to_the_archive_not_away(tmp_path, monkeypat
     assert len(o.load(p)) == 4                             # not archived = not dropped
     o.clear(p)
     assert not os.path.exists(p) and not os.path.exists(arch)
+
+
+# ------------------------------------------------------------------ 1.57.130: rounds waiting for the stats page
+def test_open_rounds_counts_only_rounds_after_the_newest_match():
+    ms = [match(T0, "Coal Tower"), match(T0 + 3600, "Coal Tower")]
+    rounds = [rnd(T0 + 40, "coal"), rnd(T0 + 3600 + 40, "coal"),        # both on the page
+              rnd(T0 + 3600 + o.LINK_AFTER + 1, "coal"), rnd(T0 + 9000, "coal")]
+    assert o.open_rounds(rounds, ms) == 2
+    assert o.open_rounds(rounds, list(reversed(ms))) == 2               # order of the store does not matter
+    assert o.open_rounds(rounds, []) == 0                               # never set up: nothing to remind of
+
+
+def test_open_rounds_thresholds_stay_below_the_page_limit():
+    assert o.OPEN_TILE_AT < o.REMIND_AT < o.PAGE_LIMIT
+
+
+def test_sync_tile_shows_from_the_threshold_and_turns_yellow_later():
+    from fogscout import overview, theme
+    ms = [match(T0, "Coal Tower")]
+
+    def joined(n):
+        return SimpleNamespace(matches=ms, rounds=[rnd(T0 + 1000 + i * 700, "coal") for i in range(n)])
+
+    assert overview.sync_fact(SimpleNamespace(matches=[], rounds=joined(30).rounds)) is None
+    assert overview.sync_fact(joined(o.OPEN_TILE_AT - 1)) is None
+    tile = overview.sync_fact(joined(o.OPEN_TILE_AT))
+    assert tile.value == str(o.OPEN_TILE_AT) and tile.action == "official_sync" and tile.colour is None
+    assert overview.sync_fact(joined(o.REMIND_AT)).colour == theme.DOT["warn"]
+
+
+def test_the_reminder_comes_after_the_session_only_with_many_open_rounds_and_never_with_the_page_opening(monkeypatch):
+    """1.57.130: once DBD was closed, "n Runden fehlen noch auf der Stats-Seite" – from official.REMIND_AT, not when
+    switched off and not when the page opens by itself ("Stats-Seite öffnen, wenn DBD beendet wird")."""
+    import types
+    from fogscout import app_stats
+    told, opened = [], []
+
+    def fake(open_rounds, settings, gone=True):
+        f = types.SimpleNamespace(game=None, settings=settings, simulate=False, _off_next=9e18, _off_fast_until=0.0,
+                                  _off_open=types.SimpleNamespace(update=lambda now, running: gone),
+                                  _session_end=types.SimpleNamespace(update=lambda now, running: False),
+                                  _off_remind=types.SimpleNamespace(update=lambda now, running: gone),
+                                  _official_open=lambda after: opened.append(after),
+                                  _official_behind=lambda: open_rounds, _report_once=lambda *a: None,
+                                  _log=lambda *a: None, _notify=lambda title, text, force=False: told.append(text))
+        f._official_remind = lambda: app_stats.StatsTab._official_remind(f)
+        return f
+
+    app_stats.StatsTab._official_tick(fake(o.REMIND_AT, {}))
+    assert len(told) == 1 and str(o.REMIND_AT) in told[0]
+    app_stats.StatsTab._official_tick(fake(o.REMIND_AT - 1, {}))
+    app_stats.StatsTab._official_tick(fake(99, {"official_remind": False}))
+    app_stats.StatsTab._official_tick(fake(99, {}, gone=False))
+    assert len(told) == 1
+    app_stats.StatsTab._official_tick(fake(99, {"official_open_after_dbd": True}))
+    assert len(told) == 1 and opened == [True]
+
+
+def test_sync_never_opens_the_page_while_dbd_runs():
+    """1.57.130: the tile's "Abgleichen …" – hard rule: the stats page never opens while DBD runs."""
+    import types
+    from fogscout import app_stats
+    opened, informed = [], []
+    f = types.SimpleNamespace(game=object(), simulate=False, _official_open=lambda after: opened.append(after),
+                              _inform=lambda title, text: informed.append(title))
+    app_stats.StatsTab._official_sync(f)
+    assert opened == [] and informed == ["Abgleichen"]
+    f.game = None
+    app_stats.StatsTab._official_sync(f)
+    assert opened == [False]

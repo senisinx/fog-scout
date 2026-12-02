@@ -1081,7 +1081,7 @@ class StatsTab:
                 _("Kills, Entkommen und Bloodpoints zählen hier ohne Custom Games – die Rolle „Custom Games“ zeigt "
                   "sie.") if custom_linked else
                 _("In dieser Auswahl ist keine Runde einem Match der Stats-Seite zugeordnet – darum fehlen Kills, "
-                  "Entkommen und Bloodpoints.") if set_up else
+                  "Entkommen und Bloodpoints.") + self._official_behind_text() if set_up else
                 _("Kills, Entkommen und Bloodpoints kommen von der Stats-Seite – dafür einmal die Match-Daten "
                   "einrichten."))
             self.stats_data_row.pack(anchor="w", fill="x", after=after, pady=(12, 0))    # 1.24.7: the cards' gap
@@ -1271,7 +1271,8 @@ class StatsTab:
         farmed = {(o.name, o.role): o.n for o in official.opponents(farm_pairs)}
         keys = list(dict.fromkeys(list(found) + list(farmed)))
         keys.sort(key=lambda k: (-((found[k].n if k in found else 0) + farmed.get(k, 0)), k[1], k[0].lower()))
-        self.stats_opp_var.set("" if keys else _("Noch keine Runden mit Daten der Stats-Seite in dieser Auswahl."))
+        self.stats_opp_var.set("" if keys else _("Noch keine Runden mit Daten der Stats-Seite in dieser Auswahl.")
+                               + self._official_behind_text())
         t = self.stats_opp
         t.delete(*t.get_children())
         for key in keys:
@@ -1326,7 +1327,8 @@ class StatsTab:
                      "Matches ohne erkannte Runde gar nicht.", n=total)
         else:
             hint = _("Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript "
-                     "Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).")
+                     "Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).") \
+                + self._official_behind_text()
         rated = builds.ratings(c.pairs)
         rows = {
             "hint": hint,
@@ -1410,7 +1412,8 @@ class StatsTab:
                 time.strftime("%d.%m.%y", time.localtime(p.last)), builds.pace_text(per_week),
                 builds.eta_text(builds.next_prestige_eta(p.prestige, p.level, per_week), p.prestige)))
         self.stats_prestige_var.set("" if rows else _("Noch kein Prestige in dieser Auswahl – es kommt aus den "
-                                                      "Match-Daten (Userscript ab Version 3)."))
+                                                      "Match-Daten (Userscript ab Version 3).")
+                                    + self._official_behind_text())
         pick = next((i for i, n in self._stats_prestige_names.items() if n in keep), None)
         if pick is None and rows:
             pick = "0"
@@ -1501,7 +1504,7 @@ class StatsTab:
         known = any(f.kills_n or f.survivor_n for f in form)
         self.stats_form_var.set("" if known else _(
             "Noch keine Runden mit Ergebnis von der Stats-Seite in dieser Auswahl – Kills und Entkommen kommen von "
-            "dort (Einstellungen → Match-Daten)."))
+            "dort (Einstellungen → Match-Daten).") + self._official_behind_text())
         t = self.stats_form
         t.delete(*t.get_children())
         if known:
@@ -1516,7 +1519,8 @@ class StatsTab:
         n, mean = s["all"]
         self.stats_surv_var.set("" if n else _(
             "Noch keine Survivor-Matches mit Gesamtdauer in dieser Auswahl – die Stats-Seite liefert sie ab Userscript "
-            "Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“)."))
+            "Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).")
+            + self._official_behind_text())
         self.stats_surv_tiles.data = [Tile(_("Ø überlebt"), _("{share} des Matches", share=f"{mean:.0%}"),
                                            _("{n} Survivor-Matches", n=n), frac=mean)] if n else []
         for t, rows, label in ((self.stats_surv_maps, s["maps"], shown), (self.stats_surv_killers, s["killers"], str)):
@@ -2404,6 +2408,7 @@ class StatsTab:
         self.bloodpoints.round_ended(t, counts=not rec.get("custom"))
         self._off_open.round_recorded()              # worth opening the stats page once DBD is closed
         self._session_end.round_recorded()
+        self._off_remind.round_recorded()            # 1.57.130
         if self.nb.select() == str(self.tab_stats):
             self._stats_render()
 
@@ -2755,6 +2760,41 @@ class StatsTab:
         if self.nb.select() == str(self.tab_stats):
             self._stats_render()
 
+    def _official_behind(self) -> int:
+        """1.57.130: rounds since the newest stored match (official.open_rounds) – 0 when never set up."""
+        j = self._joined()
+        return official.open_rounds(j.rounds, j.matches) if getattr(j, "matches", None) else 0
+
+    def _official_behind_text(self) -> str:
+        """1.57.130: the sentence added to the statistics' empty states while rounds wait for the stats page."""
+        n = self._official_behind()
+        return (" " + _("{n} Runden seit dem letzten Abgleich fehlen hier noch – nach dem Spiel die Stats-Seite "
+                        "öffnen (Übersicht → „Abgleichen …“).", n=n)) if n else ""
+
+    def _official_remind(self):
+        """1.57.130: once DBD was closed – many rounds not on the stats page yet, which keeps only its newest 30."""
+        try:
+            n = self._official_behind()
+        except Exception:
+            self._report_once("Abgleich-Erinnerung", traceback.format_exc())
+            return
+        if n < official.REMIND_AT:
+            return
+        text = _("{n} Runden fehlen noch auf der Stats-Seite – sie zeigt nur die letzten 30. Auf der Übersicht "
+                 "„Abgleichen …“ klicken, damit das Userscript sie speichert.", n=n)
+        self._log(text, "System")
+        self._notify(_("Offizielle Match-Daten"), text, force=True)
+
+    def _official_sync(self):
+        """1.57.130: the tile "Abgleichen …" – the stats page, but never while DBD runs (hard rule)."""
+        if self.game is not None and not self.simulate:
+            self._inform(_("Abgleichen"), _("Die Stats-Seite öffnet sich nie, während Dead by Daylight läuft. Nach "
+                                            "dem Spiel noch einmal auf „Abgleichen …“ klicken – oder in "
+                                            "Einstellungen → Match-Daten „Stats-Seite öffnen, wenn DBD beendet "
+                                            "wird“ einschalten."))
+            return
+        self._official_open(False)
+
     def _official_open(self, after_game):
         """Open the stats page in the browser; the userscript then saves the matches (download folder)."""
         try:
@@ -2830,11 +2870,17 @@ class StatsTab:
     def _official_tick(self):
         """Every tick: open the stats page once DBD was closed (if wanted), look for the userscript's files."""
         now = time.time()
+        opened = False
         if self._off_open.update(now, self.game is not None) and self.settings.get("official_open_after_dbd") \
                 and not self.simulate:
             self._official_open(True)
+            opened = True
         if self._session_end.update(now, self.game is not None):
             self._session_summary(now)
+        # 1.57.130: the page opens by itself – no reminder needed then
+        if self._off_remind.update(now, self.game is not None) and not opened \
+                and self.settings.get("official_remind", True):
+            self._official_remind()
         if now >= self._off_next:
             fast = now < self._off_fast_until
             self._off_next = now + (3.0 if fast else 20.0)

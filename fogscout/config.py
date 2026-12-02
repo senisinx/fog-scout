@@ -207,6 +207,7 @@ DEFAULTS = {
     "bp_cap_notify": True,              # 1.13: sound + notification when a round left the bloodpoint balance unchanged (cap)
     "banner_missed_notify": True,       # sound + notification when no banner came within a minute of the match start
     "session_notify": True,             # 1.38.27: notification with the session's numbers once DBD was closed
+    "official_remind": True,            # 1.57.130: … and when official.REMIND_AT rounds are not on the stats page yet
     "auto_update": True,                # start.bat: pull the newest state from GitHub before starting
     "user_aliases": {},                 # own assignments of unknown banner texts: {map_id: [text, ...]}
     "map_notes": {},                    # 1.8.54: own notes per map, shown with the map: {map_id: text}

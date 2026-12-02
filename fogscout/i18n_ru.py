@@ -6763,4 +6763,22 @@ T = {
         "Очко: {name} · Следующий: {next}",
     "Unentschieden · Als Nächstes: {next}":
         "Ничья · Следующий: {next}",
+    "Runden noch nicht abgeglichen – die Seite zeigt nur die letzten 30":
+        "раундов ещё не сверено – страница показывает только последние 30",
+    "Abgleichen …":
+        "Сверить …",
+    "Abgleichen":
+        "Сверка",
+    "Erinnern, wenn viele Runden noch nicht von der Stats-Seite abgeglichen sind":
+        "Напоминать, если много раундов ещё не сверено со страницей статистики",
+    "Die Stats-Seite zeigt nur die letzten 30 Matches – ältere fehlen später für immer. Etwa 15 s nachdem DBD geschlossen wurde, erinnert Fog Scout einmal, wenn seit dem letzten Abgleich 20 oder mehr Runden dazugekommen sind. Nur mit eingerichteten Match-Daten.":
+        "Страница статистики показывает только последние 30 матчей – более старые потом теряются навсегда. Примерно через 15 с после закрытия DBD Fog Scout один раз напомнит, если с последней сверки добавилось 20 или больше раундов. Только с настроенными данными матчей.",
+    "Öffnet die Stats-Seite im Browser; das Userscript speichert die Matches. Solange DBD läuft, öffnet sie sich nie – dann erst nach dem Spiel.":
+        "Открывает страницу статистики в браузере; юзерскрипт сохраняет матчи. Пока DBD запущен, она никогда не открывается – только после игры.",
+    "{n} Runden seit dem letzten Abgleich fehlen hier noch – nach dem Spiel die Stats-Seite öffnen (Übersicht → „Abgleichen …“).":
+        "Здесь ещё нет {n} раундов с последней сверки – после игры откройте страницу статистики (Обзор → «Сверить …»).",
+    "{n} Runden fehlen noch auf der Stats-Seite – sie zeigt nur die letzten 30. Auf der Übersicht „Abgleichen …“ klicken, damit das Userscript sie speichert.":
+        "На странице статистики ещё нет {n} раундов – она показывает только последние 30. Нажмите «Сверить …» в обзоре, чтобы юзерскрипт их сохранил.",
+    "Die Stats-Seite öffnet sich nie, während Dead by Daylight läuft. Nach dem Spiel noch einmal auf „Abgleichen …“ klicken – oder in Einstellungen → Match-Daten „Stats-Seite öffnen, wenn DBD beendet wird“ einschalten.":
+        "Страница статистики никогда не открывается, пока запущен Dead by Daylight. После игры ещё раз нажмите «Сверить …» – или включите «Открывать страницу статистики после закрытия DBD» в Настройки → Данные матчей.",
 }
