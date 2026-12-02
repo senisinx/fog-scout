@@ -58,7 +58,7 @@ REAL = {
     "survivor_cage_0762.jpg": [(INJURED, 2), (INJURED, 1), (DOWNED, 1), (DEAD, 2)],
     "survivor_cage_0820.jpg": [(DOWNED, 2), (INJURED, 1), (HOOKED, 2), (DEAD, 2)],
     "survivor_cage_0888.jpg": [(HEALTHY, 2), (INJURED, 1), (INJURED, 2), (DEAD, 2)],
-    "survivor_frame_0282.jpg": [(INJURED, 0), (HEALTHY, 0), (None, 1), (HEALTHY, 0)],
+    "survivor_frame_0282.jpg": [(INJURED, 0), (HEALTHY, 0), (HOOKED, 1), (HEALTHY, 0)],      # The Judgement's exile
     # a bright red wall: the empty stroke places show dark – the wall between them is no stroke
     "survivor_r3_0120.jpg": [(None, 0), (None, 0), (HEALTHY, 0), (None, None)],
 }
@@ -87,6 +87,7 @@ def test_every_row_of_a_real_picture_is_read_as_it_shows(name):
 
 def test_the_real_pictures_show_every_state_and_stage_as_killer_and_as_survivor():
     assert sorted(os.path.basename(f) for f in glob.glob(os.path.join(HUD, "*.jpg"))) == sorted(set(REAL) | EXTRA)
+    assert sorted(os.path.basename(f) for f in glob.glob(os.path.join(HUD, "*.png"))) == sorted(ENDGAME)
     for role in ("killer", "survivor"):
         rows = [r for n, v in REAL.items() if n.startswith(role) for r in v]
         assert {s for s, _n in rows if s} == set(hookstate.STATES) - ({CARRIED} if role == "survivor" else set())
@@ -166,6 +167,31 @@ def test_black_and_noise_are_never_a_symbol():
                   rng.integers(0, 256, (SIZE[1], SIZE[0], 3), dtype=np.uint8)):
         for state, stage in hookstate.read(frame, GRID, None):
             assert state in (None, HEALTHY) and stage in (None, 0)
+
+
+# ------------------------------------------------------------------ 1.57.123: the Endgame Collapse bar
+# the bar's part of the user's pictures (hookstate.endgame_box at 3440×1440): orange while it runs, grey while
+# somebody is on the hook (user: "dann halb so schnell"), and three pictures of a round without it
+ENDGAME = {"endgame_orange.png": "orange", "endgame_grey_dark.png": "grey", "endgame_grey_bright.png": "grey",
+           "endgame_none_a.png": None, "endgame_none_b.png": None, "endgame_none_c.png": None}
+
+
+@pytest.mark.parametrize("name", sorted(ENDGAME))
+def test_the_endgame_bar_is_seen_orange_or_grey_and_never_without_it(name):
+    box = hookstate.endgame_box(*SIZE)
+    img = cv2.imread(os.path.join(HUD, name))
+    assert img.shape[:2] == (box[3], box[2])
+    assert hookstate.endgame(img, *SIZE, origin=box[:2]) == ENDGAME[name]
+
+
+def test_the_endgame_needs_two_looks_and_stays():
+    t = Tracker()
+    assert not t.feed_endgame("orange") and t.endgame is None
+    assert t.feed_endgame("orange") and t.endgame == "orange"
+    assert not t.feed_endgame(None) and t.endgame == "orange"                         # no bar: nothing changes
+    assert not t.feed_endgame("grey") and t.feed_endgame("grey") and t.endgame == "grey"
+    black = np.zeros((SIZE[1], SIZE[0], 3), np.uint8)
+    assert hookstate.endgame(black) is None and hookstate.endgame(black[:10, :10]) is None
 
 
 # ------------------------------------------------------------------ the tracker
@@ -289,7 +315,7 @@ def _worker_stub(posts, **settings):
                               _mask_screen=lambda img, *a: None, _hooks=None, hook_killer=True, hook_info="–",
                               _hook_stats={"looks": 0, "covered": 0, "ms": 0.0},
                               data_dir=tempfile.mkdtemp(prefix="fogscout-test-"))
-    for name in ("_hook_round", "_hook_look", "_hook_final", "_hook_describe", "_save_hook_look"):
+    for name in ("_hook_round", "_hook_look", "_hook_final", "_hook_describe", "_save_hook_look", "_endgame_look"):
         setattr(w, name, types.MethodType(getattr(worker.DetectionWorker, name), w))
     return w
 
@@ -313,7 +339,7 @@ def test_the_worker_looks_at_the_list_only_and_posts_a_confirmed_change():
     boxes = []
     for i, name in enumerate(["killer_r1_0128.jpg"] * 2 + ["killer_r1_0225.jpg"] * 2):
         boxes += _look(w, _frame(name), i * 0.5)
-    assert set(boxes) == {hookstate.box(GRID, *SIZE)}              # the list's part, nothing else
+    assert set(boxes) == {hookstate.box(GRID, *SIZE), hookstate.endgame_box(*SIZE)}   # the list and the bar
     x, y, bw, bh = boxes[0]
     assert bw * bh < 0.06 * SIZE[0] * SIZE[1]
     _look(w, None, 2.0)                                            # covered: no look, nothing changes
@@ -346,7 +372,7 @@ def test_the_diagnosis_line_has_counters_only_and_debug_pictures_only_when_asked
             _look(w, _frame("killer_r1_0128.jpg"), i * 0.5)
         folder = os.path.join(w.data_dir, "debug", "hud")
         assert (os.path.isdir(folder) and len(os.listdir(folder)) == 1) if save else not os.path.exists(folder)
-        assert set(w.hook_info) <= set("0123456789 ()×,.·–?ØBlickeverdecktmsZuständeStufenabgehängtamBodenhealthyinjureddownedcarriedhookeddeadescaped")
+        assert set(w.hook_info) <= set("0123456789 ()×,.·–?ØBlickeverdecktmsZuständeStufenabgehängtamBodenEndgamenoragryihealthyinjureddownedcarriedhookeddeadescaped")
 
 
 def test_a_broken_look_is_reported_and_does_not_end_the_detection():

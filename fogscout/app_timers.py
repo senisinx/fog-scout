@@ -43,6 +43,7 @@ class TimersCard:
         self._timer_board = timers.TimerBoard()
         self._chase = timers.Chase()                       # 1.57.117: the 1v1 chase clock
         self._hook_seen = None                             # 1.57.121: (gen, stages, states) the worker last read
+        self._hook_endgame = None                          # 1.57.123: the Endgame Collapse bar the worker saw
         self._timers_box = None
         if IS_WIN:
             try:
@@ -129,6 +130,9 @@ class TimersCard:
         – each only with its check mark."""
         o = self.settings["overlay"]
         self._hook_seen = (d.get("gen"), tuple(d.get("stages") or ()), tuple(d.get("states") or ()))
+        # 1.57.123: the Endgame Collapse bar ("orange" / "grey"); kept for the unhook time once its value is known –
+        # the timer stays at the wiki's 10 s until then
+        self._hook_endgame = d.get("endgame")
         if self._timers_on():
             now = time.time()
             for event, _row in d.get("events") or ():
