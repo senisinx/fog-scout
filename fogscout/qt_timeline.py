@@ -12,7 +12,7 @@ from dataclasses import replace
 
 from PySide6.QtCore import QMimeData, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen, QPixmap, QPolygonF
-from PySide6.QtWidgets import QApplication, QMenu, QSizePolicy, QWidget
+from PySide6.QtWidgets import QApplication, QMenu, QSizePolicy, QToolTip, QWidget
 
 from . import clipedit, qt_theme, sequence
 from .i18n import _
@@ -20,6 +20,12 @@ from .i18n import _
 MIME = "application/x-fogscout-media"          # a library row dragged onto the timeline (its path as text)
 HEAD_W = 56                                    # px: the track names at the left
 RULER_H = 26
+# 1.57.138: each kind of game event its own shape and colour on the ruler (moments.GAME_KINDS) – colour names of
+# qt_theme.colours() so light and dark pages both read them
+GAME_LOOK = {"hook": ("square", "err"), "unhook": ("ring", "ok"), "down": ("dot", "warn"),
+             "gone": ("cross", "fg"), "chase": ("bar", "accent")}
+GAME_Y = RULER_H - 4                    # the row of the shapes, under the F8 triangles
+GAME_HIT_PX = 5                         # a pointer this close to a shape shows its tooltip
 V_H, A_H = 64, 40                              # px: the two tracks (the video track grows with the panel, up to V_MAX)
 V_MAX = 120
 M_H = 30                                       # px: 1.21 the own audio track A2 (music, commentary)
@@ -75,7 +81,8 @@ class SequenceTimeline(QWidget):
         self.duration = 1.0           # seconds of the recording (the strip's thumbnails span it)
         self.fps = 30.0
         self.marks = []
-        self.game_marks = {}              # 1.57.135: source → seconds of what the game showed (moments.load_game)
+        self.game_marks = {}              # 1.57.135: source → [(second, kind, row)] of the game (moments.load_game)
+        self.game_filter = ""             # 1.57.138: "" = every kind, else only this one (the editor's choice)
         self.subs = []                    # 1.20: (from, to) of the short's subtitles, output seconds
         self.music = []                   # 1.21: musictrack.AudioClip on A2 (output times)
         self.music_lengths = {}           # 1.21: {path: seconds of the file} – trimming stops at the file's end
@@ -151,10 +158,37 @@ class SequenceTimeline(QWidget):
         self.marks = sorted(float(m) for m in marks)
         self.update()
 
-    def set_game_marks(self, src: int, times):
-        """1.57.135: hooks, downs, chase ends … of recording ``src`` – small dots under the F8 triangles."""
-        self.game_marks[src] = sorted(float(t) for t in times)
+    def set_game_marks(self, src: int, items):
+        """1.57.135: hooks, downs, chase ends … of recording ``src`` – shapes under the F8 triangles; 1.57.138:
+        [(second, kind, row)] (a bare second counts as an unknown kind, drawn as a dot)."""
+        out = []
+        for g in items:
+            t, kind, row = (g, "", 0) if isinstance(g, (int, float)) else (tuple(g) + ("", 0))[:3]
+            out.append((float(t), str(kind), int(row or 0)))
+        self.game_marks[src] = sorted(out)
         self.update()
+
+    def set_game_filter(self, kind: str):
+        self.game_filter = kind or ""
+        self.update()
+
+    def shown_game_marks(self) -> list:
+        """1.57.138: [(output second, kind, row, source second)] of the events the filter lets through, in time order."""
+        out = []
+        for s, items in self.game_marks.items():
+            for m, kind, row in items:
+                if self.game_filter and kind != self.game_filter:
+                    continue
+                out += [(t, kind, row, m) for t in sequence.occurrences(self.parts, m, source=s)]
+        return sorted(out)
+
+    def game_mark_at(self, x: float, y: float):
+        """1.57.138: the event drawn at (x, y) – the nearest within GAME_HIT_PX – or None."""
+        if abs(y - GAME_Y) > GAME_HIT_PX + 2:
+            return None
+        near = [(abs(self._x(t) - x), (t, kind, row)) for t, kind, row, _m in self.shown_game_marks()]
+        near = [n for n in near if n[0] <= GAME_HIT_PX]
+        return min(near)[1] if near else None
 
     def set_source(self, src: int, duration=None, wave=None, marks=None, name=None):
         """1.22: what the timeline knows of montage recording ``src`` (≥ 1; 0 is set_duration/set_wave/…)."""
@@ -587,12 +621,8 @@ class SequenceTimeline(QWidget):
                 x = self._x(t)
                 p.drawPolygon(QPolygonF([QPointF(x - 4, RULER_H - 14), QPointF(x + 4, RULER_H - 14),
                                          QPointF(x, RULER_H - 7)]))
-        game = QColor(c["accent"])                                     # 1.57.135: the game's moments as dots
-        p.setBrush(game)
-        for s, ts in self.game_marks.items():
-            for m in ts:
-                for t in sequence.occurrences(self.parts, m, source=s):
-                    p.drawEllipse(QPointF(self._x(t), RULER_H - 4), 2.5, 2.5)
+        for t, kind, _row, _m in self.shown_game_marks():              # 1.57.135/137: the game's moments
+            self._paint_game(p, c, self._x(t), kind)
         if self.subs:                                                 # 1.20: the short's subtitles
             sub = QColor(c["accent"])
             sub.setAlpha(170)
@@ -831,6 +861,9 @@ class SequenceTimeline(QWidget):
     def mouseMoveEvent(self, e):
         pt = e.position()
         if self._drag is None:
+            hit = self.game_mark_at(pt.x(), pt.y())                  # 1.57.138: what the game showed here
+            if hit is not None:
+                QToolTip.showText(e.globalPosition().toPoint(), self.game_tip(hit), self)
             kind, i = self._hit(pt)
             self._skim_to(pt.x() if kind not in ("head", None) else None)
             hover = (kind, i) if kind in ("edge_start", "edge_end", "body") else None   # A2 has no hover look
@@ -1014,6 +1047,42 @@ class SequenceTimeline(QWidget):
             self.seek.emit(self.music[i].at)
         elif kind == "s_body" and i is not None:
             self.seek.emit(self.subs[i][0])
+
+    def _paint_game(self, p, c, x, kind):
+        """1.57.138: one game event as its shape (GAME_LOOK) at ruler position ``x``."""
+        shape, colour = GAME_LOOK.get(kind, ("dot", "accent"))
+        col = QColor(c.get(colour, c["accent"]))
+        y = GAME_Y
+        p.save()
+        p.setRenderHint(QPainter.Antialiasing, True)
+        if shape in ("ring", "cross", "bar"):
+            p.setPen(QPen(col, 1.6))
+            p.setBrush(Qt.NoBrush)
+            if shape == "ring":
+                p.drawEllipse(QPointF(x, y), 2.8, 2.8)
+            elif shape == "cross":
+                p.drawLine(QPointF(x - 3, y - 3), QPointF(x + 3, y + 3))
+                p.drawLine(QPointF(x - 3, y + 3), QPointF(x + 3, y - 3))
+            else:
+                p.drawLine(QPointF(x, y - 3.5), QPointF(x, y + 3.5))
+        else:
+            p.setPen(Qt.NoPen)
+            p.setBrush(col)
+            if shape == "square":
+                p.drawRect(QRectF(x - 2.8, y - 2.8, 5.6, 5.6))
+            else:
+                p.drawEllipse(QPointF(x, y), 2.8, 2.8)
+        p.restore()
+
+    def game_tip(self, hit) -> str:
+        """1.57.138: "Haken · Survivor 2 · 3:41" for an event (t, kind, row) – the words of editormoments.KIND_WORDS."""
+        from .editormoments import KIND_WORDS
+        t, kind, row = hit
+        parts = [_(KIND_WORDS[kind]) if kind in KIND_WORDS else _("Spielereignis")]
+        if row:
+            parts.append(_("Survivor {n}", n=row))
+        parts.append(clipedit.fmt_pos(t))
+        return " · ".join(parts)
 
     def leaveEvent(self, e):
         self._skim_to(None)

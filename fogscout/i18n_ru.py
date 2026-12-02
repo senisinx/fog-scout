@@ -6881,4 +6881,16 @@ T = {
         "мёртв/сбежал",
     "Chase-Ende":
         "конец погони",
+    "Spielereignis":
+        "игровое событие",
+    "N / Shift+N":
+        "N / Shift+N",
+    "Zum nächsten / vorigen Spielereignis (Haken, Down …)":
+        "К следующему / предыдущему игровому событию (крюк, падение …)",
+    "Alle Spielereignisse":
+        "Все игровые события",
+    "Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen.":
+        "Какие игровые события показывает шкала времени и к каким переходят N / Shift+N.",
+    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
+        "Шкала: ■ крюк · ○ снят с крюка · ● лежит · ✕ мёртв/сбежал · │ конец погони – наведите мышь для деталей",
 }

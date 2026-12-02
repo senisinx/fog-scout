@@ -5331,4 +5331,16 @@ EN = {
         "dead/escaped",
     "Chase-Ende":
         "chase end",
+    "Spielereignis":
+        "game event",
+    "N / Shift+N":
+        "N / Shift+N",
+    "Zum nächsten / vorigen Spielereignis (Haken, Down …)":
+        "To the next / previous game event (hook, down …)",
+    "Alle Spielereignisse":
+        "All game events",
+    "Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen.":
+        "Which game events the timeline shows and N / Shift+N jump to.",
+    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
+        "Timeline: ■ hook · ○ unhooked · ● downed · ✕ dead/escaped · │ chase end – hover for more",
 }

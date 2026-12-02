@@ -586,10 +586,13 @@ def test_the_result_alone_asks_for_a_slow_look_and_the_round_keeps_the_end_of_th
     assert worker.HOOK_RESULT_INTERVAL > worker.HOOK_INTERVAL
     assert history.HUD_STATES == hookstate.STATES
     w = types.SimpleNamespace(hook_wanted=False, hook_slow=False, hook_killer=None)
-    for settings, timing, wanted, slow in (({"overlay": {}}, False, True, True),
-                                           ({"overlay": {}, "hud_result": False}, False, False, False),
-                                           ({"overlay": {"hook_row": True}}, True, True, False)):
-        app = types.SimpleNamespace(settings=settings, worker=w, _timers_on=lambda t=timing: t,
+    for settings, timing, wanted, slow, hist in (({"overlay": {}}, False, True, True, None),
+                                                 ({"overlay": {}, "hud_result": False}, False, False, False, None),
+                                                 ({"overlay": {"hook_row": True}}, True, True, False, None),
+                                                 # 1.57.138: a round being recorded reads at full rate
+                                                 ({"overlay": {}, "rec_on": True}, False, True, False, {"t": 1.0}),
+                                                 ({"overlay": {}, "rec_on": True}, False, True, True, None)):
+        app = types.SimpleNamespace(settings=settings, worker=w, _timers_on=lambda t=timing: t, _hist=hist,
                                     _chase_on=lambda: False, _hook_role=lambda: "killer")
         app_timers.TimersCard._hooks_want(app)
         assert (w.hook_wanted, w.hook_slow, w.hook_killer) == (wanted, slow, True), settings

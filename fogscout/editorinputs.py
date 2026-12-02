@@ -61,9 +61,10 @@ class InputMixin:
             self._inspector_refresh()
 
     def _input_timeline(self, s: int | None = None):
+        self.timeline.set_game_filter(getattr(self, "_game_filter_kept", ""))    # 1.57.138: the remembered kind
         for src, game in getattr(self, "_game_events", {}).items():      # 1.57.135: the game's moments as ticks
             if s is None or src == s:
-                self.timeline.set_game_marks(src, [g[0] for g in game])
+                self.timeline.set_game_marks(src, game)          # 1.57.138: kind and row too
         for src, events in self._input_events.items():
             if s is not None and src != s:
                 continue

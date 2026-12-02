@@ -92,8 +92,49 @@ class MomentsMixin:
                                     "Anfang oder ein schwarzes Ende weg – ein Schritt zum Rückgängigmachen.",
                                     n=f"{DARK_SCAN_S:g}"))
         sec.body.addLayout(row)
+        # 1.57.138: the game's events of the recording (".events.json") – which kinds the ruler shows and N / Shift+N
+        # jump to; a legend of the shapes
+        grow = FlowRow(spacing=6)
+        kept = (getattr(self, "_layout", {}) or {}).get("game_filter", "")
+        kept = kept if kept in moments.GAME_KINDS else ""
+        self.game_filter_box = self._combo(
+            grow, [("", _("Alle Spielereignisse"))] + [(k, _(KIND_WORDS[k])) for k in moments.GAME_KINDS], kept,
+            _("Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen."), self._game_filter_picked)
+        self._game_filter_kept = kept               # the timeline takes it with its marks (editorinputs)
+        sec.body.addLayout(grow)
+        self.game_legend = PlainLabel(_("Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ✕ tot/entkommen · │ "
+                                        "Chase-Ende – Maus darüber zeigt mehr"), "dim")
+        self.game_legend.setWordWrap(True)
+        sec.body.addWidget(self.game_legend)
         self.moment_status = PlainLabel("", "dim")
         sec.body.addWidget(self.moment_status)
+
+    # ---- 1.57.138: the game's events – a filter and N / Shift+N
+    def _game_filter_picked(self, _i=None):
+        kind = self._game_filter_kept = self.game_filter_box.currentData() or ""
+        self.timeline.set_game_filter(kind)
+        changed = getattr(self, "_layout_changed", None)
+        if changed is not None:
+            changed()
+
+    def next_game_event(self):
+        self._game_jump(1)
+
+    def prev_game_event(self):
+        self._game_jump(-1)
+
+    def _game_jump(self, step: int):
+        """The playhead to the next (``step`` 1) / previous (-1) game event the filter shows – in output time, from
+        every recording of a montage; past the last one round to the first (and back)."""
+        times = sorted({round(t, 3) for t, *_r in self.timeline.shown_game_marks()})
+        if not times:
+            return
+        if step > 0:
+            later = [t for t in times if t > self.pos + 0.05]
+            self.goto(later[0] if later else times[0])
+        else:
+            earlier = [t for t in times if t < self.pos - 0.05]
+            self.goto(earlier[-1] if earlier else times[-1])
 
     def _moments_refresh(self):
         if getattr(self, "moment_list", None) is None:
@@ -105,6 +146,9 @@ class MomentsMixin:
             self.moment_list.addItem(f"{clipedit.fmt_pos(x)}–{clipedit.fmt_pos(y)} · {_(KIND_WORDS[kind])}"
                                      + (f" · {name}" if name else ""))
         has_inputs = any((getattr(self, "_input_events", {}) or {}).values())
+        has_game = any((getattr(self, "_game_events", {}) or {}).values())          # 1.57.138
+        self.game_filter_box.setVisible(has_game)
+        self.game_legend.setVisible(has_game)
         self.moment_list.setVisible(bool(found))
         self.moment_clip_btn.setEnabled(bool(found) and not getattr(self, "_montage", False))
         self.idle_btn.setEnabled(has_inputs and bool(self.parts))

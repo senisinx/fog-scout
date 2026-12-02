@@ -258,8 +258,11 @@ class TimersCard:
         # alone it looks every HOOK_RESULT_INTERVAL instead of twice a second
         result = bool(self.settings.get("hud_result", True))
         role = self._hook_role()
+        # 1.57.138: a round being recorded reads the list at full rate – its events (".events.json") land at most
+        # HOOK_INTERVAL late instead of HOOK_RESULT_INTERVAL
+        recording = bool(self.settings.get("rec_on")) and self._hist is not None
         self.worker.hook_wanted = bool(want) or result
-        self.worker.hook_slow = not want and result
+        self.worker.hook_slow = not want and result and not recording
         self.worker.hook_killer = None if role is None else role == "killer"
 
     def _hooks_event(self, d: dict) -> None:

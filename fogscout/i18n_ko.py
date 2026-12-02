@@ -6881,4 +6881,16 @@ T = {
         "사망/탈출",
     "Chase-Ende":
         "체이스 종료",
+    "Spielereignis":
+        "게임 이벤트",
+    "N / Shift+N":
+        "N / Shift+N",
+    "Zum nächsten / vorigen Spielereignis (Haken, Down …)":
+        "다음 / 이전 게임 이벤트로(갈고리, 쓰러짐 …)",
+    "Alle Spielereignisse":
+        "모든 게임 이벤트",
+    "Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen.":
+        "타임라인에 표시하고 N / Shift+N으로 이동할 게임 이벤트.",
+    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
+        "타임라인: ■ 갈고리 · ○ 구출 · ● 쓰러짐 · ✕ 사망/탈출 · │ 체이스 종료 – 마우스를 올리면 자세히",
 }
