@@ -6585,8 +6585,6 @@ T = {
         "SGANCIO",
     "Unhook-Schutz (alle Survivor)":
         "Protezione dopo lo sgancio (tutti i Sopravvissuti)",
-    "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Ohne die drei Häkchen ganz unten liest der Timer nichts vom Bildschirm.":
-        "Ogni timer parte con il suo tasto (Impostazioni → Tasti rapidi → Timer); premendolo di nuovo riparte da capo. I tempi sono quelli del livello più alto secondo il Dead by Daylight Wiki. Senza le tre spunte in fondo il timer non legge nulla dallo schermo.",
     "Chase starten/stoppen":
         "Avvia/ferma chase",
     "Chase zurücksetzen":
@@ -6699,12 +6697,8 @@ T = {
         "Tabellone",
     "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
         "Spento – l'interruttore sopra (o «1v1» nell'elenco dell'overlay) accende il cronometro chase.",
-    "Automatik und Hotkeys":
-        "Automatismi e tasti rapidi",
     "Chase-Uhr für 1v1 – Zeiten, Spielstand und Anzeigetafel im Spiel":
         "Cronometro chase per 1v1 – tempi, punteggio e tabellone nel gioco",
-    "Hotkeys ändern …":
-        "Cambia tasti rapidi …",
     "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
         "Vuoto = «IO» e «AVVERSARIO». Al massimo 12 caratteri per nome.",
     "Läuft: {name}":
@@ -6713,14 +6707,10 @@ T = {
         "Nomi, punteggio, tasti rapidi e l'arresto automatico sono nella pagina «1v1» a sinistra nella navigazione.",
     "Platz und Grösse im Overlay …":
         "Posizione e dimensione nell'overlay …",
-    "keine Taste":
-        "nessun tasto",
     "Zeigt die 1v1-Anzeigetafel oben im Spielbild und schaltet die Chase-Uhr mit ihren Hotkeys ein.":
         "Mostra il tabellone 1v1 in alto nell'immagine di gioco e attiva il cronometro chase con i suoi tasti.",
     "Öffnet die Seite Overlay mit dem Element „1v1“ – dort stehen Platz, Grösse und Deckkraft.":
         "Apre la pagina Overlay con l'elemento «1v1» – lì trovi posizione, dimensione e opacità.",
-    "Öffnet Einstellungen → Hotkeys, wo du die drei Chase-Tasten belegst.":
-        "Apre Impostazioni → Tasti rapidi, dove assegni i tre tasti della chase.",
     "Startet die Chase der markierten Seite oder stoppt sie – wie der Hotkey.":
         "Avvia la chase del lato evidenziato o la ferma – come il tasto rapido.",
     "Gibt die Uhr an die andere Seite weiter; eine laufende Chase wird vorher gestoppt.":
@@ -6739,22 +6729,30 @@ T = {
         "Conti alla rovescia",
     "Timer-Karte im Spiel zeigen":
         "Mostra la scheda dei timer nel gioco",
-    "Einstellungen und Hotkeys":
-        "Impostazioni e tasti rapidi",
-    "Timer einstellen …":
-        "Imposta i timer …",
-    "Was jeder der vier Timer zählt, der eigene Timer, Platz und Aussehen der Karte sowie das automatische Starten beim Abhängen und die Hook-Stufen stehen auf der Seite Overlay beim Element „Timer“.":
-        "Cosa conta ciascuno dei quattro timer, il timer personale, posizione e aspetto della scheda, l'avvio automatico allo sgancio e le fasi di gancio sono nella pagina Overlay all'elemento «Timer».",
-    "nicht belegt":
-        "non assegnato",
     "Aus – der Schalter oben (oder „Timer“ in der Overlay-Liste) schaltet die Timer ein.":
         "Spento – l'interruttore sopra (o «Timer» nell'elenco dell'overlay) accende i timer.",
     "Zeigt die Timer-Karte im Spiel und schaltet die Timer-Hotkeys ein.":
         "Mostra la scheda dei timer nel gioco e attiva i tasti rapidi dei timer.",
-    "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stellst du ein, was jeder Timer zählt.":
-        "Apre la pagina Overlay con l'elemento «Timer» – lì imposti cosa conta ogni timer.",
     "Startet diesen Timer (neu) – wie sein Hotkey.":
         "Avvia (di nuovo) questo timer – come il suo tasto rapido.",
     "Setzt alle Timer zurück – wie der Hotkey.":
         "Azzera tutti i timer – come il tasto rapido.",
+    "Tasten":
+        "Tasti",
+    "Automatik":
+        "Automatismi",
+    "Erkennung und Aufnahme":
+        "Rilevamento e registrazione",
+    "Im Spiel sichtbar":
+        "Visibile nel gioco",
+    "Jeder Timer startet mit seinem Knopf oder seiner Taste, ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki.":
+        "Ogni timer parte con il suo pulsante o il suo tasto; una seconda pressione lo riavvia. I tempi sono quelli del livello più alto secondo la Dead by Daylight Wiki.",
+    "Platz, Grösse, Deckkraft, Aussehen und die dunkle Fläche der Karte stehen auf der Seite Overlay beim Element „Timer“.":
+        "Posizione, dimensione, opacità, aspetto e area scura della scheda sono nella pagina Overlay, elemento «Timer».",
+    "Was jeder Timer zählt, die Tasten, der Ton und das automatische Starten stehen auf der Seite „Timer“ links in der Navigation.":
+        "Cosa conta ogni timer, i tasti, il suono e l'avvio automatico sono nella pagina «Timer» a sinistra nella navigazione.",
+    "Platz und Aussehen im Overlay …":
+        "Posizione e aspetto nell'overlay …",
+    "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stehen Platz, Grösse, Deckkraft und Aussehen der Karte.":
+        "Apre la pagina Overlay con l'elemento «Timer» – lì trovi posizione, dimensione, opacità e aspetto della scheda.",
 }

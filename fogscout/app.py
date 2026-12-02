@@ -784,6 +784,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
     def _tip_lookup(self, w):
         """Tooltips for buttons whose label changes or repeats (the rest: tooltip.TIPS by label)."""
         hk = {b: k for k, b in self.hk_buttons.items()}
+        hk.update({b: k for k, more in self.__dict__.get("hk_more", {}).items() for b in more})   # 1.57.128
         if w is self.test_btn:
             return lambda: (_("Test sofort beenden.") if self.test_btn.cget("text") == _("Test beenden") else
                             _("Zeigt 10 s lang alles, was das Overlay im Match zeigt – Karte, Systemwerte, „Heute“ "

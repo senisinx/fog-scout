@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+from . import uimodel as ui
 from .capture import IS_WIN, foreground_root, is_game_window
 from .i18n import _
 from .hotkeys import HotkeyThread, combo_from_keys, game_only, modifier_name, pretty
@@ -43,16 +44,45 @@ class Hotkeys:
 
     # ---------------------------------------------------------- hotkeys: record by pressing
     def _hk_show_all(self):
-        for key, b in self.hk_buttons.items():
+        for key in self.hk_buttons:
             combo = self.settings["hotkeys"].get(key, "")
-            b.configure(text=pretty(combo) if combo else _("– aus –"))
+            self._hk_text(key, pretty(combo) if combo else _("– aus –"))
+
+    def _hk_text(self, key, text):
+        """The words on every button of this hotkey: the one in the settings and those beside what the key does
+        (1.57.128: the pages "Timer" and "1v1")."""
+        for b in [self.hk_buttons[key]] + self.__dict__.get("hk_more", {}).get(key, []):
+            b.configure(text=text)
+
+    def _hk_button(self, parent, key):
+        """1.57.128 (user picked draft A): a button that records the hotkey ``key`` right where it is used – the
+        same recording as in the settings, both buttons show the same keys."""
+        self._hk_status_var()
+        combo = self.settings["hotkeys"].get(key, "")
+        b = ui.hotkey(ui.Button(parent, width=22, text=pretty(combo) if combo else _("– aus –"),
+                                command=lambda: self._hk_begin(key)), key)
+        b._dbdms_recording = lambda: getattr(self, "_hk_rec", None) == key
+        self.__dict__.setdefault("hk_more", {}).setdefault(key, []).append(b)
+        return b
+
+    def _hk_status_var(self):
+        """The line that says what the recording wants – one variable for the settings and the pages."""
+        if not hasattr(self, "hk_status"):
+            self.hk_status = ui.StringVar(value=_("Zum Ändern anklicken und die neue Tastenkombination drücken."))
+        return self.hk_status
+
+    def _hk_name(self, key) -> str:
+        """The hotkey a button of the window stands for: "st.hk.<name>" (settings) or a model page's button."""
+        if str(key).startswith("st.hk."):
+            return key.split(".", 2)[2]
+        return getattr(self.__dict__.get("_qt_auto", {}).get(key), "_dbdms_hotkey", "") or ""
 
     def _hk_begin(self, key):
         """Start recording ``key`` (the window's HotkeyButton sends the keys pressed, _hk_qt_key)."""
         if self._hk_rec:
             self._hk_stop(save=False)
         self._hk_rec, self._hk_mods = key, set()
-        self.hk_buttons[key].configure(text=_("Tasten drücken …"))
+        self._hk_text(key, _("Tasten drücken …"))
         # registered global hotkeys never reach this window: release them while recording
         self.hotkeys.stop()
         self.hotkeys.join(timeout=1.5)
@@ -79,7 +109,7 @@ class Hotkeys:
         if m:
             self._hk_mods.add(m)
             held = [m for m in ("ctrl", "alt", "shift") if m in self._hk_mods]
-            self.hk_buttons[key].configure(text=pretty("+".join(held)) + "+ …")
+            self._hk_text(key, pretty("+".join(held)) + "+ …")
             return "break"
         combo, why = combo_from_keys(self._hk_mods, e.keysym, e.keycode if IS_WIN else None)
         if combo is None:

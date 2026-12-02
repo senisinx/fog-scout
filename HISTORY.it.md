@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Pagine più semplici 1.57.128** – I tasti di timer e 1v1 si assegnano direttamente nelle loro pagine, la pagina Timer contiene tutto ciò che un timer conta e gli interruttori della panoramica sono ordinati in tre gruppi.
 - **Pagina Timer, tasti più ordinati 1.57.127** – I timer hanno una pagina propria nella navigazione, la panoramica può accendere e spegnere i timer e il tabellone 1v1, e i tasti della chase hanno un gruppo «1v1» proprio tra i tasti rapidi.
 - **Pagina 1v1 1.57.126** – 1v1 ha una pagina propria nella navigazione: interruttore, cronometro e punteggio, pulsanti per avvia/ferma, altro lato e azzera, i due nomi e i tasti assegnati.
 - **Timer con simboli delle competenze, tabellone 1v1 1.57.125** – La scheda dei timer è più grande e mostra il simbolo della competenza di ogni timer (per la protezione dopo lo sgancio il simbolo di Endurance), e il cronometro chase 1v1 è ora un elemento dell'overlay a sé: un tabellone in alto nell'immagine con i due tempi e il punteggio.

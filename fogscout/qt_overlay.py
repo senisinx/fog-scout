@@ -29,6 +29,7 @@ WHAT = {"map": N_("Callout-Karte der Map"), "text": N_("Timer, Bilanz, Server"),
         "loadouts": N_("Perks der Mitspieler"), "charts": N_("Ping, Punkte, Kills …"),
         "timers": N_("Countdowns per Hotkey"), "duel": N_("Chase-Uhr mit Spielstand")}
 INSPECTOR_W = 344            # px at text zoom 1.0: the settings of the element picked
+BESIDE_FROM = 820            # px (× zoom): 1.57.128 from here quick place and size / opacity stand side by side
 MEDIUM_FROM = 720            # px (× zoom): from here the "stage" (1.57.87), below it all in one column
 STAGE_MIN_H = 200            # px: the stage's preview is at least this tall …
 STAGE_SETTINGS_H = 280       # … and leaves the settings below it at least this much of the editor's height
@@ -472,15 +473,26 @@ class OverlayEditor(QWidget):
         page.align_label_max, page.align_combo_max = ALIGN_LABEL, ALIGN_COMBO   # a narrow column: compact rows
         # the element's own part (quick place, size, opacity): one box the editor hides for "Allgemein" – never
         # the controls themselves (show_control shows them again on every refresh)
+        # 1.57.128 (user picked draft D – "die Einstellungen liegen unter dem Falz"): two parts – the quick place,
+        # and size / opacity – side by side in a wide window (BESIDE_FROM), below each other in a narrow one
         self.element_box = QWidget()
-        eb = QVBoxLayout(self.element_box)
+        self.element_lay = eb = QBoxLayout(QBoxLayout.TopToBottom, self.element_box)
         eb.setContentsMargins(0, 0, 0, 0)
         eb.setSpacing(6)
         cut = next((i for i, it in enumerate(inspector) if it[0] == "tabs"), len(inspector))
+        subs = [i for i, it in enumerate(inspector[:cut]) if it[0] == "sub"]
+        half = subs[1] if len(subs) > 1 else cut
         page._group = []
-        page._items(inspector[:cut], eb, page_key)
+        for part in (inspector[:half], inspector[half:cut]):
+            box = QWidget()
+            bl = QVBoxLayout(box)
+            bl.setContentsMargins(0, 0, 0, 0)
+            bl.setSpacing(6)
+            page._items(part, bl, page_key)
+            bl.addStretch()
+            eb.addWidget(box, 1 if part is not inspector[:half] else 0)
         page._align()                                   # sizes and opacity line up (aligned once texts are in)
-        eb.addStretch()
+        self._beside = None
         # 1.57.87 (user picked the draft "Bühne"): place / size / opacity and the element's own settings side by
         # side under the preview (below each other in a narrow window)
         # 1.57.106 (user picked draft "D" – "zu viele Regler"): place, size and opacity first, the element's own
@@ -524,6 +536,10 @@ class OverlayEditor(QWidget):
         self.arrange(1400)
 
     # ------------------------------------------------------------ layout
+    def beside_for(self, width: int) -> bool:
+        """1.57.128: quick place and size / opacity side by side from this editor width on."""
+        return width >= BESIDE_FROM * qt_theme.current_zoom()
+
     def mode_for(self, width: int) -> str:
         return "stage" if width >= MEDIUM_FROM * qt_theme.current_zoom() else "narrow"
 
@@ -563,6 +579,11 @@ class OverlayEditor(QWidget):
         its own settings); "narrow": the same order, the settings in one column (the page scrolls). Before: the
         list, the preview and the settings side by side."""
         mode = self.mode_for(width)
+        beside = self.beside_for(width)
+        if beside != self._beside:
+            self._beside = beside
+            self.element_lay.setDirection(QBoxLayout.LeftToRight if beside else QBoxLayout.TopToBottom)
+            self.element_lay.setSpacing(24 if beside else 6)
         if mode == self._wide:
             return
         self._wide = mode
@@ -585,7 +606,7 @@ class OverlayEditor(QWidget):
             self.body.addWidget(self.canvas_box, 0, 1)
             self.body.addWidget(self.inspector, 1, 1)
             self.body.setColumnStretch(1, 1)
-            self.element_box.setMaximumWidth(round(INSPECTOR_W * 1.6 * z))
+            self.element_box.setMaximumWidth(round(INSPECTOR_W * (2.2 if self._beside else 1.6) * z))
             self.inspector.setMinimumHeight(STAGE_SETTINGS_H)
             self.body.setRowStretch(1, 1)
             self._stage_canvas()
@@ -633,7 +654,8 @@ class OverlayEditor(QWidget):
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
-        if self.mode_for(self.width()) != self._wide and not self._arranging:
+        if ((self.mode_for(self.width()) != self._wide or self.beside_for(self.width()) != self._beside)
+                and not self._arranging):
             # never re-arrange inside a resize: removing and adding the parts makes the layout resize again (it
             # crashed Qt) – once, right after this event
             self._arranging = True
@@ -647,7 +669,7 @@ class OverlayEditor(QWidget):
         """1.55.7: the text zoom changed while the window runs – the list's and inspector's widths follow it (arranged
         again right after, never inside the theme switch's own layout pass)."""
         if self._wide is not None and not self._arranging:
-            self._wide = None
+            self._wide = self._beside = None
             self._arranging = True
             QTimer.singleShot(0, self, self._arrange_now)
 

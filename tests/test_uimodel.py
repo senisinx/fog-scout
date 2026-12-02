@@ -1938,8 +1938,8 @@ def test_the_quick_switches_flip_the_same_boxes_as_the_settings_pages(app_root):
     app = App(str(app_root), simulate=str(app_root / "sim"))
     try:
         state = lambda: {s.key: s.on for s in overview.switches(app)}
-        assert list(state()) == ["detect", "notify", "conn", "sysinfo", "today", "media", "inputs", "timers",
-                                 "duel"]                                              # no OBS, …; 1.57.127
+        assert list(state()) == ["detect", "notify", "sysinfo", "today", "media", "inputs", "timers",
+                                 "duel", "conn"]                                      # no OBS, …; 1.57.128 grouped
         n = len(app._log_entries)
         app._qt_event("switch", ("detect", True))                             # already on: nothing, no log line
         assert len(app._log_entries) == n and app.settings["auto_detect"] is True
@@ -1976,8 +1976,8 @@ def test_the_quick_switches_flip_the_same_boxes_as_the_settings_pages(app_root):
         assert app.settings["rec_on"] is False
         app.settings.set("rec_folder", str(app_root))
         app.dc_id_var.set("123456789")                                        # typed on the settings page
-        assert list(state()) == ["detect", "rec", "notify", "conn", "sysinfo", "today", "media", "inputs", "timers",
-                                 "duel", "discord"]
+        assert list(state()) == ["detect", "rec", "notify", "sysinfo", "today", "media", "inputs", "timers",
+                                 "duel", "conn", "discord"]
         app._qt_event("switch", ("rec", True))
         assert app.settings["rec_on"] is True and app.rec_on_var.get() is True and state()["rec"]
         assert app._log_entries[-1][2] == "Aufnahmen mit OBS eingeschaltet."

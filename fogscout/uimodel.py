@@ -266,6 +266,20 @@ def primary(w):
     return w
 
 
+def switch(w):
+    """1.57.128: a tick box drawn as the on / off switch of the overview and the overlay's list (pages built from
+    the model: "1v1", "Timer") – the same state, another look."""
+    w._dbdms_switch = True
+    return w
+
+
+def hotkey(w, name: str):
+    """1.57.128: a button that records the hotkey ``name`` in place (qt_views.HotkeyButton) – on a page built from
+    the model, beside what the key does."""
+    w._dbdms_hotkey = name
+    return w
+
+
 def pressed(w, fn):
     """1.46: a button that stays pressed while ``fn()`` is true (the overlay editor's "Anordnen" and "Fokus") –
     drawn checked in the accent colour (Qt: checkable, property class "toggle")."""

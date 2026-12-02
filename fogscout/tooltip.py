@@ -151,8 +151,6 @@ TIPS = {
         "Zeigt die 1v1-Anzeigetafel oben im Spielbild und schaltet die Chase-Uhr mit ihren Hotkeys ein.",
     "Platz und Grösse im Overlay …":
         "Öffnet die Seite Overlay mit dem Element „1v1“ – dort stehen Platz, Grösse und Deckkraft.",
-    "Hotkeys ändern …":
-        "Öffnet Einstellungen → Hotkeys, wo du die drei Chase-Tasten belegst.",
     "Chase starten/stoppen":
         "Startet die Chase der markierten Seite oder stoppt sie – wie der Hotkey.",
     "Chase: andere Seite":
@@ -161,8 +159,8 @@ TIPS = {
         "Setzt beide Zeiten und den Spielstand auf null.",
     "Timer-Karte im Spiel zeigen":
         "Zeigt die Timer-Karte im Spiel und schaltet die Timer-Hotkeys ein.",
-    "Timer einstellen …":
-        "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stellst du ein, was jeder Timer zählt.",
+    "Platz und Aussehen im Overlay …":
+        "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stehen Platz, Grösse, Deckkraft und Aussehen der Karte.",
     "Timer zurücksetzen":
         "Setzt alle Timer zurück – wie der Hotkey.",
     "Timer 1 starten":

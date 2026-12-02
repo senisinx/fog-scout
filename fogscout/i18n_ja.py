@@ -6585,8 +6585,6 @@ T = {
         "フック救助",
     "Unhook-Schutz (alle Survivor)":
         "フック救助後の保護（全サバイバー）",
-    "Jeder Timer startet mit seinem Hotkey (Einstellungen → Hotkeys → Timer), ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki. Ohne die drei Häkchen ganz unten liest der Timer nichts vom Bildschirm.":
-        "各タイマーは専用のホットキーで開始します（設定 → ホットキー → タイマー）。もう一度押すと最初からやり直します。時間は Dead by Daylight Wiki の最高ティアの値です。一番下の 3 つのチェックがなければ、タイマーは画面から何も読み取りません。",
     "Chase starten/stoppen":
         "チェイス開始/停止",
     "Chase zurücksetzen":
@@ -6699,12 +6697,8 @@ T = {
         "スコアボード",
     "Aus – der Schalter oben (oder „1v1“ in der Overlay-Liste) schaltet die Chase-Uhr ein.":
         "オフ – 上のスイッチ（またはオーバーレイ一覧の「1v1」）でチェイス時計をオンにします。",
-    "Automatik und Hotkeys":
-        "自動化とホットキー",
     "Chase-Uhr für 1v1 – Zeiten, Spielstand und Anzeigetafel im Spiel":
         "1v1 用チェイス時計 – 時間、スコア、ゲーム内のスコアボード",
-    "Hotkeys ändern …":
-        "ホットキーを変更 …",
     "Leer = „ICH“ und „GEGNER“. Höchstens 12 Zeichen je Name.":
         "空欄 = 「自分」と「相手」。名前は最大 12 文字。",
     "Läuft: {name}":
@@ -6713,14 +6707,10 @@ T = {
         "名前、スコア、ホットキー、自動停止は左のナビゲーションの「1v1」ページにあります。",
     "Platz und Grösse im Overlay …":
         "オーバーレイでの位置とサイズ …",
-    "keine Taste":
-        "キーなし",
     "Zeigt die 1v1-Anzeigetafel oben im Spielbild und schaltet die Chase-Uhr mit ihren Hotkeys ein.":
         "ゲーム画面の上部に 1v1 スコアボードを表示し、チェイス時計とそのホットキーを有効にします。",
     "Öffnet die Seite Overlay mit dem Element „1v1“ – dort stehen Platz, Grösse und Deckkraft.":
         "オーバーレイのページを開いて「1v1」要素を選びます。位置・サイズ・不透明度はそこで設定します。",
-    "Öffnet Einstellungen → Hotkeys, wo du die drei Chase-Tasten belegst.":
-        "設定 → ホットキー を開きます。チェイスの 3 つのキーはそこで割り当てます。",
     "Startet die Chase der markierten Seite oder stoppt sie – wie der Hotkey.":
         "印の付いた側のチェイスを開始または停止します。ホットキーと同じです。",
     "Gibt die Uhr an die andere Seite weiter; eine laufende Chase wird vorher gestoppt.":
@@ -6739,22 +6729,30 @@ T = {
         "カウントダウン",
     "Timer-Karte im Spiel zeigen":
         "ゲーム内にタイマーカードを表示",
-    "Einstellungen und Hotkeys":
-        "設定とホットキー",
-    "Timer einstellen …":
-        "タイマーを設定 …",
-    "Was jeder der vier Timer zählt, der eigene Timer, Platz und Aussehen der Karte sowie das automatische Starten beim Abhängen und die Hook-Stufen stehen auf der Seite Overlay beim Element „Timer“.":
-        "4 つのタイマーがそれぞれ何を数えるか、自分のタイマー、カードの位置と見た目、救助時の自動開始、フック段階は、オーバーレイのページの「タイマー」要素にあります。",
-    "nicht belegt":
-        "未設定",
     "Aus – der Schalter oben (oder „Timer“ in der Overlay-Liste) schaltet die Timer ein.":
         "オフ – 上のスイッチ（またはオーバーレイ一覧の「タイマー」）でタイマーをオンにします。",
     "Zeigt die Timer-Karte im Spiel und schaltet die Timer-Hotkeys ein.":
         "ゲーム内にタイマーカードを表示し、タイマーのホットキーを有効にします。",
-    "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stellst du ein, was jeder Timer zählt.":
-        "オーバーレイのページを開いて「タイマー」要素を選びます。各タイマーが何を数えるかはそこで設定します。",
     "Startet diesen Timer (neu) – wie sein Hotkey.":
         "このタイマーを（もう一度）開始します。ホットキーと同じです。",
     "Setzt alle Timer zurück – wie der Hotkey.":
         "すべてのタイマーをリセットします。ホットキーと同じです。",
+    "Tasten":
+        "キー",
+    "Automatik":
+        "自動化",
+    "Erkennung und Aufnahme":
+        "検出と録画",
+    "Im Spiel sichtbar":
+        "ゲーム内に表示",
+    "Jeder Timer startet mit seinem Knopf oder seiner Taste, ein zweiter Druck startet ihn neu. Die Zeiten sind die der höchsten Stufe laut Dead by Daylight Wiki.":
+        "各タイマーは自分のボタンかキーで開始し、もう一度押すと最初からやり直します。時間は Dead by Daylight Wiki による最高ティアのものです。",
+    "Platz, Grösse, Deckkraft, Aussehen und die dunkle Fläche der Karte stehen auf der Seite Overlay beim Element „Timer“.":
+        "カードの位置、サイズ、不透明度、見た目、暗い背景はオーバーレイのページの「タイマー」要素にあります。",
+    "Was jeder Timer zählt, die Tasten, der Ton und das automatische Starten stehen auf der Seite „Timer“ links in der Navigation.":
+        "各タイマーが何を数えるか、キー、音、自動開始は左のナビゲーションの「タイマー」ページにあります。",
+    "Platz und Aussehen im Overlay …":
+        "オーバーレイでの位置と見た目 …",
+    "Öffnet die Seite Overlay mit dem Element „Timer“ – dort stehen Platz, Grösse, Deckkraft und Aussehen der Karte.":
+        "オーバーレイのページを開いて「タイマー」要素を選びます。カードの位置・サイズ・不透明度・見た目はそこで設定します。",
 }

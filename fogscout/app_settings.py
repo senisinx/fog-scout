@@ -78,7 +78,7 @@ class SettingsTab:
         r = ui.Frame(hk)
         r.pack(fill="x", pady=(6, 0))
         self._reg("st.hk_defaults", ui.Button(r, text=_("Standard"), command=self._hk_defaults)).pack(side="left")
-        self.hk_status = ui.StringVar(value=_("Zum Ändern anklicken und die neue Tastenkombination drücken."))
+        self._hk_status_var()
         self._reg("st.hk_status", ui.Label(r, textvariable=self.hk_status, style="Dim.TLabel",
                                             wraplength=300)).pack(side="left", padx=8)
 

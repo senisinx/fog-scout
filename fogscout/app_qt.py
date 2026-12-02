@@ -80,9 +80,13 @@ def ui_layout(w, reg: dict):
         note = style == "Note.TLabel"             # 1.23: a hint that warns (amber, QSS class "note")
         kind = ("image" if hasattr(w, "_dbdms_pil") else "big" if style == "Big.TLabel"
                 else "hint" if style in ("Dim.TLabel", "Note.TLabel") else "label")
+    if kind == "button" and getattr(w, "_dbdms_hotkey", None):     # 1.57.128: records a hotkey in place
+        kind = "hotkey"
     if kind is not None:
         reg[key] = w
         node = {"kind": kind, "key": key, "side": _side(w)}
+        if getattr(w, "_dbdms_switch", False):       # 1.57.128: a tick box drawn as an on / off switch
+            node["switch"] = True
         if note:
             node["note"] = True
         if getattr(w, "_dbdms_px", None):            # 1.51: a choice of fixed width (the calculator's perk rows)
@@ -541,15 +545,17 @@ class QtShell:
             if act is not None:
                 act(arg)
         elif action == "hk_record":
-            self._hk_begin(arg.split(".", 2)[2])         # "st.hk.<name>"
+            name = self._hk_name(arg)                    # "st.hk.<name>" or a button of a model page
+            if name:
+                self._hk_begin(name)
         elif action == "hk_key":
             key, mods, keysym, keycode = arg
-            self._hk_qt_key(key.split(".", 2)[2], mods, keysym, keycode)
+            self._hk_qt_key(self._hk_name(key), mods, keysym, keycode)
         elif action == "hk_cancel":
-            if self._hk_rec == arg.split(".", 2)[2]:
+            if self._hk_rec and self._hk_rec == self._hk_name(arg):
                 self._hk_stop(save=False)
         elif action == "hk_menu":                    # 1.2.19: right click on a hotkey button
-            self._hk_set(arg[0].split(".", 2)[2], arg[1])
+            self._hk_set(self._hk_name(arg[0]), arg[1])
         elif action == "dlg_close":
             entry = self._qt_dialogs.get(arg)
             if entry is not None:
