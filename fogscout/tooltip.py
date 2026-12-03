@@ -153,8 +153,11 @@ TIPS = {
         "Mit OBS-Aufnahmen: die gedrückten Tasten der Runde kommen als kleine Datei neben die Aufnahme – der "
         "Clip-Editor zeigt sie als Spur und kann die Karte ins Video einbrennen. Die Datei wird mit der Aufnahme "
         "verschoben und gelöscht.",
-    "Opfergabe, Item und Add-ons neben den Perks":
-        "Die Opfergabe (eine verdeckte als „?“), das Item und seine zwei Add-ons als kleine Felder neben den Perks.",
+    "Opfergabe neben den Perks":
+        "Die Opfergabe als kleines Sechseck neben den Perks, eine verdeckte als „?“. Als Killer zeigen die "
+        "Loadouts nur die Opfergaben der Survivor – ohne dieses Häkchen dann nichts.",
+    "Item und Add-ons neben den Perks":
+        "Das Item und seine zwei Add-ons als kleine Felder neben den Perks.",
     "Dunkle Fläche hinter den Eingaben":
         "Eine halb durchsichtige dunkle Fläche mit runden Ecken hinter den Tasten.",
     "Aufnahmen öffnen":

@@ -6175,8 +6175,10 @@ T = {
         'Играя за выжившего, меню паузы Dead by Daylight (Esc) показывает, что взяли другие выжившие. Fog Scout считывает это только с изображения, пока меню открыто (несколько взглядов за раунд), и затем показывает навыки ромбом рядом с каждым союзником – предмет и улучшения рядом по желанию. За убийцу меню показывает только подношения выживших – они появляются рядом с ними. Ничего не сохраняется и не отправляется; имена игроков читаются только чтобы различить одинаково выглядящих выживших, и только в памяти. Достаточно один раз нажать Esc.',
     'Im Match einmal Esc drücken – Fog Scout liest die Loadouts der anderen Survivor (als Killer ihre Opfergaben) aus dem Bild des Menüs und zeigt sie danach neben ihnen. Nichts wird gespeichert oder gesendet.':
         'Нажмите Esc один раз во время матча – Fog Scout считает снаряжение других выживших (за убийцу – их подношения) с изображения меню и затем покажет его рядом с ними. Ничего не сохраняется и не отправляется.',
-    'Opfergabe, Item und Add-ons neben den Perks':
-        'Подношение, предмет и улучшения рядом с навыками',
+    'Opfergabe neben den Perks':
+        'Подношение рядом с навыками',
+    'Item und Add-ons neben den Perks':
+        'Предмет и улучшения рядом с навыками',
     'LOADOUTS':
         'СНАРЯЖЕНИЕ',
     'Loadouts':
@@ -6205,8 +6207,10 @@ T = {
     'Neben der Liste stehen die Perks als Raute, unter dem Namen in einer Reihe; die Darstellung ist an einer eigenen Position wählbar.':
         'Рядом со списком перки показаны ромбом, под именем — в ряд; вид можно выбрать при собственной позиции.',
     # 1.57.4: offerings
-    'Die Opfergabe (eine verdeckte als „?“), das Item und seine zwei Add-ons als kleine Felder neben den Perks.':
-        'Подношение (скрытое — как «?»), предмет и два его улучшения маленькими ячейками рядом с навыками.',
+    'Die Opfergabe als kleines Sechseck neben den Perks, eine verdeckte als „?“. Als Killer zeigen die Loadouts nur die Opfergaben der Survivor – ohne dieses Häkchen dann nichts.':
+        'Подношение — маленький шестиугольник рядом с навыками, скрытое — «?». За убийцу показываются только подношения выживших — без этой галочки ничего.',
+    'Das Item und seine zwei Add-ons als kleine Felder neben den Perks.':
+        'Предмет и два его улучшения — маленькие квадраты рядом с навыками.',
     # 1.57.49: on / off switches of the overlay elements
     'Ein oder aus':
         'Вкл. или выкл.',

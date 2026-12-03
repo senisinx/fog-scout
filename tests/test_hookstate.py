@@ -63,6 +63,7 @@ REAL = {
     "survivor_r3_0120.jpg": [(None, 0), (None, 0), (HEALTHY, 0), (None, None)],
 }
 EXTRA = {"killer_r1_0464.jpg"}                     # only for the tracker test below (a dim picture)
+ROW_CUTS = {"survivor_needle_downed.png"}          # 1.57.141: one row cut (read_row), lossless
 
 
 def _read(name):
@@ -87,7 +88,7 @@ def test_every_row_of_a_real_picture_is_read_as_it_shows(name):
 
 def test_the_real_pictures_show_every_state_and_stage_as_killer_and_as_survivor():
     assert sorted(os.path.basename(f) for f in glob.glob(os.path.join(HUD, "*.jpg"))) == sorted(set(REAL) | EXTRA)
-    assert sorted(os.path.basename(f) for f in glob.glob(os.path.join(HUD, "*.png"))) == sorted(ENDGAME)
+    assert sorted(os.path.basename(f) for f in glob.glob(os.path.join(HUD, "*.png"))) == sorted(set(ENDGAME) | ROW_CUTS)
     for role in ("killer", "survivor"):
         rows = [r for n, v in REAL.items() if n.startswith(role) for r in v]
         assert {s for s, _n in rows if s} == set(hookstate.STATES) - ({CARRIED} if role == "survivor" else set())
@@ -647,3 +648,18 @@ def test_the_result_alone_asks_for_a_slow_look_and_the_round_keeps_the_end_of_th
     closed = types.SimpleNamespace(_hist=None)
     app_stats.StatsTab._hud_event(closed, {"states": [DEAD] * 4, "looks": 3})     # no round open: nothing kept
     assert closed._hist is None
+
+
+def test_oneself_on_the_ground_with_the_timers_needle_above_reads_downed():
+    """1.57.141 (video test of own recordings, Eyrie of Crows as a survivor, t 224–233 s – the name blacked out):
+    oneself on the ground with a white needle at 12 o'clock above the figure, a piece of its own – the box reached
+    up to it and the row read "not clear" for 11 s, so no down was counted in the whole round. The needle is left
+    out for "on the ground" only."""
+    from fogscout import hookstate
+    cut = cv2.imread(os.path.join(HUD, "survivor_needle_downed.png"))
+    assert hookstate.read_row(cut) == (DOWNED, 0)
+    t = Tracker()
+    t.feed(0.0, [(INJURED, 0)] * 4)
+    t.feed(0.5, [(INJURED, 0)] * 4)
+    t.feed(1.0, [hookstate.read_row(cut)] + [(INJURED, 0)] * 3)
+    assert t.feed(1.5, [hookstate.read_row(cut)] + [(INJURED, 0)] * 3) == [("state", 0), ("down", 0)] and t.downs == 1

@@ -6175,8 +6175,10 @@ T = {
         '생존자일 때 Dead by Daylight의 일시정지 메뉴(Esc)에 다른 생존자들의 장비가 표시됩니다. Fog Scout는 메뉴가 열려 있는 동안 화면에서만 읽고(라운드당 몇 번), 이후 각 팀원 옆에 퍽을 마름모로 표시합니다 – 원하면 아이템과 애드온도 옆에 표시합니다. 살인마일 때는 메뉴에 생존자의 공물만 표시되며, 그것을 각 생존자 옆에 표시합니다. 아무것도 저장하거나 전송하지 않습니다. 플레이어 이름은 똑같이 생긴 생존자를 구분할 때만, 메모리에서만 읽습니다. Esc를 한 번 누르면 충분합니다.',
     'Im Match einmal Esc drücken – Fog Scout liest die Loadouts der anderen Survivor (als Killer ihre Opfergaben) aus dem Bild des Menüs und zeigt sie danach neben ihnen. Nichts wird gespeichert oder gesendet.':
         '매치 중 Esc를 한 번 누르세요 – Fog Scout가 메뉴 화면에서 다른 생존자의 로드아웃(살인마일 때는 공물)을 읽어 그 옆에 표시합니다. 아무것도 저장하거나 보내지 않습니다.',
-    'Opfergabe, Item und Add-ons neben den Perks':
-        '퍽 옆에 공물, 아이템과 애드온',
+    'Opfergabe neben den Perks':
+        '퍽 옆에 공물',
+    'Item und Add-ons neben den Perks':
+        '퍽 옆에 아이템과 애드온',
     'LOADOUTS':
         '로드아웃',
     'Loadouts':
@@ -6205,8 +6207,10 @@ T = {
     'Neben der Liste stehen die Perks als Raute, unter dem Namen in einer Reihe; die Darstellung ist an einer eigenen Position wählbar.':
         '목록 옆에서는 퍽이 마름모로, 이름 아래에서는 한 줄로 표시됩니다. 표시 방식은 직접 정한 위치에서만 선택할 수 있습니다.',
     # 1.57.4: offerings
-    'Die Opfergabe (eine verdeckte als „?“), das Item und seine zwei Add-ons als kleine Felder neben den Perks.':
-        '공물(숨긴 공물은 ‘?’), 아이템과 애드온 두 개를 퍽 옆에 작은 칸으로 표시합니다.',
+    'Die Opfergabe als kleines Sechseck neben den Perks, eine verdeckte als „?“. Als Killer zeigen die Loadouts nur die Opfergaben der Survivor – ohne dieses Häkchen dann nichts.':
+        '공물을 퍽 옆에 작은 육각형으로 표시하고, 숨긴 공물은 „?“로 표시합니다. 살인마일 때는 생존자의 공물만 보이므로 이 체크가 없으면 아무것도 표시되지 않습니다.',
+    'Das Item und seine zwei Add-ons als kleine Felder neben den Perks.':
+        '아이템과 두 애드온을 퍽 옆에 작은 사각형으로 표시합니다.',
     # 1.57.49: on / off switches of the overlay elements
     'Ein oder aus':
         '켜기/끄기',

@@ -220,7 +220,8 @@ SPECS = {
                   ("row", (("label", "ov.loadouts_pos.label"), ("combo", "ov.loadouts_pos"), ("stretch",))),
                   ("row", (("label", "ov.loadouts_style.label"), ("combo", "ov.loadouts_style"), ("stretch",))),   # 1.57.3
                   ("row", (("label", "ov.loadouts_look.label"), ("combo", "ov.loadouts_look"), ("stretch",))),     # 1.57.25
-                  ("check", "ov.loadouts_items"), ("hint", "ov.loadouts_hint"))),
+                  ("check", "ov.loadouts_offering"), ("check", "ov.loadouts_items"),           # 1.57.141
+                  ("hint", "ov.loadouts_hint"))),
               ("ov.charts_f", N_("Diagramme"), (                                                   # 1.57.73
                   ("row", (("label", "ov.charts_pos.label"), ("combo", "ov.charts_pos"), ("stretch",))),
                   ("row", (("label", "ov.charts_look.label"), ("combo", "ov.charts_look"), ("stretch",))),   # 1.57.74

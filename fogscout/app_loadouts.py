@@ -58,6 +58,17 @@ def with_pictures(row):
     return dataclasses.replace(row, perks=tuple(pics[:4]), item=pics[4], addons=tuple(pics[5:7]), offering=pics[7])
 
 
+def extras_of(o: dict) -> tuple:
+    """1.57.141 (user: "die Offering-Anzeige separat ein- und ausschalten, nicht zusammen mit den Items"): the kinds
+    of small slots beside the perks – the offering (``loadouts_offering``), item and add-ons (``loadouts_items``)."""
+    kinds = []
+    if o.get("loadouts_offering", True):
+        kinds.append("offerings")
+    if o.get("loadouts_items", True):
+        kinds += ["items", "addons"]
+    return tuple(kinds)
+
+
 def style_of(o: dict) -> str:
     """1.57.9 (user: "Die Einstellung macht keinen Sinn – wie kann es Raute 2×2 sein, wenn es in einer Reihe sein
     soll"): the style drawn – beside the list always the diamond (a row doesn't fit there), below the name always a
@@ -82,12 +93,14 @@ def placed(o: dict, game, board, editing: bool = False, sample: bool = False):
     rows = [r for r in rows if not r.empty]
     if not rows:
         return None
-    from .overlay_render import add_border, loadout_card, offering_card
+    from .overlay_render import add_border, loadout_card, loadout_slots, offering_card
     gx, gy, gw, gh = game
     spot = o.get("loadouts_pos", "hud")
     cluster, centres, left, face, mid = layout.loadout_rows(o, game, rows)
     row = style_of(o) == "row"
-    items = bool(o.get("loadouts_items", True))
+    items = extras_of(o)
+    if board.killer and "offerings" not in items:     # 1.57.141: as the killer only offerings – switched off
+        return None
     if not row and spot == "hud" and not board.killer:
         cluster = fit_before(o, game, cluster, face, left, items)   # 1.57.42: never into the bar for want of room
     if row:                                          # a row of perks: as tall as the room below a name
@@ -101,7 +114,8 @@ def placed(o: dict, game, board, editing: bool = False, sample: bool = False):
     extra, over = None, 0.0
     if not row and not board.killer and items:
         extra = extra_side(o, game, cluster, face, left)
-        over = max(0.0, (4 * extra + 3 * max(1, cluster // 48) - cluster) / 2)   # the column past the diamond
+        n = loadout_slots(items)
+        over = max(0.0, (n * extra + (n - 1) * max(1, cluster // 48) - cluster) / 2)   # the column past the diamond
     top = starts[0] - over
     height = int(round(starts[-1] + over - top + cluster))
     if board.killer:                                 # 1.57.36: as the killer only the survivors' offerings
@@ -139,7 +153,7 @@ def extra_side(o: dict, game, cluster: int, face: float, left: float) -> int:
 FIT_SMALLEST = 0.6          # 1.57.42: the diamond shrinks down to this share to stay before the portraits
 
 
-def fit_before(o: dict, game, cluster: int, face: float, left: float, items: bool) -> int:
+def fit_before(o: dict, game, cluster: int, face: float, left: float, items) -> int:
     """1.57.42 (user's screenshot: the loadouts on the map in the black bar – no room before the portraits, so
     loadouts_xy put them beside the 16:9 picture, where the map stands): the diamond's size that lets the loadouts
     stand right before the portraits – the small slots first give up their extra size (``extra_side`` follows the
@@ -246,7 +260,7 @@ class LoadoutsCard:
             return
         key = (board.key(), game, o.get("loadouts_scale"), o.get("loadouts_pos"), o.get("loadouts_xy"),
                o.get("loadouts_style"), look_of(o),
-               bool(o.get("loadouts_items", True)), win.editing, sample)
+               extras_of(o), win.editing, sample)
         if key != getattr(self, "_loadout_key", None):
             self._loadout_key = key
             self._loadout_at = placed(o, game, board, win.editing, sample)
@@ -332,6 +346,12 @@ class LoadoutsCard:
 
     def _loadouts_items_changed(self) -> None:
         self.settings["overlay"]["loadouts_items"] = bool(self.loadouts_items_var.get())
+        self._save_soon()
+        self._tick_overlay(reschedule=False)
+
+    def _loadouts_offering_changed(self) -> None:
+        """1.57.141: the offering on its own (as the killer the loadouts show nothing else)."""
+        self.settings["overlay"]["loadouts_offering"] = bool(self.loadouts_offering_var.get())
         self._save_soon()
         self._tick_overlay(reschedule=False)
 

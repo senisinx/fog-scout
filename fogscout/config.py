@@ -107,6 +107,7 @@ DEFAULTS = {
         "inputs_backdrop": True,        #   dark area behind the keys
         "show_loadouts": False,         # 1.57: the other survivors' loadouts read from the pause menu
         "loadouts_items": True,         #   item and add-ons beside the perks
+        "loadouts_offering": True,      #   1.57.141: the offering beside the perks (as the killer the whole card)
         "loadouts_pos": "hud",          #   hud (beside DBD's survivor list) / name (below each name, 1.57.3) / custom
         "loadouts_style": "diamond",    #   1.57.3: diamond (2×2) / row (the four side by side)
         "loadouts_look": "picture",     #   1.57.25: picture (the slots cut from the menu) / icons (the names read)
@@ -583,6 +584,9 @@ def _load(raw, fixed: list | None = None) -> dict:
     for key in ("keep_out_on", "keep_out"):         # 1.57.10 (user: "Drin soll nur Fog Scout sein"): Discord's areas gone
         (data.get("overlay") or {}).pop(key, None)
     ov = data.get("overlay")
+    raw_ov = raw.get("overlay") if isinstance(raw.get("overlay"), dict) else {}
+    if isinstance(ov, dict) and "loadouts_offering" not in raw_ov and raw_ov.get("loadouts_items") is False:
+        ov["loadouts_offering"] = False     # 1.57.141: one switch held offering, item and add-ons – off stays off
     if isinstance(ov, dict) and "chase_on" in ov:  # 1.57.125: the chase rows of the timers became the element "1v1"
         if ov.pop("chase_on"):
             ov["show_duel"] = True

@@ -65,6 +65,10 @@ SHAFT_FULL, BROW_FULL, BROW_HOLLOW, TOP_FULL = 0.7, 0.6, 0.35, 0.6
 # as many cells as a symbol, most of the white without any colour and evenly bright (measured: symbols 0.74…0.87
 # and 0.56…0.73, a portrait's light hair or skin 0.11…0.45 and 0.19…0.47)
 ODD_CELLS = (80, 240)
+# 1.57.141 (video test, Eyrie of Crows as a survivor: oneself on the ground read as "not clear" for 11 s – a white
+# needle stood at 12 o'clock above the figure, its own piece apart from it, and pulled the box up to cell 6): a thin
+# piece apart from the rest – at most this many cells across and this many in all – is left out for "on the ground"
+NEEDLE_W, NEEDLE_CELLS = 3, 20
 PURE_S = 30
 ODD_PURE, ODD_EVEN = 0.6, 0.45
 
@@ -208,7 +212,7 @@ def _shape(cells, pure: bool = True):
     fits = [k for k, (bx, by) in SHAPES.items()
             if COUNT[k][0] <= n <= COUNT[k][1] and _fits(x0, x1, bx) and _fits(y0, y1, by)]
     if not fits:
-        return None
+        return DOWNED if _downed_without_needle(cells) else None
     if DOWNED in fits:
         return DOWNED
     if CARRIED in fits and _full(cells, TOP) >= TOP_FULL:
@@ -225,6 +229,32 @@ def _shape(cells, pure: bool = True):
     if "exile" in fits and pure:
         return HOOKED
     return None
+
+
+def _downed_without_needle(cells) -> bool:
+    """1.57.141: the ground symbol once a thin piece apart from it (a timer's needle) is left out – only "on the
+    ground" is read that way, every other symbol as before."""
+    import cv2
+    joined = _joined(cells).astype(np.uint8)
+    n, labels, stats, _c = cv2.connectedComponentsWithStats(joined, connectivity=8)
+    if n < 3:                                   # one piece (or none): nothing to leave out
+        return False
+    keep = joined.astype(bool)
+    dropped = False
+    for k in range(1, n):
+        w, h, area = stats[k, cv2.CC_STAT_WIDTH], stats[k, cv2.CC_STAT_HEIGHT], stats[k, cv2.CC_STAT_AREA]
+        if min(w, h) <= NEEDLE_W and area <= NEEDLE_CELLS:
+            keep &= labels != k
+            dropped = True
+    if not dropped:
+        return False
+    left = cells & keep
+    count = int(left.sum())
+    ys, xs = np.nonzero(left)
+    if not len(xs) or not COUNT[DOWNED][0] <= count <= COUNT[DOWNED][1]:
+        return False
+    bx, by = SHAPES[DOWNED]
+    return _fits(int(xs.min()), int(xs.max()), bx) and _fits(int(ys.min()), int(ys.max()), by)
 
 
 def _joined(cells):
