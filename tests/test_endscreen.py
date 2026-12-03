@@ -128,6 +128,25 @@ def test_lying_on_the_ground_is_no_loading_screen():
     assert not is_dark(_full("spectate.jpg"))
 
 
+def _dark_share_frame(share):
+    """Trial picture whose upper 70 % of the 16:9 viewport is near black on ``share`` of its columns."""
+    f = trial_frame(scene=40)
+    f[:, VX:VX + round(share * (W - 2 * VX))] = 3
+    return f
+
+
+def test_the_darkest_game_picture_measured_stays_clear_of_the_loading_screen_line():
+    """Test review: the one dark game picture in tests/data (spectate.jpg) is bright, so no test held the margin
+    of DARK_SHARE – lowered to 0.70, every test still passed. Measured (detector.DARK_SHARE): darkest game
+    picture 0.75, loading screen 0.95. A game picture that dark must never count as a loading screen (the overlay
+    would vanish mid-match); the black bars never count."""
+    from fogscout.detector import is_dark
+    assert not is_dark(_dark_share_frame(0.75))
+    assert not is_dark(_dark_share_frame(0.80))
+    assert is_dark(_dark_share_frame(0.95))
+    assert not is_dark(trial_frame(scene=40))                  # black bars, lit picture
+
+
 def test_the_dark_share_from_every_4th_pixel_is_the_whole_regions_share():
     """1.34.1 (review P7): is_dark reads every 4th pixel each way – on pictures of dark and lit areas, noise and
     fine stripes the share stays within 2 points of the full region's, and the real pictures keep their answer."""

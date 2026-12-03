@@ -92,6 +92,19 @@ def test_accumulator_prefers_consistent_evidence():
     assert acc.add(bad) is None
 
 
+def test_two_close_maps_are_not_decided_on_a_few_frames():
+    """Test review: a wrong map is worse than a late one. Two names that fit almost equally well (1 nat apart per
+    frame) must not be decided after a handful of frames – only once the evidence has piled up, and then for the
+    better one with a certainty of at least 0.97."""
+    close = FrameResult(scores={("a", 1): -2.0, ("b", 1): -3.0}, best=("a", 1), name_text="MAP NAME", name_fit=-2.0)
+    acc = Accumulator()
+    assert all(acc.add(close) is None for _ in range(6))
+    assert acc.decided is None and acc.best()[0] == "a" and acc.best()[1] < 0.97
+    decisions = [d for d in (acc.add(close) for _ in range(20)) if d is not None]
+    assert len(decisions) == 1 and decisions[0].map_id == "a" and decisions[0].probability >= 0.97
+    assert decisions[0].frames > 6 and not decisions[0].unsure
+
+
 def test_custom_images(tmp_path):
     import shutil
     (tmp_path / "maps" / "Coldwind Farm").mkdir(parents=True)

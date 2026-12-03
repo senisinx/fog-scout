@@ -4,10 +4,18 @@ On Windows the tests must never reach the real hosts file: hostsedit.hosts_path(
 DBDMS_HOSTS_FILE there on purpose (security of the elevated helper), so any test that would end up
 there fails at once instead of writing C:\\Windows\\System32\\drivers\\etc\\hosts.
 """
+import importlib
 import os
 import sys
 
 import pytest
+
+importlib.import_module("fogscout")    # sets its OPENBLAS_*/OPENCV_* at import (on purpose): before any test, not in one
+for _name in ("cv2", "PySide6"):      # their imports change PATH (Windows) / LD_LIBRARY_PATH: before any test, after
+    try:                                # fogscout (its OPENCV_* must be set before cv2 loads); PySide6 = the package only
+        importlib.import_module(_name)
+    except ImportError:
+        pass                            # missing or broken: the tests that need it skip, pytest_sessionstart says why
 
 os.environ.setdefault("DBDMS_LANG", "de")
 if sys.platform != "win32":
@@ -15,6 +23,58 @@ if sys.platform != "win32":
 
 WIN = sys.platform == "win32"
 only_linux_hosts = pytest.mark.skipif(WIN, reason="would write the real hosts file on Windows")
+
+
+def pytest_sessionstart(session):
+    """Test review: PySide6 installed but its system libraries missing (libEGL, libxkbcommon … on a bare Linux) failed
+    ~60 tests with an ImportError deep in a fixture, while others skipped – a half-green run that hides the Qt
+    pages. Stop at once with the cause instead. Checked in a child process: nothing of Qt in the test process."""
+    import importlib.util
+    import subprocess
+    if importlib.util.find_spec("PySide6") is None:
+        return                                                 # no Qt at all: the Qt tests skip (importorskip)
+    probe = subprocess.run([sys.executable, "-c", "import PySide6.QtWidgets"], capture_output=True, text=True,
+                           timeout=120)
+    if probe.returncode:
+        last = (probe.stderr.strip().splitlines() or ["?"])[-1]
+        pytest.exit("PySide6 is installed but does not load: " + last + "\nOn Linux install the libraries the CI "
+                    "installs (.github/workflows/tests.yml, step \"Schriften … Bibliotheken für Qt\").", returncode=4)
+
+
+_ENV_BEFORE = pytest.StashKey[dict]()
+
+
+# set by others, not by a test: pytest per phase; PySide6's Qt modules when a test first imports them; qt_media once
+# per process before QtMultimedia loads (Windows: put back, Qt would load its own FFmpeg in later tests)
+NOT_A_TESTS_ENV = {"PYTEST_CURRENT_TEST", "PYSIDE6_OPTION_PYTHON_ENUM", "QT_MEDIA_BACKEND"}
+
+
+def _environment():
+    return {k: v for k, v in os.environ.items() if k not in NOT_A_TESTS_ENV}
+
+
+@pytest.hookimpl(wrapper=True, tryfirst=True)
+def pytest_runtest_setup(item):
+    """Test review: a test that changes os.environ without undoing it (launch.harden_start_environment deletes
+    PYTHON*, GIT_*, SSL_CERT_* …) steers every later test in the same process. Taken before any fixture (an
+    autouse fixture would come after monkeypatch and see its changes still in place)."""
+    item.stash[_ENV_BEFORE] = _environment()
+    return (yield)
+
+
+@pytest.hookimpl(wrapper=True, tryfirst=True)
+def pytest_runtest_teardown(item, nextitem):
+    """… and compared after every fixture is torn down: the environment is put back and the test fails."""
+    result = yield
+    before = item.stash.get(_ENV_BEFORE, None)
+    after = _environment()
+    if before is not None and after != before:
+        changed = sorted(k for k in before.keys() | after.keys() if before.get(k) != after.get(k))
+        for k in after.keys() - before.keys():
+            del os.environ[k]
+        os.environ.update(before)
+        pytest.fail("test left os.environ changed: " + ", ".join(changed))
+    return result
 
 
 @pytest.fixture(autouse=True)
