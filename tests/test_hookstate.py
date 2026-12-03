@@ -403,7 +403,8 @@ def test_the_worker_looks_at_the_list_only_and_posts_a_confirmed_change():
     assert w._hooks is None and "Runde vorbei" in w.hook_info
     # 1.57.134: the last confirmed states go to the app before the tracker does – counts and states only
     final = [d for k, d in posts if k == "hook_final"]
-    assert final == [{"gen": 8, "states": kept.states, "stages": list(kept.stages()), "looks": 4}]
+    assert final == [{"gen": 8, "states": kept.states, "stages": list(kept.stages()), "looks": 4,
+                      "role": kept.role()}]                                # 1.57.143
     w._hook_final()                                                # nothing open: nothing posted again
     assert len([k for k, _d in posts if k == "hook_final"]) == 1
     w._hook_round((9, "auto"), same_round=False)
@@ -426,7 +427,8 @@ def test_the_diagnosis_line_has_counters_only_and_debug_pictures_only_when_asked
             _look(w, _frame("killer_r1_0128.jpg"), i * 0.5)
         folder = os.path.join(w.data_dir, "debug", "hud")
         assert (os.path.isdir(folder) and len(os.listdir(folder)) == 1) if save else not os.path.exists(folder)
-        assert set(w.hook_info) <= set("0123456789 ()×,.·–?ØBlickeverdecktmsZuständeStufenabgehängtamBodenEndgamenoragryihealthyinjureddownedcarriedhookeddeadescaped")
+        assert set(w.hook_info) <= set("0123456789 ()×,.·–?ØBlickeverdecktmsZuständeStufenabgehängtamBodenEndgamenoragryihealthyinjureddownedcarriedhookeddeadescaped"
+                                     "RolleKS/→killersurvivor")                     # 1.57.143: the role votes
 
 
 def test_a_broken_look_is_reported_and_does_not_end_the_detection():
@@ -663,3 +665,39 @@ def test_oneself_on_the_ground_with_the_timers_needle_above_reads_downed():
     t.feed(0.5, [(INJURED, 0)] * 4)
     t.feed(1.0, [hookstate.read_row(cut)] + [(INJURED, 0)] * 3)
     assert t.feed(1.5, [hookstate.read_row(cut)] + [(INJURED, 0)] * 3) == [("state", 0), ("down", 0)] and t.downs == 1
+
+
+# ------------------------------------------------------------------ 1.57.143: whose list it is
+def test_where_the_strokes_sit_tells_the_role_and_never_the_wrong_one():
+    """1.57.143 (user: Dead Dawg played as survivor was filed as killer): the first stroke 80 px right of the portrait
+    as the killer sees the list, 132 px as a survivor. On every real picture a row tells its role or nothing."""
+    told = {"killer": 0, "survivor": 0}
+    for name in sorted(REAL):
+        img = cv2.imread(os.path.join(HUD, name))
+        hints = []
+        rows = hookstate.read(img, GRID, None, size=SIZE, origin=ORIGIN, hints=hints)
+        assert len(hints) == len(rows) == hookstate.ROWS
+        want = "killer" if name.startswith("killer") else "survivor"
+        for (_state, stage), hint in zip(rows, hints):
+            assert hint in (want, None), name
+            assert hint is None or stage                            # only a row with strokes tells
+            told[want] += hint == want
+    assert told["killer"] >= 3 and told["survivor"] >= 3
+    assert hookstate.role_of(80.0) == "killer" and hookstate.role_of(132.0) == "survivor"
+    assert hookstate.role_of(112.0) is None and hookstate.role_of(None) is None
+    assert hookstate.role_of(float("nan")) is None and hookstate.role_of(200.0) is None
+
+
+def test_the_round_takes_a_role_only_with_enough_reads_and_a_clear_majority():
+    t = Tracker()
+    assert t.role() is None
+    t.feed_role(["survivor", None, "survivor", None])
+    assert t.role() is None                                         # too few reads
+    for _n in range(2):
+        t.feed_role(["survivor", "survivor", None, None])
+    assert t.role() == "survivor" and t.role_votes == {"killer": 0, "survivor": 6}
+    t.feed_role(["killer", "x", None])                              # one stray read: still survivor (6 of 7 < 0.9)
+    assert t.role_votes["killer"] == 1 and t.role() is None
+    for _n in range(6):
+        t.feed_role(["survivor"] * 4)
+    assert t.role() == "survivor"

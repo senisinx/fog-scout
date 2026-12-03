@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Game marks on time 1.57.143** – Hooks, downs and hits in recordings now sit where they happen instead of 1.5–3 seconds late; the editor draws them larger, side by side, and lists every event with its time – a click jumps there. A survivor round played while queued as killer is filed as survivor again, read from the survivor list.
 - **1v1 record under each time 1.57.142** – Under each time the 1v1 board now shows that side's record – "W 3  L 1", pairs won in green, lost in red.
 - **Offering on its own switch 1.57.141** – The loadouts' offering has a tick of its own, apart from item and add-ons; a red locker in the match is no longer taken for the killer's menu, and lying on the ground yourself counts as a down again when a timer needle stands above the symbol.
 - **Role on the result screen again 1.57.140** – Since a game update at the end of November the result screen shows its categories a little lower; Fog Scout now reads killer or survivor there again and files the round under the right role.

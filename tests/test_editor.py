@@ -1187,6 +1187,44 @@ def test_game_events_show_their_kind_jump_with_n_and_follow_the_filter(qapp, cli
         win.close()
 
 
+def test_the_game_events_are_a_list_and_a_click_jumps_there(qapp, clip, tmp_path):
+    """1.57.143 (user: "Schnellzugriffe … wo man Aktion und Zeitstempel sieht und wenn man draufklickt springt man
+    drauf"): one row per event the filter shows – time, kind, survivor – and a click puts the playhead there."""
+    import shutil
+    from fogscout import moments
+    video = str(tmp_path / os.path.basename(clip))
+    shutil.copy(clip, video)
+    with open(video + moments.EVENTS_SUFFIX, "wb") as fh:
+        fh.write(moments.dump_game([(2.0, "hook", 2), (5.0, "down", 3), (9.0, "chase", 0)]))
+    win = _window(qapp, video, tmp_path)
+    try:
+        win._moments_refresh()
+        lst = win.game_list
+        rows = [lst.item(k).text() for k in range(lst.count())]
+        assert len(rows) == 3 and rows[0].endswith("· Haken · Survivor 2") and "am Boden · Survivor 3" in rows[1]
+        assert rows[2].endswith("· Chase-Ende") and not lst.isHidden()
+        win.goto(0.0)
+        lst.setCurrentRow(1)
+        win._game_row_clicked()
+        assert win.pos == pytest.approx(5.0, abs=0.05)
+        win.game_filter_box.setCurrentIndex(win.game_filter_box.findData("hook"))
+        assert lst.count() == 1 and lst.item(0).text().endswith("Haken · Survivor 2")
+        lst.setCurrentRow(0)
+        win._game_row_clicked()
+        assert win.pos == pytest.approx(2.0, abs=0.05)
+    finally:
+        win.close()
+
+
+def test_without_game_events_there_is_no_game_list(qapp, clip, tmp_path):
+    win = _window(qapp, clip, tmp_path)
+    try:
+        win._moments_refresh()
+        assert win.game_list.count() == 0 and win.game_list.isHidden()
+    finally:
+        win.close()
+
+
 def qt_timeline_game_y():
     from fogscout import qt_timeline
     return qt_timeline.GAME_Y

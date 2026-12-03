@@ -241,6 +241,8 @@ T = {
         'Connessione in questo round: {n} × interruzioni, la più lunga {s} s.',
     '{n}× Aussetzer':
         '{n}× interruzioni',
+    'Survivor-Liste im Match: gespielt als {role} (nicht wie in der Lobby gelesen).':
+        'Lista dei sopravvissuti in partita: giocato come {role} (non come letto nella lobby).',
     'Ergebnisbildschirm (zweiter Blick): gespielt als {role}.':
         'Schermata dei risultati (secondo controllo): giocato come {role}.',
     'Ergebnisbildschirm: gespielt als {role}.':

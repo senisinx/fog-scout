@@ -19,14 +19,17 @@ from .i18n import _
 
 MIME = "application/x-fogscout-media"          # a library row dragged onto the timeline (its path as text)
 HEAD_W = 56                                    # px: the track names at the left
-RULER_H = 26
+RULER_H = 36                                   # 1.57.143: 26 → 36, room for the larger game shapes
 # 1.57.138: each kind of game event its own shape and colour on the ruler (moments.GAME_KINDS) – colour names of
 # qt_theme.colours() so light and dark pages both read them
 GAME_LOOK = {"hook": ("square", "err"), "unhook": ("ring", "ok"), "down": ("dot", "warn"),
              "hit": ("diamond", "info"),          # 1.57.139: healthy → injured
              "gone": ("cross", "fg"), "chase": ("bar", "accent")}
-GAME_Y = RULER_H - 4                    # the row of the shapes, under the F8 triangles
-GAME_HIT_PX = 5                         # a pointer this close to a shape shows its tooltip
+GAME_Y = RULER_H - 8                    # the row of the shapes, under the F8 triangles
+GAME_R = 5.0                            # 1.57.143 (user: "Zeichen zu klein"): half a shape's size (was 2.8)
+GAME_GAP = 2.0                          # px between shapes of the same moment (side by side, never on top)
+GAME_SPREAD = 5                         # … at most this many in one group
+GAME_HIT_PX = 7                         # a pointer this close to a shape shows its tooltip
 V_H, A_H = 64, 40                              # px: the two tracks (the video track grows with the panel, up to V_MAX)
 V_MAX = 120
 M_H = 30                                       # px: 1.21 the own audio track A2 (music, commentary)
@@ -183,11 +186,33 @@ class SequenceTimeline(QWidget):
                 out += [(t, kind, row, m) for t in sequence.occurrences(self.parts, m, source=s)]
         return sorted(out)
 
+    def game_spots(self) -> list:
+        """1.57.143: [(x drawn, (output second, kind, row))] – events whose shapes would touch (an unhook and a down
+        in one look, two events a second apart) side by side around their middle instead of one hiding the other;
+        a group of more than GAME_SPREAD stays where it is (zoomed far out a spread would move them by seconds)."""
+        step = 2 * GAME_R + GAME_GAP
+        groups = []
+        for t, kind, row, _m in self.shown_game_marks():
+            x = self._x(t)
+            if groups and x - groups[-1][-1][0] < step:
+                groups[-1].append((x, (t, kind, row)))
+            else:
+                groups.append([(x, (t, kind, row))])
+        out = []
+        for g in groups:
+            if len(g) == 1 or len(g) > GAME_SPREAD:
+                out += g
+                continue
+            mid = (g[0][0] + g[-1][0]) / 2
+            first = mid - step * (len(g) - 1) / 2
+            out += [(first + n * step, item) for n, (_x, item) in enumerate(g)]
+        return out
+
     def game_mark_at(self, x: float, y: float):
         """1.57.138: the event drawn at (x, y) – the nearest within GAME_HIT_PX – or None."""
         if abs(y - GAME_Y) > GAME_HIT_PX + 2:
             return None
-        near = [(abs(self._x(t) - x), (t, kind, row)) for t, kind, row, _m in self.shown_game_marks()]
+        near = [(abs(gx - x), item) for gx, item in self.game_spots()]
         near = [n for n in near if n[0] <= GAME_HIT_PX]
         return min(near)[1] if near else None
 
@@ -606,7 +631,7 @@ class SequenceTimeline(QWidget):
                 xm = self._x(t + step * m / minor)
                 p.drawLine(QPointF(xm, RULER_H - 4), QPointF(xm, RULER_H))
             p.setPen(dim)
-            p.drawText(QRectF(x + 4, 2, 70, RULER_H - 8), Qt.AlignLeft | Qt.AlignVCenter, sequence.fmt_ruler(t, step))
+            p.drawText(QRectF(x + 4, 2, 70, 16), Qt.AlignLeft | Qt.AlignVCenter, sequence.fmt_ruler(t, step))
         p.setPen(QPen(tick, 1))
         p.drawLine(QPointF(HEAD_W, RULER_H - 0.5), QPointF(self.width(), RULER_H - 0.5))
         total = self.total()                                          # the end of the sequence
@@ -620,10 +645,10 @@ class SequenceTimeline(QWidget):
         for s, m in marks:                                            # F8 marks wherever their moment plays
             for t in sequence.occurrences(self.parts, m, source=s):
                 x = self._x(t)
-                p.drawPolygon(QPolygonF([QPointF(x - 4, RULER_H - 14), QPointF(x + 4, RULER_H - 14),
-                                         QPointF(x, RULER_H - 7)]))
-        for t, kind, _row, _m in self.shown_game_marks():              # 1.57.135/137: the game's moments
-            self._paint_game(p, c, self._x(t), kind)
+                top = GAME_Y - GAME_R - 9                             # 1.57.143: right above the game shapes
+                p.drawPolygon(QPolygonF([QPointF(x - 4, top), QPointF(x + 4, top), QPointF(x, top + 7)]))
+        for x, (_t, kind, _row) in self.game_spots():                  # 1.57.135/137: the game's moments
+            self._paint_game(p, c, x, kind)
         if self.subs:                                                 # 1.20: the short's subtitles
             sub = QColor(c["accent"])
             sub.setAlpha(170)
@@ -1056,26 +1081,30 @@ class SequenceTimeline(QWidget):
         y = GAME_Y
         p.save()
         p.setRenderHint(QPainter.Antialiasing, True)
+        r = GAME_R
         if shape in ("ring", "cross", "bar"):
-            p.setPen(QPen(col, 1.6))
+            p.setPen(QPen(col, 2.0))
             p.setBrush(Qt.NoBrush)
             if shape == "ring":
-                p.drawEllipse(QPointF(x, y), 2.8, 2.8)
+                p.drawEllipse(QPointF(x, y), r - 0.5, r - 0.5)
             elif shape == "cross":
-                p.drawLine(QPointF(x - 3, y - 3), QPointF(x + 3, y + 3))
-                p.drawLine(QPointF(x - 3, y + 3), QPointF(x + 3, y - 3))
+                p.drawLine(QPointF(x - r + 0.5, y - r + 0.5), QPointF(x + r - 0.5, y + r - 0.5))
+                p.drawLine(QPointF(x - r + 0.5, y + r - 0.5), QPointF(x + r - 0.5, y - r + 0.5))
             else:
-                p.drawLine(QPointF(x, y - 3.5), QPointF(x, y + 3.5))
+                p.drawLine(QPointF(x, y - r - 1), QPointF(x, y + r + 1))
         else:
-            p.setPen(Qt.NoPen)
+            # a dark rim keeps the filled shapes apart from the ruler's ticks and from each other
+            rim = QColor(c.get("bg", "#000000"))
+            p.setPen(QPen(rim, 1.0))
             p.setBrush(col)
             if shape == "square":
-                p.drawRect(QRectF(x - 2.8, y - 2.8, 5.6, 5.6))
+                p.drawRect(QRectF(x - r + 0.5, y - r + 0.5, 2 * r - 1, 2 * r - 1))
             elif shape == "diamond":                       # 1.57.139
-                p.drawPolygon(QPolygonF([QPointF(x, y - 3.6), QPointF(x + 3.6, y), QPointF(x, y + 3.6),
-                                         QPointF(x - 3.6, y)]))
+                d = r + 1.2
+                p.drawPolygon(QPolygonF([QPointF(x, y - d), QPointF(x + d, y), QPointF(x, y + d),
+                                         QPointF(x - d, y)]))
             else:
-                p.drawEllipse(QPointF(x, y), 2.8, 2.8)
+                p.drawEllipse(QPointF(x, y), r, r)
         p.restore()
 
     def game_tip(self, hit) -> str:

@@ -14,6 +14,13 @@ from test_obsrec import FakeObs, _drain, _fake_ffmpeg, _recorder
 
 
 @pytest.fixture
+def qapp():
+    pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
+    from fogscout import qt_window
+    return qt_window.application()
+
+
+@pytest.fixture
 def obs(tmp_path):
     srv = FakeObs(record_dir=str(tmp_path))
     srv.start()
@@ -138,3 +145,120 @@ def test_every_game_kind_has_a_word_and_a_shape():
     assert all(k in editormoments.KIND_WORDS for k in moments.GAME_KINDS)
     assert set(qt_timeline.GAME_LOOK) == set(moments.GAME_KINDS)
     assert len(set(qt_timeline.GAME_LOOK.values())) == len(qt_timeline.GAME_LOOK)      # no two kinds look alike
+
+
+def test_a_mark_takes_the_look_that_first_showed_the_change_not_the_one_that_confirmed_it():
+    """1.57.143 (user: the marks sat 1.5–3 s late in the clip; measured on three rounds of 03.12.2026): the tracker
+    keeps the time of the first look of a confirmed state or stage, the app stamps the mark with it."""
+    from fogscout import hookstate as hs
+    t = hs.Tracker()
+    healthy = [(hs.HEALTHY, 0)] * 4
+    t.feed(10.0, healthy)
+    t.feed(10.5, healthy)
+    t.feed(11.0, [(hs.DOWNED, 0)] + healthy[1:])
+    t.feed(11.3, [(None, None)] + healthy[1:])                           # a look without the row changes nothing
+    assert ("down", 0) in t.feed(11.5, [(hs.DOWNED, 0)] + healthy[1:])
+    assert t.state_at[0] == 11.0
+    t.feed(20.0, [(hs.HOOKED, 1)] + healthy[1:])
+    events = t.feed(20.5, [(hs.HOOKED, 1)] + healthy[1:])
+    assert ("stage", 0) in events and t.stage_at[0] == 20.0 and t.state_at[0] == 20.0
+
+    from fogscout import app_timers
+    a = SimpleNamespace()
+    now = time.time()
+    prev = (1, (0, 0, 0, 0), ("downed", "healthy", "healthy", "healthy"))
+    d = {"gen": 1, "stages": [1, 0, 0, 0], "states": ["hooked", "healthy", "healthy", "healthy"],
+         "events": [("down", 1)], "state_at": [now - 1.0, now - 2.0, None, None], "stage_at": [now - 0.5, None]}
+    got = app_timers.TimersCard._game_changes(a, prev, d)
+    assert [(k, row) for _t, k, row in got] == [("hook", 1), ("down", 2)]
+    assert got[0][0] == now - 0.5 and got[1][0] == now - 2.0
+    d.update(state_at=[now + 99, True, "x"], stage_at=None)                        # never a future or foreign time
+    assert all(now <= t_ <= time.time() for t_, _k, _r in app_timers.TimersCard._game_changes(a, prev, d))
+
+
+def test_the_recording_start_follows_the_first_frame_obs_wrote(obs, tmp_path):
+    """1.57.143: "since" was when StartRecord answered; GetRecordStatus's outputDuration says when the file began –
+    once, before any pause; marks, input changes and events already taken move with it; a start far off is kept."""
+    assert obsrec.start_shift({"outputActive": True, "outputDuration": 12500}, 100.0, 111.0) == pytest.approx(1.5)
+    assert obsrec.start_shift({"outputActive": True, "outputDuration": 12500}, 100.0, 140.0) is None   # > MAX
+    for bad in ({}, {"outputActive": False, "outputDuration": 5000}, {"outputActive": True, "outputPaused": True,
+                "outputDuration": 5000}, {"outputActive": True, "outputDuration": 0},
+                {"outputActive": True, "outputDuration": "x"}, None):
+        assert obsrec.start_shift(bad, 100.0, 105.0) is None
+    r, _posted = _recorder(obs, str(tmp_path), pre=False)
+    r._begin({"t": 1.0, "label": "Coal Tower"})
+    a = r.active
+    a["since"] = time.time() - 11.0                                # OBS has 12.5 s: the file began 1.5 s earlier
+    since = a["since"]
+    a["marks"] = [3.0]
+    a["inputs"] = [(4.0, 7)]
+    a["events"] = [(5.0, "hook", 1)]
+    r._anchor()
+    assert a["anchored"] and since - a["since"] == pytest.approx(1.5, abs=0.2)
+    assert a["marks"][0] == pytest.approx(4.5, abs=0.2) and a["inputs"][0][0] == pytest.approx(5.5, abs=0.2)
+    assert a["events"][0][0] == pytest.approx(6.5, abs=0.2) and a["events"][0][1:] == ("hook", 1)
+    moved = a["since"]
+    r._anchor()                                                    # once only
+    assert a["since"] == moved
+    r._finish({})
+    r._begin({"t": 2.0, "label": "B"})
+    b = r.active
+    b["since"] = time.time() - 60.0                                # far off: no start delay – kept, tried no more
+    b["pauses"] = []
+    for _n in range(obsrec.ANCHOR_TRIES):
+        r._anchor()
+    assert b["anchored"] and abs(b["since"] - (time.time() - 60.0)) < 1.0
+    r._finish({})
+    r._begin({"t": 3.0, "label": "C"})
+    r.active["since"] -= 11.0
+    r.active["pauses"] = [(1.0, 2.0)]                              # paused before: outputDuration lacks the pause
+    before = r.active["since"]
+    r._anchor()
+    assert r.active["since"] == before and not r.active.get("anchored")
+    r._finish({})
+
+
+def test_game_events_of_one_moment_sit_side_by_side_and_the_shapes_are_larger(qapp):
+    """1.57.143 (user: "die Zeichen … zu klein"): shapes GAME_R across (was 2.8), events at one pixel next to each
+    other – each with its own tooltip – instead of one hiding the other."""
+    from fogscout import qt_timeline, sequence
+    assert qt_timeline.GAME_R >= 5 and qt_timeline.GAME_Y + qt_timeline.GAME_R <= qt_timeline.RULER_H
+    tl = qt_timeline.SequenceTimeline()
+    tl.resize(900, 300)
+    tl.set_duration(60.0)
+    tl.set_parts([sequence.Part(0.0, 60.0)])
+    tl.set_game_marks(0, [(20.0, "unhook", 1), (20.0, "down", 2), (40.0, "hook", 3)])
+    spots = tl.game_spots()
+    assert len(spots) == 3
+    (x1, e1), (x2, e2) = spots[0], spots[1]
+    assert x2 - x1 >= 2 * qt_timeline.GAME_R and {e1[1], e2[1]} == {"unhook", "down"}
+    assert (x1 + x2) / 2 == pytest.approx(tl._x(20.0), abs=0.01)
+    assert tl.game_mark_at(x1, qt_timeline.GAME_Y)[1] == e1[1] and tl.game_mark_at(x2, qt_timeline.GAME_Y)[1] == e2[1]
+    tl.set_game_marks(0, [(30.0, "hit", 1), (30.3, "down", 1)])           # a second apart: touching – apart now
+    (x1, _e1), (x2, _e2) = tl.game_spots()
+    assert x2 - x1 >= 2 * qt_timeline.GAME_R
+    many = [(50.0, "down", 1)] * (qt_timeline.GAME_SPREAD + 1)             # zoomed far out: a crowd stays put
+    tl.set_game_marks(0, many)
+    assert {round(x, 3) for x, _e in tl.game_spots()} == {round(tl._x(50.0), 3)}
+
+
+def test_the_role_from_the_list_corrects_the_lobbys_before_the_round_is_closed():
+    """1.57.143: the round opened with the lobby's role (killer, queued meanwhile); the list said survivor – the round
+    and its recording get survivor and lose the killer, with a line in the log; nothing told: unchanged."""
+    from fogscout import app_stats
+    logged = []
+    a = SimpleNamespace(_hist={"t": 1.0, "role": "killer", "killer": "The Hillbilly"},
+                        _log=lambda text, cat: logged.append((text, cat)), _role_name=lambda r: r)
+    hud = app_stats.StatsTab._hud_event
+    hud(a, {"states": ["escaped", "healthy", "dead", "healthy"], "looks": 9, "role": "survivor"})
+    assert a._hist["role"] == "survivor" and a._hist["killer"] == "" and a._hist["hud"]["looks"] == 9
+    assert len(logged) == 1 and "survivor" in logged[0][0]
+    hud(a, {"states": ["healthy"] * 4, "role": "survivor"})                    # the same: no second line
+    hud(a, {"states": ["healthy"] * 4, "role": None})
+    hud(a, {"states": ["healthy"] * 4, "role": "spectator"})
+    assert a._hist["role"] == "survivor" and len(logged) == 1
+    b = SimpleNamespace(_hist={"t": 2.0, "role": "survivor", "killer": ""}, _log=lambda *x: logged.append(x),
+                        _role_name=lambda r: r)
+    hud(b, {"states": ["healthy"] * 4, "role": "killer"})
+    assert b._hist["role"] == "killer" and b._hist["killer"] == ""            # which killer: not known
+    hud(SimpleNamespace(_hist=None, _log=None, _role_name=None), {"role": "killer"})      # no round: nothing

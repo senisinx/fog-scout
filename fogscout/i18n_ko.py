@@ -241,6 +241,8 @@ T = {
         '이번 라운드 연결: 끊김 {n}회, 최장 {s}초.',
     '{n}× Aussetzer':
         '끊김 {n}회',
+    'Survivor-Liste im Match: gespielt als {role} (nicht wie in der Lobby gelesen).':
+        '매치 중 생존자 목록: {role}(으)로 플레이했습니다(로비에서 읽은 것과 다름).',
     'Ergebnisbildschirm (zweiter Blick): gespielt als {role}.':
         '결과 화면(두 번째 확인): {role}(으)로 플레이했습니다.',
     'Ergebnisbildschirm: gespielt als {role}.':

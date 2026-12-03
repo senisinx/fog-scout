@@ -170,6 +170,8 @@ EN = {
     "Wartezeit {time}": "waited {time}",
     "Verbindung in dieser Runde: {n} × Aussetzer, längster {s} s.": "Connection this round: {n} × dropouts, longest {s} s.",
     "{n}× Aussetzer": "{n}× dropouts",
+    "Survivor-Liste im Match: gespielt als {role} (nicht wie in der Lobby gelesen).":
+        "Survivor list in the match: played as {role} (not as read in the lobby).",
     "Ergebnisbildschirm (zweiter Blick): gespielt als {role}.": "Result screen (second look): played as {role}.",
     "Ergebnisbildschirm: gespielt als {role}.": "Results screen: played as {role}.",
     "Wartezeit": "Waiting time",

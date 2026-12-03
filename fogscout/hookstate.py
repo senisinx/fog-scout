@@ -320,11 +320,18 @@ def _stroke_columns(grey, sat=None):
     return xs - CX, ok, unsure
 
 
-def strokes(cut, killer=None) -> int | None:
-    """The hook stage the strokes above the name show: 0, 1, 2 – None when not clear. The strokes are the last
-    thing on that line: after the action symbol (as a survivor) and any status symbols, so they are looked for
-    over the whole line and the rightmost ones count – 1.57.121: a status symbol shifts them right. ``killer`` is
-    kept for the callers; the search needs no role."""
+# 1.57.143 (user: "die falsche Rolle bei Dead Dawg fixen" – queued as killer meanwhile, played survivor, ended
+# through SPECTATE without a result screen): where the strokes sit says whose list it is – 80 px right of the
+# portrait as the killer sees it, 132 px as a survivor (the action symbol's place in front). Measured at 1 look/s on
+# 11 recordings: killer rounds 99.4–99.9 % of the reads ≤ ROLE_KILLER_MAX, survivor rounds 100 % in ROLE_SURVIVOR
+ROLE_KILLER_MAX = 105
+ROLE_SURVIVOR = (118, 150)
+ROLE_MIN_LOOKS = 6                 # reads (row × look) a role needs …
+ROLE_SHARE = 0.9                   # … and this share of all reads
+
+
+def _stroke_centres(cut):
+    """(centres of the lit strokes on the name line relative to the portrait's centre, too bright to tell?)."""
     import cv2
     grey = cv2.cvtColor(cut, cv2.COLOR_BGR2GRAY).astype(np.float32)
     sat = cv2.cvtColor(cut, cv2.COLOR_BGR2HSV)[..., 1].astype(np.float32)
@@ -340,22 +347,51 @@ def strokes(cut, killer=None) -> int | None:
         run = [x] if hit else []
     if run:
         centres.append(sum(run) / len(run))
+    return centres, bright
+
+
+def _stage(centres, bright):
+    """(hook stage 0/1/2 or None, x of its first stroke or None)."""
     if not centres:
-        return None if bright else 0
+        return (None if bright else 0), None
     last = centres[-1]
     near = [c for c in centres[:-1] if last - c <= STROKE_PITCH * 2.6]
     if not near:
-        return 1
+        return 1, last
     if len(near) == 1 and abs(last - near[0] - STROKE_PITCH) <= STROKE_PITCH_TOL:
-        return 2
+        return 2, near[0]
+    return None, None
+
+
+def strokes(cut, killer=None) -> int | None:
+    """The hook stage the strokes above the name show: 0, 1, 2 – None when not clear. The strokes are the last
+    thing on that line: after the action symbol (as a survivor) and any status symbols, so they are looked for
+    over the whole line and the rightmost ones count – 1.57.121: a status symbol shifts them right. ``killer`` is
+    kept for the callers; the search needs no role."""
+    return _stage(*_stroke_centres(cut))[0]
+
+
+def role_of(first) -> str | None:
+    """1.57.143: "killer" / "survivor" from where the first hook stroke sits (_stage), None in between or none."""
+    if not isinstance(first, (int, float)) or first != first:
+        return None
+    if first <= ROLE_KILLER_MAX:
+        return "killer"
+    if ROLE_SURVIVOR[0] <= first <= ROLE_SURVIVOR[1]:
+        return "survivor"
     return None
 
 
-def read_row(cut, killer=None) -> tuple:
-    """(state | None, hook stage | None) of one row (row_cut)."""
+def read_row(cut, killer=None, hint=None) -> tuple:
+    """(state | None, hook stage | None) of one row (row_cut). 1.57.143: ``hint`` (a list) gets the role the
+    strokes' place tells (role_of) appended."""
     if cut is None:
+        if hint is not None:
+            hint.append(None)
         return None, None
-    stage = strokes(cut, killer)
+    stage, first = _stage(*_stroke_centres(cut))
+    if hint is not None:
+        hint.append(role_of(first) if stage else None)
     state, _cells_ = symbol(cut)
     if state == "":
         # a portrait – but never while the red bar of the hook or the ground is there (the symbol was not clear)
@@ -364,10 +400,10 @@ def read_row(cut, killer=None) -> tuple:
     return state, stage
 
 
-def read(frame, grid, killer=None, first_row: int = 0, size=None, origin=(0, 0)) -> list:
+def read(frame, grid, killer=None, first_row: int = 0, size=None, origin=(0, 0), hints=None) -> list:
     """The list's four rows as [(state, stage)]: ``grid`` = loadouts.list_grid of the whole picture ``size``
     (width, height; default: ``frame`` is the whole picture), ``origin`` = where ``frame`` lies in it (box). Rows
-    above ``first_row`` are not read: (None, None)."""
+    above ``first_row`` are not read: (None, None). 1.57.143: ``hints`` (a list) gets each read row's role_of."""
     fh, fw = frame.shape[:2]
     width, height = size or (fw, fh)
     gx, gy, step, side = grid
@@ -377,7 +413,7 @@ def read(frame, grid, killer=None, first_row: int = 0, size=None, origin=(0, 0))
             out.append((None, None))
             continue
         cut = row_cut(frame, gx * width - origin[0], (gy + k * step) * height - origin[1], side * height)
-        out.append(read_row(cut, killer))
+        out.append(read_row(cut, killer, hints))
     return out
 
 
@@ -389,8 +425,13 @@ class Tracker:
     def __init__(self):
         self.states = [None] * ROWS
         self._stages = [None] * ROWS
-        self._pend = [[None, 0] for _ in range(ROWS)]
-        self._pend_stage = [[None, 0] for _ in range(ROWS)]
+        self._pend = [[None, 0, None] for _ in range(ROWS)]          # [state, equal looks, time of the first]
+        self._pend_stage = [[None, 0, None] for _ in range(ROWS)]
+        # 1.57.143 (user: the marks sat 1.5–3 s late in the clip): the look time when a confirmed state / stage was
+        # first seen – a mark belongs there, not at the look that confirmed it (LOOKS later)
+        self.state_at = [None] * ROWS
+        self.stage_at = [None] * ROWS
+        self.role_votes = {"killer": 0, "survivor": 0}      # 1.57.143: role_of of every read row with strokes
         self.unhooks = 0
         self.downs = 0
         self.hits = 0                       # 1.57.139: healthy → injured
@@ -399,6 +440,21 @@ class Tracker:
         self.looks = 0
         self.endgame = None                 # 1.57.123: "orange" / "grey" once the collapse bar was seen twice
         self._pend_end = [None, 0]
+
+    def feed_role(self, hints) -> None:
+        """1.57.143: one look's role_of per row (None = nothing told)."""
+        for h in hints or ():
+            if h in self.role_votes:
+                self.role_votes[h] += 1
+
+    def role(self) -> str | None:
+        """1.57.143: the role the strokes' place told over the round – ROLE_MIN_LOOKS reads and ROLE_SHARE of all,
+        else None (a round without a hook tells nothing)."""
+        total = sum(self.role_votes.values())
+        if total < ROLE_MIN_LOOKS:
+            return None
+        best = max(self.role_votes, key=self.role_votes.get)
+        return best if self.role_votes[best] >= ROLE_SHARE * total else None
 
     def stages(self) -> tuple:
         """The hook stage of each row (0, 1, 2), None while it was never read."""
@@ -425,13 +481,14 @@ class Tracker:
         self._all_healthy = len(rows) == ROWS and all(state == HEALTHY for state, _stage in rows)
         for k, (state, stage) in enumerate(rows):
             if state is not None and self.states[k] not in GONE and self._seen(k, state, stage):
-                events += self._state(k, state)
+                events += self._state(k, state, t)
             if stage is not None:
                 p = self._pend_stage[k]
-                p[0], p[1] = (stage, p[1] + 1) if p[0] == stage else (stage, 1)
+                p[0], p[1], p[2] = (stage, p[1] + 1, p[2]) if p[0] == stage else (stage, 1, t)
                 now = self._stages[k]
                 if p[1] >= self.LOOKS and (now is None or stage > now):
                     self._stages[k] = stage
+                    self.stage_at[k] = p[2]
                     events.append(("stage", k))
         return events
 
@@ -449,17 +506,18 @@ class Tracker:
             return stage is not None and stage >= 1 and (known is None or stage >= known)
         return not known or (stage is not None and stage >= known)
 
-    def _state(self, k: int, state: str) -> list:
+    def _state(self, k: int, state: str, t: float) -> list:
         before = self.states[k]
         p = self._pend[k]
         if state == before:
-            p[0], p[1] = None, 0
+            p[0], p[1], p[2] = None, 0, None
             return []
-        p[0], p[1] = (state, p[1] + 1) if p[0] == state else (state, 1)
+        p[0], p[1], p[2] = (state, p[1] + 1, p[2]) if p[0] == state else (state, 1, t)
         if p[1] < self.LOOKS:
             return []
         self.states[k] = state
-        p[0], p[1] = None, 0
+        self.state_at[k] = p[2]
+        p[0], p[1], p[2] = None, 0, None
         out = [("state", k)]
         if before == HOOKED and state not in GONE:
             self.unhooks += 1

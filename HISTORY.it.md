@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Segni di gioco puntuali 1.57.143** – Uncini, atterramenti e colpi nelle registrazioni stanno ora dove accadono, non più 1,5–3 secondi dopo; l'editor li disegna più grandi, affiancati, ed elenca ogni evento con il suo tempo – un clic ci salta. Una partita da sopravvissuto giocata mentre eri in coda come killer viene di nuovo archiviata come sopravvissuto, letto dalla lista dei sopravvissuti.
 - **Bilancio 1v1 sotto ogni tempo 1.57.142** – Sotto ogni tempo il tabellone 1v1 mostra ora il bilancio di quel lato – «V 3  P 1», coppie vinte in verde, perse in rosso.
 - **Offerta con un interruttore proprio 1.57.141** – L'offerta dei loadout ha una spunta propria, separata da oggetto e add-on; un armadietto rosso nella partita non viene più scambiato per il menu del killer, e se sei a terra conta di nuovo come atterramento anche con la lancetta del timer sopra il simbolo.
 - **Di nuovo il ruolo dalla schermata dei risultati 1.57.140** – Da un aggiornamento del gioco di fine novembre la schermata dei risultati mostra le categorie un po' più in basso; Fog Scout vi legge di nuovo killer o sopravvissuto e archivia la partita con il ruolo giusto.
