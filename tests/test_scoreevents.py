@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import cv2
 import numpy as np
+import pytest
 
 from fogscout import worker
 
@@ -100,6 +101,7 @@ SCORE_PICTURES = {      # name (folded), points, MAX, category from the icon (1.
 
 
 def _recognizer():
+    pytest.importorskip("onnxruntime")
     from fogscout.ocr import Recognizer
     return Recognizer(os.path.join(ROOT, "models", "ch_PP-OCRv4_rec_infer.onnx"))
 

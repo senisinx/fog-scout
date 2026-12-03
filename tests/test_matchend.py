@@ -162,6 +162,16 @@ def test_pointer_only_trusted_after_banner_proof():
     assert ev == [("menu", True)]
 
 
+def test_the_pointer_is_proven_hidden_only_by_three_banner_looks():
+    """Test review: one or two looks with a hidden pointer can be a lucky moment – a pointer cue trusted on that
+    pauses the overlay in the trial. The proof needs three hidden looks during the banner."""
+    tr = fresh(proven=False)
+    run(tr, 0.4, cursor=False, banner=True)                    # two looks at 0.2 s
+    assert tr.banner_samples == 2 and not tr.cursor_proven
+    run(tr, 0.2, t0=0.4, cursor=False, banner=True)            # the third
+    assert tr.banner_samples == 3 and tr.cursor_proven
+
+
 def test_proof_survives_next_match_without_banner_samples():
     tr = fresh(proven=False)
     run(tr, 2, cursor=False, banner=True)

@@ -13,6 +13,17 @@ from fogscout import launch
 PKG = pathlib.Path(__file__).resolve().parent.parent / "fogscout"
 
 
+@pytest.fixture
+def own_environment(monkeypatch):
+    """harden_start_environment deletes from the real os.environ (PYTHON*, GIT_*, SSL_CERT_* …) – put all of it back,
+    not only what monkeypatch set (test review: later tests ran without them)."""
+    saved = dict(os.environ)
+    yield
+    for key in [k for k in os.environ if k not in saved]:
+        del os.environ[key]
+    os.environ.update(saved)
+
+
 def _bundle(tmp_path):
     b = tmp_path / "Fog Scout" / "_internal"
     b.mkdir(parents=True)
@@ -120,7 +131,7 @@ def test_the_elevated_program_opens_urls_and_files_through_the_users_shell(monke
     assert launch.open_url("https://example.org") is True and opened == ["https://example.org"] and len(calls) == 3
 
 
-def test_the_elevated_start_drops_what_the_user_environment_could_steer(tmp_path, monkeypatch):
+def test_the_elevated_start_drops_what_the_user_environment_could_steer(tmp_path, monkeypatch, own_environment):
     """1.38.21 (audit SEC-2): the task starts Fog Scout as administrator with the user's environment, which any
     program of the user can extend in HKCU\\Environment – SSL_CERT_FILE (whom the update check trusts), PYTHON*
     (what the helpers import), GIT_* (hooks, sslCAInfo), Qt plugin folders. Those go at the start; proxies, the
@@ -149,7 +160,7 @@ def test_the_elevated_start_drops_what_the_user_environment_could_steer(tmp_path
     assert not any(k.upper().startswith(("SSL_CERT_", "GIT_")) for k in os.environ)
 
 
-def test_the_installed_elevated_program_drops_a_user_data_folder_variable(monkeypatch):
+def test_the_installed_elevated_program_drops_a_user_data_folder_variable(monkeypatch, own_environment):
     """1.38.57 (security review): DBDMS_DATA_DIR from HKCU\\Environment would redirect the elevated program's writes –
     dropped when installed; the bare folder (CI's elevated --selftest) keeps it."""
     from fogscout import paths

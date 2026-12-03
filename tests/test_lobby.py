@@ -18,6 +18,7 @@ W, H = 3440, 1440
 
 @pytest.fixture(scope="module")
 def reader():
+    pytest.importorskip("onnxruntime")
     from fogscout.ocr import Recognizer
     return lobby.LobbyReader(Recognizer(os.path.join(ROOT, "models", "ch_PP-OCRv4_rec_infer.onnx")))
 
