@@ -114,8 +114,10 @@ SURVIVOR_CATEGORIES = ("OBJECTIVES", "SURVIVAL", "ALTRUISM", "BOLDNESS")
 BUTTON_ZONE = (0.275, 0.10, 0.878, 0.942)
 NAME_ZONE = (0.275, 0.13, 0.950, 0.985)
 TIME_ZONE = (0.13, 0.02, 0.950, 0.985)
-# result screen: category headers, (from the left edge, to) in 16:9 widths
-RESULT_ZONE = (0.05, 0.42, 0.198, 0.232)
+# result screen: category headers, (from the left edge, to) in 16:9 widths. 1.57.140: since a DBD patch about
+# 27.11.2026 the headers sit ~27 px lower (3440×1440: rows 326–348, before 300–321) and their columns wider – the
+# zone holds both (own recordings, 40 rounds: every role read before still read, the new ones too, none mid-match)
+RESULT_ZONE = (0.05, 0.44, 0.205, 0.245)
 # the cross-play globe: right of "x1.00", above the right end of the button (same units as BUTTON_ZONE)
 CROSSPLAY_ZONE = (0.075, 0.030, 0.825, 0.878)
 GLOBE_W = (0.009, 0.020)      # width of the globe in 16:9 widths (measured 0.0128)

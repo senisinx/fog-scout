@@ -234,6 +234,24 @@ def test_killer_lobby_after_ready():
     assert (v.kind, v.role, v.elapsed) == ("lobby", "killer", None)
 
 
+STRIP_AT = (76, 259)       # where the strips were cut from the 3440×1440 recordings (x, y of the top left corner)
+
+
+@pytest.mark.parametrize("name, role", [("k_result_old", "killer"), ("s_result_old", "survivor"),
+                                        ("k_result_new", "killer"), ("s_result_new", "survivor")])
+def test_the_result_zone_holds_the_category_headers_before_and_after_the_move(reader, name, role):
+    """1.57.140 (video test of own recordings): since a DBD patch about 27.11.2026 the category headers of the
+    result screen sit ~27 px lower – the old zone read no role there. Strips of real result screens (old: 15.11./
+    08.11., new: 30.11./01.12.) at their place in a full screen, cut with result_box as the worker does."""
+    frame = np.zeros((H, W, 3), np.uint8)
+    strip = cv2.imread(os.path.join(DATA, name + ".strip.jpg"))
+    x, y = STRIP_AT
+    frame[y:y + strip.shape[0], x:x + strip.shape[1]] = strip
+    rx, ry, rw, rh = lobby.result_box(W, H)
+    assert x <= rx and rx + rw <= x + strip.shape[1] and y <= ry and ry + rh <= y + strip.shape[0]
+    assert reader.result_role(frame[ry:ry + rh, rx:rx + rw]) == role
+
+
 def test_result_role_with_our_overlay_blacked_out(reader):
     """The map overlay in the left bar covers the first category (BRUTALITY) – three words still do."""
     for name, role in (("k_result", "killer"), ("s_result", "survivor")):
