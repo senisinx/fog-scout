@@ -6765,6 +6765,10 @@ T = {
         "VINTO",
     "LOSE":
         "PERSO",
+    "W":
+        "V",
+    "L":
+        "P",
     "Punkt für {name} · Als Nächstes: {next}":
         "Punto per {name} · Prossimo: {next}",
     "Unentschieden · Als Nächstes: {next}":

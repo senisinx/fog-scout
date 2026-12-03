@@ -6765,6 +6765,10 @@ T = {
         "胜",
     "LOSE":
         "负",
+    "W":
+        "胜",
+    "L":
+        "负",
     "Punkt für {name} · Als Nächstes: {next}":
         "{name} 得分 · 下一个：{next}",
     "Unentschieden · Als Nächstes: {next}":

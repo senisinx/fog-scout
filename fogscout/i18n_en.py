@@ -5215,6 +5215,10 @@ EN = {
         "WIN",
     "LOSE":
         "LOSE",
+    "W":
+        "W",
+    "L":
+        "L",
     "Punkt für {name} · Als Nächstes: {next}":
         "Point for {name} · Next: {next}",
     "Unentschieden · Als Nächstes: {next}":

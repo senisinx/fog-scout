@@ -6765,6 +6765,10 @@ T = {
         "승",
     "LOSE":
         "패",
+    "W":
+        "승",
+    "L":
+        "패",
     "Punkt für {name} · Als Nächstes: {next}":
         "{name} 득점 · 다음: {next}",
     "Unentschieden · Als Nächstes: {next}":

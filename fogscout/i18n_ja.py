@@ -6765,6 +6765,10 @@ T = {
         "勝ち",
     "LOSE":
         "負け",
+    "W":
+        "勝",
+    "L":
+        "敗",
     "Punkt für {name} · Als Nächstes: {next}":
         "{name} に 1 点 · 次：{next}",
     "Unentschieden · Als Nächstes: {next}":
