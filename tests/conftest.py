@@ -39,8 +39,9 @@ def pytest_sessionstart(session):
 _ENV_BEFORE = pytest.StashKey[dict]()
 
 
-# set by others, not by a test: pytest per phase; cv2 and PySide6 when a test first imports them
-NOT_A_TESTS_ENV = {"PYTEST_CURRENT_TEST", "LD_LIBRARY_PATH", "PYSIDE6_OPTION_PYTHON_ENUM"}
+# set by others, not by a test: pytest per phase; cv2 and PySide6 when a test first imports them; qt_media once per
+# process before QtMultimedia loads (Windows: put back, Qt would load its own FFmpeg in every later test)
+NOT_A_TESTS_ENV = {"PYTEST_CURRENT_TEST", "LD_LIBRARY_PATH", "PYSIDE6_OPTION_PYTHON_ENUM", "QT_MEDIA_BACKEND"}
 
 
 def _environment():
