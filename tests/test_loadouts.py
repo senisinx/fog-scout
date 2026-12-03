@@ -1611,3 +1611,68 @@ def test_the_offering_is_read_with_finer_cuts():
                                                   pitch * loadouts.OFFERING, reach=2), loose=True)
     assert coarse[0] is None                                           # the coarse cuts alone: unread (1.57.43)
 
+
+
+# ------------------------------------------------------------------ 1.57.141: the offering on its own switch
+def test_the_offering_and_the_item_are_switched_apart():
+    """User: "die Offering-Anzeige separat ein- und ausschalten, nicht zusammen mit den Items" – two ticks, each its
+    slots; the column keeps its gaps (as with four) and the picture its width whatever was read."""
+    from fogscout.app_loadouts import extras_of, icon_for
+    from fogscout.overlay_render import loadout_card, loadout_size, loadout_slots
+    assert extras_of({}) == ("offerings", "items", "addons")
+    assert extras_of({"loadouts_offering": False}) == ("items", "addons")
+    assert extras_of({"loadouts_items": False}) == ("offerings",)
+    assert extras_of({"loadouts_items": False, "loadouts_offering": False}) == ()
+    assert [loadout_slots(k) for k in (True, False, ("offerings",), ("items", "addons"))] == [4, 0, 1, 3]
+    full = Row(perks=("Dead Hard", None, None, None), item="Flashlight", addons=("Battery", None),
+               offering=loadouts.HIDDEN_OFFERING)
+    no_offering = Row(perks=full.perks, item=full.item, addons=full.addons)
+    no_item = Row(perks=full.perks, offering=full.offering)
+    for style in (False, True):
+        only_o = np.asarray(loadout_card((full,), 96, (0,), 96, ("offerings",), icon_for, row=style))
+        assert (only_o == np.asarray(loadout_card((no_item,), 96, (0,), 96, ("offerings",), icon_for,
+                                                   row=style))).all()      # the item is not drawn
+        only_i = np.asarray(loadout_card((full,), 96, (0,), 96, ("items", "addons"), icon_for, row=style))
+        assert (only_i == np.asarray(loadout_card((no_offering,), 96, (0,), 96, ("items", "addons"), icon_for,
+                                                   row=style))).all()      # the offering is not drawn
+        assert only_i.shape[1] == loadout_size(96, 96, ("items", "addons"), row=style)[0]
+        assert (np.asarray(loadout_card((full,), 96, (0,), 96, (), icon_for, row=style)).shape[1]
+                == loadout_size(96, 96, False, row=style)[0])
+    widths = [loadout_size(96, 96, k, row=True)[0] for k in (False, ("offerings",), ("items", "addons"), True)]
+    assert widths == sorted(widths) and len(set(widths)) == 4          # in a row each slot takes room
+
+
+def test_as_the_killer_no_offering_tick_shows_nothing():
+    """1.57.141: as the killer the loadouts are the survivors' offerings only – without that tick nothing; the
+    item tick changes nothing there."""
+    from fogscout import config
+    from fogscout.app_loadouts import placed
+    o = dict(config.DEFAULTS["overlay"], show_loadouts=True, loadouts_look="icons")
+    grid = loadouts.list_grid(3440, 1440)
+    rows = tuple(Row(offering=name, who=k, hud=(grid[0], grid[1] + k * grid[2], grid[3]))
+                 for k, name in enumerate(KILLER_OFFERINGS[:3] + [None]))
+    board = Board(rows=rows, killer=True)
+    assert placed(dict(o, loadouts_offering=False), (0, 0, 3440, 1440), board) is None
+    a, b = placed(o, (0, 0, 3440, 1440), board), placed(dict(o, loadouts_items=False), (0, 0, 3440, 1440), board)
+    assert a[1:] == b[1:] and (np.asarray(a[0]) == np.asarray(b[0])).all()
+
+
+def test_an_old_untick_of_offering_item_and_add_ons_keeps_the_offering_off(tmp_path):
+    """1.57.141: until now one tick held the offering too – who had it off keeps the offering off."""
+    import json
+    from fogscout.config import Settings
+    for stored, want in (({"loadouts_items": False}, False), ({"loadouts_items": True}, True), ({}, True),
+                         ({"loadouts_items": False, "loadouts_offering": True}, True)):
+        path = tmp_path / "settings.json"
+        path.write_text(json.dumps({"overlay": stored}), encoding="utf-8")
+        assert Settings(str(path))["overlay"]["loadouts_offering"] is want, stored
+
+
+def test_a_red_locker_in_the_match_is_no_killers_menu():
+    """1.57.141 (video test of own recordings, Sanctum of Wrath as the Nurse, t 45 s – the names blacked out): the
+    planks of a red locker door read as the killer's four diamonds on their red backdrop, and the reader gave a
+    "Killer-Menü" of two empty rows. A killer's menu needs one survivor offering read (a plank is coloured too). The
+    picture is lossless – as a JPEG the diamonds are not found at all."""
+    frame = cv2.imread(os.path.join(DATA, "real_hud_red_locker.webp"))
+    reader = loadouts.Reader()
+    assert reader.read(frame) is None, reader.last

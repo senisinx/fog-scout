@@ -6175,8 +6175,10 @@ T = {
         '作为幸存者时，Dead by Daylight 的暂停菜单（Esc）会显示其他幸存者携带的配置。Fog Scout 只在菜单打开时从画面读取（每局看几眼），之后在每位队友旁以菱形显示技能——可选在旁边显示道具和配件。作为杀手时菜单只显示幸存者的祭品——随后显示在他们旁边。不保存、不发送任何东西；只为区分外观相同的幸存者才读取玩家名字，且只在内存中。按一次 Esc 即可。',
     'Im Match einmal Esc drücken – Fog Scout liest die Loadouts der anderen Survivor (als Killer ihre Opfergaben) aus dem Bild des Menüs und zeigt sie danach neben ihnen. Nichts wird gespeichert oder gesendet.':
         '比赛中按一次 Esc——Fog Scout 从菜单画面读取其他幸存者的配置（作为杀手时读取他们的祭品），之后显示在他们旁边。不保存也不发送任何内容。',
-    'Opfergabe, Item und Add-ons neben den Perks':
-        '在技能旁显示祭品、道具和配件',
+    'Opfergabe neben den Perks':
+        '在技能旁显示祭品',
+    'Item und Add-ons neben den Perks':
+        '在技能旁显示道具和配件',
     'LOADOUTS':
         '配置',
     'Loadouts':
@@ -6205,8 +6207,10 @@ T = {
     'Neben der Liste stehen die Perks als Raute, unter dem Namen in einer Reihe; die Darstellung ist an einer eigenen Position wählbar.':
         '在列表旁技能显示为菱形，在名字下方显示为一行；只有自定义位置时可以选择外观。',
     # 1.57.4: offerings
-    'Die Opfergabe (eine verdeckte als „?“), das Item und seine zwei Add-ons als kleine Felder neben den Perks.':
-        '祭品（隐藏的显示为“?”）、道具及其两个配件以小格子显示在技能旁。',
+    'Die Opfergabe als kleines Sechseck neben den Perks, eine verdeckte als „?“. Als Killer zeigen die Loadouts nur die Opfergaben der Survivor – ohne dieses Häkchen dann nichts.':
+        '祭品以小六边形显示在技能旁，隐藏的显示为“?”。作为杀手时只显示幸存者的祭品——不勾选则什么都不显示。',
+    'Das Item und seine zwei Add-ons als kleine Felder neben den Perks.':
+        '道具及其两个配件以小方块显示在技能旁。',
     # 1.57.49: on / off switches of the overlay elements
     'Ein oder aus':
         '开启或关闭',

@@ -6175,8 +6175,10 @@ T = {
         "Da sopravvissuto, il menu di pausa di Dead by Daylight (Esc) mostra cosa portano gli altri sopravvissuti. Fog Scout lo legge solo dall'immagine, mentre il menu è aperto (pochi sguardi per round), e poi mostra i perk come rombo accanto a ogni compagno – oggetto e add-on accanto, se vuoi. Da killer il menu mostra solo le offerte dei sopravvissuti – compaiono poi accanto a loro. Nulla viene salvato o inviato; i nomi dei giocatori vengono letti solo per distinguere sopravvissuti dall'aspetto uguale, e solo in memoria. Basta premere Esc una volta.",
     'Im Match einmal Esc drücken – Fog Scout liest die Loadouts der anderen Survivor (als Killer ihre Opfergaben) aus dem Bild des Menüs und zeigt sie danach neben ihnen. Nichts wird gespeichert oder gesendet.':
         "Premi Esc una volta durante la partita – Fog Scout legge i loadout degli altri sopravvissuti (da killer le loro offerte) dall'immagine del menu e poi li mostra accanto a loro. Nulla viene salvato o inviato.",
-    'Opfergabe, Item und Add-ons neben den Perks':
-        'Offerta, oggetto e add-on accanto ai perk',
+    'Opfergabe neben den Perks':
+        'Offerta accanto ai perk',
+    'Item und Add-ons neben den Perks':
+        'Oggetto e add-on accanto ai perk',
     'LOADOUTS':
         'LOADOUT',
     'Loadouts':
@@ -6205,8 +6207,10 @@ T = {
     'Neben der Liste stehen die Perks als Raute, unter dem Namen in einer Reihe; die Darstellung ist an einer eigenen Position wählbar.':
         'Accanto alla lista i perk sono un rombo, sotto il nome una riga; l\'aspetto si può scegliere in una posizione propria.',
     # 1.57.4: offerings
-    'Die Opfergabe (eine verdeckte als „?“), das Item und seine zwei Add-ons als kleine Felder neben den Perks.':
-        "L'offerta (una nascosta come «?»), l'oggetto e i suoi due add-on come piccoli riquadri accanto ai perk.",
+    'Die Opfergabe als kleines Sechseck neben den Perks, eine verdeckte als „?“. Als Killer zeigen die Loadouts nur die Opfergaben der Survivor – ohne dieses Häkchen dann nichts.':
+        "L'offerta come piccolo esagono accanto ai perk, una nascosta come «?». Da killer i loadout mostrano solo le offerte dei sopravvissuti – senza questa spunta niente.",
+    'Das Item und seine zwei Add-ons als kleine Felder neben den Perks.':
+        "L'oggetto e i suoi due add-on come piccoli riquadri accanto ai perk.",
     # 1.57.49: on / off switches of the overlay elements
     'Ein oder aus':
         'Acceso o spento',

@@ -788,6 +788,11 @@ class Reader:
                                     pics=(None,) * 7 + (tile,), line=f"@{x0:.1f},{y:.1f}"))
                 if len(rows) < 2 or yk >= h:
                     continue
+                if not any(r.offering is not None for r in rows):
+                    # 1.57.141 (video test: a red locker door in the match, its planks read as the killer's four
+                    # diamonds and one plank as a coloured slot – a "Killer-Menü" of two empty rows): no offering
+                    # read (in the real menus every row reads one, a hidden one too) – no menu
+                    continue
                 rows = self._lines(frame, rows[::-1], pitch, text, every=True)
                 self.last = f"Killer-Menü: {len(rows)} Survivor, Raute {size:.0f} px"
                 return Board(rows=tuple(rows), size=round(size, 1), pitch=round(pitch, 2), killer=True)

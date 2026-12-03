@@ -4625,8 +4625,10 @@ EN = {
         "As a survivor, Dead by Daylight's pause menu (Esc) shows what the other survivors bring. Fog Scout reads this from the picture only, while the menu is open (a few looks per round), and then shows the perks as a diamond beside each teammate – item and add-ons beside them if you like. As the killer the menu shows only the survivors' offerings – those then appear beside them. Nothing is saved or sent; player names are read only to tell alike-looking survivors apart, and only in memory. Pressing Esc once briefly is enough.",
     'Im Match einmal Esc drücken – Fog Scout liest die Loadouts der anderen Survivor (als Killer ihre Opfergaben) aus dem Bild des Menüs und zeigt sie danach neben ihnen. Nichts wird gespeichert oder gesendet.':
         "Press Esc once during the match – Fog Scout reads the other survivors' loadouts (as the killer their offerings) from the menu's picture and then shows them beside them. Nothing is saved or sent.",
-    'Opfergabe, Item und Add-ons neben den Perks':
-        'Offering, item and add-ons beside the perks',
+    'Opfergabe neben den Perks':
+        'Offering beside the perks',
+    'Item und Add-ons neben den Perks':
+        'Item and add-ons beside the perks',
     'LOADOUTS':
         'LOADOUTS',
     'Loadouts':
@@ -4655,8 +4657,10 @@ EN = {
     'Neben der Liste stehen die Perks als Raute, unter dem Namen in einer Reihe; die Darstellung ist an einer eigenen Position wählbar.':
         'Beside the list the perks are a diamond, below the name a row; the appearance can be chosen at a position of your own.',
     # 1.57.4: offerings
-    'Die Opfergabe (eine verdeckte als „?“), das Item und seine zwei Add-ons als kleine Felder neben den Perks.':
-        'The offering (a hidden one as “?”), the item and its two add-ons as small slots beside the perks.',
+    'Die Opfergabe als kleines Sechseck neben den Perks, eine verdeckte als „?“. Als Killer zeigen die Loadouts nur die Opfergaben der Survivor – ohne dieses Häkchen dann nichts.':
+        'The offering as a small hexagon beside the perks, a hidden one as "?". As the killer the loadouts show only the survivors\' offerings – without this tick nothing then.',
+    'Das Item und seine zwei Add-ons als kleine Felder neben den Perks.':
+        'The item and its two add-ons as small squares beside the perks.',
     # 1.57.49: on / off switches of the overlay elements
     'Ein oder aus':
         'On or off',

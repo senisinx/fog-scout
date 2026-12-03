@@ -1303,22 +1303,46 @@ def _loadout_icon(path, side: int):
     return pic
 
 
-def loadout_size(cluster: int, height: int, items: bool = True, row: bool = False, extra: int | None = None) -> tuple:
+LOADOUT_EXTRAS = ("offerings", "items", "addons")   # 1.57.141: the kinds of small slots, in DBD's order
+
+
+def loadout_kinds(items) -> tuple:
+    """The kinds of small slots drawn: ``items`` True = all (offering, item, add-ons), False = none, or a sequence
+    of ``LOADOUT_EXTRAS`` (1.57.141, user: the offering on and off apart from the item)."""
+    if items is True:
+        return LOADOUT_EXTRAS
+    if not items:
+        return ()
+    return tuple(k for k in LOADOUT_EXTRAS if k in items)
+
+
+def loadout_slots(items) -> int:
+    """How many small slots a row has with ``items`` (the add-ons are two) – fixed by the settings, never by what
+    was read, so the picture never breathes."""
+    kinds = loadout_kinds(items)
+    return ("offerings" in kinds) + ("items" in kinds) + 2 * ("addons" in kinds)
+
+
+def loadout_size(cluster: int, height: int, items=True, row: bool = False, extra: int | None = None) -> tuple:
     """(width, height) of the loadout picture – its width the same for every board (it never breathes). ``row``
     (1.57.3): the four perks side by side, ``cluster`` = their height. 1.57.4: with ``items`` four small slots
-    (offering, item, two add-ons)."""
+    (offering, item, two add-ons); 1.57.141: ``items`` may name the kinds (``loadout_kinds``)."""
+    n = loadout_slots(items)
     if row:
         gap = max(1, cluster // 10)
-        w = 4 * cluster + (gap * 3 + 4 * (int(cluster * 0.86) + gap) if items else 0)
+        w = 4 * cluster + (gap * 3 + n * (int(cluster * 0.86) + gap) if n else 0)
         return w, max(cluster, int(height))
     sq = max(6, extra or cluster // 4)
-    w = cluster + (sq + max(2, cluster // 16) if items else 0)
+    w = cluster + (sq + max(2, cluster // 16) if n else 0)
     return w, max(cluster, int(height))
 
 
-def _loadout_extras(row) -> tuple:
-    """(name, kind) of a row's small slots in DBD's order: offering, item, two add-ons."""
-    return (((row.offering, "offerings"), (row.item, "items")) + tuple((a, "addons") for a in row.addons))
+def _loadout_extras(row, items=True) -> tuple:
+    """(name, kind) of a row's small slots in DBD's order: offering, item, two add-ons – only the kinds of
+    ``items`` (1.57.141)."""
+    kinds = loadout_kinds(items)
+    out = ((row.offering, "offerings"), (row.item, "items")) + tuple((a, "addons") for a in row.addons)
+    return tuple(slot for slot in out if slot[1] in kinds)
 
 
 def _loadout_slot(out, d, name, kind, x, y, s, edge, icon):
@@ -1340,7 +1364,7 @@ def _loadout_slot(out, d, name, kind, x, y, s, edge, icon):
         d.text((x + s / 2, y + s / 2), "?", font=f, fill=(235, 225, 205, 255), anchor="mm")
 
 
-def loadout_card(rows, cluster: int, tops, height: int, items: bool = True, icon=None, row: bool = False,
+def loadout_card(rows, cluster: int, tops, height: int, items=True, icon=None, row: bool = False,
                  extra: int | None = None) -> Image.Image:
     """1.57: the other survivors' loadouts – per row (``loadouts.Row``) DBD's four perk diamonds as one large diamond
     (top, left, right, bottom) ``cluster`` px tall, its top at ``tops[i]`` px (beside that survivor's portrait in
@@ -1371,10 +1395,11 @@ def loadout_card(rows, cluster: int, tops, height: int, items: bool = True, icon
             pic = _loadout_icon(icon(name, "perks"), side) if name and icon else None
             if pic is not None:
                 out.alpha_composite(pic, (int(px - side / 2), int(py - side / 2)))
-        if items:
-            gap = max(1, (cluster - 4 * sq) // 3) if 4 * sq < cluster else max(1, cluster // 48)
-            y0 = top + (cluster - (4 * sq + 3 * gap)) / 2          # 1.57.41: centred, may reach past the diamond
-            for k, (name, kind) in enumerate(_loadout_extras(row)):
+        n = loadout_slots(items)
+        if n:
+            gap = max(1, (cluster - 4 * sq) // 3) if 4 * sq < cluster else max(1, cluster // 48)   # as with four
+            y0 = top + (cluster - (n * sq + (n - 1) * gap)) / 2    # 1.57.41: centred, may reach past the diamond
+            for k, (name, kind) in enumerate(_loadout_extras(row, items)):
                 _loadout_slot(out, d, name, kind, 0, int(y0 + k * (sq + gap)), sq, edge, icon)
     return out
 
@@ -1397,7 +1422,7 @@ def offering_card(rows, cluster: int, tops, height: int, icon=None) -> Image.Ima
 OFFERING_SHARE = 0.7          # 1.57.36: the killer's view – an offering's hexagon, a share of a perk diamond's place
 
 
-def _loadout_rows(rows, size: int, tops, height: int, items: bool, icon) -> Image.Image:
+def _loadout_rows(rows, size: int, tops, height: int, items, icon) -> Image.Image:
     """``loadout_card`` with the perks in one row (``size`` = a diamond's width and height)."""
     w, h = loadout_size(size, height, items, row=True)
     out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
@@ -1417,9 +1442,9 @@ def _loadout_rows(rows, size: int, tops, height: int, items: bool, icon) -> Imag
             pic = _loadout_icon(icon(name, "perks"), size) if name and icon else None
             if pic is not None:
                 out.alpha_composite(pic, (k * size, top))
-        if items:
+        if loadout_slots(items):
             x = 4 * size + gap * 3
-            for name, kind in _loadout_extras(row):
+            for name, kind in _loadout_extras(row, items):
                 _loadout_slot(out, d, name, kind, x, top + (size - sq) // 2, sq, edge, icon)
                 x += sq + gap
     return out

@@ -6175,8 +6175,10 @@ T = {
         'サバイバーの時、Dead by Daylight のポーズメニュー（Esc）に他のサバイバーの持ち物が表示されます。Fog Scout はメニューが開いている間だけ画面から読み取り（1ラウンドに数回）、その後、各味方の横にパークをひし形で表示します。アイテムとアドオンも横に表示できます。キラーの時はメニューにサバイバーの供物だけが表示され、それを各サバイバーの横に表示します。何も保存・送信しません。プレイヤー名は見た目が同じサバイバーを区別するためだけに、メモリ内でのみ読み取ります。Esc を一度押すだけで十分です。',
     'Im Match einmal Esc drücken – Fog Scout liest die Loadouts der anderen Survivor (als Killer ihre Opfergaben) aus dem Bild des Menüs und zeigt sie danach neben ihnen. Nichts wird gespeichert oder gesendet.':
         '試合中に Esc を一度押すと、Fog Scout がメニュー画面から他のサバイバーのロードアウト（キラーの時は供物）を読み取り、その後それぞれの横に表示します。何も保存・送信しません。',
-    'Opfergabe, Item und Add-ons neben den Perks':
-        'パークの横に供物、アイテムとアドオン',
+    'Opfergabe neben den Perks':
+        'パークの横に供物',
+    'Item und Add-ons neben den Perks':
+        'パークの横にアイテムとアドオン',
     'LOADOUTS':
         'ロードアウト',
     'Loadouts':
@@ -6205,8 +6207,10 @@ T = {
     'Neben der Liste stehen die Perks als Raute, unter dem Namen in einer Reihe; die Darstellung ist an einer eigenen Position wählbar.':
         'リストの横ではパークはひし形、名前の下では一列で表示されます。表示方法は独自の位置でのみ選べます。',
     # 1.57.4: offerings
-    'Die Opfergabe (eine verdeckte als „?“), das Item und seine zwei Add-ons als kleine Felder neben den Perks.':
-        '供物（隠されたものは「?」）、アイテムと2つのアドオンを、パークの横に小さな枠で表示します。',
+    'Die Opfergabe als kleines Sechseck neben den Perks, eine verdeckte als „?“. Als Killer zeigen die Loadouts nur die Opfergaben der Survivor – ohne dieses Häkchen dann nichts.':
+        '供物をパークの横に小さな六角形で表示し、隠されたものは「?」。キラーの時は生存者の供物だけを表示するため、このチェックがなければ何も表示されません。',
+    'Das Item und seine zwei Add-ons als kleine Felder neben den Perks.':
+        'アイテムとその2つのアドオンをパークの横に小さな四角で表示します。',
     # 1.57.49: on / off switches of the overlay elements
     'Ein oder aus':
         'オン／オフ',
