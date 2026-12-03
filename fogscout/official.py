@@ -904,13 +904,20 @@ HUD_ALIVE = ("healthy", "injured", "escaped")     # the own row's last state of 
 def hud_result(role, hud):
     """1.57.146: the round's result from the survivor list's last states (``Round.hud``) – measured against the stats
     page on the user's 13 rounds (survivor 10/10, killer 3/3; the first rule, dead rows = kills, was right 1/3: a
-    sacrificed survivor's row ends as "hooked"). Killer: kills = 4 − rows that escaped; survivor: escaped when the
+    sacrificed survivor's row ends as "hooked"). Killer: kills = 4 − rows that escaped (1.57.147: rows that did not
+    end alive, when every row's end is stored); survivor: escaped when the
     own row ended healthy, injured or escaped (the gates' last looks often miss the "escaped" symbol), not when it
     ended on the hook, on the ground, carried or dead. -> ("killer", kills) / ("survivor", escaped) / None (no
     reading, too few looks, no role). A survivor who left the match alive reads as escaped – the page wins then."""
     if not isinstance(hud, dict) or (hud.get("looks") or 0) < HUD_MIN_LOOKS:
         return None
     if role == "killer":
+        rows = hud.get("rows")
+        # 1.57.147 (user's round of 03.12.2026 23:55: three dead, the last one's escape not read any more – 4K by
+        # the list, 3K on the page): with every row's end known a row that ended alive got out, like the own row
+        # of a survivor; with a row unknown the count of escaped rows stays the rule
+        if isinstance(rows, list) and len(rows) == 4 and None not in rows:
+            return ("killer", sum(1 for s in rows if s not in HUD_ALIVE))
         out = hud.get("escaped")
         return ("killer", 4 - out) if isinstance(out, int) and 0 <= out <= 4 else None
     if role == "survivor" and hud.get("own") is not None:

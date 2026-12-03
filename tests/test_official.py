@@ -1017,3 +1017,11 @@ def test_the_list_s_end_gives_the_round_s_result():
     assert o.hud_result("killer", hud(looks=o.HUD_MIN_LOOKS - 1)) is None
     assert o.hud_result("killer", hud(escaped=5)) is None
     assert o.hud_result("", hud()) is None and o.hud_result("killer", None) is None
+    # 1.57.147 (the user's round: three dead, the last one's escape not read – 3K on the page): with every row's end
+    # a row that ended alive got out; one unknown row and the count of escaped rows decides as before
+    missed = dict(hud("dead", dead=3), rows=["dead", "dead", "healthy", "dead"])
+    assert o.hud_result("killer", missed) == ("killer", 3)
+    assert o.hud_result("killer", dict(missed, rows=["dead", "dead", None, "dead"])) == ("killer", 4)
+    assert o.hud_result("killer", dict(missed, rows=["hooked", "downed", "carried", "dead"])) == ("killer", 4)
+    assert o.hud_result("killer", dict(missed, rows=["escaped", "injured", "healthy", "hooked"])) == ("killer", 1)
+    assert o.hud_result("survivor", dict(missed, rows=["dead", "dead", "healthy", "dead"])) == ("survivor", False)

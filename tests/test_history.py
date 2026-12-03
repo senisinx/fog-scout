@@ -808,6 +808,12 @@ def test_the_end_of_the_survivor_list_is_kept_and_only_when_it_makes_sense(tmp_p
         with open(p, "a", encoding="utf-8") as fh:
             fh.write(json.dumps({"t": 3.0 + i, "seconds": 300, "map_id": "x", "hud": bad}) + "\n")
     assert [r.hud for r in h.load(p)] == [good, None, None, None, None, None]
+    rows = dict(good, rows=["dead", "hooked", None, "escaped"])                # 1.57.147: every row's end, optional
+    h.append(p, h.Round(9.0, 600, "coal", "Coal Tower", hud=rows))
+    for i, bad in enumerate((["dead"], ["dead", "hooked", "maybe", "escaped"], "dead")):
+        with open(p, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"t": 10.0 + i, "seconds": 300, "map_id": "x", "hud": dict(good, rows=bad)}) + "\n")
+    assert [r.hud for r in h.load(p)][-4:] == [rows, good, good, good]         # broken rows go, the counts stay
 
 
 def test_the_course_of_a_round_round_trips_and_broken_rows_are_dropped(tmp_path):

@@ -2469,6 +2469,8 @@ class StatsTab:
             return
         rec["hud"] = {"dead": states.count("dead"), "escaped": states.count("escaped"), "own": states[0],
                       "looks": int(d.get("looks") or 0)}
+        if len(states) == 4:                       # 1.57.147: every row's end, for the killer's result (hud_result)
+            rec["hud"]["rows"] = states
 
     def _hist_follow(self, map_id, label):
         """1.8.39 (QA audit): the map on display changed while a round is open – a later banner frame read the other
