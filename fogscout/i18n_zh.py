@@ -3532,8 +3532,12 @@ T = {
         '{n} 局看起来像刷分：{reasons}。最近一局：{map}，{when}。',
     '{n} als Custom Game gespeichert, laut Stats-Seite aber öffentliche Matches (vor 1.5.5 so erkannt)':
         '{n} 局保存为自定义对局，但在统计页面上是公开比赛（1.5.5 之前是这样读取的）',
-    '{n} kurze Runden (bis 3 min) hintereinander gegen denselben Charakter':
-        '{n} 局连续对同一人物的短对局（最多 3 分钟）',
+    '{n} kurze Runden (bis {min} min) hintereinander gegen denselben Charakter':
+        '{n} 局连续对同一人物的短对局（最多 {min} 分钟）',
+    '{n} mit allen vier Punktekategorien voll':
+        '{n} 局四个得分类别全满',
+    'alle vier Punktekategorien voll':
+        '四个得分类别全满',
     'Farming?':
         '刷分？',
     'Runden sehen nach Farming aus':

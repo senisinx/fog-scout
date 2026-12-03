@@ -3532,8 +3532,12 @@ T = {
         '{n} ラウンドがファーミングのようです：{reasons}。最新：{map}、{when}。',
     '{n} als Custom Game gespeichert, laut Stats-Seite aber öffentliche Matches (vor 1.5.5 so erkannt)':
         '{n} 件がカスタムマッチとして保存されていますが、統計ページでは公開マッチです（1.5.5 より前の読み取り）',
-    '{n} kurze Runden (bis 3 min) hintereinander gegen denselben Charakter':
-        '同じキャラクターとの短いラウンド（3 分以内）が {n} 回連続',
+    '{n} kurze Runden (bis {min} min) hintereinander gegen denselben Charakter':
+        '同じキャラクターとの短いラウンド（{min} 分以内）が {n} 回連続',
+    '{n} mit allen vier Punktekategorien voll':
+        '4 つのスコアカテゴリーがすべて満点のラウンドが {n} 回',
+    'alle vier Punktekategorien voll':
+        '4 つのスコアカテゴリーがすべて満点',
     'Farming?':
         'ファーミング？',
     'Runden sehen nach Farming aus':

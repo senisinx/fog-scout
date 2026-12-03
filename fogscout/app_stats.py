@@ -957,9 +957,13 @@ class StatsTab:
         # rest of the run vanish from the list); suggested are only the rounds not marked yet
         short_runs = [r for r in official.farming_runs([(r, off[id(r)]) for r in kept if id(r) in off
                                                         and not r.custom]) if history.normal(r)]
+        # 1.57.144: every score category full – farming with cross-play on, which neither the lobby look nor a
+        # run of short rounds finds (a suggestion like the runs)
+        full_score = [r for r in kept if history.normal(r) and id(r) in off and official.full_score(off[id(r)])]
         return SimpleNamespace(rounds=sorted(kept + rescued, key=lambda r: r.t), off=off, tied=tied,
                                other=other, fixed=fixed, rescued=rescued, matches=matches, candidates=candidates,
-                               phantoms=phantoms, public_custom=public_custom, short_runs=short_runs)
+                               phantoms=phantoms, public_custom=public_custom, short_runs=short_runs,
+                               full_score=full_score)
 
     def _stats_render(self):
         t0 = time.perf_counter()
@@ -2106,11 +2110,13 @@ class StatsTab:
 
     def _stats_farm_candidates(self):
         """1.6.1: rounds saved as custom games that the stats page lists as public matches, 1.8.88: plus runs of
-        short rounds against the same character (official.farming_runs) – both not ignored, oldest first."""
+        short rounds against the same character (official.farming_runs), 1.57.144: plus the matches with every score
+        category full (official.full_score) – none of them ignored, oldest first."""
         ignored = set(self.settings.get("farming_ignored") or [])
         j = self._joined()
         seen, out = set(), []
-        for r in sorted(list(j.public_custom) + list(getattr(j, "short_runs", ())), key=lambda r: r.t):
+        for r in sorted(list(j.public_custom) + list(getattr(j, "short_runs", ()))
+                        + list(getattr(j, "full_score", ())), key=lambda r: r.t):
             if repr(r.t) not in ignored and r.t not in seen:
                 seen.add(r.t)
                 out.append(r)
@@ -2122,13 +2128,18 @@ class StatsTab:
         ts = {r.t for r in found}
         custom = {r.t for r in j.public_custom if r.t in ts}
         n_custom = len(custom)
-        n_runs = sum(1 for r in getattr(j, "short_runs", ()) if r.t in ts and r.t not in custom)
+        runs = {r.t for r in getattr(j, "short_runs", ()) if r.t in ts and r.t not in custom}
+        n_runs = len(runs)
+        n_full = sum(1 for r in getattr(j, "full_score", ()) if r.t in ts and r.t not in custom and r.t not in runs)
         parts = []
         if n_custom:
             parts.append(_("{n} als Custom Game gespeichert, laut Stats-Seite aber öffentliche Matches (vor 1.5.5 "
                            "so erkannt)", n=n_custom))
         if n_runs:
-            parts.append(_("{n} kurze Runden (bis 3 min) hintereinander gegen denselben Charakter", n=n_runs))
+            parts.append(_("{n} kurze Runden (bis {min} min) hintereinander gegen denselben Charakter", n=n_runs,
+                           min=int(official.FARM_RUN_MAX_S // 60)))
+        if n_full:
+            parts.append(_("{n} mit allen vier Punktekategorien voll", n=n_full))
         return "; ".join(parts)
 
     def _stats_farm_why(self, r) -> str:
@@ -2136,7 +2147,9 @@ class StatsTab:
         j = self._joined()
         if any(x.t == r.t for x in j.public_custom):
             return _("Custom Game, laut Stats-Seite öffentlich")
-        return _("kurze Serie, gleicher Gegner")
+        if any(x.t == r.t for x in getattr(j, "short_runs", ())):
+            return _("kurze Serie, gleicher Gegner")
+        return _("alle vier Punktekategorien voll")
 
     def _stats_farm_rows(self, found):
         """1.38.41: one row per candidate (newest first); the marked rows stay marked."""
