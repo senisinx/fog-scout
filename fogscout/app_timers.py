@@ -229,7 +229,7 @@ class TimersCard:
 
     def _game_changes(self, prev, d) -> list:
         """1.57.135: what the confirmed reading ``d`` adds to the last one of the same round (``prev`` = _hook_seen):
-        a higher hook stage = "hook", the worker's "unhook"/"down", dead or escaped = "gone"."""
+        a higher hook stage = "hook", the worker's "unhook"/"down"/"hit" (1.57.139), dead or escaped = "gone"."""
         now = time.time()
         old_stages, old_states = (prev[1], prev[2]) if prev else ((), ())
         out = []
@@ -237,7 +237,7 @@ class TimersCard:
             before = old_stages[k] if k < len(old_stages) else None
             if n is not None and n > (before or 0):
                 out.append((now, "hook", k + 1))
-        out += [(now, e, k + 1) for e, k in d.get("events") or () if e in ("unhook", "down")]
+        out += [(now, e, k + 1) for e, k in d.get("events") or () if e in ("unhook", "down", "hit")]
         for k, s in enumerate(d.get("states") or ()):
             before = old_states[k] if k < len(old_states) else None
             if s in ("dead", "escaped") and before not in ("dead", "escaped"):

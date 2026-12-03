@@ -1516,7 +1516,7 @@ class DetectionWorker(threading.Thread):
                 if isinstance(gen, tuple):       # the map's generation as "menu"/"match_end" carry it (see score)
                     gen = gen[0] if gen else None
                 self.post("hooks", gen=gen, stages=list(tracker.stages()), states=list(tracker.states),
-                          events=[(e, k) for e, k in events if e in ("unhook", "down")], endgame=tracker.endgame)
+                          events=[(e, k) for e, k in events if e in ("unhook", "down", "hit")], endgame=tracker.endgame)
                 if self.settings.get("save_debug_images"):
                     self._save_hook_look(img)
         except Exception:
@@ -1564,7 +1564,7 @@ class DetectionWorker(threading.Thread):
         stages = "".join("–" if n is None else str(n) for n in tracker.stages())
         self.hook_info = (f"{looks} Blicke ({st['covered']} verdeckt), Ø {st['ms'] / max(1, looks):.1f} ms · "
                           f"Zustände {states} · Stufen {stages} · {tracker.unhooks}× abgehängt, "
-                          f"{tracker.downs}× am Boden · Endgame {tracker.endgame or 'nein'}")
+                          f"{tracker.downs}× am Boden · {tracker.hits}× getroffen · Endgame {tracker.endgame or 'nein'}")
 
     def _save_hook_look(self, img):
         """The list as it was read when a change was confirmed (own windows already blacked out), in debug/hud,

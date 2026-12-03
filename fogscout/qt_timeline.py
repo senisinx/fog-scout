@@ -23,6 +23,7 @@ RULER_H = 26
 # 1.57.138: each kind of game event its own shape and colour on the ruler (moments.GAME_KINDS) – colour names of
 # qt_theme.colours() so light and dark pages both read them
 GAME_LOOK = {"hook": ("square", "err"), "unhook": ("ring", "ok"), "down": ("dot", "warn"),
+             "hit": ("diamond", "info"),          # 1.57.139: healthy → injured
              "gone": ("cross", "fg"), "chase": ("bar", "accent")}
 GAME_Y = RULER_H - 4                    # the row of the shapes, under the F8 triangles
 GAME_HIT_PX = 5                         # a pointer this close to a shape shows its tooltip
@@ -1070,6 +1071,9 @@ class SequenceTimeline(QWidget):
             p.setBrush(col)
             if shape == "square":
                 p.drawRect(QRectF(x - 2.8, y - 2.8, 5.6, 5.6))
+            elif shape == "diamond":                       # 1.57.139
+                p.drawPolygon(QPolygonF([QPointF(x, y - 3.6), QPointF(x + 3.6, y), QPointF(x, y + 3.6),
+                                         QPointF(x - 3.6, y)]))
             else:
                 p.drawEllipse(QPointF(x, y), 2.8, 2.8)
         p.restore()

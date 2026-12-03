@@ -26,7 +26,8 @@ log = logging.getLogger(__name__)
 
 KIND_WORDS = {"mark": N_("F8-Marke"), "keys": N_("viele Tasten"), "sound": N_("laut"),
               # 1.57.135: what the game showed (moments.GAME_KINDS, the round's events file)
-              "hook": N_("Haken"), "unhook": N_("abgehängt"), "down": N_("am Boden"), "gone": N_("tot/entkommen"),
+              "hook": N_("Haken"), "unhook": N_("abgehängt"), "down": N_("am Boden"),
+              "hit": N_("Treffer"), "gone": N_("tot/entkommen"),
               "chase": N_("Chase-Ende")}
 DARK_SCAN_S = 20.0             # seconds looked at, at the start and at the end
 DARK_STEP_S = 1.0
@@ -102,7 +103,7 @@ class MomentsMixin:
             _("Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen."), self._game_filter_picked)
         self._game_filter_kept = kept               # the timeline takes it with its marks (editorinputs)
         sec.body.addLayout(grow)
-        self.game_legend = PlainLabel(_("Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ✕ tot/entkommen · │ "
+        self.game_legend = PlainLabel(_("Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ "
                                         "Chase-Ende – Maus darüber zeigt mehr"), "dim")
         self.game_legend.setWordWrap(True)
         sec.body.addWidget(self.game_legend)

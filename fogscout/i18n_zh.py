@@ -6877,6 +6877,8 @@ T = {
         "被救下",
     "am Boden":
         "倒地",
+    "Treffer":
+        "命中",
     "tot/entkommen":
         "死亡/逃脱",
     "Chase-Ende":
@@ -6891,6 +6893,6 @@ T = {
         "所有游戏事件",
     "Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen.":
         "时间轴显示哪些游戏事件，以及 N / Shift+N 跳转到哪些。",
-    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
-        "时间轴：■ 挂钩 · ○ 被救下 · ● 倒地 · ✕ 死亡/逃脱 · │ 追逐结束——鼠标悬停查看更多",
+    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
+        "时间轴：■ 挂钩 · ○ 被救下 · ● 倒地 · ◆ 命中 · ✕ 死亡/逃脱 · │ 追逐结束——鼠标悬停查看更多",
 }

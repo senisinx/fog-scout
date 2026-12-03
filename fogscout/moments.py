@@ -17,7 +17,7 @@ from . import sequence
 # "<file>.events.json" – seconds of the file, a kind and the list's row 1–4 (0 = none); never names
 EVENTS_SUFFIX = ".events.json"
 EVENTS_FORMAT = "fogscout-events"
-GAME_KINDS = ("hook", "unhook", "down", "gone", "chase")
+GAME_KINDS = ("hook", "unhook", "down", "hit", "gone", "chase")     # 1.57.139: "hit" (healthy → injured)
 MAX_GAME = 2000                     # events kept per recording – more is a broken file
 MAX_GAME_BYTES = 200_000
 
