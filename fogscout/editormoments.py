@@ -103,6 +103,15 @@ class MomentsMixin:
             _("Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen."), self._game_filter_picked)
         self._game_filter_kept = kept               # the timeline takes it with its marks (editorinputs)
         sec.body.addLayout(grow)
+        # 1.57.143 (user: "Schnellzugriffe … Aktion und Zeitstempel, draufklicken springt drauf"): every event the
+        # filter shows as a row – time, kind, row of the list; a click puts the playhead there
+        self.game_list = QListWidget()
+        self.game_list.setObjectName("marks")
+        self.game_list.setMaximumHeight(180)
+        self.game_list.setFocusPolicy(Qt.NoFocus)
+        self.game_list.itemClicked.connect(self._game_row_clicked)
+        self._game_rows, self._game_rows_key = [], None
+        sec.body.addWidget(self.game_list)
         self.game_legend = PlainLabel(_("Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ "
                                         "Chase-Ende – Maus darüber zeigt mehr"), "dim")
         self.game_legend.setWordWrap(True)
@@ -114,9 +123,33 @@ class MomentsMixin:
     def _game_filter_picked(self, _i=None):
         kind = self._game_filter_kept = self.game_filter_box.currentData() or ""
         self.timeline.set_game_filter(kind)
+        self._game_list_fill()
         changed = getattr(self, "_layout_changed", None)
         if changed is not None:
             changed()
+
+    def _game_list_fill(self):
+        """1.57.143: the rows of the game list = the timeline's shown events (output time, the cut and the filter
+        applied) – rebuilt only when they changed."""
+        lst = getattr(self, "game_list", None)
+        if lst is None:
+            return
+        rows = [(t, kind, row) for t, kind, row, _m in self.timeline.shown_game_marks()]
+        key = tuple((round(t, 2), kind, row) for t, kind, row in rows)
+        if key != self._game_rows_key:
+            self._game_rows, self._game_rows_key = rows, key
+            lst.clear()
+            for t, kind, row in rows:
+                words = [clipedit.fmt_pos(t), _(KIND_WORDS[kind]) if kind in KIND_WORDS else _("Spielereignis")]
+                if row:
+                    words.append(_("Survivor {n}", n=row))
+                lst.addItem(" · ".join(words))
+        lst.setVisible(bool(rows))
+
+    def _game_row_clicked(self, _item=None):
+        k = self.game_list.currentRow()
+        if 0 <= k < len(self._game_rows):
+            self.goto(self._game_rows[k][0])
 
     def next_game_event(self):
         self._game_jump(1)
@@ -150,6 +183,7 @@ class MomentsMixin:
         has_game = any((getattr(self, "_game_events", {}) or {}).values())          # 1.57.138
         self.game_filter_box.setVisible(has_game)
         self.game_legend.setVisible(has_game)
+        self._game_list_fill()
         self.moment_list.setVisible(bool(found))
         self.moment_clip_btn.setEnabled(bool(found) and not getattr(self, "_montage", False))
         self.idle_btn.setEnabled(has_inputs and bool(self.parts))

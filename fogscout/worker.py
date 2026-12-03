@@ -1509,14 +1509,18 @@ class DetectionWorker(threading.Thread):
                 return
             self._mask_screen(img, from_screen(), origin[0] + box[0], origin[1] + box[1])
             with self.times.measure("hooks"):
-                rows = hookstate.read(img, grid, self.hook_killer, size=(fw, fh), origin=(box[0], box[1]))
+                hints = []                       # 1.57.143: whose list it is, from where the strokes sit
+                rows = hookstate.read(img, grid, self.hook_killer, size=(fw, fh), origin=(box[0], box[1]),
+                                      hints=hints)
+            tracker.feed_role(hints)
             events = tracker.feed(t, rows)
             changed = self._endgame_look(grab, fw, fh, origin, from_screen, tracker)      # 1.57.123
             if events or changed:
                 if isinstance(gen, tuple):       # the map's generation as "menu"/"match_end" carry it (see score)
                     gen = gen[0] if gen else None
                 self.post("hooks", gen=gen, stages=list(tracker.stages()), states=list(tracker.states),
-                          events=[(e, k) for e, k in events if e in ("unhook", "down", "hit")], endgame=tracker.endgame)
+                          events=[(e, k) for e, k in events if e in ("unhook", "down", "hit")], endgame=tracker.endgame,
+                          state_at=list(tracker.state_at), stage_at=list(tracker.stage_at))      # 1.57.143
                 if self.settings.get("save_debug_images"):
                     self._save_hook_look(img)
         except Exception:
@@ -1549,7 +1553,8 @@ class DetectionWorker(threading.Thread):
             gen = gen[0] if gen else None
         looks = self._hook_stats.get("looks", 0) - self._hook_stats.get("covered", 0)
         if looks > 0:
-            self.post("hook_final", gen=gen, states=list(tracker.states), stages=list(tracker.stages()), looks=looks)
+            self.post("hook_final", gen=gen, states=list(tracker.states), stages=list(tracker.stages()), looks=looks,
+                      role=tracker.role())                                      # 1.57.143
         self._hook_describe()
         self._hooks = None
         self.hook_info = f"{time.strftime('%H:%M:%S')} Runde vorbei: {self.hook_info}"
@@ -1564,7 +1569,9 @@ class DetectionWorker(threading.Thread):
         stages = "".join("–" if n is None else str(n) for n in tracker.stages())
         self.hook_info = (f"{looks} Blicke ({st['covered']} verdeckt), Ø {st['ms'] / max(1, looks):.1f} ms · "
                           f"Zustände {states} · Stufen {stages} · {tracker.unhooks}× abgehängt, "
-                          f"{tracker.downs}× am Boden · {tracker.hits}× getroffen · Endgame {tracker.endgame or 'nein'}")
+                          f"{tracker.downs}× am Boden · {tracker.hits}× getroffen · Endgame {tracker.endgame or 'nein'} · "
+                          f"Rolle K{tracker.role_votes['killer']}/S{tracker.role_votes['survivor']}"
+                          f" → {tracker.role() or '–'}")                          # 1.57.143
 
     def _save_hook_look(self, img):
         """The list as it was read when a change was confirmed (own windows already blacked out), in debug/hud,

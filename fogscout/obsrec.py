@@ -68,6 +68,12 @@ MAX_MESSAGE = 16 * 1024 * 1024  # 1.8.38: a WebSocket message larger than this e
 MAX_HANDSHAKE = 64 * 1024       # 1.38.20: the HTTP upgrade answer – obs-websocket's is a few hundred bytes
 MAX_ROUND_S = 45 * 60           # a recording longer than this is stopped (an end that was never detected)
 MAX_MANUAL_S = 4 * 3600         # 1.15: a recording started by hand (record_start) ends after this at the latest
+# 1.57.143 (user: the game's marks sat 1.5–3 s late in the clip): "since" is when StartRecord answered, not the file's
+# first frame. Once, this long after the start, GetRecordStatus's outputDuration (frames written) says when the file
+# began; a start further off than ANCHOR_MAX_S is no start delay (kept as it was), ANCHOR_TRIES looks at most
+ANCHOR_AFTER_S = 1.0
+ANCHOR_MAX_S = 10.0
+ANCHOR_TRIES = 3
 STATUS_POLL_S = 2.0             # 1.15: the recordings page asks OBS for its state this often, only while it is shown
 PROFILE_EVERY_S = 30.0          # … the slow-changing values (encoder, buffer length, output size) only this often
 FREE_CHECK_S = 10.0             # 1.15: while recording, the drive's free space is looked at this often (MIN_FREE)
@@ -213,6 +219,22 @@ def rec_elapsed(a: dict | None, now: float | None = None) -> float:
     if a.get("paused_at") is not None:
         paused += max(0.0, now - float(a["paused_at"]))
     return max(0.0, now - float(a.get("since") or now) - paused)
+
+
+def start_shift(status: dict, since: float, now: float):
+    """1.57.143: seconds the file began before ``since`` (GetRecordStatus ``status`` read at ``now``) – positions taken
+    from ``since`` move by this much; None while OBS does not record, is paused, has no frames yet or the start lies
+    more than ANCHOR_MAX_S away (not this recording's start delay)."""
+    if not isinstance(status, dict) or not status.get("outputActive") or status.get("outputPaused"):
+        return None
+    try:
+        dur = float(status.get("outputDuration") or 0) / 1000.0
+    except (TypeError, ValueError):
+        return None
+    if not dur > 0 or dur != dur:
+        return None
+    shift = since - (now - dur)
+    return round(shift, 3) if abs(shift) <= ANCHOR_MAX_S else None
 
 
 def rec_position(a: dict | None, wall: float):
@@ -1124,8 +1146,8 @@ class Recorder(threading.Thread):
         # (drive unplugged between folder() and the write, disk full, a virus scanner holding the .tmp) ended
         # the thread for good: no recording ever again, a running OBS recording never filed, nothing in the
         # log. Every idle step is tried on its own; the thread never dies of one of them.
-        for step in (self._due, self._watchdog, self._recheck, self._look_at_space, self._expire_farming,
-                     self._settle_parts):
+        for step in (self._due, self._anchor, self._watchdog, self._recheck, self._look_at_space,
+                     self._expire_farming, self._settle_parts):
             try:
                 step()
             except ObsError as e:
@@ -2078,6 +2100,44 @@ class Recorder(threading.Thread):
             except OSError:
                 break
         return src
+
+    def _anchor(self):
+        """1.57.143: once per recording, ANCHOR_AFTER_S after its start and before any pause: "since" = the file's
+        first frame (start_shift); marks, input changes and game events already in seconds of the file move with
+        it. OBS not answering is tried again (ANCHOR_TRIES), never an error for the user."""
+        a = self.active
+        if (a is None or self._pending is not None or a.get("anchored") or a.get("pauses")
+                or a.get("paused_at") is not None or a.get("since") is None):
+            return
+        since = float(a["since"])
+        if time.time() - since < ANCHOR_AFTER_S:
+            return
+        a["anchor_tries"] = int(a.get("anchor_tries") or 0) + 1
+        a["anchored"] = a["anchor_tries"] >= ANCHOR_TRIES
+        try:
+            c = self._client()
+            try:
+                t0 = time.time()
+                status = c.request("GetRecordStatus")
+                now = (t0 + time.time()) / 2
+            finally:
+                c.close()
+        except ObsError:
+            return
+        shift = start_shift(status, since, now)
+        if shift is None:
+            return
+        a["anchored"] = True
+        if self.active is not a or a.get("pauses") or a.get("paused_at") is not None:
+            return
+        a["since"] = since - shift
+        a["marks"] = [max(0.0, round(float(m) + shift, 1)) for m in a.get("marks") or ()]
+        if a.get("inputs"):
+            a["inputs"] = [(max(0.0, round(p + shift, 2)), code) for p, code in a["inputs"]]
+        if a.get("events"):
+            a["events"] = [(max(0.0, round(p + shift, 2)), k, r) for p, k, r in a["events"]]
+        log.info("OBS: Aufnahme begann %.2f s %s der Startantwort – Zeiten angepasst", abs(shift),
+                 "vor" if shift > 0 else "nach")
 
     def _watchdog(self):
         """An end that never came (DBD crashed, detection missed it): stop after MAX_ROUND_S. 1.6: a recording

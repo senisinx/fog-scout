@@ -241,6 +241,8 @@ T = {
         '本局连接：{n} 次断连，最长 {s} 秒。',
     '{n}× Aussetzer':
         '{n} 次断连',
+    'Survivor-Liste im Match: gespielt als {role} (nicht wie in der Lobby gelesen).':
+        '对局中的幸存者列表：以{role}身份游戏（与大厅中读取的不同）。',
     'Ergebnisbildschirm (zweiter Blick): gespielt als {role}.':
         '结算界面（第二次查看）：以{role}身份游戏。',
     'Ergebnisbildschirm: gespielt als {role}.':

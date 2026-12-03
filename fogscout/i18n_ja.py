@@ -241,6 +241,8 @@ T = {
         'このラウンドの接続：途切れ {n} 回、最長 {s} 秒。',
     '{n}× Aussetzer':
         '途切れ {n} 回',
+    'Survivor-Liste im Match: gespielt als {role} (nicht wie in der Lobby gelesen).':
+        'マッチ中のサバイバーリスト：{role} としてプレイ（ロビーで読み取った役割とは異なります）。',
     'Ergebnisbildschirm (zweiter Blick): gespielt als {role}.':
         'リザルト画面（2 回目の確認）：{role} としてプレイ。',
     'Ergebnisbildschirm: gespielt als {role}.':

@@ -2435,6 +2435,16 @@ class StatsTab:
         """1.57.134: the survivor list's last confirmed states when the round ended (just before "match_end") – kept
         with the round as counts and states only, measured against the stats page in the diagnosis, shown nowhere."""
         rec = self._hist
+        # 1.57.143 (user: Dead Dawg played as survivor, filed as killer – queued as killer meanwhile, left through
+        # SPECTATE so no result screen): the role the strokes' place told (hookstate.Tracker.role) beats the lobby's;
+        # a later result screen still beats both (_hist_close / _result_role)
+        role = d.get("role")
+        if rec is not None and role in history.ROLES and rec.get("role") != role:
+            rec["role"] = role
+            if role == "survivor":
+                rec["killer"] = ""                 # the lobby's killer was the user's own queue, not this round's
+            self._log(_("Survivor-Liste im Match: gespielt als {role} (nicht wie in der Lobby gelesen).",
+                        role=self._role_name(role)), "Erkennung")
         states = [s if s in history.HUD_STATES else None for s in (d.get("states") or [])][:4]
         if rec is None or not states:
             return

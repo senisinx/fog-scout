@@ -241,6 +241,8 @@ T = {
         'Связь в этом раунде: обрывов — {n}, самый долгий {s} с.',
     '{n}× Aussetzer':
         'обрывов: {n}×',
+    'Survivor-Liste im Match: gespielt als {role} (nicht wie in der Lobby gelesen).':
+        'Список выживших в матче: сыграно за {role} (не так, как прочитано в лобби).',
     'Ergebnisbildschirm (zweiter Blick): gespielt als {role}.':
         'Экран результатов (вторая проверка): сыграно за {role}.',
     'Ergebnisbildschirm: gespielt als {role}.':

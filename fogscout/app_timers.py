@@ -229,19 +229,26 @@ class TimersCard:
 
     def _game_changes(self, prev, d) -> list:
         """1.57.135: what the confirmed reading ``d`` adds to the last one of the same round (``prev`` = _hook_seen):
-        a higher hook stage = "hook", the worker's "unhook"/"down"/"hit" (1.57.139), dead or escaped = "gone"."""
+        a higher hook stage = "hook", the worker's "unhook"/"down"/"hit" (1.57.139), dead or escaped = "gone".
+        1.57.143: each at the look that first showed it (``state_at``/``stage_at``, wall time), else now."""
         now = time.time()
+
+        def at(key, k):
+            times = d.get(key) or ()
+            t = times[k] if 0 <= k < len(times) else None
+            return float(t) if isinstance(t, (int, float)) and not isinstance(t, bool) and t <= now else now
+
         old_stages, old_states = (prev[1], prev[2]) if prev else ((), ())
         out = []
         for k, n in enumerate(d.get("stages") or ()):
             before = old_stages[k] if k < len(old_stages) else None
             if n is not None and n > (before or 0):
-                out.append((now, "hook", k + 1))
-        out += [(now, e, k + 1) for e, k in d.get("events") or () if e in ("unhook", "down", "hit")]
+                out.append((at("stage_at", k), "hook", k + 1))
+        out += [(at("state_at", k), e, k + 1) for e, k in d.get("events") or () if e in ("unhook", "down", "hit")]
         for k, s in enumerate(d.get("states") or ()):
             before = old_states[k] if k < len(old_states) else None
             if s in ("dead", "escaped") and before not in ("dead", "escaped"):
-                out.append((now, "gone", k + 1))
+                out.append((at("state_at", k), "gone", k + 1))
         return out
 
     # ---- 1.57.121: the survivors' states read from DBD's list (worker._hook_look → "hooks")
