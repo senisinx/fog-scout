@@ -1135,6 +1135,35 @@ def test_custom_rounds_that_were_public_matches_are_offered_as_farming(app_root)
         app.quit()
 
 
+def test_a_round_with_every_score_category_full_is_offered_as_farming_with_its_reason(app_root):
+    """1.57.144: a match of the stats page with all four score categories full is offered as farming – with its own
+    reason in the hint and in its row, nothing marked by itself; a round already marked is not offered again."""
+    import json
+    from fogscout import history, official
+    from fogscout.app import App
+    (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True}), encoding="utf-8")
+    t0 = time.time() - 7200
+    cats = ["DBD_CamperScoreCat_Objectives", "DBD_CamperScoreCat_Survival", "DBD_CamperScoreCat_Altruism",
+            "DBD_CamperScoreCat_Boldness"]
+    ms = []
+    for i, (points, farming) in enumerate([(10000, False), (9000, False), (10000, True)]):
+        history.append(str(app_root / history.FILE), history.Round(t0 + i * 1200, 480, "coal", "Coal Tower",
+                                                                   role="survivor", farming=farming))
+        ms.append(official.Match(t=t0 + i * 1200 - 38, map="Coal Tower", role="survivor", seconds=480,
+                                 status="Escaped", score={c: points for c in cats},
+                                 opp=[official.Player(role="killer", character="Nurse" + str(i))]))
+    official.merge(str(app_root / official.FILE), ms)
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    try:
+        found = app._stats_farm_candidates()
+        assert [r.t for r in found] == [t0]
+        assert [r.farming for r in app._joined().rounds] == [False, False, True]   # a suggestion, no verdict
+        assert app._stats_farm_reasons(found) == "1 mit allen vier Punktekategorien voll"
+        assert app._stats_farm_why(found[0]) == "alle vier Punktekategorien voll"
+    finally:
+        app.quit()
+
+
 def test_short_rounds_against_the_same_killer_are_offered_as_farming_and_the_overview_asks(app_root):
     """1.8.88 (user: farming rounds the lobby look missed had to be marked by hand): three short rounds in a row
     against the same killer (stats page) are offered with their reason – on the statistics' overview and as the
@@ -1160,7 +1189,7 @@ def test_short_rounds_against_the_same_killer_are_offered_as_farming_and_the_ove
         assert [r.farming for r in app._joined().rounds] == [False] * 4           # a suggestion, no verdict
         app._stats_render()
         text = app.stats_farm_var.get()
-        assert text.startswith("3 Runden sehen nach Farming aus: 3 kurze Runden (bis 3 min) hintereinander gegen "
+        assert text.startswith("3 Runden sehen nach Farming aus: 3 kurze Runden (bis 4 min) hintereinander gegen "
                                "denselben Charakter. Zuletzt: Kohlelager")
         assert app.stats_farm_row.winfo_manager()
         facts, _note = overview.today(app, time.time())

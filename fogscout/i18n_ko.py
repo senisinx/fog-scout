@@ -3532,8 +3532,12 @@ T = {
         '라운드 {n}개가 파밍처럼 보입니다: {reasons}. 최근: {map}, {when}.',
     '{n} als Custom Game gespeichert, laut Stats-Seite aber öffentliche Matches (vor 1.5.5 so erkannt)':
         '사용자 지정 게임으로 저장되었지만 통계 페이지에서는 공개 매치 {n}개(1.5.5 이전에 그렇게 읽음)',
-    '{n} kurze Runden (bis 3 min) hintereinander gegen denselben Charakter':
-        '같은 캐릭터를 상대로 연속된 짧은 라운드(최대 3분) {n}개',
+    '{n} kurze Runden (bis {min} min) hintereinander gegen denselben Charakter':
+        '같은 캐릭터를 상대로 연속된 짧은 라운드(최대 {min}분) {n}개',
+    '{n} mit allen vier Punktekategorien voll':
+        '점수 카테고리 4개가 모두 가득 찬 라운드 {n}개',
+    'alle vier Punktekategorien voll':
+        '점수 카테고리 4개 모두 가득 참',
     'Farming?':
         '파밍?',
     'Runden sehen nach Farming aus':

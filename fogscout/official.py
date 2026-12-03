@@ -487,7 +487,9 @@ def survivors(m: Match) -> list:
     return [p for p in m.opp if p.role == "survivor"]
 
 
-FARM_RUN_MAX_S = 180      # 1.8.88: a round this short …
+# 1.57.144: 180 -> 240. Measured on the user's rounds (12/2026): 21 unmarked farming rounds in runs of 2.2–3.5 min
+# against the same characters were just over three minutes; 300 s found one more
+FARM_RUN_MAX_S = 240      # 1.8.88: a round this short …
 FARM_RUN_MIN = 3          # … this many times in a row …
 FARM_RUN_GAP_S = 900      # … with at most this pause between them, against the same character: looks like farming
 
@@ -517,6 +519,20 @@ def farming_runs(pairs, max_seconds: float = FARM_RUN_MAX_S, min_run: int = FARM
     if len(run) >= min_run:
         out.extend(x[0] for x in run)
     return out
+
+
+FULL_SCORE = 10000         # a score category is full at this many points (= builds.SCORE_MAX)
+FULL_CATEGORIES = 4        # … and a role has this many of them
+
+
+def full_score(m: Match) -> bool:
+    """1.57.144: every one of the four score categories of the own match is full. Measured on the user's rounds
+    (12/2026): 23 % of the survivor and 36 % of the killer farming matches end like this, and of 232 matches not
+    marked as farming 17 did – every one of them farming the lobby look had missed (all four full takes a killer
+    who lets it happen: Brutality alone is full in 6 % of the real killer matches). A suggestion, never a
+    verdict."""
+    return (m.role in ("killer", "survivor") and len(m.score) >= FULL_CATEGORIES
+            and all(isinstance(v, (int, float)) and v >= FULL_SCORE for v in m.score.values()))
 
 
 def opponent_names(m: Match) -> set:

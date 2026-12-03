@@ -2620,8 +2620,12 @@ EN = {
         "{n} rounds look like farming: {reasons}. Latest: {map}, {when}.",
     "{n} als Custom Game gespeichert, laut Stats-Seite aber öffentliche Matches (vor 1.5.5 so erkannt)":
         "{n} saved as custom games but public matches on the stats page (read that way before 1.5.5)",
-    "{n} kurze Runden (bis 3 min) hintereinander gegen denselben Charakter":
-        "{n} short rounds (up to 3 min) in a row against the same character",
+    "{n} kurze Runden (bis {min} min) hintereinander gegen denselben Charakter":
+        '{n} short rounds (up to {min} min) in a row against the same character',
+    '{n} mit allen vier Punktekategorien voll':
+        '{n} with all four score categories full',
+    'alle vier Punktekategorien voll':
+        'all four score categories full',
     "Farming?": "Farming?",
     "Runden sehen nach Farming aus": "rounds look like farming",
     "Farming prüfen …": "Check farming …",

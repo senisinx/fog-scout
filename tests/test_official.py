@@ -769,6 +769,25 @@ def test_runs_of_short_rounds_against_the_same_character_look_like_farming():
     duo = [pair(T0 + i * 200, 150, "killer", ["Meg"]) for i in range(3)]                    # one survivor known
     assert len(o.farming_runs(duo)) == 3
     assert len(o.farming_runs(surv, max_seconds=100)) == 0 and len(o.farming_runs(surv, min_run=4)) == 0
+    # 1.57.144: the user's unmarked farming runs were 2.2–3.5 min long – up to four minutes counts as short
+    assert len(o.farming_runs([pair(T0 + i * 300, 235, "survivor", ["Blight"]) for i in range(3)])) == 3
+    assert o.farming_runs([pair(T0 + i * 300, 245, "survivor", ["Blight"]) for i in range(3)]) == []
+
+
+def test_a_match_with_every_score_category_full_looks_like_farming():
+    """1.57.144 (user: "Blende bei mir die Farming Runden aus" – 17 of his matches not marked as farming had all
+    four categories at 10 000, every one of them farming with cross-play on): such a match is offered as farming –
+    only with all four categories known and full, as killer or survivor."""
+    cats = ["DBD_CamperScoreCat_Objectives", "DBD_CamperScoreCat_Survival", "DBD_CamperScoreCat_Altruism",
+            "DBD_CamperScoreCat_Boldness"]
+    full = o.Match(t=T0, map="Coal Tower", role="survivor", score={c: 10000 for c in cats})
+    assert o.full_score(full)
+    assert o.full_score(o.Match(t=T0, map="Coal Tower", role="killer", score={c: 10000.0 for c in cats}))
+    assert not o.full_score(o.Match(t=T0, map="Coal Tower", role="survivor", score={**full.score, cats[0]: 9999}))
+    assert not o.full_score(o.Match(t=T0, map="Coal Tower", role="survivor", score={c: 10000 for c in cats[:3]}))
+    assert not o.full_score(o.Match(t=T0, map="Coal Tower", role="survivor"))               # no scores (old script)
+    assert not o.full_score(o.Match(t=T0, map="Coal Tower", role="", score=dict(full.score)))
+    assert not o.full_score(o.Match(t=T0, map="Coal Tower", role="survivor", score={**full.score, cats[1]: "x"}))
 
 
 def test_files_of_the_old_program_name_are_still_taken(tmp_path):

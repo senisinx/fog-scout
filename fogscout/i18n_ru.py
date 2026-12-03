@@ -3532,8 +3532,12 @@ T = {
         'Раунды ({n}) похожи на фарм: {reasons}. Последний: {map}, {when}.',
     '{n} als Custom Game gespeichert, laut Stats-Seite aber öffentliche Matches (vor 1.5.5 so erkannt)':
         '{n} сохранены как свои игры, но на странице статистики это публичные матчи (так читалось до версии 1.5.5)',
-    '{n} kurze Runden (bis 3 min) hintereinander gegen denselben Charakter':
-        '{n} коротких раундов (до 3 мин) подряд против одного персонажа',
+    '{n} kurze Runden (bis {min} min) hintereinander gegen denselben Charakter':
+        '{n} коротких раундов (до {min} мин) подряд против одного персонажа',
+    '{n} mit allen vier Punktekategorien voll':
+        '{n} со всеми четырьмя заполненными категориями очков',
+    'alle vier Punktekategorien voll':
+        'все четыре категории очков заполнены',
     'Farming?':
         'Фарм?',
     'Runden sehen nach Farming aus':

@@ -3532,8 +3532,12 @@ T = {
         '{n} round sembrano farming: {reasons}. Il più recente: {map}, {when}.',
     '{n} als Custom Game gespeichert, laut Stats-Seite aber öffentliche Matches (vor 1.5.5 so erkannt)':
         '{n} salvati come partite personalizzate ma partite pubbliche sulla pagina statistiche (letti così prima della 1.5.5)',
-    '{n} kurze Runden (bis 3 min) hintereinander gegen denselben Charakter':
-        '{n} round brevi (fino a 3 min) di fila contro lo stesso personaggio',
+    '{n} kurze Runden (bis {min} min) hintereinander gegen denselben Charakter':
+        '{n} round brevi (fino a {min} min) di fila contro lo stesso personaggio',
+    '{n} mit allen vier Punktekategorien voll':
+        '{n} con tutte e quattro le categorie di punti piene',
+    'alle vier Punktekategorien voll':
+        'tutte e quattro le categorie di punti piene',
     'Farming?':
         'Farming?',
     'Runden sehen nach Farming aus':
