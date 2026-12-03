@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Di nuovo il ruolo dalla schermata dei risultati 1.57.140** – Da un aggiornamento del gioco di fine novembre la schermata dei risultati mostra le categorie un po' più in basso; Fog Scout vi legge di nuovo killer o sopravvissuto e archivia la partita con il ruolo giusto.
 - **Colpi nelle registrazioni 1.57.139** – Oltre a uncini e atterramenti, le registrazioni segnano ora anche i colpi (un sopravvissuto passa da sano a ferito); l'editor li mostra come ◆ sulla timeline e come momenti "colpito".
 - **Eventi di gioco nell'editor 1.57.138** – Nell'editor ogni tipo di evento di gioco ha forma e colore propri con una spiegazione al passaggio del mouse, N e Maiusc+N saltano al successivo e al precedente, una scelta mostra un solo tipo, e durante un round registrato i segni sono più precisi.
 - **Riproduzione senza crash alla chiusura 1.57.137** – Un lettore o editor chiuso ora aspetta che Windows abbia rilasciato il file prima di sparire; prima la riproduzione successiva poteva bloccarsi con un crash.
