@@ -6817,6 +6817,8 @@ T = {
         "Vittoria (a mano)",
     "Niederlage (von Hand)":
         "Sconfitta (a mano)",
+    "{result} (laut Liste)":
+        "{result} (secondo la lista)",
     "Als Farming-Gegner":
         "Come avversario di farming",
     "Nicht mehr Farming-Gegner":
@@ -6881,10 +6883,10 @@ T = {
         "Riconosciuto correttamente secondo la pagina: {list}",
     "Rundenergebnis aus der Survivor-Liste mitschreiben":
         "Registra il risultato del round dalla lista dei sopravvissuti",
-    "alle 2 s ein Blick auf die Liste links; nur gemessen gegen die Stats-Seite (Diagnose), noch nirgends angezeigt":
-        "uno sguardo alla lista a sinistra ogni 2 s; solo misurato rispetto alla pagina statistiche (diagnosi), non ancora mostrato",
-    "Fog Scout merkt sich am Rundenende, welche Survivor laut der Liste links tot oder entkommen sind, und vergleicht das in „Diagnose kopieren“ mit der Stats-Seite. Angezeigt wird es noch nirgends – erst wenn die Messung zeigt, dass es stimmt. Nur Bildpixel der Liste, nie Namen.":
-        "A fine round Fog Scout si ricorda quali sopravvissuti sono morti o fuggiti secondo la lista a sinistra e lo confronta con la pagina statistiche in «Copia diagnosi». Non è ancora mostrato da nessuna parte – solo quando la misura dimostra che è giusto. Solo i pixel della lista, mai nomi.",
+    "alle 2 s ein Blick auf die Liste links; zeigt das Ergebnis unter „Letzte Runden“, bis die Stats-Seite es liefert":
+        "uno sguardo alla lista a sinistra ogni 2 s; mostra il risultato in «Ultimi round» finché non arriva dalla pagina statistiche",
+    "Fog Scout merkt sich am Rundenende, welche Survivor laut der Liste links tot oder entkommen sind, und zeigt daraus das Ergebnis der Runde („laut Liste“) unter „Letzte Runden“ und in den Serien, bis die Stats-Seite es liefert – die geht immer vor. „Diagnose kopieren“ vergleicht beides. Nur Bildpixel der Liste, nie Namen.":
+        "A fine round Fog Scout si ricorda quali sopravvissuti sono morti o fuggiti secondo la lista a sinistra e ne mostra il risultato del round («secondo la lista») in «Ultimi round» e nelle serie finché non arriva dalla pagina statistiche – quella ha sempre la precedenza. «Copia diagnosi» confronta i due. Solo i pixel della lista, mai nomi.",
     "Haken":
         "uncino",
     "abgehängt":

@@ -6817,6 +6817,8 @@ T = {
         "승리(직접)",
     "Niederlage (von Hand)":
         "패배(직접)",
+    "{result} (laut Liste)":
+        "{result}(목록 기준)",
     "Als Farming-Gegner":
         "파밍 상대로 지정",
     "Nicht mehr Farming-Gegner":
@@ -6881,10 +6883,10 @@ T = {
         "페이지 기준 올바르게 인식: {list}",
     "Rundenergebnis aus der Survivor-Liste mitschreiben":
         "생존자 목록에서 라운드 결과 기록",
-    "alle 2 s ein Blick auf die Liste links; nur gemessen gegen die Stats-Seite (Diagnose), noch nirgends angezeigt":
-        "2초마다 왼쪽 목록을 봅니다. 통계 페이지와 비교해 측정만 하고(진단) 아직 어디에도 표시하지 않습니다",
-    "Fog Scout merkt sich am Rundenende, welche Survivor laut der Liste links tot oder entkommen sind, und vergleicht das in „Diagnose kopieren“ mit der Stats-Seite. Angezeigt wird es noch nirgends – erst wenn die Messung zeigt, dass es stimmt. Nur Bildpixel der Liste, nie Namen.":
-        "라운드가 끝나면 Fog Scout가 왼쪽 목록을 보고 어떤 생존자가 죽었거나 탈출했는지 기억하고, '진단 복사'에서 통계 페이지와 비교합니다. 아직 어디에도 표시하지 않으며, 측정으로 정확하다고 확인된 뒤에야 표시합니다. 목록의 픽셀만 읽고 이름은 절대 읽지 않습니다.",
+    "alle 2 s ein Blick auf die Liste links; zeigt das Ergebnis unter „Letzte Runden“, bis die Stats-Seite es liefert":
+        "2초마다 왼쪽 목록을 봅니다. 통계 페이지의 결과가 올 때까지 '최근 라운드'에 결과를 표시합니다",
+    "Fog Scout merkt sich am Rundenende, welche Survivor laut der Liste links tot oder entkommen sind, und zeigt daraus das Ergebnis der Runde („laut Liste“) unter „Letzte Runden“ und in den Serien, bis die Stats-Seite es liefert – die geht immer vor. „Diagnose kopieren“ vergleicht beides. Nur Bildpixel der Liste, nie Namen.":
+        "라운드가 끝나면 Fog Scout가 왼쪽 목록을 보고 어떤 생존자가 죽었거나 탈출했는지 기억하고, 통계 페이지의 결과가 올 때까지 그 라운드의 결과('목록 기준')를 '최근 라운드'와 연속 기록에 표시합니다. 통계 페이지가 항상 우선합니다. '진단 복사'에서 둘을 비교합니다. 목록의 픽셀만 읽고 이름은 절대 읽지 않습니다.",
     "Haken":
         "갈고리",
     "abgehängt":

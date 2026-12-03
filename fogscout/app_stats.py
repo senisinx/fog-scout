@@ -1649,7 +1649,7 @@ class StatsTab:
                                                       else self._role_name(r.role) or "–")
             t.insert("", "end", iid=t.free_iid(repr(r.t)),
                      values=(time.strftime("%d.%m.%y %H:%M", time.localtime(r.t)), shown(r.map),
-                             fmt_duration(r.seconds), role, self._official_result(c.off.get(id(r)))))
+                             fmt_duration(r.seconds), role, self._official_result(c.off.get(id(r)), r)))
 
     def _stats_part_last(self, c):
         rounds, off = c.rounds, c.off
@@ -2451,7 +2451,8 @@ class StatsTab:
 
     def _hud_event(self, d):
         """1.57.134: the survivor list's last confirmed states when the round ended (just before "match_end") – kept
-        with the round as counts and states only, measured against the stats page in the diagnosis, shown nowhere."""
+        with the round as counts and states only, measured against the stats page in the diagnosis; 1.57.146: the
+        round's result while the page has none (official.hud_result)."""
         rec = self._hist
         # 1.57.143 (user: Dead Dawg played as survivor, filed as killer – queued as killer meanwhile, left through
         # SPECTATE so no result screen): the role the strokes' place told (hookstate.Tracker.role) beats the lobby's;
@@ -2768,10 +2769,17 @@ class StatsTab:
 
     def _official_result(self, m, r=None):
         """Column "Ergebnis" in "Letzte Runden": 3K / escaped / died / – (no official match); 1.57.131: without one
-        the own result of round ``r`` (hotkey or button) – marked as by hand."""
+        the own result of round ``r`` (hotkey or button) – marked as by hand; 1.57.146: else the survivor list's
+        end (``official.hud_result``), marked as from the list – the stats page replaces it once it is read."""
         if m is None:
             v = getattr(r, "verdict", None)
-            return _("Sieg (von Hand)") if v == "W" else _("Niederlage (von Hand)") if v == "L" else "–"
+            if v in ("W", "L"):
+                return _("Sieg (von Hand)") if v == "W" else _("Niederlage (von Hand)")
+            res = None if r is None or r.custom else official.hud_result(r.role, r.hud)
+            if res is None:
+                return "–"
+            what = f"{res[1]}K" if res[0] == "killer" else _(RESULTS["escaped" if res[1] else "dead"])
+            return _("{result} (laut Liste)", result=what)
         if m.role == "killer":
             k = official.kills(m)
             return "?" if k is None else f"{k}K"
@@ -3134,7 +3142,7 @@ class StatsTab:
                                                            ("Killer", acc["killers"])))
             + f", ohne Rolle {acc['no_role']}")
         hud = official.hud_check(rounds, tied)                                              # 1.57.134
-        lines.append(f"  HUD-Ergebnis laut Seite (nur gemessen): Killer {hud['killer'][0]}/{hud['killer'][1]} gleich, "
+        lines.append(f"  HUD-Ergebnis laut Seite: Killer {hud['killer'][0]}/{hud['killer'][1]} gleich, "
                      f"Survivor {hud['survivor'][0]}/{hud['survivor'][1]} gleich, "
                      f"Runden mit Lesung {sum(1 for r in rounds if r.hud)}")
         lines.extend(f"  Status {k}: {n}×" for k, n in sorted(statuses.items(), key=lambda x: -x[1])[:20])

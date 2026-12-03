@@ -979,19 +979,41 @@ def test_accuracy_compares_the_own_reading_with_the_page_without_custom_games():
 
 
 def test_hud_check_counts_the_list_s_end_against_the_page_s_result():
-    """1.57.134: kills as killer = dead rows, escape as survivor = row 0 "escaped" – only rounds with a reading and a
-    result on the page, never custom games."""
+    """1.57.134, rule of 1.57.146: kills as killer = 4 − escaped rows, escape as survivor = the own row ended alive –
+    only rounds with a reading and a result on the page, never custom games."""
     def r(t, hud, role="killer", custom=False):
         return history.Round(T0 + t, 600, "coal", "Coal Tower", role=role, custom=custom, hud=hud)
     four = [o.Player(role="survivor", status="SACRIFICED") for _i in range(3)] + [o.Player(role="survivor",
                                                                                           status="ESCAPED")]
     killer = o.Match(T0, "Coal Tower", role="killer", opp=four)
-    rounds = [r(0, {"dead": 3, "escaped": 1, "own": "healthy", "looks": 90}),
+    rounds = [r(0, {"dead": 0, "escaped": 1, "own": "hooked", "looks": 90}),
               r(1000, {"dead": 2, "escaped": 2, "own": "healthy", "looks": 90}),
-              r(2000, {"dead": 0, "escaped": 0, "own": "escaped", "looks": 90}, role="survivor"),
+              r(2000, {"dead": 0, "escaped": 0, "own": "injured", "looks": 90}, role="survivor"),
               r(3000, None),
-              r(4000, {"dead": 3, "escaped": 1, "own": None, "looks": 9}, custom=True)]
+              r(4000, {"dead": 3, "escaped": 1, "own": None, "looks": 90}, custom=True),
+              r(5000, {"dead": 0, "escaped": 0, "own": "healthy", "looks": 90}, role="survivor"),
+              r(6000, {"dead": 0, "escaped": 1, "own": "hooked", "looks": 3})]
     tied = {0: killer, 1: killer, 2: o.Match(T0 + 2000, "Coal Tower", role="survivor", status="ESCAPED"),
-            3: killer, 4: killer}
-    assert o.kills(killer) == 3 and o.escaped(tied[2]) is True
-    assert o.hud_check(rounds, tied) == {"killer": (1, 2), "survivor": (1, 1)}
+            3: killer, 4: killer, 5: o.Match(T0 + 5000, "Coal Tower", role="survivor", status="SACRIFICED"),
+            6: killer}
+    assert o.kills(killer) == 3 and o.escaped(tied[2]) is True and o.escaped(tied[5]) is False
+    assert o.hud_check(rounds, tied) == {"killer": (1, 2), "survivor": (1, 2)}
+
+
+def test_the_list_s_end_gives_the_round_s_result():
+    """1.57.146 (measured on the user's rounds: survivor 10/10, killer 3/3): as killer every row that did not escape
+    is a kill – a sacrificed survivor's row ends as "hooked", not "dead"; as survivor the own row's last state says
+    it: alive = escaped (the gate's last looks rarely show the symbol), on the hook / on the ground / dead = not.
+    Too few looks, no role or a broken reading give nothing."""
+    def hud(own="healthy", escaped=0, dead=0, looks=600):
+        return {"dead": dead, "escaped": escaped, "own": own, "looks": looks}
+    assert o.hud_result("killer", hud("escaped", escaped=3)) == ("killer", 1)
+    assert o.hud_result("killer", hud("escaped", escaped=4)) == ("killer", 0)
+    assert o.hud_result("killer", hud("hooked")) == ("killer", 4)
+    for own, out in (("healthy", True), ("injured", True), ("escaped", True), ("hooked", False), ("downed", False),
+                     ("carried", False), ("dead", False)):
+        assert o.hud_result("survivor", hud(own)) == ("survivor", out), own
+    assert o.hud_result("survivor", hud(None)) is None
+    assert o.hud_result("killer", hud(looks=o.HUD_MIN_LOOKS - 1)) is None
+    assert o.hud_result("killer", hud(escaped=5)) is None
+    assert o.hud_result("", hud()) is None and o.hud_result("killer", None) is None

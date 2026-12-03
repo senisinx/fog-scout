@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Risultato dalla lista dei sopravvissuti 1.57.146** – «Ultimi round» mostra ora subito il risultato di un round – letto dalla lista dei sopravvissuti e segnato come tale – finché non arriva dalla pagina statistiche.
 - **Ogni round conserva il suo svolgimento 1.57.145** – Ciò che è successo e quando in un round normale – uncini, atterramenti, colpi, salvataggi e gli eventi punteggio – viene ora salvato con il round, anche senza registrazione.
 - **I suggerimenti di farming trovano di più 1.57.144** – Le statistiche ora propongono come farming anche i round in cui tutte e quattro le categorie di punti sono piene, e le serie brevi contro lo stesso avversario fino a quattro minuti invece di tre.
 - **Segni di gioco puntuali 1.57.143** – Uncini, atterramenti e colpi nelle registrazioni stanno ora dove accadono, non più 1,5–3 secondi dopo; l'editor li disegna più grandi, affiancati, ed elenca ogni evento con il suo tempo – un clic ci salta. Una partita da sopravvissuto giocata mentre eri in coda come killer viene di nuovo archiviata come sopravvissuto, letto dalla lista dei sopravvissuti.

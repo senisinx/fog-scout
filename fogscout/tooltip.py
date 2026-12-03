@@ -14,8 +14,9 @@ from .i18n import _, source
 TIPS = {
     "Rundenergebnis aus der Survivor-Liste mitschreiben":                                         # 1.57.134
         "Fog Scout merkt sich am Rundenende, welche Survivor laut der Liste links tot oder entkommen sind, und "
-        "vergleicht das in „Diagnose kopieren“ mit der Stats-Seite. Angezeigt wird es noch nirgends – erst wenn "
-        "die Messung zeigt, dass es stimmt. Nur Bildpixel der Liste, nie Namen.",
+        "zeigt daraus das Ergebnis der Runde („laut Liste“) unter „Letzte Runden“ und in den Serien, bis die "
+        "Stats-Seite es liefert – die geht immer vor. „Diagnose kopieren“ vergleicht beides. Nur Bildpixel der "
+        "Liste, nie Namen.",
     # 1.57.132: the overview's card "Schon ausprobiert?"
     "Ansehen": "Öffnet die Stelle, an der du diese Funktion einschaltest und einstellst.",
     "Ausblenden": "Diese Funktion nicht mehr vorstellen – als Nächstes kommt die folgende.",
