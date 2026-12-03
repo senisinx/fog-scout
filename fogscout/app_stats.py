@@ -2434,13 +2434,18 @@ class StatsTab:
         rec = self._hist
         if rec is not None:
             rec["score"] = totals
+            rec["points"] = history.course(rec["t"], d.get("log"), history.MAX_POINTS)     # 1.57.145
         self._log(_("Punkte dieser Runde (gezählt, oben rechts): {points}",
                     points=" · ".join(f"{c.capitalize()} {v}" for c, v in totals.items())), "Erkennung")
 
-    def _game_round_end(self):
+    def _game_round_end(self, rec=None):
         """1.57.135: the round's game events (TimersCard._game_note) to its recording – the recorder keeps them only
-        while it records this round; the log closes until the next round opens."""
+        while it records this round; the log closes until the next round opens. 1.57.145: and to the round itself
+        (``rec``, history.Round.events) – with or without a recording."""
         game, self._game_log = getattr(self, "_game_log", None) or [], None
+        if rec is not None:
+            rec["events"] = history.course(rec["t"], [e for e in game if e[1] in history.EVENT_KINDS],
+                                           history.MAX_EVENTS)
         if game:
             self.recorder.events(game)
 
@@ -2479,11 +2484,15 @@ class StatsTab:
     def _hist_close(self, t, role=None):
         rec, self._hist = self._hist, None
         self._inputs_round_end()                    # 1.39.1: the round's inputs go to its recording (before the stop)
-        self._game_round_end()                       # 1.57.135: … and what the game showed
+        self._game_round_end(rec)                    # 1.57.135: … and what the game showed
         farm_region = self.settings.get("farming_region") or None       # 1.5.3: the region counts as farming too
+        farming = bool(rec and ((rec.get("farming") and not rec.get("custom"))
+                                or (rec.get("region") and rec.get("region") == farm_region)))
         self.recorder.stop_round(role=role or (rec or {}).get("role", ""), killer=(rec or {}).get("killer", ""),
-                                 farming=bool(rec and ((rec.get("farming") and not rec.get("custom"))
-                                                       or (rec.get("region") and rec.get("region") == farm_region))))
+                                 farming=farming)
+        if rec is not None and farming:              # 1.57.145: the course of a farming round is not kept
+            rec.pop("events", None)
+            rec.pop("points", None)
         sysrec, self._sysrec = self._sysrec, None
         if rec is None:
             self.bloodpoints.round_ended(t, counts=False)

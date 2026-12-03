@@ -808,3 +808,43 @@ def test_the_end_of_the_survivor_list_is_kept_and_only_when_it_makes_sense(tmp_p
         with open(p, "a", encoding="utf-8") as fh:
             fh.write(json.dumps({"t": 3.0 + i, "seconds": 300, "map_id": "x", "hud": bad}) + "\n")
     assert [r.hud for r in h.load(p)] == [good, None, None, None, None, None]
+
+
+def test_the_course_of_a_round_round_trips_and_broken_rows_are_dropped(tmp_path):
+    """1.57.145 (user: "1-3 umsetzn" – the course of a round was lost without a recording): what the survivor list
+    showed and the score events are kept with the round – seconds since its start, kinds, rows, categories, points
+    and the game's own name of an event; a line without them, or with broken ones, still loads."""
+    from fogscout import moments
+    assert h.EVENT_KINDS == moments.GAME_KINDS                 # one list of kinds (moments needs numpy)
+    p = str(tmp_path / h.FILE)
+    r = rnd("Coal Tower", 600, 1.0)
+    r.events = [[28.6, "hit", 1], [59.9, "down", 1], [75.5, "hook", 1]]
+    r.points = [[51.0, "boldness", 1432, "CHASED"], [62.8, "survival", 30, "RECOVERY"]]
+    h.append(p, r)
+    with open(p, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"t": 2.0, "seconds": 300, "map_id": "x",
+                             "events": [[9.0, "hook", 2], [3.0, "down", 2], [1, "dance", 1], [2, "hit", 5],
+                                        [-1, "hit", 1], ["4", "hit", 1], [5, "hit", True], [6, "hit"], "x"],
+                             "points": [[7.5, "altruism", 1250, "SAFEHOOKRESCUE"], [2.0, "objective", 300, "a b"],
+                                        [3, "luck", 10, "X"], [4, "boldness", -1, "X"], [5, "boldness", 2.5, "X"],
+                                        [6, "boldness", 10, None], [float("nan"), "boldness", 1, "X"]]}) + "\n")
+        fh.write(json.dumps({"t": 3.0, "seconds": 300, "map_id": "y", "events": "nope", "points": {}}) + "\n")
+    got = h.load(p)
+    assert got[0].events == r.events and got[0].points == r.points
+    assert got[1].events == [[3.0, "down", 2], [9.0, "hook", 2]]                       # known rows only, in time order
+    assert got[1].points == [[2.0, "objective", 300, ""], [6.0, "boldness", 10, ""],  # a name that is not the game's
+                             [7.5, "altruism", 1250, "SAFEHOOKRESCUE"]]               # folded text loads empty
+    assert got[2].events is None and got[2].points is None
+    many = h._events([[i, "hit", 1] for i in range(h.MAX_EVENTS + 50)])
+    assert len(many) == h.MAX_EVENTS and len(h._points([[i, "boldness", 1, "X"] for i in range(999)])) == h.MAX_POINTS
+
+
+def test_wall_times_become_seconds_of_the_round():
+    """1.57.145: the app notes wall times; stored are seconds since the round's start to a tenth, in time order,
+    nothing from before the start, never more than the limit, None when nothing is left."""
+    items = [(1010.26, "down", 2), (1003.04, "hit", 2), (999.0, "hook", 1), (float("inf"), "hit", 1),
+             (True, "hit", 1), ("x", "hit", 1)]
+    assert h.course(1000.0, items, 10) == [[3.0, "hit", 2], [10.3, "down", 2]]
+    assert h.course(1000.0, items, 1) == [[3.0, "hit", 2]]
+    assert h.course(1000.0, [(1005.0, "boldness", 750, "ESCAPED")], 5) == [[5.0, "boldness", 750, "ESCAPED"]]
+    assert h.course(1000.0, [], 5) is None and h.course(1000.0, None, 5) is None

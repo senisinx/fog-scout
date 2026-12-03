@@ -76,6 +76,12 @@ class Round:
     # 1.57.134: the survivor list's last confirmed states at the round's end (hookstate) – only measured against the
     # stats page so far, shown nowhere: {"dead": n, "escaped": n, "own": state of row 0 | None, "looks": n}
     hud: dict | None = None
+    # 1.57.145: what happened when – kept for normal rounds only (a farming round's course says nothing). Seconds
+    # since the round's start; never a player's name: ``events`` = the survivor list's changes and chase ends
+    # [[second, kind, row 0–4]] (EVENT_KINDS, as "<file>.events.json" beside a recording), ``points`` = the score
+    # events counted top right [[second, category, points, the game's own name of the event]]
+    events: list | None = None
+    points: list | None = None
 
 
 _FIELDS = tuple(f.name for f in fields(Round))
@@ -381,6 +387,7 @@ def _round_line(line: str):
                  killer=str(d.get("killer") or ""), sys=_sys(d.get("sys")), **_stalls(d),
                  balance=_balance(d.get("balance")), score=_score(d.get("score")), chases=_chases(d.get("chases")),
                  verdict=d.get("verdict") if d.get("verdict") in VERDICTS else None, hud=_hud(d.get("hud")),
+                 events=_events(d.get("events")), points=_points(d.get("points")),
                  **_extra(d))
 
 
@@ -427,6 +434,56 @@ def _chases(v) -> list | None:
             if s is not None:
                 out.append([int(e[0]), s])
     return out or None
+
+
+EVENT_KINDS = ("hook", "unhook", "down", "hit", "gone", "chase")    # = moments.GAME_KINDS (moments needs numpy)
+MAX_EVENTS = 400              # 1.57.145: events kept per round (a long round has ~40) – more is a broken line
+MAX_POINTS = 300              # … and score events (~50 in a round)
+POINT_NAME = re.compile(r"[A-Z0-9]{0,32}\Z")     # an event's name as scorecount folds it ("SAFEHOOKRESCUE")
+
+
+def _events(v) -> list | None:
+    """1.57.145: the stored course of the survivor list – [second 0..MAX_SECONDS, a known kind, row 0–4], at most
+    MAX_EVENTS, in time order; else None."""
+    if not isinstance(v, list):
+        return None
+    out = []
+    for e in v[:MAX_EVENTS]:
+        if (isinstance(e, (list, tuple)) and len(e) == 3 and e[1] in EVENT_KINDS and isinstance(e[2], int)
+                and not isinstance(e[2], bool) and 0 <= e[2] <= 4):
+            s = _num(e[0], 0.0, MAX_SECONDS)
+            if s is not None:
+                out.append([s, e[1], e[2]])
+    return sorted(out, key=lambda e: e[0]) or None
+
+
+def _points(v) -> list | None:
+    """1.57.145: the stored score events – [second, a known category, points 0..SCORE_MAX, name], at most
+    MAX_POINTS, in time order; a name that is not the game's folded text loads as ""; else None."""
+    if not isinstance(v, list):
+        return None
+    from .scoreevents import CATEGORIES
+    out = []
+    for e in v[:MAX_POINTS]:
+        if (isinstance(e, (list, tuple)) and len(e) == 4 and e[1] in CATEGORIES and isinstance(e[2], int)
+                and not isinstance(e[2], bool) and 0 <= e[2] <= SCORE_MAX):
+            s = _num(e[0], 0.0, MAX_SECONDS)
+            if s is not None:
+                name = e[3] if isinstance(e[3], str) and POINT_NAME.match(e[3]) else ""
+                out.append([s, e[1], e[2], name])
+    return sorted(out, key=lambda e: e[0]) or None
+
+
+def course(start: float, items, limit: int) -> list | None:
+    """1.57.145: ``items`` [(wall time, …)] of a round that began at ``start`` as stored rows [second, …] – in time
+    order, seconds to a tenth, nothing from before the start, at most ``limit``; None when nothing is left."""
+    out = []
+    for it in items or ():
+        t = it[0]
+        if isinstance(t, (int, float)) and not isinstance(t, bool) and math.isfinite(t) and t >= start:
+            out.append([round(t - start, 1), *it[1:]])
+    out.sort(key=lambda e: e[0])
+    return out[:limit] or None
 
 
 def _balance(v) -> int | None:
