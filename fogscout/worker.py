@@ -1465,8 +1465,11 @@ class DetectionWorker(threading.Thread):
         totals = counter.totals()
         if isinstance(gen, tuple):               # CR-2: the map's generation as "menu"/"match_end" carry it – the
             gen = gen[0] if gen else None        # looks passed (generation, key), the final one the number alone
+        # 1.57.145: at the round's end the counted events themselves, for the round's course (history.Round.points):
+        # when it was first seen, category, points and the game's own name of it – no player's name stands there
+        log = [(e.t, e.category, int(e.points), e.name) for e in counter.events if e.category] if final else None
         self.post("score", gen=gen, final=final, role=role, events=len(counter.events),
-                  totals={c: totals[c] for c in cats}, full=sorted(counter.full))
+                  totals={c: totals[c] for c in cats}, full=sorted(counter.full), log=log)
 
     def _score_describe(self):
         st = self._score_stats

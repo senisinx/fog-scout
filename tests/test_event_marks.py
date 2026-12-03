@@ -262,3 +262,24 @@ def test_the_role_from_the_list_corrects_the_lobbys_before_the_round_is_closed()
     hud(b, {"states": ["healthy"] * 4, "role": "killer"})
     assert b._hist["role"] == "killer" and b._hist["killer"] == ""            # which killer: not known
     hud(SimpleNamespace(_hist=None, _log=None, _role_name=None), {"role": "killer"})      # no round: nothing
+
+
+def test_the_round_itself_keeps_its_course_with_or_without_a_recording():
+    """1.57.145: at the round's end the game's events go to the round (seconds since its start) as well as to the
+    recorder; the score events of the final count join them; a farming round keeps neither."""
+    from fogscout import app_stats, history
+    handed = []
+    a = SimpleNamespace(_game_log=[(1012.34, "down", 3), (1004.0, "hit", 3), (1020.0, "note", 0)],
+                        recorder=SimpleNamespace(events=handed.append))
+    rec = {"t": 1000.0}
+    app_stats.StatsTab._game_round_end(a, rec)
+    assert rec["events"] == [[4.0, "hit", 3], [12.3, "down", 3]] and a._game_log is None
+    assert len(handed) == 1 and len(handed[0]) == 3              # the recorder still gets everything noted
+    empty = {"t": 1000.0}
+    app_stats.StatsTab._game_round_end(a, empty)                 # nothing seen: nothing stored, nothing handed on
+    assert empty["events"] is None and len(handed) == 1
+    b = SimpleNamespace(_hist={"t": 1000.0}, _log=lambda *x: None, _update_score=lambda: None)
+    app_stats.StatsTab._score_event(b, {"final": True, "totals": {"boldness": 2182},
+                                        "log": [(1051.0, "boldness", 1432, "CHASED"), (1051.0, "boldness", 750, "ESCAPED")]})
+    assert b._hist["points"] == [[51.0, "boldness", 1432, "CHASED"], [51.0, "boldness", 750, "ESCAPED"]]
+    assert history._points(b._hist["points"]) == b._hist["points"]                  # what is written loads again
