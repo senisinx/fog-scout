@@ -5267,6 +5267,8 @@ EN = {
         "Win (by hand)",
     "Niederlage (von Hand)":
         "Loss (by hand)",
+    "{result} (laut Liste)":
+        "{result} (per the list)",
     "Als Farming-Gegner":
         "As farming partner",
     "Nicht mehr Farming-Gegner":
@@ -5331,10 +5333,10 @@ EN = {
         "Detected right according to the page: {list}",
     "Rundenergebnis aus der Survivor-Liste mitschreiben":
         "Record the round's result from the survivor list",
-    "alle 2 s ein Blick auf die Liste links; nur gemessen gegen die Stats-Seite (Diagnose), noch nirgends angezeigt":
-        "a look at the list on the left every 2 s; only measured against the stats page (diagnosis), not shown anywhere yet",
-    "Fog Scout merkt sich am Rundenende, welche Survivor laut der Liste links tot oder entkommen sind, und vergleicht das in „Diagnose kopieren“ mit der Stats-Seite. Angezeigt wird es noch nirgends – erst wenn die Messung zeigt, dass es stimmt. Nur Bildpixel der Liste, nie Namen.":
-        "At the end of a round Fog Scout remembers which survivors are dead or escaped according to the list on the left, and compares that with the stats page in \"Copy diagnosis\". It is not shown anywhere yet – only once the measurement shows it is right. Only the list's pixels, never names.",
+    "alle 2 s ein Blick auf die Liste links; zeigt das Ergebnis unter „Letzte Runden“, bis die Stats-Seite es liefert":
+        "a look at the list on the left every 2 s; shows the result under \"Last rounds\" until the stats page has it",
+    "Fog Scout merkt sich am Rundenende, welche Survivor laut der Liste links tot oder entkommen sind, und zeigt daraus das Ergebnis der Runde („laut Liste“) unter „Letzte Runden“ und in den Serien, bis die Stats-Seite es liefert – die geht immer vor. „Diagnose kopieren“ vergleicht beides. Nur Bildpixel der Liste, nie Namen.":
+        "At the end of a round Fog Scout remembers which survivors are dead or escaped according to the list on the left, and shows the round's result from it (\"per the list\") under \"Last rounds\" and in the streaks until the stats page has it – the page always wins. \"Copy diagnosis\" compares the two. Only the list's pixels, never names.",
     "Haken":
         "hook",
     "abgehängt":

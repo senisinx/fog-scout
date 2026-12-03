@@ -379,8 +379,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
                                                 variable=self.hud_result_var,
                                                 command=self._detect_flags_changed)).pack(anchor="w", pady=(4, 1))
         self._reg("st.det_hud_hint", ui.Label(
-            auto, text=_("alle 2 s ein Blick auf die Liste links; nur gemessen gegen die Stats-Seite (Diagnose), noch "
-                         "nirgends angezeigt"),
+            auto, text=_("alle 2 s ein Blick auf die Liste links; zeigt das Ergebnis unter „Letzte Runden“, bis die "
+                         "Stats-Seite es liefert"),
             style="Dim.TLabel", wraplength=400)).pack(anchor="w", padx=(22, 0))
         # 1.38.12: the two settings of the old "Erweitert" (log page) live with the other detection settings
         tech = self._reg("st.det_tech", ui.LabelFrame(f, text=_("Technik"), padding=8))

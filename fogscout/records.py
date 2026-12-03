@@ -40,13 +40,19 @@ def won(role: str, kills=None, escaped=None):
 
 def result(r, m=None):
     """1.57.118: the round's win/loss – the official match ``m`` when it says so, else the user's own verdict
-    (hotkey, ``Round.verdict`` "W"/"L"), else None. The official data always wins over the verdict."""
+    (hotkey, ``Round.verdict`` "W"/"L"), else – 1.57.146 – the survivor list's end (``official.hud_result``, never
+    for a custom game), else None. The official data always wins over the verdict, the verdict over the list."""
     if m is not None:
         hit = won(m.role, official.kills(m), official.escaped(m))
         if hit is not None:
             return hit
     v = getattr(r, "verdict", None)
-    return None if v not in ("W", "L") else v == "W"
+    if v in ("W", "L"):
+        return v == "W"
+    if m is not None or getattr(r, "custom", False):      # a match without a result (left, unknown status): no guess
+        return None
+    res = official.hud_result(getattr(r, "role", None), getattr(r, "hud", None))
+    return None if res is None else won(res[0], res[1], res[1])
 
 
 def streak(items) -> Streak:

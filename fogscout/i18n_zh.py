@@ -6817,6 +6817,8 @@ T = {
         "胜（手动）",
     "Niederlage (von Hand)":
         "负（手动）",
+    "{result} (laut Liste)":
+        "{result}（据列表）",
     "Als Farming-Gegner":
         "设为刷分对手",
     "Nicht mehr Farming-Gegner":
@@ -6881,10 +6883,10 @@ T = {
         "按页面核对识别正确：{list}",
     "Rundenergebnis aus der Survivor-Liste mitschreiben":
         "根据幸存者列表记录对局结果",
-    "alle 2 s ein Blick auf die Liste links; nur gemessen gegen die Stats-Seite (Diagnose), noch nirgends angezeigt":
-        "每 2 秒查看一次左侧列表；仅与统计页面对比测量（诊断），尚未在任何地方显示",
-    "Fog Scout merkt sich am Rundenende, welche Survivor laut der Liste links tot oder entkommen sind, und vergleicht das in „Diagnose kopieren“ mit der Stats-Seite. Angezeigt wird es noch nirgends – erst wenn die Messung zeigt, dass es stimmt. Nur Bildpixel der Liste, nie Namen.":
-        "对局结束时，Fog Scout 会根据左侧列表记下哪些幸存者死亡或逃脱，并在“复制诊断”中与统计页面对比。目前还不在任何地方显示——要等测量证明准确后才会显示。只读取列表的像素，从不读取名字。",
+    "alle 2 s ein Blick auf die Liste links; zeigt das Ergebnis unter „Letzte Runden“, bis die Stats-Seite es liefert":
+        "每 2 秒查看一次左侧列表；在统计页面给出结果之前，在“最近对局”中显示结果",
+    "Fog Scout merkt sich am Rundenende, welche Survivor laut der Liste links tot oder entkommen sind, und zeigt daraus das Ergebnis der Runde („laut Liste“) unter „Letzte Runden“ und in den Serien, bis die Stats-Seite es liefert – die geht immer vor. „Diagnose kopieren“ vergleicht beides. Nur Bildpixel der Liste, nie Namen.":
+        "对局结束时，Fog Scout 会根据左侧列表记下哪些幸存者死亡或逃脱，并在统计页面给出结果之前，据此在“最近对局”和连胜记录中显示对局结果（“据列表”）——统计页面始终优先。“复制诊断”会对比两者。只读取列表的像素，从不读取名字。",
     "Haken":
         "挂钩",
     "abgehängt":

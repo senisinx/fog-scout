@@ -6817,6 +6817,8 @@ T = {
         "Победа (вручную)",
     "Niederlage (von Hand)":
         "Поражение (вручную)",
+    "{result} (laut Liste)":
+        "{result} (по списку)",
     "Als Farming-Gegner":
         "Как фарм-соперник",
     "Nicht mehr Farming-Gegner":
@@ -6881,10 +6883,10 @@ T = {
         "Верно распознано по данным страницы: {list}",
     "Rundenergebnis aus der Survivor-Liste mitschreiben":
         "Записывать результат раунда по списку выживших",
-    "alle 2 s ein Blick auf die Liste links; nur gemessen gegen die Stats-Seite (Diagnose), noch nirgends angezeigt":
-        "взгляд на список слева каждые 2 с; только сравнивается со страницей статистики (диагностика), пока нигде не показывается",
-    "Fog Scout merkt sich am Rundenende, welche Survivor laut der Liste links tot oder entkommen sind, und vergleicht das in „Diagnose kopieren“ mit der Stats-Seite. Angezeigt wird es noch nirgends – erst wenn die Messung zeigt, dass es stimmt. Nur Bildpixel der Liste, nie Namen.":
-        "В конце раунда Fog Scout запоминает, какие выжившие по списку слева мертвы или сбежали, и сравнивает это со страницей статистики в «Копировать диагностику». Пока это нигде не показывается – только когда измерение подтвердит точность. Только пиксели списка, никогда имена.",
+    "alle 2 s ein Blick auf die Liste links; zeigt das Ergebnis unter „Letzte Runden“, bis die Stats-Seite es liefert":
+        "взгляд на список слева каждые 2 с; показывает результат в «Последних раундах», пока его нет со страницы статистики",
+    "Fog Scout merkt sich am Rundenende, welche Survivor laut der Liste links tot oder entkommen sind, und zeigt daraus das Ergebnis der Runde („laut Liste“) unter „Letzte Runden“ und in den Serien, bis die Stats-Seite es liefert – die geht immer vor. „Diagnose kopieren“ vergleicht beides. Nur Bildpixel der Liste, nie Namen.":
+        "В конце раунда Fog Scout запоминает, какие выжившие по списку слева мертвы или сбежали, и показывает по нему результат раунда («по списку») в «Последних раундах» и в сериях, пока его нет со страницы статистики – она всегда главнее. «Копировать диагностику» сравнивает оба. Только пиксели списка, никогда имена.",
     "Haken":
         "крюк",
     "abgehängt":

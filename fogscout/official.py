@@ -897,27 +897,42 @@ def accuracy(rounds, tied, map_id_of, killer_of=lambda name: name) -> dict:
     return {k: tuple(v) if isinstance(v, list) else v for k, v in out.items()}
 
 
+HUD_MIN_LOOKS = 20        # looks at the survivor list a round needs before its end counts as a result
+HUD_ALIVE = ("healthy", "injured", "escaped")     # the own row's last state of a survivor who got out
+
+
+def hud_result(role, hud):
+    """1.57.146: the round's result from the survivor list's last states (``Round.hud``) – measured against the stats
+    page on the user's 13 rounds (survivor 10/10, killer 3/3; the first rule, dead rows = kills, was right 1/3: a
+    sacrificed survivor's row ends as "hooked"). Killer: kills = 4 − rows that escaped; survivor: escaped when the
+    own row ended healthy, injured or escaped (the gates' last looks often miss the "escaped" symbol), not when it
+    ended on the hook, on the ground, carried or dead. -> ("killer", kills) / ("survivor", escaped) / None (no
+    reading, too few looks, no role). A survivor who left the match alive reads as escaped – the page wins then."""
+    if not isinstance(hud, dict) or (hud.get("looks") or 0) < HUD_MIN_LOOKS:
+        return None
+    if role == "killer":
+        out = hud.get("escaped")
+        return ("killer", 4 - out) if isinstance(out, int) and 0 <= out <= 4 else None
+    if role == "survivor" and hud.get("own") is not None:
+        return ("survivor", hud["own"] in HUD_ALIVE)
+    return None
+
+
 def hud_check(rounds, tied) -> dict:
-    """1.57.134: the round's result read from the survivor list at its end (``Round.hud``) against the stats page –
-    as killer the dead rows against ``kills`` (abandons count there), as survivor row 0 "escaped" against
-    ``escaped``. -> {"killer": (same, counted), "survivor": (same, counted)}; custom games and rounds without a
-    reading or without a result on the page are not counted. Measured only – the program shows it nowhere yet."""
+    """1.57.134: the round's result read from the survivor list at its end (``hud_result``) against the stats page –
+    as killer the kills (abandons count there), as survivor escaped or not.
+    -> {"killer": (same, counted), "survivor": (same, counted)}; custom games and rounds without a reading or
+    without a result on the page are not counted."""
     out = {"killer": [0, 0], "survivor": [0, 0]}
     for i, m in tied.items():
         r = rounds[i]
-        hud = getattr(r, "hud", None)
-        if not hud or m.custom or r.custom:
+        res = hud_result(m.role, getattr(r, "hud", None))
+        if res is None or m.custom or r.custom:
             continue
-        if m.role == "killer":
-            k = kills(m)
-            if k is not None:
-                out["killer"][0] += hud["dead"] == k
-                out["killer"][1] += 1
-        elif m.role == "survivor" and hud.get("own") is not None:
-            e = escaped(m)
-            if e is not None:
-                out["survivor"][0] += (hud["own"] == "escaped") == e
-                out["survivor"][1] += 1
+        real = kills(m) if m.role == "killer" else escaped(m)
+        if real is not None:
+            out[m.role][0] += res[1] == real
+            out[m.role][1] += 1
     return {k: tuple(v) for k, v in out.items()}
 
 

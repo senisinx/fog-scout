@@ -181,6 +181,26 @@ def test_a_win_is_three_kills_or_an_escape_and_the_own_verdict_fills_in():
     assert records.result(Round(_t(5), 600, "a", "A", verdict="x")) is None
 
 
+def test_the_survivor_list_s_end_fills_in_after_the_page_and_the_own_verdict():
+    """1.57.146: without a match from the stats page and without the user's own verdict the list's end is the
+    round's result – never for a custom game, never against a match that has no result."""
+    from fogscout import official
+    from fogscout.history import Round
+    def r(role, hud, **kw):
+        return Round(1000.0, 600, "coal", "Coal Tower", role=role, hud=hud, **kw)
+    three = {"dead": 0, "escaped": 1, "own": "hooked", "looks": 600}
+    two = {"dead": 0, "escaped": 2, "own": "hooked", "looks": 600}
+    assert records.result(r("killer", three)) is True and records.result(r("killer", two)) is False
+    assert records.result(r("survivor", dict(three, own="injured"))) is True
+    assert records.result(r("survivor", three)) is False
+    assert records.result(r("killer", three, verdict="L")) is False                  # the own verdict wins
+    assert records.result(r("killer", three, custom=True)) is None
+    assert records.result(r("killer", None)) is None
+    lost = official.Match(1000.0, "Coal Tower", role="survivor", status="SACRIFICED")
+    assert records.result(r("survivor", dict(three, own="healthy")), lost) is False  # the page wins
+    assert records.result(r("killer", three), official.Match(1000.0, "Coal Tower", role="killer")) is None
+
+
 def test_the_streak_of_a_killer_and_as_survivor_counts_official_and_own_results():
     rs = [Round(_t(6, 10) + i * 1800, 600, "a", "A", role="killer", killer="nurse") for i in range(5)]
     rs.append(Round(_t(6, 20), 600, "a", "A", role="killer", killer="hag"))
@@ -282,5 +302,38 @@ def test_the_buttons_of_the_marked_rounds_set_and_clear_the_own_result_and_find_
         assert app.stats_opp_on_btn.instate(["disabled"]) and app.stats_opp_off_btn.instate(["!disabled"])
         app.stats_opp_off_btn.invoke()
         assert app.settings.get("farming_opponents") == []
+    finally:
+        app.quit()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="whole app on Linux only (CI); native parts: tests/test_windows.py")
+def test_last_rounds_show_the_list_s_result_marked_until_the_page_has_one(tmp_path):
+    """1.57.146: a round without a match from the stats page shows what the survivor list said at its end –
+    marked "laut Liste"; the own verdict goes first, a round without a reading shows nothing."""
+    import json
+    from fogscout import history
+    from fogscout.app import App
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for name in ("maps", "models", "maps.json"):
+        os.symlink(os.path.join(root, name), tmp_path / name)
+    (tmp_path / "sim").mkdir()
+    (tmp_path / "settings.json").write_text(json.dumps({"welcome_seen": True}), encoding="utf-8")
+    app = App(str(tmp_path), simulate=str(tmp_path / "sim"))
+    try:
+        path = app._hist_path()
+        now = time.time()
+        hud = {"dead": 0, "escaped": 1, "own": "hooked", "looks": 600}
+        for i, kw in enumerate((dict(role="killer", killer="The Nurse", hud=hud),
+                                dict(role="survivor", hud=dict(hud, own="injured")),
+                                dict(role="survivor", hud=hud),
+                                dict(role="killer", killer="The Nurse", hud=hud, verdict="L"),
+                                dict(role="killer", killer="The Nurse"))):
+            history.append(path, Round(now - 9000 + i * 1000, 600, "shattered-square", "Shattered Square", **kw))
+        app._stats_select("Letzte Runden")
+        app._stats_render()
+        t = app.stats_last
+        shown = [t.item(i, "values")[5] for i in t.get_children()]                 # newest first
+        assert shown == ["–", "Niederlage (von Hand)", "tot (laut Liste)", "entkommen (laut Liste)",
+                         "3K (laut Liste)"]
     finally:
         app.quit()

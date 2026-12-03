@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Result from the survivor list 1.57.146** – "Last rounds" now shows a round's result right away – read from the survivor list and marked as such – until the stats page has it.
 - **Every round keeps its course 1.57.145** – What happened when in a normal round – hooks, downs, hits, rescues and the score events – is now stored with the round, even without a recording.
 - **Farming suggestions find more 1.57.144** – The statistics now also suggest rounds as farming in which all four score categories are full, and short runs against the same opponent up to four instead of three minutes.
 - **Game marks on time 1.57.143** – Hooks, downs and hits in recordings now sit where they happen instead of 1.5–3 seconds late; the editor draws them larger, side by side, and lists every event with its time – a click jumps there. A survivor round played while queued as killer is filed as survivor again, read from the survivor list.
