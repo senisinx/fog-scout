@@ -6877,6 +6877,8 @@ T = {
         "구출",
     "am Boden":
         "쓰러짐",
+    "Treffer":
+        "피격",
     "tot/entkommen":
         "사망/탈출",
     "Chase-Ende":
@@ -6891,6 +6893,6 @@ T = {
         "모든 게임 이벤트",
     "Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen.":
         "타임라인에 표시하고 N / Shift+N으로 이동할 게임 이벤트.",
-    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
-        "타임라인: ■ 갈고리 · ○ 구출 · ● 쓰러짐 · ✕ 사망/탈출 · │ 체이스 종료 – 마우스를 올리면 자세히",
+    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
+        "타임라인: ■ 갈고리 · ○ 구출 · ● 쓰러짐 · ◆ 피격 · ✕ 사망/탈출 · │ 체이스 종료 – 마우스를 올리면 자세히",
 }

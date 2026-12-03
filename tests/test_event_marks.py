@@ -41,6 +41,8 @@ def test_a_moment_near_a_game_event_takes_its_kind_and_an_f8_mark_still_wins():
     wave = [0.0] * 2000
     found = moments.find([], wave, 20, [], 100, game=[(30.0, "hook", 1), (70.0, "down", 3)])
     assert [(round(p), k) for _a, _b, p, _s, k in found] == [(30, "hook"), (70, "down")]
+    found = moments.find([], wave, 20, [], 100, game=[(40.0, "hit", 2)])                 # 1.57.139
+    assert [k for *_r, k in found] == ["hit"]
     found = moments.find([], wave, 20, [31.0], 100, game=[(30.0, "hook", 1)])
     assert [k for *_r, k in found] == ["mark"]
     assert moments.find([], [], 20, [], 100) == []
@@ -110,20 +112,29 @@ def test_the_app_notes_what_changed_in_the_list_and_hands_it_to_the_recording():
         setattr(a, name, getattr(app_timers.TimersCard, name).__get__(a))
     first = {"gen": 1, "stages": [0, 1, 0, 0], "states": ["healthy", "hooked", "healthy", "healthy"], "events": []}
     a._game_note(a._game_changes(None, first))
-    second = {"gen": 1, "stages": [0, 1, 0, 0], "states": ["healthy", "injured", "downed", "dead"],
-              "events": [("unhook", 1), ("down", 2)]}
+    second = {"gen": 1, "stages": [0, 1, 0, 0], "states": ["injured", "injured", "downed", "dead"],
+              "events": [("hit", 0), ("unhook", 1), ("down", 2)]}                    # 1.57.139: the hit too
     a._game_note(a._game_changes((1, tuple(first["stages"]), tuple(first["states"])), second))
     a._chase.toggle(time.time())
     a._chase.toggle(time.time() + 3)
     a._chase_keep()
-    assert [(k, row) for _t, k, row in a._game_log] == [("hook", 2), ("unhook", 2), ("down", 3), ("gone", 4),
-                                                       ("chase", 0)]
+    assert [(k, row) for _t, k, row in a._game_log] == [("hook", 2), ("hit", 1), ("unhook", 2), ("down", 3),
+                                                       ("gone", 4), ("chase", 0)]
     handed = []
     a.recorder = SimpleNamespace(events=handed.append)
     app_stats.StatsTab._game_round_end(a)                      # the round closes: the log goes, then closes
-    assert len(handed) == 1 and len(handed[0]) == 5 and a._game_log is None
+    assert len(handed) == 1 and len(handed[0]) == 6 and a._game_log is None
     app_stats.StatsTab._game_round_end(a)
     assert len(handed) == 1
     closed = SimpleNamespace(_hist=None, _game_log=None)
     app_timers.TimersCard._game_note(closed, [(1.0, "hook", 1)])           # no round: nothing
     assert closed._game_log is None
+
+
+def test_every_game_kind_has_a_word_and_a_shape():
+    """1.57.139: a new kind (here "hit") needs its word in the editor and its own shape on the timeline."""
+    from fogscout import editormoments, qt_timeline
+    assert "hit" in moments.GAME_KINDS
+    assert all(k in editormoments.KIND_WORDS for k in moments.GAME_KINDS)
+    assert set(qt_timeline.GAME_LOOK) == set(moments.GAME_KINDS)
+    assert len(set(qt_timeline.GAME_LOOK.values())) == len(qt_timeline.GAME_LOOK)      # no two kinds look alike

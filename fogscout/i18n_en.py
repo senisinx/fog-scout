@@ -5327,6 +5327,8 @@ EN = {
         "unhooked",
     "am Boden":
         "downed",
+    "Treffer":
+        "hit",
     "tot/entkommen":
         "dead/escaped",
     "Chase-Ende":
@@ -5341,6 +5343,6 @@ EN = {
         "All game events",
     "Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen.":
         "Which game events the timeline shows and N / Shift+N jump to.",
-    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
-        "Timeline: ■ hook · ○ unhooked · ● downed · ✕ dead/escaped · │ chase end – hover for more",
+    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
+        "Timeline: ■ hook · ○ unhooked · ● downed · ◆ hit · ✕ dead/escaped · │ chase end – hover for more",
 }

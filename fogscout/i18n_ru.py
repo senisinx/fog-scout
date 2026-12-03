@@ -6877,6 +6877,8 @@ T = {
         "снят с крюка",
     "am Boden":
         "лежит",
+    "Treffer":
+        "удар",
     "tot/entkommen":
         "мёртв/сбежал",
     "Chase-Ende":
@@ -6891,6 +6893,6 @@ T = {
         "Все игровые события",
     "Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen.":
         "Какие игровые события показывает шкала времени и к каким переходят N / Shift+N.",
-    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
-        "Шкала: ■ крюк · ○ снят с крюка · ● лежит · ✕ мёртв/сбежал · │ конец погони – наведите мышь для деталей",
+    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
+        "Шкала: ■ крюк · ○ снят с крюка · ● лежит · ◆ удар · ✕ мёртв/сбежал · │ конец погони – наведите мышь для деталей",
 }

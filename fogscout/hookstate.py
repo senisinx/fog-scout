@@ -363,6 +363,9 @@ class Tracker:
         self._pend_stage = [[None, 0] for _ in range(ROWS)]
         self.unhooks = 0
         self.downs = 0
+        self.hits = 0                       # 1.57.139: healthy → injured
+        self._blind = [False] * ROWS        # … healed in a look that read all four healthy (the list hidden?)
+        self._all_healthy = False
         self.looks = 0
         self.endgame = None                 # 1.57.123: "orange" / "grey" once the collapse bar was seen twice
         self._pend_end = [None, 0]
@@ -384,11 +387,13 @@ class Tracker:
         return False
 
     def feed(self, t: float, rows) -> list:
-        """One look (read). Returns what it confirmed: [("unhook" | "down" | "state" | "stage", row)] – empty when
-        nothing changed."""
+        """One look (read). Returns what it confirmed: [("unhook" | "down" | "hit" | "state" | "stage", row)] – empty
+        when nothing changed. 1.57.139: "hit" = healthy → injured (a hit on an injured survivor is a "down")."""
         self.looks += 1
         events = []
-        for k, (state, stage) in enumerate(list(rows)[:ROWS]):
+        rows = list(rows)[:ROWS]
+        self._all_healthy = len(rows) == ROWS and all(state == HEALTHY for state, _stage in rows)
+        for k, (state, stage) in enumerate(rows):
             if state is not None and self.states[k] not in GONE and self._seen(k, state, stage):
                 events += self._state(k, state)
             if stage is not None:
@@ -432,6 +437,14 @@ class Tracker:
         if state == DOWNED and before in (HEALTHY, INJURED):
             self.downs += 1
             out.append(("down", k))
+        # 1.57.139 (user: "Gern" – hits as marks too). DBD hides the list at times, which reads as four healthy
+        # survivors: an injured one "healed" in such a look and injured again is no hit (a real hit may be missed –
+        # never a made-up one)
+        blind = self._blind[k]
+        self._blind[k] = before == INJURED and state == HEALTHY and self._all_healthy
+        if state == INJURED and before == HEALTHY and not blind:
+            self.hits += 1
+            out.append(("hit", k))
         return out
 
 

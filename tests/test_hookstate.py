@@ -210,6 +210,51 @@ def test_a_change_counts_after_two_equal_looks_in_a_row():
     assert t.downs == 1 and t.feed(3.0, _rows((DOWNED, 0))) == []                     # told once
 
 
+def test_healthy_to_injured_is_a_hit_and_injured_to_the_ground_a_down():
+    """1.57.139 (user: "Gern" – hits as marks): healthy → injured is a "hit"; a hit on an injured survivor puts them on
+    the ground – a "down", no second hit. Two equal looks as always; the first reading of a round is no hit."""
+    t = Tracker()
+    for i in range(2):
+        t.feed(i, _rows((INJURED, 0)))
+    assert t.states[0] == INJURED and t.hits == 0                                     # injured from the start
+    t = Tracker()
+    for i in range(2):
+        t.feed(i, _rows((HEALTHY, 0)))
+    assert t.feed(2, _rows((INJURED, 0))) == []                                       # one look: nothing yet
+    assert t.feed(3, _rows((INJURED, 0))) == [("state", 0), ("hit", 0)]
+    t.feed(4, _rows((DOWNED, 0)))
+    assert t.feed(5, _rows((DOWNED, 0))) == [("state", 0), ("down", 0)]
+    assert (t.hits, t.downs) == (1, 1)
+
+
+def test_a_hidden_list_is_no_hit():
+    """1.57.139: the list hidden reads as four healthy survivors – an injured one seen "healed" in such looks and
+    injured again when the list is back is no hit. Healed while the list shows somebody else hurt: the next hit counts."""
+    t = Tracker()
+    for i in range(2):
+        t.feed(i, _rows((INJURED, 0)))
+    for i in range(2):
+        t.feed(2 + i, [(HEALTHY, 0)] * 4)                                             # hidden
+    assert t.states[0] == HEALTHY
+    t.feed(4, _rows((INJURED, 0)))
+    assert t.feed(5, _rows((INJURED, 0))) == [("state", 0)] and t.hits == 0
+    t = Tracker()
+    for i in range(2):
+        t.feed(i, [(INJURED, 0), (INJURED, 0), (HEALTHY, 0), (HEALTHY, 0)])
+    for i in range(2):
+        t.feed(2 + i, [(HEALTHY, 0), (INJURED, 0), (HEALTHY, 0), (HEALTHY, 0)])     # row 0 healed, list visible
+    t.feed(4, [(INJURED, 0), (INJURED, 0), (HEALTHY, 0), (HEALTHY, 0)])
+    assert ("hit", 0) in t.feed(5, [(INJURED, 0), (INJURED, 0), (HEALTHY, 0), (HEALTHY, 0)]) and t.hits == 1
+
+
+def test_off_the_hook_injured_is_no_hit():
+    t = Tracker()
+    for i in range(2):
+        t.feed(i, _rows((HOOKED, 1)))
+    t.feed(2, _rows((INJURED, 1)))
+    assert t.feed(3, _rows((INJURED, 1))) == [("state", 0), ("unhook", 0)] and t.hits == 0
+
+
 def test_an_unclear_look_neither_confirms_nor_clears():
     t = Tracker()
     for i in range(2):

@@ -6877,6 +6877,8 @@ T = {
         "救助",
     "am Boden":
         "ダウン",
+    "Treffer":
+        "被弾",
     "tot/entkommen":
         "死亡/脱出",
     "Chase-Ende":
@@ -6891,6 +6893,6 @@ T = {
         "すべてのゲームイベント",
     "Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen.":
         "タイムラインに表示し、N / Shift+N で移動するゲームイベントの種類。",
-    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
-        "タイムライン：■ フック · ○ 救助 · ● ダウン · ✕ 死亡/脱出 · │ チェイス終了 – マウスを重ねると詳細",
+    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
+        "タイムライン：■ フック · ○ 救助 · ● ダウン · ◆ 被弾 · ✕ 死亡/脱出 · │ チェイス終了 – マウスを重ねると詳細",
 }
