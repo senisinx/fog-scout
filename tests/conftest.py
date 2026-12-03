@@ -11,6 +11,10 @@ import sys
 import pytest
 
 importlib.import_module("fogscout")    # sets its OPENBLAS_*/OPENCV_* at import (on purpose): before any test, not in one
+try:
+    importlib.import_module("PySide6")  # the package alone (no Qt module): under Windows it puts itself into PATH
+except ImportError:
+    pass                                # missing or broken: pytest_sessionstart says why
 
 os.environ.setdefault("DBDMS_LANG", "de")
 if sys.platform != "win32":
@@ -39,8 +43,8 @@ def pytest_sessionstart(session):
 _ENV_BEFORE = pytest.StashKey[dict]()
 
 
-# set by others, not by a test: pytest per phase; cv2 and PySide6 when a test first imports them; qt_media once per
-# process before QtMultimedia loads (Windows: put back, Qt would load its own FFmpeg in every later test)
+# set by others, not by a test: pytest per phase; cv2 and PySide6's Qt modules when a test first imports them;
+# qt_media once per process before QtMultimedia loads (Windows: put back, Qt would load its own FFmpeg in later tests)
 NOT_A_TESTS_ENV = {"PYTEST_CURRENT_TEST", "LD_LIBRARY_PATH", "PYSIDE6_OPTION_PYTHON_ENUM", "QT_MEDIA_BACKEND"}
 
 
