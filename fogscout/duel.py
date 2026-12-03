@@ -1,6 +1,7 @@
 """The overlay element "1v1" (1.57.125, user: "1v1 soll eigenes Element werden", "oben angezeigt wie früher diese
 Punktestände bei Fussball"): a scoreboard of the 1v1 chase clock (timers.Chase) – each side's name and time, the
-score of the finished pairs in the middle, the side whose turn it is lit.
+score of the finished pairs in the middle, the side whose turn it is lit; under each time that side's record
+(1.57.142, user: "Win und Lose vom jeweiligen Spieler unter dem Timer"): "W 3  L 1" = pairs it won / lost.
 
 Pure: draws a PIL picture, never from the values' size – the board has one size per height (the times always in
 the form m:ss.t, the score up to two digits each), so it never breathes. Nothing is read from the game; the clock
@@ -19,6 +20,7 @@ NAME_CHARS = 12                         # an own name: at most this many charact
 HEIGHT = 0.075                          # the board's height at 100 %, share of the game height
 SCALE = (50, 200)                       # size slider, percent
 WIDTH = 4.6                             # its width, in heights
+TALL = 1.28                             # the picture's height, in heights: the record row under the times
 TOP = 0.055                             # spot "top": its top edge below the game's top, share of the game height
 SPOTS = [("top", N_("Oben in der Mitte")), ("custom", N_("Eigene Position (mit der Maus verschieben)"))]
 
@@ -81,27 +83,33 @@ def _fit(d, text: str, font, room: float) -> str:
     return text.rstrip() + "…"
 
 
+def size(h: int) -> tuple:
+    """The board's size for the row height ``h`` – the same whatever it shows."""
+    return int(h * WIDTH), int(h * TALL)
+
+
 def picture(chase, now: float, h: int, accent=(201, 162, 39, 255), labels=("ICH", "GEGNER"), editing=False):
-    """The board ``h`` px high for ``chase`` (timers.Chase or None) at ``now``."""
-    w = int(h * WIDTH)
+    """The board for ``chase`` (timers.Chase or None) at ``now``: ``h`` = the height of its names-and-times row,
+    the picture is ``size(h)`` (the record row below)."""
+    w, ph = size(h)
     r = max(4, h // 5)
     stripe = max(4, h // 9)
     # the board: each side's colour along its outer edge, the dark face between them, cut to the rounded shape
-    pic = Image.new("RGBA", (w, h), BACK)
+    pic = Image.new("RGBA", (w, ph), BACK)
     d = ImageDraw.Draw(pic)
-    d.rectangle((0, 0, stripe - 1, h - 1), fill=SIDE_COLOURS[0])
-    d.rectangle((w - stripe, 0, w - 1, h - 1), fill=SIDE_COLOURS[1])
-    shape = Image.new("L", (w, h), 0)
-    ImageDraw.Draw(shape).rounded_rectangle((0, 0, w - 1, h - 1), radius=r, fill=255)
+    d.rectangle((0, 0, stripe - 1, ph - 1), fill=SIDE_COLOURS[0])
+    d.rectangle((w - stripe, 0, w - 1, ph - 1), fill=SIDE_COLOURS[1])
+    shape = Image.new("L", (w, ph), 0)
+    ImageDraw.Draw(shape).rounded_rectangle((0, 0, w - 1, ph - 1), radius=r, fill=255)
     pic.putalpha(Image.composite(pic.getchannel("A"), shape, shape))
-    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=r, outline=accent[:3] + (EDGE_ALPHA,), width=max(1, h // 40))
+    d.rounded_rectangle((0, 0, w - 1, ph - 1), radius=r, outline=accent[:3] + (EDGE_ALPHA,), width=max(1, h // 40))
     vals = [chase.now(s, now) if chase is not None else None for s in (0, 1)]
     turn = chase.side if chase is not None else 0
     running = chase is not None and chase.running()
     score = tuple(chase.score) if chase is not None else (0, 0)
     result = getattr(chase, "result", None)
     pad = int(h * 0.30)
-    label_f, time_f = _font(int(h * 0.17)), _font(int(h * 0.42))
+    label_f, time_f, rec_f = _font(int(h * 0.17)), _font(int(h * 0.42)), _font(int(h * 0.15))
     mid_w = int(h * 1.15)
     for s in (0, 1):
         left = s == 0
@@ -135,6 +143,7 @@ def picture(chase, now: float, h: int, accent=(201, 162, 39, 255), labels=("ICH"
             x0, x1 = (x, x + tw) if left else (x - tw, x)
             d.rounded_rectangle((x0, y, x1, y + max(2, h // 28)), radius=max(1, h // 56),
                                 fill=_mix(side, (0, 0, 0, 0), 0.15 if running else 0.5))
+        _record(d, x, int(h * 1.10), left, score[s], score[1 - s], rec_f, chase is not None and any(score))
     cx = w // 2
     d.text((cx, int(h * 0.30)), _("SCORE"), font=_font(int(h * 0.13)), fill=DIM, anchor="ms")
     bx0, bx1 = cx - mid_w // 2, cx + mid_w // 2
@@ -151,6 +160,18 @@ def picture(chase, now: float, h: int, accent=(201, 162, 39, 255), labels=("ICH"
         from .overlay_render import add_border
         pic = add_border(pic, _("1v1"))
     return pic
+
+
+def _record(d, x: int, y: int, left: bool, won: int, lost: int, font, lit: bool) -> None:
+    """One side's record "W 3  L 1" on the baseline ``y``, flush with its time (from ``x`` to the middle): the
+    letters dim, the wins green, the losses red – all dim while no pair was decided."""
+    parts = [(_("W") + " ", DIM), (str(min(99, won)), WIN if lit else IDLE), ("   " + _("L") + " ", DIM),
+             (str(min(99, lost)), LOSE if lit else IDLE)]
+    if not left:                                         # right side: flush with the right end of its time
+        x -= sum(d.textlength(t, font=font) for t, _c in parts)
+    for text, colour in parts:
+        d.text((x, y), text, font=font, fill=colour, anchor="ls")
+        x += d.textlength(text, font=font)
 
 
 def sample():

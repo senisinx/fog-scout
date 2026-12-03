@@ -6765,6 +6765,10 @@ T = {
         "ПОБЕДА",
     "LOSE":
         "ПРОИГР.",
+    "W":
+        "В",
+    "L":
+        "П",
     "Punkt für {name} · Als Nächstes: {next}":
         "Очко: {name} · Следующий: {next}",
     "Unentschieden · Als Nächstes: {next}":

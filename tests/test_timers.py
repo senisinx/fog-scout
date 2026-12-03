@@ -224,7 +224,7 @@ def test_the_1v1_board_never_breathes_and_stands_at_the_top():
     c.score = [12, 99]
     sizes.add(duel.picture(c, 3599.9, h).size)             # 59:59.9 running, big score
     sizes.add(duel.picture(c, 3599.9, h, labels=("A" * 12, "B" * 12), editing=False).size)
-    assert len(sizes) == 1 and next(iter(sizes)) == (int(h * duel.WIDTH), h)
+    assert len(sizes) == 1 and next(iter(sizes)) == duel.size(h) == (int(h * duel.WIDTH), int(h * duel.TALL))
     assert duel.height(dict(o, duel_scale=2.0), 1440) == 2 * h and duel.height(dict(o, duel_scale=9), 1440) == 2 * h
     game = (440, 0, 2560, 1440)                            # the 16:9 picture inside a 3440 window
     x, y = duel.xy("top", game, (480, 108))
@@ -255,7 +255,8 @@ def test_the_last_pair_shows_win_and_lose_and_each_side_has_its_colour():
     def has(colour, box):
         return any(max(abs(a - b) for a, b in zip(px, colour[:3])) < 30
                    for px in pic.crop(box).get_flattened_data())
-    left, right = (0, int(h * 0.45), w // 2 - int(h * 0.6), h), (w // 2 + int(h * 0.6), int(h * 0.45), w, h)
+    left, right = ((0, int(h * 0.45), w // 2 - int(h * 0.6), int(h * 0.95)),            # above the record row
+                   (w // 2 + int(h * 0.6), int(h * 0.45), w, int(h * 0.95)))
     assert has(duel.WIN, left) and not has(duel.LOSE, left)               # my time green …
     assert has(duel.LOSE, right) and not has(duel.WIN, right)             # … the opponent's red
     assert pic.getpixel((2, h // 2)) == duel.SIDE_COLOURS[0][:3]          # each side's edge in its colour
@@ -277,7 +278,7 @@ def test_the_last_pair_shows_win_and_lose_and_each_side_has_its_colour():
     font = duel._font(int(h * 0.17))
     cut = duel._fit(d, "W" * 12, font, 80)
     assert cut.endswith("…") and d.textlength(cut, font=font) <= 80 and duel._fit(d, "ICH", font, 80) == "ICH"
-    assert duel.picture(c, 0.0, h, labels=("W" * 12, "M" * 12)).size == (int(h * duel.WIDTH), h)
+    assert duel.picture(c, 0.0, h, labels=("W" * 12, "M" * 12)).size == duel.size(h)
 
 
 def test_the_old_chase_switch_becomes_the_element():
@@ -317,3 +318,27 @@ def test_the_app_counts_a_stopped_chase_for_the_open_round(tmp_path):
         assert not app._chase.running()                    # off: the key does nothing
     finally:
         app.quit()
+
+
+def test_each_side_shows_its_record_under_its_time():
+    """1.57.142 (user: "Win und Lose vom jeweiligen Spieler unter dem Timer"): under each time that side's record –
+    its wins green, its losses red (wins = its score, losses = the other's); dim while no pair was decided; the
+    board keeps its size whatever the record."""
+    from fogscout import duel
+    h = 108
+    c = timers.Chase()
+    c.score = [3, 0]
+    pic = duel.picture(c, 0.0, h).convert("RGB")
+    w, ph = pic.size
+
+    def has(colour, box):
+        return any(max(abs(a - b) for a, b in zip(px, colour[:3])) < 30
+                   for px in pic.crop(box).get_flattened_data())
+    left, right = (0, int(h * 0.95), w // 2, ph), (w // 2, int(h * 0.95), w, ph)
+    assert has(duel.WIN, left) and has(duel.LOSE, right)                  # me: 3 won; the opponent: 3 lost
+    blank = duel.picture(timers.Chase(), 0.0, h).convert("RGB")
+    assert not any(max(abs(a - b) for a, b in zip(px, col[:3])) < 30
+                   for col in (duel.WIN, duel.LOSE)
+                   for px in blank.crop((0, int(h * 0.95), w, ph)).get_flattened_data())
+    c.score = [99, 99]
+    assert duel.picture(c, 0.0, h).size == duel.picture(timers.Chase(), 0.0, h).size == duel.size(h)
