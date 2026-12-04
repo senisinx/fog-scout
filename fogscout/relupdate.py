@@ -116,9 +116,10 @@ def parse_release(data: dict) -> Release:
 
 def _opener():
     """1.33.1 (audit M-2): redirects (GitHub sends release downloads to its storage host) only to https – since
-    1.33.5 the program's one opener (net.py)."""
+    1.33.5 the program's one opener (net.py). 1.57.151 (red team RT-02): trusting only the machine's root
+    certificates – what comes back names the setup this program starts as administrator."""
     from .net import opener
-    return opener()
+    return opener(machine_trust=True)
 
 
 def transient(e: BaseException) -> bool:

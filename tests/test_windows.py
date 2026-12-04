@@ -214,14 +214,38 @@ def test_single_instance_also_against_a_copy_with_more_rights():
     assert not _program_running(free)
     assert _claim_mutex(free)                                  # first copy
     assert _program_running(free)
-    assert not _claim_mutex(free)                              # second copy: ERROR_ALREADY_EXISTS
+    assert not _claim_mutex(free, elevated=False)              # second copy: ERROR_ALREADY_EXISTS
     locked = f"Local\\FogScout.Test.{os.getpid()}.locked"
     h = _locked_mutex(locked)
     try:
-        assert not _claim_mutex(locked)                        # ERROR_ACCESS_DENIED is another copy, too
+        assert not _claim_mutex(locked, elevated=False)        # ERROR_ACCESS_DENIED is another copy, too
         assert _program_running(locked)                        # restart helper: wait, no second copy
     finally:
         ctypes.windll.kernel32.CloseHandle(ctypes.c_void_p(h))
+
+
+def test_a_copy_with_admin_rights_yields_only_to_a_mutex_an_administrator_owns():
+    """1.57.151 (red-team round RT-03, reproduced): any program of the user created the name first and the program
+    started as administrator never ran. The owner tells them apart: what a process with administrator rights
+    creates belongs to the Administrators group, and a normal program cannot make itself that owner."""
+    import ctypes
+    from fogscout import __main__ as m
+
+    def elevated():                # the real answer: conftest makes launch.elevated() a plain user for every test
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    for error in (m.ERROR_ALREADY_EXISTS, m.ERROR_ACCESS_DENIED):
+        assert m.another_copy(error, elevated=False, admin_held=False)        # a normal copy: as before
+        assert m.another_copy(error, elevated=True, admin_held=True)          # two copies with admin rights
+        assert not m.another_copy(error, elevated=True, admin_held=False)     # the name was only taken
+    assert not m.another_copy(0, elevated=True, admin_held=False)
+    name = f"Local\\FogScout.Test.{os.getpid()}.owner"
+    assert m._claim_mutex(name)
+    assert m._admin_owned(m._mutex) == elevated()      # this process made it: an administrator's only when elevated
+    assert not m._admin_owned(None)
+    m._mutex_foreign = False
+    assert m._claim_mutex(name, elevated=True) != elevated()       # held by a normal program: passed over
+    assert m._mutex_foreign != elevated()
+    m._mutex_foreign = False
 
 
 def test_window_capture_package_is_the_checked_version():
