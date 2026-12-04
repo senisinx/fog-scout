@@ -128,7 +128,7 @@ def test_steam_screenshots_are_listed_from_dbds_folder_only_and_newest_first(tmp
     assert steamshots.edit_folder("").endswith(os.path.join("Pictures", "Fog Scout"))
 
 
-def test_the_image_window_crops_turns_draws_censors_saves_a_copy_and_undoes(tmp_path):
+def test_the_image_window_crops_turns_draws_censors_saves_a_copy_and_undoes(tmp_path, own_clipboard):
     """1.12: the screenshot editor end to end (offscreen) – the original file stays untouched, the copy goes into
     the editor's own folder; every step can be undone."""
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)

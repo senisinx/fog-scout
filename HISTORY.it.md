@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Giro di prove: meno falsi banner, primo avvio più rapido nell'editor 1.57.149** – I menu non vengono più annunciati come banner della mappa, il testo che non corrisponde a nessuna mappa resta fuori dal registro e la prima riproduzione nell'editor di clip parte circa due volte più in fretta.
 - **Parti audio nell'editor su un orologio preciso 1.57.148** – Durante la riproduzione nell'editor di clip, la parte audio successiva non parte più fino a un centesimo di secondo in anticipo.
 - **Risultato del killer dalla lista più preciso 1.57.147** – Da killer, un sopravvissuto la cui fuga la lista non mostrava più alla fine non viene più contato come uccisione.
 - **Risultato dalla lista dei sopravvissuti 1.57.146** – «Ultimi round» mostra ora subito il risultato di un round – letto dalla lista dei sopravvissuti e segnato come tale – finché non arriva dalla pagina statistiche.

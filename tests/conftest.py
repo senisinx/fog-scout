@@ -188,3 +188,45 @@ def _no_quit_waits_into_the_next_test():
                 app._secure_drop()
             except Exception:                       # its window is gone already – the timer with it
                 mod.DEFERRED.discard(app)
+
+
+@pytest.fixture
+def own_clipboard(monkeypatch):
+    """1.57.149: under Windows the Qt tests run on the real platform (test_windows needs real windows), so a test
+    that copies wrote the user's real clipboard – and failed when another program held it at that moment (seen
+    once in a full run on the user's PC). There the clipboard of such a test is one of its own, in memory;
+    elsewhere Qt's offscreen clipboard is in the process already and stays."""
+    if not WIN:
+        yield None
+        return
+    from PySide6.QtCore import QMimeData
+    from PySide6.QtGui import QGuiApplication, QImage
+
+    class Clipboard:
+        def __init__(self):
+            self.clear()
+
+        def clear(self, *_a):
+            self._image, self._mime, self._text = QImage(), None, ""
+
+        def setImage(self, image, *_a):
+            self._image = QImage(image)
+
+        def image(self, *_a):
+            return self._image
+
+        def setText(self, text, *_a):
+            self._text = str(text)
+
+        def text(self, *_a):
+            return self._text
+
+        def setMimeData(self, data, *_a):
+            self._mime = data
+
+        def mimeData(self, *_a):
+            return self._mime if self._mime is not None else QMimeData()
+
+    board = Clipboard()
+    monkeypatch.setattr(QGuiApplication, "clipboard", staticmethod(lambda: board))
+    yield board

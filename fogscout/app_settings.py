@@ -1150,8 +1150,13 @@ class SettingsTab:
                 ui.level(label, level)
             if not d.get("ok", True):
                 self._log(_("Aufnahme: {text}", text=d.get("text", "")), "Fehler")
+                self._rec_said = (d.get("text", ""), time.monotonic())
         elif kind == "warn":                    # 1.4.1: OBS/drive missing when DBD starts, a broken file
-            self._log(_("Aufnahme: {text}", text=d.get("text", "")), "Fehler")
+            # 1.57.149 (the user's log: every warning twice in the same millisecond): the recorder sends a warning
+            # as its status too, and the status above has just logged it – the warning adds the toast only
+            said = getattr(self, "_rec_said", None)
+            if not (said and said[0] == d.get("text", "") and time.monotonic() - said[1] < 2.0):
+                self._log(_("Aufnahme: {text}", text=d.get("text", "")), "Fehler")
             if not (self.game is not None and not self.simulate and is_game_window(foreground_root())):
                 self.toast.show(_("Aufnahme"), d.get("text", ""))
         elif kind == "saved":

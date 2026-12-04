@@ -29,7 +29,7 @@ import numpy as np
 
 from .i18n import N_
 from .ocr import LexiconScorer, Recognizer, best_path_logp
-from .textnorm import MAIN, MODEL_FILES, name_chars
+from .textnorm import MAIN, MODEL_FILES, fold_any, name_chars
 
 # Part of the game frame that is captured for detection (fractions of w/h). 1.49.2: right edge 0.64 → 0.80 – the
 # game does not wrap long names (user's Russian RPD East Wing ran past 0.64 of 3440; on 16:9 it ends near 0.71).
@@ -565,21 +565,41 @@ class BannerReader:
                 realm_lp = view.realms.score(gr)
                 realm_bp = best_path_logp(gr)
             read[view.model] = (view, pn, name_lp, name_bp, pr, realm_lp, realm_bp)
-        scores = {}
-        best_name = {}
-        for h in self.catalog.hypotheses:
-            got = read.get(h.model)
-            if got is None:
-                continue
-            view, _pn, name_lp, _bp, _pr, realm_lp, _rbp = got
-            s = name_lp[view.names.index[h.name_key]]
-            if realm_lp is not None and h.realm_keys:
-                s = s + max(realm_lp[view.realms.index[r]] for r in h.realm_keys)
-            key = (h.map_id, h.variant)
-            if s > scores.get(key, -np.inf):
-                scores[key] = s
-                best_name[key] = h
-        best = max(scores, key=scores.get) if scores else None
+        def rank(with_realm: bool):
+            scores, best_name = {}, {}
+            for h in self.catalog.hypotheses:
+                got = read.get(h.model)
+                if got is None:
+                    continue
+                view, _pn, name_lp, _bp, _pr, realm_lp, _rbp = got
+                s = name_lp[view.names.index[h.name_key]]
+                if with_realm and realm_lp is not None and h.realm_keys:
+                    s = s + max(realm_lp[view.realms.index[r]] for r in h.realm_keys)
+                key = (h.map_id, h.variant)
+                if s > scores.get(key, -np.inf):
+                    scores[key] = s
+                    best_name[key] = h
+            return scores, best_name, (max(scores, key=scores.get) if scores else None)
+
+        def fit_of(names, key):
+            if key is None:
+                return -1e9
+            view, _pn, name_lp, name_bp = read[names[key].model][:4]
+            return float(name_lp[view.names.index[names[key].name_key]] - name_bp)
+
+        scores, best_name, best = rank(True)
+        realm_used = True
+        if best is not None and fit_of(best_name, best) < REALM_VETO_FIT:
+            # 1.57.149 (4 of the user's 300 stored banners): the pale realm line read as two or three letters
+            # ("OHA" for AUTOHAVEN WRECKERS) gave a map with a short realm name more than the cleanly read name
+            # "WRETCHED SHOP" had lost – the look named Ormond with a name fit of -116 and was thrown away. The
+            # name decides alone then, but only when the letters read ARE that map's name: a good fit is not
+            # enough (a stored picture of the Steam overlay read "ARe dsraed Thing" and fitted DEAD SANDS at -0.9)
+            scores2, names2, best2 = rank(False)
+            if best2 is not None and fit_of(names2, best2) >= CLEAN_NAME_FIT:
+                view, pn = read[names2[best2].model][:2]
+                if fold_any(view.rec.text(pn)) == names2[best2].name_key:
+                    scores, best_name, best, realm_used = scores2, names2, best2, False
         # the texts for the log come from the model that read the best name (the main model when there is none)
         view, pn, name_lp, name_bp, pr, realm_lp, realm_bp = read[best_name[best].model if best is not None
                                                                   else self.views[0].model]
@@ -588,7 +608,7 @@ class BannerReader:
         if best is not None:
             h = best_name[best]
             res.name_fit = float(name_lp[view.names.index[h.name_key]] - name_bp)
-            if realm_lp is not None and h.realm_keys:
+            if realm_used and realm_lp is not None and h.realm_keys:
                 res.realm_fit = float(max(realm_lp[view.realms.index[r]] for r in h.realm_keys) - realm_bp)
         res.ms = (time.perf_counter() - t0) * 1000
         return res
@@ -677,6 +697,8 @@ def _softmax(d: dict) -> dict:
     return dict(zip(keys, p))
 
 
+REALM_VETO_FIT = -9.0    # name fit below which the name + realm winner is no read of the name (Accumulator.fit_ok)
+CLEAN_NAME_FIT = -3.0    # … and the name alone decides when it fits a map this well (Accumulator.unsure_fit)
 MIN_NAME_CHARS = 3   # a frame whose name reads as (almost) nothing is no evidence: an empty read fitted "The Game"
                      # at -8.1 (> fit_ok) on a line in the lobby (user diagnosis 1.45.0)
 

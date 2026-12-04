@@ -713,6 +713,24 @@ def test_obs_away_with_recordings_off_but_a_folder_keeps_the_next_step(app_root,
         app.quit()
 
 
+def test_a_warning_of_the_recorder_is_logged_once(app_root, tmp_path, monkeypatch):
+    """1.57.149 (the user's log: "Aufnahme: OBS bitte selbst starten …" twice in the same millisecond at every start
+    of DBD): the recorder sends a warning as its status and as a warning – one line in the log, not two; a warning
+    with a text of its own is still logged."""
+    app = _clips_app(app_root, tmp_path, monkeypatch)
+    try:
+        said = []
+        monkeypatch.setattr(app, "_log", lambda text, *a, **k: said.append(text))
+        monkeypatch.setattr(app.toast, "show", lambda *a, **k: None)
+        app._rec_event("status", {"text": "OBS läuft nicht", "ok": False, "err": True})
+        app._rec_event("warn", {"text": "OBS läuft nicht"})
+        assert len(said) == 1 and "OBS läuft nicht" in said[0]
+        app._rec_event("warn", {"text": "Aufnahme-Laufwerk nicht angeschlossen"})
+        assert len(said) == 2
+    finally:
+        app.quit()
+
+
 def test_a_gif_clip_is_not_offered_to_youtube(app_root, tmp_path, monkeypatch):
     """A GIF of the clip editor had an enabled YouTube button and menu entry that did nothing, without a word."""
     app = _clips_app(app_root, tmp_path, monkeypatch)
