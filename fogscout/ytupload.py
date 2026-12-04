@@ -27,6 +27,7 @@ from __future__ import annotations
 import calendar
 import json
 import logging
+import math
 import os
 import queue
 import secrets
@@ -304,6 +305,13 @@ class Quota:
 
 
 # ------------------------------------------------------------------ the queue (pure)
+def _finite(v) -> bool:
+    try:
+        return math.isfinite(v)
+    except OverflowError:                                # an int too big for a float
+        return False
+
+
 @dataclass
 class Job:
     rel: str                         # file relative to the recordings folder ("Clips/x.mp4", "Farming/y.mkv", "z.mkv")
@@ -325,10 +333,25 @@ class Job:
         fields = {k: v for k, v in d.items() if k in cls.__dataclass_fields__}
         if not valid_session(fields.get("session")):          # 1.38.57: the Bearer token goes only to Google
             fields["session"] = ""
-        try:
-            return cls(**fields)
-        except TypeError:
+        # audit (fuzzed): the stored types were taken as they came – {"rel": 5} or {"size": "x"} in a hand-edited
+        # or damaged settings.json made a Job the uploader failed on at every tick (TypeError, queue stuck).
+        # No file name → no job; any other field of the wrong type starts as if it had not been stored.
+        if not isinstance(d["rel"], str):
             return None
+        for key in ("kind", "title", "description", "session", "video"):
+            if key in fields and not isinstance(fields[key], str):
+                del fields[key]
+        for key in ("size", "attempts"):
+            v = fields.get(key)
+            if key in fields and (isinstance(v, bool) or not isinstance(v, int) or v < 0):
+                del fields[key]
+        added = fields.get("added")
+        if "added" in fields and (isinstance(added, bool) or not isinstance(added, (int, float))
+                                  or not _finite(added)):
+            del fields["added"]
+        if fields.get("kind", "clip") not in ("clip", "round"):
+            del fields["kind"]
+        return cls(**fields)
 
 
 def valid_session(uri) -> bool:
