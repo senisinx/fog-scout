@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Sound pieces in the editor on an exact clock 1.57.148** – When playing in the clip editor, the next piece of sound no longer starts up to a hundredth of a second early.
 - **Killer result from the list more exact 1.57.147** – As killer, a survivor whose escape the list no longer showed at the end is no longer counted as a kill.
 - **Result from the survivor list 1.57.146** – "Last rounds" now shows a round's result right away – read from the survivor list and marked as such – until the stats page has it.
 - **Every round keeps its course 1.57.145** – What happened when in a normal round – hooks, downs, hits, rescues and the score events – is now stored with the round, even without a recording.

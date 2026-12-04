@@ -1242,7 +1242,7 @@ class ClipBase(QWidget):
         self._chunks = []                   # 1.55.8: the pieces of the stretch's sound (clipedit.sound_chunks) …
         self._chunk_next = None             # … the next one made (index, wav) until its moment comes
         self._chunk_round = 0               # … and which playback they belong to (a stop makes late ones stale)
-        self._sound_t0 = 0.0                # monotonic time the first piece started
+        self._sound_t0 = 0.0                # perf_counter time the first piece started
         self._chunk_timer = QTimer(self)    # starts the next piece at its moment (GUI thread)
         self._chunk_timer.setSingleShot(True)
         self._chunk_timer.setTimerType(Qt.PreciseTimer)
@@ -1934,8 +1934,11 @@ class ClipBase(QWidget):
                 self._drop_wav(wav)
             return
         self._chunk_next = (k, wav)
-        due = self._sound_t0 + self._chunks[k][2] - time.monotonic()
-        self._chunk_timer.start(max(0, int(round(due * 1000))))
+        # 1.57.148 (CI under Python 3.12, twice on 03.12.2026: the third piece 10.5 ms before its moment): up to 3.12
+        # time.monotonic ticks every 15.6 ms under Windows, so the clock read up to a tick early and the next piece
+        # cut the end of the one before – perf_counter, and the wait rounded up, never down
+        due = self._sound_t0 + self._chunks[k][2] - time.perf_counter()
+        self._chunk_timer.start(max(0, math.ceil(due * 1000)))
 
     def _chunk_play(self):
         nxt, self._chunk_next = self._chunk_next, None
@@ -2023,7 +2026,7 @@ class ClipBase(QWidget):
         self._wav = wav
         if wav:
             self._play_wav(wav)
-        self._sound_t0 = time.monotonic()                       # 1.55.8: the clock of the further pieces
+        self._sound_t0 = time.perf_counter()                    # 1.55.8: the clock of the further pieces
         self._run_player(self._seg)
         self._fetch_chunk(1)
 
