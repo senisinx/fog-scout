@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **1v1 scoreboard stays on screen 1.57.152** – The 1v1 scoreboard stays visible as long as its switch is on and DBD is running – in the lobby, in menus and after the round too.
 - **Security: updates trust only the PC's certificates, the start cannot be blocked 1.57.151** – The update check accepts only certificates an administrator installed, and another program can no longer keep Fog Scout from starting by taking its name.
 - **Security: pictures open only as picture formats 1.57.150** – A file that only carries a picture's name can no longer make the program start another program; maps, screenshots and covers work as before.
 - **Test round: fewer false banners, quicker first play in the editor 1.57.149** – Menus are no longer announced as a map banner, text that fits no map stays out of the log, and the first press on play in the clip editor starts about twice as fast.

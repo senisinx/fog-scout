@@ -1,6 +1,6 @@
 """The overlay element "Timer" (user's wish): countdowns started by a hotkey (timers.py) as one card in a black bar –
 stacked like "Heute", the music and the charts (layout.place_cards, the same for the preview). Shown while a round
-is open (never in the lobby), or while a timer still runs.
+is open (never in the lobby), or while a timer still runs. (The element "1v1" below stays whenever it is on.)
 
 Only local: a hotkey starts a slot, the card counts down, a sound may say it ran out (like the lobby notice,
 app_lobby._notify) – nothing goes to the game. 1.57.121 (user's wish, three check marks, all off by default): the
@@ -453,7 +453,10 @@ class TimersCard:
     # ---- 1.57.125: the element "1v1" – the chase clock's scoreboard (duel.py), at the top of the game picture
     def _duel_place(self) -> None:
         """Called by the overlay tick before the elements are moved apart (_el_resolve): shown while the element is
-        on and a round is open, the clock runs, or the overlay is edited or tested."""
+        on and DBD's window is there (or the overlay is edited or tested). 1.57.152 (user: "soll immer angezeigt
+        werden wenn es auf an ist und nicht wieder verschwinden"): also without an open round – lobby, menus, after
+        the round's end; until then it left with the round unless the clock was running. Only the overlay's master
+        switch (and the small-window rule, _overlay_off) still hides it."""
         self._duel_page_tick()
         win = getattr(self, "duel_win", None)
         if win is None:
@@ -464,12 +467,10 @@ class TimersCard:
         win.set_editing(editing and not self._el_locked("duel"))
         gx, gy, gw, gh = game = self._game_rect()
         forced = getattr(self, "_forced", False)
-        live = self._hist is not None or self._chase.running()
-        if not on or gh <= 0 or not (self.game is not None or editing or forced) or not (live or editing or forced):
+        if not on or gh <= 0 or not (self.game is not None or editing or forced):
             self._duel_hide()
             return
-        sample = editing or (forced and self._hist is None)
-        chase, now = duel.sample() if sample else (self._chase, time.time())
+        chase, now = duel.sample() if editing else (self._chase, time.time())   # the real clock, also in the test
         from .skin import accent_rgba
         accent = self._skin_accent()
         h = duel.height(o, gh)
