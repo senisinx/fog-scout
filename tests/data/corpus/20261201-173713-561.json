@@ -1,0 +1,39 @@
+{
+"format": "fogscout-corpus",
+"version": 1,
+"program": "1.57.114",
+"t": 1796143033.562,
+"map_id": "wretched-shop",
+"variant": 1,
+"probability": 1.0,
+"name_text": "WRETCHED SHOP",
+"realm_text": "AUTOHAVENWRECKERS IMN",
+"name_fit": 0.03,
+"frame": [
+3440,
+1440
+],
+"roi": [
+2752,
+676
+],
+"offset": [
+141,
+262
+],
+"separator": {
+"x0": 580,
+"x1": 1254,
+"y": 492,
+"frac": 0.2635,
+"thickness": 1.33
+},
+"letterboxed": false,
+"bars": null,
+"languages": [
+"en",
+"de",
+"ru",
+"ko"
+]
+}

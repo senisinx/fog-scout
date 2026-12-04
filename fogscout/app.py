@@ -1345,8 +1345,11 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
             self._game_language(d.get("code"), d.get("name_text") or "")
         elif k == "unknown":
             txt = d.get("name_text") or "?"
+            # 1.57.149: text that fits no map is whatever stood on the screen (a tooltip, a search field, a
+            # player's name – as the diagnosis since 1.57.107): the log, which is passed on, shows its length
+            # only; "Zuordnen …" still shows the text itself
             self._log(_("Banner gesehen, aber keine bekannte Map: „{text}“. Map manuell wählen "
-                        "oder mit „Zuordnen …“ dauerhaft zuordnen.", text=txt), "Erkennung")
+                        "oder mit „Zuordnen …“ dauerhaft zuordnen.", text="•" * min(len(txt), 24)), "Erkennung")
             if name_chars(fold_any(txt)) >= self.catalog.MIN_ALIAS:     # CR-006: a banner in any script
                 self._unknown = (txt, d.get("realm_text") or "")
         elif k == "queue":

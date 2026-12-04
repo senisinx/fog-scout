@@ -78,13 +78,27 @@ def _packets(n: int) -> list[bytes]:
     return out
 
 
+def _datagram_pair():
+    """Two connected datagram sockets. 1.57.149: Windows has no AF_UNIX datagram pair (the tool stopped there after
+    P1) – two UDP sockets on 127.0.0.1, each connected to the other, read the same way."""
+    if hasattr(socket, "AF_UNIX") and sys.platform != "win32":
+        return socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
+    a, b = (socket.socket(socket.AF_INET, socket.SOCK_DGRAM) for _ in range(2))
+    for sock in (a, b):
+        sock.bind(("127.0.0.1", 0))
+    a.connect(b.getsockname())
+    b.connect(a.getsockname())
+    b.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 22)      # 100 packets are sent before they are read
+    return a, b
+
+
 def p2_netwatch() -> float:
     """Packets through a real datagram socket pair, read as the helper reads them (on main: recv(65535) + parse +
     add; since 1.34.1: recv_into one buffer + feed) – only the reading side is timed."""
     from fogscout import netwatch
     pkts = _packets(100_000)
     table = netwatch.FlowTable()
-    a, b = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
+    a, b = _datagram_pair()
     feed = getattr(netwatch, "feed", None)
     buf = bytearray(65535)
     local_b = socket.inet_aton("192.168.1.20")

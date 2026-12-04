@@ -259,6 +259,37 @@ def test_the_editor_plays_a_plain_stretch_through_qtmultimedia_into_its_own_prev
     assert m.path is None                                                    # the file was let go
 
 
+def test_the_editor_loads_the_file_into_the_player_before_the_first_play(qapp, clip, tmp_path, monkeypatch):
+    """1.57.149 (measured on a 3440×1440 recording): the first play waited 1.5 s for Media Foundation to load the
+    file. The player gets the file about a second after the clip is on screen – once, not while something plays,
+    and not at all where Qt cannot play (the ffmpeg way)."""
+    from fogscout import qt_editor
+    monkeypatch.setattr(qt_editor.EditorWindow, "MEDIA_WARM_MS", 50)
+    win = _editor(clip, tmp_path)
+    try:
+        _ready(qapp, win)
+        assert _pump(qapp, lambda: win._mplayer is not None and win._mplayer.path == clip, 10)
+        m = win._mplayer
+        assert not win.playing and not m.playing()                   # loaded, nothing started
+        win._media_warm()
+        assert win._mplayer is m                                     # never a second player
+        win.goto(0.0)
+        win.toggle_play()
+        assert win.playing and win._mseg and win._mplayer is m       # the play uses the loaded one
+        assert _pump(qapp, lambda: m.frames > 0, 10)
+    finally:
+        win.close()
+    assert m.path is None
+    off = _editor(clip, tmp_path)
+    try:
+        off._media_off = True
+        _ready(qapp, off)
+        off._media_warm()
+        assert off._mplayer is None
+    finally:
+        off.close()
+
+
 def test_a_stretch_with_an_effect_plays_the_ffmpeg_way_and_the_cut_goes_on_from_one_to_the_other(qapp, clip, tmp_path):
     """Clip 1 plain (Qt), clip 2 with colour (ffmpeg, its filters): the playback hands over between them."""
     from fogscout import clipedit

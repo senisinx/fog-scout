@@ -149,7 +149,7 @@ def test_undo_and_reset_bring_the_censor_style_box_along(opened):
     assert win.result().getpixel((280, 140)) == (0, 0, 0)    # the middle of the box: black, not blocks
 
 
-def test_a_click_on_the_picture_takes_the_keys_back_from_the_text_field(app, opened):
+def test_a_click_on_the_picture_takes_the_keys_back_from_the_text_field(app, opened, own_clipboard):
     """Code review 24: the window took no focus, so after typing a text and clicking the picture the text field kept
     the keys – Ctrl+Z/Ctrl+C/Delete did nothing (or edited the text) instead of what the hint line promises."""
     win = opened()

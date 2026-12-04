@@ -400,6 +400,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._refresh()
         self.goto(0.0)
         self._project_begin()                            # 1.18.1: the project is looked up in a thread
+        QTimer.singleShot(self.MEDIA_WARM_MS, self, self._media_warm)     # 1.57.149: the player loads the file now
 
     def _build(self, mode, sound):
         c = self.colours = qt_theme.colours(self.dark)
@@ -1970,6 +1971,22 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             m.failed.connect(self._media_failed)
             self._mplayer = m
         return self._mplayer
+
+    MEDIA_WARM_MS = 1000                # after the first picture and the start of the strip
+
+    def _media_warm(self):
+        """1.57.149 (measured on a recording of the user's, 3440×1440 at 60, 412 MB): the first press on play took
+        2.0 s with QtMultimedia – 1.5 s of it Media Foundation loading the file – against 0.2 s the ffmpeg way; every
+        later start 0.5 s. The file is loaded once the clip is on screen, so the first start costs what the later
+        ones do. Not while something plays, and never a second player."""
+        if self._media_off or self.playing or self._mplayer is not None or not self.parts or not self.isVisible():
+            return
+        try:
+            path = self._src_path(self.parts[0])
+            if os.path.isfile(path) and self._media_player() is not None:
+                self._mplayer.open(path)
+        except Exception:
+            log.debug("Spieler vorab laden", exc_info=True)
 
     def _media_fits(self, seg) -> bool:
         """A stretch Qt can play as the file is: no effect, the file's own tempo, no short canvas, no zoom frame being edited,

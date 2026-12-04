@@ -20,15 +20,15 @@ from . import (__version__, bloodpoints, corpus, fsops, gamelang, hookstate, loa
 from .capture import (IS_WIN, ImageSource, ScreenGrabber, cursor_state, find_game_window, foreground_root,
                       overlaps, windows_above)
 from .i18n import _
-from .detector import (ROI, Accumulator, BannerReader, OutOfMatchWatcher, currency_box, fills_bars, has_loading_bar,
-                       is_dark, letterbox_rows)
+from .detector import (MIN_NAME_CHARS, ROI, Accumulator, BannerReader, OutOfMatchWatcher, currency_box, fills_bars,
+                       has_loading_bar, is_dark, letterbox_rows)
 from .layout import MIN_VBAR
 from .lobby import LobbyReader, QueueTracker, SteadyCorner, corner_box, crossplay_box, crossplay_off, result_box
 from .ticktime import CpuShare, GrabTimes, LookTimes
 from .matchstart import LOADING_LOOKS, MatchStart
 from .matchend import LookLog, MatchEndTracker, Signals
 from .ocr import LazyRecognizer, ModelPool
-from .textnorm import MAIN, MODEL_FILES, fold
+from .textnorm import MAIN, MODEL_FILES, fold, name_chars
 
 
 def write_lossless(path: str, img) -> None:
@@ -228,6 +228,11 @@ def _prune_debug(d, names, keep):
             fsops.delete_inside(d, os.path.join(d, old))
         except OSError:
             pass
+
+
+def named_frames(frames) -> list:
+    """1.57.149: the looks (name text, realm text, fit) of a sighting that read a name at all."""
+    return [f for f in frames if name_chars(f[0]) >= MIN_NAME_CHARS]
 
 
 class DetectionWorker(threading.Thread):
@@ -456,6 +461,7 @@ class DetectionWorker(threading.Thread):
         window, window_checked = None, 0.0
         session, last_seen, session_frames = False, 0.0, []
         session_strict, session_t, session_saved = False, 0.0, None
+        session_said = False              # 1.57.149: "banner" posted for the sighting on screen
         lang_votes = None                 # 1.48: {(code, map id): looks} of the banner on screen; None = said already
         lang_probes = 0                   # 1.49: looks of this banner the other scripts' models were asked for
         tracker = MatchEndTracker()
@@ -700,10 +706,16 @@ class DetectionWorker(threading.Thread):
                             session_strict = (self.map_on_screen and tracker.in_trial
                                               and tick - trial_since >= MID_MATCH_AFTER)
                             acc.reset()
-                            if not session_strict:
-                                self.post("banner", t=tick)
+                            session_said = False
                         last_seen = tick
                         if res is not None:
+                            # 1.57.149 (the user's logs: 31 "banner" lines for 10 maps): a line with no text under
+                            # it – the Rift's paths, a frame in a menu – is no banner; "reading …" is said with
+                            # the first look that reads a name
+                            if (not session_said and not session_strict
+                                    and name_chars(res.name_text) >= MIN_NAME_CHARS):
+                                session_said = True
+                                self.post("banner", t=tick)
                             session_frames.append((res.name_text, res.realm_text, res.name_fit))
                             d = acc.add(res, strict=session_strict,
                                         hold=session_strict and tick - session_t < MID_MATCH_SPAN)
@@ -756,9 +768,12 @@ class DetectionWorker(threading.Thread):
                         session = False
                         pool.drop(keep=self.catalog.models)          # 1.49: models only a probe loaded
                         self._banner_seen(session_t, session_strict, session_frames, acc, session_saved)
-                        if acc.decided is None and session_frames:
-                            best = max(session_frames, key=lambda f: f[2])
-                            if session_strict:            # mid-match: only a note in the log, no "unknown map" bar
+                        # 1.57.149: only looks that read a name count – an empty read fits better (≈ −5) than a
+                        # real unknown name (≈ −100) and hid its text behind "?"; none at all: nothing to tell
+                        named = named_frames(session_frames)
+                        if acc.decided is None and named:
+                            best = max(named, key=lambda f: f[2])
+                            if session_strict:          # mid-match: only a note in the log, no "unknown map" bar
                                 lead = acc.best()
                                 self.post("ignored", name_text=best[0], realm_text=best[1],
                                           map_id=lead[0] if lead else None, name_fit=best[2], frames=acc.good_frames)
