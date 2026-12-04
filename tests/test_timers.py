@@ -342,3 +342,84 @@ def test_each_side_shows_its_record_under_its_time():
                    for px in blank.crop((0, int(h * 0.95), w, ph)).get_flattened_data())
     c.score = [99, 99]
     assert duel.picture(c, 0.0, h).size == duel.picture(timers.Chase(), 0.0, h).size == duel.size(h)
+
+
+class _Board:
+    """A window like HudWindow, as far as TimersCard._duel_place uses it."""
+    def __init__(self):
+        self.shown, self.editing, self.size, self.at, self.opacity, self._key = False, False, (0, 0), None, 1.0, None
+
+    def set_editing(self, on):
+        self.editing = bool(on)
+
+    def set_picture(self, pic, key):
+        self.size, self._key = pic.size, key
+
+    def show_at(self, x, y):
+        self.shown, self.at = True, (x, y)
+
+    def hide(self):
+        self.shown = False
+
+
+def _duel_app(**overlay):
+    from types import SimpleNamespace
+    from fogscout.app_timers import TimersCard
+
+    class Stub(TimersCard):
+        def _el_locked(self, name):
+            return False
+
+        def _game_rect(self):
+            return (0, 0, 3440, 1440)
+
+        def _skin_accent(self):
+            return "#c8a04a"
+
+        def _fade_show(self, name, on, restart=False):
+            pass
+
+        def _fade_hide(self, name, on):
+            self.duel_win.hide()
+
+        def _el_show(self, name, win, x, y, size):
+            win.show_at(x, y)
+            return (int(x), int(y), int(size[0]), int(size[1]))
+
+    app = Stub()
+    app.settings = {"overlay": dict(DEFAULTS["overlay"], show_duel=True, **overlay)}
+    app.overlay = SimpleNamespace(editing=False)
+    app.worker = SimpleNamespace(duel_rect=None)
+    app.duel_win, app.game, app._hist, app._forced = _Board(), object(), None, False
+    app._chase = timers.Chase()
+    return app
+
+
+def test_the_1v1_board_stays_while_its_switch_is_on():
+    """1.57.152 (user: "Das 1v1 Overlay soll immer angezeigt werden wenn es auf an ist und nicht wieder
+    verschwinden"): no round open and the clock at rest (lobby, menus, after the round) – the board stands all the
+    same, with the real clock, and the worker knows its box; only the switch and a missing DBD window take it away."""
+    app = _duel_app()
+    app._duel_place()
+    win = app.duel_win
+    assert win.shown and app.worker.duel_rect == win.at + win.size
+    assert win._key[1] == (None, None) and win._key[4] == (0, 0)          # the real clock: nothing timed yet
+    app._hist = {"t": time.time(), "map": "x"}                            # a round opens and closes again …
+    app._duel_place()
+    app._hist = None
+    app._duel_place()
+    assert win.shown and app.worker.duel_rect is not None                 # … the board never left
+    app._chase.score = [2, 1]
+    app._forced = True                                                    # "Overlay testen": still the real score
+    app._duel_place()
+    assert win._key[4] == (2, 1)
+    app._forced = False
+    app.game = None                                                       # DBD's window is gone: nothing to stand on
+    app._duel_place()
+    assert not win.shown and app.worker.duel_rect is None
+    app.game = object()
+    app._duel_place()
+    assert win.shown
+    app.settings["overlay"]["show_duel"] = False                          # the switch off
+    app._duel_place()
+    assert not win.shown and app.worker.duel_rect is None
