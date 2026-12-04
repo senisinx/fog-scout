@@ -150,18 +150,68 @@ ERROR_ACCESS_DENIED = 5
 ERROR_ALREADY_EXISTS = 183
 
 
-def _claim_mutex(name: str) -> bool:
-    """True if no other copy holds the single-instance mutex. A copy running as administrator (autostart
-    task, desktop shortcut) owns a mutex that a normal copy (start.bat double-clicked) may not open:
-    CreateMutexW then fails with ERROR_ACCESS_DENIED instead of ERROR_ALREADY_EXISTS – another copy, too."""
-    global _mutex
+_mutex_foreign = False                 # 1.57.151: the name was held by a program without administrator rights
+WIN_ADMINS_SID, WIN_SYSTEM_SID = 26, 22    # WELL_KNOWN_SID_TYPE: BUILTIN\Administrators, LocalSystem
+
+
+def another_copy(error: int, elevated: bool, admin_held: bool) -> bool:
+    """Does CreateMutexW's ``error`` mean another copy runs? A copy running as administrator (autostart task,
+    desktop shortcut) owns a mutex that a normal copy (start.bat double-clicked) may not open: ERROR_ACCESS_DENIED
+    instead of ERROR_ALREADY_EXISTS – another copy, too. 1.57.151 (red-team round RT-03, reproduced): any program of
+    the user could create the name first, and the program started as administrator then never ran (nor could the
+    setup update it). A copy with administrator rights therefore yields only to a mutex an administrator owns
+    (``admin_held``) – a normal program cannot make itself that owner. Pure."""
+    if error not in (ERROR_ALREADY_EXISTS, ERROR_ACCESS_DENIED):
+        return False
+    return admin_held or not elevated
+
+
+def _admin_owned(handle) -> bool:
+    """The kernel object's owner is the Administrators group or SYSTEM (what a process with administrator rights
+    creates); False when it cannot be read."""
+    import ctypes
+    from ctypes import wintypes
+    if not handle:
+        return False
+    adv = ctypes.WinDLL("advapi32", use_last_error=True)
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    adv.GetSecurityInfo.argtypes = [wintypes.HANDLE, ctypes.c_int, wintypes.DWORD, ctypes.POINTER(ctypes.c_void_p),
+                                    ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]
+    adv.GetSecurityInfo.restype = wintypes.DWORD
+    adv.IsWellKnownSid.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    adv.IsWellKnownSid.restype = wintypes.BOOL
+    k32.LocalFree.argtypes = [ctypes.c_void_p]
+    owner, sd = ctypes.c_void_p(), ctypes.c_void_p()
+    # SE_KERNEL_OBJECT = 6, OWNER_SECURITY_INFORMATION = 1
+    if adv.GetSecurityInfo(handle, 6, 1, ctypes.byref(owner), None, None, None, ctypes.byref(sd)) != 0:
+        return False
+    try:
+        return bool(owner.value and (adv.IsWellKnownSid(owner, WIN_ADMINS_SID) or
+                                     adv.IsWellKnownSid(owner, WIN_SYSTEM_SID)))
+    finally:
+        k32.LocalFree(sd)
+
+
+def _claim_mutex(name: str, elevated=None) -> bool:
+    """True if no other copy holds the single-instance mutex (``another_copy``). ``elevated`` for tests; None =
+    this process."""
+    global _mutex, _mutex_foreign
     import ctypes
     from ctypes import wintypes
     k32 = ctypes.WinDLL("kernel32", use_last_error=True)
     k32.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
     k32.CreateMutexW.restype = wintypes.HANDLE
     _mutex = k32.CreateMutexW(None, False, name)
-    return ctypes.get_last_error() not in (ERROR_ALREADY_EXISTS, ERROR_ACCESS_DENIED)
+    error = ctypes.get_last_error()
+    if error not in (ERROR_ALREADY_EXISTS, ERROR_ACCESS_DENIED):
+        return True
+    if elevated is None:
+        from .launch import elevated as is_elevated
+        elevated = is_elevated()
+    if another_copy(error, elevated, _admin_owned(_mutex) if elevated else False):
+        return False
+    _mutex_foreign = True                 # said in the log once it is open (main)
+    return True
 
 
 def _message(text: str, error: bool = False):
@@ -443,6 +493,9 @@ def main():
         if taken:
             i18n.init_from_settings(os.path.join(data, "settings.json"))     # the taken-over language
     _setup_logging(data)
+    if _mutex_foreign:
+        logging.getLogger("fogscout").warning(
+            "Der Name der laufenden Kopie war von einem Programm ohne Administratorrechte belegt – übergangen")
     if taken:
         logging.getLogger("fogscout").info("Aus der start.bat-Installation übernommen: %s", ", ".join(taken))
     if dropped:

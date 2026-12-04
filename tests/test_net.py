@@ -41,3 +41,54 @@ def test_every_web_client_builds_its_opener_from_net(mod, monkeypatch):
 
 def test_the_updater_uses_it_too():
     assert any(isinstance(h, net.SafeRedirect) for h in relupdate._opener().handlers)
+
+
+# ---- 1.57.151 (red-team round RT-02): the update requests trust only the machine's root certificates ----
+
+def test_only_roots_of_the_machine_that_may_vouch_for_a_server_are_trusted():
+    """Python's view of ROOT holds the user's store too (measured: "MY" listed exactly the user's certificates) –
+    any program of the user may add a root there. Pure: what the machine's store holds, for a server."""
+    machine = {b"machine-all", b"machine-server", b"machine-mail"}
+    entries = [(b"machine-all", "x509_asn", True), (b"machine-server", "x509_asn", {net.SERVER_AUTH, "1.2.3"}),
+               (b"machine-mail", "x509_asn", {"1.3.6.1.5.5.7.3.4"}),        # not for servers
+               (b"user-only", "x509_asn", True),                           # the planted root
+               (b"machine-all", "pkcs_7_asn", True)]                       # no certificate
+    assert net.trusted_roots(entries, machine) == [b"machine-all", b"machine-server"]
+    assert net.trusted_roots(entries, set()) == []
+
+
+def test_the_updater_asks_with_the_machines_trust(monkeypatch):
+    seen = []
+    monkeypatch.setattr(net, "opener", lambda machine_trust=False: seen.append(machine_trust) or "opener")
+    assert relupdate._opener() == "opener" and seen == [True]
+
+
+def test_without_a_root_of_the_machine_nothing_is_asked(monkeypatch):
+    """Rather no update check than one that trusts more."""
+    import ssl
+    import sys
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(ssl, "enum_certificates", lambda store: [(b"user-only", "x509_asn", True)], raising=False)
+    monkeypatch.setattr(net, "machine_roots", lambda: {b"another"})
+    with pytest.raises(OSError):
+        net.opener(machine_trust=True)
+
+
+def test_elsewhere_the_default_trust_stays(monkeypatch):
+    import sys
+    monkeypatch.setattr(sys, "platform", "linux")
+    assert net.machine_context() is None
+    handlers = net.opener(machine_trust=True).handlers
+    assert any(isinstance(h, net.SafeRedirect) for h in handlers)
+
+
+@pytest.mark.skipif(__import__("sys").platform != "win32", reason="Windows' certificate store")
+def test_the_machines_store_gives_a_context_that_checks_chain_and_host():
+    import ssl
+    roots = net.machine_roots()
+    assert roots and all(isinstance(r, bytes) and r[:1] == b"\x30" for r in roots)       # DER sequences
+    ctx = net.machine_context()
+    assert ctx.check_hostname and ctx.verify_mode == ssl.CERT_REQUIRED
+    assert 0 < ctx.cert_store_stats()["x509"] <= len(roots)
+    https = [h for h in net.opener(machine_trust=True).handlers if isinstance(h, urllib.request.HTTPSHandler)]
+    assert https and https[0]._context.cert_store_stats() == ctx.cert_store_stats()

@@ -86,3 +86,10 @@ def test_every_picture_of_the_package_is_opened_through_the_list():
     assert not bad, bad
     src = open(os.path.join(pkg, "pictures.py"), encoding="utf-8").read()
     assert "Image.open(fp, formats=FORMATS)" in src
+
+
+def test_the_packaged_program_does_not_carry_the_eps_decoder():
+    """1.57.151: beside the list – the decoder that starts a program is left out of the .exe (Pillow skips a
+    decoder it cannot import)."""
+    spec = open(os.path.join(ROOT, "installer", "fogscout.spec"), encoding="utf-8").read()
+    assert 'excludes=["tkinter", "PIL.EpsImagePlugin"]' in spec

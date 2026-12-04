@@ -66,7 +66,10 @@ a = Analysis(
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
-    excludes=["tkinter"],
+    # 1.57.151 (red-team round RT-01): Pillow's EPS decoder starts a program named gswin64c found through PATH.
+    # pictures.open_picture never reaches it (formats=); left out so that it is not even there (Pillow imports
+    # its decoders in a try, a missing one is skipped)
+    excludes=["tkinter", "PIL.EpsImagePlugin"],
     noarchive=False,
 )
 # 1.35.1 (user: smaller setup, measured on the Windows wheels): files the program never uses, left out of the folder.
