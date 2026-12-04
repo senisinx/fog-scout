@@ -228,8 +228,11 @@ def test_a_copy_with_admin_rights_yields_only_to_a_mutex_an_administrator_owns()
     """1.57.151 (red-team round RT-03, reproduced): any program of the user created the name first and the program
     started as administrator never ran. The owner tells them apart: what a process with administrator rights
     creates belongs to the Administrators group, and a normal program cannot make itself that owner."""
+    import ctypes
     from fogscout import __main__ as m
-    from fogscout.launch import elevated
+
+    def elevated():                # the real answer: conftest makes launch.elevated() a plain user for every test
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
     for error in (m.ERROR_ALREADY_EXISTS, m.ERROR_ACCESS_DENIED):
         assert m.another_copy(error, elevated=False, admin_held=False)        # a normal copy: as before
         assert m.another_copy(error, elevated=True, admin_held=True)          # two copies with admin rights
