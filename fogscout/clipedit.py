@@ -26,6 +26,7 @@ from .encoders import Encoding
 from .i18n import _
 from .obsrec import (AUDIO_STREAM_RE, CLIPS_DIR as _CLIPS_DIR, NAME_CHARS, PART_EXT, PARTS_WRITING, audio_graph,
                      ffmpeg_exe, part_key)
+from .pictures import open_picture
 
 PREVIEW_H = 540                  # px: frames for the preview picture
 THUMB_H = 54                     # px: pictures of the timeline strip
@@ -401,7 +402,6 @@ def strip_cached(cache_dir, path: str, n: int, height: int = THUMB_SRC_H):
     never finds an old one)."""
     import base64
     import io
-    from PIL import Image
 
     def valid(d):
         return (isinstance(d, dict) and isinstance(d.get("thumbs"), list) and len(d["thumbs"]) == n
@@ -415,7 +415,7 @@ def strip_cached(cache_dir, path: str, n: int, height: int = THUMB_SRC_H):
     try:
         pics = {}
         for i, b64 in enumerate(data["thumbs"]):
-            img = Image.open(io.BytesIO(base64.b64decode(b64, validate=True)))
+            img = open_picture(io.BytesIO(base64.b64decode(b64, validate=True)))
             if img.format != "JPEG" or img.width > 4 * height * 4 or img.height > height * 2:
                 return None                                 # only what strip_keep writes: small JPEGs
             pics[i] = img.convert("RGB")

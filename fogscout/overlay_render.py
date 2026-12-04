@@ -18,6 +18,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from .mapimage import FONT as FIRA
 from .overlay import BACKDROP
 from .ticktime import during
+from .pictures import open_picture
 
 BORDER = (224, 176, 0, 255)
 
@@ -1293,7 +1294,7 @@ def _loadout_icon(path, side: int):
     pic = _LOADOUT_ICONS.get(key)
     if pic is None and path:
         try:
-            with Image.open(path) as im:
+            with open_picture(path) as im:
                 pic = im.convert("RGBA").resize((side, side), Image.LANCZOS)
         except OSError:
             pic = None

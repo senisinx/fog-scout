@@ -14,6 +14,7 @@ import threading
 import io
 import time
 from dataclasses import dataclass, field
+from .pictures import open_picture
 
 log = logging.getLogger(__name__)
 
@@ -81,8 +82,7 @@ def decode_cover(data: bytes):
     if not data or len(data) > MAX_COVER_BYTES:
         return None
     try:
-        from PIL import Image
-        img = Image.open(io.BytesIO(data))
+        img = open_picture(io.BytesIO(data))
         if max(img.size) > MAX_COVER_PX:                # 1.38.20 (audit): the header is read, the pixels not yet – a
             return None                                 # huge PNG from a web page's media session would cost 100s of MB
         img.draft("RGB", (COVER_PX, COVER_PX))          # JPEG: decode at a fraction of the size

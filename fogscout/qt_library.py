@@ -20,6 +20,7 @@ from . import clipedit, medialib, qt_icons, qt_theme
 from .i18n import _
 from .qt_common import guard_wheel
 from .qt_timeline import MIME
+from .pictures import open_picture
 
 ROW_H = 54
 THUMB_W, THUMB_H = 72, 40
@@ -162,7 +163,7 @@ class ThumbLoader:
                 target = self._file(key)
                 if target and os.path.isfile(target):
                     try:
-                        with Image.open(target) as im:
+                        with open_picture(target) as im:
                             img = im.convert("RGB")
                     except (OSError, ValueError):
                         img = None

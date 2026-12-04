@@ -18,6 +18,7 @@ from .qt_views import FactBox, Table, LogView, HotkeyButton, Chart, SwatchView, 
 from .qt_views import HeatmapView, Heatmap, MapBars, CountBars
 from .overview import CHART_DAYS
 from .qt_preview import PreviewView
+from .pictures import open_picture
 
 
 THUMB_H = 170                     # px (logical) of the map picture on the overview
@@ -1192,7 +1193,7 @@ def _file_icon(path: str) -> QIcon:
     icon = _FILE_ICONS.get(path)
     if icon is None:
         try:
-            with Image.open(path) as im:
+            with open_picture(path) as im:
                 im = im.convert("RGBA")
                 im.thumbnail((ICON_TILE - 4, ICON_TILE - 4), Image.LANCZOS)
             tile = Image.new("RGBA", (ICON_TILE, ICON_TILE), (0, 0, 0, 0))

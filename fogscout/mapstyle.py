@@ -27,6 +27,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageSequence
 
 from . import fsops, thumbs
 from .mapimage import FONT, title_split
+from .pictures import open_picture
 
 log = logging.getLogger("fogscout")
 
@@ -422,7 +423,7 @@ def styled_path(path: str, cache_dir: str, make: bool = True, style: str = "dark
     if not make:
         return path
     try:
-        with Image.open(path) as im:
+        with open_picture(path) as im:
             if getattr(im, "is_animated", False):
                 frames = []
                 for fr in ImageSequence.Iterator(im):

@@ -12,6 +12,7 @@ import re
 import time
 
 from . import fsops
+from .pictures import open_picture
 
 DIR = "backup"
 KEEP = 14                                   # copies kept per file (the newest)
@@ -238,7 +239,7 @@ def _picture_ok(data: bytes) -> bool:
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
-            with Image.open(io.BytesIO(data)) as im:
+            with open_picture(io.BytesIO(data)) as im:
                 w, h = im.size
                 if w <= 0 or h <= 0 or w * h > MAX_PICTURE_PIXELS:
                     return False

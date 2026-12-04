@@ -14,6 +14,7 @@ import re
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+from .pictures import open_picture
 
 BACKGROUNDS = ((0x28, 0x2A, 0x42), (0x53, 0x57, 0x81))
 FUZZ = 0.10                 # colour distance (Euclidean RGB, 0..1) still counted as background
@@ -64,7 +65,7 @@ def convert(img: Image.Image, remove_bg: bool = True, height: int = HEIGHT, titl
 
 def is_animated(path: str) -> bool:
     try:
-        with Image.open(path) as im:
+        with open_picture(path) as im:
             return bool(getattr(im, "is_animated", False))
     except (OSError, Image.DecompressionBombError):     # 1.38.57 (security review): a huge picture is none either
         return False
@@ -93,13 +94,13 @@ def save(src: str, dest: str, remove_bg: bool = True, title: str = "") -> str:
         with open(src, "rb") as fh:
             data = fh.read()
         try:
-            with Image.open(io.BytesIO(data)) as im:                   # a GIF PIL cannot read is not taken
+            with open_picture(io.BytesIO(data)) as im:                   # a GIF PIL cannot read is not taken
                 im.verify()
         except Image.DecompressionBombError as e:
             raise ValueError(str(e)) from e
     else:
         try:
-            im = Image.open(src)
+            im = open_picture(src)
         except Image.DecompressionBombError as e:       # 1.38.57 (security review): the callers' normal error
             raise ValueError(str(e)) from e
         buf = io.BytesIO()

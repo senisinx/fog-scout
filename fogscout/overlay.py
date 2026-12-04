@@ -12,6 +12,7 @@ import threading
 from PIL import Image, ImageSequence
 
 from .mapimage import rotate_frames
+from .pictures import open_picture
 
 IS_WIN = sys.platform == "win32"
 BACKDROP = (18, 18, 20)         # behind half-transparent picture edges
@@ -109,7 +110,7 @@ def _decode(path: str, rotation: int):
     if os.path.getsize(path) > MAX_FILE_BYTES:
         raise OSError(f"picture file too big: {path}")
     try:
-        im = Image.open(path)
+        im = open_picture(path)
     except Image.DecompressionBombError as e:            # a broken picture to the callers (they catch OSError)
         raise OSError(str(e)) from e
     with im:
