@@ -49,8 +49,12 @@ def snapshot(data: dict) -> dict:
 
 
 def apply(data: dict, snap: dict) -> None:
-    """Put a layout back into the settings (only its own keys)."""
-    for k, v in (snap.get("overlay") or {}).items():
+    """Put a layout back into the settings (only its own keys). Audit (fuzzed): a stored layout that is no dict
+    (``layouts``/``own_presets`` come from settings.json) changes nothing instead of raising in the overlay tick."""
+    if not isinstance(snap, dict):
+        return
+    overlay = snap.get("overlay")
+    for k, v in (overlay if isinstance(overlay, dict) else {}).items():
         if k in OVERLAY_KEYS:
             data.setdefault("overlay", {})[k] = copy.deepcopy(v)
     for k in TOP_KEYS:

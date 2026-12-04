@@ -24,7 +24,8 @@ def get(notes, map_id) -> str:
 
 def put(notes, map_id, text) -> dict:
     """A new dict with the note of ``map_id`` set ("" removes it)."""
-    out = {str(k): str(v) for k, v in (notes or {}).items() if isinstance(notes, dict)}
+    # audit (fuzzed): the type check sat in the comprehension's filter, after .items() – a stored list raised
+    out = {str(k): str(v) for k, v in notes.items()} if isinstance(notes, dict) else {}
     text = clean(text)
     if text:
         out[str(map_id)] = text

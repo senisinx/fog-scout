@@ -151,7 +151,7 @@ def from_dict(d, duration: float = 0.0) -> tuple[EditState, dict] | None:
         extra = dict(extra)
         extra.setdefault("name", str(d.get("name") or ""))
         return state, extra
-    except (TypeError, ValueError, IndexError, AttributeError):
+    except (TypeError, ValueError, IndexError, AttributeError, KeyError):   # KeyError: a clip stored as a dict
         return None
 
 

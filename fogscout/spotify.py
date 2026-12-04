@@ -195,7 +195,8 @@ def parse_queue(data, wall: float | None = None) -> UpNext:
     """The API's answer -> UpNext (pure): tracks and episodes with a name, at most MAX_ITEMS."""
     data = data if isinstance(data, dict) else {}
     cur = _track(data.get("currently_playing")) or ("", "")
-    items = tuple(t for t in (_track(x) for x in (data.get("queue") or ())) if t)[:MAX_ITEMS]
+    coming = data.get("queue")                            # audit (fuzzed): a number here raised a TypeError
+    items = tuple(t for t in (_track(x) for x in (coming if isinstance(coming, list) else ())) if t)[:MAX_ITEMS]
     return UpNext(cur[0], cur[1], items, time.time() if wall is None else wall)
 
 

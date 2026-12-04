@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Giro di prove: impostazioni danneggiate non fermano più caricamento, layout o note 1.57.153** – Una voce danneggiata nella coda di YouTube, un layout salvato rotto o un elenco di note rotto nelle impostazioni non fermano più il caricamento, l'overlay o le note.
 - **Il tabellone 1v1 resta visibile 1.57.152** – Il tabellone 1v1 resta visibile finché il suo interruttore è attivo e DBD è in esecuzione – anche nella lobby, nei menu e dopo la partita.
 - **Sicurezza: gli aggiornamenti si fidano solo dei certificati del PC, l'avvio non si può bloccare 1.57.151** – Il controllo degli aggiornamenti accetta solo certificati installati da un amministratore, e un altro programma non può più impedire l'avvio di Fog Scout occupandone il nome.
 - **Sicurezza: le immagini si aprono solo come formati immagine 1.57.150** – Un file che ha solo il nome di un'immagine non può più far avviare un altro programma; mappe, screenshot e copertine funzionano come prima.
