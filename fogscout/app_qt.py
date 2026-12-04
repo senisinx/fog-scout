@@ -12,13 +12,13 @@ import os
 import time
 import traceback
 
-from PIL import Image
 
 from . import __version__, history, mapnotes, official, overview, tooltip
 from . import uimodel as ui
 from .capture import IS_WIN, foreground_root, is_game_window
 from .i18n import _
 from .mainloop import MainLoop
+from .pictures import open_picture
 
 log = logging.getLogger("fogscout")
 
@@ -786,7 +786,7 @@ class QtShell:
         pic = None
         if path:
             try:
-                with Image.open(path) as im:
+                with open_picture(path) as im:
                     im.seek(0)
                     pic = im.convert("RGBA")
                 title = self._map_title(m, shown)            # 1.50: the name on the picture in the UI language

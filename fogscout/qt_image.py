@@ -23,6 +23,7 @@ from .i18n import N_, _
 from .qt_clip import DRAW_TOOLS, SIZE_LABELS, PreviewView
 from .qt_common import Bridge, PlainLabel, guard_wheel
 from .qt_layouts import FlowRow
+from .pictures import open_picture
 
 CENSOR_LABELS = {"pixel": N_("Verpixelt"), "blur": N_("Verwischt"), "black": N_("Schwarz")}
 CROP_LABELS = {"none": N_("Kein Ausschnitt"), "free": N_("Frei"), "16:9": "16:9", "9:16": N_("9:16 (Hochformat)"),
@@ -69,7 +70,7 @@ class ImageWindow(QWidget):
         if qss:
             self.setStyleSheet(qss)
         try:
-            with Image.open(path) as im:
+            with open_picture(path) as im:
                 self.original = imageedit.converted(im, "RGB")   # 16-bit grey scaled, not clipped
         except (OSError, ValueError, Image.DecompressionBombError) as e:   # the last: > 2× MAX_IMAGE_PIXELS
             self.original = None

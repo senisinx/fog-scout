@@ -25,6 +25,7 @@ from PIL import Image
 
 from . import fsops
 from .imageedit import converted
+from .pictures import open_picture
 
 log = logging.getLogger("fogscout")
 
@@ -90,7 +91,7 @@ def thumbnail(path: str, box: tuple, cache_dir: str | None = None, by_content: b
     target = os.path.join(cache_dir, cache_name(path, box, by_content, bare)) if cache_dir else None
     if target and os.path.isfile(target):
         try:
-            with Image.open(target) as im:
+            with open_picture(target) as im:
                 pic = im.convert("RGBA")
             try:
                 os.utime(target)
@@ -99,7 +100,7 @@ def thumbnail(path: str, box: tuple, cache_dir: str | None = None, by_content: b
             return pic
         except (OSError, ValueError):
             pass                                      # unreadable cache file: made anew below
-    with Image.open(path) as im:
+    with open_picture(path) as im:
         im.seek(0)
         if im.format == "JPEG":                       # 1.12.2: screenshots – decoded at a reduced scale (draft)
             im.draft("RGB", (max(1, box[0]) * 2, max(1, box[1]) * 2))

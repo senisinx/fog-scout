@@ -13,6 +13,7 @@ from . import launch, mapimage as mi, tooltip
 from . import uimodel as ui
 from .i18n import _
 from .textnorm import fold_any, name_chars
+from .pictures import open_picture
 
 PREVIEW_H = 220
 
@@ -166,7 +167,7 @@ class PictureDialog:
         if not self.dlg.winfo_exists():
             return
         try:
-            with Image.open(path) as im:
+            with open_picture(path) as im:
                 im.load()
         except (OSError, Image.DecompressionBombError) as e:     # 1.38.57: a huge picture, the normal message
             self.msg.set(_("Das ist kein lesbares Bild: {error}", error=e))
@@ -190,7 +191,7 @@ class PictureDialog:
         if not self.src:
             return
         try:
-            with Image.open(self.src) as im:
+            with open_picture(self.src) as im:
                 im.load()
                 note = ""
                 if mi.is_animated(self.src):

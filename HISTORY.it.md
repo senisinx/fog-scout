@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Sicurezza: le immagini si aprono solo come formati immagine 1.57.150** – Un file che ha solo il nome di un'immagine non può più far avviare un altro programma; mappe, screenshot e copertine funzionano come prima.
 - **Giro di prove: meno falsi banner, primo avvio più rapido nell'editor 1.57.149** – I menu non vengono più annunciati come banner della mappa, il testo che non corrisponde a nessuna mappa resta fuori dal registro e la prima riproduzione nell'editor di clip parte circa due volte più in fretta.
 - **Parti audio nell'editor su un orologio preciso 1.57.148** – Durante la riproduzione nell'editor di clip, la parte audio successiva non parte più fino a un centesimo di secondo in anticipo.
 - **Risultato del killer dalla lista più preciso 1.57.147** – Da killer, un sopravvissuto la cui fuga la lista non mostrava più alla fine non viene più contato come uccisione.

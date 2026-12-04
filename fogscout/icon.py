@@ -17,6 +17,7 @@ import os
 import sys
 
 from PIL import Image, ImageDraw
+from .pictures import open_picture
 
 ICON_VERSION = 3
 FILE = f"fogscout-{ICON_VERSION}.ico"
@@ -30,7 +31,7 @@ _CACHE: dict[int, Image.Image] = {}
 
 def _picture(n: int) -> Image.Image:
     if n not in _CACHE:
-        with Image.open(os.path.join(ASSETS, f"icon-{n}.png")) as img:
+        with open_picture(os.path.join(ASSETS, f"icon-{n}.png")) as img:
             _CACHE[n] = img.convert("RGBA")
     return _CACHE[n]
 

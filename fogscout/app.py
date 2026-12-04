@@ -51,6 +51,7 @@ from .app_loadouts import SAMPLE as LOADOUT_SAMPLE, LoadoutsCard, placed as load
 from .app_charts import ChartsCard, picture as charts_picture, samples as charts_samples
 from .app_timers import TimersCard, picture as timers_picture
 from .app_calc import CalcTab
+from .pictures import open_picture
 
 LANGS = [("en", "EN"), ("de", "DE"), ("fr", "FR"), ("es", "ES"), ("es-MX", "ES-MX"), ("it", "IT"),
          ("pl", "PL"), ("pt-BR", "PT"), ("tr", "TR"),
@@ -1685,9 +1686,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
         return pic
 
     def _preview_load(self, path, token, title=""):
-        from PIL import Image
         try:
-            with Image.open(path) as im:
+            with open_picture(path) as im:
                 im.seek(0)
                 pic = im.convert("RGBA")
             if title:

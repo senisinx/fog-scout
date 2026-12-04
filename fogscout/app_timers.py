@@ -21,6 +21,7 @@ from . import uimodel as ui
 from .appconst import TIMER_SPOTS
 from .capture import IS_WIN
 from .i18n import _
+from .pictures import open_picture
 
 log = logging.getLogger("fogscout")
 
@@ -42,7 +43,7 @@ def _icon(name: str, size: int):
     """A timer's symbol (timers.ICONS, fogscout/perkicons) at ``size`` px, or None."""
     from PIL import Image
     try:
-        with Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "perkicons", name)) as im:
+        with open_picture(os.path.join(os.path.dirname(os.path.abspath(__file__)), "perkicons", name)) as im:
             return im.convert("RGBA").resize((size, size), Image.LANCZOS)
     except (OSError, ValueError):
         return None

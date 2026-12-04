@@ -20,6 +20,7 @@ import os
 import numpy as np
 
 from .scoreevents import CATEGORIES
+from .pictures import open_picture
 
 FOLDER = os.path.join("cache", "score_icons")
 SIZE = 96                  # side of a stored icon (scoreevents.ICON_PIC)
@@ -90,7 +91,6 @@ def save(data_dir: str, category: str, mask):
 
 def load(data_dir: str) -> dict:
     """{category: PIL "L" picture} of the icons learned so far – only our own names, sizes and plain files."""
-    from PIL import Image
     from . import fsops
     out = {}
     if fsops.linked_root(os.path.join(data_dir, FOLDER), 2):         # CR-1: never read through a swapped folder
@@ -100,7 +100,7 @@ def load(data_dir: str) -> dict:
         try:
             if os.path.islink(p) or not os.path.isfile(p) or os.path.getsize(p) > MAX_BYTES:
                 continue
-            with Image.open(p) as im:
+            with open_picture(p) as im:
                 if im.format != "PNG" or im.size != (SIZE, SIZE):
                     continue
                 out[c] = im.convert("L").copy()

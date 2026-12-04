@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Security: pictures open only as picture formats 1.57.150** – A file that only carries a picture's name can no longer make the program start another program; maps, screenshots and covers work as before.
 - **Test round: fewer false banners, quicker first play in the editor 1.57.149** – Menus are no longer announced as a map banner, text that fits no map stays out of the log, and the first press on play in the clip editor starts about twice as fast.
 - **Sound pieces in the editor on an exact clock 1.57.148** – When playing in the clip editor, the next piece of sound no longer starts up to a hundredth of a second early.
 - **Killer result from the list more exact 1.57.147** – As killer, a survivor whose escape the list no longer showed at the end is no longer counted as a kill.
