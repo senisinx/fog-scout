@@ -408,7 +408,9 @@ HUD_STATES = ("healthy", "injured", "downed", "carried", "hooked", "dead", "esca
 
 
 def _hud(v) -> dict | None:
-    """1.57.134: the stored end of the survivor list – counts 0..4, a known state or None for row 0; else None."""
+    """1.57.134: the stored end of the survivor list – counts 0..4, a known state or None for row 0; else None.
+    1.57.147: optionally ``rows`` = the last state of each of the four rows (a known state or None); a broken
+    ``rows`` is dropped, the rest stays."""
     if not isinstance(v, dict):
         return None
     counts = {k: v.get(k) for k in ("dead", "escaped", "looks")}
@@ -416,7 +418,11 @@ def _hud(v) -> dict | None:
         return None
     if counts["dead"] + counts["escaped"] > 4 or v.get("own") not in HUD_STATES + (None,):
         return None
-    return {**counts, "own": v.get("own")}
+    out = {**counts, "own": v.get("own")}
+    rows = v.get("rows")
+    if isinstance(rows, list) and len(rows) == 4 and all(s in HUD_STATES + (None,) for s in rows):
+        out["rows"] = list(rows)
+    return out
 
 
 VERDICTS = ("W", "L")         # 1.57.118: Round.verdict
