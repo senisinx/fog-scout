@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Boons in the loadouts, streaks in the statistics 1.57.154** – Boons such as Aurora's Boon: Steadfast are recognised in the loadouts, and the statistics show the longest and the current win and escape streak – per killer too.
 - **Test round: damaged settings no longer stop the upload, layout or notes 1.57.153** – A damaged entry in the YouTube queue, a broken stored layout or a broken list of notes in the settings no longer stops the upload, the overlay or the notes.
 - **1v1 scoreboard stays on screen 1.57.152** – The 1v1 scoreboard stays visible as long as its switch is on and DBD is running – in the lobby, in menus and after the round too.
 - **Security: updates trust only the PC's certificates, the start cannot be blocked 1.57.151** – The update check accepts only certificates an administrator installed, and another program can no longer keep Fog Scout from starting by taking its name.

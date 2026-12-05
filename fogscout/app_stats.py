@@ -351,6 +351,7 @@ class StatsTab:
         box_k = self._stats_page(_("Killer"), "foes", "_stats_part_killers")
         self.stats_kill = self._stats_tree(box_k, (("killer", _("Killer"), 130, "w"), ("n", _("Runden"), 60, "e"),
                                                    ("kills", _("Ø Kills"), 60, "e"), ("four", _("4K"), 40, "e"),
+                                                   ("best", _("Beste Serie"), 80, "e"), ("cur", _("Aktuelle Serie"), 90, "e"),
                                                    ("avg", _("Ø Dauer"), 65, "e"), ("map", _("Häufigste Map"), 150, "w")),
                                            5, select=True)
         self.stats_kill.bind("<<TreeviewSelect>>", lambda e: self._stats_alias_buttons())
@@ -672,6 +673,7 @@ class StatsTab:
                                            "Survivor-Matches, die beide Werte kennen."),
                            style="Dim.TLabel", wraplength=520)).pack(anchor="w", pady=(4, 0))
         self._stats_sort = ("n", True)
+        self._kill_sort = ("n", True)               # 1.57.154: the part "Killer" sorts by a click on a heading too
         for gkey, label in STATS_GROUPS:              # 1.57.99: one row per group, a button per part
             row = ui.Frame(self._stats_more_box)
             row.pack(fill="x", pady=(4, 0))
@@ -876,6 +878,11 @@ class StatsTab:
         return t
 
     def _stats_sort_by(self, tree, key):
+        if tree is self.stats_kill:
+            col, desc = self._kill_sort
+            self._kill_sort = (key, not desc if col == key else key not in ("killer", "map"))
+            self._stats_render()
+            return
         if tree is not self.stats_maps:
             return
         col, desc = self._stats_sort
@@ -1160,13 +1167,32 @@ class StatsTab:
         t = self.stats_kill
         keep = t.selection()          # 1.55.3 (audit S-2): read before the rows go – the note being typed stayed
         t.delete(*t.get_children())
+        runs = records.killer_streaks(rounds, c.off)            # 1.57.154: wins (3K+) in a row with each killer
+        rows = []
         for name, n, avg, top in history.per_killer(rounds):
             ks = res.get(name, {}).get("kills") or []
-            t.insert("", "end", iid=name, values=(killer_label(name), n, f"{sum(ks) / len(ks):.2f}" if ks else "–",
-                                                  ks.count(4) if ks else "–", fmt_duration(avg), top))
+            s = runs.get(name)
+            rows.append((name, killer_label(name), n, sum(ks) / len(ks) if ks else None, ks.count(4) if ks else None,
+                         s.best if s and s.rounds else None, s.current if s and s.rounds else None, avg, top))
+        rows = self._kill_rows_sorted(rows)
+        for name, label, n, kills, four, best, cur, avg, top in rows:
+            t.insert("", "end", iid=name, values=(label, n, f"{kills:.2f}" if kills is not None else "–",
+                                                  four if four is not None else "–",
+                                                  best if best is not None else "–", cur if cur is not None else "–",
+                                                  fmt_duration(avg), top))
         if keep and t.exists(keep[0]):
             t.selection_set(keep[0])
         self._stats_alias_buttons()
+
+    def _kill_rows_sorted(self, rows: list) -> list:
+        """1.57.154: the rows of the part "Killer" ([(id, name, rounds, Ø kills, 4K, best, current, Ø s, map)]) in
+        the order of the heading clicked last (``_kill_sort``) – a value not known ("–") always last."""
+        col, desc = getattr(self, "_kill_sort", ("n", True))
+        idx = {"killer": 1, "n": 2, "kills": 3, "four": 4, "best": 5, "cur": 6, "avg": 7, "map": 8}.get(col, 2)
+        if idx in (1, 8):
+            return sorted(rows, key=lambda r: str(r[idx]).lower(), reverse=desc)
+        known = sorted((r for r in rows if r[idx] is not None), key=lambda r: r[idx], reverse=desc)
+        return known + [r for r in rows if r[idx] is None]
 
     def _stats_part_bp(self, c):
         """1.6.3: bloodpoints per round and per hour – all, by role, by killer (filters apply)."""

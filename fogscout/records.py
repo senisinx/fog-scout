@@ -386,9 +386,28 @@ def streak_text(rounds, off: dict, role: str, killer: str = "", killer_name=None
 
 def killer_bests(rounds, off: dict) -> list:
     """[(killer, best streak, current)] of every killer with a result, longest best first – the records page."""
-    out = []
-    for k in sorted({r.killer for r in rounds if r.role == "killer" and r.killer}):
-        s = role_streak(rounds, off, "killer", k)
-        if s.rounds:
-            out.append((k, s.best, s.current))
+    out = [(k, s.best, s.current) for k, s in killer_streaks(rounds, off).items() if s.rounds]
     return sorted(out, key=lambda x: (-x[1], -x[2], x[0]))
+
+
+def killer_streaks(rounds, off: dict) -> dict:
+    """1.57.154 (user: "bei jedem Killer wie weit man gekommen ist mit dem Streak"): {killer: Streak} of the rounds
+    played as each killer (wins = WIN_KILLS kills or more, ``result``) – the columns of the statistics' part
+    "Killer"; a killer without a round with a result has a Streak of no rounds."""
+    return {k: role_streak(rounds, off, "killer", k)
+            for k in sorted({r.killer for r in rounds if r.role == "killer" and r.killer})}
+
+
+def selection_tiles(rounds, off: dict) -> list:
+    """1.57.154 (user: "Streak feld einfügen im dashboard … nach Killer sortieren und sehen was die längste Streak
+    war", "auch für Survivor Escapes"): the tiles "Sieg-Serie (Killer)" and "Entkommen-Serie" of the overview – the
+    rounds the filters selected (a killer filter: that killer's streak; custom games never, as in the part "Killer"),
+    each round's win from ``result`` as the overlay's streak line counts it; a role without a round with a result gets
+    no tile. A click marks the rounds of the best streak."""
+    out = []
+    for role, title in (("killer", _("Sieg-Serie (Killer)")), ("survivor", _("Entkommen-Serie"))):
+        items = [(r.t, result(r, off.get(id(r)))) for r in rounds if r.role == role and not r.custom]
+        s = streak(items)
+        if s.rounds:
+            out.append(_streak_tile(title, s, "", items))
+    return out

@@ -6911,4 +6911,8 @@ T = {
         "タイムラインに表示し、N / Shift+N で移動するゲームイベントの種類。",
     "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
         "タイムライン：■ フック · ○ 救助 · ● ダウン · ◆ 被弾 · ✕ 死亡/脱出 · │ チェイス終了 – マウスを重ねると詳細",
+    "Beste Serie":
+        "最長連勝",
+    "Aktuelle Serie":
+        "現在の連勝",
 }

@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Boon nei loadout, serie nelle statistiche 1.57.154** – I boon come Boon: Steadfast di Aurora vengono riconosciuti nei loadout, e le statistiche mostrano la serie di vittorie e di fughe più lunga e quella attuale – anche per killer.
 - **Giro di prove: impostazioni danneggiate non fermano più caricamento, layout o note 1.57.153** – Una voce danneggiata nella coda di YouTube, un layout salvato rotto o un elenco di note rotto nelle impostazioni non fermano più il caricamento, l'overlay o le note.
 - **Il tabellone 1v1 resta visibile 1.57.152** – Il tabellone 1v1 resta visibile finché il suo interruttore è attivo e DBD è in esecuzione – anche nella lobby, nei menu e dopo la partita.
 - **Sicurezza: gli aggiornamenti si fidano solo dei certificati del PC, l'avvio non si può bloccare 1.57.151** – Il controllo degli aggiornamenti accetta solo certificati installati da un amministratore, e un altro programma non può più impedire l'avvio di Fog Scout occupandone il nome.

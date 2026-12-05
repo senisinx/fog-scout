@@ -46,6 +46,9 @@ Test pictures (tests/data/loadouts, every player name painted over):
 - ``real_menu_escape_cake.webp``: the worker's menu look of the user's survivor match of 1.57.42 (3440×1440, the
   middle 1536 px, lossless – a lossy copy reads differently) – own Renato with an Escape! Cake, unread from the
   coarse cuts. All player names painted over.
+- ``real_menu_boons.webp``: the worker's menu look of the user's survivor match of 1.57.151 (05.12., 3440×1440, the
+  middle 1536 px) – own Rebecca, Trevor with four boons (Circle of Healing, Exponential, Shadow Step and Aurora's
+  Steadfast), Feng, Sable; The Good Guy. All player names painted over.
 - ``menu_four_rows.png``: the four icon rows of the picture of the first request (another player's menu, other
   scale; names, pings and the killer's row painted over)."""
 import dataclasses
@@ -632,6 +635,30 @@ def test_deja_vu_is_told_from_the_other_eyes(reader):
     lara = [r for r in board.rows if r.perks[:3] == ("Balanced Landing", "Boon: Dark Theory", "Breakout")]
     assert lara and lara[0].perks[3] == "Déjà Vu"
     assert board.rows[0].own and board.rows[0].perks == ("Ace in the Hole", "Adrenaline", "Bardic Inspiration", None)
+
+
+def test_a_boons_thin_lines_are_read_with_a_second_softer_look():
+    """User (1.57.154): "in der aktuellen Runde wurde ein perk nicht erkannt" – "Das Perk von Aurora": Boon:
+    Steadfast is thin grey lines on the purple diamond; the usual threshold left only its stars (0.47). A slot left
+    unread is looked at once more with ``SOFT_LOW``; the other rows read as before."""
+    board = loadouts.Reader().read(_crop_frame("real_menu_boons.webp", True))
+    assert [r.perks for r in board.rows] == [
+        ("Red Herring", "Blast Mine", "Decisive Strike", "Dead Hard"),
+        ("Boon: Circle of Healing", "Boon: Exponential", "Boon: Shadow Step", "Boon: Steadfast"),
+        ("Decisive Strike", "Kindred", "Vigil", "Dramaturgy"),
+        ("Visionary", "Resurgence", "Iron Will", "Five Moves Ahead")]
+    assert board.rows[0].own and not any(r.own for r in board.rows[1:])
+    assert loadouts.SOFT_LOW < loadouts.GLYPH_LOW
+
+
+@pytest.mark.parametrize("name,perk", [("real_menu_two_empty.webp", "Iron Will"),
+                                       ("real_menu_claudettes.webp", "Empathy"),
+                                       ("real_menu_thalitas.webp", "Empathy")])
+def test_the_softer_look_reads_no_empty_slot(name, perk):
+    """1.57.154: the second look goes to every slot left unread – the own rows with a single perk keep their three
+    empty diamonds empty."""
+    board = loadouts.Reader().read(_crop_frame(name, True))
+    assert board.rows[0].own and board.rows[0].perks == (perk, None, None, None)
 
 
 def test_only_perks_get_the_second_look_where_drawings_differ():
