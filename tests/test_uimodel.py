@@ -1441,6 +1441,49 @@ def test_a_redraw_of_the_killer_table_keeps_the_marked_killer_and_the_note_being
         app.quit()
 
 
+def test_the_killer_table_shows_each_killers_streak_and_sorts_by_it(app_root):
+    """1.57.154 (user: "bei jedem Killer wie weit man gekommen ist mit dem Streak"): the part "Killer" has the best
+    and the current streak per killer (own verdicts here – no page data); a click on a heading sorts by it, a second
+    one turns the order, a killer without a result ("–") stays last."""
+    import json
+    from fogscout import history
+    from fogscout.app import App
+    t0 = time.time() - 30000
+    path = str(app_root / history.FILE)
+    for i, (killer, verdict) in enumerate((("The Nurse", "W"), ("The Nurse", "L"), ("The Nurse", "W"),
+                                           ("The Hag", "W"), ("The Hag", "W"), ("The Hag", "W"),
+                                           ("The Nurse", None), ("The Nurse", None), ("The Trapper", None))):
+        history.append(path, history.Round(t=t0 + i * 1000, seconds=600, map_id="coal-tower", map="Coal Tower",
+                                           role="killer", killer=killer, verdict=verdict))
+    (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True}), encoding="utf-8")
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    try:
+        app._stats_render()
+        app._stats_select("Killer")
+        app._stats_render_tab()
+        t = app.stats_kill
+        cols = list(t["columns"])
+        best, cur = cols.index("best"), cols.index("cur")
+        rows = {k: t.item(k, "values") for k in t.get_children()}
+        assert t.get_children() == ("The Nurse", "The Hag", "The Trapper")          # most rounds first
+        assert (str(rows["The Nurse"][best]), str(rows["The Nurse"][cur])) == ("1", "1")
+        assert (str(rows["The Hag"][best]), str(rows["The Hag"][cur])) == ("3", "3")
+        assert rows["The Trapper"][best] == "–"
+        app._stats_sort_by(t, "best")
+        app._stats_render_tab()
+        assert t.get_children() == ("The Hag", "The Nurse", "The Trapper")
+        app._stats_sort_by(t, "best")                                              # again: ascending
+        app._stats_render_tab()
+        assert t.get_children() == ("The Nurse", "The Hag", "The Trapper")
+        app._stats_render()
+        app._stats_select("Übersicht")
+        app._stats_render_tab()
+        tiles = {x.title: x for x in app.stats_dash.data.tiles}
+        assert tiles["Sieg-Serie (Killer)"].value == "4"            # no killer filter: W L W, then Hag's three
+    finally:
+        app.quit()
+
+
 def test_the_statistics_tabs_keep_their_meaning_when_moved(app_root):
     """1.7.6: a moved sub-tab of the statistics still selects its own model tab (the model index travels with the
     widget), the order is saved as a setting and restored on apply, "Anordnung zurücksetzen" clears it."""

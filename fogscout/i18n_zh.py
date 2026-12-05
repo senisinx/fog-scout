@@ -6911,4 +6911,8 @@ T = {
         "时间轴显示哪些游戏事件，以及 N / Shift+N 跳转到哪些。",
     "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
         "时间轴：■ 挂钩 · ○ 被救下 · ● 倒地 · ◆ 命中 · ✕ 死亡/逃脱 · │ 追逐结束——鼠标悬停查看更多",
+    "Beste Serie":
+        "最佳连胜",
+    "Aktuelle Serie":
+        "当前连胜",
 }

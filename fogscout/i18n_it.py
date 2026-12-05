@@ -6911,4 +6911,8 @@ T = {
         "Quali eventi di gioco mostra la timeline e su quali saltano N / Maiusc+N.",
     "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
         "Timeline: ■ uncino · ○ sganciato · ● a terra · ◆ colpito · ✕ morto/fuggito · │ fine chase – passa il mouse per i dettagli",
+    "Beste Serie":
+        "Serie migliore",
+    "Aktuelle Serie":
+        "Serie attuale",
 }

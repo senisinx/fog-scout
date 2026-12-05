@@ -220,6 +220,54 @@ def test_the_streak_of_a_killer_and_as_survivor_counts_official_and_own_results(
     assert tiles["Beste Serie mit einem Killer"].value == "2" and tiles["Beste Serie mit einem Killer"].sub.startswith("Nurse")
 
 
+def test_the_overview_shows_the_win_and_the_escape_streak_of_the_selection():
+    """1.57.154 (user: "Streak feld einfügen im dashboard … nach Killer sortieren und sehen was die längste Streak
+    war", "Streak soll es auch für Survivor Escapes geben"): the overview's tiles follow the filters – with a killer
+    filter they are that killer's streak; the escapes count as survivor; the own verdict fills in."""
+    from fogscout import dashboard
+    nurse = [Round(_t(6, 10) + i * 1800, 600, "a", "A", role="killer", killer="nurse") for i in range(5)]
+    hag = [Round(_t(7, 10) + i * 1800, 600, "a", "A", role="killer", killer="hag") for i in range(3)]
+    surv = [Round(_t(8, 10) + i * 1800, 600, "a", "A", role="survivor") for i in range(6)]
+    off = {}
+    for r, k in zip(nurse, (4, 3, 1, 3, 4)):
+        off[id(r)] = _killer_match(r.t, k)
+    for r in hag:
+        off[id(r)] = _killer_match(r.t, 4)                                     # three wins after Nurse's two
+    for r, e in zip(surv, (True, True, True, False, True, None)):
+        if e is not None:
+            off[id(r)] = _survivor_match(r.t, e)
+    surv[5].verdict = "W"                                                     # no page data: the own verdict
+    rounds = nurse + hag + surv
+    pairs = [(r, off[id(r)]) for r in rounds if id(r) in off]
+    tiles = {t.title: t for t in dashboard.tiles(rounds, pairs)}
+    win, esc = tiles["Sieg-Serie (Killer)"], tiles["Entkommen-Serie"]
+    assert (win.value, esc.value) == ("5", "3")                     # 3K, 4K (Nurse) then three 4K (Hag) in a row
+    assert win.sub.startswith("aktuell 5") and esc.sub.startswith("aktuell 2") and "6 Runden" in esc.sub
+    assert win.open == records.rounds_target([r.t for r in nurse[3:] + hag])
+    only = [(r, m) for r, m in pairs if r in nurse]                          # the filter "Killer: Nurse"
+    tiles = {t.title: t for t in dashboard.tiles(nurse, only)}
+    assert tiles["Sieg-Serie (Killer)"].value == "2" and "Entkommen-Serie" not in tiles
+    titles = [t.title for t in dashboard.tiles(rounds, pairs)]
+    assert titles.index("Sieg-Serie (Killer)") == titles.index("Entkommen") + 1
+    assert records.selection_tiles([Round(_t(6), 600, "a", "A", role="killer", killer="nurse")], {}) == []
+    bots = Round(_t(9), 600, "a", "A", role="killer", killer="nurse", custom=True, verdict="W")
+    assert records.selection_tiles([bots], {}) == []                         # a custom game makes no streak
+
+
+def test_every_killer_has_its_own_streak_for_the_killer_table():
+    """1.57.154 (user: "bei jedem Killer wie weit man gekommen ist mit dem Streak"): best and current run of wins
+    (3K or more) per killer; a killer with no result has a streak of no rounds."""
+    rs = [Round(_t(6, 10) + i * 1800, 600, "a", "A", role="killer", killer="nurse") for i in range(4)]
+    rs += [Round(_t(7, 10), 600, "a", "A", role="killer", killer="hag"),
+           Round(_t(7, 11), 600, "a", "A", role="survivor", killer="hag")]
+    off = {id(r): _killer_match(r.t, k) for r, k in zip(rs, (4, 4, 0, 3))}
+    runs = records.killer_streaks(rs, off)
+    assert list(runs) == ["hag", "nurse"]
+    assert (runs["nurse"].best, runs["nurse"].current, runs["nurse"].rounds) == (2, 1, 4)
+    assert runs["hag"].rounds == 0
+    assert records.killer_bests(rs, off) == [("nurse", 2, 1)]
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="whole app on Linux only (CI); native parts: tests/test_windows.py")
 def test_the_app_counts_the_hotkeys_verdict_and_shows_the_killers_streak(tmp_path):
     """1.57.118: "Runde gewonnen" marks the last stored round; with overlay.show_streak the line under the timer

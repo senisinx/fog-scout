@@ -213,6 +213,8 @@ def tiles(rounds, pairs) -> list:
     if o["survivor"]:
         out.append(Tile(_("Entkommen"), f"{o['escaped']:.0%}", _("{n} Survivor-Runden", n=o["survivor"]),
                         frac=o["escaped"], open="tab:last:survivor"))
+    from . import records                                  # 1.57.154: streaks (records imports this module)
+    out += records.selection_tiles(rounds, {id(r): m for r, m in pairs})
     if s["count"]:
         out.append(Tile(_("Ø Rundendauer"), fmt_duration(s["avg"]), open="tab:last"))
     if ws["count"]:

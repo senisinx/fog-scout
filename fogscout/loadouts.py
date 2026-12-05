@@ -73,6 +73,15 @@ LOOSE_FLOOR, LOOSE_SUM, LOOSE_MARGIN = 0.62, 0.87, 0.04
 # pixels where the two differ most – counts when it fits CLOSE_FIT and beats each by CLOSE_LEAD (only a slot of a
 # found row whose best fit is at least CLOSE_FLOOR; user's menus: Déjà Vu beat Kindred/Obsession by 0.07–0.19)
 CLOSE_FLOOR, CLOSE_SPAN, CLOSE_MAX, CLOSE_PART, CLOSE_FIT, CLOSE_LEAD = 0.72, 0.06, 5, 0.1, 0.6, 0.08
+GLYPH_LOW = 0.35              # a slot's drawing: the pixels whose darkest colour is above this (of 1) …
+# 1.57.154 (user: "ein perk nicht erkannt" – Aurora's Boon: Steadfast on Trevor's row, beside three other boons): a
+# boon is thin grey lines on the purple diamond; above GLYPH_LOW only its stars were left, its frame was gone (the
+# wiki's picture keeps it) – Steadfast fitted 0.47, Circle of Healing 0.66 (read in half of the looks). A perk slot
+# left unread is looked at once more with the lower SOFT_LOW: Steadfast 0.66–0.70 (lead 0.22–0.24), Circle of
+# Healing 0.76. On all of the user's menus (tests/data/loadouts, nine looks of that match) this read 13 more slots,
+# every one right (two more Déjà Vu among them), and no empty slot; a lower threshold for every slot instead lost
+# Déjà Vu and Kindred on three menus
+SOFT_LOW = 0.15
 SQUARE = 0.80                 # item / add-on square: its side in perk pitches
 ITEM_AT = 2.19                # centre of the item right of the fourth perk, in perk pitches (user's menu)
 ADDONS_AT = (3.43, 4.33)      # … and of the two add-ons
@@ -354,16 +363,17 @@ class Templates:
         return best
 
 
-def _glyph(bgr: np.ndarray) -> np.ndarray:
-    """The white drawing of a cut-out slot as GLYPH × GLYPH floats: high where all three colours are high."""
+def _glyph(bgr: np.ndarray, floor: float = GLYPH_LOW) -> np.ndarray:
+    """The white drawing of a cut-out slot as GLYPH × GLYPH floats: high where all three colours are high (above
+    ``floor``; ``SOFT_LOW`` keeps a boon's thin grey lines)."""
     import cv2
     small = cv2.resize(bgr, (GLYPH, GLYPH), interpolation=cv2.INTER_AREA)
     low = np.minimum(np.minimum(small[..., 0], small[..., 1]), small[..., 2]).astype(np.float32) / 255
-    return np.clip((low - 0.35) / 0.5, 0, 1)
+    return np.clip((low - floor) / 0.5, 0, 1)
 
 
 def _cuts(frame, cx: float, cy: float, side: float, reach: int = 1, places: list | None = None,
-          step: float | None = None, sizes: bool = True) -> np.ndarray:
+          step: float | None = None, sizes: bool = True, floor: float = GLYPH_LOW) -> np.ndarray:
     """The drawings of the square around (cx, cy) with a few shifts and sizes (the found place is ± a pixel or
     two off; ``reach`` 2 for a place from the coarse diamond search, ± side/10) – n × GLYPH²."""
     h, w = frame.shape[:2]
@@ -377,23 +387,23 @@ def _cuts(frame, cx: float, cy: float, side: float, reach: int = 1, places: list
                 x1, y1 = int(round(x0 + s)), int(round(y0 + s))
                 if x0 < 0 or y0 < 0 or x1 > w or y1 > h or x1 - x0 < 8:
                     continue
-                out.append(_glyph(frame[y0:y1, x0:x1]).ravel())
+                out.append(_glyph(frame[y0:y1, x0:x1], floor).ravel())
                 if places is not None:
                     places.append((cx + dx, cy + dy))
     return np.array(out, dtype=np.float32) if out else np.zeros((0, GLYPH * GLYPH), np.float32)
 
 
-def _fine_cuts(templates, frame, cx: float, cy: float, side: float) -> np.ndarray:
+def _fine_cuts(templates, frame, cx: float, cy: float, side: float, floor: float = GLYPH_LOW) -> np.ndarray:
     """1.57.7 (user: Lara's Déjà Vu missing; the same menu, encoded a little differently, fitted 0.68 … 0.82 – the
     grid's place was a pixel off and the cuts' steps are side/20): the usual cuts plus finer ones (half the step,
     every size) around the one that fitted best."""
     places, at = [], []
-    coarse = _cuts(frame, cx, cy, side, places=places)
+    coarse = _cuts(frame, cx, cy, side, places=places, floor=floor)
     if not len(coarse):
         return coarse
     templates.best(coarse, at)
     fx, fy = places[at[0]] if at else (cx, cy)
-    fine = _cuts(frame, fx, fy, side, step=max(0.5, side / 40))
+    fine = _cuts(frame, fx, fy, side, step=max(0.5, side / 40), floor=floor)
     return np.vstack([coarse, fine]) if len(fine) else coarse
 
 
@@ -824,6 +834,8 @@ class Reader:
                 continue                                  # the killer's row
             reads = [self.perks.best(_fine_cuts(self.perks, frame, x0 + k * pitch, y, pitch * DIAMOND), loose=True)
                      for k in range(4)]
+            reads = [r if r[0] is not None else self._soft(frame, x0 + k * pitch, y, pitch * DIAMOND, r)
+                     for k, r in enumerate(reads)]
             last = x0 + 3 * pitch
             cx = last + ITEM_AT * pitch
             reads.append(self.items.best(_cuts(frame, cx, y, pitch * SQUARE, reach=2), loose=False,
@@ -853,6 +865,12 @@ class Reader:
         rows = self._lines(frame, rows, pitch, text, every=True)
         self.last = f"{len(rows)} Reihen, Raute {size:.0f} px"
         return Board(rows=tuple(rows), size=round(size, 1), pitch=round(pitch, 2)) if rows else None
+
+    def _soft(self, frame, cx: float, cy: float, side: float, read: tuple) -> tuple:
+        """1.57.154: a perk slot left unread, looked at once more with ``SOFT_LOW`` (a boon's thin grey lines) – that
+        read when it names a perk, else the first one."""
+        again = self.perks.best(_fine_cuts(self.perks, frame, cx, cy, side, SOFT_LOW), loose=True)
+        return again if again[0] is not None else read
 
     @staticmethod
     def _lines(frame, rows: list, pitch: float, text, every: bool = False) -> list:

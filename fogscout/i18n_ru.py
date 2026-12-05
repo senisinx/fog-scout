@@ -6911,4 +6911,8 @@ T = {
         "Какие игровые события показывает шкала времени и к каким переходят N / Shift+N.",
     "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
         "Шкала: ■ крюк · ○ снят с крюка · ● лежит · ◆ удар · ✕ мёртв/сбежал · │ конец погони – наведите мышь для деталей",
+    "Beste Serie":
+        "Лучшая серия",
+    "Aktuelle Serie":
+        "Текущая серия",
 }
