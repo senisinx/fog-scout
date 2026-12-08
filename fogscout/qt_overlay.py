@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QAbstractButton, QBoxLayout, QFrame, QGridLayout,
 
 from . import qt_icons, qt_theme
 from .i18n import N_, _
-from .qt_common import on_zoom, set_glyph
+from .qt_common import on_zoom
 
 # element -> its settings tab (appconst.ELEMENT_TABS; repeated here: the Qt side never imports the App's mixins)
 TABS = {"map": "ov.look", "text": "ov.info_f", "hud": "ov.sys", "today": "ov.today_f", "music": "ov.music_f",
@@ -496,27 +496,18 @@ class OverlayEditor(QWidget):
         # 1.57.87 (user picked the draft "Bühne"): place / size / opacity and the element's own settings side by
         # side under the preview (below each other in a narrow window)
         # 1.57.106 (user picked draft "D" – "zu viele Regler"): place, size and opacity first, the element's own
-        # settings below them behind "Mehr Einstellungen (n) ›" (shut until opened; "Allgemein" shows them open)
+        # settings below them – until 1.57.156 behind "Mehr Einstellungen (n) ›"; 1.57.157 (user: "bei den Loadouts-
+        # Einstellungen, also beim Overlay allgemein, bitte das Aufklappen entfernen"): always shown, no fold
         self.columns = QBoxLayout(QBoxLayout.TopToBottom)
         self.columns.setContentsMargins(0, 0, 0, 0)
         self.columns.setSpacing(10)
         self.columns.addWidget(self.element_box)
-        self.more_btn = QPushButton("")
-        self.more_btn.setObjectName("fold")              # like every fold: the search finds what is behind it
-        self.more_btn.setCursor(Qt.PointingHandCursor)
-        self.more_btn.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
-        self.more_btn.setToolTip(_("Die übrigen Einstellungen dieses Elements ein- oder ausklappen."))
-        self.more_btn.clicked.connect(self._toggle_more)
-        self._more_open = False
-        self.columns.addWidget(self.more_btn, 0, Qt.AlignLeft)
         self.own_box = QWidget()
         ob = QVBoxLayout(self.own_box)
         ob.setContentsMargins(0, 0, 0, 0)
         ob.setSpacing(6)
         page._items(inspector[cut:], ob, page_key)
         ob.addStretch()
-        self.own_box.setProperty("fold_body", True)
-        self.more_btn._dbdms_fold = self.own_box
         self.columns.addWidget(self.own_box, 1)
         cl2.addLayout(self.columns)
         cl2.addStretch()
@@ -542,36 +533,6 @@ class OverlayEditor(QWidget):
 
     def mode_for(self, width: int) -> str:
         return "stage" if width >= MEDIUM_FROM * qt_theme.current_zoom() else "narrow"
-
-    def _own_count(self) -> int:
-        """How many settings the open tab of the inspector holds (the number on "Mehr Einstellungen")."""
-        cur = self.tabs.currentWidget() if self.tabs is not None else None
-        if cur is None:
-            return 0
-        kinds = ("check", "combo", "slider", "radio", "entry", "button", "switch", "swatches", "hotkey")
-        return sum(1 for _k, (kind, w, _x) in self.page.controls.items()
-                   if kind in kinds and isinstance(w, QWidget) and cur.isAncestorOf(w))
-
-    def _show_more(self):
-        """The fold of the element's own settings: open for "Allgemein" (it has nothing else), else as chosen."""
-        general = self._current_frame() == GENERAL_TAB
-        self.more_btn.setVisible(not general)
-        n = self._own_count()
-        text = (_("Weniger Einstellungen") if self._more_open else
-                _("Mehr Einstellungen ({n})", n=n) if n else _("Mehr Einstellungen"))
-        if self.more_btn.text() != text:
-            self.more_btn.setText(text)
-        set_glyph(self.more_btn, "chevron_down" if self._more_open else "chevron_right")
-        show = general or self._more_open
-        if self.own_box.isHidden() == show:
-            self.own_box.setVisible(show)
-
-    def _toggle_more(self):
-        self._more_open = not self._more_open
-        self._show_more()
-
-    def more_open(self) -> bool:
-        return self._more_open and not self.own_box.isHidden()
 
     def arrange(self, width: int):
         """1.57.87 (user picked the draft "Bühne"): "stage" – the preview on top across the page, below it the row
@@ -622,7 +583,6 @@ class OverlayEditor(QWidget):
             self.element_box.setMaximumWidth(16777215)
             self.inspector.setMinimumHeight(420)
             self._narrow_canvas()
-        self._show_more()
 
     def _stage_canvas(self):
         """The stage: as tall as a 21:9 picture across the page – less where the settings below would not keep
@@ -720,7 +680,6 @@ class OverlayEditor(QWidget):
             self.subhead.setText(sub)
         if self.element_box.isHidden() != general:
             self.element_box.setVisible(not general)
-        self._show_more()
 
     def _current_frame(self):
         if self.tabs is None:

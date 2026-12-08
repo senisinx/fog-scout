@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Impostazioni dell'overlay senza menu a scomparsa 1.57.157** – Nella pagina Overlay le impostazioni di ogni elemento sono visibili subito; il pulsante «Altre impostazioni» per aprirle non c'è più.
 - **Loadout: uno sguardo sbagliato non rovina più ogni partita 1.57.156** – I loadout non restano più bloccati sulla propria riga e un solo compagno, o su perk spostati di uno o due posti, fino al riavvio: uno sguardo al menu di pausa in parte coperto non viene ricordato per i successivi.
 - **La propria scheda loadout non è mai letta come menu 1.57.155** – I loadout mostrano di nuovo tutti e quattro i perk, l'oggetto e l'offerta: Fog Scout non scambia più la propria scheda loadout per il menu di pausa.
 - **Boon nei loadout, serie nelle statistiche 1.57.154** – I boon come Boon: Steadfast di Aurora vengono riconosciuti nei loadout, e le statistiche mostrano la serie di vittorie e di fughe più lunga e quella attuale – anche per killer.

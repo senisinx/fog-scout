@@ -224,7 +224,7 @@ Seit 1.8.8 haben Auswahllisten und Häkchen einen eigenen Stil wie Knöpfe und F
 
 **Server: Regionen als Karten mit Ping-Balken** (seit 1.57.105): Die Serverregionen stehen jetzt als **eine Karte je Kontinent** (Europa, Amerika, Asien, Ozeanien) mit Haken für den ganzen Kontinent. Jede Region hat einen **Ping-Balken** in Grün, Gelb oder Rot, die schnellste ist mit **„schnellste“** markiert. Breit stehen zwei Karten nebeneinander, schmal untereinander.
 
-**Overlay: Liste links, weniger Regler** (seit 1.57.106): Im breiten Fenster stehen die Elemente (Karte, Infos, Systemwerte …) als **Liste links**, jedes mit Ein/Aus und Zustand; Vorschau und Einstellungen rechts daneben, die Vorschau ist dadurch grösser. Sichtbar sind nur **Platz, Grösse und Deckkraft**; alles Weitere eines Elements liegt hinter **„Mehr Einstellungen (n)“**. Die Suche findet diese Einstellungen weiterhin und klappt sie auf.
+**Overlay: Liste links, weniger Regler** (seit 1.57.106): Im breiten Fenster stehen die Elemente (Karte, Infos, Systemwerte …) als **Liste links**, jedes mit Ein/Aus und Zustand; Vorschau und Einstellungen rechts daneben, die Vorschau ist dadurch grösser. Oben stehen **Platz, Grösse und Deckkraft**, darunter alles Weitere eines Elements (bis 1.57.156 hinter „Mehr Einstellungen (n)“ – seit 1.57.157 ohne Aufklappen immer sichtbar).
 
 **Diagnose: was genau hängt** (seit 1.57.112): „Diagnose kopieren“ nennt jetzt die drei langsamsten Overlay-Takte seit dem Start mit ihren Teilzeiten, trennt die Bildaufnahme nach Größe und Quelle (Vollbild, Score, Teilbild; mss, WGC, WGC-Timeout) und zeigt bei Hängern auch den Seitenaufbau, das Warten auf die Statistik und die einzelnen Datei-Schritte der Serveranzeige. Es sind nur Zahlen, feste Namen und Uhrzeiten.
 

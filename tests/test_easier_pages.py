@@ -168,7 +168,7 @@ def test_quick_place_and_size_stand_side_by_side_in_a_wide_editor(qapp, keep):
         beside = ed.beside_for(ed.width())
         assert (ps.x() > pa.x() + a.width() - 1) == beside, (width, ed.width())
         assert (ps.y() >= pa.y() + a.height()) == (not beside), (width, ed.width())
-        tops[beside] = ed.more_btn.mapTo(ed.element_box.parentWidget(), ed.more_btn.rect().topLeft()).y()
+        tops[beside] = ed.own_box.mapTo(ed.element_box.parentWidget(), ed.own_box.rect().topLeft()).y()
     assert set(tops) == {True, False} and tops[True] < tops[False]
 
 

@@ -224,7 +224,7 @@ Since 1.8.8 choice boxes and tick boxes have their own style like buttons and fi
 
 **Server: regions as cards with ping bars** (since 1.57.105): the server regions are now **one card per continent** (Europe, America, Asia, Oceania) with a tick for the whole continent. Each region has a **ping bar** in green, yellow or red, the fastest is marked **“fastest”**. Wide, two cards stand side by side, narrow, below each other.
 
-**Overlay: list on the left, fewer controls** (since 1.57.106): in a wide window the elements (map, infos, system values …) stand as a **list on the left**, each with on/off and its state; preview and settings beside it, so the preview is bigger. Only **place, size and opacity** are shown; everything else of an element is behind **“More settings (n)”**. The search still finds those settings and opens them.
+**Overlay: list on the left, fewer controls** (since 1.57.106): in a wide window the elements (map, infos, system values …) stand as a **list on the left**, each with on/off and its state; preview and settings beside it, so the preview is bigger. **Place, size and opacity** come first, everything else of an element below them (until 1.57.156 behind “More settings (n)” – since 1.57.157 always shown, without a fold).
 
 **Diagnosis: what exactly hangs** (since 1.57.112): “Copy diagnosis” now names the three slowest overlay ticks since the start with their parts, tells the screen grabs apart by size and source (whole picture, score, part; mss, WGC, WGC timeout) and lists building a page, waiting for the statistics and the single file steps of the server display among the hangs. Only numbers, fixed names and times of day.
 
