@@ -63,6 +63,8 @@ PITCH = (1.05, 1.45)          # perk pitch / diamond size: the steps between two
 ROW_TOL = 0.3                 # perks on one row: heights within this share of their size
 GRID_TOL = 0.25               # a perk's place on the grid: within this share of a step
 ROW_GAP = 1.5                 # menu rows: at least this many steps apart (user's menu: 2.1)
+MENU_STEP = 2.1               # 1.57.156: … and that far apart (measured on every real menu in tests/data/loadouts, three UI
+MENU_STEP_TOL = 0.3           # sizes: 1.96–2.16 perk pitches) – a gap of a whole multiple of it has rows in between
 MIN_SCORE = 0.78              # a slot's best picture must fit at least this well …
 MIN_MARGIN = 0.05             # … and this much better than the second best
 # 1.57.5 (user: "Perks werden nicht alle sauber erkannt"): a slot of a found row may fit less well when it stands out
@@ -562,6 +564,13 @@ def _menu_rows(ys: list, pitch: float, height: int) -> list:
     if not gaps:
         return [(y, False) for y in ys]
     base = min(gaps)
+    # 1.57.156 (user: "Die Perks werden nicht mehr richtig erkannt" – from one look on only the own row and one
+    # teammate, every round until the restart): with only rows 1 and 3 found (2 and 4 on a window of ours a moment
+    # before) the smallest gap was two steps – rows 2 and 4 lay on no grid row, and ``Reader._again`` kept reading
+    # that grid. The smallest gap as a whole multiple of the menu's step is that many steps
+    n = round(base / (MENU_STEP * pitch)) if pitch > 0 else 1
+    if n >= 2 and abs(base / n / pitch - MENU_STEP) <= MENU_STEP_TOL:
+        base /= n
     step = float(np.median([g / max(1, round(g / base)) for g in gaps]))
     if step < ROW_GAP * pitch:
         return [(y, False) for y in ys]
@@ -766,8 +775,14 @@ class Reader:
             return None
         found_ys = [y for y, _line in kept]
         grid_rows = list(_menu_rows(found_ys, pitch, frame.shape[0]))
-        self._grid = (frame.shape[:2], x0, pitch, size, tuple(y for y, _i in grid_rows), tuple(found_ys))
-        return self._rows_on(frame, text, x0, pitch, size, grid_rows, found_ys)
+        board = self._rows_on(frame, text, x0, pitch, size, grid_rows, found_ys)
+        # 1.57.156: the grid is read again by the next looks (``_again``) – only one proven by the own gold row at
+        # its left. A look with the menu's left perk columns covered (a window of ours, blacked out) gave a grid one
+        # or two places too far right: no gold beside it, two perks a row, no item or offering – for every round
+        # until the restart. Such a look is still read, its grid not remembered
+        if board is not None and any(r.own for r in board.rows):
+            self._grid = (frame.shape[:2], x0, pitch, size, tuple(y for y, _i in grid_rows), tuple(found_ys))
+        return board
 
     def _killer(self, frame, text, found) -> Board | None:
         """1.57.36: the killer's pause menu – four diamonds in a row on a red backdrop (the killer's own perks;
@@ -826,7 +841,7 @@ class Reader:
         """1.57.33 (user: "Loadout-Erkennung weiter optimieren"): DBD draws the menu at the same pixels every time –
         the grid of the last board read is read again directly (no diamond or perk search); a row counts as found
         (not inferred) where a perk diamond is coloured (``PERK_COLOUR``). None when that gives no board of two rows
-        with a clear perk – then the search as before."""
+        with a clear perk and the own row – then the search as before."""
         known = getattr(self, "_grid", None)
         if known is None or known[0] != frame.shape[:2]:
             return None
@@ -836,6 +851,8 @@ class Reader:
         board = self._rows_on(frame, text, x0, pitch, size, grid_rows, list(found_ys))
         if board is None or len(board.rows) < 2 or not any(r.sure and any(r.sure[:4]) for r in board.rows):
             return None
+        if not any(r.own for r in board.rows):        # 1.57.156: the own row not on it (covered, or another menu
+            return None                               # at these pixels) – searched anew, as in ``_read``
         return board
 
     def _rows_on(self, frame, text, x0: float, pitch: float, size: float, grid_rows, found_ys) -> Board | None:

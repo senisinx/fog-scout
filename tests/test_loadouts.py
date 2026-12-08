@@ -1730,3 +1730,77 @@ def test_our_own_loadout_card_is_never_read_as_the_menu():
         assert board is not None and len(board.rows) == 4 and board.size > 50
         assert [r.perks for r in board.rows[:3]] == want
         assert board.rows[0].item == "Ranger Med-Kit" and board.rows[2].offering == "Escape! Cake"
+
+
+def test_a_gap_of_two_steps_has_a_row_in_between():
+    """1.57.156: the menu's rows are ``MENU_STEP`` perk pitches apart (1.96–2.16 on every real menu here). With only
+    rows 1 and 3 found the smallest gap was taken for the step, and rows 2 and 4 lay on no grid row."""
+    rows = loadouts._menu_rows([340.0, 645.0], 72.7, 1440)             # the user's menu, rows 1 and 3
+    assert [round(y) for y, inferred in rows if not inferred] == [340, 645]
+    between = [y for y, inferred in rows if inferred]
+    assert any(abs(y - 492) < 5 for y in between) and any(abs(y - 797) < 5 for y in between)
+    card = loadouts._menu_rows([300.0, 555.0], 72.7, 1440)             # 3.5 pitches: no multiple of the step
+    assert not any(300 < y < 555 for y, _i in card)
+
+
+def _key(board):
+    return [(r.own, r.perks, r.item, r.addons, r.offering) for r in board.rows] if board else None
+
+
+@pytest.mark.parametrize("name", ["real_menu_twins.webp", "real_menu_escape_cake.webp"])
+def test_a_look_with_rows_covered_does_not_spoil_the_next_looks(name):
+    """1.57.156 (user: "Die Perks werden nicht mehr richtig erkannt" – log: 10–12 perks a round until 19:11, 2–4 in
+    every round from 19:24 on, a restart helped): one look with menu rows 2 and 4 on a window of ours (``avoid``)
+    found rows 1 and 3 only; the grid remembered for the next looks (``_again``) had rows two steps apart, so every
+    clean look after it read the own row and one teammate – in every round, the grid outlives it."""
+    frame = _crop_frame(name, True)
+    fresh = loadouts.Reader()
+    want = fresh.read(frame)
+    assert want is not None and len(want.rows) == 4 and want.rows[0].own
+    _shape, x0, pitch, _size, _ys, found = fresh._grid
+    boxes = [(int(x0 - 3 * pitch), int(found[k] - pitch), int(x0 + 9 * pitch), int(found[k] + pitch)) for k in (1, 3)]
+    reader = loadouts.Reader()
+    covered = reader.read(frame, avoid=boxes)
+    assert _key(covered) == [_key(want)[0], _key(want)[2]]              # that look: what was to be seen
+    for _ in range(2):                                                  # … the next ones: all four rows again
+        got = reader.read(frame)
+        assert got is not None and [r.own for r in got.rows] == [r.own for r in want.rows]
+        slots = [(a, b) for g, w in zip(_key(got), _key(want))
+                 for a, b in zip(g[1] + (g[2],) + g[3] + (g[4],), w[1] + (w[2],) + w[3] + (w[4],))]
+        assert all(a == b or a is None or b is None for a, b in slots)  # no slot read as something else …
+        assert sum(a != b for a, b in slots) <= 1                       # … a row a pixel off its place: one slot
+                                                                        # (Déjà Vu beside Kindred) read or not
+
+
+@pytest.mark.parametrize("columns", [1, 2])
+def test_a_look_with_the_left_perks_covered_leaves_no_grid_behind(columns):
+    """1.57.156: the menu's left perk columns under a window of ours (blacked out, ``avoid``) gave a grid that many
+    places too far right – no gold row beside it, the perks moved on, no item or offering – and ``_again`` read it in
+    every look after. A grid counts for the next looks only with the own gold row on it."""
+    frame = _crop_frame("real_menu_twins.webp", True)
+    fresh = loadouts.Reader()
+    want = fresh.read(frame)
+    _shape, x0, pitch, _size, _ys, found = fresh._grid
+    edge = int(x0 + (columns - 0.5) * pitch)
+    box = (int(x0 - 4 * pitch), int(found[0] - pitch), edge, int(found[-1] + pitch))
+    bad = frame.copy()
+    bad[box[1]:box[3], box[0]:box[2]] = 0
+    reader = loadouts.Reader()
+    reader.read(bad, avoid=[box])
+    assert getattr(reader, "_grid", None) is None                       # nothing remembered from that look
+    got = reader.read(frame)
+    assert _key(got) == _key(want) and "Raster wie zuvor" not in reader.last
+    assert _key(reader.read(frame)) == _key(want) and "Raster wie zuvor" in reader.last
+
+
+def test_a_remembered_grid_without_the_own_row_is_searched_anew():
+    """1.57.156: a grid from before (another menu at these pixels, the own row covered now) is not trusted for a board
+    without the own gold row – the search decides."""
+    frame = _crop_frame("real_menu_twins.webp", True)
+    reader = loadouts.Reader()
+    want = reader.read(frame)
+    shape, x0, pitch, size, ys, found = reader._grid
+    reader._grid = (shape, x0 + 2 * pitch, pitch, size, ys, found)       # as 1.57.155 remembered it
+    got = reader.read(frame)
+    assert _key(got) == _key(want) and "Raster wie zuvor" not in reader.last
+    assert reader._grid[1] == pytest.approx(x0, abs=2)

@@ -2331,7 +2331,7 @@ def test_the_overlay_editor_has_a_tool_bar_list_canvas_and_inspector_in_three_wi
     assert not ed.canvas.hasHeightForWidth()                           # fills its place – no 380-px cap
     # 1.57.87 (user picked the draft "Bühne"): narrow – the preview on top, the elements below it, the settings below
     # them. 1.57.106 (draft "D"): wide – the elements as a list on the left, the preview and the settings beside it;
-    # the element's own settings behind "Mehr Einstellungen (n)"
+    # the element's own settings below them (1.57.157: always shown – until then behind "Mehr Einstellungen (n)")
     for width, mode in ((1600, "stage"), (900, "stage"), (600, "narrow")):
         ed.arrange(width)
         assert ed.mode() == mode
@@ -2352,11 +2352,15 @@ def test_the_overlay_editor_has_a_tool_bar_list_canvas_and_inspector_in_three_wi
     assert ed.rail_view._cols == 4
     ed.arrange(1500)                                                   # wide: one row per element, a heading
     assert not ed.rail_view._compact and ed.rail_head.isVisible()
-    assert ed.own_box.isHidden() and ed.more_btn.text().startswith("Mehr Einstellungen")
-    ed.more_btn.click()
-    assert ed.more_open() and ed.more_btn.text() == "Weniger Einstellungen"
-    ed.more_btn.click()
-    assert not ed.more_open()
+    # 1.57.157 (user: "bei den Loadouts-Einstellungen, also beim Overlay allgemein, bitte das Aufklappen
+    # entfernen"): no fold – every element's own settings are shown at once
+    assert not hasattr(ed, "more_btn") and not ed.own_box.isHidden()
+    from PySide6.QtWidgets import QPushButton
+    assert all(getattr(b, "_dbdms_fold", None) is not ed.own_box for b in page.findChildren(QPushButton))
+    for name in ("ov.loadouts_f", "ov.look", "ov.info_f"):
+        ed.tabs.setCurrentWidget(page.controls[name][2])
+        qapp.processEvents()
+        assert not ed.own_box.isHidden() and page.controls[name][2].isVisibleTo(ed), name
     keys = qt_window.page_keys("overlay")
     assert {"ov.preview", "ov.undo", "ov.elements", "ov.anchors", "ov.focus_mode", "ov.master"} <= keys
     assert "ov.sel" not in keys                                          # the list replaced the choice
@@ -4427,9 +4431,10 @@ def test_the_region_cards_draw_a_coloured_ping_bar_and_mark_the_fastest(qapp):
 
 
 
-def test_a_search_hit_behind_more_settings_opens_the_fold(qapp, keep):
-    """1.57.106 (draft "D"): the element's own settings sit behind "Mehr Einstellungen" – the search still finds them
-    (also in the tab of another element) and going there opens the fold."""
+def test_a_search_hit_among_an_elements_own_settings_is_shown(qapp, keep):
+    """1.57.106 (draft "D"): the element's own settings sat behind "Mehr Einstellungen" – the search found them (also
+    in the tab of another element) and going there opened the fold. 1.57.157: no fold any more – the search still
+    finds them and going there shows the setting."""
     from fogscout import qt_window
     win = keep(qt_window.MainWindow(lambda a, arg=None: None))
     win.resize(1500, 900)
@@ -4440,8 +4445,7 @@ def test_a_search_hit_behind_more_settings_opens_the_fold(qapp, keep):
     win.show_page("overlay")
     win.update_search_index()
     ed = win.forms["overlay"].editor
-    assert not ed.more_open()
     hit = next(e for e in win._found if e.startswith("Eigene Grösse"))
     win.go_to_found(hit)
     qapp.processEvents()
-    assert ed.more_open()
+    assert win.forms["overlay"].controls["ov.map_size_reset"][1].isVisibleTo(ed)
