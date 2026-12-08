@@ -619,8 +619,15 @@ def _best_place(templates, frame, cx: float, cy: float, side: float):
     return name, score, lead, (allp[at[0]] if at else (fx, fy))
 
 
+def _inside(x: float, y: float, boxes) -> bool:
+    """(x, y) lies in one of ``boxes`` (x0, y0, x1, y1) – our own windows (``Reader.read``'s ``avoid``)."""
+    return any(x0 <= x < x1 and y0 <= y < y1 for x0, y0, x1, y1 in boxes)
+
+
 class Reader:
     """Reads the loadout board from a picture of the pause menu (BGR)."""
+
+    _avoid = ()                   # this look's boxes of our own windows (``read``)
 
     def __init__(self, names: dict | None = None, folder: str = ICONS):
         names = names or _names()
@@ -671,12 +678,17 @@ class Reader:
             x0, hits = left, hits + found
         return x0, hits
 
-    def read(self, frame, text=None) -> Board | None:
+    def read(self, frame, text=None, avoid=()) -> Board | None:
         """``text`` (1.57.29): reads a line of text from a picture (the worker's OCR) – only the rows whose portraits
         look alike get their line read (``Row.line``), to tell them apart in the HUD; None: no names at all.
+        ``avoid`` (1.57.155, user: "Wieso erkennt es die 2 perks nicht" – the loadout card, a picture look whose
+        tiles are the menu's own perks, was read as the menu once it lay in a look unblacked: its rows' perks two
+        places on, item and offering open, and the card showed that from then on): boxes (x0, y0, x1, y1) in the picture where
+        our own windows are or were a moment ago – no diamond, perk or row there counts.
         1.57.32 (user: "Weiter mit Optimierungen"; diagnosis: a look 625 ms on average, half of it trying 25 diamond
         sizes): the size of the last board read is tried first with its neighbours (``KNOWN_SPAN``) – DBD's UI size
         stays put; only when that gives no board of two rows are all sizes tried."""
+        self._avoid = tuple(avoid or ())
         board = self._again(frame, text)               # 1.57.33: the last grid, read directly
         if board is not None:
             self.last = f"{len(board.rows)} Reihen, Raute {board.size:.0f} px (Raster wie zuvor)"
@@ -694,7 +706,9 @@ class Reader:
         return board
 
     def _read(self, frame, text, only) -> Board | None:
-        found = [(s_, p_, n_) for s_, p_, n_ in _diamonds(frame, SIZE_TRIES, SIZE_MORE, only) if p_]
+        found = [(s_, p_, n_) for s_, p_, n_ in ((s_, [p for p in p_ if not _inside(*p, self._avoid)], n_)
+                                                 for s_, p_, n_ in _diamonds(frame, SIZE_TRIES, SIZE_MORE, only))
+                 if p_]
         if not found:
             self.last = "keine Rauten"
             return None
@@ -702,7 +716,7 @@ class Reader:
         for s_, p_, near in found:                        # 1.57.9: the size whose perks are found most often
             if not near and len(hits) >= ENOUGH_HITS:
                 break                                     # 1.57.15: further sizes only when the near ones found few
-            h_ = self._perk_hits(frame, s_, p_)
+            h_ = [h for h in self._perk_hits(frame, s_, p_) if not _inside(*h, self._avoid)]
             if len(h_) > len(hits):
                 size, peaks, hits = s_, p_, h_
         if len(hits) < 2:                                 # 1.57.36: the killer's menu has one row of (killer) perks
@@ -829,6 +843,8 @@ class Reader:
         for y, inferred in grid_rows:
             if len(rows) >= MAX_ROWS:
                 break
+            if any(_inside(x0 + k * pitch, y, self._avoid) for k in range(4)):
+                continue                                  # a row on our own window (the loadout card) is no menu
             back = _strip(frame, x0 - 1.2 * pitch, x0 - 0.7 * pitch, y, 0.25 * pitch)
             if _red(_strip(frame, x0 - 1.2 * pitch, x0 - 0.7 * pitch, y, 0.25 * pitch, colour=True)):
                 continue                                  # the killer's row

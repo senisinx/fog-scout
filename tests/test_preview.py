@@ -367,3 +367,29 @@ def test_opencv_loads_no_plugin_dll_from_the_path_or_the_environment(tmp_path):
     ours = [ln for ln in out.stdout.splitlines() if ln.startswith(("True ", "False "))]
     assert len(ours) == 1 and ours[0].split()[0] == "False", out.stdout
     assert "OPENCV_CORE_PLUGIN_PATH" not in ours[0] and "OPENCV_PARALLEL_BACKEND" not in ours[0]
+
+
+def test_a_window_moved_after_the_picture_is_blacked_out_where_it_was():
+    """1.57.155 (user: "Wieso erkennt es die 2 perks nicht"): the picture was taken, the loadout card moved before
+    it was blacked out, its old place stayed in the look and was read as the menu. Blacked out are the windows of the grab
+    (``grab_rects``) and of now; the loadout reader gets where any of them stood in the last ``RECENT_OWN_S``."""
+    import numpy as np
+    from fogscout.worker import RECENT_OWN_S, DetectionWorker
+    w = DetectionWorker.__new__(DetectionWorker)
+    w.overlay_rect = w.hud_rect = w.media_rect = w.today_rect = w.info_rect = w.toast_rect = None
+    w.guide_rects = ()
+    w.loadouts_rect = (100, 50, 40, 30)
+    w.grab_rects = w._own_rects()                       # the picture is taken …
+    w._note_recent(w.grab_rects, now=10.0)
+    w.loadouts_rect = (200, 50, 40, 30)                 # … the card moves before the look is blacked out
+    img = np.full((200, 300, 3), 200, np.uint8)
+    w._mask_screen(img, True, 0, 0)
+    assert img[50:80, 100:140].max() == 0 and img[50:80, 200:240].max() == 0
+    assert img[100:, :].min() == 200 and img[:, 150:190].min() == 200
+    w.recent_rects = None                               # (the look above noted them on the real clock)
+    w._note_recent([(100, 50, 40, 30)], now=10.0)
+    w.grab_rects, w.loadouts_rect = (), None            # the card gone: still avoided for a while
+    assert w._recent_boxes((200, 300), 0, 0, now=10.0 + RECENT_OWN_S - 0.1) == [(100, 50, 140, 80)]
+    assert w._recent_boxes((200, 300), 0, 0, now=10.0 + RECENT_OWN_S + 0.1) == []
+    w.loadouts_rect = (1050, 2010, 40, 20)              # screen pixels, picture at 1000/2000, clipped to it
+    assert w._recent_boxes((30, 70), 1000, 2000, now=20.0) == [(50, 10, 70, 30)]
