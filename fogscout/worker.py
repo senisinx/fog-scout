@@ -64,6 +64,10 @@ LOADOUT_MENU_MISSES = 3           # 1.57.14: after this many menu looks without 
 MENU_QUIT_HOLD_S = 1.5
 LOADOUT_MENU_SLOW = 2.0           # … one look every this many s only
 LOADOUT_SAME_ROUND_S = 90.0       # 1.57.14: a map shown again this soon after the round's start is the same round
+# 1.57.155 (user: "Wieso erkennt es die 2 perks nicht"): the loadout card read as the menu – a picture was taken,
+# the card moved before it was blacked out, its old place stayed in the look. Blacked out are now the windows of the grab and of
+# the moment after; the loadout reader also ignores where any of our windows stood in the last RECENT_OWN_S
+RECENT_OWN_S = 3.0
 LOADOUT_KEPT = 12                 # 1.57.11: debug pictures of menu / HUD looks kept (each)
 IN_MATCH_RATE = 1.0               # scans per second while a detected map is being played (banner only at the start)
 VBAR_STRIP_S = 1.0                # 1.8.65: without a map, a look at the bars above/below at most this often
@@ -243,6 +247,8 @@ class DetectionWorker(threading.Thread):
     duel_rect = None                 # 1.57.125: the 1v1 scoreboard on screen (the same)
     menu_open = False                # 1.57.2 (the same)
     fade_rects = ()                  # 1.55.6: windows still fading out (their *_rect is cleared already)
+    grab_rects = ()                  # our windows' rectangles when the last screen picture was taken (_own_rects)
+    recent_rects = None              # {rect: when last seen} – our windows of the last RECENT_OWN_S (_recent_boxes)
 
     def __init__(self, root_dir: str, settings, catalog, events: queue.Queue, simulate: str | None = None,
                  data_dir: str | None = None):
@@ -614,6 +620,8 @@ class DetectionWorker(threading.Thread):
                                 self.hidden_looks += 1
                                 return None
                         t0, c0 = time.perf_counter(), time.thread_time()
+                        self.grab_rects = self._own_rects()      # as they were when the picture was taken
+                        self._note_recent(self.grab_rects)
                         img = grabber.grab(*rect)
                         self._note_grab(box, fw, fh, "mss", t0, c0)
                         return img
@@ -949,7 +957,10 @@ class DetectionWorker(threading.Thread):
                                     loadout_reader = loadouts.Reader()
                                 with self.times.measure("loadouts"):
                                     # 1.57.29: names only for alike portraits, only in memory (never logged)
-                                    board = loadout_reader.read(look, text=lambda img: rec.text(rec.probs(img)))
+                                    board = loadout_reader.read(
+                                        look, text=lambda img: rec.text(rec.probs(img)),
+                                        avoid=(self._recent_boxes(look.shape, origin[0], origin[1])
+                                               if from_screen() else ()))
                                 self.loadout_info = f"{time.strftime('%H:%M:%S')} {loadout_reader.last}"
                                 menu_misses = 0 if board is not None else menu_misses + 1
                                 outcome = "gelesen" if board is not None else loadout_reader.last.split(", ")[-1]
@@ -1250,7 +1261,37 @@ class DetectionWorker(threading.Thread):
         return bool(self.overlay_rect or self.hud_rect or self.media_rect or self.today_rect or self.info_rect
                     or self.inputs_rect or self.loadouts_rect or self.charts_rect or self.timers_rect or self.duel_rect
                     or self.guide_rects
-                    or self.toast_rect or self.fade_rects)
+                    or self.toast_rect or self.fade_rects or self.grab_rects)
+
+    def _own_rects(self) -> tuple:
+        """Every own window's rectangle on screen (x, y, w, h) right now."""
+        return tuple(r for r in (self.overlay_rect, self.info_rect, self.hud_rect, self.media_rect, self.today_rect,
+                                 self.inputs_rect, self.loadouts_rect, self.charts_rect, self.timers_rect,
+                                 self.duel_rect, self.toast_rect, *self.guide_rects, *self.fade_rects) if r)
+
+    def _note_recent(self, rects, now: float | None = None) -> None:
+        """Remember where our windows stood (``recent_rects``), for ``RECENT_OWN_S``."""
+        now = time.monotonic() if now is None else now
+        if self.recent_rects is None:
+            self.recent_rects = {}
+        for r in rects:
+            self.recent_rects[tuple(int(v) for v in r)] = now
+        for r, t in list(self.recent_rects.items()):
+            if now - t > RECENT_OWN_S:
+                del self.recent_rects[r]
+
+    def _recent_boxes(self, shape, left, top, now: float | None = None) -> list:
+        """Our windows now and of the last ``RECENT_OWN_S`` as (x0, y0, x1, y1) in a picture of ``shape`` taken at
+        ``left``/``top`` – where the loadout reader must not find a menu (``loadouts.Reader.read``'s ``avoid``)."""
+        self._note_recent(self._own_rects() + tuple(self.grab_rects), now)
+        h, w = shape[:2]
+        out = []
+        for r in self.recent_rects:
+            x0, y0 = max(0, r[0] - left), max(0, r[1] - top)
+            x1, y1 = min(w, r[0] - left + r[2]), min(h, r[1] - top + r[3])
+            if x1 > x0 and y1 > y0:
+                out.append((x0, y0, x1, y1))
+        return out
 
     def _note_full_width(self, img, screen: bool, origin, tick):
         """1.57.61 (user's recordings: the waiting card lay on the lobby's menu column and on the scoreboard): does
@@ -1307,7 +1348,13 @@ class DetectionWorker(threading.Thread):
 
     def _mask_overlay(self, img, left, top):
         """Black out our own overlay in a screenshot (it is always on top and would
-        otherwise be read as part of the game picture)."""
+        otherwise be read as part of the game picture) – where the windows are now and where they were when the
+        picture was taken (``grab_rects``: one moved in between left its old place in the picture)."""
+        now = self._own_rects()
+        self._note_recent(now)
+        for r in self.grab_rects:
+            if r not in now:
+                self._black_out(img, r, left, top)
         for r in (self.hud_rect, self.media_rect, self.today_rect, self.inputs_rect, self.loadouts_rect, self.charts_rect,
                   self.timers_rect, self.duel_rect,
                   self.toast_rect, *self.guide_rects, *self.fade_rects):

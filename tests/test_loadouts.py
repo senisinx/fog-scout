@@ -49,6 +49,10 @@ Test pictures (tests/data/loadouts, every player name painted over):
 - ``real_menu_boons.webp``: the worker's menu look of the user's survivor match of 1.57.151 (05.12., 3440×1440, the
   middle 1536 px) – own Rebecca, Trevor with four boons (Circle of Healing, Exponential, Shadow Step and Aurora's
   Steadfast), Feng, Sable; The Good Guy. All player names painted over.
+- ``real_menu_own_card.webp``: the user's 2000×837 pause menu of a public match (1.57.155, 08.12.) – own Sienna,
+  Vee, Claire, Meg – with Fog Scout's own loadout card left of it (x 455–625, y 380–560) in a look, not blacked
+  out: the card's tiles are the menu's perks and won the reading – each row's first two perks two places on, item
+  and offering open. Player names and the Discord overlay painted over.
 - ``menu_four_rows.png``: the four icon rows of the picture of the first request (another player's menu, other
   scale; names, pings and the killer's row painted over)."""
 import dataclasses
@@ -1703,3 +1707,26 @@ def test_a_red_locker_in_the_match_is_no_killers_menu():
     frame = cv2.imread(os.path.join(DATA, "real_hud_red_locker.webp"))
     reader = loadouts.Reader()
     assert reader.read(frame) is None, reader.last
+
+
+OWN_CARD = tuple(int(v * 1.72) for v in (455, 380, 625, 560))    # the card's box in the 3440-px copy
+
+
+def test_our_own_loadout_card_is_never_read_as_the_menu():
+    """1.57.155 (user: "Wieso erkennt es die 2 perks nicht"): the loadout card, in a look unblacked, was read as the
+    menu (its rows: two perks, nothing else) and showed that from then on. Where our windows are or were (``avoid``) no
+    diamond, perk or row counts: the real menu is read – also when the card's grid was taken in a look before."""
+    frame = _load("real_menu_own_card.webp")
+    fooled = loadouts.Reader().read(frame)                          # what happened: the card won
+    assert fooled is not None and [r.perks[2:] for r in fooled.rows] == [(None, None)] * len(fooled.rows)
+    want = [("We're Gonna Live Forever", "Made for This", "Conviction", "Soul Guard"),
+            ("Resilience", "We're Gonna Live Forever", "Dead Hard", "Iron Will"),
+            ("Five Moves Ahead", "Wiretap", "Lithe", "Blast Mine")]
+    for first in (False, True):
+        reader = loadouts.Reader()
+        if first:
+            reader.read(frame)                                      # the card's grid remembered (``_again``)
+        board = reader.read(frame, avoid=[OWN_CARD])
+        assert board is not None and len(board.rows) == 4 and board.size > 50
+        assert [r.perks for r in board.rows[:3]] == want
+        assert board.rows[0].item == "Ranger Med-Kit" and board.rows[2].offering == "Escape! Cake"
