@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Loadouts: one bad look no longer spoils every round 1.57.156** – The loadouts no longer get stuck on the own row and a single teammate, or on perks shifted by a place or two, until the restart: a look at the pause menu that was partly covered is not remembered for the next ones.
 - **Own loadout card never read as the menu 1.57.155** – The loadouts show all four perks, the item and the offering again: Fog Scout no longer mistakes its own loadout card for the pause menu.
 - **Boons in the loadouts, streaks in the statistics 1.57.154** – Boons such as Aurora's Boon: Steadfast are recognised in the loadouts, and the statistics show the longest and the current win and escape streak – per killer too.
 - **Test round: damaged settings no longer stop the upload, layout or notes 1.57.153** – A damaged entry in the YouTube queue, a broken stored layout or a broken list of notes in the settings no longer stops the upload, the overlay or the notes.
