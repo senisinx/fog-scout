@@ -532,6 +532,7 @@ class SysInfo:
         key = dict((_(label), k) for k, label in PRESET_LABELS).get(self.preset_var.get(), "left")
         self._layout_mark()
         self._layout_apply(layoutmem.standard_layout(DEFAULTS) if key == layoutmem.STANDARD
+                           else layoutmem.resolution_layout(key, DEFAULTS) if key in layoutmem.RES_PRESETS
                            else layoutmem.PRESETS[key])
         self._log(_("Vorlage „{name}“ angewendet.", name=self.preset_var.get()), "Overlay")
 

@@ -99,6 +99,10 @@ TIPS = {
     "Position und Grösse je DBD-Fenstergrösse merken":
         "Merkt Position und Grösse aller Elemente getrennt für jede Grösse des DBD-Fensters (z. B. Vollbild "
         "3440×1440 und ein kleineres Fenster) und lädt sie automatisch, sobald DBD in dieser Grösse läuft.",
+    "Neue Auflösung: passende Vorlage nehmen":
+        "Läuft DBD zum ersten Mal in einer anderen Art von Fenster (16:9 statt Ultrawide, 1080p, 2K oder 4K), beginnt "
+        "diese Grösse mit der passenden Vorlage „Für …“ statt mit dem Layout der vorigen. Eine schon eingerichtete "
+        "Grösse wird nie überschrieben.",
     "Spielsprache selbst erkennen und anhaken":
         "Läuft DBD in einer Sprache, die hier nicht angehakt ist, und passt ein Map-Banner eindeutig zu einer Map "
         "in dieser Sprache, hakt Fog Scout sie selbst an – die Karte erscheint dann schon in derselben Runde. "

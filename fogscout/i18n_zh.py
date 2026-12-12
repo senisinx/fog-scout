@@ -6937,4 +6937,18 @@ T = {
         "独立的叠加层窗口已关闭，叠加层回到游戏旁边。",
     "Eigenes Fenster (alle Elemente)":
         "独立窗口（所有元素）",
+    'Für 1920×1080 (Full HD)':
+        '适用于 1920×1080（全高清）',
+    'Für 2560×1440 (2K)':
+        '适用于 2560×1440（2K）',
+    'Für 3440×1440 (Ultrawide)':
+        '适用于 3440×1440（超宽屏）',
+    'Für 3840×2160 (4K)':
+        '适用于 3840×2160（4K）',
+    'Neue Auflösung: passende Vorlage nehmen':
+        '新分辨率：使用匹配的预设',
+    'Läuft DBD zum ersten Mal in einer anderen Art von Fenster (16:9 statt Ultrawide, 1080p, 2K oder 4K), beginnt diese Grösse mit der passenden Vorlage „Für …“ statt mit dem Layout der vorigen. Eine schon eingerichtete Grösse wird nie überschrieben.':
+        '当 DBD 首次以另一类窗口运行（16:9 而非超宽屏、1080p、2K 或 4K）时，该尺寸会从匹配的预设“适用于 …”开始，而不是沿用之前尺寸的布局。已设置好的尺寸绝不会被覆盖。',
+    'DBD-Fenster {size}: Vorlage „{name}“ für diese Auflösung angewendet.':
+        'DBD 窗口 {size}：已应用此分辨率的预设“{name}”。',
 }

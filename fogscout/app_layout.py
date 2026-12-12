@@ -173,6 +173,8 @@ class LayoutMemory:
                 self._undo_btn_state()
                 self._log(_("DBD-Fenster {size}: Layout für diese Grösse geladen.", size=key.replace("x", "×")),
                           "Overlay")
+            elif self._layout_auto_preset(cur, key):
+                pass
             elif cur:
                 self._log(_("DBD-Fenster {size}: neue Grösse – Layout wird ab jetzt dafür gemerkt.",
                             size=key.replace("x", "×")), "Overlay")
@@ -183,6 +185,32 @@ class LayoutMemory:
             snap = layoutmem.snapshot(self.settings.data)
             if store.get(cur) != snap:
                 store[cur] = snap
+
+    def _layout_auto_preset(self, cur, key) -> bool:
+        """1.57.166 (user: "Resolution-Voreinstellungen … automatisch + Knopf"): a window size seen for the first
+        time took the layout in use – from 3440×1440 into a 1920×1080 window that is a layout made for black bars.
+        When the new size is another kind of window than the one before (``layoutmem.resolution_class``; or there
+        was none before and the layout is still the delivered one), it starts with that kind's preset instead. A size already set up is
+        never touched, nor one of the same kind (a window dragged a little bigger keeps what is in use)."""
+        from .appconst import PRESET_LABELS
+        from .config import DEFAULTS
+        if not self.settings.get("layout_auto_preset", True):
+            return False
+        kind = layoutmem.class_of_key(key)
+        if kind is None or (cur and layoutmem.class_of_key(cur) == kind):
+            return False
+        if not cur and layoutmem.snapshot(self.settings.data)["overlay"] != layoutmem.standard_layout(DEFAULTS)["overlay"]:
+            return False                              # no size yet, but the layout was already arranged by hand
+        self._layout_apply(layoutmem.resolution_layout(kind, DEFAULTS))
+        self._undo.clear()
+        self._undo_btn_state()
+        self._log(_("DBD-Fenster {size}: Vorlage „{name}“ für diese Auflösung angewendet.",
+                    size=key.replace("x", "×"), name=_(dict(PRESET_LABELS)[kind])), "Overlay")
+        return True
+
+    def _auto_preset_changed(self):
+        self.settings.set("layout_auto_preset", bool(self.auto_preset_var.get()))
+        self._save_soon()
 
     def _per_size_changed(self):
         self.settings.set("layout_per_size", bool(self.per_size_var.get()))

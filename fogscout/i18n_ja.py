@@ -6937,4 +6937,18 @@ T = {
         "オーバーレイの専用ウィンドウを閉じました。オーバーレイはゲーム側に戻ります。",
     "Eigenes Fenster (alle Elemente)":
         "専用ウィンドウ（すべての要素）",
+    'Für 1920×1080 (Full HD)':
+        '1920×1080（フルHD）向け',
+    'Für 2560×1440 (2K)':
+        '2560×1440（2K）向け',
+    'Für 3440×1440 (Ultrawide)':
+        '3440×1440（ウルトラワイド）向け',
+    'Für 3840×2160 (4K)':
+        '3840×2160（4K）向け',
+    'Neue Auflösung: passende Vorlage nehmen':
+        '新しい解像度：合うプリセットを使う',
+    'Läuft DBD zum ersten Mal in einer anderen Art von Fenster (16:9 statt Ultrawide, 1080p, 2K oder 4K), beginnt diese Grösse mit der passenden Vorlage „Für …“ statt mit dem Layout der vorigen. Eine schon eingerichtete Grösse wird nie überschrieben.':
+        'DBD が初めて別の種類のウィンドウ（ウルトラワイドではなく 16:9、1080p、2K、4K）で動くとき、そのサイズは前のサイズのレイアウトではなく、合うプリセット「… 向け」から始まります。すでに設定済みのサイズは決して上書きされません。',
+    'DBD-Fenster {size}: Vorlage „{name}“ für diese Auflösung angewendet.':
+        'DBD ウィンドウ {size}：この解像度のプリセット「{name}」を適用しました。',
 }

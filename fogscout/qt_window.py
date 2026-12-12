@@ -255,7 +255,7 @@ SPECS = {
                   ("hint", "ov.limits_hint"),
                   ("row", (("check", "ov.same_width"), ("button", "ov.merge_column"), ("stretch",))),   # 1.8.29
                   ("sub", N_("Verhalten")),
-                  ("check", "ov.fade"), ("check", "ov.per_size"), ("hint", "ov.per_size_hint"),
+                  ("check", "ov.fade"), ("check", "ov.per_size"), ("hint", "ov.per_size_hint"), ("check", "ov.auto_preset"),
                   ("sub", N_("Eigene Vorlagen")),                                                  # 1.57.42
                   ("row", (("label", "ov.own_preset.label"), ("entry", "ov.own_preset"),
                            ("button", "ov.own_preset_save"), ("button", "ov.own_preset_delete"), ("stretch",))),
