@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Loadouts: an item that stayed unread 1.57.165** – A teammate's item could stay empty although it was plain to see (a Will O' Wisp in a real match); an unread item is now looked at once more, more finely.
 - **Loadouts: the first perk of every row 1.57.164** – In a dimmed pause menu the first perk of every row (and add-ons) could stay unread; the grid is now laid through the clearly read perks and every slot is read.
 - **Map name can be hidden in the classic style too 1.57.163** – The switch “Realm and map name in the card's header” now also removes the name drawn into the map picture of the classic style; the map then reaches the edge of the screen.
 - **Loadouts in a 1080p window 1.57.162** – With DBD in a window of 1920×1080 or smaller the teammates' loadouts were read two places off (two perks instead of four, no item, no offering); they are read in full again.

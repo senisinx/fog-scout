@@ -56,6 +56,8 @@ Test pictures (tests/data/loadouts, every player name painted over):
 - ``real_menu_dim_1440.webp``: the worker's menu look of the user's custom match of 1.57.163 (12.12., 2560×1440,
   the menu dimmed; the part x 250–1100, y 230–860 of the look's 1536×1440, lossless) – own Sienna, an empty Rick,
   Zarina and Meg as bots; the rows' text lines (character, player's name, ping) painted over.
+- ``real_menu_wisp_1440.webp``: the worker's menu look of the user's first real match at 2560×1440 (12.12., the
+  same part as ``real_menu_dim_1440.webp``, lossless) – four survivors; the rows' text lines painted over.
 - ``real_menu_1080.webp``: the worker's menu look of the user's custom match of 1.57.161 (12.12., DBD in a
   1920×1080 window; the part x 150–1050, y 150–760 of the look's 1152×1080, lossless) – own Sienna with Valkyrie's
   Rage and a Camping Aid Kit, two bots with Kindred, Object of Obsession, Dark Sense, Plot Twist, a Banquet
@@ -1881,3 +1883,20 @@ def test_a_grid_measured_from_two_perks_is_laid_again_through_the_clear_ones(mon
     monkeypatch.setattr(loadouts, "REFIT_MAX", 0.0)            # as before: no first perk anywhere
     old = loadouts.Reader().read(_menu_dim())
     assert [r.perks[0] for r in old.rows] == [None, None, None]
+
+
+# ------------------------------------------------------------------ 1.57.165: an item the coarse cuts left unread
+def test_an_unread_item_is_looked_at_once_more_with_finer_cuts(monkeypatch):
+    """User's first real match at 2560×1440 (1.57.165): every perk, add-on and offering of the four rows was read –
+    only the third row's yellow item fitted 0.73 from the coarse cuts and stayed empty in all three looks; finer
+    cuts fit 0.81 with a lead of 0.22: the Will O' Wisp. The second row carries no item – none is read there."""
+    frame = np.zeros((1440, 1536, 3), np.uint8)
+    crop = cv2.imread(os.path.join(DATA, "real_menu_wisp_1440.webp"))
+    frame[230:230 + crop.shape[0], 250:250 + crop.shape[1]] = crop
+    board = loadouts.Reader().read(frame)
+    assert [r.item for r in board.rows] == ["Commodious Toolbox", None, "Will O' Wisp", "Alex's Toolbox"]
+    assert [r.own for r in board.rows] == [True, False, False, False]
+    assert all(all(r.perks) and r.offering for r in board.rows)
+    assert [r.addons for r in board.rows][2:] == [("Intense Halogen", "Long Life Battery"), ("Cutting Wire", "Hacksaw")]
+    monkeypatch.setattr(loadouts, "_fine_cuts", lambda t, f, x, y, s, *a: loadouts._cuts(f, x, y, s))
+    assert loadouts.Reader().read(frame).rows[2].item is None          # as before
