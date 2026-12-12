@@ -1179,6 +1179,16 @@ T = {
         '실행 취소',
     'Karte darf grösser als der Balken werden':
         '맵이 여백보다 커질 수 있음',
+    'Alle Maps gleich gross':
+        '모든 맵을 같은 크기로',
+    'Jede Karte passt in dasselbe Quadrat: die längere Seite ist so gross wie der Grössen-Regler, auch bei breiten Karten. Grössenänderungen (Regler, Hotkeys, Strg+Mausrad) gelten dann für alle Maps statt nur für die angezeigte; eigene Grössen einzelner Maps ruhen. Wird je Fenstergrösse gemerkt.':
+        '모든 맵이 같은 정사각형 안에 들어갑니다. 긴 쪽 변이 크기 슬라이더와 같은 크기가 되며, 가로로 넓은 맵도 마찬가지입니다. 크기 변경(슬라이더, 단축키, Ctrl+휠)은 표시된 맵만이 아니라 모든 맵에 적용되고, 맵별 개별 크기는 쓰이지 않습니다. 창 크기별로 기억됩니다.',
+    'Realm und Map-Name im Kopf der Karte':
+        '카드 머리글에 영역과 맵 이름 표시',
+    'Aus: Die Karte zeigt in den modernen Stilen keinen Kopf mit Realm und Map-Name – nur das Kartenbild und die Zeilen. Im klassischen Stil steht der Name im Kartenbild selbst.':
+        '끔: 모던 스타일에서는 카드에 영역과 맵 이름이 있는 머리글이 없고 맵 그림과 줄만 표시됩니다. 클래식 스타일에서는 이름이 맵 그림 자체에 들어 있습니다.',
+    'alle Maps':
+        '모든 맵',
     'Karte füllt den Balken aus':
         '맵이 여백을 채움',
     'Erlaubt jede Kartengrösse: Ist die Karte breiter als der schwarze Balken, bleibt sie an dessen Aussenrand und ragt ins Spielbild. Aus: Die Karte wird nie breiter als der Balken (auf 3440×1440 etwa 31 % der Bildhöhe).':

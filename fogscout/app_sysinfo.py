@@ -1150,6 +1150,8 @@ class SysInfo:
     def _own_size_map(self):
         """The map whose own size the size controls change (1.65.5, user: "sobald ich eine Map in der Runde
         bearbeite, zählt es nur für die Map"): the map on display – not the test map; None = all maps."""
+        if self.settings["overlay"].get("same_size", False):       # 1.57.161: one size for every map
+            return None
         if self.current and not getattr(self, "_test_map", False) and self.overlay.has_map():
             return self.current[0]
         return None
@@ -1164,6 +1166,8 @@ class SysInfo:
         mid = self._own_size_map()
         m = self.catalog.maps.get(mid) if mid else None
         maps = _("nur {map}", map=m.title) if m else _("alle Maps (keine Map eingeblendet)")
+        if self.settings["overlay"].get("same_size", False):
+            maps = _("alle Maps")
         return _("Gilt für: {maps} · {window}", maps=maps, window=window)
 
     def _sel_sync(self):

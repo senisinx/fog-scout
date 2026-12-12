@@ -955,7 +955,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
         """Overlay size: the map's own size if one was set (hotkeys / mouse wheel), else the slider's."""
         o = self.settings["overlay"]
         own = (o.get("map_heights") or {}).get(self.current[0]) if self.current else None
-        return own if own else o["height"]
+        return own if own and not o.get("same_size", False) else o["height"]      # 1.57.161: one size for all
 
     def _resize(self, delta):
         """Hotkeys and mouse wheel: size of the map on display (remembered for that map)."""
@@ -1596,8 +1596,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
                 if on and o.get("show_score", True) and self.settings.get("score_track", True) else (),   # 1.57.56
                 "memo": mapnotes.lines(mapnotes.get(self.settings.get(mapnotes.KEY), self.current[0]))
                 if on and self.current and o.get("show_notes", True) else (),   # 1.8.54: the own note
-                "name": name if pic is not None else "",             # 1.3.1: the styled card's header
-                "realm": self._realm_name(m) if m and pic is not None else ""}
+                "name": name if pic is not None and o.get("show_name", True) else "",   # the styled card's header
+                "realm": self._realm_name(m) if m and pic is not None and o.get("show_name", True) else ""}
         side = self.settings.get("sysinfo", "off")
         sys_on, today = side in HUD_SHOWN, bool(o.get("show_today", True))
         now = time.time()

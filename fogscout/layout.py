@@ -65,6 +65,13 @@ def fit_height(height: int, avail: float, img_w: int, img_h: int, minimum: int =
     return max(minimum, min(height, h))
 
 
+def same_height(height: int, box: int, img_w: float, img_h: float) -> int:
+    """1.57.161 (user: "bei 1920 sind die Maps immer verschieden gross"): the size is the map's height, so without
+    a black bar that holds every map to its width a wide map came out far bigger than a square one. The height at
+    which the map fits into a square of ``box`` px – its longer side is then the same for every map."""
+    return fit_height(height, box, round(img_w), round(img_h), 40)
+
+
 def clamp_x(side: str, x: float, w: float, gx: float, gw: float, bar: float, margin: float) -> float:
     """Move x so that [x, x+w] lies inside the bar (with margin). Wider than the bar (1.65.4: may grow past it):
     at the bar's outer edge, reaching into the game picture – never off the screen."""
@@ -229,11 +236,12 @@ def preview_place(gw: int, gh: int, anchor: str, pos_x: float, pos_y: float, mar
 
 def preview_rect(gw: int, gh: int, anchor: str, pos_x: float, pos_y: float, height_frac: float,
                  margin_frac: float, keep_in_bar: bool, aspect: float, info_rows: int = 0, drop: int = 0,
-                 grow: bool = False, lift: int = 0, fill: bool = False):
+                 grow: bool = False, lift: int = 0, fill: bool = False, same: bool = False):
     """Where the overlay sits on a full-screen DBD of gw × gh (the overlay tab's preview, since 1.61): (x, y, w,
     h, map_h) – the same rules as App._place_overlay for the common case (no window mode, no bars above/below).
     ``aspect`` = map width / height, ``info_rows`` = lines below the map (timer counts double), ``drop`` = room
-    of the system values above the map (1.64), ``fill`` (1.11.12) = as wide as the bar (fill_bar)."""
+    of the system values above the map (1.64), ``fill`` (1.11.12) = as wide as the bar (fill_bar), ``same``
+    (1.57.161) = outside a bar no map wider than the size asked for (same_size)."""
     margin = int(gh * margin_frac)
     height = int(gh * min(0.9, max(0.05, height_frac)))
     height = max(40, min(height, gh - drop - lift - 2 * margin))
@@ -254,6 +262,9 @@ def preview_rect(gw: int, gh: int, anchor: str, pos_x: float, pos_y: float, heig
         if w > avail:
             height = max(40, int(height * avail / w))
             w, h = size(height)
+    elif same:
+        height = same_height(height, int(gh * min(0.9, max(0.05, height_frac))), aspect * 1000, 1000)
+        w, h = size(height)
     x, y = preview_place(gw, gh, anchor, pos_x, pos_y, margin, keep_in_bar, w, h, drop)
     return x, y, w, h, height
 

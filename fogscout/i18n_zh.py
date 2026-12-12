@@ -1179,6 +1179,16 @@ T = {
         '撤销',
     'Karte darf grösser als der Balken werden':
         '地图可以比黑边更大',
+    'Alle Maps gleich gross':
+        '所有地图大小相同',
+    'Jede Karte passt in dasselbe Quadrat: die längere Seite ist so gross wie der Grössen-Regler, auch bei breiten Karten. Grössenänderungen (Regler, Hotkeys, Strg+Mausrad) gelten dann für alle Maps statt nur für die angezeigte; eigene Grössen einzelner Maps ruhen. Wird je Fenstergrösse gemerkt.':
+        '每张地图都放进同一个正方形：较长的一边与大小滑块一致，宽地图也一样。大小的更改（滑块、热键、Ctrl+滚轮）将作用于所有地图，而不只是当前显示的地图；单张地图自己的大小暂不生效。按窗口大小分别记住。',
+    'Realm und Map-Name im Kopf der Karte':
+        '卡片标题中显示领域和地图名称',
+    'Aus: Die Karte zeigt in den modernen Stilen keinen Kopf mit Realm und Map-Name – nur das Kartenbild und die Zeilen. Im klassischen Stil steht der Name im Kartenbild selbst.':
+        '关闭：在现代样式中，卡片不显示带领域和地图名称的标题，只显示地图图片和各行信息。在经典样式中，名称就在地图图片里。',
+    'alle Maps':
+        '所有地图',
     'Karte füllt den Balken aus':
         '地图填满黑边',
     'Erlaubt jede Kartengrösse: Ist die Karte breiter als der schwarze Balken, bleibt sie an dessen Aussenrand und ragt ins Spielbild. Aus: Die Karte wird nie breiter als der Balken (auf 3440×1440 etwa 31 % der Bildhöhe).':

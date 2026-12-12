@@ -181,9 +181,10 @@ SPECS = {
                   ("hint", "ov.map_screen_hint"),
                   ("check", "ov.keep_bar"), ("check", "ov.grow"), ("check", "ov.fill_bar"),
                   ("row", (("hint", "ov.map_size"), ("stretch",), ("button", "ov.map_size_reset"))),
+                  ("check", "ov.same_size"),
                   ("sub", N_("Darstellung")),
                   ("row", (("label", "ov.map_style.label"), ("combo", "ov.map_style"), ("stretch",))),
-                  ("check", "ov.caption"), ("check", "ov.floors"),
+                  ("check", "ov.caption"), ("check", "ov.name"), ("check", "ov.floors"),
                   ("check", "ov.transparent"), ("check", "ov.map_backdrop"),
                   ("sub", N_("Wann zeigen")), ("check", "ov.focus"), ("check", "ov.waiting"))),
               # 1.57.49 (user: "Map und Info teilen sich die Einstellungen, sind aber getrennte Objekte"): own tab;

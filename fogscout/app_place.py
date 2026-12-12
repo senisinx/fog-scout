@@ -277,6 +277,8 @@ class OverlayPlacement:
             height = self.overlay.fit_width(height, text_h, avail + 2 * edge)   # sets the text height too
         else:
             self.overlay.text_height = text_h
+            if o.get("same_size", False):                # 1.57.161: no bar holds it – every map in the same square
+                height = layout.same_height(height, int(gh * min(MAX_HEIGHT, self._map_height())), iw, ih)
         room = gh - drop - lift - 2 * margin
         if a == "custom":                                # 1.8.22: an own place – between the lines of its bar (1.45:
             w, h = self.overlay.render(height, push=False)   # only lines the user switched on)

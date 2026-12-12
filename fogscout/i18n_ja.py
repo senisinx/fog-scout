@@ -1179,6 +1179,16 @@ T = {
         '元に戻す',
     'Karte darf grösser als der Balken werden':
         'マップを帯より大きくできる',
+    'Alle Maps gleich gross':
+        'すべてのマップを同じ大きさにする',
+    'Jede Karte passt in dasselbe Quadrat: die längere Seite ist so gross wie der Grössen-Regler, auch bei breiten Karten. Grössenänderungen (Regler, Hotkeys, Strg+Mausrad) gelten dann für alle Maps statt nur für die angezeigte; eigene Grössen einzelner Maps ruhen. Wird je Fenstergrösse gemerkt.':
+        'どのマップも同じ正方形に収まります。長い方の辺がサイズのスライダーと同じ大きさになり、横長のマップも同様です。サイズの変更（スライダー、ホットキー、Ctrl+ホイール）は表示中のマップだけでなく、すべてのマップに適用されます。マップごとの個別サイズは使われません。ウィンドウサイズごとに記憶されます。',
+    'Realm und Map-Name im Kopf der Karte':
+        'カードのヘッダーに領域とマップ名を表示',
+    'Aus: Die Karte zeigt in den modernen Stilen keinen Kopf mit Realm und Map-Name – nur das Kartenbild und die Zeilen. Im klassischen Stil steht der Name im Kartenbild selbst.':
+        'オフ: モダンスタイルではカードに領域とマップ名のヘッダーが表示されず、マップ画像と各行だけになります。クラシックスタイルでは名前はマップ画像そのものに含まれています。',
+    'alle Maps':
+        'すべてのマップ',
     'Karte füllt den Balken aus':
         'マップで帯を埋める',
     'Erlaubt jede Kartengrösse: Ist die Karte breiter als der schwarze Balken, bleibt sie an dessen Aussenrand und ragt ins Spielbild. Aus: Die Karte wird nie breiter als der Balken (auf 3440×1440 etwa 31 % der Bildhöhe).':

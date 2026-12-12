@@ -53,6 +53,8 @@ DEFAULTS = {
         "info_xy": None,                # … their own place (centre as shares of the window)
         "fill_bar": False,              # 1.11.12: the map as wide as its black bar, its height follows from that
         "grow_past_bar": False,         # a map bigger than the bar may reach into the game picture (1.65.4)            # ultrawide: shrink/move the map so it stays inside the black bar
+        "same_size": False,             # 1.57.161: every map in the same square, one size for all maps
+        "show_name": True,              # 1.57.161: realm and map name in the header of the modern cards
         "map_heights": {},              # map id -> own size (hotkeys / mouse wheel with that map on display)
         "map_rotations": {},            # map id -> map turned clockwise by 90/180/270° (button / hotkey)
         "floor_auto": True,             # maps with floors (Midwich): all one below the other (False: bottom only)

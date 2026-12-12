@@ -129,3 +129,21 @@ def test_the_empty_room_between_the_elements_is_taken_out_for_the_window_of_its_
     assert layout.pack([(-500, 70, 10, 20)], 5) == ([(0, 0)], (10, 20))
     assert layout.pack([(0, 0, 100, 50), (40, 10, 100, 50)], 5) == ([(0, 0), (40, 10)], (140, 60))   # overlapping: kept
     assert layout.pack([(0, 0, 10, 10), (13, 0, 10, 10)], 5)[0] == [(0, 0), (13, 0)]               # a small gap stays
+
+
+def test_every_map_fits_the_same_square_where_no_bar_holds_it():
+    """1.57.161 (user: "bei 1920 sind die Maps immer verschieden gross"): the size is a height – on 16:9 a wide map
+    came out twice as big as a square one. With same_size the longer side is the same for every map."""
+    assert L.same_height(378, 378, 1280, 640) == 189          # twice as wide as tall: half the height
+    assert L.same_height(378, 378, 1280, 1280) == 378         # square: as asked
+    assert L.same_height(378, 378, 800, 1280) == 378          # tall: as asked
+    sides = set()
+    for aspect in (0.7, 1.0, 1.6, 2.2):
+        _x, _y, w, _h, map_h = L.preview_rect(1920, 1080, "top-left", 0, 0, 0.35, 0.012, True, aspect, same=True)
+        assert max(w, map_h) <= 378
+        sides.add(round(max(w, map_h) / 4))
+    assert len(sides) == 1                                     # the same box, whatever the map's shape
+    plain = L.preview_rect(1920, 1080, "top-left", 0, 0, 0.35, 0.012, True, 2.2)
+    assert plain[2] > 800                                      # before: 2.2 times the height wide
+    bar = L.preview_rect(3440, 1440, "auto", 0, 0, 0.35, 0.012, True, 2.2, same=True)
+    assert bar == L.preview_rect(3440, 1440, "auto", 0, 0, 0.35, 0.012, True, 2.2)      # in a bar: the bar decides

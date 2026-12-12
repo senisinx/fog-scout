@@ -183,6 +183,11 @@ def test_the_overlay_draws_the_map_card_in_the_style_and_fits_the_bar():
         w, hh = ov.render(h)
         assert w <= 406 + 2 * edge and hh > h, style
         seen[style] = ov._prepared[0][0]
+        ov.show_name = False                    # 1.57.161 (user: "den Map-Namen ausblenden"): no header – the same
+        bare = ov.render(h)                     # card, minus the two header lines
+        assert (bare == (w, hh)) if style == "classic" else (bare[0] <= w and h < bare[1] < hh - 20), style
+        ov.show_name = True
+        assert ov.render(h) == (w, hh), style
         ov.set_waiting(("Warte auf Map", "Suche läuft: 1:23 · Killer"))
         ww, wh = ov.render(518)
         assert 120 < ww < 420 and 60 < wh < 320, style

@@ -191,6 +191,14 @@ class OverlayTab:
         self._reg("ov.map_size_reset", ui.Button(self.map_size_row, text=_("Für diese Map zurücksetzen"),
                                                   command=self._reset_map_size)).pack(side="right")
         self._size_row_after = self.size_label.master
+        # 1.57.161 (user: "bei 1920 sind die Maps immer verschieden gross – Grösse speichern, auf alle anwenden")
+        self.same_size_var = ui.BooleanVar(value=o.get("same_size", False))
+        self._reg("ov.same_size", ui.Checkbutton(look, text=_("Alle Maps gleich gross"), variable=self.same_size_var,
+                                                  command=self._overlay_flags_changed)).pack(anchor="w", pady=(2, 0))
+        self.name_show_var = ui.BooleanVar(value=o.get("show_name", True))
+        self._reg("ov.name", ui.Checkbutton(look, text=_("Realm und Map-Name im Kopf der Karte"),
+                                             variable=self.name_show_var,
+                                             command=self._overlay_flags_changed)).pack(anchor="w", pady=1)
         sr = ui.Frame(look)
         sr.pack(fill="x", pady=(4, 0))
         self._reg("ov.map_style.label", ui.Label(sr, text=_("Kartenstil"), width=12)).pack(side="left")
@@ -721,6 +729,8 @@ class OverlayTab:
         """Hint below the size slider when the map on display has a size or rotation of its own."""
         o = self.settings["overlay"]
         own = (o.get("map_heights") or {}).get(self.current[0]) if self.current else None
+        if o.get("same_size", False):             # 1.57.161: the maps' own sizes rest
+            own = None
         deg = self._map_rotation()
         if own or deg:
             m = self.catalog.maps.get(self.current[0])
@@ -755,6 +765,7 @@ class OverlayTab:
         o = self.settings["overlay"]
         self.overlay.opacity = o["opacity"]
         self.overlay.show_caption = o["show_caption"]
+        self.overlay.show_name = bool(o.get("show_name", True))
         self.overlay.set_transparent(o.get("transparent", True))
         self.overlay.set_backdrop(o.get("map_backdrop", False))
         self.overlay.set_show_map(o.get("show_map", True))
@@ -856,6 +867,12 @@ class OverlayTab:
         o["keep_in_bar"] = bool(self.keep_bar_var.get())
         o["grow_past_bar"] = bool(self.grow_var.get())
         o["fill_bar"] = bool(self.fill_bar_var.get())
+        if bool(self.same_size_var.get()) != o.get("same_size", False):      # 1.57.161
+            self._layout_mark()
+            o["same_size"] = bool(self.same_size_var.get())
+            self._show_map_size()
+        o["show_name"] = bool(self.name_show_var.get())
+        self.overlay.show_name = o["show_name"]
         o["show_waiting"] = bool(self.waiting_var.get())
         if (bool(self.record_var.get()) != o.get("show_record", False)
                 or bool(self.streak_var.get()) != o.get("show_streak", False)
