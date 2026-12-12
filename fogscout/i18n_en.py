@@ -851,6 +851,11 @@ EN = {
     "Position zurücksetzen": "Reset position",
     "Rückgängig": "Undo",
     "Karte darf grösser als der Balken werden": "The map may grow bigger than the bar",
+    "Alle Maps gleich gross": "Every map the same size",
+    "Jede Karte passt in dasselbe Quadrat: die längere Seite ist so gross wie der Grössen-Regler, auch bei breiten Karten. Grössenänderungen (Regler, Hotkeys, Strg+Mausrad) gelten dann für alle Maps statt nur für die angezeigte; eigene Grössen einzelner Maps ruhen. Wird je Fenstergrösse gemerkt.": "Every map fits into the same square: its longer side is as large as the size slider, wide maps too. Size changes (slider, hotkeys, Ctrl+wheel) then apply to all maps instead of only the one on display; the own sizes of single maps rest. Remembered per window size.",
+    "Realm und Map-Name im Kopf der Karte": "Realm and map name in the card's header",
+    "Aus: Die Karte zeigt in den modernen Stilen keinen Kopf mit Realm und Map-Name – nur das Kartenbild und die Zeilen. Im klassischen Stil steht der Name im Kartenbild selbst.": "Off: in the modern styles the card has no header with realm and map name – only the map picture and the lines. In the classic style the name is part of the map picture itself.",
+    "alle Maps": "all maps",
     "Karte füllt den Balken aus": "The map fills the bar",
     "Erlaubt jede Kartengrösse: Ist die Karte breiter als der schwarze Balken, bleibt sie an dessen Aussenrand und ragt ins Spielbild. Aus: Die Karte wird nie breiter als der Balken (auf 3440×1440 etwa 31 % der Bildhöhe).":
         "Allows any map size: when the map is wider than the black bar it stays at the bar's outer edge and reaches into the game picture. Off: the map is never wider than the bar (about 31 % of the height on 3440×1440).",

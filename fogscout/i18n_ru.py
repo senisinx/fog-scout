@@ -1179,6 +1179,16 @@ T = {
         'Отменить',
     'Karte darf grösser als der Balken werden':
         'Карта может быть больше полосы',
+    'Alle Maps gleich gross':
+        'Все карты одного размера',
+    'Jede Karte passt in dasselbe Quadrat: die längere Seite ist so gross wie der Grössen-Regler, auch bei breiten Karten. Grössenänderungen (Regler, Hotkeys, Strg+Mausrad) gelten dann für alle Maps statt nur für die angezeigte; eigene Grössen einzelner Maps ruhen. Wird je Fenstergrösse gemerkt.':
+        'Каждая карта вписывается в один и тот же квадрат: её длинная сторона равна значению ползунка размера, в том числе у широких карт. Изменения размера (ползунок, горячие клавиши, Ctrl+колесо) действуют тогда на все карты, а не только на показанную; собственные размеры отдельных карт не применяются. Запоминается для каждого размера окна.',
+    'Realm und Map-Name im Kopf der Karte':
+        'Мир и название карты в заголовке карточки',
+    'Aus: Die Karte zeigt in den modernen Stilen keinen Kopf mit Realm und Map-Name – nur das Kartenbild und die Zeilen. Im klassischen Stil steht der Name im Kartenbild selbst.':
+        'Выкл.: в современных стилях у карточки нет заголовка с миром и названием карты – только изображение карты и строки. В классическом стиле название входит в само изображение карты.',
+    'alle Maps':
+        'все карты',
     'Karte füllt den Balken aus':
         'Карта заполняет полосу',
     'Erlaubt jede Kartengrösse: Ist die Karte breiter als der schwarze Balken, bleibt sie an dessen Aussenrand und ragt ins Spielbild. Aus: Die Karte wird nie breiter als der Balken (auf 3440×1440 etwa 31 % der Bildhöhe).':

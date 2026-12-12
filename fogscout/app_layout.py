@@ -110,6 +110,8 @@ class LayoutMemory:
             self.media_size_var.set(round(o.get("media_scale", 1.0) * 100))
             self.media_pos_var.set(_(dict(MEDIA_SPOTS).get(o.get("media_pos", "bottom_right"), "")))
             self.today_pos_var.set(_(dict(TODAY_SPOTS).get(o.get("today_pos", "below"), "")))
+            if hasattr(self, "same_size_var"):                               # 1.57.161
+                self.same_size_var.set(bool(o.get("same_size", False)))
             if hasattr(self, "same_width_var"):                              # 1.8.29
                 self.same_width_var.set(bool(o.get("cards_same_width", True)))
             if hasattr(self, "info_pos_var"):                                # 1.8.24
@@ -164,6 +166,8 @@ class LayoutMemory:
                 store[cur] = layoutmem.snapshot(self.settings.data)
             self.settings.set("layout_key", key)
             if key in store and cur:
+                if isinstance(store[key], dict) and isinstance(store[key].get("overlay"), dict):
+                    store[key]["overlay"].setdefault("same_size", False)     # stored before 1.57.161: off there
                 self._layout_apply(store[key])
                 self._undo.clear()
                 self._undo_btn_state()

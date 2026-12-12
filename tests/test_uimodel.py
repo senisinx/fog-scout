@@ -653,6 +653,18 @@ def test_size_changes_with_a_map_on_display_are_for_that_map(app_root):
         app._set_size("map", 30)
         assert o["height"] == 0.3 and len(o["map_heights"]) == 1
         app.toggle_edit()
+        # 1.57.161 (user: "bei 1920 … die Grösse speichern und auf allen Maps anwenden"): one size for every map
+        app.show_map(mid, 1, "manual")
+        assert app._map_height() == 0.6
+        app.same_size_var.set(True)
+        app._overlay_flags_changed()
+        assert o["same_size"] and app._own_size_map() is None and app._map_height() == 0.3
+        assert app._size_scope_text().startswith("Gilt für: alle Maps ·")
+        app._resize(0.05)                                     # hotkeys with a map on display: all maps now
+        assert o["height"] == 0.35 and o["map_heights"][mid] == 0.6 and app._map_height() == 0.35
+        app.same_size_var.set(False)
+        app._overlay_flags_changed()
+        assert app._map_height() == 0.6                       # the map's own size rested, it is not gone
     finally:
         app.quit()
 

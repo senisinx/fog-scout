@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 
 # what a layout is: place and size of the map, the system values / "today" and the music card
-OVERLAY_KEYS = ("anchor", "pos_x", "pos_y", "height", "map_heights", "text_scale", "hud_scale", "media_scale",
+OVERLAY_KEYS = ("anchor", "pos_x", "pos_y", "height", "map_heights", "same_size", "text_scale", "hud_scale", "media_scale",
                 "media_pos", "media_xy", "today_pos", "today_xy", "today_scale", "stack_gap", "bar_align",
                 "bar_limits_on", "bar_limits", "bar_limits_same", "info_pos", "info_xy",
                 "cards_same_width", "inputs_pos", "inputs_xy", "inputs_scale",     # 1.39

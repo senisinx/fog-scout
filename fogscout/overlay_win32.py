@@ -477,6 +477,7 @@ class PictureOverlay:
         self.opacity = 0.85
         self.transparent = True
         self.show_caption = True
+        self.show_name = True             # 1.57.161: realm and name in the header of the modern cards
         self.show_map = True            # off: only timer, server and ping ("nur Infos")
         self._show_map_wanted = True    # 1.57.51: the user's choice; a map without a picture shows the info only
         self._no_picture = False
@@ -798,7 +799,8 @@ class PictureOverlay:
             if here else ("", "", None, "", "", (), (), ()))
         top = self.lines_top and not self.info_beside
         key = (base_key, self._editing, timer, server, ping, note, record, memo,
-               self.info_beside, self.backdrop, self.skin, self.accent, self.realm, rec, top, last, score)
+               self.info_beside, self.backdrop, self.skin, self.accent, self.realm, rec, top, last, score,
+               self.show_name)
         size_key = (self._gen, key, self.edit_label if self._editing else "")
         if not push and key != self._key and size_key in self._sizes:
             return self._sizes[size_key]          # measured before: the picture on hand stays as it is
@@ -827,7 +829,8 @@ class PictureOverlay:
             if modern:
                 from .skin import map_card
                 for pic, dur in self._base:
-                    pics.append(map_card(pic if self.show_map else None, self._caption, self.realm, timer,
+                    head = (self._caption, self.realm) if self.show_name else ("", "")
+                    pics.append(map_card(pic if self.show_map else None, head[0], head[1], timer,
                                          note, record, server, ping, (), text_h, self.skin,
                                          self.accent, rec=rec, lines_top=top, memo=memo, last=last,
                                          score=score))
@@ -949,7 +952,7 @@ class PictureOverlay:
         return (re.sub(r"\d", "0", self._timer), self._server, self._ping, self._note, self._record, self._memo,
                 self.info_beside,
                 self.info_apart, self.lines_top,
-                self._editing, self.show_map, self.show_caption, self._caption, self.transparent, self.backdrop,
+                self._editing, self.show_map, self.show_caption, self.show_name, self._caption, self.transparent, self.backdrop,
                 self._floor, id(self._frames[0][0]) if self._frames else None, self.skin, self.accent, self.realm,
                 self._rec, self._last, self._score, self._waiting_memo,
                 # 1.55.6: the waiting card (its lobby line counts seconds: measured with the widest digits) – last

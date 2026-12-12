@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Tutte le mappe della stessa dimensione, nome nascondibile 1.57.161** – Novità in Overlay → Mappa: “Tutte le mappe della stessa dimensione” (una dimensione per tutte le mappe, una mappa larga non è più grande di una quadrata) e un'opzione che nasconde reame e nome della mappa nell'intestazione della scheda.
 - **Overlay in una finestra propria 1.57.160** – Tutti gli elementi dell'overlay possono essere mostrati in una normale finestra invece che nel gioco, ad esempio su un secondo schermo: Overlay → Mappa → «Mostra su» → «Finestra propria».
 - **Mappa su un altro schermo 1.57.159** – La mappa può essere mostrata in grande su un altro schermo invece che nel gioco: Overlay → Mappa → «Mostra su».
 - **Setup: scegli dove installare 1.57.158** – Il setup ora chiede la cartella invece di installare sempre su C:; una cartella fuori da Programmi deve essere nuova o vuota, e il setup la protegge in modo che solo gli amministratori possano scriverci.

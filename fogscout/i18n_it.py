@@ -1179,6 +1179,16 @@ T = {
         'Annulla modifica',
     'Karte darf grösser als der Balken werden':
         'La mappa può diventare più grande della barra',
+    'Alle Maps gleich gross':
+        'Tutte le mappe della stessa dimensione',
+    'Jede Karte passt in dasselbe Quadrat: die längere Seite ist so gross wie der Grössen-Regler, auch bei breiten Karten. Grössenänderungen (Regler, Hotkeys, Strg+Mausrad) gelten dann für alle Maps statt nur für die angezeigte; eigene Grössen einzelner Maps ruhen. Wird je Fenstergrösse gemerkt.':
+        'Ogni mappa entra nello stesso quadrato: il lato più lungo è grande quanto indica il cursore della dimensione, anche per le mappe larghe. Le modifiche della dimensione (cursore, tasti di scelta rapida, Ctrl+rotellina) valgono allora per tutte le mappe invece che solo per quella mostrata; le dimensioni proprie delle singole mappe restano sospese. Memorizzato per dimensione della finestra.',
+    'Realm und Map-Name im Kopf der Karte':
+        "Reame e nome della mappa nell'intestazione della scheda",
+    'Aus: Die Karte zeigt in den modernen Stilen keinen Kopf mit Realm und Map-Name – nur das Kartenbild und die Zeilen. Im klassischen Stil steht der Name im Kartenbild selbst.':
+        "Off: negli stili moderni la scheda non ha intestazione con reame e nome della mappa – solo l'immagine della mappa e le righe. Nello stile classico il nome fa parte dell'immagine della mappa.",
+    'alle Maps':
+        'tutte le mappe',
     'Karte füllt den Balken aus':
         'La mappa riempie la barra',
     'Erlaubt jede Kartengrösse: Ist die Karte breiter als der schwarze Balken, bleibt sie an dessen Aussenrand und ragt ins Spielbild. Aus: Die Karte wird nie breiter als der Balken (auf 3440×1440 etwa 31 % der Bildhöhe).':
