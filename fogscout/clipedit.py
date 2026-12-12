@@ -395,8 +395,9 @@ def thumb_strip(path: str, times: list, height: int = THUMB_H, info: Info | None
 
 
 # ---- 1.57.168: small pictures of every key frame – a jump shows the nearest one at once (qt_clip ClipBase._key_show)
-SCRUB_H = 180                    # px: height of a key picture (shown enlarged for the moment until the exact one is read)
-SCRUB_JPEG_Q = 75                # … kept as JPEG: ~8 KB each, in memory and in cache/analysis
+SCRUB_H = 360                    # px: height of a key picture, shown until the exact one is read (1.57.169, measured
+#                                  3440×1440, 310 key frames: 180/360/540 px all read in 2.2 s – 4.3/12.7/24.4 MB)
+SCRUB_JPEG_Q = 75                # … kept as JPEG: ~40 KB each, in memory and in cache/analysis
 SCRUB_WORKERS = 4                # ffmpeg runs at once, each over one stretch of the file (one decoding thread each)
 SCRUB_NEAR_S = 8.0               # a key picture this much before the wanted moment still stands for it
 SCRUB_MAX = 4000                 # key pictures kept of one file at most (a recording of hours: the first ones)

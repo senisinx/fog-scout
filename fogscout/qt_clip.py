@@ -1256,6 +1256,7 @@ class ClipBase(QWidget):
         self._key_times, self._key_pics = [], []    # .key_pictures): seconds ascending and their JPEG bytes
         self._key_shown = None              # the moment a key picture stands for until its exact picture is read
         self._asked_t = None                # the moment asked for last (a jump is far from it)
+        self._ahead = None                  # 1.57.169: a moment to read ahead while nothing is asked for (_read_ahead)
         self._last_key = None               # … and the frame shown last (stepping back reads the pictures before it)
         self._closed = False
         self._cancel = threading.Event()    # 1.16.2: set on close – long ffmpeg analyses (levels, waveform) stop
@@ -1760,10 +1761,15 @@ class ClipBase(QWidget):
     def _scrub_loop(self):
         while not self._closed:
             with self._scrub_lock:
-                while self._want is None and not self._closed:
+                while self._want is None and self._ahead is None and not self._closed:
                     self._scrub_lock.wait(0.5)
                 want, self._want = self._want, None
+                ahead = None
+                if want is None:
+                    ahead, self._ahead = self._ahead, None
             if want is None:
+                if ahead is not None and not self._closed:
+                    self._ahead_read(*ahead)
                 continue
             t, quick, vf, size, path, info = want
             key = clipedit.frame_key(t, info.fps)
@@ -1785,6 +1791,28 @@ class ClipBase(QWidget):
                     if self._want is not None:          # a newer wish meanwhile: that one, not this exact frame
                         continue
             self._scrub_burst(t, key, vf, size, path, info)
+
+    def _read_ahead(self, t: float, vf=None, part=None):
+        """1.57.169: the pictures from source second ``t`` on are read into the cache of exact pictures without
+        being shown (the editor: the moment under the mouse on the timeline) – a jump there finds its picture at
+        hand. Only while nothing is asked for; a wish or a newer moment ends the read."""
+        with self._scrub_lock:
+            self._ahead = (t, tuple(vf or ()), self._play_size(), self._src_path(part), self._src_info(part))
+            self._scrub_lock.notify()
+
+    def _ahead_read(self, t, vf, size, path, info):
+        key = clipedit.frame_key(t, info.fps)
+        with self._frames_lock:
+            if (path, vf, size, key) in self._frames:
+                return
+        for k, img in clipedit.frames_from(path, t, clipedit.BURST, clipedit.PREVIEW_H, info, self.ffmpeg, vf=vf,
+                                           size=size, stop=lambda: self._closed or self._want is not None
+                                           or self._ahead is not None):
+            with self._frames_lock:
+                if not self._closed:
+                    self._frames[(path, vf, size, k)] = img
+                while len(self._frames) > self.FRAMES_KEPT:
+                    self._frames.popitem(last=False)
 
     FRAMES_KEPT = 40                                   # 1.40: ~60 MB of 540p pictures
 

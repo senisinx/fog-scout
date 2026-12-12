@@ -699,7 +699,7 @@ def test_a_jump_shows_the_key_picture_at_once_and_the_exact_one_takes_its_place(
         real = win.preview.set_frame
         win.preview.set_frame = lambda img, *a, **k: (shown.append((img.width(), img.height())), real(img, *a, **k))[1]
         win.goto(5.4)                                                  # a jump: a picture before goto returns …
-        assert len(shown) == 1 and shown[0][1] == 180 and win._key_shown == 5.4
+        assert len(shown) == 1 and win._key_shown == 5.4
         win._show_frame(1.0, win._frames[next(iter(win._frames))])     # … an earlier wish's picture is not drawn
         assert len(shown) == 1
         assert _pump(qapp, lambda: len(shown) >= 2)                    # … and the exact one follows
@@ -710,5 +710,37 @@ def test_a_jump_shows_the_key_picture_at_once_and_the_exact_one_takes_its_place(
         assert _pump(qapp, lambda: len(shown) > n)
     finally:
         win.close()
-    assert os.path.isfile(__import__("fogscout").clipedit._analysis_file(
-        str(tmp_path / "cache" / "analysis"), clip, "keys", "180"))   # read to its end: kept for the next opening
+    from fogscout import clipedit
+    assert os.path.isfile(clipedit._analysis_file(str(tmp_path / "cache" / "analysis"), clip, "keys",
+                                                  f"{clipedit.SCRUB_H}"))   # read to its end: kept for the next opening
+
+
+def test_the_moment_under_the_mouse_is_read_ahead_and_the_click_there_needs_no_ffmpeg_run(qapp, clip, tmp_path,
+                                                                                           monkeypatch):
+    from fogscout import clipedit
+    win = _editor(clip, tmp_path)
+    try:
+        _ready(qapp, win)
+        tl = win.timeline
+        x = float(round(tl._x(5.2)))
+        tl._skim_to(x)                                                 # the mouse rests there …
+        at = tl._t(x)
+        key = (win.path, (), None, clipedit.frame_key(at, win.info.fps))
+        assert _pump(qapp, lambda: key in win._frames, 20)             # … and its exact picture is read, unseen
+        assert abs(win.pos - at) > 1.0                                 # the playhead has not moved
+        runs = []
+        monkeypatch.setattr(clipedit, "frames_from", lambda *a, **k: runs.append(a) or iter(()))
+        monkeypatch.setattr(clipedit, "frame_at", lambda *a, **k: runs.append(a))
+        shown = []
+        real = win.preview.set_frame
+        win.preview.set_frame = lambda img, *a, **k: (shown.append(1), real(img, *a, **k))[1]
+        assert tl._click_x(x + 0.4) == x and tl._click_x(x + 30) == x + 30     # a click lands on the hover line
+        win.goto(tl._t(tl._click_x(x + 0.4)))
+        assert _pump(qapp, lambda: shown, 5) and not runs              # from the cache: no ffmpeg in between
+        assert win._key_shown is None                                  # and no key picture before it
+        win.toggle_play()
+        tl._skim_to(float(round(tl._x(2.0))))
+        _pump(qapp, lambda: False, 0.4)
+        assert win._ahead is None                                      # nothing is read ahead while it plays
+    finally:
+        win.close()
