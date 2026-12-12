@@ -3,7 +3,8 @@
 ; after PyInstaller (installer/fogscout.spec) built dist\FogScout. Result: dist\FogScout-Setup-<version>.exe.
 ;
 ; Installs to Program Files for all users (administrator rights, as the program itself runs elevated through its
-; scheduled task). After copying it runs "FogScout.exe --install-tasks": the tasks "Fog Scout" / "Fog Scout
+; scheduled task), or since 1.57.158 to a folder the user chooses, which the setup then locks (see [Code]
+; FolderProblem/SecureFolder). After copying it runs "FogScout.exe --install-tasks": the tasks "Fog Scout" / "Fog Scout
 ; (Autostart)" and the Start menu/desktop shortcuts now start the .exe (fogscout/autostart.py); a start.bat
 ; installation they started until now is noted and offered for takeover at the first start (fogscout/takeover.py,
 ; copy only – the old folder stays). The uninstaller runs "--remove-tasks" first (1.50.5: it also
@@ -27,9 +28,15 @@ DefaultDirName={autopf}\Fog Scout
 DisableProgramGroupPage=yes
 ; 1.38.43 (user: no trouble if someone is banned): the own terms – unofficial, at your own risk, no liability –
 ; shown and accepted before installing (a silent update skips the page); 1.47: in the language chosen, see [Languages]
-; 1.38.21 (audit SEC-3): always Program Files – a folder the user may write to would let anyone replace the .exe
-; that the task "Fog Scout" starts with highest rights, and fogscout/paths.app_update_dir counts on this folder
-DisableDirPage=yes
+; 1.38.21 (audit SEC-3): a folder the user may write to would let anyone replace the .exe that the task "Fog Scout"
+; starts with highest rights. 1.57.158 (user: "auswählen können wo … aktuell immer auf C"): the folder page is
+; back (first installation; an update keeps its folder), but outside Program Files only a new or empty folder on a
+; fixed drive with access rights is taken, and it is locked before anything is copied: owner Administrators, no
+; inherited rights, writing for Administrators and SYSTEM only ([Code] FolderProblem/SecureFolder – also for /DIR=).
+; What stays open: whoever owns the folder above can rename this one away. fogscout/paths.app_update_dir still
+; trusts Program Files only.
+DisableDirPage=auto
+UsePreviousAppDir=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -90,8 +97,181 @@ const
   MutexName = 'Local\FogScout.SingleInstance';   { fogscout/restart.py MUTEX_NAME }
   UpdateWaitMs = 60000;
 
+  UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6C1E2F4B-58A3-4D1C-9F0E-2B7A6D3C8E51}_is1';
+  DRIVE_FIXED = 3;
+  FILE_PERSISTENT_ACLS = $8;
+  FILE_ATTRIBUTE_REPARSE_POINT = $400;
+  { Administrators and SYSTEM: everything; Users: read and run. Names as SIDs - they are translated on Windows. }
+  FolderRights = '/inheritance:r /grant:r *S-1-5-32-544:(OI)(CI)F *S-1-5-18:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX';
+
 var
   Installed: Boolean;
+
+function GetDriveType(lpRootPathName: String): Cardinal;
+  external 'GetDriveTypeW@kernel32.dll stdcall';
+function GetVolumeInformation(lpRootPathName, lpVolumeNameBuffer: String; nVolumeNameSize: DWORD;
+  var lpVolumeSerialNumber, lpMaximumComponentLength, lpFileSystemFlags: DWORD;
+  lpFileSystemNameBuffer: String; nFileSystemNameSize: DWORD): BOOL;
+  external 'GetVolumeInformationW@kernel32.dll stdcall';
+
+{ ---- 1.57.158: a folder of the user's choice, locked before the program is copied into it ---- }
+
+function CleanDir(Dir: String): String;
+begin
+  Result := RemoveBackslashUnlessRoot(ExpandFileName(Dir));
+end;
+
+function Below(Dir, Base: String): Boolean;
+var
+  D, B: String;
+begin
+  D := Uppercase(AddBackslash(CleanDir(Dir)));
+  B := Uppercase(AddBackslash(CleanDir(Base)));
+  Result := (Length(D) > Length(B)) and (Copy(D, 1, Length(B)) = B);
+end;
+
+{ Program Files: only administrators write there, nothing to lock }
+function InProgramFiles(Dir: String): Boolean;
+begin
+  Result := Below(Dir, ExpandConstant('{commonpf}')) or Below(Dir, ExpandConstant('{commonpf32}'));
+end;
+
+{ the folder this setup installed to before (HKLM: written by administrators only) - an update }
+function IsOwnFolder(Dir: String): Boolean;
+var
+  Prev: String;
+begin
+  Result := RegQueryStringValue(HKLM, UninstallKey, 'Inno Setup: App Path', Prev) and (Prev <> '') and
+            (CompareText(CleanDir(Prev), CleanDir(Dir)) = 0) and DirExists(Dir);
+end;
+
+function HasAccessRights(Dir: String): Boolean;
+var
+  Root: String;
+  Serial, MaxLen, Flags: DWORD;
+begin
+  Root := AddBackslash(ExtractFileDrive(Dir));
+  Flags := 0;
+  Result := (GetDriveType(Root) = DRIVE_FIXED) and
+            GetVolumeInformation(Root, '', 0, Serial, MaxLen, Flags, '', 0) and
+            ((Flags and FILE_PERSISTENT_ACLS) <> 0);
+end;
+
+function IsLink(Dir: String): Boolean;
+var
+  Rec: TFindRec;
+begin
+  Result := False;
+  if FindFirst(Dir, Rec) then
+  begin
+    Result := (Rec.Attributes and FILE_ATTRIBUTE_REPARSE_POINT) <> 0;
+    FindClose(Rec);
+  end;
+end;
+
+function IsEmptyDir(Dir: String): Boolean;
+var
+  Rec: TFindRec;
+begin
+  Result := True;
+  if FindFirst(AddBackslash(Dir) + '*', Rec) then
+  begin
+    try
+      repeat
+        if (Rec.Name <> '.') and (Rec.Name <> '..') then
+          Result := False;
+      until (not Result) or (not FindNext(Rec));
+    finally
+      FindClose(Rec);
+    end;
+  end;
+end;
+
+{ '' when the program may go to Dir, else the message for the user. Changes nothing. }
+function FolderProblem(Dir: String): String;
+begin
+  Result := '';
+  Dir := CleanDir(Dir);
+  if InProgramFiles(Dir) then
+    Exit;
+  if (Length(Dir) <= 3) or (ExtractFileDrive(Dir) = '') then      { a drive itself, a path without one }
+  begin
+    Result := CustomMessage('FogScoutFolderEmpty');
+    Exit;
+  end;
+  if not HasAccessRights(Dir) then
+  begin
+    Result := CustomMessage('FogScoutFolderDrive');
+    Exit;
+  end;
+  if IsOwnFolder(Dir) then
+    Exit;
+  if DirExists(Dir) and (IsLink(Dir) or (not IsEmptyDir(Dir))) then
+    Result := CustomMessage('FogScoutFolderEmpty');
+end;
+
+function Icacls(Params: String): Boolean;
+var
+  Code: Integer;
+begin
+  Result := Exec(ExpandConstant('{sys}\icacls.exe'), Params, '', SW_HIDE, ewWaitUntilTerminated, Code) and
+            (Code = 0);
+  Log('icacls ' + Params + ': ' + IntToStr(Code));
+end;
+
+{ Makes Dir a folder only administrators can write to, before any file goes there. '' when done. A new
+  installation makes the folder itself (an empty one of the user's is removed first, with whatever rights it
+  carried; CreateDir fails if somebody put one there in between); an update locks the folder it has again and
+  lets every file in it take the folder's rights. }
+function SecureFolder(Dir: String): String;
+var
+  Update: Boolean;
+begin
+  Result := '';
+  Dir := CleanDir(Dir);
+  if InProgramFiles(Dir) then
+    Exit;
+  Result := CustomMessage('FogScoutFolderRights');
+  Update := IsOwnFolder(Dir);
+  if not Update then
+  begin
+    if DirExists(Dir) and (not RemoveDir(Dir)) then
+      Exit;
+    if (not ForceDirectories(ExtractFileDir(Dir))) or (not CreateDir(Dir)) then
+      Exit;
+  end;
+  if not Icacls('"' + Dir + '" /setowner *S-1-5-32-544') then
+    Exit;
+  if not Icacls('"' + Dir + '" ' + FolderRights) then
+    Exit;
+  if Update then
+    Icacls('"' + AddBackslash(Dir) + '*" /reset /T /C /Q');    { a file in use stays as it is }
+  Result := '';
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  Problem: String;
+begin
+  Result := True;
+  if CurPageID = wpSelectDir then
+  begin
+    Problem := FolderProblem(WizardDirValue);
+    if Problem <> '' then
+    begin
+      MsgBox(Problem, mbError, MB_OK);
+      Result := False;
+    end;
+  end;
+end;
+
+{ also runs for a silent setup and for /DIR= }
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := FolderProblem(WizardDirValue);
+  if Result = '' then
+    Result := SecureFolder(WizardDirValue);
+end;
 
 function IsUpdate: Boolean;
 begin
@@ -195,3 +375,24 @@ ru.FogScoutRunning=Fog Scout всё ещё запущен. Закройте ег
 zh.FogScoutRunning=Fog Scout 仍在运行。请先关闭它（通知区域：右键单击图标，然后选择“退出”），再选择“重试”。
 ja.FogScoutRunning=Fog Scout がまだ実行中です。終了してから（通知領域でアイコンを右クリックし「終了」）、「再試行」を選んでください。
 ko.FogScoutRunning=Fog Scout가 아직 실행 중입니다. 종료한 뒤(알림 영역에서 아이콘을 마우스 오른쪽 버튼으로 클릭한 다음 '종료') '다시 시도'를 선택하세요.
+de.FogScoutFolderEmpty=Ausserhalb von „Programme“ braucht Fog Scout einen eigenen, leeren Ordner (kein Laufwerk selbst, keine Verknüpfung). Bitte einen neuen Ordner wählen.
+en.FogScoutFolderEmpty=Outside Program Files Fog Scout needs an empty folder of its own (not a drive itself, not a link). Please choose a new folder.
+it.FogScoutFolderEmpty=Fuori da Programmi Fog Scout ha bisogno di una cartella propria e vuota (non un'unità, non un collegamento). Scegli una cartella nuova.
+ru.FogScoutFolderEmpty=Вне Program Files Fog Scout нужна собственная пустая папка (не сам диск и не ссылка). Выберите новую папку.
+zh.FogScoutFolderEmpty=在 Program Files 之外，Fog Scout 需要一个自己的空文件夹（不能是驱动器本身，也不能是链接）。请选择一个新文件夹。
+ja.FogScoutFolderEmpty=Program Files 以外では、Fog Scout 専用の空のフォルダーが必要です（ドライブそのものやリンクは不可）。新しいフォルダーを選んでください。
+ko.FogScoutFolderEmpty=Program Files 밖에서는 Fog Scout 전용의 빈 폴더가 필요합니다(드라이브 자체나 링크는 안 됨). 새 폴더를 선택하세요.
+de.FogScoutFolderDrive=Dieses Laufwerk kennt keine Zugriffsrechte oder ist nicht fest eingebaut (z. B. exFAT, USB- oder Netzlaufwerk). Fog Scout läuft mit Administratorrechten und braucht einen Ordner auf einem fest eingebauten NTFS-Laufwerk.
+en.FogScoutFolderDrive=This drive has no access rights or is not a fixed drive (e.g. exFAT, a USB or network drive). Fog Scout runs with administrator rights and needs a folder on a fixed NTFS drive.
+it.FogScoutFolderDrive=Questa unità non gestisce i diritti di accesso o non è fissa (ad es. exFAT, unità USB o di rete). Fog Scout viene eseguito con diritti di amministratore e ha bisogno di una cartella su un'unità NTFS fissa.
+ru.FogScoutFolderDrive=Этот диск не поддерживает права доступа или не является встроенным (например, exFAT, USB- или сетевой диск). Fog Scout работает с правами администратора, и ему нужна папка на встроенном диске NTFS.
+zh.FogScoutFolderDrive=此驱动器不支持访问权限，或不是固定驱动器（例如 exFAT、U 盘或网络驱动器）。Fog Scout 以管理员权限运行，需要位于固定 NTFS 驱动器上的文件夹。
+ja.FogScoutFolderDrive=このドライブはアクセス権に対応していないか、固定ドライブではありません（exFAT、USB ドライブ、ネットワーク ドライブなど）。Fog Scout は管理者権限で動作するため、固定の NTFS ドライブ上のフォルダーが必要です。
+ko.FogScoutFolderDrive=이 드라이브는 액세스 권한을 지원하지 않거나 고정 드라이브가 아닙니다(예: exFAT, USB 또는 네트워크 드라이브). Fog Scout는 관리자 권한으로 실행되므로 고정 NTFS 드라이브의 폴더가 필요합니다.
+de.FogScoutFolderRights=Der Ordner liess sich nicht absichern (Schreiben nur für Administratoren). Bitte einen anderen Ordner wählen.
+en.FogScoutFolderRights=The folder could not be locked (writing for administrators only). Please choose another folder.
+it.FogScoutFolderRights=Non è stato possibile proteggere la cartella (scrittura solo per gli amministratori). Scegli un'altra cartella.
+ru.FogScoutFolderRights=Не удалось защитить папку (запись только для администраторов). Выберите другую папку.
+zh.FogScoutFolderRights=无法保护该文件夹（仅管理员可写入）。请选择其他文件夹。
+ja.FogScoutFolderRights=フォルダーを保護できませんでした（書き込みは管理者のみ）。別のフォルダーを選んでください。
+ko.FogScoutFolderRights=폴더를 보호할 수 없습니다(관리자만 쓰기 가능). 다른 폴더를 선택하세요.

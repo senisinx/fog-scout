@@ -230,7 +230,7 @@ def _iss():
 def test_the_installer_goes_to_program_files_for_everyone_and_keeps_the_data():
     iss = _iss()
     assert "DefaultDirName={autopf}\\Fog Scout" in iss and "PrivilegesRequired=admin" in iss
-    assert "DisableDirPage=yes" in iss          # 1.38.21 (audit SEC-3): never a folder the user may write to
+    assert "DisableDirPage=auto" in iss         # 1.57.158: the user chooses; an update keeps its folder
     assert re.search(r"^AppId=\{\{[0-9A-F-]{36}\}$", iss, re.M)              # never change: upgrades find it
     from fogscout import restart
     assert restart.MUTEX_NAME == "Local\\FogScout.SingleInstance"
@@ -242,6 +242,42 @@ def test_the_installer_goes_to_program_files_for_everyone_and_keeps_the_data():
     assert deleted == [("files", "{app}\\update\\*"), ("dirifempty", "{app}\\update")]   # 1.34: only the setup copy
     assert "[InstallDelete]" not in iss and "filesandordirs" not in iss and "\nAppMutex=" not in iss   # 1.33.2
     assert "..\\build\\fogscout\\fogscout.ico" in iss                          # written by the spec (workpath)
+
+
+def test_a_folder_of_the_users_choice_is_checked_and_locked_before_anything_is_copied():
+    """1.57.158 (user: "beim Installieren auswählen können wo … aktuell immer auf C"): the folder page is back.
+    1.38.21 (audit SEC-3) had taken it away, because a folder the user may write to lets any program replace the
+    .exe the task starts with highest rights – so outside Program Files the setup takes only a new or empty folder
+    on a fixed drive with access rights and locks it first. The real thing runs in CI (build.yml)."""
+    iss = _iss()
+    code = iss.split("[Code]", 1)[1].split("[CustomMessages]", 1)[0]
+    app_id = re.search(r"^AppId=\{(\{[0-9A-F-]{36}\})$", iss, re.M).group(1)
+    assert "Uninstall\\%s_is1'" % app_id in code                 # an update is known by the folder HKLM names
+    prepare = code.split("function PrepareToInstall", 1)[1].split("end;", 1)[0]
+    assert "FolderProblem(WizardDirValue)" in prepare and "SecureFolder(WizardDirValue)" in prepare   # /DIR= too
+    assert "CurPageID = wpSelectDir" in code and "FolderProblem(WizardDirValue)" in code.split("NextButtonClick")[1]
+    problem = code.split("function FolderProblem", 1)[1].split("\nend;", 1)[0]
+    for check in ("InProgramFiles(Dir)", "HasAccessRights(Dir)", "IsOwnFolder(Dir)", "IsLink(Dir)", "IsEmptyDir(Dir)"):
+        assert check in problem, check
+    assert "DRIVE_FIXED" in code and "FILE_PERSISTENT_ACLS" in code           # no exFAT, USB or network drive
+    secure = code.split("function SecureFolder", 1)[1].split("\nend;", 1)[0]
+    assert secure.index("RemoveDir(Dir)") < secure.index("CreateDir(Dir)") < secure.index("/setowner")
+    assert secure.index("/setowner *S-1-5-32-544") < secure.index("' + FolderRights")
+    rights = re.search(r"FolderRights = '([^']+)'", code).group(1)
+    assert rights == ("/inheritance:r /grant:r *S-1-5-32-544:(OI)(CI)F *S-1-5-18:(OI)(CI)F "
+                      "*S-1-5-32-545:(OI)(CI)RX")                             # everybody else: read and run
+    assert "{sys}\\icacls.exe" in code and "[InstallDelete]" not in iss.replace("no [InstallDelete]", "")
+    for code_ in ("de", "en", "it", "ru", "zh", "ja", "ko"):
+        for name in ("FogScoutFolderEmpty", "FogScoutFolderDrive", "FogScoutFolderRights"):
+            assert re.search(r"^%s\.%s=\S" % (code_, name), iss, re.M), (code_, name)
+    with open(os.path.join(ROOT, ".github", "workflows", "build.yml"), encoding="utf-8") as fh:
+        wf = fh.read()
+    for check in ("Setup hat einen Ordner mit Inhalt angenommen", 'Assert-Locked "Nach der Installation"',
+                  'Assert-Locked "Nach dem Update"', "AreAccessRulesProtected"):
+        assert check in wf, check
+    from fogscout import paths                       # the update copy still trusts Program Files only
+    import inspect
+    assert 'known_folder("ProgramFiles")' in inspect.getsource(paths.app_update_dir)
 
 
 def test_without_the_task_the_setup_starts_the_program_as_the_signed_in_user():
