@@ -361,6 +361,7 @@ class _DrawWin:
     def __init__(self, label=""):
         self.shown, self.opacity, self.editing, self.fade = False, 0.85, False, 1.0
         self.size, self.edit_label, self.at, self._bodies = (0, 0), label, None, {}
+        self._pic = None
 
     def set_editing(self, on):
         self.editing = bool(on)
@@ -368,7 +369,7 @@ class _DrawWin:
     def render(self, rows, height, cover=None, style=None, progress=None, look=(), skin="classic", accent=None,
                title=None, upnext=None, upnext_pos="below", min_w=0, min_h=0):
         if not rows:
-            self.size = (0, 0)
+            self.size, self._pic = (0, 0), None
             return self.size
         if style is not None:
             pic = ow.music_picture(rows, height, cover, style, progress, look, skin, accent, upnext, upnext_pos,
@@ -380,17 +381,22 @@ class _DrawWin:
             pic = ow.pad_to(ow.render_hud(rows, height), min_w)
         if self.editing:
             pic = ow.add_border(pic, self.edit_label)
-        self.size = pic.size
+        self.size, self._pic = pic.size, pic
         return self.size
+
+    def picture(self):
+        """What is on display (the window of its own draws it, 1.57.160)."""
+        return self._pic
 
     def render_blend(self, old, new, t):
         a = ow.music_picture(bodies=self._bodies, **old)
         b = ow.music_picture(bodies=self._bodies, **new)
-        self.size = ow.blend_cards(a, b, t, True).size
+        self._pic = ow.blend_cards(a, b, t, True)
+        self.size = self._pic.size
         return self.size
 
     def set_picture(self, pic, key):
-        self.size = pic.size
+        self.size, self._pic = pic.size, pic
         return self.size
 
     def show_at(self, x, y):
