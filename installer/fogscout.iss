@@ -256,7 +256,9 @@ var
   Problem: String;
 begin
   Result := True;
-  if CurPageID = wpSelectDir then
+  { a silent setup clicks through the pages too: no message box there (MsgBox is never suppressed, the
+    setup would wait for ever) - PrepareToInstall refuses the folder }
+  if (CurPageID = wpSelectDir) and (not WizardSilent) then
   begin
     Problem := FolderProblem(WizardDirValue);
     if Problem <> '' then

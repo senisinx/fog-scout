@@ -255,7 +255,7 @@ def test_a_folder_of_the_users_choice_is_checked_and_locked_before_anything_is_c
     assert "Uninstall\\%s_is1'" % app_id in code                 # an update is known by the folder HKLM names
     prepare = code.split("function PrepareToInstall", 1)[1].split("end;", 1)[0]
     assert "FolderProblem(WizardDirValue)" in prepare and "SecureFolder(WizardDirValue)" in prepare   # /DIR= too
-    assert "CurPageID = wpSelectDir" in code and "FolderProblem(WizardDirValue)" in code.split("NextButtonClick")[1]
+    assert "(CurPageID = wpSelectDir) and (not WizardSilent)" in code and "FolderProblem(WizardDirValue)" in code.split("NextButtonClick")[1]
     problem = code.split("function FolderProblem", 1)[1].split("\nend;", 1)[0]
     for check in ("InProgramFiles(Dir)", "HasAccessRights(Dir)", "IsOwnFolder(Dir)", "FogIsLink(Dir)", "FogIsEmptyDir(Dir)"):
         assert check in problem, check
