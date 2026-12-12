@@ -893,29 +893,34 @@ def test_everything_in_a_window_of_its_own_and_back_with_the_game_when_it_is_clo
                                          duration=176.0, at=time.time())
         app.show_map("shattered-square", 1, "auto")
         app.overlay.set_server("?", None)
-        for _ in range(3):
-            app._stage_sync()
-            app._place_overlay()
-            app._stage_feed()
+        def ticks():
+            for _ in range(6):
+                app._stage_sync()
+                app._place_overlay()
+                app._stage_feed()
+
+        def fills(stage):
+            """Everything drawn lies inside the window, and it reaches one of its edges (the rim aside)."""
+            w, h = stage.device_size()
+            cw, ch = stage._content
+            f = stage.fit()
+            assert cw * f <= w + 1 and ch * f <= h + 1, (stage._content, f, (w, h))
+            assert max(cw * f / w, ch * f / h) >= stage.FILL - 0.01
+            assert all(x >= 0 and y >= 0 and x + iw <= cw and y + ih <= ch
+                       for x, y, iw, ih, _op in stage.shown_items()), stage.shown_items()
+
+        ticks()
         stage = app._stage
         assert stage is not None and stage.isVisible()
-        w, h = stage.device_size()
-        assert app._game_rect() == app_place.STAGE_ORIGIN + (w, h) != real
-        ox, oy = app_place.STAGE_ORIGIN
-        mx, my, mw, mh = app._last_place
-        assert ox <= mx and mx + mw <= ox + w and oy <= my and my + mh <= oy + h, app._last_place
-        items = stage.shown_items()
-        assert (mx - ox, my - oy, mw, mh) in [i[:4] for i in items], items      # the map where it was placed
-        assert len(items) >= 3 and all(0 <= x < w and 0 <= y < h for x, y, _w, _h, _op in items), items
-        stage.resize(640, 360)                                                   # a smaller window: placed anew
-        for _ in range(3):
-            app._stage_sync()
-            app._place_overlay()
-            app._stage_feed()
-        w2, h2 = stage.device_size()
-        assert (w2, h2) != (w, h) and app._last_place[2] < mw
-        mx, my, mw, mh = app._last_place
-        assert ox <= mx and mx + mw <= ox + w2 and oy <= my and my + mh <= oy + h2, app._last_place
+        rect = app._game_rect()
+        assert rect[:2] == app_place.STAGE_ORIGIN and rect != real      # placed far off every screen
+        assert len(stage.shown_items()) >= 3, stage.shown_items()       # the map and the cards
+        fills(stage)
+        assert min(x for x, _y, _w, _h, _op in stage.shown_items()) == 0   # the empty room is gone
+        assert min(y for _x, y, _w, _h, _op in stage.shown_items()) == 0
+        stage.resize(640, 360)                                          # another window: fitted anew
+        ticks()
+        fills(stage)
         stage.close()                                                            # by hand
         assert app._stage is None and app.settings["overlay"]["map_screen"] == "game"
         assert app.settings.get("stage_geometry")

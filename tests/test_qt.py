@@ -4478,6 +4478,16 @@ def test_the_window_of_its_own_draws_every_element_where_it_was_placed(qapp, kee
     assert (px(20, 30).red(), px(20, 30).green()) == (255, 0)                 # the first element
     assert px(105, 55).green() in range(120, 136) and px(105, 55).red() == 0  # half-opaque green on black
     assert (px(300, 200).red(), px(300, 200).green(), px(300, 200).blue()) == (0, 0, 0)
+    # "Optimier das ganze": with the size all elements take, they are drawn in the middle, as big as the window allows
+    assert win.fit() == 1.0
+    assert win.set_elements([(red, (0, 0), 1.0)], (0, 0), key=("b",), size=(40, 30)) is True
+    f = win.fit()
+    assert abs(f - min(w * win.FILL / 40, h * win.FILL / 30)) < 1e-6 and f > 1
+    qapp.processEvents()
+    shot = win.grab().toImage()
+    assert (px(w / 2, h / 2).red(), px(w / 2, h / 2).green()) == (255, 0)     # the one element fills the middle
+    assert px(w / 2, 2).red() == 0 and px(w / 2, h - 3).red() == 0            # a rim stays free
+    assert win.set_elements([(red, (0, 0), 1.0)], (0, 0), key=("b",), size=(40, 30)) is False
     text = win.geometry_b64()
     assert text and win.restore_b64(text) and not win.restore_b64("") and not win.restore_b64("%%%")
     assert "moved" in told and "close" not in told

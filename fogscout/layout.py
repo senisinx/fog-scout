@@ -167,6 +167,37 @@ def screen_place(screen, w: int, h: int, top: int = 0):
     return sx + max(0, (sw - w) // 2), sy + top + max(0, (sh - top - h) // 2)
 
 
+def _closed_up(spans, gap: int):
+    """``spans`` [(start, length)] along one axis → the start of each after every stretch nothing covers was cut
+    down to ``gap`` (and the first one moved to 0)."""
+    order = sorted(range(len(spans)), key=lambda i: spans[i][0])
+    out, cut, end = [0] * len(spans), 0, None
+    for i in order:
+        start, length = spans[i]
+        if end is None:
+            cut = start
+        elif start - end > gap:
+            cut += start - end - gap
+        out[i] = int(start - cut)
+        end = start + length if end is None else max(end, start + length)
+    return out
+
+
+def pack(boxes, gap: int):
+    """1.57.160 (the window with every overlay element; user: "Optimier das ganze" – the map sat small in a corner
+    of a black window): ``boxes`` [(x, y, w, h)] as they were placed around the game picture → ([(x, y)] of each,
+    (width, height) of all of them) with the empty room taken out: every column and every row that no box touches
+    is cut down to ``gap``. Boxes keep their order and never come to lie on one another (only stretches empty over
+    the whole width or height go)."""
+    if not boxes:
+        return [], (0, 0)
+    xs = _closed_up([(b[0], b[2]) for b in boxes], gap)
+    ys = _closed_up([(b[1], b[3]) for b in boxes], gap)
+    width = max(x + b[2] for x, b in zip(xs, boxes))
+    height = max(y + b[3] for y, b in zip(ys, boxes))
+    return list(zip(xs, ys)), (int(width), int(height))
+
+
 def fit_scale(w: float, h: float, avail_w: float, avail_h: float) -> float:
     """Factor (≤ 1) that makes a w×h picture fit into avail_w×avail_h."""
     if w <= 0 or h <= 0:

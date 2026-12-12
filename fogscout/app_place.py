@@ -26,6 +26,8 @@ STAGE_FEED = (("map", "overlay", "overlay_rect"), ("text", "info_win", "info_rec
               ("duel", "duel_win", "duel_rect"), ("inputs", "inputs_win", "inputs_rect"),
               ("loadouts", "loadouts_win", "loadouts_rect"))
 STAGE_GEOMETRY_S = 1.0    # the window's place is saved this long after it last moved
+STAGE_DEADBAND = 0.04     # the elements are rendered in a new size only when they miss the window by more than this
+STAGE_HEIGHTS = (360, 4320)   # bounds of the height of the rectangle the elements are placed in
 
 
 def narrower_than_16_9(w, h) -> bool:
@@ -372,10 +374,12 @@ class OverlayPlacement:
 
     def _stage_rect(self):
         """The rectangle the elements are placed in while they show in their own window, else None."""
-        stage = getattr(self, "_stage", None)
-        if stage is None:
+        if getattr(self, "_stage", None) is None:
             return None
-        return STAGE_ORIGIN + tuple(stage.device_size())
+        g = self.game                                   # shaped like the game (its bars, the user's layout) …
+        bw, bh = g.rect[2:] if g and not g.minimized and g.width > 100 else self.root.screen_size()
+        vh = int(getattr(self, "_stage_vh", 0) or bh)   # … in the height that makes the elements fill the window
+        return STAGE_ORIGIN + (max(1, round(vh * bw / max(1, bh))), vh)
 
     def _stage_sync(self):
         """Opens or closes the window as the setting says (overlay.map_screen "window"); saves its place a moment
@@ -432,7 +436,7 @@ class OverlayPlacement:
         stage = getattr(self, "_stage", None)
         if stage is None:
             return
-        elements, key = [], [stage.device_size()]
+        elements, key, boxes = [], [stage.device_size()], []
         for name, attr, rect_attr in STAGE_FEED:
             win, rect = getattr(self, attr, None), getattr(self.worker, rect_attr, None)
             if win is None or rect is None or not getattr(win, "shown", False) or not hasattr(win, "picture"):
@@ -441,9 +445,17 @@ class OverlayPlacement:
             if pic is None:
                 continue
             op = float(getattr(win, "opacity", 1.0)) * float(getattr(win, "fade", 1.0))
-            elements.append((pic, (rect[0], rect[1]), op))
+            elements.append((pic, op))
+            boxes.append((int(rect[0]), int(rect[1]), pic.width, pic.height))
             key.append((name, int(rect[0]), int(rect[1]), id(pic), round(op, 3)))
-        stage.set_elements(elements, STAGE_ORIGIN, tuple(key))
+        # the empty room between them (the game picture, the rest of the bars) taken out; then as big as the window
+        # allows: drawn with the factor that is missing, and rendered in that size from the next tick on
+        gh = self._stage_rect()[3]
+        places, size = layout.pack(boxes, max(8, gh // 100))
+        stage.set_elements([(pic, xy, op) for (pic, op), xy in zip(elements, places)], (0, 0), tuple(key), size)
+        fit = stage.fit()
+        if elements and abs(fit - 1.0) > STAGE_DEADBAND:
+            self._stage_vh = int(min(STAGE_HEIGHTS[1], max(STAGE_HEIGHTS[0], gh * fit)))
 
     def _outside_slot(self):
         """Free desktop space beside a DBD window that does not fill its monitor, or None."""

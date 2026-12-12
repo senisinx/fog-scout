@@ -778,6 +778,7 @@ class StageWindow(QWidget):
         self._on_close, self._on_changed = on_close, on_changed
         self.closing_from_app = False
         self._items = []                  # (QPixmap, x, y, opacity), in device pixels from the top left
+        self._content = None              # (w, h) all of them take: drawn in the middle, as big as the window allows
         self._pixmaps = {}                # id(picture) -> (picture, QPixmap): converted once per picture
         self._key = None
 
@@ -786,13 +787,24 @@ class StageWindow(QWidget):
         r = self.devicePixelRatioF()
         return max(1, round(self.width() * r)), max(1, round(self.height() * r))
 
-    def set_elements(self, elements, origin, key=None) -> bool:
+    FILL = 0.96                           # share of the window the elements may take (a rim stays free)
+
+    def fit(self) -> float:
+        """The factor the elements are drawn with: so that all of them (``size`` of set_elements) just fit."""
+        if not self._content or min(self._content) <= 0:
+            return 1.0
+        w, h = self.device_size()
+        return min(w * self.FILL / self._content[0], h * self.FILL / self._content[1])
+
+    def set_elements(self, elements, origin, key=None, size=None) -> bool:
         """``elements``: [(RGBA picture, (x, y), opacity)] as obsoverlay.compose takes them, ``origin`` the top
-        left of the rectangle they were placed in. ``key`` says when anything changed; False = nothing to draw
-        anew."""
-        if key is not None and key == self._key:
+        left of the rectangle they were placed in. ``size``: (w, h) they take together – then they are drawn in
+        the middle of the window, scaled so that they fill it (``fit``); without it where they are, as they are.
+        ``key`` says when anything changed; False = nothing to draw anew."""
+        size = tuple(size) if size else None
+        if key is not None and key == self._key and size == self._content:
             return False
-        self._key = key
+        self._key, self._content = key, size
         kept, items = {}, []
         for pic, (x, y), op in elements:
             if pic is None or pic.width <= 0 or pic.height <= 0 or op <= 0:
@@ -830,7 +842,12 @@ class StageWindow(QWidget):
         r = self.devicePixelRatioF()
         if r != 1.0:
             p.scale(1.0 / r, 1.0 / r)
-        p.setRenderHint(QPainter.SmoothPixmapTransform, r != 1.0)
+        f = self.fit()
+        if self._content:
+            w, h = self.device_size()
+            p.translate((w - self._content[0] * f) / 2.0, (h - self._content[1] * f) / 2.0)
+            p.scale(f, f)
+        p.setRenderHint(QPainter.SmoothPixmapTransform, r != 1.0 or f != 1.0)
         for pm, x, y, op in self._items:
             p.setOpacity(op)
             p.drawPixmap(x, y, pm)
