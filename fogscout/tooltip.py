@@ -110,7 +110,7 @@ TIPS = {
     "Alle Maps gleich gross":
         "Jede Karte passt in dasselbe Quadrat: die längere Seite ist so gross wie der Grössen-Regler, auch bei breiten Karten. Grössenänderungen (Regler, Hotkeys, Strg+Mausrad) gelten dann für alle Maps statt nur für die angezeigte; eigene Grössen einzelner Maps ruhen. Wird je Fenstergrösse gemerkt.",
     "Realm und Map-Name im Kopf der Karte":
-        "Aus: Die Karte zeigt in den modernen Stilen keinen Kopf mit Realm und Map-Name – nur das Kartenbild und die Zeilen. Im klassischen Stil steht der Name im Kartenbild selbst.",
+        "Aus: Die Karte zeigt weder Realm noch Map-Name – nur das Kartenbild und die Zeilen. Im klassischen Stil wird der ins Kartenbild gezeichnete Name abgeschnitten.",
     "Karte füllt den Balken aus":
         "Die Karte wird so gross, dass sie den schwarzen Balken von links bis rechts ausfüllt (bis auf den Abstand "
         "zum Rand); der Grössen-Regler gilt dann nicht. Eine hohe Karte stoppt an der Bildhöhe.",

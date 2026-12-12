@@ -1185,8 +1185,8 @@ T = {
         'どのマップも同じ正方形に収まります。長い方の辺がサイズのスライダーと同じ大きさになり、横長のマップも同様です。サイズの変更（スライダー、ホットキー、Ctrl+ホイール）は表示中のマップだけでなく、すべてのマップに適用されます。マップごとの個別サイズは使われません。ウィンドウサイズごとに記憶されます。',
     'Realm und Map-Name im Kopf der Karte':
         'カードのヘッダーに領域とマップ名を表示',
-    'Aus: Die Karte zeigt in den modernen Stilen keinen Kopf mit Realm und Map-Name – nur das Kartenbild und die Zeilen. Im klassischen Stil steht der Name im Kartenbild selbst.':
-        'オフ: モダンスタイルではカードに領域とマップ名のヘッダーが表示されず、マップ画像と各行だけになります。クラシックスタイルでは名前はマップ画像そのものに含まれています。',
+    'Aus: Die Karte zeigt weder Realm noch Map-Name – nur das Kartenbild und die Zeilen. Im klassischen Stil wird der ins Kartenbild gezeichnete Name abgeschnitten.':
+        'オフ: カードには領域もマップ名も表示されず、マップ画像と各行だけになります。クラシックスタイルでは、マップ画像に描かれた名前が切り取られます。',
     'alle Maps':
         'すべてのマップ',
     'Karte füllt den Balken aus':

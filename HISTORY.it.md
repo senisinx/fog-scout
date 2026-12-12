@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Nome della mappa nascondibile anche nello stile classico 1.57.163** – L'opzione “Reame e nome della mappa nell'intestazione della scheda” ora toglie anche il nome disegnato nell'immagine della mappa dello stile classico; la mappa arriva così fino al bordo dello schermo.
 - **Loadout in una finestra a 1080p 1.57.162** – Con DBD in una finestra di 1920×1080 o più piccola i loadout dei compagni venivano letti spostati di due posti (due perk invece di quattro, niente oggetto, niente offerta); ora vengono di nuovo letti per intero.
 - **Tutte le mappe della stessa dimensione, nome nascondibile 1.57.161** – Novità in Overlay → Mappa: “Tutte le mappe della stessa dimensione” (una dimensione per tutte le mappe, una mappa larga non è più grande di una quadrata) e un'opzione che nasconde reame e nome della mappa nell'intestazione della scheda.
 - **Overlay in una finestra propria 1.57.160** – Tutti gli elementi dell'overlay possono essere mostrati in una normale finestra invece che nel gioco, ad esempio su un secondo schermo: Overlay → Mappa → «Mostra su» → «Finestra propria».

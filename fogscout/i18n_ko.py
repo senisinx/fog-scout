@@ -1185,8 +1185,8 @@ T = {
         '모든 맵이 같은 정사각형 안에 들어갑니다. 긴 쪽 변이 크기 슬라이더와 같은 크기가 되며, 가로로 넓은 맵도 마찬가지입니다. 크기 변경(슬라이더, 단축키, Ctrl+휠)은 표시된 맵만이 아니라 모든 맵에 적용되고, 맵별 개별 크기는 쓰이지 않습니다. 창 크기별로 기억됩니다.',
     'Realm und Map-Name im Kopf der Karte':
         '카드 머리글에 영역과 맵 이름 표시',
-    'Aus: Die Karte zeigt in den modernen Stilen keinen Kopf mit Realm und Map-Name – nur das Kartenbild und die Zeilen. Im klassischen Stil steht der Name im Kartenbild selbst.':
-        '끔: 모던 스타일에서는 카드에 영역과 맵 이름이 있는 머리글이 없고 맵 그림과 줄만 표시됩니다. 클래식 스타일에서는 이름이 맵 그림 자체에 들어 있습니다.',
+    'Aus: Die Karte zeigt weder Realm noch Map-Name – nur das Kartenbild und die Zeilen. Im klassischen Stil wird der ins Kartenbild gezeichnete Name abgeschnitten.':
+        '끔: 카드에 영역과 맵 이름이 표시되지 않고 맵 그림과 줄만 표시됩니다. 클래식 스타일에서는 맵 그림에 그려진 이름이 잘립니다.',
     'alle Maps':
         '모든 맵',
     'Karte füllt den Balken aus':

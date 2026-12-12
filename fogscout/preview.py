@@ -42,7 +42,7 @@ def sample_snapshot():
 
 def overlay_picture(pic, map_h: int, caption: str, transparent: bool, timer: str, server: str, ping, record: str,
                     text_h: int = 0, dark_area: bool = False, style: str = "classic", accent=None, name: str = "",
-                    realm: str = "", lines_top: bool = False, memo=(), last=(), score=()):
+                    realm: str = "", lines_top: bool = False, memo=(), last=(), score=(), title: bool = True):
     """The map window's picture (PictureOverlay.render for one frame); ``pic`` None = info only; ``text_h``: size
     of the name and the lines below (1.65: its own, not the map's). ``style`` (1.3.1): glass / chips / line draw
     the card in skin.map_card (``name``/``realm`` for its header; 1.8.27: chips too)."""
@@ -51,7 +51,7 @@ def overlay_picture(pic, map_h: int, caption: str, transparent: bool, timer: str
         body = map_body(pic, map_h, _split(pic)) if pic is not None else None
         return skin.map_card(body, name, realm, timer, "", record, server, ping, (), text_h, style, accent,
                              lines_top=lines_top, memo=memo, last=last, score=score)
-    base = compose(pic, map_h, caption, transparent, False, text_h, _split(pic), _cols(pic)) \
+    base = compose(pic, map_h, caption, transparent, False, text_h, _split(pic), _cols(pic), title) \
         if pic is not None else Image.new("RGBA", (1, 1), (0, 0, 0, 0))
     if (timer or server or record or memo or last or score) and lines_top and pic is not None:      # 1.8.34
         base = lines_above(base, add_info(Image.new("RGBA", (1, 1), (0, 0, 0, 0)), timer, server, text_h,
@@ -307,9 +307,9 @@ def layers(gw: int, gh: int, o: dict, hud_side: str, hud_rows: list, hud_own, ma
                                                  lines.get("record", ""), th, dark, style, accent,
                                                  lines.get("name", ""), lines.get("realm", ""), top,
                                                  lines.get("memo", ()), lines.get("last", ()),
-                                                 lines.get("score", ())),
+                                                 lines.get("score", ()), bool(o.get("show_name", True))),
                       h, 0, ("map", Same(map_pic), caption, o.get("transparent", True), dark, repr(lines), th, style,
-                             accent, top))
+                             accent, top, bool(o.get("show_name", True))))
 
     top = o.get("info_pos") == "inside_top" and not apart          # 1.8.34: the lines above the map
 

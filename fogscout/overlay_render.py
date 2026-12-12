@@ -180,13 +180,20 @@ def body_cols(img: Image.Image, split: int | None):
 
 
 def compose(img: Image.Image, height: int, caption: str, transparent: bool, border: bool,
-            text_h: int = 0, split: int | None = None, cols=None) -> Image.Image:
+            text_h: int = 0, split: int | None = None, cols=None, title: bool = True) -> Image.Image:
     """Scaled map + optional caption bar (+ edit border) as one RGBA picture; ``text_h``: height the
     caption is sized for (stacked floors: one floor), 0 = ``height``. ``split``: first row of the map below the
     name drawn into the picture (mapimage.title_split) – the name is then scaled by ``text_h`` like the lines
     below the map, the map alone by ``height`` (1.65.4, user: the map's size freely, the name stays). ``cols``
-    (1.8.24, body_cols): the map cut to what is drawn – the same for every frame of an animation."""
-    if split and text_h and text_h != height and 0 < split < img.height:
+    (1.8.24, body_cols): the map cut to what is drawn – the same for every frame of an animation. ``title`` False
+    (1.57.163, user: "bei meinem Kumpel wird der Mapname nicht ausgeblendet" – the classic style): the name drawn
+    into the picture is cut off, the map keeps the size it has below a name."""
+    if split and not title and 0 < split < img.height:
+        body = img.crop((cols[0] if cols else 0, split, cols[1] if cols else img.width, img.height))
+        bh = max(1, round(body.height * height / img.height))
+        pic = body.resize((max(1, round(body.width * height / img.height)), bh), Image.LANCZOS)
+        w, height = pic.width, pic.height
+    elif split and text_h and text_h != height and 0 < split < img.height:
         title = img.crop((0, 0, img.width, split))
         body = img.crop((cols[0] if cols else 0, split, cols[1] if cols else img.width, img.height))
         tb = title.getchannel("A").getbbox()        # 1.2.7: the name itself, not the empty strip beside it – the
