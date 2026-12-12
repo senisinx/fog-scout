@@ -1056,7 +1056,9 @@ class SequenceTimeline(QWidget):
             _k, i, new = drag
             if new != self.parts:
                 self.edited.emit("trim", new)
-        elif kind == "move":
+        elif kind == "press":                                   # 1.57.170 (user): a plain click on a clip – no drag
+            self.seek.emit(self._t(self._click_x(drag[3])))     # came of it – puts the playhead there (it only
+        elif kind == "move":                                    # selected the clip; the ruler alone moved it)
             _k, i, _parts, x_off, x_now = drag
             j = sequence.drop_index(self.parts, i, self._t(x_now - x_off))
             if j != i:

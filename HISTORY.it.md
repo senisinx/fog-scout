@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Un clic su un clip sposta la testina 1.57.170** – Nell'editor grande dei clip anche un semplice clic su un clip sposta ora la testina in quel punto; prima lo faceva solo un clic sul righello.
 - **Salti: immagine immediata più nitida, immagine esatta letta in anticipo 1.57.169** – Nell'editor grande dei clip l'immagine dopo un clic sulla timeline è di solito subito quella esatta: viene letta mentre il mouse è fermo su quel punto, e l'immagine immediata è due volte più nitida.
 - **Un salto nella timeline mostra subito un'immagine 1.57.168** – Un clic sulla timeline dell'editor dei clip mostra ora subito quel momento; l'immagine esatta segue un attimo dopo.
 - **L'editor grande non si blocca più 1.57.167** – L'editor grande dei clip si bloccava su una registrazione 3440×1440 mentre DBD era in esecuzione; ora riproduce da solo queste registrazioni tramite ffmpeg e la timeline si carica più in fretta.

@@ -92,6 +92,8 @@ def test_the_timeline_selects_trims_moves_splits_and_deletes_with_undo(qapp, cli
         _mouse(tl, "press", r0.center().x(), r0.center().y())
         _mouse(tl, "release", r0.center().x(), r0.center().y())
         assert tl.selection == 0 and win.sections["clip"].isVisibleTo(win) and "Clip 1 von 3" in win.clip_title.text()
+        # 1.57.170: … and puts the playhead where the click was (it stood at 8 s); a drag does not
+        assert win.pos == pytest.approx(tl._t(r0.center().x()), abs=1e-6) and 1.0 < win.pos < 3.0
         # the right edge of clip 1 dragged left by 2 s: the clip ends at 2 s, the others move up
         px = tl.scale
         x_edge = tl.clip_rect(0).right()
@@ -106,7 +108,9 @@ def test_the_timeline_selects_trims_moves_splits_and_deletes_with_undo(qapp, cli
         _mouse(tl, "move", r2.center().x() - 20, r2.center().y())
         _mouse(tl, "move", tl.clip_rect(0).left() + 2, r2.center().y())
         assert tl._drag is not None and tl._drag[0] == "move"
+        before = win.pos
         _mouse(tl, "release", tl.clip_rect(0).left() + 2, r2.center().y())
+        assert win.pos == before                                              # moving a clip is no jump
         assert [round(p.start, 1) for p in win.parts] == [8.0, 0.0, 4.0] and tl.selection == 0
         plan = win.edit_plan()
         assert [round(p.start, 1) for p in plan.parts] == [8.0, 0.0, 4.0]          # the play order, not the source order
