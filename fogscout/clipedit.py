@@ -394,6 +394,152 @@ def thumb_strip(path: str, times: list, height: int = THUMB_H, info: Info | None
                 yield jobs[fut], img
 
 
+# ---- 1.57.168: small pictures of every key frame – a jump shows the nearest one at once (qt_clip ClipBase._key_show)
+SCRUB_H = 180                    # px: height of a key picture (shown enlarged for the moment until the exact one is read)
+SCRUB_JPEG_Q = 75                # … kept as JPEG: ~8 KB each, in memory and in cache/analysis
+SCRUB_WORKERS = 4                # ffmpeg runs at once, each over one stretch of the file (one decoding thread each)
+SCRUB_NEAR_S = 8.0               # a key picture this much before the wanted moment still stands for it
+SCRUB_MAX = 4000                 # key pictures kept of one file at most (a recording of hours: the first ones)
+_PTS = re.compile(r"pts_time:\s*(-?\d+(?:\.\d+)?)")
+
+
+def _key_run(path: str, start: float, seconds: float | None, w: int, h: int, ffmpeg: str, stop):
+    """One ffmpeg run over [start, start + seconds): every key frame as (its second, JPEG bytes), in file order.
+    Only key frames are decoded (``-skip_frame nokey``, one thread: measured 3440×1440, 16 min, 310 key frames –
+    10 s for the whole file whatever the thread count); the second of each comes from showinfo's line on stderr
+    (``-copyts``: the file's own time also after a seek)."""
+    import io
+    import queue
+    from PIL import Image
+    args = [ffmpeg, "-hide_banner", "-nostats", "-loglevel", "info", "-skip_frame", "nokey", "-threads", "1"]
+    if start > 0:
+        args += ["-ss", f"{start:.3f}"]
+    if seconds is not None:
+        args += ["-t", f"{seconds:.3f}"]
+    args += ["-copyts", "-i", path, "-an", "-fps_mode", "passthrough",
+             "-vf", f"showinfo,scale={w}:{h}:flags=fast_bilinear", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+    try:
+        proc = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                creationflags=_flags())
+    except OSError:
+        return
+    times = queue.Queue()
+
+    def read_times():
+        try:
+            for line in proc.stderr:
+                m = _PTS.search(line.decode("utf-8", "replace"))
+                if m:
+                    times.put(float(m.group(1)))
+        except (OSError, ValueError):
+            pass
+        times.put(None)
+    threading.Thread(target=read_times, name="clip-keys-time", daemon=True).start()
+    need = w * h * 3
+    try:
+        while not stop():
+            data = proc.stdout.read(need)
+            if len(data) < need:
+                return
+            try:
+                t = times.get(timeout=10)
+            except queue.Empty:
+                return
+            if t is None:
+                return
+            buf = io.BytesIO()
+            Image.frombytes("RGB", (w, h), data).save(buf, "JPEG", quality=SCRUB_JPEG_Q)
+            yield max(0.0, t), buf.getvalue()
+    finally:
+        try:
+            proc.kill()
+        except OSError:
+            pass
+        for pipe in (proc.stdout, proc.stderr):
+            try:
+                pipe.close()
+            except OSError:
+                pass
+        try:
+            proc.wait(timeout=5)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+
+
+def key_pictures(path: str, info: Info | None = None, ffmpeg: str | None = None, stop=lambda: False,
+                 height: int = SCRUB_H, workers: int = SCRUB_WORKERS):
+    """1.57.168 (user: „Wenn ich irgendwo hinklicke braucht es eine weile bis es wechselt“ – measured: one ffmpeg run
+    per jump never gets under ~0.3 s for 3440×1440, process start and opening the file alone 0.11 s): (second, JPEG
+    bytes) of every key frame of the file, as they are read – ``workers`` runs, each over one stretch, so the whole
+    file is through in a few seconds. Not in order; ``stop()`` True ends it."""
+    import queue
+    ffmpeg = ffmpeg or ffmpeg_exe()
+    info = info or probe(path, ffmpeg)
+    if not ffmpeg or not info.ok or info.duration <= 0 or stop():
+        return
+    w, h = scaled(info, height)
+    n = max(1, min(int(workers), int(info.duration // 60) or 1))       # a short clip: one run
+    step = info.duration / n
+    out = queue.Queue()
+
+    def run(i):
+        try:
+            for item in _key_run(path, i * step, step if i < n - 1 else None, w, h, ffmpeg, stop):
+                out.put(item)
+        finally:
+            out.put(None)
+    for i in range(n):
+        threading.Thread(target=run, args=(i,), name="clip-keys", daemon=True).start()
+    left = n
+    while left:
+        item = out.get()
+        if item is None:
+            left -= 1
+        elif not stop():
+            yield item
+
+
+def keys_cached(cache_dir, path: str, height: int = SCRUB_H):
+    """The key pictures of an earlier opening – ([seconds ascending], [JPEG bytes]) or None (no entry for this file
+    as it is now, or not what keys_keep writes)."""
+    import base64
+
+    def valid(d):
+        return (isinstance(d, dict) and isinstance(d.get("times"), list) and isinstance(d.get("pics"), list)
+                and 0 < len(d["times"]) == len(d["pics"]) <= SCRUB_MAX
+                and all(isinstance(t, (int, float)) and not isinstance(t, bool) and t >= 0 for t in d["times"])
+                and all(a < b for a, b in zip(d["times"], d["times"][1:]))
+                and all(isinstance(b, str) and len(b) < 400_000 for b in d["pics"]))
+    data = _analysis_read(cache_dir, _analysis_file(cache_dir, path, "keys", f"{height}"), valid)
+    if data is None:
+        return None
+    try:
+        pics = [base64.b64decode(b, validate=True) for b in data["pics"]]
+    except ValueError:
+        return None
+    if not all(b[:3] == b"\xff\xd8\xff" for b in pics):               # only JPEGs
+        return None
+    return [float(t) for t in data["times"]], pics
+
+
+def keys_keep(cache_dir, path: str, times: list, pics: list, height: int = SCRUB_H):
+    """Keep the key pictures of a file read to its end for the next opening."""
+    import base64
+    if not cache_dir or not times or len(times) != len(pics):
+        return
+    _analysis_write(cache_dir, _analysis_file(cache_dir, path, "keys", f"{height}"),
+                    {"times": [round(float(t), 3) for t in times],
+                     "pics": [base64.b64encode(b).decode("ascii") for b in pics]})
+
+
+def key_before(times: list, t: float, near: float = SCRUB_NEAR_S) -> int | None:
+    """Index of the last key picture at or before second ``t`` (``times`` ascending), None when there is none within
+    ``near`` seconds – the picture at ``t`` follows from that key frame."""
+    import bisect
+    i = bisect.bisect_right(times, float(t) + 1e-6) - 1
+    return i if i >= 0 and float(t) - times[i] <= near else None
+
+
 STRIP_JPEG_Q = 82                # 1.57.110: quality of the strip pictures kept in cache/analysis
 
 

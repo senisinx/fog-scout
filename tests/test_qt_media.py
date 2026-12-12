@@ -638,3 +638,77 @@ def test_opening_the_big_editor_stops_the_player_above_the_tiles():
                           _clip_windows=[])
     RecordingsTab._editor_show(app, win)
     assert order == ["stop", "show"] and app._clip_windows == [win]
+
+
+# ---- 1.57.168: a jump shows the key picture before it at once (user: a click took a while to change the picture)
+def test_the_key_pictures_are_the_files_key_frames_with_their_own_seconds(clip):
+    import io
+    from PIL import Image, ImageChops, ImageStat
+    from fogscout import clipedit
+    info = clipedit.probe(clip, FF)
+    got = sorted(clipedit.key_pictures(clip, info, FF))
+    times = [t for t, _ in got]
+    assert len(times) == 8 and all(abs(t - i) < 0.05 for i, t in enumerate(times))     # -g 30 at 30 fps: every second
+    w, h = clipedit.scaled(info, clipedit.SCRUB_H)
+    for t, jpeg in (got[0], got[5]):                                                    # … and each is that moment
+        mine = Image.open(io.BytesIO(jpeg))
+        assert mine.format == "JPEG" and mine.size == (w, h)
+        exact = clipedit.frame_at(clip, t, clipedit.SCRUB_H, info, FF)
+        assert ImageStat.Stat(ImageChops.difference(mine.convert("RGB"), exact)).mean[0] < 12
+    far = clipedit.frame_at(clip, times[5], clipedit.SCRUB_H, info, FF)
+    first = Image.open(io.BytesIO(got[0][1])).convert("RGB")
+    assert ImageStat.Stat(ImageChops.difference(first, far)).mean[0] > 1                # not one picture for all
+    assert list(clipedit.key_pictures(clip, info, FF, stop=lambda: True)) == []
+
+
+def test_the_key_picture_before_a_moment_and_none_when_it_is_too_far():
+    from fogscout import clipedit
+    times = [0.0, 4.0, 8.0, 30.0]
+    assert clipedit.key_before(times, 0.0) == 0 and clipedit.key_before(times, 3.99) == 0
+    assert clipedit.key_before(times, 4.0) == 1 and clipedit.key_before(times, 9.5) == 2
+    assert clipedit.key_before(times, 8.0 + clipedit.SCRUB_NEAR_S + 0.1) is None        # a hole: nothing stands for it
+    assert clipedit.key_before([], 3.0) is None and clipedit.key_before([5.0], 3.0) is None
+
+
+def test_the_key_pictures_are_kept_and_only_a_sound_entry_comes_back(clip, tmp_path):
+    import json
+    from fogscout import clipedit
+    cache = str(tmp_path / "cache" / "analysis")
+    got = sorted(clipedit.key_pictures(clip, None, FF))
+    times, pics = [t for t, _ in got], [j for _, j in got]
+    assert clipedit.keys_cached(cache, clip) is None
+    clipedit.keys_keep(cache, clip, times, pics)
+    back = clipedit.keys_cached(cache, clip)
+    assert back is not None and back[1] == pics and [round(t, 3) for t in times] == back[0]
+    file = clipedit._analysis_file(cache, clip, "keys", f"{clipedit.SCRUB_H}")
+    for bad in ({"times": [1.0, 0.5], "pics": ["", ""]}, {"times": [0.0], "pics": ["bm90IGEganBlZw=="]},
+                {"times": [0.0], "pics": []}, {"times": ["0"], "pics": ["/9j/"]}):
+        if os.path.exists(file):                                       # a broken one was removed when read
+            os.remove(file)
+        with open(file, "w", encoding="utf-8") as fh:
+            json.dump(bad, fh)
+        assert clipedit.keys_cached(cache, clip) is None
+
+
+def test_a_jump_shows_the_key_picture_at_once_and_the_exact_one_takes_its_place(qapp, clip, tmp_path):
+    win = _editor(clip, tmp_path, analysis_dir=str(tmp_path / "cache" / "analysis"))
+    try:
+        _ready(qapp, win)
+        assert _pump(qapp, lambda: len(win._key_times) == 8, 30)
+        shown = []
+        real = win.preview.set_frame
+        win.preview.set_frame = lambda img, *a, **k: (shown.append((img.width(), img.height())), real(img, *a, **k))[1]
+        win.goto(5.4)                                                  # a jump: a picture before goto returns …
+        assert len(shown) == 1 and shown[0][1] == 180 and win._key_shown == 5.4
+        win._show_frame(1.0, win._frames[next(iter(win._frames))])     # … an earlier wish's picture is not drawn
+        assert len(shown) == 1
+        assert _pump(qapp, lambda: len(shown) >= 2)                    # … and the exact one follows
+        assert shown[-1][1] == 180                                     # (this clip is 180 px tall itself)
+        n = len(shown)
+        win.step_frame(1)                                              # a step beside it: no key picture
+        assert win._key_shown is None
+        assert _pump(qapp, lambda: len(shown) > n)
+    finally:
+        win.close()
+    assert os.path.isfile(__import__("fogscout").clipedit._analysis_file(
+        str(tmp_path / "cache" / "analysis"), clip, "keys", "180"))   # read to its end: kept for the next opening

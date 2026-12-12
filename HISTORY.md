@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **A jump on the timeline shows a picture at once 1.57.168** – A click on the clip editor's timeline now shows that moment immediately; the exact picture follows a moment later.
 - **Large editor no longer freezes 1.57.167** – The large clip editor froze on a 3440×1440 recording while DBD was running; it now plays such recordings through ffmpeg by itself, and the timeline loads faster.
 - **Presets per resolution 1.57.166** – New presets on the Overlay page for 1920×1080, 2560×1440, 3440×1440 (ultrawide) and 3840×2160; a kind of DBD window seen for the first time starts with its preset by itself, a size already set up stays as it is.
 - **Loadouts: an item that stayed unread 1.57.165** – A teammate's item could stay empty although it was plain to see (a Will O' Wisp in a real match); an unread item is now looked at once more, more finely.

@@ -1252,6 +1252,10 @@ class ClipBase(QWidget):
         self._scrub_lock = threading.Condition()
         self._frames = OrderedDict()        # 1.40: exact pictures decoded lately {(path, vf, size, frame key): image}
         self._frames_lock = threading.Lock()   # CR-005: the scrub thread fills it, closing clears it
+        self._key_lock = threading.Lock()   # 1.57.168: small pictures of the key frames of self.path (clipedit
+        self._key_times, self._key_pics = [], []    # .key_pictures): seconds ascending and their JPEG bytes
+        self._key_shown = None              # the moment a key picture stands for until its exact picture is read
+        self._asked_t = None                # the moment asked for last (a jump is far from it)
         self._last_key = None               # … and the frame shown last (stepping back reads the pictures before it)
         self._closed = False
         self._cancel = threading.Event()    # 1.16.2: set on close – long ffmpeg analyses (levels, waveform) stop
@@ -1676,6 +1680,7 @@ class ClipBase(QWidget):
         if any(i >= 0 for i in self._sources.values()):
             threading.Thread(target=self._level_loop, name="clip-levels", daemon=True).start()
         threading.Thread(target=self._thumb_loop, name="clip-thumbs", daemon=True).start()
+        threading.Thread(target=self._key_loop, name="clip-keys", daemon=True).start()
         self._extra_threads()
 
     def _extra_threads(self):
@@ -1691,11 +1696,66 @@ class ClipBase(QWidget):
     def _scrub(self, t: float, quick: bool | None = None, vf=None, part=None):
         """Ask the scrub thread for the picture at source second ``t`` (1.19: ``vf`` = the clip's effects; 1.22:
         of ``part``'s recording)."""
+        self._key_show(t, tuple(vf or ()), self._play_size(), self._src_path(part), self._src_info(part))
         with self._scrub_lock:
             self._want = (t, self._first_look if quick is None else quick, tuple(vf or ()), self._play_size(),
                           self._src_path(part), self._src_info(part))
             self._first_look = False
             self._scrub_lock.notify()
+
+    KEY_JUMP_S = 0.5                                   # a moment this far from the last one asked for is a jump
+
+    def _key_show(self, t, vf, size, path, info):
+        """1.57.168: a jump (a click on the timeline, dragging the playhead) shows the key picture before ``t`` at
+        once – small and up to a key-frame interval early – and the exact picture takes its place when the scrub
+        thread has read it (~0.5 s at 3440×1440). Not for a step beside the last moment (those pictures are read
+        ahead), not with effects or a short's canvas (the key picture has neither), only the window's own recording;
+        until its exact picture is there, pictures of earlier wishes are not drawn any more (_show_frame)."""
+        last, self._asked_t = self._asked_t, t
+        self._key_shown = None
+        if vf or size is not None or path != self.path or self.playing \
+                or (last is not None and abs(t - last) < self.KEY_JUMP_S):
+            return
+        with self._frames_lock:
+            if (path, vf, size, clipedit.frame_key(t, info.fps)) in self._frames:
+                return                                  # the exact picture is at hand
+        with self._key_lock:
+            i = clipedit.key_before(self._key_times, t)
+            jpeg = self._key_pics[i] if i is not None else None
+        if jpeg is None:
+            return
+        try:
+            import io
+            from .pictures import open_picture
+            img = open_picture(io.BytesIO(jpeg)).convert("RGB")
+        except (OSError, ValueError):
+            return
+        self._key_shown = t
+        self._paint(img)
+
+    def _key_loop(self):
+        """The key pictures of the recording, after the strip (the cache of an earlier opening, else read now –
+        kept when the file was read to its end)."""
+        import bisect
+        self._strip_wait()
+        if self._closed or not self.info.ok or not self.ffmpeg:
+            return
+        kept = clipedit.keys_cached(self._analysis_dir, self.path)
+        if kept is not None:
+            with self._key_lock:
+                self._key_times, self._key_pics = kept
+            return
+        for t, jpeg in clipedit.key_pictures(self.path, self.info, self.ffmpeg, stop=lambda: self._closed):
+            with self._key_lock:
+                i = bisect.bisect_left(self._key_times, t)
+                if (i < len(self._key_times) and self._key_times[i] == t) or len(self._key_times) >= clipedit.SCRUB_MAX:
+                    continue
+                self._key_times.insert(i, t)
+                self._key_pics.insert(i, jpeg)
+        if not self._closed:
+            with self._key_lock:
+                times, pics = list(self._key_times), list(self._key_pics)
+            clipedit.keys_keep(self._analysis_dir, self.path, times, pics)
 
     def _scrub_loop(self):
         while not self._closed:
@@ -1859,8 +1919,8 @@ class ClipBase(QWidget):
 
     # ---- pictures
     def _show_frame(self, t, img):
-        if not self.playing:
-            self._paint(img)
+        if not self.playing and (self._key_shown is None or abs(t - self._key_shown) < 1e-6):
+            self._paint(img)                    # 1.57.168: not an earlier wish's picture over the key picture
         self._loaded("frame")
 
     def _show_played(self, t, img):
