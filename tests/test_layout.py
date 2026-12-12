@@ -94,3 +94,21 @@ def test_side_bars_tell_ultrawide_from_16_to_9():
     assert not L.side_bars(1920, 1200) and not L.side_bars(1280, 1024)         # 16:10, 5:4: no bar at the sides
     assert not L.side_bars(2000, 1080)                                         # 40 px each: too narrow to use
     assert not L.side_bars(0, 0)
+
+
+def test_the_map_goes_to_another_screen_only_when_that_screen_is_there_and_not_the_games():
+    """1.57.159 (user: "Kann ich die Map auf einem anderen Bildschirm anzeigen lassen?"): the setting names a screen
+    counted from the left; the map stays with the game when it says so, when that screen is missing, or when DBD
+    itself runs there."""
+    screens = [(-3440, 0, 3440, 1440), (0, 0, 3440, 1440)]                    # the user's desk
+    game = (0, 0, 3440, 1440)
+    assert L.screen_pick(screens, "1", game) == (-3440, 0, 3440, 1440)
+    assert L.screen_pick(screens, "2", game) is None                           # DBD's own screen
+    assert L.screen_pick(screens, "game", game) is None
+    assert L.screen_pick(screens, "3", game) is None and L.screen_pick([], "1", game) is None    # unplugged
+    assert L.screen_pick(screens, None, game) is None and L.screen_pick(screens, "0", game) is None
+    assert L.screen_pick(screens, "2", (-1727, 0, 1718, 1360)) == (0, 0, 3440, 1440)   # DBD as a window on the left
+    # in the middle of the screen, below the room kept at its top; a map bigger than the screen starts at its corner
+    assert L.screen_place((-3440, 0, 3440, 1440), 1000, 1200) == (-2220, 120)
+    assert L.screen_place((-3440, 0, 3440, 1440), 1000, 1200, top=100) == (-2220, 170)
+    assert L.screen_place((0, 0, 800, 600), 1000, 700) == (0, 0)

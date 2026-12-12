@@ -6907,4 +6907,18 @@ T = {
         "Лучшая серия",
     "Aktuelle Serie":
         "Текущая серия",
+    "Anzeigen auf":
+        "Показывать на",
+    "Beim Spiel":
+        "Вместе с игрой",
+    "Bildschirm 1":
+        "Экран 1",
+    "Bildschirm 2":
+        "Экран 2",
+    "Bildschirm 3":
+        "Экран 3",
+    "Bildschirm 4":
+        "Экран 4",
+    "Zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel; die Bildschirme sind von links gezählt. Läuft DBD selbst auf diesem Bildschirm oder ist er nicht angeschlossen, bleibt die Karte beim Spiel – so wie es die Vorschau zeigt.":
+        "Показывает карту с таймером и строками крупно на другом экране, а не в игре; экраны считаются слева. Если DBD сама идёт на этом экране или он не подключён, карта остаётся с игрой – как в предпросмотре.",
 }

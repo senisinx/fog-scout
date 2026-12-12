@@ -6907,4 +6907,18 @@ T = {
         "Serie migliore",
     "Aktuelle Serie":
         "Serie attuale",
+    "Anzeigen auf":
+        "Mostra su",
+    "Beim Spiel":
+        "Con il gioco",
+    "Bildschirm 1":
+        "Schermo 1",
+    "Bildschirm 2":
+        "Schermo 2",
+    "Bildschirm 3":
+        "Schermo 3",
+    "Bildschirm 4":
+        "Schermo 4",
+    "Zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel; die Bildschirme sind von links gezählt. Läuft DBD selbst auf diesem Bildschirm oder ist er nicht angeschlossen, bleibt die Karte beim Spiel – so wie es die Vorschau zeigt.":
+        "Mostra la mappa con timer e righe in grande su un altro schermo invece che nel gioco; gli schermi sono contati da sinistra. Se DBD gira su quello schermo o lo schermo non è collegato, la mappa resta con il gioco – come mostra l'anteprima.",
 }

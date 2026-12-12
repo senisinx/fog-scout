@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Map on another screen 1.57.159** – The map can be shown large on another screen instead of in the game: Overlay → Map → “Show on”.
 - **Setup: choose where to install 1.57.158** – The setup now asks for the folder instead of always installing to C:; a folder outside Program Files has to be new or empty, and the setup locks it so that only administrators can write there.
 - **Overlay settings without the fold 1.57.157** – On the Overlay page every element's settings are shown right away; the “More settings” button to unfold them is gone.
 - **Loadouts: one bad look no longer spoils every round 1.57.156** – The loadouts no longer get stuck on the own row and a single teammate, or on perks shifted by a place or two, until the restart: a look at the pause menu that was partly covered is not remembered for the next ones.

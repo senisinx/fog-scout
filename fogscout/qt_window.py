@@ -177,6 +177,8 @@ SPECS = {
                   ("row", (("label", "ov.anchor.label"), ("combo", "ov.anchor"), ("stretch",))),
                   ("row", (("button", "ov.reset"), ("stretch",))),
                   ("slider", "ov.posx"), ("slider", "ov.posy"), ("hint", "ov.pos_hint"),
+                  ("row", (("label", "ov.map_screen.label"), ("combo", "ov.map_screen"), ("stretch",))),  # 1.57.159
+                  ("hint", "ov.map_screen_hint"),
                   ("check", "ov.keep_bar"), ("check", "ov.grow"), ("check", "ov.fill_bar"),
                   ("row", (("hint", "ov.map_size"), ("stretch",), ("button", "ov.map_size_reset"))),
                   ("sub", N_("Darstellung")),

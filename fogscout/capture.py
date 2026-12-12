@@ -80,6 +80,11 @@ if IS_WIN:
     user32.GetMonitorInfoW.argtypes = [wintypes.HMONITOR, ctypes.POINTER(MONITORINFO)]
     user32.GetMonitorInfoW.restype = wintypes.BOOL
     MONITOR_DEFAULTTONEAREST = 2
+    MONITORENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HMONITOR, wintypes.HDC,
+                                         ctypes.POINTER(wintypes.RECT), wintypes.LPARAM)
+    user32.EnumDisplayMonitors.argtypes = [wintypes.HDC, ctypes.POINTER(wintypes.RECT), MONITORENUMPROC,
+                                           wintypes.LPARAM]
+    user32.EnumDisplayMonitors.restype = wintypes.BOOL
 
     class CURSORINFO(ctypes.Structure):
         _fields_ = [("cbSize", wintypes.DWORD), ("flags", wintypes.DWORD), ("hCursor", wintypes.HANDLE),
@@ -187,6 +192,26 @@ def _monitor_work_area(hwnd):
         return None
     r = mi.rcWork
     return r.left, r.top, r.right - r.left, r.bottom - r.top
+
+
+def monitors() -> list:
+    """1.57.159 (map on another screen): every screen of the desktop as (x, y, w, h) in pixels, from the left
+    (then from the top) – the order the setting counts them in (layout.screen_pick). Display information of
+    Windows only; [] where it cannot be asked."""
+    if not IS_WIN:
+        return []
+    found = []
+
+    def one(_mon, _dc, rect, _data):
+        r = rect.contents
+        found.append((r.left, r.top, r.right - r.left, r.bottom - r.top))
+        return True
+
+    try:
+        user32.EnumDisplayMonitors(None, None, MONITORENUMPROC(one), 0)
+    except OSError:
+        return []
+    return sorted(r for r in found if r[2] > 0 and r[3] > 0)
 
 
 def _window_rect(hwnd):
