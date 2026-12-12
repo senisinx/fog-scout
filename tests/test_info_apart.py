@@ -865,3 +865,61 @@ def test_the_map_alone_on_another_screen_and_everything_else_with_the_game(tmp_p
         assert 3440 <= x and x + w <= 3440 + 1920 and 0 <= y and y + h <= 1080, (x, y, w, h)
     finally:
         app.quit()
+
+
+@WHOLE_APP
+def test_everything_in_a_window_of_its_own_and_back_with_the_game_when_it_is_closed(tmp_path):
+    """1.57.160 (user: "evtl. noch die Option, separates Fenster anzeigen, wo dann alle Overlays reinkommen"): with
+    the setting the elements are placed in a rectangle as big as the window, far off the desktop, and the window
+    draws them where they lie in it; closing the window puts the setting back and the overlay with the game."""
+    import json
+    import time
+    from fogscout import app_place, media
+    from fogscout.app import App
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for name in ("maps", "models", "maps.json"):
+        os.symlink(os.path.join(root, name), tmp_path / name)
+    (tmp_path / "sim").mkdir()
+    (tmp_path / "settings.json").write_text(json.dumps({
+        "welcome_seen": True, "overlay": {"map_screen": "window", "fade": False}}), encoding="utf-8")
+    app = App(str(tmp_path), simulate=str(tmp_path / "sim"))
+    try:
+        app.info_win = _DrawWin("INFOS")
+        app.today_win, app.media_win = _DrawWin("HEUTE"), _DrawWin("MUSIK")
+        real = app._game_rect()
+        app._force_until = time.time() + 30
+        app._forced = True
+        app.media.now = media.NowPlaying("Blinding Lights", "The Weeknd", True, time.time(), position=70.0,
+                                         duration=176.0, at=time.time())
+        app.show_map("shattered-square", 1, "auto")
+        app.overlay.set_server("?", None)
+        for _ in range(3):
+            app._stage_sync()
+            app._place_overlay()
+            app._stage_feed()
+        stage = app._stage
+        assert stage is not None and stage.isVisible()
+        w, h = stage.device_size()
+        assert app._game_rect() == app_place.STAGE_ORIGIN + (w, h) != real
+        ox, oy = app_place.STAGE_ORIGIN
+        mx, my, mw, mh = app._last_place
+        assert ox <= mx and mx + mw <= ox + w and oy <= my and my + mh <= oy + h, app._last_place
+        items = stage.shown_items()
+        assert (mx - ox, my - oy, mw, mh) in [i[:4] for i in items], items      # the map where it was placed
+        assert len(items) >= 3 and all(0 <= x < w and 0 <= y < h for x, y, _w, _h, _op in items), items
+        stage.resize(640, 360)                                                   # a smaller window: placed anew
+        for _ in range(3):
+            app._stage_sync()
+            app._place_overlay()
+            app._stage_feed()
+        w2, h2 = stage.device_size()
+        assert (w2, h2) != (w, h) and app._last_place[2] < mw
+        mx, my, mw, mh = app._last_place
+        assert ox <= mx and mx + mw <= ox + w2 and oy <= my and my + mh <= oy + h2, app._last_place
+        stage.close()                                                            # by hand
+        assert app._stage is None and app.settings["overlay"]["map_screen"] == "game"
+        assert app.settings.get("stage_geometry")
+        app._stage_sync()
+        assert app._stage is None and app._game_rect() == real
+    finally:
+        app.quit()

@@ -7,8 +7,8 @@ every control is still one of the page's ``controls`` – the search, ``open_tab
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QRectF, QSize, Qt, QTimer
-from PySide6.QtGui import QColor, QKeySequence, QPainter, QShortcut
+from PySide6.QtCore import QByteArray, QRectF, QSize, Qt, QTimer
+from PySide6.QtGui import QColor, QImage, QKeySequence, QPainter, QPixmap, QShortcut
 from PySide6.QtWidgets import (QAbstractButton, QBoxLayout, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea,
                                QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
@@ -756,3 +756,99 @@ class OverlayEditor(QWidget):
             self.status.style().unpolish(self.status)
             self.status.style().polish(self.status)
 
+
+class StageWindow(QWidget):
+    """1.57.160 (user: "separates Fenster … wo dann alle Overlays reinkommen"): an ordinary window that shows every
+    overlay element instead of the game – to put on another screen, resize, or capture. The elements keep their
+    own (click-through) windows, placed far off the desktop in a rectangle as big as this window
+    (OverlayPlacement._stage_rect); their pictures are drawn here where they lie in that rectangle. Black like
+    the bars beside the game picture. Only ever touched from the window thread."""
+
+    TITLE = "Fog Scout – Overlay"
+    SIZE = (960, 540)
+
+    def __init__(self, on_close=None, on_changed=None, icon=None):
+        super().__init__(None)
+        self.setWindowTitle(self.TITLE)
+        if icon is not None:
+            self.setWindowIcon(icon)
+        self.setAttribute(Qt.WA_OpaquePaintEvent, True)
+        self.setMinimumSize(320, 180)
+        self.resize(*self.SIZE)
+        self._on_close, self._on_changed = on_close, on_changed
+        self.closing_from_app = False
+        self._items = []                  # (QPixmap, x, y, opacity), in device pixels from the top left
+        self._pixmaps = {}                # id(picture) -> (picture, QPixmap): converted once per picture
+        self._key = None
+
+    def device_size(self):
+        """The drawing area in device pixels – the size of the rectangle the elements are placed in."""
+        r = self.devicePixelRatioF()
+        return max(1, round(self.width() * r)), max(1, round(self.height() * r))
+
+    def set_elements(self, elements, origin, key=None) -> bool:
+        """``elements``: [(RGBA picture, (x, y), opacity)] as obsoverlay.compose takes them, ``origin`` the top
+        left of the rectangle they were placed in. ``key`` says when anything changed; False = nothing to draw
+        anew."""
+        if key is not None and key == self._key:
+            return False
+        self._key = key
+        kept, items = {}, []
+        for pic, (x, y), op in elements:
+            if pic is None or pic.width <= 0 or pic.height <= 0 or op <= 0:
+                continue
+            hit = self._pixmaps.get(id(pic))
+            if hit is None or hit[0] is not pic:
+                rgba = pic if pic.mode == "RGBA" else pic.convert("RGBA")
+                data = rgba.tobytes("raw", "RGBA")
+                image = QImage(data, rgba.width, rgba.height, 4 * rgba.width, QImage.Format_RGBA8888)
+                hit = (pic, QPixmap.fromImage(image.copy()))
+            kept[id(pic)] = hit
+            items.append((hit[1], int(x - origin[0]), int(y - origin[1]), min(1.0, float(op))))
+        self._pixmaps, self._items = kept, items
+        self.update()
+        return True
+
+    def shown_items(self):
+        """[(x, y, w, h, opacity)] of what is drawn, in device pixels (tests, diagnosis)."""
+        return [(x, y, pm.width(), pm.height(), op) for pm, x, y, op in self._items]
+
+    def geometry_b64(self) -> str:
+        import base64
+        return base64.b64encode(bytes(self.saveGeometry())).decode("ascii")
+
+    def restore_b64(self, text: str) -> bool:
+        import base64
+        try:
+            return bool(text) and self.restoreGeometry(QByteArray(base64.b64decode(text)))
+        except (ValueError, TypeError):
+            return False
+
+    def paintEvent(self, _e):
+        p = QPainter(self)
+        p.fillRect(self.rect(), QColor(0, 0, 0))
+        r = self.devicePixelRatioF()
+        if r != 1.0:
+            p.scale(1.0 / r, 1.0 / r)
+        p.setRenderHint(QPainter.SmoothPixmapTransform, r != 1.0)
+        for pm, x, y, op in self._items:
+            p.setOpacity(op)
+            p.drawPixmap(x, y, pm)
+        p.end()
+
+    def _changed(self):
+        if self._on_changed is not None:
+            self._on_changed()
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._changed()
+
+    def moveEvent(self, e):
+        super().moveEvent(e)
+        self._changed()
+
+    def closeEvent(self, e):
+        if not self.closing_from_app and self._on_close is not None:
+            self._on_close()
+        super().closeEvent(e)

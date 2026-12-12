@@ -17,6 +17,15 @@ SMALL_PICTURE = 1080      # 16:9 picture lines below which detection gets less r
 MAX_HEIGHT = 0.9          # overlay at most this share of the game height (room for the timer below)
 FULL_WIDTH_HOLD_S = 2.5   # 1.57.61: the waiting card stays away this long after a look saw DBD use the whole width
 SCREENS_EVERY_S = 2.0     # 1.57.159: the list of screens is asked from Windows this often (one plugged in or out)
+# 1.57.160: with "everything in a window of its own" the elements' own windows lie here, far off every screen, in a
+# rectangle as big as that window – the window draws their pictures (qt_overlay.StageWindow)
+STAGE_ORIGIN = (-30000, -30000)
+STAGE_FEED = (("map", "overlay", "overlay_rect"), ("text", "info_win", "info_rect"), ("hud", "hud", "hud_rect"),
+              ("today", "today_win", "today_rect"), ("music", "media_win", "media_rect"),
+              ("charts", "charts_win", "charts_rect"), ("timers", "timers_win", "timers_rect"),
+              ("duel", "duel_win", "duel_rect"), ("inputs", "inputs_win", "inputs_rect"),
+              ("loadouts", "loadouts_win", "loadouts_rect"))
+STAGE_GEOMETRY_S = 1.0    # the window's place is saved this long after it last moved
 
 
 def narrower_than_16_9(w, h) -> bool:
@@ -35,7 +44,7 @@ class OverlayPlacement:
     def _overlay_off(self) -> bool:
         """The master switch is off, or (1.8.62) DBD runs in a small window – "Overlay testen" and moving show it
         all the same. Detection, statistics and recordings go on either way."""
-        off = not self.settings.get("overlay_on", True) or self._small_off()
+        off = not self.settings.get("overlay_on", True) or (self._small_off() and not self._stage_live())
         return off and not self.overlay.editing and time.time() >= getattr(self, "_force_until", 0)
 
     def _small_off(self) -> bool:
@@ -181,7 +190,8 @@ class OverlayPlacement:
         bar = layout.bar_width(gw, gh)          # black bar left/right of a 16:9 picture (ultrawide)
         # window narrower than 16:9: the trial has bars above/below – the map goes there whatever the position
         # setting says (user: own position at 1440p, the bar in the small window); not while dragging it
-        vb = None if self.overlay.editing else layout.vbars(self.worker.vbars, gw, gh, time.time())
+        vb = None if self.overlay.editing or self._stage_live() else layout.vbars(self.worker.vbars, gw, gh,
+                                                                                  time.time())
         # 1.8.24: timer/record/server as their own element – measured first, the map makes room for them
         scr = self._map_screen((gx, gy, gw, gh))            # 1.57.159: the map alone on another screen
         apart = layout.info_apart(o) and self.info_win is not None and not vb and not scr
@@ -356,10 +366,89 @@ class OverlayPlacement:
         self.worker.overlay_rect = self._last_place if self.overlay.shown else None
         self._hud_follow_map(self._last_place, sx, sy, sw, sh, margin)
 
+    # ------------------------------------------------------- 1.57.160: every element in a window of its own
+    def _stage_live(self) -> bool:
+        return getattr(self, "_stage", None) is not None
+
+    def _stage_rect(self):
+        """The rectangle the elements are placed in while they show in their own window, else None."""
+        stage = getattr(self, "_stage", None)
+        if stage is None:
+            return None
+        return STAGE_ORIGIN + tuple(stage.device_size())
+
+    def _stage_sync(self):
+        """Opens or closes the window as the setting says (overlay.map_screen "window"); saves its place a moment
+        after it moved. Before the elements are placed – they need its size."""
+        want = self.settings["overlay"].get("map_screen", "game") == "window" and not self._quitting
+        stage = getattr(self, "_stage", None)
+        if want and stage is None:
+            stage = self._stage_make(self._stage_closed, self._stage_changed)      # app_qt: the Qt side
+            stage.restore_b64(self.settings.get("stage_geometry") or "")
+            self._stage = stage
+            self._stage_geo_due = 0.0
+            self._screens_at = 0.0
+            stage.show()
+            self._log(_("Overlay im eigenen Fenster: Karte und alle Elemente stehen jetzt dort statt im Spiel."),
+                      "Overlay")
+        elif not want and stage is not None:
+            self._stage_close()
+        due = getattr(self, "_stage_geo_due", 0.0)
+        if getattr(self, "_stage", None) is not None and due and time.time() >= due:
+            self._stage_geo_due = 0.0
+            text = self._stage.geometry_b64()
+            if text != self.settings.get("stage_geometry"):
+                self.settings.set("stage_geometry", text)
+                self._save_soon()
+
+    def _stage_changed(self):
+        """The window was moved or resized (from its events: only a note – the tick saves and places)."""
+        self._stage_geo_due = time.time() + STAGE_GEOMETRY_S
+
+    def _stage_closed(self):
+        """The user closed the window: everything is shown with the game again."""
+        self.settings["overlay"]["map_screen"] = "game"
+        var = getattr(self, "map_screen_var", None)
+        if var is not None:
+            from .appconst import MAP_SCREENS
+            var.set(_(dict(MAP_SCREENS)["game"]))
+        self.settings.set("stage_geometry", self._stage.geometry_b64())
+        self._stage = None
+        self._save_soon()
+        self._log(_("Eigenes Overlay-Fenster geschlossen – das Overlay steht wieder beim Spiel."), "Overlay")
+        self.root.after(0, lambda: self._tick_overlay(reschedule=False))
+
+    def _stage_close(self):
+        stage, self._stage = getattr(self, "_stage", None), None
+        if stage is None:
+            return
+        self.settings.set("stage_geometry", stage.geometry_b64())
+        stage.closing_from_app = True
+        stage.close()
+        stage.deleteLater()
+
+    def _stage_feed(self):
+        """After placing: the pictures of the elements on display, where they lie in the window's rectangle."""
+        stage = getattr(self, "_stage", None)
+        if stage is None:
+            return
+        elements, key = [], [stage.device_size()]
+        for name, attr, rect_attr in STAGE_FEED:
+            win, rect = getattr(self, attr, None), getattr(self.worker, rect_attr, None)
+            if win is None or rect is None or not getattr(win, "shown", False) or not hasattr(win, "picture"):
+                continue
+            pic = win.picture()
+            if pic is None:
+                continue
+            op = float(getattr(win, "opacity", 1.0)) * float(getattr(win, "fade", 1.0))
+            elements.append((pic, (rect[0], rect[1]), op))
+            key.append((name, int(rect[0]), int(rect[1]), id(pic), round(op, 3)))
+        stage.set_elements(elements, STAGE_ORIGIN, tuple(key))
+
     def _outside_slot(self):
         """Free desktop space beside a DBD window that does not fill its monitor, or None."""
         g = self.game
-        if g is None or g.minimized or not g.monitor:
+        if g is None or g.minimized or not g.monitor or self._stage_live():
             return None
         frame = g.outer or g.window or g.client
         if not frame:
@@ -386,7 +475,7 @@ class OverlayPlacement:
     def _focus_reason(self, o):
         """Reason to hide while another window is in front ("Nur zeigen, wenn DBD das aktive Fenster ist")."""
         if (o["only_when_game_focused"] and IS_WIN and not self.overlay.editing and not self.simulate
-                and self.game is not None):
+                and self.game is not None and not self._stage_live()):     # 1.57.160: its own window always shows
             fg = foreground_root()
             own = {self.overlay.hwnd(), self._qt_hwnd()}
             if fg not in own and not is_game_window(fg):

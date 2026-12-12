@@ -1337,7 +1337,8 @@ class SettingsTab:
         image source; the recorder then moves that source over their place. Only with recordings, the window
         capture and the tick on and DBD there; otherwise a transparent picture once."""
         want = (bool(self.settings.get("rec_on", False)) and bool(self.settings.get("rec_window", False))
-                and bool(self.settings.get("rec_overlay", False)) and self.game is not None)
+                and bool(self.settings.get("rec_overlay", False)) and self.game is not None
+                and not self._stage_live())        # 1.57.160: in its own window the overlay is not over the game
         writer = getattr(self, "_overlay_writer", None)
         if not want:
             if writer is not None and writer.key is not None:

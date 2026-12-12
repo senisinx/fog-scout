@@ -20,7 +20,8 @@ HUD_VIEWS = [("rows", N_("Zeilen (wie bisher)")), ("curves", N_("Kurven (FPS, GP
 # from app_sysinfo
 # 1.57.159: where the map is shown – with the game, or alone on another screen (counted from the left)
 MAP_SCREENS = [("game", N_("Beim Spiel")), ("1", N_("Bildschirm 1")), ("2", N_("Bildschirm 2")),
-               ("3", N_("Bildschirm 3")), ("4", N_("Bildschirm 4"))]
+               ("3", N_("Bildschirm 3")), ("4", N_("Bildschirm 4")),
+               ("window", N_("Eigenes Fenster (alle Elemente)"))]              # 1.57.160: qt_overlay.StageWindow
 BAR_ALIGNS = [("left", N_("Links")), ("centre", N_("Mittig")), ("right", N_("Rechts"))]     # 1.2.8
 
 # from app_sysinfo

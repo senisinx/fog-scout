@@ -234,9 +234,10 @@ class OverlayTab:
         mcb.pack(side="left", padx=6)
         mcb.bind("<<ComboboxSelected>>", lambda e: self._map_screen_changed())
         self._reg("ov.map_screen_hint", ui.Label(pos, text=_(
-            "Zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel; die Bildschirme "
-            "sind von links gezählt. Läuft DBD selbst auf diesem Bildschirm oder ist er nicht angeschlossen, bleibt "
-            "die Karte beim Spiel – so wie es die Vorschau zeigt."), style="Hint.TLabel", wraplength=560,
+            "Bildschirm: zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel (von "
+            "links gezählt; läuft DBD selbst dort oder fehlt er, bleibt die Karte beim Spiel). Eigenes Fenster: "
+            "alle Elemente stehen in einem normalen Fenster, das du verschieben und in der Grösse ändern kannst – "
+            "im Spiel erscheint dann nichts; schliesst du es, steht das Overlay wieder beim Spiel."), style="Hint.TLabel", wraplength=560,
             justify="left")).pack(anchor="w")
         self._reg("ov.keep_bar", ui.Checkbutton(
             pos, text=_("Karte im schwarzen Rand halten"),

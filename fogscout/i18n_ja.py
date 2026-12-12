@@ -6919,6 +6919,12 @@ T = {
         "画面 3",
     "Bildschirm 4":
         "画面 4",
-    "Zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel; die Bildschirme sind von links gezählt. Läuft DBD selbst auf diesem Bildschirm oder ist er nicht angeschlossen, bleibt die Karte beim Spiel – so wie es die Vorschau zeigt.":
-        "マップをタイマーや行と一緒に、ゲーム内ではなく別の画面に大きく表示します。画面は左から数えます。DBD 自体がその画面で動いている場合や、その画面が接続されていない場合、マップはゲーム側に残ります（プレビューのとおり）。",
+    "Bildschirm: zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel (von links gezählt; läuft DBD selbst dort oder fehlt er, bleibt die Karte beim Spiel). Eigenes Fenster: alle Elemente stehen in einem normalen Fenster, das du verschieben und in der Grösse ändern kannst – im Spiel erscheint dann nichts; schliesst du es, steht das Overlay wieder beim Spiel.":
+        "画面：マップをタイマーや行と一緒に、ゲーム内ではなく別の画面に大きく表示します（左から数えます。DBD 自体がその画面で動いているか、その画面がない場合、マップはゲーム側に残ります）。専用ウィンドウ：すべての要素を、移動やサイズ変更ができる通常のウィンドウに表示します。このときゲーム内には何も表示されません。閉じるとオーバーレイはゲーム側に戻ります。",
+    "Overlay im eigenen Fenster: Karte und alle Elemente stehen jetzt dort statt im Spiel.":
+        "オーバーレイを専用ウィンドウに表示：マップとすべての要素はゲーム内ではなくそこに表示されます。",
+    "Eigenes Overlay-Fenster geschlossen – das Overlay steht wieder beim Spiel.":
+        "オーバーレイの専用ウィンドウを閉じました。オーバーレイはゲーム側に戻ります。",
+    "Eigenes Fenster (alle Elemente)":
+        "専用ウィンドウ（すべての要素）",
 }

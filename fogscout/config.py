@@ -182,6 +182,7 @@ DEFAULTS = {
     "oled_black": False,                # control window: true black instead of the dark greys (qt_theme.OLED)
     "ui_zoom": 1.0,                     # control window: font size factor (qt_theme.ZOOMS)
     "qt_geometry": "",                  # control window: QWidget.saveGeometry() as base64
+    "stage_geometry": "",               # 1.57.160: the window with all overlay elements (StageWindow), the same way
     "card_order": {},
     "tab_order": {},                    # 1.7.6: {page: {tabs id: [tab ids]}} – the user's order of the tab rows
     "nav_order": [],                    # 1.7.6: page keys in the user's order of the navigation
@@ -434,7 +435,7 @@ def export_settings(data: dict, path: str) -> None:
 
 
 # per-PC values that must not come along from a backup (other folder / other machine)
-LOCAL_KEYS = ("setup_version", "setup_root", "qt_geometry", "official_dir", "layouts", "layout_key",
+LOCAL_KEYS = ("setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "layouts", "layout_key",
               "rec_volume", "rec_rel", "rec_folder", "rec_password", "spotify_token", "seen_version",
               "youtube_client_secret", "youtube_token", "youtube_queue", "youtube_quota", "shots_folder",
               "editor_layout", "claude_key", "palette_recent", "rec_obs_before", "claude_spent", "crash_seen",

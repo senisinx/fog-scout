@@ -6919,6 +6919,12 @@ T = {
         "Schermo 3",
     "Bildschirm 4":
         "Schermo 4",
-    "Zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel; die Bildschirme sind von links gezählt. Läuft DBD selbst auf diesem Bildschirm oder ist er nicht angeschlossen, bleibt die Karte beim Spiel – so wie es die Vorschau zeigt.":
-        "Mostra la mappa con timer e righe in grande su un altro schermo invece che nel gioco; gli schermi sono contati da sinistra. Se DBD gira su quello schermo o lo schermo non è collegato, la mappa resta con il gioco – come mostra l'anteprima.",
+    "Bildschirm: zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel (von links gezählt; läuft DBD selbst dort oder fehlt er, bleibt die Karte beim Spiel). Eigenes Fenster: alle Elemente stehen in einem normalen Fenster, das du verschieben und in der Grösse ändern kannst – im Spiel erscheint dann nichts; schliesst du es, steht das Overlay wieder beim Spiel.":
+        "Schermo: mostra la mappa con timer e righe in grande su un altro schermo invece che nel gioco (contati da sinistra; se DBD gira lì o lo schermo manca, la mappa resta con il gioco). Finestra propria: tutti gli elementi stanno in una normale finestra che puoi spostare e ridimensionare – nel gioco allora non compare nulla; chiudendola l'overlay torna con il gioco.",
+    "Overlay im eigenen Fenster: Karte und alle Elemente stehen jetzt dort statt im Spiel.":
+        "Overlay in una finestra propria: la mappa e tutti gli elementi ora sono lì invece che nel gioco.",
+    "Eigenes Overlay-Fenster geschlossen – das Overlay steht wieder beim Spiel.":
+        "Finestra dell'overlay chiusa – l'overlay è di nuovo con il gioco.",
+    "Eigenes Fenster (alle Elemente)":
+        "Finestra propria (tutti gli elementi)",
 }
