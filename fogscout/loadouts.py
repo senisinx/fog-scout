@@ -60,6 +60,7 @@ SIZE_MORE, ENOUGH_HITS = 3, 4
 # search around a found diamond goes ± size/5 in HIT_STEPS steps each way (before: 2 steps of size/10, every eye missed)
 HIT_STEPS = 4
 PITCH = (1.05, 1.45)          # perk pitch / diamond size: the steps between two slots of a row
+PITCH_SMALL = 0.95            # 1.57.162: … a measured step down to this share of the size: the size was one too big
 ROW_TOL = 0.3                 # perks on one row: heights within this share of their size
 GRID_TOL = 0.25               # a perk's place on the grid: within this share of a step
 ROW_GAP = 1.5                 # menu rows: at least this many steps apart (user's menu: 2.1)
@@ -468,6 +469,9 @@ PERK_COLOUR = 0.04            # 1.57.30: a perk hit's diamond has at least this 
                               # offset; the own row's icon on gold reaches 0.16, but one row alone never wins it)
 
 
+COLUMN_FIT, COLUMN_COLOUR = 0.62, 0.3     # 1.57.162: a perk column left of the grid (``Reader._first_column``)
+
+
 def _coloured(frame, cx: float, cy: float, side: float) -> float:
     """Share of coloured pixels (saturation > 70, value > 50) inside the diamond of ``side`` px around (cx, cy)."""
     import cv2
@@ -668,7 +672,14 @@ class Reader:
         first perk column 7–9 px too far right – on the user's menu one of four first perks was hit, one pixel more
         and none: the second column became "perk 1", every slot was read (and cut) one place too far right. While
         fewer than four columns are hit, a column left of the grid is looked at: a perk read there clearly (strict,
-        like any other slot) moves the grid's start to it."""
+        like any other slot) moves the grid's start to it.
+        1.57.162 (user: "Wenn der Bildschirm kleiner ist … werden die Perks nicht mehr richtig erkannt" – DBD in a
+        1920×1080 window, two bots with Kindred, Object of Obsession, Dark Sense, Plot Twist: only the last two were
+        hit, the grid began two columns too far right – "Dark Sense, Plot Twist, –, –", no item, no offering, in
+        every look. At that size the eyes fit 0.77–0.79 with a lead of 0.06, not clearly any one perk): a column
+        left of the grid also counts when a perk's drawing fits there at all (``COLUMN_FIT``, whichever perk) on a
+        coloured diamond (``COLUMN_COLOUR``) – left of the real first column there is the row's dark backdrop
+        (colour 0.00–0.04, no drawing) or the own row's gold (coloured, but no drawing)."""
         for _ in range(3):
             cols = {round((x - x0) / pitch) for x, _y in hits}
             if not cols or max(cols) >= 3:
@@ -680,8 +691,12 @@ class Reader:
                 else:
                     rows.append([y])
             left = x0 - pitch
-            found = [(left, float(np.mean(r))) for r in rows
-                     if self.perks.best(_fine_cuts(self.perks, frame, left, float(np.mean(r)), pitch * DIAMOND))[0]]
+            found = []
+            for r in rows:
+                y = float(np.mean(r))
+                name, top, _lead = self.perks.best(_fine_cuts(self.perks, frame, left, y, pitch * DIAMOND))
+                if name or (top >= COLUMN_FIT and _coloured(frame, left, y, pitch * DIAMOND) >= COLUMN_COLOUR):
+                    found.append((left, y))
             if not found:
                 break
             x0, hits = left, hits + found
@@ -746,6 +761,10 @@ class Reader:
             p, x = (float(v) for v in np.polyfit(ns, xs, 1))
             if PITCH[0] * size <= p <= PITCH[1] * size:
                 pitch, x0 = p, x
+            elif PITCH_SMALL * size <= p < PITCH[0] * size:
+                # 1.57.162: the diamond size with the most hits was one too big (small menus: the next size hit one
+                # perk more) – two columns measured a step that says so; the step counts, the size follows from it
+                pitch, x0, size = p, x, p * DIAMOND
         # only perks on that grid (the HUD's own perks bottom right sit half a step apart: no menu)
         hits = [(x, y) for x, y in hits
                 if abs((x - x0) / pitch - round((x - x0) / pitch)) <= GRID_TOL and 0 <= round((x - x0) / pitch) <= 3]

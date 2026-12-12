@@ -53,6 +53,10 @@ Test pictures (tests/data/loadouts, every player name painted over):
   Vee, Claire, Meg – with Fog Scout's own loadout card left of it (x 455–625, y 380–560) in a look, not blacked
   out: the card's tiles are the menu's perks and won the reading – each row's first two perks two places on, item
   and offering open. Player names and the Discord overlay painted over.
+- ``real_menu_1080.webp``: the worker's menu look of the user's custom match of 1.57.161 (12.12., DBD in a
+  1920×1080 window; the part x 150–1050, y 150–760 of the look's 1152×1080, lossless) – own Sienna with Valkyrie's
+  Rage and a Camping Aid Kit, two bots with Kindred, Object of Obsession, Dark Sense, Plot Twist, a Banquet
+  Flashlight with two add-ons and a hidden offering. The rows' lines of text (names) painted over.
 - ``menu_four_rows.png``: the four icon rows of the picture of the first request (another player's menu, other
   scale; names, pings and the killer's row painted over)."""
 import dataclasses
@@ -1804,3 +1808,48 @@ def test_a_remembered_grid_without_the_own_row_is_searched_anew():
     got = reader.read(frame)
     assert _key(got) == _key(want) and "Raster wie zuvor" not in reader.last
     assert reader._grid[1] == pytest.approx(x0, abs=2)
+
+
+# ------------------------------------------------------------------ 1.57.162: DBD in a window of 1920×1080 and less
+def _menu_1080(height=1080):
+    frame = np.zeros((1080, 1152, 3), np.uint8)
+    crop = cv2.imread(os.path.join(DATA, "real_menu_1080.webp"))
+    frame[150:150 + crop.shape[0], 150:150 + crop.shape[1]] = crop
+    if height != 1080:
+        frame = cv2.resize(frame, (round(1152 * height / 1080), height), interpolation=cv2.INTER_AREA)
+    return frame
+
+
+BOT_1080 = (("Kindred", "Object of Obsession", "Dark Sense", "Plot Twist"), "Banquet Flashlight",
+            ("High-End Sapphire Lens", "Long Life Battery"), loadouts.HIDDEN_OFFERING)
+
+
+def test_the_menu_of_a_1080p_window_starts_at_its_first_perk_column(monkeypatch):
+    """User (1.57.162): "Wenn der Bildschirm kleiner ist als 1920x1080 werden die Perks nicht mehr richtig erkannt"
+    – the custom match's menu in a 1920×1080 window: at that size the bots' two eyes (Kindred, Object of Obsession)
+    fit no perk clearly, only Dark Sense and Plot Twist were hit, and the grid began at the third column: "Dark
+    Sense, Plot Twist, –, –", no item, no add-on, no offering, the own row empty – in every look. A column left of
+    the grid counts when a perk's drawing fits there on a coloured diamond."""
+    board = loadouts.Reader().read(_menu_1080())
+    assert [(r.perks, r.item, r.addons, r.offering) for r in board.rows] == [
+        (("Valkyrie's Rage", None, None, None), "Camping Aid Kit", ("Bandages", None), None), BOT_1080, BOT_1080]
+    assert board.rows[0].own and not any(r.own for r in board.rows[1:])
+    monkeypatch.setattr(loadouts, "COLUMN_FIT", 2.0)           # as before: the grid two columns too far right
+    old = loadouts.Reader().read(_menu_1080())
+    assert [r.perks for r in old.rows[1:]] == [("Dark Sense", "Plot Twist", None, None)] * 2
+    assert not any(r.item or r.offering for r in old.rows)
+
+
+@pytest.mark.parametrize("height", [1000, 900, 800, 720, 600])
+def test_a_smaller_menu_is_read_at_the_right_columns(height):
+    """The same menu made smaller (not DBD's own drawing at that size – no such look at hand): the grid starts
+    at the first column at every size – what is read is right, a slot may stay open. At 1000 px the diamond size
+    with the most hits was one too big and the step measured between two columns did not fit it: nothing was
+    read (``PITCH_SMALL``)."""
+    board = loadouts.Reader().read(_menu_1080(height))
+    assert len(board.rows) == 3 and board.rows[0].own
+    assert board.rows[0].perks == ("Valkyrie's Rage", None, None, None)
+    for row in board.rows[1:]:
+        assert all(got in (want, None) for got, want in zip(row.perks, BOT_1080[0]))
+        assert sum(1 for got in row.perks if got) >= 3
+        assert row.addons == BOT_1080[2] and row.offering == BOT_1080[3] and row.item in (BOT_1080[1], None)
