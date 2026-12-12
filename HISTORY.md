@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Loadouts in a 1080p window 1.57.162** – With DBD in a window of 1920×1080 or smaller the teammates' loadouts were read two places off (two perks instead of four, no item, no offering); they are read in full again.
 - **All maps the same size, map name can be hidden 1.57.161** – New on Overlay → Map: “Every map the same size” (one size for all maps, a wide map is no bigger than a square one) and a switch that hides realm and map name in the card's header.
 - **Overlay in a window of its own 1.57.160** – All overlay elements can be shown in an ordinary window instead of in the game, for example on a second screen: Overlay → Map → “Show on” → “Own window”.
 - **Map on another screen 1.57.159** – The map can be shown large on another screen instead of in the game: Overlay → Map → “Show on”.
