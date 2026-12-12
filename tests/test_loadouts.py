@@ -53,6 +53,9 @@ Test pictures (tests/data/loadouts, every player name painted over):
   Vee, Claire, Meg – with Fog Scout's own loadout card left of it (x 455–625, y 380–560) in a look, not blacked
   out: the card's tiles are the menu's perks and won the reading – each row's first two perks two places on, item
   and offering open. Player names and the Discord overlay painted over.
+- ``real_menu_dim_1440.webp``: the worker's menu look of the user's custom match of 1.57.163 (12.12., 2560×1440,
+  the menu dimmed; the part x 250–1100, y 230–860 of the look's 1536×1440, lossless) – own Sienna, an empty Rick,
+  Zarina and Meg as bots; the rows' text lines (character, player's name, ping) painted over.
 - ``real_menu_1080.webp``: the worker's menu look of the user's custom match of 1.57.161 (12.12., DBD in a
   1920×1080 window; the part x 150–1050, y 150–760 of the look's 1152×1080, lossless) – own Sienna with Valkyrie's
   Rage and a Camping Aid Kit, two bots with Kindred, Object of Obsession, Dark Sense, Plot Twist, a Banquet
@@ -1853,3 +1856,28 @@ def test_a_smaller_menu_is_read_at_the_right_columns(height):
         assert all(got in (want, None) for got, want in zip(row.perks, BOT_1080[0]))
         assert sum(1 for got in row.perks if got) >= 3
         assert row.addons == BOT_1080[2] and row.offering == BOT_1080[3] and row.item in (BOT_1080[1], None)
+
+
+# ------------------------------------------------------------------ 1.57.164: a dimmed menu, two perks hit
+def _menu_dim():
+    frame = np.zeros((1440, 1536, 3), np.uint8)
+    crop = cv2.imread(os.path.join(DATA, "real_menu_dim_1440.webp"))
+    frame[230:230 + crop.shape[0], 250:250 + crop.shape[1]] = crop
+    return frame
+
+
+def test_a_grid_measured_from_two_perks_is_laid_again_through_the_clear_ones(monkeypatch):
+    """User (1.57.164, "27 inch Bildschirm vom Kumpel funktioniert Loadouts nicht" – and the user's own menu at
+    2560×1440, dimmed): two perks were hit, one step apart – the step measured 70 px for 71.5; the first column, two
+    steps further left, was cut 5 px off and no first perk was read in any row (own Valkyrie's Rage, the bots'
+    Kindred), nor Meg's add-ons. The grid is laid again through the perks that read clearly."""
+    board = loadouts.Reader().read(_menu_dim())
+    assert [r.own for r in board.rows] == [True, False, False]
+    assert board.rows[0].perks == ("Valkyrie's Rage", None, None, None)
+    assert board.rows[0].item == "Camping Aid Kit" and board.rows[0].addons == ("Bandages", None)
+    assert board.rows[1].perks[1:] == ("Fruits of Your Labor", "Built to Last", "Déjà Vu")
+    assert board.rows[1].perks[0] is not None and board.rows[1].item == "Winter Party Starter"
+    assert (board.rows[2].perks, board.rows[2].item, board.rows[2].addons) == BOT_1080[:3]
+    monkeypatch.setattr(loadouts, "REFIT_MAX", 0.0)            # as before: no first perk anywhere
+    old = loadouts.Reader().read(_menu_dim())
+    assert [r.perks[0] for r in old.rows] == [None, None, None]

@@ -469,7 +469,8 @@ PERK_COLOUR = 0.04            # 1.57.30: a perk hit's diamond has at least this 
                               # offset; the own row's icon on gold reaches 0.16, but one row alone never wins it)
 
 
-COLUMN_FIT, COLUMN_COLOUR = 0.62, 0.3     # 1.57.162: a perk column left of the grid (``Reader._first_column``)
+COLUMN_FIT, COLUMN_COLOUR = 0.62, 0.3
+REFIT_MAX = 0.06              # 1.57.164: the grid laid again through its clear perks – a step at most this much off     # 1.57.162: a perk column left of the grid (``Reader._first_column``)
 
 
 def _coloured(frame, cx: float, cy: float, side: float) -> float:
@@ -768,7 +769,10 @@ class Reader:
         # only perks on that grid (the HUD's own perks bottom right sit half a step apart: no menu)
         hits = [(x, y) for x, y in hits
                 if abs((x - x0) / pitch - round((x - x0) / pitch)) <= GRID_TOL and 0 <= round((x - x0) / pitch) <= 3]
+        measured = {round((x - x0) / pitch) for x, _y in hits}       # the columns the step was measured from
         x0, hits = self._first_column(frame, hits, x0, pitch, size)
+        if measured and max(measured) - min(measured) < 3:
+            x0, pitch = self._refit(frame, hits, x0, pitch, size)
         lines = []
         for x, y in sorted(hits, key=lambda p: p[1]):
             for line in lines:
@@ -802,6 +806,30 @@ class Reader:
         if board is not None and any(r.own for r in board.rows):
             self._grid = (frame.shape[:2], x0, pitch, size, tuple(y for y, _i in grid_rows), tuple(found_ys))
         return board
+
+    def _refit(self, frame, hits: list, x0: float, pitch: float, size: float) -> tuple:
+        """1.57.164 (user's menu at 2560×1440, dimmed: two perks hit, one step apart – the step measured 70 px,
+        72.4 was right; two steps further left the first column was cut 5 px off and fitted 0.56–0.68: no first perk
+        in any row, in every look): while the step was measured over fewer than all four columns, the grid is laid again through
+        the places where the rows' perks read clearly (strict) – a longer baseline. Only a small correction counts
+        (``REFIT_MAX`` of the step), and only from perks two columns apart or more."""
+        ys = []
+        for y in sorted(y for _x, y in hits):
+            if not ys or y - ys[-1] > ROW_TOL * size:
+                ys.append(y)
+        at = []
+        for y in ys:
+            for k in range(4):
+                name, score, lead, (tx, _ty) = _best_place(self.perks, frame, x0 + k * pitch, y, pitch * DIAMOND)
+                if name is not None and score >= MIN_SCORE and lead >= MIN_MARGIN:
+                    at.append((k, tx))
+        ks = [k for k, _x in at]
+        if not ks or max(ks) - min(ks) < 2:
+            return x0, pitch
+        p, x = (float(v) for v in np.polyfit(np.array(ks, dtype=float), np.array([x for _k, x in at]), 1))
+        if abs(p - pitch) > REFIT_MAX * pitch or abs(x - x0) > 4 * REFIT_MAX * pitch:
+            return x0, pitch
+        return x, p
 
     def _killer(self, frame, text, found) -> Board | None:
         """1.57.36: the killer's pause menu – four diamonds in a row on a red backdrop (the killer's own perks;
