@@ -98,18 +98,17 @@ const
   UpdateWaitMs = 60000;
 
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6C1E2F4B-58A3-4D1C-9F0E-2B7A6D3C8E51}_is1';
-  DRIVE_FIXED = 3;
-  FILE_PERSISTENT_ACLS = $8;
-  FILE_ATTRIBUTE_REPARSE_POINT = $400;
+  FogDriveFixed = 3;
+  FogPersistentAcls = $8;
   { Administrators and SYSTEM: everything; Users: read and run. Names as SIDs - they are translated on Windows. }
   FolderRights = '/inheritance:r /grant:r *S-1-5-32-544:(OI)(CI)F *S-1-5-18:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX';
 
 var
   Installed: Boolean;
 
-function GetDriveType(lpRootPathName: String): Cardinal;
+function FogDriveType(lpRootPathName: String): Cardinal;
   external 'GetDriveTypeW@kernel32.dll stdcall';
-function GetVolumeInformation(lpRootPathName, lpVolumeNameBuffer: String; nVolumeNameSize: DWORD;
+function FogVolumeInformation(lpRootPathName, lpVolumeNameBuffer: String; nVolumeNameSize: DWORD;
   var lpVolumeSerialNumber, lpMaximumComponentLength, lpFileSystemFlags: DWORD;
   lpFileSystemNameBuffer: String; nFileSystemNameSize: DWORD): BOOL;
   external 'GetVolumeInformationW@kernel32.dll stdcall';
@@ -152,12 +151,12 @@ var
 begin
   Root := AddBackslash(ExtractFileDrive(Dir));
   Flags := 0;
-  Result := (GetDriveType(Root) = DRIVE_FIXED) and
-            GetVolumeInformation(Root, '', 0, Serial, MaxLen, Flags, '', 0) and
-            ((Flags and FILE_PERSISTENT_ACLS) <> 0);
+  Result := (FogDriveType(Root) = FogDriveFixed) and
+            FogVolumeInformation(Root, '', 0, Serial, MaxLen, Flags, '', 0) and
+            ((Flags and FogPersistentAcls) <> 0);
 end;
 
-function IsLink(Dir: String): Boolean;
+function FogIsLink(Dir: String): Boolean;
 var
   Rec: TFindRec;
 begin
@@ -169,7 +168,7 @@ begin
   end;
 end;
 
-function IsEmptyDir(Dir: String): Boolean;
+function FogIsEmptyDir(Dir: String): Boolean;
 var
   Rec: TFindRec;
 begin
@@ -206,7 +205,7 @@ begin
   end;
   if IsOwnFolder(Dir) then
     Exit;
-  if DirExists(Dir) and (IsLink(Dir) or (not IsEmptyDir(Dir))) then
+  if DirExists(Dir) and (FogIsLink(Dir) or (not FogIsEmptyDir(Dir))) then
     Result := CustomMessage('FogScoutFolderEmpty');
 end;
 

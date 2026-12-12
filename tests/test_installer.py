@@ -257,9 +257,9 @@ def test_a_folder_of_the_users_choice_is_checked_and_locked_before_anything_is_c
     assert "FolderProblem(WizardDirValue)" in prepare and "SecureFolder(WizardDirValue)" in prepare   # /DIR= too
     assert "CurPageID = wpSelectDir" in code and "FolderProblem(WizardDirValue)" in code.split("NextButtonClick")[1]
     problem = code.split("function FolderProblem", 1)[1].split("\nend;", 1)[0]
-    for check in ("InProgramFiles(Dir)", "HasAccessRights(Dir)", "IsOwnFolder(Dir)", "IsLink(Dir)", "IsEmptyDir(Dir)"):
+    for check in ("InProgramFiles(Dir)", "HasAccessRights(Dir)", "IsOwnFolder(Dir)", "FogIsLink(Dir)", "FogIsEmptyDir(Dir)"):
         assert check in problem, check
-    assert "DRIVE_FIXED" in code and "FILE_PERSISTENT_ACLS" in code           # no exFAT, USB or network drive
+    assert "FogDriveFixed" in code and "FogPersistentAcls" in code           # no exFAT, USB or network drive
     secure = code.split("function SecureFolder", 1)[1].split("\nend;", 1)[0]
     assert secure.index("RemoveDir(Dir)") < secure.index("CreateDir(Dir)") < secure.index("/setowner")
     assert secure.index("/setowner *S-1-5-32-544") < secure.index("' + FolderRights")
