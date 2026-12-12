@@ -929,6 +929,9 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
         self._tick_overlay(reschedule=False)
 
     def _overlay_dragged(self, x, y):
+        if self._map_screen(self._game_rect()):          # 1.57.159: on another screen the map has its one place –
+            self._tick_overlay(reschedule=False)         # back there, the place with the game stays as it was
+            return
         self._layout_mark()
         gx, gy, gw, gh = self._game_rect()
         w, h = (self._last_place or (0, 0, 1, 1))[2:]

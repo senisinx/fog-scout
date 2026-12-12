@@ -805,3 +805,63 @@ def test_the_info_card_measured_wide_and_drawn_smaller_is_not_drawn_again_each_t
     ov.set_timer("3:28")
     ov.info_picture(60)
     assert len(calls) == 3
+
+
+@WHOLE_APP
+def test_the_map_alone_on_another_screen_and_everything_else_with_the_game(tmp_path, monkeypatch):
+    """1.57.159 (user: "Kann ich mit Fog Scout die Map auf einem anderen Bildschirm anzeigen lassen?" – it was held
+    inside the DBD window): with a screen chosen the map goes there with its lines as one block, as big as the
+    screen allows and in its middle; today and music stay in the game's bars; dragging it changes no place; the
+    game's own screen or a missing one leaves it in the bar."""
+    import json
+    import time
+    from fogscout import app_place, media
+    from fogscout.app import App
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for name in ("maps", "models", "maps.json"):
+        os.symlink(os.path.join(root, name), tmp_path / name)
+    (tmp_path / "sim").mkdir()
+    (tmp_path / "settings.json").write_text(json.dumps({
+        "welcome_seen": True, "overlay": {"map_screen": "1", "fade": False}}), encoding="utf-8")
+    screens = [(-3440, 0, 3440, 1440), (0, 0, 3440, 1440)]
+    monkeypatch.setattr(app_place, "monitors", lambda: list(screens))
+    app = App(str(tmp_path), simulate=str(tmp_path / "sim"))
+    try:
+        app.info_win = _DrawWin("INFOS")
+        app.today_win, app.media_win = _DrawWin("HEUTE"), _DrawWin("MUSIK")
+        app._game_rect = lambda: (0, 0, 3440, 1440)
+        app._force_until = time.time() + 30
+        app._forced = True
+        app.media.now = media.NowPlaying("Blinding Lights", "The Weeknd", True, time.time(), position=70.0,
+                                         duration=176.0, at=time.time())
+        app.show_map("shattered-square", 1, "auto")
+        app.overlay.set_server("?", None)
+
+        def tick():
+            app._screens_at = 0.0
+            for _ in range(3):
+                app._place_overlay()
+            return app._last_place
+
+        x, y, w, h = tick()
+        assert app.overlay.shown and -3440 <= x and x + w <= 0 and 0 <= y and y + h <= 1440, (x, y, w, h)
+        assert abs((x + w / 2) - (-1720)) <= 1 and abs((y + h / 2) - 720) <= 1        # in the screen's middle
+        assert h > 0.8 * 1440 or w > 0.8 * 3440                                         # as big as it allows
+        assert not app.info_win.shown                                # the lines are part of the block over there
+        assert app.worker.overlay_rect == (x, y, w, h)
+        for win in (app.today_win, app.media_win):
+            assert win.shown and 0 <= win.at[0] and win.at[0] + win.size[0] <= 3440   # with the game
+        before = {k: app.settings["overlay"].get(k) for k in ("anchor", "pos_x", "pos_y")}
+        app._overlay_dragged(-3000, 10)                              # no own place on the other screen
+        assert {k: app.settings["overlay"].get(k) for k in before} == before and app._last_place == (x, y, w, h)
+        bar = layout.bar_width(3440, 1440)
+        for choice in ("2", "3", "game"):                            # DBD's own screen, unplugged, switched off
+            app.settings["overlay"]["map_screen"] = choice
+            gx, _gy, gw, _gh = tick()
+            assert 0 <= gx and gx + gw <= bar, (choice, app._last_place)
+        app.settings["overlay"]["map_screen"] = "2"
+        screens[:] = [(0, 0, 3440, 1440), (3440, 0, 1920, 1080)]     # a smaller screen on the right
+        x, y, w, h = tick()
+        assert 3440 <= x and x + w <= 3440 + 1920 and 0 <= y and y + h <= 1080, (x, y, w, h)
+    finally:
+        app.quit()

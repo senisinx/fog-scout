@@ -142,6 +142,31 @@ def vbars(measured, gw: float, gh: float, now: float):
     return top, bottom
 
 
+def screen_pick(screens, choice, game):
+    """1.57.159 (user: "die Map auf einem anderen Bildschirm anzeigen"): the screen (x, y, w, h) the map goes to, or
+    None = it stays with the game. ``choice`` is the setting: "game", or the number of a screen counted from the
+    left ("1" …, the order of capture.monitors). None too when that screen is not there (unplugged) or is the one
+    the game is on (its centre lies in it) – the map then keeps its usual place."""
+    try:
+        n = int(choice)
+    except (TypeError, ValueError):
+        return None
+    if not 1 <= n <= len(screens):
+        return None
+    sx, sy, sw, sh = screens[n - 1]
+    gx, gy, gw, gh = game
+    cx, cy = gx + gw / 2, gy + gh / 2
+    if sx <= cx < sx + sw and sy <= cy < sy + sh:
+        return None
+    return sx, sy, sw, sh
+
+
+def screen_place(screen, w: int, h: int, top: int = 0):
+    """Top-left corner of a w×h map centred on ``screen``, below ``top`` pixels kept free at its upper edge."""
+    sx, sy, sw, sh = screen
+    return sx + max(0, (sw - w) // 2), sy + top + max(0, (sh - top - h) // 2)
+
+
 def fit_scale(w: float, h: float, avail_w: float, avail_h: float) -> float:
     """Factor (≤ 1) that makes a w×h picture fit into avail_w×avail_h."""
     if w <= 0 or h <= 0:

@@ -8,7 +8,7 @@ from __future__ import annotations
 import time
 
 from . import layout, mapnotes
-from .capture import IS_WIN, foreground_root, is_game_window, window_kind
+from .capture import IS_WIN, foreground_root, is_game_window, monitors, window_kind
 from .i18n import _
 from .lobby import killer_label
 from .textnorm import fmt_duration
@@ -16,6 +16,7 @@ from .textnorm import fmt_duration
 SMALL_PICTURE = 1080      # 16:9 picture lines below which detection gets less reliable (log hint)
 MAX_HEIGHT = 0.9          # overlay at most this share of the game height (room for the timer below)
 FULL_WIDTH_HOLD_S = 2.5   # 1.57.61: the waiting card stays away this long after a look saw DBD use the whole width
+SCREENS_EVERY_S = 2.0     # 1.57.159: the list of screens is asked from Windows this often (one plugged in or out)
 
 
 def narrower_than_16_9(w, h) -> bool:
@@ -182,7 +183,8 @@ class OverlayPlacement:
         # setting says (user: own position at 1440p, the bar in the small window); not while dragging it
         vb = None if self.overlay.editing else layout.vbars(self.worker.vbars, gw, gh, time.time())
         # 1.8.24: timer/record/server as their own element – measured first, the map makes room for them
-        apart = layout.info_apart(o) and self.info_win is not None and not vb
+        scr = self._map_screen((gx, gy, gw, gh))            # 1.57.159: the map alone on another screen
+        apart = layout.info_apart(o) and self.info_win is not None and not vb and not scr
         self.overlay.set_info_apart(apart)
         self.overlay.set_lines_top(o.get("info_pos") == "inside_top")      # 1.8.34: one block, lines on top
         info = self._info_card(gh, margin, bar) if apart else None
@@ -215,7 +217,10 @@ class OverlayPlacement:
                                                "timers": o.get("timers_pos", "under_today")}, layout.stack_gap(o, gh))
         drop, lift = drop + idrop, lift + ilift
         height = max(40, min(height, gh - drop - lift - 2 * margin))
-        self.overlay.info_beside = bool(vb)
+        self.overlay.info_beside = bool(vb) and not scr
+        if scr:
+            self._place_on_screen(scr)
+            return
         if vb:
             self._place_in_bottom_bar(gx, gy, gw, gh, vb[1], margin, height, sliders=a != "custom")
             return
@@ -311,6 +316,45 @@ class OverlayPlacement:
         self._hud_follow_map(self._last_place, gx, gy, gw, gh, margin)       # "above the map": right of it here
         if sliders:                              # an own position stays as it is (it applies again at 1440p)
             self._set_pos_sliders((x - gx) / max(1, gw - w), (y - gy) / max(1, gh - h))
+
+    def _map_screen(self, game):
+        """1.57.159: the other screen the map is shown on (overlay.map_screen), or None – with the game."""
+        choice = self.settings["overlay"].get("map_screen", "game")
+        if choice == "game":
+            return None
+        now = time.time()
+        if now - getattr(self, "_screens_at", 0.0) >= SCREENS_EVERY_S:
+            self._screens, self._screens_at = monitors(), now
+        return layout.screen_pick(self._screens, choice, game)
+
+    def _place_on_screen(self, scr):
+        """1.57.159 (user: "die Map auf einem anderen Bildschirm anzeigen"): map with its lines as one block, as
+        big as that screen allows, in its middle. Measured first, shown once. The system values "right above the
+        map" come along (room kept above it); every other element stays with the game."""
+        o = self.settings["overlay"]
+        sx, sy, sw, sh = scr
+        margin = int(sh * o["margin"])
+        top = 0
+        if self._hud_pending == "above" and self.hud is not None:
+            top = self.hud.size[1] + layout.stack_gap(o, sh)
+        avail_w, avail_h = max(40, sw - 2 * margin), max(40, sh - 2 * margin - top)
+        height = avail_h
+        self.overlay.text_height = min(self._text_height(sh), height)
+        w, h = self.overlay.render(height, push=False)
+        for _try in range(3):                    # the lines below the map need room too (not quite linear)
+            f = layout.fit_scale(w, h, avail_w, avail_h)
+            if f >= 1 or height <= 40:
+                break
+            height = max(40, int(height * f))
+            self.overlay.text_height = max(40, int(self.overlay.text_height * f))
+            w, h = self.overlay.render(height, push=False)
+        w, h = self.overlay.render(height)
+        x, y = layout.screen_place((sx, sy + margin, sw, sh - 2 * margin), w, h, top)
+        self._fade_show("map", bool(o.get("fade", True)) and not self.overlay.editing)
+        self.overlay.show_at(int(x), int(y))
+        self._last_place = self._map_block = (int(x), int(y), w, h)
+        self.worker.overlay_rect = self._last_place if self.overlay.shown else None
+        self._hud_follow_map(self._last_place, sx, sy, sw, sh, margin)
 
     def _outside_slot(self):
         """Free desktop space beside a DBD window that does not fill its monitor, or None."""

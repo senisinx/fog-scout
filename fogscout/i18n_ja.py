@@ -6907,4 +6907,18 @@ T = {
         "最長連勝",
     "Aktuelle Serie":
         "現在の連勝",
+    "Anzeigen auf":
+        "表示先",
+    "Beim Spiel":
+        "ゲームと同じ画面",
+    "Bildschirm 1":
+        "画面 1",
+    "Bildschirm 2":
+        "画面 2",
+    "Bildschirm 3":
+        "画面 3",
+    "Bildschirm 4":
+        "画面 4",
+    "Zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel; die Bildschirme sind von links gezählt. Läuft DBD selbst auf diesem Bildschirm oder ist er nicht angeschlossen, bleibt die Karte beim Spiel – so wie es die Vorschau zeigt.":
+        "マップをタイマーや行と一緒に、ゲーム内ではなく別の画面に大きく表示します。画面は左から数えます。DBD 自体がその画面で動いている場合や、その画面が接続されていない場合、マップはゲーム側に残ります（プレビューのとおり）。",
 }

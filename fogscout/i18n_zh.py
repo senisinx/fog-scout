@@ -6907,4 +6907,18 @@ T = {
         "最佳连胜",
     "Aktuelle Serie":
         "当前连胜",
+    "Anzeigen auf":
+        "显示位置",
+    "Beim Spiel":
+        "跟随游戏",
+    "Bildschirm 1":
+        "屏幕 1",
+    "Bildschirm 2":
+        "屏幕 2",
+    "Bildschirm 3":
+        "屏幕 3",
+    "Bildschirm 4":
+        "屏幕 4",
+    "Zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel; die Bildschirme sind von links gezählt. Läuft DBD selbst auf diesem Bildschirm oder ist er nicht angeschlossen, bleibt die Karte beim Spiel – so wie es die Vorschau zeigt.":
+        "在另一块屏幕上放大显示地图、计时器和信息行，而不是显示在游戏中；屏幕从左边数起。如果 DBD 本身就在那块屏幕上运行，或该屏幕未连接，地图会留在游戏旁边——与预览显示的一样。",
 }

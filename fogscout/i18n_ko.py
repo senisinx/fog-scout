@@ -6907,4 +6907,18 @@ T = {
         "최고 연승",
     "Aktuelle Serie":
         "현재 연승",
+    "Anzeigen auf":
+        "표시 위치",
+    "Beim Spiel":
+        "게임과 같은 화면",
+    "Bildschirm 1":
+        "화면 1",
+    "Bildschirm 2":
+        "화면 2",
+    "Bildschirm 3":
+        "화면 3",
+    "Bildschirm 4":
+        "화면 4",
+    "Zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel; die Bildschirme sind von links gezählt. Läuft DBD selbst auf diesem Bildschirm oder ist er nicht angeschlossen, bleibt die Karte beim Spiel – so wie es die Vorschau zeigt.":
+        "맵을 타이머와 줄과 함께 게임 안이 아니라 다른 화면에 크게 표시합니다. 화면은 왼쪽부터 셉니다. DBD가 그 화면에서 실행 중이거나 화면이 연결되어 있지 않으면 맵은 게임 쪽에 그대로 있습니다(미리 보기와 같음).",
 }

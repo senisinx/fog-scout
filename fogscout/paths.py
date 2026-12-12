@@ -109,7 +109,9 @@ def frozen() -> bool:
 
 def app_update_dir() -> str | None:
     """1.34 (review S1): where the installed program starts an update setup from – ``<program folder>\\update``.
-    The program folder is in Program Files, so only administrators can write there; the download folder in
+    The program folder is in Program Files, so only administrators can write there (1.57.158: the setup also takes
+    a folder of the user's choice and locks it, but whoever owns the folder above can swap it – not trusted here);
+    the download folder in
     %LOCALAPPDATA% is the user's. None when not installed (the bare CI folder, start.bat)."""
     if not installed():
         return None

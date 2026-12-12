@@ -10,6 +10,7 @@ from .skin import STYLE_LABELS
 from .scoreview import DEFAULT_STYLE as SCORE_DEFAULT, STYLE_LABELS as SCORE_LOOKS
 from .appconst import (INPUT_LAYOUTS, INPUT_SPOTS, LOADOUT_LOOKS, LOADOUT_SPOTS, LOADOUT_STYLES, MEDIA_NEXT_N,
                        MEDIA_NEXT_SPOTS)
+from .appconst import MAP_SCREENS
 from .appconst import (BAR_ALIGNS, HUD_ROW_LABELS, HUD_SIDES, MAP_SCALE, MEDIA_SPOTS, MEDIA_STYLES,
                           OPACITY_KEYS, PRESET_LABELS, SELECTABLE, TODAY_SPOTS)
 from .appconst import INFO_SPOTS   # noqa: F401 – 1.38.36: shared choices live in appconst
@@ -222,6 +223,21 @@ class OverlayTab:
         self.notes_var = ui.BooleanVar(value=o.get("show_notes", True))
         self.last_round_var = ui.BooleanVar(value=o.get("show_last_round", False))
         self.score_show_var = ui.BooleanVar(value=o.get("show_score", True))       # 1.57.56
+        # 1.57.159 (user: "die Map auf einem anderen Bildschirm anzeigen"): the map alone on another screen
+        mr = ui.Frame(pos)
+        mr.pack(fill="x", pady=(4, 0))
+        self._reg("ov.map_screen.label", ui.Label(mr, text=_("Anzeigen auf"), width=12)).pack(side="left")
+        screens = dict(MAP_SCREENS)
+        self.map_screen_var = ui.StringVar(value=_(screens.get(o.get("map_screen", "game"), screens["game"])))
+        mcb = self._reg("ov.map_screen", ui.Combobox(mr, textvariable=self.map_screen_var, state="readonly",
+                                                      width=24, values=[_(t) for _k, t in MAP_SCREENS]))
+        mcb.pack(side="left", padx=6)
+        mcb.bind("<<ComboboxSelected>>", lambda e: self._map_screen_changed())
+        self._reg("ov.map_screen_hint", ui.Label(pos, text=_(
+            "Zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel; die Bildschirme "
+            "sind von links gezählt. Läuft DBD selbst auf diesem Bildschirm oder ist er nicht angeschlossen, bleibt "
+            "die Karte beim Spiel – so wie es die Vorschau zeigt."), style="Hint.TLabel", wraplength=560,
+            justify="left")).pack(anchor="w")
         self._reg("ov.keep_bar", ui.Checkbutton(
             pos, text=_("Karte im schwarzen Rand halten"),
             variable=self.keep_bar_var, command=self._overlay_flags_changed)).pack(anchor="w", pady=(4, 0))
@@ -818,6 +834,15 @@ class OverlayTab:
         """The opacity slider: the element picked (1.2.7; "text" is part of the map's window)."""
         key = OPACITY_KEYS.get(getattr(self, "_sel", "map"), "opacity")
         self.settings["overlay"][key] = round(self.opacity_var.get() / 100, 2)
+        self._save_soon()
+        self._tick_overlay(reschedule=False)
+
+    def _map_screen_changed(self):
+        """1.57.159: the map with the game or alone on another screen (not part of a stored layout – it belongs
+        to the desk, not to the size of the DBD window)."""
+        key = dict((_(label), k) for k, label in MAP_SCREENS).get(self.map_screen_var.get(), "game")
+        self.settings["overlay"]["map_screen"] = key
+        self._screens_at = 0.0                              # ask Windows for the screens again right now
         self._save_soon()
         self._tick_overlay(reschedule=False)
 

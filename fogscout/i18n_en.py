@@ -5361,4 +5361,18 @@ EN = {
         "Best streak",
     "Aktuelle Serie":
         "Current streak",
+    "Anzeigen auf":
+        "Show on",
+    "Beim Spiel":
+        "With the game",
+    "Bildschirm 1":
+        "Screen 1",
+    "Bildschirm 2":
+        "Screen 2",
+    "Bildschirm 3":
+        "Screen 3",
+    "Bildschirm 4":
+        "Screen 4",
+    "Zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel; die Bildschirme sind von links gezählt. Läuft DBD selbst auf diesem Bildschirm oder ist er nicht angeschlossen, bleibt die Karte beim Spiel – so wie es die Vorschau zeigt.":
+        "Shows the map with timer and lines large on another screen instead of in the game; the screens are counted from the left. If DBD itself runs on that screen or it is not connected, the map stays with the game – as the preview shows it.",
 }

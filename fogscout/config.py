@@ -47,6 +47,7 @@ DEFAULTS = {
         "show_server": True,            # connected server region below the timer (needs the Server tab option)
         "transparent": True,            # transparent area around the map (off = dark rectangle)
         "keep_in_bar": True,
+        "map_screen": "game",           # 1.57.159: "game", or the number of another screen from the left ("1" …)
         "cards_same_width": True,       # 1.8.29: system values / today / music in the same bar share one width
         "info_pos": "below",            # 1.8.24: timer/record/server below / above the map, custom or "inside" it (1.8.34: "inside_top" = inside, above the map)
         "info_xy": None,                # … their own place (centre as shares of the window)

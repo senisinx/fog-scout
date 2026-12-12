@@ -817,3 +817,12 @@ def test_the_player_decodes_with_media_foundation_and_never_loads_qts_ffmpeg(roo
     print("paused jump -> picture, median ms: Qt", statistics.median(qt_ms) if qt_ms else None,   # ASCII: cp1252 console
           "| ffmpeg", round(statistics.median(ff_ms)))
     assert qt_media.qt_ffmpeg_loaded() == []
+
+
+def test_windows_names_its_screens_from_the_left():
+    """1.57.159 (map on another screen): EnumDisplayMonitors answers – at least one screen, each with a size, in
+    the order the setting counts them (from the left, then from the top)."""
+    from fogscout import capture
+    screens = capture.monitors()
+    assert screens and screens == sorted(screens)
+    assert all(len(s) == 4 and s[2] > 0 and s[3] > 0 for s in screens)
