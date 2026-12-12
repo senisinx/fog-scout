@@ -361,6 +361,7 @@ class _DrawWin:
     def __init__(self, label=""):
         self.shown, self.opacity, self.editing, self.fade = False, 0.85, False, 1.0
         self.size, self.edit_label, self.at, self._bodies = (0, 0), label, None, {}
+        self._pic = None
 
     def set_editing(self, on):
         self.editing = bool(on)
@@ -368,7 +369,7 @@ class _DrawWin:
     def render(self, rows, height, cover=None, style=None, progress=None, look=(), skin="classic", accent=None,
                title=None, upnext=None, upnext_pos="below", min_w=0, min_h=0):
         if not rows:
-            self.size = (0, 0)
+            self.size, self._pic = (0, 0), None
             return self.size
         if style is not None:
             pic = ow.music_picture(rows, height, cover, style, progress, look, skin, accent, upnext, upnext_pos,
@@ -380,17 +381,22 @@ class _DrawWin:
             pic = ow.pad_to(ow.render_hud(rows, height), min_w)
         if self.editing:
             pic = ow.add_border(pic, self.edit_label)
-        self.size = pic.size
+        self.size, self._pic = pic.size, pic
         return self.size
+
+    def picture(self):
+        """What is on display (the window of its own draws it, 1.57.160)."""
+        return self._pic
 
     def render_blend(self, old, new, t):
         a = ow.music_picture(bodies=self._bodies, **old)
         b = ow.music_picture(bodies=self._bodies, **new)
-        self.size = ow.blend_cards(a, b, t, True).size
+        self._pic = ow.blend_cards(a, b, t, True)
+        self.size = self._pic.size
         return self.size
 
     def set_picture(self, pic, key):
-        self.size = pic.size
+        self.size, self._pic = pic.size, pic
         return self.size
 
     def show_at(self, x, y):
@@ -863,5 +869,68 @@ def test_the_map_alone_on_another_screen_and_everything_else_with_the_game(tmp_p
         screens[:] = [(0, 0, 3440, 1440), (3440, 0, 1920, 1080)]     # a smaller screen on the right
         x, y, w, h = tick()
         assert 3440 <= x and x + w <= 3440 + 1920 and 0 <= y and y + h <= 1080, (x, y, w, h)
+    finally:
+        app.quit()
+
+
+@WHOLE_APP
+def test_everything_in_a_window_of_its_own_and_back_with_the_game_when_it_is_closed(tmp_path):
+    """1.57.160 (user: "evtl. noch die Option, separates Fenster anzeigen, wo dann alle Overlays reinkommen"): with
+    the setting the elements are placed in a rectangle as big as the window, far off the desktop, and the window
+    draws them where they lie in it; closing the window puts the setting back and the overlay with the game."""
+    import json
+    import time
+    from fogscout import app_place, media
+    from fogscout.app import App
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for name in ("maps", "models", "maps.json"):
+        os.symlink(os.path.join(root, name), tmp_path / name)
+    (tmp_path / "sim").mkdir()
+    (tmp_path / "settings.json").write_text(json.dumps({
+        "welcome_seen": True, "overlay": {"map_screen": "window", "fade": False}}), encoding="utf-8")
+    app = App(str(tmp_path), simulate=str(tmp_path / "sim"))
+    try:
+        app.info_win = _DrawWin("INFOS")
+        app.today_win, app.media_win = _DrawWin("HEUTE"), _DrawWin("MUSIK")
+        real = app._game_rect()
+        app._force_until = time.time() + 30
+        app._forced = True
+        app.media.now = media.NowPlaying("Blinding Lights", "The Weeknd", True, time.time(), position=70.0,
+                                         duration=176.0, at=time.time())
+        app.show_map("shattered-square", 1, "auto")
+        app.overlay.set_server("?", None)
+        def ticks():
+            for _ in range(6):
+                app._stage_sync()
+                app._place_overlay()
+                app._stage_feed()
+
+        def fills(stage):
+            """Everything drawn lies inside the window, and it reaches one of its edges (the rim aside)."""
+            w, h = stage.device_size()
+            cw, ch = stage._content
+            f = stage.fit()
+            assert cw * f <= w + 1 and ch * f <= h + 1, (stage._content, f, (w, h))
+            assert max(cw * f / w, ch * f / h) >= stage.FILL - 0.01
+            assert all(x >= 0 and y >= 0 and x + iw <= cw and y + ih <= ch
+                       for x, y, iw, ih, _op in stage.shown_items()), stage.shown_items()
+
+        ticks()
+        stage = app._stage
+        assert stage is not None and stage.isVisible()
+        rect = app._game_rect()
+        assert rect[:2] == app_place.STAGE_ORIGIN and rect != real      # placed far off every screen
+        assert len(stage.shown_items()) >= 2, stage.shown_items()       # the map and its lines (cards are off)
+        fills(stage)
+        assert min(x for x, _y, _w, _h, _op in stage.shown_items()) == 0   # the empty room is gone
+        assert min(y for _x, y, _w, _h, _op in stage.shown_items()) == 0
+        stage.resize(640, 360)                                          # another window: fitted anew
+        ticks()
+        fills(stage)
+        stage.close()                                                            # by hand
+        assert app._stage is None and app.settings["overlay"]["map_screen"] == "game"
+        assert app.settings.get("stage_geometry")
+        app._stage_sync()
+        assert app._stage is None and app._game_rect() == real
     finally:
         app.quit()

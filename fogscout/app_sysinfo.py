@@ -231,7 +231,7 @@ class SysInfo:
             self.hud.set_editing(editing and not self._el_locked("hud"))      # 1.46: locked = click-through
         if editing and not rows:
             rows = [[(_("SYSTEMWERTE"), sysinfo.DIM)]]          # something to drag before the first reading
-        vb = layout.vbars(self.worker.vbars, gw, gh, time.time())      # narrow window: bar above the picture
+        vb = None if self._stage_live() else layout.vbars(self.worker.vbars, gw, gh, time.time())   # narrow window
         own = side == "custom" and not vb                   # own place: needs no black bar (over the game)
         follow = side == "above" and not vb                 # right above the map, wherever it is
         beside = side == "above" and bool(vb)               # narrow window: right of the map in the bottom bar

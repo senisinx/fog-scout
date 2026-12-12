@@ -898,6 +898,13 @@ class QtShell:
                 out.append((realm, m.shown_label(v), m.id, v))
         return out
 
+    def _stage_make(self, on_close, on_changed):
+        """1.57.160: the window that shows every overlay element (OverlayPlacement._stage_sync asks for it – the
+        placement itself never imports a window module)."""
+        from .qt_overlay import StageWindow
+        return StageWindow(on_close=on_close, on_changed=on_changed,
+                           icon=self.qt.windowIcon() if self.qt is not None else None)
+
     def _qt_hwnd(self) -> int:
         return self.qt.hwnd() if self.qt is not None and IS_WIN else 0
 

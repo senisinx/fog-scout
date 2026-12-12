@@ -1486,12 +1486,16 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
             self.game = find_game_window(self.game)   # 1.34.1 (P4): the known window checked first
             self._game_checked = now
             self._note_window()
+        stage = self._stage_rect()                  # 1.57.160: everything in a window of its own – its rectangle
+        if stage is not None:
+            return stage
         if self.game and not self.game.minimized and self.game.width > 100:
             return self.game.rect
         return (0, 0) + self.root.screen_size()
 
     # the tick's steps: (name for errors and the lag list, methods) – each in its own try
-    TICK_STEPS = (("overlay", ("_tick_unsure", "_tick_timer", "_place_overlay")), ("layout", ("_layout_size_tick",)),
+    TICK_STEPS = (("overlay", ("_tick_unsure", "_tick_timer", "_stage_sync", "_place_overlay", "_stage_feed")),
+                  ("layout", ("_layout_size_tick",)),
                   ("verbindung", ("_conn_tick",)), ("offizielle Daten", ("_official_tick", "_joined_ahead_tick")),
                   ("show", ("_show_tick",)),
                   ("hotkeys", ("_hotkeys_tick",)), ("tray", ("_tray_tick", "_rec_tick", "_scene_tick", "_hasher_tick")),
@@ -2187,7 +2191,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
             # first the clip saves still running: stopped, or done ones into the clips list while the recorder runs
             steps = [self._clip_saves_stop, self._tile_loaders_stop,   # 1.57.84: no ffmpeg for tiles after the end
                      self._hist_quit,                            # 1.38.24: an open round is noted as lost
-                     self._qt_close, self.settings.save, self.tray.stop, self.conn.stop, self.sysmon.stop,
+                     self._stage_close, self._qt_close, self.settings.save, self.tray.stop, self.conn.stop, self.sysmon.stop,
                      self._inputs_quit,
                      self.media.stop, self.recorder.quit, self.presence.quit, self.spotify.quit, self.youtube.quit,
                      lambda: getattr(self, "asker", None) is not None and self.asker.stop(),

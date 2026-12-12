@@ -6919,6 +6919,12 @@ T = {
         "화면 3",
     "Bildschirm 4":
         "화면 4",
-    "Zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel; die Bildschirme sind von links gezählt. Läuft DBD selbst auf diesem Bildschirm oder ist er nicht angeschlossen, bleibt die Karte beim Spiel – so wie es die Vorschau zeigt.":
-        "맵을 타이머와 줄과 함께 게임 안이 아니라 다른 화면에 크게 표시합니다. 화면은 왼쪽부터 셉니다. DBD가 그 화면에서 실행 중이거나 화면이 연결되어 있지 않으면 맵은 게임 쪽에 그대로 있습니다(미리 보기와 같음).",
+    "Bildschirm: zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel (von links gezählt; läuft DBD selbst dort oder fehlt er, bleibt die Karte beim Spiel). Eigenes Fenster: alle Elemente stehen in einem normalen Fenster, das du verschieben und in der Grösse ändern kannst – im Spiel erscheint dann nichts; schliesst du es, steht das Overlay wieder beim Spiel.":
+        "화면: 맵을 타이머와 줄과 함께 게임 안이 아니라 다른 화면에 크게 표시합니다(왼쪽부터 셉니다. DBD가 그 화면에서 실행 중이거나 화면이 없으면 맵은 게임 쪽에 남습니다). 별도 창: 모든 요소가 옮기고 크기를 바꿀 수 있는 일반 창에 표시되며, 이때 게임 안에는 아무것도 나타나지 않습니다. 창을 닫으면 오버레이는 다시 게임 쪽에 표시됩니다.",
+    "Overlay im eigenen Fenster: Karte und alle Elemente stehen jetzt dort statt im Spiel.":
+        "오버레이를 별도 창에 표시: 맵과 모든 요소가 이제 게임이 아니라 그 창에 표시됩니다.",
+    "Eigenes Overlay-Fenster geschlossen – das Overlay steht wieder beim Spiel.":
+        "별도 오버레이 창을 닫았습니다. 오버레이는 다시 게임 쪽에 표시됩니다.",
+    "Eigenes Fenster (alle Elemente)":
+        "별도 창(모든 요소)",
 }

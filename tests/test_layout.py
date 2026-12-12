@@ -112,3 +112,20 @@ def test_the_map_goes_to_another_screen_only_when_that_screen_is_there_and_not_t
     assert L.screen_place((-3440, 0, 3440, 1440), 1000, 1200) == (-2220, 120)
     assert L.screen_place((-3440, 0, 3440, 1440), 1000, 1200, top=100) == (-2220, 170)
     assert L.screen_place((0, 0, 800, 600), 1000, 700) == (0, 0)
+
+
+def test_the_empty_room_between_the_elements_is_taken_out_for_the_window_of_its_own():
+    """1.57.160 (user: "Optimier das ganze" – a small map in the corner of a black window): columns and rows that
+    no element touches are cut down to the gap; the elements keep their order and never come to overlap."""
+    from fogscout import layout
+    boxes = [(10, 10, 263, 324), (86, 339, 112, 81), (3000, 10, 300, 200), (3000, 1200, 300, 100)]
+    places, size = layout.pack(boxes, 14)
+    assert places == [(0, 0), (76, 329), (277, 0), (277, 424)] and size == (577, 524)
+    packed = [(x, y, b[2], b[3]) for (x, y), b in zip(places, boxes)]
+    for i, a in enumerate(packed):
+        for b in packed[i + 1:]:
+            assert (a[0] + a[2] <= b[0] or b[0] + b[2] <= a[0] or a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1]), (a, b)
+    assert layout.pack([], 5) == ([], (0, 0))
+    assert layout.pack([(-500, 70, 10, 20)], 5) == ([(0, 0)], (10, 20))
+    assert layout.pack([(0, 0, 100, 50), (40, 10, 100, 50)], 5) == ([(0, 0), (40, 10)], (140, 60))   # overlapping: kept
+    assert layout.pack([(0, 0, 10, 10), (13, 0, 10, 10)], 5)[0] == [(0, 0), (13, 0)]               # a small gap stays

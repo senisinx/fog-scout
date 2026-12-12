@@ -5373,6 +5373,12 @@ EN = {
         "Screen 3",
     "Bildschirm 4":
         "Screen 4",
-    "Zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel; die Bildschirme sind von links gezählt. Läuft DBD selbst auf diesem Bildschirm oder ist er nicht angeschlossen, bleibt die Karte beim Spiel – so wie es die Vorschau zeigt.":
-        "Shows the map with timer and lines large on another screen instead of in the game; the screens are counted from the left. If DBD itself runs on that screen or it is not connected, the map stays with the game – as the preview shows it.",
+    "Bildschirm: zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel (von links gezählt; läuft DBD selbst dort oder fehlt er, bleibt die Karte beim Spiel). Eigenes Fenster: alle Elemente stehen in einem normalen Fenster, das du verschieben und in der Grösse ändern kannst – im Spiel erscheint dann nichts; schliesst du es, steht das Overlay wieder beim Spiel.":
+        "Screen: shows the map with timer and lines large on another screen instead of in the game (counted from the left; if DBD itself runs there or the screen is missing, the map stays with the game). Own window: every element is shown in an ordinary window you can move and resize – nothing appears in the game then; close it and the overlay is back with the game.",
+    "Overlay im eigenen Fenster: Karte und alle Elemente stehen jetzt dort statt im Spiel.":
+        "Overlay in its own window: the map and every element are shown there now instead of in the game.",
+    "Eigenes Overlay-Fenster geschlossen – das Overlay steht wieder beim Spiel.":
+        "Own overlay window closed – the overlay is back with the game.",
+    "Eigenes Fenster (alle Elemente)":
+        "Own window (all elements)",
 }

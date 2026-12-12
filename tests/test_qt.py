@@ -4449,3 +4449,51 @@ def test_a_search_hit_among_an_elements_own_settings_is_shown(qapp, keep):
     win.go_to_found(hit)
     qapp.processEvents()
     assert win.forms["overlay"].controls["ov.map_size_reset"][1].isVisibleTo(ed)
+
+
+def test_the_window_of_its_own_draws_every_element_where_it_was_placed(qapp, keep):
+    """1.57.160 (user: "separates Fenster anzeigen, wo dann alle Overlays reinkommen"): the elements' pictures are
+    drawn where they lie in the rectangle they were placed in, with their opacity, on black; an unchanged key
+    draws nothing anew; closing it by hand tells the app, closing it from the app does not."""
+    from PIL import Image
+    from fogscout.qt_overlay import StageWindow
+    told = []
+    win = keep(StageWindow(on_close=lambda: told.append("close"), on_changed=lambda: told.append("moved")))
+    win.resize(400, 300)
+    win.show()
+    qapp.processEvents()
+    w, h = win.device_size()
+    assert (w, h) == (round(400 * win.devicePixelRatioF()), round(300 * win.devicePixelRatioF()))
+    red, green = Image.new("RGBA", (40, 30), (255, 0, 0, 255)), Image.new("RGB", (20, 20), (0, 255, 0))
+    origin = (-30000, -30000)
+    els = [(red, (-30000 + 10, -30000 + 20), 1.0), (green, (-30000 + 100, -30000 + 50), 0.5),
+           (None, (0, 0), 1.0), (red, (-30000, -30000), 0.0)]                 # no picture / faded out: not drawn
+    assert win.set_elements(els, origin, key=("a",)) is True
+    assert win.shown_items() == [(10, 20, 40, 30, 1.0), (100, 50, 20, 20, 0.5)]
+    assert win.set_elements(els, origin, key=("a",)) is False                 # the same: nothing drawn anew
+    qapp.processEvents()
+    r = win.devicePixelRatioF()
+    shot = win.grab().toImage()
+    px = lambda x, y: shot.pixelColor(round(x / r * shot.devicePixelRatio()), round(y / r * shot.devicePixelRatio()))  # noqa: E731
+    assert (px(20, 30).red(), px(20, 30).green()) == (255, 0)                 # the first element
+    assert px(105, 55).green() in range(120, 136) and px(105, 55).red() == 0  # half-opaque green on black
+    assert (px(300, 200).red(), px(300, 200).green(), px(300, 200).blue()) == (0, 0, 0)
+    # "Optimier das ganze": with the size all elements take, they are drawn in the middle, as big as the window allows
+    assert win.fit() == 1.0
+    assert win.set_elements([(red, (0, 0), 1.0)], (0, 0), key=("b",), size=(40, 30)) is True
+    f = win.fit()
+    assert abs(f - min(w * win.FILL / 40, h * win.FILL / 30)) < 1e-6 and f > 1
+    qapp.processEvents()
+    shot = win.grab().toImage()
+    assert (px(w / 2, h / 2).red(), px(w / 2, h / 2).green()) == (255, 0)     # the one element fills the middle
+    assert px(w / 2, 2).red() == 0 and px(w / 2, h - 3).red() == 0            # a rim stays free
+    assert win.set_elements([(red, (0, 0), 1.0)], (0, 0), key=("b",), size=(40, 30)) is False
+    text = win.geometry_b64()
+    assert text and win.restore_b64(text) and not win.restore_b64("") and not win.restore_b64("%%%")
+    assert "moved" in told and "close" not in told
+    win.close()
+    assert told.count("close") == 1                                           # by hand: back to the game
+    other = keep(StageWindow(on_close=lambda: told.append("close")))
+    other.closing_from_app = True
+    other.close()
+    assert told.count("close") == 1

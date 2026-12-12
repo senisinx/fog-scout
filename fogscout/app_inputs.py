@@ -134,6 +134,7 @@ class InputsCard:
                 box = self.worker.inputs_rect
                 if box:
                     win.show_at(box[0], box[1])
+                    self._stage_feed()               # 1.57.160: in the window of its own too, between the ticks
         except Exception as e:                       # a drawing error must not stop the overlay's ticks
             log.warning("Eingaben-Karte: %s", type(e).__name__)
             return

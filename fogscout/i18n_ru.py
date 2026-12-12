@@ -6919,6 +6919,12 @@ T = {
         "Экран 3",
     "Bildschirm 4":
         "Экран 4",
-    "Zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel; die Bildschirme sind von links gezählt. Läuft DBD selbst auf diesem Bildschirm oder ist er nicht angeschlossen, bleibt die Karte beim Spiel – so wie es die Vorschau zeigt.":
-        "Показывает карту с таймером и строками крупно на другом экране, а не в игре; экраны считаются слева. Если DBD сама идёт на этом экране или он не подключён, карта остаётся с игрой – как в предпросмотре.",
+    "Bildschirm: zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel (von links gezählt; läuft DBD selbst dort oder fehlt er, bleibt die Karte beim Spiel). Eigenes Fenster: alle Elemente stehen in einem normalen Fenster, das du verschieben und in der Grösse ändern kannst – im Spiel erscheint dann nichts; schliesst du es, steht das Overlay wieder beim Spiel.":
+        "Экран: показывает карту с таймером и строками крупно на другом экране, а не в игре (считаются слева; если DBD сама идёт там или экрана нет, карта остаётся с игрой). Отдельное окно: все элементы находятся в обычном окне, которое можно перемещать и менять по размеру, – в игре тогда ничего не появляется; закройте его, и оверлей вернётся к игре.",
+    "Overlay im eigenen Fenster: Karte und alle Elemente stehen jetzt dort statt im Spiel.":
+        "Оверлей в отдельном окне: карта и все элементы теперь там, а не в игре.",
+    "Eigenes Overlay-Fenster geschlossen – das Overlay steht wieder beim Spiel.":
+        "Отдельное окно оверлея закрыто – оверлей снова с игрой.",
+    "Eigenes Fenster (alle Elemente)":
+        "Отдельное окно (все элементы)",
 }

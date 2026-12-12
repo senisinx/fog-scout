@@ -6919,6 +6919,12 @@ T = {
         "屏幕 3",
     "Bildschirm 4":
         "屏幕 4",
-    "Zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel; die Bildschirme sind von links gezählt. Läuft DBD selbst auf diesem Bildschirm oder ist er nicht angeschlossen, bleibt die Karte beim Spiel – so wie es die Vorschau zeigt.":
-        "在另一块屏幕上放大显示地图、计时器和信息行，而不是显示在游戏中；屏幕从左边数起。如果 DBD 本身就在那块屏幕上运行，或该屏幕未连接，地图会留在游戏旁边——与预览显示的一样。",
+    "Bildschirm: zeigt die Karte mit Timer und Zeilen gross auf einem anderen Bildschirm statt im Spiel (von links gezählt; läuft DBD selbst dort oder fehlt er, bleibt die Karte beim Spiel). Eigenes Fenster: alle Elemente stehen in einem normalen Fenster, das du verschieben und in der Grösse ändern kannst – im Spiel erscheint dann nichts; schliesst du es, steht das Overlay wieder beim Spiel.":
+        "屏幕：在另一块屏幕上放大显示地图、计时器和信息行，而不是显示在游戏中（从左边数起；如果 DBD 本身在那块屏幕上运行或该屏幕不存在，地图会留在游戏旁边）。独立窗口：所有元素显示在一个可以移动和调整大小的普通窗口中，此时游戏中不再显示任何内容；关闭该窗口后，叠加层会回到游戏旁边。",
+    "Overlay im eigenen Fenster: Karte und alle Elemente stehen jetzt dort statt im Spiel.":
+        "叠加层位于独立窗口：地图和所有元素现在显示在那里，而不是游戏中。",
+    "Eigenes Overlay-Fenster geschlossen – das Overlay steht wieder beim Spiel.":
+        "独立的叠加层窗口已关闭，叠加层回到游戏旁边。",
+    "Eigenes Fenster (alle Elemente)":
+        "独立窗口（所有元素）",
 }
