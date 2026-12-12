@@ -918,8 +918,15 @@ class Reader:
                      for k, r in enumerate(reads)]
             last = x0 + 3 * pitch
             cx = last + ITEM_AT * pitch
-            reads.append(self.items.best(_cuts(frame, cx, y, pitch * SQUARE, reach=2), loose=False,
-                                         allowed=slot_rarities(frame, cx, y, pitch * SQUARE)))
+            allowed = slot_rarities(frame, cx, y, pitch * SQUARE)
+            item = self.items.best(_cuts(frame, cx, y, pitch * SQUARE, reach=2), loose=False, allowed=allowed)
+            if item[0] is None:
+                # 1.57.165 (user's match at 2560×1440: a teammate's Will O' Wisp fitted 0.73 from the coarse cuts –
+                # unread in every look; finer cuts 0.81, lead 0.22): an item left unread is looked at once more with
+                # finer cuts, as the offering is (1.57.44) – the same strict rule decides
+                item = self.items.best(_fine_cuts(self.items, frame, cx, y, pitch * SQUARE), loose=False,
+                                       allowed=allowed)
+            reads.append(item)
             reads += [self.addons.best(_cuts(frame, last + a * pitch, y, pitch * SQUARE, reach=2), loose=True,
                                        allowed=slot_rarities(frame, last + a * pitch, y, pitch * SQUARE))
                       for a in ADDONS_AT]
