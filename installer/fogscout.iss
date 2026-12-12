@@ -110,7 +110,7 @@ function FogDriveType(lpRootPathName: String): Cardinal;
   external 'GetDriveTypeW@kernel32.dll stdcall';
 function FogVolumeInformation(lpRootPathName, lpVolumeNameBuffer: String; nVolumeNameSize: DWORD;
   var lpVolumeSerialNumber, lpMaximumComponentLength, lpFileSystemFlags: DWORD;
-  lpFileSystemNameBuffer: String; nFileSystemNameSize: DWORD): BOOL;
+  lpFileSystemNameBuffer: String; nFileSystemNameSize: DWORD): Integer;
   external 'GetVolumeInformationW@kernel32.dll stdcall';
 
 { ---- 1.57.158: a folder of the user's choice, locked before the program is copied into it ---- }
@@ -151,9 +151,12 @@ var
 begin
   Root := AddBackslash(ExtractFileDrive(Dir));
   Flags := 0;
-  Result := (FogDriveType(Root) = FogDriveFixed) and
-            FogVolumeInformation(Root, '', 0, Serial, MaxLen, Flags, '', 0) and
-            ((Flags and FogPersistentAcls) <> 0);
+  Result := False;
+  if FogDriveType(Root) <> FogDriveFixed then
+    Exit;
+  if FogVolumeInformation(Root, '', 0, Serial, MaxLen, Flags, '', 0) = 0 then
+    Exit;
+  Result := (Flags and FogPersistentAcls) <> 0;
 end;
 
 function FogIsLink(Dir: String): Boolean;
