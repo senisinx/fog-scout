@@ -6937,4 +6937,18 @@ T = {
         "Finestra dell'overlay chiusa – l'overlay è di nuovo con il gioco.",
     "Eigenes Fenster (alle Elemente)":
         "Finestra propria (tutti gli elementi)",
+    'Für 1920×1080 (Full HD)':
+        'Per 1920×1080 (Full HD)',
+    'Für 2560×1440 (2K)':
+        'Per 2560×1440 (2K)',
+    'Für 3440×1440 (Ultrawide)':
+        'Per 3440×1440 (ultrawide)',
+    'Für 3840×2160 (4K)':
+        'Per 3840×2160 (4K)',
+    'Neue Auflösung: passende Vorlage nehmen':
+        'Nuova risoluzione: usa il modello adatto',
+    'Läuft DBD zum ersten Mal in einer anderen Art von Fenster (16:9 statt Ultrawide, 1080p, 2K oder 4K), beginnt diese Grösse mit der passenden Vorlage „Für …“ statt mit dem Layout der vorigen. Eine schon eingerichtete Grösse wird nie überschrieben.':
+        'Quando DBD gira per la prima volta in un altro tipo di finestra (16:9 invece di ultrawide, 1080p, 2K o 4K), quella dimensione parte dal modello adatto «Per …» invece che dal layout della precedente. Una dimensione già impostata non viene mai sovrascritta.',
+    'DBD-Fenster {size}: Vorlage „{name}“ für diese Auflösung angewendet.':
+        'Finestra di DBD {size}: applicato il modello «{name}» per questa risoluzione.',
 }

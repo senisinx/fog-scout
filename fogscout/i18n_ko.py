@@ -6937,4 +6937,18 @@ T = {
         "별도 오버레이 창을 닫았습니다. 오버레이는 다시 게임 쪽에 표시됩니다.",
     "Eigenes Fenster (alle Elemente)":
         "별도 창(모든 요소)",
+    'Für 1920×1080 (Full HD)':
+        '1920×1080(Full HD)용',
+    'Für 2560×1440 (2K)':
+        '2560×1440(2K)용',
+    'Für 3440×1440 (Ultrawide)':
+        '3440×1440(울트라와이드)용',
+    'Für 3840×2160 (4K)':
+        '3840×2160(4K)용',
+    'Neue Auflösung: passende Vorlage nehmen':
+        '새 해상도: 맞는 프리셋 사용',
+    'Läuft DBD zum ersten Mal in einer anderen Art von Fenster (16:9 statt Ultrawide, 1080p, 2K oder 4K), beginnt diese Grösse mit der passenden Vorlage „Für …“ statt mit dem Layout der vorigen. Eine schon eingerichtete Grösse wird nie überschrieben.':
+        'DBD가 처음으로 다른 종류의 창(울트라와이드 대신 16:9, 1080p, 2K, 4K)에서 실행되면, 그 크기는 이전 크기의 레이아웃 대신 맞는 프리셋 “…용”으로 시작합니다. 이미 설정한 크기는 절대 덮어쓰지 않습니다.',
+    'DBD-Fenster {size}: Vorlage „{name}“ für diese Auflösung angewendet.':
+        'DBD 창 {size}: 이 해상도의 프리셋 “{name}”을(를) 적용했습니다.',
 }

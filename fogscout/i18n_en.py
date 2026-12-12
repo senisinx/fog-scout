@@ -5386,4 +5386,18 @@ EN = {
         "Own overlay window closed – the overlay is back with the game.",
     "Eigenes Fenster (alle Elemente)":
         "Own window (all elements)",
+    'Für 1920×1080 (Full HD)':
+        'For 1920×1080 (Full HD)',
+    'Für 2560×1440 (2K)':
+        'For 2560×1440 (2K)',
+    'Für 3440×1440 (Ultrawide)':
+        'For 3440×1440 (ultrawide)',
+    'Für 3840×2160 (4K)':
+        'For 3840×2160 (4K)',
+    'Neue Auflösung: passende Vorlage nehmen':
+        'New resolution: take the matching preset',
+    'Läuft DBD zum ersten Mal in einer anderen Art von Fenster (16:9 statt Ultrawide, 1080p, 2K oder 4K), beginnt diese Grösse mit der passenden Vorlage „Für …“ statt mit dem Layout der vorigen. Eine schon eingerichtete Grösse wird nie überschrieben.':
+        'When DBD runs in another kind of window for the first time (16:9 instead of ultrawide, 1080p, 2K or 4K), that size starts with the matching preset “For …” instead of the layout of the one before. A size already set up is never overwritten.',
+    'DBD-Fenster {size}: Vorlage „{name}“ für diese Auflösung angewendet.':
+        'DBD window {size}: preset “{name}” for this resolution applied.',
 }

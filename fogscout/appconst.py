@@ -27,7 +27,9 @@ BAR_ALIGNS = [("left", N_("Links")), ("centre", N_("Mittig")), ("right", N_("Rec
 # from app_sysinfo
 PRESET_LABELS = [("left", N_("Alles links")), ("right", N_("Alles rechts")),           # 1.2.9 (layoutmem.PRESETS)
                  ("spread", N_("Verteilt: Karte links, Werte rechts")),
-                 ("standard", N_("Standard (wie ausgeliefert)"))]                         # 1.2.17 (config.DEFAULTS)
+                 ("standard", N_("Standard (wie ausgeliefert)")),                         # 1.2.17 (config.DEFAULTS)
+                 ("res_1080", N_("Für 1920×1080 (Full HD)")), ("res_1440", N_("Für 2560×1440 (2K)")),   # 1.57.166
+                 ("res_uw", N_("Für 3440×1440 (Ultrawide)")), ("res_2160", N_("Für 3840×2160 (4K)"))]
 
 # from app_sysinfo
 HUD_ROW_LABELS = [("cpu", N_("Zeile CPU (Temperatur, Last)")), ("gpu", N_("Zeile GPU (Temperatur, Last)")),

@@ -195,6 +195,7 @@ DEFAULTS = {
     "nav_collapsed": False,             # 1.57.80: the navigation folded to its icons by the user (the arrow at its foot)
     "hidden_columns": {},             # 1.3.6: {"col|col|…" of a table: [column ids]} hidden by a right-click
     "layout_per_size": True,            # overlay: place and size of every element per DBD window size (1.65)
+    "layout_auto_preset": True,         # 1.57.166: another kind of window (16:9 ↔ ultrawide, 1080p ↔ 2K ↔ 4K) seen for the first time starts with its preset
     "layouts": {},                      # {"3440x1440": layoutmem.snapshot(...)}
     "own_presets": {},                  # 1.57.42: the user's named layouts {name: layoutmem.snapshot(...)}
     "layout_key": "",                   # the window size the current layout belongs to                   # control window: own order of the cards {page: {run: [card ids]}}

@@ -160,6 +160,10 @@ class OverlayTab:
                   ).pack(anchor="w", pady=(4, 0))
         self.per_size_text = ui.StringVar(value="")
         self._reg("ov.per_size_hint", ui.Label(pos, textvariable=self.per_size_text, style="Dim.TLabel")).pack(anchor="w")
+        self.auto_preset_var = ui.BooleanVar(value=self.settings.get("layout_auto_preset", True))    # 1.57.166
+        self._reg("ov.auto_preset", ui.Checkbutton(pos, text=_("Neue Auflösung: passende Vorlage nehmen"),
+                                                   variable=self.auto_preset_var, command=self._auto_preset_changed)
+                  ).pack(anchor="w")
         op = ui.Frame(pos)                              # 1.57.42 (user: "Gerne" – own named layouts)
         op.pack(fill="x", pady=(4, 0))
         self._reg("ov.own_preset.label", ui.Label(op, text=_("Name"), width=8)).pack(side="left")

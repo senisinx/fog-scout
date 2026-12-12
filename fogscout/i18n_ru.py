@@ -6937,4 +6937,18 @@ T = {
         "Отдельное окно оверлея закрыто – оверлей снова с игрой.",
     "Eigenes Fenster (alle Elemente)":
         "Отдельное окно (все элементы)",
+    'Für 1920×1080 (Full HD)':
+        'Для 1920×1080 (Full HD)',
+    'Für 2560×1440 (2K)':
+        'Для 2560×1440 (2K)',
+    'Für 3440×1440 (Ultrawide)':
+        'Для 3440×1440 (ultrawide)',
+    'Für 3840×2160 (4K)':
+        'Для 3840×2160 (4K)',
+    'Neue Auflösung: passende Vorlage nehmen':
+        'Новое разрешение: брать подходящий шаблон',
+    'Läuft DBD zum ersten Mal in einer anderen Art von Fenster (16:9 statt Ultrawide, 1080p, 2K oder 4K), beginnt diese Grösse mit der passenden Vorlage „Für …“ statt mit dem Layout der vorigen. Eine schon eingerichtete Grösse wird nie überschrieben.':
+        'Когда DBD впервые запускается в окне другого типа (16:9 вместо ultrawide, 1080p, 2K или 4K), этот размер начинается с подходящего шаблона «Для …», а не с раскладки предыдущего. Уже настроенный размер никогда не перезаписывается.',
+    'DBD-Fenster {size}: Vorlage „{name}“ für diese Auflösung angewendet.':
+        'Окно DBD {size}: применён шаблон «{name}» для этого разрешения.',
 }

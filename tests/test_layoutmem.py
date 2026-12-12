@@ -77,3 +77,55 @@ def test_the_standard_preset_is_the_delivered_layout():
     assert data["overlay"]["anchor"] == DEFAULTS["overlay"]["anchor"] and data["overlay"]["map_heights"] == {}
     assert data["sysinfo"] == DEFAULTS["sysinfo"] and data["overlay"]["height"] == DEFAULTS["overlay"]["height"]
     assert layoutmem.STANDARD not in layoutmem.PRESETS                      # built from the defaults, not stored
+
+
+# ------------------------------------------------------------------ 1.57.166: a preset per resolution
+def test_a_window_size_is_one_of_four_kinds():
+    """User: "Resolution-Voreinstellungen für 1080, 2k, meine Resolution, 4k" – black bars beside the 16:9 picture
+    make it ultrawide, else the height decides."""
+    kinds = {"1920x1080": "res_1080", "1600x900": "res_1080", "1280x720": "res_1080", "2560x1440": "res_1440",
+             "3440x1440": "res_uw", "2560x1080": "res_uw", "5120x1440": "res_uw", "3840x2160": "res_2160",
+             "1920x1200": "res_1080", "2560x1600": "res_1440"}
+    for key, kind in kinds.items():
+        assert layoutmem.class_of_key(key) == kind, key
+    assert layoutmem.class_of_key("") is None and layoutmem.class_of_key("axb") is None
+    assert layoutmem.resolution_class(0, 0) is None
+
+
+def test_a_resolution_preset_is_a_whole_layout_of_valid_values():
+    from fogscout.appconst import INFO_SPOTS, LOADOUT_SPOTS, PRESET_LABELS
+    from fogscout.config import DEFAULTS
+    std = layoutmem.standard_layout(DEFAULTS)
+    assert set(layoutmem.RES_PRESETS) <= {k for k, _t in PRESET_LABELS}          # each one can be picked by hand
+    assert layoutmem.resolution_layout("res_uw", DEFAULTS) == std                # ultrawide: as delivered
+    for key in layoutmem.RES_PRESETS:
+        snap = layoutmem.resolution_layout(key, DEFAULTS)
+        assert set(snap) == set(std) and set(snap["overlay"]) == set(std["overlay"]), key
+        assert snap["overlay"]["info_pos"] in dict(INFO_SPOTS) and snap["overlay"]["loadouts_pos"] in dict(LOADOUT_SPOTS)
+    for key in ("res_1080", "res_1440", "res_2160"):                              # no bars: nothing that stands in one
+        snap = layoutmem.resolution_layout(key, DEFAULTS)
+        assert snap["sysinfo"] == "off" and snap["overlay"]["anchor"] == "top-left" and snap["overlay"]["same_size"]
+    data = {"overlay": {"anchor": "custom", "pos_x": 0.4, "today_xy": [0.2, 0.2], "today_pos": "custom",
+                        "opacity": 0.5}, "sysinfo": "custom", "sysinfo_pos": [0.3, 0.3]}
+    layoutmem.apply(data, layoutmem.resolution_layout("res_1080", DEFAULTS))
+    assert data["overlay"]["today_pos"] == "below" and data["overlay"]["opacity"] == 0.5   # own places do not come along
+
+
+def test_without_bars_the_preset_map_ends_above_the_survivor_list():
+    """Measured on the user's HUD looks (2560×1440): DBD's survivor list begins at 39 % of the height – the map with
+    its name and lines inside must end above it at every 16:9 size."""
+    import copy
+    from PIL import Image
+    from fogscout import preview
+    from fogscout.config import DEFAULTS
+    pic = Image.new("RGBA", (1280, 1280), (120, 120, 200, 255))                   # a square map: the tallest there is
+    info = {"timer": "12:34", "server": "Frankfurt", "ping": 32}
+    for (w, h), key in (((1920, 1080), "res_1080"), ((2560, 1440), "res_1440"), ((3840, 2160), "res_2160")):
+        data = copy.deepcopy(DEFAULTS)
+        layoutmem.apply(data, layoutmem.resolution_layout(key, DEFAULTS))
+        o = data["overlay"]
+        layers, _r = preview.layers(w, h, o, "", [], None, pic, "Coal Tower II", info, o["height"])
+        (name, shown, x, y), = [lay for lay in layers if lay[0] == "map"]
+        assert [lay[0] for lay in layers] == ["map"], key                         # the lines are inside the map
+        assert x < 0.02 * w and y < 0.02 * h and y + shown.height < 0.385 * h, (key, y + shown.height, h)
+

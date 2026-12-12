@@ -24,6 +24,49 @@ PRESETS = {
                "sysinfo": "right"},
 }
 STANDARD = "standard"   # 1.2.17: the preset "Standard" = the layout as delivered (config.DEFAULTS)
+# 1.57.166 (user: "Resolution-Voreinstellungen für 1080, 2k, meine Resolution, 4k"): one preset per kind of DBD
+# window – the layout as delivered plus these. Without black bars beside the picture (16:9) the map stands top left
+# with its lines inside it, small enough to end above DBD's survivor list (map and lines end at about 37 % of the
+# height, the list begins at 39 %), every map the same size, the loadouts beside the names, the system values off (they
+# stand in a bar). 1080p: the writing a size bigger. Ultrawide: as delivered (everything in the bars).
+_NO_BARS = {"overlay": {"anchor": "top-left", "height": 0.25, "same_size": True, "info_pos": "inside",
+                        "loadouts_pos": "name"}, "sysinfo": "off"}
+RES_PRESETS = {
+    "res_1080": {"overlay": dict(_NO_BARS["overlay"], text_scale=1.15, loadouts_scale=1.15), "sysinfo": "off"},
+    "res_1440": _NO_BARS,
+    "res_uw": {"overlay": {}},
+    "res_2160": _NO_BARS,
+}
+RES_BAR = 200           # px: a black bar beside the 16:9 picture from this width on is one to stand in (layout.MIN_BAR)
+
+
+def resolution_class(width: float, height: float) -> str | None:
+    """The preset (key of ``RES_PRESETS``) for a DBD window of this size: black bars beside the picture = ultrawide,
+    else by the height – up to 1260 px "1080p", up to 1800 px "2K", above "4K". None for no size."""
+    if width <= 0 or height <= 0:
+        return None
+    if (width - height * 16 / 9) / 2 >= RES_BAR:
+        return "res_uw"
+    return "res_1080" if height <= 1260 else "res_1440" if height <= 1800 else "res_2160"
+
+
+def class_of_key(key) -> str | None:
+    """``resolution_class`` of a stored size key ("1920x1080"); None for anything else."""
+    try:
+        w, h = (int(v) for v in str(key).split("x"))
+    except ValueError:
+        return None
+    return resolution_class(w, h)
+
+
+def resolution_layout(key: str, defaults: dict) -> dict:
+    """The whole layout of the preset ``key``: as delivered, with the preset's own values over it (so places an
+    ultrawide layout gave its elements do not come along into a 16:9 window)."""
+    snap = standard_layout(defaults)
+    extra = RES_PRESETS[key]
+    snap["overlay"].update(copy.deepcopy(extra.get("overlay", {})))
+    snap.update({k: copy.deepcopy(v) for k, v in extra.items() if k in TOP_KEYS})
+    return snap
 
 
 def standard_layout(defaults: dict) -> dict:

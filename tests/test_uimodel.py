@@ -597,7 +597,9 @@ def test_undo_arrow_keys_and_a_layout_per_window_size(app_root, monkeypatch):
         app.game = SimpleNamespace(width=1920, height=1080, minimized=False, rect=(0, 0, 1920, 1080), monitor=None, hwnd=0)
         app._layout_size_tick()
         clock[0] += app_layout.SIZE_SETTLE + 0.1
-        app._layout_size_tick()                               # a new size: starts with the layout in use
+        app._layout_size_tick()                               # 1.57.166: another kind of window, seen for the first time,
+        assert o["anchor"] == "top-left" and o["same_size"] is True and o["info_pos"] == "inside"   # takes its preset
+        assert app.settings["sysinfo"] == "off"
         app._set_size("map", 30)
         app._layout_size_tick()
         app.game = SimpleNamespace(width=3440, height=1440, minimized=False, rect=(0, 0, 3440, 1440), monitor=None, hwnd=0)
