@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **L'editor grande non si blocca più 1.57.167** – L'editor grande dei clip si bloccava su una registrazione 3440×1440 mentre DBD era in esecuzione; ora riproduce da solo queste registrazioni tramite ffmpeg e la timeline si carica più in fretta.
 - **Modelli per risoluzione 1.57.166** – Nuovi modelli nella pagina Overlay per 1920×1080, 2560×1440, 3440×1440 (ultrawide) e 3840×2160; un tipo di finestra di DBD visto per la prima volta parte da solo dal suo modello, una dimensione già impostata resta com'è.
 - **Loadout: un oggetto che restava non letto 1.57.165** – L'oggetto di un compagno poteva restare vuoto pur essendo ben visibile (un Will O' Wisp in una partita vera); un oggetto non letto viene ora guardato ancora una volta, più finemente.
 - **Loadout: il primo perk di ogni riga 1.57.164** – In un menu di pausa scurito il primo perk di ogni riga (e gli accessori) poteva restare non letto; ora la griglia passa per i perk letti con certezza e ogni slot viene letto.

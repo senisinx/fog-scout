@@ -25,6 +25,9 @@ SETTLE_S = 0.25                     # s: a jump counts as landed after this at t
 POS_EVERY_S = 0.1                   # s: ``position`` from the pictures at most this often
 FIRST_FRAME_S = 3.0                 # s: no picture after play() this long – the file is not for this player
 DISPOSE_WAIT_S = 2.0                # s: a disposed view waits this long at most for its player to let the file go
+SLOW_PICTURE_S = 0.04               # s: a picture for the editor's preview may cost this much of the window's thread …
+SLOW_PICTURES = 3                   # … this many slower ones in a row: this size is not for this player (``_cost``)
+SLOW_SIZES = set()                  # (width, height) of files whose pictures were too slow – until the program ends
 _PARKED = []                        # views disposed but not deleted yet (dispose): kept alive until NoMedia
 _LOADED = None                      # (QtMultimedia, QtMultimediaWidgets) or False after a failed import
 
@@ -47,6 +50,12 @@ def _modules():
 
 def available() -> bool:
     return _modules() is not None
+
+
+def too_slow(width: int, height: int) -> bool:
+    """1.57.167: pictures of this size were too slow to hand to the editor's preview (``MediaView._cost``) – the
+    editor takes the ffmpeg path for such a file from the start."""
+    return (int(width or 0), int(height or 0)) in SLOW_SIZES
 
 
 class MediaView(QWidget):
@@ -97,6 +106,7 @@ class MediaView(QWidget):
         self._last_pos = 0.0
         self._done = False                  # ``ended`` was said for this play()
         self._broken = False
+        self._slow = 0                      # pictures in a row that cost more than SLOW_PICTURE_S
         self.player.positionChanged.connect(self._moved)
         self.player.mediaStatusChanged.connect(self._status)
         self.player.errorOccurred.connect(lambda _e, text: self._fail(text or "error"))
@@ -269,13 +279,27 @@ class MediaView(QWidget):
         if not self.to_height or now - self._last_pic < self._gap * 0.9:
             return                                              # at most fps_cap pictures a second to the preview
         self._last_pic = now
+        began = time.perf_counter()
         img = frame.toImage()
         if img.isNull():
             return
+        size = (img.width(), img.height())
         if img.height() > self.to_height:
             from PySide6.QtCore import Qt
             img = img.scaledToHeight(self.to_height, Qt.SmoothTransformation)
         self.picture.emit(t, img)
+        self._cost(time.perf_counter() - began, size)
+
+    def _cost(self, seconds: float, size: tuple):
+        """1.57.167 (user: the big editor froze on a 3440×1440 recording while DBD ran – measured there: 130–170 ms
+        per picture in the window's thread, read from Media Foundation's frame either way (toImage or map), 4 pictures
+        a second and a window that no longer answered; the ffmpeg path hands over small pictures from its own
+        process). SLOW_PICTURES in a row above SLOW_PICTURE_S: ``failed`` – the caller plays on over ffmpeg – and
+        the size is remembered (``too_slow``), so the next editor does not try again."""
+        self._slow = self._slow + 1 if seconds > SLOW_PICTURE_S else 0
+        if self._slow >= SLOW_PICTURES:
+            SLOW_SIZES.add((int(size[0]), int(size[1])))
+            self._fail("slow pictures")
 
     def _moved(self, ms):
         """Qt's positions only say that a jump has landed (one near its target) – they never move or end a stretch

@@ -31,7 +31,9 @@ from .pictures import open_picture
 PREVIEW_H = 540                  # px: frames for the preview picture
 THUMB_H = 54                     # px: pictures of the timeline strip
 THUMBS = 24                      # pictures along the strip
-THUMB_WORKERS = 4                # 1.8.3: key-frame seeks for the strip running at once
+THUMB_WORKERS = max(4, min(12, (os.cpu_count() or 4) // 2))   # 1.8.3: key-frame seeks for the strip running at
+#                                  once – 1.57.167: by the cores (measured 3440×1440, 24 threads: 4 → 2.7 s, 12 → 1.5 s)
+STRIP_FIRST_S = 20.0             # 1.57.167: the whole-file readers (levels, waveform) wait this long at most for the strip
 THUMB_SRC_H = 108                # 1.12.6: pictures of the strip fetched this tall – they show the game part only
 CONTENT_DARK = 24                # 1.12.6, black borders of a recording: brightest colour at most this (H.264 black ≈ 0–16)
 CONTENT_SHARE = 0.01             # a row/column holds picture from 1 % of its pixels on

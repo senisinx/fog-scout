@@ -571,3 +571,70 @@ def test_probe_disposes_its_view(qapp, clip, monkeypatch):
     monkeypatch.setattr(qt_media.MediaView, "dispose", lambda self: (gone.append(self), self.release()))
     res = qt_media.probe(clip)
     assert res["ok"] and len(gone) == 1
+
+
+# ---- 1.57.167: pictures too slow for the window's thread (user: the big editor froze on 3440×1440 while DBD ran)
+def test_pictures_too_slow_for_the_window_hand_the_playback_to_ffmpeg_and_the_size_is_remembered(qapp, monkeypatch):
+    from fogscout import qt_media
+    monkeypatch.setattr(qt_media, "SLOW_SIZES", set())
+    view = qt_media.MediaView(to_height=180)
+    failed = []
+    view.failed.connect(failed.append)
+    try:
+        slow, fast = qt_media.SLOW_PICTURE_S * 3, qt_media.SLOW_PICTURE_S / 4
+        for cost in (slow, slow, fast, slow, slow):                # never SLOW_PICTURES in a row: one hiccup is none
+            view._cost(cost, (3440, 1440))
+        assert not failed and not qt_media.too_slow(3440, 1440)
+        view._cost(slow, (3440, 1440))
+        assert failed == ["slow pictures"] and qt_media.too_slow(3440, 1440)
+        assert not qt_media.too_slow(1920, 1080)                   # only the size that was slow
+        view._cost(slow, (3440, 1440))
+        assert len(failed) == 1                                    # said once
+    finally:
+        view.close()
+
+
+def test_the_editor_takes_the_ffmpeg_path_for_a_size_that_was_too_slow(qapp, clip, tmp_path, monkeypatch):
+    from fogscout import clipedit, qt_media
+    monkeypatch.setattr(qt_media, "SLOW_SIZES", {(320, 180)})
+    win = _editor(clip, tmp_path)
+    try:
+        _ready(qapp, win)
+        win._media_warm()
+        assert win._mplayer is None and win._media_off             # no player is made, not even ahead of the play
+        win.parts = [clipedit.Part(0.0, 6.0)]
+        win.timeline.set_parts(win.parts)
+        win._commit()
+        win.goto(1.0)
+        win.toggle_play()
+        assert win.playing and win.player is not None and win._mplayer is None
+    finally:
+        win.close()
+
+
+def test_the_readers_of_the_whole_file_wait_for_the_strip_and_never_longer_than_the_window_lives(qapp, clip, tmp_path):
+    import threading
+    win = _editor(clip, tmp_path)
+    try:
+        _ready(qapp, win)
+        assert _pump(qapp, win._strip_over.is_set)                 # the strip is there: levels and waveform may read
+        win._strip_over = threading.Event()                        # a strip that never comes …
+        done = threading.Event()
+        threading.Thread(target=lambda: (win._strip_wait(), done.set()), daemon=True).start()
+        assert not done.wait(0.5)
+    finally:
+        win.close()
+    assert done.wait(5)                                            # … ends the wait with the window
+
+
+def test_opening_the_big_editor_stops_the_player_above_the_tiles():
+    """Two players on one recording (the tile's and the editor's) – the tile's stops before the editor shows."""
+    from types import SimpleNamespace
+    from fogscout.app_recordings import RecordingsTab
+    order = []
+    win = SimpleNamespace(isMinimized=lambda: False, show=lambda: order.append("show"), raise_=lambda: None,
+                          activateWindow=lambda: None)
+    app = SimpleNamespace(_rec_preview_stop=lambda: order.append("stop"), _clip_windows_prune=lambda: None,
+                          _clip_windows=[])
+    RecordingsTab._editor_show(app, win)
+    assert order == ["stop", "show"] and app._clip_windows == [win]

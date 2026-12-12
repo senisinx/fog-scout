@@ -1650,6 +1650,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             cache = self._analysis_dir
 
             def wave():                         # 1.16.2: ends with the window (cancel), emits nothing after it
+                self._strip_wait()              # 1.57.167: the strip first
                 bins = clipedit.waveform(path, duration, ffmpeg, cancel=cancel, cache_dir=cache)
                 if not cancel.is_set():
                     b.wave.emit(bins)
@@ -1962,6 +1963,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
     #                                     and J/K/L spooling stay with ffmpeg, Qt plays at the file's own pace
 
     def _media_player(self):
+        if not self._media_off and qt_media.too_slow(self.info.width, self.info.height):
+            self._media_off = True                           # 1.57.167: pictures of this size froze the window
         if self._mplayer is None and not self._media_off:
             m = qt_media.MediaView(self, to_height=clipedit.PREVIEW_H, fps_cap=clipedit.FPS_CAP)
             m.hide()                                         # only its sound and its pictures: the preview draws them

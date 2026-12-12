@@ -1669,6 +1669,9 @@ class ClipBase(QWidget):
         b.encoders.connect(self._encoders_known)
         if self._avail is None and self.ffmpeg:
             encoders.detect_async(self.ffmpeg, b.encoders.emit)
+        # 1.57.167 (measured on a recording not read before, USB SSD: the strip 7.4 s alone, 10.3 s beside the levels
+        # and the waveform, which each read the whole file): those wait until the strip is there (_strip_wait)
+        self._strip_over = threading.Event()
         threading.Thread(target=self._scrub_loop, name="clip-scrub", daemon=True).start()
         if any(i >= 0 for i in self._sources.values()):
             threading.Thread(target=self._level_loop, name="clip-levels", daemon=True).start()
@@ -1755,7 +1758,14 @@ class ClipBase(QWidget):
                 self._last_key = key
                 self.bridge.frame.emit(t, img)
 
+    def _strip_wait(self):
+        """A thread that reads the whole file waits for the strip (at most clipedit.STRIP_FIRST_S, or the close)."""
+        end = time.monotonic() + clipedit.STRIP_FIRST_S
+        while not self._closed and time.monotonic() < end and not self._strip_over.wait(0.2):
+            pass
+
     def _level_loop(self):
+        self._strip_wait()
         levels = clipedit.track_levels(self.path, self.info.audio_tracks, self.ffmpeg, cancel=self._cancel,
                                        cache_dir=self._analysis_dir)
         if levels and not self._closed:
@@ -1772,6 +1782,12 @@ class ClipBase(QWidget):
         self._mix_fill()
 
     def _thumb_loop(self):
+        try:
+            self._thumbs_read()
+        finally:
+            self._strip_over.set()
+
+    def _thumbs_read(self):
         times = clipedit.thumb_times(self.info.duration, self.timeline.n_thumbs)
         n = len(times)
         kept = clipedit.strip_cached(self._analysis_dir, self.path, n)     # 1.57.110: the strip of an earlier opening
