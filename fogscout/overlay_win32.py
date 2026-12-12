@@ -790,7 +790,7 @@ class PictureOverlay:
         modern = self._modern()
         headed = modern                   # 1.8.27: every modern style puts the name into the card's header
         base_key = (height, self._caption if self.show_caption and not headed else "", self.transparent,
-                    self.show_map, text_h, self.skin if modern else "")
+                    self.show_map, text_h, self.skin if modern else "", self.show_name or headed)
         new_base = base_key != self._base_key
         here = self._lines_here()                    # 1.8.24: the lines apart – the map alone
         rec = rec_phase() if self._rec and here else None     # 1.5.2: the dot blinks with the seconds
@@ -815,7 +815,7 @@ class PictureOverlay:
                     self._base = [(map_body(img, height, split), dur) for img, dur in frames]
                 else:
                     self._base = [(compose(img, height, base_key[1], self.transparent, False, text_h, split,
-                                           self._cols if split else None), dur)
+                                           self._cols if split else None, self.show_name), dur)
                                   for img, dur in frames]
             else:                         # info only: an empty picture, the info block is drawn below it
                 self._base = [(Image.new("RGBA", (1, 1), (0, 0, 0, 0)), 0)]

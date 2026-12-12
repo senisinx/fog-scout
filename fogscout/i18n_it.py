@@ -1185,8 +1185,8 @@ T = {
         'Ogni mappa entra nello stesso quadrato: il lato più lungo è grande quanto indica il cursore della dimensione, anche per le mappe larghe. Le modifiche della dimensione (cursore, tasti di scelta rapida, Ctrl+rotellina) valgono allora per tutte le mappe invece che solo per quella mostrata; le dimensioni proprie delle singole mappe restano sospese. Memorizzato per dimensione della finestra.',
     'Realm und Map-Name im Kopf der Karte':
         "Reame e nome della mappa nell'intestazione della scheda",
-    'Aus: Die Karte zeigt in den modernen Stilen keinen Kopf mit Realm und Map-Name – nur das Kartenbild und die Zeilen. Im klassischen Stil steht der Name im Kartenbild selbst.':
-        "Off: negli stili moderni la scheda non ha intestazione con reame e nome della mappa – solo l'immagine della mappa e le righe. Nello stile classico il nome fa parte dell'immagine della mappa.",
+    'Aus: Die Karte zeigt weder Realm noch Map-Name – nur das Kartenbild und die Zeilen. Im klassischen Stil wird der ins Kartenbild gezeichnete Name abgeschnitten.':
+        "Off: la scheda non mostra né reame né nome della mappa – solo l'immagine della mappa e le righe. Nello stile classico il nome disegnato nell'immagine della mappa viene tagliato.",
     'alle Maps':
         'tutte le mappe',
     'Karte füllt den Balken aus':

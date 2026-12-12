@@ -185,7 +185,7 @@ def test_the_overlay_draws_the_map_card_in_the_style_and_fits_the_bar():
         seen[style] = ov._prepared[0][0]
         ov.show_name = False                    # 1.57.161 (user: "den Map-Namen ausblenden"): no header – the same
         bare = ov.render(h)                     # card, minus the two header lines
-        assert (bare == (w, hh)) if style == "classic" else (bare[0] <= w and h < bare[1] < hh - 20), style
+        assert bare[0] <= w and bare[1] < hh - 20, style     # 1.57.163: the classic style too (the drawn name cut off)
         ov.show_name = True
         assert ov.render(h) == (w, hh), style
         ov.set_waiting(("Warte auf Map", "Suche läuft: 1:23 · Killer"))
@@ -326,3 +326,24 @@ def test_the_music_card_draws_only_its_progress_each_second():
         whole = skin.music(MUSIC, cover, 1440, style, (71, 200), ("accent", "remaining"), None, "big", up, "below")
         assert np.array_equal(np.asarray(later), np.asarray(whole)), style         # the same picture
         assert not np.array_equal(np.asarray(first), np.asarray(later))            # the bar and time moved
+
+
+def test_the_classic_map_without_its_drawn_name_is_only_the_map():
+    """1.57.163 (user: "bei meinem Kumpel wird der Mapname nicht ausgeblendet … er kann es nicht ganz nach rechts
+    schieben – es liegt am Namen"): in the classic style the name is part of the picture; a name wider than the map
+    made the window wider than the map, so the map never reached the screen's edge. Without the name the picture is
+    the map's columns alone, as tall as below a name."""
+    from PIL import Image, ImageDraw
+    from fogscout.overlay_render import compose
+    img = Image.new("RGBA", (400, 500), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 10, 399, 60), fill=(255, 255, 255, 255))            # the name: the picture's full width
+    d.rectangle((120, 100, 279, 499), fill=(90, 80, 200, 255))          # the map: 160 px in its middle
+    cols = (120, 280)
+    with_name = compose(img, 250, "", True, False, 300, 100, cols)
+    bare = compose(img, 250, "", True, False, 300, 100, cols, title=False)
+    assert with_name.width > 200 and bare.size == (80, 200)             # 160 × 400 at half size
+    assert bare.getpixel((0, 0))[3] == 255 and bare.getpixel((79, 199))[3] == 255      # map from edge to edge
+    same = compose(img, 250, "", True, False, 250, 100, cols, title=False)   # also at the name's own size
+    assert same.size == (80, 200)
+    assert compose(img, 250, "", True, False, 250, None, None, title=False).size == (200, 250)   # no name found: whole
