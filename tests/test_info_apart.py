@@ -920,7 +920,7 @@ def test_everything_in_a_window_of_its_own_and_back_with_the_game_when_it_is_clo
         assert stage is not None and stage.isVisible()
         rect = app._game_rect()
         assert rect[:2] == app_place.STAGE_ORIGIN and rect != real      # placed far off every screen
-        assert len(stage.shown_items()) >= 3, stage.shown_items()       # the map and the cards
+        assert len(stage.shown_items()) >= 2, stage.shown_items()       # the map and its lines (cards are off)
         fills(stage)
         assert min(x for x, _y, _w, _h, _op in stage.shown_items()) == 0   # the empty room is gone
         assert min(y for _x, y, _w, _h, _op in stage.shown_items()) == 0
