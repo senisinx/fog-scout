@@ -412,15 +412,13 @@ def _key_run(path: str, start: float, seconds: float | None, w: int, h: int, ffm
     import io
     import queue
     from PIL import Image
-    args = [ffmpeg, "-hide_banner", "-nostats", "-loglevel", "info", "-skip_frame", "nokey", "-threads", "1"]
-    if start > 0:
-        args += ["-ss", f"{start:.3f}"]
-    if seconds is not None:
-        args += ["-t", f"{seconds:.3f}"]
-    args += ["-copyts", "-i", path, "-an", "-fps_mode", "passthrough",
-             "-vf", f"showinfo,scale={w}:{h}:flags=fast_bilinear", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+    seek = (["-ss", f"{start:.3f}"] if start > 0 else []) + (["-t", f"{seconds:.3f}"] if seconds is not None else [])
     try:
-        proc = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        proc = subprocess.Popen([ffmpeg, "-hide_banner", "-nostats", "-loglevel", "info", "-skip_frame", "nokey",
+                                 "-threads", "1", *seek, "-copyts", "-i", path, "-an", "-fps_mode", "passthrough",
+                                 "-vf", f"showinfo,scale={w}:{h}:flags=fast_bilinear", "-f", "rawvideo",
+                                 "-pix_fmt", "rgb24", "-"],
+                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 creationflags=_flags())
     except OSError:
         return
