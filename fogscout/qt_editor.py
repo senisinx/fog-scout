@@ -367,6 +367,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._moments_init()                # 1.39.2: moments, idle, loading screen (editormoments)
         self._short_view = False            # 1.20: the preview shows the composed short
         self._crop_saved = (None, None, False)
+        self._ahead_t, self._ahead_timer = None, None    # 1.57.169: the moment under the mouse (_skim_ahead)
         self._mplayer = None                # 1.57.110: QtMultimedia for the plain stretches (qt_media) …
         self._mseg = False                  # … playing the stretch self._seg right now
         self._media_off = not qt_media.available()   # … or not at all (missing, or a file it could not play)
@@ -1440,6 +1441,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.timeline.seek.connect(self.goto)
         self.timeline.subs_edited.connect(self._subs_dragged)         # 1.42.1: subtitles moved in the ruler
         self.timeline.scrubbed.connect(self._scrub_edge)
+        self.timeline.skimmed.connect(self._skim_ahead)               # 1.57.169: the picture under the mouse, ahead
         self.timeline.selected.connect(self._clip_selected)
         self.timeline.edited.connect(self._timeline_edited)
         self.timeline.picked.connect(self._timeline_pick)
@@ -1650,6 +1652,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             cache = self._analysis_dir
 
             def wave():                         # 1.16.2: ends with the window (cancel), emits nothing after it
+                self._strip_wait()              # 1.57.167: the strip first
                 bins = clipedit.waveform(path, duration, ffmpeg, cancel=cancel, cache_dir=cache)
                 if not cancel.is_set():
                     b.wave.emit(bins)
@@ -1857,6 +1860,31 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         drag = self.timeline.gesture_active() or None   # 1.40.1: while dragging the key frame at once, exact at rest
         self._scrub(src, quick=drag, vf=self._effects_vf(i, src), part=part)
 
+    AHEAD_MS = 120                      # the mouse rests this long on the timeline before its moment is read ahead
+
+    def _skim_ahead(self, t):
+        """1.57.169 (user: a click should change the picture at once): the mouse rests on the timeline – the exact
+        pictures of that moment are read into the cache (ClipBase._read_ahead), so the click there shows it without
+        an ffmpeg run in between. Not while playing or dragging, one read at a time, the newest moment only."""
+        self._ahead_t = t
+        if self._ahead_timer is None:
+            self._ahead_timer = QTimer(self)
+            self._ahead_timer.setSingleShot(True)
+            self._ahead_timer.timeout.connect(self._skim_read)
+        if t is None:
+            self._ahead_timer.stop()
+        else:
+            self._ahead_timer.start(self.AHEAD_MS)
+
+    def _skim_read(self):
+        t = self._ahead_t
+        if t is None or self._closed or self.playing or self.timeline.gesture_active() or not self.parts:
+            return
+        i, src = sequence.source_at(self.parts, min(max(0.0, float(t)), self.timeline.total()))
+        if i is None:
+            return
+        self._read_ahead(src, self._effects_vf(i, src), self.parts[i])
+
     def _effects_vf(self, i, src) -> list:
         """1.19: the effects of clip ``i`` on the still at ``src`` – the zoom tool shows the whole picture (its boxes
         are drawn over it)."""
@@ -1962,6 +1990,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
     #                                     and J/K/L spooling stay with ffmpeg, Qt plays at the file's own pace
 
     def _media_player(self):
+        if not self._media_off and qt_media.too_slow(self.info.width, self.info.height):
+            self._media_off = True                           # 1.57.167: pictures of this size froze the window
         if self._mplayer is None and not self._media_off:
             m = qt_media.MediaView(self, to_height=clipedit.PREVIEW_H, fps_cap=clipedit.FPS_CAP)
             m.hide()                                         # only its sound and its pictures: the preview draws them

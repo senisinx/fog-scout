@@ -2123,6 +2123,7 @@ class RecordingsTab:
         one closes)."""
         if replacing is win:
             replacing = None
+        self._rec_preview_stop()        # 1.57.167: the player above the tiles stops – not two players on one file
         if replacing is not None:
             try:
                 win.setGeometry(replacing.geometry())

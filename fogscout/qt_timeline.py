@@ -75,6 +75,7 @@ class SequenceTimeline(QWidget):
     music_edited = Signal(object)     # 1.21: the clips on A2 after a drag (list of musictrack.AudioClip)
     music_selected = Signal(object)   # 1.21: a clip on A2 (index) or None
     music_dropped = Signal(str, float)    # 1.21: an audio file dropped on A2 at this output time
+    skimmed = Signal(object)          # 1.57.169: the hover line's output time (None: away) – the editor reads ahead there
     subs_edited = Signal(int, object)     # 1.42.1: (subtitle dragged, [(from, to)] of all) after a drag in the ruler
 
     def __init__(self, dark=True):
@@ -522,6 +523,12 @@ class SequenceTimeline(QWidget):
             if old is not None:
                 self.update(int(old) - SKIM_HALF, 0, 2 * SKIM_HALF + 2, self.height())
         self.skim_x = x
+        self.skimmed.emit(None if x is None else self._t(x))
+
+    def _click_x(self, x: float) -> float:
+        """1.57.169: a click lands on the hover line under it (whole pixels; the line and its time are what the user
+        sees, and the picture read ahead is that moment's)."""
+        return self.skim_x if self.skim_x is not None and abs(self.skim_x - x) <= 1.0 else x
 
     def _paint_tracks(self, p, c, cc):
         p.fillRect(self.rect(), QColor(c["panel"]))
@@ -857,7 +864,7 @@ class SequenceTimeline(QWidget):
             self._drag = ("seek",)
             if kind == "lane":
                 self.select(None)
-            self.seek.emit(self._t(pt.x()))
+            self.seek.emit(self._t(self._click_x(pt.x())))
         elif kind in ("edge_start", "edge_end"):
             self.select(i)
             self._drag = ("trim_start" if kind == "edge_start" else "trim_end", i, list(self.parts))
@@ -871,7 +878,7 @@ class SequenceTimeline(QWidget):
             self.select(None)
             self.select_music(None)
             self._drag = ("seek",)
-            self.seek.emit(self._t(pt.x()))
+            self.seek.emit(self._t(self._click_x(pt.x())))
         elif kind in ("m_edge_start", "m_edge_end"):
             self.select(None)
             self.select_music(i)
@@ -1049,7 +1056,9 @@ class SequenceTimeline(QWidget):
             _k, i, new = drag
             if new != self.parts:
                 self.edited.emit("trim", new)
-        elif kind == "move":
+        elif kind == "press":                                   # 1.57.170 (user): a plain click on a clip – no drag
+            self.seek.emit(self._t(self._click_x(drag[3])))     # came of it – puts the playhead there (it only
+        elif kind == "move":                                    # selected the clip; the ruler alone moved it)
             _k, i, _parts, x_off, x_now = drag
             j = sequence.drop_index(self.parts, i, self._t(x_now - x_off))
             if j != i:

@@ -571,3 +571,176 @@ def test_probe_disposes_its_view(qapp, clip, monkeypatch):
     monkeypatch.setattr(qt_media.MediaView, "dispose", lambda self: (gone.append(self), self.release()))
     res = qt_media.probe(clip)
     assert res["ok"] and len(gone) == 1
+
+
+# ---- 1.57.167: pictures too slow for the window's thread (user: the big editor froze on 3440×1440 while DBD ran)
+def test_pictures_too_slow_for_the_window_hand_the_playback_to_ffmpeg_and_the_size_is_remembered(qapp, monkeypatch):
+    from fogscout import qt_media
+    monkeypatch.setattr(qt_media, "SLOW_SIZES", set())
+    view = qt_media.MediaView(to_height=180)
+    failed = []
+    view.failed.connect(failed.append)
+    try:
+        slow, fast = qt_media.SLOW_PICTURE_S * 3, qt_media.SLOW_PICTURE_S / 4
+        for cost in (slow, slow, fast, slow, slow):                # never SLOW_PICTURES in a row: one hiccup is none
+            view._cost(cost, (3440, 1440))
+        assert not failed and not qt_media.too_slow(3440, 1440)
+        view._cost(slow, (3440, 1440))
+        assert failed == ["slow pictures"] and qt_media.too_slow(3440, 1440)
+        assert not qt_media.too_slow(1920, 1080)                   # only the size that was slow
+        view._cost(slow, (3440, 1440))
+        assert len(failed) == 1                                    # said once
+    finally:
+        view.close()
+
+
+def test_the_editor_takes_the_ffmpeg_path_for_a_size_that_was_too_slow(qapp, clip, tmp_path, monkeypatch):
+    from fogscout import clipedit, qt_media
+    monkeypatch.setattr(qt_media, "SLOW_SIZES", {(320, 180)})
+    win = _editor(clip, tmp_path)
+    try:
+        _ready(qapp, win)
+        win._media_warm()
+        assert win._mplayer is None and win._media_off             # no player is made, not even ahead of the play
+        win.parts = [clipedit.Part(0.0, 6.0)]
+        win.timeline.set_parts(win.parts)
+        win._commit()
+        win.goto(1.0)
+        win.toggle_play()
+        assert win.playing and win.player is not None and win._mplayer is None
+    finally:
+        win.close()
+
+
+def test_the_readers_of_the_whole_file_wait_for_the_strip_and_never_longer_than_the_window_lives(qapp, clip, tmp_path):
+    import threading
+    win = _editor(clip, tmp_path)
+    try:
+        _ready(qapp, win)
+        assert _pump(qapp, win._strip_over.is_set)                 # the strip is there: levels and waveform may read
+        win._strip_over = threading.Event()                        # a strip that never comes …
+        done = threading.Event()
+        threading.Thread(target=lambda: (win._strip_wait(), done.set()), daemon=True).start()
+        assert not done.wait(0.5)
+    finally:
+        win.close()
+    assert done.wait(5)                                            # … ends the wait with the window
+
+
+def test_opening_the_big_editor_stops_the_player_above_the_tiles():
+    """Two players on one recording (the tile's and the editor's) – the tile's stops before the editor shows."""
+    from types import SimpleNamespace
+    from fogscout.app_recordings import RecordingsTab
+    order = []
+    win = SimpleNamespace(isMinimized=lambda: False, show=lambda: order.append("show"), raise_=lambda: None,
+                          activateWindow=lambda: None)
+    app = SimpleNamespace(_rec_preview_stop=lambda: order.append("stop"), _clip_windows_prune=lambda: None,
+                          _clip_windows=[])
+    RecordingsTab._editor_show(app, win)
+    assert order == ["stop", "show"] and app._clip_windows == [win]
+
+
+# ---- 1.57.168: a jump shows the key picture before it at once (user: a click took a while to change the picture)
+def test_the_key_pictures_are_the_files_key_frames_with_their_own_seconds(clip):
+    import io
+    from PIL import Image, ImageChops, ImageStat
+    from fogscout import clipedit
+    info = clipedit.probe(clip, FF)
+    got = sorted(clipedit.key_pictures(clip, info, FF))
+    times = [t for t, _ in got]
+    assert len(times) == 8 and all(abs(t - i) < 0.05 for i, t in enumerate(times))     # -g 30 at 30 fps: every second
+    w, h = clipedit.scaled(info, clipedit.SCRUB_H)
+    for t, jpeg in (got[0], got[5]):                                                    # … and each is that moment
+        mine = Image.open(io.BytesIO(jpeg))
+        assert mine.format == "JPEG" and mine.size == (w, h)
+        exact = clipedit.frame_at(clip, t, clipedit.SCRUB_H, info, FF)
+        assert ImageStat.Stat(ImageChops.difference(mine.convert("RGB"), exact)).mean[0] < 12
+    far = clipedit.frame_at(clip, times[5], clipedit.SCRUB_H, info, FF)
+    first = Image.open(io.BytesIO(got[0][1])).convert("RGB")
+    assert ImageStat.Stat(ImageChops.difference(first, far)).mean[0] > 1                # not one picture for all
+    assert list(clipedit.key_pictures(clip, info, FF, stop=lambda: True)) == []
+
+
+def test_the_key_picture_before_a_moment_and_none_when_it_is_too_far():
+    from fogscout import clipedit
+    times = [0.0, 4.0, 8.0, 30.0]
+    assert clipedit.key_before(times, 0.0) == 0 and clipedit.key_before(times, 3.99) == 0
+    assert clipedit.key_before(times, 4.0) == 1 and clipedit.key_before(times, 9.5) == 2
+    assert clipedit.key_before(times, 8.0 + clipedit.SCRUB_NEAR_S + 0.1) is None        # a hole: nothing stands for it
+    assert clipedit.key_before([], 3.0) is None and clipedit.key_before([5.0], 3.0) is None
+
+
+def test_the_key_pictures_are_kept_and_only_a_sound_entry_comes_back(clip, tmp_path):
+    import json
+    from fogscout import clipedit
+    cache = str(tmp_path / "cache" / "analysis")
+    got = sorted(clipedit.key_pictures(clip, None, FF))
+    times, pics = [t for t, _ in got], [j for _, j in got]
+    assert clipedit.keys_cached(cache, clip) is None
+    clipedit.keys_keep(cache, clip, times, pics)
+    back = clipedit.keys_cached(cache, clip)
+    assert back is not None and back[1] == pics and [round(t, 3) for t in times] == back[0]
+    file = clipedit._analysis_file(cache, clip, "keys", f"{clipedit.SCRUB_H}")
+    for bad in ({"times": [1.0, 0.5], "pics": ["", ""]}, {"times": [0.0], "pics": ["bm90IGEganBlZw=="]},
+                {"times": [0.0], "pics": []}, {"times": ["0"], "pics": ["/9j/"]}):
+        if os.path.exists(file):                                       # a broken one was removed when read
+            os.remove(file)
+        with open(file, "w", encoding="utf-8") as fh:
+            json.dump(bad, fh)
+        assert clipedit.keys_cached(cache, clip) is None
+
+
+def test_a_jump_shows_the_key_picture_at_once_and_the_exact_one_takes_its_place(qapp, clip, tmp_path):
+    win = _editor(clip, tmp_path, analysis_dir=str(tmp_path / "cache" / "analysis"))
+    try:
+        _ready(qapp, win)
+        assert _pump(qapp, lambda: len(win._key_times) == 8, 30)
+        shown = []
+        real = win.preview.set_frame
+        win.preview.set_frame = lambda img, *a, **k: (shown.append((img.width(), img.height())), real(img, *a, **k))[1]
+        win.goto(5.4)                                                  # a jump: a picture before goto returns …
+        assert len(shown) == 1 and win._key_shown == 5.4
+        win._show_frame(1.0, win._frames[next(iter(win._frames))])     # … an earlier wish's picture is not drawn
+        assert len(shown) == 1
+        assert _pump(qapp, lambda: len(shown) >= 2)                    # … and the exact one follows
+        assert shown[-1][1] == 180                                     # (this clip is 180 px tall itself)
+        n = len(shown)
+        win.step_frame(1)                                              # a step beside it: no key picture
+        assert win._key_shown is None
+        assert _pump(qapp, lambda: len(shown) > n)
+    finally:
+        win.close()
+    from fogscout import clipedit
+    assert os.path.isfile(clipedit._analysis_file(str(tmp_path / "cache" / "analysis"), clip, "keys",
+                                                  f"{clipedit.SCRUB_H}"))   # read to its end: kept for the next opening
+
+
+def test_the_moment_under_the_mouse_is_read_ahead_and_the_click_there_needs_no_ffmpeg_run(qapp, clip, tmp_path,
+                                                                                           monkeypatch):
+    from fogscout import clipedit
+    win = _editor(clip, tmp_path)
+    try:
+        _ready(qapp, win)
+        tl = win.timeline
+        x = float(round(tl._x(5.2)))
+        tl._skim_to(x)                                                 # the mouse rests there …
+        at = tl._t(x)
+        key = (win.path, (), None, clipedit.frame_key(at, win.info.fps))
+        assert _pump(qapp, lambda: key in win._frames, 20)             # … and its exact picture is read, unseen
+        assert abs(win.pos - at) > 1.0                                 # the playhead has not moved
+        runs = []
+        monkeypatch.setattr(clipedit, "frames_from", lambda *a, **k: runs.append(a) or iter(()))
+        monkeypatch.setattr(clipedit, "frame_at", lambda *a, **k: runs.append(a))
+        shown = []
+        real = win.preview.set_frame
+        win.preview.set_frame = lambda img, *a, **k: (shown.append(1), real(img, *a, **k))[1]
+        assert tl._click_x(x + 0.4) == x and tl._click_x(x + 30) == x + 30     # a click lands on the hover line
+        win.goto(tl._t(tl._click_x(x + 0.4)))
+        assert _pump(qapp, lambda: shown, 5) and not runs              # from the cache: no ffmpeg in between
+        assert win._key_shown is None                                  # and no key picture before it
+        win.toggle_play()
+        tl._skim_to(float(round(tl._x(2.0))))
+        _pump(qapp, lambda: False, 0.4)
+        assert win._ahead is None                                      # nothing is read ahead while it plays
+    finally:
+        win.close()
