@@ -17,7 +17,6 @@ from __future__ import annotations
 import contextlib
 import os
 import re
-import secrets
 import subprocess
 import sys
 import threading
@@ -260,7 +259,7 @@ def _link_file(url: str) -> str:
                 fsops.delete_inside(folder, old)
         except OSError:
             pass                                          # still open somewhere: the next link takes it
-    path = os.path.join(folder, f"link-{secrets.token_hex(8)}.url")
+    path = os.path.join(folder, f"link-{os.urandom(8).hex()}.url")     # not secrets: it loads hashlib → OpenSSL (SEC-1)
     fsops.write_new(path, f"[InternetShortcut]\r\nURL={url}\r\n".encode("ascii"))
     return path
 
