@@ -6468,8 +6468,6 @@ T = {
         'Состояние подключений',
     'Einrichten':
         'Настроить',
-    'Springt zum Kasten dieser Verbindung weiter unten – dort wird sie ein- oder ausgeschaltet und eingerichtet.':
-        'Переходит к блоку этого подключения ниже – там оно включается, выключается и настраивается.',
     'Map A–Z':
         'Карта А–Я',
     'Grösste zuerst':
@@ -6951,4 +6949,64 @@ T = {
         'Когда DBD впервые запускается в окне другого типа (16:9 вместо ultrawide, 1080p, 2K или 4K), этот размер начинается с подходящего шаблона «Для …», а не с раскладки предыдущего. Уже настроенный размер никогда не перезаписывается.',
     'DBD-Fenster {size}: Vorlage „{name}“ für diese Auflösung angewendet.':
         'Окно DBD {size}: применён шаблон «{name}» для этого разрешения.',
+    'Öffnet ein Fenster, das Schritt für Schritt durch diese Verbindung führt und zeigt, was schon erledigt ist.':
+        'Открывает окно, которое шаг за шагом ведёт через это подключение и показывает, что уже сделано.',
+    'Kopiert die Adresse, die im Spotify-Dashboard bei „Redirect URIs“ stehen muss.':
+        'Копирует адрес, который нужно указать в «Redirect URIs» в панели Spotify.',
+    'Schliesst dieses Fenster und springt zum Kasten dieser Verbindung in den Einstellungen – dort steht alles, was sie kann.':
+        'Закрывает это окно и переходит к блоку этого подключения в настройках — там всё, что оно умеет.',
+    '{name} verbinden':
+        'Подключить {name}',
+    'Schritt für Schritt: was erledigt ist, steht rechts. Das Fenster kann offen bleiben, während du im Browser bist.':
+        'Шаг за шагом: справа видно, что уже сделано. Окно можно оставить открытым, пока вы в браузере.',
+    'erledigt':
+        'готово',
+    'offen':
+        'не сделано',
+    'Redirect-URI kopieren':
+        'Скопировать Redirect URI',
+    'Redirect-URI kopiert.':
+        'Redirect URI скопирован.',
+    'Alle Einstellungen zeigen':
+        'Показать все настройки',
+    'In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.':
+        'В OBS откройте «Сервис → Настройки сервера WebSocket», отметьте «Включить сервер WebSocket» и скопируйте пароль через «Показать сведения о подключении».',
+    'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
+        'Введите здесь порт и пароль из OBS (порт обычно 4455).',
+    'OBS laufen lassen und die Verbindung testen.':
+        'Оставьте OBS запущенным и проверьте подключение.',
+    'Im Developer-Portal „New Application“ anlegen. Der Name steht später in deinem Status, z. B. „Dead by Daylight“.':
+        'В портале разработчика создайте «New Application». Её имя позже будет в вашем статусе, например «Dead by Daylight».',
+    'Die „Application ID“ der neuen Anwendung kopieren und hier einfügen.':
+        'Скопируйте «Application ID» нового приложения и вставьте сюда.',
+    'Einschalten und testen – Discord muss dafür laufen.':
+        'Включите и проверьте — Discord должен быть запущен.',
+    'Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei „Redirect URIs“ genau die Adresse unten eintragen.':
+        'В панели разработчика выберите «Create app»: имя любое, API — «Web API», а в «Redirect URIs» — точно адрес ниже.',
+    'Die „Client ID“ der App kopieren und hier einfügen.':
+        'Скопируйте «Client ID» приложения и вставьте сюда.',
+    'Mit Spotify verbinden – der Browser fragt einmal nach der Freigabe.':
+        'Подключите Spotify — браузер один раз спросит разрешение.',
+    'Einschalten: die Musikkarte zeigt dann, was als Nächstes kommt.':
+        'Включите: карточка музыки покажет, что будет дальше.',
+    'In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.':
+        'В Google Cloud Console создайте проект и включите «YouTube Data API v3».',
+    'Unter „Anmeldedaten“ einen OAuth-Client vom Typ „Desktop-App“ erstellen, die JSON-Datei herunterladen und hier laden.':
+        'В разделе «Учётные данные» создайте клиент OAuth типа «Приложение для ПК», скачайте файл JSON и загрузите его здесь.',
+    'Unter „Zielgruppe“ die App veröffentlichen – sonst läuft die Anmeldung alle 7 Tage ab.':
+        'В разделе «Аудитория» опубликуйте приложение — иначе вход истекает каждые 7 дней.',
+    'Mit YouTube verbinden – der Browser fragt einmal nach der Freigabe.':
+        'Подключите YouTube — браузер один раз спросит разрешение.',
+    'Einschalten: neue Clips werden dann von selbst hochgeladen.':
+        'Включите: новые клипы будут загружаться сами.',
+    'In der Anthropic Console einen API-Key anlegen und kopieren.':
+        'В Anthropic Console создайте API-ключ и скопируйте его.',
+    'Den Key hier einfügen und prüfen.':
+        'Вставьте ключ сюда и проверьте его.',
+    'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „Claude“ anhaken, wobei Claude helfen darf – jedes Häkchen ist eine eigene Stelle.':
+        'Нажмите ниже «Показать все настройки» и отметьте в блоке «Claude», где Claude может помогать — каждая галочка отвечает за своё место.',
+    '{done} von {total} Schritten erledigt':
+        'Сделано шагов: {done} из {total}',
+    'Alle Schritte erledigt.':
+        'Все шаги сделаны.',
 }

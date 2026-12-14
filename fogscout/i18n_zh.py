@@ -6468,8 +6468,6 @@ T = {
         '连接状态',
     'Einrichten':
         '设置',
-    'Springt zum Kasten dieser Verbindung weiter unten – dort wird sie ein- oder ausgeschaltet und eingerichtet.':
-        '跳到下方该连接的设置框——在那里开启、关闭并进行设置。',
     'Map A–Z':
         '地图 A–Z',
     'Grösste zuerst':
@@ -6951,4 +6949,64 @@ T = {
         '当 DBD 首次以另一类窗口运行（16:9 而非超宽屏、1080p、2K 或 4K）时，该尺寸会从匹配的预设“适用于 …”开始，而不是沿用之前尺寸的布局。已设置好的尺寸绝不会被覆盖。',
     'DBD-Fenster {size}: Vorlage „{name}“ für diese Auflösung angewendet.':
         'DBD 窗口 {size}：已应用此分辨率的预设“{name}”。',
+    'Öffnet ein Fenster, das Schritt für Schritt durch diese Verbindung führt und zeigt, was schon erledigt ist.':
+        '打开一个窗口，一步步带你完成此连接，并显示哪些已完成。',
+    'Kopiert die Adresse, die im Spotify-Dashboard bei „Redirect URIs“ stehen muss.':
+        '复制需要填入 Spotify 控制台“Redirect URIs”的地址。',
+    'Schliesst dieses Fenster und springt zum Kasten dieser Verbindung in den Einstellungen – dort steht alles, was sie kann.':
+        '关闭此窗口并跳到设置中此连接的方框——它能做的一切都在那里。',
+    '{name} verbinden':
+        '连接 {name}',
+    'Schritt für Schritt: was erledigt ist, steht rechts. Das Fenster kann offen bleiben, während du im Browser bist.':
+        '一步一步来：右侧显示已完成的内容。你在浏览器中操作时，此窗口可以保持打开。',
+    'erledigt':
+        '已完成',
+    'offen':
+        '未完成',
+    'Redirect-URI kopieren':
+        '复制 Redirect URI',
+    'Redirect-URI kopiert.':
+        'Redirect URI 已复制。',
+    'Alle Einstellungen zeigen':
+        '显示全部设置',
+    'In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.':
+        '在 OBS 中打开“工具 → WebSocket 服务器设置”，勾选“开启 WebSocket 服务器”，并通过“显示连接信息”复制密码。',
+    'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
+        '在此填入 OBS 的端口和密码（端口通常是 4455）。',
+    'OBS laufen lassen und die Verbindung testen.':
+        '保持 OBS 运行并测试连接。',
+    'Im Developer-Portal „New Application“ anlegen. Der Name steht später in deinem Status, z. B. „Dead by Daylight“.':
+        '在开发者门户中创建“New Application”。其名称之后会显示在你的状态里，例如“Dead by Daylight”。',
+    'Die „Application ID“ der neuen Anwendung kopieren und hier einfügen.':
+        '复制新应用的“Application ID”并粘贴到这里。',
+    'Einschalten und testen – Discord muss dafür laufen.':
+        '开启并测试——需要 Discord 正在运行。',
+    'Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei „Redirect URIs“ genau die Adresse unten eintragen.':
+        '在开发者控制台选择“Create app”：名称随意，API 选“Web API”，并在“Redirect URIs”中准确填入下面的地址。',
+    'Die „Client ID“ der App kopieren und hier einfügen.':
+        '复制该应用的“Client ID”并粘贴到这里。',
+    'Mit Spotify verbinden – der Browser fragt einmal nach der Freigabe.':
+        '连接 Spotify——浏览器会询问一次授权。',
+    'Einschalten: die Musikkarte zeigt dann, was als Nächstes kommt.':
+        '开启：音乐卡片随后会显示接下来播放的内容。',
+    'In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.':
+        '在 Google Cloud Console 中创建项目并启用“YouTube Data API v3”。',
+    'Unter „Anmeldedaten“ einen OAuth-Client vom Typ „Desktop-App“ erstellen, die JSON-Datei herunterladen und hier laden.':
+        '在“凭据”下创建类型为“桌面应用”的 OAuth 客户端，下载 JSON 文件并在此加载。',
+    'Unter „Zielgruppe“ die App veröffentlichen – sonst läuft die Anmeldung alle 7 Tage ab.':
+        '在“目标对象”下发布应用——否则登录每 7 天过期一次。',
+    'Mit YouTube verbinden – der Browser fragt einmal nach der Freigabe.':
+        '连接 YouTube——浏览器会询问一次授权。',
+    'Einschalten: neue Clips werden dann von selbst hochgeladen.':
+        '开启：新的片段随后会自动上传。',
+    'In der Anthropic Console einen API-Key anlegen und kopieren.':
+        '在 Anthropic Console 中创建 API 密钥并复制。',
+    'Den Key hier einfügen und prüfen.':
+        '把密钥粘贴到这里并检查。',
+    'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „Claude“ anhaken, wobei Claude helfen darf – jedes Häkchen ist eine eigene Stelle.':
+        '点击下方的“显示全部设置”，在“Claude”方框中勾选允许 Claude 帮忙的地方——每个勾选对应一处。',
+    '{done} von {total} Schritten erledigt':
+        '已完成 {done}/{total} 步',
+    'Alle Schritte erledigt.':
+        '所有步骤已完成。',
 }
