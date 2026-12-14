@@ -122,13 +122,82 @@ def test_the_elevated_program_opens_urls_and_files_through_the_users_shell(monke
     launch.open_path("C:/Users/x/AppData/Local/FogScout")
     assert launch.open_url("file:///C:/Windows/System32/cmd.exe") is False      # only web addresses leave this way
     assert launch.open_url("javascript:alert(1)") is False
-    assert len(calls) == 3 and all(a[0].lower().endswith("explorer.exe") and a[0] != "explorer.exe" for a in calls)
-    assert calls[0][1] == "https://stats.deadbydaylight.com/" and calls[1][1].endswith("fogscout.log")
+    # 1.57.171: one command line – explorer by its full path, the target the one quoted argument
+    assert len(calls) == 3 and all(isinstance(c, str) and c.count('"') == 4 for c in calls)
+    assert all(c.split('"')[1].lower().endswith("explorer.exe") and c.split('"')[1] != "explorer.exe" for c in calls)
+    assert calls[0].split('"')[3] == "https://stats.deadbydaylight.com/"
+    assert calls[1].split('"')[3].endswith("fogscout.log")
     # not elevated (a source checkout started by hand, Linux): the plain way as before
     monkeypatch.setattr(launch, "elevated", lambda: False)
     opened = []
     monkeypatch.setattr(launch.webbrowser, "open", lambda url, *a, **k: opened.append(url) or True)
     assert launch.open_url("https://example.org") is True and opened == ["https://example.org"] and len(calls) == 3
+
+
+def test_a_login_address_reaches_the_browser_whole_from_the_elevated_program(monkeypatch):
+    """1.57.171 (Saru: "Connect to YouTube" only opened File Explorer): explorer.exe ends an unquoted argument at
+    "=" or "," – a login address with its ``?client_id=…&…`` opened "Documents" instead of the browser – and keeps
+    only the first 259 characters of a quoted one (both measured with a local server). So a short address is the
+    one quoted argument, and a long one (every login) goes as an Internet shortcut file whose short path explorer
+    gets: the address inside it is whole and unchanged."""
+    import time
+    from fogscout import paths, spotify, ytupload
+    calls = []
+    monkeypatch.setattr(launch.subprocess, "Popen", lambda args, **kw: calls.append(args))
+    monkeypatch.setattr(launch, "elevated", lambda: True)
+    folder = os.path.join(paths.user_data_dir(), *launch.LINK_DIR)
+    os.makedirs(folder)
+    stale, fresh, foreign = (os.path.join(folder, n) for n in ("link-0123456789abcdef.url", "link-fedcba9876543210.url",
+                                                                "notes.url"))
+    for path in (stale, fresh, foreign):
+        with open(path, "w") as fh:
+            fh.write("x")
+    long_ago = time.time() - 10 * launch.LINK_KEEP_S
+    os.utime(stale, (long_ago, long_ago))
+    os.utime(foreign, (long_ago, long_ago))
+    google = ytupload.auth_url("123456789012-abcdefghijklmnopqrstuvwxyz012345.apps.googleusercontent.com",
+                               secrets_like := "s" * 32, "c" * 43, "http://127.0.0.1:50000/callback", manage=True)
+    assert secrets_like in google and len(google) > launch.EXPLORER_MAX
+    assert len(spotify.auth_url("0" * 32, "s" * 32, "c" * 43)) > launch.EXPLORER_MAX   # Spotify's login as well
+    assert launch.open_url(google) is True
+    target = calls[0].split('"')[3]
+    assert calls[0].count('"') == 4 and len(target) <= launch.SHELL_MAX
+    assert os.path.dirname(target) == folder and launch._LINK_NAME.fullmatch(os.path.basename(target))
+    with open(target, "rb") as fh:
+        assert fh.read() == f"[InternetShortcut]\r\nURL={google}\r\n".encode("ascii")
+    # an earlier login's file is gone, a fresh one and a file that is not ours stay
+    assert not os.path.exists(stale) and os.path.exists(fresh) and os.path.exists(foreign)
+    # a short address: itself, quoted – "=" and "," end nothing, a quote inside cannot end the argument early
+    assert launch.open_url('https://example.org/?q="x" /select,&a=1') is True
+    assert calls[1].count('"') == 4 and calls[1].split('"')[3] == "https://example.org/?q=%22x%22 /select,&a=1"
+    # nothing that would add a line to the shortcut, no file name with a quote, nothing explorer would cut
+    for bad in (google + "\r\nIconFile=x", google + "ä"):
+        with pytest.raises(OSError):
+            launch.open_url(bad)
+    for bad in ('C:/Users/x/a"b', "C:/" + "x" * launch.EXPLORER_MAX):
+        with pytest.raises(OSError):
+            launch.open_path(bad)
+    assert len(calls) == 2 and len(os.listdir(folder)) == 3
+
+
+def test_a_shortcut_is_never_written_through_a_link(monkeypatch, tmp_path):
+    """The program runs as administrator and the data folder is the user's: ``cache/open`` swapped for a link gets no
+    file (``fsops.plain_dir``) – the login then says that the browser could not be opened."""
+    from fogscout import paths
+    calls = []
+    monkeypatch.setattr(launch.subprocess, "Popen", lambda args, **kw: calls.append(args))
+    monkeypatch.setattr(launch, "elevated", lambda: True)
+    cache = os.path.join(paths.user_data_dir(), launch.LINK_DIR[0])
+    os.makedirs(cache)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    try:
+        os.symlink(str(elsewhere), os.path.join(cache, launch.LINK_DIR[1]), target_is_directory=True)
+    except OSError:
+        pytest.skip("no right to make a link here")
+    with pytest.raises(OSError):
+        launch.open_url("https://example.org/?" + "a=1&" * 100)
+    assert calls == [] and os.listdir(elsewhere) == []
 
 
 def test_the_elevated_start_drops_what_the_user_environment_could_steer(tmp_path, monkeypatch, own_environment):
