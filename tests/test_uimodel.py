@@ -4210,3 +4210,71 @@ def test_the_log_filters_are_chips_with_counts_and_errors_stand_out(app_root):
             LogView()._row(("12:00:00", "System", "x"), LOG_COLORS[True])
     finally:
         app.quit()
+
+
+def test_einrichten_opens_a_window_that_walks_through_that_connection(app_root):
+    """1.57.172 (Saru: "es ist nicht klar wie man sich mit diesen Diensten verbindet … ein neues Fenster … wo dich
+    begleitet beim verbinden"): "Einrichten" in "Stand der Verbindungen" opens a window per connection with its own
+    steps in order – each with twins of the controls of that connection's box (same variable, same command) and,
+    where the program can tell, "erledigt" or "offen". "Alle Einstellungen zeigen" leads to the box as before."""
+    import json
+    from fogscout import app_settings, overview, spotify, tooltip
+    from fogscout.app import App
+    (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True}), encoding="utf-8")
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    copied, revealed = [], []
+    app.root.clipboard_set = copied.append
+    app._reveal_rec = revealed.append
+    try:
+        assert set(app_settings.GUIDE_STEPS) == {k for k, _n in overview.LINKS}
+        reg = app._qt_reg
+        for key, steps in app_settings.GUIDE_STEPS.items():
+            assert all(ck in reg for _s, _t, controls in steps for ck in controls), key      # only controls that exist
+            reg[f"st.link.{key}.go"].invoke()
+            guide_key, dlg, rows = app._guide[:3]
+            assert guide_key == key and dlg.winfo_exists() and str(dlg) in app._qt_dialogs
+            assert [r[0] for r in rows] == [s for s, _t, _c in steps]            # its own steps, in order
+            assert tooltip.missing(app.ui_root) == []                       # every button/box of the window has a tip
+        # one window at a time: the one before is gone
+        assert len([d for d, _k in app._qt_dialogs.values() if d.winfo_exists()]) == 1
+
+        def state(step):
+            app._guide_tick()
+            return next((v.get(), getattr(lbl, "_dbdms_level", "")) for s, v, lbl, _a in app._guide[2] if s == step)
+
+        app._guide_open("spotify")
+        assert next(r for r in app._guide[2] if r[0] == "app")[1] is None   # a click in the browser: not judged
+        app._guide_tick()
+        lead = lambda: [r[0] for r in app._guide[2] if r[3] is not None and getattr(r[3], "_dbdms_primary", False)]  # noqa: E731
+        assert app._guide[3].get() == "0 von 4 Schritten erledigt" and lead() == ["app"]   # the accent: what is next
+        assert state("id") == ("offen", "off") and state("login") == ("offen", "off") and state("on") == ("offen", "off")
+        entry = next(w for w in _walk(app._guide[1]) if isinstance(w, ui.Entry))
+        assert entry.cget("textvariable") is app.sp_id_var                  # a twin of the box's field
+        app.sp_id_var.set("0123456789abcdef0123456789abcdef")
+        assert spotify.valid_client_id(app.sp_id_var.get()) and state("id") == ("erledigt", "ok")
+        # the dashboard step cannot be seen, but the ID proves it happened; the accent moves on to the login
+        assert app._guide[3].get() == "2 von 4 Schritten erledigt" and lead() == ["login"]
+        assert app.settings.get("spotify_client_id") == "0123456789abcdef0123456789abcdef"
+        check = next(w for w in _walk(app._guide[1]) if isinstance(w, ui.Checkbutton))
+        app.sp_on_var.set(True)
+        check.invoke()
+        assert state("on") == (("erledigt", "ok") if app.settings.get("spotify_on") else ("offen", "off"))
+        next(w for w in _walk(app._guide[1]) if isinstance(w, ui.Button)
+             and w.cget("text") == "Redirect-URI kopieren").invoke()
+        assert copied == [spotify.REDIRECT_URI]
+        # the box with everything else is one click away, and the window closes
+        dlg = app._guide[1]
+        next(w for w in _walk(dlg) if isinstance(w, ui.Button) and w.cget("text") == "Alle Einstellungen zeigen").invoke()
+        assert revealed == ["st.more.spotify"] and not dlg.winfo_exists()
+        app._guide_tick()
+        assert app._guide is None
+    finally:
+        app.quit()
+
+
+def _walk(widget):
+    stack = [widget]
+    while stack:
+        w = stack.pop()
+        stack.extend(w.winfo_children())
+        yield w

@@ -1233,6 +1233,10 @@ def show_control(kind, w, extra, st):
         w.setObjectName("primary")
         w.style().unpolish(w)
         w.style().polish(w)
+    elif w.objectName() == "primary" and not st.get("primary"):   # 1.57.172: it can move on (the connection window)
+        w.setObjectName("")
+        w.style().unpolish(w)
+        w.style().polish(w)
     # 1.24.5 (measured): the caches are read from the widget's own __dict__ – getattr() of a name a PySide widget
     # lacks searches Qt's meta data first (3.7 µs, every control on every refresh), a dict lookup costs 0.17 µs
     if "pressed" in st and isinstance(w, QPushButton):      # 1.46: ui.pressed – stays down while on

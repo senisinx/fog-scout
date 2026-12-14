@@ -762,6 +762,7 @@ class QtShell:
             q.show_states(page, {k: ui_state(reg[k]) for k in keys if k in reg})
         elif page in self._qt_mod.AUTO_PAGES:
             q.show_states(page, {k: ui_state(self._qt_auto[k]) for k in q.visible_keys(page) if k in self._qt_auto})
+        self._guide_tick()                           # 1.57.172: "erledigt"/"offen" in the connection window
         self._qt_dialog_tick()
         qq = self._qt_question
         if qq is None:

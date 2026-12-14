@@ -6468,8 +6468,6 @@ T = {
         '연결 상태',
     'Einrichten':
         '설정',
-    'Springt zum Kasten dieser Verbindung weiter unten – dort wird sie ein- oder ausgeschaltet und eingerichtet.':
-        '아래에 있는 이 연결의 상자로 이동합니다. 켜고 끄기와 설정은 거기서 합니다.',
     'Map A–Z':
         '맵 A–Z',
     'Grösste zuerst':
@@ -6951,4 +6949,64 @@ T = {
         'DBD가 처음으로 다른 종류의 창(울트라와이드 대신 16:9, 1080p, 2K, 4K)에서 실행되면, 그 크기는 이전 크기의 레이아웃 대신 맞는 프리셋 “…용”으로 시작합니다. 이미 설정한 크기는 절대 덮어쓰지 않습니다.',
     'DBD-Fenster {size}: Vorlage „{name}“ für diese Auflösung angewendet.':
         'DBD 창 {size}: 이 해상도의 프리셋 “{name}”을(를) 적용했습니다.',
+    'Öffnet ein Fenster, das Schritt für Schritt durch diese Verbindung führt und zeigt, was schon erledigt ist.':
+        '이 연결을 단계별로 안내하고 이미 완료된 항목을 보여 주는 창을 엽니다.',
+    'Kopiert die Adresse, die im Spotify-Dashboard bei „Redirect URIs“ stehen muss.':
+        'Spotify 대시보드의 “Redirect URIs”에 넣어야 하는 주소를 복사합니다.',
+    'Schliesst dieses Fenster und springt zum Kasten dieser Verbindung in den Einstellungen – dort steht alles, was sie kann.':
+        '이 창을 닫고 설정에서 이 연결의 상자로 이동합니다. 할 수 있는 모든 것이 그곳에 있습니다.',
+    '{name} verbinden':
+        '{name} 연결',
+    'Schritt für Schritt: was erledigt ist, steht rechts. Das Fenster kann offen bleiben, während du im Browser bist.':
+        '단계별로 진행합니다. 완료된 항목은 오른쪽에 표시됩니다. 브라우저에서 작업하는 동안 이 창을 열어 둘 수 있습니다.',
+    'erledigt':
+        '완료',
+    'offen':
+        '미완료',
+    'Redirect-URI kopieren':
+        'Redirect URI 복사',
+    'Redirect-URI kopiert.':
+        'Redirect URI를 복사했습니다.',
+    'Alle Einstellungen zeigen':
+        '모든 설정 보기',
+    'In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.':
+        'OBS에서 “도구 → WebSocket 서버 설정”을 열고 “WebSocket 서버 사용”에 체크한 뒤 “연결 정보 표시”에서 비밀번호를 복사합니다.',
+    'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
+        'OBS의 포트와 비밀번호를 여기에 입력합니다(포트는 보통 4455).',
+    'OBS laufen lassen und die Verbindung testen.':
+        'OBS를 실행해 둔 채로 연결을 테스트합니다.',
+    'Im Developer-Portal „New Application“ anlegen. Der Name steht später in deinem Status, z. B. „Dead by Daylight“.':
+        '개발자 포털에서 “New Application”을 만듭니다. 이름은 나중에 상태에 표시됩니다(예: “Dead by Daylight”).',
+    'Die „Application ID“ der neuen Anwendung kopieren und hier einfügen.':
+        '새 애플리케이션의 “Application ID”를 복사해 여기에 붙여 넣습니다.',
+    'Einschalten und testen – Discord muss dafür laufen.':
+        '켜고 테스트합니다. Discord가 실행 중이어야 합니다.',
+    'Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei „Redirect URIs“ genau die Adresse unten eintragen.':
+        '개발자 대시보드에서 “Create app”을 선택합니다. 이름은 자유, API는 “Web API”, “Redirect URIs”에는 아래 주소를 정확히 입력합니다.',
+    'Die „Client ID“ der App kopieren und hier einfügen.':
+        '앱의 “Client ID”를 복사해 여기에 붙여 넣습니다.',
+    'Mit Spotify verbinden – der Browser fragt einmal nach der Freigabe.':
+        'Spotify에 연결합니다. 브라우저가 한 번 허용을 묻습니다.',
+    'Einschalten: die Musikkarte zeigt dann, was als Nächstes kommt.':
+        '켜면 음악 카드에 다음 곡이 표시됩니다.',
+    'In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.':
+        'Google Cloud Console에서 프로젝트를 만들고 “YouTube Data API v3”를 사용 설정합니다.',
+    'Unter „Anmeldedaten“ einen OAuth-Client vom Typ „Desktop-App“ erstellen, die JSON-Datei herunterladen und hier laden.':
+        '“사용자 인증 정보”에서 유형이 “데스크톱 앱”인 OAuth 클라이언트를 만들고 JSON 파일을 내려받아 여기에서 불러옵니다.',
+    'Unter „Zielgruppe“ die App veröffentlichen – sonst läuft die Anmeldung alle 7 Tage ab.':
+        '“대상”에서 앱을 게시합니다. 그렇지 않으면 로그인이 7일마다 만료됩니다.',
+    'Mit YouTube verbinden – der Browser fragt einmal nach der Freigabe.':
+        'YouTube에 연결합니다. 브라우저가 한 번 허용을 묻습니다.',
+    'Einschalten: neue Clips werden dann von selbst hochgeladen.':
+        '켜면 새 클립이 자동으로 업로드됩니다.',
+    'In der Anthropic Console einen API-Key anlegen und kopieren.':
+        'Anthropic Console에서 API 키를 만들고 복사합니다.',
+    'Den Key hier einfügen und prüfen.':
+        '키를 여기에 붙여 넣고 확인합니다.',
+    'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „Claude“ anhaken, wobei Claude helfen darf – jedes Häkchen ist eine eigene Stelle.':
+        '아래의 “모든 설정 보기”를 누르고 “Claude” 상자에서 Claude가 도와도 되는 곳에 체크합니다. 체크마다 별도의 위치입니다.',
+    '{done} von {total} Schritten erledigt':
+        '{total}단계 중 {done}단계 완료',
+    'Alle Schritte erledigt.':
+        '모든 단계를 완료했습니다.',
 }

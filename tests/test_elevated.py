@@ -212,6 +212,7 @@ DYNAMIC_COMMANDS = {
     ("clipedit", "_run_cancellable"), ("clipedit", "run"),   # ffmpeg (ffmpeg_exe: imageio-ffmpeg's full path)
     ("encoders", "_run"), ("obsrec", "_run"), ("qt_clip", "run"), ("qt_clip", "run_out"),   # the same ffmpeg
     ("launch", "start_program"),                               # OBS by the full path the user chose
+    ("launch", "_through_users_shell"),                        # explorer's full path + the one quoted target (1.57.171)
     ("restart", "spawn_helper"), ("restart", "wait_and_start"),   # sys.executable / helper_args (full paths)
     ("restart", "_shell_open"),                                # the checked setup copy, executable= its full path
     ("update", "sync_packages"),                               # sys.executable -I -m pip

@@ -6468,8 +6468,6 @@ T = {
         '接続の状態',
     'Einrichten':
         '設定',
-    'Springt zum Kasten dieser Verbindung weiter unten – dort wird sie ein- oder ausgeschaltet und eingerichtet.':
-        '下にあるこの接続の枠へ移動します。オン・オフと設定はそこで行います。',
     'Map A–Z':
         'マップ A–Z',
     'Grösste zuerst':
@@ -6951,4 +6949,64 @@ T = {
         'DBD が初めて別の種類のウィンドウ（ウルトラワイドではなく 16:9、1080p、2K、4K）で動くとき、そのサイズは前のサイズのレイアウトではなく、合うプリセット「… 向け」から始まります。すでに設定済みのサイズは決して上書きされません。',
     'DBD-Fenster {size}: Vorlage „{name}“ für diese Auflösung angewendet.':
         'DBD ウィンドウ {size}：この解像度のプリセット「{name}」を適用しました。',
+    'Öffnet ein Fenster, das Schritt für Schritt durch diese Verbindung führt und zeigt, was schon erledigt ist.':
+        'この接続を手順ごとに案内し、完了した項目を表示するウィンドウを開きます。',
+    'Kopiert die Adresse, die im Spotify-Dashboard bei „Redirect URIs“ stehen muss.':
+        'Spotify ダッシュボードの「Redirect URIs」に入力するアドレスをコピーします。',
+    'Schliesst dieses Fenster und springt zum Kasten dieser Verbindung in den Einstellungen – dort steht alles, was sie kann.':
+        'このウィンドウを閉じ、設定内のこの接続のボックスへ移動します。できることはすべてそこにあります。',
+    '{name} verbinden':
+        '{name} を接続',
+    'Schritt für Schritt: was erledigt ist, steht rechts. Das Fenster kann offen bleiben, während du im Browser bist.':
+        '手順ごとに進めます。完了した項目は右に表示されます。ブラウザーで作業している間、このウィンドウは開いたままにできます。',
+    'erledigt':
+        '完了',
+    'offen':
+        '未完了',
+    'Redirect-URI kopieren':
+        'Redirect URI をコピー',
+    'Redirect-URI kopiert.':
+        'Redirect URI をコピーしました。',
+    'Alle Einstellungen zeigen':
+        'すべての設定を表示',
+    'In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.':
+        'OBS で「ツール → WebSocket サーバー設定」を開き、「WebSocket サーバーを有効にする」にチェックを入れ、「接続情報を表示」からパスワードをコピーします。',
+    'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
+        'OBS のポートとパスワードをここに入力します（ポートは通常 4455）。',
+    'OBS laufen lassen und die Verbindung testen.':
+        'OBS を起動したまま接続をテストします。',
+    'Im Developer-Portal „New Application“ anlegen. Der Name steht später in deinem Status, z. B. „Dead by Daylight“.':
+        '開発者ポータルで「New Application」を作成します。名前は後でステータスに表示されます（例：「Dead by Daylight」）。',
+    'Die „Application ID“ der neuen Anwendung kopieren und hier einfügen.':
+        '新しいアプリケーションの「Application ID」をコピーしてここに貼り付けます。',
+    'Einschalten und testen – Discord muss dafür laufen.':
+        '有効にしてテストします。Discord が起動している必要があります。',
+    'Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei „Redirect URIs“ genau die Adresse unten eintragen.':
+        '開発者ダッシュボードで「Create app」を選びます。名前は自由、API は「Web API」、「Redirect URIs」には下のアドレスを正確に入力します。',
+    'Die „Client ID“ der App kopieren und hier einfügen.':
+        'アプリの「Client ID」をコピーしてここに貼り付けます。',
+    'Mit Spotify verbinden – der Browser fragt einmal nach der Freigabe.':
+        'Spotify に接続します。ブラウザーが一度だけ許可を求めます。',
+    'Einschalten: die Musikkarte zeigt dann, was als Nächstes kommt.':
+        '有効にすると、音楽カードに次の曲が表示されます。',
+    'In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.':
+        'Google Cloud Console でプロジェクトを作成し、「YouTube Data API v3」を有効にします。',
+    'Unter „Anmeldedaten“ einen OAuth-Client vom Typ „Desktop-App“ erstellen, die JSON-Datei herunterladen und hier laden.':
+        '「認証情報」で種類が「デスクトップ アプリ」の OAuth クライアントを作成し、JSON ファイルをダウンロードしてここで読み込みます。',
+    'Unter „Zielgruppe“ die App veröffentlichen – sonst läuft die Anmeldung alle 7 Tage ab.':
+        '「対象」でアプリを公開します。公開しないとログインが 7 日ごとに期限切れになります。',
+    'Mit YouTube verbinden – der Browser fragt einmal nach der Freigabe.':
+        'YouTube に接続します。ブラウザーが一度だけ許可を求めます。',
+    'Einschalten: neue Clips werden dann von selbst hochgeladen.':
+        '有効にすると、新しいクリップが自動でアップロードされます。',
+    'In der Anthropic Console einen API-Key anlegen und kopieren.':
+        'Anthropic Console で API キーを作成してコピーします。',
+    'Den Key hier einfügen und prüfen.':
+        'キーをここに貼り付けて確認します。',
+    'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „Claude“ anhaken, wobei Claude helfen darf – jedes Häkchen ist eine eigene Stelle.':
+        '下の「すべての設定を表示」をクリックし、「Claude」のボックスで Claude に手伝わせる箇所にチェックを入れます。チェックごとに別の箇所です。',
+    '{done} von {total} Schritten erledigt':
+        '{total} 手順中 {done} 手順が完了',
+    'Alle Schritte erledigt.':
+        'すべての手順が完了しました。',
 }

@@ -16,9 +16,11 @@ from __future__ import annotations
 
 import contextlib
 import os
+import re
 import subprocess
 import sys
 import threading
+import time
 import webbrowser
 
 QT_VARS = ("QT_PLUGIN_PATH", "QML2_IMPORT_PATH")     # PyInstaller's pyi_rth_pyside6 sets them to the bundle
@@ -209,17 +211,68 @@ def _through_users_shell(target: str):
     it to the user's running shell – the browser or the file's program then starts with the user's own rights.
     ShellExecute from this process (``webbrowser``, ``os.startfile``) would start it elevated and reads the
     handler from ``HKCU\\Software\\Classes`` first, a key every program of the user may write: a known way from
-    user to administrator without a prompt (the same threat model as S4/S5 in 1.33.5)."""
-    return subprocess.Popen([_explorer(), target], env=child_env())   # noqa: S603
+    user to administrator without a prompt (the same threat model as S4/S5 in 1.33.5).
+
+    1.57.171 (Saru: "Connect to YouTube" only opened File Explorer): the target goes **in quotes**. explorer.exe
+    reads its own command line and ends an unquoted argument at "=" or "," (its ``/select,`` and ``/root=``
+    switches) – a login address (``…/auth?client_id=…&…``) was no address to it any more and it opened "Documents"
+    instead of the browser. Measured on Windows 11 with a local server: unquoted → the folder, quoted → the whole
+    address arrives. A list cannot say that (``list2cmdline`` quotes only for spaces), so the command line is
+    written here: explorer by its full path, the target the one quoted argument – it must not hold a quote and
+    not be longer than ``EXPLORER_MAX`` (explorer cuts it there)."""
+    if '"' in target or len(target) > EXPLORER_MAX:       # OSError: what os.startfile's callers already expect
+        raise OSError("explorer.exe cannot take this target (a quote in it, or too long)")
+    return subprocess.Popen(f'"{_explorer()}" "{target}"', env=child_env())   # noqa: S603
+
+
+# 1.57.171: explorer.exe keeps only the first 259 characters of its argument (MAX_PATH; measured: of a 364 character
+# address the browser asked for exactly 259) – a login address (Google ~460, Spotify ~320) would arrive without its
+# ``state``/``code_challenge``. An address longer than SHELL_MAX (well below the cut) goes as an Internet shortcut
+# file (``_link_file``).
+EXPLORER_MAX = 259
+SHELL_MAX = 200
+LINK_DIR = ("cache", "open")              # below the per-user data folder
+LINK_KEEP_S = 60.0                        # the shell has read the file long before; older ones go at the next link
+_LINK_NAME = re.compile(r"link-[0-9a-f]{16}\.url")
+
+
+def _link_file(url: str) -> str:
+    """A long web address as an Internet shortcut (``.url``) the user's shell opens with the default browser – the
+    file's path is short, the address inside it whole (measured: 456 characters arrive unchanged). Written new into
+    ``<data folder>/cache/open`` (never through a link: ``fsops.plain_dir``); files of earlier logins older than
+    ``LINK_KEEP_S`` go first. The address is one line of plain ASCII – a line break would add keys to the file.
+    OSError when there is no such folder or the address does not fit a shortcut."""
+    from . import fsops, paths
+    if not url.isascii() or any(ord(c) < 0x20 or ord(c) == 0x7f for c in url):
+        raise OSError("the address does not fit an Internet shortcut")
+    root = paths.user_data_dir()
+    if not root:
+        raise OSError("no per-user data folder for the shortcut")
+    folder = os.path.join(root, *LINK_DIR)
+    if not fsops.plain_dir(folder, len(LINK_DIR)):
+        raise OSError("the shortcut folder is a link")
+    now = time.time()
+    for name in os.listdir(folder):
+        old = os.path.join(folder, name)
+        try:
+            if _LINK_NAME.fullmatch(name) and now - os.path.getmtime(old) > LINK_KEEP_S:
+                fsops.delete_inside(folder, old)
+        except OSError:
+            pass                                          # still open somewhere: the next link takes it
+    path = os.path.join(folder, f"link-{os.urandom(8).hex()}.url")     # not secrets: it loads hashlib → OpenSSL (SEC-1)
+    fsops.write_new(path, f"[InternetShortcut]\r\nURL={url}\r\n".encode("ascii"))
+    return path
 
 
 def open_url(url: str, *args, **kwargs) -> bool:
-    """``webbrowser.open`` without handing the bundle to the browser; elevated: through the user's shell."""
+    """``webbrowser.open`` without handing the bundle to the browser; elevated: through the user's shell (a long
+    address – a login – as a shortcut file, OSError when that cannot be written)."""
     with clean_process():
         if elevated():
-            if not str(url).lower().startswith(("http://", "https://")):
+            url = str(url).replace('"', "%22")            # a quote is %22 in an address anyway
+            if not url.lower().startswith(("http://", "https://")):
                 return False                              # only web addresses leave this way
-            _through_users_shell(url)
+            _through_users_shell(url if len(url) <= SHELL_MAX else _link_file(url))
             return True
         return webbrowser.open(url, *args, **kwargs)
 

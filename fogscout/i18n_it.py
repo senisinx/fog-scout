@@ -6468,8 +6468,6 @@ T = {
         'Stato dei collegamenti',
     'Einrichten':
         'Configura',
-    'Springt zum Kasten dieser Verbindung weiter unten – dort wird sie ein- oder ausgeschaltet und eingerichtet.':
-        'Passa al riquadro di questo collegamento più in basso: lì lo si attiva, disattiva e configura.',
     'Map A–Z':
         'Mappa A–Z',
     'Grösste zuerst':
@@ -6951,4 +6949,64 @@ T = {
         'Quando DBD gira per la prima volta in un altro tipo di finestra (16:9 invece di ultrawide, 1080p, 2K o 4K), quella dimensione parte dal modello adatto «Per …» invece che dal layout della precedente. Una dimensione già impostata non viene mai sovrascritta.',
     'DBD-Fenster {size}: Vorlage „{name}“ für diese Auflösung angewendet.':
         'Finestra di DBD {size}: applicato il modello «{name}» per questa risoluzione.',
+    'Öffnet ein Fenster, das Schritt für Schritt durch diese Verbindung führt und zeigt, was schon erledigt ist.':
+        'Apre una finestra che guida passo per passo in questo collegamento e mostra cosa è già fatto.',
+    'Kopiert die Adresse, die im Spotify-Dashboard bei „Redirect URIs“ stehen muss.':
+        "Copia l'indirizzo da inserire in «Redirect URIs» nella dashboard di Spotify.",
+    'Schliesst dieses Fenster und springt zum Kasten dieser Verbindung in den Einstellungen – dort steht alles, was sie kann.':
+        "Chiude questa finestra e passa al riquadro di questo collegamento nelle impostazioni: lì c'è tutto ciò che può fare.",
+    '{name} verbinden':
+        'Collega {name}',
+    'Schritt für Schritt: was erledigt ist, steht rechts. Das Fenster kann offen bleiben, während du im Browser bist.':
+        "Passo per passo: a destra c'è scritto cosa è fatto. La finestra può restare aperta mentre sei nel browser.",
+    'erledigt':
+        'fatto',
+    'offen':
+        'da fare',
+    'Redirect-URI kopieren':
+        'Copia Redirect URI',
+    'Redirect-URI kopiert.':
+        'Redirect URI copiato.',
+    'Alle Einstellungen zeigen':
+        'Mostra tutte le impostazioni',
+    'In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.':
+        'In OBS apri «Strumenti → Impostazioni server WebSocket», spunta «Abilita server WebSocket» e copia la password da «Mostra informazioni di connessione».',
+    'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
+        'Inserisci qui porta e password di OBS (la porta di solito è 4455).',
+    'OBS laufen lassen und die Verbindung testen.':
+        'Lascia OBS in esecuzione e prova la connessione.',
+    'Im Developer-Portal „New Application“ anlegen. Der Name steht später in deinem Status, z. B. „Dead by Daylight“.':
+        'Nel portale sviluppatori crea una «New Application». Il nome comparirà nel tuo stato, ad es. «Dead by Daylight».',
+    'Die „Application ID“ der neuen Anwendung kopieren und hier einfügen.':
+        "Copia l'«Application ID» della nuova applicazione e incollalo qui.",
+    'Einschalten und testen – Discord muss dafür laufen.':
+        'Attiva e prova: Discord deve essere in esecuzione.',
+    'Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei „Redirect URIs“ genau die Adresse unten eintragen.':
+        "Nella dashboard sviluppatori scegli «Create app»: nome libero, «Web API» come API e in «Redirect URIs» esattamente l'indirizzo qui sotto.",
+    'Die „Client ID“ der App kopieren und hier einfügen.':
+        "Copia il «Client ID» dell'app e incollalo qui.",
+    'Mit Spotify verbinden – der Browser fragt einmal nach der Freigabe.':
+        'Connetti a Spotify: il browser chiede il consenso una volta.',
+    'Einschalten: die Musikkarte zeigt dann, was als Nächstes kommt.':
+        'Attiva: la scheda della musica mostra poi cosa viene dopo.',
+    'In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.':
+        'Nella Google Cloud Console crea un progetto e abilita «YouTube Data API v3».',
+    'Unter „Anmeldedaten“ einen OAuth-Client vom Typ „Desktop-App“ erstellen, die JSON-Datei herunterladen und hier laden.':
+        'In «Credenziali» crea un client OAuth di tipo «App desktop», scarica il file JSON e caricalo qui.',
+    'Unter „Zielgruppe“ die App veröffentlichen – sonst läuft die Anmeldung alle 7 Tage ab.':
+        "In «Pubblico» pubblica l'app, altrimenti l'accesso scade ogni 7 giorni.",
+    'Mit YouTube verbinden – der Browser fragt einmal nach der Freigabe.':
+        'Connetti a YouTube: il browser chiede il consenso una volta.',
+    'Einschalten: neue Clips werden dann von selbst hochgeladen.':
+        'Attiva: i nuovi clip vengono poi caricati da soli.',
+    'In der Anthropic Console einen API-Key anlegen und kopieren.':
+        'Nella Anthropic Console crea una chiave API e copiala.',
+    'Den Key hier einfügen und prüfen.':
+        'Incolla qui la chiave e verificala.',
+    'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „Claude“ anhaken, wobei Claude helfen darf – jedes Häkchen ist eine eigene Stelle.':
+        'Clicca sotto «Mostra tutte le impostazioni» e spunta nel riquadro «Claude» dove Claude può aiutare: ogni spunta è un punto a sé.',
+    '{done} von {total} Schritten erledigt':
+        '{done} passi su {total} fatti',
+    'Alle Schritte erledigt.':
+        'Tutti i passi fatti.',
 }

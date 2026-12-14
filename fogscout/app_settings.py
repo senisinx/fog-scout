@@ -8,7 +8,7 @@ import os
 import sys
 import threading
 import time
-from . import __version__, backups, fsops, i18n, obsoverlay, obsrec, overview, qt_theme, regions, spotify, status, whatsnew
+from . import __version__, backups, fsops, i18n, obsoverlay, obsrec, overview, qt_theme, regions, spotify, status, tooltip, whatsnew
 from . import uimodel as ui
 from .capture import IS_WIN, foreground_root, is_game_window
 from . import autostart
@@ -55,6 +55,45 @@ def rec_status_level(text: str, ok: bool, err: bool = False) -> str:
     return "warn"
 
 APPEARANCES = (("light", N_("Hell")), ("dark", N_("Dunkel")), ("oled", N_("OLED-Schwarz")))   # 1.57.85: one choice
+
+# 1.57.172 (Saru: "es ist nicht klar wie man sich mit diesen Diensten verbindet … ein neues Fenster … wo dich
+# begleitet beim verbinden"): "Einrichten" opens a window that walks through one connection – per step what to do
+# (step id, text) and which controls of that connection's box it needs (their keys: the window shows twins of them,
+# same variable and command, so nothing is set up in two places). What a step cannot see from here (a click in the
+# browser) has no "erledigt"/"offen".
+GUIDE_STEPS = {
+    "obs": (
+        ("server", N_("In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ "
+                      "anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren."), ()),
+        ("values", N_("Port und Passwort aus OBS hier eintragen (der Port ist meist 4455)."),
+         ("st.more.rec_port.label", "st.more.rec_port", "st.more.rec_pw.label", "st.more.rec_pw")),
+        ("test", N_("OBS laufen lassen und die Verbindung testen."), ("st.more.rec_test",))),
+    "discord": (
+        ("portal", N_("Im Developer-Portal „New Application“ anlegen. Der Name steht später in deinem Status, "
+                      "z. B. „Dead by Daylight“."), ("st.more.dc_portal",)),
+        ("id", N_("Die „Application ID“ der neuen Anwendung kopieren und hier einfügen."), ("st.more.dc_id",)),
+        ("test", N_("Einschalten und testen – Discord muss dafür laufen."), ("st.more.dc_on", "st.more.dc_test"))),
+    "spotify": (
+        ("app", N_("Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei "
+                   "„Redirect URIs“ genau die Adresse unten eintragen."), ("st.more.sp_dash",)),
+        ("id", N_("Die „Client ID“ der App kopieren und hier einfügen."), ("st.more.sp_id",)),
+        ("login", N_("Mit Spotify verbinden – der Browser fragt einmal nach der Freigabe."), ("st.more.sp_login",)),
+        ("on", N_("Einschalten: die Musikkarte zeigt dann, was als Nächstes kommt."), ("st.more.sp_on",))),
+    "youtube": (
+        ("project", N_("In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren."),
+         ("st.more.yt_console",)),
+        ("client", N_("Unter „Anmeldedaten“ einen OAuth-Client vom Typ „Desktop-App“ erstellen, die JSON-Datei "
+                      "herunterladen und hier laden."), ("st.more.yt_file",)),
+        ("publish", N_("Unter „Zielgruppe“ die App veröffentlichen – sonst läuft die Anmeldung alle 7 Tage ab."), ()),
+        ("login", N_("Mit YouTube verbinden – der Browser fragt einmal nach der Freigabe."), ("st.more.yt_login",)),
+        ("on", N_("Einschalten: neue Clips werden dann von selbst hochgeladen."), ("st.more.yt_on",))),
+    "claude": (
+        ("key", N_("In der Anthropic Console einen API-Key anlegen und kopieren."), ("st.more.cl_keys",)),
+        ("paste", N_("Den Key hier einfügen und prüfen."), ("st.more.cl_key", "st.more.cl_test")),
+        ("uses", N_("Unten „Alle Einstellungen zeigen“ klicken und im Kasten „Claude“ anhaken, wobei Claude helfen "
+                    "darf – jedes Häkchen ist eine eigene Stelle."), ())),
+}
+GUIDE_WRAP = 560
 
 
 class SettingsTab:
@@ -234,8 +273,9 @@ class SettingsTab:
         self.link_labels["claude"] = self._reg("st.link.claude", ui.Label(ls, textvariable=self.link_vars["claude"]))
         for lbl in self.link_labels.values():
             ui.level(lbl).pack(anchor="w")
-        # 1.57.90: each line ends in "Einrichten" – it opens that connection's box further down
-        go = lambda key: lambda: self._reveal_rec(f"st.more.{key}")       # noqa: E731
+        # 1.57.90: each line ends in "Einrichten"; 1.57.172: it opens the window that walks through that connection
+        # (its box further down is one click from there: "Alle Einstellungen zeigen")
+        go = lambda key: lambda: self._guide_open(key)                    # noqa: E731
         self._reg("st.link.obs.go", ui.Button(ls, text=_("Einrichten"), command=go("obs"))).pack()
         self._reg("st.link.discord.go", ui.Button(ls, text=_("Einrichten"), command=go("discord"))).pack()
         self._reg("st.link.spotify.go", ui.Button(ls, text=_("Einrichten"), command=go("spotify"))).pack()
@@ -825,6 +865,133 @@ class SettingsTab:
         for key, name, words, level in overview.connections(self, IS_WIN):
             self.link_vars[key].set(f"{name} – {words}")
             ui.level(self.link_labels[key], level if level in ("ok", "warn", "err") else "off")
+
+    # ---------------------------------------------------------- the window that walks through one connection
+    def _guide_twin(self, parent, key):
+        """A second widget for the control registered as ``key`` – same text, variable and command, so the window
+        and the connection's box always show and change the same thing."""
+        orig = self.__dict__.get("_qt_reg", {})[key]
+        opts = {k: orig._opts[k] for k in ("text", "textvariable", "variable", "command", "width") if k in orig._opts}
+        if isinstance(orig, ui.Entry) and int(opts.get("width", 0) or 0) >= 24:
+            opts["width"] = int(opts["width"]) + 8             # an ID is read whole here, not cut at the field's end
+        twin = type(orig)(parent, **opts)
+        if getattr(orig, "_dbdms_secret", False):
+            twin._dbdms_secret = True
+        return twin
+
+    def _guide_done(self, key, step):
+        """True/False: this step is done / still open – from what the program holds anyway; None: it cannot tell
+        (something to click in the browser or in OBS)."""
+        st = self.settings
+        if step == "on":
+            return bool(st.get(f"{key}_on", False))
+        if key == "obs":
+            return {"values": self.rec_port_var.get().strip().isdigit(),
+                    "test": getattr(self.obs_status_label, "_dbdms_level", "") == "ok"}.get(step)
+        if key == "discord":
+            return {"id": self.dc_id_var.get().strip().isdigit(),
+                    "test": bool(st.get("discord_on", False)) and bool(getattr(self.presence, "connected", False))
+                    }.get(step)
+        if key in ("spotify", "youtube"):
+            link = getattr(self, key)
+            if step == "login":
+                return bool(link.linked)
+            if step == "id":
+                return spotify.valid_client_id(self.sp_id_var.get())
+            if step == "client":
+                return bool(st.get("youtube_client_id")) and bool(self.yt_secret_var.get().strip())
+            return None
+        if key == "claude":
+            return {"paste": bool(self.cl_key_var.get().strip()),
+                    "uses": any(st.get(k, False) for k in ("claude_on", "claude_editor", "claude_image",
+                                                           "claude_frame", "claude_stats"))}.get(step)
+        return None
+
+    def _guide_open(self, key):
+        """"Einrichten" of one connection: a window with its steps in order – each with the controls it needs and,
+        where the program can tell, whether it is done. It stays open beside the browser; the connection's own
+        status line is at its foot."""
+        old = getattr(self, "_guide", None)
+        if old is not None and old[1].winfo_exists():
+            old[1].destroy()
+        d = ui.Toplevel(self.ui_root)
+        d.title(_("{name} verbinden", name=dict(overview.LINKS)[key]))
+        body = ui.Frame(d, padding=12)
+        body.pack(fill="both", expand=True)
+        progress = ui.StringVar(value="")
+        head = ui.level(ui.Label(body, textvariable=progress))
+        head.pack(anchor="w")
+        ui.Label(body, text=_("Schritt für Schritt: was erledigt ist, steht rechts. Das Fenster kann offen bleiben, "
+                              "während du im Browser bist."), style="Dim.TLabel", wraplength=GUIDE_WRAP).pack(
+            anchor="w", pady=(2, 0))
+        rows, steps = [], GUIDE_STEPS[key]
+        for n, (step, text, controls) in enumerate(steps, 1):
+            box = ui.LabelFrame(body, text=_("Schritt {n} von {total}", n=n, total=len(steps)), padding=8)
+            box.pack(fill="x", pady=(8, 0))
+            ui.Label(box, text=_(text), wraplength=GUIDE_WRAP).pack(anchor="w")
+            row = ui.Frame(box)
+            row.pack(fill="x", pady=(6, 0))
+            twins = [self._guide_twin(row, ck) for ck in controls]
+            for twin in twins:
+                twin.pack(side="left", padx=(0, 6))
+            action = next((w for w in twins if isinstance(w, ui.Button)), None)   # what this step has you click
+            if (key, step) == ("spotify", "app"):          # the address Spotify must be given, ready to paste
+                ui.Label(row, text=spotify.REDIRECT_URI).pack(side="left", padx=(0, 6))
+                ui.Button(row, text=_("Redirect-URI kopieren"), command=self._guide_copy_uri).pack(side="left")
+            var = label = None
+            if self._guide_done(key, step) is not None:    # a click in the browser or in OBS: nothing to judge
+                var = ui.StringVar(value="")
+                label = ui.level(ui.Label(row, textvariable=var))
+                label.pack(side="right")
+            rows.append((step, var, label, action))
+        status = {"obs": "rec_status_var", "discord": "dc_status_var", "spotify": "sp_status_var",
+                  "youtube": "yt_status_var", "claude": "cl_status_var"}[key]
+        ui.Label(body, textvariable=getattr(self, status), style="Dim.TLabel", wraplength=GUIDE_WRAP).pack(
+            anchor="w", pady=(10, 0))
+        br = ui.Frame(body)
+        br.pack(fill="x", pady=(10, 0))
+        ui.Button(br, text=_("Alle Einstellungen zeigen"), command=lambda: self._guide_show_all(key)).pack(side="left")
+        ui.Button(br, text=_("Schliessen"), command=d.destroy).pack(side="right")
+        d.bind("<Escape>", lambda e: d.destroy())
+        self._guide = (key, d, rows, progress, head)
+        self._guide_tick()
+        tooltip.attach_all(d, self._tip_lookup)
+        self._dialog(d)
+
+    def _guide_tick(self):
+        """While the window is open: "erledigt" / "offen" beside each step the program can judge."""
+        guide = getattr(self, "_guide", None)
+        if guide is None:
+            return
+        key, d, rows, progress, head = guide
+        if not d.winfo_exists():
+            self._guide = None
+            return
+        states = [self._guide_done(key, step) for step, _v, _l, _a in rows]
+        # a step the program cannot see counts as done once a later one is: it had to happen first
+        done = [s is True or (s is None and any(later is True for later in states[i + 1:]))
+                for i, s in enumerate(states)]
+        nxt = done.index(False) if False in done else -1
+        for i, (_step, var, label, action) in enumerate(rows):
+            if var is not None:
+                var.set(_("erledigt") if states[i] else _("offen"))
+                ui.level(label, "ok" if states[i] else "off")
+            if action is not None:                 # the accent leads to the next thing to do
+                action._dbdms_primary = i == nxt
+        progress.set(_("Alle Schritte erledigt.") if nxt < 0 else
+                     _("{done} von {total} Schritten erledigt", done=sum(done), total=len(done)))
+        ui.level(head, "ok" if nxt < 0 else "")
+
+    def _guide_copy_uri(self):
+        self.root.clipboard_set(spotify.REDIRECT_URI)
+        self.sp_status_var.set(_("Redirect-URI kopiert."))
+
+    def _guide_show_all(self, key):
+        """The connection's own box with everything it can do (what "Einrichten" opened until 1.57.171)."""
+        guide = getattr(self, "_guide", None)
+        if guide is not None and guide[1].winfo_exists():
+            guide[1].destroy()
+        self._reveal_rec(f"st.more.{key}")
 
     def _appearance(self) -> str:
         """"light" / "dark" / "oled" from the two settings (OLED black is a dark look)."""

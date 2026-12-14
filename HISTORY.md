@@ -4,6 +4,8 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **A window walks you through each connection 1.57.172** – Settings › Connections: “Set up” now opens a window with that connection's own steps – OBS, Discord, Spotify, YouTube, Claude – each with the button or field it needs and “done” or “open” beside it.
+- **Logins open the browser again 1.57.171** – "Connect to YouTube" and "Connect to Spotify" open the login in the browser again – the installed program opened only a File Explorer window.
 - **A click on a clip sets the playhead 1.57.170** – In the large clip editor a plain click on a clip now moves the playhead to that spot too – before, only a click on the ruler did.
 - **Jumps: sharper instant picture, exact picture read ahead 1.57.169** – In the large clip editor the picture after a click on the timeline is usually the exact one at once: it is read while the mouse rests on that spot, and the instant picture before it is twice as sharp.
 - **A jump on the timeline shows a picture at once 1.57.168** – A click on the clip editor's timeline now shows that moment immediately; the exact picture follows a moment later.

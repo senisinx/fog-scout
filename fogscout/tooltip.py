@@ -44,8 +44,11 @@ TIPS = {
         'Füllt den Rechner mit einem üblichen Fall (vier Survivor an den Generatoren gegen einen Killer) – zum Ausprobieren. Die jetzige Auswahl geht dabei verloren.',                                # 1.57.95
     'Für alle übernehmen':
         'Übernimmt den Build von Survivor 1 – Perks, Item, Add-ons – für alle Survivor des Teams.',                                # 1.57.95
-    "Einrichten": "Springt zum Kasten dieser Verbindung weiter unten – dort wird sie ein- oder ausgeschaltet "
-                  "und eingerichtet.",                                                              # 1.57.90
+    "Einrichten": "Öffnet ein Fenster, das Schritt für Schritt durch diese Verbindung führt und zeigt, was schon "
+                  "erledigt ist.",                                                            # 1.57.90, 1.57.172
+    "Redirect-URI kopieren": "Kopiert die Adresse, die im Spotify-Dashboard bei „Redirect URIs“ stehen muss.",
+    "Alle Einstellungen zeigen": "Schliesst dieses Fenster und springt zum Kasten dieser Verbindung in den "
+                                 "Einstellungen – dort steht alles, was sie kann.",
     # 1.12: screenshots
     'Bild bearbeiten …':
         'Öffnet das markierte Bild im Bild-Editor: zuschneiden, drehen, Pfeile und Text, zensieren, Farbe – gespeichert wird eine Kopie, das Original bleibt.',

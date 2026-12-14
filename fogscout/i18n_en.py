@@ -4917,8 +4917,6 @@ EN = {
         'State of the connections',
     'Einrichten':
         'Set up',
-    'Springt zum Kasten dieser Verbindung weiter unten – dort wird sie ein- oder ausgeschaltet und eingerichtet.':
-        "Jumps to this connection's box further down – that is where it is switched on or off and set up.",
     'Map A–Z':
         'Map A–Z',
     'Grösste zuerst':
@@ -5400,4 +5398,64 @@ EN = {
         'When DBD runs in another kind of window for the first time (16:9 instead of ultrawide, 1080p, 2K or 4K), that size starts with the matching preset “For …” instead of the layout of the one before. A size already set up is never overwritten.',
     'DBD-Fenster {size}: Vorlage „{name}“ für diese Auflösung angewendet.':
         'DBD window {size}: preset “{name}” for this resolution applied.',
+    'Öffnet ein Fenster, das Schritt für Schritt durch diese Verbindung führt und zeigt, was schon erledigt ist.':
+        'Opens a window that walks through this connection step by step and shows what is already done.',
+    'Kopiert die Adresse, die im Spotify-Dashboard bei „Redirect URIs“ stehen muss.':
+        'Copies the address that must be entered under “Redirect URIs” in the Spotify dashboard.',
+    'Schliesst dieses Fenster und springt zum Kasten dieser Verbindung in den Einstellungen – dort steht alles, was sie kann.':
+        "Closes this window and jumps to this connection's box in the settings – everything it can do is there.",
+    '{name} verbinden':
+        'Connect {name}',
+    'Schritt für Schritt: was erledigt ist, steht rechts. Das Fenster kann offen bleiben, während du im Browser bist.':
+        'Step by step: what is done is shown on the right. The window can stay open while you are in the browser.',
+    'erledigt':
+        'done',
+    'offen':
+        'open',
+    'Redirect-URI kopieren':
+        'Copy redirect URI',
+    'Redirect-URI kopiert.':
+        'Redirect URI copied.',
+    'Alle Einstellungen zeigen':
+        'Show all settings',
+    'In OBS „Werkzeuge → WebSocket-Servereinstellungen“ öffnen, „WebSocket-Server aktivieren“ anhaken und über „Verbindungsinformationen anzeigen“ das Passwort kopieren.':
+        'In OBS open “Tools → WebSocket Server Settings”, tick “Enable WebSocket server” and copy the password from “Show Connect Info”.',
+    'Port und Passwort aus OBS hier eintragen (der Port ist meist 4455).':
+        'Enter the port and password from OBS here (the port is usually 4455).',
+    'OBS laufen lassen und die Verbindung testen.':
+        'Keep OBS running and test the connection.',
+    'Im Developer-Portal „New Application“ anlegen. Der Name steht später in deinem Status, z. B. „Dead by Daylight“.':
+        'In the developer portal create a “New Application”. Its name shows in your status later, e.g. “Dead by Daylight”.',
+    'Die „Application ID“ der neuen Anwendung kopieren und hier einfügen.':
+        'Copy the “Application ID” of the new application and paste it here.',
+    'Einschalten und testen – Discord muss dafür laufen.':
+        'Switch it on and test – Discord must be running for that.',
+    'Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei „Redirect URIs“ genau die Adresse unten eintragen.':
+        'In the developer dashboard choose “Create app”: any name, “Web API” as the API, and under “Redirect URIs” exactly the address below.',
+    'Die „Client ID“ der App kopieren und hier einfügen.':
+        "Copy the app's “Client ID” and paste it here.",
+    'Mit Spotify verbinden – der Browser fragt einmal nach der Freigabe.':
+        'Connect to Spotify – the browser asks once for your permission.',
+    'Einschalten: die Musikkarte zeigt dann, was als Nächstes kommt.':
+        'Switch it on: the music card then shows what comes next.',
+    'In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.':
+        'In the Google Cloud Console create a project and enable “YouTube Data API v3”.',
+    'Unter „Anmeldedaten“ einen OAuth-Client vom Typ „Desktop-App“ erstellen, die JSON-Datei herunterladen und hier laden.':
+        'Under “Credentials” create an OAuth client of the type “Desktop app”, download the JSON file and load it here.',
+    'Unter „Zielgruppe“ die App veröffentlichen – sonst läuft die Anmeldung alle 7 Tage ab.':
+        'Under “Audience” publish the app – otherwise the sign-in expires every 7 days.',
+    'Mit YouTube verbinden – der Browser fragt einmal nach der Freigabe.':
+        'Connect to YouTube – the browser asks once for your permission.',
+    'Einschalten: neue Clips werden dann von selbst hochgeladen.':
+        'Switch it on: new clips are then uploaded by themselves.',
+    'In der Anthropic Console einen API-Key anlegen und kopieren.':
+        'In the Anthropic Console create an API key and copy it.',
+    'Den Key hier einfügen und prüfen.':
+        'Paste the key here and check it.',
+    'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „Claude“ anhaken, wobei Claude helfen darf – jedes Häkchen ist eine eigene Stelle.':
+        'Click “Show all settings” below and tick in the box “Claude” where Claude may help – every tick is a place of its own.',
+    '{done} von {total} Schritten erledigt':
+        '{done} of {total} steps done',
+    'Alle Schritte erledigt.':
+        'All steps done.',
 }
