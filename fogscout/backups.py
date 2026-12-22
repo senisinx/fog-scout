@@ -368,8 +368,9 @@ def restore(data_dir: str, path: str, now: float | None = None) -> dict:
                 # 1.57.174: what came in since the plan was made (a second restore, a round just played) stays single
                 rounds, lost = history.load(hist_path, strict=True), history._lost_lines(hist_path, strict=True)
                 have = {_key(r.t) for r in rounds} | {_key(d["t"]) for d in lost}
-                history._rewrite(hist_path, rounds + [r for r in plan["rounds"] if _key(r.t) not in have],
-                                 lost + [d for d in plan["lost"] if _key(d["t"]) not in have])
+                plan["rounds"] = [r for r in plan["rounds"] if _key(r.t) not in have]
+                plan["lost"] = [d for d in plan["lost"] if _key(d["t"]) not in have]
+                history._rewrite(hist_path, rounds + plan["rounds"], lost + plan["lost"])
         added = 0
         if plan["matches"]:
             off_path = os.path.join(data_dir, official.FILE)

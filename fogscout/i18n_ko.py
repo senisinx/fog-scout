@@ -7021,4 +7021,12 @@ T = {
         '{folder}/에 사본을 만들 수 없습니다.',
     'Die Einstellungen konnten nicht gespeichert werden – nichts geändert.':
         '설정을 저장할 수 없습니다 – 변경된 내용이 없습니다.',
+    'Der Aufnahme-Index ist gerade gesperrt – {file} wird eingetragen, sobald es geht.':
+        '녹화 색인이 지금 잠겨 있습니다 – {file}은(는) 가능해지는 대로 등록됩니다.',
+    'Mehr als {n} Untertitel gehen nicht.':
+        '자막은 {n}개까지만 가능합니다.',
+    'Der gelesene Text ist zu lang.':
+        '읽은 텍스트가 너무 깁니다.',
+    'Diese Map hat schon {n} eigene Zuordnungen.':
+        '이 맵에는 이미 직접 지정한 항목이 {n}개 있습니다.',
 }

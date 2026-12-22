@@ -325,11 +325,11 @@ def load_lost(path: str) -> list:
     return [(d["t"], str(d.get("map") or ""), str(d.get("reason") or "")) for d in _lost_lines(path)]
 
 
-def load_lost_rounds(path: str) -> list:
+def load_lost_rounds(path: str, strict: bool = False) -> list:
     """The rounds that were not counted as Round objects without a length (``seconds`` = 0);
     lines from before 1.35 only know time and map label (``map_id`` = "")."""
     out = []
-    for d in _lost_lines(path):
+    for d in _lost_lines(path, strict=strict):
         out.append(Round(t=d["t"], seconds=0.0, map_id=str(d.get("map_id") or ""),
                          map=str(d.get("map") or d.get("map_id") or ""), region=str(d.get("region") or ""),
                          source=str(d.get("source") or ""),

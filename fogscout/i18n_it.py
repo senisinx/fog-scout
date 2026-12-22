@@ -7021,4 +7021,12 @@ T = {
         'Impossibile creare la copia in {folder}/.',
     'Die Einstellungen konnten nicht gespeichert werden – nichts geändert.':
         'Impossibile salvare le impostazioni – nulla è cambiato.',
+    'Der Aufnahme-Index ist gerade gesperrt – {file} wird eingetragen, sobald es geht.':
+        'L’indice delle registrazioni è bloccato al momento – {file} verrà inserito appena possibile.',
+    'Mehr als {n} Untertitel gehen nicht.':
+        'Non sono possibili più di {n} sottotitoli.',
+    'Der gelesene Text ist zu lang.':
+        'Il testo letto è troppo lungo.',
+    'Diese Map hat schon {n} eigene Zuordnungen.':
+        'Questa mappa ha già {n} assegnazioni personali.',
 }

@@ -475,6 +475,7 @@ class DetectionWorker(threading.Thread):
         window, window_checked = None, 0.0
         session, last_seen, session_frames = False, 0.0, []
         session_strict, session_t, session_saved = False, 0.0, None
+        named_t = 0.0                     # 1.57.174: the last look of the session that read a name that fits
         session_said = False              # 1.57.149: "banner" posted for the sighting on screen
         lang_votes = None                 # 1.48: {(code, map id): looks} of the banner on screen; None = said already
         lang_probes = 0                   # 1.49: looks of this banner the other scripts' models were asked for
@@ -530,7 +531,7 @@ class DetectionWorker(threading.Thread):
                 # (menus and lobby, once a second) – banner strip, lobby corner, globe and currency bar are cut from
                 # it instead of being grabbed one by one (up to 5 grabs; with the window capture each waits for a
                 # new picture). Same pixels, one moment; covered or failed → the parts are grabbed as before.
-                shot = []
+                shot, covers = [], []
                 # --------------------------------------------- where is DBD?
                 if source is None and tick - window_checked > 1.5:
                     with self.times.measure("window"):
@@ -729,6 +730,7 @@ class DetectionWorker(threading.Thread):
                     if sep is not None:
                         if not session:
                             session, session_frames, session_t, session_saved = True, [], tick, None
+                            named_t = tick
                             lang_votes, lang_probes = {}, 0
                             # DBD shows the banner only at the start of a trial: well into a running round it is
                             # something in the game world (neon strips, signs) – only a clean read may switch
@@ -747,8 +749,11 @@ class DetectionWorker(threading.Thread):
                                 self.post("banner", t=tick)
                             if len(session_frames) < SESSION_KEPT:
                                 session_frames.append((res.name_text, res.realm_text, res.name_fit))
+                            good = acc.good_frames
                             d = acc.add(res, strict=session_strict,
                                         hold=session_strict and tick - session_t < MID_MATCH_SPAN)
+                            if acc.good_frames != good:
+                                named_t = tick
                             if session_strict and (d is not None or (session_saved is None
                                                                      and tick - self._last_sighting_save >= 10)):
                                 # always kept (no debug switch needed): the only way to see what fooled the reader
@@ -885,7 +890,7 @@ class DetectionWorker(threading.Thread):
 
                 # 1.57.174 (audit): a line that has stood for NO_BANNER_S without a name that fits is no banner (a frame, a
                 # beam) – as long as it was seen, the round could not end
-                banner = sep is not None and not (session and not acc.good_frames and tick - session_t >= NO_BANNER_S)
+                banner = sep is not None and not (session and tick - named_t >= NO_BANNER_S)
                 # ------------------------------------- left the trial? -> hide map
                 gen = self.watch_gen
                 if gen != tracker_gen:
@@ -1110,6 +1115,9 @@ class DetectionWorker(threading.Thread):
                 deadline = tick + 1.0 / rate
                 while True:
                     now = time.time()
+                    if now < tick:               # 1.57.174: the clock was set back – the next tick starts anew
+                        score_next = hook_next = 0.0
+                        break
                     if score_on and now >= score_next:
                         score_next = now + SCORE_INTERVAL
                         shot.clear()                 # the tick's whole picture is old now: grab the corner anew

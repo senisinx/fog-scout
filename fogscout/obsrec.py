@@ -61,6 +61,7 @@ RENAME_TRIES = 40               # OBS may still hold the file a moment after Sto
 RENAME_WAIT = 0.5
 QUIT_RENAME_TRIES = 4           # 1.55.1: while quitting the app waits only app.QUIT_RECORDER_S for this thread
 OUTPUT_SLACK_MS = 2000               # a recording this much shorter than at the last look is another one
+LATE_RETRY_S = 5.0                # 1.57.174: a locked index is tried again after this long
 STOP_RETRY_S = 5.0              # 1.55.1: StopRecord failed (OBS busy, restarting) – the round is kept and tried again
 REPLAY_WAIT = 4.0               # 1.5.4: s to wait for OBS to finish writing the replay buffer (it saves asynchronously)
 REPLAY_POLL = 0.2
@@ -968,6 +969,7 @@ class Recorder(threading.Thread):
         self._folder_hit = None      # 1.22.4: (key, time, path) of the last find_folder (Recorder.folder)
         self._free_t = 0.0           # 1.15: last look at the drive's free space while recording
         self.paused = False          # 1.15: the recording on air is paused (ours)
+        self._late = []              # 1.57.174: (due, step) – index writes waiting for a locked file (_later)
         self._quitting = False       # 1.55.1: "quit" came – files are filed and indexed, never joined (QUIT_RECORDER_S)
         self._protected = frozenset()  # 1.55.1: files the app uses (upload queue, open editors) – never pruned
         self.start_obs = self._start_obs_process       # tests replace it
@@ -1053,10 +1055,10 @@ class Recorder(threading.Thread):
         """1.8.13: remove one clip – only a file of the clips index (or one the program made before it)."""
         self.cmds.put(("clip_delete", str(name)))
 
-    def set_farming(self, t: float, on: bool):
+    def set_farming(self, t: float, on: bool, file: str = ""):
         """1.5.4: the statistics marked the round as farming (or not): the recording follows – flag in the index,
-        file into / out of the subfolder FARMING_DIR. Unknown rounds are ignored."""
-        self.cmds.put(("farming", (float(t), bool(on))))
+        file into / out of the subfolder FARMING_DIR. Unknown rounds are ignored. ``file``: the recording meant (_entry_of)."""
+        self.cmds.put(("farming", (float(t), bool(on), str(file or ""))))
 
     def set_link(self, kind: str, rel: str, video_id: str):
         """1.10: a file was uploaded to YouTube – the video id into the index entry of the recording (``kind``
@@ -1148,7 +1150,7 @@ class Recorder(threading.Thread):
         # the thread for good: no recording ever again, a running OBS recording never filed, nothing in the
         # log. Every idle step is tried on its own; the thread never dies of one of them.
         for step in (self._due, self._anchor, self._watchdog, self._recheck, self._look_at_space,
-                     self._expire_farming, self._settle_parts):
+                     self._expire_farming, self._settle_parts, self._late_steps):
             try:
                 step()
             except ObsError as e:
@@ -1169,6 +1171,7 @@ class Recorder(threading.Thread):
                     self._game_changed(False)
                 except Exception:
                     log.exception("OBS-Aufnahme beim Beenden")
+                self._late_steps(force=True)       # the last chance for an entry that waited for its index
                 return
             if cmd == "config":
                 changed = arg != self.cfg
@@ -1330,18 +1333,21 @@ class Recorder(threading.Thread):
         self._post("changed", what="keep", t=t, on=on, file=hit.file)
         self._look_at_space(force=True)
 
-    def _set_farming(self, t, on):
+    def _set_farming(self, t, on, file=""):
         folder = self.folder()
         if folder is None:
             return
         recs = load_index(folder, strict=True)
-        hit = next((r for r in recs if abs(r.t - t) < 1e-6), None)
+        hit = self._entry_of(recs, t, file)
         if hit is None:
             return
         hit.farming = on
+        # another entry (a kept one, a taken-in one) names the same video: moved, that one would have lost it
+        both = shared_files(folder, recs, [hit]) & {os.path.normcase(os.path.abspath(p)) for p in
+                                                    (rel_path(folder, n) for n in (hit.file, hit.pre) if n) if p}
         # 1.57.174 (audit): not while it waits for its upload or is open in an editor – both know the old name; the
         # flag alone is enough for the page and the cleanup
-        if self.cfg.farming_sub and not in_use(folder, hit, protected_paths(folder, self._protected)):   # both parts
+        if self.cfg.farming_sub and not both and not in_use(folder, hit, protected_paths(folder, self._protected)):   # both parts
             dest = os.path.join(folder, FARMING_DIR) if on else folder
             prefix = FARMING_DIR + "/" if on else ""
             try:
@@ -1381,14 +1387,14 @@ class Recorder(threading.Thread):
             return
         if kind == "clip":
             cdir = clips_dir(folder)
-            clips = load_clips(cdir)
+            clips = load_clips(cdir, strict=True)
             hit = next((c for c in clips if c.file == os.path.basename(rel)), None)
             if hit is None:
                 return
             hit.yt = video_id
             save_clips(cdir, clips)
         else:
-            recs = load_index(folder)
+            recs = load_index(folder, strict=True)
             hit = next((r for r in recs if r.file == rel), None)
             if hit is None:
                 return
@@ -1432,7 +1438,12 @@ class Recorder(threading.Thread):
         if folder is None or not name:
             return
         cdir = clips_dir(folder)
-        clips = [c for c in load_clips(cdir, strict=True) if c.file != name]
+        try:
+            clips = [c for c in load_clips(cdir, strict=True) if c.file != name]
+        except OSError as e:                                # locked: the clip is there, its entry follows
+            log.info("Clip-Index gesperrt, wird nachgetragen: %s", e)
+            self._later(lambda: self._add_clip(dict({"t": time.time()}, **meta), folder))
+            return
         try:
             size = os.path.getsize(os.path.join(cdir, name))
         except OSError:
@@ -1442,7 +1453,8 @@ class Recorder(threading.Thread):
         try:
             save_clips(cdir, clips)
         except OSError as e:
-            log.info("Clip-Index nicht geschrieben: %s", e)
+            log.info("Clip-Index nicht geschrieben, wird nachgetragen: %s", e)
+            self._later(lambda: self._add_clip(dict({"t": time.time()}, **meta), folder))
             return
         self._post("changed", what="clip", file=name)
 
@@ -1869,7 +1881,9 @@ class Recorder(threading.Thread):
         nobody would have stopped it. Asked again: it did not record a moment ago, so what runs now is ours."""
         try:
             c.request("StartRecord")
-        except ObsError:
+        except ObsError as e:
+            if e.code is not None:                      # an answer: refused (the user began one just now) – not ours
+                raise
             try:
                 again = self._client()
                 try:
@@ -2022,13 +2036,25 @@ class Recorder(threading.Thread):
         # – quitting mid-round waits app.QUIT_RECORDER_S for this thread, and a thread ended before the write left
         # both files outside the index for good (never listed, never pruned). The entry comes first now, with the
         # round and its pre-roll as two files; the join updates it. While quitting, nothing is joined.
-        recs = load_index(folder, strict=True)
         entry = Recording(t=float(rec.get("t") or time.time()), file=prefix + os.path.basename(final),
                           pre=prefix + pre_name if pre_name else "", map_id=rec.get("map_id", ""),
                           label=rec.get("label", ""), role=rec.get("role", ""), killer=rec.get("killer", ""),
                           end=time.time(), extra=extra, marks=marks, farming=bool(rec.get("farming")))
-        recs.append(entry)
-        save_index(folder, recs)
+        try:
+            recs = load_index(folder, strict=True)
+            recs.append(entry)
+            save_index(folder, recs)
+        except OSError as e:
+            # 1.57.174: the index stayed locked – the round's marks and inputs were gone with the exception
+            log.info("Aufnahme-Index gesperrt, wird nachgetragen: %s", e)
+            inputs_name = self._write_inputs(dest, final, rec.get("inputs"), 0.0)
+            entry.inputs = prefix + inputs_name if inputs_name else ""
+            events_name = self._write_events(dest, final, rec.get("events"), 0.0)
+            entry.events = prefix + events_name if events_name else ""
+            self._later(lambda: self._index_later(folder, entry))
+            self._warn(_("Der Aufnahme-Index ist gerade gesperrt – {file} wird eingetragen, sobald es geht.",
+                         file=os.path.basename(final)))
+            return
         shift = 0.0
         if pre_name and not bad and self.cfg.merge:    # 1.4.2: pre-roll + round → one file
             joined = False
@@ -2072,6 +2098,28 @@ class Recorder(threading.Thread):
             self._post("deleted", files=deleted)
         self._look_at_space(force=True)
         self._expire_farming(force=True)
+
+    def _later(self, step):
+        """1.57.174: an index write that has to wait (the file is locked) – ``step`` again every LATE_RETRY_S."""
+        self._late.append((time.monotonic() + LATE_RETRY_S, step))
+
+    def _late_steps(self, force=False):
+        now, waiting = time.monotonic(), self._late
+        self._late = [x for x in waiting if not force and x[0] > now]
+        for _due, step in [x for x in waiting if force or x[0] <= now]:
+            step()                                          # locked still: it puts itself back
+
+    def _index_later(self, folder, entry):
+        try:
+            recs = load_index(folder, strict=True)
+            if all(r.file != entry.file for r in recs):
+                recs.append(entry)
+                save_index(folder, recs)
+        except OSError:
+            self._later(lambda: self._index_later(folder, entry))
+            return
+        self._post("saved", file=os.path.basename(entry.file), t=entry.t, marks=len(entry.marks))
+        self._look_at_space(force=True)
 
     @staticmethod
     def _write_inputs(dest, video, events, shift):
@@ -2298,6 +2346,11 @@ class Recorder(threading.Thread):
             return
         c = self._client()
         try:
+            if self._foreign(c, a):                     # 1.57.174: the user's own recording was paused
+                self.active, self.paused = None, False
+                self._say(_("OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war "
+                            "schon zu Ende"), False)
+                return
             try:
                 c.request("PauseRecord" if on else "ResumeRecord")
             except ObsError as e:
@@ -2333,6 +2386,7 @@ class Recorder(threading.Thread):
         try:
             rec = c.request("GetRecordStatus")
             self._note_output(self.active, rec)
+            d["ours"] = d["ours"] and not (self.active or {}).get("gone")      # 1.57.174: OBS records something else
             d.update(connected=True, recording=bool(rec.get("outputActive")), paused=bool(rec.get("outputPaused")),
                      seconds=float(rec.get("outputDuration") or 0) / 1000.0, bytes=int(rec.get("outputBytes") or 0))
             if d["ours"] and self.active.get("paused_at") is not None:
@@ -2935,7 +2989,7 @@ class Recorder(threading.Thread):
             self._add_clip({"file": os.path.basename(out), "kind": "instant", "seconds": float(self.cfg.clip_s),
                             **{k: meta[k] for k in ("source", "map_id", "label", "role", "killer", "farming")
                                if k in meta}}, folder)
-        self._post("clip", ok=True, file=os.path.basename(out), seconds=int(self.cfg.clip_s),
+        self._post("clip", ok=True, file=os.path.basename(out), path=out, seconds=int(self.cfg.clip_s),
                    label=meta.get("label") or "", role=meta.get("role") or "", killer=meta.get("killer") or "",
                    source=float(meta.get("source") or 0.0))          # 1.10: the YouTube title
         self._look_at_space(force=True)

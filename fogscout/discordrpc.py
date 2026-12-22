@@ -144,7 +144,7 @@ class Ipc:
         body = self._read(length) if length else b"{}"
         try:
             data = json.loads(body.decode("utf-8") or "{}")
-        except ValueError as e:
+        except (ValueError, RecursionError) as e:
             raise IpcError(f"bad json: {e}") from None
         if not isinstance(data, dict):        # 1.55.4 (audit SEC-6): anything local can serve the pipe – a list or a
             raise IpcError("bad frame")       # number crashed the callers (AttributeError) and leaked the pipe

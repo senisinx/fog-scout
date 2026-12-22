@@ -7021,4 +7021,12 @@ T = {
         '无法在 {folder}/ 中创建副本。',
     'Die Einstellungen konnten nicht gespeichert werden – nichts geändert.':
         '无法保存设置 – 未做任何更改。',
+    'Der Aufnahme-Index ist gerade gesperrt – {file} wird eingetragen, sobald es geht.':
+        '录像索引当前被锁定 – {file} 会尽快登记。',
+    'Mehr als {n} Untertitel gehen nicht.':
+        '最多只能有 {n} 条字幕。',
+    'Der gelesene Text ist zu lang.':
+        '读取的文本太长。',
+    'Diese Map hat schon {n} eigene Zuordnungen.':
+        '此地图已有 {n} 个自定义对应。',
 }

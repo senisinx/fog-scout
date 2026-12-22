@@ -301,6 +301,17 @@ def _max_round_s() -> float:
     return MAX_SECONDS
 
 
+def _gap_line(line: str):
+    """A stored gap line -> (from, to), None for anything else (raises like json.loads and float)."""
+    d = json.loads(line)
+    if isinstance(d, dict) and d.get("gap"):
+        a, b = float(d["from"]), float(d["to"])
+        # CR-009: dates the program can show, in order (time.localtime raised on 1e300)
+        if _plausible(a) and _plausible(b) and a <= b:
+            return a, b
+    return None
+
+
 def load_gaps(path: str, strict: bool = False) -> list:
     """[(newest stored match before, oldest match of the next file)]: matches in between may be missing."""
     out = []
@@ -310,13 +321,10 @@ def load_gaps(path: str, strict: bool = False) -> list:
                 if '"gap"' not in line:          # 1.16.2: quick skip – parsing 3000 matches took ~25 ms (settings page)
                     continue
                 try:
-                    d = json.loads(line)
-                    if isinstance(d, dict) and d.get("gap"):
-                        a, b = float(d["from"]), float(d["to"])
-                        # CR-009: dates the program can show, in order (time.localtime raised on 1e300)
-                        if _plausible(a) and _plausible(b) and a <= b:
-                            out.append((a, b))
-                except (ValueError, KeyError, TypeError, ArithmeticError):
+                    gap = _gap_line(line)
+                    if gap is not None:
+                        out.append(gap)
+                except (ValueError, KeyError, TypeError, ArithmeticError, RecursionError):
                     continue
     except OSError as e:
         if strict and not isinstance(e, FileNotFoundError):
@@ -368,7 +376,7 @@ def _rescue_unreadable(path: str) -> None:
     for raw in lines:
         try:
             text = raw.decode("utf-8")
-            if _match_line(text) is not None or json.loads(text).get("gap"):
+            if _match_line(text) is not None or _gap_line(text) is not None:
                 continue
         except (ValueError, KeyError, TypeError, AttributeError, ArithmeticError, RecursionError):
             pass

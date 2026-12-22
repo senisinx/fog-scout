@@ -5471,4 +5471,12 @@ EN = {
         'The copy in {folder}/ could not be made.',
     'Die Einstellungen konnten nicht gespeichert werden – nichts geändert.':
         'The settings could not be saved – nothing changed.',
+    'Der Aufnahme-Index ist gerade gesperrt – {file} wird eingetragen, sobald es geht.':
+        'The recordings index is locked right now – {file} will be entered as soon as possible.',
+    'Mehr als {n} Untertitel gehen nicht.':
+        'No more than {n} subtitles are possible.',
+    'Der gelesene Text ist zu lang.':
+        'The text read is too long.',
+    'Diese Map hat schon {n} eigene Zuordnungen.':
+        'This map already has {n} assignments of your own.',
 }

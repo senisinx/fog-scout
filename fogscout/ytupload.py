@@ -272,15 +272,16 @@ def next_reset(now: float) -> float:
 class Quota:
     day: str = ""
     used: int = 0
+    refused: bool = False               # 1.57.174: Google itself said "used up" – nothing more today, not even chunks
 
     def roll(self, now: float):
         day = quota_day(now)
         if self.day != day:
-            self.day, self.used = day, 0
+            self.day, self.used, self.refused = day, 0, False
 
     def allows(self, now: float, cost: int = UPLOAD_COST) -> bool:
         self.roll(now)
-        return self.used + cost <= QUOTA_DAY
+        return not self.refused and self.used + cost <= QUOTA_DAY
 
     def spend(self, now: float, cost: int = UPLOAD_COST):
         self.roll(now)
@@ -288,7 +289,7 @@ class Quota:
 
     def exhaust(self, now: float):
         self.roll(now)
-        self.used = QUOTA_DAY
+        self.used, self.refused = QUOTA_DAY, True
 
     def left(self, now: float, cost: int = UPLOAD_COST) -> int:
         """Uploads still possible today (``cost`` per upload – 1.11.2: with a playlist step 1 650, not 1 600)."""
@@ -299,7 +300,7 @@ class Quota:
     def from_dict(cls, d) -> "Quota":
         d = d if isinstance(d, dict) else {}
         try:
-            return cls(str(d.get("day") or ""), max(0, int(d.get("used") or 0)))
+            return cls(str(d.get("day") or ""), max(0, int(d.get("used") or 0)), d.get("refused") is True)
         except (TypeError, ValueError):
             return cls()
 

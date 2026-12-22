@@ -7021,4 +7021,12 @@ T = {
         '{folder}/ にコピーを作成できませんでした。',
     'Die Einstellungen konnten nicht gespeichert werden – nichts geändert.':
         '設定を保存できませんでした – 何も変更されていません。',
+    'Der Aufnahme-Index ist gerade gesperrt – {file} wird eingetragen, sobald es geht.':
+        '録画の索引が現在ロックされています – {file} は可能になり次第登録されます。',
+    'Mehr als {n} Untertitel gehen nicht.':
+        '字幕は {n} 個までです。',
+    'Der gelesene Text ist zu lang.':
+        '読み取ったテキストが長すぎます。',
+    'Diese Map hat schon {n} eigene Zuordnungen.':
+        'このマップには既に {n} 件の自分の割り当てがあります。',
 }

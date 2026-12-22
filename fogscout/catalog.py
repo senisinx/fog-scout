@@ -145,7 +145,8 @@ class Catalog:
         self.maps: dict[str, MapEntry] = {}
         self.realms: dict[str, dict] = {}
         self._load()
-        for mid, texts in (aliases or {}).items():
+        self.own_aliases = aliases if isinstance(aliases, dict) else {}
+        for mid, texts in self.own_aliases.items():
             m = self.maps.get(mid)
             if m:
                 own = [t for t in texts if isinstance(t, str) and len(t) <= MAX_ALIAS] if isinstance(texts, list) else []
@@ -309,6 +310,10 @@ class Catalog:
             return _("Der gelesene Text ist zu kurz.")
         if map_id not in self.maps:
             return _("Unbekannte Map.")
+        if len(text) > MAX_ALIAS:                             # 1.57.174: said "saved", and never recognised
+            return _("Der gelesene Text ist zu lang.")
+        if text not in (self.own_aliases.get(map_id) or ()) and len(self.own_aliases.get(map_id) or ()) >= MAX_ALIASES:
+            return _("Diese Map hat schon {n} eigene Zuordnungen.", n=MAX_ALIASES)
         other = {h.map_id for h in self.hypotheses if h.name_key == k} - {map_id}
         if other:
             return _("„{text}“ ist schon der Name von {map}.", text=text, map=self.maps[sorted(other)[0]].name)

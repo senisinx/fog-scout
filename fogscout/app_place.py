@@ -264,8 +264,9 @@ class OverlayPlacement:
                 ax = (bar - w) / 2 if align == "centre" else (bar - margin - w if align == "right" else margin)
                 return gx + max(margin, ax), gy + margin + drop
             if a == "custom":
-                return (gx + o.get("pos_x", 0.0) * max(0, gw - w),
-                        gy + o.get("pos_y", 0.0) * max(0, gh - h - extra) + shift)
+                # 1.57.174: rounded – cut off, the pixel of an arrow key was lost (the stored share has 4 places)
+                return (gx + round(o.get("pos_x", 0.0) * max(0, gw - w)),
+                        gy + round(o.get("pos_y", 0.0) * max(0, gh - h - extra)) + shift)
             return (gx + margin if a.endswith("left") else gx + gw - w - margin,
                     gy + margin + drop if a.startswith("top") else gy + gh - h - margin - lift)
 

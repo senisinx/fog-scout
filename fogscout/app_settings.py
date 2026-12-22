@@ -1369,7 +1369,7 @@ class SettingsTab:
                 self._rec_dirty = True
                 self._clip_toast(_("Clip gespeichert ✓"), _("{n} s · im Tab Aufnahmen → Clips", n=d.get("seconds", 0)))
                 self._rec_card_clip_saved(d.get("file", ""))                                    # 1.15
-                self._yt_auto_clip(d.get("file", ""), d.get("label", ""), d.get("role", ""), d.get("killer", ""),
+                self._yt_auto_clip(d.get("path") or d.get("file", ""), d.get("label", ""), d.get("role", ""), d.get("killer", ""),
                                    float(d.get("source") or 0.0) or time.time(), float(d.get("seconds") or 0))   # 1.10
             else:
                 self._log(_("Kein Sofort-Clip: {why}", why=d.get("why", "")), "Fehler")

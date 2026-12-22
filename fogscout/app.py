@@ -2025,7 +2025,14 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
             # 1.57.173: in a running round only the picture changes – its points, hooks and loadouts stay
             self.show_map(self.current[0], self.current[1], self.source or "manual", keep_timer=True,
                           watch=not self._map_on() or self.round_over)
-        elif self.current:                       # 1.57.174: an own map is gone with its only picture
+        elif self.current and self._hist is not None and self._map_on() and not self.round_over:
+            # 1.57.174: an own map is gone with its only picture – the round goes on without one (its end is still
+            # watched for, else the round and its recording stayed open)
+            self.current = self._thumb_src = self._thumb_full = None
+            self._thumb_rev = getattr(self, "_thumb_rev", 0) + 1
+            self.overlay.set_map(None, str(self._hist.get("map") or ""))
+            self._tick_overlay(reschedule=False)
+        elif self.current:
             self._unload_test_map()
 
     def _reload_catalog(self):

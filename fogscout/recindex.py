@@ -312,19 +312,21 @@ def prune(folder: str, recs: list[Recording], limit: int, reserve: int = RESERVE
     never a taken-in one (``adopted``).
     Entries whose files are gone drop out. ``free`` = bytes free now (measured when None).
     Returns (entries left, files deleted)."""
-    left, deleted = [], []
+    left, deleted, sizes = [], [], {}          # sizes: normalised path -> bytes (a video two entries name counts once)
     for r in recs:
         main = rel_path(folder, r.file)
         if main and os.path.exists(main):
             paths = [p for p in (rel_path(folder, n) for n in (r.file, r.pre) if n) if p and os.path.exists(p)]
-            r.size = sum(os.path.getsize(p) for p in paths)
+            of = {os.path.normcase(os.path.abspath(p)): os.path.getsize(p) for p in paths}
+            sizes.update(of)
+            r.size = sum(of.values())
             left.append(r)
     if free is None:
         try:
             free = shutil.disk_usage(folder).free
         except OSError:
             free = reserve
-    total = sum(r.size for r in left)
+    total = sum(sizes.values())
     paths = protected_paths(folder, protect)
     failed = []
     for r in sorted([r for r in left if not r.keep and not adopted(r) and not in_use(folder, r, paths)],
@@ -337,8 +339,10 @@ def prune(folder: str, recs: list[Recording], limit: int, reserve: int = RESERVE
         if not _delete_entry(folder, r, keep, deleted, failed):
             continue                        # 1.8.38: not deleted (open in a player): the entry stays and counts –
             #                                 dropped, the file was an orphan no later pass would ever remove
-        total -= r.size
-        free += r.size
+        freed = sum(sizes.pop(p, 0) for p in {os.path.normcase(os.path.abspath(p)) for p in
+                    (rel_path(folder, n) for n in (r.file, r.pre) if n) if p} - keep if not os.path.exists(p))
+        total -= freed
+        free += freed
         left.remove(r)
     _failed("Platz schaffen", failed)
     return left, deleted

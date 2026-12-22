@@ -544,6 +544,9 @@ def _load(raw, fixed: list | None = None) -> dict:
         raise ValueError("settings.json holds no object")
     ver = _version(raw)
     data = _merge(DEFAULTS, raw, fixed if fixed is not None else [])
+    # 1.57.174: {"map": null} or a number in the list ended the start (_show_aliases) – only lists of texts stay
+    data["user_aliases"] = {str(k): [t for t in v if isinstance(t, str)] for k, v in data["user_aliases"].items()
+                            if isinstance(v, list)}
     ov = data["overlay"]
     if ver < 2:  # defaults changed in 1.1
         if ov.get("anchor") == "top-left":

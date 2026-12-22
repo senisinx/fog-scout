@@ -7021,4 +7021,12 @@ T = {
         'Не удалось создать копию в {folder}/.',
     'Die Einstellungen konnten nicht gespeichert werden – nichts geändert.':
         'Не удалось сохранить настройки – ничего не изменено.',
+    'Der Aufnahme-Index ist gerade gesperrt – {file} wird eingetragen, sobald es geht.':
+        'Индекс записей сейчас заблокирован – {file} будет добавлен, как только это станет возможно.',
+    'Mehr als {n} Untertitel gehen nicht.':
+        'Больше {n} субтитров нельзя.',
+    'Der gelesene Text ist zu lang.':
+        'Прочитанный текст слишком длинный.',
+    'Diese Map hat schon {n} eigene Zuordnungen.':
+        'У этой карты уже {n} собственных привязок.',
 }

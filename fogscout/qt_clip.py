@@ -2370,7 +2370,7 @@ class ClipBase(QWidget):
         except OSError as e:
             self.status.setText(_("Clips-Ordner nicht anlegbar: {error}", error=e))
             return
-        out = clipedit.unique_path(self.clips_dir, name, ".png")
+        out = clipedit.unique_path(self.clips_dir, name, ".png", taken=running_saves())   # 1.57.174: two in a row
         path, info, ffmpeg, b = self._src_path(part), self._src_info(part), self.ffmpeg, self.bridge
         # 1.57.174 (audit): what the boxes hide in the clip is hidden in its still too – the PNG showed the names
         hide = self._censor_args()

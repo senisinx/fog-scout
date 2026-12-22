@@ -326,6 +326,7 @@ class Reader:
         self._failed = False
         self._log = []                        # 1.39.1: (wall time, code) of every change while allowed
         self._log_lock = threading.Lock()
+        self._keep_n = 0                      # counts the switchings on (a look begun before one is not noted)
         self._keep = True                     # keep(): the changes are noted for the recording
         self.dropped = 0                      # changes past MAX_EVENTS (only counted)
 
@@ -354,6 +355,8 @@ class Reader:
         with self._log_lock:
             if self._keep and not on:
                 self._log = []
+            if on and not self._keep:
+                self._keep_n += 1
             self._keep = bool(on)
 
     def stop(self) -> None:
@@ -361,7 +364,7 @@ class Reader:
         self._stop.set()
         self._wake.set()
 
-    def _set(self, st: InputState, for_hwnd=None) -> None:
+    def _set(self, st: InputState, for_hwnd=None, keep_n=None) -> None:
         """CR-011 (code review): the change and its log line in one step under the lock – the window thread
         (allow(None): empty at once) and the reader thread (a look) could interleave, and a look that began while
         allowed left a pressed key shown after looking had stopped. ``for_hwnd``: the window the look was for – not
@@ -373,7 +376,7 @@ class Reader:
                 return
             self.state = st
             self.changes += 1
-            if not self._keep:
+            if not self._keep or keep_n not in (None, self._keep_n):   # 1.57.174: a look from before the switch
                 return
             code = encode(st)
             if self._log and self._log[-1][1] == code:
@@ -398,8 +401,9 @@ class Reader:
             return
         if self._poll is None:
             self._poll = Win32Poll() if IS_WIN else (lambda _h: None)
+        keep_n = self._keep_n if self._keep else -1
         st = self._poll(hwnd)
-        self._set(EMPTY if st is None else st, for_hwnd=hwnd)
+        self._set(EMPTY if st is None else st, for_hwnd=hwnd, keep_n=keep_n)
 
     def _run(self) -> None:
         while not self._stop.is_set():

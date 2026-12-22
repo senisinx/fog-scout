@@ -367,10 +367,9 @@ def test_the_ok_of_a_message_is_no_answer_to_the_question_that_took_its_place():
     from fogscout.app_qt import QtShell
     app = types.SimpleNamespace(done=[])
     QtShell._qt_put_question(app, ("saved", "ok", None, None, False))
-    app._qt_on_screen = app._qt_question                                       # drawn, clicked – and meanwhile:
+    seen = app._qt_question                                                    # drawn, clicked – and meanwhile:
     QtShell._qt_put_question(app, ("delete", "?", lambda: app.done.append("delete"), None, True))
-    QtShell._qt_answer(app, True)
+    QtShell._qt_answer(app, True, seen)
     assert app.done == [] and app._qt_question[0] == "delete"
-    app._qt_on_screen = app._qt_question
-    QtShell._qt_answer(app, True)
+    QtShell._qt_answer(app, True, app._qt_question)
     assert app.done == ["delete"]

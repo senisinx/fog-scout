@@ -306,7 +306,8 @@ class TimersCard:
     def _hook_row(self):
         """The row of the hook stages for this tick: what was read for the round on display, else "–"."""
         seen = self._hook_seen
-        if seen is None or self._hist is None or seen[0] != self._watch_gen:
+        if seen is None or self._hist is None or (           # 1.57.174: a map corrected in the round: the same hooks
+                seen[0] != self._watch_gen and self._hist.get("t") != getattr(self, "_hook_seen_t", None)):
             return timers.hook_row()
         return timers.hook_row(seen[1], seen[2])
 

@@ -499,11 +499,11 @@ class QtShell:
         if self.qt is not None:
             self.qt.choose_file(mode, title, initial, pattern)
 
-    def _qt_answer(self, ok: bool):
+    def _qt_answer(self, ok: bool, seen=None):
+        """``seen`` = what stood in the message window when it was clicked (see _qt_post)."""
         q, later = getattr(self, "_qt_question", None), self.__dict__.setdefault("_qt_later", [])
-        seen = self.__dict__.get("_qt_on_screen")
-        if seen is not None and q is not None and seen is not q and seen[2] is None:
-            return                               # the click was for the message that stood there, not for this question
+        if seen is not None and q is not None and tuple(seen[:2]) != tuple(q[:2]):
+            return                               # the click was for what stood there, not for this question
         self._qt_question = later.pop(0) if later else None
         if self.__dict__.get("qt") is not None:
             self.qt.show_question(None)              # answered: the same question asked again is a new one
@@ -519,6 +519,8 @@ class QtShell:
         1.22.4 in the next pass of the event loop (_poll_soon). 1.44.2 (user: dragging in the preview stuttered): a
         stream of the same drag ("place"/"resize"/"limit" of one element) keeps only its newest value – before,
         every mouse move was a full commit with an overlay tick, all of them one after the other."""
+        if action == "answer":        # 1.57.174: noted now – until it is handled another question may stand there
+            arg = (bool(arg), getattr(self.__dict__.get("qt"), "_question", None))
         slot = coalesce_slot(action, arg)
         if slot is not None:
             latest = self.__dict__.setdefault("_act_latest", {})
@@ -553,7 +555,7 @@ class QtShell:
             if w is not None and ui_shown(w):
                 ui_act(w, value)
         elif action == "answer":
-            self._qt_answer(bool(arg))
+            self._qt_answer(*arg) if isinstance(arg, tuple) else self._qt_answer(bool(arg))
         elif action == "menu_act":                       # 1.8.10: a line of a context menu was picked
             act = getattr(self, "_menu_act", None)
             if act is not None:
@@ -782,7 +784,7 @@ class QtShell:
             q.show_states(page, {k: ui_state(self._qt_auto[k]) for k in q.visible_keys(page) if k in self._qt_auto})
         self._guide_tick()                           # 1.57.172: "erledigt"/"offen" in the connection window
         self._qt_dialog_tick()
-        qq = self._qt_on_screen = self._qt_question
+        qq = self._qt_question
         if qq is None:
             q.show_question(None)
         else:   # 1.8.44: a window of its own – it must not take the focus from DBD (a crash note while playing)

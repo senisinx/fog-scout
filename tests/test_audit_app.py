@@ -118,3 +118,45 @@ def test_the_media_are_not_asked_while_the_overlay_is_off(app):
     app._overlay_all_off()
     assert not app.media.active and not app.spotify.active
 
+
+
+def test_a_map_deleted_in_its_own_round_leaves_the_round_watched(app):
+    """The own map's only picture deleted while its round runs: the end was no longer looked for, the round (and its
+    recording) stayed open."""
+    from fogscout.worker import Event
+    mid = list(app.catalog.maps)[0]
+    _detected(app, mid)
+    gen = app.worker.watch_gen
+    app._reload_catalog = lambda: app.catalog.maps.pop(mid, None)
+    app.picture_deleted("x")
+    app._tick_overlay(reschedule=False)
+    assert app.current is None and app.worker.watch_gen == gen and app.worker.map_on_screen and app._hist is not None
+    app._dispatch(Event("match_end", {"reason": "x", "gen": gen[0], "t": app._hist["t"] + 600}))
+    assert app._hist is None
+
+
+def test_a_clip_of_the_old_folder_is_not_uploaded_from_the_new_one(app, tmp_path):
+    from fogscout import obsrec
+    queued = []
+    app.settings.set("youtube_on", True)
+    own, app.youtube = app.youtube, types.SimpleNamespace(linked=True)
+    app.recorder.folder = lambda: str(tmp_path / "new")
+    app._yt_enqueue = lambda *a, **k: queued.append(a[1])
+    try:
+        for d in ("old", "new"):
+            app._yt_auto_clip(str(tmp_path / d / obsrec.CLIPS_DIR / f"{d}.mp4"), "", "", "", 1.0)
+    finally:
+        app.youtube = own
+    assert queued == [obsrec.CLIPS_DIR + "/new.mp4"]
+
+
+def test_the_score_chart_is_empty_with_the_counting_off(app, monkeypatch):
+    from fogscout import charts
+    seen = []
+    monkeypatch.setattr(charts, "score_chart", lambda now, _role: seen.append(dict(now)))
+    app._score_now = {"objective": 5000}
+    app.settings["overlay"]["charts"] = ["score"]
+    for on in (True, False):
+        app.settings.set("score_track", on)
+        app._charts_items(1.0)
+    assert seen == [{"objective": 5000}, {}]

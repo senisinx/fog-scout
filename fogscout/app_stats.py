@@ -903,7 +903,7 @@ class StatsTab:
                                farm_region=self.settings.get("farming_region") or "",
                                farm_opp=set(self.settings.get("farming_opponents") or []))
 
-    def _official_join(self, snap=None):
+    def _official_join(self, snap=None, strict=True):
         """The rounds (rounds.jsonl) with their official matches – the base of the statistics and the check.
         Rounds whose end was never detected count with the page's length once a match fits them. ``snap``
         (_join_snapshot): the copies to work on – taken now when not given."""
@@ -917,8 +917,8 @@ class StatsTab:
         def killer_of(name):
             return resolve_killer(name, snap.aliases)
         # 1.57.174 (audit): strict – a file locked for a moment counted as empty, and that stayed until it changed
-        all_rounds = history.load(snap.hist, strict=True)
-        lost_rounds = history.load_lost_rounds(snap.hist)
+        all_rounds = history.load(snap.hist, strict=strict)
+        lost_rounds = history.load_lost_rounds(snap.hist, strict=strict)
         farm_region = snap.farm_region
         farm_opp = snap.farm_opp                     # 1.8.73: farming partners by character
         for r in all_rounds + lost_rounds:           # skins / new killers: the user's assignment
@@ -927,7 +927,7 @@ class StatsTab:
                 r.farming = True                     # 1.2.20: every round on that server region (display only)
         for r in lost_rounds:                        # lines from before 1.35 know only the label
             r.map_id = r.map_id or map_id(r.map) or ""
-        matches = official.load(snap.official, strict=True)
+        matches = official.load(snap.official, strict=strict)
         candidates = all_rounds + lost_rounds
         tied, other = official.link(candidates, matches, map_id)
         fixed = official.correct_maps([(candidates[i], m) for i, m in tied.items()], map_id,
@@ -2109,7 +2109,7 @@ class StatsTab:
         self._update_record()
         self._stats_render()
 
-    def _stats_toggle_farming(self, ts=None):
+    def _stats_toggle_farming(self, ts=None, file=""):
         """1.2.20: mark / unmark the rounds marked in "Letzte Runden" (or the rounds ``ts``, 1.8.60: a recording's
         right click) as farming rounds – all of them become farming unless every one already is (then all become
         normal). The recording follows (1.5.4)."""
@@ -2127,7 +2127,7 @@ class StatsTab:
             self._log(_("Rolle konnte nicht gespeichert werden: {error}", error=e), "Fehler")
             return
         for r in done:
-            self.recorder.set_farming(r.t, on)                   # the recording moves into/out of "Farming"
+            self.recorder.set_farming(r.t, on, file)             # the recording moves into/out of "Farming"
         if len(done) == 1:
             r = done[0]
             when = time.strftime("%d.%m.%y %H:%M", time.localtime(r.t))
@@ -2347,15 +2347,15 @@ class StatsTab:
         self._stats_render()
 
     def _stats_clear(self):
-        if not os.path.exists(self._hist_path()):
+        from . import backups
+        both = (history.FILE, history.ARCHIVE)           # 1.57.174: a clearing that stopped at the archive goes on
+        if not any(os.path.exists(os.path.join(self.data_dir, name)) for name in both):
             self._inform(_("Alle Runden löschen"), _("Es sind keine Runden gespeichert."))    # 1.23: said nothing
             return
         if not self._ask(_("Alle Runden löschen"), _("Alle gespeicherten Runden löschen? Vorher wird eine Kopie in "
                                                      "{folder}/ angelegt.", folder="backup"), self._stats_clear,
                          ok_text=_("Alle löschen"), danger=True):
             return
-        from . import backups
-        both = (history.FILE, history.ARCHIVE)
         self._backup_done(backups.snapshot(self.data_dir, tag="vorher", files=both))    # 1.8.80: one more copy first
         if not all(backups.saved(self.data_dir, name) for name in both):          # 1.46.4: no copy, no clearing
             self._inform(_("Alle Runden löschen"), _("Die Kopie in {folder}/ konnte nicht angelegt werden – die "
@@ -2807,8 +2807,10 @@ class StatsTab:
                     cached = self._joined_cache = (key, self.catalog, self._official_join())
                 except OSError:                      # locked: what was known before, read again with the next call
                     if cached is None:
+                        # at the start there is nothing from before: what can be read, not kept – raised, the
+                        # window was never built and the program ended
                         self._report_once("history", traceback.format_exc().strip().splitlines()[-1])
-                        raise
+                        return self._official_join(strict=False)
                     return cached[2]
                 self.root.note("Statistik: Runden und Matches laden", (time.perf_counter() - t0) * 1000)   # 1.8.67
         return cached[2]

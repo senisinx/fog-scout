@@ -1678,6 +1678,8 @@ class RecordingsTab:
     def _clip_saved(self, r, out, win):
         """The editor saved a clip or a still of recording ``r``: into the clips index with its round."""
         self._rec_dirty = True
+        if self.recorder.folder() and not self._in_clips(out):      # 1.57.174: the folder changed since the editor
+            return                                                  # opened: not a clip of the index of now
         still = os.path.splitext(out)[1].lower() in obsrec.STILL_EXTS
         self.recorder.add_clip(file=os.path.basename(out), kind="still" if still else "clip", source=r.t,
                                map_id=r.map_id, label=r.label, role=r.role, killer=r.killer, farming=r.farming,
@@ -1871,7 +1873,7 @@ class RecordingsTab:
         Runden: the statistics and the recording's folder follow."""
         r = self._rec_selected()
         if r is not None:
-            self._stats_toggle_farming([r.t])
+            self._stats_toggle_farming([r.t], file=r.file)
             self._rec_dirty = True
 
     def _rec_delete(self):
@@ -2299,7 +2301,7 @@ class RecordingsTab:
         host = self.qt.host(str(model))
         if host is None:
             return
-        t = r.t if r is not None else None
+        t = (r.t, r.file) if r is not None else None       # 1.57.174: two recordings may share a start
         if t == self._rec_preview_t and (t is None or host.content is not None):
             return
         self._rec_preview_t = t
@@ -2318,7 +2320,7 @@ class RecordingsTab:
 
     def _rec_preview_build(self, host, r, path, info=None, seq=None):
         self._rec_preview_job = None
-        if self._rec_preview_t != r.t:
+        if self._rec_preview_t != (r.t, r.file):
             return
         if info is None:
             self._probe_then("rec", path, lambda i, n: self._rec_preview_build(host, r, path, i, n))

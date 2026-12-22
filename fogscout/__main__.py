@@ -376,7 +376,7 @@ def _autostart_wanted(data: str) -> bool:
     try:
         with open(os.path.join(data, "settings.json"), encoding="utf-8") as fh:
             return json.load(fh).get("autostart", True) is not False
-    except (OSError, ValueError, AttributeError):
+    except (OSError, ValueError, AttributeError, RecursionError):
         return True
 
 

@@ -93,7 +93,8 @@ class _Group:
         return d
 
 
-_LABEL = re.compile(r"(?!.*\d\.\d)[^\\/:@<>{}|\x00-\x1f]{1,60}")
+# "Hex: Ruin", "Scourge Hook: …": a colon after a word and before a blank – no drive, no address
+_LABEL = re.compile(r"(?!.*\d\.\d)(?:[^\\/:@<>{}|\x00-\x1f]|(?<=[A-Za-z]{3}):(?= )){1,60}")
 
 
 def _table(groups: dict) -> dict:

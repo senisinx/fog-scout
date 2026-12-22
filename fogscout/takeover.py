@@ -12,6 +12,7 @@ last.
 from __future__ import annotations
 
 import base64
+import json
 import os
 import shutil
 import sys
@@ -133,6 +134,30 @@ def _copy_file(s: str, d: str) -> bool:
     return True
 
 
+def _key(line: str):
+    """What makes a stored line the same one: its start (a corrected round keeps it), else the line itself."""
+    try:
+        d = json.loads(line)
+        return (float(d["t"]), bool(d.get("lost")))
+    except (ValueError, KeyError, TypeError, AttributeError, ArithmeticError, RecursionError):
+        return line
+
+
+def _merge_lines(s: str, d: str) -> bool:
+    """1.57.174: the second try after a broken one – the program ran in between and has rounds of its own: the lines of
+    ``s`` that ``d`` lacks go in front of them (``d``'s own version of a round stays). True when some were added."""
+    from . import fsops
+    with open(s, encoding="utf-8", errors="replace") as fh:
+        old = [x.rstrip("\r\n") for x in fh if x.strip()]
+    with open(d, encoding="utf-8", errors="replace") as fh:
+        own = [x.rstrip("\r\n") for x in fh if x.strip()]
+    have = {_key(x) for x in own}
+    new = [x for x in old if _key(x) not in have]
+    if new:
+        fsops.write_atomic(d, "".join(x + "\n" for x in new + own).encode("utf-8"))
+    return bool(new)
+
+
 def _raise(e: OSError):
     raise e
 
@@ -143,10 +168,10 @@ def copy(src: str, dst: str) -> list[str]:
     adds only what is still missing. Returns the names that were copied (at least partly); raises OSError when
     something could not be read or written (the caller asks again at the next start)."""
     os.makedirs(dst, exist_ok=True)
-    done = []
+    done, again = [], os.path.exists(os.path.join(dst, BROKEN))
     for name in FILES:
-        s = os.path.join(src, name)
-        if os.path.isfile(s) and not _linked(s) and _copy_file(s, os.path.join(dst, name)):
+        s, d = os.path.join(src, name), os.path.join(dst, name)
+        if os.path.isfile(s) and not _linked(s) and (_copy_file(s, d) or (again and _merge_lines(s, d))):
             done.append(name)
     seen, size = 0, 0
     for name in DIRS:

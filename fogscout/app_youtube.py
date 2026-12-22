@@ -304,7 +304,15 @@ class YouTubeUpload:
         """1.10: a new clip (F8 / editor) – uploaded by itself when the box is ticked and the login is there."""
         if not self.settings.get("youtube_on", False) or not getattr(self, "youtube", None) or not self.youtube.linked:
             return
+        if os.path.isabs(name) and not self._in_clips(name):   # 1.57.174: an editor opened before the folder changed –
+            return                                             # a video of the same name in the new one went up
         self._yt_enqueue("clip", f"{obsrec.CLIPS_DIR}/{os.path.basename(name)}", label, role, killer, t, seconds)
+
+    def _in_clips(self, path: str) -> bool:
+        """``path`` lies in the Clips folder of the recordings folder of now."""
+        folder = self.recorder.folder()
+        return bool(folder) and (os.path.normcase(os.path.abspath(os.path.dirname(path)))
+                                 == os.path.normcase(os.path.abspath(obsrec.clips_dir(folder))))
 
     def _yt_ident(self, rel: str) -> str:
         """1.57.174: which file is queued (ytupload.identity); "" when it cannot be looked at now – the uploader then
