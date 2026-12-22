@@ -120,13 +120,15 @@ def test_the_media_are_not_asked_while_the_overlay_is_off(app):
 
 
 
-def test_a_map_deleted_in_its_own_round_leaves_the_round_watched(app):
+@pytest.mark.parametrize("visible", [True, False])
+def test_a_map_deleted_in_its_own_round_leaves_the_round_watched(app, visible):
     """The own map's only picture deleted while its round runs: the end was no longer looked for, the round (and its
     recording) stayed open."""
     from fogscout.worker import Event
     mid = list(app.catalog.maps)[0]
     _detected(app, mid)
     gen = app.worker.watch_gen
+    app.user_visible = visible
     app._reload_catalog = lambda: app.catalog.maps.pop(mid, None)
     app.picture_deleted("x")
     app._tick_overlay(reschedule=False)

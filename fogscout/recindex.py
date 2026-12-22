@@ -250,6 +250,15 @@ def in_use(folder: str, r: Recording, paths: set) -> bool:
     return False
 
 
+def used_bytes(recs) -> int:
+    """What the recordings take on the disk: a video that two entries name counts once."""
+    sizes = {}
+    for r in recs:
+        k = os.path.normcase(r.file)
+        sizes[k] = max(sizes.get(k, 0), r.size)
+    return sum(sizes.values())
+
+
 def shared_files(folder: str, recs, gone) -> set:
     """1.57.174 (audit): the files of ``recs`` that stay while the entries ``gone`` go, as normalised paths – a video
     two entries name (a taken-in one and its round) must not be deleted with the one of them that is not kept."""
@@ -680,7 +689,7 @@ def space(folder: str | None, recs: list[Recording] | None = None) -> Space:
             stamp = _index_stamp(folder)                 # (load_index may have adopted the old index)
             sums = None
     if recs is not None:
-        sums = (sum(r.size for r in recs), len(recs), min((r.t for r in recs), default=0.0),
+        sums = (used_bytes(recs), len(recs), min((r.t for r in recs), default=0.0),
                 sum(1 for r in recs if r.marks))
         if stamp is not None:
             if len(_SPACE) > 8:

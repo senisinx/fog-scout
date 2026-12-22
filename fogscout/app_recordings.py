@@ -15,7 +15,7 @@ import time
 import weakref
 from types import SimpleNamespace
 
-from . import encoders, history, launch, obsrec, project, recquality, steamshots, uimodel as ui
+from . import encoders, history, launch, obsrec, project, recindex, recquality, steamshots, uimodel as ui
 from .catalog import shown as map_shown
 from .medialib import montage_items
 from .appconst import STATS_PERIODS
@@ -1027,12 +1027,12 @@ class RecordingsTab:
             self.rec_hint_var.set(str(self.settings.get("rec_folder", "")))
         else:
             bits = [_("{n} Aufnahmen", n=len(recs)) if len(recs) != 1 else _("1 Aufnahme"),
-                    fmt_bytes(sum(r.size for r in recs))]
+                    fmt_bytes(recindex.used_bytes(recs))]
             if sp.total and sp.folder == folder:
                 bits.append(_("{size} frei", size=fmt_bytes(sp.free)))
                 # the free bytes alone did not say how many rounds still fit before old ones are pruned
                 n = obsrec.rounds_left(sp.free, recs, limit=int(self.settings.get("rec_limit_gb", 0) or 0) * 1024 ** 3,
-                                       used=sum(r.size for r in recs))
+                                       used=recindex.used_bytes(recs))
                 if n is not None:
                     bits.append(_("Platz für ca. {n} Runden", n=n) if n != 1 else _("Platz für ca. 1 Runde"))
             self.rec_summary_var.set(" · ".join(bits))

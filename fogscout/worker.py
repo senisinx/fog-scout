@@ -500,6 +500,7 @@ class DetectionWorker(threading.Thread):
                 if tick < before - 2:            # 1.57.174 (audit): the clock was set back – every "last look" lay in
                     window_checked = last_end_check = last_lobby = last_start_look = last_loadout = 0.0    # the future,
                     score_next = hook_next = 0.0                              # and nothing was looked at until then
+                    session_t, named_t, last_seen = min(session_t, tick), min(named_t, tick), min(last_seen, tick)
                 self.times.end()                 # 1.38.22: the previous look's steps (sum, without the sleep)
                 self.times.start()
                 self.cpu.note(tick, time.thread_time())

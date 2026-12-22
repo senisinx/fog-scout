@@ -879,8 +879,8 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
     censor = boxes_in(boxes, start, end)
     # 1.57.174 (audit): a copy begins at the key frame before ``start`` (and may run a few frames past ``end``) – it
     # showed what a box that ended there had hidden. With such a box the cut is frame exact, the box itself not needed.
-    # How far back that key frame is, no setting bounds: any box before counts.
-    near = boxes_in(boxes, 0.0, end + 1.0)
+    fps = info.fps if info is not None and info.fps else 30.0
+    near = boxes_in(boxes, max(0.0, start - max(COPY_LEAD_S, KEY_FRAMES / fps + 5.0)), end + 1.0)
     if mode == "copy" and (censor or near or not copyable(path)):
         mode = "exact"
     if (censor or mix or (enc.height and mode == "exact")) and (info is None or not info.ok):
@@ -968,6 +968,10 @@ def box_active(box, t: float) -> bool:
     """1.41: the box hides something at second ``t`` of the recording."""
     win = box_window(box)
     return win is None or win[0] - 1e-6 <= float(t) <= win[1] + 1e-6
+
+
+COPY_LEAD_S = 25.0                   # a stream copy may begin this much early: OBS takes a key frame distance of up to 20 s
+KEY_FRAMES = 250                     # … and without one the encoders put a key frame every 250 frames
 
 
 def boxes_in(boxes, start: float, end: float, still: bool = False) -> list:

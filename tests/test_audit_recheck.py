@@ -66,6 +66,9 @@ def test_the_users_own_recording_is_not_paused(tmp_path):
     r.active = {"t": T0, "since": T0, "seen_ms": 60000}
     r._pause(True)
     assert "PauseRecord" not in c.asked and r.active is None and not r.paused
+    r.active = {"t": T0, "since": obsrec.time.time() - 60}                        # never looked at, a minute old
+    r._pause(True)
+    assert "PauseRecord" not in c.asked and r.active is None
     r.active, c.state["ms"] = {"t": T0, "since": T0, "seen_ms": 3000}, 9000
     r._pause(True)
     assert "PauseRecord" in c.asked and r.paused
@@ -75,7 +78,7 @@ def test_a_video_two_entries_name_counts_once(tmp_path):
     recs = _recs(tmp_path, dict(t=T0, file="a.mkv", keep=True), dict(t=T0 + 1, file="a.mkv", keep=True),
                  dict(t=T0 + 2, file="c.mkv"))
     left, deleted = recindex.prune(str(tmp_path), recs, 250, 0, free=10 ** 12)      # 200 bytes on the disk
-    assert not deleted and len(left) == 3
+    assert not deleted and len(left) == 3 and recindex.used_bytes(left) == 200
 
 
 def test_a_farming_mark_leaves_a_shared_video_where_it_is(tmp_path):
@@ -124,19 +127,54 @@ def test_a_locked_clip_index_gets_the_clip_later(tmp_path, monkeypatch):
     on = [True]
     _lock(monkeypatch, recindex.CLIPS_INDEX, on)
     r._add_clip({"file": "b.mp4", "label": "x"})                                   # raised: no "clip saved" either
-    with pytest.raises(OSError):
-        r._set_link("clip", "Clips/a.mp4", "vid")
+    r._set_link("clip", "Clips/b.mp4", "vid")                                      # uploaded before it was entered
     on[0] = False
     r._late_steps(force=True)
-    assert {c.file for c in recindex.load_clips(str(clips))} == {"a.mp4", "b.mp4"}
+    assert {c.file: c.yt for c in recindex.load_clips(str(clips))} == {"a.mp4": "", "b.mp4": "vid"}
+    r._set_link("clip", "Clips/none.mp4", "vid")                                   # no entry, none on its way
+    assert not r._late
 
 
-def test_a_box_long_before_the_start_makes_the_cut_exact(tmp_path):
+def test_a_late_entry_is_measured_pruned_and_only_for_its_own_video(tmp_path):
+    r = _recorder(tmp_path)
+    for name in ("a.mkv", "b.mkv"):
+        (tmp_path / name).write_bytes(b"v" * 100)
+        r._entry_later(str(tmp_path), recindex.Recording(t=T0, file=name))
+    os.replace(tmp_path / "b.mkv", tmp_path / "moved.mkv")
+    (tmp_path / "b.mkv").write_bytes(b"the user's own")
+
+    def broken():
+        raise UnicodeEncodeError("utf-8", "x", 0, 1, "surrogate")
+    r._late.insert(0, (0.0, broken, ""))                                           # takes none of the others with it
+    r._late_steps(force=True)
+    assert [(x.file, x.size) for x in recindex.load_index(str(tmp_path))] == [("a.mkv", 100)]
+
+
+def test_a_lock_while_the_pre_roll_is_joined_keeps_the_new_marks(tmp_path, monkeypatch):
+    (tmp_path / "obs.mkv").write_bytes(b"v" * 100)
+    r = _recorder(tmp_path)
+    real, calls = obsrec.save_index, []
+
+    def save(folder, recs):
+        calls.append(1)
+        if len(calls) == 2:
+            raise PermissionError(13, "locked")
+        real(folder, recs)
+    monkeypatch.setattr(obsrec, "save_index", save)
+    r._file_away({"t": T0, "since": T0, "label": "x", "map_id": "x", "marks": [3.0], "inputs": [(1.0, 1)]},
+                 str(tmp_path / "obs.mkv"))
+    r._late_steps(force=True)
+    (got,) = recindex.load_index(str(tmp_path))
+    assert got.inputs and got.size == 100
+
+
+@pytest.mark.parametrize("fps, ended", [(30.0, 40.0), (5.0, 11.0)])
+def test_a_box_a_key_frame_before_the_start_makes_the_cut_exact(tmp_path, fps, ended):
     seen = []
-    info = clipedit.Info(duration=120.0, width=320, height=180, fps=30.0)
+    info = clipedit.Info(duration=120.0, width=320, height=180, fps=fps)
     clipedit.cut(str(tmp_path / "a.mp4"), 60.0, 70.0, str(tmp_path / "o.mp4"), "copy", "ffmpeg", info=info,
-                 run=lambda a: (seen.append(a), (1, b""))[1], censor=[(0.0, 0.5, 0.2, 0.2, 5.0, 10.0)])
-    assert "copy" not in seen[0]                                                   # key frames may be 60 s apart
+                 run=lambda a: (seen.append(a), (1, b""))[1], censor=[(0.0, 0.5, 0.2, 0.2, ended - 5, ended)])
+    assert "copy" not in seen[0]                       # OBS allows 20 s between key frames, 250 frames without a value
 
 
 # ---------------------------------------------------------------- upload

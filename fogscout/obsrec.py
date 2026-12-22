@@ -259,6 +259,11 @@ def rec_position(a: dict | None, wall: float):
     return max(0.0, wall - since - off)
 
 
+def _file_ident(path: str) -> tuple:
+    st = os.stat(path)
+    return st.st_size, st.st_mtime_ns, st.st_ino
+
+
 class ObsError(Exception):
     def __init__(self, text="", code=None):
         super().__init__(text)
@@ -1171,7 +1176,10 @@ class Recorder(threading.Thread):
                     self._game_changed(False)
                 except Exception:
                     log.exception("OBS-Aufnahme beim Beenden")
-                self._late_steps(force=True)       # the last chance for an entry that waited for its index
+                for wait in (0.0, 0.5, 1.0):       # the last chance for an entry that waited for its index
+                    if self._late:
+                        time.sleep(wait)
+                        self._late_steps(force=True)
                 return
             if cmd == "config":
                 changed = arg != self.cfg
@@ -1381,26 +1389,40 @@ class Recorder(threading.Thread):
         self._post("changed", what="farming", t=t, on=on, file=hit.file)
         self._look_at_space(force=True)
 
-    def _set_link(self, kind, rel, video_id):
-        folder = self.folder()
+    def _set_link(self, kind, rel, video_id, folder=None):
+        folder = folder or self.folder()
         if folder is None:
             return
+        try:
+            found = self._link(kind, rel, video_id, folder)
+        except OSError:                                     # 1.57.174: locked – the link of the upload was lost
+            found = False
+        else:
+            if not found and all(x[2] != rel for x in self._late):
+                return                                      # no such entry, and none on its way
+        if not found:
+            self._later(lambda: self._set_link(kind, rel, video_id, folder))
+            return
+        self._post("changed", what="link", file=rel, item=kind, id=video_id)     # "kind" is the callback's own name
+
+    @staticmethod
+    def _link(kind, rel, video_id, folder) -> bool:
         if kind == "clip":
             cdir = clips_dir(folder)
             clips = load_clips(cdir, strict=True)
             hit = next((c for c in clips if c.file == os.path.basename(rel)), None)
             if hit is None:
-                return
+                return False
             hit.yt = video_id
             save_clips(cdir, clips)
         else:
             recs = load_index(folder, strict=True)
             hit = next((r for r in recs if r.file == rel), None)
             if hit is None:
-                return
+                return False
             hit.yt = video_id
             save_index(folder, recs)
-        self._post("changed", what="link", file=rel, item=kind, id=video_id)     # "kind" is the callback's own name
+        return True
 
     def _delete_one(self, t, file=""):
         folder = self.folder()
@@ -1442,7 +1464,8 @@ class Recorder(threading.Thread):
             clips = [c for c in load_clips(cdir, strict=True) if c.file != name]
         except OSError as e:                                # locked: the clip is there, its entry follows
             log.info("Clip-Index gesperrt, wird nachgetragen: %s", e)
-            self._later(lambda: self._add_clip(dict({"t": time.time()}, **meta), folder))
+            meta = dict({"t": time.time()}, **meta)
+            self._later(lambda: self._add_clip(meta, folder), f"{CLIPS_DIR}/{name}")
             return
         try:
             size = os.path.getsize(os.path.join(cdir, name))
@@ -1454,7 +1477,8 @@ class Recorder(threading.Thread):
             save_clips(cdir, clips)
         except OSError as e:
             log.info("Clip-Index nicht geschrieben, wird nachgetragen: %s", e)
-            self._later(lambda: self._add_clip(dict({"t": time.time()}, **meta), folder))
+            meta = dict({"t": time.time()}, **meta)
+            self._later(lambda: self._add_clip(meta, folder), f"{CLIPS_DIR}/{name}")
             return
         self._post("changed", what="clip", file=name)
 
@@ -1913,11 +1937,16 @@ class Recorder(threading.Thread):
             else:
                 a["seen_ms"] = max(dur, a.get("seen_ms", 0))
 
-    def _foreign(self, c: ObsClient, a) -> bool:
-        """OBS records – but no longer what we started: that one is over, or this one is shorter than ours was."""
-        if not (a.get("gone") or a.get("seen_ms")):
+    def _foreign(self, c: ObsClient, a, unseen=False) -> bool:
+        """OBS records – but no longer what we started: that one is over, or this one is shorter than ours was.
+        ``unseen``: also when ours was never looked at – then its age since the start counts."""
+        if not (a.get("gone") or a.get("seen_ms") or unseen):
             return False                                # never looked at in between: as before
         status = c.request("GetRecordStatus")
+        dur = status.get("outputDuration")
+        if not a.get("seen_ms") and isinstance(dur, (int, float)) and a.get("since") \
+                and 0 < dur + OUTPUT_SLACK_MS < rec_elapsed(a) * 1000:
+            a["gone"] = True
         self._note_output(a, status)
         return bool(a.get("gone") and status.get("outputActive"))
 
@@ -2051,7 +2080,7 @@ class Recorder(threading.Thread):
             entry.inputs = prefix + inputs_name if inputs_name else ""
             events_name = self._write_events(dest, final, rec.get("events"), 0.0)
             entry.events = prefix + events_name if events_name else ""
-            self._later(lambda: self._index_later(folder, entry))
+            self._entry_later(folder, entry)
             self._warn(_("Der Aufnahme-Index ist gerade gesperrt – {file} wird eingetragen, sobald es geht.",
                          file=os.path.basename(final)))
             return
@@ -2071,9 +2100,14 @@ class Recorder(threading.Thread):
         events_name = self._write_events(dest, final, rec.get("events"), shift)          # 1.57.135
         entry.events = prefix + events_name if events_name else ""
         limit = int(self.cfg.limit_gb) * 1024 ** 3
-        save_index(folder, recs)         # 1.38.24 (review STAB-3): the round is in the index before anything is deleted
-        recs, deleted = prune(folder, recs, limit, protect=self._protected)
-        save_index(folder, recs)         # … and again with the sizes prune measured and without what it deleted
+        deleted = []
+        try:
+            save_index(folder, recs)     # 1.38.24 (review STAB-3): the round is in the index before anything is deleted
+            recs, deleted = prune(folder, recs, limit, protect=self._protected)
+            save_index(folder, recs)     # … and again with the sizes prune measured and without what it deleted
+        except OSError as e:             # 1.57.174: locked during the join – the entry kept its marks from before it
+            log.info("Aufnahme-Index gesperrt, wird nachgetragen: %s", e)
+            self._entry_later(folder, entry)
         marks = entry.marks
         self._picture_streak = self._picture_streak + 1 if picture else 0
         if bad:
@@ -2099,25 +2133,54 @@ class Recorder(threading.Thread):
         self._look_at_space(force=True)
         self._expire_farming(force=True)
 
-    def _later(self, step):
-        """1.57.174: an index write that has to wait (the file is locked) – ``step`` again every LATE_RETRY_S."""
-        self._late.append((time.monotonic() + LATE_RETRY_S, step))
+    def _later(self, step, file=""):
+        """1.57.174: an index write that has to wait (the file is locked) – ``step`` again every LATE_RETRY_S.
+        ``file``: the index name of the entry it brings (a YouTube link for it waits too)."""
+        self._late.append((time.monotonic() + LATE_RETRY_S, step, file))
 
     def _late_steps(self, force=False):
         now, waiting = time.monotonic(), self._late
         self._late = [x for x in waiting if not force and x[0] > now]
-        for _due, step in [x for x in waiting if force or x[0] <= now]:
-            step()                                          # locked still: it puts itself back
+        for _due, step, _file in [x for x in waiting if force or x[0] <= now]:
+            try:
+                step()                                      # locked still: it puts itself back
+            except Exception:                               # one that fails for good takes no other with it
+                log.exception("Aufnahme-Index nachtragen")
 
-    def _index_later(self, folder, entry):
+    def _entry_later(self, folder, entry):
         try:
-            recs = load_index(folder, strict=True)
-            if all(r.file != entry.file for r in recs):
-                recs.append(entry)
-                save_index(folder, recs)
+            ident = _file_ident(rel_path(folder, entry.file) or "")
         except OSError:
-            self._later(lambda: self._index_later(folder, entry))
+            return                                          # the video is gone already
+        self._later(lambda: self._index_later(folder, entry, ident), entry.file)
+
+    def _index_later(self, folder, entry, ident):
+        """``entry`` into the index (or over its first version there). ``ident``: the video it was made for – another
+        file under that name since then is not ours, and cleaning up would delete it."""
+        deleted = []
+        try:
+            if os.path.isdir(folder):                       # (else the drive is away: later)
+                try:
+                    if _file_ident(rel_path(folder, entry.file) or "") != ident:
+                        return
+                except FileNotFoundError:
+                    return
+            recs = load_index(folder, strict=True)
+            hit = next((r for r in recs if r.file == entry.file), None)
+            if hit is None:
+                recs.append(entry)
+            else:
+                for k in ("marks", "pre", "pre_s", "inputs", "events", "extra"):
+                    setattr(hit, k, getattr(entry, k))
+            save_index(folder, recs)
+            recs, deleted = prune(folder, recs, int(self.cfg.limit_gb) * 1024 ** 3, protect=self._protected)
+            save_index(folder, recs)
+        except OSError:
+            self._later(lambda: self._index_later(folder, entry, ident), entry.file)
             return
+        finally:
+            if deleted:
+                self._post("deleted", files=deleted)
         self._post("saved", file=os.path.basename(entry.file), t=entry.t, marks=len(entry.marks))
         self._look_at_space(force=True)
 
@@ -2346,7 +2409,7 @@ class Recorder(threading.Thread):
             return
         c = self._client()
         try:
-            if self._foreign(c, a):                     # 1.57.174: the user's own recording was paused
+            if self._foreign(c, a, unseen=True):        # 1.57.174: the user's own recording was paused
                 self.active, self.paused = None, False
                 self._say(_("OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war "
                             "schon zu Ende"), False)
