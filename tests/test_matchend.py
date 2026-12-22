@@ -127,11 +127,27 @@ def test_keep_overlay_after_match_but_pause_in_menus():
     tr = fresh()
     tr.use_end = False
     ev, t = run(tr, 5, cursor=True, obs=CONTINUE)
-    assert ev == [("menu", True)]
-    ev, t = run(tr, 60, t0=t, cursor=True, obs=LOBBY)
-    assert ev == [] and not tr.ended
+    # 1.57.173 (code review): the end was never told with hiding off – the round, its recording and points ran on
+    # until the next map. Told once now; the map stays and pauses in menus as before
+    assert ev == [("match_end", "Ergebnisbildschirm"), ("menu", True)] and tr.ended and not tr.in_trial
+    ev, t = run(tr, 90, t0=t, cursor=True, obs=LOBBY)
+    assert ev == []
     ev, t = run(tr, 2, t0=t, cursor=False)
     assert ev == [("menu", False)]
+
+
+def test_a_layout_picked_mid_round_keeps_what_is_known_of_the_round():
+    """1.57.173 (code review): the layout corrected by hand after the first 90 s started the end detection over as
+    for a map picked by hand (20 s in DBD without any cue before it counts again)."""
+    tr = fresh()
+    run(tr, 5, cursor=True, banner=True)                        # the pointer is no cue in this round
+    assert tr.armed and not tr.cursor_ok
+    tr.reset(2, "manual", 5.0, same_round=True)
+    assert tr.generation == 2 and tr.source == "manual" and tr.in_trial and not tr.cursor_ok
+    ev, _t = run(tr, 0.2, t0=5.0, obs=CONTINUE)
+    assert ev == [("match_end", "Ergebnisbildschirm")]
+    tr.reset(3, "manual", 9.0)                                  # another round: from the start
+    assert not tr.armed and tr.cursor_ok and not tr.ended
 
 
 def test_pointer_cue_off():

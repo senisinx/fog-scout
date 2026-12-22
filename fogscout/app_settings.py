@@ -887,7 +887,9 @@ class SettingsTab:
             return bool(st.get(f"{key}_on", False))
         if key == "obs":
             return {"values": self.rec_port_var.get().strip().isdigit(),
-                    "test": getattr(self.obs_status_label, "_dbdms_level", "") == "ok"}.get(step)
+                    # 1.57.173: only a test that went well with this port and password – any good news in the status
+                    # line counted, also one from before the password was changed
+                    "test": getattr(self, "_obs_tested", None) == self._obs_login()}.get(step)
         if key == "discord":
             return {"id": self.dc_id_var.get().strip().isdigit(),
                     "test": bool(st.get("discord_on", False)) and bool(getattr(self.presence, "connected", False))
@@ -1301,12 +1303,18 @@ class SettingsTab:
         self._rec_setting()
         self._log(_("Aufnahmeordner: {path}", path=os.path.abspath(path)), "System")
 
+    def _obs_login(self) -> tuple:
+        cfg = self._rec_cfg()
+        return cfg.port, cfg.password
+
     def _rec_test(self):
         self.rec_status_var.set(_("Verbinde mit OBS …"))
         for label in (self.rec_status_label, self.obs_status_label):
             ui.level(label, "")
+        self._obs_tested = None
+        self._obs_testing = (getattr(self, "_obs_testing", (0,))[0] + 1, self._obs_login())
         self.recorder.configure(self._rec_cfg())
-        self.recorder.test()
+        self.recorder.test(self._obs_testing[0])
 
     def _rec_event(self, kind, d):
         """Recorder thread -> UI: status (text, ok) | started | saved | deleted."""
@@ -1318,6 +1326,10 @@ class SettingsTab:
             if not d.get("ok", True):
                 self._log(_("Aufnahme: {text}", text=d.get("text", "")), "Fehler")
                 self._rec_said = (d.get("text", ""), time.monotonic())
+        elif kind == "tested":                  # 1.57.173: "Verbindung testen" itself, for the window "Einrichten"
+            number, login = getattr(self, "_obs_testing", (0, None))
+            if d.get("number") == number:
+                self._obs_tested = login
         elif kind == "warn":                    # 1.4.1: OBS/drive missing when DBD starts, a broken file
             # 1.57.149 (the user's log: every warning twice in the same millisecond): the recorder sends a warning
             # as its status too, and the status above has just logged it – the warning adds the toast only
@@ -1447,7 +1459,7 @@ class SettingsTab:
                                  game_found=self.game is not None, simulate=bool(self.simulate),
                                  has_map=self.overlay.has_map(), map_label=m.label(self.current[1]) if m else "",
                                  visible_wanted=self.user_visible,
-                                 hidden_after_match=self.hidden_after_match, menu_paused=self.menu_paused)
+                                 hidden_after_match=self.hidden_after_match or self.round_over, menu_paused=self.menu_paused)
 
     def _tray_tick(self):
         """1.3.6: the tray icon shows the state by a coloured dot (like the overview's status dot)."""

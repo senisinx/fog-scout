@@ -1327,8 +1327,6 @@ T = {
         'puntatore del mouse visibile',
     'Mauszeiger verborgen':
         'puntatore del mouse nascosto',
-    'aus (Einstellung)':
-        'off (impostazione)',
     'Runde vorbei – wartet auf die nächste Map':
         'round finito – in attesa della prossima mappa',
     'Automatische Erkennung ist aus':

@@ -41,7 +41,7 @@ def fake_app(**kw):
         current=None, source=None, catalog=SimpleNamespace(maps={"coal": _Map()}, realm_display=lambda m: "MacMillan"),
         _detail="", _worker_status="", _worker_problem=False,
         settings={"auto_detect": True, "sysinfo": "off", "welcome_seen": True},
-        game=None, simulate=False, user_visible=True, hidden_after_match=False, menu_paused=False,
+        game=None, simulate=False, user_visible=True, hidden_after_match=False, round_over=False, menu_paused=False,
         overlay=SimpleNamespace(has_map=lambda: app.current is not None, floors=lambda: []),
         round=RoundTimer(), conn=SimpleNamespace(running=False, server=None, ping_ms=None), _hist=None,
         _queue={"state": "idle"}, _unsure=None, _unknown=None, _floor=None, _layouts=lambda: [1], _layout_unsure=False,

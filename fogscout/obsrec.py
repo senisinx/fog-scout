@@ -1007,8 +1007,8 @@ class Recorder(threading.Thread):
     def stop_round(self, **meta):
         self.cmds.put(("stop", meta))
 
-    def test(self):
-        self.cmds.put(("test", None))
+    def test(self, number=None):
+        self.cmds.put(("test", number))
 
     def mark(self):
         """1.4.2: F8 – note this moment in the running recording (the clip editor jumps to it later)."""
@@ -1179,7 +1179,7 @@ class Recorder(threading.Thread):
             elif cmd == "protect":
                 self._protected = arg
             elif cmd == "test":
-                self._test()
+                self._test(arg)
             elif cmd == "start":
                 self._begin(arg)
             elif cmd == "early":
@@ -1561,7 +1561,7 @@ class Recorder(threading.Thread):
         self._folder_hit = (key, now, path) if path else None
         return path
 
-    def _test(self):
+    def _test(self, number=None):
         c = self._client()
         try:
             ver = c.request("GetVersion")
@@ -1581,6 +1581,8 @@ class Recorder(threading.Thread):
             bits.append(_("Wiederholungspuffer läuft") if buf else _("Wiederholungspuffer aus (kein Vorlauf)"))
         bits.append(_("Ordner: {folder}", folder=folder) if folder else _("Ordner/Laufwerk nicht gefunden"))
         self._say(" · ".join(bits), bool(folder))
+        if folder:                                # 1.57.173: this test went well – not just any good news in the status
+            self._post("tested", number=number)
 
     # (named _begin/_finish: threading.Thread has its own _stop(), which join() calls on Python 3.12 – a method
     # of ours with that name broke join with "missing argument meta")

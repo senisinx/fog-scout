@@ -191,9 +191,9 @@ def _tidy(path: str) -> None:
                 return
             if len(_LINES.items(path)) <= KEEP + _slack():     # counted without copying every round
                 return
-            rounds = load(path)
+            rounds = load(path, strict=True)
             kept = rounds[-KEEP:]
-            lost = _lost_lines(path)
+            lost = _lost_lines(path, strict=True)
             # 1.55.5 (review F5): lost-round lines older than the kept rounds go to the archive too (were dropped)
             old = [(r.t, _dump(r)) for r in rounds[:-KEEP]] + \
                 [(d["t"], json.dumps(d, ensure_ascii=False)) for d in lost if d["t"] < kept[0].t]
@@ -241,7 +241,7 @@ def _rescue_unreadable(path: str, lost_count: int) -> None:
     try:
         with open(path, "rb") as fh:
             lines = [raw for raw in fh.read().split(b"\n") if raw.strip()]
-    except OSError:
+    except FileNotFoundError:                     # 1.57.173: locked = OSError, the rewrite does not happen
         return
     if len(lines) == len(_LINES.items(path)) + lost_count:
         return
@@ -284,12 +284,12 @@ def _file_lines(path: str) -> tuple:
     their start read from the line's beginning, never parsed whole; a line not beginning so is left out (dumped
     anew by ``_rewrite``)."""
     stored = {}
-    return _lost_lines(path, stored), stored
+    return _lost_lines(path, stored, strict=True), stored
 
 
-def _lost_lines(path: str, stored: dict | None = None) -> list:
+def _lost_lines(path: str, stored: dict | None = None, strict: bool = False) -> list:
     """The lost-round lines as stored (dicts with a float ``t``), oldest first. ``stored`` (1.57.36): gets the
-    round lines by their start (``_file_lines``)."""
+    round lines by their start (``_file_lines``). ``strict``: see ``load``."""
     out = []
     try:
         # 1.12.3: errors="replace" – a line cut inside a character (crash while appending) raised from the loop
@@ -312,7 +312,9 @@ def _lost_lines(path: str, stored: dict | None = None) -> list:
                             out.append(d)
                 except (ValueError, KeyError, TypeError, ArithmeticError):     # CR-009: also 10**400
                     continue
-    except OSError:
+    except OSError as e:
+        if strict and not isinstance(e, FileNotFoundError):
+            raise
         return []
     return out
 
@@ -500,10 +502,11 @@ def _balance(v) -> int | None:
 _LINES = jsonlcache.LineCache(_round_line)   # 1.11.10: a new round parses one line, not the whole file
 
 
-def load(path: str) -> list:
+def load(path: str, strict: bool = False) -> list:
     """All rounds, oldest first; broken lines and lines of lost rounds are skipped. Fresh objects each call
-    (1.11.10: parsed from a cache that reads only the lines added since the last call)."""
-    return [jsonlcache.clone(r) for r in _LINES.items(path)]
+    (1.11.10: parsed from a cache that reads only the lines added since the last call). ``strict`` (1.57.173): a file
+    that is there but cannot be read raises OSError – for every reading whose result is written back."""
+    return [jsonlcache.clone(r) for r in _LINES.items(path, strict)]
 
 
 def _sys(d):
@@ -768,7 +771,7 @@ def _change(path: str, ts, fn) -> list:
     and rewrite the file once – marking k rounds was k full rewrites. Returns the changed rounds in the order of
     ``ts`` (each once); nothing changed = nothing written."""
     with LOCK:
-        rounds = load(path)
+        rounds = load(path, strict=True)
         at = {}
         for r in rounds:
             at.setdefault(r.t, r)

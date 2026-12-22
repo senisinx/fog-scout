@@ -3041,3 +3041,17 @@ def test_the_app_tells_the_recorder_only_when_the_game_changes_between_lobby_and
     finally:
         app.game, app._hist = None, None
         app.quit()
+
+
+def test_the_connection_test_tells_its_own_result(obs, tmp_path):
+    """1.57.173 (code review): the window "Einrichten" took any good news in OBS's status line for a test that went
+    well – the test says so itself, with its number; one that failed says nothing."""
+    r, posted = _recorder(obs, str(tmp_path), pre=False)
+    r._command("test", 1)
+    assert _drain(posted)[-1] == ("tested", {"number": 1})
+    r.cfg.port = 1                                            # nothing listening
+    r._command("test", 2)
+    assert [k for k, _d in _drain(posted)] == ["status"]
+    r.cfg.port, r.cfg.folder = obs.port, str(tmp_path / "gone")          # OBS answers, the drive is away
+    r._command("test", 3)
+    assert [k for k, _d in _drain(posted)] == ["status"]

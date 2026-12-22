@@ -1327,8 +1327,6 @@ T = {
         '마우스 포인터 보임',
     'Mauszeiger verborgen':
         '마우스 포인터 숨겨짐',
-    'aus (Einstellung)':
-        '꺼짐(설정)',
     'Runde vorbei – wartet auf die nächste Map':
         '라운드 종료 – 다음 맵을 기다리는 중',
     'Automatische Erkennung ist aus':

@@ -400,15 +400,17 @@ SCRUB_H = 360                    # px: height of a key picture, shown until the 
 SCRUB_JPEG_Q = 75                # … kept as JPEG: ~40 KB each, in memory and in cache/analysis
 SCRUB_WORKERS = 4                # ffmpeg runs at once, each over one stretch of the file (one decoding thread each)
 SCRUB_NEAR_S = 8.0               # a key picture this much before the wanted moment still stands for it
+KEYS_KEPT = 2                    # 1.57.173: entries before could hold a gap for good (a stretch that broke off)
 SCRUB_MAX = 4000                 # key pictures kept of one file at most (a recording of hours: the first ones)
 _PTS = re.compile(r"pts_time:\s*(-?\d+(?:\.\d+)?)")
 
 
-def _key_run(path: str, start: float, seconds: float | None, w: int, h: int, ffmpeg: str, stop):
+def _key_run(path: str, start: float, seconds: float | None, w: int, h: int, ffmpeg: str, stop, whole=lambda: None):
     """One ffmpeg run over [start, start + seconds): every key frame as (its second, JPEG bytes), in file order.
     Only key frames are decoded (``-skip_frame nokey``, one thread: measured 3440×1440, 16 min, 310 key frames –
     10 s for the whole file whatever the thread count); the second of each comes from showinfo's line on stderr
-    (``-copyts``: the file's own time also after a seek)."""
+    (``-copyts``: the file's own time also after a seek). ``whole()`` is called when ffmpeg came to the end of the
+    stretch by itself – not when it broke off, was stopped or a picture had no second."""
     import io
     import queue
     from PIL import Image
@@ -439,6 +441,8 @@ def _key_run(path: str, start: float, seconds: float | None, w: int, h: int, ffm
         while not stop():
             data = proc.stdout.read(need)
             if len(data) < need:
+                if not data and proc.wait(timeout=5) == 0:
+                    whole()
                 return
             try:
                 t = times.get(timeout=10)
@@ -449,6 +453,8 @@ def _key_run(path: str, start: float, seconds: float | None, w: int, h: int, ffm
             buf = io.BytesIO()
             Image.frombytes("RGB", (w, h), data).save(buf, "JPEG", quality=SCRUB_JPEG_Q)
             yield max(0.0, t), buf.getvalue()
+    except subprocess.TimeoutExpired:
+        pass
     finally:
         try:
             proc.kill()
@@ -466,11 +472,12 @@ def _key_run(path: str, start: float, seconds: float | None, w: int, h: int, ffm
 
 
 def key_pictures(path: str, info: Info | None = None, ffmpeg: str | None = None, stop=lambda: False,
-                 height: int = SCRUB_H, workers: int = SCRUB_WORKERS):
+                 height: int = SCRUB_H, workers: int = SCRUB_WORKERS, whole=lambda: None):
     """1.57.168 (user: „Wenn ich irgendwo hinklicke braucht es eine weile bis es wechselt“ – measured: one ffmpeg run
     per jump never gets under ~0.3 s for 3440×1440, process start and opening the file alone 0.11 s): (second, JPEG
     bytes) of every key frame of the file, as they are read – ``workers`` runs, each over one stretch, so the whole
-    file is through in a few seconds. Not in order; ``stop()`` True ends it."""
+    file is through in a few seconds. Not in order; ``stop()`` True ends it. 1.57.173: ``whole()`` is called at the
+    end when every stretch was read to its end – only then are these all key frames of the file."""
     import queue
     ffmpeg = ffmpeg or ffmpeg_exe()
     info = info or probe(path, ffmpeg)
@@ -480,10 +487,12 @@ def key_pictures(path: str, info: Info | None = None, ffmpeg: str | None = None,
     n = max(1, min(int(workers), int(info.duration // 60) or 1))       # a short clip: one run
     step = info.duration / n
     out = queue.Queue()
+    ended = []
 
     def run(i):
         try:
-            for item in _key_run(path, i * step, step if i < n - 1 else None, w, h, ffmpeg, stop):
+            for item in _key_run(path, i * step, step if i < n - 1 else None, w, h, ffmpeg, stop,
+                                 lambda: ended.append(i)):
                 out.put(item)
         finally:
             out.put(None)
@@ -496,6 +505,8 @@ def key_pictures(path: str, info: Info | None = None, ffmpeg: str | None = None,
             left -= 1
         elif not stop():
             yield item
+    if len(ended) == n and not stop():
+        whole()
 
 
 def keys_cached(cache_dir, path: str, height: int = SCRUB_H):
@@ -509,7 +520,7 @@ def keys_cached(cache_dir, path: str, height: int = SCRUB_H):
                 and all(isinstance(t, (int, float)) and not isinstance(t, bool) and t >= 0 for t in d["times"])
                 and all(a < b for a, b in zip(d["times"], d["times"][1:]))
                 and all(isinstance(b, str) and len(b) < 400_000 for b in d["pics"]))
-    data = _analysis_read(cache_dir, _analysis_file(cache_dir, path, "keys", f"{height}"), valid)
+    data = _analysis_read(cache_dir, _analysis_file(cache_dir, path, "keys", f"{height}|{KEYS_KEPT}"), valid)
     if data is None:
         return None
     try:
@@ -526,7 +537,7 @@ def keys_keep(cache_dir, path: str, times: list, pics: list, height: int = SCRUB
     import base64
     if not cache_dir or not times or len(times) != len(pics):
         return
-    _analysis_write(cache_dir, _analysis_file(cache_dir, path, "keys", f"{height}"),
+    _analysis_write(cache_dir, _analysis_file(cache_dir, path, "keys", f"{height}|{KEYS_KEPT}"),
                     {"times": [round(float(t), 3) for t in times],
                      "pics": [base64.b64encode(b).decode("ascii") for b in pics]})
 

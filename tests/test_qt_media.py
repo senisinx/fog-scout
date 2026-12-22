@@ -680,7 +680,7 @@ def test_the_key_pictures_are_kept_and_only_a_sound_entry_comes_back(clip, tmp_p
     clipedit.keys_keep(cache, clip, times, pics)
     back = clipedit.keys_cached(cache, clip)
     assert back is not None and back[1] == pics and [round(t, 3) for t in times] == back[0]
-    file = clipedit._analysis_file(cache, clip, "keys", f"{clipedit.SCRUB_H}")
+    file = clipedit._analysis_file(cache, clip, "keys", f"{clipedit.SCRUB_H}|{clipedit.KEYS_KEPT}")
     for bad in ({"times": [1.0, 0.5], "pics": ["", ""]}, {"times": [0.0], "pics": ["bm90IGEganBlZw=="]},
                 {"times": [0.0], "pics": []}, {"times": ["0"], "pics": ["/9j/"]}):
         if os.path.exists(file):                                       # a broken one was removed when read
@@ -712,7 +712,7 @@ def test_a_jump_shows_the_key_picture_at_once_and_the_exact_one_takes_its_place(
         win.close()
     from fogscout import clipedit
     assert os.path.isfile(clipedit._analysis_file(str(tmp_path / "cache" / "analysis"), clip, "keys",
-                                                  f"{clipedit.SCRUB_H}"))   # read to its end: kept for the next opening
+                                                  f"{clipedit.SCRUB_H}|{clipedit.KEYS_KEPT}"))   # read to its end: kept for the next opening
 
 
 def test_the_moment_under_the_mouse_is_read_ahead_and_the_click_there_needs_no_ffmpeg_run(qapp, clip, tmp_path,
@@ -744,3 +744,36 @@ def test_the_moment_under_the_mouse_is_read_ahead_and_the_click_there_needs_no_f
         assert win._ahead is None                                      # nothing is read ahead while it plays
     finally:
         win.close()
+
+
+def test_key_pictures_with_a_stretch_that_broke_off_are_shown_but_not_kept(clip, tmp_path, monkeypatch):
+    """1.57.173 (code review, reproduced: 90 of 120 pictures, a gap of a minute, also at every later opening): four
+    ffmpeg runs read the file side by side; when one of them ended early, what the others had read was kept as the
+    whole file's key pictures. Kept is only a file every run read to its end."""
+    import threading
+    import types
+    from fogscout import clipedit
+    from fogscout.qt_clip import ClipBase
+    monkeypatch.setattr(clipedit, "probe", lambda *a, _p=clipedit.probe: _p(*a))
+    info = clipedit.probe(clip, FF)
+    cache = str(tmp_path / "cache" / "analysis")
+
+    def opened():
+        win = types.SimpleNamespace(_closed=False, info=info, ffmpeg=FF, path=clip, _analysis_dir=cache,
+                                    _key_lock=threading.Lock(), _key_times=[], _key_pics=[], _strip_wait=lambda: None)
+        ClipBase._key_loop(win)
+        return len(win._key_times)
+    real = clipedit._key_run
+
+    def broken(*a):                                                 # three pictures, then ffmpeg is gone
+        for i, item in enumerate(real(*a[:7])):
+            if i == 3:
+                return
+            yield item
+    monkeypatch.setattr(clipedit, "_key_run", broken)
+    assert opened() == 3 and clipedit.keys_cached(cache, clip) is None
+    monkeypatch.setattr(clipedit, "_key_run", real)
+    assert opened() == 8 and len(clipedit.keys_cached(cache, clip)[0]) == 8         # read again, whole: kept
+    os.remove(clipedit._analysis_file(cache, clip, "keys", f"{clipedit.SCRUB_H}|{clipedit.KEYS_KEPT}"))
+    monkeypatch.setattr(clipedit, "SCRUB_MAX", 5)                   # more pictures than are held: not the whole file
+    assert opened() == 5 and clipedit.keys_cached(cache, clip) is None

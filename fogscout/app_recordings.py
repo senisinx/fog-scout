@@ -2028,7 +2028,9 @@ class RecordingsTab:
                 except Exception:
                     log.exception("Editor sichern")
             reg.secure_all()
-        return not reg.unsecured() and not reg.rescuing()
+        if reg.unsecured() or reg.rescuing():
+            return False
+        return not any(w.project_unsecured() for w in self._editors())      # 1.57.173: Autosave off, no local copy
 
     def _quit_phase1(self, then) -> bool:
         """True when quitting/updating may go on now; else the states are secured first and ``then`` runs again
@@ -2076,6 +2078,8 @@ class RecordingsTab:
                            "oder der Ordner ist nicht erreichbar). Trotzdem beenden? Die ungesicherten Änderungen "
                            "gehen dann verloren."), self._secure_give_up,
                          ok_text=_("Trotzdem beenden"), danger=True):
+            for w in self._editors():
+                w._closing_asked = False                 # 1.57.173: running on – closing an editor asks again
             return
         self._secure_force = True
         DEFERRED.discard(self)

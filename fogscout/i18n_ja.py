@@ -1327,8 +1327,6 @@ T = {
         'マウスポインター表示',
     'Mauszeiger verborgen':
         'マウスポインター非表示',
-    'aus (Einstellung)':
-        'オフ（設定）',
     'Runde vorbei – wartet auf die nächste Map':
         'ラウンド終了 – 次のマップを待機中',
     'Automatische Erkennung ist aus':

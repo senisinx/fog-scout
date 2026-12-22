@@ -398,6 +398,7 @@ def test_quitting_waits_until_the_editor_states_are_safe_and_never_ends_with_one
         app.qt.message.cancel.click()                                 # Cancel: the program runs on
         assert _pump(qapp, lambda: app._qt_question is None) and not app._quitting
         assert not app.qt.message.isVisible()
+        assert not win._closing_asked                                 # closing the editor asks again (1.57.173)
         gate.set()                                                    # the disk is back
         app.quit()                                                    # quitting again: secured, then it ends
         assert _pump(qapp, lambda: app._quitting) and len(timers) == 1
@@ -517,3 +518,188 @@ def test_a_waiting_quit_is_dropped_with_its_test(app_root, clip, tmp_path, monke
             win._closing_asked = True
             win.close()
         app.quit()
+
+
+# ---- 1.57.173: states lost, brought back or kept too often (code review, each one reproduced)
+def _local(tmp_path):
+    return [n for n in os.listdir(str(tmp_path / "local")) if n.endswith(".json")]
+
+
+def _again(tmp_path):
+    """The program started anew: a registry of its own over the same local copies."""
+    return projectsave.Registry(data_dir=str(tmp_path / "local"), sleep=lambda s: None)
+
+
+def test_with_autosave_off_a_state_is_kept_locally_once(qapp, clip, tmp_path, reg, monkeypatch):
+    """The safety net (every 5 s) made another copy of the same state each time. One per state; a copy that could not
+    be written is tried again and holds up quitting (project_unsecured)."""
+    win = _window(qapp, clip, tmp_path, reg, autosave=False)
+    try:
+        assert _idle(qapp, win)
+        win._safety_net()                                                    # only opened: nothing to keep
+        assert reg.wait_idle(20) and _local(tmp_path) == []
+        _cut(win)
+        for _i in range(5):
+            win._safety_net()
+            assert reg.wait_idle(20)
+        assert len(_local(tmp_path)) == 1 and not win.project_unsecured()
+        folder = reg.local_folder
+        monkeypatch.setattr(reg, "local_folder", lambda: None)               # disk away
+        _cut(win, 6.0)
+        win._safety_net()
+        assert reg.wait_idle(20) and win.project_unsecured()
+        monkeypatch.setattr(reg, "local_folder", folder)
+        win._safety_net()
+        assert reg.wait_idle(20) and not win.project_unsecured() and len(_local(tmp_path)) == 2
+    finally:
+        win._closing_asked = True
+        _close(qapp, win)
+
+
+def test_an_older_local_copy_never_answers_for_a_newer_project_state(qapp, clip, tmp_path, reg, monkeypatch):
+    """Autosave off: the local copies counted by themselves (3) and the project's first save got 1 – "secured" while it
+    was still being written."""
+    win = _window(qapp, clip, tmp_path, reg, autosave=False)
+    gate = threading.Event()
+    try:
+        assert _idle(qapp, win)
+        for at in (3.0, 5.0, 7.0):
+            _cut(win, at)
+            win._safety_net()
+            assert reg.wait_idle(20)
+        assert win._slot.rescued_seq >= 3 and not reg.unsecured()
+        reg.hook = lambda slot, n: gate.wait(60)
+        _cut(win, 9.0)
+        win.save_project()
+        assert reg.unsecured() == [win._slot]
+    finally:
+        gate.set()
+        win._closing_asked = True
+        _close(qapp, win)
+
+
+def test_quitting_with_autosave_off_and_an_open_change_ends(qapp, clip, tmp_path, reg, monkeypatch):
+    """Each attempt to quit handed the state over again, waited for that copy and began anew: Fog Scout never ended
+    (72 attempts and 148 files in 8 s)."""
+    from types import SimpleNamespace
+    from PySide6.QtCore import QTimer
+    from fogscout.app_recordings import RecordingsTab as Tab
+    monkeypatch.setattr(projectsave, "_REGISTRY", [reg])
+    win = _window(qapp, clip, tmp_path, reg, autosave=False)
+    ended, tries = [], []
+
+    class App:
+        _editors_secure, _quit_phase1, _secure_poll = Tab._editors_secure, Tab._quit_phase1, Tab._secure_poll
+        root = SimpleNamespace(after=lambda ms, f: QTimer.singleShot(ms, f) or 1, after_cancel=lambda j: None)
+
+        def _editors(self):
+            return [win]
+
+        def _log(self, *a):
+            pass
+
+        def _secure_give_up(self):
+            ended.append("asked")
+
+        def quit(self):
+            tries.append(1)
+            if self._quit_phase1(self.quit):
+                ended.append("quit")
+    try:
+        assert _idle(qapp, win)
+        _cut(win)
+        app = App()
+        app.quit()
+        assert _pump(qapp, lambda: ended, 30) and ended == ["quit"] and len(tries) <= 2
+        assert len(_local(tmp_path)) == 1
+    finally:
+        win._closing_asked = True
+        _close(qapp, win)
+
+
+@pytest.mark.parametrize("autosave", [True, False])
+def test_a_deleted_project_is_written_again_on_request(qapp, clip, tmp_path, reg, autosave):
+    """"Projekt wiederherstellen" said "Gespeichert" and wrote nothing: the state had been handed over before."""
+    win = _window(qapp, clip, tmp_path, reg, autosave=autosave)
+    try:
+        _cut(win)
+        win.save_project()
+        assert _idle(qapp, win) and len(_files(tmp_path)) == 1
+        os.remove(win._slot.path)
+        _cut(win, 6.0)
+        win.save_project()
+        assert _pump(qapp, lambda: win._slot.status == "missing") and reg.wait_idle(30)
+        win._notice_choice("missing", "restore_file")
+        assert _idle(qapp, win) and win._slot.status == "saved" and len(_files(tmp_path)) == 1
+        assert len(win.parts) == 3
+    finally:
+        _close(qapp, win)
+    again = _again(tmp_path)
+    win = _window(qapp, clip, tmp_path, again)
+    try:
+        assert _pump(qapp, lambda: win._project_loaded) and len(win.parts) == 3
+        assert win.notice.key != "local"                         # the copy from then is no news any more
+    finally:
+        _close(qapp, win)
+        again.wait_idle(10)
+        again.stop()
+
+
+def test_a_first_save_that_failed_is_offered_at_the_next_start(qapp, clip, tmp_path, reg):
+    """Its rescue copy bears the id of a project that has no file – nothing looked for it. Offered by its recording,
+    and gone from the offers once there is a project."""
+    win = _window(qapp, clip, tmp_path, reg)
+    os.makedirs(str(tmp_path / "Clips"), exist_ok=True)
+    with open(_folder(tmp_path), "w"):                           # a file where the project folder belongs
+        pass
+    _cut(win)
+    win.save_project()
+    assert _pump(qapp, lambda: win._slot.rescued_seq > 0)
+    _close(qapp, win)
+    reg.stop()
+    os.remove(_folder(tmp_path))
+    again = _again(tmp_path)
+    win = _window(qapp, clip, tmp_path, again)
+    try:
+        assert _pump(qapp, lambda: win.notice.key == "local") and len(win.parts) == 1
+        rec = dict(win._rec, qfp="something else")               # another recording of that name: not its state
+        assert projectsave.local_of_recording(str(tmp_path / "local"), rec, clip) is None
+        win.notice.choose("restore_local")
+        assert len(win.parts) == 2
+        win.save_project()
+        assert _idle(qapp, win) and len(_files(tmp_path)) == 1
+    finally:
+        _close(qapp, win)
+        again.wait_idle(10)
+        again.stop()
+
+
+def test_an_undone_change_does_not_come_back_from_its_rescue_copy(qapp, clip, tmp_path, reg, monkeypatch):
+    """The project file was busy: the change went to a rescue copy. Undone, the file already held the state – and the
+    copy, newer than the file, was taken over at the next opening."""
+    from types import SimpleNamespace
+    win = _window(qapp, clip, tmp_path, reg)
+    try:
+        _cut(win)
+        win.save_project()
+        assert _idle(qapp, win)
+        real = projectsave.write_guarded
+        monkeypatch.setattr(projectsave, "write_guarded",
+                            lambda *a, **k: SimpleNamespace(kind="busy", tmp=None, error=None, backup=None))
+        pos = win.pos
+        _cut(win, 6.0)
+        win._save_due()
+        assert _pump(qapp, lambda: win._slot.rescued_seq > 0)
+        assert any(".rettung." in n for n in _local(tmp_path))
+        win.undo()
+        win.goto(pos)
+        monkeypatch.setattr(projectsave, "write_guarded", real)
+        win._save_due()
+        assert _idle(qapp, win) and len(win.parts) == 2
+        assert not any(".rettung." in n for n in _local(tmp_path))
+        # a copy still being written when the file was confirmed goes as well
+        job = projectsave.Job(win._slot.written_seq, win._slot.latest.content, None, False, win._source())
+        reg.rescue_now(win._slot, job, "rettung")
+        assert not any(".rettung." in n for n in _local(tmp_path))
+    finally:
+        _close(qapp, win)

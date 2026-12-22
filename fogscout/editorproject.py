@@ -99,6 +99,13 @@ def _when(ts) -> str:
         return "?"
 
 
+def _mtime(path) -> float:
+    try:
+        return os.path.getmtime(path)
+    except OSError:
+        return 0.0
+
+
 class ProjectMixin:
     """Mixed into EditorWindow (``self.path``, ``self.info``, ``self.clips_dir``, ``self.bridge``, ``self.preview``,
     ``self.timeline``, ``self.history``, ``_state``/``_apply``/``_project_extra``/``_apply_project_extra``)."""
@@ -124,7 +131,7 @@ class ProjectMixin:
         self._seen_written = 0
         self._hash_progress = None
         self._unverified = False
-        self._local_seq = 0
+        self._local_kept = None           # (slot, content hash, seq) last handed to the local copies (Autosave off)
         self._pending_take_over = None
         self._manual_seq = None
         self._migrated_from = None
@@ -405,6 +412,7 @@ class ProjectMixin:
 
     def _bind(self, pid, path, base):
         self._unbind()
+        self._forget_submitted()
         keys = self._bind_keys(pid)
         slot, memory = self._reg.claim(keys, self._token, path, pid, base=base)
         if memory is False:                                       # another window holds this project
@@ -419,6 +427,12 @@ class ProjectMixin:
         if memory is not None:                                    # a closing window's save is still running
             self._apply_data(dict(project.to_dict2(memory.content, slot.pid or "", {}, {}, memory.view)))
             self._restore_view(memory.view or {})
+
+    def _forget_submitted(self):
+        """1.57.173: what was handed over last counts for the project it went to only – bound to another one, or its
+        file to be written anew, the same state is not "handed over already" (_submit)."""
+        self._last_submitted = self._last_view = self._last_meta = None
+        self._last_view_event = False
 
     def _restore_view(self, view):
         """F5: the saved playhead and visible span (seconds, so another window width shows the same stretch); a span
@@ -453,6 +467,12 @@ class ProjectMixin:
         pid = self._slot.pid if self._slot is not None else None
         key = projectsave.local_key(pid, self._local_source_path())
         cands = projectsave.local_candidates(folder, key)
+        if not pid and self._resolution.kind == "none":
+            # 1.57.173: a first save that failed, or a project whose file is gone, left its copy under the project's
+            # id – with no project file nothing knows that id any more: found by the recording it belongs to
+            found = projectsave.local_of_recording(folder, self._rec or {}, self.path)
+            if found is not None:
+                cands = sorted(cands[:1] + [found], key=lambda c: _mtime(c[2]), reverse=True)
         if not cands:
             return
         seq, art, path = cands[0]
@@ -476,10 +496,12 @@ class ProjectMixin:
                 self._pdirty = True
                 self._changed()
             return
-        if art in ("fehlt", "wiederherstellung"):
+        if art == "fehlt" and pid and seq <= self._slot.written_seq:
+            return                                                # the project was written again since then
+        if art in ("fehlt", "wiederherstellung") or not pid:
             self._local_offer = path
-            text = _("Ungespeicherte Änderungen von {when} gefunden.", when=_when(os.path.getmtime(path))) \
-                if art == "wiederherstellung" else _("Lokal gesicherter Stand eines fehlenden Projekts gefunden.")
+            text = _("Ungespeicherte Änderungen von {when} gefunden.", when=_when(_mtime(path))) \
+                if art != "fehlt" else _("Lokal gesicherter Stand eines fehlenden Projekts gefunden.")
             self.notice.show_notice("local", text, [("ignore", _("Ignorieren")), ("restore_local", _("Wiederherstellen"))])
 
     # ---- the bar's answers
@@ -529,7 +551,9 @@ class ProjectMixin:
             slot = self._slot
             with slot.cv:
                 slot.status, slot.reason, slot.base_hash = "saved", "", None
-            self._submit(view_event=True, force=True)
+                slot.baseline_hash = None                         # written whatever the state is
+            self._forget_submitted()
+            self._submit(view_event=True, force=True, to_project=True)      # asked for: with Autosave off too
         elif ident == "as_new":
             self._detach(None)
             self._pdirty = True
@@ -617,10 +641,14 @@ class ProjectMixin:
         chash = project.content_hash(content)
         to_project = self._autosave if to_project is None else to_project
         if not to_project:
-            if chash != slot.disk_content_hash:
-                self._local_seq += 1
-                job = projectsave.Job(max(self._local_seq, slot.latest_seq + 1), content, self._view(), False,
-                                      self._source())
+            # 1.57.173: one copy per state – the safety net (every 5 s) and each attempt to quit made another one of
+            # the same state, and quitting waited for the newest copy for ever
+            if chash == (slot.disk_content_hash if slot.has_file else slot.baseline_hash):
+                self._local_kept = None                           # nothing changed (a new editor only looked at too)
+            elif not self._kept_locally(slot, chash):
+                # one counter with the project's own saving: an older local copy never answers for a newer state
+                job = projectsave.Job(self._reg.next_seq(slot), content, self._view(), False, self._source())
+                self._local_kept = (slot, chash, job.seq)
                 self._reg.rescue(slot, job, "wiederherstellung")
             self._pdirty = False
             return
@@ -639,10 +667,22 @@ class ProjectMixin:
         seq = self._reg.submit(slot, self._token, content, view=view, view_event=view_event, source=self._source())
         self._last_submitted, self._last_view, self._last_meta = chash, view, source_meta(self._source())
         self._last_view_event = bool(view_event)
+        self._local_kept = None                                   # the project's own saving answers for it now
         self._pdirty = False
         self._save_after_gesture = False
         self._status_tick()
         return seq
+
+    def _kept_locally(self, slot, chash) -> bool:
+        """Autosave off: this state is in a local copy, or its copy is being written (a failed one is tried again)."""
+        kept = self._local_kept
+        return kept is not None and kept[0] is slot and kept[1] == chash \
+            and (slot.rescued_seq >= kept[2] or self._reg.rescuing())
+
+    def project_unsecured(self) -> bool:
+        """Autosave off: the state handed over last did not reach its local copy (disk full, folder gone)."""
+        kept = self._local_kept
+        return kept is not None and kept[0] is self._slot and kept[0].rescued_seq < kept[2]
 
     def save_project(self):
         """Strg+S: the state now (Autosave off: this is the only way into the project file)."""
