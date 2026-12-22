@@ -177,6 +177,22 @@ def test_a_box_a_key_frame_before_the_start_makes_the_cut_exact(tmp_path, fps, e
     assert "copy" not in seen[0]                       # OBS allows 20 s between key frames, 250 frames without a value
 
 
+def test_a_strip_that_waited_for_its_turn_starts_nothing_after_the_editor_closed(monkeypatch):
+    asked, closed = [], [False]
+    monkeypatch.setattr(clipedit, "frame_at", lambda *_a, **_k: asked.append(1))
+    for _ in range(clipedit.THUMB_WORKERS):                                        # another editor has every slot
+        clipedit._STRIP_SLOTS.acquire()
+    info = clipedit.Info(duration=60.0, width=320, height=180, fps=30.0)
+    t = threading.Thread(target=lambda: list(clipedit.thumb_strip("a.mp4", [1.0, 2.0, 3.0], info=info, ffmpeg="ffmpeg",
+                                                                  stop=lambda: closed[0])))
+    t.start()
+    closed[0] = True
+    for _ in range(clipedit.THUMB_WORKERS):
+        clipedit._STRIP_SLOTS.release()
+    t.join(20)
+    assert not t.is_alive() and not asked
+
+
 # ---------------------------------------------------------------- upload
 def test_google_saying_used_up_ends_the_day():
     q = yt.Quota()

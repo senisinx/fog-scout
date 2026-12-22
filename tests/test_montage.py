@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 
 import pytest
 
@@ -195,6 +196,9 @@ def test_a_drop_on_v1_makes_a_montage_that_saves_and_opens_again(qapp, tmp_path,
         again.close()
         _pump(qapp, seconds=0.1)
     reg.wait_idle(10)
+    # the pictures of the strip that were being made when it closed hold the file until they are done (< 0.1 s each)
+    assert _pump(qapp, lambda: not any(t.name.startswith(("clip-thumb", "montage-strip")) for t in threading.enumerate()),
+                 seconds=20)
     os.rename(b, b + ".weg")                                                # the second recording is gone
     gone = _window(qapp, a, tmp_path, reg, montage_file=saved)
     try:

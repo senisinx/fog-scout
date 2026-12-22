@@ -375,9 +375,9 @@ _STRIP_SLOTS = threading.BoundedSemaphore(THUMB_WORKERS)
 _WAVE_SLOTS = threading.BoundedSemaphore(2)
 
 
-def _strip_frame(*args):
-    with _STRIP_SLOTS:
-        return frame_at(*args)
+def _strip_frame(stop, *args):
+    with _STRIP_SLOTS:                   # closed while it waited: no ffmpeg any more (it held the recording open)
+        return None if stop() else frame_at(*args)
 
 
 def thumb_strip(path: str, times: list, height: int = THUMB_H, info: Info | None = None, ffmpeg: str | None = None,
@@ -394,7 +394,7 @@ def thumb_strip(path: str, times: list, height: int = THUMB_H, info: Info | None
     if not ffmpeg or not info.ok or len(times) < 2 or stop():
         return
     with ThreadPoolExecutor(max(1, int(workers)), thread_name_prefix="clip-thumb") as ex:
-        jobs = {ex.submit(_strip_frame, path, t, height, info, ffmpeg, True): i for i, t in enumerate(times)}
+        jobs = {ex.submit(_strip_frame, stop, path, t, height, info, ffmpeg, True): i for i, t in enumerate(times)}
         for fut in as_completed(jobs):
             if stop():
                 for other in jobs:
