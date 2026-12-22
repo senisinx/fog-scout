@@ -214,33 +214,35 @@ class ExportDialog:
         self.export_msg_var.set("")
         flt = self._export_filter()
         if flt is None:
-            self._export_rows, self._export_head = [], []
+            self._export_rounds, self._export_head = ([], {}, []), []
             self.export_count_var.set("")
             self.export_preview_var.set("")
             return
         j = self._joined()
         rounds = roundexport.select(j.rounds, flt)
         self._export_head = roundexport.header(keys)
-        self._export_rows = roundexport.table(rounds, j.off, keys, self._export_names())
+        self._export_rounds = (rounds, j.off, keys)      # 1.57.174: every cell only for copy and save – the preview
+        few = roundexport.table(rounds[:roundexport.PREVIEW_LINES + 1], j.off, keys, self._export_names())  # shows 3
         self.export_count_var.set(_("{n} Runden, {m} Spalten", n=len(rounds), m=len(keys)))
-        self.export_preview_var.set(roundexport.preview(fmt, self._export_head, self._export_rows) if keys else "")
+        self.export_preview_var.set(roundexport.preview(fmt, self._export_head, few) if keys else "")
 
-    def _export_text(self) -> str:
-        return roundexport.text_of(self.export_format_var.get(), self._export_head, self._export_rows).rstrip("\n")
+    def _export_table(self) -> list:
+        return roundexport.table(*self._export_rounds, self._export_names())
 
     def _export_copy(self):
         self._export_refresh()
-        rows = getattr(self, "_export_rows", [])
-        if not rows or not self._export_head:
+        rows = self._export_table() if self._export_head else []
+        if not rows:
             self.export_msg_var.set(_("Nichts zu kopieren – keine Runde passt, oder keine Spalte gewählt."))
             return
-        self.root.clipboard_set(self._export_text())
+        self.root.clipboard_set(
+            roundexport.text_of(self.export_format_var.get(), self._export_head, rows).rstrip("\n"))
         self.export_msg_var.set(_("{n} Runden in die Zwischenablage kopiert.", n=len(rows)))
 
     def _export_save(self, path=None):
         if path is None:
             self._export_refresh()
-            if not getattr(self, "_export_rows", None) or not self._export_head:
+            if not self._export_head or not self._export_rounds[0]:
                 self.export_msg_var.set(_("Nichts zu speichern – keine Runde passt, oder keine Spalte gewählt."))
                 return
             fmt = self.export_format_var.get()
@@ -248,7 +250,7 @@ class ExportDialog:
                           self._export_save, pattern=roundexport.PATTERN.get(fmt, "Text (*.txt)"))
             return
         try:
-            n = roundexport.write(path, self.export_format_var.get(), self._export_head, self._export_rows)
+            n = roundexport.write(path, self.export_format_var.get(), self._export_head, self._export_table())
         except OSError as e:
             self._log(_("Export fehlgeschlagen: {error}", error=e), "Fehler")
             self.export_msg_var.set(_("Export fehlgeschlagen: {error}", error=e))

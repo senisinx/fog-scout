@@ -7,6 +7,7 @@ Times of subtitles are seconds of the *finished* clip (output time) – a subtit
 moment of the recording."""
 from __future__ import annotations
 
+import functools
 import math
 from dataclasses import dataclass, field
 
@@ -93,6 +94,7 @@ def fps(src_fps: float) -> float:
 
 
 # ---- texts
+@functools.lru_cache(maxsize=48)
 def text_picture(text: str, size_px: int, width_px: int):
     """The text as an RGBA picture: Inter Bold, white with a dark outline, wrapped to ``width_px``, centred."""
     from PIL import Image, ImageDraw
@@ -125,8 +127,9 @@ def text_picture(text: str, size_px: int, width_px: int):
     return img
 
 
-def texts(spec: ShortSpec | None, w: int = W, h: int = H) -> list:
-    """[(picture, x, y, t0, t1)] – the title (t0/t1 None = always) and the subtitles on a w×h canvas."""
+def texts(spec: ShortSpec | None, w: int = W, h: int = H, at: float | None = None) -> list:
+    """[(picture, x, y, t0, t1)] – the title (t0/t1 None = always) and the subtitles on a w×h canvas. ``at``
+    (1.57.174): only those shown at this second – the preview drew every subtitle for every frame."""
     out = []
     if spec is None:
         return out
@@ -136,6 +139,8 @@ def texts(spec: ShortSpec | None, w: int = W, h: int = H) -> list:
         if pic is not None:
             out.append((pic, (w - pic.width) // 2, max(0, int(h * TITLE_Y - pic.height / 2)), None, None))
     for s in spec.subs:
+        if at is not None and not s.t0 <= at < s.t1:
+            continue
         pic = text_picture(s.text, h * SUB_SIZE, width)
         if pic is not None:
             out.append((pic, (w - pic.width) // 2, min(h - pic.height, int(h * SUB_Y - pic.height / 2)), s.t0, s.t1))
@@ -146,7 +151,7 @@ def paste_texts(img, spec: ShortSpec | None, t: float):
     """The preview: ``img`` (the composed short at any size) with the texts shown at output second ``t``."""
     if spec is None or img is None:
         return img
-    shown = [x for x in texts(spec, img.width, img.height) if x[3] is None or x[3] <= t < x[4]]
+    shown = texts(spec, img.width, img.height, at=t)
     if not shown:
         return img
     out = img.convert("RGBA")

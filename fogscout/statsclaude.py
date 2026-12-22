@@ -11,6 +11,7 @@ Claude answers with one text (SCHEMA); the App shows it as plain text only (qt_c
 from __future__ import annotations
 
 import json
+import re
 import statistics
 import time
 
@@ -92,8 +93,12 @@ class _Group:
         return d
 
 
+_LABEL = re.compile(r"(?!.*\d\.\d)[^\\/:@<>{}|\x00-\x1f]{1,60}")
+
+
 def _table(groups: dict) -> dict:
-    kept = [(k, g) for k, g in groups.items() if k and g.n >= MIN_GROUP]
+    # 1.57.174 (audit): the names come from files – a path or an address in one is no map, killer or perk
+    kept = [(k, g) for k, g in groups.items() if k and g.n >= MIN_GROUP and _LABEL.fullmatch(str(k))]
     kept.sort(key=lambda kg: (-kg[1].n, kg[0]))
     return {str(k): g.out() for k, g in kept[:MAX_GROUPS]}
 

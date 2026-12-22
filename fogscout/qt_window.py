@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import collections
+import logging
 import time
 
 from PySide6.QtCore import QByteArray, QEvent, QSize, Qt, QTimer
@@ -554,6 +555,7 @@ SEARCH_KINDS = ("check", "radio", "button", "title", "label", "slider", "tab")  
 # 1.28 (audit F1): the kinds whose text may go to Claude – never "label" (status lines, paths, pings, statistics)
 STATIC_KINDS = ("check", "radio", "button", "title", "slider", "tab")
 from .palette import SEARCH_ALSO      # noqa: E402 – 1.26: moved to palette.py (shared with the palette)
+log = logging.getLogger("fogscout")
 
 
 def _haystack(*texts) -> str:
@@ -1007,8 +1009,11 @@ class MainWindow(QMainWindow):
         page = FormPage(self._post, label, SPECS[key], key) if kind == "form" \
             else AutoPage(self._post, label, self._layouts[key], key)
         dict.__setitem__(self.forms, key, page)
-        page.apply_order(self._card_orders.get(key, {}))
-        page.apply_tab_order(self._tab_orders.get(key, {}))
+        for apply, orders in ((page.apply_order, self._card_orders), (page.apply_tab_order, self._tab_orders)):
+            try:                                      # 1.57.174: a damaged order in the settings – the page as built
+                apply(orders.get(key, {}))            # (it stayed blank for good)
+            except Exception:
+                log.warning("Reihenfolge der Seite %s nicht lesbar", key, exc_info=True)
         if self._hidden_cols:
             from .qt_views import Table
             for t in page.findChildren(Table):
@@ -1380,7 +1385,10 @@ class MainWindow(QMainWindow):
         else:
             dlg.setFileMode(QFileDialog.AnyFile if mode == "save" else QFileDialog.ExistingFile)
         if mode == "save":
-            dlg.setDefaultSuffix("json")
+            import re                                 # 1.57.174: of the kind asked for – a ZIP came out as ".json.zip"
+            ext = re.search(r"\*\.(\w+)", pattern)
+            dlg.setDefaultSuffix(ext.group(1) if ext else "json")
+        dlg.setAttribute(Qt.WA_DeleteOnClose)         # … and gone when closed (each one stayed until the end)
         dlg.fileSelected.connect(lambda path: self._post("file", path))
         dlg.rejected.connect(lambda: self._post("file", None))
         dlg.open()

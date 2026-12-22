@@ -192,7 +192,8 @@ _PLAIN_NUMBER = re.compile(r"[+-]?\d+(?:[.,]\d+)?")
 def _inert(value) -> str:
     """1.55.5 (review F4): a cell Excel/LibreOffice would read as a formula (it starts with = + - @, a tab or CR) gets
     a leading ' – perks, character and mode come from downloaded files. Plain numbers ("-2", "+5") stay numbers."""
-    s = str(value)
+    s = " ".join(str(value).split("\r\n")) if "\r\n" in str(value) else str(value)
+    s = s[:1] + s[1:].replace("\r", " ")     # 1.57.174: a CR inside ends the row for some programs – a new first cell
     if s.startswith(_FORMULA_START) and not _PLAIN_NUMBER.fullmatch(s):
         return "'" + s
     return s

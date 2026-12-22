@@ -199,7 +199,7 @@ def _match(d, now):
     opps = d.get("opponents") if isinstance(d.get("opponents"), list) else []
     return Match(t=t, map=_text(d.get("map")), custom=d.get("custom") is True, role=p.role, character=p.character,
                  seconds=max(0.0, seconds) if seconds is not None and seconds <= history.MAX_SECONDS else 0.0,
-                 bp=int(bp) if bp is not None and 0 <= bp < 1e9 else 0,
+                 bp=int(bp) if bp is not None and 0 <= bp <= MAX_BP else 0,
                  status=p.status, img=p.img, opp=[_player(o) for o in opps[:8]], **_own_extra(me, d))
 
 
@@ -340,7 +340,9 @@ def merge(path: str, matches) -> tuple:
         stored = {round(m.t): m for m in load(path, strict=True)}
         gaps = load_gaps(path, strict=True)
         newest = max(stored) if stored else None
-        new = sum(1 for m in matches if round(m.t) not in stored)
+        new = len({round(m.t) for m in matches} - stored.keys())      # 1.57.174: a start twice in the file is one
+        if not new and all(stored[round(m.t)] == m for m in matches):
+            return 0, None                                             # nothing new: not written again
         gap = None
         if newest is not None and len(matches) >= PAGE_LIMIT and min(m.t for m in matches) > newest:
             gap = (float(newest), min(m.t for m in matches))
@@ -495,7 +497,7 @@ def take_downloads(folder: str, store: str, now=None) -> Taken:
                     log.info("Match-Daten: %s nicht eingelesen (%s)", os.path.basename(path), type(e).__name__)
                     res.unreadable.append(path)
                     continue
-                res.fresh.extend(m for m in matches if round(m.t) not in known)
+                res.fresh.extend({round(m.t): m for m in matches if round(m.t) not in known}.values())
                 res.new += new
                 if gap:
                     res.gaps.append(gap)

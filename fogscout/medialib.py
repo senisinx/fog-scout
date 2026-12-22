@@ -73,13 +73,13 @@ def montage_items(folder: str) -> list:
                 continue
             with open(path, encoding="utf-8") as fh:
                 d = json.load(fh)
-        except (OSError, ValueError):
+        except (OSError, ValueError, RecursionError):
             continue
         srcs = project.montage_sources(d)
         if not isinstance(d, dict) or d.get("format") != project.FORMAT or not srcs:
             continue
         seconds = 0.0
-        for row in d.get("parts") or []:
+        for row in d["parts"] if isinstance(d.get("parts"), list) else []:     # 1.57.174: one damaged file emptied all
             try:
                 fx = row[3] if len(row) > 3 and isinstance(row[3], dict) else {}
                 hold = float(fx.get("hold") or 0)

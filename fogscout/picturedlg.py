@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import os
 import sys
+
+import numpy as np
 from PIL import Image
 
 from . import launch, mapimage as mi, tooltip
@@ -16,23 +18,21 @@ from .textnorm import fold_any, name_chars
 from .pictures import open_picture
 
 PREVIEW_H = 220
+PREVIEW_W = 1200
 
 
 def checkerboard(size, cell=10):
     """Light/dark checks behind a transparent preview."""
     w, h = size
-    img = Image.new("RGB", size, (58, 60, 66))
-    px = img.load()
-    for y in range(h):
-        for x in range(w):
-            if (x // cell + y // cell) % 2:
-                px[x, y] = (84, 86, 94)
-    return img
+    odd = ((np.arange(w) // cell)[None, :] + (np.arange(h) // cell)[:, None]) % 2 == 1        # 1.57.174: was a loop
+    return Image.fromarray(np.where(odd[..., None], np.uint8((84, 86, 94)), np.uint8((58, 60, 66))), "RGB")
 
 
 def preview(img: Image.Image, height: int = PREVIEW_H) -> Image.Image:
     img = img.convert("RGBA")
     w = max(1, round(img.width * height / img.height))
+    if w > PREVIEW_W:                                 # 1.57.174: a strip of 10 000 × 10 px came out 220 000 px wide
+        w, height = PREVIEW_W, max(1, round(img.height * PREVIEW_W / img.width))
     img = img.resize((w, height), Image.LANCZOS)
     bg = checkerboard(img.size).convert("RGBA")
     bg.alpha_composite(img)

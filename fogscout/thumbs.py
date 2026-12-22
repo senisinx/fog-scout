@@ -92,6 +92,8 @@ def thumbnail(path: str, box: tuple, cache_dir: str | None = None, by_content: b
     if target and os.path.isfile(target):
         try:
             with open_picture(target) as im:
+                if im.width > max(1, box[0]) or im.height > max(1, box[1]):
+                    raise ValueError("not a thumbnail of this size")     # 1.57.174: never decoded at its size
                 pic = im.convert("RGBA")
             try:
                 os.utime(target)

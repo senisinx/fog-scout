@@ -278,7 +278,12 @@ class TimersCard:
         unhook starts every slot set to the unhook protection, a down stops the running chase (as its hotkey would)
         – each only with its check mark."""
         o = self.settings["overlay"]
-        prev = self._hook_seen if self._hook_seen and self._hook_seen[0] == d.get("gen") else None
+        # 1.57.174: another map/layout picked in the round is a new generation of the same round – its hooks were
+        # counted a second time
+        t = (self._hist or {}).get("t")
+        prev = self._hook_seen if self._hook_seen and (self._hook_seen[0] == d.get("gen") or (
+            t is not None and t == getattr(self, "_hook_seen_t", None))) else None
+        self._hook_seen_t = t
         self._game_note(self._game_changes(prev, d))                             # 1.57.135: marks for the recording
         self._hook_seen = (d.get("gen"), tuple(d.get("stages") or ()), tuple(d.get("states") or ()))
         # 1.57.123: the Endgame Collapse bar ("orange" / "grey"); kept for the unhook time once its value is known –
@@ -334,11 +339,11 @@ class TimersCard:
         o = self.settings["overlay"]
         win = self.timers_win
         self._hooks_want()
+        now = time.time()
+        self._timers_ring(now)                       # 1.57.174: first – the page clears a timer that ran out
         self._timers_page_tick()
         if win is None:
             return None
-        now = time.time()
-        self._timers_ring(now)
         on = self._timers_on()
         editing = on and self.overlay.editing
         win.set_editing(editing and not self._el_locked("timers"))
@@ -404,7 +409,7 @@ class TimersCard:
         now = timers.slots(o)
         now[slot] = names.get(self.timer_slot_vars[slot].get(), "")
         o["timer_slots"] = now
-        self._timer_board.clear()
+        self._timer_board.clear(slot)                # 1.57.174: this one only – the others ran on for the user
         self._save_soon()
         self._tick_overlay(reschedule=False)
 

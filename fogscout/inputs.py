@@ -200,14 +200,14 @@ def load(path: str) -> list:
             return []
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return []
     if not isinstance(data, dict) or data.get("format") != FILE_FORMAT or not isinstance(data.get("events"), list):
         return []
     out = []
     for e in data["events"][:MAX_EVENTS]:
         if (isinstance(e, list) and len(e) == 2 and isinstance(e[0], (int, float)) and not isinstance(e[0], bool)
-                and isinstance(e[1], int) and not isinstance(e[1], bool) and math.isfinite(e[0])
+                and isinstance(e[1], int) and not isinstance(e[1], bool)
                 and 0 <= e[0] < 1e6 and 0 <= e[1] < MAX_CODE):
             out.append((float(e[0]), int(e[1])))
     out.sort(key=lambda e: e[0])
@@ -326,6 +326,7 @@ class Reader:
         self._failed = False
         self._log = []                        # 1.39.1: (wall time, code) of every change while allowed
         self._log_lock = threading.Lock()
+        self._keep = True                     # keep(): the changes are noted for the recording
         self.dropped = 0                      # changes past MAX_EVENTS (only counted)
 
     @property
@@ -347,6 +348,14 @@ class Reader:
             self._thread.start()
         self._wake.set()
 
+    def keep(self, on: bool) -> None:
+        """1.57.174 (audit): note the changes for the recording (``take_log``) or not – switched off, what was noted
+        goes. The round's end asked for the box only, and one ticked late saved the whole round."""
+        with self._log_lock:
+            if self._keep and not on:
+                self._log = []
+            self._keep = bool(on)
+
     def stop(self) -> None:
         self._hwnd = None
         self._stop.set()
@@ -364,6 +373,8 @@ class Reader:
                 return
             self.state = st
             self.changes += 1
+            if not self._keep:
+                return
             code = encode(st)
             if self._log and self._log[-1][1] == code:
                 return                        # a change the card does not show (a stick within its step)

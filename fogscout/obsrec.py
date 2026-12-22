@@ -1013,7 +1013,7 @@ class Recorder(threading.Thread):
 
     def mark(self):
         """1.4.2: F8 – note this moment in the running recording (the clip editor jumps to it later)."""
-        self.cmds.put(("mark", None))
+        self.cmds.put(("mark", time.time()))      # 1.57.174: when it was pressed – a clip being saved delays the thread
 
     def inputs(self, events):
         """1.39.1: the input card's changes of a round as [(wall time, code)] – kept with the recording on air
@@ -1202,7 +1202,7 @@ class Recorder(threading.Thread):
             elif cmd == "scene":
                 self._scene(arg)
             elif cmd == "mark":
-                self._mark()
+                self._mark(arg)
             elif cmd == "inputs":
                 self._inputs(arg)
             elif cmd == "events":
@@ -1277,11 +1277,12 @@ class Recorder(threading.Thread):
         self._reachable = True
         return c
 
-    def _mark(self):
+    def _mark(self, wall=None):
         if self.active is None:
             self._post("marked", pos=None)
             return
-        pos = round(rec_elapsed(self.active), 1)          # 1.15: pauses do not move the marks
+        pos = rec_position(self.active, wall) if wall is not None else None
+        pos = round(rec_elapsed(self.active) if pos is None else pos, 1)      # 1.15: pauses do not move the marks
         self.active.setdefault("marks", []).append(pos)
         self._post("marked", pos=pos, n=len(self.active["marks"]))
 

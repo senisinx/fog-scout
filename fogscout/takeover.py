@@ -22,6 +22,7 @@ LAST = "settings.json"
 DIRS = ("backup", "user_maps")
 SOURCE_FILE = "takeover-source.txt"         # written by --install-tasks: the start.bat folder
 MARKER = "takeover-asked"                   # the question came once
+BROKEN = "takeover-broken-off"          # a takeover stopped with an error (broken_off): offered again
 # 1.38.57 (security review): bounds of the folder copy – far above a real installation (user_maps < 200 pictures,
 # backup/ 28 copies); what lies beyond is not copied
 MAX_FILES = 5000
@@ -80,9 +81,29 @@ def record(data_dir: str, folder) -> bool:
     return True
 
 
+def broken_off(data_dir: str) -> None:
+    """1.57.174 (audit): the copy stopped with an error – the program starts with its defaults and writes them when it
+    ends, and with settings of its own there the question never came again."""
+    from . import fsops
+    fsops.write_atomic(os.path.join(data_dir, BROKEN), b"1")
+
+
+def make_room(data_dir: str) -> None:
+    """Before the second try: the settings written since the first one aside, so the taken-over ones find their place."""
+    from . import fsops
+    own = os.path.join(data_dir, LAST)
+    if os.path.exists(os.path.join(data_dir, BROKEN)) and os.path.isfile(own):
+        aside, n = own + ".vor-uebernahme", 2
+        while os.path.lexists(aside):
+            aside, n = f"{own}.vor-uebernahme-{n}", n + 1
+        fsops.create_exclusive(own, aside)
+
+
 def pending(data_dir: str) -> str | None:
     """The start.bat folder to offer now – None once asked, when the .exe has its own settings, or none was noted."""
-    if os.path.exists(os.path.join(data_dir, MARKER)) or os.path.exists(os.path.join(data_dir, "settings.json")):
+    if os.path.exists(os.path.join(data_dir, MARKER)) or (
+            os.path.exists(os.path.join(data_dir, "settings.json"))
+            and not os.path.exists(os.path.join(data_dir, BROKEN))):
         return None
     try:
         with open(os.path.join(data_dir, SOURCE_FILE), encoding="utf-8") as fh:
@@ -112,6 +133,10 @@ def _copy_file(s: str, d: str) -> bool:
     return True
 
 
+def _raise(e: OSError):
+    raise e
+
+
 def copy(src: str, dst: str) -> list[str]:
     """Copy the files and folders worth keeping from ``src`` to ``dst`` – never over an existing file, never deleting
     anything, ``src`` only read; each file complete or not at all, settings.json last. A second run after a broken one
@@ -129,7 +154,8 @@ def copy(src: str, dst: str) -> list[str]:
         if not os.path.isdir(top) or _linked(top):
             continue
         copied = False
-        for base, dirs, files in os.walk(top):
+        for base, dirs, files in os.walk(top, onerror=_raise):     # 1.57.174: a folder that cannot be listed for a
+            # moment counted as empty, and the takeover as complete
             dirs[:] = [x for x in dirs if not _linked(os.path.join(base, x))]
             rel = os.path.relpath(base, src)
             os.makedirs(os.path.join(dst, rel), exist_ok=True)
@@ -157,7 +183,8 @@ def finish(data_dir: str) -> None:
     os.makedirs(data_dir, exist_ok=True)
     from . import fsops
     fsops.write_atomic(os.path.join(data_dir, MARKER), b"1")
-    try:
-        os.remove(os.path.join(data_dir, SOURCE_FILE))
-    except OSError:
-        pass
+    for name in (SOURCE_FILE, BROKEN):
+        try:
+            os.remove(os.path.join(data_dir, name))
+        except OSError:
+            pass

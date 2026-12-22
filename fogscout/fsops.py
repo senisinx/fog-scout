@@ -111,6 +111,17 @@ def linked_root(folder: str, levels: int = 1) -> bool:
     return False
 
 
+def with_ext(path: str, ext: str) -> str:
+    """1.57.174 (audit): ``path`` with the ending ``ext``. Appended, it is another file than the one the save dialog
+    asked about – one that exists already is not taken: "x.txt" → "x.txt.zip", there → "x.txt (2).zip"."""
+    if path.lower().endswith(ext):
+        return path
+    out, n = path + ext, 2
+    while os.path.lexists(out):
+        out, n = f"{path} ({n}){ext}", n + 1
+    return out
+
+
 def plain_dir(folder: str, levels: int = 1) -> bool:
     """Code review 1.57.68 (CR-4): make ``folder`` and say whether the program may write into it – False when it or
     one of its ``levels - 1`` parents is a link/junction (``linked_root``), before or after making it. The caches

@@ -916,7 +916,8 @@ class StatsTab:
 
         def killer_of(name):
             return resolve_killer(name, snap.aliases)
-        all_rounds = history.load(snap.hist)
+        # 1.57.174 (audit): strict – a file locked for a moment counted as empty, and that stayed until it changed
+        all_rounds = history.load(snap.hist, strict=True)
         lost_rounds = history.load_lost_rounds(snap.hist)
         farm_region = snap.farm_region
         farm_opp = snap.farm_opp                     # 1.8.73: farming partners by character
@@ -926,7 +927,7 @@ class StatsTab:
                 r.farming = True                     # 1.2.20: every round on that server region (display only)
         for r in lost_rounds:                        # lines from before 1.35 know only the label
             r.map_id = r.map_id or map_id(r.map) or ""
-        matches = official.load(snap.official)
+        matches = official.load(snap.official, strict=True)
         candidates = all_rounds + lost_rounds
         tied, other = official.link(candidates, matches, map_id)
         fixed = official.correct_maps([(candidates[i], m) for i, m in tied.items()], map_id,
@@ -1224,6 +1225,8 @@ class StatsTab:
         values = [v for v, _l, _t in bars if v is not None]
         top = max(values) if values else 0
         step = 10000 if top <= 40000 else 20000 if top <= 100000 else 50000
+        while top // step > 40:                      # 1.57.174: one damaged value drew a tick per step up to it
+            step *= 2
         hi = max(step, (int(top) // step + 1) * step) if values else 40000
         self.bp_trend.dark = bool(self.settings.get("dark_mode", True))
         self.bp_trend.draw({"bp": {
@@ -1242,6 +1245,8 @@ class StatsTab:
         values = [v for v, _l, _t in bars if v is not None]
         hi = max(1_000_000, (int(max(values)) // 1_000_000 + 1) * 1_000_000) if values else 1_000_000
         step = 1_000_000 if hi <= 6_000_000 else 2_000_000
+        while hi // step > 40:
+            step *= 2
         return {"title": _("Blutpunkte-Stand – letzter Wert {per}", per=per), "bars": bars, "kind": "line", "min": 0,
                 "max": hi, "ticks": [(v, _("{n} Mio.", n=v // 1_000_000) if v else "0")   # short: the axis is 54 px
                                      for v in range(0, hi + 1, step)],
@@ -1769,11 +1774,14 @@ class StatsTab:
         values = [v for v, _l, _t in bars if v is not None]
         lo = (int(min(values)) // 10 - 1) * 10 if values else 0      # degrees have no zero: axis around the data
         hi = (int(max(values)) // 10 + 1) * 10 if values else 100
+        step = 10
+        while (hi - lo) // step > 40:
+            step *= 2
         last = values[-1] if values else None
         self.sys_trend.dark = bool(self.settings.get("dark_mode", True))
         self.sys_trend.draw({"temp": {
             "title": _("GPU-Temperatur – Ø {per}", per=per), "bars": bars, "kind": "line", "min": lo, "max": hi,
-            "ticks": [(v, f"{v} °C") for v in range(lo, hi + 1, 10)],
+            "ticks": [(v, f"{v} °C") for v in range(lo, hi + 1, step)],
             "last": f"{last:.0f} °C" if last is not None else "",
             "empty": _("Noch keine GPU-Temperaturen in dieser Auswahl.")}})
 
@@ -2168,12 +2176,15 @@ class StatsTab:
             parts.append(_("{n} mit allen vier Punktekategorien voll", n=n_full))
         return "; ".join(parts)
 
-    def _stats_farm_why(self, r) -> str:
-        """1.38.41: the reason of one candidate, for its row."""
-        j = self._joined()
-        if any(x.t == r.t for x in j.public_custom):
+    def _stats_farm_why(self, r, custom: set | None = None, short: set | None = None) -> str:
+        """1.38.41: the reason of one candidate, for its row (1.57.174: ``custom``/``short`` = their start times, handed
+        in for a whole list – looked up anew for every row they cost a second with thousands)."""
+        if custom is None or short is None:
+            j = self._joined()
+            custom, short = {x.t for x in j.public_custom}, {x.t for x in getattr(j, "short_runs", ())}
+        if r.t in custom:
             return _("Custom Game, laut Stats-Seite öffentlich")
-        if any(x.t == r.t for x in getattr(j, "short_runs", ())):
+        if r.t in short:
             return _("kurze Serie, gleicher Gegner")
         return _("alle vier Punktekategorien voll")
 
@@ -2182,7 +2193,8 @@ class StatsTab:
         t = self.stats_farm_tree
         keep = t.selection()
         t.delete(*t.get_children())
-        off = self._joined().off
+        j = self._joined()
+        off, custom, short = j.off, {x.t for x in j.public_custom}, {x.t for x in getattr(j, "short_runs", ())}
         for r in sorted(found, key=lambda r: -r.t):
             role = killer_label(r.killer) if r.role == "killer" and r.killer else self._role_name(r.role) or "–"
             if r.custom:
@@ -2193,7 +2205,7 @@ class StatsTab:
             t.insert("", "end", iid=t.free_iid(repr(r.t)),
                      values=(time.strftime("%d.%m.%y %H:%M", time.localtime(r.t)), shown(r.map),
                                                        fmt_duration(r.seconds), role, opp or "–",
-                                                       self._stats_farm_why(r)))
+                                                       self._stats_farm_why(r, custom, short)))
         kept = [k for k in keep if t.exists(k)]
         if kept:
             t.selection_set(kept)
@@ -2406,6 +2418,8 @@ class StatsTab:
         elif farm_on and (self._queue.get("crossplay_off") or f is not None):
             self._log(_("Keine Lobby zur Runde ({why}) – sie zählt nicht als Farming.",
                         why=_("Lobby zu alt") if f is not None else _("Lobby nicht gesehen")), "Erkennung")
+        # 1.57.174: the lobby is over – "in the lobby" stayed for Discord and the YouTube pause long after the round
+        self._queue = dict(self._queue, state="idle")
         ml, self._match_load = getattr(self, "_match_load", None), None      # (match start, loading time) once
         if ml is not None and 0 <= now - ml[0] <= LOAD_TO_BANNER_S:
             self._hist["load"] = ml[1]
@@ -2558,6 +2572,8 @@ class StatsTab:
         self.bloodpoints.round_ended(t, counts=not rec.get("custom"))
         self._off_open.round_recorded()              # worth opening the stats page once DBD is closed
         self._session_end.round_recorded()
+        if getattr(self, "_session_from", None) is None:
+            self._session_from = float(rec["t"])
         self._off_remind.round_recorded()            # 1.57.130
         if self.nb.select() == str(self.tab_stats):
             self._stats_render()
@@ -2612,17 +2628,14 @@ class StatsTab:
     # ---------------------------------------------------------- own record on the map on display (overlay)
     def _map_records(self):
         """{map_id: {"kills": [...], "escaped": [...]}} of the rounds with official results (no custom games);
-        rebuilt only when rounds.jsonl or official.jsonl changed, so a detection never waits for it."""
-        key = tuple(os.path.getmtime(p) if os.path.exists(p) else 0.0
-                    for p in (self._hist_path(), self._official_path()))
-        key += (repr(sorted((self.settings.get("killer_aliases") or {}).items())),)
-        if getattr(self, "_record_key", None) != key:
-            j = self._joined()
+        rebuilt only when the joined rounds changed (1.57.174: also by the farming region or partners)."""
+        j = self._joined()
+        if getattr(self, "_record_key", None) is not j:
             pairs = [(r, j.off[id(r)]) for r in j.rounds if id(r) in j.off and history.normal(r)]
             # 1.38.28 (F2): by map and by map × own killer (survivor rounds have none: ""), in time order
             self._record_cache = (records.record_groups(pairs, lambda r: r.map_id),
                                   records.record_groups(pairs, lambda r: (r.map_id, r.killer)))
-            self._record_key = key
+            self._record_key = j
         return self._record_cache
 
     def _record_text(self, map_id, role, killer=""):
@@ -2790,7 +2803,13 @@ class StatsTab:
                 cached = self._joined_cache = ahead
             else:
                 t0 = time.perf_counter()
-                cached = self._joined_cache = (key, self.catalog, self._official_join())
+                try:
+                    cached = self._joined_cache = (key, self.catalog, self._official_join())
+                except OSError:                      # locked: what was known before, read again with the next call
+                    if cached is None:
+                        self._report_once("history", traceback.format_exc().strip().splitlines()[-1])
+                        raise
+                    return cached[2]
                 self.root.note("Statistik: Runden und Matches laden", (time.perf_counter() - t0) * 1000)   # 1.8.67
         return cached[2]
 
@@ -2886,7 +2905,8 @@ class StatsTab:
         if parts:
             lines.append(_("Richtig erkannt laut Seite: {list}", list=" · ".join(parts)))
         saved = {id(r) for r in j.rescued}
-        ends = [official.end_offset(r, j.off[id(r)]) for r in j.rounds if id(r) in j.off and id(r) not in saved]
+        ends = [official.end_offset(r, j.off[id(r)]) for r in j.rounds if id(r) in j.off and id(r) not in saved
+                and j.off[id(r)].seconds > 0]                 # 1.57.174: no length on the page – no end to compare
         if ends:
             lines.append(_("Rundenende erkannt: Median {off} gegenüber dem Ende laut Seite ({n} Runden; + = "
                            "später)", off=f"{history.median(ends):+.0f} s", n=len(ends)))
@@ -2954,17 +2974,24 @@ class StatsTab:
         self._notify(_("Offizielle Match-Daten"), text, force=True)
 
     def _official_sync(self):
-        """1.57.130: the tile "Abgleichen …" – the stats page, but never while DBD runs (hard rule)."""
+        """1.57.130: the tile "Abgleichen …" – the stats page."""
+        if not StatsTab._official_game_runs(self):
+            self._official_open(False)
+
+    def _official_game_runs(self) -> bool:
+        """The stats page never opens while DBD runs (hard rule) – 1.57.174: asked by every way to it."""
         if self.game is not None and not self.simulate:
             self._inform(_("Abgleichen"), _("Die Stats-Seite öffnet sich nie, während Dead by Daylight läuft. Nach "
                                             "dem Spiel noch einmal auf „Abgleichen …“ klicken – oder in "
                                             "Einstellungen → Match-Daten „Stats-Seite öffnen, wenn DBD beendet "
                                             "wird“ einschalten."))
-            return
-        self._official_open(False)
+            return True
+        return False
 
     def _official_open(self, after_game):
         """Open the stats page in the browser; the userscript then saves the matches (download folder)."""
+        if self._official_game_runs():
+            return
         try:
             launch.open_url(official.URL)
         except Exception as e:
@@ -2977,6 +3004,8 @@ class StatsTab:
     def _official_structure(self):
         """1.8.46: the stats page with the request for the structure of its answer (userscript from version 2):
         field names and types only – to decide which further fields are worth taking."""
+        if self._official_game_runs():
+            return
         try:
             launch.open_url(official.URL + official.STRUCTURE_HASH)
         except Exception as e:
@@ -2993,6 +3022,8 @@ class StatsTab:
     def _official_resave(self):
         """1.8.52: the stats page with the request to save its matches once more although none is new (userscript
         from version 4) – after a new install or a lost file; before, only the browser console could do that."""
+        if self._official_game_runs():
+            return
         try:
             launch.open_url(official.URL + official.RESAVE_HASH)
         except Exception as e:
@@ -3024,7 +3055,8 @@ class StatsTab:
         """1.38.27 (F1): once DBD is closed after at least one round – the session as one line: notification (sound
         as for a found lobby) and a log line. Nothing is stored; the numbers come from the rounds and their matches."""
         try:
-            got = overview.session_text(self._joined(), now)
+            since, self._session_from = getattr(self, "_session_from", None) or 0.0, None
+            got = overview.session_text(self._joined(), now, since=since)
         except Exception:
             self._report_once("Sitzungsbilanz", traceback.format_exc())
             return

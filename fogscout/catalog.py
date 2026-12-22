@@ -130,6 +130,9 @@ class Hypothesis:
     model: str = MAIN      # 1.49: the recognition model that reads this language (ocr.MODEL_FILES)
 
 
+MAX_ALIAS, MAX_ALIASES = 60, 30      # characters of an own banner text, texts per map
+
+
 class Catalog:
     def __init__(self, root: str, languages=("en", "de"), aliases=None, data_dir: str | None = None):
         """``aliases``: the user's own assignments {map_id: [banner text, ...]} (settings.json),
@@ -145,7 +148,9 @@ class Catalog:
         for mid, texts in (aliases or {}).items():
             m = self.maps.get(mid)
             if m:
-                m.aliases.extend(t for t in texts if fold_any(t) and t not in m.aliases)     # CR-006: any script
+                own = [t for t in texts if isinstance(t, str) and len(t) <= MAX_ALIAS] if isinstance(texts, list) else []
+                # CR-006: any script; 1.57.174: bounded – each one is reckoned with for every look at a banner
+                m.aliases.extend(t for t in own[:MAX_ALIASES] if fold_any(t) and t not in m.aliases)
         self._build_hypotheses()
         _remember_labels(self.maps.values())
 

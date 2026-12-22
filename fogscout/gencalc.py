@@ -105,6 +105,9 @@ class Scenario:
     walk: float = 0.0                 # s between two Generators (five Generators)
     stacks: float = 1.0               # share of a Survivor perk's Tokens/stacks that count (at least one)
 
+    def __post_init__(self):
+        self.great = max(0.0, min(self.great, 1.0 - self.miss))    # 1.57.174: 100 % Great and 20 % missed were both
+
 
 @dataclass
 class Result:
@@ -178,13 +181,15 @@ def slowdowns(data: Data, killer: Killer) -> list:
     return [v for _name, v in slowdown_parts(data, killer)]
 
 
-def requirement(data: Data, team, first: bool = True) -> tuple:
+def requirement(data: Data, team, first: bool = True, everyone=None) -> tuple:
     """(Charges this Generator needs, notes). ``first``: the one-time reductions (Specialist, Fast Track, Brand New
     Part) are spent on this Generator."""
     need, notes = float(data.mech["charges"]), []
     perks = [e for s in team for e in _known(data, s.perks, data.survivor)]
-    if any(e["kind"] == "requirement_all" for e in perks):
-        e = next(e for e in perks if e["kind"] == "requirement_all")
+    # 1.57.174: ``everyone`` = the whole team – what holds for every Generator holds for those of the others as well
+    e = next((e for s in everyone or team for e in _known(data, s.perks, data.survivor)
+              if e["kind"] == "requirement_all"), None)
+    if e is not None:
         need -= e["value"]
         notes.append(f"{e['name']}: −{e['value']:g}")
     if first:
@@ -397,23 +402,25 @@ def check_values(data: Data, team, killer: Killer | None = None, scen: Scenario 
 
 
 def one_generator(data: Data, team, killer: Killer | None = None, scen: Scenario | None = None,
-                  first: bool = True, buff_s: float = 0.0) -> Result:
+                  first: bool = True, buff_s: float = 0.0, tool: list | None = None, everyone=None) -> Result:
     """One Generator repaired by everyone in ``team`` together; the Killer kicks ``scen.kicks`` times when it reaches
-    ``scen.kick_at``. ``buff_s``: seconds of Friendly Competition left from the Generator before."""
+    ``scen.kick_at``. ``buff_s``: seconds of Friendly Competition left from the Generator before; ``tool``: the Charges
+    left in each toolbox (used up in place); ``everyone``: the whole team, when only a part of it repairs here."""
     killer = killer or Killer()
     scen = scen or Scenario()
     team = [s for s in team if isinstance(s, Survivor)][:MAX_SURVIVORS]
     if not team:
         return Result(None, [])
     m = data.mech
-    need, notes = requirement(data, team, first)
+    need, notes = requirement(data, team, first, everyone)
     fx = _killer_effects(data, killer)
     steadfast = max((e["regression"] for s in team for e in _known(data, s.perks, data.survivor)
                      if e["kind"] == "team" and e.get("regression")), default=0.0)     # 1.55.2: from perkdata.json
     hyper = _hyper(data, team, scen.great)
     great_c = m["great_bonus"] * need
     checks = skill_checks(data, team, killer, scen.great)
-    tool = [tool_charges(data, s) for s in team]
+    if tool is None:
+        tool = [tool_charges(data, s) for s in team]
     quiet = [any(a.get("no_checks") for a in item_addons(data, s)) for s in team]     # Instructions: no checks
 
     memo = {}
@@ -515,6 +522,7 @@ def one_generator(data: Data, team, killer: Killer | None = None, scen: Scenario
         dt, what, which = min(ahead)
         t += dt
         if what == "done":
+            tool[:] = [max(0.0, c - d * dt) for c, d in zip(tool, drain)]
             break
         prog = scen.kick_at * need if what == "kick" else max(0.0, prog + gain * dt)
         for i, d in enumerate(drain):
@@ -541,9 +549,11 @@ def five_together(data: Data, team, killer: Killer | None = None, scen: Scenario
     Competition carries over from one Generator to the next)."""
     scen = scen or Scenario()
     total, buff = 0.0, 0.0
+    team = [s for s in team if isinstance(s, Survivor)][:MAX_SURVIVORS]
+    tool = [tool_charges(data, s) for s in team]      # 1.57.174: used up once – every Generator began with a full one
     fc = next((e for s in team for e in _known(data, s.perks, data.survivor) if e["kind"] == "team_timed"), None)
     for g in range(gens):
-        r = one_generator(data, team, killer, scen, first=(g == 0), buff_s=buff)
+        r = one_generator(data, team, killer, scen, first=(g == 0), buff_s=buff, tool=tool)
         if r.seconds is None:
             return None
         total += r.seconds + (scen.walk if g < gens - 1 else 0.0)
@@ -560,10 +570,11 @@ def five_split(data: Data, team, killer: Killer | None = None, scen: Scenario | 
         return None
     free = [0.0] * len(team)
     firsts = [True] * len(team)
+    tools = [[tool_charges(data, s)] for s in team]
     finish = 0.0
     for _g in range(gens):
         i = min(range(len(team)), key=lambda j: free[j])
-        r = one_generator(data, [team[i]], killer, scen, first=firsts[i])
+        r = one_generator(data, [team[i]], killer, scen, first=firsts[i], tool=tools[i], everyone=team)
         if r.seconds is None:
             return None
         firsts[i] = False
@@ -935,7 +946,7 @@ def suggest(data: Data, area_id: str, team, killer: Killer | None = None, scen: 
     killer_area = data.areas[area_id]["side"] == "K"
     free, seen = [], set()
     for i, s in enumerate(team):                          # equal builds: the perk is tried on the first only
-        build = (tuple(s.perks), s.toolbox, s.part, s.medkit, tuple(s.addons), s.item)
+        build = (tuple(s.perks), s.toolbox, s.part, s.medkit, tuple(s.addons), s.item, s.stacks)
         if len(s.perks) < slots and build not in seen:
             seen.add(build)
             free.append(i)

@@ -417,6 +417,7 @@ class HudWindow:
                                       self.opacity * self.fade)
             if err:
                 self.last_error = err
+                self._pos = None                      # 1.57.174: not on the screen – the next tick tries again
         flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE
         if not self._shown:
             _u.ShowWindow(self._hwnd, SW_SHOWNOACTIVATE)
@@ -673,6 +674,7 @@ class PictureOverlay:
         self._gen += 1
         self._bases.clear()
         self._sizes.clear()
+        self._pushed_key = None     # 1.57.174 (audit): a floor of the same size has the same key – it was never shown
 
     def _view_frames(self):
         if self._view is None:

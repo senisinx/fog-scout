@@ -317,6 +317,8 @@ class Presence(threading.Thread):
                 self._disconnect(clear=True)
                 return
             if cmd == "config":
+                if arg[1] != self.client_id:         # 1.57.174: the id counts at the handshake – the old one stayed
+                    self._disconnect(clear=True)
                 self.on, self.client_id, self.show_killer, self.show_lobby = arg
                 self._retry_at = 0.0
                 if self.client_id != self._bad_id:

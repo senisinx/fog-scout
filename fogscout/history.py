@@ -495,9 +495,12 @@ def course(start: float, items, limit: int) -> list | None:
     return out[:limit] or None
 
 
+MAX_BALANCE = 100_000_000        # the game's own cap: 5 million
+
+
 def _balance(v) -> int | None:
     """1.13: the stored bloodpoint balance – a whole number ≥ 0, else None."""
-    return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else None
+    return v if isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= MAX_BALANCE else None
 
 
 _LINES = jsonlcache.LineCache(_round_line)   # 1.11.10: a new round parses one line, not the whole file

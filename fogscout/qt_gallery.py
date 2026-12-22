@@ -321,9 +321,9 @@ class ClipGallery(ShotGallery):
         from .qt_library import ThumbLoader
         # 1.57.97 (user: "die Vorschaubilder sind sehr unscharf"): made as large as a tile gets (two per row: just
         # under twice the least width), not in the size of the editor's library rows
-        self._video = ThumbLoader(cache_dir, ffmpeg, self._ratio, size=VIDEO_THUMB)
-        self.pix_kept = VIDEO_PIX_KEPT
         self._busy = busy or (lambda: False)
+        self._video = ThumbLoader(cache_dir, ffmpeg, self._ratio, size=VIDEO_THUMB, busy=self._busy)
+        self.pix_kept = VIDEO_PIX_KEPT
         self._retry = QTimer(self)
         self._retry.setSingleShot(True)
         self._retry.setInterval(self.RETRY_MS)

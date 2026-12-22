@@ -191,6 +191,10 @@ class PaletteMixin:
             else:
                 self._show_round(e.arg)
         else:
+            if e.action == "record":                  # 1.57.174: what the line says – a round started meanwhile, and
+                rec = getattr(self, "recorder", None)                        # "Aufnahme starten" stopped its recording
+                if (rec is not None and bool(rec.recording)) != (e.title == _("Aufnahme stoppen")):
+                    return
             {"scan": self.scan_now, "rotate": self.rotate_map, "toggle": self.toggle_overlay,
              "power": self.toggle_overlay_master, "reject": self.reject_detection, "confirm": self._confirm_unsure,
              "layout": self.next_variant, "floor": self.next_floor, "choose": lambda: q.show_page("maps"),
@@ -481,7 +485,10 @@ class PaletteMixin:
         if var is None:
             return
         m = askclaude.METER
-        month = float((self.settings.get("claude_spent") or {}).get(time.strftime("%Y-%m"), 0.0) or 0.0)
+        try:
+            month = float((self.settings.get("claude_spent") or {}).get(time.strftime("%Y-%m"), 0.0) or 0.0)
+        except (TypeError, ValueError, AttributeError):      # 1.57.174: damaged – the program did not start
+            month = 0.0
         var.set(_("Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat "
                   "{month}. Abgerechnet wird in der Anthropic Console.", session=usd(m.usd), n=m.requests,
                   month=usd(month)))

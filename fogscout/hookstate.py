@@ -573,7 +573,8 @@ def endgame_box(width: int, height: int) -> tuple:
     vw = min(width, height * 16 / 9)
     vx = (width - vw) / 2
     x0, x1 = int(vx + EG_TIP[0] * vw) - 2, int(vx + EG_LINE[1] * vw) + 2
-    y0, y1 = int(EG_ABOVE[0] * height) - 2, int(EG_TIP_Y[1] * height) + 4
+    y0, y1 = int(EG_ABOVE[0] * height) - 2, \
+        max(int(EG_TIP_Y[1] * height) + 4, int(round(EG_BELOW[1] * height)))      # 1.57.174: 2160p was 1 px short
     return max(0, x0), max(0, y0), min(width, x1) - max(0, x0), min(height, y1) - max(0, y0)
 
 

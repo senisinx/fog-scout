@@ -18,6 +18,7 @@ Pure: numpy/cv2 and a ``Recognizer``; nothing is saved or sent.
 """
 from __future__ import annotations
 
+import functools
 import os
 import re
 from dataclasses import dataclass, field
@@ -338,12 +339,19 @@ def icon_category(part, row, temps=None):
 _RING_T = np.deg2rad(np.arange(360))
 
 
-def _ring_points(cx, cy, h, scale=1.0):
-    """Points of the ring's ellipse for t = 0..359° (the parametric angle, as cv2.ellipse2Poly)."""
+@functools.lru_cache(maxsize=256)
+def _ring_shape(h, scale):
+    """The ring's ellipse around 0/0 (1.57.174: kept – up to 377 times the same sines for one row and look)."""
     a, b = RING_AXES[0] * h / 2 * scale, RING_AXES[1] * h / 2 * scale
     x, y = a * np.cos(_RING_T), b * np.sin(_RING_T)
     c, s = np.cos(np.deg2rad(RING_ANGLE)), np.sin(np.deg2rad(RING_ANGLE))
-    return cx + x * c - y * s, cy + x * s + y * c
+    return x * c, y * s, x * s, y * c
+
+
+def _ring_points(cx, cy, h, scale=1.0):
+    """Points of the ring's ellipse for t = 0..359° (the parametric angle, as cv2.ellipse2Poly)."""
+    xc, ys, xs, yc = _ring_shape(h, scale)
+    return cx + xc - ys, cy + xs + yc
 
 
 def _at(m, xs, ys):

@@ -739,6 +739,8 @@ class CalcTab:
         if free is None or any(v.get() == tip.name for v in places):
             return
         free.set(tip.name)
+        if side == "K":                    # 1.57.174: with the count the proposal was reckoned with
+            self.calc_kill[places.index(free)][1].set(str(self._calc_count_default(tip.name)))
         self._calc_changed()
 
     def _calc_same_for_all(self):

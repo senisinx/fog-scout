@@ -123,7 +123,7 @@ class ChartsCard:
             elif cid == "score":
                 out.append(charts.score_chart(getattr(self, "_score_now", None) or {}, self._charts_role()))
             elif cid == "time":
-                out.append(charts.time_chart(now - hist["t"] if hist.get("t") else None, past.get("_avg")))
+                out.append(charts.time_chart(int(now - hist["t"]) if hist.get("t") else None, past.get("_avg")))
             elif cid == "bp":
                 out.append(charts.bp_chart(self.bloodpoints.balance))
             elif cid in charts.SYSTEM:

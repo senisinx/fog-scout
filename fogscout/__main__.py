@@ -431,9 +431,23 @@ def offer_takeover(data: str, ask=None) -> list:
     if not (ask or _ask_yes_no)(text):
         takeover.finish(data)                    # "No": never asked again
         return []
-    copied = takeover.copy(folder, data)         # 1.33.1 (audit H-1): an OSError leaves the note – asked again
+    try:
+        takeover.make_room(data)
+        copied = takeover.copy(folder, data)     # 1.33.1 (audit H-1): an OSError leaves the note – asked again
+    except OSError:
+        takeover.broken_off(data)
+        raise
     takeover.finish(data)
     return copied
+
+
+def _autostart_as_taken(data: str) -> bool:
+    """1.57.174 (audit): the installer made the logon task before the settings were taken over – switched off there, it
+    is removed again. True when it was."""
+    from . import autostart
+    if _autostart_wanted(data) or not autostart.task_exists(autostart.TASK_AUTO):
+        return False
+    return bool(autostart.set_autostart(ROOT, False)[0])
 
 
 def _ask_yes_no(text: str) -> bool:
@@ -492,6 +506,7 @@ def main():
             _message(_("Übernahme fehlgeschlagen: {error}", error=e), error=True)
         if taken:
             i18n.init_from_settings(os.path.join(data, "settings.json"))     # the taken-over language
+            _autostart_as_taken(data)
     _setup_logging(data)
     if _mutex_foreign:
         logging.getLogger("fogscout").warning(

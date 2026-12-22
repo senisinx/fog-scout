@@ -676,8 +676,7 @@ class SettingsTab:
             self._qt_file("save", _("Alles sichern"), f"fogscout-sicherung-{stamp}.zip", self._archive_all,
                           pattern="ZIP (*.zip)")
             return
-        if not path.lower().endswith(".zip"):
-            path += ".zip"
+        path = fsops.with_ext(path, ".zip")
         data = dict(self.settings.data)
 
         def run():
@@ -1567,6 +1566,9 @@ class SettingsTab:
         switched off (only as administrator, no prompt), then read the autostart state for the settings tab.
         1.32: the packaged program the same way – its tasks start the .exe (autostart.app_root/frozen_exe); the
         installer creates them first (--install-tasks), this only renews them."""
+        if self.simulate:                 # 1.57.174 (audit): tools/bench*.py and screenshots.py start the program in a
+            self._read_autostart()        # throw-away folder – as administrator the real tasks pointed there after
+            return
         if IS_WIN and is_admin():
             try:
                 res = autostart.ensure(self.root_dir, self.settings.get("setup_version"),
@@ -1647,6 +1649,11 @@ class SettingsTab:
         from . import update
         if getattr(self, "_release_busy", False):  # 1.33.1 (audit M-1): a download is running – no second look now
             return
+        if getattr(self, "_upd_checking", False):  # 1.57.174: one look at a time (the palette, the look after the start)
+            return
+        if quiet and not self.settings.get("auto_update", True):     # switched off since the start
+            return
+        self._upd_checking = True
         self.upd_btn.state(["disabled"])
         self.upd_apply_btn.pack_forget()
         self.upd_status.set(_("Suche nach Updates …"))
@@ -1664,6 +1671,7 @@ class SettingsTab:
         threading.Thread(target=work, daemon=True, name="update-check").start()
 
     def _update_checked(self, state, msg, can_apply, release=None, quiet=False):
+        self._upd_checking = False
         self.upd_btn.state(["!disabled"])
         self.upd_status.set(msg)
         self._release = release

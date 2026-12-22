@@ -5,6 +5,7 @@ matches from the files – comes from App._joined(), which is cached by file tim
 """
 from __future__ import annotations
 
+import datetime
 import time
 from collections import namedtuple
 from dataclasses import dataclass, field
@@ -597,7 +598,7 @@ def week(app, now: float) -> tuple[list, str]:
     return tiles, _("Montag bis jetzt gegenüber der Vorwoche (Mo–So); Custom und Farming zählen nicht.")
 
 
-def session_text(j, now: float, gap: float = records.SESSION_GAP) -> tuple[str, str] | None:
+def session_text(j, now: float, gap: float = records.SESSION_GAP, since: float = 0.0) -> tuple[str, str] | None:
     """1.38.27 (project review F1): the session that just ended – rounds within ``gap`` of each other, the last of
     them ending before ``now`` – as (title, one line): rounds, play time, Ø kills / escaped / bloodpoints where
     the official data has them. None without a normal round. Pure."""
@@ -606,6 +607,8 @@ def session_text(j, now: float, gap: float = records.SESSION_GAP) -> tuple[str, 
     if not ss:
         return None
     start, end, n = ss[-1]
+    if end < since:                 # 1.57.174: today only custom games or farming – that session was another day's
+        return None
     part = _week_part(j, start, end + 1)
     bits = [_("{n} Runden", n=n) if n != 1 else _("1 Runde"), fmt_duration(max(0.0, end - start))]
     if part["kills"] is not None:
@@ -748,11 +751,12 @@ def days(app, now: float) -> dict:
     panel (trendchart format, drawn by qt_views.Chart) – {} while none of those days has a round."""
     j = app._joined()
     start = history.period_start("day", now)
-    first = start - (DAYS - 1) * 86400
+    day0 = datetime.date.fromtimestamp(start) - datetime.timedelta(days=DAYS - 1)
+    first = time.mktime(day0.timetuple())
     counts = [[0, 0, 0] for _i in range(DAYS)]               # all, killer, survivor
     for r in j.rounds:
         if r.t >= first:
-            i = min(DAYS - 1, int((r.t - first) // 86400))   # a DST change day is 23/25 h: the last bucket holds
+            i = max(0, min(DAYS - 1, (datetime.date.fromtimestamp(r.t) - day0).days))   # 1.57.174: by date (DST)
             counts[i][0] += 1
             counts[i][1] += r.role == "killer"
             counts[i][2] += r.role == "survivor"
@@ -760,7 +764,7 @@ def days(app, now: float) -> dict:
         return {}
     bars = []
     for i, (n, k, s) in enumerate(counts):
-        t = time.localtime(first + i * 86400 + 43200)        # noon: the right date on a DST change day
+        t = (day0 + datetime.timedelta(days=i)).timetuple()
         when = _(WEEKDAYS[t.tm_wday])[:2] + time.strftime(" %d.%m.", t)
         bars.append((n or None, time.strftime("%d.", t),
                      _("{when}: {n} Runden ({k} Killer, {s} Survivor)", when=when, n=n, k=k, s=s) if n else ""))

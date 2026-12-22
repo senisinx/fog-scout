@@ -2596,7 +2596,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         if part is None:
             return
         path, info, ffmpeg, finder = self._src_path(part), self._src_info(part), self.ffmpeg, self._finder
-        existing = [list(b) for b in self.preview.boxes]
+        existing = [list(b) for b in self.preview.boxes if clipedit.box_active(b, src_t)]    # 1.57.174: at this moment
         emit, cancel = self.bridge.textfind.emit, self._cancel
         self._text_busy = True
         self.preview.set_suggest([])

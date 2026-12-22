@@ -731,7 +731,7 @@ class RecordingsTab:
     def _rec_on_display(self) -> bool:
         """The recordings page is open in a window that can be seen."""
         q = getattr(self, "qt", None)
-        return self.nb.select() == str(self.tab_recordings) and             (q is None or (q.isVisible() and not q.isMinimized()))
+        return self.nb.select() == str(self.tab_recordings) and not getattr(self, "_qt_overview", False) and             (q is None or (q.isVisible() and not q.isMinimized()))
 
     def _rec_stale(self):
         """1.57.111: "Farming ausblenden" was switched (its box is on this page, too): on display it follows at once,
@@ -1594,7 +1594,7 @@ class RecordingsTab:
             return
         win = self._clip_window(src, path, compact=True,
                                 parent=host, on_expand=lambda s, e, p: self._clip_edit(at=(s, e, p)), info=info,
-                                autoplay=self._clips_as_tiles() and not self._hist,   # never beside a running round
+                                autoplay=self._clips_as_tiles() and not self._hist and self._rec_on_display(),   # never beside a running round
                                 player_only=self._clips_as_tiles(), on_step=lambda d: self._tile_step("clip", d),
                                 on_close=lambda: self._tile_close("clip"))
         model, how = self._clip_preview_place()
@@ -2089,11 +2089,15 @@ class RecordingsTab:
             for w in self._editors():
                 w._closing_asked = False                 # 1.57.173: running on – closing an editor asks again
             return
-        self._secure_force = True
         DEFERRED.discard(self)
         then, self._secure_then = self._secure_then, None
-        if then is not None:
+        if then is None:
+            return
+        self._secure_force = True
+        try:
             then()
+        finally:                                          # 1.57.174 (audit): this once – the update that did not start
+            self._secure_force = bool(self._quitting)     # left it on, and the next quit saved nothing and asked nothing
 
     def _hasher_tick(self):
         """1.18.1: the full hash of a recording waits while a round is played (no disk load next to OBS)."""
@@ -2327,7 +2331,7 @@ class RecordingsTab:
         tiles = self._recs_as_tiles()
         win = self._clip_window(r, path, compact=True, parent=host,
                                 on_expand=lambda s, e, p: self._rec_clip(at=(s, e, p)), info=info,
-                                autoplay=tiles and not self._hist, player_only=tiles,
+                                autoplay=tiles and not self._hist and self._rec_on_display(), player_only=tiles,
                                 on_step=lambda d: self._tile_step("rec", d), on_close=lambda: self._tile_close("rec"))
         host.set_content(win)
         model.pack(**how)

@@ -62,8 +62,25 @@ class OverlayPlacement:
                       else _("DBD-Fenster wieder gross genug – Overlay wieder an."), "Overlay")
         return small
 
+    def _test_ended(self):
+        """"Overlay testen" is over: its map goes, as if none had been shown."""
+        if not getattr(self, "_pos_forced", False):
+            return
+        self._pos_forced = False
+        if getattr(self, "_test_map", False):
+            self._unload_test_map()
+        self._log(_("Test beendet."), "Overlay")
+
     def _overlay_all_off(self):
         o = self.settings["overlay"]
+        # 1.57.174 (audit): what the cards do each tick beside drawing – with the overlay off the test map stayed
+        # "on display", the round's result was not read, and music and Spotify were asked for after DBD had closed
+        self._forced = False
+        self._test_ended()
+        if hasattr(self, "test_btn") and self.test_btn.cget("text") != _("Overlay testen"):
+            self.test_btn.configure(text=_("Overlay testen"))
+        self._hooks_want()
+        self.media.active = self.spotify.active = False
         self._tell_worker_map()
         gx, gy, gw, gh = self._game_rect()
         self._hud_place(gx, gy, gw, gh, show=False)        # hides the values, still feeds the round's record
@@ -136,11 +153,8 @@ class OverlayPlacement:
         self._forced = forced                               # the cards show too, with sample values (1.2.8)
         if forced:
             self._pos_forced = True
-        elif getattr(self, "_pos_forced", False):
-            self._pos_forced = False
-            if getattr(self, "_test_map", False):
-                self._unload_test_map()
-            self._log(_("Test beendet."), "Overlay")
+        else:
+            self._test_ended()
         if (time.time() >= getattr(self, "_force_until", 0) and hasattr(self, "test_btn")
                 and self.test_btn.cget("text") != _("Overlay testen")):
             self.test_btn.configure(text=_("Overlay testen"))
