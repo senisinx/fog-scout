@@ -7007,4 +7007,26 @@ T = {
         '已完成 {done}/{total} 步',
     'Alle Schritte erledigt.':
         '所有步骤已完成。',
+    'Unter dem Namen der neuen Datei steht eine Verknüpfung.':
+        '新文件的名称处已有一个链接。',
+    'die Datei ist nicht mehr die, die eingereiht wurde':
+        '该文件已不是加入队列时的那个文件',
+    'die Datei liegt nicht im Aufnahmeordner':
+        '该文件不在录像文件夹中',
+    'OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war schon zu Ende':
+        'OBS 现在正在录制其他内容 – 未做更改，本程序的录制已经结束',
+    'Der Verlauf ist gerade gesperrt – nicht (vollständig) gelöscht. Später noch einmal versuchen.':
+        '历史记录当前被占用 – 未（完全）删除。请稍后再试。',
+    'Die Kopie in {folder}/ konnte nicht angelegt werden.':
+        '无法在 {folder}/ 中创建副本。',
+    'Die Einstellungen konnten nicht gespeichert werden – nichts geändert.':
+        '无法保存设置 – 未做任何更改。',
+    'Der Aufnahme-Index ist gerade gesperrt – {file} wird eingetragen, sobald es geht.':
+        '录像索引当前被锁定 – {file} 会尽快登记。',
+    'Mehr als {n} Untertitel gehen nicht.':
+        '最多只能有 {n} 条字幕。',
+    'Der gelesene Text ist zu lang.':
+        '读取的文本太长。',
+    'Diese Map hat schon {n} eigene Zuordnungen.':
+        '此地图已有 {n} 个自定义对应。',
 }

@@ -7007,4 +7007,26 @@ T = {
         'Сделано шагов: {done} из {total}',
     'Alle Schritte erledigt.':
         'Все шаги сделаны.',
+    'Unter dem Namen der neuen Datei steht eine Verknüpfung.':
+        'Под именем нового файла находится ссылка.',
+    'die Datei ist nicht mehr die, die eingereiht wurde':
+        'это уже не тот файл, который был поставлен в очередь',
+    'die Datei liegt nicht im Aufnahmeordner':
+        'файл не находится в папке записей',
+    'OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war schon zu Ende':
+        'OBS уже записывает что-то другое – не тронуто, собственная запись уже закончилась',
+    'Der Verlauf ist gerade gesperrt – nicht (vollständig) gelöscht. Später noch einmal versuchen.':
+        'История сейчас заблокирована – не удалена (полностью). Попробуйте позже.',
+    'Die Kopie in {folder}/ konnte nicht angelegt werden.':
+        'Не удалось создать копию в {folder}/.',
+    'Die Einstellungen konnten nicht gespeichert werden – nichts geändert.':
+        'Не удалось сохранить настройки – ничего не изменено.',
+    'Der Aufnahme-Index ist gerade gesperrt – {file} wird eingetragen, sobald es geht.':
+        'Индекс записей сейчас заблокирован – {file} будет добавлен, как только это станет возможно.',
+    'Mehr als {n} Untertitel gehen nicht.':
+        'Больше {n} субтитров нельзя.',
+    'Der gelesene Text ist zu lang.':
+        'Прочитанный текст слишком длинный.',
+    'Diese Map hat schon {n} eigene Zuordnungen.':
+        'У этой карты уже {n} собственных привязок.',
 }

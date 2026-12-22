@@ -230,19 +230,19 @@ def test_the_worker_posts_every_reading_of_the_lobby_with_our_windows_blacked_ou
     frame = np.full((H, W, 3), 60, np.uint8)
     grab = lambda box: frame[box[1]:box[1] + box[3], box[0]:box[0] + box[2]]   # noqa: E731
     watcher = _Watcher("5 000 000")
-    w._bp_look(grab, W, H, 1000.0, (0, 0), False, watcher)
+    w._bp_look(grab, W, H, 1000.0, (0, 0), lambda: False, watcher)
     assert w.posted == [("bloodpoints", {"value": 5000000, "text": "5 000 000", "t": 1000.0})]
     assert "„5 000 000“" in w.bp_info and "5 000 000" in w.bp_info
     x, y, bw, bh = currency_box(W, H)
     w.hud_rect = (x + 20, 10, 100, 40)                      # our system values sit in the strip (screen pixels)
-    w._bp_look(grab, W, H, 1001.0, (0, 0), True, watcher)
+    w._bp_look(grab, W, H, 1001.0, (0, 0), lambda: True, watcher)
     img = watcher.images[-1]
     assert int(img[10:50, 20:120].max()) == 0 and int(img[60:, :].min()) == 60   # blacked out before reading
     assert int(frame[10:50, x + 20:x + 120].max()) == 0     # in place, like the other looks (no copy)
     watcher.text = ""
-    w._bp_look(grab, W, H, 1002.0, (0, 0), False, watcher)
+    w._bp_look(grab, W, H, 1002.0, (0, 0), lambda: False, watcher)
     assert len(w.posted) == 2 and w.bp_info.endswith("→ –")  # nothing readable: no event, diagnosis says so
-    w._bp_look(lambda box: None, W, H, 1003.0, (0, 0), False, watcher)
+    w._bp_look(lambda box: None, W, H, 1003.0, (0, 0), lambda: False, watcher)
     assert len(watcher.images) == 3                        # covered by another window: no look at all
 
 
@@ -302,18 +302,18 @@ def test_the_counter_is_read_seldom_once_the_looks_agree_and_at_once_after_a_rou
     for t in range(100, 120):                                 # one lobby look a second for 20 s
         if w._bp_due(float(t)):
             looked.append(t)
-            w._bp_look(grab, W, H, float(t), (0, 0), False, watcher)
+            w._bp_look(grab, W, H, float(t), (0, 0), lambda: False, watcher)
     assert looked[:2] == [100, 101] and all(b - a == worker.BP_STEADY_S for a, b in zip(looked[1:], looked[2:]))
     watcher.text = "5 100 000"                                # spent / earned: read every look until it agrees
     assert looked[-1] == 116 and w._bp_due(120.0) is False and w._bp_due(121.0)
-    w._bp_look(grab, W, H, 121.0, (0, 0), False, watcher)
+    w._bp_look(grab, W, H, 121.0, (0, 0), lambda: False, watcher)
     assert w._bp_due(122.0)
-    w._bp_look(grab, W, H, 122.0, (0, 0), False, watcher)
+    w._bp_look(grab, W, H, 122.0, (0, 0), lambda: False, watcher)
     assert not w._bp_due(123.0)
     w.watch_gen = (1, "auto")                                 # a map came: the reading after the round is at once
     assert w._bp_due(128.0) and w._bp_due(128.5)
     watcher.text = ""                                         # nothing readable: every look
-    w._bp_look(grab, W, H, 129.0, (0, 0), False, watcher)
+    w._bp_look(grab, W, H, 129.0, (0, 0), lambda: False, watcher)
     assert w._bp_due(129.5)
     assert [v["value"] for k, v in w.posted][-2:] == [5100000, 5100000]
 

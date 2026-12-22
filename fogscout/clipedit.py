@@ -369,6 +369,17 @@ def frames_from(path: str, t: float, n: int, height: int = PREVIEW_H, info: Info
             pass
 
 
+# 1.57.174 (audit): all strips together – a montage of 50 recordings started 49 strips with 4–12 ffmpeg each at once,
+# and as many decoding the sound; one after the other they are as fast, and OBS keeps the drive
+_STRIP_SLOTS = threading.BoundedSemaphore(THUMB_WORKERS)
+_WAVE_SLOTS = threading.BoundedSemaphore(2)
+
+
+def _strip_frame(stop, *args):
+    with _STRIP_SLOTS:                   # closed while it waited: no ffmpeg any more (it held the recording open)
+        return None if stop() else frame_at(*args)
+
+
 def thumb_strip(path: str, times: list, height: int = THUMB_H, info: Info | None = None, ffmpeg: str | None = None,
                 stop=lambda: False, workers: int = THUMB_WORKERS):
     """The pictures of the strip for ``times``, yielded as (index, image) in the order they finish. 1.8.3 (user:
@@ -383,7 +394,7 @@ def thumb_strip(path: str, times: list, height: int = THUMB_H, info: Info | None
     if not ffmpeg or not info.ok or len(times) < 2 or stop():
         return
     with ThreadPoolExecutor(max(1, int(workers)), thread_name_prefix="clip-thumb") as ex:
-        jobs = {ex.submit(frame_at, path, t, height, info, ffmpeg, True): i for i, t in enumerate(times)}
+        jobs = {ex.submit(_strip_frame, stop, path, t, height, info, ffmpeg, True): i for i, t in enumerate(times)}
         for fut in as_completed(jobs):
             if stop():
                 for other in jobs:
@@ -434,7 +445,12 @@ def _key_run(path: str, start: float, seconds: float | None, w: int, h: int, ffm
                     times.put(float(m.group(1)))
         except (OSError, ValueError):
             pass
-        times.put(None)
+        finally:                                 # closed here only: closed by the other thread while this one read it,
+            try:                                 # Python itself crashed (access violation, CI and reproduced)
+                proc.stderr.close()
+            except OSError:
+                pass
+            times.put(None)
     threading.Thread(target=read_times, name="clip-keys-time", daemon=True).start()
     need = w * h * 3
     try:
@@ -460,11 +476,10 @@ def _key_run(path: str, start: float, seconds: float | None, w: int, h: int, ffm
             proc.kill()
         except OSError:
             pass
-        for pipe in (proc.stdout, proc.stderr):
-            try:
-                pipe.close()
-            except OSError:
-                pass
+        try:
+            proc.stdout.close()                  # stderr: its own thread, at the end the kill brings
+        except OSError:
+            pass
         try:
             proc.wait(timeout=5)
         except (OSError, subprocess.TimeoutExpired):
@@ -705,7 +720,8 @@ def waveform(path: str, duration: float, ffmpeg: str | None = None, per_s: int =
                          and all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in d))
     if got is not None:
         return [float(v) for v in got]
-    bins = _waveform(path, ffmpeg, per_s, timeout, cancel)
+    with _WAVE_SLOTS:
+        bins = [] if cancel is not None and cancel.is_set() else _waveform(path, ffmpeg, per_s, timeout, cancel)
     if bins and not (cancel is not None and cancel.is_set()):
         _analysis_write(cache_dir, file, bins)
     return bins
@@ -779,18 +795,20 @@ def mark_spans(marks, clip_s: float, duration: float = 0.0) -> list:
 
 
 def cut_marks(path: str, spans, cdir: str, ffmpeg: str | None = None, run=None, cancel=None,
-              progress=None) -> list:
+              progress=None, taken=None) -> list:
     """One copy-mode ``cut`` per span of ``path`` into ``cdir``, named ``clip_name`` + ".mp4" – a span whose clip
     is there already (or being written) is skipped, so a second run makes only what is missing. ``cancel`` (a
     threading.Event) stops before the next cut; ``progress(done, total)`` after each span. Returns
-    [(out, start, end, state, error)] with state "made" / "there" / "failed" (spans not reached are left out)."""
+    [(out, start, end, state, error)] with state "made" / "there" / "failed" (spans not reached are left out).
+    ``taken()``: files other exports will write (1.57.174: waiting in the queue, they do not exist yet)."""
     done = []
     spans = list(spans)
     for i, (start, end) in enumerate(spans):
         if cancel is not None and cancel.is_set():
             break
         out = os.path.join(cdir, clip_name(path, start, end) + ".mp4")
-        if os.path.exists(out) or os.path.exists(out + PART_EXT):
+        busy = {os.path.normcase(os.path.abspath(p)) for p in (taken() if taken is not None else ())}
+        if os.path.exists(out) or os.path.exists(out + PART_EXT) or os.path.normcase(os.path.abspath(out)) in busy:
             done.append((out, start, end, "there", ""))
         else:
             ok, err = cut(path, start, end, out, "copy", ffmpeg=ffmpeg, run=run)
@@ -861,8 +879,13 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
         return False, "Ende vor Anfang"
     # CR-012 (code review): only the boxes that hide something in this stretch – one that ended before it made a
     # copy cut re-encode and flashed for a frame at its start (enable between 0 and 0)
-    censor = boxes_in(list(censor or ()), start, end)
-    if mode == "copy" and (censor or not copyable(path)):
+    boxes = list(censor or ())
+    censor = boxes_in(boxes, start, end)
+    # 1.57.174 (audit): a copy begins at the key frame before ``start`` (and may run a few frames past ``end``) – it
+    # showed what a box that ended there had hidden. With such a box the cut is frame exact, the box itself not needed.
+    fps = info.fps if info is not None and info.fps else 30.0
+    near = boxes_in(boxes, max(0.0, start - max(COPY_LEAD_S, KEY_FRAMES / fps + 5.0)), end + 1.0)
+    if mode == "copy" and (censor or near or not copyable(path)):
         mode = "exact"
     if (censor or mix or (enc.height and mode == "exact")) and (info is None or not info.ok):
         info = probe(path, ffmpeg)
@@ -899,6 +922,8 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
     if censor or flt or amap != "0:a?":
         args += ["-map", vmap] + (["-an"] if amap is None else ["-map", amap])
     tmp, fmt = _writing(out)
+    if fsops.foreign_name(tmp):          # 1.57.174 (audit): ffmpeg runs with -y and administrator rights – not onto a link
+        return False, _("Unter dem Namen der neuen Datei steht eine Verknüpfung.")
     args += (["-movflags", "+faststart"] if out.lower().endswith(".mp4") else []) + fmt + [tmp]
     if run is None:
         def run(a):
@@ -947,6 +972,10 @@ def box_active(box, t: float) -> bool:
     """1.41: the box hides something at second ``t`` of the recording."""
     win = box_window(box)
     return win is None or win[0] - 1e-6 <= float(t) <= win[1] + 1e-6
+
+
+COPY_LEAD_S = 25.0                   # a stream copy may begin this much early: OBS takes a key frame distance of up to 20 s
+KEY_FRAMES = 250                     # … and without one the encoders put a key frame every 250 frames
 
 
 def boxes_in(boxes, start: float, end: float, still: bool = False) -> list:
@@ -1461,7 +1490,7 @@ def clean_parts(parts, duration: float = 0.0, durations=None) -> list:
                 start = min(start, max(0.0, duration - HOLD_READ_S))
             out.append(replace(p, start=start, end=start, speed=1.0, reverse=False,
                                hold=min(hold, HOLD_MAX_S)))
-        elif end - start >= 0.1:
+        elif end - start >= 0.1 - 1e-9:          # 1.57.174: as sequence.split – 1.0 − 0.9 is a hair less than 0.1
             out.append(replace(p, start=start, end=end, speed=max(lo, min(hi, float(p.speed or 1.0)))))
     return out
 
@@ -1850,6 +1879,10 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
         parts = clean_parts(edit.parts, info.duration if info.ok else 0.0)
     if not parts:
         return False, "Ende vor Anfang"
+    for p in parts:              # 1.57.174 (audit): asked when "Rückwärts" was ticked only – the part made longer after
+        of = infos[p.src] if len(paths) > 1 else info               # that kept every frame in memory (446 MB a second)
+        if p.reverse and p.end - p.start > reverse_max_s(of) + 0.05:
+            return False, _("Rückwärts geht bis {n} s je Clip – diesen Clip vorher teilen.", n=f"{reverse_max_s(of):g}")
     # the editor's drawings as they are now: the window keeps changing its own (colour, size, times, text)
     card = getattr(edit, "inputs", None)
     edit = Edit(parts, edit.crop, copy.deepcopy(list(edit.shapes)), edit.fade_in, edit.fade_out,
@@ -1886,6 +1919,8 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
             return 1, str(e).encode()
     tmpdir = ""
     tmp, fmt = _writing(out)
+    if fsops.foreign_name(tmp):
+        return False, _("Unter dem Namen der neuen Datei steht eine Verknüpfung.")
     key = part_key(tmp)
     PARTS_WRITING.add(key)                                      # obsrec.settle_parts leaves it alone meanwhile
     try:

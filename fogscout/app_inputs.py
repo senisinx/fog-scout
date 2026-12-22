@@ -53,6 +53,7 @@ class InputsCard:
         if reader is None:
             return
         on = bool(self.settings["overlay"].get("show_inputs", False))
+        reader.keep(self._inputs_record_on())
         reader.allow(self.game.hwnd if on and self._inputs_round() else None)
 
     def _inputs_mode(self):
@@ -63,7 +64,8 @@ class InputsCard:
             return None
         if self.overlay.editing or getattr(self, "_forced", False):
             return "sample"
-        if self._inputs_round() and not self.menu_paused and not self.hidden_after_match:
+        if (self._inputs_round() and not self.menu_paused and not self.hidden_after_match
+                and self._focus_reason(o) is None):      # 1.57.174: it stayed on top of the program Alt+Tab went to
             return "live"
         return None
 
@@ -201,12 +203,15 @@ class InputsCard:
         reader = getattr(self, "inputs", None)
         if reader is None:
             return
+        reader.allow(None)                 # 1.57.174: the round is over now, not with the next overlay tick
         events = reader.take_log()
         if events and self._inputs_record_on():
             self.recorder.inputs(events)
 
     def _inputs_record_changed(self) -> None:
         self.settings.set("inputs_record", bool(self.inputs_record_var.get()))
+        if getattr(self, "inputs", None) is not None:      # 1.57.174: ticked in a round – saved from now on only, not
+            self.inputs.keep(self._inputs_record_on())     # what was pressed while the box was off
         self._save_soon()
 
     def _inputs_quit(self) -> None:

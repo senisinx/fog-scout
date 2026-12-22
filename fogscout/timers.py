@@ -121,8 +121,11 @@ class TimerBoard:
         if 0 <= slot < SLOTS and seconds > 0:
             self._runs[slot] = _Run(now, int(seconds))
 
-    def clear(self) -> None:
-        self._runs.clear()
+    def clear(self, slot: int | None = None) -> None:
+        if slot is None:
+            self._runs.clear()
+        else:
+            self._runs.pop(slot, None)
 
     def running(self, now: float) -> bool:
         return any(now - r.started < r.seconds + DONE_HOLD_S for r in self._runs.values())

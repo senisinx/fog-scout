@@ -90,7 +90,12 @@ def save(data_dir: str, img: np.ndarray, sep, res, decision, frame: tuple, lette
             "letterboxed": bool(letterboxed), "bars": [int(bars[0]), int(bars[1])] if bars else None,
             "languages": [str(x) for x in (languages or [])]}
     fsops.write_new(os.path.join(dst, stamp + ".jpg"), buf.tobytes())
-    fsops.write_new(os.path.join(dst, stamp + ".json"), json.dumps(meta, ensure_ascii=False, indent=0).encode("utf-8"))
+    try:
+        fsops.write_new(os.path.join(dst, stamp + ".json"),
+                        json.dumps(meta, ensure_ascii=False, indent=0).encode("utf-8"))
+    except OSError:                                   # 1.57.174: a picture without its side file was never cleaned up
+        fsops.delete_inside(dst, os.path.join(dst, stamp + ".jpg"))
+        raise
     prune(dst)
     return stamp
 

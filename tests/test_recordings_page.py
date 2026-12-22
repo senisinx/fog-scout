@@ -1225,8 +1225,7 @@ def test_videos_beside_the_index_are_offered_and_taken_in_only_after_the_confirm
         assert title == "Aufnahmen nachtragen" and ok_text == "Nachtragen" and retry is not None
         assert text.startswith("2 Videos (4.0 GB)") and "• Farming/x (zusammen).mkv" in text
         assert "nicht umbenannt" in text and adopted == []                     # nothing before OK
-        app._confirmed = True
-        retry()
+        app._qt_answer(True)
         assert adopted == [["2026-11-14 21-40-05.mkv", "Farming/x (zusammen).mkv"]]
         app._rec_event("unindexed", {"files": [], "folder": folder, "busy": False})
         assert app._qt_question[2] is None and "Keine Videos ohne Eintrag" in app._qt_question[1]

@@ -199,7 +199,7 @@ def _match(d, now):
     opps = d.get("opponents") if isinstance(d.get("opponents"), list) else []
     return Match(t=t, map=_text(d.get("map")), custom=d.get("custom") is True, role=p.role, character=p.character,
                  seconds=max(0.0, seconds) if seconds is not None and seconds <= history.MAX_SECONDS else 0.0,
-                 bp=int(bp) if bp is not None and 0 <= bp < 1e9 else 0,
+                 bp=int(bp) if bp is not None and 0 <= bp <= MAX_BP else 0,
                  status=p.status, img=p.img, opp=[_player(o) for o in opps[:8]], **_own_extra(me, d))
 
 
@@ -233,6 +233,10 @@ def script_version(path: str) -> int:
 
 
 # ------------------------------------------------------------------ official.jsonl
+MAX_PAIRS = 8                    # perks, add-ons, emblems of one stored match (the game: 4 / 2 / 4)
+MAX_BP = 10_000_000              # a match gives some 100,000 at most; charts draw a tick per step up to the largest
+
+
 def _match_line(line: str):
     """One stored line → Match, None for a gap line or another value."""
     d = json.loads(line)
@@ -246,7 +250,7 @@ def _match_line(line: str):
            for o in d.get("opp") or [] if isinstance(o, dict)]
     return Match(t=t, map=str(d.get("map") or ""), custom=bool(d.get("custom")),
                  role=str(d.get("role") or ""), character=str(d.get("character") or ""),
-                 seconds=seconds, bp=int(d.get("bp") or 0),
+                 seconds=seconds, bp=min(max(int(d.get("bp") or 0), 0), MAX_BP),
                  status=str(d.get("status") or ""), img=str(d.get("img") or ""), opp=opp, **_stored_extra(d))
 
 
@@ -263,7 +267,8 @@ def load(path: str, strict: bool = False) -> list:
 def _stored_extra(d) -> dict:
     """1.8.48: the extra fields of a stored line (lines from before have none – the defaults)."""
     def pairs(v, width=2):
-        return [[str(x) for x in r[:width]] for r in (v if isinstance(v, list) else [])
+        # 1.57.174 (audit): as many as a match can have – 5000 perks in a damaged line made 12 million pairs
+        return [[str(x) for x in r[:width]] for r in (v[:MAX_PAIRS] if isinstance(v, list) else [])
                 if isinstance(r, list) and len(r) >= width]
 
     def pair(v):
@@ -296,6 +301,17 @@ def _max_round_s() -> float:
     return MAX_SECONDS
 
 
+def _gap_line(line: str):
+    """A stored gap line -> (from, to), None for anything else (raises like json.loads and float)."""
+    d = json.loads(line)
+    if isinstance(d, dict) and d.get("gap"):
+        a, b = float(d["from"]), float(d["to"])
+        # CR-009: dates the program can show, in order (time.localtime raised on 1e300)
+        if _plausible(a) and _plausible(b) and a <= b:
+            return a, b
+    return None
+
+
 def load_gaps(path: str, strict: bool = False) -> list:
     """[(newest stored match before, oldest match of the next file)]: matches in between may be missing."""
     out = []
@@ -305,13 +321,10 @@ def load_gaps(path: str, strict: bool = False) -> list:
                 if '"gap"' not in line:          # 1.16.2: quick skip – parsing 3000 matches took ~25 ms (settings page)
                     continue
                 try:
-                    d = json.loads(line)
-                    if isinstance(d, dict) and d.get("gap"):
-                        a, b = float(d["from"]), float(d["to"])
-                        # CR-009: dates the program can show, in order (time.localtime raised on 1e300)
-                        if _plausible(a) and _plausible(b) and a <= b:
-                            out.append((a, b))
-                except (ValueError, KeyError, TypeError, ArithmeticError):
+                    gap = _gap_line(line)
+                    if gap is not None:
+                        out.append(gap)
+                except (ValueError, KeyError, TypeError, ArithmeticError, RecursionError):
                     continue
     except OSError as e:
         if strict and not isinstance(e, FileNotFoundError):
@@ -335,7 +348,9 @@ def merge(path: str, matches) -> tuple:
         stored = {round(m.t): m for m in load(path, strict=True)}
         gaps = load_gaps(path, strict=True)
         newest = max(stored) if stored else None
-        new = sum(1 for m in matches if round(m.t) not in stored)
+        new = len({round(m.t) for m in matches} - stored.keys())      # 1.57.174: a start twice in the file is one
+        if not new and all(stored[round(m.t)] == m for m in matches):
+            return 0, None                                             # nothing new: not written again
         gap = None
         if newest is not None and len(matches) >= PAGE_LIMIT and min(m.t for m in matches) > newest:
             gap = (float(newest), min(m.t for m in matches))
@@ -346,12 +361,39 @@ def merge(path: str, matches) -> tuple:
         return new, gap
 
 
+def _rescue_unreadable(path: str) -> None:
+    """1.57.174 (audit): as history._rescue_unreadable – a stored line with one odd value was skipped by the reading
+    and gone with the next rewrite; it goes to ``<file>.rejected`` first."""
+    from . import history
+    try:
+        with open(path, "rb") as fh:
+            lines = [raw for raw in fh.read().split(b"\n") if raw.strip()]
+    except FileNotFoundError:
+        return
+    if len(lines) == len(_LINES.items(path, True)) + len(load_gaps(path, strict=True)):
+        return
+    bad = []
+    for raw in lines:
+        try:
+            text = raw.decode("utf-8")
+            if _match_line(text) is not None or _gap_line(text) is not None:
+                continue
+        except (ValueError, KeyError, TypeError, AttributeError, ArithmeticError, RecursionError):
+            pass
+        bad.append(raw.decode("utf-8", "replace").rstrip("\r"))
+    if bad:
+        history._append_line(path + history.REJECTED, "\n".join(bad))
+        log.info("Offizielle Daten: %d unlesbare Zeile(n) nach %s verschoben", len(bad),
+                 os.path.basename(path) + history.REJECTED)
+
+
 def write_kept(path: str, ordered, gaps) -> list:
     """Write the matches ``ordered`` (oldest first) and ``gaps``: the newest KEEP stay in the file, older ones go to
     the archive first (when that cannot be written, nothing is taken out). Returns the matches kept in the file.
     1.55.5 (review F6): shared with backups.restore, which cut to KEEP without archiving."""
     kept = ordered[-KEEP:]
     with LOCK:
+        _rescue_unreadable(path)
         if len(ordered) > KEEP:
             from . import history
             try:
@@ -463,7 +505,7 @@ def take_downloads(folder: str, store: str, now=None) -> Taken:
                     log.info("Match-Daten: %s nicht eingelesen (%s)", os.path.basename(path), type(e).__name__)
                     res.unreadable.append(path)
                     continue
-                res.fresh.extend(m for m in matches if round(m.t) not in known)
+                res.fresh.extend({round(m.t): m for m in matches if round(m.t) not in known}.values())
                 res.new += new
                 if gap:
                     res.gaps.append(gap)

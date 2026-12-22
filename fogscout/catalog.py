@@ -130,6 +130,9 @@ class Hypothesis:
     model: str = MAIN      # 1.49: the recognition model that reads this language (ocr.MODEL_FILES)
 
 
+MAX_ALIAS, MAX_ALIASES = 60, 30      # characters of an own banner text, texts per map
+
+
 class Catalog:
     def __init__(self, root: str, languages=("en", "de"), aliases=None, data_dir: str | None = None):
         """``aliases``: the user's own assignments {map_id: [banner text, ...]} (settings.json),
@@ -142,10 +145,13 @@ class Catalog:
         self.maps: dict[str, MapEntry] = {}
         self.realms: dict[str, dict] = {}
         self._load()
-        for mid, texts in (aliases or {}).items():
+        self.own_aliases = aliases if isinstance(aliases, dict) else {}
+        for mid, texts in self.own_aliases.items():
             m = self.maps.get(mid)
             if m:
-                m.aliases.extend(t for t in texts if fold_any(t) and t not in m.aliases)     # CR-006: any script
+                own = [t for t in texts if isinstance(t, str) and len(t) <= MAX_ALIAS] if isinstance(texts, list) else []
+                # CR-006: any script; 1.57.174: bounded – each one is reckoned with for every look at a banner
+                m.aliases.extend(t for t in own[:MAX_ALIASES] if fold_any(t) and t not in m.aliases)
         self._build_hypotheses()
         _remember_labels(self.maps.values())
 
@@ -304,6 +310,10 @@ class Catalog:
             return _("Der gelesene Text ist zu kurz.")
         if map_id not in self.maps:
             return _("Unbekannte Map.")
+        if len(text) > MAX_ALIAS:                             # 1.57.174: said "saved", and never recognised
+            return _("Der gelesene Text ist zu lang.")
+        if text not in (self.own_aliases.get(map_id) or ()) and len(self.own_aliases.get(map_id) or ()) >= MAX_ALIASES:
+            return _("Diese Map hat schon {n} eigene Zuordnungen.", n=MAX_ALIASES)
         other = {h.map_id for h in self.hypotheses if h.name_key == k} - {map_id}
         if other:
             return _("„{text}“ ist schon der Name von {map}.", text=text, map=self.maps[sorted(other)[0]].name)

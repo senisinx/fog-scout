@@ -10,7 +10,7 @@ import threading
 import time
 import traceback
 
-from . import corpus, i18n, inputs, launch, layout, mapimage, mapnotes, mapstyle, obsrec, regions, restart, tooltip
+from . import corpus, fsops, i18n, inputs, launch, layout, mapimage, mapnotes, mapstyle, obsrec, regions, restart, tooltip
 from . import duel, scoreview, sysview, timers
 from .skin import accent_rgba
 from . import uimodel as ui
@@ -76,6 +76,8 @@ def _event_name(ev) -> str:
     """Short name of an event for the lag list of the diagnosis ("ui page stats", "detected" …)."""
     if isinstance(ev, tuple):
         parts = [str(x) for x in ev[:3] if isinstance(x, str)]
+        if ev and str(ev[0]) == "ui":         # 1.57.174: the action only – its text can be a question to Claude, a search,
+            parts = parts[:2] + [x for x in parts[2:] if len(ev) > 1 and ev[1] == "page"]     # a note, a key
         if len(ev) >= 3 and isinstance(ev[2], tuple) and ev[2] and isinstance(ev[2][0], str):
             parts.append(ev[2][0])            # 1.57.27: "ui act st.update_check" – the control, never its value
         return " ".join(parts)[:60]
@@ -513,8 +515,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
     def _corpus_export_to(self, path):
         if not path:
             return
-        if not path.lower().endswith(".zip"):
-            path += ".zip"
+        path = fsops.with_ext(path, ".zip")
 
         def run():
             try:
@@ -632,8 +633,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
             self._watch(source)
         self.tray.set_title(f"Fog Scout – {m.shown_label(shown)}")
         self._detail = detail or {"manual": _("manuell gewählt"), "scan": _("per Scan gefunden")}.get(source, "")
-        if frames:                               # 1.57.51: a map without a picture has no thumbnail
-            self._set_thumb(frames[0][0])
+        self._set_thumb(frames[0][0] if frames else None)     # 1.57.51: no picture, no thumbnail (nor the last map's)
         self._show_map_size()
         if source == "manual":
             self._log(_("Map gewählt: {map}", map=m.shown_label(shown)), "Overlay")
@@ -1326,14 +1326,16 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
             rej = self._rejected
             if rej and rej[0] == d["map_id"] and time.time() - rej[1] < REJECT_HOLD:
                 return                              # the same banner again: the user said it is wrong
-            same = (self.current == (d["map_id"], d["variant"]) and self.source == "auto"
+            restarted = self.round.detected(time.time())
+            # 1.57.174 (audit): a new round on the same map (its end missed, DBD minimised) is a new one for the
+            # worker as well – it went on with the points, hooks and loadouts of the last round
+            same = (not restarted and self.current == (d["map_id"], d["variant"]) and self.source == "auto"
                     and not self.hidden_after_match and not self.round_over and not self.menu_paused
                     and self.user_visible)
             vp = d["variant_probability"]
             detail = _("automatisch erkannt ({p})", p=f"{d['probability']:.0%}")
             if len(m.variants) > 1:
                 detail += " · " + _("Layout {n} ({p})", n=roman(d["variant"]), p=f"{vp:.0%}")
-            restarted = self.round.detected(time.time())
             if restarted:
                 self._log(_("Rundentimer gestartet."), "Erkennung")
             if restarted or self._hist is None:
@@ -1482,6 +1484,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
             in_realm = [m for m in self.catalog.maps.values() if m.realm == realm]
             if len(in_realm) == 1:
                 self.show_map(in_realm[0].id, 1, "scan", _("Realm „{realm}“ hat nur diese Map", realm=realms[0].text))
+                if self._hist is None:                       # 1.57.174: as above – no round, no recording before
+                    self._hist_open(in_realm[0].id, 1, "scan")
             else:
                 self._search_maps(self.catalog.realms.get(realm, {}).get("en", realm))
                 self._log(_("Scan: Realm „{realm}“ gefunden – bitte Map in der Liste wählen.", realm=realms[0].text), "Erkennung")
@@ -1850,8 +1854,9 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
         """The map's own position (0..1 of the free room), through the sliders like before."""
         self._syncing = True
         try:
-            self.posx_var.set(round(fx * 100, 1))
-            self.posy_var.set(round(fy * 100, 1))
+            # 1.57.174: two places – with one, an arrow key's pixel was rounded away on a wide screen (3440 px)
+            self.posx_var.set(round(fx * 100, 2))
+            self.posy_var.set(round(fy * 100, 2))
             self.posx_label.configure(text=f"{fx * 100:.0f} %")
             self.posy_label.configure(text=f"{fy * 100:.0f} %")
         finally:
@@ -1871,6 +1876,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
         self.settings.set("window_capture", bool(self.wgc_var.get()))
         self.settings.set("score_track", bool(self.score_var.get()))
         self.settings.set("hud_result", bool(self.hud_result_var.get()))           # 1.57.134
+        self._update_score()                         # 1.57.174: switched off – the last points went on being shown
         if not self.menu_var.get() and self.menu_paused:
             self.menu_paused = False
             self._tick_overlay(reschedule=False)
@@ -1905,7 +1911,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
 
     def reject_detection(self):
         """The detected map is wrong: hide it, stop the timer and do not count the round."""
-        if self.current is None or self.source != "auto" or self.hidden_after_match:
+        if self.current is None or self.source != "auto" or self.hidden_after_match or self.round_over:
             self._log(_("Nichts zu verwerfen: keine automatisch erkannte Map eingeblendet."), "Erkennung")
             return
         label = self._current_label()
@@ -1995,7 +2001,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
     def picture_saved(self, path: str, map_id, variant: int):
         self._reload_catalog()
         self._style_all(path)                    # 1.22.1: all map styles of the new picture at once
-        if map_id is None:                       # new map: the catalog made it from the file
+        # 1.57.174: also a picture replaced by one of another kind (.webp → .gif): the own map's id is its file's name
+        if map_id is None or map_id not in self.catalog.maps:   # new map: the catalog made it from the file
             map_id = next((m.id for m in self.catalog.maps.values()
                            if m.custom and self.catalog.image_path(m.id)[0]
                            and os.path.normcase(os.path.abspath(self.catalog.image_path(m.id)[0]))
@@ -2018,6 +2025,15 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
             # 1.57.173: in a running round only the picture changes – its points, hooks and loadouts stay
             self.show_map(self.current[0], self.current[1], self.source or "manual", keep_timer=True,
                           watch=not self._map_on() or self.round_over)
+        elif self.current and self._hist is not None and not self.hidden_after_match and not self.round_over:
+            # 1.57.174: an own map is gone with its only picture – the round goes on without one (its end is still
+            # watched for, else the round and its recording stayed open)
+            self.current = self._thumb_src = self._thumb_full = None
+            self._thumb_rev = getattr(self, "_thumb_rev", 0) + 1
+            self.overlay.set_map(None, str(self._hist.get("map") or ""))
+            self._tick_overlay(reschedule=False)
+        elif self.current:
+            self._unload_test_map()
 
     def _reload_catalog(self):
         self.catalog = Catalog(self.root_dir, self.settings["languages"], self.settings.get("user_aliases"),
@@ -2060,6 +2076,9 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
 
     def _langs_changed(self):
         langs = [c for c, _ in LANGS if self.lang_vars[c].get()] or ["en"]
+        for c in langs:                          # 1.57.174: the last one unticked – English counts, its box shows it
+            if not self.lang_vars[c].get():
+                self.lang_vars[c].set(True)
         self.settings.set("languages", langs)
         self.catalog = Catalog(self.root_dir, langs, self.settings.get("user_aliases"), data_dir=self.data_dir)
         self.worker.set_catalog(self.catalog)
@@ -2161,6 +2180,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
         self.log_text._dbdms_rev = getattr(self.log_text, "_dbdms_rev", 0) + 1
 
     def _tab_changed(self):
+        self._qt_overview = False
         if self.nb.select() != str(self.tab_recordings):
             self._rec_preview_stop()                   # 1.8.8: the clip preview does not play on in the background
         if self.nb.select() == str(self.tab_stats):

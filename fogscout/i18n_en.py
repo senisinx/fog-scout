@@ -5457,4 +5457,26 @@ EN = {
         '{done} of {total} steps done',
     'Alle Schritte erledigt.':
         'All steps done.',
+    'Unter dem Namen der neuen Datei steht eine Verknüpfung.':
+        'A link stands under the name of the new file.',
+    'die Datei ist nicht mehr die, die eingereiht wurde':
+        'the file is no longer the one that was queued',
+    'die Datei liegt nicht im Aufnahmeordner':
+        'the file is not in the recordings folder',
+    'OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war schon zu Ende':
+        'OBS is recording something else by now – not touched, our own recording had already ended',
+    'Der Verlauf ist gerade gesperrt – nicht (vollständig) gelöscht. Später noch einmal versuchen.':
+        'The history is locked right now – not (completely) deleted. Try again later.',
+    'Die Kopie in {folder}/ konnte nicht angelegt werden.':
+        'The copy in {folder}/ could not be made.',
+    'Die Einstellungen konnten nicht gespeichert werden – nichts geändert.':
+        'The settings could not be saved – nothing changed.',
+    'Der Aufnahme-Index ist gerade gesperrt – {file} wird eingetragen, sobald es geht.':
+        'The recordings index is locked right now – {file} will be entered as soon as possible.',
+    'Mehr als {n} Untertitel gehen nicht.':
+        'No more than {n} subtitles are possible.',
+    'Der gelesene Text ist zu lang.':
+        'The text read is too long.',
+    'Diese Map hat schon {n} eigene Zuordnungen.':
+        'This map already has {n} assignments of your own.',
 }

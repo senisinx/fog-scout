@@ -341,11 +341,7 @@ REPLACE_PLACES = {               # (module, function): why it may rename/replace
     ("rename", "migrate"): "files of the old program name taken over once",
     ("restart", "staged_setup"): "the checked setup copy under its final name",
     ("relupdate", "download"): "a whole, checked download gets its name",
-    ("icon", "ensure_ico"): "cache – rebuilt when lost, no fsync wanted",
-    ("thumbs", "thumbnail"): "cache – rebuilt when lost, no fsync per tile",
-    ("mapstyle", "styled_path"): "cache – rebuilt when lost",
     ("imageedit", "save"): "a copy the user saves; own temp name and cleanup",
-    ("obsoverlay", "_write"): "rewritten many times a round; no fsync per picture",
 }
 
 

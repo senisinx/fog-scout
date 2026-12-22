@@ -382,7 +382,19 @@ class MapsPage(QWidget):
         self.show_preview(None)
 
     # ------------------------------------------------------------------ list of realms
+    _search_due = _enter_due = False
+
+    def search_known(self, text: str):
+        """The app has searched for ``text``: when that is what the field says, the next show_maps() brings its hits."""
+        if text == self.search.text():
+            self._search_due = False
+
+    def pending_note(self):
+        """(map id, text) typed and not handed on yet, else None."""
+        return (self._note_key, self.p_note.toPlainText()) if self._note_dirty() else None
+
     def _searched(self, text):
+        self._search_due = True
         self._post("search", text)
 
     def clear_search(self):
@@ -881,11 +893,14 @@ class MapsPage(QWidget):
         self._scale_preview()
 
     def _pick_first(self):
-        """Enter in the search field: the first map on display goes to the game."""
-        for _r, _l, mid, v in self._items or []:
-            if self._found is None or (mid, v) in self._found:
-                self._post("show_map", (mid, v))
-                return
+        """Enter in the search field: the first map on display goes to the game (1.57.174: of what is shown – the realm
+        picked or "Favoriten" did not count, and right after typing it was the search before)."""
+        if self._search_due:
+            self._enter_due = True                        # the hits of this text are on their way (show_maps)
+            return
+        tiles = self.visible_tiles()
+        if tiles:
+            self._post("show_map", tuple(tiles[0].key))
 
     # ------------------------------------------------------------------ from the app
     def show_maps(self, items, current, thumbs=None, recent=None, marks=None, style=None, found=None, favs=None):
@@ -928,3 +943,6 @@ class MapsPage(QWidget):
             self._build_recent()
         else:
             self._apply_filter()
+        if self._enter_due and not self._search_due:
+            self._enter_due = False
+            self._pick_first()

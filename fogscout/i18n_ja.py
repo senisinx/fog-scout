@@ -7007,4 +7007,26 @@ T = {
         '{total} 手順中 {done} 手順が完了',
     'Alle Schritte erledigt.':
         'すべての手順が完了しました。',
+    'Unter dem Namen der neuen Datei steht eine Verknüpfung.':
+        '新しいファイルの名前の場所にリンクがあります。',
+    'die Datei ist nicht mehr die, die eingereiht wurde':
+        'キューに追加されたファイルとは別のファイルです',
+    'die Datei liegt nicht im Aufnahmeordner':
+        'ファイルが録画フォルダー内にありません',
+    'OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war schon zu Ende':
+        'OBS は現在別の内容を録画中です – 変更していません。こちらの録画はすでに終了していました',
+    'Der Verlauf ist gerade gesperrt – nicht (vollständig) gelöscht. Später noch einmal versuchen.':
+        '履歴は現在ロックされています – （完全には）削除されていません。後でもう一度お試しください。',
+    'Die Kopie in {folder}/ konnte nicht angelegt werden.':
+        '{folder}/ にコピーを作成できませんでした。',
+    'Die Einstellungen konnten nicht gespeichert werden – nichts geändert.':
+        '設定を保存できませんでした – 何も変更されていません。',
+    'Der Aufnahme-Index ist gerade gesperrt – {file} wird eingetragen, sobald es geht.':
+        '録画の索引が現在ロックされています – {file} は可能になり次第登録されます。',
+    'Mehr als {n} Untertitel gehen nicht.':
+        '字幕は {n} 個までです。',
+    'Der gelesene Text ist zu lang.':
+        '読み取ったテキストが長すぎます。',
+    'Diese Map hat schon {n} eigene Zuordnungen.':
+        'このマップには既に {n} 件の自分の割り当てがあります。',
 }

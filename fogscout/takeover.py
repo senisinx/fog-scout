@@ -12,6 +12,7 @@ last.
 from __future__ import annotations
 
 import base64
+import json
 import os
 import shutil
 import sys
@@ -22,6 +23,7 @@ LAST = "settings.json"
 DIRS = ("backup", "user_maps")
 SOURCE_FILE = "takeover-source.txt"         # written by --install-tasks: the start.bat folder
 MARKER = "takeover-asked"                   # the question came once
+BROKEN = "takeover-broken-off"          # a takeover stopped with an error (broken_off): offered again
 # 1.38.57 (security review): bounds of the folder copy – far above a real installation (user_maps < 200 pictures,
 # backup/ 28 copies); what lies beyond is not copied
 MAX_FILES = 5000
@@ -75,14 +77,34 @@ def record(data_dir: str, folder) -> bool:
     if not is_checkout(folder) or os.path.exists(os.path.join(data_dir, MARKER)):
         return False
     os.makedirs(data_dir, exist_ok=True)
-    with open(os.path.join(data_dir, SOURCE_FILE), "w", encoding="utf-8") as fh:
-        fh.write(os.path.abspath(folder))
+    from . import fsops
+    fsops.write_atomic(os.path.join(data_dir, SOURCE_FILE), os.path.abspath(folder).encode("utf-8"))
     return True
+
+
+def broken_off(data_dir: str) -> None:
+    """1.57.174 (audit): the copy stopped with an error – the program starts with its defaults and writes them when it
+    ends, and with settings of its own there the question never came again."""
+    from . import fsops
+    fsops.write_atomic(os.path.join(data_dir, BROKEN), b"1")
+
+
+def make_room(data_dir: str) -> None:
+    """Before the second try: the settings written since the first one aside, so the taken-over ones find their place."""
+    from . import fsops
+    own = os.path.join(data_dir, LAST)
+    if os.path.exists(os.path.join(data_dir, BROKEN)) and os.path.isfile(own):
+        aside, n = own + ".vor-uebernahme", 2
+        while os.path.lexists(aside):
+            aside, n = f"{own}.vor-uebernahme-{n}", n + 1
+        fsops.create_exclusive(own, aside)
 
 
 def pending(data_dir: str) -> str | None:
     """The start.bat folder to offer now – None once asked, when the .exe has its own settings, or none was noted."""
-    if os.path.exists(os.path.join(data_dir, MARKER)) or os.path.exists(os.path.join(data_dir, "settings.json")):
+    if os.path.exists(os.path.join(data_dir, MARKER)) or (
+            os.path.exists(os.path.join(data_dir, "settings.json"))
+            and not os.path.exists(os.path.join(data_dir, BROKEN))):
         return None
     try:
         with open(os.path.join(data_dir, SOURCE_FILE), encoding="utf-8") as fh:
@@ -112,16 +134,44 @@ def _copy_file(s: str, d: str) -> bool:
     return True
 
 
+def _key(line: str):
+    """What makes a stored line the same one: its start (a corrected round keeps it), else the line itself."""
+    try:
+        d = json.loads(line)
+        return (float(d["t"]), bool(d.get("lost")))
+    except (ValueError, KeyError, TypeError, AttributeError, ArithmeticError, RecursionError):
+        return line
+
+
+def _merge_lines(s: str, d: str) -> bool:
+    """1.57.174: the second try after a broken one – the program ran in between and has rounds of its own: the lines of
+    ``s`` that ``d`` lacks go in front of them (``d``'s own version of a round stays). True when some were added."""
+    from . import fsops
+    with open(s, encoding="utf-8", errors="replace") as fh:
+        old = [x.rstrip("\r\n") for x in fh if x.strip()]
+    with open(d, encoding="utf-8", errors="replace") as fh:
+        own = [x.rstrip("\r\n") for x in fh if x.strip()]
+    have = {_key(x) for x in own}
+    new = [x for x in old if _key(x) not in have]
+    if new:
+        fsops.write_atomic(d, "".join(x + "\n" for x in new + own).encode("utf-8"))
+    return bool(new)
+
+
+def _raise(e: OSError):
+    raise e
+
+
 def copy(src: str, dst: str) -> list[str]:
     """Copy the files and folders worth keeping from ``src`` to ``dst`` – never over an existing file, never deleting
     anything, ``src`` only read; each file complete or not at all, settings.json last. A second run after a broken one
     adds only what is still missing. Returns the names that were copied (at least partly); raises OSError when
     something could not be read or written (the caller asks again at the next start)."""
     os.makedirs(dst, exist_ok=True)
-    done = []
+    done, again = [], os.path.exists(os.path.join(dst, BROKEN))
     for name in FILES:
-        s = os.path.join(src, name)
-        if os.path.isfile(s) and not _linked(s) and _copy_file(s, os.path.join(dst, name)):
+        s, d = os.path.join(src, name), os.path.join(dst, name)
+        if os.path.isfile(s) and not _linked(s) and (_copy_file(s, d) or (again and _merge_lines(s, d))):
             done.append(name)
     seen, size = 0, 0
     for name in DIRS:
@@ -129,7 +179,8 @@ def copy(src: str, dst: str) -> list[str]:
         if not os.path.isdir(top) or _linked(top):
             continue
         copied = False
-        for base, dirs, files in os.walk(top):
+        for base, dirs, files in os.walk(top, onerror=_raise):     # 1.57.174: a folder that cannot be listed for a
+            # moment counted as empty, and the takeover as complete
             dirs[:] = [x for x in dirs if not _linked(os.path.join(base, x))]
             rel = os.path.relpath(base, src)
             os.makedirs(os.path.join(dst, rel), exist_ok=True)
@@ -155,9 +206,10 @@ def copy(src: str, dst: str) -> list[str]:
 def finish(data_dir: str) -> None:
     """The question was answered (either way): never again, the note is gone."""
     os.makedirs(data_dir, exist_ok=True)
-    with open(os.path.join(data_dir, MARKER), "w", encoding="utf-8") as fh:
-        fh.write("1")
-    try:
-        os.remove(os.path.join(data_dir, SOURCE_FILE))
-    except OSError:
-        pass
+    from . import fsops
+    fsops.write_atomic(os.path.join(data_dir, MARKER), b"1")
+    for name in (SOURCE_FILE, BROKEN):
+        try:
+            os.remove(os.path.join(data_dir, name))
+        except OSError:
+            pass

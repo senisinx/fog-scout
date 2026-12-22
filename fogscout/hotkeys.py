@@ -49,7 +49,7 @@ def parse(combo: str):
             mods |= MODS[part]
         elif part in VK:
             vk = VK[part]
-        elif len(part) == 1 and (part.isalpha() or part.isdigit()):
+        elif len(part) == 1 and part.isascii() and part.isalnum():       # 1.57.174: "ß" ended the hotkey thread
             vk = ord(part.upper())
         else:
             raise ValueError(f"unbekannte Taste '{part}' in '{combo}'")

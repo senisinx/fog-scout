@@ -196,7 +196,9 @@ class ProjectMixin:
 
     def _request_hash(self):
         b = self.bridge
-        filehash.hasher().request(self.path, lambda r: b.hash.emit(r),
+        done = lambda r: b.hash.emit(r)                              # noqa: E731
+        self._hash_asked = (self.path, done)
+        filehash.hasher().request(self.path, done,
                                   on_progress=lambda d, total: b.hash.emit({"kind": "progress", "done": d,
                                                                              "total": total}))
 
@@ -851,6 +853,9 @@ class ProjectMixin:
             timer = getattr(self, t, None)
             if timer is not None:
                 timer.stop()
+        asked, self._hash_asked = getattr(self, "_hash_asked", None), None
+        if asked is not None:                         # 1.57.174: a closed editor's recording (GB) was read to its end
+            filehash.hasher().cancel(*asked)
         if self._slot is not None:
             self._reg.release(self._slot, self._token)
             self._slot = None

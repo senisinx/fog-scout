@@ -583,7 +583,9 @@ class QueueTracker:
             self._reminded = True                    # READY still not pressed, the lobby is about to start
             events.append(("remind", view.countdown))
         if self._pending[1] < self.CONFIRM or self._state_of(kind) == self.state:
-            return events
+            if kind == "play" and self._pending[1] >= self.CONFIRM:
+                self._reset()                        # 1.57.174: a search seen once and cancelled – its start time and
+            return events                            # killer went into the next one
         first = self._pending[2]
         if kind == "search":
             if self.state != "search":               # a new search: count its looks afresh – only the looks of

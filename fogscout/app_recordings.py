@@ -15,7 +15,7 @@ import time
 import weakref
 from types import SimpleNamespace
 
-from . import encoders, history, launch, obsrec, project, recquality, steamshots, uimodel as ui
+from . import encoders, history, launch, obsrec, project, recindex, recquality, steamshots, uimodel as ui
 from .catalog import shown as map_shown
 from .medialib import montage_items
 from .appconst import STATS_PERIODS
@@ -731,7 +731,7 @@ class RecordingsTab:
     def _rec_on_display(self) -> bool:
         """The recordings page is open in a window that can be seen."""
         q = getattr(self, "qt", None)
-        return self.nb.select() == str(self.tab_recordings) and             (q is None or (q.isVisible() and not q.isMinimized()))
+        return self.nb.select() == str(self.tab_recordings) and not getattr(self, "_qt_overview", False) and             (q is None or (q.isVisible() and not q.isMinimized()))
 
     def _rec_stale(self):
         """1.57.111: "Farming ausblenden" was switched (its box is on this page, too): on display it follows at once,
@@ -761,6 +761,11 @@ class RecordingsTab:
         for w in self._clip_windows:
             names.update(p for p in [getattr(w, "path", None), *(getattr(w, "sources", None) or ())]
                          if isinstance(p, str) and p)
+        editor = sys.modules.get(__package__ + ".qt_clip")                # loaded with the first editor only
+        if editor is not None:
+            names |= editor.saving_sources()
+        if getattr(self, "_mark_job", None) is not None:
+            names.add(self._mark_path)
         names = frozenset(names)
         if names != getattr(self, "_rec_protected", frozenset()):
             self._rec_protected = names
@@ -1022,12 +1027,12 @@ class RecordingsTab:
             self.rec_hint_var.set(str(self.settings.get("rec_folder", "")))
         else:
             bits = [_("{n} Aufnahmen", n=len(recs)) if len(recs) != 1 else _("1 Aufnahme"),
-                    fmt_bytes(sum(r.size for r in recs))]
+                    fmt_bytes(recindex.used_bytes(recs))]
             if sp.total and sp.folder == folder:
                 bits.append(_("{size} frei", size=fmt_bytes(sp.free)))
                 # the free bytes alone did not say how many rounds still fit before old ones are pruned
                 n = obsrec.rounds_left(sp.free, recs, limit=int(self.settings.get("rec_limit_gb", 0) or 0) * 1024 ** 3,
-                                       used=sum(r.size for r in recs))
+                                       used=recindex.used_bytes(recs))
                 if n is not None:
                     bits.append(_("Platz für ca. {n} Runden", n=n) if n != 1 else _("Platz für ca. 1 Runde"))
             self.rec_summary_var.set(" · ".join(bits))
@@ -1589,7 +1594,7 @@ class RecordingsTab:
             return
         win = self._clip_window(src, path, compact=True,
                                 parent=host, on_expand=lambda s, e, p: self._clip_edit(at=(s, e, p)), info=info,
-                                autoplay=self._clips_as_tiles() and not self._hist,   # never beside a running round
+                                autoplay=self._clips_as_tiles() and not self._hist and self._rec_on_display(),   # never beside a running round
                                 player_only=self._clips_as_tiles(), on_step=lambda d: self._tile_step("clip", d),
                                 on_close=lambda: self._tile_close("clip"))
         model, how = self._clip_preview_place()
@@ -1673,6 +1678,8 @@ class RecordingsTab:
     def _clip_saved(self, r, out, win):
         """The editor saved a clip or a still of recording ``r``: into the clips index with its round."""
         self._rec_dirty = True
+        if self.recorder.folder() and not self._in_clips(out):      # 1.57.174: the folder changed since the editor
+            return                                                  # opened: not a clip of the index of now
         still = os.path.splitext(out)[1].lower() in obsrec.STILL_EXTS
         self.recorder.add_clip(file=os.path.basename(out), kind="still" if still else "clip", source=r.t,
                                map_id=r.map_id, label=r.label, role=r.role, killer=r.killer, farming=r.farming,
@@ -1854,7 +1861,7 @@ class RecordingsTab:
     def _rec_keep(self):
         r = self._rec_selected()
         if r is not None:
-            self.recorder.set_keep(r.t, not r.keep)
+            self.recorder.set_keep(r.t, not r.keep, r.file)
 
     def _rec_copy(self):
         r = self._rec_selected()
@@ -1866,7 +1873,7 @@ class RecordingsTab:
         Runden: the statistics and the recording's folder follow."""
         r = self._rec_selected()
         if r is not None:
-            self._stats_toggle_farming([r.t])
+            self._stats_toggle_farming([r.t], file=r.file)
             self._rec_dirty = True
 
     def _rec_delete(self):
@@ -1876,7 +1883,7 @@ class RecordingsTab:
         if not self._ask(_("Aufnahme löschen"), _("{file} von der Platte löschen?", file=r.file), self._rec_delete,
                          ok_text=_("Löschen"), danger=True):
             return
-        self.recorder.delete(r.t)
+        self.recorder.delete(r.t, r.file)
 
     def _rec_clip(self, at=None):
         """1.5.1: the clip editor for the marked recording (its own top-level window; several may be open).
@@ -1945,6 +1952,8 @@ class RecordingsTab:
         clip_s = int(self.settings.get("rec_clip_s", 0) or obsrec.DEFAULT_CLIP_S)
         cdir = obsrec.clips_dir(folder)
         cancel = self._mark_job = threading.Event()
+        self._mark_path = path
+        from .qt_clip import running_saves
         self.rec_marks_btn.configure(state="disabled")                     # 1.57.131: one job at a time
         # 1.57.136: no total yet – the clips are the marks' stretches (clipedit.mark_spans), which can be fewer
         self.rec_job_var.set(_("Marken-Clips werden vorbereitet …"))
@@ -1958,7 +1967,8 @@ class RecordingsTab:
             try:
                 info = clipedit.probe(path)
                 spans = clipedit.mark_spans(r.marks, clip_s, info.duration if info.ok else 0.0)
-                res = clipedit.cut_marks(path, spans, cdir, cancel=cancel, progress=progress)
+                res = clipedit.cut_marks(path, spans, cdir, cancel=cancel, progress=progress,
+                                         taken=running_saves)
             except Exception as e:                    # an answer, never a dead thread with the job still "running"
                 log.exception("Marken-Clips")
                 res = e
@@ -2081,11 +2091,15 @@ class RecordingsTab:
             for w in self._editors():
                 w._closing_asked = False                 # 1.57.173: running on – closing an editor asks again
             return
-        self._secure_force = True
         DEFERRED.discard(self)
         then, self._secure_then = self._secure_then, None
-        if then is not None:
+        if then is None:
+            return
+        self._secure_force = True
+        try:
             then()
+        finally:                                          # 1.57.174 (audit): this once – the update that did not start
+            self._secure_force = bool(self._quitting)     # left it on, and the next quit saved nothing and asked nothing
 
     def _hasher_tick(self):
         """1.18.1: the full hash of a recording waits while a round is played (no disk load next to OBS)."""
@@ -2287,7 +2301,7 @@ class RecordingsTab:
         host = self.qt.host(str(model))
         if host is None:
             return
-        t = r.t if r is not None else None
+        t = (r.t, r.file) if r is not None else None       # 1.57.174: two recordings may share a start
         if t == self._rec_preview_t and (t is None or host.content is not None):
             return
         self._rec_preview_t = t
@@ -2306,7 +2320,7 @@ class RecordingsTab:
 
     def _rec_preview_build(self, host, r, path, info=None, seq=None):
         self._rec_preview_job = None
-        if self._rec_preview_t != r.t:
+        if self._rec_preview_t != (r.t, r.file):
             return
         if info is None:
             self._probe_then("rec", path, lambda i, n: self._rec_preview_build(host, r, path, i, n))
@@ -2319,7 +2333,7 @@ class RecordingsTab:
         tiles = self._recs_as_tiles()
         win = self._clip_window(r, path, compact=True, parent=host,
                                 on_expand=lambda s, e, p: self._rec_clip(at=(s, e, p)), info=info,
-                                autoplay=tiles and not self._hist, player_only=tiles,
+                                autoplay=tiles and not self._hist and self._rec_on_display(), player_only=tiles,
                                 on_step=lambda d: self._tile_step("rec", d), on_close=lambda: self._tile_close("rec"))
         host.set_content(win)
         model.pack(**how)

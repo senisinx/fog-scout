@@ -576,7 +576,9 @@ class BannerReader:
                 if with_realm and realm_lp is not None and h.realm_keys:
                     s = s + max(realm_lp[view.realms.index[r]] for r in h.realm_keys)
                 key = (h.map_id, h.variant)
-                if s > scores.get(key, -np.inf):
+                # 1.57.174 (audit): also a name too long for this picture (-inf) – left out, it lost nothing in this
+                # look while every other map did, and won the sum although it could not be read
+                if key not in scores or s > scores[key]:
                     scores[key] = s
                     best_name[key] = h
             return scores, best_name, (max(scores, key=scores.get) if scores else None)
@@ -732,8 +734,10 @@ class Accumulator:
     decided: tuple | None = None
     decided_unsure: bool = False
     fits: dict = field(default_factory=dict)       # map_id -> best name fit of the frames that read it
+    _floor: float = 0.0                            # what a map not seen in any look so far has missed
 
     def reset(self):
+        self._floor = 0.0
         self.maps, self.variants = {}, {}
         self.frames = self.good_frames = 0
         self.last_texts = ("", "")
@@ -774,14 +778,19 @@ class Accumulator:
         if fr.best is not None:
             self.fits[fr.best[0]] = max(self.fits.get(fr.best[0], -1e9), fr.name_fit)
         per_map = {}
+        # a map that cannot be the text of this look counts as the worst of the others – not less: a picture cut off
+        # once must not rule out the right (longer) name for good
+        worst = min((sc for sc in fr.scores.values() if np.isfinite(sc)), default=0.0)
         for (m, v), sc in fr.scores.items():
-            sc = sc if np.isfinite(sc) else -1e6
-            per_map[m] = max(per_map.get(m, -np.inf), sc)
+            per_map[m] = max(per_map.get(m, -np.inf), sc if np.isfinite(sc) else worst)
+        for m in self.maps.keys() - per_map.keys():
+            self.maps[m] += self.temperature * worst
         for m, sc in per_map.items():
-            self.maps[m] = self.maps.get(m, 0.0) + self.temperature * sc
+            self.maps[m] = self.maps.get(m, self._floor) + self.temperature * sc
+        self._floor += self.temperature * worst           # what a map not seen so far has missed
         # variant evidence fades so the latest (fully faded-in) frames count most
         for (m, v), sc in fr.scores.items():
-            sc = sc if np.isfinite(sc) else -1e6
+            sc = sc if np.isfinite(sc) else worst
             self.variants[(m, v)] = self.variant_decay * self.variants.get((m, v), 0.0) + max(-60.0, sc - per_map[m])
         post = self.map_posterior()
         best_map = max(post, key=post.get)
@@ -795,7 +804,9 @@ class Accumulator:
         vpost = self.variant_posterior(best_map)
         best_v = max(vpost, key=vpost.get)
         choice = (best_map, best_v)
-        fit = self.fits.get(best_map, fr.name_fit)
+        # 1.57.174: a map that was never the best of a look has no fit of its own – the best one's of this look (another
+        # map!) vouched for it, also in the middle of a match
+        fit = self.fits.get(best_map, min(fr.name_fit, self.unsure_fit - 1.0))
         unsure = fit < self.unsure_fit
         if strict and unsure:
             return None                   # mid-match: a doubtful read never switches the map

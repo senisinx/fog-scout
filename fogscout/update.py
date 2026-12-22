@@ -91,7 +91,8 @@ def _t(root, text, **kw) -> str:
 
 # 1.38.21 (audit SEC-2): as fogscout/launch.py – this script runs as administrator from start.bat. 1.55.4 (audit
 # SEC-1): also OPENSSL_* (OPENSSL_CONF loads a provider DLL into the process) and SSLKEYLOGFILE (TLS keys to a file).
-UNSAFE_PREFIXES = ("SSL_CERT_", "PYTHON", "GIT_", "OPENSSL_")
+# 1.57.174: also .NET's (COR_PROFILER_PATH names a DLL .NET programs load).
+UNSAFE_PREFIXES = ("SSL_CERT_", "PYTHON", "GIT_", "OPENSSL_", "COR_", "CORECLR_", "COMPLUS_", "DOTNET_")
 UNSAFE_NAMES = ("REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE", "SSLKEYLOGFILE")
 
 

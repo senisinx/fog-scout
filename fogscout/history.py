@@ -209,7 +209,7 @@ def _rewrite(path: str, rounds, lost, stored: dict | None = None, changed=()) ->
     1.57.36 (user's diagnosis: "Ereignis bloodpoints 81 ms" – one balance rewrote 1814 rounds, ~25 of 29 ms here
     went to dumping every one of them again): ``stored`` = {start: [line as stored, …]} (``_file_lines``) – a round
     not in ``changed`` keeps its stored line as it is; only the changed ones (and any without one) are dumped."""
-    _rescue_unreadable(path, len(lost))
+    _rescue_unreadable(path)
     changed = {id(r) for r in changed}
     count = {}
     for r in rounds:
@@ -233,7 +233,7 @@ def _rewrite(path: str, rounds, lost, stored: dict | None = None, changed=()) ->
 REJECTED = ".rejected"      # 1.57.70 (deep review DATA-01): lines no reader could take, kept beside the file
 
 
-def _rescue_unreadable(path: str, lost_count: int) -> None:
+def _rescue_unreadable(path: str) -> None:
     """1.57.70 (deep review DATA-01, reproduced): ``_rewrite`` writes only what could be read – a round line with one
     odd value vanished from the statistics and the next correction (set_balance, twice per round) deleted it for
     good. Lines that are neither a round nor a lost round go to ``<file>.rejected`` first. Cheap in the normal case:
@@ -243,7 +243,8 @@ def _rescue_unreadable(path: str, lost_count: int) -> None:
             lines = [raw for raw in fh.read().split(b"\n") if raw.strip()]
     except FileNotFoundError:                     # 1.57.173: locked = OSError, the rewrite does not happen
         return
-    if len(lines) == len(_LINES.items(path)) + lost_count:
+    # 1.57.174 (audit): the lost rounds of the file, not of what is written – one added hid one unreadable line
+    if len(lines) == len(_LINES.items(path)) + len(_lost_lines(path, strict=True)):
         return
     bad = []
     for raw in lines:
@@ -324,11 +325,11 @@ def load_lost(path: str) -> list:
     return [(d["t"], str(d.get("map") or ""), str(d.get("reason") or "")) for d in _lost_lines(path)]
 
 
-def load_lost_rounds(path: str) -> list:
+def load_lost_rounds(path: str, strict: bool = False) -> list:
     """The rounds that were not counted as Round objects without a length (``seconds`` = 0);
     lines from before 1.35 only know time and map label (``map_id`` = "")."""
     out = []
-    for d in _lost_lines(path):
+    for d in _lost_lines(path, strict=strict):
         out.append(Round(t=d["t"], seconds=0.0, map_id=str(d.get("map_id") or ""),
                          map=str(d.get("map") or d.get("map_id") or ""), region=str(d.get("region") or ""),
                          source=str(d.get("source") or ""),
@@ -494,9 +495,12 @@ def course(start: float, items, limit: int) -> list | None:
     return out[:limit] or None
 
 
+MAX_BALANCE = 100_000_000        # the game's own cap: 5 million
+
+
 def _balance(v) -> int | None:
     """1.13: the stored bloodpoint balance – a whole number ≥ 0, else None."""
-    return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else None
+    return v if isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= MAX_BALANCE else None
 
 
 _LINES = jsonlcache.LineCache(_round_line)   # 1.11.10: a new round parses one line, not the whole file
@@ -521,12 +525,19 @@ def _sys(d):
     return out or None
 
 
-def clear(path: str) -> None:
-    for p in (path, archive_path(path, ARCHIVE)):         # 1.50.6: "delete all rounds" means the archived ones too
-        try:
-            os.remove(p)
-        except OSError:
-            pass
+def clear(path: str) -> bool:
+    """Delete all rounds, the archived ones too (1.50.6). 1.57.174 (audit): False when a file could not be deleted –
+    then nothing after it is touched, and the page says so (it said "deleted" with the rounds still there)."""
+    with LOCK:
+        for p in (path, archive_path(path, ARCHIVE)):
+            try:
+                os.remove(p)
+            except FileNotFoundError:
+                pass
+            except OSError as e:
+                log.warning("Verlauf nicht gelöscht: %s", e)
+                return False
+    return True
 
 
 def summary(rounds) -> dict:

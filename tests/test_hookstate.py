@@ -614,7 +614,10 @@ def test_the_app_asks_for_the_looks_only_while_a_check_mark_needs_them_and_shows
         app._place_overlay()
         assert app._timers_rows(time.time(), False)[-1].value == "1 2 0 x"
         assert app.timers_win.size == grown                                # the card never breathes
-        app.show_map("shattered-square", 1, "auto")                        # a new map: the old stages are gone
+        app.show_map("shattered-square", 1, "manual")                      # 1.57.174: corrected in the round: they stay
+        assert app._timers_rows(time.time(), False)[-1].value == "1 2 0 x"
+        app._hist_open("shattered-square", 1, "auto")                      # a new round (as "detected" does it): …
+        app.show_map("shattered-square", 1, "auto", keep_timer=True)       # … the old stages are gone
         assert app._timers_rows(time.time(), False)[-1].value == "–"
         app._hist["role"] = "survivor"
         app._place_overlay()

@@ -223,7 +223,7 @@ def preview_place(gw: int, gh: int, anchor: str, pos_x: float, pos_y: float, mar
         x = (bar - w) / 2 if align == "centre" else (bar - margin - w if align == "right" else margin)
         x, y = max(margin, x), margin + drop
     elif anchor == "custom":
-        x, y = pos_x * max(0, gw - w), pos_y * max(0, gh - h - block[0]) + block[1]
+        x, y = round(pos_x * max(0, gw - w)), round(pos_y * max(0, gh - h - block[0])) + block[1]
     else:
         x = margin if anchor.endswith("left") else gw - w - margin
         y = margin + drop if anchor.startswith("top") else gh - h - margin - lift

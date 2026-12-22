@@ -12,6 +12,7 @@ import re
 import time
 
 from . import fsops
+from .i18n import _
 from .pictures import open_picture
 
 DIR = "backup"
@@ -20,7 +21,7 @@ FILES = ("rounds.jsonl", "official.jsonl")  # history.FILE, official.FILE
 # 1.50.6: what was taken out of those files beyond their 5000 newest entries (history.ARCHIVE, official.ARCHIVE) –
 # packed by ``archive``; ``restore`` leaves them in the ZIP (they are not part of the statistics)
 OLDER_FILES = ("rounds-archive.jsonl", "official-archive.jsonl")
-_NAME = re.compile(r"^(?P<stem>[a-z]+)-(?P<day>\d{4}-\d{2}-\d{2})(?:-(?P<tag>[a-z]+)(?P<n>\d*))?\.jsonl$")
+_NAME = re.compile(r"^(?P<stem>[a-z]+(?:-archive)?)-(?P<day>\d{4}-\d{2}-\d{2})(?:-(?P<tag>[a-z]+)(?P<n>\d*))?\.jsonl$")
 
 
 def _digest(path: str):
@@ -54,13 +55,16 @@ def saved(root: str, name: str) -> bool:
     return now is not None and any(_digest(os.path.join(folder, c)) == now for c in copies(folder, name.split(".")[0]))
 
 
-def snapshot(root: str, now: float | None = None, tag: str = "") -> dict:
+def snapshot(root: str, now: float | None = None, tag: str = "", files=FILES) -> dict:
     """Copy the files of ``root`` that exist and changed; prune. {"copied": [names], "pruned": [names], "day"}.
-    With ``tag`` (letters) the copy is taken even when today's exists – before the history is cleared."""
+    With ``tag`` (letters) the copy is taken even when today's exists – before the history is cleared. ``files``:
+    which (1.57.174, audit: clearing deletes the archive too – it was in no copy)."""
     folder = os.path.join(root, DIR)
     day = time.strftime("%Y-%m-%d", time.localtime(time.time() if now is None else now))
     out = {"copied": [], "pruned": [], "day": day}
-    for name in FILES:
+    if fsops.linked_root(folder):                                  # 1.57.174: a link – nothing goes through it
+        return out
+    for name in files:
         src = os.path.join(root, name)
         if not os.path.isfile(src):
             continue
@@ -354,19 +358,29 @@ def restore(data_dir: str, path: str, now: float | None = None) -> dict:
         plan = _plan(data_dir, u, members)
         if plan["rounds"] or plan["lost"] or plan["matches"]:
             snapshot(data_dir, now=now, tag="restore")
+            # 1.57.174 (audit): the copy promised before anything changes – without it nothing is merged
+            if not all(saved(data_dir, n) for n in FILES):
+                raise OSError(_("Die Kopie in {folder}/ konnte nicht angelegt werden.", folder=DIR))
         if plan["rounds"] or plan["lost"]:
             hist_path = os.path.join(data_dir, history.FILE)
             with history.LOCK:          # 1.55.5 (review F14): a correction in the window's thread waits, is not lost
                 # 1.57.173: strict – a file locked for a moment is not an empty one (nothing is written then)
-                history._rewrite(hist_path, history.load(hist_path, strict=True) + plan["rounds"],
-                                 history._lost_lines(hist_path, strict=True) + plan["lost"])
+                # 1.57.174: what came in since the plan was made (a second restore, a round just played) stays single
+                rounds, lost = history.load(hist_path, strict=True), history._lost_lines(hist_path, strict=True)
+                have = {_key(r.t) for r in rounds} | {_key(d["t"]) for d in lost}
+                plan["rounds"] = [r for r in plan["rounds"] if _key(r.t) not in have]
+                plan["lost"] = [d for d in plan["lost"] if _key(d["t"]) not in have]
+                history._rewrite(hist_path, rounds + plan["rounds"], lost + plan["lost"])
         added = 0
         if plan["matches"]:
             off_path = os.path.join(data_dir, official.FILE)
             with official.LOCK:
                 gaps = sorted(set(official.load_gaps(off_path, strict=True)) | set(plan["gaps"]))
                 # 1.55.5 (review F6): beyond KEEP the oldest go to the archive (were cut away); counted is what stays
-                ordered = sorted(official.load(off_path, strict=True) + plan["matches"], key=lambda m: m.t)
+                now_there = official.load(off_path, strict=True)
+                have = {round(m.t) for m in now_there}
+                plan["matches"] = [m for m in plan["matches"] if round(m.t) not in have]
+                ordered = sorted(now_there + plan["matches"], key=lambda m: m.t)
                 kept = {id(m) for m in official.write_kept(off_path, ordered, gaps)}
             added = sum(1 for m in plan["matches"] if id(m) in kept)
         written = 0

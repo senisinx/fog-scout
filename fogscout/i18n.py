@@ -87,7 +87,7 @@ def init_from_settings(path: str) -> str:
     try:
         with open(path, encoding="utf-8") as fh:
             setting = json.load(fh).get("ui_language", "auto")
-    except (OSError, ValueError, AttributeError):
+    except (OSError, ValueError, AttributeError, RecursionError):
         pass
     return set_language(setting)
 

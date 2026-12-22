@@ -266,8 +266,7 @@ def ui_act(w, value=None):
             w.set(str(value))
     elif isinstance(w, ui.Entry):
         if not w.instate(["disabled"]) and w.get() != str(value):
-            w.delete(0, "end")
-            w.insert(0, str(value))
+            w.replace(str(value))                 # 1.57.174: in one step – emptied first, a stored key was deleted
     elif isinstance(w, (ui.Preview, ui.Swatches, ui.Dashboard, ui.Regions)):
         if w.command is not None:
             w.command(value)
@@ -439,8 +438,7 @@ class QtShell:
                 src = auto if page in self._qt_mod.AUTO_PAGES else reg
                 self.qt.show_states(page, {k: ui_state(src[k]) for k in form.controls if k in src})
                 self.qt.warm_page(page)
-            if queue:
-                self.root.after(WARM_STEP_MS, self._qt_warm)
+            self.root.after(WARM_STEP_MS, self._qt_warm)      # 1.57.174: also after the last page – the extras follow
         except Exception:
             log.debug("warm pages", exc_info=True)
 
@@ -452,14 +450,24 @@ class QtShell:
         if getattr(self, "_confirmed", False):
             self._confirmed = False
             return True
-        self._qt_question = (title, text, retry, ok_text, bool(danger))
+        self._qt_put_question((title, text, retry, ok_text, bool(danger)))
         if self.qt is not None:
             self.qt.bring_to_front()
             self._qt_refresh(force=True)
         return False
 
+    def _qt_put_question(self, q):
+        """1.57.174 (audit): one after the other – a question that came while another was on the screen took its place,
+        and the OK just clicked for the first answered the second ("install the update", "delete")."""
+        now = getattr(self, "_qt_question", None)
+        later = self.__dict__.setdefault("_qt_later", [])
+        if now is None or now[2] is None or now[:2] == q[:2]:          # a message only (no question): replaced as before
+            self._qt_question = q
+        else:
+            later[:] = [x for x in later if x[:2] != q[:2]] + [q]
+
     def _inform(self, title, text):
-        self._qt_question = (title, text, None, None, False)
+        self._qt_put_question((title, text, None, None, False))
         if self.qt is not None:
             self._qt_refresh(force=True)
 
@@ -491,8 +499,14 @@ class QtShell:
         if self.qt is not None:
             self.qt.choose_file(mode, title, initial, pattern)
 
-    def _qt_answer(self, ok: bool):
-        q, self._qt_question = getattr(self, "_qt_question", None), None
+    def _qt_answer(self, ok: bool, seen=None):
+        """``seen`` = what stood in the message window when it was clicked (see _qt_post)."""
+        q, later = getattr(self, "_qt_question", None), self.__dict__.setdefault("_qt_later", [])
+        if seen is not None and q is not None and tuple(seen[:2]) != tuple(q[:2]):
+            return                               # the click was for what stood there, not for this question
+        self._qt_question = later.pop(0) if later else None
+        if self.__dict__.get("qt") is not None:
+            self.qt.show_question(None)              # answered: the same question asked again is a new one
         if q is not None and ok and q[2] is not None:
             self._confirmed = True
             try:
@@ -505,6 +519,8 @@ class QtShell:
         1.22.4 in the next pass of the event loop (_poll_soon). 1.44.2 (user: dragging in the preview stuttered): a
         stream of the same drag ("place"/"resize"/"limit" of one element) keeps only its newest value – before,
         every mouse move was a full commit with an overlay tick, all of them one after the other."""
+        if action == "answer":        # 1.57.174: noted now – until it is handled another question may stand there
+            arg = (bool(arg), getattr(self.__dict__.get("qt"), "_question", None))
         slot = coalesce_slot(action, arg)
         if slot is not None:
             latest = self.__dict__.setdefault("_act_latest", {})
@@ -539,7 +555,7 @@ class QtShell:
             if w is not None and ui_shown(w):
                 ui_act(w, value)
         elif action == "answer":
-            self._qt_answer(bool(arg))
+            self._qt_answer(*arg) if isinstance(arg, tuple) else self._qt_answer(bool(arg))
         elif action == "menu_act":                       # 1.8.10: a line of a context menu was picked
             act = getattr(self, "_menu_act", None)
             if act is not None:
@@ -566,6 +582,9 @@ class QtShell:
                 cb(arg)
         elif action == "page":
             tab = getattr(self, f"tab_{arg}", None)
+            self._qt_overview = arg == "overview"
+            if arg != "recordings":                  # 1.57.174: the overview is no tab here – the recordings stayed
+                self._rec_preview_stop()             # "shown": the clip played on, the page was drawn and OBS asked
             if tab is not None and self.nb.select() != str(tab):
                 self.nb.select(tab)                  # its "opened" work runs (statistics computed, pings …)
             if arg == "log":
@@ -580,6 +599,7 @@ class QtShell:
             self._qt_search = str(arg or "")
             self._qt_maps_rev = getattr(self, "_qt_maps_rev", 0) + 1
             self._fill_list()                        # 1.8.72: the hits now – the refresh at the end shows them
+            self.qt.maps.search_known(self._qt_search)
         elif action == "search_open":                # the search reads the texts of all pages: fill them now
             self.qt.build_all()                      # 1.8.72: the pages not visited yet
             reg, auto = self.__dict__.get("_qt_reg", {}), self._qt_auto
@@ -831,7 +851,9 @@ class QtShell:
                 n, kills = stats.get(r.map, (0, []))
                 m = j.off.get(id(r))
                 k = official.kills(m) if m is not None else None
-                stats[r.map] = (n + 1, kills + ([k] if k is not None else []))
+                if k is not None:
+                    kills.append(k)
+                stats[r.map] = (n + 1, kills)
             cache = self._qt_map_stats = (j, stats)
         o = self.settings["overlay"]
         heights, rots = o.get("map_heights") or {}, o.get("map_rotations") or {}
@@ -916,6 +938,12 @@ class QtShell:
         """On quit: remember the size, then really close."""
         if self.qt is None:
             return
+        try:
+            note = self.qt.maps.pending_note()       # 1.57.174: typed within the last moment before the end
+            if note is not None and note[0] in self.catalog.maps:
+                self.settings.set(mapnotes.KEY, mapnotes.put(self.settings.get(mapnotes.KEY), *note))
+        except Exception:
+            log.error("Qt: %s", traceback.format_exc())
         try:
             self.settings.set("qt_geometry", self.qt.geometry_b64())
             self.qt.allow_close = True

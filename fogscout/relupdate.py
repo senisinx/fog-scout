@@ -34,6 +34,7 @@ DOWNLOAD_PREFIX = f"https://github.com/{REPO}/releases/download/"
 TAG = re.compile(r"^build-(\d{1,9})$")
 SHOWN = re.compile(r"\(Build (\d{1,9})\)$")   # 1.38.56: the release title "Fog Scout <version> (Build <shown>)"
 SETUP = re.compile(r"^FogScout-Setup-[0-9][0-9A-Za-z.]*\.exe$")
+STAGED_TMP = re.compile(r"^\.(.+\.exe)\.\d+\.[0-9a-f]+\.tmp$")      # fsops.tmp_name of a setup being copied
 INFO_FILE = "build-info.json"
 UPDATE_DIR = os.path.join("cache", "update")
 MAX_BYTES = 400 * 1024 * 1024        # the setup is ~120 MB (1.32)
@@ -303,7 +304,9 @@ def clean_update_folder(folder: str) -> int:
     except OSError:
         return 0
     for name in names:
-        if SETUP.match(name) or (name.endswith(".exe.part") and SETUP.match(name[:-len(".part")])):
+        tmp = STAGED_TMP.match(name)                # 1.57.174: the copy of a setup cut off by a power cut (≤ 400 MB)
+        if SETUP.match(name) or (name.endswith(".exe.part") and SETUP.match(name[:-len(".part")])) \
+                or (tmp and SETUP.match(tmp.group(1))):
             try:
                 fsops.delete_inside(folder, os.path.join(folder, name))     # CR-017: the checked primitive
                 gone += 1

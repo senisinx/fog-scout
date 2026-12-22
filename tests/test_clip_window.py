@@ -567,6 +567,25 @@ def test_without_borders_nothing_is_cut_and_the_compact_editor_shows_what_it_sav
         compact.close()
 
 
+def test_a_still_hides_what_the_clip_hides(qapp, clip, tmp_path):
+    """1.57.174 (audit): the still ignored the censor boxes – a player's name was readable in the PNG."""
+    from PIL import Image
+    win = _window(qapp, clip, tmp_path)
+    folder = tmp_path / "Clips"
+    try:
+        win.boxes = [[0.0, 0.0, 0.5, 0.5]]
+        win._censor_args = lambda: {"censor": win.boxes, "censor_style": "black"}
+        win.save_still(1.0)
+        assert _pump(qapp, lambda: any(folder.glob("*.png")) and (win._last_out or "").endswith(".png"))
+        with Image.open(win._last_out) as img:
+            w, h = img.size
+            grey = img.convert("L")
+            assert grey.crop((2, 2, w // 2 - 2, h // 2 - 2)).getextrema()[1] == 0
+            assert grey.crop((w // 2 + 2, h // 2 + 2, w, h)).getextrema()[1] > 0
+    finally:
+        win.close()
+
+
 def test_a_still_is_cut_like_the_clip(qapp, bordered, clip, tmp_path):
     """1.12.7: with „Ohne schwarze Ränder“ (or any crop) the still picture shows what the clip shows – it kept the
     black borders. Without a crop, and in the compact editor (no crop there), it stays the whole picture."""

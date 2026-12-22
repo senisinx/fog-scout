@@ -111,6 +111,17 @@ def linked_root(folder: str, levels: int = 1) -> bool:
     return False
 
 
+def with_ext(path: str, ext: str) -> str:
+    """1.57.174 (audit): ``path`` with the ending ``ext``. Appended, it is another file than the one the save dialog
+    asked about – one that exists already is not taken: "x.txt" → "x.txt.zip", there → "x.txt (2).zip"."""
+    if path.lower().endswith(ext):
+        return path
+    out, n = path + ext, 2
+    while os.path.lexists(out):
+        out, n = f"{path} ({n}){ext}", n + 1
+    return out
+
+
 def plain_dir(folder: str, levels: int = 1) -> bool:
     """Code review 1.57.68 (CR-4): make ``folder`` and say whether the program may write into it – False when it or
     one of its ``levels - 1`` parents is a link/junction (``linked_root``), before or after making it. The caches
@@ -287,17 +298,20 @@ def _replace_into(tmp: str, path: str) -> None:
         raise
 
 
-def write_atomic_stream(path: str, fill) -> None:
+def write_atomic_stream(path: str, fill, sync: bool = True) -> None:
     """CR-007 (code review): ``write_atomic`` for a file too big to hold in memory first (a ZIP of the user's data):
     ``fill(fh)`` writes into a new temp file beside ``path`` (exclusive, fsync'ed), then one replace – a failure or
-    an exception of ``fill`` leaves the old file and no temp file (no half ZIP under the user's name)."""
+    an exception of ``fill`` leaves the old file and no temp file (no half ZIP under the user's name). ``sync=False``:
+    without the fsync – for pictures of the caches, which are rebuilt when lost (1.57.174: they were written under temp
+    names known in advance, so a link planted there was written through with administrator rights)."""
     tmp = tmp_name(path)
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o644)
     try:
         with os.fdopen(fd, "wb") as fh:
             fill(fh)
             fh.flush()
-            os.fsync(fh.fileno())
+            if sync:
+                os.fsync(fh.fileno())
     except BaseException:
         discard_tmp(tmp)
         raise
@@ -638,6 +652,48 @@ def open_plain_for_write(path: str):
             raise NotInside(errno.EPERM, "a link or not a plain file", path)
     os.ftruncate(fd, 0)
     return os.fdopen(fd, "w", encoding="utf-8")
+
+
+def keep_copy(src: str, dst: str) -> None:
+    """1.57.174 (audit): ``src``'s content under the program's own fixed name ``dst`` (``settings.json.broken``), an
+    older copy replaced – never through a link of that name (``shutil.copy2`` wrote to its target)."""
+    with open(src, "rb") as fh:
+        write_atomic(dst, fh.read())
+
+
+def foreign_name(path: str) -> bool:
+    """1.57.174 (audit): something ffmpeg must not write to stands under ``path`` – a link, a folder, or a file with
+    a second name (a hard link onto someone else's file). False for a free name or a plain file."""
+    import stat
+    try:
+        st = os.lstat(path)
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+    return is_link(path) or not stat.S_ISREG(st.st_mode) or st.st_nlink > 1
+
+
+def open_inside(folder: str, path: str):
+    """1.57.174 (audit): the plain file ``path`` opened for reading (binary) – only when it really lies inside
+    ``folder``, with the checks of ``delete_inside``: no link or junction below the folder leads out of it (the YouTube
+    upload reads with administrator rights and sends what it reads). NotInside / OSError otherwise."""
+    parts = _inside_text(folder, path)
+    if not WIN:
+        return os.fdopen(os.open(_posix_plain(folder, parts), os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)), "rb")
+    import msvcrt
+    root = os.path.normcase(_folder_final(folder)).rstrip("\\")
+    h = _open_handle(path, GENERIC_READ, FILE_SHARE_ALL, FILE_FLAG_OPEN_REPARSE_POINT)
+    try:
+        if _attributes(h) & (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY):
+            raise NotInside(errno.EPERM, "a link or not a plain file", path)
+        if not os.path.normcase(_final_path(h)).startswith(root + "\\"):
+            raise NotInside(errno.EPERM, "not inside the folder", path)
+        fd = msvcrt.open_osfhandle(h, os.O_RDONLY | os.O_BINARY)
+    except BaseException:
+        _k32().CloseHandle(h)
+        raise
+    return os.fdopen(fd, "rb")
 
 
 def open_own_for_write(path: str):

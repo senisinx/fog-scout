@@ -1109,6 +1109,9 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.status.setText(_("Erst den Text des Untertitels eingeben."))
             return
         spec = self._short_spec()
+        if len(spec.subs) >= shorts.MAX_SUBS:                 # 1.57.174: gone after the next opening
+            self.status.setText(_("Mehr als {n} Untertitel gehen nicht.", n=shorts.MAX_SUBS))
+            return
         t0 = round(self.pos, 2)
         t1 = round(min(self.timeline.total(), t0 + shorts.SUB_DEFAULT_S), 2)
         if t1 - t0 < 0.1:
@@ -2596,7 +2599,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         if part is None:
             return
         path, info, ffmpeg, finder = self._src_path(part), self._src_info(part), self.ffmpeg, self._finder
-        existing = [list(b) for b in self.preview.boxes]
+        existing = [list(b) for b in self.preview.boxes if clipedit.box_active(b, src_t)]    # 1.57.174: at this moment
         emit, cancel = self.bridge.textfind.emit, self._cancel
         self._text_busy = True
         self.preview.set_suggest([])

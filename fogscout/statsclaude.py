@@ -11,6 +11,7 @@ Claude answers with one text (SCHEMA); the App shows it as plain text only (qt_c
 from __future__ import annotations
 
 import json
+import re
 import statistics
 import time
 
@@ -71,27 +72,34 @@ class _Group:
             self.bp.append(float(m.bp))
 
     def out(self) -> dict:
+        """1.57.174 (audit): every value needs MIN_GROUP rounds of its own – kills only exist for killer matches,
+        escapes for survivor ones: a group of one of each sent both rounds' own results."""
         d = {"n": self.n}
         if self.official:
             d["n_official"] = self.official
-        if self.seconds:
+        if len(self.seconds) >= MIN_GROUP:
             d["minutes"] = _r(statistics.fmean(self.seconds) / 60, 1)
-        if self.kills:
+        if len(self.kills) >= MIN_GROUP:
             d["kills"] = _r(statistics.fmean(self.kills))
             d["four_k"] = _r(sum(1 for k in self.kills if k >= 4) / len(self.kills))
-        if self.escapes:
+        if len(self.escapes) >= MIN_GROUP:
             d["escape"] = _r(statistics.fmean(self.escapes))
-        if self.bp:
+        if len(self.bp) >= MIN_GROUP:
             d["bp"] = int(statistics.fmean(self.bp))
-        if self.wait:
+        if len(self.wait) >= MIN_GROUP:
             d["queue_s"] = int(statistics.median(self.wait))
-        if self.ping:
+        if len(self.ping) >= MIN_GROUP:
             d["ping_ms"] = int(statistics.median(self.ping))
         return d
 
 
+# "Hex: Ruin", "Scourge Hook: …": a colon after a word and before a blank – no drive, no address
+_LABEL = re.compile(r"(?!.*\d\.\d)(?:[^\\/:@<>{}|\x00-\x1f]|(?<=[A-Za-z]{3}):(?= )){1,60}")
+
+
 def _table(groups: dict) -> dict:
-    kept = [(k, g) for k, g in groups.items() if k and g.n >= MIN_GROUP]
+    # 1.57.174 (audit): the names come from files – a path or an address in one is no map, killer or perk
+    kept = [(k, g) for k, g in groups.items() if k and g.n >= MIN_GROUP and _LABEL.fullmatch(str(k))]
     kept.sort(key=lambda kg: (-kg[1].n, kg[0]))
     return {str(k): g.out() for k, g in kept[:MAX_GROUPS]}
 

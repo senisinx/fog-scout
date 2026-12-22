@@ -77,6 +77,7 @@ class Tray:
 
     def stop(self) -> None:
         icon, self._icon = self._icon, None
+        self._dot = None                                     # 1.57.174: switched on again it shows its dot at once
         if icon is not None:
             try:
                 icon.stop()                                  # ends its (non-daemon) thread

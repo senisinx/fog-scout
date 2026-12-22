@@ -708,11 +708,12 @@ def test_a_jump_shows_the_key_picture_at_once_and_the_exact_one_takes_its_place(
         win.step_frame(1)                                              # a step beside it: no key picture
         assert win._key_shown is None
         assert _pump(qapp, lambda: len(shown) > n)
-    finally:
+        from fogscout import clipedit
+        kept = clipedit._analysis_file(str(tmp_path / "cache" / "analysis"), clip, "keys",
+                                       f"{clipedit.SCRUB_H}|{clipedit.KEYS_KEPT}")
+        assert _pump(qapp, lambda: os.path.isfile(kept), 30)           # read to its end: kept for the next opening
+    finally:                                                           # (closed before ffmpeg ended: rightly not kept)
         win.close()
-    from fogscout import clipedit
-    assert os.path.isfile(clipedit._analysis_file(str(tmp_path / "cache" / "analysis"), clip, "keys",
-                                                  f"{clipedit.SCRUB_H}|{clipedit.KEYS_KEPT}"))   # read to its end: kept for the next opening
 
 
 def test_the_moment_under_the_mouse_is_read_ahead_and_the_click_there_needs_no_ffmpeg_run(qapp, clip, tmp_path,

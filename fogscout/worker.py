@@ -197,9 +197,13 @@ def score_part(frame):
     return part if part.size else None
 
 
+NO_BANNER_S = 12.0       # s a line may be seen without a readable name before the round's end is looked for again
+SESSION_KEPT = 300       # readings kept of one banner (at most 5 a second)
+
+
 def score_shown(part) -> bool:
     """1.57.52: does ``part`` (BGR) seem to show score events – enough near-white (words) and red pixels (points)."""
-    b, g, r = (part[:, :, i].astype(np.int16) for i in range(3))
+    b, g, r = (part[:, :, i] for i in range(3))
     white = int(np.count_nonzero((b > 200) & (g > 200) & (r > 200)))
     red = int(np.count_nonzero((r > 170) & (g < 70) & (b < 70)))
     n = part.shape[0] * part.shape[1]
@@ -471,6 +475,7 @@ class DetectionWorker(threading.Thread):
         window, window_checked = None, 0.0
         session, last_seen, session_frames = False, 0.0, []
         session_strict, session_t, session_saved = False, 0.0, None
+        named_t = 0.0                     # 1.57.174: the last look of the session that read a name that fits
         session_said = False              # 1.57.149: "banner" posted for the sighting on screen
         lang_votes = None                 # 1.48: {(code, map id): looks} of the banner on screen; None = said already
         lang_probes = 0                   # 1.49: looks of this banner the other scripts' models were asked for
@@ -485,12 +490,17 @@ class DetectionWorker(threading.Thread):
         last_status = None
         black_since = None
         capture_warn = None               # 1.55.3: black/failed capture – overrides "DBD gefunden" until a good look
+        tick = 0.0
         fails, failed = 0, False          # 1.8.38: ticks in a row that raised, did the last one
 
         while self.running:
             try:
                 fails, failed = (fails if failed else 0), False   # a tick that ends in "continue" counts as fine
-                tick = time.time()
+                before, tick = tick, time.time()
+                if tick < before - 2:            # 1.57.174 (audit): the clock was set back – every "last look" lay in
+                    window_checked = last_end_check = last_lobby = last_start_look = last_loadout = 0.0    # the future,
+                    score_next = hook_next = 0.0                              # and nothing was looked at until then
+                    session_t, named_t, last_seen = min(session_t, tick), min(named_t, tick), min(last_seen, tick)
                 self.times.end()                 # 1.38.22: the previous look's steps (sum, without the sleep)
                 self.times.start()
                 self.cpu.note(tick, time.thread_time())
@@ -522,7 +532,7 @@ class DetectionWorker(threading.Thread):
                 # (menus and lobby, once a second) – banner strip, lobby corner, globe and currency bar are cut from
                 # it instead of being grabbed one by one (up to 5 grabs; with the window capture each waits for a
                 # new picture). Same pixels, one moment; covered or failed → the parts are grabbed as before.
-                shot = []
+                shot, covers = [], []
                 # --------------------------------------------- where is DBD?
                 if source is None and tick - window_checked > 1.5:
                     with self.times.measure("window"):
@@ -623,7 +633,9 @@ class DetectionWorker(threading.Thread):
                                 return img
                         via["screen"] = True
                         rect = (_o[0] + box[0], _o[1] + box[1], box[2], box[3])
-                        if _win is not None and not _fg:
+                        # 1.57.174 (audit): asked again – the looks between two ticks come up to a second later, and
+                        # after Alt+Tab they read the program that was in front by then
+                        if _win is not None and not (_fg and foreground_root() == _win.hwnd):
                             if not _covers:
                                 with self.times.measure("above"):
                                     _covers.append(windows_above(_win.hwnd))
@@ -672,6 +684,7 @@ class DetectionWorker(threading.Thread):
                 if (source is None and not shot and window is not None and self.map_on_screen
                         and self.watch_gen is not None and self.watch_gen == tracker_gen
                         and tracker.active and not tracker.ended
+                        and not (session and tick - session_t < NO_BANNER_S)      # 1.57.174: a banner – no look then
                         and tick - last_end_check >= (END_CHECK_INTERVAL if tracker.candidate else END_IDLE_INTERVAL)):
                     try:
                         whole = grab((0, 0, fw, fh))
@@ -718,6 +731,7 @@ class DetectionWorker(threading.Thread):
                     if sep is not None:
                         if not session:
                             session, session_frames, session_t, session_saved = True, [], tick, None
+                            named_t = tick
                             lang_votes, lang_probes = {}, 0
                             # DBD shows the banner only at the start of a trial: well into a running round it is
                             # something in the game world (neon strips, signs) – only a clean read may switch
@@ -734,9 +748,13 @@ class DetectionWorker(threading.Thread):
                                     and name_chars(res.name_text) >= MIN_NAME_CHARS):
                                 session_said = True
                                 self.post("banner", t=tick)
-                            session_frames.append((res.name_text, res.realm_text, res.name_fit))
+                            if len(session_frames) < SESSION_KEPT:
+                                session_frames.append((res.name_text, res.realm_text, res.name_fit))
+                            good = acc.good_frames
                             d = acc.add(res, strict=session_strict,
                                         hold=session_strict and tick - session_t < MID_MATCH_SPAN)
+                            if acc.good_frames != good:
+                                named_t = tick
                             if session_strict and (d is not None or (session_saved is None
                                                                      and tick - self._last_sighting_save >= 10)):
                                 # always kept (no debug switch needed): the only way to see what fooled the reader
@@ -829,7 +847,7 @@ class DetectionWorker(threading.Thread):
                                         self._save_globe(globe, view.button)   # unreadable crop for a look
                                 # 1.13: the bloodpoint counter top right – before and after a round (cap reached?)
                                 if self._bp_due(tick):
-                                    self._bp_look(grab, fw, fh, tick, origin, from_screen(), out_of_match)
+                                    self._bp_look(grab, fw, fh, tick, origin, from_screen, out_of_match)
                             fit = "–" if view.fit is None else f"{view.fit:.1f}"
                             cross = {True: " · Crossplay aus", False: " · Crossplay an"}.get(view.crossplay_off, "")
                             self.lobby_info = (f"{view.button or '–'} ({fit}) "
@@ -871,6 +889,9 @@ class DetectionWorker(threading.Thread):
                         self._report("Matchbeginn", traceback.format_exc())
                 self._banner_check(tick, session, auto and (source is not None or window is not None))
 
+                # 1.57.174 (audit): a line that has stood for NO_BANNER_S without a name that fits is no banner (a frame, a
+                # beam) – as long as it was seen, the round could not end
+                banner = sep is not None and not (session and tick - named_t >= NO_BANNER_S)
                 # ------------------------------------- left the trial? -> hide map
                 gen = self.watch_gen
                 if gen != tracker_gen:
@@ -923,7 +944,7 @@ class DetectionWorker(threading.Thread):
                                        else LOADOUT_MENU_SLOW)
                     else:
                         menu_misses = 0
-                    if ((sep is None or menu_due) and tick - last_end_check >= interval
+                    if ((not banner or menu_due) and tick - last_end_check >= interval
                             and (game or source is not None)):
                         last_end_check = tick
                         try:
@@ -933,7 +954,7 @@ class DetectionWorker(threading.Thread):
                                 full = look = grab((0, 0, fw, fh))
                             if look is not None:                 # None: covered -> no observation, nothing changes
                                 ignore = self._mask_screen(look, from_screen(), origin[0], origin[1])   # in place: no 14 MB copy
-                                if sep is None:                  # with the banner seen only the menu is read
+                                if not banner:                   # with the banner seen only the menu is read
                                     with self.times.measure("end"):
                                         obs = out_of_match.observe(look, ignore)
                                     self._full_width_seen(bool(obs and obs.full_width), tick)     # 1.57.61
@@ -948,7 +969,8 @@ class DetectionWorker(threading.Thread):
                     paused = bool(pointer) or (foreground and tick - quit_t <= MENU_QUIT_HOLD_S)
                     menu_open = paused or (source is not None)
                     self.menu_open = bool(paused)         # 1.57.2: the App hides the loadouts meanwhile
-                    due = tick - last_loadout >= (LOADOUT_HUD_INTERVAL if not menu_open else LOADOUT_INTERVAL)
+                    due = tick - last_loadout >= (LOADOUT_HUD_INTERVAL if not menu_open else LOADOUT_INTERVAL
+                                                  if menu_misses < LOADOUT_MENU_MISSES else LOADOUT_MENU_SLOW)   # 1.57.174
                     # 1.57.11 (user's diagnosis: a menu look, then nothing for five minutes): why a look happens or not
                     self.loadout_state = (f"gewünscht={self.loadouts_wanted} Map={gen is not None} "
                                           f"Bild={look is not None} Menü offen={bool(menu_open)} "
@@ -1017,7 +1039,7 @@ class DetectionWorker(threading.Thread):
                         except Exception:
                             self._report("Loadouts", traceback.format_exc())
                     events = tracker.update(Signals(t=tick, game=game, foreground=foreground, cursor=pointer,
-                                                    banner=sep is not None, obs=obs))
+                                                    banner=banner, obs=obs))
                     self.watch_status = tracker.describe()
                     interesting = obs is not None and (obs.reason or obs.continue_fit is not None
                                                        or obs.currency_groups or obs.loading)
@@ -1094,17 +1116,22 @@ class DetectionWorker(threading.Thread):
                 deadline = tick + 1.0 / rate
                 while True:
                     now = time.time()
+                    if now < tick:               # 1.57.174: the clock was set back – the next tick starts anew
+                        score_next = hook_next = 0.0
+                        break
                     if score_on and now >= score_next:
                         score_next = now + SCORE_INTERVAL
                         shot.clear()                 # the tick's whole picture is old now: grab the corner anew
+                        covers.clear()
                         self._score_look(grab, fw, fh, origin, from_screen, now, rec)
                         now = time.time()
                     if hook_on and now >= hook_next:
                         hook_next = now + (HOOK_RESULT_INTERVAL if self.hook_slow else HOOK_INTERVAL)
                         shot.clear()
+                        covers.clear()
                         self._hook_look(grab, fw, fh, origin, from_screen, now)
                         now = time.time()
-                    left = deadline - now
+                    left = min(deadline - now, 1.0 / rate)     # 1.57.174: the clock set back – no wait of minutes
                     if left <= 0 and between:
                         break
                     if between:
@@ -1189,7 +1216,7 @@ class DetectionWorker(threading.Thread):
         img = grab(box)
         if img is None:                                  # covered by another window: nothing of DBD to read
             return
-        self._mask_screen(img, from_screen, origin[0] + box[0], origin[1] + box[1])
+        self._mask_screen(img, from_screen(), origin[0] + box[0], origin[1] + box[1])
         text = watcher.currency_text(img, fh)
         value = bloodpoints.parse(text)
         before, run, _last, gen = getattr(self, "_bp_seen", (None, 0, 0.0, None))
@@ -1200,6 +1227,13 @@ class DetectionWorker(threading.Thread):
             self.post("bloodpoints", value=value, text=text, t=tick)
 
     # ---------------------------------------------------------- full scan
+    def _grab_masked(self, grabber, left, top, width, height):
+        """1.57.174 (audit): the screen without our own windows – the scan read the map name off the overlay."""
+        self.grab_rects = self._own_rects()
+        frame = grabber.grab(left, top, width, height)
+        self._mask_screen(frame, True, left, top)
+        return frame
+
     def _manual_scan(self, rec, grabber, source, window, wcap=None):
         from .fullscan import FullScanner, TextDetector
         t0 = time.time()
@@ -1215,9 +1249,9 @@ class DetectionWorker(threading.Thread):
                 if wcap is not None:
                     frame = _wgc_grab(wcap, window, (0, 0, window.width, window.height))
                 if frame is None:
-                    frame = grabber.grab(window.left, window.top, window.width, window.height)
+                    frame = self._grab_masked(grabber, window.left, window.top, window.width, window.height)
             else:
-                frame = grabber.grab(*grabber.primary_monitor())
+                frame = self._grab_masked(grabber, *grabber.primary_monitor())
             hits = self._scanner.scan(frame)
             self.post("scan_result", hits=hits, seconds=time.time() - t0)
         except Exception as e:

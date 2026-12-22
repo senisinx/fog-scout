@@ -45,12 +45,13 @@ def test_a_copied_youtube_link_is_not_written_to_the_log():
 
 def _settings_app(blocked="", secured=True):
     saved, told, waiting = [], [], []
-    settings = SimpleNamespace(data={"x": 1}, save=lambda: saved.append(1), frozen=False)
+    settings = SimpleNamespace(data={"x": 1}, save=lambda: saved.append(1) or True, frozen=False)
     s = SimpleNamespace(settings=settings, _update_blocked=lambda: blocked,
                         _inform=lambda title, text: told.append(text),
                         _quit_phase1=lambda then: secured or waiting.append(then) and False,
                         _log=lambda *a: None, _no_bar_defaults=lambda d: None, root_dir="/nowhere", quit=lambda: None)
     s._restart_blocked = lambda title: app_settings.SettingsTab._restart_blocked(s, title)
+    s._settings_replaced = lambda old, title: app_settings.SettingsTab._settings_replaced(s, old, title)
     return s, saved, told, waiting
 
 

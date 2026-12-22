@@ -200,14 +200,14 @@ def load(path: str) -> list:
             return []
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return []
     if not isinstance(data, dict) or data.get("format") != FILE_FORMAT or not isinstance(data.get("events"), list):
         return []
     out = []
     for e in data["events"][:MAX_EVENTS]:
         if (isinstance(e, list) and len(e) == 2 and isinstance(e[0], (int, float)) and not isinstance(e[0], bool)
-                and isinstance(e[1], int) and not isinstance(e[1], bool) and math.isfinite(e[0])
+                and isinstance(e[1], int) and not isinstance(e[1], bool)
                 and 0 <= e[0] < 1e6 and 0 <= e[1] < MAX_CODE):
             out.append((float(e[0]), int(e[1])))
     out.sort(key=lambda e: e[0])
@@ -326,6 +326,8 @@ class Reader:
         self._failed = False
         self._log = []                        # 1.39.1: (wall time, code) of every change while allowed
         self._log_lock = threading.Lock()
+        self._keep_n = 0                      # counts the switchings on (a look begun before one is not noted)
+        self._keep = True                     # keep(): the changes are noted for the recording
         self.dropped = 0                      # changes past MAX_EVENTS (only counted)
 
     @property
@@ -347,12 +349,22 @@ class Reader:
             self._thread.start()
         self._wake.set()
 
+    def keep(self, on: bool) -> None:
+        """1.57.174 (audit): note the changes for the recording (``take_log``) or not – switched off, what was noted
+        goes. The round's end asked for the box only, and one ticked late saved the whole round."""
+        with self._log_lock:
+            if self._keep and not on:
+                self._log = []
+            if on and not self._keep:
+                self._keep_n += 1
+            self._keep = bool(on)
+
     def stop(self) -> None:
         self._hwnd = None
         self._stop.set()
         self._wake.set()
 
-    def _set(self, st: InputState, for_hwnd=None) -> None:
+    def _set(self, st: InputState, for_hwnd=None, keep_n=None) -> None:
         """CR-011 (code review): the change and its log line in one step under the lock – the window thread
         (allow(None): empty at once) and the reader thread (a look) could interleave, and a look that began while
         allowed left a pressed key shown after looking had stopped. ``for_hwnd``: the window the look was for – not
@@ -364,6 +376,8 @@ class Reader:
                 return
             self.state = st
             self.changes += 1
+            if not self._keep or keep_n not in (None, self._keep_n):   # 1.57.174: a look from before the switch
+                return
             code = encode(st)
             if self._log and self._log[-1][1] == code:
                 return                        # a change the card does not show (a stick within its step)
@@ -387,8 +401,9 @@ class Reader:
             return
         if self._poll is None:
             self._poll = Win32Poll() if IS_WIN else (lambda _h: None)
+        keep_n = self._keep_n if self._keep else -1
         st = self._poll(hwnd)
-        self._set(EMPTY if st is None else st, for_hwnd=hwnd)
+        self._set(EMPTY if st is None else st, for_hwnd=hwnd, keep_n=keep_n)
 
     def _run(self) -> None:
         while not self._stop.is_set():

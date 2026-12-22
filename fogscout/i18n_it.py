@@ -7007,4 +7007,26 @@ T = {
         '{done} passi su {total} fatti',
     'Alle Schritte erledigt.':
         'Tutti i passi fatti.',
+    'Unter dem Namen der neuen Datei steht eine Verknüpfung.':
+        "Sotto il nome del nuovo file c'è un collegamento.",
+    'die Datei ist nicht mehr die, die eingereiht wurde':
+        'il file non è più quello messo in coda',
+    'die Datei liegt nicht im Aufnahmeordner':
+        'il file non è nella cartella registrazioni',
+    'OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war schon zu Ende':
+        'Nel frattempo OBS registra altro – non toccato, la nostra registrazione era già finita',
+    'Der Verlauf ist gerade gesperrt – nicht (vollständig) gelöscht. Später noch einmal versuchen.':
+        'La cronologia è bloccata in questo momento – non eliminata (del tutto). Riprova più tardi.',
+    'Die Kopie in {folder}/ konnte nicht angelegt werden.':
+        'Impossibile creare la copia in {folder}/.',
+    'Die Einstellungen konnten nicht gespeichert werden – nichts geändert.':
+        'Impossibile salvare le impostazioni – nulla è cambiato.',
+    'Der Aufnahme-Index ist gerade gesperrt – {file} wird eingetragen, sobald es geht.':
+        'L’indice delle registrazioni è bloccato al momento – {file} verrà inserito appena possibile.',
+    'Mehr als {n} Untertitel gehen nicht.':
+        'Non sono possibili più di {n} sottotitoli.',
+    'Der gelesene Text ist zu lang.':
+        'Il testo letto è troppo lungo.',
+    'Diese Map hat schon {n} eigene Zuordnungen.':
+        'Questa mappa ha già {n} assegnazioni personali.',
 }

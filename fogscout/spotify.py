@@ -550,10 +550,11 @@ class SpotifyLink(threading.Thread):
                 switched = bool(self.client_id) and cid != self.client_id
                 if cid != self.client_id:
                     self._drop_tokens(tell=switched)
+                if cid != self.client_id:         # 1.57.174: only another app has another quota – every other change
+                    self._retry_at = 0.0          # of the settings ended the pause Spotify had asked for
                 self.on, self.client_id = on, cid
                 if not self._refresh and not switched:
                     self._refresh = unprotect(stored)
-                self._retry_at = 0.0
             elif cmd == "login":
                 self._start_login()
             elif cmd == "logout":

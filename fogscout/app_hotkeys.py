@@ -15,7 +15,15 @@ from .appconst import HOTKEY_LABELS   # noqa: F401 – 1.38.36: shared choices l
 class Hotkeys:
     # ============================================================ hotkeys
     def _start_hotkeys(self):
-        t = HotkeyThread(self.settings["hotkeys"], lambda name: self.events.put(("hotkey", name)))
+        bound = dict(self.settings["hotkeys"])
+
+        def pressed(name):
+            # 1.57.174: a single key belongs to DBD only – pressed right after Alt+Tab, before the next tick gave it
+            # back, F9 in another program stopped the recording
+            if game_only(bound.get(name, "")) and IS_WIN and not is_game_window(foreground_root()):
+                return
+            self.events.put(("hotkey", name))
+        t = HotkeyThread(self.settings["hotkeys"], pressed)
         t.on_failed = lambda name, combo, why: self.events.put(("hotkey_failed", name, combo, why))
         t.start()
         self.root.after(300, lambda: self._report_hotkeys(t))

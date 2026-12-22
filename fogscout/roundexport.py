@@ -14,7 +14,7 @@ import re
 import time
 from dataclasses import dataclass, field
 
-from . import history, official
+from . import fsops, history, official
 from .catalog import shown
 from .i18n import N_, _
 from .lobby import killer_label
@@ -192,7 +192,8 @@ _PLAIN_NUMBER = re.compile(r"[+-]?\d+(?:[.,]\d+)?")
 def _inert(value) -> str:
     """1.55.5 (review F4): a cell Excel/LibreOffice would read as a formula (it starts with = + - @, a tab or CR) gets
     a leading ' – perks, character and mode come from downloaded files. Plain numbers ("-2", "+5") stay numbers."""
-    s = str(value)
+    s = " ".join(str(value).split("\r\n")) if "\r\n" in str(value) else str(value)
+    s = s[:1] + s[1:].replace("\r", " ")     # 1.57.174: a CR inside ends the row for some programs – a new first cell
     if s.startswith(_FORMULA_START) and not _PLAIN_NUMBER.fullmatch(s):
         return "'" + s
     return s
@@ -231,8 +232,8 @@ PATTERN = {"csv": "CSV (*.csv)", "text": "Text (*.txt)", "json": "JSON (*.json)"
 def write(path: str, fmt: str, head, rows) -> int:
     """The CSV (UTF-8 with BOM, so Excel reads the umlauts), the text list or JSON into ``path``; rounds written."""
     text = text_of(fmt, head, rows)
-    with open(path, "w", encoding="utf-8-sig" if fmt == "csv" else "utf-8", newline="") as fh:
-        fh.write(text)
+    # 1.57.174 (audit): whole or not at all – a full disk left half a file where the last export had been
+    fsops.write_atomic(path, text.encode("utf-8-sig" if fmt == "csv" else "utf-8"))
     return len(rows)
 
 

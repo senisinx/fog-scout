@@ -6,7 +6,6 @@ import json
 import logging
 import math
 import os
-import shutil
 import time
 
 from . import fsops
@@ -440,7 +439,7 @@ def export_settings(data: dict, path: str) -> None:
 # per-PC values that must not come along from a backup (other folder / other machine)
 LOCAL_KEYS = ("setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "layouts", "layout_key",
               "rec_volume", "rec_rel", "rec_folder", "rec_password", "spotify_token", "seen_version",
-              "youtube_client_secret", "youtube_token", "youtube_queue", "youtube_quota", "shots_folder",
+              "youtube_client_id", "youtube_client_secret", "youtube_token", "youtube_queue", "youtube_quota", "shots_folder",
               "editor_layout", "claude_key", "palette_recent", "rec_obs_before", "claude_spent", "crash_seen",
               "srv_ping_seen")
 
@@ -497,7 +496,7 @@ def keep_and_reset(path: str) -> bool:
     except (OSError, ValueError, RecursionError):
         current = {}
     try:
-        shutil.copy2(path, path + ".broken")
+        fsops.keep_copy(path, path + ".broken")
         fsops.write_atomic(path, json.dumps(reset_data(current if isinstance(current, dict) else {}, keep_content=False),
                                             ensure_ascii=False, indent=2).encode("utf-8"))
     except (OSError, TypeError, ValueError):
@@ -545,6 +544,9 @@ def _load(raw, fixed: list | None = None) -> dict:
         raise ValueError("settings.json holds no object")
     ver = _version(raw)
     data = _merge(DEFAULTS, raw, fixed if fixed is not None else [])
+    # 1.57.174: {"map": null} or a number in the list ended the start (_show_aliases) – only lists of texts stay
+    data["user_aliases"] = {str(k): [t for t in v if isinstance(t, str)] for k, v in data["user_aliases"].items()
+                            if isinstance(v, list)}
     ov = data["overlay"]
     if ver < 2:  # defaults changed in 1.1
         if ov.get("anchor") == "top-left":
@@ -620,7 +622,7 @@ class Settings:
         layouts, the OBS password …): it is copied to settings.json.broken first; if not even that works (locked),
         nothing is written in this session."""
         try:
-            shutil.copy2(path, path + ".broken")
+            fsops.keep_copy(path, path + ".broken")
         except OSError:
             self.frozen = True
 
@@ -633,14 +635,16 @@ class Settings:
     def set(self, key, value):
         self.data[key] = value
 
-    def save(self):
+    def save(self) -> bool:
+        """True when the file holds ``data`` now (1.57.174: import and reset restart only then)."""
         if self.frozen:
-            return
+            return False
         try:                            # 1.38.5: fsops.write_atomic – fsync'ed temp file, one replace, no temp left
             fsops.write_atomic(self.path, json.dumps(self.data, indent=2, ensure_ascii=False).encode("utf-8"))
         except OSError as e:
             if not self._save_failed:   # disk full, locked: said once in the log, the next save tries again
                 log.warning("Einstellungen nicht gespeichert: %s", e)
             self._save_failed = True
-        else:
-            self._save_failed = False
+            return False
+        self._save_failed = False
+        return True

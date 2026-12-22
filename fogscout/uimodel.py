@@ -377,6 +377,9 @@ class Entry(Widget):
     def delete(self, _first, _last=None):
         self._opts["textvariable"].set("")
 
+    def replace(self, text):
+        self._opts["textvariable"].set(str(text))
+
     def insert(self, _index, text):
         var = self._opts["textvariable"]
         var.set(var.get() + str(text))
@@ -515,6 +518,15 @@ class Treeview(Widget):
         return iid
 
     def delete(self, *iids):
+        if len(iids) > 1 and tuple(self._kids.get("", ())) == iids:      # 1.57.174: all rows, before a new filling – one
+            for kids in self._kids.values():                            # by one each moved all behind it up
+                kids.clear()
+            root = self._kids.get("")
+            self._kids.clear()
+            self._kids[""] = root
+            self._items.clear()
+            self._sel.clear()
+            return
         for iid in iids:
             if iid not in self._items:
                 continue

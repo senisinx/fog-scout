@@ -97,10 +97,8 @@ def ensure_ico(root: str) -> str:
             return path
     except OSError:
         pass
-    tmp = path + ".tmp"
-    with open(tmp, "wb") as fh:
-        fh.write(ico_bytes())
-    os.replace(tmp, path)
+    from . import fsops
+    fsops.write_atomic(path, ico_bytes())         # 1.57.174: "<name>.tmp" was written through a link of that name
     return path
 
 

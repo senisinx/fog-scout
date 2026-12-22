@@ -181,11 +181,15 @@ class CpuShare:
     any other thread or process) – ``note(wall, cpu)`` once per tick, ``percent`` = CPU seconds per wall second
     over the kept window, as a share of one core. Pure."""
 
-    def __init__(self, kept: int = 600):
-        self.samples = deque(maxlen=kept)      # (wall, cpu seconds)
+    def __init__(self, kept: int = 1000):
+        self.samples = deque(maxlen=kept)      # (wall, cpu seconds), the newest and one a second before it
 
     def note(self, wall: float, cpu: float):
-        self.samples.append((wall, cpu))
+        # 1.57.174: at most one a second – at five looks a second "the last 10 minutes" were two
+        if len(self.samples) > 1 and 0 <= wall - self.samples[-2][0] < 1.0:
+            self.samples[-1] = (wall, cpu)
+        else:
+            self.samples.append((wall, cpu))
 
     def percent(self, window_s: float = 60.0) -> float | None:
         if len(self.samples) < 2:

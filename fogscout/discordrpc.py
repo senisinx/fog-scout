@@ -144,7 +144,7 @@ class Ipc:
         body = self._read(length) if length else b"{}"
         try:
             data = json.loads(body.decode("utf-8") or "{}")
-        except ValueError as e:
+        except (ValueError, RecursionError) as e:
             raise IpcError(f"bad json: {e}") from None
         if not isinstance(data, dict):        # 1.55.4 (audit SEC-6): anything local can serve the pipe – a list or a
             raise IpcError("bad frame")       # number crashed the callers (AttributeError) and leaked the pipe
@@ -317,6 +317,8 @@ class Presence(threading.Thread):
                 self._disconnect(clear=True)
                 return
             if cmd == "config":
+                if arg[1] != self.client_id:         # 1.57.174: the id counts at the handshake – the old one stayed
+                    self._disconnect(clear=True)
                 self.on, self.client_id, self.show_killer, self.show_lobby = arg
                 self._retry_at = 0.0
                 if self.client_id != self._bad_id:

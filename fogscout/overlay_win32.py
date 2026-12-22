@@ -417,6 +417,7 @@ class HudWindow:
                                       self.opacity * self.fade)
             if err:
                 self.last_error = err
+                self._pos = None                      # 1.57.174: not on the screen – the next tick tries again
         flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE
         if not self._shown:
             _u.ShowWindow(self._hwnd, SW_SHOWNOACTIVATE)
@@ -443,7 +444,8 @@ class HudWindow:
                                       None if self.dragging else self._pos[:2], self.opacity * fade)
             if err:
                 self.last_error = err
-            self._pos = self._pos[:2] + (round(self.opacity * fade, 3),)    # what the screen has now (1.55.6)
+            else:
+                self._pos = self._pos[:2] + (round(self.opacity * fade, 3),)    # what the screen has now (1.55.6)
 
     @property
     def shown(self):
@@ -673,6 +675,7 @@ class PictureOverlay:
         self._gen += 1
         self._bases.clear()
         self._sizes.clear()
+        self._pushed_key = None     # 1.57.174 (audit): a floor of the same size has the same key – it was never shown
 
     def _view_frames(self):
         if self._view is None:
@@ -756,8 +759,8 @@ class PictureOverlay:
             return
         self.fade = fade
         if self._shown:
-            self._push()
-            self._pushed_opacity = round(self.opacity * self.fade, 3)
+            failed = self._push()
+            self._pushed_opacity = None if failed else round(self.opacity * self.fade, 3)
 
     def backdrop_pad(self, text_h: int) -> int:
         """Edge the dark area adds around the map (0 without it) – the App lets it use the margin, so the map
@@ -865,8 +868,7 @@ class PictureOverlay:
                     self._restart_anim()
             # else: timer text changed – same frame, the animation keeps running
         if push and self._shown and self._pushed_key != self._key:
-            self._push()
-            self._pushed_key = self._key
+            self._pushed_key = None if self._push() else self._key
             if self._anim_job is None:
                 self._restart_anim()
         return self._size
@@ -1008,8 +1010,7 @@ class PictureOverlay:
             self._size = (pic.width, pic.height)
         # 1.55.6: only measuring (fit_width) puts nothing on the screen – before, every size tried was pushed
         if push and self._shown and self._pushed_key != self._key:
-            self._push()
-            self._pushed_key = self._key
+            self._pushed_key = None if self._push() else self._key
         return self._size
 
     # ----------------------------------------------------------- animation
@@ -1045,9 +1046,9 @@ class PictureOverlay:
         opacity_key = round(self.opacity * self.fade, 3)
         if not self._shown or pos != self._pos or opacity_key != getattr(self, "_pushed_opacity", None):
             self._pos = pos
-            self._push(pos)
-            self._pushed_key = self._key
-            self._pushed_opacity = opacity_key
+            failed = self._push(pos)
+            self._pushed_key = None if failed else self._key
+            self._pushed_opacity = None if failed else opacity_key
         if not self._shown:
             self._show_window()
             self._shown = True
@@ -1170,14 +1171,15 @@ class Win32Overlay(PictureOverlay):
         return _u.CallWindowProcW(self._old_proc, hwnd, msg, wp, lp)
 
     def _push(self, pos=None):
-        """Hand the current frame to Windows (UpdateLayeredWindow)."""
+        """Hand the current frame to Windows (UpdateLayeredWindow). True: it failed – not to be remembered as shown."""
         if not self._prepared:
-            return
+            return None
         data, w, h, _ = self._prepared[self._frame_i]
         pos = None if self.dragging else (pos or self._pos or (0, 0))   # 1.44.1: dragged = the picture only
         err = _surface(self).push(self._hwnd, data, w, h, pos, self.opacity * self.fade)
         if err:
             self.last_error = err
+        return bool(err)
 
     def _show_window(self):
         _u.ShowWindow(self._hwnd, SW_SHOWNOACTIVATE)

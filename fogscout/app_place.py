@@ -62,8 +62,25 @@ class OverlayPlacement:
                       else _("DBD-Fenster wieder gross genug – Overlay wieder an."), "Overlay")
         return small
 
+    def _test_ended(self):
+        """"Overlay testen" is over: its map goes, as if none had been shown."""
+        if not getattr(self, "_pos_forced", False):
+            return
+        self._pos_forced = False
+        if getattr(self, "_test_map", False):
+            self._unload_test_map()
+        self._log(_("Test beendet."), "Overlay")
+
     def _overlay_all_off(self):
         o = self.settings["overlay"]
+        # 1.57.174 (audit): what the cards do each tick beside drawing – with the overlay off the test map stayed
+        # "on display", the round's result was not read, and music and Spotify were asked for after DBD had closed
+        self._forced = False
+        self._test_ended()
+        if hasattr(self, "test_btn") and self.test_btn.cget("text") != _("Overlay testen"):
+            self.test_btn.configure(text=_("Overlay testen"))
+        self._hooks_want()
+        self.media.active = self.spotify.active = False
         self._tell_worker_map()
         gx, gy, gw, gh = self._game_rect()
         self._hud_place(gx, gy, gw, gh, show=False)        # hides the values, still feeds the round's record
@@ -136,11 +153,8 @@ class OverlayPlacement:
         self._forced = forced                               # the cards show too, with sample values (1.2.8)
         if forced:
             self._pos_forced = True
-        elif getattr(self, "_pos_forced", False):
-            self._pos_forced = False
-            if getattr(self, "_test_map", False):
-                self._unload_test_map()
-            self._log(_("Test beendet."), "Overlay")
+        else:
+            self._test_ended()
         if (time.time() >= getattr(self, "_force_until", 0) and hasattr(self, "test_btn")
                 and self.test_btn.cget("text") != _("Overlay testen")):
             self.test_btn.configure(text=_("Overlay testen"))
@@ -250,8 +264,9 @@ class OverlayPlacement:
                 ax = (bar - w) / 2 if align == "centre" else (bar - margin - w if align == "right" else margin)
                 return gx + max(margin, ax), gy + margin + drop
             if a == "custom":
-                return (gx + o.get("pos_x", 0.0) * max(0, gw - w),
-                        gy + o.get("pos_y", 0.0) * max(0, gh - h - extra) + shift)
+                # 1.57.174: rounded – cut off, the pixel of an arrow key was lost (the stored share has 4 places)
+                return (gx + round(o.get("pos_x", 0.0) * max(0, gw - w)),
+                        gy + round(o.get("pos_y", 0.0) * max(0, gh - h - extra)) + shift)
             return (gx + margin if a.endswith("left") else gx + gw - w - margin,
                     gy + margin + drop if a.startswith("top") else gy + gh - h - margin - lift)
 

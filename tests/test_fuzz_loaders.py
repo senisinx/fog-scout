@@ -215,7 +215,7 @@ def test_an_upload_job_keeps_no_value_of_the_wrong_type():
     assert ytupload.Job.from_dict({"rel": "a.mkv", "kind": "other"}).kind == "clip"
     good = {"rel": "Clips/a.mp4", "kind": "round", "title": "T", "description": "D", "added": 5.5, "size": 10,
             "attempts": 2, "video": "abc"}
-    assert dataclasses.asdict(ytupload.Job.from_dict(good)) == dict(good, session="")       # a good one as stored
+    assert dataclasses.asdict(ytupload.Job.from_dict(good)) == dict(good, session="", ident="")     # a good one as stored
     rnd = random.Random(20261204)
     for _ in range(ROUNDS * 2):
         d = {k: _junk(rnd) for k in ("rel", "kind", "title", "description", "added", "session", "size", "attempts",

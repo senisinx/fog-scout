@@ -114,6 +114,7 @@ class ScoreCounter:
         self.full: set = set()               # categories that showed "MAX"
         self.dropped = 0                     # tracks that were not counted (seen once, never read, no category)
         self._tracks: list[_Track] = []
+        self._totals = None                  # (state, totals()) of the last time
 
     # -- looks ---------------------------------------------------------------------------------------------------
     def feed(self, t: float, rows) -> list[ScoreEvent]:
@@ -157,7 +158,14 @@ class ScoreCounter:
     # -- results -------------------------------------------------------------------------------------------------
     def totals(self) -> dict:
         """Points per category so far, its events in time: a believable ring sets the total, else the event's points
-        add to it; at most ``cap``, a category that showed MAX is full."""
+        add to it; at most ``cap``, a category that showed MAX is full. (1.57.174: kept until an event is added – asked
+        for with every look, four times a second.)"""
+        state = (len(self.events), len(self.full))
+        if self._totals is None or self._totals[0] is not self.events or self._totals[1] != state:
+            self._totals = (self.events, state, self._count())
+        return dict(self._totals[2])
+
+    def _count(self) -> dict:
         out = {}
         for c in CATEGORIES:
             total = 0.0
