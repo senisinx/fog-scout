@@ -112,21 +112,14 @@ def thumbnail(path: str, box: tuple, cache_dir: str | None = None, by_content: b
             pic = pic.crop((0, parts[2], pic.width, pic.height))
     pic.thumbnail((max(1, box[0]), max(1, box[1])), Image.LANCZOS)      # as the tiles were drawn before
     if target:
-        tmp = None
         try:
             if not fsops.plain_dir(cache_dir, 2):     # CR-4: cache/<x> or cache is a link – not kept, never written
                 raise OSError("linked cache folder")
-            # CR-017 (code review): a temp name of this thread – the Loader's workers made the same tile at once and
-            # wrote the same "<pid>.tmp" (a half picture, or a replace of a file the other had just moved)
-            tmp = target + f".{os.getpid()}-{threading.get_ident()}.tmp"
-            pic.save(tmp, "PNG", optimize=False)
-            os.replace(tmp, target)                   # never a half-written file under the final name
+            # never a half-written file under the final name; a temp name of its own each time (CR-017: the Loader's
+            # workers make the same tile at once)
+            fsops.write_atomic_stream(target, lambda fh: pic.save(fh, "PNG", optimize=False), sync=False)
         except OSError:
-            try:
-                if tmp:
-                    fsops.delete_inside(cache_dir, tmp)
-            except OSError:
-                pass
+            pass
     return pic
 
 

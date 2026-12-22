@@ -10,14 +10,12 @@ from __future__ import annotations
 
 import os
 import threading
-import time
 
 from PIL import Image
 
 FILE = os.path.join("cache", "obs-overlay.png")   # below the program folder (a runtime file, gitignored)
 EMPTY = (1, 1)                                     # written when nothing is shown: OBS draws nothing
 COMPRESS = 1                                       # PNG level: fast (a picture a second while the timer runs)
-REPLACE_TRIES = 3                                  # os.replace while OBS reads the file (Windows: sharing violation)
 
 ALIGN_LEFT, ALIGN_RIGHT, ALIGN_TOP, ALIGN_BOTTOM = 1, 2, 4, 8     # OBS alignment bits (0 = centre)
 TOP_LEFT = ALIGN_TOP | ALIGN_LEFT
@@ -170,16 +168,7 @@ class Writer(threading.Thread):
         from . import fsops
         if not fsops.plain_dir(os.path.dirname(self.file) or ".", 1):   # CR-4: cache is a link – nothing written
             raise OSError("linked folder")
-        tmp = self.file + ".tmp"
-        pic.save(tmp, "PNG", compress_level=COMPRESS)
-        for i in range(REPLACE_TRIES):
-            try:
-                os.replace(tmp, self.file)
-                break
-            except PermissionError:
-                if i == REPLACE_TRIES - 1:
-                    raise
-                time.sleep(0.02)
+        fsops.write_atomic_stream(self.file, lambda fh: pic.save(fh, "PNG", compress_level=COMPRESS), sync=False)
         self.writes += 1
         if self.on_written is not None:
             self.on_written(box)

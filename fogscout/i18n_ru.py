@@ -7007,4 +7007,10 @@ T = {
         'Сделано шагов: {done} из {total}',
     'Alle Schritte erledigt.':
         'Все шаги сделаны.',
+    'Unter dem Namen der neuen Datei steht eine Verknüpfung.':
+        'Под именем нового файла находится ссылка.',
+    'die Datei ist nicht mehr die, die eingereiht wurde':
+        'это уже не тот файл, который был поставлен в очередь',
+    'die Datei liegt nicht im Aufnahmeordner':
+        'файл не находится в папке записей',
 }

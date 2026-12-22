@@ -7007,4 +7007,10 @@ T = {
         '{total} 手順中 {done} 手順が完了',
     'Alle Schritte erledigt.':
         'すべての手順が完了しました。',
+    'Unter dem Namen der neuen Datei steht eine Verknüpfung.':
+        '新しいファイルの名前の場所にリンクがあります。',
+    'die Datei ist nicht mehr die, die eingereiht wurde':
+        'キューに追加されたファイルとは別のファイルです',
+    'die Datei liegt nicht im Aufnahmeordner':
+        'ファイルが録画フォルダー内にありません',
 }

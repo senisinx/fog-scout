@@ -707,6 +707,7 @@ def test_a_stored_session_is_used_only_on_googles_upload_host(fake, tmp_path):
     folder = str(tmp_path)
     path, data = _video(folder, "Clips/a.mp4", 100 * 1024)
     up = yt.Uploader(lambda *a: None)
+    up.folder = folder                                 # 1.57.174: read only inside the recordings folder
     fake.tokens.append("access-ok")
     up._token = spotify.Token("access-ok", "", time.time() + 3600)
     up._work(yt.Job(rel="Clips/a.mp4", session="https://evil.example/s", size=len(data)), path, time.time())

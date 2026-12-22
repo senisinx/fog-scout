@@ -293,7 +293,8 @@ class YouTubeUpload:
         if not self._yt_video(rel):
             return False
         title, text = ytupload.describe(kind, label or "", self._yt_who(role, killer), t, seconds)
-        yt.add(ytupload.Job(rel=rel.replace(os.sep, "/"), kind=kind, title=title, description=text))
+        yt.add(ytupload.Job(rel=rel.replace(os.sep, "/"), kind=kind, title=title, description=text,
+                            ident=self._yt_ident(rel)))
         self._yt_queued.add(rel)
         self._rec_dirty = True
         self._log(_("YouTube: in die Warteschlange – {file}", file=os.path.basename(rel)), "System")
@@ -304,6 +305,16 @@ class YouTubeUpload:
         if not self.settings.get("youtube_on", False) or not getattr(self, "youtube", None) or not self.youtube.linked:
             return
         self._yt_enqueue("clip", f"{obsrec.CLIPS_DIR}/{os.path.basename(name)}", label, role, killer, t, seconds)
+
+    def _yt_ident(self, rel: str) -> str:
+        """1.57.174: which file is queued (ytupload.identity); "" when it cannot be looked at now – the uploader then
+        takes the one it finds first."""
+        folder = self.recorder.folder()
+        path = obsrec.rel_path(folder, rel) if folder else None
+        try:
+            return ytupload.identity(os.stat(path)) if path else ""
+        except OSError:
+            return ""
 
     @staticmethod
     def _yt_video(rel: str) -> bool:

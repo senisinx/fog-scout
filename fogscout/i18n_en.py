@@ -5457,4 +5457,10 @@ EN = {
         '{done} of {total} steps done',
     'Alle Schritte erledigt.':
         'All steps done.',
+    'Unter dem Namen der neuen Datei steht eine Verknüpfung.':
+        'A link stands under the name of the new file.',
+    'die Datei ist nicht mehr die, die eingereiht wurde':
+        'the file is no longer the one that was queued',
+    'die Datei liegt nicht im Aufnahmeordner':
+        'the file is not in the recordings folder',
 }

@@ -23,7 +23,7 @@ from PySide6.QtGui import QColor, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit,
                                QProgressBar, QPushButton, QSizePolicy, QSlider, QVBoxLayout, QWidget)
 
-from . import annotate, clipedit, encoders, imageedit, launch, obsrec, qt_media, qt_theme
+from . import annotate, clipedit, encoders, fsops, imageedit, launch, obsrec, qt_media, qt_theme
 from .i18n import N_, _
 from .qt_common import Bridge, Channel, guard_wheel
 from .qt_layouts import FlowRow
@@ -2362,6 +2362,9 @@ class ClipBase(QWidget):
             return
         out = clipedit.unique_path(self.clips_dir, name, ".png")
         path, info, ffmpeg, b = self._src_path(part), self._src_info(part), self.ffmpeg, self.bridge
+        # 1.57.174 (audit): what the boxes hide in the clip is hidden in its still too – the PNG showed the names
+        hide = self._censor_args()
+        boxes, style = clipedit.boxes_in(hide.get("censor") or (), t, t, still=True), hide.get("censor_style", "")
         job = _SaveJob(self, out)
 
         def work():
@@ -2369,10 +2372,13 @@ class ClipBase(QWidget):
             try:
                 img = clipedit.frame_at(path, t, info.height, info, ffmpeg, run=job.run_out)   # CR-018: stoppable
                 if img is not None:
+                    for box in boxes:
+                        img = imageedit.censor_area(img, box,
+                                                    style if style in imageedit.CENSOR_STYLES else "pixel")
                     if crop:                              # the same pixels as the clip's crop filter
                         w, h, x, y = clipedit.crop_px(crop, img.width, img.height)
                         img = img.crop((x, y, x + w, y + h))
-                    img.save(out)
+                    fsops.write_atomic_stream(out, lambda fh: img.save(fh, "PNG"))
                     ok = True
             except Exception:                             # OSError, PIL: a result in any case
                 log.exception("Standbild speichern")

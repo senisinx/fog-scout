@@ -323,6 +323,7 @@ class Job:
     size: int = 0
     attempts: int = 0
     video: str = ""                  # 1.11: the uploaded video's id while the playlist step is still due
+    ident: str = ""                  # 1.57.174: which file it was when queued (``identity``); "" = queued before that
 
     @classmethod
     def from_dict(cls, d) -> "Job | None":
@@ -338,7 +339,9 @@ class Job:
         # No file name → no job; any other field of the wrong type starts as if it had not been stored.
         if not isinstance(d["rel"], str):
             return None
-        for key in ("kind", "title", "description", "session", "video"):
+        if os.path.splitext(d["rel"])[1].lower() not in VIDEO_EXTS:      # 1.57.174: only what the page would queue
+            return None
+        for key in ("kind", "title", "description", "session", "video", "ident"):
             if key in fields and not isinstance(fields[key], str):
                 del fields[key]
         for key in ("size", "attempts"):
@@ -352,6 +355,27 @@ class Job:
         if fields.get("kind", "clip") not in ("clip", "round"):
             del fields["kind"]
         return cls(**fields)
+
+
+def identity(st) -> str:
+    """1.57.174 (audit): which file a queued name meant (os.stat_result → size and time of the last write). The name
+    alone is relative to the recordings folder: with another folder chosen meanwhile, another video of the same name
+    went up under the first one's title."""
+    return f"{st.st_size}-{st.st_mtime_ns}"
+
+
+class OtherFile(OSError):
+    """The file under a queued name is not the one that was queued."""
+
+
+def open_source(folder: str, path: str, ident: str = ""):
+    """The queued video for reading – a plain file really inside the recordings folder (fsops.open_inside: the program
+    reads with administrator rights) and still the one queued."""
+    fh = fsops.open_inside(folder, path)
+    if ident and identity(os.fstat(fh.fileno())) != ident:
+        fh.close()
+        raise OtherFile("another file under the queued name")
+    return fh
 
 
 def valid_session(uri) -> bool:
@@ -419,9 +443,11 @@ def _range_end(h: dict) -> int:
     return 0
 
 
-def send_chunk(access: str, session: str, path: str, start: int, size: int, chunk: int | None = None) -> tuple:
-    """PUT the bytes from ``start`` (``chunk`` of them, CHUNK by default): ("more", next_start) or ("done", video id)."""
-    with open(path, "rb") as fh:
+def send_chunk(access: str, session: str, path: str, start: int, size: int, chunk: int | None = None,
+               source=None) -> tuple:
+    """PUT the bytes from ``start`` (``chunk`` of them, CHUNK by default): ("more", next_start) or ("done", video id).
+    ``source``: opens the file (``open_source``; default: ``path`` as it is)."""
+    with (source() if source is not None else open(path, "rb")) as fh:
         fh.seek(start)
         data = fh.read(min(chunk or CHUNK, size - start))
     end = start + len(data)
@@ -759,8 +785,11 @@ class Uploader(threading.Thread):
         return str(self.playlists.get(job.kind) or "") if self.manage else ""
 
     def _cost(self, job: Job) -> int:
-        """Units the job still needs: the insert (unless the video is up already) and the playlist step."""
-        return (0 if job.video else UPLOAD_COST) + (PLAYLIST_COST if self._playlist_for(job) else 0)
+        """Units the job still needs: the insert (unless the video is up already, or – 1.57.174 – its session is open:
+        that was the insert, the chunks cost nothing; counted twice, a day's sixth video stopped half way until the
+        next day) and the playlist step."""
+        paid = bool(job.video) or valid_session(job.session)
+        return (0 if paid else UPLOAD_COST) + (PLAYLIST_COST if self._playlist_for(job) else 0)
 
     def _access_failed(self, e: YouTubeError):
         if e.kind == "auth":
@@ -866,16 +895,31 @@ class Uploader(threading.Thread):
             self._expired_once = False
         except YouTubeError as e:
             self._failed(job, e)
+        except OtherFile:
+            self._give_up(job, _("die Datei ist nicht mehr die, die eingereiht wurde"), final=True)
+        except fsops.NotInside:
+            self._give_up(job, _("die Datei liegt nicht im Aufnahmeordner"), final=True)
+        except OSError as e:                              # locked, the drive gone …: later again, not every tick
+            self._failed(job, YouTubeError(e.__class__.__name__, "net"))
 
     def _work(self, job: Job, path: str, now: float):
         access = self._access()
         if job.video:                                     # uploaded already, only the playlist step is left
             self._playlist_step(job, access, now)
             return
-        size = os.path.getsize(path)
+        def source():
+            return open_source(self.folder, path, job.ident)
+        with source() as fh:
+            st = os.fstat(fh.fileno())
+        size, job.ident = st.st_size, job.ident or identity(st)
         if job.session and not valid_session(job.session):   # 1.38.57: never the token to another host
             job.session = ""
-        if not job.session or job.size != size:
+        if job.session and job.size != size:                 # another length: the open session is of no use
+            job.session = ""
+            if not self.quota.allows(now, self._cost(job)):
+                self._queue_changed()
+                return                                       # the next tick waits for the quota
+        if not job.session:
             job.size = size
             job.session = start_upload(access, size, metadata(job, self.privacy))
             self.quota.spend(now)
@@ -895,7 +939,7 @@ class Uploader(threading.Thread):
         deadline = time.perf_counter() + TICK_BUDGET_S       # perf_counter: time.time()/monotonic() step 15 ms on Windows (3.12)
         while not self.paused and self.cmds.empty():
             start = self._sent[job.rel]
-            how, at = send_chunk(access, job.session, path, start, size)
+            how, at = send_chunk(access, job.session, path, start, size, source=source)
             if how == "done":
                 self._uploaded(job, at, access, now)
                 return

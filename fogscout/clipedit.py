@@ -52,6 +52,8 @@ EDGE_PX = 2                                # delogo refuses a box that touches t
 NAMES_BOX = (0.004, 0.50, 0.26, 0.32)      # DBD's survivor list bottom left (portraits + names + status text), as
                                            # fractions of the 16:9 game picture – 1.7.4 after the user's screenshot:
                                            # the list sits higher (≈ 50–82 % of the height) and long names reach further
+COPY_LEAD_S = 15.0                   # a stream copy may begin this much early: the longest usual key frame distance (x264
+#                                      without a set interval: 250 frames, 10.4 s at 24 fps), with room
 MODES = ("copy", "exact", "discord", "gif", "shorts")   # 1.20: shorts = 1080×1920 for YouTube Shorts / TikTok   # key frames, no re-encoding / frame exact / 1.6.1: fits a size
                                               # (Discord) / 1.12: an animated GIF (no sound)
 TARGETS_MB = (10, 25, 50, 500)  # 1.6.1: Discord's upload limits (free 10 MB, Nitro Basic 50, Nitro 500)
@@ -861,8 +863,12 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
         return False, "Ende vor Anfang"
     # CR-012 (code review): only the boxes that hide something in this stretch – one that ended before it made a
     # copy cut re-encode and flashed for a frame at its start (enable between 0 and 0)
-    censor = boxes_in(list(censor or ()), start, end)
-    if mode == "copy" and (censor or not copyable(path)):
+    boxes = list(censor or ())
+    censor = boxes_in(boxes, start, end)
+    # 1.57.174 (audit): a copy begins at the key frame before ``start`` (and may run a few frames past ``end``) – it
+    # showed what a box that ended there had hidden. With such a box the cut is frame exact, the box itself not needed.
+    near = boxes_in(boxes, max(0.0, start - COPY_LEAD_S), end + 1.0)
+    if mode == "copy" and (censor or near or not copyable(path)):
         mode = "exact"
     if (censor or mix or (enc.height and mode == "exact")) and (info is None or not info.ok):
         info = probe(path, ffmpeg)
@@ -899,6 +905,8 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
     if censor or flt or amap != "0:a?":
         args += ["-map", vmap] + (["-an"] if amap is None else ["-map", amap])
     tmp, fmt = _writing(out)
+    if fsops.foreign_name(tmp):          # 1.57.174 (audit): ffmpeg runs with -y and administrator rights – not onto a link
+        return False, _("Unter dem Namen der neuen Datei steht eine Verknüpfung.")
     args += (["-movflags", "+faststart"] if out.lower().endswith(".mp4") else []) + fmt + [tmp]
     if run is None:
         def run(a):
@@ -1886,6 +1894,8 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
             return 1, str(e).encode()
     tmpdir = ""
     tmp, fmt = _writing(out)
+    if fsops.foreign_name(tmp):
+        return False, _("Unter dem Namen der neuen Datei steht eine Verknüpfung.")
     key = part_key(tmp)
     PARTS_WRITING.add(key)                                      # obsrec.settle_parts leaves it alone meanwhile
     try:

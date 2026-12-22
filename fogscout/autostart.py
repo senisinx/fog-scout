@@ -167,7 +167,9 @@ def powershell_env(environ=None) -> dict:
     Windows' own folder. The user's PSModulePath (Documents\\WindowsPowerShell\\Modules first, or anything set in
     HKCU\\Environment) would let a program of the user put its own "ScheduledTasks" module in front."""
     env = dict(os.environ if environ is None else environ)
-    for k in [k for k in env if k.upper() == "PSMODULEPATH"]:
+    # 1.57.174 (audit, reproduced): nor the .NET variables – COR_PROFILER_PATH is a DLL PowerShell would load
+    for k in [k for k in env if k.upper() == "PSMODULEPATH"
+              or k.upper().startswith(("COR_", "CORECLR_", "COMPLUS_", "DOTNET_"))]:
         del env[k]
     env["PSModulePath"] = system_modules()
     return env

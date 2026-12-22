@@ -7007,4 +7007,10 @@ T = {
         '已完成 {done}/{total} 步',
     'Alle Schritte erledigt.':
         '所有步骤已完成。',
+    'Unter dem Namen der neuen Datei steht eine Verknüpfung.':
+        '新文件的名称处已有一个链接。',
+    'die Datei ist nicht mehr die, die eingereiht wurde':
+        '该文件已不是加入队列时的那个文件',
+    'die Datei liegt nicht im Aufnahmeordner':
+        '该文件不在录像文件夹中',
 }

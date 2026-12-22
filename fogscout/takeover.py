@@ -75,8 +75,8 @@ def record(data_dir: str, folder) -> bool:
     if not is_checkout(folder) or os.path.exists(os.path.join(data_dir, MARKER)):
         return False
     os.makedirs(data_dir, exist_ok=True)
-    with open(os.path.join(data_dir, SOURCE_FILE), "w", encoding="utf-8") as fh:
-        fh.write(os.path.abspath(folder))
+    from . import fsops
+    fsops.write_atomic(os.path.join(data_dir, SOURCE_FILE), os.path.abspath(folder).encode("utf-8"))
     return True
 
 
@@ -155,8 +155,8 @@ def copy(src: str, dst: str) -> list[str]:
 def finish(data_dir: str) -> None:
     """The question was answered (either way): never again, the note is gone."""
     os.makedirs(data_dir, exist_ok=True)
-    with open(os.path.join(data_dir, MARKER), "w", encoding="utf-8") as fh:
-        fh.write("1")
+    from . import fsops
+    fsops.write_atomic(os.path.join(data_dir, MARKER), b"1")
     try:
         os.remove(os.path.join(data_dir, SOURCE_FILE))
     except OSError:

@@ -6,7 +6,6 @@ import json
 import logging
 import math
 import os
-import shutil
 import time
 
 from . import fsops
@@ -440,7 +439,7 @@ def export_settings(data: dict, path: str) -> None:
 # per-PC values that must not come along from a backup (other folder / other machine)
 LOCAL_KEYS = ("setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "layouts", "layout_key",
               "rec_volume", "rec_rel", "rec_folder", "rec_password", "spotify_token", "seen_version",
-              "youtube_client_secret", "youtube_token", "youtube_queue", "youtube_quota", "shots_folder",
+              "youtube_client_id", "youtube_client_secret", "youtube_token", "youtube_queue", "youtube_quota", "shots_folder",
               "editor_layout", "claude_key", "palette_recent", "rec_obs_before", "claude_spent", "crash_seen",
               "srv_ping_seen")
 
@@ -497,7 +496,7 @@ def keep_and_reset(path: str) -> bool:
     except (OSError, ValueError, RecursionError):
         current = {}
     try:
-        shutil.copy2(path, path + ".broken")
+        fsops.keep_copy(path, path + ".broken")
         fsops.write_atomic(path, json.dumps(reset_data(current if isinstance(current, dict) else {}, keep_content=False),
                                             ensure_ascii=False, indent=2).encode("utf-8"))
     except (OSError, TypeError, ValueError):
@@ -620,7 +619,7 @@ class Settings:
         layouts, the OBS password …): it is copied to settings.json.broken first; if not even that works (locked),
         nothing is written in this session."""
         try:
-            shutil.copy2(path, path + ".broken")
+            fsops.keep_copy(path, path + ".broken")
         except OSError:
             self.frozen = True
 

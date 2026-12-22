@@ -67,8 +67,13 @@ def child_env(environ=None, bundle: str | None = None) -> dict:
 # 1.55.4 (audit SEC-1): also OPENSSL_* – OPENSSL_CONF can make OpenSSL load a provider/engine DLL into the elevated
 # process (read when hashlib or ssl is first imported), OPENSSL_MODULES/OPENSSL_ENGINES name where it loads them
 # from – and SSLKEYLOGFILE, with which every TLS context appends its session keys to a file the user chose.
-UNSAFE_PREFIXES = ("SSL_CERT_", "PYTHON", "GIT_", "OPENSSL_")
-UNSAFE_NAMES = ("REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE", "QT_QPA_PLATFORM_PLUGIN_PATH", "SSLKEYLOGFILE")
+# 1.57.174 (audit, reproduced): also .NET's – the elevated PowerShell (scheduled task, shortcuts) loaded the DLL named
+# in COR_PROFILER_PATH – and every Qt variable but QT_KEEP: Qt loaded the DLL named in QT_OPENGL_DLL.
+UNSAFE_PREFIXES = ("SSL_CERT_", "PYTHON", "GIT_", "OPENSSL_", "COR_", "CORECLR_", "COMPLUS_", "DOTNET_", "QML")
+UNSAFE_NAMES = ("REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE", "SSLKEYLOGFILE")
+# Qt variables that only choose a size or one of Qt's own parts (the platform: CI runs the elevated program offscreen)
+QT_KEEP = ("QT_QPA_PLATFORM", "QT_SCALE_FACTOR", "QT_SCALE_FACTOR_ROUNDING_POLICY", "QT_SCREEN_SCALE_FACTORS",
+           "QT_AUTO_SCREEN_SCALE_FACTOR", "QT_ENABLE_HIGHDPI_SCALING", "QT_FONT_DPI")
 
 
 def clean_elevated_environment(environ, bundle: str = "") -> dict:
@@ -77,9 +82,11 @@ def clean_elevated_environment(environ, bundle: str = "") -> dict:
     out = {}
     for key, value in environ.items():
         upper = key.upper()
-        if upper.startswith(UNSAFE_PREFIXES) or upper in UNSAFE_NAMES:
-            continue
-        if upper in QT_VARS and not (bundle and all(_inside(p, bundle) for p in value.split(os.pathsep) if p)):
+        if upper in QT_VARS:
+            if not (bundle and all(_inside(p, bundle) for p in value.split(os.pathsep) if p)):
+                continue
+        elif (upper.startswith(UNSAFE_PREFIXES) or upper in UNSAFE_NAMES
+              or (upper.startswith("QT_") and upper not in QT_KEEP)):
             continue
         out[key] = value
     return out

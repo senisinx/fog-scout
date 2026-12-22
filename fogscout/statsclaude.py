@@ -71,21 +71,23 @@ class _Group:
             self.bp.append(float(m.bp))
 
     def out(self) -> dict:
+        """1.57.174 (audit): every value needs MIN_GROUP rounds of its own – kills only exist for killer matches,
+        escapes for survivor ones: a group of one of each sent both rounds' own results."""
         d = {"n": self.n}
         if self.official:
             d["n_official"] = self.official
-        if self.seconds:
+        if len(self.seconds) >= MIN_GROUP:
             d["minutes"] = _r(statistics.fmean(self.seconds) / 60, 1)
-        if self.kills:
+        if len(self.kills) >= MIN_GROUP:
             d["kills"] = _r(statistics.fmean(self.kills))
             d["four_k"] = _r(sum(1 for k in self.kills if k >= 4) / len(self.kills))
-        if self.escapes:
+        if len(self.escapes) >= MIN_GROUP:
             d["escape"] = _r(statistics.fmean(self.escapes))
-        if self.bp:
+        if len(self.bp) >= MIN_GROUP:
             d["bp"] = int(statistics.fmean(self.bp))
-        if self.wait:
+        if len(self.wait) >= MIN_GROUP:
             d["queue_s"] = int(statistics.median(self.wait))
-        if self.ping:
+        if len(self.ping) >= MIN_GROUP:
             d["ping_ms"] = int(statistics.median(self.ping))
         return d
 

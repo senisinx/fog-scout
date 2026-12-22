@@ -7007,4 +7007,10 @@ T = {
         '{done} passi su {total} fatti',
     'Alle Schritte erledigt.':
         'Tutti i passi fatti.',
+    'Unter dem Namen der neuen Datei steht eine Verknüpfung.':
+        "Sotto il nome del nuovo file c'è un collegamento.",
+    'die Datei ist nicht mehr die, die eingereiht wurde':
+        'il file non è più quello messo in coda',
+    'die Datei liegt nicht im Aufnahmeordner':
+        'il file non è nella cartella registrazioni',
 }

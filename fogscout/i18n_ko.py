@@ -7007,4 +7007,10 @@ T = {
         '{total}단계 중 {done}단계 완료',
     'Alle Schritte erledigt.':
         '모든 단계를 완료했습니다.',
+    'Unter dem Namen der neuen Datei steht eine Verknüpfung.':
+        '새 파일 이름 위치에 링크가 있습니다.',
+    'die Datei ist nicht mehr die, die eingereiht wurde':
+        '대기열에 추가된 파일이 아닙니다',
+    'die Datei liegt nicht im Aufnahmeordner':
+        '파일이 녹화 폴더 안에 없습니다',
 }
