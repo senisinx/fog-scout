@@ -445,7 +445,12 @@ def _key_run(path: str, start: float, seconds: float | None, w: int, h: int, ffm
                     times.put(float(m.group(1)))
         except (OSError, ValueError):
             pass
-        times.put(None)
+        finally:                                 # closed here only: closed by the other thread while this one read it,
+            try:                                 # Python itself crashed (access violation, CI and reproduced)
+                proc.stderr.close()
+            except OSError:
+                pass
+            times.put(None)
     threading.Thread(target=read_times, name="clip-keys-time", daemon=True).start()
     need = w * h * 3
     try:
@@ -471,11 +476,10 @@ def _key_run(path: str, start: float, seconds: float | None, w: int, h: int, ffm
             proc.kill()
         except OSError:
             pass
-        for pipe in (proc.stdout, proc.stderr):
-            try:
-                pipe.close()
-            except OSError:
-                pass
+        try:
+            proc.stdout.close()                  # stderr: its own thread, at the end the kill brings
+        except OSError:
+            pass
         try:
             proc.wait(timeout=5)
         except (OSError, subprocess.TimeoutExpired):

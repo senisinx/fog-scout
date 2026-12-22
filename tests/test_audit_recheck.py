@@ -193,6 +193,24 @@ def test_a_strip_that_waited_for_its_turn_starts_nothing_after_the_editor_closed
     assert not t.is_alive() and not asked
 
 
+def test_the_error_output_of_ffmpeg_is_closed_by_the_thread_that_reads_it(monkeypatch):
+    """Closed by the other one in the middle of a read, Python ended with an access violation."""
+    import io
+    closed, done = [], threading.Event()
+
+    class Err(io.BytesIO):
+        def close(self):
+            if not self.closed:
+                closed.append(threading.current_thread().name)
+                super().close()
+                done.set()
+    proc = types.SimpleNamespace(stdout=io.BytesIO(b""), stderr=Err(b"pts_time:1.0\n"), kill=lambda: None,
+                                 wait=lambda timeout=None: 0)
+    monkeypatch.setattr(clipedit.subprocess, "Popen", lambda *_a, **_k: proc)
+    assert list(clipedit._key_run("a.mp4", 0, None, 4, 4, "ffmpeg", lambda: False)) == []
+    assert done.wait(10) and closed == ["clip-keys-time"]
+
+
 # ---------------------------------------------------------------- upload
 def test_google_saying_used_up_ends_the_day():
     q = yt.Quota()
