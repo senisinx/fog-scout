@@ -42,12 +42,12 @@ from .recindex import (  # 1.38.35: index, clips and pruning live there; every n
     CLIPS_DIR, CLIPS_INDEX, CLIP_EXTS, CLIP_KINDS, Clip, DEFAULT_FARMING_DAYS, FARMING_CHECK_S, FARMING_DAYS, INDEX,
     NAME_CHARS, OLD_CLIPS_INDEX, OLD_INDEX, PARTS_CHECK_S, PARTS_WRITING, PART_EXT, PART_STALE_S, RESERVE, Recording,
     SHORT_ROUND_S, STILL_EXTS, Space, VIDEO_EXTS, _COPY_RE, _SPACE, _STAMP_RE, _entry, _finite_num, _index_stamp, _kind_value,
-    _failed, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming, own_files, file_name, in_use,
-    list_clips,
-    load_clips, load_index, part_key, protected_paths, prune, prune_farming, prune_rank, save_clips, save_index, select_clips, select_recordings, settle_parts, space, whole,
+    _delete_entry, _failed, _open_index, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming,
+    own_files, file_name, in_use, list_clips, load_clips, load_index, part_key, protected_paths, prune, prune_farming, prune_rank, save_clips, save_index,
+    select_clips, select_recordings, settle_parts, shared_files, space, whole,
     FARMING_SUB, FORECAST_MIN, UNINDEXED_MAX_AGE_S, UNINDEXED_QUIET_S, rounds_left, unindexed_videos, SORTS, sort_items,
     EVENTS_SUFFIX)
-_INDEX_NAMES = (EVENTS_SUFFIX, CLIPS_DIR, CLIPS_INDEX, CLIP_EXTS, CLIP_KINDS, Clip, DEFAULT_FARMING_DAYS, FARMING_CHECK_S, FARMING_DAYS, INDEX, NAME_CHARS, OLD_CLIPS_INDEX, OLD_INDEX, PARTS_CHECK_S, PARTS_WRITING, PART_EXT, PART_STALE_S, RESERVE, Recording, SHORT_ROUND_S, STILL_EXTS, Space, VIDEO_EXTS, _COPY_RE, _SPACE, _STAMP_RE, _entry, _finite_num, _index_stamp, _kind_value, _failed, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming, own_files, file_name, in_use, list_clips, load_clips, load_index, part_key, protected_paths, prune, prune_farming, prune_rank, save_clips, save_index, select_clips, select_recordings, settle_parts, space, whole, FARMING_SUB, FORECAST_MIN, UNINDEXED_MAX_AGE_S, UNINDEXED_QUIET_S, rounds_left, unindexed_videos, SORTS, sort_items)   # re-exported
+_INDEX_NAMES = (EVENTS_SUFFIX, CLIPS_DIR, CLIPS_INDEX, CLIP_EXTS, CLIP_KINDS, Clip, DEFAULT_FARMING_DAYS, FARMING_CHECK_S, FARMING_DAYS, INDEX, NAME_CHARS, OLD_CLIPS_INDEX, OLD_INDEX, PARTS_CHECK_S, PARTS_WRITING, PART_EXT, PART_STALE_S, RESERVE, Recording, SHORT_ROUND_S, STILL_EXTS, Space, VIDEO_EXTS, _COPY_RE, _SPACE, _STAMP_RE, _entry, _finite_num, _index_stamp, _kind_value, _delete_entry, _open_index, shared_files, _failed, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming, own_files, file_name, in_use, list_clips, load_clips, load_index, part_key, protected_paths, prune, prune_farming, prune_rank, save_clips, save_index, select_clips, select_recordings, settle_parts, space, whole, FARMING_SUB, FORECAST_MIN, UNINDEXED_MAX_AGE_S, UNINDEXED_QUIET_S, rounds_left, unindexed_videos, SORTS, sort_items)   # re-exported
 
 log = logging.getLogger("fogscout")
 
@@ -60,6 +60,7 @@ MIN_FREE = 5 * 1024 ** 3        # below this much free space on the drive: no ne
 RENAME_TRIES = 40               # OBS may still hold the file a moment after StopRecord
 RENAME_WAIT = 0.5
 QUIT_RENAME_TRIES = 4           # 1.55.1: while quitting the app waits only app.QUIT_RECORDER_S for this thread
+OUTPUT_SLACK_MS = 2000               # a recording this much shorter than at the last look is another one
 STOP_RETRY_S = 5.0              # 1.55.1: StopRecord failed (OBS busy, restarting) – the round is kept and tried again
 REPLAY_WAIT = 4.0               # 1.5.4: s to wait for OBS to finish writing the replay buffer (it saves asynchronously)
 REPLAY_POLL = 0.2
@@ -1026,13 +1027,13 @@ class Recorder(threading.Thread):
         if events:
             self.cmds.put(("events", list(events)))
 
-    def set_keep(self, t: float, on: bool):
-        """1.5: "behalten" – never deleted for room. Index writes stay on this thread."""
-        self.cmds.put(("keep", (float(t), bool(on))))
+    def set_keep(self, t: float, on: bool, file: str = ""):
+        """1.5: "behalten" – never deleted for room. ``file``: which entry, when two have one start (``_entry_of``). Index writes stay on this thread."""
+        self.cmds.put(("keep", (float(t), bool(on), str(file))))
 
-    def delete(self, t: float):
-        """1.5: remove one recording (its files from the index only) and its index entry."""
-        self.cmds.put(("delete", float(t)))
+    def delete(self, t: float, file: str = ""):
+        """1.5: remove one recording (its files from the index only) and its index entry; ``file`` as in set_keep."""
+        self.cmds.put(("delete", (float(t), str(file))))
 
     def add_clip(self, **meta):
         """1.8.13: the editor saved a clip / still – into the clips index (written on this thread only)."""
@@ -1220,7 +1221,7 @@ class Recorder(threading.Thread):
             elif cmd == "keep":
                 self._set_keep(*arg)
             elif cmd == "delete":
-                self._delete_one(arg)
+                self._delete_one(*arg)
             elif cmd == "farming":
                 self._set_farming(*arg)
             elif cmd == "link":
@@ -1307,13 +1308,20 @@ class Recorder(threading.Thread):
             if pos is not None and len(out) < MAX_GAME:
                 out.append((round(pos, 2), str(kind), int(row)))
 
-    def _set_keep(self, t, on):
+    @staticmethod
+    def _entry_of(recs, t, file=""):
+        """1.57.174 (audit): the entry with start ``t`` – and file ``file`` when the page names it: two recordings with
+        one start (an index merged from two PCs) had the first of them deleted, whichever was asked for."""
+        same = [r for r in recs if abs(r.t - t) < 1e-6]
+        return next((r for r in same if r.file == file), None if file else same[0] if same else None)
+
+    def _set_keep(self, t, on, file=""):
         folder = self.folder()
         if folder is None:
             self._warn(_("Aufnahme-Laufwerk nicht angeschlossen."))
             return
-        recs = load_index(folder)
-        hit = next((r for r in recs if r.t == t), None)
+        recs = load_index(folder, strict=True)
+        hit = self._entry_of(recs, t, file)
         if hit is None:
             return
         hit.keep = on
@@ -1325,12 +1333,14 @@ class Recorder(threading.Thread):
         folder = self.folder()
         if folder is None:
             return
-        recs = load_index(folder)
+        recs = load_index(folder, strict=True)
         hit = next((r for r in recs if abs(r.t - t) < 1e-6), None)
         if hit is None:
             return
         hit.farming = on
-        if self.cfg.farming_sub:                            # the file follows the flag (both parts)
+        # 1.57.174 (audit): not while it waits for its upload or is open in an editor – both know the old name; the
+        # flag alone is enough for the page and the cleanup
+        if self.cfg.farming_sub and not in_use(folder, hit, protected_paths(folder, self._protected)):   # both parts
             dest = os.path.join(folder, FARMING_DIR) if on else folder
             prefix = FARMING_DIR + "/" if on else ""
             try:
@@ -1385,21 +1395,21 @@ class Recorder(threading.Thread):
             save_index(folder, recs)
         self._post("changed", what="link", file=rel, item=kind, id=video_id)     # "kind" is the callback's own name
 
-    def _delete_one(self, t):
+    def _delete_one(self, t, file=""):
         folder = self.folder()
         if folder is None:
             self._warn(_("Aufnahme-Laufwerk nicht angeschlossen."))
             return
-        recs = load_index(folder)
-        hit = next((r for r in recs if r.t == t), None)
+        recs = load_index(folder, strict=True)
+        hit = self._entry_of(recs, t, file)
         if hit is None:
             return
-        gone = []
+        gone, shared = [], shared_files(folder, recs, [hit])
         for n, own in own_files(hit):
             if n in (hit.inputs, hit.events) and not own:
                 continue                                                  # 1.39.1: only our own input file
             p = rel_path(folder, n) if n else None                        # only inside the folder
-            if p:
+            if p and os.path.normcase(os.path.abspath(p)) not in shared:  # 1.57.174: another entry has it too
                 try:
                     fsops.delete_inside(folder, p)                        # 1.33.5 (S2): and no link out of it
                     gone.append(n)
@@ -1421,7 +1431,7 @@ class Recorder(threading.Thread):
         if folder is None or not name:
             return
         cdir = clips_dir(folder)
-        clips = [c for c in load_clips(cdir) if c.file != name]
+        clips = [c for c in load_clips(cdir, strict=True) if c.file != name]
         try:
             size = os.path.getsize(os.path.join(cdir, name))
         except OSError:
@@ -1453,7 +1463,7 @@ class Recorder(threading.Thread):
         except OSError as e:
             self._warn(_("Clip nicht gelöscht ({error}): {file}", error=e.__class__.__name__, file=name))
             return
-        clips = load_clips(cdir)
+        clips = load_clips(cdir, strict=True)
         if any(c.file == name for c in clips):
             save_clips(cdir, [c for c in clips if c.file != name])
         self._post("changed", what="clip_delete", file=name)
@@ -1480,7 +1490,7 @@ class Recorder(threading.Thread):
         if self.active is not None:
             self._say(_("Während einer Aufnahme wird nichts nachgetragen."), False)
             return
-        recs = load_index(folder)
+        recs = load_index(folder, strict=True)
         offered = {n: (size, mtime) for n, size, mtime in unindexed_videos(folder, recs)}
         starts = {r.t for r in recs}
         added = []
@@ -1522,7 +1532,7 @@ class Recorder(threading.Thread):
         folder = self.folder()
         if folder is None:
             return
-        recs = load_index(folder)
+        recs = load_index(folder, strict=True)
         left, deleted = prune_farming(folder, recs, int(self.cfg.farming_days), protect=self._protected)
         if len(left) != len(recs):
             save_index(folder, left)
@@ -1654,6 +1664,7 @@ class Recorder(threading.Thread):
         except ObsError:
             self._ready = False                         # OBS closed: set up again once it is back (a new OBS
             self._buffer_tried = self._buffer_check = False   # gets one start of its own)
+            self._buffer_ours = False                   # 1.57.174: … and a buffer in it is not the one we started
             return
         try:
             if overlay:                                 # 1.8.89: the user may have moved or resized the window
@@ -1840,7 +1851,7 @@ class Recorder(threading.Thread):
                         pre = self._save_replay(c)
                 except ObsError as e:
                     log.info("OBS: kein Vorlauf (%s)", e)
-            c.request("StartRecord")
+            self._start_record(c)
         finally:
             c.close()
         self.active = dict(meta, pre=pre, since=time.time(), marks=[],
@@ -1851,6 +1862,49 @@ class Recorder(threading.Thread):
             return
         self._say(_("Nimmt die Runde auf"), True)
         self._post("started", t=meta.get("t"))
+
+    def _start_record(self, c: ObsClient):
+        """StartRecord. 1.57.174 (audit): when the answer got lost (connection closed), OBS may record all the same –
+        nobody would have stopped it. Asked again: it did not record a moment ago, so what runs now is ours."""
+        try:
+            c.request("StartRecord")
+        except ObsError:
+            try:
+                again = self._client()
+                try:
+                    if not again.request("GetRecordStatus").get("outputActive"):
+                        raise ObsError("OBS records nothing")
+                finally:
+                    again.close()
+            except ObsError:
+                pass
+            else:
+                return
+            raise
+
+    @staticmethod
+    def _note_output(a, status):
+        """1.57.174 (audit): what GetRecordStatus says about the running recording ``a`` – its length so far, or that
+        it is over (stopped in OBS, OBS restarted). ``_foreign`` compares."""
+        if a is None or not isinstance(status, dict) or "outputActive" not in status:
+            return
+        if not status.get("outputActive"):
+            a["gone"] = True
+            return
+        dur = status.get("outputDuration")
+        if isinstance(dur, (int, float)) and not isinstance(dur, bool):
+            if dur + OUTPUT_SLACK_MS < a.get("seen_ms", 0):
+                a["gone"] = True
+            else:
+                a["seen_ms"] = max(dur, a.get("seen_ms", 0))
+
+    def _foreign(self, c: ObsClient, a) -> bool:
+        """OBS records – but no longer what we started: that one is over, or this one is shorter than ours was."""
+        if not (a.get("gone") or a.get("seen_ms")):
+            return False                                # never looked at in between: as before
+        status = c.request("GetRecordStatus")
+        self._note_output(a, status)
+        return bool(a.get("gone") and status.get("outputActive"))
 
     @staticmethod
     def _save_replay(c: ObsClient) -> str:
@@ -1901,6 +1955,11 @@ class Recorder(threading.Thread):
         try:
             c = self._client()
             try:
+                if self._foreign(c, rec):              # 1.57.174: the user's own recording was stopped and filed
+                    self.active, self.paused = None, False
+                    self._say(_("OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war "
+                                "schon zu Ende"), False)
+                    return
                 try:
                     path = c.request("StopRecord").get("outputPath", "")
                 except ObsError:
@@ -1962,7 +2021,7 @@ class Recorder(threading.Thread):
         # – quitting mid-round waits app.QUIT_RECORDER_S for this thread, and a thread ended before the write left
         # both files outside the index for good (never listed, never pruned). The entry comes first now, with the
         # round and its pre-roll as two files; the join updates it. While quitting, nothing is joined.
-        recs = load_index(folder)
+        recs = load_index(folder, strict=True)
         entry = Recording(t=float(rec.get("t") or time.time()), file=prefix + os.path.basename(final),
                           pre=prefix + pre_name if pre_name else "", map_id=rec.get("map_id", ""),
                           label=rec.get("label", ""), role=rec.get("role", ""), killer=rec.get("killer", ""),
@@ -2121,6 +2180,7 @@ class Recorder(threading.Thread):
             try:
                 t0 = time.time()
                 status = c.request("GetRecordStatus")
+                self._note_output(a, status)
                 now = (t0 + time.time()) / 2
             finally:
                 c.close()
@@ -2157,6 +2217,8 @@ class Recorder(threading.Thread):
                 low = folder is not None and shutil.disk_usage(folder).free < MIN_FREE
             except OSError:
                 low = False
+            if not low:
+                self._look_at_output(a)
             if low:
                 self._finish({})
                 self._warn(_("Aufnahme-Laufwerk fast voll – Aufnahme beendet"))
@@ -2171,6 +2233,17 @@ class Recorder(threading.Thread):
             self._finish({"label": a.get("label") or _("Unbekannte Map")})
         elif age > MAX_ROUND_S:
             self._finish({})
+
+    def _look_at_output(self, a):
+        """Every FREE_CHECK_S while a recording runs (see _note_output)."""
+        try:
+            c = self._client()
+            try:
+                self._note_output(a, c.request("GetRecordStatus"))
+            finally:
+                c.close()
+        except ObsError:
+            pass                                        # OBS away for a moment: the next look
 
     # ---- 1.15: recording by hand, pause, the card's state
     def _manual_start(self, meta):
@@ -2195,7 +2268,7 @@ class Recorder(threading.Thread):
                 c.request("SetRecordDirectory", {"recordDirectory": folder})
             except ObsError:
                 log.info("OBS: Aufnahmeordner nicht setzbar – OBS nimmt in seinen eigenen Ordner auf")
-            c.request("StartRecord")
+            self._start_record(c)
         finally:
             c.close()
         meta = {k: v for k, v in (meta or {}).items() if v}
@@ -2258,6 +2331,7 @@ class Recorder(threading.Thread):
             return
         try:
             rec = c.request("GetRecordStatus")
+            self._note_output(self.active, rec)
             d.update(connected=True, recording=bool(rec.get("outputActive")), paused=bool(rec.get("outputPaused")),
                      seconds=float(rec.get("outputDuration") or 0) / 1000.0, bytes=int(rec.get("outputBytes") or 0))
             if d["ours"] and self.active.get("paused_at") is not None:

@@ -209,7 +209,7 @@ def _rewrite(path: str, rounds, lost, stored: dict | None = None, changed=()) ->
     1.57.36 (user's diagnosis: "Ereignis bloodpoints 81 ms" – one balance rewrote 1814 rounds, ~25 of 29 ms here
     went to dumping every one of them again): ``stored`` = {start: [line as stored, …]} (``_file_lines``) – a round
     not in ``changed`` keeps its stored line as it is; only the changed ones (and any without one) are dumped."""
-    _rescue_unreadable(path, len(lost))
+    _rescue_unreadable(path)
     changed = {id(r) for r in changed}
     count = {}
     for r in rounds:
@@ -233,7 +233,7 @@ def _rewrite(path: str, rounds, lost, stored: dict | None = None, changed=()) ->
 REJECTED = ".rejected"      # 1.57.70 (deep review DATA-01): lines no reader could take, kept beside the file
 
 
-def _rescue_unreadable(path: str, lost_count: int) -> None:
+def _rescue_unreadable(path: str) -> None:
     """1.57.70 (deep review DATA-01, reproduced): ``_rewrite`` writes only what could be read – a round line with one
     odd value vanished from the statistics and the next correction (set_balance, twice per round) deleted it for
     good. Lines that are neither a round nor a lost round go to ``<file>.rejected`` first. Cheap in the normal case:
@@ -243,7 +243,8 @@ def _rescue_unreadable(path: str, lost_count: int) -> None:
             lines = [raw for raw in fh.read().split(b"\n") if raw.strip()]
     except FileNotFoundError:                     # 1.57.173: locked = OSError, the rewrite does not happen
         return
-    if len(lines) == len(_LINES.items(path)) + lost_count:
+    # 1.57.174 (audit): the lost rounds of the file, not of what is written – one added hid one unreadable line
+    if len(lines) == len(_LINES.items(path)) + len(_lost_lines(path, strict=True)):
         return
     bad = []
     for raw in lines:
@@ -521,12 +522,19 @@ def _sys(d):
     return out or None
 
 
-def clear(path: str) -> None:
-    for p in (path, archive_path(path, ARCHIVE)):         # 1.50.6: "delete all rounds" means the archived ones too
-        try:
-            os.remove(p)
-        except OSError:
-            pass
+def clear(path: str) -> bool:
+    """Delete all rounds, the archived ones too (1.50.6). 1.57.174 (audit): False when a file could not be deleted –
+    then nothing after it is touched, and the page says so (it said "deleted" with the rounds still there)."""
+    with LOCK:
+        for p in (path, archive_path(path, ARCHIVE)):
+            try:
+                os.remove(p)
+            except FileNotFoundError:
+                pass
+            except OSError as e:
+                log.warning("Verlauf nicht gelöscht: %s", e)
+                return False
+    return True
 
 
 def summary(rounds) -> dict:

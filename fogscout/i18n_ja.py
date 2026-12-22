@@ -7013,4 +7013,12 @@ T = {
         'キューに追加されたファイルとは別のファイルです',
     'die Datei liegt nicht im Aufnahmeordner':
         'ファイルが録画フォルダー内にありません',
+    'OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war schon zu Ende':
+        'OBS は現在別の内容を録画中です – 変更していません。こちらの録画はすでに終了していました',
+    'Der Verlauf ist gerade gesperrt – nicht (vollständig) gelöscht. Später noch einmal versuchen.':
+        '履歴は現在ロックされています – （完全には）削除されていません。後でもう一度お試しください。',
+    'Die Kopie in {folder}/ konnte nicht angelegt werden.':
+        '{folder}/ にコピーを作成できませんでした。',
+    'Die Einstellungen konnten nicht gespeichert werden – nichts geändert.':
+        '設定を保存できませんでした – 何も変更されていません。',
 }

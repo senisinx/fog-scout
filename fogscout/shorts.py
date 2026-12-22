@@ -23,7 +23,7 @@ STROKE = 0.10                     # outline, share of the font size
 BLUR = 24                         # boxblur radius of the background (canvas pixels)
 DIM = -0.18                       # its brightness (eq)
 MAX_TEXT = 200
-MAX_SUBS = 200
+MAX_SUBS = 2000                   # 1.57.174: was 200 – what the editor took beyond it was gone after the next opening
 SUB_DEFAULT_S = 2.0
 
 

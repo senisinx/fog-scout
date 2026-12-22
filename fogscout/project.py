@@ -18,9 +18,11 @@ FORMAT = "fogscout-project"
 VERSION = 1
 PROJECT_DIR = "Projekte"
 EXT = ".fogscout-project.json"
-MAX_PARTS = 500
-MAX_SHAPES = 500
-MAX_BOXES = 50
+# 1.57.174 (audit): only against a file made to exhaust the memory – the editor itself has no limit, and what lay
+# beyond 500 clips, 500 drawings or 50 censor boxes was gone after the next opening, and hidden names with it
+MAX_PARTS = 5000
+MAX_SHAPES = 5000
+MAX_BOXES = 5000
 MAX_SOURCES = 50                  # 1.22: recordings of one montage
 MEDIA_EXTS = (".mp4", ".mkv", ".mov", ".webm", ".flv", ".ts", ".m4v", ".avi")   # 1.38.57: what a montage source may be
 MONTAGE_DIR = "Montagen"          # 1.22: montage projects – Clips/Montagen, bound to no single recording
@@ -250,6 +252,13 @@ def content_hash(content: dict) -> str:
     return hashlib.sha256(canonical(content)).hexdigest()
 
 
+def valid_id(pid) -> bool:
+    """1.57.174 (audit): a project's id names its rescue copies – letters, digits, "-" and "_" only (``new_id``: hex);
+    a path in a project file from elsewhere wrote them outside their folder, with administrator rights."""
+    import re
+    return isinstance(pid, str) and re.fullmatch(r"[0-9A-Za-z_-]{1,64}", pid) is not None
+
+
 def to_dict2(content: dict, pid: str, source: dict, rev: dict, view: dict | None) -> dict:
     """The file's data: the content (``content_dict``) plus id, source identity, revision and view."""
     d = {"format": FORMAT, "version": CURRENT, "id": str(pid), "saved": time.time(), "rev": dict(rev or {}),
@@ -407,7 +416,7 @@ class Entry:
             self.version = int(d.get("version") or 1) if ok else 0     # not a crash of the scan (GUI thread)
         except (TypeError, ValueError, OverflowError):
             self.version, self.ok, ok, d = 0, False, False, {}
-        self.id = str(d.get("id")) if ok and d.get("id") else None
+        self.id = str(d.get("id")) if ok and valid_id(str(d.get("id") or "")) else None
         self.source = d.get("source") if isinstance(d.get("source"), dict) else {}
         self.saved = _finite(d.get("saved")) or 0.0
         self.rev = d.get("rev") if isinstance(d.get("rev"), dict) else {}
@@ -434,7 +443,7 @@ def read_entry(path: str) -> Entry | None:
         return None
     try:
         data = json.loads(raw.decode("utf-8"))
-    except (UnicodeDecodeError, ValueError):
+    except (UnicodeDecodeError, ValueError, RecursionError):      # 1.57.174: nested too deep – the look never ended
         data = None
     entry = Entry(path, data, hashlib.sha256(raw).hexdigest(), st)
     _SCAN_CACHE[path] = ((st.st_mtime_ns, st.st_size), entry)
@@ -473,7 +482,7 @@ class Resolution:
 def _same_size(e, rec) -> bool:
     try:
         return int(e.source.get("size") or -1) == int(rec["size"])
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return False
 
 

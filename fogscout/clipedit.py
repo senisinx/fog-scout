@@ -371,6 +371,17 @@ def frames_from(path: str, t: float, n: int, height: int = PREVIEW_H, info: Info
             pass
 
 
+# 1.57.174 (audit): all strips together – a montage of 50 recordings started 49 strips with 4–12 ffmpeg each at once,
+# and as many decoding the sound; one after the other they are as fast, and OBS keeps the drive
+_STRIP_SLOTS = threading.BoundedSemaphore(THUMB_WORKERS)
+_WAVE_SLOTS = threading.BoundedSemaphore(2)
+
+
+def _strip_frame(*args):
+    with _STRIP_SLOTS:
+        return frame_at(*args)
+
+
 def thumb_strip(path: str, times: list, height: int = THUMB_H, info: Info | None = None, ffmpeg: str | None = None,
                 stop=lambda: False, workers: int = THUMB_WORKERS):
     """The pictures of the strip for ``times``, yielded as (index, image) in the order they finish. 1.8.3 (user:
@@ -385,7 +396,7 @@ def thumb_strip(path: str, times: list, height: int = THUMB_H, info: Info | None
     if not ffmpeg or not info.ok or len(times) < 2 or stop():
         return
     with ThreadPoolExecutor(max(1, int(workers)), thread_name_prefix="clip-thumb") as ex:
-        jobs = {ex.submit(frame_at, path, t, height, info, ffmpeg, True): i for i, t in enumerate(times)}
+        jobs = {ex.submit(_strip_frame, path, t, height, info, ffmpeg, True): i for i, t in enumerate(times)}
         for fut in as_completed(jobs):
             if stop():
                 for other in jobs:
@@ -707,7 +718,8 @@ def waveform(path: str, duration: float, ffmpeg: str | None = None, per_s: int =
                          and all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in d))
     if got is not None:
         return [float(v) for v in got]
-    bins = _waveform(path, ffmpeg, per_s, timeout, cancel)
+    with _WAVE_SLOTS:
+        bins = [] if cancel is not None and cancel.is_set() else _waveform(path, ffmpeg, per_s, timeout, cancel)
     if bins and not (cancel is not None and cancel.is_set()):
         _analysis_write(cache_dir, file, bins)
     return bins
@@ -781,18 +793,20 @@ def mark_spans(marks, clip_s: float, duration: float = 0.0) -> list:
 
 
 def cut_marks(path: str, spans, cdir: str, ffmpeg: str | None = None, run=None, cancel=None,
-              progress=None) -> list:
+              progress=None, taken=None) -> list:
     """One copy-mode ``cut`` per span of ``path`` into ``cdir``, named ``clip_name`` + ".mp4" – a span whose clip
     is there already (or being written) is skipped, so a second run makes only what is missing. ``cancel`` (a
     threading.Event) stops before the next cut; ``progress(done, total)`` after each span. Returns
-    [(out, start, end, state, error)] with state "made" / "there" / "failed" (spans not reached are left out)."""
+    [(out, start, end, state, error)] with state "made" / "there" / "failed" (spans not reached are left out).
+    ``taken()``: files other exports will write (1.57.174: waiting in the queue, they do not exist yet)."""
     done = []
     spans = list(spans)
     for i, (start, end) in enumerate(spans):
         if cancel is not None and cancel.is_set():
             break
         out = os.path.join(cdir, clip_name(path, start, end) + ".mp4")
-        if os.path.exists(out) or os.path.exists(out + PART_EXT):
+        busy = {os.path.normcase(os.path.abspath(p)) for p in (taken() if taken is not None else ())}
+        if os.path.exists(out) or os.path.exists(out + PART_EXT) or os.path.normcase(os.path.abspath(out)) in busy:
             done.append((out, start, end, "there", ""))
         else:
             ok, err = cut(path, start, end, out, "copy", ffmpeg=ffmpeg, run=run)
@@ -1469,7 +1483,7 @@ def clean_parts(parts, duration: float = 0.0, durations=None) -> list:
                 start = min(start, max(0.0, duration - HOLD_READ_S))
             out.append(replace(p, start=start, end=start, speed=1.0, reverse=False,
                                hold=min(hold, HOLD_MAX_S)))
-        elif end - start >= 0.1:
+        elif end - start >= 0.1 - 1e-9:          # 1.57.174: as sequence.split – 1.0 − 0.9 is a hair less than 0.1
             out.append(replace(p, start=start, end=end, speed=max(lo, min(hi, float(p.speed or 1.0)))))
     return out
 
@@ -1858,6 +1872,10 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
         parts = clean_parts(edit.parts, info.duration if info.ok else 0.0)
     if not parts:
         return False, "Ende vor Anfang"
+    for p in parts:              # 1.57.174 (audit): asked when "Rückwärts" was ticked only – the part made longer after
+        of = infos[p.src] if len(paths) > 1 else info               # that kept every frame in memory (446 MB a second)
+        if p.reverse and p.end - p.start > reverse_max_s(of) + 0.05:
+            return False, _("Rückwärts geht bis {n} s je Clip – diesen Clip vorher teilen.", n=f"{reverse_max_s(of):g}")
     # the editor's drawings as they are now: the window keeps changing its own (colour, size, times, text)
     card = getattr(edit, "inputs", None)
     edit = Edit(parts, edit.crop, copy.deepcopy(list(edit.shapes)), edit.fade_in, edit.fade_out,

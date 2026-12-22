@@ -5463,4 +5463,12 @@ EN = {
         'the file is no longer the one that was queued',
     'die Datei liegt nicht im Aufnahmeordner':
         'the file is not in the recordings folder',
+    'OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war schon zu Ende':
+        'OBS is recording something else by now – not touched, our own recording had already ended',
+    'Der Verlauf ist gerade gesperrt – nicht (vollständig) gelöscht. Später noch einmal versuchen.':
+        'The history is locked right now – not (completely) deleted. Try again later.',
+    'Die Kopie in {folder}/ konnte nicht angelegt werden.':
+        'The copy in {folder}/ could not be made.',
+    'Die Einstellungen konnten nicht gespeichert werden – nichts geändert.':
+        'The settings could not be saved – nothing changed.',
 }

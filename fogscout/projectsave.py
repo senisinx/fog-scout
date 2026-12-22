@@ -806,7 +806,9 @@ class Registry:
         view_due = job.view_event and project.view_differs(job.view, slot.disk_view)
         if slot.has_file and job.source.get("sha256") and source_meta(job.source) != slot.disk_meta:
             view_due = True                             # 1.18.1: the recording's hash came after the first write
-        same = job.content_hash == (slot.disk_content_hash if slot.has_file else slot.baseline_hash)
+        same = job.content_hash == (slot.disk_content_hash if slot.has_file else slot.baseline_hash) \
+            and slot.pending_tmp is None                # 1.57.174: the file is a backup only and its successor a temp
+        #                                                 file (step 7 failed) – "saved" would leave no project at all
         if same and not view_due:
             with slot.cv:                               # the disk already holds what this job asks for
                 slot.written_seq = max(slot.written_seq, job.seq)
@@ -849,6 +851,7 @@ class Registry:
         with slot.cv:
             slot.base_hash = new_hash
             slot.pending_tmp = None
+            slot.disk_content_hash = None               # 1.57.174: another state than the last one written in full
 
     def _settle(self, slot, job, out, kind, data):
         if out.kind == "written":

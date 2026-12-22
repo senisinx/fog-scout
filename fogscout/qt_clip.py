@@ -225,6 +225,16 @@ def running_saves() -> list:
     return [job.out for job in _SAVES]
 
 
+def saving_sources() -> set:
+    """1.57.174 (audit): the recordings the running and waiting exports read – their editor may be closed already, and
+    the cleanup deleted the recording before its export's turn came."""
+    out = set()
+    for job in _SAVES:
+        out.update(p for p in [getattr(job.win, "path", None), *(getattr(job.win, "sources", None) or ())]
+                   if isinstance(p, str) and p)
+    return out
+
+
 def stop_saves(wait: float = STOP_WAIT_S) -> list:
     """The program quits: every running save is stopped (ffmpeg ended; clipedit removes the half file and its temp
     folder), its thread gets up to ``wait`` s in all, then each result goes to its editor – a save that was done

@@ -166,13 +166,29 @@ def own_files(r: Recording) -> list:
     return [(n, deletable(n, companion=i >= 2)) for i, n in enumerate((r.file, r.pre, r.inputs, r.events)) if n]
 
 
-def load_index(folder: str) -> list[Recording]:
+def _open_index(path: str, strict: bool):
+    """The index for reading; ``strict``: a file locked for a moment (sync client, virus scanner) is tried again."""
+    for left in range(LOCKED_TRIES - 1, -1, -1):
+        try:
+            # 1.12.3: errors="replace" and only objects – a line cut inside a character or one that is no object
+            # made the whole index unreadable (pruning, marks and the recordings page failed on every call)
+            return open(path, encoding="utf-8", errors="replace")
+        except PermissionError:
+            if not strict or not left:
+                raise
+            time.sleep(LOCKED_WAIT_S)
+
+
+LOCKED_TRIES, LOCKED_WAIT_S = 5, 0.2
+
+
+def load_index(folder: str, strict: bool = False) -> list[Recording]:
+    """The recordings of the index. ``strict`` (1.57.174, audit: for whoever writes the index again from what was
+    read): only a missing file is empty – one locked for a moment raises OSError instead of being written empty."""
     out = []
     adopt_old_file(folder, OLD_INDEX, INDEX)
     try:
-        # 1.12.3: errors="replace" and only objects – a line cut inside a character or one that is no object
-        # made the whole index unreadable (pruning, marks and the recordings page failed on every call)
-        with open(os.path.join(folder, INDEX), encoding="utf-8", errors="replace") as f:
+        with _open_index(os.path.join(folder, INDEX), strict) as f:
             for line in f:
                 try:
                     r = _entry(Recording, json.loads(line))
@@ -180,8 +196,9 @@ def load_index(folder: str) -> list[Recording]:
                         out.append(r)
                 except (ValueError, TypeError, ArithmeticError, RecursionError):
                     continue
-    except OSError:
-        pass
+    except OSError as e:
+        if strict and not isinstance(e, FileNotFoundError):
+            raise
     return out
 
 
@@ -233,6 +250,35 @@ def in_use(folder: str, r: Recording, paths: set) -> bool:
     return False
 
 
+def shared_files(folder: str, recs, gone) -> set:
+    """1.57.174 (audit): the files of ``recs`` that stay while the entries ``gone`` go, as normalised paths – a video
+    two entries name (a taken-in one and its round) must not be deleted with the one of them that is not kept."""
+    ids = {id(r) for r in gone}
+    return {os.path.normcase(os.path.abspath(p)) for r in recs if id(r) not in ids
+            for p in (rel_path(folder, n) for n, _ok in own_files(r)) if p}
+
+
+def _delete_entry(folder: str, r: Recording, keep: set, deleted: list, failed: list) -> bool:
+    """The files of one entry (``own_files``: the video first), none of ``keep``. 1.57.174 (audit): a video that is
+    open somewhere stays – and its pre-roll, inputs and events with it (they went, the video without them stayed).
+    True when the video is gone or belongs to another entry too: the entry can go."""
+    for i, (n, ok) in enumerate(own_files(r)):
+        p = rel_path(folder, n) if ok else None                       # only inside the folder, only recording files
+        if not p or os.path.normcase(os.path.abspath(p)) in keep:
+            continue
+        try:
+            fsops.delete_inside(folder, p)                            # 1.33.5 (S2): and no link out of it
+            deleted.append(n)
+        except FileNotFoundError:
+            pass
+        except OSError as e:
+            failed.append((n, e))
+            if i == 0 and n == r.file:
+                return False
+    main = rel_path(folder, r.file)
+    return not (main and os.path.exists(main)) or os.path.normcase(os.path.abspath(main)) in keep
+
+
 def prune_farming(folder: str, recs: list[Recording], days: int, now: float | None = None, protect=()):
     """Delete the expired farming recordings (``expired_farming``) – only files named in the index, only inside
     ``folder``; 1.55.1: never one in ``protect`` (queued for upload, open in an editor – ``protected_paths``; it
@@ -241,18 +287,10 @@ def prune_farming(folder: str, recs: list[Recording], days: int, now: float | No
     gone = [r for r in expired_farming(recs, days, time.time() if now is None else now)
             if not in_use(folder, r, paths)]
     deleted, failed = [], []
-    for r in gone:
-        for n, ok in own_files(r):
-            p = rel_path(folder, n) if ok else None                     # 1.38.57: only recording files
-            if p and os.path.exists(p):
-                try:
-                    fsops.delete_inside(folder, p)      # 1.33.5 (S2): never through a link out of the folder
-                    deleted.append(n)
-                except OSError as e:
-                    failed.append((n, e))
+    keep = shared_files(folder, recs, gone)
+    gone_ids = {id(r) for r in gone if _delete_entry(folder, r, keep, deleted, failed)}
     _failed("Farming-Aufnahmen aufräumen", failed)
-    gone_ids = {id(r) for r in gone}
-    left = [r for r in recs if id(r) not in gone_ids or os.path.exists(rel_path(folder, r.file) or "")]
+    left = [r for r in recs if id(r) not in gone_ids]
     return left, deleted
 
 
@@ -293,17 +331,12 @@ def prune(folder: str, recs: list[Recording], limit: int, reserve: int = RESERVE
                     key=lambda r: (prune_rank(r), r.t)):
         if (limit <= 0 or total <= limit) and free >= reserve:
             break
-        for n, ok in own_files(r):
-            p = rel_path(folder, n) if ok else None                       # only inside the folder, only videos
-            if p:
-                try:
-                    fsops.delete_inside(folder, p)                        # 1.33.5 (S2): and no link out of it
-                    deleted.append(n)
-                except OSError as e:
-                    failed.append((n, e))
-        main = rel_path(folder, r.file)
-        if main and os.path.exists(main):   # 1.8.38: not deleted (open in a player): the entry stays and counts –
-            continue                        # dropped, the file was an orphan no later pass would ever remove
+        keep = shared_files(folder, left, [r])
+        if os.path.normcase(os.path.abspath(rel_path(folder, r.file) or "")) in keep:
+            continue                        # 1.57.174: another entry has the same video – no room to gain here
+        if not _delete_entry(folder, r, keep, deleted, failed):
+            continue                        # 1.8.38: not deleted (open in a player): the entry stays and counts –
+            #                                 dropped, the file was an orphan no later pass would ever remove
         total -= r.size
         free += r.size
         left.remove(r)
@@ -395,11 +428,12 @@ def clips_dir(folder: str) -> str:
     return os.path.join(folder, CLIPS_DIR)
 
 
-def load_clips(cdir: str) -> list[Clip]:
+def load_clips(cdir: str, strict: bool = False) -> list[Clip]:
+    """The clips of the index; ``strict`` as in load_index."""
     out = []
     adopt_old_file(cdir, OLD_CLIPS_INDEX, CLIPS_INDEX)
     try:
-        with open(os.path.join(cdir, CLIPS_INDEX), encoding="utf-8", errors="replace") as f:   # 1.12.3: as load_index
+        with _open_index(os.path.join(cdir, CLIPS_INDEX), strict) as f:
             for line in f:
                 try:
                     c = _entry(Clip, json.loads(line))
@@ -407,8 +441,9 @@ def load_clips(cdir: str) -> list[Clip]:
                         out.append(c)
                 except (ValueError, TypeError, ArithmeticError, RecursionError):
                     continue
-    except OSError:
-        pass
+    except OSError as e:
+        if strict and not isinstance(e, FileNotFoundError):
+            raise
     return out
 
 

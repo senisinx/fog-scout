@@ -14,7 +14,7 @@ import re
 import time
 from dataclasses import dataclass, field
 
-from . import history, official
+from . import fsops, history, official
 from .catalog import shown
 from .i18n import N_, _
 from .lobby import killer_label
@@ -231,8 +231,8 @@ PATTERN = {"csv": "CSV (*.csv)", "text": "Text (*.txt)", "json": "JSON (*.json)"
 def write(path: str, fmt: str, head, rows) -> int:
     """The CSV (UTF-8 with BOM, so Excel reads the umlauts), the text list or JSON into ``path``; rounds written."""
     text = text_of(fmt, head, rows)
-    with open(path, "w", encoding="utf-8-sig" if fmt == "csv" else "utf-8", newline="") as fh:
-        fh.write(text)
+    # 1.57.174 (audit): whole or not at all – a full disk left half a file where the last export had been
+    fsops.write_atomic(path, text.encode("utf-8-sig" if fmt == "csv" else "utf-8"))
     return len(rows)
 
 

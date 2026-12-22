@@ -632,14 +632,16 @@ class Settings:
     def set(self, key, value):
         self.data[key] = value
 
-    def save(self):
+    def save(self) -> bool:
+        """True when the file holds ``data`` now (1.57.174: import and reset restart only then)."""
         if self.frozen:
-            return
+            return False
         try:                            # 1.38.5: fsops.write_atomic – fsync'ed temp file, one replace, no temp left
             fsops.write_atomic(self.path, json.dumps(self.data, indent=2, ensure_ascii=False).encode("utf-8"))
         except OSError as e:
             if not self._save_failed:   # disk full, locked: said once in the log, the next save tries again
                 log.warning("Einstellungen nicht gespeichert: %s", e)
             self._save_failed = True
-        else:
-            self._save_failed = False
+            return False
+        self._save_failed = False
+        return True

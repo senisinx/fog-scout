@@ -761,6 +761,11 @@ class RecordingsTab:
         for w in self._clip_windows:
             names.update(p for p in [getattr(w, "path", None), *(getattr(w, "sources", None) or ())]
                          if isinstance(p, str) and p)
+        editor = sys.modules.get(__package__ + ".qt_clip")                # loaded with the first editor only
+        if editor is not None:
+            names |= editor.saving_sources()
+        if getattr(self, "_mark_job", None) is not None:
+            names.add(self._mark_path)
         names = frozenset(names)
         if names != getattr(self, "_rec_protected", frozenset()):
             self._rec_protected = names
@@ -1854,7 +1859,7 @@ class RecordingsTab:
     def _rec_keep(self):
         r = self._rec_selected()
         if r is not None:
-            self.recorder.set_keep(r.t, not r.keep)
+            self.recorder.set_keep(r.t, not r.keep, r.file)
 
     def _rec_copy(self):
         r = self._rec_selected()
@@ -1876,7 +1881,7 @@ class RecordingsTab:
         if not self._ask(_("Aufnahme löschen"), _("{file} von der Platte löschen?", file=r.file), self._rec_delete,
                          ok_text=_("Löschen"), danger=True):
             return
-        self.recorder.delete(r.t)
+        self.recorder.delete(r.t, r.file)
 
     def _rec_clip(self, at=None):
         """1.5.1: the clip editor for the marked recording (its own top-level window; several may be open).
@@ -1945,6 +1950,8 @@ class RecordingsTab:
         clip_s = int(self.settings.get("rec_clip_s", 0) or obsrec.DEFAULT_CLIP_S)
         cdir = obsrec.clips_dir(folder)
         cancel = self._mark_job = threading.Event()
+        self._mark_path = path
+        from .qt_clip import running_saves
         self.rec_marks_btn.configure(state="disabled")                     # 1.57.131: one job at a time
         # 1.57.136: no total yet – the clips are the marks' stretches (clipedit.mark_spans), which can be fewer
         self.rec_job_var.set(_("Marken-Clips werden vorbereitet …"))
@@ -1958,7 +1965,8 @@ class RecordingsTab:
             try:
                 info = clipedit.probe(path)
                 spans = clipedit.mark_spans(r.marks, clip_s, info.duration if info.ok else 0.0)
-                res = clipedit.cut_marks(path, spans, cdir, cancel=cancel, progress=progress)
+                res = clipedit.cut_marks(path, spans, cdir, cancel=cancel, progress=progress,
+                                         taken=running_saves)
             except Exception as e:                    # an answer, never a dead thread with the job still "running"
                 log.exception("Marken-Clips")
                 res = e

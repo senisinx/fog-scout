@@ -765,7 +765,8 @@ class SettingsTab:
             with zipfile.ZipFile(path) as z:
                 data = backups._read(z, z.getinfo(backups.SETTINGS_NAME))
             folder = os.path.join(self.data_dir, "cache")
-            os.makedirs(folder, exist_ok=True)
+            if not fsops.plain_dir(folder, 1):
+                raise OSError(folder)
             target = os.path.join(folder, "restore-settings.json")
             fsops.write_atomic(target, data)
         except (OSError, KeyError, zipfile.BadZipFile, backups.NotOurs) as e:
@@ -809,10 +810,11 @@ class SettingsTab:
                            error=e))
             return
         self._log(_("Einstellungen vor dem Zurücksetzen gesichert: {name}", name=os.path.basename(kept)), "System")
-        self.settings.data = reset_data(self.settings.data)
+        old = self.settings.data
+        self.settings.data = reset_data(old)
         self._no_bar_defaults(self.settings.data)       # 1.46.8: the defaults of this screen, like a first start
-        self.settings.save()
-        self.settings.frozen = True
+        if not self._settings_replaced(old, _("Alle Einstellungen zurücksetzen")):
+            return
         self._log(_("Alle Einstellungen zurückgesetzt."), "System")
         from . import restart
         try:
@@ -841,14 +843,25 @@ class SettingsTab:
             return
         self._import_settings_go(path, data)
 
+    def _settings_replaced(self, old, title) -> bool:
+        """The new settings are on the disk – from now on the running program must not write its old values back.
+        1.57.174 (audit): when they are not (locked, disk full), the old ones stay and nothing restarts; it said
+        "imported" and came back with the old settings."""
+        if self.settings.save():
+            self.settings.frozen = True
+            return True
+        self.settings.data = old
+        self._inform(title, _("Die Einstellungen konnten nicht gespeichert werden – nichts geändert."))
+        return False
+
     def _import_settings_go(self, path, data):
         if self._restart_blocked(_("Einstellungen importieren")):                     # CR-013
             return
         if not self._quit_phase1(lambda: self._import_settings_go(path, data)):
             return
-        self.settings.data = data
-        self.settings.save()
-        self.settings.frozen = True                 # the running program must not write its old values back
+        old, self.settings.data = self.settings.data, data
+        if not self._settings_replaced(old, _("Einstellungen importieren")):
+            return
         self._log(_("Einstellungen importiert aus {path}.", path=path), "System")
         from . import restart
         try:

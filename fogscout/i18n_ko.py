@@ -7013,4 +7013,12 @@ T = {
         '대기열에 추가된 파일이 아닙니다',
     'die Datei liegt nicht im Aufnahmeordner':
         '파일이 녹화 폴더 안에 없습니다',
+    'OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war schon zu Ende':
+        'OBS가 지금 다른 것을 녹화 중입니다 – 건드리지 않았습니다. 자체 녹화는 이미 끝났습니다',
+    'Der Verlauf ist gerade gesperrt – nicht (vollständig) gelöscht. Später noch einmal versuchen.':
+        '기록이 현재 잠겨 있습니다 – (완전히) 삭제되지 않았습니다. 나중에 다시 시도하세요.',
+    'Die Kopie in {folder}/ konnte nicht angelegt werden.':
+        '{folder}/에 사본을 만들 수 없습니다.',
+    'Die Einstellungen konnten nicht gespeichert werden – nichts geändert.':
+        '설정을 저장할 수 없습니다 – 변경된 내용이 없습니다.',
 }

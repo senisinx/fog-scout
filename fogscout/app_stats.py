@@ -2343,12 +2343,17 @@ class StatsTab:
                          ok_text=_("Alle löschen"), danger=True):
             return
         from . import backups
-        self._backup_done(backups.snapshot(self.data_dir, tag="vorher"))     # 1.8.80: one more copy first
-        if not backups.saved(self.data_dir, history.FILE):          # 1.46.4: no copy, no clearing
+        both = (history.FILE, history.ARCHIVE)
+        self._backup_done(backups.snapshot(self.data_dir, tag="vorher", files=both))    # 1.8.80: one more copy first
+        if not all(backups.saved(self.data_dir, name) for name in both):          # 1.46.4: no copy, no clearing
             self._inform(_("Alle Runden löschen"), _("Die Kopie in {folder}/ konnte nicht angelegt werden – die "
                                                      "Runden bleiben gespeichert.", folder="backup"))
             return
-        history.clear(self._hist_path())
+        if not history.clear(self._hist_path()):
+            self._stats_render()
+            self._inform(_("Alle Runden löschen"), _("Der Verlauf ist gerade gesperrt – nicht (vollständig) gelöscht. "
+                                                     "Später noch einmal versuchen."))
+            return
         self._stats_render()
         self._log(_("Rundenverlauf gelöscht."), "System")
 
