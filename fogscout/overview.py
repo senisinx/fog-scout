@@ -804,7 +804,8 @@ def overview_model(app, now: float, is_win: bool) -> Overview:
     st = user_state(app._worker_status, problem=getattr(app, "_worker_problem", False),
                     auto_detect=bool(app.settings.get("auto_detect", True)),
                     game_found=app.game is not None, simulate=bool(app.simulate), has_map=app.overlay.has_map(),
-                    map_label=label, visible_wanted=app.user_visible, hidden_after_match=app.hidden_after_match,
+                    map_label=label, visible_wanted=app.user_visible,
+                    hidden_after_match=app.hidden_after_match or app.round_over,
                     menu_paused=app.menu_paused)
     o.status_kind, o.status_text = DOT_STYLE[st.kind], st.text
     if m:

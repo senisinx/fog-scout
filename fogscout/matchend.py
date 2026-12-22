@@ -69,12 +69,17 @@ class MatchEndTracker:
     def __init__(self):
         self.generation = None
         self.use_cursor = True         # pause the overlay while a menu is open (pointer visible)
-        self.use_end = True            # hide the overlay for good once the match is over
+        self.use_end = True            # hide the overlay for good once the match is over; False: the end is told all
+        #                                the same (1.57.173), the map stays and goes on pausing in menus
         self.cursor_proven = False     # pointer seen hidden during a map banner (kept across matches)
         self.reset(None, None, 0.0)
 
     # ------------------------------------------------------------------
-    def reset(self, generation, source, t: float):
+    def reset(self, generation, source, t: float, same_round: bool = False):
+        """A map is on display. ``same_round`` (1.57.173): another map/layout for the round being watched – what was
+        learned about it stays (certainly in the trial, whether the pointer tells a menu)."""
+        known = (self.armed, self.cursor_ok, self.banner_samples, self.banner_cursor, self.game_seen) \
+            if same_round else None
         self.generation = generation
         self.source = source
         self.active = source is not None
@@ -99,6 +104,9 @@ class MatchEndTracker:
         self.missing_since = None
         self.game_seen = False
         self.cursor_now = None
+        if known is not None:
+            armed, self.cursor_ok, self.banner_samples, self.banner_cursor, self.game_seen = known
+            self.armed = self.armed or armed
 
     @property
     def in_trial(self) -> bool:
@@ -106,12 +114,12 @@ class MatchEndTracker:
         return self.active and self.armed and not self.ended
 
     def _end(self, reason, events, t):
-        if not self.use_end:
+        if self.ended:
             return events
         self.ended = True
         self.end_reason = reason
         self.end_t = t
-        if self.menu:
+        if self.use_end:                # else the map is still there: its pause ends when the pointer goes
             self.menu = False
         events.append(("match_end", reason))
         return events
@@ -121,7 +129,7 @@ class MatchEndTracker:
         """Feed one worker tick; returns events:
         ("menu", True/False), ("match_end", reason), ("armed",), ("cursor_unreliable",)."""
         events = []
-        if not self.active or self.ended:
+        if not self.active or (self.ended and self.use_end):
             return events
         dt = max(0.0, min(2.0, s.t - self.last_t))
         self.last_t = s.t
@@ -191,7 +199,7 @@ class MatchEndTracker:
                 events.append(("armed",))
             return events
 
-        if hard and self.use_end:
+        if hard and not self.ended:
             # the pointer usually shows up with the result screen, before its CONTINUE button
             since = self.candidate_since if self.candidate_since is not None else s.t
             if self.menu and self.menu_start is not None:
@@ -209,7 +217,7 @@ class MatchEndTracker:
         else:
             if menu_now:
                 self.menu_visible += dt
-            if self.menu_visible >= self.SOFT_LATCH and menu_now and self.use_end:
+            if self.menu_visible >= self.SOFT_LATCH and menu_now and not self.ended:
                 return self._end(N_("Menü/Lobby (Mauszeiger lange sichtbar)"), events, self.menu_start)
             if self.hid_since is not None and s.t - self.hid_since >= self.SOFT_RELEASE:
                 self.menu = False

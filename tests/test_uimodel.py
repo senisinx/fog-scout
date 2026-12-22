@@ -3644,7 +3644,7 @@ def test_check_connection_opens_the_obs_card_on_connections_and_shows_the_test_t
     app = App(str(app_root), simulate=str(app_root / "sim"))
     try:
         app.qt.show()
-        app.recorder.test = lambda: None                     # no OBS here: only the button's path is checked
+        app.recorder.test = lambda *a: None                   # no OBS here: only the button's path is checked
         app._qt_reg["st.more.rec_test"].invoke()
         assert app.obs_status_label.cget("textvariable") is app.rec_status_label.cget("textvariable")
         assert app.rec_status_var.get() == "Verbinde mit OBS …"
@@ -4278,3 +4278,84 @@ def _walk(widget):
         w = stack.pop()
         stack.extend(w.winfo_children())
         yield w
+
+
+def test_with_hiding_off_the_round_still_ends_and_the_map_stays(app_root):
+    """1.57.173 (code review): "Overlay ausblenden, sobald ich nicht mehr in der Runde bin" off – the round, its timer
+    and its recording ran on until the next map. They end now, the map stays; the next round opens even on the same
+    map, and one picked by hand starts the timer anew."""
+    from fogscout import history
+    from fogscout.app import App
+    from fogscout.worker import Event
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    calls = []
+    app.recorder.start_round = lambda **k: calls.append("start")
+    app.recorder.stop_round = lambda **k: calls.append("stop")
+    mid = list(app.catalog.maps)[2]
+    found = {"map_id": mid, "variant": 1, "probability": .9, "variant_probability": 1.0, "name_text": "x",
+             "realm_text": "y"}
+    try:
+        app.settings.set("hide_after_match", False)
+        app._dispatch(Event("detected", dict(found)))
+        gen = app._watch_gen
+        app._hist["t"] -= 600
+        app._dispatch(Event("match_end", {"reason": "x", "gen": gen, "t": time.time()}))
+        app._place_overlay()
+        assert calls == ["start", "stop"] and len(history.load(str(app_root / "rounds.jsonl"))) == 1
+        assert not app.round.running and app._hist is None
+        assert app.overlay.has_map() and app._map_on() and not app.hidden_after_match          # the map stays …
+        assert app.round_over and app.worker.map_kept and not app.worker.map_on_screen           # … its round is over
+        assert app._user_state().kind == "done"
+        app._dispatch(Event("menu", {"on": True, "gen": gen}))                                   # still pauses in menus
+        assert app.menu_paused
+        app._dispatch(Event("menu", {"on": False, "gen": gen}))
+        app._dispatch(Event("detected", dict(found)))                                            # the same map again
+        assert app._watch_gen == gen + 1 and app._hist is not None and app.round.running
+        assert not app.round_over and app.worker.map_on_screen and not app.worker.map_kept
+        app._dispatch(Event("match_end", {"reason": "x", "gen": app._watch_gen, "t": time.time()}))
+        assert app.round_over and not app.round.running
+        app.show_map(mid, 1, "manual")
+        assert app.round.running and not app.round_over
+    finally:
+        app.quit()
+
+
+def test_the_obs_guide_counts_only_a_test_with_this_port_and_password(app_root):
+    """1.57.173 (code review): the step "Verbindung testen" was "erledigt" for any good news in OBS's status line, also
+    after the password was changed."""
+    from fogscout.app import App
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    asked = []
+    app.recorder.test = asked.append
+    try:
+        app._rec_event("status", {"text": "gut", "ok": True})
+        assert not app._guide_done("obs", "test")
+        app._rec_test()
+        app._rec_event("tested", {"number": asked[-1]})
+        assert app._guide_done("obs", "test")
+        app.rec_port_var.set("4460")
+        assert not app._guide_done("obs", "test")
+        app._rec_test()
+        app._rec_event("tested", {"number": asked[-1] - 1})                    # the one before, late
+        assert not app._guide_done("obs", "test")
+    finally:
+        app.quit()
+
+
+def test_deleting_a_map_picture_leaves_the_running_round_alone(app_root):
+    """1.57.173 (code review): the map was shown as a new one – points, hooks and loadouts of the round began again."""
+    from fogscout.app import App
+    from fogscout.worker import Event
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    mid = list(app.catalog.maps)[2]
+    try:
+        app._dispatch(Event("detected", {"map_id": mid, "variant": 1, "probability": .9, "variant_probability": 1.0,
+                                         "name_text": "x", "realm_text": "y"}))
+        gen, start = app.worker.watch_gen, app.round.start_t
+        app.picture_deleted("x")
+        assert app.worker.watch_gen == gen and app.round.start_t == start and app._map_on()
+        app._dispatch(Event("match_end", {"reason": "x", "gen": gen[0], "t": time.time()}))
+        app.picture_deleted("x")                                        # after the round as before
+        assert app.worker.watch_gen != gen
+    finally:
+        app.quit()

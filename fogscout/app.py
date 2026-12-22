@@ -132,6 +132,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
         self._detail = ""              # how the map on display was found ("automatisch erkannt (97 %)" …)
         self.user_visible = True       # overlay toggle
         self.hidden_after_match = False  # match over -> hidden until the next map
+        self.round_over = False          # match over, the map stays on display (hide_after_match off, 1.57.173)
         self.menu_paused = False         # a DBD menu is open (pointer visible) -> hidden for now
         self._watch_gen = 0
         self.round = RoundTimer()        # runs while a map is on display
@@ -585,7 +586,9 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
             self.qt.show_page("maps", search=text)
 
     # ============================================================ actions
-    def show_map(self, map_id: str, variant: int, source: str, detail: str = "", keep_timer: bool = False):
+    def show_map(self, map_id: str, variant: int, source: str, detail: str = "", keep_timer: bool = False,
+                 watch: bool = True):
+        """``watch=False``: the round goes on as it is (only its picture changed) – no new start for the worker."""
         m = self.catalog.maps.get(map_id)
         if m is None:
             return
@@ -605,7 +608,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
                 # picture now counts as no picture: info lines only, the round runs as for a map without one.
                 self._log(_("Bild konnte nicht geladen werden: {path} ({error})", path=path, error=e), "Fehler")
                 path, frames = None, None
-        was_on = self._map_on()
+        was_on = self._map_on() and not self.round_over      # a map left from the last round: this one is new
         same_map = was_on and self.current is not None and self.current[0] == map_id
         self._test_map = False                   # a real/manual choice replaces the test picture
         self._clear_unsure()                     # another map on display: the doubt was about the old one
@@ -624,8 +627,9 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
             self._round_started(time.time())     # map appears -> timer from zero (a switch while on keeps it)
         self.user_visible = True
         self.hidden_after_match = False
-        self.menu_paused = False
-        self._watch(source)
+        if watch:
+            self.menu_paused = False
+            self._watch(source)
         self.tray.set_title(f"Fog Scout – {m.shown_label(shown)}")
         self._detail = detail or {"manual": _("manuell gewählt"), "scan": _("per Scan gefunden")}.get(source, "")
         if frames:                               # 1.57.51: a map without a picture has no thumbnail
@@ -644,7 +648,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
         self.overlay.hide()
         self.current = self.source = None
         self.user_visible = True
-        self.hidden_after_match = self.menu_paused = False
+        self.hidden_after_match = self.menu_paused = self.round_over = False
         self.round.clear()                       # no timer, no "Letzte Runde" from the test
         self._watch_gen += 1                     # late menu/match_end events of the test are ignored
         self.worker.watch_gen = None
@@ -702,6 +706,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
             self._watch("manual")
         else:
             self.user_visible = not self.user_visible
+            if self.user_visible and self.round_over:
+                self._watch("manual")
         if self._map_on() and not was_on:
             self._round_started(time.time())
         elif was_on and not self._map_on():
@@ -730,8 +736,15 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
     def _watch(self, source):
         """Tell the detector which map is on display (it watches for the end of the match)."""
         self._watch_gen += 1
+        self.round_over = self.worker.map_kept = False
         self.worker.watch_gen = (self._watch_gen, source)
         self.worker.map_on_screen = True
+
+    def _tell_worker_map(self):
+        """What the worker may count on: a map whose round runs – or one kept on display after its round."""
+        shown = self.overlay.has_map() and not self.hidden_after_match
+        self.worker.map_on_screen = shown and not self.round_over
+        self.worker.map_kept = shown and self.round_over
 
     def _map_on(self):
         """A map is on display for this round (a menu pause or another active window only hides it briefly)."""
@@ -860,7 +873,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
     def _banner_missed(self):
         """The worker saw the match begin but no banner decided since: say once how to scan by hand (log line and the
         notification window, also with DBD in front – that is where the player is). Nothing when a map is up."""
-        if self._hist is not None or (self.overlay.has_map() and not self.hidden_after_match):
+        if self._hist is not None or (self.overlay.has_map() and not self.hidden_after_match and not self.round_over):
             return
         if not self.settings.get("banner_missed_notify", True):    # the user switched the hint off
             return
@@ -1314,7 +1327,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
             if rej and rej[0] == d["map_id"] and time.time() - rej[1] < REJECT_HOLD:
                 return                              # the same banner again: the user said it is wrong
             same = (self.current == (d["map_id"], d["variant"]) and self.source == "auto"
-                    and not self.hidden_after_match and not self.menu_paused and self.user_visible)
+                    and not self.hidden_after_match and not self.round_over and not self.menu_paused
+                    and self.user_visible)
             vp = d["variant_probability"]
             detail = _("automatisch erkannt ({p})", p=f"{d['probability']:.0%}")
             if len(m.variants) > 1:
@@ -1378,7 +1392,13 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
             if d.get("role"):
                 self._log(_("Ergebnisbildschirm: gespielt als {role}.", role=self._role_name(d["role"])), "Erkennung")
                 self._queue = dict(self._queue, role=d["role"])
-            if self.overlay.has_map() and not self.hidden_after_match:
+            if self.overlay.has_map() and not self.settings.get("hide_after_match", True):
+                if not self.round_over:           # 1.57.173: the round ends all the same, only the map stays
+                    self.round_over = True
+                    self._log(_("Runde vorbei ({reason}).", reason=_(d.get("reason") or "Ergebnisbildschirm")),
+                              "Erkennung")
+                    self._tick_overlay(reschedule=False)
+            elif self.overlay.has_map() and not self.hidden_after_match:
                 was_visible = self.user_visible
                 self.hidden_after_match = True
                 self.menu_paused = False
@@ -1995,7 +2015,9 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, Spo
         self._reload_catalog()
         self._log(_("Eigenes Kartenbild für {map} gelöscht – das mitgelieferte gilt wieder.", map=label), "Overlay")
         if self.current and self.current[0] in self.catalog.maps:
-            self.show_map(self.current[0], self.current[1], self.source or "manual", keep_timer=True)
+            # 1.57.173: in a running round only the picture changes – its points, hooks and loadouts stay
+            self.show_map(self.current[0], self.current[1], self.source or "manual", keep_timer=True,
+                          watch=not self._map_on() or self.round_over)
 
     def _reload_catalog(self):
         self.catalog = Catalog(self.root_dir, self.settings["languages"], self.settings.get("user_aliases"),

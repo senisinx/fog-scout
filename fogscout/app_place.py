@@ -64,7 +64,7 @@ class OverlayPlacement:
 
     def _overlay_all_off(self):
         o = self.settings["overlay"]
-        self.worker.map_on_screen = self.overlay.has_map() and not self.hidden_after_match
+        self._tell_worker_map()
         gx, gy, gw, gh = self._game_rect()
         self._hud_place(gx, gy, gw, gh, show=False)        # hides the values, still feeds the round's record
         self._fade_hide("map", bool(o.get("fade", True)))
@@ -129,7 +129,7 @@ class OverlayPlacement:
     def _place_overlay_map(self):
         o = self.settings["overlay"]
         self.overlay.set_skin(self._skin(), self._skin_accent())       # 1.3.1: only re-renders on a change
-        self.worker.map_on_screen = self.overlay.has_map() and not self.hidden_after_match
+        self._tell_worker_map()
         gx, gy, gw, gh = self._game_rect()               # keeps the game window info fresh
         # test: shown at its normal place, ignoring every reason to hide it
         forced = time.time() < getattr(self, "_force_until", 0) and self.overlay.has_map()

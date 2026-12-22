@@ -1025,3 +1025,82 @@ def test_the_list_s_end_gives_the_round_s_result():
     assert o.hud_result("killer", dict(missed, rows=["hooked", "downed", "carried", "dead"])) == ("killer", 4)
     assert o.hud_result("killer", dict(missed, rows=["escaped", "injured", "healthy", "hooked"])) == ("killer", 1)
     assert o.hud_result("survivor", dict(missed, rows=["dead", "dead", "healthy", "dead"])) == ("survivor", False)
+
+
+# ------------------------------------------------------------------ 1.57.173: a file locked for a moment
+def _locked(monkeypatch, path):
+    """open(path) fails as while a sync client or virus scanner holds the file; returns the way to let go of it."""
+    import builtins
+    real = builtins.open
+
+    def held(f, *a, **k):
+        if str(f) == path:
+            raise PermissionError(13, "locked", path)
+        return real(f, *a, **k)
+    monkeypatch.setattr(builtins, "open", held)
+    return lambda: monkeypatch.setattr(builtins, "open", real)
+
+
+def test_a_match_file_that_cannot_be_read_for_a_moment_is_not_written_anew(tmp_path, monkeypatch):
+    """1.57.173 (code review, reproduced: 100 stored matches gone): reading failed once, that counted as "no matches
+    yet", and the import wrote the file with the new ones only. Nothing is written, the export stays and is read
+    at the next look."""
+    dl, store = tmp_path / "Downloads", str(tmp_path / o.FILE)
+    dl.mkdir()
+    ms, _s = o.parse(export(*[entry(T0 + i * 600) for i in range(20)]), now=T0 + 10 ** 6)
+    o.merge(store, ms)
+    new = write(dl, "fogscout-matches.json", export(entry(T0 + 10 ** 5)))
+    release = _locked(monkeypatch, store)
+    with pytest.raises(OSError):
+        o.merge(store, ms[:1])
+    res = o.take_downloads(str(dl), store, now=T0 + 10 ** 6)
+    assert res.unreadable == [new] and (res.files, res.new, res.fresh) == (0, 0, []) and os.path.exists(new)
+    release()
+    assert len(o.load(store)) == 20
+    res = o.take_downloads(str(dl), store, now=T0 + 10 ** 6)
+    assert (res.files, res.new) == (1, 1) and len(o.load(store)) == 21 and not os.path.exists(new)
+
+
+def test_rounds_and_a_restore_leave_a_locked_file_alone(tmp_path, monkeypatch):
+    """The same for rounds.jsonl (a correction, tidying) and "Aus Sicherung wiederherstellen"."""
+    from fogscout import backups, history
+    old, now = str(tmp_path / "old"), str(tmp_path / "now")
+    os.makedirs(old), os.makedirs(now)
+    rounds, matches = os.path.join(now, history.FILE), os.path.join(now, o.FILE)
+    for i in range(5):
+        history.append(rounds, history.Round(t=T0 + i * 1000, seconds=600, map_id="coal", map="Coal Tower"))
+        history.append(os.path.join(old, history.FILE),
+                       history.Round(t=T0 + 50_000 + i * 1000, seconds=600, map_id="coal", map="Coal Tower"))
+    history.append_lost(rounds, T0 + 9000, "Coal Tower", "x")
+    o.merge(matches, [o.Match(t=float(T0), map="M", role="killer")])
+    zpath = str(tmp_path / "s.zip")
+    backups.archive(old, zpath, {})
+    before = open(rounds, "rb").read(), open(matches, "rb").read()
+    release = _locked(monkeypatch, rounds)
+    with pytest.raises(OSError):
+        history.set_balance(rounds, float(T0), 1234)
+    with pytest.raises(OSError):
+        backups.restore(now, zpath)
+    release()
+    monkeypatch.setattr(history, "KEEP", 2)
+    monkeypatch.setattr(history, "_slack", lambda: 0)
+    size, real = os.path.getsize, open
+    monkeypatch.setattr(os.path, "getsize", lambda p: 10 ** 9 if p == rounds else size(p))
+    for good in (1, 2):                                      # counted, then the rounds / the lost lines cannot be read
+        looks = []
+
+        def held(f, *a, **k):
+            if str(f) == rounds:
+                looks.append(1)
+                if len(looks) == good + 1:
+                    raise PermissionError(13, "locked", f)
+            return real(f, *a, **k)
+        monkeypatch.setattr("builtins.open", held)
+        history._tidy(rounds)
+        monkeypatch.setattr("builtins.open", real)
+        assert len(looks) == good + 1                        # stopped there: nothing written
+    monkeypatch.setattr(os.path, "getsize", size)
+    assert (open(rounds, "rb").read(), open(matches, "rb").read()) == before
+    monkeypatch.setattr(history, "KEEP", 5000)
+    assert backups.restore(now, zpath)["rounds"] == 5 and len(history.load(rounds)) == 10
+    assert len(history.load_lost(rounds)) == 1

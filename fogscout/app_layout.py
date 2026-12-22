@@ -63,21 +63,6 @@ class LayoutMemory:
                 o[k] = copy.deepcopy(DEFAULTS["overlay"][k])
         self._drop_order = [n for n in getattr(self, "_drop_order", []) if n != name]
         getattr(self, "_el_shift", {}).pop(name, None)
-        if name == "inputs" and hasattr(self, "inputs_pos_var"):
-            from .appconst import INPUT_SPOTS
-            self.inputs_pos_var.set(_(dict(INPUT_SPOTS).get(o["inputs_pos"], "")))
-        if name == "loadouts" and hasattr(self, "loadouts_pos_var"):
-            from .appconst import LOADOUT_SPOTS
-            self.loadouts_pos_var.set(_(dict(LOADOUT_SPOTS).get(o["loadouts_pos"], "")))
-        if name == "charts" and hasattr(self, "charts_pos_var"):                 # 1.57.73
-            from .appconst import CHART_SPOTS
-            self.charts_pos_var.set(_(dict(CHART_SPOTS).get(o["charts_pos"], "")))
-        if name == "timers" and hasattr(self, "timers_pos_var"):                 # 1.57.116
-            from .appconst import TIMER_SPOTS
-            self.timers_pos_var.set(_(dict(TIMER_SPOTS).get(o["timers_pos"], "")))
-        if name == "duel" and hasattr(self, "duel_pos_var"):                     # 1.57.125
-            from .duel import SPOTS
-            self.duel_pos_var.set(_(dict(SPOTS).get(o["duel_pos"], "")))
         self._layout_apply(layoutmem.snapshot(data))      # every control that shows it, saved, one tick
         self._log(_("{name} wieder an seinem üblichen Platz.", name=_(RESET_NAMES[name])), "Overlay")
 
@@ -98,7 +83,10 @@ class LayoutMemory:
 
     def _layout_apply(self, snap):
         """A stored layout into the settings and every control that shows it."""
-        from .appconst import BAR_ALIGNS, HUD_SIDES, MEDIA_SPOTS, TODAY_SPOTS
+        from .appconst import (BAR_ALIGNS, CHART_SPOTS, HUD_SIDES, INPUT_SPOTS, LOADOUT_SPOTS, MEDIA_SPOTS,
+                               TIMER_SPOTS, TODAY_SPOTS)
+        from .config import DEFAULTS
+        from .duel import SPOTS as DUEL_SPOTS
         self._layout_applying = True
         try:
             layoutmem.apply(self.settings.data, snap)
@@ -117,6 +105,16 @@ class LayoutMemory:
             if hasattr(self, "info_pos_var"):                                # 1.8.24
                 from .appconst import INFO_SPOTS
                 self.info_pos_var.set(_(dict(INFO_SPOTS).get(o.get("info_pos", "below"), "")))
+            # 1.57.173: only "an den üblichen Platz" set these – after a preset, an undo or another window size the
+            # boxes showed the place before
+            for var, key, spots in (("inputs_pos_var", "inputs_pos", INPUT_SPOTS),
+                                    ("loadouts_pos_var", "loadouts_pos", LOADOUT_SPOTS),
+                                    ("charts_pos_var", "charts_pos", CHART_SPOTS),
+                                    ("timers_pos_var", "timers_pos", TIMER_SPOTS),
+                                    ("duel_pos_var", "duel_pos", DUEL_SPOTS)):
+                if hasattr(self, var):
+                    getattr(self, var).set(_(dict(spots).get(o.get(key, DEFAULTS["overlay"][key]), "")))
+            self._loadouts_style_sync()
             self.bar_align_var.set(_(dict(BAR_ALIGNS).get(o.get("bar_align", "centre"), "")))
             self.gap_var.set(float(o.get("stack_gap", 8)))
             self.limits_var.set(bool(o.get("bar_limits_on", False)))         # 1.8.14
@@ -199,9 +197,15 @@ class LayoutMemory:
         kind = layoutmem.class_of_key(key)
         if kind is None or (cur and layoutmem.class_of_key(cur) == kind):
             return False
-        if not cur and layoutmem.snapshot(self.settings.data)["overlay"] != layoutmem.standard_layout(DEFAULTS)["overlay"]:
-            return False                              # no size yet, but the layout was already arranged by hand
-        self._layout_apply(layoutmem.resolution_layout(kind, DEFAULTS))
+        preset = layoutmem.resolution_layout(kind, DEFAULTS)
+        if not cur:
+            now, std = layoutmem.snapshot(self.settings.data), layoutmem.standard_layout(DEFAULTS)
+            off = now.get("sysinfo") == "off"         # switched off (also by config.no_bar_defaults): no arranging
+            if off:
+                now["sysinfo"], preset["sysinfo"] = std["sysinfo"], "off"
+            if now != std:                            # 1.57.173: the system values' place counts too
+                return False                          # no size yet, but the layout was already arranged by hand
+        self._layout_apply(preset)
         self._undo.clear()
         self._undo_btn_state()
         self._log(_("DBD-Fenster {size}: Vorlage „{name}“ für diese Auflösung angewendet.",

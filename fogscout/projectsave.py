@@ -495,6 +495,39 @@ def local_candidates(folder: str | None, lkey: str) -> list:
     return out
 
 
+def local_of_recording(folder: str | None, rec: dict, path: str):
+    """1.57.173: the newest local copy of a project of the recording ``path`` whatever its project id – (seq, art,
+    path) or None. ``rec`` = what is known of the recording (size, qfp, sha256): a copy that names another content is
+    not taken. Only the newest copy of each project is read; montages have names of their own."""
+    newest = {}
+    try:
+        names = os.listdir(folder) if folder else []
+    except OSError:
+        return None
+    for n in names:
+        lkey, _dash, rest = n.rpartition("-")
+        bits = rest.split(".")
+        if lkey and not lkey.startswith("src-") and len(bits) == 3 and bits[0].isdigit() and bits[2] == "json":
+            newest[lkey] = max(newest.get(lkey, (-1, "", "")), (int(bits[0]), bits[1], os.path.join(folder, n)))
+    best, best_t = None, -1.0
+    want = os.path.normcase(os.path.abspath(path))
+    for cand in newest.values():
+        try:
+            with open(cand[2], encoding="utf-8") as fh:
+                d = json.load(fh)
+            src = d["source"]
+            saved = float((d.get("rev") or {}).get("saved") or 0)
+            if os.path.normcase(os.path.abspath(src["path"])) != want:
+                continue
+            if any(src.get(k) and rec.get(k) and src[k] != rec[k] for k in ("size", "qfp", "sha256")):
+                continue
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            continue
+        if saved > best_t:
+            best, best_t = cand, saved
+    return best
+
+
 # ---- status (3.9)
 def status_of(slot, dirty: bool = False, gesture: bool = False, now: float | None = None) -> str:
     """The word the editor shows; "saved" only when the newest state of window and slot is confirmed on disk."""
@@ -546,6 +579,7 @@ class Slot:
         self.base_hash = None                 # full SHA-256 of the bytes last written/read by us (G1)
         self.disk_content_hash = None
         self.disk_view = None
+        self.disk_seq = 0                      # rev.seq in the project file (written_seq may be ahead: "same")
         self.disk_meta = None                  # (source sha256, verified) on disk – a newly known hash is written
         self.baseline_hash = None              # content when opened (a file is made only for a real change)
         self.status = "saved"
@@ -615,7 +649,7 @@ class Registry:
                     # an old one (silently not written), an old rescue copy count as newer than the file, and the
                     # rotation sort today's backup behind old ones and delete it
                     seq = _seq_of(base.get("seq"))
-                    slot.written_seq = seq
+                    slot.written_seq = slot.disk_seq = seq
                     slot.next_seq = max(seq, self._known_seq(path, pid)) + 1
                 self.slots.append(slot)
             slot.keys |= set(keys)
@@ -682,6 +716,14 @@ class Registry:
             slot.latest, slot.latest_seq = job, seq
             slot.cv.notify_all()
         self._ensure_thread(slot)
+        return seq
+
+    @staticmethod
+    def next_seq(slot: Slot) -> int:
+        """1.57.173: the number of a local copy made without a project job (Autosave off)."""
+        with slot.cv:
+            seq = slot.next_seq
+            slot.next_seq += 1
         return seq
 
     def submit_fifo(self, slot: Slot, kind: str, data: bytes):
@@ -769,10 +811,14 @@ class Registry:
             with slot.cv:                               # the disk already holds what this job asks for
                 slot.written_seq = max(slot.written_seq, job.seq)
                 slot.status = "saved"
-            return
+            # 1.57.173: a rescue copy of the change taken back since goes; one that cannot be removed (held by a sync
+            # client) would count as newer than the file at the next start – then the file is written with its seq
+            if not slot.has_file or self._clean_local(slot) <= slot.disk_seq:
+                return
         if same and not slot.has_file:                  # a view alone never makes a project
             with slot.cv:
                 slot.written_seq = max(slot.written_seq, job.seq)
+            self._clean_local(slot)
             return
         if same:
             kind = "ansicht"
@@ -812,6 +858,7 @@ class Registry:
                 slot.disk_content_hash = job.content_hash
                 slot.disk_view = job.view
                 slot.disk_meta = source_meta(job.source)
+                slot.disk_seq = job.seq
                 slot.written_seq = max(slot.written_seq, job.seq)
                 slot.written.append(job.seq)
                 slot.status, slot.reason, slot.retries = "saved", "", 0
@@ -922,6 +969,7 @@ class Registry:
         while True:
             with self._rescue_cv:
                 if not self._rescue_jobs:
+                    self._rescue_thread = None          # 1.57.173: a job from now on gets a thread of its own
                     return
                 slot, job, art = self._rescue_jobs.pop(0)
             try:
@@ -966,7 +1014,10 @@ class Registry:
             return None
         with slot.cv:
             slot.rescued_seq = max(slot.rescued_seq, job.seq)
+            late = art == "rettung" and job.seq <= slot.written_seq
             slot.cv.notify_all()
+        if late:                                        # 1.57.173: the project went on while this copy was written
+            self._clean_local(slot)
         return path
 
     @staticmethod
@@ -984,24 +1035,28 @@ class Registry:
         except (OSError, ValueError):
             return False
 
-    def _clean_local(self, slot: Slot):
+    def _clean_local(self, slot: Slot) -> int:
         """Rescue copies (``rettung``) up to the seq now confirmed in the project file are no longer needed – removed
-        only through delete_verified with their own sidecar. ``fehlt``/``wiederherstellung`` stay for the user."""
+        only through delete_verified with their own sidecar. ``fehlt``/``wiederherstellung`` stay for the user.
+        Returns the highest seq of a copy that had to stay (0: none)."""
         folder = self.local_folder()
         if folder is None:
-            return
+            return 0
+        left = 0
         lkey = local_key(slot.pid, (slot.latest.source.get("path") if slot.latest else None) or slot.path)
         for seq, art, path in local_candidates(folder, lkey):
             if art != "rettung" or seq > slot.written_seq:
                 continue
             side = read_sidecar(path + SIDECAR_EXT, self.key, self.writer)
-            if side is None or side.get("file") != os.path.basename(path):
-                continue
-            try:
-                if fsops.delete_verified(path, side["sha256"], side["size"]):
-                    fsops.delete_verified(path + SIDECAR_EXT, side["raw_sha"], side["raw_size"])
-            except OSError:
-                pass
+            if side is not None and side.get("file") == os.path.basename(path):
+                try:
+                    if fsops.delete_verified(path, side["sha256"], side["size"]):
+                        fsops.delete_verified(path + SIDECAR_EXT, side["raw_sha"], side["raw_size"])
+                except OSError:
+                    pass
+            if os.path.lexists(path):
+                left = max(left, seq)
+        return left
 
     # -- quitting (4.7)
     def unsecured(self) -> list:

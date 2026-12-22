@@ -1736,7 +1736,8 @@ class ClipBase(QWidget):
 
     def _key_loop(self):
         """The key pictures of the recording, after the strip (the cache of an earlier opening, else read now –
-        kept when the file was read to its end)."""
+        kept when the file was read to its end – 1.57.173: every stretch of it, and no picture left out; before, a
+        stretch whose ffmpeg broke off left a gap for good)."""
         import bisect
         self._strip_wait()
         if self._closed or not self.info.ok or not self.ffmpeg:
@@ -1746,14 +1747,19 @@ class ClipBase(QWidget):
             with self._key_lock:
                 self._key_times, self._key_pics = kept
             return
-        for t, jpeg in clipedit.key_pictures(self.path, self.info, self.ffmpeg, stop=lambda: self._closed):
+        whole, over = [], False
+        for t, jpeg in clipedit.key_pictures(self.path, self.info, self.ffmpeg, stop=lambda: self._closed,
+                                             whole=lambda: whole.append(True)):
             with self._key_lock:
                 i = bisect.bisect_left(self._key_times, t)
-                if (i < len(self._key_times) and self._key_times[i] == t) or len(self._key_times) >= clipedit.SCRUB_MAX:
+                if i < len(self._key_times) and self._key_times[i] == t:
+                    continue
+                if len(self._key_times) >= clipedit.SCRUB_MAX:
+                    over = True
                     continue
                 self._key_times.insert(i, t)
                 self._key_pics.insert(i, jpeg)
-        if not self._closed:
+        if whole and not over and not self._closed:
             with self._key_lock:
                 times, pics = list(self._key_times), list(self._key_pics)
             clipedit.keys_keep(self._analysis_dir, self.path, times, pics)

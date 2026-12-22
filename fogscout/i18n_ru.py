@@ -1327,8 +1327,6 @@ T = {
         'указатель мыши виден',
     'Mauszeiger verborgen':
         'указатель мыши скрыт',
-    'aus (Einstellung)':
-        'выкл. (настройка)',
     'Runde vorbei – wartet auf die nächste Map':
         'раунд окончен — ожидание следующей карты',
     'Automatische Erkennung ist aus':

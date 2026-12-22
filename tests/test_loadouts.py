@@ -1296,6 +1296,9 @@ def test_the_map_read_again_at_the_start_keeps_the_loadouts():
     assert same_round_again((2, "manual"), (1, "auto"), False, 60.0)               # a layout picked early
     assert not same_round_again((2, "auto"), (1, "auto"), True, 4.0)               # after the round's end
     assert not same_round_again((2, "auto"), (1, "auto"), False, LOADOUT_SAME_ROUND_S + 1)   # a new round
+    # 1.57.173 (code review): the layout corrected later in the round lost its points, hooks and loadouts
+    assert same_round_again((2, "manual"), (1, "auto"), False, LOADOUT_SAME_ROUND_S + 300)
+    assert not same_round_again((2, "manual"), (1, "auto"), True, LOADOUT_SAME_ROUND_S + 300)
     assert not same_round_again((2, "auto"), None, False, 4.0)                     # the first map
     assert not same_round_again(None, (1, "auto"), False, 4.0)
 

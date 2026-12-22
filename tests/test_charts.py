@@ -273,7 +273,7 @@ def test_the_app_draws_the_system_values_as_the_view_picked(tmp_path):
 # ------------------------------------------------------------------ 1.57.76: the overview follows the game
 def _ov_app(**kw):
     from fogscout import sysinfo
-    base = dict(game=None, simulate="", _queue={"state": "idle"}, hidden_after_match=False,
+    base = dict(game=None, simulate="", _queue={"state": "idle"}, hidden_after_match=False, round_over=False,
                 settings={"auto_detect": True, "languages": ["en", "de"], "rec_on": False},
                 overlay=SimpleNamespace(has_map=lambda: False),
                 sysmon=SimpleNamespace(snapshot=sysinfo.Snapshot(), active=False),

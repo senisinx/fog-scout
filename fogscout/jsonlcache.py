@@ -22,14 +22,18 @@ class LineCache:
         self._lock = threading.Lock()
         self.full = self.tail = 0       # how often a file was parsed from the start / only its new lines (tests)
 
-    def items(self, path: str) -> list:
-        """The objects of the file's lines in file order (None ones left out); [] when it cannot be read."""
+    def items(self, path: str, strict: bool = False) -> list:
+        """The objects of the file's lines in file order (None ones left out); [] when it cannot be read. ``strict``
+        (1.57.173, for whoever writes the file again from what was read): only a missing file is empty – one that is
+        there but cannot be read now (locked by a sync client or virus scanner) raises OSError."""
         try:
             with open(path, "rb") as fh:
                 data = fh.read()
-        except OSError:
+        except OSError as e:
             with self._lock:
                 self._files.pop(path, None)
+            if strict and not isinstance(e, FileNotFoundError):
+                raise
             return []
         end = data.rfind(b"\n") + 1                     # complete lines only are kept
         with self._lock:

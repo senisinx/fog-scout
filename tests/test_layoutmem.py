@@ -129,3 +129,93 @@ def test_without_bars_the_preset_map_ends_above_the_survivor_list():
         assert [lay[0] for lay in layers] == ["map"], key                         # the lines are inside the map
         assert x < 0.02 * w and y < 0.02 * h and y + shown.height < 0.385 * h, (key, y + shown.height, h)
 
+
+# ---- 1.57.173: the layout functions of the App, without its window
+class _Var:
+    def __init__(self, value=""):
+        self.value = value
+
+    def set(self, value):
+        self.value = value
+
+    def get(self):
+        return self.value
+
+
+def _app(data):
+    from types import SimpleNamespace
+    from fogscout.app_layout import LayoutMemory
+    from fogscout.app_loadouts import LoadoutsCard
+
+    class Settings:
+        def __init__(self):
+            self.data = data
+
+        def get(self, key, default=None):
+            return data.get(key, default)
+
+        def __getitem__(self, key):
+            return data[key]
+
+    class App:
+        _layout_apply, _layout_auto_preset = LayoutMemory._layout_apply, LayoutMemory._layout_auto_preset
+        _loadouts_style_sync = LoadoutsCard._loadouts_style_sync
+
+        def __init__(self):
+            self.settings, self._undo, self.logs = Settings(), layoutmem.UndoStack(), []
+            for name in ("anchor", "size", "media_size", "media_pos", "today_pos", "info_pos", "bar_align", "gap",
+                         "limits", "limits_same", "sysinfo", "inputs_pos", "loadouts_pos", "charts_pos", "timers_pos",
+                         "duel_pos", "loadouts_style"):
+                setattr(self, name + "_var", _Var())
+            self.size_label = SimpleNamespace(configure=lambda **k: None)
+            self.loadouts_style_cb = SimpleNamespace(state=lambda s: None)
+
+        def _anchor_text(self, anchor):
+            return anchor
+
+        def _log(self, text, *a):
+            self.logs.append(text)
+
+        def _nothing(self, *a, **k):
+            pass
+        _set_pos_sliders = _pos_hint = _show_map_size = _sel_sync = _save_soon = _tick_overlay = _undo_btn_state = _nothing
+    return App()
+
+
+def test_system_values_at_an_own_place_are_a_layout_arranged_by_hand():
+    """1.57.173 (code review, reproduced): with no window size seen yet the preset of the resolution replaced the
+    place of the system values – only the overlay's own keys were compared with the delivered layout."""
+    import copy
+    from fogscout.config import DEFAULTS, no_bar_defaults
+    data = copy.deepcopy(DEFAULTS)
+    data["sysinfo"], data["sysinfo_pos"] = "custom", [0.3, 0.4]
+    before = layoutmem.snapshot(data)
+    assert not _app(data)._layout_auto_preset("", "1920x1080") and layoutmem.snapshot(data) == before
+    data = copy.deepcopy(DEFAULTS)                                      # as delivered: the preset comes
+    assert _app(data)._layout_auto_preset("", "1920x1080") and data["overlay"]["anchor"] == "top-left"
+    data = no_bar_defaults(copy.deepcopy(DEFAULTS))                     # … also on a screen without bars
+    assert _app(data)._layout_auto_preset("", "1920x1080") and data["overlay"]["anchor"] == "top-left"
+    data = no_bar_defaults(copy.deepcopy(DEFAULTS))                     # switched off stays switched off
+    assert _app(data)._layout_auto_preset("", "3440x1440") and data["sysinfo"] == "off"
+
+
+def test_every_place_box_shows_the_layout_applied():
+    """1.57.173 (code review): after a preset, an undo or another window size the boxes for loadouts, inputs, charts,
+    timers and 1v1 still showed the place before."""
+    import copy
+    from fogscout import duel
+    from fogscout.appconst import CHART_SPOTS, INPUT_SPOTS, LOADOUT_SPOTS, LOADOUT_STYLES, TIMER_SPOTS
+    from fogscout.config import DEFAULTS
+    from fogscout.i18n import _
+    data = copy.deepcopy(DEFAULTS)
+    app = _app(data)
+    app._layout_apply(layoutmem.resolution_layout("res_1080", DEFAULTS))
+    assert app.loadouts_pos_var.get() == _(dict(LOADOUT_SPOTS)["name"])
+    assert app.loadouts_style_var.get() == _(dict(LOADOUT_STYLES)["row"])        # below the name: one row
+    snap = layoutmem.snapshot(data)
+    for key in ("inputs_pos", "loadouts_pos", "charts_pos", "timers_pos", "duel_pos"):
+        snap["overlay"][key] = "custom"
+    app._layout_apply(snap)
+    for key, spots in (("inputs_pos", INPUT_SPOTS), ("loadouts_pos", LOADOUT_SPOTS), ("charts_pos", CHART_SPOTS),
+                       ("timers_pos", TIMER_SPOTS), ("duel_pos", duel.SPOTS)):
+        assert getattr(app, key + "_var").get() == _(dict(spots)["custom"]), key

@@ -1327,8 +1327,6 @@ T = {
         '鼠标指针可见',
     'Mauszeiger verborgen':
         '鼠标指针隐藏',
-    'aus (Einstellung)':
-        '关闭（设置）',
     'Runde vorbei – wartet auf die nächste Map':
         '对局结束，正在等待下一张地图',
     'Automatische Erkennung ist aus':

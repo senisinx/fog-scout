@@ -6,6 +6,7 @@ import time
 import types
 
 import numpy as np
+import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -219,3 +220,61 @@ def test_a_region_outside_the_picture_is_no_picture_and_no_crash(monkeypatch):
     img = cap.grab(0, 0, 4, 4)
     assert img is not None and img.shape == (4, 4, 3) and cap._out is None     # not kept after it was handed out
     cap.stop()
+
+
+@pytest.mark.parametrize("closing", [True, False])
+def test_a_capture_that_fails_because_dbd_closes_is_no_warning(tmp_path, monkeypatch, closing):
+    """1.57.173 (the user's log, the second DBD was closed): "Fensteraufnahme nicht möglich" – the window was about to
+    go. Tried once more; a window still there then does get the warning, once."""
+    import queue
+    from fogscout import config, wincapture, worker
+    from fogscout.catalog import Catalog
+    root = os.path.join(os.path.dirname(__file__), "..")
+    tries = []
+
+    class FakeCapture:
+        closed, options, size, error = False, {}, None, "Failed To Create Capture Item"
+
+        def __init__(self, hwnd):
+            self.hwnd = hwnd
+
+        def start(self):
+            tries.append(self.hwnd)
+            return False
+
+        def stop(self):
+            pass
+
+    class Grabber:
+        def grab(self, left, top, width, height):
+            return np.zeros((height, width, 3), np.uint8)
+
+        def primary_monitor(self):
+            return 0, 0, 1280, 720
+
+    game = types.SimpleNamespace(hwnd=7, left=0, top=0, width=1280, height=720, minimized=False)
+    monkeypatch.setattr(worker, "IS_WIN", True)
+    monkeypatch.setattr(worker, "ScreenGrabber", Grabber)
+    monkeypatch.setattr(wincapture, "WindowCapture", FakeCapture)
+    monkeypatch.setattr(worker, "find_game_window", lambda known=None: None if closing and tries else game)
+    monkeypatch.setattr(worker, "foreground_root", lambda: 99)
+    monkeypatch.setattr(worker, "windows_above", lambda hwnd: [])
+    monkeypatch.setattr(worker, "cursor_state", lambda: None)
+    events = queue.Queue()
+    wk = worker.DetectionWorker(root, config.Settings(str(tmp_path / "settings.json")), Catalog(root, ["en"]),
+                                events, data_dir=str(tmp_path))
+    wk.start()
+    seen = []
+    try:
+        deadline = time.time() + (6 if closing else 30)
+        while time.time() < deadline and not (tries and any(e.kind == "warn" for e in seen)):
+            try:
+                seen.append(events.get(timeout=0.1))
+            except queue.Empty:
+                pass
+    finally:
+        wk.stop()
+        wk.join(timeout=10)
+    warned = [e.data["text"] for e in seen if e.kind == "warn"]
+    assert tries == [7, 7] if not closing else tries in ([7], [7, 7]), tries       # known window: looked up 1×/s
+    assert len(warned) == (0 if closing else 1), warned

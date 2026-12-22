@@ -253,10 +253,11 @@ def _match_line(line: str):
 _LINES = jsonlcache.LineCache(_match_line)   # 1.11.10: parsed again only when the file changed
 
 
-def load(path: str) -> list:
+def load(path: str, strict: bool = False) -> list:
     """All stored matches, oldest first; broken lines and gap lines are skipped. Fresh objects each call (the
-    lists inside – opponents, loadout – are shared with the cache and never changed in place)."""
-    return sorted((jsonlcache.clone(m) for m in _LINES.items(path)), key=lambda m: m.t)
+    lists inside – opponents, loadout – are shared with the cache and never changed in place). ``strict``: see
+    jsonlcache.LineCache.items – for every reading whose result is written back."""
+    return sorted((jsonlcache.clone(m) for m in _LINES.items(path, strict)), key=lambda m: m.t)
 
 
 def _stored_extra(d) -> dict:
@@ -295,7 +296,7 @@ def _max_round_s() -> float:
     return MAX_SECONDS
 
 
-def load_gaps(path: str) -> list:
+def load_gaps(path: str, strict: bool = False) -> list:
     """[(newest stored match before, oldest match of the next file)]: matches in between may be missing."""
     out = []
     try:
@@ -312,7 +313,9 @@ def load_gaps(path: str) -> list:
                             out.append((a, b))
                 except (ValueError, KeyError, TypeError, ArithmeticError):
                     continue
-    except OSError:
+    except OSError as e:
+        if strict and not isinstance(e, FileNotFoundError):
+            raise
         return []
     return out
 
@@ -325,10 +328,12 @@ def _write(path: str, matches, gaps) -> None:
 
 
 def merge(path: str, matches) -> tuple:
-    """Add matches (a match already stored is replaced by the newer copy). -> (new matches, gap or None)."""
+    """Add matches (a match already stored is replaced by the newer copy). -> (new matches, gap or None).
+    1.57.173 (reproduced: 100 stored matches gone): a file that could not be read for a moment counted as empty and
+    was written anew with the new matches only – now OSError, and nothing is written."""
     with LOCK:
-        stored = {round(m.t): m for m in load(path)}
-        gaps = load_gaps(path)
+        stored = {round(m.t): m for m in load(path, strict=True)}
+        gaps = load_gaps(path, strict=True)
         newest = max(stored) if stored else None
         new = sum(1 for m in matches if round(m.t) not in stored)
         gap = None
@@ -451,9 +456,14 @@ def take_downloads(folder: str, store: str, now=None) -> Taken:
                 res.foreign.append(path)
                 continue
             if matches:
-                known = {round(m.t) for m in load(store)} | {round(m.t) for m in res.fresh}
+                try:
+                    known = {round(m.t) for m in load(store, strict=True)} | {round(m.t) for m in res.fresh}
+                    new, gap = merge(store, matches)
+                except OSError as e:          # 1.57.173: our own file is locked – the export stays for the next look
+                    log.info("Match-Daten: %s nicht eingelesen (%s)", os.path.basename(path), type(e).__name__)
+                    res.unreadable.append(path)
+                    continue
                 res.fresh.extend(m for m in matches if round(m.t) not in known)
-                new, gap = merge(store, matches)
                 res.new += new
                 if gap:
                     res.gaps.append(gap)

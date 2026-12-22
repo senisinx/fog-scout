@@ -270,7 +270,8 @@ def _plan(data_dir: str, u: _Unpacked, members: dict) -> dict:
     plan = {"rounds": [], "lost": [], "matches": [], "gaps": [], "files": [], "known": 0,
             "settings": None}
     hist_path = os.path.join(data_dir, history.FILE)
-    have = {_key(r.t) for r in history.load(hist_path)} | {_key(d["t"]) for d in history._lost_lines(hist_path)}
+    have = {_key(r.t) for r in history.load(hist_path, strict=True)} \
+        | {_key(d["t"]) for d in history._lost_lines(hist_path, strict=True)}
     if "rounds.jsonl" in members:
         for line in _lines(_read(u, members["rounds.jsonl"])):
             try:
@@ -293,7 +294,7 @@ def _plan(data_dir: str, u: _Unpacked, members: dict) -> dict:
             have.add(t)
             plan[kind].append(r)
     off_path = os.path.join(data_dir, official.FILE)
-    stored = {round(m.t) for m in official.load(off_path)}
+    stored = {round(m.t) for m in official.load(off_path, strict=True)}
     if "official.jsonl" in members:
         for line in _lines(_read(u, members["official.jsonl"])):
             try:
@@ -356,15 +357,16 @@ def restore(data_dir: str, path: str, now: float | None = None) -> dict:
         if plan["rounds"] or plan["lost"]:
             hist_path = os.path.join(data_dir, history.FILE)
             with history.LOCK:          # 1.55.5 (review F14): a correction in the window's thread waits, is not lost
-                history._rewrite(hist_path, history.load(hist_path) + plan["rounds"],
-                                 history._lost_lines(hist_path) + plan["lost"])
+                # 1.57.173: strict – a file locked for a moment is not an empty one (nothing is written then)
+                history._rewrite(hist_path, history.load(hist_path, strict=True) + plan["rounds"],
+                                 history._lost_lines(hist_path, strict=True) + plan["lost"])
         added = 0
         if plan["matches"]:
             off_path = os.path.join(data_dir, official.FILE)
             with official.LOCK:
-                gaps = sorted(set(official.load_gaps(off_path)) | set(plan["gaps"]))
+                gaps = sorted(set(official.load_gaps(off_path, strict=True)) | set(plan["gaps"]))
                 # 1.55.5 (review F6): beyond KEEP the oldest go to the archive (were cut away); counted is what stays
-                ordered = sorted(official.load(off_path) + plan["matches"], key=lambda m: m.t)
+                ordered = sorted(official.load(off_path, strict=True) + plan["matches"], key=lambda m: m.t)
                 kept = {id(m) for m in official.write_kept(off_path, ordered, gaps)}
             added = sum(1 for m in plan["matches"] if id(m) in kept)
         written = 0

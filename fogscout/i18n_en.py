@@ -940,7 +940,6 @@ EN = {
     "Mauszeiger: –": "mouse pointer: –",
     "Mauszeiger sichtbar": "mouse pointer visible",
     "Mauszeiger verborgen": "mouse pointer hidden",
-    "aus (Einstellung)": "off (setting)",
     "Runde vorbei – wartet auf die nächste Map": "round over – waiting for the next map",
     "Automatische Erkennung ist aus": "Automatic detection is off",
     "DBD ist minimiert": "DBD is minimised",

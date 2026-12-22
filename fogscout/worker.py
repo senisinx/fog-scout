@@ -151,9 +151,11 @@ def lobby_interval(kind, state) -> float:
 
 def same_round_again(gen, previous, ended: bool, since_start: float) -> bool:
     """1.57.14: a map shown again (a new generation) still belongs to the round on display – the banner read a
-    second time at the start, a layout picked: the round's loadouts stay. Not after its end, not after
-    ``LOADOUT_SAME_ROUND_S`` (a new banner then is a new round)."""
-    return gen is not None and previous is not None and not ended and since_start < LOADOUT_SAME_ROUND_S
+    second time at the start, a layout picked: the round's loadouts stay. Not after its end; a new banner after
+    ``LOADOUT_SAME_ROUND_S`` is a new round, a map/layout the user picked never is while the round runs (1.57.173 –
+    as in the app, _hist_follow: before, points, hooks and loadouts began again at a layout corrected later)."""
+    return (gen is not None and previous is not None and not ended
+            and (since_start < LOADOUT_SAME_ROUND_S or gen[1] != "auto"))
 
 
 def scan_rate(base: float, *, in_match: bool, session: bool, since_button: float, since_loading: float,
@@ -268,6 +270,7 @@ class DetectionWorker(threading.Thread):
         self.commands: queue.Queue = queue.Queue()
         self.running = True
         self.map_on_screen = False       # set by the UI: a map is displayed (not hidden after a match)
+        self.map_kept = False            # set by the UI: … its round is over, it stays on display (hide_after_match off)
         self.watch_gen = None            # set by the UI: (number, source) of the map on display
         self.overlay_rect = None         # set by the UI: overlay position on screen (x, y, w, h) or None
         self.hud_rect = None             # … and of the system values at the top of a bar
@@ -450,6 +453,7 @@ class DetectionWorker(threading.Thread):
         wcap = None
         wcap_failed = None                # hwnd the window capture could not be started for
         wcap_told = False
+        wcap_again = None                 # … failed once: tried a second time before anything is said
         via = {"screen": True}            # last picture came from the screen (-> our overlay is in it)
 
         def from_screen() -> bool:
@@ -573,14 +577,21 @@ class DetectionWorker(threading.Thread):
                         if wcap is None and wcap_failed != window.hwnd:
                             wcap = WindowCapture(window.hwnd)
                             if wcap.start():
+                                wcap_again = None
                                 if not wcap_told:
                                     wcap_told = True
                                     self.post("watch_info", text=_("DBD im Hintergrund – Fensteraufnahme aktiv: die Map "
                                                                    "wird auch erkannt, wenn andere Fenster darüber "
                                                                    "liegen."))
+                            elif wcap_again != window.hwnd:
+                                # 1.57.173 (the user's log, DBD just closed): a window about to go cannot be captured
+                                # – that is no fault to report; tried once more, by then it is gone
+                                wcap_again, wcap = window.hwnd, None
                             else:
-                                self.post("warn", text=_("Fensteraufnahme nicht möglich, nutze Bildschirmaufnahme "
-                                                         "({error})", error=wcap.error))
+                                now = find_game_window(window)
+                                if now is not None and now.hwnd == window.hwnd:
+                                    self.post("warn", text=_("Fensteraufnahme nicht möglich, nutze Bildschirmaufnahme "
+                                                             "({error})", error=wcap.error))
                                 wcap_failed, wcap = window.hwnd, None
                     elif wcap is not None:
                         wcap.stop()
@@ -661,7 +672,6 @@ class DetectionWorker(threading.Thread):
                 if (source is None and not shot and window is not None and self.map_on_screen
                         and self.watch_gen is not None and self.watch_gen == tracker_gen
                         and tracker.active and not tracker.ended
-                        and (self.settings.get("hide_after_match", True) or self.settings.get("pause_in_menus", True))
                         and tick - last_end_check >= (END_CHECK_INTERVAL if tracker.candidate else END_IDLE_INTERVAL)):
                     try:
                         whole = grab((0, 0, fw, fh))
@@ -871,9 +881,8 @@ class DetectionWorker(threading.Thread):
                     same_round = same_round_again(gen, tracker_gen, tracker.ended, tick - round_since)
                     self._score_round(gen, same_round)
                     self._hook_round(gen, same_round)
-                    tracker.reset(gen[0] if gen else None, gen[1] if gen else None, tick)
+                    tracker.reset(gen[0] if gen else None, gen[1] if gen else None, tick, same_round)
                     tracker_gen = gen
-                    trial_since = tick
                     if same_round:
                         if loadout_votes.looks:
                             self.post("loadouts", gen=gen, board=loadout_votes.board())
@@ -881,27 +890,23 @@ class DetectionWorker(threading.Thread):
                         loadout_votes.reset()     # 1.57: a new map, a new round – other survivors
                         self.loadout_menu_tally = {}
                         hud_looks = 0
-                        round_since = tick
+                        round_since = trial_since = tick
                 use_end = bool(self.settings.get("hide_after_match", True))
                 use_menu = bool(self.settings.get("pause_in_menus", True))
-                watching = (self.map_on_screen and gen is not None and (use_end or use_menu)
-                            and tracker.active and not tracker.ended)
+                # 1.57.173: the end is always looked for – "Overlay ausblenden …" off left the round, its recording and
+                # its points open until the next map; the setting only decides whether the map goes (App)
+                watching = self.map_on_screen and gen is not None and tracker.active and not tracker.ended
                 if not watching:
                     self.menu_open = False
+                tracker.use_end, tracker.use_cursor = use_end, use_menu
+                if tracker.ended and self.map_kept and use_menu and gen is not None:    # only the pause in menus
+                    game, foreground, pointer = self._pointer_over(window, source)
+                    for ev in tracker.update(Signals(t=tick, game=game, foreground=foreground, cursor=pointer,
+                                                     banner=sep is not None, obs=None)):
+                        if ev[0] == "menu":
+                            self.post("menu", on=ev[1], gen=tracker.generation)
                 if watching:
-                    tracker.use_end, tracker.use_cursor = use_end, use_menu
-                    if source is not None:                       # simulation: no window, no pointer
-                        game, foreground, pointer = True, True, None
-                    else:
-                        game = window is not None
-                        foreground = game and foreground_root() == window.hwnd
-                        pointer = None
-                        if foreground:
-                            cur = cursor_state()
-                            if cur is not None:
-                                vis, cx, cy = cur
-                                pointer = vis and (window.left <= cx < window.left + window.width
-                                                   and window.top <= cy < window.top + window.height)
+                    game, foreground, pointer = self._pointer_over(window, source)
                     obs = full = look = None
                     paused = bool(pointer) or (foreground and tick - quit_t <= MENU_QUIT_HOLD_S)   # 1.57.21
                     interval = END_CHECK_INTERVAL if tracker.candidate else END_IDLE_INTERVAL
@@ -1058,8 +1063,6 @@ class DetectionWorker(threading.Thread):
                         elif ev[0] == "cursor_unreliable":
                             self.post("watch_info", text=_("Mauszeiger war beim Map-Banner sichtbar – Menü-Erkennung "
                                                            "per Mauszeiger ist für diese Runde aus."))
-                elif not (use_end or use_menu):
-                    self.watch_status = _("aus (Einstellung)")
                 elif tracker.ended and self.map_on_screen:
                     self.watch_status = tracker.describe()
                 elif not self.map_on_screen:
@@ -1453,6 +1456,20 @@ class DetectionWorker(threading.Thread):
             pass
 
     # ------------------------------------------------------------------ 1.57.56: live score tracker
+    @staticmethod
+    def _pointer_over(window, source) -> tuple:
+        """(DBD is there, in front, pointer visible over it – None: not known). Simulation: no window, no pointer."""
+        if source is not None:
+            return True, True, None
+        game = window is not None
+        foreground = game and foreground_root() == window.hwnd
+        cur = cursor_state() if foreground else None
+        if cur is None:
+            return game, foreground, None
+        vis, cx, cy = cur
+        return game, foreground, vis and (window.left <= cx < window.left + window.width
+                                          and window.top <= cy < window.top + window.height)
+
     def _score_round(self, gen, same_round: bool):
         """A new map on display: a new counter – the same round shown again (a banner read twice) keeps its own."""
         if same_round and self._score is not None:

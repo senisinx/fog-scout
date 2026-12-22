@@ -692,3 +692,40 @@ def test_a_slot_with_a_retry_due_stays_registered_after_its_window_closed(tmp_pa
         slot.retry_at = None
     reg.release(slot, "w1")
     assert reg.find(["q" * 32]) is None
+
+
+# ---- 1.57.173 (code review of the fixes)
+def test_an_undone_change_stays_undone_when_its_rescue_copy_cannot_be_removed(tmp_path, monkeypatch):
+    """The copy is held by a sync client: the file already holds the state, but the copy (higher seq) would be taken over
+    at the next start – the file is written once more with the newer seq, and only once."""
+    reg, slot, path = written_project(tmp_path)
+    monkeypatch.setattr(projectsave.fsops, "write_tmp", _full_on(path))
+    reg.submit(slot, "w1", content("a"))
+    assert reg.wait_idle() and slot.rescued_seq == 2
+    monkeypatch.undo()
+    slot.retry_at = None
+    real = fsops.delete_verified
+
+    def held(p, *a, **k):
+        if os.path.dirname(p) == reg.local_folder():
+            raise PermissionError(13, "held", p)
+        return real(p, *a, **k)
+    monkeypatch.setattr(projectsave.fsops, "delete_verified", held)
+    reg.submit(slot, "w1", content("Clip"))                                   # undone: what the file holds
+    assert reg.wait_idle()
+    lkey = projectsave.local_key(slot.pid, path)
+    assert [s for s, _a, _p in projectsave.local_candidates(reg.local_folder(), lkey)] == [2]
+    assert load(path)["rev"]["seq"] == 3 and load(path)["name"] == "Clip" and slot.status == "saved"
+    n = len(slot.written)
+    reg.submit(slot, "w1", content("Clip"))
+    assert reg.wait_idle() and len(slot.written) == n
+
+
+def test_a_copy_asked_for_while_the_rescue_thread_ends_is_still_written(tmp_path):
+    """The thread had seen its empty queue but was still alive: no new one was started and the job stayed for ever."""
+    reg, slot, path = written_project(tmp_path)
+    with reg._rescue_cv:
+        reg._rescue_thread = threading.current_thread()                       # this thread plays the ending one
+    reg._rescue_run()
+    reg.rescue(slot, projectsave.Job(9, content("late"), None, False, {"file": "rec.mkv"}), "wiederherstellung")
+    assert reg.wait_idle(10) and slot.rescued_seq == 9

@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Corretti dodici errori trovati in una revisione 1.57.173** – Con il salvataggio automatico disattivato Fog Scout si chiude di nuovo anche con una modifica non salvata nell'editor; le partite salvate restano anche se il file è bloccato per un momento, i progetti dell'editor si ripristinano in modo affidabile, un layout corretto a metà partita mantiene punti e ganci, e il round finisce anche quando l'overlay deve restare visibile.
 - **Una finestra guida in ogni collegamento 1.57.172** – Impostazioni › Collegamenti: «Configura» apre ora una finestra con i passi propri di quel collegamento (OBS, Discord, Spotify, YouTube, Claude), ognuno con il pulsante o il campo che serve e accanto «fatto» o «da fare».
 - **Gli accessi aprono di nuovo il browser 1.57.171** – «Connetti a YouTube» e «Connetti a Spotify» aprono di nuovo l'accesso nel browser; il programma installato apriva solo una finestra di Esplora file.
 - **Un clic su un clip sposta la testina 1.57.170** – Nell'editor grande dei clip anche un semplice clic su un clip sposta ora la testina in quel punto; prima lo faceva solo un clic sul righello.
