@@ -118,6 +118,7 @@ def test_the_packaged_program_renews_its_own_tasks_and_checks_releases_not_git(p
     class Fake(app_settings.SettingsTab):
         def __init__(self):
             self.settings = {"autostart": True}
+            self.simulate = None
             self.root_dir = ROOT
             self.events = type("Q", (), {"put": staticmethod(events.append)})()
             self.upd_status = Var()
