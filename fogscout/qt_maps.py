@@ -384,9 +384,10 @@ class MapsPage(QWidget):
     # ------------------------------------------------------------------ list of realms
     _search_due = _enter_due = False
 
-    def search_known(self):
-        """The app has searched for the text typed last: the next show_maps() brings its hits."""
-        self._search_due = False
+    def search_known(self, text: str):
+        """The app has searched for ``text``: when that is what the field says, the next show_maps() brings its hits."""
+        if text == self.search.text():
+            self._search_due = False
 
     def pending_note(self):
         """(map id, text) typed and not handed on yet, else None."""

@@ -597,7 +597,7 @@ class QtShell:
             self._qt_search = str(arg or "")
             self._qt_maps_rev = getattr(self, "_qt_maps_rev", 0) + 1
             self._fill_list()                        # 1.8.72: the hits now – the refresh at the end shows them
-            self.qt.maps.search_known()
+            self.qt.maps.search_known(self._qt_search)
         elif action == "search_open":                # the search reads the texts of all pages: fill them now
             self.qt.build_all()                      # 1.8.72: the pages not visited yet
             reg, auto = self.__dict__.get("_qt_reg", {}), self._qt_auto

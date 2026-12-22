@@ -265,9 +265,11 @@ def test_a_clip_whose_drive_is_gone_gets_a_message_instead_of_an_error():
 def test_a_search_refreshes_the_window_once():
     from fogscout.app_qt import QtShell
     calls = []
-    s = SimpleNamespace(_fill_list=lambda: None, _qt_refresh=lambda force=False: calls.append(force))
+    known = []
+    s = SimpleNamespace(_fill_list=lambda: None, _qt_refresh=lambda force=False: calls.append(force),
+                        qt=SimpleNamespace(maps=SimpleNamespace(search_known=known.append)))
     QtShell._qt_event(s, "search", "coal")
-    assert calls == [True] and s._qt_search == "coal" and s._qt_maps_rev == 1
+    assert known == ["coal"] and calls == [True] and s._qt_search == "coal" and s._qt_maps_rev == 1
 
 
 # ---------------------------------------------------------------- charts (O-6)

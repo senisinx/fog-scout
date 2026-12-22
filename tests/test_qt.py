@@ -314,9 +314,14 @@ def test_maps_page_lists_by_realm_and_posts_the_pick(qapp, keep, tmp_path):
     assert len(page.visible_tiles()) == 3
     page.search.setText("coal")
     page.show_in_game(("coal", 1))
-    page._pick_first()
-    assert [posted.get_nowait() for _i in range(3)] == [("search", "coal"), ("show_map", ("coal", 1)),
-                                                        ("show_map", ("coal", 1))]
+    page._pick_first()                                                 # Enter right after typing: waits for the hits
+    assert [posted.get_nowait() for _i in range(2)] == [("search", "coal"), ("show_map", ("coal", 1))]
+    page.search_known("coa")                                           # an answer to the text before: not yet
+    page.show_maps(items, ("pit", 1), {}, ["azarov"], found={("azarov", 1)})
+    assert posted.empty()
+    page.search_known("coal")
+    page.show_maps(items, ("pit", 1), {}, ["azarov"], found={("coal", 1)})
+    assert posted.get_nowait() == ("show_map", ("coal", 1)) and posted.empty()
 
 
 def test_maps_page_shows_a_map_big_after_a_click(qapp, keep):
