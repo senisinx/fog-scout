@@ -3280,7 +3280,8 @@ def test_a_question_that_deletes_says_so_and_keeps_the_data_on_enter(qapp, keep)
     win.show_question(("Serverregionen anwenden", "…", True, "Anwenden", False))
     win.show_question(None)
     win.show_question(("Update verfügbar", "…", True, "Installieren", False, "Später", True))      # 1.57.181: by itself
-    assert box.testAttribute(Qt.WA_ShowWithoutActivating) and box.focusWidget() is box.cancel
+    assert box.testAttribute(Qt.WA_ShowWithoutActivating) and box.cancel.isDefault()
+    assert box.focusWidget() is not box.ok                  # not active on Windows: Cancel or nothing, never this one
     QTest.keyClick(box.ok, Qt.Key_Return)                   # Enter meant for something else installs nothing
     assert posted.get_nowait() == ("answer", False)
     win.show_question(None)

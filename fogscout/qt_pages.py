@@ -2628,6 +2628,10 @@ class MessageBox(QDialog):
         self.resize(self.WIDTH, max(self.height(), lay.totalHeightForWidth(self.WIDTH)))
         self.show()
         self.raise_()
+        if careful:
+            # 1.57.181 (CI Windows): in a window that is not active setFocus() alone left the focus on this button
+            # from the last question – Space would have pressed it
+            self.ok.clearFocus()
         (self.cancel if careful else self.ok).setFocus()   # 1.23.1: also unactivated – Enter later = this button
         if activate:
             self.activateWindow()
