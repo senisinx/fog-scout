@@ -731,6 +731,27 @@ def test_a_warning_of_the_recorder_is_logged_once(app_root, tmp_path, monkeypatc
         app.quit()
 
 
+def test_a_lost_round_opens_the_window_even_with_dbd_in_front(app_root, tmp_path, monkeypatch):
+    """1.57.175: a round without a recording was a line in the log – the window comes, with DBD in front too."""
+    from fogscout import app_settings
+    app = _clips_app(app_root, tmp_path, monkeypatch)
+    try:
+        shown = []
+        monkeypatch.setattr(app.toast, "show", lambda title, text, *a, **k: shown.append(text))
+        monkeypatch.setattr(app_settings, "is_game_window", lambda _h: True)
+        monkeypatch.setattr(app_settings, "foreground_root", lambda: 1)
+        app.game, app.simulate = object(), False
+        app._rec_event("warn", {"text": "a hint in the round"})
+        app._rec_event("lost", {"text": "again", "quiet": True})
+        assert shown == []
+        app._rec_event("lost", {"text": "gone", "quiet": False})
+        app._rec_event("warn", {"text": "drive", "front": True})
+        assert shown == ["gone", "drive"]
+        app.game = None
+    finally:
+        app.quit()
+
+
 def test_a_gif_clip_is_not_offered_to_youtube(app_root, tmp_path, monkeypatch):
     """A GIF of the clip editor had an enabled YouTube button and menu entry that did nothing, without a word."""
     app = _clips_app(app_root, tmp_path, monkeypatch)

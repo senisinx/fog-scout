@@ -2378,11 +2378,9 @@ EN = {
     'Wiederholungspuffer aus (kein Vorlauf)': 'replay buffer off (no pre-roll)',
     'Ordner: {folder}': 'Folder: {folder}',
     'Ordner/Laufwerk nicht gefunden': 'folder/drive not found',
-    'Aufnahme-Laufwerk nicht angeschlossen – Runde wird nicht aufgenommen': 'Recording drive not connected – the round is not recorded',
     'Aufnahme-Laufwerk fast voll – Runde wird nicht aufgenommen': 'Recording drive almost full – the round is not recorded',
     'OBS nimmt schon auf (von Hand?) – nichts gestartet': 'OBS is already recording (by hand?) – nothing started',
     'Nimmt die Runde auf': 'Recording the round',
-    'OBS hat keinen Dateinamen genannt – Aufnahme nicht zugeordnet': 'OBS gave no file name – recording not assigned',
     "Aufnahme liegt in OBS' eigenem Ordner: {path}": "Recording is in OBS's own folder: {path}",
     'Gespeichert: {file}': 'Saved: {file}',
     'Das Programm startet die OBS-Aufnahme beim Map-Banner und stoppt sie beim erkannten Rundenende (obs-websocket, nur auf diesem PC). OBS muss laufen.': 'The program starts the OBS recording at the map banner and stops it at the detected end of the round (obs-websocket, on this PC only). OBS must be running.',
@@ -5479,4 +5477,34 @@ EN = {
         'The text read is too long.',
     'Diese Map hat schon {n} eigene Zuordnungen.':
         'This map already has {n} assignments of your own.',
+    'Das Aufnahme-Laufwerk lässt sich nicht lesen – Platte neu anstecken. Bis dahin werden die Runden nicht aufgenommen.':
+        'The recording drive cannot be read – plug the drive in again. Until then the rounds are not recorded.',
+    'Aufnahme-Laufwerk fast voll – die Runden werden nicht aufgenommen.':
+        'Recording drive almost full – the rounds are not recorded.',
+    '{n} Runden in Folge wurden nicht aufgenommen: {why}':
+        '{n} rounds in a row were not recorded: {why}',
+    'Die Runde wurde nicht aufgenommen: {why}':
+        'The round was not recorded: {why}',
+    'Aufnahme-Laufwerk nicht lesbar':
+        'Recording drive cannot be read',
+    'Aufnahme-Laufwerk fast voll':
+        'Recording drive almost full',
+    'OBS hat die Aufnahme nicht gestartet':
+        'OBS did not start the recording',
+    'OBS hat die Aufnahme vor dem Rundenende beendet':
+        'OBS ended the recording before the round was over',
+    'OBS nimmt nicht mehr auf – von dieser Runde fehlt der Rest oder alles.':
+        'OBS is no longer recording – the rest of this round, or all of it, is missing.',
+    'Aufnahme-Laufwerk nicht lesbar – nichts gestartet':
+        'Recording drive cannot be read – nothing started',
+    'Runde nicht aufgenommen':
+        'Round not recorded',
+    'Platte nicht lesbar':
+        'Drive cannot be read',
+    '{n} Runden fehlen':
+        '{n} rounds missing',
+    'letzte Runde fehlt':
+        'last round missing',
+    '{n} nicht aufgenommen':
+        '{n} not recorded',
 }

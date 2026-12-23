@@ -3088,16 +3088,12 @@ T = {
         '文件夹：{folder}',
     'Ordner/Laufwerk nicht gefunden':
         '未找到文件夹/驱动器',
-    'Aufnahme-Laufwerk nicht angeschlossen – Runde wird nicht aufgenommen':
-        '录像驱动器未连接，该局不会被录制',
     'Aufnahme-Laufwerk fast voll – Runde wird nicht aufgenommen':
         '录像驱动器几乎已满，该局不会被录制',
     'OBS nimmt schon auf (von Hand?) – nichts gestartet':
         'OBS 已在录制（手动？），未开始任何录制',
     'Nimmt die Runde auf':
         '正在录制对局',
-    'OBS hat keinen Dateinamen genannt – Aufnahme nicht zugeordnet':
-        'OBS 未提供文件名，录像未关联',
     "Aufnahme liegt in OBS' eigenem Ordner: {path}":
         '录像位于 OBS 自己的文件夹中：{path}',
     'Gespeichert: {file}':
@@ -7029,4 +7025,34 @@ T = {
         '读取的文本太长。',
     'Diese Map hat schon {n} eigene Zuordnungen.':
         '此地图已有 {n} 个自定义对应。',
+    'Das Aufnahme-Laufwerk lässt sich nicht lesen – Platte neu anstecken. Bis dahin werden die Runden nicht aufgenommen.':
+        '无法读取录制磁盘 – 请重新连接磁盘。在此之前不会录制对局。',
+    'Aufnahme-Laufwerk fast voll – die Runden werden nicht aufgenommen.':
+        '录制磁盘快满了 – 不会录制对局。',
+    '{n} Runden in Folge wurden nicht aufgenommen: {why}':
+        '连续 {n} 局未录制：{why}',
+    'Die Runde wurde nicht aufgenommen: {why}':
+        '本局未录制：{why}',
+    'Aufnahme-Laufwerk nicht lesbar':
+        '无法读取录制磁盘',
+    'Aufnahme-Laufwerk fast voll':
+        '录制磁盘快满了',
+    'OBS hat die Aufnahme nicht gestartet':
+        'OBS 没有开始录制',
+    'OBS hat die Aufnahme vor dem Rundenende beendet':
+        'OBS 在对局结束前停止了录制',
+    'OBS nimmt nicht mehr auf – von dieser Runde fehlt der Rest oder alles.':
+        'OBS 已停止录制 – 本局的剩余部分或全部缺失。',
+    'Aufnahme-Laufwerk nicht lesbar – nichts gestartet':
+        '无法读取录制磁盘 – 未开始录制',
+    'Runde nicht aufgenommen':
+        '对局未录制',
+    'Platte nicht lesbar':
+        '无法读取磁盘',
+    '{n} Runden fehlen':
+        '缺少 {n} 局',
+    'letzte Runde fehlt':
+        '缺少上一局',
+    '{n} nicht aufgenommen':
+        '{n} 局未录制',
 }

@@ -339,7 +339,12 @@ def switch_state(app, key: str, on: bool, is_win: bool = True) -> tuple[str, str
             return "ok", _("nimmt auf")
         sp = getattr(rec, "space", None)
         if sp is not None and sp.t and not sp.folder:
+            if getattr(sp, "broken", False):
+                return "err", _("Platte nicht lesbar")
             return "warn", (_("Platte nicht angeschlossen") if app.settings.get("rec_folder") else _("kein Ordner gewählt"))
+        if getattr(rec, "failed", None):                         # 1.57.175: until a round is saved again
+            n = rec.failed[1]
+            return "err", _("{n} Runden fehlen", n=n) if n > 1 else _("letzte Runde fehlt")
         obs = getattr(app, "_obs_state", None)                  # known once the recordings page asked OBS –
         fresh = time.time() - float(getattr(app, "_obs_state_t", 0.0) or 0.0) <= OBS_STATE_FRESH_S   # only then
         if obs is not None and fresh:                                  # (OBS started later: no stale warning)
@@ -635,16 +640,22 @@ def recordings(app) -> Fact | None:
         return Fact(_("Aufnahmen"), "–", _("Platz wird gemessen …"))
     if not sp.folder:
         why = _("Platte nicht angeschlossen") if app.settings.get("rec_folder") else _("kein Ordner gewählt")
-        return Fact(_("Aufnahmen"), "–", why, colour=theme.DOT["warn"], action="rec_setup",
+        if getattr(sp, "broken", False):
+            why = _("Platte nicht lesbar")
+        return Fact(_("Aufnahmen"), "–", why, colour=theme.DOT["err" if getattr(sp, "broken", False) else "warn"],
+                    action="rec_setup",
                     action_label=_("Aufnahmen einrichten …"))
     if not sp.total:
         return Fact(_("Aufnahmen"), "–", _("Platz wird gemessen …"))
     bits = [_("{n} Runden", n=sp.count) if sp.count != 1 else _("1 Runde"), _gb(sp.used)]
+    failed = getattr(app.recorder, "failed", None)
+    if failed:                                     # 1.57.175: rounds in a row without a recording
+        bits.insert(1, _("{n} nicht aufgenommen", n=failed[1]))
     if sp.marked:
         bits.append(_("{n} mit Marke", n=sp.marked))
     if sp.oldest:
         bits.append(_("älteste {date}", date=time.strftime("%d.%m.", time.localtime(sp.oldest))))
-    colour = theme.DOT["err"] if sp.free < obsrec.MIN_FREE else theme.DOT["warn"] if sp.free < obsrec.RESERVE else None
+    colour = theme.DOT["err"] if failed or sp.free < obsrec.MIN_FREE else theme.DOT["warn"] if sp.free < obsrec.RESERVE else None
     return Fact(_("Aufnahmen"), _("{size} frei", size=_gb(sp.free)), " · ".join(bits),
                 frac=1 - sp.free / sp.total, colour=colour, open="page:recordings")
 

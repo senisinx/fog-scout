@@ -3088,16 +3088,12 @@ T = {
         'フォルダー：{folder}',
     'Ordner/Laufwerk nicht gefunden':
         'フォルダー/ドライブが見つかりません',
-    'Aufnahme-Laufwerk nicht angeschlossen – Runde wird nicht aufgenommen':
-        '録画ドライブが接続されていません – このラウンドは録画されません',
     'Aufnahme-Laufwerk fast voll – Runde wird nicht aufgenommen':
         '録画ドライブがほぼいっぱいです – このラウンドは録画されません',
     'OBS nimmt schon auf (von Hand?) – nichts gestartet':
         'OBS は既に録画中です（手動？）– 何も開始しませんでした',
     'Nimmt die Runde auf':
         'ラウンドを録画中',
-    'OBS hat keinen Dateinamen genannt – Aufnahme nicht zugeordnet':
-        'OBS がファイル名を返しませんでした – 録画は割り当てられていません',
     "Aufnahme liegt in OBS' eigenem Ordner: {path}":
         '録画は OBS 独自のフォルダーにあります：{path}',
     'Gespeichert: {file}':
@@ -7029,4 +7025,34 @@ T = {
         '読み取ったテキストが長すぎます。',
     'Diese Map hat schon {n} eigene Zuordnungen.':
         'このマップには既に {n} 件の自分の割り当てがあります。',
+    'Das Aufnahme-Laufwerk lässt sich nicht lesen – Platte neu anstecken. Bis dahin werden die Runden nicht aufgenommen.':
+        '録画用ドライブを読み取れません – ドライブを接続し直してください。それまで試合は録画されません。',
+    'Aufnahme-Laufwerk fast voll – die Runden werden nicht aufgenommen.':
+        '録画用ドライブの空きがほとんどありません – 試合は録画されません。',
+    '{n} Runden in Folge wurden nicht aufgenommen: {why}':
+        '{n} 試合連続で録画されませんでした：{why}',
+    'Die Runde wurde nicht aufgenommen: {why}':
+        '試合は録画されませんでした：{why}',
+    'Aufnahme-Laufwerk nicht lesbar':
+        '録画用ドライブを読み取れません',
+    'Aufnahme-Laufwerk fast voll':
+        '録画用ドライブの空きがほとんどありません',
+    'OBS hat die Aufnahme nicht gestartet':
+        'OBS が録画を開始しませんでした',
+    'OBS hat die Aufnahme vor dem Rundenende beendet':
+        'OBS が試合終了前に録画を終了しました',
+    'OBS nimmt nicht mehr auf – von dieser Runde fehlt der Rest oder alles.':
+        'OBS は録画を停止しています – この試合の残り、または全体が欠けています。',
+    'Aufnahme-Laufwerk nicht lesbar – nichts gestartet':
+        '録画用ドライブを読み取れません – 何も開始していません',
+    'Runde nicht aufgenommen':
+        '試合は未録画',
+    'Platte nicht lesbar':
+        'ドライブを読み取れません',
+    '{n} Runden fehlen':
+        '{n} 試合なし',
+    'letzte Runde fehlt':
+        '直前の試合なし',
+    '{n} nicht aufgenommen':
+        '{n} 件未録画',
 }

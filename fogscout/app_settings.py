@@ -1348,8 +1348,13 @@ class SettingsTab:
             said = getattr(self, "_rec_said", None)
             if not (said and said[0] == d.get("text", "") and time.monotonic() - said[1] < 2.0):
                 self._log(_("Aufnahme: {text}", text=d.get("text", "")), "Fehler")
-            if not (self.game is not None and not self.simulate and is_game_window(foreground_root())):
+            if d.get("front"):                  # 1.57.175: no round runs and the next one would not be recorded
+                self._notify(_("Aufnahme"), d.get("text", ""), force=True)
+            elif not (self.game is not None and not self.simulate and is_game_window(foreground_root())):
                 self.toast.show(_("Aufnahme"), d.get("text", ""))
+        elif kind == "lost":                    # 1.57.175: the round is over and was not recorded (the status logged it)
+            if not d.get("quiet"):
+                self._notify(_("Runde nicht aufgenommen"), d.get("text", ""), force=True)
         elif kind == "saved":
             self._log(_("Aufnahme gespeichert: {file}", file=d.get("file", "")), "System")
             self._rec_dirty = True

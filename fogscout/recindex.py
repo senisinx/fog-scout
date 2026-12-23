@@ -660,6 +660,7 @@ class Space:
     marked: int = 0              # recordings with an F8 mark
     folder: str = ""             # "" = drive not connected
     t: float = 0.0               # when measured
+    broken: bool = False         # 1.57.175: the drive is there but cannot be read (Recorder.folder)
 
 
 _SPACE: dict = {}             # 1.34.1 (review P6): folder -> (index stamp, (used, count, oldest, marked))
