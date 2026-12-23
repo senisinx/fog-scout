@@ -5581,4 +5581,8 @@ EN = {
         'Scenes',
     'Öffnet die Aufnahme ein paar Sekunden vor der markierten Szene.':
         'Opens the recording a few seconds before the marked scene.',
+    'Im Video zeigen:':
+        'Show in the video:',
+    'Aus: Das Element ist nur im Spiel zu sehen, nicht in der Aufnahme. Gilt sofort, auch während einer Aufnahme. Infos, die in der Karte stehen, gehören zur Karte.':
+        'Off: the element is only seen in the game, not in the recording. Takes effect at once, also while recording. Infos drawn inside the map belong to the map.',
 }

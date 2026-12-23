@@ -7129,4 +7129,8 @@ T = {
         'Сцены',
     'Öffnet die Aufnahme ein paar Sekunden vor der markierten Szene.':
         'Открывает запись за несколько секунд до выбранной сцены.',
+    'Im Video zeigen:':
+        'Показывать в видео:',
+    'Aus: Das Element ist nur im Spiel zu sehen, nicht in der Aufnahme. Gilt sofort, auch während einer Aufnahme. Infos, die in der Karte stehen, gehören zur Karte.':
+        'Выключено: элемент виден только в игре, но не в записи. Действует сразу, даже во время записи. Сведения внутри карты относятся к карте.',
 }

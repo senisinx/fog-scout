@@ -438,6 +438,27 @@ class SettingsTab:
         self.rec_overlay_var = ui.BooleanVar(value=bool(self.settings.get("rec_overlay", False)))   # 1.8.89
         self._reg("st.more.rec_overlay", ui.Checkbutton(rc, text=_("Overlay mit in die Aufnahme"),
                                                          variable=self.rec_overlay_var, command=self._rec_setting)).pack(anchor="w")
+        # 1.57.178 (user: "Overlay-Auswahl fürs Video"): which of the elements shown in the game the video gets too
+        self._reg("st.more.rec_ov_hint", ui.Label(rc, text=_("Im Video zeigen:"), style="Dim.TLabel")).pack(anchor="w")
+        ro = ui.Frame(rc)
+        ro.pack(fill="x")
+        left_out = set(self.settings.get("rec_overlay_off") or ())
+        self.rec_ov_vars = {name: ui.BooleanVar(value=name not in left_out) for name, _a, _r in self.OVERLAY_FEED}
+
+        def part_box(name, text):
+            b = ui.Checkbutton(ro, text=text, variable=self.rec_ov_vars[name], command=self._rec_overlay_parts_changed)
+            b._dbdms_tip = lambda: _("Aus: Das Element ist nur im Spiel zu sehen, nicht in der Aufnahme. Gilt sofort, "
+                                     "auch während einer Aufnahme. Infos, die in der Karte stehen, gehören zur Karte.")
+            return b
+        self._reg("st.more.rec_ov_map", part_box("map", _("Karte"))).pack(side="left", padx=(0, 10))
+        self._reg("st.more.rec_ov_text", part_box("text", _("Infos"))).pack(side="left", padx=(0, 10))
+        self._reg("st.more.rec_ov_hud", part_box("hud", _("Systemwerte"))).pack(side="left", padx=(0, 10))
+        self._reg("st.more.rec_ov_today", part_box("today", _("Heute"))).pack(side="left", padx=(0, 10))
+        self._reg("st.more.rec_ov_music", part_box("music", _("Musik"))).pack(side="left", padx=(0, 10))
+        self._reg("st.more.rec_ov_loadouts", part_box("loadouts", _("Loadouts"))).pack(side="left", padx=(0, 10))
+        self._reg("st.more.rec_ov_charts", part_box("charts", _("Diagramme"))).pack(side="left", padx=(0, 10))
+        self._reg("st.more.rec_ov_timers", part_box("timers", _("Timer"))).pack(side="left", padx=(0, 10))
+        self._reg("st.more.rec_ov_duel", part_box("duel", _("1v1"))).pack(side="left", padx=(0, 10))
         self.rec_merge_var = ui.BooleanVar(value=bool(self.settings.get("rec_merge", True)))       # 1.4.2
         self._reg("st.more.rec_merge", ui.Checkbutton(rc, text=_("Vorlauf und Runde zu einer Datei zusammenfügen"),
                                                        variable=self.rec_merge_var, command=self._rec_setting)).pack(anchor="w")
@@ -1223,14 +1244,22 @@ class SettingsTab:
                  (self.rec_instant_var, ("st.more.rec_clip", "st.more.rec_clip_notify", "st.more.rec_clip_dbd",
                                          "st.more.rec_clip_discord", "st.more.rec_clip_mic", "st.more.rec_clip_other")))
         reg = self.__dict__.get("_qt_reg", {})
-        for var, keys in pairs:
+        states = [(var.get(), keys) for var, keys in pairs]
+        states.append((self.rec_window_var.get() and self.rec_overlay_var.get(),                 # 1.57.178
+                       tuple("st.more.rec_ov_" + name for name, _a, _r in self.OVERLAY_FEED)))
+        for on, keys in states:
             for key in keys:
                 w = reg.get(key)
                 if w is None:
                     continue
-                state = ("readonly" if isinstance(w, ui.Combobox) else "normal") if var.get() else "disabled"
+                state = ("readonly" if isinstance(w, ui.Combobox) else "normal") if on else "disabled"
                 if str(w.cget("state")) != state:
                     w.configure(state=state)
+
+    def _rec_overlay_parts_changed(self):
+        """1.57.178: only our picture changes (_overlay_feed, at the next tick) – OBS is not set up again."""
+        self.settings.set("rec_overlay_off", [name for name, var in self.rec_ov_vars.items() if not var.get()])
+        self._save_soon()
 
     def _rec_setting(self, save=True):
         cfg = self._rec_cfg()
@@ -1520,9 +1549,11 @@ class SettingsTab:
         except Exception:
             log.debug("Overlay-Bild für OBS", exc_info=True)
 
-    # 1.8.89: the elements that go into the picture OBS shows, with the worker's rect of each (None = hidden)
+    # 1.8.89: the elements that go into the picture OBS shows, with the worker's rect of each (None = hidden).
+    # Not the input card: it changes 30 times a second (a PNG each time) and the editor adds it from its own track.
     OVERLAY_FEED = (("map", "overlay", "overlay_rect"), ("text", "info_win", "info_rect"), ("hud", "hud", "hud_rect"),
                     ("today", "today_win", "today_rect"), ("music", "media_win", "media_rect"),
+                    ("loadouts", "loadouts_win", "loadouts_rect"),                              # 1.57.178
                     ("charts", "charts_win", "charts_rect"),                                    # 1.57.73
                     ("timers", "timers_win", "timers_rect"),                                    # 1.57.116
                     ("duel", "duel_win", "duel_rect"))                                          # 1.57.125
@@ -1545,7 +1576,11 @@ class SettingsTab:
             writer.start()
         gx, gy = self._game_rect()[:2]
         elements, key = [], []
+        left_out = set(self.settings.get("rec_overlay_off") or ())                               # 1.57.178
+        lines_only = not self.settings["overlay"].get("show_map", True)     # the map's window then holds the lines
         for name, attr, rect_attr in self.OVERLAY_FEED:
+            if ("text" if name == "map" and lines_only else name) in left_out:
+                continue
             win, rect = getattr(self, attr, None), getattr(self.worker, rect_attr, None)
             if win is None or rect is None or not getattr(win, "shown", False) or not hasattr(win, "picture"):
                 continue

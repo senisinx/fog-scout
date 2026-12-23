@@ -97,3 +97,51 @@ def test_the_writer_writes_a_png_once_per_change_and_reports_the_box(tmp_path):
         w.stop()
         w.join(timeout=5)
     assert not w.is_alive()
+
+
+# ---------------------------------------------------------------- 1.57.178: which elements the video gets
+def _fed(off, show_map=True):
+    """The names of the elements SettingsTab._overlay_feed hands to the writer when all of them are shown."""
+    from types import SimpleNamespace
+    from fogscout.app_settings import SettingsTab
+    pics, sent = {}, []
+
+    class Settings(dict):
+        pass
+    app = SimpleNamespace(
+        settings=Settings(rec_on=True, rec_window=True, rec_overlay=True, rec_overlay_off=off,
+                          overlay={"show_map": show_map}),
+        game=object(), worker=SimpleNamespace(), _stage_live=lambda: False, _game_rect=lambda: (0, 0, 100, 100),
+        OVERLAY_FEED=SettingsTab.OVERLAY_FEED,
+        _overlay_writer=SimpleNamespace(key=None, submit=lambda elements, xy, key: sent.append((elements, key))))
+    for i, (name, attr, rect) in enumerate(SettingsTab.OVERLAY_FEED):
+        pic = pics[name] = Image.new("RGBA", (5, 5), (i, 0, 0, 255))
+        setattr(app, attr, SimpleNamespace(shown=True, opacity=1.0, fade=1.0, picture=lambda pic=pic: pic))
+        setattr(app.worker, rect, (i, i, 5, 5))
+    SettingsTab._overlay_feed(app)
+    elements, key = sent[-1]
+    assert (key is None) == (not elements)                     # nothing left: the transparent picture
+    return [next(n for n, p in pics.items() if p is pic) for pic, _xy, _op in elements]
+
+
+def test_the_elements_left_out_are_not_in_the_picture_for_obs():
+    from fogscout.app_settings import SettingsTab
+    from fogscout.config import DEFAULTS
+    every = [name for name, _a, _r in SettingsTab.OVERLAY_FEED]
+    assert _fed([]) == every
+    assert _fed(["map", "music"]) == [n for n in every if n not in ("map", "music")]
+    assert _fed(every) == []
+    assert _fed(DEFAULTS["rec_overlay_off"]) == [n for n in every if n != "loadouts"]      # recordings stay as they were
+    assert _fed(None) == every and _fed(["gone"]) == every                                 # a damaged setting hides nothing
+    # "nur Infos": the map's window holds the lines then – it follows the tick "Infos"
+    assert "map" in _fed(["map"], show_map=False) and "map" not in _fed(["text"], show_map=False)
+
+
+def test_every_element_offered_for_the_video_is_one_that_is_fed():
+    from fogscout import qt_window
+    from fogscout.app_settings import SettingsTab
+    from fogscout.appconst import SELECTABLE
+    pre = "st.more.rec_ov_"
+    offered = {k[len(pre):] for k in qt_window.page_keys("settings") if k.startswith(pre)} - {"hint"}
+    assert offered == {name for name, _a, _r in SettingsTab.OVERLAY_FEED}
+    assert {k for k, _t in SELECTABLE} - offered == {"inputs"}          # it has its own track (docs/regeln: inputs_record)

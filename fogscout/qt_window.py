@@ -339,7 +339,15 @@ SPECS = {
                     ("check", "st.more.rec_pre"), ("indent", (("check", "st.more.rec_merge"),)))),
                 ("card", "st.rec.picture", (
                     ("check", "st.more.rec_window"),
-                    ("indent", (("check", "st.more.rec_game"), ("check", "st.more.rec_overlay"))))),
+                    ("indent", (("check", "st.more.rec_game"), ("check", "st.more.rec_overlay"),
+                                ("indent", (("hint", "st.more.rec_ov_hint"),                    # 1.57.178
+                                            ("row", (("check", "st.more.rec_ov_map"), ("check", "st.more.rec_ov_text"),
+                                                     ("check", "st.more.rec_ov_hud"), ("check", "st.more.rec_ov_today"),
+                                                     ("check", "st.more.rec_ov_music"), ("stretch",))),
+                                            ("row", (("check", "st.more.rec_ov_loadouts"),
+                                                     ("check", "st.more.rec_ov_charts"),
+                                                     ("check", "st.more.rec_ov_timers"),
+                                                     ("check", "st.more.rec_ov_duel"), ("stretch",))))))))),
                 ("card", "st.rec.sound", (
                     ("check", "st.more.rec_audio"),
                     ("indent", (("row", (("check", "st.more.rec_audio_dbd"), ("check", "st.more.rec_audio_discord"),

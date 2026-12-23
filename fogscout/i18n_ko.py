@@ -7129,4 +7129,8 @@ T = {
         '장면',
     'Öffnet die Aufnahme ein paar Sekunden vor der markierten Szene.':
         '선택한 장면 몇 초 전부터 녹화를 엽니다.',
+    'Im Video zeigen:':
+        '영상에 표시:',
+    'Aus: Das Element ist nur im Spiel zu sehen, nicht in der Aufnahme. Gilt sofort, auch während einer Aufnahme. Infos, die in der Karte stehen, gehören zur Karte.':
+        '끔: 이 요소는 게임에서만 보이고 녹화에는 나오지 않습니다. 녹화 중에도 바로 적용됩니다. 지도 안에 그려진 정보는 지도에 포함됩니다.',
 }

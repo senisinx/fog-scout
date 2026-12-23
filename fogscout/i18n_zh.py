@@ -7129,4 +7129,8 @@ T = {
         '场景',
     'Öffnet die Aufnahme ein paar Sekunden vor der markierten Szene.':
         '从所选场景前几秒处打开录像。',
+    'Im Video zeigen:':
+        '在视频中显示：',
+    'Aus: Das Element ist nur im Spiel zu sehen, nicht in der Aufnahme. Gilt sofort, auch während einer Aufnahme. Infos, die in der Karte stehen, gehören zur Karte.':
+        '关闭：该元素只在游戏中可见，不会出现在录像中。立即生效，录制期间也是如此。绘制在地图内的信息属于地图。',
 }
