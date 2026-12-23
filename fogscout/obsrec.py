@@ -555,6 +555,17 @@ def find_folder(volume: str, rel: str, last: str) -> str | None:
 
 
 
+def readable(folder: str) -> bool:
+    """1.57.175 (user's log: eight rounds lost in a day): whether the folder's drive answers. A USB drive that dropped
+    out keeps its letter and Windows still calls the folder a folder, but listing it fails. Reads only."""
+    try:
+        with os.scandir(folder) as it:
+            next(it, None)
+        return True
+    except OSError:
+        return False
+
+
 OBS_FRESH_S = 120.0          # 1.38.57: a file OBS names outside our folder must have been written this recently
 
 
@@ -971,6 +982,9 @@ class Recorder(threading.Thread):
         self._poll_waiting = False   # 1.15: a "poll" command sits in the queue
         self._slow = {}              # 1.15: slow-changing OBS values for the card (encoder, buffer length, output size)
         self._slow_t = 0.0
+        self.drive_broken = False    # 1.57.175: the folder is there but its drive cannot be read (folder())
+        self.failed = None           # … (time, rounds in a row, why): rounds that were not recorded; None after a save
+        self._missed = None          # … (why, OBS away?) of the open round, told at its end
         self._folder_hit = None      # 1.22.4: (key, time, path) of the last find_folder (Recorder.folder)
         self._free_t = 0.0           # 1.15: last look at the drive's free space while recording
         self.paused = False          # 1.15: the recording on air is paused (ours)
@@ -1559,6 +1573,7 @@ class Recorder(threading.Thread):
             return
         self._space_t = time.time()
         self.space = space(self.folder()) if self.cfg.on else Space(t=self._space_t)
+        self.space.broken = self.cfg.on and self.drive_broken
 
     def _expire_farming(self, force=False):
         """1.8.23: once an hour (and after each saved round) the farming recordings older than ``farming_days``
@@ -1602,9 +1617,12 @@ class Recorder(threading.Thread):
         key = (self.cfg.volume, self.cfg.rel, self.cfg.folder)
         now = time.monotonic()
         hit = self._folder_hit
-        if hit is not None and hit[0] == key and now - hit[1] < FOLDER_TTL_S and os.path.isdir(hit[2]):
+        if hit is not None and hit[0] == key and now - hit[1] < FOLDER_TTL_S and readable(hit[2]):
             return hit[2]
         path = find_folder(*key)
+        self.drive_broken = path is not None and not readable(path)
+        if self.drive_broken:
+            path = None
         self._folder_hit = (key, now, path) if path else None
         return path
 
@@ -1636,7 +1654,10 @@ class Recorder(threading.Thread):
     def _stop_later(self, meta):
         """The round ended: keep recording for the tail (result screen), then stop. 1.15: a recording started by
         hand runs on (it is the user's to stop); the round's marks and name stay in it."""
-        if self.active is None or self.active.get("manual"):
+        if self.active is None:
+            self._tell_missed()                         # 1.57.175
+            return
+        if self.active.get("manual"):
             return
         if self.cfg.tail_s <= 0:
             self._finish(meta)
@@ -1667,6 +1688,7 @@ class Recorder(threading.Thread):
                 self._flush()                           # DBD closed: the round is over
             except ObsError as e:                       # 1.55.1: kept and retried (_finish) – our buffer still stops
                 self._say(str(e), False, err=True)
+            self._tell_missed()
             if self._buffer_ours:
                 self._buffer_ours = False
                 try:
@@ -1691,6 +1713,11 @@ class Recorder(threading.Thread):
         self._next_check = now + (OBS_START_POLL_S if now < self._obs_wait and not self._ready else RECHECK_S)
         if not self._ready:
             self._setup(quiet=True)
+            return
+        if self.folder() is None:                       # 1.57.175: the drive dropped out while DBD runs
+            self._ready = False                         # set up again, quietly, once it answers
+            self._look_at_space(force=True)
+            self._warn(self._no_drive(), front=self.active is None)
             return
         buffer = self.cfg.wants_buffer and self.cfg.buffer_auto
         overlay = self._overlay_wanted() and self._overlay_item is not None and self._overlay_box is not None
@@ -1787,8 +1814,10 @@ class Recorder(threading.Thread):
         folder = self.folder()
         if folder is None:
             if not quiet:
-                self._warn(_("Aufnahme-Laufwerk nicht angeschlossen – die Runden werden nicht aufgenommen."))
+                self._warn(self._no_drive(), front=True)
             return
+        if not quiet and self._full(folder):
+            self._warn(_("Aufnahme-Laufwerk fast voll – die Runden werden nicht aufgenommen."), front=True)
         try:
             c = self._client()
         except ObsError as e:
@@ -1828,10 +1857,41 @@ class Recorder(threading.Thread):
         finally:
             c.close()
 
-    def _warn(self, text, err=False):
-        """``err`` (1.24.6): OBS away at DBD start is a failure (red in the settings), a missing drive a hint."""
+    def _warn(self, text, err=False, front=False):
+        """``err`` (1.24.6): OBS away at DBD start is a failure (red in the settings), a missing drive a hint.
+        ``front`` (1.57.175): the window comes also with DBD in front – no round runs, and the next would be lost."""
         self._say(text, False, err=err)
-        self._post("warn", text=text)
+        self._post("warn", text=text, **({"front": True} if front else {}))
+
+    # ---- 1.57.175: a round that is not recorded is said, not only logged
+    def _no_drive(self) -> str:
+        if self.drive_broken:
+            return _("Das Aufnahme-Laufwerk lässt sich nicht lesen – Platte neu anstecken. Bis dahin werden die Runden "
+                     "nicht aufgenommen.")
+        return _("Aufnahme-Laufwerk nicht angeschlossen – die Runden werden nicht aufgenommen.")
+
+    @staticmethod
+    def _full(folder) -> bool:
+        try:
+            return shutil.disk_usage(folder).free < MIN_FREE
+        except OSError:
+            return False                                # readable() judges the drive
+
+    def _lost(self, why, obs=False):
+        """A round is over and there is no recording of it. ``obs``: OBS was not there – every round is counted, the
+        window comes for the first in a row only (it was said at the DBD start too)."""
+        n = self.failed[1] + 1 if self.failed else 1
+        self.failed = (time.time(), n, why)
+        text = (_("{n} Runden in Folge wurden nicht aufgenommen: {why}", n=n, why=why) if n > 1
+                else _("Die Runde wurde nicht aufgenommen: {why}", why=why))
+        self._say(text, False, err=True)
+        self._post("lost", text=text, quiet=bool(obs and n > 1))
+
+    def _tell_missed(self):
+        """The round that could not be started is over: now the window disturbs nobody."""
+        missed, self._missed = self._missed, None
+        if missed is not None:
+            self._lost(*missed)
 
     def _begin_early(self, meta):
         """1.6: recording from the end of the loading screen on, before any banner: provisional until _begin."""
@@ -1867,12 +1927,19 @@ class Recorder(threading.Thread):
             return
         folder = self.folder()
         if folder is None:
-            self._say(_("Aufnahme-Laufwerk nicht angeschlossen – Runde wird nicht aufgenommen"), False)
+            self._missed = (_("Aufnahme-Laufwerk nicht lesbar") if self.drive_broken
+                            else _("Aufnahme-Laufwerk nicht angeschlossen"), False)
+            self._say(self._no_drive(), False)
             return
-        if shutil.disk_usage(folder).free < MIN_FREE:
+        if self._full(folder):
+            self._missed = (_("Aufnahme-Laufwerk fast voll"), False)
             self._say(_("Aufnahme-Laufwerk fast voll – Runde wird nicht aufgenommen"), False)
             return
-        c = self._client()
+        try:
+            c = self._client()
+        except ObsError:
+            self._missed = (_("OBS nicht erreichbar"), True)
+            raise
         try:
             if c.request("GetRecordStatus").get("outputActive"):
                 self._say(_("OBS nimmt schon auf (von Hand?) – nichts gestartet"), False)
@@ -1889,8 +1956,13 @@ class Recorder(threading.Thread):
                 except ObsError as e:
                     log.info("OBS: kein Vorlauf (%s)", e)
             self._start_record(c)
+        except ObsError:
+            self._missed = (_("OBS hat die Aufnahme nicht gestartet"), False)
+            raise
         finally:
             c.close()
+        self._missed = None
+        self._free_t = time.time()                      # as by hand: OBS's output is looked at from FREE_CHECK_S on
         self.active = dict(meta, pre=pre, since=time.time(), marks=[],
                            sources=sorted(self._routed) if self._routed is not None else None)    # 1.8.23
         if meta.get("early"):
@@ -2018,7 +2090,14 @@ class Recorder(threading.Thread):
         self.active = None
         self.paused = False
         if not obs_file(path, inside=self.folder(), since=rec.get("since")):
-            self._say(_("OBS hat keinen Dateinamen genannt – Aufnahme nicht zugeordnet"), False)
+            log.info("OBS hat keinen Dateinamen genannt – Aufnahme nicht zugeordnet")
+            self._lost(_("OBS hat die Aufnahme vor dem Rundenende beendet") if self.folder() is not None
+                       else _("Aufnahme-Laufwerk nicht lesbar") if self.drive_broken
+                       else _("Aufnahme-Laufwerk nicht angeschlossen"))
+            return
+        if self.folder() is None and self.drive_broken:
+            # the drive dropped out while OBS wrote: nothing can be moved or indexed there now
+            self._lost(_("Aufnahme-Laufwerk nicht lesbar"))
             return
         self._file_away(rec, path)
 
@@ -2109,6 +2188,8 @@ class Recorder(threading.Thread):
             log.info("Aufnahme-Index gesperrt, wird nachgetragen: %s", e)
             self._entry_later(folder, entry)
         marks = entry.marks
+        if not bad:
+            self.failed = None                          # 1.57.175: recording works again
         self._picture_streak = self._picture_streak + 1 if picture else 0
         if bad:
             self._warn(_("Aufnahme sieht beschädigt aus ({why}): {file} – OBS-Einstellungen prüfen (Encoder, Platte).",
@@ -2331,6 +2412,9 @@ class Recorder(threading.Thread):
                 low = False
             if not low:
                 self._look_at_output(a)
+                if a.get("gone") and not a.get("gone_told"):        # 1.57.175: known within seconds, not at the end
+                    a["gone_told"] = True
+                    self._warn(_("OBS nimmt nicht mehr auf – von dieser Runde fehlt der Rest oder alles."), err=True)
             if low:
                 self._finish({})
                 self._warn(_("Aufnahme-Laufwerk fast voll – Aufnahme beendet"))
@@ -2366,7 +2450,8 @@ class Recorder(threading.Thread):
             return
         folder = self.folder()
         if folder is None:
-            self._say(_("Aufnahme-Laufwerk nicht angeschlossen – nichts gestartet"), False)
+            self._say(_("Aufnahme-Laufwerk nicht lesbar – nichts gestartet") if self.drive_broken
+                      else _("Aufnahme-Laufwerk nicht angeschlossen – nichts gestartet"), False)
             return
         if shutil.disk_usage(folder).free < MIN_FREE:
             self._say(_("Aufnahme-Laufwerk fast voll – nichts gestartet"), False)

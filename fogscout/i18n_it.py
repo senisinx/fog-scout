@@ -3088,16 +3088,12 @@ T = {
         'Cartella: {folder}',
     'Ordner/Laufwerk nicht gefunden':
         'cartella/unità non trovata',
-    'Aufnahme-Laufwerk nicht angeschlossen – Runde wird nicht aufgenommen':
-        'Unità di registrazione non collegata – il round non viene registrato',
     'Aufnahme-Laufwerk fast voll – Runde wird nicht aufgenommen':
         'Unità di registrazione quasi piena – il round non viene registrato',
     'OBS nimmt schon auf (von Hand?) – nichts gestartet':
         'OBS sta già registrando (a mano?) – nulla avviato',
     'Nimmt die Runde auf':
         'Registrazione del round',
-    'OBS hat keinen Dateinamen genannt – Aufnahme nicht zugeordnet':
-        'OBS non ha fornito un nome di file – registrazione non assegnata',
     "Aufnahme liegt in OBS' eigenem Ordner: {path}":
         'La registrazione è nella cartella di OBS: {path}',
     'Gespeichert: {file}':
@@ -7029,4 +7025,34 @@ T = {
         'Il testo letto è troppo lungo.',
     'Diese Map hat schon {n} eigene Zuordnungen.':
         'Questa mappa ha già {n} assegnazioni personali.',
+    'Das Aufnahme-Laufwerk lässt sich nicht lesen – Platte neu anstecken. Bis dahin werden die Runden nicht aufgenommen.':
+        "L'unità di registrazione non è leggibile – ricollega il disco. Fino ad allora le partite non vengono registrate.",
+    'Aufnahme-Laufwerk fast voll – die Runden werden nicht aufgenommen.':
+        'Unità di registrazione quasi piena – le partite non vengono registrate.',
+    '{n} Runden in Folge wurden nicht aufgenommen: {why}':
+        '{n} partite di fila non sono state registrate: {why}',
+    'Die Runde wurde nicht aufgenommen: {why}':
+        'La partita non è stata registrata: {why}',
+    'Aufnahme-Laufwerk nicht lesbar':
+        'Unità di registrazione non leggibile',
+    'Aufnahme-Laufwerk fast voll':
+        'Unità di registrazione quasi piena',
+    'OBS hat die Aufnahme nicht gestartet':
+        'OBS non ha avviato la registrazione',
+    'OBS hat die Aufnahme vor dem Rundenende beendet':
+        'OBS ha terminato la registrazione prima della fine della partita',
+    'OBS nimmt nicht mehr auf – von dieser Runde fehlt der Rest oder alles.':
+        'OBS non registra più – manca il resto di questa partita o tutta.',
+    'Aufnahme-Laufwerk nicht lesbar – nichts gestartet':
+        'Unità di registrazione non leggibile – niente avviato',
+    'Runde nicht aufgenommen':
+        'Partita non registrata',
+    'Platte nicht lesbar':
+        'Disco non leggibile',
+    '{n} Runden fehlen':
+        'mancano {n} partite',
+    'letzte Runde fehlt':
+        "manca l'ultima partita",
+    '{n} nicht aufgenommen':
+        '{n} non registrate',
 }

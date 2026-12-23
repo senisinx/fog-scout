@@ -3088,16 +3088,12 @@ T = {
         '폴더: {folder}',
     'Ordner/Laufwerk nicht gefunden':
         '폴더/드라이브를 찾을 수 없음',
-    'Aufnahme-Laufwerk nicht angeschlossen – Runde wird nicht aufgenommen':
-        '녹화 드라이브가 연결되지 않음 – 이 라운드는 녹화되지 않습니다',
     'Aufnahme-Laufwerk fast voll – Runde wird nicht aufgenommen':
         '녹화 드라이브가 거의 가득 참 – 이 라운드는 녹화되지 않습니다',
     'OBS nimmt schon auf (von Hand?) – nichts gestartet':
         'OBS가 이미 녹화 중입니다(직접 시작?) – 아무것도 시작하지 않았습니다',
     'Nimmt die Runde auf':
         '라운드 녹화 중',
-    'OBS hat keinen Dateinamen genannt – Aufnahme nicht zugeordnet':
-        'OBS가 파일 이름을 알려 주지 않았습니다 – 녹화가 연결되지 않음',
     "Aufnahme liegt in OBS' eigenem Ordner: {path}":
         '녹화가 OBS 자체 폴더에 있습니다: {path}',
     'Gespeichert: {file}':
@@ -7029,4 +7025,34 @@ T = {
         '읽은 텍스트가 너무 깁니다.',
     'Diese Map hat schon {n} eigene Zuordnungen.':
         '이 맵에는 이미 직접 지정한 항목이 {n}개 있습니다.',
+    'Das Aufnahme-Laufwerk lässt sich nicht lesen – Platte neu anstecken. Bis dahin werden die Runden nicht aufgenommen.':
+        '녹화 드라이브를 읽을 수 없습니다 – 드라이브를 다시 연결하세요. 그때까지 게임이 녹화되지 않습니다.',
+    'Aufnahme-Laufwerk fast voll – die Runden werden nicht aufgenommen.':
+        '녹화 드라이브가 거의 찼습니다 – 게임이 녹화되지 않습니다.',
+    '{n} Runden in Folge wurden nicht aufgenommen: {why}':
+        '{n}게임 연속으로 녹화되지 않았습니다: {why}',
+    'Die Runde wurde nicht aufgenommen: {why}':
+        '게임이 녹화되지 않았습니다: {why}',
+    'Aufnahme-Laufwerk nicht lesbar':
+        '녹화 드라이브를 읽을 수 없음',
+    'Aufnahme-Laufwerk fast voll':
+        '녹화 드라이브가 거의 참',
+    'OBS hat die Aufnahme nicht gestartet':
+        'OBS가 녹화를 시작하지 않음',
+    'OBS hat die Aufnahme vor dem Rundenende beendet':
+        'OBS가 게임이 끝나기 전에 녹화를 종료함',
+    'OBS nimmt nicht mehr auf – von dieser Runde fehlt der Rest oder alles.':
+        'OBS가 더 이상 녹화하지 않습니다 – 이 게임의 나머지 또는 전체가 없습니다.',
+    'Aufnahme-Laufwerk nicht lesbar – nichts gestartet':
+        '녹화 드라이브를 읽을 수 없음 – 아무것도 시작하지 않음',
+    'Runde nicht aufgenommen':
+        '게임이 녹화되지 않음',
+    'Platte nicht lesbar':
+        '드라이브를 읽을 수 없음',
+    '{n} Runden fehlen':
+        '{n}게임 없음',
+    'letzte Runde fehlt':
+        '마지막 게임 없음',
+    '{n} nicht aufgenommen':
+        '{n}개 녹화 안 됨',
 }

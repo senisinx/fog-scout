@@ -2578,7 +2578,116 @@ def test_a_recording_stopped_without_us_is_let_go(obs, tmp_path):
     obs.recording = None
     r._command("stop", {})
     assert r.active is None and r._pending is None
-    assert any("keinen Dateinamen" in d["text"] for k, d in _drain(posted) if k == "status")
+    assert any("vor dem Rundenende beendet" in d["text"] for k, d in _drain(posted) if k == "lost")    # 1.57.175
+
+
+def _dead_drive(monkeypatch, folder):
+    """The user's log of 2026-12-23: the USB drive dropped out, its folder still is a folder, listing it fails."""
+    real = os.scandir
+
+    def scandir(path="."):
+        if os.path.normcase(str(path)) == os.path.normcase(folder):
+            raise OSError(22, "Invalid argument")
+        return real(path)
+    monkeypatch.setattr(obsrec.os, "scandir", scandir)
+    return lambda: monkeypatch.setattr(obsrec.os, "scandir", real)
+
+
+def test_a_drive_that_cannot_be_read_is_said_before_the_round_and_counted_after_it(obs, tmp_path, monkeypatch):
+    """1.57.175: eight rounds in a day were lost with a line in the log only."""
+    folder = str(tmp_path)
+    back = _dead_drive(monkeypatch, folder)
+    r, posted = _recorder(obs, folder, pre=False, tail_s=0)
+    assert r.folder() is None and r.drive_broken
+    r._game_changed(True)
+    warns = [d for k, d in _drain(posted) if k == "warn"]
+    assert len(warns) == 1 and "nicht lesen" in warns[0]["text"] and warns[0]["front"]
+    assert not obs.requests                                                    # OBS was not even asked
+    r._expire_farming(force=True)                                              # … and nothing else trips over it
+    r._look_at_space(force=True)
+    assert r.space.broken and not r.space.folder
+    for n in (1, 2):
+        r._command("early", {"t": 0.5})                                        # its failure is not a round of its own
+        r._command("start", {"t": float(n), "label": "A"})
+        assert not [k for k, _d in _drain(posted) if k == "lost"]              # not in the middle of the round
+        r._command("stop", {})
+        lost = [d for k, d in _drain(posted) if k == "lost"]
+        assert len(lost) == 1 and "nicht lesbar" in lost[0]["text"] and not lost[0]["quiet"]
+        assert r.failed[1] == n
+    assert "2 Runden in Folge" in lost[0]["text"]
+    r._command("stop", {})                                                     # no round: nothing to tell
+    assert not [k for k, _d in _drain(posted) if k == "lost"]
+    back()
+    r._begin({"t": 3.0, "label": "B"})
+    assert r.active is not None and r.failed                                   # until one is really saved
+    r._command("stop", {})
+    assert [x.label for x in obsrec.load_index(folder)] == ["B"]
+    assert not [k for k, _d in _drain(posted) if k == "lost"]
+
+
+def test_a_drive_that_drops_out_between_two_rounds_is_said_once(obs, tmp_path, monkeypatch):
+    r, posted = _recorder(obs, str(tmp_path), pre=False)
+    r._game_changed(True)
+    assert r._ready
+    _drain(posted)
+    _dead_drive(monkeypatch, str(tmp_path))
+    for _look in range(3):
+        r._next_check = 0.0
+        r._recheck()
+    warns = [d for k, d in _drain(posted) if k == "warn"]
+    assert len(warns) == 1 and warns[0]["front"] and not r._ready
+
+
+def test_obs_that_stops_recording_mid_round_is_noticed_at_once(obs, tmp_path):
+    r, posted = _recorder(obs, str(tmp_path), pre=False, tail_s=0)
+    r._begin({"t": 1.0, "label": "A"})
+    assert r._free_t > 0                                    # not looked at in the moment OBS is still starting
+    _drain(posted)
+    obs.recording = None
+    for _look in range(2):
+        r._free_t = 0.0
+        r._watchdog()
+    warns = [d for k, d in _drain(posted) if k == "warn"]
+    assert len(warns) == 1 and "nimmt nicht mehr auf" in warns[0]["text"] and "front" not in warns[0]
+    r._command("stop", {})
+    assert r.failed[1] == 1 and [k for k, _d in _drain(posted)].count("lost") == 1
+
+
+def test_rounds_without_obs_are_counted_but_the_window_comes_once(tmp_path):
+    import queue
+    posted = queue.Queue()
+    r = obsrec.Recorder(lambda kind, **d: posted.put((kind, d)))
+    r.cfg = obsrec.Config(on=True, folder=str(tmp_path))
+
+    def away():
+        raise obsrec.ObsError("OBS nicht erreichbar")
+    r._client = away
+    quiet = []
+    for n in range(2):
+        r._command("start", {"t": float(n + 1), "label": "A"})
+        r._command("stop", {})
+        quiet += [d["quiet"] for k, d in _drain(posted) if k == "lost"]
+    assert quiet == [False, True] and r.failed[1] == 2
+
+
+def test_the_overview_says_that_the_last_round_is_missing():
+    from types import SimpleNamespace
+    from fogscout import overview
+    gb = 1024 ** 3
+    space = obsrec.Space(free=900 * gb, total=1000 * gb, count=2, folder="D:\\DBD", t=1.0)
+    rec = SimpleNamespace(recording=False, space=space, failed=(1.0, 3, "x"), obs_ready=True)
+    app = SimpleNamespace(settings={"rec_on": True, "rec_folder": "D:\\DBD"}, recorder=rec)
+    assert overview.switch_state(app, "rec", True) == ("err", "3 Runden fehlen")
+    rec.failed = (1.0, 1, "x")
+    assert overview.switch_state(app, "rec", True) == ("err", "letzte Runde fehlt")
+    rec.failed = (1.0, 3, "x")
+    assert "3 nicht aufgenommen" in overview.recordings(app).sub
+    rec.failed = None
+    assert overview.switch_state(app, "rec", True) == ("ok", "bereit")
+    assert "nicht aufgenommen" not in overview.recordings(app).sub
+    rec.space = obsrec.Space(t=1.0, broken=True)
+    assert overview.switch_state(app, "rec", True) == ("err", "Platte nicht lesbar")
+    assert overview.recordings(app).sub == "Platte nicht lesbar"
 
 
 def test_quitting_mid_round_indexes_both_files_and_joins_nothing(tmp_path, monkeypatch):

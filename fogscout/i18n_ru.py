@@ -3088,16 +3088,12 @@ T = {
         'Папка: {folder}',
     'Ordner/Laufwerk nicht gefunden':
         'папка/диск не найдены',
-    'Aufnahme-Laufwerk nicht angeschlossen – Runde wird nicht aufgenommen':
-        'Диск для записей не подключён — раунд не записывается',
     'Aufnahme-Laufwerk fast voll – Runde wird nicht aufgenommen':
         'Диск для записей почти заполнен — раунд не записывается',
     'OBS nimmt schon auf (von Hand?) – nichts gestartet':
         'OBS уже записывает (вручную?) — ничего не запущено',
     'Nimmt die Runde auf':
         'Запись раунда',
-    'OBS hat keinen Dateinamen genannt – Aufnahme nicht zugeordnet':
-        'OBS не сообщил имя файла — запись не привязана',
     "Aufnahme liegt in OBS' eigenem Ordner: {path}":
         'Запись в собственной папке OBS: {path}',
     'Gespeichert: {file}':
@@ -7029,4 +7025,34 @@ T = {
         'Прочитанный текст слишком длинный.',
     'Diese Map hat schon {n} eigene Zuordnungen.':
         'У этой карты уже {n} собственных привязок.',
+    'Das Aufnahme-Laufwerk lässt sich nicht lesen – Platte neu anstecken. Bis dahin werden die Runden nicht aufgenommen.':
+        'Диск для записей не читается – подключите его заново. До этого матчи не записываются.',
+    'Aufnahme-Laufwerk fast voll – die Runden werden nicht aufgenommen.':
+        'Диск для записей почти заполнен – матчи не записываются.',
+    '{n} Runden in Folge wurden nicht aufgenommen: {why}':
+        'Матчей подряд без записи: {n}. Причина: {why}',
+    'Die Runde wurde nicht aufgenommen: {why}':
+        'Матч не записан: {why}',
+    'Aufnahme-Laufwerk nicht lesbar':
+        'Диск для записей не читается',
+    'Aufnahme-Laufwerk fast voll':
+        'Диск для записей почти заполнен',
+    'OBS hat die Aufnahme nicht gestartet':
+        'OBS не начал запись',
+    'OBS hat die Aufnahme vor dem Rundenende beendet':
+        'OBS завершил запись до конца матча',
+    'OBS nimmt nicht mehr auf – von dieser Runde fehlt der Rest oder alles.':
+        'OBS больше не записывает – остаток этого матча или весь матч отсутствует.',
+    'Aufnahme-Laufwerk nicht lesbar – nichts gestartet':
+        'Диск для записей не читается – ничего не запущено',
+    'Runde nicht aufgenommen':
+        'Матч не записан',
+    'Platte nicht lesbar':
+        'Диск не читается',
+    '{n} Runden fehlen':
+        'нет матчей: {n}',
+    'letzte Runde fehlt':
+        'нет последнего матча',
+    '{n} nicht aufgenommen':
+        'не записано: {n}',
 }
