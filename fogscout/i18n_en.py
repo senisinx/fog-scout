@@ -5507,4 +5507,46 @@ EN = {
         'last round missing',
     '{n} nicht aufgenommen':
         '{n} not recorded',
+    'Du':
+        'You',
+    'Erster Treffer':
+        'First hit',
+    'Erster Down':
+        'First down',
+    'Erster Haken':
+        'First hook',
+    '{n} erkannt':
+        '{n} recognised',
+    'Chase-Uhr':
+        'Chase clock',
+    'Rundenbericht':
+        'Round report',
+    'Von dieser Runde sind nur die Punkte bekannt.':
+        'Only the points of this round are known.',
+    '‹ Ältere Runde':
+        '‹ Older round',
+    'Neuere Runde ›':
+        'Newer round ›',
+    'In dieser Auswahl ist keine Runde mit Verlauf.':
+        'No round in this selection has a timeline.',
+    'Klick auf die Zeitachse oder Doppelklick auf eine Zeile springt in die Aufnahme.':
+        'Click the timeline or double-click a row to jump into the recording.',
+    'Zeit':
+        'Time',
+    'Ereignis':
+        'Event',
+    'Wer':
+        'Who',
+    'Die Stelle ist in dieser Aufnahme nicht bekannt – sie öffnet ohne Sprung.':
+        'This moment is not known in the recording – it opens without a jump.',
+    'Die Ereignisse liest Fog Scout während der Runde aus der Survivor-Liste, die Punkte aus den Einblendungen oben rechts. Was dabei nicht erkannt wurde, fehlt hier; ohne laufende Aufnahme sind die Zeiten auf etwa 2 Sekunden genau. Farming-Runden und Runden vor Version 1.57.145 haben keinen Verlauf. Der rote Balken zeigt die Zeit am Haken, ein höherer Strich mehr Punkte.':
+        'Fog Scout reads the events from the survivor list during the round, and the points from the messages at the top right. What was not recognised is missing here; without a running recording the times are accurate to about 2 seconds. Farming rounds and rounds from before version 1.57.145 have no timeline. The red bar shows the time on the hook, a taller line more points.',
+    'Verlauf der Runde':
+        'Course of the round',
+    'Zeigt den Verlauf der Runde auf einer Zeitachse: Treffer, Downs, Haken, Rettungen und Punkte. Ein Klick springt in die Aufnahme.':
+        'Shows the round on a timeline: hits, downs, hooks, rescues and points. A click jumps into the recording.',
+    'Zeigt die nächstältere Runde der Auswahl, die einen Verlauf hat.':
+        'Shows the next older round of the selection that has a timeline.',
+    'Zeigt die nächstneuere Runde der Auswahl, die einen Verlauf hat.':
+        'Shows the next newer round of the selection that has a timeline.',
 }

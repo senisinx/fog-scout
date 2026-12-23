@@ -7055,4 +7055,46 @@ T = {
         '直前の試合なし',
     '{n} nicht aufgenommen':
         '{n} 件未録画',
+    'Du':
+        '自分',
+    'Erster Treffer':
+        '最初の被弾',
+    'Erster Down':
+        '最初のダウン',
+    'Erster Haken':
+        '最初のフック',
+    '{n} erkannt':
+        '{n} 回認識',
+    'Chase-Uhr':
+        'チェイスタイマー',
+    'Rundenbericht':
+        'ラウンドレポート',
+    'Von dieser Runde sind nur die Punkte bekannt.':
+        'このラウンドはポイントのみ記録されています。',
+    '‹ Ältere Runde':
+        '‹ 前のラウンド',
+    'Neuere Runde ›':
+        '次のラウンド ›',
+    'In dieser Auswahl ist keine Runde mit Verlauf.':
+        'この選択にはタイムラインのあるラウンドがありません。',
+    'Klick auf die Zeitachse oder Doppelklick auf eine Zeile springt in die Aufnahme.':
+        'タイムラインをクリックするか行をダブルクリックすると、録画のその場面に移動します。',
+    'Zeit':
+        '時間',
+    'Ereignis':
+        'イベント',
+    'Wer':
+        '誰',
+    'Die Stelle ist in dieser Aufnahme nicht bekannt – sie öffnet ohne Sprung.':
+        '録画内のこの場面は不明なため、移動せずに開きます。',
+    'Die Ereignisse liest Fog Scout während der Runde aus der Survivor-Liste, die Punkte aus den Einblendungen oben rechts. Was dabei nicht erkannt wurde, fehlt hier; ohne laufende Aufnahme sind die Zeiten auf etwa 2 Sekunden genau. Farming-Runden und Runden vor Version 1.57.145 haben keinen Verlauf. Der rote Balken zeigt die Zeit am Haken, ein höherer Strich mehr Punkte.':
+        'Fog Scout はラウンド中にサバイバー一覧からイベントを、右上の表示からポイントを読み取ります。認識できなかったものはここに表示されません。録画していない場合、時間の精度は約 2 秒です。ファーミングのラウンドとバージョン 1.57.145 より前のラウンドにはタイムラインがありません。赤い帯はフックに吊られていた時間、線が高いほどポイントが多いことを示します。',
+    'Verlauf der Runde':
+        'ラウンドの流れ',
+    'Zeigt den Verlauf der Runde auf einer Zeitachse: Treffer, Downs, Haken, Rettungen und Punkte. Ein Klick springt in die Aufnahme.':
+        'ラウンドをタイムラインで表示します：被弾、ダウン、フック、救助、ポイント。クリックすると録画のその場面に移動します。',
+    'Zeigt die nächstältere Runde der Auswahl, die einen Verlauf hat.':
+        '選択中の、タイムラインがある一つ前のラウンドを表示します。',
+    'Zeigt die nächstneuere Runde der Auswahl, die einen Verlauf hat.':
+        '選択中の、タイムラインがある一つ後のラウンドを表示します。',
 }

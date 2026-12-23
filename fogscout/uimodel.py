@@ -659,6 +659,17 @@ class Heatmap(Widget):
         self.dark = True
 
 
+class Course(Widget):
+    """1.57.176: the course of one round (roundreport.Course in ``data``), drawn by qt_views.CourseView; a click goes
+    to ``command(second)``."""
+
+    def __init__(self, master=None, command=None, **kw):
+        super().__init__(master, **kw)
+        self.data = None
+        self.dark = True
+        self.command = command
+
+
 class Tiles(Widget):
     """A row of key figure tiles (dashboard.Tile list in ``data``) – fewer columns in a narrow window."""
 

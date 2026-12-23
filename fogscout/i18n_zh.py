@@ -7055,4 +7055,46 @@ T = {
         '缺少上一局',
     '{n} nicht aufgenommen':
         '{n} 局未录制',
+    'Du':
+        '你',
+    'Erster Treffer':
+        '首次命中',
+    'Erster Down':
+        '首次倒地',
+    'Erster Haken':
+        '首次挂钩',
+    '{n} erkannt':
+        '识别到 {n} 次',
+    'Chase-Uhr':
+        '追逐计时',
+    'Rundenbericht':
+        '对局报告',
+    'Von dieser Runde sind nur die Punkte bekannt.':
+        '此对局只有分数记录。',
+    '‹ Ältere Runde':
+        '‹ 较早的对局',
+    'Neuere Runde ›':
+        '较新的对局 ›',
+    'In dieser Auswahl ist keine Runde mit Verlauf.':
+        '当前筛选中没有带时间线的对局。',
+    'Klick auf die Zeitachse oder Doppelklick auf eine Zeile springt in die Aufnahme.':
+        '点击时间线或双击某一行即可跳转到录像中的对应位置。',
+    'Zeit':
+        '时间',
+    'Ereignis':
+        '事件',
+    'Wer':
+        '谁',
+    'Die Stelle ist in dieser Aufnahme nicht bekannt – sie öffnet ohne Sprung.':
+        '录像中找不到这一时刻，将从头打开。',
+    'Die Ereignisse liest Fog Scout während der Runde aus der Survivor-Liste, die Punkte aus den Einblendungen oben rechts. Was dabei nicht erkannt wurde, fehlt hier; ohne laufende Aufnahme sind die Zeiten auf etwa 2 Sekunden genau. Farming-Runden und Runden vor Version 1.57.145 haben keinen Verlauf. Der rote Balken zeigt die Zeit am Haken, ein höherer Strich mehr Punkte.':
+        'Fog Scout 在对局中从幸存者列表读取事件，从右上角的提示读取分数。未识别到的内容不会显示；没有录像时，时间误差约为 2 秒。刷分对局以及 1.57.145 版本之前的对局没有时间线。红色条表示挂在钩上的时间，线条越高分数越多。',
+    'Verlauf der Runde':
+        '对局过程',
+    'Zeigt den Verlauf der Runde auf einer Zeitachse: Treffer, Downs, Haken, Rettungen und Punkte. Ein Klick springt in die Aufnahme.':
+        '在时间线上显示对局：命中、倒地、挂钩、救援和分数。点击即可跳转到录像中的对应位置。',
+    'Zeigt die nächstältere Runde der Auswahl, die einen Verlauf hat.':
+        '显示当前筛选中上一局带时间线的对局。',
+    'Zeigt die nächstneuere Runde der Auswahl, die einen Verlauf hat.':
+        '显示当前筛选中下一局带时间线的对局。',
 }

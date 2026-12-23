@@ -54,7 +54,7 @@ def _side(w) -> str:
 KINDS = ((ui.Treeview, "table"), (ui.Checkbutton, "check"), (ui.Button, "button"), (ui.Combobox, "combo"),
          (ui.Scale, "slider"), (ui.Entry, "entry"), (ui.Radiobutton, "radio"), (ui.Log, "log"),
          (ui.Chart, "chart"), (ui.Dashboard, "dashboard"), (ui.Tiles, "tiles"), (ui.Regions, "regions"),
-         (ui.Heatmap, "heatmap"),
+         (ui.Heatmap, "heatmap"), (ui.Course, "course"),
          (ui.Elements, "elements"), (ui.Anchors, "anchors"),          # 1.46: before Preview (subclasses)
          (ui.Preview, "preview"), (ui.Swatches, "swatches"), (ui.Host, "host"))
 
@@ -156,7 +156,7 @@ def ui_state(w) -> dict:
     if isinstance(w, ui.Tiles):
         st.update(data=w.data)
         return st
-    if isinstance(w, (ui.Dashboard, ui.Heatmap, ui.Regions)):
+    if isinstance(w, (ui.Dashboard, ui.Heatmap, ui.Course, ui.Regions)):
         st.update(data=w.data, dark=w.dark)
         return st
     chart = getattr(w, "_dbdms_chart", None)
@@ -267,7 +267,7 @@ def ui_act(w, value=None):
     elif isinstance(w, ui.Entry):
         if not w.instate(["disabled"]) and w.get() != str(value):
             w.replace(str(value))                 # 1.57.174: in one step – emptied first, a stored key was deleted
-    elif isinstance(w, (ui.Preview, ui.Swatches, ui.Dashboard, ui.Regions)):
+    elif isinstance(w, (ui.Preview, ui.Swatches, ui.Dashboard, ui.Course, ui.Regions)):
         if w.command is not None:
             w.command(value)
     elif isinstance(w, ui.Scale):

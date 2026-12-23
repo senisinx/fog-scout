@@ -16,6 +16,7 @@ from .catalog import shown
 from .qt_layouts import FlowRow, TileGrid
 from .i18n import _
 from .qt_common import _label, _card, _set, _tip
+from .textnorm import fmt_duration
 
 
 ELIDE_SLACK = 2                          # px: ElideButton keeps its whole text this close to its width
@@ -1079,6 +1080,154 @@ class HeatmapView(Heatmap):
             self._shown = (d, dark)
             self.set_data(d, dark)
         self.setVisible(bool(st.get("visible", True)) and d is not None and bool(d.rows))
+
+
+class CourseView(QWidget):
+    """The course of one round (1.57.176, roundreport.Course): a lane per survivor with its events, below them a lane
+    per score category, over the round's minutes. Every kind has a shape of its own (the editor's timeline signs), not
+    only a colour. Hover names what is there; a click posts its second (the page jumps into the recording)."""
+    LANE, SMALL, FOOT, GAP, R = 28, 18, 22, 8, 5
+    SIGNS = (("hit", "warn"), ("down", "err"), ("hook", "err"), ("unhook", "ok"), ("gone", "dim"), ("chase", "info"))
+
+    def __init__(self, key="", post=None):
+        super().__init__()
+        self._key, self._post = key, post
+        self._shown, self._d, self._dark, self._hits, self._x = None, None, True, [], (0.0, 1.0)
+        self.setMouseTracking(True)
+        self.setCursor(Qt.PointingHandCursor)
+
+    def show_state(self, st):
+        d, dark = st.get("data"), bool(st.get("dark", True))
+        if self._shown is None or self._shown[0] is not d or self._shown[1] != dark:
+            self._shown, self._d, self._dark = (d, dark), d, dark
+            self.setMinimumHeight(self._height())
+            self.setAccessibleName(_("Verlauf der Runde"))
+            self.update()
+        self.setVisible(bool(st.get("visible", True)) and d is not None)
+
+    def _height(self):
+        d = self._d
+        if d is None:
+            return 0
+        return (len(d.rows) * self.LANE + (self.GAP if d.rows and d.points else 0) + len(d.points) * self.SMALL
+                + self.FOOT + self.LANE)                                         # the last line: the legend
+
+    def _sign(self, p, kind, x, y, colour):
+        """■ hook · ○ off the hook · ● down · ◆ hit · ✕ dead/escaped · │ chase end."""
+        from PySide6.QtCore import QPointF, QRectF
+        from PySide6.QtGui import QPen, QPolygonF
+        r = self.R
+        p.setPen(Qt.NoPen)
+        p.setBrush(colour)
+        if kind == "hook":
+            p.drawRect(QRectF(x - r + 0.5, y - r + 0.5, 2 * r - 1, 2 * r - 1))
+        elif kind == "down":
+            p.drawEllipse(QPointF(x, y), r, r)
+        elif kind == "hit":
+            p.drawPolygon(QPolygonF([QPointF(x, y - r - 1), QPointF(x + r, y), QPointF(x, y + r + 1), QPointF(x - r, y)]))
+        else:
+            p.setBrush(Qt.NoBrush)
+            p.setPen(QPen(colour, 2))
+            if kind == "unhook":
+                p.drawEllipse(QPointF(x, y), r - 1, r - 1)
+            elif kind == "gone":
+                p.drawLine(QPointF(x - r + 1, y - r + 1), QPointF(x + r - 1, y + r - 1))
+                p.drawLine(QPointF(x - r + 1, y + r - 1), QPointF(x + r - 1, y - r + 1))
+            else:
+                p.drawLine(QPointF(x, y - r - 1), QPointF(x, y + r + 1))
+
+    def paintEvent(self, _e):
+        from PySide6.QtCore import QPointF, QRectF
+        from PySide6.QtGui import QPainter
+        from . import roundreport
+        self._hits = []
+        d = self._d
+        if d is None:
+            return
+        c = qt_theme.colours(self._dark)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        fm = p.fontMetrics()
+        names = [n for n, *_r in d.rows] + [n for n, _p in d.points]
+        left = min(self.width() / 3, max((fm.horizontalAdvance(n) for n in names), default=0) + 14)
+        right = max(left + 1.0, self.width() - 2 * self.R - 4)
+        self._x = (left, (right - left) / d.seconds)
+        at = lambda t: left + min(t, d.seconds) * self._x[1]                     # noqa: E731
+        bottom = self._height() - self.FOOT - self.LANE
+        # minutes: as many labels as fit
+        step = next((s for s in (60, 120, 300, 600, 1200) if s * self._x[1] >= 46), 3600)
+        for k in range(int(d.seconds // step) + 1):
+            x = at(k * step)
+            p.setPen(QColor(c["hover"]))
+            p.drawLine(QPointF(x, 0), QPointF(x, bottom))
+            p.setPen(QColor(c["dim"]))
+            p.drawText(QRectF(x - 30, bottom + 2, 60, self.FOOT - 4), Qt.AlignCenter, fmt_duration(k * step))
+        y = 0.0
+        colours = {k: QColor(c[name]) for k, name in self.SIGNS}
+        for name, events, hung in d.rows:
+            mid = y + self.LANE / 2
+            p.setPen(QColor(c["fg"]))
+            p.drawText(QRectF(0, y, left - 10, self.LANE), Qt.AlignLeft | Qt.AlignVCenter,
+                       fm.elidedText(name, Qt.ElideRight, int(left - 10)))
+            p.setPen(QColor(c["hover"]))
+            p.drawLine(QPointF(left, mid), QPointF(right, mid))
+            tint = QColor(c["err"])
+            tint.setAlpha(70)
+            p.setPen(Qt.NoPen)
+            p.setBrush(tint)
+            for a, b in hung:
+                p.drawRoundedRect(QRectF(at(a), mid - 4, max(2.0, at(b) - at(a)), 8), 3, 3)
+            for t, kind in events:
+                self._sign(p, kind, at(t), mid, colours[kind])
+                self._hits.append((at(t), y, self.LANE, t,
+                                   f"{fmt_duration(t)} · {name} · {_(roundreport.KIND_NAMES[kind])}"))
+            y += self.LANE
+        if d.rows and d.points:
+            y += self.GAP
+        for name, points in d.points:
+            p.setPen(QColor(c["dim"]))
+            p.drawText(QRectF(0, y, left - 10, self.SMALL), Qt.AlignLeft | Qt.AlignVCenter,
+                       fm.elidedText(name, Qt.ElideRight, int(left - 10)))
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(c["accent"]))
+            for t, n, word in points:
+                h = 4 + (self.SMALL - 8) * min(1.0, n / 1000)                    # taller = more points
+                p.drawRect(QRectF(at(t) - 1, y + self.SMALL - 3 - h, 2, h))
+                self._hits.append((at(t), y, self.SMALL, t, f"{fmt_duration(t)} · {name} +{n}"
+                                   + (f" · {word}" if word else "")))
+            y += self.SMALL
+        x, y = left, bottom + self.FOOT + self.LANE / 2
+        for kind, _c in self.SIGNS if d.rows else ():
+            if kind == "chase" and not any(k == "chase" for _n, ev, _h in d.rows for _t, k in ev):
+                continue
+            word = _(roundreport.KIND_NAMES[kind])
+            self._sign(p, kind, x + self.R, y, colours[kind])
+            p.setPen(QColor(c["dim"]))
+            p.drawText(QPointF(x + 2 * self.R + 6, y + fm.ascent() / 2 - 1), word)
+            x += 2 * self.R + 6 + fm.horizontalAdvance(word) + 16
+        p.end()
+
+    def _hit(self, pos):
+        near = [h for h in self._hits if h[1] <= pos.y() < h[1] + h[2] and abs(h[0] - pos.x()) <= self.R + 3]
+        return min(near, key=lambda h: abs(h[0] - pos.x()), default=None)
+
+    def mouseMoveEvent(self, e):
+        from PySide6.QtWidgets import QToolTip
+        hit = self._hit(e.position())
+        if hit:
+            QToolTip.showText(e.globalPosition().toPoint(), hit[4], self)
+        else:
+            QToolTip.hideText()
+
+    def mouseReleaseEvent(self, e):
+        """On a sign: its second; elsewhere on the lanes: the second below the pointer."""
+        d = self._d
+        if d is None or self._post is None or e.button() != Qt.LeftButton or not self.rect().contains(e.position().toPoint()):
+            return
+        hit = self._hit(e.position())
+        t = hit[3] if hit else (e.position().x() - self._x[0]) / self._x[1]
+        if hit or (0 <= t <= d.seconds and e.position().y() < self._height() - self.LANE):
+            self._post("act", (self._key, float(t)))
 
 
 class SwatchView(QWidget):

@@ -1513,7 +1513,7 @@ def test_the_statistics_tabs_keep_their_meaning_when_moved(app_root):
                                 if "Rekorde" in [s[1].tabText(i) for i in range(s[1].count())])
         names = [tw.tabText(i) for i in range(tw.count())]
         assert tw.tabBar().isMovable() and names == ["Übersicht", "Letzte Runden", "Rekorde", "Verlauf", "Sitzungen",
-                                                     "Form"]
+                                                     "Form", "Rundenbericht"]
         assert page._tab_ids(tw, ids) == [str(i) for i in range(tw.count())]
         tw.tabBar().moveTab(0, 2)                                   # "Übersicht" behind "Rekorde"
         ev = []
@@ -1564,11 +1564,12 @@ def test_the_statistics_tabs_are_short_and_the_last_rounds_come_second(app_root)
         assert groups == ["Runden", "Bloodpoints & Farming", "Gegner & Builds", "Maps, Server & PC"]
         parts = {g: [nb.tab(t, "text") for t in nb.tabs()] for g, nb in zip(groups, app._stats_groups.values())}
         # new sub-tabs go last in their group – the saved order of moved tabs counts by position
-        assert parts["Runden"] == ["Übersicht", "Letzte Runden", "Rekorde", "Verlauf", "Sitzungen", "Form"]
+        assert parts["Runden"] == ["Übersicht", "Letzte Runden", "Rekorde", "Verlauf", "Sitzungen", "Form",
+                                   "Rundenbericht"]
         assert parts["Bloodpoints & Farming"] == ["Bloodpoints", "Farming", "Prestige"]   # 1.38.51: last
         assert parts["Gegner & Builds"] == ["Killer", "Gegner", "Builds", "Überleben"]   # 1.38.51: Prestige to BP
         assert parts["Maps, Server & PC"] == ["Maps", "Regionen", "Wartezeit", "System"]
-        assert sum(len(v) for v in parts.values()) == 17 and app._stats_current_title() == "Übersicht"
+        assert sum(len(v) for v in parts.values()) == 18 and app._stats_current_title() == "Übersicht"
         app._stats_render()
         app._stats_select("Letzte Runden")
         app._stats_render_tab()
@@ -1730,7 +1731,7 @@ def test_a_saved_tab_order_survives_a_new_tab(app_root):
                                 if "Rekorde" in [s[1].tabText(i) for i in range(s[1].count())])
         old = ["1", "0", "2", "99"]                                          # three known ids and a vanished one
         page.apply_tab_order({tabs_id: old})
-        assert page._tab_ids(tw, ids) == ["1", "0", "2", "3", "4", "5"]      # the new tabs at the end (4, 5: Form)
+        assert page._tab_ids(tw, ids) == ["1", "0", "2", "3", "4", "5", "6"]   # the new tabs at the end (6: 1.57.176)
         assert tw.tabBar().property("dense") is not True                     # 1.8.76: no row has eleven tabs now
     finally:
         app.quit()
@@ -1861,7 +1862,7 @@ def test_right_click_menus_of_recordings_last_rounds_and_the_overlay_preview(app
         ui_act(app.stats_last, ("menu", (1, 2)))
         items, _pos = shown[-1]
         # 1.38.46: one round marked – its recording first (greyed out here: t2 has none of its own)
-        assert [i[0] for i in items if i] == ["rec_show", "rec_play", "rec_clip", "killer", "survivor", "custom",
+        assert [i[0] for i in items if i] == ["rec_show", "rec_play", "rec_clip", "report", "killer", "survivor", "custom",
                                               "farming", "won", "lost", "site", "delete"]          # 1.57.131
         assert not any(i[2] for i in items if i and i[0].startswith("rec_"))
         app._menu_act("killer")

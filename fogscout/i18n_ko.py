@@ -7055,4 +7055,46 @@ T = {
         '마지막 게임 없음',
     '{n} nicht aufgenommen':
         '{n}개 녹화 안 됨',
+    'Du':
+        '나',
+    'Erster Treffer':
+        '첫 피격',
+    'Erster Down':
+        '첫 쓰러짐',
+    'Erster Haken':
+        '첫 갈고리',
+    '{n} erkannt':
+        '{n}회 인식',
+    'Chase-Uhr':
+        '추격 타이머',
+    'Rundenbericht':
+        '라운드 보고서',
+    'Von dieser Runde sind nur die Punkte bekannt.':
+        '이 라운드는 점수만 기록되어 있습니다.',
+    '‹ Ältere Runde':
+        '‹ 이전 라운드',
+    'Neuere Runde ›':
+        '다음 라운드 ›',
+    'In dieser Auswahl ist keine Runde mit Verlauf.':
+        '이 선택에는 타임라인이 있는 라운드가 없습니다.',
+    'Klick auf die Zeitachse oder Doppelklick auf eine Zeile springt in die Aufnahme.':
+        '타임라인을 클릭하거나 행을 두 번 클릭하면 녹화의 해당 장면으로 이동합니다.',
+    'Zeit':
+        '시간',
+    'Ereignis':
+        '이벤트',
+    'Wer':
+        '누구',
+    'Die Stelle ist in dieser Aufnahme nicht bekannt – sie öffnet ohne Sprung.':
+        '녹화에서 이 순간을 찾을 수 없어 이동 없이 엽니다.',
+    'Die Ereignisse liest Fog Scout während der Runde aus der Survivor-Liste, die Punkte aus den Einblendungen oben rechts. Was dabei nicht erkannt wurde, fehlt hier; ohne laufende Aufnahme sind die Zeiten auf etwa 2 Sekunden genau. Farming-Runden und Runden vor Version 1.57.145 haben keinen Verlauf. Der rote Balken zeigt die Zeit am Haken, ein höherer Strich mehr Punkte.':
+        'Fog Scout는 라운드 중에 생존자 목록에서 이벤트를, 오른쪽 위 메시지에서 점수를 읽습니다. 인식하지 못한 것은 여기에 없으며, 녹화 중이 아니면 시간은 약 2초 정도의 오차가 있습니다. 파밍 라운드와 1.57.145 이전 버전의 라운드에는 타임라인이 없습니다. 빨간 막대는 갈고리에 걸린 시간, 선이 높을수록 점수가 많음을 뜻합니다.',
+    'Verlauf der Runde':
+        '라운드 진행',
+    'Zeigt den Verlauf der Runde auf einer Zeitachse: Treffer, Downs, Haken, Rettungen und Punkte. Ein Klick springt in die Aufnahme.':
+        '라운드를 타임라인으로 보여 줍니다: 피격, 쓰러짐, 갈고리, 구출, 점수. 클릭하면 녹화의 해당 장면으로 이동합니다.',
+    'Zeigt die nächstältere Runde der Auswahl, die einen Verlauf hat.':
+        '선택한 라운드 중 타임라인이 있는 이전 라운드를 표시합니다.',
+    'Zeigt die nächstneuere Runde der Auswahl, die einen Verlauf hat.':
+        '선택한 라운드 중 타임라인이 있는 다음 라운드를 표시합니다.',
 }
