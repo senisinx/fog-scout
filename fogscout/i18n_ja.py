@@ -7133,4 +7133,14 @@ T = {
         '動画に表示：',
     'Aus: Das Element ist nur im Spiel zu sehen, nicht in der Aufnahme. Gilt sofort, auch während einer Aufnahme. Infos, die in der Karte stehen, gehören zur Karte.':
         'オフ：この要素はゲーム中だけに表示され、録画には入りません。録画中でもすぐに反映されます。マップ内に描かれた情報はマップに含まれます。',
+    'In dieser Auswahl ist keine Killer-Runde mit Verlauf.':
+        'この選択にはタイムラインのあるキラーのラウンドがありません。',
+    'Deine letzten {n} Runden (davor): {times}':
+        '直近 {n} ラウンド（それ以前）：{times}',
+    'Median, {n} Runden · meist {low}–{high}':
+        '中央値、{n} ラウンド · 多くは {low}–{high}',
+    'Killer und Maps mit weniger als {n} Runden stehen nicht in den Tabellen.':
+        '{n} ラウンド未満のキラーとマップは表に含まれません。',
+    'Zeit ab dem Map-Banner, nur normale Killer-Runden mit Verlauf (seit Version 1.57.145). Median heisst: Die Hälfte der Runden war schneller, die andere langsamer – einzelne sehr lange Runden verzerren ihn nicht. Hat Fog Scout in einer Runde etwas übersehen (ein Haken ohne Down davor), zählt die fragliche Zeit nicht mit.':
+        'マップバナーからの時間です。タイムラインのある通常のキラーラウンドのみが対象です（バージョン 1.57.145 以降）。中央値とは、半分のラウンドがそれより速く、残り半分が遅かったという意味で、極端に長いラウンドの影響を受けません。Fog Scout がラウンド中に何かを見落とした場合（ダウンなしのフックなど）、疑わしい時間は数えません。',
 }

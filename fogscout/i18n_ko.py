@@ -7133,4 +7133,14 @@ T = {
         '영상에 표시:',
     'Aus: Das Element ist nur im Spiel zu sehen, nicht in der Aufnahme. Gilt sofort, auch während einer Aufnahme. Infos, die in der Karte stehen, gehören zur Karte.':
         '끔: 이 요소는 게임에서만 보이고 녹화에는 나오지 않습니다. 녹화 중에도 바로 적용됩니다. 지도 안에 그려진 정보는 지도에 포함됩니다.',
+    'In dieser Auswahl ist keine Killer-Runde mit Verlauf.':
+        '이 선택에는 타임라인이 있는 살인마 라운드가 없습니다.',
+    'Deine letzten {n} Runden (davor): {times}':
+        '최근 {n}라운드(이전): {times}',
+    'Median, {n} Runden · meist {low}–{high}':
+        '중앙값, {n}라운드 · 대부분 {low}–{high}',
+    'Killer und Maps mit weniger als {n} Runden stehen nicht in den Tabellen.':
+        '{n}라운드 미만인 살인마와 지도는 표에 없습니다.',
+    'Zeit ab dem Map-Banner, nur normale Killer-Runden mit Verlauf (seit Version 1.57.145). Median heisst: Die Hälfte der Runden war schneller, die andere langsamer – einzelne sehr lange Runden verzerren ihn nicht. Hat Fog Scout in einer Runde etwas übersehen (ein Haken ohne Down davor), zählt die fragliche Zeit nicht mit.':
+        '지도 배너부터의 시간이며, 타임라인이 있는 일반 살인마 라운드만 포함합니다(버전 1.57.145부터). 중앙값은 라운드의 절반이 더 빨랐고 나머지 절반이 더 느렸다는 뜻으로, 유난히 긴 라운드에 왜곡되지 않습니다. Fog Scout가 라운드에서 무언가를 놓쳤다면(쓰러짐 없이 갈고리) 의심스러운 시간은 세지 않습니다.',
 }

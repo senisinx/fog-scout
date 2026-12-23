@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Ritmo da killer 1.57.179** – Le statistiche hanno la nuova parte «Ritmo»: quanto ti serve da killer per il primo colpo, il primo atterramento e il primo uncino – in totale, per killer e per mappa.
 - **Scegli l'overlay nel video 1.57.178** – Sotto «Overlay nella registrazione» ora scegli per ogni elemento se compare anche nel video – ad esempio la mappa solo nel gioco e il timer in entrambi. Per la prima volta si possono registrare anche i loadout.
 - **Ricerca di scene 1.57.177** – Le registrazioni hanno una nuova scheda «Scene»: trova ad esempio tutte le registrazioni con la Nurse con almeno due atterramenti entro 20 secondi – un doppio clic apre la registrazione pochi secondi prima della scena.
 - **Resoconto del round 1.57.176** – Le statistiche hanno una nuova parte «Resoconto del round»: colpi, atterramenti, uncini, salvataggi e punti di un round su una linea del tempo, per ogni survivor – un clic salta nella registrazione, pochi secondi prima dell'evento.

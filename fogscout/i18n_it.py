@@ -7133,4 +7133,14 @@ T = {
         'Mostra nel video:',
     'Aus: Das Element ist nur im Spiel zu sehen, nicht in der Aufnahme. Gilt sofort, auch während einer Aufnahme. Infos, die in der Karte stehen, gehören zur Karte.':
         "Disattivato: l'elemento si vede solo nel gioco, non nella registrazione. Vale subito, anche durante una registrazione. Le informazioni disegnate nella mappa fanno parte della mappa.",
+    'In dieser Auswahl ist keine Killer-Runde mit Verlauf.':
+        'Nessun round da killer di questa selezione ha una cronologia.',
+    'Deine letzten {n} Runden (davor): {times}':
+        'I tuoi ultimi {n} round (prima): {times}',
+    'Median, {n} Runden · meist {low}–{high}':
+        'Mediana, {n} round · di solito {low}–{high}',
+    'Killer und Maps mit weniger als {n} Runden stehen nicht in den Tabellen.':
+        'I killer e le mappe con meno di {n} round non sono nelle tabelle.',
+    'Zeit ab dem Map-Banner, nur normale Killer-Runden mit Verlauf (seit Version 1.57.145). Median heisst: Die Hälfte der Runden war schneller, die andere langsamer – einzelne sehr lange Runden verzerren ihn nicht. Hat Fog Scout in einer Runde etwas übersehen (ein Haken ohne Down davor), zählt die fragliche Zeit nicht mit.':
+        "Tempo dal banner della mappa, solo round normali da killer con cronologia (dalla versione 1.57.145). Mediana significa: metà dei round è stata più veloce, l'altra metà più lenta – singoli round molto lunghi non la falsano. Se Fog Scout ha perso qualcosa in un round (un uncino senza un atterramento prima), il tempo dubbio non viene contato.",
 }
