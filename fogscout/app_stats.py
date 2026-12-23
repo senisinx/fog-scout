@@ -1643,16 +1643,17 @@ class StatsTab:
         titles = (("hit", _("Erster Treffer")), ("down", _("Erster Down")), ("hook", _("Erster Haken")))
         text = "" if n else _("In dieser Auswahl ist keine Killer-Runde mit Verlauf.")
         # only with one killer: over several the comparison would mostly tell which of them were played lately
-        both = pace.recent(rounds) if len({self._killer_of(r.killer) for r in rounds}) == 1 else None
+        both = pace.recent(rounds) if len({self._killer_of(r.killer) for r, _first in rounds}) == 1 else None
         if both:
             text = _("Deine letzten {n} Runden (davor): {times}", n=pace.RECENT, times=" · ".join(
                 f"{title} {fmt_duration(both[0][k].median)} ({fmt_duration(both[1][k].median)})"
                 for k, title in titles if both[0][k] and both[1][k]))
         self.stats_pace_var.set(text)
+        every = pace.paces(rounds)
         self.stats_pace_tiles.data = [
             Tile(title, fmt_duration(p.median), _("Median, {n} Runden · meist {low}–{high}", n=p.n,
                                                   low=fmt_duration(p.low), high=fmt_duration(p.high)))
-            for k, title in titles for p in (pace.paces(rounds)[k],) if p]
+            for k, title in titles for p in (every[k],) if p]
         few = 0
         for t, key, label in ((self.stats_pace_killers, lambda r: r.killer and self._killer_of(r.killer), killer_label),
                               (self.stats_pace_maps, lambda r: r.map, shown)):

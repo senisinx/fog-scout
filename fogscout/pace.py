@@ -27,9 +27,9 @@ class Pace:
 def firsts(r) -> dict:
     """{"hit"/"down"/"hook": second} of one round – only what is known."""
     first = {}
-    for t, kind, _row in sorted(r.events or (), key=lambda e: e[0]):
-        if kind in KINDS:
-            first.setdefault(kind, float(t))
+    for t, kind, _row in r.events or ():
+        if kind in KINDS and t < first.get(kind, float("inf")):
+            first[kind] = float(t)
     out = {}
     if "hook" in first:
         out["hook"] = first["hook"]
@@ -43,16 +43,17 @@ def firsts(r) -> dict:
 
 
 def killer_rounds(rounds) -> list:
-    """The normal killer rounds with a course, oldest first."""
-    return sorted((r for r in rounds if r.role == "killer" and normal(r) and firsts(r)), key=lambda r: r.t)
+    """[(round, its firsts)] of the normal killer rounds with a course, oldest first – what all below take, so a
+    round's events are gone through once per drawing."""
+    found = [(r, firsts(r)) for r in rounds if r.role == "killer" and r.events and normal(r)]
+    return sorted((x for x in found if x[1]), key=lambda x: x[0].t)
 
 
 def paces(rounds, at_least: int = 1) -> dict:
-    """{"hit"/"down"/"hook": Pace or None} over ``rounds``."""
-    known = [firsts(r) for r in rounds]
+    """{"hit"/"down"/"hook": Pace or None} over ``rounds`` (killer_rounds)."""
     out = {}
     for kind in KINDS:
-        v = sorted(f[kind] for f in known if kind in f)
+        v = sorted(f[kind] for _r, f in rounds if kind in f)
         if len(v) < max(1, at_least):
             out[kind] = None
             continue
@@ -64,10 +65,10 @@ def paces(rounds, at_least: int = 1) -> dict:
 def groups(rounds, key) -> tuple:
     """([(name, rounds, paces)] of the groups with MIN_ROUNDS, most rounds first; how many groups have fewer)."""
     by = {}
-    for r in rounds:
-        name = key(r)
+    for x in rounds:
+        name = key(x[0])
         if name:
-            by.setdefault(name, []).append(r)
+            by.setdefault(name, []).append(x)
     rows = [(name, len(rs), paces(rs, MIN_ROUNDS)) for name, rs in by.items() if len(rs) >= MIN_ROUNDS]
     return sorted(rows, key=lambda x: (-x[1], str(x[0]))), len(by) - len(rows)
 

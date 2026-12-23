@@ -25,21 +25,21 @@ def test_a_time_counts_only_when_nothing_before_it_was_missed():
 def test_only_normal_killer_rounds_with_a_course_count_oldest_first():
     keep = [_round(9, 10), _round(3, 10)]
     other = [_round(4), _round(5, 10, role="survivor"), _round(6, 10, farming=True), _round(7, 10, custom=True)]
-    assert [r.t for r in pace.killer_rounds(keep + other)] == [3, 9]
+    assert [r.t for r, _f in pace.killer_rounds(keep + other)] == [3, 9]
 
 
 def test_the_median_is_not_moved_by_one_long_round_and_small_groups_are_left_out():
-    rounds = [_round(i, h, h + 10, h + 20) for i, h in enumerate((20, 30, 40, 50, 400))]
+    rounds = pace.killer_rounds([_round(i, h, h + 10, h + 20) for i, h in enumerate((20, 30, 40, 50, 400))])
     p = pace.paces(rounds)["hit"]
     assert (p.n, p.median, p.low, p.high) == (5, 40, 30, 50)
     assert pace.paces([]) == dict.fromkeys(pace.KINDS) and pace.paces(rounds[:1])["hook"].low == 40
-    rounds += [_round(10, 5, killer="The Hag"), _round(11, 5, killer="")]
+    rounds += pace.killer_rounds([_round(10, 5, killer="The Hag"), _round(11, 5, killer="")])
     rows, few = pace.groups(rounds, lambda r: r.killer)
     assert [(name, n) for name, n, _p in rows] == [("The Nurse", 5)] and few == 1
 
 
 def test_the_last_ten_are_compared_once_ten_lie_before_them():
-    rounds = [_round(i, 60 if i < 10 else 30) for i in range(20)]
+    rounds = pace.killer_rounds([_round(i, 60 if i < 10 else 30) for i in range(20)])
     assert pace.recent(rounds[1:]) is None
     now, before = pace.recent(rounds)
     assert (now["hit"].median, before["hit"].median, now["hook"]) == (30, 60, None)
