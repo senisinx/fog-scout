@@ -910,7 +910,8 @@ def test_farming_rounds_have_a_tab_of_their_own_whatever_the_role_filter(app_roo
         app._stats_select(str(app.stats_last.master.master))
         app._stats_render()
         assert list(app.stats_last.get_children()) == [repr(t3), repr(t2), repr(t1)]   # 1.11.5: all of them
-        assert len(app._farming_vars) == 3 and not any(v.get() for v in app._farming_vars)   # stats, recordings, clips
+        assert len(app._farming_vars) == 4      # statistics, recordings, clips, scenes (1.57.177)
+        assert not any(v.get() for v in app._farming_vars)
         app._farming_vars[0].set(True)
         app._farming_switch(app._farming_vars[0])
         assert app.settings.get("hide_farming") is True and all(v.get() for v in app._farming_vars)
@@ -2548,11 +2549,11 @@ def test_one_box_hides_farming_rounds_in_statistics_recordings_and_clips(app_roo
         assert app.rec_role_var.get() == "Alle Rollen" and app._rec_filters()[2] is None
         app.rec_role_var.set("Killer")
         assert app._rec_filters()[2] == "killer" and app.clip_role_var.get() == "Alle Rollen"
-        stats_box, rec_box, clip_box = app._farming_vars
+        stats_box, rec_box, clip_box, scene_box = app._farming_vars
         assert not app._farming_hidden()
         rec_box.set(True)
         app._farming_switch(rec_box)
-        assert app._farming_hidden() and stats_box.get() and clip_box.get()
+        assert app._farming_hidden() and stats_box.get() and clip_box.get() and scene_box.get()
         app.settings.save()
         assert json.loads((app_root / "settings.json").read_text(encoding="utf-8"))["hide_farming"] is True
         clip_box.set(False)

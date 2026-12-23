@@ -865,7 +865,7 @@ def test_the_scene_search_lists_scenes_and_opens_the_recording_there(tmp_path):
         _pump_app(a, 0.4)
         assert len(rows()) == 5 and rows()[0][3] == "00:09"                      # the newest recording first
         assert a.scene_window_cb.instate(["disabled"])
-        a.scene_killer_var.set(next(lbl for k, lbl in a._scene_killers if k and "Nurse" in lbl))
+        a.scene_killer_var.set(next(lbl for k, lbl in a._scene_killers if k == "The Nurse"))
         a._scenes_look()
         _pump_app(a, 0.4)
         assert len(rows()) == 3
