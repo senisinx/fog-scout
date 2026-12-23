@@ -207,12 +207,15 @@ jobs:
           # 1.33.2: an update while Fog Scout is still closing (its mutex held) – the setup must wait, then finish
           Write-Output "== Update, während das Programm noch läuft"
           $mutex = [System.Threading.Mutex]::new($true, "Local\FogScout.SingleInstance")
-          $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/update=1", "/LOG=`"$log`"", "/DIR=`"$dir`"" -PassThru
+          $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/update=1", "/tray=1", "/LOG=`"$log`"", "/DIR=`"$dir`"" -PassThru
           Start-Sleep -Seconds 5
           if ($p.HasExited) { throw "Setup hat nicht auf das Programmende gewartet (Code $($p.ExitCode))" }
           $mutex.ReleaseMutex(); $mutex.Dispose()
           $p = Wait-Bounded $p "Update-Setup" 300 @("FogScout-Setup*") $log
           if ($p.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "Update-Setup: Code $($p.ExitCode)" }
+          # 1.57.181: updated from the notification area – started again through the autostart task (--tray), only that
+          if (-not (Select-String -Path $log -SimpleMatch '/run /tn "Fog Scout (Autostart)"' -Quiet)) { Get-Content $log -Tail 40; throw "Update-Setup: kein Neustart im Infobereich" }
+          if (Select-String -Path $log -SimpleMatch '/run /tn "Fog Scout"' -Quiet) { throw "Update-Setup: zweimal gestartet" }
           schtasks /end /tn "Fog Scout" 2>$null | Out-Null
           Get-Process FogScout -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep -Seconds 2

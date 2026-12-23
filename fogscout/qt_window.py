@@ -1405,9 +1405,10 @@ class MainWindow(QMainWindow):
         self._file_dialog = dlg                       # keep it alive while it is open
 
     def show_question(self, q, activate: bool = True):
-        """q = (title, text, ask[, ok_text, danger, cancel_text]) or None; ask False = only a note with OK. 1.8.44: shown in
-        MessageBox; it waits while this window is hidden or minimised (tray) and opens without the focus when
-        ``activate`` is False. 1.23: the verb on the OK button, and Cancel first when data goes."""
+        """q = (title, text, ask[, ok_text, danger, cancel_text, unasked]) or None; ask False = only a note with OK.
+        1.8.44: shown in MessageBox; it waits while this window is hidden or minimised (tray) and opens without the focus when
+        ``activate`` is False. 1.23: the verb on the OK button, and Cancel first when data goes. 1.57.181:
+        ``unasked`` (the program came up with it by itself): without the focus, Cancel first."""
         if q is None:
             if self._question is not None:
                 self._question = None
@@ -1416,9 +1417,10 @@ class MainWindow(QMainWindow):
         if q == self._question or not self.isVisible() or self.isMinimized():
             return
         self._question = q
-        self.message.ask(q[0], q[1], bool(q[2]), activate, ok_text=q[3] if len(q) > 3 else None,
+        unasked = bool(q[6]) if len(q) > 6 else False
+        self.message.ask(q[0], q[1], bool(q[2]), activate and not unasked, ok_text=q[3] if len(q) > 3 else None,
                          danger=bool(q[4]) if len(q) > 4 else False,
-                         cancel_text=q[5] if len(q) > 5 else None)
+                         cancel_text=q[5] if len(q) > 5 else None, unasked=unasked)
 
     def set_hidden_columns(self, hidden: dict):
         """1.3.6: the columns the user hid, per table ({column ids joined by "|": [hidden ids]}, setting

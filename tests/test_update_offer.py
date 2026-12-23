@@ -37,9 +37,12 @@ def _ready(app):
     app._release_ready("setup.exe", "9.9", 200, "ab")
 
 
-def test_the_pop_up_is_the_default_and_one_click_installs(offer):
+def test_the_pop_up_is_the_default_and_one_click_installs(offer, monkeypatch):
+    fronts = []
+    monkeypatch.setattr(offer.qt, "bring_to_front", lambda: fronts.append(1))
     _found(offer)
-    title, _text, retry, ok, _danger, cancel = offer._qt_question
+    title, _text, retry, ok, _danger, cancel, unasked = offer._qt_question
+    assert unasked and not fronts                               # 1.57.181: it takes nobody's focus
     assert (title, ok, cancel) == ("Update verfügbar", "Installieren", "Später") and retry and not offer.loads
     offer._qt_refresh(force=True)
     assert offer.qt.message.cancel.text() == "Später"
@@ -127,6 +130,32 @@ def test_in_the_notification_area_only_a_note_until_the_window_opens(offer, monk
     offer.qt.show()
     offer._update_due()
     assert offer._qt_question[0] == "Update verfügbar"
+
+
+def test_a_failed_look_after_the_start_is_tried_again_then_logged(offer, monkeypatch):
+    """1.57.181: started with Windows the network may not be there yet – one look only, nothing said, no update."""
+    waits, looks, logs = [], [], []
+    monkeypatch.setattr(offer, "check_update", lambda quiet=False: looks.append(quiet))
+    monkeypatch.setattr(offer.root, "after", lambda ms, fn=None, *a: (waits.append(ms), fn()))
+    monkeypatch.setattr(offer, "_log", lambda msg, kind="": logs.append(msg))
+    for _n in offer.RELEASE_RETRY_MS:
+        offer._update_checked("error", "kein Netz", False, None, True)
+    assert waits == list(offer.RELEASE_RETRY_MS) and looks == [True] * len(waits) and not logs
+    offer._update_checked("error", "kein Netz", False, None, True)
+    assert logs == ["kein Netz"] and len(looks) == len(waits)
+    offer._update_checked("error", "kein Netz", False, None, False)             # by a click: said at once, no retry
+    assert len(logs) == 2 and len(looks) == len(waits)
+
+
+@pytest.mark.parametrize("shown", [True, False])
+def test_the_setup_is_told_when_the_program_was_in_the_notification_area(offer, monkeypatch, shown):
+    from fogscout import restart
+    started = []
+    monkeypatch.setattr(app_settings, "IS_WIN", True)
+    monkeypatch.setattr(restart, "_shell_open", lambda path, args: started.append(args) or True)
+    offer.qt.setVisible(shown)
+    assert offer._release_start("setup.exe", None)
+    assert ("/tray=1" in started[0]) is not shown
 
 
 def test_the_choice_is_kept_and_never_comes_from_a_file(offer, tmp_path):

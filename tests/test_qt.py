@@ -3279,6 +3279,11 @@ def test_a_question_that_deletes_says_so_and_keeps_the_data_on_enter(qapp, keep)
     win.show_question(None)
     win.show_question(("Serverregionen anwenden", "…", True, "Anwenden", False))
     win.show_question(None)
+    win.show_question(("Update verfügbar", "…", True, "Installieren", False, "Später", True))      # 1.57.181: by itself
+    assert box.testAttribute(Qt.WA_ShowWithoutActivating) and box.focusWidget() is box.cancel
+    QTest.keyClick(box.ok, Qt.Key_Return)                   # Enter meant for something else installs nothing
+    assert posted.get_nowait() == ("answer", False)
+    win.show_question(None)
     win.show_question(("Hinweis", "Nur zur Info", False))        # a note: "OK", whatever came before
     assert box.ok.text() == "OK" and box.focusWidget() is box.ok
     win.allow_close = True

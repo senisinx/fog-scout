@@ -80,6 +80,8 @@ Filename: "{sys}\schtasks.exe"; Parameters: "/run /tn ""Fog Scout"""; Flags: run
 ; makes the shortcut for all users) - schtasks failed silently; the program is started as the signed-in user then
 Filename: "{app}\FogScout.exe"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent runasoriginaluser; Description: "{cm:LaunchProgram,Fog Scout}"; Check: NoTask
 ; 1.33: an update from the program (/update=1, relupdate.install_args) runs silently – start Fog Scout again
+; 1.57.181: with /tray=1 through the autostart task (--tray) – the window was closed before the update as well
+Filename: "{sys}\schtasks.exe"; Parameters: "/run /tn ""Fog Scout (Autostart)"""; Flags: runhidden nowait; Check: IsUpdateInTray
 Filename: "{sys}\schtasks.exe"; Parameters: "/run /tn ""Fog Scout"""; Flags: runhidden nowait; Check: IsUpdateWithTask
 Filename: "{app}\FogScout.exe"; WorkingDir: "{app}"; Flags: nowait runasoriginaluser; Check: IsUpdateNoTask
 
@@ -297,14 +299,24 @@ begin
   Result := not TaskExists;
 end;
 
+{ 1.57.181: Fog Scout was in the notification area and its autostart task (--tray) is there }
+function IsUpdateInTray: Boolean;
+var
+  Code: Integer;
+begin
+  Result := IsUpdate and (ExpandConstant('{param:tray|0}') = '1') and
+            Exec(ExpandConstant('{sys}\schtasks.exe'), '/query /tn "Fog Scout (Autostart)"', '', SW_HIDE,
+                 ewWaitUntilTerminated, Code) and (Code = 0);
+end;
+
 function IsUpdateWithTask: Boolean;
 begin
-  Result := IsUpdate and TaskExists;
+  Result := IsUpdate and TaskExists and (not IsUpdateInTray);
 end;
 
 function IsUpdateNoTask: Boolean;
 begin
-  Result := IsUpdate and (not TaskExists);
+  Result := IsUpdate and (not TaskExists) and (not IsUpdateInTray);
 end;
 
 { 1.33.2: wait for Fog Scout to end - an update from the program quits it right after starting this setup; by hand
@@ -363,7 +375,9 @@ var
 begin
   if IsUpdate and (not Installed) then
   begin
-    if TaskExists then
+    if IsUpdateInTray then
+      Exec(ExpandConstant('{sys}\schtasks.exe'), '/run /tn "Fog Scout (Autostart)"', '', SW_HIDE, ewNoWait, Code)
+    else if TaskExists then
       Exec(ExpandConstant('{sys}\schtasks.exe'), '/run /tn "Fog Scout"', '', SW_HIDE, ewNoWait, Code)
     else
       ExecAsOriginalUser(ExpandConstant('{app}\FogScout.exe'), '', ExpandConstant('{app}'), SW_SHOWNORMAL,

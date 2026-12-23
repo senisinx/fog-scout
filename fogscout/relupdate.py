@@ -320,11 +320,14 @@ def clean_update_folder(folder: str) -> int:
 LOG_FILE = "setup.log"
 
 
-def install_args(log: str | None = None) -> list[str]:
+def install_args(log: str | None = None, tray: bool = False) -> list[str]:
     """Setup parameters for an update: progress only, no questions, Fog Scout starts again afterwards (/update=1 →
     installer/fogscout.iss [Run]/DeinitializeSetup). 1.33.2: ``log`` = Inno Setup's own log (cache/update/setup.log)
-    – what went wrong is readable afterwards."""
+    – what went wrong is readable afterwards. 1.57.181: ``tray`` = Fog Scout starts again in the notification area
+    (through its autostart task, the one with --tray; without that task as usual)."""
     args = ["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/update=1"]
+    if tray:
+        args.append("/tray=1")
     if log:
         args.append(f'/LOG="{log}"')
     return args

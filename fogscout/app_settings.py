@@ -1736,12 +1736,19 @@ class SettingsTab:
             if quiet and release is not None:     # 1.57.180: found by the look after the start – pop-up or by itself
                 self._upd_new = release
                 self._update_due()
+        elif quiet and state == "error":          # 1.57.181: right after the logon the network may not be there yet
+            if self._upd_retry < len(self.RELEASE_RETRY_MS):
+                self.root.after(self.RELEASE_RETRY_MS[self._upd_retry], lambda: self.check_update(quiet=True))
+                self._upd_retry += 1
+            else:
+                self._log(msg.splitlines()[0] if msg else "", "System")
 
     # 1.57.180 (Saru: "falls es ein neues Update gibt … beim Öffnen automatisch installiert oder ein Pop-up"): what
     # the look after the start found waits here for a quiet moment. ``_upd_new`` = the release to offer or fetch,
     # ``_upd_agreed`` = (release, by itself?) while its setup downloads, ``_upd_setup`` = (path, sha256) once it is here
     _upd_new = _upd_agreed = _upd_setup = _upd_job = None
     _upd_held = _upd_told = False
+    _upd_retry = 0                                # looks after the start that failed so far
     UPDATE_WAIT_MS = 15000
 
     def _update_mode(self) -> str:
@@ -1833,7 +1840,8 @@ class SettingsTab:
         self._upd_new = None                      # asked once per start; "Später" = the next start or the button
 
         def go():
-            if self._ask(_("Update verfügbar"), text, go, ok_text=_("Installieren"), cancel_text=_("Später")):
+            if self._ask(_("Update verfügbar"), text, go, ok_text=_("Installieren"), cancel_text=_("Später"),
+                         unasked=True):
                 self._upd_new = rel
                 self._update_fetch(False)
         go()
@@ -1851,6 +1859,7 @@ class SettingsTab:
             self.root.after(wait, lambda: self.check_update(quiet=True))
 
     RELEASE_CHECK_DELAY_MS = 20000
+    RELEASE_RETRY_MS = (60000, 300000, 900000)    # 1.57.181: a failed look after the start is tried again, then logged
     AUTO_CHECK_DELAY_MS = 5000                    # 1.57.180: it restarts the program – before work has begun in it
 
     def _release_download(self):
@@ -1972,7 +1981,9 @@ class SettingsTab:
 
     def _release_start(self, setup: str, log: str) -> bool:
         from . import relupdate, restart
-        return IS_WIN and restart._shell_open(setup, relupdate.install_args(log))
+        q = getattr(self, "qt", None)             # 1.57.181: in the notification area now = there again afterwards
+        tray = q is not None and not q.isVisible()
+        return IS_WIN and restart._shell_open(setup, relupdate.install_args(log, tray))
 
     def _round_running(self) -> bool:
         """1.8.63: a round is open (map detected, no end yet) or OBS records – no restart for an update now."""
