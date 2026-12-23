@@ -5585,4 +5585,14 @@ EN = {
         'Show in the video:',
     'Aus: Das Element ist nur im Spiel zu sehen, nicht in der Aufnahme. Gilt sofort, auch während einer Aufnahme. Infos, die in der Karte stehen, gehören zur Karte.':
         'Off: the element is only seen in the game, not in the recording. Takes effect at once, also while recording. Infos drawn inside the map belong to the map.',
+    'In dieser Auswahl ist keine Killer-Runde mit Verlauf.':
+        'No killer round in this selection has a timeline.',
+    'Deine letzten {n} Runden (davor): {times}':
+        'Your last {n} rounds (before): {times}',
+    'Median, {n} Runden · meist {low}–{high}':
+        'Median, {n} rounds · mostly {low}–{high}',
+    'Killer und Maps mit weniger als {n} Runden stehen nicht in den Tabellen.':
+        'Killers and maps with fewer than {n} rounds are not in the tables.',
+    'Zeit ab dem Map-Banner, nur normale Killer-Runden mit Verlauf (seit Version 1.57.145). Median heisst: Die Hälfte der Runden war schneller, die andere langsamer – einzelne sehr lange Runden verzerren ihn nicht. Hat Fog Scout in einer Runde etwas übersehen (ein Haken ohne Down davor), zählt die fragliche Zeit nicht mit.':
+        'Time from the map banner, only normal killer rounds with a timeline (since version 1.57.145). Median means: half of the rounds were faster, the other half slower – single very long rounds do not distort it. If Fog Scout missed something in a round (a hook without a down before it), the doubtful time is not counted.',
 }

@@ -12,7 +12,7 @@ import time
 import traceback
 from types import SimpleNamespace
 
-from . import builds, dashboard, history, launch, mapnotes, official, overview, recindex, records, regions, roundreport, sysinfo
+from . import builds, dashboard, history, launch, mapnotes, official, pace, overview, recindex, records, regions, roundreport, sysinfo
 from . import scoreview
 from . import uimodel as ui
 from .capture import foreground_root, is_game_window
@@ -706,6 +706,24 @@ class StatsTab:
                                            "durch die Gesamtdauer laut Stats-Seite (ab Userscript Version 3). Nur "
                                            "Survivor-Matches, die beide Werte kennen."),
                            style="Dim.TLabel", wraplength=520)).pack(anchor="w", pady=(4, 0))
+        # 1.57.179: how fast a killer's rounds begin (pace); last tab of "Gegner & Builds" – tab_order counts by position
+        box_pa = self._stats_page(_("Tempo"), "foes", "_stats_part_pace")
+        self.stats_pace_var = ui.StringVar(value="")
+        ui.Label(box_pa, textvariable=self.stats_pace_var, wraplength=520).pack(anchor="w", pady=(0, 6))
+        self.stats_pace_tiles = ui.Tiles(box_pa)
+        self.stats_pace_tiles.pack(fill="x", pady=(0, 6))
+        times = (("n", _("Runden"), 70, "e"), ("hit", _("Erster Treffer"), 110, "e"),
+                 ("down", _("Erster Down"), 100, "e"), ("hook", _("Erster Haken"), 100, "e"))
+        self.stats_pace_killers = self._stats_tree(box_pa, (("name", _("Killer"), 180, "w"),) + times, 6)
+        self.stats_pace_maps = self._stats_tree(box_pa, (("name", _("Map"), 180, "w"),) + times, 6)
+        self.stats_pace_few = ui.StringVar(value="")
+        ui.Label(box_pa, textvariable=self.stats_pace_few, style="Dim.TLabel", wraplength=520).pack(anchor="w")
+        ui.folded(ui.Label(box_pa, text=_("Zeit ab dem Map-Banner, nur normale Killer-Runden mit Verlauf (seit Version "
+                                           "1.57.145). Median heisst: Die Hälfte der Runden war schneller, die andere "
+                                           "langsamer – einzelne sehr lange Runden verzerren ihn nicht. Hat Fog Scout "
+                                           "in einer Runde etwas übersehen (ein Haken ohne Down davor), zählt die "
+                                           "fragliche Zeit nicht mit."),
+                           style="Dim.TLabel", wraplength=520)).pack(anchor="w", pady=(6, 0))
         self._stats_sort = ("n", True)
         self._kill_sort = ("n", True)               # 1.57.154: the part "Killer" sorts by a click on a heading too
         for gkey, label in STATS_GROUPS:              # 1.57.99: one row per group, a button per part
@@ -1617,6 +1635,36 @@ class StatsTab:
             t.delete(*t.get_children())
             for name, k, share in rows:
                 t.insert("", "end", values=(label(name), k, f"{share:.0%}"))
+
+    def _stats_part_pace(self, c):
+        """1.57.179: the time to the first hit, down and hook as killer – all of them, per killer and per map."""
+        rounds = pace.killer_rounds(c.rounds)
+        n = len(rounds)
+        titles = (("hit", _("Erster Treffer")), ("down", _("Erster Down")), ("hook", _("Erster Haken")))
+        text = "" if n else _("In dieser Auswahl ist keine Killer-Runde mit Verlauf.")
+        # only with one killer: over several the comparison would mostly tell which of them were played lately
+        both = pace.recent(rounds) if len({self._killer_of(r.killer) for r, _first in rounds}) == 1 else None
+        if both:
+            text = _("Deine letzten {n} Runden (davor): {times}", n=pace.RECENT, times=" · ".join(
+                f"{title} {fmt_duration(both[0][k].median)} ({fmt_duration(both[1][k].median)})"
+                for k, title in titles if both[0][k] and both[1][k]))
+        self.stats_pace_var.set(text)
+        every = pace.paces(rounds)
+        self.stats_pace_tiles.data = [
+            Tile(title, fmt_duration(p.median), _("Median, {n} Runden · meist {low}–{high}", n=p.n,
+                                                  low=fmt_duration(p.low), high=fmt_duration(p.high)))
+            for k, title in titles for p in (every[k],) if p]
+        few = 0
+        for t, key, label in ((self.stats_pace_killers, lambda r: r.killer and self._killer_of(r.killer), killer_label),
+                              (self.stats_pace_maps, lambda r: r.map, shown)):
+            t.delete(*t.get_children())
+            rows, less = pace.groups(rounds, key)
+            few += less
+            for name, k, p in rows:
+                t.insert("", "end", values=(label(name), k, *(fmt_duration(p[x].median) if p[x] else "–"
+                                                              for x in pace.KINDS)))
+        self.stats_pace_few.set(_("Killer und Maps mit weniger als {n} Runden stehen nicht in den Tabellen.",
+                                  n=pace.MIN_ROUNDS) if few else "")
 
     def _regions_now_text(self, now) -> str:
         """1.38.31 (F7): "Um diese Tageszeit (18–21 Uhr) am schnellsten: Frankfurt – Wartezeit 1:12 (Median), 31 ms,

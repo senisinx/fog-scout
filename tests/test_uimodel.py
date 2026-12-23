@@ -1579,9 +1579,9 @@ def test_the_statistics_tabs_are_short_and_the_last_rounds_come_second(app_root)
         assert parts["Runden"] == ["Übersicht", "Letzte Runden", "Rekorde", "Verlauf", "Sitzungen", "Form",
                                    "Rundenbericht"]
         assert parts["Bloodpoints & Farming"] == ["Bloodpoints", "Farming", "Prestige"]   # 1.38.51: last
-        assert parts["Gegner & Builds"] == ["Killer", "Gegner", "Builds", "Überleben"]   # 1.38.51: Prestige to BP
+        assert parts["Gegner & Builds"] == ["Killer", "Gegner", "Builds", "Überleben", "Tempo"]   # 1.38.51: Prestige to BP
         assert parts["Maps, Server & PC"] == ["Maps", "Regionen", "Wartezeit", "System"]
-        assert sum(len(v) for v in parts.values()) == 18 and app._stats_current_title() == "Übersicht"
+        assert sum(len(v) for v in parts.values()) == 19 and app._stats_current_title() == "Übersicht"
         app._stats_render()
         app._stats_select("Letzte Runden")
         app._stats_render_tab()
@@ -4370,5 +4370,36 @@ def test_deleting_a_map_picture_leaves_the_running_round_alone(app_root):
         app._dispatch(Event("match_end", {"reason": "x", "gen": gen[0], "t": time.time()}))
         app.picture_deleted("x")                                        # after the round as before
         assert app.worker.watch_gen != gen
+    finally:
+        app.quit()
+
+
+def test_the_pace_part_shows_first_hit_down_and_hook(app_root):
+    """1.57.179: Statistik › Gegner & Builds › Tempo – the medians as tiles, per killer and per map; the last ten
+    rounds against those before only while the selection holds one killer."""
+    import json
+    from fogscout import history
+    from fogscout.app import App
+    (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True}), encoding="utf-8")
+    now = time.time()
+    for i in range(24):
+        nurse = i < 21
+        s = 60 if i < 11 else 30
+        history.append(str(app_root / "rounds.jsonl"), history.Round(
+            now - (30 - i) * 3600, 600, "coal", "Coal Tower", role="killer", killer="The Nurse" if nurse else "The Hag",
+            events=[[s, "hit", 1], [s + 10, "down", 1], [s + 20, "hook", 1]]))
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    try:
+        app._stats_select("Tempo")
+        app._stats_render()
+        assert [(t.title, t.value) for t in app.stats_pace_tiles.data] == [
+            ("Erster Treffer", "00:30"), ("Erster Down", "00:40"), ("Erster Haken", "00:50")]
+        rows = [app.stats_pace_killers.item(i, "values") for i in app.stats_pace_killers.get_children()]
+        assert [tuple(r[1:]) for r in rows] == [(21, "01:00", "01:10", "01:20"), (3, "00:30", "00:40", "00:50")]
+        assert len(app.stats_pace_maps.get_children()) == 1 and app.stats_pace_var.get() == ""       # two killers
+        app.stats_killer_var.set(next(lbl for k, lbl in app._stats_killers if k == "The Nurse"))
+        app._stats_render()
+        assert app.stats_pace_var.get() == ("Deine letzten 10 Runden (davor): Erster Treffer 00:30 (01:00) · "
+                                            "Erster Down 00:40 (01:10) · Erster Haken 00:50 (01:20)")
     finally:
         app.quit()

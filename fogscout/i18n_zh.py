@@ -7133,4 +7133,14 @@ T = {
         '在视频中显示：',
     'Aus: Das Element ist nur im Spiel zu sehen, nicht in der Aufnahme. Gilt sofort, auch während einer Aufnahme. Infos, die in der Karte stehen, gehören zur Karte.':
         '关闭：该元素只在游戏中可见，不会出现在录像中。立即生效，录制期间也是如此。绘制在地图内的信息属于地图。',
+    'In dieser Auswahl ist keine Killer-Runde mit Verlauf.':
+        '当前筛选中没有带时间线的杀手对局。',
+    'Deine letzten {n} Runden (davor): {times}':
+        '你最近的 {n} 局（之前）：{times}',
+    'Median, {n} Runden · meist {low}–{high}':
+        '中位数，{n} 局 · 多为 {low}–{high}',
+    'Killer und Maps mit weniger als {n} Runden stehen nicht in den Tabellen.':
+        '少于 {n} 局的杀手和地图不在表格中。',
+    'Zeit ab dem Map-Banner, nur normale Killer-Runden mit Verlauf (seit Version 1.57.145). Median heisst: Die Hälfte der Runden war schneller, die andere langsamer – einzelne sehr lange Runden verzerren ihn nicht. Hat Fog Scout in einer Runde etwas übersehen (ein Haken ohne Down davor), zählt die fragliche Zeit nicht mit.':
+        '从地图横幅开始计时，仅统计带时间线的普通杀手对局（自 1.57.145 版本起）。中位数表示一半对局更快，另一半更慢，个别特别长的对局不会造成偏差。如果 Fog Scout 在某局中漏掉了什么（挂钩之前没有倒地），存疑的时间不计入。',
 }
