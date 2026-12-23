@@ -1731,7 +1731,7 @@ def test_a_saved_tab_order_survives_a_new_tab(app_root):
                                 if "Rekorde" in [s[1].tabText(i) for i in range(s[1].count())])
         old = ["1", "0", "2", "99"]                                          # three known ids and a vanished one
         page.apply_tab_order({tabs_id: old})
-        assert page._tab_ids(tw, ids) == ["1", "0", "2", "3", "4", "5"]      # the new tabs at the end (4, 5: Form)
+        assert page._tab_ids(tw, ids) == ["1", "0", "2", "3", "4", "5", "6"]   # the new tabs at the end (6: 1.57.176)
         assert tw.tabBar().property("dense") is not True                     # 1.8.76: no row has eleven tabs now
     finally:
         app.quit()
@@ -1862,7 +1862,7 @@ def test_right_click_menus_of_recordings_last_rounds_and_the_overlay_preview(app
         ui_act(app.stats_last, ("menu", (1, 2)))
         items, _pos = shown[-1]
         # 1.38.46: one round marked – its recording first (greyed out here: t2 has none of its own)
-        assert [i[0] for i in items if i] == ["rec_show", "rec_play", "rec_clip", "killer", "survivor", "custom",
+        assert [i[0] for i in items if i] == ["rec_show", "rec_play", "rec_clip", "report", "killer", "survivor", "custom",
                                               "farming", "won", "lost", "site", "delete"]          # 1.57.131
         assert not any(i[2] for i in items if i and i[0].startswith("rec_"))
         app._menu_act("killer")
