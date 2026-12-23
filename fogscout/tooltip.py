@@ -28,6 +28,7 @@ TIPS = {
                 "„Heute“. Noch einmal klicken nimmt es zurück.",
     "Rundenbericht": "Zeigt den Verlauf der Runde auf einer Zeitachse: Treffer, Downs, Haken, Rettungen und Punkte. Ein "
                      "Klick springt in die Aufnahme.",
+    "Szene ansehen": "Öffnet die Aufnahme ein paar Sekunden vor der markierten Szene.",
     "‹ Ältere Runde": "Zeigt die nächstältere Runde der Auswahl, die einen Verlauf hat.",
     "Neuere Runde ›": "Zeigt die nächstneuere Runde der Auswahl, die einen Verlauf hat.",
     "Aufnahme abspielen": "Spielt die Aufnahme der markierten Runde im Standard-Videoplayer ab.",

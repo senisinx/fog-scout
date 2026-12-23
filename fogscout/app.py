@@ -41,6 +41,7 @@ from .app_qt import QtShell
 from .app_overlay import OverlayTab, anchor_label
 from .app_place import MAX_HEIGHT, OverlayPlacement
 from .app_recordings import RecordingsTab
+from .app_scenes import ScenesTab
 from .app_export import ExportDialog
 from .app_discord import DiscordPresence
 from .app_spotify import SpotifyUpNext
@@ -87,7 +88,7 @@ def _event_name(ev) -> str:
 log = logging.getLogger("fogscout")
 
 
-class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, DiscordPresence, SpotifyUpNext, YouTubeUpload, LobbyInfo,
+class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, DiscordPresence, SpotifyUpNext, YouTubeUpload, LobbyInfo,
           Hotkeys, SettingsTab, PaletteMixin, CalcTab,
           SysInfo, InputsCard, LoadoutsCard, ChartsCard, TimersCard, OverlayPlacement, LayoutMemory, OverlayTab, QtShell):
     def __init__(self, root_dir: str, simulate: str | None = None, start_in_tray: bool = False, progress=None,

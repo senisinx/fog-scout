@@ -7097,4 +7097,36 @@ T = {
         'Mostra il round precedente della selezione che ha una cronologia.',
     'Zeigt die nächstneuere Runde der Auswahl, die einen Verlauf hat.':
         'Mostra il round successivo della selezione che ha una cronologia.',
+    'Zeitfenster':
+        'Intervallo di tempo',
+    'Suche läuft …':
+        'Ricerca in corso …',
+    'Szenen: {n} · Aufnahmen: {k}':
+        'Scene: {n} · registrazioni: {k}',
+    '{n} durchsucht':
+        '{n} esaminate',
+    'mindestens {n}×':
+        'almeno {n}×',
+    'innerhalb {n} s':
+        'entro {n} s',
+    'Szene ansehen':
+        'Guarda la scena',
+    'Stelle':
+        'Punto',
+    'Szene':
+        'Scena',
+    'Suche fehlgeschlagen – Details in fogscout.log':
+        'Ricerca non riuscita – dettagli in fogscout.log',
+    '{n}× {what} in {s} s':
+        '{n}× {what} in {s} secondi',
+    'die neuesten {n} gezeigt':
+        'mostrate le {n} più recenti',
+    '{n} ohne Ereignisse':
+        '{n} senza eventi',
+    'Gesucht wird in den Ereignissen, die Fog Scout während der Aufnahme aus der Survivor-Liste gelesen hat. Was dabei nicht erkannt wurde, findet die Suche nicht. Gezählt werden alle Survivor zusammen. Aufnahmen vor Version 1.57.135 haben keine Ereignisse. Die Suche erstellt keine Clips.':
+        "La ricerca esamina gli eventi che Fog Scout ha letto dall'elenco dei survivor durante la registrazione. Ciò che allora non è stato riconosciuto non viene trovato. Tutti i survivor sono contati insieme. Le registrazioni precedenti alla versione 1.57.135 non hanno eventi. La ricerca non crea clip.",
+    'Szenen':
+        'Scene',
+    'Öffnet die Aufnahme ein paar Sekunden vor der markierten Szene.':
+        'Apre la registrazione alcuni secondi prima della scena selezionata.',
 }

@@ -7097,4 +7097,36 @@ T = {
         'Показывает предыдущий раунд выборки, у которого есть хронология.',
     'Zeigt die nächstneuere Runde der Auswahl, die einen Verlauf hat.':
         'Показывает следующий раунд выборки, у которого есть хронология.',
+    'Zeitfenster':
+        'Промежуток времени',
+    'Suche läuft …':
+        'Идёт поиск …',
+    'Szenen: {n} · Aufnahmen: {k}':
+        'Сцен: {n} · записей: {k}',
+    '{n} durchsucht':
+        'просмотрено: {n}',
+    'mindestens {n}×':
+        'не менее {n}×',
+    'innerhalb {n} s':
+        'в течение {n} с',
+    'Szene ansehen':
+        'Смотреть сцену',
+    'Stelle':
+        'Место',
+    'Szene':
+        'Сцена',
+    'Suche fehlgeschlagen – Details in fogscout.log':
+        'Поиск не удался – подробности в fogscout.log',
+    '{n}× {what} in {s} s':
+        '{n}× {what} за {s} с',
+    'die neuesten {n} gezeigt':
+        'показаны последние {n}',
+    '{n} ohne Ereignisse':
+        'без событий: {n}',
+    'Gesucht wird in den Ereignissen, die Fog Scout während der Aufnahme aus der Survivor-Liste gelesen hat. Was dabei nicht erkannt wurde, findet die Suche nicht. Gezählt werden alle Survivor zusammen. Aufnahmen vor Version 1.57.135 haben keine Ereignisse. Die Suche erstellt keine Clips.':
+        'Поиск идёт по событиям, которые Fog Scout прочитал из списка выживших во время записи. Что тогда не было распознано, найти нельзя. Все выжившие считаются вместе. У записей до версии 1.57.135 событий нет. Поиск не создаёт клипы.',
+    'Szenen':
+        'Сцены',
+    'Öffnet die Aufnahme ein paar Sekunden vor der markierten Szene.':
+        'Открывает запись за несколько секунд до выбранной сцены.',
 }

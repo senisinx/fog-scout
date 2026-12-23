@@ -7097,4 +7097,36 @@ T = {
         '선택한 라운드 중 타임라인이 있는 이전 라운드를 표시합니다.',
     'Zeigt die nächstneuere Runde der Auswahl, die einen Verlauf hat.':
         '선택한 라운드 중 타임라인이 있는 다음 라운드를 표시합니다.',
+    'Zeitfenster':
+        '시간 범위',
+    'Suche läuft …':
+        '검색 중 …',
+    'Szenen: {n} · Aufnahmen: {k}':
+        '장면: {n} · 녹화: {k}',
+    '{n} durchsucht':
+        '{n}개 검색함',
+    'mindestens {n}×':
+        '최소 {n}회',
+    'innerhalb {n} s':
+        '{n}초 이내',
+    'Szene ansehen':
+        '장면 보기',
+    'Stelle':
+        '위치',
+    'Szene':
+        '장면',
+    'Suche fehlgeschlagen – Details in fogscout.log':
+        '검색 실패 – 자세한 내용은 fogscout.log',
+    '{n}× {what} in {s} s':
+        '{s}초 동안 {what} {n}회',
+    'die neuesten {n} gezeigt':
+        '최신 {n}개 표시',
+    '{n} ohne Ereignisse':
+        '이벤트 없음 {n}개',
+    'Gesucht wird in den Ereignissen, die Fog Scout während der Aufnahme aus der Survivor-Liste gelesen hat. Was dabei nicht erkannt wurde, findet die Suche nicht. Gezählt werden alle Survivor zusammen. Aufnahmen vor Version 1.57.135 haben keine Ereignisse. Die Suche erstellt keine Clips.':
+        '녹화 중에 Fog Scout가 생존자 목록에서 읽은 이벤트를 검색합니다. 그때 인식하지 못한 것은 찾을 수 없습니다. 모든 생존자를 합쳐서 셉니다. 1.57.135 이전 버전의 녹화에는 이벤트가 없습니다. 검색은 클립을 만들지 않습니다.',
+    'Szenen':
+        '장면',
+    'Öffnet die Aufnahme ein paar Sekunden vor der markierten Szene.':
+        '선택한 장면 몇 초 전부터 녹화를 엽니다.',
 }
