@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Scegli l'overlay nel video 1.57.178** – Sotto «Overlay nella registrazione» ora scegli per ogni elemento se compare anche nel video – ad esempio la mappa solo nel gioco e il timer in entrambi. Per la prima volta si possono registrare anche i loadout.
 - **Ricerca di scene 1.57.177** – Le registrazioni hanno una nuova scheda «Scene»: trova ad esempio tutte le registrazioni con la Nurse con almeno due atterramenti entro 20 secondi – un doppio clic apre la registrazione pochi secondi prima della scena.
 - **Resoconto del round 1.57.176** – Le statistiche hanno una nuova parte «Resoconto del round»: colpi, atterramenti, uncini, salvataggi e punti di un round su una linea del tempo, per ogni survivor – un clic salta nella registrazione, pochi secondi prima dell'evento.
 - **Controllo delle registrazioni 1.57.175** – Se una partita non è stata registrata, Fog Scout lo dice subito dopo la partita con il motivo, non più solo nel log; prima della partita controlla se il disco è davvero leggibile, si accorge in pochi secondi se OBS smette di registrare e la panoramica mostra quante partite mancano.

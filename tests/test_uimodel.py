@@ -1264,13 +1264,23 @@ def test_the_visible_elements_go_to_obs_as_one_picture_over_the_dbd_window(app_r
         app._overlay_feed()                                                      # nothing changed: no new picture
         time.sleep(0.1)
         assert w.writes == 1
-        app.rec_overlay_var.set(False)                                           # the tick off, as the user does
-        app._rec_setting()
+        hud_box = app._qt_reg["st.more.rec_ov_hud"]                              # 1.57.178: one element out of it
+        assert not hud_box.instate(["disabled"]) and not app.rec_ov_vars["loadouts"].get()
+        app.rec_ov_vars["hud"].set(False)
+        app._rec_overlay_parts_changed()
+        assert set(app.settings.get("rec_overlay_off")) == {"hud", "loadouts"}
         app._overlay_feed()
         end = time.time() + 5
         while w.writes < 2 and time.time() < end:
             time.sleep(0.02)
-        assert boxes[-1] is None
+        assert boxes[-1] == (20, 300, 400, 900)
+        app.rec_overlay_var.set(False)                                           # the tick off, as the user does
+        app._rec_setting()
+        app._overlay_feed()
+        end = time.time() + 5
+        while w.writes < 3 and time.time() < end:
+            time.sleep(0.02)
+        assert boxes[-1] is None and hud_box.instate(["disabled"])
         assert app._rec_cfg().overlay is False and app._rec_cfg().overlay_file == obsoverlay.path(str(app_root))
     finally:
         app.quit()

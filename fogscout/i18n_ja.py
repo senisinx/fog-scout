@@ -7129,4 +7129,8 @@ T = {
         'シーン',
     'Öffnet die Aufnahme ein paar Sekunden vor der markierten Szene.':
         '選択したシーンの数秒前から録画を開きます。',
+    'Im Video zeigen:':
+        '動画に表示：',
+    'Aus: Das Element ist nur im Spiel zu sehen, nicht in der Aufnahme. Gilt sofort, auch während einer Aufnahme. Infos, die in der Karte stehen, gehören zur Karte.':
+        'オフ：この要素はゲーム中だけに表示され、録画には入りません。録画中でもすぐに反映されます。マップ内に描かれた情報はマップに含まれます。',
 }

@@ -7129,4 +7129,8 @@ T = {
         'Scene',
     'Öffnet die Aufnahme ein paar Sekunden vor der markierten Szene.':
         'Apre la registrazione alcuni secondi prima della scena selezionata.',
+    'Im Video zeigen:':
+        'Mostra nel video:',
+    'Aus: Das Element ist nur im Spiel zu sehen, nicht in der Aufnahme. Gilt sofort, auch während einer Aufnahme. Infos, die in der Karte stehen, gehören zur Karte.':
+        "Disattivato: l'elemento si vede solo nel gioco, non nella registrazione. Vale subito, anche durante una registrazione. Le informazioni disegnate nella mappa fanno parte della mappa.",
 }
