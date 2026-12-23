@@ -2515,8 +2515,9 @@ class ClipWindow(ClipBase):
 
     def __init__(self, path: str, marks: list, clips_dir: str, mode: str = "copy", sound: bool = True,
                  compact: bool = True, parent=None, on_expand=None, autoplay: bool = False, player_only: bool = False,
-                 on_step=None, on_close=None, **kw):
+                 on_step=None, on_close=None, start_at=None, **kw):
         self.on_expand = on_expand
+        self.start_at = start_at              # 1.57.176: a moment of the round report – shown first, not the F8 mark
         self.on_step, self.on_close = on_step, on_close      # 1.57.96: the player's ‹ › and × (the page's tiles)
         self.autoplay = bool(autoplay)        # 1.57.93: above the clip tiles – plays as soon as the file is read
         self.player_only = bool(player_only)  # … and is only a player: the picture, the strip, playback, "Grosser
@@ -2530,11 +2531,17 @@ class ClipWindow(ClipBase):
         self.timeline.marks = self.marks
         self.timeline.set_range(0.0, self.info.duration)
         first = self.marks[0] if self.marks else 0.0
-        if self.marks:                                        # a mark: the clip starts 20 s before it, ends 10 s after
+        if self.marks and self.start_at is None:              # a mark: the clip starts 20 s before it, ends 10 s after
             self.timeline.set_range(max(0.0, first - MARK_BEFORE_S), min(self.info.duration, first + MARK_AFTER_S))
         self._show_range()
-        self.goto(self.timeline.start)
+        self.goto(self.timeline.start if self.start_at is None else self.start_at)
         if self.autoplay and not self.playing:
+            self.toggle_play()
+
+    def show_at(self, t: float, play: bool = True):
+        """1.57.176: the round report names a moment of the recording that is open here already."""
+        self.goto(t)
+        if play and self.info.ok and not self.playing:
             self.toggle_play()
 
     # ---- building

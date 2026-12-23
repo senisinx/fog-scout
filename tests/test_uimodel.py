@@ -1513,7 +1513,7 @@ def test_the_statistics_tabs_keep_their_meaning_when_moved(app_root):
                                 if "Rekorde" in [s[1].tabText(i) for i in range(s[1].count())])
         names = [tw.tabText(i) for i in range(tw.count())]
         assert tw.tabBar().isMovable() and names == ["Übersicht", "Letzte Runden", "Rekorde", "Verlauf", "Sitzungen",
-                                                     "Form"]
+                                                     "Form", "Rundenbericht"]
         assert page._tab_ids(tw, ids) == [str(i) for i in range(tw.count())]
         tw.tabBar().moveTab(0, 2)                                   # "Übersicht" behind "Rekorde"
         ev = []
@@ -1564,11 +1564,12 @@ def test_the_statistics_tabs_are_short_and_the_last_rounds_come_second(app_root)
         assert groups == ["Runden", "Bloodpoints & Farming", "Gegner & Builds", "Maps, Server & PC"]
         parts = {g: [nb.tab(t, "text") for t in nb.tabs()] for g, nb in zip(groups, app._stats_groups.values())}
         # new sub-tabs go last in their group – the saved order of moved tabs counts by position
-        assert parts["Runden"] == ["Übersicht", "Letzte Runden", "Rekorde", "Verlauf", "Sitzungen", "Form"]
+        assert parts["Runden"] == ["Übersicht", "Letzte Runden", "Rekorde", "Verlauf", "Sitzungen", "Form",
+                                   "Rundenbericht"]
         assert parts["Bloodpoints & Farming"] == ["Bloodpoints", "Farming", "Prestige"]   # 1.38.51: last
         assert parts["Gegner & Builds"] == ["Killer", "Gegner", "Builds", "Überleben"]   # 1.38.51: Prestige to BP
         assert parts["Maps, Server & PC"] == ["Maps", "Regionen", "Wartezeit", "System"]
-        assert sum(len(v) for v in parts.values()) == 17 and app._stats_current_title() == "Übersicht"
+        assert sum(len(v) for v in parts.values()) == 18 and app._stats_current_title() == "Übersicht"
         app._stats_render()
         app._stats_select("Letzte Runden")
         app._stats_render_tab()

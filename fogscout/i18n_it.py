@@ -7055,4 +7055,46 @@ T = {
         "manca l'ultima partita",
     '{n} nicht aufgenommen':
         '{n} non registrate',
+    'Du':
+        'Tu',
+    'Erster Treffer':
+        'Primo colpo',
+    'Erster Down':
+        'Primo a terra',
+    'Erster Haken':
+        'Primo uncino',
+    '{n} erkannt':
+        '{n} riconosciuti',
+    'Chase-Uhr':
+        'Cronometro chase',
+    'Rundenbericht':
+        'Resoconto del round',
+    'Von dieser Runde sind nur die Punkte bekannt.':
+        'Di questo round si conoscono solo i punti.',
+    '‹ Ältere Runde':
+        '‹ Round precedente',
+    'Neuere Runde ›':
+        'Round successivo ›',
+    'In dieser Auswahl ist keine Runde mit Verlauf.':
+        'Nessun round di questa selezione ha una cronologia.',
+    'Klick auf die Zeitachse oder Doppelklick auf eine Zeile springt in die Aufnahme.':
+        'Un clic sulla linea del tempo o un doppio clic su una riga salta nella registrazione.',
+    'Zeit':
+        'Tempo',
+    'Ereignis':
+        'Evento',
+    'Wer':
+        'Chi',
+    'Die Stelle ist in dieser Aufnahme nicht bekannt – sie öffnet ohne Sprung.':
+        'Questo momento non è noto nella registrazione: si apre senza salto.',
+    'Die Ereignisse liest Fog Scout während der Runde aus der Survivor-Liste, die Punkte aus den Einblendungen oben rechts. Was dabei nicht erkannt wurde, fehlt hier; ohne laufende Aufnahme sind die Zeiten auf etwa 2 Sekunden genau. Farming-Runden und Runden vor Version 1.57.145 haben keinen Verlauf. Der rote Balken zeigt die Zeit am Haken, ein höherer Strich mehr Punkte.':
+        "Fog Scout legge gli eventi dall'elenco dei survivor durante il round e i punti dai messaggi in alto a destra. Ciò che non è stato riconosciuto qui manca; senza una registrazione in corso i tempi sono precisi a circa 2 secondi. I round di farming e quelli precedenti alla versione 1.57.145 non hanno una cronologia. La barra rossa mostra il tempo sull'uncino, una linea più alta più punti.",
+    'Verlauf der Runde':
+        'Andamento del round',
+    'Zeigt den Verlauf der Runde auf einer Zeitachse: Treffer, Downs, Haken, Rettungen und Punkte. Ein Klick springt in die Aufnahme.':
+        'Mostra il round su una linea del tempo: colpi, atterramenti, uncini, salvataggi e punti. Un clic salta nella registrazione.',
+    'Zeigt die nächstältere Runde der Auswahl, die einen Verlauf hat.':
+        'Mostra il round precedente della selezione che ha una cronologia.',
+    'Zeigt die nächstneuere Runde der Auswahl, die einen Verlauf hat.':
+        'Mostra il round successivo della selezione che ha una cronologia.',
 }

@@ -26,6 +26,10 @@ TIPS = {
                 "„Heute“. Noch einmal klicken nimmt es zurück.",
     "Verloren": "Zählt die markierten Runden als verloren, solange die Stats-Seite kein Ergebnis kennt – für Serien und "
                 "„Heute“. Noch einmal klicken nimmt es zurück.",
+    "Rundenbericht": "Zeigt den Verlauf der Runde auf einer Zeitachse: Treffer, Downs, Haken, Rettungen und Punkte. Ein "
+                     "Klick springt in die Aufnahme.",
+    "‹ Ältere Runde": "Zeigt die nächstältere Runde der Auswahl, die einen Verlauf hat.",
+    "Neuere Runde ›": "Zeigt die nächstneuere Runde der Auswahl, die einen Verlauf hat.",
     "Aufnahme abspielen": "Spielt die Aufnahme der markierten Runde im Standard-Videoplayer ab.",
     "Zur Runde springen": "Zeigt die Aufnahme der Runde, aus der dieser Clip stammt, im Reiter „Runden“.",
     "Als Farming-Gegner": "Jede Runde mit den markierten Charakteren zählt als Farming-Runde – auch ältere. Die "

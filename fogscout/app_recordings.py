@@ -365,6 +365,7 @@ class RecordingsTab:
         # the compact clip editor beside the table, shown once a recording is marked
         self.rec_host = ui.Host(tf)
         self._rec_preview_t = None
+        self._rec_jump = None               # 1.57.176: (round start, second of the file) the preview opens at
         self._probe_seq = {}                # 1.12.3: newest preview probe per kind ("rec", "clip")
         self._table_menu(self.rec_table, self._rec_menu_items, self._rec_menu_act)       # 1.8.10: right click
         self.rec_marks_var = ui.StringVar(value="")
@@ -970,6 +971,26 @@ class RecordingsTab:
         self.rec_table.see(iid)
         self._rec_buttons()
         return True
+
+    def _show_round_recording_at(self, t: float, second: float) -> bool:
+        """1.57.176: the same, with the player at ``second`` of the file (Statistik › Rundenbericht) – playing, unless
+        a round runs."""
+        self._rec_jump = (t, float(second))
+        ok = False
+        try:
+            ok = self._show_round_recording(t)
+        finally:
+            if not ok:
+                self._rec_jump = None
+        return ok
+
+    def _rec_jump_take(self, r):
+        """The second a jump asked for in recording ``r`` – once; None without one."""
+        jump = self._rec_jump
+        if jump is None or jump[0] != r.t:
+            return None
+        self._rec_jump = None
+        return jump[1]
 
     def _rec_index(self, folder) -> tuple:
         """(recordings, {start time: recording}) of the index in ``folder`` – parsed again only when the file
@@ -2303,6 +2324,9 @@ class RecordingsTab:
             return
         t = (r.t, r.file) if r is not None else None       # 1.57.174: two recordings may share a start
         if t == self._rec_preview_t and (t is None or host.content is not None):
+            at = self._rec_jump_take(r) if r is not None else None
+            if at is not None:
+                host.content.show_at(at, play=not self._hist and self._rec_on_display())
             return
         self._rec_preview_t = t
         job = getattr(self, "_rec_preview_job", None)
@@ -2311,6 +2335,7 @@ class RecordingsTab:
             self._rec_preview_job = None
         path = self._rec_editable(r, quiet=True) if r is not None else None
         if path is None:
+            self._rec_jump = None
             host.set_content(None)
             model.pack_forget()
             return
@@ -2330,10 +2355,12 @@ class RecordingsTab:
         model, how = self._rec_preview_place()
         if self.qt.host(str(model)) is not host:               # the view changed while the file was read
             return
-        tiles = self._recs_as_tiles()
+        tiles, at = self._recs_as_tiles(), self._rec_jump_take(r)
+        self._rec_jump = None                                  # one for another recording is out of date by now
         win = self._clip_window(r, path, compact=True, parent=host,
                                 on_expand=lambda s, e, p: self._rec_clip(at=(s, e, p)), info=info,
-                                autoplay=tiles and not self._hist and self._rec_on_display(), player_only=tiles,
+                                autoplay=(tiles or at is not None) and not self._hist and self._rec_on_display(),
+                                player_only=tiles, start_at=at,
                                 on_step=lambda d: self._tile_step("rec", d), on_close=lambda: self._tile_close("rec"))
         host.set_content(win)
         model.pack(**how)

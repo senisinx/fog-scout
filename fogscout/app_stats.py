@@ -12,7 +12,7 @@ import time
 import traceback
 from types import SimpleNamespace
 
-from . import builds, dashboard, history, launch, mapnotes, official, overview, recindex, records, regions, sysinfo
+from . import builds, dashboard, history, launch, mapnotes, official, overview, recindex, records, regions, roundreport, sysinfo
 from . import scoreview
 from . import uimodel as ui
 from .capture import foreground_root, is_game_window
@@ -322,6 +322,9 @@ class StatsTab:
         self.stats_play_btn = ui.Button(vr, text=_("Aufnahme abspielen"), state="disabled",
                                         command=lambda: self._stats_last_menu_act("rec_play"))
         self.stats_play_btn.pack(side="left", padx=(18, 0))
+        self.stats_report_btn = ui.Button(vr, text=_("Rundenbericht"), state="disabled",       # 1.57.176
+                                          command=lambda: self._stats_last_menu_act("report"))
+        self.stats_report_btn.pack(side="left", padx=(6, 0))
         kr = ui.Frame(sel)                                  # 1.8.2: two tidy rows (the delete button stood alone)
         kr.pack(fill="x", pady=(6, 0))
         ui.Label(kr, text=_("Killer der Runde:")).pack(side="left")
@@ -656,6 +659,37 @@ class StatsTab:
                                            "Runde in ihrer Sitzung (eine Sitzung endet nach {m} Minuten ohne Runde): "
                                            "Lässt du nach ein paar Runden nach?", h=history.HOUR_BLOCK,
                                            n=dashboard.MATRIX_MIN, m=records.SESSION_GAP // 60),
+                           style="Dim.TLabel", wraplength=520)).pack(anchor="w", pady=(6, 0))
+        # 1.57.176 (plan of 23.12.2026): the course of one round; last tab of "Runden" – tab_order counts by position
+        box_rr = self._stats_page(_("Rundenbericht"), "rounds", "_stats_part_report")
+        rh = ui.Frame(box_rr)
+        rh.pack(fill="x", pady=(0, 6))
+        self.stats_report_older = ui.Button(rh, text=_("‹ Ältere Runde"), command=lambda: self._report_step(1),
+                                            state="disabled")
+        self.stats_report_older.pack(side="left")
+        self.stats_report_newer = ui.Button(rh, text=_("Neuere Runde ›"), command=lambda: self._report_step(-1),
+                                            state="disabled")
+        self.stats_report_newer.pack(side="left", padx=(6, 0))
+        self.stats_report_var = ui.StringVar(value="")
+        ui.Label(box_rr, textvariable=self.stats_report_var, wraplength=520).pack(anchor="w")
+        self.stats_report_note = ui.StringVar(value="")
+        ui.Label(box_rr, textvariable=self.stats_report_note, style="Dim.TLabel", wraplength=520).pack(
+            anchor="w", pady=(0, 6))
+        self.stats_report_tiles = ui.Tiles(box_rr)
+        self.stats_report_tiles.pack(fill="x", pady=(0, 6))
+        self.stats_report_course = ui.Course(box_rr, command=self._report_jump)
+        self.stats_report_course.pack(fill="x", pady=(0, 6))
+        self.stats_report = self._stats_tree(box_rr, (("at", _("Zeit"), 70, "w"), ("what", _("Ereignis"), 170, "w"),
+                                                      ("who", _("Wer"), 170, "w")), 8, select=True)
+        self.stats_report.column("who", stretch=True)
+        self.stats_report._dbdms_open = lambda iid: self._report_jump(self._report_times.get(str(iid)))
+        self._report_t, self._report_ts, self._report_times = None, [], {}
+        ui.folded(ui.Label(box_rr, text=_("Die Ereignisse liest Fog Scout während der Runde aus der Survivor-Liste, die "
+                                           "Punkte aus den Einblendungen oben rechts. Was dabei nicht erkannt wurde, "
+                                           "fehlt hier; ohne laufende Aufnahme sind die Zeiten auf etwa 2 Sekunden "
+                                           "genau. Farming-Runden und Runden vor Version 1.57.145 haben keinen "
+                                           "Verlauf. Der rote Balken zeigt die Zeit am Haken, ein höherer Strich mehr "
+                                           "Punkte."),
                            style="Dim.TLabel", wraplength=520)).pack(anchor="w", pady=(6, 0))
         # how much of the match a survivor lived through (dashboard.survival); last tab of "Gegner & Builds"
         box_su = self._stats_page(_("Überleben"), "foes", "_stats_part_survival")
@@ -1709,6 +1743,101 @@ class StatsTab:
             t.selection_set(kept)
         self._stats_role_buttons()
 
+    # ---- 1.57.176: the round report (roundreport)
+    def _report_rounds(self) -> list:
+        """The rounds of the selection with a course, newest first."""
+        c = self._stats_ctx
+        return sorted((r for r in (c.rounds if c else ()) if roundreport.has_course(r)), key=lambda r: -r.t)
+
+    def _report_has(self, t) -> bool:
+        return any(r.t == t for r in self._report_rounds())
+
+    def _report_show(self, t):
+        """The part "Rundenbericht" with the round that started at ``t``."""
+        self._report_t = float(t)
+        self.qt.show_page("stats")
+        self._stats_select(_("Rundenbericht"))
+        if self._stats_ctx is None:
+            self._stats_render()
+        self._report_again()
+
+    def _report_step(self, step: int):
+        """The next round with a course: +1 older, -1 newer."""
+        if self._report_t in self._report_ts:
+            i = self._report_ts.index(self._report_t) + step
+            if 0 <= i < len(self._report_ts):
+                self._report_t = self._report_ts[i]
+                self._report_again()
+
+    def _report_again(self):
+        if self._stats_ctx is not None:
+            self._stats_dirty.discard(self._stats_current_page())
+            self._stats_part_report(self._stats_ctx)
+
+    def _stats_part_report(self, c):
+        """The chosen round, or the newest with a course when none is chosen or the filters hide it."""
+        rounds = self._report_rounds()
+        self._report_ts = [r.t for r in rounds]
+        r = next((r for r in rounds if r.t == self._report_t), rounds[0] if rounds else None)
+        t = self.stats_report
+        t.delete(*t.get_children())
+        self._report_times = {}
+        self.stats_report_course.data = roundreport.course(r) if r is not None else None
+        self.stats_report_course.dark = bool(self.settings.get("dark_mode", True))
+        self.stats_report_tiles.data = roundreport.tiles(r) if r is not None else []
+        i = self._report_ts.index(r.t) if r is not None else -1
+        self.stats_report_older.configure(state="normal" if 0 <= i < len(rounds) - 1 else "disabled")
+        self.stats_report_newer.configure(state="normal" if i > 0 else "disabled")
+        if r is None:
+            self._report_t = None
+            self.stats_report_var.set("")
+            self.stats_report_note.set(_("In dieser Auswahl ist keine Runde mit Verlauf."))
+            t._dbdms_empty = ""
+            return
+        self._report_t = r.t
+        role = _("Custom Game") if r.custom else (killer_label(r.killer) if r.role == "killer" and r.killer
+                                                  else self._role_name(r.role) or "–")
+        result = self._official_result(c.off.get(id(r)), r)
+        self.stats_report_var.set(" · ".join(x for x in (
+            time.strftime("%d.%m.%y %H:%M", time.localtime(r.t)), shown(r.map), role, fmt_duration(r.seconds),
+            result if result != "–" else "") if x))
+        self.stats_report_note.set(
+            _("Klick auf die Zeitachse oder Doppelklick auf eine Zeile springt in die Aufnahme.")
+            if self._stats_recording(r.t) is not None else _("Zu dieser Runde gibt es keine Aufnahme."))
+        for k, (at, what, who) in enumerate(roundreport.lines(r)):
+            self._report_times[str(k)] = at
+            t.insert("", "end", iid=str(k), values=(fmt_duration(at), what, who))
+        t._dbdms_empty = "" if r.events else _("Von dieser Runde sind nur die Punkte bekannt.")
+
+    def _report_jump(self, second):
+        """The recording of the round on display at ``second`` of the round: the events beside the video are read in a
+        thread (the drive may sleep), then the page Aufnahmen opens there."""
+        t = self._report_t
+        r = next((r for r in self._report_rounds() if r.t == t), None)
+        if second is None or r is None:
+            return
+        path = self._stats_recording(t)
+        if path is None:
+            self._log(_("Zu dieser Runde gibt es keine Aufnahme."), "System")
+            return
+        events = list(r.events or ())
+
+        def run():
+            from .moments import EVENTS_SUFFIX, load_game
+            self.events.put(("call", self._report_open,
+                             (t, roundreport.video_second(float(second), events, load_game(path + EVENTS_SUFFIX)))))
+        threading.Thread(target=run, daemon=True, name="round-report").start()
+
+    def _report_open(self, t, second):
+        if self._report_t != t or self._quitting:                # another round was chosen meanwhile
+            return
+        if second is None:                                     # no (matching) events file: the recording from its start
+            if self._stats_open_recording(t):
+                self._log(_("Die Stelle ist in dieser Aufnahme nicht bekannt – sie öffnet ohne Sprung."), "System")
+            return
+        if not self._show_round_recording_at(t, second):
+            self._log(_("Die Aufnahme dieser Runde ist durch die Filter der Seite Aufnahmen ausgeblendet."), "System")
+
     def _stats_sys_render(self, rounds, unit):
         """Sub-tab System: averages, highest values (when and where) and the table by map/time/killer."""
         avg = history.sys_average(rounds)
@@ -1854,6 +1983,7 @@ class StatsTab:
         ts = self._stats_selected_ts() if len(sel) == 1 else []          # 1.57.131: one round with a recording
         self.stats_play_btn.configure(state="normal" if ts and self._stats_recording(ts[0]) is not None
                                       else "disabled")
+        self.stats_report_btn.configure(state="normal" if ts and self._report_has(ts[0]) else "disabled")
         marked, sel_row, hint = bool(sel), self.stats_sel, self.stats_sel_hint     # 1.17.1: bar only when marked
         if marked and not sel_row.winfo_manager():
             hint.pack_forget()
@@ -1989,7 +2119,8 @@ class StatsTab:
             ts = self._stats_selected_ts()
             has = bool(ts) and self._stats_recording(ts[0]) is not None
             rec = [("rec_show", _("Aufnahme zeigen"), has), ("rec_play", _("Aufnahme abspielen"), has),
-                   ("rec_clip", _("Clip bearbeiten …"), has), None]
+                   ("rec_clip", _("Clip bearbeiten …"), has), None,
+                   ("report", _("Rundenbericht"), bool(ts) and self._report_has(ts[0])), None]     # 1.57.176
         return rec + [("killer", _("Als Killer-Runde"), ok), ("survivor", _("Als Survivor-Runde"), ok),
                 ("custom", _("Als Custom Game"), ok), None,
                 ("farming", _("Farming an/aus"), ok), None,
@@ -2003,6 +2134,10 @@ class StatsTab:
             if len(ts) == 1:
                 {"rec_show": self._stats_open_recording, "rec_play": self._stats_play_recording,
                  "rec_clip": self._stats_clip_recording}[ident](ts[0])
+        elif ident == "report":
+            ts = self._stats_selected_ts()
+            if len(ts) == 1:
+                self._report_show(ts[0])
         elif ident in ("killer", "survivor", "custom"):
             self._stats_set_role(ident)
         elif ident == "farming":

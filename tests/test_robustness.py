@@ -784,3 +784,50 @@ def test_record_and_dashboard_tiles_open_their_rounds_with_the_filters_kept(tmp_
         assert a._stats_current_title() == "Wartezeit"
     finally:
         a.quit()
+
+
+def test_the_round_report_opens_a_round_and_jumps_into_its_recording(tmp_path):
+    """1.57.176: Letzte Runden → Rundenbericht shows the marked round's course; a click finds the moment through the
+    events beside the video and the page Aufnahmen gets that second; without them it opens without a jump."""
+    from fogscout import history, moments, obsrec
+    now = round(time.time(), 1)
+    t_new, t_old, t_bare = now - 900, now - 3600, now - 7200
+    ev = [[10.0, "hit", 1], [20.0, "down", 1], [30.0, "hook", 1], [50.0, "unhook", 1]]
+    folder = tmp_path / "rec"
+    folder.mkdir()
+    (folder / "a.mkv").write_bytes(b"0" * 100)
+    (folder / ("a.mkv" + moments.EVENTS_SUFFIX)).write_bytes(moments.dump_game([(t + 35, k, w) for t, k, w in ev]))
+    a = _start(tmp_path, {"welcome_seen": True, "rec_folder": str(folder)})
+    try:
+        a.recorder.folder = lambda: str(folder)
+        path = a._hist_path()
+        for t, e in ((t_bare, None), (t_old, ev), (t_new, ev)):
+            history.append(path, history.Round(t, 600, "coal", "Coal Tower", role="survivor", events=e))
+        obsrec.save_index(str(folder), [obsrec.Recording(t=t_old, file="a.mkv", label="Coal Tower", end=t_old + 600)])
+        _pump_app(a, 0.3)
+        assert a._show_round(t_bare)
+        assert ("report", "Rundenbericht", False) in a._stats_last_menu_items()                # no course: greyed out
+        assert a.stats_report_btn.instate(["disabled"])
+        assert a._show_round(t_old)
+        a._stats_last_menu_act("report")
+        assert a._stats_current_title() == "Rundenbericht" and a._report_t == t_old
+        assert a.stats_report_course.data.rows and len(a.stats_report.get_children()) == 4
+        assert "springt" in a.stats_report_note.get()
+        jumps = []
+        a._show_round_recording_at = lambda t, s: jumps.append((t, s)) or True
+        a.stats_report_course.command(30.0)
+        a.stats_report._dbdms_open("1")
+        _pump_app(a, 0.5)
+        assert sorted(jumps) == [(t_old, 51.0), (t_old, 61.0)]
+        os.remove(folder / ("a.mkv" + moments.EVENTS_SUFFIX))
+        a._report_jump(30.0)
+        _pump_app(a, 0.5)
+        assert len(jumps) == 2 and a.qt.current_key() == "recordings"
+        assert [x for _c, _cat, x in a._log_entries if "nicht bekannt" in x]
+        a._report_show(t_old)
+        a._report_step(-1)
+        assert a._report_t == t_new and "keine Aufnahme" in a.stats_report_note.get()
+        a._report_step(-1)
+        assert a._report_t == t_new                                                            # the newest: stays
+    finally:
+        a.quit()

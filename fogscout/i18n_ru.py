@@ -7055,4 +7055,46 @@ T = {
         'нет последнего матча',
     '{n} nicht aufgenommen':
         'не записано: {n}',
+    'Du':
+        'Вы',
+    'Erster Treffer':
+        'Первый удар',
+    'Erster Down':
+        'Первое падение',
+    'Erster Haken':
+        'Первый крюк',
+    '{n} erkannt':
+        'распознано: {n}',
+    'Chase-Uhr':
+        'Таймер погони',
+    'Rundenbericht':
+        'Отчёт о раунде',
+    'Von dieser Runde sind nur die Punkte bekannt.':
+        'Об этом раунде известны только очки.',
+    '‹ Ältere Runde':
+        '‹ Более ранний раунд',
+    'Neuere Runde ›':
+        'Более поздний раунд ›',
+    'In dieser Auswahl ist keine Runde mit Verlauf.':
+        'В этой выборке нет раундов с хронологией.',
+    'Klick auf die Zeitachse oder Doppelklick auf eine Zeile springt in die Aufnahme.':
+        'Щелчок по шкале времени или двойной щелчок по строке переходит к этому месту записи.',
+    'Zeit':
+        'Время',
+    'Ereignis':
+        'Событие',
+    'Wer':
+        'Кто',
+    'Die Stelle ist in dieser Aufnahme nicht bekannt – sie öffnet ohne Sprung.':
+        'Это место в записи неизвестно – она откроется без перехода.',
+    'Die Ereignisse liest Fog Scout während der Runde aus der Survivor-Liste, die Punkte aus den Einblendungen oben rechts. Was dabei nicht erkannt wurde, fehlt hier; ohne laufende Aufnahme sind die Zeiten auf etwa 2 Sekunden genau. Farming-Runden und Runden vor Version 1.57.145 haben keinen Verlauf. Der rote Balken zeigt die Zeit am Haken, ein höherer Strich mehr Punkte.':
+        'Во время раунда Fog Scout читает события из списка выживших, а очки – из сообщений справа вверху. Нераспознанного здесь нет; без идущей записи время точно примерно до 2 секунд. У фарм-раундов и раундов до версии 1.57.145 хронологии нет. Красная полоса показывает время на крюке, более высокая черта – больше очков.',
+    'Verlauf der Runde':
+        'Ход раунда',
+    'Zeigt den Verlauf der Runde auf einer Zeitachse: Treffer, Downs, Haken, Rettungen und Punkte. Ein Klick springt in die Aufnahme.':
+        'Показывает раунд на шкале времени: удары, падения, крюки, спасения и очки. Щелчок переходит к этому месту записи.',
+    'Zeigt die nächstältere Runde der Auswahl, die einen Verlauf hat.':
+        'Показывает предыдущий раунд выборки, у которого есть хронология.',
+    'Zeigt die nächstneuere Runde der Auswahl, die einen Verlauf hat.':
+        'Показывает следующий раунд выборки, у которого есть хронология.',
 }
