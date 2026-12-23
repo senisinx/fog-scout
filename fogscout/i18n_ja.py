@@ -961,10 +961,26 @@ T = {
         'アップデートして再起動',
     'Suche nach Updates …':
         'アップデートを確認中…',
-    'Beim Start nach Updates suchen':
-        '起動時にアップデートを確認する',
-    'Laden und Installieren nur nach deiner Bestätigung; das Setup wird per SHA-256 geprüft':
-        '確認後にのみダウンロードしてインストールします。セットアップは SHA-256 で検証されます',
+    "Bei neuem Update":
+        "新しいアップデートがあるとき",
+    "Pop-up zeigen":
+        "ポップアップを表示",
+    "Automatisch installieren":
+        "自動でインストール",
+    "Nicht suchen":
+        "確認しない",
+    "Installiert wird nie, solange DBD läuft. „Automatisch“ startet das nicht signierte Setup ohne Rückfrage mit Administratorrechten. Die Prüfsumme (SHA-256) stammt aus demselben Release: Sie erkennt beschädigte Downloads, kein übernommenes Projekt.":
+        "DBD の実行中はインストールしません。「自動でインストール」では、署名のないセットアップを確認なしで管理者権限で起動します。チェックサム（SHA-256）は同じリリースから取得するため、破損したダウンロードは検出できますが、プロジェクトの乗っ取りは検出できません。",
+    "Update verfügbar":
+        "アップデートがあります",
+    "Fog Scout {version} ist da – zum Installieren das Fenster öffnen.":
+        "Fog Scout {version} が公開されました – ウィンドウを開くとインストールできます。",
+    "Fog Scout {version} (Build {build}) ist da. Jetzt laden und installieren? Das Programm schliesst sich danach und startet neu.":
+        "Fog Scout {version}（ビルド {build}）が公開されました。今すぐダウンロードしてインストールしますか？その後、プログラムは終了して再起動します。",
+    "Die automatische Installation dieses Updates ist nicht durchgelaufen.":
+        "このアップデートの自動インストールは完了しませんでした。",
+    "Später":
+        "後で",
     'Update-Prüfung fehlgeschlagen: {error}':
         'アップデートの確認に失敗しました：{error}',
     'Kein Update – Version {version} (Build {build}) ist aktuell.':
@@ -1009,8 +1025,6 @@ T = {
         '新しいバージョンがあるか GitHub に問い合わせます（このクリック時のみ）。インストールは「アップデートして再起動」でのみ行われます。',
     'Beendet das Programm und startet es über start.bat neu – dabei wird das Update installiert. Die installierte Version lädt das Setup, prüft es per SHA-256 und fragt vor dem Installieren.':
         'プログラムを終了し、start.bat から再起動します – その際にアップデートがインストールされます。インストール版はセットアップをダウンロードし、SHA-256 で検証してから、インストール前に確認します。',
-    'Fragt nach jedem Start einmal GitHub, ob es ein neues Release gibt. Geladen und installiert wird nur nach deinem Klick und einer Rückfrage.':
-        '起動するたびに一度、新しいリリースがあるか GitHub に問い合わせます。ダウンロードとインストールは、クリックして確認した後にのみ行われます。',
     'Alle löschen':
         'すべて削除',
     'Datenordner öffnen':

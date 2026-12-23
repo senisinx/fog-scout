@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Aggiornamenti con pop-up o automatici 1.57.180** – Quando esce una nuova versione, Fog Scout installato mostra ora un pop-up dopo l'avvio e un clic la installa; in Impostazioni › Generale puoi anche farla installare automaticamente – mai mentre DBD è in esecuzione.
 - **Ritmo da killer 1.57.179** – Le statistiche hanno la nuova parte «Ritmo»: quanto ti serve da killer per il primo colpo, il primo atterramento e il primo uncino – in totale, per killer e per mappa.
 - **Scegli l'overlay nel video 1.57.178** – Sotto «Overlay nella registrazione» ora scegli per ogni elemento se compare anche nel video – ad esempio la mappa solo nel gioco e il timer in entrambi. Per la prima volta si possono registrare anche i loadout.
 - **Ricerca di scene 1.57.177** – Le registrazioni hanno una nuova scheda «Scene»: trova ad esempio tutte le registrazioni con la Nurse con almeno due atterramenti entro 20 secondi – un doppio clic apre la registrazione pochi secondi prima della scena.

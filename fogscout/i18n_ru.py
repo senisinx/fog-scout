@@ -961,10 +961,26 @@ T = {
         'Обновить и перезапустить',
     'Suche nach Updates …':
         'Проверка обновлений…',
-    'Beim Start nach Updates suchen':
-        'Проверять обновления при запуске',
-    'Laden und Installieren nur nach deiner Bestätigung; das Setup wird per SHA-256 geprüft':
-        'загружается и устанавливается только после вашего подтверждения; установщик проверяется по SHA-256',
+    "Bei neuem Update":
+        "Когда есть обновление",
+    "Pop-up zeigen":
+        "Показать окно",
+    "Automatisch installieren":
+        "Устанавливать автоматически",
+    "Nicht suchen":
+        "Не проверять",
+    "Installiert wird nie, solange DBD läuft. „Automatisch“ startet das nicht signierte Setup ohne Rückfrage mit Administratorrechten. Die Prüfsumme (SHA-256) stammt aus demselben Release: Sie erkennt beschädigte Downloads, kein übernommenes Projekt.":
+        "Пока DBD запущена, ничего не устанавливается. В автоматическом режиме неподписанный установщик запускается с правами администратора без вопроса. Контрольная сумма (SHA-256) берётся из того же выпуска: она выявляет повреждённые загрузки, но не взломанный проект.",
+    "Update verfügbar":
+        "Доступно обновление",
+    "Fog Scout {version} ist da – zum Installieren das Fenster öffnen.":
+        "Вышел Fog Scout {version} – откройте окно, чтобы установить.",
+    "Fog Scout {version} (Build {build}) ist da. Jetzt laden und installieren? Das Programm schliesst sich danach und startet neu.":
+        "Вышел Fog Scout {version} (сборка {build}). Загрузить и установить сейчас? После этого программа закроется и запустится снова.",
+    "Die automatische Installation dieses Updates ist nicht durchgelaufen.":
+        "Автоматическая установка этого обновления не завершилась.",
+    "Später":
+        "Позже",
     'Update-Prüfung fehlgeschlagen: {error}':
         'Ошибка проверки обновлений: {error}',
     'Kein Update – Version {version} (Build {build}) ist aktuell.':
@@ -1009,8 +1025,6 @@ T = {
         'Спрашивает GitHub, есть ли новая версия (только по этому щелчку). Устанавливается она только кнопкой «Обновить и перезапустить».',
     'Beendet das Programm und startet es über start.bat neu – dabei wird das Update installiert. Die installierte Version lädt das Setup, prüft es per SHA-256 und fragt vor dem Installieren.':
         'Закрывает программу и снова запускает её через start.bat — который устанавливает обновление. Установленная версия загружает установщик, проверяет его по SHA-256 и спрашивает перед установкой.',
-    'Fragt nach jedem Start einmal GitHub, ob es ein neues Release gibt. Geladen und installiert wird nur nach deinem Klick und einer Rückfrage.':
-        'После каждого запуска один раз спрашивает GitHub, есть ли новый выпуск. Загрузка и установка — только после вашего щелчка и подтверждения.',
     'Alle löschen':
         'Удалить все',
     'Datenordner öffnen':

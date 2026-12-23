@@ -276,7 +276,9 @@ SPECS = {
                 ("card", "st.start", (("check", "st.tray"), ("check", "st.autostart"), ("hint", "st.autostart_info"),
                                       ("row", (("button", "st.setup_again"), ("stretch",))))),
                 ("card", "st.updates", (
-                    ("check", "st.update"), ("hint", "st.update_note"),
+                    ("check", "st.update"),
+                    ("row", (("label", "st.update_mode.label"), ("combo", "st.update_mode"), ("stretch",))),   # 1.57.180
+                    ("hint", "st.update_note"),
                     ("row", (("button", "st.upd_btn"), ("button", "st.upd_apply"), ("stretch",))), ("hint", "st.upd_status"))),
                 # 1.29.1 (user: "unübersichtlich, Gemeinsamkeiten zusammentun"): backup and folders in one card
                 ("card", "st.more.backup", (("row", (("button", "st.more.export"), ("button", "st.more.import"),
@@ -1403,7 +1405,7 @@ class MainWindow(QMainWindow):
         self._file_dialog = dlg                       # keep it alive while it is open
 
     def show_question(self, q, activate: bool = True):
-        """q = (title, text, ask[, ok_text, danger]) or None; ask False = only a note with OK. 1.8.44: shown in
+        """q = (title, text, ask[, ok_text, danger, cancel_text]) or None; ask False = only a note with OK. 1.8.44: shown in
         MessageBox; it waits while this window is hidden or minimised (tray) and opens without the focus when
         ``activate`` is False. 1.23: the verb on the OK button, and Cancel first when data goes."""
         if q is None:
@@ -1415,7 +1417,8 @@ class MainWindow(QMainWindow):
             return
         self._question = q
         self.message.ask(q[0], q[1], bool(q[2]), activate, ok_text=q[3] if len(q) > 3 else None,
-                         danger=bool(q[4]) if len(q) > 4 else False)
+                         danger=bool(q[4]) if len(q) > 4 else False,
+                         cancel_text=q[5] if len(q) > 5 else None)
 
     def set_hidden_columns(self, hidden: dict):
         """1.3.6: the columns the user hid, per table ({column ids joined by "|": [hidden ids]}, setting

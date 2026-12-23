@@ -700,9 +700,26 @@ EN = {
     "Jetzt nach Updates suchen": "Check for updates now",
     "Aktualisieren und neu starten": "Update and restart",
     "Suche nach Updates …": "Checking for updates …",
-    "Beim Start nach Updates suchen": "Check for updates at start",
-    "Laden und Installieren nur nach deiner Bestätigung; das Setup wird per SHA-256 geprüft":
-        "downloaded and installed only after you confirm; the setup is checked with SHA-256",
+    "Bei neuem Update":
+        "When there is an update",
+    "Pop-up zeigen":
+        "Show a pop-up",
+    "Automatisch installieren":
+        "Install automatically",
+    "Nicht suchen":
+        "Do not check",
+    "Installiert wird nie, solange DBD läuft. „Automatisch“ startet das nicht signierte Setup ohne Rückfrage mit Administratorrechten. Die Prüfsumme (SHA-256) stammt aus demselben Release: Sie erkennt beschädigte Downloads, kein übernommenes Projekt.":
+        "Nothing is installed while DBD runs. “Automatically” starts the unsigned setup with administrator rights without asking. The checksum (SHA-256) comes from the same release: it detects damaged downloads, not a hijacked project.",
+    "Update verfügbar":
+        "Update available",
+    "Fog Scout {version} ist da – zum Installieren das Fenster öffnen.":
+        "Fog Scout {version} is here – open the window to install it.",
+    "Fog Scout {version} (Build {build}) ist da. Jetzt laden und installieren? Das Programm schliesst sich danach und startet neu.":
+        "Fog Scout {version} (build {build}) is here. Download and install it now? The program then closes and starts again.",
+    "Die automatische Installation dieses Updates ist nicht durchgelaufen.":
+        "The automatic installation of this update did not finish.",
+    "Später":
+        "Later",
     "Update-Prüfung fehlgeschlagen: {error}": "Update check failed: {error}",
     "Kein Update – Version {version} (Build {build}) ist aktuell.": "No update – version {version} (build {build}) is current.",
     "Update verfügbar: {old} → {new} (Build {build}).": "Update available: {old} → {new} (build {build}).",
@@ -735,8 +752,6 @@ EN = {
         "restart”.",
     "Beendet das Programm und startet es über start.bat neu – dabei wird das Update installiert. Die installierte Version lädt das Setup, prüft es per SHA-256 und fragt vor dem Installieren.":
         "Closes the program and starts it again through start.bat – which installs the update. The installed version downloads the setup, checks it with SHA-256 and asks before installing.",
-    "Fragt nach jedem Start einmal GitHub, ob es ein neues Release gibt. Geladen und installiert wird nur nach deinem Klick und einer Rückfrage.":
-        "Asks GitHub once after every start whether there is a new release. Downloading and installing only happen after your click and a confirmation.",
     "Alle löschen": "Delete all",
     "Datenordner öffnen": "Open data folder",
     "Karten-Ordner öffnen": "Open maps folder",
