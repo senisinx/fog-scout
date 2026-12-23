@@ -961,10 +961,26 @@ T = {
         '更新并重启',
     'Suche nach Updates …':
         '正在检查更新…',
-    'Beim Start nach Updates suchen':
-        '启动时检查更新',
-    'Laden und Installieren nur nach deiner Bestätigung; das Setup wird per SHA-256 geprüft':
-        '仅在你确认后才下载和安装；安装程序会用 SHA-256 校验',
+    "Bei neuem Update":
+        "有新版本时",
+    "Pop-up zeigen":
+        "显示弹窗",
+    "Automatisch installieren":
+        "自动安装",
+    "Nicht suchen":
+        "不检查",
+    "Installiert wird nie, solange DBD läuft. „Automatisch“ startet das nicht signierte Setup ohne Rückfrage mit Administratorrechten. Die Prüfsumme (SHA-256) stammt aus demselben Release: Sie erkennt beschädigte Downloads, kein übernommenes Projekt.":
+        "DBD 运行时绝不安装。“自动安装”会以管理员权限直接启动未签名的安装程序，不再询问。校验和（SHA-256）来自同一个发布版本：它能发现损坏的下载，但无法发现项目被他人接管。",
+    "Update verfügbar":
+        "有可用更新",
+    "Fog Scout {version} ist da – zum Installieren das Fenster öffnen.":
+        "Fog Scout {version} 已发布 – 打开窗口即可安装。",
+    "Fog Scout {version} (Build {build}) ist da. Jetzt laden und installieren? Das Programm schliesst sich danach und startet neu.":
+        "Fog Scout {version}（构建 {build}）已发布。现在下载并安装吗？之后程序会关闭并重新启动。",
+    "Die automatische Installation dieses Updates ist nicht durchgelaufen.":
+        "此更新的自动安装未完成。",
+    "Später":
+        "稍后",
     'Update-Prüfung fehlgeschlagen: {error}':
         '检查更新失败：{error}',
     'Kein Update – Version {version} (Build {build}) ist aktuell.':
@@ -1009,8 +1025,6 @@ T = {
         '向 GitHub 查询是否有新版本（仅在此次点击时）。只有点击“更新并重启”才会安装。',
     'Beendet das Programm und startet es über start.bat neu – dabei wird das Update installiert. Die installierte Version lädt das Setup, prüft es per SHA-256 und fragt vor dem Installieren.':
         '关闭程序并通过 start.bat 重新启动，由它安装更新。已安装的版本会下载安装程序，用 SHA-256 校验，并在安装前询问。',
-    'Fragt nach jedem Start einmal GitHub, ob es ein neues Release gibt. Geladen und installiert wird nur nach deinem Klick und einer Rückfrage.':
-        '每次启动后向 GitHub 查询一次是否有新版本。下载和安装只在你点击并确认后进行。',
     'Alle löschen':
         '全部删除',
     'Datenordner öffnen':

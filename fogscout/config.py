@@ -214,7 +214,10 @@ DEFAULTS = {
     "banner_missed_notify": True,       # sound + notification when no banner came within a minute of the match start
     "session_notify": True,             # 1.38.27: notification with the session's numbers once DBD was closed
     "official_remind": True,            # 1.57.130: … and when official.REMIND_AT rounds are not on the stats page yet
-    "auto_update": True,                # start.bat: pull the newest state from GitHub before starting
+    "auto_update": True,                # start.bat: pull the newest state from GitHub before starting;
+                                        # the installed program: look for a new release after the start
+    "update_auto": False,               # 1.57.180: installed program – install it without a click (else a pop-up asks)
+    "update_tried": 0,                  # 1.57.180: build last installed without a click – never tried twice (restart loop)
     "user_aliases": {},                 # own assignments of unknown banner texts: {map_id: [text, ...]}
     "map_notes": {},                    # 1.8.54: own notes per map, shown with the map: {map_id: text}
     "map_favorites": [],                # 1.57.103: map ids with the star on the maps page (chip "Favoriten")
@@ -442,7 +445,7 @@ LOCAL_KEYS = ("setup_version", "setup_root", "qt_geometry", "stage_geometry", "o
               "rec_volume", "rec_rel", "rec_folder", "rec_password", "spotify_token", "seen_version",
               "youtube_client_id", "youtube_client_secret", "youtube_token", "youtube_queue", "youtube_quota", "shots_folder",
               "editor_layout", "claude_key", "palette_recent", "rec_obs_before", "claude_spent", "crash_seen",
-              "srv_ping_seen")
+              "srv_ping_seen", "update_auto", "update_tried")
 
 
 def no_bar_defaults(data: dict) -> dict:

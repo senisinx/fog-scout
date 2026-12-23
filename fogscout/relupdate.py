@@ -6,10 +6,12 @@ A release is built when the user starts the workflow by hand on main (1.50.7; un
 ``build-info.json`` next to its files (written by CI before PyInstaller).
 
 The program asks GitHub (``API`` – the latest release of this repository, nothing else) only when the user clicks
-"Jetzt nach Updates suchen" or, if "Beim Start Updates suchen" is on, once after the start. Downloading the setup
-needs the click "Aktualisieren und neu starten"; the file must come from this repository's release download path,
+"Jetzt nach Updates suchen" or, unless "Bei neuem Update" says "Nicht suchen", once after the start. Downloading the
+setup needs a click ("Aktualisieren und neu starten" or the pop-up) or "Automatisch installieren" (1.57.180, off by
+default); the file must come from this repository's release download path,
 stay under ``MAX_BYTES`` and match the SHA-256 the release states (the ``.sha256`` asset and, when GitHub lists one,
-the asset's own digest). Installing needs one more confirmation; then (1.33.2) the program checks the setup once more, starts
+the asset's own digest). Installing needs one more confirmation (not after the pop-up or with
+"Automatisch installieren"); then (1.33.2) the program checks the setup once more, starts
 it itself and quits – the setup waits for the program to end (installer/fogscout.iss, InitializeSetup). Until 1.33.1 a
 helper ran from the program folder and could hold the files the setup replaces. Nothing is sent but the requests, no
 account, no token, nothing about the user.

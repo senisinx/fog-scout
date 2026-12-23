@@ -226,13 +226,27 @@ class SettingsTab:
         upd = self._reg("st.updates", ui.LabelFrame(f, text=_("Updates"), padding=8))
         upd.pack(fill="x", pady=(8, 0))
         self.update_var = ui.BooleanVar(value=self.settings.get("auto_update", True))
-        # 1.33: the installed program only looks at start (relupdate) – downloading and installing need clicks
-        self._reg("st.update", ui.Checkbutton(upd, text=_("Beim Start nach Updates suchen") if frozen() else
-                                               _("Beim Start Updates installieren"),
-                                               variable=self.update_var, command=self._update_flag_changed)).pack(
-            anchor="w")
-        self._reg("st.update_note", ui.Label(upd, text=_("Laden und Installieren nur nach deiner Bestätigung; das "
-                                                          "Setup wird per SHA-256 geprüft") if frozen() else
+        # 1.57.180 (Saru): start.bat keeps its tick box; the installed program has a choice – pop-up, by itself, no look
+        flag = self._reg("st.update", ui.Checkbutton(upd, text=_("Beim Start Updates installieren"),
+                                                      variable=self.update_var, command=self._update_flag_changed))
+        mr = ui.Frame(upd)
+        self._reg("st.update_mode.label", ui.Label(mr, text=_("Bei neuem Update"))).pack(side="left")
+        self._update_modes = [("ask", _("Pop-up zeigen")), ("auto", _("Automatisch installieren")),
+                              ("off", _("Nicht suchen"))]
+        self.update_mode_var = ui.StringVar(value=dict(self._update_modes)[self._update_mode()])
+        mcb = self._reg("st.update_mode", ui.Combobox(mr, textvariable=self.update_mode_var, state="readonly", width=24,
+                                                       values=[lbl for _k, lbl in self._update_modes]))
+        mcb.pack(side="left", padx=8)
+        mcb.bind("<<ComboboxSelected>>", lambda e: self._update_mode_changed())
+        if frozen():
+            mr.pack(fill="x")
+        else:
+            flag.pack(anchor="w")
+        self._reg("st.update_note", ui.Label(upd, text=_("Installiert wird nie, solange DBD läuft. „Automatisch“ "
+                                                          "startet das nicht signierte Setup ohne Rückfrage mit "
+                                                          "Administratorrechten. Die Prüfsumme (SHA-256) stammt aus "
+                                                          "demselben Release: Sie erkennt beschädigte Downloads, "
+                                                          "kein übernommenes Projekt.") if frozen() else
                                               _("nur über start.bat bzw. die Desktop-Verknüpfung; eigene "
                                                 "Änderungen werden nie überschrieben"), style="Dim.TLabel",
                                               wraplength=400)).pack(anchor="w", padx=(22, 0))
@@ -1719,6 +1733,110 @@ class SettingsTab:
             self._log(msg.splitlines()[0] if msg else "", "System")
         if state == "available" and can_apply:
             self.upd_apply_btn.pack(side="left", padx=6)
+            if quiet and release is not None:     # 1.57.180: found by the look after the start – pop-up or by itself
+                self._upd_new = release
+                self._update_due()
+
+    # 1.57.180 (Saru: "falls es ein neues Update gibt … beim Öffnen automatisch installiert oder ein Pop-up"): what
+    # the look after the start found waits here for a quiet moment. ``_upd_new`` = the release to offer or fetch,
+    # ``_upd_agreed`` = (release, by itself?) while its setup downloads, ``_upd_setup`` = (path, sha256) once it is here
+    _upd_new = _upd_agreed = _upd_setup = _upd_job = None
+    _upd_held = _upd_told = False
+    UPDATE_WAIT_MS = 15000
+
+    def _update_mode(self) -> str:
+        """"ask" (pop-up) | "auto" (installs by itself) | "off" (no look after the start)."""
+        if not self.settings.get("auto_update", True):
+            return "off"
+        return "auto" if self.settings.get("update_auto") is True else "ask"
+
+    def _update_mode_changed(self):
+        mode = next((k for k, lbl in self._update_modes if lbl == self.update_mode_var.get()), "ask")
+        self.settings.set("auto_update", mode != "off")
+        self.settings.set("update_auto", mode == "auto")
+        self.update_var.set(mode != "off")
+        self.settings.save()
+
+    def _update_quiet(self) -> bool:
+        """Nothing the pop-up or the restart would interrupt: no DBD, round, recording or clip being saved, no editor
+        or dialog open, no other question waiting."""
+        self._game_rect()                         # looks for the DBD window (at most once a second)
+        self._clip_windows_prune()
+        return not (self.game is not None or self._update_blocked() or self._clip_windows or self._qt_dialogs
+                    or self._qt_question is not None or getattr(self, "_release_busy", False))
+
+    def _update_wait(self):
+        if self._upd_job is None:
+            self._upd_job = self.root.after(self.UPDATE_WAIT_MS, self._update_due)
+
+    def _update_due(self):
+        """The next step of a found update, in a quiet moment – else looked at again every UPDATE_WAIT_MS."""
+        if self._upd_job is not None:
+            self.root.after_cancel(self._upd_job)
+            self._upd_job = None
+        mode = self._update_mode()
+        if self._upd_setup is not None and self._upd_agreed[1] and mode != "auto":   # switched off while it loaded
+            self._upd_new, self._upd_agreed, self._upd_setup = self._upd_agreed[0], None, None
+        if self._upd_setup is None and (self._upd_new is None or mode == "off"):
+            self._upd_new = None
+            return
+        if not self._update_quiet():
+            self._upd_held = True
+            self._update_wait()
+            return
+        if self._upd_held:                        # quiet again: only when it stays so (DBD restarts, the next question)
+            self._upd_held = False
+            self._update_wait()
+            return
+        if self._upd_setup is not None:
+            self._update_install()
+        elif mode == "auto" and self.settings.get("update_tried") != self._upd_new.build:
+            self._update_fetch(True)
+        else:
+            self._update_popup()
+
+    def _update_fetch(self, by_itself: bool):
+        rel, self._upd_new = self._upd_new, None
+        self._release, self._upd_agreed = rel, (rel, by_itself)
+        self._release_download()
+
+    def _update_install(self):
+        (path, sha256), (rel, by_itself) = self._upd_setup, self._upd_agreed
+        self._upd_setup = self._upd_agreed = None
+        if by_itself:
+            # the setup starts Fog Scout again even when it did not finish: without this note, kept on disk, a setup
+            # that fails would be started again and again
+            self.settings.set("update_tried", rel.build)
+            if not self.settings.save():
+                self._upd_new = rel
+                self._update_popup()
+                return
+        self._release_install(path, sha256)
+
+    def _update_popup(self):
+        """"Version X is here" with Installieren / Später – one click fetches, checks and installs. In the
+        notification area only a note; the pop-up follows once the window is opened."""
+        from . import relupdate
+        rel = self._upd_new
+        q = getattr(self, "qt", None)
+        if q is None or not q.isVisible() or q.isMinimized():
+            if not self._upd_told:
+                self._upd_told = True
+                self.toast.show(_("Update verfügbar"), _("Fog Scout {version} ist da – zum Installieren das Fenster "
+                                                         "öffnen.", version=rel.version))
+            self._update_wait()
+            return
+        text = _("Fog Scout {version} (Build {build}) ist da. Jetzt laden und installieren? Das Programm schliesst "
+                 "sich danach und startet neu.", version=rel.version, build=relupdate.shown_build(rel))
+        if self.settings.get("update_tried") == rel.build:
+            text = _("Die automatische Installation dieses Updates ist nicht durchgelaufen.") + "\n\n" + text
+        self._upd_new = None                      # asked once per start; "Später" = the next start or the button
+
+        def go():
+            if self._ask(_("Update verfügbar"), text, go, ok_text=_("Installieren"), cancel_text=_("Später")):
+                self._upd_new = rel
+                self._update_fetch(False)
+        go()
 
     def _release_check_at_start(self):
         """1.33: the installed program looks for a new release once after the start – if "Beim Start nach Updates
@@ -1729,9 +1847,11 @@ class SettingsTab:
             if paths.app_update_dir():            # 1.34: and its copy in the program folder
                 relupdate.clean_update_folder(paths.app_update_dir())
         if frozen() and self.settings.get("auto_update", True):
-            self.root.after(self.RELEASE_CHECK_DELAY_MS, lambda: self.check_update(quiet=True))
+            wait = self.AUTO_CHECK_DELAY_MS if self._update_mode() == "auto" else self.RELEASE_CHECK_DELAY_MS
+            self.root.after(wait, lambda: self.check_update(quiet=True))
 
     RELEASE_CHECK_DELAY_MS = 20000
+    AUTO_CHECK_DELAY_MS = 5000                    # 1.57.180: it restarts the program – before work has begun in it
 
     def _release_download(self):
         """1.33: "Aktualisieren und neu starten" in the installed program – fetch the setup in a thread and check
@@ -1769,17 +1889,23 @@ class SettingsTab:
 
     def _release_failed(self, msg):
         self._release_busy = False
+        self._upd_agreed = None
         self.upd_btn.state(["!disabled"])
         self.upd_apply_btn.state(["!disabled"])
         self.upd_status.set(msg)
         self._log(msg, "Fehler")
 
     def _release_ready(self, path, version, build, sha256=""):
-        """The setup is here and its SHA-256 matches – install only after this question."""
+        """The setup is here and its SHA-256 matches – install only after this question (1.57.180: not once more when
+        the pop-up was answered with "Installieren" or updates install by themselves)."""
         self._release_busy = False
         self.upd_btn.state(["!disabled"])
         self.upd_apply_btn.state(["!disabled"])
         self.upd_status.set(_("Update {version} (Build {build}) geladen und geprüft.", version=version, build=build))
+        if self._upd_agreed is not None:
+            self._upd_setup = (path, sha256)
+            self._update_due()
+            return
         if not self._ask(_("Update installieren"),
                          _("Fog Scout {version} (Build {build}) ist geladen und per SHA-256 geprüft. Jetzt "
                            "installieren? Das Programm schliesst sich und startet danach neu.", version=version,
@@ -1907,6 +2033,7 @@ class SettingsTab:
             self._log(msg, "System")
             return
         if frozen():                              # 1.33: the release setup – downloaded, checked, then asked
+            self._upd_new = None                  # 1.57.180: the button instead of the pop-up
             self._release_download()
             return
         if not self._quit_phase1(self.apply_update):          # 1.18.1: editor states first – the update follows

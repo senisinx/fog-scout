@@ -2596,12 +2596,13 @@ class MessageBox(QDialog):
         self.setFixedWidth(self.WIDTH)
 
     def ask(self, title: str, text: str, ask: bool, activate: bool = True, ok_text: str | None = None,
-            danger: bool = False):
+            danger: bool = False, cancel_text: str | None = None):
         """Show it; ``activate`` False = without taking the focus (DBD in front). 1.23 (audit, prompt.md): the
         button says what it does (``ok_text``), and a question that deletes or replaces data (``danger``) has a red
         button and Cancel as its default – Enter and the focus keep the data."""
         self.heading.setText(title)
         self.text.setText(text)
+        self.cancel.setText(cancel_text or _("Abbrechen"))
         self.cancel.setVisible(ask)
         risky = bool(danger and ask)
         self.ok.setText(ok_text or _("OK"))

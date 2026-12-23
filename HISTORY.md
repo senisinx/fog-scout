@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Updates by pop-up or by themselves 1.57.180** – When a new version is out, the installed Fog Scout now shows a pop-up after the start, and one click installs it; under Settings › General you can also let updates install by themselves – never while DBD runs.
 - **Pace as killer 1.57.179** – Statistics › Opponents & builds › Pace shows how long you need as killer for the first hit, the first down and the first hook – overall, per killer and per map.
 - **Choose the overlay in the video 1.57.178** – Below “Overlay into the recording” you now tick for each element whether the video shows it too – for example the map only in the game and the timer in both. Loadouts can be recorded for the first time.
 - **Scene search 1.57.177** – Recordings has a new tab “Scenes”: find, for example, every recording as Nurse with at least two downs within 20 seconds – a double-click opens the recording a few seconds before the scene.

@@ -961,10 +961,26 @@ T = {
         'Aggiorna e riavvia',
     'Suche nach Updates …':
         'Ricerca aggiornamenti …',
-    'Beim Start nach Updates suchen':
-        "Cerca aggiornamenti all'avvio",
-    'Laden und Installieren nur nach deiner Bestätigung; das Setup wird per SHA-256 geprüft':
-        'scaricati e installati solo dopo la tua conferma; il setup viene verificato con SHA-256',
+    "Bei neuem Update":
+        "Quando c'è un aggiornamento",
+    "Pop-up zeigen":
+        "Mostra un pop-up",
+    "Automatisch installieren":
+        "Installa automaticamente",
+    "Nicht suchen":
+        "Non cercare",
+    "Installiert wird nie, solange DBD läuft. „Automatisch“ startet das nicht signierte Setup ohne Rückfrage mit Administratorrechten. Die Prüfsumme (SHA-256) stammt aus demselben Release: Sie erkennt beschädigte Downloads, kein übernommenes Projekt.":
+        "Non si installa nulla mentre DBD è in esecuzione. «Automaticamente» avvia il setup non firmato con diritti di amministratore senza chiedere. Il checksum (SHA-256) proviene dalla stessa release: rileva download danneggiati, non un progetto compromesso.",
+    "Update verfügbar":
+        "Aggiornamento disponibile",
+    "Fog Scout {version} ist da – zum Installieren das Fenster öffnen.":
+        "È arrivato Fog Scout {version} – apri la finestra per installarlo.",
+    "Fog Scout {version} (Build {build}) ist da. Jetzt laden und installieren? Das Programm schliesst sich danach und startet neu.":
+        "È arrivato Fog Scout {version} (build {build}). Scaricarlo e installarlo ora? Poi il programma si chiude e si riavvia.",
+    "Die automatische Installation dieses Updates ist nicht durchgelaufen.":
+        "L'installazione automatica di questo aggiornamento non è stata completata.",
+    "Später":
+        "Più tardi",
     'Update-Prüfung fehlgeschlagen: {error}':
         'Ricerca aggiornamenti non riuscita: {error}',
     'Kein Update – Version {version} (Build {build}) ist aktuell.':
@@ -1009,8 +1025,6 @@ T = {
         "Chiede a GitHub se c'è una nuova versione (solo con questo clic). Viene installata solo con «Aggiorna e riavvia».",
     'Beendet das Programm und startet es über start.bat neu – dabei wird das Update installiert. Die installierte Version lädt das Setup, prüft es per SHA-256 und fragt vor dem Installieren.':
         "Chiude il programma e lo riavvia tramite start.bat – che installa l'aggiornamento. La versione installata scarica il setup, lo verifica con SHA-256 e chiede prima di installare.",
-    'Fragt nach jedem Start einmal GitHub, ob es ein neues Release gibt. Geladen und installiert wird nur nach deinem Klick und einer Rückfrage.':
-        "Chiede a GitHub una volta dopo ogni avvio se c'è una nuova release. Download e installazione avvengono solo dopo il tuo clic e una conferma.",
     'Alle löschen':
         'Elimina tutto',
     'Datenordner öffnen':

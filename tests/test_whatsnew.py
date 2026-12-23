@@ -93,7 +93,7 @@ def test_every_language_has_its_notes_from_the_first_translated_version_on():
         assert all(t and d for _v, t, d in own), code
         english_rows = {v: (t, d) for v, t, d in whatsnew.entries(english, cut=0)}
         assert all((t, d) != english_rows[v] for v, t, d in own), code          # translated, not copied
-        rows = whatsnew.load(path, "1.57.80", limit=99)
+        rows = whatsnew.load(path, "1.57.80", limit=9999)
         assert rows[0][0] == __version__ and rows[-1][0] == "1.57.81"
         assert dict((v, t) for v, t, _d in rows)["1.57.89"] == english_rows["1.57.89"][0]     # older: English
         assert dict((v, t) for v, t, _d in rows)["1.57.90"] == dict((v, t) for v, t, _d in own)["1.57.90"]

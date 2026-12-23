@@ -1,0 +1,160 @@
+"""1.57.180: what the look after the start does with a new release – pop-up (default) or installing by itself."""
+import json
+import os
+import sys
+
+import pytest
+
+from fogscout import app_settings, config, relupdate
+
+import test_audit_app
+
+app = test_audit_app.app                    # the fixture there: the whole program, simulated
+
+
+def _rel(build=200):
+    return relupdate.Release(build, "9.9", f"build-{build}", "FogScout-Setup-9.9.exe", "u", 1, "s", sha256="ab")
+
+
+@pytest.fixture
+def offer(app, monkeypatch):
+    """The program with a visible window; downloads and installs are only noted, timers only run by hand."""
+    app.loads, app.installs = [], []
+    monkeypatch.setattr(app, "_release_download", lambda: app.loads.append(app._release.build))
+    monkeypatch.setattr(app, "_release_install", lambda path, sha="": app.installs.append((path, sha)))
+    monkeypatch.setattr(app, "_update_wait", lambda: None)
+    monkeypatch.setattr(app, "_game_rect", lambda: None)
+    app.qt.show()
+    app.game = None
+    return app
+
+
+def _found(app, rel=None, quiet=True):
+    app._update_checked("available", "Update", True, rel or _rel(), quiet)
+
+
+def _ready(app):
+    app._release_ready("setup.exe", "9.9", 200, "ab")
+
+
+def test_the_pop_up_is_the_default_and_one_click_installs(offer):
+    _found(offer)
+    title, _text, retry, ok, _danger, cancel = offer._qt_question
+    assert (title, ok, cancel) == ("Update verfügbar", "Installieren", "Später") and retry and not offer.loads
+    offer._qt_refresh(force=True)
+    assert offer.qt.message.cancel.text() == "Später"
+    offer._qt_answer(True)
+    assert offer.loads == [200] and offer.installs == []
+    _ready(offer)
+    assert offer.installs == [("setup.exe", "ab")] and offer._qt_question is None       # no second question
+
+
+def test_later_asks_no_more_in_this_run_and_the_button_still_asks_twice(offer):
+    _found(offer)
+    offer._qt_answer(False)
+    offer._update_due()
+    assert offer._qt_question is None and offer.loads == []
+    _found(offer, quiet=False)                                  # "Jetzt nach Updates suchen": the button, no pop-up
+    assert offer._qt_question is None
+    _ready(offer)
+    assert offer._qt_question[0] == "Update installieren" and offer.installs == []
+
+
+def test_automatic_installs_without_a_click_but_a_build_only_once(offer):
+    offer.settings.set("update_auto", True)
+    _found(offer)
+    assert offer.loads == [200] and offer._qt_question is None
+    _ready(offer)
+    assert offer.installs == [("setup.exe", "ab")]
+    with open(offer.settings.path, encoding="utf-8") as fh:
+        assert json.load(fh)["update_tried"] == 200              # on disk before the setup starts
+    _found(offer)                                               # the setup failed and started Fog Scout again
+    assert offer.loads == [200] and "nicht durchgelaufen" in offer._qt_question[1]
+    offer._qt_answer(False)
+    _found(offer, _rel(201))
+    assert offer.loads == [200, 201]
+
+
+def test_automatic_asks_when_the_try_cannot_be_kept_on_disk(offer, monkeypatch):
+    offer.settings.set("update_auto", True)
+    _found(offer)
+    monkeypatch.setattr(offer.settings, "save", lambda: False)
+    _ready(offer)
+    assert offer.installs == [] and offer._qt_question[0] == "Update verfügbar"
+
+
+@pytest.mark.parametrize("auto", [False, True])
+def test_nothing_happens_while_dbd_runs_and_it_follows_after_two_quiet_looks(offer, auto):
+    offer.settings.set("update_auto", auto)
+    offer.game = object()
+    _found(offer)
+    offer._update_due()
+    assert offer._qt_question is None and offer.loads == []
+    offer.game = None
+    offer._update_due()
+    assert offer._qt_question is None and offer.loads == []      # DBD may only be starting again
+    offer._update_due()
+    assert bool(offer._qt_question) is not auto and offer.loads == ([200] if auto else [])
+
+
+def test_a_round_that_began_during_the_download_holds_the_installation(offer):
+    offer.settings.set("update_auto", True)
+    _found(offer)
+    offer._hist = {"t": 1.0}
+    _ready(offer)
+    assert offer.installs == []
+    offer._hist = None
+    offer._update_due()
+    offer._update_due()
+    assert offer.installs == [("setup.exe", "ab")]
+
+
+def test_switched_off_while_it_loads_the_pop_up_asks_instead(offer):
+    offer.settings.set("update_auto", True)
+    _found(offer)
+    offer.settings.set("update_auto", False)
+    _ready(offer)
+    assert offer.installs == [] and offer._qt_question[0] == "Update verfügbar"
+
+
+def test_in_the_notification_area_only_a_note_until_the_window_opens(offer, monkeypatch):
+    notes = []
+    monkeypatch.setattr(offer.toast, "show", lambda *a, **k: notes.append(a))
+    offer.qt.hide()
+    _found(offer)
+    offer._update_due()
+    assert len(notes) == 1 and offer._qt_question is None
+    offer.qt.show()
+    offer._update_due()
+    assert offer._qt_question[0] == "Update verfügbar"
+
+
+def test_the_choice_is_kept_and_never_comes_from_a_file(offer, tmp_path):
+    assert offer._update_mode() == "ask"
+    for label, mode in (("Automatisch installieren", "auto"), ("Nicht suchen", "off"), ("Pop-up zeigen", "ask")):
+        offer.update_mode_var.set(label)
+        offer._update_mode_changed()
+        assert offer._update_mode() == mode and offer.settings["auto_update"] is (mode != "off")
+    path = tmp_path / "backup.json"
+    path.write_text(json.dumps(dict(config.DEFAULTS, update_auto=True)), encoding="utf-8")
+    assert config.read_backup(str(path), {})["update_auto"] is False
+    assert config.reset_data({"update_auto": True})["update_auto"] is False
+
+
+def test_the_installed_program_shows_the_choice_and_start_bat_the_tick_box(tmp_path, monkeypatch):
+    if sys.platform == "win32":
+        pytest.skip("whole app on Linux only")
+    from fogscout.app import App
+    from fogscout.app_qt import ui_state
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for name in ("maps", "models", "maps.json"):
+        os.symlink(os.path.join(root, name), tmp_path / name)
+    (tmp_path / "sim").mkdir()
+    for packed in (False, True):
+        monkeypatch.setattr(app_settings, "frozen", lambda p=packed: p)
+        a = App(str(tmp_path), simulate=str(tmp_path / "sim"))
+        try:
+            shown = {k: ui_state(a._qt_reg[k]).get("visible") for k in ("st.update", "st.update_mode")}
+            assert shown == {"st.update": not packed, "st.update_mode": packed}
+        finally:
+            a.quit()

@@ -961,10 +961,26 @@ T = {
         '업데이트 후 다시 시작',
     'Suche nach Updates …':
         '업데이트를 확인하는 중 …',
-    'Beim Start nach Updates suchen':
-        '시작할 때 업데이트 확인',
-    'Laden und Installieren nur nach deiner Bestätigung; das Setup wird per SHA-256 geprüft':
-        '확인한 후에만 다운로드하고 설치합니다. 설치 프로그램은 SHA-256으로 검사합니다',
+    "Bei neuem Update":
+        "새 업데이트가 있을 때",
+    "Pop-up zeigen":
+        "팝업 표시",
+    "Automatisch installieren":
+        "자동으로 설치",
+    "Nicht suchen":
+        "확인 안 함",
+    "Installiert wird nie, solange DBD läuft. „Automatisch“ startet das nicht signierte Setup ohne Rückfrage mit Administratorrechten. Die Prüfsumme (SHA-256) stammt aus demselben Release: Sie erkennt beschädigte Downloads, kein übernommenes Projekt.":
+        "DBD가 실행 중일 때는 설치하지 않습니다. “자동으로 설치”는 서명되지 않은 설치 프로그램을 묻지 않고 관리자 권한으로 시작합니다. 체크섬(SHA-256)은 같은 릴리스에서 가져오므로 손상된 다운로드는 찾아내지만 탈취된 프로젝트는 찾아내지 못합니다.",
+    "Update verfügbar":
+        "업데이트 있음",
+    "Fog Scout {version} ist da – zum Installieren das Fenster öffnen.":
+        "Fog Scout {version}이(가) 나왔습니다 – 설치하려면 창을 여세요.",
+    "Fog Scout {version} (Build {build}) ist da. Jetzt laden und installieren? Das Programm schliesst sich danach und startet neu.":
+        "Fog Scout {version}(빌드 {build})이(가) 나왔습니다. 지금 다운로드하여 설치할까요? 그런 다음 프로그램이 종료되고 다시 시작됩니다.",
+    "Die automatische Installation dieses Updates ist nicht durchgelaufen.":
+        "이 업데이트의 자동 설치가 완료되지 않았습니다.",
+    "Später":
+        "나중에",
     'Update-Prüfung fehlgeschlagen: {error}':
         '업데이트 확인 실패: {error}',
     'Kein Update – Version {version} (Build {build}) ist aktuell.':
@@ -1009,8 +1025,6 @@ T = {
         'GitHub에 새 버전이 있는지 묻습니다(이 클릭 때만). ‘업데이트 후 다시 시작’을 눌러야만 설치됩니다.',
     'Beendet das Programm und startet es über start.bat neu – dabei wird das Update installiert. Die installierte Version lädt das Setup, prüft es per SHA-256 und fragt vor dem Installieren.':
         '프로그램을 종료하고 start.bat으로 다시 시작합니다 – 이때 업데이트가 설치됩니다. 설치된 버전은 설치 프로그램을 다운로드해 SHA-256으로 검사하고 설치 전에 묻습니다.',
-    'Fragt nach jedem Start einmal GitHub, ob es ein neues Release gibt. Geladen und installiert wird nur nach deinem Klick und einer Rückfrage.':
-        '시작할 때마다 한 번 GitHub에 새 릴리스가 있는지 묻습니다. 다운로드와 설치는 클릭하고 확인한 후에만 진행됩니다.',
     'Alle löschen':
         '모두 삭제',
     'Datenordner öffnen':
