@@ -385,6 +385,9 @@ class RecordingsTab:
         self.rec_nb.add(sp, text=_("Screenshots"))
         self.rec_shots_tab = sp
         self._tab_shots(sp)
+        self.rec_scenes_tab = ui.Frame(self.rec_nb, padding=6)     # 1.57.177: last – tab_order counts by position
+        self.rec_nb.add(self.rec_scenes_tab, text=_("Szenen"))
+        self._tab_scenes(self.rec_scenes_tab)
         # review of 1.12.2: nothing recorded and no screenshot found hides the tabs – the screenshot folder can still
         # be chosen (Epic/Store, Steam saving elsewhere): the tab's source line and its "Anderen Ordner …"
         self.rec_empty_shots = ui.Frame(page)
@@ -1124,6 +1127,8 @@ class RecordingsTab:
         part("Clips")
         self._shots_render()                                    # 1.12
         part("Screenshots")
+        self._scenes_look()                                     # 1.57.177: only with its tab open
+        part("Szenen")
         self._rec_empty_shown(folder, recs)
 
     @staticmethod

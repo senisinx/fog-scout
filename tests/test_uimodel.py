@@ -762,7 +762,8 @@ def test_the_clips_sub_tab_lists_filters_and_deletes_the_programs_clips(app_root
     shown = []
     app.qt.popup_menu = lambda items, pos: shown.append(items)
     try:
-        assert [app.rec_nb.tab(i, "text") for i in app.rec_nb.tabs()] == ["Runden", "Clips", "Screenshots"]   # 1.12: + Screenshots
+        assert [app.rec_nb.tab(i, "text") for i in app.rec_nb.tabs()] == ["Runden", "Clips", "Screenshots",   # 1.12: + Screenshots
+                                                                           "Szenen"]                          # 1.57.177
         app._rec_render()
         t = app.clip_table
 

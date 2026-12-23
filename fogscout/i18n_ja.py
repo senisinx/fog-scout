@@ -7097,4 +7097,36 @@ T = {
         '選択中の、タイムラインがある一つ前のラウンドを表示します。',
     'Zeigt die nächstneuere Runde der Auswahl, die einen Verlauf hat.':
         '選択中の、タイムラインがある一つ後のラウンドを表示します。',
+    'Zeitfenster':
+        '時間の範囲',
+    'Suche läuft …':
+        '検索中 …',
+    'Szenen: {n} · Aufnahmen: {k}':
+        'シーン：{n} · 録画：{k}',
+    '{n} durchsucht':
+        '{n} 件を検索',
+    'mindestens {n}×':
+        '{n} 回以上',
+    'innerhalb {n} s':
+        '{n} 秒以内',
+    'Szene ansehen':
+        'シーンを見る',
+    'Stelle':
+        '位置',
+    'Szene':
+        'シーン',
+    'Suche fehlgeschlagen – Details in fogscout.log':
+        '検索に失敗しました – 詳細は fogscout.log',
+    '{n}× {what} in {s} s':
+        '{s} 秒間に {what} {n} 回',
+    'die neuesten {n} gezeigt':
+        '最新の {n} 件を表示',
+    '{n} ohne Ereignisse':
+        'イベントなし {n} 件',
+    'Gesucht wird in den Ereignissen, die Fog Scout während der Aufnahme aus der Survivor-Liste gelesen hat. Was dabei nicht erkannt wurde, findet die Suche nicht. Gezählt werden alle Survivor zusammen. Aufnahmen vor Version 1.57.135 haben keine Ereignisse. Die Suche erstellt keine Clips.':
+        '録画中に Fog Scout がサバイバー一覧から読み取ったイベントを検索します。その時に認識できなかったものは見つかりません。全サバイバーをまとめて数えます。バージョン 1.57.135 より前の録画にはイベントがありません。検索ではクリップは作成されません。',
+    'Szenen':
+        'シーン',
+    'Öffnet die Aufnahme ein paar Sekunden vor der markierten Szene.':
+        '選択したシーンの数秒前から録画を開きます。',
 }

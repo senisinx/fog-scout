@@ -7097,4 +7097,36 @@ T = {
         '显示当前筛选中上一局带时间线的对局。',
     'Zeigt die nächstneuere Runde der Auswahl, die einen Verlauf hat.':
         '显示当前筛选中下一局带时间线的对局。',
+    'Zeitfenster':
+        '时间范围',
+    'Suche läuft …':
+        '正在搜索 …',
+    'Szenen: {n} · Aufnahmen: {k}':
+        '场景：{n} · 录像：{k}',
+    '{n} durchsucht':
+        '已搜索 {n} 个',
+    'mindestens {n}×':
+        '至少 {n} 次',
+    'innerhalb {n} s':
+        '{n} 秒内',
+    'Szene ansehen':
+        '观看场景',
+    'Stelle':
+        '位置',
+    'Szene':
+        '场景',
+    'Suche fehlgeschlagen – Details in fogscout.log':
+        '搜索失败 – 详情见 fogscout.log',
+    '{n}× {what} in {s} s':
+        '{s} 秒内 {what} {n} 次',
+    'die neuesten {n} gezeigt':
+        '显示最新的 {n} 个',
+    '{n} ohne Ereignisse':
+        '{n} 个没有事件',
+    'Gesucht wird in den Ereignissen, die Fog Scout während der Aufnahme aus der Survivor-Liste gelesen hat. Was dabei nicht erkannt wurde, findet die Suche nicht. Gezählt werden alle Survivor zusammen. Aufnahmen vor Version 1.57.135 haben keine Ereignisse. Die Suche erstellt keine Clips.':
+        '搜索的是 Fog Scout 在录制期间从幸存者列表读取的事件。当时未识别到的内容无法找到。所有幸存者合并计算。1.57.135 版本之前的录像没有事件。搜索不会创建剪辑。',
+    'Szenen':
+        '场景',
+    'Öffnet die Aufnahme ein paar Sekunden vor der markierten Szene.':
+        '从所选场景前几秒处打开录像。',
 }

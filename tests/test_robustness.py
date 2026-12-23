@@ -831,3 +831,47 @@ def test_the_round_report_opens_a_round_and_jumps_into_its_recording(tmp_path):
         assert a._report_t == t_new                                                            # the newest: stays
     finally:
         a.quit()
+
+
+def test_the_scene_search_lists_scenes_and_opens_the_recording_there(tmp_path):
+    """1.57.177: Aufnahmen → Szenen searches the events beside the recordings when the tab opens and when a filter
+    changes; a double-click opens the recording a few seconds before – also when the rounds' filters hid it."""
+    from fogscout import moments, obsrec
+    now = round(time.time(), 1)
+    folder = tmp_path / "rec"
+    folder.mkdir()
+    recs = []
+    for name, t, killer, times in (("a.mkv", now - 7200, "The Nurse", (50, 60, 200)), ("b.mkv", now - 3600, "The Wraith", (9, 90))):
+        (folder / name).write_bytes(b"0" * 100)
+        (folder / (name + moments.EVENTS_SUFFIX)).write_bytes(moments.dump_game([(s, "down", 1) for s in times]))
+        recs.append(obsrec.Recording(t=t, file=name, label="Coal Tower", role="killer", killer=killer, end=t + 600,
+                                     events=name + moments.EVENTS_SUFFIX))
+    a = _start(tmp_path, {"welcome_seen": True, "rec_folder": str(folder)})
+    try:
+        a.recorder.folder = lambda: str(folder)
+        obsrec.save_index(str(folder), recs)
+        a.nb.select(a.tab_recordings)
+        a._rec_render(force=True)
+        assert a._scene_key is None                                            # not before its tab is opened
+        a.rec_nb.select(a.rec_scenes_tab)
+        _pump_app(a, 0.6)
+
+        def rows():
+            return [a.scene_table.item(i, "values") for i in a.scene_table.get_children()]
+        assert [(r[3], r[4]) for r in rows()] == [("00:50", "2× am Boden in 10 s")]
+        assert "Szenen: 1 · Aufnahmen: 1" in a.scene_state_var.get() and "2 durchsucht" in a.scene_state_var.get()
+        a.scene_count_var.set("mindestens 1×")
+        a._scenes_look()
+        _pump_app(a, 0.4)
+        assert len(rows()) == 5 and rows()[0][3] == "00:09"                      # the newest recording first
+        assert a.scene_window_cb.instate(["disabled"])
+        a.scene_killer_var.set(next(lbl for k, lbl in a._scene_killers if k and "Nurse" in lbl))
+        a._scenes_look()
+        _pump_app(a, 0.4)
+        assert len(rows()) == 3
+        a.rec_role_var.set("Survivor")                                          # hides both on the tab "Runden"
+        a._scene_open("2")
+        assert a.rec_nb.select() == str(a.rec_rounds_tab) and a.rec_table.selection() == (repr(now - 7200),)
+        assert a.rec_role_var.get() == "Alle Rollen"
+    finally:
+        a.quit()

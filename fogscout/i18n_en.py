@@ -5549,4 +5549,36 @@ EN = {
         'Shows the next older round of the selection that has a timeline.',
     'Zeigt die nächstneuere Runde der Auswahl, die einen Verlauf hat.':
         'Shows the next newer round of the selection that has a timeline.',
+    'Zeitfenster':
+        'Time window',
+    'Suche läuft …':
+        'Searching …',
+    'Szenen: {n} · Aufnahmen: {k}':
+        'Scenes: {n} · recordings: {k}',
+    '{n} durchsucht':
+        '{n} searched',
+    'mindestens {n}×':
+        'at least {n}×',
+    'innerhalb {n} s':
+        'within {n} s',
+    'Szene ansehen':
+        'Watch scene',
+    'Stelle':
+        'Position',
+    'Szene':
+        'Scene',
+    'Suche fehlgeschlagen – Details in fogscout.log':
+        'Search failed – details in fogscout.log',
+    '{n}× {what} in {s} s':
+        '{n}× {what} in {s} s',
+    'die neuesten {n} gezeigt':
+        'the newest {n} shown',
+    '{n} ohne Ereignisse':
+        '{n} without events',
+    'Gesucht wird in den Ereignissen, die Fog Scout während der Aufnahme aus der Survivor-Liste gelesen hat. Was dabei nicht erkannt wurde, findet die Suche nicht. Gezählt werden alle Survivor zusammen. Aufnahmen vor Version 1.57.135 haben keine Ereignisse. Die Suche erstellt keine Clips.':
+        'The search looks through the events Fog Scout read from the survivor list while recording. What was not recognised then is not found. All survivors are counted together. Recordings from before version 1.57.135 have no events. The search does not create clips.',
+    'Szenen':
+        'Scenes',
+    'Öffnet die Aufnahme ein paar Sekunden vor der markierten Szene.':
+        'Opens the recording a few seconds before the marked scene.',
 }
