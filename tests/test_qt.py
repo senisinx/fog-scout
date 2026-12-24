@@ -4403,10 +4403,11 @@ def test_the_region_tiles_show_the_ping_and_post_a_click(qapp):
     w = RegionCards("k", lambda a, arg=None: posted.append((a, arg)))
     data = [{"id": "g:Europa", "title": "Europa", "check": "part", "rows": [
         {"id": "r:a", "name": "A", "check": True, "ms": 79, "busy": False, "best": True, "state": "erlaubt",
-         "active": True},
+         "active": True, "sign": "check"},
         {"id": "r:b", "name": "B", "check": False, "ms": 135, "busy": False, "best": False, "state": "wird gesperrt",
          "active": True},
-        {"id": "r:c", "name": "C", "check": False, "ms": None, "busy": True, "best": False, "state": "–"}]}]
+        {"id": "r:c", "name": "C", "check": False, "ms": None, "busy": True, "best": False, "state": "gesperrt",
+         "sign": "lock"}]}]
     w.resize(900, 300)
     w.show()
     w.show_state({"data": data, "dark": True})
@@ -4414,6 +4415,7 @@ def test_the_region_tiles_show_the_ping_and_post_a_click(qapp):
     a, b, c = tiles["r:a"], tiles["r:b"], tiles["r:c"]
     assert title.text() == "Europa" and b.toolTip() == "wird gesperrt"
     assert a.isChecked() and not b.isChecked() and a.ms.text() == "79 ms" and c.ms.text() == "…"
+    assert [t.sign.sign for t in (a, b, c)] == ["check", "", "lock"]        # 1.57.198 (user: unclear what is on)
     assert [t.property("on") for t in (a, b, c)] == ["active", "active", ""]
     assert a.accessibleName() == "A, 79 ms, erlaubt, schnellste"
     b.click()

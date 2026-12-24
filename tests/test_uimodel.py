@@ -4400,3 +4400,32 @@ def test_the_check_against_the_stats_page_shows_the_result_and_folds_the_numbers
         assert "XYZ" in top and "91" not in top and "91× nennt die Stats-Seite kein Ergebnis" in more
     finally:
         app.quit()
+
+
+def test_the_server_page_marks_allowed_and_blocked_and_names_the_shorter_list(app_root, monkeypatch):
+    """1.57.198 (user: "sehr unklar hier was an ist und was nicht"): a check for an allowed region, a lock for a blocked
+    one, nothing while unknown; the line on top names the shorter list, and after applying it stands there once."""
+    from fogscout import regions
+    from fogscout.app import App
+    codes = [c for c, _n, _g in regions.REGIONS]
+    blocked = {codes[0]}
+    state = lambda: {"regions": {c: "gesperrt" if c in blocked else "frei" for c in codes}, "own": True,   # noqa: E731
+                     "myc": False, "foreign": 0}
+    monkeypatch.setattr(regions, "current_state", state)
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    try:
+        app._srv_refresh()
+        rows = {r["id"][2:]: r for g in app.srv_cards.data for r in g["rows"]}
+        assert rows[codes[0]]["sign"] == "lock" and rows[codes[1]]["sign"] == "check"
+        assert app.srv_status.get() == f"DBD sucht zurzeit überall ausser hier: {regions.NAMES[codes[0]]}."
+        app._srv_job_done({"ok": True}, "Nur noch … erlaubt")
+        assert app.srv_status.get().startswith("Übernommen. DBD jetzt neu starten.")
+        assert app.srv_status.get().count(regions.NAMES[codes[0]]) == 1
+        blocked.update(codes[2:])
+        app._srv_refresh()
+        assert app.srv_status.get() == f"DBD sucht zurzeit nur hier: {regions.NAMES[codes[1]]}."
+        app.srv_state = {}
+        app._srv_render()
+        assert {r["sign"] for g in app.srv_cards.data for r in g["rows"]} == {""}
+    finally:
+        app.quit()

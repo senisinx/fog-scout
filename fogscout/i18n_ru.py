@@ -611,8 +611,8 @@ T = {
         'Копировать диагностику',
     'Serverregionen':
         'Регионы серверов',
-    'Grün: Hier sucht DBD gerade. Umrandet: deine Auswahl. Sie gilt, sobald du sie anwendest und DBD neu startest.':
-        'Зелёный: здесь DBD ищет сейчас. В рамке: твой выбор. Он действует, как только ты его применишь и перезапустишь DBD.',
+    'Haken: Hier sucht DBD gerade. Schloss: gesperrt. Umrandet: deine Auswahl. Sie gilt, sobald du sie anwendest und DBD neu startest.':
+        'Галочка: здесь DBD ищет сейчас. Замок: заблокировано. В рамке: твой выбор. Он действует, как только ты его применишь и перезапустишь DBD.',
     'Region':
         'Регион',
     'Ping messen':
@@ -635,6 +635,8 @@ T = {
         'Файл hosts не читается: {error}',
     'DBD sucht zurzeit nur hier: {regions}.':
         'Сейчас DBD ищет только здесь: {regions}.',
+    'DBD sucht zurzeit überall ausser hier: {regions}.':
+        'Сейчас DBD ищет везде, кроме: {regions}.',
     '(keine)':
         '(нет)',
     'Keine eigene Auswahl aktiv, aber andere Einträge sperren Regionen.':
@@ -679,8 +681,8 @@ T = {
         'Все регионы разрешены',
     'Serverregionen: {text}. DBD neu starten, damit es wirkt.':
         'Регионы серверов: {text}. Перезапустите DBD, чтобы изменения вступили в силу.',
-    '{text}. DBD jetzt neu starten.':
-        '{text}. Перезапустите DBD сейчас.',
+    'Übernommen. DBD jetzt neu starten.':
+        'Применено. Перезапустите DBD сейчас.',
     'Keine Änderung nötig.':
         'Изменений не требуется.',
     'unbekannter Fehler':

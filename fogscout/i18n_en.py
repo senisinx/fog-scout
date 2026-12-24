@@ -463,8 +463,8 @@ EN = {
 
     # ------------------------------------------------------------------ tab server
     "Serverregionen": "Server regions",
-    'Grün: Hier sucht DBD gerade. Umrandet: deine Auswahl. Sie gilt, sobald du sie anwendest und DBD neu startest.':
-        'Green: DBD is looking here right now. Outlined: your choice. It counts once you apply it and restart DBD.',
+    'Haken: Hier sucht DBD gerade. Schloss: gesperrt. Umrandet: deine Auswahl. Sie gilt, sobald du sie anwendest und DBD neu startest.':
+        'Check mark: DBD is looking here right now. Lock: blocked. Outlined: your choice. It counts once you apply it and restart DBD.',
     "Region": "Region",
     "Ping messen": "Measure ping",
     "Auswahl anwenden": "Use these regions",
@@ -484,6 +484,8 @@ EN = {
     "hosts-Datei nicht lesbar: {error}": "hosts file not readable: {error}",
     'DBD sucht zurzeit nur hier: {regions}.':
         'DBD is only looking here right now: {regions}.',
+    'DBD sucht zurzeit überall ausser hier: {regions}.':
+        'DBD is looking everywhere right now except here: {regions}.',
     "(keine)": "(none)",
     "Keine eigene Auswahl aktiv, aber andere Einträge sperren Regionen.":
         "No own selection active, but other entries block regions.",
@@ -515,7 +517,8 @@ EN = {
     "Serverregionen freigeben": "Allow server regions",
     "Alle Regionen freigegeben": "All regions allowed",
     "Serverregionen: {text}. DBD neu starten, damit es wirkt.": "Server regions: {text}. Restart DBD for it to take effect.",
-    "{text}. DBD jetzt neu starten.": "{text}. Restart DBD now.",
+    'Übernommen. DBD jetzt neu starten.':
+        'Applied. Restart DBD now.',
     "Keine Änderung nötig.": "No change needed.",
     "unbekannter Fehler": "unknown error",
     "Firewall-Regeln von Make Your Choice („Enforced“) gefunden – sie sperren Regionen unabhängig von der "

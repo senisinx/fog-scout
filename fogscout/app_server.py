@@ -40,7 +40,7 @@ class ServerTab:
         self.srv_cards.pack(fill="x", pady=(6, 0))
         saved = self.settings.get("regions_selected")
         self.srv_sel = set(saved) if saved else {c for c, _, _ in regions.REGIONS}
-        ui.Label(f, text=_("Grün: Hier sucht DBD gerade. Umrandet: deine Auswahl. Sie gilt, sobald du sie "
+        ui.Label(f, text=_("Haken: Hier sucht DBD gerade. Schloss: gesperrt. Umrandet: deine Auswahl. Sie gilt, sobald du sie "
                            "anwendest und DBD neu startest."),
                  style="Dim.TLabel", wraplength=430).pack(anchor="w", pady=(6, 0))
         ui.Label(f_outer, text=_("Mit einem VPN kannst du trotzdem woanders landen. BHVR hat solche Programme weder "
@@ -110,7 +110,8 @@ class ServerTab:
                 rows.append({"id": f"r:{c}", "name": _(regions.NAMES[c]), "check": c in self.srv_sel,
                              "ms": ms_all[c], "busy": bool(self._srv_busy), "best": c == best,
                              "state": self._srv_word(states.get(c), c in self.srv_sel),
-                             "active": states.get(c) == "frei"})
+                             "active": states.get(c) == "frei",
+                             "sign": {None: "", "frei": "check"}.get(states.get(c), "lock")})
             data.append({"id": f"g:{g}", "title": _(g), "check": check, "rows": rows})
         self.srv_cards.data = data
 
@@ -135,7 +136,10 @@ class ServerTab:
         self.srv_summary.set(_("{free} von {total} Regionen freigegeben", free=len(free), total=len(visible)))
         if st["own"] and not self.settings.get("regions_selected"):
             self.srv_sel = set(free)                          # show what is actually active
-        if st["own"]:
+        if st["own"] and 2 * len(free) > len(visible):               # 1.57.198: the shorter list of the two
+            text = _("DBD sucht zurzeit überall ausser hier: {regions}.",
+                     regions=", ".join(_(regions.NAMES[c]) for c in visible if c not in free) or _("(keine)"))
+        elif st["own"]:
             text = _("DBD sucht zurzeit nur hier: {regions}.", regions=", ".join(_(regions.NAMES[c]) for c in free) or _("(keine)"))
         elif any(v != "frei" for v in rs.values()):
             text = _("Keine eigene Auswahl aktiv, aber andere Einträge sperren Regionen.")
@@ -256,7 +260,7 @@ class ServerTab:
         if res.get("ok"):
             if res.get("changed", True):
                 self._log(_("Serverregionen: {text}. DBD neu starten, damit es wirkt.", text=label), "System")
-                self.srv_status.set(_("{text}. DBD jetzt neu starten.", text=label) + "  " + self.srv_status.get()
+                self.srv_status.set(_("Übernommen. DBD jetzt neu starten.") + "  " + self.srv_status.get()
                                     + ("  " + _("DBD läuft gerade – die Änderung gilt erst nach einem Neustart von DBD.")
                                        if self.game is not None else ""))
             else:

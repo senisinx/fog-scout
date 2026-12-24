@@ -611,8 +611,8 @@ T = {
         'Copia diagnostica',
     'Serverregionen':
         'Regioni server',
-    'Grün: Hier sucht DBD gerade. Umrandet: deine Auswahl. Sie gilt, sobald du sie anwendest und DBD neu startest.':
-        'Verde: DBD sta cercando qui. Bordata: la tua scelta. Vale appena la applichi e riavvii DBD.',
+    'Haken: Hier sucht DBD gerade. Schloss: gesperrt. Umrandet: deine Auswahl. Sie gilt, sobald du sie anwendest und DBD neu startest.':
+        'Segno di spunta: DBD sta cercando qui. Lucchetto: bloccata. Bordata: la tua scelta. Vale appena la applichi e riavvii DBD.',
     'Region':
         'Regione',
     'Ping messen':
@@ -635,6 +635,8 @@ T = {
         'File hosts non leggibile: {error}',
     'DBD sucht zurzeit nur hier: {regions}.':
         'Al momento DBD cerca solo qui: {regions}.',
+    'DBD sucht zurzeit überall ausser hier: {regions}.':
+        'Al momento DBD cerca ovunque tranne qui: {regions}.',
     '(keine)':
         '(nessuna)',
     'Keine eigene Auswahl aktiv, aber andere Einträge sperren Regionen.':
@@ -679,8 +681,8 @@ T = {
         'Tutte le regioni consentite',
     'Serverregionen: {text}. DBD neu starten, damit es wirkt.':
         'Regioni server: {text}. Riavvia DBD perché abbia effetto.',
-    '{text}. DBD jetzt neu starten.':
-        '{text}. Riavvia DBD ora.',
+    'Übernommen. DBD jetzt neu starten.':
+        'Applicato. Riavvia DBD ora.',
     'Keine Änderung nötig.':
         'Nessuna modifica necessaria.',
     'unbekannter Fehler':

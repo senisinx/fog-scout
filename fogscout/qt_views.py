@@ -7,11 +7,11 @@ import html
 import sys
 
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer
-from PySide6.QtGui import QColor, QContextMenuEvent
+from PySide6.QtGui import QColor, QContextMenuEvent, QPainter
 from PySide6.QtWidgets import (QAbstractItemView, QAbstractScrollArea, QHBoxLayout, QLabel, QPlainTextEdit, QProgressBar, QPushButton, QSizePolicy, QTreeWidget, QTreeWidgetItem,
                                QVBoxLayout, QWidget, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QToolTip)
 
-from . import qt_theme
+from . import qt_icons, qt_theme
 from .catalog import shown
 from .qt_layouts import FlowRow, TileGrid
 from .i18n import _
@@ -1327,9 +1327,40 @@ class TilesView(QWidget):
 REGION_TILE_W = 150               # px (logical): the least a server region's tile is wide
 
 
+class _TileSign(QWidget):
+    """The sign at the right of a region's tile: a green check = allowed, a lock = blocked, nothing = not known.
+    Drawn in the colours of the theme now."""
+
+    def __init__(self):
+        super().__init__()
+        self.sign = ""
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+
+    def set_sign(self, sign):
+        if sign != self.sign:
+            self.sign = sign
+            self.update()
+
+    def sizeHint(self):
+        side = round(qt_theme.icon_px(qt_theme.ICON["m"]) * 1.3)
+        return QSize(side, side)
+
+    minimumSizeHint = sizeHint
+
+    def paintEvent(self, _e):
+        if not self.sign:
+            return
+        c = qt_theme.colours(qt_theme.current_dark())
+        side = self.sizeHint().width()
+        pm = qt_icons.pixmap(self.sign, c["ok"] if self.sign == "check" else c["dim"], side, self.devicePixelRatioF())
+        p = QPainter(self)
+        p.drawPixmap((self.width() - side) // 2, (self.height() - side) // 2, pm)
+        p.end()
+
+
 class RegionTile(QPushButton):
-    """One server region (the user's draft "C"): its name and its ping. Two things
-    that do not mix: green = active now (the hosts file allows it), grey = blocked; a bright outline = picked. Never the
+    """One server region (the user's draft "C"): its name, its ping and a sign. Two things
+    that do not mix: green with a check = active now (the hosts file allows it), grey with a lock = blocked; a bright outline = picked. Never the
     accent: a red one made the allowed regions look blocked. The state as a word is in the tooltip and the accessible name."""
 
     def __init__(self):
@@ -1337,11 +1368,16 @@ class RegionTile(QPushButton):
         self.setObjectName("regiontile")
         self.setCheckable(True)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(12, 8, 12, 8)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(12, 8, 12, 8)
+        row.setSpacing(8)
+        lay = QVBoxLayout()
         lay.setSpacing(2)
+        row.addLayout(lay, 1)
         self.name = _label("", "dim")
         self.ms = _label("", "tilems")
+        self.sign = _TileSign()
+        row.addWidget(self.sign, 0, Qt.AlignVCenter)
         lay.addWidget(self.name)
         lay.addWidget(self.ms)
         for w in (self.name, self.ms):
@@ -1354,13 +1390,14 @@ class RegionTile(QPushButton):
 
     def full_width(self) -> int:
         """The width at which the name is not cut."""
-        return self.name.sizeHint().width() + 28
+        return self.name.sizeHint().width() + self.sign.sizeHint().width() + 36
 
     def show_region(self, r):
         self.setChecked(bool(r["check"]))
         ms = r["ms"]
         _set(self.name, r["name"])
         _set(self.ms, "…" if ms is None and r.get("busy") else "–" if ms is None else f"{ms:.0f} ms")
+        self.sign.set_sign(r.get("sign") or "")
         on = "active" if r.get("active") else "picked" if r["check"] else ""
         for w in (self, self.name, self.ms):
             if w.property("on") != on:
