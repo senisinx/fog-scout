@@ -24,7 +24,7 @@ def test_on_demand_task_runs_start_bat_elevated_without_trigger():
     # 1.38.57: /d on both cmd (no AutoRun from HKCU with the task's rights), the inner one by its full path
     assert re.search(r"""-Argument '/d /c start "" /min "[^"]*cmd\.exe" /d /c \.\\start\.bat'""", s)
     assert " tray'" not in s
-    assert f"-TaskName '{au.TASK}'" in s and "-MultipleInstances IgnoreNew" in s
+    assert f"-TaskName '{au.TASK}'" in s and "-MultipleInstances Parallel" in s   # 1.57.189: a second click must reach the running copy
 
 
 def test_autostart_task_at_logon_in_tray():
@@ -261,7 +261,7 @@ def test_ensure_keeps_an_autostart_that_ran_under_the_old_name(monkeypatch):
     monkeypatch.setattr(au, "install", lambda root: calls.append("install") or (True, "ok"))
     monkeypatch.setattr(au, "set_autostart", lambda root, on: calls.append(("autostart", on)) or (True, ""))
     assert au.ensure(ROOT, 5, ROOT) == (True, "ok") and calls == ["install", ("autostart", True)]
-    assert au.SETUP_VERSION == 9                                  # 1.38.57: tasks renewed with cmd /d
+    assert au.SETUP_VERSION == 10                                 # 1.57.189: a second start is no longer dropped
 
 
 def test_the_shortcut_and_the_window_point_at_the_same_task_and_icon(monkeypatch, tmp_path):
