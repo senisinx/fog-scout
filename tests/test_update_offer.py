@@ -193,7 +193,7 @@ def test_no_at_the_windows_prompt_is_said_in_the_update_window(offer, monkeypatc
     _found(offer)
     offer._qt_answer(True)
     waits, start = [], Start()
-    monkeypatch.setattr(offer.root, "after", lambda ms, fn=None, *a: waits.append((fn, a)))
+    monkeypatch.setattr(offer.root, "after", lambda ms, fn: waits.append(fn))
 
     def install(path, sha256=""):
         offer._upd_start, offer._release_busy = (start, type("H", (), {"close": lambda s: None})()), True
@@ -203,8 +203,7 @@ def test_no_at_the_windows_prompt_is_said_in_the_update_window(offer, monkeypatc
     _ready(offer)
     assert offer._upd_win.line.text() == "Windows fragt" and not offer._upd_win.failed
     start.state = "gone"
-    fn, a = waits.pop()
-    fn(*a)
+    waits.pop()()
     assert offer._upd_win.failed and "Administratorrechten" in offer._upd_win.line.text()
     assert not offer._quitting and offer._upd_start is None and not offer._release_busy
     offer._upd_win.close()

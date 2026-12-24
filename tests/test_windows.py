@@ -787,3 +787,60 @@ def test_a_started_setup_is_ready_by_its_event_and_gone_by_its_end(monkeypatch):
     assert start.poll() == "ready" and wait_for(start, "ready") == "ready"
     start.close()
     assert restart._shell_open(ping + ".missing", []) is False
+
+
+@pytest.mark.parametrize("answer", ["yes", "no"])
+def test_the_update_waits_for_the_answer_with_the_real_event_loop(tmp_path, monkeypatch, answer):
+    """1.57.201, found in the VM: every part had its test, but the program's event loop refused the call that waits
+    for the answer. Here all of it is real except the setup (ping) and the prompt."""
+    import contextlib
+    import time
+    from fogscout import app_settings, launch, paths, restart
+    from fogscout.mainloop import MainLoop
+    from fogscout.qt_app import application
+    qapp = application()
+    monkeypatch.setattr(launch, "elevated", lambda: False)
+    monkeypatch.setattr(paths, "app_update_dir", lambda: None)
+    monkeypatch.setattr(restart, "SETUP_EVENT", f"Local\\FogScout.TestLoop.{os.getpid()}")
+    monkeypatch.setattr(restart, "setup_still_ours", lambda *a: True)
+    monkeypatch.setattr(restart, "held_setup", lambda path, sha: contextlib.nullcontext(path))
+    shell_open, ping = restart._shell_open, paths.system_exe("ping.exe")
+    monkeypatch.setattr(restart, "_shell_open", lambda path, args: shell_open(
+        ping, ["-n", "2" if answer == "no" else "20", "127.0.0.1"]))
+    root, said, errors = MainLoop(qapp), [], []
+    root.on_error = errors.append
+
+    class App(app_settings.SettingsTab):
+        def __init__(self):
+            self.root, self.data_dir, self.qt = root, str(tmp_path), None
+            self.upd_status = type("V", (), {"set": lambda _s, text: said.append(text)})()
+
+        def _update_blocked(self):
+            return ""
+
+        def _quit_phase1(self, then):
+            return True
+
+        def _log(self, text, kind=""):
+            if kind == "Fehler":
+                root.quit()
+
+        def quit(self):
+            said.append("quit")
+            root.quit()
+
+    def yes():
+        k32 = restart._kernel32()
+        h = k32.OpenEventW(2, False, restart.SETUP_EVENT)
+        k32.SetEvent(h)
+        k32.CloseHandle(h)
+    app, t0 = App(), time.time()
+    app._release_install("setup.exe", "")
+    assert app._upd_start is not None
+    if answer == "yes":
+        root.after(700, yes)
+    limit = root.after(20000, root.quit)
+    root.mainloop()
+    root.after_cancel(limit)
+    assert errors == [] and time.time() - t0 < 19 and app._upd_start is None
+    assert (said[-1] == "quit") if answer == "yes" else ("setup.exe" in said[-1] and "quit" not in said)

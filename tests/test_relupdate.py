@@ -260,19 +260,37 @@ def test_the_program_quits_only_once_the_setup_has_its_rights(update_folder, mon
     monkeypatch.setattr(restart, "held_setup", hold)
     monkeypatch.setattr(restart, "_shell_open", lambda path, args: start)
     app, waits = _App(str(folder.parent.parent)), []
-    app.root = type("R", (), {"after": lambda _s, ms, fn, *a: waits.append((fn, a))})()
+    app.root = type("R", (), {"after": lambda _s, ms, fn: waits.append(fn)})()
     app.run(str(setup), SUM)
     while waits:
         assert held and app.quits == [] and not start.closed      # still open, the file still held
         seen.append(app.status[-1])
-        fn, a = waits.pop()
-        fn(*a)
+        waits.pop()()
     assert len(seen) == 2 and "Administratorrechten" in seen[0] and start.closed and not held
     if answer == "ready":
         assert app.quits == [True]
     else:
         assert app.quits == [] and str(setup) in app.status[-1] and app.logs[-1][0] == "Fehler"
         assert app.obj._upd_start is None and app.obj._release_busy is False       # can be tried again
+
+
+def test_nothing_hands_the_event_loop_more_than_it_takes():
+    """Found in the VM: ``root.after(ms, fn, arg)`` works in Tk, MainLoop.after takes no arguments for ``fn`` – the
+    wait for the setup's answer ended at once, and the test's stand-in had taken them."""
+    import ast
+    import inspect
+    from fogscout.mainloop import MainLoop
+    assert list(inspect.signature(MainLoop.after).parameters) == ["self", "ms", "fn"]
+    bad, folder = [], os.path.dirname(relupdate.__file__)
+    for name in sorted(os.listdir(folder)):
+        if not name.endswith(".py"):
+            continue
+        with open(os.path.join(folder, name), encoding="utf-8") as fh:
+            tree = ast.parse(fh.read())
+        bad += [f"{name}:{n.lineno}" for n in ast.walk(tree)
+                if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "after"
+                and len(n.args) + len(n.keywords) != 2]
+    assert bad == []
 
 
 def test_the_setup_and_the_program_use_the_same_event():
