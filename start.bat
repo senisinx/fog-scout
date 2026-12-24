@@ -13,9 +13,9 @@ for %%V in (3.14 3.13 3.12) do if not defined PY (py -%%V -I -c "pass" <nul >nul
 if not defined PY (python -I -c "import sys; sys.exit(not (3, 12) <= sys.version_info[:2] <= (3, 14))" <nul >nul 2>nul && set "PY=python")
 if not defined PY goto nopython
 
-rem Nur fertige Pakete (Wheels), nie ein Quellpaket bauen: dessen setup.py liefe mit Administratorrechten.
+rem Nur fertige Pakete (Wheels), nie ein Quellpaket bauen: dessen setup.py fuehrte fremden Code aus.
 rem Nur von PyPI, ohne pip.ini/PIP_*-Variablen des Nutzers, und nur Dateien mit der Pruefsumme aus der Datei.
-rem Jedes Python hier mit -I bzw. -E: PYTHONPATH/PYTHONHOME des Nutzers liefen sonst als Administrator.
+rem Jedes Python hier mit -I bzw. -E: PYTHONPATH/PYTHONHOME des Nutzers liefen sonst mit.
 rem Eine abgebrochene Ersteinrichtung (kein installed.ok) neu beginnen, z. B. mit einer anderen Python-Version
 if exist "%VENV%" rd /s /q "%VENV%"
 %PY% -I -m venv "%VENV%"

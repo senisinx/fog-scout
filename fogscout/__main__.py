@@ -345,19 +345,16 @@ def _log_uncaught(clock=time.monotonic):
     sys.excepthook = hook
 
 
-HELPER_MODULES = ("hostsedit", "netwatch")      # = regions.HELPERS (test_frozen)
+HELPER_MODULES = ("hostsedit",)      # = regions.HELPERS (test_frozen)
 
 
 def run_helper(argv) -> int:
     """1.31 (.exe, stage 3): ``FogScout.exe --helper <name> <file> <file>`` – the packaged program has no loose .py
-    files, so the elevated helpers (regions.helper_command) are the program itself with this first argument. Only the
-    two helpers, only their own two file arguments; nothing else of the program starts (no window, no mutex, no log)."""
+    files, so the elevated helper (regions.helper_command) is the program itself with this first argument. Only that
+    helper, only its own two file arguments; nothing else of the program starts (no window, no mutex, no log)."""
     if not argv or argv[0] not in HELPER_MODULES:
         return 2
-    if argv[0] == "hostsedit":
-        from . import hostsedit as helper
-    else:
-        from . import netwatch as helper
+    from . import hostsedit as helper
     return helper.main([argv[0] + ".py", *argv[1:]])
 
 
@@ -374,19 +371,21 @@ def _autostart_wanted(data: str) -> bool:
 def install_tasks() -> int:
     """1.32 (.exe, stage 4): ``FogScout.exe --install-tasks`` – run by the installer with administrator rights. Notes a
     start.bat installation the task "Fog Scout" ran until now (takeover, offered at the first start), then points the
-    tasks and the Start menu/desktop shortcuts at the .exe; the logon task unless autostart was switched off."""
+    task and the shortcuts at the .exe; the start with Windows unless it was switched off. 1.57.196: all of them start
+    it with normal rights – a task of before, which ran it as administrator, is replaced."""
     from . import autostart, takeover
     if not autostart.for_session_user():
         # 1.33.1 (audit H-4): elevated with another administrator's credentials – nothing in that account; one Start
-        # menu shortcut for everybody instead (no task: Windows asks when an administrator function is used)
+        # menu shortcut for everybody instead (the program makes that user's own ones at its first start)
         exe = autostart.frozen_exe()
         ok = bool(exe) and autostart.powershell(autostart.common_shortcut_script(exe))[0]
         return 0 if ok else 1
     data = _data()
     if not _linked_data(data):
         # 1.57.191: the start.bat installation's task – this account's own or the old shared one
-        takeover.record(data, takeover.task_folder(autostart.task_name()) or takeover.task_folder(autostart.TASK))
-    ok, _msg = autostart.install(ROOT)
+        takeover.record(data, takeover.task_folder(autostart.task_name()) or takeover.task_folder(autostart.TASK)
+                        or takeover.link_folder())       # 1.57.196: a checkout has only its shortcut
+    ok, _msg = autostart.install(ROOT, admin=True)
     if ok:
         autostart.take_over_legacy()        # 1.57.191: only now – the new task is there
     if ok and _autostart_wanted(data):
@@ -437,10 +436,10 @@ def offer_takeover(data: str, ask=None) -> list:
 
 
 def _autostart_as_taken(data: str) -> bool:
-    """1.57.174 (audit): the installer made the logon task before the settings were taken over – switched off there, it
+    """1.57.174 (audit): the installer switched the start with Windows on before the settings were taken over – switched off there, it
     is removed again. True when it was."""
     from . import autostart
-    if _autostart_wanted(data) or not autostart.task_exists(autostart.task_name(auto=True)):
+    if _autostart_wanted(data) or not autostart.autostart_on():
         return False
     return bool(autostart.set_autostart(ROOT, False)[0])
 

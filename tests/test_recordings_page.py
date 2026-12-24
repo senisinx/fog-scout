@@ -1200,7 +1200,7 @@ def test_the_setup_assistant_sets_up_obs_and_leads_to_the_server_page(app_root, 
         app.settings.set("welcome_seen", False)
         app.qt.show_setup(True)
         reg = app._qt_reg
-        assert {"st.more.rec_port", "srv.conn", "setup.server"} <= set(reg)
+        assert {"st.more.rec_port", "setup.server"} <= set(reg)
         ui_act(reg["st.more.rec_port"], "4456")                          # typed in the assistant
         assert app.settings.get("rec_port") == 4456
         reg["setup.server"].invoke()

@@ -1,13 +1,12 @@
-"""Tab „Server“: region choice via the hosts file, pings, connected game server.
+"""Tab „Server“: region choice via the hosts file, pings to the regions.
 
 Mixin of App (app.py) – the methods use App's attributes; split out of app.py unchanged."""
 from __future__ import annotations
 
 import threading
 import time
-from . import connwatch, regions
+from . import regions
 from . import uimodel as ui
-from .capture import IS_WIN
 from .i18n import _
 
 
@@ -15,19 +14,8 @@ class ServerTab:
     # ----------------------------------------------------------- tab: server
     def _tab_server(self):
         outer, f = self._scroll_tab()
-        conn = ui.LabelFrame(f, text=_("Verbundener Spielserver"), padding=8)
-        conn.pack(fill="x")
-        self.conn_show_var = ui.BooleanVar(value=bool(self.settings.get("show_connection")))
-        self._reg("srv.conn", ui.Checkbutton(conn, text=_("Spielserver anzeigen"),  # 1.38.10: one name (overview, setup); 1.30: also
-                                             variable=self.conn_show_var, command=self._conn_toggled)  # in the setup
-                  ).pack(anchor="w")
-        self.conn_tab_var = ui.StringVar(value="")
-        ui.Label(conn, textvariable=self.conn_tab_var, style="Big.TLabel", wraplength=540).pack(anchor="w", pady=(2, 0))
-        ui.Label(conn, text=_("Zeigt Region und Ping des Spielservers, auch im Overlay (braucht "
-                               "Administratorrechte)."), style="Dim.TLabel", wraplength=540).pack(anchor="w")
-
         reg = ui.LabelFrame(f, text=_("Serverregionen"), padding=8)
-        reg.pack(fill="x", pady=(8, 0))
+        reg.pack(fill="x")
         ui.Label(reg, text=_("DBD sucht Matches nur in den angehakten Regionen (über die Windows-hosts-Datei, "
                               "das Spiel wird nicht verändert). Nach „Auswahl anwenden“ DBD neu starten."),
                   style="Dim.TLabel", wraplength=430).pack(anchor="w")
@@ -60,117 +48,6 @@ class ServerTab:
             anchor="w", pady=(6, 0))
         self._srv_render()
         return outer
-
-    # ---------------------------------------------------------- connected server
-    def _conn_toggled(self):
-        on = bool(self.conn_show_var.get())
-        self.settings.set("show_connection", on)
-        self._save_soon()
-        self._conn_restart.reset()
-        self._conn_again = False
-        if on:
-            self._conn_start()
-        else:
-            self.conn.stop()
-            self._conn_idle.reset()
-            self._log(_("Anzeige des Spielservers beendet."), "System")
-            self._conn_tick(force=True)
-
-    def _conn_start(self):
-        if self.conn.running or self._conn_busy:
-            return
-        self._conn_busy = True
-        self.conn_tab_var.set(_("Warte auf Windows (Administratorrechte) …"))
-        hwnd = self._main_hwnd()
-
-        def work():
-            try:
-                err = self.conn.start(hwnd)
-            except Exception as e:
-                err = {"error": f"{type(e).__name__}: {e}"}
-            self.events.put(("conn_started", err))
-        threading.Thread(target=work, daemon=True, name="netwatch").start()
-
-    def _conn_started(self, err):
-        self._conn_busy = False
-        again, self._conn_again = self._conn_again, False
-        if not err and not self.conn_show_var.get():      # unticked while Windows was asking
-            self.conn.stop()
-        elif err:
-            self._log(_("Spielserver-Anzeige: {error}", error=err.get("error") or _("Fehler")), "Fehler")
-            self.conn.error = err.get("error", "")
-            if again:                                     # 1.57.111: a failed restart counts as one, too
-                self._conn_restart_later()
-            if err.get("cancelled") or not IS_WIN:
-                self.conn_show_var.set(False)
-                self.settings.set("show_connection", False)
-                self._save_soon()
-                self.conn.error = ""
-        else:
-            self._log(_("Spielserver-Anzeige läuft (liest nur Paketköpfe, keine Inhalte)."), "System")
-        self._conn_tick(force=True)
-
-    def _conn_restart_later(self):
-        delay = self._conn_restart.ended(time.time(), True)
-        if delay is not None:
-            self._log(_("Spielserver-Anzeige startet in {s} s neu (Versuch {n} von {total}).", s=int(delay),
-                        n=self._conn_restart.tries, total=len(self._conn_restart.DELAYS)), "System")
-
-    def _conn_tick(self, force=False):
-        now = time.time()
-        if not force and now < self._conn_next:
-            return
-        self._conn_next = now + 1.0
-        t0 = time.perf_counter()
-        if self.conn_show_var.get() and not self._conn_busy:
-            act = self._conn_idle.update(now, self.game is not None, self.conn.running, self.conn.in_process)
-            if act == "pause":
-                self.conn.stop()
-                self._conn_restart.reset()
-                self._log(_("Spielserver-Anzeige pausiert – DBD läuft nicht (startet automatisch mit DBD)."), "System")
-            elif act == "resume" and not self.conn.running:
-                self._conn_start()
-            elif not self._quitting and self._conn_restart.update(now, self.conn.running, self.game is not None):
-                if connwatch.is_admin():                  # never a UAC prompt that nobody asked for
-                    self._conn_again = True
-                    self._conn_start()
-        self.root.note("Verbindung: Pause/Start", (time.perf_counter() - t0) * 1000)   # 1.38.40: the parts
-        was_running, free = self.conn.running, self.conn.in_process    # before poll(): its stop() forgets the thread
-        self.conn.poll(now, self.game.hwnd if self.game is not None else None)   # 1.11.6: DBD's own ports
-        for part, ms in (getattr(self.conn, "poll_ms", None) or {}).items():
-            self.root.note("Verbindung: " + part, ms)
-        if was_running and not self.conn.running and self.conn.error:
-            self._log(_("Spielserver-Anzeige beendet: {error}", error=self.conn.error), "Fehler")
-            if free and self.conn_show_var.get():
-                self._conn_restart_later()
-        srv = self.conn.server
-        if srv and self._hist is not None and srv["region"] != connwatch.UNKNOWN:
-            self._hist["region"] = srv["region"]           # region only, never the address
-            if self.conn.ping_ms is not None:
-                self._hist.setdefault("pings", []).append(float(self.conn.ping_ms))
-        gaps = self.conn.take_gaps()                       # 1.11.9: the server's receive gaps for this round
-        if srv and self._hist is not None:
-            self._hist.setdefault("stalls", []).extend(gaps)
-        key = (srv["ip"], srv["region"]) if srv else None
-        if key != self._conn_last:
-            self._conn_last = key
-            if srv:
-                note = "" if srv["region"] in self.srv_sel or srv["region"] == connwatch.UNKNOWN \
-                    else _(" – nicht in deiner Regionsauswahl")
-                # region only: the log file is kept on disk, the server address is shown live in the window only
-                self._log(_("Verbunden mit Spielserver: {region}{note}.", region=connwatch.region_name(srv["region"]),
-                            note=note), "System")
-        text = self.conn.text()
-        if self._conn_busy:
-            text = _("Warte auf Windows (Administratorrechte) …")
-        elif self._conn_idle.paused:
-            text = _("pausiert, bis DBD läuft")
-        # 1.8.75: off = nothing here (the unticked box says it; the bold "Aus" read like a heading)
-        self.conn_tab_var.set(_("Verbunden mit: {server}", server=text) if text and self.conn.running else text)
-        show = self.settings["overlay"].get("show_server", True)
-        self.overlay.set_server(connwatch.region_name(srv["region"]) if srv and show else "",
-                                self.conn.ping_ms)
-        # 1.28.2 (user): no "Verbindung stockt" in the overlay any more – the dropouts are still counted per round
 
     def _srv_toggle(self, iid):
         if not iid or self._srv_busy:

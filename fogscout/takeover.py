@@ -64,7 +64,21 @@ def task_folder(name: str, run=None) -> str | None:
     if sys.platform != "win32" and run is None:
         return None
     from .autostart import powershell
-    ok, out = (run or powershell)(task_folder_script(name))
+    return _folder_from(*(run or powershell)(task_folder_script(name)))
+
+
+def link_folder(run=None) -> str | None:
+    """1.57.196: the working directory of the Start menu shortcut (a checkout has no task any more), else None."""
+    if sys.platform != "win32" and run is None:
+        return None
+    from .autostart import LINK_NAME, powershell
+    script = (f"$lnk = Join-Path ([Environment]::GetFolderPath('Programs')) '{LINK_NAME}'\n"
+              "if (Test-Path -LiteralPath $lnk) { $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk); "
+              "[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([string]$s.WorkingDirectory)) }")
+    return _folder_from(*(run or powershell)(script))
+
+
+def _folder_from(ok: bool, out: str) -> str | None:
     if not ok or not out.strip():
         return None
     try:

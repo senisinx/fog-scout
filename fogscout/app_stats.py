@@ -430,7 +430,8 @@ class StatsTab:
         self.stats_regs = self._stats_tree(box_r, (("reg", _("Region"), 190, "w"), ("n", _("Runden"), 65, "e"),
                                                    ("avg", _("Ø Dauer"), 75, "e"), ("share", _("Anteil"), 65, "e"),
                                                    ("ping", _("Ø Ping"), 70, "e")), 5)
-        ui.Label(box_r, text=_("Region nur bekannt, wenn im Tab Server „Verbundener Spielserver“ an war."),
+        ui.Label(box_r, text=_("Region und Ping stammen aus älteren Runden – seit Version 1.57.196 misst Fog Scout den "
+                               "Spielserver nicht mehr."),
                   style="Dim.TLabel", wraplength=520).pack(anchor="w", pady=(4, 0))
         self.stats_regs_now = ui.StringVar(value="")       # 1.38.31 (F7): the fastest region at this time of day
         ui.Label(box_r, textvariable=self.stats_regs_now, wraplength=520).pack(anchor="w", pady=(6, 0))
@@ -444,7 +445,7 @@ class StatsTab:
                                                   ("sn", _("Survivor-Runden"), 110, "e"),
                                                   ("esc", _("Entkommen"), 85, "e")), 5)
         ui.folded(ui.Label(conn, text=_("Ping = Median zur Server-Region während der Runde, Aussetzer = Lücken im "
-                                          "Empfang vom Spielserver – beides nur, wenn „Verbundener Spielserver“ lief. "
+                                          "Empfang vom Spielserver – beides nur in Runden bis Version 1.57.195. "
                                           "Ergebnis laut Stats-Seite."),
                            style="Dim.TLabel", wraplength=520)).pack(anchor="w", pady=(4, 0))
         box_w = self._stats_page(_("Wartezeit"), "maps", "_stats_part_wait")
@@ -1571,8 +1572,7 @@ class StatsTab:
         self.stats_regs_now.set(self._regions_now_text(time.time()))
         conn = dashboard.connection(c.pairs)
         self.stats_conn_var.set("" if conn else _(
-            "Noch keine Runden mit Ping oder Aussetzern und einem Ergebnis von der Stats-Seite in dieser Auswahl – "
-            "dafür auf der Seite Server „Verbundener Spielserver“ einschalten."))
+            "Keine Runden mit Ping oder Aussetzern und einem Ergebnis von der Stats-Seite in dieser Auswahl."))
         names = {"<40": _("Ping unter {n} ms", n=dashboard.PING_BANDS[0]),
                  "40-80": _("Ping {lo}–{hi} ms", lo=dashboard.PING_BANDS[0], hi=dashboard.PING_BANDS[1]),
                  ">80": _("Ping über {n} ms", n=dashboard.PING_BANDS[1]),
@@ -2558,8 +2558,7 @@ class StatsTab:
         if old is not None and history.should_record(now - old["t"]):
             # its end was never detected: note it, do not count it (1.57.192: kept and tried again when locked)
             known = {k: v for k, v in old.items() if k in history.LOST_KEYS}
-            known.update(ping=history.median(old.get("pings", [])),
-                         sys=self._sysrec.summary() if self._sysrec else None)
+            known.update(sys=self._sysrec.summary() if self._sysrec else None)
             if self._hist_write(old["t"], True, lambda: history.append_lost(self._hist_path(), old["t"], old["map"],
                                                                             "banner", **known)):
                 self._log(_("Runde auf {map} nicht gezählt: ihr Ende wurde nicht erkannt.", map=old["map"]),
@@ -2753,15 +2752,6 @@ class StatsTab:
             rec["sys"] = sysrec.summary()
         if role in history.ROLES:
             rec["role"] = role                        # the result screen is the surest source
-        ping = history.median(rec.pop("pings", []))
-        if ping is not None:
-            rec["ping"] = round(ping, 1)
-        stalls = rec.pop("stalls", None)                 # 1.11.9: measured while the server was known
-        if stalls is not None:
-            rec["stalls"], rec["stall_max"] = len(stalls), round(max(stalls), 2) if stalls else 0.0
-            if stalls:
-                self._log(_("Verbindung in dieser Runde: {n} × Aussetzer, längster {s} s.", n=len(stalls),
-                            s=f"{max(stalls):.1f}"), "System")
         seconds = max(0.0, t - rec["t"])
         if not history.should_record(seconds):
             self.bloodpoints.round_ended(t, counts=False)
@@ -2852,7 +2842,7 @@ class StatsTab:
         self.bloodpoints.round_ended(now, counts=False)
         if history.should_record(now - rec["t"]):
             known = {k: v for k, v in rec.items() if k in history.LOST_KEYS}
-            known.update(ping=history.median(rec.get("pings", [])), sys=sysrec.summary() if sysrec else None)
+            known.update(sys=sysrec.summary() if sysrec else None)
             self._hist_write(rec["t"], True, lambda: history.append_lost(self._hist_path(), rec["t"], rec["map"],
                                                                          reason, **known))
         self._log(_("Runde auf {map} nicht gezählt: ihr Ende wurde nicht erkannt.", map=rec["map"]), "Erkennung")

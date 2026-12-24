@@ -43,7 +43,7 @@ def fake_app(**kw):
         settings={"auto_detect": True, "sysinfo": "off", "welcome_seen": True},
         game=None, simulate=False, user_visible=True, hidden_after_match=False, round_over=False, menu_paused=False,
         overlay=SimpleNamespace(has_map=lambda: app.current is not None, floors=lambda: []),
-        round=RoundTimer(), conn=SimpleNamespace(running=False, server=None, ping_ms=None), _hist=None,
+        round=RoundTimer(), _hist=None,
         _queue={"state": "idle"}, _unsure=None, _unknown=None, _floor=None, _layouts=lambda: [1], _layout_unsure=False,
         _queue_text=lambda now: "", _killer_of=lambda n: n, _role_name=lambda r: {"killer": "Killer"}.get(r, r),
         _official_result=lambda m: "–", _joined=lambda: j, sysmon=SimpleNamespace(active=False, snapshot=None))
@@ -59,10 +59,9 @@ def test_overview_without_a_map():
     assert o.actions["scan"][0] and o.actions["choose"] == (True, "Map wählen …")
     assert o.actions["rotate"] is None and o.actions["toggle"] is None and o.actions["reject"] is None
     assert o.actions["confirm"] is None and o.actions["layout"] is None
-    assert [f.title for f in o.facts] == ["Rundenzeit", "Server", "Ping", "Rolle"]
+    assert [f.title for f in o.facts] == ["Rundenzeit", "Rolle"]
     assert o.today[0].value == "0" and o.today[0].sub == "Noch keine Runden heute" and o.rounds == []
-    # 1.2.15: dead ends get a button – "Server aus" leads to the server tab, no stats data ever to the setup
-    assert (o.facts[1].action, o.facts[1].action_label) == ("server_page", "Server-Tab öffnen")
+    # 1.2.15: dead ends get a button – no stats data ever leads to the setup
     # 1.8.75: without a round today only this line and the setup tile – not four tiles with "–"
     assert o.today[1].action == "official_setup" and len(o.today) == 2 and o.today_note == ""
     assert "aus" in o.system_note                                   # system values switched off
@@ -72,7 +71,6 @@ def test_overview_with_a_map_in_a_round():
     now = time.time()
     app = fake_app(current=("coal", 2), source="auto", _detail="automatisch erkannt (97%)",
                    _layouts=lambda: [1, 2], _queue={"state": "lobby", "role": "killer", "killer": "The Oni"},
-                   conn=SimpleNamespace(running=True, server={"region": "eu-central-1", "ip": "1.2.3.4"}, ping_ms=31.0),
                    rounds=[history.Round(max(now - 600, history.period_start("day", now)), 540, "coal", "Coal Tower",
                                          role="killer", killer="The Oni")])
     app.round.detected(now - 65)
@@ -80,9 +78,8 @@ def test_overview_with_a_map_in_a_round():
     assert o.map_label == "Coal Tower II" and o.map_line == "MacMillan · automatisch erkannt (97%)"
     assert o.status_kind == "ok" and o.actions["reject"][0] and o.actions["rotate"][0] and o.actions["choose"] is None
     assert o.actions["layout"][1].startswith("Layout II von II")
-    timer, server, ping, who = o.facts
-    assert timer.value == "01:05" and server.value == "Frankfurt" and ping.value == "31 ms" and who.value == "Oni"
-    assert "1.2.3.4" not in repr(o)                                 # never the server address
+    timer, who = o.facts
+    assert timer.value == "01:05" and who.value == "Oni"
     assert o.today[0].value == "1" and [tuple(r[:2]) for r in o.rounds] == [("Kohlelager", "Oni · 09:00")]
 
 
@@ -1438,7 +1435,7 @@ def test_setup_assistant_goes_through_its_steps(qapp, keep):
     assert qt_window.page_keys("setup") >= {"st.autostart", "st.tray", "st.more.rec_port", "st.more.rec_pw",
                                             "st.more.rec_test", "st.more.rec_dir", "st.more.rec_on",
                                             "st.more.sp_login", "st.more.yt_login",
-                                            "st.more.cl_key", "srv.conn", "setup.server"}
+                                            "st.more.cl_key", "setup.server"}
     for _i in range(3):
         s.next.click()
     assert s.steps.currentIndex() == 7 and s.next.text() == "Fertig"
@@ -2872,27 +2869,25 @@ def test_the_overview_lists_what_is_new_until_it_is_understood(qapp, keep):
 def test_the_overview_offers_quick_switches_for_what_is_set_up():
     """1.14 (user: "in der Übersicht Knöpfe … wo man schnell Sachen ausschalten kann (OBS-Aufnahmen etc.)"): one
     tick box per feature with its current state; recordings only once OBS has a folder or is on, a connection
-    (Spotify, YouTube) only with a client id; the server switch waits while Windows asks for rights."""
+    (Spotify, YouTube) only with a client id."""
     app = fake_app()
     sw = {s.key: s for s in overview.switches(app)}
     # 1.57.128: group by group – detection and recording, visible in the game, connections
-    assert list(sw) == ["detect", "notify", "sysinfo", "today", "media", "inputs", "timers", "duel", "conn"]
-    assert [s.group for s in sw.values()] == ["Erkennung und Aufnahme"] * 2 + ["Im Spiel sichtbar"] * 6 + ["Verbindungen"]
+    assert list(sw) == ["detect", "notify", "sysinfo", "today", "media", "inputs", "timers", "duel"]
+    assert [s.group for s in sw.values()] == ["Erkennung und Aufnahme"] * 2 + ["Im Spiel sichtbar"] * 6
     assert not sw["timers"].on and not sw["duel"].on                         # 1.57.127: off by default
-    assert sw["detect"].on and sw["notify"].on and not sw["conn"].on and not sw["sysinfo"].on
+    assert sw["detect"].on and sw["notify"].on and not sw["sysinfo"].on
     assert sw["today"].on and sw["media"].on and not sw["inputs"].on and all(s.enabled for s in sw.values())
     assert [s.label for s in sw.values()] == ["Automatische Erkennung", "Lobby-Meldung",
                                               "Systemwerte im Spiel", "„Heute“ im Spiel", "Musik im Spiel",
-                                              "Eingaben im Spiel", "Timer im Spiel", "1v1-Anzeigetafel",
-                                              "Spielserver anzeigen"]
+                                              "Eingaben im Spiel", "Timer im Spiel", "1v1-Anzeigetafel"]
     app.settings.update({"rec_folder": "D:\\Aufnahmen", "spotify_client_id": "abc",
                          "youtube_client_id": "x.apps.googleusercontent.com", "sysinfo": "right", "youtube_on": True,
                          "overlay": {"show_today": False}})
-    app._conn_busy = True
     sw = {s.key: s for s in overview.switches(app)}
     assert list(sw) == ["detect", "rec", "notify", "sysinfo", "today", "media", "inputs", "timers", "duel",
-                        "conn", "spotify", "youtube"]
-    assert not sw["rec"].on and not sw["conn"].enabled and sw["sysinfo"].on and not sw["today"].on
+                        "spotify", "youtube"]
+    assert not sw["rec"].on and sw["sysinfo"].on and not sw["today"].on
     assert not sw["spotify"].on and sw["youtube"].on
     app.settings["rec_folder"], app.settings["rec_on"] = "", True             # on without a folder: still shown
     assert [s.key for s in overview.switches(app)][1] == "rec"
@@ -2917,26 +2912,23 @@ def test_the_overview_shows_the_quick_switches_and_posts_only_a_click(qapp, keep
     shown = [w for w in page.switches if not w.isHidden()]
     assert [w.text() for w in shown] == ["Automatische Erkennung", "Aufnahmen mit OBS", "Lobby-Meldung",
                                          "Systemwerte im Spiel", "„Heute“ im Spiel",
-                                         "Musik im Spiel", "Eingaben im Spiel", "Timer im Spiel", "1v1-Anzeigetafel",
-                                         "Spielserver anzeigen"]
+                                         "Musik im Spiel", "Eingaben im Spiel", "Timer im Spiel", "1v1-Anzeigetafel"]
     # 1.57.128: a heading per group, every box in the grid of its group
-    assert [h.text() for h, _g in page.switch_grids] == ["ERKENNUNG UND AUFNAHME", "IM SPIEL SICHTBAR", "VERBINDUNGEN"]
-    assert [g.count() for _h, g in page.switch_grids] == [3, 6, 1]
+    assert [h.text() for h, _g in page.switch_grids] == ["ERKENNUNG UND AUFNAHME", "IM SPIEL SICHTBAR"]
+    assert [g.count() for _h, g in page.switch_grids] == [3, 6]
     assert shown[0].isChecked() and not shown[1].isChecked() and "OBS" in shown[1].toolTip()
     shown[1].click()
     assert posted.get_nowait() == ("switch", ("rec", True))
     shown[0].click()
     assert posted.get_nowait() == ("switch", ("detect", False))
-    app.settings.update({"rec_on": True, "auto_detect": False, "show_connection": False})
-    app._conn_busy = True
+    app.settings.update({"rec_on": True, "auto_detect": False})
     win.show_model(overview.overview_model(app, now, is_win=True))
-    assert shown[1].isChecked() and not shown[0].isChecked() and not shown[9].isEnabled() and posted.empty()
+    assert shown[1].isChecked() and not shown[0].isChecked() and posted.empty()
     app.settings.update({"rec_on": False, "rec_folder": ""})
-    app._conn_busy = False
     win.show_model(overview.overview_model(app, now, is_win=True))
-    assert [w.text() for w in page.switches if not w.isHidden()][1] == "Lobby-Meldung" and shown[8].isEnabled()
-    assert shown[8].text() == "Spielserver anzeigen" and [g.count() for _h, g in page.switch_grids] == [2, 6, 2]
-    assert len(page.switches) == 10 and page.switches[9].isHidden()          # boxes by position: the last one rests
+    assert [w.text() for w in page.switches if not w.isHidden()][1] == "Lobby-Meldung"
+    assert shown[7].text() == "1v1-Anzeigetafel" and [g.count() for _h, g in page.switch_grids] == [2, 7]
+    assert len(page.switches) == 9 and page.switches[8].isHidden()          # boxes by position: the last one rests
 
 
 def test_each_feature_says_whether_it_works_now_and_what_is_missing():
@@ -2970,17 +2962,6 @@ def test_each_feature_says_whether_it_works_now_and_what_is_missing():
     assert st(app, "rec", True) == ("ok", "bereit")
     app.recorder.recording = True
     assert st(app, "rec", True) == ("ok", "nimmt auf")
-    app.conn = SimpleNamespace(running=False, server=None, error="")
-    assert st(app, "conn", True) == ("off", "wartet auf DBD")
-    app._conn_busy = True
-    assert st(app, "conn", True) == ("off", "startet …")
-    app._conn_busy = False
-    app.conn.running = True
-    assert st(app, "conn", True) == ("ok", "aktiv")
-    app.conn.server = {"region": "eu-central-1"}
-    assert st(app, "conn", True) == ("ok", "verbunden")
-    app.conn.error = "Mitschnitt beendet (Code 1)."
-    assert st(app, "conn", True) == ("err", "Fehler – Details im Log")
     assert st(app, "sysinfo", True, is_win=False) == ("off", "nur unter Windows")
     assert st(app, "sysinfo", True) == ("off", "wartet auf DBD")
     app.sysmon = SimpleNamespace(active=True, hwinfo_seen=False, snapshot=None)
@@ -3003,7 +2984,7 @@ def test_each_feature_says_whether_it_works_now_and_what_is_missing():
     assert st(app, "spotify", True) == ("warn", "Anmeldung nötig") and st(app, "youtube", True) == ("ok", "verbunden")
     app.spotify.state = "off"
     assert st(app, "spotify", True) == ("", "") and st(app, "notify", True) == ("", "")
-    for level, words in (st(app, k, True) for k in ("detect", "rec", "conn", "sysinfo", "media")):
+    for level, words in (st(app, k, True) for k in ("detect", "rec", "sysinfo", "media")):
         assert level and words                                                 # never a colour without words
     sw = {s.key: s for s in overview.switches(app)}
     assert (sw["detect"].level, sw["detect"].state) == ("err", "Fehler – Details im Log")
@@ -3028,11 +3009,8 @@ def test_the_feature_card_writes_the_state_under_each_box(qapp, keep):
     box = next(w for w in page.switches if w.key == "notify")                     # under the box's text: the
     assert labels["notify"].contentsMargins().left() == box.label.x()             # indent of WrapCheck's label
     app.game = object()
-    app.settings["show_connection"] = True
-    app.conn = SimpleNamespace(running=True, server=None, error="Mitschnitt beendet (Code 1).", ping_ms=None)
     win.show_model(overview.overview_model(app, time.time(), is_win=True))
     assert labels["detect"].text() == "aktiv" and labels["detect"].property("state") == "ok"
-    assert labels["conn"].text() == "Fehler – Details im Log" and labels["conn"].property("state") == "err"
 
 
 def test_the_overview_drops_tiles_that_would_only_say_nothing():
@@ -3633,19 +3611,13 @@ def test_the_navigation_folds_to_its_icons_on_the_arrow_and_shows_obs_and_the_se
 
 
 def test_the_rows_of_obs_and_the_server_say_what_is_on():
-    """1.57.80: overview.status_rows – off, recording, the region with its ping (level from the ping)."""
+    """1.57.80: overview.status_rows – off, recording; 1.57.196: the regions allowed instead of the server's ping."""
     from fogscout import overview
-    conn = SimpleNamespace(running=False, server=None, ping_ms=None)
-    app = SimpleNamespace(settings={"rec_on": False}, recorder=SimpleNamespace(recording=False), conn=conn)
-    assert overview.status_rows(app, 0.0, True) == [("OBS", "aus", "off"), ("Server", "aus", "off")]
+    app = SimpleNamespace(settings={"rec_on": False}, recorder=SimpleNamespace(recording=False))
+    rows = overview.status_rows(app, 0.0, True)
+    assert rows[0] == ("OBS", "aus", "off") and rows[1][0] == "Server"
     app.settings["rec_on"], app.recorder.recording = True, True
-    conn.running = True
-    assert overview.status_rows(app, 0.0, True) == [("OBS", "nimmt auf", "err"), ("Server", "Warte auf Match …", "ok")]
-    conn.server, conn.ping_ms = {"region": "eu-central-1"}, 95.0
-    title, words, level = overview.status_rows(app, 0.0, True)[1]
-    assert words.endswith("· 95 ms") and level == "err"
-    conn.ping_ms = 28.0
-    assert overview.status_rows(app, 0.0, True)[1][2] == "ok"
+    assert overview.status_rows(app, 0.0, True)[0] == ("OBS", "nimmt auf", "err")
 
 
 def test_the_navigation_shows_the_name_and_the_state_on_every_page(qapp, keep):

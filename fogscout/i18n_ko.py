@@ -237,8 +237,6 @@ T = {
         '로비가 잠깐만 보였습니다 – 역할과 크로스플레이는 그대로 사용하고 대기 시간은 없습니다.',
     'Wartezeit {time}':
         '{time} 대기',
-    'Verbindung in dieser Runde: {n} × Aussetzer, längster {s} s.':
-        '이번 라운드 연결: 끊김 {n}회, 최장 {s}초.',
     '{n}× Aussetzer':
         '끊김 {n}회',
     'Survivor-Liste im Match: gespielt als {role} (nicht wie in der Lobby gelesen).':
@@ -525,8 +523,6 @@ T = {
         '맵 위에 맵 이름 표시',
     'Rundentimer unter der Karte anzeigen':
         '맵 아래에 라운드 타이머 표시',
-    'Verbundenen Server unter der Karte':
-        '맵 아래에 연결된 서버 표시',
     'Transparenter Rand um die Karte':
         '맵 주위에 투명한 테두리',
     'Map beim Match-Start automatisch erkennen':
@@ -609,8 +605,6 @@ T = {
         '지금 화면 스캔',
     'Diagnose kopieren':
         '진단 정보 복사',
-    'Verbundener Spielserver':
-        '연결된 게임 서버',
     'Serverregionen':
         '서버 지역',
     'DBD sucht Matches nur in den angehakten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht verändert). Nach „Auswahl anwenden“ DBD neu starten.':
@@ -629,30 +623,10 @@ T = {
         'Windows(관리자 권한)를 기다리는 중 …',
     'Aus':
         '끄기',
-    'Zeigt Region und Ping des Spielservers, auch im Overlay (braucht Administratorrechte).':
-        '게임 서버의 지역과 핑을 오버레이에도 표시합니다(관리자 권한 필요).',
     'DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem Lobby-Knopf und Killername). Fenster größer ziehen oder „Fenster-Vollbild“ nutzen.':
         'DBD가 1920×1080보다 작은 {w}×{h}로 실행 중입니다: 인식이 덜 정확합니다(특히 로비 버튼과 살인마 이름). 창을 키우거나 ‘창 모드 전체 화면’을 사용하세요.',
     'DBD-Fenster ist schmaler als 16:9 ({w}×{h}): diese Form ist ungetestet, Map- und Rundenende-Erkennung können danebenliegen. Am sichersten: 16:9 oder breiter.':
         'DBD 창이 16:9보다 좁습니다({w}×{h}): 이 비율은 테스트되지 않아 맵 및 라운드 종료 인식이 틀릴 수 있습니다. 가장 안전한 것은 16:9 이상입니다.',
-    'Verbunden mit: {server}':
-        '연결됨: {server}',
-    'pausiert, bis DBD läuft':
-        'DBD가 실행될 때까지 일시 중지',
-    'Anzeige des Spielservers beendet.':
-        '게임 서버 표시가 중지되었습니다.',
-    'Spielserver-Anzeige: {error}':
-        '게임 서버 표시: {error}',
-    'Spielserver-Anzeige läuft (liest nur Paketköpfe, keine Inhalte).':
-        '게임 서버 표시 실행 중(패킷 헤더만 읽고 내용은 읽지 않음).',
-    'Spielserver-Anzeige pausiert – DBD läuft nicht (startet automatisch mit DBD).':
-        '게임 서버 표시 일시 중지 – DBD가 실행 중이 아닙니다(DBD와 함께 다시 시작됨).',
-    'Spielserver-Anzeige beendet: {error}':
-        '게임 서버 표시 중지됨: {error}',
-    ' – nicht in deiner Regionsauswahl':
-        ' – 선택한 지역에 없음',
-    'Verbunden mit Spielserver: {region}{note}.':
-        '게임 서버에 연결됨: {region}{note}.',
     'hosts-Datei nicht lesbar: {error}':
         'hosts 파일을 읽을 수 없습니다: {error}',
     'Aktiv: nur {regions} erlaubt.':
@@ -771,16 +745,6 @@ T = {
         'hosts 파일을 쓰는 중 시간 초과.',
     'Abgebrochen (keine Administratorrechte erteilt).':
         '취소됨(관리자 권한이 부여되지 않음).',
-    'Warte auf Match …':
-        '매치를 기다리는 중 …',
-    'Global':
-        '전체',
-    'keine Daten vom Mitschnitt':
-        '캡처에서 데이터 없음',
-    'Nur unter Windows verfügbar.':
-        'Windows에서만 사용할 수 있습니다.',
-    'Mitschnitt beendet (Code {code}).':
-        '캡처 종료(코드 {code}).',
     'Fehler: {error}':
         '오류: {error}',
     'Statistik':
@@ -873,8 +837,6 @@ T = {
         '지역 없음',
     'Anteil':
         '비율',
-    'Region nur bekannt, wenn im Tab Server „Verbundener Spielserver“ an war.':
-        '지역은 서버 탭에서 ‘연결된 게임 서버’가 켜져 있었을 때만 알 수 있습니다.',
     'Wann':
         '언제',
     'Dauer':
@@ -1007,8 +969,6 @@ T = {
         "자동으로 설치",
     "Nicht suchen":
         "확인 안 함",
-    "Installiert wird nie, solange DBD läuft. „Automatisch“ startet das nicht signierte Setup ohne Rückfrage mit Administratorrechten. Die Prüfsumme (SHA-256) stammt aus demselben Release: Sie erkennt beschädigte Downloads, kein übernommenes Projekt.":
-        "DBD가 실행 중일 때는 설치하지 않습니다. “자동으로 설치”는 서명되지 않은 설치 프로그램을 묻지 않고 관리자 권한으로 시작합니다. 체크섬(SHA-256)은 같은 릴리스에서 가져오므로 손상된 다운로드는 찾아내지만 탈취된 프로젝트는 찾아내지 못합니다.",
     "Update verfügbar":
         "업데이트 있음",
     "Fog Scout {version} ist da – zum Installieren das Fenster öffnen.":
@@ -1095,8 +1055,6 @@ T = {
         '직접 지정한 맵이 삭제되었습니다.',
     'Spielsprachen: {langs}':
         '게임 언어: {langs}',
-    'Änderbar, wenn das Programm über die Desktop-Verknüpfung gestartet wurde (verknuepfung_erstellen.bat einmal ausführen).':
-        '바탕 화면 바로 가기로 프로그램을 시작했을 때 바꿀 수 있습니다(verknuepfung_erstellen.bat을 한 번 실행).',
     'Wird eingerichtet …':
         '설정하는 중 …',
     'Startet ab jetzt mit Windows im Infobereich.':
@@ -1111,14 +1069,6 @@ T = {
         '실패: {error}',
     'Nur unter Windows.':
         'Windows 전용.',
-    'Tipp: Fog Scout über die Verknüpfung im Startmenü starten – dann läuft es ohne Windows-Abfrage mit den nötigen Rechten.':
-        '팁: 시작 메뉴의 바로 가기로 Fog Scout를 시작하세요 – 그러면 Windows 확인 창 없이 필요한 권한으로 실행됩니다.',
-    'Änderbar, wenn das Programm über die Verknüpfung im Startmenü gestartet wurde.':
-        '시작 메뉴의 바로 가기로 프로그램을 시작했을 때 바꿀 수 있습니다.',
-    'Tipp: Einmal als Administrator starten (Rechtsklick auf start.bat → „Als Administrator ausführen“) – dann richtet das Programm die Desktop-Verknüpfung ein, die künftig ohne Windows-Abfrage startet.':
-        '팁: 한 번 관리자로 시작하세요(start.bat 오른쪽 클릭 → ‘관리자 권한으로 실행’) – 그러면 프로그램이 바탕 화면 바로 가기를 만들고, 이후에는 Windows 확인 창 없이 시작됩니다.',
-    'Desktop-Verknüpfung eingerichtet/aktualisiert: startet ab jetzt ohne Windows-Abfrage.':
-        '바탕 화면 바로 가기를 설정/업데이트했습니다: 이제부터 Windows 확인 창 없이 시작됩니다.',
     'Einrichtung der Verknüpfung fehlgeschlagen: {error}':
         '바로 가기 설정 실패: {error}',
     'Verknüpfung erstellt: {path}':
@@ -1127,8 +1077,6 @@ T = {
         '예약된 작업을 만들 수 없습니다: {error}',
     'Verknüpfung konnte nicht angelegt werden: {error}':
         '바로 가기를 만들 수 없습니다: {error}',
-    '(Autostart nicht erneuert: {error})':
-        '(자동 시작이 갱신되지 않음: {error})',
     'Symbol im Infobereich nicht verfügbar ({error}) – Minimieren wie gewohnt.':
         '알림 영역 아이콘을 사용할 수 없습니다({error}) – 최소화는 평소처럼 작동합니다.',
     'Öffnen nur unter Windows: {path}':
@@ -1513,8 +1461,6 @@ T = {
         'OBS로 녹화',
     'Lobby-Meldung':
         '로비 알림',
-    'Spielserver anzeigen':
-        '게임 서버 표시',
     'Systemwerte im Spiel':
         '게임 내 시스템 값',
     '„Heute“ im Spiel':
@@ -1535,8 +1481,6 @@ T = {
         'OBS가 모든 라운드를 녹화합니다: 맵 배너에서 시작, 라운드 종료 시 중지. 끄기: 새 녹화와 F8 클립 없음 – 진행 중인 녹화는 평소처럼 라운드와 함께 끝납니다. 나머지는 모두 설정 → 녹화에 있습니다.',
     'Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD nicht vorne ist“ bleiben unter Einstellungen → Erkennung → Benachrichtigungen.':
         'DBD가 로비를 찾으면 바로 소리와 알림 창. 카운트다운 알림과 ‘DBD가 맨 앞에 없을 때만’은 설정 → 인식 → 알림에 있습니다.',
-    'Zeigt Region und Ping des verbundenen Spielservers – auf der Seite Server, im Overlay und in der Statistik. Einschalten fragt Windows einmal nach Administratorrechten; gelesen werden nur Paketköpfe, nie Inhalte.':
-        '연결된 게임 서버의 지역과 핑을 서버 페이지, 오버레이, 통계에 표시합니다. 켤 때 Windows가 한 번 관리자 권한을 요청합니다. 패킷 헤더만 읽고 내용은 절대 읽지 않습니다.',
     'Die Karte mit CPU-/GPU-Temperatur, Last und Speicher im schwarzen Balken. Einschalten bringt sie an die Position, an der sie zuletzt stand; Position und Zeilen unter Overlay → Systemwerte.':
         '검은 여백에 CPU/GPU 온도, 부하, 메모리를 표시하는 카드. 켜면 마지막 위치에 다시 표시됩니다. 위치와 행은 오버레이 → 시스템 값에 있습니다.',
     'Die Karte „Heute“ im Spiel: Runden, Spielzeit, Ø Kills/Entkommen, Uhrzeit. Position unter Overlay → Heute.':
@@ -1603,8 +1547,6 @@ T = {
         '맵 위의 추가 이름 줄 – 대부분의 맵 이미지에는 이미 이름이 표시되어 있습니다.',
     'Zeit seit dem Einblenden der Karte, gross unter der Karte.':
         '맵이 나타난 후 경과 시간을 맵 아래에 크게 표시합니다.',
-    'Region und Ping des Spielservers unter der Karte. Braucht „Verbundener Spielserver“ im Tab Server.':
-        '게임 서버의 지역과 핑을 맵 아래에 표시합니다. 서버 탭의 ‘연결된 게임 서버’가 필요합니다.',
     'Aus: Karte liegt auf einem dunklen Rechteck – besser lesbar über hellen Spielszenen.':
         '끄기: 맵이 어두운 사각형 위에 표시됩니다 – 밝은 게임 장면에서 읽기 쉽습니다.',
     'Liest das Map-Banner am Match-Anfang und blendet die passende Karte ein. Aus: Map nur von Hand wählen.':
@@ -1637,8 +1579,6 @@ T = {
         '모든 단축키를 기본값으로 되돌립니다.',
     'Minimieren versteckt das Fenster im Infobereich; Doppelklick auf das Symbol holt es zurück.':
         '최소화하면 창이 알림 영역에 숨겨집니다. 아이콘을 더블 클릭하면 다시 나타납니다.',
-    'Startet das Programm bei der Anmeldung im Infobereich. Nur als Administrator änderbar.':
-        '로그인할 때 알림 영역에서 프로그램을 시작합니다. 관리자만 바꿀 수 있습니다.',
     'Holt beim Start über die Verknüpfung den neuen Stand von GitHub. Eigene Änderungen werden nie überschrieben.':
         '바로 가기로 시작할 때 GitHub에서 최신 버전을 가져옵니다. 직접 수정한 내용은 절대 덮어쓰지 않습니다.',
     'Alle eigenen Map-Zuordnungen löschen (die Namen werden dann wieder als unbekannt gemeldet).':
@@ -1909,14 +1849,10 @@ T = {
         '현재 맵',
     'Rundenzeit':
         '라운드 시간',
-    'Ping':
-        '핑',
     'läuft':
         '진행 중',
     'letzte Runde':
         '마지막 라운드',
-    'startet':
-        '시작 중',
     '4K: {n} von {total}':
         '4K: {total}회 중 {n}회',
     '{n} Survivor-Runden':
@@ -2964,8 +2900,6 @@ T = {
         '매치 데이터',
     'Kills, Entkommen und Bloodpoints deiner Runden kommen von stats.deadbydaylight.com – geladen von deinem Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → Match-Daten → Offizielle Match-Daten).':
         '라운드의 처치, 탈출, 블러드포인트는 stats.deadbydaylight.com에서 가져옵니다 – 프로그램이 아니라 브라우저가 불러옵니다. 나중에 설정할 수도 있습니다(설정 → 매치 데이터 → 공식 매치 데이터).',
-    'Zur Seite Server: dort „Spielserver anzeigen“ anhaken – Region und Ping stehen dann hier und im Overlay.':
-        '서버 페이지로: 거기서 ‘게임 서버 표시’를 체크하세요 – 그러면 지역과 핑이 여기와 오버레이에 표시됩니다.',
     'Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den Browser, danach zählen Kills, Entkommen und Bloodpoints in der Statistik.':
         '설정 → 매치 데이터 → 공식 매치 데이터로: 유저스크립트를 브라우저에 한 번 넣으면 처치, 탈출, 블러드포인트가 통계에 집계됩니다.',
     'CPU DROSSELT (TEMP.)':
@@ -4098,8 +4032,6 @@ T = {
         '깨끗한 Ø 처치',
     'OBS mit DBD starten, falls es noch nicht läuft':
         'OBS가 실행 중이 아니면 DBD와 함께 시작',
-    'Startet DBD und ist OBS nicht erreichbar, startet das Programm OBS einmal minimiert im Infobereich – nur, wenn kein OBS-Fenster offen ist. OBS bleibt offen, wenn DBD beendet wird. OBS läuft dann mit denselben Rechten wie das Programm (Administrator).':
-        'DBD가 시작될 때 OBS에 연결할 수 없으면 프로그램이 OBS를 한 번 알림 영역으로 최소화해 시작합니다 – 열린 OBS 창이 없을 때만. DBD를 닫아도 OBS는 열려 있습니다. 이때 OBS는 프로그램과 같은 권한(관리자)으로 실행됩니다.',
     'OBS wurde gestartet, ist aber nicht erreichbar – in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server aktivieren und Port/Passwort prüfen. ({error})':
         'OBS를 시작했지만 연결할 수 없습니다 – OBS의 도구 → WebSocket 서버 설정에서 서버를 켜고 포트/비밀번호를 확인하세요. ({error})',
     'OBS nicht gefunden – bitte OBS selbst starten (gesucht unter Programme\\obs-studio).':
@@ -5284,8 +5216,6 @@ T = {
         '내 라운드, 처치, 대기 시간 – 이 PC에만 저장',
     'Runden, Clips und Screenshots – abspielen, schneiden, aufräumen':
         '라운드, 클립, 스크린샷 – 재생, 자르기, 정리',
-    'Server-Regionen wählen und die Verbindung im Blick behalten':
-        '서버 지역을 선택하고 연결을 지켜보기',
     'Alles, was Fog Scout tut – suchen mit Strg+F':
         'Fog Scout가 하는 모든 것 – Ctrl+F로 검색',
     'Was das Programm gemacht hat – zum Nachlesen und für die Fehlersuche':
@@ -5304,8 +5234,6 @@ T = {
         '연결됨',
     'verbindet …':
         '연결하는 중 …',
-    'startet …':
-        '시작하는 중 …',
     'Fehler – Details im Log':
         '오류 – 자세한 내용은 로그에',
     'nur unter Windows':
@@ -5538,10 +5466,6 @@ T = {
         'OBS가 얼마나 선명하게 녹화하는지는 나중에 녹화 페이지의 ‘녹화’ 카드에 표시됩니다 – 거기에 ‘품질 개선 …’도 있습니다.',
     'Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – „Erklärung“ sagt, wo es sie gibt.':
         '여기 있는 것은 모두 선택 사항이며 나중에 설정 → 연결에서 설정할 수 있습니다. 각 연결에는 직접 받은 앱 ID나 키가 필요합니다 – 어디서 받는지는 ‘설명’에 있습니다.',
-    'Fog Scout kann anzeigen, mit welchem Spielserver DBD verbunden ist (Region und Ping, auch im Overlay) – dafür fragt Windows einmal nach Administratorrechten.':
-        'Fog Scout는 DBD가 연결된 게임 서버(지역과 핑, 오버레이에도)를 표시할 수 있습니다 – 이를 위해 Windows가 한 번 관리자 권한을 요청합니다.',
-    'Auf der Seite Server lässt sich ausserdem festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig.':
-        '서버 페이지에서 DBD가 매치를 찾을 지역도 선택할 수 있습니다. 선택 사항입니다.',
     'Serverregionen auswählen …':
         '서버 지역 선택 …',
     'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen anhaken, in denen DBD Matches suchen soll.':
@@ -6032,8 +5956,6 @@ T = {
         '킬러 라운드',
     'Survivor-Runden':
         '생존자 라운드',
-    'Ping = Median zur Server-Region während der Runde, Aussetzer = Lücken im Empfang vom Spielserver – beides nur, wenn „Verbundener Spielserver“ lief. Ergebnis laut Stats-Seite.':
-        '핑 = 라운드 중 서버 지역까지의 중앙값, 끊김 = 게임 서버에서 받는 데이터의 공백 – 둘 다 ‘연결된 게임 서버’가 켜져 있을 때만. 결과는 통계 페이지 기준.',
     'BP ohne':
         '없을 때 BP',
     'Perk-Paar':
@@ -6052,8 +5974,6 @@ T = {
         '상대 킬러',
     'Wie viel des Matches du als Survivor erlebt hast: deine Zeit im Match geteilt durch die Gesamtdauer laut Stats-Seite (ab Userscript Version 3). Nur Survivor-Matches, die beide Werte kennen.':
         '생존자로서 매치의 얼마를 버텼는지: 매치 안에서의 내 시간을 통계 페이지의 전체 매치 길이로 나눈 값(유저스크립트 버전 3 이상). 두 값이 모두 있는 생존자 매치만.',
-    'Noch keine Runden mit Ping oder Aussetzern und einem Ergebnis von der Stats-Seite in dieser Auswahl – dafür auf der Seite Server „Verbundener Spielserver“ einschalten.':
-        '이 선택에는 아직 핑이나 끊김 기록과 통계 페이지 결과가 있는 라운드가 없습니다 – 서버 페이지에서 ‘연결된 게임 서버’를 켜세요.',
     'Ping unter {n} ms':
         '핑 {n} ms 미만',
     'Ping {lo}–{hi} ms':
@@ -6281,8 +6201,6 @@ T = {
         '이 맵',
     'Deine Runden auf der Map dieser Runde in derselben Rolle: als Killer wie oft 0 bis 4 Kills, als Survivor tot oder entkommen.':
         '이번 라운드 맵에서 같은 역할로 한 내 라운드: 킬러는 0~4킬 횟수, 생존자는 사망 또는 탈출.',
-    'Der Ping zur Region des Spielservers während der Runde – braucht die Anzeige des Spielservers.':
-        '라운드 중 게임 서버 지역까지의 핑 – 게임 서버 표시가 필요합니다.',
     'Der zuletzt in der Lobby gelesene Bloodpoint-Stand als Balken bis zur Obergrenze von 5 Millionen.':
         '로비에서 마지막으로 읽은 블러드포인트 잔액을 상한 500만까지 막대로 표시.',
     'Diagramme':
@@ -6317,8 +6235,6 @@ T = {
         '교활함',
     'Höchstens {n} Diagramme auf einmal – mehr passt nicht in den Balken.':
         '한 번에 최대 {n}개의 차트 – 더는 검은 띠에 들어가지 않습니다.',
-    'Höchstens {n} auf einmal. Die Werte kommen aus dem, was Fog Scout ohnehin misst (Ping, Systemwerte, deine Runden und Match-Daten, Punkte, Bloodpoints) – nichts Neues aus dem Spiel, nichts wird gesendet. Zu sehen, solange die Karte zu sehen ist; FPS nur mit HWiNFO.':
-        '한 번에 최대 {n}개. 값은 Fog Scout가 원래 측정하는 것(핑, 시스템 값, 내 라운드와 매치 데이터, 점수, 블러드포인트)에서 옵니다 – 게임에서 새로 읽는 것은 없고 아무것도 보내지 않습니다. 맵이 보이는 동안 표시되며, FPS는 HWiNFO가 있을 때만.',
     'Jäger':
         '사냥꾼',
     'KILLS HEUTE':
@@ -6329,14 +6245,10 @@ T = {
         '대담함',
     'Opferung':
         '희생',
-    'PING':
-        '핑',
     'PUNKTE':
         '점수',
     'Ping, Punkte, Kills …':
         '핑, 점수, 킬 …',
-    'Ping-Verlauf der Runde':
-        '라운드 중 핑 추이',
     'Punkte dieser Runde je Kategorie':
         '이번 라운드 카테고리별 점수',
     'RUNDENZEIT':
@@ -6402,8 +6314,6 @@ T = {
         '창',
     'Map erkannt':
         '맵 인식됨',
-    'PC und Verbindung':
-        'PC 및 연결',
     'Platz':
         '공간',
     'Runde beendet':
@@ -6565,14 +6475,6 @@ T = {
     '„{text}“ ist keine Zeit – z. B. 1:23.5, 83 oder +5.':
         '“{text}”은(는) 시간이 아닙니다 – 예: 1:23.5, 83 또는 +5.',
     # 1.57.111
-    "Steuerdatei nicht mehr aufgefrischt":
-        "제어 파일이 더 이상 갱신되지 않음",
-    "Steuerdatei nicht lesbar":
-        "제어 파일을 읽을 수 없음",
-    "Mitschnitt beendet ({reason}).":
-        "캡처가 종료되었습니다 ({reason}).",
-    "Spielserver-Anzeige startet in {s} s neu (Versuch {n} von {total}).":
-        "게임 서버 표시를 {s}초 후 다시 시작합니다 ({total}번 중 {n}번째 시도).",
     "Timer":
         "타이머",
     "TIMER":
@@ -6871,8 +6773,6 @@ T = {
         "OBS로 Fog Scout가 모든 라운드를 녹화하고, 파일 이름을 맵과 살인마로 붙이고, F8로 마크를 남기며, 오래된 녹화를 용량에 맞춰 정리합니다.",
     "Diagramme im Spiel":
         "게임 속 차트",
-    "Bis zu sechs kleine Diagramme im Balken: Ping, Punkte, Kills heute, die letzten zehn Runden, FPS …":
-        "검은 띠에 최대 6개의 작은 차트: 핑, 점수, 오늘의 킬, 최근 10라운드, FPS …",
     "Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt.":
         "축구 같은 체이스 시계: 내 시간과 상대의 시간을 키로 시작하고 전환합니다.",
     "Zeigt, welche Tasten, Maustasten oder Gamepad-Knöpfe gerade gedrückt sind – auch für Aufnahmen und Clips.":
@@ -7159,4 +7059,36 @@ T = {
         'YouTube: 대기열에서 제거함 – {file}',
     'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
         '데이터 폴더 {folder}은(는) 다른 폴더로 연결되는 링크입니다. Fog Scout는 관리자 권한으로 실행되므로 그 폴더에 쓰지 않습니다.\n\n링크를 제거하고 같은 위치에 일반 폴더를 만들어 파일을 넣어 주세요.',
+    'Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig; nur dafür fragt Windows nach Administratorrechten.':
+        '서버 페이지에서 DBD가 매치를 찾을 지역을 정할 수 있습니다. 선택 사항이며, 이 작업에만 Windows가 관리자 권한을 요청합니다.',
+    'Die alte Autostart-Aufgabe entfernt nur das Setup oder ein Administrator.':
+        '이전 자동 시작 작업은 설치 프로그램이나 관리자만 제거할 수 있습니다.',
+    'Festlegen, in welchen Regionen DBD Matches sucht':
+        'DBD가 매치를 찾을 지역 선택',
+    'Zur Seite Server: festlegen, in welchen Regionen DBD Matches sucht.':
+        '서버 페이지로: DBD가 매치를 찾을 지역을 정합니다.',
+    'PC und Server':
+        'PC와 서버',
+    'Region und Ping stammen aus älteren Runden – seit Version 1.57.196 misst Fog Scout den Spielserver nicht mehr.':
+        '지역과 핑은 이전 라운드의 값입니다. 1.57.196 버전부터 Fog Scout는 게임 서버를 측정하지 않습니다.',
+    'Verknüpfungen eingerichtet – Fog Scout startet ohne Administratorrechte.':
+        '바로 가기를 만들었습니다. Fog Scout는 관리자 권한 없이 시작됩니다.',
+    'alle erlaubt':
+        '모두 허용',
+    '{free} von {total} erlaubt':
+        '{total}개 중 {free}개 허용',
+    'Keine Runden mit Ping oder Aussetzern und einem Ergebnis von der Stats-Seite in dieser Auswahl.':
+        '이 선택에는 핑이나 끊김 기록과 통계 페이지 결과가 있는 라운드가 없습니다.',
+    'Installiert wird nie, solange DBD läuft. „Automatisch“ startet das nicht signierte Setup von selbst – nur Windows fragt noch nach Administratorrechten. Die Prüfsumme (SHA-256) stammt aus demselben Release: Sie erkennt beschädigte Downloads, kein übernommenes Projekt.':
+        'DBD가 실행 중일 때는 설치하지 않습니다. “자동으로 설치”는 서명되지 않은 설치 프로그램을 스스로 시작하며, 관리자 권한만 Windows가 묻습니다. 체크섬(SHA-256)은 같은 릴리스에서 가져오므로 손상된 다운로드는 찾아내지만 탈취된 프로젝트는 찾아내지 못합니다.',
+    'Startet das Programm bei der Anmeldung im Infobereich.':
+        '로그인할 때 알림 영역에서 프로그램을 시작합니다.',
+    'Startet DBD und ist OBS nicht erreichbar, startet das Programm OBS einmal minimiert im Infobereich – nur, wenn kein OBS-Fenster offen ist. OBS bleibt offen, wenn DBD beendet wird.':
+        'DBD가 시작될 때 OBS에 연결할 수 없으면 프로그램이 OBS를 한 번 알림 영역으로 최소화해 시작합니다 – 열린 OBS 창이 없을 때만. DBD를 닫아도 OBS는 열려 있습니다.',
+    'Ping = Median zur Server-Region während der Runde, Aussetzer = Lücken im Empfang vom Spielserver – beides nur in Runden bis Version 1.57.195. Ergebnis laut Stats-Seite.':
+        '핑 = 라운드 중 서버 지역까지의 중앙값, 끊김 = 게임 서버에서 받는 데이터의 공백 – 둘 다 1.57.195 버전까지의 라운드에만 있습니다. 결과는 통계 페이지 기준.',
+    'Höchstens {n} auf einmal. Die Werte kommen aus dem, was Fog Scout ohnehin misst (Systemwerte, deine Runden und Match-Daten, Punkte, Bloodpoints) – nichts Neues aus dem Spiel, nichts wird gesendet. Zu sehen, solange die Karte zu sehen ist; FPS nur mit HWiNFO.':
+        '한 번에 최대 {n}개. 값은 Fog Scout가 원래 측정하는 것(시스템 값, 내 라운드와 매치 데이터, 점수, 블러드포인트)에서 옵니다 – 게임에서 새로 읽는 것은 없고 아무것도 보내지 않습니다. 맵이 보이는 동안 표시되며, FPS는 HWiNFO가 있을 때만.',
+    'Bis zu sechs kleine Diagramme im Balken: Punkte, Kills heute, die letzten zehn Runden, FPS …':
+        '검은 띠에 최대 6개의 작은 차트: 점수, 오늘의 킬, 최근 10라운드, FPS …',
 }

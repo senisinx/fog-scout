@@ -113,11 +113,8 @@ SETUP = (
                  ("button", "st.more.cl_keys"), ("stretch",))),
         ("fold", N_("Erklärung"), (("hint", "st.more.cl_text"),)))),
     (N_("Server"), (
-        ("note", N_("Fog Scout kann anzeigen, mit welchem Spielserver DBD verbunden ist (Region und Ping, auch "
-                    "im Overlay) – dafür fragt Windows einmal nach Administratorrechten.")),
-        ("check", "srv.conn"),
-        ("note", N_("Auf der Seite Server lässt sich ausserdem festlegen, in welchen Regionen DBD Matches sucht. "
-                    "Das ist freiwillig.")),
+        ("note", N_("Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist "
+                    "freiwillig; nur dafür fragt Windows nach Administratorrechten.")),
         ("row", (("button", "setup.server"), ("stretch",))),
         # 1.57.132: what the assistant leaves out comes later, one at a time (overview.DISCOVER)
         ("note", N_("Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – "
@@ -175,8 +172,8 @@ class OverviewPage(QWidget):
         self.queue = _label(cls="dim", wrap=True)
         info.addWidget(self.queue)
         info.addSpacing(8)
-        grid = TileGrid(min_width=110, columns=4, spacing=20)    # four values side by side, or two by two
-        self.facts = [FactBox(post=post) for _i in range(4)]
+        grid = TileGrid(min_width=110, columns=4, spacing=20)    # the values side by side
+        self.facts = [FactBox(post=post) for _i in range(2)]     # round time and role (overview.overview_model)
         for box in self.facts:
             grid.addWidget(box)
         info.addLayout(grid)

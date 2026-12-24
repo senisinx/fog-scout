@@ -1,20 +1,12 @@
 @echo off
-rem Einrichtung (einmalig): Programmsymbol, Aufgabe "Fog Scout" in der Windows-Aufgabenplanung
-rem (startet als Administrator OHNE Nachfrage) und Desktop-Verknuepfung, die diese Aufgabe startet.
-rem Das Anlegen der Aufgabe braucht selbst Administratorrechte - Windows fragt dafuer einmal.
+rem Einrichtung (einmalig): Programmsymbol und Verknuepfungen "Fog Scout" auf dem Desktop und im Startmenue.
+rem Das Programm legt sie beim ersten Start auch selbst an - ohne Administratorrechte.
 setlocal
 cd /d "%~dp0"
 if not exist ".venv\Scripts\python.exe" (
   echo Bitte zuerst einmal start.bat ausfuehren - die Ersteinrichtung legt .venv an.
   pause
   exit /b 1
-)
-net session >nul 2>&1
-if errorlevel 1 (
-  rem Pfad ueber eine Variable: ein ' im Ordnernamen (O'Brien) beendete sonst den PowerShell-Text
-  set "DBDMS_SELF=%~f0"
-  powershell -NoProfile -Command "Start-Process -FilePath $env:DBDMS_SELF -Verb RunAs"
-  exit /b 0
 )
 ".venv\Scripts\python.exe" -E -m fogscout.autostart install
 if errorlevel 1 (
@@ -24,6 +16,6 @@ if errorlevel 1 (
   exit /b 1
 )
 echo.
-echo Fertig. Die Verknuepfung "Fog Scout" auf dem Desktop startet ohne Windows-Abfrage.
+echo Fertig. Die Verknuepfung "Fog Scout" auf dem Desktop startet das Programm.
 echo Mit Windows starten: im Programm unter Einstellungen einschalten.
 pause

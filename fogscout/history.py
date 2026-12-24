@@ -50,7 +50,7 @@ class Round:
     seconds: float
     map_id: str
     map: str                # label shown, incl. layout ("Coal Tower II")
-    region: str = ""        # AWS region code of the game server, if "Verbunden mit" was on
+    region: str = ""        # AWS region code of the game server, measured until 1.57.195 (with ping, stalls)
     source: str = ""        # auto | manual | scan
     wait: float | None = None   # seconds searched in the lobby until it was found (None: not seen / custom)
     role: str = ""          # killer | survivor | "" (unknown)
@@ -59,7 +59,7 @@ class Round:
     ping: float | None = None   # median ping (ms) to the server region during the round
     killer: str = ""        # own killer, read in the lobby ("The Nurse"); counts only while role == killer
     sys: dict | None = None     # system values during the round (sysinfo.SysRecorder: averages and maxima)
-    stalls: int | None = None   # 1.11.9: receive gaps ≥ netwatch.STALL_S from the game server (None: not measured)
+    stalls: int | None = None   # 1.11.9: receive gaps from the game server (None: not measured)
     stall_max: float | None = None   # … the longest one in seconds
     balance: int | None = None  # 1.13: bloodpoint balance read in the lobby after the round (bloodpoints.py), None: not read
     # how the banner decision that opened the round went (detector.Decision), None: not detected automatically –

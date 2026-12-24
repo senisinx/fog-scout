@@ -237,8 +237,6 @@ T = {
         'Lobby vista solo brevemente – ruolo e cross-play da lì, nessun tempo di attesa.',
     'Wartezeit {time}':
         'atteso {time}',
-    'Verbindung in dieser Runde: {n} × Aussetzer, längster {s} s.':
-        'Connessione in questo round: {n} × interruzioni, la più lunga {s} s.',
     '{n}× Aussetzer':
         '{n}× interruzioni',
     'Survivor-Liste im Match: gespielt als {role} (nicht wie in der Lobby gelesen).':
@@ -525,8 +523,6 @@ T = {
         'Mostra il nome della mappa sopra la mappa',
     'Rundentimer unter der Karte anzeigen':
         'Mostra il timer del round sotto la mappa',
-    'Verbundenen Server unter der Karte':
-        'Server connesso sotto la mappa',
     'Transparenter Rand um die Karte':
         'Bordo trasparente intorno alla mappa',
     'Map beim Match-Start automatisch erkennen':
@@ -609,8 +605,6 @@ T = {
         'Scansiona lo schermo ora',
     'Diagnose kopieren':
         'Copia diagnostica',
-    'Verbundener Spielserver':
-        'Server di gioco connesso',
     'Serverregionen':
         'Regioni server',
     'DBD sucht Matches nur in den angehakten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht verändert). Nach „Auswahl anwenden“ DBD neu starten.':
@@ -629,30 +623,10 @@ T = {
         'In attesa di Windows (diritti di amministratore) …',
     'Aus':
         'Disattivato',
-    'Zeigt Region und Ping des Spielservers, auch im Overlay (braucht Administratorrechte).':
-        "Mostra regione e ping del server di gioco, anche nell'overlay (richiede diritti di amministratore).",
     'DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem Lobby-Knopf und Killername). Fenster größer ziehen oder „Fenster-Vollbild“ nutzen.':
         'DBD gira a {w}×{h}, meno di 1920×1080: il rilevamento è meno affidabile (soprattutto il pulsante della lobby e il nome del Killer). Ingrandisci la finestra o usa «Schermo intero in finestra».',
     'DBD-Fenster ist schmaler als 16:9 ({w}×{h}): diese Form ist ungetestet, Map- und Rundenende-Erkennung können danebenliegen. Am sichersten: 16:9 oder breiter.':
         'La finestra di DBD è più stretta di 16:9 ({w}×{h}): questa forma non è testata, il rilevamento di mappa e fine round potrebbe sbagliare. Più sicuro: 16:9 o più largo.',
-    'Verbunden mit: {server}':
-        'Connesso a: {server}',
-    'pausiert, bis DBD läuft':
-        'in pausa finché DBD non è avviato',
-    'Anzeige des Spielservers beendet.':
-        'Visualizzazione server di gioco fermata.',
-    'Spielserver-Anzeige: {error}':
-        'Visualizzazione server di gioco: {error}',
-    'Spielserver-Anzeige läuft (liest nur Paketköpfe, keine Inhalte).':
-        'Visualizzazione server di gioco attiva (legge solo le intestazioni dei pacchetti, nessun contenuto).',
-    'Spielserver-Anzeige pausiert – DBD läuft nicht (startet automatisch mit DBD).':
-        'Visualizzazione server di gioco in pausa – DBD non è in esecuzione (riparte con DBD).',
-    'Spielserver-Anzeige beendet: {error}':
-        'Visualizzazione server di gioco fermata: {error}',
-    ' – nicht in deiner Regionsauswahl':
-        ' – non nella tua selezione di regioni',
-    'Verbunden mit Spielserver: {region}{note}.':
-        'Connesso al server di gioco: {region}{note}.',
     'hosts-Datei nicht lesbar: {error}':
         'File hosts non leggibile: {error}',
     'Aktiv: nur {regions} erlaubt.':
@@ -771,16 +745,6 @@ T = {
         'Timeout durante la scrittura del file hosts.',
     'Abgebrochen (keine Administratorrechte erteilt).':
         'Annullato (diritti di amministratore non concessi).',
-    'Warte auf Match …':
-        'In attesa di una partita …',
-    'Global':
-        'Globale',
-    'keine Daten vom Mitschnitt':
-        'nessun dato dalla cattura',
-    'Nur unter Windows verfügbar.':
-        'Disponibile solo su Windows.',
-    'Mitschnitt beendet (Code {code}).':
-        'Cattura terminata (codice {code}).',
     'Fehler: {error}':
         'Errore: {error}',
     'Statistik':
@@ -873,8 +837,6 @@ T = {
         'nessuna regione',
     'Anteil':
         'Quota',
-    'Region nur bekannt, wenn im Tab Server „Verbundener Spielserver“ an war.':
-        'Regione nota solo se «Server di gioco connesso» era attivo nella scheda Server.',
     'Wann':
         'Quando',
     'Dauer':
@@ -1007,8 +969,6 @@ T = {
         "Installa automaticamente",
     "Nicht suchen":
         "Non cercare",
-    "Installiert wird nie, solange DBD läuft. „Automatisch“ startet das nicht signierte Setup ohne Rückfrage mit Administratorrechten. Die Prüfsumme (SHA-256) stammt aus demselben Release: Sie erkennt beschädigte Downloads, kein übernommenes Projekt.":
-        "Non si installa nulla mentre DBD è in esecuzione. «Automaticamente» avvia il setup non firmato con diritti di amministratore senza chiedere. Il checksum (SHA-256) proviene dalla stessa release: rileva download danneggiati, non un progetto compromesso.",
     "Update verfügbar":
         "Aggiornamento disponibile",
     "Fog Scout {version} ist da – zum Installieren das Fenster öffnen.":
@@ -1095,8 +1055,6 @@ T = {
         'Assegnazioni mappa personali eliminate.',
     'Spielsprachen: {langs}':
         'Lingue di gioco: {langs}',
-    'Änderbar, wenn das Programm über die Desktop-Verknüpfung gestartet wurde (verknuepfung_erstellen.bat einmal ausführen).':
-        'Modificabile se il programma è stato avviato tramite il collegamento sul desktop (esegui una volta verknuepfung_erstellen.bat).',
     'Wird eingerichtet …':
         'Configurazione …',
     'Startet ab jetzt mit Windows im Infobereich.':
@@ -1111,14 +1069,6 @@ T = {
         'Non riuscito: {error}',
     'Nur unter Windows.':
         'Solo Windows.',
-    'Tipp: Fog Scout über die Verknüpfung im Startmenü starten – dann läuft es ohne Windows-Abfrage mit den nötigen Rechten.':
-        'Suggerimento: avvia Fog Scout con il collegamento nel menu Start – così gira con i diritti necessari, senza richiesta di Windows.',
-    'Änderbar, wenn das Programm über die Verknüpfung im Startmenü gestartet wurde.':
-        'Modificabile se il programma è stato avviato con il collegamento nel menu Start.',
-    'Tipp: Einmal als Administrator starten (Rechtsklick auf start.bat → „Als Administrator ausführen“) – dann richtet das Programm die Desktop-Verknüpfung ein, die künftig ohne Windows-Abfrage startet.':
-        'Suggerimento: avvialo una volta come amministratore (clic destro su start.bat → «Esegui come amministratore») – il programma crea allora il collegamento sul desktop, che da quel momento lo avvia senza richiesta di Windows.',
-    'Desktop-Verknüpfung eingerichtet/aktualisiert: startet ab jetzt ohne Windows-Abfrage.':
-        "Collegamento sul desktop creato/aggiornato: d'ora in poi si avvia senza richiesta di Windows.",
     'Einrichtung der Verknüpfung fehlgeschlagen: {error}':
         'Creazione del collegamento non riuscita: {error}',
     'Verknüpfung erstellt: {path}':
@@ -1127,8 +1077,6 @@ T = {
         "Impossibile creare l'attività pianificata: {error}",
     'Verknüpfung konnte nicht angelegt werden: {error}':
         'Impossibile creare il collegamento: {error}',
-    '(Autostart nicht erneuert: {error})':
-        '(avvio automatico non rinnovato: {error})',
     'Symbol im Infobereich nicht verfügbar ({error}) – Minimieren wie gewohnt.':
         "Icona nell'area di notifica non disponibile ({error}) – la riduzione a icona funziona come al solito.",
     'Öffnen nur unter Windows: {path}':
@@ -1513,8 +1461,6 @@ T = {
         'Registrazioni con OBS',
     'Lobby-Meldung':
         'Notifica lobby',
-    'Spielserver anzeigen':
-        'Mostra server di gioco',
     'Systemwerte im Spiel':
         'Valori di sistema in gioco',
     '„Heute“ im Spiel':
@@ -1535,8 +1481,6 @@ T = {
         'OBS registra ogni round: avvio al banner della mappa, stop alla fine del round. Off: nessuna nuova registrazione e nessuna clip F8 – una registrazione in corso termina col round come al solito. Tutto il resto in Impostazioni → Registrazioni.',
     'Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD nicht vorne ist“ bleiben unter Einstellungen → Erkennung → Benachrichtigungen.':
         'Suono e finestra di notifica appena DBD ha trovato una lobby. Il promemoria del conto alla rovescia e «solo quando DBD non è in primo piano» restano in Impostazioni → Rilevamento → Notifiche.',
-    'Zeigt Region und Ping des verbundenen Spielservers – auf der Seite Server, im Overlay und in der Statistik. Einschalten fragt Windows einmal nach Administratorrechten; gelesen werden nur Paketköpfe, nie Inhalte.':
-        "Mostra regione e ping del server di gioco connesso – nella pagina Server, nell'overlay e nelle statistiche. All'attivazione Windows chiede una volta i diritti di amministratore; vengono lette solo le intestazioni dei pacchetti, mai i contenuti.",
     'Die Karte mit CPU-/GPU-Temperatur, Last und Speicher im schwarzen Balken. Einschalten bringt sie an die Position, an der sie zuletzt stand; Position und Zeilen unter Overlay → Systemwerte.':
         "La scheda con temperatura, carico e memoria di CPU/GPU nella barra nera. Attivandola torna dove si trovava l'ultima volta; posizione e righe in Overlay → Valori di sistema.",
     'Die Karte „Heute“ im Spiel: Runden, Spielzeit, Ø Kills/Entkommen, Uhrzeit. Position unter Overlay → Heute.':
@@ -1603,8 +1547,6 @@ T = {
         'Riga extra con il nome sopra la mappa – la maggior parte delle immagini mappa mostra già il nome.',
     'Zeit seit dem Einblenden der Karte, gross unter der Karte.':
         'Tempo trascorso da quando è comparsa la mappa, grande sotto la mappa.',
-    'Region und Ping des Spielservers unter der Karte. Braucht „Verbundener Spielserver“ im Tab Server.':
-        'Regione e ping del server di gioco sotto la mappa. Richiede «Server di gioco connesso» nella scheda Server.',
     'Aus: Karte liegt auf einem dunklen Rechteck – besser lesbar über hellen Spielszenen.':
         'Off: la mappa poggia su un rettangolo scuro – più leggibile sopra scene di gioco chiare.',
     'Liest das Map-Banner am Match-Anfang und blendet die passende Karte ein. Aus: Map nur von Hand wählen.':
@@ -1637,8 +1579,6 @@ T = {
         'Ripristina tutti gli hotkey ai valori predefiniti.',
     'Minimieren versteckt das Fenster im Infobereich; Doppelklick auf das Symbol holt es zurück.':
         "Riducendo a icona la finestra va nell'area di notifica; doppio clic sull'icona per riportarla.",
-    'Startet das Programm bei der Anmeldung im Infobereich. Nur als Administrator änderbar.':
-        "Avvia il programma nell'area di notifica quando accedi. Modificabile solo come amministratore.",
     'Holt beim Start über die Verknüpfung den neuen Stand von GitHub. Eigene Änderungen werden nie überschrieben.':
         'Scarica la versione più recente da GitHub quando viene avviato tramite il collegamento. Le tue modifiche non vengono mai sovrascritte.',
     'Alle eigenen Map-Zuordnungen löschen (die Namen werden dann wieder als unbekannt gemeldet).':
@@ -1909,14 +1849,10 @@ T = {
         'Mappa attuale',
     'Rundenzeit':
         'Durata round',
-    'Ping':
-        'Ping',
     'läuft':
         'in corso',
     'letzte Runde':
         'ultimo round',
-    'startet':
-        'avvio',
     '4K: {n} von {total}':
         '4K: {n} di {total}',
     '{n} Survivor-Runden':
@@ -2964,8 +2900,6 @@ T = {
         'Dati partita',
     'Kills, Entkommen und Bloodpoints deiner Runden kommen von stats.deadbydaylight.com – geladen von deinem Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → Match-Daten → Offizielle Match-Daten).':
         'Uccisioni, fughe e Punti Sangue dei tuoi round arrivano da stats.deadbydaylight.com – caricati dal tuo browser, non dal programma. Configurabile anche più tardi (Impostazioni → Dati partita → Dati partita ufficiali).',
-    'Zur Seite Server: dort „Spielserver anzeigen“ anhaken – Region und Ping stehen dann hier und im Overlay.':
-        "Alla pagina Server: spunta lì «Mostra server di gioco» – regione e ping compaiono poi qui e nell'overlay.",
     'Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den Browser, danach zählen Kills, Entkommen und Bloodpoints in der Statistik.':
         "A Impostazioni → Dati partita → Dati partita ufficiali: l'userscript nel browser una volta, poi uccisioni, fughe e Punti Sangue contano nelle statistiche.",
     'CPU DROSSELT (TEMP.)':
@@ -4098,8 +4032,6 @@ T = {
         'Ø uccisioni pulite',
     'OBS mit DBD starten, falls es noch nicht läuft':
         'Avvia OBS con DBD se non è ancora in esecuzione',
-    'Startet DBD und ist OBS nicht erreichbar, startet das Programm OBS einmal minimiert im Infobereich – nur, wenn kein OBS-Fenster offen ist. OBS bleibt offen, wenn DBD beendet wird. OBS läuft dann mit denselben Rechten wie das Programm (Administrator).':
-        "Quando DBD si avvia e OBS non è raggiungibile, il programma avvia OBS una volta, ridotto a icona nell'area di notifica – solo se nessuna finestra di OBS è aperta. OBS resta aperto quando DBD viene chiuso. OBS gira poi con gli stessi diritti del programma (amministratore).",
     'OBS wurde gestartet, ist aber nicht erreichbar – in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server aktivieren und Port/Passwort prüfen. ({error})':
         'OBS è stato avviato ma non è raggiungibile – in OBS in Strumenti → Impostazioni server WebSocket attiva il server e controlla porta/password. ({error})',
     'OBS nicht gefunden – bitte OBS selbst starten (gesucht unter Programme\\obs-studio).':
@@ -5284,8 +5216,6 @@ T = {
         'I tuoi round, uccisioni e tempi di attesa – salvati solo su questo PC',
     'Runden, Clips und Screenshots – abspielen, schneiden, aufräumen':
         'Round, clip e screenshot – riproduci, taglia, riordina',
-    'Server-Regionen wählen und die Verbindung im Blick behalten':
-        "Scegli le regioni server e tieni d'occhio la connessione",
     'Alles, was Fog Scout tut – suchen mit Strg+F':
         'Tutto ciò che fa Fog Scout – cerca con Ctrl+F',
     'Was das Programm gemacht hat – zum Nachlesen und für die Fehlersuche':
@@ -5304,8 +5234,6 @@ T = {
         'connesso',
     'verbindet …':
         'connessione …',
-    'startet …':
-        'avvio …',
     'Fehler – Details im Log':
         'Errore – dettagli nel log',
     'nur unter Windows':
@@ -5538,10 +5466,6 @@ T = {
         "Quanto nitido registra OBS lo mostra poi la scheda «Registrazione» nella pagina Registrazioni – lì c'è anche «Migliora qualità …».",
     'Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – „Erklärung“ sagt, wo es sie gibt.':
         'Tutto qui è facoltativo e può essere configurato più tardi in Impostazioni → Connessioni. Ogni connessione richiede un tuo ID app o una tua chiave – «Spiegazione» dice dove ottenerli.',
-    'Fog Scout kann anzeigen, mit welchem Spielserver DBD verbunden ist (Region und Ping, auch im Overlay) – dafür fragt Windows einmal nach Administratorrechten.':
-        "Fog Scout può mostrare a quale server di gioco è connesso DBD (regione e ping, anche nell'overlay) – per questo Windows chiede una volta i diritti di amministratore.",
-    'Auf der Seite Server lässt sich ausserdem festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig.':
-        'Nella pagina Server puoi anche scegliere in quali regioni DBD cerca partite. È facoltativo.',
     'Serverregionen auswählen …':
         'Scegli regioni server …',
     'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen anhaken, in denen DBD Matches suchen soll.':
@@ -6032,8 +5956,6 @@ T = {
         'Round da killer',
     'Survivor-Runden':
         'Round da sopravvissuto',
-    'Ping = Median zur Server-Region während der Runde, Aussetzer = Lücken im Empfang vom Spielserver – beides nur, wenn „Verbundener Spielserver“ lief. Ergebnis laut Stats-Seite.':
-        'Ping = mediana verso la regione del server durante il round, interruzioni = vuoti nella ricezione dal server di gioco – entrambi solo se «Server di gioco connesso» era attivo. Risultato dalla pagina delle statistiche.',
     'BP ohne':
         'BP senza',
     'Perk-Paar':
@@ -6052,8 +5974,6 @@ T = {
         'Killer avversario',
     'Wie viel des Matches du als Survivor erlebt hast: deine Zeit im Match geteilt durch die Gesamtdauer laut Stats-Seite (ab Userscript Version 3). Nur Survivor-Matches, die beide Werte kennen.':
         'Quanta parte della partita hai vissuto da sopravvissuto: il tuo tempo nella partita diviso per la durata totale dalla pagina delle statistiche (dalla versione 3 dello userscript). Solo partite da sopravvissuto con entrambi i valori.',
-    'Noch keine Runden mit Ping oder Aussetzern und einem Ergebnis von der Stats-Seite in dieser Auswahl – dafür auf der Seite Server „Verbundener Spielserver“ einschalten.':
-        'Ancora nessun round con ping o interruzioni e un risultato dalla pagina delle statistiche in questa selezione – per questo attiva «Server di gioco connesso» nella pagina Server.',
     'Ping unter {n} ms':
         'Ping sotto {n} ms',
     'Ping {lo}–{hi} ms':
@@ -6281,8 +6201,6 @@ T = {
         'QUESTA MAPPA',
     'Deine Runden auf der Map dieser Runde in derselben Rolle: als Killer wie oft 0 bis 4 Kills, als Survivor tot oder entkommen.':
         'I tuoi round sulla mappa di questo round nello stesso ruolo: da killer quante volte 0–4 uccisioni, da sopravvissuto morto o fuggito.',
-    'Der Ping zur Region des Spielservers während der Runde – braucht die Anzeige des Spielservers.':
-        'Il ping verso la regione del server di gioco durante il round – richiede la visualizzazione del server.',
     'Der zuletzt in der Lobby gelesene Bloodpoint-Stand als Balken bis zur Obergrenze von 5 Millionen.':
         'Il saldo di punti sangue letto per ultimo nella lobby come barra fino al limite di 5 milioni.',
     'Diagramme':
@@ -6317,8 +6235,6 @@ T = {
         'Astuzia',
     'Höchstens {n} Diagramme auf einmal – mehr passt nicht in den Balken.':
         'Al massimo {n} grafici alla volta – di più non entrano nella barra.',
-    'Höchstens {n} auf einmal. Die Werte kommen aus dem, was Fog Scout ohnehin misst (Ping, Systemwerte, deine Runden und Match-Daten, Punkte, Bloodpoints) – nichts Neues aus dem Spiel, nichts wird gesendet. Zu sehen, solange die Karte zu sehen ist; FPS nur mit HWiNFO.':
-        'Al massimo {n} alla volta. I valori vengono da ciò che Fog Scout misura comunque (ping, valori di sistema, i tuoi round e i dati delle partite, punti, punti sangue) – niente di nuovo dal gioco, nulla viene inviato. Visibili finché è visibile la mappa; FPS solo con HWiNFO.',
     'Jäger':
         'Cacciatore',
     'KILLS HEUTE':
@@ -6329,14 +6245,10 @@ T = {
         'Audacia',
     'Opferung':
         'Sacrificio',
-    'PING':
-        'PING',
     'PUNKTE':
         'PUNTI',
     'Ping, Punkte, Kills …':
         'Ping, punti, uccisioni …',
-    'Ping-Verlauf der Runde':
-        'Andamento del ping nel round',
     'Punkte dieser Runde je Kategorie':
         'Punti di questo round per categoria',
     'RUNDENZEIT':
@@ -6402,8 +6314,6 @@ T = {
         'Finestra',
     'Map erkannt':
         'Mappa riconosciuta',
-    'PC und Verbindung':
-        'PC e connessione',
     'Platz':
         'Spazio',
     'Runde beendet':
@@ -6565,14 +6475,6 @@ T = {
     '„{text}“ ist keine Zeit – z. B. 1:23.5, 83 oder +5.':
         '«{text}» non è un tempo – ad es. 1:23.5, 83 o +5.',
     # 1.57.111
-    "Steuerdatei nicht mehr aufgefrischt":
-        "file di controllo non più aggiornato",
-    "Steuerdatei nicht lesbar":
-        "file di controllo non leggibile",
-    "Mitschnitt beendet ({reason}).":
-        "Cattura terminata ({reason}).",
-    "Spielserver-Anzeige startet in {s} s neu (Versuch {n} von {total}).":
-        "La visualizzazione del server di gioco si riavvia tra {s} s (tentativo {n} di {total}).",
     "Timer":
         "Timer",
     "TIMER":
@@ -6871,8 +6773,6 @@ T = {
         "Con OBS Fog Scout registra ogni round, dà al file il nome di mappa e killer, mette segni con F8 e riordina le registrazioni vecchie in base allo spazio.",
     "Diagramme im Spiel":
         "Grafici nel gioco",
-    "Bis zu sechs kleine Diagramme im Balken: Ping, Punkte, Kills heute, die letzten zehn Runden, FPS …":
-        "Fino a sei piccoli grafici nella barra: ping, punti, uccisioni di oggi, gli ultimi dieci round, FPS …",
     "Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt.":
         "Un cronometro della chase come nel calcio: il tuo tempo contro quello dell'avversario, avviato e scambiato con un tasto.",
     "Zeigt, welche Tasten, Maustasten oder Gamepad-Knöpfe gerade gedrückt sind – auch für Aufnahmen und Clips.":
@@ -7159,4 +7059,36 @@ T = {
         'YouTube: rimosso dalla coda – {file}',
     'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
         "La cartella dei dati {folder} è un collegamento a un'altra cartella. Fog Scout viene eseguito con diritti di amministratore e quindi non vi scrive.\n\nRimuovi il collegamento e metti i file in una cartella normale al suo posto.",
+    'Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig; nur dafür fragt Windows nach Administratorrechten.':
+        'Nella pagina Server puoi scegliere in quali regioni DBD cerca le partite. È facoltativo; solo per questo Windows chiede i diritti di amministratore.',
+    'Die alte Autostart-Aufgabe entfernt nur das Setup oder ein Administrator.':
+        'Solo il setup o un amministratore può rimuovere la vecchia attività di avvio automatico.',
+    'Festlegen, in welchen Regionen DBD Matches sucht':
+        'Scegli in quali regioni DBD cerca le partite',
+    'Zur Seite Server: festlegen, in welchen Regionen DBD Matches sucht.':
+        'Alla pagina Server: scegli in quali regioni DBD cerca le partite.',
+    'PC und Server':
+        'PC e server',
+    'Region und Ping stammen aus älteren Runden – seit Version 1.57.196 misst Fog Scout den Spielserver nicht mehr.':
+        'Regione e ping provengono da round più vecchi – dalla versione 1.57.196 Fog Scout non misura più il server di gioco.',
+    'Verknüpfungen eingerichtet – Fog Scout startet ohne Administratorrechte.':
+        'Collegamenti creati – Fog Scout si avvia senza diritti di amministratore.',
+    'alle erlaubt':
+        'tutte consentite',
+    '{free} von {total} erlaubt':
+        '{free} di {total} consentite',
+    'Keine Runden mit Ping oder Aussetzern und einem Ergebnis von der Stats-Seite in dieser Auswahl.':
+        'Nessun round con ping o interruzioni e un risultato dalla pagina delle statistiche in questa selezione.',
+    'Installiert wird nie, solange DBD läuft. „Automatisch“ startet das nicht signierte Setup von selbst – nur Windows fragt noch nach Administratorrechten. Die Prüfsumme (SHA-256) stammt aus demselben Release: Sie erkennt beschädigte Downloads, kein übernommenes Projekt.':
+        'Non si installa nulla mentre DBD è in esecuzione. «Automaticamente» avvia da solo il setup non firmato – solo Windows chiede ancora i diritti di amministratore. Il checksum (SHA-256) proviene dalla stessa release: rileva download danneggiati, non un progetto compromesso.',
+    'Startet das Programm bei der Anmeldung im Infobereich.':
+        "Avvia il programma nell'area di notifica quando accedi.",
+    'Startet DBD und ist OBS nicht erreichbar, startet das Programm OBS einmal minimiert im Infobereich – nur, wenn kein OBS-Fenster offen ist. OBS bleibt offen, wenn DBD beendet wird.':
+        "Quando DBD si avvia e OBS non è raggiungibile, il programma avvia OBS una volta, ridotto a icona nell'area di notifica – solo se nessuna finestra di OBS è aperta. OBS resta aperto quando DBD viene chiuso.",
+    'Ping = Median zur Server-Region während der Runde, Aussetzer = Lücken im Empfang vom Spielserver – beides nur in Runden bis Version 1.57.195. Ergebnis laut Stats-Seite.':
+        'Ping = mediana verso la regione del server durante il round, interruzioni = vuoti nella ricezione dal server di gioco – entrambi solo nei round fino alla versione 1.57.195. Risultato dalla pagina delle statistiche.',
+    'Höchstens {n} auf einmal. Die Werte kommen aus dem, was Fog Scout ohnehin misst (Systemwerte, deine Runden und Match-Daten, Punkte, Bloodpoints) – nichts Neues aus dem Spiel, nichts wird gesendet. Zu sehen, solange die Karte zu sehen ist; FPS nur mit HWiNFO.':
+        'Al massimo {n} alla volta. I valori vengono da ciò che Fog Scout misura comunque (valori di sistema, i tuoi round e i dati delle partite, punti, punti sangue) – niente di nuovo dal gioco, nulla viene inviato. Visibili finché è visibile la mappa; FPS solo con HWiNFO.',
+    'Bis zu sechs kleine Diagramme im Balken: Punkte, Kills heute, die letzten zehn Runden, FPS …':
+        'Fino a sei piccoli grafici nella barra: punti, uccisioni di oggi, gli ultimi dieci round, FPS …',
 }

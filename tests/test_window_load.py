@@ -3,13 +3,12 @@ called on small stand-ins, so these tests run on Windows too (the whole app is n
 import ast
 import os
 import sys
-import threading
 from types import SimpleNamespace
 
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from fogscout import connwatch, netwatch, obsrec  # noqa: E402
+from fogscout import obsrec  # noqa: E402
 from fogscout.detector import EndObservation  # noqa: E402
 
 PACKAGE = os.path.join(os.path.dirname(__file__), "..", "fogscout")
@@ -36,148 +35,6 @@ def test_the_youtube_link_is_saved_and_its_event_arrives(tmp_path, item):
     saved = obsrec.load_clips(obsrec.clips_dir(folder)) if item == "clip" else obsrec.load_index(folder)
     assert [x.yt for x in saved] == ["abc123"]
     assert posted == [("changed", {"what": "link", "file": rel, "item": item, "id": "abc123"})]
-
-
-# ---------------------------------------------------------------- capture ended by itself (S1)
-def test_a_capture_that_ended_by_itself_is_started_again_a_few_times():
-    r = connwatch.Restart()
-    t = 100.0
-    for delay in r.DELAYS:
-        assert r.ended(t, free=True) == delay
-        assert not r.update(t + delay - 0.1, running=False, wanted=True)
-        assert r.update(t + delay, running=False, wanted=True)
-        assert not r.update(t + delay + 1, running=True, wanted=True)      # once per end
-        t += delay + 2
-    assert r.ended(t, free=True) is None                                   # no more: the message stays
-    assert not r.update(t + 1000, running=False, wanted=True)
-
-
-def test_the_restart_never_asks_windows_and_waits_for_the_game():
-    r = connwatch.Restart()
-    assert r.ended(0.0, free=False) is None                                # the helper needs UAC: never by itself
-    assert not r.update(1000.0, running=False, wanted=True)
-    assert r.ended(0.0, free=True) == r.DELAYS[0]
-    assert not r.update(1000.0, running=False, wanted=False)               # DBD is closed: not yet
-    assert r.update(1001.0, running=False, wanted=True)
-    r.reset()
-    r.ended(0.0, free=True)
-    r.reset()                                                              # switched off or paused meanwhile
-    assert not r.update(1000.0, running=False, wanted=True)
-
-
-def test_only_a_capture_that_stayed_up_gets_its_restarts_back():
-    r = connwatch.Restart()
-    r.ended(0.0, free=True)
-    assert r.update(5.0, running=False, wanted=True)
-    r.update(6.0, running=True, wanted=True)
-    r.update(6.0 + r.STABLE_S - 1, running=True, wanted=True)
-    assert r.tries == 1
-    r.update(6.0 + r.STABLE_S, running=True, wanted=True)
-    assert r.tries == 0
-
-
-class _Conn:
-    """ConnectionWatch as app_server sees it: the thread ended, poll() notices it and stops."""
-    server = ping_ms = None
-    poll_ms = {}
-
-    def __init__(self, in_process=True):
-        self.running, self._free, self.error = True, in_process, ""
-
-    @property
-    def in_process(self):                                                  # False once it is stopped
-        return self.running and self._free
-
-    def poll(self, now, hwnd=None):
-        if self.running:
-            self.running, self.error = False, "ended"
-
-    def take_gaps(self):
-        return []
-
-    def text(self):
-        return self.error
-
-    def stop(self):
-        self.running = False
-
-
-def _server_tab(conn):
-    from fogscout.app_server import ServerTab
-    var = lambda v: SimpleNamespace(get=lambda: v, set=lambda x: None)     # noqa: E731
-    starts, logs = [], []
-    s = SimpleNamespace(conn=conn, conn_show_var=var(True), conn_tab_var=var(""), _conn_busy=False, _conn_next=0.0,
-                        _conn_idle=connwatch.IdlePause(), _conn_restart=connwatch.Restart(), _conn_last=None,
-                        _hist=None, _quitting=False, game=SimpleNamespace(hwnd=1), srv_sel=set(),
-                        root=SimpleNamespace(note=lambda *a: None), settings={"overlay": {}},
-                        overlay=SimpleNamespace(set_server=lambda *a: None),
-                        _log=lambda text, cat="": logs.append(text), _conn_start=lambda: starts.append(1))
-    s._conn_restart_later = lambda: ServerTab._conn_restart_later(s)
-    return (lambda now: (setattr(s, "_conn_next", 0.0), ServerTab._conn_tick(s))), s, starts, logs
-
-
-def test_the_server_tab_starts_the_ended_capture_again(monkeypatch):
-    from fogscout import app_server
-    clock = [1000.0]
-    monkeypatch.setattr(app_server.time, "time", lambda: clock[0])
-    monkeypatch.setattr(connwatch, "is_admin", lambda: True)
-    tick, s, starts, logs = _server_tab(_Conn())
-    tick(None)
-    assert s._conn_restart.tries == 1 and not starts and len(logs) == 2    # ended, and when it starts again
-    clock[0] += connwatch.Restart.DELAYS[0]
-    s._conn_busy = True
-    tick(None)
-    assert not starts                                                      # a start is running already
-    s._conn_busy = False
-    s._quitting = True
-    tick(None)
-    assert not starts
-    s._quitting = False
-    tick(None)
-    assert starts == [1]
-
-
-def test_the_server_tab_never_restarts_the_helper_that_needs_uac(monkeypatch):
-    from fogscout import app_server
-    clock = [1000.0]
-    monkeypatch.setattr(app_server.time, "time", lambda: clock[0])
-    tick, s, starts, logs = _server_tab(_Conn(in_process=False))
-    tick(None)
-    clock[0] += 1000
-    tick(None)
-    assert not starts and len(logs) == 1
-
-
-def test_one_unreadable_look_does_not_end_the_capture(tmp_path):
-    control = tmp_path / "c.json"
-    assert netwatch.why_stop(str(control), 0.0) == "gone"
-    control.write_text("")                                                 # being written right now
-    now = os.stat(control).st_mtime
-    assert netwatch.why_stop(str(control), now) == "unreadable"
-    assert netwatch.why_stop(str(control), now + netwatch.STALE + 1) == "stale"
-    control.write_text('{"stop": true}')
-    assert netwatch.why_stop(str(control), os.stat(control).st_mtime) == "stop"
-    control.write_text('{"stop": false}')
-    assert netwatch.why_stop(str(control), os.stat(control).st_mtime) == ""
-    looks = netwatch.Looks()
-    assert [looks.ends(w) for w in ("unreadable", "", "unreadable", "unreadable")] == [""] * 4
-    assert looks.ends("unreadable") == "unreadable"                        # READ_MISSES in a row
-    for why in ("gone", "stale", "stop"):
-        assert netwatch.Looks().ends(why) == why                           # these end it at once
-
-
-def test_the_end_of_the_capture_is_named_without_an_address(monkeypatch):
-    w = connwatch.ConnectionWatch()
-    done = threading.Thread(target=lambda: None)
-    done.start()
-    done.join()
-    for why, word in (("stale", "aufgefrischt"), ("unreadable", "lesbar")):
-        w.proc, w.control, w.result = done, None, None
-        w._evaluate(1000.0, {"ok": False, "t": 1000.0, "ended": why})
-        assert word in w.error and "Code" not in w.error and not w.running
-    w.proc = done
-    w._evaluate(1000.0, {"ok": False, "t": 1000.0, "ended": "10.0.0.1"})    # only known words are shown
-    assert "10.0.0.1" not in w.error
 
 
 # ---------------------------------------------------------------- pages nobody sees (REC-2, REC-3)

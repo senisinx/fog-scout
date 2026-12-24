@@ -16,16 +16,17 @@ WHOLE_APP = pytest.mark.skipif(sys.platform == "win32", reason="whole app on Lin
 
 def test_the_picked_charts_are_known_in_catalogue_order_and_limited():
     assert charts.picked({}) == charts.DEFAULT == DEFAULTS["overlay"]["charts"]
-    assert charts.picked({"charts": ["kills", "nonsense", 3, "ping"]}) == ["ping", "kills"]
-    assert charts.picked({"charts": "ping"}) == charts.DEFAULT           # a broken value: the defaults
+    assert charts.picked({"charts": ["kills", "nonsense", 3, "score"]}) == ["score", "kills"]
+    assert charts.picked({"charts": ["ping", "score"]}) == ["score"]      # 1.57.196: a saved ping chart is dropped
+    assert charts.picked({"charts": "score"}) == charts.DEFAULT           # a broken value: the defaults
     assert len(charts.picked({"charts": list(charts.IDS)})) == charts.MAX_PICKED
     assert charts.picked({"charts": []}) == []
 
 
 def test_only_a_system_chart_switched_on_needs_the_monitor():
-    assert not charts.needs_system({"show_charts": True, "charts": ["ping"]})
+    assert not charts.needs_system({"show_charts": True, "charts": ["score"]})
     assert not charts.needs_system({"show_charts": False, "charts": ["fps"]})
-    assert charts.needs_system({"show_charts": True, "charts": ["ping", "gpu"]})
+    assert charts.needs_system({"show_charts": True, "charts": ["score", "gpu"]})
 
 
 def test_the_chart_caps_match_the_readers():
@@ -38,22 +39,17 @@ def test_a_card_never_breathes_whatever_its_values():
     """The same charts are the same size with values, without and with other values (a round fills them)."""
     for cid in charts.IDS:
         full = charts.sample(cid)
-        empty = {"ping": charts.ping_chart(()), "score": charts.score_chart({}, ""), "time": charts.time_chart(None, None),
+        empty = {"score": charts.score_chart({}, ""), "time": charts.time_chart(None, None),
                  "kills": charts.kills_chart(()), "form": charts.form_chart(()), "map": charts.map_chart("killer", ()),
                  "wait": charts.wait_chart(()), "bp": charts.bp_chart(None), "fps": charts.system_chart("fps", ()),
                  "gpu": charts.system_chart("gpu", ()), "cpu": charts.system_chart("cpu", ())}[cid]
         assert full.kind == empty.kind and empty.value == "–", cid
         assert charts.draw([full], 240).size == charts.draw([empty], 240).size == charts.card_size([full.kind], 240)
-    pings = charts.ping_chart([30] * 5)
-    spike = charts.ping_chart([30, 30, 300, 30, 30])
-    assert charts.draw([pings], 240).size == charts.draw([spike], 240).size and spike.hi == 320
 
 
 def test_the_series_say_what_the_round_and_the_day_hold():
     assert charts.buckets(range(100), 10) == tuple(i * 10 + 4.5 for i in range(10))
     assert charts.buckets([1, None, float("nan"), 2]) == (1.0, 2.0)
-    p = charts.ping_chart([28, 30, 63, 29])
-    assert (p.lo, p.hi, p.value) == (0, 80, "29 ms") and p.data[-1] == 29
     k = charts.kills_chart([3, 4, None, 2])
     assert k.data == (3, 4, 2) and k.value == "Ø 3,0"
     s = charts.score_chart({"objective": 4000, "boldness": 12000, "x": True}, "")
@@ -105,9 +101,9 @@ def test_today_outcomes_are_normal_rounds_of_today_with_their_match():
 
 def test_the_preview_stacks_the_charts_in_a_bar_on_nothing_else():
     from fogscout import app_charts, preview
-    o = dict(DEFAULTS["overlay"], show_charts=True, charts=["ping", "kills", "fps"])
+    o = dict(DEFAULTS["overlay"], show_charts=True, charts=["score", "kills", "fps"])
     items = app_charts.samples(o)
-    assert [c.id for c in items] == ["ping", "kills", "fps"]
+    assert [c.id for c in items] == ["score", "kills", "fps"]
     out, map_rect = preview.layers(1720, 720, o, "right", [[("CPU ", (150, 156, 170, 255)), ("50 %", (255,) * 4)]],
                                    None, None, "", {}, 0.36, None, [[("HEUTE ", (150, 156, 170, 255))]],
                                    charts=lambda gh, avail: app_charts.picture(o, items, gh, avail, None))
@@ -134,7 +130,7 @@ def test_the_app_shows_the_charts_in_a_bar_and_hides_them_with_the_switch(tmp_pa
         os.symlink(os.path.join(root, name), tmp_path / name)
     (tmp_path / "sim").mkdir()
     (tmp_path / "settings.json").write_text(json.dumps({"welcome_seen": True, "sysinfo": "right", "overlay": {
-        "show_charts": True, "charts": ["ping", "score", "gpu"], "fade": False}}), encoding="utf-8")
+        "show_charts": True, "charts": ["score", "kills", "gpu"], "fade": False}}), encoding="utf-8")
     app = App(str(tmp_path), simulate=str(tmp_path / "sim"))
     try:
         app.info_win, app.hud = _DrawWin("INFOS"), _DrawWin("SYSTEM")
@@ -156,12 +152,12 @@ def test_the_app_shows_the_charts_in_a_bar_and_hides_them_with_the_switch(tmp_pa
             if other.shown:
                 assert not layout.boxes_overlap((x, y, w, h), (*other.at, *other.size))
         assert not layout.boxes_overlap((x, y, w, h), app._last_place)
-        # live values (no test mode): the round's pings, the counted points, the GPU readings so far
-        app._hist = {"t": time.time() - 90, "map_id": "shattered-square", "role": "killer", "pings": [30.0, 44.0]}
+        # live values (no test mode): the counted points, the GPU readings so far
+        app._hist = {"t": time.time() - 90, "map_id": "shattered-square", "role": "killer"}
         app._score_now = {"brutality": 2500}
         items = {c.id: c for c in app._charts_items(time.time())}
-        assert list(items) == ["ping", "score", "gpu"]
-        assert items["ping"].value == "44 ms" and items["score"].data[0] == 2500 and items["gpu"].value == "–"
+        assert list(items) == ["score", "kills", "gpu"]
+        assert items["score"].data[0] == 2500 and items["gpu"].value == "–"
         app._hist = None
         app._el_show_switch("charts", False)
         assert app.settings["overlay"]["show_charts"] is False
@@ -212,9 +208,8 @@ def _snaps():
 def test_a_view_of_the_system_values_has_one_size_for_any_readings():
     from fogscout import sysview
     for view in sysview.VIEWS:
-        sizes = {sysview.draw(view, s, h, p, 240).size
-                 for s, h, p in zip(_snaps(), (sysview.sample_history(), sysview.sample_history(), None),
-                                    (28.0, 47.0, None))}
+        sizes = {sysview.draw(view, s, h, 240).size
+                 for s, h in zip(_snaps(), (sysview.sample_history(), sysview.sample_history(), None))}
         assert sizes == {sysview.size(view, 240)}, view
     assert sysview.size("compact", 240)[1] < sysview.size("meters", 240)[1] < sysview.size("curves", 240)[1]
     assert sysview.size("curves", 480) == (480, 2 * sysview.size("curves", 240)[1])
@@ -225,9 +220,9 @@ def test_the_warning_colours_follow_the_rows_thresholds():
     assert [sysview.level("gpu", t) for t in (sysinfo.GPU_WARM - 1, sysinfo.GPU_WARM, sysinfo.GPU_HOT)] == [0, 1, 2]
     assert [sysview.level("cpu", t) for t in (sysinfo.CPU_WARM - 1, sysinfo.CPU_WARM, sysinfo.CPU_HOT)] == [0, 1, 2]
     assert [sysview.level("fps", v) for v in (141, 100, 60)] == [0, 1, 2]
-    assert sysview.level("ping", None) == 0 and sysview.colour("full", 0.95) == sysview.BAD
+    assert sysview.level("gpu", None) == 0 and sysview.colour("full", 0.95) == sysview.BAD
     ok, hot, bare = _snaps()
-    a, b = sysview.draw("compact", ok, None, 28, 240), sysview.draw("compact", hot, None, 47, 240)
+    a, b = sysview.draw("compact", ok, None, 240), sysview.draw("compact", hot, None, 240)
     assert a.tobytes() != b.tobytes()
 
 
@@ -295,20 +290,18 @@ def test_the_overviews_big_line_follows_the_game():
 
 def test_the_three_columns_say_how_detection_recording_and_the_pc_are():
     from fogscout import overview, sysinfo
-    facts = [overview.Fact("Rundenzeit"), overview.Fact("Server", "Frankfurt"), overview.Fact("Ping", "28 ms"),
-             overview.Fact("Rolle")]
-    det, rec, pc = overview.ops(_ov_app(), 100.0, True, facts)
+    det, rec, pc = overview.ops(_ov_app(), 100.0, True)
     assert (det.title, det.state, det.level) == ("Erkennung", "wartet auf DBD", "") and not det.action
     assert det.rows == (("Fenster", "–"), ("Spielsprachen", "EN, DE"))
     assert (rec.state, rec.level, rec.action) == ("aus", "off", "rec_setup")
-    assert pc.state == "keine Werte ohne Spiel" and pc.rows[-1] == ("Server", "Frankfurt · 28 ms")
+    assert pc.state == "keine Werte ohne Spiel" and pc.rows[-1] == ("Regionen", "–")
     hot = sysinfo.Snapshot(t=100.0, fps=96.0, gpu_temp=float(sysinfo.GPU_HOT), cpu_temp=60.0)
     game = SimpleNamespace(width=3440, height=1440)
     app = _ov_app(game=game, sysmon=SimpleNamespace(snapshot=hot, active=True),
                   overlay=SimpleNamespace(has_map=lambda: True))
-    det, rec, pc = overview.ops(app, 101.0, True, facts)
+    det, rec, pc = overview.ops(app, 101.0, True)
     assert (det.state, det.level, det.rows[0]) == ("Map erkannt", "ok", ("Fenster", "3440 × 1440"))
     assert (pc.state, pc.level) == ("heiss", "err") and pc.rows[0] == ("FPS", "96")
-    assert overview.ops(app, 101.0, False, facts)[2].state == "keine Werte ohne Spiel"      # not on Windows
+    assert overview.ops(app, 101.0, False)[2].state == "keine Werte ohne Spiel"      # not on Windows
     app.settings["auto_detect"] = False
-    assert overview.ops(app, 101.0, True, facts)[0].level == "off"
+    assert overview.ops(app, 101.0, True)[0].level == "off"

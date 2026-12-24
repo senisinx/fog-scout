@@ -3,7 +3,7 @@
 **Fresh install**
 
 1. Download `FogScout-Setup-<version>.exe` below under "Assets".
-2. Double-click it. Windows asks for administrator rights once (needed for "Connected to" and the server region).
+2. Double-click it. Windows asks for administrator rights once (for the installation; Fog Scout itself runs without them).
 3. The setup is not signed: if Windows SmartScreen shows "Windows protected your PC", click "More info" → "Run anyway".
 4. It installs to `C:\Program Files\Fog Scout` and sets up the Start menu, a desktop shortcut and autostart. No Python needed.
 5. Start Dead by Daylight in **windowed fullscreen** – Fog Scout detects the map at the start of a match by itself.

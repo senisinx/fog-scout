@@ -2,7 +2,7 @@
 evtl so einbauen das ich diese diagramme selber aussuchen kann welche man ansehen will"): small charts in the black
 bar – the user picks which (setting ``overlay.charts``, in the order of ``CATALOGUE``).
 
-Pure: the catalogue, the series built from what the program already keeps (pings of the open round, the system
+Pure: the catalogue, the series built from what the program already keeps (the system
 values' readings, the rounds of today joined with the stats page's matches, the points counted top right, the
 bloodpoint balance of the lobby) and the drawing (PIL only, no window). Nothing new is read from the game and
 nothing goes anywhere. The App mixin is app_charts.ChartsCard.
@@ -22,8 +22,7 @@ from PIL import Image, ImageDraw, ImageFont
 from .i18n import N_, _
 
 # id, title in the card (upper case like the system values), name in the settings
-CATALOGUE = (("ping", N_("PING"), N_("Ping-Verlauf der Runde")),
-             ("score", N_("PUNKTE"), N_("Punkte dieser Runde je Kategorie")),
+CATALOGUE = (("score", N_("PUNKTE"), N_("Punkte dieser Runde je Kategorie")),
              ("time", N_("RUNDENZEIT"), N_("Rundenzeit gegen den Schnitt der Map")),
              ("kills", N_("KILLS HEUTE"), N_("Kills heute je Runde (Killer)")),
              ("form", N_("LETZTE 10"), N_("Letzte 10 Runden (gut, mittel, schlecht)")),
@@ -34,7 +33,7 @@ CATALOGUE = (("ping", N_("PING"), N_("Ping-Verlauf der Runde")),
              ("gpu", N_("GPU"), N_("GPU-Temperatur")),
              ("cpu", N_("CPU"), N_("CPU-Last")))
 IDS = tuple(c[0] for c in CATALOGUE)
-DEFAULT = ["ping", "score", "kills"]
+DEFAULT = ["score", "kills", "form"]
 SYSTEM = ("fps", "gpu", "cpu")             # need the system monitor running (app_charts asks for it)
 MAX_PICKED = 6                             # more would not fit a bar at a sensible size
 
@@ -108,14 +107,6 @@ def buckets(values, n: int = POINTS) -> tuple:
 def nice_top(v: float, step: float, floor: float) -> float:
     """The axis top: ``v`` rounded up to ``step``, never below ``floor``."""
     return max(floor, math.ceil(max(0.0, v) / step) * step)
-
-
-def ping_chart(pings) -> Chart:
-    pts = buckets(pings)
-    if len(pts) < 2:
-        return Chart("ping", "line", lo=0, hi=80, ticks=(0, 40, 80))
-    hi = nice_top(max(pts), 40, 80)
-    return Chart("ping", "line", pts, 0, hi, (0, hi / 2, hi), value=f"{pts[-1]:.0f} ms")
 
 
 def system_chart(cid: str, values) -> Chart:
@@ -521,8 +512,6 @@ def _tick(v: float) -> str:
 # ------------------------------------------------------------------ samples (preview, "Overlay testen")
 def sample(cid: str) -> Chart:
     """Made-up values to see and place the card before a round filled it."""
-    if cid == "ping":
-        return ping_chart([29, 28, 30, 27, 28, 41, 63, 35, 29, 28, 28, 27, 29, 30, 28, 28])
     if cid == "score":
         return score_chart({"brutality": 4200, "deviousness": 1400, "hunter": 3100, "sacrifice": 2600}, "killer")
     if cid == "time":

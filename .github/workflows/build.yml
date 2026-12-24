@@ -191,6 +191,7 @@ jobs:
           $ownAuto = "Fog Scout (Autostart) - $env:USERNAME"
           $legacy = New-ScheduledTaskAction -Execute (Join-Path ([Environment]::SystemDirectory) "cmd.exe") -Argument "/d /c exit 0"
           Register-ScheduledTask -TaskName "Fog Scout" -Action $legacy -Force | Out-Null
+          Register-ScheduledTask -TaskName $ownAuto -Action $legacy -RunLevel Highest -Force | Out-Null      # up to 1.57.195
           $p = Invoke-Setup "Installation" @("/SP-") (Join-Path $env:RUNNER_TEMP "setup-install.log")
           if ($p.ExitCode -ne 0) { Get-Content (Join-Path $env:RUNNER_TEMP "setup-install.log") -Tail 40; throw "Setup: Code $($p.ExitCode)" }
           foreach ($f in "FogScout.exe", "unins000.exe", "_internal\maps.json", "_internal\build-info.json") {
@@ -218,9 +219,13 @@ jobs:
           if (Get-ScheduledTask -TaskName "Fog Scout" -ErrorAction SilentlyContinue) { throw "die gemeinsame Aufgabe von früher ist noch da" }
           $task = Get-ScheduledTask -TaskName $own -ErrorAction Stop
           if ($task.Actions[0].Execute -ne (Join-Path $dir "FogScout.exe")) { throw "Aufgabe startet $($task.Actions[0].Execute)" }
-          $auto = Get-ScheduledTask -TaskName $ownAuto -ErrorAction Stop
-          if ($auto.Actions[0].Arguments -ne "--tray") { throw "Autostart-Argumente: $($auto.Actions[0].Arguments)" }
-          if ($task.Principal.RunLevel -ne "Highest") { throw "Aufgabe ohne höchste Rechte" }
+          # 1.57.196: the program needs no administrator rights – a normal task, autostart is a shortcut
+          if ($task.Principal.RunLevel -ne "Limited") { throw "Aufgabe mit $($task.Principal.RunLevel) statt normalen Rechten" }
+          if (Get-ScheduledTask -TaskName $ownAuto -ErrorAction SilentlyContinue) { throw "die Autostart-Aufgabe von früher ist noch da" }
+          $autoLnk = Join-Path ([Environment]::GetFolderPath("Startup")) "Fog Scout.lnk"
+          if (-not (Test-Path $autoLnk)) { throw "Autostart-Verknüpfung fehlt" }
+          $sc = (New-Object -ComObject WScript.Shell).CreateShortcut($autoLnk)
+          if ($sc.TargetPath -ne (Join-Path $dir "FogScout.exe") -or $sc.Arguments -ne "--tray") { throw "Autostart: $($sc.TargetPath) $($sc.Arguments)" }
           $lnk = Join-Path ([Environment]::GetFolderPath("Programs")) "Fog Scout.lnk"
           if (-not (Test-Path $lnk)) { throw "Startmenü-Verknüpfung fehlt" }
           $s = Invoke-Selftest "Selbsttest der installierten .exe"
@@ -235,10 +240,9 @@ jobs:
           $mutex.ReleaseMutex(); $mutex.Dispose()
           $p = Wait-Bounded $p "Update-Setup" 300 @("FogScout-Setup*") $log
           if ($p.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "Update-Setup: Code $($p.ExitCode)" }
-          # 1.57.181: updated from the notification area – started again through the autostart task (--tray), only that
-          if (-not (Select-String -Path $log -SimpleMatch "/run /tn `"$ownAuto`"" -Quiet)) { Get-Content $log -Tail 40; throw "Update-Setup: kein Neustart im Infobereich" }
+          # 1.57.181: updated from the notification area – started again there (--tray), only that
+          if (-not (Select-String -Path $log -SimpleMatch "Parameters: --tray" -Quiet)) { Get-Content $log -Tail 40; throw "Update-Setup: kein Neustart im Infobereich" }
           if (Select-String -Path $log -SimpleMatch "/run /tn `"$own`"" -Quiet) { throw "Update-Setup: zweimal gestartet" }
-          schtasks /end /tn $ownAuto 2>$null | Out-Null
           schtasks /end /tn $own 2>$null | Out-Null
           Get-Process FogScout -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep -Seconds 2
@@ -268,6 +272,7 @@ jobs:
           if ($u.ExitCode -ne 0) { throw "Deinstallation: Code $($u.ExitCode)" }
           Start-Sleep -Seconds 3      # the uninstaller removes itself through a copy that ends a moment later
           if (Get-ScheduledTask -TaskName "Fog Scout*" -ErrorAction SilentlyContinue) { throw "Aufgabe nach der Deinstallation noch da" }
+          if (Test-Path $autoLnk) { throw "Autostart-Verknüpfung nach der Deinstallation noch da" }
           if (Test-Path $lnk) { throw "Verknüpfung nach der Deinstallation noch da" }
           if (Test-Path (Join-Path $dir "FogScout.exe")) { throw "FogScout.exe nach der Deinstallation noch da" }
           $size = (Get-Item $setup).Length / 1MB

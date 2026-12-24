@@ -524,9 +524,12 @@ def test_task_and_restart_start_bat_in_a_folder_with_and_and_percent(tmp_path):
     folder.mkdir()
     (folder / "start.bat").write_text('@echo off\r\necho run %*> "%~dp0started.txt"\r\n')
     marker = folder / "started.txt"
-    arg = re.search(r"-Argument '([^']*)'", autostart.task_script(str(folder), autostart.TASK_AUTO, True)).group(1)
-    subprocess.run(f'"{_cmd()}" {arg}', cwd=folder, timeout=60)      # as the task runs it: cmd.exe + argument
+    subprocess.run(f'"{_cmd()}" {autostart.bat_args(tray=True)}', cwd=folder, timeout=60)      # the Startup shortcut
     assert _read_when_there(marker) == "run tray"
+    marker.unlink()
+    arg = re.search(r"-Argument '([^']*)'", autostart.task_script(str(folder), autostart.TASK)).group(1)
+    subprocess.run(f'"{_cmd()}" {arg}', cwd=folder, timeout=60)      # as the task runs it: cmd.exe + argument
+    assert _read_when_there(marker) == "run"
     marker.unlink()
     subprocess.run(restart.start_command(), cwd=folder, timeout=60)
     assert _read_when_there(marker) == "run"
@@ -571,33 +574,10 @@ def test_the_window_carries_relaunch_icon_name_and_command(root):
         assert appid.window_relaunch(hwnd) == (None, None, None)
         assert appid.set_window_relaunch(hwnd, autostart.relaunch_command(), r"C:\x\fogscout-2.ico", "Fog Scout")
         cmd, ico, name = appid.window_relaunch(hwnd)
-        assert cmd.endswith('/run /tn "Fog Scout - Saru"') and ico == r"C:\x\fogscout-2.ico,0" and name == "Fog Scout"
+        assert cmd == autostart.relaunch_command() and "start.bat" in cmd and ico == r"C:\x\fogscout-2.ico,0" and name == "Fog Scout"
     finally:
         win.close()
         pump()
-
-
-def test_the_udp_table_and_the_window_process_on_windows(root):
-    """1.11.6: GetExtendedUdpTable lists our own UDP socket under our process id (IPv4 and IPv6 rows parsed with the
-    real layout), GetWindowThreadProcessId gives our own window's process id – neither opens a process."""
-    import socket
-    from fogscout import connwatch
-    s4 = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    s4.bind(("127.0.0.1", 0))
-    s6 = socket.socket(socket.AF_INET6, socket.SOCK_DGRAM)
-    s6.bind(("::1", 0))
-    try:
-        ports = connwatch.udp_ports(os.getpid())
-        assert ports is not None and s4.getsockname()[1] in ports and s6.getsockname()[1] in ports
-        assert s4.getsockname()[1] not in (connwatch.udp_ports(4) or set())     # the System process: not ours
-    finally:
-        s4.close()
-        s6.close()
-    w, hwnd = _window(50, 60, 320, 200)
-    try:
-        assert connwatch.window_pid(hwnd) == os.getpid()
-    finally:
-        w.close()
 
 
 def test_deleting_never_goes_through_a_junction_and_waits_for_an_open_file(tmp_path):
@@ -629,17 +609,17 @@ def test_deleting_never_goes_through_a_junction_and_waits_for_an_open_file(tmp_p
 
 def test_a_result_file_with_a_second_hard_link_is_not_written(tmp_path):
     """1.33.5 (review S6): the elevated helpers write their result only into a plain file with one name."""
-    from fogscout import fsops, hostsedit, netwatch
+    from fogscout import fsops, hostsedit
     victim = tmp_path / "hosts"
     victim.write_text("keep", encoding="utf-8")
     os.link(victim, tmp_path / "res.json")
-    for opener in (fsops.open_plain_for_write, hostsedit._open_result, netwatch._open_result):
+    for opener in (fsops.open_plain_for_write, hostsedit._open_result):
         with pytest.raises(OSError):
             opener(str(tmp_path / "res.json"))
     assert victim.read_text(encoding="utf-8") == "keep"
     plain = tmp_path / "plain.json"
     plain.write_text("long old text", encoding="utf-8")
-    for opener in (fsops.open_plain_for_write, hostsedit._open_result, netwatch._open_result):
+    for opener in (fsops.open_plain_for_write, hostsedit._open_result):
         with opener(str(plain)) as fh:
             fh.write("{}\n")
         assert plain.read_bytes() == b"{}\r\n"     # truncated; Python's text mode only (no second CRT layer)

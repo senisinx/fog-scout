@@ -237,8 +237,6 @@ T = {
         'ロビーは一瞬しか確認できませんでした – 役割とクロスプレイはそこから取得、待ち時間はなし。',
     'Wartezeit {time}':
         '{time} 待機',
-    'Verbindung in dieser Runde: {n} × Aussetzer, längster {s} s.':
-        'このラウンドの接続：途切れ {n} 回、最長 {s} 秒。',
     '{n}× Aussetzer':
         '途切れ {n} 回',
     'Survivor-Liste im Match: gespielt als {role} (nicht wie in der Lobby gelesen).':
@@ -525,8 +523,6 @@ T = {
         'マップの上にマップ名を表示する',
     'Rundentimer unter der Karte anzeigen':
         'マップの下にラウンドタイマーを表示する',
-    'Verbundenen Server unter der Karte':
-        'マップの下に接続中のサーバー',
     'Transparenter Rand um die Karte':
         'マップの周囲の縁を透明にする',
     'Map beim Match-Start automatisch erkennen':
@@ -609,8 +605,6 @@ T = {
         '今すぐ画面をスキャン',
     'Diagnose kopieren':
         '診断情報をコピー',
-    'Verbundener Spielserver':
-        '接続中のゲームサーバー',
     'Serverregionen':
         'サーバーリージョン',
     'DBD sucht Matches nur in den angehakten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht verändert). Nach „Auswahl anwenden“ DBD neu starten.':
@@ -629,30 +623,10 @@ T = {
         'Windows（管理者権限）を待機中…',
     'Aus':
         'オフ',
-    'Zeigt Region und Ping des Spielservers, auch im Overlay (braucht Administratorrechte).':
-        'ゲームサーバーのリージョンと Ping を、オーバーレイにも表示します（管理者権限が必要）。',
     'DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem Lobby-Knopf und Killername). Fenster größer ziehen oder „Fenster-Vollbild“ nutzen.':
         'DBD は {w}×{h} で動作しており、1920×1080 より小さいため、検出の信頼性が下がります（特にロビーボタンとキラー名）。ウィンドウを大きくするか、「ウィンドウフルスクリーン」を使用してください。',
     'DBD-Fenster ist schmaler als 16:9 ({w}×{h}): diese Form ist ungetestet, Map- und Rundenende-Erkennung können danebenliegen. Am sichersten: 16:9 oder breiter.':
         'DBD のウィンドウが 16:9 より狭くなっています（{w}×{h}）：この形状はテストされておらず、マップとラウンド終了の検出がずれる可能性があります。最も確実なのは 16:9 以上の横長です。',
-    'Verbunden mit: {server}':
-        '接続先：{server}',
-    'pausiert, bis DBD läuft':
-        'DBD が起動するまで一時停止',
-    'Anzeige des Spielservers beendet.':
-        'ゲームサーバー表示を停止しました。',
-    'Spielserver-Anzeige: {error}':
-        'ゲームサーバー表示：{error}',
-    'Spielserver-Anzeige läuft (liest nur Paketköpfe, keine Inhalte).':
-        'ゲームサーバー表示を実行中（パケットヘッダーのみを読み取り、内容は読み取りません）。',
-    'Spielserver-Anzeige pausiert – DBD läuft nicht (startet automatisch mit DBD).':
-        'ゲームサーバー表示を一時停止中 – DBD が起動していません（DBD の起動で再開します）。',
-    'Spielserver-Anzeige beendet: {error}':
-        'ゲームサーバー表示が停止しました：{error}',
-    ' – nicht in deiner Regionsauswahl':
-        ' – 選択したリージョンに含まれていません',
-    'Verbunden mit Spielserver: {region}{note}.':
-        'ゲームサーバーに接続しました：{region}{note}。',
     'hosts-Datei nicht lesbar: {error}':
         'hosts ファイルを読み取れません：{error}',
     'Aktiv: nur {regions} erlaubt.':
@@ -771,16 +745,6 @@ T = {
         'hosts ファイルの書き込み中にタイムアウトしました。',
     'Abgebrochen (keine Administratorrechte erteilt).':
         'キャンセルしました（管理者権限が許可されませんでした）。',
-    'Warte auf Match …':
-        'マッチを待機中…',
-    'Global':
-        'グローバル',
-    'keine Daten vom Mitschnitt':
-        'キャプチャからのデータがありません',
-    'Nur unter Windows verfügbar.':
-        'Windows でのみ利用できます。',
-    'Mitschnitt beendet (Code {code}).':
-        'キャプチャが終了しました（コード {code}）。',
     'Fehler: {error}':
         'エラー：{error}',
     'Statistik':
@@ -873,8 +837,6 @@ T = {
         'リージョンなし',
     'Anteil':
         '割合',
-    'Region nur bekannt, wenn im Tab Server „Verbundener Spielserver“ an war.':
-        'リージョンは、「サーバー」タブで「接続中のゲームサーバー」がオンだった場合のみわかります。',
     'Wann':
         '日時',
     'Dauer':
@@ -1007,8 +969,6 @@ T = {
         "自動でインストール",
     "Nicht suchen":
         "確認しない",
-    "Installiert wird nie, solange DBD läuft. „Automatisch“ startet das nicht signierte Setup ohne Rückfrage mit Administratorrechten. Die Prüfsumme (SHA-256) stammt aus demselben Release: Sie erkennt beschädigte Downloads, kein übernommenes Projekt.":
-        "DBD の実行中はインストールしません。「自動でインストール」では、署名のないセットアップを確認なしで管理者権限で起動します。チェックサム（SHA-256）は同じリリースから取得するため、破損したダウンロードは検出できますが、プロジェクトの乗っ取りは検出できません。",
     "Update verfügbar":
         "アップデートがあります",
     "Fog Scout {version} ist da – zum Installieren das Fenster öffnen.":
@@ -1095,8 +1055,6 @@ T = {
         '独自のマップ割り当てを削除しました。',
     'Spielsprachen: {langs}':
         'ゲーム言語：{langs}',
-    'Änderbar, wenn das Programm über die Desktop-Verknüpfung gestartet wurde (verknuepfung_erstellen.bat einmal ausführen).':
-        'デスクトップのショートカットからプログラムを起動した場合に変更できます（verknuepfung_erstellen.bat を一度実行してください）。',
     'Wird eingerichtet …':
         '設定中…',
     'Startet ab jetzt mit Windows im Infobereich.':
@@ -1111,14 +1069,6 @@ T = {
         '失敗しました：{error}',
     'Nur unter Windows.':
         'Windows のみ。',
-    'Tipp: Fog Scout über die Verknüpfung im Startmenü starten – dann läuft es ohne Windows-Abfrage mit den nötigen Rechten.':
-        'ヒント：スタートメニューのショートカットから Fog Scout を起動してください – 必要な権限で、Windows の確認なしに実行されます。',
-    'Änderbar, wenn das Programm über die Verknüpfung im Startmenü gestartet wurde.':
-        'スタートメニューのショートカットからプログラムを起動した場合に変更できます。',
-    'Tipp: Einmal als Administrator starten (Rechtsklick auf start.bat → „Als Administrator ausführen“) – dann richtet das Programm die Desktop-Verknüpfung ein, die künftig ohne Windows-Abfrage startet.':
-        'ヒント：一度管理者として起動してください（start.bat を右クリック →「管理者として実行」）– プログラムがデスクトップのショートカットを設定し、以後は Windows の確認なしに起動します。',
-    'Desktop-Verknüpfung eingerichtet/aktualisiert: startet ab jetzt ohne Windows-Abfrage.':
-        'デスクトップのショートカットを設定/更新しました：今後は Windows の確認なしに起動します。',
     'Einrichtung der Verknüpfung fehlgeschlagen: {error}':
         'ショートカットの設定に失敗しました：{error}',
     'Verknüpfung erstellt: {path}':
@@ -1127,8 +1077,6 @@ T = {
         'タスクスケジューラのタスクを作成できませんでした：{error}',
     'Verknüpfung konnte nicht angelegt werden: {error}':
         'ショートカットを作成できませんでした：{error}',
-    '(Autostart nicht erneuert: {error})':
-        '（自動起動は更新されませんでした：{error}）',
     'Symbol im Infobereich nicht verfügbar ({error}) – Minimieren wie gewohnt.':
         '通知領域のアイコンを使用できません（{error}）– 最小化は通常どおり動作します。',
     'Öffnen nur unter Windows: {path}':
@@ -1513,8 +1461,6 @@ T = {
         'OBS で録画',
     'Lobby-Meldung':
         'ロビー通知',
-    'Spielserver anzeigen':
-        'ゲームサーバーを表示',
     'Systemwerte im Spiel':
         'ゲーム内のシステム値',
     '„Heute“ im Spiel':
@@ -1535,8 +1481,6 @@ T = {
         'OBS がすべてのラウンドを録画します：マップバナーで開始、ラウンド終了で停止。オフ：新しい録画も F8 クリップもなし – 実行中の録画は通常どおりラウンドとともに終了します。その他はすべて「設定」→「録画」で。',
     'Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD nicht vorne ist“ bleiben unter Einstellungen → Erkennung → Benachrichtigungen.':
         'DBD がロビーを見つけるとすぐに音と通知ウィンドウで知らせます。カウントダウンのリマインダーと「DBD が前面にないときのみ」は「設定」→「検出」→「通知」にあります。',
-    'Zeigt Region und Ping des verbundenen Spielservers – auf der Seite Server, im Overlay und in der Statistik. Einschalten fragt Windows einmal nach Administratorrechten; gelesen werden nur Paketköpfe, nie Inhalte.':
-        '接続中のゲームサーバーのリージョンと Ping を表示します – サーバーページ、オーバーレイ、統計で。オンにすると Windows が一度管理者権限を要求します。読み取るのはパケットヘッダーのみで、内容は読み取りません。',
     'Die Karte mit CPU-/GPU-Temperatur, Last und Speicher im schwarzen Balken. Einschalten bringt sie an die Position, an der sie zuletzt stand; Position und Zeilen unter Overlay → Systemwerte.':
         '黒帯に CPU/GPU の温度、負荷、メモリを表示するカード。オンにすると最後の位置に戻ります。位置と行は「オーバーレイ」→「システム値」で。',
     'Die Karte „Heute“ im Spiel: Runden, Spielzeit, Ø Kills/Entkommen, Uhrzeit. Position unter Overlay → Heute.':
@@ -1603,8 +1547,6 @@ T = {
         'マップの上に追加の名前行 – ほとんどのマップ画像には既に名前が入っています。',
     'Zeit seit dem Einblenden der Karte, gross unter der Karte.':
         'マップが表示されてからの時間を、マップの下に大きく表示します。',
-    'Region und Ping des Spielservers unter der Karte. Braucht „Verbundener Spielserver“ im Tab Server.':
-        'ゲームサーバーのリージョンと Ping をマップの下に表示します。「サーバー」タブの「接続中のゲームサーバー」が必要です。',
     'Aus: Karte liegt auf einem dunklen Rechteck – besser lesbar über hellen Spielszenen.':
         'オフ：マップを暗い長方形の上に表示します – 明るいゲームシーンでも読みやすくなります。',
     'Liest das Map-Banner am Match-Anfang und blendet die passende Karte ein. Aus: Map nur von Hand wählen.':
@@ -1637,8 +1579,6 @@ T = {
         'すべてのホットキーを既定値に戻します。',
     'Minimieren versteckt das Fenster im Infobereich; Doppelklick auf das Symbol holt es zurück.':
         '最小化するとウィンドウが通知領域に隠れます。アイコンをダブルクリックすると元に戻ります。',
-    'Startet das Programm bei der Anmeldung im Infobereich. Nur als Administrator änderbar.':
-        'サインイン時にプログラムを通知領域で起動します。管理者のみ変更できます。',
     'Holt beim Start über die Verknüpfung den neuen Stand von GitHub. Eigene Änderungen werden nie überschrieben.':
         'ショートカットから起動したときに GitHub から最新バージョンを取得します。独自の変更が上書きされることはありません。',
     'Alle eigenen Map-Zuordnungen löschen (die Namen werden dann wieder als unbekannt gemeldet).':
@@ -1909,14 +1849,10 @@ T = {
         '現在のマップ',
     'Rundenzeit':
         'ラウンド時間',
-    'Ping':
-        'Ping',
     'läuft':
         '進行中',
     'letzte Runde':
         '前回のラウンド',
-    'startet':
-        '開始中',
     '4K: {n} von {total}':
         '4K：{total} 回中 {n} 回',
     '{n} Survivor-Runden':
@@ -2964,8 +2900,6 @@ T = {
         'マッチデータ',
     'Kills, Entkommen und Bloodpoints deiner Runden kommen von stats.deadbydaylight.com – geladen von deinem Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → Match-Daten → Offizielle Match-Daten).':
         'ラウンドのキル、脱出、ブラッドポイントは stats.deadbydaylight.com から取得します – 読み込むのはプログラムではなく、お使いのブラウザーです。後からでも設定できます（「設定」→「マッチデータ」→「公式マッチデータ」）。',
-    'Zur Seite Server: dort „Spielserver anzeigen“ anhaken – Region und Ping stehen dann hier und im Overlay.':
-        '「サーバー」ページへ：そこで「ゲームサーバーを表示」にチェックを入れると、リージョンと Ping がここやオーバーレイに表示されます。',
     'Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den Browser, danach zählen Kills, Entkommen und Bloodpoints in der Statistik.':
         '「設定」→「マッチデータ」→「公式マッチデータ」へ：ユーザースクリプトを一度ブラウザーに入れると、キル、脱出、ブラッドポイントが統計に反映されます。',
     'CPU DROSSELT (TEMP.)':
@@ -4098,8 +4032,6 @@ T = {
         'クリーン平均キル',
     'OBS mit DBD starten, falls es noch nicht läuft':
         'DBD の起動時に OBS が起動していなければ起動する',
-    'Startet DBD und ist OBS nicht erreichbar, startet das Programm OBS einmal minimiert im Infobereich – nur, wenn kein OBS-Fenster offen ist. OBS bleibt offen, wenn DBD beendet wird. OBS läuft dann mit denselben Rechten wie das Programm (Administrator).':
-        'DBD が起動して OBS に接続できない場合、プログラムは OBS を一度、通知領域に最小化した状態で起動します – OBS のウィンドウが開いていない場合のみ。DBD を閉じても OBS は開いたままです。OBS はプログラムと同じ権限（管理者）で実行されます。',
     'OBS wurde gestartet, ist aber nicht erreichbar – in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server aktivieren und Port/Passwort prüfen. ({error})':
         'OBS は起動しましたが接続できません – OBS の「ツール」→「WebSocket サーバー設定」でサーバーを有効にし、ポート/パスワードを確認してください。（{error}）',
     'OBS nicht gefunden – bitte OBS selbst starten (gesucht unter Programme\\obs-studio).':
@@ -5284,8 +5216,6 @@ T = {
         'ラウンド、キル、待ち時間 – この PC にのみ保存',
     'Runden, Clips und Screenshots – abspielen, schneiden, aufräumen':
         'ラウンド、クリップ、スクリーンショット – 再生、カット、整理',
-    'Server-Regionen wählen und die Verbindung im Blick behalten':
-        'サーバーリージョンを選択し、接続を見守る',
     'Alles, was Fog Scout tut – suchen mit Strg+F':
         'Fog Scout のすべての機能 – Ctrl+F で検索',
     'Was das Programm gemacht hat – zum Nachlesen und für die Fehlersuche':
@@ -5304,8 +5234,6 @@ T = {
         '接続済み',
     'verbindet …':
         '接続中…',
-    'startet …':
-        '起動中…',
     'Fehler – Details im Log':
         'エラー – 詳細はログに',
     'nur unter Windows':
@@ -5538,10 +5466,6 @@ T = {
         'OBS の録画がどれだけ鮮明かは、後で「録画」ページの「録画」カードに表示されます – そこには「品質を改善…」もあります。',
     'Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – „Erklärung“ sagt, wo es sie gibt.':
         'ここにあるものはすべて任意で、後から「設定」→「接続」で設定できます。各接続には独自のアプリ ID またはキーが必要です – 取得場所は「説明」に記載されています。',
-    'Fog Scout kann anzeigen, mit welchem Spielserver DBD verbunden ist (Region und Ping, auch im Overlay) – dafür fragt Windows einmal nach Administratorrechten.':
-        'Fog Scout は DBD が接続しているゲームサーバーを表示できます（リージョンと Ping、オーバーレイにも）– そのために Windows が一度管理者権限を要求します。',
-    'Auf der Seite Server lässt sich ausserdem festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig.':
-        '「サーバー」ページでは、DBD がマッチを探すリージョンも選択できます。これは任意です。',
     'Serverregionen auswählen …':
         'サーバーリージョンを選択…',
     'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen anhaken, in denen DBD Matches suchen soll.':
@@ -6032,8 +5956,6 @@ T = {
         'キラーのラウンド',
     'Survivor-Runden':
         'サバイバーのラウンド',
-    'Ping = Median zur Server-Region während der Runde, Aussetzer = Lücken im Empfang vom Spielserver – beides nur, wenn „Verbundener Spielserver“ lief. Ergebnis laut Stats-Seite.':
-        'Ping = ラウンド中のサーバー地域までの中央値、途切れ = ゲームサーバーからの受信の空白 — どちらも「接続中のゲームサーバー」がオンのときだけ。結果は統計ページから。',
     'BP ohne':
         'なしの BP',
     'Perk-Paar':
@@ -6052,8 +5974,6 @@ T = {
         '相手のキラー',
     'Wie viel des Matches du als Survivor erlebt hast: deine Zeit im Match geteilt durch die Gesamtdauer laut Stats-Seite (ab Userscript Version 3). Nur Survivor-Matches, die beide Werte kennen.':
         'サバイバーとしてマッチのどれだけを生き延びたか：マッチ内の自分の時間を統計ページのマッチ全体の長さで割った値（ユーザースクリプト バージョン 3 以降）。両方の値が分かるサバイバーのマッチのみ。',
-    'Noch keine Runden mit Ping oder Aussetzern und einem Ergebnis von der Stats-Seite in dieser Auswahl – dafür auf der Seite Server „Verbundener Spielserver“ einschalten.':
-        'この選択には、Ping または途切れの記録と統計ページの結果があるラウンドがまだありません — サーバーページで「接続中のゲームサーバー」をオンにしてください。',
     'Ping unter {n} ms':
         'Ping {n} ms 未満',
     'Ping {lo}–{hi} ms':
@@ -6281,8 +6201,6 @@ T = {
         'このマップ',
     'Deine Runden auf der Map dieser Runde in derselben Rolle: als Killer wie oft 0 bis 4 Kills, als Survivor tot oder entkommen.':
         'このラウンドのマップで同じ役割の自分のラウンド：キラーなら 0〜4 キルの回数、サバイバーなら死亡か脱出。',
-    'Der Ping zur Region des Spielservers während der Runde – braucht die Anzeige des Spielservers.':
-        'ラウンド中のゲームサーバー地域への Ping – ゲームサーバー表示が必要です。',
     'Der zuletzt in der Lobby gelesene Bloodpoint-Stand als Balken bis zur Obergrenze von 5 Millionen.':
         'ロビーで最後に読み取ったブラッドポイント残高を、上限 500 万までのバーで表示。',
     'Diagramme':
@@ -6317,8 +6235,6 @@ T = {
         '狡猾',
     'Höchstens {n} Diagramme auf einmal – mehr passt nicht in den Balken.':
         '一度に最大 {n} 個のグラフ – それ以上は黒帯に収まりません。',
-    'Höchstens {n} auf einmal. Die Werte kommen aus dem, was Fog Scout ohnehin misst (Ping, Systemwerte, deine Runden und Match-Daten, Punkte, Bloodpoints) – nichts Neues aus dem Spiel, nichts wird gesendet. Zu sehen, solange die Karte zu sehen ist; FPS nur mit HWiNFO.':
-        '一度に最大 {n} 個。値は Fog Scout がもともと測っているもの（Ping、システム値、自分のラウンドとマッチデータ、ポイント、ブラッドポイント）から – ゲームから新しく読むものはなく、何も送信しません。マップが表示されている間に表示。FPS は HWiNFO がある場合のみ。',
     'Jäger':
         'ハンター',
     'KILLS HEUTE':
@@ -6329,14 +6245,10 @@ T = {
         '大胆',
     'Opferung':
         '生贄',
-    'PING':
-        'PING',
     'PUNKTE':
         'ポイント',
     'Ping, Punkte, Kills …':
         'Ping、ポイント、キル…',
-    'Ping-Verlauf der Runde':
-        'ラウンド中の Ping の推移',
     'Punkte dieser Runde je Kategorie':
         'このラウンドのカテゴリー別ポイント',
     'RUNDENZEIT':
@@ -6402,8 +6314,6 @@ T = {
         'ウィンドウ',
     'Map erkannt':
         'マップを認識',
-    'PC und Verbindung':
-        'PC と接続',
     'Platz':
         '空き容量',
     'Runde beendet':
@@ -6565,14 +6475,6 @@ T = {
     '„{text}“ ist keine Zeit – z. B. 1:23.5, 83 oder +5.':
         '「{text}」は時間ではありません – 例: 1:23.5、83、+5。',
     # 1.57.111
-    "Steuerdatei nicht mehr aufgefrischt":
-        "制御ファイルが更新されていません",
-    "Steuerdatei nicht lesbar":
-        "制御ファイルを読み取れません",
-    "Mitschnitt beendet ({reason}).":
-        "キャプチャが終了しました（{reason}）。",
-    "Spielserver-Anzeige startet in {s} s neu (Versuch {n} von {total}).":
-        "ゲームサーバー表示を {s} 秒後に再開します（{total} 回中 {n} 回目）。",
     "Timer":
         "タイマー",
     "TIMER":
@@ -6871,8 +6773,6 @@ T = {
         "OBS を使って Fog Scout が毎ラウンド録画し、ファイル名をマップとキラーで付け、F8 でマークを付け、古い録画をサイズに応じて整理します。",
     "Diagramme im Spiel":
         "ゲーム内のグラフ",
-    "Bis zu sechs kleine Diagramme im Balken: Ping, Punkte, Kills heute, die letzten zehn Runden, FPS …":
-        "黒帯に最大 6 つの小さなグラフ：Ping、ポイント、今日のキル、直近 10 ラウンド、FPS …",
     "Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt.":
         "サッカーのようなチェイス時計：あなたの時間と相手の時間を、キーで開始・切り替えします。",
     "Zeigt, welche Tasten, Maustasten oder Gamepad-Knöpfe gerade gedrückt sind – auch für Aufnahmen und Clips.":
@@ -7159,4 +7059,36 @@ T = {
         'YouTube：キューから削除しました – {file}',
     'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
         'データフォルダー {folder} は別のフォルダーへのリンクです。Fog Scout は管理者権限で動作するため、そこには書き込みません。\n\nリンクを削除し、同じ場所に通常のフォルダーを作成してファイルを入れてください。',
+    'Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig; nur dafür fragt Windows nach Administratorrechten.':
+        'サーバーページで、DBD がマッチを探す地域を選べます。任意の設定で、Windows が管理者権限を求めるのはこの操作だけです。',
+    'Die alte Autostart-Aufgabe entfernt nur das Setup oder ein Administrator.':
+        '以前の自動起動タスクを削除できるのは、セットアップまたは管理者だけです。',
+    'Festlegen, in welchen Regionen DBD Matches sucht':
+        'DBD がマッチを探す地域を選ぶ',
+    'Zur Seite Server: festlegen, in welchen Regionen DBD Matches sucht.':
+        'サーバーページへ：DBD がマッチを探す地域を選びます。',
+    'PC und Server':
+        'PC とサーバー',
+    'Region und Ping stammen aus älteren Runden – seit Version 1.57.196 misst Fog Scout den Spielserver nicht mehr.':
+        '地域と Ping は以前のラウンドのものです。バージョン 1.57.196 以降、Fog Scout はゲームサーバーを測定しません。',
+    'Verknüpfungen eingerichtet – Fog Scout startet ohne Administratorrechte.':
+        'ショートカットを作成しました。Fog Scout は管理者権限なしで起動します。',
+    'alle erlaubt':
+        'すべて許可',
+    '{free} von {total} erlaubt':
+        '{total} 中 {free} を許可',
+    'Keine Runden mit Ping oder Aussetzern und einem Ergebnis von der Stats-Seite in dieser Auswahl.':
+        'この選択には、Ping または途切れの記録と統計ページの結果があるラウンドがありません。',
+    'Installiert wird nie, solange DBD läuft. „Automatisch“ startet das nicht signierte Setup von selbst – nur Windows fragt noch nach Administratorrechten. Die Prüfsumme (SHA-256) stammt aus demselben Release: Sie erkennt beschädigte Downloads, kein übernommenes Projekt.':
+        'DBD の実行中はインストールしません。「自動でインストール」では、署名のないセットアップを自動で起動します。管理者権限の確認だけは Windows が表示します。チェックサム（SHA-256）は同じリリースから取得するため、破損したダウンロードは検出できますが、プロジェクトの乗っ取りは検出できません。',
+    'Startet das Programm bei der Anmeldung im Infobereich.':
+        'サインイン時にプログラムを通知領域で起動します。',
+    'Startet DBD und ist OBS nicht erreichbar, startet das Programm OBS einmal minimiert im Infobereich – nur, wenn kein OBS-Fenster offen ist. OBS bleibt offen, wenn DBD beendet wird.':
+        'DBD が起動して OBS に接続できない場合、プログラムは OBS を一度、通知領域に最小化した状態で起動します – OBS のウィンドウが開いていない場合のみ。DBD を閉じても OBS は開いたままです。',
+    'Ping = Median zur Server-Region während der Runde, Aussetzer = Lücken im Empfang vom Spielserver – beides nur in Runden bis Version 1.57.195. Ergebnis laut Stats-Seite.':
+        'Ping = ラウンド中のサーバー地域までの中央値、途切れ = ゲームサーバーからの受信の空白 — どちらもバージョン 1.57.195 までのラウンドのみ。結果は統計ページから。',
+    'Höchstens {n} auf einmal. Die Werte kommen aus dem, was Fog Scout ohnehin misst (Systemwerte, deine Runden und Match-Daten, Punkte, Bloodpoints) – nichts Neues aus dem Spiel, nichts wird gesendet. Zu sehen, solange die Karte zu sehen ist; FPS nur mit HWiNFO.':
+        '一度に最大 {n} 個。値は Fog Scout がもともと測っているもの（システム値、自分のラウンドとマッチデータ、ポイント、ブラッドポイント）から – ゲームから新しく読むものはなく、何も送信しません。マップが表示されている間に表示。FPS は HWiNFO がある場合のみ。',
+    'Bis zu sechs kleine Diagramme im Balken: Punkte, Kills heute, die letzten zehn Runden, FPS …':
+        '黒帯に最大 6 つの小さなグラフ：ポイント、今日のキル、直近 10 ラウンド、FPS …',
 }

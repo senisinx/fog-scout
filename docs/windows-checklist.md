@@ -63,9 +63,9 @@ Ohne Windows-Rechner und Spiel nicht geprüft – bitte am PC durchgehen:
 
 ## Aus `STABILITY_AUDIT_REPORT.md` (1.33.1, Abschnitt 11)
 
-1. **Neuinstallation** mit dem Setup aus dem Release, mit eigenem Admin-Konto: Aufgaben „Fog Scout“ und „(Autostart)“ sind da, Startmenü- und Desktop-Verknüpfung auch, der Start erfolgt ohne Windows-Abfrage.
+1. **Neuinstallation** mit dem Setup aus dem Release, mit eigenem Admin-Konto: Aufgabe „Fog Scout - <Konto>“ mit normalen Rechten und Verknüpfungen in Startmenü, Desktop und Autostart-Ordner sind da, der Start erfolgt ohne Windows-Abfrage und ohne Administratorrechte (seit 1.57.196).
 2. **Übernahme:** Die Frage kommt beim ersten Start (nur wenn vorher die `start.bat`-Verknüpfung eingerichtet war). Danach Runden und Einstellungen prüfen.
-3. **Standardkonto mit anderem Admin:** Installieren mit den Daten eines anderen Admin-Kontos → keine Aufgaben, aber „Fog Scout“ im Startmenü für alle; Programm starten, „Verbunden mit“ fragt per UAC.
+3. **Standardkonto mit anderem Admin:** Installieren mit den Daten eines anderen Admin-Kontos → keine Aufgaben, aber „Fog Scout“ im Startmenü für alle; Programm starten, Serverregionen anwenden fragt per UAC.
 4. **Update:** Nach dem nächsten Merge (Build 7): „Jetzt nach Updates suchen“ → „Aktualisieren und neu starten“ → Fog Scout schliesst sich, das Setup läuft, Fog Scout ist wieder da, `%LOCALAPPDATA%\FogScout\cache\update` ist nach dem Start leer.
-5. **Update mit abgelehnter UAC-Abfrage** (falls Fog Scout ohne Admin läuft): Meldung erscheint, Fog Scout startet wieder.
+5. **Update mit abgelehnter UAC-Abfrage** (seit 1.57.196 der Normalfall: Fog Scout läuft ohne Admin): Meldung erscheint, Fog Scout läuft weiter bzw. startet wieder. **Umstieg von ≤ 1.57.195:** Die Autostart-Aufgabe ist weg, die Verknüpfung im Autostart-Ordner ist da, nach der nächsten Anmeldung läuft genau eine Kopie ohne Adminrechte.
 6. **Deinstallation:** Aufgaben und Verknüpfungen sind weg, `%LOCALAPPDATA%\FogScout` bleibt.

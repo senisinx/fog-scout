@@ -237,8 +237,6 @@ T = {
         'Лобби было видно лишь мельком — роль и кроссплей взяты оттуда, без времени ожидания.',
     'Wartezeit {time}':
         'ожидание {time}',
-    'Verbindung in dieser Runde: {n} × Aussetzer, längster {s} s.':
-        'Связь в этом раунде: обрывов — {n}, самый долгий {s} с.',
     '{n}× Aussetzer':
         'обрывов: {n}×',
     'Survivor-Liste im Match: gespielt als {role} (nicht wie in der Lobby gelesen).':
@@ -525,8 +523,6 @@ T = {
         'Название карты над картой',
     'Rundentimer unter der Karte anzeigen':
         'Таймер раунда под картой',
-    'Verbundenen Server unter der Karte':
-        'Подключённый сервер под картой',
     'Transparenter Rand um die Karte':
         'Прозрачный край вокруг карты',
     'Map beim Match-Start automatisch erkennen':
@@ -609,8 +605,6 @@ T = {
         'Сканировать экран сейчас',
     'Diagnose kopieren':
         'Копировать диагностику',
-    'Verbundener Spielserver':
-        'Подключённый игровой сервер',
     'Serverregionen':
         'Регионы серверов',
     'DBD sucht Matches nur in den angehakten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht verändert). Nach „Auswahl anwenden“ DBD neu starten.':
@@ -629,30 +623,10 @@ T = {
         'Ожидание Windows (права администратора)…',
     'Aus':
         'Выкл.',
-    'Zeigt Region und Ping des Spielservers, auch im Overlay (braucht Administratorrechte).':
-        'Показывает регион и пинг игрового сервера, в том числе в оверлее (нужны права администратора).',
     'DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem Lobby-Knopf und Killername). Fenster größer ziehen oder „Fenster-Vollbild“ nutzen.':
         'DBD работает в {w}×{h}, меньше 1920×1080: распознавание менее надёжно (прежде всего кнопка лобби и имя убийцы). Увеличьте окно или используйте «Оконный полноэкранный».',
     'DBD-Fenster ist schmaler als 16:9 ({w}×{h}): diese Form ist ungetestet, Map- und Rundenende-Erkennung können danebenliegen. Am sichersten: 16:9 oder breiter.':
         'Окно DBD уже, чем 16:9 ({w}×{h}): такая форма не проверялась, распознавание карты и конца раунда может ошибаться. Надёжнее всего: 16:9 или шире.',
-    'Verbunden mit: {server}':
-        'Подключено к: {server}',
-    'pausiert, bis DBD läuft':
-        'пауза до запуска DBD',
-    'Anzeige des Spielservers beendet.':
-        'Показ игрового сервера остановлен.',
-    'Spielserver-Anzeige: {error}':
-        'Показ игрового сервера: {error}',
-    'Spielserver-Anzeige läuft (liest nur Paketköpfe, keine Inhalte).':
-        'Показ игрового сервера работает (читаются только заголовки пакетов, без содержимого).',
-    'Spielserver-Anzeige pausiert – DBD läuft nicht (startet automatisch mit DBD).':
-        'Показ игрового сервера на паузе — DBD не запущена (снова начнётся с DBD).',
-    'Spielserver-Anzeige beendet: {error}':
-        'Показ игрового сервера остановлен: {error}',
-    ' – nicht in deiner Regionsauswahl':
-        ' — не в выбранных вами регионах',
-    'Verbunden mit Spielserver: {region}{note}.':
-        'Подключено к игровому серверу: {region}{note}.',
     'hosts-Datei nicht lesbar: {error}':
         'Файл hosts не читается: {error}',
     'Aktiv: nur {regions} erlaubt.':
@@ -771,16 +745,6 @@ T = {
         'Тайм-аут при записи файла hosts.',
     'Abgebrochen (keine Administratorrechte erteilt).':
         'Отменено (права администратора не предоставлены).',
-    'Warte auf Match …':
-        'Ожидание матча…',
-    'Global':
-        'Глобально',
-    'keine Daten vom Mitschnitt':
-        'нет данных от захвата',
-    'Nur unter Windows verfügbar.':
-        'Доступно только в Windows.',
-    'Mitschnitt beendet (Code {code}).':
-        'Захват завершён (код {code}).',
     'Fehler: {error}':
         'Ошибка: {error}',
     'Statistik':
@@ -873,8 +837,6 @@ T = {
         'нет региона',
     'Anteil':
         'Доля',
-    'Region nur bekannt, wenn im Tab Server „Verbundener Spielserver“ an war.':
-        'Регион известен, только если на вкладке «Сервер» был включён «Подключённый игровой сервер».',
     'Wann':
         'Когда',
     'Dauer':
@@ -1007,8 +969,6 @@ T = {
         "Устанавливать автоматически",
     "Nicht suchen":
         "Не проверять",
-    "Installiert wird nie, solange DBD läuft. „Automatisch“ startet das nicht signierte Setup ohne Rückfrage mit Administratorrechten. Die Prüfsumme (SHA-256) stammt aus demselben Release: Sie erkennt beschädigte Downloads, kein übernommenes Projekt.":
-        "Пока DBD запущена, ничего не устанавливается. В автоматическом режиме неподписанный установщик запускается с правами администратора без вопроса. Контрольная сумма (SHA-256) берётся из того же выпуска: она выявляет повреждённые загрузки, но не взломанный проект.",
     "Update verfügbar":
         "Доступно обновление",
     "Fog Scout {version} ist da – zum Installieren das Fenster öffnen.":
@@ -1095,8 +1055,6 @@ T = {
         'Свои назначения карт удалены.',
     'Spielsprachen: {langs}':
         'Языки игры: {langs}',
-    'Änderbar, wenn das Programm über die Desktop-Verknüpfung gestartet wurde (verknuepfung_erstellen.bat einmal ausführen).':
-        'Можно изменить, если программа запущена через ярлык на рабочем столе (один раз запустите verknuepfung_erstellen.bat).',
     'Wird eingerichtet …':
         'Настройка…',
     'Startet ab jetzt mit Windows im Infobereich.':
@@ -1111,14 +1069,6 @@ T = {
         'Ошибка: {error}',
     'Nur unter Windows.':
         'Только Windows.',
-    'Tipp: Fog Scout über die Verknüpfung im Startmenü starten – dann läuft es ohne Windows-Abfrage mit den nötigen Rechten.':
-        'Совет: запускайте Fog Scout ярлыком из меню «Пуск» — тогда он работает с нужными правами, без запроса Windows.',
-    'Änderbar, wenn das Programm über die Verknüpfung im Startmenü gestartet wurde.':
-        'Можно изменить, если программа запущена ярлыком из меню «Пуск».',
-    'Tipp: Einmal als Administrator starten (Rechtsklick auf start.bat → „Als Administrator ausführen“) – dann richtet das Programm die Desktop-Verknüpfung ein, die künftig ohne Windows-Abfrage startet.':
-        'Совет: один раз запустите от имени администратора (правой кнопкой по start.bat → «Запуск от имени администратора») — программа создаст ярлык на рабочем столе, который в дальнейшем запускает её без запроса Windows.',
-    'Desktop-Verknüpfung eingerichtet/aktualisiert: startet ab jetzt ohne Windows-Abfrage.':
-        'Ярлык на рабочем столе создан/обновлён: отныне запуск без запроса Windows.',
     'Einrichtung der Verknüpfung fehlgeschlagen: {error}':
         'Не удалось создать ярлык: {error}',
     'Verknüpfung erstellt: {path}':
@@ -1127,8 +1077,6 @@ T = {
         'Не удалось создать задачу планировщика: {error}',
     'Verknüpfung konnte nicht angelegt werden: {error}':
         'Не удалось создать ярлык: {error}',
-    '(Autostart nicht erneuert: {error})':
-        '(автозапуск не обновлён: {error})',
     'Symbol im Infobereich nicht verfügbar ({error}) – Minimieren wie gewohnt.':
         'Значок в области уведомлений недоступен ({error}) — сворачивание работает как обычно.',
     'Öffnen nur unter Windows: {path}':
@@ -1513,8 +1461,6 @@ T = {
         'Запись с OBS',
     'Lobby-Meldung':
         'Уведомление о лобби',
-    'Spielserver anzeigen':
-        'Показывать игровой сервер',
     'Systemwerte im Spiel':
         'Системные данные в игре',
     '„Heute“ im Spiel':
@@ -1535,8 +1481,6 @@ T = {
         'OBS записывает каждый раунд: старт при баннере карты, стоп в конце раунда. Выкл.: никаких новых записей и клипов F8 — идущая запись заканчивается с раундом как обычно. Всё остальное в «Настройки → Записи».',
     'Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD nicht vorne ist“ bleiben unter Einstellungen → Erkennung → Benachrichtigungen.':
         'Звук и окно уведомления, как только DBD нашла лобби. Напоминание об отсчёте и «только когда DBD не на переднем плане» остаются в «Настройки → Распознавание → Уведомления».',
-    'Zeigt Region und Ping des verbundenen Spielservers – auf der Seite Server, im Overlay und in der Statistik. Einschalten fragt Windows einmal nach Administratorrechten; gelesen werden nur Paketköpfe, nie Inhalte.':
-        'Показывает регион и пинг подключённого игрового сервера — на странице «Сервер», в оверлее и в статистике. При включении один раз запрашивает у Windows права администратора; читаются только заголовки пакетов, никогда не содержимое.',
     'Die Karte mit CPU-/GPU-Temperatur, Last und Speicher im schwarzen Balken. Einschalten bringt sie an die Position, an der sie zuletzt stand; Position und Zeilen unter Overlay → Systemwerte.':
         'Карточка с температурой, нагрузкой и памятью CPU/GPU в чёрной полосе. При включении возвращается туда, где была в последний раз; позиция и строки — в «Оверлей → Системные данные».',
     'Die Karte „Heute“ im Spiel: Runden, Spielzeit, Ø Kills/Entkommen, Uhrzeit. Position unter Overlay → Heute.':
@@ -1603,8 +1547,6 @@ T = {
         'Дополнительная строка с названием над картой — большинство изображений карт уже сами показывают название.',
     'Zeit seit dem Einblenden der Karte, gross unter der Karte.':
         'Время с появления карты, крупно под картой.',
-    'Region und Ping des Spielservers unter der Karte. Braucht „Verbundener Spielserver“ im Tab Server.':
-        'Регион и пинг игрового сервера под картой. Нужен «Подключённый игровой сервер» на вкладке «Сервер».',
     'Aus: Karte liegt auf einem dunklen Rechteck – besser lesbar über hellen Spielszenen.':
         'Выкл.: карта лежит на тёмном прямоугольнике — легче читать на ярких сценах игры.',
     'Liest das Map-Banner am Match-Anfang und blendet die passende Karte ein. Aus: Map nur von Hand wählen.':
@@ -1637,8 +1579,6 @@ T = {
         'Сбросить все горячие клавиши на значения по умолчанию.',
     'Minimieren versteckt das Fenster im Infobereich; Doppelklick auf das Symbol holt es zurück.':
         'При сворачивании окно прячется в область уведомлений; двойной щелчок по значку возвращает его.',
-    'Startet das Programm bei der Anmeldung im Infobereich. Nur als Administrator änderbar.':
-        'Запускает программу в области уведомлений при входе в систему. Изменить можно только от имени администратора.',
     'Holt beim Start über die Verknüpfung den neuen Stand von GitHub. Eigene Änderungen werden nie überschrieben.':
         'При запуске через ярлык загружает новейшую версию с GitHub. Ваши изменения никогда не перезаписываются.',
     'Alle eigenen Map-Zuordnungen löschen (die Namen werden dann wieder als unbekannt gemeldet).':
@@ -1909,14 +1849,10 @@ T = {
         'Текущая карта',
     'Rundenzeit':
         'Время раунда',
-    'Ping':
-        'Пинг',
     'läuft':
         'идёт',
     'letzte Runde':
         'последний раунд',
-    'startet':
-        'запуск',
     '4K: {n} von {total}':
         '4K: {n} из {total}',
     '{n} Survivor-Runden':
@@ -2964,8 +2900,6 @@ T = {
         'Данные матчей',
     'Kills, Entkommen und Bloodpoints deiner Runden kommen von stats.deadbydaylight.com – geladen von deinem Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → Match-Daten → Offizielle Match-Daten).':
         'Убийства, побеги и очки крови ваших раундов берутся со stats.deadbydaylight.com — их загружает ваш браузер, а не программа. Можно настроить и позже (Настройки → Данные матчей → Официальные данные матчей).',
-    'Zur Seite Server: dort „Spielserver anzeigen“ anhaken – Region und Ping stehen dann hier und im Overlay.':
-        'На страницу «Сервер»: отметьте там «Показывать игровой сервер» — тогда регион и пинг появятся здесь и в оверлее.',
     'Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den Browser, danach zählen Kills, Entkommen und Bloodpoints in der Statistik.':
         'В «Настройки → Данные матчей → Официальные данные матчей»: один раз установите юзерскрипт в браузер, и убийства, побеги и очки крови будут учитываться в статистике.',
     'CPU DROSSELT (TEMP.)':
@@ -4098,8 +4032,6 @@ T = {
         'Чистые ср. убийства',
     'OBS mit DBD starten, falls es noch nicht läuft':
         'Запускать OBS вместе с DBD, если он ещё не запущен',
-    'Startet DBD und ist OBS nicht erreichbar, startet das Programm OBS einmal minimiert im Infobereich – nur, wenn kein OBS-Fenster offen ist. OBS bleibt offen, wenn DBD beendet wird. OBS läuft dann mit denselben Rechten wie das Programm (Administrator).':
-        'Когда DBD запускается, а OBS недоступен, программа один раз запускает OBS свёрнутым в область уведомлений — только если не открыто ни одно окно OBS. OBS остаётся открытым после закрытия DBD. OBS тогда работает с теми же правами, что и программа (администратор).',
     'OBS wurde gestartet, ist aber nicht erreichbar – in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server aktivieren und Port/Passwort prüfen. ({error})':
         'OBS запущен, но недоступен — в OBS в «Сервис → Настройки сервера WebSocket» включите сервер и проверьте порт/пароль. ({error})',
     'OBS nicht gefunden – bitte OBS selbst starten (gesucht unter Programme\\obs-studio).':
@@ -5284,8 +5216,6 @@ T = {
         'Ваши раунды, убийства и время ожидания — хранятся только на этом ПК',
     'Runden, Clips und Screenshots – abspielen, schneiden, aufräumen':
         'Раунды, клипы и скриншоты — смотреть, резать, наводить порядок',
-    'Server-Regionen wählen und die Verbindung im Blick behalten':
-        'Выбор регионов серверов и наблюдение за соединением',
     'Alles, was Fog Scout tut – suchen mit Strg+F':
         'Всё, что делает Fog Scout — поиск через Ctrl+F',
     'Was das Programm gemacht hat – zum Nachlesen und für die Fehlersuche':
@@ -5304,8 +5234,6 @@ T = {
         'подключено',
     'verbindet …':
         'подключение…',
-    'startet …':
-        'запуск…',
     'Fehler – Details im Log':
         'Ошибка — подробности в журнале',
     'nur unter Windows':
@@ -5538,10 +5466,6 @@ T = {
         'Насколько чётко записывает OBS, потом покажет карточка «Запись» на странице «Записи» — там же «Улучшить качество…».',
     'Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – „Erklärung“ sagt, wo es sie gibt.':
         'Всё здесь необязательно и настраивается позже в «Настройки → Подключения». Каждому подключению нужен свой ID приложения или ключ — «Пояснение» подскажет, где его взять.',
-    'Fog Scout kann anzeigen, mit welchem Spielserver DBD verbunden ist (Region und Ping, auch im Overlay) – dafür fragt Windows einmal nach Administratorrechten.':
-        'Fog Scout может показывать, к какому игровому серверу подключена DBD (регион и пинг, в том числе в оверлее) — для этого Windows один раз запросит права администратора.',
-    'Auf der Seite Server lässt sich ausserdem festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig.':
-        'На странице «Сервер» можно также выбрать, в каких регионах DBD ищет матчи. Это необязательно.',
     'Serverregionen auswählen …':
         'Выбрать регионы серверов…',
     'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen anhaken, in denen DBD Matches suchen soll.':
@@ -6032,8 +5956,6 @@ T = {
         'Раунды за убийцу',
     'Survivor-Runden':
         'Раунды за выжившего',
-    'Ping = Median zur Server-Region während der Runde, Aussetzer = Lücken im Empfang vom Spielserver – beides nur, wenn „Verbundener Spielserver“ lief. Ergebnis laut Stats-Seite.':
-        'Пинг = медиана до региона сервера за раунд, сбои = пропуски в приёме от игрового сервера — и то и другое только при включённом «Подключённый игровой сервер». Результат — по странице статистики.',
     'BP ohne':
         'BP без',
     'Perk-Paar':
@@ -6052,8 +5974,6 @@ T = {
         'Убийца-противник',
     'Wie viel des Matches du als Survivor erlebt hast: deine Zeit im Match geteilt durch die Gesamtdauer laut Stats-Seite (ab Userscript Version 3). Nur Survivor-Matches, die beide Werte kennen.':
         'Какую часть матча ты прожил за выжившего: твоё время в матче, делённое на общую длительность по странице статистики (с версии 3 юзерскрипта). Только матчи за выжившего, где известны оба значения.',
-    'Noch keine Runden mit Ping oder Aussetzern und einem Ergebnis von der Stats-Seite in dieser Auswahl – dafür auf der Seite Server „Verbundener Spielserver“ einschalten.':
-        'В этой выборке пока нет раундов с пингом или сбоями и результатом со страницы статистики — для этого включи «Подключённый игровой сервер» на странице «Сервер».',
     'Ping unter {n} ms':
         'Пинг ниже {n} мс',
     'Ping {lo}–{hi} ms':
@@ -6281,8 +6201,6 @@ T = {
         'ЭТА КАРТА',
     'Deine Runden auf der Map dieser Runde in derselben Rolle: als Killer wie oft 0 bis 4 Kills, als Survivor tot oder entkommen.':
         'Твои раунды на карте этого раунда в той же роли: за убийцу – сколько раз 0–4 убийства, за выжившего – погиб или сбежал.',
-    'Der Ping zur Region des Spielservers während der Runde – braucht die Anzeige des Spielservers.':
-        'Пинг до региона игрового сервера во время раунда – нужна индикация игрового сервера.',
     'Der zuletzt in der Lobby gelesene Bloodpoint-Stand als Balken bis zur Obergrenze von 5 Millionen.':
         'Последний считанный в лобби запас очков крови – полосой до предела в 5 миллионов.',
     'Diagramme':
@@ -6317,8 +6235,6 @@ T = {
         'Коварство',
     'Höchstens {n} Diagramme auf einmal – mehr passt nicht in den Balken.':
         'Не больше {n} графиков сразу – больше не поместится в полосу.',
-    'Höchstens {n} auf einmal. Die Werte kommen aus dem, was Fog Scout ohnehin misst (Ping, Systemwerte, deine Runden und Match-Daten, Punkte, Bloodpoints) – nichts Neues aus dem Spiel, nichts wird gesendet. Zu sehen, solange die Karte zu sehen ist; FPS nur mit HWiNFO.':
-        'Не больше {n} сразу. Значения берутся из того, что Fog Scout и так измеряет (пинг, системные значения, твои раунды и данные матчей, очки, очки крови) – ничего нового из игры, ничего не отправляется. Видны, пока видна карта; FPS только с HWiNFO.',
     'Jäger':
         'Охотник',
     'KILLS HEUTE':
@@ -6329,14 +6245,10 @@ T = {
         'Смелость',
     'Opferung':
         'Жертвоприношение',
-    'PING':
-        'ПИНГ',
     'PUNKTE':
         'ОЧКИ',
     'Ping, Punkte, Kills …':
         'Пинг, очки, убийства …',
-    'Ping-Verlauf der Runde':
-        'Пинг за раунд',
     'Punkte dieser Runde je Kategorie':
         'Очки этого раунда по категориям',
     'RUNDENZEIT':
@@ -6402,8 +6314,6 @@ T = {
         'Окно',
     'Map erkannt':
         'Карта распознана',
-    'PC und Verbindung':
-        'ПК и соединение',
     'Platz':
         'Место',
     'Runde beendet':
@@ -6565,14 +6475,6 @@ T = {
     '„{text}“ ist keine Zeit – z. B. 1:23.5, 83 oder +5.':
         '«{text}» – не время, напр. 1:23.5, 83 или +5.',
     # 1.57.111
-    "Steuerdatei nicht mehr aufgefrischt":
-        "управляющий файл больше не обновляется",
-    "Steuerdatei nicht lesbar":
-        "управляющий файл не читается",
-    "Mitschnitt beendet ({reason}).":
-        "Захват завершён ({reason}).",
-    "Spielserver-Anzeige startet in {s} s neu (Versuch {n} von {total}).":
-        "Отображение игрового сервера перезапустится через {s} с (попытка {n} из {total}).",
     "Timer":
         "Таймеры",
     "TIMER":
@@ -6871,8 +6773,6 @@ T = {
         "С OBS Fog Scout записывает каждый раунд, называет файл по карте и убийце, ставит метки по F8 и убирает старые записи по размеру.",
     "Diagramme im Spiel":
         "Диаграммы в игре",
-    "Bis zu sechs kleine Diagramme im Balken: Ping, Punkte, Kills heute, die letzten zehn Runden, FPS …":
-        "До шести маленьких диаграмм в полосе: пинг, очки, убийства за сегодня, последние десять раундов, FPS …",
     "Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt.":
         "Часы погони как в футболе: ваше время против времени соперника, запуск и смена по клавише.",
     "Zeigt, welche Tasten, Maustasten oder Gamepad-Knöpfe gerade gedrückt sind – auch für Aufnahmen und Clips.":
@@ -7159,4 +7059,36 @@ T = {
         'YouTube: убрано из очереди – {file}',
     'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
         'Папка данных {folder} — это ссылка на другую папку. Fog Scout работает с правами администратора и поэтому не пишет в неё.\n\nУдалите ссылку и поместите файлы в обычную папку на этом месте.',
+    'Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig; nur dafür fragt Windows nach Administratorrechten.':
+        'На странице «Сервер» можно выбрать, в каких регионах DBD ищет матчи. Это необязательно; только для этого Windows запрашивает права администратора.',
+    'Die alte Autostart-Aufgabe entfernt nur das Setup oder ein Administrator.':
+        'Старое задание автозапуска может удалить только установщик или администратор.',
+    'Festlegen, in welchen Regionen DBD Matches sucht':
+        'Выбор регионов, в которых DBD ищет матчи',
+    'Zur Seite Server: festlegen, in welchen Regionen DBD Matches sucht.':
+        'На страницу «Сервер»: выбор регионов, в которых DBD ищет матчи.',
+    'PC und Server':
+        'ПК и сервер',
+    'Region und Ping stammen aus älteren Runden – seit Version 1.57.196 misst Fog Scout den Spielserver nicht mehr.':
+        'Регион и пинг взяты из более старых раундов — с версии 1.57.196 Fog Scout больше не измеряет игровой сервер.',
+    'Verknüpfungen eingerichtet – Fog Scout startet ohne Administratorrechte.':
+        'Ярлыки созданы — Fog Scout запускается без прав администратора.',
+    'alle erlaubt':
+        'разрешены все',
+    '{free} von {total} erlaubt':
+        'разрешено {free} из {total}',
+    'Keine Runden mit Ping oder Aussetzern und einem Ergebnis von der Stats-Seite in dieser Auswahl.':
+        'В этой выборке нет раундов с пингом или сбоями и результатом со страницы статистики.',
+    'Installiert wird nie, solange DBD läuft. „Automatisch“ startet das nicht signierte Setup von selbst – nur Windows fragt noch nach Administratorrechten. Die Prüfsumme (SHA-256) stammt aus demselben Release: Sie erkennt beschädigte Downloads, kein übernommenes Projekt.':
+        'Пока DBD запущена, ничего не устанавливается. В автоматическом режиме неподписанный установщик запускается сам — только Windows ещё запросит права администратора. Контрольная сумма (SHA-256) берётся из того же выпуска: она выявляет повреждённые загрузки, но не взломанный проект.',
+    'Startet das Programm bei der Anmeldung im Infobereich.':
+        'Запускает программу в области уведомлений при входе в систему.',
+    'Startet DBD und ist OBS nicht erreichbar, startet das Programm OBS einmal minimiert im Infobereich – nur, wenn kein OBS-Fenster offen ist. OBS bleibt offen, wenn DBD beendet wird.':
+        'Когда DBD запускается, а OBS недоступен, программа один раз запускает OBS свёрнутым в область уведомлений — только если не открыто ни одно окно OBS. OBS остаётся открытым после закрытия DBD.',
+    'Ping = Median zur Server-Region während der Runde, Aussetzer = Lücken im Empfang vom Spielserver – beides nur in Runden bis Version 1.57.195. Ergebnis laut Stats-Seite.':
+        'Пинг = медиана до региона сервера за раунд, сбои = пропуски в приёме от игрового сервера — и то и другое только в раундах до версии 1.57.195. Результат — по странице статистики.',
+    'Höchstens {n} auf einmal. Die Werte kommen aus dem, was Fog Scout ohnehin misst (Systemwerte, deine Runden und Match-Daten, Punkte, Bloodpoints) – nichts Neues aus dem Spiel, nichts wird gesendet. Zu sehen, solange die Karte zu sehen ist; FPS nur mit HWiNFO.':
+        'Не больше {n} сразу. Значения берутся из того, что Fog Scout и так измеряет (системные значения, твои раунды и данные матчей, очки, очки крови) – ничего нового из игры, ничего не отправляется. Видны, пока видна карта; FPS только с HWiNFO.',
+    'Bis zu sechs kleine Diagramme im Balken: Punkte, Kills heute, die letzten zehn Runden, FPS …':
+        'До шести маленьких диаграмм в полосе: очки, убийства за сегодня, последние десять раундов, FPS …',
 }
