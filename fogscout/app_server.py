@@ -16,20 +16,18 @@ class ServerTab:
         outer, f = self._scroll_tab()
         reg = ui.LabelFrame(f, text=_("Serverregionen"), padding=8)
         reg.pack(fill="x")
-        ui.Label(reg, text=_("DBD sucht Matches nur in den angehakten Regionen (über die Windows-hosts-Datei, "
-                              "das Spiel wird nicht verändert). Nach „Auswahl anwenden“ DBD neu starten."),
-                  style="Dim.TLabel", wraplength=430).pack(anchor="w")
         f_outer, f = f, reg
         row = ui.Frame(f)
-        row.pack(fill="x", pady=(6, 0))          # above the list (1.61): one sees them without scrolling
-        self.srv_btns = [ui.Button(row, text=_("Ping messen"), command=self.srv_measure),
-                         ui.primary(ui.Button(row, text=_("Auswahl anwenden"), command=self.srv_apply)),  # 1.24.3
-                         ui.Button(row, text=_("Alles freigeben"), command=self.srv_release)]
-        self.srv_btns[0].pack(side="left")
-        self.srv_btns[1].pack(side="left", padx=6)
-        self.srv_btns[2].pack(side="left")
+        row.pack(fill="x")                      # 1.57.197: what holds on the left, the buttons beside it
         self.srv_summary = ui.StringVar(value="")        # 1.2.19: "3 von 15 Regionen freigegeben"
-        ui.Label(f, textvariable=self.srv_summary, style="Big.TLabel").pack(anchor="w", pady=(6, 0))
+        ui.Label(row, textvariable=self.srv_summary, style="Big.TLabel").pack(side="left")
+        apply_btn = ui.primary(ui.Button(row, text=_("Auswahl anwenden"), command=self.srv_apply))  # 1.24.3
+        apply_btn.pack(side="right")                     # the outermost: the first one packed from the right
+        release_btn = ui.Button(row, text=_("Alles freigeben"), command=self.srv_release)
+        release_btn.pack(side="right", padx=6)
+        measure_btn = ui.Button(row, text=_("Ping messen"), command=self.srv_measure)
+        measure_btn.pack(side="right")
+        self.srv_btns = [measure_btn, apply_btn, release_btn]
         self.srv_status = ui.StringVar(value="")
         self.srv_status_label = ui.level(ui.Label(f, textvariable=self.srv_status, wraplength=430))   # 1.24.3
         self.srv_status_label.pack(anchor="w", pady=(2, 0))
@@ -37,14 +35,16 @@ class ServerTab:
         ui.Label(f, textvariable=self.srv_pending, style="Note.TLabel", wraplength=430).pack(anchor="w", pady=(2, 0))
         self.srv_best = ui.StringVar(value="")          # 1.38.31 (F7): the fastest region at this time – a hint only
         ui.Label(f, textvariable=self.srv_best, style="Dim.TLabel", wraplength=430).pack(anchor="w", pady=(2, 0))
-        # 1.57.105 (user picked draft "Server A"): one card per continent, each region with a ping bar – the
-        # table's ping and hosts columns stood at its left edge with the rest of the width empty
+        # 1.57.197 (user picked draft "C", grouped, without tick boxes): a tile per region under its continent
         self.srv_cards = ui.Regions(f, command=self._srv_toggle)
         self.srv_cards.pack(fill="x", pady=(6, 0))
         saved = self.settings.get("regions_selected")
         self.srv_sel = set(saved) if saved else {c for c, _, _ in regions.REGIONS}
-        ui.Label(f_outer, text=_("Mit VPN unzuverlässig. Region-Tools sind von BHVR weder erlaubt noch verboten – "
-                                  "auf eigene Verantwortung."), style="Dim.TLabel", wraplength=440).pack(
+        ui.Label(f, text=_("Grün: Hier sucht DBD gerade. Umrandet: deine Auswahl. Sie gilt, sobald du sie "
+                           "anwendest und DBD neu startest."),
+                 style="Dim.TLabel", wraplength=430).pack(anchor="w", pady=(6, 0))
+        ui.Label(f_outer, text=_("Mit einem VPN kannst du trotzdem woanders landen. BHVR hat solche Programme weder "
+                                  "erlaubt noch verboten – du entscheidest selbst."), style="Dim.TLabel", wraplength=440).pack(
             anchor="w", pady=(6, 0))
         self._srv_render()
         return outer
@@ -73,17 +73,24 @@ class ServerTab:
             return ""
         codes = [c for c, _, _ in regions.REGIONS]
         if not set(self.srv_sel) & set(codes):          # 1.23.1: srv_apply refuses an empty choice
-            return _("Keine Region angehakt – für „Auswahl anwenden“ mindestens eine anhaken.")
+            return _("Keine Region ausgewählt – für „Auswahl anwenden“ mindestens eine auswählen.")
         free = {c for c in codes if rs.get(c) == "frei"}
         n = len(free ^ (set(self.srv_sel) & set(codes)))
         if not n:
             return ""
-        return (_("Nicht angewendet – 1 Änderung. „Auswahl anwenden“ übernimmt sie, danach DBD neu starten.")
-                if n == 1 else _("Nicht angewendet – {n} Änderungen. „Auswahl anwenden“ übernimmt sie, danach DBD "
-                                 "neu starten.", n=n))
+        return (_("1 Änderung wartet noch: anwenden und DBD neu starten.") if n == 1
+                else _("{n} Änderungen warten noch: anwenden und DBD neu starten.", n=n))
+
+    def _srv_word(self, state, picked) -> str:
+        """A region's tooltip: what the hosts file holds, or what "Auswahl anwenden" will change."""
+        if not state:
+            return "–"
+        if picked != (state == "frei"):
+            return _("wird erlaubt") if picked else _("wird gesperrt")
+        return _("erlaubt") if state == "frei" else _(state)
 
     def _srv_render(self):
-        """The cards of the regions: per continent its tick (all / none / some), per region tick, ping, hosts state;
+        """The tiles of the regions: per continent how many are picked, per region picked, ping, hosts state;
         after a measurement the fastest of each continent first (unanswered ones last), "schnellste" at the
         fastest of all."""
         if hasattr(self, "srv_pending"):
@@ -100,13 +107,12 @@ class ServerTab:
             order = sorted(codes, key=lambda c: (ms_all[c] is None, ms_all[c] or 0)) if self.srv_ping else codes
             rows = []
             for c in order:
-                state = states.get(c)
                 rows.append({"id": f"r:{c}", "name": _(regions.NAMES[c]), "check": c in self.srv_sel,
                              "ms": ms_all[c], "busy": bool(self._srv_busy), "best": c == best,
-                             "state": _(state) if state else "–"})                   # 1.8.75: no "?"
+                             "state": self._srv_word(states.get(c), c in self.srv_sel),
+                             "active": states.get(c) == "frei"})
             data.append({"id": f"g:{g}", "title": _(g), "check": check, "rows": rows})
         self.srv_cards.data = data
-        self.srv_cards.dark = bool(self.settings.get("dark_mode", True))
 
     def _srv_refresh(self, log_summary=False):
         """Read the hosts file (no administrator rights needed)."""
@@ -130,7 +136,7 @@ class ServerTab:
         if st["own"] and not self.settings.get("regions_selected"):
             self.srv_sel = set(free)                          # show what is actually active
         if st["own"]:
-            text = _("Aktiv: nur {regions} erlaubt.", regions=", ".join(_(regions.NAMES[c]) for c in free) or _("(keine)"))
+            text = _("DBD sucht zurzeit nur hier: {regions}.", regions=", ".join(_(regions.NAMES[c]) for c in free) or _("(keine)"))
         elif any(v != "frei" for v in rs.values()):
             text = _("Keine eigene Auswahl aktiv, aber andere Einträge sperren Regionen.")
         else:
@@ -185,11 +191,7 @@ class ServerTab:
         self.settings.set("srv_ping_seen", {"t": time.time(), "ms": {c: round(float(ms), 1) for c, ms in ok.items()}})
         self._save_soon()
         self._srv_refresh()
-        if ok:
-            best = sorted(ok, key=ok.get)[:3]
-            self.srv_status.set(self.srv_status.get() + "  " + _("Am schnellsten: {list}.", list=", ".join(
-                f"{_(regions.NAMES[c])} {ok[c]:.0f} ms" for c in best)))
-        else:
+        if not ok:
             self.srv_status.set(_("Keine Region hat geantwortet (Internet/Firewall/VPN?)."))
             ui.level(self.srv_status_label, "warn")                     # 1.24.5: a failure, said in amber too
 
@@ -198,7 +200,7 @@ class ServerTab:
             return
         sel = [c for c, _, _ in regions.REGIONS if c in self.srv_sel]
         if not sel:
-            self._inform(_("Serverregionen"), _("Bitte mindestens eine Region anhaken."))
+            self._inform(_("Serverregionen"), _("Bitte mindestens eine Region auswählen."))
             return
         if len(sel) == len(regions.REGIONS):
             self.srv_release()

@@ -1,6 +1,10 @@
 """Russian texts (1.47): the German text of the code is the key, as in i18n_en.EN – a text missing here
 shows in English (i18n.table). Made from the English texts; tests/test_i18n.py checks keys and placeholders."""
 T = {
+    'Alle Regionen dieses Kontinents auswählen oder abwählen': 'Выбрать или снять выбор со всех регионов этого континента',
+    'wird erlaubt': 'будет разрешён',
+    'wird gesperrt': 'будет заблокирован',
+    'erlaubt': 'разрешён',
     'Fog Scout läuft bereits, reagiert aber nicht (oder ist gerade beim Beenden).\n\nKurz warten und nochmal starten. Hilft das nicht: im Task-Manager unter „Details“ „{exe}“ (Fog Scout) beenden.':
         'Fog Scout уже запущен, но не отвечает (или как раз закрывается).\n\nПодождите немного и запустите снова. Если не поможет: завершите «{exe}» (Fog Scout) в Диспетчере задач на вкладке «Подробности».',
     'Fog Scout konnte nicht neu gestartet werden: Die alte Kopie läuft noch im Hintergrund.\n\nIm Task-Manager unter „Details“ „{exe}“ (Fog Scout) beenden und das Programm neu starten.':
@@ -607,8 +611,8 @@ T = {
         'Копировать диагностику',
     'Serverregionen':
         'Регионы серверов',
-    'DBD sucht Matches nur in den angehakten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht verändert). Nach „Auswahl anwenden“ DBD neu starten.':
-        'DBD ищет матчи только в отмеченных регионах (через файл hosts Windows, игра не изменяется). После «Применить выбор» перезапустите DBD.',
+    'Grün: Hier sucht DBD gerade. Umrandet: deine Auswahl. Sie gilt, sobald du sie anwendest und DBD neu startest.':
+        'Зелёный: здесь DBD ищет сейчас. В рамке: твой выбор. Он действует, как только ты его применишь и перезапустишь DBD.',
     'Region':
         'Регион',
     'Ping messen':
@@ -617,8 +621,8 @@ T = {
         'Применить выбор',
     'Alles freigeben':
         'Разрешить все',
-    'Mit VPN unzuverlässig. Region-Tools sind von BHVR weder erlaubt noch verboten – auf eigene Verantwortung.':
-        'С VPN ненадёжно. Инструменты выбора региона BHVR не разрешает и не запрещает — на ваш страх и риск.',
+    'Mit einem VPN kannst du trotzdem woanders landen. BHVR hat solche Programme weder erlaubt noch verboten – du entscheidest selbst.':
+        'С VPN всё равно можно попасть в другое место. BHVR не разрешала и не запрещала такие программы — решать тебе.',
     'Warte auf Windows (Administratorrechte) …':
         'Ожидание Windows (права администратора)…',
     'Aus':
@@ -629,8 +633,8 @@ T = {
         'Окно DBD уже, чем 16:9 ({w}×{h}): такая форма не проверялась, распознавание карты и конца раунда может ошибаться. Надёжнее всего: 16:9 или шире.',
     'hosts-Datei nicht lesbar: {error}':
         'Файл hosts не читается: {error}',
-    'Aktiv: nur {regions} erlaubt.':
-        'Активно: разрешены только {regions}.',
+    'DBD sucht zurzeit nur hier: {regions}.':
+        'Сейчас DBD ищет только здесь: {regions}.',
     '(keine)':
         '(нет)',
     'Keine eigene Auswahl aktiv, aber andere Einträge sperren Regionen.':
@@ -647,12 +651,10 @@ T = {
         'Измерение пинга до регионов серверов…',
     'Ping fehlgeschlagen: {error}':
         'Ошибка пинга: {error}',
-    'Am schnellsten: {list}.':
-        'Быстрее всего: {list}.',
     'Keine Region hat geantwortet (Internet/Firewall/VPN?).':
         'Ни один регион не ответил (интернет/брандмауэр/VPN?).',
-    'Bitte mindestens eine Region anhaken.':
-        'Отметьте хотя бы один регион.',
+    'Bitte mindestens eine Region auswählen.':
+        'Выберите хотя бы один регион.',
     'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt. Windows fragt gleich nach Administratorrechten.':
         'Разрешены: {names}.\n\nВсе остальные регионы серверов DBD блокируются в файле hosts Windows. Windows запросит права администратора.',
     '{n} vorhandene Einträge anderer Programme (z. B. Make Your Choice) für DBD-Server werden dabei entfernt.':
@@ -899,16 +901,16 @@ T = {
         'Сохранённых раундов нет.',
     'Die Kopie in {folder}/ konnte nicht angelegt werden – die Runden bleiben gespeichert.':
         'Не удалось создать копию в {folder}/ — раунды остаются сохранёнными.',
-    'Nicht angewendet – 1 Änderung. „Auswahl anwenden“ übernimmt sie, danach DBD neu starten.':
-        'Не применено — 1 изменение. «Применить выбор» применит его; затем перезапустите DBD.',
-    'Nicht angewendet – {n} Änderungen. „Auswahl anwenden“ übernimmt sie, danach DBD neu starten.':
-        'Не применено — изменений: {n}. «Применить выбор» применит их; затем перезапустите DBD.',
+    '1 Änderung wartet noch: anwenden und DBD neu starten.':
+        '1 изменение ожидает: примени его и перезапусти DBD.',
+    '{n} Änderungen warten noch: anwenden und DBD neu starten.':
+        'Ожидающих изменений: {n}. Примени их и перезапусти DBD.',
     'Öffnet die markierten Runden bzw. Clips nacheinander im grossen Editor – als eine Montage (mehrere markieren: Strg- oder Umschalt-Klick).':
         'Открывает выбранные раунды или клипы друг за другом в большом редакторе — как один монтаж (выбрать несколько: Ctrl или Shift + щелчок).',
     'Ursache: {cause}':
         'Причина: {cause}',
-    'Keine Region angehakt – für „Auswahl anwenden“ mindestens eine anhaken.':
-        'Ни один регион не отмечен — отметьте хотя бы один для «Применить выбор».',
+    'Keine Region ausgewählt – für „Auswahl anwenden“ mindestens eine auswählen.':
+        'Ни один регион не выбран — выберите хотя бы один для «Применить выбор».',
     'Anwenden':
         'Применить',
     'Freigeben':
@@ -1565,8 +1567,8 @@ T = {
         'Копирует технические сведения (окно, оверлей, последние проверки конца раунда) в буфер обмена — чтобы передать, если что-то пошло не так.',
     'Misst den Ping zu allen AWS-Regionen (UDP-Beacon von Amazon GameLift).':
         'Измеряет пинг до всех регионов AWS (UDP-маяк Amazon GameLift).',
-    'Nur die angehakten Regionen erlauben – trägt die übrigen in die Windows-hosts-Datei ein (fragt nach Administratorrechten).':
-        'Разрешить только отмеченные регионы — остальные добавляются в файл hosts Windows (запрашивает права администратора).',
+    'Nur die ausgewählten Regionen erlauben – trägt die übrigen in die Windows-hosts-Datei ein (fragt nach Administratorrechten).':
+        'Разрешить только выбранные регионы — остальные добавляются в файл hosts Windows (запрашивает права администратора).',
     'Entfernt die Einträge des Programms aus der hosts-Datei – alle Regionen wieder erlaubt.':
         'Удаляет записи программы из файла hosts — все регионы снова разрешены.',
     'Log-Anzeige leeren (die Log-Datei bleibt).':
@@ -5468,8 +5470,8 @@ T = {
         'Всё здесь необязательно и настраивается позже в «Настройки → Подключения». Каждому подключению нужен свой ID приложения или ключ — «Пояснение» подскажет, где его взять.',
     'Serverregionen auswählen …':
         'Выбрать регионы серверов…',
-    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen anhaken, in denen DBD Matches suchen soll.':
-        'Завершает настройку и открывает страницу «Сервер» — отметьте там регионы, в которых DBD должна искать матчи.',
+    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in denen DBD Matches suchen soll.':
+        'Завершает настройку и открывает страницу «Сервер» — выберите там регионы, в которых DBD должна искать матчи.',
     'Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.':
         'Открывает в проводнике папку с настройками, раундами, журналом и резервными копиями.',
     'Aus – in Einstellungen → Verbindungen → Claude „Bilder im Bild-Editor an Claude schicken“ einschalten und einen API-Key eintragen.':

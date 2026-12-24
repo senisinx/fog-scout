@@ -3159,8 +3159,11 @@ def test_the_server_regions_show_the_ping_beside_the_name_fastest_first(app_root
         assert rows[0]["ms"] == 200 - 10 * (len(codes) - 2) and rows[0]["best"] and not rows[1]["best"]
         app.srv_cards.command(rows[0]["id"])                                  # a region's tick
         assert card()["check"] == "part" and not next(r for r in card()["rows"] if r["id"] == rows[0]["id"])["check"]
-        app.srv_cards.command(f"g:{group}")                                   # the continent's tick: all again
+        app.srv_cards.command(f"g:{group}")                                   # the continent's name: all again
         assert card()["check"] == "on"
+        assert app._srv_word("frei", True) == "erlaubt" and app._srv_word("gesperrt", False) == "gesperrt"
+        assert app._srv_word("frei", False) == "wird gesperrt" and app._srv_word(None, True) == "–"
+        assert app._srv_word("gesperrt (fremd)", True) == "wird erlaubt"
     finally:
         app.quit()
 
@@ -3484,15 +3487,15 @@ def test_the_server_page_says_when_the_ticks_are_not_applied(app_root):
         app._srv_render()
         assert app.srv_pending.get() == ""
         app._srv_toggle("r:" + codes[0])
-        assert app.srv_pending.get().startswith("Nicht angewendet – 1 Änderung.")
+        assert app.srv_pending.get().startswith("1 Änderung wartet noch")
         app._srv_toggle("r:" + codes[1])
-        assert app.srv_pending.get().startswith("Nicht angewendet – 2 Änderungen.")
+        assert app.srv_pending.get().startswith("2 Änderungen warten noch")
         app.srv_state = {"regions": {c: ("frei" if c in app.srv_sel else "gesperrt") for c in codes}, "own": True}
         app._srv_render()
         assert app.srv_pending.get() == ""                                 # applied: the line goes
         app.srv_sel = set()
         app._srv_render()
-        assert app.srv_pending.get().startswith("Keine Region angehakt")    # 1.23.1: "Anwenden" would refuse
+        assert app.srv_pending.get().startswith("Keine Region ausgewählt")    # 1.23.1: "Anwenden" would refuse
         from fogscout.app_qt import ui_layout
         reg = {}
         node = ui_layout(app.tab_server, reg)

@@ -237,7 +237,7 @@ Seit 1.8.8 haben Auswahllisten und Häkchen einen eigenen Stil wie Knöpfe und F
 
 **Log: Filter mit Anzahl, Fehler hervorgehoben** (seit 1.57.104): Über dem Log stehen die Arten als Knöpfe mit ihrer Anzahl („Erkennung 61 · Fehler 2“). Ein Klick zeigt nur diese Art, „Alle“ wieder alles, **„Nur Fehler“** mit einem Klick. Fehlerzeilen sind farbig hinterlegt, **„Diagnose kopieren“** steht jetzt oben rechts.
 
-**Server: Regionen als Karten mit Ping-Balken** (seit 1.57.105): Die Serverregionen stehen jetzt als **eine Karte je Kontinent** (Europa, Amerika, Asien, Ozeanien) mit Haken für den ganzen Kontinent. Jede Region hat einen **Ping-Balken** in Grün, Gelb oder Rot, die schnellste ist mit **„schnellste“** markiert. Breit stehen zwei Karten nebeneinander, schmal untereinander.
+**Server: Regionen als Kacheln** (seit 1.57.197, vorher Karten mit Ping-Balken): Jede Serverregion ist eine **Kachel** unter ihrem Kontinent, mit ihrem Ping, nach einer Messung die schnellste zuerst. **Grün:** Dort sucht DBD. **Grau:** gesperrt. Eine **helle Umrandung** zeigt, was du ausgewählt hast. Eine gelbe Zeile oben sagt, wenn sie noch nicht angewendet ist. Den Zustand als Wort zeigt der Tooltip der Kachel. Ein Klick wählt eine Region aus oder ab, ein Klick auf den Namen des Kontinents alle seine Regionen.
 
 **Overlay: Liste links, weniger Regler** (seit 1.57.106): Im breiten Fenster stehen die Elemente (Karte, Infos, Systemwerte …) als **Liste links**, jedes mit Ein/Aus und Zustand; Vorschau und Einstellungen rechts daneben, die Vorschau ist dadurch grösser. Oben stehen **Platz, Grösse und Deckkraft**, darunter alles Weitere eines Elements (bis 1.57.156 hinter „Mehr Einstellungen (n)“ – seit 1.57.157 ohne Aufklappen immer sichtbar).
 
@@ -489,7 +489,7 @@ Dafür das Userscript einmal neu kopieren („Userscript kopieren“). Die Daten
 
 ## Serverregion wählen (wie „Make Your Choice“)
 
-Im Tab **Server** stehen alle Serverregionen von DBD (AWS GameLift) mit ihrem aktuellen Ping. Du hakst die Regionen an, auf denen du spielen willst, und drückst **Auswahl anwenden**. Alle anderen Regionen werden in der Windows-**hosts-Datei** gesperrt: Ihre Servernamen zeigen dann auf 0.0.0.0, DBD erreicht sie nicht und sucht Matches nur noch in den erlaubten Regionen. **Alles freigeben** entfernt die Sperren wieder.
+Im Tab **Server** stehen alle Serverregionen von DBD (AWS GameLift) mit ihrem aktuellen Ping. Du klickst die Regionen an, auf denen du spielen willst, und drückst **Auswahl anwenden**. Alle anderen Regionen werden in der Windows-**hosts-Datei** gesperrt: Ihre Servernamen zeigen dann auf 0.0.0.0, DBD erreicht sie nicht und sucht Matches nur noch in den erlaubten Regionen. **Alles freigeben** entfernt die Sperren wieder.
 
 - **Administratorrechte:** Die hosts-Datei ist eine Windows-Systemdatei. Deshalb fragt Windows beim Anwenden und beim Freigeben nach. Nur dieser Schreibvorgang läuft mit Administratorrechten, das Programm selbst nicht (außer du startest es selbst als Administrator).
 - **DBD danach neu starten.** Die Region wird beim Spielstart festgelegt.

@@ -679,8 +679,8 @@ class Tiles(Widget):
 
 
 class Regions(Widget):
-    """1.57.105: the server regions as one card per continent (``data`` = [{"id", "title", "check", "rows": [{"id",
-    "name", "check", "ms", "busy", "state", "best"}]}]), drawn by qt_views.RegionCards; a click on a tick goes to
+    """1.57.105: the server regions by continent (``data`` = [{"id", "title", "check", "rows": [{"id", "name", "check",
+    "ms", "busy", "state", "active", "best"}]}]), drawn as tiles by qt_views.RegionCards; a click goes to
     ``command(id)`` ("g:<group>" / "r:<code>")."""
 
     def __init__(self, master=None, command=None, **kw):
