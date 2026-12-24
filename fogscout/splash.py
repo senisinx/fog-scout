@@ -7,7 +7,9 @@ through ``progress(fraction, text)`` (the bar never runs backwards); each step r
 while the App is built, and ``processEvents`` there could fire the App's own timers early. ``finish()`` fades the
 card away once the main loop runs, i.e. while the window behind it comes up. Nothing here may stop the start: start()
 answers None on any error. Colours: the user's theme from settings.json (theme_from_file), the title in Fira Sans
-like the map names. Not shown for the silent autostart in the tray (--tray)."""
+like the map names. Not shown for the silent autostart in the tray (--tray).
+
+``UpdateWindow`` (1.57.181) is what stays on the screen while an update is fetched."""
 from __future__ import annotations
 
 import json
@@ -18,9 +20,9 @@ import time
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import (QColor, QFont, QGuiApplication, QLinearGradient, QPainter, QPainterPath, QPen,
                            QRadialGradient)
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout, QWidget
 
-from . import icon, qt_theme
+from . import icon, qt_icons, qt_theme
 from .i18n import _
 
 log = logging.getLogger("fogscout")
@@ -182,6 +184,89 @@ class Splash(QWidget):
             p.setBrush(bar)
             p.drawRoundedRect(fill, 3, 3)
         p.end()
+
+
+class UpdateWindow(QWidget):
+    """1.57.181 (Saru: "wenn man auf update klickt geht das grosse window zu und ein kleines erscheint wo man sieht was
+    passiert"): the steps of an update in a small window of its own while the big one is hidden. The last step belongs
+    to the setup – it replaces this program's files, so the program (and this window) must be gone by then; the setup
+    shows its own progress. ``on_close``: X or "Schliessen" – the big window comes back, a download goes on."""
+
+    WIDTH = 420
+
+    def __init__(self, version: str, dark: bool, zoom: float, on_close):
+        super().__init__(None, Qt.Window | Qt.CustomizeWindowHint | Qt.WindowTitleHint | Qt.WindowCloseButtonHint
+                         | Qt.WindowMinimizeButtonHint)
+        self.setAttribute(Qt.WA_DeleteOnClose)
+        self.setAttribute(Qt.WA_StyledBackground, True)
+        self._on_close, self._dark = on_close, bool(dark)
+        self.setWindowTitle("Fog Scout")
+        self.setStyleSheet(qt_theme.stylesheet(self._dark, zoom))
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(24, 20, 24, 18)
+        lay.setSpacing(10)
+        head = self._text(_("Update auf Fog Scout {version}", version=version))
+        head.setProperty("class", "big")
+        lay.addWidget(head)
+        self.steps = []
+        for name in (_("Herunterladen"), _("Prüfen"), _("Installieren und neu starten")):
+            row = QHBoxLayout()
+            row.setSpacing(10)
+            dot, label, right = QLabel(), self._text(name), self._text("")
+            row.addWidget(dot)
+            row.addWidget(label, 1)
+            row.addWidget(right)
+            lay.addLayout(row)
+            self.steps.append((dot, label, right))
+        self.bar = QProgressBar()
+        self.bar.setRange(0, 100)
+        self.bar.setTextVisible(False)
+        lay.addWidget(self.bar)
+        self.line = self._text("")
+        self.line.setWordWrap(True)
+        lay.addWidget(self.line)
+        foot = QHBoxLayout()
+        foot.addStretch(1)
+        self.close_btn = QPushButton(_("Schliessen"))
+        self.close_btn.clicked.connect(self.close)
+        self.close_btn.hide()
+        foot.addWidget(self.close_btn)
+        lay.addLayout(foot)
+        self.setFixedWidth(self.WIDTH)
+        self.step, self.failed = 0, False
+        self.say("", 0, 0)
+
+    @staticmethod
+    def _text(text: str) -> QLabel:
+        lbl = QLabel(text)
+        lbl.setTextFormat(Qt.PlainText)
+        return lbl
+
+    def say(self, text: str, step: int | None = None, percent: int | None = None):
+        """The step now (0 fetch, 1 check, 2 install; None = as before), its share and a line in words."""
+        if step is not None:
+            self.step = step
+        if percent is not None:
+            self.bar.setValue(max(0, min(100, int(percent))))
+        elif self.step > 0:
+            self.bar.setValue(100)
+        for i, (dot, _label, right) in enumerate(self.steps):
+            kind = "ok" if i < self.step else "idle" if i > self.step else "err" if self.failed else "info"
+            dot.setPixmap(qt_icons.pixmap("record", qt_theme.dot_colour(kind, self._dark), 16, self.devicePixelRatioF()))
+            right.setText("✓" if i < self.step else f"{self.bar.value()} %" if i == self.step == 0 else "")
+        self.line.setText(text)
+
+    def fail(self, text: str):
+        """It stops here: why, and the button back to the program."""
+        self.failed = True
+        self.say(text)
+        self.close_btn.show()
+
+    def closeEvent(self, e):
+        super().closeEvent(e)
+        done, self._on_close = self._on_close, None
+        if done is not None:
+            done()
 
 
 def start(root_dir: str, version: str, clock=None):

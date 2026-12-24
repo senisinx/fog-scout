@@ -37,9 +37,12 @@ def _ready(app):
     app._release_ready("setup.exe", "9.9", 200, "ab")
 
 
-def test_the_pop_up_is_the_default_and_one_click_installs(offer):
+def test_the_pop_up_is_the_default_and_one_click_installs(offer, monkeypatch):
+    fronts = []
+    monkeypatch.setattr(offer.qt, "bring_to_front", lambda: fronts.append(1))
     _found(offer)
-    title, _text, retry, ok, _danger, cancel = offer._qt_question
+    title, _text, retry, ok, _danger, cancel, unasked = offer._qt_question
+    assert unasked and not fronts                               # 1.57.181: it takes nobody's focus
     assert (title, ok, cancel) == ("Update verfügbar", "Installieren", "Später") and retry and not offer.loads
     offer._qt_refresh(force=True)
     assert offer.qt.message.cancel.text() == "Später"
@@ -127,6 +130,80 @@ def test_in_the_notification_area_only_a_note_until_the_window_opens(offer, monk
     offer.qt.show()
     offer._update_due()
     assert offer._qt_question[0] == "Update verfügbar"
+
+
+def test_a_small_window_shows_the_steps_instead_of_the_big_one(offer, monkeypatch):
+    """1.57.181 (Saru: after a click on "Installieren" it looked as if nothing happened)."""
+    _found(offer)
+    offer._qt_answer(True)
+    w = offer._upd_win
+    assert w.isVisible() and not offer.qt.isVisible() and w.line.text() == "Lade Update …"
+    offer._dispatch(("status_upd", "Lade Update … 35 %", 35))
+    assert w.steps[0][2].text() == "35 %" and w.bar.value() == 35 and w.step == 0
+    said = []
+    monkeypatch.setattr(offer, "_release_install", lambda path, sha="": said.append((w.step, w.line.text()))
+                        or offer.upd_status.set("nicht gestartet"))
+    _ready(offer)
+    assert said[0][0] == 2 and "schliesst sich" in said[0][1] and w.steps[1][2].text() == "✓"
+    assert w.failed and w.line.text() == "nicht gestartet" and w.close_btn.isVisible()
+    w.close_btn.click()
+    assert offer._upd_win is None and offer.qt.isVisible() and not offer.toast.shown
+
+
+def test_the_update_window_closed_early_brings_the_big_one_back_and_the_download_goes_on(offer):
+    _found(offer)
+    offer._qt_answer(True)
+    offer._dispatch(("status_upd", "Lade Update … 35 %", 35))
+    offer._upd_win.close()
+    assert offer.qt.isVisible() and offer.toast.win.line.text() == "Lade Update … 35 %"
+    offer._dispatch(("status_upd", "Lade Update … 40 %", 40))
+    assert offer.toast.win.line.text() == "Lade Update … 40 %"
+    offer.toast.close()                                         # clicked away: it stays away
+    offer._dispatch(("status_upd", "Lade Update … 45 %", 45))
+    assert offer.toast.win is None
+    offer._release_failed("kein Netz")
+    assert offer.toast.win.line.text() == "kein Netz" and offer._upd_agreed is None
+
+
+def test_the_update_window_says_that_it_waits_and_hides_no_tray_start(offer, monkeypatch):
+    from fogscout import restart
+    _found(offer)
+    offer._qt_answer(True)
+    offer.game = object()
+    _ready(offer)
+    assert offer.installs == [] and "sobald DBD" in offer._upd_win.line.text()
+    started = []
+    monkeypatch.setattr(app_settings, "IS_WIN", True)
+    monkeypatch.setattr(restart, "_shell_open", lambda path, args: started.append(args) or True)
+    offer._release_start("setup.exe", None)
+    assert "/tray=1" not in started[0]                          # hidden behind this window, not in the tray
+    offer._upd_win.close()
+
+
+def test_a_failed_look_after_the_start_is_tried_again_then_logged(offer, monkeypatch):
+    """1.57.181: started with Windows the network may not be there yet – one look only, nothing said, no update."""
+    waits, looks, logs = [], [], []
+    monkeypatch.setattr(offer, "check_update", lambda quiet=False: looks.append(quiet))
+    monkeypatch.setattr(offer.root, "after", lambda ms, fn=None, *a: (waits.append(ms), fn()))
+    monkeypatch.setattr(offer, "_log", lambda msg, kind="": logs.append(msg))
+    for _n in offer.RELEASE_RETRY_MS:
+        offer._update_checked("error", "kein Netz", False, None, True)
+    assert waits == list(offer.RELEASE_RETRY_MS) and looks == [True] * len(waits) and not logs
+    offer._update_checked("error", "kein Netz", False, None, True)
+    assert logs == ["kein Netz"] and len(looks) == len(waits)
+    offer._update_checked("error", "kein Netz", False, None, False)             # by a click: said at once, no retry
+    assert len(logs) == 2 and len(looks) == len(waits)
+
+
+@pytest.mark.parametrize("shown", [True, False])
+def test_the_setup_is_told_when_the_program_was_in_the_notification_area(offer, monkeypatch, shown):
+    from fogscout import restart
+    started = []
+    monkeypatch.setattr(app_settings, "IS_WIN", True)
+    monkeypatch.setattr(restart, "_shell_open", lambda path, args: started.append(args) or True)
+    offer.qt.setVisible(shown)
+    assert offer._release_start("setup.exe", None)
+    assert ("/tray=1" in started[0]) is not shown
 
 
 def test_the_choice_is_kept_and_never_comes_from_a_file(offer, tmp_path):

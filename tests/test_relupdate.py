@@ -477,6 +477,7 @@ def test_the_setup_starts_fog_scout_again_after_an_update_finished_or_not():
         iss = fh.read()
     assert "Check: IsUpdate" in iss and "{param:update|0}" in iss
     assert relupdate.install_args()[-1] == "/update=1" and relupdate.install_args("x.log")[-1] == '/LOG="x.log"'
+    assert "/tray=1" in relupdate.install_args(tray=True) and "{param:tray|0}" in iss         # 1.57.181
     code = iss[iss.index("\n[Code]"):]
     assert "procedure DeinitializeSetup" in code and "IsUpdate and (not Installed)" in code     # M-6
     assert "CurStep = ssPostInstall" in code and "UpdateWaitMs = 60000" in code

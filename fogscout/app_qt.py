@@ -442,18 +442,22 @@ class QtShell:
         except Exception:
             log.debug("warm pages", exc_info=True)
 
-    def _ask(self, title, text, retry, parent=None, ok_text=None, danger=False, cancel_text=None) -> bool:
+    def _ask(self, title, text, retry, parent=None, ok_text=None, danger=False, cancel_text=None,
+             unasked=False) -> bool:
         """OK/Cancel before something that cannot be undone: a small window to answer (1.8.44, before a bar at
         the top; MessageBox, shown with show() – exec() would stop the timers); OK runs ``retry`` again, which then
         gets True here. 1.23 (audit, prompt.md): ``ok_text`` = the verb on the button instead of "OK" ("Löschen"),
         ``danger`` = it deletes or replaces data – the button is red and Cancel is the default (Enter, focus).
-        ``cancel_text`` = the other button ("Später") instead of "Abbrechen"."""
+        ``cancel_text`` = the other button ("Später") instead of "Abbrechen". 1.57.181: ``unasked`` = no click of the
+        user led here – the window stays where it is, nothing takes the focus and Enter means Cancel."""
         if getattr(self, "_confirmed", False):
             self._confirmed = False
             return True
-        self._qt_put_question((title, text, retry, ok_text, bool(danger)) + ((cancel_text,) if cancel_text else ()))
+        self._qt_put_question((title, text, retry, ok_text, bool(danger))
+                              + ((cancel_text, bool(unasked)) if cancel_text or unasked else ()))
         if self.qt is not None:
-            self.qt.bring_to_front()
+            if not unasked:
+                self.qt.bring_to_front()
             self._qt_refresh(force=True)
         return False
 
@@ -791,7 +795,7 @@ class QtShell:
         else:   # 1.8.44: a window of its own – it must not take the focus from DBD (a crash note while playing)
             front = getattr(self, "game", None) is not None and not getattr(self, "simulate", False) \
                 and is_game_window(foreground_root())
-            q.show_question((qq[0], qq[1], qq[2] is not None) + tuple(qq[3:6]), activate=not front)
+            q.show_question((qq[0], qq[1], qq[2] is not None) + tuple(qq[3:7]), activate=not front)
 
     def _qt_preview(self, sel):
         """(map_id, variant, name, realm, picture) of the map selected on the maps page (the shown map before a

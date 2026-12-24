@@ -1272,6 +1272,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, DiscordPr
             self._update_checked(*ev[1:])
         elif isinstance(ev, tuple) and ev[0] == "status_upd":
             self.upd_status.set(ev[1])
+            self._update_say(ev[1], percent=ev[2] if len(ev) > 2 else None)
         elif isinstance(ev, tuple) and ev[0] == "upd_ready":
             self._release_ready(*ev[1:])
         elif isinstance(ev, tuple) and ev[0] == "upd_failed":

@@ -2596,10 +2596,11 @@ class MessageBox(QDialog):
         self.setFixedWidth(self.WIDTH)
 
     def ask(self, title: str, text: str, ask: bool, activate: bool = True, ok_text: str | None = None,
-            danger: bool = False, cancel_text: str | None = None):
+            danger: bool = False, cancel_text: str | None = None, unasked: bool = False):
         """Show it; ``activate`` False = without taking the focus (DBD in front). 1.23 (audit, prompt.md): the
         button says what it does (``ok_text``), and a question that deletes or replaces data (``danger``) has a red
-        button and Cancel as its default – Enter and the focus keep the data."""
+        button and Cancel as its default – Enter and the focus keep the data. 1.57.181: Cancel is the default of an
+        ``unasked`` question as well – Enter meant for something else must not start an update."""
         self.heading.setText(title)
         self.text.setText(text)
         self.cancel.setText(cancel_text or _("Abbrechen"))
@@ -2611,11 +2612,12 @@ class MessageBox(QDialog):
             self.ok.setObjectName(name)
             self.ok.style().unpolish(self.ok)
             self.ok.style().polish(self.ok)
-        self.ok.setDefault(not risky)
-        self.cancel.setDefault(risky)
+        careful = risky or bool(unasked and ask)
+        self.ok.setDefault(not careful)
+        self.cancel.setDefault(careful)
         # 1.23.1 (CI Windows): unactivated (DBD in front) the focus may stay on the red button – a focused
         # autoDefault button takes Enter; without autoDefault Enter goes to the default, Cancel
-        self.ok.setAutoDefault(not risky)
+        self.ok.setAutoDefault(not careful)
         self._open = True
         self.setAttribute(Qt.WA_ShowWithoutActivating, not activate)
         self.adjustSize()
@@ -2626,7 +2628,11 @@ class MessageBox(QDialog):
         self.resize(self.WIDTH, max(self.height(), lay.totalHeightForWidth(self.WIDTH)))
         self.show()
         self.raise_()
-        (self.cancel if risky else self.ok).setFocus()   # 1.23.1: also unactivated – Enter later = this button
+        if careful:
+            # 1.57.181 (CI Windows): in a window that is not active setFocus() alone left the focus on this button
+            # from the last question – Space would have pressed it
+            self.ok.clearFocus()
+        (self.cancel if careful else self.ok).setFocus()   # 1.23.1: also unactivated – Enter later = this button
         if activate:
             self.activateWindow()
 

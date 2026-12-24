@@ -1736,13 +1736,22 @@ class SettingsTab:
             if quiet and release is not None:     # 1.57.180: found by the look after the start – pop-up or by itself
                 self._upd_new = release
                 self._update_due()
+        elif quiet and state == "error":          # 1.57.181: right after the logon the network may not be there yet
+            if self._upd_retry < len(self.RELEASE_RETRY_MS):
+                self.root.after(self.RELEASE_RETRY_MS[self._upd_retry], lambda: self.check_update(quiet=True))
+                self._upd_retry += 1
+            else:
+                self._log(msg.splitlines()[0] if msg else "", "System")
 
     # 1.57.180 (Saru: "falls es ein neues Update gibt … beim Öffnen automatisch installiert oder ein Pop-up"): what
     # the look after the start found waits here for a quiet moment. ``_upd_new`` = the release to offer or fetch,
     # ``_upd_agreed`` = (release, by itself?) while its setup downloads, ``_upd_setup`` = (path, sha256) once it is here
     _upd_new = _upd_agreed = _upd_setup = _upd_job = None
     _upd_held = _upd_told = False
+    _upd_win = None                               # splash.UpdateWindow after the click, the big window hidden behind it
+    _upd_retry = 0                                # looks after the start that failed so far
     UPDATE_WAIT_MS = 15000
+    UPDATE_NOTE_S = 120                           # the note with the progress, from its last change on
 
     def _update_mode(self) -> str:
         """"ask" (pop-up) | "auto" (installs by itself) | "off" (no look after the start)."""
@@ -1782,6 +1791,8 @@ class SettingsTab:
             return
         if not self._update_quiet():
             self._upd_held = True
+            if self._upd_setup is not None:       # DBD was started meanwhile
+                self._update_say(_("Installiert wird, sobald DBD, Aufnahmen und Editoren geschlossen sind."), seconds=8)
             self._update_wait()
             return
         if self._upd_held:                        # quiet again: only when it stays so (DBD restarts, the next question)
@@ -1798,7 +1809,51 @@ class SettingsTab:
     def _update_fetch(self, by_itself: bool):
         rel, self._upd_new = self._upd_new, None
         self._release, self._upd_agreed = rel, (rel, by_itself)
+        # 1.57.181 (Saru: "wenn man install klickt sieht es so aus als würde nichts passieren"): the progress stood on
+        # the settings page only – now a small window shows the steps instead of the big one (by itself: only a note)
+        if by_itself:
+            self.toast.show(_("Updates"), _("Lade Update …"), self.UPDATE_NOTE_S)
+        else:
+            self._update_window(rel.version)
         self._release_download()
+
+    def _update_window(self, version: str):
+        from .splash import UpdateWindow
+        if self._upd_win is not None:
+            self._upd_win.close()
+        w = self._upd_win = UpdateWindow(version, bool(self.settings.get("dark_mode", True)),
+                                         float(self.settings.get("ui_zoom", 1.0)), self._update_window_closed)
+        w.say(_("Lade Update …"), 0, 0)
+        w.adjustSize()
+        w.move(self.qt.frameGeometry().center() - w.rect().center())
+        w.show()
+        w.raise_()
+        w.activateWindow()
+        self.qt.hide()
+
+    def _update_window_closed(self):
+        """X or "Schliessen": the big window again; what still runs is said in a note from here on."""
+        w, self._upd_win = self._upd_win, None
+        if self._quitting or self.qt is None:
+            return
+        self.qt.show()                            # as it was, also maximised
+        self.qt.raise_()
+        self.qt.activateWindow()
+        if w is not None and not w.failed:
+            self.toast.show(_("Updates"), w.line.text(), self.UPDATE_NOTE_S)
+
+    def _update_say(self, text: str, step=None, percent=None, seconds=None):
+        """How the update stands: in its window, else in the note that is on the screen."""
+        if self._upd_win is not None:
+            self._upd_win.say(text, step, percent)
+        else:
+            self.toast.say(_("Updates"), text, seconds or self.UPDATE_NOTE_S)
+
+    def _update_stopped(self, text: str):
+        if self._upd_win is not None:
+            self._upd_win.fail(text)
+        else:
+            self.toast.show(_("Updates"), text, 15)
 
     def _update_install(self):
         (path, sha256), (rel, by_itself) = self._upd_setup, self._upd_agreed
@@ -1811,7 +1866,17 @@ class SettingsTab:
                 self._upd_new = rel
                 self._update_popup()
                 return
+        if self._upd_win is not None:
+            self._upd_win.say(_("Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet "
+                                "Fog Scout neu."), 2)
+        else:
+            self.toast.show(_("Updates"), _("Programm schliesst sich und installiert das Update …"), self.UPDATE_NOTE_S)
+        shown = self._upd_win or self.toast.win
+        if shown is not None:
+            shown.repaint()                       # now: copying and checking the setup holds the window for seconds
         self._release_install(path, sha256)
+        if not self._quitting:                    # not started: why
+            self._update_stopped(self.upd_status.get())
 
     def _update_popup(self):
         """"Version X is here" with Installieren / Später – one click fetches, checks and installs. In the
@@ -1833,7 +1898,8 @@ class SettingsTab:
         self._upd_new = None                      # asked once per start; "Später" = the next start or the button
 
         def go():
-            if self._ask(_("Update verfügbar"), text, go, ok_text=_("Installieren"), cancel_text=_("Später")):
+            if self._ask(_("Update verfügbar"), text, go, ok_text=_("Installieren"), cancel_text=_("Später"),
+                         unasked=True):
                 self._upd_new = rel
                 self._update_fetch(False)
         go()
@@ -1851,6 +1917,7 @@ class SettingsTab:
             self.root.after(wait, lambda: self.check_update(quiet=True))
 
     RELEASE_CHECK_DELAY_MS = 20000
+    RELEASE_RETRY_MS = (60000, 300000, 900000)    # 1.57.181: a failed look after the start is tried again, then logged
     AUTO_CHECK_DELAY_MS = 5000                    # 1.57.180: it restarts the program – before work has begun in it
 
     def _release_download(self):
@@ -1869,7 +1936,7 @@ class SettingsTab:
             pct = int(got * 100 / max(1, total))
             if pct >= last[0] + 5:
                 last[0] = pct
-                self.events.put(("status_upd", _("Lade Update … {pct} %", pct=pct)))
+                self.events.put(("status_upd", _("Lade Update … {pct} %", pct=pct), pct))
 
         def retried(n, total):
             last[0] = 0                             # the next try starts from the beginning
@@ -1889,6 +1956,8 @@ class SettingsTab:
 
     def _release_failed(self, msg):
         self._release_busy = False
+        if self._upd_agreed is not None:
+            self._update_stopped(msg)
         self._upd_agreed = None
         self.upd_btn.state(["!disabled"])
         self.upd_apply_btn.state(["!disabled"])
@@ -1904,6 +1973,7 @@ class SettingsTab:
         self.upd_status.set(_("Update {version} (Build {build}) geladen und geprüft.", version=version, build=build))
         if self._upd_agreed is not None:
             self._upd_setup = (path, sha256)
+            self._update_say(self.upd_status.get(), 1, seconds=8)
             self._update_due()
             return
         if not self._ask(_("Update installieren"),
@@ -1972,7 +2042,9 @@ class SettingsTab:
 
     def _release_start(self, setup: str, log: str) -> bool:
         from . import relupdate, restart
-        return IS_WIN and restart._shell_open(setup, relupdate.install_args(log))
+        q = getattr(self, "qt", None)             # 1.57.181: in the notification area now = there again afterwards
+        tray = q is not None and not q.isVisible() and self._upd_win is None       # hidden behind the update's window
+        return IS_WIN and restart._shell_open(setup, relupdate.install_args(log, tray))
 
     def _round_running(self) -> bool:
         """1.8.63: a round is open (map detected, no end yet) or OBS records – no restart for an update now."""

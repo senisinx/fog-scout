@@ -979,6 +979,16 @@ T = {
         "Fog Scout {version}(빌드 {build})이(가) 나왔습니다. 지금 다운로드하여 설치할까요? 그런 다음 프로그램이 종료되고 다시 시작됩니다.",
     "Die automatische Installation dieses Updates ist nicht durchgelaufen.":
         "이 업데이트의 자동 설치가 완료되지 않았습니다.",
+    "Update auf Fog Scout {version}":
+        "Fog Scout {version}(으)로 업데이트",
+    "Herunterladen":
+        "다운로드",
+    "Installieren und neu starten":
+        "설치 및 다시 시작",
+    "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
+        "Fog Scout가 곧 종료됩니다. 이후 설치 프로그램이 진행 상황을 표시하고 Fog Scout를 다시 시작합니다.",
+    "Installiert wird, sobald DBD, Aufnahmen und Editoren geschlossen sind.":
+        "DBD, 녹화, 편집기가 모두 닫히면 설치됩니다.",
     "Später":
         "나중에",
     'Update-Prüfung fehlgeschlagen: {error}':

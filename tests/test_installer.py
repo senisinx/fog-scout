@@ -289,11 +289,12 @@ def test_without_the_task_the_setup_starts_the_program_as_the_signed_in_user():
     lines = [ln for ln in run.splitlines() if ln.startswith("Filename:") and "--install-tasks" not in ln]
     task = [ln for ln in lines if "schtasks.exe" in ln]
     exe = [ln for ln in lines if ln.startswith('Filename: "{app}\\FogScout.exe"')]
-    assert [ln.rsplit("Check: ", 1)[1] for ln in task] == ["TaskExists", "IsUpdateWithTask"]
+    assert [ln.rsplit("Check: ", 1)[1] for ln in task] == ["TaskExists", "IsUpdateInTray", "IsUpdateWithTask"]
     assert [ln.rsplit("Check: ", 1)[1] for ln in exe] == ["NoTask", "IsUpdateNoTask"]
     assert all("runasoriginaluser" in ln for ln in exe)
     assert "function TaskExists: Boolean;" in iss and "'/query /tn \"Fog Scout\"'" in iss
     deinit = iss.split("procedure DeinitializeSetup();", 1)[1]
+    assert "if IsUpdateInTray then" in deinit and "/run /tn \"Fog Scout (Autostart)\"" in deinit     # 1.57.181
     assert "if TaskExists then" in deinit and "ExecAsOriginalUser(" in deinit
 
 
