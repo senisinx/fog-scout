@@ -114,6 +114,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._unknown = None             # (name text, realm text) of the last banner that matched no map
         self.events: queue.Queue = queue.Queue()
         self._quitting = False
+        self._update_look_begin()     # 1.57.188: "by itself" looks while the loading screen is up
         self._errors_seen = set()
         self._log_entries = collections.deque(maxlen=1500)
         self._qt_init()                  # Qt application; self.root = its main loop (timers, clipboard …)
@@ -255,7 +256,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         if IS_WIN and self.settings.get("tray", True):
             self._tray_start()
         self._start_step("Infobereich")
-        self._qt_build(start_in_tray)
+        self._qt_build(start_in_tray, updating=self._update_first(start_in_tray))
         self._start_step("Steuerfenster")
         self.root.after(0, self.worker.ui_ready.set)     # 1.57.34: the first turn of the event loop – window up
         # 1.65.1: a second start (shortcut while this one sits in the tray) asks for the window instead of

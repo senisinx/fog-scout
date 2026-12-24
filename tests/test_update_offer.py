@@ -235,3 +235,96 @@ def test_the_installed_program_shows_the_choice_and_start_bat_the_tick_box(tmp_p
             assert shown == {"st.update": not packed, "st.update_mode": packed}
         finally:
             a.quit()
+
+
+# 1.57.188 (Saru: an update set to install by itself should come "direkt beim Aufstarten", not after the window)
+def _start(tmp_path, monkeypatch, look, tray=False, game=None, **settings):
+    """The installed program from its first line to the first turns of the event loop; ``look`` stands for GitHub."""
+    from fogscout import app_settings as mod, relupdate
+    from fogscout.app import App
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for name in ("maps", "models", "maps.json"):
+        if not os.path.exists(tmp_path / name):
+            os.symlink(os.path.join(root, name), tmp_path / name)
+    (tmp_path / "sim").mkdir(exist_ok=True)
+    (tmp_path / "settings.json").write_text(json.dumps({"welcome_seen": True, "update_auto": True, **settings}),
+                                            encoding="utf-8")
+    monkeypatch.setattr(mod, "frozen", lambda: True)
+    monkeypatch.setattr(relupdate, "check", lambda _root: look())
+    monkeypatch.setattr(App, "_release_download", lambda self: self.__dict__.setdefault("loads", []).append(self._release.build))
+    monkeypatch.setattr(App, "_game_rect", lambda self: setattr(self, "game", game))
+    monkeypatch.setattr(App, "UPDATE_START_WAIT_S", 0.3 if look is _slow else 20)
+    a = App(str(tmp_path), simulate=str(tmp_path / "sim"), start_in_tray=tray)
+    a.__dict__.setdefault("loads", [])
+    return a
+
+
+def _new():
+    return "available", "Update", True, _rel()
+
+
+def _slow():
+    import time
+    time.sleep(1.5)
+    return _new()
+
+
+def _turns(app, until, seconds=10):
+    import time
+    end = time.monotonic() + seconds
+    while not until() and time.monotonic() < end:
+        app._poll()
+        time.sleep(0.01)
+    assert until()
+
+
+@pytest.fixture
+def start(tmp_path, monkeypatch):
+    if sys.platform == "win32":
+        pytest.skip("whole app on Linux only")
+    apps = []
+
+    def go(look, **k):
+        apps.append(_start(tmp_path, monkeypatch, look, **k))
+        return apps[-1]
+    yield go
+    for a in apps:
+        a.quit()
+
+
+def test_automatic_installs_before_the_big_window_shows(start):
+    app = start(_new)
+    assert not app.qt.isVisible()
+    _turns(app, lambda: app.loads)
+    assert app.loads == [200] and app._upd_win.isVisible() and not app.qt.isVisible()
+    app._release_failed("kein Netz")                            # nobody clicked: the program comes up by itself
+    assert app._upd_win is None and app.qt.isVisible() and app.toast.win.line.text() == "kein Netz"
+
+
+@pytest.mark.parametrize("case", ["current", "offline", "slow", "tried", "dbd", "ask"])
+def test_the_big_window_shows_at_once_when_nothing_is_installed_first(start, case):
+    looks = {"current": lambda: ("current", "aktuell", False, None), "offline": lambda: ("error", "kein Netz", False, None),
+             "slow": _slow}
+    app = start(looks.get(case, _new), game=object() if case == "dbd" else None,
+                update_tried=200 if case == "tried" else 0, update_auto=case != "ask")
+    assert app.qt.isVisible() and app._upd_win is None
+    if case == "ask":
+        assert app._upd_look is None                            # the pop-up has its own time after the start
+        return
+    _turns(app, lambda: not app._upd_checking)
+    assert app.qt.isVisible() and app._upd_win is None and app.loads == ([200] if case == "slow" else [])
+    assert (app._qt_question is not None) is (case == "tried") and app._upd_retry == (1 if case == "offline" else 0)
+
+
+def test_dbd_started_in_that_moment_brings_the_big_window(start):
+    app = start(_new)
+    app._game_rect = lambda: setattr(app, "game", object())
+    _turns(app, lambda: not app._upd_checking)
+    assert app.qt.isVisible() and app.loads == [] and app._upd_held
+
+
+def test_started_in_the_notification_area_no_window_comes_up(start):
+    app = start(_new, tray=True)
+    app.qt.hide()                                               # without a tray (offscreen) it starts minimised
+    _turns(app, lambda: app.loads)
+    assert app._upd_win is None and not app.qt.isVisible() and app.toast.win is not None
