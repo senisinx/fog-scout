@@ -248,7 +248,8 @@ def _link_file(url: str) -> str:
     file's path is short, the address inside it whole (measured: 456 characters arrive unchanged). Written new into
     ``<data folder>/cache/open`` (never through a link: ``fsops.plain_dir``); files of earlier logins older than
     ``LINK_KEEP_S`` go first. 1.57.182 (Saru: "Connect to …" opened File Explorer again): the path comes back with "\\"
-    only – Qt names the data folder with "/", and explorer.exe opens "Documents" for such a path (measured). The address is one line of plain ASCII – a line break would add keys to the file.
+    only – Qt names the data folder with "/", and explorer.exe opens "Documents" for such a path (measured).
+    The address is one line of plain ASCII – a line break would add keys to the file.
     OSError when there is no such folder or the address does not fit a shortcut."""
     from . import fsops, paths
     if not url.isascii() or any(ord(c) < 0x20 or ord(c) == 0x7f for c in url):
