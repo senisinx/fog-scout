@@ -607,12 +607,25 @@ def test_the_shared_tasks_of_before_are_taken_over_once_by_their_account():
 def test_an_old_shared_autostart_of_this_account_is_made_again(monkeypatch):
     monkeypatch.setattr(autostart, "IS_WIN", True)
     monkeypatch.setattr(autostart, "task_exists", lambda name: False)
-    monkeypatch.setattr(autostart, "take_over_legacy", lambda user=None, run=None: True)
     calls = []
+    monkeypatch.setattr(autostart, "take_over_legacy", lambda user=None, run=None: calls.append("legacy") or True)
     monkeypatch.setattr(autostart, "install", lambda root: calls.append("install") or (True, "ok"))
     monkeypatch.setattr(autostart, "set_autostart", lambda root, on: calls.append(("autostart", on)) or (True, ""))
     assert autostart.ensure(ROOT, autostart.SETUP_VERSION - 1, ROOT) == (True, "ok")
-    assert calls == ["install", ("autostart", True)]
+    assert calls == ["install", "legacy", ("autostart", True)]                # the old one goes after the new one is there
+
+
+def test_the_old_shared_task_stays_when_the_new_one_cannot_be_made(monkeypatch):
+    from fogscout import __main__ as main
+    monkeypatch.setattr(autostart, "IS_WIN", True)
+    monkeypatch.setattr(autostart, "task_exists", lambda name: False)
+    monkeypatch.setattr(autostart, "install", lambda root: (False, "no"))
+    monkeypatch.setattr(autostart, "take_over_legacy", lambda user=None, run=None: pytest.fail("the only task is gone"))
+    assert autostart.ensure(ROOT, autostart.SETUP_VERSION - 1, ROOT) == (False, "no")
+    monkeypatch.setattr(autostart, "for_session_user", lambda *a: True)
+    monkeypatch.setattr(main, "_data", lambda: "data")
+    monkeypatch.setattr(main, "_linked_data", lambda data: True)
+    assert main.install_tasks() == 1
 
 
 def test_a_folder_of_the_users_choice_gets_its_own_update_folder(tmp_path, monkeypatch, dir_link):

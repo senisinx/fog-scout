@@ -286,8 +286,9 @@ def ensure(root: str, saved_version, saved_root):
     if not IS_WIN or not needs_setup(saved_version, saved_root, app_root(root), task_exists(task_name())):
         return None
     had_auto = task_exists(task_name(auto=True)) or task_exists(OLD_TASK_AUTO)    # 1.9: before install removes the old one
-    had_auto = take_over_legacy() or had_auto        # 1.57.191: the old shared logon task was this account's
     ok, msg = install(root)
+    if ok:
+        had_auto = take_over_legacy() or had_auto    # 1.57.191: the old shared logon task was this account's
     if ok and had_auto:
         ok2, out = set_autostart(root, True)
         if not ok2:
@@ -296,7 +297,8 @@ def ensure(root: str, saved_version, saved_root):
 
 
 def install(root: str):
-    """Icon, on-demand task, desktop and Start menu shortcut. Returns (ok, message)."""
+    """Icon, on-demand task, desktop and Start menu shortcut. Returns (ok, message). The old shared tasks stay: the
+    caller takes them over (take_over_legacy) once this worked – a failure never leaves the account without a task."""
     exe = frozen_exe()
     root = app_root(root)
     if exe:                                         # 1.32: the .exe carries the icon; Program Files stays untouched
@@ -306,7 +308,6 @@ def install(root: str):
             icon = icon_mod.ensure_ico(root)
         except OSError:
             icon = ""
-    take_over_legacy()                              # 1.57.191: the old shared tasks, when they are this account's
     powershell(remove_old_script())                 # 1.9: the old name's tasks and shortcuts (best effort) …
     for old in () if exe else icon_mod.OLD_FILES:   # … and the icons only they showed (1.9.1: also 1.9's file)
         try:
