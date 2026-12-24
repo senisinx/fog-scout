@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Gli aggiornamenti si fermano prima di modificare 1.57.199** – Se un altro programma usa un file di Fog Scout, il setup ora se ne accorge prima di copiare e lascia intatta la versione installata, invece di lasciare un misto di file vecchi e nuovi.
 - **Spunta e lucchetto sui riquadri dei server 1.57.198** – Nella pagina Server una spunta mostra dove DBD cerca e un lucchetto ciò che è bloccato, e il testo in alto è più breve.
 - **Regioni server come riquadri 1.57.197** – Nella pagina Server ogni regione è un riquadro con il suo ping; quelle consentite sono verdi, quelle bloccate grigie, quelle selezionate bordate, un clic sul continente seleziona tutte le sue regioni.
 - **Avvio senza diritti di amministratore 1.57.196** – Fog Scout ora funziona senza diritti di amministratore, Windows chiede solo quando cambi la regione del server e per gli aggiornamenti; «Connesso a» e il conteggio delle interruzioni sono stati rimossi, i valori salvati dei round più vecchi restano nelle statistiche.
