@@ -328,6 +328,9 @@ class SettingsTab:
         # 1.8.78: how well the program's own rounds fit the page (was a card of the page Erkennung)
         self._reg("st.more.off_check.label", ui.Label(om, text=_("Abgleich mit der Stats-Seite"))).pack(
             anchor="w", pady=(10, 0))
+        self.off_sum_var = ui.StringVar(value="")           # 1.57.187: the result and what to do; the numbers folded
+        self._reg("st.more.off_sum", ui.Label(om, textvariable=self.off_sum_var, style="Dim.TLabel",
+                                              wraplength=400)).pack(anchor="w")
         self.off_check_var = ui.StringVar(value="")         # filled when the page is opened (_official_check_render)
         self._reg("st.more.off_check", ui.Label(om, textvariable=self.off_check_var, style="Dim.TLabel",
                                                  wraplength=420, justify="left")).pack(anchor="w")
@@ -616,6 +619,10 @@ class SettingsTab:
         self.install_check_btn = self._reg("st.more.selftest", ui.Button(bk, text=_("Installation prüfen"),   # 1.38.33
                                                                        command=self._install_check))
         self.install_check_btn.pack(side="left", padx=6)
+        self.install_check_var = ui.StringVar(value=_("Prüft, ob alle Teile des Programms da sind und laufen."))
+        self.install_check_lbl = self._reg("st.more.selftest_state", ui.Label(     # 1.57.187: what it does, beside it
+            bk, textvariable=self.install_check_var, style="Dim.TLabel", wraplength=300))
+        self.install_check_lbl.pack(side="left")
         self._reg("st.more.clear_hist", ui.danger(ui.Button(bk, text=_("Alle Runden löschen …"),    # 1.2.16: moved; 1.23 named
                                                              command=self._stats_clear))).pack(side="right")
         self._reg("st.more.reset_all", ui.danger(ui.Button(bk, text=_("Alle Einstellungen zurücksetzen"),  # 1.2.19
@@ -664,12 +671,15 @@ class SettingsTab:
         self._log(_("Einstellungen gesichert: {path}", path=path), "System")
 
     def _install_check(self):
-        """1.38.33 (F10): the self-check CI runs on every build (files, map pictures, libraries, every module,
-        telemetry off, OCR, ffmpeg, Qt) – here as a child process on this PC, the result in the log and a note."""
+        """1.57.187 (Saru: "kurz ruhig, auf einmal poppt ein Window"): the line beside the button says at once that it
+        runs and then how it went; a window only for a failure. 1.38.33 (F10): the self-check CI runs on every build (files, map pictures, libraries, every module,
+        telemetry off, OCR, ffmpeg, Qt) – here as a child process on this PC, the details in the log."""
         if getattr(self, "_install_checking", False):
             return
         self._install_checking = True
         self.install_check_btn.configure(state="disabled")
+        ui.level(self.install_check_lbl)
+        self.install_check_var.set(_("Installation wird geprüft …"))
         self._log(_("Installation wird geprüft …"), "System")
         out = os.path.join(self.data_dir, "cache", "selftest.json")
         os.makedirs(os.path.dirname(out), exist_ok=True)
@@ -693,7 +703,11 @@ class SettingsTab:
             text = _("Alle {n} Prüfungen bestanden: {names}.", n=len(passed),
                      names=", ".join(p.split(":", 1)[0] for p in passed))
         self._log(_("Installation prüfen: {text}", text=text), "System")
-        self._inform(_("Installation prüfen"), text)
+        ui.level(self.install_check_lbl, "err" if failed else "ok")
+        self.install_check_var.set(_("Fehler gefunden – Einzelheiten im Log.") if failed else
+                                   _("Alles in Ordnung – {n} Prüfungen bestanden.", n=len(passed)))
+        if failed:
+            self._inform(_("Installation prüfen"), text)
 
     def _archive_all(self, path=None):
         """1.38.32 (F8): rounds, match data, settings (as exported), own map pictures and the corpus in one ZIP –

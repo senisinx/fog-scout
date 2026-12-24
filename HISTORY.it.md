@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Impostazioni più ordinate 1.57.187** – Registrazioni, Rilevamento e Dati partita mostrano prima l'essenziale: le scelte in fila sono pulsanti con ✓ o +, le opzioni rare stanno in «Altre opzioni» e il controllo dell'installazione dice accanto al pulsante cosa sta facendo.
 - **Niente più stato Discord 1.57.186** – Fog Scout non mostra più mappa, ruolo e killer nel tuo stato Discord; l'audio di Discord nelle registrazioni e l'esportazione delle clip per Discord restano.
 - **Notifiche di Windows 1.57.185** – Quando Dead by Daylight non è in esecuzione, le notifiche arrivano da Windows e restano nel centro notifiche; durante il gioco Fog Scout mostra ancora la propria finestra.
 - **Spiegazioni brevi 1.57.184** – «Spiegazione» ora apre solo poche righe, con i passi 1, 2, 3 dove c'è qualcosa da configurare.

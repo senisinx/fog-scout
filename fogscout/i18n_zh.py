@@ -371,6 +371,24 @@ T = {
         '备份中也包含设置，采用它们将替换当前设置。',
     'Installation prüfen':
         '检查安装',
+    'Weitere Optionen':
+        '更多选项',
+    'Einzelheiten':
+        '详细信息',
+    'Lobby':
+        '大厅',
+    'Runden und Match-Daten':
+        '回合与比赛数据',
+    'Prüft, ob alle Teile des Programms da sind und laufen.':
+        '检查程序的所有部分是否齐全且能正常运行。',
+    'Alles in Ordnung – {n} Prüfungen bestanden.':
+        '一切正常 – 已通过 {n} 项检查。',
+    'Fehler gefunden – Einzelheiten im Log.':
+        '发现错误 – 详情见日志。',
+    'Keine weiteren Einzelheiten.':
+        '没有更多详细信息。',
+    '{n}× nennt die Stats-Seite kein Ergebnis – das zählt nicht.':
+        '统计页面有 {n} 次未给出结果 – 不计入。',
     'Installation wird geprüft …':
         '正在检查安装…',
     'Installation prüfen – Fehler: {line}':

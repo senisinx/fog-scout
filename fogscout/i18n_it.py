@@ -371,6 +371,24 @@ T = {
         'Il backup contiene anche impostazioni – prenderle sostituisce quelle attuali.',
     'Installation prüfen':
         'Verifica installazione',
+    'Weitere Optionen':
+        'Altre opzioni',
+    'Einzelheiten':
+        'Dettagli',
+    'Lobby':
+        'Lobby',
+    'Runden und Match-Daten':
+        'Round e dati partita',
+    'Prüft, ob alle Teile des Programms da sind und laufen.':
+        'Controlla che tutte le parti del programma siano presenti e funzionino.',
+    'Alles in Ordnung – {n} Prüfungen bestanden.':
+        'Tutto a posto – {n} controlli superati.',
+    'Fehler gefunden – Einzelheiten im Log.':
+        'Problemi trovati – dettagli nel log.',
+    'Keine weiteren Einzelheiten.':
+        'Nessun altro dettaglio.',
+    '{n}× nennt die Stats-Seite kein Ergebnis – das zählt nicht.':
+        '{n}× la pagina delle statistiche non indica alcun risultato – non viene contato.',
     'Installation wird geprüft …':
         "Verifica dell'installazione …",
     'Installation prüfen – Fehler: {line}':

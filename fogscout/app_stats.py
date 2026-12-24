@@ -3060,15 +3060,16 @@ class StatsTab:
         (all data; until 1.8.77 a card of the page Erkennung)."""
         j = self._joined()
         if not j.matches:
-            self.off_check_var.set(_("Noch keine offiziellen Daten."))
+            self.off_sum_var.set(_("Noch keine offiziellen Daten."))
+            self.off_check_var.set("")
             return
-        lines = []
+        lines, top = [], []                    # 1.57.187: ``top`` = the result and the warnings, always in sight
         first = min((r.t for r in j.candidates), default=None)
         seen, missed = official.detection(j.matches, {id(m) for m in j.tied.values()},
                                           None if first is None else first - official.LINK_AFTER)
         if seen or missed:
-            lines.append(_("Vom Programm erkannt: {seen} von {n} ({share})", seen=len(seen),
-                           n=len(seen) + len(missed), share=f"{len(seen) / (len(seen) + len(missed)):.0%}"))
+            top.append(_("Vom Programm erkannt: {seen} von {n} ({share})", seen=len(seen),
+                         n=len(seen) + len(missed), share=f"{len(seen) / (len(seen) + len(missed)):.0%}"))
         if missed:
             lines.append(_("Nicht erkannt (oder das Programm lief nicht): {list}", list=", ".join(
                 f"{shown(m.map)} {time.strftime('%d.%m. %H:%M', time.localtime(m.t))}" for m in missed[::-1][:5])
@@ -3092,25 +3093,29 @@ class StatsTab:
             lines.append(_("✓ {n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.",
                            n=len(j.rescued)))
         unknown = official.unknown_statuses(j.matches)
+        empty = unknown.pop("–", 0)                    # 1.57.187: the page names no result – nothing to report
+        if empty:
+            lines.append(_("{n}× nennt die Stats-Seite kein Ergebnis – das zählt nicht.", n=empty))
         if unknown:
-            lines.append(_("⚠ Unbekannter Status auf der Stats-Seite: {list} – zählt nicht. Bitte melden "
+            top.append(_("⚠ Unbekannter Status auf der Stats-Seite: {list} – zählt nicht. Bitte melden "
                            "(„Diagnose kopieren“).", list=", ".join(f"„{k}“ ({n}×)" for k, n in unknown.items())))
         gaps = official.load_gaps(self._official_path())
         if gaps:
             a, b = gaps[-1]
-            lines.append(_("⚠ Lücke: zwischen {start} und {end} fehlen vielleicht Matches – die Seite zeigt nur die "
+            top.append(_("⚠ Lücke: zwischen {start} und {end} fehlen vielleicht Matches – die Seite zeigt nur die "
                            "letzten 30. Seite öfter öffnen.", start=time.strftime("%d.%m. %H:%M", time.localtime(a)),
                            end=time.strftime("%d.%m. %H:%M", time.localtime(b))))
         if j.other:
             r, m = j.other[-1]
-            lines.append(_("⚠ {n}× andere Map als erkannt, zuletzt {when}: erkannt {ours}, laut Seite {theirs}.",
+            top.append(_("⚠ {n}× andere Map als erkannt, zuletzt {when}: erkannt {ours}, laut Seite {theirs}.",
                            n=len(j.other), when=time.strftime("%d.%m. %H:%M", time.localtime(r.t)),
                            ours=shown(j.fixed.get(id(r), r.map)), theirs=shown(m.map)))
         bundled = official.script_version(os.path.join(os.path.dirname(official.__file__), official.SCRIPT))
         if 0 < getattr(self, "_off_script", 0) < bundled:
-            lines.append(_("⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – „Userscript kopieren“ und "
+            top.append(_("⚠ Das Userscript ist veraltet (Version {old}, aktuell {new}) – „Userscript kopieren“ und "
                            "in Tampermonkey ersetzen.", old=self._off_script, new=bundled))
-        self.off_check_var.set("\n".join(lines))
+        self.off_sum_var.set("\n".join(top))
+        self.off_check_var.set("\n".join(lines) or _("Keine weiteren Einzelheiten."))
 
     def _official_setting(self):
         self.settings.set("official_open_after_dbd", bool(self.off_open_var.get()))
