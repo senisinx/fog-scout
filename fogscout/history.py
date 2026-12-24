@@ -106,7 +106,7 @@ def normal(r: Round) -> bool:
 def _append_line(path: str, line: str) -> None:
     """One line at the end. 1.8.38: a file cut off mid-line (crash, power loss while writing) first gets its
     line break – else the new round was glued to the broken line and both were lost."""
-    with open(path, "a+b") as fh:
+    with fsops.open_own_for_append(path) as fh:
         if fh.tell() > 0:
             fh.seek(-1, os.SEEK_END)
             if fh.read(1) != b"\n":
@@ -160,7 +160,7 @@ def archive_lines(path: str, lines) -> None:
         lines = [line for line in lines if t_of(line) not in seen]
         if not lines:
             return
-    with open(path, "a+b") as fh:
+    with fsops.open_own_for_append(path) as fh:
         if fh.tell() > 0:
             fh.seek(-1, os.SEEK_END)
             if fh.read(1) != b"\n":

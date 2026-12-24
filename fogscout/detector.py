@@ -1003,6 +1003,7 @@ class EndObservation:
     currency_groups: int = 0               # number groups top right (bloodpoints, shards, auric cells)
     currency_digits: int = 0
     currency_text: str = ""
+    currency_icon: bool = True             # False: numbers there, but no bloodpoint drop (16:9 – foreign numbers)
     loading: bool = False
     static: bool = False                   # upper picture unchanged since the previous look
     dark: bool = False                     # upper picture almost black (loading screen)
@@ -1015,7 +1016,7 @@ class EndObservation:
         cont = "–" if self.continue_fit is None else f"{self.continue_fit:.1f} „{self.continue_text}“"
         cur = f"{self.currency_groups} Gruppen/{self.currency_digits} Ziffern"
         if self.currency_text:
-            cur += f" „{self.currency_text}“"
+            cur += f" „{self.currency_text}“" + ("" if self.currency_icon else " ohne Blutpunkte-Symbol")
         bar = (("ja, Bild still" if self.static else "ja, Bild bewegt") + (", dunkel" if self.dark else ", hell")
                if self.loading else "nein")
         out = f"CONTINUE {cont} · Währung {cur} · Ladebalken {bar}" + (" · volle Breite" if self.full_width else "")
@@ -1066,10 +1067,15 @@ class OutOfMatchWatcher:
         if full or not has_bars(frame):
             # lobby/menus with the counters fill the bars on ultrawide; black bars = trial, whose
             # score events top right would only cost OCR time (14–28 ms per look)
-            ob.currency_groups, ob.currency_digits, ob.currency_text = self._currency(
-                _right_region(frame, 0.62, 0.0, 0.12, full), H)
-        if ob.reason is None and ob.currency_groups >= 2 and ob.currency_digits >= 6:
-            ob.reason = N_("Lobby/Menü")
+            strip = _right_region(frame, 0.62, 0.0, 0.12, full)
+            ob.currency_groups, ob.currency_digits, ob.currency_text = self._currency(strip, H)
+            if ob.reason is None and ob.currency_groups >= 2 and ob.currency_digits >= 6:
+                # 1.57.190 (review CORE-1, reproduced): a 16:9 window has no bars that tell a trial from a menu – two
+                # plain numbers of a monitoring overlay up there (FPS 118, 1 % low 104) ended the round. Without the
+                # bars one counter must carry the bloodpoint drop, which every lobby and menu shows.
+                ob.currency_icon = full or self._has_drop(strip, H)
+                if ob.currency_icon:
+                    ob.reason = N_("Lobby/Menü")
         ob.static = self._still(frame)
         ob.loading = has_loading_bar(frame)
         ob.dark = ob.loading and is_dark(frame)
@@ -1108,6 +1114,10 @@ class OutOfMatchWatcher:
             if t:
                 return t
         return ""
+
+    def _has_drop(self, img, frame_h) -> bool:
+        """1.57.190: one of the numbers in the strip has the bloodpoint drop left of it (``bp_icon``)."""
+        return any(bp_icon(img, w) for w in self._currency_words(img, frame_h))
 
     @staticmethod
     def _currency_words(img, frame_h) -> list:

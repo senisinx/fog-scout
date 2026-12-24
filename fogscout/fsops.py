@@ -708,6 +708,22 @@ def open_own_for_write(path: str):
     return os.fdopen(fd, "w", encoding="utf-8")
 
 
+def open_own_for_append(path: str):
+    """1.57.190 (review ELEVATED-2): a data file of the program's own (rounds.jsonl, the archives) opened to append and
+    read (binary), created when missing – never through a link of that name: the opened file must be the very entry of
+    the folder (a link's own entry is another one), else NotInside before anything is written."""
+    if is_link(path):
+        raise NotInside(errno.EPERM, "a link", path)
+    fh = open(path, "a+b")
+    try:
+        if not os.path.samestat(os.fstat(fh.fileno()), os.lstat(path)):
+            raise NotInside(errno.EPERM, "a link", path)
+    except BaseException:
+        fh.close()
+        raise
+    return fh
+
+
 def delete_verified(path: str, sha256: str, size: int) -> bool:
     """Delete ``path`` only if its full SHA-256 and size are ``sha256``/``size`` – checked and deleted under one
     exclusive handle on Windows. False (nothing deleted) when the content differs; PermissionError while another

@@ -5584,4 +5584,10 @@ EN = {
         'Killers and maps with fewer than {n} rounds are not in the tables.',
     'Zeit ab dem Map-Banner, nur normale Killer-Runden mit Verlauf (seit Version 1.57.145). Median heisst: Die Hälfte der Runden war schneller, die andere langsamer – einzelne sehr lange Runden verzerren ihn nicht. Hat Fog Scout in einer Runde etwas übersehen (ein Haken ohne Down davor), zählt die fragliche Zeit nicht mit.':
         'Time from the map banner, only normal killer rounds with a timeline (since version 1.57.145). Median means: half of the rounds were faster, the other half slower – single very long rounds do not distort it. If Fog Scout missed something in a round (a hook without a down before it), the doubtful time is not counted.',
+    'Aus der YouTube-Warteschlange nehmen':
+        'Remove from the YouTube queue',
+    'YouTube: aus der Warteschlange genommen – {file}':
+        'YouTube: removed from the queue – {file}',
+    'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
+        'The data folder {folder} is a link to another folder. Fog Scout runs with administrator rights and therefore does not write into it.\n\nPlease remove the link and put the files into a normal folder in its place.',
 }

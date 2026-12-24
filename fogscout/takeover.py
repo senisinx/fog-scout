@@ -12,6 +12,7 @@ last.
 from __future__ import annotations
 
 import base64
+import errno
 import json
 import os
 import shutil
@@ -167,6 +168,7 @@ def copy(src: str, dst: str) -> list[str]:
     anything, ``src`` only read; each file complete or not at all, settings.json last. A second run after a broken one
     adds only what is still missing. Returns the names that were copied (at least partly); raises OSError when
     something could not be read or written (the caller asks again at the next start)."""
+    from . import fsops
     os.makedirs(dst, exist_ok=True)
     done, again = [], os.path.exists(os.path.join(dst, BROKEN))
     for name in FILES:
@@ -183,7 +185,10 @@ def copy(src: str, dst: str) -> list[str]:
             # moment counted as empty, and the takeover as complete
             dirs[:] = [x for x in dirs if not _linked(os.path.join(base, x))]
             rel = os.path.relpath(base, src)
-            os.makedirs(os.path.join(dst, rel), exist_ok=True)
+            # 1.57.190 (review ELEVATED-1, reproduced): the target too – backup/ or user_maps/ swapped for a junction
+            # sent the copies, written with administrator rights, wherever it pointed
+            if not fsops.plain_dir(os.path.join(dst, rel), len(rel.split(os.sep)) + 1):
+                raise fsops.NotInside(errno.EPERM, "a link in the data folder", os.path.join(dst, rel))
             for f in files:
                 s = os.path.join(base, f)
                 if not os.path.isfile(s) or _linked(s):

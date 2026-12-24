@@ -563,3 +563,30 @@ def test_a_cache_folder_behind_a_link_is_never_written_by_any_cache(tmp_path):
     assert corpus.save(str(data), np.zeros((40, 200, 3), np.uint8), None, None, "x", (200, 40), False, None,
                        ("en",), "1") is None
     assert os.listdir(outside) == []                                     # nothing arrived behind the links
+
+
+def test_appending_goes_through_no_link(tmp_path, file_link):
+    """1.57.190 (review ELEVATED-2): rounds.jsonl a link – the elevated program appended to its target."""
+    from fogscout import history
+    own, victim = tmp_path / "rounds.jsonl", tmp_path / "victim.txt"
+    history._append_line(str(own), "a")
+    history._append_line(str(own), "b")
+    assert own.read_bytes() == b"a\nb\n"
+    victim.write_bytes(b"keep")
+    if not file_link(victim, tmp_path / "linked.jsonl"):
+        pytest.skip("no file links here")
+    with pytest.raises(OSError):
+        history._append_line(str(tmp_path / "linked.jsonl"), "x")
+    assert victim.read_bytes() == b"keep"
+
+
+def test_the_elevated_program_uses_no_linked_data_folder(tmp_path, monkeypatch, dir_link):
+    """1.57.190 (review ELEVATED-2, reproduced): the data folder itself swapped for a junction."""
+    from fogscout import __main__ as entry, launch
+    real, linked = tmp_path / "real", tmp_path / "linked"
+    real.mkdir()
+    dir_link(real, linked)
+    assert not entry._linked_data(str(linked))                   # without administrator rights: the user's own business
+    monkeypatch.setattr(launch, "elevated", lambda: True)
+    assert entry._linked_data(str(linked)) and not entry._linked_data(str(real))
+    assert not entry._linked_data(entry.ROOT)

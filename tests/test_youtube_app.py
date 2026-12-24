@@ -84,6 +84,14 @@ def test_the_app_queues_rounds_on_request_and_clips_by_themselves(app_root, tmp_
         assert ("youtube", "Auf YouTube hochladen", True) in app._clip_menu_items()
         app._clip_youtube()
         assert added[1].kind == "clip" and added[1].rel == "Clips/clip1.mp4" and added[1].title.startswith("Clip: Coal Tower – Nurse")
+        # 1.57.190 (review E-N2): a waiting one can be taken out again, then it can be queued once more
+        cancel = ("yt_cancel", "Aus der YouTube-Warteschlange nehmen", True)
+        assert cancel in app._clip_menu_items() and cancel in app._rec_menu_items()
+        taken = []
+        monkeypatch.setattr(app.youtube, "remove", taken.append)
+        app._clip_menu_act("yt_cancel")
+        assert taken == ["Clips/clip1.mp4"] and cancel not in app._clip_menu_items()
+        app._yt_queued.add("Clips/clip1.mp4")
         # … and by themselves only with the box ticked: a new F8 clip, a still never
         app._rec_event("clip", {"ok": True, "file": "clip2.mp4", "seconds": 30, "label": "Coal Tower", "role": "killer",
                                 "killer": "The Nurse", "source": t})

@@ -86,6 +86,17 @@ def _keep_old_logs(data):
         pass                                   # in use or read-only: the new log simply starts over, as before
 
 
+def _linked_data(data: str) -> bool:
+    """1.57.190 (review ELEVATED-2, reproduced): the installed program runs as administrator, its data folder belongs to
+    the user – swapped for a junction, every file with a fixed name (settings, log, rounds) was written wherever it
+    pointed; the checks below it (``fsops.plain_dir``) only look at the subfolders. Once the program runs, its open log
+    keeps the folder from being swapped. start.bat's folder is the user's own checkout, and without administrator
+    rights a link leads nowhere the user could not write anyway."""
+    from .fsops import is_link
+    from .launch import elevated
+    return data != ROOT and elevated() and is_link(data)
+
+
 def _setup_logging(data=None):
     data = data or _data()
     moved = []
@@ -392,7 +403,8 @@ def install_tasks() -> int:
         ok = bool(exe) and autostart.powershell(autostart.common_shortcut_script(exe))[0]
         return 0 if ok else 1
     data = _data()
-    takeover.record(data, takeover.task_folder(autostart.TASK))
+    if not _linked_data(data):
+        takeover.record(data, takeover.task_folder(autostart.TASK))
     ok, _msg = autostart.install(ROOT)
     if ok and _autostart_wanted(data):
         ok, _msg = autostart.set_autostart(ROOT, True)
@@ -495,6 +507,11 @@ def main():
     data = _data()
     i18n.init_from_settings(os.path.join(data, "settings.json"))
     clock.step("Einstellungen")                   # 1.38.15: steps inside the phases (diagnosis "Schritte:")
+    if _linked_data(data):
+        _message(_("Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit "
+                   "Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die "
+                   "Dateien in einen normalen Ordner an dieser Stelle legen.", folder=data), error=True)
+        sys.exit(1)
     if not _single_instance():
         return
     clock.step("Einzelinstanz")

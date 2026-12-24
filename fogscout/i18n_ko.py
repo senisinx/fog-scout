@@ -7133,4 +7133,10 @@ T = {
         '{n}라운드 미만인 살인마와 지도는 표에 없습니다.',
     'Zeit ab dem Map-Banner, nur normale Killer-Runden mit Verlauf (seit Version 1.57.145). Median heisst: Die Hälfte der Runden war schneller, die andere langsamer – einzelne sehr lange Runden verzerren ihn nicht. Hat Fog Scout in einer Runde etwas übersehen (ein Haken ohne Down davor), zählt die fragliche Zeit nicht mit.':
         '지도 배너부터의 시간이며, 타임라인이 있는 일반 살인마 라운드만 포함합니다(버전 1.57.145부터). 중앙값은 라운드의 절반이 더 빨랐고 나머지 절반이 더 느렸다는 뜻으로, 유난히 긴 라운드에 왜곡되지 않습니다. Fog Scout가 라운드에서 무언가를 놓쳤다면(쓰러짐 없이 갈고리) 의심스러운 시간은 세지 않습니다.',
+    'Aus der YouTube-Warteschlange nehmen':
+        'YouTube 대기열에서 제거',
+    'YouTube: aus der Warteschlange genommen – {file}':
+        'YouTube: 대기열에서 제거함 – {file}',
+    'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
+        '데이터 폴더 {folder}은(는) 다른 폴더로 연결되는 링크입니다. Fog Scout는 관리자 권한으로 실행되므로 그 폴더에 쓰지 않습니다.\n\n링크를 제거하고 같은 위치에 일반 폴더를 만들어 파일을 넣어 주세요.',
 }

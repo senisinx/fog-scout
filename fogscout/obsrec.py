@@ -790,6 +790,23 @@ def audio_tracks(path: str, ffmpeg: str | None = None, run=None) -> int:
     return len(AUDIO_STREAM_RE.findall(err))
 
 
+JOIN_SLACK_S, JOIN_SLACK = 2.0, 0.005      # how much shorter than its parts a joined video may be: seconds + share
+
+
+def _joined_whole(parts: list[str], out: str, ffmpeg: str, run=None) -> bool:
+    """1.57.190 (review E-F1, reproduced): ffmpeg's concat ends with 0 although a part could not be opened (held by a
+    virus scanner for a moment) – the file then has only the first part, and the round was replaced by its pre-roll.
+    The result must be as long as its parts; when a part's length cannot be read, about as large."""
+    lengths = [media_duration(p, ffmpeg, run) for p in parts]
+    if None not in lengths:
+        got, want = media_duration(out, ffmpeg, run), sum(lengths)
+        return got is not None and got >= want - JOIN_SLACK_S - JOIN_SLACK * want
+    try:
+        return os.path.getsize(out) >= 0.9 * sum(os.path.getsize(p) for p in parts)
+    except OSError:
+        return False
+
+
 def merge_files(parts: list[str], out: str, ffmpeg: str | None = None, run=None) -> bool:
     """Join video files of the same format into ``out`` without re-encoding (concat demuxer, stream copy):
     seconds of work, the picture stays as OBS wrote it. False when ffmpeg is missing or fails – the parts stay."""
@@ -815,7 +832,7 @@ def merge_files(parts: list[str], out: str, ffmpeg: str | None = None, run=None)
                                 "-i", lst, "-map", "0", "-c", "copy", out])
     finally:
         fsops.discard_tmp(lst)
-    ok = rc == 0 and os.path.exists(out) and os.path.getsize(out) > 0
+    ok = rc == 0 and os.path.exists(out) and os.path.getsize(out) > 0 and _joined_whole(parts, out, ffmpeg, run)
     if not ok:
         log.info("ffmpeg: Zusammenfügen fehlgeschlagen (%s): %s", rc, err[-400:].decode("utf-8", "replace").strip())
         try:

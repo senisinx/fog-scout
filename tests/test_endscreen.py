@@ -3,6 +3,7 @@ import os
 import sys
 
 import numpy as np
+import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -86,6 +87,35 @@ def test_no_currency_ocr_in_a_trial_on_ultrawide():
     assert len(calls) == 1                                  # lobby/menus: counters are read
     w.observe(np.full((1440, 2560, 3), 60, np.uint8))
     assert len(calls) == 2                                  # 16:9 monitor: no bars to tell, always read
+
+
+@pytest.mark.parametrize("H9", [720, 1080, 1440])
+def test_numbers_of_an_fps_overlay_do_not_end_a_round_on_16_9(H9):
+    """1.57.190 (review CORE-1, reproduced): two plain numbers top right in a real trial picture counted as the
+    currency bar – "Lobby/Menü" in the middle of the match. The real bar with its bloodpoint drop still counts."""
+    import cv2
+    from PIL import Image, ImageDraw, ImageFont
+    from fogscout.detector import has_bars
+    root = os.path.dirname(os.path.abspath(__file__))
+    trial = cv2.imread(os.path.join(root, "data", "loadouts", "real_hud_red_locker.webp"))
+    h, w = trial.shape[:2]
+    x0 = (w - h * 16 // 9) // 2
+    trial = cv2.resize(trial[:, x0:x0 + h * 16 // 9], (H9 * 16 // 9, H9))
+    font = ImageFont.truetype(os.path.join(os.path.dirname(root), "fogscout", "fonts", "Inter-Medium.otf"), round(H9 / 55))
+    im = Image.fromarray(trial[..., ::-1].copy())
+    d = ImageDraw.Draw(im)
+    for i, text in enumerate(("118", "104")):
+        d.text((im.width - round(H9 / 8), round(H9 / 90) + i * round(H9 / 40)), text, font=font, fill="white")
+    look = _watcher()
+    ob = look.observe(np.asarray(im)[..., ::-1].copy())
+    assert not has_bars(trial) and ob.reason is None and not (ob.currency_groups >= 2 and ob.currency_icon)
+    if H9 == 1440:
+        assert ob.currency_groups >= 2                          # the numbers were read – the drop decides
+    bar = cv2.imread(os.path.join(root, "data", "lobby", "currency_killer.png"))
+    bar = cv2.resize(bar, None, fx=H9 / 837, fy=H9 / 837, interpolation=cv2.INTER_AREA)
+    lobby = np.full((H9, H9 * 16 // 9, 3), 60, np.uint8)
+    lobby[:bar.shape[0], -min(bar.shape[1], lobby.shape[1]):] = bar[:, -lobby.shape[1]:]
+    assert look.observe(lobby).reason == "Lobby/Menü"
 
 
 # ------------------------------------------------------------------ loading screen vs. lying on the ground

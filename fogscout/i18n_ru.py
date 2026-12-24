@@ -7133,4 +7133,10 @@ T = {
         'Убийц и карт, у которых меньше {n} раундов, в таблицах нет.',
     'Zeit ab dem Map-Banner, nur normale Killer-Runden mit Verlauf (seit Version 1.57.145). Median heisst: Die Hälfte der Runden war schneller, die andere langsamer – einzelne sehr lange Runden verzerren ihn nicht. Hat Fog Scout in einer Runde etwas übersehen (ein Haken ohne Down davor), zählt die fragliche Zeit nicht mit.':
         'Время от баннера карты, только обычные раунды за убийцу с хронологией (с версии 1.57.145). Медиана означает: половина раундов была быстрее, другая половина – медленнее; отдельные очень долгие раунды её не искажают. Если Fog Scout что-то пропустил в раунде (крюк без падения перед ним), сомнительное время не учитывается.',
+    'Aus der YouTube-Warteschlange nehmen':
+        'Убрать из очереди YouTube',
+    'YouTube: aus der Warteschlange genommen – {file}':
+        'YouTube: убрано из очереди – {file}',
+    'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
+        'Папка данных {folder} — это ссылка на другую папку. Fog Scout работает с правами администратора и поэтому не пишет в неё.\n\nУдалите ссылку и поместите файлы в обычную папку на этом месте.',
 }
