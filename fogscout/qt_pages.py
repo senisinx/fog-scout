@@ -97,10 +97,6 @@ SETUP = (
         ("note", N_("Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen "
                     "einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – "
                     "„Erklärung“ sagt, wo es sie gibt.")),
-        ("sub", N_("Discord")), ("check", "st.more.dc_on"),
-        ("row", (("label", "st.more.dc_id.label"), ("entry", "st.more.dc_id"), ("button", "st.more.dc_portal"),
-                 ("stretch",))),
-        ("fold", N_("Erklärung"), (("hint", "st.more.dc_text"),)),
         ("sub", N_("Spotify")), ("check", "st.more.sp_on"),
         ("row", (("label", "st.more.sp_id.label"), ("entry", "st.more.sp_id"), ("button", "st.more.sp_dash"),
                  ("button", "st.more.sp_login"), ("stretch",))),

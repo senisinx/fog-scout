@@ -2594,7 +2594,7 @@ class StatsTab:
         elif farm_on and (self._queue.get("crossplay_off") or f is not None):
             self._log(_("Keine Lobby zur Runde ({why}) – sie zählt nicht als Farming.",
                         why=_("Lobby zu alt") if f is not None else _("Lobby nicht gesehen")), "Erkennung")
-        # 1.57.174: the lobby is over – "in the lobby" stayed for Discord and the YouTube pause long after the round
+        # 1.57.174: the lobby is over – "in the lobby" stayed for the YouTube pause long after the round
         self._queue = dict(self._queue, state="idle")
         ml, self._match_load = getattr(self, "_match_load", None), None      # (match start, loading time) once
         if ml is not None and 0 <= now - ml[0] <= LOAD_TO_BANNER_S:

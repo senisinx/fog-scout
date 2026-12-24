@@ -1483,8 +1483,6 @@ T = {
         '游戏内“今日”',
     'Musik im Spiel':
         '游戏内音乐',
-    'Discord-Status':
-        'Discord 状态',
     'Spotify „Als nächstes“':
         'Spotify“接下来播放”',
     'YouTube-Upload':
@@ -1507,8 +1505,6 @@ T = {
         '游戏内的“今日”卡片：对局数、游戏时长、平均击杀/逃脱、时钟。位置在“悬浮窗 → 今日”中设置。',
     'Die Musikkarte „Läuft gerade“ im Spiel (Titel, Interpret, Cover aus der Windows-Mediensteuerung). Position und Aussehen unter Overlay → Musik.':
         '游戏内的“正在播放”音乐卡片（标题、艺术家、来自 Windows 媒体控件的封面）。位置和外观在“悬浮窗 → 音乐”中设置。',
-    'Rich Presence: Map, Rolle und Rundenzeit in deinem Discord-Status. Application-ID und Einzelheiten unter Einstellungen → Verbindungen → Discord.':
-        'Rich Presence：在你的 Discord 状态中显示地图、角色和对局时间。应用程序 ID 和详细设置在“设置 → 连接 → Discord”中。',
     'Die Liste „Als nächstes“ aus Spotify in der Musikkarte. Client-ID und Anmeldung unter Einstellungen → Verbindungen → Spotify.':
         '在音乐卡片上显示 Spotify 的“接下来播放”列表。客户端 ID 和登录在“设置 → 连接 → Spotify”中。',
     'Neue Clips (F8, Editor) gehen von selbst auf YouTube. Aus: nichts Neues wird eingereiht – was schon in der Warteschlange steht, lädt fertig; Runden lädst du weiter per Rechtsklick hoch. Einstellungen → Verbindungen → YouTube.':
@@ -3630,56 +3626,12 @@ T = {
         '最长游戏时段',
     'Längste Runde':
         '最长对局',
-    'Spielstatus in Discord anzeigen (Rich Presence)':
-        '在 Discord 中显示游戏状态（Rich Presence）',
-    'Application-ID':
-        '应用程序 ID',
-    'Discord testen':
-        '测试 Discord',
-    'Developer-Portal öffnen':
-        '打开开发者门户',
-    'Killer in Discord anzeigen':
-        '在 Discord 中显示杀手',
     'Auch Lobby, Suche und Menü anzeigen':
         '也显示大厅、匹配和菜单',
-    'Zeigt im Discord-Status Map, Rolle, Killer und Rundenzeit.\n1. Im Developer-Portal „New Application“ anlegen – ihr Name steht im Status, z. B. „Dead by Daylight“.\n2. Die Application-ID hier eintragen.':
-        '在 Discord 状态中显示地图、角色、杀手和对局时间。\n1. 在开发者门户中创建“New Application”，其名称会显示在状态中，例如“Dead by Daylight”。\n2. 在这里填写 Application ID。',
-    'Verbinde mit Discord …':
-        '正在连接 Discord…',
-    'Discord nicht gefunden – läuft es?':
-        '未找到 Discord，它在运行吗？',
-    'Killer · {killer}':
-        '杀手 · {killer}',
-    'Im Match':
-        '对局中',
-    'Sucht ein Match':
-        '正在匹配对局',
     'In der Lobby':
         '在大厅中',
-    'Bereit machen':
-        '正在准备',
-    'Im Menü':
-        '在菜单中',
-    'Discord: aus':
-        'Discord：关闭',
-    'Discord: Fehler – {error}':
-        'Discord：错误 – {error}',
-    'Application-ID fehlt – im Developer-Portal anlegen und hier eintragen.':
-        '缺少应用程序 ID，请在开发者门户中创建并在此输入。',
-    'Ungültige Application-ID ({error})':
-        '应用程序 ID 无效（{error}）',
-    'Discord: verbunden':
-        'Discord：已连接',
-    'Als Killer steht dein Killer im Status („Killer · The Nurse“); aus = nur „Killer“.':
-        '作为杀手时，状态中会显示你的杀手（“杀手 · The Nurse”）；关闭 = 只显示“杀手”。',
     'Aus = der Status erscheint nur während einer Runde; sonst auch „Sucht ein Match“, „In der Lobby“ und „Im Menü“, solange DBD läuft.':
         '关闭 = 状态只在对局中显示；否则 DBD 运行时还会显示“正在匹配对局”“在大厅中”和“在菜单中”。',
-    'Dein Discord-Status zeigt Map, Rolle, Killer und die Rundenzeit (in der Lobby: Suche/Lobby). Braucht eine Application-ID aus dem Discord-Developer-Portal; das Programm spricht nur mit dem Discord-Client auf diesem PC.':
-        '你的 Discord 状态会显示地图、角色、杀手和对局时间（在大厅中：匹配/大厅）。需要 Discord 开发者门户中的应用程序 ID；程序只与这台电脑上的 Discord 客户端通信。',
-    'Verbindet sich einmal mit dem laufenden Discord und zeigt, ob die Application-ID angenommen wird.':
-        '连接一次正在运行的 Discord，显示应用程序 ID 是否被接受。',
-    'Öffnet discord.com/developers im Browser: „New Application“ anlegen (Name z. B. „Dead by Daylight“), die Application-ID kopieren und links eintragen.':
-        '在浏览器中打开 discord.com/developers：创建“New Application”（例如命名为“Dead by Daylight”），复制其 Application ID 并在左侧输入。',
     'Ø pro Runde':
         '每局平均',
     'BP/h im Match':
@@ -5324,8 +5276,6 @@ T = {
         '缺少 HWiNFO',
     'Mediensteuerung nicht verfügbar':
         '媒体控制不可用',
-    'Discord nicht erreichbar':
-        '无法连接 Discord',
     'Anmeldung nötig':
         '需要登录',
     'keine Client-ID':
@@ -6997,12 +6947,6 @@ T = {
         '在此填入 OBS 的端口和密码（端口通常是 4455）。',
     'OBS laufen lassen und die Verbindung testen.':
         '保持 OBS 运行并测试连接。',
-    'Im Developer-Portal „New Application“ anlegen. Der Name steht später in deinem Status, z. B. „Dead by Daylight“.':
-        '在开发者门户中创建“New Application”。其名称之后会显示在你的状态里，例如“Dead by Daylight”。',
-    'Die „Application ID“ der neuen Anwendung kopieren und hier einfügen.':
-        '复制新应用的“Application ID”并粘贴到这里。',
-    'Einschalten und testen – Discord muss dafür laufen.':
-        '开启并测试——需要 Discord 正在运行。',
     'Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei „Redirect URIs“ genau die Adresse unten eintragen.':
         '在开发者控制台选择“Create app”：名称随意，API 选“Web API”，并在“Redirect URIs”中准确填入下面的地址。',
     'Die „Client ID“ der App kopieren und hier einfügen.':

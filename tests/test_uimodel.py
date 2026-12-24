@@ -1388,49 +1388,21 @@ def test_typing_a_time_into_the_export_dialog_refreshes_once_the_typing_pauses(a
         app.quit()
 
 
-def test_the_discord_state_follows_round_and_lobby_and_the_records_tab_draws(app_root):
-    """1.7: the game state for the Rich Presence comes from the open round (map, realm, role, killer, start),
-    else from the lobby, else the menu; the Discord boxes are saved and passed to the thread; the statistics'
-    sub-tab "Rekorde" renders from the same selection as the others."""
+def test_the_records_tab_draws_and_discord_is_gone(app_root):
+    """1.7: the statistics' sub-tab "Rekorde" renders from the same selection as the others. 1.57.186 (Saru:
+    "Unser Discord einbau ist irrelevant geworden"): no status in Discord any more, its settings go on load."""
     import json
-    from fogscout import discordrpc, history
+    from fogscout import history
     from fogscout.app import App
-    from fogscout.lobby import Found
     t0 = time.time() - 3600
     history.append(str(app_root / history.FILE), history.Round(t=t0, seconds=600, map_id="coal-tower",
                                                                map="Coal Tower", role="killer", killer="The Nurse"))
-    (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True}), encoding="utf-8")
+    (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True, "discord_on": True,
+                                                       "discord_client_id": "42"}), encoding="utf-8")
     app = App(str(app_root), simulate=str(app_root / "sim"))
-    cfgs = []
-    app.presence.configure = lambda *a: cfgs.append(a)
     try:
-        app.simulate = None                                   # as with a real DBD window
-        app.game = object()
-        assert app._discord_state() == discordrpc.GameState(True, "menu")
-        app._queue = {"state": "search", "since": 100.0, "role": "killer", "killer": "The Nurse"}
-        st = app._discord_state()
-        assert (st.phase, st.role, st.killer, st.since) == ("search", "killer", "Nurse", 100.0)
-        f = Found(200.0, 12.0, "survivor")
-        app._queue = {"state": "lobby", "role": "survivor", "found": f}
-        assert app._discord_state().since == 200.0
-        app.current = ("coal-tower", 2)                       # 1.55.3 (audit B1): a map shown by hand, round running
-        app.round.start(250.0)
-        st = app._discord_state()
-        assert (st.phase, st.map, st.realm, st.since) == ("match", "Coal Tower II", "The MacMillan Estate", 250.0)
-        app._hist = {"t": 300.0, "map_id": "coal-tower", "map": "Coal Tower", "role": "killer", "killer": "The Nurse"}
-        st = app._discord_state()
-        assert (st.phase, st.map, st.realm, st.killer, st.since) == ("match", "Coal Tower", "The MacMillan Estate",
-                                                                      "Nurse", 300.0)
-        app.game = None
-        assert not app._discord_state().running
-        app.dc_on_var.set(True)
-        app.dc_id_var.set(" 42 ")
-        app.dc_lobby_var.set(False)
-        app._discord_setting()
-        assert cfgs[-1] == (True, "42", True, False)
-        assert app.settings.get("discord_on") is True and app.settings.get("discord_client_id") == "42"
-        app._discord_status("Discord: verbunden", True)
-        assert app.dc_status_var.get() == "Discord: verbunden"
+        assert not {"discord_on", "discord_client_id"} & set(app.settings.data)
+        assert not hasattr(app, "presence") and "st.more.discord" not in app._qt_reg
         app._stats_render()
         app._stats_select("Rekorde")
         app._stats_render_tab()
@@ -2075,20 +2047,17 @@ def test_the_quick_switches_flip_the_same_boxes_as_the_settings_pages(app_root):
         app._qt_event("switch", ("rec", True))                                # no switch without a folder: ignored
         assert app.settings["rec_on"] is False
         app.settings.set("rec_folder", str(app_root))
-        app.dc_id_var.set("123456789")                                        # typed on the settings page
         assert list(state()) == ["detect", "rec", "notify", "sysinfo", "today", "media", "inputs", "timers",
-                                 "duel", "conn", "discord"]
+                                 "duel", "conn"]
         app._qt_event("switch", ("rec", True))
         assert app.settings["rec_on"] is True and app.rec_on_var.get() is True and state()["rec"]
         assert app._log_entries[-1][2] == "Aufnahmen mit OBS eingeschaltet."
-        app._qt_event("switch", ("discord", True))
-        assert app.settings["discord_on"] is True and app.dc_on_var.get() is True and state()["discord"]
         app._qt_event("switch", ("conn", False))                              # off already: no helper, no log line
         assert app.settings["show_connection"] is False and app._log_entries[-1][2] != "Anzeige des Spielservers beendet."
         app.qt.show_page("overview")                                          # the page draws the card
         app._qt_refresh(force=True)
         boxes = {w.key: w for w in app.qt.overview.switches if not w.isHidden()}
-        assert boxes["rec"].isChecked() and not boxes["detect"].isChecked() and boxes["discord"].toolTip()
+        assert boxes["rec"].isChecked() and not boxes["detect"].isChecked() and boxes["rec"].toolTip()
     finally:
         app.quit()
 

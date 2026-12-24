@@ -981,16 +981,16 @@ def test_the_settings_are_rows_and_say_how_each_connection_is(qapp, keep):
     assert {f"st.link.{k}" for k, _n in overview.LINKS} <= qt_window.page_keys("settings")
 
     def app(**settings):
-        return SimpleNamespace(settings=settings, presence=SimpleNamespace(connected=True),
+        return SimpleNamespace(settings=settings,
                                spotify=SimpleNamespace(state="login_needed"), youtube=SimpleNamespace(state="linked"),
                                recorder=SimpleNamespace(recording=True, space=None))
     rows = {k: (words, level) for k, _n, words, level in overview.connections(app())}
-    assert set(rows.values()) == {("aus", "off")} and list(rows) == ["obs", "discord", "spotify", "youtube", "claude"]
+    assert set(rows.values()) == {("aus", "off")} and list(rows) == ["obs", "spotify", "youtube", "claude"]
     rows = {k: (words, level) for k, _n, words, level in overview.connections(app(
-        rec_on=True, discord_on=True, spotify_on=True, spotify_client_id="x", youtube_on=True, youtube_client_id="y",
+        rec_on=True, spotify_on=True, youtube_on=True, youtube_client_id="y",
         claude_stats=True))}
-    assert rows == {"obs": ("nimmt auf", "ok"), "discord": ("nicht eingerichtet", "warn"),
-                    "spotify": ("Anmeldung nötig", "warn"), "youtube": ("verbunden", "ok"), "claude": ("an", "ok")}
+    assert rows == {"obs": ("nimmt auf", "ok"), "spotify": ("nicht eingerichtet", "warn"),
+                    "youtube": ("verbunden", "ok"), "claude": ("an", "ok")}
 
 
 def test_the_tick_boxes_of_the_settings_are_switches(qapp, keep):
@@ -1430,7 +1430,7 @@ def test_setup_assistant_goes_through_its_steps(qapp, keep):
         "Server"]                                                  # 1.38.10: „Hotkeys“ as the settings tab says
     assert qt_window.page_keys("setup") >= {"st.autostart", "st.tray", "st.more.rec_port", "st.more.rec_pw",
                                             "st.more.rec_test", "st.more.rec_dir", "st.more.rec_on",
-                                            "st.more.dc_on", "st.more.sp_login", "st.more.yt_login",
+                                            "st.more.sp_login", "st.more.yt_login",
                                             "st.more.cl_key", "srv.conn", "setup.server"}
     for _i in range(3):
         s.next.click()
@@ -2285,14 +2285,14 @@ def test_the_settings_page_is_split_into_tabs_with_its_cards(qapp, keep):
                      "st.detect": "Erkennung", "st.det_tech": "Erkennung", "st.langs": "Erkennung", "st.more.own": "Erkennung", "st.notify": "Erkennung",
                      "st.hotkeys": "Hotkeys", "st.more.official": "Match-Daten", "st.more.farming": "Match-Daten",
                      **{k: "Aufnahmen" for k in recs},
-                     "st.more.obs": "Verbindungen", "st.more.discord": "Verbindungen", "st.more.spotify": "Verbindungen",
+                     "st.more.obs": "Verbindungen", "st.more.spotify": "Verbindungen",
                      "st.more.youtube": "Verbindungen", "st.more.claude": "Verbindungen",                                                 # 1.10
                      "st.about": "Über", "st.links": "Verbindungen"}                                                                                                  # 1.57.85
     assert [col.ids() for col in page.columns] == [
         ["st.look", "st.start", "st.updates", "st.more.backup"],
         ["st.detect", "st.det_tech", "st.langs", "st.more.own", "st.notify"], ["st.hotkeys"],
         ["st.more.official", "st.more.farming"], recs,
-        ["st.links", "st.more.obs", "st.more.discord", "st.more.spotify", "st.more.youtube", "st.more.claude"],
+        ["st.links", "st.more.obs", "st.more.spotify", "st.more.youtube", "st.more.claude"],
         ["st.about"]]
     # 1.29.1 (user: "unübersichtlich, was gehört zu was"): six OBS cards instead of one with five sub-headings;
     # an option that only counts with the one above sits indented under it
@@ -2306,7 +2306,7 @@ def test_the_settings_page_is_split_into_tabs_with_its_cards(qapp, keep):
             w = w.parentWidget()
         return w is not None and w.property("class") == "indent"
     for key in ("st.more.rec_merge", "st.more.rec_game", "st.more.rec_overlay", "st.more.rec_audio_dbd",
-                "st.more.rec_clip_notify", "st.more.rec_clip_dbd", "st.more.dc_killer", "st.more.yt_pl_clip"):
+                "st.more.rec_clip_notify", "st.more.rec_clip_dbd", "st.more.yt_pl_clip"):
         assert indented(key), key
     for key in ("st.more.rec_pre", "st.more.rec_window", "st.more.rec_audio", "st.more.rec_instant"):
         assert not indented(key), key
@@ -2865,7 +2865,7 @@ def test_the_overview_lists_what_is_new_until_it_is_understood(qapp, keep):
 def test_the_overview_offers_quick_switches_for_what_is_set_up():
     """1.14 (user: "in der Übersicht Knöpfe … wo man schnell Sachen ausschalten kann (OBS-Aufnahmen etc.)"): one
     tick box per feature with its current state; recordings only once OBS has a folder or is on, a connection
-    (Discord, Spotify, YouTube) only with a client id; the server switch waits while Windows asks for rights."""
+    (Spotify, YouTube) only with a client id; the server switch waits while Windows asks for rights."""
     app = fake_app()
     sw = {s.key: s for s in overview.switches(app)}
     # 1.57.128: group by group – detection and recording, visible in the game, connections
@@ -2878,16 +2878,15 @@ def test_the_overview_offers_quick_switches_for_what_is_set_up():
                                               "Systemwerte im Spiel", "„Heute“ im Spiel", "Musik im Spiel",
                                               "Eingaben im Spiel", "Timer im Spiel", "1v1-Anzeigetafel",
                                               "Spielserver anzeigen"]
-    app.settings.update({"rec_folder": "D:\\Aufnahmen", "discord_client_id": "123", "spotify_client_id": "abc",
+    app.settings.update({"rec_folder": "D:\\Aufnahmen", "spotify_client_id": "abc",
                          "youtube_client_id": "x.apps.googleusercontent.com", "sysinfo": "right", "youtube_on": True,
                          "overlay": {"show_today": False}})
     app._conn_busy = True
     sw = {s.key: s for s in overview.switches(app)}
     assert list(sw) == ["detect", "rec", "notify", "sysinfo", "today", "media", "inputs", "timers", "duel",
-                        "conn", "discord", "spotify",
-                        "youtube"]
+                        "conn", "spotify", "youtube"]
     assert not sw["rec"].on and not sw["conn"].enabled and sw["sysinfo"].on and not sw["today"].on
-    assert not sw["discord"].on and not sw["spotify"].on and sw["youtube"].on
+    assert not sw["spotify"].on and sw["youtube"].on
     app.settings["rec_folder"], app.settings["rec_on"] = "", True             # on without a folder: still shown
     assert [s.key for s in overview.switches(app)][1] == "rec"
     app.recorder = SimpleNamespace(space=SimpleNamespace(t=0))                 # the tile "Aufnahmen" reads it
@@ -2992,16 +2991,12 @@ def test_each_feature_says_whether_it_works_now_and_what_is_missing():
     assert st(app, "media", True) == ("", "")
     app.media.error = "OSError: nicht verfügbar"
     assert st(app, "media", True) == ("warn", "Mediensteuerung nicht verfügbar")
-    app.presence = SimpleNamespace(connected=False)
-    assert st(app, "discord", True) == ("warn", "Discord nicht erreichbar")
-    app.presence.connected = True
-    assert st(app, "discord", True) == ("ok", "verbunden")
     app.spotify = SimpleNamespace(state="login_needed")
     app.youtube = SimpleNamespace(state="linked")
     assert st(app, "spotify", True) == ("warn", "Anmeldung nötig") and st(app, "youtube", True) == ("ok", "verbunden")
     app.spotify.state = "off"
     assert st(app, "spotify", True) == ("", "") and st(app, "notify", True) == ("", "")
-    for level, words in (st(app, k, True) for k in ("detect", "rec", "conn", "sysinfo", "media", "discord")):
+    for level, words in (st(app, k, True) for k in ("detect", "rec", "conn", "sysinfo", "media")):
         assert level and words                                                 # never a colour without words
     sw = {s.key: s for s in overview.switches(app)}
     assert (sw["detect"].level, sw["detect"].state) == ("err", "Fehler – Details im Log")
@@ -4076,7 +4071,7 @@ def test_a_long_message_is_never_cut_off_at_the_bottom(qapp, keep):
 
 
 def test_long_explanations_wait_behind_a_fold_that_the_search_opens(qapp, keep):
-    """1.29.1 (user: "unübersichtlich"): the long explanations of the settings (OBS, Discord, Spotify, YouTube,
+    """1.29.1 (user: "unübersichtlich"): the long explanations of the settings (OBS, Spotify, YouTube,
     Claude, match data, farming) are shut behind "Erklärung" – one click opens them, and the search still finds and
     opens one (reveal goes through the fold like through a tab)."""
     from PySide6.QtWidgets import QPushButton
@@ -4084,7 +4079,7 @@ def test_long_explanations_wait_behind_a_fold_that_the_search_opens(qapp, keep):
     win = keep(qt_window.MainWindow(lambda a, arg=None: None))
     win.show()
     page = win.forms["settings"]
-    for key in ("st.more.rec_text", "st.more.dc_text", "st.more.sp_text", "st.more.yt_text", "st.more.cl_text",
+    for key in ("st.more.rec_text", "st.more.sp_text", "st.more.yt_text", "st.more.cl_text",
                 "st.more.off_text", "st.more.farm_text"):
         w = page.controls[key][1]
         assert qt_window._folds_of(w), key

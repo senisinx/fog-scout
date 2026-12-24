@@ -645,52 +645,6 @@ def test_a_result_file_with_a_second_hard_link_is_not_written(tmp_path):
         assert plain.read_bytes() == b"{}\r\n"     # truncated; Python's text mode only (no second CRT layer)
 
 
-def test_the_discord_pipe_lets_its_server_identify_but_not_impersonate_and_times_out():
-    """1.33.5 (review S3): anybody may serve \\\\.\\pipe\\discord-ipc-N while Discord is not running – the elevated
-    program connects with SECURITY_IDENTIFICATION, so that server can never act as it; a server that never answers
-    ends the read after TIMEOUT instead of blocking the thread for good."""
-    import ctypes
-    from ctypes import wintypes
-    from fogscout import discordrpc as dc
-    k = ctypes.WinDLL("kernel32", use_last_error=True)
-    a = ctypes.WinDLL("advapi32", use_last_error=True)
-    k.CreateNamedPipeW.restype = wintypes.HANDLE
-    k.CreateNamedPipeW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD,
-                                   wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID]
-    k.ReadFile.argtypes = [wintypes.HANDLE, wintypes.LPVOID, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD),
-                           wintypes.LPVOID]
-    k.CloseHandle.argtypes = [wintypes.HANDLE]
-    k.GetCurrentThread.restype = wintypes.HANDLE
-    a.ImpersonateNamedPipeClient.argtypes = [wintypes.HANDLE]
-    a.OpenThreadToken.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.BOOL, ctypes.POINTER(wintypes.HANDLE)]
-    a.GetTokenInformation.argtypes = [wintypes.HANDLE, ctypes.c_int, wintypes.LPVOID, wintypes.DWORD,
-                                      ctypes.POINTER(wintypes.DWORD)]
-    path = rf"\\.\pipe\fogscout-test-{os.getpid()}"
-    server = k.CreateNamedPipeW(path, 3, 0, 1, 4096, 4096, 0, None)          # duplex, byte mode, blocking
-    assert server not in (None, -1, 2 ** 64 - 1)
-    try:
-        ipc = dc.Ipc(path)
-        try:
-            ipc.send(dc.OP_FRAME, {"hello": 1})
-            buf, got = ctypes.create_string_buffer(64), wintypes.DWORD()
-            assert k.ReadFile(server, buf, 64, ctypes.byref(got), None) and got.value > 8
-            assert a.ImpersonateNamedPipeClient(server)
-            try:
-                tok, level, n = wintypes.HANDLE(), wintypes.DWORD(), wintypes.DWORD()
-                assert a.OpenThreadToken(k.GetCurrentThread(), 0x0008, True, ctypes.byref(tok))   # TOKEN_QUERY
-                assert a.GetTokenInformation(tok, 9, ctypes.byref(level), 4, ctypes.byref(n))   # ImpersonationLevel
-                k.CloseHandle(tok)
-            finally:
-                a.RevertToSelf()
-            assert level.value == 1                                              # SecurityIdentification
-            with pytest.raises(dc.IpcError):                                     # the server never answers
-                ipc.recv()
-        finally:
-            ipc.close()
-    finally:
-        k.CloseHandle(server)
-
-
 def test_the_staged_setup_cannot_be_changed_or_deleted_until_it_is_started(tmp_path):
     """1.34 (review S1): between the last check and ShellExecuteW nobody may write, rename or delete the copy –
     reading (and so starting) it stays possible."""

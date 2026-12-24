@@ -55,7 +55,7 @@ class Switch:
 SWITCH_GROUPS = (
     (N_("Erkennung und Aufnahme"), ("detect", "rec", "notify")),
     (N_("Im Spiel sichtbar"), ("sysinfo", "today", "media", "inputs", "timers", "duel")),
-    (N_("Verbindungen"), ("conn", "discord", "spotify", "youtube")),
+    (N_("Verbindungen"), ("conn", "spotify", "youtube")),
 )
 
 
@@ -388,18 +388,13 @@ def switch_state(app, key: str, on: bool, is_win: bool = True) -> tuple[str, str
     if key == "media":
         err = getattr(getattr(app, "media", None), "error", "")
         return ("warn", _("Mediensteuerung nicht verfügbar")) if err else ("", "")
-    if key == "discord":
-        p = getattr(app, "presence", None)
-        if p is None:
-            return "", ""
-        return ("ok", _("verbunden")) if getattr(p, "connected", False) else ("warn", _("Discord nicht erreichbar"))
     if key in ("spotify", "youtube"):
         level, words = _LINK_STATES.get(getattr(getattr(app, key, None), "state", ""), ("", ""))
         return level, _(words) if words else ""
     return "", ""
 
 
-LINKS = (("obs", "OBS"), ("discord", "Discord"), ("spotify", "Spotify"), ("youtube", "YouTube"), ("claude", "Claude"))
+LINKS = (("obs", "OBS"), ("spotify", "Spotify"), ("youtube", "YouTube"), ("claude", "Claude"))
 
 
 def connections(app, is_win: bool = True) -> list:
@@ -446,8 +441,6 @@ def switches(app, is_win: bool = True) -> list:
     out.append(Switch("inputs", _("Eingaben im Spiel"), bool(o.get("show_inputs", False))))       # 1.39
     out.append(Switch("timers", _("Timer im Spiel"), bool(o.get("show_timers", False))))          # 1.57.127
     out.append(Switch("duel", _("1v1-Anzeigetafel"), bool(o.get("show_duel", False))))
-    if st.get("discord_client_id"):
-        out.append(Switch("discord", _("Discord-Status"), bool(st.get("discord_on", False))))
     if st.get("spotify_client_id"):
         out.append(Switch("spotify", _("Spotify „Als nächstes“"), bool(st.get("spotify_on", False))))
     if st.get("youtube_client_id"):

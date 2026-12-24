@@ -4,7 +4,7 @@ Spotify queue in the music card.
 The Windows media controls (media.py) know only the *current* song – no player exposes its queue there. The queue
 comes from the **Spotify Web API** (``GET /me/player/queue``), which needs an internet connection and a login:
 
-- The user registers an app of their own in Spotify's developer dashboard (like the Discord Application-ID) and
+- The user registers an app of their own in Spotify's developer dashboard and
   enters its **Client-ID**; the redirect URI to register is ``REDIRECT_URI`` (loopback, fixed port).
 - "Mit Spotify verbinden" opens the Spotify login in the browser (OAuth 2 **PKCE**, no client secret). For the
   few minutes of the login the program listens once on ``127.0.0.1:REDIRECT_PORT`` for the browser's redirect

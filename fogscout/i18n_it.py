@@ -1483,8 +1483,6 @@ T = {
         '«Oggi» in gioco',
     'Musik im Spiel':
         'Musica in gioco',
-    'Discord-Status':
-        'Stato Discord',
     'Spotify „Als nächstes“':
         'Spotify «Prossimi brani»',
     'YouTube-Upload':
@@ -1507,8 +1505,6 @@ T = {
         'La scheda «Oggi» in gioco: round, tempo di gioco, Ø uccisioni/fughe, orologio. Posizione in Overlay → Oggi.',
     'Die Musikkarte „Läuft gerade“ im Spiel (Titel, Interpret, Cover aus der Windows-Mediensteuerung). Position und Aussehen unter Overlay → Musik.':
         'La scheda musicale «In riproduzione» in gioco (titolo, artista, copertina dai controlli multimediali di Windows). Posizione e aspetto in Overlay → Musica.',
-    'Rich Presence: Map, Rolle und Rundenzeit in deinem Discord-Status. Application-ID und Einzelheiten unter Einstellungen → Verbindungen → Discord.':
-        'Rich Presence: mappa, ruolo e durata del round nel tuo stato Discord. ID applicazione e dettagli in Impostazioni → Connessioni → Discord.',
     'Die Liste „Als nächstes“ aus Spotify in der Musikkarte. Client-ID und Anmeldung unter Einstellungen → Verbindungen → Spotify.':
         "L'elenco «Prossimi brani» di Spotify sulla scheda musicale. Client ID e accesso in Impostazioni → Connessioni → Spotify.",
     'Neue Clips (F8, Editor) gehen von selbst auf YouTube. Aus: nichts Neues wird eingereiht – was schon in der Warteschlange steht, lädt fertig; Runden lädst du weiter per Rechtsklick hoch. Einstellungen → Verbindungen → YouTube.':
@@ -3630,56 +3626,12 @@ T = {
         'Sessione più lunga',
     'Längste Runde':
         'Round più lungo',
-    'Spielstatus in Discord anzeigen (Rich Presence)':
-        'Mostra lo stato di gioco in Discord (Rich Presence)',
-    'Application-ID':
-        'ID applicazione',
-    'Discord testen':
-        'Prova Discord',
-    'Developer-Portal öffnen':
-        'Apri portale sviluppatori',
-    'Killer in Discord anzeigen':
-        'Mostra il Killer in Discord',
     'Auch Lobby, Suche und Menü anzeigen':
         'Mostra anche lobby, ricerca e menu',
-    'Zeigt im Discord-Status Map, Rolle, Killer und Rundenzeit.\n1. Im Developer-Portal „New Application“ anlegen – ihr Name steht im Status, z. B. „Dead by Daylight“.\n2. Die Application-ID hier eintragen.':
-        "Mostra mappa, ruolo, killer e tempo del round nello stato di Discord.\n1. Crea una «New Application» nel portale sviluppatori – il suo nome appare nello stato, ad es. «Dead by Daylight».\n2. Inserisci qui l'Application ID.",
-    'Verbinde mit Discord …':
-        'Connessione a Discord …',
-    'Discord nicht gefunden – läuft es?':
-        'Discord non trovato – è in esecuzione?',
-    'Killer · {killer}':
-        'Killer · {killer}',
-    'Im Match':
-        'In partita',
-    'Sucht ein Match':
-        'Cerca una partita',
     'In der Lobby':
         'Nella lobby',
-    'Bereit machen':
-        'In preparazione',
-    'Im Menü':
-        'Nel menu',
-    'Discord: aus':
-        'Discord: disattivato',
-    'Discord: Fehler – {error}':
-        'Discord: errore – {error}',
-    'Application-ID fehlt – im Developer-Portal anlegen und hier eintragen.':
-        'ID applicazione mancante – creane uno nel portale sviluppatori e inseriscilo qui.',
-    'Ungültige Application-ID ({error})':
-        'ID applicazione non valido ({error})',
-    'Discord: verbunden':
-        'Discord: connesso',
-    'Als Killer steht dein Killer im Status („Killer · The Nurse“); aus = nur „Killer“.':
-        "Da Killer nello stato c'è il tuo Killer («Killer · The Nurse»); off = solo «Killer».",
     'Aus = der Status erscheint nur während einer Runde; sonst auch „Sucht ein Match“, „In der Lobby“ und „Im Menü“, solange DBD läuft.':
         'Off = lo stato compare solo durante un round; altrimenti anche «Cerca una partita», «Nella lobby» e «Nel menu» mentre DBD è in esecuzione.',
-    'Dein Discord-Status zeigt Map, Rolle, Killer und die Rundenzeit (in der Lobby: Suche/Lobby). Braucht eine Application-ID aus dem Discord-Developer-Portal; das Programm spricht nur mit dem Discord-Client auf diesem PC.':
-        'Il tuo stato Discord mostra mappa, ruolo, Killer e durata del round (nella lobby: ricerca/lobby). Richiede un ID applicazione dal portale sviluppatori di Discord; il programma parla solo con il client Discord su questo PC.',
-    'Verbindet sich einmal mit dem laufenden Discord und zeigt, ob die Application-ID angenommen wird.':
-        "Si connette una volta al Discord in esecuzione e mostra se l'ID applicazione viene accettato.",
-    'Öffnet discord.com/developers im Browser: „New Application“ anlegen (Name z. B. „Dead by Daylight“), die Application-ID kopieren und links eintragen.':
-        'Apre discord.com/developers nel browser: crea una «New Application» (nome ad es. «Dead by Daylight»), copia il suo Application ID e inseriscilo a sinistra.',
     'Ø pro Runde':
         'Ø per round',
     'BP/h im Match':
@@ -5324,8 +5276,6 @@ T = {
         'HWiNFO mancante',
     'Mediensteuerung nicht verfügbar':
         'Controllo multimediale non disponibile',
-    'Discord nicht erreichbar':
-        'Discord non raggiungibile',
     'Anmeldung nötig':
         'Accesso necessario',
     'keine Client-ID':
@@ -6997,12 +6947,6 @@ T = {
         'Inserisci qui porta e password di OBS (la porta di solito è 4455).',
     'OBS laufen lassen und die Verbindung testen.':
         'Lascia OBS in esecuzione e prova la connessione.',
-    'Im Developer-Portal „New Application“ anlegen. Der Name steht später in deinem Status, z. B. „Dead by Daylight“.':
-        'Nel portale sviluppatori crea una «New Application». Il nome comparirà nel tuo stato, ad es. «Dead by Daylight».',
-    'Die „Application ID“ der neuen Anwendung kopieren und hier einfügen.':
-        "Copia l'«Application ID» della nuova applicazione e incollalo qui.",
-    'Einschalten und testen – Discord muss dafür laufen.':
-        'Attiva e prova: Discord deve essere in esecuzione.',
     'Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei „Redirect URIs“ genau die Adresse unten eintragen.':
         "Nella dashboard sviluppatori scegli «Create app»: nome libero, «Web API» come API e in «Redirect URIs» esattamente l'indirizzo qui sotto.",
     'Die „Client ID“ der App kopieren und hier einfügen.':

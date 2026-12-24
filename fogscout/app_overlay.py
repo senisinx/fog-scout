@@ -683,11 +683,11 @@ class OverlayTab:
         self._tick_overlay(reschedule=False)
 
     @staticmethod
-    def _realm_name(m, english: bool = False) -> str:
+    def _realm_name(m) -> str:
         """The realm as the styled map card shows it in its header – 1.50: in the language of the user interface like
-        the map name (``english``: for Discord, which other people read)."""
+        the map name."""
         names = getattr(m, "realm_names", None) or {}
-        if not english and hasattr(m, "realm_title"):
+        if hasattr(m, "realm_title"):
             return m.realm_title
         return names.get("en") or next(iter(names.values()), "") or getattr(m, "realm", "") or ""
 

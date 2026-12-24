@@ -43,7 +43,6 @@ from .app_place import MAX_HEIGHT, OverlayPlacement
 from .app_recordings import RecordingsTab
 from .app_scenes import ScenesTab
 from .app_export import ExportDialog
-from .app_discord import DiscordPresence
 from .app_spotify import SpotifyUpNext
 from .app_youtube import YouTubeUpload
 from .app_palette import PaletteMixin
@@ -88,7 +87,7 @@ def _event_name(ev) -> str:
 log = logging.getLogger("fogscout")
 
 
-class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, DiscordPresence, SpotifyUpNext, YouTubeUpload, LobbyInfo,
+class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUpNext, YouTubeUpload, LobbyInfo,
           Hotkeys, SettingsTab, PaletteMixin, CalcTab,
           SysInfo, InputsCard, LoadoutsCard, ChartsCard, TimersCard, OverlayPlacement, LayoutMemory, OverlayTab, QtShell):
     def __init__(self, root_dir: str, simulate: str | None = None, start_in_tray: bool = False, progress=None,
@@ -1283,8 +1282,6 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, DiscordPr
             self._qt_event(ev[1], ev[2])
         elif isinstance(ev, tuple) and ev[0] == "obs":
             self._rec_event(ev[1], ev[2])
-        elif isinstance(ev, tuple) and ev[0] == "discord":          # 1.7: status of the Rich Presence
-            self._discord_status(ev[1], ev[2])
         elif isinstance(ev, tuple) and ev[0] == "spotify":          # 1.8: status / token of "Als nächstes"
             self._spotify_event(ev[1], ev[2])
         elif isinstance(ev, tuple) and ev[0] == "youtube":          # 1.10: upload status / queue / done
@@ -1525,7 +1522,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, DiscordPr
                   ("verbindung", ("_conn_tick",)), ("offizielle Daten", ("_official_tick", "_joined_ahead_tick")),
                   ("show", ("_show_tick",)),
                   ("hotkeys", ("_hotkeys_tick",)), ("tray", ("_tray_tick", "_rec_tick", "_scene_tick", "_hasher_tick")),
-                  ("discord", ("_discord_tick",)), ("youtube", ("_youtube_tick",)),
+                  ("youtube", ("_youtube_tick",)),
                   ("eigene Last", ("_selfload_tick",)), ("claude", ("_claude_cost_tick",)), ("Qt", ("_qt_refresh",)))
 
     def _tick_overlay(self, reschedule=True):
@@ -2237,7 +2234,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, DiscordPr
                      self._hist_quit,                            # 1.38.24: an open round is noted as lost
                      self._stage_close, self._qt_close, self.settings.save, self.tray.stop, self.conn.stop, self.sysmon.stop,
                      self._inputs_quit,
-                     self.media.stop, self.recorder.quit, self.presence.quit, self.spotify.quit, self.youtube.quit,
+                     self.media.stop, self.recorder.quit, self.spotify.quit, self.youtube.quit,
                      lambda: getattr(self, "asker", None) is not None and self.asker.stop(),
                      self.worker.stop,
                      self.hotkeys.stop,

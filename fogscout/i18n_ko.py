@@ -1483,8 +1483,6 @@ T = {
         '게임 내 ‘오늘’',
     'Musik im Spiel':
         '게임 내 음악',
-    'Discord-Status':
-        'Discord 상태',
     'Spotify „Als nächstes“':
         'Spotify ‘다음 곡’',
     'YouTube-Upload':
@@ -1507,8 +1505,6 @@ T = {
         '게임 내 ‘오늘’ 카드: 라운드, 플레이 시간, 평균 처치/탈출, 시계. 위치는 오버레이 → 오늘에 있습니다.',
     'Die Musikkarte „Läuft gerade“ im Spiel (Titel, Interpret, Cover aus der Windows-Mediensteuerung). Position und Aussehen unter Overlay → Musik.':
         '게임 내 ‘지금 재생 중’ 음악 카드(Windows 미디어 컨트롤의 제목, 아티스트, 커버). 위치와 모양은 오버레이 → 음악에 있습니다.',
-    'Rich Presence: Map, Rolle und Rundenzeit in deinem Discord-Status. Application-ID und Einzelheiten unter Einstellungen → Verbindungen → Discord.':
-        'Rich Presence: Discord 상태에 맵, 역할, 라운드 시간을 표시합니다. 애플리케이션 ID와 세부 설정은 설정 → 연결 → Discord에 있습니다.',
     'Die Liste „Als nächstes“ aus Spotify in der Musikkarte. Client-ID und Anmeldung unter Einstellungen → Verbindungen → Spotify.':
         '음악 카드에 Spotify의 ‘다음 곡’ 목록을 표시합니다. 클라이언트 ID와 로그인은 설정 → 연결 → Spotify에 있습니다.',
     'Neue Clips (F8, Editor) gehen von selbst auf YouTube. Aus: nichts Neues wird eingereiht – was schon in der Warteschlange steht, lädt fertig; Runden lädst du weiter per Rechtsklick hoch. Einstellungen → Verbindungen → YouTube.':
@@ -3630,56 +3626,12 @@ T = {
         '최장 세션',
     'Längste Runde':
         '최장 라운드',
-    'Spielstatus in Discord anzeigen (Rich Presence)':
-        'Discord에 게임 상태 표시(Rich Presence)',
-    'Application-ID':
-        '애플리케이션 ID',
-    'Discord testen':
-        'Discord 테스트',
-    'Developer-Portal öffnen':
-        '개발자 포털 열기',
-    'Killer in Discord anzeigen':
-        'Discord에 살인마 표시',
     'Auch Lobby, Suche und Menü anzeigen':
         '로비, 검색, 메뉴도 표시',
-    'Zeigt im Discord-Status Map, Rolle, Killer und Rundenzeit.\n1. Im Developer-Portal „New Application“ anlegen – ihr Name steht im Status, z. B. „Dead by Daylight“.\n2. Die Application-ID hier eintragen.':
-        'Discord 상태에 맵, 역할, 킬러, 라운드 시간을 표시합니다.\n1. 개발자 포털에서 ‘New Application’을 만듭니다. 그 이름이 상태에 표시됩니다(예: ‘Dead by Daylight’).\n2. Application ID를 여기에 입력합니다.',
-    'Verbinde mit Discord …':
-        'Discord에 연결하는 중 …',
-    'Discord nicht gefunden – läuft es?':
-        'Discord를 찾을 수 없습니다 – 실행 중인가요?',
-    'Killer · {killer}':
-        '살인마 · {killer}',
-    'Im Match':
-        '매치 중',
-    'Sucht ein Match':
-        '매치 검색 중',
     'In der Lobby':
         '로비에 있음',
-    'Bereit machen':
-        '준비 중',
-    'Im Menü':
-        '메뉴에 있음',
-    'Discord: aus':
-        'Discord: 꺼짐',
-    'Discord: Fehler – {error}':
-        'Discord: 오류 – {error}',
-    'Application-ID fehlt – im Developer-Portal anlegen und hier eintragen.':
-        '애플리케이션 ID 없음 – 개발자 포털에서 만들어 여기에 입력하세요.',
-    'Ungültige Application-ID ({error})':
-        '잘못된 애플리케이션 ID({error})',
-    'Discord: verbunden':
-        'Discord: 연결됨',
-    'Als Killer steht dein Killer im Status („Killer · The Nurse“); aus = nur „Killer“.':
-        '살인마일 때 상태에 내 살인마가 표시됩니다(‘살인마 · The Nurse’). 끄기 = ‘살인마’만.',
     'Aus = der Status erscheint nur während einer Runde; sonst auch „Sucht ein Match“, „In der Lobby“ und „Im Menü“, solange DBD läuft.':
         '끄기 = 상태가 라운드 중에만 표시됩니다. 켜기 = DBD 실행 중 ‘매치 검색 중’, ‘로비에 있음’, ‘메뉴에 있음’도 표시됩니다.',
-    'Dein Discord-Status zeigt Map, Rolle, Killer und die Rundenzeit (in der Lobby: Suche/Lobby). Braucht eine Application-ID aus dem Discord-Developer-Portal; das Programm spricht nur mit dem Discord-Client auf diesem PC.':
-        'Discord 상태에 맵, 역할, 살인마, 라운드 시간(로비에서는 검색/로비)을 표시합니다. Discord 개발자 포털의 애플리케이션 ID가 필요합니다. 프로그램은 이 PC의 Discord 클라이언트와만 통신합니다.',
-    'Verbindet sich einmal mit dem laufenden Discord und zeigt, ob die Application-ID angenommen wird.':
-        '실행 중인 Discord에 한 번 연결해 애플리케이션 ID가 받아들여지는지 보여 줍니다.',
-    'Öffnet discord.com/developers im Browser: „New Application“ anlegen (Name z. B. „Dead by Daylight“), die Application-ID kopieren und links eintragen.':
-        '브라우저에서 discord.com/developers를 엽니다: ‘New Application’을 만들고(이름 예: ‘Dead by Daylight’), 애플리케이션 ID를 복사해 왼쪽에 입력하세요.',
     'Ø pro Runde':
         '라운드당 평균',
     'BP/h im Match':
@@ -5324,8 +5276,6 @@ T = {
         'HWiNFO 없음',
     'Mediensteuerung nicht verfügbar':
         '미디어 컨트롤을 사용할 수 없음',
-    'Discord nicht erreichbar':
-        'Discord에 연결할 수 없음',
     'Anmeldung nötig':
         '로그인 필요',
     'keine Client-ID':
@@ -6997,12 +6947,6 @@ T = {
         'OBS의 포트와 비밀번호를 여기에 입력합니다(포트는 보통 4455).',
     'OBS laufen lassen und die Verbindung testen.':
         'OBS를 실행해 둔 채로 연결을 테스트합니다.',
-    'Im Developer-Portal „New Application“ anlegen. Der Name steht später in deinem Status, z. B. „Dead by Daylight“.':
-        '개발자 포털에서 “New Application”을 만듭니다. 이름은 나중에 상태에 표시됩니다(예: “Dead by Daylight”).',
-    'Die „Application ID“ der neuen Anwendung kopieren und hier einfügen.':
-        '새 애플리케이션의 “Application ID”를 복사해 여기에 붙여 넣습니다.',
-    'Einschalten und testen – Discord muss dafür laufen.':
-        '켜고 테스트합니다. Discord가 실행 중이어야 합니다.',
     'Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei „Redirect URIs“ genau die Adresse unten eintragen.':
         '개발자 대시보드에서 “Create app”을 선택합니다. 이름은 자유, API는 “Web API”, “Redirect URIs”에는 아래 주소를 정확히 입력합니다.',
     'Die „Client ID“ der App kopieren und hier einfügen.':

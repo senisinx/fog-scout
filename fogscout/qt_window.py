@@ -373,7 +373,6 @@ SPECS = {
                 # 1.57.90: "Einrichten" at the end of each line leads to that connection's box below
                 ("card", "st.links", (
                     ("row", (("hint", "st.link.obs"), ("stretch",), ("button", "st.link.obs.go"))),
-                    ("row", (("hint", "st.link.discord"), ("stretch",), ("button", "st.link.discord.go"))),
                     ("row", (("hint", "st.link.spotify"), ("stretch",), ("button", "st.link.spotify.go"))),
                     ("row", (("hint", "st.link.youtube"), ("stretch",), ("button", "st.link.youtube.go"))),
                     ("row", (("hint", "st.link.claude"), ("stretch",), ("button", "st.link.claude.go"))))),
@@ -382,12 +381,6 @@ SPECS = {
                                                   ("label", "st.more.rec_pw.label"), ("entry", "st.more.rec_pw"),
                                                   ("button", "st.more.rec_test"), ("stretch",))),
                                          ("hint", "st.more.obs_status"))),
-                ("card", "st.more.discord", (("check", "st.more.dc_on"),                             # 1.7: Rich Presence
-                                             ("row", (("label", "st.more.dc_id.label"), ("entry", "st.more.dc_id"),
-                                                      ("button", "st.more.dc_test"), ("button", "st.more.dc_portal"),
-                                                      ("stretch",))),
-                                             ("indent", (("check", "st.more.dc_killer"), ("check", "st.more.dc_lobby"))),
-                                             ("hint", "st.more.dc_status"), ("fold", N_("Erklärung"), (("hint", "st.more.dc_text"),)))),
                 ("card", "st.more.spotify", (("check", "st.more.sp_on"),                             # 1.8: "Als nächstes"
                                              ("row", (("label", "st.more.sp_id.label"), ("entry", "st.more.sp_id"),
                                                       ("button", "st.more.sp_dash"), ("stretch",))),
