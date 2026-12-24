@@ -733,6 +733,7 @@ EN = {
         "Download",
     "Installieren und neu starten":
         "Install and restart",
+    "Windows fragt nach Administratorrechten …": "Windows is asking for administrator rights …",
     "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
         "Fog Scout closes in a moment. The setup then shows the progress and starts Fog Scout again.",
     "Installiert wird, sobald DBD, Aufnahmen und Editoren geschlossen sind.":

@@ -987,6 +987,7 @@ T = {
         "下载",
     "Installieren und neu starten":
         "安装并重新启动",
+    "Windows fragt nach Administratorrechten …": "Windows 正在请求管理员权限……",
     "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
         "Fog Scout 即将关闭。随后安装程序会显示进度并重新启动 Fog Scout。",
     "Installiert wird, sobald DBD, Aufnahmen und Editoren geschlossen sind.":

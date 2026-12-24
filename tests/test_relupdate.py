@@ -191,6 +191,7 @@ class _App:
             "_quit_phase1": lambda s, then: True, "quit": lambda s: fake.quits.append(True),
             "_log": lambda s, msg, kind="": fake.logs.append((kind, msg))})()
         obj.data_dir, obj.upd_status = self.data_dir, self.upd_status
+        obj.root, self.obj = getattr(self, "root", None), obj
         obj._release_install(path, sha)
 
 
@@ -226,6 +227,59 @@ def test_a_changed_setup_or_a_failed_start_keeps_the_program_running(update_fold
     setup.write_bytes(b"changed")
     app.run(str(setup), SUM)
     assert app.quits == [] and "verändert" in app.status[-1]
+
+
+class _Asking:
+    """restart.SetupStart while Windows asks for administrator rights."""
+
+    def __init__(self, *states):
+        self.states, self.closed = list(states), False
+
+    def poll(self):
+        return self.states.pop(0)
+
+    def close(self):
+        self.closed = True
+
+
+@pytest.mark.parametrize("answer", ["ready", "gone"])
+def test_the_program_quits_only_once_the_setup_has_its_rights(update_folder, monkeypatch, answer):
+    """1.57.201 (update test in the VM): the setup asks for administrator rights itself, after its start – with "No"
+    Fog Scout was gone, and the checked file was no longer held while Windows asked."""
+    import contextlib
+    from fogscout import app_settings
+    folder, setup = update_folder
+    monkeypatch.setattr(app_settings, "IS_WIN", True)
+    start, seen, held = _Asking("wait", "wait", answer), [], []
+
+    @contextlib.contextmanager
+    def hold(path, sha):
+        held.append(True)
+        yield path
+        held.clear()
+    monkeypatch.setattr(restart, "held_setup", hold)
+    monkeypatch.setattr(restart, "_shell_open", lambda path, args: start)
+    app, waits = _App(str(folder.parent.parent)), []
+    app.root = type("R", (), {"after": lambda _s, ms, fn, *a: waits.append((fn, a))})()
+    app.run(str(setup), SUM)
+    while waits:
+        assert held and app.quits == [] and not start.closed      # still open, the file still held
+        seen.append(app.status[-1])
+        fn, a = waits.pop()
+        fn(*a)
+    assert len(seen) == 2 and "Administratorrechten" in seen[0] and start.closed and not held
+    if answer == "ready":
+        assert app.quits == [True]
+    else:
+        assert app.quits == [] and str(setup) in app.status[-1] and app.logs[-1][0] == "Fehler"
+        assert app.obj._upd_start is None and app.obj._release_busy is False       # can be tried again
+
+
+def test_the_setup_and_the_program_use_the_same_event():
+    iss = open(os.path.join(os.path.dirname(__file__), "..", "installer", "fogscout.iss"), encoding="utf-8-sig").read()
+    assert f"SetupEvent = '{restart.SETUP_EVENT}'" in iss
+    body = iss[iss.index("function InitializeSetup"):]
+    assert body.index("TellProgram") < body.index("WaitForProgram")       # told before it waits for the program's end
 
 
 def test_the_setup_is_staged_into_the_admin_folder_and_checked_there(update_folder, tmp_path):

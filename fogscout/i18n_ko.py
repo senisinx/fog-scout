@@ -987,6 +987,7 @@ T = {
         "다운로드",
     "Installieren und neu starten":
         "설치 및 다시 시작",
+    "Windows fragt nach Administratorrechten …": "Windows가 관리자 권한을 묻고 있습니다…",
     "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
         "Fog Scout가 곧 종료됩니다. 이후 설치 프로그램이 진행 상황을 표시하고 Fog Scout를 다시 시작합니다.",
     "Installiert wird, sobald DBD, Aufnahmen und Editoren geschlossen sind.":
