@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Small windows cut nothing off any more 1.57.200** – The calculator, timers, settings and recordings now fit any window and any text size instead of being cut off on the right.
 - **Updates stop before changing anything 1.57.199** – If another program is using a file of Fog Scout, the setup now notices before copying and leaves the installed version untouched, instead of leaving a mix of old and new files.
 - **Check mark and lock on the server tiles 1.57.198** – On the Server page a check mark shows where DBD is looking and a lock what is blocked, and the text above is shorter.
 - **Server regions as tiles 1.57.197** – On the Server page every region is a tile with its ping; allowed ones are green, blocked ones grey, selected ones outlined, a click on the continent selects all of its regions.

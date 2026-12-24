@@ -50,6 +50,21 @@ def test_every_page_tab_and_setup_step_gives_a_picture(app_root):
     assert all(not n.startswith(("overview", "stats", "maps")) for n in names)        # only the pages asked for
 
 
+def test_no_page_is_wider_than_a_small_window(app_root):
+    """1.57.200 (walk through every page in the VM, 1024 px): the calculator was 130 px wider than its page, in
+    smaller windows the timers, the settings and the recordings too – the right edge was cut off. 560 px is the
+    smallest window."""
+    from fogscout.app import App
+    tool = _tool()
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    try:
+        assert app.qt.minimumWidth() <= 560
+        assert tool.too_wide(app, 1024, ["calc", "settings", "recordings", "timers"]) == []
+        assert tool.too_wide(app, 560) == []
+    finally:
+        app.quit()
+
+
 def test_names_of_tabs_in_other_scripts_stay_apart():
     """1.55.7 (audit): `_name` dropped every non-Latin letter – the Russian/Chinese/Japanese/Korean tabs of one page
     all became "settings.png" and overwrote each other. Letters of any script stay; a repeat gets a number."""

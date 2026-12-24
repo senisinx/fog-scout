@@ -4268,6 +4268,10 @@ def test_with_hiding_off_the_round_still_ends_and_the_map_stays(app_root):
     try:
         app.settings.set("hide_after_match", False)
         app._dispatch(Event("detected", dict(found)))
+        # 1.57.200: the state at the foot names the map as the pages do (it was always the English name)
+        app.catalog.maps[mid].shown_label = lambda variant=1, **k: "Kartenname"
+        assert "Kartenname" in app._user_state().text
+        del app.catalog.maps[mid].shown_label
         gen = app._watch_gen
         app._hist["t"] -= 600
         app._dispatch(Event("match_end", {"reason": "x", "gen": gen, "t": time.time()}))

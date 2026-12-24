@@ -1355,9 +1355,51 @@ def test_narrow_window_wraps_instead_of_cutting_off(qapp, keep):
         win.apply_theme(True, 1.5)
         assert win.nav.maximumWidth() == round(qt_window.NAV_W * 1.5) == qt_window.nav_w()
         assert win.status_btn.maximumWidth() == round(qt_window.NAV_W * 1.5)
+        assert win.minimumWidth() == min(840, max(560, win.screen().availableGeometry().width()))   # 1.57.200
     finally:
         win.apply_theme(True, 1.0)
     assert win.nav.maximumWidth() == qt_window.NAV_W
+
+
+def test_the_settings_list_goes_above_the_tab_when_both_do_not_fit(qapp, keep):
+    """1.57.200: in a small window (or with large text) the list of tabs beside the open tab was wider than the page;
+    then it stands above it, wrapping, every name readable – and beside it again once there is room. A tab lower
+    than the list starts at the top, not in its middle."""
+    from fogscout import qt_pages, qt_window
+    win = keep(qt_window.MainWindow(lambda a, arg=None: None))
+    win.resize(1200, 800)
+    win.show()
+    win.show_page("settings")
+    page = win.forms["settings"]
+    box = page.findChild(qt_pages.ListBeside)
+    names = page.tab_list
+
+    def rows():
+        for _ in range(6):
+            qapp.processEvents()
+        return {names.visualItemRect(names.item(i)).top() for i in range(names.count())}
+    assert len(rows()) == names.count() and box.beside()
+    box._tabs.setCurrentIndex(box._tabs.count() - 1)                       # "Über": lower than the list
+    rows()
+    assert box._tabs.y() == 0
+    win.resize(560, 800)
+    tops = rows()
+    assert not box.beside() and len(tops) < names.count()
+    rects = [names.visualItemRect(names.item(i)) for i in range(names.count())]
+    assert all(names.viewport().rect().contains(r) for r in rects)         # nothing of the list is cut off
+    assert box._tabs.y() >= names.height()
+    win.resize(1200, 800)
+    assert len(rows()) == names.count() and box.beside()
+
+
+def test_a_checked_button_keeps_the_weight_of_its_text():
+    """1.57.200: Qt keeps the width of the plain text – bolder when checked, "Üblicher Platz" lost its first and
+    last letter."""
+    import re
+    from fogscout import qt_theme
+    qss = qt_theme.stylesheet(True) if hasattr(qt_theme, "stylesheet") else qt_theme.qss(True)
+    rules = re.findall(r'QPushButton\[class="(?:seg|toggle)"\]:checked[^{]*\{([^}]*)\}', qss)
+    assert rules and not any("font" in r for r in rules)
 
 
 ZOOM_NODE = {"kind": "box", "key": ".c", "side": "top", "row": False, "children": [

@@ -308,6 +308,7 @@ class RecordingsTab:
         cb.bind("<<ComboboxSelected>>", lambda e: self._sort_changed("rec_sort", self.rec_sort_var))
 
         row = ui.Frame(f)
+        row._dbdms_wrap = True                   # 1.57.200: the group in it kept it from wrapping in a small window
         row.pack(fill="x", pady=(0, 6))          # above the table, like the server tab: seen without scrolling
         # 1.11.14 (user picked "nur bei Auswahl"): the buttons for a marked recording only show once one is marked –
         # six greyed-out buttons were noise; until then a line says what marking one offers
@@ -464,6 +465,7 @@ class RecordingsTab:
         cb.bind("<<ComboboxSelected>>", lambda e: self._sort_changed("clips_sort", self.clip_sort_var))
 
         row = ui.Frame(f)
+        row._dbdms_wrap = True
         row.pack(fill="x", pady=(0, 6))
         self.clip_sel_hint = ui.Label(row, text=_("Clip markieren: abspielen, im Editor öffnen, löschen – oder "
                                                   "Rechtsklick."), style="Dim.TLabel")          # 1.11.14

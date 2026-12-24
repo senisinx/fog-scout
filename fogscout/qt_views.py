@@ -1551,7 +1551,7 @@ class DashboardView(QWidget):
         cl.setSpacing(8)
         head = QHBoxLayout()
         head.setContentsMargins(0, 0, 0, 0)
-        head.addWidget(_label(title.upper(), "h2"), 1)
+        head.addWidget(_label(title.upper(), "h2", wrap=True), 1)     # 1.57.200: a long title held the page wide
         if part and self._post:
             b = QPushButton(_("Details"))
             b.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
