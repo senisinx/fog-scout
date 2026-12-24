@@ -1253,6 +1253,7 @@ class ClipBase(QWidget):
         self._chunk_next = None             # … the next one made (index, wav) until its moment comes
         self._chunk_round = 0               # … and which playback they belong to (a stop makes late ones stale)
         self._sound_t0 = 0.0                # perf_counter time the first piece started
+        self._sound_due = None              # 1.57.203: the player whose first picture starts the sound
         self._chunk_timer = QTimer(self)    # starts the next piece at its moment (GUI thread)
         self._chunk_timer.setSingleShot(True)
         self._chunk_timer.setTimerType(Qt.PreciseTimer)
@@ -1974,6 +1975,7 @@ class ClipBase(QWidget):
             self.preview.set_now(self._seg_source(t), getattr(part, "src", 0))
             self._show_pos()
             self._paint(img)
+            self._sound_start()
 
     def _paint(self, img):
         self.preview.set_frame(_qimage(img))
@@ -2077,6 +2079,7 @@ class ClipBase(QWidget):
     def _chunks_stop(self):
         """1.55.8: no further piece – the stretch ended or playback stopped; a piece made meanwhile is dropped."""
         self._chunk_round += 1
+        self._sound_due = None
         self._chunk_timer.stop()
         self._chunks = []
         nxt, self._chunk_next = self._chunk_next, None
@@ -2144,10 +2147,19 @@ class ClipBase(QWidget):
                 self._drop_wav(wav)
             return
         self._wav = wav
-        if wav:
-            self._play_wav(wav)
-        self._sound_t0 = time.perf_counter()                    # 1.55.8: the clock of the further pieces
         self._run_player(self._seg)
+        self._sound_due = self.player                           # with its first picture (_sound_start)
+
+    def _sound_start(self):
+        """1.57.203: the first piece starts with the player's first picture – until then it started before ffmpeg
+        did, and the sound ran ahead of the picture by that start (measured: 3440x1440 324 ms, 1080p 172 ms)."""
+        pl = self._sound_due
+        if pl is None or pl is not self.player or not getattr(pl, "pictured", False):
+            return                                              # a picture of the player before it, still queued
+        self._sound_due = None
+        if self._wav:
+            self._play_wav(self._wav)
+        self._sound_t0 = time.perf_counter()                    # 1.55.8: the clock of the further pieces
         self._fetch_chunk(1)
 
     def _run_player(self, seg):
@@ -2156,8 +2168,12 @@ class ClipBase(QWidget):
         part = seg_part(seg)
         vf = self._play_vf(part, start)
         mine = []                    # CR-005: the end names this player, not whichever self.player is then
-        pl = clipedit.FramePlayer(self._src_path(part), start, self._src_info(part),
-                                  lambda t, img: b.played.emit(t, img),
+
+        def picture(t, img):
+            if mine:
+                mine[0].pictured = True
+            b.played.emit(t, img)
+        pl = clipedit.FramePlayer(self._src_path(part), start, self._src_info(part), picture,
                                   lambda: b.ended.emit(mine[0] if mine else None), end=end, ffmpeg=self.ffmpeg,
                                   speed=speed, vf=vf, reverse=bool(part is not None and part.reverse),
                                   size=self._play_size())
@@ -2541,6 +2557,23 @@ class ClipWindow(ClipBase):
         self.goto(self.timeline.start if self.start_at is None else self.start_at)
         if self.autoplay and not self.playing:
             self.toggle_play()
+
+    def mix(self):
+        """1.57.203: the player above the tiles has no mix controls – the recording's own full sound (track 1), as
+        with QtMultimedia; the mix is for exports, a source switched off there went silent here."""
+        return None if self.player_only else super().mix()
+
+    def _loaded(self, what):
+        """1.57.203: a player is ready with its first picture – the loading screen lay over the running video until
+        the whole strip was read (seconds for a long recording)."""
+        if self.player_only and what == "frame":
+            self._load_state["strip"] = True
+        super()._loaded(what)
+
+    def _show_played(self, t, img):
+        super()._show_played(t, img)
+        if self.player_only and self.loading is not None and not self.loading.finished:
+            self._loaded("frame")
 
     def show_at(self, t: float, play: bool = True):
         """1.57.176: the round report names a moment of the recording that is open here already."""
