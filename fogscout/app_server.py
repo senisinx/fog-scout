@@ -40,11 +40,11 @@ class ServerTab:
         self.srv_cards.pack(fill="x", pady=(6, 0))
         saved = self.settings.get("regions_selected")
         self.srv_sel = set(saved) if saved else {c for c, _, _ in regions.REGIONS}
-        ui.Label(f, text=_("DBD sucht Matches nur in den ausgewählten Regionen (über die Windows-hosts-Datei, "
-                           "das Spiel wird nicht verändert). Nach „Auswahl anwenden“ DBD neu starten."),
+        ui.Label(f, text=_("Grün: Hier sucht DBD gerade. Umrandet: deine Auswahl. Sie gilt, sobald du sie "
+                           "anwendest und DBD neu startest."),
                  style="Dim.TLabel", wraplength=430).pack(anchor="w", pady=(6, 0))
-        ui.Label(f_outer, text=_("Mit VPN unzuverlässig. Region-Tools sind von BHVR weder erlaubt noch verboten – "
-                                  "auf eigene Verantwortung."), style="Dim.TLabel", wraplength=440).pack(
+        ui.Label(f_outer, text=_("Mit einem VPN kannst du trotzdem woanders landen. BHVR hat solche Programme weder "
+                                  "erlaubt noch verboten – du entscheidest selbst."), style="Dim.TLabel", wraplength=440).pack(
             anchor="w", pady=(6, 0))
         self._srv_render()
         return outer
@@ -78,17 +78,16 @@ class ServerTab:
         n = len(free ^ (set(self.srv_sel) & set(codes)))
         if not n:
             return ""
-        return (_("Nicht angewendet – 1 Änderung. „Auswahl anwenden“ übernimmt sie, danach DBD neu starten.")
-                if n == 1 else _("Nicht angewendet – {n} Änderungen. „Auswahl anwenden“ übernimmt sie, danach DBD "
-                                 "neu starten.", n=n))
+        return (_("1 Änderung wartet noch: anwenden und DBD neu starten.") if n == 1
+                else _("{n} Änderungen warten noch: anwenden und DBD neu starten.", n=n))
 
-    def _srv_word(self, state, picked) -> tuple:
-        """What a region's tile says and its level: what the hosts file holds, or what "Auswahl anwenden" will change."""
+    def _srv_word(self, state, picked) -> str:
+        """A region's tooltip: what the hosts file holds, or what "Auswahl anwenden" will change."""
         if not state:
-            return "–", "off"
+            return "–"
         if picked != (state == "frei"):
-            return (_("wird erlaubt") if picked else _("wird gesperrt")), "warn"
-        return (_("erlaubt"), "ok") if state == "frei" else (_(state), "off")
+            return _("wird erlaubt") if picked else _("wird gesperrt")
+        return _("erlaubt") if state == "frei" else _(state)
 
     def _srv_render(self):
         """The tiles of the regions: per continent how many are picked, per region picked, ping, hosts state;
@@ -108,10 +107,10 @@ class ServerTab:
             order = sorted(codes, key=lambda c: (ms_all[c] is None, ms_all[c] or 0)) if self.srv_ping else codes
             rows = []
             for c in order:
-                word, level = self._srv_word(states.get(c), c in self.srv_sel)
                 rows.append({"id": f"r:{c}", "name": _(regions.NAMES[c]), "check": c in self.srv_sel,
                              "ms": ms_all[c], "busy": bool(self._srv_busy), "best": c == best,
-                             "state": word, "level": level, "active": states.get(c) == "frei"})
+                             "state": self._srv_word(states.get(c), c in self.srv_sel),
+                             "active": states.get(c) == "frei"})
             data.append({"id": f"g:{g}", "title": _(g), "check": check, "rows": rows})
         self.srv_cards.data = data
 
@@ -137,7 +136,7 @@ class ServerTab:
         if st["own"] and not self.settings.get("regions_selected"):
             self.srv_sel = set(free)                          # show what is actually active
         if st["own"]:
-            text = _("Aktiv: nur {regions} erlaubt.", regions=", ".join(_(regions.NAMES[c]) for c in free) or _("(keine)"))
+            text = _("DBD sucht zurzeit nur hier: {regions}.", regions=", ".join(_(regions.NAMES[c]) for c in free) or _("(keine)"))
         elif any(v != "frei" for v in rs.values()):
             text = _("Keine eigene Auswahl aktiv, aber andere Einträge sperren Regionen.")
         else:

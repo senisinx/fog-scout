@@ -611,8 +611,8 @@ T = {
         'Copia diagnostica',
     'Serverregionen':
         'Regioni server',
-    'DBD sucht Matches nur in den ausgewählten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht verändert). Nach „Auswahl anwenden“ DBD neu starten.':
-        'DBD cerca partite solo nelle regioni selezionate (tramite il file hosts di Windows, il gioco non viene modificato). Riavvia DBD dopo «Applica selezione».',
+    'Grün: Hier sucht DBD gerade. Umrandet: deine Auswahl. Sie gilt, sobald du sie anwendest und DBD neu startest.':
+        'Verde: DBD sta cercando qui. Bordata: la tua scelta. Vale appena la applichi e riavvii DBD.',
     'Region':
         'Regione',
     'Ping messen':
@@ -621,8 +621,8 @@ T = {
         'Applica selezione',
     'Alles freigeben':
         'Consenti tutte',
-    'Mit VPN unzuverlässig. Region-Tools sind von BHVR weder erlaubt noch verboten – auf eigene Verantwortung.':
-        'Inaffidabile con una VPN. Gli strumenti di regione non sono né consentiti né vietati da BHVR – a tuo rischio.',
+    'Mit einem VPN kannst du trotzdem woanders landen. BHVR hat solche Programme weder erlaubt noch verboten – du entscheidest selbst.':
+        'Con una VPN puoi comunque finire altrove. BHVR non ha né consentito né vietato programmi come questo – decidi tu.',
     'Warte auf Windows (Administratorrechte) …':
         'In attesa di Windows (diritti di amministratore) …',
     'Aus':
@@ -633,8 +633,8 @@ T = {
         'La finestra di DBD è più stretta di 16:9 ({w}×{h}): questa forma non è testata, il rilevamento di mappa e fine round potrebbe sbagliare. Più sicuro: 16:9 o più largo.',
     'hosts-Datei nicht lesbar: {error}':
         'File hosts non leggibile: {error}',
-    'Aktiv: nur {regions} erlaubt.':
-        'Attivo: consentite solo {regions}.',
+    'DBD sucht zurzeit nur hier: {regions}.':
+        'Al momento DBD cerca solo qui: {regions}.',
     '(keine)':
         '(nessuna)',
     'Keine eigene Auswahl aktiv, aber andere Einträge sperren Regionen.':
@@ -901,10 +901,10 @@ T = {
         'Nessun round salvato.',
     'Die Kopie in {folder}/ konnte nicht angelegt werden – die Runden bleiben gespeichert.':
         'Non è stato possibile creare la copia in {folder}/ – i round restano salvati.',
-    'Nicht angewendet – 1 Änderung. „Auswahl anwenden“ übernimmt sie, danach DBD neu starten.':
-        'Non applicato – 1 modifica. «Applica selezione» la applica; poi riavvia DBD.',
-    'Nicht angewendet – {n} Änderungen. „Auswahl anwenden“ übernimmt sie, danach DBD neu starten.':
-        'Non applicato – {n} modifiche. «Applica selezione» le applica; poi riavvia DBD.',
+    '1 Änderung wartet noch: anwenden und DBD neu starten.':
+        '1 modifica in attesa: applicala e riavvia DBD.',
+    '{n} Änderungen warten noch: anwenden und DBD neu starten.':
+        '{n} modifiche in attesa: applicale e riavvia DBD.',
     'Öffnet die markierten Runden bzw. Clips nacheinander im grossen Editor – als eine Montage (mehrere markieren: Strg- oder Umschalt-Klick).':
         "Apre i round o le clip selezionati uno dopo l'altro nel grande editor – come un montaggio (selezionane più di uno: Ctrl o Shift+clic).",
     'Ursache: {cause}':

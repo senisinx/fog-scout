@@ -1327,18 +1327,10 @@ class TilesView(QWidget):
 REGION_TILE_W = 150               # px (logical): the least a server region's tile is wide
 
 
-def _look(label, state):
-    """The state colour of a label (qt_theme: QLabel[state=…]); polished anew only when it changes."""
-    if label.property("state") != state:
-        label.setProperty("state", state)
-        label.style().unpolish(label)
-        label.style().polish(label)
-
-
 class RegionTile(QPushButton):
-    """One server region (the user's draft "C"): its name, its ping and the word for what holds. Two things
+    """One server region (the user's draft "C"): its name and its ping. Two things
     that do not mix: green = active now (the hosts file allows it), grey = blocked; a bright outline = picked. Never the
-    accent: a red one made the allowed regions look blocked."""
+    accent: a red one made the allowed regions look blocked. The state as a word is in the tooltip and the accessible name."""
 
     def __init__(self):
         super().__init__()
@@ -1351,14 +1343,8 @@ class RegionTile(QPushButton):
         self.name = _label("", "dim")
         self.ms = _label("", "tilems")
         lay.addWidget(self.name)
-        self.state = _label("", "dim")
-        row = QHBoxLayout()
-        row.setSpacing(8)
-        row.addWidget(self.ms)
-        row.addStretch()
-        row.addWidget(self.state)
-        lay.addLayout(row)
-        for w in (self.name, self.ms, self.state):
+        lay.addWidget(self.ms)
+        for w in (self.name, self.ms):
             w.setAttribute(Qt.WA_TransparentForMouseEvents)
 
     def sizeHint(self):                        # a button measures its own text only
@@ -1368,22 +1354,20 @@ class RegionTile(QPushButton):
 
     def full_width(self) -> int:
         """The width at which the name is not cut."""
-        return max(self.name.sizeHint().width(), self.ms.sizeHint().width() + self.state.sizeHint().width() + 16) + 28
+        return self.name.sizeHint().width() + 28
 
     def show_region(self, r):
         self.setChecked(bool(r["check"]))
         ms = r["ms"]
         _set(self.name, r["name"])
         _set(self.ms, "…" if ms is None and r.get("busy") else "–" if ms is None else f"{ms:.0f} ms")
-        _set(self.state, r.get("state") or "–")
-        _look(self.state, r.get("level") or "off")
         on = "active" if r.get("active") else "picked" if r["check"] else ""
         for w in (self, self.name, self.ms):
             if w.property("on") != on:
                 w.setProperty("on", on)
                 w.style().unpolish(w)
                 w.style().polish(w)
-        about = [self.state.text()] + ([_("schnellste")] if r.get("best") else [])
+        about = [r.get("state") or "–"] + ([_("schnellste")] if r.get("best") else [])
         self.setToolTip(" · ".join(about))
         self.setAccessibleName(", ".join([r["name"], self.ms.text()] + about))
 

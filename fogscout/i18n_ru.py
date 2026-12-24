@@ -611,8 +611,8 @@ T = {
         'Копировать диагностику',
     'Serverregionen':
         'Регионы серверов',
-    'DBD sucht Matches nur in den ausgewählten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht verändert). Nach „Auswahl anwenden“ DBD neu starten.':
-        'DBD ищет матчи только в выбранных регионах (через файл hosts Windows, игра не изменяется). После «Применить выбор» перезапустите DBD.',
+    'Grün: Hier sucht DBD gerade. Umrandet: deine Auswahl. Sie gilt, sobald du sie anwendest und DBD neu startest.':
+        'Зелёный: здесь DBD ищет сейчас. В рамке: твой выбор. Он действует, как только ты его применишь и перезапустишь DBD.',
     'Region':
         'Регион',
     'Ping messen':
@@ -621,8 +621,8 @@ T = {
         'Применить выбор',
     'Alles freigeben':
         'Разрешить все',
-    'Mit VPN unzuverlässig. Region-Tools sind von BHVR weder erlaubt noch verboten – auf eigene Verantwortung.':
-        'С VPN ненадёжно. Инструменты выбора региона BHVR не разрешает и не запрещает — на ваш страх и риск.',
+    'Mit einem VPN kannst du trotzdem woanders landen. BHVR hat solche Programme weder erlaubt noch verboten – du entscheidest selbst.':
+        'С VPN всё равно можно попасть в другое место. BHVR не разрешала и не запрещала такие программы — решать тебе.',
     'Warte auf Windows (Administratorrechte) …':
         'Ожидание Windows (права администратора)…',
     'Aus':
@@ -633,8 +633,8 @@ T = {
         'Окно DBD уже, чем 16:9 ({w}×{h}): такая форма не проверялась, распознавание карты и конца раунда может ошибаться. Надёжнее всего: 16:9 или шире.',
     'hosts-Datei nicht lesbar: {error}':
         'Файл hosts не читается: {error}',
-    'Aktiv: nur {regions} erlaubt.':
-        'Активно: разрешены только {regions}.',
+    'DBD sucht zurzeit nur hier: {regions}.':
+        'Сейчас DBD ищет только здесь: {regions}.',
     '(keine)':
         '(нет)',
     'Keine eigene Auswahl aktiv, aber andere Einträge sperren Regionen.':
@@ -901,10 +901,10 @@ T = {
         'Сохранённых раундов нет.',
     'Die Kopie in {folder}/ konnte nicht angelegt werden – die Runden bleiben gespeichert.':
         'Не удалось создать копию в {folder}/ — раунды остаются сохранёнными.',
-    'Nicht angewendet – 1 Änderung. „Auswahl anwenden“ übernimmt sie, danach DBD neu starten.':
-        'Не применено — 1 изменение. «Применить выбор» применит его; затем перезапустите DBD.',
-    'Nicht angewendet – {n} Änderungen. „Auswahl anwenden“ übernimmt sie, danach DBD neu starten.':
-        'Не применено — изменений: {n}. «Применить выбор» применит их; затем перезапустите DBD.',
+    '1 Änderung wartet noch: anwenden und DBD neu starten.':
+        '1 изменение ожидает: примени его и перезапусти DBD.',
+    '{n} Änderungen warten noch: anwenden und DBD neu starten.':
+        'Ожидающих изменений: {n}. Примени их и перезапусти DBD.',
     'Öffnet die markierten Runden bzw. Clips nacheinander im grossen Editor – als eine Montage (mehrere markieren: Strg- oder Umschalt-Klick).':
         'Открывает выбранные раунды или клипы друг за другом в большом редакторе — как один монтаж (выбрать несколько: Ctrl или Shift + щелчок).',
     'Ursache: {cause}':

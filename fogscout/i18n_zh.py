@@ -611,8 +611,8 @@ T = {
         '复制诊断信息',
     'Serverregionen':
         '服务器区域',
-    'DBD sucht Matches nur in den ausgewählten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht verändert). Nach „Auswahl anwenden“ DBD neu starten.':
-        'DBD 只在所选区域中匹配对局（通过 Windows hosts 文件，不修改游戏）。“应用选择”后请重新启动 DBD。',
+    'Grün: Hier sucht DBD gerade. Umrandet: deine Auswahl. Sie gilt, sobald du sie anwendest und DBD neu startest.':
+        '绿色：DBD 当前在此匹配。带边框：你的选择。应用并重启 DBD 后生效。',
     'Region':
         '区域',
     'Ping messen':
@@ -621,8 +621,8 @@ T = {
         '应用选择',
     'Alles freigeben':
         '全部允许',
-    'Mit VPN unzuverlässig. Region-Tools sind von BHVR weder erlaubt noch verboten – auf eigene Verantwortung.':
-        '使用 VPN 时不可靠。BHVR 既未允许也未禁止区域工具，风险自负。',
+    'Mit einem VPN kannst du trotzdem woanders landen. BHVR hat solche Programme weder erlaubt noch verboten – du entscheidest selbst.':
+        '使用 VPN 时仍可能连到其他地方。BHVR 既未允许也未禁止此类程序，由你自行决定。',
     'Warte auf Windows (Administratorrechte) …':
         '正在等待 Windows（管理员权限）…',
     'Aus':
@@ -633,8 +633,8 @@ T = {
         'DBD 窗口比 16:9 更窄（{w}×{h}）：此形状未经测试，地图和对局结束识别可能出错。最稳妥：16:9 或更宽。',
     'hosts-Datei nicht lesbar: {error}':
         '无法读取 hosts 文件：{error}',
-    'Aktiv: nur {regions} erlaubt.':
-        '已生效：仅允许 {regions}。',
+    'DBD sucht zurzeit nur hier: {regions}.':
+        'DBD 目前只在此匹配：{regions}。',
     '(keine)':
         '（无）',
     'Keine eigene Auswahl aktiv, aber andere Einträge sperren Regionen.':
@@ -901,10 +901,10 @@ T = {
         '没有已保存的对局。',
     'Die Kopie in {folder}/ konnte nicht angelegt werden – die Runden bleiben gespeichert.':
         '无法在 {folder}/ 中创建副本，对局仍保留。',
-    'Nicht angewendet – 1 Änderung. „Auswahl anwenden“ übernimmt sie, danach DBD neu starten.':
-        '未应用 – 1 项更改。“应用选择”会采用它；之后请重新启动 DBD。',
-    'Nicht angewendet – {n} Änderungen. „Auswahl anwenden“ übernimmt sie, danach DBD neu starten.':
-        '未应用 – {n} 项更改。“应用选择”会采用它们；之后请重新启动 DBD。',
+    '1 Änderung wartet noch: anwenden und DBD neu starten.':
+        '有 1 项更改待应用：请应用并重启 DBD。',
+    '{n} Änderungen warten noch: anwenden und DBD neu starten.':
+        '有 {n} 项更改待应用：请应用并重启 DBD。',
     'Öffnet die markierten Runden bzw. Clips nacheinander im grossen Editor – als eine Montage (mehrere markieren: Strg- oder Umschalt-Klick).':
         '在大编辑器中依次打开标记的对局或片段，合成一个合集（标记多个：Ctrl 或 Shift 点击）。',
     'Ursache: {cause}':

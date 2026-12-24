@@ -611,8 +611,8 @@ T = {
         '진단 정보 복사',
     'Serverregionen':
         '서버 지역',
-    'DBD sucht Matches nur in den ausgewählten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht verändert). Nach „Auswahl anwenden“ DBD neu starten.':
-        'DBD는 선택한 지역에서만 매치를 찾습니다(Windows hosts 파일을 통해, 게임은 변경되지 않음). ‘선택 적용’ 후 DBD를 다시 시작하세요.',
+    'Grün: Hier sucht DBD gerade. Umrandet: deine Auswahl. Sie gilt, sobald du sie anwendest und DBD neu startest.':
+        '녹색: DBD가 지금 찾는 곳. 테두리: 내 선택. 적용하고 DBD를 다시 시작하면 반영됩니다.',
     'Region':
         '지역',
     'Ping messen':
@@ -621,8 +621,8 @@ T = {
         '선택 적용',
     'Alles freigeben':
         '모두 허용',
-    'Mit VPN unzuverlässig. Region-Tools sind von BHVR weder erlaubt noch verboten – auf eigene Verantwortung.':
-        'VPN 사용 시 정확하지 않습니다. 지역 도구는 BHVR이 허용하지도 금지하지도 않았습니다 – 사용에 따른 책임은 본인에게 있습니다.',
+    'Mit einem VPN kannst du trotzdem woanders landen. BHVR hat solche Programme weder erlaubt noch verboten – du entscheidest selbst.':
+        'VPN을 쓰면 다른 곳으로 연결될 수 있습니다. BHVR은 이런 프로그램을 허용하지도 금지하지도 않았습니다 – 결정은 본인 몫입니다.',
     'Warte auf Windows (Administratorrechte) …':
         'Windows(관리자 권한)를 기다리는 중 …',
     'Aus':
@@ -633,8 +633,8 @@ T = {
         'DBD 창이 16:9보다 좁습니다({w}×{h}): 이 비율은 테스트되지 않아 맵 및 라운드 종료 인식이 틀릴 수 있습니다. 가장 안전한 것은 16:9 이상입니다.',
     'hosts-Datei nicht lesbar: {error}':
         'hosts 파일을 읽을 수 없습니다: {error}',
-    'Aktiv: nur {regions} erlaubt.':
-        '활성: {regions}만 허용됨.',
+    'DBD sucht zurzeit nur hier: {regions}.':
+        'DBD가 지금 여기서만 찾습니다: {regions}.',
     '(keine)':
         '(없음)',
     'Keine eigene Auswahl aktiv, aber andere Einträge sperren Regionen.':
@@ -901,10 +901,10 @@ T = {
         '저장된 라운드가 없습니다.',
     'Die Kopie in {folder}/ konnte nicht angelegt werden – die Runden bleiben gespeichert.':
         '{folder}/에 사본을 만들 수 없습니다 – 라운드는 그대로 저장되어 있습니다.',
-    'Nicht angewendet – 1 Änderung. „Auswahl anwenden“ übernimmt sie, danach DBD neu starten.':
-        '적용 안 됨 – 변경 1개. ‘선택 적용’으로 반영한 후 DBD를 다시 시작하세요.',
-    'Nicht angewendet – {n} Änderungen. „Auswahl anwenden“ übernimmt sie, danach DBD neu starten.':
-        '적용 안 됨 – 변경 {n}개. ‘선택 적용’으로 반영한 후 DBD를 다시 시작하세요.',
+    '1 Änderung wartet noch: anwenden und DBD neu starten.':
+        '변경 1건 대기 중: 적용하고 DBD를 다시 시작하세요.',
+    '{n} Änderungen warten noch: anwenden und DBD neu starten.':
+        '변경 {n}건 대기 중: 적용하고 DBD를 다시 시작하세요.',
     'Öffnet die markierten Runden bzw. Clips nacheinander im grossen Editor – als eine Montage (mehrere markieren: Strg- oder Umschalt-Klick).':
         '선택한 라운드나 클립을 큰 편집기에서 차례로 하나의 몽타주로 엽니다(여러 개 선택: Ctrl 또는 Shift 클릭).',
     'Ursache: {cause}':

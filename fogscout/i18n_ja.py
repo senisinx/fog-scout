@@ -611,8 +611,8 @@ T = {
         '診断情報をコピー',
     'Serverregionen':
         'サーバーリージョン',
-    'DBD sucht Matches nur in den ausgewählten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht verändert). Nach „Auswahl anwenden“ DBD neu starten.':
-        'DBD は選択したリージョンでのみマッチを検索します（Windows の hosts ファイルを使用、ゲームは変更されません）。「選択を適用」の後に DBD を再起動してください。',
+    'Grün: Hier sucht DBD gerade. Umrandet: deine Auswahl. Sie gilt, sobald du sie anwendest und DBD neu startest.':
+        '緑：DBD が現在検索中。枠付き：あなたの選択。適用して DBD を再起動すると有効になります。',
     'Region':
         'リージョン',
     'Ping messen':
@@ -621,8 +621,8 @@ T = {
         '選択を適用',
     'Alles freigeben':
         'すべて許可',
-    'Mit VPN unzuverlässig. Region-Tools sind von BHVR weder erlaubt noch verboten – auf eigene Verantwortung.':
-        'VPN 使用時は不確実です。リージョンツールは BHVR によって許可も禁止もされていません – 自己責任でご利用ください。',
+    'Mit einem VPN kannst du trotzdem woanders landen. BHVR hat solche Programme weder erlaubt noch verboten – du entscheidest selbst.':
+        'VPN を使うと別の場所につながることがあります。BHVR はこの種のプログラムを許可も禁止もしていません – 判断はあなた次第です。',
     'Warte auf Windows (Administratorrechte) …':
         'Windows（管理者権限）を待機中…',
     'Aus':
@@ -633,8 +633,8 @@ T = {
         'DBD のウィンドウが 16:9 より狭くなっています（{w}×{h}）：この形状はテストされておらず、マップとラウンド終了の検出がずれる可能性があります。最も確実なのは 16:9 以上の横長です。',
     'hosts-Datei nicht lesbar: {error}':
         'hosts ファイルを読み取れません：{error}',
-    'Aktiv: nur {regions} erlaubt.':
-        '有効：{regions} のみ許可。',
+    'DBD sucht zurzeit nur hier: {regions}.':
+        'DBD は現在ここだけを検索しています：{regions}。',
     '(keine)':
         '（なし）',
     'Keine eigene Auswahl aktiv, aber andere Einträge sperren Regionen.':
@@ -901,10 +901,10 @@ T = {
         '保存されたラウンドはありません。',
     'Die Kopie in {folder}/ konnte nicht angelegt werden – die Runden bleiben gespeichert.':
         '{folder}/ にコピーを作成できませんでした – ラウンドは保存されたままです。',
-    'Nicht angewendet – 1 Änderung. „Auswahl anwenden“ übernimmt sie, danach DBD neu starten.':
-        '未適用 – 変更 1 件。「選択を適用」で反映し、その後 DBD を再起動してください。',
-    'Nicht angewendet – {n} Änderungen. „Auswahl anwenden“ übernimmt sie, danach DBD neu starten.':
-        '未適用 – 変更 {n} 件。「選択を適用」で反映し、その後 DBD を再起動してください。',
+    '1 Änderung wartet noch: anwenden und DBD neu starten.':
+        '1 件の変更が待機中：適用して DBD を再起動してください。',
+    '{n} Änderungen warten noch: anwenden und DBD neu starten.':
+        '{n} 件の変更が待機中：適用して DBD を再起動してください。',
     'Öffnet die markierten Runden bzw. Clips nacheinander im grossen Editor – als eine Montage (mehrere markieren: Strg- oder Umschalt-Klick).':
         '選択したラウンドやクリップを、大きなエディターで 1 つのモンタージュとして順に開きます（複数選択：Ctrl または Shift を押しながらクリック）。',
     'Ursache: {cause}':

@@ -463,16 +463,14 @@ EN = {
 
     # ------------------------------------------------------------------ tab server
     "Serverregionen": "Server regions",
-    "DBD sucht Matches nur in den ausgewählten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht "
-    "verändert). Nach „Auswahl anwenden“ DBD neu starten.":
-        "DBD only searches for matches in the selected regions (through the Windows hosts file, the game is not "
-        "changed). Restart DBD after “Apply selection”.",
+    'Grün: Hier sucht DBD gerade. Umrandet: deine Auswahl. Sie gilt, sobald du sie anwendest und DBD neu startest.':
+        'Green: DBD is looking here right now. Outlined: your choice. It counts once you apply it and restart DBD.',
     "Region": "Region",
     "Ping messen": "Measure ping",
-    "Auswahl anwenden": "Apply selection",
+    "Auswahl anwenden": "Use these regions",
     "Alles freigeben": "Allow all",
-    "Mit VPN unzuverlässig. Region-Tools sind von BHVR weder erlaubt noch verboten – auf eigene Verantwortung.":
-        "Unreliable with a VPN. Region tools are neither allowed nor forbidden by BHVR – at your own risk.",
+    'Mit einem VPN kannst du trotzdem woanders landen. BHVR hat solche Programme weder erlaubt noch verboten – du entscheidest selbst.':
+        'With a VPN you can still end up elsewhere. BHVR has neither allowed nor forbidden programs like this – it is up to you.',
     "Warte auf Windows (Administratorrechte) …": "Waiting for Windows (administrator rights) …",
     "Aus": "Off",
     "DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem "
@@ -484,7 +482,8 @@ EN = {
         "DBD window is narrower than 16:9 ({w}×{h}): this shape is untested, map and round-end "
         "detection may be off. Safest: 16:9 or wider.",
     "hosts-Datei nicht lesbar: {error}": "hosts file not readable: {error}",
-    "Aktiv: nur {regions} erlaubt.": "Active: only {regions} allowed.",
+    'DBD sucht zurzeit nur hier: {regions}.':
+        'DBD is only looking here right now: {regions}.',
     "(keine)": "(none)",
     "Keine eigene Auswahl aktiv, aber andere Einträge sperren Regionen.":
         "No own selection active, but other entries block regions.",
@@ -667,15 +666,15 @@ EN = {
     "Es sind keine Runden gespeichert.": "No rounds are saved.",
     "Die Kopie in {folder}/ konnte nicht angelegt werden – die Runden bleiben gespeichert.":
         "The copy in {folder}/ could not be made – the rounds stay saved.",
-    "Nicht angewendet – 1 Änderung. „Auswahl anwenden“ übernimmt sie, danach DBD neu starten.":
-        "Not applied – 1 change. \"Apply selection\" takes it over; restart DBD afterwards.",
-    "Nicht angewendet – {n} Änderungen. „Auswahl anwenden“ übernimmt sie, danach DBD neu starten.":
-        "Not applied – {n} changes. \"Apply selection\" takes them over; restart DBD afterwards.",
+    '1 Änderung wartet noch: anwenden und DBD neu starten.':
+        '1 change is waiting: apply it and restart DBD.',
+    '{n} Änderungen warten noch: anwenden und DBD neu starten.':
+        '{n} changes are waiting: apply them and restart DBD.',
     "Öffnet die markierten Runden bzw. Clips nacheinander im grossen Editor – als eine Montage (mehrere markieren: Strg- oder Umschalt-Klick).":
         "Opens the marked rounds or clips one after another in the big editor – as one montage (mark several: Ctrl- or Shift-click).",
     "Ursache: {cause}": "Cause: {cause}",
     "Keine Region ausgewählt – für „Auswahl anwenden“ mindestens eine auswählen.":
-        "No region selected – select at least one for \"Apply selection\".",
+        "No region selected – select at least one for \"Use these regions\".",
     "Anwenden": "Apply",
     "Freigeben": "Unblock",
     "Importieren": "Import",
