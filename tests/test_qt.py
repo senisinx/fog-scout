@@ -4395,16 +4395,17 @@ def test_maps_can_be_marked_as_favourites_and_tiles_share_the_width(qapp, keep):
 
 def test_the_region_tiles_show_the_ping_and_post_a_click(qapp):
     """1.57.197: a tile per region – name, ping ("…" while a measurement runs without a value) and the word for its
-    state; green only where it is allowed, amber for what is not applied yet, grey else (user: "unklar was erlaubt ist
+    state; green = active, grey = blocked, outlined = picked, amber word = not applied yet (user: "unklar was erlaubt ist
     und was gesperrt"). A click on a tile or a continent's name posts its id, the tile itself changes only with the
     next state. Another order keeps the same tiles."""
     from fogscout.qt_views import RegionCards
     posted = []
     w = RegionCards("k", lambda a, arg=None: posted.append((a, arg)))
     data = [{"id": "g:Europa", "title": "Europa", "check": "part", "rows": [
-        {"id": "r:a", "name": "A", "check": True, "ms": 79, "busy": False, "best": True, "state": "erlaubt", "level": "ok"},
+        {"id": "r:a", "name": "A", "check": True, "ms": 79, "busy": False, "best": True, "state": "erlaubt", "level": "ok",
+         "active": True},
         {"id": "r:b", "name": "B", "check": False, "ms": 135, "busy": False, "best": False, "state": "wird gesperrt",
-         "level": "warn"},
+         "level": "warn", "active": True},
         {"id": "r:c", "name": "C", "check": False, "ms": None, "busy": True, "best": False, "state": "–"}]}]
     w.resize(900, 300)
     w.show()
@@ -4413,7 +4414,7 @@ def test_the_region_tiles_show_the_ping_and_post_a_click(qapp):
     a, b, c = tiles["r:a"], tiles["r:b"], tiles["r:c"]
     assert title.text() == "Europa" and b.toolTip() == "wird gesperrt"
     assert a.isChecked() and not b.isChecked() and a.ms.text() == "79 ms" and c.ms.text() == "…"
-    assert [t.property("level") for t in (a, b, c)] == ["ok", "warn", "off"] and b.state.text() == "wird gesperrt"
+    assert [t.property("on") for t in (a, b, c)] == ["active", "active", ""] and b.state.text() == "wird gesperrt"
     assert [t.state.property("state") for t in (a, b, c)] == ["ok", "warn", "off"]
     assert a.accessibleName() == "A, 79 ms, erlaubt, schnellste"
     b.click()

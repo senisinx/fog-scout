@@ -111,7 +111,7 @@ class ServerTab:
                 word, level = self._srv_word(states.get(c), c in self.srv_sel)
                 rows.append({"id": f"r:{c}", "name": _(regions.NAMES[c]), "check": c in self.srv_sel,
                              "ms": ms_all[c], "busy": bool(self._srv_busy), "best": c == best,
-                             "state": word, "level": level})
+                             "state": word, "level": level, "active": states.get(c) == "frei"})
             data.append({"id": f"g:{g}", "title": _(g), "check": check, "rows": rows})
         self.srv_cards.data = data
 

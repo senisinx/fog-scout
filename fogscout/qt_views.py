@@ -1336,9 +1336,9 @@ def _look(label, state):
 
 
 class RegionTile(QPushButton):
-    """One server region (the user's draft "C"): its name, its ping and the word for what holds. Allowed = green
-    outline, tint and word; blocked = all grey; amber = "Auswahl anwenden" will change it. Colour means the state only –
-    not the ping's quality, and never the accent: a red one made the allowed regions look blocked."""
+    """One server region (the user's draft "C"): its name, its ping and the word for what holds. Two things
+    that do not mix: green = active now (the hosts file allows it), grey = blocked; a bright outline = picked. Never the
+    accent: a red one made the allowed regions look blocked."""
 
     def __init__(self):
         super().__init__()
@@ -1376,11 +1376,11 @@ class RegionTile(QPushButton):
         _set(self.name, r["name"])
         _set(self.ms, "…" if ms is None and r.get("busy") else "–" if ms is None else f"{ms:.0f} ms")
         _set(self.state, r.get("state") or "–")
-        level = r.get("level") or "off"
-        _look(self.state, level)
-        for w in (self, self.name, self.ms):                 # bright only where it is allowed
-            if w.property("level") != level:
-                w.setProperty("level", level)
+        _look(self.state, r.get("level") or "off")
+        on = "active" if r.get("active") else "picked" if r["check"] else ""
+        for w in (self, self.name, self.ms):
+            if w.property("on") != on:
+                w.setProperty("on", on)
                 w.style().unpolish(w)
                 w.style().polish(w)
         about = [self.state.text()] + ([_("schnellste")] if r.get("best") else [])
