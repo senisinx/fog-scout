@@ -82,6 +82,12 @@ Name: "ko"; MessagesFile: "compiler:Languages\Korean.isl"; LicenseFile: "terms\t
 ; 1.57.191: build-info.json is written last – the update check (fogscout/relupdate.py own_build) takes its build
 ; number as the installed one. Copied among the other files, an update broken off midway left the new number with
 ; the old libraries, and the program then thought itself up to date.
+; 1.57.195: a folder outside Program Files is made by [Code] SecureFolder, not by the setup itself, so it was not in
+; the uninstall log and stayed behind empty (locked for administrators). Logged here: the uninstaller removes it only
+; when it is empty (after its own files, "retry later"), never anything in it.
+[Dirs]
+Name: "{app}"; Flags: uninsalwaysuninstall
+
 [Files]
 Source: "..\dist\FogScout\*"; DestDir: "{app}"; Excludes: "\_internal\build-info.json"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\dist\FogScout\_internal\build-info.json"; DestDir: "{app}\_internal"; Flags: ignoreversion skipifsourcedoesntexist
