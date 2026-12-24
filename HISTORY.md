@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **The round stays despite an FPS counter 1.57.190** – On 16:9 monitors an FPS counter at the top right no longer ends the round; waiting YouTube uploads can be taken out of the queue with a right-click, and an incompletely joined pre-roll no longer replaces the recording.
 - **The shortcut shows the window again 1.57.189** – If Fog Scout sits in the notification area, a click on its shortcut brings the window to the front again; before, nothing happened and it looked as if the program did not start.
 - **Automatic updates right at the start 1.57.188** – With "Install automatically", Fog Scout looks for an update while its loading screen is up and installs it before the main window opens; a small window shows the progress.
 - **Tidier settings 1.57.187** – Recordings, Detection and Match data show what matters first: choices in a row are buttons with ✓ or +, rare options wait behind "More options", and "Check installation" says beside its button what it is doing.

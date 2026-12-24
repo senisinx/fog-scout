@@ -7133,4 +7133,10 @@ T = {
         '{n} ラウンド未満のキラーとマップは表に含まれません。',
     'Zeit ab dem Map-Banner, nur normale Killer-Runden mit Verlauf (seit Version 1.57.145). Median heisst: Die Hälfte der Runden war schneller, die andere langsamer – einzelne sehr lange Runden verzerren ihn nicht. Hat Fog Scout in einer Runde etwas übersehen (ein Haken ohne Down davor), zählt die fragliche Zeit nicht mit.':
         'マップバナーからの時間です。タイムラインのある通常のキラーラウンドのみが対象です（バージョン 1.57.145 以降）。中央値とは、半分のラウンドがそれより速く、残り半分が遅かったという意味で、極端に長いラウンドの影響を受けません。Fog Scout がラウンド中に何かを見落とした場合（ダウンなしのフックなど）、疑わしい時間は数えません。',
+    'Aus der YouTube-Warteschlange nehmen':
+        'YouTube のキューから削除',
+    'YouTube: aus der Warteschlange genommen – {file}':
+        'YouTube：キューから削除しました – {file}',
+    'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
+        'データフォルダー {folder} は別のフォルダーへのリンクです。Fog Scout は管理者権限で動作するため、そこには書き込みません。\n\nリンクを削除し、同じ場所に通常のフォルダーを作成してファイルを入れてください。',
 }

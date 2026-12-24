@@ -295,6 +295,17 @@ class YouTubeUpload:
         self._log(_("YouTube: in die Warteschlange – {file}", file=os.path.basename(rel)), "System")
         return True
 
+    def _yt_dequeue(self, rel: str):
+        """1.57.190 (review E-N2): a waiting upload taken back – PRIVACY.md promised it, nothing offered it. One that
+        is being sent stops after its chunk; YouTube makes no video of an unfinished upload."""
+        yt = getattr(self, "youtube", None)
+        if yt is None or rel not in self._yt_queued:
+            return
+        yt.remove(rel.replace(os.sep, "/"))
+        self._yt_queued.discard(rel)
+        self._rec_dirty = True
+        self._log(_("YouTube: aus der Warteschlange genommen – {file}", file=os.path.basename(rel)), "System")
+
     def _yt_auto_clip(self, name: str, label: str, role: str, killer: str, t: float, seconds: float = 0.0):
         """1.10: a new clip (F8 / editor) – uploaded by itself when the box is ticked and the login is there."""
         if not self.settings.get("youtube_on", False) or not getattr(self, "youtube", None) or not self.youtube.linked:

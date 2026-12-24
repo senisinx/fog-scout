@@ -1507,6 +1507,8 @@ class RecordingsTab:
                  ("round", _("Zur Runde springen"), self._clip_has_round(c)), None]
         if c.yt:                                                                   # 1.10
             items += [("yt_link", _("YouTube-Link kopieren"), True), ("yt_open", _("Auf YouTube öffnen"), True), None]
+        elif self._clip_rel(c) in self._yt_queued:                                 # 1.57.190
+            items += [("yt_cancel", _("Aus der YouTube-Warteschlange nehmen"), True), None]
         elif c.kind != "still":
             items += [("youtube", _("Auf YouTube hochladen"), self._clip_uploadable(c)), None]
         return items + [("delete", _("Clip löschen"), True)]
@@ -1517,6 +1519,7 @@ class RecordingsTab:
                "montage": self._clips_montage,
                "copy": self._clip_copy, "round": self._clip_round_show, "delete": self._clip_delete,
                "youtube": self._clip_youtube,
+               "yt_cancel": lambda: self._yt_dequeue(self._clip_rel(c)) if c is not None else None,
                "yt_link": lambda: self._yt_copy_link(c.yt) if c is not None and c.yt else None,
                "yt_open": lambda: self._yt_open_link(c.yt) if c is not None and c.yt else None}.get(ident)
         if act is not None:
@@ -1820,6 +1823,8 @@ class RecordingsTab:
             items += [("marks_clips", _("Marken als einzelne Clips speichern"), True), None]
         if r.yt:                                                                   # 1.10
             items += [("yt_link", _("YouTube-Link kopieren"), True), ("yt_open", _("Auf YouTube öffnen"), True), None]
+        elif r.file in self._yt_queued:                                            # 1.57.190
+            items += [("yt_cancel", _("Aus der YouTube-Warteschlange nehmen"), True), None]
         else:
             items += [("youtube", _("Auf YouTube hochladen"), self._rec_uploadable(r)), None]
         return items + [("delete", _("Aufnahme löschen"), True)]
@@ -1830,6 +1835,7 @@ class RecordingsTab:
                "montage": self._recs_montage,
                "copy": self._rec_copy, "keep": self._rec_keep, "farming": self._rec_farming,
                "delete": self._rec_delete, "youtube": self._rec_youtube,
+               "yt_cancel": lambda: self._yt_dequeue(r.file) if r is not None else None,
                "marks_clips": self._rec_marks_clips, "marks_cancel": self._rec_marks_cancel,
                "yt_link": lambda: self._yt_copy_link(r.yt) if r is not None and r.yt else None,
                "yt_open": lambda: self._yt_open_link(r.yt) if r is not None and r.yt else None}.get(ident)

@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Il round resta nonostante il contatore FPS 1.57.190** – Sui monitor 16:9 un contatore FPS in alto a destra non termina più il round; i caricamenti YouTube in attesa si possono togliere dalla coda con il tasto destro e un pre-roll unito in modo incompleto non sostituisce più la registrazione.
 - **Il collegamento mostra di nuovo la finestra 1.57.189** – Se Fog Scout è nell'area di notifica, un clic sul collegamento riporta la finestra in primo piano; prima non succedeva nulla e sembrava che il programma non si avviasse.
 - **Aggiornamenti automatici subito all'avvio 1.57.188** – Con l'installazione automatica, Fog Scout cerca gli aggiornamenti già durante la schermata di caricamento e li installa prima di aprire la finestra principale; una piccola finestra mostra l'avanzamento.
 - **Impostazioni più ordinate 1.57.187** – Registrazioni, Rilevamento e Dati partita mostrano prima l'essenziale: le scelte in fila sono pulsanti con ✓ o +, le opzioni rare stanno in «Altre opzioni» e il controllo dell'installazione dice accanto al pulsante cosa sta facendo.

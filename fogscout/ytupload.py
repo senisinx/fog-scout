@@ -536,6 +536,7 @@ class Uploader(threading.Thread):
         self.folder = ""
         self.paused = False
         self.jobs: list = []
+        self._jobs_loaded = False         # the stored queue was taken over (first "config")
         self.quota = Quota()
         self.state = "off"                # off | no_id | login_needed | linking | linked | error
         self.status = _("YouTube: aus")
@@ -625,7 +626,8 @@ class Uploader(threading.Thread):
             self.manage, self.playlists = manage, playlists
             if not self._refresh and not switched:
                 self._refresh = spotify.unprotect(stored)
-            if not self.jobs:
+            if not self._jobs_loaded:                    # 1.57.190: only once – later the settings may lag behind the
+                self._jobs_loaded = True                 # thread, and a job done or taken out came back
                 self.jobs = [j for j in (Job.from_dict(d) for d in jobs) if j is not None]
             if quota is not None:
                 self.quota = Quota.from_dict(quota)
@@ -652,6 +654,8 @@ class Uploader(threading.Thread):
         elif cmd == "remove":
             if any(j.rel == arg for j in self.jobs):
                 self.jobs = [j for j in self.jobs if j.rel != arg]
+                self._sent.pop(arg, None)
+                self._retry_at = 0.0                     # a wait was the removed job's
                 self._queue_changed()
 
     def _say(self, text: str, ok: bool):

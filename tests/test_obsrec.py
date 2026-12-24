@@ -848,12 +848,13 @@ def test_the_rec_dot_blinks_right_of_the_timer_in_every_style_and_on_the_tray_ic
 # ------------------------------------------------------------------ 1.4.2: one file, marks, room, prune order
 def _fake_ffmpeg(ok=True, duration=b"00:00:20.50"):
     """Stands in for the ffmpeg binary: ``-i file`` answers with a duration, the concat call glues the files."""
-    calls = []
+    calls, joined = [], {}
 
     def run(args, timeout=None):
         calls.append(args)
         if "concat" not in args:
-            return 0, b"Input #0, matroska\n  Duration: " + duration + b", start: 0.000000, bitrate: 1 kb/s\n"
+            return 0, (b"Input #0, matroska\n  Duration: " + joined.get(args[-1], duration)
+                       + b", start: 0.000000, bitrate: 1 kb/s\n")
         if not ok:
             return 1, b"Invalid data found when processing input"
         lst, out = args[args.index("-i") + 1], args[-1]
@@ -861,6 +862,7 @@ def _fake_ffmpeg(ok=True, duration=b"00:00:20.50"):
             for line in open(lst, encoding="utf-8"):
                 path = line.strip()[6:-1].replace("'\\''", "'")
                 o.write(open(path, "rb").read())
+        joined[out] = b"00:00:41.00"                      # 1.57.190: as long as both parts
         return 0, b""
     return run, calls
 
@@ -959,6 +961,32 @@ def test_merge_files_joins_real_videos_without_re_encoding(tmp_path):
     assert d is not None and 1.8 <= d <= 2.3 and not os.path.exists(out + ".txt")
 
 
+@pytest.mark.skipif(obsrec.ffmpeg_exe() is None, reason="imageio-ffmpeg not installed")
+def test_a_join_that_lost_a_part_is_no_join(tmp_path, monkeypatch):
+    """1.57.190 (review E-F1, reproduced): the concat demuxer ends with 0 although the second part cannot be read – the
+    round was replaced by its pre-roll. Both files stay, no half-joined one is left."""
+    ff = obsrec.ffmpeg_exe()
+    pre, rnd = tmp_path / "a (Vorlauf).mkv", tmp_path / "a.mkv"
+    for p, s in ((pre, 3), (rnd, 8)):
+        rc, err = obsrec._run([ff, "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                               f"testsrc=duration={s}:size=64x64:rate=10", "-c:v", "mpeg4", str(p)], timeout=60)
+        assert rc == 0, err
+    real = obsrec._run
+
+    def held(args, timeout=None):                       # the round cannot be opened while ffmpeg joins
+        if "concat" not in args:
+            return real(args, timeout=timeout)
+        os.rename(rnd, tmp_path / "away")
+        try:
+            return real(args, timeout=timeout)
+        finally:
+            os.rename(tmp_path / "away", rnd)
+    monkeypatch.setattr(obsrec, "_run", held)
+    before = rnd.read_bytes()
+    assert obsrec.Recorder._join(str(tmp_path), str(pre), str(rnd)) == (str(rnd), pre.name, 0.0, False)
+    assert rnd.read_bytes() == before and sorted(os.listdir(tmp_path)) == [pre.name, rnd.name]
+
+
 def test_merge_files_never_writes_through_a_name_known_in_advance(tmp_path):
     """1.57.69 (deep review SEC-03, reproduced on Windows with a junction): the list was "<out>.txt" (open "w") and
     ffmpeg ran with -y – whatever sat at those names was overwritten by the elevated program, then deleted. Now an
@@ -980,9 +1008,13 @@ def test_merge_files_never_writes_through_a_name_known_in_advance(tmp_path):
         calls.append(cmd)
         out.write_bytes(b"joined")
         return 0, b""
-    assert obsrec.merge_files(["a.mkv", "b.mkv"], str(out), "ffmpeg", run=run_made) is True
+    parts = [tmp_path / "parts" / n for n in ("a.mkv", "b.mkv")]
+    parts[0].parent.mkdir()
+    for p in parts:
+        p.write_bytes(b"abc")
+    assert obsrec.merge_files([str(p) for p in parts], str(out), "ffmpeg", run=run_made) is True
     assert planted.read_bytes() == b"keep me" and calls[0][calls[0].index("-i") + 1] != str(planted)
-    assert sorted(p.name for p in tmp_path.iterdir()) == sorted([out.name, planted.name])   # the list is gone
+    assert sorted(p.name for p in tmp_path.iterdir()) == sorted([out.name, planted.name, "parts"])   # the list is gone
 
 
 def test_prune_goes_for_farming_and_short_rounds_first_and_marked_last(tmp_path):

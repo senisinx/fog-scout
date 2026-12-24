@@ -915,7 +915,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         except Exception as e:  # pragma: no cover
             text = f"Diagnose fehlgeschlagen: {e}"
         try:
-            with open(os.path.join(self.data_dir, "diagnose.txt"), "w", encoding="utf-8") as fh:
+            with fsops.open_own_for_write(os.path.join(self.data_dir, "diagnose.txt")) as fh:   # never through a link
                 fh.write(text)
         except OSError:
             pass

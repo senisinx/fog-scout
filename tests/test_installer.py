@@ -200,6 +200,20 @@ def test_the_takeover_follows_no_link_and_stops_at_its_bounds(tmp_path, monkeypa
     assert takeover._linked(str(old / "backup")) and not takeover._linked(str(old / "user_maps"))
 
 
+def test_the_takeover_writes_through_no_link_in_the_data_folder(tmp_path, dir_link):
+    """1.57.190 (review ELEVATED-1, reproduced): backup/ in the data folder swapped for a junction got the copies."""
+    old = _checkout(tmp_path / "old")
+    (old / "backup").mkdir()
+    (old / "backup" / "x.txt").write_text("x", encoding="utf-8")
+    data, outside = tmp_path / "data", tmp_path / "outside"
+    data.mkdir()
+    outside.mkdir()
+    dir_link(outside, data / "backup")
+    with pytest.raises(OSError):
+        takeover.copy(str(old), str(data))
+    assert list(outside.iterdir()) == [] and not (data / "settings.json").exists()
+
+
 def test_the_first_start_asks_once_and_takes_over_on_yes(tmp_path):
     old = _checkout(tmp_path / "old")
     data = tmp_path / "data"

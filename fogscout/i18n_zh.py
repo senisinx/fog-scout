@@ -7133,4 +7133,10 @@ T = {
         '少于 {n} 局的杀手和地图不在表格中。',
     'Zeit ab dem Map-Banner, nur normale Killer-Runden mit Verlauf (seit Version 1.57.145). Median heisst: Die Hälfte der Runden war schneller, die andere langsamer – einzelne sehr lange Runden verzerren ihn nicht. Hat Fog Scout in einer Runde etwas übersehen (ein Haken ohne Down davor), zählt die fragliche Zeit nicht mit.':
         '从地图横幅开始计时，仅统计带时间线的普通杀手对局（自 1.57.145 版本起）。中位数表示一半对局更快，另一半更慢，个别特别长的对局不会造成偏差。如果 Fog Scout 在某局中漏掉了什么（挂钩之前没有倒地），存疑的时间不计入。',
+    'Aus der YouTube-Warteschlange nehmen':
+        '从 YouTube 队列中移除',
+    'YouTube: aus der Warteschlange genommen – {file}':
+        'YouTube：已从队列中移除 – {file}',
+    'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
+        '数据文件夹 {folder} 是指向另一个文件夹的链接。Fog Scout 以管理员权限运行，因此不会写入其中。\n\n请删除该链接，并将文件放入该位置的普通文件夹中。',
 }

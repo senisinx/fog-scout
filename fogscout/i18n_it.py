@@ -7133,4 +7133,10 @@ T = {
         'I killer e le mappe con meno di {n} round non sono nelle tabelle.',
     'Zeit ab dem Map-Banner, nur normale Killer-Runden mit Verlauf (seit Version 1.57.145). Median heisst: Die Hälfte der Runden war schneller, die andere langsamer – einzelne sehr lange Runden verzerren ihn nicht. Hat Fog Scout in einer Runde etwas übersehen (ein Haken ohne Down davor), zählt die fragliche Zeit nicht mit.':
         "Tempo dal banner della mappa, solo round normali da killer con cronologia (dalla versione 1.57.145). Mediana significa: metà dei round è stata più veloce, l'altra metà più lenta – singoli round molto lunghi non la falsano. Se Fog Scout ha perso qualcosa in un round (un uncino senza un atterramento prima), il tempo dubbio non viene contato.",
+    'Aus der YouTube-Warteschlange nehmen':
+        'Rimuovi dalla coda di YouTube',
+    'YouTube: aus der Warteschlange genommen – {file}':
+        'YouTube: rimosso dalla coda – {file}',
+    'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
+        "La cartella dei dati {folder} è un collegamento a un'altra cartella. Fog Scout viene eseguito con diritti di amministratore e quindi non vi scrive.\n\nRimuovi il collegamento e metti i file in una cartella normale al suo posto.",
 }

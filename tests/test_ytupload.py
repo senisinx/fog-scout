@@ -751,6 +751,20 @@ def test_answers_are_read_only_up_to_a_limit_and_error_texts_are_clipped(monkeyp
     assert str(err) == "a b c" and err.kind == "auth"
 
 
+def test_a_waiting_upload_is_taken_out_and_stays_out(tmp_path):
+    """1.57.190 (review E-N2): a removed job is gone, also when a setting changes before the app stored the new queue."""
+    up = yt.Uploader(lambda *a: None)
+    job = {"rel": "Clips/a.mp4", "kind": "clip", "title": "t"}
+    up.configure(True, CID, SECRET, "private", "", [job], {})
+    up._command(*up.cmds.get_nowait())
+    assert [j.rel for j in up.jobs] == ["Clips/a.mp4"]
+    up.remove("Clips/a.mp4")
+    up._command(*up.cmds.get_nowait())
+    up.configure(True, CID, SECRET, "unlisted", "", [job], {})       # the settings still name it
+    up._command(*up.cmds.get_nowait())
+    assert up.jobs == [] and up.privacy == "unlisted"
+
+
 def test_another_client_never_takes_the_old_clients_stored_token(fake, tmp_path):
     """CR-016 (code review): after a new client id/secret the old client's stored refresh token was loaded again at
     once (and the setting kept it) – the change of client was undone."""
