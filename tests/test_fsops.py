@@ -229,7 +229,6 @@ RAW_DELETES = {
     ("clipedit", "_remove"),                # the ffmpeg output .tmp the program itself just created
     ("clipedit", "sound_wav"),              # its own temp wav (mkstemp)
     ("clipedit", "_sound_with_music"),      # its own temp wav (mkstemp)
-    ("connwatch", "_remove"),               # the helper's control/result files it made itself (mkstemp)
     ("fsops", "discard_tmp"), ("fsops", "delete"), ("fsops", "delete_inside"),   # the primitives
     ("history", "clear"),                   # rounds.jsonl by its fixed name in the data folder
     ("imageedit", "save"),                  # its own .tmp next to the copy

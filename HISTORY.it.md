@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Connessioni più sicure 1.57.194** – La disconnessione rimuove subito l'accesso a YouTube e Spotify e, per YouTube, anche le playlist caricate, che non vengono più esportate, le statistiche inviate a Claude non lasciano più dedurre un resto di una sola partita e l'informativa sulla privacy ora elenca tutto ciò che va a Claude.
 - **Dati ed esportazioni più sicuri 1.57.193** – Una clip per Discord che non può rientrare nell'obiettivo viene rifiutata prima e non viene mai salvata troppo grande, l'importazione delle impostazioni conserva prima una copia delle tue con le note, un settings.json bloccato non viene più sovrascritto e un progetto il cui salvataggio è stato interrotto viene proposto per il ripristino.
 - **Round più affidabili 1.57.192** – Una linea senza nome della mappa non attiva più una mappa scelta a mano, un round di cui non è stata rilevata la fine viene chiuso alla scansione successiva, un file della cronologia bloccato per un momento non perde più round e le mappe animate non tornano più all'inizio.
 - **Installazione più affidabile 1.57.191** – Ogni account Windows ha le proprie attività, un aggiornamento interrotto non risulta più aggiornato, gli aggiornamenti in una cartella scelta da te partono senza richiesta di Windows e, se il setup non riesce a creare l'attività, lo dice e crea collegamenti diretti al programma.

@@ -97,11 +97,34 @@ class _Group:
 _LABEL = re.compile(r"(?!.*\d\.\d)(?:[^\\/:@<>{}|\x00-\x1f]|(?<=[A-Za-z]{3}):(?= )){1,60}")
 
 
-def _table(groups: dict) -> dict:
+def _counts(g: _Group) -> tuple:
+    """How many rounds stand behind each value of a group (``out``): rounds, official, length, kills, escapes, BP,
+    wait, ping."""
+    return (g.n, g.official, len(g.seconds), len(g.kills), len(g.escapes), len(g.bp), len(g.wait), len(g.ping))
+
+
+def _thin(counts) -> bool:
+    return any(0 < c < MIN_GROUP for c in counts)
+
+
+def _table(groups: dict, ref: _Group | None = None, partition: bool = True) -> dict:
+    """1.57.194: ``ref`` = the rounds the kind is taken from (all rounds, or the killer/survivor rounds), also sent or
+    derivable. A partition (each round in at most one group): what the shown groups leave of ``ref`` – per value –
+    is 0 or at least MIN_GROUP rounds, else the smallest shown group goes too (one hidden round was ``ref`` minus the
+    shown groups: its own values). Not a partition (perks: a round in several groups): each shown group leaves 0 or at
+    least MIN_GROUP rounds of ``ref`` outside it, else it goes."""
     # 1.57.174 (audit): the names come from files – a path or an address in one is no map, killer or perk
     kept = [(k, g) for k, g in groups.items() if k and g.n >= MIN_GROUP and _LABEL.fullmatch(str(k))]
     kept.sort(key=lambda kg: (-kg[1].n, kg[0]))
-    return {str(k): g.out() for k, g in kept[:MAX_GROUPS]}
+    kept = kept[:MAX_GROUPS]
+    if ref is not None:
+        whole = _counts(ref)
+        if partition:
+            while kept and _thin([a - sum(_counts(g)[i] for _k, g in kept) for i, a in enumerate(whole)]):
+                kept.pop()                                   # the smallest (sorted by rounds)
+        else:
+            kept = [(k, g) for k, g in kept if not _thin([a - b for a, b in zip(whole, _counts(g))])]
+    return {str(k): g.out() for k, g in kept}
 
 
 def _opposing_killer(m):
@@ -127,6 +150,7 @@ def summary(rounds, off: dict, include_farming: bool = True) -> dict:
              "survivor_by_opposing_killer": {}, "by_region": {}, "by_time_of_day": {}, "by_weekday": {},
              "killer_by_own_perk": {}, "survivor_by_own_perk": {}}
     total = _Group()
+    by_role = {"killer": _Group(), "survivor": _Group()}       # 1.57.194: what the role's kinds are taken from
     for r in used:
         m = off.get(id(r))
         role = r.role or (m.role if m is not None else "")
@@ -142,6 +166,8 @@ def summary(rounds, off: dict, include_farming: bool = True) -> dict:
             keys["survivor_by_map"] = r.map
             keys["survivor_by_opposing_killer"] = _opposing_killer(m)
         total.add(r, m)
+        if role in by_role:
+            by_role[role].add(r, m)
         for kind, key in keys.items():
             if key:
                 kinds[kind].setdefault(key, _Group()).add(r, m)
@@ -150,7 +176,8 @@ def summary(rounds, off: dict, include_farming: bool = True) -> dict:
                 kinds[role + "_by_own_perk"].setdefault(perk, _Group()).add(r, m)
     out["all"] = total.out()
     for kind, groups in kinds.items():
-        table = _table(groups)
+        ref = by_role[kind.split("_")[0]] if kind.startswith(("killer_", "survivor_")) else total
+        table = _table(groups, ref, partition=not kind.endswith("_own_perk"))
         if table:
             out[kind] = table
     return out

@@ -331,18 +331,22 @@ class ConnectionWatch:
         return None
 
     def stop(self) -> None:
-        """Ask the capture to stop (it checks every 2 s) and forget it."""
-        if self.control:
-            try:
-                with open(self.control, "w", encoding="utf-8") as fh:
-                    json.dump({"stop": True}, fh)
-            except OSError:
-                pass
+        """Ask the capture to stop (it checks every 2 s) and forget it. 1.57.194: the control file is deleted – a
+        missing one ends the capture (netwatch.why_stop "gone") – instead of first written again through whatever
+        stands under its name in the temp folder (the program may run as administrator, the folder is the user's).
+        Only when it cannot be deleted (held open for a moment) is "stop" written, and only into a plain file."""
+        control = self.control
         if self.proc and not isinstance(self.proc, threading.Thread):
             regions.close_handle(self.proc)
         elif isinstance(self.proc, threading.Thread):
             self._stopped_thread = self.proc
-        _remove(self.control, self.result)      # gone control file stops the helper as well
+        _remove(control, self.result)
+        if control and os.path.exists(control) and not fsops.foreign_name(control):
+            try:
+                with open(control, "w", encoding="utf-8") as fh:
+                    json.dump({"stop": True}, fh)
+            except OSError:
+                pass
         self.proc = self.control = self.result = None
         self.server = None
         self._update_ping(0.0)
@@ -360,8 +364,9 @@ class ConnectionWatch:
         self._update_ports(now, game_hwnd)
         t1 = time.perf_counter()
         if now - self._touched >= TOUCH_EVERY:
-            try:
-                os.utime(self.control)
+            try:                    # 1.57.194: os.utime follows a link – only our plain file is refreshed
+                if not fsops.foreign_name(self.control):
+                    os.utime(self.control)
             except OSError:
                 pass
             self._touched = now
@@ -626,9 +631,11 @@ def remove_stale_temp(folder: str | None = None, now: float | None = None) -> in
 
 
 def _remove(*paths):
+    """1.57.194: our capture files in the temp folder, deleted only as plain files inside it (fsops.delete_inside:
+    no link, no junction on the way) – was a bare os.remove."""
     for p in paths:
         if p:
             try:
-                os.remove(p)
+                fsops.delete_inside(os.path.dirname(p) or ".", p)
             except OSError:
                 pass

@@ -441,7 +441,9 @@ LOCAL_KEYS = ("setup_version", "setup_root", "qt_geometry", "stage_geometry", "o
               "rec_volume", "rec_rel", "rec_folder", "rec_password", "spotify_token", "seen_version",
               "youtube_client_id", "youtube_client_secret", "youtube_token", "youtube_queue", "youtube_quota", "shots_folder",
               "editor_layout", "claude_key", "palette_recent", "rec_obs_before", "claude_spent", "crash_seen",
-              "srv_ping_seen", "update_auto", "update_tried")
+              "srv_ping_seen", "update_auto", "update_tried",
+              # 1.57.194: the YouTube account's playlists (titles, ids) – the account's, not a setting to pass on
+              "youtube_playlist_names", "youtube_playlist_clip", "youtube_playlist_round")
 
 
 def no_bar_defaults(data: dict) -> dict:

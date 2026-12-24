@@ -178,29 +178,9 @@ def another_copy(error: int, elevated: bool, admin_held: bool) -> bool:
 
 
 def _admin_owned(handle) -> bool:
-    """The kernel object's owner is the Administrators group or SYSTEM (what a process with administrator rights
-    creates); False when it cannot be read."""
-    import ctypes
-    from ctypes import wintypes
-    if not handle:
-        return False
-    adv = ctypes.WinDLL("advapi32", use_last_error=True)
-    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    adv.GetSecurityInfo.argtypes = [wintypes.HANDLE, ctypes.c_int, wintypes.DWORD, ctypes.POINTER(ctypes.c_void_p),
-                                    ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]
-    adv.GetSecurityInfo.restype = wintypes.DWORD
-    adv.IsWellKnownSid.argtypes = [ctypes.c_void_p, ctypes.c_int]
-    adv.IsWellKnownSid.restype = wintypes.BOOL
-    k32.LocalFree.argtypes = [ctypes.c_void_p]
-    owner, sd = ctypes.c_void_p(), ctypes.c_void_p()
-    # SE_KERNEL_OBJECT = 6, OWNER_SECURITY_INFORMATION = 1
-    if adv.GetSecurityInfo(handle, 6, 1, ctypes.byref(owner), None, None, None, ctypes.byref(sd)) != 0:
-        return False
-    try:
-        return bool(owner.value and (adv.IsWellKnownSid(owner, WIN_ADMINS_SID) or
-                                     adv.IsWellKnownSid(owner, WIN_SYSTEM_SID)))
-    finally:
-        k32.LocalFree(sd)
+    """See restart.admin_owned (1.57.194: one check for the mutex, the restart helper and the show event)."""
+    from .restart import admin_owned
+    return admin_owned(handle)
 
 
 def _claim_mutex(name: str, elevated=None) -> bool:

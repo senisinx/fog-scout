@@ -125,6 +125,9 @@ def test_the_summary_holds_only_counts_and_rates_per_group():
     rounds = [_round(base + i * 900, "Coal Tower", "killer", "The Nurse") for i in range(3)]
     rounds += [_round(base + 4000, "Coal Tower", "survivor"), _round(base + 5000, "Coal Tower", "survivor")]
     rounds += [_round(base + 6000, "Ormond", "killer", "The Blight")]                       # one round: left out
+    # 1.57.194: a second single killer round – with Blight's alone, killer rounds (sent) minus the Nurse's would be
+    # that one round's values, so the Nurse would go too (tests/test_connections_privacy.py)
+    rounds += [_round(base + 6500, "Ormond", "killer", "The Hag")]
     rounds += [_round(base + 7000, "Ormond", "killer", "The Blight", custom=True)]           # custom: never
     off = {}
     for r, n_dead in zip(rounds[:3], (4, 2, 3)):
@@ -135,12 +138,13 @@ def test_the_summary_holds_only_counts_and_rates_per_group():
         off[id(r)] = official.Match(t=r.t, map=r.map, role="survivor", character="Meg Thomas", status=st,
                                     opp=[official.Player("killer", "The Trapper")])
     data = statsclaude.summary(rounds, off)
-    assert data["rounds"] == 6 and data["first_day"] == data["last_day"] == "2026-11-02"
+    assert data["rounds"] == 7 and data["first_day"] == data["last_day"] == "2026-11-02"
     nurse = data["killer_by_own_killer"]["The Nurse"]
     assert nurse["n"] == 3 and nurse["kills"] == 3.0 and nurse["four_k"] == pytest.approx(0.33, abs=0.01)
     assert "The Blight" not in data["killer_by_own_killer"]                 # one round would be raw data
+    assert "The Hag" not in data["killer_by_own_killer"]
     assert data["survivor_by_opposing_killer"]["The Trapper"]["escape"] == 0.5
-    assert data["by_time_of_day"]["evening"]["n"] == 6
+    assert data["by_time_of_day"]["evening"]["n"] == 7
     words = statsclaude.private_words(data)
     assert not any(":" in w and w.count(":") >= 1 and w[:2].isdigit() for w in words)   # no clock times
     # 1.51.1: checked on what is really sent (blocks) – the unused twin ``content`` is gone
