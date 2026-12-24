@@ -980,10 +980,13 @@ def result_heading(frame) -> bool:
             continue                                      # one line of red letters, nothing red above or below it
         top, high = int(rows[0]), int(rows[-1] + 1 - rows[0])
         start = int(np.flatnonzero(np.count_nonzero(red[top:top + high], axis=0) >= 0.4 * high)[:1].sum())
-        light = cv2.inRange(img, (105, 105, 105), (255, 255, 255))
-        light[top:] = 0
+        # only the strip where the light line can stand: a noisy picture has thousands of specks elsewhere
+        x, y = max(0, start - high), max(0, top - 5 * high // 2)
+        light = cv2.inRange(np.ascontiguousarray(img[y:top, x:start + 14 * high]), (105, 105, 105), (255, 255, 255))
+        if not light.size:
+            continue
         for c in _chains(_components(light), 0.35 * high, 0.85 * high, img.shape[1], min_letters=4):
-            if abs(c.x0 - start) <= 0.35 * high and 0 <= top - c.bottom <= 0.8 * high:
+            if abs(x + c.x0 - start) <= 0.35 * high and 0 <= top - y - c.bottom <= 0.8 * high:
                 return True
     return False
 
