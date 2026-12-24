@@ -956,6 +956,38 @@ def fills_bars(frame, ignore=None) -> bool:
     return max(parts) >= BAR_FILLED and min(parts) >= BAR_FILLED / 2
 
 
+HEADING_BOX = (0.05, 0.06, 0.45, 0.24)     # where the result's heading stands: x0, y0, x1, y1 in heights of the 16:9 picture
+
+
+def result_heading(frame) -> bool:
+    """1.57.204 (user: "Beachte noch verschiedene Bildschirmgrössen"): the "MATCH RESULT" heading top left, seconds
+    before CONTINUE and the currency – the only sign of that screen in a 16:9 window, which has no side bars to fill.
+    By its shape, not its words (every game language): a light line and right below it, flush left and about 1.7
+    times as high, the result in pure red (ESCAPED, SACRIFICED, MERCILESS KILLER …). It stands at the left edge of the
+    16:9 picture while the trial is still seen, at the window's edge afterwards (a window narrower than 16:9 has its
+    bars above and below). Without that red: well under 1 ms."""
+    full_h, W = frame.shape[:2]
+    vx, vw = viewport(W, full_h)
+    H = vw * 9 / 16
+    x0, y0, x1, y1 = (v * H for v in HEADING_BOX)
+    for left, up in dict.fromkeys(((int(vx), int((full_h - H) / 2)), (0, 0))):
+        img = np.ascontiguousarray(frame[up + int(y0):up + int(y1), left + int(x0):left + int(x1), :3])
+        red = cv2.inRange(img, (0, 0, 190), (45, 45, 255))
+        if cv2.countNonZero(red) < 0.0004 * H * H:
+            continue
+        rows = np.flatnonzero(np.count_nonzero(red, axis=1) >= 0.008 * H)
+        if not len(rows) or not 0.016 * H <= rows[-1] + 1 - rows[0] <= 0.036 * H:
+            continue                                      # one line of red letters, nothing red above or below it
+        top, high = int(rows[0]), int(rows[-1] + 1 - rows[0])
+        start = int(np.flatnonzero(np.count_nonzero(red[top:top + high], axis=0) >= 0.4 * high)[:1].sum())
+        light = cv2.inRange(img, (105, 105, 105), (255, 255, 255))
+        light[top:] = 0
+        for c in _chains(_components(light), 0.35 * high, 0.85 * high, img.shape[1], min_letters=4):
+            if abs(c.x0 - start) <= 0.35 * high and 0 <= top - c.bottom <= 0.8 * high:
+                return True
+    return False
+
+
 def has_loading_bar(frame) -> bool:
     """Filled progress bar of the loading screen (bounded, isolated, plateau-shaped
     bright band in the bottom quarter). Port of dbd-map-overlay's
@@ -1008,8 +1040,11 @@ class EndObservation:
     static: bool = False                   # upper picture unchanged since the previous look
     dark: bool = False                     # upper picture almost black (loading screen)
     full_width: bool = False               # picture fills the ultrawide bars (menus, result screen)
+    heading: bool = False                  # the "MATCH RESULT" heading top left (``result_heading``)
+    wide: bool = False                     # … or did, and it has been black since (the loading screen after it)
     reason: str | None = None
     sure: bool = False
+    alone: bool = False                    # CONTINUE without the currency bar in a window without side bars
     ms: float = 0.0
 
     def describe(self) -> str:
@@ -1020,7 +1055,7 @@ class EndObservation:
         bar = (("ja, Bild still" if self.static else "ja, Bild bewegt") + (", dunkel" if self.dark else ", hell")
                if self.loading else "nein")
         out = f"CONTINUE {cont} · Währung {cur} · Ladebalken {bar}" + (" · volle Breite" if self.full_width else "")
-        return out + (f" → {self.reason}{' (sicher)' if self.sure else ''}" if self.reason else " → –")
+        return out + (f" → {self.reason}{' (sicher)' if self.sure else ''}{' (allein)' if self.alone else ''}" if self.reason else " → –")
 
 
 class OutOfMatchWatcher:
@@ -1040,6 +1075,7 @@ class OutOfMatchWatcher:
         self.rec = recognizer
         self.scorer = LexiconScorer([fold(w) for w in CONTINUE_WORDS])
         self._thumb = None
+        self._wide = False
 
     def _still(self, frame) -> bool:
         """Upper 70 % of the picture unchanged since the last look? A loading screen
@@ -1061,6 +1097,10 @@ class OutOfMatchWatcher:
             return ob
         H = frame.shape[0]
         ob.full_width = full = fills_bars(frame, ignore)
+        # 1.57.204: a trial never fills the bars – the overlay pauses at once (matchend); black after such a screen is
+        # the way from the result to the lobby, not the trial again
+        ob.wide = self._wide = full or (getattr(self, "_wide", False) and is_dark(frame))
+        ob.heading = result_heading(frame)
         ob.continue_fit, ob.continue_text = self._continue_fit(_right_region(frame, 0.78, 0.86, 0.99, full), H)
         if ob.continue_fit is not None and ob.continue_fit >= self.CONTINUE_OK:
             ob.reason, ob.sure = N_("Ergebnisbildschirm"), ob.continue_fit >= self.CONTINUE_SURE
@@ -1069,6 +1109,12 @@ class OutOfMatchWatcher:
             # score events top right would only cost OCR time (14–28 ms per look)
             strip = _right_region(frame, 0.62, 0.0, 0.12, full)
             ob.currency_groups, ob.currency_digits, ob.currency_text = self._currency(strip, H)
+            if ob.reason is not None and not full and not self._has_drop(strip, H):
+                # 1.57.204 (deep review STAB-04): in a 16:9 window the corner of the button is also where Windows puts
+                # its notifications – a foreign "Continue" there ended the round at the first look. Every real result
+                # screen shows the currency bar as well (7 of 7 in the user's log); without it the text is no proof,
+                # it only counts once it has stood there far longer than a notification (MatchEndTracker.ALONE_S)
+                ob.alone, ob.sure = True, False
             if ob.reason is None and ob.currency_groups >= 2 and ob.currency_digits >= 6:
                 # 1.57.190 (review CORE-1, reproduced): a 16:9 window has no bars that tell a trial from a menu – two
                 # plain numbers of a monitoring overlay up there (FPS 118, 1 % low 104) ended the round. Without the

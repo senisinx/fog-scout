@@ -922,7 +922,7 @@ EN = {
         "Banner seen, but no known map: “{text}”. Choose the map by hand or assign it for good with “Assign …”.",
     "Runde vorbei ({reason}) – Overlay ausgeblendet.": "Round over ({reason}) – overlay hidden.",
     "Runde vorbei ({reason}).": "Round over ({reason}).",
-    "Menü offen (Mauszeiger sichtbar) – Overlay pausiert.": "Menu open (mouse pointer visible) – overlay paused.",
+    "Menü offen – Overlay pausiert.": "Menu open – overlay paused.",
     "Zurück im Spiel – Overlay wieder sichtbar.": "Back in the game – overlay visible again.",
     "Die Erkennung ist abgestürzt – Details in fogscout.log": "The detection crashed – details in fogscout.log",
     "Die Erkennung ist abgestürzt:": "The detection crashed:",

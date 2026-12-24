@@ -1272,8 +1272,8 @@ T = {
         'ラウンド終了（{reason}）– オーバーレイを非表示にしました。',
     'Runde vorbei ({reason}).':
         'ラウンド終了（{reason}）。',
-    'Menü offen (Mauszeiger sichtbar) – Overlay pausiert.':
-        'メニューが開いています（マウスポインター表示中）– オーバーレイを一時停止しました。',
+    'Menü offen – Overlay pausiert.':
+        'メニューが開いています – オーバーレイを一時停止しました。',
     'Zurück im Spiel – Overlay wieder sichtbar.':
         'ゲームに戻りました – オーバーレイを再表示しました。',
     'Die Erkennung ist abgestürzt – Details in fogscout.log':

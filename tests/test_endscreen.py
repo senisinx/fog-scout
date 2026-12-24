@@ -2,6 +2,7 @@
 import os
 import sys
 
+import cv2
 import numpy as np
 import pytest
 
@@ -74,6 +75,19 @@ def test_our_big_overlay_in_the_left_bar_does_not_hide_a_full_width_screen():
     assert not fills_bars(t, ignore=(17, 17, 423, 1000))   # trial: the other bar is black too
 
 
+def test_the_black_after_a_full_width_screen_still_counts_as_wide():
+    """1.57.204: result screen -> black -> loading screen -> lobby; the map must not come back in between."""
+    from fogscout.detector import OutOfMatchWatcher
+    w = OutOfMatchWatcher.__new__(OutOfMatchWatcher)
+    w._thumb = None
+    w._continue_fit = lambda img, h: (None, "")
+    w._currency = lambda img, h: (0, 0, "")
+    black = np.zeros((H, W, 3), np.uint8)
+    assert not w.observe(black).wide                         # a dark moment of a trial is no such screen
+    assert w.observe(menu_frame()).wide and w.observe(black).wide and w.observe(black).wide
+    assert not w.observe(trial_frame()).wide and not w.observe(black).wide
+
+
 def test_no_currency_ocr_in_a_trial_on_ultrawide():
     from fogscout.detector import OutOfMatchWatcher, has_bars
     calls = []
@@ -116,6 +130,33 @@ def test_numbers_of_an_fps_overlay_do_not_end_a_round_on_16_9(H9):
     lobby = np.full((H9, H9 * 16 // 9, 3), 60, np.uint8)
     lobby[:bar.shape[0], -min(bar.shape[1], lobby.shape[1]):] = bar[:, -lobby.shape[1]:]
     assert look.observe(lobby).reason == "Lobby/Menü"
+
+
+@pytest.mark.parametrize("H9", [720, 1080, 1440])
+def test_a_foreign_continue_is_no_proof_on_16_9_without_the_currency_bar(H9):
+    """1.57.204 (deep review STAB-04, reproduced): a notification's "Continue" bottom right in a trial ended the round
+    at the first look. With the currency bar (every real result screen has it) one look is still enough."""
+    import cv2
+    from PIL import Image, ImageDraw, ImageFont
+    root = os.path.dirname(os.path.abspath(__file__))
+    trial = cv2.imread(os.path.join(root, "data", "loadouts", "real_hud_red_locker.webp"))
+    h, w = trial.shape[:2]
+    x0 = (w - h * 16 // 9) // 2
+    trial = cv2.resize(trial[:, x0:x0 + h * 16 // 9], (H9 * 16 // 9, H9))
+    font = ImageFont.truetype(os.path.join(os.path.dirname(root), "fogscout", "fonts", "Inter-Medium.otf"), round(H9 / 45))
+    im = Image.fromarray(trial[..., ::-1].copy())
+    d = ImageDraw.Draw(im)
+    d.rectangle((round(0.79 * im.width), round(0.87 * H9), im.width - 1, round(0.985 * H9)), fill=(32, 32, 32))
+    d.text((round(0.85 * im.width), round(0.915 * H9)), "Continue", font=font, fill="white")
+    shot = np.asarray(im)[..., ::-1].copy()
+    look = _watcher()
+    ob = look.observe(shot)
+    assert (ob.reason, ob.sure, ob.alone) == ("Ergebnisbildschirm", False, True)
+    bar = cv2.imread(os.path.join(root, "data", "lobby", "currency_killer.png"))
+    bar = cv2.resize(bar, None, fx=H9 / 837, fy=H9 / 837, interpolation=cv2.INTER_AREA)
+    shot[:bar.shape[0], -min(bar.shape[1], shot.shape[1]):] = bar[:, -shot.shape[1]:]
+    ob = look.observe(shot)
+    assert (ob.reason, ob.sure, ob.alone) == ("Ergebnisbildschirm", True, False)
 
 
 # ------------------------------------------------------------------ loading screen vs. lying on the ground
@@ -213,3 +254,36 @@ def test_every_own_window_is_left_out_of_the_bar_share():
     assert fills_bars(lobby, cards)
     assert not fills_bars(trial, cards)
     assert fills_bars(menu_frame(), [])                       # an empty list: nothing left out
+
+
+@pytest.mark.parametrize("name", ["result_heading_escaped.webp", "result_heading_killer.webp"])
+@pytest.mark.parametrize("size", [(1280, 720), (1600, 900), (1920, 1080), (1920, 1200), (2560, 1440), (3840, 2160),
+                                  (2560, 1080), (3440, 1440), (5120, 1440), (1718, 1360), (1024, 768)])
+def test_the_result_heading_is_seen_in_every_window_shape(name, size):
+    """1.57.204 (user: "Beachte noch verschiedene Bildschirmgrössen"): "MATCH RESULT" over the red result (two of the
+    user's rounds) at the left edge of the 16:9 picture or of the window – by its shape, so in every game language."""
+    from fogscout.detector import result_heading, viewport
+    w, h = size
+    unit = min(h, w * 9 / 16)
+    cut = cv2.imread(os.path.join(os.path.dirname(__file__), "data", "end", name))
+    cut = cv2.resize(cut, None, fx=unit / 1440, fy=unit / 1440,
+                     interpolation=cv2.INTER_AREA if unit < 1440 else cv2.INTER_CUBIC)
+    for left, up in {(0, 0), (int(viewport(w, h)[0]), int((h - unit) / 2))}:
+        y = up + int(60 * unit / 1440)
+        frame = np.zeros((h, w, 3), np.uint8)
+        frame[y:y + cut.shape[0], left:left + cut.shape[1]] = cut
+        assert result_heading(frame), (size, left)
+        grey = cv2.cvtColor(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), cv2.COLOR_GRAY2BGR)
+        assert not result_heading(grey)                                  # no red line: any other text
+        below = frame.copy()
+        below[:y + int(115 * unit / 1440)] = 0
+        assert not result_heading(below)                                 # red letters alone, nothing above them
+
+
+def test_no_result_heading_in_a_trial_or_a_red_corner():
+    from fogscout.detector import result_heading
+    for frame in (trial_frame(), menu_frame()):
+        assert not result_heading(frame)
+    red = np.zeros((1080, 1920, 3), np.uint8)
+    red[:300, :600] = (10, 10, 230)                                      # blood at the edge of a hurt survivor's view
+    assert not result_heading(red)

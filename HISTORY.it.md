@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Fine partita e loadout più precisi 1.57.204** – La mappa ora scompare appena appare «Match Result», i loadout dei compagni feriti vengono assegnati molto più in fretta e in 16:9 una notifica con «Continue» non termina più la partita.
 - **La riproduzione dei video non si blocca più 1.57.203** – Un errore nella libreria Qt poteva chiudere tutto Fog Scout durante la riproduzione di una clip o registrazione; finché Qt non è corretta, i video passano da ffmpeg, sopra i riquadri fino a 30 immagini al secondo.
 - **Disinstallazione più pulita 1.57.202** – Una cartella del programma scelta da te fuori da Programmi non rimane più vuota e bloccata dopo la disinstallazione.
 - **Un «No» non chiude più Fog Scout 1.57.201** – Se rifiuti la richiesta di Windows durante un aggiornamento, Fog Scout ora resta aperto e lo segnala invece di chiudersi.

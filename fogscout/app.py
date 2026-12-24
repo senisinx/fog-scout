@@ -1421,7 +1421,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             if d.get("on"):
                 if self.overlay.has_map() and not self.hidden_after_match and not self.menu_paused:
                     self.menu_paused = True
-                    self._log(_("Menü offen (Mauszeiger sichtbar) – Overlay pausiert."), "Overlay")
+                    self._log(_("Menü offen – Overlay pausiert."), "Overlay")
                     self._tick_overlay(reschedule=False)
             elif self.menu_paused:
                 self.menu_paused = False

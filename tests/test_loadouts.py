@@ -1903,3 +1903,93 @@ def test_an_unread_item_is_looked_at_once_more_with_finer_cuts(monkeypatch):
     assert [r.addons for r in board.rows][2:] == [("Intense Halogen", "Long Life Battery"), ("Cutting Wire", "Hacksaw")]
     monkeypatch.setattr(loadouts, "_fine_cuts", lambda t, f, x, y, s, *a: loadouts._cuts(f, x, y, s))
     assert loadouts.Reader().read(frame).rows[2].item is None          # as before
+
+
+def test_a_killers_menu_whose_first_perk_diamond_is_missed_is_read():
+    """1.57.204 (user's recording, 3440×1440, names pixelated): the diamond search missed the first perk – perks 2–4
+    and the offering were taken for the four perks, no red to their left, "kein Raster" in every look of the round."""
+    board = loadouts.Reader().read(_load("real_menu_killer_sides.webp"))
+    assert board is not None and board.killer and len(board.rows) == 4
+    assert [r.offering for r in board.rows] == ["Fresh Bog Laurel", "Mistle Toes", None, "Mistle Toes"]
+    assert all(r.face is not None for r in board.rows)
+
+
+def _hurt():
+    """The user's list with all four survivors hurt (portraits only) in a 2560×1440 picture, and their menu portraits."""
+    strip = cv2.imread(os.path.join(DATA, "real_hud_hurt.png"))
+    faces = cv2.imread(os.path.join(DATA, "real_hud_hurt_faces.png"), cv2.IMREAD_GRAYSCALE)
+    n = faces.shape[0]
+    frame = np.zeros((1440, 2560, 3), np.uint8)
+    frame[492:492 + strip.shape[0], 128:128 + strip.shape[1]] = strip
+    return frame, {k: faces[:, k * n:(k + 1) * n].copy() for k in range(4)}
+
+
+def test_hurt_survivors_are_found_without_the_scratch(monkeypatch):
+    """1.57.204 (user: "Loadout hat länger zuzuweisen wenn leute verletzt sind"): the scratch across a hurt portrait
+    is left out of the comparison – all four are on their rows in one look."""
+    frame, faces = _hurt()
+    grid = loadouts.list_grid(2560, 1440)
+    box = loadouts.list_box(grid, 2560, 1440)
+    def rows():
+        found = loadouts.HudFinder().find(frame, faces, 71.6, (0.9, 1.0, 1.1), box=box)
+        return {who: round((y - grid[1]) / grid[2]) for who, (_x, y, _s) in found.items()}
+    assert rows() == {3: 0, 0: 1, 1: 2, 2: 3}
+    monkeypatch.setattr(loadouts, "_hurt_places", lambda *a: [])
+    assert rows() != {3: 0, 0: 1, 1: 2, 2: 3}               # as a whole they fit too badly
+
+
+def test_hurt_twins_are_both_reported():
+    """Two alike survivors: neither leads the other, still both are there (``Votes`` tells them apart by name)."""
+    frame, faces = _hurt()
+    faces[4] = faces[0].copy()
+    small = cv2.resize(frame[492:1076, :340], None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
+    who = [w for _v, w, *_at in loadouts._hurt_places(small, faces, [36])]
+    assert {0, 4} <= set(who)
+
+
+def test_no_scratch_no_hurt_portrait():
+    """Portraits as they are, a red wall, an empty picture: the comparison without the scratch is not even tried."""
+    _frame, faces = _hurt()
+    face = cv2.cvtColor(cv2.resize(faces[0], (36, 36)), cv2.COLOR_GRAY2BGR)
+    pic = np.zeros((300, 170, 3), np.uint8)
+    assert loadouts._hurt_places(pic, faces, [36]) == []
+    pic[100:136, 60:96] = np.minimum(face, 140)
+    assert loadouts._hurt_places(pic, faces, [36]) == []
+    pic[:] = (20, 20, 160)
+    assert loadouts._hurt_places(pic, faces, [36]) == []
+
+
+@pytest.mark.parametrize("size", [(1280, 720), (1600, 900), (1920, 1080), (2560, 1080), (2560, 1440), (3440, 1440),
+                                  (3840, 2160), (5120, 1440)])
+def test_hurt_survivors_are_placed_in_every_window_size(size):
+    """1.57.204 (user: "Beachte noch verschiedene Bildschirmgrössen das es dort auch funktioniert"): the list with all
+    four hurt from 720p to 4K, 16:9 and ultrawide, as the killer – all on their rows after a few looks."""
+    w, h = size
+    frame, faces = _hurt()
+    small = cv2.resize(frame, (h * 16 // 9, h), interpolation=cv2.INTER_AREA if h < 1440 else cv2.INTER_CUBIC)
+    pic = np.zeros((h, w, 3), np.uint8)
+    x = (w - small.shape[1]) // 2
+    pic[:, x:x + small.shape[1]] = small
+    v = Votes()
+    board = loadouts.Board(rows=tuple(Row(offering="Bog Laurel", face=faces[k]) for k in range(4)), killer=True,
+                           size=60 * h / 1440, pitch=71.6 * h / 1440 / loadouts.PORTRAIT)
+    v.note(board)
+    v.note(board)
+    grid = loadouts.list_grid(w, h)
+    for look in range(1, 7):
+        box = loadouts.list_box(grid, w, h) if v.list_seen else None
+        v.place(loadouts.HudFinder().find(pic, v.faces(), v.side, v.scales(h), box=box), grid)
+        if v.placed:
+            break
+    assert v.placed and look <= 4, v.describe()
+    assert [round((p["hud"][1] - grid[1]) / grid[2]) for p in v._people] == [1, 2, 3, 0]
+
+
+@pytest.mark.parametrize("height", [1080, 1440, 2160])
+def test_the_killers_menu_with_a_missed_diamond_in_other_sizes(height):
+    frame = _load("real_menu_killer_sides.webp")
+    pic = cv2.resize(frame, (round(3440 * height / 1440), height),
+                     interpolation=cv2.INTER_AREA if height < 1440 else cv2.INTER_CUBIC)
+    for cut in (pic, pic[:, (pic.shape[1] - height * 16 // 9) // 2:][:, :height * 16 // 9]):      # ultrawide, 16:9
+        board = loadouts.Reader().read(np.ascontiguousarray(cut))
+        assert board is not None and board.killer and len(board.rows) == 4

@@ -1272,8 +1272,8 @@ T = {
         '对局结束（{reason}），悬浮窗已隐藏。',
     'Runde vorbei ({reason}).':
         '对局结束（{reason}）。',
-    'Menü offen (Mauszeiger sichtbar) – Overlay pausiert.':
-        '菜单已打开（鼠标指针可见），悬浮窗已暂停。',
+    'Menü offen – Overlay pausiert.':
+        '菜单已打开，悬浮窗已暂停。',
     'Zurück im Spiel – Overlay wieder sichtbar.':
         '回到游戏中，悬浮窗重新显示。',
     'Die Erkennung ist abgestürzt – Details in fogscout.log':

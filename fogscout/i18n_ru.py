@@ -1272,8 +1272,8 @@ T = {
         'Раунд окончен ({reason}) — оверлей скрыт.',
     'Runde vorbei ({reason}).':
         'Раунд окончен ({reason}).',
-    'Menü offen (Mauszeiger sichtbar) – Overlay pausiert.':
-        'Открыто меню (виден указатель мыши) — оверлей на паузе.',
+    'Menü offen – Overlay pausiert.':
+        'Открыто меню — оверлей на паузе.',
     'Zurück im Spiel – Overlay wieder sichtbar.':
         'Снова в игре — оверлей снова виден.',
     'Die Erkennung ist abgestürzt – Details in fogscout.log':

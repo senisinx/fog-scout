@@ -1272,8 +1272,8 @@ T = {
         'Round finito ({reason}) – overlay nascosto.',
     'Runde vorbei ({reason}).':
         'Round finito ({reason}).',
-    'Menü offen (Mauszeiger sichtbar) – Overlay pausiert.':
-        'Menu aperto (puntatore del mouse visibile) – overlay in pausa.',
+    'Menü offen – Overlay pausiert.':
+        'Menu aperto – overlay in pausa.',
     'Zurück im Spiel – Overlay wieder sichtbar.':
         'Di nuovo in gioco – overlay di nuovo visibile.',
     'Die Erkennung ist abgestürzt – Details in fogscout.log':
