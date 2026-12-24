@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Le finestre piccole non tagliano più nulla 1.57.200** – Calcolatore, timer, impostazioni e registrazioni ora entrano in ogni finestra e con ogni dimensione del testo, invece di essere tagliati a destra.
 - **Gli aggiornamenti si fermano prima di modificare 1.57.199** – Se un altro programma usa un file di Fog Scout, il setup ora se ne accorge prima di copiare e lascia intatta la versione installata, invece di lasciare un misto di file vecchi e nuovi.
 - **Spunta e lucchetto sui riquadri dei server 1.57.198** – Nella pagina Server una spunta mostra dove DBD cerca e un lucchetto ciò che è bloccato, e il testo in alto è più breve.
 - **Regioni server come riquadri 1.57.197** – Nella pagina Server ogni regione è un riquadro con il suo ping; quelle consentite sono verdi, quelle bloccate grigie, quelle selezionate bordate, un clic sul continente seleziona tutte le sue regioni.

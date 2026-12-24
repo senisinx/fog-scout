@@ -1523,7 +1523,7 @@ class SettingsTab:
         return status.user_state(self._worker_status, problem=self._worker_problem,
                                  auto_detect=bool(self.settings.get("auto_detect", True)),
                                  game_found=self.game is not None, simulate=bool(self.simulate),
-                                 has_map=self.overlay.has_map(), map_label=m.label(self.current[1]) if m else "",
+                                 has_map=self.overlay.has_map(), map_label=m.shown_label(self.current[1]) if m else "",
                                  visible_wanted=self.user_visible,
                                  hidden_after_match=self.hidden_after_match or self.round_over, menu_paused=self.menu_paused)
 

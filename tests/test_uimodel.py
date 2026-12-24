@@ -3534,7 +3534,7 @@ def test_deleting_all_rounds_asks_with_a_red_button_or_says_there_are_none(app_r
 
 def test_the_state_reaches_the_foot_of_the_navigation_on_every_page(app_root):
     """1.24 (phase 2): the App hands status.user_state to the window on every refresh – the same words as the tray's
-    dot – whatever page is open; a map on display shows its name there."""
+    dot – whatever page is open; a map on display shows its name there (1.57.200: in the window's language)."""
     import json
     from fogscout.app import App
     (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True}), encoding="utf-8")
@@ -3545,7 +3545,7 @@ def test_the_state_reaches_the_foot_of_the_navigation_on_every_page(app_root):
         assert app.qt.status_btn.text.text().replace("\n", " ") == "Simulation – wartet auf das Map-Banner"
         app.show_map("coal-tower", 1, source="manual")
         app._qt_refresh(force=True)
-        assert app.qt.status_btn.text.text().replace("\n", " ").startswith("Im Match: Coal Tower")
+        assert app.qt.status_btn.text.text().replace("\n", " ").startswith("Im Match: Kohlelager")
     finally:
         app.quit()
 
@@ -4268,6 +4268,10 @@ def test_with_hiding_off_the_round_still_ends_and_the_map_stays(app_root):
     try:
         app.settings.set("hide_after_match", False)
         app._dispatch(Event("detected", dict(found)))
+        # 1.57.200: the state at the foot names the map as the pages do (it was always the English name)
+        app.catalog.maps[mid].shown_label = lambda variant=1, **k: "Kartenname"
+        assert "Kartenname" in app._user_state().text
+        del app.catalog.maps[mid].shown_label
         gen = app._watch_gen
         app._hist["t"] -= 600
         app._dispatch(Event("match_end", {"reason": "x", "gen": gen, "t": time.time()}))
