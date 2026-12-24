@@ -4,7 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
-- **Server regions as tiles 1.57.197** – On the Server page every region is a tile with its ping and state: allowed, blocked or what "Apply selection" is about to change.
+- **Server regions as tiles 1.57.197** – On the Server page every region is a tile with its ping; selected ones have a coloured outline, a click on the continent selects all of its regions.
 - **Start without administrator rights 1.57.196** – Fog Scout now runs without administrator rights, Windows only asks when you change the server region and for updates; "Connected to" and the counting of dropouts are gone, stored values of older rounds stay in the statistics.
 - **Safer connections 1.57.194** – Disconnecting removes the YouTube and Spotify login at once and, for YouTube, the loaded playlists too, which are no longer exported, the statistics sent to Claude no longer let a rest of a single round be worked out, and the privacy notice now names everything that goes to Claude.
 - **Safer data and exports 1.57.193** – A Discord clip that cannot fit the target is refused beforehand and never saved too big, importing settings first keeps a copy of yours with your notes, a locked settings.json is no longer overwritten, and a project whose save was interrupted is offered for restoring.

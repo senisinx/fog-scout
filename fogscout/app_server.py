@@ -82,16 +82,13 @@ class ServerTab:
                 if n == 1 else _("Nicht angewendet – {n} Änderungen. „Auswahl anwenden“ übernimmt sie, danach DBD "
                                  "neu starten.", n=n))
 
-    def _srv_word(self, state, picked) -> tuple:
-        """What a region's tile says and its colour: what the hosts file holds, or what "Auswahl anwenden" will
-        change (1.57.197, user: "schlau markieren welche aktiv sind und welche geblockt")."""
+    def _srv_word(self, state, picked) -> str:
+        """A region's tooltip: what the hosts file holds, or what "Auswahl anwenden" will change."""
         if not state:
-            return "–", "off"
+            return "–"
         if picked != (state == "frei"):
-            return (_("wird erlaubt") if picked else _("wird gesperrt")), "warn"
-        if state == "frei":
-            return _("erlaubt"), "ok"
-        return _(state), "off"
+            return _("wird erlaubt") if picked else _("wird gesperrt")
+        return _("erlaubt") if state == "frei" else _(state)
 
     def _srv_render(self):
         """The tiles of the regions: per continent how many are picked, per region picked, ping, hosts state;
@@ -111,10 +108,9 @@ class ServerTab:
             order = sorted(codes, key=lambda c: (ms_all[c] is None, ms_all[c] or 0)) if self.srv_ping else codes
             rows = []
             for c in order:
-                word, level = self._srv_word(states.get(c), c in self.srv_sel)
                 rows.append({"id": f"r:{c}", "name": _(regions.NAMES[c]), "check": c in self.srv_sel,
                              "ms": ms_all[c], "busy": bool(self._srv_busy), "best": c == best,
-                             "state": word, "level": level})
+                             "state": self._srv_word(states.get(c), c in self.srv_sel)})
             data.append({"id": f"g:{g}", "title": _(g), "check": check, "rows": rows})
         self.srv_cards.data = data
 

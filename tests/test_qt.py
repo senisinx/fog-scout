@@ -4393,36 +4393,33 @@ def test_maps_can_be_marked_as_favourites_and_tiles_share_the_width(qapp, keep):
     assert all(t.width() >= qt_maps.TILE_W for t in row)
 
 
-def test_the_region_tiles_show_ping_and_state_and_post_a_click(qapp):
+def test_the_region_tiles_show_the_ping_and_post_a_click(qapp):
     """1.57.197: a tile per region – the ping green / yellow / red, "…" while a measurement runs without a value,
-    "schnellste" only at the best region, the state in words and colour; a click on a tile or a continent's name
+    picked = checked, the state only as tooltip and accessible name; a click on a tile or a continent's name
     posts its id, the tile itself changes only with the next state. Another order keeps the same tiles."""
     from fogscout.qt_views import PING_GOOD, PING_MID, RegionCards
     posted = []
     w = RegionCards("k", lambda a, arg=None: posted.append((a, arg)))
     data = [{"id": "g:Europa", "title": "Europa", "check": "part", "rows": [
-        {"id": "r:a", "name": "A", "check": True, "ms": PING_GOOD - 1, "busy": False, "best": True, "state": "erlaubt",
-         "level": "ok"},
-        {"id": "r:b", "name": "B", "check": False, "ms": PING_MID + 5, "busy": False, "best": False, "state": "wird gesperrt",
-         "level": "warn"},
+        {"id": "r:a", "name": "A", "check": True, "ms": PING_GOOD - 1, "busy": False, "best": True, "state": "erlaubt"},
+        {"id": "r:b", "name": "B", "check": False, "ms": PING_MID + 5, "busy": False, "best": False, "state": "wird gesperrt"},
         {"id": "r:c", "name": "C", "check": False, "ms": None, "busy": True, "best": False, "state": "–"}]}]
     w.resize(900, 300)
     w.show()
     w.show_state({"data": data, "dark": True})
-    title, count, grid, tiles = w._groups["g:Europa"]
+    title, grid, tiles = w._groups["g:Europa"]
     a, b, c = tiles["r:a"], tiles["r:b"], tiles["r:c"]
-    assert title.text() == "Europa" and count.text() == "1/3"
+    assert title.text() == "Europa" and b.toolTip() == "wird gesperrt"
     assert a.isChecked() and not b.isChecked() and a.ms.text() == f"{PING_GOOD - 1} ms" and c.ms.text() == "…"
     assert [t.ms.property("state") for t in (a, b, c)] == ["ok", "err", "off"]
-    assert [t.state.property("state") for t in (a, b, c)] == ["ok", "warn", "off"]
-    assert not a.best.isHidden() and b.best.isHidden() and a.accessibleName() == f"A, {PING_GOOD - 1} ms, erlaubt"
+    assert a.accessibleName() == f"A, {PING_GOOD - 1} ms, erlaubt, schnellste"
     b.click()
     assert posted[-1] == ("act", ("k", "r:b")) and not b.isChecked()
     title.click()
     assert posted[-1] == ("act", ("k", "g:Europa"))
     turned = [dict(data[0], rows=[dict(data[0]["rows"][1], check=True, name="B" * 60)] + data[0]["rows"][::2])]
     w.show_state({"data": turned})
-    assert list(tiles) == ["r:b", "r:a", "r:c"] and tiles["r:b"] is b and b.isChecked() and count.text() == "2/3"
+    assert list(tiles) == ["r:b", "r:a", "r:c"] and tiles["r:b"] is b and b.isChecked()
     assert grid.count() == 3 and grid.min_width >= b.full_width()          # the longest name is never cut
     w.grab()
 

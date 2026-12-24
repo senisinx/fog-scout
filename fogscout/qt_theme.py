@@ -378,7 +378,7 @@ QFrame[class="card"] {{ background: {c['card']}; border: 1px solid {card_edge}; 
 QPushButton#regiontile {{ background: {c['field']}; border: 1px solid {c['border']}; border-radius: {RADIUS['l']}px;
     padding: 0; text-align: left; }}  /* 1.57.197: a server region */
 QPushButton#regiontile:hover {{ background: {c['hover']}; }}
-QPushButton#regiontile:checked {{ background: {c['btn_hover']}; border: 2px solid {c['accent']}; }}
+QPushButton#regiontile:checked {{ background: {rgba(c['accent'], 0.14)}; border-color: {c['accent']}; }}
 QPushButton#regiontile:focus {{ border-color: {c['fg']}; }}
 QPushButton#regiontile QLabel {{ background: transparent; }}
 QPushButton#regionhead {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['s']}px;

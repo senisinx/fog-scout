@@ -1337,33 +1337,22 @@ def _look(label, state):
 
 
 class RegionTile(QPushButton):
-    """One server region: name, ping in its colour, and what holds for it as a word with a sign in the corner –
-    "erlaubt" (check), "gesperrt" (lock), or amber what "Auswahl anwenden" will change. Checked = picked."""
-
-    SIGN = 14                                  # px (logical, at 100 % text)
+    """One server region (the user's draft "C"): its name and its ping in its colour, nothing else; picked = checked =
+    outlined in the accent. What the hosts file holds is in the tooltip and in the accessible name."""
 
     def __init__(self):
         super().__init__()
         self.setObjectName("regiontile")
         self.setCheckable(True)
-        self.level = "off"
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(12, 8, 12, 8)
         lay.setSpacing(2)
-        self.name = _label()
+        self.name = _label("", "dim")
         self.ms = _label("", "tilems")
-        self.best = _label(_("schnellste"), "best")
-        self.state = _label("", "dim")
-        row = QHBoxLayout()
-        row.setSpacing(8)
-        row.addWidget(self.ms)
-        row.addWidget(self.best)
-        row.addStretch()
         lay.addWidget(self.name)
-        lay.addLayout(row)
-        lay.addWidget(self.state)
-        for w in (self.name, self.ms, self.best, self.state):
+        lay.addWidget(self.ms)
+        for w in (self.name, self.ms):
             w.setAttribute(Qt.WA_TransparentForMouseEvents)
 
     def sizeHint(self):                        # a button measures its own text only
@@ -1372,33 +1361,18 @@ class RegionTile(QPushButton):
     minimumSizeHint = sizeHint
 
     def full_width(self) -> int:
-        """The width at which the name stands beside the sign uncut."""
-        return self.name.sizeHint().width() + 24 + 8 + qt_theme.icon_px(self.SIGN)
-
-    def paintEvent(self, e):
-        super().paintEvent(e)
-        if self.state.text() in ("", "–"):                  # the hosts file was not read: nothing to claim
-            return
-        from PySide6.QtGui import QPainter
-        from . import qt_icons
-        side = qt_theme.icon_px(self.SIGN)
-        colour = qt_theme.colours(qt_theme.current_dark())[{"off": "dim"}.get(self.level, self.level)]
-        p = QPainter(self)
-        p.drawPixmap(self.width() - side - 10, 9, qt_icons.pixmap("check" if self.isChecked() else "lock", colour, side,
-                                                                  self.devicePixelRatioF() or 1.0))
-        p.end()
+        """The width at which the name is not cut."""
+        return self.name.sizeHint().width() + 28
 
     def show_region(self, r):
         self.setChecked(bool(r["check"]))
-        self.level = r.get("level") or "off"
         ms = r["ms"]
         _set(self.name, r["name"])
         _set(self.ms, "…" if ms is None and r.get("busy") else "–" if ms is None else f"{ms:.0f} ms")
         _look(self.ms, "off" if ms is None else "ok" if ms < PING_GOOD else "warn" if ms < PING_MID else "err")
-        self.best.setVisible(bool(r.get("best")))
-        _set(self.state, r.get("state") or "–")
-        _look(self.state, self.level)
-        self.setAccessibleName(", ".join((r["name"], self.ms.text(), self.state.text())))
+        about = [r.get("state") or "–"] + ([_("schnellste")] if r.get("best") else [])
+        self.setToolTip(" · ".join(about))
+        self.setAccessibleName(", ".join([r["name"], self.ms.text()] + about))
 
 
 class RegionCards(QWidget):
@@ -1412,14 +1386,14 @@ class RegionCards(QWidget):
         self._lay = QVBoxLayout(self)
         self._lay.setContentsMargins(0, 0, 0, 0)
         self._lay.setSpacing(6)
-        self._groups = {}                        # group id -> (name button, count label, grid, {region id: tile})
+        self._groups = {}                        # group id -> (name button, grid, {region id: tile})
         self._shown = None
 
     def _fit(self):
         """All tiles as wide as the longest region name needs (another language, a bigger text)."""
-        tiles = [t for g in self._groups.values() for t in g[3].values()]
+        tiles = [t for g in self._groups.values() for t in g[2].values()]
         w = max([REGION_TILE_W] + [t.full_width() for t in tiles])
-        for _title, _count, grid, _tiles in self._groups.values():
+        for _title, grid, _tiles in self._groups.values():
             if grid.min_width != w:
                 grid.min_width = w
                 grid.invalidate()
@@ -1447,15 +1421,13 @@ class RegionCards(QWidget):
         title.setObjectName("regionhead")
         title.setToolTip(_("Alle Regionen dieses Kontinents auswählen oder abwählen"))
         title.clicked.connect(lambda _c=False: self._click(gid))
-        count = _label("", "dim")
         head.addWidget(title)
-        head.addWidget(count)
         head.addStretch()
         box = QWidget()
         grid = TileGrid(box, min_width=REGION_TILE_W, columns=6, spacing=8, stretch=False)
         self._lay.addLayout(head)
         self._lay.addWidget(box)
-        self._groups[gid] = (title, count, grid, {})
+        self._groups[gid] = (title, grid, {})
 
     def show_state(self, st):
         data = st.get("data") or []
@@ -1465,10 +1437,8 @@ class RegionCards(QWidget):
         for g in data:
             if g["id"] not in self._groups:
                 self._group(g["id"])
-            title, count, grid, tiles = self._groups[g["id"]]
+            title, grid, tiles = self._groups[g["id"]]
             _set(title, g["title"])
-            _set(count, f"{sum(bool(r['check']) for r in g['rows'])}/{len(g['rows'])}")
-            title.setAccessibleName(f"{g['title']} {count.text()}")
             order = [r["id"] for r in g["rows"]]
             if list(tiles) != order:                     # the fastest first: after a measurement, another order
                 old = dict(tiles)
