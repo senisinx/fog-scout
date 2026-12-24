@@ -40,7 +40,7 @@ class _Window(QWidget):
         head.setTextFormat(Qt.PlainText)                 # 1.57.62 (security review): never HTML
         head.setStyleSheet(f"color: {FG}; font-size: 16px; font-weight: 700;")
         lay.addWidget(head)
-        line = QLabel(text)
+        line = self.line = QLabel(text)
         line.setTextFormat(Qt.PlainText)
         line.setWordWrap(True)
         line.setStyleSheet(f"color: {DIM}; font-size: 13px;")
@@ -69,6 +69,7 @@ class Toast:
     def __init__(self, loop):
         self.loop = loop                  # mainloop.MainLoop (timers)
         self.win = None
+        self.title = ""
         self._job = None
         self.on_rect = None               # 1.8.13: told (x, y, w, h) in screen pixels / None – the worker blacks it out
 
@@ -79,6 +80,7 @@ class Toast:
     def show(self, title: str, text: str, seconds: float = 8.0):
         self.close()
         w = self.win = _Window(title, text, self.close)
+        self.title = title
         w.adjustSize()
         screen = QGuiApplication.primaryScreen()
         if screen is not None:
@@ -91,6 +93,16 @@ class Toast:
             g, dpr = w.frameGeometry(), w.devicePixelRatioF()
             self.on_rect((int(g.x() * dpr) - 4, int(g.y() * dpr) - 4, int(g.width() * dpr) + 8,
                           int(g.height() * dpr) + 8))
+        self._job = self.loop.after(int(seconds * 1000), self.close)
+
+    def say(self, title: str, text: str, seconds: float = 8.0):
+        """1.57.181: another line in the note that is on the screen now (progress) – nothing when it was clicked away
+        or another note took its place."""
+        if self.win is None or self.title != title:
+            return
+        self.win.line.setText(text)
+        if self._job is not None:
+            self.loop.after_cancel(self._job)
         self._job = self.loop.after(int(seconds * 1000), self.close)
 
     def close(self):

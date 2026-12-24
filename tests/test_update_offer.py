@@ -132,6 +132,27 @@ def test_in_the_notification_area_only_a_note_until_the_window_opens(offer, monk
     assert offer._qt_question[0] == "Update verfügbar"
 
 
+def test_the_progress_is_said_beside_every_page(offer, monkeypatch):
+    """1.57.181 (Saru: after a click on "Installieren" it looked as if nothing happened)."""
+    _found(offer)
+    offer._qt_answer(True)
+    assert offer.toast.win.line.text() == "Lade Update …"
+    offer._dispatch(("status_upd", "Lade Update … 35 %"))
+    assert offer.toast.win.line.text() == "Lade Update … 35 %"
+    offer.toast.close()                                         # clicked away: it stays away
+    offer._dispatch(("status_upd", "Lade Update … 40 %"))
+    assert offer.toast.win is None
+    said = []
+    monkeypatch.setattr(offer, "_release_install", lambda path, sha="": said.append(offer.toast.win.line.text())
+                        or offer.upd_status.set("nicht gestartet"))
+    _ready(offer)
+    assert said == ["Programm schliesst sich und installiert das Update …"]
+    assert offer.toast.win.line.text() == "nicht gestartet"
+    offer._upd_agreed = (_rel(), False)
+    offer._release_failed("kein Netz")
+    assert offer.toast.win.line.text() == "kein Netz" and offer._upd_agreed is None
+
+
 def test_a_failed_look_after_the_start_is_tried_again_then_logged(offer, monkeypatch):
     """1.57.181: started with Windows the network may not be there yet – one look only, nothing said, no update."""
     waits, looks, logs = [], [], []

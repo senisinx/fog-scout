@@ -1750,6 +1750,7 @@ class SettingsTab:
     _upd_held = _upd_told = False
     _upd_retry = 0                                # looks after the start that failed so far
     UPDATE_WAIT_MS = 15000
+    UPDATE_NOTE_S = 120                           # the note with the progress, from its last change on
 
     def _update_mode(self) -> str:
         """"ask" (pop-up) | "auto" (installs by itself) | "off" (no look after the start)."""
@@ -1805,6 +1806,9 @@ class SettingsTab:
     def _update_fetch(self, by_itself: bool):
         rel, self._upd_new = self._upd_new, None
         self._release, self._upd_agreed = rel, (rel, by_itself)
+        # 1.57.181 (Saru: "wenn man install klickt sieht es so aus als würde nichts passieren"): the progress stood on
+        # the settings page only – a note bottom right says it wherever the user is
+        self.toast.show(_("Updates"), _("Lade Update …"), self.UPDATE_NOTE_S)
         self._release_download()
 
     def _update_install(self):
@@ -1818,7 +1822,12 @@ class SettingsTab:
                 self._upd_new = rel
                 self._update_popup()
                 return
+        self.toast.show(_("Updates"), _("Programm schliesst sich und installiert das Update …"), self.UPDATE_NOTE_S)
+        if self.toast.win is not None:
+            self.toast.win.repaint()              # now: copying and checking the setup holds the window for seconds
         self._release_install(path, sha256)
+        if not self._quitting:                    # not started: why
+            self.toast.show(_("Updates"), self.upd_status.get(), 15)
 
     def _update_popup(self):
         """"Version X is here" with Installieren / Später – one click fetches, checks and installs. In the
@@ -1898,6 +1907,8 @@ class SettingsTab:
 
     def _release_failed(self, msg):
         self._release_busy = False
+        if self._upd_agreed is not None:
+            self.toast.show(_("Updates"), msg, 15)
         self._upd_agreed = None
         self.upd_btn.state(["!disabled"])
         self.upd_apply_btn.state(["!disabled"])
@@ -1913,6 +1924,7 @@ class SettingsTab:
         self.upd_status.set(_("Update {version} (Build {build}) geladen und geprüft.", version=version, build=build))
         if self._upd_agreed is not None:
             self._upd_setup = (path, sha256)
+            self.toast.say(_("Updates"), self.upd_status.get())        # DBD started meanwhile: it waits
             self._update_due()
             return
         if not self._ask(_("Update installieren"),
