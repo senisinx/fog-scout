@@ -225,7 +225,16 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             self._log(_("Bildschirm {w}×{h} ohne schwarze Balken neben dem Spielbild: Systemwerte, „Heute“ und Musik "
                         "im Spiel sind ausgeschaltet (sie lägen sonst auf dem Spielbild) – einschalten auf der Seite "
                         "Overlay.", w=w, h=h), "Overlay")
-        if self.settings.load_error:            # 1.8.38: say it – before, the defaults replaced the file unnoticed
+        if getattr(self.settings, "locked", False):     # 1.57.193: locked, not broken – said where it is seen
+            self._log(_("settings.json ist von einem anderen Programm gesperrt – diese Sitzung läuft mit "
+                        "Standardwerten und speichert nichts, die Datei bleibt unverändert. Nach dem Ende der Sperre "
+                        "Fog Scout neu starten."), "Fehler")
+            self.root.after(self.CRASH_ASK_DELAY_MS, lambda: self._inform(
+                _("Einstellungen gesperrt"),
+                _("settings.json ist von einem anderen Programm gesperrt – diese Sitzung läuft mit "
+                  "Standardwerten und speichert nichts, die Datei bleibt unverändert. Nach dem Ende der Sperre "
+                  "Fog Scout neu starten.")))
+        elif self.settings.load_error:          # 1.8.38: say it – before, the defaults replaced the file unnoticed
             self._log(_("settings.json war nicht lesbar ({error}) – Standardwerte geladen. Bis zum Neustart wird "
                         "nichts gespeichert.", error=self.settings.load_error) if self.settings.frozen else
                       _("settings.json war nicht lesbar ({error}) – Standardwerte geladen, die alte Datei liegt als "

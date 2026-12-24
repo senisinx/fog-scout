@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Dati ed esportazioni più sicuri 1.57.193** – Una clip per Discord che non può rientrare nell'obiettivo viene rifiutata prima e non viene mai salvata troppo grande, l'importazione delle impostazioni conserva prima una copia delle tue con le note, un settings.json bloccato non viene più sovrascritto e un progetto il cui salvataggio è stato interrotto viene proposto per il ripristino.
 - **Round più affidabili 1.57.192** – Una linea senza nome della mappa non attiva più una mappa scelta a mano, un round di cui non è stata rilevata la fine viene chiuso alla scansione successiva, un file della cronologia bloccato per un momento non perde più round e le mappe animate non tornano più all'inizio.
 - **Installazione più affidabile 1.57.191** – Ogni account Windows ha le proprie attività, un aggiornamento interrotto non risulta più aggiornato, gli aggiornamenti in una cartella scelta da te partono senza richiesta di Windows e, se il setup non riesce a creare l'attività, lo dice e crea collegamenti diretti al programma.
 - **Il round resta nonostante il contatore FPS 1.57.190** – Sui monitor 16:9 un contatore FPS in alto a destra non termina più il round; i caricamenti YouTube in attesa si possono togliere dalla coda con il tasto destro e un pre-roll unito in modo incompleto non sostituisce più la registrazione.

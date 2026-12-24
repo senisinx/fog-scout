@@ -878,7 +878,10 @@ class SettingsTab:
                          _("Das ist keine Einstellungsdatei von Fog Scout ({error}).", error=e))
             return
         if not self._ask(_("Einstellungen importieren"),
-                         _("Alle Einstellungen durch die aus der Datei ersetzen? Das Programm startet danach neu."),
+                         _("Alle Einstellungen durch die aus der Datei ersetzen – auch deine Notizen je Map und "
+                           "Killer, Favoriten und Schnitt-Vorlagen? Eine Kopie der jetzigen Einstellungen kommt "
+                           "vorher nach {folder}. Das Programm startet danach neu.",
+                           folder=os.path.join(self.data_dir, "backup")),
                          lambda: self._import_settings(path), ok_text=_("Importieren"), danger=True):
             return
         self._import_settings_go(path, data)
@@ -899,6 +902,14 @@ class SettingsTab:
             return
         if not self._quit_phase1(lambda: self._import_settings_go(path, data)):
             return
+        from .config import save_before_reset
+        try:                    # 1.57.193: the import replaces the notes and templates too (KEPT_CONTENT) – a copy first
+            kept = save_before_reset(self.settings.data, os.path.join(self.data_dir, "backup"))
+        except OSError as e:
+            self._inform(_("Einstellungen importieren"),
+                         _("Die Einstellungen konnten nicht gesichert werden – nichts importiert ({error}).", error=e))
+            return
+        self._log(_("Einstellungen vor dem Import gesichert: {name}", name=os.path.basename(kept)), "System")
         old, self.settings.data = self.settings.data, data
         if not self._settings_replaced(old, _("Einstellungen importieren")):
             return

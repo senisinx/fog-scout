@@ -259,6 +259,26 @@ T = {
         'Раунд на карте {map} не засчитан: его конец не распознан.',
     'Runde gespeichert, die vorher nicht geschrieben werden konnte.':
         'Сохранён раунд, который раньше не удалось записать.',
+    'Zu lang für {mb} MB: höchstens {limit} s passen, dieser Clip hat {seconds} s – kürzer schneiden oder ein grösseres Ziel wählen.':
+        'Слишком длинно для {mb} МБ: помещается не более {limit} с, этот клип длится {seconds} с – укоротите его или выберите больший размер.',
+    'Die Datei wurde trotz zweitem Versuch grösser als {mb} MB und wurde nicht gespeichert – kürzer schneiden oder ein grösseres Ziel wählen.':
+        'Даже со второй попытки файл получился больше {mb} МБ и не был сохранён – укоротите клип или выберите больший размер.',
+    '⚠ zu lang für {mb} MB (höchstens {limit} s)':
+        '⚠ слишком длинно для {mb} МБ (не более {limit} с)',
+    'Alle Einstellungen durch die aus der Datei ersetzen – auch deine Notizen je Map und Killer, Favoriten und Schnitt-Vorlagen? Eine Kopie der jetzigen Einstellungen kommt vorher nach {folder}. Das Programm startet danach neu.':
+        'Заменить все настройки настройками из файла – включая ваши заметки по картам и убийцам, избранное и шаблоны монтажа? Сначала копия текущих настроек сохраняется в {folder}. После этого программа перезапустится.',
+    'Die Einstellungen konnten nicht gesichert werden – nichts importiert ({error}).':
+        'Не удалось сохранить копию настроек – ничего не импортировано ({error}).',
+    'Einstellungen vor dem Import gesichert: {name}':
+        'Настройки сохранены перед импортом: {name}',
+    'settings.json ist von einem anderen Programm gesperrt – diese Sitzung läuft mit Standardwerten und speichert nichts, die Datei bleibt unverändert. Nach dem Ende der Sperre Fog Scout neu starten.':
+        'settings.json заблокирован другой программой – этот сеанс работает со значениями по умолчанию и ничего не сохраняет, файл остаётся без изменений. Перезапустите Fog Scout, когда блокировка снимется.',
+    'Einstellungen gesperrt':
+        'Настройки заблокированы',
+    'Ein Projektstand von {when} wurde beim Speichern unterbrochen und nicht geöffnet. Der Stand davor liegt in den Sicherungen.':
+        'Сохранение состояния проекта от {when} было прервано, оно не открыто. Предыдущее состояние лежит в резервных копиях.',
+    'Inzwischen liegt dort eine Projektdatei – nichts wiederhergestellt.':
+        'Там уже появился файл проекта – ничего не восстановлено.',
     'Einstellungen exportieren …':
         'Экспорт настроек…',
     'Einstellungen importieren …':
@@ -273,8 +293,6 @@ T = {
         'Настройки сохранены: {path}',
     'Das ist keine Einstellungsdatei von Fog Scout ({error}).':
         'Это не файл настроек Fog Scout ({error}).',
-    'Alle Einstellungen durch die aus der Datei ersetzen? Das Programm startet danach neu.':
-        'Заменить все настройки настройками из файла? После этого программа перезапустится.',
     'Einstellungen importiert aus {path}.':
         'Настройки импортированы из {path}.',
     'Bitte das Programm jetzt neu starten.':

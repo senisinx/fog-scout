@@ -259,6 +259,26 @@ T = {
         '{map} 라운드는 집계되지 않았습니다: 종료를 인식하지 못했습니다.',
     'Runde gespeichert, die vorher nicht geschrieben werden konnte.':
         '이전에 기록하지 못한 라운드를 저장했습니다.',
+    'Zu lang für {mb} MB: höchstens {limit} s passen, dieser Clip hat {seconds} s – kürzer schneiden oder ein grösseres Ziel wählen.':
+        '{mb} MB에 비해 너무 깁니다: 최대 {limit}초까지 들어가며, 이 클립은 {seconds}초입니다 – 더 짧게 자르거나 더 큰 목표를 선택하세요.',
+    'Die Datei wurde trotz zweitem Versuch grösser als {mb} MB und wurde nicht gespeichert – kürzer schneiden oder ein grösseres Ziel wählen.':
+        '두 번째 시도에서도 파일이 {mb} MB보다 커서 저장하지 않았습니다 – 더 짧게 자르거나 더 큰 목표를 선택하세요.',
+    '⚠ zu lang für {mb} MB (höchstens {limit} s)':
+        '⚠ {mb} MB에 비해 너무 깁니다 (최대 {limit}초)',
+    'Alle Einstellungen durch die aus der Datei ersetzen – auch deine Notizen je Map und Killer, Favoriten und Schnitt-Vorlagen? Eine Kopie der jetzigen Einstellungen kommt vorher nach {folder}. Das Programm startet danach neu.':
+        '모든 설정을 파일의 설정으로 바꿀까요? 맵·킬러별 메모, 즐겨찾기, 편집 템플릿도 바뀝니다. 먼저 현재 설정의 사본을 {folder}에 저장합니다. 그 후 프로그램이 다시 시작됩니다.',
+    'Die Einstellungen konnten nicht gesichert werden – nichts importiert ({error}).':
+        '설정을 백업할 수 없습니다 – 아무것도 가져오지 않았습니다 ({error}).',
+    'Einstellungen vor dem Import gesichert: {name}':
+        '가져오기 전에 설정을 백업했습니다: {name}',
+    'settings.json ist von einem anderen Programm gesperrt – diese Sitzung läuft mit Standardwerten und speichert nichts, die Datei bleibt unverändert. Nach dem Ende der Sperre Fog Scout neu starten.':
+        'settings.json이 다른 프로그램에 의해 잠겨 있습니다 – 이 세션은 기본값으로 실행되며 아무것도 저장하지 않고, 파일은 그대로 유지됩니다. 잠금이 풀리면 Fog Scout를 다시 시작하세요.',
+    'Einstellungen gesperrt':
+        '설정이 잠김',
+    'Ein Projektstand von {when} wurde beim Speichern unterbrochen und nicht geöffnet. Der Stand davor liegt in den Sicherungen.':
+        '{when}의 프로젝트 상태 저장이 중단되어 열지 않았습니다. 그 이전 상태는 백업에 있습니다.',
+    'Inzwischen liegt dort eine Projektdatei – nichts wiederhergestellt.':
+        '그 사이에 프로젝트 파일이 생겼습니다 – 아무것도 복원하지 않았습니다.',
     'Einstellungen exportieren …':
         '설정 내보내기 …',
     'Einstellungen importieren …':
@@ -273,8 +293,6 @@ T = {
         '설정 저장됨: {path}',
     'Das ist keine Einstellungsdatei von Fog Scout ({error}).':
         'Fog Scout 설정 파일이 아닙니다({error}).',
-    'Alle Einstellungen durch die aus der Datei ersetzen? Das Programm startet danach neu.':
-        '모든 설정을 파일의 설정으로 바꿀까요? 그 후 프로그램이 다시 시작됩니다.',
     'Einstellungen importiert aus {path}.':
         '{path}에서 설정을 가져왔습니다.',
     'Bitte das Programm jetzt neu starten.':

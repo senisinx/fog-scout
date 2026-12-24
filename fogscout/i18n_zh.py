@@ -259,6 +259,26 @@ T = {
         '{map} 上的对局未计入：未检测到其结束。',
     'Runde gespeichert, die vorher nicht geschrieben werden konnte.':
         '已保存先前无法写入的对局。',
+    'Zu lang für {mb} MB: höchstens {limit} s passen, dieser Clip hat {seconds} s – kürzer schneiden oder ein grösseres Ziel wählen.':
+        '超出 {mb} MB 的限制：最多只能容纳 {limit} 秒，此片段有 {seconds} 秒——请剪短或选择更大的目标大小。',
+    'Die Datei wurde trotz zweitem Versuch grösser als {mb} MB und wurde nicht gespeichert – kürzer schneiden oder ein grösseres Ziel wählen.':
+        '第二次尝试后文件仍大于 {mb} MB，未保存——请剪短或选择更大的目标大小。',
+    '⚠ zu lang für {mb} MB (höchstens {limit} s)':
+        '⚠ 超出 {mb} MB（最多 {limit} 秒）',
+    'Alle Einstellungen durch die aus der Datei ersetzen – auch deine Notizen je Map und Killer, Favoriten und Schnitt-Vorlagen? Eine Kopie der jetzigen Einstellungen kommt vorher nach {folder}. Das Programm startet danach neu.':
+        '用文件中的设置替换所有设置——包括你的各地图和杀手笔记、收藏和剪辑模板？会先把当前设置的副本保存到 {folder}。之后程序将重新启动。',
+    'Die Einstellungen konnten nicht gesichert werden – nichts importiert ({error}).':
+        '无法备份设置——未导入任何内容（{error}）。',
+    'Einstellungen vor dem Import gesichert: {name}':
+        '导入前已备份设置：{name}',
+    'settings.json ist von einem anderen Programm gesperrt – diese Sitzung läuft mit Standardwerten und speichert nichts, die Datei bleibt unverändert. Nach dem Ende der Sperre Fog Scout neu starten.':
+        'settings.json 被另一个程序锁定——本次会话使用默认值且不保存任何内容，文件保持不变。锁定解除后请重新启动 Fog Scout。',
+    'Einstellungen gesperrt':
+        '设置被锁定',
+    'Ein Projektstand von {when} wurde beim Speichern unterbrochen und nicht geöffnet. Der Stand davor liegt in den Sicherungen.':
+        '{when} 的项目状态在保存时被中断，未打开。之前的状态在备份中。',
+    'Inzwischen liegt dort eine Projektdatei – nichts wiederhergestellt.':
+        '那里已经有一个项目文件——未恢复任何内容。',
     'Einstellungen exportieren …':
         '导出设置…',
     'Einstellungen importieren …':
@@ -273,8 +293,6 @@ T = {
         '设置已保存：{path}',
     'Das ist keine Einstellungsdatei von Fog Scout ({error}).':
         '这不是 Fog Scout 设置文件（{error}）。',
-    'Alle Einstellungen durch die aus der Datei ersetzen? Das Programm startet danach neu.':
-        '用文件中的设置替换所有设置吗？之后程序将重新启动。',
     'Einstellungen importiert aus {path}.':
         '已从 {path} 导入设置。',
     'Bitte das Programm jetzt neu starten.':

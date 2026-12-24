@@ -279,6 +279,7 @@ class ProjectMixin:
                                                    "geöffnet.", n=len(entries)),
                                     [("ignore", _("Keine öffnen")), ("pick", _("Eine wählen …"), menu)])
         self._offer_local()
+        self._offer_interrupted()
         self._status_tick()
 
     def _edit_locked(self) -> bool:
@@ -506,6 +507,39 @@ class ProjectMixin:
                 if art != "fehlt" else _("Lokal gesicherter Stand eines fehlenden Projekts gefunden.")
             self.notice.show_notice("local", text, [("ignore", _("Ignorieren")), ("restore_local", _("Wiederherstellen"))])
 
+    def _offer_interrupted(self):
+        """1.57.193: no project for this recording, but a save of one was cut off (projectsave.interrupted: the old
+        state in its backups, the new one only as our temp file) – offered in the bar, never taken by itself."""
+        if self._resolution.kind != "none" or self.notice.key:
+            return
+        found = projectsave.interrupted(self._project_folder(), self._rec or {})
+        if not found:
+            return
+        self._interrupted = found[0]
+        self.notice.show_notice("interrupted", _("Ein Projektstand von {when} wurde beim Speichern unterbrochen und "
+                                                 "nicht geöffnet. Der Stand davor liegt in den Sicherungen.",
+                                                 when=_when(found[0][2].saved or _mtime(found[0][0]))),
+                                [("ignore", _("Ignorieren")), ("restore_interrupted", _("Wiederherstellen"))])
+
+    def _restore_interrupted(self):
+        """Only on the user's choice: the cut-off state becomes the project file again (created exclusively –
+        nothing there is replaced), the temp file a protected backup, then it is opened like any project."""
+        tmp, main, _entry = getattr(self, "_interrupted", None) or (None, None, None)
+        if not tmp:
+            return
+        try:
+            projectsave.restore_copy(tmp, main)
+        except FileExistsError:
+            self.status.setText(_("Inzwischen liegt dort eine Projektdatei – nichts wiederhergestellt."))
+            return
+        except OSError as e:
+            self.status.setText(_("Wiederherstellen fehlgeschlagen: {error}", error=e))
+            return
+        projectsave.adopt_leftovers(main, self._reg.key, self._reg.writer)
+        entry = project.read_entry(main)
+        if entry is not None:
+            self._load_entry(entry, manual=False)
+
     # ---- the bar's answers
     def _notice_choice(self, key, ident):
         if ident in ("ignore", "ok", "keep", "nothing"):
@@ -549,6 +583,8 @@ class ProjectMixin:
                 self._restore_view(view)
                 self._pdirty = True
                 self._changed()
+        elif ident == "restore_interrupted":
+            self._restore_interrupted()
         elif ident == "restore_file" and self._slot is not None:
             slot = self._slot
             with slot.cv:

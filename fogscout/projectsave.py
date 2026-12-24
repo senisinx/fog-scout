@@ -451,6 +451,34 @@ def adopt_leftovers(path: str, key, writer, now: float | None = None) -> int:
     return n
 
 
+def interrupted(folder: str, rec: dict) -> list:
+    """1.57.193: project states whose save was cut off between steps 4 and 5 of write_guarded (the program ended after
+    the old file went to its backup, before the new one was made): our temp file is there, its project file is not.
+    [(temp file, project file it was meant for, Entry)] of this recording (same file name, and size when both are
+    known), newest first. Nothing is changed – offered only (editorproject._offer_interrupted)."""
+    out = []
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return out
+    want = (rec or {}).get("file")
+    for n in names:
+        if not (n.startswith(".") and n.endswith(fsops.TMP_SUFFIX)) or project.EXT + "." not in n:
+            continue
+        main = os.path.join(folder, n[1:n.index(project.EXT + ".") + len(project.EXT)])
+        if os.path.exists(main):
+            continue                                       # a normal leftover of a project that is there
+        entry = project.read_entry(os.path.join(folder, n))
+        if entry is None or not entry.ok or not entry.id or entry.source.get("file") != want:
+            continue
+        size = entry.source.get("size")
+        if size and (rec or {}).get("size") and size != rec.get("size"):
+            continue
+        out.append((os.path.join(folder, n), main, entry))
+    out.sort(key=lambda x: (_seq_of(x[2].rev.get("seq")), x[2].saved), reverse=True)
+    return out
+
+
 def restore_copy(source_file: str, target: str):
     """„Wiederherstellen“ (only after the user's choice): a copy of ``source_file`` created exclusively at
     ``target`` – FileExistsError when something is there by now (then nothing changed)."""

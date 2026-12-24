@@ -493,6 +493,8 @@ def keep_and_reset(path: str) -> bool:
     PC-specific values kept, as "Alle Einstellungen zurücksetzen"). False when it could not be done."""
     try:
         current = _read_json(path)
+    except PermissionError:                     # 1.57.193: locked – not to be replaced by the defaults
+        return False
     except (OSError, ValueError, RecursionError):
         current = {}
     try:
@@ -525,16 +527,20 @@ def read_backup(path: str, current: dict) -> dict:
         raise ValueError(f"{type(e).__name__}: {e}") from e
 
 
+LOCK_WAITS = (0.25, 0.5, 0.75, 1.0, 1.0)    # 1.57.193: 3.5 s at most, spent only while the file is locked
+
+
 def _read_json(path: str):
-    """The stored file; one retry when it is locked for a moment (virus scanner, cloud sync)."""
-    for attempt in (0, 1):
+    """The stored file; tried again while it is locked (virus scanner, cloud sync, backup) – before, once after
+    0.5 s, and a longer lock ran the whole session on the defaults. PermissionError when it stays locked."""
+    for wait in LOCK_WAITS + (None,):
         try:
             with open(path, encoding="utf-8") as fh:
                 return json.load(fh)
         except PermissionError:
-            if attempt:
+            if wait is None:
                 raise
-            time.sleep(0.5)
+            time.sleep(wait)
 
 
 def _load(raw, fixed: list | None = None) -> dict:
@@ -612,9 +618,15 @@ class Settings:
         self.load_error = ""            # 1.8.38: the file could not be read (the app says so in the log)
         self.fixed = []                 # 1.57.70 (STAB-01): keys whose stored value did not fit – the default instead
         self.fresh = not os.path.exists(path)   # 1.46.8: a first start – nothing here was chosen by the user yet
+        self.locked = False             # 1.57.193: another program held the file – nothing broken, nothing written
         if os.path.exists(path):
             try:
                 self.data = _load(_read_json(path), self.fixed)
+            except PermissionError as e:
+                # locked is not broken: no .broken copy, and never written over in this session (the lock could end
+                # between the last try and the copy – the intact file was then replaced by the defaults)
+                self.load_error = f"{type(e).__name__}: {e}"
+                self.locked = self.frozen = True
             except (OSError, ValueError, TypeError, AttributeError, KeyError, RecursionError, ArithmeticError) as e:
                 self.load_error = f"{type(e).__name__}: {e}"
                 self._keep_broken(path)

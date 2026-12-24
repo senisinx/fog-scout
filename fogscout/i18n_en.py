@@ -175,6 +175,26 @@ EN = {
     "Runde auf {map} nicht gezählt: ihr Ende wurde nicht erkannt.":
         "Round on {map} not counted: its end was not detected.",
     "Runde gespeichert, die vorher nicht geschrieben werden konnte.": "Saved a round that could not be written before.",
+    "Zu lang für {mb} MB: höchstens {limit} s passen, dieser Clip hat {seconds} s – kürzer schneiden oder ein grösseres Ziel wählen.":
+        "Too long for {mb} MB: at most {limit} s fit, this clip is {seconds} s – cut it shorter or choose a bigger target.",
+    "Die Datei wurde trotz zweitem Versuch grösser als {mb} MB und wurde nicht gespeichert – kürzer schneiden oder ein grösseres Ziel wählen.":
+        "Even on the second try the file came out bigger than {mb} MB and was not saved – cut it shorter or choose a bigger target.",
+    "⚠ zu lang für {mb} MB (höchstens {limit} s)":
+        "⚠ too long for {mb} MB (at most {limit} s)",
+    "Alle Einstellungen durch die aus der Datei ersetzen – auch deine Notizen je Map und Killer, Favoriten und Schnitt-Vorlagen? Eine Kopie der jetzigen Einstellungen kommt vorher nach {folder}. Das Programm startet danach neu.":
+        "Replace all settings with the ones from the file – your notes per map and killer, favourites and edit templates too? A copy of the current settings goes to {folder} first. The program restarts afterwards.",
+    "Die Einstellungen konnten nicht gesichert werden – nichts importiert ({error}).":
+        "The settings could not be backed up – nothing imported ({error}).",
+    "Einstellungen vor dem Import gesichert: {name}":
+        "Settings backed up before the import: {name}",
+    "settings.json ist von einem anderen Programm gesperrt – diese Sitzung läuft mit Standardwerten und speichert nichts, die Datei bleibt unverändert. Nach dem Ende der Sperre Fog Scout neu starten.":
+        "settings.json is locked by another program – this session runs on the defaults and saves nothing, the file stays unchanged. Restart Fog Scout once the lock is gone.",
+    "Einstellungen gesperrt":
+        "Settings locked",
+    "Ein Projektstand von {when} wurde beim Speichern unterbrochen und nicht geöffnet. Der Stand davor liegt in den Sicherungen.":
+        "Saving a project state from {when} was interrupted, and it was not opened. The state before it is in the backups.",
+    "Inzwischen liegt dort eine Projektdatei – nichts wiederhergestellt.":
+        "A project file is there by now – nothing restored.",
     "Einstellungen exportieren …": "Export settings …",
     "Einstellungen importieren …": "Import settings …",
     "Einstellungen exportieren": "Export settings",
@@ -183,8 +203,6 @@ EN = {
     "Einstellungen gesichert: {path}": "Settings saved: {path}",
     "Das ist keine Einstellungsdatei von Fog Scout ({error}).":
         "This is not a Fog Scout settings file ({error}).",
-    "Alle Einstellungen durch die aus der Datei ersetzen? Das Programm startet danach neu.":
-        "Replace all settings with the ones from the file? The program restarts afterwards.",
     "Einstellungen importiert aus {path}.": "Settings imported from {path}.",
     "Bitte das Programm jetzt neu starten.": "Please restart the program now.",
     "Speichert alle Einstellungen in eine Datei: Hotkeys, Grösse und Drehung pro Map, eigene Map-Zuordnungen, "
