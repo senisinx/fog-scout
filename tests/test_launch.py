@@ -180,6 +180,22 @@ def test_a_login_address_reaches_the_browser_whole_from_the_elevated_program(mon
     assert len(calls) == 2 and len(os.listdir(folder)) == 3
 
 
+def test_the_shortcut_path_has_the_slashes_explorer_understands(monkeypatch):
+    """1.57.182 (Saru: "Connect to YouTube/Spotify" opened File Explorer again): Qt names the data folder
+    "C:/Users/…/AppData/Local" and explorer.exe opens "Documents" for a path with "/" in it – the browser was never
+    asked. The tests before took the folder from DBDMS_DATA_DIR, which has Windows' own slashes."""
+    from fogscout import paths
+    calls = []
+    monkeypatch.setattr(launch.subprocess, "Popen", lambda args, **kw: calls.append(args))
+    monkeypatch.setattr(launch, "elevated", lambda: True)
+    root = paths.user_data_dir()
+    monkeypatch.setattr(paths, "user_data_dir", lambda: root.replace(os.sep, "/"))     # as Qt answers
+    assert launch.open_url("https://example.org/?" + "a=1&" * 100) is True
+    target = calls[0].split('"')[3]
+    assert target == os.path.normpath(target) and os.path.isfile(target)
+    assert os.path.dirname(target) == os.path.normpath(os.path.join(root, *launch.LINK_DIR))
+
+
 def test_a_shortcut_is_never_written_through_a_link(monkeypatch, tmp_path):
     """The program runs as administrator and the data folder is the user's: ``cache/open`` swapped for a link gets no
     file (``fsops.plain_dir``) – the login then says that the browser could not be opened."""

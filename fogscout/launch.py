@@ -247,7 +247,9 @@ def _link_file(url: str) -> str:
     """A long web address as an Internet shortcut (``.url``) the user's shell opens with the default browser – the
     file's path is short, the address inside it whole (measured: 456 characters arrive unchanged). Written new into
     ``<data folder>/cache/open`` (never through a link: ``fsops.plain_dir``); files of earlier logins older than
-    ``LINK_KEEP_S`` go first. The address is one line of plain ASCII – a line break would add keys to the file.
+    ``LINK_KEEP_S`` go first. 1.57.182 (Saru: "Connect to …" opened File Explorer again): the path comes back with "\\"
+    only – Qt names the data folder with "/", and explorer.exe opens "Documents" for such a path (measured).
+    The address is one line of plain ASCII – a line break would add keys to the file.
     OSError when there is no such folder or the address does not fit a shortcut."""
     from . import fsops, paths
     if not url.isascii() or any(ord(c) < 0x20 or ord(c) == 0x7f for c in url):
@@ -268,7 +270,7 @@ def _link_file(url: str) -> str:
             pass                                          # still open somewhere: the next link takes it
     path = os.path.join(folder, f"link-{os.urandom(8).hex()}.url")     # not secrets: it loads hashlib → OpenSSL (SEC-1)
     fsops.write_new(path, f"[InternetShortcut]\r\nURL={url}\r\n".encode("ascii"))
-    return path
+    return os.path.normpath(path)
 
 
 def open_url(url: str, *args, **kwargs) -> bool:
