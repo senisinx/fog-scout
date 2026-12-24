@@ -183,8 +183,8 @@ T = {
         '크로스플레이 없는 라운드를 파밍으로 집계',
     'Alle Runden auf':
         '모든 라운드 켜짐',
-    'Farming-Runden zählen in Statistik und Aufnahmen überall mit; das Häkchen „Farming ausblenden“ (bei den Filtern) hält sie heraus, der Reiter Statistik → Farming listet sie immer. Crossplay aus erkennt das Programm an der Weltkugel mit rotem Kreuz neben dem Lobby-Knopf; Runden auf der gewählten Region zählen immer als Farming, auch ältere. Einzelne Runden: „Farming an/aus“ unter „Letzte Runden“.':
-        '파밍 라운드는 통계와 녹화 어디에서나 집계됩니다. 필터 옆의 ‘파밍 숨기기’ 상자를 켜면 제외되며, 통계 → 파밍 탭에는 항상 표시됩니다. 크로스플레이 꺼짐은 로비 버튼 옆의 빨간 X 표시가 있는 지구본으로 판단합니다. 선택한 지역의 라운드는 이전 라운드도 포함해 항상 파밍으로 집계됩니다. 개별 라운드: ‘최근 라운드’의 ‘파밍 켜기/끄기’.',
+    'Farming-Runden zählen in der Statistik mit, „Farming ausblenden“ hält sie heraus. Fog Scout erkennt sie an ausgeschaltetem Crossplay oder an der gewählten Region. Einzelne Runden änderst du unter „Letzte Runden“.':
+        '파밍 라운드도 통계에 포함되며 ‘파밍 숨기기’로 제외할 수 있습니다. 크로스플레이가 꺼져 있거나 선택한 지역이면 파밍으로 봅니다. 개별 라운드는 ‘최근 라운드’에서 바꿉니다.',
     '{map} ({when}) zählt jetzt als Farming-Runde.':
         '{map}({when})은(는) 이제 파밍 라운드로 집계됩니다.',
     '{map} ({when}) zählt wieder als normale Runde.':
@@ -1771,8 +1771,8 @@ T = {
         '다음 새 버전이 나올 때까지 ‘… 이후 새로운 기능’ 카드를 숨깁니다.',
     'Offizielle Match-Daten':
         '공식 매치 데이터',
-    'Einmal einrichten: Tampermonkey im Browser installieren, „Userscript kopieren“ und dort als neues Skript einfügen und speichern, auf stats.deadbydaylight.com anmelden. Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten, sonst läuft kein Skript. Beim Öffnen der Seite speichert das Skript neue Matches (die letzten 30) im Download-Ordner; das Programm liest die Datei und löscht sie. Es geht dafür selbst nicht ins Internet.':
-        '한 번 설정: 브라우저에 Tampermonkey를 설치하고, ‘유저스크립트 복사’ 후 거기에 새 스크립트로 붙여 넣어 저장하고, stats.deadbydaylight.com에 로그인하세요. Chrome/Edge: 확장 프로그램 세부 정보에서 ‘사용자 스크립트 허용’을 켜야 스크립트가 실행됩니다. 페이지가 열리면 스크립트가 새 매치(최근 30개)를 다운로드 폴더에 저장하고, 프로그램이 파일을 읽은 후 삭제합니다. 이를 위해 프로그램이 직접 인터넷에 접속하지는 않습니다.',
+    '1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Userscript kopieren“, dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).':
+        '1. 브라우저에 Tampermonkey를 설치합니다(Chrome/Edge: 확장 프로그램 세부정보에서 ‘Allow User Scripts’ 켜기).\n2. ‘유저스크립트 복사’를 누르고 새 스크립트로 붙여 넣어 저장합니다.\n3. stats.deadbydaylight.com에 로그인합니다.\n페이지를 열면 새 매치(최근 30개)가 자동으로 추가됩니다.',
     'Alle Matches neu speichern':
         '모든 매치 다시 저장',
     'Öffnet die Stats-Seite so, dass das Userscript ihre letzten 30 Matches noch einmal speichert, auch wenn keines neu ist – nach einer Neuinstallation oder wenn die Datei verloren ging.':
@@ -1859,8 +1859,8 @@ T = {
         '이 선택에는 아직 GPU 온도가 없습니다.',
     '{when}: Ø {avg} °C · max {max} °C · {n} Runden':
         '{when}: 평균 {avg}°C · 최대 {max}°C · {n}라운드',
-    'Werte der Systemwerte-Anzeige (Tab Overlay) während der Runden – nur Runden, in denen sie eingeschaltet war. CPU-Temperatur nur mit HWiNFO. „Wann/Wo“ zeigt, auf welchen Maps oder zu welcher Tageszeit der PC am heißesten läuft. „Gedrosselt“: Sekunden, in denen die GPU wegen Temperatur oder Hardware langsamer lief (nur NVIDIA). „–“: in diesen Runden nicht erfasst – CPU-Temperatur, -Leistung, Kerne und FPS gibt es nur, solange HWiNFO läuft, und jeder Wert braucht mindestens 10 Sekunden Messwerte in der Runde.':
-        '라운드 동안의 시스템 값 표시(오버레이 탭) 값 – 표시가 켜져 있던 라운드만. CPU 온도는 HWiNFO가 있을 때만. ‘언제/어디서’는 어떤 맵이나 시간대에 PC가 가장 뜨거운지 보여 줍니다. ‘스로틀링’: 온도나 하드웨어 때문에 GPU가 느려진 초(NVIDIA만). ‘–’: 해당 라운드에 기록되지 않음 – CPU 온도, 전력, 코어, FPS는 HWiNFO가 실행 중일 때만 있으며, 모든 값은 라운드에서 최소 10초의 측정이 필요합니다.',
+    'Nur Runden, in denen die Systemwerte-Anzeige an war. „Gedrosselt“: Sekunden, in denen die GPU wegen Hitze oder Hardware langsamer lief (nur NVIDIA). „–“: nicht erfasst – CPU-Temperatur und FPS brauchen HWiNFO.':
+        '시스템 값 표시가 켜져 있던 라운드만 포함합니다. 스로틀링: 열이나 하드웨어 때문에 GPU가 느려진 시간(초, NVIDIA만). ‘–’: 기록 없음 – CPU 온도와 FPS에는 HWiNFO가 필요합니다.',
     'Eigene Position (mit der Maus verschieben)':
         '사용자 지정 위치(마우스로 끌기)',
     'SYSTEMWERTE':
@@ -2702,8 +2702,8 @@ T = {
         '작은 DBD 창({w}×{h}) – 오버레이 숨겨짐, 라운드는 계속 집계되고 녹화됩니다.',
     'Update gesperrt: eine Runde läuft. Nach dem Rundenende noch einmal auf „Aktualisieren und neu starten“ klicken.':
         '업데이트 잠김: 라운드가 진행 중입니다. 라운드가 끝난 후 ‘업데이트 후 다시 시작’을 다시 클릭하세요.',
-    'Alle Farming-Runden der Auswahl (Zeitraum, Region, Map, Modus) – unabhängig vom Rollen-Filter und von „Farming ausblenden“. Farming = Crossplay war in der Lobby aus (oder die eingestellte Farming-Region); korrigieren unter „Letzte Runden“ mit „Farming an/aus“. Aufnahmen liegen im Unterordner „Farming“ des Aufnahmeordners. Wartezeit „sofort“: die Lobby war voll, bevor eine Suchzeit messbar war. Server nur, wenn „Verbunden mit“ auf der Seite Server läuft.':
-        '선택(기간, 지역, 맵, 모드)의 모든 파밍 라운드 – 역할 필터와 ‘파밍 숨기기’와 관계없이. 파밍 = 로비에서 크로스플레이가 꺼져 있었음(또는 설정한 파밍 지역). ‘최근 라운드’에서 ‘파밍 켜기/끄기’로 수정하세요. 녹화는 녹화 폴더의 ‘Farming’ 하위 폴더에 있습니다. 대기 ‘즉시’: 검색 시간을 측정하기 전에 로비가 찼습니다. 서버는 서버 페이지에서 ‘연결됨’이 실행 중일 때만.',
+    'Alle Farming-Runden der Auswahl, auch mit „Farming ausblenden“. Falsch erkannt? Unter „Letzte Runden“ ändern. Wartezeit „sofort“: Die Lobby war schon voll.':
+        '선택 범위의 모든 파밍 라운드입니다(‘파밍 숨기기’가 켜져 있어도 표시). 잘못 인식됐다면 ‘최근 라운드’에서 바꾸세요. 대기 시간 즉시: 로비가 이미 가득 찼습니다.',
     'Keine Farming-Runden in dieser Auswahl.':
         '이 선택에는 파밍 라운드가 없습니다.',
     '{n} als Killer · {m} als Survivor':
@@ -3066,8 +3066,8 @@ T = {
         '드라이브 전체(가득 차면 가장 오래된 것부터 삭제)',
     'Vorlauf aus dem OBS-Wiederholungspuffer sichern':
         'OBS 리플레이 버퍼로 사전 녹화 유지',
-    'OBS nimmt auf, das Programm sagt nur wann: Start beim Map-Banner, Stopp beim erkannten Rundenende, Datei nach Datum, Map und Killer benannt. Dafür in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten und Port und Passwort unter Verbindungen → OBS-Verbindung eintragen; Verbindung nur auf diesem PC (127.0.0.1). Empfohlen: Aufnahmeformat MKV oder Hybrid-MP4 (bleibt bei Abbruch lesbar), Fenster- oder Bildschirmaufnahme statt Spielaufnahme. Der Ordner wird über sein Laufwerk gemerkt – ist die Platte nicht angeschlossen, wird nicht aufgenommen.':
-        '녹화는 OBS가 하고 프로그램은 시점만 알려 줍니다: 맵 배너에서 시작, 인식된 라운드 종료에서 중지, 파일 이름은 날짜, 맵, 살인마. OBS에서 도구 → WebSocket 서버 설정에서 서버를 켜고, 연결 → OBS 연결에 포트와 비밀번호를 입력하세요. 연결은 이 PC 안에서만 이루어집니다(127.0.0.1). 권장: 녹화 형식 MKV 또는 하이브리드 MP4(충돌 후에도 읽을 수 있음), 게임 캡처보다 창 캡처나 디스플레이 캡처. 폴더는 드라이브 기준으로 기억됩니다 – 드라이브를 분리하면 아무것도 녹화되지 않습니다.',
+    'OBS nimmt auf, Fog Scout startet und stoppt je Runde.\n1. In OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten.\n2. Port und Passwort unter Verbindungen → OBS-Verbindung eintragen.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.':
+        '녹화는 OBS가 하고, Fog Scout가 라운드마다 시작하고 멈춥니다.\n1. OBS의 도구 → WebSocket 서버 설정에서 서버를 켭니다.\n2. 연결 → OBS 연결에 포트와 비밀번호를 입력합니다.\n권장: MKV 또는 하이브리드 MP4 형식, 게임 캡처 대신 창 캡처.',
     'Ordner für die Aufnahmen (z. B. auf der externen Platte)':
         '녹화 폴더(예: 외장 드라이브)',
     'Aufnahmeordner: {path}':
@@ -3642,8 +3642,8 @@ T = {
         'Discord에 살인마 표시',
     'Auch Lobby, Suche und Menü anzeigen':
         '로비, 검색, 메뉴도 표시',
-    'Zeigt in deinem Discord-Status, was gerade läuft: „Nurse auf Coal Tower“ mit Rundenzeit, in der Lobby „Sucht ein Match“. Discord braucht dafür eine Application-ID: im Developer-Portal „New Application“ anlegen (als Name z. B. „Dead by Daylight“ – so steht es im Status), die Application-ID kopieren und hier eintragen. Das Programm spricht nur mit dem Discord-Client auf diesem PC (lokale Pipe), ohne ID wird nichts gesendet; Discord erfährt nur Map, Rolle, Killer und die Startzeit.':
-        '지금 무엇을 하는지 Discord 상태에 표시합니다: 라운드 시간과 함께 ‘Nurse on Coal Tower’, 로비에서는 ‘매치 검색 중’. 이를 위해 Discord는 애플리케이션 ID가 필요합니다: 개발자 포털에서 ‘New Application’을 만들고(이름은 예를 들어 ‘Dead by Daylight’ – 상태에 표시되는 이름), 애플리케이션 ID를 복사해 여기에 입력하세요. 프로그램은 이 PC의 Discord 클라이언트와만 통신합니다(로컬 파이프). ID가 없으면 아무것도 보내지 않으며, Discord가 아는 것은 맵, 역할, 살인마, 시작 시각뿐입니다.',
+    'Zeigt im Discord-Status Map, Rolle, Killer und Rundenzeit.\n1. Im Developer-Portal „New Application“ anlegen – ihr Name steht im Status, z. B. „Dead by Daylight“.\n2. Die Application-ID hier eintragen.':
+        'Discord 상태에 맵, 역할, 킬러, 라운드 시간을 표시합니다.\n1. 개발자 포털에서 ‘New Application’을 만듭니다. 그 이름이 상태에 표시됩니다(예: ‘Dead by Daylight’).\n2. Application ID를 여기에 입력합니다.',
     'Verbinde mit Discord …':
         'Discord에 연결하는 중 …',
     'Discord nicht gefunden – läuft es?':
@@ -4136,8 +4136,8 @@ T = {
         '능력/아이템',
     'ohne':
         '제외 시',
-    'Dein Loadout laut Stats-Seite (ab Userscript Version 3). „Ergebnis“ = als Killer Ø Kills, als Survivor Anteil entkommen; „ohne“ = dasselbe in deinen Runden derselben Rolle ohne diesen Eintrag. Builds ab {n} Runden. Embleme: Ø Stufe von keins (0) bis Iri (4); „voll“ = Kategorie mit {max} Punkten. Perk-Paare = je zwei Perks desselben Loadouts, ab {n} Runden; „Ø BP“/„BP ohne“ = Ø Bloodpoints mit und ohne den Eintrag.':
-        '통계 페이지의 내 로드아웃(유저스크립트 버전 3 이상). ‘결과’ = 살인마일 때 Ø 처치, 생존자일 때 탈출 비율. ‘제외 시’ = 같은 역할의 라운드 중 이 항목이 없는 라운드의 같은 값. 빌드는 {n}라운드부터. 엠블럼: 없음(0)부터 무지개(4)까지 Ø 등급, ‘가득’ = 카테고리 {max}점. 퍼크 조합 = 같은 로드아웃의 퍼크 두 개, {n}라운드부터; ‘Ø BP’/‘없을 때 BP’ = 그 항목이 있을 때와 없을 때의 평균 블러드포인트.',
+    'Ergebnis: als Killer Ø Kills, als Survivor Anteil entkommen – daneben dasselbe in deinen Runden ohne diesen Eintrag. Builds und Perk-Paare ab {n} Runden. Embleme: 0 (keins) bis 4 (Iri), voll = {max} Punkte.':
+        '결과: 킬러는 평균 킬, 생존자는 탈출 비율이며 옆은 그 항목이 없는 라운드의 같은 값입니다. 빌드와 퍽 조합은 {n}라운드부터. 엠블럼: 0(없음)~4(무지개), 만점 = {max}점.',
     'Event-Modus':
         '이벤트 모드',
     'keins':
@@ -5368,12 +5368,12 @@ T = {
         '‘{text}’와(과) 일치하는 맵이 없습니다. 검색은 모든 게임 언어의 맵 및 렐름 이름과 약어를 찾습니다.',
     'Leert das Suchfeld und zeigt wieder alle Maps.':
         '검색 필드를 지우고 모든 맵을 다시 표시합니다.',
-    'Jedes Häkchen ist eine Stelle, an der Claude auf deinen Klick hilft – nie von selbst, nie beim Tippen: die Suche (Zeile „Claude fragen“: deine Frage und die Namen der Einstellungen, Seiten und Aktionen), Statistik-Fragen (Zähler und Quoten), der Clip-Editor („Mit Claude bearbeiten“: deine Bitte und der Schnitt als Zahlen, mit Häkchen auch ein Standbild) und der Bild-Editor (Reiter „Claude“: deine Bitte und das Bild). Claude schlägt nur vor; ausgeführt wird erst, was du wählst oder mit „Übernehmen“ bestätigst. Nie gesendet werden Runden, Maps, Killer, Pfade, Dateinamen, Server oder Log. Dafür einen eigenen API-Key aus der Anthropic Console eintragen („API-Key holen“); die API wird getrennt von einem Claude-Abo aus Guthaben bezahlt („Guthaben aufladen“, dort auch ein Ausgabenlimit) – die Kosten je Frage schätzt das Programm aus der Antwort und zählt sie je Monat zusammen. Der Key wird mit der Windows-Verschlüsselung auf diesem PC gespeichert (geht das nicht, gilt er nur bis zum Beenden) und steht nie in der Sicherung, im Log oder in der Diagnose.':
-        '각 체크는 클릭했을 때 Claude가 돕는 곳 하나입니다 – 스스로 하거나 입력 중에 하는 일은 절대 없습니다: 검색(‘Claude에게 묻기’ 행: 질문과 설정, 페이지, 동작의 이름), 통계 질문(개수와 비율), 클립 편집기(‘Claude로 편집’: 요청과 숫자로 된 편집 정보, 해당 체크 시 정지 화면도), 이미지 편집기(‘Claude’ 탭: 요청과 이미지). Claude는 제안만 하며, 선택하거나 ‘적용’으로 확인하기 전에는 아무것도 실행되지 않습니다. 절대 보내지 않는 것: 라운드, 맵, 살인마, 경로, 파일 이름, 서버, 로그. Anthropic Console의 본인 API 키가 필요합니다(‘API 키 받기’). API는 Claude 구독과 별도로 크레딧에서 결제됩니다(‘크레딧 추가’, 거기서 지출 한도 설정 가능) – 프로그램은 응답으로 질문마다 비용을 추정해 월별로 합산합니다. 키는 Windows 암호화로 이 PC에 저장되며(실패하면 종료할 때까지만 유지), 백업, 로그, 진단에는 절대 들어가지 않습니다.',
-    'Zeigt in der Musikkarte, was in Spotify als Nächstes kommt (Position und Anzahl unter Overlay → Musik). Die Windows-Mediensteuerung kennt nur den laufenden Titel, die Liste holt das Programm deshalb von Spotify selbst: Dafür im Developer-Dashboard „Create app“ anlegen (Name frei, API „Web API“), als Redirect URI genau {uri} eintragen, die Client-ID kopieren und hier einfügen, dann „Mit Spotify verbinden“ – der Browser fragt einmal nach der Freigabe. Gelesen wird nur die Warteschlange, nichts gesteuert; die Freigabe wird mit der Windows-Verschlüsselung auf diesem PC gespeichert (geht das nicht, gilt sie nur bis zum Beenden) und lässt sich hier trennen. Titel kommen nie ins Log.':
-        '음악 카드에 Spotify에서 다음에 나올 곡을 표시합니다(위치와 개수는 오버레이 → 음악). Windows 미디어 컨트롤은 현재 곡만 알기 때문에 프로그램이 Spotify에서 직접 목록을 가져옵니다: 개발자 대시보드에서 ‘Create app’(이름 자유, API ‘Web API’), 리디렉션 URI에 정확히 {uri}를 입력하고, 클라이언트 ID를 복사해 여기에 붙여 넣은 후 ‘Spotify에 연결’ – 브라우저가 한 번 동의를 요청합니다. 대기열만 읽고 아무것도 제어하지 않습니다. 동의는 이 PC에 Windows 암호화로 저장되며(사용할 수 없으면 종료할 때까지만 유지) 여기서 제거할 수 있습니다. 곡 제목은 절대 로그에 기록되지 않습니다.',
-    'Lädt Clips (F8 und Editor) von selbst auf deinen YouTube-Kanal, Runden nur auf Wunsch: Rechtsklick oder „Auf YouTube hochladen“ unter Aufnahmen. Dafür einmal in der Google Cloud Console ein Projekt anlegen, „YouTube Data API v3“ aktivieren, unter „Anmeldedaten“ einen OAuth-Client vom Typ „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen (sonst läuft die Anmeldung nach 7 Tagen ab); Client-ID und Client-Secret hier einfügen oder die heruntergeladene JSON-Datei laden, dann „Mit YouTube verbinden“ – der Browser fragt einmal nach der Freigabe. Google erlaubt mit dem Standardkontingent etwa sechs Uploads am Tag; was nicht mehr passt, wartet in der Warteschlange bis zum nächsten Tag. Hochgeladen wird nur, wenn du weder in einer Lobby noch in einer Runde bist; die Datei bleibt immer auch auf der Platte. Gesendet werden nur die Videodatei, Titel (Map, Killer, Datum) und Beschreibung – nie Spielernamen; die Freigabe wird mit der Windows-Verschlüsselung auf diesem PC gespeichert (geht das nicht, gilt sie nur bis zum Beenden). Mit „Uploads in Playlists einsortieren“ kommt jedes Video zusätzlich in eine Playlist deiner Wahl – dafür fragt die Anmeldung die breitere Berechtigung „YouTube-Konto verwalten“ an (einmal neu verbinden).':
-        '클립(F8과 편집기)은 자동으로, 라운드는 요청할 때만 YouTube 채널에 업로드합니다: 녹화에서 오른쪽 클릭 또는 ‘YouTube에 업로드’. 이를 위해 Google Cloud 콘솔에서 한 번 프로젝트를 만들고, ‘YouTube Data API v3’를 사용 설정하고, ‘사용자 인증 정보’에서 ‘데스크톱 앱’ 유형의 OAuth 클라이언트를 만들고 동의 화면을 게시하세요(그렇지 않으면 7일 후 로그인이 만료됨). 클라이언트 ID와 클라이언트 보안 비밀을 여기에 붙여 넣거나 다운로드한 JSON 파일을 불러온 후 ‘YouTube에 연결’ – 브라우저가 한 번 동의를 요청합니다. 기본 할당량으로 Google은 하루 약 6개의 업로드를 허용하며, 넘치는 것은 다음 날까지 대기열에서 기다립니다. 업로드는 로비나 라운드 중이 아닐 때만 진행되며, 파일은 항상 디스크에도 남습니다. 동영상 파일, 제목(맵, 살인마, 날짜), 설명만 전송되며 플레이어 이름은 절대 보내지 않습니다. 동의는 이 PC에 Windows 암호화로 저장됩니다(사용할 수 없으면 종료할 때까지만 유지). ‘업로드를 재생목록으로 분류’를 켜면 모든 동영상이 원하는 재생목록에도 들어갑니다 – 이를 위해 로그인 시 더 넓은 권한 ‘YouTube 계정 관리’를 요청합니다(한 번 더 연결).',
+    'Claude hilft nur auf deinen Klick und schlägt nur vor – ausgeführt wird erst, was du bestätigst.\n1. „API-Key holen“ und den Key hier einfügen.\n2. „Guthaben aufladen“ – ein Claude-Abo gilt hier nicht.\n3. Anhaken, wo Claude helfen darf.':
+        'Claude는 클릭할 때만 돕고 제안만 합니다. 확인하기 전에는 아무것도 실행되지 않습니다.\n1. ‘API 키 받기’로 키를 받아 여기에 붙여 넣습니다.\n2. ‘크레딧 추가’ – Claude 구독은 여기에 적용되지 않습니다.\n3. Claude가 도와도 되는 곳에 체크합니다.',
+    'Zeigt in der Musikkarte, was in Spotify als Nächstes kommt. Gelesen wird nur die Warteschlange.\n1. Im Developer-Dashboard „Create app“ anlegen (API „Web API“), als Redirect URI genau {uri}\n2. Die Client-ID hier einfügen.\n3. „Mit Spotify verbinden“.':
+        'Spotify에서 다음에 나올 곡을 음악 카드에 표시합니다. 대기열만 읽습니다.\n1. 개발자 대시보드에서 ‘Create app’(API ‘Web API’)을 만들고 Redirect URI에 정확히 {uri} 입력\n2. Client ID를 여기에 붙여 넣습니다.\n3. ‘Spotify에 연결’을 누릅니다.',
+    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, etwa sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
+        '클립은 자동으로, 라운드는 요청할 때만 업로드합니다. 로비나 라운드 중에는 하지 않으며 하루 약 6개입니다.\n1. Google Cloud Console에서 프로젝트를 만들고 ‘YouTube Data API v3’를 사용 설정합니다.\n2. OAuth 클라이언트 ‘데스크톱 앱’을 만들고 동의 화면을 게시합니다.\n3. 여기서 JSON 파일을 불러온 뒤 ‘YouTube에 연결’을 누릅니다.\n재생목록을 쓰려면 한 번 더 연결하세요.',
     'Liest Client-ID und Client-Secret aus der Datei „client_secret_….json“, die Google nach dem Anlegen des OAuth-Clients zum Herunterladen anbietet („JSON herunterladen“). Die Datei wird nur gelesen und bleibt, wo sie ist; das Secret landet mit der Windows-Verschlüsselung in den Einstellungen (sonst gilt es nur bis zum Beenden).':
         'OAuth 클라이언트를 만든 후 Google이 다운로드로 제공하는 ‘client_secret_….json’ 파일(‘JSON 다운로드’)에서 클라이언트 ID와 클라이언트 보안 비밀을 읽습니다. 파일은 읽기만 하고 그대로 둡니다. 보안 비밀은 Windows 암호화로 설정에 저장됩니다(그렇지 않으면 종료할 때까지만 유지).',
     'Öffnet die Google-Anmeldung im Browser (nur Recht „Videos hochladen“). Danach kommt der Browser auf 127.0.0.1 zurück und das Programm merkt sich die Freigabe mit der Windows-Verschlüsselung auf diesem PC (sonst nur bis zum Beenden). Dafür hört es nur während der Anmeldung einmal auf einem freien Port.':
@@ -5738,8 +5738,8 @@ T = {
         '이 선택에는 아직 프레스티지가 없습니다 – 매치 데이터(유저스크립트 버전 3 이상)에서 가져옵니다.',
     'Prestige':
         '프레스티지',
-    'Prestige und Level deiner Charaktere laut Stats-Seite (ab Userscript Version 3). „Prestige“ und „Level“ = der neueste Stand; „Zuwachs“ und „Matches“ gelten für die Filter oben. Eine Zeile anklicken zeigt darunter den Verlauf dieses Charakters. „Tempo“ = gewonnene Level pro Woche aus den Matches der letzten {days} Tage, „Nächstes P“ = wie lange es bei diesem Tempo bis zur nächsten Stufe dauert. Level steigen nur, wenn du Blutpunkte im Blutnetz ausgibst – die Prognose sagt, was bisher geschah, keine Zusage. „Main“ = dein Charakter mit den meisten Matches je Rolle. „P100“ und „Höchster“ zählen nur Charaktere, die in deinen Match-Daten vorkommen.':
-        '통계 페이지의 내 캐릭터 프레스티지와 레벨(유저스크립트 버전 3 이상). ‘프레스티지’와 ‘레벨’ = 최신 상태. ‘상승’과 ‘매치’는 위의 필터를 따릅니다. 행을 클릭하면 아래에 해당 캐릭터의 추세가 표시됩니다. ‘속도’ = 최근 {days}일 동안의 매치에서 주당 오른 레벨, ‘다음 P’ = 그 속도로 다음 등급까지 걸리는 시간. 레벨은 블러드웹에서 블러드포인트를 쓸 때만 오릅니다 – 예측은 지금까지의 기록일 뿐 보장이 아닙니다. ‘메인’ = 역할별로 매치가 가장 많은 캐릭터. ‘P100’과 ‘최고’는 매치 데이터에 나오는 캐릭터만 셉니다.',
+    'Eine Zeile anklicken zeigt den Verlauf dieses Charakters. Tempo: Level pro Woche in den letzten {days} Tagen – daraus folgt die Schätzung bis zur nächsten Prestige-Stufe. Gezählt werden nur Charaktere aus deinen Match-Daten.':
+        '행을 클릭하면 그 캐릭터의 추이가 표시됩니다. 속도: 최근 {days}일 동안의 주당 레벨이며, 이를 바탕으로 다음 위신 단계까지의 시간을 추정합니다. 매치 데이터에 있는 캐릭터만 집계합니다.',
     'Prestige von {name} {per}':
         '{name}의 프레스티지 {per}',
     'Zuletzt':
@@ -6721,8 +6721,8 @@ T = {
         "이름",
     "gegen":
         "대",
-    "Eine Anzeigetafel oben im Bild: links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. „Chase starten/stoppen“ misst die markierte Seite, „Chase: andere Seite“ gibt die Uhr weiter, „Chase zurücksetzen“ setzt Zeiten und Spielstand auf null. Haben beide Seiten gejagt, bekommt die längere Chase den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
-        "화면 위쪽의 점수판: 왼쪽에 내 추격 시간, 오른쪽에 상대 시간, 가운데에 점수. '추격 시작/정지'는 표시된 쪽을 재고, '추격: 다른 쪽'은 시계를 넘기며, '추격 초기화'는 시간과 점수를 0으로 되돌립니다. 양쪽이 모두 추격하면 더 긴 추격이 점수를 얻습니다. 초록 = 상대보다 김, 주황 = 최대 10초 짧음, 빨강 = 그보다 짧음. 멈춘 추격은 판에 기록됩니다(통계의 'Ø 추격').",
+    'Links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. Die längere Chase bekommt den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter.':
+        '왼쪽은 내 추격 시간, 오른쪽은 상대, 가운데는 점수입니다. 더 오래 추격한 쪽이 점수를 얻습니다. 초록 = 상대보다 김, 주황 = 최대 10초 짧음, 빨강 = 그보다 더 짧음.',
     "1v1-Anzeigetafel im Spiel zeigen":
         "게임에 1v1 점수판 표시",
     "Als Nächstes: {name}":

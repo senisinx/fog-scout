@@ -183,8 +183,8 @@ T = {
         '将关闭跨平台的对局计为刷分',
     'Alle Runden auf':
         '所有对局开启',
-    'Farming-Runden zählen in Statistik und Aufnahmen überall mit; das Häkchen „Farming ausblenden“ (bei den Filtern) hält sie heraus, der Reiter Statistik → Farming listet sie immer. Crossplay aus erkennt das Programm an der Weltkugel mit rotem Kreuz neben dem Lobby-Knopf; Runden auf der gewählten Region zählen immer als Farming, auch ältere. Einzelne Runden: „Farming an/aus“ unter „Letzte Runden“.':
-        '刷分对局在统计和录像中处处计入；“隐藏刷分”复选框（在筛选器旁边）可将其排除，“统计 → 刷分”选项卡始终列出它们。跨平台关闭是从大厅按钮旁带红叉的地球图标读取的；所选区域上的对局始终计为刷分，较早的也一样。单个对局：在“最近对局”下使用“刷分开/关”。',
+    'Farming-Runden zählen in der Statistik mit, „Farming ausblenden“ hält sie heraus. Fog Scout erkennt sie an ausgeschaltetem Crossplay oder an der gewählten Region. Einzelne Runden änderst du unter „Letzte Runden“.':
+        '刷分对局会计入统计，“隐藏刷分”可将其排除。Fog Scout 根据跨平台已关闭或所选区域来识别。单局可在“最近对局”中修改。',
     '{map} ({when}) zählt jetzt als Farming-Runde.':
         '{map}（{when}）现在计为刷分对局。',
     '{map} ({when}) zählt wieder als normale Runde.':
@@ -1771,8 +1771,8 @@ T = {
         '隐藏“…以来的新内容”卡片，直到下一个新版本发布。',
     'Offizielle Match-Daten':
         '官方比赛数据',
-    'Einmal einrichten: Tampermonkey im Browser installieren, „Userscript kopieren“ und dort als neues Skript einfügen und speichern, auf stats.deadbydaylight.com anmelden. Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten, sonst läuft kein Skript. Beim Öffnen der Seite speichert das Skript neue Matches (die letzten 30) im Download-Ordner; das Programm liest die Datei und löscht sie. Es geht dafür selbst nicht ins Internet.':
-        '一次性设置：在浏览器中安装 Tampermonkey，点击“复制用户脚本”，将其粘贴为新脚本并保存，然后登录 stats.deadbydaylight.com。Chrome/Edge：在扩展程序的详细信息中开启“允许用户脚本”，否则任何脚本都不会运行。页面打开时，脚本会将新比赛（最近 30 场）保存到下载文件夹；程序读取该文件后将其删除。程序自身不会为此联网。',
+    '1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Userscript kopieren“, dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).':
+        '1. 在浏览器中安装 Tampermonkey（Chrome/Edge：在扩展详情中开启“Allow User Scripts”）。\n2. 点击“复制用户脚本”，在那里粘贴为新脚本并保存。\n3. 登录 stats.deadbydaylight.com。\n打开页面时会自动添加新的比赛（最近 30 场）。',
     'Alle Matches neu speichern':
         '重新保存所有比赛',
     'Öffnet die Stats-Seite so, dass das Userscript ihre letzten 30 Matches noch einmal speichert, auch wenn keines neu ist – nach einer Neuinstallation oder wenn die Datei verloren ging.':
@@ -1859,8 +1859,8 @@ T = {
         '此筛选范围内尚无 GPU 温度。',
     '{when}: Ø {avg} °C · max {max} °C · {n} Runden':
         '{when}：平均 {avg} °C · 最高 {max} °C · {n} 局',
-    'Werte der Systemwerte-Anzeige (Tab Overlay) während der Runden – nur Runden, in denen sie eingeschaltet war. CPU-Temperatur nur mit HWiNFO. „Wann/Wo“ zeigt, auf welchen Maps oder zu welcher Tageszeit der PC am heißesten läuft. „Gedrosselt“: Sekunden, in denen die GPU wegen Temperatur oder Hardware langsamer lief (nur NVIDIA). „–“: in diesen Runden nicht erfasst – CPU-Temperatur, -Leistung, Kerne und FPS gibt es nur, solange HWiNFO läuft, und jeder Wert braucht mindestens 10 Sekunden Messwerte in der Runde.':
-        '对局期间系统数值显示（“悬浮窗”选项卡）的数值，仅包括开启了该显示的对局。CPU 温度仅在使用 HWiNFO 时提供。“时间/地点”显示电脑在哪些地图上或一天中哪个时段温度最高。“降频”：GPU 因温度或硬件原因降速运行的秒数（仅限 NVIDIA）。“–”：这些对局中未记录。CPU 温度、功耗、核心和 FPS 只在 HWiNFO 运行时存在，且每个数值需要对局中至少 10 秒的读数。',
+    'Nur Runden, in denen die Systemwerte-Anzeige an war. „Gedrosselt“: Sekunden, in denen die GPU wegen Hitze oder Hardware langsamer lief (nur NVIDIA). „–“: nicht erfasst – CPU-Temperatur und FPS brauchen HWiNFO.':
+        '仅包含开启了系统数值显示的对局。降频：GPU 因过热或硬件原因变慢的秒数（仅 NVIDIA）。“–”：未记录，CPU 温度和 FPS 需要 HWiNFO。',
     'Eigene Position (mit der Maus verschieben)':
         '自定义位置（用鼠标拖动）',
     'SYSTEMWERTE':
@@ -2702,8 +2702,8 @@ T = {
         'DBD 窗口较小（{w}×{h}），悬浮窗已隐藏，对局仍会被计入和录制。',
     'Update gesperrt: eine Runde läuft. Nach dem Rundenende noch einmal auf „Aktualisieren und neu starten“ klicken.':
         '更新已锁定：有对局正在进行。对局结束后请再次点击“更新并重启”。',
-    'Alle Farming-Runden der Auswahl (Zeitraum, Region, Map, Modus) – unabhängig vom Rollen-Filter und von „Farming ausblenden“. Farming = Crossplay war in der Lobby aus (oder die eingestellte Farming-Region); korrigieren unter „Letzte Runden“ mit „Farming an/aus“. Aufnahmen liegen im Unterordner „Farming“ des Aufnahmeordners. Wartezeit „sofort“: die Lobby war voll, bevor eine Suchzeit messbar war. Server nur, wenn „Verbunden mit“ auf der Seite Server läuft.':
-        '所选范围（时间段、区域、地图、模式）内的所有刷分对局，不受角色筛选和“隐藏刷分”影响。刷分 = 大厅中跨平台已关闭（或你设置的刷分区域）；可在“最近对局”下用“刷分开/关”更正。录像位于录像文件夹的“Farming”子文件夹中。等待“即时”：在能测量匹配时间之前大厅就已满员。服务器信息仅在“服务器”页面的“已连接到”运行时提供。',
+    'Alle Farming-Runden der Auswahl, auch mit „Farming ausblenden“. Falsch erkannt? Unter „Letzte Runden“ ändern. Wartezeit „sofort“: Die Lobby war schon voll.':
+        '所选范围内的全部刷分对局，即使开启了“隐藏刷分”。识别有误？在“最近对局”中修改。等待时间为立即：大厅当时已满。',
     'Keine Farming-Runden in dieser Auswahl.':
         '此筛选范围内没有刷分对局。',
     '{n} als Killer · {m} als Survivor':
@@ -3066,8 +3066,8 @@ T = {
         '整个驱动器（满时删除最旧的）',
     'Vorlauf aus dem OBS-Wiederholungspuffer sichern':
         '保留 OBS 回放缓存中的前导部分',
-    'OBS nimmt auf, das Programm sagt nur wann: Start beim Map-Banner, Stopp beim erkannten Rundenende, Datei nach Datum, Map und Killer benannt. Dafür in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten und Port und Passwort unter Verbindungen → OBS-Verbindung eintragen; Verbindung nur auf diesem PC (127.0.0.1). Empfohlen: Aufnahmeformat MKV oder Hybrid-MP4 (bleibt bei Abbruch lesbar), Fenster- oder Bildschirmaufnahme statt Spielaufnahme. Der Ordner wird über sein Laufwerk gemerkt – ist die Platte nicht angeschlossen, wird nicht aufgenommen.':
-        '录制由 OBS 完成，程序只告诉它何时录制：在地图横幅时开始，在检测到对局结束时停止，文件以日期、地图和杀手命名。在 OBS 中通过“工具 → WebSocket 服务器设置”启用服务器，并在“连接 → OBS 连接”中输入端口和密码；连接只在这台电脑上（127.0.0.1）。推荐：录像格式 MKV 或混合 MP4（崩溃后仍可读取），使用窗口采集或显示器采集而不是游戏采集。文件夹按驱动器记住，驱动器拔出时不会录制任何内容。',
+    'OBS nimmt auf, Fog Scout startet und stoppt je Runde.\n1. In OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten.\n2. Port und Passwort unter Verbindungen → OBS-Verbindung eintragen.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.':
+        '由 OBS 录制，Fog Scout 在每局开始和结束时控制录制。\n1. 在 OBS 的 工具 → WebSocket 服务器设置 中启用服务器。\n2. 在 连接 → OBS 连接 中填写端口和密码。\n推荐：MKV 或混合 MP4 格式，使用窗口采集而不是游戏采集。',
     'Ordner für die Aufnahmen (z. B. auf der externen Platte)':
         '录像文件夹（例如在外部驱动器上）',
     'Aufnahmeordner: {path}':
@@ -3642,8 +3642,8 @@ T = {
         '在 Discord 中显示杀手',
     'Auch Lobby, Suche und Menü anzeigen':
         '也显示大厅、匹配和菜单',
-    'Zeigt in deinem Discord-Status, was gerade läuft: „Nurse auf Coal Tower“ mit Rundenzeit, in der Lobby „Sucht ein Match“. Discord braucht dafür eine Application-ID: im Developer-Portal „New Application“ anlegen (als Name z. B. „Dead by Daylight“ – so steht es im Status), die Application-ID kopieren und hier eintragen. Das Programm spricht nur mit dem Discord-Client auf diesem PC (lokale Pipe), ohne ID wird nichts gesendet; Discord erfährt nur Map, Rolle, Killer und die Startzeit.':
-        '在你的 Discord 状态中显示当前情况：例如“Nurse 在 Coal Tower”及对局时间，在大厅中显示“正在匹配对局”。为此 Discord 需要一个应用程序 ID：在开发者门户中创建“New Application”（例如命名为“Dead by Daylight”，状态中显示的就是这个名称），复制其 Application ID 并在此输入。程序只与这台电脑上的 Discord 客户端通信（本地管道）；没有 ID 就不发送任何内容；Discord 只会得知地图、角色、杀手和开始时间。',
+    'Zeigt im Discord-Status Map, Rolle, Killer und Rundenzeit.\n1. Im Developer-Portal „New Application“ anlegen – ihr Name steht im Status, z. B. „Dead by Daylight“.\n2. Die Application-ID hier eintragen.':
+        '在 Discord 状态中显示地图、角色、杀手和对局时间。\n1. 在开发者门户中创建“New Application”，其名称会显示在状态中，例如“Dead by Daylight”。\n2. 在这里填写 Application ID。',
     'Verbinde mit Discord …':
         '正在连接 Discord…',
     'Discord nicht gefunden – läuft es?':
@@ -4136,8 +4136,8 @@ T = {
         '能力/道具',
     'ohne':
         '不带',
-    'Dein Loadout laut Stats-Seite (ab Userscript Version 3). „Ergebnis“ = als Killer Ø Kills, als Survivor Anteil entkommen; „ohne“ = dasselbe in deinen Runden derselben Rolle ohne diesen Eintrag. Builds ab {n} Runden. Embleme: Ø Stufe von keins (0) bis Iri (4); „voll“ = Kategorie mit {max} Punkten. Perk-Paare = je zwei Perks desselben Loadouts, ab {n} Runden; „Ø BP“/„BP ohne“ = Ø Bloodpoints mit und ohne den Eintrag.':
-        '来自统计页面的你的配装（用户脚本版本 3 或更新）。“结果” = 作为杀手时为平均击杀，作为幸存者时为逃脱占比；“不带” = 你在该角色下不带此项的对局中的相同数据。配装至少需要 {n} 局。徽章：平均等级，从无（0）到虹彩（4）；“满” = 该类别达到 {max} 分。技能组合 = 同一配置中的两个技能，{n} 局起；“Ø BP”/“不带时 BP” = 带与不带该项时的平均血点。',
+    'Ergebnis: als Killer Ø Kills, als Survivor Anteil entkommen – daneben dasselbe in deinen Runden ohne diesen Eintrag. Builds und Perk-Paare ab {n} Runden. Embleme: 0 (keins) bis 4 (Iri), voll = {max} Punkte.':
+        '结果：作为杀手为平均击杀数，作为逃生者为逃脱比例；旁边是不含该项的对局的同一数值。配置和技能组合至少需要 {n} 局。徽章：0（无）到 4（彩虹），满分 = {max} 分。',
     'Event-Modus':
         '活动模式',
     'keins':
@@ -5368,12 +5368,12 @@ T = {
         '没有与“{text}”匹配的地图。搜索会查找所有游戏语言中的地图和领域名称以及缩写。',
     'Leert das Suchfeld und zeigt wieder alle Maps.':
         '清空搜索框并重新显示所有地图。',
-    'Jedes Häkchen ist eine Stelle, an der Claude auf deinen Klick hilft – nie von selbst, nie beim Tippen: die Suche (Zeile „Claude fragen“: deine Frage und die Namen der Einstellungen, Seiten und Aktionen), Statistik-Fragen (Zähler und Quoten), der Clip-Editor („Mit Claude bearbeiten“: deine Bitte und der Schnitt als Zahlen, mit Häkchen auch ein Standbild) und der Bild-Editor (Reiter „Claude“: deine Bitte und das Bild). Claude schlägt nur vor; ausgeführt wird erst, was du wählst oder mit „Übernehmen“ bestätigst. Nie gesendet werden Runden, Maps, Killer, Pfade, Dateinamen, Server oder Log. Dafür einen eigenen API-Key aus der Anthropic Console eintragen („API-Key holen“); die API wird getrennt von einem Claude-Abo aus Guthaben bezahlt („Guthaben aufladen“, dort auch ein Ausgabenlimit) – die Kosten je Frage schätzt das Programm aus der Antwort und zählt sie je Monat zusammen. Der Key wird mit der Windows-Verschlüsselung auf diesem PC gespeichert (geht das nicht, gilt er nur bis zum Beenden) und steht nie in der Sicherung, im Log oder in der Diagnose.':
-        '每个勾选项都是 Claude 在你点击时提供帮助的一个地方，绝不会自动进行，也绝不会在你输入时进行：搜索（“问 Claude”行：你的问题以及设置、页面和操作的名称）、统计问题（计数和比率）、片段编辑器（“用 Claude 编辑”：你的要求和以数字表示的剪辑，勾选其选项时还包括一张静帧）以及图片编辑器（“Claude”选项卡：你的要求和图片）。Claude 只提供建议；在你选择或点击“应用”确认之前，不会执行任何操作。绝不发送：对局、地图、杀手、路径、文件名、服务器或日志。需要你自己从 Anthropic Console 获取的 API 密钥（“获取 API 密钥”）；API 从余额中付费，与 Claude 订阅分开（“充值”，在那里可以设置支出上限）。程序会根据回复估算每个问题的费用，并按月累计。密钥使用 Windows 加密保存在这台电脑上（如果加密失败，则只保留到你退出程序），绝不会进入备份、日志或诊断信息。',
-    'Zeigt in der Musikkarte, was in Spotify als Nächstes kommt (Position und Anzahl unter Overlay → Musik). Die Windows-Mediensteuerung kennt nur den laufenden Titel, die Liste holt das Programm deshalb von Spotify selbst: Dafür im Developer-Dashboard „Create app“ anlegen (Name frei, API „Web API“), als Redirect URI genau {uri} eintragen, die Client-ID kopieren und hier einfügen, dann „Mit Spotify verbinden“ – der Browser fragt einmal nach der Freigabe. Gelesen wird nur die Warteschlange, nichts gesteuert; die Freigabe wird mit der Windows-Verschlüsselung auf diesem PC gespeichert (geht das nicht, gilt sie nur bis zum Beenden) und lässt sich hier trennen. Titel kommen nie ins Log.':
-        '在音乐卡片上显示 Spotify 中接下来播放的内容（位置和数量在“悬浮窗 → 音乐”中设置）。Windows 媒体控件只知道当前曲目，因此程序直接从 Spotify 获取列表：在开发者仪表板中点击“Create app”（名称任意，API 选“Web API”），将重定向 URI 准确填写为 {uri}，复制客户端 ID 并粘贴到这里，然后点击“连接 Spotify”，浏览器会请求一次你的授权。只读取队列，不控制任何内容；授权使用 Windows 加密保存在这台电脑上（如果加密不可用，则只保留到你退出程序），并可在这里移除。曲目标题绝不会写入日志。',
-    'Lädt Clips (F8 und Editor) von selbst auf deinen YouTube-Kanal, Runden nur auf Wunsch: Rechtsklick oder „Auf YouTube hochladen“ unter Aufnahmen. Dafür einmal in der Google Cloud Console ein Projekt anlegen, „YouTube Data API v3“ aktivieren, unter „Anmeldedaten“ einen OAuth-Client vom Typ „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen (sonst läuft die Anmeldung nach 7 Tagen ab); Client-ID und Client-Secret hier einfügen oder die heruntergeladene JSON-Datei laden, dann „Mit YouTube verbinden“ – der Browser fragt einmal nach der Freigabe. Google erlaubt mit dem Standardkontingent etwa sechs Uploads am Tag; was nicht mehr passt, wartet in der Warteschlange bis zum nächsten Tag. Hochgeladen wird nur, wenn du weder in einer Lobby noch in einer Runde bist; die Datei bleibt immer auch auf der Platte. Gesendet werden nur die Videodatei, Titel (Map, Killer, Datum) und Beschreibung – nie Spielernamen; die Freigabe wird mit der Windows-Verschlüsselung auf diesem PC gespeichert (geht das nicht, gilt sie nur bis zum Beenden). Mit „Uploads in Playlists einsortieren“ kommt jedes Video zusätzlich in eine Playlist deiner Wahl – dafür fragt die Anmeldung die breitere Berechtigung „YouTube-Konto verwalten“ an (einmal neu verbinden).':
-        '自动将片段（F8 和编辑器）上传到你的 YouTube 频道，对局只在你要求时上传：在“录像”下右键单击或点击“上传到 YouTube”。为此，请在 Google Cloud 控制台中创建一次项目，启用“YouTube Data API v3”，在“凭据”下创建“Desktop app”类型的 OAuth 客户端，并发布同意屏幕（否则登录会在 7 天后过期）；将客户端 ID 和客户端密钥粘贴到这里或加载下载的 JSON 文件，然后点击“连接 YouTube”，浏览器会请求一次你的授权。在默认配额下，Google 每天大约允许上传六次；放不下的会在队列中等到第二天。上传只在你既不在大厅也不在对局中时进行；文件也始终保留在磁盘上。只发送视频文件、标题（地图、杀手、日期）和描述，绝不发送玩家名称；授权使用 Windows 加密保存在这台电脑上（如果加密不可用，则只保留到你退出程序）。开启“将上传内容归入播放列表”后，每个视频还会放入你选择的播放列表，为此登录时会请求更广泛的“管理你的 YouTube 账号”权限（需重新连接一次）。',
+    'Claude hilft nur auf deinen Klick und schlägt nur vor – ausgeführt wird erst, was du bestätigst.\n1. „API-Key holen“ und den Key hier einfügen.\n2. „Guthaben aufladen“ – ein Claude-Abo gilt hier nicht.\n3. Anhaken, wo Claude helfen darf.':
+        '只有在你点击时 Claude 才会帮忙，而且只提出建议，经你确认后才会执行。\n1. 点击“获取 API 密钥”，把密钥粘贴到这里。\n2. 点击“充值”，Claude 订阅在这里不适用。\n3. 勾选允许 Claude 帮忙的地方。',
+    'Zeigt in der Musikkarte, was in Spotify als Nächstes kommt. Gelesen wird nur die Warteschlange.\n1. Im Developer-Dashboard „Create app“ anlegen (API „Web API“), als Redirect URI genau {uri}\n2. Die Client-ID hier einfügen.\n3. „Mit Spotify verbinden“.':
+        '在音乐卡片中显示 Spotify 接下来播放的内容。只读取播放队列。\n1. 在开发者面板中点击“Create app”（API 选“Web API”），Redirect URI 必须填写 {uri}\n2. 把 Client ID 粘贴到这里。\n3. 点击“连接 Spotify”。',
+    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, etwa sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
+        '片段会自动上传，对局仅在你要求时上传；在大厅或对局中从不上传，每天约六个。\n1. 在 Google Cloud Console 中创建项目并启用“YouTube Data API v3”。\n2. 创建“桌面应用”类型的 OAuth 客户端，并发布同意屏幕。\n3. 在这里加载 JSON 文件，然后点击“连接 YouTube”。\n使用播放列表需要重新连接一次。',
     'Liest Client-ID und Client-Secret aus der Datei „client_secret_….json“, die Google nach dem Anlegen des OAuth-Clients zum Herunterladen anbietet („JSON herunterladen“). Die Datei wird nur gelesen und bleibt, wo sie ist; das Secret landet mit der Windows-Verschlüsselung in den Einstellungen (sonst gilt es nur bis zum Beenden).':
         '从 Google 在创建 OAuth 客户端后提供下载的“client_secret_….json”文件（“Download JSON”）中读取客户端 ID 和客户端密钥。该文件只会被读取并保留在原处；密钥使用 Windows 加密保存到设置中（否则只保留到你退出程序）。',
     'Öffnet die Google-Anmeldung im Browser (nur Recht „Videos hochladen“). Danach kommt der Browser auf 127.0.0.1 zurück und das Programm merkt sich die Freigabe mit der Windows-Verschlüsselung auf diesem PC (sonst nur bis zum Beenden). Dafür hört es nur während der Anmeldung einmal auf einem freien Port.':
@@ -5738,8 +5738,8 @@ T = {
         '此筛选范围内尚无威望，它来自比赛数据（用户脚本版本 3 或更新）。',
     'Prestige':
         '威望',
-    'Prestige und Level deiner Charaktere laut Stats-Seite (ab Userscript Version 3). „Prestige“ und „Level“ = der neueste Stand; „Zuwachs“ und „Matches“ gelten für die Filter oben. Eine Zeile anklicken zeigt darunter den Verlauf dieses Charakters. „Tempo“ = gewonnene Level pro Woche aus den Matches der letzten {days} Tage, „Nächstes P“ = wie lange es bei diesem Tempo bis zur nächsten Stufe dauert. Level steigen nur, wenn du Blutpunkte im Blutnetz ausgibst – die Prognose sagt, was bisher geschah, keine Zusage. „Main“ = dein Charakter mit den meisten Matches je Rolle. „P100“ und „Höchster“ zählen nur Charaktere, die in deinen Match-Daten vorkommen.':
-        '来自统计页面的你的人物威望和等级（用户脚本版本 3 或更新）。“威望”和“等级” = 最新状态；“提升”和“比赛”遵循上方的筛选条件。单击某一行可在下方查看该人物的趋势。“速度” = 根据最近 {days} 天的比赛计算的每周提升等级数，“下一威望” = 按此速度达到下一级威望需要多长时间。只有在血网中花费血点时等级才会提升，预测只说明到目前为止的情况，不作任何保证。“主玩” = 每个阵营中比赛最多的人物。“P100”和“最高”只统计出现在你的比赛数据中的人物。',
+    'Eine Zeile anklicken zeigt den Verlauf dieses Charakters. Tempo: Level pro Woche in den letzten {days} Tagen – daraus folgt die Schätzung bis zur nächsten Prestige-Stufe. Gezählt werden nur Charaktere aus deinen Match-Daten.':
+        '点击一行可查看该角色的走势。速度：最近 {days} 天每周提升的等级，据此估算到下一声望等级的时间。只统计你的比赛数据中出现的角色。',
     'Prestige von {name} {per}':
         '{name} 的威望{per}',
     'Zuletzt':
@@ -6721,8 +6721,8 @@ T = {
         "名字",
     "gegen":
         "对",
-    "Eine Anzeigetafel oben im Bild: links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. „Chase starten/stoppen“ misst die markierte Seite, „Chase: andere Seite“ gibt die Uhr weiter, „Chase zurücksetzen“ setzt Zeiten und Spielstand auf null. Haben beide Seiten gejagt, bekommt die längere Chase den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
-        "画面顶部的记分牌：左边是你的追逐时间，右边是对手的，中间是比分。“开始/停止追逐”计时被标记的一方，“追逐：另一方”把计时交给对方，“重置追逐”把时间和比分清零。双方都追逐过一次后，追逐更久的一方得一分。绿色 = 比对手久，橙色 = 最多少 10 秒，红色 = 少更多。停止的追逐计入本局（统计中的“Ø 追逐”）。",
+    'Links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. Die längere Chase bekommt den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter.':
+        '左边是你的追逐时间，右边是对手的，中间是比分。追逐更久的一方得分。绿色 = 比对手久，橙色 = 最多少 10 秒，红色 = 少得更多。',
     "1v1-Anzeigetafel im Spiel zeigen":
         "在游戏中显示 1v1 记分牌",
     "Als Nächstes: {name}":

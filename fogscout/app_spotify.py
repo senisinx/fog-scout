@@ -50,13 +50,11 @@ class SpotifyUpNext:
         self._reg("st.more.sp_status", ui.Label(sc, textvariable=self.sp_status_var, wraplength=420,
                                                  style="Dim.TLabel")).pack(anchor="w", pady=(4, 0))
         self._reg("st.more.sp_text", ui.Label(sc, text=_(
-            "Zeigt in der Musikkarte, was in Spotify als Nächstes kommt (Position und Anzahl unter Overlay → Musik). "
-            "Die Windows-Mediensteuerung kennt nur den laufenden Titel, die Liste holt das Programm deshalb von "
-            "Spotify selbst: Dafür im Developer-Dashboard „Create app“ anlegen (Name frei, API „Web API“), als "
-            "Redirect URI genau {uri} eintragen, die Client-ID kopieren und hier einfügen, dann „Mit Spotify "
-            "verbinden“ – der Browser fragt einmal nach der Freigabe. Gelesen wird nur die Warteschlange, nichts "
-            "gesteuert; die Freigabe wird mit der Windows-Verschlüsselung auf diesem PC gespeichert (geht das nicht, gilt sie nur bis zum Beenden) und lässt sich hier trennen. Titel kommen nie "
-            "ins Log.", uri=spotify.REDIRECT_URI), style="Dim.TLabel", wraplength=420)).pack(anchor="w", pady=(4, 0))
+            "Zeigt in der Musikkarte, was in Spotify als Nächstes kommt. Gelesen wird nur die Warteschlange.\n"
+            "1. Im Developer-Dashboard „Create app“ anlegen (API „Web API“), als Redirect URI genau {uri}\n"
+            "2. Die Client-ID hier einfügen.\n"
+            "3. „Mit Spotify verbinden“.", uri=spotify.REDIRECT_URI),
+            style="Dim.TLabel", wraplength=420)).pack(anchor="w", pady=(4, 0))
 
     def _spotify_setting(self, save=True):
         on, cid = bool(self.sp_on_var.get()), self.sp_id_var.get().strip()

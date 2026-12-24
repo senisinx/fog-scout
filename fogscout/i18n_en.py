@@ -118,14 +118,8 @@ EN = {
     "Farming-Runden": "Farming rounds",
     "Runden ohne Crossplay als Farming zählen": "Count rounds without cross-play as farming",
     "Alle Runden auf": "All rounds on",
-    "Farming-Runden zählen in Statistik und Aufnahmen überall mit; das Häkchen „Farming ausblenden“ (bei den "
-    "Filtern) hält sie heraus, der Reiter Statistik → Farming listet sie immer. Crossplay aus erkennt das "
-    "Programm an der Weltkugel mit rotem Kreuz neben dem Lobby-Knopf; Runden auf der gewählten Region zählen "
-    "immer als Farming, auch ältere. Einzelne Runden: „Farming an/aus“ unter „Letzte Runden“.":
-        "Farming rounds count everywhere in the statistics and recordings; the box \"Hide farming\" (next to the "
-        "filters) keeps them out, the tab Statistics → Farming always lists them. Cross-play off is read from the "
-        "globe with the red cross next to the lobby button; rounds on the chosen region always count as farming, "
-        "older ones too. Single rounds: \"Farming on/off\" under \"Last rounds\".",
+    'Farming-Runden zählen in der Statistik mit, „Farming ausblenden“ hält sie heraus. Fog Scout erkennt sie an ausgeschaltetem Crossplay oder an der gewählten Region. Einzelne Runden änderst du unter „Letzte Runden“.':
+        'Farming rounds count in the statistics, "Hide farming" keeps them out. Fog Scout tells them by cross-play being off or by the chosen region. Change single rounds under "Last rounds".',
     "{map} ({when}) zählt jetzt als Farming-Runde.": "{map} ({when}) now counts as a farming round.",
     "{map} ({when}) zählt wieder als normale Runde.": "{map} ({when}) counts as a normal round again.",
     "Hinweis: Runden auf {region} zählen laut Einstellung weiter als Farming.":
@@ -1334,16 +1328,8 @@ EN = {
     "Blendet die Karte „Neu seit …“ aus, bis die nächste neue Version kommt.":
         "Hides the card \"New since …\" until the next new version arrives.",
     "Offizielle Match-Daten": "Official match data",
-    "Einmal einrichten: Tampermonkey im Browser installieren, „Userscript kopieren“ und dort als neues Skript einfügen "
-    "und speichern, auf stats.deadbydaylight.com anmelden. Chrome/Edge: in den Details der Erweiterung „Allow User "
-    "Scripts“ einschalten, sonst läuft kein Skript. Beim Öffnen der Seite speichert das Skript neue Matches (die "
-    "letzten 30) im Download-Ordner; das Programm liest die Datei und löscht sie. Es geht dafür selbst nicht ins "
-    "Internet.":
-        "Set up once: install Tampermonkey in the browser, \"Copy userscript\", paste it there as a new script and "
-        "save it, sign in on stats.deadbydaylight.com. Chrome/Edge: switch on \"Allow User Scripts\" in the "
-        "extension's details, otherwise no script runs. When the page opens, the script saves new matches (the last "
-        "30) into the download folder; the program reads the file and deletes it. It does not go online for this "
-        "itself.",
+    '1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Userscript kopieren“, dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).':
+        '1. Install Tampermonkey in the browser (Chrome/Edge: switch on "Allow User Scripts" in the extension\'s details).\n2. "Copy userscript", paste it there as a new script and save it.\n3. Sign in on stats.deadbydaylight.com.\nWhen the page opens, new matches are added by themselves (the last 30).',
     "Alle Matches neu speichern": "Save all matches again",
     "Öffnet die Stats-Seite so, dass das Userscript ihre letzten 30 Matches noch einmal speichert, auch wenn keines "
     "neu ist – nach einer Neuinstallation oder wenn die Datei verloren ging.":
@@ -1411,16 +1397,8 @@ EN = {
     "GPU-Temperatur – Ø {per}": "GPU temperature – average {per}",
     "Noch keine GPU-Temperaturen in dieser Auswahl.": "No GPU temperatures in this selection yet.",
     "{when}: Ø {avg} °C · max {max} °C · {n} Runden": "{when}: avg. {avg} °C · max {max} °C · {n} rounds",
-    "Werte der Systemwerte-Anzeige (Tab Overlay) während der Runden – nur Runden, in denen sie eingeschaltet war. "
-    "CPU-Temperatur nur mit HWiNFO. „Wann/Wo“ zeigt, auf welchen Maps oder zu welcher Tageszeit der PC am heißesten "
-    "läuft. „Gedrosselt“: Sekunden, in denen die GPU wegen Temperatur oder Hardware langsamer lief (nur NVIDIA). „–“: in diesen "
-    "Runden nicht erfasst – CPU-Temperatur, -Leistung, Kerne und FPS gibt es nur, solange HWiNFO "
-    "läuft, und jeder Wert braucht mindestens 10 Sekunden Messwerte in der Runde.":
-        "Values of the system values display (Overlay tab) during the rounds – only rounds in which it was on. CPU "
-        "temperature only with HWiNFO. \"When/Where\" shows on which maps or at what time of day the PC runs hottest. "
-        "\"Throttled\": seconds in which the GPU ran slower because of temperature or hardware (NVIDIA only). "
-        "\"–\": not recorded in those rounds – CPU temperature, power, cores and FPS exist only while HWiNFO runs, "
-        "and every value needs at least 10 seconds of readings in the round.",
+    'Nur Runden, in denen die Systemwerte-Anzeige an war. „Gedrosselt“: Sekunden, in denen die GPU wegen Hitze oder Hardware langsamer lief (nur NVIDIA). „–“: nicht erfasst – CPU-Temperatur und FPS brauchen HWiNFO.':
+        'Only rounds in which the system values display was on. "Throttled": seconds in which the GPU ran slower because of heat or hardware (NVIDIA only). "–": not recorded – CPU temperature and FPS need HWiNFO.',
     # system values: own position
     "Eigene Position (mit der Maus verschieben)": "Own position (drag with the mouse)",
     "SYSTEMWERTE": "SYSTEM VALUES",
@@ -2136,7 +2114,7 @@ EN = {
     'Läuft DBD in einem kleinen Fenster (Bild kleiner als 1920×1080 oder schmaler als 16:9), zeigt das Programm im Spiel nichts – wie der Hauptschalter. Map-Erkennung, Statistik und OBS-Aufnahmen laufen weiter. Wird das Fenster wieder gross, erscheint das Overlay von selbst.': 'If DBD runs in a small window (picture smaller than 1920×1080 or narrower than 16:9), the program shows nothing in the game – like the master switch. Map detection, statistics and OBS recordings go on. When the window is big again, the overlay comes back by itself.',
     'Kleines DBD-Fenster ({w}×{h}) – Overlay ausgeblendet, Runden werden weiter gezählt und aufgenommen.': 'Small DBD window ({w}×{h}) – overlay hidden, rounds are still counted and recorded.',
     'Update gesperrt: eine Runde läuft. Nach dem Rundenende noch einmal auf „Aktualisieren und neu starten“ klicken.': 'Update locked: a round is running. Click “Update and restart” again after the round ends.',
-    'Alle Farming-Runden der Auswahl (Zeitraum, Region, Map, Modus) – unabhängig vom Rollen-Filter und von „Farming ausblenden“. Farming = Crossplay war in der Lobby aus (oder die eingestellte Farming-Region); korrigieren unter „Letzte Runden“ mit „Farming an/aus“. Aufnahmen liegen im Unterordner „Farming“ des Aufnahmeordners. Wartezeit „sofort“: die Lobby war voll, bevor eine Suchzeit messbar war. Server nur, wenn „Verbunden mit“ auf der Seite Server läuft.': 'All farming rounds of the selection (period, region, map, mode) – whatever the role filter and "Hide farming" say. Farming = cross-play was off in the lobby (or the farming region you set); correct it under “Last rounds” with “Farming on/off”. Recordings are in the “Farming” subfolder of the recordings folder. Wait "instant": the lobby was full before a search time could be measured. Server only while "Connected to" runs on the Server page.',
+    'Alle Farming-Runden der Auswahl, auch mit „Farming ausblenden“. Falsch erkannt? Unter „Letzte Runden“ ändern. Wartezeit „sofort“: Die Lobby war schon voll.': 'All farming rounds of the selection, even with "Hide farming" on. Wrongly detected? Change it under "Last rounds". Wait "instant": the lobby was full already.',
     'Keine Farming-Runden in dieser Auswahl.': 'No farming rounds in this selection.',
     '{n} als Killer · {m} als Survivor': '{n} as killer · {m} as survivor',
     'Spielzeit': 'Play time',
@@ -2380,8 +2358,8 @@ EN = {
     'Platz für Aufnahmen': 'Room for recordings',
     'Ganze Platte (Älteste weg, wenn sie voll wird)': 'Whole drive (oldest go when it fills up)',
     "Vorlauf aus dem OBS-Wiederholungspuffer sichern": "Keep a lead-in from OBS's replay buffer",
-    'OBS nimmt auf, das Programm sagt nur wann: Start beim Map-Banner, Stopp beim erkannten Rundenende, Datei nach Datum, Map und Killer benannt. Dafür in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten und Port und Passwort unter Verbindungen → OBS-Verbindung eintragen; Verbindung nur auf diesem PC (127.0.0.1). Empfohlen: Aufnahmeformat MKV oder Hybrid-MP4 (bleibt bei Abbruch lesbar), Fenster- oder Bildschirmaufnahme statt Spielaufnahme. Der Ordner wird über sein Laufwerk gemerkt – ist die Platte nicht angeschlossen, wird nicht aufgenommen.':
-        'OBS records, the program only says when: start at the map banner, stop at the detected end of the round, file named after date, map and killer. In OBS enable the server under Tools → WebSocket Server Settings and enter port and password under Connections → OBS connection; the connection stays on this PC (127.0.0.1). Recommended: recording format MKV or hybrid MP4 (stays readable after a crash), window or display capture rather than game capture. The folder is remembered by its drive – with the drive unplugged nothing is recorded.',
+    'OBS nimmt auf, Fog Scout startet und stoppt je Runde.\n1. In OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten.\n2. Port und Passwort unter Verbindungen → OBS-Verbindung eintragen.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.':
+        'OBS records, Fog Scout starts and stops it for each round.\n1. In OBS enable the server under Tools → WebSocket Server Settings.\n2. Enter port and password under Connections → OBS connection.\nRecommended: format MKV or hybrid MP4, window rather than game capture.',
     'Ordner für die Aufnahmen (z. B. auf der externen Platte)': 'Folder for the recordings (e.g. on the external drive)',
     'Aufnahmeordner: {path}': 'Recording folder: {path}',
     'Verbinde mit OBS …': 'Connecting to OBS …',
@@ -2694,7 +2672,7 @@ EN = {
     'Developer-Portal öffnen': 'Open developer portal',
     'Killer in Discord anzeigen': 'Show the killer in Discord',
     'Auch Lobby, Suche und Menü anzeigen': 'Also show lobby, search and menu',
-    'Zeigt in deinem Discord-Status, was gerade läuft: „Nurse auf Coal Tower“ mit Rundenzeit, in der Lobby „Sucht ein Match“. Discord braucht dafür eine Application-ID: im Developer-Portal „New Application“ anlegen (als Name z. B. „Dead by Daylight“ – so steht es im Status), die Application-ID kopieren und hier eintragen. Das Programm spricht nur mit dem Discord-Client auf diesem PC (lokale Pipe), ohne ID wird nichts gesendet; Discord erfährt nur Map, Rolle, Killer und die Startzeit.': 'Shows in your Discord status what is going on: "Nurse on Coal Tower" with the round time, in the lobby "Searching for a match". Discord needs an Application ID for that: create a "New Application" in the developer portal (name it e.g. "Dead by Daylight" – that is what the status shows), copy its Application ID and enter it here. The program talks only to the Discord client on this PC (local pipe); without an ID nothing is sent; Discord learns only map, role, killer and the start time.',
+    'Zeigt im Discord-Status Map, Rolle, Killer und Rundenzeit.\n1. Im Developer-Portal „New Application“ anlegen – ihr Name steht im Status, z. B. „Dead by Daylight“.\n2. Die Application-ID hier eintragen.': 'Shows map, role, killer and round time in your Discord status.\n1. Create a "New Application" in the developer portal – its name is what the status shows, e.g. "Dead by Daylight".\n2. Enter its Application ID here.',
     'Verbinde mit Discord …': 'Connecting to Discord …',
     'Discord nicht gefunden – läuft es?': 'Discord not found – is it running?',
     'Killer · {killer}': 'Killer · {killer}',
@@ -2999,8 +2977,8 @@ EN = {
     'Opfergabe': 'Offering',
     'Kraft/Item': 'Power/item',
     'ohne': 'without',
-    'Dein Loadout laut Stats-Seite (ab Userscript Version 3). „Ergebnis“ = als Killer Ø Kills, als Survivor Anteil entkommen; „ohne“ = dasselbe in deinen Runden derselben Rolle ohne diesen Eintrag. Builds ab {n} Runden. Embleme: Ø Stufe von keins (0) bis Iri (4); „voll“ = Kategorie mit {max} Punkten. Perk-Paare = je zwei Perks desselben Loadouts, ab {n} Runden; „Ø BP“/„BP ohne“ = Ø Bloodpoints mit und ohne den Eintrag.':
-        'Your loadout from the stats page (userscript version 3 or newer). "Result" = as killer Ø kills, as survivor the share escaped; "without" = the same in your rounds of that role without this entry. Builds from {n} rounds. Emblems: Ø tier from none (0) to iri (4); "full" = category at {max} points. Perk pairs = two perks of the same loadout, from {n} rounds; "Ø BP"/"BP without" = Ø bloodpoints with and without the entry.',
+    'Ergebnis: als Killer Ø Kills, als Survivor Anteil entkommen – daneben dasselbe in deinen Runden ohne diesen Eintrag. Builds und Perk-Paare ab {n} Runden. Embleme: 0 (keins) bis 4 (Iri), voll = {max} Punkte.':
+        'Result: as killer Ø kills, as survivor the share escaped – next to it the same in your rounds without this entry. Builds and perk pairs from {n} rounds. Emblems: 0 (none) to 4 (iri), full = {max} points.',
     'Event-Modus': 'Event mode',
     'keins': 'none',
     'Bronze': 'Bronze',
@@ -3990,12 +3968,12 @@ EN = {
     "Leert das Suchfeld und zeigt wieder alle Maps.": "Clears the search field and shows all maps again.",
 
     # 1.28 (audit F2): keys are stored only encrypted – otherwise for this session only
-    "Jedes Häkchen ist eine Stelle, an der Claude auf deinen Klick hilft – nie von selbst, nie beim Tippen: die Suche (Zeile „Claude fragen“: deine Frage und die Namen der Einstellungen, Seiten und Aktionen), Statistik-Fragen (Zähler und Quoten), der Clip-Editor („Mit Claude bearbeiten“: deine Bitte und der Schnitt als Zahlen, mit Häkchen auch ein Standbild) und der Bild-Editor (Reiter „Claude“: deine Bitte und das Bild). Claude schlägt nur vor; ausgeführt wird erst, was du wählst oder mit „Übernehmen“ bestätigst. Nie gesendet werden Runden, Maps, Killer, Pfade, Dateinamen, Server oder Log. Dafür einen eigenen API-Key aus der Anthropic Console eintragen („API-Key holen“); die API wird getrennt von einem Claude-Abo aus Guthaben bezahlt („Guthaben aufladen“, dort auch ein Ausgabenlimit) – die Kosten je Frage schätzt das Programm aus der Antwort und zählt sie je Monat zusammen. Der Key wird mit der Windows-Verschlüsselung auf diesem PC gespeichert (geht das nicht, gilt er nur bis zum Beenden) und steht nie in der Sicherung, im Log oder in der Diagnose.":
-        "Each tick is one place where Claude helps on your click – never by itself, never while typing: the search (row “Ask Claude”: your question and the names of the settings, pages and actions), statistics questions (counts and rates), the clip editor (“Edit with Claude”: your request and the cut as numbers, with its tick also a still) and the image editor (tab “Claude”: your request and the picture). Claude only suggests; nothing runs until you pick it or confirm with “Apply”. Never sent: rounds, maps, killers, paths, file names, servers or the log. It needs your own API key from the Anthropic Console (“Get API key”); the API is paid from credit, separately from a Claude subscription (“Add credit”, a spending limit can be set there) – the program estimates the cost of each question from the reply and adds it up per month. The key is stored on this PC with Windows encryption (if that fails, it lasts until you quit) and never goes into the backup, the log or the diagnosis.",
-    "Zeigt in der Musikkarte, was in Spotify als Nächstes kommt (Position und Anzahl unter Overlay → Musik). Die Windows-Mediensteuerung kennt nur den laufenden Titel, die Liste holt das Programm deshalb von Spotify selbst: Dafür im Developer-Dashboard „Create app“ anlegen (Name frei, API „Web API“), als Redirect URI genau {uri} eintragen, die Client-ID kopieren und hier einfügen, dann „Mit Spotify verbinden“ – der Browser fragt einmal nach der Freigabe. Gelesen wird nur die Warteschlange, nichts gesteuert; die Freigabe wird mit der Windows-Verschlüsselung auf diesem PC gespeichert (geht das nicht, gilt sie nur bis zum Beenden) und lässt sich hier trennen. Titel kommen nie ins Log.":
-        "Shows on the music card what comes next in Spotify (place and count under Overlay → Music). The Windows media controls know only the current track, so the program gets the list from Spotify itself: in the developer dashboard \"Create app\" (any name, API \"Web API\"), enter exactly {uri} as the redirect URI, copy the Client ID and paste it here, then \"Connect to Spotify\" – the browser asks once for your consent. Only the queue is read, nothing is controlled; the consent is stored with the Windows encryption on this PC (if that is not available, it only lasts until you quit) and can be removed here. Titles never go to the log.",
-    "Lädt Clips (F8 und Editor) von selbst auf deinen YouTube-Kanal, Runden nur auf Wunsch: Rechtsklick oder „Auf YouTube hochladen“ unter Aufnahmen. Dafür einmal in der Google Cloud Console ein Projekt anlegen, „YouTube Data API v3“ aktivieren, unter „Anmeldedaten“ einen OAuth-Client vom Typ „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen (sonst läuft die Anmeldung nach 7 Tagen ab); Client-ID und Client-Secret hier einfügen oder die heruntergeladene JSON-Datei laden, dann „Mit YouTube verbinden“ – der Browser fragt einmal nach der Freigabe. Google erlaubt mit dem Standardkontingent etwa sechs Uploads am Tag; was nicht mehr passt, wartet in der Warteschlange bis zum nächsten Tag. Hochgeladen wird nur, wenn du weder in einer Lobby noch in einer Runde bist; die Datei bleibt immer auch auf der Platte. Gesendet werden nur die Videodatei, Titel (Map, Killer, Datum) und Beschreibung – nie Spielernamen; die Freigabe wird mit der Windows-Verschlüsselung auf diesem PC gespeichert (geht das nicht, gilt sie nur bis zum Beenden). Mit „Uploads in Playlists einsortieren“ kommt jedes Video zusätzlich in eine Playlist deiner Wahl – dafür fragt die Anmeldung die breitere Berechtigung „YouTube-Konto verwalten“ an (einmal neu verbinden).":
-        "Uploads clips (F8 and editor) to your YouTube channel by themselves, rounds only on request: right click or \"Upload to YouTube\" under Recordings. For that, create a project once in the Google Cloud console, enable \"YouTube Data API v3\", create an OAuth client of type \"Desktop app\" under \"Credentials\" and publish the consent screen (otherwise the login expires after 7 days); paste the client ID and client secret here or load the downloaded JSON file, then \"Connect to YouTube\" – the browser asks once for your consent. With the default quota Google allows about six uploads a day; what does not fit waits in the queue until the next day. Uploads run only while you are in neither a lobby nor a round; the file always stays on the disk too. Only the video file, a title (map, killer, date) and a description are sent – never player names; the consent is stored with the Windows encryption on this PC (if that is not available, it only lasts until you quit). With \"Sort uploads into playlists\" every video also goes into a playlist of your choice – for that the login asks for the wider permission \"Manage your YouTube account\" (connect once more).",
+    'Claude hilft nur auf deinen Klick und schlägt nur vor – ausgeführt wird erst, was du bestätigst.\n1. „API-Key holen“ und den Key hier einfügen.\n2. „Guthaben aufladen“ – ein Claude-Abo gilt hier nicht.\n3. Anhaken, wo Claude helfen darf.':
+        'Claude helps only on your click and only suggests – nothing runs until you confirm it.\n1. “Get API key” and paste the key here.\n2. “Add credit” – a Claude subscription does not count here.\n3. Tick where Claude may help.',
+    'Zeigt in der Musikkarte, was in Spotify als Nächstes kommt. Gelesen wird nur die Warteschlange.\n1. Im Developer-Dashboard „Create app“ anlegen (API „Web API“), als Redirect URI genau {uri}\n2. Die Client-ID hier einfügen.\n3. „Mit Spotify verbinden“.':
+        'Shows on the music card what comes next in Spotify. Only the queue is read.\n1. "Create app" in the developer dashboard (API "Web API"), with exactly this redirect URI: {uri}\n2. Paste the Client ID here.\n3. "Connect to Spotify".',
+    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, etwa sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
+        'Fog Scout uploads clips by itself, rounds only on request – never during a lobby or round, about six a day.\n1. Create a project in the Google Cloud console and enable "YouTube Data API v3".\n2. Create an OAuth client "Desktop app" and publish the consent screen.\n3. Load the JSON file here, then "Connect to YouTube".\nFor playlists connect once more.',
     "Liest Client-ID und Client-Secret aus der Datei „client_secret_….json“, die Google nach dem Anlegen des OAuth-Clients zum Herunterladen anbietet („JSON herunterladen“). Die Datei wird nur gelesen und bleibt, wo sie ist; das Secret landet mit der Windows-Verschlüsselung in den Einstellungen (sonst gilt es nur bis zum Beenden).":
         "Reads client ID and client secret from the file \"client_secret_….json\" Google offers for download after the OAuth client was created (\"Download JSON\"). The file is only read and stays where it is; the secret goes into the settings with the Windows encryption (otherwise it only lasts until you quit).",
     "Öffnet die Google-Anmeldung im Browser (nur Recht „Videos hochladen“). Danach kommt der Browser auf 127.0.0.1 zurück und das Programm merkt sich die Freigabe mit der Windows-Verschlüsselung auf diesem PC (sonst nur bis zum Beenden). Dafür hört es nur während der Anmeldung einmal auf einem freien Port.":
@@ -4311,8 +4289,8 @@ EN = {
     "Noch kein Prestige in dieser Auswahl – es kommt aus den Match-Daten (Userscript ab Version 3).":
         "No prestige in this selection yet – it comes from the match data (userscript version 3 or newer).",
     "Prestige": "Prestige",
-    "Prestige und Level deiner Charaktere laut Stats-Seite (ab Userscript Version 3). „Prestige“ und „Level“ = der neueste Stand; „Zuwachs“ und „Matches“ gelten für die Filter oben. Eine Zeile anklicken zeigt darunter den Verlauf dieses Charakters. „Tempo“ = gewonnene Level pro Woche aus den Matches der letzten {days} Tage, „Nächstes P“ = wie lange es bei diesem Tempo bis zur nächsten Stufe dauert. Level steigen nur, wenn du Blutpunkte im Blutnetz ausgibst – die Prognose sagt, was bisher geschah, keine Zusage. „Main“ = dein Charakter mit den meisten Matches je Rolle. „P100“ und „Höchster“ zählen nur Charaktere, die in deinen Match-Daten vorkommen.":
-        "Prestige and level of your characters from the stats page (userscript version 3 or newer). \"Prestige\" and \"Level\" = the newest state; \"Gain\" and \"Matches\" follow the filters above. Click a row to see that character's trend below. \"Tempo\" = levels gained per week from the matches of the last {days} days, \"Next P\" = how long the next grade takes at that pace. Levels rise only when you spend bloodpoints in the bloodweb – the forecast says what happened so far, no promise. \"Main\" = your character with the most matches per role. \"P100\" and \"Highest\" count only characters that appear in your match data.",
+    'Eine Zeile anklicken zeigt den Verlauf dieses Charakters. Tempo: Level pro Woche in den letzten {days} Tagen – daraus folgt die Schätzung bis zur nächsten Prestige-Stufe. Gezählt werden nur Charaktere aus deinen Match-Daten.':
+        "Click a row to see that character's trend. Tempo: levels per week over the last {days} days – the estimate to the next prestige grade follows from it. Only characters from your match data count.",
     "Prestige von {name} {per}": "Prestige of {name} {per}",
     "Zuletzt": "Last played",
     "Zuwachs": "Gain",
@@ -5174,8 +5152,8 @@ EN = {
         "Names",
     "gegen":
         "vs",
-    "Eine Anzeigetafel oben im Bild: links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. „Chase starten/stoppen“ misst die markierte Seite, „Chase: andere Seite“ gibt die Uhr weiter, „Chase zurücksetzen“ setzt Zeiten und Spielstand auf null. Haben beide Seiten gejagt, bekommt die längere Chase den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
-        "A scoreboard at the top of the picture: your chase time on the left, your opponent's on the right, the score in the middle. \"Start/stop chase\" times the marked side, \"Chase: other side\" hands the clock over, \"Reset chase\" sets the times and the score to zero. Once both sides have chased, the longer chase gets the point. Green = longer than the opponent, orange = at most 10 s below, red = further below. Stopped chases count for the round (statistics \"Avg chase\").",
+    'Links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. Die längere Chase bekommt den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter.':
+        "Your chase time on the left, your opponent's on the right, the score in the middle. The longer chase gets the point. Green = longer than the opponent, orange = at most 10 s below, red = further below.",
     "1v1-Anzeigetafel im Spiel zeigen":
         "Show the 1v1 scoreboard in the game",
     "Als Nächstes: {name}":

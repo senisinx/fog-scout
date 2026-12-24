@@ -522,12 +522,10 @@ class StatsTab:
                                                 ("cputhr", _("CPU gedr."), 70, "e"),
                                                 ("fps", _("FPS Ø"), 56, "e"), ("fpslow", _("FPS Tief"), 60, "e")), 6)
         self.sys_trend = TrendChart(box_s, bool(self.settings.get("dark_mode", True)), panels=("temp",))
-        ui.folded(ui.Label(box_s, text=_("Werte der Systemwerte-Anzeige (Tab Overlay) während der Runden – nur Runden, in denen "
-                                "sie eingeschaltet war. CPU-Temperatur nur mit HWiNFO. „Wann/Wo“ zeigt, auf welchen "
-                                "Maps oder zu welcher Tageszeit der PC am heißesten läuft. „Gedrosselt“: Sekunden, in "
-                                "denen die GPU wegen Temperatur oder Hardware langsamer lief (nur NVIDIA). „–“: in diesen "
-                                "Runden nicht erfasst – CPU-Temperatur, -Leistung, Kerne und FPS gibt es nur, solange HWiNFO "
-                                "läuft, und jeder Wert braucht mindestens 10 Sekunden Messwerte in der Runde."),
+        ui.folded(ui.Label(box_s, text=_("Nur Runden, in denen die Systemwerte-Anzeige an war. „Gedrosselt“: "
+                                         "Sekunden, in denen die GPU wegen Hitze oder Hardware langsamer lief "
+                                         "(nur NVIDIA). „–“: nicht erfasst – CPU-Temperatur und FPS brauchen "
+                                         "HWiNFO."),
                   style="Dim.TLabel", wraplength=520)).pack(anchor="w", pady=(6, 0))
         # 1.8.46: the characters met and how the survivors' matches ended (page data that was read but unused)
         box_o = self._stats_page(_("Gegner"), "foes", "_stats_part_opponents")
@@ -588,11 +586,9 @@ class StatsTab:
                                              4)
         self.stats_rating_var = ui.StringVar(value="")
         ui.Label(box_bu, textvariable=self.stats_rating_var, wraplength=520).pack(anchor="w", pady=(4, 0))
-        ui.folded(ui.Label(box_bu, text=_("Dein Loadout laut Stats-Seite (ab Userscript Version 3). „Ergebnis“ = als Killer "
-                                 "Ø Kills, als Survivor Anteil entkommen; „ohne“ = dasselbe in deinen Runden derselben "
-                                 "Rolle ohne diesen Eintrag. Builds ab {n} Runden. Embleme: Ø Stufe von keins (0) bis "
-                                 "Iri (4); „voll“ = Kategorie mit {max} Punkten. Perk-Paare = je zwei Perks desselben "
-                                 "Loadouts, ab {n} Runden; „Ø BP“/„BP ohne“ = Ø Bloodpoints mit und ohne den Eintrag.",
+        ui.folded(ui.Label(box_bu, text=_("Ergebnis: als Killer Ø Kills, als Survivor Anteil entkommen – daneben "
+                                          "dasselbe in deinen Runden ohne diesen Eintrag. Builds und Perk-Paare "
+                                          "ab {n} Runden. Embleme: 0 (keins) bis 4 (Iri), voll = {max} Punkte.",
                                  n=builds.BUILD_MIN,
                                  max=f"{builds.SCORE_MAX:,}".replace(",", ".")),
                   style="Dim.TLabel", wraplength=520)).pack(anchor="w", pady=(4, 0))
@@ -608,7 +604,9 @@ class StatsTab:
                                                    ("dur", _("Dauer"), 60, "e"), ("wait", _("Warten"), 65, "e"),
                                                    ("role", _("Rolle/Killer"), 115, "w"), ("bp", _("BP"), 70, "e"),
                                                    ("srv", _("Server"), 100, "w")), 8)
-        ui.folded(ui.Label(box_f, text=_("Alle Farming-Runden der Auswahl (Zeitraum, Region, Map, Modus) – unabhängig vom Rollen-Filter und von „Farming ausblenden“. Farming = Crossplay war in der Lobby aus (oder die eingestellte Farming-Region); korrigieren unter „Letzte Runden“ mit „Farming an/aus“. Aufnahmen liegen im Unterordner „Farming“ des Aufnahmeordners. Wartezeit „sofort“: die Lobby war voll, bevor eine Suchzeit messbar war. Server nur, wenn „Verbunden mit“ auf der Seite Server läuft."), style="Dim.TLabel", wraplength=520)).pack(anchor="w", pady=(4, 0))
+        ui.folded(ui.Label(box_f, text=_("Alle Farming-Runden der Auswahl, auch mit „Farming ausblenden“. Falsch "
+                                         "erkannt? Unter „Letzte Runden“ ändern. Wartezeit „sofort“: Die Lobby "
+                                         "war schon voll."), style="Dim.TLabel", wraplength=520)).pack(anchor="w", pady=(4, 0))
         # 1.38.49 (user's pick "Prestige- und Level-Verlauf": a table per character, a click shows its line);
         # 1.38.51 (user: "pack die Prestigesparte in Bloodpoints & Farming rein"): last tab of that group, after Farming – tab_order counts by position
         box_pr = self._stats_page(_("Prestige"), "bp", "_stats_part_prestige")
@@ -627,15 +625,10 @@ class StatsTab:
         self.stats_prestige.bind("<<TreeviewSelect>>", lambda e: self._stats_prestige_chart())
         self._stats_prestige_names = {}                  # row -> character
         self.prestige_trend = TrendChart(box_pr, bool(self.settings.get("dark_mode", True)), panels=("prestige",))
-        ui.folded(ui.Label(box_pr, text=_("Prestige und Level deiner Charaktere laut Stats-Seite (ab Userscript Version 3). "
-                                           "„Prestige“ und „Level“ = der neueste Stand; „Zuwachs“ und „Matches“ gelten für "
-                                           "die Filter oben. Eine Zeile anklicken zeigt darunter den Verlauf dieses "
-                                           "Charakters. „Tempo“ = gewonnene Level pro Woche aus den Matches der letzten "
-                                           "{days} Tage, „Nächstes P“ = wie lange es bei diesem Tempo bis zur nächsten "
-                                           "Stufe dauert. Level steigen nur, wenn du Blutpunkte im Blutnetz ausgibst – die "
-                                           "Prognose sagt, was bisher geschah, keine Zusage. „Main“ = dein Charakter mit den "
-                                           "meisten Matches je Rolle. „P100“ und „Höchster“ zählen nur Charaktere, die in deinen "
-                                           "Match-Daten vorkommen.", days=builds.PACE_DAYS),
+        ui.folded(ui.Label(box_pr, text=_("Eine Zeile anklicken zeigt den Verlauf dieses Charakters. Tempo: "
+                                          "Level pro Woche in den letzten {days} Tagen – daraus folgt die "
+                                          "Schätzung bis zur nächsten Prestige-Stufe. Gezählt werden nur "
+                                          "Charaktere aus deinen Match-Daten.", days=builds.PACE_DAYS),
                            style="Dim.TLabel", wraplength=520)).pack(anchor="w", pady=(4, 0))
         # the result by weekday × time of day and by the round's place in its session; last tab of "Runden" –
         # tab_order counts by position

@@ -183,8 +183,8 @@ T = {
         'クロスプレイなしのラウンドをファーミングとして数える',
     'Alle Runden auf':
         'すべてのラウンドで有効',
-    'Farming-Runden zählen in Statistik und Aufnahmen überall mit; das Häkchen „Farming ausblenden“ (bei den Filtern) hält sie heraus, der Reiter Statistik → Farming listet sie immer. Crossplay aus erkennt das Programm an der Weltkugel mit rotem Kreuz neben dem Lobby-Knopf; Runden auf der gewählten Region zählen immer als Farming, auch ältere. Einzelne Runden: „Farming an/aus“ unter „Letzte Runden“.':
-        'ファーミングラウンドは統計と録画のすべてで数えられます。フィルターの横にある「ファーミングを除外」で除外でき、「統計」→「ファーミング」タブには常に一覧表示されます。クロスプレイのオフは、ロビーボタンの横にある赤い×印の付いた地球アイコンから読み取ります。選択したリージョンのラウンドは、過去のものも含め常にファーミングとして数えられます。個別のラウンド：「最近のラウンド」の「ファーミング オン/オフ」。',
+    'Farming-Runden zählen in der Statistik mit, „Farming ausblenden“ hält sie heraus. Fog Scout erkennt sie an ausgeschaltetem Crossplay oder an der gewählten Region. Einzelne Runden änderst du unter „Letzte Runden“.':
+        'ファーミングのラウンドも統計に含まれ、「ファーミングを除外」で除外できます。クロスプレイがオフか、選んだリージョンかで判定します。個別のラウンドは「最近のラウンド」で変更できます。',
     '{map} ({when}) zählt jetzt als Farming-Runde.':
         '{map}（{when}）をファーミングラウンドとして数えるようになりました。',
     '{map} ({when}) zählt wieder als normale Runde.':
@@ -1771,8 +1771,8 @@ T = {
         '次の新バージョンが届くまで「… 以降の新機能」カードを隠します。',
     'Offizielle Match-Daten':
         '公式マッチデータ',
-    'Einmal einrichten: Tampermonkey im Browser installieren, „Userscript kopieren“ und dort als neues Skript einfügen und speichern, auf stats.deadbydaylight.com anmelden. Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten, sonst läuft kein Skript. Beim Öffnen der Seite speichert das Skript neue Matches (die letzten 30) im Download-Ordner; das Programm liest die Datei und löscht sie. Es geht dafür selbst nicht ins Internet.':
-        '初回設定：ブラウザーに Tampermonkey をインストールし、「ユーザースクリプトをコピー」して新規スクリプトとして貼り付けて保存し、stats.deadbydaylight.com にサインインします。Chrome/Edge：拡張機能の詳細で「ユーザースクリプトを許可」をオンにしてください。そうしないとスクリプトが実行されません。ページを開くと、スクリプトが新しいマッチ（直近 30 件）をダウンロードフォルダーに保存し、プログラムがそのファイルを読み取って削除します。プログラム自身はこのためにインターネットに接続しません。',
+    '1. Tampermonkey im Browser installieren (Chrome/Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten).\n2. „Userscript kopieren“, dort als neues Skript einfügen und speichern.\n3. Auf stats.deadbydaylight.com anmelden.\nBeim Öffnen der Seite kommen neue Matches von selbst dazu (die letzten 30).':
+        '1. ブラウザーに Tampermonkey をインストールします（Chrome/Edge: 拡張機能の詳細で「Allow User Scripts」をオン）。\n2. 「ユーザースクリプトをコピー」を押し、新しいスクリプトとして貼り付けて保存します。\n3. stats.deadbydaylight.com にログインします。\nページを開くと、新しいマッチ（直近 30 件）が自動で追加されます。',
     'Alle Matches neu speichern':
         'すべてのマッチを再保存',
     'Öffnet die Stats-Seite so, dass das Userscript ihre letzten 30 Matches noch einmal speichert, auch wenn keines neu ist – nach einer Neuinstallation oder wenn die Datei verloren ging.':
@@ -1859,8 +1859,8 @@ T = {
         'この選択範囲にはまだ GPU 温度がありません。',
     '{when}: Ø {avg} °C · max {max} °C · {n} Runden':
         '{when}：平均 {avg} °C · 最大 {max} °C · {n} ラウンド',
-    'Werte der Systemwerte-Anzeige (Tab Overlay) während der Runden – nur Runden, in denen sie eingeschaltet war. CPU-Temperatur nur mit HWiNFO. „Wann/Wo“ zeigt, auf welchen Maps oder zu welcher Tageszeit der PC am heißesten läuft. „Gedrosselt“: Sekunden, in denen die GPU wegen Temperatur oder Hardware langsamer lief (nur NVIDIA). „–“: in diesen Runden nicht erfasst – CPU-Temperatur, -Leistung, Kerne und FPS gibt es nur, solange HWiNFO läuft, und jeder Wert braucht mindestens 10 Sekunden Messwerte in der Runde.':
-        'ラウンド中のシステム値表示（「オーバーレイ」タブ）の値 – 表示がオンだったラウンドのみ。CPU 温度は HWiNFO 使用時のみ。「いつ/どこで」は、PC が最も熱くなるマップや時間帯を示します。「Throttled」：温度またはハードウェアが原因で GPU の速度が落ちていた秒数（NVIDIA のみ）。「–」：そのラウンドでは記録されていません – CPU 温度、電力、コア、FPS は HWiNFO の実行中のみ存在し、各値にはラウンド中に少なくとも 10 秒間の測定値が必要です。',
+    'Nur Runden, in denen die Systemwerte-Anzeige an war. „Gedrosselt“: Sekunden, in denen die GPU wegen Hitze oder Hardware langsamer lief (nur NVIDIA). „–“: nicht erfasst – CPU-Temperatur und FPS brauchen HWiNFO.':
+        'システム値の表示がオンだったラウンドのみ。スロットリング: 熱やハードウェアが原因で GPU が遅くなった秒数（NVIDIA のみ）。「–」: 記録なし – CPU 温度と FPS には HWiNFO が必要です。',
     'Eigene Position (mit der Maus verschieben)':
         '独自の位置（マウスでドラッグ）',
     'SYSTEMWERTE':
@@ -2702,8 +2702,8 @@ T = {
         '小さな DBD ウィンドウ（{w}×{h}）– オーバーレイを非表示。ラウンドは引き続き数えられ、録画されます。',
     'Update gesperrt: eine Runde läuft. Nach dem Rundenende noch einmal auf „Aktualisieren und neu starten“ klicken.':
         'アップデートはロック中です：ラウンドが進行中です。ラウンド終了後にもう一度「アップデートして再起動」をクリックしてください。',
-    'Alle Farming-Runden der Auswahl (Zeitraum, Region, Map, Modus) – unabhängig vom Rollen-Filter und von „Farming ausblenden“. Farming = Crossplay war in der Lobby aus (oder die eingestellte Farming-Region); korrigieren unter „Letzte Runden“ mit „Farming an/aus“. Aufnahmen liegen im Unterordner „Farming“ des Aufnahmeordners. Wartezeit „sofort“: die Lobby war voll, bevor eine Suchzeit messbar war. Server nur, wenn „Verbunden mit“ auf der Seite Server läuft.':
-        '選択範囲（期間、リージョン、マップ、モード）のすべてのファーミングラウンド – 役割フィルターや「ファーミングを除外」の設定にかかわらず。ファーミング = ロビーでクロスプレイがオフだった（または設定したファーミングリージョン）。「最近のラウンド」の「ファーミング オン/オフ」で修正できます。録画は録画フォルダーの「Farming」サブフォルダーにあります。待ち時間「即時」：検索時間を測る前にロビーが満員になりました。サーバーは「サーバー」ページで「接続先」が動作している間のみ。',
+    'Alle Farming-Runden der Auswahl, auch mit „Farming ausblenden“. Falsch erkannt? Unter „Letzte Runden“ ändern. Wartezeit „sofort“: Die Lobby war schon voll.':
+        '選択範囲のすべてのファーミングラウンド（「ファーミングを除外」がオンでも表示）。誤判定は「最近のラウンド」で変更できます。待ち時間が即時: ロビーがすでに満員でした。',
     'Keine Farming-Runden in dieser Auswahl.':
         'この選択範囲にはファーミングラウンドがありません。',
     '{n} als Killer · {m} als Survivor':
@@ -3066,8 +3066,8 @@ T = {
         'ドライブ全体（いっぱいになると最も古いものから削除）',
     'Vorlauf aus dem OBS-Wiederholungspuffer sichern':
         'OBS のリプレイバッファからリードインを残す',
-    'OBS nimmt auf, das Programm sagt nur wann: Start beim Map-Banner, Stopp beim erkannten Rundenende, Datei nach Datum, Map und Killer benannt. Dafür in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten und Port und Passwort unter Verbindungen → OBS-Verbindung eintragen; Verbindung nur auf diesem PC (127.0.0.1). Empfohlen: Aufnahmeformat MKV oder Hybrid-MP4 (bleibt bei Abbruch lesbar), Fenster- oder Bildschirmaufnahme statt Spielaufnahme. Der Ordner wird über sein Laufwerk gemerkt – ist die Platte nicht angeschlossen, wird nicht aufgenommen.':
-        '録画は OBS が行い、プログラムはタイミングを伝えるだけです：マップバナーで開始、検出したラウンド終了で停止、ファイル名は日付、マップ、キラーから付けます。OBS の「ツール」→「WebSocket サーバー設定」でサーバーを有効にし、「接続」→「OBS 接続」でポートとパスワードを入力してください。接続はこの PC 内にとどまります（127.0.0.1）。推奨：録画フォーマットは MKV またはハイブリッド MP4（クラッシュ後も読み取り可能）、ゲームキャプチャよりもウィンドウキャプチャまたは画面キャプチャ。フォルダーはドライブ単位で記憶されます – ドライブが取り外されていると何も録画されません。',
+    'OBS nimmt auf, Fog Scout startet und stoppt je Runde.\n1. In OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten.\n2. Port und Passwort unter Verbindungen → OBS-Verbindung eintragen.\nEmpfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme.':
+        '録画は OBS が行い、Fog Scout がラウンドごとに開始・停止します。\n1. OBS の「ツール」→「WebSocket サーバー設定」でサーバーを有効にします。\n2. 「接続」→「OBS 接続」にポートとパスワードを入力します。\n推奨: 形式は MKV またはハイブリッド MP4、ゲームキャプチャではなくウィンドウキャプチャ。',
     'Ordner für die Aufnahmen (z. B. auf der externen Platte)':
         '録画用のフォルダー（例：外付けドライブ上）',
     'Aufnahmeordner: {path}':
@@ -3642,8 +3642,8 @@ T = {
         'Discord にキラーを表示する',
     'Auch Lobby, Suche und Menü anzeigen':
         'ロビー、検索、メニューも表示する',
-    'Zeigt in deinem Discord-Status, was gerade läuft: „Nurse auf Coal Tower“ mit Rundenzeit, in der Lobby „Sucht ein Match“. Discord braucht dafür eine Application-ID: im Developer-Portal „New Application“ anlegen (als Name z. B. „Dead by Daylight“ – so steht es im Status), die Application-ID kopieren und hier eintragen. Das Programm spricht nur mit dem Discord-Client auf diesem PC (lokale Pipe), ohne ID wird nichts gesendet; Discord erfährt nur Map, Rolle, Killer und die Startzeit.':
-        'Discord のステータスに状況を表示します：ラウンド時間とともに「Nurse on Coal Tower」、ロビーでは「マッチを検索中」。そのために Discord にはアプリケーション ID が必要です：開発者ポータルで「New Application」を作成し（名前は例えば「Dead by Daylight」– これがステータスに表示されます）、そのアプリケーション ID をコピーしてここに入力してください。プログラムはこの PC の Discord クライアントとのみ通信します（ローカルパイプ）。ID がなければ何も送信されません。Discord が知るのはマップ、役割、キラー、開始時刻のみです。',
+    'Zeigt im Discord-Status Map, Rolle, Killer und Rundenzeit.\n1. Im Developer-Portal „New Application“ anlegen – ihr Name steht im Status, z. B. „Dead by Daylight“.\n2. Die Application-ID hier eintragen.':
+        'Discord のステータスにマップ、役割、キラー、ラウンド時間を表示します。\n1. 開発者ポータルで「New Application」を作成します。その名前がステータスに表示されます（例:「Dead by Daylight」）。\n2. Application ID をここに入力します。',
     'Verbinde mit Discord …':
         'Discord に接続中…',
     'Discord nicht gefunden – läuft es?':
@@ -4136,8 +4136,8 @@ T = {
         '能力/アイテム',
     'ohne':
         'なし',
-    'Dein Loadout laut Stats-Seite (ab Userscript Version 3). „Ergebnis“ = als Killer Ø Kills, als Survivor Anteil entkommen; „ohne“ = dasselbe in deinen Runden derselben Rolle ohne diesen Eintrag. Builds ab {n} Runden. Embleme: Ø Stufe von keins (0) bis Iri (4); „voll“ = Kategorie mit {max} Punkten. Perk-Paare = je zwei Perks desselben Loadouts, ab {n} Runden; „Ø BP“/„BP ohne“ = Ø Bloodpoints mit und ohne den Eintrag.':
-        '統計ページのロードアウト（ユーザースクリプト バージョン 3 以降）。「結果」= キラーでは平均キル数、サバイバーでは脱出率。「なし」= その役割のラウンドのうち、この項目がないものでの同じ値。ビルドは {n} ラウンド以上から。エンブレム：平均ティアはなし（0）から虹（4）まで。「満点」= カテゴリーが {max} ポイント。パークのペア = 同じロードアウトの 2 つのパーク、{n} ラウンド以上から。「Ø BP」/「なしの BP」= その項目あり・なしの平均ブラッドポイント。',
+    'Ergebnis: als Killer Ø Kills, als Survivor Anteil entkommen – daneben dasselbe in deinen Runden ohne diesen Eintrag. Builds und Perk-Paare ab {n} Runden. Embleme: 0 (keins) bis 4 (Iri), voll = {max} Punkte.':
+        '結果: キラーは平均キル数、サバイバーは脱出率。隣はその項目なしのラウンドでの同じ値です。ビルドとパークの組み合わせは {n} ラウンド以上。エンブレム: 0（なし）～ 4（虹）、満点 = {max} ポイント。',
     'Event-Modus':
         'イベントモード',
     'keins':
@@ -5368,12 +5368,12 @@ T = {
         '「{text}」に一致するマップはありません。検索は、すべてのゲーム言語のマップ名とレルム名、および略称を対象にします。',
     'Leert das Suchfeld und zeigt wieder alle Maps.':
         '検索欄をクリアし、すべてのマップを再表示します。',
-    'Jedes Häkchen ist eine Stelle, an der Claude auf deinen Klick hilft – nie von selbst, nie beim Tippen: die Suche (Zeile „Claude fragen“: deine Frage und die Namen der Einstellungen, Seiten und Aktionen), Statistik-Fragen (Zähler und Quoten), der Clip-Editor („Mit Claude bearbeiten“: deine Bitte und der Schnitt als Zahlen, mit Häkchen auch ein Standbild) und der Bild-Editor (Reiter „Claude“: deine Bitte und das Bild). Claude schlägt nur vor; ausgeführt wird erst, was du wählst oder mit „Übernehmen“ bestätigst. Nie gesendet werden Runden, Maps, Killer, Pfade, Dateinamen, Server oder Log. Dafür einen eigenen API-Key aus der Anthropic Console eintragen („API-Key holen“); die API wird getrennt von einem Claude-Abo aus Guthaben bezahlt („Guthaben aufladen“, dort auch ein Ausgabenlimit) – die Kosten je Frage schätzt das Programm aus der Antwort und zählt sie je Monat zusammen. Der Key wird mit der Windows-Verschlüsselung auf diesem PC gespeichert (geht das nicht, gilt er nur bis zum Beenden) und steht nie in der Sicherung, im Log oder in der Diagnose.':
-        '各チェックは、クリックしたときに Claude が手伝う場所です – 自動で動くことも、入力中に動くこともありません：検索（「Claude に質問」の行：質問と、設定・ページ・操作の名前）、統計の質問（件数と割合）、クリップエディター（「Claude で編集」：要望と数値で表したカット。チェックを入れると静止画も）、画像エディター（「Claude」タブ：要望と画像）。Claude は提案するだけで、選択するか「適用」で確定するまで何も実行されません。決して送信しないもの：ラウンド、マップ、キラー、パス、ファイル名、サーバー、ログ。Anthropic Console のご自身の API キーが必要です（「API キーを取得」）。API は Claude のサブスクリプションとは別にクレジットから支払います（「クレジットを追加」、そこで利用上限も設定できます）– プログラムは各質問の費用を応答から概算し、月ごとに合計します。キーは Windows の暗号化でこの PC に保存され（失敗した場合は終了するまで有効）、バックアップ、ログ、診断情報には決して含まれません。',
-    'Zeigt in der Musikkarte, was in Spotify als Nächstes kommt (Position und Anzahl unter Overlay → Musik). Die Windows-Mediensteuerung kennt nur den laufenden Titel, die Liste holt das Programm deshalb von Spotify selbst: Dafür im Developer-Dashboard „Create app“ anlegen (Name frei, API „Web API“), als Redirect URI genau {uri} eintragen, die Client-ID kopieren und hier einfügen, dann „Mit Spotify verbinden“ – der Browser fragt einmal nach der Freigabe. Gelesen wird nur die Warteschlange, nichts gesteuert; die Freigabe wird mit der Windows-Verschlüsselung auf diesem PC gespeichert (geht das nicht, gilt sie nur bis zum Beenden) und lässt sich hier trennen. Titel kommen nie ins Log.':
-        'Spotify で次に再生される曲を音楽カードに表示します（位置と曲数は「オーバーレイ」→「音楽」で）。Windows のメディアコントロールは現在の曲しか知らないため、プログラムは Spotify 自体からリストを取得します：開発者ダッシュボードで「Create app」（名前は任意、API は「Web API」）、リダイレクト URI に正確に {uri} を入力し、クライアント ID をコピーしてここに貼り付け、「Spotify に接続」をクリックします – ブラウザーで一度だけ同意を求められます。読み取るのはキューのみで、何も操作しません。同意は Windows の暗号化でこの PC に保存され（利用できない場合は終了するまでのみ有効）、ここで削除できます。曲名がログに記録されることはありません。',
-    'Lädt Clips (F8 und Editor) von selbst auf deinen YouTube-Kanal, Runden nur auf Wunsch: Rechtsklick oder „Auf YouTube hochladen“ unter Aufnahmen. Dafür einmal in der Google Cloud Console ein Projekt anlegen, „YouTube Data API v3“ aktivieren, unter „Anmeldedaten“ einen OAuth-Client vom Typ „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen (sonst läuft die Anmeldung nach 7 Tagen ab); Client-ID und Client-Secret hier einfügen oder die heruntergeladene JSON-Datei laden, dann „Mit YouTube verbinden“ – der Browser fragt einmal nach der Freigabe. Google erlaubt mit dem Standardkontingent etwa sechs Uploads am Tag; was nicht mehr passt, wartet in der Warteschlange bis zum nächsten Tag. Hochgeladen wird nur, wenn du weder in einer Lobby noch in einer Runde bist; die Datei bleibt immer auch auf der Platte. Gesendet werden nur die Videodatei, Titel (Map, Killer, Datum) und Beschreibung – nie Spielernamen; die Freigabe wird mit der Windows-Verschlüsselung auf diesem PC gespeichert (geht das nicht, gilt sie nur bis zum Beenden). Mit „Uploads in Playlists einsortieren“ kommt jedes Video zusätzlich in eine Playlist deiner Wahl – dafür fragt die Anmeldung die breitere Berechtigung „YouTube-Konto verwalten“ an (einmal neu verbinden).':
-        'クリップ（F8 とエディター）を自動で YouTube チャンネルにアップロードします。ラウンドはリクエストした場合のみ：「録画」で右クリック、または「YouTube にアップロード」。そのために、Google Cloud コンソールで一度プロジェクトを作成し、「YouTube Data API v3」を有効にし、「認証情報」で種類「デスクトップ アプリ」の OAuth クライアントを作成して、同意画面を公開してください（公開しないとログインが 7 日で期限切れになります）。クライアント ID とクライアントシークレットをここに貼り付けるか、ダウンロードした JSON ファイルを読み込み、「YouTube に接続」をクリックします – ブラウザーで一度だけ同意を求められます。既定の割り当てでは Google が許可するのは 1 日約 6 件のアップロードで、収まらないものは翌日までキューで待機します。アップロードはロビーにもラウンドにもいない間のみ実行され、ファイルは常にディスクにも残ります。送信されるのは動画ファイル、タイトル（マップ、キラー、日付）、説明のみ – プレイヤー名は決して送信しません。同意は Windows の暗号化でこの PC に保存されます（利用できない場合は終了するまでのみ有効）。「アップロードを再生リストに振り分ける」を使うと、各動画が選択した再生リストにも追加されます – そのためログイン時により広い権限「YouTube アカウントの管理」を求められます（もう一度接続してください）。',
+    'Claude hilft nur auf deinen Klick und schlägt nur vor – ausgeführt wird erst, was du bestätigst.\n1. „API-Key holen“ und den Key hier einfügen.\n2. „Guthaben aufladen“ – ein Claude-Abo gilt hier nicht.\n3. Anhaken, wo Claude helfen darf.':
+        'Claude はクリックしたときだけ手伝い、提案するだけです。確認するまで何も実行されません。\n1. 「API キーを取得」でキーを取得し、ここに貼り付けます。\n2. 「クレジットを追加」– Claude のサブスクリプションはここでは使えません。\n3. Claude に手伝わせる場所にチェックを入れます。',
+    'Zeigt in der Musikkarte, was in Spotify als Nächstes kommt. Gelesen wird nur die Warteschlange.\n1. Im Developer-Dashboard „Create app“ anlegen (API „Web API“), als Redirect URI genau {uri}\n2. Die Client-ID hier einfügen.\n3. „Mit Spotify verbinden“.':
+        'Spotify で次に流れる曲をミュージックカードに表示します。読み取るのはキューだけです。\n1. デベロッパー ダッシュボードで「Create app」（API「Web API」）、Redirect URI は正確に {uri}\n2. Client ID をここに貼り付けます。\n3. 「Spotify に接続」を押します。',
+    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, etwa sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
+        'クリップは自動で、ラウンドは指定したときだけアップロードします。ロビーやラウンド中は行わず、1 日約 6 本までです。\n1. Google Cloud Console でプロジェクトを作成し、「YouTube Data API v3」を有効にします。\n2. OAuth クライアント「デスクトップ アプリ」を作成し、同意画面を公開します。\n3. ここで JSON ファイルを読み込み、「YouTube に接続」を押します。\n再生リストを使うには、もう一度接続してください。',
     'Liest Client-ID und Client-Secret aus der Datei „client_secret_….json“, die Google nach dem Anlegen des OAuth-Clients zum Herunterladen anbietet („JSON herunterladen“). Die Datei wird nur gelesen und bleibt, wo sie ist; das Secret landet mit der Windows-Verschlüsselung in den Einstellungen (sonst gilt es nur bis zum Beenden).':
         'OAuth クライアントの作成後に Google がダウンロード用に提供するファイル「client_secret_….json」（「JSON をダウンロード」）から、クライアント ID とクライアントシークレットを読み取ります。ファイルは読み取るだけでそのまま残ります。シークレットは Windows の暗号化で設定に保存されます（そうでない場合は終了するまでのみ有効）。',
     'Öffnet die Google-Anmeldung im Browser (nur Recht „Videos hochladen“). Danach kommt der Browser auf 127.0.0.1 zurück und das Programm merkt sich die Freigabe mit der Windows-Verschlüsselung auf diesem PC (sonst nur bis zum Beenden). Dafür hört es nur während der Anmeldung einmal auf einem freien Port.':
@@ -5738,8 +5738,8 @@ T = {
         'この選択範囲にはまだ威光がありません – マッチデータ（ユーザースクリプト バージョン 3 以降）から取得します。',
     'Prestige':
         '威光',
-    'Prestige und Level deiner Charaktere laut Stats-Seite (ab Userscript Version 3). „Prestige“ und „Level“ = der neueste Stand; „Zuwachs“ und „Matches“ gelten für die Filter oben. Eine Zeile anklicken zeigt darunter den Verlauf dieses Charakters. „Tempo“ = gewonnene Level pro Woche aus den Matches der letzten {days} Tage, „Nächstes P“ = wie lange es bei diesem Tempo bis zur nächsten Stufe dauert. Level steigen nur, wenn du Blutpunkte im Blutnetz ausgibst – die Prognose sagt, was bisher geschah, keine Zusage. „Main“ = dein Charakter mit den meisten Matches je Rolle. „P100“ und „Höchster“ zählen nur Charaktere, die in deinen Match-Daten vorkommen.':
-        '統計ページから取得したキャラクターの威光とレベル（ユーザースクリプト バージョン 3 以降）。「威光」と「レベル」= 最新の状態。「増加」と「マッチ」は上のフィルターに従います。行をクリックすると、そのキャラクターの推移が下に表示されます。「速度」= 過去 {days} 日間のマッチで 1 週間に上がったレベル、「次の P」= そのペースで次の段階までにかかる時間。レベルはブラッドウェブでブラッドポイントを使ったときにのみ上がります – 予測はこれまでの実績を示すもので、保証ではありません。「メイン」= 役割ごとにマッチ数が最も多いキャラクター。「P100」と「最高」は、マッチデータに登場するキャラクターのみを数えます。',
+    'Eine Zeile anklicken zeigt den Verlauf dieses Charakters. Tempo: Level pro Woche in den letzten {days} Tagen – daraus folgt die Schätzung bis zur nächsten Prestige-Stufe. Gezählt werden nur Charaktere aus deinen Match-Daten.':
+        '行をクリックすると、そのキャラクターの推移が表示されます。ペース: 直近 {days} 日間の週あたりのレベル。次の威信段階までの目安はここから計算します。対象はマッチデータにあるキャラクターのみです。',
     'Prestige von {name} {per}':
         '{name} の威光 {per}',
     'Zuletzt':
@@ -6721,8 +6721,8 @@ T = {
         "名前",
     "gegen":
         "対",
-    "Eine Anzeigetafel oben im Bild: links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. „Chase starten/stoppen“ misst die markierte Seite, „Chase: andere Seite“ gibt die Uhr weiter, „Chase zurücksetzen“ setzt Zeiten und Spielstand auf null. Haben beide Seiten gejagt, bekommt die längere Chase den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“).":
-        "画面上部のスコアボード：左に自分のチェイス時間、右に相手の時間、中央にスコア。「チェイス開始/停止」は印の付いた側を計り、「チェイス：もう一方」で時計を渡し、「チェイスをリセット」で時間とスコアを0に戻します。両方がチェイスを終えると、長かった方に1点。緑 = 相手より長い、オレンジ = 最大 10 秒短い、赤 = それ以上短い。止めたチェイスは試合に記録されます（統計の「Ø チェイス」）。",
+    'Links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. Die längere Chase bekommt den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter darunter.':
+        '左が自分のチェイス時間、右が相手、中央がスコアです。長くチェイスした側に得点が入ります。緑 = 相手より長い、オレンジ = 差が 10 秒以内、赤 = それ以上短い。',
     "1v1-Anzeigetafel im Spiel zeigen":
         "ゲーム内に 1v1 スコアボードを表示",
     "Als Nächstes: {name}":

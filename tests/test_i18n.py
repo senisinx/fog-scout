@@ -244,3 +244,29 @@ def test_no_language_shows_english_where_it_has_words_of_its_own():
         table = importlib.import_module(f"fogscout.i18n_{code}").T
         same = sorted(EN[k] for k, v in table.items() if v == EN[k] and EN[k] not in SAME_AS_ENGLISH | SAME_IN[code])
         assert not same, (code, same[:10])
+
+
+def test_the_explanations_behind_the_fold_stay_short():
+    """1.57.184 (Saru: "poppt auf einmal ein rieser Text, ich wäre zu faul um das zu lesen"): what a click on
+    "Erklärung" opens is a few lines – the YouTube text had 1255 characters. Details belong in the README."""
+    import ast
+    import glob
+    import os
+    from fogscout import i18n_en
+    folder = os.path.dirname(i18n_en.__file__)
+    long, seen = [], 0
+    for path in glob.glob(os.path.join(folder, "*.py")):
+        with open(path, encoding="utf-8") as f:
+            tree = ast.parse(f.read())
+        for call in (n for n in ast.walk(tree) if isinstance(n, ast.Call)):
+            name = getattr(call.func, "attr", "")
+            first = call.args[0].value if call.args and isinstance(call.args[0], ast.Constant) else ""
+            if name != "folded" and not (name == "_reg" and str(first).endswith("_text")):
+                continue
+            for n in ast.walk(call):
+                if (isinstance(n, ast.Call) and getattr(n.func, "id", "") == "_" and n.args
+                        and isinstance(n.args[0], ast.Constant)):
+                    seen += 1
+                    if max(len(n.args[0].value), len(i18n_en.EN.get(n.args[0].value, ""))) > 400:
+                        long.append(f"{os.path.basename(path)}:{n.lineno}")
+    assert seen > 20 and not long, long
