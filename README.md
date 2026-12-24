@@ -237,7 +237,7 @@ Since 1.8.8 choice boxes and tick boxes have their own style like buttons and fi
 
 **Log: filters with counts, errors stand out** (since 1.57.104): above the log the kinds are buttons with their number (“Detection 61 · Errors 2”). A click shows only that kind, “All” everything again, **“Errors only”** in one click. Error lines have a coloured background, **“Copy diagnosis”** is now at the top right.
 
-**Server: regions as cards with ping bars** (since 1.57.105): the server regions are now **one card per continent** (Europe, America, Asia, Oceania) with a tick for the whole continent. Each region has a **ping bar** in green, yellow or red, the fastest is marked **“fastest”**. Wide, two cards stand side by side, narrow, below each other.
+**Server: regions as tiles** (since 1.57.197, before that cards with ping bars): each server region is a **tile** under its continent, with the ping in green, yellow or red; the fastest is marked **“fastest”**. A check mark in the corner and “allowed” mean DBD looks for matches there, a lock and “blocked” mean it does not. In yellow, **“will be allowed”** or **“will be blocked”** shows until your selection is applied. A click selects or deselects a region, a click on the continent's name all of its regions.
 
 **Overlay: list on the left, fewer controls** (since 1.57.106): in a wide window the elements (map, infos, system values …) stand as a **list on the left**, each with on/off and its state; preview and settings beside it, so the preview is bigger. **Place, size and opacity** come first, everything else of an element below them (until 1.57.156 behind “More settings (n)” – since 1.57.157 always shown, without a fold).
 

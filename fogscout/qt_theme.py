@@ -375,8 +375,16 @@ QPushButton#pageback:hover {{ color: {c['fg']}; }}
 QPushButton#pageback:focus {{ border-color: {c['accent']}; }}
 QListWidget#tablist::item:hover:!selected {{ background: {c['hover']}; color: {c['fg']}; }}
 QFrame[class="card"] {{ background: {c['card']}; border: 1px solid {card_edge}; border-radius: {RADIUS['xl']}px; }}
-QFrame#regioncard {{ background: transparent; border: 1px solid {c['border']}; border-radius: {RADIUS['l']}px; }}  /* 1.57.105 */
-QFrame#regioncard QLabel {{ background: transparent; }}
+QPushButton#regiontile {{ background: {c['field']}; border: 1px solid {c['border']}; border-radius: {RADIUS['l']}px;
+    padding: 0; text-align: left; }}  /* 1.57.197: a server region */
+QPushButton#regiontile:hover {{ background: {c['hover']}; }}
+QPushButton#regiontile:checked {{ background: {c['btn_hover']}; border: 2px solid {c['accent']}; }}
+QPushButton#regiontile:focus {{ border-color: {c['fg']}; }}
+QPushButton#regiontile QLabel {{ background: transparent; }}
+QPushButton#regionhead {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['s']}px;
+    padding: 2px 4px; color: {c['head']}; font-weight: 600; text-align: left; }}
+QPushButton#regionhead:hover {{ background: {c['hover']}; text-decoration: underline; }}
+QPushButton#regionhead:focus {{ border-color: {c['accent']}; }}
 QFrame[class="card"] QLabel {{ background: transparent; }}
 QFrame[class="card"][dragging="true"], QFrame[class="card"][found="true"] {{ border: 1px solid {c['accent']}; }}
 QFrame[class="card"][link="true"]:hover {{ border: 1px solid {c['accent']}; }}
@@ -455,6 +463,7 @@ QFrame[class="tile"] QLabel {{ background: transparent; border: none; }}
 QFrame[class="tile"] QLabel#tilepic {{ background: {c['media_bg']}; border-radius: {RADIUS['m']}px; }}
 QLabel[class="tile"] {{ font-size: {px(TYPE['small'])}; font-weight: 600; color: {c['head']}; }}
 QLabel[class="tileinfo"] {{ font-size: {px(TYPE['label'])}; color: {c['dim']}; }}
+QLabel[class="tilems"] {{ font-size: {px(TYPE['big'])}; font-weight: 600; }}  /* 1.57.197 */
 QLabel[state="ok"] {{ color: {c['ok']}; }}  /* 1.24: state words – always beside a sign, never colour alone; after every QLabel class
    rule, so a dim/hint/big label keeps its size and takes the state's colour */
 QLabel[state="warn"] {{ color: {c['warn']}; }}

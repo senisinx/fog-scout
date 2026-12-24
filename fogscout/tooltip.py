@@ -459,7 +459,7 @@ TIPS = {
                              "Anfrage setzen kann (Ausgabeauflösung, Bildrate, einfache Aufnahmequalität), stellt "
                              "„In OBS einstellen“ ein, die alten Werte werden gemerkt.",
     "OBS-Werte zurücksetzen": "Stellt die OBS-Werte von vor „In OBS einstellen“ wieder her.",
-    "Serverregionen auswählen …": "Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen anhaken, in "
+    "Serverregionen auswählen …": "Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in "
                                   "denen DBD Matches suchen soll.",
     "Verbindung prüfen …": "Öffnet Einstellungen → Verbindungen: OBS-Verbindung (Port, Passwort) und „Verbindung testen“.",
     "Farming-Runden im Unterordner „Farming“ ablegen": "Runden, die das Programm als Farming erkennt (Crossplay aus "
@@ -616,7 +616,7 @@ TIPS = {
                          "Zwischenablage – zum Weitergeben bei Problemen.",
     # server tab
     "Ping messen": "Misst den Ping zu allen AWS-Regionen (UDP-Beacon von Amazon GameLift).",
-    "Auswahl anwenden": "Nur die angehakten Regionen erlauben – trägt die übrigen in die Windows-hosts-Datei "
+    "Auswahl anwenden": "Nur die ausgewählten Regionen erlauben – trägt die übrigen in die Windows-hosts-Datei "
                         "ein (fragt nach Administratorrechten).",
     "Alles freigeben": "Entfernt die Einträge des Programms aus der hosts-Datei – alle Regionen wieder "
                        "erlaubt.",

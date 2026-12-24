@@ -1425,6 +1425,7 @@ class CardColumn(QWidget):
             self._cols[1][0].setMaximumWidth(self._row_w)
             self.setMaximumWidth(2 * self._row_w + self.GAP)
         self.cards = []                   # [(id, card)] in the order shown
+        self._grips = []
         self._default = []
         self._drag = None
         self._before = None
@@ -1436,8 +1437,12 @@ class CardColumn(QWidget):
 
     def add(self, card_id, card, head_row):
         """``head_row``: the card's title layout – the grip goes to its right end."""
-        head_row.addWidget(Grip(self, card), 0, Qt.AlignVCenter)
+        grip = Grip(self, card)
+        head_row.addWidget(grip, 0, Qt.AlignVCenter)
+        self._grips.append(grip)
         self.cards.append((card_id, card))
+        for g in self._grips:                     # 1.57.197: a single card has nowhere to go
+            g.setVisible(len(self.cards) > 1)
         self._default.append(card_id)
         self._lay.addWidget(card)
         self._place()

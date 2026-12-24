@@ -3159,8 +3159,12 @@ def test_the_server_regions_show_the_ping_beside_the_name_fastest_first(app_root
         assert rows[0]["ms"] == 200 - 10 * (len(codes) - 2) and rows[0]["best"] and not rows[1]["best"]
         app.srv_cards.command(rows[0]["id"])                                  # a region's tick
         assert card()["check"] == "part" and not next(r for r in card()["rows"] if r["id"] == rows[0]["id"])["check"]
-        app.srv_cards.command(f"g:{group}")                                   # the continent's tick: all again
+        app.srv_cards.command(f"g:{group}")                                   # the continent's name: all again
         assert card()["check"] == "on"
+        # 1.57.197 (user: "schlau markieren welche aktiv sind und welche geblockt"): word and colour of a tile
+        assert app._srv_word("frei", True) == ("erlaubt", "ok") and app._srv_word("gesperrt", False)[1] == "off"
+        assert app._srv_word("frei", False) == ("wird gesperrt", "warn")
+        assert app._srv_word("gesperrt (fremd)", True) == ("wird erlaubt", "warn") and app._srv_word(None, True)[0] == "–"
     finally:
         app.quit()
 

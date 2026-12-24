@@ -1,6 +1,10 @@
 """Korean texts (1.47): the German text of the code is the key, as in i18n_en.EN – a text missing here
 shows in English (i18n.table). Made from the English texts; tests/test_i18n.py checks keys and placeholders."""
 T = {
+    'Alle Regionen dieses Kontinents auswählen oder abwählen': '이 대륙의 모든 지역 선택 또는 선택 해제',
+    'wird erlaubt': '허용 예정',
+    'wird gesperrt': '차단 예정',
+    'erlaubt': '허용됨',
     'Fog Scout läuft bereits, reagiert aber nicht (oder ist gerade beim Beenden).\n\nKurz warten und nochmal starten. Hilft das nicht: im Task-Manager unter „Details“ „{exe}“ (Fog Scout) beenden.':
         'Fog Scout가 이미 실행 중이지만 응답하지 않습니다(또는 종료하는 중입니다).\n\n잠시 기다린 후 다시 시작하세요. 그래도 안 되면 작업 관리자의 ‘세부 정보’에서 ‘{exe}’(Fog Scout)를 종료하세요.',
     'Fog Scout konnte nicht neu gestartet werden: Die alte Kopie läuft noch im Hintergrund.\n\nIm Task-Manager unter „Details“ „{exe}“ (Fog Scout) beenden und das Programm neu starten.':
@@ -607,8 +611,8 @@ T = {
         '진단 정보 복사',
     'Serverregionen':
         '서버 지역',
-    'DBD sucht Matches nur in den angehakten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht verändert). Nach „Auswahl anwenden“ DBD neu starten.':
-        'DBD는 체크한 지역에서만 매치를 찾습니다(Windows hosts 파일을 통해, 게임은 변경되지 않음). ‘선택 적용’ 후 DBD를 다시 시작하세요.',
+    'DBD sucht Matches nur in den ausgewählten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht verändert). Nach „Auswahl anwenden“ DBD neu starten.':
+        'DBD는 선택한 지역에서만 매치를 찾습니다(Windows hosts 파일을 통해, 게임은 변경되지 않음). ‘선택 적용’ 후 DBD를 다시 시작하세요.',
     'Region':
         '지역',
     'Ping messen':
@@ -647,12 +651,10 @@ T = {
         '서버 지역까지 핑을 측정하는 중 …',
     'Ping fehlgeschlagen: {error}':
         '핑 측정 실패: {error}',
-    'Am schnellsten: {list}.':
-        '가장 빠름: {list}.',
     'Keine Region hat geantwortet (Internet/Firewall/VPN?).':
         '응답한 지역이 없습니다(인터넷/방화벽/VPN?).',
-    'Bitte mindestens eine Region anhaken.':
-        '지역을 하나 이상 체크하세요.',
+    'Bitte mindestens eine Region auswählen.':
+        '지역을 하나 이상 선택하세요.',
     'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt. Windows fragt gleich nach Administratorrechten.':
         '허용: {names}.\n\n다른 모든 DBD 서버 지역은 Windows hosts 파일에서 차단됩니다. Windows가 관리자 권한을 요청합니다.',
     '{n} vorhandene Einträge anderer Programme (z. B. Make Your Choice) für DBD-Server werden dabei entfernt.':
@@ -907,8 +909,8 @@ T = {
         '선택한 라운드나 클립을 큰 편집기에서 차례로 하나의 몽타주로 엽니다(여러 개 선택: Ctrl 또는 Shift 클릭).',
     'Ursache: {cause}':
         '원인: {cause}',
-    'Keine Region angehakt – für „Auswahl anwenden“ mindestens eine anhaken.':
-        '체크한 지역이 없습니다 – ‘선택 적용’을 하려면 하나 이상 체크하세요.',
+    'Keine Region ausgewählt – für „Auswahl anwenden“ mindestens eine auswählen.':
+        '선택한 지역이 없습니다 – ‘선택 적용’을 하려면 하나 이상 선택하세요.',
     'Anwenden':
         '적용',
     'Freigeben':
@@ -1565,8 +1567,8 @@ T = {
         '기술 정보(창, 오버레이, 최근 라운드 종료 검사)를 클립보드에 복사합니다 – 문제가 생겼을 때 전달용.',
     'Misst den Ping zu allen AWS-Regionen (UDP-Beacon von Amazon GameLift).':
         '모든 AWS 지역까지의 핑을 측정합니다(Amazon GameLift의 UDP 비컨).',
-    'Nur die angehakten Regionen erlauben – trägt die übrigen in die Windows-hosts-Datei ein (fragt nach Administratorrechten).':
-        '체크한 지역만 허용합니다 – 나머지는 Windows hosts 파일에 추가됩니다(관리자 권한 요청).',
+    'Nur die ausgewählten Regionen erlauben – trägt die übrigen in die Windows-hosts-Datei ein (fragt nach Administratorrechten).':
+        '선택한 지역만 허용합니다 – 나머지는 Windows hosts 파일에 추가됩니다(관리자 권한 요청).',
     'Entfernt die Einträge des Programms aus der hosts-Datei – alle Regionen wieder erlaubt.':
         'hosts 파일에서 프로그램의 항목을 제거합니다 – 모든 지역이 다시 허용됩니다.',
     'Log-Anzeige leeren (die Log-Datei bleibt).':
@@ -5468,8 +5470,8 @@ T = {
         '여기 있는 것은 모두 선택 사항이며 나중에 설정 → 연결에서 설정할 수 있습니다. 각 연결에는 직접 받은 앱 ID나 키가 필요합니다 – 어디서 받는지는 ‘설명’에 있습니다.',
     'Serverregionen auswählen …':
         '서버 지역 선택 …',
-    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen anhaken, in denen DBD Matches suchen soll.':
-        '설정을 마치고 서버 페이지를 엽니다 – 거기서 DBD가 매치를 찾을 지역을 체크하세요.',
+    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in denen DBD Matches suchen soll.':
+        '설정을 마치고 서버 페이지를 엽니다 – 거기서 DBD가 매치를 찾을 지역을 선택하세요.',
     'Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.':
         '설정, 라운드, 로그, 백업이 있는 폴더를 탐색기에서 엽니다.',
     'Aus – in Einstellungen → Verbindungen → Claude „Bilder im Bild-Editor an Claude schicken“ einschalten und einen API-Key eintragen.':

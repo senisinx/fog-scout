@@ -5,6 +5,10 @@ text in the code is here and that the placeholders match.
 """
 
 EN = {
+    'Alle Regionen dieses Kontinents auswählen oder abwählen': 'Select or deselect all regions of this continent',
+    'wird erlaubt': 'will be allowed',
+    'wird gesperrt': 'will be blocked',
+    'erlaubt': 'allowed',
     # ------------------------------------------------------------------ start
     "Fog Scout läuft bereits, reagiert aber nicht (oder ist gerade beim Beenden).\n\nKurz warten und nochmal starten. Hilft das nicht: im Task-Manager unter „Details“ „{exe}“ (Fog Scout) beenden.":
         "Fog Scout is already running but does not answer (or is just closing).\n\nWait a moment and start it again. If that does not help: end “{exe}” (Fog Scout) in Task Manager under “Details”.",
@@ -459,9 +463,9 @@ EN = {
 
     # ------------------------------------------------------------------ tab server
     "Serverregionen": "Server regions",
-    "DBD sucht Matches nur in den angehakten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht "
+    "DBD sucht Matches nur in den ausgewählten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht "
     "verändert). Nach „Auswahl anwenden“ DBD neu starten.":
-        "DBD only searches for matches in the ticked regions (through the Windows hosts file, the game is not "
+        "DBD only searches for matches in the selected regions (through the Windows hosts file, the game is not "
         "changed). Restart DBD after “Apply selection”.",
     "Region": "Region",
     "Ping messen": "Measure ping",
@@ -491,9 +495,8 @@ EN = {
     "Serverregionen: {text}": "Server regions: {text}",
     "Messe Ping zu den Serverregionen …": "Measuring ping to the server regions …",
     "Ping fehlgeschlagen: {error}": "Ping failed: {error}",
-    "Am schnellsten: {list}.": "Fastest: {list}.",
     "Keine Region hat geantwortet (Internet/Firewall/VPN?).": "No region answered (internet/firewall/VPN?).",
-    "Bitte mindestens eine Region anhaken.": "Please tick at least one region.",
+    "Bitte mindestens eine Region auswählen.": "Please select at least one region.",
     "Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt. "
     "Windows fragt gleich nach Administratorrechten.":
         "Allowed: {names}.\n\nAll other DBD server regions are blocked in the Windows hosts file. "
@@ -671,8 +674,8 @@ EN = {
     "Öffnet die markierten Runden bzw. Clips nacheinander im grossen Editor – als eine Montage (mehrere markieren: Strg- oder Umschalt-Klick).":
         "Opens the marked rounds or clips one after another in the big editor – as one montage (mark several: Ctrl- or Shift-click).",
     "Ursache: {cause}": "Cause: {cause}",
-    "Keine Region angehakt – für „Auswahl anwenden“ mindestens eine anhaken.":
-        "No region ticked – tick at least one for \"Apply selection\".",
+    "Keine Region ausgewählt – für „Auswahl anwenden“ mindestens eine auswählen.":
+        "No region selected – select at least one for \"Apply selection\".",
     "Anwenden": "Apply",
     "Freigeben": "Unblock",
     "Importieren": "Import",
@@ -1157,9 +1160,9 @@ EN = {
         "something goes wrong.",
     "Misst den Ping zu allen AWS-Regionen (UDP-Beacon von Amazon GameLift).":
         "Measures the ping to all AWS regions (UDP beacon of Amazon GameLift).",
-    "Nur die angehakten Regionen erlauben – trägt die übrigen in die Windows-hosts-Datei ein (fragt nach "
+    "Nur die ausgewählten Regionen erlauben – trägt die übrigen in die Windows-hosts-Datei ein (fragt nach "
     "Administratorrechten).":
-        "Allow only the ticked regions – adds the others to the Windows hosts file (asks for administrator "
+        "Allow only the selected regions – adds the others to the Windows hosts file (asks for administrator "
         "rights).",
     "Entfernt die Einträge des Programms aus der hosts-Datei – alle Regionen wieder erlaubt.":
         "Removes the program's entries from the hosts file – all regions allowed again.",
@@ -4075,8 +4078,8 @@ EN = {
         "Everything here is optional and can be set up later under Settings → Connections. Each connection needs an "
         "app ID or key of your own – “Explanation” says where to get it.",
     "Serverregionen auswählen …": "Choose server regions …",
-    "Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen anhaken, in denen DBD Matches suchen soll.":
-        "Ends the setup and opens the Server page – tick the regions there in which DBD should look for matches.",
+    "Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in denen DBD Matches suchen soll.":
+        "Ends the setup and opens the Server page – select the regions there in which DBD should look for matches.",
     "Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.":
         "Opens the folder with the settings, rounds, log and backups in Explorer.",
     'Aus – in Einstellungen → Verbindungen → Claude „Bilder im Bild-Editor an Claude schicken“ einschalten und einen API-Key eintragen.':

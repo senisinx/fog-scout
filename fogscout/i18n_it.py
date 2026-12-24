@@ -1,6 +1,10 @@
 """Italian texts (1.47): the German text of the code is the key, as in i18n_en.EN – a text missing here
 shows in English (i18n.table). Made from the English texts; tests/test_i18n.py checks keys and placeholders."""
 T = {
+    'Alle Regionen dieses Kontinents auswählen oder abwählen': 'Seleziona o deseleziona tutte le regioni di questo continente',
+    'wird erlaubt': 'sarà consentita',
+    'wird gesperrt': 'sarà bloccata',
+    'erlaubt': 'consentita',
     'Fog Scout läuft bereits, reagiert aber nicht (oder ist gerade beim Beenden).\n\nKurz warten und nochmal starten. Hilft das nicht: im Task-Manager unter „Details“ „{exe}“ (Fog Scout) beenden.':
         'Fog Scout è già in esecuzione ma non risponde (o si sta chiudendo).\n\nAttendi un momento e avvialo di nuovo. Se non basta: termina «{exe}» (Fog Scout) in Gestione attività alla voce «Dettagli».',
     'Fog Scout konnte nicht neu gestartet werden: Die alte Kopie läuft noch im Hintergrund.\n\nIm Task-Manager unter „Details“ „{exe}“ (Fog Scout) beenden und das Programm neu starten.':
@@ -607,8 +611,8 @@ T = {
         'Copia diagnostica',
     'Serverregionen':
         'Regioni server',
-    'DBD sucht Matches nur in den angehakten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht verändert). Nach „Auswahl anwenden“ DBD neu starten.':
-        'DBD cerca partite solo nelle regioni spuntate (tramite il file hosts di Windows, il gioco non viene modificato). Riavvia DBD dopo «Applica selezione».',
+    'DBD sucht Matches nur in den ausgewählten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht verändert). Nach „Auswahl anwenden“ DBD neu starten.':
+        'DBD cerca partite solo nelle regioni selezionate (tramite il file hosts di Windows, il gioco non viene modificato). Riavvia DBD dopo «Applica selezione».',
     'Region':
         'Regione',
     'Ping messen':
@@ -647,12 +651,10 @@ T = {
         'Misurazione del ping verso le regioni server …',
     'Ping fehlgeschlagen: {error}':
         'Ping non riuscito: {error}',
-    'Am schnellsten: {list}.':
-        'Più veloci: {list}.',
     'Keine Region hat geantwortet (Internet/Firewall/VPN?).':
         'Nessuna regione ha risposto (internet/firewall/VPN?).',
-    'Bitte mindestens eine Region anhaken.':
-        'Spunta almeno una regione.',
+    'Bitte mindestens eine Region auswählen.':
+        'Seleziona almeno una regione.',
     'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt. Windows fragt gleich nach Administratorrechten.':
         'Consentite: {names}.\n\nTutte le altre regioni server di DBD vengono bloccate nel file hosts di Windows. Windows chiederà i diritti di amministratore.',
     '{n} vorhandene Einträge anderer Programme (z. B. Make Your Choice) für DBD-Server werden dabei entfernt.':
@@ -907,8 +909,8 @@ T = {
         "Apre i round o le clip selezionati uno dopo l'altro nel grande editor – come un montaggio (selezionane più di uno: Ctrl o Shift+clic).",
     'Ursache: {cause}':
         'Causa: {cause}',
-    'Keine Region angehakt – für „Auswahl anwenden“ mindestens eine anhaken.':
-        'Nessuna regione spuntata – spuntane almeno una per «Applica selezione».',
+    'Keine Region ausgewählt – für „Auswahl anwenden“ mindestens eine auswählen.':
+        'Nessuna regione selezionata – selezionane almeno una per «Applica selezione».',
     'Anwenden':
         'Applica',
     'Freigeben':
@@ -1565,8 +1567,8 @@ T = {
         'Copia informazioni tecniche (finestra, overlay, ultimi controlli di fine round) negli appunti – da inoltrare quando qualcosa non va.',
     'Misst den Ping zu allen AWS-Regionen (UDP-Beacon von Amazon GameLift).':
         'Misura il ping verso tutte le regioni AWS (beacon UDP di Amazon GameLift).',
-    'Nur die angehakten Regionen erlauben – trägt die übrigen in die Windows-hosts-Datei ein (fragt nach Administratorrechten).':
-        'Consenti solo le regioni spuntate – aggiunge le altre al file hosts di Windows (chiede i diritti di amministratore).',
+    'Nur die ausgewählten Regionen erlauben – trägt die übrigen in die Windows-hosts-Datei ein (fragt nach Administratorrechten).':
+        'Consenti solo le regioni selezionate – aggiunge le altre al file hosts di Windows (chiede i diritti di amministratore).',
     'Entfernt die Einträge des Programms aus der hosts-Datei – alle Regionen wieder erlaubt.':
         'Rimuove le voci del programma dal file hosts – di nuovo tutte le regioni consentite.',
     'Log-Anzeige leeren (die Log-Datei bleibt).':
@@ -5468,8 +5470,8 @@ T = {
         'Tutto qui è facoltativo e può essere configurato più tardi in Impostazioni → Connessioni. Ogni connessione richiede un tuo ID app o una tua chiave – «Spiegazione» dice dove ottenerli.',
     'Serverregionen auswählen …':
         'Scegli regioni server …',
-    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen anhaken, in denen DBD Matches suchen soll.':
-        'Termina la configurazione e apre la pagina Server – spunta lì le regioni in cui DBD deve cercare partite.',
+    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in denen DBD Matches suchen soll.':
+        'Termina la configurazione e apre la pagina Server – seleziona lì le regioni in cui DBD deve cercare partite.',
     'Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.':
         'Apre in Esplora file la cartella con impostazioni, round, log e backup.',
     'Aus – in Einstellungen → Verbindungen → Claude „Bilder im Bild-Editor an Claude schicken“ einschalten und einen API-Key eintragen.':

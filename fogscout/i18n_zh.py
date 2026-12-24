@@ -1,6 +1,10 @@
 """Simplified Chinese texts (1.47): the German text of the code is the key, as in i18n_en.EN – a text missing here
 shows in English (i18n.table). Made from the English texts; tests/test_i18n.py checks keys and placeholders."""
 T = {
+    'Alle Regionen dieses Kontinents auswählen oder abwählen': '选择或取消选择该大洲的所有区域',
+    'wird erlaubt': '将允许',
+    'wird gesperrt': '将屏蔽',
+    'erlaubt': '已允许',
     'Fog Scout läuft bereits, reagiert aber nicht (oder ist gerade beim Beenden).\n\nKurz warten und nochmal starten. Hilft das nicht: im Task-Manager unter „Details“ „{exe}“ (Fog Scout) beenden.':
         'Fog Scout 已在运行，但没有响应（或正在关闭）。\n\n请稍等片刻后重新启动。如果仍然无效：在任务管理器的“详细信息”中结束“{exe}”（Fog Scout）。',
     'Fog Scout konnte nicht neu gestartet werden: Die alte Kopie läuft noch im Hintergrund.\n\nIm Task-Manager unter „Details“ „{exe}“ (Fog Scout) beenden und das Programm neu starten.':
@@ -607,8 +611,8 @@ T = {
         '复制诊断信息',
     'Serverregionen':
         '服务器区域',
-    'DBD sucht Matches nur in den angehakten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht verändert). Nach „Auswahl anwenden“ DBD neu starten.':
-        'DBD 只在勾选的区域中匹配对局（通过 Windows hosts 文件，不修改游戏）。“应用选择”后请重新启动 DBD。',
+    'DBD sucht Matches nur in den ausgewählten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht verändert). Nach „Auswahl anwenden“ DBD neu starten.':
+        'DBD 只在所选区域中匹配对局（通过 Windows hosts 文件，不修改游戏）。“应用选择”后请重新启动 DBD。',
     'Region':
         '区域',
     'Ping messen':
@@ -647,12 +651,10 @@ T = {
         '正在测量到各服务器区域的延迟…',
     'Ping fehlgeschlagen: {error}':
         '测量延迟失败：{error}',
-    'Am schnellsten: {list}.':
-        '最快：{list}。',
     'Keine Region hat geantwortet (Internet/Firewall/VPN?).':
         '没有区域响应（网络/防火墙/VPN？）。',
-    'Bitte mindestens eine Region anhaken.':
-        '请至少勾选一个区域。',
+    'Bitte mindestens eine Region auswählen.':
+        '请至少选择一个区域。',
     'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt. Windows fragt gleich nach Administratorrechten.':
         '允许：{names}。\n\n其他所有 DBD 服务器区域将在 Windows hosts 文件中被屏蔽。Windows 会请求管理员权限。',
     '{n} vorhandene Einträge anderer Programme (z. B. Make Your Choice) für DBD-Server werden dabei entfernt.':
@@ -907,8 +909,8 @@ T = {
         '在大编辑器中依次打开标记的对局或片段，合成一个合集（标记多个：Ctrl 或 Shift 点击）。',
     'Ursache: {cause}':
         '原因：{cause}',
-    'Keine Region angehakt – für „Auswahl anwenden“ mindestens eine anhaken.':
-        '未勾选任何区域，“应用选择”至少需要勾选一个。',
+    'Keine Region ausgewählt – für „Auswahl anwenden“ mindestens eine auswählen.':
+        '未选择任何区域，“应用选择”至少需要选择一个。',
     'Anwenden':
         '应用',
     'Freigeben':
@@ -1565,8 +1567,8 @@ T = {
         '将技术信息（窗口、悬浮窗、最近的对局结束检查）复制到剪贴板，出现问题时可提供给他人。',
     'Misst den Ping zu allen AWS-Regionen (UDP-Beacon von Amazon GameLift).':
         '测量到所有 AWS 区域的延迟（Amazon GameLift 的 UDP 信标）。',
-    'Nur die angehakten Regionen erlauben – trägt die übrigen in die Windows-hosts-Datei ein (fragt nach Administratorrechten).':
-        '仅允许勾选的区域，将其他区域添加到 Windows hosts 文件（会请求管理员权限）。',
+    'Nur die ausgewählten Regionen erlauben – trägt die übrigen in die Windows-hosts-Datei ein (fragt nach Administratorrechten).':
+        '仅允许所选区域，将其他区域添加到 Windows hosts 文件（会请求管理员权限）。',
     'Entfernt die Einträge des Programms aus der hosts-Datei – alle Regionen wieder erlaubt.':
         '从 hosts 文件中移除本程序的条目，重新允许所有区域。',
     'Log-Anzeige leeren (die Log-Datei bleibt).':
@@ -5468,8 +5470,8 @@ T = {
         '这里的所有内容都是可选的，之后也可以在“设置 → 连接”中设置。每个连接都需要你自己的应用 ID 或密钥，“说明”会告诉你从哪里获取。',
     'Serverregionen auswählen …':
         '选择服务器区域…',
-    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen anhaken, in denen DBD Matches suchen soll.':
-        '结束设置并打开“服务器”页面，在那里勾选 DBD 应在其中匹配对局的区域。',
+    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in denen DBD Matches suchen soll.':
+        '结束设置并打开“服务器”页面，在那里选择 DBD 应在其中匹配对局的区域。',
     'Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.':
         '在资源管理器中打开存放设置、对局、日志和备份的文件夹。',
     'Aus – in Einstellungen → Verbindungen → Claude „Bilder im Bild-Editor an Claude schicken“ einschalten und einen API-Key eintragen.':

@@ -1,6 +1,10 @@
 """Japanese texts (1.47): the German text of the code is the key, as in i18n_en.EN – a text missing here
 shows in English (i18n.table). Made from the English texts; tests/test_i18n.py checks keys and placeholders."""
 T = {
+    'Alle Regionen dieses Kontinents auswählen oder abwählen': 'この大陸のすべてのリージョンを選択または選択解除',
+    'wird erlaubt': '許可予定',
+    'wird gesperrt': 'ブロック予定',
+    'erlaubt': '許可',
     'Fog Scout läuft bereits, reagiert aber nicht (oder ist gerade beim Beenden).\n\nKurz warten und nochmal starten. Hilft das nicht: im Task-Manager unter „Details“ „{exe}“ (Fog Scout) beenden.':
         'Fog Scout は既に起動していますが、応答がありません（または終了処理中です）。\n\nしばらく待ってから再度起動してください。それでも解決しない場合は、タスクマネージャーの「詳細」で「{exe}」（Fog Scout）を終了してください。',
     'Fog Scout konnte nicht neu gestartet werden: Die alte Kopie läuft noch im Hintergrund.\n\nIm Task-Manager unter „Details“ „{exe}“ (Fog Scout) beenden und das Programm neu starten.':
@@ -607,8 +611,8 @@ T = {
         '診断情報をコピー',
     'Serverregionen':
         'サーバーリージョン',
-    'DBD sucht Matches nur in den angehakten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht verändert). Nach „Auswahl anwenden“ DBD neu starten.':
-        'DBD はチェックを入れたリージョンでのみマッチを検索します（Windows の hosts ファイルを使用、ゲームは変更されません）。「選択を適用」の後に DBD を再起動してください。',
+    'DBD sucht Matches nur in den ausgewählten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht verändert). Nach „Auswahl anwenden“ DBD neu starten.':
+        'DBD は選択したリージョンでのみマッチを検索します（Windows の hosts ファイルを使用、ゲームは変更されません）。「選択を適用」の後に DBD を再起動してください。',
     'Region':
         'リージョン',
     'Ping messen':
@@ -647,12 +651,10 @@ T = {
         'サーバーリージョンへの Ping を測定中…',
     'Ping fehlgeschlagen: {error}':
         'Ping に失敗しました：{error}',
-    'Am schnellsten: {list}.':
-        '最速：{list}。',
     'Keine Region hat geantwortet (Internet/Firewall/VPN?).':
         'どのリージョンも応答しませんでした（インターネット/ファイアウォール/VPN？）。',
-    'Bitte mindestens eine Region anhaken.':
-        '少なくとも 1 つのリージョンにチェックを入れてください。',
+    'Bitte mindestens eine Region auswählen.':
+        '少なくとも 1 つのリージョンを選択してください。',
     'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt. Windows fragt gleich nach Administratorrechten.':
         '許可：{names}。\n\nその他の DBD サーバーリージョンはすべて Windows の hosts ファイルでブロックされます。Windows が管理者権限を要求します。',
     '{n} vorhandene Einträge anderer Programme (z. B. Make Your Choice) für DBD-Server werden dabei entfernt.':
@@ -907,8 +909,8 @@ T = {
         '選択したラウンドやクリップを、大きなエディターで 1 つのモンタージュとして順に開きます（複数選択：Ctrl または Shift を押しながらクリック）。',
     'Ursache: {cause}':
         '原因：{cause}',
-    'Keine Region angehakt – für „Auswahl anwenden“ mindestens eine anhaken.':
-        'チェックの入ったリージョンがありません – 「選択を適用」には少なくとも 1 つチェックを入れてください。',
+    'Keine Region ausgewählt – für „Auswahl anwenden“ mindestens eine auswählen.':
+        'リージョンが選択されていません – 「選択を適用」には少なくとも 1 つ選択してください。',
     'Anwenden':
         '適用',
     'Freigeben':
@@ -1565,8 +1567,8 @@ T = {
         '技術情報（ウィンドウ、オーバーレイ、直近のラウンド終了チェック）をクリップボードにコピーします – 問題が起きたときに伝えるために。',
     'Misst den Ping zu allen AWS-Regionen (UDP-Beacon von Amazon GameLift).':
         'すべての AWS リージョンへの Ping を測定します（Amazon GameLift の UDP ビーコン）。',
-    'Nur die angehakten Regionen erlauben – trägt die übrigen in die Windows-hosts-Datei ein (fragt nach Administratorrechten).':
-        'チェックを入れたリージョンのみを許可します – その他を Windows の hosts ファイルに追加します（管理者権限を要求します）。',
+    'Nur die ausgewählten Regionen erlauben – trägt die übrigen in die Windows-hosts-Datei ein (fragt nach Administratorrechten).':
+        '選択したリージョンのみを許可します – その他を Windows の hosts ファイルに追加します（管理者権限を要求します）。',
     'Entfernt die Einträge des Programms aus der hosts-Datei – alle Regionen wieder erlaubt.':
         'hosts ファイルからプログラムのエントリーを削除します – すべてのリージョンが再び許可されます。',
     'Log-Anzeige leeren (die Log-Datei bleibt).':
@@ -5468,8 +5470,8 @@ T = {
         'ここにあるものはすべて任意で、後から「設定」→「接続」で設定できます。各接続には独自のアプリ ID またはキーが必要です – 取得場所は「説明」に記載されています。',
     'Serverregionen auswählen …':
         'サーバーリージョンを選択…',
-    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen anhaken, in denen DBD Matches suchen soll.':
-        'セットアップを終了し、「サーバー」ページを開きます – そこで DBD がマッチを探すリージョンにチェックを入れてください。',
+    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in denen DBD Matches suchen soll.':
+        'セットアップを終了し、「サーバー」ページを開きます – そこで DBD がマッチを探すリージョンを選択してください。',
     'Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.':
         '設定、ラウンド、ログ、バックアップのあるフォルダーをエクスプローラーで開きます。',
     'Aus – in Einstellungen → Verbindungen → Claude „Bilder im Bild-Editor an Claude schicken“ einschalten und einen API-Key eintragen.':
