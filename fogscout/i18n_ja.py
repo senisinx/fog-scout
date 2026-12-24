@@ -611,8 +611,8 @@ T = {
         '診断情報をコピー',
     'Serverregionen':
         'サーバーリージョン',
-    'Grün: Hier sucht DBD gerade. Umrandet: deine Auswahl. Sie gilt, sobald du sie anwendest und DBD neu startest.':
-        '緑：DBD が現在検索中。枠付き：あなたの選択。適用して DBD を再起動すると有効になります。',
+    'Haken: Hier sucht DBD gerade. Schloss: gesperrt. Umrandet: deine Auswahl. Sie gilt, sobald du sie anwendest und DBD neu startest.':
+        'チェック：DBD が現在検索中。鍵：ブロック中。枠付き：あなたの選択。適用して DBD を再起動すると有効になります。',
     'Region':
         'リージョン',
     'Ping messen':
@@ -635,6 +635,8 @@ T = {
         'hosts ファイルを読み取れません：{error}',
     'DBD sucht zurzeit nur hier: {regions}.':
         'DBD は現在ここだけを検索しています：{regions}。',
+    'DBD sucht zurzeit überall ausser hier: {regions}.':
+        'DBD は現在、次を除くすべてを検索しています：{regions}。',
     '(keine)':
         '（なし）',
     'Keine eigene Auswahl aktiv, aber andere Einträge sperren Regionen.':
@@ -679,8 +681,8 @@ T = {
         'すべてのリージョンを許可',
     'Serverregionen: {text}. DBD neu starten, damit es wirkt.':
         'サーバーリージョン：{text}。反映させるには DBD を再起動してください。',
-    '{text}. DBD jetzt neu starten.':
-        '{text}。今すぐ DBD を再起動してください。',
+    'Übernommen. DBD jetzt neu starten.':
+        '適用しました。今すぐ DBD を再起動してください。',
     'Keine Änderung nötig.':
         '変更の必要はありません。',
     'unbekannter Fehler':

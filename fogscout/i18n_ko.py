@@ -611,8 +611,8 @@ T = {
         '진단 정보 복사',
     'Serverregionen':
         '서버 지역',
-    'Grün: Hier sucht DBD gerade. Umrandet: deine Auswahl. Sie gilt, sobald du sie anwendest und DBD neu startest.':
-        '녹색: DBD가 지금 찾는 곳. 테두리: 내 선택. 적용하고 DBD를 다시 시작하면 반영됩니다.',
+    'Haken: Hier sucht DBD gerade. Schloss: gesperrt. Umrandet: deine Auswahl. Sie gilt, sobald du sie anwendest und DBD neu startest.':
+        '체크: DBD가 지금 찾는 곳. 자물쇠: 차단됨. 테두리: 내 선택. 적용하고 DBD를 다시 시작하면 반영됩니다.',
     'Region':
         '지역',
     'Ping messen':
@@ -635,6 +635,8 @@ T = {
         'hosts 파일을 읽을 수 없습니다: {error}',
     'DBD sucht zurzeit nur hier: {regions}.':
         'DBD가 지금 여기서만 찾습니다: {regions}.',
+    'DBD sucht zurzeit überall ausser hier: {regions}.':
+        'DBD가 지금 다음을 제외한 모든 곳에서 찾습니다: {regions}.',
     '(keine)':
         '(없음)',
     'Keine eigene Auswahl aktiv, aber andere Einträge sperren Regionen.':
@@ -679,8 +681,8 @@ T = {
         '모든 지역 허용됨',
     'Serverregionen: {text}. DBD neu starten, damit es wirkt.':
         '서버 지역: {text}. 적용하려면 DBD를 다시 시작하세요.',
-    '{text}. DBD jetzt neu starten.':
-        '{text}. 지금 DBD를 다시 시작하세요.',
+    'Übernommen. DBD jetzt neu starten.':
+        '적용되었습니다. 지금 DBD를 다시 시작하세요.',
     'Keine Änderung nötig.':
         '변경할 필요가 없습니다.',
     'unbekannter Fehler':

@@ -611,8 +611,8 @@ T = {
         '复制诊断信息',
     'Serverregionen':
         '服务器区域',
-    'Grün: Hier sucht DBD gerade. Umrandet: deine Auswahl. Sie gilt, sobald du sie anwendest und DBD neu startest.':
-        '绿色：DBD 当前在此匹配。带边框：你的选择。应用并重启 DBD 后生效。',
+    'Haken: Hier sucht DBD gerade. Schloss: gesperrt. Umrandet: deine Auswahl. Sie gilt, sobald du sie anwendest und DBD neu startest.':
+        '对勾：DBD 当前在此匹配。锁：已屏蔽。带边框：你的选择。应用并重启 DBD 后生效。',
     'Region':
         '区域',
     'Ping messen':
@@ -635,6 +635,8 @@ T = {
         '无法读取 hosts 文件：{error}',
     'DBD sucht zurzeit nur hier: {regions}.':
         'DBD 目前只在此匹配：{regions}。',
+    'DBD sucht zurzeit überall ausser hier: {regions}.':
+        'DBD 目前在以下区域之外的所有区域匹配：{regions}。',
     '(keine)':
         '（无）',
     'Keine eigene Auswahl aktiv, aber andere Einträge sperren Regionen.':
@@ -679,8 +681,8 @@ T = {
         '已允许所有区域',
     'Serverregionen: {text}. DBD neu starten, damit es wirkt.':
         '服务器区域：{text}。请重新启动 DBD 使其生效。',
-    '{text}. DBD jetzt neu starten.':
-        '{text}。请立即重新启动 DBD。',
+    'Übernommen. DBD jetzt neu starten.':
+        '已应用。请立即重新启动 DBD。',
     'Keine Änderung nötig.':
         '无需更改。',
     'unbekannter Fehler':
