@@ -257,6 +257,8 @@ T = {
         'Уведомления',
     'Runde auf {map} nicht gezählt: ihr Ende wurde nicht erkannt.':
         'Раунд на карте {map} не засчитан: его конец не распознан.',
+    'Runde gespeichert, die vorher nicht geschrieben werden konnte.':
+        'Сохранён раунд, который раньше не удалось записать.',
     'Einstellungen exportieren …':
         'Экспорт настроек…',
     'Einstellungen importieren …':

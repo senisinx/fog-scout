@@ -174,6 +174,7 @@ EN = {
     "Benachrichtigungen": "Notifications",
     "Runde auf {map} nicht gezählt: ihr Ende wurde nicht erkannt.":
         "Round on {map} not counted: its end was not detected.",
+    "Runde gespeichert, die vorher nicht geschrieben werden konnte.": "Saved a round that could not be written before.",
     "Einstellungen exportieren …": "Export settings …",
     "Einstellungen importieren …": "Import settings …",
     "Einstellungen exportieren": "Export settings",

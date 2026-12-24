@@ -9,9 +9,21 @@ PKG = ROOT / "fogscout"
 
 # Win32 calls that send input or messages to another window / process, and the Python packages that wrap them.
 # fogscout never uses them (CLAUDE.md "Harte Regeln": keine Eingaben, kein PrintWindow, kein Prozesszugriff).
-INPUT_APIS = ("SendInput", "keybd_event", "mouse_event", "PrintWindow", "SetWindowsHookEx", "SetWindowsHookExW",
-              "PostMessage", "PostMessageW", "SendMessage", "SendMessageW", "SendMessageTimeout", "SendMessageTimeoutW",
-              "PostThreadMessage", "WriteProcessMemory", "SendNotifyMessage")
+# 1.57.192: families – each name also with its A/W ending (SendMessageA, SetWindowsHookExA, PostThreadMessageW …);
+# found as attribute, bare name, getattr(dll, "…") and dll["…"]. Before, "PostThreadMessage\b" missed the W form.
+INPUT_APIS = ("SendInput", "keybd_event", "mouse_event", "PrintWindow", "SetWindowsHookEx", "SetWinEventHook",
+              "PostMessage", "SendMessage", "SendMessageTimeout", "SendMessageCallback", "SendNotifyMessage",
+              "PostThreadMessage", "SendDlgItemMessage", "BroadcastSystemMessage", "BroadcastSystemMessageEx",
+              "SetCursorPos", "BlockInput", "GetKeyboardState", "SetKeyboardState", "ToUnicode", "ToUnicodeEx",
+              "ToAscii", "ToAsciiEx", "RegisterRawInputDevices", "GetRawInputData", "GetRawInputBuffer",
+              "WriteProcessMemory", "ReadProcessMemory", "OpenProcess", "NtOpenProcess", "CreateRemoteThread",
+              "CreateRemoteThreadEx", "VirtualAllocEx")
+INPUT_API = re.compile(r"^(" + "|".join(INPUT_APIS) + r")[AW]?$")
+# what CLAUDE.md allows: the hotkey thread wakes itself (its own thread id, never another program's) …
+ALLOWED_POSTS = {("hotkeys.py", "user32.PostThreadMessageW(self._tid,"), ("hotkeys.py", "user32.PostThreadMessageW.argtypes")}
+# … the input card's passive reading only in inputs.py, and the one getattr on a DLL with a name from a variable
+READ_APIS = ("GetAsyncKeyState", "XInputGetState")
+DYNAMIC_DLL_GETATTR = {("paths.py", "getattr(ctypes.WinDLL('kernel32'), fn)")}
 INPUT_PACKAGES = ("pyautogui", "pynput", "pydirectinput", "keyboard", "mouse", "pywinauto")
 
 # Detection and overlay never reach the network (CLAUDE.md: "Map-Erkennung und Overlay bauen keine Internetverbindung
@@ -26,22 +38,69 @@ def _sources():
     return sorted(p for p in PKG.glob("*.py"))
 
 
+_DLL = re.compile(r"WinDLL|windll|CDLL|LoadLibrary|user32|kernel32|ntdll")
+
+
+def _api_names(tree):
+    """(line, name) of every name the code could reach a Win32 function by: attributes, bare names, constant
+    getattr(…, "Name") and x["Name"]; plus ("getattr", source) for a getattr on a DLL with a name not written out."""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute):
+            yield node.lineno, node.attr
+        elif isinstance(node, ast.Name):
+            yield node.lineno, node.id
+        elif isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Constant) and isinstance(node.slice.value, str):
+            yield node.lineno, node.slice.value
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "getattr" \
+                and len(node.args) >= 2:
+            name = node.args[1]
+            if isinstance(name, ast.Constant) and isinstance(name.value, str):
+                yield node.lineno, name.value
+            elif _DLL.search(ast.unparse(node.args[0])):
+                yield node.lineno, ("getattr", ast.unparse(node))
+
+
 def test_no_input_or_window_message_api_is_called():
     """Nothing in the package simulates input or sends a window message; no input package is imported."""
-    api = re.compile(r"\.\s*(" + "|".join(INPUT_APIS) + r")\b")
-    bad = []
+    bad, allowed = [], set()
     for path in _sources():
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8")
+        lines = text.splitlines()
+        tree = ast.parse(text)
         for node in ast.walk(tree):
             if isinstance(node, (ast.Import, ast.ImportFrom)):
                 names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""]
                 if any(n.split(".")[0] in INPUT_PACKAGES for n in names):
                     bad.append(f"{path.name}:{node.lineno} import {names}")
-        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            code = line.split("#", 1)[0]
-            if api.search(code):
-                bad.append(f"{path.name}:{n} {code.strip()}")
+        for n, name in _api_names(tree):
+            if isinstance(name, tuple):
+                if (path.name, name[1]) not in DYNAMIC_DLL_GETATTR:
+                    bad.append(f"{path.name}:{n} {name[1]}")
+                continue
+            if name in READ_APIS and path.name != "inputs.py":
+                bad.append(f"{path.name}:{n} {name}")
+            if not INPUT_API.match(name):
+                continue
+            ok = [a for a in ALLOWED_POSTS if a[0] == path.name and a[1] in lines[n - 1]]
+            if ok:
+                allowed.update(ok)
+            else:
+                bad.append(f"{path.name}:{n} {lines[n - 1].strip()}")
     assert bad == []
+    assert allowed == ALLOWED_POSTS                       # the exceptions are still the code they describe
+
+
+def test_the_input_guard_sees_every_way_of_reaching_an_api():
+    """1.57.192: the guard itself – A/W forms, getattr and index, a getattr on a DLL by a variable."""
+    code = ("u = ctypes.WinDLL('user32')\nu.SendMessageA(1)\nu.SetWindowsHookExA(1)\ngetattr(u, 'SetCursorPos')(1)\n"
+            "u['RegisterRawInputDevices']\nk = ctypes.windll.user32.GetKeyboardState\ngetattr(ctypes.windll.user32, name)\n"
+            "u.SendNotifyMessageW(1)\nu.PostThreadMessageW(tid, 1, 0, 0)\n")
+    names = [name for _n, name in _api_names(ast.parse(code))]
+    for api in ("SendMessageA", "SetWindowsHookExA", "SetCursorPos", "RegisterRawInputDevices", "GetKeyboardState",
+                "SendNotifyMessageW", "PostThreadMessageW"):
+        assert api in names and INPUT_API.match(api), api
+    assert ("getattr", "getattr(ctypes.windll.user32, name)") in names
+    assert not INPUT_API.match("SendMessageX") and not INPUT_API.match("GetAsyncKeyState")
 
 
 def _imports(path: pathlib.Path) -> set:

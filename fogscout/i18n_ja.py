@@ -257,6 +257,8 @@ T = {
         '通知',
     'Runde auf {map} nicht gezählt: ihr Ende wurde nicht erkannt.':
         '{map} のラウンドは数えられませんでした：終了が検出されませんでした。',
+    'Runde gespeichert, die vorher nicht geschrieben werden konnte.':
+        '以前書き込めなかったラウンドを保存しました。',
     'Einstellungen exportieren …':
         '設定をエクスポート…',
     'Einstellungen importieren …':

@@ -406,6 +406,25 @@ def overlaps(box, rects) -> bool:
 
 
 # ------------------------------------------------------------------ grabbing
+def _screen_metrics():
+    """(width, height) of the main screen – GetSystemMetrics(SM_CXSCREEN, SM_CYSCREEN); the process is DPI aware
+    (__main__), so these are the screen's own pixels."""
+    try:
+        return user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
+    except Exception:
+        return None
+
+
+def primary_rect(metrics, monitors) -> tuple:
+    """The main screen: from Windows' metrics when they are there, else the monitor mss marks ``is_primary``, else
+    its first (mss before 10.2 marks none)."""
+    if metrics and metrics[0] > 0 and metrics[1] > 0:
+        return 0, 0, int(metrics[0]), int(metrics[1])
+    listed = list(monitors[1:]) or list(monitors[:1])
+    m = next((x for x in listed if x.get("is_primary")), listed[0])
+    return m["left"], m["top"], m["width"], m["height"]
+
+
 class ScreenGrabber:
     """mss based; create and use it in one thread (GDI handles are per thread)."""
 
@@ -415,8 +434,12 @@ class ScreenGrabber:
         self._sct = factory()
 
     def primary_monitor(self):
-        m = self._sct.monitors[1] if len(self._sct.monitors) > 1 else self._sct.monitors[0]
-        return m["left"], m["top"], m["width"], m["height"]
+        """(left, top, width, height) of Windows' main screen, asked fresh each time. 1.57.192: was monitors[1] of
+        the one mss instance – mss reads the monitors once (a screen plugged in, unplugged or set to another
+        resolution later was never seen) and lists them in EnumDisplayMonitors' order, which need not start with the
+        main screen. Windows puts the main screen at (0, 0); its size is two GetSystemMetrics calls (no picture, no
+        list – cheap enough for every tick without DBD)."""
+        return primary_rect(_screen_metrics() if IS_WIN else None, self._sct.monitors)
 
     def grab(self, left: int, top: int, width: int, height: int) -> np.ndarray:
         shot = self._sct.grab({"left": int(left), "top": int(top), "width": int(width), "height": int(height)})

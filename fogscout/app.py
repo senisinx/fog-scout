@@ -617,7 +617,10 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._layout_unsure = False
         prev, self.current = self.current, (map_id, shown)
         self.source = source
-        if prev is not None:                     # 1.8.39: another map/layout in the same round – the round follows
+        if self._hist_stale(map_id, source):     # 1.57.192: the open round's end was missed – it is not this one
+            self._hist_drop()
+            was_on = same_map = False            # … a new round: its timer starts from zero
+        elif prev is not None:                   # 1.8.39: another map/layout in the same round – the round follows
             self._hist_follow(map_id, m.label(shown))
         self.overlay.set_map(path, m.shown_label(shown), rotation, realm=self._realm_name(m), frames=frames)
         if not same_map:                         # a new map/round starts as set, the same one keeps its floor

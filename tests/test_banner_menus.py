@@ -129,3 +129,75 @@ def test_the_log_names_only_the_length_of_text_that_fits_no_map():
     branch = src[start:src.index("elif k ==", start + 10)]
     assert 'text="•" * min(len(txt), 24)' in branch and "text=txt" not in branch
     assert "self._unknown = (txt," in branch                                    # the dialog still gets the text
+
+
+def _loop_on(frames, tmp_path, monkeypatch, source="manual", seconds=6.0):
+    """The real worker loop with a map picked by hand (``source``) on display, fed ``frames`` one after the other
+    (the last one stays); returns the events posted and the round-end state text."""
+    from fogscout import config
+    from fogscout.catalog import Catalog
+    shown = {"i": 0}
+
+    class Source:
+        def __init__(self, *_a, **_k):
+            pass
+
+        def current(self):
+            return frames[min(shown["i"], len(frames) - 1)]
+
+    monkeypatch.setattr(worker, "ImageSource", Source)
+    events = queue.Queue()
+    wk = worker.DetectionWorker(ROOT, config.Settings(str(tmp_path / "settings.json")), Catalog(ROOT, ["en"]),
+                                events, simulate=str(tmp_path), data_dir=str(tmp_path))
+    wk.map_on_screen, wk.watch_gen = True, (1, source)
+    wk.start()
+    got = []
+    try:
+        deadline = time.time() + 90                                # generous: shared CI runners
+        while time.time() < deadline and (len(wk.times.ticks) if wk.times.ticks else 0) < 4 * len(frames):
+            shown["i"] = (len(wk.times.ticks) if wk.times.ticks else 0) // 4
+            try:
+                got.append(events.get(timeout=0.2))
+            except queue.Empty:
+                pass
+        end = time.time() + seconds
+        while time.time() < end:
+            try:
+                got.append(events.get(timeout=0.2))
+            except queue.Empty:
+                pass
+        status = wk.watch_status
+    finally:
+        wk.stop()
+        wk.join(timeout=10)
+    return got, status
+
+
+def _frame(crop, w=3440, h=1440):
+    frame = np.zeros((h, w, 3), np.uint8)
+    y0, x0 = int(detector.ROI[1] * h), int(detector.ROI[0] * w)
+    frame[y0:y0 + crop.shape[0], x0:x0 + crop.shape[1]] = crop
+    return frame
+
+
+def test_a_line_without_a_name_does_not_arm_a_map_picked_by_hand(tmp_path, monkeypatch):
+    """1.57.192: for up to NO_BANNER_S a line with nothing readable above it (the Rift's paths) counted as the map
+    banner – a map picked by hand in the menu was armed at once and the next lobby look hid it again. Only a
+    sighting that read a name is a banner now."""
+    pytest.importorskip("onnxruntime")
+    got, status = _loop_on([_frame(cv2.imread(RIFT))], tmp_path, monkeypatch)
+    infos = [e.data.get("text", "") for e in got if e.kind == "watch_info"]
+    assert not any("jetzt aktiv" in t for t in infos), infos
+    assert "wartet, bis du im Match bist" in status, status
+    assert "match_end" not in [e.kind for e in got]
+
+
+def test_a_real_banner_still_arms_a_map_picked_by_hand(tmp_path, monkeypatch):
+    pytest.importorskip("onnxruntime")
+    canvas, m = _strip(WRETCHED)
+    frame = np.zeros((m["frame"][1], m["frame"][0], 3), np.uint8)
+    y0, x0 = int(detector.ROI[1] * m["frame"][1]), int(detector.ROI[0] * m["frame"][0])
+    frame[y0:y0 + canvas.shape[0], x0:x0 + canvas.shape[1]] = canvas
+    got, status = _loop_on([frame], tmp_path, monkeypatch, seconds=2.0)
+    infos = [e.data.get("text", "") for e in got if e.kind == "watch_info"]
+    assert any("jetzt aktiv" in t for t in infos), (infos, status)

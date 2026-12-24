@@ -277,6 +277,16 @@ def append_lost(path: str, t: float, map_label: str, reason: str, **known) -> No
         _append_line(path, json.dumps(rec, ensure_ascii=False))
 
 
+def has_start(path: str, t: float, lost: bool = False) -> bool:
+    """1.57.192: a round (or lost-round line) with this start is in the file – a write tried again after an OSError
+    must not add it twice. OSError when the file cannot be read."""
+    if not os.path.exists(path):
+        return False
+    if lost:
+        return any(d["t"] == t for d in _lost_lines(path, strict=True))
+    return any(r.t == t for r in load(path, strict=True))
+
+
 _START = re.compile(r'^\{"t": (-?[0-9][0-9.eE+-]*)[,}]')   # a stored round line begins with its start (_dump)
 
 
