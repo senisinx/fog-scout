@@ -259,6 +259,26 @@ T = {
         'Round su {map} non contato: la sua fine non è stata rilevata.',
     'Runde gespeichert, die vorher nicht geschrieben werden konnte.':
         'Salvato un round che prima non era stato possibile scrivere.',
+    'Zu lang für {mb} MB: höchstens {limit} s passen, dieser Clip hat {seconds} s – kürzer schneiden oder ein grösseres Ziel wählen.':
+        'Troppo lungo per {mb} MB: ci stanno al massimo {limit} s, questa clip dura {seconds} s – accorciala o scegli un obiettivo più grande.',
+    'Die Datei wurde trotz zweitem Versuch grösser als {mb} MB und wurde nicht gespeichert – kürzer schneiden oder ein grösseres Ziel wählen.':
+        'Anche al secondo tentativo il file è risultato più grande di {mb} MB e non è stato salvato – accorcia la clip o scegli un obiettivo più grande.',
+    '⚠ zu lang für {mb} MB (höchstens {limit} s)':
+        '⚠ troppo lungo per {mb} MB (al massimo {limit} s)',
+    'Alle Einstellungen durch die aus der Datei ersetzen – auch deine Notizen je Map und Killer, Favoriten und Schnitt-Vorlagen? Eine Kopie der jetzigen Einstellungen kommt vorher nach {folder}. Das Programm startet danach neu.':
+        'Sostituire tutte le impostazioni con quelle del file – anche le tue note per mappa e killer, i preferiti e i modelli di montaggio? Prima una copia delle impostazioni attuali va in {folder}. Il programma si riavvia dopo.',
+    'Die Einstellungen konnten nicht gesichert werden – nichts importiert ({error}).':
+        'Non è stato possibile salvare una copia delle impostazioni – nulla importato ({error}).',
+    'Einstellungen vor dem Import gesichert: {name}':
+        'Impostazioni salvate prima dell\'importazione: {name}',
+    'settings.json ist von einem anderen Programm gesperrt – diese Sitzung läuft mit Standardwerten und speichert nichts, die Datei bleibt unverändert. Nach dem Ende der Sperre Fog Scout neu starten.':
+        'settings.json è bloccato da un altro programma – questa sessione usa i valori predefiniti e non salva nulla, il file resta invariato. Riavvia Fog Scout quando il blocco è finito.',
+    'Einstellungen gesperrt':
+        'Impostazioni bloccate',
+    'Ein Projektstand von {when} wurde beim Speichern unterbrochen und nicht geöffnet. Der Stand davor liegt in den Sicherungen.':
+        'Il salvataggio di uno stato del progetto del {when} è stato interrotto e non è stato aperto. Lo stato precedente è nei backup.',
+    'Inzwischen liegt dort eine Projektdatei – nichts wiederhergestellt.':
+        'Nel frattempo lì c\'è un file di progetto – nulla ripristinato.',
     'Einstellungen exportieren …':
         'Esporta impostazioni …',
     'Einstellungen importieren …':
@@ -273,8 +293,6 @@ T = {
         'Impostazioni salvate: {path}',
     'Das ist keine Einstellungsdatei von Fog Scout ({error}).':
         'Questo non è un file di impostazioni di Fog Scout ({error}).',
-    'Alle Einstellungen durch die aus der Datei ersetzen? Das Programm startet danach neu.':
-        'Sostituire tutte le impostazioni con quelle del file? Il programma si riavvierà subito dopo.',
     'Einstellungen importiert aus {path}.':
         'Impostazioni importate da {path}.',
     'Bitte das Programm jetzt neu starten.':

@@ -58,6 +58,7 @@ TARGETS_MB = (10, 25, 50, 500)  # 1.6.1: Discord's upload limits (free 10 MB, Ni
 DEFAULT_TARGET_MB = 10
 AUDIO_KBPS = 96                 # sound of a size-fitted clip
 SIZE_MARGIN = 0.90              # aim this far below the limit (container overhead, rate control)
+MIN_VIDEO_KBPS = 150            # discord_plan never goes below this picture rate
 MUXERS = {".mp4": "mp4", ".mkv": "matroska", ".mov": "mov", ".webm": "webm", ".flv": "flv", ".gif": "gif"}
 PUBLISH_TRIES = 5               # renaming the finished clip: a virus scanner may hold a new file for a moment (Windows)
 NO_COPY_EXTS = (".gif",)        # pictures that cannot be stream-copied into an mp4 clip (the editor's own GIFs)
@@ -856,7 +857,7 @@ def _publish(tmp: str, out: str) -> tuple[bool, str]:
 def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpeg: str | None = None,
         run=None, target_mb: float = DEFAULT_TARGET_MB, info: Info | None = None,
         retry: bool = True, censor=None, censor_style: str = "pixel", mix=None,
-        encoding: Encoding | None = None) -> tuple[bool, str]:
+        encoding: Encoding | None = None, limit_mb: float | None = None) -> tuple[bool, str]:
     """Write the stretch ``start``..``end`` of ``path`` to ``out``. "copy" = stream copy (seconds of work; the
     cut lands on the key frame before ``start``, so the clip may begin up to a few seconds early), "exact" =
     frame exact, picture re-encoded (x264 veryfast, CRF 18; a 30-s clip takes some seconds), sound as AAC;
@@ -877,6 +878,9 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
     start, end = max(0.0, float(start)), float(end)
     if end <= start:
         return False, "Ende vor Anfang"
+    limit_mb = target_mb if limit_mb is None else limit_mb         # 1.57.193: the user's limit, also on the retry
+    if mode == "discord" and discord_too_long(end - start, limit_mb):
+        return False, discord_too_long(end - start, limit_mb)
     # CR-012 (code review): only the boxes that hide something in this stretch – one that ended before it made a
     # copy cut re-encode and flashed for a frame at its start (enable between 0 and 0)
     boxes = list(censor or ())
@@ -942,11 +946,13 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
     if not ok:
         _remove(tmp)
         return False, err[-300:].decode("utf-8", "replace").strip()
-    if mode == "discord" and retry and os.path.getsize(tmp) > target_mb * 1024 * 1024:
+    if mode == "discord" and os.path.getsize(tmp) > limit_mb * 1024 * 1024:
+        if not retry:                                  # 1.57.193: the second try was published unchecked
+            return False, _over_size(tmp, limit_mb)
         # the rate control overshot (very busy pictures): once more with less, never a file over the limit
         _remove(tmp)
         return cut(path, start, end, out, mode, ffmpeg, run, target_mb * 0.8, info, retry=False, censor=censor,
-                   censor_style=censor_style, mix=mix, encoding=encoding)
+                   censor_style=censor_style, mix=mix, encoding=encoding, limit_mb=limit_mb)
     return _publish(tmp, out)
 
 
@@ -1037,13 +1043,35 @@ def censor_graph(boxes, style: str, width: int, height: int, tail: str = "", src
     return ";".join(parts)
 
 
+def discord_max_seconds(target_mb: float) -> float:
+    """1.57.193: the longest clip that can stay under ``target_mb`` at all – at the lowest picture rate plus the sound
+    (10 MB: ~300 s, 25 MB: ~750 s). Longer, discord_plan's floor makes a file over the limit."""
+    return target_mb * 8 * 1024 * SIZE_MARGIN / (MIN_VIDEO_KBPS + AUDIO_KBPS)
+
+
+def discord_too_long(seconds: float, target_mb: float) -> str:
+    """"" when a clip of ``seconds`` can fit ``target_mb``, else the reason (shown before ffmpeg starts)."""
+    limit = discord_max_seconds(target_mb)
+    if seconds <= limit:
+        return ""
+    return _("Zu lang für {mb} MB: höchstens {limit} s passen, dieser Clip hat {seconds} s – kürzer schneiden oder "
+             "ein grösseres Ziel wählen.", mb=f"{target_mb:g}", limit=f"{int(limit)}", seconds=f"{seconds:.0f}")
+
+
+def _over_size(tmp: str, limit_mb: float) -> str:
+    """After the second try: the file is still over the limit – removed, and the reason."""
+    _remove(tmp)
+    return _("Die Datei wurde trotz zweitem Versuch grösser als {mb} MB und wurde nicht gespeichert – kürzer "
+             "schneiden oder ein grösseres Ziel wählen.", mb=f"{limit_mb:g}")
+
+
 def discord_plan(seconds: float, target_mb: float, info: Info | None = None) -> tuple[int, int, float]:
     """1.6.1: (video kbit/s, picture height, frame rate) so a clip of ``seconds`` stays under ``target_mb`` MB.
     Less room → smaller picture and 30 fps instead of a blurred 1440p (rules of thumb for x264: 1080p60 needs
     ~6000 kbit/s, 1080p30 ~4000, 720p30 ~2000, 480p30 ~900)."""
     seconds = max(1.0, float(seconds))
     total = target_mb * 8 * 1024 * SIZE_MARGIN / seconds          # kbit/s for picture + sound
-    video = max(150, int(total - AUDIO_KBPS))
+    video = max(MIN_VIDEO_KBPS, int(total - AUDIO_KBPS))
     src_h = info.height if info and info.height else 1080
     src_fps = info.fps if info and info.fps else 30.0
     if video >= 6000:
@@ -1852,7 +1880,7 @@ def _drop_dir(path: str):
 def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | None = None, run=None,
            target_mb: float = DEFAULT_TARGET_MB, info: Info | None = None, censor=None, censor_style: str = "pixel",
            mix=None, gif_h: int = DEFAULT_GIF_H, retry: bool = True,
-           encoding: Encoding | None = None) -> tuple[bool, str]:
+           encoding: Encoding | None = None, limit_mb: float | None = None) -> tuple[bool, str]:
     """1.12: write ``edit`` of ``path`` to ``out`` (mp4, or gif in mode "gif"). A simple edit (one part, nothing
     else) goes through cut() – stream copy stays possible; anything else re-encodes (mode "copy" becomes "exact").
     The recording is read as part_inputs says (input seeking: overlapping parts from inputs of their own, the gaps
@@ -1892,7 +1920,7 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
     if edit.simple() and mode not in ("gif", "shorts"):
         extra = {"censor": censor, "censor_style": censor_style} if censor else {}
         return cut(path, parts[0].start, parts[0].end, out, mode, ffmpeg, run=run, target_mb=target_mb, info=info,
-                   retry=retry, mix=mix, encoding=encoding, **extra)
+                   retry=retry, mix=mix, encoding=encoding, limit_mb=limit_mb, **extra)
     if not info.ok:
         return False, "Video nicht lesbar"
     if mode == "gif" and edit.seconds() > GIF_MAX_S + 0.05:
@@ -1904,6 +1932,9 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
         if edit.seconds() > shorts.MAX_S + 0.05:
             return False, _("Ein Short ist höchstens {limit} min lang, dieser Schnitt {seconds} s – kürzer schneiden.",
                             limit=f"{shorts.MAX_S / 60:g}", seconds=f"{edit.seconds():.0f}")
+    limit_mb = target_mb if limit_mb is None else limit_mb
+    if mode == "discord" and discord_too_long(edit.seconds(), limit_mb):      # 1.57.193: before ffmpeg starts
+        return False, discord_too_long(edit.seconds(), limit_mb)
     if mode == "copy":
         mode = "exact"
     if run is None:
@@ -1987,8 +2018,10 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
     if not ok:
         _remove(tmp)
         return False, err[-300:].decode("utf-8", "replace").strip()
-    if mode == "discord" and retry and os.path.getsize(tmp) > target_mb * 1024 * 1024:
+    if mode == "discord" and os.path.getsize(tmp) > limit_mb * 1024 * 1024:
+        if not retry:
+            return False, _over_size(tmp, limit_mb)
         _remove(tmp)
         return export(path, edit, out, mode, ffmpeg, run, target_mb * 0.8, info, censor, censor_style, mix, gif_h,
-                      retry=False, encoding=encoding)
+                      retry=False, encoding=encoding, limit_mb=limit_mb)
     return _publish(tmp, out)

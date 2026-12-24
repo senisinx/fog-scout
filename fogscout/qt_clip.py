@@ -2244,9 +2244,13 @@ class ClipBase(QWidget):
             if secs > shorts.MAX_S + 0.05:
                 parts.append(_("⚠ länger als {n} min – so nicht exportierbar", n=f"{shorts.MAX_S / 60:g}"))
         elif mode == "discord":
-            kbps, h, fps = clipedit.discord_plan(secs, self._target_mb, self.info)
-            parts.append(_("wird {h}p {fps} fps, ≈ {kbps} kbit/s, unter {mb} MB",
-                           h=h, fps=f"{fps:g}", kbps=kbps, mb=self._target_mb))
+            if secs > clipedit.discord_max_seconds(self._target_mb):      # 1.57.193: was "unter N MB" anyway
+                parts.append(_("⚠ zu lang für {mb} MB (höchstens {limit} s)", mb=self._target_mb,
+                               limit=f"{int(clipedit.discord_max_seconds(self._target_mb))}"))
+            else:
+                kbps, h, fps = clipedit.discord_plan(secs, self._target_mb, self.info)
+                parts.append(_("wird {h}p {fps} fps, ≈ {kbps} kbit/s, unter {mb} MB",
+                               h=h, fps=f"{fps:g}", kbps=kbps, mb=self._target_mb))
         elif self.info.ok and getattr(self.info, "duration", 0) and mode != "gif":
             try:
                 size = os.path.getsize(self.path) * secs / self.info.duration

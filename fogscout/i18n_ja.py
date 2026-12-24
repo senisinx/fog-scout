@@ -259,6 +259,26 @@ T = {
         '{map} のラウンドは数えられませんでした：終了が検出されませんでした。',
     'Runde gespeichert, die vorher nicht geschrieben werden konnte.':
         '以前書き込めなかったラウンドを保存しました。',
+    'Zu lang für {mb} MB: höchstens {limit} s passen, dieser Clip hat {seconds} s – kürzer schneiden oder ein grösseres Ziel wählen.':
+        '{mb} MB には長すぎます：収まるのは最大 {limit} 秒で、このクリップは {seconds} 秒です。短くカットするか、より大きな目標サイズを選んでください。',
+    'Die Datei wurde trotz zweitem Versuch grösser als {mb} MB und wurde nicht gespeichert – kürzer schneiden oder ein grösseres Ziel wählen.':
+        '2 回目の試行でもファイルが {mb} MB を超えたため保存しませんでした。短くカットするか、より大きな目標サイズを選んでください。',
+    '⚠ zu lang für {mb} MB (höchstens {limit} s)':
+        '⚠ {mb} MB には長すぎます（最大 {limit} 秒）',
+    'Alle Einstellungen durch die aus der Datei ersetzen – auch deine Notizen je Map und Killer, Favoriten und Schnitt-Vorlagen? Eine Kopie der jetzigen Einstellungen kommt vorher nach {folder}. Das Programm startet danach neu.':
+        'すべての設定をファイルの設定に置き換えますか？マップ・キラーごとのメモ、お気に入り、編集テンプレートも置き換わります。先に現在の設定のコピーを {folder} に保存します。その後プログラムは再起動します。',
+    'Die Einstellungen konnten nicht gesichert werden – nichts importiert ({error}).':
+        '設定をバックアップできませんでした。何もインポートしていません（{error}）。',
+    'Einstellungen vor dem Import gesichert: {name}':
+        'インポート前に設定をバックアップしました：{name}',
+    'settings.json ist von einem anderen Programm gesperrt – diese Sitzung läuft mit Standardwerten und speichert nichts, die Datei bleibt unverändert. Nach dem Ende der Sperre Fog Scout neu starten.':
+        'settings.json が別のプログラムにロックされています。このセッションは既定値で動作し何も保存しません。ファイルは変更されません。ロックが解除されたら Fog Scout を再起動してください。',
+    'Einstellungen gesperrt':
+        '設定がロックされています',
+    'Ein Projektstand von {when} wurde beim Speichern unterbrochen und nicht geöffnet. Der Stand davor liegt in den Sicherungen.':
+        '{when} のプロジェクトの状態は保存中に中断されたため開いていません。その前の状態はバックアップにあります。',
+    'Inzwischen liegt dort eine Projektdatei – nichts wiederhergestellt.':
+        'その間にプロジェクトファイルができています。何も復元していません。',
     'Einstellungen exportieren …':
         '設定をエクスポート…',
     'Einstellungen importieren …':
@@ -273,8 +293,6 @@ T = {
         '設定を保存しました：{path}',
     'Das ist keine Einstellungsdatei von Fog Scout ({error}).':
         'これは Fog Scout の設定ファイルではありません（{error}）。',
-    'Alle Einstellungen durch die aus der Datei ersetzen? Das Programm startet danach neu.':
-        'すべての設定をファイルの設定で置き換えますか？その後プログラムが再起動します。',
     'Einstellungen importiert aus {path}.':
         '{path} から設定をインポートしました。',
     'Bitte das Programm jetzt neu starten.':
