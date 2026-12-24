@@ -68,11 +68,6 @@ GUIDE_STEPS = {
         ("values", N_("Port und Passwort aus OBS hier eintragen (der Port ist meist 4455)."),
          ("st.more.rec_port.label", "st.more.rec_port", "st.more.rec_pw.label", "st.more.rec_pw")),
         ("test", N_("OBS laufen lassen und die Verbindung testen."), ("st.more.rec_test",))),
-    "discord": (
-        ("portal", N_("Im Developer-Portal „New Application“ anlegen. Der Name steht später in deinem Status, "
-                      "z. B. „Dead by Daylight“."), ("st.more.dc_portal",)),
-        ("id", N_("Die „Application ID“ der neuen Anwendung kopieren und hier einfügen."), ("st.more.dc_id",)),
-        ("test", N_("Einschalten und testen – Discord muss dafür laufen."), ("st.more.dc_on", "st.more.dc_test"))),
     "spotify": (
         ("app", N_("Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei "
                    "„Redirect URIs“ genau die Adresse unten eintragen."), ("st.more.sp_dash",)),
@@ -282,7 +277,6 @@ class SettingsTab:
             self.link_vars[key] = ui.StringVar(value="")
         # one line each, registered by its literal key (tests read the keys from the source)
         self.link_labels["obs"] = self._reg("st.link.obs", ui.Label(ls, textvariable=self.link_vars["obs"]))
-        self.link_labels["discord"] = self._reg("st.link.discord", ui.Label(ls, textvariable=self.link_vars["discord"]))
         self.link_labels["spotify"] = self._reg("st.link.spotify", ui.Label(ls, textvariable=self.link_vars["spotify"]))
         self.link_labels["youtube"] = self._reg("st.link.youtube", ui.Label(ls, textvariable=self.link_vars["youtube"]))
         self.link_labels["claude"] = self._reg("st.link.claude", ui.Label(ls, textvariable=self.link_vars["claude"]))
@@ -292,7 +286,6 @@ class SettingsTab:
         # (its box further down is one click from there: "Alle Einstellungen zeigen")
         go = lambda key: lambda: self._guide_open(key)                    # noqa: E731
         self._reg("st.link.obs.go", ui.Button(ls, text=_("Einrichten"), command=go("obs"))).pack()
-        self._reg("st.link.discord.go", ui.Button(ls, text=_("Einrichten"), command=go("discord"))).pack()
         self._reg("st.link.spotify.go", ui.Button(ls, text=_("Einrichten"), command=go("spotify"))).pack()
         self._reg("st.link.youtube.go", ui.Button(ls, text=_("Einrichten"), command=go("youtube"))).pack()
         self._reg("st.link.claude.go", ui.Button(ls, text=_("Einrichten"), command=go("claude"))).pack()
@@ -576,8 +569,6 @@ class SettingsTab:
             "Empfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme."),
             style="Dim.TLabel", wraplength=420)).pack(anchor="w", pady=(4, 0))
         self._rec_setting(save=False)
-        self._discord_card(more)                      # 1.7: Rich Presence
-        self._discord_init()
         self._spotify_card(more)                      # 1.8: "Als nächstes" from Spotify
         self._spotify_init()
         self._youtube_card(more)                      # 1.10: upload
@@ -938,10 +929,6 @@ class SettingsTab:
                     # 1.57.173: only a test that went well with this port and password – any good news in the status
                     # line counted, also one from before the password was changed
                     "test": getattr(self, "_obs_tested", None) == self._obs_login()}.get(step)
-        if key == "discord":
-            return {"id": self.dc_id_var.get().strip().isdigit(),
-                    "test": bool(st.get("discord_on", False)) and bool(getattr(self.presence, "connected", False))
-                    }.get(step)
         if key in ("spotify", "youtube"):
             link = getattr(self, key)
             if step == "login":
@@ -994,7 +981,7 @@ class SettingsTab:
                 label = ui.level(ui.Label(row, textvariable=var))
                 label.pack(side="right")
             rows.append((step, var, label, action))
-        status = {"obs": "rec_status_var", "discord": "dc_status_var", "spotify": "sp_status_var",
+        status = {"obs": "rec_status_var", "spotify": "sp_status_var",
                   "youtube": "yt_status_var", "claude": "cl_status_var"}[key]
         ui.Label(body, textvariable=getattr(self, status), style="Dim.TLabel", wraplength=GUIDE_WRAP).pack(
             anchor="w", pady=(10, 0))
@@ -1152,7 +1139,7 @@ class SettingsTab:
     def quick_switch(self, key, on):
         """A tick box of the overview (overview.switches): the same setting as its box on the settings, overlay or
         server page – that box's variable is set and its handler runs, so both stay in step and every side effect
-        (recorder/presence/Spotify/YouTube configured, the overlay re-placed, the netwatch helper started or
+        (recorder/Spotify/YouTube configured, the overlay re-placed, the netwatch helper started or
         stopped) is the one the user knows. Nothing happens when the setting already has that value."""
         on = bool(on)
         sw = next((s for s in self._overview_switches() if s.key == key), None)
@@ -1190,9 +1177,6 @@ class SettingsTab:
         elif key == "duel":
             self.duel_on_var.set(on)
             self._duel_on_changed()
-        elif key == "discord":
-            self.dc_on_var.set(on)
-            self._discord_setting()
         elif key == "spotify":
             self.sp_on_var.set(on)
             self._spotify_setting()

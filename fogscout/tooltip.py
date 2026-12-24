@@ -337,14 +337,6 @@ TIPS = {
                           "Runde. Der Reiter Statistik → Farming zeigt sie immer.",
     "Runden ohne Crossplay als Farming zählen": "Zeigt die Lobby die Weltkugel mit rotem Kreuz (Crossplay aus), "
                                                  "zählt die nächste Runde als Farming-Runde.",
-    "Spielstatus in Discord anzeigen (Rich Presence)": "Dein Discord-Status zeigt Map, Rolle, Killer und die Rundenzeit "
-                                                       "(in der Lobby: Suche/Lobby). Braucht eine Application-ID aus dem "
-                                                       "Discord-Developer-Portal; das Programm spricht nur mit dem Discord-"
-                                                       "Client auf diesem PC.",
-    "Discord testen": "Verbindet sich einmal mit dem laufenden Discord und zeigt, ob die Application-ID angenommen wird.",
-    "Developer-Portal öffnen": "Öffnet discord.com/developers im Browser: „New Application“ anlegen (Name z. B. „Dead by "
-                               "Daylight“), die Application-ID kopieren und links eintragen.",
-    "Killer in Discord anzeigen": "Als Killer steht dein Killer im Status („Killer · The Nurse“); aus = nur „Killer“.",
     # 1.8: "Als nächstes" from Spotify
     "„Als nächstes“ aus Spotify in der Musikkarte zeigen": "Die nächsten Titel deiner Spotify-Warteschlange unter oder "
                                                            "neben dem laufenden Lied. Braucht eine eigene App im Spotify-"
@@ -731,9 +723,6 @@ TIPS = {
     "Musik im Spiel":
         "Die Musikkarte „Läuft gerade“ im Spiel (Titel, Interpret, Cover aus der Windows-Mediensteuerung). Position "
         "und Aussehen unter Overlay → Musik.",
-    "Discord-Status":
-        "Rich Presence: Map, Rolle und Rundenzeit in deinem Discord-Status. Application-ID und Einzelheiten unter "
-        "Einstellungen → Verbindungen → Discord.",
     "Spotify „Als nächstes“":
         "Die Liste „Als nächstes“ aus Spotify in der Musikkarte. Client-ID und Anmeldung unter Einstellungen → "
         "Verbindungen → Spotify.",

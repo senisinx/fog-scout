@@ -11,7 +11,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from fogscout import (corpus, detector, discordrpc, fsops, gencalc, history, hookstate, hotkeys, i18n, inputs, lobby,  # noqa: E402
+from fogscout import (corpus, detector, fsops, gencalc, history, hookstate, hotkeys, i18n, inputs, lobby,  # noqa: E402
                       medialib, obsrec, official, overview, relupdate, roundexport, shorts, spotify, statsclaude,
                       takeover, ticktime, timers)
 
@@ -252,18 +252,6 @@ def test_spotifys_pause_survives_a_change_of_the_settings():
     s2.on, s2.client_id, s2._retry_at = True, "a" * 32, 9e9
     _run_commands(s2, ("config", (True, "b" * 32, "")))
     assert s2._retry_at == 0.0
-
-
-def test_another_discord_id_ends_the_old_connection():
-    p = discordrpc.Presence(lambda *_a: None)
-    p.on, p.client_id, p._ipc = True, "1", object()
-    gone = []
-    p._disconnect = lambda clear=False: gone.append(p.client_id)
-    _run_commands(p, ("config", (True, "1", True, True)))
-    assert gone == ["1"]                                                       # only the end of the thread
-    gone.clear()
-    _run_commands(p, ("config", (True, "2", True, True)))
-    assert gone == ["1", "2"]
 
 
 # ---------------------------------------------------------------- recordings, statistics

@@ -60,7 +60,7 @@ def test_the_maps_page_finds_a_map_by_its_name_in_another_script(lang):
     assert coal in cat.search(cat.maps["coal-tower"].names["ja"])
 
 
-def test_killer_names_follow_the_language_of_the_interface_and_discord_stays_english(lang):
+def test_killer_names_follow_the_language_of_the_interface_and_youtube_stays_english(lang):
     """1.50 (user: "mach die Killernamen auch"): every listed killer has its name in every language of the interface
     (from DBD's own Steam achievements) – except the three Steam has no "Adept" achievement for, which stay English.
     1.57.102: The Judgment translated by now, The Terrifier new."""

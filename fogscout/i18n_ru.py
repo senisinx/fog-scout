@@ -1483,8 +1483,6 @@ T = {
         '«Сегодня» в игре',
     'Musik im Spiel':
         'Музыка в игре',
-    'Discord-Status':
-        'Статус Discord',
     'Spotify „Als nächstes“':
         'Spotify «Далее»',
     'YouTube-Upload':
@@ -1507,8 +1505,6 @@ T = {
         'Карточка «Сегодня» в игре: раунды, время игры, ср. убийства/побеги, часы. Позиция — в «Оверлей → Сегодня».',
     'Die Musikkarte „Läuft gerade“ im Spiel (Titel, Interpret, Cover aus der Windows-Mediensteuerung). Position und Aussehen unter Overlay → Musik.':
         'Музыкальная карточка «Сейчас играет» в игре (название, исполнитель, обложка из медиаэлементов Windows). Позиция и вид — в «Оверлей → Музыка».',
-    'Rich Presence: Map, Rolle und Rundenzeit in deinem Discord-Status. Application-ID und Einzelheiten unter Einstellungen → Verbindungen → Discord.':
-        'Rich Presence: карта, роль и время раунда в вашем статусе Discord. Application ID и подробности — в «Настройки → Подключения → Discord».',
     'Die Liste „Als nächstes“ aus Spotify in der Musikkarte. Client-ID und Anmeldung unter Einstellungen → Verbindungen → Spotify.':
         'Список «Далее» из Spotify на музыкальной карточке. Client ID и вход — в «Настройки → Подключения → Spotify».',
     'Neue Clips (F8, Editor) gehen von selbst auf YouTube. Aus: nichts Neues wird eingereiht – was schon in der Warteschlange steht, lädt fertig; Runden lädst du weiter per Rechtsklick hoch. Einstellungen → Verbindungen → YouTube.':
@@ -3630,56 +3626,12 @@ T = {
         'Самая долгая сессия',
     'Längste Runde':
         'Самый долгий раунд',
-    'Spielstatus in Discord anzeigen (Rich Presence)':
-        'Показывать статус игры в Discord (Rich Presence)',
-    'Application-ID':
-        'ID приложения',
-    'Discord testen':
-        'Проверить Discord',
-    'Developer-Portal öffnen':
-        'Открыть портал разработчика',
-    'Killer in Discord anzeigen':
-        'Показывать убийцу в Discord',
     'Auch Lobby, Suche und Menü anzeigen':
         'Показывать также лобби, поиск и меню',
-    'Zeigt im Discord-Status Map, Rolle, Killer und Rundenzeit.\n1. Im Developer-Portal „New Application“ anlegen – ihr Name steht im Status, z. B. „Dead by Daylight“.\n2. Die Application-ID hier eintragen.':
-        'Показывает в статусе Discord карту, роль, убийцу и время раунда.\n1. Создайте «New Application» на портале разработчиков — её название видно в статусе, например «Dead by Daylight».\n2. Введите сюда Application ID.',
-    'Verbinde mit Discord …':
-        'Подключение к Discord…',
-    'Discord nicht gefunden – läuft es?':
-        'Discord не найден — он запущен?',
-    'Killer · {killer}':
-        'Убийца · {killer}',
-    'Im Match':
-        'В матче',
-    'Sucht ein Match':
-        'Поиск матча',
     'In der Lobby':
         'В лобби',
-    'Bereit machen':
-        'Подготовка',
-    'Im Menü':
-        'В меню',
-    'Discord: aus':
-        'Discord: выкл.',
-    'Discord: Fehler – {error}':
-        'Discord: ошибка — {error}',
-    'Application-ID fehlt – im Developer-Portal anlegen und hier eintragen.':
-        'Нет Application ID — создайте его на портале разработчика и введите здесь.',
-    'Ungültige Application-ID ({error})':
-        'Неверный Application ID ({error})',
-    'Discord: verbunden':
-        'Discord: подключено',
-    'Als Killer steht dein Killer im Status („Killer · The Nurse“); aus = nur „Killer“.':
-        'За убийцу в статусе ваш убийца («Убийца · The Nurse»); выкл. = просто «Убийца».',
     'Aus = der Status erscheint nur während einer Runde; sonst auch „Sucht ein Match“, „In der Lobby“ und „Im Menü“, solange DBD läuft.':
         'Выкл. = статус появляется только во время раунда; иначе пока работает DBD — также «Поиск матча», «В лобби» и «В меню».',
-    'Dein Discord-Status zeigt Map, Rolle, Killer und die Rundenzeit (in der Lobby: Suche/Lobby). Braucht eine Application-ID aus dem Discord-Developer-Portal; das Programm spricht nur mit dem Discord-Client auf diesem PC.':
-        'Ваш статус Discord показывает карту, роль, убийцу и время раунда (в лобби: поиск/лобби). Нужен Application ID с портала разработчика Discord; программа общается только с клиентом Discord на этом ПК.',
-    'Verbindet sich einmal mit dem laufenden Discord und zeigt, ob die Application-ID angenommen wird.':
-        'Один раз подключается к запущенному Discord и показывает, принят ли Application ID.',
-    'Öffnet discord.com/developers im Browser: „New Application“ anlegen (Name z. B. „Dead by Daylight“), die Application-ID kopieren und links eintragen.':
-        'Открывает discord.com/developers в браузере: создайте «New Application» (название, например, «Dead by Daylight»), скопируйте его Application ID и введите слева.',
     'Ø pro Runde':
         'ср. за раунд',
     'BP/h im Match':
@@ -5324,8 +5276,6 @@ T = {
         'Нет HWiNFO',
     'Mediensteuerung nicht verfügbar':
         'Управление медиа недоступно',
-    'Discord nicht erreichbar':
-        'Discord недоступен',
     'Anmeldung nötig':
         'Нужен вход',
     'keine Client-ID':
@@ -6997,12 +6947,6 @@ T = {
         'Введите здесь порт и пароль из OBS (порт обычно 4455).',
     'OBS laufen lassen und die Verbindung testen.':
         'Оставьте OBS запущенным и проверьте подключение.',
-    'Im Developer-Portal „New Application“ anlegen. Der Name steht später in deinem Status, z. B. „Dead by Daylight“.':
-        'В портале разработчика создайте «New Application». Её имя позже будет в вашем статусе, например «Dead by Daylight».',
-    'Die „Application ID“ der neuen Anwendung kopieren und hier einfügen.':
-        'Скопируйте «Application ID» нового приложения и вставьте сюда.',
-    'Einschalten und testen – Discord muss dafür laufen.':
-        'Включите и проверьте — Discord должен быть запущен.',
     'Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei „Redirect URIs“ genau die Adresse unten eintragen.':
         'В панели разработчика выберите «Create app»: имя любое, API — «Web API», а в «Redirect URIs» — точно адрес ниже.',
     'Die „Client ID“ der App kopieren und hier einfügen.':

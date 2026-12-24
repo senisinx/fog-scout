@@ -286,10 +286,6 @@ DEFAULTS = {
     "clip_mix_vol": {"dbd": 100, "discord": 100, "mic": 100},       # and its level in percent (MIX_MAX 150)
     "editor_layout": {},                # 1.16: the editor window's panels (splitter sizes, library/inspector shown)
     "editor_autosave": True,            # 1.18.1: the big editor saves its project by itself (off: only Strg+S)
-    "discord_on": False,                # 1.7: Rich Presence over the local Discord client (user's pick)
-    "discord_client_id": "",            # the Application-ID the user registered in Discord's developer portal
-    "discord_killer": True,             # name the killer in the status
-    "discord_lobby": True,              # also show lobby / search / menu (else only the match)
     "spotify_on": False,                # 1.8: "Als nächstes" from the Spotify Web API on the music card (user's pick)
     "spotify_client_id": "",            # the Client-ID of the app the user registered in Spotify's dashboard
     "spotify_token": "",                # the refresh token, DPAPI-protected (spotify.protect), PC-specific
@@ -594,6 +590,8 @@ def _load(raw, fixed: list | None = None) -> dict:
         data["color_theme"], data["oled_black"] = "gold", True
     for key in ("keep_out_on", "keep_out"):         # 1.57.10 (user: "Drin soll nur Fog Scout sein"): Discord's areas gone
         (data.get("overlay") or {}).pop(key, None)
+    for key in ("discord_on", "discord_client_id", "discord_killer", "discord_lobby"):   # 1.57.186: no Discord status
+        data.pop(key, None)
     ov = data.get("overlay")
     raw_ov = raw.get("overlay") if isinstance(raw.get("overlay"), dict) else {}
     if isinstance(ov, dict) and "loadouts_offering" not in raw_ov and raw_ov.get("loadouts_items") is False:

@@ -1483,8 +1483,6 @@ T = {
         'ゲーム内の「今日」',
     'Musik im Spiel':
         'ゲーム内の音楽',
-    'Discord-Status':
-        'Discord のステータス',
     'Spotify „Als nächstes“':
         'Spotify「次の曲」',
     'YouTube-Upload':
@@ -1507,8 +1505,6 @@ T = {
         'ゲーム内の「今日」カード：ラウンド数、プレイ時間、平均キル数/脱出数、時計。位置は「オーバーレイ」→「今日」で。',
     'Die Musikkarte „Läuft gerade“ im Spiel (Titel, Interpret, Cover aus der Windows-Mediensteuerung). Position und Aussehen unter Overlay → Musik.':
         'ゲーム内の「再生中」音楽カード（Windows のメディアコントロールから取得したタイトル、アーティスト、カバー）。位置と外観は「オーバーレイ」→「音楽」で。',
-    'Rich Presence: Map, Rolle und Rundenzeit in deinem Discord-Status. Application-ID und Einzelheiten unter Einstellungen → Verbindungen → Discord.':
-        'Rich Presence：マップ、役割、ラウンド時間を Discord のステータスに表示します。アプリケーション ID と詳細は「設定」→「接続」→「Discord」で。',
     'Die Liste „Als nächstes“ aus Spotify in der Musikkarte. Client-ID und Anmeldung unter Einstellungen → Verbindungen → Spotify.':
         'Spotify の「次の曲」リストを音楽カードに表示します。クライアント ID とログインは「設定」→「接続」→「Spotify」で。',
     'Neue Clips (F8, Editor) gehen von selbst auf YouTube. Aus: nichts Neues wird eingereiht – was schon in der Warteschlange steht, lädt fertig; Runden lädst du weiter per Rechtsklick hoch. Einstellungen → Verbindungen → YouTube.':
@@ -3630,56 +3626,12 @@ T = {
         '最長セッション',
     'Längste Runde':
         '最長ラウンド',
-    'Spielstatus in Discord anzeigen (Rich Presence)':
-        'Discord にゲームのステータスを表示する（Rich Presence）',
-    'Application-ID':
-        'アプリケーション ID',
-    'Discord testen':
-        'Discord をテスト',
-    'Developer-Portal öffnen':
-        '開発者ポータルを開く',
-    'Killer in Discord anzeigen':
-        'Discord にキラーを表示する',
     'Auch Lobby, Suche und Menü anzeigen':
         'ロビー、検索、メニューも表示する',
-    'Zeigt im Discord-Status Map, Rolle, Killer und Rundenzeit.\n1. Im Developer-Portal „New Application“ anlegen – ihr Name steht im Status, z. B. „Dead by Daylight“.\n2. Die Application-ID hier eintragen.':
-        'Discord のステータスにマップ、役割、キラー、ラウンド時間を表示します。\n1. 開発者ポータルで「New Application」を作成します。その名前がステータスに表示されます（例:「Dead by Daylight」）。\n2. Application ID をここに入力します。',
-    'Verbinde mit Discord …':
-        'Discord に接続中…',
-    'Discord nicht gefunden – läuft es?':
-        'Discord が見つかりません – 起動していますか？',
-    'Killer · {killer}':
-        'キラー · {killer}',
-    'Im Match':
-        'マッチ中',
-    'Sucht ein Match':
-        'マッチを検索中',
     'In der Lobby':
         'ロビー',
-    'Bereit machen':
-        '準備中',
-    'Im Menü':
-        'メニュー',
-    'Discord: aus':
-        'Discord：オフ',
-    'Discord: Fehler – {error}':
-        'Discord：エラー – {error}',
-    'Application-ID fehlt – im Developer-Portal anlegen und hier eintragen.':
-        'アプリケーション ID がありません – 開発者ポータルで作成し、ここに入力してください。',
-    'Ungültige Application-ID ({error})':
-        '無効なアプリケーション ID（{error}）',
-    'Discord: verbunden':
-        'Discord：接続済み',
-    'Als Killer steht dein Killer im Status („Killer · The Nurse“); aus = nur „Killer“.':
-        'キラーの場合、ステータスにキラー名を表示します（「キラー · The Nurse」）。オフ = 「キラー」のみ。',
     'Aus = der Status erscheint nur während einer Runde; sonst auch „Sucht ein Match“, „In der Lobby“ und „Im Menü“, solange DBD läuft.':
         'オフ = ステータスはラウンド中のみ表示されます。オンなら DBD の起動中は「マッチを検索中」「ロビー」「メニュー」も表示されます。',
-    'Dein Discord-Status zeigt Map, Rolle, Killer und die Rundenzeit (in der Lobby: Suche/Lobby). Braucht eine Application-ID aus dem Discord-Developer-Portal; das Programm spricht nur mit dem Discord-Client auf diesem PC.':
-        'Discord のステータスにマップ、役割、キラー、ラウンド時間を表示します（ロビーでは検索/ロビー）。Discord の開発者ポータルのアプリケーション ID が必要です。プログラムはこの PC の Discord クライアントとのみ通信します。',
-    'Verbindet sich einmal mit dem laufenden Discord und zeigt, ob die Application-ID angenommen wird.':
-        '起動中の Discord に一度接続し、アプリケーション ID が受け付けられるかどうかを表示します。',
-    'Öffnet discord.com/developers im Browser: „New Application“ anlegen (Name z. B. „Dead by Daylight“), die Application-ID kopieren und links eintragen.':
-        'ブラウザーで discord.com/developers を開きます：「New Application」を作成し（名前は例えば「Dead by Daylight」）、そのアプリケーション ID をコピーして左に入力してください。',
     'Ø pro Runde':
         'ラウンドあたりの平均',
     'BP/h im Match':
@@ -5324,8 +5276,6 @@ T = {
         'HWiNFO がありません',
     'Mediensteuerung nicht verfügbar':
         'メディアコントロールを利用できません',
-    'Discord nicht erreichbar':
-        'Discord に接続できません',
     'Anmeldung nötig':
         'サインインが必要です',
     'keine Client-ID':
@@ -6997,12 +6947,6 @@ T = {
         'OBS のポートとパスワードをここに入力します（ポートは通常 4455）。',
     'OBS laufen lassen und die Verbindung testen.':
         'OBS を起動したまま接続をテストします。',
-    'Im Developer-Portal „New Application“ anlegen. Der Name steht später in deinem Status, z. B. „Dead by Daylight“.':
-        '開発者ポータルで「New Application」を作成します。名前は後でステータスに表示されます（例：「Dead by Daylight」）。',
-    'Die „Application ID“ der neuen Anwendung kopieren und hier einfügen.':
-        '新しいアプリケーションの「Application ID」をコピーしてここに貼り付けます。',
-    'Einschalten und testen – Discord muss dafür laufen.':
-        '有効にしてテストします。Discord が起動している必要があります。',
     'Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei „Redirect URIs“ genau die Adresse unten eintragen.':
         '開発者ダッシュボードで「Create app」を選びます。名前は自由、API は「Web API」、「Redirect URIs」には下のアドレスを正確に入力します。',
     'Die „Client ID“ der App kopieren und hier einfügen.':

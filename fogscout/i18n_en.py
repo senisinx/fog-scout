@@ -1039,7 +1039,6 @@ EN = {
     "Systemwerte im Spiel": "System values in game",
     "„Heute“ im Spiel": "“Today” in game",
     "Musik im Spiel": "Music in game",
-    "Discord-Status": "Discord status",
     "Spotify „Als nächstes“": "Spotify “Up next”",
     "YouTube-Upload": "YouTube upload",
     "{name} eingeschaltet.": "{name} switched on.",
@@ -1069,10 +1068,6 @@ EN = {
     "und Aussehen unter Overlay → Musik.":
         "The “Now playing” music card in game (title, artist, cover from the Windows media controls). Position "
         "and look under Overlay → Music.",
-    "Rich Presence: Map, Rolle und Rundenzeit in deinem Discord-Status. Application-ID und Einzelheiten unter "
-    "Einstellungen → Verbindungen → Discord.":
-        "Rich Presence: map, role and round time in your Discord status. Application ID and details under "
-        "Settings → Connections → Discord.",
     "Die Liste „Als nächstes“ aus Spotify in der Musikkarte. Client-ID und Anmeldung unter Einstellungen → "
     "Verbindungen → Spotify.":
         "The “Up next” list from Spotify on the music card. Client ID and login under Settings → Connections → "
@@ -2664,31 +2659,9 @@ EN = {
     'Meiste Runden an einem Tag': 'Most rounds in a day',
     'Längste Sitzung': 'Longest session',
     'Längste Runde': 'Longest round',
-    'Spielstatus in Discord anzeigen (Rich Presence)': 'Show the game status in Discord (Rich Presence)',
-    'Application-ID': 'Application ID',
-    'Discord testen': 'Test Discord',
-    'Developer-Portal öffnen': 'Open developer portal',
-    'Killer in Discord anzeigen': 'Show the killer in Discord',
     'Auch Lobby, Suche und Menü anzeigen': 'Also show lobby, search and menu',
-    'Zeigt im Discord-Status Map, Rolle, Killer und Rundenzeit.\n1. Im Developer-Portal „New Application“ anlegen – ihr Name steht im Status, z. B. „Dead by Daylight“.\n2. Die Application-ID hier eintragen.': 'Shows map, role, killer and round time in your Discord status.\n1. Create a "New Application" in the developer portal – its name is what the status shows, e.g. "Dead by Daylight".\n2. Enter its Application ID here.',
-    'Verbinde mit Discord …': 'Connecting to Discord …',
-    'Discord nicht gefunden – läuft es?': 'Discord not found – is it running?',
-    'Killer · {killer}': 'Killer · {killer}',
-    'Im Match': 'In a match',
-    'Sucht ein Match': 'Searching for a match',
     'In der Lobby': 'In the lobby',
-    'Bereit machen': 'Getting ready',
-    'Im Menü': 'In the menu',
-    'Discord: aus': 'Discord: off',
-    'Discord: Fehler – {error}': 'Discord: error – {error}',
-    'Application-ID fehlt – im Developer-Portal anlegen und hier eintragen.': 'Application ID missing – create one in the developer portal and enter it here.',
-    'Ungültige Application-ID ({error})': 'Invalid Application ID ({error})',
-    'Discord: verbunden': 'Discord: connected',
-    'Als Killer steht dein Killer im Status („Killer · The Nurse“); aus = nur „Killer“.': 'As killer your killer is in the status ("Killer · The Nurse"); off = just "Killer".',
     'Aus = der Status erscheint nur während einer Runde; sonst auch „Sucht ein Match“, „In der Lobby“ und „Im Menü“, solange DBD läuft.': 'Off = the status appears only during a round; else also "Searching for a match", "In the lobby" and "In the menu" while DBD runs.',
-    'Dein Discord-Status zeigt Map, Rolle, Killer und die Rundenzeit (in der Lobby: Suche/Lobby). Braucht eine Application-ID aus dem Discord-Developer-Portal; das Programm spricht nur mit dem Discord-Client auf diesem PC.': "Your Discord status shows map, role, killer and the round time (in the lobby: search/lobby). Needs an Application ID from Discord's developer portal; the program talks only to the Discord client on this PC.",
-    'Verbindet sich einmal mit dem laufenden Discord und zeigt, ob die Application-ID angenommen wird.': 'Connects once to the running Discord and shows whether the Application ID is accepted.',
-    'Öffnet discord.com/developers im Browser: „New Application“ anlegen (Name z. B. „Dead by Daylight“), die Application-ID kopieren und links eintragen.': 'Opens discord.com/developers in the browser: create a "New Application" (name e.g. "Dead by Daylight"), copy its Application ID and enter it on the left.',
     'Ø pro Runde': 'avg per round',
     'BP/h im Match': 'BP/h in the match',
     'Spielzeit laut Stats-Seite': 'play time from the stats page',
@@ -3929,7 +3902,6 @@ EN = {
     "nur unter Windows": "Windows only",
     "HWiNFO fehlt": "HWiNFO missing",
     "Mediensteuerung nicht verfügbar": "Media control not available",
-    "Discord nicht erreichbar": "Discord not reachable",
     "Anmeldung nötig": "Sign-in needed",
     "keine Client-ID": "no client ID",
     # 1.24.1: the maps page – a search without a hit
@@ -5426,12 +5398,6 @@ EN = {
         'Enter the port and password from OBS here (the port is usually 4455).',
     'OBS laufen lassen und die Verbindung testen.':
         'Keep OBS running and test the connection.',
-    'Im Developer-Portal „New Application“ anlegen. Der Name steht später in deinem Status, z. B. „Dead by Daylight“.':
-        'In the developer portal create a “New Application”. Its name shows in your status later, e.g. “Dead by Daylight”.',
-    'Die „Application ID“ der neuen Anwendung kopieren und hier einfügen.':
-        'Copy the “Application ID” of the new application and paste it here.',
-    'Einschalten und testen – Discord muss dafür laufen.':
-        'Switch it on and test – Discord must be running for that.',
     'Im Developer-Dashboard „Create app“ anlegen: Name frei, als API „Web API“ wählen und bei „Redirect URIs“ genau die Adresse unten eintragen.':
         'In the developer dashboard choose “Create app”: any name, “Web API” as the API, and under “Redirect URIs” exactly the address below.',
     'Die „Client ID“ der App kopieren und hier einfügen.':

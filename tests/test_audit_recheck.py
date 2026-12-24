@@ -10,7 +10,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from fogscout import backups, catalog, clipedit, config, discordrpc, history, inputs, layout, obsrec, official  # noqa: E402
+from fogscout import backups, catalog, clipedit, config, history, inputs, layout, obsrec, official  # noqa: E402
 from fogscout import projectsave, recindex, statsclaude, takeover, ytupload as yt  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -229,7 +229,7 @@ def test_only_a_clip_of_todays_folder_counts_as_one(tmp_path):
     assert app._in_clips(str(new / obsrec.CLIPS_DIR / "a.mp4"))
 
 
-# ---------------------------------------------------------------- start, takeover, discord
+# ---------------------------------------------------------------- start, takeover
 def test_deep_settings_do_not_stop_the_setup_of_the_tasks(tmp_path):
     from fogscout import __main__ as main
     (tmp_path / "settings.json").write_text("[" * 200_000, encoding="utf-8")
@@ -247,15 +247,6 @@ def test_the_second_takeover_keeps_the_rounds_of_both(tmp_path):
     assert "rounds.jsonl" in takeover.copy(str(src), str(dst))
     got = [json.loads(x)["map"] for x in (dst / "rounds.jsonl").read_text(encoding="utf-8").splitlines()]
     assert got == ["old", "own", "new"]
-
-
-def test_a_deep_answer_of_the_pipe_is_a_bad_one():
-    body = b"[" * 200_000
-    ipc = discordrpc.Ipc.__new__(discordrpc.Ipc)
-    parts = [__import__("struct").pack("<ii", 1, len(body)), body]
-    ipc._read = lambda _n: parts.pop(0)
-    with pytest.raises(discordrpc.IpcError):
-        ipc.recv()
 
 
 def test_a_project_waiting_in_a_temp_file_is_written(monkeypatch):

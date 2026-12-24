@@ -159,7 +159,7 @@ def killer_label(name: str) -> str:
 
 
 def killer_label_en(name: str) -> str:
-    """The English short form – for what other people read (Discord status, YouTube titles)."""
+    """The English short form – for what other people read (YouTube titles)."""
     return name[4:] if name.startswith("The ") else name
 
 
