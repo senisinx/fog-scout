@@ -9,6 +9,7 @@ import pytest
 from fogscout import askclaude
 
 KEY = "sk-ant-api03-" + "x" * 40
+AVAILABLE = askclaude.available              # the real one – conftest replaces it in every test
 
 
 class _Reply(io.BytesIO):
@@ -91,7 +92,7 @@ def test_a_broken_answer_or_a_refusal_is_an_error_not_a_crash():
     assert e.value.kind == "refused"
 
 
-@pytest.mark.parametrize("code,body,kind", [(401, {}, "auth"), (403, {}, "auth"), (429, {}, "rate"),
+@pytest.mark.parametrize("code,body,kind", [(401, {}, "auth"), (403, {}, "denied"), (429, {}, "rate"),
                                             (400, {"error": {"message": "Your credit balance is too low"}}, "quota"),
                                             (500, {}, "busy"), (529, {}, "busy"), (400, {}, "request"),
                                             (413, {}, "request"), (404, {}, "request"), (418, {}, "net")])
@@ -142,7 +143,7 @@ def model():
 
 def test_the_picked_model_is_sent_and_haiku_goes_without_the_fallback(opener, model):
     o = opener(reply=_answer("ok", []))
-    for key, want, fallback in (("sonnet", "claude-sonnet-5-5", True), ("haiku", "claude-haiku-5-5", False),
+    for key, want, fallback in (("sonnet", "claude-sonnet-5-6", True), ("haiku", "claude-haiku-5-5", False),
                                 ("nonsense", askclaude.MODEL, True)):
         model(key)
         askclaude.ask(KEY, "frage", CATALOGUE)
@@ -260,3 +261,130 @@ def test_an_answer_that_is_no_object_is_bad_and_an_infinite_usage_costs_nothing(
             askclaude.reply_json(reply)
         assert e.value.kind == "bad"
     assert askclaude.cost_usd(askclaude.MODEL, {"input_tokens": float("inf"), "output_tokens": float("nan")}) == 0.0
+
+
+# ------------------------------------------------------------------ 1.57.183: the newest model of the picked line
+def _model_row(mid, created, **kw):
+    yes = {"supported": True}
+    return {"id": mid, "created_at": created, "capabilities": {"image_input": yes, "structured_outputs": yes,
+                                                               "effort": {"supported": True, "low": yes}}} | kw
+
+
+ROWS = [_model_row("claude-opus-5-5", "2026-08-01"), _model_row("claude-opus-5-9", "2027-03-01"),
+        _model_row("claude-sonnet-5-9", "2027-02-01"), _model_row("claude-haiku-5-5", "2026-09-01"),
+        _model_row("claude-fable-9", "2027-04-01"), _model_row("claude-opus-7", "2027-05-01", lifecycle="retired"),
+        _model_row("claude-opus-8", "2027-06-01", capabilities={"image_input": {"supported": False}}), "x", {"id": 5}]
+
+
+class Service:
+    """The API with a list of models; ``fails``: model → HTTP status or an exception."""
+
+    def __init__(self, rows=ROWS, **fails):
+        self.rows, self.fails = rows, {k.replace("_", "-"): v for k, v in fails.items()}
+        self.lists, self.asked = 0, []
+
+    def open(self, req, timeout=None):
+        if req.full_url == askclaude.MODELS_URL:
+            assert req.get_method() == "GET" and req.data is None            # the key only
+            self.lists += 1
+            return _Reply(json.dumps({"data": self.rows}).encode())
+        body = json.loads(req.data.decode("utf-8"))
+        self.asked.append(body["model"])
+        fault = self.fails.get(body["model"])
+        if isinstance(fault, Exception):
+            raise fault
+        if fault:
+            raise urllib.error.HTTPError(req.full_url, fault, "x", {}, io.BytesIO(b"{}"))
+        return _Reply(json.dumps(_answer("ok", []) | {"model": body["model"]}).encode())
+
+
+@pytest.fixture
+def service(monkeypatch, model):
+    def make(clock=None, **kw):
+        s = Service(**kw)
+        monkeypatch.setattr(askclaude, "OPENER", s)
+        monkeypatch.setattr(askclaude, "available", AVAILABLE)
+        if clock is not None:
+            monkeypatch.setattr(askclaude, "CHOICE", askclaude.Models(clock))
+        return s
+    return make
+
+
+def test_the_newest_model_of_the_line_answers_and_the_list_is_asked_for_once(service, model):
+    s = service()
+    askclaude.ask(KEY, "frage", CATALOGUE)
+    askclaude.ask(KEY, "frage", CATALOGUE)
+    assert s.asked == ["claude-opus-5-9"] * 2 and s.lists == 1
+    assert askclaude.current_model() == "claude-opus-5-9" and askclaude.model_name(askclaude.METER.model) == "Opus 5.9"
+    model("haiku")
+    askclaude.ask(KEY, "frage", CATALOGUE)
+    assert s.asked[-1] == "claude-haiku-5-5"
+    askclaude.ask(KEY + "y", "frage", CATALOGUE)                              # another key: its own list
+    assert s.lists == 2
+
+
+def test_a_refused_model_makes_way_and_never_for_a_dearer_one(service, model):
+    s = service(claude_opus_5_9=404, claude_opus_5_5=404)
+    askclaude.ask(KEY, "frage", CATALOGUE)
+    askclaude.ask(KEY, "frage", CATALOGUE)
+    assert s.asked == ["claude-opus-5-9", "claude-opus-5-5", "claude-sonnet-5-9", "claude-sonnet-5-9"]
+    s = service(clock=lambda: 0.0, claude_haiku_5_5=404)
+    model("haiku")
+    with pytest.raises(askclaude.AskError) as e:
+        askclaude.ask(KEY, "frage", CATALOGUE)
+    assert e.value.kind == "request" and s.asked == ["claude-haiku-5-5"]
+
+
+def test_a_new_model_that_does_not_take_the_request_makes_way_within_its_line_only(service):
+    s = service(claude_opus_5_9=400)
+    askclaude.ask(KEY, "frage", CATALOGUE)
+    askclaude.ask(KEY, "frage", CATALOGUE)
+    assert s.asked == ["claude-opus-5-9", "claude-opus-5-5", "claude-opus-5-5"]
+    s.fails["claude-opus-5-5"] = 400                                          # it has answered before: the request's fault
+    with pytest.raises(askclaude.AskError) as e:
+        askclaude.ask(KEY, "frage", CATALOGUE)
+    assert e.value.kind == "request" and len(s.asked) == 4
+
+
+def test_an_overloaded_model_rests_and_comes_back(service):
+    now = [0.0]
+    s = service(clock=lambda: now[0], claude_opus_5_9=529)
+    askclaude.ask(KEY, "frage", CATALOGUE)
+    askclaude.ask(KEY, "frage", CATALOGUE)
+    assert s.asked == ["claude-opus-5-9", "claude-opus-5-5", "claude-opus-5-5"]
+    s.fails.clear()
+    now[0] = askclaude.REST_S + 1
+    askclaude.ask(KEY, "frage", CATALOGUE)
+    assert s.asked[-1] == "claude-opus-5-9"
+    s.fails = {"claude-opus-5-9": 529, "claude-opus-5-5": 529}                # all of the line: said, no other line
+    with pytest.raises(askclaude.AskError) as e:
+        askclaude.ask(KEY, "frage", CATALOGUE)
+    assert e.value.kind == "busy" and s.asked[-2:] == ["claude-opus-5-9", "claude-opus-5-5"]
+
+
+def test_a_silent_model_ends_this_question_and_the_next_goes_elsewhere(service):
+    s = service(claude_opus_5_9=TimeoutError())
+    with pytest.raises(askclaude.AskError):
+        askclaude.ask(KEY, "frage", CATALOGUE)
+    askclaude.ask(KEY, "frage", CATALOGUE)
+    assert s.asked == ["claude-opus-5-9", "claude-opus-5-5"]
+
+
+@pytest.mark.parametrize("code,kind", [(401, "auth"), (403, "denied"), (429, "rate")])
+def test_a_wrong_key_or_a_limit_is_no_reason_for_another_model(service, code, kind):
+    s = service(claude_opus_5_9=code)
+    with pytest.raises(askclaude.AskError) as e:
+        askclaude.ask(KEY, "frage", CATALOGUE)
+    assert e.value.kind == kind and s.asked == ["claude-opus-5-9"]
+
+
+def test_an_answer_that_missed_its_schema_is_unreadable():
+    with pytest.raises(askclaude.AskError) as e:
+        askclaude.reply_json({"stop_reason": "schema_enforcement_failed", "content": [{"type": "text", "text": "{}"}]})
+    assert e.value.kind == "bad"
+
+
+def test_the_price_of_a_new_model_is_that_of_its_line():
+    for mid, price in (("claude-opus-5-9", 4.0), ("claude-sonnet-7", 2.0), ("claude-opus-5", 5.0), ("?", 4.0)):
+        assert askclaude.cost_usd(mid, {"input_tokens": 1_000_000}) == pytest.approx(price)
+    assert askclaude.model_name("claude-haiku-4-5-20251001") == "Haiku 4.5" and askclaude.model_name("gpt") == ""

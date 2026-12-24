@@ -2451,6 +2451,8 @@ T = {
         'слишком много субтитров',
     'Untertitel {a}–{b}':
         'субтитр {a}–{b}',
+    'Claude: Dieser API-Key darf keine Anfragen senden – in der Anthropic Console prüfen („API-Key holen“ öffnet sie).':
+        'Claude: этот ключ API не может отправлять запросы — проверьте его в Anthropic Console («Получить ключ API» открывает её).',
     'Claude: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die Anthropic Console).':
         'Claude: ключ API не принят — проверьте его в «Настройки → Подключения» («Получить ключ API» открывает Anthropic Console).',
     'Claude: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → „Guthaben aufladen“.':
@@ -5644,12 +5646,14 @@ T = {
         'Показывает строку «Спросить Claude о статистике» в поиске (Ctrl+F). Отправляются ваш вопрос и количества/доли ваших раундов по роли, убийце, карте, региону и времени суток — ни одного отдельного раунда, никаких имён игроков.',
     'Start: Fenster bereit nach {total} s seit Programmstart (davon {before} s bis Python).':
         'Запуск: окно готово через {total} с после старта программы (из них {before} с до Python).',
-    'Haiku 5.5 – am günstigsten':
-        'Haiku 5.5 — самая дешёвая',
-    'Opus 5.5 – am genauesten':
-        'Opus 5.5 — самая точная',
-    'Sonnet 5.5 – halber Preis':
-        'Sonnet 5.5 — вдвое дешевле',
+    'Haiku – am günstigsten':
+        'Haiku — самая дешёвая',
+    'Zuletzt benutzt: {model}.':
+        'Последняя использованная: {model}.',
+    'Opus – am genauesten':
+        'Opus — самая точная',
+    'Sonnet – halber Preis':
+        'Sonnet — вдвое дешевле',
     'Modell':
         'Модель',
     'Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat {month}. Abgerechnet wird in der Anthropic Console.':

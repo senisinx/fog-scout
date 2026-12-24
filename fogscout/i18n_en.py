@@ -1965,6 +1965,8 @@ EN = {
         'too many subtitles',
     'Untertitel {a}–{b}':
         'subtitle {a}–{b}',
+    'Claude: Dieser API-Key darf keine Anfragen senden – in der Anthropic Console prüfen („API-Key holen“ öffnet sie).':
+        'Claude: this API key may not send requests – check it in the Anthropic Console (“Get API key” opens it).',
     'Claude: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die Anthropic Console).':
         'Claude: the API key is not accepted – check it under Settings → Connections (“Get API key” opens the Anthropic Console).',
     'Claude: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → „Guthaben aufladen“.':
@@ -4239,12 +4241,14 @@ EN = {
         'Shows the row “Ask Claude about the statistics” in the search (Ctrl+F). Sent are your question and counts/rates of your rounds per role, killer, map, region and time of day – no single round, no player names.',
     'Start: Fenster bereit nach {total} s seit Programmstart (davon {before} s bis Python).':
         'Start: window ready {total} s after the program started ({before} s of it until Python).',
-    'Haiku 5.5 – am günstigsten':
-        'Haiku 5.5 – cheapest',
-    'Opus 5.5 – am genauesten':
-        'Opus 5.5 – most accurate',
-    'Sonnet 5.5 – halber Preis':
-        'Sonnet 5.5 – half the price',
+    'Haiku – am günstigsten':
+        'Haiku – cheapest',
+    'Zuletzt benutzt: {model}.':
+        'Last used: {model}.',
+    'Opus – am genauesten':
+        'Opus – most accurate',
+    'Sonnet – halber Preis':
+        'Sonnet – half the price',
     'Modell':
         'Model',
     'Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat {month}. Abgerechnet wird in der Anthropic Console.':

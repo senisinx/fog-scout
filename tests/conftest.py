@@ -138,6 +138,18 @@ def _a_cipher_like_dpapi(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _claude_without_a_list_of_models(monkeypatch):
+    """1.57.183: askclaude asks the API for its models before the first request – in the tests there is no list (the
+    fake openers answer requests only) and nothing learnt in an earlier test. test_askclaude brings lists itself."""
+    from fogscout import askclaude
+
+    def none(key):
+        raise askclaude.AskError("net", "test")
+    monkeypatch.setattr(askclaude, "available", none)
+    monkeypatch.setattr(askclaude, "CHOICE", askclaude.Models())
+
+
+@pytest.fixture(autouse=True)
 def _tests_run_as_a_plain_user(monkeypatch):
     """1.38.21: GitHub's Windows runner is an administrator – launch.elevated() would send every open_url/open_path
     through explorer.exe (the real one) and the program start would drop variables from the test process. Tests

@@ -2451,6 +2451,8 @@ T = {
         '자막이 너무 많음',
     'Untertitel {a}–{b}':
         '자막 {a}–{b}',
+    'Claude: Dieser API-Key darf keine Anfragen senden – in der Anthropic Console prüfen („API-Key holen“ öffnet sie).':
+        'Claude: 이 API 키로는 요청을 보낼 수 없습니다 – Anthropic Console에서 확인하세요(‘API 키 받기’로 엽니다).',
     'Claude: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die Anthropic Console).':
         'Claude: API 키가 받아들여지지 않습니다 – 설정 → 연결에서 확인하세요(‘API 키 받기’는 Anthropic Console을 엽니다).',
     'Claude: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → „Guthaben aufladen“.':
@@ -5644,12 +5646,14 @@ T = {
         '검색(Ctrl+F)에 ‘통계에 대해 Claude에게 묻기’ 행을 표시합니다. 질문과 역할, 살인마, 맵, 지역, 시간대별 내 라운드의 개수/비율이 전송됩니다 – 개별 라운드나 플레이어 이름은 보내지 않습니다.',
     'Start: Fenster bereit nach {total} s seit Programmstart (davon {before} s bis Python).':
         '시작: 프로그램 시작 {total}초 후 창 준비됨(그중 Python까지 {before}초).',
-    'Haiku 5.5 – am günstigsten':
-        'Haiku 5.5 – 가장 저렴',
-    'Opus 5.5 – am genauesten':
-        'Opus 5.5 – 가장 정확',
-    'Sonnet 5.5 – halber Preis':
-        'Sonnet 5.5 – 절반 가격',
+    'Haiku – am günstigsten':
+        'Haiku – 가장 저렴',
+    'Zuletzt benutzt: {model}.':
+        '마지막 사용: {model}.',
+    'Opus – am genauesten':
+        'Opus – 가장 정확',
+    'Sonnet – halber Preis':
+        'Sonnet – 절반 가격',
     'Modell':
         '모델',
     'Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat {month}. Abgerechnet wird in der Anthropic Console.':
