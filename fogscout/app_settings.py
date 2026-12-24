@@ -1749,6 +1749,12 @@ class SettingsTab:
     _upd_held = _upd_told = False
     _upd_win = None                               # splash.UpdateWindow after the click, the big window hidden behind it
     _upd_retry = 0                                # looks after the start that failed so far
+    # 1.57.188 (Saru: "dies sollte direkt beim Aufstarten passieren"): set to install by itself, the look runs while
+    # the program loads – (event set once it is done, [its result], when it began); ``_upd_first`` = the big window
+    # was not shown because of it, ``_upd_own`` = the update window came up without a click
+    _upd_look = None
+    _upd_first = _upd_own = False
+    UPDATE_START_WAIT_S = 2.5                     # from the look's begin: longer than this the start does not wait
     UPDATE_WAIT_MS = 15000
     UPDATE_NOTE_S = 120                           # the note with the progress, from its last change on
 
@@ -1809,10 +1815,12 @@ class SettingsTab:
         rel, self._upd_new = self._upd_new, None
         self._release, self._upd_agreed = rel, (rel, by_itself)
         # 1.57.181 (Saru: "wenn man install klickt sieht es so aus als würde nichts passieren"): the progress stood on
-        # the settings page only – now a small window shows the steps instead of the big one (by itself: only a note)
-        if by_itself:
+        # the settings page only – now a small window shows the steps instead of the big one (by itself: only a note,
+        # but at the start, before the big window was there, the small one too)
+        if by_itself and not self._upd_first:
             self.toast.show(_("Updates"), _("Lade Update …"), self.UPDATE_NOTE_S)
         else:
+            self._upd_own = by_itself
             self._update_window(rel.version)
         self._release_download()
 
@@ -1849,9 +1857,12 @@ class SettingsTab:
             self.toast.say(_("Updates"), text, seconds or self.UPDATE_NOTE_S)
 
     def _update_stopped(self, text: str):
-        if self._upd_win is not None:
+        if self._upd_win is not None and not self._upd_own:
             self._upd_win.fail(text)
         else:
+            if self._upd_win is not None:         # 1.57.188: nobody asked for it – the program comes up, the note says why
+                self._upd_win.failed = True
+                self._upd_win.close()
             self.toast.show(_("Updates"), text, 15)
 
     def _update_install(self):
@@ -1903,6 +1914,47 @@ class SettingsTab:
                 self._update_fetch(False)
         go()
 
+    def _update_look_begin(self):
+        """1.57.188: updates that install by themselves are looked for as soon as the program loads, in a thread."""
+        if not frozen() or self._update_mode() != "auto":
+            return
+        done, found = threading.Event(), []
+        self._upd_look, self._upd_checking = (done, found, time.monotonic()), True
+
+        def work():
+            from . import relupdate
+            try:
+                res = tuple(relupdate.check(self.root_dir))
+            except Exception as e:
+                res = ("error", f"{type(e).__name__}: {e}", False, None)
+            found.append(res)
+            done.set()
+            self.events.put(("call", self._update_looked, res))
+        threading.Thread(target=work, daemon=True, name="update-check").start()
+
+    def _update_first(self, start_in_tray: bool) -> bool:
+        """An update to install before the big window shows? Waits for the look, at most UPDATE_START_WAIT_S from its
+        begin – no network or a slow one never holds the start longer."""
+        if self._upd_look is None or start_in_tray:
+            return False
+        done, found, t0 = self._upd_look
+        if not done.is_set():
+            self._progress(0.8, _("Suche nach Updates …"))
+            done.wait(max(0.0, t0 + self.UPDATE_START_WAIT_S - time.monotonic()))
+        if not done.is_set():
+            return False
+        state, _msg, can_apply, rel = found[0]
+        self._upd_first = bool(state == "available" and can_apply and rel is not None
+                               and self.settings.get("update_tried") != rel.build and self._update_quiet())
+        return self._upd_first
+
+    def _update_looked(self, state, msg, can_apply, release):
+        """The look of the start is done (event loop): the update begins – or the big window comes after all."""
+        self._update_checked(state, msg, can_apply, release, True)
+        first, self._upd_first = self._upd_first, False
+        if first and self._upd_win is None and not self._quitting:
+            self.qt.show()                        # DBD was started in this very moment: it waits as usual
+
     def _release_check_at_start(self):
         """1.33: the installed program looks for a new release once after the start – if "Beim Start nach Updates
         suchen" is on (start.bat does its own check before the program starts)."""
@@ -1911,13 +1963,16 @@ class SettingsTab:
             relupdate.clean_update_folder(os.path.join(self.data_dir, relupdate.UPDATE_DIR))
             if paths.app_update_dir():            # 1.34: and its copy in the program folder
                 relupdate.clean_update_folder(paths.app_update_dir())
-        if frozen() and self.settings.get("auto_update", True):
-            wait = self.AUTO_CHECK_DELAY_MS if self._update_mode() == "auto" else self.RELEASE_CHECK_DELAY_MS
-            self.root.after(wait, lambda: self.check_update(quiet=True))
+        if self._upd_look is not None:            # 1.57.188: it runs already
+            self.upd_btn.state(["disabled"])
+            self.upd_status.set(_("Suche nach Updates …"))
+        elif frozen() and self.settings.get("auto_update", True):
+            self.root.after(self.RELEASE_CHECK_DELAY_MS, lambda: self.check_update(quiet=True))
 
     RELEASE_CHECK_DELAY_MS = 20000
-    RELEASE_RETRY_MS = (60000, 300000, 900000)    # 1.57.181: a failed look after the start is tried again, then logged
-    AUTO_CHECK_DELAY_MS = 5000                    # 1.57.180: it restarts the program – before work has begun in it
+    # 1.57.181: a failed look after the start is tried again, then logged; 1.57.188: soon at first – right after the
+    # logon the network is there within seconds
+    RELEASE_RETRY_MS = (5000, 15000, 60000, 300000, 900000)
 
     def _release_download(self):
         """1.33: "Aktualisieren und neu starten" in the installed program – fetch the setup in a thread and check

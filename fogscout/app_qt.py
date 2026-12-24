@@ -336,7 +336,8 @@ class QtShell:
         self._qt_dialogs = {}               # dialog path -> (Toplevel, its keys)
         self._qt_question = None            # (title, text, retry | None) shown as a bar in the Qt window
 
-    def _qt_build(self, start_in_tray: bool):
+    def _qt_build(self, start_in_tray: bool, updating: bool = False):
+        """``updating`` (1.57.188): an update installs first – the window stays hidden behind the update's own."""
         from .icon import FILE as ICON_FILE
         ico = os.path.join(self.data_dir, ICON_FILE)
         self._qt_auto = {}
@@ -361,13 +362,15 @@ class QtShell:
         self.qt.set_nav_collapsed(bool(self.settings.get("nav_collapsed", False)))            # 1.57.80
         self.qt.set_hidden_columns(self.settings.get("hidden_columns") or {})
         self._qt_refresh(force=True)
-        if not start_in_tray:
+        if updating:
+            pass
+        elif not start_in_tray:
             self.qt.show()
         elif not self.tray.active:
             self.qt.showMinimized()
         # 1.50.4: started in the tray (autostart) – the pages are built once the window is first opened, not while
         # it sits unseen for hours (every page costs memory)
-        self._warm_hidden = bool(start_in_tray)
+        self._warm_hidden = bool(start_in_tray or updating)
         self.root.after(WARM_AFTER_MS, self._qt_warm)
 
     def _qt_show_maps(self, force=False):
