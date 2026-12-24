@@ -322,12 +322,14 @@ class SettingsTab:
                                                   command=self._official_structure)).pack(anchor="w", pady=(6, 0))
         self._reg("st.more.resave", ui.Button(om, text=_("Alle Matches neu speichern"),                # 1.8.52
                                                command=self._official_resave)).pack(anchor="w", pady=(6, 0))
-        self._reg("st.more.off_text", ui.Label(om, text=_("Einmal einrichten: Tampermonkey im Browser installieren, „Userscript kopieren“ und dort "
-                             "als neues Skript einfügen und speichern, auf stats.deadbydaylight.com anmelden. Chrome/"
-                             "Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten, sonst läuft "
-                             "kein Skript. Beim Öffnen der Seite speichert das Skript neue Matches (die letzten 30) im "
-                             "Download-Ordner; das Programm liest die Datei und löscht sie. Es geht dafür selbst nicht "
-                             "ins Internet."),
+        self._reg("st.more.off_text", ui.Label(om, text=_("1. Tampermonkey im Browser installieren (Chrome/Edge: "
+                                                          "in den Details der Erweiterung „Allow User Scripts“ "
+                                                          "einschalten).\n"
+                                                          "2. „Userscript kopieren“, dort als neues Skript "
+                                                          "einfügen und speichern.\n"
+                                                          "3. Auf stats.deadbydaylight.com anmelden.\n"
+                                                          "Beim Öffnen der Seite kommen neue Matches von selbst "
+                                                          "dazu (die letzten 30)."),
                   style="Dim.TLabel", wraplength=420)).pack(anchor="w", pady=(4, 0))
         # 1.8.78: how well the program's own rounds fit the page (was a card of the page Erkennung)
         self._reg("st.more.off_check.label", ui.Label(om, text=_("Abgleich mit der Stats-Seite"))).pack(
@@ -353,10 +355,9 @@ class SettingsTab:
         cb.pack(side="left", padx=6)
         cb.bind("<<ComboboxSelected>>", lambda e: self._farming_setting())
         self._reg("st.more.farm_text", ui.Label(fm, text=_(
-            "Farming-Runden zählen in Statistik und Aufnahmen überall mit; das Häkchen „Farming ausblenden“ (bei den "
-            "Filtern) hält sie heraus, der Reiter Statistik → Farming listet sie immer. Crossplay aus erkennt das "
-            "Programm an der Weltkugel mit rotem Kreuz neben dem Lobby-Knopf; Runden auf der gewählten Region zählen "
-            "immer als Farming, auch ältere. Einzelne Runden: „Farming an/aus“ unter „Letzte Runden“."),
+            "Farming-Runden zählen in der Statistik mit, „Farming ausblenden“ hält sie heraus. Fog Scout erkennt "
+            "sie an ausgeschaltetem Crossplay oder an der gewählten Region. Einzelne Runden änderst du unter "
+            "„Letzte Runden“."),
             style="Dim.TLabel", wraplength=420)).pack(anchor="w", pady=(4, 0))
         self.farm_opp_var = ui.StringVar(value=self._farming_opponents_text())      # 1.8.73: partners by character
         self._reg("st.more.farm_opp", ui.Label(fm, textvariable=self.farm_opp_var, style="Dim.TLabel",
@@ -568,13 +569,10 @@ class SettingsTab:
             oc, textvariable=self.rec_status_var, wraplength=420, style="Dim.TLabel")))
         self.obs_status_label.pack(anchor="w", pady=(4, 0))
         self._reg("st.more.rec_text", ui.Label(rc, text=_(
-            "OBS nimmt auf, das Programm sagt nur wann: Start beim Map-Banner, Stopp beim erkannten Rundenende, "
-            "Datei nach Datum, Map und Killer benannt. Dafür in OBS unter Werkzeuge → WebSocket-Servereinstellungen "
-            "den Server einschalten und Port und Passwort unter Verbindungen → OBS-Verbindung eintragen; Verbindung nur "
-            "auf diesem PC (127.0.0.1). "
-            "Empfohlen: Aufnahmeformat MKV oder Hybrid-MP4 (bleibt bei Abbruch lesbar), Fenster- oder "
-            "Bildschirmaufnahme statt Spielaufnahme. Der Ordner wird über sein Laufwerk gemerkt – ist die Platte "
-            "nicht angeschlossen, wird nicht aufgenommen."),
+            "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\n"
+            "1. In OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server einschalten.\n"
+            "2. Port und Passwort unter Verbindungen → OBS-Verbindung eintragen.\n"
+            "Empfohlen: Format MKV oder Hybrid-MP4, Fenster- statt Spielaufnahme."),
             style="Dim.TLabel", wraplength=420)).pack(anchor="w", pady=(4, 0))
         self._rec_setting(save=False)
         self._discord_card(more)                      # 1.7: Rich Presence
@@ -603,12 +601,14 @@ class SettingsTab:
         # of the assistant leads to the server page – the regions are a table there, not a single switch
         self._reg("setup.server", ui.Button(sx, text=_("Serverregionen auswählen …"),
                                              command=self._setup_to_server)).pack(side="left")
-        self._reg("setup.off_text", ui.Label(sx, text=_("Einmal einrichten: Tampermonkey im Browser installieren, „Userscript kopieren“ und dort "
-                             "als neues Skript einfügen und speichern, auf stats.deadbydaylight.com anmelden. Chrome/"
-                             "Edge: in den Details der Erweiterung „Allow User Scripts“ einschalten, sonst läuft "
-                             "kein Skript. Beim Öffnen der Seite speichert das Skript neue Matches (die letzten 30) im "
-                             "Download-Ordner; das Programm liest die Datei und löscht sie. Es geht dafür selbst nicht "
-                             "ins Internet."),
+        self._reg("setup.off_text", ui.Label(sx, text=_("1. Tampermonkey im Browser installieren (Chrome/Edge: "
+                                                        "in den Details der Erweiterung „Allow User Scripts“ "
+                                                        "einschalten).\n"
+                                                        "2. „Userscript kopieren“, dort als neues Skript "
+                                                        "einfügen und speichern.\n"
+                                                        "3. Auf stats.deadbydaylight.com anmelden.\n"
+                                                        "Beim Öffnen der Seite kommen neue Matches von selbst "
+                                                        "dazu (die letzten 30)."),
                   style="Dim.TLabel", wraplength=420)).pack(anchor="w")
 
         bk = self._reg("st.more.backup", ui.LabelFrame(more, text=_("Sicherung und Ordner"), padding=8))

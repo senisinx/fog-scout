@@ -600,11 +600,9 @@ class TimersCard:
             auto, text=_("Chase-Uhr bei einem Down automatisch stoppen"), variable=self.chase_stop_on_down_var,
             command=self._chase_stop_on_down_changed))).pack(anchor="w")
         ui.folded(ui.Label(auto, text=_(
-            "Eine Anzeigetafel oben im Bild: links deine Chase-Zeit, rechts die des Gegners, in der Mitte der "
-            "Spielstand. „Chase starten/stoppen“ misst die markierte Seite, „Chase: andere Seite“ gibt die Uhr "
-            "weiter, „Chase zurücksetzen“ setzt Zeiten und Spielstand auf null. Haben beide Seiten gejagt, bekommt "
-            "die längere Chase den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = "
-            "weiter darunter. Gestoppte Chases zählen zur Runde (Statistik „Ø Chase“)."),
+            "Links deine Chase-Zeit, rechts die des Gegners, in der Mitte der Spielstand. Die längere Chase "
+            "bekommt den Punkt. Grün = länger als der Gegner, orange = höchstens 10 s darunter, rot = weiter "
+            "darunter."),
             style="Dim.TLabel", wraplength=540)).pack(anchor="w", pady=(8, 0))
         self._duel_page_tick()
         return outer

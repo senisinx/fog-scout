@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Short explanations 1.57.184** – "Explanation" now opens only a few lines, with steps 1, 2, 3 where something has to be set up.
 - **Claude always uses the newest model 1.57.183** – Under "Model" you pick Opus, Sonnet or Haiku; Fog Scout takes the newest of it and moves to another when one is gone or overloaded.
 - **Connecting to YouTube and Spotify works again 1.57.182** – "Connect to YouTube" and "Connect to Spotify" open the login in the browser, no longer the "Documents" folder.
 - **The update pop-up no longer interrupts 1.57.181** – The update pop-up no longer takes the focus and Enter means “Later”; without a network right after the start Fog Scout checks again, after an update from the notification area it starts there again, and a small window shows the steps of the update.

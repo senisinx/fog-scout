@@ -43,11 +43,10 @@ class DiscordPresence:
         self._reg("st.more.dc_status", ui.Label(dc, textvariable=self.dc_status_var, wraplength=420,
                                                  style="Dim.TLabel")).pack(anchor="w", pady=(4, 0))
         self._reg("st.more.dc_text", ui.Label(dc, text=_(
-            "Zeigt in deinem Discord-Status, was gerade läuft: „Nurse auf Coal Tower“ mit Rundenzeit, in der Lobby "
-            "„Sucht ein Match“. Discord braucht dafür eine Application-ID: im Developer-Portal „New Application“ "
-            "anlegen (als Name z. B. „Dead by Daylight“ – so steht es im Status), die Application-ID kopieren und "
-            "hier eintragen. Das Programm spricht nur mit dem Discord-Client auf diesem PC (lokale Pipe), ohne ID "
-            "wird nichts gesendet; Discord erfährt nur Map, Rolle, Killer und die Startzeit."),
+            "Zeigt im Discord-Status Map, Rolle, Killer und Rundenzeit.\n"
+            "1. Im Developer-Portal „New Application“ anlegen – ihr Name steht im Status, z. B. „Dead by "
+            "Daylight“.\n"
+            "2. Die Application-ID hier eintragen."),
             style="Dim.TLabel", wraplength=420)).pack(anchor="w", pady=(4, 0))
 
     def _discord_setting(self, save=True):
