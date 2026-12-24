@@ -137,8 +137,9 @@ class SettingsTab:
             v = self.notify_vars[key] = ui.BooleanVar(value=bool(self.settings.get(key, True)))
             self._reg(f"st.{key}", ui.Checkbutton(nt, text=_(label), variable=v,
                                                    command=self._notify_flags_changed)).pack(anchor="w")
-        self._reg("st.notify_text", ui.Label(nt, text=_("Die Meldung erscheint unten rechts über allen Fenstern – auch bei „Nicht stören“ – und "
-                             "nimmt dem aktiven Fenster nicht den Fokus. Klick darauf schliesst sie."),
+        self._reg("st.notify_text", ui.Label(nt, text=_("Ohne Dead by Daylight kommen die Meldungen von Windows. Läuft das Spiel, zeigt Fog "
+                                                        "Scout ein eigenes Fenster unten rechts – Windows blendet seine "
+                                                        "beim Spielen aus."),
                   style="Dim.TLabel", wraplength=400)).pack(anchor="w", padx=(22, 0))
         self._reg("st.notify_test", ui.Button(
             nt, text=_("Meldung testen"), command=lambda: self._notify(
@@ -1394,7 +1395,7 @@ class SettingsTab:
             if d.get("front"):                  # 1.57.175: no round runs and the next one would not be recorded
                 self._notify(_("Aufnahme"), d.get("text", ""), force=True)
             elif not (self.game is not None and not self.simulate and is_game_window(foreground_root())):
-                self.toast.show(_("Aufnahme"), d.get("text", ""))
+                self._note(_("Aufnahme"), d.get("text", ""))
         elif kind == "lost":                    # 1.57.175: the round is over and was not recorded (the status logged it)
             if not d.get("quiet"):
                 self._notify(_("Runde nicht aufgenommen"), d.get("text", ""), force=True)
@@ -1887,8 +1888,8 @@ class SettingsTab:
         if q is None or not q.isVisible() or q.isMinimized():
             if not self._upd_told:
                 self._upd_told = True
-                self.toast.show(_("Update verfügbar"), _("Fog Scout {version} ist da – zum Installieren das Fenster "
-                                                         "öffnen.", version=rel.version))
+                self._note(_("Update verfügbar"), _("Fog Scout {version} ist da – zum Installieren das Fenster "
+                                                    "öffnen.", version=rel.version))
             self._update_wait()
             return
         text = _("Fog Scout {version} (Build {build}) ist da. Jetzt laden und installieren? Das Programm schliesst "

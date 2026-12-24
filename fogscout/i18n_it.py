@@ -287,8 +287,8 @@ T = {
         'Avvisami quando il conto alla rovescia della lobby sta per scadere e READY non è ancora premuto',
     'Nur wenn DBD nicht das aktive Fenster ist':
         'Solo quando DBD non è la finestra attiva',
-    'Die Meldung erscheint unten rechts über allen Fenstern – auch bei „Nicht stören“ – und nimmt dem aktiven Fenster nicht den Fokus. Klick darauf schliesst sie.':
-        'La notifica compare in basso a destra sopra tutte le finestre – anche con «Non disturbare» – e non toglie lo stato attivo alla finestra attiva. Fai clic per chiuderla.',
+    'Ohne Dead by Daylight kommen die Meldungen von Windows. Läuft das Spiel, zeigt Fog Scout ein eigenes Fenster unten rechts – Windows blendet seine beim Spielen aus.':
+        'Senza Dead by Daylight le notifiche arrivano da Windows. Mentre il gioco è in esecuzione, Fog Scout mostra una propria finestra in basso a destra – Windows nasconde le sue durante il gioco.',
     'Meldung testen':
         'Prova notifica',
     'Zeigt die Meldung und spielt den Ton – so siehst du, wo sie erscheint.':

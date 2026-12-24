@@ -150,6 +150,14 @@ def _claude_without_a_list_of_models(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_real_windows_notifications(monkeypatch):
+    """1.57.185: an App in a test (no game, tray icon on Windows) would show real notifications on this PC; it uses
+    its own window instead. The tests of tray.Tray.notify switch this back on."""
+    from fogscout import tray
+    monkeypatch.setattr(tray, "windows_shows_notes", lambda: False)
+
+
+@pytest.fixture(autouse=True)
 def _tests_run_as_a_plain_user(monkeypatch):
     """1.38.21: GitHub's Windows runner is an administrator – launch.elevated() would send every open_url/open_path
     through explorer.exe (the real one) and the program start would drop variables from the test process. Tests

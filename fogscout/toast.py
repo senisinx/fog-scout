@@ -3,6 +3,7 @@
 Windows notifications from the tray icon are swallowed by "Do not disturb", which Windows 11 switches
 on by itself while a game or a full-screen app runs. This window does not depend on that: always on
 top, never takes the focus (WS_EX_NOACTIVATE), gone after a few seconds or on a click. Qt since 1.57.
+1.57.185: without the game a note goes to Windows instead (App._note, tray.Tray.notify).
 """
 from __future__ import annotations
 

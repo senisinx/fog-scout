@@ -22,12 +22,14 @@ class LobbyInfo:
         self._save_soon()
 
     def _notify(self, title, text, force=False):
-        """Sound + own notification window (lobby found, countdown) – only local, nothing goes to the game."""
+        """Sound + notification (lobby found, countdown) – only local, nothing goes to the game."""
         if (not force and self.settings.get("notify_background_only", True) and not self.simulate
                 and self.game is not None):
             fg = foreground_root()
             if is_game_window(fg):
                 return                                   # DBD is in front: the player sees it anyway
+        if self._windows_note(title, text):
+            return                                       # Windows plays its own sound
         try:
             if IS_WIN:
                 import winsound
@@ -36,9 +38,17 @@ class LobbyInfo:
                 self.root.bell()
         except Exception:
             log.debug("notify sound", exc_info=True)
-        # own window instead of a Windows notification: those are swallowed by "Do not disturb",
-        # which Windows turns on by itself while a game runs
         self.toast.show(title, text)
+
+    def _windows_note(self, title, text) -> bool:
+        """1.57.185 (Saru: "Kann man die Meldungen nicht die von Windows machen?"): a Windows notification, only
+        without the game – "Do not disturb", which Windows turns on by itself while a game runs, would swallow it."""
+        return self.game is None and not self.simulate and self.tray.notify(title, text)
+
+    def _note(self, title, text):
+        """A silent note: from Windows without the game, else in the own window."""
+        if not self._windows_note(title, text):
+            self.toast.show(title, text)
 
     # ---------------------------------------------------------- 1.13: bloodpoint balance (cap reached?)
     def _bp_reading(self, d):

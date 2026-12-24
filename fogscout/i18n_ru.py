@@ -287,8 +287,8 @@ T = {
         'Напомнить, если отсчёт лобби истекает, а READY ещё не нажато',
     'Nur wenn DBD nicht das aktive Fenster ist':
         'Только если DBD не активное окно',
-    'Die Meldung erscheint unten rechts über allen Fenstern – auch bei „Nicht stören“ – und nimmt dem aktiven Fenster nicht den Fokus. Klick darauf schliesst sie.':
-        'Уведомление появляется внизу справа поверх всех окон — даже в режиме «Не беспокоить» — и не забирает фокус у активного окна. Щелчок закрывает его.',
+    'Ohne Dead by Daylight kommen die Meldungen von Windows. Läuft das Spiel, zeigt Fog Scout ein eigenes Fenster unten rechts – Windows blendet seine beim Spielen aus.':
+        'Без Dead by Daylight уведомления показывает Windows. Пока игра запущена, Fog Scout показывает своё окно внизу справа — Windows во время игры скрывает свои.',
     'Meldung testen':
         'Тест уведомления',
     'Zeigt die Meldung und spielt den Ton – so siehst du, wo sie erscheint.':

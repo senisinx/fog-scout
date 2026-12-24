@@ -287,8 +287,8 @@ T = {
         '大厅倒计时即将结束且尚未按下 READY 时提醒我',
     'Nur wenn DBD nicht das aktive Fenster ist':
         '仅当 DBD 不是活动窗口时',
-    'Die Meldung erscheint unten rechts über allen Fenstern – auch bei „Nicht stören“ – und nimmt dem aktiven Fenster nicht den Fokus. Klick darauf schliesst sie.':
-        '通知显示在右下角所有窗口之上（“勿扰模式”下也会显示），且不会抢走活动窗口的焦点。点击即可关闭。',
+    'Ohne Dead by Daylight kommen die Meldungen von Windows. Läuft das Spiel, zeigt Fog Scout ein eigenes Fenster unten rechts – Windows blendet seine beim Spielen aus.':
+        '未运行 Dead by Daylight 时，通知由 Windows 显示。游戏运行时，Fog Scout 会在右下角显示自己的窗口，因为 Windows 在游戏时会隐藏通知。',
     'Meldung testen':
         '测试通知',
     'Zeigt die Meldung und spielt den Ton – so siehst du, wo sie erscheint.':

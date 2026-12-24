@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Notifiche di Windows 1.57.185** – Quando Dead by Daylight non è in esecuzione, le notifiche arrivano da Windows e restano nel centro notifiche; durante il gioco Fog Scout mostra ancora la propria finestra.
 - **Spiegazioni brevi 1.57.184** – «Spiegazione» ora apre solo poche righe, con i passi 1, 2, 3 dove c'è qualcosa da configurare.
 - **Claude usa sempre il modello più recente 1.57.183** – In «Modello» scegli Opus, Sonnet o Haiku; Fog Scout prende il più recente e passa a un altro se uno non esiste più o è sovraccarico.
 - **La connessione a YouTube e Spotify funziona di nuovo 1.57.182** – «Connetti a YouTube» e «Connetti a Spotify» aprono l'accesso nel browser e non più la cartella «Documenti».

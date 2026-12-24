@@ -5,11 +5,28 @@ Menu actions are only posted to the UI thread (``post(action)`` with "open" / "t
 """
 from __future__ import annotations
 
+import ctypes
 import logging
+import sys
 
 from .i18n import _
 
 log = logging.getLogger("fogscout")
+MAX_TITLE, MAX_TEXT = 63, 255               # Shell_NotifyIcon's room (UTF-16 units)
+
+
+def windows_shows_notes() -> bool:
+    """1.57.185: False while Windows says it holds notifications back (a full-screen program, a presentation …).
+    A "Do not disturb" the user switched on is not reported here: such a note waits in the notification centre."""
+    if sys.platform != "win32":
+        return False
+    try:
+        state = ctypes.c_int(0)
+        if ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state)) != 0:
+            return False
+        return state.value == 5                      # QUNS_ACCEPTS_NOTIFICATIONS
+    except Exception:
+        return False
 
 
 class Tray:
@@ -74,6 +91,18 @@ class Tray:
             self._dot = (dot, bool(rec))
         except Exception:
             log.debug("tray status", exc_info=True)
+
+    def notify(self, title: str, text: str) -> bool:
+        """1.57.185: a Windows notification from the icon; False = not possible now, the caller shows its own."""
+        fits = all(len(t.encode("utf-16-le")) // 2 <= n for t, n in ((title, MAX_TITLE), (text, MAX_TEXT)))
+        if self._icon is None or not text or not fits or not windows_shows_notes():
+            return False
+        try:
+            self._icon.notify(text, title)
+            return True
+        except Exception:
+            log.debug("tray notify", exc_info=True)
+            return False
 
     def stop(self) -> None:
         icon, self._icon = self._icon, None
