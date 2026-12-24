@@ -1709,6 +1709,42 @@ def test_a_late_sound_of_an_earlier_playback_is_dropped(monkeypatch):
     assert s._wav == "new.wav" and ran == [s._seg]
 
 
+def test_the_sound_starts_with_the_first_picture_of_its_own_player():
+    """1.57.203: PlaySound came before ffmpeg had even started – the sound ran ahead of the picture by that start."""
+    pytest.importorskip("PySide6")
+    from types import SimpleNamespace
+    from fogscout import qt_clip
+    played, fetched = [], []
+    s = SimpleNamespace(playing=True, player=None, _seg=(5.0, 9.0, 1.0, 0.0), _chunk_round=1, _wav=None, _sound_t0=0.0,
+                        _drop_wav=lambda w: None, _play_wav=played.append, _fetch_chunk=fetched.append)
+    s._run_player = lambda seg: setattr(s, "player", SimpleNamespace())
+    qt_clip.ClipBase._sound_ready(s, "a.wav", 5.0, 1)
+    qt_clip.ClipBase._sound_start(s)                                 # a late picture of the player before
+    assert played == [] and fetched == []
+    s.player.pictured = True
+    qt_clip.ClipBase._sound_start(s)
+    qt_clip.ClipBase._sound_start(s)                                 # every further picture: nothing more
+    assert played == ["a.wav"] and fetched == [1] and s._sound_t0 > 0
+
+
+def test_the_tile_player_plays_the_whole_sound_and_shows_the_picture_before_the_strip_is_read(four_track, tmp_path):
+    """1.57.203: above the tiles the export mix does not apply (its controls are not there), and the loading screen
+    goes with the first picture; the compact editor keeps both."""
+    pytest.importorskip("PySide6.QtWidgets")
+    from fogscout import qt_clip, qt_window
+    qt_window.application()
+    off = {"dbd": False, "discord": False, "mic": False}
+    for player in (True, False):
+        win = qt_clip.ClipWindow(four_track, [], str(tmp_path), sound=False, compact=True, player_only=player, mix_on=off)
+        try:
+            assert (win.mix() is None) == player
+            win._load_state["strip"] = False
+            win._loaded("frame")
+            assert win.loading.finished == player
+        finally:
+            win.close()
+
+
 def test_a_player_reports_its_own_end_not_the_current_players(monkeypatch):
     pytest.importorskip("PySide6")
     from types import SimpleNamespace

@@ -15,7 +15,7 @@ import logging
 import os
 import sys
 
-from PySide6.QtCore import Q_ARG, QMetaObject, Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import Q_ARG, QMetaObject, Qt, QTimer, QUrl, Signal, qVersion
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 log = logging.getLogger(__name__)
@@ -30,6 +30,20 @@ SLOW_PICTURES = 3                   # … this many slower ones in a row: this s
 SLOW_SIZES = set()                  # (width, height) of files whose pictures were too slow – until the program ends
 _PARKED = []                        # views disposed but not deleted yet (dispose): kept alive until NoMedia
 _LOADED = None                      # (QtMultimedia, QtMultimediaWidgets) or False after a failed import
+
+
+HEAP_FIX = (6, 12, 2)               # the first Qt whose Media Foundation player does not damage the heap (heap_bug)
+
+
+def heap_bug() -> bool:
+    """1.57.203 (QTBUG-153557): in Qt's Media Foundation backend a thread of Windows replaces the picture format while
+    the window's thread copies it – freed twice, 0xc0000374, the whole program gone. Seen twice in the Windows CI and
+    reproduced (native stack: processEvents → windowsmediaplugin → free); nothing in Python can lock it, and it does
+    not depend on how a view is deleted. Fixed upstream on 2026-12-18 (e1b63b5877), in no 6.11 release and not in
+    6.12.1. When Qt is raised: check that the fix is in it."""
+    if sys.platform != "win32":
+        return False
+    return tuple(int(n) for n in qVersion().split(".")[:3]) < HEAP_FIX
 
 
 def _modules():
@@ -49,7 +63,8 @@ def _modules():
 
 
 def available() -> bool:
-    return _modules() is not None
+    """False: every caller plays the ffmpeg way (the package is missing, or this Qt can crash – ``heap_bug``)."""
+    return not heap_bug() and _modules() is not None
 
 
 def too_slow(width: int, height: int) -> bool:
@@ -209,7 +224,8 @@ class MediaView(QWidget):
         then it hangs on no window (a closing window deleted its children with it) and Python keeps it (``_PARKED``).
         CI (windows (3.14), run 46971432105): ``probe`` deleted its view right after the queued stop/setSource and
         the next view crashed in processEvents() with a heap corruption (0xc0000374) – Media Foundation still tore
-        the old stream down on its own threads while Qt deleted the objects under it."""
+        the old stream down on its own threads while Qt deleted the objects under it. (1.57.203: that was a guess and
+        not the cause – the same crash came with views that were never deleted, see ``heap_bug``.)"""
         if self in _PARKED:
             return
         self.release()

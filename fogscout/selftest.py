@@ -181,6 +181,8 @@ def _playback() -> str:
         extra += [n for n in qt_media.QT_FFMPEG_DLLS if os.path.exists(os.path.join(bundle, "PySide6", n))]
         if extra:
             raise RuntimeError("Qt-FFmpeg im Bundle: " + ", ".join(extra))
+    if qt_media.heap_bug():                     # 1.57.203: never played with this Qt – nor here
+        return "über ffmpeg (Fehler in dieser Qt-Version)"
     if not qt_media.available():
         raise ImportError("QtMultimedia fehlt")
     folder = tempfile.mkdtemp(prefix="fogscout-play-")
