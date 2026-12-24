@@ -295,6 +295,24 @@ def test_a_folder_of_the_users_choice_is_checked_and_locked_before_anything_is_c
     assert 'known_folder("ProgramFiles")' in inspect.getsource(paths.app_update_dir)
 
 
+def test_a_file_in_use_stops_the_setup_before_the_first_file_is_replaced():
+    """1.57.199 (VM test): an update broken off at a file in use left the new FogScout.exe with the old _internal –
+    Inno Setup does not bring replaced files back. The real thing runs in CI (build.yml)."""
+    iss = _iss()
+    code = iss.split("[Code]", 1)[1].split("[CustomMessages]", 1)[0]
+    prepare = code.split("function PrepareToInstall", 1)[1].split("end;", 1)[0]
+    assert (prepare.index("FolderProblem(WizardDirValue)") < prepare.index("LockedProblem(WizardDirValue)")
+            < prepare.index("SecureFolder(WizardDirValue)"))                  # before anything is changed
+    locked = code.split("function LockedProblem", 1)[1].split("\nend;", 1)[0]
+    assert "'FogScout.exe'" in locked and "'_internal'" in locked
+    assert "update" not in locked                                              # the setup itself runs from there
+    assert "FogOpenExisting = 3;" in code and "FogSharingViolation = 32;" in code      # never creates a file
+    for lang in ("de", "en", "it", "ru", "zh", "ja", "ko"):
+        assert re.search(r"^%s\.FogScoutFileInUse=[^\n]*%%1" % lang, iss, re.M), lang
+    with open(os.path.join(ROOT, ".github", "workflows", "build.yml"), encoding="utf-8") as fh:
+        assert "file in use, nothing changed: $($dll.FullName)" in fh.read()
+
+
 def test_without_the_task_the_setup_starts_the_program_as_the_signed_in_user():
     """CR-015 (code review, H-4): installed with another administrator's account there is no task "Fog Scout" –
     schtasks /run failed silently after the setup and after an update. Each start through the task is checked
