@@ -4,7 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
-- **Il pop-up degli aggiornamenti non interrompe più 1.57.181** – Il pop-up non prende più il focus e Invio significa “Più tardi”; se all'avvio manca la rete, Fog Scout ricontrolla, dopo un aggiornamento dall'area di notifica si riavvia lì, e un avviso mostra l'avanzamento dell'aggiornamento.
+- **Il pop-up degli aggiornamenti non interrompe più 1.57.181** – Il pop-up non prende più il focus e Invio significa “Più tardi”; se all'avvio manca la rete, Fog Scout ricontrolla, dopo un aggiornamento dall'area di notifica si riavvia lì, e una piccola finestra mostra le fasi dell'aggiornamento.
 - **Aggiornamenti con pop-up o automatici 1.57.180** – Quando esce una nuova versione, Fog Scout installato mostra ora un pop-up dopo l'avvio e un clic la installa; in Impostazioni › Generale puoi anche farla installare automaticamente – mai mentre DBD è in esecuzione.
 - **Ritmo da killer 1.57.179** – Le statistiche hanno la nuova parte «Ritmo»: quanto ti serve da killer per il primo colpo, il primo atterramento e il primo uncino – in totale, per killer e per mappa.
 - **Scegli l'overlay nel video 1.57.178** – Sotto «Overlay nella registrazione» ora scegli per ogni elemento se compare anche nel video – ad esempio la mappa solo nel gioco e il timer in entrambi. Per la prima volta si possono registrare anche i loadout.

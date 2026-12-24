@@ -979,6 +979,16 @@ T = {
         "Fog Scout {version}（构建 {build}）已发布。现在下载并安装吗？之后程序会关闭并重新启动。",
     "Die automatische Installation dieses Updates ist nicht durchgelaufen.":
         "此更新的自动安装未完成。",
+    "Update auf Fog Scout {version}":
+        "更新到 Fog Scout {version}",
+    "Herunterladen":
+        "下载",
+    "Installieren und neu starten":
+        "安装并重新启动",
+    "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
+        "Fog Scout 即将关闭。随后安装程序会显示进度并重新启动 Fog Scout。",
+    "Installiert wird, sobald DBD, Aufnahmen und Editoren geschlossen sind.":
+        "DBD、录制和编辑器全部关闭后即会安装。",
     "Später":
         "稍后",
     'Update-Prüfung fehlgeschlagen: {error}':

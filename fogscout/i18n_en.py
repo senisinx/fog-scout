@@ -718,6 +718,16 @@ EN = {
         "Fog Scout {version} (build {build}) is here. Download and install it now? The program then closes and starts again.",
     "Die automatische Installation dieses Updates ist nicht durchgelaufen.":
         "The automatic installation of this update did not finish.",
+    "Update auf Fog Scout {version}":
+        "Update to Fog Scout {version}",
+    "Herunterladen":
+        "Download",
+    "Installieren und neu starten":
+        "Install and restart",
+    "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
+        "Fog Scout closes in a moment. The setup then shows the progress and starts Fog Scout again.",
+    "Installiert wird, sobald DBD, Aufnahmen und Editoren geschlossen sind.":
+        "It is installed as soon as DBD, recordings and editors are closed.",
     "Später":
         "Later",
     "Update-Prüfung fehlgeschlagen: {error}": "Update check failed: {error}",

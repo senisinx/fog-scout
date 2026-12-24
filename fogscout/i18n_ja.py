@@ -979,6 +979,16 @@ T = {
         "Fog Scout {version}（ビルド {build}）が公開されました。今すぐダウンロードしてインストールしますか？その後、プログラムは終了して再起動します。",
     "Die automatische Installation dieses Updates ist nicht durchgelaufen.":
         "このアップデートの自動インストールは完了しませんでした。",
+    "Update auf Fog Scout {version}":
+        "Fog Scout {version} へのアップデート",
+    "Herunterladen":
+        "ダウンロード",
+    "Installieren und neu starten":
+        "インストールして再起動",
+    "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
+        "Fog Scout はまもなく終了します。その後、セットアップが進行状況を表示し、Fog Scout を再起動します。",
+    "Installiert wird, sobald DBD, Aufnahmen und Editoren geschlossen sind.":
+        "DBD、録画、エディターがすべて終了するとインストールされます。",
     "Später":
         "後で",
     'Update-Prüfung fehlgeschlagen: {error}':

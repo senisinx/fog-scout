@@ -132,25 +132,52 @@ def test_in_the_notification_area_only_a_note_until_the_window_opens(offer, monk
     assert offer._qt_question[0] == "Update verfügbar"
 
 
-def test_the_progress_is_said_beside_every_page(offer, monkeypatch):
+def test_a_small_window_shows_the_steps_instead_of_the_big_one(offer, monkeypatch):
     """1.57.181 (Saru: after a click on "Installieren" it looked as if nothing happened)."""
     _found(offer)
     offer._qt_answer(True)
-    assert offer.toast.win.line.text() == "Lade Update …"
-    offer._dispatch(("status_upd", "Lade Update … 35 %"))
-    assert offer.toast.win.line.text() == "Lade Update … 35 %"
-    offer.toast.close()                                         # clicked away: it stays away
-    offer._dispatch(("status_upd", "Lade Update … 40 %"))
-    assert offer.toast.win is None
+    w = offer._upd_win
+    assert w.isVisible() and not offer.qt.isVisible() and w.line.text() == "Lade Update …"
+    offer._dispatch(("status_upd", "Lade Update … 35 %", 35))
+    assert w.steps[0][2].text() == "35 %" and w.bar.value() == 35 and w.step == 0
     said = []
-    monkeypatch.setattr(offer, "_release_install", lambda path, sha="": said.append(offer.toast.win.line.text())
+    monkeypatch.setattr(offer, "_release_install", lambda path, sha="": said.append((w.step, w.line.text()))
                         or offer.upd_status.set("nicht gestartet"))
     _ready(offer)
-    assert said == ["Programm schliesst sich und installiert das Update …"]
-    assert offer.toast.win.line.text() == "nicht gestartet"
-    offer._upd_agreed = (_rel(), False)
+    assert said[0][0] == 2 and "schliesst sich" in said[0][1] and w.steps[1][2].text() == "✓"
+    assert w.failed and w.line.text() == "nicht gestartet" and w.close_btn.isVisible()
+    w.close_btn.click()
+    assert offer._upd_win is None and offer.qt.isVisible() and not offer.toast.shown
+
+
+def test_the_update_window_closed_early_brings_the_big_one_back_and_the_download_goes_on(offer):
+    _found(offer)
+    offer._qt_answer(True)
+    offer._dispatch(("status_upd", "Lade Update … 35 %", 35))
+    offer._upd_win.close()
+    assert offer.qt.isVisible() and offer.toast.win.line.text() == "Lade Update … 35 %"
+    offer._dispatch(("status_upd", "Lade Update … 40 %", 40))
+    assert offer.toast.win.line.text() == "Lade Update … 40 %"
+    offer.toast.close()                                         # clicked away: it stays away
+    offer._dispatch(("status_upd", "Lade Update … 45 %", 45))
+    assert offer.toast.win is None
     offer._release_failed("kein Netz")
     assert offer.toast.win.line.text() == "kein Netz" and offer._upd_agreed is None
+
+
+def test_the_update_window_says_that_it_waits_and_hides_no_tray_start(offer, monkeypatch):
+    from fogscout import restart
+    _found(offer)
+    offer._qt_answer(True)
+    offer.game = object()
+    _ready(offer)
+    assert offer.installs == [] and "sobald DBD" in offer._upd_win.line.text()
+    started = []
+    monkeypatch.setattr(app_settings, "IS_WIN", True)
+    monkeypatch.setattr(restart, "_shell_open", lambda path, args: started.append(args) or True)
+    offer._release_start("setup.exe", None)
+    assert "/tray=1" not in started[0]                          # hidden behind this window, not in the tray
+    offer._upd_win.close()
 
 
 def test_a_failed_look_after_the_start_is_tried_again_then_logged(offer, monkeypatch):

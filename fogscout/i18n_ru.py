@@ -979,6 +979,16 @@ T = {
         "Вышел Fog Scout {version} (сборка {build}). Загрузить и установить сейчас? После этого программа закроется и запустится снова.",
     "Die automatische Installation dieses Updates ist nicht durchgelaufen.":
         "Автоматическая установка этого обновления не завершилась.",
+    "Update auf Fog Scout {version}":
+        "Обновление до Fog Scout {version}",
+    "Herunterladen":
+        "Загрузка",
+    "Installieren und neu starten":
+        "Установка и перезапуск",
+    "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
+        "Fog Scout сейчас закроется. Затем программа установки покажет ход и снова запустит Fog Scout.",
+    "Installiert wird, sobald DBD, Aufnahmen und Editoren geschlossen sind.":
+        "Установка начнётся, как только будут закрыты DBD, записи и редакторы.",
     "Später":
         "Позже",
     'Update-Prüfung fehlgeschlagen: {error}':
