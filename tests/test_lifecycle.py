@@ -43,31 +43,34 @@ def test_a_copied_youtube_link_is_not_written_to_the_log():
     assert logged and all("abcDEF12345" not in t and "youtu" not in t for t in logged)
 
 
-def _settings_app(blocked="", secured=True):
+def _settings_app(data_dir, blocked="", secured=True):
     saved, told, waiting = [], [], []
     settings = SimpleNamespace(data={"x": 1}, save=lambda: saved.append(1) or True, frozen=False)
     s = SimpleNamespace(settings=settings, _update_blocked=lambda: blocked,
                         _inform=lambda title, text: told.append(text),
                         _quit_phase1=lambda then: secured or waiting.append(then) and False,
-                        _log=lambda *a: None, _no_bar_defaults=lambda d: None, root_dir="/nowhere", quit=lambda: None)
+                        _log=lambda *a: None, _no_bar_defaults=lambda d: None, root_dir="/nowhere", quit=lambda: None,
+                        data_dir=str(data_dir))
     s._restart_blocked = lambda title: app_settings.SettingsTab._restart_blocked(s, title)
     s._settings_replaced = lambda old, title: app_settings.SettingsTab._settings_replaced(s, old, title)
     return s, saved, told, waiting
 
 
-def test_resetting_or_importing_waits_for_a_round_and_for_the_editors(monkeypatch):
+def test_resetting_or_importing_waits_for_a_round_and_for_the_editors(monkeypatch, tmp_path):
     from fogscout import restart
     monkeypatch.setattr(restart, "spawn_helper", lambda root: False)
-    s, saved, told, _w = _settings_app(blocked="eine Runde läuft")
+    s, saved, told, _w = _settings_app(tmp_path, blocked="eine Runde läuft")
     app_settings.SettingsTab._reset_all_settings_go(s)
     app_settings.SettingsTab._import_settings_go(s, "x.json", {"y": 2})
     assert saved == [] and s.settings.data == {"x": 1} and len(told) == 2          # nothing written, told why
-    s, saved, told, waiting = _settings_app(secured=False)
+    s, saved, told, waiting = _settings_app(tmp_path, secured=False)
     app_settings.SettingsTab._import_settings_go(s, "x.json", {"y": 2})
     assert saved == [] and len(waiting) == 1                                        # the editors' projects first
-    s, saved, told, _w = _settings_app()
+    assert not (tmp_path / "backup").exists()                                       # no copy for an import not made
+    s, saved, told, _w = _settings_app(tmp_path)
     app_settings.SettingsTab._import_settings_go(s, "x.json", {"y": 2})
     assert saved == [1] and s.settings.data == {"y": 2}
+    assert len(list((tmp_path / "backup").glob("settings-*.json"))) == 1            # 1.57.193: a copy first
 
 
 def test_a_new_spotify_client_id_clears_the_stored_sign_in():
