@@ -833,6 +833,19 @@ def test_the_round_report_opens_a_round_and_jumps_into_its_recording(tmp_path):
         a.quit()
 
 
+def _pump_scene_search(a, limit=10.0):
+    """1.57.191: until the scene search has answered (its line no longer says "Suche läuft …"), at most ``limit``
+    seconds – a fixed 0.4 s was too short on a busy runner, the table was still empty."""
+    from PySide6.QtWidgets import QApplication
+    from fogscout.i18n import _
+    end = time.time() + limit
+    while time.time() < end:
+        QApplication.processEvents()
+        if a._scene_key is not None and a.scene_state_var.get() != _("Suche läuft …"):
+            return
+        time.sleep(0.01)
+
+
 def test_the_scene_search_lists_scenes_and_opens_the_recording_there(tmp_path):
     """1.57.177: Aufnahmen → Szenen searches the events beside the recordings when the tab opens and when a filter
     changes; a double-click opens the recording a few seconds before – also when the rounds' filters hid it."""
@@ -854,7 +867,7 @@ def test_the_scene_search_lists_scenes_and_opens_the_recording_there(tmp_path):
         a._rec_render(force=True)
         assert a._scene_key is None                                            # not before its tab is opened
         a.rec_nb.select(a.rec_scenes_tab)
-        _pump_app(a, 0.6)
+        _pump_scene_search(a)
 
         def rows():
             return [a.scene_table.item(i, "values") for i in a.scene_table.get_children()]
@@ -862,12 +875,12 @@ def test_the_scene_search_lists_scenes_and_opens_the_recording_there(tmp_path):
         assert "Szenen: 1 · Aufnahmen: 1" in a.scene_state_var.get() and "2 durchsucht" in a.scene_state_var.get()
         a.scene_count_var.set("mindestens 1×")
         a._scenes_look()
-        _pump_app(a, 0.4)
+        _pump_scene_search(a)
         assert len(rows()) == 5 and rows()[0][3] == "00:09"                      # the newest recording first
         assert a.scene_window_cb.instate(["disabled"])
         a.scene_killer_var.set(next(lbl for k, lbl in a._scene_killers if k == "The Nurse"))
         a._scenes_look()
-        _pump_app(a, 0.4)
+        _pump_scene_search(a)
         assert len(rows()) == 3
         a.rec_role_var.set("Survivor")                                          # hides both on the tab "Runden"
         a._scene_open("2")

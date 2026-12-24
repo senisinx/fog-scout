@@ -166,6 +166,17 @@ def _tests_run_as_a_plain_user(monkeypatch):
     monkeypatch.setattr(launch, "elevated", lambda: False)
 
 
+@pytest.fixture(autouse=True)
+def _tasks_of_one_known_account(monkeypatch):
+    """1.57.191: the task names carry the account (autostart.task_name) – in every test the same one, "Saru", on
+    Linux and on Windows; and the old shared tasks of the real account are never taken over (on a developer's PC that
+    would remove a real task). The tests of take_over_legacy hold the real function and pass their own runner."""
+    from fogscout import autostart
+    monkeypatch.setattr(autostart, "process_user", lambda: "PC\\Saru")
+    monkeypatch.setattr(autostart, "session_user", lambda: "PC\\Saru")      # the person at the screen: the same
+    monkeypatch.setattr(autostart, "take_over_legacy", lambda user=None, run=None: False)
+
+
 @pytest.fixture
 def dir_link():
     """1.57.69: make ``link`` a directory link to ``target`` the way an unprivileged program can – a junction on

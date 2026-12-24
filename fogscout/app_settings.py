@@ -1638,7 +1638,7 @@ class SettingsTab:
                 self.events.put(("status_log", _(
                     "Startet ab jetzt mit Windows im Infobereich (abschaltbar unter Einstellungen → Start und "
                     "Infobereich).") if auto[0] else _("Autostart mit Windows fehlgeschlagen: {error}", error=auto[1])))
-        elif IS_WIN and not autostart.task_exists(autostart.TASK):
+        elif IS_WIN and not autostart.task_exists(autostart.task_name()):
             self.events.put(("setup_done", None, _(
                 "Tipp: Fog Scout über die Verknüpfung im Startmenü starten – dann läuft es ohne Windows-Abfrage mit "
                 "den nötigen Rechten.") if frozen() else _(
@@ -1663,7 +1663,7 @@ class SettingsTab:
         if not IS_WIN:
             self.events.put(("autostart", None, False, _("Nur unter Windows.")))
             return
-        exists = autostart.task_exists(autostart.TASK_AUTO)
+        exists = autostart.task_exists(autostart.task_name(auto=True))
         admin = is_admin()
         info = ("" if admin else _("Änderbar, wenn das Programm über die Verknüpfung im Startmenü gestartet wurde.")
                 if frozen() else _("Änderbar, wenn das Programm über die Desktop-Verknüpfung gestartet wurde "

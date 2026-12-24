@@ -571,7 +571,7 @@ def test_the_window_carries_relaunch_icon_name_and_command(root):
         assert appid.window_relaunch(hwnd) == (None, None, None)
         assert appid.set_window_relaunch(hwnd, autostart.relaunch_command(), r"C:\x\fogscout-2.ico", "Fog Scout")
         cmd, ico, name = appid.window_relaunch(hwnd)
-        assert cmd.endswith('/run /tn "Fog Scout"') and ico == r"C:\x\fogscout-2.ico,0" and name == "Fog Scout"
+        assert cmd.endswith('/run /tn "Fog Scout - Saru"') and ico == r"C:\x\fogscout-2.ico,0" and name == "Fog Scout"
     finally:
         win.close()
         pump()

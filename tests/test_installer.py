@@ -67,8 +67,14 @@ def test_install_points_tasks_and_shortcuts_at_the_exe(installed_exe, monkeypatc
 
 def test_uninstall_removes_both_tasks_and_both_shortcuts():
     script = autostart.uninstall_script()
-    assert script.count("Unregister-ScheduledTask") == 2
-    assert autostart._q(autostart.TASK) in script and autostart._q(autostart.TASK_AUTO) in script
+    assert script.count("Unregister-ScheduledTask") == 1 and "Get-ScheduledTask -TaskPath '\\'" in script
+    # 1.57.191: the program is gone for every account – each account's pair and the shared one of before
+    pattern = re.search(r"-match '([^']+)'", script).group(1)
+    for name in (autostart.TASK, autostart.TASK_AUTO, autostart.task_name(), autostart.task_name(auto=True),
+                 autostart.task_name(user="Admin"), autostart.task_name(auto=True, user="Admin")):
+        assert re.match(pattern, name), name
+    for other in ("Fog Scouting", "My Fog Scout", "Fog Scout (Autostart)x", "Fog Scout -"):
+        assert not re.match(pattern, other), other
     assert "'Desktop'" in script and "'Programs'" in script and autostart._q(autostart.LINK_NAME) in script
     assert "Remove-Item" in script and "FogScout" not in script.replace("Fog Scout", "")    # no data folder
 
@@ -78,7 +84,7 @@ def test_installed_means_the_installer_left_its_uninstaller(installed_exe):
     assert not paths.installed()
     (app / "unins000.exe").write_bytes(b"MZ")
     assert paths.installed()
-    assert autostart.relaunch_command().endswith('schtasks.exe" /run /tn "Fog Scout"')
+    assert autostart.relaunch_command().endswith('schtasks.exe" /run /tn "Fog Scout - Saru"')
 
 
 def test_install_tasks_notes_the_start_bat_folder_and_keeps_autostart_off(tmp_path, monkeypatch):
@@ -249,8 +255,8 @@ def test_the_installer_goes_to_program_files_for_everyone_and_keeps_the_data():
     from fogscout import restart
     assert restart.MUTEX_NAME == "Local\\FogScout.SingleInstance"
     assert f"MutexName = '{restart.MUTEX_NAME}'" in iss and "CheckForMutexes(MutexName)" in iss
-    assert 'Parameters: "--install-tasks"' in iss and 'Parameters: "--remove-tasks"' in iss
-    assert "skipifsilent" in iss and '/run /tn ""Fog Scout""' in iss          # first start through the task
+    assert "'--install-tasks'" in iss and 'Parameters: "--remove-tasks"' in iss     # 1.57.191: --install-tasks in [Code]
+    assert "skipifsilent" in iss and '/run /tn ""{code:OwnTask}""' in iss    # first start through the task
     assert "{localappdata}" not in iss.lower()                                  # the data folder stays
     deleted = re.findall(r'^Type: (\w+); Name: "([^"]+)"$', iss.split("[UninstallDelete]", 1)[1].split("[", 1)[0], re.M)
     assert deleted == [("files", "{app}\\update\\*"), ("dirifempty", "{app}\\update")]   # 1.34: only the setup copy
@@ -306,9 +312,10 @@ def test_without_the_task_the_setup_starts_the_program_as_the_signed_in_user():
     assert [ln.rsplit("Check: ", 1)[1] for ln in task] == ["TaskExists", "IsUpdateInTray", "IsUpdateWithTask"]
     assert [ln.rsplit("Check: ", 1)[1] for ln in exe] == ["NoTask", "IsUpdateNoTask"]
     assert all("runasoriginaluser" in ln for ln in exe)
-    assert "function TaskExists: Boolean;" in iss and "'/query /tn \"Fog Scout\"'" in iss
+    assert "function TaskExists: Boolean;" in iss and "Result := TaskThere(OwnTask(''));" in iss
+    assert "'/query /tn \"' + Name + '\"'" in iss
     deinit = iss.split("procedure DeinitializeSetup();", 1)[1]
-    assert "if IsUpdateInTray then" in deinit and "/run /tn \"Fog Scout (Autostart)\"" in deinit     # 1.57.181
+    assert "if IsUpdateInTray then" in deinit and "'/run /tn \"' + OwnTask('auto') + '\"'" in deinit     # 1.57.181
     assert "if TaskExists then" in deinit and "ExecAsOriginalUser(" in deinit
 
 
@@ -453,3 +460,200 @@ def test_the_setup_shows_the_terms_in_the_chosen_language():
             assert text.split("\n", 2)[2].rstrip("\n") == de.rstrip("\n")
         else:
             assert "LICENSE" in text.split("\n6. ", 1)[1].split("\n", 1)[1], code     # the English text applies
+
+
+# ------------------------------------------------------------------ 1.57.191: release and installation
+
+from fogscout.autostart import take_over_legacy as _real_take_over_legacy     # before conftest replaces it
+
+
+def _wf(name="build.yml"):
+    with open(os.path.join(ROOT, ".github", "workflows", name), encoding="utf-8") as fh:
+        return fh.read()
+
+
+def _release_job():
+    return _wf().split("\n  release:\n", 1)[1]
+
+
+def test_build_info_is_the_last_file_the_setup_writes():
+    """An update broken off midway (a file in use) left the new build-info.json beside the old libraries – the update
+    check (relupdate.own_build) then took the program for up to date. The wildcard leaves it out, it comes last."""
+    files = [ln for ln in _iss().split("[Files]", 1)[1].split("\n[", 1)[0].splitlines() if ln.startswith("Source:")]
+    assert len(files) == 2
+    assert 'Source: "..\\dist\\FogScout\\*"' in files[0] and 'Excludes: "\\_internal\\build-info.json"' in files[0]
+    assert files[1].startswith('Source: "..\\dist\\FogScout\\_internal\\build-info.json"; DestDir: "{app}\\_internal"')
+    assert "ignoreversion" in files[1] and "skipifsourcedoesntexist" in files[1]
+    from fogscout import relupdate
+    assert relupdate.INFO_FILE == "build-info.json"
+    with open(os.path.join(ROOT, "installer", "fogscout.spec"), encoding="utf-8") as fh:
+        assert '"build-info.json"), "."' in fh.read()                   # where the spec puts it: _internal
+
+
+def test_the_release_only_moves_forward():
+    """Re-running an older run of Build (its tag was deleted with its release) would publish an older build as the
+    newest and delete the real one. Before anything is published the run number must be above every build-<N>; the
+    run number counts per workflow file, so the file keeps its name."""
+    assert os.path.isfile(os.path.join(ROOT, ".github", "workflows", "build.yml"))
+    wf = _wf()
+    assert re.search(r"^name: Build$", wf, re.M)
+    job = _release_job()
+    check = job.index("nur ein neuerer Build, nur ein geprüfter Commit")
+    assert check < job.index("actions/attest-build-provenance") < job.index("gh release create")
+    step = job[check:job.index("actions/attest-build-provenance")]
+    assert 'capture("^build-(?<n>[0-9]{1,9})$")?' in step and "max // 0" in step
+    assert 'if [ "$RUN" -le "$newest" ]; then' in step and "exit 1" in step
+    assert step.index('gh release view "$TAG"') < step.index("-le")    # a re-run of the newest one: nothing to do
+    from fogscout import relupdate
+    assert relupdate.TAG.pattern == r"^build-(\d{1,9})$"               # the tags the program compares
+
+
+def test_the_release_waits_for_the_tests_of_its_commit():
+    """Only a commit whose test checks (tests.yml) all passed is published – read with checks: read."""
+    job = _release_job()
+    perms = job.split("permissions:", 1)[1].split("steps:", 1)[0]
+    assert "checks: read" in perms and "contents: write" in perms
+    step = job[job.index("nur ein neuerer Build, nur ein geprüfter Commit"):job.index("actions/attest-build-provenance")]
+    assert 'commits/$GITHUB_SHA/check-runs' in step and '"completed/success"' in step
+    names = re.search(r"for name in (.+); do", step).group(1)
+    listed = re.findall(r'"([^"]+)"|(\S+)', names)
+    listed = [a or b for a, b in listed]
+    tests = _wf("tests.yml")
+    expected = []
+    for job_name in ("pytest", "windows"):
+        part = tests.split(f"\n  {job_name}:\n", 1)[1]
+        pythons = re.findall(r'"(3\.\d+)"', re.search(r"python: \[([^\]]+)\]", part).group(1))
+        assert f"matrix.python == '3.12' && '{job_name}' || format('{job_name} ({{0}})', matrix.python)" in part
+        expected += [job_name if p == "3.12" else f"{job_name} ({p})" for p in pythons]
+    assert sorted(listed) == sorted(expected)
+
+
+def test_a_release_started_by_hand_is_not_pushed_out_by_a_merge():
+    group = re.search(r"^concurrency:\n(?:  #.*\n)*  group: (.+)$", _wf(), re.M).group(1)
+    assert "github.event_name" in group and "github.event.pull_request.number || github.ref" in group
+
+
+def test_without_the_task_the_shortcuts_start_the_exe(installed_exe, monkeypatch):
+    """A failing task left the installed program without any shortcut (they run the task), and the setup said
+    nothing. Now shortcuts straight to the .exe, --install-tasks ends with 1, the setup reports it."""
+    app, exe = installed_exe
+    scripts = []
+
+    def fake(script, timeout=60.0):
+        scripts.append(script)
+        if "Register-ScheduledTask" in script:
+            return False, "Access is denied."
+        return True, r"C:\x\Fog Scout.lnk"
+    monkeypatch.setattr(autostart, "powershell", fake)
+    links = []
+    monkeypatch.setattr(autostart, "set_link_app_id", lambda path: links.append(path))
+    ok, msg = autostart.install(os.path.join(str(app), "_internal"))
+    assert not ok and "Access is denied." in msg
+    direct = [s for s in scripts if "CreateShortcut" in s]
+    assert [re.search(r"GetFolderPath\('(\w+)'\)", s).group(1) for s in direct] == ["Programs", "Desktop"]
+    for s in direct:
+        assert f"$s.TargetPath = {autostart._q(str(exe))}" in s and "schtasks" not in s
+    assert len(links) == 2                                              # pinned shortcut and window: one button
+    monkeypatch.setattr(entry, "_data", lambda: str(app))
+    assert entry.install_tasks() == 1
+    iss = _iss()
+    run = iss.split("[Run]", 1)[1].split("\n[", 1)[0]
+    assert "--install-tasks" not in "\n".join(ln for ln in run.splitlines() if not ln.startswith(";"))
+    code = iss.split("[Code]", 1)[1]
+    step = code.split("procedure CurStepChanged", 1)[1].split("\nend;", 1)[0]
+    assert step.index("SecureUpdateFolder;") < step.index("InstallTasks;") < step.index("Installed := True;")
+    tasks = code.split("procedure InstallTasks;", 1)[1].split("\nend;", 1)[0]
+    assert "'--install-tasks'" in tasks and "(Code = 0)" in tasks
+    assert "if not WizardSilent then" in tasks and "CustomMessage('FogScoutTasksFailed')" in tasks
+    for lang in ("de", "en", "it", "ru", "zh", "ja", "ko"):
+        for name in ("FogScoutTasks", "FogScoutTasksFailed"):
+            assert re.search(r"^%s\.%s=\S" % (lang, name), iss, re.M), (lang, name)
+
+
+def test_each_account_has_its_own_tasks():
+    """Two administrator accounts on one PC replaced each other's task "Fog Scout" – the shortcuts of one started the
+    program as the other. Each account has its own pair; setup, shortcuts and taskbar use the same name."""
+    assert autostart.task_name() == "Fog Scout - Saru"
+    assert autostart.task_name(auto=True) == "Fog Scout (Autostart) - Saru"
+    assert autostart.task_name(user="") == autostart.TASK                 # unknown account: the name of before
+    assert "/run /tn \"Fog Scout - Saru\"" in autostart.shortcut_script(ROOT, "")
+    script = autostart.uninstall_script()
+    assert "Unregister-ScheduledTask" in script
+    iss = _iss()
+    own = iss.split("function OwnTask(Param: String): String;", 1)[1].split("\nend;", 1)[0]
+    assert "Result := Result + '%s' + GetUserNameString;" % autostart.USER_SEP in own
+    legacy = iss.split("function LegacyTask(Param: String): String;", 1)[1].split("\nend;", 1)[0]
+    assert "'%s'" % autostart.TASK_AUTO in legacy and "'%s'" % autostart.TASK in legacy
+    run = iss.split("[Run]", 1)[1].split("\n[", 1)[0]
+    assert '"/run /tn ""{code:OwnTask|auto}"""' in run and '"/run /tn ""{code:OwnTask}"""' in run
+    assert '/tn ""Fog Scout' not in run
+
+
+def test_the_shared_tasks_of_before_are_taken_over_once_by_their_account():
+    script = autostart.legacy_script("Saru")
+    for name in (autostart.TASK, autostart.TASK_AUTO):
+        assert f"Get-ScheduledTask -TaskName {autostart._q(name)}" in script
+        assert f"Unregister-ScheduledTask -TaskName {autostart._q(name)} -Confirm:$false" in script
+    assert script.count("([string]$t.Principal.UserId).Split('\\')[-1] -ieq 'Saru'") == 2   # never another's
+    assert autostart._q("O'Brien") in autostart.legacy_script("O'Brien")
+    seen = []
+    assert _real_take_over_legacy("Saru", run=lambda s: seen.append(s) or (True, "task\r\nauto\r\n"))
+    assert not _real_take_over_legacy("Saru", run=lambda s: (True, "task\r\n"))
+    assert not _real_take_over_legacy("Saru", run=lambda s: (False, "auto"))
+    assert not _real_take_over_legacy("", run=lambda s: pytest.fail("an unknown account touches nothing"))
+    assert seen == [script]
+
+
+def test_an_old_shared_autostart_of_this_account_is_made_again(monkeypatch):
+    monkeypatch.setattr(autostart, "IS_WIN", True)
+    monkeypatch.setattr(autostart, "task_exists", lambda name: False)
+    monkeypatch.setattr(autostart, "take_over_legacy", lambda user=None, run=None: True)
+    calls = []
+    monkeypatch.setattr(autostart, "install", lambda root: calls.append("install") or (True, "ok"))
+    monkeypatch.setattr(autostart, "set_autostart", lambda root, on: calls.append(("autostart", on)) or (True, ""))
+    assert autostart.ensure(ROOT, autostart.SETUP_VERSION - 1, ROOT) == (True, "ok")
+    assert calls == ["install", ("autostart", True)]
+
+
+def test_a_folder_of_the_users_choice_gets_its_own_update_folder(tmp_path, monkeypatch, dir_link):
+    """Installed outside Program Files there was no folder only administrators write to – the update ran from the
+    user's download folder. The setup makes and locks <program folder>\\update in every installation; the program
+    takes it there only when it is there and no link."""
+    app = tmp_path / "Games" / "Fog Scout"
+    app.mkdir(parents=True)
+    (app / "FogScout.exe").write_bytes(b"")
+    (app / "unins000.exe").write_bytes(b"")
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(app / "FogScout.exe"))
+    monkeypatch.setattr(paths, "known_folder", lambda name: str(tmp_path / "Program Files") if name == "ProgramFiles" else "")
+    assert paths.app_update_dir() is None                               # the setup made none: UAC as before
+    (app / "update").mkdir()
+    assert paths.app_update_dir() == str(app / "update")
+    (app / "update").rmdir()
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    dir_link(elsewhere, app / "update")
+    assert paths.app_update_dir() is None                               # never through a link
+    code = _iss().split("[Code]", 1)[1]
+    secure = code.split("procedure SecureUpdateFolder;", 1)[1].split("\nend;", 1)[0]
+    assert "ExpandConstant('{app}\\update')" in secure and "FogIsLink(Dir)" in secure
+    assert "/setowner *S-1-5-32-544" in secure and "' + FolderRights" in secure and "DelTree(Dir" in secure
+
+
+def test_the_exe_and_the_setup_carry_a_version_resource():
+    with open(os.path.join(ROOT, "installer", "fogscout.spec"), encoding="utf-8") as fh:
+        spec = fh.read()
+    assert "version=VERSION," in spec and "from fogscout import __version__" in spec
+    for key, value in (("CompanyName", '"senisinx"'), ("FileDescription", '"Fog Scout"'), ("ProductName", '"Fog Scout"'),
+                       ("OriginalFilename", '"FogScout.exe"'), ("FileVersion", "__version__"),
+                       ("ProductVersion", "__version__")):
+        assert f'StringStruct("{key}", {value})' in spec, key
+    from fogscout import __version__
+    assert all(p.isdigit() for p in __version__.split(".")) and len(__version__.split(".")) <= 4
+    iss = _iss()
+    for line in ("VersionInfoVersion={#AppVersion}", "VersionInfoCompany=senisinx", "VersionInfoProductName=Fog Scout",
+                 "VersionInfoProductVersion={#AppVersion}", "VersionInfoOriginalFileName=FogScout-Setup-{#AppVersion}.exe"):
+        assert re.search("^" + re.escape(line) + "$", iss, re.M), line
+    wf = _wf()
+    assert '(Get-Item "dist\\FogScout\\FogScout.exe").VersionInfo' in wf and "$vi.OriginalFilename -ne \"FogScout.exe\"" in wf
+    assert '(Get-Item "dist\\FogScout-Setup-$version.exe").VersionInfo' in wf

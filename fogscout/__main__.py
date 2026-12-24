@@ -404,7 +404,8 @@ def install_tasks() -> int:
         return 0 if ok else 1
     data = _data()
     if not _linked_data(data):
-        takeover.record(data, takeover.task_folder(autostart.TASK))
+        # 1.57.191: the start.bat installation's task – this account's own or the old shared one
+        takeover.record(data, takeover.task_folder(autostart.task_name()) or takeover.task_folder(autostart.TASK))
     ok, _msg = autostart.install(ROOT)
     if ok and _autostart_wanted(data):
         ok, _msg = autostart.set_autostart(ROOT, True)
@@ -457,7 +458,7 @@ def _autostart_as_taken(data: str) -> bool:
     """1.57.174 (audit): the installer made the logon task before the settings were taken over – switched off there, it
     is removed again. True when it was."""
     from . import autostart
-    if _autostart_wanted(data) or not autostart.task_exists(autostart.TASK_AUTO):
+    if _autostart_wanted(data) or not autostart.task_exists(autostart.task_name(auto=True)):
         return False
     return bool(autostart.set_autostart(ROOT, False)[0])
 
