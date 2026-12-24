@@ -407,6 +407,8 @@ def install_tasks() -> int:
         # 1.57.191: the start.bat installation's task – this account's own or the old shared one
         takeover.record(data, takeover.task_folder(autostart.task_name()) or takeover.task_folder(autostart.TASK))
     ok, _msg = autostart.install(ROOT)
+    if ok:
+        autostart.take_over_legacy()        # 1.57.191: only now – the new task is there
     if ok and _autostart_wanted(data):
         ok, _msg = autostart.set_autostart(ROOT, True)
     return 0 if ok else 1
