@@ -31,7 +31,9 @@ def clip(tmp_path_factory):
 @pytest.fixture
 def qapp():
     pytest.importorskip("PySide6.QtMultimedia", exc_type=ImportError)
-    from fogscout import qt_window
+    from fogscout import qt_media, qt_window
+    if qt_media.heap_bug():
+        pytest.skip("this Qt can crash here (QTBUG-153557) – the program plays through ffmpeg")
     return qt_window.application()
 
 
@@ -192,6 +194,26 @@ def test_without_qtmultimedia_the_player_keeps_the_ffmpeg_path(clip, tmp_path, m
     finally:
         win.stop()
         win.close()
+
+
+def test_windows_plays_through_ffmpeg_until_qt_has_the_heap_fix(monkeypatch):
+    """1.57.203 (QTBUG-153557): Qt's Media Foundation player can take the whole program down (0xc0000374) – under
+    Windows it is off below 6.12.2, and QtMultimedia is not even loaded; elsewhere and from 6.12.2 on it plays."""
+    from fogscout import qt_media
+    loads = []
+    monkeypatch.setattr(qt_media, "_modules", lambda: loads.append(1) or (1, 2))
+    monkeypatch.setattr(qt_media.sys, "platform", "win32")
+    for version in ("6.11.2", "6.11.3", "6.12.1"):
+        monkeypatch.setattr(qt_media, "qVersion", lambda v=version: v)
+        assert qt_media.heap_bug() and not qt_media.available()
+        assert qt_media.probe("x.mkv")["ok"] is False
+    assert not loads
+    for version in ("6.12.2", "6.13.0", "7.0.0"):
+        monkeypatch.setattr(qt_media, "qVersion", lambda v=version: v)
+        assert not qt_media.heap_bug() and qt_media.available()
+    monkeypatch.setattr(qt_media.sys, "platform", "linux")
+    monkeypatch.setattr(qt_media, "qVersion", lambda: "6.11.2")
+    assert qt_media.available()
 
 
 def test_windows_gets_the_media_foundation_backend_before_qtmultimedia_loads(monkeypatch):

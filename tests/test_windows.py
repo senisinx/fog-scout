@@ -704,6 +704,8 @@ def test_the_player_decodes_with_media_foundation_and_never_loads_qts_ffmpeg(roo
     reason; the time to the first picture is printed (no limit – a shared runner)."""
     import subprocess
     from fogscout import obsrec, qt_media
+    if qt_media.heap_bug():
+        pytest.skip("this Qt can crash here (QTBUG-153557) – the program plays through ffmpeg")
     ff = obsrec.ffmpeg_exe()
     if ff is None:
         pytest.skip("imageio-ffmpeg not installed")
