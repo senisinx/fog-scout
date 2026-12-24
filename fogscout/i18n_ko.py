@@ -371,6 +371,24 @@ T = {
         '백업에 설정도 들어 있습니다 – 가져오면 현재 설정이 바뀝니다.',
     'Installation prüfen':
         '설치 확인',
+    'Weitere Optionen':
+        '추가 옵션',
+    'Einzelheiten':
+        '세부 정보',
+    'Lobby':
+        '로비',
+    'Runden und Match-Daten':
+        '라운드 및 매치 데이터',
+    'Prüft, ob alle Teile des Programms da sind und laufen.':
+        '프로그램의 모든 부분이 있고 작동하는지 확인합니다.',
+    'Alles in Ordnung – {n} Prüfungen bestanden.':
+        '이상 없음 – 검사 {n}개 통과.',
+    'Fehler gefunden – Einzelheiten im Log.':
+        '오류 발견 – 자세한 내용은 로그에 있습니다.',
+    'Keine weiteren Einzelheiten.':
+        '추가 세부 정보가 없습니다.',
+    '{n}× nennt die Stats-Seite kein Ergebnis – das zählt nicht.':
+        '통계 페이지에 결과가 없는 항목 {n}개 – 집계하지 않습니다.',
     'Installation wird geprüft …':
         '설치를 확인하는 중 …',
     'Installation prüfen – Fehler: {line}':

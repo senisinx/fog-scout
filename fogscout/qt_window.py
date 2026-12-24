@@ -295,11 +295,13 @@ SPECS = {
                                        ("check", "st.det_hud"), ("hint", "st.det_hud_hint"))),            # 1.57.134
                 # 1.38.12: window capture and scan rate came from Log → "Erweitert" (that keeps only the tools)
                 ("card", "st.det_tech", (("check", "st.det_wgc"), ("hint", "st.det_wgc_hint"), ("slider", "st.det_rate"))),
-                ("card", "st.langs", (("grid", 5, tuple(("check", f"det.lang.{code}") for code in GAME_LANGS)),
+                ("card", "st.langs", (("chips", tuple(f"det.lang.{code}" for code in GAME_LANGS)),
                                       ("check", "det.lang_auto"))),                                      # 1.48
                 ("card", "st.more.own", (("row", (("hint", "st.more.aliases"), ("button", "st.more.aliases_clear"))),)),
                 ("card", "st.notify", (
+                    ("sub", N_("Lobby")),
                     ("check", "st.lobby_notify"), ("check", "st.lobby_remind"), ("check", "st.notify_background_only"),
+                    ("sub", N_("Runden und Match-Daten")),
                     ("check", "st.bp_cap_notify"), ("check", "st.banner_missed_notify"),
                     ("check", "st.session_notify"), ("check", "st.official_remind"),        # 1.57.130
                     ("hint", "st.notify_text"), ("row", (("button", "st.notify_test"), ("stretch",))))))),
@@ -312,8 +314,12 @@ SPECS = {
                     ("row", (("button", "st.hk_defaults"), ("hint", "st.hk_status"))),)),)),
             ("st.tab.data", N_("Match-Daten"), (
                 ("card", "st.more.official", (("check", "st.more.off_open"), ("check", "st.more.off_notify"),
-                                              ("row", (("button", "st.more.script"), ("button", "st.more.resave"),
-                                                       ("button", "st.more.structure"), ("stretch",))), ("label", "st.more.off_check.label"), ("hint", "st.more.off_check"),
+                                              ("label", "st.more.off_check.label"), ("hint", "st.more.off_sum"),
+                                              ("row", (("button", "st.more.script"), ("stretch",))),
+                                              ("fold", N_("Einzelheiten"), (("hint", "st.more.off_check"),)),
+                                              ("fold", N_("Weitere Optionen"), (
+                                                  ("row", (("button", "st.more.resave"), ("button", "st.more.structure"),
+                                                           ("stretch",))),)),
                                               ("fold", N_("Erklärung"), (("hint", "st.more.off_text"),)))),
                 ("card", "st.more.farming", (("check", "st.more.farm_cross"),                       # 1.2.20
                                              ("row", (("label", "st.more.farm_region.label"), ("combo", "st.more.farm_region"),
@@ -327,43 +333,45 @@ SPECS = {
                     ("row", (("button", "st.more.rec_dir"), ("hint", "st.more.rec_folder"))),
                     ("row", (("label", "st.more.rec_limit.label"), ("combo", "st.more.rec_limit"), ("stretch",))),
                     ("check", "st.more.rec_obs_start"),
-                    ("check", "st.more.rec_scenes"),                                                # 1.57.119
-                    ("indent", (("row", (("label", "st.more.rec_scene_lobby.label"), ("entry", "st.more.rec_scene_lobby"),
-                                         ("label", "st.more.rec_scene_match.label"), ("entry", "st.more.rec_scene_match"),
-                                         ("stretch",))),
-                                ("hint", "st.more.rec_scenes_hint"))),
-                    ("hint", "st.more.rec_status"), ("hint", "st.more.rec_ffmpeg"), ("hint", "st.more.rec_link_hint"),
+                    ("hint", "st.more.rec_status"), ("hint", "st.more.rec_ffmpeg"),
+                    ("fold", N_("Weitere Optionen"), (                       # 1.57.187: what is rarely set, folded
+                        ("check", "st.more.rec_scenes"),                                            # 1.57.119
+                        ("indent", (("row", (("label", "st.more.rec_scene_lobby.label"),
+                                             ("entry", "st.more.rec_scene_lobby"), ("stretch",))),
+                                    ("row", (("label", "st.more.rec_scene_match.label"),
+                                             ("entry", "st.more.rec_scene_match"), ("stretch",))),
+                                    ("hint", "st.more.rec_scenes_hint"))),
+                        ("hint", "st.more.rec_link_hint"))),
                     ("fold", N_("Erklärung"), (("hint", "st.more.rec_text"),)))),
                 ("card", "st.rec.when", (
                     ("check", "st.more.rec_early"),
                     ("row", (("label", "st.more.rec_tail.label"), ("combo", "st.more.rec_tail"), ("stretch",))),
-                    ("check", "st.more.rec_buffer"),
-                    ("check", "st.more.rec_pre"), ("indent", (("check", "st.more.rec_merge"),)))),
+                    ("fold", N_("Weitere Optionen"), (
+                        ("check", "st.more.rec_buffer"),
+                        ("check", "st.more.rec_pre"), ("indent", (("check", "st.more.rec_merge"),)))))),
                 ("card", "st.rec.picture", (
                     ("check", "st.more.rec_window"),
-                    ("indent", (("check", "st.more.rec_game"), ("check", "st.more.rec_overlay"),
-                                ("indent", (("hint", "st.more.rec_ov_hint"),                    # 1.57.178
-                                            ("row", (("check", "st.more.rec_ov_map"), ("check", "st.more.rec_ov_text"),
-                                                     ("check", "st.more.rec_ov_hud"), ("check", "st.more.rec_ov_today"),
-                                                     ("check", "st.more.rec_ov_music"), ("stretch",))),
-                                            ("row", (("check", "st.more.rec_ov_loadouts"),
-                                                     ("check", "st.more.rec_ov_charts"),
-                                                     ("check", "st.more.rec_ov_timers"),
-                                                     ("check", "st.more.rec_ov_duel"), ("stretch",))))))))),
+                    ("indent", (("check", "st.more.rec_overlay"),
+                                ("hint", "st.more.rec_ov_hint"),                                # 1.57.178
+                                ("chips", ("st.more.rec_ov_map", "st.more.rec_ov_text", "st.more.rec_ov_hud",
+                                           "st.more.rec_ov_today", "st.more.rec_ov_music", "st.more.rec_ov_loadouts",
+                                           "st.more.rec_ov_charts", "st.more.rec_ov_timers", "st.more.rec_ov_duel")))),
+                    ("fold", N_("Weitere Optionen"), (("indent", (("check", "st.more.rec_game"),)),)))),
                 ("card", "st.rec.sound", (
                     ("check", "st.more.rec_audio"),
-                    ("indent", (("row", (("check", "st.more.rec_audio_dbd"), ("check", "st.more.rec_audio_discord"),
-                                         ("check", "st.more.rec_audio_desktop"), ("check", "st.more.rec_audio_mic"),
-                                         ("stretch",))),)),
-                    ("check", "st.more.rec_tracks"),                                                  # 1.8.6
-                    ("indent", (("hint", "st.more.rec_tracks_hint"),)))),
+                    ("indent", (("chips", ("st.more.rec_audio_dbd", "st.more.rec_audio_discord",
+                                           "st.more.rec_audio_desktop", "st.more.rec_audio_mic")),)),
+                    ("fold", N_("Weitere Optionen"), (
+                        ("check", "st.more.rec_tracks"),                                              # 1.8.6
+                        ("indent", (("hint", "st.more.rec_tracks_hint"),)))))),
                 ("card", "st.rec.clips", (
                     ("row", (("check", "st.more.rec_instant"), ("combo", "st.more.rec_clip"), ("stretch",))),
-                    ("indent", (("check", "st.more.rec_clip_notify"),
-                                ("row", (("label", "st.more.rec_clip_src.label"), ("check", "st.more.rec_clip_dbd"),
-                                         ("check", "st.more.rec_clip_discord"), ("check", "st.more.rec_clip_mic"),
-                                         ("check", "st.more.rec_clip_other"), ("stretch",))))),
-                    ("check", "st.more.rec_autosave"))),                                           # 1.18.1
+                    ("indent", (("label", "st.more.rec_clip_src.label"),
+                                ("chips", ("st.more.rec_clip_dbd", "st.more.rec_clip_discord", "st.more.rec_clip_mic",
+                                           "st.more.rec_clip_other")))),
+                    ("fold", N_("Weitere Optionen"), (
+                        ("indent", (("check", "st.more.rec_clip_notify"),)),
+                        ("check", "st.more.rec_autosave"))))),                                     # 1.18.1
                 ("card", "st.rec.cleanup", (
                     ("check", "st.more.rec_farming"),
                     ("row", (("label", "st.more.rec_farming_days.label"),           # 1.8.23
@@ -424,7 +432,7 @@ SPECS = {
             # 1.57.85 (draft B): what the program is, its version and credits, and the check of the installation
             ("st.tab.about", N_("Über"), (
                 ("card", "st.about", (("hint", "st.version"),
-                                      ("row", (("button", "st.more.selftest"), ("stretch",))))),)),),
+                                      ("row", (("button", "st.more.selftest"), ("hint", "st.more.selftest_state"))))),)),),
          "list",           # 1.57.78 (user picked draft B "Liste links"): the tabs as a list beside the open one
          (("server", N_("Server")),)),     # 1.57.81: under the list – pages reached from here (NAV_PARENT)
     ),
@@ -439,6 +447,8 @@ def _spec_keys(items):
             yield from _spec_keys(it[2])
         elif kind in ("row", "panel", "side", "indent"):
             yield from _spec_keys(it[1])
+        elif kind == "chips":                       # 1.57.187: (chips, keys)
+            yield from it[1]
         elif kind == "fold":                        # 1.29.1: (fold, title, items)
             yield from _spec_keys(it[2])
         elif kind in ("split", "editor"):           # 1.11.14: columns of items; 1.46: the overlay editor's parts

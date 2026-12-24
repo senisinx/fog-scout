@@ -493,6 +493,12 @@ QPushButton[class="seg"]:hover {{ background: {c['hover']}; color: {c['fg']}; }}
 QPushButton[class="seg"]:checked {{ background: {c['btn_hover']}; color: {c['head']}; border-color: {c['border']}; font-weight: 600; }}
 QPushButton[class="seg"]:focus {{ border-color: {c['accent']}; }}  /* 1.22.3: the transparent border hid the focus */
 QPushButton[class="seg"]:disabled {{ color: {c['fg_dis']}; }}
+QPushButton[class="chip"] {{ background: transparent; color: {c['dim']}; border-color: {c['border']};
+    padding: 3px 10px; }}  /* 1.57.187: qt_pages.ChipButton */
+QPushButton[class="chip"]:hover {{ background: {c['hover']}; color: {c['fg']}; }}
+QPushButton[class="chip"]:checked {{ background: {c['btn_hover']}; color: {c['head']}; border-color: {c['btn_hover']}; }}
+QPushButton[class="chip"]:focus {{ border-color: {c['accent']}; }}
+QPushButton[class="chip"]:disabled {{ background: transparent; color: {c['fg_dis']}; border-color: {c['border']}; }}
 QPushButton[class="toggle"]:checked {{ background: {c['accent']}; color: {c['on_accent']}; border-color: {c['accent']};
     font-weight: 700; }}  /* 1.46: ui.pressed – "Anordnen" while moving is on */
 QPushButton[class="toggle"]:checked:hover {{ background: {c['accent_hover']}; }}

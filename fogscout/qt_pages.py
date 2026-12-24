@@ -1078,6 +1078,24 @@ def _two_lines(fm, text: str, width: int) -> str:
     return fm.elidedText(first, Qt.ElideRight, width)
 
 
+class ChipButton(QPushButton):
+    """1.57.187 (Saru: "sehr unübersichtlich hier mit all den checkboxen"): one of several choices in a row – ✓ on,
+    + off (never colour alone, the same width either way); the text belongs to its own button, unlike switches in a
+    row. The same calls as a tick box (text, checked, clicked)."""
+
+    def __init__(self):
+        super().__init__()
+        self.setProperty("class", "chip")
+        self.setCheckable(True)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setFocusPolicy(Qt.TabFocus)
+        self.toggled.connect(self._sign)
+        self._sign(False)
+
+    def _sign(self, on):
+        set_glyph(self, "check" if on else "plus")
+
+
 def make_control(kind, key, post, switch=False, slot=None):
     """(widget, extra) of one control of the UI model; clicks go out as post("act", (key, value)). ``switch``: a
     tick box as the on / off switch of the overlay's list and the overview (the same state, another look)."""
@@ -1246,7 +1264,7 @@ def show_control(kind, w, extra, st):
             w.style().polish(w)
         if w.isChecked() != bool(st["pressed"]):
             w.setChecked(bool(st["pressed"]))                  # setChecked does not emit clicked
-    if "glyph" in st or w.__dict__.get("_glyph_key"):
+    if not isinstance(w, ChipButton) and ("glyph" in st or w.__dict__.get("_glyph_key")):
         set_glyph(w, st.get("glyph"), primary=bool(st.get("primary")))
     if "level" in st and w.__dict__.get("_level", "") != st["level"]:   # 1.24.3: ui.level – state colour
         w._level = st["level"]                            # 1.24.5: compared in Python, not via a Qt property read
@@ -2156,6 +2174,15 @@ class FormPage(QWidget, _Arranged):
             for c in item[1]:
                 self._add(c, il)
             lay.addWidget(box)
+            return
+        if kind == "chips":                         # 1.57.187: ("chips", keys) – several choices side by side
+            row = FlowRow()
+            for key in item[1]:
+                w = ChipButton()
+                w.clicked.connect(lambda checked, key=key: self._post("act", (key, checked)))
+                row.addWidget(w)
+                self.controls[key] = ("check", w, None)
+            lay.addLayout(row)
             return
         if kind == "fold":                          # 1.29.1: a long explanation behind "Erklärung" – shut at first
             bl = make_fold(item[1], lay)

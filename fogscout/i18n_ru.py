@@ -371,6 +371,24 @@ T = {
         'Копия содержит и настройки — их применение заменит текущие.',
     'Installation prüfen':
         'Проверить установку',
+    'Weitere Optionen':
+        'Дополнительные параметры',
+    'Einzelheiten':
+        'Подробности',
+    'Lobby':
+        'Лобби',
+    'Runden und Match-Daten':
+        'Раунды и данные матчей',
+    'Prüft, ob alle Teile des Programms da sind und laufen.':
+        'Проверяет, что все части программы на месте и работают.',
+    'Alles in Ordnung – {n} Prüfungen bestanden.':
+        'Всё в порядке — проверок пройдено: {n}.',
+    'Fehler gefunden – Einzelheiten im Log.':
+        'Найдены ошибки — подробности в журнале.',
+    'Keine weiteren Einzelheiten.':
+        'Других подробностей нет.',
+    '{n}× nennt die Stats-Seite kein Ergebnis – das zählt nicht.':
+        '{n}× страница статистики не указывает результат — это не учитывается.',
     'Installation wird geprüft …':
         'Проверка установки…',
     'Installation prüfen – Fehler: {line}':

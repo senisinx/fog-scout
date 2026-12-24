@@ -263,6 +263,24 @@ EN = {
     "Einstellungen der Sicherung nicht lesbar: {error}": "The backup's settings cannot be read: {error}",
     "Die Sicherung enthält auch Einstellungen – übernehmen ersetzt die aktuellen.": "The backup holds settings too – taking them replaces the current ones.",
     "Installation prüfen": "Check installation",
+    'Weitere Optionen':
+        'More options',
+    'Einzelheiten':
+        'Details',
+    'Lobby':
+        'Lobby',
+    'Runden und Match-Daten':
+        'Rounds and match data',
+    'Prüft, ob alle Teile des Programms da sind und laufen.':
+        'Checks that every part of the program is there and works.',
+    'Alles in Ordnung – {n} Prüfungen bestanden.':
+        'All good – {n} checks passed.',
+    'Fehler gefunden – Einzelheiten im Log.':
+        'Problems found – details in the log.',
+    'Keine weiteren Einzelheiten.':
+        'No further details.',
+    '{n}× nennt die Stats-Seite kein Ergebnis – das zählt nicht.':
+        '{n}× the stats page names no result – not counted.',
     "Installation wird geprüft …": "Checking the installation …",
     "Installation prüfen – Fehler: {line}": "Check installation – failure: {line}",
     "{n} von {total} Prüfungen fehlgeschlagen – Einzelheiten im Log. Eine Neuinstallation (Setup erneut ausführen) "

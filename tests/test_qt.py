@@ -1002,7 +1002,14 @@ def test_the_tick_boxes_of_the_settings_are_switches(qapp, keep):
     page = keep(qt_window.FormPage(lambda a, arg=None: posted.append((a, arg)), "Einstellungen",
                                    qt_window.SPECS["settings"], "settings"))
     checks = {k: w for k, (kind, w, _x) in page.controls.items() if kind == "check"}
-    assert len(checks) > 20 and all(isinstance(w.box, qt_overlay.SwitchButton) for w in checks.values())
+    assert len(checks) > 20 and all(
+        isinstance(w, qt_pages.ChipButton) or isinstance(w.box, qt_overlay.SwitchButton) for w in checks.values())
+    chip = checks["st.more.rec_ov_map"]                       # 1.57.187: several choices in a row are chips
+    page.show_states({"st.more.rec_ov_map": {"text": "Karte", "value": True, "visible": True}})
+    assert isinstance(chip, qt_pages.ChipButton) and chip.isChecked() and chip._glyph_key and not chip.icon().isNull()
+    on = chip.sizeHint()
+    chip.click()
+    assert posted[-1] == ("act", ("st.more.rec_ov_map", False)) and chip.sizeHint() == on
     w = checks["st.tray"]
     page.show_states({"st.tray": {"text": "Beim Minimieren in den Infobereich", "value": True, "visible": True}})
     assert w.isChecked() and w.text() == "Beim Minimieren in den Infobereich"

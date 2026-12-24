@@ -371,6 +371,24 @@ T = {
         'バックアップには設定も含まれています – 取り込むと現在の設定が置き換えられます。',
     'Installation prüfen':
         'インストールを確認',
+    'Weitere Optionen':
+        'その他のオプション',
+    'Einzelheiten':
+        '詳細',
+    'Lobby':
+        'ロビー',
+    'Runden und Match-Daten':
+        'ラウンドとマッチデータ',
+    'Prüft, ob alle Teile des Programms da sind und laufen.':
+        'プログラムのすべての部分が揃っていて動作するか確認します。',
+    'Alles in Ordnung – {n} Prüfungen bestanden.':
+        '問題ありません – {n} 件のチェックに合格しました。',
+    'Fehler gefunden – Einzelheiten im Log.':
+        'エラーが見つかりました – 詳細はログにあります。',
+    'Keine weiteren Einzelheiten.':
+        'これ以上の詳細はありません。',
+    '{n}× nennt die Stats-Seite kein Ergebnis – das zählt nicht.':
+        '統計ページに結果がないものが {n} 件あります – 集計しません。',
     'Installation wird geprüft …':
         'インストールを確認中…',
     'Installation prüfen – Fehler: {line}':

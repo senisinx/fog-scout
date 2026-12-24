@@ -2899,7 +2899,7 @@ def test_the_detection_page_went_into_the_settings_and_the_log(app_root):
         assert app.off_check_var.get() == ""
         app.nb.select(app.tab_settings)
         app._tab_changed()
-        assert app.off_check_var.get() == "Noch keine offiziellen Daten."
+        assert app.off_sum_var.get() == "Noch keine offiziellen Daten." and app.off_check_var.get() == ""
     finally:
         app.quit()
 
@@ -4370,5 +4370,44 @@ def test_the_pace_part_shows_first_hit_down_and_hook(app_root):
         app._stats_render()
         assert app.stats_pace_var.get() == ("Deine letzten 10 Runden (davor): Erster Treffer 00:30 (01:00) · "
                                             "Erster Down 00:40 (01:10) · Erster Haken 00:50 (01:20)")
+    finally:
+        app.quit()
+
+
+def test_the_installation_check_says_what_it_does_beside_its_button(app_root, monkeypatch):
+    """1.57.187 (Saru: "kurz ruhig, nix passiert, auf einmal poppt ein Window"): the line beside the button says at
+    once that the check runs, then how it went; a window comes only for a failure."""
+    from fogscout import app_settings, selftest
+    from fogscout.app import App
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    asked = []
+    monkeypatch.setattr(app, "_inform", lambda title, text: asked.append(text))
+    monkeypatch.setattr(selftest, "run_child", lambda *a, **k: {"passed": [], "failed": []})
+    monkeypatch.setattr(app_settings.threading, "Thread", lambda **k: type("T", (), {"start": lambda self: None})())
+    try:
+        app._install_check()
+        assert app.install_check_var.get() == "Installation wird geprüft …"
+        app._install_checked({"passed": ["Dateien", "OCR: 4 ms"], "failed": []})
+        assert app.install_check_var.get() == "Alles in Ordnung – 2 Prüfungen bestanden." and not asked
+        app._install_checked({"passed": ["Dateien"], "failed": ["OCR: fehlt"]})
+        assert app.install_check_var.get() == "Fehler gefunden – Einzelheiten im Log." and len(asked) == 1
+    finally:
+        app.quit()
+
+
+def test_the_check_against_the_stats_page_shows_the_result_and_folds_the_numbers(app_root, monkeypatch):
+    """1.57.187: the result and the warnings stay in sight, the numbers go to the details; an entry the page gives no
+    result for ("–") is no unknown status to report."""
+    from fogscout import official
+    from fogscout.app import App
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    try:
+        j = app._joined()
+        monkeypatch.setattr(j, "matches", [official.Match(t=time.time() - 9000, map="Coal Tower", role="survivor")])
+        monkeypatch.setattr(app, "_joined", lambda *a, **k: j)
+        monkeypatch.setattr(official, "unknown_statuses", lambda m: {"–": 91, "XYZ": 2})
+        app._official_check_render()
+        top, more = app.off_sum_var.get(), app.off_check_var.get()
+        assert "XYZ" in top and "91" not in top and "91× nennt die Stats-Seite kein Ergebnis" in more
     finally:
         app.quit()
