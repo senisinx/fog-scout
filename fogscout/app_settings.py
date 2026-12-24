@@ -2123,7 +2123,7 @@ class SettingsTab:
         start, held = self._upd_start
         state = start.poll()
         if state == "wait":
-            self.root.after(self.SETUP_POLL_MS, self._release_wait, path)
+            self.root.after(self.SETUP_POLL_MS, lambda: self._release_wait(path))
             return
         asked, self._upd_asked = self._upd_asked, False
         self._upd_start, self._release_busy = None, False
