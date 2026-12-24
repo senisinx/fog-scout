@@ -348,3 +348,15 @@ def test_the_balance_tile_says_how_many_rounds_to_the_cap():
     assert "Cap erreicht" in dashboard.balance_tile([Round(1.0, 600, "c", "C", balance=5_100_000)], 30_000).sub
     assert "Cap:" in dashboard.balance_tile(rs, None).sub                   # no Ø BP: just the cap
     assert dashboard.balance_tile([Round(1.0, 600, "c", "C")], 30_000) is None and dashboard.balance_tile([], 1) is None
+
+
+def test_the_glowing_drop_is_known_and_the_shard_is_not():
+    """1.57.204 (user's 1920×1080 lobby during the Blood Feast event): pink rays around the drop looked
+    like the purple shard, so a 16:9 window did
+    not know its own lobby and result screen in every other look."""
+    from fogscout.detector import OutOfMatchWatcher, bp_icon
+    cut = cv2.imread(os.path.join(os.path.dirname(__file__), "data", "lobby", "currency_glow_1080.png"))
+    strip = np.zeros((129, 730, 3), np.uint8)
+    strip[30:90, 120:560] = cut
+    words = [w for w in OutOfMatchWatcher._currency_words(strip, 1080) if w[0] > 250]
+    assert [bp_icon(strip, w) for w in words] == [False, True]           # shards, bloodpoints

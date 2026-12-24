@@ -874,7 +874,9 @@ def bp_icon(img, word) -> bool:
     red = float(((r >= 120) & (r >= 2 * g) & (10 * r >= 16 * b)).mean())
     purple = float(((b >= 100) & (10 * b >= 11 * g) & (10 * b >= 6 * r) & (10 * r < 16 * b)).mean())
     gold = float(((r >= 150) & (g >= 110) & (10 * b < 6 * g)).mean())
-    return red >= BP_RED_MIN and purple < BP_PURPLE_MAX and gold < BP_GOLD_MAX
+    # 1.57.204 (user's 1920×1080 recording): the drop glows during the Blood Feast event, its pink rays count as up to 0.05 purple beside 0.41
+    # red and the counter was missed in every other look; the shard has nearly as much purple as red (0.11 : 0.14)
+    return red >= BP_RED_MIN and purple < max(BP_PURPLE_MAX, red / 5) and gold < BP_GOLD_MAX
 
 
 def currency_box(frame_w: int, frame_h: int):
