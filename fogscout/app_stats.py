@@ -3332,12 +3332,12 @@ class StatsTab:
         return "\n".join(parts)
 
     def _official_toast(self, text):
-        """Small notification bottom right (like "Lobby gefunden", no sound) – not while DBD is in front."""
+        """Small notification (App._note) – not while DBD is in front."""
         if not self.settings.get("official_notify", True):
             return
         if self.game is not None and not self.simulate and is_game_window(foreground_root()):
             return
-        self.toast.show(_("Offizielle Match-Daten"), text)
+        self._note(_("Offizielle Match-Daten"), text)
 
     def _official_diag(self):
         """Lines for "Diagnose kopieren" (not translated): how well rounds and official matches fit."""

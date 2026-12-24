@@ -314,3 +314,38 @@ def test_a_path_with_any_single_quote_of_powershell_stays_one_literal(quote):
     for run in re.findall("['\u2018\u2019\u201a\u201b]+", inner):
         assert len(run) % 2 == 0
     assert inner.replace(quote * 2, quote) == path
+
+
+def test_without_the_game_a_note_comes_from_windows_else_in_the_own_window(monkeypatch):
+    """1.57.185 (Saru: "Kann man die Meldungen nicht die von Windows machen?"): while DBD runs Windows swallows its
+    notifications – then, or when Windows cannot take one, the own window shows it."""
+    from types import SimpleNamespace
+    from fogscout import app_lobby, tray
+    monkeypatch.setattr(app_lobby, "IS_WIN", False)
+    monkeypatch.setattr(tray, "windows_shows_notes", lambda: True)
+    sent, own, bells = [], [], []
+
+    class A(app_lobby.LobbyInfo):
+        settings, simulate, game = {"notify_background_only": False}, None, None
+        toast = SimpleNamespace(show=lambda title, text: own.append(title))
+        root = SimpleNamespace(bell=lambda: bells.append(1))
+    a = A()
+    a.tray = tray.Tray(lambda action: None)
+    a._note("ohne Symbol", "x")                                   # no icon in the notification area
+    assert own == ["ohne Symbol"] and not sent
+    a.tray._icon = SimpleNamespace(notify=lambda text, title: sent.append((title, text)))
+    a._note("still", "x")
+    a._notify("mit Ton", "y")
+    assert sent == [("still", "x"), ("mit Ton", "y")] and own == ["ohne Symbol"] and not bells    # Windows' own sound
+    a._note("lang", "ä" * (tray.MAX_TEXT + 1))                    # never cut off
+    a.game = object()
+    a._note("im Spiel", "x")
+    a._notify("Lobby gefunden", "y")
+    assert len(sent) == 2 and own == ["ohne Symbol", "lang", "im Spiel", "Lobby gefunden"] and len(bells) == 1
+    a.game = None
+    monkeypatch.setattr(tray, "windows_shows_notes", lambda: False)
+    a._note("Vollbild", "x")
+    a.tray._icon = SimpleNamespace(notify=lambda text, title: 1 / 0)
+    monkeypatch.setattr(tray, "windows_shows_notes", lambda: True)
+    a._note("Fehler", "x")
+    assert own[-2:] == ["Vollbild", "Fehler"]

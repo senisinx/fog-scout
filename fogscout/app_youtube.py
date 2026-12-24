@@ -253,7 +253,7 @@ class YouTubeUpload:
             # video stays findable) – the link is in the index, reachable per right-click
             self._log(_("YouTube: hochgeladen – {file}", file=os.path.basename(data.get("rel", ""))), "System")
             if not (self.game is not None and not self.simulate and is_game_window(foreground_root())):
-                self.toast.show(_("YouTube"), _("Hochgeladen: {file}", file=os.path.basename(data.get("rel", ""))))
+                self._note(_("YouTube"), _("Hochgeladen: {file}", file=os.path.basename(data.get("rel", ""))))
         elif kind == "failed":
             self._log(_("YouTube: nicht hochgeladen – {file}: {why}", file=os.path.basename(data.get("rel", "")),
                         why=data.get("why", "")), "Fehler")

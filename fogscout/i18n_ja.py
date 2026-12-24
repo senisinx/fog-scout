@@ -287,8 +287,8 @@ T = {
         'ロビーのカウントダウンが終わりそうなのに READY が押されていない場合に知らせる',
     'Nur wenn DBD nicht das aktive Fenster ist':
         'DBD がアクティブウィンドウでない場合のみ',
-    'Die Meldung erscheint unten rechts über allen Fenstern – auch bei „Nicht stören“ – und nimmt dem aktiven Fenster nicht den Fokus. Klick darauf schliesst sie.':
-        '通知は右下にすべてのウィンドウの上に表示され（「応答不可」中も）、アクティブウィンドウのフォーカスを奪いません。クリックすると閉じます。',
+    'Ohne Dead by Daylight kommen die Meldungen von Windows. Läuft das Spiel, zeigt Fog Scout ein eigenes Fenster unten rechts – Windows blendet seine beim Spielen aus.':
+        'Dead by Daylight を起動していないときは Windows の通知を使います。ゲーム中は Windows が通知を隠すため、Fog Scout が右下に独自のウィンドウを表示します。',
     'Meldung testen':
         '通知をテスト',
     'Zeigt die Meldung und spielt den Ton – so siehst du, wo sie erscheint.':

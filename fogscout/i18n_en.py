@@ -198,10 +198,8 @@ EN = {
     "Erinnern, wenn der Lobby-Countdown abläuft und READY noch nicht gedrückt ist":
         "Remind me when the lobby countdown runs out and READY is not pressed yet",
     "Nur wenn DBD nicht das aktive Fenster ist": "Only when DBD is not the active window",
-    "Die Meldung erscheint unten rechts über allen Fenstern – auch bei „Nicht stören“ – und nimmt dem aktiven "
-    "Fenster nicht den Fokus. Klick darauf schliesst sie.":
-        "The notification appears bottom right above all windows – also with \"Do not disturb\" – and does not "
-        "take the focus from the active window. Click it to close it.",
+    'Ohne Dead by Daylight kommen die Meldungen von Windows. Läuft das Spiel, zeigt Fog Scout ein eigenes Fenster unten rechts – Windows blendet seine beim Spielen aus.':
+        'Without Dead by Daylight the notifications come from Windows. While the game runs, Fog Scout shows its own window at the bottom right – Windows hides its own during games.',
     "Meldung testen": "Test notification",
     "Zeigt die Meldung und spielt den Ton – so siehst du, wo sie erscheint.":
         "Shows the notification and plays the sound – so you see where it appears.",

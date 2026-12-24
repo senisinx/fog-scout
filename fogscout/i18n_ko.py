@@ -287,8 +287,8 @@ T = {
         '로비 카운트다운이 끝나 가는데 아직 READY를 누르지 않았으면 알림',
     'Nur wenn DBD nicht das aktive Fenster ist':
         'DBD가 활성 창이 아닐 때만',
-    'Die Meldung erscheint unten rechts über allen Fenstern – auch bei „Nicht stören“ – und nimmt dem aktiven Fenster nicht den Fokus. Klick darauf schliesst sie.':
-        '알림은 오른쪽 아래에 모든 창 위로 표시되며(‘방해 금지’ 중에도), 활성 창의 포커스를 빼앗지 않습니다. 클릭하면 닫힙니다.',
+    'Ohne Dead by Daylight kommen die Meldungen von Windows. Läuft das Spiel, zeigt Fog Scout ein eigenes Fenster unten rechts – Windows blendet seine beim Spielen aus.':
+        'Dead by Daylight가 실행 중이 아니면 Windows 알림으로 표시됩니다. 게임 중에는 Windows가 알림을 숨기므로 Fog Scout가 오른쪽 아래에 자체 창을 표시합니다.',
     'Meldung testen':
         '테스트 알림',
     'Zeigt die Meldung und spielt den Ton – so siehst du, wo sie erscheint.':
