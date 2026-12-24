@@ -760,3 +760,30 @@ def test_windows_names_its_screens_from_the_left():
     screens = capture.monitors()
     assert screens and screens == sorted(screens)
     assert all(len(s) == 4 and s[2] > 0 and s[3] > 0 for s in screens)
+
+
+def test_a_started_setup_is_ready_by_its_event_and_gone_by_its_end(monkeypatch):
+    """1.57.201: "No" at the prompt ends the process that asked, without the event; the setup with its rights sets it."""
+    import time
+    from fogscout import launch, paths, restart
+    monkeypatch.setattr(launch, "elevated", lambda: False)        # CI runs as administrator: the way of a normal start
+    monkeypatch.setattr(restart, "SETUP_EVENT", f"Local\\FogScout.Test.{os.getpid()}")
+
+    def wait_for(start, state):
+        end = time.time() + 20
+        while start.poll() != state and time.time() < end:
+            time.sleep(0.05)
+        return start.poll()
+    ping = paths.system_exe("ping.exe")
+    start = restart._shell_open(ping, ["-n", "1", "127.0.0.1"])
+    assert wait_for(start, "gone") == "gone"
+    start.close()
+    start = restart._shell_open(ping, ["-n", "4", "127.0.0.1"])
+    assert start.poll() == "wait"
+    k32 = restart._kernel32()
+    h = k32.OpenEventW(2, False, restart.SETUP_EVENT)             # EVENT_MODIFY_STATE, as installer/fogscout.iss
+    assert h and k32.SetEvent(h)
+    k32.CloseHandle(h)
+    assert start.poll() == "ready" and wait_for(start, "ready") == "ready"
+    start.close()
+    assert restart._shell_open(ping + ".missing", []) is False

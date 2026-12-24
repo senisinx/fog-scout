@@ -112,6 +112,8 @@ Type: dirifempty; Name: "{app}\update"
 [Code]
 const
   MutexName = 'Local\FogScout.SingleInstance';   { fogscout/restart.py MUTEX_NAME }
+  SetupEvent = 'Local\FogScout.SetupReady';     { fogscout/restart.py SETUP_EVENT }
+  FogEventModify = 2;
   UpdateWaitMs = 60000;
   LockWaitMs = 10000;
   FogWriteAndDelete = $40010000;   { GENERIC_WRITE or DELETE }
@@ -140,6 +142,10 @@ function FogCreateFile(lpFileName: String; dwDesiredAccess, dwShareMode: DWORD; 
   external 'CreateFileW@kernel32.dll stdcall';
 function FogCloseHandle(hObject: INT_PTR): BOOL;
   external 'CloseHandle@kernel32.dll stdcall';
+function FogOpenEvent(dwDesiredAccess: DWORD; bInheritHandle: BOOL; lpName: String): INT_PTR;
+  external 'OpenEventW@kernel32.dll stdcall';
+function FogSetEvent(hEvent: INT_PTR): BOOL;
+  external 'SetEvent@kernel32.dll stdcall';
 
 { ---- 1.57.158: a folder of the user's choice, locked before the program is copied into it ---- }
 
@@ -471,9 +477,25 @@ begin
   Result := True;
 end;
 
+{ 1.57.201: this code runs only with administrator rights (without them Setup asks and starts itself again first).
+  Fog Scout stays open until it hears so: with "No" at the prompt nothing sets the event, and it goes on running. }
+procedure TellProgram;
+var
+  Event: INT_PTR;
+begin
+  Event := FogOpenEvent(FogEventModify, False, SetupEvent);
+  if Event = 0 then
+    Exit;
+  if not FogSetEvent(Event) then
+    Log('Fog Scout not told');
+  FogCloseHandle(Event);
+end;
+
 function InitializeSetup(): Boolean;
 begin
   Installed := False;
+  if IsUpdate then
+    TellProgram;
   Result := WaitForProgram((not IsUpdate) and (not WizardSilent));
 end;
 

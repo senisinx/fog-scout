@@ -987,6 +987,7 @@ T = {
         "Загрузка",
     "Installieren und neu starten":
         "Установка и перезапуск",
+    "Windows fragt nach Administratorrechten …": "Windows запрашивает права администратора …",
     "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
         "Fog Scout сейчас закроется. Затем программа установки покажет ход и снова запустит Fog Scout.",
     "Installiert wird, sobald DBD, Aufnahmen und Editoren geschlossen sind.":

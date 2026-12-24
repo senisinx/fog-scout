@@ -987,6 +987,7 @@ T = {
         "Scaricamento",
     "Installieren und neu starten":
         "Installazione e riavvio",
+    "Windows fragt nach Administratorrechten …": "Windows chiede i diritti di amministratore …",
     "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
         "Fog Scout si chiude tra poco. Poi il programma di installazione mostra l'avanzamento e riavvia Fog Scout.",
     "Installiert wird, sobald DBD, Aufnahmen und Editoren geschlossen sind.":

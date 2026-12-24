@@ -987,6 +987,7 @@ T = {
         "ダウンロード",
     "Installieren und neu starten":
         "インストールして再起動",
+    "Windows fragt nach Administratorrechten …": "Windows が管理者権限を確認しています…",
     "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
         "Fog Scout はまもなく終了します。その後、セットアップが進行状況を表示し、Fog Scout を再起動します。",
     "Installiert wird, sobald DBD, Aufnahmen und Editoren geschlossen sind.":

@@ -234,7 +234,11 @@ jobs:
           # 1.33.2: an update while Fog Scout is still closing (its mutex held) – the setup must wait, then finish
           Write-Output "== Update, während das Programm noch läuft"
           $mutex = [System.Threading.Mutex]::new($true, "Local\FogScout.SingleInstance")
+          # 1.57.201: … and tell Fog Scout that it runs with administrator rights – only then the program quits
+          $ready = [System.Threading.EventWaitHandle]::new($false, "ManualReset", "Local\FogScout.SetupReady")
           $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/update=1", "/tray=1", "/LOG=`"$log`"", "/DIR=`"$dir`"" -PassThru
+          if (-not $ready.WaitOne(60000)) { throw "Setup hat sich nicht beim Programm gemeldet" }
+          $ready.Dispose()
           Start-Sleep -Seconds 5
           if ($p.HasExited) { throw "Setup hat nicht auf das Programmende gewartet (Code $($p.ExitCode))" }
           $mutex.ReleaseMutex(); $mutex.Dispose()

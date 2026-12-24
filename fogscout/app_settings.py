@@ -3,6 +3,7 @@
 Mixin of App (app.py) – the methods use App's attributes; split out of app.py unchanged."""
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import sys
@@ -1749,6 +1750,11 @@ class SettingsTab:
     # was not shown because of it, ``_upd_own`` = the update window came up without a click
     _upd_look = None
     _upd_first = _upd_own = False
+    # 1.57.201: (restart.SetupStart, what holds its file) while Windows asks for administrator rights; ``_upd_asked`` =
+    # it came from the pop-up or by itself, so the answer is said there too
+    _upd_start = None
+    _upd_asked = False
+    SETUP_POLL_MS = 250
     UPDATE_START_WAIT_S = 2.5                     # from the look's begin: longer than this the start does not wait
     UPDATE_WAIT_MS = 15000
     UPDATE_NOTE_S = 120                           # the note with the progress, from its last change on
@@ -1880,7 +1886,10 @@ class SettingsTab:
         if shown is not None:
             shown.repaint()                       # now: copying and checking the setup holds the window for seconds
         self._release_install(path, sha256)
-        if not self._quitting:                    # not started: why
+        if self._upd_start is not None:           # 1.57.201: Windows asks – _release_wait says it when declined
+            self._upd_asked = True
+            self._update_say(self.upd_status.get(), 2)
+        elif not self._quitting:                  # not started: why
             self._update_stopped(self.upd_status.get())
 
     def _update_popup(self):
@@ -2033,6 +2042,8 @@ class SettingsTab:
         self._release_install(path, sha256)
 
     def _release_install(self, path, sha256=""):
+        if self._upd_start is not None:           # Windows is still asking
+            return
         msg = self._update_blocked()
         if msg:
             self.upd_status.set(msg)
@@ -2058,8 +2069,8 @@ class SettingsTab:
         dest = paths.app_update_dir()
         if dest:
             try:
-                with restart.staged_setup(path, sha256, dest) as staged:
-                    started = self._release_start(staged, os.path.join(dest, relupdate.LOG_FILE))
+                started = self._release_held(restart.staged_setup(path, sha256, dest),
+                                             os.path.join(dest, relupdate.LOG_FILE))
             except PermissionError:
                 dest = None                           # not elevated: Windows asks itself (UAC shows the file)
             except (OSError, ValueError) as e:
@@ -2069,11 +2080,11 @@ class SettingsTab:
                 self._log(msg, "Fehler")
                 return
         if not dest:
-            # 1.38.57 (security review): held against changes until Windows has it (UAC asks in between); no setup
-            # log here – the elevated setup would write it into the user's folder
+            # 1.38.57 (security review): held against changes until the elevated setup runs (1.57.201: really until
+            # then – the setup asks after its start); no setup log here – the elevated setup would write it into
+            # the user's folder
             try:
-                with restart.held_setup(path, sha256):
-                    started = self._release_start(path, None)
+                started = self._release_held(restart.held_setup(path, sha256), None)
             except (OSError, ValueError) as e:
                 msg = _("Das Update wurde nicht gestartet: Die Setup-Datei liess sich nicht sicher bereitstellen "
                         "({error}). Bitte das Update noch einmal laden.", error=e.__class__.__name__)
@@ -2081,15 +2092,54 @@ class SettingsTab:
                 self._log(msg, "Fehler")
                 return
         if not started:
-            msg = _("Das Setup konnte nicht gestartet werden (Abfrage nach Administratorrechten abgebrochen?). "
-                    "Erneut versuchen oder das Setup selbst starten:\n{path}", path=path)
-            self.upd_status.set(msg)
-            self._log(msg, "Fehler")
+            self._release_not_started(path)
+            return
+        if self._upd_start is not None:           # 1.57.201: stays open until the prompt is answered
+            self._release_busy = True             # no second look, download or pop-up meanwhile
+            self.upd_status.set(_("Windows fragt nach Administratorrechten …"))
+            self._release_wait(path)
             return
         self._log(_("Programm schliesst sich und installiert das Update …"), "System")
         self.quit()
 
-    def _release_start(self, setup: str, log: str) -> bool:
+    def _release_held(self, held, log):
+        """Start the setup while ``held`` (restart.staged_setup/held_setup) keeps its file from being changed. When
+        Windows still has to ask, the file stays held until that is answered (_release_wait)."""
+        with contextlib.ExitStack() as stack:
+            started = self._release_start(stack.enter_context(held), log)
+            if hasattr(started, "poll"):
+                self._upd_start = (started, stack.pop_all())
+        return bool(started)
+
+    def _release_not_started(self, path):
+        msg = _("Das Setup konnte nicht gestartet werden (Abfrage nach Administratorrechten abgebrochen?). "
+                "Erneut versuchen oder das Setup selbst starten:\n{path}", path=path)
+        self.upd_status.set(msg)
+        self._log(msg, "Fehler")
+
+    def _release_wait(self, path):
+        """1.57.201 (update test in the VM: "No" at the prompt and Fog Scout was gone): quits only once the setup has
+        its administrator rights; declined, it stays open and says so."""
+        start, held = self._upd_start
+        state = start.poll()
+        if state == "wait":
+            self.root.after(self.SETUP_POLL_MS, self._release_wait, path)
+            return
+        asked, self._upd_asked = self._upd_asked, False
+        self._upd_start, self._release_busy = None, False
+        try:
+            start.close()
+            if state == "ready":
+                self._log(_("Programm schliesst sich und installiert das Update …"), "System")
+                self.quit()
+                return
+        finally:
+            held.close()
+        self._release_not_started(path)
+        if asked:
+            self._update_stopped(self.upd_status.get())
+
+    def _release_start(self, setup: str, log: str):
         from . import relupdate, restart
         q = getattr(self, "qt", None)             # 1.57.181: in the notification area now = there again afterwards
         tray = q is not None and not q.isVisible() and self._upd_win is None       # hidden behind the update's window
