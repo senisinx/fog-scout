@@ -3534,7 +3534,7 @@ def test_deleting_all_rounds_asks_with_a_red_button_or_says_there_are_none(app_r
 
 def test_the_state_reaches_the_foot_of_the_navigation_on_every_page(app_root):
     """1.24 (phase 2): the App hands status.user_state to the window on every refresh – the same words as the tray's
-    dot – whatever page is open; a map on display shows its name there."""
+    dot – whatever page is open; a map on display shows its name there (1.57.200: in the window's language)."""
     import json
     from fogscout.app import App
     (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True}), encoding="utf-8")
@@ -3545,7 +3545,7 @@ def test_the_state_reaches_the_foot_of_the_navigation_on_every_page(app_root):
         assert app.qt.status_btn.text.text().replace("\n", " ") == "Simulation – wartet auf das Map-Banner"
         app.show_map("coal-tower", 1, source="manual")
         app._qt_refresh(force=True)
-        assert app.qt.status_btn.text.text().replace("\n", " ").startswith("Im Match: Coal Tower")
+        assert app.qt.status_btn.text.text().replace("\n", " ").startswith("Im Match: Kohlelager")
     finally:
         app.quit()
 

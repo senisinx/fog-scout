@@ -2188,10 +2188,9 @@ class FormPage(QWidget, _Arranged):
                     self._add(c, row)
             elif (self._page_key in SWITCH_PAGES and len(kids) == 3 and kids[0][0] == "label"
                   and kids[1][0] == "combo" and kids[2][0] == "stretch"):
-                row = QHBoxLayout()                   # 1.57.89: a row of the settings – name left, choice right
-                row.setSpacing(8)
+                row = FlowRow()                       # 1.57.89: a row of the settings – name left, choice right;
+                row.right = 1                         # 1.57.200: the choice below the name where both do not fit
                 self._add(kids[0], row)
-                row.addStretch(1)
                 self._add(kids[1], row)
             else:                                     # controls only: they wrap when the window is narrow
                 row = FlowRow()
