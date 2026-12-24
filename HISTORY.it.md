@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Disinstallazione più pulita 1.57.202** – Una cartella del programma scelta da te fuori da Programmi non rimane più vuota e bloccata dopo la disinstallazione.
 - **Un «No» non chiude più Fog Scout 1.57.201** – Se rifiuti la richiesta di Windows durante un aggiornamento, Fog Scout ora resta aperto e lo segnala invece di chiudersi.
 - **Le finestre piccole non tagliano più nulla 1.57.200** – Calcolatore, timer, impostazioni e registrazioni ora entrano in ogni finestra e con ogni dimensione del testo, invece di essere tagliati a destra.
 - **Gli aggiornamenti si fermano prima di modificare 1.57.199** – Se un altro programma usa un file di Fog Scout, il setup ora se ne accorge prima di copiare e lascia intatta la versione installata, invece di lasciare un misto di file vecchi e nuovi.

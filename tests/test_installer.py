@@ -445,6 +445,16 @@ def test_the_uninstaller_never_touches_the_data_folder():
     assert "FogScout" not in autostart.uninstall_script().replace("Fog Scout", "")
 
 
+def test_an_own_program_folder_goes_with_the_uninstall_only_when_empty():
+    """1.57.202: a folder outside Program Files (made by [Code] SecureFolder) stayed behind empty after the uninstall –
+    it is logged by [Dirs] with uninsalwaysuninstall (removed only when empty), no other folder, no permissions."""
+    iss = _iss()
+    section = iss.split("\n[Dirs]", 1)[1].split("\n[", 1)[0]
+    entries = [ln for ln in section.splitlines() if ln.strip() and not ln.startswith(";")]
+    assert entries == ['Name: "{app}"; Flags: uninsalwaysuninstall']
+    assert "Permissions:" not in section and "uninsneveruninstall" not in iss
+
+
 def test_the_setup_shows_the_terms_in_the_chosen_language():
     """1.47 (as Fog Translate): seven setup languages; de/en are exactly the two halves of LICENSE, every other
     language a complete translation that names the English text as the one that applies. All UTF-8 with BOM (Inno
