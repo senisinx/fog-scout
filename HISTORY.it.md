@@ -4,7 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
-- **Regioni server come riquadri 1.57.197** – Nella pagina Server ogni regione è un riquadro con il suo ping; quelle selezionate hanno un bordo colorato, un clic sul continente seleziona tutte le sue regioni.
+- **Regioni server come riquadri 1.57.197** – Nella pagina Server ogni regione è un riquadro con il suo ping; quelle consentite sono verdi, quelle bloccate grigie, un clic sul continente seleziona tutte le sue regioni.
 - **Avvio senza diritti di amministratore 1.57.196** – Fog Scout ora funziona senza diritti di amministratore, Windows chiede solo quando cambi la regione del server e per gli aggiornamenti; «Connesso a» e il conteggio delle interruzioni sono stati rimossi, i valori salvati dei round più vecchi restano nelle statistiche.
 - **Connessioni più sicure 1.57.194** – La disconnessione rimuove subito l'accesso a YouTube e Spotify e, per YouTube, anche le playlist caricate, che non vengono più esportate, le statistiche inviate a Claude non lasciano più dedurre un resto di una sola partita e l'informativa sulla privacy ora elenca tutto ciò che va a Claude.
 - **Dati ed esportazioni più sicuri 1.57.193** – Una clip per Discord che non può rientrare nell'obiettivo viene rifiutata prima e non viene mai salvata troppo grande, l'importazione delle impostazioni conserva prima una copia delle tue con le note, un settings.json bloccato non viene più sovrascritto e un progetto il cui salvataggio è stato interrotto viene proposto per il ripristino.

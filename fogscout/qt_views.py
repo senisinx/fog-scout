@@ -1324,7 +1324,6 @@ class TilesView(QWidget):
         self.setVisible(bool(data))
 
 
-PING_GOOD, PING_MID = 80, 130     # ms: green below, yellow below, red from there
 REGION_TILE_W = 150               # px (logical): the least a server region's tile is wide
 
 
@@ -1337,8 +1336,9 @@ def _look(label, state):
 
 
 class RegionTile(QPushButton):
-    """One server region (the user's draft "C"): its name and its ping in its colour, nothing else; picked = checked =
-    outlined in the accent. What the hosts file holds is in the tooltip and in the accessible name."""
+    """One server region (the user's draft "C"): its name, its ping and the word for what holds. Allowed = green
+    outline, tint and word; blocked = all grey; amber = "Auswahl anwenden" will change it. Colour means the state only –
+    not the ping's quality, and never the accent: a red one made the allowed regions look blocked."""
 
     def __init__(self):
         super().__init__()
@@ -1351,8 +1351,14 @@ class RegionTile(QPushButton):
         self.name = _label("", "dim")
         self.ms = _label("", "tilems")
         lay.addWidget(self.name)
-        lay.addWidget(self.ms)
-        for w in (self.name, self.ms):
+        self.state = _label("", "dim")
+        row = QHBoxLayout()
+        row.setSpacing(8)
+        row.addWidget(self.ms)
+        row.addStretch()
+        row.addWidget(self.state)
+        lay.addLayout(row)
+        for w in (self.name, self.ms, self.state):
             w.setAttribute(Qt.WA_TransparentForMouseEvents)
 
     def sizeHint(self):                        # a button measures its own text only
@@ -1362,15 +1368,22 @@ class RegionTile(QPushButton):
 
     def full_width(self) -> int:
         """The width at which the name is not cut."""
-        return self.name.sizeHint().width() + 28
+        return max(self.name.sizeHint().width(), self.ms.sizeHint().width() + self.state.sizeHint().width() + 16) + 28
 
     def show_region(self, r):
         self.setChecked(bool(r["check"]))
         ms = r["ms"]
         _set(self.name, r["name"])
         _set(self.ms, "…" if ms is None and r.get("busy") else "–" if ms is None else f"{ms:.0f} ms")
-        _look(self.ms, "off" if ms is None else "ok" if ms < PING_GOOD else "warn" if ms < PING_MID else "err")
-        about = [r.get("state") or "–"] + ([_("schnellste")] if r.get("best") else [])
+        _set(self.state, r.get("state") or "–")
+        level = r.get("level") or "off"
+        _look(self.state, level)
+        for w in (self, self.name, self.ms):                 # bright only where it is allowed
+            if w.property("level") != level:
+                w.setProperty("level", level)
+                w.style().unpolish(w)
+                w.style().polish(w)
+        about = [self.state.text()] + ([_("schnellste")] if r.get("best") else [])
         self.setToolTip(" · ".join(about))
         self.setAccessibleName(", ".join([r["name"], self.ms.text()] + about))
 
