@@ -529,6 +529,7 @@ class PictureOverlay:
         self._fit = None                # fit_width(): (content key, text height, map height)
         self._fit_room = None           # fit_room(): (content key, map height) – 1.8.23
         self._frame_i = 0
+        self._anim_base = None          # 1.57.192: (map generation, base key) of the animation on the screen
         self._anim_job = None
         self._floor = None              # frame index of the floor on display; None = all floors one below the other
         self._view = None               # (frames on display, floors stacked) – mapimage.floor_view, cached
@@ -862,11 +863,15 @@ class PictureOverlay:
             self._sizes[size_key] = self._size
             while len(self._sizes) > self.SIZES_KEPT:
                 self._sizes.pop(next(iter(self._sizes)))
-            if new_base or self._frame_i >= len(self._prepared):
+            if self._frame_i >= len(self._prepared):
                 self._frame_i = 0
-                if push:
-                    self._restart_anim()
-            # else: timer text changed – same frame, the animation keeps running
+            # else: timer text changed or only measured – same frame, the animation keeps running
+        # 1.57.192: only a map, floor or size that goes on the screen starts the animation from its first frame.
+        # Before, every size measured (push=False: fit_width/fit_room, again whenever the lines change – ping,
+        # note, record) set the frame back to the first: an animated map jumped back to its start on each change.
+        if push and self._prepared and (self._gen, base_key) != self._anim_base:
+            self._anim_base, self._frame_i = (self._gen, base_key), 0
+            self._restart_anim()
         if push and self._shown and self._pushed_key != self._key:
             self._pushed_key = None if self._push() else self._key
             if self._anim_job is None:
@@ -1007,6 +1012,7 @@ class PictureOverlay:
             self._prepared = [(premultiplied_bgra(pic), pic.width, pic.height, 0)]
             self._pics = [pic]
             self._key, self._base_key, self._frame_i = key, None, 0     # the map is rebuilt afterwards
+            self._anim_base = None
             self._size = (pic.width, pic.height)
         # 1.55.6: only measuring (fit_width) puts nothing on the screen – before, every size tried was pushed
         if push and self._shown and self._pushed_key != self._key:

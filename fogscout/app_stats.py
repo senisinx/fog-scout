@@ -2556,15 +2556,16 @@ class StatsTab:
         self._score_now, self._score_full = {}, ()          # 1.57.56: a new round – no points counted yet
         self._update_score()
         if old is not None and history.should_record(now - old["t"]):
-            try:                                     # its end was never detected: note it, do not count it
-                history.append_lost(self._hist_path(), old["t"], old["map"], "banner",
-                                    ping=history.median(old.get("pings", [])),
-                                    sys=self._sysrec.summary() if self._sysrec else None,
-                                    **{k: v for k, v in old.items() if k in history.LOST_KEYS})
+            # its end was never detected: note it, do not count it (1.57.192: kept and tried again when locked)
+            known = {k: v for k, v in old.items() if k in history.LOST_KEYS}
+            known.update(ping=history.median(old.get("pings", [])),
+                         sys=self._sysrec.summary() if self._sysrec else None)
+            if self._hist_write(old["t"], True, lambda: history.append_lost(self._hist_path(), old["t"], old["map"],
+                                                                            "banner", **known)):
                 self._log(_("Runde auf {map} nicht gezählt: ihr Ende wurde nicht erkannt.", map=old["map"]),
                           "Erkennung")
-            except OSError:
-                pass
+        else:
+            self._hist_retry()
         self._game_log = []                          # 1.57.135: the game's events of this round (TimersCard._game_note)
         self._hist = {"t": now, "map_id": map_id, "map": m.label(variant) if m else map_id,
                       "region": "", "source": source}
@@ -2705,6 +2706,33 @@ class StatsTab:
         self.recorder.relabel(map_id=map_id, label=label)
         self._log(_("Runde gilt jetzt für {map} (vorher {old}).", map=label, old=old), "Erkennung")
 
+    def _hist_write(self, t, lost, write) -> bool:
+        """1.57.192: write a round (or a lost-round line); when the file cannot be written now (locked by a backup
+        or a sync program: OSError), keep it and try again at the next round's start or end and when quitting
+        (_hist_retry) – before, the round was gone. True: written."""
+        self._hist_retry()
+        try:
+            write()
+            return True
+        except OSError as e:
+            self._report_once("history", f"{e}")
+            self._hist_unsaved = (getattr(self, "_hist_unsaved", None) or []) + [(t, lost, write)]
+            return False
+
+    def _hist_retry(self) -> None:
+        """Write what could not be written before, in order; nothing twice (history.has_start: a write that failed
+        after its line reached the file is not repeated)."""
+        pending, self._hist_unsaved = getattr(self, "_hist_unsaved", None) or [], []
+        path = self._hist_path()
+        for i, (t, lost, write) in enumerate(pending):
+            try:
+                if not history.has_start(path, t, lost):
+                    write()
+            except OSError:
+                self._hist_unsaved = pending[i:]
+                return
+            self._log(_("Runde gespeichert, die vorher nicht geschrieben werden konnte."), "Statistik")
+
     def _hist_close(self, t, role=None):
         rec, self._hist = self._hist, None
         self._inputs_round_end()                    # 1.39.1: the round's inputs go to its recording (before the stop)
@@ -2738,10 +2766,8 @@ class StatsTab:
         if not history.should_record(seconds):
             self.bloodpoints.round_ended(t, counts=False)
             return
-        try:
-            history.append(self._hist_path(), history.Round(seconds=seconds, **rec))
-        except OSError as e:
-            self._report_once("history", f"{e}")
+        rnd = history.Round(seconds=seconds, **rec)
+        if not self._hist_write(rnd.t, False, lambda: history.append(self._hist_path(), rnd)):
             self.bloodpoints.round_ended(t, counts=False)
             return
         # 1.13: the next balance read in the lobby tells what the round brought (a custom game brings nothing)
@@ -2793,13 +2819,56 @@ class StatsTab:
                   _("Letzte Runde ({map}) als Niederlage gezählt.", map=shown(last.map)), "Statistik")
         self._update_record()
 
+    def _hist_stale(self, map_id, source, now=None) -> bool:
+        """1.57.192: can the open round still be the one on screen when a map is picked by hand or found by scan? Not
+        when a lobby was seen after it began (DBD's search or a found lobby lie between) – its end was missed – nor,
+        for a scan, when it is older than RoundTimer.RESTART and the map is another. A map picked by hand in a running
+        round is the user's correction of that round (_hist_follow) – only the lobby tells otherwise there."""
+        rec = self._hist
+        if rec is None or source not in ("manual", "scan"):
+            return False
+        now = time.time() if now is None else now
+        q = self._queue or {}
+        found = q.get("found")
+        if found is not None and getattr(found, "t", 0) > rec["t"]:
+            return True
+        since = q.get("since")
+        if q.get("state") == "search" and isinstance(since, (int, float)) and since > rec["t"]:
+            return True
+        from .roundtimer import RoundTimer
+        return source == "scan" and now - rec["t"] > RoundTimer.RESTART and rec.get("map_id") != map_id
+
+    def _hist_drop(self, reason: str = "next"):
+        """1.57.192: the open round ends as a lost round (not counted, kept for a rescue by the match data) – its end
+        was missed and another round is on screen. Its recording stops like at a round's end."""
+        rec, self._hist = self._hist, None
+        if rec is None:
+            return
+        now = time.time()
+        self._inputs_round_end()
+        self._game_round_end(None)
+        self.recorder.stop_round(role=rec.get("role", ""), killer=rec.get("killer", ""), farming=False)
+        sysrec, self._sysrec = self._sysrec, None
+        self.bloodpoints.round_ended(now, counts=False)
+        if history.should_record(now - rec["t"]):
+            known = {k: v for k, v in rec.items() if k in history.LOST_KEYS}
+            known.update(ping=history.median(rec.get("pings", [])), sys=sysrec.summary() if sysrec else None)
+            self._hist_write(rec["t"], True, lambda: history.append_lost(self._hist_path(), rec["t"], rec["map"],
+                                                                         reason, **known))
+        self._log(_("Runde auf {map} nicht gezählt: ihr Ende wurde nicht erkannt.", map=rec["map"]), "Erkennung")
+
     def _hist_quit(self):
         """1.38.24 (review STAB-7): a round still open when the program quits is kept as a lost round ("quit") –
         before it vanished without a trace (only a later banner in the same session wrote one)."""
         rec, self._hist = self._hist, None
-        if rec:
-            history.append_lost(self._hist_path(), rec["t"], rec.get("map") or rec.get("map_id", ""), "quit",
-                                **{k: v for k, v in rec.items() if k in history.LOST_KEYS})
+        if rec:                               # 1.57.192: through _hist_write – a locked file raised out of quitting
+            self._hist_write(rec["t"], True, lambda: history.append_lost(
+                self._hist_path(), rec["t"], rec.get("map") or rec.get("map_id", ""), "quit",
+                **{k: v for k, v in rec.items() if k in history.LOST_KEYS}))
+        else:
+            self._hist_retry()
+        for t, _lost, _write in getattr(self, "_hist_unsaved", None) or []:
+            log.warning("Verlauf: Runde %s beim Beenden nicht geschrieben (Datei gesperrt)", int(t))
 
     # ---------------------------------------------------------- own record on the map on display (overlay)
     def _map_records(self):

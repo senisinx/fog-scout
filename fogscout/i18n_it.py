@@ -257,6 +257,8 @@ T = {
         'Notifiche',
     'Runde auf {map} nicht gezählt: ihr Ende wurde nicht erkannt.':
         'Round su {map} non contato: la sua fine non è stata rilevata.',
+    'Runde gespeichert, die vorher nicht geschrieben werden konnte.':
+        'Salvato un round che prima non era stato possibile scrivere.',
     'Einstellungen exportieren …':
         'Esporta impostazioni …',
     'Einstellungen importieren …':

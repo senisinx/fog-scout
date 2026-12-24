@@ -257,6 +257,8 @@ T = {
         '通知',
     'Runde auf {map} nicht gezählt: ihr Ende wurde nicht erkannt.':
         '{map} 上的对局未计入：未检测到其结束。',
+    'Runde gespeichert, die vorher nicht geschrieben werden konnte.':
+        '已保存先前无法写入的对局。',
     'Einstellungen exportieren …':
         '导出设置…',
     'Einstellungen importieren …':

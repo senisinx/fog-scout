@@ -257,6 +257,8 @@ T = {
         '알림',
     'Runde auf {map} nicht gezählt: ihr Ende wurde nicht erkannt.':
         '{map} 라운드는 집계되지 않았습니다: 종료를 인식하지 못했습니다.',
+    'Runde gespeichert, die vorher nicht geschrieben werden konnte.':
+        '이전에 기록하지 못한 라운드를 저장했습니다.',
     'Einstellungen exportieren …':
         '설정 내보내기 …',
     'Einstellungen importieren …':

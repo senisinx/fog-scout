@@ -240,6 +240,14 @@ def _prune_debug(d, names, keep):
             pass
 
 
+def tracker_banner(line: bool, session: bool, named: bool, tick: float, named_t: float) -> bool:
+    """What the round-end tracker hears as "map banner up" (= certainly in the trial). 1.57.174: a line that has stood
+    NO_BANNER_S without a name that fits is none. 1.57.192: nor is a line under which no look of this sighting read a
+    name at all (the Rift's paths, a frame in a menu) – for a map picked by hand or by scan it armed the round's end
+    at once (the next lobby look then hid the map) and its visible pointer switched the pointer cue off."""
+    return line and session and named and tick - named_t < NO_BANNER_S
+
+
 def named_frames(frames) -> list:
     """1.57.149: the looks (name text, realm text, fit) of a sighting that read a name at all."""
     return [f for f in frames if name_chars(f[0]) >= MIN_NAME_CHARS]
@@ -476,6 +484,7 @@ class DetectionWorker(threading.Thread):
         session, last_seen, session_frames = False, 0.0, []
         session_strict, session_t, session_saved = False, 0.0, None
         named_t = 0.0                     # 1.57.174: the last look of the session that read a name that fits
+        session_named = False             # 1.57.192: a look of this session read a name at all (MIN_NAME_CHARS)
         session_said = False              # 1.57.149: "banner" posted for the sighting on screen
         lang_votes = None                 # 1.48: {(code, map id): looks} of the banner on screen; None = said already
         lang_probes = 0                   # 1.49: looks of this banner the other scripts' models were asked for
@@ -732,6 +741,7 @@ class DetectionWorker(threading.Thread):
                         if not session:
                             session, session_frames, session_t, session_saved = True, [], tick, None
                             named_t = tick
+                            session_named = False
                             lang_votes, lang_probes = {}, 0
                             # DBD shows the banner only at the start of a trial: well into a running round it is
                             # something in the game world (neon strips, signs) – only a clean read may switch
@@ -741,6 +751,7 @@ class DetectionWorker(threading.Thread):
                             session_said = False
                         last_seen = tick
                         if res is not None:
+                            session_named = session_named or name_chars(res.name_text) >= MIN_NAME_CHARS
                             # 1.57.149 (the user's logs: 31 "banner" lines for 10 maps): a line with no text under
                             # it – the Rift's paths, a frame in a menu – is no banner; "reading …" is said with
                             # the first look that reads a name
@@ -891,7 +902,7 @@ class DetectionWorker(threading.Thread):
 
                 # 1.57.174 (audit): a line that has stood for NO_BANNER_S without a name that fits is no banner (a frame, a
                 # beam) – as long as it was seen, the round could not end
-                banner = sep is not None and not (session and tick - named_t >= NO_BANNER_S)
+                banner = tracker_banner(sep is not None, session, session_named, tick, named_t)
                 # ------------------------------------- left the trial? -> hide map
                 gen = self.watch_gen
                 if gen != tracker_gen:
