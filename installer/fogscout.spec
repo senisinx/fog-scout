@@ -14,7 +14,9 @@ from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, co
 
 ROOT = os.path.abspath(os.path.join(SPECPATH, os.pardir))
 sys.path.insert(0, ROOT)
-from fogscout import icon  # noqa: E402  (the program icon is drawn, not a file in the repository)
+from fogscout import __version__, icon  # noqa: E402  (the program icon is drawn, not a file in the repository)
+from PyInstaller.utils.win32.versioninfo import (FixedFileInfo, StringFileInfo, StringStruct, StringTable,  # noqa: E402
+                                                 VarFileInfo, VarStruct, VSVersionInfo)
 
 PACKAGE = os.path.join(ROOT, "fogscout")
 
@@ -93,6 +95,25 @@ def used(entry) -> bool:
 a.binaries = [e for e in a.binaries if used(e)]
 a.datas = [e for e in a.datas if used(e)]
 
+# 1.57.191: the .exe's version resource (Explorer → Properties → Details; Windows shows it in prompts and Task
+# Manager) – from fogscout.__version__, checked in build.yml ("Selbsttest der .exe")
+_parts = __version__.split(".")
+if not 1 <= len(_parts) <= 4 or not all(p.isdigit() for p in _parts):
+    raise SystemExit(f"fogscout.__version__ {__version__!r}: only numbers for the version resource")
+_numbers = tuple(int(p) for p in _parts) + (0,) * (4 - len(_parts))
+VERSION = VSVersionInfo(
+    ffi=FixedFileInfo(filevers=_numbers, prodvers=_numbers),
+    kids=[StringFileInfo([StringTable("040904B0", [
+        StringStruct("CompanyName", "senisinx"),
+        StringStruct("FileDescription", "Fog Scout"),
+        StringStruct("FileVersion", __version__),
+        StringStruct("InternalName", "FogScout"),
+        StringStruct("LegalCopyright", "Copyright (c) 2026 senisinx"),
+        StringStruct("OriginalFilename", "FogScout.exe"),
+        StringStruct("ProductName", "Fog Scout"),
+        StringStruct("ProductVersion", __version__)])]),
+        VarFileInfo([VarStruct("Translation", [0x0409, 1200])])])
+
 pyz = PYZ(a.pure)
 exe = EXE(
     pyz,
@@ -101,6 +122,7 @@ exe = EXE(
     exclude_binaries=True,
     name="FogScout",
     icon=ICON,
+    version=VERSION,
     console=False,              # like pythonw.exe: no console window (the helpers start hidden as well)
     upx=False,                  # packed binaries trip virus scanners and gain little
     uac_admin=False,            # rights come from the scheduled task as before, never from the manifest

@@ -95,7 +95,7 @@ def test_the_taskbar_button_of_the_packaged_program_starts_the_exe(packaged, mon
     monkeypatch.setattr(paths, "installed", lambda: False)
     assert autostart.relaunch_command() == f'"{EXE}"'      # not installed (the CI folder): no task to run
     monkeypatch.setattr(paths, "installed", lambda: True)
-    assert autostart.relaunch_command().endswith('schtasks.exe" /run /tn "Fog Scout"')
+    assert autostart.relaunch_command().endswith('schtasks.exe" /run /tn "Fog Scout - Saru"')
 
 
 def test_the_packaged_program_renews_its_own_tasks_and_checks_releases_not_git(packaged, monkeypatch):

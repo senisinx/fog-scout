@@ -22,7 +22,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # 1.57.191: the event in the group – a run started by hand (the release) waited in the same group as the merges on
+  # main, and a merge pushed in after it replaced the waiting run, release and all
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -74,6 +76,14 @@ jobs:
           DBDMS_DATA_DIR: ${{ runner.temp }}\fogscout-data
         run: |
           $out = Join-Path $env:RUNNER_TEMP "selftest.json"
+          # 1.57.191: the version resource (installer/fogscout.spec VERSION) – what Explorer and Windows' prompts show
+          $version = python -c "import fogscout; print(fogscout.__version__)"
+          $vi = (Get-Item "dist\FogScout\FogScout.exe").VersionInfo
+          Write-Output ("Versionsressource: {0} {1} ({2}, {3})" -f $vi.ProductName, $vi.ProductVersion, $vi.CompanyName, $vi.OriginalFilename)
+          if ($vi.ProductVersion -ne $version -or $vi.FileVersion -ne $version -or $vi.ProductName -ne "Fog Scout" -or
+              $vi.CompanyName -ne "senisinx" -or $vi.OriginalFilename -ne "FogScout.exe" -or $vi.FileDescription -ne "Fog Scout") {
+            throw "Versionsressource der .exe passt nicht zu $version"
+          }
           $p = Start-Process -FilePath "dist\FogScout\FogScout.exe" -ArgumentList "--selftest", "`"$out`"" -Wait -PassThru
           if (Test-Path $out) { Get-Content $out } else { Write-Output "keine Ergebnisdatei" }
           if ($p.ExitCode -ne 0) { throw "Selbsttest fehlgeschlagen (Code $($p.ExitCode))" }
@@ -115,6 +125,11 @@ jobs:
           "FOGSCOUT_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           & $env:ISCC "/DAppVersion=$version" installer\fogscout.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC: Code $LASTEXITCODE" }
+          $vi = (Get-Item "dist\FogScout-Setup-$version.exe").VersionInfo        # 1.57.191: VersionInfo* in the .iss
+          # Inno Setup pads these texts with spaces
+          if ("$($vi.ProductVersion)".Trim() -ne $version -or "$($vi.ProductName)".Trim() -ne "Fog Scout" -or "$($vi.CompanyName)".Trim() -ne "senisinx") {
+            throw "Versionsressource des Setups: $($vi.ProductName) $($vi.ProductVersion) ($($vi.CompanyName))"
+          }
       - name: Installer ausprobieren (still installieren, prüfen, deinstallieren)
         shell: pwsh
         env:
@@ -170,6 +185,12 @@ jobs:
           if ($p.ExitCode -eq 0) { throw "Setup hat einen Ordner mit Inhalt angenommen" }
           if (Test-Path (Join-Path $full "FogScout.exe")) { throw "Setup hat in einen Ordner mit Inhalt kopiert" }
           if ((Get-ChildItem $full -Force).Count -ne 1) { throw "Setup hat den abgelehnten Ordner verändert" }
+          # 1.57.191: each account has its own tasks (fogscout/autostart.py task_name) – the shared pair of before is
+          # taken over once by the account it belongs to
+          $own = "Fog Scout - $env:USERNAME"
+          $ownAuto = "Fog Scout (Autostart) - $env:USERNAME"
+          $legacy = New-ScheduledTaskAction -Execute (Join-Path ([Environment]::SystemDirectory) "cmd.exe") -Argument "/d /c exit 0"
+          Register-ScheduledTask -TaskName "Fog Scout" -Action $legacy -Force | Out-Null
           $p = Invoke-Setup "Installation" @("/SP-") (Join-Path $env:RUNNER_TEMP "setup-install.log")
           if ($p.ExitCode -ne 0) { Get-Content (Join-Path $env:RUNNER_TEMP "setup-install.log") -Tail 40; throw "Setup: Code $($p.ExitCode)" }
           foreach ($f in "FogScout.exe", "unins000.exe", "_internal\maps.json", "_internal\build-info.json") {
@@ -194,9 +215,10 @@ jobs:
             Write-Output "${what}: Ordner gesichert"
           }
           Assert-Locked "Nach der Installation"
-          $task = Get-ScheduledTask -TaskName "Fog Scout" -ErrorAction Stop
+          if (Get-ScheduledTask -TaskName "Fog Scout" -ErrorAction SilentlyContinue) { throw "die gemeinsame Aufgabe von früher ist noch da" }
+          $task = Get-ScheduledTask -TaskName $own -ErrorAction Stop
           if ($task.Actions[0].Execute -ne (Join-Path $dir "FogScout.exe")) { throw "Aufgabe startet $($task.Actions[0].Execute)" }
-          $auto = Get-ScheduledTask -TaskName "Fog Scout (Autostart)" -ErrorAction Stop
+          $auto = Get-ScheduledTask -TaskName $ownAuto -ErrorAction Stop
           if ($auto.Actions[0].Arguments -ne "--tray") { throw "Autostart-Argumente: $($auto.Actions[0].Arguments)" }
           if ($task.Principal.RunLevel -ne "Highest") { throw "Aufgabe ohne höchste Rechte" }
           $lnk = Join-Path ([Environment]::GetFolderPath("Programs")) "Fog Scout.lnk"
@@ -214,9 +236,10 @@ jobs:
           $p = Wait-Bounded $p "Update-Setup" 300 @("FogScout-Setup*") $log
           if ($p.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "Update-Setup: Code $($p.ExitCode)" }
           # 1.57.181: updated from the notification area – started again through the autostart task (--tray), only that
-          if (-not (Select-String -Path $log -SimpleMatch '/run /tn "Fog Scout (Autostart)"' -Quiet)) { Get-Content $log -Tail 40; throw "Update-Setup: kein Neustart im Infobereich" }
-          if (Select-String -Path $log -SimpleMatch '/run /tn "Fog Scout"' -Quiet) { throw "Update-Setup: zweimal gestartet" }
-          schtasks /end /tn "Fog Scout" 2>$null | Out-Null
+          if (-not (Select-String -Path $log -SimpleMatch "/run /tn `"$ownAuto`"" -Quiet)) { Get-Content $log -Tail 40; throw "Update-Setup: kein Neustart im Infobereich" }
+          if (Select-String -Path $log -SimpleMatch "/run /tn `"$own`"" -Quiet) { throw "Update-Setup: zweimal gestartet" }
+          schtasks /end /tn $ownAuto 2>$null | Out-Null
+          schtasks /end /tn $own 2>$null | Out-Null
           Get-Process FogScout -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep -Seconds 2
           Assert-Locked "Nach dem Update"
@@ -231,7 +254,7 @@ jobs:
             $lock.Close()
           }
           Write-Output "Update mit gesperrter Datei: Code $($p.ExitCode)"
-          schtasks /end /tn "Fog Scout" 2>$null | Out-Null
+          schtasks /end /tn $own 2>$null | Out-Null
           Get-Process FogScout -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep -Seconds 2
           foreach ($f in "FogScout.exe", "_internal\maps.json", ("_internal\" + $dll.Name)) {
@@ -244,7 +267,7 @@ jobs:
           $u = Wait-Bounded $u "Deinstallation" 300 @("unins000", "_iu*")
           if ($u.ExitCode -ne 0) { throw "Deinstallation: Code $($u.ExitCode)" }
           Start-Sleep -Seconds 3      # the uninstaller removes itself through a copy that ends a moment later
-          if (Get-ScheduledTask -TaskName "Fog Scout" -ErrorAction SilentlyContinue) { throw "Aufgabe nach der Deinstallation noch da" }
+          if (Get-ScheduledTask -TaskName "Fog Scout*" -ErrorAction SilentlyContinue) { throw "Aufgabe nach der Deinstallation noch da" }
           if (Test-Path $lnk) { throw "Verknüpfung nach der Deinstallation noch da" }
           if (Test-Path (Join-Path $dir "FogScout.exe")) { throw "FogScout.exe nach der Deinstallation noch da" }
           $size = (Get-Item $setup).Length / 1MB
@@ -270,6 +293,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      checks: read         # 1.57.191: the test checks of this commit, before anything is published
       id-token: write      # only for the build-provenance attestation
       attestations: write
     steps:
@@ -291,6 +315,38 @@ jobs:
         with:
           name: FogScout-Setup-${{ github.sha }}
           path: setup
+      # 1.57.191: two checks before anything is published or deleted.
+      # - Only a newer build: re-running an older run (Actions → "Re-run") has its old run number and commit – its
+      #   tag was deleted with the release, so it would come back as the newest release and remove the real one.
+      #   The run number counts per workflow file: this file keeps its name (test_the_release_only_moves_forward).
+      # - Only a tested commit: every check of tests.yml ran on $GITHUB_SHA and passed (the push to main runs them).
+      - name: Vor dem Veröffentlichen – nur ein neuerer Build, nur ein geprüfter Commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: build-${{ github.run_number }}
+          RUN: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN" =~ ^[0-9]{1,9}$ ]]
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG gibt es schon (erneuter Lauf)"; exit 0; fi
+          newest=$(gh api "repos/$GH_REPO/releases?per_page=100" \
+            | jq '[.[] | .tag_name | capture("^build-(?<n>[0-9]{1,9})$")? | .n | tonumber] | max // 0')
+          [[ "$newest" =~ ^[0-9]{1,9}$ ]]
+          if [ "$RUN" -le "$newest" ]; then
+            echo "::error::Build $RUN ist nicht neuer als das neueste Release build-$newest – nichts veröffentlicht"
+            exit 1
+          fi
+          gh api "repos/$GH_REPO/commits/$GITHUB_SHA/check-runs?per_page=100" > checks.json
+          for name in pytest "pytest (3.13)" "pytest (3.14)" windows "windows (3.14)"; do
+            state=$(jq -r --arg n "$name" '[.check_runs[] | select(.name == $n)] | sort_by(.started_at) | last
+              | if . == null then "fehlt" else (.status + "/" + (.conclusion // "")) end' checks.json)
+            echo "$name: $state"
+            if [ "$state" != "completed/success" ]; then
+              echo "::error::Tests-Prüfung „$name“ für $GITHUB_SHA nicht erfolgreich ($state) – nichts veröffentlicht"
+              exit 1
+            fi
+          done
       # Proof of origin: anyone can check the setup with `gh attestation verify <setup> -R senisinx/fog-scout`
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
         with:

@@ -109,17 +109,21 @@ def frozen() -> bool:
 
 def app_update_dir() -> str | None:
     """1.34 (review S1): where the installed program starts an update setup from – ``<program folder>\\update``.
-    The program folder is in Program Files, so only administrators can write there (1.57.158: the setup also takes
-    a folder of the user's choice and locks it, but whoever owns the folder above can swap it – not trusted here);
-    the download folder in
-    %LOCALAPPDATA% is the user's. None when not installed (the bare CI folder, start.bat)."""
+    In Program Files only administrators can write there; the download folder in %LOCALAPPDATA% is the user's.
+    1.57.158: the setup also takes a folder of the user's choice and locks it; 1.57.191: it makes and locks
+    ``update`` in every installation (installer/fogscout.iss SecureUpdateFolder) – outside Program Files that
+    folder is taken only when it is there and no link (a folder the setup could not lock it removes again). None when
+    not installed (the bare CI folder, start.bat) or without such a folder: then Windows asks per UAC."""
     if not installed():
         return None
     folder = os.path.dirname(os.path.abspath(sys.executable))
+    update = os.path.join(folder, "update")
     pf = known_folder("ProgramFiles")
     if pf and not _under(folder, pf):
-        return None       # 1.38.21 (audit SEC-3): installed elsewhere – the folder may be the user's to write; the
-    return os.path.join(folder, "update")         # update then stays in the data folder (Windows asks per UAC)
+        # 1.38.21 (audit SEC-3): installed elsewhere – only the folder the setup made (never one made here, never
+        # through a link); else the update stays in the data folder
+        return update if os.path.isdir(update) and not fsops.is_link(update) else None
+    return update
 
 
 def _under(path: str, folder: str) -> bool:

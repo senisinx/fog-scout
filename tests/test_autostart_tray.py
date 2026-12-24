@@ -45,7 +45,7 @@ def test_remove_only_existing_task():
 
 def test_shortcut_runs_the_task():
     s = au.shortcut_script(ROOT, ROOT + r"\fogscout.ico")
-    assert "schtasks.exe" in s and "'/run /tn \"Fog Scout\"'" in s
+    assert "schtasks.exe" in s and "'/run /tn \"Fog Scout - Saru\"'" in s       # 1.57.191: this account's task
     assert "$s.WindowStyle = 7" in s and "fogscout.ico,0'" in s
     assert "GetFolderPath('Desktop')" in s
     assert "GetFolderPath('Programs')" in au.shortcut_script(ROOT, "", "Programs")
@@ -159,13 +159,13 @@ def test_ensure_renews_autostart_only_if_it_was_on(monkeypatch):
     calls = []
     monkeypatch.setattr(au, "install", lambda root: calls.append("install") or (True, "ok"))
     monkeypatch.setattr(au, "set_autostart", lambda root, on: calls.append(("autostart", on)) or (True, ""))
-    present = {au.TASK: False, au.TASK_AUTO: False}
+    present = {au.task_name(): False, au.task_name(auto=True): False}
     monkeypatch.setattr(au, "task_exists", lambda name: present.get(name, False))
     assert au.ensure(ROOT, None, None) == (True, "ok") and calls == ["install"]
-    present[au.TASK] = True
+    present[au.task_name()] = True
     calls.clear()
     assert au.ensure(ROOT, au.SETUP_VERSION, ROOT) is None and calls == []    # nothing to do
-    present[au.TASK_AUTO] = True
+    present[au.task_name(auto=True)] = True
     assert au.ensure(ROOT, au.SETUP_VERSION - 1, ROOT)[0]
     assert calls == ["install", ("autostart", True)]                          # autostart kept, renewed
 
@@ -176,11 +176,11 @@ def test_autostart_is_on_unless_switched_off(monkeypatch):
     monkeypatch.setattr(au, "IS_WIN", True)
     calls = []
     monkeypatch.setattr(au, "set_autostart", lambda root, on: calls.append(on) or (True, ""))
-    present = {au.TASK_AUTO: False}
+    present = {au.task_name(auto=True): False}
     monkeypatch.setattr(au, "task_exists", lambda name: present.get(name, False))
     assert au.ensure_autostart(ROOT, False) is None and calls == []           # switched off: stays off
     assert au.ensure_autostart(ROOT, True) == (True, "") and calls == [True]  # missing: set up again
-    present[au.TASK_AUTO] = True
+    present[au.task_name(auto=True)] = True
     assert au.ensure_autostart(ROOT, True) is None and calls == [True]        # already there
 
 
@@ -248,7 +248,7 @@ def test_install_removes_the_old_name_s_tasks_and_shortcuts_first(monkeypatch, t
     assert "Unregister-ScheduledTask" in first and "'DbD Map Scout'" in first and "'DbD Map Scout (Autostart)'" in first
     assert "'DbD Map Scout.lnk'" in first and "Remove-Item -LiteralPath" in first
     assert "Register-ScheduledTask" not in first and "Fog Scout" not in first
-    assert "Register-ScheduledTask -TaskName 'Fog Scout'" in scripts[1]
+    assert "Register-ScheduledTask -TaskName 'Fog Scout - Saru'" in scripts[1]
     assert all("CreateShortcut" in s and "'Fog Scout.lnk'" in s for s in scripts[2:])
 
 
@@ -261,7 +261,7 @@ def test_ensure_keeps_an_autostart_that_ran_under_the_old_name(monkeypatch):
     monkeypatch.setattr(au, "install", lambda root: calls.append("install") or (True, "ok"))
     monkeypatch.setattr(au, "set_autostart", lambda root, on: calls.append(("autostart", on)) or (True, ""))
     assert au.ensure(ROOT, 5, ROOT) == (True, "ok") and calls == ["install", ("autostart", True)]
-    assert au.SETUP_VERSION == 10                                 # 1.57.189: a second start is no longer dropped
+    assert au.SETUP_VERSION == 11                                 # 1.57.191: each account its own tasks
 
 
 def test_the_shortcut_and_the_window_point_at_the_same_task_and_icon(monkeypatch, tmp_path):
@@ -271,9 +271,9 @@ def test_the_shortcut_and_the_window_point_at_the_same_task_and_icon(monkeypatch
     from fogscout import paths
     monkeypatch.setenv("SystemRoot", r"C:\Elsewhere")             # 1.33.5: never taken from the environment
     cmd = au.relaunch_command()
-    assert cmd == f'"{paths.system_exe("schtasks.exe")}" /run /tn "Fog Scout"' and "Elsewhere" not in cmd
-    assert cmd.lower().endswith(r'\system32\schtasks.exe" /run /tn "fog scout"')
-    assert au.shortcut_script(ROOT, "", "Desktop").count("'/run /tn \"Fog Scout\"'") == 1
+    assert cmd == f'"{paths.system_exe("schtasks.exe")}" /run /tn "Fog Scout - Saru"' and "Elsewhere" not in cmd
+    assert cmd.lower().endswith(r'\system32\schtasks.exe" /run /tn "fog scout - saru"')
+    assert au.shortcut_script(ROOT, "", "Desktop").count("'/run /tn \"Fog Scout - Saru\"'") == 1
     assert icon.FILE == "fogscout-3.ico" and icon.FILE not in icon.OLD_FILES
     s = au.shortcut_script(ROOT, os.path.join(ROOT, icon.FILE))
     assert "fogscout-3.ico,0'" in s

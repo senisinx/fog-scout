@@ -35,9 +35,13 @@ from . import icon as icon_mod
 from .appid import set_link_app_id
 from .i18n import _
 
-SETUP_VERSION = 10          # raise when task, shortcut or icon change: the program then renews them itself
+SETUP_VERSION = 11          # raise when task, shortcut or icon change: the program then renews them itself
+# 1.57.191: the names of before – one pair for the whole PC. A second administrator account replaced the first one's
+# tasks (Register-ScheduledTask -Force), its shortcuts then started Fog Scout as the other account. Since then each
+# account has its own pair (task_name), the old pair is taken over once by the account it belongs to (legacy_script).
 TASK = "Fog Scout"
 TASK_AUTO = "Fog Scout (Autostart)"
+USER_SEP = " - "            # "Fog Scout - Saru", "Fog Scout (Autostart) - Saru" (installer/fogscout.iss OwnTask)
 LINK_NAME = "Fog Scout.lnk"
 # 1.9: the program was "DbD Map Scout" until 1.8.91 – its tasks and shortcuts are removed when the new ones are made
 OLD_TASK = "DbD Map Scout"
@@ -125,6 +129,45 @@ def remove_old_script() -> str:
     return "\n".join(lines)
 
 
+def account() -> str:
+    """The user part of the account this process runs as ("Saru" of "PC\\Saru") – "" when unknown. From Windows
+    (GetUserNameExW), never from the environment (USERNAME is the user's to set for the elevated program)."""
+    name = process_user()
+    return name.strip().rsplit("\\", 1)[-1].strip()
+
+
+def task_name(auto: bool = False, user: str | None = None) -> str:
+    """1.57.191: this account's task – the on-demand one or (``auto``) the logon one; the old shared name when the
+    account is unknown. A Windows account name holds none of the characters a task name may not (\\ / : * ? " < > |)."""
+    user = account() if user is None else user
+    base = TASK_AUTO if auto else TASK
+    return base + USER_SEP + user if user else base
+
+
+def legacy_script(user: str) -> str:
+    """1.57.191: PowerShell that removes the old shared tasks (TASK/TASK_AUTO) when they belong to ``user`` (the user
+    part of their principal, case ignored like same_user) and writes "auto" when the logon task was among them.
+    Another account's old task stays – that account takes it over at its next start."""
+    lines = []
+    for name, mark in ((TASK, ""), (TASK_AUTO, "auto")):
+        lines += [f"$t = Get-ScheduledTask -TaskName {_q(name)} -ErrorAction SilentlyContinue",
+                  "if ($t -and ([string]$t.Principal.UserId).Split('\\')[-1] -ieq " + _q(user) + ") {",
+                  f"  Unregister-ScheduledTask -TaskName {_q(name)} -Confirm:$false",
+                  f"  Write-Output {_q(mark)}" if mark else "  Write-Output 'task'",
+                  "}"]
+    return "\n".join(lines)
+
+
+def take_over_legacy(user: str | None = None, run=None) -> bool:
+    """Removes this account's old shared tasks (needs administrator rights). True when the old logon task was one of
+    them – the caller makes the new one then. Unknown account: nothing is touched."""
+    user = account() if user is None else user
+    if not user:
+        return False
+    ok, out = (run or powershell)(legacy_script(user))
+    return ok and "auto" in out.split()
+
+
 def relaunch_command() -> str:
     """1.9.1: what the taskbar runs for a pinned button of the window – the same as the shortcuts (the task).
     1.31: a packaged program that was not installed (the folder from CI) has no task – its own .exe."""
@@ -132,12 +175,12 @@ def relaunch_command() -> str:
     if frozen() and not installed():
         return f'"{sys.executable}"'
     from .paths import system_exe
-    return f'"{system_exe("schtasks.exe")}" /run /tn "{TASK}"'
+    return f'"{system_exe("schtasks.exe")}" /run /tn "{task_name()}"'
 
 
 def shortcut_script(root: str, icon: str, folder: str = "Desktop") -> str:
     """Shortcut that runs the on-demand task (no UAC prompt); folder: "Desktop" or "Programs" (Start menu)."""
-    run_args = '/run /tn "' + TASK + '"'
+    run_args = '/run /tn "' + task_name() + '"'
     lines = [
         "$ErrorActionPreference = 'Stop'",
         f"$lnk = Join-Path ([Environment]::GetFolderPath({_q(folder)})) {_q(LINK_NAME)}",
@@ -215,14 +258,15 @@ def task_exists(name: str) -> bool:
 
 def set_autostart(root: str, on: bool):
     """Create or remove the logon task (needs administrator rights). Returns (ok, message)."""
-    ok, out = powershell(task_script(app_root(root), TASK_AUTO, True, frozen_exe()) if on else remove_script(TASK_AUTO))
+    name = task_name(auto=True)
+    ok, out = powershell(task_script(app_root(root), name, True, frozen_exe()) if on else remove_script(name))
     return ok, out
 
 
 def ensure_autostart(root: str, wanted: bool):
     """Autostart is on unless the user switched it off in the settings: create the logon task if it
     is missing (needs administrator rights). Returns None (nothing to do) or (ok, output)."""
-    if not IS_WIN or not wanted or task_exists(TASK_AUTO):
+    if not IS_WIN or not wanted or task_exists(task_name(auto=True)):
         return None
     return set_autostart(root, True)
 
@@ -239,10 +283,12 @@ def needs_setup(saved_version, saved_root, root: str, task_present: bool) -> boo
 def ensure(root: str, saved_version, saved_root):
     """Called at program start when running as administrator. Returns None (nothing to do) or
     (ok, message). Also renews the logon task if the user switched autostart on earlier."""
-    if not IS_WIN or not needs_setup(saved_version, saved_root, app_root(root), task_exists(TASK)):
+    if not IS_WIN or not needs_setup(saved_version, saved_root, app_root(root), task_exists(task_name())):
         return None
-    had_auto = task_exists(TASK_AUTO) or task_exists(OLD_TASK_AUTO)    # 1.9: before install removes the old one
+    had_auto = task_exists(task_name(auto=True)) or task_exists(OLD_TASK_AUTO)    # 1.9: before install removes the old one
     ok, msg = install(root)
+    if ok:
+        had_auto = take_over_legacy() or had_auto    # 1.57.191: the old shared logon task was this account's
     if ok and had_auto:
         ok2, out = set_autostart(root, True)
         if not ok2:
@@ -251,7 +297,8 @@ def ensure(root: str, saved_version, saved_root):
 
 
 def install(root: str):
-    """Icon, on-demand task, desktop and Start menu shortcut. Returns (ok, message)."""
+    """Icon, on-demand task, desktop and Start menu shortcut. Returns (ok, message). The old shared tasks stay: the
+    caller takes them over (take_over_legacy) once this worked – a failure never leaves the account without a task."""
     exe = frozen_exe()
     root = app_root(root)
     if exe:                                         # 1.32: the .exe carries the icon; Program Files stays untouched
@@ -267,8 +314,15 @@ def install(root: str):
             os.remove(os.path.join(root, old))
         except OSError:
             pass
-    ok, out = powershell(task_script(root, TASK, False, exe))
+    ok, out = powershell(task_script(root, task_name(), False, exe))
     if not ok:
+        # 1.57.191: without the task the shortcuts (they run it) were missing too – the installed program then had
+        # no entry at all. Instead shortcuts straight to the .exe (Windows asks for the rights at each start).
+        if exe:
+            for folder in ("Programs", "Desktop"):
+                done, link = powershell(direct_shortcut_script(exe, folder))
+                if done:
+                    set_link_app_id(link)
         return False, _("Aufgabe konnte nicht angelegt werden: {error}", error=out)
     links = []
     for folder in ("Programs", "Desktop"):        # Start menu first: pinning the running window uses it
@@ -341,9 +395,15 @@ def for_session_user(session=None, process=None) -> bool:
 def common_shortcut_script(exe: str) -> str:
     """PowerShell: a Start menu shortcut for all users straight to the .exe (no task – used when the installer ran
     under another administrator's account, H-4)."""
+    return direct_shortcut_script(exe, "CommonPrograms")
+
+
+def direct_shortcut_script(exe: str, folder: str) -> str:
+    """PowerShell: a shortcut in ``folder`` ("CommonPrograms", 1.57.191 also "Programs"/"Desktop" when the task could
+    not be made) straight to the .exe, without a task."""
     return "\n".join([
         "$ErrorActionPreference = 'Stop'",
-        f"$lnk = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) {_q(LINK_NAME)}",
+        f"$lnk = Join-Path ([Environment]::GetFolderPath({_q(folder)})) {_q(LINK_NAME)}",
         "$s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)",
         f"$s.TargetPath = {_q(os.path.abspath(exe))}",
         f"$s.WorkingDirectory = {_q(os.path.dirname(os.path.abspath(exe)))}",
@@ -354,8 +414,12 @@ def common_shortcut_script(exe: str) -> str:
 
 def uninstall_script() -> str:
     """1.32: PowerShell that removes both tasks and both shortcuts (the uninstaller, ``--remove-tasks``); 1.33.1 also
-    the all-users shortcut of H-4."""
-    lines = [remove_script(TASK), remove_script(TASK_AUTO)]
+    the all-users shortcut of H-4. 1.57.191: the program is gone for every account – so are the tasks of every
+    account (task_name) and the old shared pair."""
+    pattern = r"^Fog Scout( \(Autostart\))?( - .+)?$"         # TASK, TASK_AUTO, each + USER_SEP + account
+    lines = ["Get-ScheduledTask -TaskPath '\\' -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -match "
+             + _q(pattern) + " } | ForEach-Object { Unregister-ScheduledTask -TaskName $_.TaskName -TaskPath '\\' "
+             "-Confirm:$false }"]
     for folder in ("Desktop", "Programs", "CommonPrograms"):
         lines.append(f"$lnk = Join-Path ([Environment]::GetFolderPath({_q(folder)})) {_q(LINK_NAME)}")
         lines.append("if (Test-Path -LiteralPath $lnk) { Remove-Item -LiteralPath $lnk -Force }")

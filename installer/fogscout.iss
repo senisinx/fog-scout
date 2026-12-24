@@ -33,8 +33,9 @@ DisableProgramGroupPage=yes
 ; back (first installation; an update keeps its folder), but outside Program Files only a new or empty folder on a
 ; fixed drive with access rights is taken, and it is locked before anything is copied: owner Administrators, no
 ; inherited rights, writing for Administrators and SYSTEM only ([Code] FolderProblem/SecureFolder – also for /DIR=).
-; What stays open: whoever owns the folder above can rename this one away. fogscout/paths.app_update_dir still
-; trusts Program Files only.
+; What stays open: whoever owns the folder above can rename this one away. 1.57.191: every installation gets
+; {app}\update made and locked the same way ([Code] SecureUpdateFolder); fogscout/paths.app_update_dir takes it
+; outside Program Files only when it is there and no link.
 DisableDirPage=auto
 UsePreviousAppDir=yes
 PrivilegesRequired=admin
@@ -46,6 +47,15 @@ OutputBaseFilename=FogScout-Setup-{#AppVersion}
 SetupIconFile=..\build\fogscout\fogscout.ico
 UninstallDisplayIcon={app}\FogScout.exe
 UninstallDisplayName=Fog Scout
+; 1.57.191: the setup's own version resource (Explorer → Properties → Details), like FogScout.exe's (fogscout.spec)
+VersionInfoVersion={#AppVersion}
+VersionInfoCompany=senisinx
+VersionInfoDescription=Fog Scout Setup
+VersionInfoProductName=Fog Scout
+VersionInfoProductVersion={#AppVersion}
+VersionInfoProductTextVersion={#AppVersion}
+VersionInfoCopyright=Copyright (c) 2026 senisinx
+VersionInfoOriginalFileName=FogScout-Setup-{#AppVersion}.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -69,20 +79,25 @@ Name: "ko"; MessagesFile: "compiler:Languages\Korean.isl"; LicenseFile: "terms\t
 ; is aborted, and an update broken off midway (a file still in use) left a program without python312.dll. Every file
 ; of the new version replaces the old one; at worst unused files of an older version stay behind.
 
+; 1.57.191: build-info.json is written last – the update check (fogscout/relupdate.py own_build) takes its build
+; number as the installed one. Copied among the other files, an update broken off midway left the new number with
+; the old libraries, and the program then thought itself up to date.
 [Files]
-Source: "..\dist\FogScout\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\dist\FogScout\*"; DestDir: "{app}"; Excludes: "\_internal\build-info.json"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\dist\FogScout\_internal\build-info.json"; DestDir: "{app}\_internal"; Flags: ignoreversion skipifsourcedoesntexist
 
+; 1.57.191: "FogScout.exe --install-tasks" runs from [Code] CurStepChanged(ssPostInstall) – before these entries, and
+; there its exit code is seen: without the task the setup says so (FogScoutTasksFailed)
 [Run]
-Filename: "{app}\FogScout.exe"; Parameters: "--install-tasks"; WorkingDir: "{app}"; Flags: runhidden waituntilterminated; StatusMsg: "Fog Scout: Aufgabenplanung und Verknüpfungen …"
 ; started through its task: elevated without a second Windows prompt, like every later start
-Filename: "{sys}\schtasks.exe"; Parameters: "/run /tn ""Fog Scout"""; Flags: runhidden nowait postinstall skipifsilent; Description: "{cm:LaunchProgram,Fog Scout}"; Check: TaskExists
+Filename: "{sys}\schtasks.exe"; Parameters: "/run /tn ""{code:OwnTask}"""; Flags: runhidden nowait postinstall skipifsilent; Description: "{cm:LaunchProgram,Fog Scout}"; Check: TaskExists
 ; CR-015 (code review, H-4): installed with another administrator's account (UAC) there is no task (autostart only
 ; makes the shortcut for all users) - schtasks failed silently; the program is started as the signed-in user then
 Filename: "{app}\FogScout.exe"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent runasoriginaluser; Description: "{cm:LaunchProgram,Fog Scout}"; Check: NoTask
 ; 1.33: an update from the program (/update=1, relupdate.install_args) runs silently – start Fog Scout again
 ; 1.57.181: with /tray=1 through the autostart task (--tray) – the window was closed before the update as well
-Filename: "{sys}\schtasks.exe"; Parameters: "/run /tn ""Fog Scout (Autostart)"""; Flags: runhidden nowait; Check: IsUpdateInTray
-Filename: "{sys}\schtasks.exe"; Parameters: "/run /tn ""Fog Scout"""; Flags: runhidden nowait; Check: IsUpdateWithTask
+Filename: "{sys}\schtasks.exe"; Parameters: "/run /tn ""{code:OwnTask|auto}"""; Flags: runhidden nowait; Check: IsUpdateInTray
+Filename: "{sys}\schtasks.exe"; Parameters: "/run /tn ""{code:OwnTask}"""; Flags: runhidden nowait; Check: IsUpdateWithTask
 Filename: "{app}\FogScout.exe"; WorkingDir: "{app}"; Flags: nowait runasoriginaluser; Check: IsUpdateNoTask
 
 [UninstallRun]
@@ -284,14 +299,36 @@ begin
   Result := ExpandConstant('{param:update|0}') = '1';
 end;
 
-{ CR-015 (code review, H-4): the task "Fog Scout" is there (made by --install-tasks for the signed-in user; not
-  when another administrator's account installed) }
-function TaskExists: Boolean;
+{ 1.57.191: each account has its own tasks (fogscout/autostart.py task_name, USER_SEP) – "Fog Scout - <account>" and,
+  with Param 'auto', "Fog Scout (Autostart) - <account>"; until 1.57.190 one pair for the whole PC (LegacyTask) }
+function LegacyTask(Param: String): String;
+begin
+  if Param = 'auto' then
+    Result := 'Fog Scout (Autostart)'
+  else
+    Result := 'Fog Scout';
+end;
+
+function OwnTask(Param: String): String;
+begin
+  Result := LegacyTask(Param);
+  if GetUserNameString <> '' then
+    Result := Result + ' - ' + GetUserNameString;
+end;
+
+function TaskThere(Name: String): Boolean;
 var
   Code: Integer;
 begin
-  Result := Exec(ExpandConstant('{sys}\schtasks.exe'), '/query /tn "Fog Scout"', '', SW_HIDE,
+  Result := Exec(ExpandConstant('{sys}\schtasks.exe'), '/query /tn "' + Name + '"', '', SW_HIDE,
                  ewWaitUntilTerminated, Code) and (Code = 0);
+end;
+
+{ CR-015 (code review, H-4): the task "Fog Scout" is there (made by --install-tasks for the signed-in user; not
+  when another administrator's account installed) }
+function TaskExists: Boolean;
+begin
+  Result := TaskThere(OwnTask(''));
 end;
 
 function NoTask: Boolean;
@@ -301,12 +338,8 @@ end;
 
 { 1.57.181: Fog Scout was in the notification area and its autostart task (--tray) is there }
 function IsUpdateInTray: Boolean;
-var
-  Code: Integer;
 begin
-  Result := IsUpdate and (ExpandConstant('{param:tray|0}') = '1') and
-            Exec(ExpandConstant('{sys}\schtasks.exe'), '/query /tn "Fog Scout (Autostart)"', '', SW_HIDE,
-                 ewWaitUntilTerminated, Code) and (Code = 0);
+  Result := IsUpdate and (ExpandConstant('{param:tray|0}') = '1') and TaskThere(OwnTask('auto'));
 end;
 
 function IsUpdateWithTask: Boolean;
@@ -361,10 +394,52 @@ begin
   Result := WaitForProgram(not UninstallSilent);
 end;
 
+{ 1.57.191: <program folder>\update – where the program starts an update setup from (fogscout/restart.py
+  staged_setup) – made for every installation and locked like the program folder (SecureFolder): owner
+  Administrators, nothing inherited, only they and SYSTEM write. A link there is removed, never followed; a folder
+  that cannot be locked does not stay (fogscout/paths.app_update_dir then keeps to the old way through UAC). }
+procedure SecureUpdateFolder;
+var
+  Dir: String;
+begin
+  Dir := ExpandConstant('{app}\update');
+  if FogIsLink(Dir) then
+    RemoveDir(Dir);
+  if (not DirExists(Dir)) and (not CreateDir(Dir)) then
+    Exit;
+  if FogIsLink(Dir) or (not Icacls('"' + Dir + '" /setowner *S-1-5-32-544')) or
+     (not Icacls('"' + Dir + '" ' + FolderRights)) then
+  begin
+    Log('update folder not locked');
+    { an update runs from this folder (and logs there) – its own files stay; a new installation removes it }
+    if (not IsUpdate) and (not FogIsLink(Dir)) then
+      DelTree(Dir, True, True, True);
+  end;
+end;
+
+{ 1.57.191 (was a [Run] entry): tasks and shortcuts; its exit code tells whether the task could be made. Without it
+  autostart.install leaves shortcuts straight to the .exe – the user hears why Windows asks at each start. }
+procedure InstallTasks;
+var
+  Code: Integer;
+begin
+  WizardForm.StatusLabel.Caption := CustomMessage('FogScoutTasks');
+  if Exec(ExpandConstant('{app}\FogScout.exe'), '--install-tasks', ExpandConstant('{app}'), SW_HIDE,
+          ewWaitUntilTerminated, Code) and (Code = 0) then
+    Exit;
+  Log('--install-tasks: ' + IntToStr(Code));
+  if not WizardSilent then
+    MsgBox(CustomMessage('FogScoutTasksFailed'), mbError, MB_OK);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
+  begin
+    SecureUpdateFolder;
+    InstallTasks;
     Installed := True;
+  end;
 end;
 
 { 1.33.2 (M-6): an update that did not finish starts Fog Scout again anyway - nothing was deleted beforehand, the
@@ -375,10 +450,15 @@ var
 begin
   if IsUpdate and (not Installed) then
   begin
+    { the program that is still there may carry the shared task names of before 1.57.191 }
     if IsUpdateInTray then
-      Exec(ExpandConstant('{sys}\schtasks.exe'), '/run /tn "Fog Scout (Autostart)"', '', SW_HIDE, ewNoWait, Code)
+      Exec(ExpandConstant('{sys}\schtasks.exe'), '/run /tn "' + OwnTask('auto') + '"', '', SW_HIDE, ewNoWait, Code)
     else if TaskExists then
-      Exec(ExpandConstant('{sys}\schtasks.exe'), '/run /tn "Fog Scout"', '', SW_HIDE, ewNoWait, Code)
+      Exec(ExpandConstant('{sys}\schtasks.exe'), '/run /tn "' + OwnTask('') + '"', '', SW_HIDE, ewNoWait, Code)
+    else if (ExpandConstant('{param:tray|0}') = '1') and TaskThere(LegacyTask('auto')) then
+      Exec(ExpandConstant('{sys}\schtasks.exe'), '/run /tn "' + LegacyTask('auto') + '"', '', SW_HIDE, ewNoWait, Code)
+    else if TaskThere(LegacyTask('')) then
+      Exec(ExpandConstant('{sys}\schtasks.exe'), '/run /tn "' + LegacyTask('') + '"', '', SW_HIDE, ewNoWait, Code)
     else
       ExecAsOriginalUser(ExpandConstant('{app}\FogScout.exe'), '', ExpandConstant('{app}'), SW_SHOWNORMAL,
                          ewNoWait, Code);
@@ -414,3 +494,17 @@ ru.FogScoutFolderRights=Не удалось защитить папку (зап�
 zh.FogScoutFolderRights=无法保护该文件夹（仅管理员可写入）。请选择其他文件夹。
 ja.FogScoutFolderRights=フォルダーを保護できませんでした（書き込みは管理者のみ）。別のフォルダーを選んでください。
 ko.FogScoutFolderRights=폴더를 보호할 수 없습니다(관리자만 쓰기 가능). 다른 폴더를 선택하세요.
+de.FogScoutTasks=Fog Scout: Aufgabenplanung und Verknüpfungen …
+en.FogScoutTasks=Fog Scout: Task Scheduler and shortcuts …
+it.FogScoutTasks=Fog Scout: Utilità di pianificazione e collegamenti …
+ru.FogScoutTasks=Fog Scout: планировщик заданий и ярлыки …
+zh.FogScoutTasks=Fog Scout：任务计划程序和快捷方式 …
+ja.FogScoutTasks=Fog Scout: タスク スケジューラとショートカット …
+ko.FogScoutTasks=Fog Scout: 작업 스케줄러와 바로 가기 …
+de.FogScoutTasksFailed=Die Aufgabe in der Aufgabenplanung liess sich nicht anlegen. Fog Scout ist installiert, die Verknüpfungen starten es direkt – Windows fragt dann bei jedem Start nach Administratorrechten. Abhilfe: das Setup erneut ausführen.
+en.FogScoutTasksFailed=The task in Task Scheduler could not be created. Fog Scout is installed and its shortcuts start it directly – Windows then asks for administrator rights at every start. To fix it, run the setup again.
+it.FogScoutTasksFailed=Non è stato possibile creare l'attività nell'Utilità di pianificazione. Fog Scout è installato e i collegamenti lo avviano direttamente: Windows chiederà i diritti di amministratore a ogni avvio. Per risolvere, esegui di nuovo il setup.
+ru.FogScoutTasksFailed=Не удалось создать задание в планировщике заданий. Fog Scout установлен, ярлыки запускают его напрямую — Windows будет запрашивать права администратора при каждом запуске. Чтобы исправить это, запустите установку ещё раз.
+zh.FogScoutTasksFailed=无法在任务计划程序中创建任务。Fog Scout 已安装，快捷方式会直接启动它——此后每次启动时 Windows 都会请求管理员权限。要解决此问题，请重新运行安装程序。
+ja.FogScoutTasksFailed=タスク スケジューラにタスクを作成できませんでした。Fog Scout はインストールされており、ショートカットから直接起動します。その場合、起動のたびに Windows が管理者権限を求めます。解決するには、セットアップをもう一度実行してください。
+ko.FogScoutTasksFailed=작업 스케줄러에 작업을 만들 수 없습니다. Fog Scout는 설치되었고 바로 가기가 프로그램을 직접 시작합니다. 이 경우 시작할 때마다 Windows가 관리자 권한을 요청합니다. 해결하려면 설치 프로그램을 다시 실행하세요.
