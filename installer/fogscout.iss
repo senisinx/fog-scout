@@ -2,10 +2,10 @@
 ;     ISCC.exe /DAppVersion=<version> installer\fogscout.iss
 ; after PyInstaller (installer/fogscout.spec) built dist\FogScout. Result: dist\FogScout-Setup-<version>.exe.
 ;
-; Installs to Program Files for all users (administrator rights, as the program itself runs elevated through its
-; scheduled task), or since 1.57.158 to a folder the user chooses, which the setup then locks (see [Code]
-; FolderProblem/SecureFolder). After copying it runs "FogScout.exe --install-tasks": the tasks "Fog Scout" / "Fog Scout
-; (Autostart)" and the Start menu/desktop shortcuts now start the .exe (fogscout/autostart.py); a start.bat
+; Installs to Program Files for all users (administrator rights for the setup only, the program runs without since
+; 1.57.196), or since 1.57.158 to a folder the user chooses, which the setup then locks (see [Code]
+; FolderProblem/SecureFolder). After copying it runs "FogScout.exe --install-tasks": the task "Fog Scout - <account>"
+; and the Start menu/desktop/Startup shortcuts now start the .exe (fogscout/autostart.py); a start.bat
 ; installation they started until now is noted and offered for takeover at the first start (fogscout/takeover.py,
 ; copy only – the old folder stays). The uninstaller runs "--remove-tasks" first (1.50.5: it also
 ; takes the own section out of the hosts file, so no server region stays blocked); the data folder
@@ -82,7 +82,7 @@ Name: "ko"; MessagesFile: "compiler:Languages\Korean.isl"; LicenseFile: "terms\t
 ; 1.57.191: build-info.json is written last – the update check (fogscout/relupdate.py own_build) takes its build
 ; number as the installed one. Copied among the other files, an update broken off midway left the new number with
 ; the old libraries, and the program then thought itself up to date.
-; 1.57.195: a folder outside Program Files is made by [Code] SecureFolder, not by the setup itself, so it was not in
+; 1.57.202: a folder outside Program Files is made by [Code] SecureFolder, not by the setup itself, so it was not in
 ; the uninstall log and stayed behind empty (locked for administrators). Logged here: the uninstaller removes it only
 ; when it is empty (after its own files, "retry later"), never anything in it.
 [Dirs]
@@ -95,14 +95,14 @@ Source: "..\dist\FogScout\_internal\build-info.json"; DestDir: "{app}\_internal"
 ; 1.57.191: "FogScout.exe --install-tasks" runs from [Code] CurStepChanged(ssPostInstall) – before these entries, and
 ; there its exit code is seen: without the task the setup says so (FogScoutTasksFailed)
 [Run]
-; started through its task: elevated without a second Windows prompt, like every later start
+; started through its task (autostart.py): with the user's normal rights, never with the setup's
 Filename: "{sys}\schtasks.exe"; Parameters: "/run /tn ""{code:OwnTask}"""; Flags: runhidden nowait postinstall skipifsilent; Description: "{cm:LaunchProgram,Fog Scout}"; Check: TaskExists
 ; CR-015 (code review, H-4): installed with another administrator's account (UAC) there is no task (autostart only
 ; makes the shortcut for all users) - schtasks failed silently; the program is started as the signed-in user then
 Filename: "{app}\FogScout.exe"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent runasoriginaluser; Description: "{cm:LaunchProgram,Fog Scout}"; Check: NoTask
 ; 1.33: an update from the program (/update=1, relupdate.install_args) runs silently – start Fog Scout again
-; 1.57.181: with /tray=1 through the autostart task (--tray) – the window was closed before the update as well
-Filename: "{sys}\schtasks.exe"; Parameters: "/run /tn ""{code:OwnTask|auto}"""; Flags: runhidden nowait; Check: IsUpdateInTray
+; 1.57.181: with /tray=1 in the notification area – the window was closed before the update as well
+Filename: "{app}\FogScout.exe"; Parameters: "--tray"; WorkingDir: "{app}"; Flags: nowait runasoriginaluser; Check: IsUpdateInTray
 Filename: "{sys}\schtasks.exe"; Parameters: "/run /tn ""{code:OwnTask}"""; Flags: runhidden nowait; Check: IsUpdateWithTask
 Filename: "{app}\FogScout.exe"; WorkingDir: "{app}"; Flags: nowait runasoriginaluser; Check: IsUpdateNoTask
 
@@ -118,7 +118,14 @@ Type: dirifempty; Name: "{app}\update"
 [Code]
 const
   MutexName = 'Local\FogScout.SingleInstance';   { fogscout/restart.py MUTEX_NAME }
+  SetupEvent = 'Local\FogScout.SetupReady';     { fogscout/restart.py SETUP_EVENT }
+  FogEventModify = 2;
   UpdateWaitMs = 60000;
+  LockWaitMs = 10000;
+  FogWriteAndDelete = $40010000;   { GENERIC_WRITE or DELETE }
+  FogShareAll = 7;
+  FogOpenExisting = 3;
+  FogSharingViolation = 32;
 
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6C1E2F4B-58A3-4D1C-9F0E-2B7A6D3C8E51}_is1';
   FogDriveFixed = 3;
@@ -135,6 +142,16 @@ function FogVolumeInformation(lpRootPathName, lpVolumeNameBuffer: String; nVolum
   var lpVolumeSerialNumber, lpMaximumComponentLength, lpFileSystemFlags: DWORD;
   lpFileSystemNameBuffer: String; nFileSystemNameSize: DWORD): Integer;
   external 'GetVolumeInformationW@kernel32.dll stdcall';
+
+function FogCreateFile(lpFileName: String; dwDesiredAccess, dwShareMode: DWORD; lpSecurityAttributes: INT_PTR;
+  dwCreationDisposition, dwFlagsAndAttributes: DWORD; hTemplateFile: INT_PTR): INT_PTR;
+  external 'CreateFileW@kernel32.dll stdcall';
+function FogCloseHandle(hObject: INT_PTR): BOOL;
+  external 'CloseHandle@kernel32.dll stdcall';
+function FogOpenEvent(dwDesiredAccess: DWORD; bInheritHandle: BOOL; lpName: String): INT_PTR;
+  external 'OpenEventW@kernel32.dll stdcall';
+function FogSetEvent(hEvent: INT_PTR): BOOL;
+  external 'SetEvent@kernel32.dll stdcall';
 
 { ---- 1.57.158: a folder of the user's choice, locked before the program is copied into it ---- }
 
@@ -292,10 +309,87 @@ begin
   end;
 end;
 
+{ ---- 1.57.199: a program file in use is found before the first one is replaced ---- }
+
+{ Somebody has File open in a way that keeps the setup from replacing it. Opened as replacing needs it (write and
+  delete), shared with everybody, and closed again at once: nothing is written. Any other problem is left to the
+  copying itself. }
+function FogInUse(File: String): Boolean;
+var
+  Handle: INT_PTR;
+begin
+  Handle := FogCreateFile(File, FogWriteAndDelete, FogShareAll, 0, FogOpenExisting, 0, 0);
+  if Handle = -1 then      { INVALID_HANDLE_VALUE }
+    Result := DLLGetLastError = FogSharingViolation
+  else
+  begin
+    Result := False;
+    FogCloseHandle(Handle);
+  end;
+end;
+
+{ '' or the first file in use below Dir; links are not followed }
+function FirstInUse(Dir: String): String;
+var
+  Rec: TFindRec;
+  Path: String;
+begin
+  Result := '';
+  if not FindFirst(AddBackslash(Dir) + '*', Rec) then
+    Exit;
+  try
+    repeat
+      Path := AddBackslash(Dir) + Rec.Name;
+      if (Rec.Attributes and FILE_ATTRIBUTE_DIRECTORY) = 0 then
+      begin
+        if FogInUse(Path) then
+          Result := Path;
+      end
+      else if (Rec.Name <> '.') and (Rec.Name <> '..') and
+              ((Rec.Attributes and FILE_ATTRIBUTE_REPARSE_POINT) = 0) then
+        Result := FirstInUse(Path);
+    until (Result <> '') or (not FindNext(Rec));
+  finally
+    FindClose(Rec);
+  end;
+end;
+
+{ '' when every program file there can be replaced, else the message for the user. Inno Setup does not bring a
+  replaced file back: an update broken off at a file in use left the new FogScout.exe with the libraries of before.
+  Only what the setup replaces - it may itself run from <folder>\update. A file is often in use for a moment only
+  (the program just ended, a virus scanner): asked again for LockWaitMs. }
+function LockedProblem(Dir: String): String;
+var
+  Waited: Integer;
+  Path: String;
+begin
+  Result := '';
+  Dir := CleanDir(Dir);
+  Waited := 0;
+  while True do
+  begin
+    Path := '';
+    if FileExists(AddBackslash(Dir) + 'FogScout.exe') and FogInUse(AddBackslash(Dir) + 'FogScout.exe') then
+      Path := AddBackslash(Dir) + 'FogScout.exe'
+    else if not FogIsLink(AddBackslash(Dir) + '_internal') then
+      Path := FirstInUse(AddBackslash(Dir) + '_internal');
+    if Path = '' then
+      Exit;
+    if Waited >= LockWaitMs then
+      Break;
+    Sleep(500);
+    Waited := Waited + 500;
+  end;
+  Log('file in use, nothing changed: ' + Path);
+  Result := FmtMessage(CustomMessage('FogScoutFileInUse'), [Path]);
+end;
+
 { also runs for a silent setup and for /DIR= }
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := FolderProblem(WizardDirValue);
+  if Result = '' then
+    Result := LockedProblem(WizardDirValue);
   if Result = '' then
     Result := SecureFolder(WizardDirValue);
 end;
@@ -342,10 +436,10 @@ begin
   Result := not TaskExists;
 end;
 
-{ 1.57.181: Fog Scout was in the notification area and its autostart task (--tray) is there }
+{ 1.57.181: Fog Scout was in the notification area }
 function IsUpdateInTray: Boolean;
 begin
-  Result := IsUpdate and (ExpandConstant('{param:tray|0}') = '1') and TaskThere(OwnTask('auto'));
+  Result := IsUpdate and (ExpandConstant('{param:tray|0}') = '1');
 end;
 
 function IsUpdateWithTask: Boolean;
@@ -389,9 +483,25 @@ begin
   Result := True;
 end;
 
+{ 1.57.201: this code runs only with administrator rights (without them Setup asks and starts itself again first).
+  Fog Scout stays open until it hears so: with "No" at the prompt nothing sets the event, and it goes on running. }
+procedure TellProgram;
+var
+  Event: INT_PTR;
+begin
+  Event := FogOpenEvent(FogEventModify, False, SetupEvent);
+  if Event = 0 then
+    Exit;
+  if not FogSetEvent(Event) then
+    Log('Fog Scout not told');
+  FogCloseHandle(Event);
+end;
+
 function InitializeSetup(): Boolean;
 begin
   Installed := False;
+  if IsUpdate then
+    TellProgram;
   Result := WaitForProgram((not IsUpdate) and (not WizardSilent));
 end;
 
@@ -423,8 +533,8 @@ begin
   end;
 end;
 
-{ 1.57.191 (was a [Run] entry): tasks and shortcuts; its exit code tells whether the task could be made. Without it
-  autostart.install leaves shortcuts straight to the .exe – the user hears why Windows asks at each start. }
+{ 1.57.191 (was a [Run] entry): tasks and shortcuts; its exit code tells whether that worked. The program runs
+  without them as well – the user hears where it is. }
 procedure InstallTasks;
 var
   Code: Integer;
@@ -456,13 +566,17 @@ var
 begin
   if IsUpdate and (not Installed) then
   begin
-    { the program that is still there may carry the shared task names of before 1.57.191 }
-    if IsUpdateInTray then
+    { the program that is still there may carry the logon task of before 1.57.196 or the shared names of before
+      1.57.191 }
+    if IsUpdateInTray and TaskThere(OwnTask('auto')) then
       Exec(ExpandConstant('{sys}\schtasks.exe'), '/run /tn "' + OwnTask('auto') + '"', '', SW_HIDE, ewNoWait, Code)
+    else if IsUpdateInTray and TaskThere(LegacyTask('auto')) then
+      Exec(ExpandConstant('{sys}\schtasks.exe'), '/run /tn "' + LegacyTask('auto') + '"', '', SW_HIDE, ewNoWait, Code)
+    else if IsUpdateInTray then
+      ExecAsOriginalUser(ExpandConstant('{app}\FogScout.exe'), '--tray', ExpandConstant('{app}'), SW_SHOWNORMAL,
+                         ewNoWait, Code)
     else if TaskExists then
       Exec(ExpandConstant('{sys}\schtasks.exe'), '/run /tn "' + OwnTask('') + '"', '', SW_HIDE, ewNoWait, Code)
-    else if (ExpandConstant('{param:tray|0}') = '1') and TaskThere(LegacyTask('auto')) then
-      Exec(ExpandConstant('{sys}\schtasks.exe'), '/run /tn "' + LegacyTask('auto') + '"', '', SW_HIDE, ewNoWait, Code)
     else if TaskThere(LegacyTask('')) then
       Exec(ExpandConstant('{sys}\schtasks.exe'), '/run /tn "' + LegacyTask('') + '"', '', SW_HIDE, ewNoWait, Code)
     else
@@ -507,10 +621,17 @@ ru.FogScoutTasks=Fog Scout: планировщик заданий и ярлык�
 zh.FogScoutTasks=Fog Scout：任务计划程序和快捷方式 …
 ja.FogScoutTasks=Fog Scout: タスク スケジューラとショートカット …
 ko.FogScoutTasks=Fog Scout: 작업 스케줄러와 바로 가기 …
-de.FogScoutTasksFailed=Die Aufgabe in der Aufgabenplanung liess sich nicht anlegen. Fog Scout ist installiert, die Verknüpfungen starten es direkt – Windows fragt dann bei jedem Start nach Administratorrechten. Abhilfe: das Setup erneut ausführen.
-en.FogScoutTasksFailed=The task in Task Scheduler could not be created. Fog Scout is installed and its shortcuts start it directly – Windows then asks for administrator rights at every start. To fix it, run the setup again.
-it.FogScoutTasksFailed=Non è stato possibile creare l'attività nell'Utilità di pianificazione. Fog Scout è installato e i collegamenti lo avviano direttamente: Windows chiederà i diritti di amministratore a ogni avvio. Per risolvere, esegui di nuovo il setup.
-ru.FogScoutTasksFailed=Не удалось создать задание в планировщике заданий. Fog Scout установлен, ярлыки запускают его напрямую — Windows будет запрашивать права администратора при каждом запуске. Чтобы исправить это, запустите установку ещё раз.
-zh.FogScoutTasksFailed=无法在任务计划程序中创建任务。Fog Scout 已安装，快捷方式会直接启动它——此后每次启动时 Windows 都会请求管理员权限。要解决此问题，请重新运行安装程序。
-ja.FogScoutTasksFailed=タスク スケジューラにタスクを作成できませんでした。Fog Scout はインストールされており、ショートカットから直接起動します。その場合、起動のたびに Windows が管理者権限を求めます。解決するには、セットアップをもう一度実行してください。
-ko.FogScoutTasksFailed=작업 스케줄러에 작업을 만들 수 없습니다. Fog Scout는 설치되었고 바로 가기가 프로그램을 직접 시작합니다. 이 경우 시작할 때마다 Windows가 관리자 권한을 요청합니다. 해결하려면 설치 프로그램을 다시 실행하세요.
+de.FogScoutFileInUse=Ein anderes Programm benutzt gerade eine Datei von Fog Scout: %1. Es wurde nichts verändert. Bitte das andere Programm schliessen oder Windows neu starten und das Setup erneut ausführen.
+en.FogScoutFileInUse=Another program is using a file of Fog Scout: %1. Nothing was changed. Please close the other program or restart Windows, then run the setup again.
+it.FogScoutFileInUse=Un altro programma sta usando un file di Fog Scout: %1. Non è stato modificato nulla. Chiudi l'altro programma o riavvia Windows, poi esegui di nuovo il setup.
+ru.FogScoutFileInUse=Другая программа использует файл Fog Scout: %1. Ничего не изменено. Закройте другую программу или перезагрузите Windows и запустите установку ещё раз.
+zh.FogScoutFileInUse=另一个程序正在使用 Fog Scout 的文件：%1。未作任何更改。请关闭该程序或重新启动 Windows，然后重新运行安装程序。
+ja.FogScoutFileInUse=別のプログラムが Fog Scout のファイルを使用しています：%1。何も変更されていません。そのプログラムを閉じるか Windows を再起動してから、セットアップをもう一度実行してください。
+ko.FogScoutFileInUse=다른 프로그램이 Fog Scout 파일을 사용하고 있습니다: %1. 변경된 내용은 없습니다. 해당 프로그램을 닫거나 Windows를 다시 시작한 뒤 설치 프로그램을 다시 실행하세요.
+de.FogScoutTasksFailed=Aufgabe und Verknüpfungen liessen sich nicht vollständig anlegen. Fog Scout ist installiert und startet über FogScout.exe im Programmordner. Abhilfe: das Setup erneut ausführen.
+en.FogScoutTasksFailed=The task and the shortcuts could not all be created. Fog Scout is installed and starts with FogScout.exe in its folder. To fix it, run the setup again.
+it.FogScoutTasksFailed=Non è stato possibile creare tutti i collegamenti e l'attività. Fog Scout è installato e si avvia con FogScout.exe nella sua cartella. Per risolvere, esegui di nuovo il setup.
+ru.FogScoutTasksFailed=Не удалось полностью создать задание и ярлыки. Fog Scout установлен и запускается через FogScout.exe в своей папке. Чтобы исправить это, запустите установку ещё раз.
+zh.FogScoutTasksFailed=未能完整创建任务和快捷方式。Fog Scout 已安装，可通过程序文件夹中的 FogScout.exe 启动。要解决此问题，请重新运行安装程序。
+ja.FogScoutTasksFailed=タスクとショートカットを完全には作成できませんでした。Fog Scout はインストールされており、プログラムフォルダーの FogScout.exe から起動できます。解決するには、セットアップをもう一度実行してください。
+ko.FogScoutTasksFailed=작업과 바로 가기를 모두 만들지 못했습니다. Fog Scout는 설치되었으며 프로그램 폴더의 FogScout.exe로 시작할 수 있습니다. 해결하려면 설치 프로그램을 다시 실행하세요.

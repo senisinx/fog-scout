@@ -113,11 +113,8 @@ SETUP = (
                  ("button", "st.more.cl_keys"), ("stretch",))),
         ("fold", N_("Erklärung"), (("hint", "st.more.cl_text"),)))),
     (N_("Server"), (
-        ("note", N_("Fog Scout kann anzeigen, mit welchem Spielserver DBD verbunden ist (Region und Ping, auch "
-                    "im Overlay) – dafür fragt Windows einmal nach Administratorrechten.")),
-        ("check", "srv.conn"),
-        ("note", N_("Auf der Seite Server lässt sich ausserdem festlegen, in welchen Regionen DBD Matches sucht. "
-                    "Das ist freiwillig.")),
+        ("note", N_("Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist "
+                    "freiwillig; nur dafür fragt Windows nach Administratorrechten.")),
         ("row", (("button", "setup.server"), ("stretch",))),
         # 1.57.132: what the assistant leaves out comes later, one at a time (overview.DISCOVER)
         ("note", N_("Weitere Funktionen wie Loadouts, Timer oder Aufnahmen stellt dir danach die Übersicht vor – "
@@ -175,8 +172,8 @@ class OverviewPage(QWidget):
         self.queue = _label(cls="dim", wrap=True)
         info.addWidget(self.queue)
         info.addSpacing(8)
-        grid = TileGrid(min_width=110, columns=4, spacing=20)    # four values side by side, or two by two
-        self.facts = [FactBox(post=post) for _i in range(4)]
+        grid = TileGrid(min_width=110, columns=4, spacing=20)    # the values side by side
+        self.facts = [FactBox(post=post) for _i in range(2)]     # round time and role (overview.overview_model)
         for box in self.facts:
             grid.addWidget(box)
         info.addLayout(grid)
@@ -376,7 +373,7 @@ class OverviewPage(QWidget):
         cl.setSpacing(8)
         head = QHBoxLayout()
         head.setContentsMargins(0, 0, 0, 0)
-        head.addWidget(_label(title.upper(), "h2"), 1)
+        head.addWidget(_label(title.upper(), "h2", wrap=True), 1)
         b = QPushButton(_("Details"))                        # 1.57.96: to the statistics, where the full view is
         b.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
         b.setCursor(Qt.PointingHandCursor)
@@ -1428,6 +1425,7 @@ class CardColumn(QWidget):
             self._cols[1][0].setMaximumWidth(self._row_w)
             self.setMaximumWidth(2 * self._row_w + self.GAP)
         self.cards = []                   # [(id, card)] in the order shown
+        self._grips = []
         self._default = []
         self._drag = None
         self._before = None
@@ -1439,8 +1437,12 @@ class CardColumn(QWidget):
 
     def add(self, card_id, card, head_row):
         """``head_row``: the card's title layout – the grip goes to its right end."""
-        head_row.addWidget(Grip(self, card), 0, Qt.AlignVCenter)
+        grip = Grip(self, card)
+        head_row.addWidget(grip, 0, Qt.AlignVCenter)
+        self._grips.append(grip)
         self.cards.append((card_id, card))
+        for g in self._grips:                     # 1.57.197: a single card has nowhere to go
+            g.setVisible(len(self.cards) > 1)
         self._default.append(card_id)
         self._lay.addWidget(card)
         self._place()
@@ -1591,7 +1593,7 @@ def _card_head(card_layout):
     """Title row of a card: (title label, row) – CardColumn puts its grip at the end of the row."""
     row = QHBoxLayout()
     row.setContentsMargins(0, 0, 0, 0)
-    head = _label(cls="h2")
+    head = _label(cls="h2", wrap=True)
     row.addWidget(head, 1)
     card_layout.addLayout(row)
     return head, row
@@ -1662,7 +1664,7 @@ class TabList(QListWidget):
     def __init__(self, tabs):
         super().__init__()
         self.setObjectName("tablist")
-        self._tabs, self._syncing = tabs, False
+        self._tabs, self._syncing, self._across = tabs, False, 0
         tabs.tabBar().hide()
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -1690,17 +1692,46 @@ class TabList(QListWidget):
             if texts != [self.item(i).text() for i in range(self.count())]:
                 self.clear()
                 self.addItems(texts)
-                fm = self.fontMetrics()
-                self.setFixedWidth(max(150, max((fm.horizontalAdvance(t) for t in texts), default=0) + 48))
             for i in range(self.count()):
                 self.item(i).setHidden(not bar.isTabVisible(i))
-            rows = sum(self.sizeHintForRow(i) for i in range(self.count()) if not self.item(i).isHidden())
-            if self.height() != rows + 2 * self.frameWidth() + 12:    # as tall as its rows: the list never scrolls
-                self.setFixedHeight(rows + 2 * self.frameWidth() + 12)
+            self._size()
             if self.currentRow() != self._tabs.currentIndex():
                 self.setCurrentRow(self._tabs.currentIndex())
         finally:
             self._syncing = False
+
+    def list_width(self) -> int:
+        """How wide the list is beside the open tab."""
+        fm = self.fontMetrics()
+        return max(150, max((fm.horizontalAdvance(self.item(i).text()) for i in range(self.count())), default=0) + 48)
+
+    def set_across(self, width: int):
+        """1.57.200: 0 = the list beside the tab; else above it, ``width`` px wide – the names side by side, on as
+        many lines as they need."""
+        if width != self._across:
+            self._across = width
+            self.setFlow(QListWidget.LeftToRight if width else QListWidget.TopToBottom)
+            self.setWrapping(bool(width))
+            self._size()
+
+    def _size(self):
+        """As tall as its rows: the list never scrolls."""
+        sizes = [self.sizeHintForIndex(self.model().index(i, 0)) for i in range(self.count())
+                 if not self.item(i).isHidden()]
+        frame = 2 * self.frameWidth()
+        if self._across:
+            lines, x = 1, 0
+            for sz in sizes:
+                if x and x + sz.width() > self._across - frame:
+                    lines, x = lines + 1, 0
+                x += sz.width()
+            rows, width = lines * max((sz.height() for sz in sizes), default=0), self._across
+        else:
+            rows, width = sum(sz.height() for sz in sizes), self.list_width()
+        if self.width() != width:
+            self.setFixedWidth(width)
+        if self.height() != rows + frame + 12:
+            self.setFixedHeight(rows + frame + 12)
 
     def _picked(self, row):
         if not self._syncing and 0 <= row < self._tabs.count():
@@ -1711,6 +1742,44 @@ class TabList(QListWidget):
             return
         self._tabs.tabBar().moveTab(start, row - 1 if row > start else row)    # tabMoved → sync: the bar's order
         self._tabs.setCurrentIndex(row - 1 if row > start else row)
+
+
+class ListBeside(QWidget):
+    """1.57.200: the list of tabs (TabList and the links under it) beside the open tab – above it while the page is
+    too narrow for both (a small window, large text): the right edge of the settings was cut off there."""
+
+    GAP = 12
+
+    def __init__(self, side, tab_list, tabs):
+        super().__init__()
+        self._side, self._list, self._tabs = side, tab_list, tabs
+        self.box = QBoxLayout(QBoxLayout.LeftToRight, self)
+        self.box.setContentsMargins(0, 0, 0, 0)
+        self.box.setSpacing(self.GAP)
+        self.box.addWidget(side, 0, Qt.AlignTop)
+        self.box.addWidget(tabs, 1, Qt.AlignTop)           # a tab lower than the list stood in its middle
+        _height_follows_width(self)
+
+    def beside(self) -> bool:
+        return self.box.direction() == QBoxLayout.LeftToRight
+
+    def _tabs_need(self) -> int:
+        return max((self._tabs.widget(i).minimumSizeHint().width() for i in range(self._tabs.count())), default=0)
+
+    def minimumSizeHint(self):
+        """Only what the tabs need: else the page could never get narrow enough for the list to go above them."""
+        return QSize(self._tabs_need(), super().minimumSizeHint().height())
+
+    def resizeEvent(self, e):
+        self.arrange(self.width())
+        super().resizeEvent(e)
+
+    def arrange(self, width: int):
+        beside = width >= self._list.list_width() + self.GAP + self._tabs_need()
+        if beside != self.beside():
+            self.box.setDirection(QBoxLayout.LeftToRight if beside else QBoxLayout.TopToBottom)
+            self.updateGeometry()
+        self._list.set_across(0 if beside else width)
 
 
 DENSE_TABS = 11                        # from this many tabs in a row the bar gets less padding (qt_theme)
@@ -1991,12 +2060,10 @@ class FormPage(QWidget, _Arranged):
                     bodies[frame] = body
                 self._movable(item[1][0][0], tabs, bodies, page_key)     # id = the first tab's frame key
                 if len(item) > 2 and item[2] == "list":        # 1.57.78: the tabs as a list on the left (settings)
-                    row = QHBoxLayout()
-                    row.setContentsMargins(0, 0, 0, 0)
-                    row.setSpacing(12)
                     self.tab_list = TabList(tabs)
                     tabs.setProperty("list", True)             # 1.57.86: no box around the open area (qt_theme)
-                    left = QVBoxLayout()
+                    side = QWidget()
+                    left = QVBoxLayout(side)
                     left.setContentsMargins(0, 0, 0, 0)
                     left.setSpacing(2)
                     left.addWidget(self.tab_list)
@@ -2010,10 +2077,7 @@ class FormPage(QWidget, _Arranged):
                                           getattr(b.window(), "show_page", lambda _k: None)(k))
                         left.addWidget(b)
                         self.tab_links[key] = b
-                    left.addStretch(1)
-                    row.addLayout(left)
-                    row.addWidget(tabs, 1)
-                    lay.addLayout(row)
+                    lay.addWidget(ListBeside(side, self.tab_list, tabs))
                 else:
                     lay.addWidget(tabs)
             elif kind == "links":
@@ -2124,10 +2188,9 @@ class FormPage(QWidget, _Arranged):
                     self._add(c, row)
             elif (self._page_key in SWITCH_PAGES and len(kids) == 3 and kids[0][0] == "label"
                   and kids[1][0] == "combo" and kids[2][0] == "stretch"):
-                row = QHBoxLayout()                   # 1.57.89: a row of the settings – name left, choice right
-                row.setSpacing(8)
+                row = FlowRow()                       # 1.57.89: a row of the settings – name left, choice right;
+                row.right = 1                         # 1.57.200: the choice below the name where both do not fit
                 self._add(kids[0], row)
-                row.addStretch(1)
                 self._add(kids[1], row)
             else:                                     # controls only: they wrap when the window is narrow
                 row = FlowRow()
@@ -2146,7 +2209,7 @@ class FormPage(QWidget, _Arranged):
             return
         if kind == "grid":                          # ("grid", columns, rows): the rows side by side (hotkeys)
             g = QGridLayout()
-            g.setHorizontalSpacing(28)
+            g.setHorizontalSpacing(24)
             g.setVerticalSpacing(6)
             cols = item[1]
             per = -(-len(item[2]) // cols)            # down the first column, then the next
@@ -2270,7 +2333,7 @@ HOST_BESIDE_FROM = 1000          # 1.8.8: table + clip preview side by side from
 
 BESIDE_MAX = 920                  # 1.55: width of the second column of a "beside" box at most (the calculator's
                                   # breakdown shows all its columns at this width)
-FLOW_KINDS = ("button", "combo", "check", "radio", "label", "entry", "value", "big")   # rows of these may wrap
+FLOW_KINDS = ("button", "combo", "check", "radio", "label", "entry", "value", "big", "image", "hotkey")   # rows of these may wrap
 
 
 def _grows(node) -> bool:
@@ -2345,7 +2408,7 @@ class AutoPage(QWidget, _Arranged):
                 if column is not None:
                     column[0].add(column[1], holder, hrow)
                 else:
-                    lay.addWidget(holder, 1 if top and _grows(n) else 0)
+                    lay.addWidget(holder, *(() if isinstance(lay, FlowRow) else (1 if top and _grows(n) else 0,)))
                 self.controls[key] = (kind, holder, None)
                 return
             if n.get("beside"):
@@ -2389,7 +2452,7 @@ class AutoPage(QWidget, _Arranged):
                 return
             first = [c for c in kids if c.get("side") != "right"]
             last = list(reversed([c for c in kids if c.get("side") == "right"]))
-            flow = n.get("row") and all(c["kind"] in FLOW_KINDS for c in kids)   # controls only: they wrap
+            flow = n.get("row") and (n.get("wrap") or all(c["kind"] in FLOW_KINDS for c in kids))   # controls: they wrap
             inner = (FlowRow() if flow else QHBoxLayout()) if n.get("row") else v
             if inner is not v:
                 inner.setSpacing(8)
@@ -2419,7 +2482,7 @@ class AutoPage(QWidget, _Arranged):
             if column is not None:
                 column[0].add(column[1], holder, hrow)
             else:
-                lay.addWidget(holder, 1 if top and _grows(n) else 0)
+                lay.addWidget(holder, *(() if isinstance(lay, FlowRow) else (1 if top and _grows(n) else 0,)))
             self.controls[key] = (kind, holder, None)
             return
         if kind == "tabs":

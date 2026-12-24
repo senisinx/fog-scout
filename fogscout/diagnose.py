@@ -279,9 +279,6 @@ def collect(app) -> str:
     med = getattr(app, "media", None)
     if med is not None:
         lines.append(med.diag_line() + f" (Anzeige={app.settings['overlay'].get('show_media')})")
-    conn = getattr(app, "conn", None)
-    if conn is not None:
-        lines.extend(conn.diag_lines())
     try:
         lines.extend(app._official_diag())
     except Exception as e:

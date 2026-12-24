@@ -25,7 +25,6 @@ DEFAULTS = {
     "hide_after_match": True,
     "pause_in_menus": True,             # hide the overlay while a DBD menu is open (mouse pointer visible)
     "window_capture": True,             # DBD in the background: picture via Windows Graphics Capture (like OBS)
-    "show_connection": False,           # Server tab: show the connected game server (elevated netwatch helper)
     "overlay": {
         "anchor": "auto",              # auto | top-left | top-right | bottom-left | bottom-right | custom
                                         # auto = in the black bar left of a 16:9 picture, else top-left
@@ -43,7 +42,6 @@ DEFAULTS = {
         "show_caption": False,          # the map pictures already carry their name
         "show_timer": True,             # round timer below the map (map shown -> map gone)
         "show_waiting": True,           # no map on screen: small card "Warte auf Map" + lobby state
-        "show_server": True,            # connected server region below the timer (needs the Server tab option)
         "transparent": True,            # transparent area around the map (off = dark rectangle)
         "keep_in_bar": True,
         "map_screen": "game",           # 1.57.159: "game", or the number of another screen from the left ("1" …)
@@ -63,7 +61,7 @@ DEFAULTS = {
         "show_last_round": False,       # "Zuletzt hier": date (+ official result) of the own last round on the map
         "show_score": True,             # 1.57.56: the points counted from the score events (scorecount.line)
         "score_style": "rings",         # 1.57.64: how they look – rings / bars / line (scoreview.STYLES)
-        "show_map": True,               # off: overlay shows only timer, server and ping
+        "show_map": True,               # off: overlay shows only the timer and its lines
         "show_info": True,              # 1.9.x: the element "Infos" (timer, server, record, last round, note) on/off
         "show_media": True,             # "Läuft gerade": music of the Windows media controls (1.64)
         "media_pos": "bottom_right",    # its own window: below / bottom_right / bottom_left / custom (1.64.7)
@@ -117,7 +115,7 @@ DEFAULTS = {
         "loadouts_scale": 1.0,          #   size (slider 50–200 %): DBD's HUD scale can be set
         "loadouts_opacity": 0.9,
         "show_charts": False,           # 1.57.73: the element "Diagramme" (charts.CATALOGUE)
-        "charts": ["ping", "score", "kills"],   # the charts switched on (ids, at most charts.MAX_PICKED)
+        "charts": ["score", "kills", "form"],   # the charts switched on (ids, at most charts.MAX_PICKED)
         "charts_pos": "under_music",    #   stacked like "today" (layout.place_cards) / bottom corners / custom
         "charts_xy": [0.94, 0.75],      #   custom: centre of the card as a share of the window
         "charts_scale": 1.0,            #   size (slider 60–200 %)
@@ -204,7 +202,7 @@ DEFAULTS = {
     "corpus_save": True,                # 1.38.29: keep the banner of every detection (corpus/) for "Erkennung prüfen"
     "show_advanced": False,             # log page (1.8.78; before: detection tab): technical options unfolded
     "tray": True,                       # minimise into the notification area
-    "autostart": True,                  # start with Windows (logon task, set up as admin) unless switched off
+    "autostart": True,                  # start with Windows (shortcut in the Startup folder) unless switched off
     "lobby_notify": True,               # sound + notification when a lobby was found
     "lobby_remind": True,               # … and when its countdown runs out while READY is not pressed
     "notify_background_only": True,     # only while DBD is not the active window
@@ -600,6 +598,8 @@ def _load(raw, fixed: list | None = None) -> dict:
         (data.get("overlay") or {}).pop(key, None)
     for key in ("discord_on", "discord_client_id", "discord_killer", "discord_lobby"):   # 1.57.186: no Discord status
         data.pop(key, None)
+    data.pop("show_connection", None)               # 1.57.196 (Saru: "Verbunden mit zeigt nur noch Global"): gone
+    (data.get("overlay") or {}).pop("show_server", None)
     ov = data.get("overlay")
     raw_ov = raw.get("overlay") if isinstance(raw.get("overlay"), dict) else {}
     if isinstance(ov, dict) and "loadouts_offering" not in raw_ov and raw_ov.get("loadouts_items") is False:

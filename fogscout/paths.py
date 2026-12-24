@@ -40,6 +40,7 @@ def user_data_dir() -> str | None:
 # variables like %ProgramFiles%, %SystemRoot% or %COMSPEC% for it (HKCU\Environment). Folders of Windows itself
 # therefore come from Windows, never from the environment; the constants are only the answer outside Windows.
 KNOWN_FOLDERS = {"ProgramFiles": "{905e63b6-c1bf-494e-b29c-65b732d3d21a}",
+                 "Startup": "{B97D20BB-F46A-4C97-BA10-5E3608430854}",      # … → Autostart (autostart.startup_link)
                  "Programs": "{A77F5D77-2E2B-44C3-A6A2-ABA601054A51}"}       # Start menu → Programs of this user
 
 

@@ -6,12 +6,12 @@ from __future__ import annotations
 import html
 import sys
 
-from PySide6.QtCore import QEvent, QSize, Qt
-from PySide6.QtGui import QColor, QContextMenuEvent
-from PySide6.QtWidgets import (QAbstractItemView, QAbstractScrollArea, QCheckBox, QFrame, QHBoxLayout, QLabel, QPlainTextEdit, QProgressBar, QPushButton, QSizePolicy, QTreeWidget, QTreeWidgetItem,
+from PySide6.QtCore import QEvent, QSize, Qt, QTimer
+from PySide6.QtGui import QColor, QContextMenuEvent, QPainter
+from PySide6.QtWidgets import (QAbstractItemView, QAbstractScrollArea, QHBoxLayout, QLabel, QPlainTextEdit, QProgressBar, QPushButton, QSizePolicy, QTreeWidget, QTreeWidgetItem,
                                QVBoxLayout, QWidget, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QToolTip)
 
-from . import qt_theme
+from . import qt_icons, qt_theme
 from .catalog import shown
 from .qt_layouts import FlowRow, TileGrid
 from .i18n import _
@@ -1324,122 +1324,175 @@ class TilesView(QWidget):
         self.setVisible(bool(data))
 
 
-PING_GOOD, PING_MID, PING_TOP = 80, 130, 300     # ms: green below, yellow below, the bar full at
-REGION_CARD_W = 440                              # px (logical): two continent cards side by side from 2 × this
+REGION_TILE_W = 150               # px (logical): the least a server region's tile is wide
 
 
-class PingBar(QWidget):
-    """1.57.105: a ping as a bar – green below PING_GOOD, yellow below PING_MID, red above; empty without one."""
+class _TileSign(QWidget):
+    """The sign at the right of a region's tile: a green check = allowed, a lock = blocked, nothing = not known.
+    Drawn in the colours of the theme now."""
 
     def __init__(self):
         super().__init__()
-        self.ms, self.dark = None, True
-        self.setFixedHeight(10)
-        self.setMinimumWidth(60)
+        self.sign = ""
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
 
-    def set_ms(self, ms, dark):
-        if (ms, dark) != (self.ms, self.dark):
-            self.ms, self.dark = ms, dark
+    def set_sign(self, sign):
+        if sign != self.sign:
+            self.sign = sign
             self.update()
 
+    def sizeHint(self):
+        side = round(qt_theme.icon_px(qt_theme.ICON["m"]) * 1.3)
+        return QSize(side, side)
+
+    minimumSizeHint = sizeHint
+
     def paintEvent(self, _e):
-        from PySide6.QtGui import QPainter
-        c = qt_theme.colours(self.dark)
+        if not self.sign:
+            return
+        c = qt_theme.colours(qt_theme.current_dark())
+        side = self.sizeHint().width()
+        pm = qt_icons.pixmap(self.sign, c["ok"] if self.sign == "check" else c["dim"], side, self.devicePixelRatioF())
         p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        p.setPen(Qt.NoPen)
-        p.setBrush(QColor(c["field"]))
-        p.drawRoundedRect(self.rect(), 4, 4)
-        if self.ms is not None:
-            kind = "ok" if self.ms < PING_GOOD else "warn" if self.ms < PING_MID else "err"
-            p.setBrush(QColor(c[kind]))
-            w = max(6, round(self.width() * min(1.0, self.ms / PING_TOP)))
-            p.drawRoundedRect(0, 0, w, self.height(), 4, 4)
+        p.drawPixmap((self.width() - side) // 2, (self.height() - side) // 2, pm)
         p.end()
 
 
+class RegionTile(QPushButton):
+    """One server region (the user's draft "C"): its name, its ping and a sign. Two things
+    that do not mix: green with a check = active now (the hosts file allows it), grey with a lock = blocked; a bright outline = picked. Never the
+    accent: a red one made the allowed regions look blocked. The state as a word is in the tooltip and the accessible name."""
+
+    def __init__(self):
+        super().__init__()
+        self.setObjectName("regiontile")
+        self.setCheckable(True)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(12, 8, 12, 8)
+        row.setSpacing(8)
+        lay = QVBoxLayout()
+        lay.setSpacing(2)
+        row.addLayout(lay, 1)
+        self.name = _label("", "dim")
+        self.ms = _label("", "tilems")
+        self.sign = _TileSign()
+        row.addWidget(self.sign, 0, Qt.AlignVCenter)
+        lay.addWidget(self.name)
+        lay.addWidget(self.ms)
+        for w in (self.name, self.ms):
+            w.setAttribute(Qt.WA_TransparentForMouseEvents)
+
+    def sizeHint(self):                        # a button measures its own text only
+        return self.layout().sizeHint()
+
+    minimumSizeHint = sizeHint
+
+    def full_width(self) -> int:
+        """The width at which the name is not cut."""
+        return self.name.sizeHint().width() + self.sign.sizeHint().width() + 36
+
+    def show_region(self, r):
+        self.setChecked(bool(r["check"]))
+        ms = r["ms"]
+        _set(self.name, r["name"])
+        _set(self.ms, "…" if ms is None and r.get("busy") else "–" if ms is None else f"{ms:.0f} ms")
+        self.sign.set_sign(r.get("sign") or "")
+        on = "active" if r.get("active") else "picked" if r["check"] else ""
+        for w in (self, self.name, self.ms):
+            if w.property("on") != on:
+                w.setProperty("on", on)
+                w.style().unpolish(w)
+                w.style().polish(w)
+        about = [r.get("state") or "–"] + ([_("schnellste")] if r.get("best") else [])
+        self.setToolTip(" · ".join(about))
+        self.setAccessibleName(", ".join([r["name"], self.ms.text()] + about))
+
+
 class RegionCards(QWidget):
-    """1.57.105 (user picked draft "Server A"): the server regions (uimodel.Regions) as one card per continent –
-    a tick on the title for the whole group, each region a row: tick · name · ping bar · ms · hosts state, "schnellste"
-    at the fastest. Two cards side by side in a wide window. A tick posts ("act", (key, id))."""
+    """1.57.197 (user picked draft "C", grouped, "Region checkbox können auch weg"): the server regions
+    (uimodel.Regions) as tiles under their continent's name. A click on a tile or on the name (= the whole
+    continent) posts ("act", (key, id)); what is picked comes back with the next state."""
 
     def __init__(self, key="", post=None):
         super().__init__()
         self._key, self._post = key, post
-        self._grid = TileGrid(self, min_width=REGION_CARD_W, columns=2, stretch=False)
-        self._cards = {}                         # group id -> (card, title QCheckBox, rows layout, {region id: row})
+        self._lay = QVBoxLayout(self)
+        self._lay.setContentsMargins(0, 0, 0, 0)
+        self._lay.setSpacing(6)
+        self._groups = {}                        # group id -> (name button, grid, {region id: tile})
         self._shown = None
 
-    def _click(self, rid):
+    def _fit(self):
+        """All tiles as wide as the longest region name needs (another language, a bigger text)."""
+        tiles = [t for g in self._groups.values() for t in g[2].values()]
+        w = max([REGION_TILE_W] + [t.full_width() for t in tiles])
+        for _title, grid, _tiles in self._groups.values():
+            if grid.min_width != w:
+                grid.min_width = w
+                grid.invalidate()
+
+    def changeEvent(self, e):
+        super().changeEvent(e)
+        if e.type() in (QEvent.StyleChange, QEvent.FontChange):      # the text zoom sets a new style sheet
+            QTimer.singleShot(0, self, self._fit)
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        self._fit()
+
+    def _click(self, rid, button=None):
+        if button is not None:                   # the App decides (it takes no change while it measures)
+            button.setChecked(not button.isChecked())
         if self._post:
             self._post("act", (self._key, rid))
 
-    def _row(self, r):
-        w = QWidget()
-        lay = QHBoxLayout(w)
-        lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(8)
-        box = QCheckBox(r["name"])
-        box.clicked.connect(lambda _c=False, rid=r["id"]: self._click(rid))
-        box.setMinimumWidth(box.sizeHint().width())     # the name is never cut
-        bar = PingBar()
-        ms = _label("", "dim")
-        ms.setMinimumWidth(52)
-        ms.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
-        best = _label(_("schnellste"), "best")
-        state = _label("", "dim")
-        state.setMinimumWidth(60)
-        lay.addWidget(box, 3)
-        lay.addWidget(best)
-        lay.addWidget(bar, 2)
-        lay.addWidget(ms)
-        lay.addWidget(state, 1)
-        return w, box, bar, ms, best, state
+    def _group(self, gid):
+        head = QHBoxLayout()
+        head.setContentsMargins(0, 6 if self._groups else 0, 0, 0)
+        head.setSpacing(8)
+        title = QPushButton()
+        title.setObjectName("regionhead")
+        title.setToolTip(_("Alle Regionen dieses Kontinents auswählen oder abwählen"))
+        title.clicked.connect(lambda _c=False: self._click(gid))
+        head.addWidget(title)
+        head.addStretch()
+        box = QWidget()
+        grid = TileGrid(box, min_width=REGION_TILE_W, columns=6, spacing=8, stretch=False)
+        self._lay.addLayout(head)
+        self._lay.addWidget(box)
+        self._groups[gid] = (title, grid, {})
 
     def show_state(self, st):
-        data, dark = st.get("data") or [], bool(st.get("dark", True))
-        if (data, dark) == self._shown:
+        data = st.get("data") or []
+        if data == self._shown:
             return
-        self._shown = (data, dark)
+        self._shown = data
         for g in data:
-            gid = g["id"]
-            if gid not in self._cards:
-                card = QFrame()
-                card.setObjectName("regioncard")         # a frame inside the card "Serverregionen"
-                cl = QVBoxLayout(card)
-                cl.setContentsMargins(*qt_theme.PAD_CARD)
-                cl.setSpacing(6)
-                title = QCheckBox(g["title"])
-                title.setProperty("class", "h2")
-                title.clicked.connect(lambda _c=False, rid=gid: self._click(rid))
-                cl.addWidget(title)
-                rows_lay = QVBoxLayout()
-                rows_lay.setSpacing(4)
-                cl.addLayout(rows_lay)
-                cl.addStretch(1)                         # beside a longer card: the rows stay together on top
-                self._grid.addWidget(card)
-                self._cards[gid] = (card, title, rows_lay, {})
-            card, title, rows_lay, rows = self._cards[gid]
-            title.setText(g["title"])
-            title.setTristate(g["check"] == "part")
-            title.setCheckState({"on": Qt.Checked, "off": Qt.Unchecked}.get(g["check"], Qt.PartiallyChecked))
+            if g["id"] not in self._groups:
+                self._group(g["id"])
+            title, grid, tiles = self._groups[g["id"]]
+            _set(title, g["title"])
             order = [r["id"] for r in g["rows"]]
-            for r in g["rows"]:
-                if r["id"] not in rows:
-                    rows[r["id"]] = self._row(r)
-            if [rows_lay.itemAt(i).widget() for i in range(rows_lay.count())] != [rows[i][0] for i in order]:
-                while rows_lay.count():
-                    rows_lay.takeAt(0)
+            if list(tiles) != order:                     # the fastest first: after a measurement, another order
+                old = dict(tiles)
+                tiles.clear()
+                while grid.count():
+                    grid.takeAt(0)
+                before = title
                 for rid in order:
-                    rows_lay.addWidget(rows[rid][0])
+                    tile = old.get(rid)
+                    if tile is None:
+                        tile = RegionTile()
+                        tile.clicked.connect(lambda _c=False, i=rid, t=tile: self._click(i, t))
+                    tiles[rid] = tile
+                    grid.addWidget(tile)
+                    QWidget.setTabOrder(before, tile)
+                    before = tile
+                grid.invalidate()
             for r in g["rows"]:
-                w, box, bar, ms, best, state = rows[r["id"]]
-                box.setText(r["name"])
-                box.setChecked(bool(r["check"]))
-                bar.set_ms(r["ms"], dark)
-                _set(ms, "…" if r["ms"] is None and r.get("busy") else "–" if r["ms"] is None else f"{r['ms']:.0f} ms")
-                best.setVisible(bool(r.get("best")))
-                _set(state, r.get("state") or "–")
+                tiles[r["id"]].show_region(r)
+        self._fit()
         self.setVisible(bool(data))
 
 
@@ -1498,7 +1551,7 @@ class DashboardView(QWidget):
         cl.setSpacing(8)
         head = QHBoxLayout()
         head.setContentsMargins(0, 0, 0, 0)
-        head.addWidget(_label(title.upper(), "h2"), 1)
+        head.addWidget(_label(title.upper(), "h2", wrap=True), 1)     # 1.57.200: a long title held the page wide
         if part and self._post:
             b = QPushButton(_("Details"))
             b.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)

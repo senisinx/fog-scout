@@ -7,7 +7,7 @@ import types
 
 import pytest
 
-from fogscout import config, connwatch, history, official, statsclaude
+from fogscout import config, history, official, statsclaude
 
 
 # ------------------------------------------------------------------ disconnecting: the stored token goes first
@@ -122,35 +122,6 @@ def test_a_perk_group_leaves_no_single_round_outside_it():
     data = statsclaude.summary(rounds, off)
     perks = data.get("killer_by_own_perk", {})
     assert "Pop Goes the Weasel" in perks and "Hex: Ruin" not in perks       # all 3 minus Ruin's 2 = the one round
-
-
-# ------------------------------------------------------------------ the capture's control file
-def test_stopping_deletes_the_control_file_and_writes_nothing_through_a_link(tmp_path, monkeypatch):
-    w = connwatch.ConnectionWatch()
-    written = []
-    real_open = open
-
-    def spy(path, mode="r", *a, **k):
-        if "w" in mode:
-            written.append(path)
-        return real_open(path, mode, *a, **k)
-    monkeypatch.setattr("builtins.open", spy)
-    control, result = tmp_path / "fogscout-net-abcdef.json", tmp_path / "fogscout-netres-abcdef.json"
-    control.write_text('{"stop": false}', encoding="utf-8")
-    result.write_text("{}", encoding="utf-8")
-    w.control, w.result, w.proc = str(control), str(result), None
-    w.stop()
-    assert not control.exists() and not result.exists() and written == []      # deleted, never written again
-    assert connwatch.netwatch.why_stop(str(control), time.time()) == "gone"     # the helper ends on a missing file
-
-
-def test_the_control_file_is_refreshed_only_as_a_plain_file():
-    src = open(connwatch.__file__, encoding="utf-8").read()
-    poll = src[src.index("    def poll("):src.index("        t2 = time.perf_counter()", src.index("    def poll("))]
-    assert "fsops.foreign_name(self.control)" in poll
-    assert poll.index("foreign_name(self.control)") < poll.index("os.utime(self.control)")
-    remove = src[src.index("def _remove("):]
-    assert "fsops.delete_inside(" in remove and "os.remove(" not in remove.split("\n\n\n")[0]
 
 
 # ------------------------------------------------------------------ the single-instance objects: by their owner

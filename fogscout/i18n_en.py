@@ -5,6 +5,10 @@ text in the code is here and that the placeholders match.
 """
 
 EN = {
+    'Alle Regionen dieses Kontinents auswählen oder abwählen': 'Select or deselect all regions of this continent',
+    'wird erlaubt': 'will be allowed',
+    'wird gesperrt': 'will be blocked',
+    'erlaubt': 'allowed',
     # ------------------------------------------------------------------ start
     "Fog Scout läuft bereits, reagiert aber nicht (oder ist gerade beim Beenden).\n\nKurz warten und nochmal starten. Hilft das nicht: im Task-Manager unter „Details“ „{exe}“ (Fog Scout) beenden.":
         "Fog Scout is already running but does not answer (or is just closing).\n\nWait a moment and start it again. If that does not help: end “{exe}” (Fog Scout) in Task Manager under “Details”.",
@@ -162,7 +166,6 @@ EN = {
     "Lobby gefunden{role}.": "Lobby found{role}.",
     "Lobby nur kurz gesehen – Rolle und Crossplay von dort, ohne Wartezeit.": "Lobby seen only briefly – role and cross-play from there, no waiting time.",
     "Wartezeit {time}": "waited {time}",
-    "Verbindung in dieser Runde: {n} × Aussetzer, längster {s} s.": "Connection this round: {n} × dropouts, longest {s} s.",
     "{n}× Aussetzer": "{n}× dropouts",
     "Survivor-Liste im Match: gespielt als {role} (nicht wie in der Lobby gelesen).":
         "Survivor list in the match: played as {role} (not as read in the lobby).",
@@ -394,7 +397,6 @@ EN = {
     "Nur zeigen, wenn DBD das aktive Fenster ist": "Only show while DBD is the active window",
     "Map-Namen über der Karte anzeigen": "Show the map name above the map",
     "Rundentimer unter der Karte anzeigen": "Show the round timer below the map",
-    "Verbundenen Server unter der Karte": "Connected server below the map",
     "Transparenter Rand um die Karte": "Transparent edge around the map",
 
     # ------------------------------------------------------------------ tab detection
@@ -460,22 +462,17 @@ EN = {
     "Diagnose kopieren": "Copy diagnostics",
 
     # ------------------------------------------------------------------ tab server
-    "Verbundener Spielserver": "Connected game server",
     "Serverregionen": "Server regions",
-    "DBD sucht Matches nur in den angehakten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht "
-    "verändert). Nach „Auswahl anwenden“ DBD neu starten.":
-        "DBD only searches for matches in the ticked regions (through the Windows hosts file, the game is not "
-        "changed). Restart DBD after “Apply selection”.",
+    'Haken: Hier sucht DBD gerade. Schloss: gesperrt. Umrandet: deine Auswahl. Sie gilt, sobald du sie anwendest und DBD neu startest.':
+        'Check mark: DBD is looking here right now. Lock: blocked. Outlined: your choice. It counts once you apply it and restart DBD.',
     "Region": "Region",
     "Ping messen": "Measure ping",
-    "Auswahl anwenden": "Apply selection",
+    "Auswahl anwenden": "Use these regions",
     "Alles freigeben": "Allow all",
-    "Mit VPN unzuverlässig. Region-Tools sind von BHVR weder erlaubt noch verboten – auf eigene Verantwortung.":
-        "Unreliable with a VPN. Region tools are neither allowed nor forbidden by BHVR – at your own risk.",
+    'Mit einem VPN kannst du trotzdem woanders landen. BHVR hat solche Programme weder erlaubt noch verboten – du entscheidest selbst.':
+        'With a VPN you can still end up elsewhere. BHVR has neither allowed nor forbidden programs like this – it is up to you.',
     "Warte auf Windows (Administratorrechte) …": "Waiting for Windows (administrator rights) …",
     "Aus": "Off",
-    "Zeigt Region und Ping des Spielservers, auch im Overlay (braucht Administratorrechte).":
-        "Shows region and ping of the game server, also in the overlay (needs administrator rights).",
     "DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem "
     "Lobby-Knopf und Killername). Fenster größer ziehen oder „Fenster-Vollbild“ nutzen.":
         "DBD runs at {w}×{h}, smaller than 1920×1080: detection is less reliable (above all the lobby "
@@ -484,19 +481,11 @@ EN = {
     "Rundenende-Erkennung können danebenliegen. Am sichersten: 16:9 oder breiter.":
         "DBD window is narrower than 16:9 ({w}×{h}): this shape is untested, map and round-end "
         "detection may be off. Safest: 16:9 or wider.",
-    "Verbunden mit: {server}": "Connected to: {server}",
-    "pausiert, bis DBD läuft": "paused until DBD runs",
-    "Anzeige des Spielservers beendet.": "Game server display stopped.",
-    "Spielserver-Anzeige: {error}": "Game server display: {error}",
-    "Spielserver-Anzeige läuft (liest nur Paketköpfe, keine Inhalte).":
-        "Game server display running (reads packet headers only, no contents).",
-    "Spielserver-Anzeige pausiert – DBD läuft nicht (startet automatisch mit DBD).":
-        "Game server display paused – DBD is not running (starts again with DBD).",
-    "Spielserver-Anzeige beendet: {error}": "Game server display stopped: {error}",
-    " – nicht in deiner Regionsauswahl": " – not in your region selection",
-    "Verbunden mit Spielserver: {region}{note}.": "Connected to game server: {region}{note}.",
     "hosts-Datei nicht lesbar: {error}": "hosts file not readable: {error}",
-    "Aktiv: nur {regions} erlaubt.": "Active: only {regions} allowed.",
+    'DBD sucht zurzeit nur hier: {regions}.':
+        'DBD is only looking here right now: {regions}.',
+    'DBD sucht zurzeit überall ausser hier: {regions}.':
+        'DBD is looking everywhere right now except here: {regions}.',
     "(keine)": "(none)",
     "Keine eigene Auswahl aktiv, aber andere Einträge sperren Regionen.":
         "No own selection active, but other entries block regions.",
@@ -507,9 +496,8 @@ EN = {
     "Serverregionen: {text}": "Server regions: {text}",
     "Messe Ping zu den Serverregionen …": "Measuring ping to the server regions …",
     "Ping fehlgeschlagen: {error}": "Ping failed: {error}",
-    "Am schnellsten: {list}.": "Fastest: {list}.",
     "Keine Region hat geantwortet (Internet/Firewall/VPN?).": "No region answered (internet/firewall/VPN?).",
-    "Bitte mindestens eine Region anhaken.": "Please tick at least one region.",
+    "Bitte mindestens eine Region auswählen.": "Please select at least one region.",
     "Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt. "
     "Windows fragt gleich nach Administratorrechten.":
         "Allowed: {names}.\n\nAll other DBD server regions are blocked in the Windows hosts file. "
@@ -529,7 +517,8 @@ EN = {
     "Serverregionen freigeben": "Allow server regions",
     "Alle Regionen freigegeben": "All regions allowed",
     "Serverregionen: {text}. DBD neu starten, damit es wirkt.": "Server regions: {text}. Restart DBD for it to take effect.",
-    "{text}. DBD jetzt neu starten.": "{text}. Restart DBD now.",
+    'Übernommen. DBD jetzt neu starten.':
+        'Applied. Restart DBD now.',
     "Keine Änderung nötig.": "No change needed.",
     "unbekannter Fehler": "unknown error",
     "Firewall-Regeln von Make Your Choice („Enforced“) gefunden – sie sperren Regionen unabhängig von der "
@@ -569,11 +558,6 @@ EN = {
     "Zeitüberschreitung beim Schreiben der hosts-Datei.": "Timeout while writing the hosts file.",
     "Abgebrochen (keine Administratorrechte erteilt).": "Cancelled (no administrator rights granted).",
     # connection watch
-    "Warte auf Match …": "Waiting for a match …",
-    "Global": "Global",
-    "keine Daten vom Mitschnitt": "no data from the capture",
-    "Nur unter Windows verfügbar.": "Only available on Windows.",
-    "Mitschnitt beendet (Code {code}).": "Capture ended (code {code}).",
     "Fehler: {error}": "Error: {error}",
 
     # ------------------------------------------------------------------ tab statistics
@@ -640,8 +624,6 @@ EN = {
     "Killer-Zuordnungen gelöscht.": "Killer assignments deleted.",
     "ohne Region": "no region",
     "Anteil": "Share",
-    "Region nur bekannt, wenn im Tab Server „Verbundener Spielserver“ an war.":
-        "Region only known if “Connected game server” was on in the Server tab.",
     "Wann": "When",
     "Dauer": "Length",
     "Alle Runden löschen …": "Delete all rounds …",
@@ -687,15 +669,15 @@ EN = {
     "Es sind keine Runden gespeichert.": "No rounds are saved.",
     "Die Kopie in {folder}/ konnte nicht angelegt werden – die Runden bleiben gespeichert.":
         "The copy in {folder}/ could not be made – the rounds stay saved.",
-    "Nicht angewendet – 1 Änderung. „Auswahl anwenden“ übernimmt sie, danach DBD neu starten.":
-        "Not applied – 1 change. \"Apply selection\" takes it over; restart DBD afterwards.",
-    "Nicht angewendet – {n} Änderungen. „Auswahl anwenden“ übernimmt sie, danach DBD neu starten.":
-        "Not applied – {n} changes. \"Apply selection\" takes them over; restart DBD afterwards.",
+    '1 Änderung wartet noch: anwenden und DBD neu starten.':
+        '1 change is waiting: apply it and restart DBD.',
+    '{n} Änderungen warten noch: anwenden und DBD neu starten.':
+        '{n} changes are waiting: apply them and restart DBD.',
     "Öffnet die markierten Runden bzw. Clips nacheinander im grossen Editor – als eine Montage (mehrere markieren: Strg- oder Umschalt-Klick).":
         "Opens the marked rounds or clips one after another in the big editor – as one montage (mark several: Ctrl- or Shift-click).",
     "Ursache: {cause}": "Cause: {cause}",
-    "Keine Region angehakt – für „Auswahl anwenden“ mindestens eine anhaken.":
-        "No region ticked – tick at least one for \"Apply selection\".",
+    "Keine Region ausgewählt – für „Auswahl anwenden“ mindestens eine auswählen.":
+        "No region selected – select at least one for \"Use these regions\".",
     "Anwenden": "Apply",
     "Freigeben": "Unblock",
     "Importieren": "Import",
@@ -737,8 +719,6 @@ EN = {
         "Install automatically",
     "Nicht suchen":
         "Do not check",
-    "Installiert wird nie, solange DBD läuft. „Automatisch“ startet das nicht signierte Setup ohne Rückfrage mit Administratorrechten. Die Prüfsumme (SHA-256) stammt aus demselben Release: Sie erkennt beschädigte Downloads, kein übernommenes Projekt.":
-        "Nothing is installed while DBD runs. “Automatically” starts the unsigned setup with administrator rights without asking. The checksum (SHA-256) comes from the same release: it detects damaged downloads, not a hijacked project.",
     "Update verfügbar":
         "Update available",
     "Fog Scout {version} ist da – zum Installieren das Fenster öffnen.":
@@ -753,6 +733,7 @@ EN = {
         "Download",
     "Installieren und neu starten":
         "Install and restart",
+    "Windows fragt nach Administratorrechten …": "Windows is asking for administrator rights …",
     "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
         "Fog Scout closes in a moment. The setup then shows the progress and starts Fog Scout again.",
     "Installiert wird, sobald DBD, Aufnahmen und Editoren geschlossen sind.":
@@ -805,10 +786,6 @@ EN = {
     "Alle eigenen Map-Zuordnungen löschen?": "Delete all own map assignments?",
     "Eigene Map-Zuordnungen gelöscht.": "Own map assignments deleted.",
     "Spielsprachen: {langs}": "Game languages: {langs}",
-    "Änderbar, wenn das Programm über die Desktop-Verknüpfung gestartet wurde (verknuepfung_erstellen.bat "
-    "einmal ausführen).":
-        "Can be changed when the program was started through the desktop shortcut (run "
-        "verknuepfung_erstellen.bat once).",
     "Wird eingerichtet …": "Setting up …",
     "Startet ab jetzt mit Windows im Infobereich.": "From now on starts with Windows in the notification area.",
     "Startet nicht mehr mit Windows.": "No longer starts with Windows.",
@@ -818,21 +795,10 @@ EN = {
     "Autostart mit Windows fehlgeschlagen: {error}": "Starting with Windows could not be set up: {error}",
     "Fehlgeschlagen: {error}": "Failed: {error}",
     "Nur unter Windows.": "Windows only.",
-    "Tipp: Fog Scout über die Verknüpfung im Startmenü starten – dann läuft es ohne Windows-Abfrage mit den nötigen Rechten.":
-        "Tip: start Fog Scout with the shortcut in the Start menu – then it runs with the rights it needs, without a Windows prompt.",
-    "Änderbar, wenn das Programm über die Verknüpfung im Startmenü gestartet wurde.":
-        "Can be changed when the program was started with the shortcut in the Start menu.",
-    "Tipp: Einmal als Administrator starten (Rechtsklick auf start.bat → „Als Administrator ausführen“) – dann "
-    "richtet das Programm die Desktop-Verknüpfung ein, die künftig ohne Windows-Abfrage startet.":
-        "Tip: start once as administrator (right-click start.bat → “Run as administrator”) – the program then sets "
-        "up the desktop shortcut, which starts it without a Windows prompt from then on.",
-    "Desktop-Verknüpfung eingerichtet/aktualisiert: startet ab jetzt ohne Windows-Abfrage.":
-        "Desktop shortcut set up/updated: starts without a Windows prompt from now on.",
     "Einrichtung der Verknüpfung fehlgeschlagen: {error}": "Setting up the shortcut failed: {error}",
     "Verknüpfung erstellt: {path}": "Shortcut created: {path}",
     "Aufgabe konnte nicht angelegt werden: {error}": "The scheduled task could not be created: {error}",
     "Verknüpfung konnte nicht angelegt werden: {error}": "The shortcut could not be created: {error}",
-    "(Autostart nicht erneuert: {error})": "(autostart not renewed: {error})",
     "Symbol im Infobereich nicht verfügbar ({error}) – Minimieren wie gewohnt.":
         "Notification area icon not available ({error}) – minimising works as usual.",
     "Öffnen nur unter Windows: {path}": "Opening only works on Windows: {path}",
@@ -1072,7 +1038,6 @@ EN = {
     "Automatische Erkennung": "Automatic detection",
     "Aufnahmen mit OBS": "Recordings with OBS",
     "Lobby-Meldung": "Lobby notification",
-    "Spielserver anzeigen": "Show game server",
     "Systemwerte im Spiel": "System values in game",
     "„Heute“ im Spiel": "“Today” in game",
     "Musik im Spiel": "Music in game",
@@ -1093,8 +1058,6 @@ EN = {
     "nicht vorne ist“ bleiben unter Einstellungen → Erkennung → Benachrichtigungen.":
         "Sound and notification window as soon as DBD has found a lobby. The countdown reminder and “only while "
         "DBD is not in front” stay under Settings → Detection → Notifications.",
-    "Zeigt Region und Ping des verbundenen Spielservers – auf der Seite Server, im Overlay und in der Statistik. Einschalten fragt Windows einmal nach Administratorrechten; gelesen werden nur Paketköpfe, nie Inhalte.":
-        "Shows region and ping of the connected game server – on the Server page, in the overlay and in the statistics. Switching it on asks Windows once for administrator rights; only packet headers are read, never contents.",
     "Die Karte mit CPU-/GPU-Temperatur, Last und Speicher im schwarzen Balken. Einschalten bringt sie an die "
     "Position, an der sie zuletzt stand; Position und Zeilen unter Overlay → Systemwerte.":
         "The card with CPU/GPU temperature, load and memory in the black bar. Switching it on puts it back where "
@@ -1180,8 +1143,6 @@ EN = {
     "Zusätzliche Namenszeile über der Karte – die meisten Kartenbilder tragen den Namen schon selbst.":
         "Extra name line above the map – most map pictures already show the name themselves.",
     "Zeit seit dem Einblenden der Karte, gross unter der Karte.": "Time since the map appeared, large below the map.",
-    "Region und Ping des Spielservers unter der Karte. Braucht „Verbundener Spielserver“ im Tab Server.":
-        "Region and ping of the game server below the map. Needs “Connected game server” in the Server tab.",
     "Aus: Karte liegt auf einem dunklen Rechteck – besser lesbar über hellen Spielszenen.":
         "Off: the map sits on a dark rectangle – easier to read over bright game scenes.",
     "Liest das Map-Banner am Match-Anfang und blendet die passende Karte ein. Aus: Map nur von Hand wählen.":
@@ -1202,9 +1163,9 @@ EN = {
         "something goes wrong.",
     "Misst den Ping zu allen AWS-Regionen (UDP-Beacon von Amazon GameLift).":
         "Measures the ping to all AWS regions (UDP beacon of Amazon GameLift).",
-    "Nur die angehakten Regionen erlauben – trägt die übrigen in die Windows-hosts-Datei ein (fragt nach "
+    "Nur die ausgewählten Regionen erlauben – trägt die übrigen in die Windows-hosts-Datei ein (fragt nach "
     "Administratorrechten).":
-        "Allow only the ticked regions – adds the others to the Windows hosts file (asks for administrator "
+        "Allow only the selected regions – adds the others to the Windows hosts file (asks for administrator "
         "rights).",
     "Entfernt die Einträge des Programms aus der hosts-Datei – alle Regionen wieder erlaubt.":
         "Removes the program's entries from the hosts file – all regions allowed again.",
@@ -1214,8 +1175,6 @@ EN = {
     "Alle Hotkeys auf die Voreinstellung zurücksetzen.": "Reset all hotkeys to the defaults.",
     "Minimieren versteckt das Fenster im Infobereich; Doppelklick auf das Symbol holt es zurück.":
         "Minimising hides the window in the notification area; double-click the icon to bring it back.",
-    "Startet das Programm bei der Anmeldung im Infobereich. Nur als Administrator änderbar.":
-        "Starts the program in the notification area when you sign in. Can only be changed as administrator.",
     "Holt beim Start über die Verknüpfung den neuen Stand von GitHub. Eigene Änderungen werden nie überschrieben.":
         "Fetches the newest version from GitHub when started through the shortcut. Your own changes are never "
         "overwritten.",
@@ -1437,10 +1396,8 @@ EN = {
     "Übersicht": "Overview",
     "Aktuelle Map": "Current map",
     "Rundenzeit": "Round time",
-    "Ping": "Ping",
     "läuft": "running",
     "letzte Runde": "last round",
-    "startet": "starting",
     "4K: {n} von {total}": "4K: {n} of {total}",
     "{n} Survivor-Runden": "{n} survivor rounds",
     "{n} normal": "{n} normal",
@@ -2309,8 +2266,6 @@ EN = {
     'Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → Match-Daten → Offizielle Match-Daten).':
         'Kills, escapes and bloodpoints of your rounds come from stats.deadbydaylight.com – loaded by your browser, '
         'not by the program. Can be set up later too (Settings → Match data → Official match data).',
-    'Zur Seite Server: dort „Spielserver anzeigen“ anhaken – Region und Ping stehen dann hier und im Overlay.':
-        'To the Server page: tick "Show game server" there – region and ping then show here and in the overlay.',
     'Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den Browser, danach zählen Kills, '
     'Entkommen und Bloodpoints in der Statistik.': 'To Settings → Match data → Official match data: the userscript into '
                                                    'the browser once, then kills, escapes and bloodpoints count in '
@@ -2965,8 +2920,6 @@ EN = {
     'Ø Kills ohne Aufgaben': 'Clean Ø kills',
     # 1.8.47
     'OBS mit DBD starten, falls es noch nicht läuft': 'Start OBS with DBD if it is not running yet',
-    'Startet DBD und ist OBS nicht erreichbar, startet das Programm OBS einmal minimiert im Infobereich – nur, wenn kein OBS-Fenster offen ist. OBS bleibt offen, wenn DBD beendet wird. OBS läuft dann mit denselben Rechten wie das Programm (Administrator).':
-        'When DBD starts and OBS cannot be reached, the program starts OBS once, minimised to the notification area – only if no OBS window is open. OBS stays open when DBD is closed. OBS then runs with the same rights as the program (administrator).',
     'OBS wurde gestartet, ist aber nicht erreichbar – in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server aktivieren und Port/Passwort prüfen. ({error})':
         'OBS was started but cannot be reached – in OBS under Tools → WebSocket Server Settings enable the server and check port/password. ({error})',
     'OBS nicht gefunden – bitte OBS selbst starten (gesucht unter Programme\\obs-studio).':
@@ -3921,8 +3874,6 @@ EN = {
         "Your rounds, kills and waiting times – stored on this PC only",
     "Runden, Clips und Screenshots – abspielen, schneiden, aufräumen":
         "Rounds, clips and screenshots – play, cut, tidy up",
-    "Server-Regionen wählen und die Verbindung im Blick behalten":
-        "Choose the server regions and keep an eye on the connection",
     "Alles, was Fog Scout tut – suchen mit Strg+F": "Everything Fog Scout does – search with Ctrl+F",
     "Was das Programm gemacht hat – zum Nachlesen und für die Fehlersuche":
         "What the program did – to read up on and for troubleshooting",
@@ -3934,7 +3885,6 @@ EN = {
     "nimmt auf": "recording",
     "verbunden": "connected",
     "verbindet …": "connecting …",
-    "startet …": "starting …",
     "Fehler – Details im Log": "Error – details in the log",
     "nur unter Windows": "Windows only",
     "HWiNFO fehlt": "HWiNFO missing",
@@ -4130,14 +4080,9 @@ EN = {
     "Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – „Erklärung“ sagt, wo es sie gibt.":
         "Everything here is optional and can be set up later under Settings → Connections. Each connection needs an "
         "app ID or key of your own – “Explanation” says where to get it.",
-    "Fog Scout kann anzeigen, mit welchem Spielserver DBD verbunden ist (Region und Ping, auch im Overlay) – dafür fragt Windows einmal nach Administratorrechten.":
-        "Fog Scout can show which game server DBD is connected to (region and ping, also in the overlay) – Windows "
-        "asks for administrator rights once for it.",
-    "Auf der Seite Server lässt sich ausserdem festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig.":
-        "On the Server page you can also choose in which regions DBD looks for matches. That is optional.",
     "Serverregionen auswählen …": "Choose server regions …",
-    "Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen anhaken, in denen DBD Matches suchen soll.":
-        "Ends the setup and opens the Server page – tick the regions there in which DBD should look for matches.",
+    "Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in denen DBD Matches suchen soll.":
+        "Ends the setup and opens the Server page – select the regions there in which DBD should look for matches.",
     "Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.":
         "Opens the folder with the settings, rounds, log and backups in Explorer.",
     'Aus – in Einstellungen → Verbindungen → Claude „Bilder im Bild-Editor an Claude schicken“ einschalten und einen API-Key eintragen.':
@@ -4482,8 +4427,6 @@ EN = {
         'Killer rounds',
     'Survivor-Runden':
         'Survivor rounds',
-    'Ping = Median zur Server-Region während der Runde, Aussetzer = Lücken im Empfang vom Spielserver – beides nur, wenn „Verbundener Spielserver“ lief. Ergebnis laut Stats-Seite.':
-        'Ping = median to the server region during the round, stalls = gaps in what arrived from the game server – both only while "Connected game server" was on. Result from the stats page.',
     'BP ohne':
         'BP without',
     'Perk-Paar':
@@ -4502,8 +4445,6 @@ EN = {
         'Opposing killer',
     'Wie viel des Matches du als Survivor erlebt hast: deine Zeit im Match geteilt durch die Gesamtdauer laut Stats-Seite (ab Userscript Version 3). Nur Survivor-Matches, die beide Werte kennen.':
         'How much of the match you lived through as survivor: your time in the match divided by the whole match length from the stats page (userscript version 3 or newer). Only survivor matches that know both values.',
-    'Noch keine Runden mit Ping oder Aussetzern und einem Ergebnis von der Stats-Seite in dieser Auswahl – dafür auf der Seite Server „Verbundener Spielserver“ einschalten.':
-        'No rounds with a ping or stalls and a result from the stats page in this selection yet – switch on "Connected game server" on the Server page for that.',
     'Ping unter {n} ms':
         'Ping under {n} ms',
     'Ping {lo}–{hi} ms':
@@ -4731,8 +4672,6 @@ EN = {
         'THIS MAP',
     'Deine Runden auf der Map dieser Runde in derselben Rolle: als Killer wie oft 0 bis 4 Kills, als Survivor tot oder entkommen.':
         "Your rounds on this round's map in the same role: as the killer how often 0 to 4 kills, as a survivor dead or escaped.",
-    'Der Ping zur Region des Spielservers während der Runde – braucht die Anzeige des Spielservers.':
-        "The ping to the game server's region during the round – needs the game server display.",
     'Der zuletzt in der Lobby gelesene Bloodpoint-Stand als Balken bis zur Obergrenze von 5 Millionen.':
         'The bloodpoint balance read last in the lobby as a bar up to the cap of 5 million.',
     'Diagramme':
@@ -4767,8 +4706,6 @@ EN = {
         'Deviousness',
     'Höchstens {n} Diagramme auf einmal – mehr passt nicht in den Balken.':
         'At most {n} charts at once – more do not fit in the bar.',
-    'Höchstens {n} auf einmal. Die Werte kommen aus dem, was Fog Scout ohnehin misst (Ping, Systemwerte, deine Runden und Match-Daten, Punkte, Bloodpoints) – nichts Neues aus dem Spiel, nichts wird gesendet. Zu sehen, solange die Karte zu sehen ist; FPS nur mit HWiNFO.':
-        'At most {n} at once. The values come from what Fog Scout measures anyway (ping, system values, your rounds and match data, points, bloodpoints) – nothing new from the game, nothing is sent. Shown while the map is; FPS only with HWiNFO.',
     'Jäger':
         'Hunter',
     'KILLS HEUTE':
@@ -4779,14 +4716,10 @@ EN = {
         'Boldness',
     'Opferung':
         'Sacrifice',
-    'PING':
-        'PING',
     'PUNKTE':
         'POINTS',
     'Ping, Punkte, Kills …':
         'Ping, points, kills …',
-    'Ping-Verlauf der Runde':
-        'Ping over the round',
     'Punkte dieser Runde je Kategorie':
         'Points of this round per category',
     'RUNDENZEIT':
@@ -4852,8 +4785,6 @@ EN = {
         'Window',
     'Map erkannt':
         'Map detected',
-    'PC und Verbindung':
-        'PC and connection',
     'Platz':
         'Space',
     'Runde beendet':
@@ -5015,14 +4946,6 @@ EN = {
     '„{text}“ ist keine Zeit – z. B. 1:23.5, 83 oder +5.':
         '“{text}” is not a time – e.g. 1:23.5, 83 or +5.',
     # 1.57.111
-    "Steuerdatei nicht mehr aufgefrischt":
-        "control file no longer refreshed",
-    "Steuerdatei nicht lesbar":
-        "control file not readable",
-    "Mitschnitt beendet ({reason}).":
-        "Capture ended ({reason}).",
-    "Spielserver-Anzeige startet in {s} s neu (Versuch {n} von {total}).":
-        "Game server display starts again in {s} s (try {n} of {total}).",
     "Timer":
         "Timers",
     "TIMER":
@@ -5321,8 +5244,6 @@ EN = {
         "With OBS, Fog Scout records every round, names the file after map and killer, sets marks with F8 and tidies old recordings by size.",
     "Diagramme im Spiel":
         "Charts in the game",
-    "Bis zu sechs kleine Diagramme im Balken: Ping, Punkte, Kills heute, die letzten zehn Runden, FPS …":
-        "Up to six small charts in the bar: ping, points, kills today, the last ten rounds, FPS …",
     "Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt.":
         "A chase clock like in football: your time against your opponent's, started and switched with a key.",
     "Zeigt, welche Tasten, Maustasten oder Gamepad-Knöpfe gerade gedrückt sind – auch für Aufnahmen und Clips.":
@@ -5609,4 +5530,36 @@ EN = {
         'YouTube: removed from the queue – {file}',
     'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
         'The data folder {folder} is a link to another folder. Fog Scout runs with administrator rights and therefore does not write into it.\n\nPlease remove the link and put the files into a normal folder in its place.',
+    'Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig; nur dafür fragt Windows nach Administratorrechten.':
+        'On the Server page you can choose in which regions DBD looks for matches. That is optional; Windows asks for administrator rights only for this.',
+    'Die alte Autostart-Aufgabe entfernt nur das Setup oder ein Administrator.':
+        'Only the setup or an administrator can remove the old autostart task.',
+    'Festlegen, in welchen Regionen DBD Matches sucht':
+        'Choose in which regions DBD looks for matches',
+    'Zur Seite Server: festlegen, in welchen Regionen DBD Matches sucht.':
+        'To the Server page: choose in which regions DBD looks for matches.',
+    'PC und Server':
+        'PC and server',
+    'Region und Ping stammen aus älteren Runden – seit Version 1.57.196 misst Fog Scout den Spielserver nicht mehr.':
+        'Region and ping come from older rounds – since version 1.57.196 Fog Scout no longer measures the game server.',
+    'Verknüpfungen eingerichtet – Fog Scout startet ohne Administratorrechte.':
+        'Shortcuts set up – Fog Scout starts without administrator rights.',
+    'alle erlaubt':
+        'all allowed',
+    '{free} von {total} erlaubt':
+        '{free} of {total} allowed',
+    'Keine Runden mit Ping oder Aussetzern und einem Ergebnis von der Stats-Seite in dieser Auswahl.':
+        'No rounds with a ping or stalls and a result from the stats page in this selection.',
+    'Installiert wird nie, solange DBD läuft. „Automatisch“ startet das nicht signierte Setup von selbst – nur Windows fragt noch nach Administratorrechten. Die Prüfsumme (SHA-256) stammt aus demselben Release: Sie erkennt beschädigte Downloads, kein übernommenes Projekt.':
+        'Nothing is installed while DBD runs. “Automatically” starts the unsigned setup by itself – only Windows still asks for administrator rights. The checksum (SHA-256) comes from the same release: it detects damaged downloads, not a hijacked project.',
+    'Startet das Programm bei der Anmeldung im Infobereich.':
+        'Starts the program in the notification area when you sign in.',
+    'Startet DBD und ist OBS nicht erreichbar, startet das Programm OBS einmal minimiert im Infobereich – nur, wenn kein OBS-Fenster offen ist. OBS bleibt offen, wenn DBD beendet wird.':
+        'When DBD starts and OBS cannot be reached, the program starts OBS once, minimised to the notification area – only if no OBS window is open. OBS stays open when DBD is closed.',
+    'Ping = Median zur Server-Region während der Runde, Aussetzer = Lücken im Empfang vom Spielserver – beides nur in Runden bis Version 1.57.195. Ergebnis laut Stats-Seite.':
+        'Ping = median to the server region during the round, stalls = gaps in what arrived from the game server – both only in rounds up to version 1.57.195. Result from the stats page.',
+    'Höchstens {n} auf einmal. Die Werte kommen aus dem, was Fog Scout ohnehin misst (Systemwerte, deine Runden und Match-Daten, Punkte, Bloodpoints) – nichts Neues aus dem Spiel, nichts wird gesendet. Zu sehen, solange die Karte zu sehen ist; FPS nur mit HWiNFO.':
+        'At most {n} at once. The values come from what Fog Scout measures anyway (system values, your rounds and match data, points, bloodpoints) – nothing new from the game, nothing is sent. Shown while the map is; FPS only with HWiNFO.',
+    'Bis zu sechs kleine Diagramme im Balken: Punkte, Kills heute, die letzten zehn Runden, FPS …':
+        'Up to six small charts in the bar: points, kills today, the last ten rounds, FPS …',
 }

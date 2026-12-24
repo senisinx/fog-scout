@@ -2011,7 +2011,7 @@ def test_the_quick_switches_flip_the_same_boxes_as_the_settings_pages(app_root):
     try:
         state = lambda: {s.key: s.on for s in overview.switches(app)}
         assert list(state()) == ["detect", "notify", "sysinfo", "today", "media", "inputs", "timers",
-                                 "duel", "conn"]                                      # no OBS, …; 1.57.128 grouped
+                                 "duel"]                                              # no OBS, …; 1.57.128 grouped
         n = len(app._log_entries)
         app._qt_event("switch", ("detect", True))                             # already on: nothing, no log line
         assert len(app._log_entries) == n and app.settings["auto_detect"] is True
@@ -2048,12 +2048,10 @@ def test_the_quick_switches_flip_the_same_boxes_as_the_settings_pages(app_root):
         assert app.settings["rec_on"] is False
         app.settings.set("rec_folder", str(app_root))
         assert list(state()) == ["detect", "rec", "notify", "sysinfo", "today", "media", "inputs", "timers",
-                                 "duel", "conn"]
+                                 "duel"]
         app._qt_event("switch", ("rec", True))
         assert app.settings["rec_on"] is True and app.rec_on_var.get() is True and state()["rec"]
         assert app._log_entries[-1][2] == "Aufnahmen mit OBS eingeschaltet."
-        app._qt_event("switch", ("conn", False))                              # off already: no helper, no log line
-        assert app.settings["show_connection"] is False and app._log_entries[-1][2] != "Anzeige des Spielservers beendet."
         app.qt.show_page("overview")                                          # the page draws the card
         app._qt_refresh(force=True)
         boxes = {w.key: w for w in app.qt.overview.switches if not w.isHidden()}
@@ -2319,7 +2317,7 @@ def test_a_map_that_fills_the_bar_is_as_wide_as_the_bar(app_root):
         avail = layout.max_width(440, int(1440 * o["margin"]))
         widths = {}
         for fill in (False, True):
-            o.update(anchor="auto", height=0.2, fade=False, fill_bar=fill, show_timer=False, show_server=False)
+            o.update(anchor="auto", height=0.2, fade=False, fill_bar=fill, show_timer=False)
             app._force_until = time.time() + 30
             app.show_map(name, 1, "manual")
             app._place_overlay()
@@ -3073,32 +3071,20 @@ def test_a_role_read_on_the_second_look_corrects_the_round_just_saved(app_root):
         app.quit()
 
 
-def test_a_rounds_dropouts_are_counted_and_shown_but_never_in_the_overlay(app_root):
-    """1.11.9: while the server is known its receive gaps go into the round → stored count and longest, a log line,
-    "3× Aussetzer" next to the ping in the statistics. 1.28.2 (user: remove "Verbindung stockt"): the overlay's
-    amber line never says it any more."""
-    from types import SimpleNamespace as NS
+def test_the_dropouts_of_older_rounds_stay_in_the_statistics(app_root):
+    """1.11.9: "3× Aussetzer" next to the ping. 1.57.196: nothing measures them any more, the stored ones stay."""
     from fogscout import history
     from fogscout.app import App
+    history.append(str(app_root / "rounds.jsonl"), history.Round(
+        time.time() - 700, 600, "coal", "Coal Tower", role="killer", region="eu-central-1", ping=28.0, stalls=3,
+        stall_max=0.9))
     app = App(str(app_root), simulate=str(app_root / "sim"))
     try:
-        notes = []
-        app.overlay.set_note = notes.append
-        gaps = [[0.3, 0.9, 0.4]]
-        app.conn.poll = lambda now, hwnd=None: None
-        app.conn.server = {"ip": "3.120.45.67", "region": "eu-central-1", "pps": 40.0}
-        app.conn.take_gaps = lambda: gaps.pop() if gaps else []
-        app.conn.quiet = 2.0                                # silent right now: before 1.28.2 the overlay warned
-        t0 = time.time() - 700
-        app._hist = {"t": t0, "map_id": "coal", "map": "Coal Tower"}
-        app._conn_tick(force=True)
-        app._conn_tick(force=True)
-        assert not any("stockt" in str(n) for n in notes)
-        app._event(NS(kind="match_end", data={"gen": None, "t": t0 + 600, "role": "killer"}))
         r = history.load(str(app_root / "rounds.jsonl"))[0]
-        assert (r.stalls, r.stall_max) == (3, 0.9)
-        assert any("3 × Aussetzer, längster 0.9 s" in e[2] for e in app._log_entries)
+        assert (r.region, r.ping, r.stalls, r.stall_max) == ("eu-central-1", 28.0, 3, 0.9)
         assert app._server_cell(r).endswith("· 3× Aussetzer") and app._server_cell(history.Round(0, 1, "a", "A")) == "–"
+        app._hist_open("coal", "Coal Tower", "manual")
+        assert "pings" not in app._hist and not any("stall" in k for k in app._hist)
     finally:
         app.quit()
 
@@ -3173,8 +3159,11 @@ def test_the_server_regions_show_the_ping_beside_the_name_fastest_first(app_root
         assert rows[0]["ms"] == 200 - 10 * (len(codes) - 2) and rows[0]["best"] and not rows[1]["best"]
         app.srv_cards.command(rows[0]["id"])                                  # a region's tick
         assert card()["check"] == "part" and not next(r for r in card()["rows"] if r["id"] == rows[0]["id"])["check"]
-        app.srv_cards.command(f"g:{group}")                                   # the continent's tick: all again
+        app.srv_cards.command(f"g:{group}")                                   # the continent's name: all again
         assert card()["check"] == "on"
+        assert app._srv_word("frei", True) == "erlaubt" and app._srv_word("gesperrt", False) == "gesperrt"
+        assert app._srv_word("frei", False) == "wird gesperrt" and app._srv_word(None, True) == "–"
+        assert app._srv_word("gesperrt (fremd)", True) == "wird erlaubt"
     finally:
         app.quit()
 
@@ -3498,15 +3487,15 @@ def test_the_server_page_says_when_the_ticks_are_not_applied(app_root):
         app._srv_render()
         assert app.srv_pending.get() == ""
         app._srv_toggle("r:" + codes[0])
-        assert app.srv_pending.get().startswith("Nicht angewendet – 1 Änderung.")
+        assert app.srv_pending.get().startswith("1 Änderung wartet noch")
         app._srv_toggle("r:" + codes[1])
-        assert app.srv_pending.get().startswith("Nicht angewendet – 2 Änderungen.")
+        assert app.srv_pending.get().startswith("2 Änderungen warten noch")
         app.srv_state = {"regions": {c: ("frei" if c in app.srv_sel else "gesperrt") for c in codes}, "own": True}
         app._srv_render()
         assert app.srv_pending.get() == ""                                 # applied: the line goes
         app.srv_sel = set()
         app._srv_render()
-        assert app.srv_pending.get().startswith("Keine Region angehakt")    # 1.23.1: "Anwenden" would refuse
+        assert app.srv_pending.get().startswith("Keine Region ausgewählt")    # 1.23.1: "Anwenden" would refuse
         from fogscout.app_qt import ui_layout
         reg = {}
         node = ui_layout(app.tab_server, reg)
@@ -3545,7 +3534,7 @@ def test_deleting_all_rounds_asks_with_a_red_button_or_says_there_are_none(app_r
 
 def test_the_state_reaches_the_foot_of_the_navigation_on_every_page(app_root):
     """1.24 (phase 2): the App hands status.user_state to the window on every refresh – the same words as the tray's
-    dot – whatever page is open; a map on display shows its name there."""
+    dot – whatever page is open; a map on display shows its name there (1.57.200: in the window's language)."""
     import json
     from fogscout.app import App
     (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True}), encoding="utf-8")
@@ -3556,7 +3545,7 @@ def test_the_state_reaches_the_foot_of_the_navigation_on_every_page(app_root):
         assert app.qt.status_btn.text.text().replace("\n", " ") == "Simulation – wartet auf das Map-Banner"
         app.show_map("coal-tower", 1, source="manual")
         app._qt_refresh(force=True)
-        assert app.qt.status_btn.text.text().replace("\n", " ").startswith("Im Match: Coal Tower")
+        assert app.qt.status_btn.text.text().replace("\n", " ").startswith("Im Match: Kohlelager")
     finally:
         app.quit()
 
@@ -3653,7 +3642,7 @@ def test_the_app_marks_its_steps(app_root):
     app = App(str(app_root), simulate=str(app_root / "sim"), start_clock=clock)
     try:
         labels = [label for label, _ms in clock.steps_ms()]
-        assert labels == ["Einstellungen (App)", "Katalog", "Qt-Schleife", "OBS, Verbindung", "Overlay", "Seitenmodell",
+        assert labels == ["Einstellungen (App)", "Katalog", "Qt-Schleife", "OBS", "Overlay", "Seitenmodell",
                           "Erkennung, Hotkeys", "Server, Updates, Sicherung", "Infobereich", "Steuerfenster"]
     finally:
         app.quit()
@@ -3927,7 +3916,7 @@ def test_the_new_statistics_say_what_is_missing_and_how_to_get_it(app_root):
         assert "Userscript kopieren" in app.stats_surv_var.get() and app.stats_surv_tiles.data == []
         assert not app.stats_surv_maps.get_children() and not app.stats_surv_killers.get_children()
         _stats_part(app, "Regionen")
-        assert "Verbundener Spielserver" in app.stats_conn_var.get() and not app.stats_conn.get_children()
+        assert "Aussetzern" in app.stats_conn_var.get() and not app.stats_conn.get_children()
         _stats_part(app, "Wartezeit")
         assert app.wait_trend.data["killer"]["bars"] == [] and app.wait_trend.data["killer"]["empty"]
         _stats_part(app, "Builds")
@@ -4279,6 +4268,10 @@ def test_with_hiding_off_the_round_still_ends_and_the_map_stays(app_root):
     try:
         app.settings.set("hide_after_match", False)
         app._dispatch(Event("detected", dict(found)))
+        # 1.57.200: the state at the foot names the map as the pages do (it was always the English name)
+        app.catalog.maps[mid].shown_label = lambda variant=1, **k: "Kartenname"
+        assert "Kartenname" in app._user_state().text
+        del app.catalog.maps[mid].shown_label
         gen = app._watch_gen
         app._hist["t"] -= 600
         app._dispatch(Event("match_end", {"reason": "x", "gen": gen, "t": time.time()}))
@@ -4409,5 +4402,34 @@ def test_the_check_against_the_stats_page_shows_the_result_and_folds_the_numbers
         app._official_check_render()
         top, more = app.off_sum_var.get(), app.off_check_var.get()
         assert "XYZ" in top and "91" not in top and "91× nennt die Stats-Seite kein Ergebnis" in more
+    finally:
+        app.quit()
+
+
+def test_the_server_page_marks_allowed_and_blocked_and_names_the_shorter_list(app_root, monkeypatch):
+    """1.57.198 (user: "sehr unklar hier was an ist und was nicht"): a check for an allowed region, a lock for a blocked
+    one, nothing while unknown; the line on top names the shorter list, and after applying it stands there once."""
+    from fogscout import regions
+    from fogscout.app import App
+    codes = [c for c, _n, _g in regions.REGIONS]
+    blocked = {codes[0]}
+    state = lambda: {"regions": {c: "gesperrt" if c in blocked else "frei" for c in codes}, "own": True,   # noqa: E731
+                     "myc": False, "foreign": 0}
+    monkeypatch.setattr(regions, "current_state", state)
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    try:
+        app._srv_refresh()
+        rows = {r["id"][2:]: r for g in app.srv_cards.data for r in g["rows"]}
+        assert rows[codes[0]]["sign"] == "lock" and rows[codes[1]]["sign"] == "check"
+        assert app.srv_status.get() == f"DBD sucht zurzeit überall ausser hier: {regions.NAMES[codes[0]]}."
+        app._srv_job_done({"ok": True}, "Nur noch … erlaubt")
+        assert app.srv_status.get().startswith("Übernommen. DBD jetzt neu starten.")
+        assert app.srv_status.get().count(regions.NAMES[codes[0]]) == 1
+        blocked.update(codes[2:])
+        app._srv_refresh()
+        assert app.srv_status.get() == f"DBD sucht zurzeit nur hier: {regions.NAMES[codes[1]]}."
+        app.srv_state = {}
+        app._srv_render()
+        assert {r["sign"] for g in app.srv_cards.data for r in g["rows"]} == {""}
     finally:
         app.quit()

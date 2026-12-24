@@ -8,7 +8,7 @@ Fog Scout ist ein Programm für Windows mit öffentlich einsehbarem Quelltext (N
 |---|---|---|---|
 | Updates (Start über `start.bat`) | GitHub (`github.com`) | `git fetch` dieses Repositorys | Beim Start (abschaltbar) und auf Klick „Jetzt nach Updates suchen“ |
 | Updates (installiertes Programm, seit 1.33) | GitHub (`api.github.com`, Release-Downloads von `github.com` und dessen Speicher-Host) | Abfrage des neuesten Releases dieses Repositorys; das Setup und seine Prüfsumme werden erst nach deinem Klick („Installieren“ im Pop-up oder „Aktualisieren und neu starten“) geladen, mit „Automatisch installieren“ (Standard aus) ohne Klick. Gesendet wird nur die Anfrage selbst (mit der Kennung `FogScout-updater`), kein Konto, keine Daten über dich | Einmal nach dem Start (schlägt das fehl, bis zu drei weitere Versuche; abschaltbar: „Bei neuem Update“ → „Nicht suchen“) und auf Klick |
-| Tab „Server“ | AWS GameLift (`amazonaws.com`, `api.aws`) | Ping (ICMP oder UDP-Beacon), DNS-Auflösung | Nur im Tab „Server“ bzw. solange „Verbunden mit“ läuft |
+| Tab „Server“ | AWS GameLift (`amazonaws.com`, `api.aws`) | Ping (ICMP oder UDP-Beacon), DNS-Auflösung | Nur im Tab „Server“ |
 | Offizielle Match-Daten | Keine eigene Verbindung | Dein Browser lädt mit einem Userscript die Match-Daten, die stats.deadbydaylight.com dir selbst anzeigt, als Datei in den Download-Ordner; das Programm liest nur diese Datei | Nur mit dem Userscript, das du selbst installierst |
 | OBS | Nur `127.0.0.1` (dein eigener PC) | Befehle an OBS Studio über obs-websocket | Nur mit eingeschalteter Aufnahme |
 | Spotify „Als nächstes“ | Spotify Web API (`api.spotify.com`, `accounts.spotify.com`) | Anmeldung (OAuth 2 PKCE), Lesen der Warteschlange – nie steuern | Nur eingeschaltet und nach deiner Anmeldung |
@@ -54,7 +54,7 @@ Fog Scout is a Windows program with publicly visible source code (terms of use: 
 |---|---|---|---|
 | Updates (started through `start.bat`) | GitHub (`github.com`) | `git fetch` of this repository | At start (can be disabled) and on "Check for updates now" |
 | Updates (installed program, since 1.33) | GitHub (`api.github.com`, release downloads from `github.com` and its storage host) | A request for this repository's latest release; the setup and its checksum are only downloaded after your click ("Install" in the pop-up or "Update and restart"), with "Install automatically" (off by default) without a click. Only the request itself is sent (identified as `FogScout-updater`), no account, no data about you | Once after the start (if that fails, up to three more tries; can be disabled: "When there is an update" → "Do not check") and on click |
-| "Server" tab | AWS GameLift (`amazonaws.com`, `api.aws`) | Ping (ICMP or UDP beacon), DNS lookups | Only in the "Server" tab or while "Connected to" runs |
+| "Server" tab | AWS GameLift (`amazonaws.com`, `api.aws`) | Ping (ICMP or UDP beacon), DNS lookups | Only in the "Server" tab |
 | Official match data | No connection of its own | Your browser, with a userscript, saves the match data that stats.deadbydaylight.com shows you as a file in your download folder; the program only reads that file | Only with the userscript you install yourself |
 | OBS | Only `127.0.0.1` (your own PC) | Commands to OBS Studio over obs-websocket | Only with recording enabled |
 | Spotify "Up next" | Spotify Web API (`api.spotify.com`, `accounts.spotify.com`) | Login (OAuth 2 PKCE), reading the queue – never controlling | Only when enabled and after your login |

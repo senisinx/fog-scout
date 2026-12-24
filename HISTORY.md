@@ -4,7 +4,13 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
-- **Cleaner uninstall 1.57.195** – A program folder of your choice outside Program Files no longer stays behind empty and locked after uninstalling.
+- **Cleaner uninstall 1.57.202** – A program folder of your choice outside Program Files no longer stays behind empty and locked after uninstalling.
+- **“No” no longer closes Fog Scout 1.57.201** – If you decline the Windows prompt during an update, Fog Scout now stays open and says so instead of closing.
+- **Small windows cut nothing off any more 1.57.200** – The calculator, timers, settings and recordings now fit any window and any text size instead of being cut off on the right.
+- **Updates stop before changing anything 1.57.199** – If another program is using a file of Fog Scout, the setup now notices before copying and leaves the installed version untouched, instead of leaving a mix of old and new files.
+- **Check mark and lock on the server tiles 1.57.198** – On the Server page a check mark shows where DBD is looking and a lock what is blocked, and the text above is shorter.
+- **Server regions as tiles 1.57.197** – On the Server page every region is a tile with its ping; allowed ones are green, blocked ones grey, selected ones outlined, a click on the continent selects all of its regions.
+- **Start without administrator rights 1.57.196** – Fog Scout now runs without administrator rights, Windows only asks when you change the server region and for updates; "Connected to" and the counting of dropouts are gone, stored values of older rounds stay in the statistics.
 - **Safer connections 1.57.194** – Disconnecting removes the YouTube and Spotify login at once and, for YouTube, the loaded playlists too, which are no longer exported, the statistics sent to Claude no longer let a rest of a single round be worked out, and the privacy notice now names everything that goes to Claude.
 - **Safer data and exports 1.57.193** – A Discord clip that cannot fit the target is refused beforehand and never saved too big, importing settings first keeps a copy of yours with your notes, a locked settings.json is no longer overwritten, and a project whose save was interrupted is offered for restoring.
 - **More reliable rounds 1.57.192** – A line without a map name no longer arms a map picked by hand, a round whose end was missed is closed at the next scan, a history file that is locked for a moment no longer loses a round, and animated maps no longer jump back to their start.

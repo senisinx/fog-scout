@@ -100,7 +100,7 @@ def test_a_simulated_start_leaves_the_tasks_of_windows_alone(app, monkeypatch):
     monkeypatch.setattr(app_settings, "is_admin", lambda: True)
     for name in ("ensure", "ensure_autostart"):
         monkeypatch.setattr(app_settings.autostart, name, lambda *a, _n=name, **k: calls.append(_n))
-    monkeypatch.setattr(app_settings.autostart, "task_exists", lambda name: False)
+    monkeypatch.setattr(app_settings.autostart, "autostart_on", lambda: False)
     app._setup_then_read_autostart()
     assert calls == []
 

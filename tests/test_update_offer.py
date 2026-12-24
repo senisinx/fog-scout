@@ -180,6 +180,35 @@ def test_the_update_window_says_that_it_waits_and_hides_no_tray_start(offer, mon
     offer._upd_win.close()
 
 
+def test_no_at_the_windows_prompt_is_said_in_the_update_window(offer, monkeypatch):
+    """1.57.201: nothing is reported while Windows asks; with "No" the window says why and Fog Scout stays."""
+    class Start:
+        state = "wait"
+
+        def poll(self):
+            return self.state
+
+        def close(self):
+            pass
+    _found(offer)
+    offer._qt_answer(True)
+    waits, start = [], Start()
+    monkeypatch.setattr(offer.root, "after", lambda ms, fn: waits.append(fn))
+
+    def install(path, sha256=""):
+        offer._upd_start, offer._release_busy = (start, type("H", (), {"close": lambda s: None})()), True
+        offer.upd_status.set("Windows fragt")
+        offer._release_wait(path)
+    monkeypatch.setattr(offer, "_release_install", install)
+    _ready(offer)
+    assert offer._upd_win.line.text() == "Windows fragt" and not offer._upd_win.failed
+    start.state = "gone"
+    waits.pop()()
+    assert offer._upd_win.failed and "Administratorrechten" in offer._upd_win.line.text()
+    assert not offer._quitting and offer._upd_start is None and not offer._release_busy
+    offer._upd_win.close()
+
+
 def test_a_failed_look_after_the_start_is_tried_again_then_logged(offer, monkeypatch):
     """1.57.181: started with Windows the network may not be there yet – one look only, nothing said, no update."""
     waits, looks, logs = [], [], []

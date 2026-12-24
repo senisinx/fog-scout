@@ -375,8 +375,17 @@ QPushButton#pageback:hover {{ color: {c['fg']}; }}
 QPushButton#pageback:focus {{ border-color: {c['accent']}; }}
 QListWidget#tablist::item:hover:!selected {{ background: {c['hover']}; color: {c['fg']}; }}
 QFrame[class="card"] {{ background: {c['card']}; border: 1px solid {card_edge}; border-radius: {RADIUS['xl']}px; }}
-QFrame#regioncard {{ background: transparent; border: 1px solid {c['border']}; border-radius: {RADIUS['l']}px; }}  /* 1.57.105 */
-QFrame#regioncard QLabel {{ background: transparent; }}
+QPushButton#regiontile {{ background: {c['field']}; border: 1px solid {c['border']}; border-radius: {RADIUS['l']}px;
+    padding: 0; text-align: left; }}  /* 1.57.197: a server region */
+QPushButton#regiontile:hover {{ background: {c['hover']}; }}
+QPushButton#regiontile[on="active"] {{ background: {rgba(c['ok'], 0.2)}; }}
+QPushButton#regiontile:checked {{ border: 2px solid {c['head']}; }}
+QPushButton#regiontile:focus {{ border-color: {c['accent']}; }}
+QPushButton#regiontile QLabel {{ background: transparent; }}
+QPushButton#regionhead {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['s']}px;
+    padding: 2px 4px; color: {c['head']}; font-weight: 600; text-align: left; }}
+QPushButton#regionhead:hover {{ background: {c['hover']}; text-decoration: underline; }}
+QPushButton#regionhead:focus {{ border-color: {c['accent']}; }}
 QFrame[class="card"] QLabel {{ background: transparent; }}
 QFrame[class="card"][dragging="true"], QFrame[class="card"][found="true"] {{ border: 1px solid {c['accent']}; }}
 QFrame[class="card"][link="true"]:hover {{ border: 1px solid {c['accent']}; }}
@@ -455,6 +464,8 @@ QFrame[class="tile"] QLabel {{ background: transparent; border: none; }}
 QFrame[class="tile"] QLabel#tilepic {{ background: {c['media_bg']}; border-radius: {RADIUS['m']}px; }}
 QLabel[class="tile"] {{ font-size: {px(TYPE['small'])}; font-weight: 600; color: {c['head']}; }}
 QLabel[class="tileinfo"] {{ font-size: {px(TYPE['label'])}; color: {c['dim']}; }}
+QLabel[class="tilems"] {{ font-size: {px(TYPE['big'])}; font-weight: 600; color: {c['dim']}; }}  /* 1.57.197 */
+QPushButton#regiontile QLabel[on="active"], QPushButton#regiontile QLabel[on="picked"] {{ color: {c['head']}; }}
 QLabel[state="ok"] {{ color: {c['ok']}; }}  /* 1.24: state words – always beside a sign, never colour alone; after every QLabel class
    rule, so a dim/hint/big label keeps its size and takes the state's colour */
 QLabel[state="warn"] {{ color: {c['warn']}; }}
@@ -490,7 +501,7 @@ QPushButton#danger:hover {{ border-color: {c['danger']}; }}
 QPushButton#danger:disabled {{ color: {c['fg_dis']}; border-color: {c['border']}; }}
 QPushButton[class="seg"] {{ background: transparent; color: {c['dim']}; border-color: transparent; }}  /* 1.17 */
 QPushButton[class="seg"]:hover {{ background: {c['hover']}; color: {c['fg']}; }}
-QPushButton[class="seg"]:checked {{ background: {c['btn_hover']}; color: {c['head']}; border-color: {c['border']}; font-weight: 600; }}
+QPushButton[class="seg"]:checked {{ background: {c['btn_hover']}; color: {c['head']}; border-color: {c['border']}; }}
 QPushButton[class="seg"]:focus {{ border-color: {c['accent']}; }}  /* 1.22.3: the transparent border hid the focus */
 QPushButton[class="seg"]:disabled {{ color: {c['fg_dis']}; }}
 QPushButton[class="chip"] {{ background: transparent; color: {c['dim']}; border-color: {c['border']};
@@ -499,8 +510,9 @@ QPushButton[class="chip"]:hover {{ background: {c['hover']}; color: {c['fg']}; }
 QPushButton[class="chip"]:checked {{ background: {c['btn_hover']}; color: {c['head']}; border-color: {c['btn_hover']}; }}
 QPushButton[class="chip"]:focus {{ border-color: {c['accent']}; }}
 QPushButton[class="chip"]:disabled {{ background: transparent; color: {c['fg_dis']}; border-color: {c['border']}; }}
-QPushButton[class="toggle"]:checked {{ background: {c['accent']}; color: {c['on_accent']}; border-color: {c['accent']};
-    font-weight: 700; }}  /* 1.46: ui.pressed – "Anordnen" while moving is on */
+QPushButton[class="toggle"]:checked {{ background: {c['accent']}; color: {c['on_accent']}; border-color: {c['accent']}; }}
+    /* 1.46: ui.pressed – "Anordnen" while moving is on; 1.57.200: no bolder text when checked (seg too) – Qt keeps
+    the width of the plain one, "Üblicher Platz" lost its first and last letter */
 QPushButton[class="toggle"]:checked:hover {{ background: {c['accent_hover']}; }}
 QFrame#ovbar {{ background: {c['panel']}; border: 1px solid {c['border']}; border-radius: {RADIUS['l']}px; }}
 QFrame#ovrail, QFrame#ovinspector {{ background: {c['panel']}; border: 1px solid {c['border']};

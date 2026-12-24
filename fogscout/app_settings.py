@@ -3,6 +3,7 @@
 Mixin of App (app.py) – the methods use App's attributes; split out of app.py unchanged."""
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import sys
@@ -12,8 +13,8 @@ from . import __version__, backups, fsops, i18n, obsoverlay, obsrec, overview, q
 from . import uimodel as ui
 from .capture import IS_WIN, foreground_root, is_game_window
 from . import autostart
-from .connwatch import is_admin
-from .paths import frozen
+from .launch import elevated as is_admin
+from .paths import frozen, installed
 from .i18n import N_, _
 from .appconst import HOTKEY_LABELS
 from .textnorm import fmt_duration
@@ -239,8 +240,8 @@ class SettingsTab:
         else:
             flag.pack(anchor="w")
         self._reg("st.update_note", ui.Label(upd, text=_("Installiert wird nie, solange DBD läuft. „Automatisch“ "
-                                                          "startet das nicht signierte Setup ohne Rückfrage mit "
-                                                          "Administratorrechten. Die Prüfsumme (SHA-256) stammt aus "
+                                                          "startet das nicht signierte Setup von selbst – nur "
+                                                          "Windows fragt noch nach Administratorrechten. Die Prüfsumme (SHA-256) stammt aus "
                                                           "demselben Release: Sie erkennt beschädigte Downloads, "
                                                           "kein übernommenes Projekt.") if frozen() else
                                               _("nur über start.bat bzw. die Desktop-Verknüpfung; eigene "
@@ -1164,8 +1165,7 @@ class SettingsTab:
     def quick_switch(self, key, on):
         """A tick box of the overview (overview.switches): the same setting as its box on the settings, overlay or
         server page – that box's variable is set and its handler runs, so both stay in step and every side effect
-        (recorder/Spotify/YouTube configured, the overlay re-placed, the netwatch helper started or
-        stopped) is the one the user knows. Nothing happens when the setting already has that value."""
+        (recorder/Spotify/YouTube configured, the overlay re-placed) is the one the user knows. Nothing happens when the setting already has that value."""
         on = bool(on)
         sw = next((s for s in self._overview_switches() if s.key == key), None)
         if sw is None or sw.on == on or not sw.enabled:
@@ -1179,9 +1179,6 @@ class SettingsTab:
         elif key == "notify":
             self.notify_vars["lobby_notify"].set(on)
             self._notify_flags_changed()
-        elif key == "conn":
-            self.conn_show_var.set(on)
-            self._conn_toggled()
         elif key == "sysinfo":
             from .appconst import HUD_SIDES
             side = (getattr(self, "_sysinfo_last", "") or "right") if on else "off"   # back to where it was
@@ -1527,7 +1524,7 @@ class SettingsTab:
         return status.user_state(self._worker_status, problem=self._worker_problem,
                                  auto_detect=bool(self.settings.get("auto_detect", True)),
                                  game_found=self.game is not None, simulate=bool(self.simulate),
-                                 has_map=self.overlay.has_map(), map_label=m.label(self.current[1]) if m else "",
+                                 has_map=self.overlay.has_map(), map_label=m.shown_label(self.current[1]) if m else "",
                                  visible_wanted=self.user_visible,
                                  hidden_after_match=self.hidden_after_match or self.round_over, menu_paused=self.menu_paused)
 
@@ -1626,35 +1623,31 @@ class SettingsTab:
             self.tray.stop()
 
     def _setup_then_read_autostart(self):
-        """Thread: create/renew task, icon and shortcuts if needed, and the logon task unless autostart was
-        switched off (only as administrator, no prompt), then read the autostart state for the settings tab.
-        1.32: the packaged program the same way – its tasks start the .exe (autostart.app_root/frozen_exe); the
-        installer creates them first (--install-tasks), this only renews them."""
-        if self.simulate:                 # 1.57.174 (audit): tools/bench*.py and screenshots.py start the program in a
-            self._read_autostart()        # throw-away folder – as administrator the real tasks pointed there after
+        """Thread: create/renew icon and shortcuts if needed and the start with Windows unless it was switched off,
+        then read the autostart state for the settings tab. 1.57.196: no administrator rights needed – with them
+        (a task of before started this copy) the old tasks are replaced (autostart.ensure)."""
+        # 1.57.174 (audit): tools/bench*.py and screenshots.py start the program in a throw-away folder – the real
+        # shortcuts pointed there after. 1.57.196: nor with a data folder of its own (tests) or an unpacked .exe
+        if self.simulate or os.environ.get("DBDMS_DATA_DIR") or (frozen() and not installed()):
+            self._read_autostart()
             return
-        if IS_WIN and is_admin():
+        if IS_WIN:
             try:
                 res = autostart.ensure(self.root_dir, self.settings.get("setup_version"),
-                                       self.settings.get("setup_root"))
+                                       self.settings.get("setup_root"), is_admin())
             except Exception as e:
                 res = (False, f"{type(e).__name__}: {e}")
             if res is not None:
                 self.events.put(("setup_done", res[0], res[1]))
             try:
-                auto = autostart.ensure_autostart(self.root_dir, self.settings.get("autostart", True))
+                auto = autostart.ensure_autostart(self.root_dir, self.settings.get("autostart", True),
+                                                  renew=bool(res and res[0]))
             except Exception as e:
                 auto = (False, f"{type(e).__name__}: {e}")
             if auto is not None:
                 self.events.put(("status_log", _(
                     "Startet ab jetzt mit Windows im Infobereich (abschaltbar unter Einstellungen → Start und "
                     "Infobereich).") if auto[0] else _("Autostart mit Windows fehlgeschlagen: {error}", error=auto[1])))
-        elif IS_WIN and not autostart.task_exists(autostart.task_name()):
-            self.events.put(("setup_done", None, _(
-                "Tipp: Fog Scout über die Verknüpfung im Startmenü starten – dann läuft es ohne Windows-Abfrage mit "
-                "den nötigen Rechten.") if frozen() else _(
-                "Tipp: Einmal als Administrator starten (Rechtsklick auf start.bat → „Als Administrator ausführen“) "
-                "– dann richtet das Programm die Desktop-Verknüpfung ein, die künftig ohne Windows-Abfrage startet.")))
         self._read_autostart()
 
     def _setup_done(self, ok, msg):
@@ -1662,24 +1655,16 @@ class SettingsTab:
             self.settings.set("setup_version", autostart.SETUP_VERSION)
             self.settings.set("setup_root", os.path.abspath(autostart.app_root(self.root_dir)))
             self._save_soon()
-            self._log(_("Desktop-Verknüpfung eingerichtet/aktualisiert: startet ab jetzt ohne Windows-Abfrage."),
-                      "System")
-        elif ok is None:
-            self._log(msg, "System")
+            self._log(_("Verknüpfungen eingerichtet – Fog Scout startet ohne Administratorrechte."), "System")
         else:
             self._log(_("Einrichtung der Verknüpfung fehlgeschlagen: {error}", error=msg), "Fehler")
 
     def _read_autostart(self):
-        """Runs in a thread: does the logon task exist, may we change it (administrator)?"""
+        """Runs in a thread: does Fog Scout start with Windows?"""
         if not IS_WIN:
             self.events.put(("autostart", None, False, _("Nur unter Windows.")))
             return
-        exists = autostart.task_exists(autostart.task_name(auto=True))
-        admin = is_admin()
-        info = ("" if admin else _("Änderbar, wenn das Programm über die Verknüpfung im Startmenü gestartet wurde.")
-                if frozen() else _("Änderbar, wenn das Programm über die Desktop-Verknüpfung gestartet wurde "
-                                   "(verknuepfung_erstellen.bat einmal ausführen)."))
-        self.events.put(("autostart", exists, admin, info))
+        self.events.put(("autostart", autostart.autostart_on(), True, ""))
 
     def _autostart_state(self, exists, can_change, info):
         self.autostart_var.set(bool(exists))
@@ -1765,6 +1750,11 @@ class SettingsTab:
     # was not shown because of it, ``_upd_own`` = the update window came up without a click
     _upd_look = None
     _upd_first = _upd_own = False
+    # 1.57.201: (restart.SetupStart, what holds its file) while Windows asks for administrator rights; ``_upd_asked`` =
+    # it came from the pop-up or by itself, so the answer is said there too
+    _upd_start = None
+    _upd_asked = False
+    SETUP_POLL_MS = 250
     UPDATE_START_WAIT_S = 2.5                     # from the look's begin: longer than this the start does not wait
     UPDATE_WAIT_MS = 15000
     UPDATE_NOTE_S = 120                           # the note with the progress, from its last change on
@@ -1896,7 +1886,10 @@ class SettingsTab:
         if shown is not None:
             shown.repaint()                       # now: copying and checking the setup holds the window for seconds
         self._release_install(path, sha256)
-        if not self._quitting:                    # not started: why
+        if self._upd_start is not None:           # 1.57.201: Windows asks – _release_wait says it when declined
+            self._upd_asked = True
+            self._update_say(self.upd_status.get(), 2)
+        elif not self._quitting:                  # not started: why
             self._update_stopped(self.upd_status.get())
 
     def _update_popup(self):
@@ -2049,6 +2042,8 @@ class SettingsTab:
         self._release_install(path, sha256)
 
     def _release_install(self, path, sha256=""):
+        if self._upd_start is not None:           # Windows is still asking
+            return
         msg = self._update_blocked()
         if msg:
             self.upd_status.set(msg)
@@ -2074,8 +2069,8 @@ class SettingsTab:
         dest = paths.app_update_dir()
         if dest:
             try:
-                with restart.staged_setup(path, sha256, dest) as staged:
-                    started = self._release_start(staged, os.path.join(dest, relupdate.LOG_FILE))
+                started = self._release_held(restart.staged_setup(path, sha256, dest),
+                                             os.path.join(dest, relupdate.LOG_FILE))
             except PermissionError:
                 dest = None                           # not elevated: Windows asks itself (UAC shows the file)
             except (OSError, ValueError) as e:
@@ -2085,11 +2080,11 @@ class SettingsTab:
                 self._log(msg, "Fehler")
                 return
         if not dest:
-            # 1.38.57 (security review): held against changes until Windows has it (UAC asks in between); no setup
-            # log here – the elevated setup would write it into the user's folder
+            # 1.38.57 (security review): held against changes until the elevated setup runs (1.57.201: really until
+            # then – the setup asks after its start); no setup log here – the elevated setup would write it into
+            # the user's folder
             try:
-                with restart.held_setup(path, sha256):
-                    started = self._release_start(path, None)
+                started = self._release_held(restart.held_setup(path, sha256), None)
             except (OSError, ValueError) as e:
                 msg = _("Das Update wurde nicht gestartet: Die Setup-Datei liess sich nicht sicher bereitstellen "
                         "({error}). Bitte das Update noch einmal laden.", error=e.__class__.__name__)
@@ -2097,15 +2092,54 @@ class SettingsTab:
                 self._log(msg, "Fehler")
                 return
         if not started:
-            msg = _("Das Setup konnte nicht gestartet werden (Abfrage nach Administratorrechten abgebrochen?). "
-                    "Erneut versuchen oder das Setup selbst starten:\n{path}", path=path)
-            self.upd_status.set(msg)
-            self._log(msg, "Fehler")
+            self._release_not_started(path)
+            return
+        if self._upd_start is not None:           # 1.57.201: stays open until the prompt is answered
+            self._release_busy = True             # no second look, download or pop-up meanwhile
+            self.upd_status.set(_("Windows fragt nach Administratorrechten …"))
+            self._release_wait(path)
             return
         self._log(_("Programm schliesst sich und installiert das Update …"), "System")
         self.quit()
 
-    def _release_start(self, setup: str, log: str) -> bool:
+    def _release_held(self, held, log):
+        """Start the setup while ``held`` (restart.staged_setup/held_setup) keeps its file from being changed. When
+        Windows still has to ask, the file stays held until that is answered (_release_wait)."""
+        with contextlib.ExitStack() as stack:
+            started = self._release_start(stack.enter_context(held), log)
+            if hasattr(started, "poll"):
+                self._upd_start = (started, stack.pop_all())
+        return bool(started)
+
+    def _release_not_started(self, path):
+        msg = _("Das Setup konnte nicht gestartet werden (Abfrage nach Administratorrechten abgebrochen?). "
+                "Erneut versuchen oder das Setup selbst starten:\n{path}", path=path)
+        self.upd_status.set(msg)
+        self._log(msg, "Fehler")
+
+    def _release_wait(self, path):
+        """1.57.201 (update test in the VM: "No" at the prompt and Fog Scout was gone): quits only once the setup has
+        its administrator rights; declined, it stays open and says so."""
+        start, held = self._upd_start
+        state = start.poll()
+        if state == "wait":
+            self.root.after(self.SETUP_POLL_MS, lambda: self._release_wait(path))
+            return
+        asked, self._upd_asked = self._upd_asked, False
+        self._upd_start, self._release_busy = None, False
+        try:
+            start.close()
+            if state == "ready":
+                self._log(_("Programm schliesst sich und installiert das Update …"), "System")
+                self.quit()
+                return
+        finally:
+            held.close()
+        self._release_not_started(path)
+        if asked:
+            self._update_stopped(self.upd_status.get())
+
+    def _release_start(self, setup: str, log: str):
         from . import relupdate, restart
         q = getattr(self, "qt", None)             # 1.57.181: in the notification area now = there again afterwards
         tray = q is not None and not q.isVisible() and self._upd_win is None       # hidden behind the update's window

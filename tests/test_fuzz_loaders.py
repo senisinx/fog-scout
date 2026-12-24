@@ -17,8 +17,8 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from fogscout import (backups, config, connwatch, editcommands, highlights, history, inputs, inputtrack,  # noqa: E402
-                      layoutmem, mapnotes, moments, musictrack, netwatch, official, project, recindex, relupdate,
+from fogscout import (backups, config, editcommands, highlights, history, inputs, inputtrack,  # noqa: E402
+                      layoutmem, mapnotes, moments, musictrack, official, project, recindex, relupdate,
                       roundexport, sequence, shorts, spotify, sysinfo, timers, ytupload)
 
 ROUNDS = 150
@@ -142,9 +142,6 @@ def test_a_reader_takes_any_json_value(name, tmp_path):
 
 @pytest.mark.parametrize("name,call", [
     ("sysinfo.parse_hwinfo", lambda raw: sysinfo.parse_hwinfo(raw)),
-    ("netwatch.parse", lambda raw: netwatch.parse(raw)),
-    ("connwatch.parse_udp_table/4", lambda raw: connwatch.parse_udp_table(raw, 2, 4)),
-    ("connwatch.parse_udp_table/6", lambda raw: connwatch.parse_udp_table(raw, 23, 4)),
 ])
 def test_a_binary_reader_takes_any_bytes(name, call):
     rnd = random.Random(20261204)

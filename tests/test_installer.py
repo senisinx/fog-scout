@@ -36,18 +36,13 @@ def _checkout(folder, settings='{"ui_language": "en"}'):
 def test_the_tasks_of_the_installed_program_start_the_exe_directly(installed_exe):
     app, exe = installed_exe
     assert autostart.frozen_exe() == str(exe) and autostart.app_root(ROOT) == str(app)
-    on_demand = autostart.task_script(str(app), autostart.TASK, False, str(exe))
-    logon = autostart.task_script(str(app), autostart.TASK_AUTO, True, str(exe))
-    assert "-Execute " + autostart._q(str(exe)) in on_demand and "-Argument" not in on_demand
-    assert "-Argument '--tray'" in logon and "-AtLogOn" in logon and "PT20S" in logon
-    for script in (on_demand, logon):
-        assert "cmd.exe" not in script and "start.bat" not in script and "-RunLevel Highest" in script
-        assert "-WorkingDirectory " + autostart._q(str(app)) in script        # "&" in the folder: only a literal
-
-
-def test_from_start_bat_the_tasks_stay_as_they_were():
-    script = autostart.task_script(ROOT, autostart.TASK_AUTO, True)
-    assert ".\\start.bat tray" in script and "cmd.exe" in script and autostart.app_root(ROOT) == ROOT
+    task = autostart.task_script(str(app), autostart.TASK, str(exe))
+    assert "-Execute " + autostart._q(str(exe)) in task and "-Argument" not in task
+    assert "cmd.exe" not in task and "start.bat" not in task and "-RunLevel Limited" in task
+    assert "-WorkingDirectory " + autostart._q(str(app)) in task        # "&" in the folder: only a literal
+    link = autostart.shortcut_script("", str(exe), "Startup", str(exe), tray=True)
+    assert f"$s.TargetPath = {autostart._q(str(exe))}" in link and "$s.Arguments = '--tray'" in link
+    assert f"$s.WorkingDirectory = {autostart._q(str(app))}" in link and "$s.WindowStyle = 1" in link
 
 
 def test_install_points_tasks_and_shortcuts_at_the_exe(installed_exe, monkeypatch):
@@ -56,16 +51,16 @@ def test_install_points_tasks_and_shortcuts_at_the_exe(installed_exe, monkeypatc
     monkeypatch.setattr(autostart, "powershell", lambda s, timeout=60.0: scripts.append(s) or (True, "x.lnk"))
     monkeypatch.setattr(autostart, "set_link_app_id", lambda path: None)
     monkeypatch.setattr(autostart.icon_mod, "ensure_ico", lambda root: pytest.fail("no icon file in Program Files"))
-    ok, _msg = autostart.install(os.path.join(str(app), "_internal"))
+    ok, _msg = autostart.install(os.path.join(str(app), "_internal"), admin=True)
     assert ok
     task = next(s for s in scripts if "Register-ScheduledTask" in s)
     assert autostart._q(str(exe)) in task and autostart._q(str(app)) in task
     links = [s for s in scripts if "CreateShortcut" in s]
     assert len(links) == 2 and all(f"$s.IconLocation = {autostart._q(str(exe) + ',0')}" in s for s in links)
-    assert all("schtasks.exe" in s for s in links)                 # the shortcut runs the task: no Windows prompt
+    assert all(f"$s.TargetPath = {autostart._q(str(exe))}" in s and "schtasks" not in s for s in links)
 
 
-def test_uninstall_removes_both_tasks_and_both_shortcuts():
+def test_uninstall_removes_the_tasks_and_every_shortcut():
     script = autostart.uninstall_script()
     assert script.count("Unregister-ScheduledTask") == 1 and "Get-ScheduledTask -TaskPath '\\'" in script
     # 1.57.191: the program is gone for every account – each account's pair and the shared one of before
@@ -75,16 +70,16 @@ def test_uninstall_removes_both_tasks_and_both_shortcuts():
         assert re.match(pattern, name), name
     for other in ("Fog Scouting", "My Fog Scout", "Fog Scout (Autostart)x", "Fog Scout -"):
         assert not re.match(pattern, other), other
-    assert "'Desktop'" in script and "'Programs'" in script and autostart._q(autostart.LINK_NAME) in script
+    assert "'Desktop'" in script and "'Programs'" in script and "'Startup'" in script and autostart._q(autostart.LINK_NAME) in script
     assert "Remove-Item" in script and "FogScout" not in script.replace("Fog Scout", "")    # no data folder
 
 
 def test_installed_means_the_installer_left_its_uninstaller(installed_exe):
-    app, _exe = installed_exe
+    app, exe = installed_exe
     assert not paths.installed()
     (app / "unins000.exe").write_bytes(b"MZ")
     assert paths.installed()
-    assert autostart.relaunch_command().endswith('schtasks.exe" /run /tn "Fog Scout - Saru"')
+    assert autostart.relaunch_command() == f'"{exe}"'
 
 
 def test_install_tasks_notes_the_start_bat_folder_and_keeps_autostart_off(tmp_path, monkeypatch):
@@ -95,7 +90,7 @@ def test_install_tasks_notes_the_start_bat_folder_and_keeps_autostart_off(tmp_pa
     monkeypatch.setattr(entry, "_data", lambda: str(data))
     monkeypatch.setattr(takeover, "task_folder", lambda name: str(old) if name == autostart.TASK else None)
     calls = []
-    monkeypatch.setattr(autostart, "install", lambda root: calls.append("install") or (True, ""))
+    monkeypatch.setattr(autostart, "install", lambda root, admin=False: calls.append("install") or (True, ""))
     monkeypatch.setattr(autostart, "set_autostart", lambda root, on: calls.append(("auto", on)) or (True, ""))
     assert entry.install_tasks() == 0
     assert calls == ["install"]                                    # switched off before: stays off
@@ -103,7 +98,7 @@ def test_install_tasks_notes_the_start_bat_folder_and_keeps_autostart_off(tmp_pa
     (data / "settings.json").unlink()
     calls.clear()
     assert entry.install_tasks() == 0 and calls == ["install", ("auto", True)]     # a first install: on
-    monkeypatch.setattr(autostart, "install", lambda root: (False, "no"))
+    monkeypatch.setattr(autostart, "install", lambda root, admin=False: (False, "no"))
     assert entry.install_tasks() == 1
 
 
@@ -300,6 +295,24 @@ def test_a_folder_of_the_users_choice_is_checked_and_locked_before_anything_is_c
     assert 'known_folder("ProgramFiles")' in inspect.getsource(paths.app_update_dir)
 
 
+def test_a_file_in_use_stops_the_setup_before_the_first_file_is_replaced():
+    """1.57.199 (VM test): an update broken off at a file in use left the new FogScout.exe with the old _internal –
+    Inno Setup does not bring replaced files back. The real thing runs in CI (build.yml)."""
+    iss = _iss()
+    code = iss.split("[Code]", 1)[1].split("[CustomMessages]", 1)[0]
+    prepare = code.split("function PrepareToInstall", 1)[1].split("end;", 1)[0]
+    assert (prepare.index("FolderProblem(WizardDirValue)") < prepare.index("LockedProblem(WizardDirValue)")
+            < prepare.index("SecureFolder(WizardDirValue)"))                  # before anything is changed
+    locked = code.split("function LockedProblem", 1)[1].split("\nend;", 1)[0]
+    assert "'FogScout.exe'" in locked and "'_internal'" in locked
+    assert "update" not in locked                                              # the setup itself runs from there
+    assert "FogOpenExisting = 3;" in code and "FogSharingViolation = 32;" in code      # never creates a file
+    for lang in ("de", "en", "it", "ru", "zh", "ja", "ko"):
+        assert re.search(r"^%s\.FogScoutFileInUse=[^\n]*%%1" % lang, iss, re.M), lang
+    with open(os.path.join(ROOT, ".github", "workflows", "build.yml"), encoding="utf-8") as fh:
+        assert "file in use, nothing changed: $($dll.FullName)" in fh.read()
+
+
 def test_without_the_task_the_setup_starts_the_program_as_the_signed_in_user():
     """CR-015 (code review, H-4): installed with another administrator's account there is no task "Fog Scout" –
     schtasks /run failed silently after the setup and after an update. Each start through the task is checked
@@ -309,13 +322,13 @@ def test_without_the_task_the_setup_starts_the_program_as_the_signed_in_user():
     lines = [ln for ln in run.splitlines() if ln.startswith("Filename:") and "--install-tasks" not in ln]
     task = [ln for ln in lines if "schtasks.exe" in ln]
     exe = [ln for ln in lines if ln.startswith('Filename: "{app}\\FogScout.exe"')]
-    assert [ln.rsplit("Check: ", 1)[1] for ln in task] == ["TaskExists", "IsUpdateInTray", "IsUpdateWithTask"]
-    assert [ln.rsplit("Check: ", 1)[1] for ln in exe] == ["NoTask", "IsUpdateNoTask"]
+    assert [ln.rsplit("Check: ", 1)[1] for ln in task] == ["TaskExists", "IsUpdateWithTask"]
+    assert [ln.rsplit("Check: ", 1)[1] for ln in exe] == ["NoTask", "IsUpdateInTray", "IsUpdateNoTask"]      # 1.57.196: --tray itself
     assert all("runasoriginaluser" in ln for ln in exe)
     assert "function TaskExists: Boolean;" in iss and "Result := TaskThere(OwnTask(''));" in iss
     assert "'/query /tn \"' + Name + '\"'" in iss
     deinit = iss.split("procedure DeinitializeSetup();", 1)[1]
-    assert "if IsUpdateInTray then" in deinit and "'/run /tn \"' + OwnTask('auto') + '\"'" in deinit     # 1.57.181
+    assert "if IsUpdateInTray and TaskThere(OwnTask('auto')) then" in deinit and "'--tray'" in deinit     # 1.57.181/196
     assert "if TaskExists then" in deinit and "ExecAsOriginalUser(" in deinit
 
 
@@ -325,7 +338,7 @@ def test_ci_builds_installs_checks_and_uninstalls_the_setup():
     assert re.search(r"INNO_SHA256: [0-9a-f]{64}", wf) and "Get-FileHash -Algorithm SHA256" in wf
     assert "github.com/jrsoftware/issrc/releases/download/" in wf
     assert "installer\\fogscout.iss" in wf and "/DAppVersion=" in wf
-    for check in ('Get-ScheduledTask -TaskName "Fog Scout"', '"--tray"', '"Highest"', "Fog Scout.lnk",
+    for check in ('Get-ScheduledTask -TaskName "Fog Scout"', '"--tray"', '"Limited"', "Fog Scout.lnk",
                   "selftest-installed.json", "unins000.exe", "nach der Deinstallation"):
         assert check in wf, check
     assert "FogScout-Setup-${{ github.sha }}" in wf
@@ -407,7 +420,7 @@ def test_another_administrator_gets_no_tasks_but_everybody_a_start_menu_entry(in
     monkeypatch.setattr(autostart, "process_user", lambda: "PC\\Admin")
     scripts = []
     monkeypatch.setattr(autostart, "powershell", lambda s, timeout=60.0: scripts.append(s) or (True, "x.lnk"))
-    monkeypatch.setattr(autostart, "install", lambda root: pytest.fail("tasks in the admin account"))
+    monkeypatch.setattr(autostart, "install", lambda root, admin=False: pytest.fail("tasks in the admin account"))
     monkeypatch.setattr(takeover, "record", lambda *a: pytest.fail("takeover note in the admin profile"))
     monkeypatch.setattr(entry, "_data", lambda: pytest.fail("data folder of the admin"))
     assert entry.install_tasks() == 0
@@ -433,7 +446,7 @@ def test_the_uninstaller_never_touches_the_data_folder():
 
 
 def test_an_own_program_folder_goes_with_the_uninstall_only_when_empty():
-    """1.57.195: a folder outside Program Files (made by [Code] SecureFolder) stayed behind empty after the uninstall –
+    """1.57.202: a folder outside Program Files (made by [Code] SecureFolder) stayed behind empty after the uninstall –
     it is logged by [Dirs] with uninsalwaysuninstall (removed only when empty), no other folder, no permissions."""
     iss = _iss()
     section = iss.split("\n[Dirs]", 1)[1].split("\n[", 1)[0]
@@ -544,8 +557,7 @@ def test_a_release_started_by_hand_is_not_pushed_out_by_a_merge():
 
 
 def test_without_the_task_the_shortcuts_start_the_exe(installed_exe, monkeypatch):
-    """A failing task left the installed program without any shortcut (they run the task), and the setup said
-    nothing. Now shortcuts straight to the .exe, --install-tasks ends with 1, the setup reports it."""
+    """A failing task never costs the shortcuts (they start the .exe); --install-tasks ends with 1, the setup says it."""
     app, exe = installed_exe
     scripts = []
 
@@ -557,7 +569,7 @@ def test_without_the_task_the_shortcuts_start_the_exe(installed_exe, monkeypatch
     monkeypatch.setattr(autostart, "powershell", fake)
     links = []
     monkeypatch.setattr(autostart, "set_link_app_id", lambda path: links.append(path))
-    ok, msg = autostart.install(os.path.join(str(app), "_internal"))
+    ok, msg = autostart.install(os.path.join(str(app), "_internal"), admin=True)
     assert not ok and "Access is denied." in msg
     direct = [s for s in scripts if "CreateShortcut" in s]
     assert [re.search(r"GetFolderPath\('(\w+)'\)", s).group(1) for s in direct] == ["Programs", "Desktop"]
@@ -586,7 +598,6 @@ def test_each_account_has_its_own_tasks():
     assert autostart.task_name() == "Fog Scout - Saru"
     assert autostart.task_name(auto=True) == "Fog Scout (Autostart) - Saru"
     assert autostart.task_name(user="") == autostart.TASK                 # unknown account: the name of before
-    assert "/run /tn \"Fog Scout - Saru\"" in autostart.shortcut_script(ROOT, "")
     script = autostart.uninstall_script()
     assert "Unregister-ScheduledTask" in script
     iss = _iss()
@@ -595,7 +606,9 @@ def test_each_account_has_its_own_tasks():
     legacy = iss.split("function LegacyTask(Param: String): String;", 1)[1].split("\nend;", 1)[0]
     assert "'%s'" % autostart.TASK_AUTO in legacy and "'%s'" % autostart.TASK in legacy
     run = iss.split("[Run]", 1)[1].split("\n[", 1)[0]
-    assert '"/run /tn ""{code:OwnTask|auto}"""' in run and '"/run /tn ""{code:OwnTask}"""' in run
+    assert '"/run /tn ""{code:OwnTask}"""' in run and "OwnTask|auto" not in run
+    tray = next(ln for ln in run.splitlines() if ln.startswith("Filename") and "IsUpdateInTray" in ln)
+    assert '"{app}\\FogScout.exe"; Parameters: "--tray"' in tray and "runasoriginaluser" in tray      # 1.57.196
     assert '/tn ""Fog Scout' not in run
 
 
@@ -614,24 +627,27 @@ def test_the_shared_tasks_of_before_are_taken_over_once_by_their_account():
     assert seen == [script]
 
 
-def test_an_old_shared_autostart_of_this_account_is_made_again(monkeypatch):
+def test_the_old_shared_tasks_go_after_the_new_setup(monkeypatch):
     monkeypatch.setattr(autostart, "IS_WIN", True)
     monkeypatch.setattr(autostart, "task_exists", lambda name: False)
     calls = []
     monkeypatch.setattr(autostart, "take_over_legacy", lambda user=None, run=None: calls.append("legacy") or True)
-    monkeypatch.setattr(autostart, "install", lambda root: calls.append("install") or (True, "ok"))
-    monkeypatch.setattr(autostart, "set_autostart", lambda root, on: calls.append(("autostart", on)) or (True, ""))
-    assert autostart.ensure(ROOT, autostart.SETUP_VERSION - 1, ROOT) == (True, "ok")
-    assert calls == ["install", "legacy", ("autostart", True)]                # the old one goes after the new one is there
+    monkeypatch.setattr(autostart, "install", lambda root, admin=False: calls.append("install") or (True, "ok"))
+    monkeypatch.setattr(autostart, "elevated_task", lambda name: False)
+    assert autostart.ensure(ROOT, autostart.SETUP_VERSION - 1, ROOT, True) == (True, "ok")
+    assert calls == ["install", "legacy"]                    # the old one goes after the new one is there
+    calls.clear()
+    assert autostart.ensure(ROOT, autostart.SETUP_VERSION - 1, ROOT) == (True, "ok") and calls == ["install"]
 
 
 def test_the_old_shared_task_stays_when_the_new_one_cannot_be_made(monkeypatch):
     from fogscout import __main__ as main
     monkeypatch.setattr(autostart, "IS_WIN", True)
     monkeypatch.setattr(autostart, "task_exists", lambda name: False)
-    monkeypatch.setattr(autostart, "install", lambda root: (False, "no"))
+    monkeypatch.setattr(autostart, "elevated_task", lambda name: False)
+    monkeypatch.setattr(autostart, "install", lambda root, admin=False: (False, "no"))
     monkeypatch.setattr(autostart, "take_over_legacy", lambda user=None, run=None: pytest.fail("the only task is gone"))
-    assert autostart.ensure(ROOT, autostart.SETUP_VERSION - 1, ROOT) == (False, "no")
+    assert autostart.ensure(ROOT, autostart.SETUP_VERSION - 1, ROOT, True) == (False, "no")
     monkeypatch.setattr(autostart, "for_session_user", lambda *a: True)
     monkeypatch.setattr(main, "_data", lambda: "data")
     monkeypatch.setattr(main, "_linked_data", lambda data: True)

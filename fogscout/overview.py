@@ -10,12 +10,10 @@ import time
 from collections import namedtuple
 from dataclasses import dataclass, field
 
-from . import dashboard, history, obsrec, official, records, sysinfo, sysview, theme
+from . import dashboard, history, obsrec, official, records, regions, sysinfo, sysview, theme
 from .catalog import shown
-from .connwatch import UNKNOWN, region_name
 from .i18n import N_, _
 from .lobby import killer_label
-from .overlay_render import ping_colour
 from .status import DOT_STYLE, user_state
 from .textnorm import fmt_duration, roman
 
@@ -55,7 +53,7 @@ class Switch:
 SWITCH_GROUPS = (
     (N_("Erkennung und Aufnahme"), ("detect", "rec", "notify")),
     (N_("Im Spiel sichtbar"), ("sysinfo", "today", "media", "inputs", "timers", "duel")),
-    (N_("Verbindungen"), ("conn", "spotify", "youtube")),
+    (N_("Verbindungen"), ("spotify", "youtube")),
 )
 
 
@@ -82,7 +80,7 @@ class Overview:
     headline: str = ""                        # 1.57.76: the big line – the map, or what the game does now
     ops: list = field(default_factory=list)   # 1.57.76: the three columns of "Betrieb" (Op)
     thumb_rev: int = 0
-    facts: list = field(default_factory=list)          # round time, server, ping, role
+    facts: list = field(default_factory=list)          # round time, role
     actions: dict = field(default_factory=dict)        # name -> (enabled, label) / None = not shown
     primary: str | None = None                # 1.24: the action drawn as the main one (primary_action) – or none
     switches: list = field(default_factory=list)       # 1.14: Switch per feature the overview can flip
@@ -121,7 +119,7 @@ DISCOVER = (
      N_("Mit OBS nimmt Fog Scout jede Runde auf, benennt die Datei nach Map und Killer, setzt mit F8 Marken und "
         "räumt alte Aufnahmen nach Grösse auf."), lambda st: bool(st.get("rec_on"))),
     ("charts", N_("Diagramme im Spiel"),
-     N_("Bis zu sechs kleine Diagramme im Balken: Ping, Punkte, Kills heute, die letzten zehn Runden, FPS …"),
+     N_("Bis zu sechs kleine Diagramme im Balken: Punkte, Kills heute, die letzten zehn Runden, FPS …"),
      _ov("show_charts")),
     ("duel", N_("1v1-Anzeigetafel"),
      N_("Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt."),
@@ -169,8 +167,8 @@ def headline(app, label: str) -> str:
     return _("Wartet auf das Map-Banner")
 
 
-def ops(app, now: float, is_win: bool, facts=None) -> list:
-    """1.57.76: detection, recording, PC and connection – each as one word, a few values and one button."""
+def ops(app, now: float, is_win: bool) -> list:
+    """1.57.76: detection, recording, PC and server regions – each as one word, a few values and one button."""
     g = app.game
     if not app.settings.get("auto_detect", True):
         det = (_("aus"), "off")
@@ -197,8 +195,6 @@ def ops(app, now: float, is_win: bool, facts=None) -> list:
                       "" if rec.action else "page:recordings"))
     s = app.sysmon.snapshot
     fresh = is_win and app.sysmon.active and now - s.t <= 3
-    facts = facts if facts is not None else map_facts(app, now)
-    server, ping = facts[1], facts[2]
     if fresh:
         worst = max(sysview.level("gpu", s.gpu_temp), sysview.level("cpu", s.cpu_temp), sysview.level("spot", s.gpu_hot),
                     2 if (s.throttle or s.cpu_throttle) else 0)
@@ -208,15 +204,27 @@ def ops(app, now: float, is_win: bool, facts=None) -> list:
     else:
         pc = (_("keine Werte ohne Spiel"), "")
         rows = (("FPS", "–"), ("GPU / CPU", "–"))
-    ping_text = f" · {ping.value}" if ping.value != "–" else ""
-    out.append(Op(_("PC und Verbindung"), pc[0], pc[1], rows + ((_("Server"), server.value + ping_text),),
+    out.append(Op(_("PC und Server"), pc[0], pc[1], rows + ((_("Regionen"), regions_words(app)[0]),),
                   "server_page", _("Server-Tab öffnen")))
     return out
 
 
+def regions_words(app) -> tuple:
+    """1.57.196: (words, level) – which server regions the hosts file allows, as last read (App.srv_state); "off"
+    while nothing is blocked or known."""
+    states = (getattr(app, "srv_state", None) or {}).get("regions") or {}
+    known = [states[c] for c, _n, _g in regions.REGIONS if c in states]
+    if not known:
+        return "–", "off"
+    free = sum(s == "frei" for s in known)
+    if free == len(known):
+        return _("alle erlaubt"), "off"
+    return _("{free} von {total} erlaubt", free=free, total=len(known)), "ok"
+
+
 def status_rows(app, now: float, is_win: bool) -> list:
     """1.57.80 (user picked draft D "Einklappbar"): the rows under the state at the navigation's foot –
-    [(title, words, level)] for OBS and the server; level "ok"/"warn"/"err"/"off". Only values held anyway."""
+    [(title, words, level)] for OBS and the server regions; level "ok"/"warn"/"err"/"off". Only values held anyway."""
     if not app.settings.get("rec_on", False):
         obs = (_("aus"), "off")
     elif getattr(app.recorder, "recording", False):
@@ -224,17 +232,7 @@ def status_rows(app, now: float, is_win: bool) -> list:
     else:
         level, words = switch_state(app, "rec", True, is_win)
         obs = (words or _("bereit"), level or "ok")
-    conn = app.conn
-    srv = conn.server if conn.running else None            # read once: the netwatch thread replaces it
-    if srv:
-        ms = conn.ping_ms if srv["region"] != UNKNOWN else None
-        words = region_name(srv["region"]) + (f" · {ms:.0f} ms" if ms is not None else "")
-        server = (words, ("ok", "warn", "err")[sysview.level("ping", ms)])
-    elif conn.running:
-        server = (_("Warte auf Match …"), "ok")
-    else:
-        server = (_("aus"), "off")
-    return [("OBS", obs[0], obs[1]), (_("Server"), server[0], server[1])]
+    return [("OBS", obs[0], obs[1]), (_("Server"), *regions_words(app))]
 
 
 def _num(v: float, digits: int = 1) -> str:
@@ -249,18 +247,6 @@ def map_facts(app, now: float) -> list:
         timer = Fact(_("Rundenzeit"), fmt_duration(r.elapsed(now)), _("läuft"))
     else:
         timer = Fact(_("Rundenzeit"), fmt_duration(r.elapsed(0)), _("letzte Runde"))
-    conn = app.conn
-    srv = conn.server if conn.running else None            # read once: the netwatch thread replaces it
-    if srv:
-        server = Fact(_("Server"), region_name(srv["region"]))
-    elif getattr(app, "_conn_busy", False):
-        server = Fact(_("Server"), "…", _("startet"))
-    elif conn.running:
-        server = Fact(_("Server"), "–", _("Warte auf Match …"))
-    else:
-        server = Fact(_("Server"), "–", _("aus"), action="server_page", action_label=_("Server-Tab öffnen"))
-    ms = conn.ping_ms if srv and srv["region"] != UNKNOWN else None
-    ping = Fact(_("Ping"), f"{ms:.0f} ms", colour=ping_colour(ms)) if ms is not None else Fact(_("Ping"))
     hist, q = app._hist or {}, app._queue
     role = hist.get("role") or q.get("role")
     killer = hist.get("killer") or q.get("killer")
@@ -270,7 +256,7 @@ def map_facts(app, now: float) -> list:
         who = Fact(_("Rolle"), app._role_name(role))
     else:
         who = Fact(_("Rolle"))
-    return [timer, server, ping, who]
+    return [timer, who]
 
 
 def actions(app) -> dict:
@@ -321,8 +307,7 @@ _LINK_STATES = {"linked": ("ok", N_("verbunden")), "login_needed": ("warn", N_("
 
 def switch_state(app, key: str, on: bool, is_win: bool = True) -> tuple[str, str]:
     """1.24 (phase 2, prompt_phase2.md): (level, words) under a box of „Funktionen“ – whether the feature works now
-    and, if not, what is missing. Only values the program has anyway (worker status, recorder, connection watch,
-    links); ("", "") = nothing to say. Off is just "aus" – the box says the rest."""
+    and, if not, what is missing. Only values the program has anyway (worker status, recorder, links); ("", "") = nothing to say. Off is just "aus" – the box says the rest."""
     if not on:
         return "off", _("aus")
     if key == "detect":
@@ -355,17 +340,6 @@ def switch_state(app, key: str, on: bool, is_win: bool = True) -> tuple[str, str
         if ready is False:
             return "warn", _("OBS nicht verbunden")
         return "off", _("wartet auf DBD")
-    if key == "conn":
-        c = getattr(app, "conn", None)
-        if c is None:
-            return "", ""
-        if getattr(c, "error", ""):
-            return "err", _("Fehler – Details im Log")
-        if getattr(app, "_conn_busy", False):
-            return "off", _("startet …")
-        if getattr(c, "server", None):
-            return "ok", _("verbunden")
-        return ("ok", _("aktiv")) if getattr(c, "running", False) else ("off", _("wartet auf DBD"))
     if key == "sysinfo":
         if not is_win:
             return "off", _("nur unter Windows")
@@ -433,8 +407,6 @@ def switches(app, is_win: bool = True) -> list:
     if st.get("rec_on", False) or st.get("rec_folder"):
         out.append(Switch("rec", _("Aufnahmen mit OBS"), bool(st.get("rec_on", False))))
     out.append(Switch("notify", _("Lobby-Meldung"), bool(st.get("lobby_notify", True))))
-    out.append(Switch("conn", _("Spielserver anzeigen"), bool(st.get("show_connection", False)),
-                      enabled=not getattr(app, "_conn_busy", False)))      # Windows is asking for admin rights
     out.append(Switch("sysinfo", _("Systemwerte im Spiel"), st.get("sysinfo", "off") != "off"))
     out.append(Switch("today", _("„Heute“ im Spiel"), bool(o.get("show_today", True))))
     out.append(Switch("media", _("Musik im Spiel"), bool(o.get("show_media", True))))
@@ -826,7 +798,7 @@ def overview_model(app, now: float, is_win: bool) -> Overview:
     o.thumb_rev = getattr(app, "_thumb_rev", 0)
     o.facts = map_facts(app, now)
     o.headline = headline(app, label)
-    o.ops = ops(app, now, is_win, o.facts)
+    o.ops = ops(app, now, is_win)
     o.actions = actions(app)
     o.primary = primary_action(app, o.actions)
     o.switches = switches(app, is_win)

@@ -178,7 +178,7 @@ def test_the_overviews_switches_stand_under_the_heading_of_their_group(qapp, kee
     from fogscout import overview, qt_pages
     assert [k for _n, keys in overview.SWITCH_GROUPS for k in keys] == [
         "detect", "rec", "notify", "sysinfo", "today", "media", "inputs", "timers", "duel",
-        "conn", "spotify", "youtube"]
+        "spotify", "youtube"]
     page = keep(qt_pages.OverviewPage(lambda a, arg=None: None))
     groups = ["Erkennung und Aufnahme"] * 2 + ["Im Spiel sichtbar"] * 6 + ["Verbindungen"]
     page._show_switches([overview.Switch(key=f"k{i}", label=f"Schalter {i}", on=True, state="an", group=g)

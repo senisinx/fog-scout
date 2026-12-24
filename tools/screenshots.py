@@ -69,6 +69,50 @@ def _top_tabs(widget) -> list:
     return [tw for tw in found if not any(o is not tw and o.isAncestorOf(tw) for o in found)]
 
 
+def _leaves(widget, *parts):
+    """Open every tab (nested ones too) below ``widget``, one after the other; yields the titles on the way."""
+    tabs = _top_tabs(widget)
+    if not tabs:
+        yield parts
+    for tw in tabs:
+        for i in range(tw.count()):
+            if tw.isTabVisible(i):
+                tw.setCurrentIndex(i)
+                yield from _leaves(tw.widget(i), *parts, tw.tabText(i).replace("&", ""))
+
+
+def too_wide(app, width: int, pages=None) -> list:
+    """1.57.200: every page and tab whose content is wider than the page in a window ``width`` px wide – the right
+    edge is cut off there: [(page, tabs …, px too wide)]."""
+    from PySide6.QtWidgets import QApplication, QScrollArea
+    from fogscout import qt_window
+    qapp, q, found = QApplication.instance(), app.qt, []
+
+    def settle():
+        for _ in range(6):
+            app._poll()
+            qapp.processEvents()
+    q.show()
+    q.build_all()
+    q.resize(width, 720)
+    settle()
+    for key, _label in qt_window.PAGES:
+        if pages and key not in pages:
+            continue
+        q.show_page(key)
+        settle()
+        page = q._page(key)
+        for parts in _leaves(page, key):
+            _open_folds(page)
+            app._qt_refresh(force=True)
+            settle()
+            for sa in page.findChildren(QScrollArea):
+                over = sa.horizontalScrollBar().maximum() if sa.isVisible() and sa.widget() is not None else 0
+                if over > 0:
+                    found.append((*parts, over))
+    return found
+
+
 def shoot(app, out: str, pages=None, settle=None) -> list:
     """Save the pictures of ``app``'s window into ``out``; the list of files written."""
     from PySide6.QtWidgets import QApplication, QScrollArea

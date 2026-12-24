@@ -1,6 +1,10 @@
 """Simplified Chinese texts (1.47): the German text of the code is the key, as in i18n_en.EN – a text missing here
 shows in English (i18n.table). Made from the English texts; tests/test_i18n.py checks keys and placeholders."""
 T = {
+    'Alle Regionen dieses Kontinents auswählen oder abwählen': '选择或取消选择该大洲的所有区域',
+    'wird erlaubt': '将允许',
+    'wird gesperrt': '将屏蔽',
+    'erlaubt': '已允许',
     'Fog Scout läuft bereits, reagiert aber nicht (oder ist gerade beim Beenden).\n\nKurz warten und nochmal starten. Hilft das nicht: im Task-Manager unter „Details“ „{exe}“ (Fog Scout) beenden.':
         'Fog Scout 已在运行，但没有响应（或正在关闭）。\n\n请稍等片刻后重新启动。如果仍然无效：在任务管理器的“详细信息”中结束“{exe}”（Fog Scout）。',
     'Fog Scout konnte nicht neu gestartet werden: Die alte Kopie läuft noch im Hintergrund.\n\nIm Task-Manager unter „Details“ „{exe}“ (Fog Scout) beenden und das Programm neu starten.':
@@ -237,8 +241,6 @@ T = {
         '大厅只短暂出现，角色和跨平台取自该处，没有等待时间。',
     'Wartezeit {time}':
         '等待了 {time}',
-    'Verbindung in dieser Runde: {n} × Aussetzer, längster {s} s.':
-        '本局连接：{n} 次断连，最长 {s} 秒。',
     '{n}× Aussetzer':
         '{n} 次断连',
     'Survivor-Liste im Match: gespielt als {role} (nicht wie in der Lobby gelesen).':
@@ -525,8 +527,6 @@ T = {
         '在地图上方显示地图名称',
     'Rundentimer unter der Karte anzeigen':
         '在地图下方显示对局计时器',
-    'Verbundenen Server unter der Karte':
-        '在地图下方显示所连接的服务器',
     'Transparenter Rand um die Karte':
         '地图周围的透明边缘',
     'Map beim Match-Start automatisch erkennen':
@@ -609,12 +609,10 @@ T = {
         '立即扫描屏幕',
     'Diagnose kopieren':
         '复制诊断信息',
-    'Verbundener Spielserver':
-        '已连接的游戏服务器',
     'Serverregionen':
         '服务器区域',
-    'DBD sucht Matches nur in den angehakten Regionen (über die Windows-hosts-Datei, das Spiel wird nicht verändert). Nach „Auswahl anwenden“ DBD neu starten.':
-        'DBD 只在勾选的区域中匹配对局（通过 Windows hosts 文件，不修改游戏）。“应用选择”后请重新启动 DBD。',
+    'Haken: Hier sucht DBD gerade. Schloss: gesperrt. Umrandet: deine Auswahl. Sie gilt, sobald du sie anwendest und DBD neu startest.':
+        '对勾：DBD 当前在此匹配。锁：已屏蔽。带边框：你的选择。应用并重启 DBD 后生效。',
     'Region':
         '区域',
     'Ping messen':
@@ -623,40 +621,22 @@ T = {
         '应用选择',
     'Alles freigeben':
         '全部允许',
-    'Mit VPN unzuverlässig. Region-Tools sind von BHVR weder erlaubt noch verboten – auf eigene Verantwortung.':
-        '使用 VPN 时不可靠。BHVR 既未允许也未禁止区域工具，风险自负。',
+    'Mit einem VPN kannst du trotzdem woanders landen. BHVR hat solche Programme weder erlaubt noch verboten – du entscheidest selbst.':
+        '使用 VPN 时仍可能连到其他地方。BHVR 既未允许也未禁止此类程序，由你自行决定。',
     'Warte auf Windows (Administratorrechte) …':
         '正在等待 Windows（管理员权限）…',
     'Aus':
         '关',
-    'Zeigt Region und Ping des Spielservers, auch im Overlay (braucht Administratorrechte).':
-        '显示游戏服务器的区域和延迟，也会显示在悬浮窗中（需要管理员权限）。',
     'DBD läuft mit {w}×{h}, kleiner als 1920×1080: die Erkennung ist unsicherer (vor allem Lobby-Knopf und Killername). Fenster größer ziehen oder „Fenster-Vollbild“ nutzen.':
         'DBD 以 {w}×{h} 运行，小于 1920×1080：识别不太可靠（尤其是大厅按钮和杀手名称）。请把窗口调大或使用“窗口化全屏”。',
     'DBD-Fenster ist schmaler als 16:9 ({w}×{h}): diese Form ist ungetestet, Map- und Rundenende-Erkennung können danebenliegen. Am sichersten: 16:9 oder breiter.':
         'DBD 窗口比 16:9 更窄（{w}×{h}）：此形状未经测试，地图和对局结束识别可能出错。最稳妥：16:9 或更宽。',
-    'Verbunden mit: {server}':
-        '已连接到：{server}',
-    'pausiert, bis DBD läuft':
-        '已暂停，直到 DBD 运行',
-    'Anzeige des Spielservers beendet.':
-        '游戏服务器显示已停止。',
-    'Spielserver-Anzeige: {error}':
-        '游戏服务器显示：{error}',
-    'Spielserver-Anzeige läuft (liest nur Paketköpfe, keine Inhalte).':
-        '游戏服务器显示运行中（只读取数据包头，不读取内容）。',
-    'Spielserver-Anzeige pausiert – DBD läuft nicht (startet automatisch mit DBD).':
-        '游戏服务器显示已暂停，DBD 未运行（DBD 启动后自动恢复）。',
-    'Spielserver-Anzeige beendet: {error}':
-        '游戏服务器显示已停止：{error}',
-    ' – nicht in deiner Regionsauswahl':
-        ' – 不在你选择的区域中',
-    'Verbunden mit Spielserver: {region}{note}.':
-        '已连接到游戏服务器：{region}{note}。',
     'hosts-Datei nicht lesbar: {error}':
         '无法读取 hosts 文件：{error}',
-    'Aktiv: nur {regions} erlaubt.':
-        '已生效：仅允许 {regions}。',
+    'DBD sucht zurzeit nur hier: {regions}.':
+        'DBD 目前只在此匹配：{regions}。',
+    'DBD sucht zurzeit überall ausser hier: {regions}.':
+        'DBD 目前在以下区域之外的所有区域匹配：{regions}。',
     '(keine)':
         '（无）',
     'Keine eigene Auswahl aktiv, aber andere Einträge sperren Regionen.':
@@ -673,12 +653,10 @@ T = {
         '正在测量到各服务器区域的延迟…',
     'Ping fehlgeschlagen: {error}':
         '测量延迟失败：{error}',
-    'Am schnellsten: {list}.':
-        '最快：{list}。',
     'Keine Region hat geantwortet (Internet/Firewall/VPN?).':
         '没有区域响应（网络/防火墙/VPN？）。',
-    'Bitte mindestens eine Region anhaken.':
-        '请至少勾选一个区域。',
+    'Bitte mindestens eine Region auswählen.':
+        '请至少选择一个区域。',
     'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt. Windows fragt gleich nach Administratorrechten.':
         '允许：{names}。\n\n其他所有 DBD 服务器区域将在 Windows hosts 文件中被屏蔽。Windows 会请求管理员权限。',
     '{n} vorhandene Einträge anderer Programme (z. B. Make Your Choice) für DBD-Server werden dabei entfernt.':
@@ -703,8 +681,8 @@ T = {
         '已允许所有区域',
     'Serverregionen: {text}. DBD neu starten, damit es wirkt.':
         '服务器区域：{text}。请重新启动 DBD 使其生效。',
-    '{text}. DBD jetzt neu starten.':
-        '{text}。请立即重新启动 DBD。',
+    'Übernommen. DBD jetzt neu starten.':
+        '已应用。请立即重新启动 DBD。',
     'Keine Änderung nötig.':
         '无需更改。',
     'unbekannter Fehler':
@@ -771,16 +749,6 @@ T = {
         '写入 hosts 文件超时。',
     'Abgebrochen (keine Administratorrechte erteilt).':
         '已取消（未授予管理员权限）。',
-    'Warte auf Match …':
-        '正在等待对局…',
-    'Global':
-        '全球',
-    'keine Daten vom Mitschnitt':
-        '捕获未提供数据',
-    'Nur unter Windows verfügbar.':
-        '仅在 Windows 上可用。',
-    'Mitschnitt beendet (Code {code}).':
-        '捕获已结束（代码 {code}）。',
     'Fehler: {error}':
         '错误：{error}',
     'Statistik':
@@ -873,8 +841,6 @@ T = {
         '无区域',
     'Anteil':
         '占比',
-    'Region nur bekannt, wenn im Tab Server „Verbundener Spielserver“ an war.':
-        '仅当“服务器”选项卡中开启了“已连接的游戏服务器”时才知道区域。',
     'Wann':
         '时间',
     'Dauer':
@@ -937,16 +903,16 @@ T = {
         '没有已保存的对局。',
     'Die Kopie in {folder}/ konnte nicht angelegt werden – die Runden bleiben gespeichert.':
         '无法在 {folder}/ 中创建副本，对局仍保留。',
-    'Nicht angewendet – 1 Änderung. „Auswahl anwenden“ übernimmt sie, danach DBD neu starten.':
-        '未应用 – 1 项更改。“应用选择”会采用它；之后请重新启动 DBD。',
-    'Nicht angewendet – {n} Änderungen. „Auswahl anwenden“ übernimmt sie, danach DBD neu starten.':
-        '未应用 – {n} 项更改。“应用选择”会采用它们；之后请重新启动 DBD。',
+    '1 Änderung wartet noch: anwenden und DBD neu starten.':
+        '有 1 项更改待应用：请应用并重启 DBD。',
+    '{n} Änderungen warten noch: anwenden und DBD neu starten.':
+        '有 {n} 项更改待应用：请应用并重启 DBD。',
     'Öffnet die markierten Runden bzw. Clips nacheinander im grossen Editor – als eine Montage (mehrere markieren: Strg- oder Umschalt-Klick).':
         '在大编辑器中依次打开标记的对局或片段，合成一个合集（标记多个：Ctrl 或 Shift 点击）。',
     'Ursache: {cause}':
         '原因：{cause}',
-    'Keine Region angehakt – für „Auswahl anwenden“ mindestens eine anhaken.':
-        '未勾选任何区域，“应用选择”至少需要勾选一个。',
+    'Keine Region ausgewählt – für „Auswahl anwenden“ mindestens eine auswählen.':
+        '未选择任何区域，“应用选择”至少需要选择一个。',
     'Anwenden':
         '应用',
     'Freigeben':
@@ -1007,8 +973,6 @@ T = {
         "自动安装",
     "Nicht suchen":
         "不检查",
-    "Installiert wird nie, solange DBD läuft. „Automatisch“ startet das nicht signierte Setup ohne Rückfrage mit Administratorrechten. Die Prüfsumme (SHA-256) stammt aus demselben Release: Sie erkennt beschädigte Downloads, kein übernommenes Projekt.":
-        "DBD 运行时绝不安装。“自动安装”会以管理员权限直接启动未签名的安装程序，不再询问。校验和（SHA-256）来自同一个发布版本：它能发现损坏的下载，但无法发现项目被他人接管。",
     "Update verfügbar":
         "有可用更新",
     "Fog Scout {version} ist da – zum Installieren das Fenster öffnen.":
@@ -1023,6 +987,7 @@ T = {
         "下载",
     "Installieren und neu starten":
         "安装并重新启动",
+    "Windows fragt nach Administratorrechten …": "Windows 正在请求管理员权限……",
     "Fog Scout schliesst sich gleich. Danach zeigt das Setup den Fortschritt und startet Fog Scout neu.":
         "Fog Scout 即将关闭。随后安装程序会显示进度并重新启动 Fog Scout。",
     "Installiert wird, sobald DBD, Aufnahmen und Editoren geschlossen sind.":
@@ -1095,8 +1060,6 @@ T = {
         '自己的地图分配已删除。',
     'Spielsprachen: {langs}':
         '游戏语言：{langs}',
-    'Änderbar, wenn das Programm über die Desktop-Verknüpfung gestartet wurde (verknuepfung_erstellen.bat einmal ausführen).':
-        '通过桌面快捷方式启动程序时可以更改（运行一次 verknuepfung_erstellen.bat）。',
     'Wird eingerichtet …':
         '正在设置…',
     'Startet ab jetzt mit Windows im Infobereich.':
@@ -1111,14 +1074,6 @@ T = {
         '失败：{error}',
     'Nur unter Windows.':
         '仅限 Windows。',
-    'Tipp: Fog Scout über die Verknüpfung im Startmenü starten – dann läuft es ohne Windows-Abfrage mit den nötigen Rechten.':
-        '提示：用开始菜单中的快捷方式启动 Fog Scout，这样它会以所需的权限运行，且不会弹出 Windows 提示。',
-    'Änderbar, wenn das Programm über die Verknüpfung im Startmenü gestartet wurde.':
-        '通过开始菜单中的快捷方式启动程序时可以更改。',
-    'Tipp: Einmal als Administrator starten (Rechtsklick auf start.bat → „Als Administrator ausführen“) – dann richtet das Programm die Desktop-Verknüpfung ein, die künftig ohne Windows-Abfrage startet.':
-        '提示：以管理员身份启动一次（右键单击 start.bat → “以管理员身份运行”），程序会设置桌面快捷方式，此后用它启动不会弹出 Windows 提示。',
-    'Desktop-Verknüpfung eingerichtet/aktualisiert: startet ab jetzt ohne Windows-Abfrage.':
-        '桌面快捷方式已设置/更新：从现在起启动时不会弹出 Windows 提示。',
     'Einrichtung der Verknüpfung fehlgeschlagen: {error}':
         '设置快捷方式失败：{error}',
     'Verknüpfung erstellt: {path}':
@@ -1127,8 +1082,6 @@ T = {
         '无法创建计划任务：{error}',
     'Verknüpfung konnte nicht angelegt werden: {error}':
         '无法创建快捷方式：{error}',
-    '(Autostart nicht erneuert: {error})':
-        '（自动启动未更新：{error}）',
     'Symbol im Infobereich nicht verfügbar ({error}) – Minimieren wie gewohnt.':
         '通知区域图标不可用（{error}），最小化照常工作。',
     'Öffnen nur unter Windows: {path}':
@@ -1513,8 +1466,6 @@ T = {
         '用 OBS 录像',
     'Lobby-Meldung':
         '大厅通知',
-    'Spielserver anzeigen':
-        '显示游戏服务器',
     'Systemwerte im Spiel':
         '游戏内系统数值',
     '„Heute“ im Spiel':
@@ -1535,8 +1486,6 @@ T = {
         'OBS 录制每一局：在地图横幅时开始，对局结束时停止。关闭：不开始新录像，也没有 F8 片段；正在进行的录像照常随对局结束。其他所有设置在“设置 → 录像”中。',
     'Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD nicht vorne ist“ bleiben unter Einstellungen → Erkennung → Benachrichtigungen.':
         'DBD 一找到大厅就播放声音并显示通知窗口。倒计时提醒和“仅当 DBD 不在前台时”仍在“设置 → 识别 → 通知”中。',
-    'Zeigt Region und Ping des verbundenen Spielservers – auf der Seite Server, im Overlay und in der Statistik. Einschalten fragt Windows einmal nach Administratorrechten; gelesen werden nur Paketköpfe, nie Inhalte.':
-        '显示所连接游戏服务器的区域和延迟，显示在“服务器”页面、悬浮窗和统计中。开启时会向 Windows 请求一次管理员权限；只读取数据包头，从不读取内容。',
     'Die Karte mit CPU-/GPU-Temperatur, Last und Speicher im schwarzen Balken. Einschalten bringt sie an die Position, an der sie zuletzt stand; Position und Zeilen unter Overlay → Systemwerte.':
         '黑边中显示 CPU/GPU 温度、负载和内存的卡片。开启后它会回到上次所在的位置；位置和行在“悬浮窗 → 系统数值”中设置。',
     'Die Karte „Heute“ im Spiel: Runden, Spielzeit, Ø Kills/Entkommen, Uhrzeit. Position unter Overlay → Heute.':
@@ -1603,8 +1552,6 @@ T = {
         '在地图上方额外显示一行名称，大多数地图图片本身已显示名称。',
     'Zeit seit dem Einblenden der Karte, gross unter der Karte.':
         '地图出现以来的时间，以大字显示在地图下方。',
-    'Region und Ping des Spielservers unter der Karte. Braucht „Verbundener Spielserver“ im Tab Server.':
-        '在地图下方显示游戏服务器的区域和延迟。需要在“服务器”选项卡中开启“已连接的游戏服务器”。',
     'Aus: Karte liegt auf einem dunklen Rechteck – besser lesbar über hellen Spielszenen.':
         '关闭：地图放在深色矩形上，在明亮的游戏场景上更易阅读。',
     'Liest das Map-Banner am Match-Anfang und blendet die passende Karte ein. Aus: Map nur von Hand wählen.':
@@ -1623,8 +1570,8 @@ T = {
         '将技术信息（窗口、悬浮窗、最近的对局结束检查）复制到剪贴板，出现问题时可提供给他人。',
     'Misst den Ping zu allen AWS-Regionen (UDP-Beacon von Amazon GameLift).':
         '测量到所有 AWS 区域的延迟（Amazon GameLift 的 UDP 信标）。',
-    'Nur die angehakten Regionen erlauben – trägt die übrigen in die Windows-hosts-Datei ein (fragt nach Administratorrechten).':
-        '仅允许勾选的区域，将其他区域添加到 Windows hosts 文件（会请求管理员权限）。',
+    'Nur die ausgewählten Regionen erlauben – trägt die übrigen in die Windows-hosts-Datei ein (fragt nach Administratorrechten).':
+        '仅允许所选区域，将其他区域添加到 Windows hosts 文件（会请求管理员权限）。',
     'Entfernt die Einträge des Programms aus der hosts-Datei – alle Regionen wieder erlaubt.':
         '从 hosts 文件中移除本程序的条目，重新允许所有区域。',
     'Log-Anzeige leeren (die Log-Datei bleibt).':
@@ -1637,8 +1584,6 @@ T = {
         '将所有快捷键重置为默认值。',
     'Minimieren versteckt das Fenster im Infobereich; Doppelklick auf das Symbol holt es zurück.':
         '最小化时将窗口隐藏到通知区域；双击图标可恢复。',
-    'Startet das Programm bei der Anmeldung im Infobereich. Nur als Administrator änderbar.':
-        '登录时在通知区域启动程序。只能以管理员身份更改。',
     'Holt beim Start über die Verknüpfung den neuen Stand von GitHub. Eigene Änderungen werden nie überschrieben.':
         '通过快捷方式启动时从 GitHub 获取最新版本。你自己的修改永远不会被覆盖。',
     'Alle eigenen Map-Zuordnungen löschen (die Namen werden dann wieder als unbekannt gemeldet).':
@@ -1909,14 +1854,10 @@ T = {
         '当前地图',
     'Rundenzeit':
         '对局时间',
-    'Ping':
-        '延迟',
     'läuft':
         '进行中',
     'letzte Runde':
         '上一局',
-    'startet':
-        '正在开始',
     '4K: {n} von {total}':
         '4 杀：{total} 局中 {n} 局',
     '{n} Survivor-Runden':
@@ -2964,8 +2905,6 @@ T = {
         '比赛数据',
     'Kills, Entkommen und Bloodpoints deiner Runden kommen von stats.deadbydaylight.com – geladen von deinem Browser, nicht vom Programm. Lässt sich auch später einrichten (Einstellungen → Match-Daten → Offizielle Match-Daten).':
         '你对局中的击杀、逃脱和血点来自 stats.deadbydaylight.com，由你的浏览器加载，而不是由程序加载。也可以之后再设置（设置 → 比赛数据 → 官方比赛数据）。',
-    'Zur Seite Server: dort „Spielserver anzeigen“ anhaken – Region und Ping stehen dann hier und im Overlay.':
-        '前往“服务器”页面：在那里勾选“显示游戏服务器”，之后区域和延迟会显示在这里和悬浮窗中。',
     'Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den Browser, danach zählen Kills, Entkommen und Bloodpoints in der Statistik.':
         '前往“设置 → 比赛数据 → 官方比赛数据”：将用户脚本装入浏览器一次，之后击杀、逃脱和血点就会计入统计。',
     'CPU DROSSELT (TEMP.)':
@@ -4098,8 +4037,6 @@ T = {
         '干净平均击杀',
     'OBS mit DBD starten, falls es noch nicht läuft':
         'DBD 启动时如果 OBS 尚未运行则启动 OBS',
-    'Startet DBD und ist OBS nicht erreichbar, startet das Programm OBS einmal minimiert im Infobereich – nur, wenn kein OBS-Fenster offen ist. OBS bleibt offen, wenn DBD beendet wird. OBS läuft dann mit denselben Rechten wie das Programm (Administrator).':
-        'DBD 启动且无法连接 OBS 时，程序会启动一次 OBS，并最小化到通知区域，前提是没有打开任何 OBS 窗口。DBD 关闭时 OBS 保持打开。OBS 将以与程序相同的权限（管理员）运行。',
     'OBS wurde gestartet, ist aber nicht erreichbar – in OBS unter Werkzeuge → WebSocket-Servereinstellungen den Server aktivieren und Port/Passwort prüfen. ({error})':
         'OBS 已启动但无法连接，请在 OBS 的“工具 → WebSocket 服务器设置”中启用服务器并检查端口/密码。（{error}）',
     'OBS nicht gefunden – bitte OBS selbst starten (gesucht unter Programme\\obs-studio).':
@@ -5284,8 +5221,6 @@ T = {
         '你的对局、击杀和等待时间，仅保存在这台电脑上',
     'Runden, Clips und Screenshots – abspielen, schneiden, aufräumen':
         '对局、片段和截图：播放、剪辑、整理',
-    'Server-Regionen wählen und die Verbindung im Blick behalten':
-        '选择服务器区域并关注连接状况',
     'Alles, was Fog Scout tut – suchen mit Strg+F':
         'Fog Scout 的所有功能，按 Ctrl+F 搜索',
     'Was das Programm gemacht hat – zum Nachlesen und für die Fehlersuche':
@@ -5304,8 +5239,6 @@ T = {
         '已连接',
     'verbindet …':
         '正在连接…',
-    'startet …':
-        '正在启动…',
     'Fehler – Details im Log':
         '错误，详见日志',
     'nur unter Windows':
@@ -5538,14 +5471,10 @@ T = {
         'OBS 录得有多清晰，之后会在“录像”页面的“录像”卡片中显示，那里也有“提升画质…”。',
     'Alles hier ist freiwillig und lässt sich später unter Einstellungen → Verbindungen einrichten. Jede Verbindung braucht eine eigene App-ID bzw. einen eigenen Key von dir – „Erklärung“ sagt, wo es sie gibt.':
         '这里的所有内容都是可选的，之后也可以在“设置 → 连接”中设置。每个连接都需要你自己的应用 ID 或密钥，“说明”会告诉你从哪里获取。',
-    'Fog Scout kann anzeigen, mit welchem Spielserver DBD verbunden ist (Region und Ping, auch im Overlay) – dafür fragt Windows einmal nach Administratorrechten.':
-        'Fog Scout 可以显示 DBD 连接的是哪个游戏服务器（区域和延迟，也会显示在悬浮窗中），为此 Windows 会请求一次管理员权限。',
-    'Auf der Seite Server lässt sich ausserdem festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig.':
-        '在“服务器”页面中，你还可以选择 DBD 在哪些区域中匹配对局。这是可选的。',
     'Serverregionen auswählen …':
         '选择服务器区域…',
-    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen anhaken, in denen DBD Matches suchen soll.':
-        '结束设置并打开“服务器”页面，在那里勾选 DBD 应在其中匹配对局的区域。',
+    'Beendet die Einrichtung und öffnet die Seite Server – dort die Regionen auswählen, in denen DBD Matches suchen soll.':
+        '结束设置并打开“服务器”页面，在那里选择 DBD 应在其中匹配对局的区域。',
     'Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.':
         '在资源管理器中打开存放设置、对局、日志和备份的文件夹。',
     'Aus – in Einstellungen → Verbindungen → Claude „Bilder im Bild-Editor an Claude schicken“ einschalten und einen API-Key eintragen.':
@@ -6032,8 +5961,6 @@ T = {
         '杀手对局',
     'Survivor-Runden':
         '逃生者对局',
-    'Ping = Median zur Server-Region während der Runde, Aussetzer = Lücken im Empfang vom Spielserver – beides nur, wenn „Verbundener Spielserver“ lief. Ergebnis laut Stats-Seite.':
-        'Ping = 本局中到服务器区域的中位数，中断 = 从游戏服务器接收的间隙——两者仅在“已连接的游戏服务器”开启时记录。结果来自统计页面。',
     'BP ohne':
         '不带时 BP',
     'Perk-Paar':
@@ -6052,8 +5979,6 @@ T = {
         '对手杀手',
     'Wie viel des Matches du als Survivor erlebt hast: deine Zeit im Match geteilt durch die Gesamtdauer laut Stats-Seite (ab Userscript Version 3). Nur Survivor-Matches, die beide Werte kennen.':
         '你作为逃生者经历了比赛的多少：你在比赛中的时间除以统计页面上的比赛总时长（用户脚本版本 3 起）。仅统计两个值都已知的逃生者比赛。',
-    'Noch keine Runden mit Ping oder Aussetzern und einem Ergebnis von der Stats-Seite in dieser Auswahl – dafür auf der Seite Server „Verbundener Spielserver“ einschalten.':
-        '此筛选中还没有带 Ping 或中断记录且有统计页面结果的对局——请在“服务器”页面开启“已连接的游戏服务器”。',
     'Ping unter {n} ms':
         '延迟低于 {n} 毫秒',
     'Ping {lo}–{hi} ms':
@@ -6281,8 +6206,6 @@ T = {
         '此地图',
     'Deine Runden auf der Map dieser Runde in derselben Rolle: als Killer wie oft 0 bis 4 Kills, als Survivor tot oder entkommen.':
         '你在本局地图上同一角色的对局：作为杀手时 0 到 4 杀各几次，作为幸存者时死亡或逃脱。',
-    'Der Ping zur Region des Spielservers während der Runde – braucht die Anzeige des Spielservers.':
-        '本局中到游戏服务器所在区域的延迟——需要开启游戏服务器显示。',
     'Der zuletzt in der Lobby gelesene Bloodpoint-Stand als Balken bis zur Obergrenze von 5 Millionen.':
         '上次在大厅读取的血点余额，以进度条显示，上限 500 万。',
     'Diagramme':
@@ -6317,8 +6240,6 @@ T = {
         '狡诈',
     'Höchstens {n} Diagramme auf einmal – mehr passt nicht in den Balken.':
         '最多同时 {n} 个图表——更多放不进黑边。',
-    'Höchstens {n} auf einmal. Die Werte kommen aus dem, was Fog Scout ohnehin misst (Ping, Systemwerte, deine Runden und Match-Daten, Punkte, Bloodpoints) – nichts Neues aus dem Spiel, nichts wird gesendet. Zu sehen, solange die Karte zu sehen ist; FPS nur mit HWiNFO.':
-        '最多同时 {n} 个。数值来自 Fog Scout 本来就会测量的内容（延迟、系统数值、你的对局与比赛数据、分数、血点）——不从游戏读取新内容，也不发送任何东西。地图显示时可见；FPS 仅在有 HWiNFO 时。',
     'Jäger':
         '猎手',
     'KILLS HEUTE':
@@ -6329,14 +6250,10 @@ T = {
         '胆量',
     'Opferung':
         '献祭',
-    'PING':
-        '延迟',
     'PUNKTE':
         '分数',
     'Ping, Punkte, Kills …':
         '延迟、分数、击杀……',
-    'Ping-Verlauf der Runde':
-        '本局延迟变化',
     'Punkte dieser Runde je Kategorie':
         '本局各类别分数',
     'RUNDENZEIT':
@@ -6402,8 +6319,6 @@ T = {
         '窗口',
     'Map erkannt':
         '已识别地图',
-    'PC und Verbindung':
-        '电脑与连接',
     'Platz':
         '空间',
     'Runde beendet':
@@ -6565,14 +6480,6 @@ T = {
     '„{text}“ ist keine Zeit – z. B. 1:23.5, 83 oder +5.':
         '“{text}”不是时间 – 例如 1:23.5、83 或 +5。',
     # 1.57.111
-    "Steuerdatei nicht mehr aufgefrischt":
-        "控制文件不再更新",
-    "Steuerdatei nicht lesbar":
-        "无法读取控制文件",
-    "Mitschnitt beendet ({reason}).":
-        "捕获已结束（{reason}）。",
-    "Spielserver-Anzeige startet in {s} s neu (Versuch {n} von {total}).":
-        "游戏服务器显示将在 {s} 秒后重新启动（第 {n} 次，共 {total} 次）。",
     "Timer":
         "计时器",
     "TIMER":
@@ -6871,8 +6778,6 @@ T = {
         "借助 OBS，Fog Scout 会录制每一局，按地图和杀手命名文件，用 F8 设置标记，并按大小清理旧录像。",
     "Diagramme im Spiel":
         "游戏内图表",
-    "Bis zu sechs kleine Diagramme im Balken: Ping, Punkte, Kills heute, die letzten zehn Runden, FPS …":
-        "黑边中最多六个小图表：延迟、分数、今日击杀、最近十局、FPS ……",
     "Eine Chase-Uhr wie beim Fussball: deine Zeit gegen die des Gegners, per Taste gestartet und gewechselt.":
         "像足球比赛一样的追逐计时：你的时间对比对手的时间，用按键开始和切换。",
     "Zeigt, welche Tasten, Maustasten oder Gamepad-Knöpfe gerade gedrückt sind – auch für Aufnahmen und Clips.":
@@ -7159,4 +7064,36 @@ T = {
         'YouTube：已从队列中移除 – {file}',
     'Der Datenordner {folder} ist eine Verknüpfung auf einen anderen Ordner. Fog Scout läuft mit Administratorrechten und schreibt deshalb nicht hinein.\n\nBitte die Verknüpfung entfernen und die Dateien in einen normalen Ordner an dieser Stelle legen.':
         '数据文件夹 {folder} 是指向另一个文件夹的链接。Fog Scout 以管理员权限运行，因此不会写入其中。\n\n请删除该链接，并将文件放入该位置的普通文件夹中。',
+    'Auf der Seite Server lässt sich festlegen, in welchen Regionen DBD Matches sucht. Das ist freiwillig; nur dafür fragt Windows nach Administratorrechten.':
+        '在“服务器”页面可以选择 DBD 在哪些区域寻找比赛。这是可选的；只有此操作 Windows 才会请求管理员权限。',
+    'Die alte Autostart-Aufgabe entfernt nur das Setup oder ein Administrator.':
+        '旧的自启动任务只能由安装程序或管理员删除。',
+    'Festlegen, in welchen Regionen DBD Matches sucht':
+        '选择 DBD 在哪些区域寻找比赛',
+    'Zur Seite Server: festlegen, in welchen Regionen DBD Matches sucht.':
+        '前往“服务器”页面：选择 DBD 在哪些区域寻找比赛。',
+    'PC und Server':
+        '电脑与服务器',
+    'Region und Ping stammen aus älteren Runden – seit Version 1.57.196 misst Fog Scout den Spielserver nicht mehr.':
+        '区域和延迟来自较早的对局——自 1.57.196 版本起，Fog Scout 不再测量游戏服务器。',
+    'Verknüpfungen eingerichtet – Fog Scout startet ohne Administratorrechte.':
+        '快捷方式已创建——Fog Scout 启动时不需要管理员权限。',
+    'alle erlaubt':
+        '全部允许',
+    '{free} von {total} erlaubt':
+        '允许 {free}/{total}',
+    'Keine Runden mit Ping oder Aussetzern und einem Ergebnis von der Stats-Seite in dieser Auswahl.':
+        '此筛选中没有带 Ping 或中断记录且有统计页面结果的对局。',
+    'Installiert wird nie, solange DBD läuft. „Automatisch“ startet das nicht signierte Setup von selbst – nur Windows fragt noch nach Administratorrechten. Die Prüfsumme (SHA-256) stammt aus demselben Release: Sie erkennt beschädigte Downloads, kein übernommenes Projekt.':
+        'DBD 运行时绝不安装。“自动安装”会自行启动未签名的安装程序，只有 Windows 仍会请求管理员权限。校验和（SHA-256）来自同一个发布版本：它能发现损坏的下载，但无法发现项目被他人接管。',
+    'Startet das Programm bei der Anmeldung im Infobereich.':
+        '登录时在通知区域启动程序。',
+    'Startet DBD und ist OBS nicht erreichbar, startet das Programm OBS einmal minimiert im Infobereich – nur, wenn kein OBS-Fenster offen ist. OBS bleibt offen, wenn DBD beendet wird.':
+        'DBD 启动且无法连接 OBS 时，程序会启动一次 OBS，并最小化到通知区域，前提是没有打开任何 OBS 窗口。DBD 关闭时 OBS 保持打开。',
+    'Ping = Median zur Server-Region während der Runde, Aussetzer = Lücken im Empfang vom Spielserver – beides nur in Runden bis Version 1.57.195. Ergebnis laut Stats-Seite.':
+        'Ping = 本局中到服务器区域的中位数，中断 = 从游戏服务器接收的间隙——两者仅存在于 1.57.195 及更早版本的对局中。结果来自统计页面。',
+    'Höchstens {n} auf einmal. Die Werte kommen aus dem, was Fog Scout ohnehin misst (Systemwerte, deine Runden und Match-Daten, Punkte, Bloodpoints) – nichts Neues aus dem Spiel, nichts wird gesendet. Zu sehen, solange die Karte zu sehen ist; FPS nur mit HWiNFO.':
+        '最多同时 {n} 个。数值来自 Fog Scout 本来就会测量的内容（系统数值、你的对局与比赛数据、分数、血点）——不从游戏读取新内容，也不发送任何东西。地图显示时可见；FPS 仅在有 HWiNFO 时。',
+    'Bis zu sechs kleine Diagramme im Balken: Punkte, Kills heute, die letzten zehn Runden, FPS …':
+        '黑边中最多六个小图表：分数、今日击杀、最近十局、FPS ……',
 }

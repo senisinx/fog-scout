@@ -524,9 +524,12 @@ def test_task_and_restart_start_bat_in_a_folder_with_and_and_percent(tmp_path):
     folder.mkdir()
     (folder / "start.bat").write_text('@echo off\r\necho run %*> "%~dp0started.txt"\r\n')
     marker = folder / "started.txt"
-    arg = re.search(r"-Argument '([^']*)'", autostart.task_script(str(folder), autostart.TASK_AUTO, True)).group(1)
-    subprocess.run(f'"{_cmd()}" {arg}', cwd=folder, timeout=60)      # as the task runs it: cmd.exe + argument
+    subprocess.run(f'"{_cmd()}" {autostart.bat_args(tray=True)}', cwd=folder, timeout=60)      # the Startup shortcut
     assert _read_when_there(marker) == "run tray"
+    marker.unlink()
+    arg = re.search(r"-Argument '([^']*)'", autostart.task_script(str(folder), autostart.TASK)).group(1)
+    subprocess.run(f'"{_cmd()}" {arg}', cwd=folder, timeout=60)      # as the task runs it: cmd.exe + argument
+    assert _read_when_there(marker) == "run"
     marker.unlink()
     subprocess.run(restart.start_command(), cwd=folder, timeout=60)
     assert _read_when_there(marker) == "run"
@@ -571,33 +574,10 @@ def test_the_window_carries_relaunch_icon_name_and_command(root):
         assert appid.window_relaunch(hwnd) == (None, None, None)
         assert appid.set_window_relaunch(hwnd, autostart.relaunch_command(), r"C:\x\fogscout-2.ico", "Fog Scout")
         cmd, ico, name = appid.window_relaunch(hwnd)
-        assert cmd.endswith('/run /tn "Fog Scout - Saru"') and ico == r"C:\x\fogscout-2.ico,0" and name == "Fog Scout"
+        assert cmd == autostart.relaunch_command() and "start.bat" in cmd and ico == r"C:\x\fogscout-2.ico,0" and name == "Fog Scout"
     finally:
         win.close()
         pump()
-
-
-def test_the_udp_table_and_the_window_process_on_windows(root):
-    """1.11.6: GetExtendedUdpTable lists our own UDP socket under our process id (IPv4 and IPv6 rows parsed with the
-    real layout), GetWindowThreadProcessId gives our own window's process id – neither opens a process."""
-    import socket
-    from fogscout import connwatch
-    s4 = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    s4.bind(("127.0.0.1", 0))
-    s6 = socket.socket(socket.AF_INET6, socket.SOCK_DGRAM)
-    s6.bind(("::1", 0))
-    try:
-        ports = connwatch.udp_ports(os.getpid())
-        assert ports is not None and s4.getsockname()[1] in ports and s6.getsockname()[1] in ports
-        assert s4.getsockname()[1] not in (connwatch.udp_ports(4) or set())     # the System process: not ours
-    finally:
-        s4.close()
-        s6.close()
-    w, hwnd = _window(50, 60, 320, 200)
-    try:
-        assert connwatch.window_pid(hwnd) == os.getpid()
-    finally:
-        w.close()
 
 
 def test_deleting_never_goes_through_a_junction_and_waits_for_an_open_file(tmp_path):
@@ -629,17 +609,17 @@ def test_deleting_never_goes_through_a_junction_and_waits_for_an_open_file(tmp_p
 
 def test_a_result_file_with_a_second_hard_link_is_not_written(tmp_path):
     """1.33.5 (review S6): the elevated helpers write their result only into a plain file with one name."""
-    from fogscout import fsops, hostsedit, netwatch
+    from fogscout import fsops, hostsedit
     victim = tmp_path / "hosts"
     victim.write_text("keep", encoding="utf-8")
     os.link(victim, tmp_path / "res.json")
-    for opener in (fsops.open_plain_for_write, hostsedit._open_result, netwatch._open_result):
+    for opener in (fsops.open_plain_for_write, hostsedit._open_result):
         with pytest.raises(OSError):
             opener(str(tmp_path / "res.json"))
     assert victim.read_text(encoding="utf-8") == "keep"
     plain = tmp_path / "plain.json"
     plain.write_text("long old text", encoding="utf-8")
-    for opener in (fsops.open_plain_for_write, hostsedit._open_result, netwatch._open_result):
+    for opener in (fsops.open_plain_for_write, hostsedit._open_result):
         with opener(str(plain)) as fh:
             fh.write("{}\n")
         assert plain.read_bytes() == b"{}\r\n"     # truncated; Python's text mode only (no second CRT layer)
@@ -780,3 +760,87 @@ def test_windows_names_its_screens_from_the_left():
     screens = capture.monitors()
     assert screens and screens == sorted(screens)
     assert all(len(s) == 4 and s[2] > 0 and s[3] > 0 for s in screens)
+
+
+def test_a_started_setup_is_ready_by_its_event_and_gone_by_its_end(monkeypatch):
+    """1.57.201: "No" at the prompt ends the process that asked, without the event; the setup with its rights sets it."""
+    import time
+    from fogscout import launch, paths, restart
+    monkeypatch.setattr(launch, "elevated", lambda: False)        # CI runs as administrator: the way of a normal start
+    monkeypatch.setattr(restart, "SETUP_EVENT", f"Local\\FogScout.Test.{os.getpid()}")
+
+    def wait_for(start, state):
+        end = time.time() + 20
+        while start.poll() != state and time.time() < end:
+            time.sleep(0.05)
+        return start.poll()
+    ping = paths.system_exe("ping.exe")
+    start = restart._shell_open(ping, ["-n", "1", "127.0.0.1"])
+    assert wait_for(start, "gone") == "gone"
+    start.close()
+    start = restart._shell_open(ping, ["-n", "4", "127.0.0.1"])
+    assert start.poll() == "wait"
+    k32 = restart._kernel32()
+    h = k32.OpenEventW(2, False, restart.SETUP_EVENT)             # EVENT_MODIFY_STATE, as installer/fogscout.iss
+    assert h and k32.SetEvent(h)
+    k32.CloseHandle(h)
+    assert start.poll() == "ready" and wait_for(start, "ready") == "ready"
+    start.close()
+    assert restart._shell_open(ping + ".missing", []) is False
+
+
+@pytest.mark.parametrize("answer", ["yes", "no"])
+def test_the_update_waits_for_the_answer_with_the_real_event_loop(tmp_path, monkeypatch, answer):
+    """1.57.201, found in the VM: every part had its test, but the program's event loop refused the call that waits
+    for the answer. Here all of it is real except the setup (ping) and the prompt."""
+    import contextlib
+    import time
+    from fogscout import app_settings, launch, paths, restart
+    from fogscout.mainloop import MainLoop
+    from fogscout.qt_app import application
+    qapp = application()
+    monkeypatch.setattr(launch, "elevated", lambda: False)
+    monkeypatch.setattr(paths, "app_update_dir", lambda: None)
+    monkeypatch.setattr(restart, "SETUP_EVENT", f"Local\\FogScout.TestLoop.{os.getpid()}")
+    monkeypatch.setattr(restart, "setup_still_ours", lambda *a: True)
+    monkeypatch.setattr(restart, "held_setup", lambda path, sha: contextlib.nullcontext(path))
+    shell_open, ping = restart._shell_open, paths.system_exe("ping.exe")
+    monkeypatch.setattr(restart, "_shell_open", lambda path, args: shell_open(
+        ping, ["-n", "2" if answer == "no" else "20", "127.0.0.1"]))
+    root, said, errors = MainLoop(qapp), [], []
+    root.on_error = errors.append
+
+    class App(app_settings.SettingsTab):
+        def __init__(self):
+            self.root, self.data_dir, self.qt = root, str(tmp_path), None
+            self.upd_status = type("V", (), {"set": lambda _s, text: said.append(text)})()
+
+        def _update_blocked(self):
+            return ""
+
+        def _quit_phase1(self, then):
+            return True
+
+        def _log(self, text, kind=""):
+            if kind == "Fehler":
+                root.quit()
+
+        def quit(self):
+            said.append("quit")
+            root.quit()
+
+    def yes():
+        k32 = restart._kernel32()
+        h = k32.OpenEventW(2, False, restart.SETUP_EVENT)
+        k32.SetEvent(h)
+        k32.CloseHandle(h)
+    app, t0 = App(), time.time()
+    app._release_install("setup.exe", "")
+    assert app._upd_start is not None
+    if answer == "yes":
+        root.after(700, yes)
+    limit = root.after(20000, root.quit)
+    root.mainloop()
+    root.after_cancel(limit)
+    assert errors == [] and time.time() - t0 < 19 and app._upd_start is None
+    assert (said[-1] == "quit") if answer == "yes" else ("setup.exe" in said[-1] and "quit" not in said)

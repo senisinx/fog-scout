@@ -466,6 +466,7 @@ class CalcTab:
         self.calc_opts, self.calc_opt_rows = {}, {}
         self.calc_opt_grid = grid = ui.Frame(af)             # 1.57.95: side by side (they wrap), not a list
         grid.pack(fill="x")
+        grid._dbdms_wrap = True                              # 1.57.200: they did not – 130 px of the page were cut off
         for key, label, choices, show in (
                 ("great", N_("Great Skill Checks"), GREAT_CHOICES, lambda v: f"{v} %"),
                 ("miss", N_("Verfehlte Skill Checks"), MISS_CHOICES, lambda v: f"{v} %"),

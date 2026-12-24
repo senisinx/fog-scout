@@ -20,7 +20,6 @@ from .config import DEFAULTS as CONFIG_DEFAULTS, Settings
 from .toast import Toast
 from .bloodpoints import BloodpointWatch
 from .mainloop import SLOW_MS
-from .connwatch import ConnectionWatch, IdlePause, Restart
 from .official import FolderWatch, OpenAfterGame
 from .i18n import N_, _
 from .hotkeys import pretty
@@ -172,16 +171,9 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self.srv_state = {}              # result of regions.current_state()
         self._srv_busy = False
         self._srv_last_ping = 0.0
-        self.conn = ConnectionWatch()      # "Verbunden mit": which game server DBD talks to (needs admin rights)
         self.recorder = obsrec.Recorder(lambda kind, **d: self.events.put(("obs", kind, d)))   # 1.4: OBS on this PC
         self.recorder.start()
-        self._conn_busy = False
-        self._conn_next = 0.0
-        self._conn_last = None
-        self._conn_idle = IdlePause()    # capture paused while DBD is not running
-        self._conn_restart = Restart()   # 1.57.111: ... and started again when it ended by itself
-        self._conn_again = False         # the start that runs now is such a restart
-        self._start_step("OBS, Verbindung")
+        self._start_step("OBS")
 
         self._progress(0.42, _("Bereite Overlay vor …"))
         self.overlay = make_overlay(self.root, prefer_native=self.settings["overlay"].get("native_window", True))
@@ -252,8 +244,6 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._crash_check()                     # 1.36: the last run crashed – ask once to copy the diagnosis
         self._backup_start()                    # 1.8.80: daily copy of rounds.jsonl/official.jsonl → backup/
         self._score_icons_load()                # 1.57.67: the game's category icons seen so far (cache/score_icons)
-        if self.settings.get("show_connection"):
-            self.root.after(1500, self._conn_start)
         if not IS_WIN and not simulate:
             self._log(_("Kein Windows: Fenstersuche, Hotkeys und Click-Through sind nur unter Windows aktiv."), "System")
 
@@ -606,7 +596,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         path, shown = self._map_file(map_id, variant)
         rotation = self._map_rotation(map_id)
         if path is None:
-            # 1.57.51 (Saru: a new map without a callout picture – the round, timer, server and ping run anyway):
+            # 1.57.51 (Saru: a new map without a callout picture – the round and the timer run anyway):
             # the overlay shows the info lines only (PictureOverlay.set_map without a path)
             self._log(_("Für „{map}“ gibt es kein Bild.", map=m.shown_label(variant)), "Overlay")
             frames = None
@@ -1278,8 +1268,6 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             self._setup_done(ev[1], ev[2])
         elif isinstance(ev, tuple) and ev[0] == "status_log":
             self._log(ev[1], "System")
-        elif isinstance(ev, tuple) and ev[0] == "conn_started":
-            self._conn_started(ev[1])
         elif isinstance(ev, tuple) and ev[0] == "upd_check":
             self._update_checked(*ev[1:])
         elif isinstance(ev, tuple) and ev[0] == "status_upd":
@@ -1532,7 +1520,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
     # the tick's steps: (name for errors and the lag list, methods) – each in its own try
     TICK_STEPS = (("overlay", ("_tick_unsure", "_tick_timer", "_stage_sync", "_place_overlay", "_stage_feed")),
                   ("layout", ("_layout_size_tick",)),
-                  ("verbindung", ("_conn_tick",)), ("offizielle Daten", ("_official_tick", "_joined_ahead_tick")),
+                  ("offizielle Daten", ("_official_tick", "_joined_ahead_tick")),
                   ("show", ("_show_tick",)),
                   ("hotkeys", ("_hotkeys_tick",)), ("tray", ("_tray_tick", "_rec_tick", "_scene_tick", "_hasher_tick")),
                   ("youtube", ("_youtube_tick",)),
@@ -1606,7 +1594,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
 
     def _preview_data(self) -> dict:
         """What the overlay tab's preview draws (1.64: every element, rendered like in the game): the screen DBD
-        runs on (full screen) with the map + timer/record/server, the system values with "today" and the music
+        runs on (full screen) with the map + timer/record, the system values with "today" and the music
         card where the game would show them (preview.layers). Rendered again only when something changed."""
         from . import preview, sysinfo
         o = self.settings["overlay"]
@@ -1622,9 +1610,6 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         caption = name if o.get("show_caption", True) and pic is not None else ""
         on = bool(o.get("show_info", True))               # 1.57.49: the element "Infos" switched off
         info = {"timer": "3:27" if on and o.get("show_timer", True) else "",
-                "server": _("Frankfurt") if on and o.get("show_server", True) and self.settings.get("show_connection")
-                else "",
-                "ping": 31.0,
                 "record": _("Bilanz: Ø 2,8 Kills · 12 Runden") if on and o.get("show_record", False) else "",
                 "last": self._preview_last() if on and o.get("show_last_round", False) else (),
                 "score": scoreview.for_overlay({"brutality": 4300, "deviousness": 1450, "hunter": 8260, "sacrifice": 10000},
@@ -1654,10 +1639,9 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         if sys_on and self._hud_view() != "rows":
             view, psnap = self._hud_view(), (snap if now - snap.t < 3 else preview.sample_snapshot())
             phist = self._charts_sys if len(self._charts_sys.rows) >= 2 else sysview.sample_history()
-            ping = self.conn.ping_ms if self.conn.ping_ms is not None else 31.0
-            hud_pic = ((lambda h, mw: sysview.draw(view, psnap, phist if view == "curves" else None, ping,
+            hud_pic = ((lambda h, mw: sysview.draw(view, psnap, phist if view == "curves" else None,
                                                    max(int(h * sysview.WIDTH), int(mw)), True, accent_rgba(accent))),
-                       (view, repr(psnap), ping, accent, len(phist.rows)))
+                       (view, repr(psnap), accent, len(phist.rows)))
         chart_items = charts_samples(o) if o.get("show_charts", False) else []       # 1.57.73: made-up values
         layout_ch = ((lambda gh, avail: charts_picture(o, chart_items, gh, avail, accent, bool(self.overlay.editing)))
                      if chart_items else None)
@@ -2099,11 +2083,10 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._log(_("Spielsprachen: {langs}", langs=", ".join(langs)), "System")
 
     def _apply_theme(self):
-        """Dark/light: the Qt window's colours, the server regions' ping bars and the charts."""
+        """Dark/light: the Qt window's colours and the charts."""
         dark = bool(self.dark_var.get()) if hasattr(self, "dark_var") else bool(self.settings.get("dark_mode", True))
         if hasattr(self, "swatches"):
             self.swatches.dark = dark
-        self.srv_cards.dark = dark                    # 1.57.105: the cards draw their bars in the theme's colours
         # CR-018 (code review): every chart and heatmap of the statistics, not only two of them
         for name in ("trend", "sys_trend", "bp_trend", "wait_trend", "prestige_trend", "stats_dash", "stats_heat_k",
                      "stats_heat_s"):
@@ -2245,7 +2228,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             # first the clip saves still running: stopped, or done ones into the clips list while the recorder runs
             steps = [self._clip_saves_stop, self._tile_loaders_stop,   # 1.57.84: no ffmpeg for tiles after the end
                      self._hist_quit,                            # 1.38.24: an open round is noted as lost
-                     self._stage_close, self._qt_close, self.settings.save, self.tray.stop, self.conn.stop, self.sysmon.stop,
+                     self._stage_close, self._qt_close, self.settings.save, self.tray.stop, self.sysmon.stop,
                      self._inputs_quit,
                      self.media.stop, self.recorder.quit, self.spotify.quit, self.youtube.quit,
                      lambda: getattr(self, "asker", None) is not None and self.asker.stop(),

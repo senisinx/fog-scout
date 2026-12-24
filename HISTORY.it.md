@@ -4,7 +4,13 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
-- **Disinstallazione più pulita 1.57.195** – Una cartella del programma scelta da te fuori da Programmi non rimane più vuota e bloccata dopo la disinstallazione.
+- **Disinstallazione più pulita 1.57.202** – Una cartella del programma scelta da te fuori da Programmi non rimane più vuota e bloccata dopo la disinstallazione.
+- **Un «No» non chiude più Fog Scout 1.57.201** – Se rifiuti la richiesta di Windows durante un aggiornamento, Fog Scout ora resta aperto e lo segnala invece di chiudersi.
+- **Le finestre piccole non tagliano più nulla 1.57.200** – Calcolatore, timer, impostazioni e registrazioni ora entrano in ogni finestra e con ogni dimensione del testo, invece di essere tagliati a destra.
+- **Gli aggiornamenti si fermano prima di modificare 1.57.199** – Se un altro programma usa un file di Fog Scout, il setup ora se ne accorge prima di copiare e lascia intatta la versione installata, invece di lasciare un misto di file vecchi e nuovi.
+- **Spunta e lucchetto sui riquadri dei server 1.57.198** – Nella pagina Server una spunta mostra dove DBD cerca e un lucchetto ciò che è bloccato, e il testo in alto è più breve.
+- **Regioni server come riquadri 1.57.197** – Nella pagina Server ogni regione è un riquadro con il suo ping; quelle consentite sono verdi, quelle bloccate grigie, quelle selezionate bordate, un clic sul continente seleziona tutte le sue regioni.
+- **Avvio senza diritti di amministratore 1.57.196** – Fog Scout ora funziona senza diritti di amministratore, Windows chiede solo quando cambi la regione del server e per gli aggiornamenti; «Connesso a» e il conteggio delle interruzioni sono stati rimossi, i valori salvati dei round più vecchi restano nelle statistiche.
 - **Connessioni più sicure 1.57.194** – La disconnessione rimuove subito l'accesso a YouTube e Spotify e, per YouTube, anche le playlist caricate, che non vengono più esportate, le statistiche inviate a Claude non lasciano più dedurre un resto di una sola partita e l'informativa sulla privacy ora elenca tutto ciò che va a Claude.
 - **Dati ed esportazioni più sicuri 1.57.193** – Una clip per Discord che non può rientrare nell'obiettivo viene rifiutata prima e non viene mai salvata troppo grande, l'importazione delle impostazioni conserva prima una copia delle tue con le note, un settings.json bloccato non viene più sovrascritto e un progetto il cui salvataggio è stato interrotto viene proposto per il ripristino.
 - **Round più affidabili 1.57.192** – Una linea senza nome della mappa non attiva più una mappa scelta a mano, un round di cui non è stata rilevata la fine viene chiuso alla scansione successiva, un file della cronologia bloccato per un momento non perde più round e le mappe animate non tornano più all'inizio.

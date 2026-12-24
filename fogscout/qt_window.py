@@ -192,7 +192,7 @@ SPECS = {
               # the "… anzeigen" ticks of every element are the switches in the list now
               ("ov.info_f", N_("Infos"), (
                   ("row", (("label", "ov.info_pos.label"), ("combo", "ov.info_pos"), ("stretch",))),     # 1.8.24
-                  ("sub", N_("Zeilen")), ("check", "ov.timer"), ("check", "ov.server"),
+                  ("sub", N_("Zeilen")), ("check", "ov.timer"),
                   ("check", "ov.record"), ("check", "ov.streak"), ("check", "ov.last_round"), ("check", "ov.score"),
                   ("row", (("label", "ov.score_style.label"), ("combo", "ov.score_style"), ("stretch",))),   # 1.57.64
                   ("check", "ov.notes"))),
@@ -232,7 +232,7 @@ SPECS = {
                   ("row", (("label", "ov.charts_dense.label"), ("combo", "ov.charts_dense"), ("stretch",))),
                   ("check", "ov.charts_backdrop"),
                   ("sub", N_("Welche Diagramme")),
-                  ("check", "ov.chart_ping"), ("check", "ov.chart_score"), ("check", "ov.chart_time"),
+                  ("check", "ov.chart_score"), ("check", "ov.chart_time"),
                   ("check", "ov.chart_kills"), ("check", "ov.chart_form"), ("check", "ov.chart_map"),
                   ("check", "ov.chart_wait"), ("check", "ov.chart_bp"), ("check", "ov.chart_fps"),
                   ("check", "ov.chart_gpu"), ("check", "ov.chart_cpu"), ("hint", "ov.charts_hint"))),
@@ -989,7 +989,7 @@ class MainWindow(QMainWindow):
         self.palette = CommandPalette(central, post)
         self._palette_entries, self._palette_recent, self._palette_claude = [], [], False
         self.resize(1100, 760)
-        self.setMinimumSize(560, 480)            # narrower: the navigation shows only icons, the pages wrap
+        self._min_size()
         self._log_alert = False
         self._dark = True
         self._brand_paint()                       # 1.24: drawn again by apply_theme
@@ -1543,6 +1543,7 @@ class MainWindow(QMainWindow):
         old_zoom = qt_theme.current_zoom()
         qt_theme.set_dark(dark, zoom)                              # 1.22.3: state colours, editor zoom
         self._nav_widths()                                         # 1.38.11: the navigation grows with the zoom
+        self._min_size()
         self._style_lazily(qt_theme.stylesheet(dark, zoom))
         if zoom is not None and float(zoom) != old_zoom:           # 1.55.7: sizes set at build follow (on_zoom)
             for w in [self.stack.widget(i) for i in range(self.stack.count())] + list(self.dialogs.values()):
@@ -1774,6 +1775,12 @@ class MainWindow(QMainWindow):
         self._status_paint()
         self.overview.show_status_line(on)        # 1.24.5: narrow – the overview says the state in words again
         self._nav_texts()
+
+    def _min_size(self):
+        """Narrower the pages do not fit (the navigation shows only icons, the pages wrap); 1.57.200: larger text
+        needs a wider window – at most the screen."""
+        screen = self.screen().availableGeometry().width() if self.screen() else 560
+        self.setMinimumSize(min(round(560 * max(1.0, qt_theme.current_zoom())), max(560, screen)), 480)
 
     def _nav_widths(self):
         """1.38.11: the navigation's parts at the width of the text zoom (``nav_w``) – on a zoom change too."""

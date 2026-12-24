@@ -72,7 +72,7 @@ def _modules() -> str:
     import pkgutil
     from . import __path__ as package_path
     names = sorted(m.name for m in pkgutil.iter_modules(package_path) if m.name != "__main__")
-    if len(names) < MIN_MODULES or "app" not in names or "hostsedit" not in names or "netwatch" not in names:
+    if len(names) < MIN_MODULES or "app" not in names or "hostsedit" not in names:
         raise ImportError(f"nur {len(names)} Module von fogscout gefunden")
     bad = []
     for name in names:

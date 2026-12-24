@@ -17,6 +17,10 @@ MUTEX_NAME = "Local\\FogScout.SingleInstance"
 SHOW_EVENT = "Local\\FogScout.Show"      # a second start asks the running copy to show its window (1.65.1)
 # anyone of this session may set/wait for it – the running copy is often an administrator (autostart task)
 SHOW_EVENT_SDDL = "D:(A;;0x1F0003;;;WD)S:(ML;;NW;;;LW)"
+# 1.57.201: an update setup says that it has its administrator rights (installer/fogscout.iss TellProgram). Only
+# administrators, Windows and the user who made it may set it.
+SETUP_EVENT = "Local\\FogScout.SetupReady"
+SETUP_EVENT_SDDL = "D:P(A;;0x1F0003;;;BA)(A;;0x1F0003;;;SY)(A;;0x1F0003;;;OW)"
 SHOW_ACK_S = 3.0                                # the running copy must take the request within this time
 IS_WIN = sys.platform == "win32"
 WAIT_S = 60.0                                   # the helper waits this long for the old copy to end
@@ -126,8 +130,8 @@ def _kernel32():
     return k32
 
 
-def show_event_create(name: str = SHOW_EVENT):
-    """The running copy: a manual-reset event a second start sets (handle, or None)."""
+def show_event_create(name: str = SHOW_EVENT, sddl: str = SHOW_EVENT_SDDL):
+    """The running copy: a manual-reset event a second start (or the setup) sets (handle, or None)."""
     if not IS_WIN:
         return None
     import ctypes
@@ -141,7 +145,7 @@ def show_event_create(name: str = SHOW_EVENT):
     adv.ConvertStringSecurityDescriptorToSecurityDescriptorW.argtypes = [
         wintypes.LPCWSTR, wintypes.DWORD, ctypes.POINTER(ctypes.c_void_p), ctypes.c_void_p]
     sa = None
-    if adv.ConvertStringSecurityDescriptorToSecurityDescriptorW(SHOW_EVENT_SDDL, 1, ctypes.byref(sd), None):
+    if adv.ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, 1, ctypes.byref(sd), None):
         sa = SA(ctypes.sizeof(SA), sd, False)
     k32 = _kernel32()
     h = k32.CreateEventW(ctypes.byref(sa) if sa else None, True, False, name)
@@ -318,9 +322,34 @@ def _hold_for_start(path: str):
     return lambda: k.CloseHandle(h)
 
 
-def _shell_open(path: str, args: list) -> bool:
-    """ShellExecute "open": the setup asks for administrator rights itself when this process has none. True when
-    Windows started it (ShellExecuteW returns a value above 32; below = error, e.g. the prompt was declined).
+class SetupStart:
+    """1.57.201: a setup started without administrator rights. It asks for them itself, so its start always works;
+    whether the user agreed is known only later: the elevated setup sets ``event`` ("ready"), or the process that
+    asked ends without that ("gone": declined, or the setup failed)."""
+
+    def __init__(self, process, event):
+        self.process, self.event = process, event
+
+    def poll(self) -> str:
+        """"ready" | "gone" | "wait"."""
+        k32 = _kernel32()
+        gone = k32.WaitForSingleObject(self.process, 0) == 0      # first: an event set just before the end still counts
+        if k32.WaitForSingleObject(self.event, 0) == 0:
+            return "ready"
+        return "gone" if gone else "wait"
+
+    def close(self):
+        k32 = _kernel32()
+        for h in (self.process, self.event):
+            if h:
+                k32.CloseHandle(h)
+        self.process = self.event = None
+
+
+def _shell_open(path: str, args: list):
+    """ShellExecute "open": the setup asks for administrator rights itself when this process has none. False = Windows
+    did not start it; True = it runs; a SetupStart = it runs and asks now (1.57.201: found in the VM – the answer
+    "No" came after Fog Scout had already quit).
     1.38.57 (security review): already elevated, the setup is started directly (CreateProcess with its full path)
     – the shell would look up how to open an .exe in HKCU\\Software\\Classes first, which any program of the user
     may change, and run that with our rights."""
@@ -335,11 +364,29 @@ def _shell_open(path: str, args: list) -> bool:
         except OSError:
             return False
         return True
-    shell = ctypes.windll.shell32
-    shell.ShellExecuteW.restype = ctypes.c_void_p
+    from ctypes import wintypes
+
+    class INFO(ctypes.Structure):
+        _fields_ = [("cbSize", wintypes.DWORD), ("fMask", wintypes.ULONG), ("hwnd", wintypes.HWND),
+                    ("lpVerb", wintypes.LPCWSTR), ("lpFile", wintypes.LPCWSTR), ("lpParameters", wintypes.LPCWSTR),
+                    ("lpDirectory", wintypes.LPCWSTR), ("nShow", ctypes.c_int), ("hInstApp", wintypes.HINSTANCE),
+                    ("lpIDList", ctypes.c_void_p), ("lpClass", wintypes.LPCWSTR), ("hkeyClass", wintypes.HKEY),
+                    ("dwHotKey", wintypes.DWORD), ("hIcon", wintypes.HANDLE), ("hProcess", wintypes.HANDLE)]
+    shell = ctypes.WinDLL("shell32", use_last_error=True)
+    shell.ShellExecuteExW.argtypes = [ctypes.POINTER(INFO)]
+    shell.ShellExecuteExW.restype = wintypes.BOOL
+    event = show_event_create(SETUP_EVENT, SETUP_EVENT_SDDL)
+    if event:
+        _kernel32().ResetEvent(event)
+    info = INFO(cbSize=ctypes.sizeof(INFO), fMask=0x40 | 0x100 | 0x400,     # NOCLOSEPROCESS, NOASYNC, NO_UI
+                lpVerb="open", lpFile=path, lpParameters=" ".join(args), lpDirectory=os.path.dirname(path), nShow=1)
     with clean_process():                    # 1.33.3: the setup gets Windows' DLL search, not the bundle's
-        rc = shell.ShellExecuteW(None, "open", path, " ".join(args), os.path.dirname(path), 1)
-    return int(rc or 0) > 32
+        ok = bool(shell.ShellExecuteExW(ctypes.byref(info)))
+    started = SetupStart(info.hProcess, event)
+    if ok and event and info.hProcess:
+        return started
+    started.close()                          # not started, or nothing to watch it by: as before
+    return ok
 
 
 def _stuck_message():
