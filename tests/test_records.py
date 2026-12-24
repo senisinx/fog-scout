@@ -385,3 +385,20 @@ def test_last_rounds_show_the_list_s_result_marked_until_the_page_has_one(tmp_pa
                          "3K (laut Liste)"]
     finally:
         app.quit()
+
+
+def test_farming_neither_extends_nor_breaks_a_streak_in_the_statistics():
+    """1.57.204 (user: "Beim Streak in fog scout zählt da farming auch zum streak?" – "Ja, nie mitzählen"): the
+    overview's tiles, the killers' table and the records count as the overlay does."""
+    def rnd(t, role, verdict, farming=False):
+        return Round(t, 900, "game", "The Game", role=role, killer="Nurse" if role == "killer" else "",
+                     verdict=verdict, farming=farming)
+    rounds = []
+    for role in ("killer", "survivor"):
+        t = len(rounds) * 2000.0
+        rounds += [rnd(t + 1000, role, "W"), rnd(t + 2000, role, "L", farming=True), rnd(t + 3000, role, "W"),
+                   rnd(t + 4000, role, "W", farming=True)]
+    assert [(x.value, x.sub.split(" · ")[0]) for x in records.selection_tiles(rounds, {})] == [("2", "aktuell 2")] * 2
+    run = records.killer_streaks(rounds, {})["Nurse"]
+    assert (run.best, run.current, run.rounds) == (2, 2, 2)
+    assert records.killer_streaks([rounds[1]], {})["Nurse"].rounds == 0
