@@ -126,7 +126,8 @@ jobs:
           & $env:ISCC "/DAppVersion=$version" installer\fogscout.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC: Code $LASTEXITCODE" }
           $vi = (Get-Item "dist\FogScout-Setup-$version.exe").VersionInfo        # 1.57.191: VersionInfo* in the .iss
-          if ($vi.ProductVersion -ne $version -or $vi.ProductName -ne "Fog Scout" -or $vi.CompanyName -ne "senisinx") {
+          # Inno Setup pads these texts with spaces
+          if ("$($vi.ProductVersion)".Trim() -ne $version -or "$($vi.ProductName)".Trim() -ne "Fog Scout" -or "$($vi.CompanyName)".Trim() -ne "senisinx") {
             throw "Versionsressource des Setups: $($vi.ProductName) $($vi.ProductVersion) ($($vi.CompanyName))"
           }
       - name: Installer ausprobieren (still installieren, prüfen, deinstallieren)
