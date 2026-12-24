@@ -75,6 +75,9 @@ class SpotifyUpNext:
         self.spotify.login()
 
     def _spotify_logout(self):
+        """1.57.194: the stored token goes first – a setting changed before the thread answered gave it back."""
+        self.settings.set("spotify_token", "")
+        self._save_soon()
         self.spotify.logout()
 
     def _spotify_event(self, kind, data):

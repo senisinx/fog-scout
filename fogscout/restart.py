@@ -57,7 +57,46 @@ def spawn_helper(root: str, update: bool = True) -> bool:
     return True
 
 
-def _program_running(name: str = MUTEX_NAME) -> bool:
+WIN_ADMINS_SID, WIN_SYSTEM_SID = 26, 22    # WELL_KNOWN_SID_TYPE: BUILTIN\Administrators, LocalSystem
+ERROR_ALREADY_EXISTS = 183
+
+
+def admin_owned(handle) -> bool:
+    """The kernel object's owner is the Administrators group or SYSTEM (what a process with administrator rights
+    creates); False when it cannot be read. 1.57.194: here for the restart helper and the show event too (was
+    __main__._admin_owned)."""
+    import ctypes
+    from ctypes import wintypes
+    if not handle:
+        return False
+    adv = ctypes.WinDLL("advapi32", use_last_error=True)
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    adv.GetSecurityInfo.argtypes = [wintypes.HANDLE, ctypes.c_int, wintypes.DWORD, ctypes.POINTER(ctypes.c_void_p),
+                                    ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]
+    adv.GetSecurityInfo.restype = wintypes.DWORD
+    adv.IsWellKnownSid.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    adv.IsWellKnownSid.restype = wintypes.BOOL
+    k32.LocalFree.argtypes = [ctypes.c_void_p]
+    owner, sd = ctypes.c_void_p(), ctypes.c_void_p()
+    # SE_KERNEL_OBJECT = 6, OWNER_SECURITY_INFORMATION = 1
+    if adv.GetSecurityInfo(handle, 6, 1, ctypes.byref(owner), None, None, None, ctypes.byref(sd)) != 0:
+        return False
+    try:
+        return bool(owner.value and (adv.IsWellKnownSid(owner, WIN_ADMINS_SID) or
+                                     adv.IsWellKnownSid(owner, WIN_SYSTEM_SID)))
+    finally:
+        k32.LocalFree(sd)
+
+
+def _elevated() -> bool:
+    from .launch import elevated
+    return elevated()
+
+
+def _program_running(name: str = MUTEX_NAME, elevated=None) -> bool:
+    """The program's mutex is there. 1.57.194: a helper with administrator rights counts it only when an
+    administrator owns it (as __main__.another_copy) – any program of the user could create the name and keep the
+    restart waiting. ``elevated`` for tests; None = this process."""
     import ctypes
     k32 = ctypes.WinDLL("kernel32", use_last_error=True)
     k32.OpenMutexW.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_wchar_p]
@@ -65,8 +104,12 @@ def _program_running(name: str = MUTEX_NAME) -> bool:
     h = k32.OpenMutexW(0x00100000, False, name)                # SYNCHRONIZE
     if not h:
         return ctypes.get_last_error() == 5    # access denied: it exists, owned by a copy with more rights
-    k32.CloseHandle(ctypes.c_void_p(h))
-    return True
+    try:
+        if _elevated() if elevated is None else elevated:
+            return admin_owned(h)
+        return True
+    finally:
+        k32.CloseHandle(ctypes.c_void_p(h))
 
 
 def _kernel32():
@@ -100,7 +143,12 @@ def show_event_create(name: str = SHOW_EVENT):
     sa = None
     if adv.ConvertStringSecurityDescriptorToSecurityDescriptorW(SHOW_EVENT_SDDL, 1, ctypes.byref(sd), None):
         sa = SA(ctypes.sizeof(SA), sd, False)
-    h = _kernel32().CreateEventW(ctypes.byref(sa) if sa else None, True, False, name)
+    k32 = _kernel32()
+    h = k32.CreateEventW(ctypes.byref(sa) if sa else None, True, False, name)
+    if h and ctypes.get_last_error() == ERROR_ALREADY_EXISTS and _elevated() and not admin_owned(h):
+        # 1.57.194: the name was made by someone else before us (its rights are theirs) – not ours to wait on
+        k32.CloseHandle(h)
+        return None
     return h or None
 
 
@@ -123,6 +171,9 @@ def ask_running_copy_to_show(name: str = SHOW_EVENT, wait: float = SHOW_ACK_S, s
     k32 = _kernel32()
     h = k32.OpenEventW(0x00100002, False, name)      # SYNCHRONIZE | EVENT_MODIFY_STATE
     if not h:
+        return False
+    if _elevated() and not admin_owned(h):           # 1.57.194: not a copy with administrator rights made it
+        k32.CloseHandle(h)
         return False
     try:
         try:                                         # let the running copy bring its window to the front

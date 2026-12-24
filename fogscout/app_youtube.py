@@ -136,7 +136,18 @@ class YouTubeUpload:
         self.youtube.login()
 
     def _youtube_logout(self):
+        """1.57.194: the stored sign-in goes before the thread is told – a setting changed while it had not answered
+        yet handed the old token to it again (configure). The playlists Google listed and the ones chosen belong to
+        that account: gone too (they are not exported either, config.LOCAL_KEYS). Client-ID and Client-Secret stay
+        (the user's own OAuth client, for the next sign-in). Fog Scout revokes nothing at Google itself – the access
+        is withdrawn at myaccount.google.com/permissions."""
+        self.settings.set("youtube_token", "")
+        self.settings.set("youtube_playlist_names", {})
+        for key in self.yt_pl_vars:
+            self.settings.set(f"youtube_playlist_{key}", "")
+        self._save_soon()
         self.youtube.logout()
+        self._yt_playlists_fill()
 
     # ---------------------------------------------------------- playlists (1.11)
     def _yt_pl_names(self) -> dict:
