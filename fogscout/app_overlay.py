@@ -225,7 +225,6 @@ class OverlayTab:
         self.caption_var = ui.BooleanVar(value=o["show_caption"])
         self.transp_var = ui.BooleanVar(value=o.get("transparent", True))
         self.timer_show_var = ui.BooleanVar(value=o.get("show_timer", True))
-        self.server_show_var = ui.BooleanVar(value=o.get("show_server", True))
         self.keep_bar_var = ui.BooleanVar(value=o.get("keep_in_bar", True))
         self.show_map_var = ui.BooleanVar(value=o.get("show_map", True))
         self.waiting_var = ui.BooleanVar(value=o.get("show_waiting", True))
@@ -266,8 +265,6 @@ class OverlayTab:
         for key, text, var in (("focus", N_("Nur zeigen, wenn DBD das aktive Fenster ist"), self.focus_var),
                                ("caption", N_("Map-Namen über der Karte anzeigen"), self.caption_var),
                                ("timer", N_("Rundentimer unter der Karte anzeigen"), self.timer_show_var),
-                               ("server", N_("Verbundenen Server unter der Karte"),
-                                self.server_show_var),
                                ("waiting", N_("Ohne Karte: „Warte auf Map“ und Lobby-Status anzeigen"), self.waiting_var),
                                ("floors", N_("Etagen untereinander zeigen"),
                                 self.floor_auto_var),
@@ -278,7 +275,7 @@ class OverlayTab:
                                ("score", N_("Gezählte Punkte je Kategorie (Score Events)"), self.score_show_var),
                                ("notes", N_("Eigene Notiz unter dem Timer"), self.notes_var),
                                ("transparent", N_("Transparenter Rand um die Karte"), self.transp_var)):
-            self._reg(f"ov.{key}", ui.Checkbutton(info if key in ("timer", "server", "record", "streak", "last_round",
+            self._reg(f"ov.{key}", ui.Checkbutton(info if key in ("timer", "record", "streak", "last_round",
                                                                "score", "notes")
                                                    else look, text=_(text), variable=var,
                                                    command=self._overlay_flags_changed)).pack(anchor="w", pady=1)
@@ -558,7 +555,7 @@ class OverlayTab:
                                                         command=lambda c=cid: self._charts_pick_changed(c))
                       ).pack(anchor="w", pady=(2, 0))
         self._reg("ov.charts_hint", ui.Label(cf, text=_("Höchstens {n} auf einmal. Die Werte kommen aus dem, was Fog "
-                                                         "Scout ohnehin misst (Ping, Systemwerte, deine Runden und "
+                                                         "Scout ohnehin misst (Systemwerte, deine Runden und "
                                                          "Match-Daten, Punkte, Bloodpoints) – nichts Neues aus dem "
                                                          "Spiel, nichts wird gesendet. Zu sehen, solange die Karte "
                                                          "zu sehen ist; FPS nur mit HWiNFO.", n=charts.MAX_PICKED),
@@ -867,7 +864,6 @@ class OverlayTab:
         o["only_when_game_focused"] = bool(self.focus_var.get())
         o["show_caption"] = bool(self.caption_var.get())
         o["show_timer"] = bool(self.timer_show_var.get())
-        o["show_server"] = bool(self.server_show_var.get())
         o["keep_in_bar"] = bool(self.keep_bar_var.get())
         o["grow_past_bar"] = bool(self.grow_var.get())
         o["fill_bar"] = bool(self.fill_bar_var.get())

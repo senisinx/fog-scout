@@ -4,8 +4,6 @@
 
 P1  one minute of the map card at the App's overlay tick (4× a second, timer and REC on, style glass): ms per
     second of play
-P2  netwatch: 100 000 synthetic packets (70 % UDP from/to a public peer, 30 % TCP) read from a local datagram socket
-    pair the way the helper reads its raw socket: µs per packet (the raw socket itself needs Windows)
 P6  obsrec.space() on an index of 500 recordings, called again without a change: ms per call
 P7  detector.is_dark on the real loading screen at 3440×1440: ms per call
 
@@ -17,9 +15,7 @@ import argparse
 import json
 import os
 import platform
-import socket
 import statistics
-import struct
 import sys
 import tempfile
 import time
@@ -67,64 +63,6 @@ def p1_map_card() -> float:
     return (time.perf_counter() - t0) * 1000 / 60
 
 
-def _packets(n: int) -> list[bytes]:
-    local, peer = socket.inet_aton("192.168.1.20"), socket.inet_aton("3.120.5.9")
-    out = []
-    for i in range(n):
-        udp = i % 10 < 7
-        src, dst = (local, peer) if i % 2 else (peer, local)
-        head = struct.pack("!BBHHHBBH4s4s", 0x45, 0, 48, 0, 0, 64, 17 if udp else 6, 0, src, dst)
-        out.append(head + struct.pack("!HHHH", 50000, 7777, 28, 0) + bytes(20))
-    return out
-
-
-def _datagram_pair():
-    """Two connected datagram sockets. 1.57.149: Windows has no AF_UNIX datagram pair (the tool stopped there after
-    P1) – two UDP sockets on 127.0.0.1, each connected to the other, read the same way."""
-    if hasattr(socket, "AF_UNIX") and sys.platform != "win32":
-        return socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
-    a, b = (socket.socket(socket.AF_INET, socket.SOCK_DGRAM) for _ in range(2))
-    for sock in (a, b):
-        sock.bind(("127.0.0.1", 0))
-    a.connect(b.getsockname())
-    b.connect(a.getsockname())
-    b.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 22)      # 100 packets are sent before they are read
-    return a, b
-
-
-def p2_netwatch() -> float:
-    """Packets through a real datagram socket pair, read as the helper reads them (on main: recv(65535) + parse +
-    add; since 1.34.1: recv_into one buffer + feed) – only the reading side is timed."""
-    from fogscout import netwatch
-    pkts = _packets(100_000)
-    table = netwatch.FlowTable()
-    a, b = _datagram_pair()
-    feed = getattr(netwatch, "feed", None)
-    buf = bytearray(65535)
-    local_b = socket.inet_aton("192.168.1.20")
-    spent = 0.0
-    try:
-        for start in range(0, len(pkts), 100):
-            chunk = pkts[start:start + 100]
-            for pkt in chunk:
-                a.send(pkt)
-            t0 = time.perf_counter()
-            for i in range(len(chunk)):
-                t = (start + i) * 0.001
-                if feed is not None:
-                    n = b.recv_into(buf)
-                    feed(table, t, local_b, "192.168.1.20", buf, n)
-                else:
-                    p = netwatch.parse(b.recv(65535))
-                    if p:
-                        table.add(t, "192.168.1.20", p)
-            spent += time.perf_counter() - t0
-    finally:
-        a.close()
-        b.close()
-    return spent * 1e6 / len(pkts)
-
-
 def p6_space(folder: str) -> float:
     from fogscout import obsrec
     obsrec.space(folder)                                   # the first call reads the index in any case
@@ -160,7 +98,6 @@ def main() -> None:
     folder = tempfile.mkdtemp(prefix="bench-rec-")
     _index(folder)
     cases = [("P1 Kartentakt, ms je Spielsekunde", p1_map_card),
-             ("P2 netwatch, µs je Paket", p2_netwatch),
              ("P6 space(), ms je Aufruf", lambda: p6_space(folder)),
              ("P7 is_dark, ms je Aufruf", lambda: p7_is_dark(frame))]
     print(f"Python {platform.python_version()}, {platform.machine()}, {os.cpu_count()} CPUs, {runs} Läufe")

@@ -16,25 +16,80 @@ ROOT = r"C:\Users\Player\Desktop\fog-scout"
 
 
 # ------------------------------------------------------------------ tasks
-def test_on_demand_task_runs_start_bat_elevated_without_trigger():
-    s = au.task_script(ROOT, au.TASK, False)
-    assert "-RunLevel Highest" in s and "-LogonType Interactive" in s
+def test_the_on_demand_task_runs_start_bat_with_normal_rights():
+    s = au.task_script(ROOT, au.TASK)
+    assert "-RunLevel Limited" in s and "Highest" not in s and "-LogonType Interactive" in s      # 1.57.196
     assert "New-ScheduledTaskTrigger" not in s and "-Trigger" not in s
     # via start.bat (updates/packages keep working), explicit cmd /c so the minimised console closes again
-    # 1.38.57: /d on both cmd (no AutoRun from HKCU with the task's rights), the inner one by its full path
+    # 1.38.57: /d on both cmd (no AutoRun from HKCU), the inner one by its full path
     assert re.search(r"""-Argument '/d /c start "" /min "[^"]*cmd\.exe" /d /c \.\\start\.bat'""", s)
-    assert " tray'" not in s
     assert f"-TaskName '{au.TASK}'" in s and "-MultipleInstances Parallel" in s   # 1.57.189: a second click must reach the running copy
 
 
-def test_autostart_task_at_logon_in_tray():
-    s = au.task_script(ROOT, au.TASK_AUTO, True)
-    assert "New-ScheduledTaskTrigger -AtLogOn -User $user" in s and "$t.Delay = 'PT20S'" in s
-    assert ".\\start.bat tray'" in s and "-Trigger $t" in s
+def test_the_start_with_windows_is_a_shortcut_in_the_startup_folder(monkeypatch):
+    """1.57.196: no logon task (only administrators may change one) – the user's own Startup folder."""
+    monkeypatch.setattr(au.icon_mod, "ensure_ico", lambda root: "")
+    monkeypatch.setattr(au, "task_exists", lambda name: False)
+    scripts = []
+    monkeypatch.setattr(au, "powershell", lambda s: scripts.append(s) or (True, ""))
+    assert au.set_autostart(ROOT, True)[0] and au.set_autostart(ROOT, False)[0]
+    made, gone = scripts
+    assert "GetFolderPath('Startup')" in made and "cmd.exe'" in made and "'/d /c .\\start.bat tray'" in made
+    assert "ScheduledTask" not in made and "$s.WindowStyle = 7" in made
+    assert "GetFolderPath('Startup')" in gone and "Remove-Item" in gone and "CreateShortcut" not in gone
+
+
+def test_the_old_logon_task_goes_first_and_never_starts_the_program_twice(monkeypatch):
+    monkeypatch.setattr(au.icon_mod, "ensure_ico", lambda root: "")
+    there, allowed, scripts = {au.task_name(auto=True)}, [True], []
+
+    def fake(script):
+        scripts.append(script)
+        if "Unregister" in script:
+            if not allowed[0]:
+                return False, "Access is denied."
+            there.clear()
+        return True, ""
+    monkeypatch.setattr(au, "powershell", fake)
+    monkeypatch.setattr(au, "task_exists", lambda name: name in there)
+    assert au.set_autostart(ROOT, True)[0]
+    assert "Unregister" in scripts[0] and "CreateShortcut" in scripts[1]         # administrator: replaced
+    there.add(au.task_name(auto=True))
+    allowed[0] = False
+    scripts.clear()
+    assert au.set_autostart(ROOT, True)[0] and len(scripts) == 1                  # not allowed: it does the job
+    ok, msg = au.set_autostart(ROOT, False)
+    assert not ok and msg == "Access is denied."                                  # switching off says why it stays
+
+
+def test_the_shared_logon_task_of_before_counts_only_for_its_account(monkeypatch):
+    """Found on a real PC before the release: the installed 1.57.189 has the shared task "Fog Scout (Autostart)" – a
+    normal start would have made the shortcut beside it, and two copies would have started at the next logon."""
+    owner = [True]
+    monkeypatch.setattr(au, "task_exists", lambda name: name == au.TASK_AUTO)
+    monkeypatch.setattr(au, "powershell", lambda s: (True, "mine" if owner[0] and "'Saru'" in s else ""))
+    assert au.old_logon_task() == au.TASK_AUTO and au.autostart_on()
+    owner[0] = False                                                     # another account's
+    assert au.old_logon_task() == ""
+    monkeypatch.setattr(au, "task_exists", lambda name: True)
+    assert au.old_logon_task() == au.task_name(auto=True)
+
+
+def test_autostart_is_the_shortcut_or_the_old_task(monkeypatch, tmp_path):
+    from fogscout import paths
+    monkeypatch.setattr(paths, "known_folder", lambda name: str(tmp_path) if name == "Startup" else "")
+    there = set()
+    monkeypatch.setattr(au, "task_exists", lambda name: name in there)
+    assert not au.autostart_on()
+    there.add(au.task_name(auto=True))
+    assert au.autostart_on()
+    there.clear()
+    (tmp_path / au.LINK_NAME).write_bytes(b"x")
+    assert au.autostart_on()
 
 
 def test_paths_with_quotes_stay_one_literal():
-    s = au.task_script(r"C:\Users\O'Brien\dbd", au.TASK, False)
+    s = au.task_script(r"C:\Users\O'Brien\dbd", au.TASK)
     assert "O''Brien" in s                                    # PowerShell single-quote escaping
 
 
@@ -43,9 +98,9 @@ def test_remove_only_existing_task():
     assert "Get-ScheduledTask" in s and "Unregister-ScheduledTask" in s and "-Confirm:$false" in s
 
 
-def test_shortcut_runs_the_task():
+def test_the_shortcut_starts_the_program_itself():
     s = au.shortcut_script(ROOT, ROOT + r"\fogscout.ico")
-    assert "schtasks.exe" in s and "'/run /tn \"Fog Scout - Saru\"'" in s       # 1.57.191: this account's task
+    assert "schtasks" not in s and "cmd.exe'" in s and "'/d /c .\\start.bat'" in s    # 1.57.196: no task needed
     assert "$s.WindowStyle = 7" in s and "fogscout.ico,0'" in s
     assert "GetFolderPath('Desktop')" in s
     assert "GetFolderPath('Programs')" in au.shortcut_script(ROOT, "", "Programs")
@@ -145,29 +200,30 @@ def test_tray_without_package(monkeypatch):
 
 
 # ------------------------------------------------------------------ automatic setup
-def test_setup_needed_on_first_run_move_update_or_missing_task():
+def test_setup_needed_on_first_run_move_or_update():
     v = au.SETUP_VERSION
-    assert au.needs_setup(None, None, ROOT, False)                       # first run
-    assert not au.needs_setup(v, ROOT, ROOT, True)                       # all in place: nothing to do
-    assert au.needs_setup(v - 1, ROOT, ROOT, True)                        # update changed the setup
-    assert au.needs_setup(v, ROOT + "-old", ROOT, True)                  # folder moved
-    assert au.needs_setup(v, ROOT, ROOT, False)                          # task removed
+    assert au.needs_setup(None, None, ROOT)                       # first run
+    assert not au.needs_setup(v, ROOT, ROOT)                       # all in place: nothing to do
+    assert au.needs_setup(v - 1, ROOT, ROOT)                        # update changed the setup
+    assert au.needs_setup(v, ROOT + "-old", ROOT)                  # folder moved
 
 
-def test_ensure_renews_autostart_only_if_it_was_on(monkeypatch):
+def test_ensure_replaces_the_elevated_tasks_of_before(monkeypatch):
+    """1.57.196: a start with administrator rights came from a task of before – made again with normal rights even when
+    the setup is up to date; without rights only a new setup renews the shortcuts."""
     monkeypatch.setattr(au, "IS_WIN", True)
-    calls = []
-    monkeypatch.setattr(au, "install", lambda root: calls.append("install") or (True, "ok"))
-    monkeypatch.setattr(au, "set_autostart", lambda root, on: calls.append(("autostart", on)) or (True, ""))
-    present = {au.task_name(): False, au.task_name(auto=True): False}
-    monkeypatch.setattr(au, "task_exists", lambda name: present.get(name, False))
-    assert au.ensure(ROOT, None, None) == (True, "ok") and calls == ["install"]
-    present[au.task_name()] = True
-    calls.clear()
-    assert au.ensure(ROOT, au.SETUP_VERSION, ROOT) is None and calls == []    # nothing to do
-    present[au.task_name(auto=True)] = True
-    assert au.ensure(ROOT, au.SETUP_VERSION - 1, ROOT)[0]
-    assert calls == ["install", ("autostart", True)]                          # autostart kept, renewed
+    calls, old = [], {"task": False, "auto": False}
+    monkeypatch.setattr(au, "install", lambda root, admin=False: calls.append(admin) or (True, "ok"))
+    monkeypatch.setattr(au, "elevated_task", lambda name: old["task"])
+    monkeypatch.setattr(au, "task_exists", lambda name: old["auto"] and name == au.task_name(auto=True))
+    v = au.SETUP_VERSION
+    assert au.ensure(ROOT, None, None) == (True, "ok") and calls == [False]
+    assert au.ensure(ROOT, v, ROOT) is None and au.ensure(ROOT, v, ROOT, True) is None and calls == [False]
+    for key in old:
+        old[key] = True
+        assert au.ensure(ROOT, v, ROOT) is None                               # normal rights: cannot change it
+        assert au.ensure(ROOT, v, ROOT, True) == (True, "ok") and calls.pop() is True
+        old[key] = False
 
 
 def test_autostart_is_on_unless_switched_off(monkeypatch):
@@ -176,12 +232,13 @@ def test_autostart_is_on_unless_switched_off(monkeypatch):
     monkeypatch.setattr(au, "IS_WIN", True)
     calls = []
     monkeypatch.setattr(au, "set_autostart", lambda root, on: calls.append(on) or (True, ""))
-    present = {au.task_name(auto=True): False}
-    monkeypatch.setattr(au, "task_exists", lambda name: present.get(name, False))
+    present = [False]
+    monkeypatch.setattr(au, "autostart_on", lambda: present[0])
     assert au.ensure_autostart(ROOT, False) is None and calls == []           # switched off: stays off
     assert au.ensure_autostart(ROOT, True) == (True, "") and calls == [True]  # missing: set up again
-    present[au.task_name(auto=True)] = True
+    present[0] = True
     assert au.ensure_autostart(ROOT, True) is None and calls == [True]        # already there
+    assert au.ensure_autostart(ROOT, True, renew=True) and calls == [True, True]      # a new setup: renewed
 
 
 def test_task_command_line_never_carries_the_folder():
@@ -189,11 +246,14 @@ def test_task_command_line_never_carries_the_folder():
     -WorkingDirectory (a PowerShell literal), the command line runs .\\start.bat from there."""
     import re
     root = r"C:\Spiele & Tools\100% dbd"
-    for at_logon, tail in ((False, ""), (True, " tray")):
-        s = au.task_script(root, au.TASK, at_logon)
-        arg = re.search(r"-Argument '([^']*)'", s).group(1)
-        assert re.fullmatch(r'/d /c start "" /min "[^"&%]*cmd\.exe" /d /c \.\\start\.bat' + tail, arg), arg
-        assert f"-WorkingDirectory '{os.path.abspath(root)}'" in s
+    s = au.task_script(root, au.TASK)
+    arg = re.search(r"-Argument '([^']*)'", s).group(1)
+    assert re.fullmatch(r'/d /c start "" /min "[^"&%]*cmd\.exe" /d /c \.\\start\.bat', arg), arg
+    assert f"-WorkingDirectory '{os.path.abspath(root)}'" in s
+    for tray, tail in ((False, ""), (True, " tray")):                         # 1.57.196: the shortcuts too
+        s = au.shortcut_script(root, "", tray=tray)
+        assert re.search(r"\$s\.Arguments = '([^']*)'", s).group(1) == ".".join(("/d /c ", "\\start", "bat")) + tail
+        assert f"$s.WorkingDirectory = '{os.path.abspath(root)}'" in s
 
 
 def test_the_tray_dot_shows_the_state():
@@ -242,38 +302,30 @@ def test_install_removes_the_old_name_s_tasks_and_shortcuts_first(monkeypatch, t
     monkeypatch.setattr(au, "set_link_app_id", lambda path: True)
     for old in icon.OLD_FILES:                                     # the icons only the old shortcuts showed
         (tmp_path / old).write_bytes(b"\0")
-    ok, _msg = au.install(str(tmp_path))
+    ok, _msg = au.install(str(tmp_path), admin=True)
     assert ok and len(scripts) == 4 and not any((tmp_path / old).exists() for old in icon.OLD_FILES)
     first = scripts[0]
     assert "Unregister-ScheduledTask" in first and "'DbD Map Scout'" in first and "'DbD Map Scout (Autostart)'" in first
     assert "'DbD Map Scout.lnk'" in first and "Remove-Item -LiteralPath" in first
     assert "Register-ScheduledTask" not in first and "Fog Scout" not in first
-    assert "Register-ScheduledTask -TaskName 'Fog Scout - Saru'" in scripts[1]
-    assert all("CreateShortcut" in s and "'Fog Scout.lnk'" in s for s in scripts[2:])
+    assert "Register-ScheduledTask -TaskName 'Fog Scout - Saru'" in scripts[3]
+    assert all("CreateShortcut" in s and "'Fog Scout.lnk'" in s for s in scripts[1:3])
+    scripts.clear()
+    assert au.install(str(tmp_path))[0] and not any("Register-ScheduledTask -" in s for s in scripts)   # normal rights
 
 
-def test_ensure_keeps_an_autostart_that_ran_under_the_old_name(monkeypatch):
-    """1.9: the user's autostart was the task "DbD Map Scout (Autostart)" – install removes it, so ensure must look
-    before and set the new one up."""
-    monkeypatch.setattr(au, "IS_WIN", True)
-    monkeypatch.setattr(au, "task_exists", lambda name: name == au.OLD_TASK_AUTO)
-    calls = []
-    monkeypatch.setattr(au, "install", lambda root: calls.append("install") or (True, "ok"))
-    monkeypatch.setattr(au, "set_autostart", lambda root, on: calls.append(("autostart", on)) or (True, ""))
-    assert au.ensure(ROOT, 5, ROOT) == (True, "ok") and calls == ["install", ("autostart", True)]
-    assert au.SETUP_VERSION == 11                                 # 1.57.191: each account its own tasks
-
-
-def test_the_shortcut_and_the_window_point_at_the_same_task_and_icon(monkeypatch, tmp_path):
+def test_the_shortcut_and_the_window_start_the_same_and_show_one_icon(monkeypatch, tmp_path):
     """1.9.1 (user's screenshot: the Python icon on the taskbar after the rename): the window carries relaunch
-    properties with the task command and the versioned icon file – what the shortcuts carry too."""
+    properties with the start command and the versioned icon file – what the shortcuts carry too. 1.57.196: the start
+    command is the program itself, not its task."""
     from fogscout import icon
     from fogscout import paths
     monkeypatch.setenv("SystemRoot", r"C:\Elsewhere")             # 1.33.5: never taken from the environment
     cmd = au.relaunch_command()
-    assert cmd == f'"{paths.system_exe("schtasks.exe")}" /run /tn "Fog Scout - Saru"' and "Elsewhere" not in cmd
-    assert cmd.lower().endswith(r'\system32\schtasks.exe" /run /tn "fog scout - saru"')
-    assert au.shortcut_script(ROOT, "", "Desktop").count("'/run /tn \"Fog Scout - Saru\"'") == 1
+    exe = paths.system_exe("cmd.exe")
+    assert cmd.startswith(f'"{exe}" /d /c start "" /min "{exe}" /d /c "') and cmd.endswith('start.bat"')
+    assert "Elsewhere" not in cmd and "schtasks" not in cmd
+    assert au.SETUP_VERSION == 12                                 # 1.57.196: shortcuts without the task
     assert icon.FILE == "fogscout-3.ico" and icon.FILE not in icon.OLD_FILES
     s = au.shortcut_script(ROOT, os.path.join(ROOT, icon.FILE))
     assert "fogscout-3.ico,0'" in s
@@ -298,7 +350,7 @@ def test_powershell_finds_its_modules_only_in_windows_own_folder(monkeypatch):
         seen["env"] = kw["env"]
         return R()
     monkeypatch.setattr(au.subprocess, "run", fake_run)
-    au.powershell(au.task_script(ROOT, au.TASK, False))
+    au.powershell(au.task_script(ROOT, au.TASK))
     first = seen["script"].splitlines()[0]
     assert first.startswith("Import-Module -Name '") and first.endswith("ScheduledTasks.psd1' -ErrorAction Stop")
     assert seen["env"]["PSModulePath"] == au.system_modules()

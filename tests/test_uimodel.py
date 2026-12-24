@@ -2011,7 +2011,7 @@ def test_the_quick_switches_flip_the_same_boxes_as_the_settings_pages(app_root):
     try:
         state = lambda: {s.key: s.on for s in overview.switches(app)}
         assert list(state()) == ["detect", "notify", "sysinfo", "today", "media", "inputs", "timers",
-                                 "duel", "conn"]                                      # no OBS, …; 1.57.128 grouped
+                                 "duel"]                                              # no OBS, …; 1.57.128 grouped
         n = len(app._log_entries)
         app._qt_event("switch", ("detect", True))                             # already on: nothing, no log line
         assert len(app._log_entries) == n and app.settings["auto_detect"] is True
@@ -2048,12 +2048,10 @@ def test_the_quick_switches_flip_the_same_boxes_as_the_settings_pages(app_root):
         assert app.settings["rec_on"] is False
         app.settings.set("rec_folder", str(app_root))
         assert list(state()) == ["detect", "rec", "notify", "sysinfo", "today", "media", "inputs", "timers",
-                                 "duel", "conn"]
+                                 "duel"]
         app._qt_event("switch", ("rec", True))
         assert app.settings["rec_on"] is True and app.rec_on_var.get() is True and state()["rec"]
         assert app._log_entries[-1][2] == "Aufnahmen mit OBS eingeschaltet."
-        app._qt_event("switch", ("conn", False))                              # off already: no helper, no log line
-        assert app.settings["show_connection"] is False and app._log_entries[-1][2] != "Anzeige des Spielservers beendet."
         app.qt.show_page("overview")                                          # the page draws the card
         app._qt_refresh(force=True)
         boxes = {w.key: w for w in app.qt.overview.switches if not w.isHidden()}
@@ -2319,7 +2317,7 @@ def test_a_map_that_fills_the_bar_is_as_wide_as_the_bar(app_root):
         avail = layout.max_width(440, int(1440 * o["margin"]))
         widths = {}
         for fill in (False, True):
-            o.update(anchor="auto", height=0.2, fade=False, fill_bar=fill, show_timer=False, show_server=False)
+            o.update(anchor="auto", height=0.2, fade=False, fill_bar=fill, show_timer=False)
             app._force_until = time.time() + 30
             app.show_map(name, 1, "manual")
             app._place_overlay()
@@ -3073,32 +3071,20 @@ def test_a_role_read_on_the_second_look_corrects_the_round_just_saved(app_root):
         app.quit()
 
 
-def test_a_rounds_dropouts_are_counted_and_shown_but_never_in_the_overlay(app_root):
-    """1.11.9: while the server is known its receive gaps go into the round → stored count and longest, a log line,
-    "3× Aussetzer" next to the ping in the statistics. 1.28.2 (user: remove "Verbindung stockt"): the overlay's
-    amber line never says it any more."""
-    from types import SimpleNamespace as NS
+def test_the_dropouts_of_older_rounds_stay_in_the_statistics(app_root):
+    """1.11.9: "3× Aussetzer" next to the ping. 1.57.196: nothing measures them any more, the stored ones stay."""
     from fogscout import history
     from fogscout.app import App
+    history.append(str(app_root / "rounds.jsonl"), history.Round(
+        time.time() - 700, 600, "coal", "Coal Tower", role="killer", region="eu-central-1", ping=28.0, stalls=3,
+        stall_max=0.9))
     app = App(str(app_root), simulate=str(app_root / "sim"))
     try:
-        notes = []
-        app.overlay.set_note = notes.append
-        gaps = [[0.3, 0.9, 0.4]]
-        app.conn.poll = lambda now, hwnd=None: None
-        app.conn.server = {"ip": "3.120.45.67", "region": "eu-central-1", "pps": 40.0}
-        app.conn.take_gaps = lambda: gaps.pop() if gaps else []
-        app.conn.quiet = 2.0                                # silent right now: before 1.28.2 the overlay warned
-        t0 = time.time() - 700
-        app._hist = {"t": t0, "map_id": "coal", "map": "Coal Tower"}
-        app._conn_tick(force=True)
-        app._conn_tick(force=True)
-        assert not any("stockt" in str(n) for n in notes)
-        app._event(NS(kind="match_end", data={"gen": None, "t": t0 + 600, "role": "killer"}))
         r = history.load(str(app_root / "rounds.jsonl"))[0]
-        assert (r.stalls, r.stall_max) == (3, 0.9)
-        assert any("3 × Aussetzer, längster 0.9 s" in e[2] for e in app._log_entries)
+        assert (r.region, r.ping, r.stalls, r.stall_max) == ("eu-central-1", 28.0, 3, 0.9)
         assert app._server_cell(r).endswith("· 3× Aussetzer") and app._server_cell(history.Round(0, 1, "a", "A")) == "–"
+        app._hist_open("coal", "Coal Tower", "manual")
+        assert "pings" not in app._hist and not any("stall" in k for k in app._hist)
     finally:
         app.quit()
 
@@ -3653,7 +3639,7 @@ def test_the_app_marks_its_steps(app_root):
     app = App(str(app_root), simulate=str(app_root / "sim"), start_clock=clock)
     try:
         labels = [label for label, _ms in clock.steps_ms()]
-        assert labels == ["Einstellungen (App)", "Katalog", "Qt-Schleife", "OBS, Verbindung", "Overlay", "Seitenmodell",
+        assert labels == ["Einstellungen (App)", "Katalog", "Qt-Schleife", "OBS", "Overlay", "Seitenmodell",
                           "Erkennung, Hotkeys", "Server, Updates, Sicherung", "Infobereich", "Steuerfenster"]
     finally:
         app.quit()
@@ -3927,7 +3913,7 @@ def test_the_new_statistics_say_what_is_missing_and_how_to_get_it(app_root):
         assert "Userscript kopieren" in app.stats_surv_var.get() and app.stats_surv_tiles.data == []
         assert not app.stats_surv_maps.get_children() and not app.stats_surv_killers.get_children()
         _stats_part(app, "Regionen")
-        assert "Verbundener Spielserver" in app.stats_conn_var.get() and not app.stats_conn.get_children()
+        assert "Aussetzern" in app.stats_conn_var.get() and not app.stats_conn.get_children()
         _stats_part(app, "Wartezeit")
         assert app.wait_trend.data["killer"]["bars"] == [] and app.wait_trend.data["killer"]["empty"]
         _stats_part(app, "Builds")

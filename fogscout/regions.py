@@ -309,10 +309,10 @@ def _python_exe() -> str:
     return exe
 
 
-# 1.31 (.exe, stage 3): the two helpers that run with administrator rights. From start.bat each is its own script
+# 1.31 (.exe, stage 3): the helper that runs with administrator rights. From start.bat it is its own script
 # (pythonw.exe -I -S hostsedit.py …); the packaged program has no loose .py files, so it starts itself with
 # ``--helper <name>`` (__main__.run_helper) – only these names, the arguments are the job/result files.
-HELPERS = ("hostsedit", "netwatch")
+HELPERS = ("hostsedit",)
 
 
 def helper_command(name: str, args) -> tuple[str, str]:
@@ -324,7 +324,7 @@ def helper_command(name: str, args) -> tuple[str, str]:
     if frozen():
         return sys.executable, f"--helper {name} {quoted}".rstrip()
     script = os.path.join(os.path.dirname(os.path.abspath(__file__)), name + ".py")
-    # -I -S: isolated, no site-packages / .pth files – the helpers need the standard library only
+    # -I -S: isolated, no site-packages / .pth files – the helper needs the standard library only
     return _python_exe(), f'-I -S "{script}" {quoted}'.rstrip()
 
 

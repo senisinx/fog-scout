@@ -118,9 +118,7 @@ class ChartsCard:
         hist = self._hist or {}
         out = []
         for cid in ids:
-            if cid == "ping":
-                out.append(charts.ping_chart(hist.get("pings") or ()))
-            elif cid == "score":
+            if cid == "score":
                 out.append(charts.score_chart((getattr(self, "_score_now", None) or {}) if self.settings.get("score_track", True)
                                               else {}, self._charts_role()))
             elif cid == "time":

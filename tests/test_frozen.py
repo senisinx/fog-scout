@@ -25,21 +25,21 @@ def test_from_start_bat_the_helpers_stay_isolated_scripts():
     assert exe == regions._python_exe()
     script = os.path.join(ROOT, "fogscout", "hostsedit.py")
     assert params == f'-I -S "{script}" "C:\\T\\job.json" "C:\\T\\res.json"'
-    assert os.path.isfile(script) and os.path.isfile(os.path.join(ROOT, "fogscout", "netwatch.py"))
+    assert os.path.isfile(script)
 
 
 def test_the_packaged_program_is_its_own_helper(packaged):
-    assert regions.helper_command("netwatch", ["a b.json", "c.json"]) == (EXE, '--helper netwatch "a b.json" "c.json"')
+    assert regions.helper_command("hostsedit", ["a b.json", "c.json"]) == (EXE, '--helper hostsedit "a b.json" "c.json"')
     assert regions.helper_command("hostsedit", ["j", "r"]) == (EXE, '--helper hostsedit "j" "r"')
     with pytest.raises(ValueError):
-        regions.helper_command("cmd", ["x"])                 # only the two helpers, never anything else
+        regions.helper_command("cmd", ["x"])                 # only the helper, never anything else
 
 
-def test_the_helper_entry_runs_only_the_two_helpers(monkeypatch):
+def test_the_helper_entry_runs_only_the_helper(monkeypatch):
     assert entry.HELPER_MODULES == regions.HELPERS
     assert entry.run_helper([]) == 2 and entry.run_helper(["update"]) == 2 and entry.run_helper(["../x"]) == 2
     assert entry.run_helper(["hostsedit"]) == 2                # wrong argument count: usage, nothing written
-    assert entry.run_helper(["netwatch", "a"]) == 2
+    assert entry.run_helper(["netwatch", "a", "b"]) == 2       # 1.57.196: gone with "Verbunden mit"
     monkeypatch.setattr(sys, "argv", ["FogScout.exe", "--helper", "hostsedit"])
     with pytest.raises(SystemExit) as stop:                    # before argparse, the mutex, the log and the window
         entry.main()
@@ -93,9 +93,9 @@ def test_the_taskbar_button_of_the_packaged_program_starts_the_exe(packaged, mon
     # unins000.exe and failed; both cases are set here
     from fogscout import paths
     monkeypatch.setattr(paths, "installed", lambda: False)
-    assert autostart.relaunch_command() == f'"{EXE}"'      # not installed (the CI folder): no task to run
+    assert autostart.relaunch_command() == f'"{EXE}"'
     monkeypatch.setattr(paths, "installed", lambda: True)
-    assert autostart.relaunch_command().endswith('schtasks.exe" /run /tn "Fog Scout - Saru"')
+    assert autostart.relaunch_command() == f'"{EXE}"'      # 1.57.196: installed as well – no task, no rights
 
 
 def test_the_packaged_program_renews_its_own_tasks_and_checks_releases_not_git(packaged, monkeypatch):
@@ -105,8 +105,10 @@ def test_the_packaged_program_renews_its_own_tasks_and_checks_releases_not_git(p
     calls, events = [], []
     monkeypatch.setattr(app_settings.autostart, "ensure", lambda root, *a: calls.append(("ensure", root)))
     monkeypatch.setattr(app_settings.autostart, "ensure_autostart", lambda *a, **k: calls.append("auto"))
-    monkeypatch.setattr(app_settings.autostart, "task_exists", lambda name: True)
-    monkeypatch.setattr(app_settings, "is_admin", lambda: True)
+    monkeypatch.setattr(app_settings.autostart, "autostart_on", lambda: True)
+    monkeypatch.setattr(app_settings, "installed", lambda: True)
+    monkeypatch.delenv("DBDMS_DATA_DIR", raising=False)
+    monkeypatch.setattr(app_settings, "is_admin", lambda: False)          # 1.57.196: a normal start does it
     monkeypatch.setattr(app_settings, "IS_WIN", True)
 
     class Var:

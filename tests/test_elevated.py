@@ -9,7 +9,7 @@ import sys
 
 import pytest
 
-from fogscout import fsops, hostsedit, netwatch, obsrec, paths
+from fogscout import fsops, hostsedit, obsrec, paths
 
 PKG = pathlib.Path(__file__).resolve().parent.parent / "fogscout"
 posix_links = pytest.mark.skipif(sys.platform == "win32", reason="symlinks need a privilege on Windows; "
@@ -69,7 +69,7 @@ def test_farming_cleanup_does_not_delete_through_a_linked_folder(tmp_path):
 
 
 # ---- S6: the helpers' result files
-WRITERS = [fsops.open_plain_for_write, hostsedit._open_result, netwatch._open_result]
+WRITERS = [fsops.open_plain_for_write, hostsedit._open_result]
 
 
 @pytest.mark.parametrize("opener", WRITERS)
@@ -96,11 +96,7 @@ def test_a_result_file_that_is_really_another_file_is_not_written(opener, tmp_pa
     assert victim.read_text(encoding="utf-8") == "keep"
 
 
-def test_the_helpers_write_their_results_through_the_check(tmp_path):
-    res = tmp_path / "res.json"
-    res.write_text("", encoding="utf-8")
-    netwatch.write(str(res), {"ok": True})
-    assert res.read_text(encoding="utf-8") == '{"ok": true}'
+def test_the_helper_writes_its_result_through_the_check():
     src = (PKG / "hostsedit.py").read_text(encoding="utf-8")
     assert "with _open_result(argv[2]) as fh:" in src
 
@@ -118,7 +114,7 @@ def test_windows_folders_come_from_windows_not_the_environment(monkeypatch):
         assert "evil" not in hostsedit.hosts_path()
     from fogscout import autostart, restart
     assert "evil" not in restart.start_command() and "evil" not in autostart.relaunch_command()
-    assert "evil" not in autostart.task_script(os.getcwd(), "Fog Scout", False)
+    assert "evil" not in autostart.task_script(os.getcwd(), "Fog Scout")
     assert "evil" not in autostart.shortcut_script(os.getcwd(), "")
     if sys.platform != "win32":
         assert paths.known_folder("ProgramFiles") == "" and paths.known_folder("nope") == ""

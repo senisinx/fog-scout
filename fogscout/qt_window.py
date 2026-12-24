@@ -192,7 +192,7 @@ SPECS = {
               # the "… anzeigen" ticks of every element are the switches in the list now
               ("ov.info_f", N_("Infos"), (
                   ("row", (("label", "ov.info_pos.label"), ("combo", "ov.info_pos"), ("stretch",))),     # 1.8.24
-                  ("sub", N_("Zeilen")), ("check", "ov.timer"), ("check", "ov.server"),
+                  ("sub", N_("Zeilen")), ("check", "ov.timer"),
                   ("check", "ov.record"), ("check", "ov.streak"), ("check", "ov.last_round"), ("check", "ov.score"),
                   ("row", (("label", "ov.score_style.label"), ("combo", "ov.score_style"), ("stretch",))),   # 1.57.64
                   ("check", "ov.notes"))),
@@ -232,7 +232,7 @@ SPECS = {
                   ("row", (("label", "ov.charts_dense.label"), ("combo", "ov.charts_dense"), ("stretch",))),
                   ("check", "ov.charts_backdrop"),
                   ("sub", N_("Welche Diagramme")),
-                  ("check", "ov.chart_ping"), ("check", "ov.chart_score"), ("check", "ov.chart_time"),
+                  ("check", "ov.chart_score"), ("check", "ov.chart_time"),
                   ("check", "ov.chart_kills"), ("check", "ov.chart_form"), ("check", "ov.chart_map"),
                   ("check", "ov.chart_wait"), ("check", "ov.chart_bp"), ("check", "ov.chart_fps"),
                   ("check", "ov.chart_gpu"), ("check", "ov.chart_cpu"), ("hint", "ov.charts_hint"))),

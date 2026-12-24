@@ -12,8 +12,8 @@ from . import __version__, backups, fsops, i18n, obsoverlay, obsrec, overview, q
 from . import uimodel as ui
 from .capture import IS_WIN, foreground_root, is_game_window
 from . import autostart
-from .connwatch import is_admin
-from .paths import frozen
+from .launch import elevated as is_admin
+from .paths import frozen, installed
 from .i18n import N_, _
 from .appconst import HOTKEY_LABELS
 from .textnorm import fmt_duration
@@ -239,8 +239,8 @@ class SettingsTab:
         else:
             flag.pack(anchor="w")
         self._reg("st.update_note", ui.Label(upd, text=_("Installiert wird nie, solange DBD läuft. „Automatisch“ "
-                                                          "startet das nicht signierte Setup ohne Rückfrage mit "
-                                                          "Administratorrechten. Die Prüfsumme (SHA-256) stammt aus "
+                                                          "startet das nicht signierte Setup von selbst – nur "
+                                                          "Windows fragt noch nach Administratorrechten. Die Prüfsumme (SHA-256) stammt aus "
                                                           "demselben Release: Sie erkennt beschädigte Downloads, "
                                                           "kein übernommenes Projekt.") if frozen() else
                                               _("nur über start.bat bzw. die Desktop-Verknüpfung; eigene "
@@ -1164,8 +1164,7 @@ class SettingsTab:
     def quick_switch(self, key, on):
         """A tick box of the overview (overview.switches): the same setting as its box on the settings, overlay or
         server page – that box's variable is set and its handler runs, so both stay in step and every side effect
-        (recorder/Spotify/YouTube configured, the overlay re-placed, the netwatch helper started or
-        stopped) is the one the user knows. Nothing happens when the setting already has that value."""
+        (recorder/Spotify/YouTube configured, the overlay re-placed) is the one the user knows. Nothing happens when the setting already has that value."""
         on = bool(on)
         sw = next((s for s in self._overview_switches() if s.key == key), None)
         if sw is None or sw.on == on or not sw.enabled:
@@ -1179,9 +1178,6 @@ class SettingsTab:
         elif key == "notify":
             self.notify_vars["lobby_notify"].set(on)
             self._notify_flags_changed()
-        elif key == "conn":
-            self.conn_show_var.set(on)
-            self._conn_toggled()
         elif key == "sysinfo":
             from .appconst import HUD_SIDES
             side = (getattr(self, "_sysinfo_last", "") or "right") if on else "off"   # back to where it was
@@ -1626,35 +1622,31 @@ class SettingsTab:
             self.tray.stop()
 
     def _setup_then_read_autostart(self):
-        """Thread: create/renew task, icon and shortcuts if needed, and the logon task unless autostart was
-        switched off (only as administrator, no prompt), then read the autostart state for the settings tab.
-        1.32: the packaged program the same way – its tasks start the .exe (autostart.app_root/frozen_exe); the
-        installer creates them first (--install-tasks), this only renews them."""
-        if self.simulate:                 # 1.57.174 (audit): tools/bench*.py and screenshots.py start the program in a
-            self._read_autostart()        # throw-away folder – as administrator the real tasks pointed there after
+        """Thread: create/renew icon and shortcuts if needed and the start with Windows unless it was switched off,
+        then read the autostart state for the settings tab. 1.57.196: no administrator rights needed – with them
+        (a task of before started this copy) the old tasks are replaced (autostart.ensure)."""
+        # 1.57.174 (audit): tools/bench*.py and screenshots.py start the program in a throw-away folder – the real
+        # shortcuts pointed there after. 1.57.196: nor with a data folder of its own (tests) or an unpacked .exe
+        if self.simulate or os.environ.get("DBDMS_DATA_DIR") or (frozen() and not installed()):
+            self._read_autostart()
             return
-        if IS_WIN and is_admin():
+        if IS_WIN:
             try:
                 res = autostart.ensure(self.root_dir, self.settings.get("setup_version"),
-                                       self.settings.get("setup_root"))
+                                       self.settings.get("setup_root"), is_admin())
             except Exception as e:
                 res = (False, f"{type(e).__name__}: {e}")
             if res is not None:
                 self.events.put(("setup_done", res[0], res[1]))
             try:
-                auto = autostart.ensure_autostart(self.root_dir, self.settings.get("autostart", True))
+                auto = autostart.ensure_autostart(self.root_dir, self.settings.get("autostart", True),
+                                                  renew=bool(res and res[0]))
             except Exception as e:
                 auto = (False, f"{type(e).__name__}: {e}")
             if auto is not None:
                 self.events.put(("status_log", _(
                     "Startet ab jetzt mit Windows im Infobereich (abschaltbar unter Einstellungen → Start und "
                     "Infobereich).") if auto[0] else _("Autostart mit Windows fehlgeschlagen: {error}", error=auto[1])))
-        elif IS_WIN and not autostart.task_exists(autostart.task_name()):
-            self.events.put(("setup_done", None, _(
-                "Tipp: Fog Scout über die Verknüpfung im Startmenü starten – dann läuft es ohne Windows-Abfrage mit "
-                "den nötigen Rechten.") if frozen() else _(
-                "Tipp: Einmal als Administrator starten (Rechtsklick auf start.bat → „Als Administrator ausführen“) "
-                "– dann richtet das Programm die Desktop-Verknüpfung ein, die künftig ohne Windows-Abfrage startet.")))
         self._read_autostart()
 
     def _setup_done(self, ok, msg):
@@ -1662,24 +1654,16 @@ class SettingsTab:
             self.settings.set("setup_version", autostart.SETUP_VERSION)
             self.settings.set("setup_root", os.path.abspath(autostart.app_root(self.root_dir)))
             self._save_soon()
-            self._log(_("Desktop-Verknüpfung eingerichtet/aktualisiert: startet ab jetzt ohne Windows-Abfrage."),
-                      "System")
-        elif ok is None:
-            self._log(msg, "System")
+            self._log(_("Verknüpfungen eingerichtet – Fog Scout startet ohne Administratorrechte."), "System")
         else:
             self._log(_("Einrichtung der Verknüpfung fehlgeschlagen: {error}", error=msg), "Fehler")
 
     def _read_autostart(self):
-        """Runs in a thread: does the logon task exist, may we change it (administrator)?"""
+        """Runs in a thread: does Fog Scout start with Windows?"""
         if not IS_WIN:
             self.events.put(("autostart", None, False, _("Nur unter Windows.")))
             return
-        exists = autostart.task_exists(autostart.task_name(auto=True))
-        admin = is_admin()
-        info = ("" if admin else _("Änderbar, wenn das Programm über die Verknüpfung im Startmenü gestartet wurde.")
-                if frozen() else _("Änderbar, wenn das Programm über die Desktop-Verknüpfung gestartet wurde "
-                                   "(verknuepfung_erstellen.bat einmal ausführen)."))
-        self.events.put(("autostart", exists, admin, info))
+        self.events.put(("autostart", autostart.autostart_on(), True, ""))
 
     def _autostart_state(self, exists, can_change, info):
         self.autostart_var.set(bool(exists))

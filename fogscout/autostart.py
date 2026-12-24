@@ -1,23 +1,20 @@
-"""Start without a UAC prompt, optionally with Windows (Task Scheduler), and the desktop shortcut.
+"""The shortcuts, the start with Windows and the scheduled task of the installer.
 
-A scheduled task with "run with highest privileges" starts the program as administrator
-without asking; running an existing task needs no elevation. Creating or changing the
-tasks does – the setup (verknuepfung_erstellen.bat) is elevated, and the program itself
-runs elevated when started through the task.
+1.57.196 (Saru: "Aktuell braucht Fog Scout ja Adminrechte beim Starten"): Fog Scout runs with the rights of the user.
+Until then a scheduled task with "run with highest privileges" started it as administrator without asking – only the
+capture of "Verbunden mit" needed that. Now Windows asks where rights are really needed: once per change of the server
+regions (hostsedit) and by the setup itself.
 
-    python -m fogscout.autostart install      (elevated) icon + task + desktop and Start menu shortcut
+    python -m fogscout.autostart install      icon + desktop and Start menu shortcut
 
-Tasks:
-  "Fog Scout"               on demand; the shortcuts run it (schtasks /run)
-  "Fog Scout (Autostart)"   at logon (20 s delay), starts in the notification area ("tray")
-Both run: cmd /d /c start "" /min "<System32>\\cmd.exe" /d /c .\\start.bat [tray]  in the program folder (working directory) – so
-updates and packages keep working, and the minimised console closes again (start alone would use cmd /K and
-leave it open). 1.8.45: the folder is never part of the command line – cmd would read "&" in it as a second
-command and expand "%…%" (the working directory is not parsed).
+  shortcuts                 straight to FogScout.exe or, from a checkout, start.bat (minimised console)
+  start with Windows        a shortcut in the user's Startup folder ("tray") – the user may change it without rights
+  task "Fog Scout - <user>" on demand, normal rights: only made with administrator rights (the setup). The setup starts
+                            the program through it (never with its own rights), and taskbar buttons pinned before
+                            1.57.196 run it. The logon task of before is removed.
 
-1.32 (.exe, stage 4): the installed program (``paths.installed()``) has the same tasks and shortcuts, but they run
-FogScout.exe directly (``--tray`` at logon) in its own folder – no cmd, no console; the installer creates them with
-``FogScout.exe --install-tasks`` and removes them with ``--remove-tasks`` on uninstall.
+From a checkout: cmd /d /c .\\start.bat [tray] in the program folder (working directory). 1.8.45: the folder is never
+part of the command line – cmd would read "&" in it as a second command and expand "%…%".
 
 Both shortcuts carry the program's AppUserModelID (appid.py). The Start menu one is needed for pinning
 the running window: Windows looks for a shortcut with that ID there (not on the desktop) and pins it –
@@ -35,7 +32,7 @@ from . import icon as icon_mod
 from .appid import set_link_app_id
 from .i18n import _
 
-SETUP_VERSION = 11          # raise when task, shortcut or icon change: the program then renews them itself
+SETUP_VERSION = 12          # raise when task, shortcut or icon change: the program then renews them itself
 # 1.57.191: the names of before – one pair for the whole PC. A second administrator account replaced the first one's
 # tasks (Register-ScheduledTask -Force), its shortcuts then started Fog Scout as the other account. Since then each
 # account has its own pair (task_name), the old pair is taken over once by the account it belongs to (legacy_script).
@@ -73,13 +70,12 @@ def app_root(root: str) -> str:
     return os.path.dirname(os.path.abspath(exe)) if exe else root
 
 
-def task_script(root: str, name: str, at_logon: bool, exe: str | None = None) -> str:
-    """PowerShell that (re)creates one task for the current user, run level highest. ``exe`` (1.32): the packaged
-    program, started directly in its folder."""
+def task_script(root: str, name: str, exe: str | None = None) -> str:
+    """PowerShell that (re)creates the on-demand task for the current user – with normal rights (1.57.196). ``exe``
+    (1.32): the packaged program, started directly in its folder."""
     root = os.path.abspath(root)
     if exe:
-        action = f"$a = New-ScheduledTaskAction -Execute {_q(os.path.abspath(exe))}" + \
-            (f" -Argument {_q('--tray')}" if at_logon else "") + f" -WorkingDirectory {_q(root)}"
+        action = f"$a = New-ScheduledTaskAction -Execute {_q(os.path.abspath(exe))} -WorkingDirectory {_q(root)}"
     else:
         # "start" alone would run the .bat with cmd /K – its (minimised) console would stay open afterwards.
         # Explicit cmd /c closes it. 1.8.45: start.bat by its name in the working directory (-WorkingDirectory,
@@ -88,7 +84,7 @@ def task_script(root: str, name: str, at_logon: bool, exe: str | None = None) ->
         # which any program of the user may set, with the task's administrator rights; the inner cmd by its full path
         # too ("start" would look in the working directory first)
         cmd = _system_exe('cmd.exe')
-        arg = f'/d /c start "" /min "{cmd}" /d /c .\\start.bat' + (" tray" if at_logon else "")
+        arg = f'/d /c start "" /min "{cmd}" /d /c .\\start.bat'
         # 1.33.5 (review S5): cmd.exe by the path Windows gives, not the SystemRoot variable – the elevated task would run
         # whatever a normal program set that variable to
         action = (f"$a = New-ScheduledTaskAction -Execute {_q(_system_exe('cmd.exe'))} -Argument {_q(arg)} "
@@ -97,21 +93,15 @@ def task_script(root: str, name: str, at_logon: bool, exe: str | None = None) ->
         "$ErrorActionPreference = 'Stop'",
         "$user = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name",
         action,
-        "$p = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest",
+        "$p = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited",
         "$s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries "
         # 1.57.189 (Saru: "bei mir startet Fog Scout nicht"): Parallel, not IgnoreNew – the installed program itself is
         # the task's running instance, so Windows dropped every further click on the shortcut without a word. The
         # second copy must start: it asks the running one for its window and ends (__main__._single_instance)
         "-ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances Parallel",
     ]
-    if at_logon:
-        lines += ["$t = New-ScheduledTaskTrigger -AtLogOn -User $user",
-                  "$t.Delay = 'PT20S'",
-                  f"Register-ScheduledTask -TaskName {_q(name)} -Action $a -Principal $p -Settings $s -Trigger $t "
-                  "-Force | Out-Null"]
-    else:
-        lines.append(f"Register-ScheduledTask -TaskName {_q(name)} -Action $a -Principal $p -Settings $s -Force "
-                     "| Out-Null")
+    lines.append(f"Register-ScheduledTask -TaskName {_q(name)} -Action $a -Principal $p -Settings $s -Force "
+                 "| Out-Null")
     return "\n".join(lines)
 
 
@@ -159,8 +149,8 @@ def legacy_script(user: str) -> str:
 
 
 def take_over_legacy(user: str | None = None, run=None) -> bool:
-    """Removes this account's old shared tasks (needs administrator rights). True when the old logon task was one of
-    them – the caller makes the new one then. Unknown account: nothing is touched."""
+    """Removes this account's old shared tasks (needs administrator rights). True when the logon task was one of them.
+    Unknown account: nothing is touched."""
     user = account() if user is None else user
     if not user:
         return False
@@ -168,27 +158,36 @@ def take_over_legacy(user: str | None = None, run=None) -> bool:
     return ok and "auto" in out.split()
 
 
+def bat_args(tray: bool = False) -> str:
+    """cmd.exe's arguments for a checkout: start.bat by its name in the working directory (/d: no AutoRun)."""
+    return "/d /c .\\start.bat" + (" tray" if tray else "")
+
+
 def relaunch_command() -> str:
-    """1.9.1: what the taskbar runs for a pinned button of the window – the same as the shortcuts (the task).
-    1.31: a packaged program that was not installed (the folder from CI) has no task – its own .exe."""
-    from .paths import frozen, installed
-    if frozen() and not installed():
-        return f'"{sys.executable}"'
-    from .paths import system_exe
-    return f'"{system_exe("schtasks.exe")}" /run /tn "{task_name()}"'
+    """1.9.1: what the taskbar runs for a pinned button of the window – the same program as the shortcuts."""
+    exe = frozen_exe()
+    if exe:
+        return f'"{exe}"'
+    cmd = _system_exe("cmd.exe")
+    bat = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "start.bat")
+    return f'"{cmd}" /d /c start "" /min "{cmd}" /d /c "{bat}"'
 
 
-def shortcut_script(root: str, icon: str, folder: str = "Desktop") -> str:
-    """Shortcut that runs the on-demand task (no UAC prompt); folder: "Desktop" or "Programs" (Start menu)."""
-    run_args = '/run /tn "' + task_name() + '"'
+def shortcut_script(root: str, icon: str, folder: str = "Desktop", exe: str | None = None, tray: bool = False) -> str:
+    """PowerShell: a shortcut in ``folder`` ("Desktop", "Programs" = Start menu, "Startup" = with Windows,
+    "CommonPrograms" = for all users) straight to the program; ``tray``: starts in the notification area."""
+    if exe:
+        target, args, root = os.path.abspath(exe), "--tray" if tray else "", os.path.dirname(os.path.abspath(exe))
+    else:
+        target, args = _system_exe("cmd.exe"), bat_args(tray)
     lines = [
         "$ErrorActionPreference = 'Stop'",
         f"$lnk = Join-Path ([Environment]::GetFolderPath({_q(folder)})) {_q(LINK_NAME)}",
         "$s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)",
-        f"$s.TargetPath = {_q(_system_exe('schtasks.exe'))}",
-        f"$s.Arguments = {_q(run_args)}",
+        f"$s.TargetPath = {_q(target)}",
+        f"$s.Arguments = {_q(args)}",
         f"$s.WorkingDirectory = {_q(os.path.abspath(root))}",
-        "$s.WindowStyle = 7",
+        f"$s.WindowStyle = {1 if exe else 7}",             # start.bat's console minimised
         f"$s.Description = {_q('Fog Scout - Map-Overlay fuer Dead by Daylight')}",
     ]
     if icon:
@@ -256,81 +255,139 @@ def task_exists(name: str) -> bool:
         return False
 
 
-def set_autostart(root: str, on: bool):
-    """Create or remove the logon task (needs administrator rights). Returns (ok, message)."""
+def elevated_task(name: str) -> bool:
+    """The task ``name`` is there and still starts with administrator rights (made before 1.57.196)."""
+    if not IS_WIN:
+        return False
+    try:
+        r = subprocess.run([_system_exe("schtasks.exe"), "/Query", "/TN", name, "/XML"], capture_output=True,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=15)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return r.returncode == 0 and b"HighestAvailable" in r.stdout.replace(b"\0", b"")
+
+
+def _mine(name: str) -> bool:
+    """The old shared task ``name`` (before 1.57.191) is there and belongs to this account."""
+    user = account()
+    if not user or not task_exists(name):
+        return False
+    ok, out = powershell(f"$t = Get-ScheduledTask -TaskName {_q(name)} -ErrorAction SilentlyContinue\n"
+                         f"if ($t -and ([string]$t.Principal.UserId).Split('\\')[-1] -ieq {_q(user)}) "
+                         "{ Write-Output 'mine' }")
+    return ok and "mine" in out.split()
+
+
+def old_logon_task() -> str:
+    """The logon task of before 1.57.196 that starts Fog Scout for this account – its own or the shared one –, "" =
+    none."""
     name = task_name(auto=True)
-    ok, out = powershell(task_script(app_root(root), name, True, frozen_exe()) if on else remove_script(name))
-    return ok, out
+    if task_exists(name):
+        return name
+    return TASK_AUTO if _mine(TASK_AUTO) else ""
 
 
-def ensure_autostart(root: str, wanted: bool):
-    """Autostart is on unless the user switched it off in the settings: create the logon task if it
-    is missing (needs administrator rights). Returns None (nothing to do) or (ok, output)."""
-    if not IS_WIN or not wanted or task_exists(task_name(auto=True)):
+def startup_link() -> str:
+    """The shortcut that starts Fog Scout with Windows – "" when the folder is unknown."""
+    from .paths import known_folder
+    folder = known_folder("Startup")
+    return os.path.join(folder, LINK_NAME) if folder else ""
+
+
+def autostart_on() -> bool:
+    """Starts with Windows: the shortcut in the Startup folder, or still the logon task of before 1.57.196."""
+    link = startup_link()
+    return bool(link and os.path.isfile(link)) or bool(old_logon_task())
+
+
+def _icon_of(root: str) -> str:
+    """The .exe carries its icon (Program Files stays untouched); a checkout has a file."""
+    exe = frozen_exe()
+    if exe:
+        return exe
+    try:
+        return icon_mod.ensure_ico(root)
+    except OSError:
+        return ""
+
+
+def set_autostart(root: str, on: bool):
+    """Create or remove the shortcut in the Startup folder. Returns (ok, message). The logon task of before goes first
+    – only administrators may remove it: as long as it is there it does the job, and a shortcut besides it would
+    start the program twice."""
+    root = app_root(root)
+    for _i in range(2):                 # its own and the shared one
+        old = old_logon_task()
+        if not old:
+            break
+        ok, out = powershell(remove_script(old))
+        if task_exists(old):
+            return (True, "") if on else (False, out if not ok and out else _("Die alte Autostart-Aufgabe entfernt nur "
+                                                                              "das Setup oder ein Administrator."))
+    if on:
+        return powershell(shortcut_script(root, _icon_of(root), "Startup", frozen_exe(), tray=True))
+    return powershell(remove_link_script("Startup"))
+
+
+def remove_link_script(folder: str) -> str:
+    return (f"$lnk = Join-Path ([Environment]::GetFolderPath({_q(folder)})) {_q(LINK_NAME)}\n"
+            "if (Test-Path -LiteralPath $lnk) { Remove-Item -LiteralPath $lnk -Force }")
+
+
+def ensure_autostart(root: str, wanted: bool, renew: bool = False):
+    """Autostart is on unless the user switched it off in the settings: create the shortcut if it is missing or
+    (``renew``) the setup of the program just ran again. Returns None (nothing to do) or (ok, output)."""
+    if not IS_WIN or not wanted or (autostart_on() and not renew):
         return None
     return set_autostart(root, True)
 
 
-def needs_setup(saved_version, saved_root, root: str, task_present: bool) -> bool:
-    """Should the program (running as administrator) create or renew task, icon and shortcut?
-    First run, other folder (moved), a newer setup after an update, or the task was removed.
-    A shortcut the user deleted on purpose is not brought back on every start."""
+def needs_setup(saved_version, saved_root, root: str) -> bool:
+    """Should the program create or renew icon and shortcuts? First run, other folder (moved) or a newer setup after an
+    update. A shortcut the user deleted on purpose is not brought back on every start."""
     same_root = bool(saved_root) and os.path.normcase(os.path.abspath(saved_root)) == \
         os.path.normcase(os.path.abspath(root))
-    return not (task_present and same_root and saved_version == SETUP_VERSION)
+    return not (same_root and saved_version == SETUP_VERSION)
 
 
-def ensure(root: str, saved_version, saved_root):
-    """Called at program start when running as administrator. Returns None (nothing to do) or
-    (ok, message). Also renews the logon task if the user switched autostart on earlier."""
-    if not IS_WIN or not needs_setup(saved_version, saved_root, app_root(root), task_exists(task_name())):
+def ensure(root: str, saved_version, saved_root, admin: bool = False):
+    """Called at program start. Returns None (nothing to do) or (ok, message). ``admin``: this start has administrator
+    rights – probably through a task of before 1.57.196, which is then made one with normal rights (the logon task is
+    replaced by ensure_autostart)."""
+    if not IS_WIN:
         return None
-    had_auto = task_exists(task_name(auto=True)) or task_exists(OLD_TASK_AUTO)    # 1.9: before install removes the old one
-    ok, msg = install(root)
-    if ok:
-        had_auto = take_over_legacy() or had_auto    # 1.57.191: the old shared logon task was this account's
-    if ok and had_auto:
-        ok2, out = set_autostart(root, True)
-        if not ok2:
-            msg += " " + _("(Autostart nicht erneuert: {error})", error=out)
+    old = admin and (elevated_task(task_name()) or bool(old_logon_task()) or _mine(TASK))
+    if not old and not needs_setup(saved_version, saved_root, app_root(root)):
+        return None
+    ok, msg = install(root, admin)
+    if ok and admin:
+        take_over_legacy()
     return ok, msg
 
 
-def install(root: str):
-    """Icon, on-demand task, desktop and Start menu shortcut. Returns (ok, message). The old shared tasks stay: the
-    caller takes them over (take_over_legacy) once this worked – a failure never leaves the account without a task."""
+def install(root: str, admin: bool = False):
+    """Icon, desktop and Start menu shortcut; with administrator rights (``admin``) also the on-demand task. Returns
+    (ok, message). The old shared tasks stay: the caller takes them over (take_over_legacy) once this worked."""
     exe = frozen_exe()
     root = app_root(root)
-    if exe:                                         # 1.32: the .exe carries the icon; Program Files stays untouched
-        icon = exe
-    else:
-        try:
-            icon = icon_mod.ensure_ico(root)
-        except OSError:
-            icon = ""
+    icon = _icon_of(root)
     powershell(remove_old_script())                 # 1.9: the old name's tasks and shortcuts (best effort) …
     for old in () if exe else icon_mod.OLD_FILES:   # … and the icons only they showed (1.9.1: also 1.9's file)
         try:
             os.remove(os.path.join(root, old))
         except OSError:
             pass
-    ok, out = powershell(task_script(root, task_name(), False, exe))
-    if not ok:
-        # 1.57.191: without the task the shortcuts (they run it) were missing too – the installed program then had
-        # no entry at all. Instead shortcuts straight to the .exe (Windows asks for the rights at each start).
-        if exe:
-            for folder in ("Programs", "Desktop"):
-                done, link = powershell(direct_shortcut_script(exe, folder))
-                if done:
-                    set_link_app_id(link)
-        return False, _("Aufgabe konnte nicht angelegt werden: {error}", error=out)
     links = []
     for folder in ("Programs", "Desktop"):        # Start menu first: pinning the running window uses it
-        ok, out = powershell(shortcut_script(root, icon, folder))
+        ok, out = powershell(shortcut_script(root, icon, folder, exe))
         if not ok:
             return False, _("Verknüpfung konnte nicht angelegt werden: {error}", error=out)
         set_link_app_id(out)      # same ID as the program: pinned shortcut and window share one button
         links.append(out)
+    if admin:
+        ok, out = powershell(task_script(root, task_name(), exe))
+        if not ok:
+            return False, _("Aufgabe konnte nicht angelegt werden: {error}", error=out)
     return True, _("Verknüpfung erstellt: {path}", path=links[-1])
 
 
@@ -393,36 +450,20 @@ def for_session_user(session=None, process=None) -> bool:
 
 
 def common_shortcut_script(exe: str) -> str:
-    """PowerShell: a Start menu shortcut for all users straight to the .exe (no task – used when the installer ran
-    under another administrator's account, H-4)."""
-    return direct_shortcut_script(exe, "CommonPrograms")
-
-
-def direct_shortcut_script(exe: str, folder: str) -> str:
-    """PowerShell: a shortcut in ``folder`` ("CommonPrograms", 1.57.191 also "Programs"/"Desktop" when the task could
-    not be made) straight to the .exe, without a task."""
-    return "\n".join([
-        "$ErrorActionPreference = 'Stop'",
-        f"$lnk = Join-Path ([Environment]::GetFolderPath({_q(folder)})) {_q(LINK_NAME)}",
-        "$s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)",
-        f"$s.TargetPath = {_q(os.path.abspath(exe))}",
-        f"$s.WorkingDirectory = {_q(os.path.dirname(os.path.abspath(exe)))}",
-        f"$s.IconLocation = {_q(os.path.abspath(exe) + ',0')}",
-        f"$s.Description = {_q('Fog Scout - Map-Overlay fuer Dead by Daylight')}",
-        "$s.Save()", "Write-Output $lnk"])
+    """PowerShell: a Start menu shortcut for all users (used when the installer ran under another administrator's
+    account, H-4 – the signed-in user gets own ones at the first start)."""
+    return shortcut_script("", exe, "CommonPrograms", exe)
 
 
 def uninstall_script() -> str:
-    """1.32: PowerShell that removes both tasks and both shortcuts (the uninstaller, ``--remove-tasks``); 1.33.1 also
+    """1.32: PowerShell that removes the tasks and the shortcuts (the uninstaller, ``--remove-tasks``); 1.33.1 also
     the all-users shortcut of H-4. 1.57.191: the program is gone for every account – so are the tasks of every
     account (task_name) and the old shared pair."""
     pattern = r"^Fog Scout( \(Autostart\))?( - .+)?$"         # TASK, TASK_AUTO, each + USER_SEP + account
     lines = ["Get-ScheduledTask -TaskPath '\\' -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -match "
              + _q(pattern) + " } | ForEach-Object { Unregister-ScheduledTask -TaskName $_.TaskName -TaskPath '\\' "
              "-Confirm:$false }"]
-    for folder in ("Desktop", "Programs", "CommonPrograms"):
-        lines.append(f"$lnk = Join-Path ([Environment]::GetFolderPath({_q(folder)})) {_q(LINK_NAME)}")
-        lines.append("if (Test-Path -LiteralPath $lnk) { Remove-Item -LiteralPath $lnk -Force }")
+    lines += [remove_link_script(folder) for folder in ("Desktop", "Programs", "CommonPrograms", "Startup")]
     return "\n".join(lines)
 
 

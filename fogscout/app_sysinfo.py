@@ -297,15 +297,14 @@ class SysInfo:
         hist = None
         if view == "curves":
             hist = self._charts_sys if len(self._charts_sys.rows) >= 2 or not forced else sysview.sample_history()
-        ping = self.conn.ping_ms if self.conn.ping_ms is not None else (31.0 if forced and self._hist is None else None)
         width = max(int(height * sysview.WIDTH), int(min_w))
         backdrop = True                                    # these views need their dark area to be read
         key = ("sysview", view, width, repr(snap), len(hist.rows) if hist is not None else 0,
-               hist.rows[-1][0] if hist is not None and hist.rows else 0, ping, self.hud.editing, style.get("accent"))
+               hist.rows[-1][0] if hist is not None and hist.rows else 0, self.hud.editing, style.get("accent"))
         if key != getattr(self.hud, "_key", None):
             from .overlay_render import add_border
             from .skin import accent_rgba
-            pic = sysview.draw(view, snap, hist, ping, width, backdrop, accent_rgba(style.get("accent")))
+            pic = sysview.draw(view, snap, hist, width, backdrop, accent_rgba(style.get("accent")))
             if self.hud.editing:
                 pic = add_border(pic, self.hud.edit_label)
             self.hud.set_picture(pic, key)

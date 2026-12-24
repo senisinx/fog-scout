@@ -25,7 +25,6 @@ BAD = (239, 111, 102, 255)
 # where a value turns yellow / red: the temperatures as in the rows (sysinfo), the rest chosen with the user's draft
 FPS_LOW, FPS_BAD = 110, 70
 FULL_WARN, FULL_BAD = 0.85, 0.93             # share of VRAM / RAM in use
-PING_WARN, PING_BAD = 45, 80
 FPS_TOP = 165                                # the meters' and curves' full scale (higher readings raise the curves')
 
 
@@ -36,8 +35,7 @@ def level(kind: str, v) -> int:
     if kind == "fps":
         return 2 if v < FPS_BAD else 1 if v < FPS_LOW else 0
     lo, hi = {"gpu": (sysinfo.GPU_WARM, sysinfo.GPU_HOT), "cpu": (sysinfo.CPU_WARM, sysinfo.CPU_HOT),
-              "spot": (sysinfo.SPOT_WARM, sysinfo.SPOT_HOT), "full": (FULL_WARN, FULL_BAD),
-              "ping": (PING_WARN, PING_BAD)}[kind]
+              "spot": (sysinfo.SPOT_WARM, sysinfo.SPOT_HOT), "full": (FULL_WARN, FULL_BAD)}[kind]
     return 2 if v >= hi else 1 if v >= lo else 0
 
 
@@ -63,10 +61,10 @@ def size(view: str, width: int) -> tuple:
     return w, int({"curves": 262, "meters": 250, "compact": 64}.get(view, 64) * u)
 
 
-def draw(view: str, snap, history=None, ping=None, width: int = 240, backdrop: bool = True,
+def draw(view: str, snap, history=None, width: int = 240, backdrop: bool = True,
          accent=(201, 162, 39, 255)) -> Image.Image:
     """The system values as ``view`` – ``snap`` a sysinfo.Snapshot, ``history`` a charts.SystemHistory (curves; None
-    or too few readings: empty plots), ``ping`` ms or None."""
+    or too few readings: empty plots)."""
     w, h = size(view, width)
     pic = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(pic)
@@ -74,11 +72,11 @@ def draw(view: str, snap, history=None, ping=None, width: int = 240, backdrop: b
     if backdrop:
         d.rounded_rectangle((0, 0, w - 1, h - 1), radius=max(3, int(8 * u)), fill=BACK)
     back = BACK if backdrop else (0, 0, 0, 0)
-    {"curves": _curves, "meters": _meters}.get(view, _compact)(d, snap, history, ping, w, u, accent, back)
+    {"curves": _curves, "meters": _meters}.get(view, _compact)(d, snap, history, w, u, accent, back)
     return pic
 
 
-def _curves(d, s, history, ping, w, u, accent, back) -> None:
+def _curves(d, s, history, w, u, accent, back) -> None:
     pad = int(12 * u)
     name_f, value_f, small = charts._font(int(10 * u), True), charts._font(int(14 * u), True), charts._font(int(8.5 * u))
     y = int(12 * u)
@@ -116,10 +114,9 @@ def _curves(d, s, history, ping, w, u, accent, back) -> None:
         x += int(d.textlength(name, font=name_f) + 5 * u)
         d.text((x, cy), value, font=row_f, fill=col, anchor="lm")
         x += int(52 * u)
-    d.text((w - pad, cy), _num(ping, " ms"), font=row_f, fill=colour("ping", ping), anchor="rm")
 
 
-def _meters(d, s, history, ping, w, u, accent, back) -> None:
+def _meters(d, s, history, w, u, accent, back) -> None:
     pad = int(12 * u)
     name_f, value_f = charts._font(int(10 * u), True), charts._font(int(13 * u), True)
     y = int(14 * u)
@@ -155,7 +152,7 @@ def _meters(d, s, history, ping, w, u, accent, back) -> None:
         y += int(22 * u)
 
 
-def _compact(d, s, history, ping, w, u, accent, back) -> None:
+def _compact(d, s, history, w, u, accent, back) -> None:
     pad = int(12 * u)
     big, cap = charts._font(int(34 * u), True), charts._font(int(9 * u), True)
     name_f, value_f, plain = charts._font(int(9.5 * u), True), charts._font(int(13 * u), True), charts._font(int(10.5 * u))
@@ -163,17 +160,14 @@ def _compact(d, s, history, ping, w, u, accent, back) -> None:
     d.text((pad + 2 * u, 54 * u), "FPS", font=cap, fill=DIM, anchor="lm")
     x = int(92 * u)
     for cy, name, temp, kind, load, mem, share in (
-            (18 * u, "GPU", s.gpu_temp, "gpu", s.gpu_load, s.vram_used, _share(s.vram_used, s.vram_total)),
-            (36 * u, "CPU", s.cpu_temp, "cpu", s.cpu_load, s.ram_used, _share(s.ram_used, s.ram_total))):
+            (20 * u, "GPU", s.gpu_temp, "gpu", s.gpu_load, s.vram_used, _share(s.vram_used, s.vram_total)),
+            (40 * u, "CPU", s.cpu_temp, "cpu", s.cpu_load, s.ram_used, _share(s.ram_used, s.ram_total))):
         d.text((x, cy), name, font=name_f, fill=DIM, anchor="lm")
         d.text((x + 28 * u, cy), _num(temp, "°"), font=value_f, fill=colour(kind, temp), anchor="lm")
         d.text((x + 57 * u, cy), _num(load, " %"), font=plain, fill=FG, anchor="lm")
         d.text((w - pad, cy), _num(mem, " GB", 1), font=plain, fill=colour("full", share), anchor="rm")
-    d.text((x, 52 * u), "PING", font=name_f, fill=DIM, anchor="lm")
-    d.text((x + 36 * u, 52 * u), _num(ping, " ms"), font=charts._font(int(11 * u), True), fill=colour("ping", ping),
-           anchor="lm")
     if s.throttle or s.cpu_throttle:
-        d.text((w - pad, 52 * u), _("gedrosselt"), font=charts._font(int(10 * u), True), fill=BAD, anchor="rm")
+        d.text((w - pad, 56 * u), _("gedrosselt"), font=charts._font(int(9 * u), True), fill=BAD, anchor="rm")
 
 
 def sample_history():

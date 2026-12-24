@@ -220,8 +220,6 @@ TIPS = {
     "Chase-Uhr bei einem Down automatisch stoppen":
         "Stoppt die laufende 1v1-Chase-Uhr, sobald ein Survivor in DBDs Survivor-Liste am Boden liegt – wie der "
         "Hotkey „Chase starten/stoppen“.",
-    "Ping-Verlauf der Runde":
-        "Der Ping zur Region des Spielservers während der Runde – braucht die Anzeige des Spielservers.",
     "Punkte dieser Runde je Kategorie":
         "Die oben rechts gezählten Punkte je Kategorie deiner Rolle, voll bei 10 000 – braucht das Zählen der Punkte "
         "(Einstellungen → Erkennung).",
@@ -426,8 +424,7 @@ TIPS = {
         "den beiden Szenen, die du hier nennst.",
     "OBS mit DBD starten, falls es noch nicht läuft":
         "Startet DBD und ist OBS nicht erreichbar, startet das Programm OBS einmal minimiert im Infobereich – nur, "
-        "wenn kein OBS-Fenster offen ist. OBS bleibt offen, wenn DBD beendet wird. OBS läuft dann mit denselben "
-        "Rechten wie das Programm (Administrator).",
+        "wenn kein OBS-Fenster offen ist. OBS bleibt offen, wenn DBD beendet wird.",
     "Overlay mit in die Aufnahme":
         "Die Fensteraufnahme enthält das Overlay dieses Programms nicht (eigene Fenster). Mit Häkchen schreibt das "
         "Programm das sichtbare Overlay – Karte, Infos, Systemwerte, Heute, Musik – als Bild in seinen Cache-Ordner "
@@ -533,8 +530,7 @@ TIPS = {
                       "gezählt. Geht auch im Spiel mit dem Hotkey (Standard Strg+Alt+X).",
     "Stimmt": "Die Map stimmt – Hinweis „unsicher“ ausblenden.",
     # maps tab
-    "Server-Tab öffnen": "Zur Seite Server: dort „Spielserver anzeigen“ anhaken – Region und Ping stehen dann hier "
-                         "und im Overlay.",
+    "Server-Tab öffnen": "Zur Seite Server: festlegen, in welchen Regionen DBD Matches sucht.",
     "Farming prüfen …": "Öffnet die Statistik-Übersicht mit der Zeile, die sagt, warum diese Runden nach Farming "
                         "aussehen – dort markieren oder ignorieren.",
     "Match-Daten einrichten …": "Zu Einstellungen → Match-Daten → Offizielle Match-Daten: einmal das Userscript in den "
@@ -586,8 +582,6 @@ TIPS = {
     "Map-Namen über der Karte anzeigen": "Zusätzliche Namenszeile über der Karte – die meisten Kartenbilder "
                                         "tragen den Namen schon selbst.",
     "Rundentimer unter der Karte anzeigen": "Zeit seit dem Einblenden der Karte, gross unter der Karte.",
-    "Verbundenen Server unter der Karte":
-        "Region und Ping des Spielservers unter der Karte. Braucht „Verbundener Spielserver“ im Tab Server.",
     "Transparenter Rand um die Karte": "Aus: Karte liegt auf einem dunklen Rechteck – besser lesbar über hellen "
                                        "Spielszenen.",
     # detection tab
@@ -637,7 +631,7 @@ TIPS = {
     "Beim Minimieren in den Infobereich":
         "Minimieren versteckt das Fenster im Infobereich; Doppelklick auf das Symbol holt es zurück.",
     "Mit Windows starten":
-        "Startet das Programm bei der Anmeldung im Infobereich. Nur als Administrator änderbar.",
+        "Startet das Programm bei der Anmeldung im Infobereich.",
     "Beim Start Updates installieren":
         "Holt beim Start über die Verknüpfung den neuen Stand von GitHub. Eigene Änderungen werden nie "
         "überschrieben.",
@@ -712,9 +706,6 @@ TIPS = {
     "Lobby-Meldung":
         "Ton und Hinweisfenster, sobald DBD eine Lobby gefunden hat. Die Erinnerung beim Countdown und „nur wenn DBD "
         "nicht vorne ist“ bleiben unter Einstellungen → Erkennung → Benachrichtigungen.",
-    "Spielserver anzeigen":
-        "Zeigt Region und Ping des verbundenen Spielservers – auf der Seite Server, im Overlay und in der Statistik. "
-        "Einschalten fragt Windows einmal nach Administratorrechten; gelesen werden nur Paketköpfe, nie Inhalte.",
     "Systemwerte im Spiel":
         "Die Karte mit CPU-/GPU-Temperatur, Last und Speicher im schwarzen Balken. Einschalten bringt sie an die "
         "Position, an der sie zuletzt stand; Position und Zeilen unter Overlay → Systemwerte.",

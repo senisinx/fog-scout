@@ -24,7 +24,7 @@ class _Rec:
 
 def _app(tmp_path, started, queue=None):
     app = types.SimpleNamespace(
-        _hist={"t": started, "map_id": "coal-tower", "map": "Coal Tower I", "source": "auto", "pings": [40.0]},
+        _hist={"t": started, "map_id": "coal-tower", "map": "Coal Tower I", "source": "auto"},
         _queue=queue or {"state": "idle"}, _sysrec=None, recorder=_Rec(), logs=[],
         bloodpoints=types.SimpleNamespace(round_ended=lambda t, counts=True: None),
         _hist_path=lambda: str(tmp_path / "rounds.jsonl"))
@@ -69,7 +69,7 @@ def test_a_missed_round_is_kept_as_lost_and_its_recording_stops(tmp_path):
     assert app._hist is None and app.recorder.cmds[0][0] == "stop"
     (line,) = (tmp_path / "rounds.jsonl").read_text(encoding="utf-8").splitlines()
     rec = json.loads(line)
-    assert rec["lost"] and rec["map"] == "Coal Tower I" and rec["reason"] == "next" and rec["ping"] == 40.0
+    assert rec["lost"] and rec["map"] == "Coal Tower I" and rec["reason"] == "next"
     assert history.load(str(tmp_path / "rounds.jsonl")) == []          # not counted
 
 
