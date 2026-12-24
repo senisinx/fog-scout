@@ -18,8 +18,8 @@ from .i18n import N_, _
 ROUNDS_KEPT = 50          # the last rounds offered
 CLAUDE_KINDS = ("setting", "page", "action")     # what Claude may see (titles of the program's own texts)
 # 1.36 (user: costs shown, model selectable): the models offered, cheapest last (askclaude.MODELS/PRICES)
-MODEL_LABELS = (("opus", N_("Opus 5.5 – am genauesten")), ("sonnet", N_("Sonnet 5.5 – halber Preis")),
-                ("haiku", N_("Haiku 5.5 – am günstigsten")))
+MODEL_LABELS = (("opus", N_("Opus – am genauesten")), ("sonnet", N_("Sonnet – halber Preis")),
+                ("haiku", N_("Haiku – am günstigsten")))
 
 
 def usd(value: float) -> str:
@@ -489,7 +489,9 @@ class PaletteMixin:
             month = float((self.settings.get("claude_spent") or {}).get(time.strftime("%Y-%m"), 0.0) or 0.0)
         except (TypeError, ValueError, AttributeError):      # 1.57.174: damaged – the program did not start
             month = 0.0
-        var.set(_("Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat "
+        used = askclaude.model_name(m.model)                 # 1.57.183: the newest of its line, found out from the API
+        var.set((_("Zuletzt benutzt: {model}.", model=used) + " " if used else "")
+                + _("Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat "
                   "{month}. Abgerechnet wird in der Anthropic Console.", session=usd(m.usd), n=m.requests,
                   month=usd(month)))
 

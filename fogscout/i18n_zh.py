@@ -2451,6 +2451,8 @@ T = {
         '字幕过多',
     'Untertitel {a}–{b}':
         '字幕 {a}–{b}',
+    'Claude: Dieser API-Key darf keine Anfragen senden – in der Anthropic Console prüfen („API-Key holen“ öffnet sie).':
+        'Claude：此 API 密钥无权发送请求，请在 Anthropic Console 中检查（“获取 API 密钥”会打开它）。',
     'Claude: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die Anthropic Console).':
         'Claude：API 密钥未被接受，请在“设置 → 连接”中检查（“获取 API 密钥”会打开 Anthropic Console）。',
     'Claude: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → „Guthaben aufladen“.':
@@ -5644,12 +5646,14 @@ T = {
         '在搜索（Ctrl+F）中显示“就统计问 Claude”行。发送的内容是你的问题以及按角色、杀手、地图、区域和时段统计的你的对局计数/比率，不发送单个对局，不发送玩家名称。',
     'Start: Fenster bereit nach {total} s seit Programmstart (davon {before} s bis Python).':
         '启动：程序启动后 {total} 秒窗口就绪（其中 {before} 秒用于启动 Python）。',
-    'Haiku 5.5 – am günstigsten':
-        'Haiku 5.5 – 最便宜',
-    'Opus 5.5 – am genauesten':
-        'Opus 5.5 – 最准确',
-    'Sonnet 5.5 – halber Preis':
-        'Sonnet 5.5 – 半价',
+    'Haiku – am günstigsten':
+        'Haiku – 最便宜',
+    'Zuletzt benutzt: {model}.':
+        '上次使用：{model}。',
+    'Opus – am genauesten':
+        'Opus – 最准确',
+    'Sonnet – halber Preis':
+        'Sonnet – 半价',
     'Modell':
         '模型',
     'Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat {month}. Abgerechnet wird in der Anthropic Console.':

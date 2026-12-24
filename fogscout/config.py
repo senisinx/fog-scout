@@ -314,7 +314,7 @@ DEFAULTS = {
     "loadouts_told": False,             # 1.57: the note on what the loadouts read was shown once
     "inputs_told": False,               # 1.39: the note on what the input card reads was shown once
     "inputs_record": True,              # 1.39.1: with the input card on, a round's inputs go next to its recording
-    "claude_model": "opus",             # 1.36: opus | sonnet | haiku for every Claude request (askclaude.MODELS)
+    "claude_model": "opus",             # 1.36: opus | sonnet | haiku – 1.57.183: the newest of that line (askclaude.Models)
     "claude_spent": {},                 # 1.36: {"YYYY-MM": estimated $} – what the requests cost per month, this PC
     "claude_key": "",                   # the user's own Anthropic API key, DPAPI-protected (spotify.protect), PC-specific
     "discover_dismissed": [],           # 1.57.132: overview card "Schon ausprobiert?" – keys clicked away (overview.DISCOVER)

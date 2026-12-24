@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Claude usa sempre il modello più recente 1.57.183** – In «Modello» scegli Opus, Sonnet o Haiku; Fog Scout prende il più recente e passa a un altro se uno non esiste più o è sovraccarico.
 - **La connessione a YouTube e Spotify funziona di nuovo 1.57.182** – «Connetti a YouTube» e «Connetti a Spotify» aprono l'accesso nel browser e non più la cartella «Documenti».
 - **Il pop-up degli aggiornamenti non interrompe più 1.57.181** – Il pop-up non prende più il focus e Invio significa “Più tardi”; se all'avvio manca la rete, Fog Scout ricontrolla, dopo un aggiornamento dall'area di notifica si riavvia lì, e una piccola finestra mostra le fasi dell'aggiornamento.
 - **Aggiornamenti con pop-up o automatici 1.57.180** – Quando esce una nuova versione, Fog Scout installato mostra ora un pop-up dopo l'avvio e un clic la installa; in Impostazioni › Generale puoi anche farla installare automaticamente – mai mentre DBD è in esecuzione.

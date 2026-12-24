@@ -4,7 +4,8 @@ optional mit eigenem Key, Standard aus): the palette asks Claude which of Fog Sc
 
 Rules (CLAUDE.md, harte Regel „Claude-Suche“):
 - Only on an explicit request of the user (Enter on "Claude fragen …"), never per key press.
-- Only ENDPOINT (api.anthropic.com, HTTPS). Sent: the question and the catalogue of the program's own entries
+- Only ENDPOINT and, for the list of models (1.57.183: the key only, nothing else), MODELS_URL – both
+  api.anthropic.com, HTTPS. Sent: the question and the catalogue of the program's own entries
   (id + title of settings, pages, actions) – never rounds, maps played, killers, paths, servers or game data.
 - The answer is used only as ids that exist in that catalogue (``parse``); nothing Claude writes is run.
 - The key is DPAPI-protected (spotify.protect) and never logged; the question is never logged either.
@@ -13,26 +14,40 @@ Rules (CLAUDE.md, harte Regel „Claude-Suche“):
 from __future__ import annotations
 
 import json
+import logging
 import math
 import queue
 import threading
+import time
 import urllib.error
 import urllib.request
 
 from .i18n import N_, _
 
+log = logging.getLogger("fogscout")
+
 ENDPOINT = "https://api.anthropic.com/v1/messages"
+MODELS_URL = "https://api.anthropic.com/v1/models?limit=1000"
 API_VERSION = "2026-10-21"
-MODEL = "claude-opus-5-5"            # the default model; effort low keeps the answer quick
 # 1.36 (user: costs shown, model selectable): the models the user can pick (setting claude_model) and their list
 # prices in $ per million tokens – input, output, cache read (a cache write costs 1.25 × input). An estimate only:
-# the API bills; Anthropic's prices can change (checked 2026-10). Haiku: prompts up to 100 000 tokens.
-MODELS = {"opus": "claude-opus-5-5", "sonnet": "claude-sonnet-5-5", "haiku": "claude-haiku-5-5"}
-PRICES = {"claude-opus-5-5": (4.0, 20.0, 0.20), "claude-sonnet-5-5": (2.0, 10.0, 0.10),
-          "claude-haiku-5-5": (0.10, 0.50, 0.01)}
+# the API bills; Anthropic's prices can change (checked 2026-12). Haiku: prompts up to 100 000 tokens.
+# 1.57.183 (Saru, as in Fog Translate): the user picks a line, the newest model of it comes from the API's own list
+# (``Models``) – a name fixed here stops working one day. MODELS is only for when there is no list to be had.
+MODELS = {"opus": "claude-opus-5-6", "sonnet": "claude-sonnet-5-6", "haiku": "claude-haiku-5-5"}   # dearest first
+LINES = tuple(MODELS)
+MODEL = MODELS["opus"]               # the default; effort low keeps the answer quick
+PRICES = {"opus": (4.0, 20.0, 0.20), "sonnet": (2.0, 10.0, 0.10), "haiku": (0.10, 0.50, 0.01),    # by line …
+          "claude-opus-5": (5.0, 25.0, 0.50), "claude-opus-4-8": (5.0, 25.0, 0.50),               # … exceptions by id
+          "claude-opus-4-7": (5.0, 25.0, 0.50), "claude-opus-4-6": (5.0, 25.0, 0.50),
+          "claude-sonnet-4-6": (3.0, 15.0, 0.30)}
 CACHE_WRITE = 1.25
-FALLBACK_MODELS = ("claude-opus-5-5", "claude-sonnet-5-5")   # the server-side fallback ("default"); not on Haiku
-_model = [MODEL]                     # the picked model (set_model); one list cell – the asking threads only read it
+# the server-side fallback ("default"); not on Haiku, and a newer model goes without it until it is named here
+FALLBACK_MODELS = ("claude-opus-5-6", "claude-sonnet-5-6", "claude-opus-5-5", "claude-sonnet-5-5")
+LIST_TIMEOUT = 10.0
+MAX_TRIES = 4                        # models tried for one request
+REST_S = 600.0                       # so long an overloaded model is left alone, and a missing list not asked for again
+_model = ["opus"]                    # the picked line (set_model); one list cell – the asking threads only read it
 EFFORT = "low"
 FALLBACK_BETA = "server-side-fallback-2026-07-01"   # a declined request is retried server-side ("default")
 # 1.50.5 (review): the models think before they answer and the thinking counts towards max_tokens – with 1024 a
@@ -76,6 +91,8 @@ OPENER = None                        # urllib opener; the tests set a fake one
 # were three copies of the same texts)
 ERRORS = {"auth": N_("Claude: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen "
                      "(„API-Key holen“ öffnet die Anthropic Console)."),
+          "denied": N_("Claude: Dieser API-Key darf keine Anfragen senden – in der Anthropic Console prüfen "
+                       "(„API-Key holen“ öffnet sie)."),
           "rate": N_("Claude: Zu viele Anfragen – gleich noch einmal versuchen."),
           "quota": N_("Claude: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → "
                       "„Guthaben aufladen“."),
@@ -96,7 +113,8 @@ def error_text(kind: str) -> str:
 class AskError(Exception):
     """``kind``: auth (key wrong), rate (too many requests), quota (credit used up), net, bad (answer unusable),
     refused (the model declined); 1.50.5: long (answer cut off at max_tokens), busy (the API is overloaded or
-    failed: 5xx), request (the API did not take the request: 400/404/413)."""
+    failed: 5xx), request (the API did not take the request: 400/404/413); 1.57.183: denied (403: the key is known
+    but may not do this)."""
 
     def __init__(self, kind: str, detail: str = ""):
         super().__init__(detail or kind)
@@ -104,18 +122,32 @@ class AskError(Exception):
 
 
 def set_model(key: str) -> str:
-    """1.36: the model for every request from now on ("opus" | "sonnet" | "haiku"; anything else = the default)."""
-    _model[0] = MODELS.get(str(key or ""), MODEL)
-    return _model[0]
+    """1.36: the line for every request from now on ("opus" | "sonnet" | "haiku"; anything else = the default)."""
+    _model[0] = str(key) if str(key or "") in MODELS else "opus"
+    return current_model()
 
 
 def current_model() -> str:
-    return _model[0]
+    """The model that answered last in the picked line, else the one to begin with."""
+    return CHOICE.used.get(_model[0]) or MODELS[_model[0]]
+
+
+def line_of(model) -> str:
+    """"opus" | "sonnet" | "haiku" from a model's name, "" for any other."""
+    name = str(model or "")
+    return next((x for x in LINES if name.startswith("claude-") and x in name), "")
+
+
+def model_name(model) -> str:
+    """"claude-opus-5-6" → "Opus 5.6" for the settings; "" for a name of another form."""
+    line = line_of(model)
+    numbers = [p for p in str(model or "").split("-") if p.isascii() and p.isdigit() and len(p) < 3]
+    return f"{line.capitalize()} {'.'.join(numbers[:2])}" if line and numbers else ""
 
 
 def cost_usd(model: str, usage: dict) -> float:
     """1.36: what a reply cost at list price, from its ``usage`` (input, cache write/read, output tokens)."""
-    p_in, p_out, p_read = PRICES.get(model, PRICES[MODEL])
+    p_in, p_out, p_read = PRICES.get(model) or PRICES[line_of(model) or "opus"]
     u = usage if isinstance(usage, dict) else {}
 
     def n(k):
@@ -135,6 +167,7 @@ class Meter:
         self.requests = 0
         self.usd = 0.0
         self.cached_tokens = 0               # input tokens read from the cache (what caching saved)
+        self.model = ""                      # 1.57.183: who answered last
         self._untaken = 0.0
 
     def add(self, model: str, usage) -> float:
@@ -142,6 +175,7 @@ class Meter:
         read = (usage or {}).get("cache_read_input_tokens") if isinstance(usage, dict) else 0
         with self._lock:
             self.requests += 1
+            self.model = str(model or "")
             self.usd += c
             self._untaken += c
             self.cached_tokens += int(read) if isinstance(read, int) and read > 0 else 0
@@ -240,6 +274,8 @@ def reply_json(reply: dict) -> dict:
         raise AskError("bad")
     if reply.get("stop_reason") == "refusal":
         raise AskError("refused")
+    if reply.get("stop_reason") == "schema_enforcement_failed":   # 1.57.183: the 5.6 models say so themselves
+        raise AskError("bad")
     if reply.get("stop_reason") == "max_tokens":         # 1.50.5: cut off – its JSON is incomplete, say why
         raise AskError("long")
     content = reply.get("content")
@@ -279,7 +315,7 @@ def send(key: str, payload: dict, timeout: float = HTTP_TIMEOUT) -> dict:
         if isinstance(reply, dict):                      # 1.36: what it cost (estimate), also for a refusal
             # 1.50.5: priced as the model that answered (a server-side fallback is another model) when it is known
             served = reply.get("model")
-            METER.add(served if served in PRICES else str(payload.get("model") or MODEL), reply.get("usage"))
+            METER.add(served if line_of(served) else str(payload.get("model") or MODEL), reply.get("usage"))
         return reply
     except urllib.error.HTTPError as e:
         code = e.code
@@ -289,12 +325,14 @@ def send(key: str, payload: dict, timeout: float = HTTP_TIMEOUT) -> dict:
             err = {}
         if not isinstance(err, dict):
             err = {}
-        if code in (401, 403):
-            raise AskError("auth") from None
+        if code == 401:
+            raise AskError("auth", "HTTP 401") from None
         if code == 429:
-            raise AskError("rate") from None
+            raise AskError("rate", "HTTP 429") from None
         if code == 402 or "credit" in str(err.get("message", "")).lower():
-            raise AskError("quota") from None
+            raise AskError("quota", f"HTTP {code}") from None
+        if code == 403:                                  # 1.57.183: was "auth" – but the key itself is right
+            raise AskError("denied", "HTTP 403") from None
         if code in (400, 404, 413, 422):                 # 1.50.5: not the line – the request itself was not taken
             raise AskError("request", f"HTTP {code}") from None
         if code >= 500:                                  # 500, 529 overloaded: the API's side, try again later
@@ -304,6 +342,142 @@ def send(key: str, payload: dict, timeout: float = HTTP_TIMEOUT) -> dict:
         raise AskError("net", type(e).__name__) from None
     except ValueError:
         raise AskError("bad") from None
+
+
+def available(key: str) -> list[dict]:
+    """1.57.183: the models this key can use that take what is sent here (pictures, a structured answer, effort
+    low), newest first: [{"id", "line", "active"}]. Only the key is sent. AskError when there is no list."""
+    h = headers(key, False)
+    del h["content-type"]
+    req = urllib.request.Request(MODELS_URL, headers=h, method="GET")
+    try:
+        with _opener().open(req, timeout=LIST_TIMEOUT) as r:
+            raw = r.read(MAX_BODY + 1)
+        if len(raw) > MAX_BODY:
+            raise AskError("net", "too large")
+        data = json.loads(raw.decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        raise AskError("auth" if e.code == 401 else "net", f"HTTP {e.code}") from None
+    except (urllib.error.URLError, OSError) as e:
+        raise AskError("net", type(e).__name__) from None
+    except ValueError:
+        raise AskError("bad") from None
+
+    def can(caps, *path) -> bool:
+        for name in path:
+            caps = caps.get(name) if isinstance(caps, dict) else None
+        return isinstance(caps, dict) and caps.get("supported") is True
+    found = []
+    rows = data.get("data") if isinstance(data, dict) else None
+    for m in rows if isinstance(rows, list) else ():
+        if not isinstance(m, dict) or not isinstance(m.get("id"), str) or len(m["id"]) > 64:
+            continue
+        caps, state = m.get("capabilities"), m.get("lifecycle") or "active"
+        if (line_of(m["id"]) and state != "retired" and can(caps, "image_input") and can(caps, "structured_outputs")
+                and can(caps, "effort", "low")):
+            found.append({"id": m["id"], "line": line_of(m["id"]), "active": state == "active",
+                          "created": str(m.get("created_at") or "")})
+    found.sort(key=lambda m: m["created"], reverse=True)
+    return found
+
+
+class Models:
+    """1.57.183 (as Fog Translate's ``models.Chooser``): which model a request goes to. The newest of the picked line;
+    one the API refuses makes way for the next of its line, then for a cheaper line – never a dearer one; one that is
+    overloaded or silent rests for REST_S while another of its line answers. Kept for this session and this key only;
+    several threads ask, so the state is changed under a lock (never held during a request)."""
+
+    def __init__(self, clock=time.monotonic):
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._key = None
+        self._forget()
+
+    def _forget(self):
+        self._listed, self._ask_again = [], None       # the API's list; when to ask for it again (None: now)
+        self._resting, self._refused = {}, set()
+        self._proven = set()                           # they have answered: a 400 is about the request, not the model
+        self.used = {}                                 # line → the model that answered last
+
+    def _load(self, key: str):
+        with self._lock:
+            if key != self._key:
+                self._key = key
+                self._forget()
+            if self._listed or (self._ask_again is not None and self._clock() < self._ask_again):
+                return
+            self._ask_again = self._clock() + REST_S
+        try:
+            found = available(key)
+        except AskError as e:
+            if e.kind == "auth":
+                with self._lock:
+                    self._ask_again = None
+                raise
+            log.info("Claude: no list of models (%s %s)", e.kind, e)
+            return
+        with self._lock:
+            if key == self._key:
+                self._listed = found
+
+    def candidates(self, line: str) -> list[str]:
+        """Who may answer, best first."""
+        with self._lock:
+            now = self._clock()
+            self._resting = {m: t for m, t in self._resting.items() if t > now}
+            for x in LINES[LINES.index(line):]:
+                own = [m["id"] for on in (True, False) for m in self._listed if m["line"] == x and m["active"] is on]
+                own = [m for m in own or [MODELS[x]] if m not in self._refused]
+                if own:
+                    return [m for m in own if m not in self._resting] or own[:1]     # all overloaded: the best again
+        return []
+
+    def deliver(self, key: str, payload: dict, timeout: float) -> dict:
+        """``send`` with the model filled in; the reply or the AskError of the last model tried."""
+        line = _model[0]
+        self._load(key)
+        tried, odd, error = [], [], AskError("request", "no model")
+        while len(tried) < MAX_TRIES:
+            model = next((m for m in self.candidates(line) if m not in tried), None)
+            if model is None:
+                break
+            tried.append(model)
+            try:
+                reply = send(key, for_model(payload, model), timeout)
+            except AskError as e:
+                error, detail = e, str(e)
+                stop = e.kind == "net" and detail == "TimeoutError"
+                with self._lock:
+                    if e.kind == "busy" or stop:
+                        self._resting[model] = self._clock() + REST_S
+                    elif detail == "HTTP 404":
+                        self._refused.add(model)
+                    elif detail == "HTTP 400" and model not in self._proven:
+                        odd.append(model)              # perhaps it takes no such request – another of its line may
+                    else:
+                        stop = True                    # the key, a limit, the network …: no other model helps
+                log.info("Claude: %s did not answer (%s, %s)", model, e.kind, detail)
+                if stop:                               # a timeout: waited long enough, the next question goes elsewhere
+                    raise
+                continue
+            with self._lock:
+                self._proven.add(model)
+                self._refused.update(odd)              # the same request worked elsewhere: it was the model
+                self.used[line] = model
+            return reply
+        raise error
+
+
+CHOICE = Models()
+
+
+def for_model(payload: dict, model: str) -> dict:
+    """``payload`` for ``model`` – with the server-side fallback only where the model has it."""
+    out = {k: v for k, v in payload.items() if k != "fallbacks"}
+    out["model"] = model
+    if model in FALLBACK_MODELS:
+        out["fallbacks"] = "default"
+    return out
 
 
 def _has_picture(content) -> bool:
@@ -316,14 +490,14 @@ def request(key: str, system: str, content, schema: dict, max_tokens: int = MAX_
     """1.27: one structured request – the answer's JSON object, or AskError. 1.35: with ``images``. 1.37: pictures
     inside ``content`` (labelled stills) get the longer timeout as well. 1.43.1: ``history`` (request_body)."""
     pictures = bool(images) or _has_picture(content) or any(_has_picture(m.get("content")) for m in history)
-    return reply_json(send(key, request_body(system, content, schema, max_tokens, images, history=history),
-                           IMAGE_TIMEOUT if pictures else HTTP_TIMEOUT))
+    return reply_json(CHOICE.deliver(key, request_body(system, content, schema, max_tokens, images, history=history),
+                                     IMAGE_TIMEOUT if pictures else HTTP_TIMEOUT))
 
 
 def ask(key: str, question: str, catalogue) -> tuple[str, list[str]]:
     """The search: one request; (answer, ids) or AskError."""
     catalogue = list(catalogue)
-    return parse(send(key, body(question, catalogue)), [i for i, _t in catalogue])
+    return parse(CHOICE.deliver(key, body(question, catalogue), HTTP_TIMEOUT), [i for i, _t in catalogue])
 
 
 class Asker(threading.Thread):

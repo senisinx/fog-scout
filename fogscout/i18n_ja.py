@@ -2451,6 +2451,8 @@ T = {
         '字幕が多すぎます',
     'Untertitel {a}–{b}':
         '字幕 {a}–{b}',
+    'Claude: Dieser API-Key darf keine Anfragen senden – in der Anthropic Console prüfen („API-Key holen“ öffnet sie).':
+        'Claude：この API キーではリクエストを送信できません – Anthropic Console で確認してください（「API キーを取得」で開きます）。',
     'Claude: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die Anthropic Console).':
         'Claude：API キーが受け付けられません – 「設定」→「接続」で確認してください（「API キーを取得」で Anthropic Console が開きます）。',
     'Claude: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → „Guthaben aufladen“.':
@@ -5644,12 +5646,14 @@ T = {
         '検索（Ctrl+F）に「統計について Claude に質問」の行を表示します。送信されるのは質問と、役割、キラー、マップ、リージョン、時間帯ごとのラウンドの件数/割合のみ – 個別のラウンドもプレイヤー名も送信しません。',
     'Start: Fenster bereit nach {total} s seit Programmstart (davon {before} s bis Python).':
         '起動：プログラムの起動から {total} 秒でウィンドウの準備完了（うち Python までが {before} 秒）。',
-    'Haiku 5.5 – am günstigsten':
-        'Haiku 5.5 – 最安',
-    'Opus 5.5 – am genauesten':
-        'Opus 5.5 – 最も正確',
-    'Sonnet 5.5 – halber Preis':
-        'Sonnet 5.5 – 半額',
+    'Haiku – am günstigsten':
+        'Haiku – 最安',
+    'Zuletzt benutzt: {model}.':
+        '最後に使用: {model}。',
+    'Opus – am genauesten':
+        'Opus – 最も正確',
+    'Sonnet – halber Preis':
+        'Sonnet – 半額',
     'Modell':
         'モデル',
     'Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat {month}. Abgerechnet wird in der Anthropic Console.':
