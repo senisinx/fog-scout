@@ -1401,7 +1401,7 @@ def test_the_records_tab_draws_and_discord_is_gone(app_root):
                                                        "discord_client_id": "42"}), encoding="utf-8")
     app = App(str(app_root), simulate=str(app_root / "sim"))
     try:
-        assert "discord_on" not in app.settings and "discord_client_id" not in app.settings
+        assert not {"discord_on", "discord_client_id"} & set(app.settings.data)
         assert not hasattr(app, "presence") and "st.more.discord" not in app._qt_reg
         app._stats_render()
         app._stats_select("Rekorde")
