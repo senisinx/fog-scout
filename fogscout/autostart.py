@@ -35,7 +35,7 @@ from . import icon as icon_mod
 from .appid import set_link_app_id
 from .i18n import _
 
-SETUP_VERSION = 9           # raise when task, shortcut or icon change: the program then renews them itself
+SETUP_VERSION = 10          # raise when task, shortcut or icon change: the program then renews them itself
 TASK = "Fog Scout"
 TASK_AUTO = "Fog Scout (Autostart)"
 LINK_NAME = "Fog Scout.lnk"
@@ -95,7 +95,10 @@ def task_script(root: str, name: str, at_logon: bool, exe: str | None = None) ->
         action,
         "$p = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest",
         "$s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries "
-        "-ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew",
+        # 1.57.189 (Saru: "bei mir startet Fog Scout nicht"): Parallel, not IgnoreNew – the installed program itself is
+        # the task's running instance, so Windows dropped every further click on the shortcut without a word. The
+        # second copy must start: it asks the running one for its window and ends (__main__._single_instance)
+        "-ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances Parallel",
     ]
     if at_logon:
         lines += ["$t = New-ScheduledTaskTrigger -AtLogOn -User $user",
