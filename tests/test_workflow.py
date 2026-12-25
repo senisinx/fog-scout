@@ -46,6 +46,18 @@ def test_the_tests_run_on_every_python_start_bat_accepts():
     assert "if: matrix.python == '3.12'" in text and "pyflakes fogscout tests tools" in text
 
 
+def test_a_hanging_windows_test_prints_its_stack_before_the_job_is_cut_off():
+    """1.57.206: a test hung for good about 6 minutes in; the job's limit came before --timeout=900 and the log named
+    neither the test nor its stack. A suite takes up to 16 minutes there, so the stack has to come within 4."""
+    text = _read("tests.yml")
+    job = text[text.index("\n  windows:"):]
+    limit = int(re.search(r"timeout-minutes: (\d+)", job).group(1))
+    calls = [line for line in job.splitlines() if "-m pytest" in line]
+    assert calls
+    for call in calls:
+        assert int(re.search(r"-o faulthandler_timeout=(\d+)", call).group(1)) <= (limit - 16) * 60, call
+
+
 def test_the_installer_check_never_waits_without_a_limit():
     """1.57.135: the step "Installer ausprobieren" hung twice until the job's 30 minutes (runs 46325904178,
     46963030277 – the second one a release, which was then skipped) without a line of output. Every wait in it is

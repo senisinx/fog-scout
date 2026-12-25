@@ -106,7 +106,10 @@ KILLER_NAMES = {
     'The Terrifier': {"de": "Terrifier", "it": "Terrifier", "ru": "Ужасающий", "zh": "断魂小丑", "ja": "テリファー", "ko": "테리파이어"},
 }
 KILLER_OK = -3.0          # listed killers fit about +1, a killer missing from the list -22 and worse
-FUZZY_OK, FUZZY_GAP = 0.88, 0.12   # text as read vs a listed name (without "The"): this alike, and clearly the best
+# text as read vs a listed name (without "The"): this alike, and this much more than the best name of any OTHER killer.
+# 1.57.206 (before 0.88/0.12, against the next name): "Thenursenra" 0.77 and "The Norse Ee" 0.67 are the Nurse; with a
+# gap of 0.15 a Hag missing from the list would be the Pig
+FUZZY_OK, FUZZY_GAP = 0.65, 0.20
 KILLER_CATEGORIES = ("BRUTALITY", "DEVIOUSNESS", "HUNTER", "SACRIFICE")
 SURVIVOR_CATEGORIES = ("OBJECTIVES", "SURVIVAL", "ALTRUISM", "BOLDNESS")
 
@@ -171,15 +174,20 @@ def _core(name: str) -> str:
 @functools.lru_cache(maxsize=512)
 def fuzzy_killer(text: str, names: tuple | None = None) -> str | None:
     """A listed name the text as read is very close to (user 1.61: "HILLILLY" in a small window – "THE" and a
-    letter lost, the lexicon fit too low). Only when one name is clearly the best: a new killer stays as read."""
+    letter lost, the lexicon fit too low). Only when one killer is clearly the best: a new killer stays as read.
+    1.57.206: an outfit counts for its killer – two names of the same one do not stand in each other's way."""
     names = names or tuple(KILLERS) + tuple(SKINS)
     key = _core(text or "")
     if len(key) < 5:
         return None
-    scored = sorted(((difflib.SequenceMatcher(None, key, _core(n)).ratio(), n) for n in names), reverse=True)
-    best = scored[0]
-    second = scored[1][0] if len(scored) > 1 else 0.0
-    return best[1] if best[0] >= FUZZY_OK and best[0] - second >= FUZZY_GAP else None
+    best = {}                                         # killer -> (how alike, the name that is)
+    for n in names:
+        fit = (difflib.SequenceMatcher(None, key, _core(n)).ratio(), n)
+        who = SKINS.get(n, n)
+        best[who] = max(best.get(who, fit), fit)
+    (top, name), *others = sorted(best.values(), reverse=True)
+    second = others[0][0] if others else 0.0
+    return name if top >= FUZZY_OK and top - second >= FUZZY_GAP else None
 
 
 def resolve_killer(name: str, aliases: dict) -> str:
