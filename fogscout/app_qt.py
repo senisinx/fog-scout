@@ -13,10 +13,11 @@ import time
 import traceback
 
 
-from . import __version__, history, mapnotes, official, overview, tooltip
+from . import __version__, i18n, mapnotes, mapprofile, overview, tooltip
 from . import uimodel as ui
 from .capture import IS_WIN, foreground_root, is_game_window
 from .i18n import _
+from .lobby import killer_label
 from .mainloop import MainLoop
 from .pictures import open_picture
 
@@ -803,16 +804,18 @@ class QtShell:
             q.show_question((qq[0], qq[1], qq[2] is not None) + tuple(qq[3:7]), activate=not front)
 
     def _qt_preview(self, sel):
-        """(map_id, variant, name, realm, picture) of the map selected on the maps page (the shown map before a
-        click), the picture as a small PIL image – only the first frame (Midwich: the bottom floor)."""
+        """(map_id, variant, name, realm, picture, own note, map profile) of the map selected on the maps page (the
+        shown map before a click), the picture as a small PIL image – only the first frame (Midwich: the bottom
+        floor); the profile = mapprofile.Profile of that layout (_qt_map_profile)."""
         if not sel or sel[0] not in self.catalog.maps:
             return None
         mid, v = sel[0], int(sel[1])
         path, shown = self._map_file(mid, v)              # 1.8.21: never made here – the original until it is there
         note = mapnotes.get(self.settings.get(mapnotes.KEY), mid)          # 1.8.54: never cached – typed meanwhile
+        tail = (note, self._qt_map_profile(mid, v))
         cached = getattr(self, "_qt_preview_cache", None)
         if cached is not None and cached[0] == (mid, v, id(self.catalog), path):
-            return cached[1] + (note,)
+            return cached[1] + tail
         m = self.catalog.maps[mid]
         pic = None
         if path:
@@ -830,7 +833,28 @@ class QtShell:
         realm = self.catalog.realm_display(m) or _("Eigene Bilder")
         out = (mid, shown, m.shown_label(shown), realm, pic)
         self._qt_preview_cache = ((mid, v, id(self.catalog), path), out)
-        return out + (note,)
+        return out + tail
+
+    def _qt_layout_rounds(self):
+        """(joined, catalog, {(map_id, variant): [normal rounds]}, {profile key: Profile}) – mapprofile.by_layout
+        once per state of _joined() and catalog: the tiles' line and the map profile count the same rounds (each
+        exactly once); the profiles built for that state are kept beside it."""
+        j = self._joined()
+        cache = getattr(self, "_qt_map_stats", None)
+        if cache is None or cache[0] is not j or cache[1] is not self.catalog:
+            cache = self._qt_map_stats = (j, self.catalog, mapprofile.by_layout(j.rounds, self.catalog.maps), {})
+        return cache
+
+    def _qt_map_profile(self, mid, v):
+        """The own record on the chosen layout (mapprofile) – built once per layout, state of the history and
+        language; the same object again while nothing changed (MapsPage.show_profile then does nothing)."""
+        j, _cat, groups, profiles = self._qt_layout_rounds()
+        key = (mid, v, i18n.current())
+        prof = profiles.get(key)
+        if prof is None:
+            prof = profiles[key] = mapprofile.build(groups.get((mid, v), ()), j.off, killer_label,
+                                                    self._official_result)
+        return prof
 
     def _qt_thumbs(self, items):
         """{(map_id, variant): picture path} for the tiles – the dark picture only if already made (no waiting)."""
@@ -849,29 +873,20 @@ class QtShell:
         return paths
 
     def _qt_marks(self, items):
-        """1.2.18: {(map_id, variant): (info line, tooltip, has own values)} for the tiles – rounds and Ø kills
-        from the history, and the map's own size / rotation / picture (settings, user_maps/)."""
-        j = self._joined()
-        cache = getattr(self, "_qt_map_stats", None)
-        if cache is None or cache[0] is not j:
-            stats = {}
-            for r in j.rounds:
-                if not history.normal(r):            # custom games and farming rounds are no record
-                    continue
-                n, kills = stats.get(r.map, (0, []))
-                m = j.off.get(id(r))
-                k = official.kills(m) if m is not None else None
-                if k is not None:
-                    kills.append(k)
-                stats[r.map] = (n + 1, kills)
-            cache = self._qt_map_stats = (j, stats)
+        """1.2.18: {(map_id, variant): (info line, tooltip, has own values, own values line)} for the tiles – rounds
+        and Ø kills from the history, and the map's own size / rotation / picture (settings, user_maps/); the detail
+        pane shows only the own values (its profile has the rounds). 1.57.205: the rounds per layout from
+        mapprofile.by_layout – matched by the shown name before, which is English only in an English window (the
+        stored label is English), so the tiles showed no rounds in every other language."""
+        j, _cat, groups, _profiles = self._qt_layout_rounds()
         o = self.settings["overlay"]
         heights, rots = o.get("map_heights") or {}, o.get("map_rotations") or {}
         out = {}
         notes = self.settings.get(mapnotes.KEY) or {}
-        for _realm, label, mid, v in items:
+        for _realm, _label, mid, v in items:
             parts, tips = [], []
-            n, kills = cache[1].get(label, (0, []))
+            mine = groups.get((mid, v), ())
+            n, kills = len(mine), [k for _r, k in mapprofile.kills_of(mine, j.off)]
             if n:
                 parts.append(_("{n} Runden", n=n) + (" · " + _("Ø {kills} Kills", kills=f"{sum(kills) / len(kills):.1f}")
                                                      if kills else ""))
@@ -890,7 +905,7 @@ class QtShell:
                 parts.append("✎")
                 tips.append(_("Eigene Notiz: {note}", note=note))
             if parts or own:
-                out[(mid, v)] = (" · ".join(parts), "\n".join([" · ".join(parts)] + tips), bool(own))
+                out[(mid, v)] = (" · ".join(parts), "\n".join([" · ".join(parts)] + tips), bool(own), " · ".join(own))
         return out
 
     def _map_favs(self) -> set:

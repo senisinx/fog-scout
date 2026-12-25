@@ -258,7 +258,8 @@ def test_the_maps_page_has_realm_chips_and_the_chosen_map_beside_the_tiles(qapp,
     items = [(f"Realm mit langem Namen {i}", f"Map {i}", f"m{i}", 1) for i in range(12)]
     page.resize(1100, 700)
     page.show()
-    page.show_maps(items, None, {}, [], marks={("m0", 1): ("7 Runden · Ø 2,9 Kills", "")})
+    page.show_maps(items, None, {}, [], marks={("m0", 1): ("7 Runden · Ø 2,9 Kills · Grösse 120 %", "", True,
+                                                           "Grösse 120 %")})
     qapp.processEvents()
     r = page.realms
     assert r.flow() == QListView.LeftToRight and not r.isWrapping() and r.count() == 2      # Alle, Favoriten
@@ -271,7 +272,8 @@ def test_the_maps_page_has_realm_chips_and_the_chosen_map_beside_the_tiles(qapp,
     page.open_big(("m0", 1))
     page.show_preview(("m0", 1, "Map 0", "Realm 0", None, ""))
     assert page.detail_open() and page.detail.isVisible() and page.grid_scroll.isVisible()
-    assert page.detail.width() == qt_maps.DETAIL_W and page.p_info.text() == "7 Runden · Ø 2,9 Kills"
+    # 1.57.205: the pane shows the map's own values only – its rounds are in the profile below (mapprofile)
+    assert page.detail.width() == qt_maps.DETAIL_W and page.p_info.text() == "Grösse 120 %"
     assert page.p_back.text() == "Schliessen"
     page.resize(qt_maps.DETAIL_BESIDE - 60, 700)                              # narrow: the map instead of the tiles
     qapp.processEvents()

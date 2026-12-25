@@ -7096,4 +7096,10 @@ T = {
         '一度に最大 {n} 個。値は Fog Scout がもともと測っているもの（システム値、自分のラウンドとマッチデータ、ポイント、ブラッドポイント）から – ゲームから新しく読むものはなく、何も送信しません。マップが表示されている間に表示。FPS は HWiNFO がある場合のみ。',
     'Bis zu sechs kleine Diagramme im Balken: Punkte, Kills heute, die letzten zehn Runden, FPS …':
         '黒帯に最大 6 つの小さなグラフ：ポイント、今日のキル、直近 10 ラウンド、FPS …',
+    '{k} als Killer · {s} als Survivor': 'キラー {k} · サバイバー {s}',
+    '{n} Runden · {four}× 4K': '{n} ラウンド · {four}× 4K',
+    'noch kein Ergebnis': 'まだ結果なし',
+    'Killer auf dieser Map': 'このマップのキラー',
+    'Noch keine Runde auf dieser Map gespielt.': 'このマップではまだラウンドをプレイしていません。',
+    'zuletzt am {date}': '最終 {date}',
 }

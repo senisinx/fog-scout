@@ -7096,4 +7096,10 @@ T = {
         '最多同时 {n} 个。数值来自 Fog Scout 本来就会测量的内容（系统数值、你的对局与比赛数据、分数、血点）——不从游戏读取新内容，也不发送任何东西。地图显示时可见；FPS 仅在有 HWiNFO 时。',
     'Bis zu sechs kleine Diagramme im Balken: Punkte, Kills heute, die letzten zehn Runden, FPS …':
         '黑边中最多六个小图表：分数、今日击杀、最近十局、FPS ……',
+    '{k} als Killer · {s} als Survivor': '{k} 局杀手 · {s} 局幸存者',
+    '{n} Runden · {four}× 4K': '{n} 局 · {four}× 4K',
+    'noch kein Ergebnis': '暂无结果',
+    'Killer auf dieser Map': '此地图上的杀手',
+    'Noch keine Runde auf dieser Map gespielt.': '尚未在此地图上进行过对局。',
+    'zuletzt am {date}': '最近 {date}',
 }

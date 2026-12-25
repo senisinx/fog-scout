@@ -6,17 +6,18 @@ disk) and the tiles can be walked with the keyboard (arrows, Enter = big, Ctrl+E
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QPoint, QSize, Qt, QTimer
+from PySide6.QtCore import QEvent, QPoint, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QImage, QPalette, QPixmap
-from PySide6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QListView, QListWidget, QListWidgetItem, QMenu,
+from PySide6.QtWidgets import (QApplication, QBoxLayout, QButtonGroup, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QListView, QListWidget, QListWidgetItem, QMenu,
                                QPlainTextEdit, QPushButton, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QScrollArea,
-                               QSizePolicy, QVBoxLayout, QWidget)
+                               QGridLayout, QSizePolicy, QVBoxLayout, QWidget)
 
-from . import i18n, qt_theme, thumbs
+from . import i18n, mapprofile, qt_theme, thumbs
 from .qt_layouts import FlowRow, TileGrid
 from .i18n import N_, _
 from .mapnotes import MAX_CHARS as NOTE_CHARS
-from .qt_common import guard_wheel, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, set_glyph
+from .qt_views import ElideButton, FactBox
+from .qt_common import guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, set_glyph
 
 
 # px (logical) of a map tile on the maps page (1.2.18: + info line). 1.57.103 (user picked draft B "grosse Kacheln"):
@@ -33,6 +34,84 @@ PUMP_TAKE = 8
 
 ALL_MAPS, RECENT = "\x00all", "\x00recent"     # the two entries above the realms in the list
 FAVS = "\x00favs"                  # 1.57.103: the maps marked with the star
+
+
+class _Picture(QLabel):
+    """The chosen map's picture: drawn again for its own size – it changes when only the pane's inside moves (the
+    profile beside or below it, the scroll bar), not only with the page."""
+
+    def __init__(self, on_resize):
+        super().__init__()
+        self.setTextFormat(Qt.PlainText)
+        self._on_resize = on_resize
+
+    def resizeEvent(self, e):                   # noqa: N802 – Qt's name
+        super().resizeEvent(e)
+        self._on_resize()
+
+
+class _Buttons(QWidget):
+    """The picture's buttons side by side – one below the other when they do not fit (a nested flow layout gave its
+    second line no room: the buttons lay on the picture)."""
+
+    def __init__(self):
+        super().__init__()
+        self.lay = QBoxLayout(QBoxLayout.LeftToRight, self)
+        self.lay.setContentsMargins(0, 0, 0, 0)
+        self.lay.setSpacing(6)
+
+    def _wanted(self) -> int:
+        items = [self.lay.itemAt(i).widget() for i in range(self.lay.count())]
+        shown = [w for w in items if w is not None and not w.isHidden()]
+        return sum(w.sizeHint().width() for w in shown) + self.lay.spacing() * max(0, len(shown) - 1)
+
+    def resizeEvent(self, e):                   # noqa: N802 – Qt's name
+        super().resizeEvent(e)
+        want = QBoxLayout.LeftToRight if self.width() >= self._wanted() else QBoxLayout.TopToBottom
+        if self.lay.direction() != want:
+            self.lay.setDirection(want)
+
+
+class ElideLabel(QLabel):
+    """A line of the map profile that ends in "…" when its column is narrower – the whole text is then its tooltip
+    ("Niederlage (von Hand)" in a narrow pane); it never asks for more room than "…"."""
+
+    def __init__(self):
+        super().__init__()
+        self.setTextFormat(Qt.PlainText)
+        self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self._full = ""
+
+    def full_text(self) -> str:
+        return self._full
+
+    def set_full_text(self, text: str):
+        if text != self._full:
+            self._full = text
+            self.updateGeometry()
+            self._elide()
+
+    def sizeHint(self):                         # noqa: N802
+        s = super().sizeHint()
+        return QSize(self.fontMetrics().horizontalAdvance(self._full) + 2, s.height())
+
+    def minimumSizeHint(self):                  # noqa: N802
+        s = super().minimumSizeHint()
+        return QSize(self.fontMetrics().horizontalAdvance("…") + 2, s.height())
+
+    def resizeEvent(self, e):                   # noqa: N802
+        super().resizeEvent(e)
+        self._elide()
+
+    def _elide(self):
+        fm = self.fontMetrics()
+        fits = fm.horizontalAdvance(self._full) <= self.width()
+        text = self._full if fits else fm.elidedText(self._full, Qt.ElideRight, self.width())
+        if self.text() != text:
+            self.setText(text)
+        tip = "" if fits else self._full
+        if self.toolTip() != tip:
+            self.setToolTip(tip)
 
 
 class MapTile(QFrame):
@@ -119,6 +198,11 @@ class MapTile(QFrame):
 
 
 DETAIL_W = 340                     # px (logical): the chosen map beside the tiles (1.57.82)
+# 1.57.205 (map profile): the own record beside the picture only when the pane is this wide (at the text zoom) –
+# when it stands instead of the tiles –, else below it; the picture keeps at least PIC_MIN_W × PIC_MIN_H
+PROFILE_BESIDE = 620
+PROFILE_W = 300
+PIC_MIN_W, PIC_MIN_H = 160, 220
 DETAIL_BESIDE = 760                # the page is at least this wide: tiles and the chosen map side by side
 
 
@@ -319,32 +403,56 @@ class MapsPage(QWidget):
         self.p_show.clicked.connect(self._show_selected)
         top.addWidget(self.p_show)
         cl.addLayout(top)
+        # 1.57.205 (map profile): the buttons above stay, everything below scrolls – the own record on the map needs
+        # more room than the pane has; nothing is squeezed, there is never a sideways bar
+        self.p_scroll = QScrollArea()
+        self.p_scroll.setObjectName("maprecord")
+        self.p_scroll.setWidgetResizable(True)
+        self.p_scroll.setFrameShape(QFrame.NoFrame)
+        self.p_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        steady_scroll(self.p_scroll)
+        inner = QWidget()
+        il = QVBoxLayout(inner)
+        il.setContentsMargins(0, 0, 8, 0)               # off the scroll bar
+        il.setSpacing(6)
         self.p_name = _label(cls="map", wrap=True)
         self.p_realm = _label(cls="dim", wrap=True)
-        self.p_pic = QLabel()
+        self.p_pic = _Picture(self._scale_preview)
         self.p_pic.setObjectName("thumb")
         self.p_pic.setAlignment(Qt.AlignCenter)
-        self.p_pic.setMinimumSize(160, 160)
         self.p_pic.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)   # scales with the card, not the image
-        self.p_info = _label(cls="dim", wrap=True)      # 1.57.82: what the tile says (rounds, Ø kills, own picture)
-        cl.addWidget(self.p_name)
-        cl.addWidget(self.p_realm)
-        cl.addWidget(self.p_info)
-        cl.addWidget(self.p_pic, 1)
+        on_zoom(self.p_pic, lambda z: self.p_pic.setMinimumSize(round(PIC_MIN_W * z), round(PIC_MIN_H * z)))
+        self.p_info = _label(cls="dim", wrap=True)      # 1.57.82: the own values (1.57.205: the rounds are below)
+        il.addWidget(self.p_name)
+        il.addWidget(self.p_realm)
+        il.addWidget(self.p_info)
+        # the picture with its buttons and – below it, beside it in a wide pane (_arrange_profile) – the profile
+        self.p_media = QBoxLayout(QBoxLayout.TopToBottom)
+        self.p_media.setSpacing(12)
+        pic_col = QVBoxLayout()
+        pic_col.setSpacing(6)
+        pic_col.addWidget(self.p_pic, 1)
         # 1.57.96: what was only in the right-click menu – turn the map, put an own picture in its place
-        acts = QHBoxLayout()
+        self.p_acts = _Buttons()                        # 1.57.205: one below the other when the pane is narrow
+        acts = self.p_acts.lay
         self.p_rotate = QPushButton(_("Drehen"))
         self.p_rotate.setToolTip(_("Dreht diese Karte um 90° im Uhrzeigersinn (für die Map gemerkt)."))
         self.p_rotate.clicked.connect(lambda: self._detail_act("rotate"))
-        self.p_picture = QPushButton(_("Kartenbild ersetzen …"))
+        self.p_picture = ElideButton()                  # 1.57.205: "…" in a narrow pane (Russian at 150 %)
+        self.p_picture.set_full_text(_("Kartenbild ersetzen …"))
+        self.p_picture.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)   # may shrink to its "…"
         self.p_picture.setToolTip(_("Ein eigenes Bild für diese Map wählen – das mitgelieferte bleibt erhalten."))
         self.p_picture.clicked.connect(lambda: self._detail_act("picture"))
         acts.addWidget(self.p_rotate)
         acts.addWidget(self.p_picture)
         acts.addStretch()
-        cl.addLayout(acts)
+        pic_col.addWidget(self.p_acts)
+        self.p_media.addLayout(pic_col, 1)
+        self.p_profile = self._profile_panel()
+        self.p_media.addWidget(self.p_profile)
+        il.addLayout(self.p_media, 1)
         # 1.8.54 (user: "Notizen für die Map"): the own note, saved while typing, shown in the game with the map
-        cl.addWidget(_label(_("Eigene Notiz (im Spiel unter dem Timer)"), "dim"))
+        il.addWidget(_label(_("Eigene Notiz (im Spiel unter dem Timer)"), "dim", wrap=True))
         self.p_note = QPlainTextEdit()
         self.p_note.setPlaceholderText(_("z. B. Shack links vom Main, Gen im Keller …"))
         self.p_note.setToolTip(_tip("Eigene Notiz"))
@@ -352,12 +460,15 @@ class MapsPage(QWidget):
         self.p_note.setFixedHeight(84)
         self.p_note.setEnabled(False)
         self.p_note.textChanged.connect(self._note_typed)
-        cl.addWidget(self.p_note)
+        il.addWidget(self.p_note)
+        self.p_scroll.setWidget(inner)
+        cl.addWidget(self.p_scroll, 1)
         self._note_key = None              # map_id the editor shows the note of
         self._note_saver = QTimer(self)
         self._note_saver.setSingleShot(True)
         self._note_saver.setInterval(600)
         self._note_saver.timeout.connect(self._save_note)
+        big.installEventFilter(self)
         body.addWidget(big)
         lay.addLayout(body, 1)
         self._arrange_detail()
@@ -777,6 +888,7 @@ class MapsPage(QWidget):
         else:
             self.detail.setMinimumWidth(0)
             self.detail.setMaximumWidth(16777215)
+        self._arrange_profile(beside)
 
     def _fit_realms(self):
         """The chips' row as tall as its lines at this width (it never scrolls)."""
@@ -794,6 +906,106 @@ class MapsPage(QWidget):
     def edit_note(self, key):
         self.open_big(key)
         self.p_note.setFocus()
+
+    # ------------------------------------------------------------------ the map's profile (1.57.205, mapprofile)
+    def _profile_panel(self) -> QWidget:
+        """Four tiles (rounds, Ø kills, escaped, Ø length), the killers played there and the last rounds – a fixed
+        set of labels that show_profile fills (nothing is built while the page refreshes)."""
+        panel = QWidget()
+        lay = QVBoxLayout(panel)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(6)
+        self.p_empty = _label(_("Noch keine Runde auf dieser Map gespielt."), "dim", wrap=True)
+        lay.addWidget(self.p_empty)
+        self.p_stats = QWidget()
+        sl = QVBoxLayout(self.p_stats)
+        sl.setContentsMargins(0, 0, 0, 0)
+        sl.setSpacing(6)
+        tiles = QGridLayout()
+        tiles.setContentsMargins(0, 0, 0, 0)
+        tiles.setHorizontalSpacing(12)
+        tiles.setVerticalSpacing(10)
+        self.p_tiles = []
+        for i in range(4):
+            box = FactBox(bar=True, post=self._post)
+            box.sub.setWordWrap(True)                  # "3 als Killer · 4 als Survivor" in half of a narrow pane
+            box.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+            tiles.addWidget(box, i // 2, i % 2)
+            tiles.setColumnStretch(i % 2, 1)
+            self.p_tiles.append(box)
+        sl.addLayout(tiles)
+
+        def rows(title, count, columns, stretch):
+            stretch = (stretch,) if isinstance(stretch, int) else stretch
+            head = _label(title, "dim")
+            sl.addSpacing(6)
+            sl.addWidget(head)
+            grid = QGridLayout()
+            grid.setContentsMargins(0, 0, 0, 0)
+            grid.setHorizontalSpacing(10)
+            grid.setVerticalSpacing(2)
+            out = []
+            for r in range(count):
+                line = []
+                for c in range(columns):
+                    w = ElideLabel()
+                    if c not in stretch:
+                        w.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
+                    grid.addWidget(w, r, c)
+                    line.append(w)
+                out.append(line)
+            for c in stretch:
+                grid.setColumnStretch(c, 1)
+            sl.addLayout(grid)
+            return head, out
+
+        self.p_killers_head, self.p_killers = rows(_("Killer auf dieser Map"), mapprofile.KILLERS_KEPT, 3, 0)
+        self.p_recent_head, self.p_recent = rows(_("Letzte Runden"), mapprofile.RECENT_KEPT, 4, (1, 2))
+        lay.addWidget(self.p_stats)
+        lay.addStretch(1)
+        self._profile = None
+        self.p_empty.hide()
+        self.p_stats.hide()
+        return panel
+
+    def show_profile(self, profile):
+        """``profile``: mapprofile.Profile of the chosen map (None: no map, or the app sent none)."""
+        if profile == self._profile:
+            return
+        self._profile = profile
+        has = bool(profile and profile.rounds)
+        self.p_empty.setVisible(profile is not None and not has)
+        self.p_stats.setVisible(has)
+        if not has:
+            return
+        for box, tile in zip(self.p_tiles, profile.tiles):
+            box.show_fact(tile)
+        for head, labels, data in ((self.p_killers_head, self.p_killers, profile.killers),
+                                   (self.p_recent_head, self.p_recent, profile.recent)):
+            head.setVisible(bool(data))
+            for i, line in enumerate(labels):
+                row = data[i] if i < len(data) else None
+                for w, text in zip(line, row or [""] * len(line)):
+                    w.set_full_text(text)
+                    w.setVisible(row is not None)
+
+    def eventFilter(self, obj, e):              # noqa: N802 – Qt's name
+        if obj is self.detail and e.type() == QEvent.Resize:
+            self._arrange_profile(self.width() >= DETAIL_BESIDE)  # the pane's own width counts, after its layout
+        return super().eventFilter(obj, e)
+
+    def _arrange_profile(self, beside_tiles: bool):
+        """The profile beside the picture when the pane stands instead of the tiles and is PROFILE_BESIDE wide (at
+        the text zoom), else below it."""
+        zoom = qt_theme.current_zoom()
+        beside = not beside_tiles and self.detail.width() >= PROFILE_BESIDE * zoom
+        want = QBoxLayout.LeftToRight if beside else QBoxLayout.TopToBottom
+        if self.p_media.direction() != want:
+            self.p_media.setDirection(want)
+        width = round(PROFILE_W * zoom) if beside else 16777215
+        if self.p_profile.maximumWidth() != width:
+            self.p_profile.setMinimumWidth(width if beside else 0)
+            self.p_profile.setMaximumWidth(width)
 
     # ------------------------------------------------------------------ own note of the map shown big (1.8.54)
     def _note_typed(self):
@@ -853,8 +1065,10 @@ class MapsPage(QWidget):
             self._post("show_map", tuple(self._preview_key))
 
     def show_preview(self, p):
-        """p = (map_id, variant, name, realm, PIL picture or None, own note) or None (nothing selected)."""
+        """p = (map_id, variant, name, realm, PIL picture or None, own note, mapprofile.Profile) or None (nothing
+        selected); without the last fields no note and no profile."""
         self._show_note(p[0] if p else None, p[5] if p and len(p) > 5 else "")
+        self.show_profile(p[6] if p and len(p) > 6 else None)
         key = tuple(p[:2]) if p else None
         if p is not None and key == self._preview_key and p[4] is self._preview_src:
             return
@@ -874,8 +1088,9 @@ class MapsPage(QWidget):
 
     def _show_info(self):
         mark = self._marks.get(self._preview_key) if self._preview_key else None
-        _set(self.p_info, mark[0] if mark else "")
-        self.p_info.setVisible(bool(mark and mark[0]))
+        text = (mark[3] if len(mark) > 3 else mark[0]) if mark else ""     # 1.57.205: the own values (profile: rounds)
+        _set(self.p_info, text)
+        self.p_info.setVisible(bool(text))
 
     def _scale_preview(self):
         src = self._preview_src

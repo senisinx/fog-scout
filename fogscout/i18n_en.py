@@ -5562,4 +5562,10 @@ EN = {
         'At most {n} at once. The values come from what Fog Scout measures anyway (system values, your rounds and match data, points, bloodpoints) – nothing new from the game, nothing is sent. Shown while the map is; FPS only with HWiNFO.',
     'Bis zu sechs kleine Diagramme im Balken: Punkte, Kills heute, die letzten zehn Runden, FPS …':
         'Up to six small charts in the bar: points, kills today, the last ten rounds, FPS …',
+    '{k} als Killer · {s} als Survivor': '{k} as killer · {s} as survivor',
+    '{n} Runden · {four}× 4K': '{n} rounds · {four}× 4K',
+    'noch kein Ergebnis': 'no result yet',
+    'Killer auf dieser Map': 'Killers on this map',
+    'Noch keine Runde auf dieser Map gespielt.': 'No round played on this map yet.',
+    'zuletzt am {date}': 'last on {date}',
 }
