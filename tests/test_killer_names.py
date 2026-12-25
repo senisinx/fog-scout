@@ -1,5 +1,6 @@
 """1.57.206: which killer a recording or a clip is shown with – the killer of its round in the statistics (official
-match data, own corrections) before the name read in the lobby, and what a misread name still resolves to."""
+match data, own corrections) before the name read in the lobby, and what a misread name still resolves to.
+1.57.208: and with which role – that of the round before the one the index has."""
 import json
 import os
 import sys
@@ -10,7 +11,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from fogscout import lobby, obsrec  # noqa: E402
+from fogscout import lobby, obsrec, recindex  # noqa: E402
 from fogscout.app_lobby import LobbyInfo  # noqa: E402
 from fogscout.app_recordings import RecordingsTab  # noqa: E402
 from fogscout.app_scenes import ScenesTab  # noqa: E402
@@ -108,12 +109,20 @@ def _rec(t, role="killer", killer="", **kw):
     (("killer", "The Nurse"), ("killer", ""), ("killer", "The Nurse")),
     (("killer", "The Nurse"), ("", ""), ("killer", "The Nurse")),
     (("killer", ""), None, ("killer", "")),
-    # a survivor round carries no killer, whoever says that it was one
+    # a survivor round carries no killer
     (("survivor", "The Hillbilly"), None, ("survivor", "")),
-    (("survivor", ""), ("killer", "The Hillbilly"), ("survivor", "")),
-    (("killer", "The Hillbilly"), ("survivor", ""), ("killer", "")),
     (("", "The Hillbilly"), ("survivor", ""), ("survivor", "")),
     (("", ""), None, ("", "")),
+    # 1.57.208: the role of the round goes before the one in the index, both ways (until then: "Killer" without a
+    # name for the first, a survivor for the second) …
+    (("killer", "The Hillbilly"), ("survivor", ""), ("survivor", "")),
+    (("survivor", ""), ("killer", "The Hillbilly"), ("killer", "The Hillbilly")),
+    (("killer", ""), ("survivor", ""), ("survivor", "")),
+    (("survivor", ""), ("killer", ""), ("killer", "")),
+    # … and without a round, or one that knows no role, the index's stays
+    (("survivor", ""), None, ("survivor", "")),
+    (("survivor", ""), ("", ""), ("survivor", "")),
+    (("survivor", ""), ("", "The Hillbilly"), ("survivor", "")),
 ])
 def test_the_killer_of_the_round_goes_before_the_name_as_read(rec, rnd, expected):
     page = Page([])
@@ -139,7 +148,7 @@ def test_scenes_and_the_editors_library_name_the_same_killer(tmp_path):
     before = {p: p.read_bytes() for p in tmp_path.rglob("*.jsonl")}
     page = Page(rounds, folder=str(tmp_path))
     assert [(s.role, s.killer) for s in page._scene_recs(recs)] == \
-        [("killer", "The Hillbilly"), ("killer", ""), ("killer", "The Nurse")]
+        [("killer", "The Hillbilly"), ("survivor", ""), ("killer", "The Nurse")]   # 1.57.208: was ("killer", "")
     items = {os.path.basename(i.path): i for i in page._media_items()}
     assert items[recs[0].file].killer == items["clip.mp4"].killer == "The Hillbilly"
     assert items[recs[1].file].killer == "" and items[recs[2].file].killer == "The Nurse"
@@ -165,6 +174,68 @@ def test_a_new_youtube_title_names_the_killer_of_the_round():
     assert page.jobs[0] is waiting and titles["Clips/old.mp4"] == "Clip: Coal Tower – Aeaiily" and len(page.jobs) == 6
     assert all("Hillbilly" in titles[r] and "Aeaiily" not in titles[r] for r in ("a.mkv", "Clips/b.mp4", "Clips/c.mp4"))
     assert "Aeaiily" in titles["Clips/d.mp4"] and "Nurse" not in titles["e.mkv"]
+
+
+# ------------------------------------------------------------------ 1.57.208: the role of the round
+def _both_ways(tmp_path):
+    """Recordings with a clip each, and the rounds of the statistics: the index says killer and the round survivor,
+    the other way round, a round without a role, no round at all, and an index without a role."""
+    rounds = [_rnd(T, "survivor", ""), _rnd(T + 900, "killer", "The Hillbilly"), _rnd(T + 1800, "", ""),
+              _rnd(T + 3600, "survivor", "")]
+    recs = [_rec(T, killer="The Trapper", size=100), _rec(T + 900, role="survivor", size=100),
+            _rec(T + 1800, killer="The Nurse", size=100), _rec(T + 2700, role="survivor", size=100),
+            _rec(T + 3600, role="", size=100)]
+    cdir = tmp_path / obsrec.CLIPS_DIR
+    cdir.mkdir(parents=True)
+    for r in recs:
+        (tmp_path / r.file).write_bytes(b"\0" * 100)
+    clips = [obsrec.Clip(file=f"{n}.mp4", t=r.t + 60, kind="clip", source=r.t, label="Coal Tower", role=r.role,
+                         killer=r.killer, seconds=20.0, size=100) for n, r in zip("abcde", recs)]
+    for c in clips:
+        (cdir / c.file).write_bytes(b"\0" * 100)
+    obsrec.save_index(str(tmp_path), recs)
+    obsrec.save_clips(str(cdir), clips)
+    return rounds, recs
+
+
+AS_SHOWN = [("survivor", ""), ("killer", "The Hillbilly"), ("killer", "The Nurse"), ("survivor", ""), ("survivor", "")]
+
+
+def test_scenes_and_the_editors_library_show_and_filter_by_the_role_of_the_round(tmp_path):
+    """One clip of the user was filed as a killer's, the statistics know its round as a survivor's: it stood there
+    as "Killer" without a name, under the wrong role."""
+    rounds, recs = _both_ways(tmp_path)
+    before = {p: p.read_bytes() for p in tmp_path.rglob("*.jsonl")}
+    page = Page(rounds, folder=str(tmp_path))
+    shown = page._scene_recs(recs)
+    assert [(s.role, s.killer) for s in shown] == AS_SHOWN
+    # what the scenes' role filter leaves (as _scenes_look asks; newest first)
+    assert [s.t for s in recindex.select_recordings(shown, role="survivor")] == [T + 3600, T + 2700, T]
+    assert [s.t for s in recindex.select_recordings(shown, role="killer")] == [T + 1800, T + 900]
+    assert [page._rec_role(s, None) for s in shown] == \
+        ["Survivor", lobby.killer_label("The Hillbilly"), lobby.killer_label("The Nurse")] + ["Survivor"] * 2
+    items = {os.path.basename(i.path): i for i in page._media_items()}
+    assert [(items[r.file].role, items[r.file].killer) for r in recs] == AS_SHOWN
+    assert [(items[f"{n}.mp4"].role, items[f"{n}.mp4"].killer) for n in "abcde"] == AS_SHOWN
+    assert items[recs[0].file].name.endswith("Survivor") and "Trapper" not in items[recs[0].file].name
+    assert items[recs[1].file].name.endswith(lobby.killer_label("The Hillbilly"))
+    assert len(before) == 2 and {p: p.read_bytes() for p in tmp_path.rglob("*.jsonl")} == before   # never rewritten
+
+
+def test_a_new_youtube_title_names_the_role_of_the_round():
+    """Both ways, for a round and for a clip of it; a clip without a round keeps the role as read."""
+    page = Page([_rnd(T, "survivor", ""), _rnd(T + 900, "killer", "The Hillbilly")])
+    assert page._yt_enqueue("round", "a.mkv", "Coal Tower", "killer", "The Trapper", T, 600.0)
+    assert page._yt_enqueue("clip", "Clips/b.mp4", "Coal Tower", "killer", "", T + 60, 20.0, source=T)
+    assert page._yt_enqueue("round", "c.mkv", "Coal Tower", "survivor", "", T + 900, 600.0)
+    assert page._yt_enqueue("clip", "Clips/d.mp4", "Coal Tower", "survivor", "", T + 960, 20.0, source=T + 900)
+    assert page._yt_enqueue("clip", "Clips/e.mp4", "Coal Tower", "killer", "", T + 60, 20.0)
+    said = {j.rel: (j.title, j.description) for j in page.jobs}
+    for rel in ("a.mkv", "Clips/b.mp4"):
+        assert all("Survivor" in text and "Killer" not in text and "Trapper" not in text for text in said[rel])
+    for rel in ("c.mkv", "Clips/d.mp4"):
+        assert all("Hillbilly" in text and "Survivor" not in text for text in said[rel])
+    assert "Killer" in said["Clips/e.mp4"][0] and "Survivor" not in said["Clips/e.mp4"][0]
 
 
 # ------------------------------------------------------------------ the page itself
@@ -215,15 +286,58 @@ def test_choice_filter_table_and_tiles_show_the_killer_of_the_round(app_root, tm
         assert [k for k, _lbl in app._rec_killers] == [None, "The Hillbilly", "The Nurse"]
         assert [k for k, _lbl in app._clip_killers] == [None, "The Hillbilly", "The Nurse"]
         col = [c for c in app.rec_table.cget("columns")].index("role")
+        # newest first; 1.57.208: the last is the survivor round the statistics know (until then "Killer", no name)
         assert [app.rec_table.item(i, "values")[col] for i in app.rec_table.get_children()] == \
-            ["Killer", nurse, billy, billy]                                        # newest first
+            ["Survivor", nurse, billy, billy]
         assert [app.clip_table.item(i, "values")[2] for i in app.clip_table.get_children()] == \
-            ["Killer", nurse, billy, billy]
+            ["Survivor", nurse, billy, billy]
         app.rec_killer_var.set(billy)
         app.clip_killer_var.set(billy)
         app._rec_render(force=True)
         assert sorted(os.path.basename(t[0]) for t in app._rec_tiles) == sorted(r.file for r in recs[:2])
         assert sorted(os.path.basename(t[0]) for t in app._clip_tiles) == ["a.mp4", "b.mp4"]
         assert {p: open(p, "rb").read() for p in before} == before                  # the indexes keep what was read
+    finally:
+        app.quit()
+
+
+def test_table_tiles_and_role_filter_show_the_role_of_the_round(app_root, tmp_path, monkeypatch):
+    """1.57.208: rounds and clips – the column "Rolle/Killer", the tiles and the role filter take the role of the
+    round, both ways; the choice of killers names none for a round the statistics know as a survivor's."""
+    from fogscout.app import App
+    folder = tmp_path / "rec"
+    rounds, recs = _both_ways(folder)
+    with open(app_root / "rounds.jsonl", "w", encoding="utf-8") as fh:
+        for r in rounds:
+            fh.write(json.dumps({"t": r.t, "seconds": 600.0, "map": "Coal Tower", "map_id": "coal-tower",
+                                 "source": "auto", "role": r.role, "killer": r.killer}) + "\n")
+    (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True, "rec_on": True,
+                                                        "rec_folder": str(folder)}), encoding="utf-8")
+    before = {p: p.read_bytes() for p in folder.rglob("*.jsonl")}
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    monkeypatch.setattr(app.recorder, "folder", lambda: str(folder))
+    billy, nurse = lobby.killer_label("The Hillbilly"), lobby.killer_label("The Nurse")
+    try:
+        app._rec_render(force=True)
+        col = list(app.rec_table.cget("columns")).index("role")
+        assert [app.rec_table.item(i, "values")[col] for i in app.rec_table.get_children()] == \
+            ["Survivor", "Survivor", nurse, billy, "Survivor"]                     # newest first
+        assert [app.clip_table.item(i, "values")[2] for i in app.clip_table.get_children()] == \
+            ["Survivor", "Survivor", nurse, billy, "Survivor"]
+        assert [k for k, _lbl in app._rec_killers] == [None, "The Hillbilly", "The Nurse"]      # no Trapper
+        assert [k for k, _lbl in app._clip_killers] == [None, "The Hillbilly", "The Nurse"]
+        tiles = {os.path.basename(t[0]): t[2] for t in app._rec_tiles}
+        assert tiles[recs[0].file].endswith("Survivor") and tiles[recs[1].file].endswith(billy)
+        roles = dict(app._rec_roles)
+        # the last recording has no role in the index: shown as a survivor's all along, now found as one too
+        for role, found, clips in (("survivor", [recs[0], recs[3], recs[4]], ["a.mp4", "d.mp4", "e.mp4"]),
+                                   ("killer", [recs[1], recs[2]], ["b.mp4", "c.mp4"])):
+            app.rec_role_var.set(roles[role])
+            app.clip_role_var.set(roles[role])
+            app._rec_render(force=True)
+            assert sorted(os.path.basename(t[0]) for t in app._rec_tiles) == sorted(r.file for r in found)
+            assert sorted(os.path.basename(t[0]) for t in app._clip_tiles) == clips
+            assert len(app.rec_table.get_children()) == len(app.clip_table.get_children()) == len(clips)
+        assert len(before) == 2 and {p: p.read_bytes() for p in before} == before   # the indexes keep what was read
     finally:
         app.quit()

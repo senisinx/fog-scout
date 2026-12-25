@@ -295,7 +295,8 @@ class YouTubeUpload:
     def _yt_enqueue(self, kind: str, rel: str, label: str, role: str, killer: str, t: float, seconds: float = 0.0,
                     source: float = 0.0):
         """A file of the recordings folder into the upload queue (nothing twice). ``source``: the start of the round
-        a clip came from (a round's own is ``t``) – 1.57.206: the title names the killer of that round."""
+        a clip came from (a round's own is ``t``) – 1.57.206: the title names the killer of that round, 1.57.208: and
+        its role (RecordingsTab._who_played)."""
         yt = getattr(self, "youtube", None)
         if yt is None or not rel or rel in self._yt_queued:
             return False
