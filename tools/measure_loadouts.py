@@ -39,7 +39,8 @@ What the tool adds of its own (it decides nothing in the replay):
 * the step that gave a survivor its row – read off which of ``Votes``' methods changed its ``hud``;
 * which survivor each row of a menu look was counted for, and whether what the row shows (perks, item, add-ons,
   offering) was that survivor's before the look or another one's – two alike survivors taken for each other
-  between two looks at the menu show up here, and at the end as a row that shows the other one's loadout;
+  between two looks at the menu show up here, and at the end as a row that shows the other one's loadout; with
+  it, how alike the program's own comparison (``same_face``) holds the row's portrait and each survivor's;
 * a cross-check the program does not make: at the look that places a survivor, the name below the portrait of that
   row is read with the worker's own OCR, and the program is asked whether it would put the survivor's menu line
   there (``Votes.place_by_names`` on a board of that one survivor) – and whose line it would put there as well;
@@ -86,6 +87,8 @@ MENU_LOOKS_KEPT = 80                # looks at the menu kept per recording (more
 SPANS_KEPT = 200                    # times the menu was open kept per recording
 PICTURES_KEPT = 12                  # pictures of the HUD kept per round (one per look that placed someone)
 MIXED_KEPT = 4                      # pictures of menu looks whose rows were counted for another survivor, per round
+UNREAD_KEPT = 3                     # pictures of menu looks nothing was read from, while no menu was read at all
+UNREAD_APART_S = 3.0                # … each the first look of a time the menu was open (seconds since the look before)
 JPEG_QUALITY = 92
 LABEL_W = 250                       # the strip beside a picture the labels stand in (nothing is drawn on the game)
 # the step that gave a survivor its row: the method of ``Votes`` that set ``hud`` (the summary's words for it)
@@ -169,6 +172,18 @@ def same_slots(a: tuple, b: tuple) -> int:
     return sum(1 for x, y in zip(a, b) if x is not None and x == y)
 
 
+def other_slots(a: tuple, b: tuple) -> int:
+    """In how many slots two kits show different things (only slots read in both)."""
+    return sum(1 for x, y in zip(a, b) if x is not None and y is not None and x != y)
+
+
+def another_ones(own, differs, other) -> bool:
+    """A kit counted for (or shown at) a survivor is rather another survivor's: it differs from what that survivor
+    had and fits another one better. (A survivor nothing is known of yet, or two with the same offering, are not
+    that.)"""
+    return own is not None and differs > 0 and other > own
+
+
 def kind_and_place(text: str) -> dict:
     """An exception by its type and the place it was raised – never its message (it may quote what a look read)."""
     f = logic.failure(text)
@@ -227,6 +242,8 @@ class Watch:
         self.steps = []                     # (name, the twins when it began) of the steps under way
         self.row_who = {}                   # menu row → survivor of the look being counted
         self.kits = []                      # each survivor's kit as counted before that look
+        self.before = []                    # each survivor's (portrait, menu row first seen at) before that look
+        self.unread_last = None             # video time of the last look nothing was read from
         self.kits_placed = {}               # survivor → every survivor's kit when it got its row
         self.mixed_kept = 0                 # pictures of mixed-up menu looks written this round
         self.lines = []                     # (places, pitch, rows) of ``Reader._lines`` during the look under way
@@ -248,6 +265,8 @@ class Watch:
             m["first_read"] = vt if m["first_read"] is None else m["first_read"]
         if len(m["kept"]) < MENU_LOOKS_KEPT:
             m["kept"].append([vt, None if board is None else len(board.rows)])
+        if board is None:
+            self._unread(frame, vt)
         self.menu_last = None
         if board is not None:
             for places, pitch, rows in reversed(self.lines):
@@ -255,6 +274,21 @@ class Watch:
                     self.menu_last = (frame, places, pitch)
                     break
         self.lines = []
+
+    def _unread(self, frame, vt: float) -> None:
+        """A look at an open menu nothing was read from – while no menu of this recording was read at all, the
+        first look of each time it was open is kept as a picture (the whole game picture at half size): why a
+        recording could not be checked is for a person to see."""
+        first = self.unread_last is None or vt - self.unread_last >= UNREAD_APART_S
+        self.unread_last = vt
+        kept = sum(1 for name in self.files if name.startswith("menu-unread-"))
+        if not (self.pictures and first and not self.menu["read"] and kept < UNREAD_KEPT):
+            return
+        import cv2
+        small = cv2.resize(frame, (frame.shape[1] // 2, frame.shape[0] // 2), interpolation=cv2.INTER_AREA)
+        name = f"menu-unread-{vt:07.1f}.jpg"
+        if save_picture(os.path.join(self.pictures, name), small):
+            self.files.append(name)
 
     def _open(self, votes) -> dict:
         self.round = {"n": len(self.rounds) + 1, "killer": False,
@@ -303,7 +337,7 @@ class Watch:
         r["menu"]["last"], r["menu"]["looks"] = self.clock.video, int(votes.looks)
         r["menu"]["rows"].append(len(board.rows))
         counted = self._counted(board)
-        mixed = any(own is not None and other > own for own, other in zip(counted["own"], counted["other"]))
+        mixed = any(another_ones(*row) for row in zip(counted["own"], counted["differs"], counted["other"]))
         if len(r["menu"]["counted"]) < MENU_LOOKS_KEPT:
             r["menu"]["counted"].append(counted)
         self._describe(votes)
@@ -320,27 +354,35 @@ class Watch:
             if mixed and self.mixed_kept < MIXED_KEPT:      # a row counted for a survivor whose kit it does not show
                 name = f"r{r['n']}-menu-{self.clock.video:07.1f}.jpg"
                 if save_picture(os.path.join(self.pictures, name),
-                                labelled(*self._menu_picture(frame, places, pitch, board))):
+                                labelled(*self._menu_picture(frame, places, pitch, board, counted["face"]))):
                     self.mixed_kept += 1
                     r["pictures"].append(name)
                     self.files.append(name)
         self.menu_last = None
 
     def _counted(self, board) -> dict:
-        """One look at the menu as ``Votes.note`` counted it: the survivor each row went to, and in how many slots
-        the row showed what that survivor had before the look (None: first seen) and, at most, what another one
-        had – a row that fits another survivor better was counted for the wrong one."""
-        who, own, other = [], [], []
+        """One look at the menu as ``Votes.note`` counted it: the survivor each row went to; in how many slots the
+        row showed what that survivor had before the look (None: first seen), in how many something else, and in
+        how many, at most, what another survivor had – a row that fits another one better was counted for the wrong
+        one. ``face``: how alike the program's ``same_face`` holds the row's portrait and each survivor's of before
+        the look (what ``Votes._who`` chooses by); ``first``: the menu row each survivor was first seen at."""
+        from fogscout import loadouts
+        who, own, differs, other, face = [], [], [], [], []
         for index, row in enumerate(board.rows):
             w = self.row_who.get(index)
             same = [same_slots(kit(row), known) for known in self.kits]
+            known = w is not None and w < len(same)
             who.append(None if w is None else w + 1)
-            own.append(same[w] if w is not None and w < len(same) else None)
+            own.append(same[w] if known else None)
+            differs.append(other_slots(kit(row), self.kits[w]) if known else 0)
             other.append(max((n for i, n in enumerate(same) if i != w), default=0))
-        return {"vt": self.clock.video, "who": who, "own": own, "other": other}
+            face.append([round(float(loadouts.same_face(row.face, f)), 3) for f, _first in self.before])
+        return {"vt": self.clock.video, "who": who, "own": own, "differs": differs, "other": other, "face": face,
+                "first": [first for _f, first in self.before]}
 
-    def _menu_picture(self, frame, places, pitch, board) -> tuple:
-        """(the menu's rows cut from the look, a label per row: its survivor)."""
+    def _menu_picture(self, frame, places, pitch, board, face=None) -> tuple:
+        """(the menu's rows cut from the look, a label per row: its survivor – with ``face`` also how alike the
+        program holds the row's portrait and each survivor's)."""
         at = [tuple(float(v) for v in place[1:].split(",")) for place in places]
         xs, ys = [x for x, _y in at], [y for _x, y in at]
         part, _left, top = cut(frame, min(xs) - 3.8 * pitch, min(ys) - 2.3 * pitch, max(xs) + 12.0 * pitch,
@@ -350,6 +392,8 @@ class Watch:
             who = self.row_who.get(index)
             own = " eigener" if index < len(board.rows) and board.rows[index].own else ""
             labels.append((y - top, f"Menue-Zeile {index + 1}: " + ("?" if who is None else f"S{who + 1}") + own, False))
+            if face is not None and index < len(face):
+                labels.append((y - top + 22, " ".join(f"S{i + 1} {v:.2f}" for i, v in enumerate(face[index])), True))
         return part, labels
 
     # ---- the HUD
@@ -481,6 +525,7 @@ class Watch:
             # how many slots it is still its own, and in how many, at most, another survivor's of then
             same = [same_slots(kit(shown[i]), known) for known in kits]
             r["people"][i]["shown"] = {"own": same[i] if i < len(same) else 0,
+                                       "differs": other_slots(kit(shown[i]), kits[i]) if i < len(kits) else 0,
                                        "other": max((n for j, n in enumerate(same) if j != i), default=0)}
         self.kits_placed = {}
         r["all_placed"] = bool(votes.placed)
@@ -560,6 +605,7 @@ class LoadoutReplay(mr.Replay):
             def note(self, board):
                 watch.row_who = {}
                 watch.kits = [kit(row) for row in self.board().rows]
+                watch.before = [(p["face"], p["index"]) for p in self._people]
                 changed = super().note(board)
                 watch.noted(self, board)
                 return changed
@@ -638,6 +684,8 @@ class LoadoutReplay(mr.Replay):
             "watched": self.gen > 0, "looks": self.looks,
             "menu": dict(self.watch.menu, spans=self.spans, span_count=self.span_count, open_s=round(self.open_s, 2)),
             "rounds": self.watch.rounds, "boards": self.boards, "pictures": self.watch.files,
+            # the outcomes of the menu looks as the worker counts them for its diagnosis (of the last round)
+            "tally": dict(getattr(self.worker, "loadout_menu_tally", None) or {}),
             "end_state": None if t is None else {"active": bool(t.active), "ended": bool(t.ended)},
             "tick_errors": self.errors, "tick_error_count": self.error_count,
         }
@@ -677,10 +725,11 @@ def judge(result: dict) -> dict:
     * ``changed``: a place given once is another one later (must be 0 – the program only fills empty places);
     * ``twin_by_portrait``: a survivor the program held for one of two alike ones (``Votes.twins``) when it was
       placed, placed by anything but a name (must be 0);
-    * ``menu_mixed``: rows of a menu look counted for a survivor although they showed more of what another
-      survivor had before that look (must be 0 – alike survivors taken for each other between two looks);
-    * ``shown_other``: survivors whose row shows, at the end, more of another survivor's loadout of the time the
-      rows were given than of their own (must be 0 – the loadouts stand at each other's rows);
+    * ``menu_mixed``: rows of a menu look counted for a survivor although they differed from what that survivor
+      had before the look and showed more of what another one had (must be 0 – alike survivors taken for each
+      other between two looks);
+    * ``shown_other``: survivors whose row shows, at the end, something else than they had when the rows were
+      given and more of another survivor's loadout of then (must be 0 – the loadouts stand at each other's rows);
     * ``name_differs``: the name read at the row a survivor got does not fit its menu line; ``name_other`` of
       those: another survivor's line fits it – a likely mix-up. ``name_fits`` counts the ones that fit. A survivor
       placed by its name is left out of these (the check would repeat the placing)."""
@@ -688,10 +737,12 @@ def judge(result: dict) -> dict:
         return {"state": "error", "why": str(result["error"])[:120]}
     menu = result.get("menu") or {}
     rounds = [r for r in result.get("rounds") or () if (r.get("menu") or {}).get("looks")]
-    out = {"menu_looks": int(menu.get("looks") or 0), "menu_read": int(menu.get("read") or 0),
+    out = {"tally": dict(result.get("tally") or {}),
+           "menu_looks": int(menu.get("looks") or 0), "menu_read": int(menu.get("read") or 0),
            "menu_spans": int(menu.get("span_count") or 0), "menu_open_s": float(menu.get("open_s") or 0.0),
            "first_read": menu.get("first_read"), "errors": int(result.get("tick_error_count") or 0),
            "loadout_errors": sum(1 for e in result.get("tick_errors") or () if e.get("look") == "Loadouts")}
+    out["pictures"] = len(result.get("pictures") or ())
     if not result.get("watched"):
         return dict(out, state="no_round")
     if not rounds:
@@ -717,12 +768,13 @@ def judge(result: dict) -> dict:
         steps=dict(steps), same_row=same_row, changed=sum(len(p.get("changes") or ()) for p in people),
         twin_by_portrait=sum(1 for p in people if p.get("hud") and p.get("twin") and p.get("step") != "names"),
         menu_mixed=sum(1 for r in rounds for look in (r.get("menu") or {}).get("counted") or ()
-                       for own, other in zip(look["own"], look["other"]) if own is not None and other > own),
-        shown_other=sum(1 for p in people if p.get("shown") and p["shown"]["other"] > p["shown"]["own"]),
+                       for row in zip(look["own"], look["differs"], look["other"]) if another_ones(*row)),
+        shown_other=sum(1 for p in people if p.get("shown")
+                        and another_ones(p["shown"]["own"], p["shown"]["differs"], p["shown"]["other"])),
         name_checked=len(checked), name_fits=len(checked) - len(differs), name_differs=len(differs),
         name_other=sum(1 for p in differs if p["name"].get("others")),
         name_unread=sum(1 for p in people if p.get("hud") and p.get("name") is not None and not p["name"].get("read")),
-        by_name=steps.get("names", 0), pictures=len(result.get("pictures") or ()))
+        by_name=steps.get("names", 0))
     return out
 
 
@@ -792,8 +844,8 @@ def group_lines(title: str, rows: list) -> list:
             f"am Ende offen in {sum(1 for r in read if not r['all_placed'])} "
             f"({sum(r['open'] for r in read)} Survivor ohne Zeile von {sum(r['faced'] for r in read)} mit Porträt)",
             f"  Gleiche Porträts laut Programm: in {sum(1 for r in read if r['alike'])} Aufnahmen "
-            f"({sum(r['alike'] for r in read)} Paare); als Gleiche behandelt (Votes.twins): "
-            f"{sum(r['twins'] for r in read)} Survivor",
+            f"({sum(r['alike'] for r in read)} Paare), in {sum(1 for r in read if not r['alike'])} keines; "
+            f"als Gleiche behandelt (Votes.twins): {sum(r['twins'] for r in read)} Survivor",
             "  Schritte: " + (" · ".join(f"{STEP_WORDS.get(s, s)} {n}" for s, n in steps.most_common()) or "–"),
             "  Regeln: zwei Survivor auf derselben Zeile " + str(sum(r["same_row"] for r in read))
             + " · Zuordnung später geändert " + str(sum(r["changed"] for r in read))
@@ -819,6 +871,9 @@ def row_line(r: dict) -> str:
         head += f" · {r.get('role') or '?'} {r.get('shape') or ''}".rstrip() + (" (eigener doppelt)" if r["own_twin"] else "")
     if r["state"] != "read":
         why = f" ({r['why']})" if r.get("why") else ""
+        if r["state"] == "menu_unread":     # the worker's own words for what its looks found
+            why = (f" ({r['menu_looks']} Blicke: " + ", ".join(f"{k} {n}" for k, n in sorted(r["tally"].items())) + ")"
+                   + (f" · {r['pictures']} Bilder" if r.get("pictures") else ""))
         return f"{head} · {STATE_WORDS[r['state']]}{why}"
     steps = ", ".join(f"{STEP_WORDS.get(s, s)} {n}" for s, n in sorted(r["steps"].items(), key=lambda kv: -kv[1]))
     took = "–" if r.get("took_s") is None else f"{r['took_s']:.0f} s"

@@ -187,6 +187,26 @@ def test_the_pass_places_the_survivors_as_the_programs_own_loop_does_on_a_real_s
     assert tool.judge(result)["state"] == "read" and tool.judge(result)["all_placed"]
 
 
+def test_a_menu_nothing_is_read_from_is_told_with_the_workers_own_words_and_a_picture(tmp_path):
+    """AC-04: the program reads "QUIT", takes the picture for the pause menu and reads no board from it (here: a
+    black picture with the word) – the recording counts as "menu open, nothing read", with the worker's own count
+    of what its looks found and one picture of the look for a person to see why."""
+    pytest.importorskip("onnxruntime")
+    hud = crop_frame("real_hud_crop_1.jpg", False)
+    empty = drawn(np.zeros((H, W, 3), np.uint8), [quit_word()])
+    _replay, result = replayed(video_frames(empty, [hud], before=3, menu_s=3, after=3), tmp_path, str(tmp_path / "pic"))
+    assert result["rounds"] == [] and result["menu"]["looks"] >= 2 and result["menu"]["read"] == 0
+    assert result["tally"] and "gelesen" not in result["tally"] and sum(result["tally"].values()) == result["menu"]["looks"]
+    j = tool.judge(result)
+    assert j["state"] == "menu_unread" and j["tally"] == result["tally"]
+    assert [n.startswith("menu-unread-") for n in result["pictures"]] == [True]      # the first look of that time
+    assert os.listdir(tmp_path / "pic") == result["pictures"]
+    small = cv2.imread(str(tmp_path / "pic" / result["pictures"][0]))
+    assert small.shape[:2] == (H // 2, W // 2)
+    line = tool.row_line(dict(j, when="01.01.2026 00:00:00", size="3440×1440", own_twin=False))
+    assert "Menü offen, aber kein Board gelesen (" in line and "1 Bilder" in line
+
+
 def test_the_rules_find_nothing_in_a_round_that_went_right(played):
     j = tool.judge(played[1])
     assert (j["same_row"], j["changed"], j["twin_by_portrait"], j["menu_mixed"], j["shown_other"]) == (0, 0, 0, 0, 0)
@@ -324,6 +344,7 @@ def test_the_tool_takes_from_the_program_only_what_is_listed_here():
                     ("loadouts", "Board"), ("loadouts", "Row"),                  # name_fits: a board of one survivor
                     ("loadouts", "list_grid"),                                   # where the list's rows lie
                     ("loadouts", "hud_alike"), ("loadouts", "HUD_TWIN"),         # which portraits the program holds for alike
+                    ("loadouts", "same_face"),                                   # … and a menu row's for a survivor's
                     ("loadouts", "name_box"), ("loadouts", "hud_name_box")}      # the name below a portrait
 
 
@@ -459,11 +480,29 @@ def test_a_menu_row_counted_for_the_wrong_survivor_is_seen_by_its_perks(tmp_path
                                                                      "rounds": replay.watch.rounds})
 
     looks, j = counted(board((a, 1, True), (b, 3, False), (c, 2, False)))      # the portraits swapped, the perks not
-    assert looks[0]["who"] == [1, 2, 3] and looks[0]["own"] == [None, None, None]
+    assert looks[0]["who"] == [1, 2, 3] and looks[0]["own"] == [None, None, None] and looks[0]["face"] == [[], [], []]
     assert looks[1]["who"] == [1, 3, 2] and looks[1]["own"] == [4, 0, 0] and looks[1]["other"] == [0, 4, 4]
+    assert looks[1]["differs"] == [0, 4, 4] and looks[1]["first"] == [0, 1, 2]
+    # … and why: the program holds the second row's portrait for the third survivor's (its own comparison)
+    assert looks[1]["face"][1][2] > 0.99 > 0.5 > looks[1]["face"][1][1]
     assert j["menu_mixed"] == 2
     looks, j = counted(board((a, 1, True), (c, 3, False), (b, 2, False)))      # the rows changed places
     assert looks[1]["who"] == [1, 3, 2] and looks[1]["own"] == [4, 4, 4] and j["menu_mixed"] == 0
+
+
+def test_a_kit_is_another_ones_only_when_it_differs_from_the_own_and_fits_the_other_better():
+    """Seen on a killer's menu in the sample: a survivor nothing was counted for yet whose offering another one
+    has too is no mix-up – nothing of its own is contradicted."""
+    assert tool.another_ones(0, 8, 8) and tool.another_ones(1, 3, 4)
+    assert not tool.another_ones(0, 0, 1)          # nothing known of the own one: the same offering as another's
+    assert not tool.another_ones(None, 0, 4)       # first seen
+    assert not tool.another_ones(6, 2, 3)          # two slots read otherwise, still its own
+    assert not tool.another_ones(4, 0, 4)          # two survivors with the same loadout
+    one, two = ("A", "B", None, "D", None, None, None, "O"), ("A", "X", "C", None, None, None, None, "O")
+    assert tool.same_slots(one, two) == 2 and tool.other_slots(one, two) == 1
+    from fogscout import loadouts
+    row = loadouts.Row(perks=("A", "B", None, "D"), item="I", addons=("P", None), offering="O")
+    assert tool.kit(row) == ("A", "B", None, "D", "I", "P", None, "O")
 
 
 def result_of(*people, alike=(), twins=(), counted=(), all_placed=True, **more):
@@ -514,11 +553,15 @@ def test_the_rules_count_what_must_never_happen():
     j = tool.judge(result_of({}, {"name": wrong}, {"name": fits}, {"name": {"read": False, "line": True}}))
     assert (j["name_differs"], j["name_other"], j["name_fits"], j["name_unread"]) == (1, 1, 1, 1)
     # a row of the menu counted for a survivor whose perks were another's; the loadouts at each other's rows
-    looks = [{"vt": 10.0, "who": [1, 2, 3, 4], "own": [None] * 4, "other": [0] * 4},
-             {"vt": 200.0, "who": [1, 2, 4, 3], "own": [4, 4, 0, 0], "other": [0, 0, 4, 4]}]
-    j = tool.judge(result_of({}, {}, {"shown": {"own": 0, "other": 4}}, {"shown": {"own": 0, "other": 4}},
-                             counted=looks, alike=[[3, 4]], twins=[3, 4]))
+    looks = [{"vt": 10.0, "who": [1, 2, 3, 4], "own": [None] * 4, "differs": [0] * 4, "other": [0] * 4},
+             {"vt": 200.0, "who": [1, 2, 4, 3], "own": [4, 4, 0, 0], "differs": [0, 0, 4, 4], "other": [0, 0, 4, 4]}]
+    swapped = {"shown": {"own": 0, "differs": 4, "other": 4}}
+    j = tool.judge(result_of({}, {}, swapped, swapped, counted=looks, alike=[[3, 4]], twins=[3, 4]))
     assert (j["menu_mixed"], j["shown_other"], j["alike"], j["twins"]) == (2, 2, 1, 2)
+    # … but not a survivor nothing was known of who has the same offering as another one
+    same = [{"vt": 2.0, "who": [1, 2, 3, 4], "own": [0, 0, 1, 1], "differs": [0] * 4, "other": [0, 1, 0, 0]}]
+    j = tool.judge(result_of({}, {"shown": {"own": 1, "differs": 0, "other": 1}}, {}, {}, counted=same))
+    assert (j["menu_mixed"], j["shown_other"]) == (0, 0)
     # someone without a row when the video ends
     j = tool.judge(result_of({}, {}, {}, {"hud": None, "row": None, "step": None}, all_placed=False))
     assert (j["open"], j["placed"], j["all_placed"], j["took_s"]) == (1, 3, False, None)
@@ -528,7 +571,7 @@ def test_the_summary_counts_by_what_the_match_data_say_and_names_every_recording
     items = [logic.Item(logic.key_of(t), t, f"{i}.mp4", truth={"link": "sure", "truth": {"role": "survivor"}})
              for i, t in enumerate((1000.25, 2000.5, 3000.75, 4000.0))]
     items[3].truth = None                                                     # no match data for it
-    looks = [{"vt": 200.0, "who": [1, 2, 4, 3], "own": [4, 4, 0, 0], "other": [0, 0, 4, 4]}]
+    looks = [{"vt": 200.0, "who": [1, 2, 4, 3], "own": [4, 4, 0, 0], "differs": [0, 0, 4, 4], "other": [0, 0, 4, 4]}]
     results = {items[0].key: result_of({}, {}, {}, {}, counted=looks, alike=[[3, 4]], twins=[3, 4]),
                items[1].key: {"v": logic.VERSION, "watched": True, "rounds": [], "menu": {"looks": 0, "span_count": 0},
                               "video": {"w": 3440, "h": 1440, "seconds": 300.0}, "perf": {"wall_s": 60.0}},
@@ -541,6 +584,7 @@ def test_the_summary_counts_by_what_the_match_data_say_and_names_every_recording
     assert "Mit gleichen Survivorn laut Match-Daten: 2 Aufnahmen" in text
     assert "Ohne gleiche Survivor: 1 Aufnahmen" in text and "Ohne Angabe: 1 Aufnahmen" in text
     assert "nicht prüfbar: kein Pausenmenü gesehen: 1" in text and "nicht messbar: 1" in text
+    assert "Gleiche Porträts laut Programm: in 1 Aufnahmen (1 Paare), in 0 keines" in text
     assert "obwohl sie das Loadout eines anderen zeigten: 2 (in 1 Aufnahmen)" in text
     assert "MENÜ-ZEILEN VERTAUSCHT GEZÄHLT 2" in text and "survivor 2+1+1" in text and "killer 3+1" in text
     assert [r["when"] for r in rows] == [logic.when(it.t) for it in items]
