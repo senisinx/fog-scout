@@ -492,6 +492,7 @@ class FrameResult:
     realm_text: str = ""
     name_fit: float = -1e9           # best name log-prob minus best-path log-prob (≈0 = perfect fit)
     name_logp: float = 0.0           # 1.57.210: best name log-prob per letter (≈0: the name stands there, reads_name)
+    name_model: str = MAIN           # … and the model that read it: the limit is measured for the main model only
     realm_fit: float | None = None
     ms: float = 0.0
 
@@ -612,6 +613,7 @@ class BannerReader:
             h = best_name[best]
             res.name_fit = float(name_lp[view.names.index[h.name_key]] - name_bp)
             res.name_logp = float(name_lp[view.names.index[h.name_key]]) / max(1, len(h.name_key))
+            res.name_model = h.model
             if realm_used and realm_lp is not None and h.realm_keys:
                 res.realm_fit = float(max(realm_lp[view.realms.index[r]] for r in h.realm_keys) - realm_bp)
         res.ms = (time.perf_counter() - t0) * 1000
@@ -711,15 +713,21 @@ MIN_NAME_CHARS = 3   # a frame whose name reads as (almost) nothing is no eviden
 # unlikely letters, and the shortest English name (four letters) fitted a black crop at -5.1 (> fit_ok); a few
 # signs read from texture were all that was missing for a map (a line in the killer's HUD in the middle of a round,
 # an edge in a menu). Measured: real banners, 3 066 looks that counted in 371 sightings, worst -1.39 (one faded
-# first frame), next -0.72; looks without a banner that counted, 93, best -3.39
+# first frame), next -0.72; looks without a banner that counted, 93, best -3.39.
+# For names read by the main (Latin) model only: every measured value is one of that model. The models of the other
+# scripts are far less sure of faint print – in rendered banners fading in, real names that fitted fell to -5 and
+# lower, and one sighting was lost – and there are no real banners in those scripts to set a limit by. Their
+# names count as before 1.57.210: the gap is not closed there, only not observed (no look without a banner that
+# counted came from one of those models)
 MIN_NAME_LOGP = -2.0
 
 
 def reads_name(fr) -> bool:
     """1.57.210: the look (FrameResult) reads its best name – the name is probable for the picture itself, not only
     as good as the best labelling of a picture that shows no text (MIN_NAME_LOGP). The one check for it: evidence
-    in ``Accumulator.add`` and the read at the anchor (``BannerReader.read``)."""
-    return fr.name_logp >= MIN_NAME_LOGP
+    in ``Accumulator.add`` and the read at the anchor (``BannerReader.read``). Only a name of the main model can
+    fail it; a name read by the model of another script counts as it did before."""
+    return fr.name_model != MAIN or fr.name_logp >= MIN_NAME_LOGP
 
 
 

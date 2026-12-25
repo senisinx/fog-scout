@@ -4,7 +4,8 @@ Seen in recordings of real rounds: a thin line in the killer's HUD in the middle
 box in a menu, were each taken for the map with the shortest name. The name fit is relative – the name against the
 best single labelling of the crop – and over a crop without text that labelling is itself improbable, so a short
 name comes as close to it as a read name does to a clean one; a few signs read from texture were all that was
-missing. Now a look counts only when its name is probable for the picture itself (detector.reads_name).
+missing. Now a look counts only when its name is probable for the picture itself (detector.reads_name) – for names
+read by the main (Latin) model, the only one the limit is measured for.
 
 Every picture in this file is drawn here: lines, shapes, strokes, noise and print in the program's own font. None
 is a picture of the game."""
@@ -21,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from fogscout import detector, worker  # noqa: E402
 from fogscout.detector import ROI, Accumulator, FrameResult  # noqa: E402
-from fogscout.textnorm import MAIN, MODEL_FILES, name_chars  # noqa: E402
+from fogscout.textnorm import LANG_MODEL, MAIN, MODEL_FILES, name_chars  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT = os.path.join(ROOT, "fogscout", "fonts", "Inter-Bold.otf")
@@ -219,9 +220,9 @@ def _said(made):
 
 
 # ---------------------------------------------------------------- the rule itself (no OCR)
-def _look(fit, logp, text="SIGNS", best="the-game"):
+def _look(fit, logp, text="SIGNS", best="the-game", model=MAIN):
     return FrameResult(scores={(best, 1): -20.0, ("coal-tower", 1): -70.0}, best=(best, 1), name_text=text,
-                       realm_text="", name_fit=fit, name_logp=logp)
+                       realm_text="", name_fit=fit, name_logp=logp, name_model=model)
 
 
 def test_a_look_counts_only_when_its_name_is_probable_for_the_picture():
@@ -242,6 +243,42 @@ def test_a_look_counts_only_when_its_name_is_probable_for_the_picture():
     acc = Accumulator()
     assert acc.add(_look(-9.5, -0.5)) is None and acc.add(_look(-0.02, -0.5, text="AB")) is None
     assert acc.good_frames == 0
+
+
+def test_a_name_of_the_main_model_far_below_the_limit_never_counts():
+    """The limit stands for the model it was measured with: a Latin name that is improbable for the picture is no
+    evidence – whatever its fit, however often, at a round's start and in the middle of a round – and no read
+    for the probe of the other scripts."""
+    for logp in (-2.01, -2.67, -5.5):
+        look = _look(0.3, logp)
+        assert look.name_model == MAIN and not detector.reads_name(look)
+        assert worker.unread(look, Accumulator.fit_ok)
+        for strict in (False, True):
+            acc = Accumulator()
+            assert [acc.add(look, strict=strict) for _ in range(8)] == [None] * 8 and acc.good_frames == 0
+
+
+@pytest.mark.parametrize("model", sorted(set(LANG_MODEL.values())))
+def test_a_name_read_by_the_model_of_another_script_counts_as_before(model):
+    """The models for Cyrillic, Chinese/Japanese and Korean are far less sure of faint print: in rendered banners
+    fading in, real names that fitted fell to -2.1 … -5.5 a sign (Russian 50 of 958 looks that counted, Chinese
+    20 of 938 and 9 of 907, Korean 10 of 889, Japanese 4 of 866), and a name of two signs was never named. No
+    real banner in those scripts sets a limit, so none is made up: their names count as before 1.57.210."""
+    assert model != MAIN
+    for logp in (-2.01, -2.67, -5.5):
+        look = _look(0.3, logp, "ИГРА", model=model)
+        assert detector.reads_name(look) and not worker.unread(look, Accumulator.fit_ok)
+        acc = Accumulator()                                # a round's start: the second look names the map
+        made = [d for d in (acc.add(look) for _ in range(2)) if d is not None]
+        assert [d.map_id for d in made] == ["the-game"] and acc.good_frames >= 1
+        acc = Accumulator()                                # the middle of a round: strict_frames looks
+        made = [d for d in (acc.add(look, strict=True) for _ in range(acc.strict_frames)) if d is not None]
+        assert [d.map_id for d in made] == ["the-game"] and acc.good_frames == acc.strict_frames
+    # the rules that stood before 1.57.210 hold for them as ever: a bad fit, an (almost) empty read
+    acc = Accumulator()
+    assert acc.add(_look(-9.5, -5.5, "ИГРА", model=model)) is None
+    assert acc.add(_look(0.3, -5.5, "И", model=model)) is None and acc.good_frames == 0
+    assert worker.unread(_look(-9.5, -0.1, "ИГРА", model=model), Accumulator.fit_ok)
 
 
 def test_a_look_that_is_no_evidence_is_not_read_by_the_ticked_languages_either():
@@ -370,6 +407,7 @@ def test_the_stored_banners_read_their_names_far_above_the_limit():
             sep, res = rd.read(canvas, *meta["frame"], letterboxed=bool(meta.get("letterboxed")),
                                bars=tuple(bars) if bars else None)
             assert sep is not None and res is not None and res.best[0] == meta["map_id"], path
+            assert res.name_model == LANG_MODEL.get(lang, MAIN), path      # the model that read the name is told
             seen[os.path.basename(path)[:-5]] = (folder, res.name_logp)
     assert sum(f == "corpus" for f, _ in seen.values()) >= 10 and sum(f != "corpus" for f, _ in seen.values()) == 17
     low = {k: round(v, 2) for k, (_, v) in seen.items() if v < -0.5}
