@@ -1071,7 +1071,12 @@ class RecordingsTab:
             self.rec_map_cb.configure(values=[lbl for _m, lbl in maps])
             if self.rec_map_var.get() not in [lbl for _m, lbl in maps]:
                 self.rec_map_var.set(maps[0][1])
-        killers = sorted({self._killer_of(r.killer) for r in recs if r.role == "killer" and r.killer})   # 1.57.91
+        part("Filter")
+        j = self._joined()
+        by_t = {r.t: r for r in j.rounds}
+        part("Match-Daten")
+        played = {id(r): self._who_played(r, by_t.get(r.t))[1] for r in recs}     # 1.57.206: looked up once per list
+        killers = sorted({k for k in played.values() if k})                      # 1.57.91
         opts = [(None, _("Alle Killer"))] + [(k, killer_label(k)) for k in killers]
         if opts != self._rec_killers:
             self._rec_killers = opts
@@ -1084,13 +1089,10 @@ class RecordingsTab:
                                          hide_farming=self._farming_hidden())
         killer = next((k for k, lbl in self._rec_killers if lbl == self.rec_killer_var.get()), None)
         if killer:
-            shown = [r for r in shown if r.role == "killer" and r.killer and self._killer_of(r.killer) == killer]
+            shown = [r for r in shown if played[id(r)] == killer]
         shown = obsrec.sort_items(shown, self._sort_key(self.rec_sort_var), name=lambda r: map_shown(r.label) or "",
                                   length=lambda r: max(0.0, r.end - r.t))
         part("Filter")
-        j = self._joined()
-        part("Match-Daten")
-        by_t = {r.t: r for r in j.rounds}
         t = self.rec_table
         t._dbdms_empty = _("Keine Aufnahme passt zu den Filtern oben.") if recs and not shown else ""  # 1.24.3
         keep = t.selection()
@@ -1173,11 +1175,10 @@ class RecordingsTab:
         by_t = {r.t: r for r in j.rounds}
         for c in clips:                                    # the round knows the role when the recording did not
             rnd = by_t.get(c.source) if c.source else None
+            c.role, c.killer = self._who_played(c, rnd)
             if rnd is not None:
-                c.role = c.role or rnd.role or ""
-                c.killer = c.killer or rnd.killer or ""
                 c.farming = c.farming or bool(rnd.farming)
-        killers = sorted({self._killer_of(c.killer) for c in clips if c.role == "killer" and c.killer})
+        killers = sorted({c.killer for c in clips if c.killer})
         opts = [(None, _("Alle Killer"))] + [(k, killer_label(k)) for k in killers]
         if opts != self._clip_killers:
             self._clip_killers = opts
@@ -1189,8 +1190,6 @@ class RecordingsTab:
         killer = next((k for k, lbl in self._clip_killers if lbl == self.clip_killer_var.get()), None)
         kind = next((k for k, lbl in self._clip_kinds if lbl == self.clip_kind_var.get()), "all")
         since = history.period_start(period, time.time()) if period != "all" else None
-        for c in clips:
-            c.killer = self._killer_of(c.killer) if c.killer else ""
         shown = obsrec.select_clips(clips, since=since, role=None if role == "all" else role, killer=killer,
                                     kind=None if kind == "all" else kind, hide_farming=self._farming_hidden())
         named = sorted({c.label for c in clips if c.label and c.label not in ("Clip", _("Clip"))})   # 1.57.91
@@ -1531,7 +1530,7 @@ class RecordingsTab:
         """1.10: the marked clip into the upload queue."""
         c = self._clip_selected()
         if c is not None and self._clip_uploadable(c):
-            self._yt_enqueue("clip", self._clip_rel(c), c.label, c.role, c.killer, c.t, c.seconds)
+            self._yt_enqueue("clip", self._clip_rel(c), c.label, c.role, c.killer, c.t, c.seconds, source=c.source)
             self._clip_buttons()
 
     def _clip_play(self):
@@ -1716,11 +1715,24 @@ class RecordingsTab:
                                map_id=r.map_id, label=r.label, role=r.role, killer=r.killer, farming=r.farming,
                                seconds=0.0 if still else float(win.saved_seconds.get(out, 0.0)))
         if not still:                                                              # 1.10: by itself, when wanted
-            self._yt_auto_clip(out, r.label, r.role, r.killer, time.time(), float(win.saved_seconds.get(out, 0.0)))
+            self._yt_auto_clip(out, r.label, r.role, r.killer, time.time(), float(win.saved_seconds.get(out, 0.0)),
+                               source=r.t)
+
+    def _who_played(self, r, rnd) -> tuple:
+        """1.57.206 (the lobby's "Mephistussts" was the Nurse in the match data): (role, killer) of a recording or a
+        clip ``r`` – the killer of its round ``rnd`` in _joined() (from the official match, or corrected in the
+        statistics), else the name as read. "" for a survivor round, also when only the match data say it was one.
+        The one place for the choice, the filter, the table, the tiles, the scenes and new YouTube titles; the index
+        and the files keep what was read."""
+        role = r.role or (rnd.role if rnd is not None else "") or ""
+        if role != "killer" or (rnd is not None and rnd.role == "survivor"):
+            return role, ""
+        name = (rnd.killer if rnd is not None else "") or r.killer
+        return role, self._killer_of(name) if name else ""
 
     def _rec_role(self, r, rnd):
-        role, killer = r.role or (rnd.role if rnd else ""), r.killer or (rnd.killer if rnd else "")
-        txt = killer_label(self._killer_of(killer)) if role == "killer" and killer else self._role_name(role) or "–"
+        role, killer = self._who_played(r, rnd)
+        txt = killer_label(killer) if killer else self._role_name(role) or "–"
         if r.farming:
             txt += " · " + _("Farming")
         return txt
@@ -2202,21 +2214,23 @@ class RecordingsTab:
             return []
         out = []
         recs = obsrec.load_index(folder)
+        by_t = {r.t: r for r in self._joined().rounds}
         for r in recs:
             path = self._rec_path(r)
             if not path:
                 continue
             seconds = max(0.0, (r.end - r.t) if r.end else 0.0) + max(0.0, r.pre_s or 0.0)
-            who = self._rec_role(r, None)
+            rnd = by_t.get(r.t)
+            who = self._rec_role(r, rnd)
             name = (map_shown(r.label) or os.path.splitext(r.file)[0]) + (f" · {who}" if who and who != "–" else "")
             out.append(MediaItem(path, name, "round", r.t, seconds, r.size, list(r.marks or ()),
-                                 (r.extra or {}).get("sources"), r.label, r.role, r.killer, r.t))
+                                 (r.extra or {}).get("sources"), r.label, *self._who_played(r, rnd), r.t))
         cdir = obsrec.clips_dir(folder)
         for c in obsrec.list_clips(cdir, recs):
             if c.kind == "still" or os.path.splitext(c.file)[1].lower() == ".gif":
                 continue
             out.append(MediaItem(os.path.join(cdir, c.file), os.path.splitext(c.file)[0], "clip", c.t, c.seconds,
-                                 c.size, [], None, c.label, c.role, c.killer, c.source))
+                                 c.size, [], None, c.label, *self._who_played(c, by_t.get(c.source)), c.source))
         out += montage_items(os.path.join(cdir, project.MONTAGE_DIR))       # 1.22
         return out
 

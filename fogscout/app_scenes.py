@@ -112,8 +112,7 @@ class ScenesTab:
         out = []
         for r in recs:
             rnd = by_t.get(r.t)
-            role = r.role or (rnd.role if rnd else "")
-            killer = self._killer_of(r.killer or (rnd.killer if rnd else "")) if role == "killer" else ""
+            role, killer = self._who_played(r, rnd)
             out.append(SimpleNamespace(t=r.t, file=r.file, events=r.events, label=r.label, role=role, killer=killer,
                                        farming=r.farming))
         return out

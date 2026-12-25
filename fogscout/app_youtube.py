@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 import time
+from types import SimpleNamespace
 
 from . import launch, obsrec, spotify, ytupload
 from . import uimodel as ui
@@ -291,13 +292,18 @@ class YouTubeUpload:
     def _yt_who(self, role, killer) -> str:
         return killer_label_en(self._killer_of(killer)) if role == "killer" and killer else (self._role_name(role) or "")
 
-    def _yt_enqueue(self, kind: str, rel: str, label: str, role: str, killer: str, t: float, seconds: float = 0.0):
-        """A file of the recordings folder into the upload queue (nothing twice)."""
+    def _yt_enqueue(self, kind: str, rel: str, label: str, role: str, killer: str, t: float, seconds: float = 0.0,
+                    source: float = 0.0):
+        """A file of the recordings folder into the upload queue (nothing twice). ``source``: the start of the round
+        a clip came from (a round's own is ``t``) – 1.57.206: the title names the killer of that round."""
         yt = getattr(self, "youtube", None)
         if yt is None or not rel or rel in self._yt_queued:
             return False
         if not self._yt_video(rel):
             return False
+        start = t if kind == "round" else source
+        rnd = next((r for r in self._joined().rounds if r.t == start), None) if start else None
+        role, killer = self._who_played(SimpleNamespace(role=role, killer=killer), rnd)
         title, text = ytupload.describe(kind, label or "", self._yt_who(role, killer), t, seconds)
         yt.add(ytupload.Job(rel=rel.replace(os.sep, "/"), kind=kind, title=title, description=text,
                             ident=self._yt_ident(rel)))
@@ -317,13 +323,15 @@ class YouTubeUpload:
         self._rec_dirty = True
         self._log(_("YouTube: aus der Warteschlange genommen – {file}", file=os.path.basename(rel)), "System")
 
-    def _yt_auto_clip(self, name: str, label: str, role: str, killer: str, t: float, seconds: float = 0.0):
+    def _yt_auto_clip(self, name: str, label: str, role: str, killer: str, t: float, seconds: float = 0.0,
+                      source: float = 0.0):
         """1.10: a new clip (F8 / editor) – uploaded by itself when the box is ticked and the login is there."""
         if not self.settings.get("youtube_on", False) or not getattr(self, "youtube", None) or not self.youtube.linked:
             return
         if os.path.isabs(name) and not self._in_clips(name):   # 1.57.174: an editor opened before the folder changed –
             return                                             # a video of the same name in the new one went up
-        self._yt_enqueue("clip", f"{obsrec.CLIPS_DIR}/{os.path.basename(name)}", label, role, killer, t, seconds)
+        self._yt_enqueue("clip", f"{obsrec.CLIPS_DIR}/{os.path.basename(name)}", label, role, killer, t, seconds,
+                         source=source)
 
     def _in_clips(self, path: str) -> bool:
         """``path`` lies in the Clips folder of the recordings folder of now."""

@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Il killer del round nelle registrazioni 1.57.206** – Selezione, filtro, tabella e riquadri di round e clip, le scene e i nuovi titoli YouTube mostrano ora il killer delle statistiche e dei dati delle partite invece del nome letto nella lobby, e più nomi letti male («Mephistussts», «The Norse Ee») contano per il killer giusto.
 - **Profilo della mappa 1.57.205** – Scegliendo una mappa nella pagina Mappe, accanto compare il tuo bilancio su di essa – round, uccisioni medie, fughe, durata media, i tuoi killer e gli ultimi round –, e le tessere mostrano i loro round in ogni lingua invece che solo in inglese.
 - **Fine partita e loadout più precisi 1.57.204** – La mappa ora scompare appena appare «Match Result», i loadout dei compagni feriti vengono assegnati molto più in fretta e in 16:9 una notifica con «Continue» non termina più la partita.
 - **La riproduzione dei video non si blocca più 1.57.203** – Un errore nella libreria Qt poteva chiudere tutto Fog Scout durante la riproduzione di una clip o registrazione; finché Qt non è corretta, i video passano da ffmpeg, sopra i riquadri fino a 30 immagini al secondo.
