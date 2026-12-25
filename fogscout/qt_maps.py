@@ -36,6 +36,15 @@ ALL_MAPS, RECENT = "\x00all", "\x00recent"     # the two entries above the realm
 FAVS = "\x00favs"                  # 1.57.103: the maps marked with the star
 
 
+class _SearchField(QLineEdit):
+    """The search in the row of chips: takes the room that is left (qt_layouts), wraps below SEARCH_MIN – before, it
+    shrank to nothing and the realms' choice then lay on the chips."""
+    _grow_to = 16777215
+
+    def natural_width(self) -> int:
+        return round(SEARCH_MIN * qt_theme.current_zoom())
+
+
 class _Picture(QLabel):
     """The chosen map's picture: drawn again for its own size – it changes when only the pane's inside moves (the
     profile beside or below it, the scroll bar), not only with the page."""
@@ -197,6 +206,7 @@ class MapTile(QFrame):
         self._page.grid_scroll.ensureWidgetVisible(self, 0, 24)
 
 
+# 1.57.207: DETAIL_W and DETAIL_BESIDE are px at 100 % text zoom and grow with it (MapsPage._detail_width, _beside)
 DETAIL_W = 340                     # px (logical): the chosen map beside the tiles (1.57.82)
 # 1.57.205 (map profile): the own record beside the picture only when the pane is this wide (at the text zoom) –
 # when it stands instead of the tiles –, else below it; the picture keeps at least PIC_MIN_W × PIC_MIN_H
@@ -204,6 +214,7 @@ PROFILE_BESIDE = 620
 PROFILE_W = 300
 PIC_MIN_W, PIC_MIN_H = 160, 220
 DETAIL_BESIDE = 760                # the page is at least this wide: tiles and the chosen map side by side
+SEARCH_MIN = 96                    # px at 100 %: a narrower search field goes to the next line (1.57.207)
 
 
 class RealmDelegate(QStyledItemDelegate):
@@ -288,8 +299,9 @@ class MapsPage(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.addWidget(page)
-        row = QHBoxLayout()
-        row.setSpacing(8)
+        top_row = QWidget()
+        row = FlowRow(top_row, spacing=8)               # 1.57.207: wraps when narrow – at 700 px the choice lay on
+        row.fill_lines = True                           # the chips; the search fills its line
         # 1.57.103 (user picked draft B): "Alle · Zuletzt · Favoriten" as chips and the realms in one choice box –
         # before, twenty realm chips took three lines above the tiles
         self.realms = QListWidget()
@@ -310,13 +322,13 @@ class MapsPage(QWidget):
         self.realm_pick.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.realm_pick.activated.connect(self._realm_chosen)
         row.addWidget(self.realm_pick)
-        self.search = QLineEdit()
+        self.search = _SearchField()
         self.search.setPlaceholderText(_("Suchen: Name, Realm, Abkürzung …"))
         self.search.setClearButtonEnabled(True)
         self.search.setAccessibleName(_("Suchen"))           # 1.55.7 (a11y): the placeholder is gone once typed in
         self.search.textChanged.connect(self._searched)
         self.search.returnPressed.connect(self._pick_first)
-        row.addWidget(self.search, 1)
+        row.addWidget(self.search)
         # 1.3.3 (user: "im Maps eine Option, normale Maps anzuzeigen, quasi zu wechseln"): the map style right here –
         # the same setting as Overlay → Karte → Kartenstil, so the tiles and the game switch together
         self._style = None
@@ -338,7 +350,7 @@ class MapsPage(QWidget):
             self._style_group.addButton(b)
             styles.addWidget(b)
             self.style_btns[key] = b
-        lay.addLayout(row)
+        lay.addWidget(top_row)
         lay.addWidget(style_row)                        # 1.8.16: six styles – a row of their own, wraps when narrow
         body = QHBoxLayout()
         body.setSpacing(16)
@@ -381,10 +393,12 @@ class MapsPage(QWidget):
         big = _card()
         self.detail = big
         self._detail_open = False
+        self._arranged = None              # (beside, width) the pane stands in now
+        self._arranging = False            # an arrangement is on its way (_arrange_due)
         cl = QVBoxLayout(big)
         cl.setContentsMargins(*qt_theme.PAD_CARD)
         cl.setSpacing(6)
-        top = QHBoxLayout()
+        self._detail_top = top = QHBoxLayout()
         self.p_back = QPushButton(_("Schliessen"))   # 1.57.82: the map is beside the tiles – nothing to go back to
         set_glyph(self.p_back, "close")
         self.p_back.setToolTip(_("Schliesst die gewählte Map (Esc)."))
@@ -472,6 +486,7 @@ class MapsPage(QWidget):
         body.addWidget(big)
         lay.addLayout(body, 1)
         self._arrange_detail()
+        on_zoom(self, lambda _z: self._arrange_due())
         self.hint = _label(_("Klick oder Enter = groß ansehen · Doppelklick oder Strg+Enter = jetzt anzeigen. Die "
                              "Erkennung übernimmt beim nächsten Match wieder."), "dim", wrap=True)
         lay.addWidget(self.hint)
@@ -878,17 +893,50 @@ class MapsPage(QWidget):
         """The chosen map is on display (beside the tiles, or instead of them on a narrow page)."""
         return self._detail_open
 
+    def _detail_width(self) -> int:
+        """The pane's width beside the tiles: DETAIL_W at the text zoom, and never less than its row of buttons asks
+        for (1.57.207: at 150 % – in Russian already at 100 % – they were cut)."""
+        m, edge = self.detail.layout().contentsMargins(), self.detail.contentsMargins()     # edge: the card's frame
+        return max(round(DETAIL_W * qt_theme.current_zoom()),
+                   self._detail_top.minimumSize().width() + m.left() + m.right() + edge.left() + edge.right())
+
+    def _beside(self) -> bool:
+        """Room for the pane beside the tiles: DETAIL_BESIDE at the text zoom, plus what the buttons need on top."""
+        zoom = qt_theme.current_zoom()
+        return self.width() >= round(DETAIL_BESIDE * zoom) + self._detail_width() - round(DETAIL_W * zoom)
+
     def _arrange_detail(self):
-        """1.57.82: the chosen map beside the tiles from DETAIL_BESIDE px on, else instead of them (as before)."""
-        beside = self.width() >= DETAIL_BESIDE
+        """1.57.82: the chosen map beside the tiles when there is room (_beside), else instead of them."""
+        beside, width = self._arranged = (self._beside(), self._detail_width())
         self.detail.setVisible(self._detail_open)
         self.grid_scroll.setVisible(beside or not self._detail_open)
         if beside:
-            self.detail.setFixedWidth(DETAIL_W)
+            self.detail.setFixedWidth(width)
         else:
             self.detail.setMinimumWidth(0)
             self.detail.setMaximumWidth(16777215)
+        if self._detail_open:                           # the pane's new width now: the profile goes to its place in
+            self.detail.parentWidget().layout().activate()          # the same step, not one picture later
         self._arrange_profile(beside)
+        if self._detail_open:                           # and what scrolls fits the pane before it is drawn again
+            self.p_scroll.widget().layout().activate()
+            QApplication.sendEvent(self.p_scroll, QEvent(QEvent.LayoutRequest))
+
+    def _arrange_due(self):
+        """1.57.207: arrange again when the page's or the pane's width, the zoom or the buttons ask for another
+        arrangement – right after this event, never inside a resize (qt_overlay: that crashed Qt)."""
+        beside = self._beside()
+        if self._arranging or ((beside, self._detail_width()) == self._arranged
+                               and self._profile_beside(beside) == (self.p_media.direction() == QBoxLayout.LeftToRight)):
+            return
+        self._arranging = True
+        QTimer.singleShot(0, self, self._arrange_now)
+
+    def _arrange_now(self):
+        try:
+            self._arrange_detail()
+        finally:
+            self._arranging = False
 
     def _fit_realms(self):
         """The chips' row as tall as its lines at this width (it never scrolls)."""
@@ -990,15 +1038,18 @@ class MapsPage(QWidget):
                     w.setVisible(row is not None)
 
     def eventFilter(self, obj, e):              # noqa: N802 – Qt's name
-        if obj is self.detail and e.type() == QEvent.Resize:
-            self._arrange_profile(self.width() >= DETAIL_BESIDE)  # the pane's own width counts, after its layout
+        if obj is self.detail and e.type() in (QEvent.Resize, QEvent.LayoutRequest):
+            self._arrange_due()                         # the pane's own width counts; its buttons may have grown
         return super().eventFilter(obj, e)
+
+    def _profile_beside(self, beside_tiles: bool) -> bool:
+        return not beside_tiles and self.detail.width() >= PROFILE_BESIDE * qt_theme.current_zoom()
 
     def _arrange_profile(self, beside_tiles: bool):
         """The profile beside the picture when the pane stands instead of the tiles and is PROFILE_BESIDE wide (at
         the text zoom), else below it."""
         zoom = qt_theme.current_zoom()
-        beside = not beside_tiles and self.detail.width() >= PROFILE_BESIDE * zoom
+        beside = self._profile_beside(beside_tiles)
         want = QBoxLayout.LeftToRight if beside else QBoxLayout.TopToBottom
         if self.p_media.direction() != want:
             self.p_media.setDirection(want)
@@ -1103,9 +1154,13 @@ class MapsPage(QWidget):
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
-        self._arrange_detail()
+        self._arrange_due()
         self._fit_realms()
         self._scale_preview()
+
+    def showEvent(self, e):                     # noqa: N802 – Qt's name
+        super().showEvent(e)
+        self._arrange_due()                             # a zoom changed while another page was on display
 
     def _pick_first(self):
         """Enter in the search field: the first map on display goes to the game (1.57.174: of what is shown – the realm

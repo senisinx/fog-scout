@@ -112,6 +112,7 @@ class FlowRow(_Layout):
     def __init__(self, parent=None, spacing=8):
         super().__init__(parent, spacing)
         self.right = 0                       # how many of the last items go to the right end
+        self.fill_lines = False              # 1.57.207: items with ``_grow_to`` fill their line after a wrap too
 
     def minimumSize(self):
         # the height of one line: the real height comes from heightForWidth (a minimum for the narrowest width
@@ -142,6 +143,11 @@ class FlowRow(_Layout):
         one_line = total <= rect.width()
         if one_line and total < rect.width():
             widths = _grown(items, widths, rect.width() - total)
+        elif self.fill_lines:
+            for i, line in enumerate(lines):
+                its, ws = [it for it, _w in line], [w for _it, w in line]
+                spare = rect.width() - sum(ws) - self._gap * (len(line) - 1)
+                lines[i] = list(zip(its, _grown(its, ws, spare)))
         n_right = min(self.right, len(items)) if one_line else 0
         y = rect.y()
         for line in ([[(it, w) for it, w in zip(items, widths)]] if one_line else lines):
