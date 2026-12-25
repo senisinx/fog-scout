@@ -287,3 +287,208 @@ def test_no_result_heading_in_a_trial_or_a_red_corner():
     red = np.zeros((1080, 1920, 3), np.uint8)
     red[:300, :600] = (10, 10, 230)                                      # blood at the edge of a hurt survivor's view
     assert not result_heading(red)
+
+
+# ------------------------------------------------------------------ no picture makes the round-end look raise
+RED = (0, 0, 230)                               # BGR: the pure red of the result below the heading
+SHAPES = ((1280, 720), (1920, 1080),            # 16:9
+          (1720, 720), (3440, 1440),            # ultrawide: a trial shows black bars left and right
+          (1024, 768), (859, 680))              # narrower than 16:9: the bars are above and below
+
+
+def _heading_boxes(frame):
+    """Where ``result_heading`` looks, as views of ``frame`` – first at the left edge of the 16:9 picture, then at the
+    window's (one and the same place in a 16:9 window) – and the height of the 16:9 picture they are measured in."""
+    from fogscout.detector import HEADING_BOX, viewport
+    h, w = frame.shape[:2]
+    vx, vw = viewport(w, h)
+    unit = vw * 9 / 16
+    x0, y0, x1, y1 = (int(v * unit) for v in HEADING_BOX)
+    places = dict.fromkeys(((int(vx), int((h - unit) / 2)), (0, 0)))
+    return [frame[up + y0:up + y1, left + x0:left + x1] for left, up in places], unit
+
+
+@pytest.mark.parametrize("size", [(1280, 720), (1920, 1080), (2560, 1440),          # 16:9
+                                  (2560, 1080), (3440, 1440), (5120, 1440),         # ultrawide
+                                  (1718, 1360), (1024, 768)])                        # narrower than 16:9
+def test_red_from_the_first_row_of_the_heading_box_is_no_heading_and_no_error(size):
+    """1.57.209 (tracebacks of a measuring run over recordings; reproduced with this picture): a line of red letters
+    whose first row is the first row of the box the heading is looked for in has nothing above it – the cut for the
+    light line was empty, cv2.inRange raised ("!_src.empty()") and the round-end look of that second was lost. It is
+    what it is: no heading – in both places the heading can stand, and one or more rows further down as before."""
+    from fogscout.detector import result_heading
+    w, h = size
+    places = len(_heading_boxes(np.zeros((h, w, 3), np.uint8))[0])
+    assert places == (1 if w * 9 == h * 16 else 2)
+    for place in range(places):
+        for row in (0, 1, 2, 10):                                        # the red line's first row inside the box
+            frame = np.zeros((h, w, 3), np.uint8)
+            boxes, unit = _heading_boxes(frame)
+            boxes[place][row:row + int(0.025 * unit), 40:40 + int(0.2 * unit)] = RED
+            assert result_heading(frame) is False, (size, place, row)
+
+
+def test_red_in_the_first_row_at_one_place_does_not_hide_the_heading_at_the_other():
+    """… and the look still goes on to the second place: in a 32:9 window the result screen has its heading at the
+    window's edge while something red stands in the first row of the box at the 16:9 picture's edge, which is looked
+    at first (the user's heading as in the test of the window shapes above)."""
+    from fogscout.detector import result_heading
+    frame = np.zeros((1440, 5120, 3), np.uint8)
+    cut = cv2.imread(os.path.join(DATA, "result_heading_escaped.webp"))
+    frame[60:60 + cut.shape[0], :cut.shape[1]] = cut
+    assert result_heading(frame)
+    boxes, unit = _heading_boxes(frame)
+    boxes[0][:int(0.025 * unit), 40:40 + int(0.2 * unit)] = RED
+    assert result_heading(frame)
+
+
+def test_the_round_end_look_is_not_lost_to_red_in_the_first_row_of_the_heading_box():
+    """… so the whole look comes back with what it saw – here a trial on the user's ultrawide window, with nothing
+    else on it: no heading, no reason, black bars."""
+    from fogscout.detector import OutOfMatchWatcher
+    w = OutOfMatchWatcher.__new__(OutOfMatchWatcher)
+    w._thumb = None
+    w._continue_fit = lambda img, h: (None, "")
+    w._currency = lambda img, h: (0, 0, "")
+    frame = trial_frame()
+    boxes, unit = _heading_boxes(frame)
+    boxes[0][:int(0.025 * unit), 40:40 + int(0.2 * unit)] = RED
+    ob = w.observe(frame)
+    assert (ob.heading, ob.reason, bool(ob.full_width)) == (False, None, False)
+
+
+def test_a_picture_of_a_few_pixels_has_no_heading():
+    """1.57.209: under 8 pixels wide or 5 high the box itself is empty – cv2.inRange raised on that as well. (No DBD
+    window is that small, the detection only looks at windows above 100×100; a picture file can be.)"""
+    from fogscout.detector import result_heading
+    for w, h in [(w, h) for w in range(1, 13) for h in range(1, 13)] + [(7, 400), (400, 4), (3440, 4), (4, 1440)]:
+        for colour in (0, 255, RED):
+            frame = np.zeros((h, w, 3), np.uint8)
+            frame[:] = colour
+            assert result_heading(frame) is False, (w, h, colour)
+
+
+def _stamp(view, patch, x, y):
+    """``patch`` into ``view`` at x, y – cut off where it leaves the view (half a word outside a search field)."""
+    H, W = view.shape[:2]
+    h, w = patch.shape[:2]
+    x0, y0, x1, y1 = max(0, x), max(0, y), min(W, x + w), min(H, y + h)
+    if x1 > x0 and y1 > y0:
+        view[y0:y1, x0:x1] = patch[y0 - y:y1 - y, x0 - x:x1 - x]
+
+
+def _word(text, high, colour=(255, 255, 255)):
+    """``text`` as a small picture, its capitals about ``high`` pixels high (OpenCV's own font: no file needed)."""
+    scale, thick = max(0.1, high / 22), max(1, round(high / 12))
+    (w, h), base = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, thick)
+    img = np.zeros((h + base + 2, w + 2, 3), np.uint8)
+    cv2.putText(img, text, (1, h + 1), cv2.FONT_HERSHEY_SIMPLEX, scale, colour, thick, cv2.LINE_AA)
+    return img
+
+
+def _at_edge(rng, room, size):
+    """Where something ``size`` long starts in a field ``room`` long: in its first or last row, one off it, half
+    outside it – or anywhere."""
+    spots = (0, 0, 1, -(size // 2), 1 - size, room - size, room - size - 1, room - size // 2, room - 1)
+    return int(spots[rng.integers(len(spots))]) if rng.random() < 0.7 else int(rng.integers(-size, room + 1))
+
+
+def _random_look(rng):
+    """One synthetic picture, the ``ignore`` to look at it with, and whether a red line was put into the first row of
+    a heading box. Red and light areas stand on purpose at the edges of what the looks cut out: the heading's box,
+    the button's corner, the currency strip, the loading bar's field, the side bars."""
+    from fogscout.detector import _region, viewport
+    w, h = SHAPES[rng.integers(len(SHAPES))]
+    vx, vw = viewport(w, h)
+    frame = np.zeros((h, w, 3), np.uint8)
+    kind = rng.integers(7)
+    if kind == 1:
+        frame[:] = int(rng.integers(256))
+    elif kind in (2, 3):                                               # a dark scene / noise of every colour
+        cell = 8 if kind == 2 or w > 1280 else int(rng.choice((1, 2, 8)))
+        small = rng.integers(0, 40 if kind == 2 else 256, (h // cell + 1, w // cell + 1, 3), dtype=np.uint8)
+        frame = np.repeat(np.repeat(small, cell, 0), cell, 1)[:h, :w].copy()
+    elif kind == 4:
+        frame[:] = RED if rng.random() < 0.5 else 255
+    elif kind > 4:                                                     # a trial: the 16:9 picture between black bars
+        up = int((h - vw * 9 / 16) / 2)
+        frame[up:h - up, int(vx):int(vx + vw)] = int(rng.integers(20, 200))
+    if rng.random() < 0.4 and vx >= 1:                                 # menus and the result fill the side bars
+        frame[:, :int(vx)] = frame[:, int(vx + vw):] = int(rng.integers(5, 220))
+    first_row = False
+    boxes, unit = _heading_boxes(frame)
+    for box in boxes:                                                  # ---- the heading's box
+        if rng.random() < 0.25:
+            continue
+        bh, bw = box.shape[:2]
+        if rng.random() < 0.1:
+            box[:] = rng.integers(0, 256, box.shape, dtype=np.uint8)
+        for _ in range(int(rng.choice((1, 1, 1, 2)))):
+            high = max(1, int(rng.choice((0.012, 0.018, 0.025, 0.034, 0.045, 0.1)) * unit))
+            wide = max(1, int(rng.choice((0.02, 0.1, 0.25, 0.6)) * unit))
+            x, y = _at_edge(rng, bw, wide), _at_edge(rng, bh, high)
+            _stamp(box, np.full((high, wide, 3), RED, np.uint8), x, y)
+            first_row = first_row or (y <= 0 < y + high and x < bw and x + wide > 0)
+            if rng.random() < 0.6:                                     # a light line above it, as the real heading has
+                line = _word(str(rng.choice(("MATCH RESULT", "IIIIII", "ERGEBNIS", "O"))), max(3, int(0.6 * high)),
+                             (int(rng.integers(100, 256)),) * 3)
+                _stamp(box, line, x + int(rng.choice((0, 0, -3, high))),
+                       y - int(rng.choice((0, 1, 0.3 * high, high))) - line.shape[0])
+    for full in (False, True):
+        if rng.random() < 0.25:                                        # ---- CONTINUE bottom right
+            corner = _right_region(frame, 0.78, 0.86, 0.99, full)
+            text = _word(str(rng.choice(("CONTINUE", "FORTFAHREN", "QUIT", "IIIII"))),
+                         max(2, int(rng.choice((0.004, 0.008, 0.02, 0.034, 0.05)) * h)))
+            _stamp(corner, text, _at_edge(rng, corner.shape[1], text.shape[1]), _at_edge(rng, corner.shape[0], text.shape[0]))
+        if rng.random() < 0.25:                                        # ---- the currency strip top right
+            strip = _right_region(frame, 0.62, 0.0, 0.12, full)
+            high = max(2, int(rng.choice((0.005, 0.012, 0.022, 0.038, 0.05)) * h))
+            x, y = _at_edge(rng, strip.shape[1], 6 * high), _at_edge(rng, strip.shape[0], high)
+            for number in rng.choice(("1 381", "11 340", "662 887", "118", "7"), int(rng.integers(1, 4))):
+                if rng.random() < 0.7:                                 # the drop, the shard or the auric cell left of it
+                    icon = np.zeros((high, high, 3), np.uint8)
+                    cv2.circle(icon, (high // 2, high // 2), high // 2,
+                               ((20, 20, 230), (220, 60, 150), (40, 180, 240))[rng.integers(3)], -1)
+                    _stamp(strip, icon, x, y)
+                text = _word(str(number), high)
+                _stamp(strip, text, x + int(1.3 * high), y)
+                x += int(1.3 * high) + text.shape[1] + int(rng.choice((0.5, 1.5, 3)) * high)
+    if rng.random() < 0.5:                                             # ---- the loading bar
+        field = _region(frame, 0.15, 0.75, 0.85, 1.0)
+        high, wide = max(1, int(rng.choice((0.002, 0.006, 0.01, 0.03)) * h)), int(rng.choice((0.1, 0.3, 0.5, 0.9)) * field.shape[1])
+        _stamp(field, np.full((high, wide, 3), int(rng.integers(60, 256)), np.uint8),
+               _at_edge(rng, field.shape[1], wide), _at_edge(rng, field.shape[0], high))
+        if rng.random() < 0.5:
+            _region(frame, 0.0, 0.0, 1.0, 0.70)[:] = int(rng.integers(0, 12))          # black above it
+    box = [(int(rng.integers(-50, w)), int(rng.integers(-50, h)), int(rng.integers(0, w + 50)), int(rng.integers(0, h + 50)))
+           for _ in range(2)]                                          # ---- our own windows, blacked out before the look
+    return frame, (None, (), box[0], box, [(0, 0, int(vx), h), None])[rng.integers(5)], first_row
+
+
+def test_no_synthetic_picture_makes_the_round_end_look_raise():
+    """1.57.209: the look at the result's heading raised on red in the first row of its box (above). Pictures made of
+    flat areas, noise, text, red and light bars – placed on purpose at the edges of what the looks cut out – go
+    through the whole look in windows with bars at the sides, above and below, and without any: nothing raises.
+    A fixed seed (the same pictures in every run), no time limit."""
+    from fogscout.detector import EndObservation
+    rng = np.random.default_rng(1057209)
+    look = _watcher()
+    read, probs = [], look.rec.probs
+
+    def counted(crop):
+        read.append(crop.shape)
+        return probs(crop)
+    look.rec.probs = counted
+    seen, first_rows = [], 0
+    for i in range(200):
+        frame, ignore, first_row = _random_look(rng)
+        first_rows += first_row
+        for _ in range(2 if i % 4 == 0 else 1):                        # twice: a still picture, as a loading screen is
+            try:
+                seen.append(look.observe(frame, ignore))
+            except Exception as e:
+                raise AssertionError(f"picture {i} ({frame.shape[1]}×{frame.shape[0]}) made the look raise") from e
+    assert len(seen) == 250 and all(isinstance(ob, EndObservation) for ob in seen)
+    # the pictures do reach the looks: red in the first row of the heading's box, text for the OCR, each kind of screen
+    assert first_rows >= 20 and len(read) >= 30
+    assert any(ob.heading for ob in seen) and any(ob.full_width for ob in seen) and any(ob.loading for ob in seen)
