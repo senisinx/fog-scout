@@ -974,6 +974,8 @@ def result_heading(frame) -> bool:
     x0, y0, x1, y1 = (v * H for v in HEADING_BOX)
     for left, up in dict.fromkeys(((int(vx), int((full_h - H) / 2)), (0, 0))):
         img = np.ascontiguousarray(frame[up + int(y0):up + int(y1), left + int(x0):left + int(x1), :3])
+        if not img.size:
+            continue                                      # a picture of a few pixels has no such box (cv2 raises on it)
         red = cv2.inRange(img, (0, 0, 190), (45, 45, 255))
         if cv2.countNonZero(red) < 0.0004 * H * H:
             continue
@@ -984,9 +986,13 @@ def result_heading(frame) -> bool:
         start = int(np.flatnonzero(np.count_nonzero(red[top:top + high], axis=0) >= 0.4 * high)[:1].sum())
         # only the strip where the light line can stand: a noisy picture has thousands of specks elsewhere
         x, y = max(0, start - high), max(0, top - 5 * high // 2)
-        light = cv2.inRange(np.ascontiguousarray(img[y:top, x:start + 14 * high]), (105, 105, 105), (255, 255, 255))
-        if not light.size:
+        above = img[y:top, x:start + 14 * high]
+        if not above.size:
+            # 1.57.209 (tracebacks of a measuring run over recordings, reproduced): red from the box's first row on has
+            # nothing above it – asked before the call, not after: cv2.inRange raises on an empty cut and the round-end
+            # look of that second was lost
             continue
+        light = cv2.inRange(np.ascontiguousarray(above), (105, 105, 105), (255, 255, 255))
         for c in _chains(_components(light), 0.35 * high, 0.85 * high, img.shape[1], min_letters=4):
             if abs(x + c.x0 - start) <= 0.35 * high and 0 <= top - y - c.bottom <= 0.8 * high:
                 return True
