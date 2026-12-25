@@ -7096,4 +7096,10 @@ T = {
         'Al massimo {n} alla volta. I valori vengono da ciò che Fog Scout misura comunque (valori di sistema, i tuoi round e i dati delle partite, punti, punti sangue) – niente di nuovo dal gioco, nulla viene inviato. Visibili finché è visibile la mappa; FPS solo con HWiNFO.',
     'Bis zu sechs kleine Diagramme im Balken: Punkte, Kills heute, die letzten zehn Runden, FPS …':
         'Fino a sei piccoli grafici nella barra: punti, uccisioni di oggi, gli ultimi dieci round, FPS …',
+    '{k} als Killer · {s} als Survivor': '{k} da killer · {s} da sopravvissuto',
+    '{n} Runden · {four}× 4K': '{n} round · {four}× 4K',
+    'noch kein Ergebnis': 'ancora nessun risultato',
+    'Killer auf dieser Map': 'Killer su questa mappa',
+    'Noch keine Runde auf dieser Map gespielt.': 'Nessun round ancora giocato su questa mappa.',
+    'zuletzt am {date}': 'ultima il {date}',
 }

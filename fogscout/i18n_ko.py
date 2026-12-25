@@ -7096,4 +7096,10 @@ T = {
         '한 번에 최대 {n}개. 값은 Fog Scout가 원래 측정하는 것(시스템 값, 내 라운드와 매치 데이터, 점수, 블러드포인트)에서 옵니다 – 게임에서 새로 읽는 것은 없고 아무것도 보내지 않습니다. 맵이 보이는 동안 표시되며, FPS는 HWiNFO가 있을 때만.',
     'Bis zu sechs kleine Diagramme im Balken: Punkte, Kills heute, die letzten zehn Runden, FPS …':
         '검은 띠에 최대 6개의 작은 차트: 점수, 오늘의 킬, 최근 10라운드, FPS …',
+    '{k} als Killer · {s} als Survivor': '살인마 {k} · 생존자 {s}',
+    '{n} Runden · {four}× 4K': '{n}라운드 · {four}× 4K',
+    'noch kein Ergebnis': '아직 결과 없음',
+    'Killer auf dieser Map': '이 맵의 살인마',
+    'Noch keine Runde auf dieser Map gespielt.': '이 맵에서 아직 플레이한 라운드가 없습니다.',
+    'zuletzt am {date}': '마지막 {date}',
 }

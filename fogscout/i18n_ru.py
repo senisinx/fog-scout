@@ -7096,4 +7096,10 @@ T = {
         'Не больше {n} сразу. Значения берутся из того, что Fog Scout и так измеряет (системные значения, твои раунды и данные матчей, очки, очки крови) – ничего нового из игры, ничего не отправляется. Видны, пока видна карта; FPS только с HWiNFO.',
     'Bis zu sechs kleine Diagramme im Balken: Punkte, Kills heute, die letzten zehn Runden, FPS …':
         'До шести маленьких диаграмм в полосе: очки, убийства за сегодня, последние десять раундов, FPS …',
+    '{k} als Killer · {s} als Survivor': '{k} за убийцу · {s} за выжившего',
+    '{n} Runden · {four}× 4K': 'Раунды: {n} · {four}× 4K',
+    'noch kein Ergebnis': 'результатов пока нет',
+    'Killer auf dieser Map': 'Убийцы на этой карте',
+    'Noch keine Runde auf dieser Map gespielt.': 'На этой карте ещё не сыграно ни одного раунда.',
+    'zuletzt am {date}': 'последний раз {date}',
 }
