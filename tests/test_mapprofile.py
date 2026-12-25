@@ -187,7 +187,6 @@ def test_the_profile_is_built_once_per_state_of_the_history(german):
 @pytest.fixture
 def page():
     pytest.importorskip("PySide6")
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     import shiboken6
     from fogscout import qt_window
     qapp = qt_window.application()
@@ -266,15 +265,20 @@ def test_the_profile_stands_beside_the_picture_only_in_a_wide_pane(page, monkeyp
 
 
 def test_a_long_result_ends_in_dots_with_the_whole_text_as_tooltip(page):
+    from PySide6.QtWidgets import QWidget
     from fogscout.qt_maps import ElideLabel
+    holder = QWidget()                     # inside a parent: Windows keeps a window of its own at least 120 px wide
     w = ElideLabel()
+    w.setParent(holder)
     w.set_full_text("Niederlage (von Hand)")
-    w.show()
-    w.resize(40, 20)
-    page.qapp.processEvents()
-    assert w.text().endswith("…") and w.toolTip() == "Niederlage (von Hand)"
-    w.resize(400, 20)
-    page.qapp.processEvents()
-    assert w.text() == "Niederlage (von Hand)" and w.toolTip() == ""
-    w.close()
-    w.deleteLater()
+    holder.show()
+    try:
+        w.resize(40, 20)
+        page.qapp.processEvents()
+        assert w.text().endswith("…") and w.toolTip() == "Niederlage (von Hand)"
+        w.resize(400, 20)
+        page.qapp.processEvents()
+        assert w.text() == "Niederlage (von Hand)" and w.toolTip() == ""
+    finally:                               # closed also when a check fails: no window is left for the next tests
+        holder.close()
+        holder.deleteLater()
