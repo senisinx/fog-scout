@@ -273,11 +273,13 @@ def tiles(rounds, pairs, killer_name=None) -> list:
     ``killer_name`` turns a killer id into its display name."""
     kills = [(r.t, official.kills(m)) for r, m in pairs]
     esc = [(r.t, official.escaped(m)) for r, m in pairs]
+    esc_run = [(r.t, official.escaped(m)) for r, m in pairs if not r.farming]     # 1.57.204: no farming in a streak
     # 1.38.54 (user: "mach das auch für die anderen Kacheln, wo es Sinn macht"): every record that comes from rounds
     # marks them under „Letzte Runden“ on a click (dashboard.rounds_target)
-    four = [(r.t, result(r, m)) for r, m in pairs if m.role == "killer"]      # 1.57.118: 3K or more
+    four = [(r.t, result(r, m)) for r, m in pairs if m.role == "killer" and not r.farming]      # 3K or more
     out = [_streak_tile(_("Sieg-Serie (Killer)"), streak(four), _("keine Killer-Runden mit Stats-Daten"), four),
-           _streak_tile(_("Entkommen-Serie"), streak(esc), _("keine Survivor-Runden mit Stats-Daten"), esc)]
+           _streak_tile(_("Entkommen-Serie"), streak(esc_run), _("keine Survivor-Runden mit Stats-Daten"),
+                        esc_run)]
     kb = killer_bests(rounds, {id(r): m for r, m in pairs})                  # 1.57.118: per killer
     if kb:
         k, best, cur = kb[0]
@@ -367,9 +369,10 @@ def record_line(by_map: dict, by_pair: dict, map_id: str, role: str, killer: str
 # ---------------------------------------------------------------- 1.57.118: the streak of the killer / role on display
 def role_streak(rounds, off: dict, role: str, killer: str = "") -> Streak:
     """The streak of the normal ``rounds`` played as ``role`` – as killer only those with ``killer`` – in time order;
-    each round's win from ``result`` (official, else the own verdict)."""
+    each round's win from ``result`` (official, else the own verdict). 1.57.204 (user): farming never counts – letting
+    everybody go there broke a streak in the statistics that the overlay still showed."""
     return streak([(r.t, result(r, off.get(id(r)))) for r in rounds
-                   if r.role == role and (role != "killer" or r.killer == killer)])
+                   if r.role == role and not r.farming and (role != "killer" or r.killer == killer)])
 
 
 def streak_text(rounds, off: dict, role: str, killer: str = "", killer_name=None) -> str:
@@ -401,12 +404,13 @@ def killer_streaks(rounds, off: dict) -> dict:
 def selection_tiles(rounds, off: dict) -> list:
     """1.57.154 (user: "Streak feld einfügen im dashboard … nach Killer sortieren und sehen was die längste Streak
     war", "auch für Survivor Escapes"): the tiles "Sieg-Serie (Killer)" and "Entkommen-Serie" of the overview – the
-    rounds the filters selected (a killer filter: that killer's streak; custom games never, as in the part "Killer"),
+    rounds the filters selected (a killer filter: that killer's streak; custom games and farming never),
     each round's win from ``result`` as the overlay's streak line counts it; a role without a round with a result gets
     no tile. A click marks the rounds of the best streak."""
     out = []
     for role, title in (("killer", _("Sieg-Serie (Killer)")), ("survivor", _("Entkommen-Serie"))):
-        items = [(r.t, result(r, off.get(id(r)))) for r in rounds if r.role == role and not r.custom]
+        items = [(r.t, result(r, off.get(id(r)))) for r in rounds
+                 if r.role == role and not r.custom and not r.farming]
         s = streak(items)
         if s.rounds:
             out.append(_streak_tile(title, s, "", items))

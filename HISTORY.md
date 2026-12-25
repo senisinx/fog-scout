@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **End of round and loadouts, more exact 1.57.204** – The map now disappears as soon as "Match Result" appears, the loadouts of injured teammates are assigned much faster, and on 16:9 a notification with "Continue" no longer ends the round.
 - **Playing videos no longer crashes 1.57.203** – A bug in the Qt library could close all of Fog Scout while a clip or recording played; until Qt is fixed, videos play through ffmpeg, above the tiles at up to 30 pictures a second.
 - **Cleaner uninstall 1.57.202** – A program folder of your choice outside Program Files no longer stays behind empty and locked after uninstalling.
 - **“No” no longer closes Fog Scout 1.57.201** – If you decline the Windows prompt during an update, Fog Scout now stays open and says so instead of closing.

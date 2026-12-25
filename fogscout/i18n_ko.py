@@ -1272,8 +1272,8 @@ T = {
         '라운드 종료({reason}) – 오버레이 숨겨짐.',
     'Runde vorbei ({reason}).':
         '라운드 종료({reason}).',
-    'Menü offen (Mauszeiger sichtbar) – Overlay pausiert.':
-        '메뉴 열림(마우스 포인터 보임) – 오버레이 일시 중지.',
+    'Menü offen – Overlay pausiert.':
+        '메뉴 열림 – 오버레이 일시 중지.',
     'Zurück im Spiel – Overlay wieder sichtbar.':
         '게임으로 돌아옴 – 오버레이가 다시 표시됩니다.',
     'Die Erkennung ist abgestürzt – Details in fogscout.log':

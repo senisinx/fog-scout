@@ -4,7 +4,8 @@ Evidence, from strong to weak:
 
 * hard cues from the screen (detector.OutOfMatchWatcher): CONTINUE button of
   the result screens, currency bar of lobby/menus, loading-screen bar.
-  One very clear CONTINUE or two looks in a row end the match.
+  One very clear CONTINUE or two looks in a row end the match. A CONTINUE
+  alone (16:9 window, no currency bar) has to stand for ALONE_S.
 * the mouse pointer: DBD shows the Windows pointer in every menu and hides it
   while you play. Pointer visible inside the DBD window for a few seconds ->
   a menu is open -> the overlay pauses; pointer gone again -> it comes back.
@@ -12,6 +13,11 @@ Evidence, from strong to weak:
   The pointer is only trusted once it was seen hidden while a map banner was
   up (= in the trial). If it was visible during a banner, the cue is switched
   off for that match.
+* the side bars of an ultrawide window: result screen and menus fill them, a
+  trial never does -> the overlay pauses at once, whatever the pointer says
+  (never an end by itself: a wrong look only hides it until the next one).
+* the "MATCH RESULT" heading: the same pause in every window shape, until
+  CONTINUE or the lobby follows (``HEADING_S``).
 * DBD window gone for a few seconds.
 
 Automatically detected maps are watched right away. A map picked by hand (or
@@ -65,6 +71,9 @@ class MatchEndTracker:
     ARM_QUIET = 20.0       # hand-picked map: this long in DBD without any cue -> watch for the end
     LOOKS_NEEDED = {"Ladebildschirm": 3}   # screen cues that need more looks in a row (default 2)
     GAME_GONE = 3.0
+    CUE_GAP = 5.0          # 1.57.204: a cue whose next look comes later than this starts anew (looks: every 0.5–1 s)
+    HEADING_S = 12.0               # 1.57.204: the map stays away this long after the result's heading (CONTINUE: 3-7 s)
+    ALONE_S = 20.0         # 1.57.204: a CONTINUE without the currency bar (EndObservation.alone) must stand this long
 
     def __init__(self):
         self.generation = None
@@ -96,11 +105,15 @@ class MatchEndTracker:
         self.menu = False
         self.menu_since = None
         self.menu_start = None         # pointer visible since (start of the current menu)
+        self.wide = False              # the last look showed a screen that fills the side bars
+        self.heading_t = None          # the result's heading was seen last
+        self.menu_wide = False         # … and the current pause comes from that alone
         self.menu_visible = 0.0
         self.last_t = t
         self.streak = 0
         self.candidate = None
         self.candidate_since = None    # first look of the current screen-cue streak
+        self.look_t = None             # the last look at the screen
         self.missing_since = None
         self.game_seen = False
         self.cursor_now = None
@@ -174,18 +187,38 @@ class MatchEndTracker:
         if s.banner:                                  # in the trial: forget older screen cues
             self.streak = 0
             self.candidate = None
+        if self.look_t is not None and s.t - self.look_t > self.CUE_GAP:
+            # 1.57.204 (deep review STAB-07): "two looks in a row" held over any pause – one look, ten minutes covered
+            # by another window, one more look: match over, with the time of the first
+            self.streak = 0
+            self.candidate = None
         if s.obs is not None:
+            self.look_t = s.t
             reason = getattr(s.obs, "reason", None)
             if reason:
                 if reason != self.candidate:
                     self.candidate_since = s.t
                 self.streak = self.streak + 1 if reason == self.candidate else 1
                 self.candidate = reason
-                if getattr(s.obs, "sure", False) or self.streak >= self.LOOKS_NEEDED.get(reason, 2):
+                if getattr(s.obs, "alone", False):
+                    if s.t - self.candidate_since >= self.ALONE_S:
+                        hard = reason
+                elif getattr(s.obs, "sure", False) or self.streak >= self.LOOKS_NEEDED.get(reason, 2):
                     hard = reason
             else:
                 self.streak = 0
                 self.candidate = None
+
+        # ---- 1.57.204 (user: "bleibt die Map bestehen bis man wieder in der Lobby ist"): the result screen stands 4-5 s
+        # without CONTINUE and currency (24 recordings), and one left quickly showed them for a single look
+        if s.banner or not s.game:
+            self.wide, self.heading_t = False, None
+        elif s.obs is not None:
+            self.wide = bool(getattr(s.obs, "wide", False))
+            if getattr(s.obs, "heading", False):
+                self.heading_t = s.t
+        heading = self.heading_t is not None and s.t - self.heading_t <= self.HEADING_S
+        wide = self.wide and self.use_cursor or heading and (self.use_end or self.use_cursor)
 
         # ---- hand-picked map: wait until we are (probably) in a trial
         if not self.armed:
@@ -208,7 +241,13 @@ class MatchEndTracker:
 
         # ---- menus (pointer visible)
         if not self.menu:
-            if self.vis_since is not None and s.t - self.vis_since >= self.SOFT_DELAY:
+            if wide:
+                self.menu = self.menu_wide = True
+                self.menu_since = s.t
+                self.menu_start = self.vis_since if self.vis_since is not None else s.t
+                self.menu_visible = 0.0
+                events.append(("menu", True))
+            elif self.vis_since is not None and s.t - self.vis_since >= self.SOFT_DELAY:
                 self.menu = True
                 self.menu_since = s.t
                 self.menu_start = self.vis_since
@@ -217,10 +256,12 @@ class MatchEndTracker:
         else:
             if menu_now:
                 self.menu_visible += dt
+                self.menu_wide = False             # the pointer tells as well: it ends the pause
             if self.menu_visible >= self.SOFT_LATCH and menu_now and not self.ended:
                 return self._end(N_("Menü/Lobby (Mauszeiger lange sichtbar)"), events, self.menu_start)
-            if self.hid_since is not None and s.t - self.hid_since >= self.SOFT_RELEASE:
-                self.menu = False
+            if not wide and (self.menu_wide
+                             or self.hid_since is not None and s.t - self.hid_since >= self.SOFT_RELEASE):
+                self.menu = self.menu_wide = False
                 self.menu_since = None
                 self.menu_start = None
                 events.append(("menu", False))

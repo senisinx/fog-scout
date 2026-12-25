@@ -107,6 +107,14 @@ SURE_SCORE, SURE_MARGIN = MIN_SCORE, MIN_MARGIN   # 1.57.4: a slot read this cle
                                        # open shortly; 1.57.14: every strict read – on all of the user's real menus no
                                        # strict read ever differed between looks; one short look left 3 of 4 perks open;
                                        # 1.57.5: 0.88/0.12 left most of a short look open)
+# 1.57.204: the scratch across a hurt survivor's portrait (from, to, width; portraits from its middle – measured on
+# 1,000 portraits of 13 survivors in the user's recordings), the main stroke first
+HURT_STROKES = (((-0.40, 0.34), (0.53, -0.33), 0.17), ((-0.43, 0.17), (0.20, -0.23), 0.05),
+                ((-0.40, 0.02), (-0.14, -0.15), 0.06), ((-0.24, 0.43), (0.20, 0.06), 0.10))
+HURT_SEEN = 0.6               # this share of the main stroke is red or white: a hurt survivor's portrait
+HURT_FIT = 0.7                # the face fits from here on without the scratch …
+HURT_LEAD = 0.15              # … and this much better than every other survivor's (no wrong one on 1,026 portraits)
+HURT_PLACES = 12              # places looked at per size (red scenery reads like a scratch as well)
 HUD_STEP = (1.2, 2.4)         # the list's rows: this many portraits apart …
 HUD_ROW = 1.64                # … usually (user's HUD) – of two grids as good, the one nearer to it
 HUD_GRID = 0.15               # a portrait's row on that grid: within this share of a step
@@ -840,7 +848,14 @@ class Reader:
         for size, peaks, _near in found:
             for x0, pitch, yk, xs in _diamond_rows(peaks, size):
                 if not _red(_strip(frame, x0 - 1.2 * pitch, x0 - 0.7 * pitch, yk, 0.25 * pitch, colour=True)):
-                    continue
+                    # 1.57.204 (user's recording: this menu unread in every look): the first perk's diamond missed –
+                    # the other three and the offering beside them made the row of four, one place too far right
+                    pitch = (xs[2] - xs[0]) / 2
+                    x0 = xs[0] - pitch
+                    if (_coloured(frame, x0, yk, pitch * DIAMOND) < PERK_COLOUR
+                            or not _red(_strip(frame, x0 - 1.2 * pitch, x0 - 0.7 * pitch, yk, 0.25 * pitch, colour=True))):
+                        continue
+                    xs = (x0,) + tuple(xs[:3])
                 cx = x0 + 3 * pitch + OFFERING_AT * pitch
                 # 1.57.40 (user's killer menu at 3440×1440: every offering unread, the pictures cut off-centre – the
                 # coarse diamonds gave x0 6 px and the step 2 % off): the killer's own offering on its row joins the
@@ -1087,6 +1102,69 @@ def name_cost(hud_text: str, line: str) -> int:
     return min(prev)                                   # free end anywhere
 
 
+def _scratch(side: int) -> tuple:
+    """1.57.204: (the round middle without the scratch, the scratch's main stroke) as masks of a ``side`` px portrait."""
+    import cv2
+    def at(p):
+        return tuple(int(round((v + 0.5) * side)) for v in p)
+    keep = np.zeros((side, side), np.uint8)
+    cv2.circle(keep, (side // 2, side // 2), max(2, int(side * HUD_ROUND)), 255, -1)
+    stroke = np.zeros((side, side), np.uint8)
+    for a, b, wide in HURT_STROKES:
+        cv2.line(keep, at(a), at(b), 0, max(1, int(round(wide * side))))
+    a, b, _w = HURT_STROKES[0]
+    cv2.line(stroke, at(a), at(b), 255, max(1, int(round(0.06 * side))))
+    return keep, stroke
+
+
+def _match(box, face, mask):
+    import cv2
+    r = cv2.matchTemplate(box, face, cv2.TM_CCOEFF_NORMED, mask=mask)
+    r[~np.isfinite(r)] = -1
+    return r
+
+
+def _hurt_places(colour, faces: dict, sides) -> list:
+    """1.57.204 (user: "Loadout hat länger zuzuweisen wenn leute verletzt sind"): DBD draws a hurt survivor's portrait
+    with a scratch right across it, always at the same place – as a whole it fitted at 0.61–0.71 only, around
+    ``HUD_FIT``, so two looks in a row seldom agreed. Where the scratch is seen, the portraits are compared without
+    the pixels below it: [(fit, who, x, y, side)] in px of ``colour`` (BGR), only of a face that fits ``HURT_FIT``
+    and ``HURT_LEAD`` better than every other one there (but its twin)."""
+    import cv2
+    c = colour.astype(np.int16)
+    b, g, rr = c[..., 0], c[..., 1], c[..., 2]
+    marks = (((rr > 95) & (rr - g > 45)) | (np.minimum(np.minimum(b, g), rr) > 150)).astype(np.float32)
+    if len(faces) < 2 or not marks.any():
+        return []
+    grey, out = None, []
+    for side in sides:
+        if side >= min(colour.shape[:2]):
+            continue
+        keep, stroke = _scratch(side)
+        kernel = (stroke > 0).astype(np.float32)
+        seen = cv2.matchTemplate(marks, kernel, cv2.TM_CCORR) / kernel.sum()
+        small = None
+        for _n in range(HURT_PLACES):
+            _mn, share, _ml, (px, py) = cv2.minMaxLoc(seen)
+            if share < HURT_SEEN:
+                break
+            seen[max(0, py - side // 2):py + side // 2 + 1, max(0, px - side // 2):px + side // 2 + 1] = 0
+            if small is None:
+                small = {w: cv2.resize(f, (side, side), interpolation=cv2.INTER_AREA) for w, f in faces.items()}
+                grey = cv2.cvtColor(colour, cv2.COLOR_BGR2GRAY) if grey is None else grey
+            pad = max(3, side // 6)                       # the stroke fits a few pixels along itself alike
+            x0, y0 = max(0, px - pad), max(0, py - pad)
+            part = grey[y0:py + side + pad, x0:px + side + pad]
+            fits = sorted(((lambda m: (m[1], w, m[3]))(cv2.minMaxLoc(_match(part, t, keep))) for w, t in small.items()),
+                          key=lambda f: -f[0])
+            alike = {w for w in faces if w == fits[0][1] or hud_alike(faces[w], faces[fits[0][1]]) >= HUD_TWIN}
+            rest = max((v for v, w, _at in fits if w not in alike), default=-1.0)
+            if fits[0][0] >= HURT_FIT and fits[0][0] - rest >= HURT_LEAD:      # twins: each of them (Votes knows them)
+                out += [(float(v), w, x0 + dx + side / 2, y0 + dy + side / 2, side)
+                        for v, w, (dx, dy) in fits if w in alike and v >= HURT_FIT]
+    return out
+
+
 class HudFinder:
     """Finds the menu's portraits in DBD's survivor list (the HUD left in the picture) – by the picture, never by
     a name. ``find`` gives {who: (x, y, side)} as shares of the picture for each portrait found clearly."""
@@ -1103,15 +1181,17 @@ class HudFinder:
         if box is not None:
             bx0, by0 = max(bx0, int(box[0] * w)), max(by0, int(box[1] * h))
             bx1, by1 = min(bx1, int(box[2] * w)), min(by1, int(box[3] * h))
+        bx0, by0 = bx0 - bx0 % 2, by0 - by0 % 2          # halved below: every part of the picture on the same pixels
         if bx1 - bx0 < 20 or by1 - by0 < 20 or not faces or menu_side <= 0:
             return {}
         half = 0.5                                       # searched at half size: four times faster
-        box = cv2.cvtColor(np.ascontiguousarray(frame[by0:by1, bx0:bx1]), cv2.COLOR_BGR2GRAY)
-        box = cv2.resize(box, None, fx=half, fy=half, interpolation=cv2.INTER_AREA)
-        found = []
+        colour = cv2.resize(np.ascontiguousarray(frame[by0:by1, bx0:bx1, :3]), None, fx=half, fy=half,
+                            interpolation=cv2.INTER_AREA)
+        box = cv2.cvtColor(colour, cv2.COLOR_BGR2GRAY)
+        faces = {w: f for w, f in faces.items() if f is not None}
+        found = [(v, who, (bx0 + x / half) / w, (by0 + y / half) / h, side / half / h) for v, who, x, y, side in
+                 _hurt_places(colour, faces, sorted({max(8, int(round(menu_side * sc * half))) for sc in scales}))]
         for who, face in faces.items():
-            if face is None:
-                continue
             for sc in scales:
                 side = max(8, int(round(menu_side * sc * half)))
                 if side >= min(box.shape):
@@ -1119,8 +1199,7 @@ class HudFinder:
                 t = cv2.resize(face, (side, side), interpolation=cv2.INTER_AREA)
                 mask = np.zeros((side, side), np.uint8)
                 cv2.circle(mask, (side // 2, side // 2), max(2, int(side * HUD_ROUND)), 255, -1)
-                r = cv2.matchTemplate(box, t, cv2.TM_CCOEFF_NORMED, mask=mask)
-                r[~np.isfinite(r)] = -1
+                r = _match(box, t, mask)
                 for _peak in range(2):                   # 1.57.6: the two best places – the same character twice
                     _mn, v, _ml, (px, py) = cv2.minMaxLoc(r)     # (own Dwight and a bot Dwight) are two rows
                     found.append((float(v), who, (bx0 + (px + side / 2) / half) / w,

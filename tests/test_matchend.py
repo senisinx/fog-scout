@@ -204,6 +204,79 @@ def test_stale_streak_does_not_skip_two_looks():
     assert ev == []                                               # one look is not enough
 
 
+def test_two_looks_in_a_row_do_not_reach_over_a_pause():
+    """1.57.204 (deep review STAB-07): one look, minutes without any (covered), one more look ended the round."""
+    tr = fresh()
+    assert tr.update(Signals(t=1, obs=LOBBY)) == []
+    ev, t = run(tr, 600, t0=1)                                    # no look at all
+    assert ev == [] and tr.candidate is None
+    assert tr.update(Signals(t=t + 1, obs=LOBBY)) == []
+    assert tr.update(Signals(t=t + 2, obs=LOBBY)) == [("match_end", "Lobby/Menü")]
+    assert tr.end_t == t + 1                                      # the time of this streak's first look
+
+
+def test_a_continue_alone_has_to_stand_far_longer_than_a_notification():
+    """1.57.204 (deep review STAB-04): 16:9, "Continue" without the currency bar – a notification is gone before."""
+    alone = EndObservation(continue_fit=0.0, reason="Ergebnisbildschirm", alone=True)
+    tr = fresh()
+    ev, t = run(tr, 8, step=0.5, obs=alone)
+    assert ev == []
+    ev, t = run(tr, 5, t0=t, step=0.5, obs=NOTHING)
+    ev, t = run(tr, MatchEndTracker.ALONE_S - 1, t0=t, step=0.5, obs=alone)
+    assert ev == [] and not tr.ended                              # starts anew, still too short
+    ev, t = run(tr, 3, t0=t, step=0.5, obs=alone)
+    assert ev == [("match_end", "Ergebnisbildschirm")]
+    tr = fresh()
+    run(tr, 2, step=0.5, obs=alone)
+    assert tr.update(Signals(t=2.5, obs=CONTINUE)) == [("match_end", "Ergebnisbildschirm")]     # the bar came too
+
+
+def test_a_screen_in_the_side_bars_pauses_at_once_and_never_ends_the_round():
+    """1.57.204 (user: the map stays until the lobby): "MATCH RESULT" stands for seconds without CONTINUE or currency.
+    It fills the bars of an ultrawide window, a trial never does – the overlay pauses at the first look, without the
+    pointer (not proven, or a controller); a wrong look is undone by the next one."""
+    wide = EndObservation(full_width=True, wide=True)
+    tr = fresh(proven=False)
+    ev, t = run(tr, 30, obs=NOTHING)
+    assert ev == [] and tr.update(Signals(t=t + 1, cursor=False, obs=wide)) == [("menu", True)]
+    start = t + 1
+    ev, t = run(tr, 200, t0=start, obs=None)                       # between two looks nothing changes, no latch
+    assert ev == [] and tr.menu and not tr.ended
+    assert tr.update(Signals(t=t + 1, cursor=False, obs=NOTHING)) == [("menu", False)]       # the trial is back
+    assert tr.update(Signals(t=t + 2, cursor=None, obs=wide)) == [("menu", True)]
+    assert tr.update(Signals(t=t + 6, cursor=None, obs=CONTINUE)) == [("match_end", "Ergebnisbildschirm")]
+    assert tr.end_t == t + 2                                       # the result screen's start
+    tr = fresh()
+    tr.use_cursor = False                                          # "pause in menus" is off: no pause
+    assert tr.update(Signals(t=1, obs=wide)) == []
+
+
+def test_the_result_heading_pauses_in_a_16_9_window_until_continue_follows():
+    """1.57.204: no side bars there – the heading stands about 2.5 s, CONTINUE follows up to 7 s after it. The map
+    does not come back in between, and a heading nothing follows gives it back after ``HEADING_S``."""
+    head = EndObservation(heading=True)
+    tr = fresh(proven=False)
+    assert tr.update(Signals(t=1, obs=head)) == [("menu", True)]
+    ev, t = run(tr, 8, t0=1, obs=NOTHING)
+    assert ev == [] and tr.menu and not tr.ended
+    assert tr.update(Signals(t=t + 0.5, obs=CONTINUE)) == [("match_end", "Ergebnisbildschirm")]
+    tr = fresh(proven=False)
+    tr.update(Signals(t=1, obs=head))
+    ev, t = run(tr, tr.HEADING_S + 2, t0=1, obs=NOTHING)
+    assert ev == [("menu", False)] and not tr.ended
+
+
+def test_a_pause_by_pointer_and_bars_ends_only_when_both_are_gone():
+    wide = EndObservation(full_width=True, wide=True)
+    tr = fresh()
+    ev, t = run(tr, 5, cursor=True, obs=wide)                      # the ESC menu of an ultrawide window
+    assert ev == [("menu", True)]
+    ev, t = run(tr, 3, t0=t, cursor=False, obs=wide)
+    assert ev == []
+    ev, t = run(tr, 2, t0=t, cursor=False, obs=NOTHING)
+    assert ev == [("menu", False)] and not tr.ended
+
+
 def test_loading_screen_needs_three_looks():
     tr = fresh()
     load = EndObservation(loading=True, static=True, reason="Ladebildschirm")
