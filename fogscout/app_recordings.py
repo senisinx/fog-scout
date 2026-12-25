@@ -1075,8 +1075,8 @@ class RecordingsTab:
         j = self._joined()
         by_t = {r.t: r for r in j.rounds}
         part("Match-Daten")
-        played = {id(r): self._who_played(r, by_t.get(r.t))[1] for r in recs}     # 1.57.206: looked up once per list
-        killers = sorted({k for k in played.values() if k})                      # 1.57.91
+        played = {id(r): self._who_played(r, by_t.get(r.t)) for r in recs}        # 1.57.206: looked up once per list
+        killers = sorted({k for _role, k in played.values() if k})               # 1.57.91
         opts = [(None, _("Alle Killer"))] + [(k, killer_label(k)) for k in killers]
         if opts != self._rec_killers:
             self._rec_killers = opts
@@ -1085,11 +1085,13 @@ class RecordingsTab:
                 self.rec_killer_var.set(opts[0][1])
         period, map_label, role, only = self._rec_filters()
         since = history.period_start(period, time.time()) if period != "all" else None
-        shown = obsrec.select_recordings(recs, since=since, map_label=map_label, role=role, only=only,
+        shown = obsrec.select_recordings(recs, since=since, map_label=map_label, only=only,
                                          hide_farming=self._farming_hidden())
+        if role:                                         # 1.57.208: the role shown (the round's before the index's)
+            shown = [r for r in shown if played[id(r)][0] == role]
         killer = next((k for k, lbl in self._rec_killers if lbl == self.rec_killer_var.get()), None)
         if killer:
-            shown = [r for r in shown if played[id(r)] == killer]
+            shown = [r for r in shown if played[id(r)][1] == killer]
         shown = obsrec.sort_items(shown, self._sort_key(self.rec_sort_var), name=lambda r: map_shown(r.label) or "",
                                   length=lambda r: max(0.0, r.end - r.t))
         part("Filter")
@@ -1173,7 +1175,8 @@ class RecordingsTab:
         self._clip_count = len(clips)
         j = self._joined()
         by_t = {r.t: r for r in j.rounds}
-        for c in clips:                                    # the round knows the role when the recording did not
+        # role and killer as shown – the round's (1.57.208: its role also over one in the index); in this list only
+        for c in clips:
             rnd = by_t.get(c.source) if c.source else None
             c.role, c.killer = self._who_played(c, rnd)
             if rnd is not None:
@@ -1721,11 +1724,13 @@ class RecordingsTab:
     def _who_played(self, r, rnd) -> tuple:
         """1.57.206 (the lobby's "Mephistussts" was the Nurse in the match data): (role, killer) of a recording or a
         clip ``r`` – the killer of its round ``rnd`` in _joined() (from the official match, or corrected in the
-        statistics), else the name as read. "" for a survivor round, also when only the match data say it was one.
-        The one place for the choice, the filter, the table, the tiles, the scenes and new YouTube titles; the index
+        statistics), else the name as read. 1.57.208: the role of that round too, before the one in the index (a clip
+        filed as "killer" from a round the statistics know as a survivor's stood there as "Killer" without a name);
+        without a round, or one without a role, the role as read. No killer for a survivor round.
+        The one place for the choice, the filters, the table, the tiles, the scenes and new YouTube titles; the index
         and the files keep what was read."""
-        role = r.role or (rnd.role if rnd is not None else "") or ""
-        if role != "killer" or (rnd is not None and rnd.role == "survivor"):
+        role = (rnd.role if rnd is not None else "") or r.role or ""
+        if role != "killer":
             return role, ""
         name = (rnd.killer if rnd is not None else "") or r.killer
         return role, self._killer_of(name) if name else ""
