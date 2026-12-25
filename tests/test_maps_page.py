@@ -12,8 +12,7 @@ from test_mapprofile import _round
 ITEMS = [("The MacMillan Estate", "Coal Tower", "coal", 1), ("The MacMillan Estate", "Suffocation Pit", "pit", 1),
          ("Autohaven Wreckers", "Azarov's Resting Place", "azarov", 1),
          ("Crotus Prenn Asylum", "Father Campbell's Chapel", "chapel", 1)]
-MIN_WINDOW = 560                    # px at 100 %: qt_window.MainWindow._min_size – grows with a zoom above 100 %
-WINDOWS = (1600, 1100, 700, 0)      # window widths looked at; 0 = the narrowest one the program allows at that zoom
+WINDOWS = (1600, 1100, 700)         # window widths looked at – and the narrowest one the program allows at the zoom
 
 
 @pytest.fixture
@@ -65,10 +64,45 @@ def _settle(page):
         page.qapp.processEvents()
 
 
-def _page_width(window: int, zoom: float) -> int:
+class _WideScreen:
+    """Stands in for the main window on a screen wide enough for any window: keeps what _min_size sets."""
+    least = None
+
+    def screen(self):
+        return self
+
+    def availableGeometry(self):                # noqa: N802 – Qt's name
+        return self
+
+    def width(self):
+        return 100000
+
+    def height(self):
+        return 100000
+
+    def setMinimumSize(self, w, h):             # noqa: N802 – Qt's name
+        self.least = (w, h)
+
+
+def _least_window() -> int:
+    """The narrowest window the program allows at the zoom that is set – the window's own rule
+    (qt_window.MainWindow._min_size: 560 px, more with larger text), asked without building a window."""
+    from fogscout import qt_window
+    asked = _WideScreen()
+    qt_window.MainWindow._min_size(asked)
+    return asked.least[0]
+
+
+def _windows() -> list:
+    """The window widths looked at with the zoom that is set: WINDOWS, none of them narrower than the program allows
+    (at 150 % there is no 700 px window), and the narrowest one."""
+    least = _least_window()
+    return sorted({max(w, least) for w in WINDOWS} | {least}, reverse=True)
+
+
+def _page_width(window: int) -> int:
     """The page's width in a window that wide: the navigation beside it shows only icons below NAV_COMPACT_BELOW."""
     from fogscout import qt_window
-    window = window or round(MIN_WINDOW * max(1.0, zoom))
     return window - (qt_window.nav_compact_w() if window < qt_window.NAV_COMPACT_BELOW else qt_window.nav_w())
 
 
@@ -96,6 +130,12 @@ def _last_row(page) -> tuple:
     return button, next(w for w in page.findChildren(QLabel) if w.text() == said)
 
 
+def _own_font(page) -> bool:
+    """The text is in the program's own font (the style sheet names 'Segoe UI …': Windows) – under Linux none of the
+    named fonts exists and Qt takes the system's, a wider one in the CI."""
+    return page.p_show.fontInfo().family().startswith("Segoe UI")
+
+
 def _problems(page, chosen: bool) -> list:
     """Everything that is cut or overlaps on the page as it stands (empty: nothing)."""
     found = []
@@ -106,8 +146,11 @@ def _problems(page, chosen: bool) -> list:
             found.append("the pane scrolls sideways")
         if _rect(page.detail, page).right() > page.width() - 1:
             found.append("the pane leaves the page")
+    # the chips are one line whatever the width: in the program's own font they fit into their row in every window it
+    # allows – looked at against the row. In a wider font they may reach into the page's margin: against the page
     top = [("chips", page.realms), ("realm choice", page.realm_pick), ("search", page.search)]
-    found += _row_problems([(n, w, w.minimumSizeHint().width()) for n, w in top], page)
+    found += _row_problems([(n, w, w.minimumSizeHint().width()) for n, w in top],
+                           page.realms.parentWidget() if _own_font(page) else page)
     button, text = _last_row(page)          # the last row: the button whole, the text beside or below it whole
     found += _row_problems([("add picture", button, button.sizeHint().width()),
                             ("its text", text, text.minimumSizeHint().width())], page)
@@ -123,35 +166,54 @@ def _problems(page, chosen: bool) -> list:
 def test_nothing_on_the_maps_page_is_cut_at_any_zoom_in_any_language(maps, lang):
     """1.57.207: the pane beside the tiles was 340 px and the page switched at 760 px whatever the text zoom – its
     buttons were cut (Russian at 100 %, German from 110 %); at 700 px the realms' choice lay on the chips; in the
-    narrowest window the text beside "Kartenbild hinzufügen …" was cut. Every zoom of ZOOMS, wide to narrowest."""
+    narrowest window the text beside "Kartenbild hinzufügen …" was cut. Every zoom of ZOOMS, from a wide window to
+    the narrowest one the program allows at that zoom – the chips are one line whatever the width, a window the
+    program never has says nothing about them."""
     from fogscout import qt_theme
     page = maps(lang)
     found = []
     for z in qt_theme.ZOOMS:
         maps.zoom(page, z)
-        for window in WINDOWS:
-            page.resize(_page_width(window, z), 700)
+        for window in _windows():
+            page.resize(_page_width(window), 700)
             for chosen in (True, False):
                 page.open_big(("coal", 1)) if chosen else page.close_big()
                 _settle(page)
-                where = f"{lang} {z:.0%} window {window or 'narrowest'} px (page {page.width()}), " \
+                where = f"{lang} {z:.0%} window {window} px (page {page.width()}), " \
                         f"{'a map chosen' if chosen else 'tiles'}: "
                 found += [where + p for p in _problems(page, chosen)]
-        assert page.width() == _page_width(0, z)                         # the narrowest window was looked at
+        assert page.width() == _page_width(_least_window())              # the narrowest window was looked at
     assert not found, "\n".join(found)
 
 
+def _buttons_more(page) -> int:
+    """How much wider than DETAIL_W (at the zoom that is set) the pane's row of buttons needs it: the row's least
+    width, the card's margins and its frame. 0: they fit – German at 100 % in the program's own font."""
+    from fogscout import qt_maps, qt_theme
+    card = page.detail.layout()
+    m, edge = card.contentsMargins(), page.detail.contentsMargins()
+    need = card.itemAt(0).layout().minimumSize().width() + m.left() + m.right() + edge.left() + edge.right()
+    return max(0, need - round(qt_maps.DETAIL_W * qt_theme.current_zoom()))
+
+
 def test_at_100_percent_the_pane_and_its_threshold_are_as_before(maps):
-    """AC-02: German at 100 % – 340 px beside the tiles from a 760 px page on, as since 1.57.82."""
+    """AC-02: German at 100 % – 340 px beside the tiles from a 760 px page on, as since 1.57.82. That is so in the
+    program's own font (Segoe UI: Windows); in a wider one (Linux takes the system's) the buttons need more than
+    340 px, and pane and threshold are wider by exactly that."""
     from fogscout import qt_maps
     page = maps("de")
     maps.zoom(page, 1.0)
     page.open_big(("coal", 1))
-    for width, beside in ((qt_maps.DETAIL_BESIDE, True), (qt_maps.DETAIL_BESIDE - 1, False), (1100, True)):
+    _settle(page)
+    more = _buttons_more(page)
+    assert more == 0 or not _own_font(page), more
+    for width, beside in ((qt_maps.DETAIL_BESIDE + more, True), (qt_maps.DETAIL_BESIDE + more - 1, False),
+                          (1100 + more, True)):
         page.resize(width, 700)
         _settle(page)
-        assert page.grid_scroll.isVisible() == beside, width
-        assert (page.detail.width() == qt_maps.DETAIL_W) == beside, width
+        assert page.grid_scroll.isVisible() == beside, (width, more)
+        assert (page.detail.width() == qt_maps.DETAIL_W + more) == beside, (width, more)
+        assert not _problems(page, True), (width, more)
 
 
 def test_the_pane_follows_a_zoom_changed_while_it_is_open(maps):
@@ -194,7 +256,7 @@ def test_a_low_window_takes_the_room_from_the_tiles_not_from_the_rows(maps):
         maps.zoom(page, z)
         for chosen in (False, True):
             page.open_big(("coal", 1)) if chosen else page.close_big()
-            page.resize(_page_width(0, z), 700)
+            page.resize(_page_width(_least_window()), 700)
             _settle(page)
             lay, items, body = _column(page)
             rows = [it for i, it in enumerate(items) if i != body]
@@ -225,6 +287,7 @@ def test_the_maps_page_never_arranges_itself_inside_a_resize(maps, monkeypatch):
     maps.zoom(page, 1.0)
     page.open_big(("coal", 1))
     _settle(page)
+    more = _buttons_more(page)                      # 0 in the program's own font: the threshold is DETAIL_BESIDE
     calls = []
 
     def spied(name):
@@ -262,7 +325,7 @@ def test_the_maps_page_never_arranges_itself_inside_a_resize(maps, monkeypatch):
         assert not calls and state()[:2] == was[:2], width          # the resize itself arranged nothing
         page.qapp.processEvents()
         now = state()
-        assert now[0] == (width >= qt_maps.DETAIL_BESIDE), width
+        assert now[0] == (width >= qt_maps.DETAIL_BESIDE + more), width
         assert now[1] == (not now[0] and now[2] >= qt_maps.PROFILE_BESIDE), (width, now)
         assert all(seen == now for seen in painted.seen), (width, painted.seen, now)
         arranged = [c for c in calls if c[0] == "_arrange_detail"]
@@ -307,7 +370,7 @@ def test_a_wrapped_row_fills_its_lines_only_when_asked(maps):
         lay = FlowRow(holder, spacing=8)
         lay.fill_lines = fill
         a, b = QPushButton("a"), QPushButton("b")
-        a.setFixedWidth(120)
+        a.setFixedSize(120, 24)                 # both as high: their middles are on one line whatever the font
         b.setFixedHeight(24)
         b.natural_width = lambda: 60
         b._grow_to = 16777215
