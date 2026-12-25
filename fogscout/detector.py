@@ -491,6 +491,7 @@ class FrameResult:
     name_text: str = ""
     realm_text: str = ""
     name_fit: float = -1e9           # best name log-prob minus best-path log-prob (≈0 = perfect fit)
+    name_logp: float = 0.0           # 1.57.210: best name log-prob per letter (≈0: the name stands there, reads_name)
     realm_fit: float | None = None
     ms: float = 0.0
 
@@ -610,6 +611,7 @@ class BannerReader:
         if best is not None:
             h = best_name[best]
             res.name_fit = float(name_lp[view.names.index[h.name_key]] - name_bp)
+            res.name_logp = float(name_lp[view.names.index[h.name_key]]) / max(1, len(h.name_key))
             if realm_used and realm_lp is not None and h.realm_keys:
                 res.realm_fit = float(max(realm_lp[view.realms.index[r]] for r in h.realm_keys) - realm_bp)
         res.ms = (time.perf_counter() - t0) * 1000
@@ -649,7 +651,7 @@ class BannerReader:
                 return None, None
             self._seen, self._wide = (img, sep), None
             res = self.score_lines(locate_text(img, sep))
-            if res is None or res.name_fit < ANCHOR_FIT:
+            if res is None or res.name_fit < ANCHOR_FIT or not reads_name(res):
                 return None, None
             return sep, res
         self._seen, self._wide = (img, sep), None
@@ -703,6 +705,21 @@ REALM_VETO_FIT = -9.0    # name fit below which the name + realm winner is no re
 CLEAN_NAME_FIT = -3.0    # … and the name alone decides when it fits a map this well (Accumulator.unsure_fit)
 MIN_NAME_CHARS = 3   # a frame whose name reads as (almost) nothing is no evidence: an empty read fitted "The Game"
                      # at -8.1 (> fit_ok) on a line in the lobby (user diagnosis 1.45.0)
+# 1.57.210: log-probability of the name per letter below which a look does not read it. The name fit is relative –
+# the name against the single best labelling – and says nothing when that labelling is itself improbable: over a crop
+# without text the recogniser answers "blank" nearly everywhere, the many alignments of a short name make up for its
+# unlikely letters, and the shortest English name (four letters) fitted a black crop at -5.1 (> fit_ok); a few
+# signs read from texture were all that was missing for a map (a line in the killer's HUD in the middle of a round,
+# an edge in a menu). Measured: real banners, 3 066 looks that counted in 371 sightings, worst -1.39 (one faded
+# first frame), next -0.72; looks without a banner that counted, 93, best -3.39
+MIN_NAME_LOGP = -2.0
+
+
+def reads_name(fr) -> bool:
+    """1.57.210: the look (FrameResult) reads its best name – the name is probable for the picture itself, not only
+    as good as the best labelling of a picture that shows no text (MIN_NAME_LOGP). The one check for it: evidence
+    in ``Accumulator.add`` and the read at the anchor (``BannerReader.read``)."""
+    return fr.name_logp >= MIN_NAME_LOGP
 
 
 
@@ -772,7 +789,7 @@ class Accumulator:
             return None
         self.frames += 1
         self.last_texts = (fr.name_text, fr.realm_text)
-        if fr.name_fit < self.fit_ok or name_chars(fr.name_text) < MIN_NAME_CHARS:
+        if fr.name_fit < self.fit_ok or name_chars(fr.name_text) < MIN_NAME_CHARS or not reads_name(fr):
             return None                   # unreadable / unknown text: no evidence (nothing read fits short names)
         self.good_frames += 1
         if fr.best is not None:
