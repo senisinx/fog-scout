@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Il ruolo del round nelle registrazioni 1.57.208** – Tabella, riquadri, filtro del ruolo e scene di round e clip, e i nuovi titoli YouTube, mostrano ora il ruolo che le statistiche conoscono per quel round invece di quello salvato con la registrazione: una clip archiviata come round da killer che era un round da sopravvissuto compare sotto «Sopravvissuto» invece che come «Killer» senza nome.
 - **Pagina Mappe con testo grande 1.57.207** – Nella pagina Mappe, con un carattere grande, in qualsiasi lingua o in una finestra stretta, nulla viene più tagliato o coperto: l'area della mappa scelta cresce con la dimensione del carattere, la riga con la scelta del reame e la ricerca va a capo, e così anche il testo accanto ad «Aggiungi immagine mappa …».
 - **Il killer del round nelle registrazioni 1.57.206** – Selezione, filtro, tabella e riquadri di round e clip, le scene e i nuovi titoli YouTube mostrano ora il killer delle statistiche e dei dati delle partite invece del nome letto nella lobby, e più nomi letti male («Mephistussts», «The Norse Ee») contano per il killer giusto.
 - **Profilo della mappa 1.57.205** – Scegliendo una mappa nella pagina Mappe, accanto compare il tuo bilancio su di essa – round, uccisioni medie, fughe, durata media, i tuoi killer e gli ultimi round –, e le tessere mostrano i loro round in ogni lingua invece che solo in inglese.
