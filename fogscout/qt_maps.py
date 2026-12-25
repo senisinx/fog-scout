@@ -387,6 +387,9 @@ class MapsPage(QWidget):
         self.grid_lay.addStretch()
         wrap.addLayout(self.grid_lay, 1)
         grid_page.setWidget(inner)
+        # 1.57.207: in a window too low for the page the tiles give way (and the part of the pane that scrolls), not the
+        # rows above and below them – those wrap now, so a narrow page is taller; Qt squeezed the tallest rows first
+        grid_page.setMinimumHeight(1)
         self.grid_scroll = grid_page
         body.addWidget(grid_page, 1)
         # the chosen map: beside the tiles (a narrow page: instead of them)
@@ -424,6 +427,7 @@ class MapsPage(QWidget):
         self.p_scroll.setWidgetResizable(True)
         self.p_scroll.setFrameShape(QFrame.NoFrame)
         self.p_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.p_scroll.setMinimumHeight(1)               # a low window: see grid_page – the buttons above stay whole
         steady_scroll(self.p_scroll)
         inner = QWidget()
         il = QVBoxLayout(inner)
@@ -495,8 +499,9 @@ class MapsPage(QWidget):
         b.setToolTip(_tip("Kartenbild hinzufügen …"))
         b.clicked.connect(lambda: self._post("add_picture"))
         prow.addWidget(b)
-        prow.addWidget(_label(_("eigenes Bild für eine Map (Hintergrund wird entfernt)"), "dim"))
-        prow.addStretch()
+        # 1.57.207: the text wraps in the room beside the button – on one line it made the page wider than a narrow
+        # window (German at 100 % in the narrowest one): the text was cut, in Russian the button too
+        prow.addWidget(_label(_("eigenes Bild für eine Map (Hintergrund wird entfernt)"), "dim", wrap=True), 1)
         lay.addLayout(prow)
         self._pump = QTimer(self)
         self._pump.setInterval(PUMP_MS)
