@@ -732,7 +732,10 @@ def judge(result: dict) -> dict:
       given and more of another survivor's loadout of then (must be 0 – the loadouts stand at each other's rows);
     * ``name_differs``: the name read at the row a survivor got does not fit its menu line; ``name_other`` of
       those: another survivor's line fits it – a likely mix-up. ``name_fits`` counts the ones that fit. A survivor
-      placed by its name is left out of these (the check would repeat the placing)."""
+      placed by its name is left out of these (the check would repeat the placing).
+
+    ``perks``: how many of its four perks the program holds for each survivor at the end – what the rows could be
+    compared by (a menu read badly shows next to nothing to compare; as the killer the program reads no perks)."""
     if result.get("error"):
         return {"state": "error", "why": str(result["error"])[:120]}
     menu = result.get("menu") or {}
@@ -774,7 +777,8 @@ def judge(result: dict) -> dict:
         name_checked=len(checked), name_fits=len(checked) - len(differs), name_differs=len(differs),
         name_other=sum(1 for p in differs if p["name"].get("others")),
         name_unread=sum(1 for p in people if p.get("hud") and p.get("name") is not None and not p["name"].get("read")),
-        by_name=steps.get("names", 0))
+        by_name=steps.get("names", 0),
+        perks=[] if first.get("killer") else [int(p.get("perks") or 0) for p in people])
     return out
 
 
@@ -859,6 +863,10 @@ def group_lines(title: str, rows: list) -> list:
             f"{sum(r['name_fits'] for r in read)}, passt nicht {sum(r['name_differs'] for r in read)} "
             f"(davon passt die Zeile eines anderen: {sum(r['name_other'] for r in read)}); nicht lesbar "
             f"{sum(r['name_unread'] for r in read)}"]
+    held = collections.Counter(n for r in read for n in r["perks"])
+    if held:
+        out.append("  Perks, die das Programm am Ende je Survivor hält (ohne Killer-Menüs): "
+                   + " · ".join(f"{n} von 4: {held[n]} Survivor" for n in sorted(held, reverse=True)))
     if took:
         out.append(f"  Erster Menü-Blick bis alle platziert: Median {statistics.median(took):.0f} s, "
                    f"kürzeste {min(took):.0f} s, längste {max(took):.0f} s ({len(took)} Aufnahmen)")
@@ -887,6 +895,7 @@ def row_line(r: dict) -> str:
             f"platziert {r['placed']}/{r['people']}" + ("" if r["all_placed"] else " OFFEN")
             + f" nach {took} · gleiche Porträts {r['alike']} · {steps or 'kein Schritt'}"
             + f" · Name passt {r['name_fits']}/{r['name_checked']}"
+            + (" · Perks gehalten " + "/".join(str(n) for n in r["perks"]) if r["perks"] else "")
             + (" · " + ", ".join(flags) if flags else ""))
 
 

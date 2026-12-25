@@ -542,6 +542,12 @@ def test_the_rules_count_what_must_never_happen():
             clean["name_differs"]) == (0, 0, 0, 0, 0, 0)
     assert clean["name_checked"] == 2 and clean["name_fits"] == 2 and clean["by_name"] == 1     # by name: not checked again
     assert clean["steps"] == {"list": 3, "names": 1} and clean["all_placed"] and clean["took_s"] == 3.0
+    # what the rows can be compared by: the perks the program holds per survivor (none read as the killer)
+    assert clean["perks"] == [4, 4, 4, 4]
+    assert tool.judge(result_of({"perks": 1}, {"perks": 1}, {"perks": 0}, {"perks": 1}))["perks"] == [1, 1, 0, 1]
+    killers = result_of({"perks": 0}, {"perks": 0}, {"perks": 0}, {"perks": 0})
+    killers["rounds"][0]["killer"] = True
+    assert tool.judge(killers)["perks"] == []
     # two survivors nearest to the same row of the list
     assert tool.judge(result_of({}, {"row": 2}, {"row": 2}, {}))["same_row"] == 1
     # a place given once is another one later
@@ -575,7 +581,7 @@ def test_the_summary_counts_by_what_the_match_data_say_and_names_every_recording
     results = {items[0].key: result_of({}, {}, {}, {}, counted=looks, alike=[[3, 4]], twins=[3, 4]),
                items[1].key: {"v": logic.VERSION, "watched": True, "rounds": [], "menu": {"looks": 0, "span_count": 0},
                               "video": {"w": 3440, "h": 1440, "seconds": 300.0}, "perf": {"wall_s": 60.0}},
-               items[2].key: result_of({}, {}, {}, {}),
+               items[2].key: result_of({"perks": 1}, {"perks": 1}, {"perks": 0}, {"perks": 1}),
                items[3].key: {"v": logic.VERSION, "error": "nicht lesbar"}}
     twins = {items[0].key: {"t": 1000.25, "role": "survivor", "shape": "2+1+1", "own_twin": False},
              items[1].key: {"t": 2000.5, "role": "killer", "shape": "3+1", "own_twin": False}}
@@ -587,6 +593,8 @@ def test_the_summary_counts_by_what_the_match_data_say_and_names_every_recording
     assert "Gleiche Porträts laut Programm: in 1 Aufnahmen (1 Paare), in 0 keines" in text
     assert "obwohl sie das Loadout eines anderen zeigten: 2 (in 1 Aufnahmen)" in text
     assert "MENÜ-ZEILEN VERTAUSCHT GEZÄHLT 2" in text and "survivor 2+1+1" in text and "killer 3+1" in text
+    assert "je Survivor hält (ohne Killer-Menüs): 4 von 4: 4 Survivor" in text
+    assert "1 von 4: 3 Survivor · 0 von 4: 1 Survivor" in text and "Perks gehalten 1/1/0/1" in text
     assert [r["when"] for r in rows] == [logic.when(it.t) for it in items]
     assert [r["group"] for r in rows] == ["gleich", "gleich", "ohne", "unbekannt"]
     assert ".mp4" not in text and ".mp4" not in json.dumps(rows)
