@@ -1,5 +1,6 @@
 """Pure parts of tools/measure_recordings.py: the tables it reads, the sample it picks, how a replayed recording is
-judged against the truth table, the result list and its summary. No pictures, no processes, nothing of the detection.
+judged against the truth table, the result list and its summary, the table of the game pictures. No pictures, no
+processes, nothing of the detection.
 
 Every number in here is a rule of the *measurement* (how early is "too early", how big is the sample …), never a
 threshold of the detection – those are used where they are, in fogscout/ (the replay runs the program's own loop).
@@ -9,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import random
+import re
 import statistics
 import time
 from dataclasses import dataclass, field
@@ -38,6 +40,26 @@ BAR_LIT = 8
 BAR_MARGIN = 0.1
 LENGTHS = (300.0, 720.0)    # short / medium / long recordings (a sample takes some of each)
 VERSION = 1                 # of the result lines; another version is never mixed into a result list
+# A pre-roll joined in front of a round is not that round's picture: where it was looked at, it ended with the banner
+# of the round BEFORE and the round itself followed a few seconds after its own banner. Only what is decided in the
+# round's part counts as the round's banner. Replayed at the nominal frame rate the pre-roll is a little shorter than
+# the index says: in five recordings its last banner was decided 0.2–0.7 s before the index's place, and in four of
+# them the round's own 0.6–1.0 s after that one (0.1–0.4 s after the place – a quicker one would fall before it). So
+# the round's part begins at the index's place or, in the second before it, with the first decision for another map
+# than the one decided before.
+PRE_ROLL_CUT_S = 1.0
+# The game picture of a recording is read from a few frames of its middle (the trial: neither banner nor result
+# screen). Of their black bars the smallest count – the rule the worker has for its own bars above and below: a
+# dark scene at the edge or a loading screen looks like bar in one look, never in all.
+PICTURE_LOOKS = 5
+PICTURE_SPAN = (0.35, 0.65)
+# … and it is named in steps of this many pixels: compression puts the edge of a bar a few pixels off from file to
+# file, and a size per pixel would be no size.
+PICTURE_STEP = 16
+PICTURE_VERSION = 1         # of the lines of the picture table
+# A look that raised is dropped by the program (the round goes on). One this long before the true end or after it
+# may have been the look that would have shown the end: the verdict on that round's end says so.
+FAILED_NEAR_END_S = 30.0
 
 
 def key_of(t) -> str:
@@ -177,31 +199,96 @@ def plan_threads(total: int, per_decoder: int = 3) -> tuple:
     return jobs, max(1, min(per_decoder, total // jobs - 1))
 
 
+# ---------------------------------------------------------------- looks that raised
+PLACE_RE = re.compile(r'File "([^"]+)", line (\d+), in (\S+)')
+
+
+def failure(text: str) -> dict:
+    """Kind and place of an exception from its traceback: the last line (type and message, cut) and the innermost
+    frame as file name, line and function – no folder, nothing of a picture."""
+    lines = [line.strip() for line in str(text or "").splitlines() if line.strip()]
+    places = PLACE_RE.findall(str(text or ""))
+    at = None
+    if places:
+        path, line, name = places[-1]
+        at = f"{path.replace(chr(92), '/').rsplit('/', 1)[-1]}:{line} {name}"
+    return {"error": lines[-1][:300] if lines else "", "at": at}
+
+
+def failed_looks(result: dict) -> tuple:
+    """(looks that raised [{vt, look, error, at}], how many, all of them known?). A result line written before
+    they were counted has no ``tick_errors``: there only the one the worker told the UI is known – the first of
+    each kind, as a "warn" event "<look>: <last line>" – and the number is a lower bound."""
+    if "tick_errors" in result:
+        errors = list(result.get("tick_errors") or ())
+        return errors, max(int(result.get("tick_error_count") or 0), len(errors)), True
+    errors = []
+    for e in result.get("events") or ():
+        look, colon, last = str(e.get("text") or "").partition(": ")
+        if e.get("kind") == "warn" and colon and last and not set(look) & set("(,"):   # the other warnings: sentences
+            errors.append({"vt": e["vt"], "look": look, "error": last[:300], "at": None})
+    return errors, len(errors), False
+
+
+def failure_kind(e: dict) -> str:
+    """A failed look in a few words: which look, the exception's type, the place."""
+    return " · ".join(x for x in (e.get("look"), str(e.get("error") or "").split(":", 1)[0], e.get("at")) if x)
+
+
 # ---------------------------------------------------------------- judging one replayed recording
 def detections(result: dict) -> list:
     return [e for e in result.get("events") or () if e.get("kind") == "detected"]
 
 
+def split_decisions(result: dict, it: Item) -> tuple:
+    """(decisions inside the pre-roll, decisions of the round's part). Without a pre-roll everything is the
+    round's. With one, the round's part begins at the place the index gives (``pre_s``) or, up to
+    ``PRE_ROLL_CUT_S`` before it, with the first decision for another map than the one decided before it (the cut
+    lies a little before the index's place); a decision from the place on is always the round's – a wrong map
+    there stays a wrong map."""
+    dets = detections(result)
+    if it.pre_s <= 0:
+        return [], dets
+    for i, e in enumerate(dets):
+        changed = i > 0 and e["map_id"] != dets[i - 1]["map_id"]
+        if e["vt"] >= it.pre_s or (changed and e["vt"] >= it.pre_s - PRE_ROLL_CUT_S):
+            return dets[:i], dets[i:]
+    return dets, []
+
+
+def expected_banner(it: Item) -> float:
+    """Video second the round's banner is expected at: where the truth table or the index puts it (0 without a
+    pre-roll)."""
+    return float(it.true.get("banner_file_s") if it.true.get("banner_file_s") is not None else it.pre_s)
+
+
 def anchor(result: dict, it: Item) -> tuple:
-    """(video second of the banner's decision or None, where it is expected). The banner the replay itself decided
-    near the place the index gives (0 without a pre-roll) is the anchor of the round's clock."""
-    expected = float(it.true.get("banner_file_s") if it.true.get("banner_file_s") is not None else it.pre_s)
-    for e in detections(result):
+    """(video second of the banner's decision or None, where it is expected). The banner of the round the replay
+    itself decided near the place the index gives (0 without a pre-roll) is the anchor of the round's clock –
+    never a decision inside a pre-roll (the banner of another round)."""
+    expected = expected_banner(it)
+    for e in split_decisions(result, it)[1]:
         if abs(e["vt"] - expected) <= BANNER_WINDOW_S:
             return float(e["vt"]), expected
     return None, expected
 
 
 def true_end(result: dict, it: Item) -> tuple:
-    """(video second the player's own game ended, basis): ``banner`` = the banner seen in the video + the own time
-    of the truth table; ``file_end`` = estimated from the end of the file (the recording stopped when the live
-    program saw the end: own time and the index's length give how long before that); None without the own time."""
+    """(video second the player's own game ended, basis): ``banner`` = the round's banner seen in the video + the
+    own time of the truth table; ``pre_roll`` = no banner decided in the round's part, counted from the one decided
+    at the end of its pre-roll (another round's, but the cut follows it within a second – as it was counted before
+    pre-rolls were told apart); ``file_end`` = estimated from the end of the file (the recording stopped when the
+    live program saw the end: own time and the index's length give how long before that); None without the own
+    time."""
     own = it.true.get("own_seconds")
     if not it.sure or own is None:
         return None, "none"
-    seen, _expected = anchor(result, it)
+    seen, expected = anchor(result, it)
     if seen is not None:
         return seen + float(own), "banner"
+    before = [e for e in split_decisions(result, it)[0] if abs(e["vt"] - expected) <= BANNER_WINDOW_S]
+    if before:
+        return float(before[0]["vt"]) + float(own), "pre_roll"
     seconds = float((result.get("video") or {}).get("seconds") or it.seconds)
     if seconds > 0 and it.rec_seconds > 0:
         return seconds - (it.rec_seconds - float(own)), "file_end"
@@ -226,11 +313,14 @@ def judge_end(result: dict, it: Item, early_s: float = EARLY_S, guessed_s: float
     out = {"verdict": "no_truth", "basis": basis, "true_end": end, "signal": None, "delay": None, "reason": None,
            "cues": [], "seconds": seconds,
            # the file stopped while the map was paused (a full-width screen or the result's heading was seen)
-           "paused_at_end": bool(menus and menus[-1].get("on"))}
+           "paused_at_end": bool(menus and menus[-1].get("on")),
+           # video seconds of looks that raised near the end (``FAILED_NEAR_END_S`` before the true end or later)
+           "failed_near_end": []}
     if end is None:
         return out
+    out["failed_near_end"] = [e["vt"] for e in failed_looks(result)[0] if e["vt"] >= end - FAILED_NEAR_END_S]
     ends = [e for e in result.get("events") or () if e.get("kind") == "match_end"]
-    limit = early_s if basis == "banner" else guessed_s
+    limit = early_s if basis in ("banner", "pre_roll") else guessed_s
     if ends:
         first = ends[0]
         out.update(signal=first["vt"], delay=round(first["vt"] - end, 2), reason=first.get("reason"),
@@ -254,33 +344,37 @@ def judge_end(result: dict, it: Item, early_s: float = EARLY_S, guessed_s: float
 def judge_banner(result: dict, it: Item) -> dict:
     """The map banner of one replayed recording against the truth (the map, not its layout – the truth knows none):
 
-    ``right`` / ``wrong``   the first decision near the banner's place names the true map / another one;
+    ``right`` / ``wrong``   the first decision of the round's part near the banner's place names the true map /
+                            another one;
     ``unread``              a banner-like line with text was looked at there, nothing was decided;
     ``absent``              no such line in the video (the file began after the banner);
     ``no_truth``            the truth names no map.
-    ``unsure`` says the decision was a doubtful one; ``switches`` lists later decisions for another map.
-    ``in_pre_roll``: the decision fell into the pre-roll joined in front of the round (what stands there is not
-    this round's banner by the index); ``then_true``: the video second the true map was decided after a wrong one."""
+    ``unsure`` says the decision was a doubtful one; ``switches`` lists later decisions for another map;
+    ``then_true``: the video second the true map was decided after a wrong one.
+    ``pre_roll``: what was decided inside a pre-roll joined in front of the round – the banner of another round,
+    no verdict about this one (``split_decisions``)."""
     want = it.true.get("map_id") if it.sure else None
     seen, expected = anchor(result, it)
-    dets = detections(result)
-    first = next((e for e in dets if seen is not None and e["vt"] == seen), None)
+    before, own = split_decisions(result, it)
+    first = next((e for e in own if seen is not None and e["vt"] == seen), None)
+    banner = result.get("banner") or {}
+    near = [vt for vt in banner.get("named") or () if abs(vt - expected) <= BANNER_WINDOW_S and vt >= it.pre_s]
     out = {"verdict": "no_truth", "true_map": want, "read_map": first["map_id"] if first else None,
            "vt": seen, "unsure": bool(first and first.get("unsure")), "fit": first.get("fit") if first else None,
-           "frames": first.get("frames") if first else None, "switches": [],
-           "in_pre_roll": bool(first and it.pre_s > 0 and seen < it.pre_s), "then_true": None}
+           "frames": first.get("frames") if first else None, "switches": [], "then_true": None,
+           "named_looks": len(near),
+           "pre_roll": [{"vt": e["vt"], "map_id": e["map_id"], "unsure": bool(e.get("unsure")), "fit": e.get("fit"),
+                         "frames": e.get("frames")} for e in before]}
     if first is not None:
         out["switches"] = [{"vt": e["vt"], "map_id": e["map_id"], "unsure": bool(e.get("unsure"))}
-                           for e in dets if e["vt"] > seen and e["map_id"] != first["map_id"]]
+                           for e in own if e["vt"] > seen and e["map_id"] != first["map_id"]]
         if want and first["map_id"] != want:
-            out["then_true"] = next((e["vt"] for e in dets if e["vt"] > seen and e["map_id"] == want), None)
+            out["then_true"] = next((e["vt"] for e in own if e["vt"] > seen and e["map_id"] == want), None)
     if not want:
         return out
     if first is not None:
         out["verdict"] = "right" if first["map_id"] == want else "wrong"
         return out
-    banner = result.get("banner") or {}
-    near = [vt for vt in banner.get("named") or () if abs(vt - expected) <= BANNER_WINDOW_S]
     out["verdict"] = "unread" if near else "absent"
     return out
 
@@ -294,11 +388,98 @@ def bars_drawn(result: dict) -> bool | None:
     return max(float(bars.get("left") or 0.0), float(bars.get("right") or 0.0)) >= BAR_INK
 
 
+# ---------------------------------------------------------------- the game picture inside the file's picture
+def picture_times(seconds: float, looks: int = PICTURE_LOOKS, span: tuple = PICTURE_SPAN, start: float = 0.0) -> list:
+    """The video seconds a recording's game picture is read at: ``looks`` spread evenly over the middle of the
+    round's part (from ``start`` on: a pre-roll in front is not the round)."""
+    start = min(max(0.0, float(start)), max(0.0, seconds))
+    length = seconds - start
+    if length <= 0 or looks <= 0:
+        return []
+    lo, hi = span
+    if looks == 1:
+        return [round(start + length * (lo + hi) / 2, 2)]
+    return [round(start + length * (lo + (hi - lo) * i / (looks - 1)), 2) for i in range(looks)]
+
+
+def picture_seen(looks: list, viewport_w: float, height: int) -> dict | None:
+    """The game picture the looks show. Each look carries the black bars the program's own measure found inside
+    the 16:9 picture it reckons with: ``rows`` (above, below) and ``columns`` (left, right). Per side the smallest
+    of the looks counts (what is bar in every look); ``w``/``h`` is what is left of the 16:9 picture. None without
+    a look."""
+    looks = [k for k in looks if k.get("rows") is not None and k.get("columns") is not None]
+    if not looks:
+        return None
+    top, bottom = (int(min(k["rows"][i] for k in looks)) for i in (0, 1))
+    left, right = (int(min(k["columns"][i] for k in looks)) for i in (0, 1))
+    return {"rows": [top, bottom], "columns": [left, right], "w": int(viewport_w) - left - right,
+            "h": int(height) - top - bottom}
+
+
+def picture_name(w: float, h: float) -> str:
+    """A picture size as a name, in steps of ``PICTURE_STEP`` pixels."""
+    step = PICTURE_STEP
+    return f"{int(round(w / step)) * step}×{int(round(h / step)) * step}"
+
+
+def picture_names(row: dict) -> tuple:
+    """(the game picture seen, the one the program reckons with) of a line of the picture table, as names. The
+    first from the line's looks (``picture_seen``), the second from the program's own numbers: its 16:9 picture,
+    less the bars above and below where it takes the window for letterboxed. (None, None) for a line without
+    looks."""
+    prog = row.get("program") or {}
+    if not prog.get("viewport") or not row.get("file"):
+        return None, None
+    seen = picture_seen(row.get("looks") or (), prog["viewport"][1], row["file"][1])
+    if seen is None:
+        return None, None
+    bars = sum(prog.get("vbars") or (0, 0)) if prog.get("letterboxed") else 0
+    return picture_name(seen["w"], seen["h"]), picture_name(prog["viewport"][1], row["file"][1] - bars)
+
+
+def picture_group(size: str, row: dict | None) -> str:
+    """The group a recording is counted in with a picture table: the size of its file and whether the game picture
+    inside it is the one the program reckons with – or a smaller one (a game window that did not fill the recorded
+    canvas: live the program saw the window, the replay sees the canvas)."""
+    seen, prog = picture_names(row or {})
+    if seen is None:
+        return size + " · Spielbild ungelesen"
+    return f"{size} · Spielbild {prog}" if seen == prog else f"{size} · Spielbild kleiner als {prog}"
+
+
+def picture_sizes(rows) -> dict:
+    """{file size and game picture: recordings} of lines of a picture table – every size by itself (lines that
+    could not be read: one entry of their own)."""
+    out = {}
+    for row in rows:
+        size = "×".join(str(n) for n in row.get("file") or ())
+        seen, prog = picture_names(row)
+        if seen is None:
+            name = (size + " · " if size else "") + "Spielbild ungelesen"
+        else:
+            name = f"{size} · Spielbild {seen}" + (f" (das Programm rechnet mit {prog})" if seen != prog else "")
+        out[name] = out.get(name, 0) + 1
+    return out
+
+
+def load_pictures(path: str) -> dict:
+    """{key: line} of a picture table – the last complete line of each recording."""
+    if not os.path.isfile(path):
+        return {}
+    return {d["key"]: d for d in read_jsonl(path)
+            if isinstance(d.get("key"), str) and d.get("v") == PICTURE_VERSION}
+
+
 # ---------------------------------------------------------------- the result list
 def comparable(result: dict) -> dict:
     """A result without what differs from run to run (times it took, when it ran) – two runs of the same recording
-    with the same settings must agree in everything else."""
-    return {k: v for k, v in result.items() if k not in ("perf", "ran")}
+    with the same settings must agree in everything else. A line written before the looks that raised were counted
+    has no ``tick_errors``: that is the same as none counted, not a difference."""
+    out = {k: v for k, v in result.items() if k not in ("perf", "ran")}
+    for k in ("tick_errors", "tick_error_count"):
+        if not out.get(k):
+            out.pop(k, None)
+    return out
 
 
 def load_results(path: str) -> dict:
@@ -340,6 +521,14 @@ class Summary:
     missed: list = field(default_factory=list)
     banners: dict = field(default_factory=dict)           # size -> {verdict: n}
     wrong: list = field(default_factory=list)
+    pre_roll: list = field(default_factory=list)          # decided inside a pre-roll: another round's banner
+    unread: list = field(default_factory=list)
+    waiting: list = field(default_factory=list)           # "pending": the file ended on a cue
+    pictures: dict = field(default_factory=dict)          # picture size -> recordings measured (picture table)
+    raised: dict = field(default_factory=dict)            # group -> {"Aufnahmen": n, "Blicke": n}: looks that raised
+    failures: list = field(default_factory=list)          # one dict per recording with such a look
+    first_only: int = 0                                   # … of them from lines that hold only the first of a kind
+    near_end: list = field(default_factory=list)          # verdicts on a round end with such a look near the end
     unsure: int = 0
     switches: list = field(default_factory=list)
     bars: dict = field(default_factory=dict)              # drawn / clean / no bars
@@ -360,9 +549,10 @@ def _count(table: dict, group: str, what: str) -> None:
 
 
 def summarise(items: list, results: dict, early_s: float = EARLY_S, guessed_s: float = EARLY_GUESSED_S,
-              late_s: float = LATE_S) -> Summary:
+              late_s: float = LATE_S, pictures: dict | None = None) -> Summary:
     """The numbers of a result list: round ends and banners by picture size, and apart for the recordings whose
-    side bars are drawn on (our overlay recorded with the picture cannot be blacked out as it is live)."""
+    side bars are drawn on (our overlay recorded with the picture cannot be blacked out as it is live).
+    ``pictures``: the picture table – the groups are then the game pictures, not only the sizes of the files."""
     s = Summary()
     for it in items:
         r = results.get(it.key)
@@ -384,42 +574,73 @@ def summarise(items: list, results: dict, early_s: float = EARLY_S, guessed_s: f
         if video.get("complete") is False or video.get("decoder_exit") not in (0, None):
             s.cut_short.append(when(it.t))
         drawn = bars_drawn(r)
-        _count(s.bars, it.size, "ohne Balken" if drawn is None else "bemalt" if drawn else "schwarz")
+        size = it.size if pictures is None else picture_group(it.size, pictures.get(it.key))
+        if pictures is not None:
+            line = pictures.get(it.key) or {}
+            for name in picture_sizes([line if line.get("file") else {"file": it.size.split("×")}]):
+                s.pictures[name] = s.pictures.get(name, 0) + 1
+        _count(s.bars, size, "ohne Balken" if drawn is None else "bemalt" if drawn else "schwarz")
         seen, _expected = anchor(r, it)
-        _count(s.banner_seen, it.size, "ja" if seen is not None else "nein")
+        _count(s.banner_seen, size, "ja" if seen is not None else "nein")
         end = judge_end(r, it, early_s, guessed_s, late_s)
-        group = it.size + (" · Balken bemalt" if drawn else "")
+        errors, error_count, all_known = failed_looks(r)
+        if error_count:
+            s.raised.setdefault(size, {"Aufnahmen": 0, "Blicke": 0})
+            s.raised[size]["Aufnahmen"] += 1
+            s.raised[size]["Blicke"] += error_count
+            s.first_only += not all_known
+            kinds = {}
+            for e in errors:
+                kinds[failure_kind(e)] = kinds.get(failure_kind(e), 0) + 1
+            s.failures.append({"when": when(it.t), "size": size, "looks": error_count, "all_known": all_known,
+                               "at": [e["vt"] for e in errors], "kinds": kinds})
+        if end["failed_near_end"] and end["verdict"] != "no_truth":
+            s.near_end.append({"when": when(it.t), "size": size, "verdict": end["verdict"],
+                               "true_end": round(end["true_end"], 1), "at": end["failed_near_end"]})
+        group = size + (" · Balken bemalt" if drawn else "")
         if end["verdict"] != "no_truth":
             _count(s.ends, group + f" · Basis {end['basis']}", end["verdict"])
-        if end["verdict"] in ("early", "seen") and end["basis"] == "banner" and end["verdict"] == "seen":
-            s.delays.setdefault(it.size, []).append(end["delay"])
+        if end["verdict"] == "seen" and end["basis"] == "banner":
+            s.delays.setdefault(size, []).append(end["delay"])
         if end["verdict"] == "early":
-            s.early.append({"when": when(it.t), "size": it.size, "role": it.true.get("role"),
+            s.early.append({"when": when(it.t), "size": size, "role": it.true.get("role"),
                             "map": it.true.get("map_id"), "signal": end["signal"], "true_end": round(end["true_end"], 1),
                             "delay": end["delay"], "basis": end["basis"], "reason": end["reason"],
-                            "bars_drawn": drawn, "cues": end["cues"]})
+                            "bars_drawn": drawn, "cues": end["cues"], "failed": bool(end["failed_near_end"])})
         if end["verdict"] == "missed":
-            s.missed.append({"when": when(it.t), "size": it.size, "true_end": round(end["true_end"], 1),
+            s.missed.append({"when": when(it.t), "size": size, "true_end": round(end["true_end"], 1),
                              "seconds": round(end["seconds"], 1), "basis": end["basis"], "bars_drawn": drawn,
-                             "paused_at_end": end["paused_at_end"]})
+                             "paused_at_end": end["paused_at_end"], "failed": bool(end["failed_near_end"])})
+        if end["verdict"] == "pending":
+            s.waiting.append({"when": when(it.t), "size": size, "true_end": round(end["true_end"], 1),
+                              "seconds": round(end["seconds"], 1), "basis": end["basis"], "reason": end["reason"],
+                              "bars_drawn": drawn, "paused_at_end": end["paused_at_end"],
+                              "failed": bool(end["failed_near_end"])})
         ban = judge_banner(r, it)
         if ban["verdict"] != "no_truth":
-            _count(s.banners, it.size + (" · mit Vorlauf" if it.pre_s > 0 else ""), ban["verdict"])
+            _count(s.banners, size + (" · mit Vorlauf" if it.pre_s > 0 else ""), ban["verdict"])
             s.unsure += bool(ban["unsure"])
         if ban["verdict"] == "wrong":
-            s.wrong.append({"when": when(it.t), "size": it.size, "true": ban["true_map"], "read": ban["read_map"],
+            s.wrong.append({"when": when(it.t), "size": size, "true": ban["true_map"], "read": ban["read_map"],
                             "vt": ban["vt"], "fit": ban["fit"], "frames": ban["frames"], "unsure": ban["unsure"],
-                            "in_pre_roll": ban["in_pre_roll"], "then_true": ban["then_true"]})
+                            "then_true": ban["then_true"]})
+        if ban["verdict"] == "unread":
+            s.unread.append({"when": when(it.t), "size": size, "true": ban["true_map"],
+                             "named_looks": ban["named_looks"], "pre_roll": bool(ban["pre_roll"])})
+        for e in ban["pre_roll"]:
+            s.pre_roll.append(dict(e, when=when(it.t), size=size, true=ban["true_map"]))
         for sw in ban["switches"]:
-            s.switches.append(dict(sw, when=when(it.t), size=it.size, first=ban["read_map"], true=ban["true_map"]))
-        s.rows.append({"key": it.key, "when": when(it.t), "size": it.size,
+            s.switches.append(dict(sw, when=when(it.t), size=size, first=ban["read_map"], true=ban["true_map"]))
+        s.rows.append({"key": it.key, "when": when(it.t), "size": it.size, "group": size,
                        "codec": (it.inventory or {}).get("codec") or video.get("codec"), "pre_s": it.pre_s,
                        "role": it.true.get("role") or it.role, "link": (it.truth or {}).get("link"),
                        "banner_at_start": seen is not None, "bars_drawn": drawn,
+                       "picture": None if pictures is None else picture_names(pictures.get(it.key) or {})[0],
+                       "tick_error_count": error_count, "tick_errors_all_known": all_known,
                        "banner": {k: ban[k] for k in ("verdict", "true_map", "read_map", "vt", "unsure", "fit",
-                                                      "frames", "in_pre_roll", "then_true")},
+                                                      "frames", "then_true", "named_looks", "pre_roll")},
                        "end": {k: end.get(k) for k in ("verdict", "basis", "true_end", "signal", "delay", "reason",
-                                                       "end_vt", "seconds", "paused_at_end")}})
+                                                       "end_vt", "seconds", "paused_at_end", "failed_near_end")}})
     return s
 
 
@@ -431,7 +652,12 @@ def median(values) -> float | None:
 def report(s: Summary, total_video_s: float = 0.0, jobs: int = 1) -> str:
     """The summary as text (German, like the program's diagnosis). ``total_video_s``: all recordings – for the
     estimate of the whole run with ``jobs`` replays side by side."""
-    out = [f"Gemessen: {s.measured} Aufnahmen, {s.video_s / 3600:.2f} h Video"
+    out = ["Grenze 1: Im Video fehlt der Mauszeiger – die Menü-Pause über den Zeiger und sein Hinweis auf das "
+           "Rundenende wirken hier nicht.",
+           "Grenze 2: Eigene Fenster, die mit aufgenommen sind, lassen sich nicht schwärzen wie live "
+           "(Gruppen „Balken bemalt“).",
+           "",
+           f"Gemessen: {s.measured} Aufnahmen, {s.video_s / 3600:.2f} h Video"
            + (f", {len(s.failed)} nicht messbar" if s.failed else "")]
     if s.wall_s > 0:
         speed = s.video_s / s.wall_s
@@ -451,33 +677,72 @@ def report(s: Summary, total_video_s: float = 0.0, jobs: int = 1) -> str:
         d = s.delays[size]
         out.append(f"  Verzögerung {size} (gesehen, Basis banner): Median {median(d)} s, min {min(d)} s, "
                    f"max {max(d)} s, n={len(d)}")
+    lost = " · Blick mit Ausnahme kurz vor oder nach dem wahren Ende"
     out.append(f"  Fehlalarme: {len(s.early)}")
     for e in s.early:
         out.append(f"    {e['when']} · {e['size']} · {e['role']} · {e['map']} · Signal bei {e['signal']:.1f} s, wahres "
                    f"Ende {e['true_end']} s ({e['delay']:+.1f} s, Basis {e['basis']}) · {e['reason']}"
-                   + (" · Balken bemalt" if e["bars_drawn"] else ""))
+                   + (" · Balken bemalt" if e["bars_drawn"] else "") + (lost if e["failed"] else ""))
+    pause = " · am Dateiende pausiert (Ergebnis-Überschrift oder volle Breite gesehen)"
     out.append(f"  Verpasst (Datei läuft weiter, kein Signal): {len(s.missed)}")
     for m in s.missed:
         out.append(f"    {m['when']} · {m['size']} · wahres Ende {m['true_end']} s von {m['seconds']} s "
                    f"(Basis {m['basis']})" + (" · Balken bemalt" if m["bars_drawn"] else "")
-                   + (" · am Dateiende pausiert (Ergebnis-Überschrift oder volle Breite gesehen)"
-                      if m["paused_at_end"] else ""))
+                   + (pause if m["paused_at_end"] else "") + (lost if m["failed"] else ""))
+    out.append(f"  Offen (die Datei endet, während ein Hinweis bestätigt wird): {len(s.waiting)}")
+    for m in s.waiting:
+        out.append(f"    {m['when']} · {m['size']} · wahres Ende {m['true_end']} s von {m['seconds']} s "
+                   f"(Basis {m['basis']}) · Hinweis {m['reason']}" + (" · Balken bemalt" if m["bars_drawn"] else "")
+                   + (pause if m["paused_at_end"] else "") + (lost if m["failed"] else ""))
+    out.append(f"  Urteile, bei denen in den {FAILED_NEAR_END_S:.0f} s vor dem wahren Ende oder danach ein Blick "
+               f"ausfiel (Ausnahme): {len(s.near_end)}"
+               + (f" – unvollständig: bei {s.first_only} Aufnahmen ist nur der erste ausgefallene Blick bekannt"
+                  if s.first_only else ""))
+    for m in s.near_end:
+        out.append(f"    {m['when']} · {m['size']} · Urteil {m['verdict']} · wahres Ende {m['true_end']} s · Blick "
+                   f"ausgefallen bei " + ", ".join(f"{vt:.1f} s" for vt in m["at"][:8])
+                   + (" …" if len(m["at"]) > 8 else ""))
     out.append("")
-    out.append("Banner (Aufnahmen mit wahrer Map), je Bildgrösse; Aufnahmen mit Vorlauf getrennt:")
+    out.append("Blicke mit Ausnahme (der Blick fällt aus, die Aufnahme läuft weiter), je Bildgrösse:")
+    for size in sorted(s.raised):
+        out.append(f"  {size}: {s.raised[size]['Aufnahmen']} Aufnahmen, {s.raised[size]['Blicke']} Blicke")
+    out.append(f"  Aufnahmen mit einem solchen Blick: {len(s.failures)}"
+               + (f" – bei {s.first_only} davon (Ergebniszeilen von vor dieser Zählung) ist nur der erste Blick je "
+                  f"Art bekannt, die Zahl der Blicke also eine untere Grenze" if s.first_only else ""))
+    for m in s.failures:
+        out.append(f"    {m['when']} · {m['size']} · {m['looks']} Blicke" + ("" if m["all_known"] else " (mindestens)")
+                   + " · bei " + ", ".join(f"{vt:.1f} s" for vt in m["at"][:8]) + (" …" if len(m["at"]) > 8 else "")
+                   + " · " + "; ".join(f"{k} ×{n}" for k, n in sorted(m["kinds"].items())))
+    out.append("")
+    out.append("Banner (Aufnahmen mit wahrer Map), je Bildgrösse; Aufnahmen mit Vorlauf getrennt – bei ihnen zählt "
+               "nur, was im Teil der Runde entschieden wird:")
     for size in sorted(s.banners):
         out.append(f"  {size}: " + ", ".join(f"{k} {v}" for k, v in sorted(s.banners[size].items())))
     out.append(f"  davon als unsicher entschieden: {s.unsure}")
-    out.append(f"  Falsche Map: {len(s.wrong)} (davon im Vorlauf entschieden: "
-               f"{sum(1 for w in s.wrong if w['in_pre_roll'])})")
+    out.append(f"  Falsche Map: {len(s.wrong)}")
     for w in s.wrong:
         out.append(f"    {w['when']} · {w['size']} · wahr {w['true']} · gelesen {w['read']} bei {w['vt']:.1f} s "
                    f"(Passung {w['fit']}, {w['frames']} Bilder{', unsicher' if w['unsure'] else ''})"
-                   + (" · im Vorlauf" if w["in_pre_roll"] else "")
                    + (f" · wahre Map danach bei {w['then_true']:.1f} s" if w["then_true"] is not None else ""))
+    out.append(f"  Nicht gelesen (Linie mit Text am Platz des Banners, nichts entschieden): {len(s.unread)}")
+    for w in s.unread:
+        out.append(f"    {w['when']} · {w['size']} · wahr {w['true']} · {w['named_looks']} Blicke mit Text"
+                   + (" · nach einem Vorlauf" if w["pre_roll"] else ""))
+    out.append(f"  Im Vorlauf entschieden (Banner einer anderen Runde, kein Urteil über diese): {len(s.pre_roll)}")
+    for w in s.pre_roll:
+        out.append(f"    {w['when']} · {w['size']} · gelesen {w['map_id']} bei {w['vt']:.1f} s "
+                   f"(Passung {w['fit']}, {w['frames']} Bilder{', unsicher' if w['unsure'] else ''}) · wahre Map "
+                   f"dieser Aufnahme {w['true']}" + (" – dieselbe" if w["map_id"] == w["true"] else ""))
     out.append(f"  Später auf eine andere Map umgeschaltet: {len(s.switches)}")
     for w in s.switches:
         out.append(f"    {w['when']} · {w['size']} · {w['first']} → {w['map_id']} bei {w['vt']:.1f} s (wahr {w['true']})")
     out.append("")
+    if s.pictures:
+        out.append("Spielbild in der Datei (aus der Tabelle des Spielbilds), gemessene Aufnahmen je Grösse – die "
+                   "Gruppen oben trennen nur „wie das Programm rechnet“ von „kleiner“:")
+        for size in sorted(s.pictures):
+            out.append(f"  {size}: {s.pictures[size]}")
+        out.append("")
     out.append("Bestandsaufnahme aus dem Bild:")
     for size in sorted(s.banner_seen):
         out.append(f"  {size}: Banner am Anfang entschieden: "

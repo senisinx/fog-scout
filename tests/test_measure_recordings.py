@@ -212,6 +212,114 @@ def test_the_same_frames_give_the_same_result_twice(played, tmp_path):
     assert json.dumps(again.result(), sort_keys=True) == json.dumps(replay.result(), sort_keys=True)
 
 
+def test_a_look_that_raises_is_written_down_and_the_replay_goes_on(played, tmp_path, monkeypatch):
+    """The program drops a look that raises and goes on: a step of a tick through that step's own handler, a tick
+    as a whole through ``_tick_failed``. The replay changes nothing of it – it writes down the video second, which
+    look, kind and place of the exception, and everything else of the result is as without."""
+    from fogscout import detector, worker
+    frames, _loading_from, replay, _banners, looks = played
+    assert replay.result()["tick_errors"] == [] and replay.result()["tick_error_count"] == 0
+    marked = [f.copy() for f in frames]
+    for f in marked[4 * RATE:6 * RATE]:                 # two seconds of the trial carry a mark in a corner
+        f[0, 0] = (1, 2, 250)
+    heading = detector.result_heading
+
+    def raising(frame, *a, **k):                        # the round-end look of a marked picture raises
+        if tuple(frame[0, 0]) == (1, 2, 250):
+            raise ValueError("made up for this test")
+        return heading(frame, *a, **k)
+
+    monkeypatch.setattr(detector, "result_heading", raising)
+    broken, _b, broken_looks = replay_of(marked, tmp_path / "look")
+    res, plain = broken.result(), replay.result()
+    lost = [vt for vt, _f, _o in looks if 4.0 <= vt < 6.0]          # the looks the undisturbed replay took there
+    assert lost and [e["vt"] for e in res["tick_errors"]] == lost and res["tick_error_count"] == len(lost)
+    assert {(e["look"], e["error"], e["at"].split(":")[0], e["at"].split()[-1]) for e in res["tick_errors"]} == {
+        ("Rundenende-Prüfung", "ValueError: made up for this test", "test_measure_recordings.py", "raising")}
+    assert [vt for vt, _f, _o in broken_looks] == [vt for vt, _f, _o in looks if vt not in lost]   # only they fell out
+    for key in ("events", "watched", "end_state", "banner", "looks", "cue_count"):
+        if key == "looks":
+            assert res[key] == plain[key] - len(lost)
+        elif key == "events":                           # the worker tells the UI the first one: one line more
+            warn = [e for e in res[key] if e["kind"] == "warn"]
+            assert [(e["vt"], e["text"]) for e in warn] == [(lost[0], "Rundenende-Prüfung: ValueError: made up for this test")]
+            assert [e for e in res[key] if e["kind"] != "warn"] == plain[key]
+        else:
+            assert res[key] == plain[key], key
+    assert json.dumps(res).count("Traceback") == 0 and ROOT not in json.dumps(res)     # kind and place, no path
+
+    # a tick that raises as a whole: the first banner look
+    monkeypatch.setattr(detector, "result_heading", heading)
+    read, calls = detector.BannerReader.read, []
+
+    def once(self, *a, **k):
+        calls.append(1)
+        if len(calls) == 1:
+            raise RuntimeError("made up too")
+        return read(self, *a, **k)
+
+    monkeypatch.setattr(detector.BannerReader, "read", once)
+    monkeypatch.setattr(worker.log, "error", lambda *a, **k: None)      # the program logs the traceback: not here
+    tick, _b, _l = replay_of(frames, tmp_path / "tick")
+    res = tick.result()
+    assert [(e["vt"], e["look"], e["error"], e["at"].split()[-1]) for e in res["tick_errors"]] == [
+        (0.0, tool.WHOLE_TICK, "RuntimeError: made up too", "once")] and res["tick_error_count"] == 1
+    assert [e["map_id"] for e in logic.detections(res)] == [MAP]         # the next look reads the banner
+    assert [e["reason"] for e in res["events"] if e["kind"] == "match_end"] == ["Ladebildschirm"]
+
+
+def test_a_failed_look_is_counted_and_marked_at_the_round_end_it_may_have_cost():
+    text = ('Traceback (most recent call last):\n  File "C:\\somewhere\\fogscout\\worker.py", line 970, in _run\n'
+            '    obs = out_of_match.observe(look, ignore)\n  File "C:\\somewhere\\fogscout\\detector.py", line 987, '
+            'in result_heading\n    light = cv2.inRange(x)\ncv2.error: OpenCV(1.2.3) arithm.cpp:1: error: (-215) '
+            "in function 'cv::inRange'\n")
+    fail = logic.failure(text)
+    assert fail == {"error": "cv2.error: OpenCV(1.2.3) arithm.cpp:1: error: (-215) in function 'cv::inRange'",
+                    "at": "detector.py:987 result_heading"}
+    assert logic.failure("KeyError: 'x'") == {"error": "KeyError: 'x'", "at": None} and logic.failure("")["error"] == ""
+    assert logic.failure_kind(dict(fail, look="Rundenende-Prüfung")) == (
+        "Rundenende-Prüfung · cv2.error · detector.py:987 result_heading")
+    look = {"look": "Rundenende-Prüfung", **fail}
+    counted = dict(replayed(found(), ended(612.0)), tick_errors=[dict(look, vt=300.0), dict(look, vt=590.0),
+                                                                 dict(look, vt=605.2)], tick_error_count=3)
+    assert logic.failed_looks(counted) == (counted["tick_errors"], 3, True)
+    assert logic.failed_looks(dict(replayed(), tick_errors=[], tick_error_count=0)) == ([], 0, True)
+    # a line from before the looks were counted: the one the worker told the UI, and the number is a lower bound
+    old = replayed(found(), {"kind": "warn", "vt": 590.0, "text": "Rundenende-Prüfung: cv2.error: x"},
+                   {"kind": "warn", "vt": 3.0, "text": "Erkennung neu gestartet (1/2)"},
+                   {"kind": "warn", "vt": 4.0, "text": "Aufnahme nicht möglich, nutze etwas anderes (Error: x)"},
+                   ended(612.0))
+    assert logic.failed_looks(old) == ([{"vt": 590.0, "look": "Rundenende-Prüfung", "error": "cv2.error: x",
+                                         "at": None}], 1, False)
+    it = item(own=600)                                              # banner at 1 s: the true end at 601 s
+    assert logic.judge_end(counted, it)["failed_near_end"] == [590.0, 605.2]       # from 30 s before it on
+    assert logic.judge_end(old, it)["failed_near_end"] == [590.0]
+    assert logic.judge_end(replayed(found(), ended(612.0)), it)["failed_near_end"] == []
+    # two lists agree when one has no field and the other counted nothing
+    assert logic.comparable(replayed()) == logic.comparable(dict(replayed(), tick_errors=[], tick_error_count=0))
+    assert logic.comparable(replayed()) != logic.comparable(counted)
+
+    a, b, c = item(), item(), item()
+    a.key, b.key, c.key, b.t, c.t = "1.0", "2.0", "3.0", 2.0, 3.0
+    s = logic.summarise([a, b, c], {"1.0": counted, "2.0": old, "3.0": replayed(found(), ended(612.0))})
+    assert s.raised == {"3440×1440": {"Aufnahmen": 2, "Blicke": 4}} and s.first_only == 1
+    assert [(f["when"], f["looks"], f["all_known"], f["at"]) for f in s.failures] == [
+        (logic.when(1.0), 3, True, [300.0, 590.0, 605.2]), (logic.when(2.0), 1, False, [590.0])]
+    assert [(n["when"], n["verdict"], n["at"]) for n in s.near_end] == [
+        (logic.when(1.0), "seen", [590.0, 605.2]), (logic.when(2.0), "seen", [590.0])]
+    assert [r["tick_error_count"] for r in s.rows] == [3, 1, 0] and s.rows[0]["end"]["failed_near_end"] == [590.0, 605.2]
+    text = logic.report(s)
+    assert "3440×1440: 2 Aufnahmen, 4 Blicke" in text and "untere Grenze" in text
+    assert f"{logic.when(1.0)} · 3440×1440 · 3 Blicke · bei 300.0 s, 590.0 s, 605.2 s" in text
+    assert "Rundenende-Prüfung · cv2.error · detector.py:987 result_heading ×3" in text
+    assert f"{logic.when(2.0)} · 3440×1440 · 1 Blicke (mindestens)" in text
+    assert "ein Blick ausfiel (Ausnahme): 2 – unvollständig: bei 1 Aufnahmen" in text
+    assert "Urteil seen · wahres Ende 601.0 s · Blick ausgefallen bei 590.0 s, 605.2 s" in text
+    assert "unvollständig" not in logic.report(logic.summarise([a], {"1.0": counted}))
+    late = logic.summarise([a], {"1.0": dict(counted, events=[found()], video={"seconds": 601.0 + logic.LATE_S + 1})})
+    assert late.missed[0]["failed"] and "Blick mit Ausnahme kurz vor oder nach dem wahren Ende" in logic.report(late)
+
+
 def test_without_a_banner_nothing_is_watched_until_the_rounds_map_is_assumed(tmp_path):
     """A recording that began after the banner: live the map was on display – the replay puts one there at the
     second it is told (never by itself), and from then on the round's end is looked for."""
@@ -253,7 +361,9 @@ SOURCES = [os.path.join(ROOT, "tools", n) for n in ("measure_logic.py", "measure
 
 def test_the_tool_takes_from_the_detection_only_what_is_listed_here():
     """What the tool names of the detection's modules: the loop, the three classes it wraps, and what it needs to
-    describe a look – no building block it could decide with by itself (a line search, a darkness test …)."""
+    describe a look or a picture – no building block it could decide with by itself (a line search, a darkness
+    test …). ``letterbox_rows`` is the program's measure of black bars: only the picture pass asks it, to say what
+    a recording shows."""
     used = set()
     for path in SOURCES:
         with open(path, encoding="utf-8") as fh:
@@ -265,7 +375,8 @@ def test_the_tool_takes_from_the_detection_only_what_is_listed_here():
                 used |= {((node.module or "").split(".")[-1], a.name) for a in node.names}
     assert used == {("worker", "DetectionWorker"), ("detector", "BannerReader"), ("detector", "OutOfMatchWatcher"),
                     ("matchend", "MatchEndTracker"), ("roundtimer", "RoundTimer"),
-                    ("detector", "MIN_NAME_CHARS"), ("detector", "has_bars"), ("detector", "viewport")}
+                    ("detector", "MIN_NAME_CHARS"), ("detector", "has_bars"), ("detector", "viewport"),
+                    ("detector", "letterbox_rows")}
 
 
 def test_the_tool_has_no_constant_named_like_one_of_the_detection():
@@ -301,6 +412,10 @@ def test_what_a_replay_replaces_in_the_worker_is_put_back(played):
     assert worker.time is time and worker.ImageSource is capture.ImageSource
     assert worker.BannerReader is detector.BannerReader and worker.OutOfMatchWatcher is detector.OutOfMatchWatcher
     assert worker.MatchEndTracker is matchend.MatchEndTracker
+    # looks that raise are written down on the one worker of a replay – the class keeps the program's methods
+    assert {"_report", "_tick_failed"} <= set(vars(played[2].worker))
+    own = vars(worker.DetectionWorker)
+    assert own["_report"].__module__ == own["_tick_failed"].__module__ == "fogscout.worker"
 
 
 # ------------------------------------------------------------------ the video's clock and frames
@@ -353,6 +468,11 @@ def test_ffmpeg_only_reads_the_video_and_writes_to_the_pipe():
     assert "fps=5,format=bgr24" in cmd and "-y" not in cmd and "-an" in cmd
     assert not [a for a in cmd[1:-1] if a.endswith((".mp4", ".mkv", ".png")) and a != "video.mp4"]
     assert "setpts=N/(60*TB),fps=5,format=bgr24" in tool.decode_command("ffmpeg", "video.mp4", 5, 3, retime=60.0)
+    one = tool.frame_command("ffmpeg", "video.mp4", 12.3456)        # the picture pass: one frame near a second
+    assert one[one.index("-i") + 1] == "video.mp4" and one[-1] == "-" and one.count("-i") == 1 and "-y" not in one
+    assert one[one.index("-ss") + 1] == "12.346" and one.index("-ss") < one.index("-i")
+    assert one[one.index("-frames:v") + 1] == "1" and one[one.index("-threads") + 1] == "1"
+    assert not [a for a in one[1:-1] if a.endswith((".mp4", ".mkv", ".png")) and a != "video.mp4"]
 
 
 HEAD = (b"Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'video.mp4':\n  Duration: 00:02:00.50, start: 0.000000, bitrate: 1 kb/s\n"
@@ -489,6 +609,15 @@ def test_the_true_end_counts_from_the_banner_seen_in_the_video():
     late = item(own=600, pre_s=57.0, seconds=680.0, rec_seconds=625.0)
     assert logic.true_end(replayed(found(58.2), seconds=680.0), late) == (658.2, "banner")
     assert logic.anchor(replayed(found(150.0), seconds=680.0), late) == (None, 57.0)       # far from its place
+    # … and only a decision in the round's part is the round's banner (the pre-roll ends with another round's)
+    both = replayed(found(56.4, "grim-pantry"), found(57.2), seconds=680.0)
+    assert logic.true_end(both, late) == (657.2, "banner")
+    # none there: counted from the one the pre-roll ended with, as before – and the basis says so
+    before = replayed(found(56.4, "grim-pantry"), seconds=680.0)
+    assert logic.anchor(before, late) == (None, 57.0)
+    assert logic.true_end(before, late) == (656.4, "pre_roll")
+    early = logic.judge_end(replayed(found(56.4, "grim-pantry"), ended(656.3 - logic.EARLY_S), seconds=680.0), late)
+    assert (early["verdict"], early["basis"]) == ("early", "pre_roll")
     unsure = logic.Item("1.0", 1.0, "a.mp4", truth={"link": "time_only", "truth": {"own_seconds": 600}})
     assert logic.true_end(replayed(found()), unsure) == (None, "none")
 
@@ -526,16 +655,68 @@ def test_a_banner_is_judged_against_the_true_map():
     wrong = logic.judge_banner(replayed(found(1.2, "grim-pantry"), found(9.0, "coal-tower")), it)
     assert (wrong["verdict"], wrong["true_map"], wrong["read_map"]) == ("wrong", "coal-tower", "grim-pantry")
     assert wrong["switches"] == [{"vt": 9.0, "map_id": "coal-tower", "unsure": False}]
-    assert (wrong["in_pre_roll"], wrong["then_true"]) == (False, 9.0)
-    # a pre-roll joined in front: what is decided inside it is said to be there (the round's banner follows it)
-    joined = item(pre_s=57.0, seconds=680.0, rec_seconds=625.0)
-    early = logic.judge_banner(replayed(found(56.4, "grim-pantry"), found(57.2, "coal-tower"), seconds=680.0), joined)
-    assert (early["verdict"], early["in_pre_roll"], early["then_true"]) == ("wrong", True, 57.2)
-    assert logic.judge_banner(replayed(found(57.2), seconds=680.0), joined)["in_pre_roll"] is False
+    assert (wrong["pre_roll"], wrong["then_true"]) == ([], 9.0)
     assert logic.judge_banner(replayed(named=[0.4, 0.6]), it)["verdict"] == "unread"
     assert logic.judge_banner(replayed(named=[400.0]), it)["verdict"] == "absent"      # a line mid-match: no banner
     assert logic.judge_banner(replayed(), it)["verdict"] == "absent"
     assert logic.judge_banner(replayed(found()), logic.Item("1.0", 1.0, "a.mp4"))["verdict"] == "no_truth"
+
+
+def test_what_is_decided_inside_a_pre_roll_is_another_rounds_banner():
+    """A pre-roll joined in front of a round ends with the banner of the round before. What is decided inside it
+    is listed, never judged; the round's banner is the first decision of the round's part."""
+    joined = item(pre_s=57.0, seconds=680.0, rec_seconds=625.0)
+
+    def judged(*events, named=()):
+        return logic.judge_banner(replayed(*events, seconds=680.0, named=named), joined)
+
+    both = judged(found(56.4, "grim-pantry"), found(57.2))
+    assert (both["verdict"], both["read_map"], both["vt"], both["switches"]) == ("right", MAP, 57.2, [])
+    assert [(e["vt"], e["map_id"]) for e in both["pre_roll"]] == [(56.4, "grim-pantry")]
+    assert logic.judge_banner(replayed(found(57.2), seconds=680.0), joined)["pre_roll"] == []
+    # the cut lies a little before the index's place: another map decided in the second before it is the round's …
+    quick = judged(found(56.2, "grim-pantry"), found(56.8))
+    assert (quick["verdict"], quick["vt"], [e["map_id"] for e in quick["pre_roll"]]) == ("right", 56.8, ["grim-pantry"])
+    assert logic.split_decisions(replayed(found(56.2, "grim-pantry"), found(57.0 - logic.PRE_ROLL_CUT_S - 0.1)),
+                                 joined)[1] == []                    # … not earlier than that
+    # … but one map alone before the place is the pre-roll's, even when it is this round's map
+    alone = judged(found(56.8), named=[56.8, 57.4, 57.6])
+    assert (alone["verdict"], alone["read_map"], alone["named_looks"]) == ("unread", None, 2)
+    assert [e["map_id"] for e in alone["pre_roll"]] == [MAP]
+    assert judged(found(56.8, "grim-pantry"))["verdict"] == "absent"
+    # from the place on a decision is the round's: a wrong map there stays a wrong map
+    late = judged(found(56.4, "grim-pantry"), found(57.2, "the-game"), found(58.0))
+    assert (late["verdict"], late["read_map"], late["then_true"]) == ("wrong", "the-game", 58.0)
+    assert [w["map_id"] for w in late["switches"]] == [MAP] and len(late["pre_roll"]) == 1
+    # without a pre-roll nothing is set aside
+    plain = logic.judge_banner(replayed(found(0.4, "grim-pantry"), found(1.0)), item())
+    assert (plain["verdict"], plain["pre_roll"]) == ("wrong", [])
+
+    a, b = item(pre_s=57.0, seconds=680.0, rec_seconds=625.0), item(pre_s=57.0, seconds=680.0, rec_seconds=625.0)
+    a.key, b.key, b.t = "1.0", "2.0", 2.0
+    results = {"1.0": dict(replayed(found(56.4, "grim-pantry"), found(57.2), ended(668.0), seconds=680.0)),
+               "2.0": dict(replayed(found(56.4, "grim-pantry"), {"kind": "menu", "vt": 670.0, "on": True},
+                                    seconds=680.0, candidate="Ergebnisbildschirm", named=[56.4, 57.6]))}
+    s = logic.summarise([a, b], results)
+    assert s.wrong == [] and s.banners == {"3440×1440 · mit Vorlauf": {"right": 1, "unread": 1}}
+    assert [(w["when"], w["map_id"], w["true"]) for w in s.pre_roll] == [
+        (logic.when(1.0), "grim-pantry", MAP), (logic.when(2.0), "grim-pantry", MAP)]
+    assert [(w["when"], w["named_looks"], w["pre_roll"]) for w in s.unread] == [(logic.when(2.0), 1, True)]
+    assert s.ends == {"3440×1440 · Basis banner": {"seen": 1}, "3440×1440 · Basis pre_roll": {"pending": 1}}
+    assert [(w["when"], w["reason"], w["paused_at_end"]) for w in s.waiting] == [
+        (logic.when(2.0), "Ergebnisbildschirm", True)]
+    text = logic.report(s)
+    assert "Falsche Map: 0" in text and "Im Vorlauf entschieden (Banner einer anderen Runde" in text
+    assert f"{logic.when(1.0)} · 3440×1440 · gelesen grim-pantry bei 56.4 s" in text
+    assert "Offen (die Datei endet, während ein Hinweis bestätigt wird): 1" in text and "am Dateiende pausiert" in text
+    assert s.rows[0]["banner"]["pre_roll"][0]["map_id"] == "grim-pantry"
+
+
+def test_the_summary_names_what_a_video_cannot_show_before_any_number():
+    lines = logic.report(logic.summarise([], {})).splitlines()
+    assert lines[0].startswith("Grenze 1:") and "Mauszeiger" in lines[0]
+    assert lines[1].startswith("Grenze 2:") and "schwärzen" in lines[1]
+    assert lines.index(next(n for n in lines if n.startswith("Gemessen:"))) > 1
 
 
 def test_the_summary_lists_every_false_alarm_and_wrong_map_by_start_time():
@@ -623,11 +804,242 @@ def test_nothing_is_ever_written_into_the_recordings_folder(tmp_path, monkeypatc
     capsys.readouterr()
 
 
+# ------------------------------------------------------------------ the game picture inside the file's picture
+def small_frame(width=960, height=544):
+    """A game picture smaller than the 16:9 the program reckons with, black all around (a small game window on a
+    wide recording canvas)."""
+    f = np.zeros((H, W, 3), np.uint8)
+    x, y = (W - width) // 2, (H - height) // 2
+    f[y:y + height, x:x + width] = 38
+    f[y + 60:y + 200, x + 100:x + 400] = 70
+    return f
+
+
+def narrow_frame(width=800, bar=120):
+    """A window narrower than 16:9: the trial letterboxed, black bars above and below."""
+    f = np.zeros((H, width, 3), np.uint8)
+    f[bar:H - bar] = 38
+    f[bar + 60:bar + 200, 100:400] = 70
+    return f
+
+
+def test_the_game_picture_is_read_from_the_middle_of_the_round():
+    assert logic.picture_times(100.0) == [35.0, 42.5, 50.0, 57.5, 65.0]
+    assert logic.picture_times(100.0, looks=1) == [50.0] and logic.picture_times(0.0) == []
+    assert logic.picture_times(160.0, start=60.0) == [95.0, 102.5, 110.0, 117.5, 125.0]     # after a pre-roll
+    assert len(logic.picture_times(100.0)) == logic.PICTURE_LOOKS
+
+
+def test_a_look_at_the_picture_is_what_the_programs_own_measures_say():
+    """No number of the tool's own: the bars inside the 16:9 picture come from the program's ``letterbox_rows``
+    (left and right from the same measure on the turned picture), the rest from ``viewport`` and ``has_bars``."""
+    from fogscout import detector
+    for frame in (trial_frame(), small_frame(), narrow_frame(), loading_frame()):
+        h, w = frame.shape[:2]
+        vx, vw = detector.viewport(w, h)
+        inner = frame[:, int(vx):int(vx + vw)]
+        assert tool.picture_look(frame) == {
+            "bars": detector.has_bars(frame), "rows": list(detector.letterbox_rows(inner)),
+            "columns": list(detector.letterbox_rows(np.ascontiguousarray(inner.transpose(1, 0, 2))))}
+    assert tool.picture_look(trial_frame()) == {"bars": True, "rows": [0, 0], "columns": [0, 0]}
+    assert tool.picture_look(small_frame()) == {"bars": True, "rows": [88, 88], "columns": [160, 160]}
+    assert tool.picture_look(narrow_frame()) == {"bars": False, "rows": [120, 120], "columns": [0, 0]}
+
+
+def test_the_bars_of_a_recording_are_what_is_bar_in_every_look():
+    """The worker's rule for its own bars above and below, for all four sides: a dark scene at the edge or a
+    loading screen is bar in one look, the bar itself in all – the smallest count."""
+    looks = [{"at": 1.0, "rows": [88, 88], "columns": [160, 160]},
+             {"at": 2.0, "rows": [140, 88], "columns": [160, 161]},         # a dark scene at the upper edge
+             {"at": 3.0, "rows": [300, 300], "columns": [500, 420]},        # a loading screen: black around its middle
+             {"at": 4.0, "rows": [88, 89], "columns": [160, 160]}, {"at": 5.0, "rows": [89, 88], "columns": [161, 160]},
+             {"at": 6.0}]                                                    # no frame came
+    picture = {"rows": [88, 88], "columns": [160, 160], "w": 960, "h": 544}
+    assert logic.picture_seen(looks, 1280.0, 720) == picture
+    assert logic.picture_seen([looks[2]] * 3 + [looks[0], looks[3]], 1280.0, 720) == picture   # most looks dark
+    assert logic.picture_seen([{"at": 6.0}], 1280.0, 720) is None
+    assert logic.picture_name(1819, 1023) == logic.picture_name(1826, 1028) != logic.picture_name(1819, 1050)
+
+    def line(columns, rows=(0, 0), file=(1720, 720), viewport=(220.0, 1280.0), vbars=(0, 0), boxed=False):
+        return {"file": list(file), "looks": [{"at": 1.0, "rows": list(rows), "columns": list(columns)}],
+                "program": {"viewport": list(viewport), "vbars": list(vbars), "letterboxed": boxed}}
+
+    whole = line((1, 1))                                # a pixel of dark edge: the same picture
+    small = line((160, 160), (88, 88))
+    boxed = line((0, 0), (120, 120), file=(800, 720), viewport=(0.0, 800.0), vbars=(120, 120), boxed=True)
+    unread = {"key": "4", "error": "Datei fehlt"}
+    assert logic.picture_names(whole) == ("1280×720", "1280×720")
+    assert logic.picture_names(small) == ("960×544", "1280×720")
+    assert logic.picture_names(boxed) == ("800×480", "800×480")     # the program takes it for letterboxed itself
+    assert logic.picture_names(unread) == logic.picture_names({}) == (None, None)
+    # the groups of a summary: as the program reckons, or smaller (every size by itself would be a group a recording)
+    assert logic.picture_group("1720×720", whole) == "1720×720 · Spielbild 1280×720"
+    assert logic.picture_group("1720×720", small) == "1720×720 · Spielbild kleiner als 1280×720"
+    assert logic.picture_group("800×720", boxed) == "800×720 · Spielbild 800×480"
+    assert logic.picture_group("1720×720", None) == logic.picture_group("1720×720", unread) == (
+        "1720×720 · Spielbild ungelesen")
+    # … and the sizes themselves, counted
+    assert logic.picture_sizes([whole, small, dict(whole), unread, {"file": ["1720", "720"]}]) == {
+        "1720×720 · Spielbild 1280×720": 2, "1720×720 · Spielbild 960×544 (das Programm rechnet mit 1280×720)": 1,
+        "Spielbild ungelesen": 1, "1720×720 · Spielbild ungelesen": 1}
+
+
+def test_frames_of_a_video_with_broken_times_are_taken_in_their_order():
+    """A video that can be sought in gives each frame by one call; one whose times are broken is read from its
+    start at a frame a second, only as far as the last second wanted, and its reader is ended."""
+    frames = [np.full((4, 6, 3), n, np.uint8) for n in range(9)]
+    video = {"w": 6, "h": 4, "retime": 0.0}
+    calls = []
+
+    def run(cmd, **_k):
+        calls.append(cmd)
+        second = float(cmd[cmd.index("-ss") + 1])
+        return subprocess.CompletedProcess(cmd, 0, frames[int(second)].tobytes() if second < 9 else b"", b"")
+
+    got = list(tool.frames_at("ffmpeg", "video.mp4", video, [2.0, 5.5, 30.0], run=run))
+    assert [(s, None if f is None else int(f[0, 0, 0])) for s, f in got] == [(2.0, 2), (5.5, 5), (30.0, None)]
+    assert len(calls) == 3 and all(c[c.index("-i") + 1] == "video.mp4" for c in calls)
+
+    class Reader:
+        def __init__(self, cmd, **_k):
+            self.cmd, self.killed = cmd, False
+            self.stdout = self
+            self.data = b"".join(f.tobytes() for f in frames)
+
+        def read(self, n):
+            out, self.data = self.data[:n], self.data[n:]
+            return out
+
+        def close(self):
+            pass
+
+        def kill(self):
+            self.killed = True
+
+        def wait(self, timeout=None):
+            return 0
+
+    made = []
+    got = list(tool.frames_at("ffmpeg", "video.mp4", dict(video, retime=60.0), [2.2, 5.5, 30.0],
+                              popen=lambda cmd, **k: made.append(Reader(cmd, **k)) or made[-1]))
+    assert [(s, None if f is None else int(f[0, 0, 0])) for s, f in got] == [(2.2, 2), (5.5, 5), (30.0, None)]
+    assert made[0].killed and made[0].cmd == tool.decode_command("ffmpeg", "video.mp4", 1, 1, 60.0)
+
+
+def test_the_bars_above_and_below_are_the_workers_own_bookkeeping(tmp_path, monkeypatch):
+    """What the program reckons with for a file is asked of a worker, not rebuilt: the looks go through its
+    ``_note_vbars`` (the smallest bars of the looks count, and only a window narrower than 16:9 is measured) and
+    its ``_letterboxed`` says whether it takes the window for letterboxed."""
+    import queue
+    from fogscout import worker
+    base = tool.Replay(ROOT, str(tmp_path / "work"))
+
+    def make_worker():
+        return worker.DetectionWorker(ROOT, base.settings, base.catalog, queue.Queue(), simulate="video",
+                                      data_dir=base.data_dir)
+
+    def row_of(frames, width):
+        monkeypatch.setattr(tool, "header", lambda path, ffmpeg: {"w": width, "h": H, "seconds": 30.0,
+                                                                  "codec": "h264", "retime": 0.0})
+        monkeypatch.setattr(tool, "frames_at", lambda ffmpeg, path, video, seconds: zip(seconds, frames))
+        direct = make_worker()
+        for f in frames:
+            if f is not None:
+                direct._note_vbars(f, width, H)
+        return tool.picture_row("video.mp4", "1.0", "ffmpeg", make_worker), direct
+
+    # one look met a dark scene at the picture's edge: live the smaller bars count – here too
+    row, direct = row_of([narrow_frame(), narrow_frame(bar=200), narrow_frame(), None, None], 800)
+    assert row["program"]["vbars"] == list(direct.vbars[:2]) == [120, 120]
+    assert row["program"]["letterboxed"] is direct._letterboxed(800, H) is True
+    assert [k.get("rows") for k in row["looks"]] == [[120, 120], [200, 200], [120, 120], None, None]
+    assert logic.picture_seen(row["looks"], 800.0, H) == {"rows": [120, 120], "columns": [0, 0], "w": 800, "h": 480}
+    assert "seen" not in row                            # the table holds the looks; what they add up to is read from it
+    assert (row["key"], row["file"], "video.mp4" in json.dumps(row)) == ("1.0", [800, H], False)
+    # a file wider than 16:9: the program measures no bars above and below, whatever the picture shows
+    row, direct = row_of([small_frame()] * 5, W)
+    assert row["program"]["vbars"] == list(direct.vbars[:2]) == [0, 0] and row["program"]["letterboxed"] is False
+    assert logic.picture_names(row) == ("960×544", "1280×720")
+    monkeypatch.setattr(tool, "frames_at", lambda ffmpeg, path, video, seconds: zip(seconds, [None] * 5))
+    assert tool.picture_row("video.mp4", "1.0", "ffmpeg", make_worker)["error"] == "kein Bild"
+    monkeypatch.setattr(tool, "header", lambda path, ffmpeg: {})
+    assert tool.picture_row("video.mp4", "1.0", "ffmpeg", make_worker)["error"] == "nicht lesbar"
+
+
+def test_the_picture_pass_reads_a_few_frames_and_writes_its_own_table(tmp_path, monkeypatch, capsys):
+    """The pass from its command line on three compressed videos: the 16:9 picture of a wide file, a smaller
+    picture on the same canvas, and a window narrower than 16:9 that the program itself takes for letterboxed.
+    One line per recording by its start time; the folder is untouched; a second start reads nothing again; the
+    summary then counts by game picture."""
+    from fogscout.obsrec import ffmpeg_exe
+    ffmpeg = ffmpeg_exe()
+    if not ffmpeg:
+        pytest.skip("imageio-ffmpeg 0.6.0 missing")
+    monkeypatch.setattr(tool, "lower_priority", lambda *a: None)
+    folder = tmp_path / "rec"
+    folder.mkdir()
+    write_video(folder / "a.mp4", [trial_frame(i) for i in range(10)], ffmpeg)
+    write_video(folder / "b.mp4", [small_frame()] * 10, ffmpeg)
+    write_video(folder / "c.mp4", [narrow_frame()] * 10, ffmpeg)
+    (folder / "fogscout-recordings.jsonl").write_text(
+        "\n".join(index_line(t, f) for t, f in ((1000.25, "a.mp4"), (2000.5, "b.mp4"), (3000.75, "c.mp4"),
+                                                (4000.0, "gone.mp4"))) + "\n", encoding="utf-8")
+    before = tool.fingerprint(str(folder))
+    assert tool.main(["picture", "--recordings", str(folder), "--out", str(folder / "out")]) == 2
+    assert tool.fingerprint(str(folder)) == before
+    out = tmp_path / "picture"
+    assert tool.main(["picture", "--recordings", str(folder), "--out", str(out), "--threads", "2"]) == 0
+    assert tool.fingerprint(str(folder)) == before                   # read, never written
+    text = (out / "picture.jsonl").read_text(encoding="utf-8")
+    assert ".mp4" not in text                                        # the table names no file
+    table = logic.load_pictures(str(out / "picture.jsonl"))
+    a, b, c = table["1000.25"], table["2000.5"], table["3000.75"]
+    assert table["4000.0"]["error"] == "Datei fehlt"
+    assert (a["file"], a["codec"], len(a["looks"])) == ([W, H], "h264", logic.PICTURE_LOOKS)
+    assert a["program"] == b["program"] == {"viewport": [220.0, 1280.0], "bars": True, "vbars": [0, 0],
+                                            "letterboxed": False}
+    assert logic.picture_names(a) == ("1280×720", "1280×720")
+    assert logic.picture_names(b) == ("960×544", "1280×720")         # smaller than the program reckons with
+    # the narrow window: the program itself takes it for letterboxed, so it reckons with the picture that is seen
+    assert (c["file"], c["program"]["viewport"], c["program"]["bars"], c["program"]["letterboxed"]) == (
+        [800, H], [0.0, 800.0], False, True)
+    assert logic.picture_names(c) == ("800×480", "800×480")
+    assert all(abs(n - 120) <= 3 for n in c["program"]["vbars"])
+    capsys.readouterr()
+    assert tool.main(["picture", "--recordings", str(folder), "--out", str(out), "--threads", "2"]) == 0
+    shown = capsys.readouterr().out
+    assert "4 schon gelesen, 0 offen" in shown and "1720×720 · Spielbild 960×544 (das Programm rechnet mit 1280×720): 1" in shown
+    assert (out / "picture.jsonl").read_text(encoding="utf-8") == text
+
+    # the summary of a run takes the table (from wherever it lies) and counts by game picture
+    run = tmp_path / "run"
+    run.mkdir()
+    for key in ("1000.25", "2000.5"):
+        logic.append_result(str(run / "results.jsonl"), dict(
+            replayed(found(), ended(612.0)), v=logic.VERSION, key=key, bars={"looks": 5, "left": 0.0, "right": 0.0},
+            video={"w": W, "h": H, "fps": 10.0, "seconds": 618.0}))
+    truth = tmp_path / "truth.jsonl"
+    truth.write_text("\n".join(json.dumps({"t": t, "link": "sure", "truth": {"map_id": MAP, "own_seconds": 600}})
+                               for t in (1000.25, 2000.5)) + "\n", encoding="utf-8")
+    args = ["summary", "--recordings", str(folder), "--truth", str(truth), "--out", str(run)]
+    assert tool.main([*args, "--picture", str(tmp_path / "none.jsonl")]) == 2
+    capsys.readouterr()
+    assert tool.main([*args, "--picture", str(out / "picture.jsonl")]) == 0
+    shown = capsys.readouterr().out
+    assert "1720×720 · Spielbild 1280×720 · Basis banner: seen 1" in shown
+    assert "1720×720 · Spielbild kleiner als 1280×720 · Basis banner: seen 1" in shown
+    sizes = shown[shown.index("Spielbild in der Datei"):]
+    assert "1720×720 · Spielbild 1280×720: 1" in sizes
+    assert "1720×720 · Spielbild 960×544 (das Programm rechnet mit 1280×720): 1" in sizes
+    assert tool.fingerprint(str(folder)) == before
+
+
 # ------------------------------------------------------------------ the whole tool on a real (artificial) video
 def write_video(path, frames, ffmpeg, fps=10):
     """The frames as an H.264 file, each shown twice (10 frames a second: the tool takes every second one)."""
+    height, width = frames[0].shape[:2]
     proc = subprocess.Popen([ffmpeg, "-hide_banner", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24",
-                             "-s", f"{W}x{H}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "ultrafast",
+                             "-s", f"{width}x{height}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "ultrafast",
                              "-crf", "12", "-pix_fmt", "yuv420p", str(path)], stdin=subprocess.PIPE)
     for frame in frames:
         for _ in range(fps // RATE):

@@ -10,7 +10,10 @@ tool adds from outside, for the time of a replay and only in its own process (no
   imageio-ffmpeg 0.6.0 (``obsrec.ffmpeg_exe``), only from the user's own recording files, read-only;
 * ``worker.BannerReader`` / ``OutOfMatchWatcher`` / ``MatchEndTracker`` → subclasses that hand every call to the
   program's method unchanged and only write down what it returned;
-* the App's part (a decided map goes on display, a round end takes it off) is a small stand-in, ``Replay.event``.
+* the App's part (a decided map goes on display, a round end takes it off) is a small stand-in, ``Replay.event``;
+* ``_report`` and ``_tick_failed`` of the one worker instance → the same methods, called unchanged, after the look
+  that raised is written down (a look that raises is dropped by the program and the round goes on – the result
+  says so: ``tick_errors``).
 
 It reads the recordings folder only (never ``recindex.load_index``, which renames an old index there), writes only
 below ``--out`` and opens no connection. Pictures of the game show player names: whatever the replay keeps
@@ -18,7 +21,8 @@ below ``--out`` and opens no connection. Pictures of the game show player names:
 
 What a video cannot tell (reported apart, never papered over): the mouse pointer (no menu pause, no pointer cue);
 our own windows, where they were recorded with the picture, cannot be blacked out as they are live; scaled-down
-recordings; compression; frames of a variable frame rate are taken at fixed times.
+recordings; compression; frames of a variable frame rate are taken at fixed times. A pre-roll joined in front of
+a round shows the end of another round: what is decided in it is listed apart, never judged.
 
     .venv\\Scripts\\python tools\\measure_recordings.py run --recordings "D:\\Videos\\Fog Scout" --truth truth.jsonl
         --inventory inventory.jsonl --out D:\\messung --sample 40 --threads 8
@@ -26,6 +30,12 @@ recordings; compression; frames of a variable frame rate are taken at fixed time
     .venv\\Scripts\\python tools\\measure_recordings.py summary --recordings … --truth … --inventory … --out D:\\messung
     .venv\\Scripts\\python tools\\measure_recordings.py compare D:\\messung\\results.jsonl D:\\messung2\\results.jsonl
     .venv\\Scripts\\python tools\\measure_recordings.py fingerprint "D:\\Videos\\Fog Scout"   # before and after
+    .venv\\Scripts\\python tools\\measure_recordings.py picture --recordings … --inventory … --out D:\\bild
+    .venv\\Scripts\\python tools\\measure_recordings.py summary … --out D:\\messung --picture D:\\bild\\picture.jsonl
+
+``picture`` is a pass of its own, apart from the replay: a few frames from the middle of every recording, and what
+the program's own functions say about the game picture in them (``detector.viewport``, ``has_bars``,
+``letterbox_rows``, the worker's bars above and below) – one line per recording, by its start time.
 
 A run stops cleanly when a file named STOP appears in ``--out`` (the recordings under way are finished) or at once
 with Ctrl+C; either way the next start goes on with what is missing.
@@ -56,8 +66,11 @@ STOP = "STOP"
 CUES_KEPT = 600             # round-end looks with a cue kept per recording (more are only counted)
 NAMED_KEPT = 400            # banner looks that read a name kept per recording
 ALIVE_EVERY = 256           # ticks between two looks whether the starting process is still there
+ERRORS_KEPT = 200           # looks that raised kept per recording (more are only counted)
+WHOLE_TICK = "Erkennung"    # what the worker calls a tick that raised as a whole (its ``_tick_failed``)
 TASKS_PER_CHILD = 8         # recordings one replay process takes before a fresh one follows it
 JUDGED = "judged.jsonl"     # the summary's line per recording (start time, verdicts – no file name)
+PICTURES = "picture.jsonl"  # the picture table: one line per recording (start time, sizes – no file name)
 
 
 # ---------------------------------------------------------------- the video's time instead of the clock
@@ -250,6 +263,7 @@ class Replay:
         self.ticks = 0
         self.peak = 0
         self.stopped = None                 # why the replay was cut short (the starting process is gone)
+        self.errors, self.error_count = [], 0       # looks that raised (the worker drops them and goes on)
         self.on_look = None                 # (video second, frame, observation) of every round-end look (tests)
         self.on_banner = None               # (video second, line, reading) of every banner look (tests)
 
@@ -290,6 +304,12 @@ class Replay:
             if len(b["named"]) < NAMED_KEPT:
                 b["named"].append(vt)
             b["best_fit"] = round(max(res.name_fit, b["best_fit"] if b["best_fit"] is not None else -1e9), 2)
+
+    def failed(self, look: str, text: str) -> None:
+        """A look raised: which one, at which video second, kind and place of the exception (no picture content)."""
+        self.error_count += 1
+        if len(self.errors) < ERRORS_KEPT:
+            self.errors.append({"vt": self.clock.video, "look": look, **logic.failure(text)})
 
     # ---- the App's part
     def between(self) -> None:
@@ -398,6 +418,18 @@ class Replay:
                                    data_dir=self.data_dir)
         self.worker = w
         w.commands = Commands(self.clock, self.between)
+        report, tick_failed = w._report, w._tick_failed       # the worker's own handling of a look that raised …
+
+        def reported(key, text):                # … one step of a tick (its own handler caught it; the tick goes on)
+            if key != WHOLE_TICK:
+                self.failed(key, text)
+            return report(key, text)
+
+        def failed(text, fails):                # … or the tick as a whole
+            self.failed(WHOLE_TICK, text)
+            return tick_failed(text, fails)
+
+        w._report, w._tick_failed = reported, failed            # called on unchanged, only written down
         source = source_for(self.clock, lambda: setattr(w, "running", False))
         with patched(worker, time=self.clock, ImageSource=lambda *_a, **_k: source, **self.spies()):
             w._run()
@@ -418,6 +450,7 @@ class Replay:
             "end_state": None if t is None else {"active": bool(t.active), "armed": bool(t.armed),
                                                  "ended": bool(t.ended), "candidate": t.candidate,
                                                  "streak": int(t.streak), "reason": t.end_reason},
+            "tick_errors": self.errors, "tick_error_count": self.error_count,
             "sightings": list(self.worker.banner_history) if self.worker is not None else [],
             "last_looks": list(self.worker.end_history)[-40:] if self.worker is not None else [],
         }
@@ -555,6 +588,164 @@ def measure(path: str, key: str, params: dict, work_dir: str, assume_at: float |
     return out
 
 
+# ---------------------------------------------------------------- the game picture (a pass of its own)
+def frame_command(ffmpeg: str, path: str, second: float) -> list:
+    """ffmpeg: one frame near ``second`` (the key frame before it: nothing in between is decoded) as raw BGR on
+    stdout – nothing else read, nothing written."""
+    return [ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-threads", "1", "-noaccurate_seek",
+            "-ss", f"{max(0.0, float(second)):.3f}", "-i", path, "-an", "-sn", "-dn", "-frames:v", "1",
+            "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
+
+
+def frames_at(ffmpeg: str, path: str, video: dict, seconds: list, run=subprocess.run, popen=subprocess.Popen):
+    """(second, frame or None) for each of ``seconds``. A video whose frame times are broken cannot be sought in:
+    it is read from its start at one frame a second (``decode_command`` with its nominal rate, as the replay
+    takes it) up to the last second wanted."""
+    import numpy as np
+    need = video["w"] * video["h"] * 3
+    quiet = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+    def picture(data):
+        return np.frombuffer(data, np.uint8).reshape(video["h"], video["w"], 3) if len(data) == need else None
+
+    if not video.get("retime"):
+        for second in seconds:
+            try:
+                p = run(frame_command(ffmpeg, path, second), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                        stderr=subprocess.DEVNULL, timeout=120, creationflags=quiet)
+            except (OSError, subprocess.TimeoutExpired):
+                yield second, None
+                continue
+            yield second, picture((p.stdout or b"")[:need])
+        return
+    wanted = {int(second): second for second in seconds}
+    proc = popen(decode_command(ffmpeg, path, 1, 1, video["retime"]), stdin=subprocess.DEVNULL,
+                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=quiet)
+    try:
+        for index in range(max(wanted, default=-1) + 1):
+            data = proc.stdout.read(need)
+            if len(data) < need:
+                break
+            if index in wanted:
+                yield wanted.pop(index), picture(data)
+    finally:
+        proc.kill()
+        proc.stdout.close()
+        proc.wait(timeout=30)
+    for second in wanted.values():           # the video ended before them
+        yield second, None
+
+
+def picture_look(frame) -> dict:
+    """What the program's own measures say about one frame: is the window wider than 16:9 (``has_bars``), and the
+    black bars inside the 16:9 picture it reckons with (``viewport``) – above and below (``letterbox_rows``) and,
+    with the same measure on the picture turned by a quarter, left and right. The program itself never asks for
+    the last (it takes the 16:9 picture for filled); here it only describes what the recording shows."""
+    import numpy as np
+    from fogscout import detector
+    h, w = frame.shape[:2]
+    vx, vw = detector.viewport(w, h)
+    inner = frame[:, int(vx):int(vx + vw)]
+    turned = np.ascontiguousarray(inner.transpose(1, 0, 2))
+    return {"bars": bool(detector.has_bars(frame)), "rows": [int(n) for n in detector.letterbox_rows(inner)],
+            "columns": [int(n) for n in detector.letterbox_rows(turned)]}
+
+
+def picture_row(path: str, key: str, ffmpeg: str, make_worker, start: float = 0.0,
+                looks: int = logic.PICTURE_LOOKS) -> dict:
+    """The line of the picture table for one recording: the size of the file, what the program reckons with for
+    it (its 16:9 picture; its bars above and below, kept and judged by a worker of its own as live: the smallest
+    of the looks, ``_note_vbars`` / ``_letterboxed``) and what each look shows (``picture_look``) – the picture
+    they add up to is ``measure_logic.picture_seen``'s, worked out when the table is read."""
+    from fogscout import detector
+    out = {"v": logic.PICTURE_VERSION, "key": key}
+    video = header(path, ffmpeg)
+    if not video:
+        return dict(out, error="nicht lesbar")
+    w, h = video["w"], video["h"]
+    out.update(file=[w, h], codec=video["codec"], seconds=video["seconds"])
+    wk, seen, wide = make_worker(), [], None
+    for second, frame in frames_at(ffmpeg, path, video, logic.picture_times(video["seconds"], looks, start=start)):
+        if frame is None:
+            seen.append({"at": second})
+            continue
+        wk._note_vbars(frame, w, h)
+        look = picture_look(frame)
+        wide = look.pop("bars")
+        seen.append({"at": second, **look})
+    if wide is None:
+        return dict(out, looks=seen, error="kein Bild")
+    vx, vw = detector.viewport(w, h)
+    out.update(looks=seen,
+               program={"viewport": [round(float(vx), 1), round(float(vw), 1)], "bars": wide,
+                        "vbars": [int(n) for n in (wk.vbars or (0, 0))[:2]],
+                        "letterboxed": bool(wk._letterboxed(w, h))})
+    return out
+
+
+def cmd_picture(args) -> int:
+    import queue as _queue
+    from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+    from fogscout import fsops, worker
+    from fogscout.obsrec import ffmpeg_exe
+    if inside_folder(args.out, args.recordings):
+        print("--out liegt im Aufnahmeordner: dorthin wird nie geschrieben.")
+        return 2
+    lower_priority(args.priority)            # ffmpeg inherits it
+    with contextlib.suppress(Exception):
+        import cv2
+        cv2.setNumThreads(1)
+    os.makedirs(args.out, exist_ok=True)
+    ffmpeg = ffmpeg_exe()
+    if not ffmpeg:
+        print("ffmpeg fehlt (imageio-ffmpeg 0.6.0)")
+        return 2
+    base = Replay(ROOT, os.path.join(args.out, "work"))         # the program's default settings and its catalogue
+
+    def make_worker():
+        return worker.DetectionWorker(ROOT, base.settings, base.catalog, _queue.Queue(), simulate="video",
+                                      data_dir=base.data_dir)
+
+    jobs = max(1, int(args.threads))         # a job: one ffmpeg with one decoding thread, then the look
+    items = chosen(load_items(args), args)
+    table = os.path.join(args.out, PICTURES)
+    done = logic.load_pictures(table)
+    todo = [it for it in items if it.key not in done or (args.retry and done[it.key].get("error"))]
+    print(f"{len(items)} Aufnahmen gewählt, {len(items) - len(todo)} schon gelesen, {len(todo)} offen · "
+          f"{jobs} nebeneinander, Priorität {args.priority}", flush=True)
+    stop_file = os.path.join(args.out, STOP)
+    started, n = _time.perf_counter(), 0
+    waiting, running = collections.deque(todo), {}
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        while waiting or running:
+            while waiting and len(running) < jobs and not os.path.exists(stop_file):
+                it = waiting.popleft()
+                path = fsops.rel_path(args.recordings, it.file)
+                if path is None or not os.path.isfile(path):
+                    logic.append_result(table, {"v": logic.PICTURE_VERSION, "key": it.key, "error": "Datei fehlt"})
+                    continue
+                running[pool.submit(picture_row, path, it.key, ffmpeg, make_worker, it.pre_s)] = it
+            if not running:
+                break
+            finished, _rest = wait(running, timeout=5.0, return_when=FIRST_COMPLETED)
+            for fut in finished:
+                it = running.pop(fut)
+                try:
+                    row = fut.result()
+                except Exception as e:
+                    row = {"v": logic.PICTURE_VERSION, "key": it.key, "error": f"{type(e).__name__}: {e}"}
+                logic.append_result(table, row)
+                n += 1
+                if n % 25 == 0 or not (waiting or running):
+                    print(f"[{n}/{len(todo)}] nach {_time.perf_counter() - started:.0f} s", flush=True)
+    if os.path.exists(stop_file):
+        print(f"Angehalten (Datei {STOP}); {len(waiting)} Aufnahmen offen. Datei löschen und neu starten.")
+    counts = logic.picture_sizes(logic.load_pictures(table).values())
+    for name in sorted(counts):
+        print(f"  {name}: {counts[name]}")
+    return 0
+
+
 # ---------------------------------------------------------------- the run
 def load_items(args) -> list:
     index = args.index or os.path.join(args.recordings, "fogscout-recordings.jsonl")
@@ -675,7 +866,12 @@ def cmd_summary(args) -> int:
         if it.inventory is None and r and r.get("video"):
             it.inventory = {"w": r["video"]["w"], "h": r["video"]["h"], "fps": r["video"]["fps"],
                             "seconds": r["video"]["seconds"]}
-    s = logic.summarise(items, results, args.early, args.early_guessed, args.late)
+    table = args.picture or os.path.join(args.out, PICTURES)       # read only – it may lie in another folder
+    pictures = logic.load_pictures(table) if os.path.isfile(table) else None
+    if args.picture and pictures is None:
+        print("--picture: die Tabelle fehlt.")
+        return 2
+    s = logic.summarise(items, results, args.early, args.early_guessed, args.late, pictures)
     jobs, _per = logic.plan_threads(args.threads, args.decoder_threads)
     text = logic.report(s, sum(it.seconds for it in items), jobs)
     print(text)
@@ -694,7 +890,8 @@ def cmd_compare(args) -> int:
     print(f"{len(both)} Aufnahmen in beiden Listen, {len(a.keys() - b.keys())} nur in der ersten, "
           f"{len(b.keys() - a.keys())} nur in der zweiten; verschieden: {len(differ)}")
     for k in differ[:20]:
-        fields = sorted(f for f in set(a[k]) | set(b[k]) if f not in ("perf", "ran") and a[k].get(f) != b[k].get(f))
+        one, other = logic.comparable(a[k]), logic.comparable(b[k])
+        fields = sorted(f for f in set(one) | set(other) if one.get(f) != other.get(f))
         print(f"  {logic.when(float(k))}: {', '.join(fields)}")
     return 1 if differ or not both else 0
 
@@ -762,12 +959,12 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Erkennung (Rundenende, Map-Banner) gegen eigene Aufnahmen messen")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    def tables(p):
+    def tables(p, threads=8):
         p.add_argument("--recordings", required=True, help="Aufnahmeordner (wird nur gelesen)")
         p.add_argument("--index", help="Index-Datei (Standard: fogscout-recordings.jsonl im Aufnahmeordner)")
         p.add_argument("--truth", help="Wahrheitstabelle (JSON-Zeilen, Schlüssel t)")
         p.add_argument("--inventory", help="Bestandsaufnahme (JSON-Zeilen, Schlüssel t)")
-        p.add_argument("--threads", type=int, default=8, help="Threads zusammen (Standard 8)")
+        p.add_argument("--threads", type=int, default=threads, help=f"Threads zusammen (Standard {threads})")
         p.add_argument("--decoder-threads", type=int, default=3, help="ffmpeg-Threads je Lauf (Standard 3)")
         p.add_argument("--seed", type=int, default=0)
 
@@ -791,7 +988,16 @@ def main(argv=None) -> int:
     p.add_argument("--early", type=float, default=logic.EARLY_S)
     p.add_argument("--early-guessed", type=float, default=logic.EARLY_GUESSED_S)
     p.add_argument("--late", type=float, default=logic.LATE_S)
+    p.add_argument("--picture", help="Tabelle des Spielbilds (Standard: picture.jsonl im Ausgabeordner, wenn da)")
     p.set_defaults(func=cmd_summary)
+
+    p = sub.add_parser("picture", help="das Spielbild je Aufnahme aus ein paar Bildern ihrer Mitte (fortsetzbar)")
+    tables(p, threads=4)
+    p.add_argument("--out", required=True, help="Ausgabeordner (ausserhalb des Aufnahmeordners)")
+    p.add_argument("--keys", help="nur diese Aufnahmen (t, durch Komma getrennt)")
+    p.add_argument("--retry", action="store_true", help="nicht lesbare Aufnahmen erneut versuchen")
+    p.add_argument("--priority", choices=sorted(PRIORITIES), default="idle")
+    p.set_defaults(func=cmd_picture)
 
     p = sub.add_parser("compare", help="zwei Ergebnislisten vergleichen (ohne Laufzeiten)")
     p.add_argument("a")
