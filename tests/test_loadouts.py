@@ -1045,7 +1045,7 @@ def test_off_the_usual_list_the_found_grid_decides():
 def test_two_survivors_with_the_same_look_are_never_guessed():
     """User (1.57.13, real match: two Kate Densons in one skin – Diet Coke and Unlucky Juls – and Vittorio hooked
     all the time): two portraits alike (0.97–1.00; others ≤ 0.55) can't be told apart in the HUD – 1.57.12 put one
-    Kate's perks at the other. Now neither is placed by a portrait (unless their loadouts are the same), each keeps
+    Kate's perks at the other. Now neither is placed by a portrait, each keeps
     its own perks from the menu (its row there), and their two rows still leave the last row to Vittorio."""
     reader = loadouts.Reader()
     v = Votes()
@@ -1064,12 +1064,11 @@ def test_two_survivors_with_the_same_look_are_never_guessed():
                       "Iron Will": None}
 
 
-def test_two_alike_survivors_whose_pictures_differ_are_twins_even_when_nothing_is_read():
+def test_two_alike_survivors_are_twins_whatever_was_read_of_their_loadouts():
     """User (1.57.25, after the slots are drawn as the menu's pictures: "Was wenn mehrere gleiche Survivor in der
     Runde sind"): twins were told apart only by the names read – two Kates whose perks were read alike (none, or the
-    same misreading) were placed by their portraits and one Kate's pictures could stand at the other. Now their slot
-    pictures of one look decide too (one grid for all rows of a look: the same loadout ≤ 11, other loadouts 58–93
-    at 8 px); the same pictures still let either place be right."""
+    same misreading) were placed by their portraits and one Kate's pictures could stand at the other. 1.57.211: alike
+    portraits are twins, whatever their slots show – two loadouts that read the same may still be different ones."""
     reader = loadouts.Reader()
     board = reader.read(_crop_frame("real_menu_twins.webp", True))
     unread = Board(rows=tuple(dataclasses.replace(r, perks=(None,) * 4, item=None, addons=(None, None), offering=None)
@@ -1083,11 +1082,11 @@ def test_two_alike_survivors_whose_pictures_differ_are_twins_even_when_nothing_i
     same = Votes()
     for _ in range(2):
         same.note(Board(rows=tuple(kates), pitch=board.pitch))
-    assert same.twins() == set()
-    blind = Votes()                                                        # no pictures: as before 1.57.26
+    assert same.twins() == {1, 3}
+    blind = Votes()                                                        # no pictures either
     for _ in range(2):
         blind.note(Board(rows=tuple(dataclasses.replace(r, pics=()) for r in unread.rows), pitch=board.pitch))
-    assert blind.twins() == set()
+    assert blind.twins() == {1, 3}
 
 
 def test_an_obsession_bracket_does_not_hide_that_two_survivors_look_the_same():
@@ -1993,3 +1992,168 @@ def test_the_killers_menu_with_a_missed_diamond_in_other_sizes(height):
     for cut in (pic, pic[:, (pic.shape[1] - height * 16 // 9) // 2:][:, :height * 16 // 9]):      # ultrawide, 16:9
         board = loadouts.Reader().read(np.ascontiguousarray(cut))
         assert board is not None and board.killer and len(board.rows) == 4
+
+
+# ---------------------------------------------------------------- 1.57.211: alike survivors (own recordings)
+def _drawn_face(seed: int):
+    """An invented portrait: a soft random pattern, another one for each ``seed``."""
+    noise = np.random.default_rng(seed).integers(0, 256, (6, 6), dtype=np.uint8)
+    return cv2.resize(noise, (loadouts.FACE, loadouts.FACE), interpolation=cv2.INTER_CUBIC)
+
+
+def _killer_round(faces, lines, offers=("Bound Envelope",) * 4, looks=2):
+    v = Votes()
+    for _ in range(looks):
+        v.note(Board(rows=tuple(Row(offering=o, face=f, line=t) for o, f, t in zip(offers, faces, lines)), killer=True))
+    return v
+
+
+def _on_list(votes, grid):
+    gx, gy, step, side = grid
+    return [None if r.hud is None else round((r.hud[1] - gy) / step) for r in votes.board().rows]
+
+
+LINES = ("ACE VISCONTI Morningstar 36 ms", "ACE VISCONTI Teapotfox 40 ms", "ADA WONG Quiet Lantern 56 ms",
+         "NEA KARLSSON Lamplighter 30 ms")
+
+
+@pytest.mark.parametrize("off", [-9, -6, 6, 9])
+def test_alike_portraits_a_few_pixels_off_in_the_killers_menu_are_alike(off):
+    """Own recordings (killer, three alike survivors): the killer's menu gives a row's height only roughly, so alike
+    portraits were cut up to 12 px apart, compared at 0.3–0.8 and were no twins – one's offering stood at the other.
+    Here invented portraits are painted into the test menu, the third row's (the first one's again) off its place."""
+    pic = _load("real_menu_killer.webp").copy()
+    seen = {}
+
+    class Spy(loadouts.Reader):
+        def _lines(self, frame, rows, pitch, text, every=False):
+            seen["at"], seen["pitch"] = [tuple(float(x) for x in r.line[1:].split(",")) for r in rows], pitch
+            return loadouts.Reader._lines(frame, rows, pitch, text, every)
+    plain, pitch = Spy().read(pic), seen["pitch"]
+    half = int(pitch * 0.7)
+    for (x, y), seed, dy in zip(seen["at"], (1, 2, 1, 3), (0, 0, off, 0)):
+        x, y = int(round(x - loadouts.PORTRAIT_AT * pitch)), int(round(y - loadouts.PORTRAIT_UP * pitch)) + dy
+        face = cv2.resize(_drawn_face(seed), (2 * half, 2 * half), interpolation=cv2.INTER_CUBIC)
+        pic[y - half:y + half, x - half:x + half] = face[:, :, None]
+    board = loadouts.Reader().read(pic)
+    assert board.killer and [r.offering for r in board.rows] == [r.offering for r in plain.rows]
+    alike = {(i, j): loadouts.hud_alike(board.rows[i].face, board.rows[j].face)
+             for i in range(4) for j in range(i + 1, 4)}
+    assert alike.pop((0, 2)) >= 0.95 and max(alike.values()) < loadouts.HUD_TWIN, alike
+
+
+def test_alike_survivors_with_the_same_loadout_read_are_not_placed_by_their_portrait():
+    """Own recordings (killer): of two alike survivors the same single slot was read, so they counted as "the same
+    loadout, either place is right" – and each stood at the other's row. Only their names place them."""
+    grid = loadouts.list_grid(3440, 1440)
+    gx, gy, step, side = grid
+    v = _killer_round([_drawn_face(1), _drawn_face(1), _drawn_face(2), _drawn_face(3)], LINES)
+    assert v.twins() == {0, 1}
+    found = {i: (gx, gy + k * step, side) for i, k in enumerate((1, 0, 2, 3))}      # the portraits fit both rows
+    for _ in range(3):
+        v.place(found, grid)
+    assert _on_list(v, grid) == [None, None, 2, 3]
+    for _ in range(2):
+        v.place_by_names({0: "Morningstar", 1: "Teapotfox"}, grid)
+    assert _on_list(v, grid) == [0, 1, 2, 3]
+
+
+def test_a_portrait_never_takes_a_row_with_another_survivors_name():
+    """Own recordings: in every round with a loadout at the wrong survivor the name read at that row was another
+    one's. A portrait found there counts no more – on DBD's list and on the grid of the found ones."""
+    grid = loadouts.list_grid(3440, 1440)
+    gx, gy, step, side = grid
+    faces = [_drawn_face(k) for k in range(4)]
+    wrong = {0: (gx, gy + step, side), 2: (gx, gy + 2 * step, side)}
+    for listed in (True, False):
+        v = _killer_round(faces, LINES)
+        v.place_by_names({1: "Teapotfox"}, grid)                    # one look: read, nobody placed by it yet
+        for _ in range(3):
+            v.place(wrong, grid if listed else None)
+        assert _on_list(v, grid) == [None, None, 2, None], listed
+    v = _killer_round(faces, LINES)
+    v.place_by_names({1: "Morningstar"}, grid)                      # the own name there: as ever
+    for _ in range(2):
+        v.place(wrong, grid)
+    assert _on_list(v, grid) == [0 + 1, None, 2, None]
+    v = _killer_round(faces, LINES)
+    v.place_by_names({1: "xq"}, grid)                               # too short to say anything
+    for _ in range(2):
+        v.place(wrong, grid)
+    assert _on_list(v, grid) == [1, None, 2, None]
+
+
+def test_the_last_one_never_takes_a_row_with_another_survivors_name():
+    """The same for the last survivor left: neither elimination nor the search at the free row puts it where another
+    one's name stands (then one of the others is at a wrong row, and nothing is better than a second mistake)."""
+    grid = loadouts.list_grid(3440, 1440)
+    gx, gy, step, side = grid
+    faces = [_drawn_face(k) for k in range(4)]
+    three = {0: (gx, gy, side), 1: (gx, gy + step, side), 2: (gx, gy + 2 * step, side)}
+    v = _killer_round(faces, LINES)
+    v.place_by_names({3: "Teapotfox"}, grid)
+    for _ in range(3):
+        v.place(three, grid)
+    assert _on_list(v, grid) == [0, 1, 2, None]
+    free = (gx, gy + 3 * step, side)
+    for _ in range(3):
+        v.place_last(3, {free: 0.9})
+    assert _on_list(v, grid) == [0, 1, 2, None]
+    v.place_by_names({3: "Lamplighter"}, grid)                      # its own name after all
+    assert _on_list(v, grid) == [0, 1, 2, 3]
+    v.reset()
+    assert v._names_at is None                                      # no name outlives the round
+
+
+def _twin_menu(marked, kits, lines=("", ""), swapped=False):
+    """A survivor's menu with two alike portraits in rows 3 and 4; ``marked``: what lies on them ("pointer",
+    "brackets", None)."""
+    rows = [Row(perks=("Bond", "Lithe", "Kindred", "Vigil"), face=_drawn_face(1), own=True),
+            Row(perks=("Dead Hard", "Resilience", "Adrenaline", "Iron Will"), face=_drawn_face(2))]
+    twins = []
+    for mark, kit, line in zip(marked, kits, lines):
+        face = _drawn_face(3)
+        if mark == "pointer":
+            cv2.circle(face, (22, 3), 9, 255, -1)
+        elif mark == "brackets":
+            face[2:-2, :1] = face[2:-2, -1:] = 255
+        twins.append(Row(perks=kit, face=face, line=line))
+    return Board(rows=tuple(rows + (twins[::-1] if swapped else twins)))
+
+
+KIT_A, KIT_B = ("Fixated", "Déjà Vu", "Deliverance", "Calm Spirit"), ("Balanced Landing", "Sprint Burst", "Hope", "Unbreakable")
+
+
+@pytest.mark.parametrize("first,later", [((None, "brackets"), ("brackets", None)),            # the obsession changes
+                                         (("pointer", "brackets"), (None, "brackets")),
+                                         (("brackets", None), (None, "brackets"))])
+def test_what_lies_on_alike_portraits_never_swaps_their_loadouts(first, later):
+    """Own recordings: the controller's pointer lay on one Ace's portrait in the first look, DBD's obsession brackets
+    went from one Ada to the other – the finer portrait comparison followed them and each one's loadout was counted for
+    the other. Now the line of text, then the loadout, then the menu row tells alike survivors apart."""
+    a, b = (_twin_menu(first, (KIT_A, KIT_B)).rows[i].face for i in (2, 3))
+    c = _twin_menu(later, (KIT_A, KIT_B)).rows[2].face
+    assert loadouts.hud_alike(a, b) >= loadouts.HUD_TWIN
+    assert loadouts.same_face(c, b) > loadouts.same_face(c, a)       # what the finer comparison follows
+    for kits, lines in (((KIT_A, KIT_B), ("", "")), ((KIT_A, KIT_B), LINES[:2]), (((None,) * 4,) * 2, ("", ""))):
+        v = Votes()
+        v.note(_twin_menu(first, (KIT_A, KIT_B), lines))
+        v.note(_twin_menu(first, (KIT_A, KIT_B), lines))
+        for _ in range(6):
+            v.note(_twin_menu(later, kits, lines))
+        assert [r.perks for r in v.board().rows][2:] == [KIT_A, KIT_B]
+
+
+def test_alike_survivors_are_followed_when_the_menus_order_changes():
+    """The menu row is only the last word: with the line of text or the loadout read, two alike survivors whose rows
+    changed places keep their own slots."""
+    for kits, lines in (((KIT_A, KIT_B), ("", "")), (((None,) * 4, (None,) * 4), LINES[:2])):
+        v = Votes()
+        for _ in range(2):
+            v.note(_twin_menu((None, None), (KIT_A, KIT_B), lines))
+        v.note(_twin_menu((None, None), kits, lines, swapped=True))
+        people = v._people
+        assert [p["seen"] for p in people] == [3] * 4 and len(people) == 4
+        assert [r.perks for r in v.board().rows][2:] == [KIT_A, KIT_B]
+        if lines[0]:
+            assert [p.get("line") for p in people[2:]] == list(lines)

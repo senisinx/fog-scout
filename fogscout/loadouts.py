@@ -94,6 +94,8 @@ DIAMOND = 0.88                # a perk diamond's width in perk pitches (user's m
 PORTRAIT_AT = 1.74            # the character's portrait: its centre left of the first perk, in perk pitches …
 PORTRAIT_UP = 0.33            # … and above the row's centre
 PORTRAIT = 1.0                # … the square cut out of it (inside the round picture)
+PORTRAIT_OFF = 0.17           # 1.57.211: the killer's menu gives a row's height only roughly – alike portraits were cut
+                              # up to 12 px (of 71 px pitch) apart: looked for this far around, in perk pitches
 FACE = 24                     # portraits are compared at this size (grey)
 SAME_FACE = 0.8               # two portraits of the menu are the same survivor from this correlation on
 KIT_SAME = 3                  # 1.57.46: a row with this many perks of a survivor's is that survivor (its portrait
@@ -127,6 +129,8 @@ HUD_SCALES = (0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.4, 1.6)   # HUD portrait / m
 # centre (x as share of the 16:9 picture's width, y of its height), the rows' step, a portrait's side (of the
 # height); measured on all of the user's HUD pictures (own 608 px, others 726 / 844 / 962 px, 72 px, x 612 px)
 HUD_LIST = (0.0672, 0.4222, 0.0819, 0.05)
+TWIN_LINE, TWIN_LEAD = 6, 3   # 1.57.211: alike survivors in the menu – a line of text this long tells them apart, when
+                              # it (else the loadout) fits one by this many letters (slots) better than the other
 TWIN_FACE = 0.9               # 1.57.13: two survivors with the same look (user's real menus: 0.97–1.00; others ≤ 0.55)
 HUD_LIST_SIDE = 0.2           # a portrait found within this share of the list's side belongs to that list
 HUD_BOX = (0.0, 0.2, 0.3, 0.88)   # where DBD's survivor list can be: share of the 16:9 picture (x0, y0, x1, y1)
@@ -514,6 +518,47 @@ def same_face(a, b) -> float:
     return float(m[0] @ m[1])
 
 
+def _align_faces(frame, rows: list, pitch: float) -> list:
+    """1.57.211 (own recordings: three alike survivors in the killer's menu, a loadout at the wrong one): the portraits
+    of the killer's menu are cut at the rows' rough heights, a few pixels off from row to row – alike ones compared
+    at 0.3–0.8 instead of 0.99–1.00 and were no twins. Each portrait is looked for again ``PORTRAIT_OFF`` around its
+    place with those of the rows above; where one fits (``HUD_TWIN``, the round middle), it is cut there. ``rows``
+    still hold their places (``line`` = "@x,y")."""
+    import cv2
+    import dataclasses
+    side, off = int(round(PORTRAIT * pitch)), int(round(PORTRAIT_OFF * pitch))
+    if side < 8 or len(rows) < 2:
+        return rows
+    at = []
+    for r in rows:
+        x, y = (float(v) for v in r.line[1:].split(","))
+        at.append((int(round(x - PORTRAIT_AT * pitch - side / 2)), int(round(y - PORTRAIT_UP * pitch - side / 2))))
+    left = max(0, min(x for x, _y in at) - off)
+    grey = cv2.cvtColor(np.ascontiguousarray(frame[:, left:max(x for x, _y in at) + side + off]), cv2.COLOR_BGR2GRAY)
+    mask = np.zeros((side, side), np.uint8)
+    cv2.circle(mask, (side // 2, side // 2), max(2, int(side * HUD_ROUND)), 255, -1)
+    out = list(rows)
+    for j in range(1, len(rows)):
+        xj, yj = at[j]
+        if xj - off < left or yj - off < 0:
+            continue
+        box = grey[yj - off:yj + side + off, xj - off - left:xj + side + off - left]
+        best = (HUD_TWIN, None)
+        for xi, yi in at[:j]:
+            face = grey[max(0, yi):yi + side, max(0, xi - left):xi - left + side]
+            if face.shape != (side, side) or min(box.shape) < side:
+                continue
+            _low, fit, _at, (dx, dy) = cv2.minMaxLoc(_match(box, face, mask))
+            if fit >= best[0]:
+                best = (fit, (xj + dx - off, yj + dy - off))
+        if best[1] is not None:
+            at[j] = best[1]
+            face = _face(frame, at[j][0] + side / 2, at[j][1] + side / 2, side)
+            if face is not None:
+                out[j] = dataclasses.replace(rows[j], face=face)
+    return out
+
+
 HUD_TWIN = 0.8                # 1.57.28: two portraits the HUD can't tell apart (their round middles, as HudFinder
                               # compares them) – user's menus: one Claudette with and without DBD's brackets 0.89–1.00,
                               # other survivors ≤ 0.54
@@ -894,7 +939,7 @@ class Reader:
                     # diamonds and one plank as a coloured slot – a "Killer-Menü" of two empty rows): no offering
                     # read (in the real menus every row reads one, a hidden one too) – no menu
                     continue
-                rows = self._lines(frame, rows[::-1], pitch, text, every=True)
+                rows = self._lines(frame, _align_faces(frame, rows[::-1], pitch), pitch, text, every=True)
                 self.last = f"Killer-Menü: {len(rows)} Survivor, Raute {size:.0f} px"
                 return Board(rows=tuple(rows), size=round(size, 1), pitch=round(pitch, 2), killer=True)
         return None
@@ -1287,31 +1332,9 @@ def score_at(frame, face, place) -> float:
     return float(r.max())
 
 
-def _kit(row) -> tuple:
-    """What a row shows: perks, item, add-ons, offering."""
-    return row.perks, row.item, row.addons, row.offering
-
-
-PICS_APART = 25.0             # 1.57.26: two rows' slot pictures of one look differ from this mean difference on
-PICS_SIDE = 8                 # … compared at this size (user's menu with two Kates: other loadouts 58–93, the same
-                              # loadout re-encoded ≤ 11 – the rows of one look share their grid, two looks may not)
-
-
-def _pics_apart(a: tuple, b: tuple) -> bool:
-    """1.57.26 (user: "Was wenn mehrere gleiche Survivor in der Runde sind"): whether two rows of **one** look show
-    other loadouts by their slot pictures – the largest mean difference of a slot both have, inside its shape, at
-    ``PICS_SIDE`` px. Without pictures: not known – False."""
-    import cv2
-    worst = -1.0
-    for p, q in zip(a or (), b or ()):
-        if p is None or q is None:
-            continue
-        ps = cv2.resize(p, (PICS_SIDE, PICS_SIDE), interpolation=cv2.INTER_AREA).astype(np.int16)
-        qs = cv2.resize(q, (PICS_SIDE, PICS_SIDE), interpolation=cv2.INTER_AREA).astype(np.int16)
-        inside = (ps[:, :, 3] > 200) & (qs[:, :, 3] > 200)
-        if inside.any():
-            worst = max(worst, float(np.abs(ps[:, :, :3] - qs[:, :, :3])[inside].mean()))
-    return worst >= PICS_APART
+def _slots(row) -> tuple:
+    """What a row shows, slot by slot: four perks, item, two add-ons, offering."""
+    return row.perks + (row.item,) + row.addons + (row.offering,)
 
 
 class Votes:
@@ -1323,13 +1346,14 @@ class Votes:
         self.need = need
         self.looks = 0
         self._pics_n = 0                  # 1.57.25: counts the looks whose slot pictures were taken
-        self._apart: set = set()          # 1.57.26: {who, who} alike portraits whose pictures differed in one look
         self.side = 0.0                   # the menu portraits' size (px) – HudFinder scales from it
         self._hud_seen: dict = {}         # the places on the grid of the last look at the HUD
         self._last_seen = None            # (who, place) the last look chose for the only one missing (1.57.4)
         self._missed = 0                  # 1.57.7: HUD looks in a row that found nothing (at the remembered size)
         self._own_at = None               # 1.57.11: the own portrait's place in the HUD (kept across rounds)
         self._list_seen = False           # 1.57.12: portraits were found on DBD's usual list (kept across rounds)
+        self._row = None                  # 1.57.211: the menu row being counted (``_which_twin``)
+        self._names_at = None             # 1.57.211: (y, step, {row: name}) read last beside DBD's list (memory only)
         self._twin_rows: dict = {}        # 1.57.13: rows of the list where one of two alike survivors was seen (count)
         self._people: list = []           # {"face", "counts": {slot: {name: n}}, "own": n, "seen": n, "hud": …}
         self.killer = False               # 1.57.36: the killer's menu – no own survivor, the list's rows 0–3 theirs
@@ -1342,6 +1366,10 @@ class Votes:
         gold = [i for i, p in enumerate(self._people) if p["own"] > 0 and i not in used]
         if own and gold:
             return gold[0]
+        if self._row is not None and not own and face is not None:
+            at = self._which_twin(self._row, index, used)
+            if at is not None:
+                return at
         best, at = 0.0, -1
         for i, p in enumerate(self._people):
             if i in used:
@@ -1374,6 +1402,37 @@ class Votes:
         self._people.append({"face": face, "index": index, "counts": {}, "own": 0, "seen": 0, "hud": None})
         return len(self._people) - 1
 
+    def _which_twin(self, row, index: int, used):
+        """1.57.211 (own recordings: the pointer on one Ace's portrait in the first look, DBD's obsession brackets that
+        went from one Ada to the other – the finer comparison followed them, and each one's loadout was counted for
+        the other): which of several survivors with ``row``'s portrait it is – by the row's line of text, else its
+        loadout, else its place in the menu, never by what lies on the portrait. None: no such survivors."""
+        def alike(a, b):
+            return hud_alike(a, b) >= HUD_TWIN
+        faced = [i for i, p in enumerate(self._people) if p["face"] is not None]
+        free = [i for i in faced if i not in used and not self._people[i]["own"] * 2 > self._people[i]["seen"] > 0]
+        near = [i for i in free if alike(row.face, self._people[i]["face"])
+                or same_face(row.face, self._people[i]["face"]) >= SAME_FACE]
+        more = [i for i in faced if i not in near
+                and any(alike(self._people[i]["face"], self._people[n]["face"]) for n in near)]
+        group = near + [i for i in more if i in free]
+        if len(group) < 2:
+            return group[0] if group and more else None     # the others were counted in this look already
+        if len(fold_name(row.line)) >= TWIN_LINE:
+            lines = {i: self._people[i].get("line", "") for i in group}
+            if all(len(fold_name(t)) >= TWIN_LINE for t in lines.values()):
+                (cost, i), (second, _i) = sorted((name_cost(t, row.line), i) for i, t in lines.items())[:2]
+                if second - cost >= TWIN_LEAD and cost <= NAME_COST * len(fold_name(row.line)):
+                    return i
+        kit, fits = _slots(row), []
+        for i in group:
+            pairs = [(a, self._slot(self._people[i], s)) for s, a in enumerate(kit)]
+            fits.append((sum((1 if a == b else -1) for a, b in pairs if a is not None and b is not None), i))
+        fits.sort(reverse=True)
+        if fits[0][0] >= TWIN_LEAD and fits[0][0] - fits[1][0] >= TWIN_LEAD:
+            return fits[0][1]
+        return next((i for i in group if self._people[i]["index"] == index), None)
+
     def _perks_of(self, who: int) -> tuple:
         """1.57.46: the perks counted most often for ``who`` (slots 0–3, None where nothing was read)."""
         counts = self._people[who]["counts"]
@@ -1389,25 +1448,21 @@ class Votes:
         if board.pitch:
             self.side = board.pitch * PORTRAIT
         used = set()
-        seen = []                                 # (who, row) of this look
         for index, row in enumerate(board.rows):
+            self._row = row
             who = self._who(row.face, index, used, row.own, row.perks)
+            self._row = None
             used.add(who)
-            for other, prev in seen:              # 1.57.26: two alike portraits of one look, other pictures
-                if (row.face is not None and prev.face is not None and hud_alike(row.face, prev.face) >= HUD_TWIN
-                        and _pics_apart(row.pics, prev.pics)):
-                    self._apart.add(frozenset((who, other)))
-            seen.append((who, row))
             p = self._people[who]
             p["seen"] += 1
             p["own"] += 1 if row.own else 0
             if row.line:                          # 1.57.29: the menu line of an alike portrait (memory only)
                 p["line"] = row.line
-            read = sum(1 for n in row.perks + (row.item,) + row.addons + (row.offering,) if n is not None)
+            read = sum(1 for n in _slots(row) if n is not None)
             if row.pics and read >= p.get("pics_read", -1):      # 1.57.25: the pictures of the clearest look
                 self._pics_n += 1
                 p["pics"], p["pics_read"], p["pics_n"] = row.pics, read, self._pics_n
-            for slot, name in enumerate(row.perks + (row.item,) + row.addons + (row.offering,)):
+            for slot, name in enumerate(_slots(row)):
                 if name is not None:              # 1.57.4: a very clear reading counts twice (the menu may be shut
                     c = p["counts"].setdefault(slot, {})          # after one look)
                     sure = slot < len(row.sure) and row.sure[slot]
@@ -1427,22 +1482,34 @@ class Votes:
 
     def twins(self) -> set:
         """1.57.13 (user's real match with two Kate Densons, one skin): survivors other than the own one whose
-        portraits are the same (``TWIN_FACE``) and whose loadouts differ – the HUD can't tell which is which, so they
-        are never placed by their portrait (with the same loadout either place is right). 1.57.26: "differ" also
-        when their slot pictures differed in one look (``_apart``) – names read alike (none, or the same misreading)
-        must not make two loadouts the same."""
+        portraits are the same (``HUD_TWIN``) – the HUD can't tell which is which, so they are never placed by their
+        portrait. 1.57.211 (own recordings: as the killer often only one or no slot is read at first, so the loadouts
+        of two alike survivors read the same – they were placed by the portrait, one at the other's row): also when
+        their loadouts read the same."""
         own = self._own(gold_only=True)
-        board = self.board().rows
         out = set()
         for i, p in enumerate(self._people):
             for j, q in enumerate(self._people):
                 # 1.57.45: once one of them is placed (by its name) the other's portrait is no longer in doubt
                 if i < j and own not in (i, j) and p["face"] is not None and q["face"] is not None \
-                        and p["hud"] is None and q["hud"] is None \
-                        and hud_alike(p["face"], q["face"]) >= HUD_TWIN \
-                        and (_kit(board[i]) != _kit(board[j]) or frozenset((i, j)) in self._apart):
+                        and p["hud"] is None and q["hud"] is None and hud_alike(p["face"], q["face"]) >= HUD_TWIN:
                     out |= {i, j}
         return out
+
+    def _anothers_name(self, who: int, y: float) -> bool:
+        """1.57.211 (own recordings: three rounds with a loadout at the wrong survivor – each time the name read there
+        was another one's): the name last read at the list's row at ``y`` fits another survivor's menu line, and
+        better than ``who``'s – then neither a portrait nor elimination puts ``who`` there."""
+        if self._names_at is None or who == self._own(gold_only=True):     # (the own line is never read)
+            return False
+        gy, step, read = self._names_at
+        k = round((y - gy) / step)
+        name = fold_name(read.get(k) or "")
+        if len(name) < 3 or abs(y - (gy + k * step)) >= 0.5 * step:
+            return False
+        cost = {i: name_cost(read[k], p["line"]) for i, p in enumerate(self._people) if p.get("line")}
+        best = min(cost.values(), default=99)
+        return best <= max(1, int(NAME_COST * len(name))) and cost.get(who, 99) - best >= NAME_AHEAD
 
     def place_on_list(self, found: dict, grid) -> bool | None:
         """1.57.12 (user's real matches: three of four portraits an icon or marked red at once – two found in one
@@ -1475,7 +1542,7 @@ class Votes:
             self._own_at = (gx, gy, side)
         prev, self._hud_seen = self._hud_seen, fits
         for who, at in fits.items():
-            if prev.get(who) == at and self._people[who]["hud"] is None:
+            if prev.get(who) == at and self._people[who]["hud"] is None and not self._anothers_name(who, at[1]):
                 if all(p["hud"] is None or abs(p["hud"][1] - at[1]) >= 0.5 * step for p in self._people):
                     self._people[who]["hud"] = at
         self._eliminate(grid)
@@ -1492,7 +1559,7 @@ class Votes:
             rows = [k for k in range(self._first_row, 4) if all(p["hud"] is None or abs(p["hud"][1] - (gy + k * step)) >= 0.5 * step
                                                 for p in self._people) and self._twin_rows.get(k, 0) < 2]
             left = [i for i in left if i not in twins]      # 1.57.13: the twins' rows (seen twice) are theirs
-            if len(left) == 1 and len(rows) == 1:
+            if len(left) == 1 and len(rows) == 1 and not self._anothers_name(left[0], gy + rows[0] * step):
                 self._people[left[0]]["hud"] = (gx, gy + rows[0] * step, side)
 
     @property
@@ -1526,6 +1593,7 @@ class Votes:
         lines: a row that fits all alike – an alike bot's, an empty one's – says nothing, ``rel``) and fits nobody
         else as well – after two looks agreeing. Who stays unread is left to elimination."""
         gx, gy, step, side = grid
+        self._names_at = (gy, step, dict(read))
         named = self._named()
         before = self.board().key()
         rows = [k for k, t in read.items() if t]
@@ -1575,7 +1643,7 @@ class Votes:
             if last is not None and abs(last[1] - at[1]) <= HUD_SAME * at[2] and abs(last[0] - at[0]) <= HUD_COL:
                 if self._people[who]["hud"] is None:
                     taken = [p["hud"][1] for p in self._people if p["hud"] is not None]
-                    if all(abs(y - at[1]) >= 0.6 * at[2] for y in taken):
+                    if all(abs(y - at[1]) >= 0.6 * at[2] for y in taken) and not self._anothers_name(who, at[1]):
                         self._people[who]["hud"] = at
         return self.board().key() != before
 
@@ -1640,7 +1708,8 @@ class Votes:
         before = self.board().key()
         best = max(scores.items(), key=lambda kv: kv[1], default=(None, -1.0))
         last, self._last_seen = self._last_seen, (who, best[0]) if best[1] >= HUD_LAST_FIT else None
-        if best[0] is not None and best[1] >= HUD_LAST_FIT and last == (who, best[0]):
+        if (best[0] is not None and best[1] >= HUD_LAST_FIT and last == (who, best[0])
+                and not self._anothers_name(who, best[0][1])):
             self._people[who]["hud"] = best[0]
         return self.board().key() != before
 
@@ -1717,7 +1786,7 @@ class Votes:
         self._last_seen = None
         self._missed = 0
         self._twin_rows = {}
-        self._apart = set()
+        self._names_at = None
         self._name_seen = {}
         self.killer = False
         self._people.clear()                  # (the HUD's size, ``_ratio``, stays for the next round)
