@@ -360,9 +360,10 @@ def _working(before, *names):
 
 def _freed(app, ref, before):
     """The closed window goes – as soon as its threads are through, and not only some time later: a thread that waits
-    for its ffmpeg holds the window rightly until then (FSC-0023: on a busy PC an ffmpeg starts seconds late)."""
+    for its ffmpeg holds the window rightly until then (FSC-0023: on a busy PC an ffmpeg starts seconds late), and so
+    does the look for the encoders, which hands its result to the window that began it."""
     import gc
-    assert _pump(app, lambda: not _working(before, "clip-"), 120), _working(before, "clip-")
+    assert _pump(app, lambda: not _working(before, "clip-", "encoder-detect"), 120), _working(before, "clip-", "encoder-detect")
 
     def gone():
         _gone(app, 0.05)
