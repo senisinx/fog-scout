@@ -5619,4 +5619,15 @@ EN = {
         'Terra – half the price of Sol',
     'Luna – am günstigsten':
         'Luna – cheapest',
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        'Forward',
+    'Seite zurück':
+        'Page back',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        "Back to the page and section before (Alt+Left or the mouse's back button).",
+    'Seite vor':
+        'Page forward',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        "Forward again, after going back (Alt+Right or the mouse's forward button).",
 }

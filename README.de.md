@@ -277,6 +277,8 @@ Seit 1.8.8 haben Auswahllisten und Häkchen einen eigenen Stil wie Knöpfe und F
 
 **Sechs Seiten** (seit 1.57.81): Die Navigation zeigt Übersicht, Maps, Overlay, Statistik, Aufnahmen und Einstellungen. Der **Server** öffnet sich über „Server ›“ in den Einstellungen, der **Rechner** über den Knopf „Rechner“ in der Statistik, das **Log** über „Log“ unten in der Navigation; Server und Rechner haben oben einen Weg zurück („‹ Einstellungen“, „‹ Statistik“). Strg+1…6 springen auf die sechs Seiten, die Suche (Strg+F) findet weiter alles.
 
+**Zurück und Vorwärts** (seit 1.60): ‹ und › über der Navigation, Alt+Links/Rechts oder die seitlichen Maustasten führen zur Seite und zum Bereich davor und wieder vorwärts (nur in diesem Fenster, nur bis zum Beenden).
+
 **Einklappbare Navigation** (seit 1.57.80): Unten in der Navigation steht ein Pfeil «: Er klappt die Leiste auf ihre Symbole ein (mehr Platz für die Seite), » öffnet sie wieder – das Programm merkt sich die Wahl. Unter dem Zustand stehen jetzt auch **OBS** und der **Server** mit einem farbigen Punkt und ihrem Zustand in Worten, daneben „Log“.
 
 **Dunkle Karten von Hens** (seit 1.57.79): Neuer Kartenstil „Dunkel (Hens)“ auf der Seite Maps und unter Overlay → Karte: die dunklen Callout-Karten von [hens333.com/callouts](https://hens333.com/callouts/) (Bilder von Lethia und diesermerlin, Nutzung mit Erlaubnis von Hens), 55 Karten. Eigene Bilder und Haddonfield (dort gibt es keine dunkle Karte) nehmen den errechneten Stil „Dunkel“; bei Midwich gibt es in diesem Stil keine Etagen-Umschaltung. Seit 1.57.213 bleiben dünne Wände in den umgerechneten dunklen Stilen sichtbar, und Hartshorne Mall hat eine saubere Aussenkante.
