@@ -158,3 +158,94 @@ def test_a_text_the_font_has_is_drawn_and_measured_by_pillow_as_before():
         d = ImageDraw.Draw(a)
         assert overlay_render.text_length(d, text, font) == d.textlength(text, font=font)
         assert overlay_render.text_box(d, text, font) == d.textbbox((0, 0), text, font=font)
+
+
+# ---- the statistics' tables (B5)
+class _Table:
+    def __init__(self):
+        self.rows, self._dbdms_empty = [], ""
+
+    def insert(self, _parent, _where, iid=None, values=()):
+        self.rows.append(values)
+
+    def selection(self):
+        return ()
+
+    def get_children(self):
+        return ()
+
+    def delete(self, *_rows):
+        self.rows.clear()
+
+
+def _some_map():
+    """A map's stored (English) name with another one in Japanese."""
+    from fogscout import catalog
+    return next(m for m in ("Coal Tower", "Coal Tower I", "The Game", "Dead Dawg Saloon") if catalog.shown(m) != m)
+
+
+def test_the_statistics_show_a_maps_name_in_the_language_everywhere(monkeypatch):
+    """The killers' "most frequent map" and the loading times per map showed the stored name."""
+    from fogscout import app_stats, catalog, history
+    before = i18n.current()
+    i18n.set_language("ja")
+    try:
+        name = _some_map()
+        shown = catalog.shown(name)
+        monkeypatch.setattr(app_stats.history, "per_killer", lambda _r: [("Nurse", 3, 600.0, name), ("Trapper", 1, 60.0, "")])
+        monkeypatch.setattr(app_stats.official, "results", lambda *_a: {})
+        monkeypatch.setattr(app_stats.records, "killer_streaks", lambda *_a: {})
+        monkeypatch.setattr(history, "est_accuracy", lambda _r: [])
+        monkeypatch.setattr(history, "load_by", lambda _r, by: [(name if by == "map" else "eu", 2, 30.0, 30.0)])
+        app = SimpleNamespace(stats_kill=_Table(), stats_est=_Table(), stats_load_map=_Table(), stats_load_reg=_Table(),
+                              _stats_alias_buttons=lambda: None, _stats_region_name=lambda k: "region " + k)
+        mixin = next(c for c in vars(app_stats).values() if isinstance(c, type) and hasattr(c, "_stats_part_killers"))
+        app._kill_rows_sorted = lambda rows: mixin._kill_rows_sorted(app, rows)
+        mixin._stats_part_killers(app, SimpleNamespace(rounds=[], pairs=[], off={}))
+        mixin._stats_wait_more(app, [])
+        assert [r[-1] for r in app.stats_kill.rows] == [shown, ""]
+        assert app.stats_load_map.rows[0][0] == shown and app.stats_load_reg.rows[0][0] == "region eu"
+    finally:
+        i18n.set_language(before)
+
+
+# ---- the program's window (B4)
+WINDOW_FONTS = {"zh": "Microsoft YaHei UI", "ja": "Yu Gothic UI", "ko": "Malgun Gothic"}
+WINDOW_WORDS = {"zh": "设置 统计 地图 录像 计时器 服务器 悬浮窗 语言", "ja": "設定 統計 マップ 録画 タイマー サーバー 言語",
+                "ko": "설정 통계 맵 녹화 타이머 서버 언어"}
+
+
+@pytest.fixture(scope="module")
+def qapp():
+    pytest.importorskip("PySide6.QtWidgets")
+    from PySide6.QtWidgets import QApplication
+    return QApplication.instance() or QApplication([])
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows' own fonts")
+@pytest.mark.parametrize("code", WINDOW_WORDS)
+@pytest.mark.parametrize("kind", ("", "map"))
+def test_the_window_writes_a_language_in_one_font_of_its_own(qapp, code, kind):
+    """Chinese came out in two fonts within a word (MS UI Gothic and SimSun): Windows' choice, sign by sign."""
+    from PySide6.QtGui import QTextLayout
+    from PySide6.QtWidgets import QLabel
+    from fogscout import qt_theme
+    before = i18n.current()
+    i18n.set_language(code)
+    try:
+        label = QLabel(WINDOW_WORDS[code])
+        label.setProperty("class", kind)
+        label.setStyleSheet(qt_theme.stylesheet(True))
+        label.ensurePolished()
+        used = set()
+        for word in WINDOW_WORDS[code].split():
+            layout = QTextLayout(word, label.font())
+            layout.beginLayout()
+            layout.createLine()
+            layout.endLayout()
+            for run in layout.glyphRuns():
+                assert all(run.glyphIndexes()), word
+                used.add(run.rawFont().familyName())
+        assert used == {WINDOW_FONTS[code]}
+    finally:
+        i18n.set_language(before)
