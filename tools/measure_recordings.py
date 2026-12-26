@@ -411,11 +411,20 @@ class Replay:
 
         return {"BannerReader": Reader, "OutOfMatchWatcher": Watcher, "MatchEndTracker": Tracker}
 
+    def build(self):
+        """The program's worker of this replay: the path of ``--simulate``."""
+        from fogscout import worker
+        return worker.DetectionWorker(self.root, self.settings, self.catalog, self.posted, simulate="video",
+                                      data_dir=self.data_dir)
+
+    def stand_ins(self, source) -> dict:
+        """What ``fogscout.worker`` sees under its own names for the time of the replay."""
+        return dict(time=self.clock, ImageSource=lambda *_a, **_k: source, **self.spies())
+
     def run(self, source_for) -> None:
         """Replay to the end of the video. ``source_for(clock, on_end)`` gives the ``VideoSource``."""
         from fogscout import worker
-        w = worker.DetectionWorker(self.root, self.settings, self.catalog, self.posted, simulate="video",
-                                   data_dir=self.data_dir)
+        w = self.build()
         self.worker = w
         w.commands = Commands(self.clock, self.between)
         report, tick_failed = w._report, w._tick_failed       # the worker's own handling of a look that raised …
@@ -431,7 +440,7 @@ class Replay:
 
         w._report, w._tick_failed = reported, failed            # called on unchanged, only written down
         source = source_for(self.clock, lambda: setattr(w, "running", False))
-        with patched(worker, time=self.clock, ImageSource=lambda *_a, **_k: source, **self.spies()):
+        with patched(worker, **self.stand_ins(source)):
             w._run()
         self.between()                       # what the last tick posted
         if w._broken:
@@ -533,8 +542,10 @@ def cpu_seconds(proc) -> float | None:
     return sum((t.dwHighDateTime << 32 | t.dwLowDateTime) for t in (kernel, user)) / 1e7
 
 
-def measure(path: str, key: str, params: dict, work_dir: str, assume_at: float | None, threads: int = 3) -> dict:
-    """Replay one recording; the result line (without the truth – judging is ``measure_logic``'s)."""
+def measure(path: str, key: str, params: dict, work_dir: str, assume_at: float | None, threads: int = 3,
+            make=None) -> dict:
+    """Replay one recording; the result line (without the truth – judging is ``measure_logic``'s). ``make``:
+    another pass's replay in the place of ``Replay`` (same arguments)."""
     import fogscout
     from fogscout import selfload
     from fogscout.obsrec import ffmpeg_exe
@@ -547,7 +558,7 @@ def measure(path: str, key: str, params: dict, work_dir: str, assume_at: float |
     if not video:
         return dict(out, error="nicht lesbar")
     out["video"] = video
-    replay = Replay(ROOT, work_dir, assume_at=assume_at, alive=_parent_alive)
+    replay = (make or Replay)(ROOT, work_dir, assume_at=assume_at, alive=_parent_alive)
     proc = subprocess.Popen(decode_command(ffmpeg, path, params["rate"], threads, video["retime"]),
                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0,
                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -779,7 +790,9 @@ def inside_folder(path: str, folder: str) -> bool:
         return False
 
 
-def cmd_run(args) -> int:
+def cmd_run(args, job=None, table: str = RESULTS, params: dict | None = None) -> int:
+    """``job``, ``table``, ``params``: another pass over the recordings (its replay of one recording, its result
+    list, what decides its results) run, stopped and gone on with exactly as this one."""
     import multiprocessing
     from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
     from fogscout import fsops
@@ -789,9 +802,10 @@ def cmd_run(args) -> int:
     lower_priority(args.priority)
     os.makedirs(args.out, exist_ok=True)
     jobs, per = logic.plan_threads(args.threads, args.decoder_threads)
-    params = run_params(args)
+    job = job or measure
+    params = params or run_params(args)
     items = chosen(load_items(args), args)
-    results_path = os.path.join(args.out, RESULTS)
+    results_path = os.path.join(args.out, table)
     done = logic.load_results(results_path)
     todo = logic.pending(items, done, params, args.retry)
     total_s = sum(it.seconds for it in todo)
@@ -817,7 +831,7 @@ def cmd_run(args) -> int:
                     continue
                 assume = None if it.by_hand else it.pre_s + params["assume_after"]
                 work = os.path.join(args.out, "work", it.key.replace(".", "_"))
-                running[pool.submit(measure, path, it.key, params, work, assume, per)] = it
+                running[pool.submit(job, path, it.key, params, work, assume, per)] = it
             if not running:
                 break
             finished, _rest = wait(running, timeout=5.0, return_when=FIRST_COMPLETED)
