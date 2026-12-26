@@ -288,14 +288,14 @@ def test_the_texts_name_the_picked_ai_service_in_every_language():
     assert len(_ai_texts()) >= 60
     try:
         for name, host, *rest in (CLAUDE, ("ChatGPT", "api.openai.com", "OpenAI Platform", "platform.openai.com", "sk-"),
-                                  ("Gemini", "generativelanguage.googleapis.com", "Google AI Studio", "ai.example", "x")):
+                                  ("Gemini", "generativelanguage.googleapis.com", "Google AI Studio", "aistudio.google.com", "")):
             i18n.set_ai(name, host, *rest)
             for code in i18n.CODES:
                 i18n.set_language(code)
-                assert name == "Gemini" or i18n.is_program_text(name)
+                assert i18n.is_program_text(name)
                 for key in _ai_texts():
                     shown = i18n._(key)
-                    assert not any(f in shown for f in i18n._ai) and any(v in shown for v in (name, host, *rest)), (code, key)
+                    assert not any(f in shown for f in i18n._ai) and any(v in shown for v in (name, host, *rest) if v), (code, key)
                     assert name == "Claude" or not ("Claude" in shown or "Anthropic" in shown or "sk-ant" in shown), (code, key)
                     assert i18n.is_program_text(shown), (code, key)
                     assert "{ki}" not in i18n.other(shown), (code, key)

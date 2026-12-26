@@ -382,7 +382,7 @@ def connections(app, is_win: bool = True) -> list:
         elif key == "claude":
             on = any(st.get(k, False) for k in ("claude_on", "claude_editor", "claude_image", "claude_frame",
                                                 "claude_stats"))
-            ready, state = True, ""
+            ready, state = getattr(app, "ai_set_up", lambda: False)(), ""       # FSC-0016: key and notice
         else:
             on, ready, state = bool(st.get(f"{key}_on", False)), bool(st.get(f"{key}_client_id")), key
         if not on:

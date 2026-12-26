@@ -6,10 +6,11 @@ the user's own key, answers used only from fixed lists. A key belongs to one ser
 the user's click to the request, so switching the service meanwhile cannot send it anywhere else. There is no change
 from one service to another by itself. Keys, questions, pictures and answers never go into the log.
 
-An adapter (askclaude, askopenai) offers: ``LABEL``, ``COMPANY``, ``HOST``, ``SITE``/``SITE_HOST``/``KEY_PREFIX`` (for the
+An adapter (askclaude, askopenai, askgemini) offers: ``LABEL``, ``COMPANY``, ``HOST``, ``SITE``/``SITE_HOST``/``KEY_PREFIX`` (for the
 texts), ``CONSOLE_KEYS``/``CONSOLE_BILLING``, ``LINES`` (dearest first), ``MODELS`` (line → model without a list),
 ``DEFAULT``, ``price`` (of a model or a line), ``valid_key``, ``line_of``, ``model_name``, ``cost_usd``, ``cached_tokens``, ``request_body``, ``post``
-(address, headers, bytes), ``served`` (who answered, usage), ``reply_json``, ``error_kind``, ``available``. The callers
+(address, headers, bytes), ``served`` (who answered, usage), ``reply_json``, ``error_kind``, ``available``; if it has its own words for the notice
+before the first request, ``NOTICE``/``ACCEPT``. The callers
 keep building text and picture blocks in Claude's form; an adapter of another service translates them.
 """
 from __future__ import annotations
@@ -27,7 +28,7 @@ from .i18n import N_, _
 
 log = logging.getLogger("fogscout")
 
-SERVICES = ("claude", "openai")               # the setting's values; their adapters: _adapter
+SERVICES = ("claude", "openai", "gemini")           # the setting's values; their adapters: _adapter
 DEFAULT_SERVICE = "claude"
 LIST_TIMEOUT = 10.0
 MAX_TRIES = 4                        # models tried for one request
@@ -115,8 +116,8 @@ class Key(str):
 
 
 def _adapter(name: str):
-    from . import askclaude, askopenai           # here: the adapters import this module
-    return {"claude": askclaude, "openai": askopenai}[name]
+    from . import askclaude, askgemini, askopenai           # here: the adapters import this module
+    return {"claude": askclaude, "openai": askopenai, "gemini": askgemini}[name]
 
 
 class Service:
@@ -390,7 +391,7 @@ class Models:
                         self._resting[model] = self._clock() + REST_S
                     elif detail == "HTTP 404":
                         self._refused.add(model)
-                    elif detail == "HTTP 400" and model not in self._proven:
+                    elif detail == "HTTP 400" and model not in self._proven and e.kind not in ("auth", "denied"):
                         odd.append(model)              # perhaps it takes no such request – another of its line may
                     else:
                         stop = True                    # the key, a limit, the network …: no other model helps

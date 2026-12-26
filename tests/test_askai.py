@@ -81,5 +81,5 @@ def test_every_adapter_offers_what_askai_uses(name):
 def test_the_packed_program_finds_the_adapters():
     """PyInstaller follows only imports it can read – none by a name put together at run time."""
     import inspect
-    assert "from . import askclaude, askopenai" in inspect.getsource(askai._adapter)
+    assert "from . import askclaude, askgemini, askopenai" in inspect.getsource(askai._adapter)
     assert askai.service("claude").api is askclaude

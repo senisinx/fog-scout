@@ -394,7 +394,7 @@ TIPS = {
                                                        "Runden je Rolle, Killer, Map, Region und Tageszeit – keine "
                                                        "einzelne Runde, keine Namen von Spielern.",
     "API-Key holen": "Öffnet die Seite „API keys“ der {ki_site} im Browser ({ki_site_host}). Dort einen "
-                     "Key anlegen und hier einfügen – er beginnt mit {ki_prefix}.",
+                     "Key anlegen und hier einfügen.",
     "Guthaben aufladen": "Öffnet die Seite „Billing“ der {ki_site} im Browser. Die API wird getrennt von einem "
                          "{ki}-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.",
     "Key löschen": "Entfernt den API-Key von diesem PC; die Suche fragt {ki} dann nicht mehr.",

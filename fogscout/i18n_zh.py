@@ -2436,8 +2436,8 @@ T = {
         '获取 API 密钥',
     'Guthaben aufladen':
         '充值',
-    'Öffnet die Seite „API keys“ der {ki_site} im Browser ({ki_site_host}). Dort einen Key anlegen und hier einfügen – er beginnt mit {ki_prefix}.':
-        '在浏览器中打开 {ki_site} 的“API keys”页面（{ki_site_host}）。在那里创建密钥并粘贴到这里，它以 {ki_prefix} 开头。',
+    'Öffnet die Seite „API keys“ der {ki_site} im Browser ({ki_site_host}). Dort einen Key anlegen und hier einfügen.':
+        '在浏览器中打开 {ki_site} 的“API keys”页面（{ki_site_host}）。在那里创建密钥并粘贴到这里。',
     'Öffnet die Seite „Billing“ der {ki_site} im Browser. Die API wird getrennt von einem {ki}-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.':
         '在浏览器中打开 {ki_site} 的“Billing”页面。API 需预先付费，与 {ki} 订阅分开；在那里也可以设置每月支出上限。',
     'Zeigt in der Suche (Strg+F) die Zeile „{ki} fragen“. Erst wenn du sie wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und Aktionen an {ki} ({ki_host}) – nie Runden, Maps oder Spieldaten. Braucht einen eigenen API-Key.':
@@ -7112,6 +7112,18 @@ T = {
     'Killer auf dieser Map': '此地图上的杀手',
     'Noch keine Runde auf dieser Map gespielt.': '尚未在此地图上进行过对局。',
     'zuletzt am {date}': '最近 {date}',
+    'Carbon – am genauesten, fast dreimal so teuer wie Helium':
+        'Carbon – 最准确，价格接近 Helium 的三倍',
+    'Helium – empfohlen':
+        'Helium – 推荐',
+    'Flash-Lite – am günstigsten':
+        'Flash-Lite – 最便宜',
+    '{ki}: Das sieht nicht wie ein API-Key aus.':
+        '{ki}：这看起来不像 API 密钥。',
+    'Abrechnung ist aktiv, ich bin 18 oder älter':
+        '结算已启用，且我已年满 18 岁',
+    'Nur mit einem bezahlten API-Key: Er muss zu einem Google-Projekt mit aktiver Abrechnung gehören, und du musst mindestens 18 Jahre alt sein. Ob die Abrechnung aktiv ist, kann Fog Scout nicht prüfen. Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.':
+        '仅限付费 API 密钥：密钥必须属于已启用结算的 Google 项目，且你必须年满 18 岁。Fog Scout 无法检查结算是否已启用。你在此框中勾选的内容将发送给 {company}（{host}）：你的问题和要求、以数字表示的剪辑和统计数值，以及在你允许图片的地方发送可能显示玩家名称的图片。仅在你点击时发送，使用你自己的 API 密钥，费用由你承担。',
     # FSC-0016: the choice of the AI service
     'KI-Dienst':
         'AI 服务',
