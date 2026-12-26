@@ -1903,7 +1903,7 @@ class SettingsTab:
             if not self._upd_told:
                 self._upd_told = True
                 self._note(_("Update verfügbar"), _("Fog Scout {version} ist da – zum Installieren das Fenster "
-                                                    "öffnen.", version=rel.version))
+                                                    "öffnen.", version=rel.version), over_game=True)
             self._update_wait()
             return
         text = _("Fog Scout {version} (Build {build}) ist da. Jetzt laden und installieren? Das Programm schliesst "
