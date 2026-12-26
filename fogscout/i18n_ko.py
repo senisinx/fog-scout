@@ -3423,10 +3423,34 @@ T = {
         '녹화에 담기는 목소리',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
         '통화에 참여한 모든 사람이 녹화에 동의해야 합니다 – 먼저 물어보세요. 동의 없는 녹음은 범죄가 될 수 있습니다. Discord, 마이크, 데스크톱 소리에 적용됩니다: 모든 라운드, 즉석 클립(F8), YouTube 업로드.',
-    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
-        'Discord를 다시 빼려면: OBS가 소리 소스마다 별도 트랙에 기록하는 경우, 클립 편집기에서 Discord를 끄고 다시 저장하세요 – 새 파일에는 Discord가 없습니다. 녹화와 즉석 클립 자체에는 소리가 남으며, 업로드해도 마찬가지입니다.',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
+        'Discord를 다시 빼려면: OBS가 소리 소스마다 별도 트랙에 기록하는 경우, 클립 편집기에서 Discord를 끄고 다시 저장하세요 – 새 파일에는 Discord가 없습니다. 녹화와 즉석 클립 자체에는 소리가 남습니다. YouTube로 보낼 소리는 설정 → 연결 → YouTube에서 정합니다.',
     'Ändern: Einstellungen → Aufnahmen.':
         '변경: 설정 → 녹화.',
+    'Nur den hörbaren Ton hochladen':
+        '들리는 소리만 업로드',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird höchstens eine Tonspur. Discord und Mikrofon sind darin, wenn sie für den Clip gewählt waren, bei Runden für Sofort-Clips.':
+        '통화에 참여한 모든 사람이 녹화에 동의해야 합니다 – 오디오 트랙을 최대 하나만 업로드합니다. Discord와 마이크는 클립에 선택했을 때, 라운드는 즉석 클립용으로 선택했을 때 들어 있습니다.',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird höchstens eine Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst (keiner, wenn du jede Quelle abgeschaltet hast), bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dafür gewählt hast. Ist nicht sicher, welche Quelle wo liegt, etwa bei Runden und Clips aus Versionen vor 1.61 oder kurz nach einer Änderung am Ton in OBS, wird nicht hochgeladen und das gesagt. Fog Scout richtet sich nach den Spuren, die OBS meldet, den Ton selbst prüft es nicht. Deine Datei bleibt unverändert, eine Kopie dafür wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        '녹화와 즉석 클립에는 들리는 소리 외에도 제외한 것까지 모든 소스가 각각 별도 트랙으로 들어 있습니다. 켬: 오디오 트랙을 최대 하나만 업로드합니다. 클립은 재생할 때 들리는 소리(모든 소스를 껐다면 소리 없음)이고, 라운드는 즉석 클립용으로 선택한 소스의 믹스입니다. 이를 위해 선택했다면 Discord와 마이크도 들어 있습니다. 1.61 이전 버전의 라운드와 클립이나 OBS에서 소리를 변경한 직후처럼 어떤 소스가 어디에 있는지 확실하지 않으면 업로드하지 않고 알려 줍니다. Fog Scout는 OBS가 알려 주는 트랙을 따르며 소리 자체는 확인하지 않습니다. 원본 파일은 그대로이며 이를 위해 만든 사본은 업로드 후 삭제됩니다. 끔: 파일을 모든 오디오 트랙과 함께 업로드합니다.',
+    'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
+        '소리 소스가 선택되지 않았습니다(설정 → 녹화 → \'즉석 클립(F8)에 포함할 소리\')',
+    'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
+        '이 클립의 첫 번째 오디오 트랙에 선택한 소스만 들어 있는지 확실하지 않습니다. \'들리는 소리만 업로드\'를 해제하면 모든 오디오 트랙과 함께 업로드됩니다',
+    'die gewählten Tonquellen lassen sich in dieser Aufnahme nicht trennen. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        '이 녹화에서는 선택한 소리 소스를 분리할 수 없습니다. \'들리는 소리만 업로드\'를 해제하면 모든 오디오 트랙과 함께 업로드됩니다',
+    'ffmpeg fehlt':
+        'ffmpeg가 없습니다',
+    'die Datei lässt sich nicht lesen':
+        '파일을 읽을 수 없습니다',
+    'die Kopie mit nur einer Tonspur ist nicht gelungen':
+        '오디오 트랙이 하나뿐인 사본을 만들지 못했습니다',
+    'der Ordner für die Kopie ist nicht benutzbar':
+        '사본용 폴더를 사용할 수 없습니다',
+    'zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur':
+        '{drive}에 오디오 트랙이 하나뿐인 사본을 만들 공간이 부족합니다',
+    'YouTube: bereitet den Upload vor (nur eine Tonspur)':
+        'YouTube: 업로드 준비 중 (오디오 트랙 하나만)',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
         '통화에 참여한 모든 사람이 녹화에 동의해야 합니다 – 파일은 Discord와 마이크를 포함한 모든 오디오 트랙과 함께 업로드됩니다.',
     'Hintergrund':
@@ -3797,8 +3821,14 @@ T = {
         'YouTube: {n}개 대기 중 – 채널의 일일 업로드 한도에 도달했습니다. {when}에 다시 시도',
     'YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}':
         'YouTube: {n}개 대기 중 – 일일 할당량 소진, {when}에 계속',
-    'YouTube: lädt {file} hoch ({pct} %)':
-        'YouTube: {file} 업로드 중({pct}%)',
+    'YouTube: lädt hoch ({pct} %)':
+        'YouTube: 업로드 중({pct}%)',
+    'YouTube: hochgeladen':
+        'YouTube: 업로드됨',
+    'YouTube: hochgeladen, aber nicht in die Playlist – {why}':
+        'YouTube: 업로드되었지만 재생목록에는 추가되지 않음 – {why}',
+    'YouTube: nicht hochgeladen – {why}':
+        'YouTube: 업로드되지 않음 – {why}',
     'YouTube: hochgeladen – {file}':
         'YouTube: 업로드됨 – {file}',
     'YouTube: {error} – neuer Versuch in {s} s':

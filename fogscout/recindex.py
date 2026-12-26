@@ -435,6 +435,7 @@ class Clip:
     size: int = 0                # bytes, filled when listed
     adopted: bool = False        # not in the index: an older version made it (told by its name), never saved
     yt: str = ""                 # 1.10: the YouTube video id once uploaded (ytupload)
+    mix: bool = False            # FSC-0021: its first audio track is for certain the sound chosen for it (obsrec.one_sound)
 
 
 def clips_dir(folder: str) -> str:

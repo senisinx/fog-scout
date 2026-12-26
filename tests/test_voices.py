@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import types
 
 import pytest
 
@@ -113,6 +114,9 @@ class _App:
     def _rec_setting(self):
         pass
 
+    def _youtube_tick(self):
+        pass
+
     def _save_soon(self):
         pass
 
@@ -166,6 +170,23 @@ def test_the_note_names_the_clips_youtube_and_how_to_take_discord_out():
     assert "Alle im Gespräch müssen mit der Aufnahme einverstanden sein" in text
     for word in ("Discord", "Mikrofon", "Desktop-Ton", "F8", "YouTube", "Clip-Editor", "eigene Spur"):
         assert word in text, word
+
+
+def test_the_youtube_box_promises_no_upload_without_voices():
+    """FSC-0021: the chosen sources stay in the one track, Discord and the microphone too – title and tooltip say so."""
+    from fogscout import tooltip
+    tip = tooltip.TIPS["Nur den hörbaren Ton hochladen"]
+    assert "Discord und Mikrofon bleiben also darin" in tip and "ohne Stimmen" not in tip
+
+
+def test_a_round_that_is_not_uploaded_says_so_in_the_window():
+    """FSC-0021: asked for by right-click – the reason in the log alone was easily missed (a clip goes by itself: log)."""
+    from fogscout.app_youtube import YouTubeUpload
+    said, logged = [], []
+    app = types.SimpleNamespace(_inform=lambda title, text: said.append(text), _log=lambda text, kind: logged.append(text))
+    for kind in ("clip", "round"):
+        YouTubeUpload._youtube_event(app, "failed", {"rel": f"{kind}.mkv", "kind": kind, "why": "nicht trennen"})
+    assert len(logged) == 2 and len(said) == 1 and "round.mkv" in said[0] and "nicht trennen" in said[0]
 
 
 def test_the_youtube_card_says_it_on_the_settings_and_in_the_assistant():

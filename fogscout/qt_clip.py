@@ -1238,6 +1238,8 @@ class ClipBase(QWidget):
         self.path, self.marks, self.clips_dir = path, sorted(float(m) for m in marks or ()), clips_dir
         self.on_saved, self.on_setting, self.log = on_saved, on_setting, (log or (lambda text, kind="System": None))
         self.saved_seconds = {}           # 1.8.13: out path -> length of the clip (the clips list shows it)
+        self.saved_mix = {}               # FSC-0021: out path -> its sound is certainly the chosen one (_sound_certain)
+        self.sound_known = None           # … (path) -> what the indexes say of its tracks (the App: _sound_known)
         self.dark = dark
         self.info = info if info is not None else clipedit.probe(path)   # 1.12.3: the previews probe in a thread
         self.ffmpeg = clipedit.ffmpeg_exe()
@@ -2313,6 +2315,20 @@ class ClipBase(QWidget):
             return clipedit.clip_name(self.path, 0.0, 0.0)
         return clipedit.clip_name(self.path, edit.parts[0].start, edit.parts[-1].end)
 
+    def _sound_certain(self, edit, mix) -> bool:
+        """FSC-0021: every recording a part of ``edit`` comes from has its sources where the mix takes them from
+        (obsrec.edited_sound) – not only the first one. The user's own music is no part of the question."""
+        known = {}
+        for part in edit.parts:
+            path, info = self._src_path(part), self._src_info(part)
+            if info is None or not info.ok:
+                return False
+            if path not in known:
+                known[path] = self.sound_known(path) if self.sound_known is not None else None
+            if not obsrec.edited_sound(info.audio_tracks, mix, known[path]):
+                return False
+        return bool(edit.parts)
+
     def save(self):
         name = clipedit.NAME_CHARS.sub("", self.name_edit.text()).strip() or self._default_name()
         mode = self.mode_box.currentData() or "copy"
@@ -2331,6 +2347,7 @@ class ClipBase(QWidget):
         self.saved_seconds[out] = round(edit.seconds(), 1)
 
         target, info, mix = self._target_mb, self.info, self.mix()
+        self.saved_mix[out] = self._sound_certain(edit, mix)
         censor = self._censor_args()
         gif_h = int(self.gif_box.currentData() or clipedit.DEFAULT_GIF_H)
         encoding = self.encoding()                                # 1.15: resolved now, the thread keeps it

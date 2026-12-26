@@ -95,11 +95,16 @@ def fps(src_fps: float) -> float:
 
 
 # ---- texts
+FIRST_CJK = 0x2E80              # from here on: Chinese, Japanese, Korean – a line may end after any sign
+
+
 @functools.lru_cache(maxsize=48)
 def text_picture(text: str, size_px: int, width_px: int):
-    """The text as an RGBA picture: Inter Bold, white with a dark outline, wrapped to ``width_px``, centred."""
+    """The text as an RGBA picture: Inter Bold, white with a dark outline, wrapped to ``width_px``, centred.
+    FSC-0027: Inter is Latin only and draws nothing else – other scripts with the overlay's fallback fonts."""
     from PIL import Image, ImageDraw
 
+    from .overlay_render import draw_text, text_length
     from .skin import inter
     font = inter("Bold", max(8, int(size_px)))
     stroke = max(2, int(size_px * STROKE))
@@ -107,24 +112,29 @@ def text_picture(text: str, size_px: int, width_px: int):
     probe = ImageDraw.Draw(Image.new("L", (1, 1)))
     for w in words:
         cand = f"{line} {w}".strip()
-        if line and probe.textlength(cand, font=font) > width_px:
+        if line and text_length(probe, cand, font) > width_px:
             lines.append(line)
             line = w
         else:
             line = cand
+        while line == w and len(w) > 1 and any(ord(ch) >= FIRST_CJK for ch in w) \
+                and text_length(probe, w, font) > width_px:       # written without spaces: between two signs
+            n = next(i for i in range(len(w) - 1, 0, -1) if i == 1 or text_length(probe, w[:i], font) <= width_px)
+            lines.append(w[:n])
+            line = w = w[n:]
     if line:
         lines.append(line)
     if not lines:
         return None
     asc, desc = font.getmetrics()
     lh = asc + desc
-    widths = [int(probe.textlength(ln, font=font)) for ln in lines]
+    widths = [int(text_length(probe, ln, font)) for ln in lines]
     pw, ph = max(widths) + 2 * stroke + 4, lh * len(lines) + 2 * stroke + 4
     img = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     for i, (ln, lw) in enumerate(zip(lines, widths)):
-        d.text(((pw - lw) / 2, stroke + 2 + i * lh), ln, font=font, fill=(255, 255, 255, 255),
-               stroke_width=stroke, stroke_fill=(10, 10, 14, 235))
+        draw_text(d, ((pw - lw) / 2, stroke + 2 + i * lh), ln, font, (255, 255, 255, 255),
+                  stroke_width=stroke, stroke_fill=(10, 10, 14, 235))
     return img
 
 

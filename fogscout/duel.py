@@ -14,6 +14,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from . import timers
 from .i18n import N_, _
+from .overlay_render import draw_text, fit_text as _fit, text_length
 
 SIDES = (N_("ICH"), N_("GEGNER"))       # the default names: side 0 = the user, side 1 = the opponent
 NAME_CHARS = 12                         # an own name: at most this many characters
@@ -74,15 +75,6 @@ def _mix(a, b, t):
     return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(4))
 
 
-def _fit(d, text: str, font, room: float) -> str:
-    """``text`` cut with "…" until it is at most ``room`` px wide (a long name beside WIN / LOSE)."""
-    if d.textlength(text, font=font) <= room:
-        return text
-    while text and d.textlength(text + "…", font=font) > room:
-        text = text[:-1]
-    return text.rstrip() + "…"
-
-
 def size(h: int) -> tuple:
     """The board's size for the row height ``h`` – the same whatever it shows."""
     return int(h * WIDTH), int(h * TALL)
@@ -128,34 +120,34 @@ def picture(chase, now: float, h: int, accent=(201, 162, 39, 255), labels=("ICH"
         word = (_("WIN") if result == s else _("LOSE")) if result in (0, 1) else ""
         room = w / 2 - mid_w / 2 - pad - int(h * 0.08)   # up to the score's box
         if word:                                         # WIN / LOSE beside the name, towards the middle
-            room -= d.textlength("  " + word, font=label_f)
-        name = _fit(d, name, label_f, room)
-        d.text((x, int(h * 0.36)), name, font=label_f, fill=side if s == turn or result is not None else
+            room -= text_length(d, "  " + word, label_f)
+        name = _fit(d, name, label_f, room)   # a long name beside WIN / LOSE
+        draw_text(d, (x, int(h * 0.36)), name, label_f, side if s == turn or result is not None else
                _mix(side, BACK, 0.45), anchor=anchor_l)
         if word:
-            nx = x + d.textlength(name + "  ", font=label_f) if left else x - d.textlength(name + "  ", font=label_f)
-            d.text((nx, int(h * 0.36)), word, font=label_f, fill=colour, anchor=anchor_l)
+            nx = x + text_length(d, name + "  ", label_f) if left else x - text_length(d, name + "  ", label_f)
+            draw_text(d, (nx, int(h * 0.36)), word, label_f, colour, anchor=anchor_l)
         figure = timers.chase_clock(mine) if mine is not None else "–:––.–"
-        d.text((x, int(h * 0.80)), figure, font=time_f, fill=colour, anchor=anchor_t)
+        draw_text(d, (x, int(h * 0.80)), figure, time_f, colour, anchor=anchor_t)
         if s == turn:                                    # a glowing line under the side whose turn it is
-            tw = d.textlength("0:00.0", font=time_f)
+            tw = text_length(d, "0:00.0", time_f)
             y = int(h * 0.88)
             x0, x1 = (x, x + tw) if left else (x - tw, x)
             d.rounded_rectangle((x0, y, x1, y + max(2, h // 28)), radius=max(1, h // 56),
                                 fill=_mix(side, (0, 0, 0, 0), 0.15 if running else 0.5))
         _record(d, x, int(h * 1.10), left, score[s], score[1 - s], rec_f, chase is not None and any(score))
     cx = w // 2
-    d.text((cx, int(h * 0.30)), _("SCORE"), font=_font(int(h * 0.13)), fill=DIM, anchor="ms")
+    draw_text(d, (cx, int(h * 0.30)), _("SCORE"), _font(int(h * 0.13)), DIM, anchor="ms")
     bx0, bx1 = cx - mid_w // 2, cx + mid_w // 2
     by0, by1 = int(h * 0.40), int(h * 0.80)
     d.rounded_rectangle((bx0, by0, bx1, by1), radius=max(3, (by1 - by0) // 4), fill=(34, 36, 42, 245),
                         outline=accent[:3] + (200,), width=max(1, h // 40))
     sf = _font(int(h * 0.26))
     cy = (by0 + by1) // 2
-    d.text((cx, cy), "–", font=sf, fill=FG, anchor="mm")
+    draw_text(d, (cx, cy), "–", sf, FG, anchor="mm")
     gap = int(h * 0.12)
-    d.text((cx - gap, cy), str(min(99, score[0])), font=sf, fill=SIDE_COLOURS[0], anchor="rm")
-    d.text((cx + gap, cy), str(min(99, score[1])), font=sf, fill=SIDE_COLOURS[1], anchor="lm")
+    draw_text(d, (cx - gap, cy), str(min(99, score[0])), sf, SIDE_COLOURS[0], anchor="rm")
+    draw_text(d, (cx + gap, cy), str(min(99, score[1])), sf, SIDE_COLOURS[1], anchor="lm")
     if editing:
         from .overlay_render import add_border
         pic = add_border(pic, _("1v1"))
@@ -168,10 +160,10 @@ def _record(d, x: int, y: int, left: bool, won: int, lost: int, font, lit: bool)
     parts = [(_("W") + " ", DIM), (str(min(99, won)), WIN if lit else IDLE), ("   " + _("L") + " ", DIM),
              (str(min(99, lost)), LOSE if lit else IDLE)]
     if not left:                                         # right side: flush with the right end of its time
-        x -= sum(d.textlength(t, font=font) for t, _c in parts)
+        x -= sum(text_length(d, t, font) for t, _c in parts)
     for text, colour in parts:
-        d.text((x, y), text, font=font, fill=colour, anchor="ls")
-        x += d.textlength(text, font=font)
+        draw_text(d, (x, y), text, font, colour, anchor="ls")
+        x += text_length(d, text, font)
 
 
 def sample():
