@@ -77,10 +77,12 @@ def question(data) -> str:
     return plain(data.get("question"), MAX_QUESTION)
 
 
-def follow_up(answer: str, rounds: int) -> str:
+def follow_up(answer: str, rounds: int, picture: bool = False) -> str:
     """1.43.1: the user's answer to Claude's question as the next user turn; the last allowed round says so, then
-    Claude must decide (``rounds`` = requests sent so far in this talk)."""
+    Claude must decide (``rounds`` = requests sent so far in this talk). ``picture``: a still goes along with it."""
     text = "Answer to your question: " + str(answer or "").strip()[:MAX_REQUEST]
+    if picture:
+        text += "\n\n" + SEEN
     if rounds + 1 >= MAX_ROUNDS:
         text += "\n\nNo more questions now: answer with operations, or with none and say why."
     return text
@@ -92,6 +94,8 @@ def _r(t: float) -> float:
 
 SEEN = "Attached: a still of the recording at the play head (censored areas already hidden)."
 UNSEEN = "No picture is attached."
+STILLS = ("Attached: small stills of the cut, each after its time (censored areas already hidden) – to judge the "
+          "moments, not to place censor boxes.")
 
 
 def without_pictures(messages) -> list:
@@ -121,10 +125,11 @@ def describe(state: sequence.EditState, mode: str, marks=()) -> dict:
     return out
 
 
-def content(wish: str, state: sequence.EditState, mode: str, marks=(), picture: bool = False) -> str:
-    """1.35: ``picture`` = a still of the recording goes along (the user's switch) – said, so Claude may censor."""
+def content(wish: str, state: sequence.EditState, mode: str, marks=(), picture: bool = False, stills: bool = False) -> str:
+    """1.35: ``picture`` = a still of the recording goes along (the user's switch) – said, so Claude may censor.
+    FSC-0022 (23): ``stills`` = the small ones of a short go along."""
     import json
-    seen = "\n\n" + (SEEN if picture else UNSEEN)
+    seen = "\n\n" + (STILLS if stills else SEEN if picture else UNSEEN)
     return ("Current edit:\n" + json.dumps(describe(state, mode, marks), ensure_ascii=False) + seen
             + "\n\nWish: " + str(wish or "").strip()[:MAX_REQUEST])
 
@@ -133,7 +138,10 @@ def _num(op: dict, key: str):
     v = op.get(key)
     if isinstance(v, bool) or not isinstance(v, (int, float)):
         return None
-    v = float(v)
+    try:
+        v = float(v)
+    except OverflowError:                                # FSC-0022 (18): 400 digits in a settings file ended the start
+        return None
     return v if v == v and abs(v) != float("inf") else None
 
 

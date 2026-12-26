@@ -291,6 +291,12 @@ class ClaudeMixin:
             self._claude_talk = (base, mode, False, editcommands.without_pictures(messages), rounds)
         return True
 
+    def _claude_talk_over(self):
+        """FSC-0022 (4): another of the buttons asks something else – the question asked back is over: the next wish carries
+        nothing of it, and the field, the status and „Verwerfen“ no longer show it."""
+        if self._claude_talk is not None:
+            self.claude_drop()
+
     def _claude_buttons(self, shown: bool):
         for b in (self.cl_take_btn, self.cl_drop_btn):
             b.setVisible(shown)
@@ -312,7 +318,10 @@ class ClaudeMixin:
         self.cl_frame_box.setVisible(frame_ok)
         if not frame_ok:
             self.cl_frame_box.setChecked(False)
+        self.cl_frame_box.setEnabled(not self._claude_busy)      # FSC-0022 (4): it decided about the request under way
         self._claude_talk_check()
+        if self._claude_talk is None:
+            self.cl_field.setPlaceholderText(_(WISH_HINT))
         self.cl_hl_btn.setVisible(frame_ok)
         self.cl_hl_btn.setEnabled(frame_ok and self.history is not None and not self._claude_busy)
         self.cl_short_btn.setVisible(frame_ok)                                   # 1.39.2
@@ -347,7 +356,7 @@ class ClaudeMixin:
         if talk is not None and talk[0] != self._state():
             talk = None
         with_still = self.cl_frame_box.isChecked() and bool(self.claude_frame())
-        key = self._claude_ask_with(pictures=talk[2] if talk is not None else with_still)
+        key = self._claude_ask_with(pictures=with_still)           # a talk keeps its picture only while the box is ticked
         wish = self.cl_field.text().strip()
         if not key or not wish or self.history is None:
             self._claude_refresh()
@@ -357,13 +366,15 @@ class ClaudeMixin:
         seq = self._claude_seq
         if talk is not None:                                       # 1.43.1: the answer to Claude's question
             base, mode, picture, history, rounds = talk
-            text = editcommands.follow_up(wish, rounds)
+            if with_still and not picture:                         # FSC-0022 (4): ticked since – the still goes now
+                still = self._claude_still_job(base)
+            text = editcommands.follow_up(wish, rounds, picture=still is not None)
         else:
             base = self._state()
             mode = str(self.mode_box.currentData() or "copy")
             still = self._claude_still_job(base) if with_still else None
             text = editcommands.content(wish, base, mode, self._claude_marks(), picture=still is not None)
-            picture, history = None, []
+            picture, history = False, []
         self.cl_field.setPlaceholderText(_(WISH_HINT))
         self._claude_base, self._claude_result = base, None
         self._claude_busy = True
@@ -377,7 +388,7 @@ class ClaudeMixin:
         def work():
             try:
                 images = [] if still is None else [still()]
-                seen = (images != []) if picture is None else picture
+                seen = picture or images != []
                 sent = history + [{"role": "user", "content": images + [{"type": "text", "text": text}]
                                    if images else text}]
                 emit((seq, base, mode, askai.request(key, editcommands.SYSTEM, text, editcommands.SCHEMA,
@@ -442,6 +453,7 @@ class ClaudeMixin:
 
     def _claude_show(self, base, mode, data, error, picture=False, sent=None):
         self._claude_talk = None
+        self.cl_field.setPlaceholderText(_(WISH_HINT))
         if error is not None:
             self.cl_status.setText(_(ERROR_WORDS.get(error, ERROR_WORDS["net"])))
             return
@@ -508,6 +520,7 @@ class ClaudeMixin:
         style = base.censor_style if base.censor_style in imageedit.CENSOR_STYLES else "pixel"
         language = i18n.language_name()
         ffmpeg = self.ffmpeg
+        self._claude_talk_over()
         self._claude_seq += 1
         seq = self._claude_seq
         self._claude_busy, self._claude_result = True, None
@@ -586,6 +599,7 @@ class ClaudeMixin:
             return
         picture = self._cut_picture(base)
         language = i18n.language_name()
+        self._claude_talk_over()
         self._claude_seq += 1
         seq = self._claude_seq
         self._claude_busy, self._claude_result = True, None
@@ -632,6 +646,7 @@ class ClaudeMixin:
             return
         picture = self._cut_picture(base)
         language = i18n.language_name()
+        self._claude_talk_over()
         self._claude_seq += 1
         seq = self._claude_seq
         self._claude_busy, self._claude_result = True, None
@@ -822,9 +837,11 @@ class ClaudeMixin:
         path, info, ffmpeg = self._src_path(part), self._src_info(part), self.ffmpeg
         boxes = [list(b) for b in self.preview.boxes]
         style = self._censor_style if self._censor_style in imageedit.CENSOR_STYLES else "pixel"
+        self._claude_talk_over()
         self._claude_seq += 1
         seq = self._claude_seq
         self._claude_busy = True
+        self._claude_refresh()
         self.status.setText(_("{ki} sieht sich {n} Fundstellen an …", n=len(hits)))
         self._censor_hint()
         emit = self.bridge.claude.emit
@@ -898,9 +915,10 @@ class ClaudeMixin:
         language = i18n.language_name()
         from . import shorts
         wish = highlights.SHORT_WISH.format(limit=int(min(60, shorts.MAX_S)), language=language)
-        text = (editcommands.content(wish, base, mode, marks, picture=False) + "\n\n"
+        text = (editcommands.content(wish, base, mode, marks, stills=True) + "\n\n"
                 + moments.facts([(x, y, s, k) for x, y, s, k, *_r in found], length, marks))
         ffmpeg = self.ffmpeg
+        self._claude_talk_over()
         self._claude_seq += 1
         seq = self._claude_seq
         self._claude_base, self._claude_result = base, None
