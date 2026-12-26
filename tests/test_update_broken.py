@@ -1,6 +1,7 @@
 """FSC-0024, TASK-004: an update that breaks off halfway is taken back, or the program does not start; and only one
 update runs at a time. Real git repositories in a temp folder, on Windows with the real start.bat – with a program and a
 pip of its own, so neither Fog Scout nor anything from the network is ever started."""
+import importlib.util
 import json
 import os
 import shutil
@@ -277,3 +278,111 @@ def test_start_bat_waits_for_a_key_before_its_window_closes(folder):
     line = next(t for t in _read("start.bat").splitlines() if "fogscout\\update.py\" &" in t)
     stop = line.index("pause")
     assert line.index("errorlevel 4") < stop < line.index("exit /b 4") < line.index("errorlevel 3")
+
+
+# ------------------------------------------------------------------ two starts at once
+FIRST = '''import importlib.util, os, sys, time
+spec = importlib.util.spec_from_file_location("update", sys.argv[1]); up = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(up)
+real, at = up._git, sys.argv[2]
+def slow(root, *args, **kw):
+    if args[0] == "merge" and at == "before": wait()
+    answer = real(root, *args, **kw)
+    if args[0] == "merge" and at == "after": wait()
+    return answer
+def wait():
+    open(sys.argv[3], "w").close()
+    while not os.path.exists(sys.argv[3] + ".go"): time.sleep(0.02)
+up._git = slow
+sys.exit(up.main([]))
+'''
+
+
+@pytest.fixture
+def first(folder, tmp_path):
+    """``first(at)``: a real first start that stands still right before or after git's merge → (process, let it go on)."""
+    script, there, running = tmp_path / "first.py", tmp_path / "there", []
+    script.write_text(FIRST, encoding="utf-8")
+
+    def go(at):
+        p = subprocess.Popen([sys.executable, str(script), str(folder / "fogscout" / "update.py"), at, str(there)],
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        running.append(p)
+        end = time.time() + 60
+        while not there.exists():
+            assert p.poll() is None and time.time() < end, p.communicate()[0]
+            time.sleep(0.02)
+        return p, (tmp_path / "there.go").touch
+    yield go
+    for p in running:
+        p.kill()
+        p.communicate()
+
+
+def _second(folder):
+    return subprocess.Popen([sys.executable, str(folder / "fogscout" / "update.py")], stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, env=dict(os.environ, DBDMS_LANG="de", PYTHONIOENCODING="utf-8"))
+
+
+@pytest.mark.parametrize("at", ["before", "after"])
+def test_a_second_start_waits_and_begins_anew_when_start_bat_changed(folder, first, at):
+    """„after“: the first one has replaced start.bat already when the second one begins – cmd of the second may have read
+    the old one, but update.py sees only the new: that much stays open. „before“: it changes while the second waits."""
+    one, go_on = first(at)
+    old, two = head(folder), _second(folder)
+    time.sleep(2)
+    assert two.poll() is None, two.communicate()[0].decode("utf-8", "replace")        # waits …
+    assert head(folder) == old                                                        # … and touches nothing
+    go_on()
+    out = two.communicate(timeout=60)[0].decode("utf-8", "replace")
+    assert one.wait(60) == 3
+    assert two.returncode == (3 if at == "before" else 0), out
+    assert git(folder, "status", "--porcelain").stdout == "" and head(folder) == head(folder.parent / "dev")
+
+
+def test_the_lock_ends_with_its_process(folder, first):
+    one, _go_on = first("before")
+    one.kill()
+    one.wait(30)
+    begun = time.time()
+    two = _second(folder)
+    out = two.communicate(timeout=60)[0].decode("utf-8", "replace")
+    assert two.returncode == 3 and time.time() - begun < 30, out
+
+
+def _module(folder):
+    spec = importlib.util.spec_from_file_location("update_of_the_folder", folder / "fogscout" / "update.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod._harden_own_environment = lambda: []                            # it is this test's environment
+    return mod
+
+
+def test_a_start_that_waited_in_vain_starts_nothing_from_the_middle_of_an_update(folder, first, monkeypatch):
+    one, _go_on = first("before")
+    mod = _module(folder)
+    monkeypatch.setattr(mod, "LOCK_WAIT", 1)
+    before = _state(folder)
+    assert mod.main([]) == 4 and _state(folder) == before
+    ran = []
+    monkeypatch.setattr(mod.subprocess, "run", lambda *a, **kw: ran.append(a))
+    assert mod.main(["--deps"]) == 0 and not ran                           # nor two pips side by side
+
+
+@pytest.mark.parametrize("what", ["changed", "unreadable", "gone"])
+@pytest.mark.parametrize("ends", ["nothing new", "skipped", "crashed"])
+def test_whatever_the_check_says_a_changed_start_bat_is_begun_anew(folder, monkeypatch, what, ends):
+    mod = _module(folder)
+
+    def other(root, *_a):
+        bat = folder / "start.bat"
+        bat.unlink()
+        if what == "changed":
+            bat.write_text("echo other\n")
+        elif what == "unreadable":
+            bat.mkdir()
+        if ends == "crashed":
+            raise RuntimeError("x")
+        return (0, "") if ends == "nothing new" else (1, "x")
+    monkeypatch.setattr(mod, "update", other)
+    assert mod.main([]) == 3
