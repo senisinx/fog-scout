@@ -585,7 +585,8 @@ def test_the_name_of_the_fetched_state_is_new_each_time_and_gone_afterwards(repo
         assert "FETCH_HEAD" not in fh.read()
 
 
-# ---- FSC-0024: the merge itself – what is said afterwards is what the folder shows (3 = start.bat begins anew)
+# ---- FSC-0024: the merge itself – what is said afterwards is what the folder shows (3 = whole at the new version, 4 =
+# nobody knows: nothing may start). What is taken back after a merge that broke off: test_update_broken.py
 @pytest.mark.parametrize("what", ["another branch", "no branch"])
 def test_another_branch_moved_on_by_the_merge_is_not_told_as_the_update(repos, between, what):
     user, release = repos
@@ -593,8 +594,10 @@ def test_another_branch_moved_on_by_the_merge_is_not_told_as_the_update(repos, b
     old = head(user)
     left = between("merge", lambda: FOLDER_CHANGES[what](user))
     code, msg = up.update(str(user))
-    assert not left and code == 3 and git(user, "rev-parse", "refs/heads/main").stdout.strip() == old
+    assert not left and code == 4 and git(user, "rev-parse", "refs/heads/main").stdout.strip() == old    # TASK-004: was 3
     assert "installiert:" not in msg and "nicht auf dem geprüften Stand" in msg, msg
+    code, msg = up.update(str(user))                                    # whole, on a branch of the user's own: no reason
+    assert code == 1 and "Zweig" in msg, msg                             # to hold the start any longer
 
 
 def test_main_moved_on_right_after_the_merge_is_told(repos, monkeypatch):
@@ -609,7 +612,7 @@ def test_main_moved_on_right_after_the_merge_is_told(repos, monkeypatch):
         return answer
     monkeypatch.setattr(up, "_git", merge_and_more)
     code, msg = up.update(str(user))
-    assert code == 3 and "nicht auf dem geprüften Stand" in msg, msg
+    assert code == 4 and "nicht auf dem geprüften Stand" in msg, msg
 
 
 def _broken_merge(monkeypatch, act):
@@ -626,16 +629,17 @@ def _broken_merge(monkeypatch, act):
     return limits
 
 
-@pytest.mark.parametrize("what", ["start.bat", "start.bat gone", "HEAD"])
-def test_a_merge_that_broke_off_after_it_changed_the_folder_begins_start_bat_anew(repos, monkeypatch, what):
-    """cmd reads on in start.bat while it runs: once that file is another one, 1 („the old version stays“) was wrong."""
+@pytest.mark.parametrize("what, ends", [("start.bat", 1), ("start.bat gone", 1), ("HEAD", 4)])
+def test_a_merge_that_broke_off_after_it_changed_the_folder_never_counts_as_an_update(repos, monkeypatch, what, ends):
+    """TASK-004: before, 3 – start.bat began anew and started the program from the middle of the update."""
     user, release = repos
     release()
     acts = {"start.bat": lambda: write(user / "start.bat", "echo 1.1.0\n"), "start.bat gone": (user / "start.bat").unlink,
             "HEAD": lambda: git(user, "commit", "--allow-empty", "-m", "moved")}
     _broken_merge(monkeypatch, acts[what])
     code, msg = up.update(str(user))
-    assert code == 3 and "timed out" in msg and "alter Stand bleibt" not in msg and "nicht vollständig" in msg, msg
+    assert code == ends and "timed out" in msg and "alter Stand bleibt" not in msg, msg
+    assert (user / "start.bat").read_text() == "echo old\n"
 
 
 def test_a_merge_that_failed_without_changing_anything_stays_as_before(repos, monkeypatch):
@@ -649,6 +653,7 @@ def test_a_merge_that_failed_without_changing_anything_stays_as_before(repos, mo
 
 
 def test_the_exit_codes_are_the_numbers_start_bat_knows():
-    assert (up.NOTHING, up.SKIPPED, up.UPDATED) == (0, 1, 3)
+    assert (up.NOTHING, up.SKIPPED, up.UPDATED, up.BROKEN) == (0, 1, 3, 4)
     with open(os.path.join(os.path.dirname(os.path.dirname(up.__file__)), "start.bat"), encoding="utf-8") as fh:
-        assert 'fogscout\\update.py" & if errorlevel 3 (' in fh.read()
+        line = next(t for t in fh if 'fogscout\\update.py" & ' in t)
+    assert line.index("if errorlevel 4 ") < line.index(up.NOTE_FILE) < line.index("else if errorlevel 3 (")   # "at least"

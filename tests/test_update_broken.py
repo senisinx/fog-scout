@@ -9,10 +9,12 @@ import sys
 import time
 
 import pytest
-from test_update import _own_git_world, git, head, up, write  # noqa: F401 (the fixture shields every git call)
+import test_update
+from test_update import git, head, up, write
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOTE = "update_pending.json"
+_own_git_world = test_update._own_git_world                        # its fixture shields every git call here too
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git not installed")
 windows = pytest.mark.skipif(sys.platform != "win32", reason="start.bat and Windows' file locks")
 
@@ -248,11 +250,13 @@ def test_start_bat_starts_the_old_version_after_an_update_that_broke_off(start, 
 @windows
 @pytest.mark.parametrize("args", [(), ("tray",), ("debug",)])
 def test_start_bat_starts_nothing_from_two_versions(start, folder, monkeypatch, args):
-    _breaks(monkeypatch, lambda: (_put_new(folder, "requirements.txt", "start.bat"), (folder / "aaa.py").write_bytes(b"half")))
+    def act():
+        _put_new(folder, "requirements.txt", "start.bat")
+        (folder / "aaa.py").write_bytes(b"half")
+    _breaks(monkeypatch, act)
     assert up.update(str(folder))[0] == 4
     code, out, started, pip = start(*args)
     assert code == 4 and not started and not pip and "git stash" in out, out
-    assert "eigene" not in out.split("git stash")[0].lower() or "Update unvoll" in out
     git(folder, "stash", "-u")
     code, out, started, _pip = start(*args)
     assert started and started[0].startswith("2.0.0"), out

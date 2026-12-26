@@ -2,7 +2,8 @@
 
 Run by start.bat with the program's Python, before the program starts:
 
-    python fogscout\\update.py            update check; exit code 3 = updated (start.bat restarts itself)
+    python fogscout\\update.py            update check; exit code 3 = start.bat restarts itself (the new version is there
+                                         whole), 4 = nothing may start: program files of two versions (start.bat stops)
     python fogscout\\update.py --deps     install packages if requirements*.txt changed since last time
 
 Standard library only (it runs before anything else and must not depend on the packages).
@@ -10,6 +11,9 @@ Only safe updates: on branch main, no own changes to tracked files, fast-forward
 Anything else (offline, other branch, local commits, git missing, option off) -> skip
 quietly and start the version that is there. Only this launcher step talks to GitHub;
 the program itself (detection, overlay) still opens no internet connection.
+
+FSC-0024: an update that breaks off is taken back: .venv\\update_pending.json says from before the merge until the
+folder is checked which versions are involved; while it is there, the next start tidies up before anything else.
 
 The result is left in .venv\\update_status.txt for the program to show in its log.
 """
@@ -21,13 +25,16 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 UPDATED, NOTHING, SKIPPED = 3, 0, 1
+BROKEN = 4                  # the folder is not one whole version, or nobody knows: start.bat starts nothing
 FETCH_TIMEOUT = 25          # s; offline or a hanging credential prompt must not block the start
 # FSC-0024: s for the merge. It only writes files that are here already: nothing to wait for but the disk and the virus
 # scanner, and breaking it off halfway is the worst outcome – so far beyond any slow disk; it only ends a git that hangs.
 MERGE_TIMEOUT = 600
 STATUS_FILE = "update_status.txt"
+NOTE_FILE = "update_pending.json"       # start.bat looks for this name too
 REQUIREMENTS = (("requirements.txt", False), ("requirements-extra.txt", True))   # (file, --no-deps)
 
 # Own small translation table: this script runs before the program and may not import it.
@@ -48,14 +55,22 @@ EN = {
     "Update übersprungen: eigene Commits auf main (kein reines Nachziehen möglich).":
         "Update skipped: own commits on main (a plain fast-forward is not possible).",
     "Update fehlgeschlagen, alter Stand bleibt: {error}": "Update failed, the old version stays: {error}",
-    "Update nicht vollständig: Das Einspielen brach ab, Programmdateien können schon geändert sein ({error}). Bitte "
-    "den Ordner mit git prüfen.":
-        "Update incomplete: installing it broke off, program files may have changed already ({error}). Please check the "
-        "folder with git.",
-    "Update unklar: Der Ordner steht nach dem Einspielen nicht auf dem geprüften Stand von „{branch}“. Bitte den Ordner "
-    "mit git prüfen.":
-        "Update unclear: after installing it the folder is not at the checked version of “{branch}”. Please check the "
-        "folder with git.",
+    "Update fehlgeschlagen, alter Stand wiederhergestellt: {error}": "Update failed, the old version is back: {error}",
+    "das Einspielen wurde unterbrochen": "installing it was interrupted",
+    "Update übersprungen: In den Ordner .venv lässt sich nicht schreiben.":
+        "Update skipped: the folder .venv cannot be written to.",
+    "Update unvollständig ({error}). Die Programmdateien sind nicht sicher von einer einzigen Version, darum startet Fog "
+    "Scout nicht. Geändert wurde nichts, was nicht vom Update stammt.\n"
+    "  1. Programme schliessen, die Dateien dieses Ordners offen haben, und Fog Scout noch einmal starten.\n"
+    "  2. Bleibt die Meldung: im Programmordner zeigt „git status“ die Dateien. „git stash -u“ legt alle Änderungen "
+    "beiseite (auch eigene; „git stash pop“ holt sie zurück). Danach Fog Scout noch einmal starten.":
+        "Update incomplete ({error}). The program files are not certain to be of one single version, so Fog Scout does "
+        "not start. Nothing was changed that did not come from the update.\n"
+        "  1. Close programs that have files of this folder open and start Fog Scout again.\n"
+        "  2. If this message stays: in the program folder “git status” shows the files. “git stash -u” puts all "
+        "changes aside (your own too; “git stash pop” brings them back). Then start Fog Scout again.",
+    "der Ordner steht nicht auf dem geprüften Stand von „{branch}“":
+        "the folder is not at the checked version of “{branch}”",
     "Update installiert: {old} → {new}": "Update installed: {old} → {new}",
     "Update installiert.": "Update installed.",
     "Installiere Pakete aus {name} ...": "Installing packages from {name} ...",
@@ -179,7 +194,8 @@ def _global_settings(exe, env) -> list:
     return out
 
 
-def _git(root, *args, timeout=15):
+def _git(root, *args, timeout=15, raw=False):
+    """(exit code, what git said); ``raw``: its output as the bytes it is, for the content of a file."""
     # 1.38.21: git runs as administrator in a folder the user writes to – the settings that make git run a program
     # (hooks, the fsmonitor command, a credential helper) are overridden on the command line, which beats every
     # config file. 1.38.57 (security review): the user's global config (%USERPROFILE%\.gitconfig – any program of
@@ -194,11 +210,13 @@ def _git(root, *args, timeout=15):
     hard = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=" + _no_hooks(),
             "-c", "credential.helper=", "-c", "http.sslVerify=true", *kept]
     try:
-        r = subprocess.run([exe, *hard, *args], cwd=root, capture_output=True, text=True, encoding="utf-8",
-                           errors="replace", timeout=timeout, env=env,
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        text = {} if raw else {"text": True, "encoding": "utf-8", "errors": "replace"}
+        r = subprocess.run([exe, *hard, *args], cwd=root, capture_output=True, timeout=timeout, env=env,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), **text)
     except (OSError, subprocess.TimeoutExpired) as e:
         return 1, str(e)
+    if raw:
+        return r.returncode, r.stdout
     return r.returncode, (r.stdout or r.stderr).strip()
 
 
@@ -304,34 +322,235 @@ def _folder_problem(root, branch, old):
         return problem
     if _git(root, "rev-parse", "HEAD") != (0, old):
         return _t(root, "Update übersprungen: Der Stand des Ordners hat sich während der Prüfung geändert.")
-    if _git(root, "diff", "--quiet", "HEAD")[0] != 0:
+    if not _clean(root):
         return _t(root, "Update übersprungen: eigene Änderungen an Programmdateien.")
     return None
 
 
-def _start_bat(root):
-    try:
-        with open(os.path.join(root, "start.bat"), "rb") as fh:
-            return fh.read()
-    except OSError:
+# ------------------------------------------------------------------ FSC-0024: an update that broke off
+# git writes the files of the new version one after the other and only then moves HEAD: when it cannot write one (another
+# program has it open) or is ended, the folder holds two versions. Taken back is only what the update itself did: a file
+# with exactly the content of the new version, or one that is missing although the folder was clean right before. No
+# "reset --hard", no "clean": whatever else is there may be the user's.
+def _clean(root) -> bool:
+    """Files and index as in HEAD (files git does not know do not count)."""
+    return all(_git(root, "diff", *args, "--quiet", "HEAD", timeout=60)[0] == 0 for args in ((), ("--cached",)))
+
+
+def _at(root, branch, commit) -> bool:
+    return (_git(root, "symbolic-ref", "--quiet", "HEAD") == (0, f"refs/heads/{branch}")
+            and _git(root, "rev-parse", "HEAD") == (0, commit))
+
+
+def _changed_files(root, old, new):
+    """[(path, its id in old, its id in new)] – "" where the version has no such file; None: git could not say."""
+    code, out = _git(root, "diff-tree", "-r", "-z", "--raw", "--no-abbrev", "--no-renames", old, new, timeout=60)
+    if code != 0:
         return None
+    if not out.startswith(":"):                             # nothing (or only a warning): no file differs
+        return []
+    parts, files = out.split("\0"), []
+    for info, path in zip(parts[::2], parts[1::2]):
+        modes, ids = info.lstrip(":").split()[:2], info.split()[2:4]
+        if len(ids) != 2 or not all(FULL_ID.fullmatch(i) for i in ids) or not path:
+            return None
+        if any(m not in ("000000", "100644", "100755") for m in modes):          # a link, a submodule: not ours to redo
+            ids = ["?", "?"]
+        files.append((path, *("" if not i.strip("0") else i for i in ids)))
+    return files
+
+
+def _note_path(root):
+    return os.path.join(root, ".venv", NOTE_FILE)
+
+
+def _write_note(root, note) -> bool:
+    path = _note_path(root)
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path + ".tmp", "w", encoding="utf-8") as fh:
+            json.dump(note, fh)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(path + ".tmp", path)
+        return True
+    except OSError:
+        return False
+
+
+def _read_note(root):
+    """What the note says; None: there is none; {}: there is one, but it cannot be used."""
+    try:
+        with open(_note_path(root), encoding="utf-8") as fh:
+            note = json.load(fh)
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError):
+        return {}
+    good = (isinstance(note, dict)
+            and all(isinstance(note.get(k), str) and FULL_ID.fullmatch(note[k]) for k in ("old", "new"))
+            and isinstance(note.get("branch"), str) and isinstance(note.get("lock"), bool)
+            and all(isinstance(note.get(k), list) and all(isinstance(x, str) for x in note[k]) for k in ("had", "no_dirs")))
+    return note if good else {}
+
+
+def _patiently(act) -> bool:
+    """``act()``, a few times: a virus scanner holds a file just written for a moment."""
+    for pause in (0.1, 0.3, 0.6, 1, 0):
+        try:
+            act()
+            return True
+        except FileNotFoundError:
+            return False
+        except OSError:
+            time.sleep(pause)
+    return False
+
+
+def _drop_note(root) -> bool:
+    return _patiently(lambda: os.remove(_note_path(root))) or not os.path.lexists(_note_path(root))
+
+
+def _content_id(root, path):
+    """The id git would give the file as it is now (line endings turned back as for a commit); "" = no file there,
+    "?" = something else, or it cannot be read."""
+    full = os.path.join(root, path)
+    if not os.path.lexists(full):
+        return ""
+    if os.path.islink(full) or not os.path.isfile(full):
+        return "?"
+    code, out = _git(root, "hash-object", f"--path={path}", full)
+    return out if code == 0 and FULL_ID.fullmatch(out) else "?"
+
+
+def _put_back(root, note, path, old_id, new_id):
+    """One file as the old version has it: False = left as it is (not the update's doing), None = it was like that."""
+    now = _content_id(root, path)
+    if now == old_id or (not old_id and path in note["had"]):
+        return None
+    if now not in ("", new_id) or "?" in (now, old_id):
+        return False
+    full = os.path.join(root, path)
+    if not old_id:
+        return _content_id(root, path) == now and _patiently(lambda: os.remove(full))
+    code, data = _git(root, "cat-file", "--filters", f"{note['old']}:{path}", raw=True)      # with this folder's line ends
+    if code != 0:
+        return False
+    new_file = _note_path(root) + ".file"
+    try:
+        with open(new_file, "wb") as fh:
+            fh.write(data)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+    except OSError:
+        return False
+    # once more right before: it may have been saved meanwhile. A missing one: rename never replaces a file on Windows
+    done = _content_id(root, path) == now and _patiently(lambda: (os.replace if now else os.rename)(new_file, full))
+    if not done:
+        _patiently(lambda: os.remove(new_file))
+    return done
+
+
+def _index_free(root, note) -> bool:
+    """git's lock on the index that an ended merge left behind goes (there was none before it, and one a git is using
+    right now is only seconds old); it would stop every later update."""
+    lock = os.path.join(root, ".git", "index.lock")
+    for _ in range(24):
+        try:
+            age = abs(time.time() - os.path.getmtime(lock))
+        except OSError:
+            return not os.path.lexists(lock)
+        if note["lock"]:
+            return True                                      # it was there before: not ours, and nothing was changed
+        if age > 10:
+            return _patiently(lambda: os.remove(lock))
+        time.sleep(0.5)
+    return False
+
+
+def _restore(root, note):
+    """Back to the old version of ``note``: (is the folder exactly that now?, was anything changed for it?)."""
+    old, new, branch = note["old"], note["new"], note["branch"]
+    if not _at(root, branch, old):                           # moved on or switched: nothing here is for us to turn back
+        return False, False
+    files = _changed_files(root, old, new)
+    if files is None or not _index_free(root, note):
+        return False, False
+    files.sort(key=lambda f: os.path.basename(f[0]) != ".gitattributes")          # it says how the others are written
+    done = [_put_back(root, note, *f) for f in files]
+    for name in sorted(note["no_dirs"], key=len, reverse=True):
+        try:
+            os.rmdir(os.path.join(root, name))              # only an empty one
+        except OSError:
+            pass
+    index = False
+    if (_git(root, "diff", "--cached", "--quiet", old, timeout=60)[0] != 0
+            and _git(root, "diff", "--cached", "--quiet", new, timeout=60)[0] == 0):
+        index = _git(root, "read-tree", old, timeout=60)[0] == 0
+    _git(root, "update-index", "-q", "--refresh", timeout=60)
+    return False not in done and _clean(root) and _at(root, branch, old), index or True in done
+
+
+def _broken(root, error):
+    return BROKEN, _t(root, "Update unvollständig ({error}). Die Programmdateien sind nicht sicher von einer einzigen "
+                            "Version, darum startet Fog Scout nicht. Geändert wurde nichts, was nicht vom Update stammt.\n"
+                            "  1. Programme schliessen, die Dateien dieses Ordners offen haben, und Fog Scout noch einmal "
+                            "starten.\n"
+                            "  2. Bleibt die Meldung: im Programmordner zeigt „git status“ die Dateien. „git stash -u“ legt "
+                            "alle Änderungen beiseite (auch eigene; „git stash pop“ holt sie zurück). Danach Fog Scout noch "
+                            "einmal starten.", error=error)
+
+
+def _finish_earlier(root):
+    """An earlier update that never got to its end: (exit code, message) – BROKEN = still not whole –, or None when there
+    is none, or the folder is in order again (someone tidied up, or it had come through after all)."""
+    note = _read_note(root)
+    if note is None:
+        return None
+    why = _t(root, "das Einspielen wurde unterbrochen")
+    code, at = _git(root, "rev-parse", "HEAD")
+    if code != 0 or not FULL_ID.fullmatch(at):
+        return _broken(root, why)
+    if not note or at != note["old"]:
+        return None if _clean(root) and _drop_note(root) else _broken(root, why)
+    whole, changed = _restore(root, note)
+    if not whole and _git(root, "symbolic-ref", "--quiet", "HEAD") != (0, f"refs/heads/{note['branch']}"):
+        whole = _clean(root)                                 # the user works on a branch of their own there
+    if not whole or not _drop_note(root):
+        return _broken(root, why)
+    if not changed:
+        return None
+    return SKIPPED, _t(root, "Update fehlgeschlagen, alter Stand wiederhergestellt: {error}", error=why)
 
 
 def _merge(root, branch, old, new):
     """FSC-0024: fast-forward to ``new``; (exit code, message) when that is not simply done, else None. What counts is
-    the folder afterwards: 3 as soon as start.bat may be another file now (cmd reads on in it), never undone here."""
-    before = _start_bat(root)
+    the folder afterwards, not what git says: whole at ``new`` = done; else back to ``old``; else BROKEN."""
+    files = _changed_files(root, old, new)
+    if files is None:
+        return SKIPPED, _t(root, "Update übersprungen: Der geholte Stand liess sich nicht bestimmen.")
+    added, dirs = [path for path, old_id, _new in files if not old_id], set()
+    for path in added:
+        while path := os.path.dirname(path):
+            dirs.add(path)
+    note = {"old": old, "new": new, "branch": branch, "lock": os.path.lexists(os.path.join(root, ".git", "index.lock")),
+            "had": [p for p in added if os.path.lexists(os.path.join(root, p))],
+            "no_dirs": sorted(d for d in dirs if not os.path.lexists(os.path.join(root, d)))}
+    if not _write_note(root, note):
+        return SKIPPED, _t(root, "Update übersprungen: In den Ordner .venv lässt sich nicht schreiben.")
+    problem = _folder_problem(root, branch, old)
+    if problem:
+        return (SKIPPED, problem) if _drop_note(root) else _broken(root, problem)
     code, out = _git(root, "merge", "--ff-only", "--quiet", new, timeout=MERGE_TIMEOUT)
-    if code != 0:
-        if _git(root, "rev-parse", "HEAD") == (0, old) and _start_bat(root) == before:
-            return SKIPPED, _t(root, "Update fehlgeschlagen, alter Stand bleibt: {error}", error=out)
-        return UPDATED, _t(root, "Update nicht vollständig: Das Einspielen brach ab, Programmdateien können schon "
-                                 "geändert sein ({error}). Bitte den Ordner mit git prüfen.", error=out)
-    if (_git(root, "symbolic-ref", "--quiet", "HEAD") != (0, f"refs/heads/{branch}")      # switched or moved on meanwhile
-            or _git(root, "rev-parse", "HEAD") != (0, new)):
-        return UPDATED, _t(root, "Update unklar: Der Ordner steht nach dem Einspielen nicht auf dem geprüften Stand von "
-                                 "„{branch}“. Bitte den Ordner mit git prüfen.", branch=branch)
-    return None
+    if _at(root, branch, new) and _clean(root):
+        return None if _drop_note(root) else _broken(root, NOTE_FILE)
+    if code == 0:
+        out = _t(root, "der Ordner steht nicht auf dem geprüften Stand von „{branch}“", branch=branch)
+    whole, changed = _restore(root, note)
+    if not whole or not _drop_note(root):
+        return _broken(root, out)
+    if changed:
+        return SKIPPED, _t(root, "Update fehlgeschlagen, alter Stand wiederhergestellt: {error}", error=out)
+    return SKIPPED, _t(root, "Update fehlgeschlagen, alter Stand bleibt: {error}", error=out)
 
 
 def _changes(root, old, new):
@@ -365,7 +584,17 @@ def check(root: str, branch: str = "main"):
 
 
 def update(root: str, branch: str = "main"):
-    """Returns (exit code, message for the log)."""
+    """Returns (exit code, message for the log). An earlier update that broke off comes first, whatever the settings say."""
+    earlier = _finish_earlier(root)
+    if earlier and earlier[0] == BROKEN:
+        return earlier
+    code, msg = _update(root, branch)
+    if earlier:
+        return code or earlier[0], "\n".join(m for m in (earlier[1], msg) if m)
+    return code, msg
+
+
+def _update(root, branch):
     if not _enabled(root):
         return SKIPPED, _t(root, "Update-Prüfung ist ausgeschaltet.")
     problem = _repo_problem(root, branch)
@@ -380,9 +609,6 @@ def update(root: str, branch: str = "main"):
         return NOTHING, ""
     if _git(root, "merge-base", "--is-ancestor", old, new)[0] != 0:
         return SKIPPED, _t(root, "Update übersprungen: eigene Commits auf main (kein reines Nachziehen möglich).")
-    problem = _folder_problem(root, branch, old)
-    if problem:
-        return SKIPPED, problem
     ended = _merge(root, branch, old, new)
     if ended:
         return ended
@@ -455,6 +681,19 @@ def _write_status(venv: str, lines) -> None:
         pass
 
 
+def _show_console() -> None:
+    """start.bat's window is minimised (shortcut, start with Windows): bring it up, it has something to say."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ctypes.windll.kernel32.GetConsoleWindow.restype = ctypes.c_void_p
+            window = ctypes.windll.kernel32.GetConsoleWindow()
+            if window:
+                ctypes.windll.user32.ShowWindow(ctypes.c_void_p(window), 9)             # SW_RESTORE
+        except Exception:
+            pass
+
+
 def main(argv) -> int:
     for stream in (sys.stdout, sys.stderr):          # umlauts on an old console code page must not crash
         try:
@@ -472,6 +711,10 @@ def main(argv) -> int:
         code, msg = update(root)
     except Exception as e:                          # never block the start
         code, msg = SKIPPED, _t(root, "Update-Prüfung fehlgeschlagen: {error}", error=f"{type(e).__name__}: {e}")
+        if os.path.lexists(_note_path(root)):       # … except from the middle of an update
+            code, msg = _broken(root, msg)
+    if code == BROKEN:
+        _show_console()
     if msg:
         print(msg)
     _write_status(venv, [msg])
