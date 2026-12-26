@@ -7189,6 +7189,8 @@ T = {
         'Google 未接受“不存储”，已停止，以免在那里存储任何内容。Fog Scout 绝不允许存储。',
     '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
         '{ki}：设置已被替换，请先重新启动 Fog Scout。',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch einmal fragen.':
+        '在此期间 AI 服务、密钥或许可已更改，此结果不再有效。请重新提问。',
     'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
         '在此期间 AI 服务、密钥或许可已更改，未使用任何内容。请重新提问。',
     '{model} – Preis unbekannt':

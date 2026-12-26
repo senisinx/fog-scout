@@ -7189,6 +7189,8 @@ T = {
         'Google が「保存しない」を受け付けませんでした – Google に何も保存されないよう中止しました。Fog Scout は保存を決して許可しません。',
     '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
         '{ki}：設定が置き換えられました – 先に Fog Scout を再起動してください。',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch einmal fragen.':
+        'その間に AI サービス、キー、または許可が変わりました – この結果はもう有効ではありません。もう一度質問してください。',
     'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
         'その間に AI サービス、キー、または許可が変わりました – 回答は使用していません。もう一度質問してください。',
     '{model} – Preis unbekannt':

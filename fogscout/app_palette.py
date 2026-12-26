@@ -606,6 +606,8 @@ class PaletteMixin:
             self.cl_status_var.set(text + (" " + _("({how})", how=words) if words else ""))
         q = getattr(self, "qt", None)
         if q is not None and hasattr(q, "palette_entries"):
+            from .qt_common import ai_changed
+            ai_changed()
             q.palette_entries(q._palette_entries, claude=self._claude_ready(), stats=self._claude_stats_ready())
 
     def _claude_store(self, key: str):

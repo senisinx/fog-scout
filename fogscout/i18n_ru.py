@@ -7189,6 +7189,8 @@ T = {
         'Google не принял указание «не сохранять» — остановлено, чтобы там ничего не сохранялось. Fog Scout никогда не разрешает сохранение.',
     '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
         '{ki}: настройки заменены — сначала перезапустите Fog Scout.',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch einmal fragen.':
+        'Тем временем изменились ИИ-сервис, ключ или разрешение — результат больше не действителен. Спросите ещё раз.',
     'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
         'Тем временем изменились ИИ-сервис, ключ или разрешение — ничего из этого не использовано. Спросите ещё раз.',
     '{model} – Preis unbekannt':

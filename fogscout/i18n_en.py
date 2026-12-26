@@ -5656,6 +5656,8 @@ EN = {
         'Google did not accept "do not store" – stopped, so that nothing is stored there. Fog Scout never allows storing.',
     '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
         '{ki}: the settings were replaced – please restart Fog Scout first.',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch einmal fragen.':
+        'The AI service, the key or the permission has changed meanwhile – this result is no longer valid. Please ask again.',
     'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
         'The AI service, the key or the permission has changed meanwhile – nothing of it was used. Please ask again.',
     '{model} – Preis unbekannt':

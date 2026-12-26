@@ -2635,6 +2635,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
 
     def take_text(self):
         """The suggestions become censor boxes – one change, one undo step."""
+        self._claude_outdated()                          # FSC-0028 (8): not those of an answer that is over
         new = [list(b) for b in self.preview.suggest]
         if not new:
             return

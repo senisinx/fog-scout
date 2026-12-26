@@ -95,7 +95,8 @@ class ImageWindow(QWidget):
         self._save_timer.timeout.connect(self._save_poll)
         self.claude_key = lambda: ""       # 1.35: set by the App – the key while „Bilder an Claude“ is on, else ""
         self._claude_seq, self._claude_base, self._claude_result, self._claude_busy = 0, None, None, False
-        self._claude_permit = None                       # FSC-0022: askai.Permit of the question on its way
+        self._claude_permit = None                       # FSC-0022: askai.Permit of the last question
+        self._claude_said = self._claude_stale = None    # FSC-0028 (8): the status of the answer shown; while it is hidden
         self._claude_bridge = _ClaudeBridge()
         self._claude_bridge.answer.connect(self._claude_answer)
         self._claude_pump = QTimer(self)                   # runs only while an answer is due; dies with the window
@@ -395,6 +396,7 @@ class ImageWindow(QWidget):
     def _claude_refresh(self):
         """Field and button follow the permission (the App may switch it while the window is open)."""
         self._claude_lapsed()
+        self._claude_outdated()
         on = bool(self.claude_key()) and self.original is not None
         self.cl_field.setEnabled(on)
         self.cl_ask_btn.setEnabled(on and not self._claude_busy)
@@ -416,6 +418,41 @@ class ImageWindow(QWidget):
         self.cl_status.setText(askai.error_text("changed"))
         return True
 
+    def _claude_outdated(self):
+        """FSC-0028 (8): the answer shown goes with the service, the key and the permission it was asked with."""
+        if self._claude_said is None or self._claude_permit.holds():
+            return
+        said = self.cl_status.text() in (self._claude_said, self._claude_stale) or self._claude_result is not None
+        self._claude_forget()
+        if said:
+            self.cl_status.setText(_("KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt "
+                                     "nicht mehr. Bitte noch einmal fragen."))
+
+    def _claude_follow(self):
+        """… and is hidden while the picture is another one than it was given for (undo brings both back)."""
+        if self._claude_said is None or not (self._claude_result is not None or self.cl_list.text()):
+            return
+        fits = self.edit == self._claude_base
+        if fits != (self._claude_stale is not None):
+            return
+        self.cl_list.setVisible(fits and bool(self.cl_list.text()))
+        self._claude_buttons(fits and self._claude_result is not None)
+        if not fits:
+            shown = self.cl_status.text() == self._claude_said
+            self._claude_stale = _("Das Bild hat sich inzwischen geändert – bitte neu vorschlagen.")
+            if shown:
+                self.cl_status.setText(self._claude_stale)
+                self._claude_stale = self.cl_status.text()
+        else:
+            if self.cl_status.text() == self._claude_stale:
+                self.cl_status.setText(self._claude_said)
+            self._claude_stale = None
+
+    def _claude_forget(self):
+        self._claude_result = self._claude_said = self._claude_stale = None
+        self._claude_buttons(False)
+        self.cl_list.hide()
+
     def claude_ask(self):
         if self._claude_busy or self.original is None:
             return
@@ -433,10 +470,9 @@ class ImageWindow(QWidget):
         self._claude_permit = permit
         self._claude_seq += 1
         seq, base, size = self._claude_seq, self.edit.copy(), self._turned_size()
-        self._claude_base, self._claude_result, self._claude_busy = base, None, True
+        self._claude_forget()
+        self._claude_base, self._claude_busy = base, True
         self.cl_ask_btn.setEnabled(False)
-        self._claude_buttons(False)
-        self.cl_list.hide()
         self.cl_status.setText(_("{ki} denkt nach …"))
         emit, text = self._claude_bridge.answer.emit, imageclaude.content(wish)
 
@@ -473,8 +509,7 @@ class ImageWindow(QWidget):
         try:
             self._claude_show(base, size, data, error)
         except Exception:                                # never left on „Claude denkt nach …“
-            self._claude_result = None
-            self._claude_buttons(False)
+            self._claude_forget()
             self.cl_status.setText(askai.error_text("bad"))
         finally:
             self._claude_refresh()
@@ -499,12 +534,15 @@ class ImageWindow(QWidget):
         self.cl_list.setVisible(bool(lines))
         if not done or new == base:
             self.cl_status.setText(summary or _("{ki} hat keinen passenden Schritt gefunden."))
+            self._claude_said = self.cl_status.text()
             return
         self._claude_result = new
         self.cl_status.setText(summary)
+        self._claude_said = self.cl_status.text()
         self._claude_buttons(True)
 
     def claude_take(self):
+        self._claude_outdated()
         new, base = self._claude_result, self._claude_base
         if new is None:
             return
@@ -512,20 +550,16 @@ class ImageWindow(QWidget):
             self.claude_drop()
             self.cl_status.setText(_("Das Bild hat sich inzwischen geändert – bitte neu vorschlagen."))
             return
+        self._claude_forget()
         self._snapshot()                                 # one step back with Ctrl+Z
         self.edit = new.copy()
         self._step = None
         self._sync_crop_box()
         self._refresh(frame=True)
-        self._claude_result = None
-        self._claude_buttons(False)
-        self.cl_list.hide()
         self.cl_status.setText(_("Übernommen – Strg+Z macht es rückgängig."))
 
     def claude_drop(self):
-        self._claude_result = None
-        self._claude_buttons(False)
-        self.cl_list.hide()
+        self._claude_forget()
         self.cl_status.setText("")
 
     # ---- state
@@ -542,6 +576,7 @@ class ImageWindow(QWidget):
         self.undo_btn.setEnabled(bool(self.undo_stack))
         self.redo_btn.setEnabled(bool(self.redo_stack))
         self.reset_btn.setEnabled(self.edit.changed() or bool(self.undo_stack))
+        self._claude_follow()
 
     def _canvas_changed(self):
         """The canvas changed boxes, crop or drawings – into the edit (one undo step)."""

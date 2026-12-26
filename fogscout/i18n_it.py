@@ -7189,6 +7189,8 @@ T = {
         'Google non ha accettato «non memorizzare» – interrotto, così lì non viene memorizzato nulla. Fog Scout non consente mai la memorizzazione.',
     '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
         '{ki}: le impostazioni sono state sostituite – riavvia prima Fog Scout.',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch einmal fragen.':
+        "Nel frattempo il servizio IA, la chiave o l'autorizzazione sono cambiati – il risultato non è più valido. Chiedi di nuovo.",
     'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
         "Nel frattempo il servizio IA, la chiave o l'autorizzazione sono cambiati – non è stato usato nulla. Chiedi di nuovo.",
     '{model} – Preis unbekannt':
