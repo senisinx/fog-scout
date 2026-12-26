@@ -24,6 +24,9 @@ import sys
 
 UPDATED, NOTHING, SKIPPED = 3, 0, 1
 FETCH_TIMEOUT = 25          # s; offline or a hanging credential prompt must not block the start
+# FSC-0024: s for the merge. It only writes files that are here already: nothing to wait for but the disk and the virus
+# scanner, and breaking it off halfway is the worst outcome – so far beyond any slow disk; it only ends a git that hangs.
+MERGE_TIMEOUT = 600
 STATUS_FILE = "update_status.txt"
 REQUIREMENTS = (("requirements.txt", False), ("requirements-extra.txt", True))   # (file, --no-deps)
 
@@ -45,6 +48,14 @@ EN = {
     "Update übersprungen: eigene Commits auf main (kein reines Nachziehen möglich).":
         "Update skipped: own commits on main (a plain fast-forward is not possible).",
     "Update fehlgeschlagen, alter Stand bleibt: {error}": "Update failed, the old version stays: {error}",
+    "Update nicht vollständig: Das Einspielen brach ab, Programmdateien können schon geändert sein ({error}). Bitte "
+    "den Ordner mit git prüfen.":
+        "Update incomplete: installing it broke off, program files may have changed already ({error}). Please check the "
+        "folder with git.",
+    "Update unklar: Der Ordner steht nach dem Einspielen nicht auf dem geprüften Stand von „{branch}“. Bitte den Ordner "
+    "mit git prüfen.":
+        "Update unclear: after installing it the folder is not at the checked version of “{branch}”. Please check the "
+        "folder with git.",
     "Update installiert: {old} → {new}": "Update installed: {old} → {new}",
     "Update installiert.": "Update installed.",
     "Installiere Pakete aus {name} ...": "Installing packages from {name} ...",
@@ -266,15 +277,21 @@ FULL_ID = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
 
 def _fetch(root, branch):
     """git fetch; returns (old, new, None) or (None, None, message). FSC-0024: ``new`` is the full id of the fetched
-    commit, read here once – every other fetch in this folder moves git's own note of it, so nothing after this asks
-    that note again."""
+    commit. Fetched is exactly the branch (not a tag of its name), into a name no other run uses: git's own note of the
+    last fetch belongs to every program that fetches in this folder. The name is gone again afterwards; the commit
+    stays (git clears away what has no name only after two weeks)."""
     _move_origin(root)
     _, old = _git(root, "rev-parse", "HEAD")
-    code, out = _git(root, "fetch", "--quiet", "origin", branch, timeout=FETCH_TIMEOUT)
-    if code != 0:
-        return None, None, _t(root, "Update übersprungen: GitHub nicht erreichbar") + (
-            f" ({out.splitlines()[-1]})" if out else ".")
-    code, new = _git(root, "rev-parse", "--verify", "FETCH_HEAD^{commit}")
+    ref = f"refs/fogscout/update-{os.getpid()}-{os.urandom(8).hex()}"
+    try:
+        code, out = _git(root, "fetch", "--quiet", "--no-tags", "origin", f"+refs/heads/{branch}:{ref}",
+                         timeout=FETCH_TIMEOUT)
+        if code != 0:
+            return None, None, _t(root, "Update übersprungen: GitHub nicht erreichbar") + (
+                f" ({out.splitlines()[-1]})" if out else ".")
+        code, new = _git(root, "rev-parse", "--verify", ref + "^{commit}")
+    finally:
+        _git(root, "update-ref", "-d", ref)
     if code != 0 or not FULL_ID.fullmatch(new) or not FULL_ID.fullmatch(old):
         return None, None, _t(root, "Update übersprungen: Der geholte Stand liess sich nicht bestimmen.")
     return old, new, None
@@ -292,6 +309,31 @@ def _folder_problem(root, branch, old):
     return None
 
 
+def _start_bat(root):
+    try:
+        with open(os.path.join(root, "start.bat"), "rb") as fh:
+            return fh.read()
+    except OSError:
+        return None
+
+
+def _merge(root, branch, old, new):
+    """FSC-0024: fast-forward to ``new``; (exit code, message) when that is not simply done, else None. What counts is
+    the folder afterwards: 3 as soon as start.bat may be another file now (cmd reads on in it), never undone here."""
+    before = _start_bat(root)
+    code, out = _git(root, "merge", "--ff-only", "--quiet", new, timeout=MERGE_TIMEOUT)
+    if code != 0:
+        if _git(root, "rev-parse", "HEAD") == (0, old) and _start_bat(root) == before:
+            return SKIPPED, _t(root, "Update fehlgeschlagen, alter Stand bleibt: {error}", error=out)
+        return UPDATED, _t(root, "Update nicht vollständig: Das Einspielen brach ab, Programmdateien können schon "
+                                 "geändert sein ({error}). Bitte den Ordner mit git prüfen.", error=out)
+    if (_git(root, "symbolic-ref", "--quiet", "HEAD") != (0, f"refs/heads/{branch}")      # switched or moved on meanwhile
+            or _git(root, "rev-parse", "HEAD") != (0, new)):
+        return UPDATED, _t(root, "Update unklar: Der Ordner steht nach dem Einspielen nicht auf dem geprüften Stand von "
+                                 "„{branch}“. Bitte den Ordner mit git prüfen.", branch=branch)
+    return None
+
+
 def _changes(root, old, new):
     _, log = _git(root, "log", "--format=%s", f"{old}..{new}")
     changes = [line for line in log.splitlines() if line and not line.startswith("Merge pull request")]
@@ -299,7 +341,8 @@ def _changes(root, old, new):
 
 
 def check(root: str, branch: str = "main"):
-    """"Nach Updates suchen" in the program: fetch and compare, never change a file.
+    """"Nach Updates suchen" in the program: fetch and compare. No file of the program changes; the git folder does
+    (.git: what was fetched, and an origin still under the old account name is set to REPO_URL).
     Returns (state, message, can_apply) with state "current" | "available" | "error"."""
     problem = _repo_problem(root, branch)
     if problem:
@@ -340,9 +383,9 @@ def update(root: str, branch: str = "main"):
     problem = _folder_problem(root, branch, old)
     if problem:
         return SKIPPED, problem
-    code, out = _git(root, "merge", "--ff-only", "--quiet", new)
-    if code != 0:
-        return SKIPPED, _t(root, "Update fehlgeschlagen, alter Stand bleibt: {error}", error=out)
+    ended = _merge(root, branch, old, new)
+    if ended:
+        return ended
     # files (maybe start.bat itself) have changed now: whatever happens below, report UPDATED so
     # start.bat restarts itself instead of reading on in its changed file
     try:
