@@ -29,7 +29,7 @@ from .pictures import open_picture
 
 log = logging.getLogger("fogscout")
 
-STYLE_VERSION = 9                     # raise when the conversion changes: the cache is made anew
+STYLE_VERSION = 10                    # raise when the conversion changes: the cache is made anew
 FILL = np.array([140, 148, 232])      # the lilac floor of the supplied maps
 FILL_SHARE = 0.3                      # at least this share of the outline must be lilac, else: another style
 M_COLOUR, S_COLOUR = (100, 48, 48), (100, 100, 48)    # as on Fallen Refuge
@@ -37,6 +37,7 @@ BOX_GREY = (128, 128, 128)            # other boxes (WT, H, P …) – grey as o
 WALL = 110                            # black lines/walls inside the map (RPD, Hawkins …): grey, else they vanish on black
 M_MIN, S_MIN = 0.66, 0.75             # letter match needed (measured: M ≈ 0.72, S ≈ 0.88, WT 0.52, H 0.61)
 MISFIT, MISFIT_SHARE = 30, 0.002      # pixel off "grey over lilac" by this much = a colour; more than this share: leave it
+WALL_MAX = 27                         # px at 1280 px: black no thicker than this is a wall (measured: walls <= 22, boxes >= 34)
 RING, EDGE, BOX_EDGE = 24, 5, 4       # px at 1280 px picture height: outline, digit edge, box edge
 
 
@@ -226,6 +227,9 @@ def restyle(img: Image.Image, fill=None, style: str = "dark") -> Image.Image:
         area_mask = area_mask.astype(bool)
         if comp.sum() < 0.45 * area_mask.sum():
             continue                                           # a thin frame round a room, not a filled box
+        thick = 2 * cv2.distanceTransform(np.pad(area_mask.astype(np.uint8), 1), cv2.DIST_L2, 5).max()
+        if thick <= WALL_MAX * s:
+            continue                                           # 1.57.213: an angled wall (Hartshorne Mall), not a box
         # smooth the box (its lower edge is frayed on some maps) and take in its soft rim: that gets the black edge
         pad = max(2, round(2 * s))
         y0, x0 = max(0, y - pad), max(0, x - pad)

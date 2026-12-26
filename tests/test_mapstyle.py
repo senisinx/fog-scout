@@ -560,3 +560,35 @@ def test_the_style_hens_shows_the_shipped_picture_and_falls_back_to_dark(tmp_pat
     path = os.path.join(root, "maps", "Other", "Haddonfield.webp")
     got, _v = appmod.App._map_file(fake, "haddonfield", 1)
     assert got == path and asked == [(path, "dark")]                # the original until the dark one is made
+
+
+def _straight(shape):
+    """Share of the outline that runs dead straight along x or y for at least 12 px."""
+    import cv2
+    cs, _h = cv2.findContours(shape.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    p = max(cs, key=cv2.contourArea)[:, 0].astype(int)
+    d = np.abs(np.roll(p, -1, axis=0) - p)
+    return d.max(axis=1)[(d.min(axis=1) == 0) & (d.max(axis=1) >= 12)].sum() / d.max(axis=1).sum()
+
+
+def test_hartshorne_mall_has_straight_edges_and_no_holes():
+    """1.57.213 (user: "sieht unsauber aus"): the shadows of the digits were see-through and the outline frayed."""
+    a = np.asarray(_pic("The Subdivisions/Hartshorne Mall.webp"))
+    top = mapimage.title_split(Image.fromarray(a))[2]
+    shape = mapstyle._outline(a[top:, :, 3])
+    assert _straight(shape) > 0.8
+    assert (a[top:, :, 3][shape] < 128).sum() < 1000    # 1.57.113: 29 000 px of holes; left: background between the 10 and the corner
+
+
+def test_an_angled_wall_is_no_box():
+    """1.57.213: a thick wall with a corner was framed in black like a box (one even olive as "S")."""
+    from PIL import ImageDraw
+    im = Image.new("RGBA", (1000, 1280), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(im)
+    dr.rectangle((40, 160, 960, 1240), fill=tuple(int(v) for v in mapstyle.FILL) + (255,))
+    dr.rectangle((40, 0, 960, 80), fill=(255, 255, 255, 255))          # the name
+    dr.line([(200, 500), (200, 320), (420, 320)], fill=(0, 0, 0, 255), width=20)
+    dr.rectangle((600, 700, 640, 780), fill=(0, 0, 0, 255))            # the thinnest box: 40 px
+    out = np.asarray(mapstyle.restyle(im))
+    assert (out[320, 230:400, :3] == mapstyle.WALL).all() and (out[312, 230:400, :3] == mapstyle.WALL).all()
+    assert (out[740, 620, :3] == mapstyle.BOX_GREY).all() and out[740, 601, :3].max() == 0
