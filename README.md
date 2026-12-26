@@ -277,7 +277,7 @@ Since 1.8.8 choice boxes and tick boxes have their own style like buttons and fi
 
 **Foldable navigation** (since 1.57.80): an arrow « at the foot of the navigation folds it to its icons (more room for the page), » opens it again – the program remembers the choice. Below the state there are now **OBS** and the **server** with a coloured dot and their state in words, next to them "Log".
 
-**Dark maps by Hens** (since 1.57.79): new map style "Dark (Hens)" on the Maps page and under Overlay → Map: the dark callout maps of [hens333.com/callouts](https://hens333.com/callouts/) (pictures by Lethia, used with Hens' permission), 55 maps. Own pictures and Haddonfield (no dark map there) take the computed style "Dark"; Midwich has no floor switch in this style.
+**Dark maps by Hens** (since 1.57.79): new map style "Dark (Hens)" on the Maps page and under Overlay → Map: the dark callout maps of [hens333.com/callouts](https://hens333.com/callouts/) (pictures by Lethia, used with Hens' permission), 55 maps. Own pictures and Haddonfield (no dark map there) take the computed style "Dark"; Midwich has no floor switch in this style. Since 1.57.213 thin walls stay visible in the converted dark styles, and Hartshorne Mall has a clean outline.
 
 **Settings with a list on the left** (since 1.57.78): the six areas of the settings (General, Detection, Hotkeys, Match data, Recordings, Connections) are a list on the left instead of a row of tabs; on the right exactly one area is open. The order can still be changed by dragging.
 

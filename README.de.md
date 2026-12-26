@@ -277,7 +277,7 @@ Seit 1.8.8 haben Auswahllisten und Häkchen einen eigenen Stil wie Knöpfe und F
 
 **Einklappbare Navigation** (seit 1.57.80): Unten in der Navigation steht ein Pfeil «: Er klappt die Leiste auf ihre Symbole ein (mehr Platz für die Seite), » öffnet sie wieder – das Programm merkt sich die Wahl. Unter dem Zustand stehen jetzt auch **OBS** und der **Server** mit einem farbigen Punkt und ihrem Zustand in Worten, daneben „Log“.
 
-**Dunkle Karten von Hens** (seit 1.57.79): Neuer Kartenstil „Dunkel (Hens)“ auf der Seite Maps und unter Overlay → Karte: die dunklen Callout-Karten von [hens333.com/callouts](https://hens333.com/callouts/) (Bilder von Lethia, Nutzung mit Erlaubnis von Hens), 55 Karten. Eigene Bilder und Haddonfield (dort gibt es keine dunkle Karte) nehmen den errechneten Stil „Dunkel“; bei Midwich gibt es in diesem Stil keine Etagen-Umschaltung.
+**Dunkle Karten von Hens** (seit 1.57.79): Neuer Kartenstil „Dunkel (Hens)“ auf der Seite Maps und unter Overlay → Karte: die dunklen Callout-Karten von [hens333.com/callouts](https://hens333.com/callouts/) (Bilder von Lethia, Nutzung mit Erlaubnis von Hens), 55 Karten. Eigene Bilder und Haddonfield (dort gibt es keine dunkle Karte) nehmen den errechneten Stil „Dunkel“; bei Midwich gibt es in diesem Stil keine Etagen-Umschaltung. Seit 1.57.213 bleiben dünne Wände in den umgerechneten dunklen Stilen sichtbar, und Hartshorne Mall hat eine saubere Aussenkante.
 
 **Einstellungen mit Liste links** (seit 1.57.78): Die sechs Bereiche der Einstellungen (Allgemein, Erkennung, Hotkeys, Match-Daten, Aufnahmen, Verbindungen) stehen als Liste links statt als Reiterzeile; rechts ist immer genau ein Bereich offen. Die Reihenfolge lässt sich weiter per Ziehen ändern.
 
