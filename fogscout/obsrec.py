@@ -823,9 +823,11 @@ class SoundUnknown(ValueError):
 
 
 def tracks_fit(n_tracks: int, wanted, mask: int) -> bool:
-    """FSC-0021 (pure): the ``n_tracks`` audio tracks of a file OBS wrote are for certain what track_sources takes them
-    for, and ``wanted`` can be mixed from them. ``mask``: the tracks OBS wrote (rec_track_mask), 0 = not known."""
-    if n_tracks == 1:                                      # only everything: nothing may be left out then
+    """FSC-0021 (pure): the ``n_tracks`` audio tracks of a file are as many as OBS wrote and in the places track_sources
+    takes them for, and ``wanted`` can be mixed from them. ``mask``: the tracks OBS wrote (rec_track_mask), 0 = not
+    known. By number and place only: that each source was on its track is _written_tracks' word (the mask is 0
+    otherwise)."""
+    if n_tracks == 1:                                      # everything, the desktop sound too: no source may be left out
         return mask == 1 and set(SOURCES) <= set(wanted)
     return bool(set(SOURCES) & set(wanted)) and mask & REC_TRACKS_NEEDED == REC_TRACKS_NEEDED and bin(mask).count("1") == n_tracks
 

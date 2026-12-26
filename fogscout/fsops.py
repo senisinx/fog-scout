@@ -678,8 +678,9 @@ def open_inside(folder: str, path: str, hold: bool = False):
     """1.57.174 (audit): the plain file ``path`` opened for reading (binary) – only when it really lies inside
     ``folder``, with the checks of ``delete_inside``: no link or junction below the folder leads out of it (the YouTube
     upload reads with administrator rights and sends what it reads). NotInside / OSError otherwise. ``hold`` (FSC-0021):
-    as long as it is open nobody writes, renames, replaces or deletes the file or moves a folder above it (Windows) –
-    what another program (ffmpeg) reads under the path meanwhile is this file; it fails while somebody writes to it."""
+    as long as it is open Windows lets nobody write, rename, replace or delete the file or rename a folder above it, as
+    far as the file system keeps to the share mode (NTFS; a network drive may not) – so ffmpeg reads this file under
+    the path. It fails while somebody writes to it. Elsewhere than on Windows it holds nothing."""
     parts = _inside_text(folder, path)
     if not WIN:
         return os.fdopen(os.open(_posix_plain(folder, parts), os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)), "rb")
@@ -700,9 +701,10 @@ def open_inside(folder: str, path: str, hold: bool = False):
 
 def pin_new(folder: str, name: str, levels: int = 1):
     """FSC-0021: a new, empty file ``name`` in the program's own ``folder`` for another program (ffmpeg) to fill, held
-    open: until it is closed nobody can delete, rename or replace it (Windows) – nor any folder above it, so what is
-    written to its path lands in this file. Checked while it is held: neither ``folder`` nor one of its ``levels - 1``
-    parents is a link, the file is where it should be. NotInside otherwise, and the empty file is taken away again."""
+    open: until it is closed Windows lets nobody delete, rename or replace it, nor rename a folder above it, so what
+    ffmpeg writes to its path lands in this file; others may write to it too. Checked once it is there: neither
+    ``folder`` nor one of its ``levels - 1`` parents is a link, the file is where it should be. NotInside otherwise – an
+    empty file lay there for a moment then and is deleted again if that works."""
     path = os.path.join(folder, name)
     if not WIN:
         fd = os.open(path, os.O_RDONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)

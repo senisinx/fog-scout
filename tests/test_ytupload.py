@@ -1113,7 +1113,7 @@ def test_a_copy_that_is_gone_or_changed_starts_anew(fake, tmp_path, five_tracks,
     s2 = _Sound(tmp_path, five_tracks, jobs=kept)
     s2.tick()
     assert s2.told("done") and fake.inserts == 2 and s2.copies() == []
-    assert fake.sessions["s1"]["done"] == ""                                 # asked first: it was not finished
+    assert fake.sessions["s1"]["done"] == ""                                 # it was not finished
     assert yt.sound_tracks(_sent(fake, tmp_path, "s2"))[0] == 1
 
 
@@ -1156,7 +1156,9 @@ def test_an_upload_taken_back_or_given_up_leaves_no_copy(fake, tmp_path, five_tr
 
 
 @needs_ffmpeg
-def test_a_round_that_begins_stops_the_copy_at_once(fake, tmp_path, five_tracks, monkeypatch):
+def test_no_copy_is_begun_once_a_round_has(fake, tmp_path, five_tracks, monkeypatch):
+    """The pause comes before the look at the file and right before the copy is written; ffmpeg ended while it writes:
+    test_upload_review.test_13_the_thread_ends_with_its_ffmpeg_and_leaves_no_copy."""
     monkeypatch.setattr(yt, "COPY_POLL_S", 0.001)
     s = _Sound(tmp_path, five_tracks)
     s.add(kind="clip")
@@ -1169,7 +1171,7 @@ def test_a_round_that_begins_stops_the_copy_at_once(fake, tmp_path, five_tracks,
     real, begun = yt._ffmpeg, []
 
     def in_the_copy(args, stop):
-        if "-y" in args:                                                     # … and in the middle of writing it
+        if "-y" in args:                                                     # … and as it is about to be written
             begun.append(args)
             s.up.set_paused(True)
         return real(args, stop)

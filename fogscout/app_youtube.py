@@ -110,8 +110,9 @@ class YouTubeUpload:
     def _yt_voices_text(self):
         """1.57.216: whose voices go up – as the box above says (FSC-0021)."""
         self.yt_voices_var.set(
-            _("Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird nur die hörbare Tonspur. "
-              "Discord und Mikrofon bleiben darin, wenn sie im Mix für Clips gewählt sind.") if self.yt_sound_var.get() else
+            _("Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird höchstens eine Tonspur. "
+              "Discord und Mikrofon sind darin, wenn sie für den Clip gewählt waren, bei Runden für Sofort-Clips.")
+            if self.yt_sound_var.get() else
             _("Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all "
               "ihren Tonspuren, auch Discord und Mikrofon."))
 
@@ -314,20 +315,21 @@ class YouTubeUpload:
                             why=data.get("why", "")), "Fehler")
 
     def _yt_keep(self, rows) -> list:
-        """FSC-0021: the queue ``rows`` into the settings and on the disk now, not 0.6 s later: a job taken back returned
-        after the program ended in between, and an upload whose session was not stored went up a second time. What the
-        thread has not come to yet counts already (Uploader.with_waiting)."""
+        """FSC-0021: the queue ``rows`` into the settings and on the disk as soon as the app hears of it, not 0.6 s later: a
+        job taken back returned after the program ended in between, and an upload whose session was not stored went up a
+        second time. A locked settings file is written later (_save_soon). What the thread has not come to yet counts
+        already (Uploader.with_waiting)."""
         rows = self.youtube.with_waiting(rows)
         self.settings.set("youtube_queue", rows)
         if not self.settings.save():
             self._save_soon()
         return rows
 
-    YT_QUIT_S = 1.0                      # quitting waits this long for the upload thread (its ffmpeg is ended at once)
+    YT_QUIT_S = 1.0                      # quitting waits this long for the upload thread, after Uploader.quit
 
     def _yt_quit(self):
-        """Before the settings are saved for the last time: the thread ends, and what it knows last is stored – its
-        events are not looked at any more."""
+        """Before the settings are saved for the last time: the thread is told to end and waited for a moment (it may still
+        be sending then), and what it knows by now is stored – its events are not looked at any more."""
         yt = self.youtube
         yt.quit()
         if yt.is_alive():

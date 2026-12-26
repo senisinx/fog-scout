@@ -75,7 +75,7 @@ CHUNK = 8 << 20                   # bytes per PUT – a multiple of 256 KiB (Goo
 HTTP_TIMEOUT = 60.0               # a chunk of 8 MB needs a while on a slow line
 RETRY_S = 60.0                    # after a network error
 REFRESH_AHEAD_S = 60.0            # a token this close to expiry is refreshed first
-TICK_BUDGET_S = 2.0               # chunks are sent for at most this long per tick (commands stay responsive)
+TICK_BUDGET_S = 2.0               # no further chunk is begun after this long in a tick (commands stay responsive)
 MAX_ATTEMPTS = 6                  # network errors per job before it is given up
 PRIVACY = (("private", N_("Privat")), ("unlisted", N_("Nicht gelistet")), ("public", N_("Öffentlich")))
 CATEGORY_GAMING = "20"
@@ -480,9 +480,10 @@ def sound_tracks(path: str, stop=lambda: False) -> tuple:
 
 
 def write_copy(src: str, dst: str, sound: tuple, seconds: float, stop=lambda: False, hold=None) -> str:
-    """``src`` with its picture and the one ``sound`` (obsrec.one_sound) as ``dst``; only a mix is encoded, never the
-    picture. The result must have that sound and be as long as the original. ``hold``: opens ``dst`` so that nobody
-    changes it while it is looked at; its ``identity`` is returned ("" without)."""
+    """``src`` with its picture and the one ``sound`` (obsrec.one_sound; or none) as ``dst``; only a mix is encoded, never
+    the picture. The result must have as many tracks and be as long as the original – what is heard in it is not
+    checked. ``hold``: opens ``dst`` so that nobody changes it while it is looked at; its ``identity`` is returned (""
+    without)."""
     flt, amap = sound
     args = ["-loglevel", "error", "-y", "-i", src]
     args += (["-filter_complex", flt] if flt else []) + ["-map", "0:v:0"] + (["-map", amap] if amap else ["-an"])
@@ -1216,7 +1217,7 @@ class Uploader(threading.Thread):
                     self._empty_trash()
 
     def _send(self, job: Job, fh, ident: str):
-        """The open file ``fh`` to Google, for at most TICK_BUDGET_S."""
+        """The open file ``fh`` to Google, chunk by chunk until TICK_BUDGET_S is over."""
         size = os.fstat(fh.fileno()).st_size
         if job.session and job.size != size:                 # another length: the open session is of no use
             job.session = ""
@@ -1274,8 +1275,9 @@ class Uploader(threading.Thread):
 
     def _sound_copy(self, job: Job, path: str, size: int) -> bool:
         """What goes up of ``job``, whose file the caller holds: True = the copy ``job.copy``, made now if need be,
-        False = the file itself. A session that sends something else than wanted now is dropped – never a whole file
-        goes on with the box ticked."""
+        False = the file itself. A session that sends something else than wanted now is dropped. With the box ticked
+        the file itself goes up only when it has one track and nothing else; which sound that is, the index says
+        (Job.mix, Job.tracks), not the file."""
         if not self.one_sound:
             if job.copy not in ("", PLAIN):
                 self._drop_copy(job)

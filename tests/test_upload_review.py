@@ -1,5 +1,8 @@
 """FSC-0021 (second review, triage 26.12.2026): only a sound that is certain goes up, once, and nothing waiting is lost.
-Each test failed before its finding was fixed (the number is the triage's)."""
+The number in a name is the triage's. Not every case shows the earlier fault: many use names that came with its fix and
+could not run before, some are controls that always passed. Those of the blockers after it, each run against the code of
+before, are in test_upload_blockers.py and test_upload_editor.py."""
+import contextlib
 import json
 import os
 import shutil
@@ -84,6 +87,7 @@ def test_2_a_source_that_stays_on_the_games_track_makes_the_tracks_unknown(obs, 
 
 
 def test_2_a_source_without_sound_is_no_failure(obs, tmp_path):
+    """Control."""
     obs.inputs["Spielaufnahme"] = {"muted": False, "video": True}
     r, _posted = _set_up(obs, str(tmp_path))
     assert _round(r, str(tmp_path)) == 31
@@ -214,7 +218,7 @@ def test_6_a_part_read_before_the_choice_changed_is_not_sent(fake, tmp_path, fiv
     puts, real = fake.puts, yt.send_chunk
 
     def late(*a, source, **k):
-        def read():                                                          # while the part is being read
+        def read():                                                          # as the part is about to be read
             s.up.set_state(False, ("dbd",), s.folder)
             return source()
         return real(*a, source=read, **k)
@@ -231,13 +235,16 @@ def test_6_a_part_read_before_the_choice_changed_is_not_sent(fake, tmp_path, fiv
 
 def test_6_send_chunk_stops_between_reading_and_sending(fake, tmp_path):
     (tmp_path / "a.mp4").write_bytes(b"x" * 1000)
-    with pytest.raises(yt.Interrupted):
-        yt.send_chunk("t", fake.base + "/upload/youtube/v3/videos?upload_id=s1", str(tmp_path / "a.mp4"), 0, 1000,
-                      stop=lambda: True)
+    with open(tmp_path / "a.mp4", "rb") as fh:
+        with pytest.raises(yt.Interrupted):
+            yt.send_chunk("t", fake.base + "/upload/youtube/v3/videos?upload_id=s1", "", 0, 1000,
+                          source=lambda: contextlib.nullcontext(fh), stop=lambda: fh.tell() == 1000)
+        assert fh.tell() == 1000                                             # read, and then not sent
     assert not getattr(fake, "puts", 0)
 
 
-def test_6_a_source_taken_out_reaches_the_uploader_at_once():
+def test_6_a_source_taken_out_is_handed_on_at_once():
+    """The box calls the tick that tells the uploader (test_17_pause_sources_and_folder_come_together), not a later one."""
     from fogscout.app_settings import SettingsTab
     calls = []
     app = types.SimpleNamespace(_rec_setting=lambda: calls.append("set"), _youtube_tick=lambda: calls.append("tick"),
@@ -250,6 +257,7 @@ def test_6_a_source_taken_out_reaches_the_uploader_at_once():
 @pytest.mark.skipif(not WIN, reason="only Windows holds a file by its handle")
 @needs_ffmpeg
 def test_7_and_10_file_and_folder_cannot_be_swapped_under_ffmpeg(fake, tmp_path, five_tracks, monkeypatch):
+    """Tried right after each run of ffmpeg, while what it read or wrote is still held; not during a run."""
     s = _Sound(tmp_path, five_tracks)
     s.add(kind="clip")
     real, tried = yt._ffmpeg, []
@@ -270,7 +278,8 @@ def test_7_and_10_file_and_folder_cannot_be_swapped_under_ffmpeg(fake, tmp_path,
 
 
 @pytest.mark.skipif(not WIN, reason="junctions")
-def test_10_a_new_file_is_not_made_behind_a_junction(tmp_path):
+def test_10_no_file_is_left_behind_a_junction(tmp_path):
+    """The folder is empty afterwards – whether a file lay there for a moment is not looked at."""
     (tmp_path / "target").mkdir()
     (tmp_path / "cache").mkdir()
     link = tmp_path / "cache" / "youtube"
@@ -333,7 +342,7 @@ def test_13_no_ffmpeg_starts_after_the_program_ended(monkeypatch):
 
 
 @needs_ffmpeg
-def test_13_the_thread_ends_at_once_with_its_ffmpeg_and_leaves_no_copy(fake, tmp_path, five_tracks, monkeypatch):
+def test_13_the_thread_ends_with_its_ffmpeg_and_leaves_no_copy(fake, tmp_path, five_tracks, monkeypatch):
     s = _Sound(tmp_path, five_tracks)
     s.add(kind="clip")
     real, writing = yt._ffmpeg, threading.Event()
@@ -459,7 +468,8 @@ def test_15_a_thread_that_never_took_the_queue_over_empties_nothing():
     assert app.settings["youtube_queue"] == [{"rel": "Clips/a.mp4"}]
 
 
-def test_15_the_program_stores_after_the_uploader_ended():
+def test_15_the_program_stores_after_it_told_the_uploader_to_end():
+    """The order in App.quit, read from its source."""
     import inspect
     from fogscout.app import App
     src = inspect.getsource(App.quit)
@@ -531,7 +541,7 @@ def test_20_the_diagnosis_names_no_file():
     assert up.status and "privat" not in up.status + up.diag_line()
     up.jobs = [yt.Job(rel="a.mp4")]
     up._failed(up.jobs[0], yt.YouTubeError("C:/x", "net"))
-    assert "letzter Fehler=net" in up.diag_line()
+    assert "letzter Fehler=net" in up.diag_line() and "C:/x" not in up.diag_line()      # the status line may say it
 
 
 @needs_ffmpeg
