@@ -18,7 +18,8 @@ def test_every_action_is_pinned_to_a_full_commit_sha():
         if not name.endswith((".yml", ".yaml")):
             continue
         uses = re.findall(r"^\s*-?\s*uses:\s*(\S+)(.*)$", _read(name), re.M)
-        assert uses, name
+        # release-source.yml uses no action at all (it runs nothing of a pull request): test_repo_hygiene
+        assert uses or name == "release-source.yml", name
         for ref, comment in uses:
             assert re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", ref), (name, ref)
             assert re.search(r"#\s*v\d", comment), (name, ref, "the tag belongs in the comment")
