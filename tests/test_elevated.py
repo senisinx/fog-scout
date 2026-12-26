@@ -2,14 +2,17 @@
 not be able to steer what it deletes, writes, starts or loads – no links out of the recordings folder, no result
 file that is really another file, no Windows folder or program taken from the environment or found through PATH."""
 import ast
+import json
 import os
 import pathlib
 import re
+import subprocess
 import sys
 
 import pytest
 
-from fogscout import fsops, hostsedit, obsrec, paths
+from fogscout import __main__ as entry
+from fogscout import fsops, hostsedit, obsrec, paths, regions
 
 PKG = pathlib.Path(__file__).resolve().parent.parent / "fogscout"
 posix_links = pytest.mark.skipif(sys.platform == "win32", reason="symlinks need a privilege on Windows; "
@@ -70,17 +73,154 @@ def test_farming_cleanup_does_not_delete_through_a_linked_folder(tmp_path):
 
 # ---- S6: the helpers' result files
 WRITERS = [fsops.open_plain_for_write, hostsedit._open_result]
+BAD_JOB = {"block": ["evil.example"]}       # refused before hosts_path() is asked: safe with the real helper, too
+
+
+def own_result(tmp_path, token="abcd_123", text="") -> pathlib.Path:
+    """A result file as regions.run_job makes it (FSC-0003: own folder, own name, empty)."""
+    folder = tmp_path / (hostsedit.WORK_PREFIX + token)
+    folder.mkdir()
+    f = folder / hostsedit.RESULT_NAME
+    f.write_text(text, encoding="utf-8")
+    return f
 
 
 @pytest.mark.parametrize("opener", WRITERS)
 def test_a_plain_result_file_is_written_in_place(opener, tmp_path):
-    f = tmp_path / "result.json"
-    f.write_text("old and longer", encoding="utf-8")
+    f = own_result(tmp_path)
     with opener(str(f)) as fh:
         fh.write("{}")
     assert f.read_text(encoding="utf-8") == "{}"
+    f.unlink()
     with pytest.raises(FileNotFoundError):                       # never created again
-        opener(str(tmp_path / "gone.json"))
+        opener(str(f))
+
+
+def test_a_file_with_content_is_replaced_only_by_the_programs_own_writer(tmp_path):
+    """open_plain_for_write (the log, the crash file) truncates; the elevated helper never does (FSC-0003)."""
+    f = own_result(tmp_path, text="old and longer")
+    with pytest.raises(PermissionError):
+        hostsedit._open_result(str(f))
+    assert f.read_text(encoding="utf-8") == "old and longer"
+    with fsops.open_plain_for_write(str(f)) as fh:
+        fh.write("{}")
+    assert f.read_text(encoding="utf-8") == "{}"
+
+
+@pytest.mark.parametrize("opener", WRITERS)
+def test_a_second_hard_link_is_refused_by_both_writers(opener, tmp_path):
+    """Name, folder and size are right: only the second name is left to refuse."""
+    victim = tmp_path / "victim"
+    victim.write_bytes(b"")
+    f = own_result(tmp_path)
+    f.unlink()
+    os.link(victim, f)
+    with pytest.raises(OSError):
+        opener(str(f))
+    victim.unlink()                                              # one name again: ours
+    opener(str(f)).close()
+
+
+@pytest.mark.parametrize("name", ["settings.json", "result.json.bak", "xresult.json", "job.json"])
+@pytest.mark.parametrize("text", ["keep", ""])
+def test_the_helper_refuses_another_name(name, text, tmp_path):
+    f = own_result(tmp_path).with_name(name)
+    f.write_text(text, encoding="utf-8")
+    with pytest.raises(PermissionError):
+        hostsedit._open_result(str(f))
+    assert f.read_text(encoding="utf-8") == text
+
+
+@pytest.mark.parametrize("folder", ["other", "fogscout-region-", "fogscout-region-abc", "fogscout-region-abcd_1234",
+                                    "fogscout-region-ABCD_123", "xfogscout-region-abcd_123",
+                                    "fogscout-region-abcd_123/sub"])
+@pytest.mark.parametrize("text", ["keep", ""])
+def test_the_helper_refuses_another_folder(folder, text, tmp_path):
+    f = tmp_path / folder / hostsedit.RESULT_NAME
+    f.parent.mkdir(parents=True)
+    f.write_text(text, encoding="utf-8")
+    with pytest.raises(PermissionError):
+        hostsedit._open_result(str(f))
+    assert f.read_text(encoding="utf-8") == text
+
+
+def test_dots_in_the_path_do_not_make_a_foreign_file_ours(tmp_path):
+    f = own_result(tmp_path)
+    victim = tmp_path / hostsedit.RESULT_NAME
+    victim.write_text("", encoding="utf-8")
+    with pytest.raises(PermissionError):
+        hostsedit._open_result(os.path.join(str(f.parent), "..", hostsedit.RESULT_NAME))
+    hostsedit._open_result(os.path.join(str(f.parent), "..", f.parent.name, f.name)).close()
+
+
+@posix_links
+def test_a_linked_folder_with_our_name_is_refused(tmp_path):
+    other = tmp_path / "other"
+    other.mkdir()
+    (other / hostsedit.RESULT_NAME).write_text("", encoding="utf-8")
+    (tmp_path / "fogscout-region-abcd_123").symlink_to(other, target_is_directory=True)
+    with pytest.raises(PermissionError):
+        hostsedit._open_result(str(tmp_path / "fogscout-region-abcd_123" / hostsedit.RESULT_NAME))
+
+
+def _job(tmp_path) -> str:
+    f = tmp_path / "a job.json"
+    f.write_text(json.dumps(BAD_JOB), encoding="utf-8")
+    return str(f)
+
+
+def test_the_helper_leaves_a_foreign_file_as_it_is(tmp_path):
+    """SEC-05, the attack itself: argv[2] is any existing plain file – before, it became one line of JSON."""
+    victim = tmp_path / "important.dll"
+    victim.write_bytes(b"MZ keep")
+    before = victim.stat().st_mtime_ns
+    assert hostsedit.main(["hostsedit.py", _job(tmp_path), str(victim)]) == 1
+    assert victim.read_bytes() == b"MZ keep" and victim.stat().st_mtime_ns == before
+
+
+def test_the_helper_still_runs_alone_and_answers(tmp_path):
+    """AC-03: ``-I -S`` from a foreign folder, with TEMP somewhere else (another administrator account)."""
+    f = own_result(tmp_path)
+    env = dict(os.environ, TEMP=str(tmp_path / "elsewhere"), TMP=str(tmp_path / "elsewhere"))
+    r = subprocess.run([sys.executable, "-I", "-S", str(PKG / "hostsedit.py"), _job(tmp_path), str(f)],
+                       cwd=str(tmp_path), env=env, capture_output=True, timeout=60)
+    assert r.returncode == 1 and not r.stderr
+    assert json.loads(f.read_text(encoding="utf-8"))["error_text"] == hostsedit.BAD_NAME
+
+
+def _via_script(name, job, res, timeout, hwnd=None):
+    # helper_command's own command line, started without "runas"
+    exe, params = regions.helper_command(name, [job, res])
+    return None, subprocess.run(f'"{exe}" {params}', timeout=60).returncode
+
+
+def _via_exe(name, job, res, timeout, hwnd=None):
+    return None, entry.run_helper([name, job, res])
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the elevated way exists on Windows only")
+@pytest.mark.parametrize("way", [_via_script, _via_exe], ids=["start.bat", "exe"])
+def test_what_run_job_makes_is_what_the_helper_accepts(way, tmp_path, monkeypatch):
+    """AC-02 without UAC: the answer comes back through the file run_job made, and nothing stays behind."""
+    temp = tmp_path / "Temp with blanks & é"
+    temp.mkdir()
+    monkeypatch.setattr(regions.tempfile, "tempdir", str(temp))
+    monkeypatch.setattr(regions, "_already_elevated", lambda: False)
+    monkeypatch.setattr(regions, "_run_elevated", way)
+    res = regions.run_job(BAD_JOB)
+    assert res["error_text"] == hostsedit.BAD_NAME and res["error_args"] == {"name": "'evil.example'"}
+    assert list(temp.iterdir()) == []
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the elevated way exists on Windows only")
+def test_a_successful_change_comes_back_through_the_result_file(tmp_path, monkeypatch):
+    done = {"ok": True, "changed": False, "backup": ""}
+    monkeypatch.setattr(regions.tempfile, "tempdir", str(tmp_path))
+    monkeypatch.setattr(regions, "_already_elevated", lambda: False)
+    monkeypatch.setattr(regions, "_run_elevated", _via_exe)
+    monkeypatch.setattr(hostsedit, "apply_job", lambda job: dict(done, block=job["block"]))
+    assert regions.run_job({"block": []}) == dict(done, block=[])
+    assert list(tmp_path.iterdir()) == []
 
 
 @posix_links

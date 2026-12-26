@@ -257,6 +257,8 @@ def run_job(job: dict, hwnd: int | None = None, timeout: float = 90.0) -> dict:
     Both files are created here, by the normal user: the elevated helper only
     reads the job and overwrites the result file, so the program can read the
     result back (files created by an elevated process belong to Administrators).
+    FSC-0003: they lie in a new folder of their own, and the result file is empty – the helper
+    writes to nothing else (hostsedit._open_result).
     """
     if IS_WIN and _already_elevated():
         # 1.38.57 (security review): the program already has administrator rights (the scheduled task) – the job runs
@@ -268,12 +270,13 @@ def run_job(job: dict, hwnd: int | None = None, timeout: float = 90.0) -> dict:
             return helper_result(hostsedit._failed(hostsedit.NO_RIGHTS))
         except Exception as e:                      # report everything, as the helper does
             return {"ok": False, "error": f"{type(e).__name__}: {e}"}
-    fd, job_f = tempfile.mkstemp(prefix="fogscout-job-", suffix=".json")
-    with os.fdopen(fd, "w", encoding="utf-8") as fh:
-        json.dump(job, fh)
-    fd, res_f = tempfile.mkstemp(prefix="fogscout-result-", suffix=".json")
-    os.close(fd)
+    work = tempfile.mkdtemp(prefix=hostsedit.WORK_PREFIX)
+    job_f, res_f = os.path.join(work, hostsedit.JOB_NAME), os.path.join(work, hostsedit.RESULT_NAME)
     try:
+        with open(job_f, "x", encoding="utf-8") as fh:
+            json.dump(job, fh)
+        with open(res_f, "x", encoding="utf-8"):
+            pass
         exit_code = None
         if not IS_WIN:                              # tests: no elevation, DBDMS_HOSTS_FILE points to a copy
             exit_code = hostsedit.main(["hostsedit.py", job_f, res_f])
@@ -294,6 +297,10 @@ def run_job(job: dict, hwnd: int | None = None, timeout: float = 90.0) -> dict:
                 os.remove(f)
             except OSError:
                 pass
+        try:
+            os.rmdir(work)
+        except OSError:                             # the helper still has its file open (timeout)
+            pass
 
 
 def _already_elevated() -> bool:

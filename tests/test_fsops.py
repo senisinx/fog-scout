@@ -238,7 +238,7 @@ RAW_DELETES = {
     ("official", "clear"),                  # official.jsonl (1.57.69: the exports go through ExclusiveHandle)
     ("picturedlg", "delete"),               # a user_maps picture the user deleted
     ("qt_clip", "_drop_wav"),               # its own temp wav
-    ("regions", "run_job"),                 # its own job/result files (mkstemp)
+    ("regions", "run_job"),                 # its own job/result files (mkdtemp)
     ("rename", "migrate"),                  # files of the old name in the program folder
     ("restart", "staged_setup"),            # its own copy that failed the hash
     ("takeover", "_copy_file"), ("takeover", "finish"),   # its own .tmp; its note of the old folder

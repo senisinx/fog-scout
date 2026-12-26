@@ -617,12 +617,100 @@ def test_a_result_file_with_a_second_hard_link_is_not_written(tmp_path):
         with pytest.raises(OSError):
             opener(str(tmp_path / "res.json"))
     assert victim.read_text(encoding="utf-8") == "keep"
-    plain = tmp_path / "plain.json"
-    plain.write_text("long old text", encoding="utf-8")
-    for opener in (fsops.open_plain_for_write, hostsedit._open_result):
+    plain = tmp_path / "fogscout-region-abcd_123" / "result.json"
+    plain.parent.mkdir()
+    for opener, old in ((fsops.open_plain_for_write, "long old text"), (hostsedit._open_result, "")):
+        plain.write_text(old, encoding="utf-8")
         with opener(str(plain)) as fh:
             fh.write("{}\n")
         assert plain.read_bytes() == b"{}\r\n"     # truncated; Python's text mode only (no second CRT layer)
+
+
+@pytest.fixture
+def helper_result_file(tmp_path):
+    """The result file as regions.run_job makes it."""
+    f = tmp_path / "fogscout-region-abcd_123" / "result.json"
+    f.parent.mkdir()
+    f.write_bytes(b"")
+    return f
+
+
+def test_the_helpers_result_file_is_never_reached_through_a_junction(tmp_path, helper_result_file):
+    """FSC-0003 (SEC-05): the real path of the opened file counts, not the text – both ways round."""
+    import subprocess
+    from fogscout import hostsedit
+    other, named, plain = tmp_path / "other", tmp_path / "fogscout-region-zzzzzzzz", tmp_path / "way"
+    other.mkdir()
+    victim = other / "result.json"
+    victim.write_bytes(b"")
+    for link, target in ((named, other), (plain, helper_result_file.parent)):
+        r = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(target)], capture_output=True)
+        assert r.returncode == 0, r.stderr
+    with pytest.raises(PermissionError):
+        hostsedit._open_result(str(named / "result.json"))
+    assert victim.read_bytes() == b""
+    with pytest.raises(OSError):                               # the junction itself in the file's place
+        hostsedit._open_result(str(named))
+    hostsedit._open_result(str(plain / "result.json")).close()     # a redirected TEMP: still our own file
+
+
+def test_the_helper_refuses_streams_devices_and_paths_that_are_not_local(tmp_path, helper_result_file):
+    from fogscout import hostsedit
+    ours = str(helper_result_file)
+    with open(ours + ":hidden", "wb"):
+        pass
+    victim = tmp_path / "victim.txt"
+    victim.write_bytes(b"keep")
+    with open(str(victim) + ":result.json", "wb"):
+        pass
+    for path in (ours + ":hidden", str(victim) + ":result.json", str(helper_result_file.parent), "NUL",
+                 str(helper_result_file.parent / "NUL")):
+        with pytest.raises(OSError):
+            hostsedit._open_result(path)
+    # refused by their text alone: every one of these would name our own file or be opened with administrator rights
+    drive, rest = ours[0], ours[2:]
+    for path in ("\\\\?\\" + ours, "\\\\.\\" + ours, "\\??\\" + ours, f"\\\\localhost\\{drive}$" + rest,
+                 f"//localhost/{drive}$" + rest, "\\\\.\\pipe\\result.json", rest, "result.json", drive + ":result.json", ""):
+        with pytest.raises(PermissionError, match="not a local path"):
+            hostsedit._open_result(path)
+    assert helper_result_file.read_bytes() == b"" and victim.read_bytes() == b"keep"
+
+
+def test_other_spellings_of_the_own_result_file_are_the_same_file(helper_result_file):
+    """The caller's TEMP is often an 8.3 path (C:\\Users\\LONGNA~1\\…): the real path decides, so it still works."""
+    import ctypes
+    from fogscout import hostsedit
+    ours = str(helper_result_file)
+    buf = ctypes.create_unicode_buffer(32768)
+    n = ctypes.windll.kernel32.GetShortPathNameW(ctypes.c_wchar_p(ours), buf, len(buf))
+    assert 0 < n < len(buf)
+    for path in (buf.value, ours.upper(), ours + ". ", ours + "::$DATA"):
+        with hostsedit._open_result(path) as fh:
+            fh.write("{}")
+        assert helper_result_file.read_bytes() == b"{}"
+        helper_result_file.write_bytes(b"")
+
+
+def test_nobody_swaps_the_result_file_while_the_helper_has_it_open(helper_result_file):
+    from fogscout import hostsedit
+    ours = str(helper_result_file)
+    with hostsedit._open_result(ours):
+        for swap in (lambda: open(ours, "r+b"), lambda: os.remove(ours), lambda: os.rename(ours, ours + ".x"),
+                     lambda: os.rename(helper_result_file.parent, str(helper_result_file.parent) + "x")):
+            with pytest.raises(PermissionError):
+                swap()
+    with open(ours, "r+b"):                                    # somebody else is writing already: not opened at all
+        with pytest.raises(PermissionError):
+            hostsedit._open_result(ours)
+
+
+def test_a_refused_result_file_is_not_left_open(tmp_path):
+    from fogscout import hostsedit
+    f = tmp_path / "foreign.json"
+    f.write_bytes(b"keep")
+    with pytest.raises(PermissionError):
+        hostsedit._open_result(str(f))
+    os.remove(f)                                               # a handle left open would refuse this
 
 
 def test_the_staged_setup_cannot_be_changed_or_deleted_until_it_is_started(tmp_path):

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import sys
 
@@ -286,12 +287,36 @@ def apply_job(job: dict) -> dict:
     return {"ok": True, "changed": True, "backup": backup, "dns_flushed": flushed}
 
 
+# FSC-0003 (SEC-05): where regions.run_job puts the two files – a new folder of its own (tempfile.mkdtemp: this prefix
+# and eight characters) in whatever temporary folder the *caller* has; the helper may run as another account, so it
+# cannot know that folder's path, only what its last two parts are called
+WORK_PREFIX = "fogscout-region-"
+JOB_NAME = "job.json"
+RESULT_NAME = "result.json"
+_WORK_DIR = re.compile(re.escape(WORK_PREFIX) + r"[a-z0-9_]{8}")
+
+
+def _own_result(final: str) -> bool:
+    """``final`` (the real path of the opened file) ends in ``fogscout-region-????????/result.json``, exactly."""
+    folder, name = os.path.split(final)
+    return name == RESULT_NAME and _WORK_DIR.fullmatch(os.path.basename(folder)) is not None
+
+
 def _open_result(path: str):
     """1.33.5 (review S6): the result file the (normal) program created for this elevated helper – written only if
     it is still a plain file with one name, never through a link or a second hard link onto someone else's file.
-    Opened without following links, checked, then truncated; PermissionError otherwise. Kept in step with
-    fsops.open_plain_for_write (tests/test_fsops.py) – this script runs on its own (-I -S), it cannot import it."""
+    The checks of fsops.open_plain_for_write, kept in step with it (tests/test_elevated.py) – this script runs on its
+    own (-I -S), it cannot import it.
+
+    FSC-0003 (SEC-05): and only the file run_job made for this, as run_job made it: its real path ends in our folder
+    and name (``_own_result``), and it is **empty**. The caller has the user's rights and may copy any name, so the
+    name alone proves nothing; but a file without content has nothing to lose, and nothing is ever truncated here.
+    Everything is asked of the open handle, which lets nobody else write, rename or delete the file meanwhile: a
+    folder or link swapped before or after changes nothing. PermissionError otherwise, before the first byte."""
     if sys.platform == "win32":
+        # before the open: only X:\… – opening a device, a pipe or a server's share as administrator is already an act
+        if not re.match(r"[A-Za-z]:\\", path):
+            raise PermissionError(13, "not a local path", path)
         import ctypes
         import msvcrt
         from ctypes import wintypes
@@ -300,16 +325,26 @@ def _open_result(path: str):
                                   wintypes.DWORD, wintypes.HANDLE]
         k.CreateFileW.restype = wintypes.HANDLE
         k.GetFileInformationByHandle.argtypes = [wintypes.HANDLE, wintypes.LPVOID]
+        k.GetFinalPathNameByHandleW.argtypes = [wintypes.HANDLE, wintypes.LPWSTR, wintypes.DWORD, wintypes.DWORD]
+        k.GetFinalPathNameByHandleW.restype = wintypes.DWORD
         k.CloseHandle.argtypes = [wintypes.HANDLE]
         # GENERIC_WRITE | FILE_READ_ATTRIBUTES, share read, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT
         h = k.CreateFileW(path, 0x40000000 | 0x80, 0x1, None, 3, 0x00200000, None)
         if h in (None, -1, 2 ** 64 - 1, 2 ** 32 - 1):
             raise ctypes.WinError(ctypes.get_last_error())
-        info = (wintypes.DWORD * 13)()            # BY_HANDLE_FILE_INFORMATION: [0] attributes, [10] links
-        if not k.GetFileInformationByHandle(h, info) or info[0] & 0x410 or info[10] != 1:
-            k.CloseHandle(h)                      # REPARSE_POINT | DIRECTORY, or a second name
-            raise PermissionError(13, "not a plain file", path)
-        fd = msvcrt.open_osfhandle(h, os.O_WRONLY)
+        try:
+            info = (wintypes.DWORD * 13)()        # BY_HANDLE_FILE_INFORMATION: [0] attributes, [8]/[9] size, [10] links
+            if not k.GetFileInformationByHandle(h, info) or info[0] & 0x410 or info[10] != 1:
+                raise PermissionError(13, "not a plain file", path)      # REPARSE_POINT | DIRECTORY, or a second name
+            buf = ctypes.create_unicode_buffer(32768)
+            # VOLUME_NAME_NONE: links, short names and case resolved, a stream still named; no drive letter needed
+            n = k.GetFinalPathNameByHandleW(h, buf, len(buf), 0x4)
+            if not 0 < n < len(buf) or not _own_result(buf.value) or info[8] or info[9]:
+                raise PermissionError(13, "not our empty result file", path)
+            fd = msvcrt.open_osfhandle(h, os.O_WRONLY)
+        except BaseException:
+            k.CloseHandle(h)
+            raise
     else:
         import stat
         fd = os.open(path, os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0))
@@ -317,7 +352,10 @@ def _open_result(path: str):
         if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
             os.close(fd)
             raise PermissionError(13, "not a plain file", path)
-    os.ftruncate(fd, 0)
+        real = os.path.realpath(path)             # tests/CI only: no handle path here, so the entry is compared
+        if st.st_size or not _own_result(real) or not os.path.samestat(st, os.lstat(real)):
+            os.close(fd)
+            raise PermissionError(13, "not our empty result file", path)
     return os.fdopen(fd, "w", encoding="utf-8")
 
 

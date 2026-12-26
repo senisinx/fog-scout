@@ -55,7 +55,9 @@ def test_the_helper_entry_writes_the_hosts_file_like_the_script(tmp_path, monkey
     monkeypatch.setenv("DBDMS_HOSTS_FILE", str(hosts))
     monkeypatch.setattr(hostsedit, "flush_dns", lambda: False)
     name = hostsedit.MANAGED[0]
-    job, res = tmp_path / "job.json", tmp_path / "res.json"
+    work = tmp_path / (hostsedit.WORK_PREFIX + "abcd_123")      # FSC-0003: the helper writes nowhere else
+    work.mkdir()
+    job, res = work / hostsedit.JOB_NAME, work / hostsedit.RESULT_NAME
     job.write_text(json.dumps({"block": [name]}), encoding="utf-8")
     res.write_text("", encoding="utf-8")       # made by the normal program first (regions.run_job); 1.33.5: the
     #                                            elevated helper only writes a plain file that is already there
