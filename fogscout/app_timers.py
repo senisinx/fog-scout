@@ -21,6 +21,7 @@ from . import uimodel as ui
 from .appconst import TIMER_SPOTS
 from .capture import IS_WIN
 from .i18n import _
+from .overlay_render import draw_text, text_length
 from .pictures import open_picture
 
 log = logging.getLogger("fogscout")
@@ -92,9 +93,8 @@ def draw(o: dict, rows, width: int, look: charts.Look):
                       width=max(2, isz // 14))
         tx = ix + isz + int(pad * 0.8)
         vx = w - pad
-        vw = int(d.textlength("0:00", font=value_f)) if c.kind == "progress" else int(d.textlength("x x x x",
-                                                                                                  font=value_f))
-        d.text((tx, y + rh * 0.36), c.title, font=name_f, fill=p.fg if c.data else p.dim, anchor="ls")
+        vw = int(text_length(d, "0:00" if c.kind == "progress" else "x x x x", value_f))
+        draw_text(d, (tx, y + rh * 0.36), c.title, name_f, p.fg if c.data else p.dim, anchor="ls")
         bar = (tx, y + rh * 0.52, vx - vw - int(pad * 0.8), y + rh * 0.66)
         if c.kind == "progress":
             charts._progress(d, c, bar, p)
@@ -108,7 +108,7 @@ def draw(o: dict, rows, width: int, look: charts.Look):
                 v = c.data[k] if k < len(c.data) else 0
                 if v:
                     d.rectangle((bx, bar[1], bx + bw * min(1.0, v / (c.hi or 1)), bar[3]), fill=p.accent)
-        d.text((vx, y + rh / 2), c.value, font=value_f, fill=charts._tone(c, p) or p.fg, anchor="rm")
+        draw_text(d, (vx, y + rh / 2), c.value, value_f, charts._tone(c, p) or p.fg, anchor="rm")
         y += rh
     return pic
 

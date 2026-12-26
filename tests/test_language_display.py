@@ -136,3 +136,25 @@ def test_a_title_in_any_script_is_visible(lang):
     n = sum(1 for ch in WORDS[lang] if ch.strip())
     cols = [solid.crop((x, 0, x + 1, pic.height)).getbbox() is not None for x in range(pic.width)]
     assert sum(cols) > 0.6 * pic.width and pic.width > n * 20
+
+
+def test_a_long_title_stays_within_its_width(lang):
+    """Chinese and Japanese are written without spaces: a title ran out of the picture on both sides."""
+    pic = shorts.text_picture((WORDS[lang] + " ") * 2 + WORDS[lang] * (3 if lang in ("zh", "ja") else 1), 64, 420)
+    assert pic.width <= 420 + 2 * max(2, int(64 * shorts.STROKE)) + 4
+
+
+def test_a_text_the_font_has_is_drawn_and_measured_by_pillow_as_before():
+    """German, English, Italian (and Russian where the font has it): not one pixel different."""
+    font = overlay_render._font(23)
+    for text in ("", "Größe – „Übung“", "WAVE AV 12.5", "Погоня"):
+        for anchor in ("la", "ls", "lm", "rm", "ms", "mm", "md"):
+            a, b = Image.new("RGBA", (400, 80)), Image.new("RGBA", (400, 80))
+            ImageDraw.Draw(a).text((200, 40.5), text, font=font, fill=(200, 100, 50, 255), anchor=anchor, stroke_width=2,
+                                   stroke_fill=(0, 0, 0, 200))
+            overlay_render.draw_text(ImageDraw.Draw(b), (200, 40.5), text, font, (200, 100, 50, 255), anchor, 2,
+                                     (0, 0, 0, 200))
+            assert a.tobytes() == b.tobytes()
+        d = ImageDraw.Draw(a)
+        assert overlay_render.text_length(d, text, font) == d.textlength(text, font=font)
+        assert overlay_render.text_box(d, text, font) == d.textbbox((0, 0), text, font=font)
