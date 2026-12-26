@@ -92,6 +92,8 @@ class PaletteMixin:
         if self._claude_stats_ready():                 # 1.36: fixed statistics questions (claude_stats on)
             out += [("claude_week", _("{ki}: Woche zusammenfassen")),
                     ("claude_build", _("{ki}: Welcher Build läuft am besten?"))]
+        out += [(key, title) for key, title, step in (("back", _("Zurück"), -1), ("forward", _("Vorwärts"), 1))
+                if self.qt.can_go(step)]               # FSC-0012: between the pages, only where there is a way
         return [palette.Entry("action", "a:" + key, title, action=key, static=i18n.is_program_text(title))
                 for key, title in out]
 
@@ -236,7 +238,8 @@ class PaletteMixin:
              "test": self.test_overlay, "edit": self.toggle_edit, "record": self.record_toggle,
              "clip": self.mark_clip, "diagnose": self.show_diagnose, "setup": lambda: q.show_setup(True),
              "update": self._palette_update, "claude_week": lambda: self._palette_ask_fixed("week"),
-             "claude_build": lambda: self._palette_ask_fixed("build")}.get(e.action, lambda: None)()
+             "claude_build": lambda: self._palette_ask_fixed("build"),
+             "back": lambda: q.go(-1), "forward": lambda: q.go(1)}.get(e.action, lambda: None)()
 
     def _palette_update(self):
         self.qt.show_page("settings")

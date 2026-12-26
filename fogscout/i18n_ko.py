@@ -4015,6 +4015,8 @@ T = {
         '작업에 잘못된 서버 이름: {name}',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
         '쓴 직후 hosts 파일이 다시 바뀌었습니다(백신 또는 다른 프로그램?).',
+    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
+        '도우미 프로그램에 전달된 작업을 읽을 수 없거나 올바르지 않습니다. hosts 파일은 변경되지 않았습니다.',
     'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
         'hosts 파일을 쓸 권한이 없습니다(관리자 권한?).',
     'Aufbau der Match-Daten speichern':
@@ -7171,4 +7173,15 @@ T = {
         '{ki}: 여기서는 키를 삭제했지만 설정을 저장하지 못했습니다 – 이 PC의 파일에 아직 남아 있을 수 있습니다. "키 삭제"를 다시 클릭하세요.',
     "Nicht gespeichert – der bisherige Key gilt weiter.":
         "저장하지 않았습니다 – 기존 키가 계속 유효합니다.",
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        '앞으로',
+    'Seite zurück':
+        '이전 페이지로',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        '이전 페이지와 섹션으로 돌아갑니다(Alt+← 또는 마우스의 뒤로 버튼).',
+    'Seite vor':
+        '다음 페이지로',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        '뒤로 간 다음 다시 앞으로 갑니다(Alt+→ 또는 마우스의 앞으로 버튼).',
 }

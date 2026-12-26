@@ -327,6 +327,55 @@ NAV_PARENT = {"server": ("settings", N_("Einstellungen"))}
 NAV_HIDDEN = ("server", "log")
 
 
+HISTORY_MAX = 50                   # places the window's back/forward keeps
+
+
+class PageHistory:
+    """FSC-0012: where the user was in the control window, like a browser's history – pure, no Qt in it. A place is
+    (page key, section): the section = the tabs open on that page, outer first, () for a page without any. ``top``
+    is the place now; only in memory."""
+
+    def __init__(self, first=("", ()), limit: int = HISTORY_MAX):
+        self._limit = max(1, limit)
+        self.places, self.at = [first], 0
+
+    @property
+    def top(self):
+        return self.places[self.at]
+
+    def visit(self, place):
+        """The user went to ``place``: a new entry, what lay ahead is dropped. The place already on display: none."""
+        if place == self.top:
+            return
+        self.places[self.at + 1:] = [place]
+        del self.places[:-self._limit]
+        self.at = len(self.places) - 1
+
+    def correct(self, place):
+        """The entry on display really is ``place`` (its section became known only now, or is gone): no new entry,
+        what lies ahead stays; never the same place twice in a row."""
+        self.places[self.at] = place
+        if self.at + 1 < len(self.places) and self.places[self.at + 1] == place:
+            del self.places[self.at + 1]
+        if self.at and self.places[self.at - 1] == place:
+            del self.places[self.at]
+            self.at -= 1
+
+    def find(self, step: int, leads=lambda _place: True):
+        """Index of the next entry back (``step`` -1) or ahead (+1) that ``leads`` anywhere; None without one."""
+        i = self.at + step
+        while 0 <= i < len(self.places):
+            if leads(self.places[i]):
+                return i
+            i += step
+        return None
+
+    def go(self, index: int):
+        """Stand on entry ``index`` (from ``find``); its place."""
+        self.at = index
+        return self.top
+
+
 def page_head(title: str, page_key: str = "") -> QVBoxLayout:
     """1.24: a page's title and the line under it (PAGE_SUBTITLES) – close together, apart from the page. 1.57.81:
     a page reached from another one (NAV_PARENT) has the way back above its title."""

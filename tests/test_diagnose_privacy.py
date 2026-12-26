@@ -34,13 +34,15 @@ def test_the_home_folder_is_shortened_to_a_tilde(monkeypatch):
     assert diagnose.home_short(None) == ""
 
 
-def test_the_match_data_line_of_the_diagnosis_shows_the_download_folder_with_a_tilde(tmp_path):
+def test_the_match_data_line_of_the_diagnosis_shows_the_download_folder_with_a_tilde(tmp_path, monkeypatch):
     if sys.platform == "win32":
         pytest.skip("whole app on Linux only (CI) - here it would touch the system; native parts: tests/test_windows.py")
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
     for name in ("maps", "models", "maps.json"):
         os.symlink(os.path.join(ROOT, name), tmp_path / name)
     (tmp_path / "sim").mkdir()
+    # FSC-0006: a home of the test's own – before, "official_dir" named the real download folder to a whole App
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
     folder = os.path.join(os.path.expanduser("~"), "Downloads")
     (tmp_path / "settings.json").write_text(json.dumps({"welcome_seen": True, "official_dir": folder}),
                                             encoding="utf-8")

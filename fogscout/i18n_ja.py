@@ -4015,6 +4015,8 @@ T = {
         'ジョブ内のサーバー名が無効です：{name}',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
         '書き込み直後に hosts ファイルが再び変更されました（ウイルス対策ソフトまたは他のプログラム？）。',
+    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
+        'ヘルパープログラムへの指示を読み取れないか、内容が正しくありません。hosts ファイルは変更されていません。',
     'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
         'hosts ファイルを書き込む権限がありません（管理者権限？）。',
     'Aufbau der Match-Daten speichern':
@@ -7171,4 +7173,15 @@ T = {
         '{ki}：キーはここでは削除しましたが、設定を保存できませんでした – この PC のファイルにまだ残っている可能性があります。もう一度「キーを削除」をクリックしてください。',
     "Nicht gespeichert – der bisherige Key gilt weiter.":
         "保存していません – これまでのキーが引き続き有効です。",
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        '進む',
+    'Seite zurück':
+        '前のページに戻る',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        '直前のページとセクションに戻ります（Alt+← またはマウスの「戻る」ボタン）。',
+    'Seite vor':
+        '次のページに進む',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        '戻ったあと、もう一度先へ進みます（Alt+→ またはマウスの「進む」ボタン）。',
 }

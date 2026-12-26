@@ -2910,6 +2910,8 @@ EN = {
     'Ungültiger Servername im Auftrag: {name}': 'Invalid server name in the job: {name}',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
         'The hosts file was changed again right after writing (antivirus or another program?).',
+    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
+        'The job for the helper program cannot be read or is not valid. The hosts file is unchanged.',
     'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).': 'No permission to write the hosts file (administrator rights?).',
     # 1.8.46
     'Aufbau der Match-Daten speichern': 'Save the structure of the match data',
@@ -5637,4 +5639,15 @@ EN = {
         '{ki}: the key is deleted here, but the settings could not be saved – it may still be in the file on this PC. Please click "Delete key" once more.',
     "Nicht gespeichert – der bisherige Key gilt weiter.":
         "Not saved – the key you had stays valid.",
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        'Forward',
+    'Seite zurück':
+        'Page back',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        "Back to the page and section before (Alt+Left or the mouse's back button).",
+    'Seite vor':
+        'Page forward',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        "Forward again, after going back (Alt+Right or the mouse's forward button).",
 }

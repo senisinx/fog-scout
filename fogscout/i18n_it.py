@@ -4015,6 +4015,8 @@ T = {
         'Nome server non valido nel processo: {name}',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
         'Il file hosts è stato modificato di nuovo subito dopo la scrittura (antivirus o un altro programma?).',
+    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
+        'L\'incarico per il programma di supporto non è leggibile o non è valido. Il file hosts è invariato.',
     'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
         'Nessun permesso di scrivere il file hosts (diritti di amministratore?).',
     'Aufbau der Match-Daten speichern':
@@ -7171,4 +7173,15 @@ T = {
         '{ki}: la chiave è eliminata qui, ma non è stato possibile salvare le impostazioni – può essere ancora nel file su questo PC. Fai di nuovo clic su «Elimina chiave».',
     "Nicht gespeichert – der bisherige Key gilt weiter.":
         "Non salvata – resta valida la chiave precedente.",
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        'Avanti',
+    'Seite zurück':
+        'Pagina indietro',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        'Torna alla pagina e alla sezione precedenti (Alt+Freccia sinistra o il tasto Indietro del mouse).',
+    'Seite vor':
+        'Pagina avanti',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        'Di nuovo avanti, dopo essere tornati indietro (Alt+Freccia destra o il tasto Avanti del mouse).',
 }

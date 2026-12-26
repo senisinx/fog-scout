@@ -4015,6 +4015,8 @@ T = {
         'Неверное имя сервера в задании: {name}',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
         'Файл hosts снова изменился сразу после записи (антивирус или другая программа?).',
+    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
+        'Задание для вспомогательной программы не читается или неверно. Файл hosts не изменён.',
     'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
         'Нет разрешения на запись файла hosts (права администратора?).',
     'Aufbau der Match-Daten speichern':
@@ -7171,4 +7173,15 @@ T = {
         '{ki}: ключ здесь удалён, но сохранить настройки не удалось — он может ещё оставаться в файле на этом ПК. Нажмите «Удалить ключ» ещё раз.',
     "Nicht gespeichert – der bisherige Key gilt weiter.":
         "Не сохранено — действует прежний ключ.",
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        'Вперёд',
+    'Seite zurück':
+        'Страница назад',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        'Назад к предыдущей странице и разделу (Alt+← или кнопка «Назад» на мыши).',
+    'Seite vor':
+        'Страница вперёд',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        'Снова вперёд после возврата (Alt+→ или кнопка «Вперёд» на мыши).',
 }
