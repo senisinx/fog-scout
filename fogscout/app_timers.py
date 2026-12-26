@@ -37,7 +37,7 @@ def look_of(o: dict, accent) -> charts.Look:
 ROW = 0.24            # 1.57.125: a row's height, share of the card's width
 ICON = 0.86           # … the symbol, share of the row's height
 PAD = 0.04            # the card's padding, share of its width
-CHOICE_PX, CHOICE_PX_MAX = 250, 250      # the page: a timer's choice, and what it grows to where its row has room
+CHOICE_PX, CHOICE_PX_MAX = 250, 360      # the page: a timer's choice, and what it grows to where its row has room
 
 
 @lru_cache(maxsize=16)
