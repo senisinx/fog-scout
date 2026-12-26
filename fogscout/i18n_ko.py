@@ -4015,6 +4015,8 @@ T = {
         '작업에 잘못된 서버 이름: {name}',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
         '쓴 직후 hosts 파일이 다시 바뀌었습니다(백신 또는 다른 프로그램?).',
+    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
+        '도우미 프로그램에 전달된 작업을 읽을 수 없거나 올바르지 않습니다. hosts 파일은 변경되지 않았습니다.',
     'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
         'hosts 파일을 쓸 권한이 없습니다(관리자 권한?).',
     'Aufbau der Match-Daten speichern':

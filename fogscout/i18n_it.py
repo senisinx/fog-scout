@@ -4015,6 +4015,8 @@ T = {
         'Nome server non valido nel processo: {name}',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
         'Il file hosts è stato modificato di nuovo subito dopo la scrittura (antivirus o un altro programma?).',
+    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
+        'L\'incarico per il programma di supporto non è leggibile o non è valido. Il file hosts è invariato.',
     'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
         'Nessun permesso di scrivere il file hosts (diritti di amministratore?).',
     'Aufbau der Match-Daten speichern':

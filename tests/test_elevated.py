@@ -1,4 +1,5 @@
-"""1.33.5 (review S2/S4/S5/S6): Fog Scout runs elevated through its task, so a normal program of the same user must
+"""1.33.5 (review S2/S4/S5/S6): Fog Scout ran elevated through its task until 1.57.196, and its helper for the hosts
+file, the setup and a start as administrator still do – so a normal program of the same user must
 not be able to steer what it deletes, writes, starts or loads – no links out of the recordings folder, no result
 file that is really another file, no Windows folder or program taken from the environment or found through PATH."""
 import ast
@@ -73,7 +74,8 @@ def test_farming_cleanup_does_not_delete_through_a_linked_folder(tmp_path):
 
 # ---- S6: the helpers' result files
 WRITERS = [fsops.open_plain_for_write, hostsedit._open_result]
-BAD_JOB = {"block": ["evil.example"]}       # refused before hosts_path() is asked: safe with the real helper, too
+BAD_JOB = {"action": "block", "block": ["evil.example"], "allowed": [], "remove_foreign": True}      # hosts_path() not asked
+GUARDED = pathlib.Path(__file__).with_name("hostsedit_guarded.py")      # FSC-0003: … and if it were, the process ends there
 
 
 def own_result(tmp_path, token="abcd_123", text="") -> pathlib.Path:
@@ -178,19 +180,22 @@ def test_the_helper_leaves_a_foreign_file_as_it_is(tmp_path):
     assert victim.read_bytes() == b"MZ keep" and victim.stat().st_mtime_ns == before
 
 
-def test_the_helper_still_runs_alone_and_answers(tmp_path):
-    """AC-03: ``-I -S`` from a foreign folder, with TEMP somewhere else (another administrator account)."""
+def test_the_script_runs_isolated_in_a_foreign_folder_and_writes_its_answer(tmp_path):
+    """AC-03: ``-I -S``, a foreign working folder, TEMP set to a folder that is not there. Not covered: another account."""
     f = own_result(tmp_path)
     env = dict(os.environ, TEMP=str(tmp_path / "elsewhere"), TMP=str(tmp_path / "elsewhere"))
-    r = subprocess.run([sys.executable, "-I", "-S", str(PKG / "hostsedit.py"), _job(tmp_path), str(f)],
+    r = subprocess.run([sys.executable, "-I", "-S", str(GUARDED), _job(tmp_path), str(f)],
                        cwd=str(tmp_path), env=env, capture_output=True, timeout=60)
     assert r.returncode == 1 and not r.stderr
     assert json.loads(f.read_text(encoding="utf-8"))["error_text"] == hostsedit.BAD_NAME
 
 
 def _via_script(name, job, res, timeout, hwnd=None):
-    # helper_command's own command line, started without "runas"
+    # helper_command's own command line, started without "runas" – the script behind the guard
     exe, params = regions.helper_command(name, [job, res])
+    script = f'"{PKG / "hostsedit.py"}"'
+    assert params.count(script) == 1
+    params = params.replace(script, f'"{GUARDED}"')
     return None, subprocess.run(f'"{exe}" {params}', timeout=60).returncode
 
 
@@ -199,28 +204,20 @@ def _via_exe(name, job, res, timeout, hwnd=None):
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="the elevated way exists on Windows only")
-@pytest.mark.parametrize("way", [_via_script, _via_exe], ids=["start.bat", "exe"])
-def test_what_run_job_makes_is_what_the_helper_accepts(way, tmp_path, monkeypatch):
-    """AC-02 without UAC: the answer comes back through the file run_job made, and nothing stays behind."""
+@pytest.mark.parametrize("way", [_via_script, _via_exe], ids=["script as a process", "entry of the exe in this process"])
+def test_the_helper_answers_in_the_file_run_job_made(way, tmp_path, monkeypatch):
+    """AC-02 without UAC and without the packaged program: the answer comes back through the file run_job made (its own
+    words are in it), and nothing stays behind."""
     temp = tmp_path / "Temp with blanks & é"
     temp.mkdir()
     monkeypatch.setattr(regions.tempfile, "tempdir", str(temp))
     monkeypatch.setattr(regions, "_already_elevated", lambda: False)
-    monkeypatch.setattr(regions, "_run_elevated", way)
+    used = []
+    monkeypatch.setattr(regions, "_run_elevated", lambda name, job, res, *a: used.append((job, res)) or way(name, job, res, *a))
     res = regions.run_job(BAD_JOB)
+    assert len(used) == 1 and all(p.startswith(str(temp) + os.sep) for p in used[0])
     assert res["error_text"] == hostsedit.BAD_NAME and res["error_args"] == {"name": "'evil.example'"}
     assert list(temp.iterdir()) == []
-
-
-@pytest.mark.skipif(sys.platform != "win32", reason="the elevated way exists on Windows only")
-def test_a_successful_change_comes_back_through_the_result_file(tmp_path, monkeypatch):
-    done = {"ok": True, "changed": False, "backup": ""}
-    monkeypatch.setattr(regions.tempfile, "tempdir", str(tmp_path))
-    monkeypatch.setattr(regions, "_already_elevated", lambda: False)
-    monkeypatch.setattr(regions, "_run_elevated", _via_exe)
-    monkeypatch.setattr(hostsedit, "apply_job", lambda job: dict(done, block=job["block"]))
-    assert regions.run_job({"block": []}) == dict(done, block=[])
-    assert list(tmp_path.iterdir()) == []
 
 
 @posix_links
@@ -236,9 +233,15 @@ def test_a_result_file_that_is_really_another_file_is_not_written(opener, tmp_pa
     assert victim.read_text(encoding="utf-8") == "keep"
 
 
-def test_the_helper_writes_its_result_through_the_check():
-    src = (PKG / "hostsedit.py").read_text(encoding="utf-8")
-    assert "with _open_result(argv[2]) as fh:" in src
+def test_the_helper_writes_its_result_only_through_the_check(tmp_path, monkeypatch):
+    asked, f = [], own_result(tmp_path)
+
+    def refuse(path):
+        asked.append(path)
+        raise PermissionError(13, "refused")
+    monkeypatch.setattr(hostsedit, "_open_result", refuse)
+    assert hostsedit.main(["hostsedit.py", _job(tmp_path), str(f)]) == 1
+    assert asked == [str(f)] and f.read_bytes() == b""
 
 
 # ---- S4/S5: Windows' own folders and programs

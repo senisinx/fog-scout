@@ -407,7 +407,8 @@ def release_regions() -> bool:
     never stops the uninstallation."""
     try:
         from . import hostsedit
-        return bool(hostsedit.apply_job({"block": [], "remove_foreign": False}).get("ok"))
+        return bool(hostsedit.apply_job({"action": "release", "block": [], "allowed": [],
+                                         "remove_foreign": False}).get("ok"))
     except Exception:
         return False
 

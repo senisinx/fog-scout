@@ -372,11 +372,13 @@ def test_rs_012_verified_the_hosts_job_cannot_name_any_other_server(tmp_path, mo
     monkeypatch.setattr(hostsedit, "hosts_path", lambda: str(hosts))
     for evil in (["windowsupdate.microsoft.com"], ["gamelift.eu-west-1.amazonaws.com\r\n1.2.3.4 evil"],
                  ["GAMELIFT.EU-WEST-1.AMAZONAWS.COM evil.com"]):
-        res = hostsedit.apply_job({"block": evil})
+        res = hostsedit.apply_job({"action": "block", "block": evil, "allowed": [], "remove_foreign": True})
         assert not res["ok"], evil
     assert hosts.read_bytes() == b"127.0.0.1 localhost\r\n"
-    res = hostsedit.apply_job({"block": ["gamelift.eu-west-1.amazonaws.com"], "allowed": ["x\r\n1.2.3.4 evil"]})
-    assert res["ok"] and b"evil" not in hosts.read_bytes()
+    job = {"action": "block", "block": ["gamelift.eu-west-1.amazonaws.com"], "allowed": [], "remove_foreign": True}
+    res = hostsedit.apply_job(dict(job, allowed=["x\r\n1.2.3.4 evil"]))           # FSC-0003: refused, not only left out
+    assert not res["ok"] and hosts.read_bytes() == b"127.0.0.1 localhost\r\n"
+    assert hostsedit.apply_job(job)["ok"] and b"0.0.0.0 gamelift.eu-west-1" in hosts.read_bytes()
 
 
 def test_rs_013_verified_a_queued_upload_cannot_point_outside_the_recordings_folder():

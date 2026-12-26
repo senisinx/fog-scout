@@ -219,7 +219,7 @@ class ServerTab:
         msg += "\n\n" + _("Danach DBD neu starten, damit es wirkt.")
         if not self._ask(_("Serverregionen anwenden"), msg, self.srv_apply, ok_text=_("Anwenden")):
             return
-        self._srv_run({"block": regions.block_list(sel), "allowed": sel, "remove_foreign": True},
+        self._srv_run({"action": "block", "block": regions.block_list(sel), "allowed": sel, "remove_foreign": True},
                       _("Nur noch {names} erlaubt", names=names))
 
     def srv_release(self):
@@ -234,7 +234,7 @@ class ServerTab:
         msg += "\n\n" + _("Windows fragt gleich nach Administratorrechten. Danach DBD neu starten.")
         if not self._ask(_("Serverregionen freigeben"), msg, self.srv_release, ok_text=_("Freigeben")):
             return
-        self._srv_run({"block": [], "remove_foreign": True}, _("Alle Regionen freigegeben"))
+        self._srv_run({"action": "release", "block": [], "allowed": [], "remove_foreign": True}, _("Alle Regionen freigegeben"))
 
     def _srv_run(self, job, label):
         self._srv_busy = True

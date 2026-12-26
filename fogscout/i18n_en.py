@@ -2910,6 +2910,8 @@ EN = {
     'Ungültiger Servername im Auftrag: {name}': 'Invalid server name in the job: {name}',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
         'The hosts file was changed again right after writing (antivirus or another program?).',
+    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
+        'The job for the helper program cannot be read or is not valid. The hosts file is unchanged.',
     'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).': 'No permission to write the hosts file (administrator rights?).',
     # 1.8.46
     'Aufbau der Match-Daten speichern': 'Save the structure of the match data',

@@ -4015,6 +4015,8 @@ T = {
         'Неверное имя сервера в задании: {name}',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
         'Файл hosts снова изменился сразу после записи (антивирус или другая программа?).',
+    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
+        'Задание для вспомогательной программы не читается или неверно. Файл hosts не изменён.',
     'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
         'Нет разрешения на запись файла hosts (права администратора?).',
     'Aufbau der Match-Daten speichern':

@@ -230,12 +230,14 @@ def measure_all(codes=None, workers: int = 8) -> dict:
 
 
 # ------------------------------------------------------------------ applying (UAC)
-# 1.8.45: the elevated helper's own texts (hostsedit.BAD_NAME, CHANGED_AFTER, NO_RIGHTS – keep them equal); it has
+# 1.8.45: the elevated helper's own texts (hostsedit.BAD_NAME, CHANGED_AFTER, NO_RIGHTS, BAD_JOB – keep them equal); it has
 # no i18n and answers in German, so the English UI showed them in German
 HELPER_TEXTS = (N_("Ungültiger Servername im Auftrag: {name}"),
                 N_("Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes "
                    "Programm?)."),
-                N_("Keine Schreibrechte auf die hosts-Datei (Administratorrechte?)."))
+                N_("Keine Schreibrechte auf die hosts-Datei (Administratorrechte?)."),
+                N_("Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert."))
+RESULT_MAX = 64 * 1024                  # bytes read of the helper's answer
 
 
 def helper_result(res) -> dict:
@@ -251,17 +253,43 @@ def helper_result(res) -> dict:
     return res
 
 
+def _answer(path: str) -> dict:
+    """What the helper wrote; {} when it wrote nothing that can be read."""
+    try:
+        with open(path, "rb") as fh:
+            res = json.loads(fh.read(RESULT_MAX).decode("utf-8"))
+    except (OSError, ValueError, RecursionError):
+        return {}
+    return res if isinstance(res, dict) else {}
+
+
+def outcome(code, answer: dict) -> dict:
+    """FSC-0003 (review, findings 4 and 14): what a run of the helper came to. Its exit code says whether the hosts file
+    was changed; the ``answer`` only adds the words, and only when it does not say something else."""
+    if code in (hostsedit.EXIT_CHANGED, hostsedit.EXIT_SAME):
+        res = {"ok": True, "changed": code == hostsedit.EXIT_CHANGED}
+        if all(answer.get(k) is v for k, v in res.items()):
+            if isinstance(answer.get("backup"), str):
+                res["backup"] = answer["backup"]
+            if isinstance(answer.get("dns_flushed"), bool):
+                res["dns_flushed"] = answer["dns_flushed"]
+        return res
+    if code == hostsedit.EXIT_FAILED and answer.get("ok") is False and isinstance(answer.get("error"), str):
+        return helper_result({k: answer[k] for k in ("ok", "error", "error_text", "error_args") if k in answer})
+    return {"ok": False, "error": _("Das Hilfsprogramm hat kein Ergebnis geliefert (Code {code}).", code=code)}
+
+
 def run_job(job: dict, hwnd: int | None = None, timeout: float = 90.0) -> dict:
     """Write the hosts file through the elevated helper (Windows asks for administrator rights).
 
     Both files are created here, by the normal user: the elevated helper only
     reads the job and overwrites the result file, so the program can read the
     result back (files created by an elevated process belong to Administrators).
-    FSC-0003: they lie in a new folder of their own, and the result file is empty – the helper
-    writes to nothing else (hostsedit._open_result).
+    FSC-0003: they lie in a new folder, and the result file is empty – the helper refuses one that has content, another
+    name or another place (hostsedit._open_result). What happened is told by its exit code (``outcome``).
     """
     if IS_WIN and _already_elevated():
-        # 1.38.57 (security review): the program already has administrator rights (the scheduled task) – the job runs
+        # 1.38.57 (security review): the program already has administrator rights ("Run as administrator", or UAC is off) – the job runs
         # here, without "runas": ShellExecute would look up how to run the helper in HKCU\\Software\\Classes first,
         # which any program of the user may change, and start that with our rights
         try:
@@ -272,34 +300,29 @@ def run_job(job: dict, hwnd: int | None = None, timeout: float = 90.0) -> dict:
             return {"ok": False, "error": f"{type(e).__name__}: {e}"}
     work = tempfile.mkdtemp(prefix=hostsedit.WORK_PREFIX)
     job_f, res_f = os.path.join(work, hostsedit.JOB_NAME), os.path.join(work, hostsedit.RESULT_NAME)
+    made = []                                       # only what this run made is taken away again
     try:
         with open(job_f, "x", encoding="utf-8") as fh:
+            made.append(job_f)
             json.dump(job, fh)
         with open(res_f, "x", encoding="utf-8"):
-            pass
-        exit_code = None
+            made.append(res_f)
         if not IS_WIN:                              # tests: no elevation, DBDMS_HOSTS_FILE points to a copy
-            exit_code = hostsedit.main(["hostsedit.py", job_f, res_f])
+            code = hostsedit.main(["hostsedit.py", job_f, res_f])
         else:
-            res, exit_code = _run_elevated("hostsedit", job_f, res_f, timeout, hwnd)
+            res, code = _run_elevated("hostsedit", job_f, res_f, timeout, hwnd)
             if res is not None:
                 return res
-        try:
-            with open(res_f, encoding="utf-8") as fh:
-                return helper_result(json.load(fh))
-        except (OSError, ValueError):
-            if exit_code == 0:                      # result not readable, but the helper said "ok"
-                return {"ok": True, "changed": True}
-            return {"ok": False, "error": _("Das Hilfsprogramm hat kein Ergebnis geliefert (Code {code}).", code=exit_code)}
+        return outcome(code, _answer(res_f))
     finally:
-        for f in (job_f, res_f):
+        for f in made:
             try:
                 os.remove(f)
             except OSError:
                 pass
         try:
             os.rmdir(work)
-        except OSError:                             # the helper still has its file open (timeout)
+        except OSError:                             # not empty: the helper still has its file open (timeout)
             pass
 
 

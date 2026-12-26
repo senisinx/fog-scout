@@ -4015,6 +4015,8 @@ T = {
         'ジョブ内のサーバー名が無効です：{name}',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
         '書き込み直後に hosts ファイルが再び変更されました（ウイルス対策ソフトまたは他のプログラム？）。',
+    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
+        'ヘルパープログラムへの指示を読み取れないか、内容が正しくありません。hosts ファイルは変更されていません。',
     'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
         'hosts ファイルを書き込む権限がありません（管理者権限？）。',
     'Aufbau der Match-Daten speichern':

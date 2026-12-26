@@ -64,18 +64,24 @@ def test_missing_end_marker_is_repaired():
     assert hostsedit.BEGIN not in new and "gamelift" not in new
 
 
+def _job(block=(), allowed=(), remove_foreign=True) -> dict:
+    """A complete job (FSC-0003): no names = the section goes."""
+    return {"action": "block" if block else "release", "block": list(block), "allowed": list(allowed),
+            "remove_foreign": remove_foreign}
+
+
 @only_linux_hosts
 def test_run_job_writes_file_and_backup(tmp_path, monkeypatch):
     f = tmp_path / "hosts"
     f.write_bytes(WIN_DEFAULT.encode("latin-1"))
     monkeypatch.setenv("DBDMS_HOSTS_FILE", str(f))
-    res = regions.run_job({"block": regions.block_list(["eu-central-1"]), "remove_foreign": True})
+    res = regions.run_job(_job(regions.block_list(["eu-central-1"])))
     assert res["ok"] and res["changed"]
     assert (tmp_path / "hosts.fogscout-backup").read_bytes() == WIN_DEFAULT.encode("latin-1")
     assert regions.current_state()["regions"]["us-west-2"] == "gesperrt"
-    res = regions.run_job({"block": [], "remove_foreign": True})
+    res = regions.run_job(_job())
     assert res["ok"] and f.read_bytes() == WIN_DEFAULT.encode("latin-1")
-    res = regions.run_job({"block": [], "remove_foreign": True})
+    res = regions.run_job(_job())
     assert res["ok"] and not res["changed"]
 
 
@@ -85,12 +91,12 @@ def test_helper_only_touches_gamelift_names(tmp_path, monkeypatch):
     f.write_bytes(WIN_DEFAULT.encode("latin-1"))
     monkeypatch.setenv("DBDMS_HOSTS_FILE", str(f))
     for bad in (["update.microsoft.com"], ["gamelift.us-east-1.api.aws"], ["gamelift-ping.eu-west-\u0661.api.aws"]):
-        res = hostsedit.apply_job({"block": bad})
+        res = hostsedit.apply_job(_job(bad))
         assert not res["ok"] and f.read_bytes() == WIN_DEFAULT.encode("latin-1")
-    res = hostsedit.apply_job({"block": regions.block_list(["eu-west-1"]), "allowed": ["eu-west-1", "x\n1.2.3.4 evil"]})
-    lines = f.read_text(encoding="latin-1").splitlines()
-    assert res["ok"] and not any("evil" in l for l in lines)
-    again = hostsedit.apply_job({"block": regions.block_list(["eu-west-1"]), "allowed": ["eu-west-1"]})
+    res = hostsedit.apply_job(_job(regions.block_list(["eu-west-1"]), ["eu-west-1", "x\n1.2.3.4 evil"]))
+    assert not res["ok"] and f.read_bytes() == WIN_DEFAULT.encode("latin-1")       # FSC-0003: an unknown region, no job
+    assert hostsedit.apply_job(_job(regions.block_list(["eu-west-1"]), ["eu-west-1"]))["changed"]
+    again = hostsedit.apply_job(_job(regions.block_list(["eu-west-1"]), ["eu-west-1"]))
     assert again["ok"] and not again["changed"]                   # identical re-apply: nothing written
 
 
@@ -99,8 +105,9 @@ def test_the_helpers_errors_show_in_the_ui_language():
     the UI language (before, the English UI showed these errors in German)."""
     import json
     from fogscout import i18n
-    assert set(regions.HELPER_TEXTS) == {hostsedit.BAD_NAME, hostsedit.CHANGED_AFTER, hostsedit.NO_RIGHTS}
-    res = json.loads(json.dumps(hostsedit.apply_job({"block": ["update.microsoft.com"]})))   # as in the result file
+    assert set(regions.HELPER_TEXTS) == {hostsedit.BAD_NAME, hostsedit.CHANGED_AFTER, hostsedit.NO_RIGHTS,
+                                         hostsedit.BAD_JOB}
+    res = json.loads(json.dumps(hostsedit.apply_job(_job(["update.microsoft.com"]))))   # as in the result file
     assert res["error"] == "Ungültiger Servername im Auftrag: 'update.microsoft.com'"
     try:
         i18n.set_language("en")
@@ -144,7 +151,7 @@ def test_a_backup_made_under_the_old_name_is_kept_as_the_original(tmp_path, monk
     old_backup = tmp_path / ("hosts" + hostsedit.OLD_BACKUP_SUFFIX)
     old_backup.write_bytes(b"# the original\r\n")
     monkeypatch.setenv("DBDMS_HOSTS_FILE", str(f))
-    res = regions.run_job({"block": regions.block_list(["eu-central-1"]), "remove_foreign": True})
+    res = regions.run_job(_job(regions.block_list(["eu-central-1"])))
     assert res["ok"] and res["changed"] and res["backup"] == str(old_backup)
     assert not (tmp_path / ("hosts" + hostsedit.BACKUP_SUFFIX)).exists()
     assert old_backup.read_bytes() == b"# the original\r\n"
@@ -158,13 +165,13 @@ def test_an_elevated_program_writes_the_hosts_file_itself_without_runas(monkeypa
     monkeypatch.setattr(regions, "start_elevated", lambda *a, **k: pytest.fail("runas while elevated"))
     jobs = []
     monkeypatch.setattr(regions.hostsedit, "apply_job", lambda job: jobs.append(job) or {"ok": True, "changed": True})
-    assert regions.run_job({"block": [], "remove_foreign": True}) == {"ok": True, "changed": True}
-    assert jobs == [{"block": [], "remove_foreign": True}]
+    assert regions.run_job(_job()) == {"ok": True, "changed": True}
+    assert jobs == [_job()]
 
     def denied(job):
         raise PermissionError(13, "denied")
     monkeypatch.setattr(regions.hostsedit, "apply_job", denied)
-    assert regions.run_job({"block": []})["ok"] is False
+    assert regions.run_job(_job())["ok"] is False
 
 
 @only_linux_hosts
@@ -176,7 +183,7 @@ def test_the_uninstaller_takes_only_the_own_section_out(tmp_path, monkeypatch):
     f = tmp_path / "hosts"
     f.write_bytes((WIN_DEFAULT + foreign).encode("latin-1"))
     monkeypatch.setenv("DBDMS_HOSTS_FILE", str(f))
-    assert regions.run_job({"block": regions.block_list(["eu-central-1"]), "remove_foreign": False})["changed"]
+    assert regions.run_job(_job(regions.block_list(["eu-central-1"]), remove_foreign=False))["changed"]
     assert hostsedit.BEGIN in f.read_text(encoding="latin-1")
     assert entry.release_regions()
     text = f.read_bytes().decode("latin-1")
@@ -200,8 +207,8 @@ def test_the_hosts_file_is_never_emptied_before_it_is_written(tmp_path, monkeypa
             modes.append(mode)
         return real(file, mode, *a, **kw)
     monkeypatch.setattr(builtins, "open", spy)
-    assert hostsedit.apply_job({"block": regions.block_list(["eu-central-1"])})["changed"]
+    assert hostsedit.apply_job(_job(regions.block_list(["eu-central-1"])))["changed"]
     long_text = f.read_bytes()
-    assert hostsedit.apply_job({"block": []})["changed"]
+    assert hostsedit.apply_job(_job())["changed"]
     assert f.read_bytes() == WIN_DEFAULT.encode("latin-1") and len(f.read_bytes()) < len(long_text)
     assert "wb" not in modes and "w" not in modes and modes.count("r+b") == 2

@@ -14,6 +14,8 @@ Choice) are removed, because the first entry for a name wins and they would
 otherwise override the selection. Before the first change the original file
 is copied to ``hosts.fogscout-backup`` next to it (``hosts.dbdmapscout-backup`` from before 1.9 counts).
 
+The exit code says what happened (``EXIT_*``); the result file only adds the words (error text, path of the backup).
+
 Only the standard library is used (the elevated helper runs isolated).
 """
 from __future__ import annotations
@@ -244,23 +246,65 @@ BAD_NAME = "Ungültiger Servername im Auftrag: {name}"
 CHANGED_AFTER = ("Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes "
                  "Programm?).")
 NO_RIGHTS = "Keine Schreibrechte auf die hosts-Datei (Administratorrechte?)."
+BAD_JOB = "Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert."
+
+# FSC-0003 (review, finding 4): the exit code alone says whether the file was changed. Neither success is 0: a helper
+# that ended in some other way never looks like one that wrote.
+EXIT_FAILED, EXIT_USAGE, EXIT_CHANGED, EXIT_SAME = 1, 2, 10, 11
+
+# FSC-0003 (review, finding 3): a job names all four, and nothing else. "release" takes the section out – that is
+# asked for by name, never the meaning of an empty or incomplete job.
+JOB_KEYS = {"action": str, "block": list, "allowed": list, "remove_foreign": bool}
+JOB_MAX = 64 * 1024                    # bytes; a real one has about 3 000
 
 
 def _failed(text: str, **args) -> dict:
     return {"ok": False, "error": text.format(**args), "error_text": text, "error_args": args}
 
 
+def job_ok(job) -> bool:
+    """``job`` has exactly the form of ``JOB_KEYS``: "block" with server names, "release" without any."""
+    if type(job) is not dict or set(job) != set(JOB_KEYS) or any(type(job[k]) is not t for k, t in JOB_KEYS.items()):
+        return False
+    block, allowed = job["block"], job["allowed"]
+    if not all(type(n) is str for n in block + allowed) or len(block) > len(MANAGED):
+        return False
+    if len(set(allowed)) != len(allowed) or not set(allowed) <= set(ALL_CODES):
+        return False
+    return bool(block) if job["action"] == "block" else job["action"] == "release" and not block and not allowed
+
+
+def _once(pairs) -> dict:
+    """A JSON object that names nothing twice (json takes the last one silently)."""
+    out = dict(pairs)
+    if len(out) != len(pairs):
+        raise ValueError("a key twice")
+    return out
+
+
+def read_job(path: str):
+    """The job file: at most ``JOB_MAX`` bytes of UTF-8 JSON; None for anything else (``job_ok`` looks at the rest)."""
+    try:
+        with open(path, "rb") as fh:
+            data = fh.read(JOB_MAX + 1)
+        return json.loads(data.decode("utf-8"), object_pairs_hook=_once) if len(data) <= JOB_MAX else None
+    except (OSError, ValueError, RecursionError):
+        return None
+
+
 def apply_job(job: dict) -> dict:
-    """job = {"block": [server names], "allowed": [region codes] (comment only), "remove_foreign": bool}"""
-    block = [str(n).lower() for n in job.get("block", [])]
+    """job = {"action": "block" | "release", "block": [server names], "allowed": [region codes] (comment only),
+    "remove_foreign": bool} – anything else is refused before the hosts file is even looked for."""
+    if not job_ok(job):
+        return _failed(BAD_JOB)
+    block = [n.lower() for n in job["block"]]
     bad = [n for n in block if n not in MANAGED_SET]
     if bad:
-        return _failed(BAD_NAME, name=repr(bad[0]))
-    allowed = [c for c in job.get("allowed", []) if c in ALL_CODES]
-    note = ("allowed: " + ", ".join(allowed)) if allowed else ""
+        return _failed(BAD_NAME, name=repr(bad[0][:100]))
+    note = ("allowed: " + ", ".join(job["allowed"])) if job["allowed"] else ""
     path = hosts_path()
     text = read_text(path)
-    new = build(text, block, MANAGED, bool(job.get("remove_foreign", True)), note)
+    new = build(text, block, MANAGED, job["remove_foreign"], note)
     if new.replace("\r\n", "\n").rstrip() == text.replace("\r\n", "\n").rstrip():
         return {"ok": True, "changed": False, "backup": ""}          # nothing to do
     data = new.encode("latin-1")                                     # before the file is opened
@@ -287,8 +331,8 @@ def apply_job(job: dict) -> dict:
     return {"ok": True, "changed": True, "backup": backup, "dns_flushed": flushed}
 
 
-# FSC-0003 (SEC-05): where regions.run_job puts the two files – a new folder of its own (tempfile.mkdtemp: this prefix
-# and eight characters) in whatever temporary folder the *caller* has; the helper may run as another account, so it
+# FSC-0003 (SEC-05): where regions.run_job puts the two files – a new folder (tempfile.mkdtemp: this prefix and
+# eight characters) in whatever temporary folder the *caller* has; the helper may run as another account, so it
 # cannot know that folder's path, only what its last two parts are called
 WORK_PREFIX = "fogscout-region-"
 JOB_NAME = "job.json"
@@ -302,45 +346,100 @@ def _own_result(final: str) -> bool:
     return name == RESULT_NAME and _WORK_DIR.fullmatch(os.path.basename(folder)) is not None
 
 
+def _kernel32():
+    import ctypes
+    from ctypes import wintypes
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.QueryDosDeviceW.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD]
+    k.QueryDosDeviceW.restype = wintypes.DWORD
+    k.GetDriveTypeW.argtypes = [wintypes.LPCWSTR]
+    k.GetDriveTypeW.restype = wintypes.UINT
+    k.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD,
+                              wintypes.DWORD, wintypes.HANDLE]
+    k.CreateFileW.restype = wintypes.HANDLE
+    k.ReOpenFile.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD]
+    k.ReOpenFile.restype = wintypes.HANDLE
+    k.GetFileType.argtypes = [wintypes.HANDLE]
+    k.GetFileType.restype = wintypes.DWORD
+    k.GetFileInformationByHandle.argtypes = [wintypes.HANDLE, wintypes.LPVOID]
+    k.GetFileInformationByHandle.restype = wintypes.BOOL
+    k.GetFinalPathNameByHandleW.argtypes = [wintypes.HANDLE, wintypes.LPWSTR, wintypes.DWORD, wintypes.DWORD]
+    k.GetFinalPathNameByHandleW.restype = wintypes.DWORD
+    k.CloseHandle.argtypes = [wintypes.HANDLE]
+    return k
+
+
+_NO_HANDLE = (None, -1, 2 ** 64 - 1, 2 ** 32 - 1)
+_ON_VOLUME = re.compile(r"(\\\\\?\\Volume\{[0-9A-Fa-f-]{36}\}\\)(.+)", re.S)
+
+
+def _fixed_drive(k, letter: str) -> bool:
+    """``letter`` is a disk of this PC: no network drive and no other name for a folder (subst – Windows calls that a
+    fixed drive too, only its target tells)."""
+    import ctypes
+    buf = ctypes.create_unicode_buffer(32768)
+    return bool(k.QueryDosDeviceW(letter + ":", buf, len(buf)) and buf.value.startswith("\\Device\\")
+                and k.GetDriveTypeW(letter + ":\\") == 3)                              # DRIVE_FIXED
+
+
+def _refusal(k, h) -> str:
+    """Why the opened object ``h`` is not the empty result file run_job makes ("" = it is) – asked of the object, not
+    of the path that led to it."""
+    import ctypes
+    from ctypes import wintypes
+    info = (wintypes.DWORD * 13)()            # BY_HANDLE_FILE_INFORMATION: [0] attributes, [8]/[9] size, [10] links
+    if (k.GetFileType(h) != 1 or not k.GetFileInformationByHandle(h, info)               # FILE_TYPE_DISK
+            or info[0] & 0x410 or info[10] != 1):                 # REPARSE_POINT | DIRECTORY, or a second name
+        return "not a plain file"
+    # VOLUME_NAME_GUID: links, short names and case resolved, a stream still named; a server's file has no such name
+    buf = ctypes.create_unicode_buffer(32768)
+    n = k.GetFinalPathNameByHandleW(h, buf, len(buf), 0x1)
+    where = _ON_VOLUME.fullmatch(buf.value) if 0 < n < len(buf) else None
+    if not where or k.GetDriveTypeW(where[1]) != 3:
+        return "not on a fixed drive"
+    return "" if _own_result("\\" + where[2]) and not info[8] and not info[9] else "not our empty result file"
+
+
 def _open_result(path: str):
     """1.33.5 (review S6): the result file the (normal) program created for this elevated helper – written only if
-    it is still a plain file with one name, never through a link or a second hard link onto someone else's file.
-    The checks of fsops.open_plain_for_write, kept in step with it (tests/test_elevated.py) – this script runs on its
-    own (-I -S), it cannot import it.
+    it is still a plain file with one name, never through a link or a second hard link onto someone else's file. This
+    script runs on its own (-I -S), so it has the checks itself and does not import fsops.
 
-    FSC-0003 (SEC-05): and only the file run_job made for this, as run_job made it: its real path ends in our folder
-    and name (``_own_result``), and it is **empty**. The caller has the user's rights and may copy any name, so the
-    name alone proves nothing; but a file without content has nothing to lose, and nothing is ever truncated here.
-    Everything is asked of the open handle, which lets nobody else write, rename or delete the file meanwhile: a
-    folder or link swapped before or after changes nothing. PermissionError otherwise, before the first byte."""
+    FSC-0003 (SEC-05): and only a file that looks as run_job makes it: its real path ends in our folder and name
+    (``_own_result``), and it is empty. That does **not** prove who made it – whoever has the user's rights can make
+    such a file too. What it does ensure: nothing that is there is ever replaced or cut.
+
+    Two steps: the file is opened for its attributes only and looked at; the right to write is asked for after that,
+    for the same object (ReOpenFile), never by the path again – a folder or link swapped in between changes nothing.
+    Then it is looked at once more, now that nobody else can write, rename or delete it. PermissionError before the
+    first byte otherwise. One thing is left: a directory symbolic link inside the path is followed by the first step
+    (to another PC as well), which opens for attributes only."""
     if sys.platform == "win32":
-        # before the open: only X:\… – opening a device, a pipe or a server's share as administrator is already an act
+        # by the text alone: opening a device, a pipe or a server's share as administrator is already an act
         if not re.match(r"[A-Za-z]:\\", path):
             raise PermissionError(13, "not a local path", path)
         import ctypes
         import msvcrt
-        from ctypes import wintypes
-        k = ctypes.WinDLL("kernel32", use_last_error=True)
-        k.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD,
-                                  wintypes.DWORD, wintypes.HANDLE]
-        k.CreateFileW.restype = wintypes.HANDLE
-        k.GetFileInformationByHandle.argtypes = [wintypes.HANDLE, wintypes.LPVOID]
-        k.GetFinalPathNameByHandleW.argtypes = [wintypes.HANDLE, wintypes.LPWSTR, wintypes.DWORD, wintypes.DWORD]
-        k.GetFinalPathNameByHandleW.restype = wintypes.DWORD
-        k.CloseHandle.argtypes = [wintypes.HANDLE]
-        # GENERIC_WRITE | FILE_READ_ATTRIBUTES, share read, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT
-        h = k.CreateFileW(path, 0x40000000 | 0x80, 0x1, None, 3, 0x00200000, None)
-        if h in (None, -1, 2 ** 64 - 1, 2 ** 32 - 1):
+        k = _kernel32()
+        if not _fixed_drive(k, path[0]):
+            raise PermissionError(13, "not a local drive", path)
+        # FILE_READ_ATTRIBUTES, share read | write | delete, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT
+        look = k.CreateFileW(path, 0x80, 0x7, None, 3, 0x00200000, None)
+        if look in _NO_HANDLE:
             raise ctypes.WinError(ctypes.get_last_error())
         try:
-            info = (wintypes.DWORD * 13)()        # BY_HANDLE_FILE_INFORMATION: [0] attributes, [8]/[9] size, [10] links
-            if not k.GetFileInformationByHandle(h, info) or info[0] & 0x410 or info[10] != 1:
-                raise PermissionError(13, "not a plain file", path)      # REPARSE_POINT | DIRECTORY, or a second name
-            buf = ctypes.create_unicode_buffer(32768)
-            # VOLUME_NAME_NONE: links, short names and case resolved, a stream still named; no drive letter needed
-            n = k.GetFinalPathNameByHandleW(h, buf, len(buf), 0x4)
-            if not 0 < n < len(buf) or not _own_result(buf.value) or info[8] or info[9]:
-                raise PermissionError(13, "not our empty result file", path)
+            why = _refusal(k, look)
+            if why:
+                raise PermissionError(13, why, path)
+            h = k.ReOpenFile(look, 0x40000000 | 0x80, 0x1, 0x00200000)       # GENERIC_WRITE too, share read
+            if h in _NO_HANDLE:
+                raise ctypes.WinError(ctypes.get_last_error())
+        finally:
+            k.CloseHandle(look)
+        try:
+            why = _refusal(k, h)
+            if why:
+                raise PermissionError(13, why, path)
             fd = msvcrt.open_osfhandle(h, os.O_WRONLY)
         except BaseException:
             k.CloseHandle(h)
@@ -348,25 +447,25 @@ def _open_result(path: str):
     else:
         import stat
         fd = os.open(path, os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0))
-        st = os.fstat(fd)
-        if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+        try:
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+                raise PermissionError(13, "not a plain file", path)
+            real = os.path.realpath(path)             # tests/CI only: no handle path here, so the entry is compared
+            if st.st_size or not _own_result(real) or not os.path.samestat(st, os.lstat(real)):
+                raise PermissionError(13, "not our empty result file", path)
+        except BaseException:
             os.close(fd)
-            raise PermissionError(13, "not a plain file", path)
-        real = os.path.realpath(path)             # tests/CI only: no handle path here, so the entry is compared
-        if st.st_size or not _own_result(real) or not os.path.samestat(st, os.lstat(real)):
-            os.close(fd)
-            raise PermissionError(13, "not our empty result file", path)
+            raise
     return os.fdopen(fd, "w", encoding="utf-8")
 
 
 def main(argv):
     if len(argv) != 3:
         print("usage: hostsedit.py <job.json> <result.json>")
-        return 2
+        return EXIT_USAGE
     try:
-        with open(argv[1], encoding="utf-8") as fh:
-            job = json.load(fh)
-        res = apply_job(job)
+        res = apply_job(read_job(argv[1]))
     except PermissionError:
         res = _failed(NO_RIGHTS)
     except Exception as e:  # report everything to the program
@@ -375,9 +474,11 @@ def main(argv):
         # the file was created by the (non-elevated) program; writing keeps its owner, so it can read it back
         with _open_result(argv[2]) as fh:
             json.dump(res, fh)
-    except OSError:
+    except OSError:                       # only the words are lost: the exit code says what happened
         pass
-    return 0 if res.get("ok") else 1
+    if not res.get("ok"):
+        return EXIT_FAILED
+    return EXIT_CHANGED if res.get("changed") else EXIT_SAME
 
 
 if __name__ == "__main__":

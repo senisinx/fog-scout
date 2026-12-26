@@ -580,18 +580,16 @@ def test_the_window_carries_relaunch_icon_name_and_command(root):
         pump()
 
 
-def test_deleting_never_goes_through_a_junction_and_waits_for_an_open_file(tmp_path):
+def test_deleting_never_goes_through_a_junction_and_waits_for_an_open_file(tmp_path, dir_link):
     """1.33.5 (review S2): the recordings clean-up runs elevated – a junction "x" → another folder inside the
     recordings folder (no admin needed to make one) must not let an index line "x/<file>" delete outside it."""
-    import subprocess
     from fogscout import fsops
     rec, other = tmp_path / "rec", tmp_path / "other"
     rec.mkdir()
     other.mkdir()
     victim = other / "kernel.dll"
     victim.write_bytes(b"x")
-    r = subprocess.run(["cmd", "/c", "mklink", "/J", str(rec / "x"), str(other)], capture_output=True)
-    assert r.returncode == 0, r.stderr
+    dir_link(other, rec / "x")
     with pytest.raises(fsops.NotInside):
         fsops.delete_inside(str(rec), str(rec / "x" / "kernel.dll"))
     assert victim.exists()
@@ -635,17 +633,16 @@ def helper_result_file(tmp_path):
     return f
 
 
-def test_the_helpers_result_file_is_never_reached_through_a_junction(tmp_path, helper_result_file):
-    """FSC-0003 (SEC-05): the real path of the opened file counts, not the text – both ways round."""
-    import subprocess
+def test_the_real_folder_of_the_result_file_decides_not_a_junctions_name(tmp_path, helper_result_file, dir_link):
+    """FSC-0003 (SEC-05): the real path of the opened file counts, not the text – both ways round. A junction in the path
+    is followed (a redirected TEMP); one that only bears our name does not help."""
     from fogscout import hostsedit
     other, named, plain = tmp_path / "other", tmp_path / "fogscout-region-zzzzzzzz", tmp_path / "way"
     other.mkdir()
     victim = other / "result.json"
-    victim.write_bytes(b"")
+    victim.write_bytes(b"")                                    # that it is not opened to write: test_hostsedit.py
     for link, target in ((named, other), (plain, helper_result_file.parent)):
-        r = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(target)], capture_output=True)
-        assert r.returncode == 0, r.stderr
+        dir_link(target, link)
     with pytest.raises(PermissionError):
         hostsedit._open_result(str(named / "result.json"))
     assert victim.read_bytes() == b""
@@ -657,7 +654,7 @@ def test_the_helpers_result_file_is_never_reached_through_a_junction(tmp_path, h
 def test_the_helper_refuses_streams_devices_and_paths_that_are_not_local(tmp_path, helper_result_file):
     from fogscout import hostsedit
     ours = str(helper_result_file)
-    with open(ours + ":hidden", "wb"):
+    with open(ours + ":hidden", "wb"):                          # empty: only its name is left to refuse
         pass
     victim = tmp_path / "victim.txt"
     victim.write_bytes(b"keep")
@@ -674,21 +671,29 @@ def test_the_helper_refuses_streams_devices_and_paths_that_are_not_local(tmp_pat
         with pytest.raises(PermissionError, match="not a local path"):
             hostsedit._open_result(path)
     assert helper_result_file.read_bytes() == b"" and victim.read_bytes() == b"keep"
+    for stream in (ours + ":hidden", str(victim) + ":result.json"):
+        with open(stream, "rb") as fh:
+            assert fh.read() == b""
 
 
-def test_other_spellings_of_the_own_result_file_are_the_same_file(helper_result_file):
+@pytest.mark.parametrize("how", ["8.3", "upper", "dot and blank", "default stream"])
+def test_other_spellings_of_the_own_result_file_are_the_same_file(how, helper_result_file):
     """The caller's TEMP is often an 8.3 path (C:\\Users\\LONGNA~1\\…): the real path decides, so it still works."""
     import ctypes
     from fogscout import hostsedit
     ours = str(helper_result_file)
-    buf = ctypes.create_unicode_buffer(32768)
-    n = ctypes.windll.kernel32.GetShortPathNameW(ctypes.c_wchar_p(ours), buf, len(buf))
-    assert 0 < n < len(buf)
-    for path in (buf.value, ours.upper(), ours + ". ", ours + "::$DATA"):
-        with hostsedit._open_result(path) as fh:
-            fh.write("{}")
-        assert helper_result_file.read_bytes() == b"{}"
-        helper_result_file.write_bytes(b"")
+    if how == "8.3":
+        buf = ctypes.create_unicode_buffer(32768)
+        n = ctypes.windll.kernel32.GetShortPathNameW(ctypes.c_wchar_p(str(helper_result_file.parent)), buf, len(buf))
+        if not 0 < n < len(buf) or "~" not in os.path.basename(buf.value):
+            pytest.skip("this drive makes no 8.3 names")
+        path = os.path.join(buf.value, helper_result_file.name)
+    else:
+        path = {"upper": ours.upper(), "dot and blank": ours + ". ", "default stream": ours + "::$DATA"}[how]
+    assert path != ours
+    with hostsedit._open_result(path) as fh:
+        fh.write("{}")
+    assert helper_result_file.read_bytes() == b"{}"
 
 
 def test_nobody_swaps_the_result_file_while_the_helper_has_it_open(helper_result_file):

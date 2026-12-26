@@ -58,10 +58,10 @@ def test_the_helper_entry_writes_the_hosts_file_like_the_script(tmp_path, monkey
     work = tmp_path / (hostsedit.WORK_PREFIX + "abcd_123")      # FSC-0003: the helper writes nowhere else
     work.mkdir()
     job, res = work / hostsedit.JOB_NAME, work / hostsedit.RESULT_NAME
-    job.write_text(json.dumps({"block": [name]}), encoding="utf-8")
+    job.write_text(json.dumps({"action": "block", "block": [name], "allowed": [], "remove_foreign": True}), encoding="utf-8")
     res.write_text("", encoding="utf-8")       # made by the normal program first (regions.run_job); 1.33.5: the
     #                                            elevated helper only writes a plain file that is already there
-    assert entry.run_helper(["hostsedit", str(job), str(res)]) == 0
+    assert entry.run_helper(["hostsedit", str(job), str(res)]) == hostsedit.EXIT_CHANGED
     assert json.loads(res.read_text(encoding="utf-8"))["ok"]
     text = hosts.read_text(encoding="latin-1")
     assert hostsedit.BEGIN in text and name in text and "localhost" in text
