@@ -143,6 +143,9 @@ def nav_compact_w() -> int:
 
 
 NAV_COMPACT_BELOW = 960           # px (logical) window width from which the navigation shows only icons
+MIN_W, MIN_H = 560, 480           # px (logical) the smallest window at text zoom 1.0 (MainWindow._min_size)
+FRAME_H = 39                      # px (logical) Windows' title bar and borders around the window: 31 + 8 at a scale of
+#                                   100 %, less above (AdjustWindowRectExForDpi) – Qt knows them only once it is shown
 
 
 AUTO_PAGES = ("stats", "recordings", "calc", "duel", "timers", "server", "log")   # built from the tab's structure (app_qt.ui_layout)
@@ -1782,9 +1785,13 @@ class MainWindow(QMainWindow):
 
     def _min_size(self):
         """Narrower the pages do not fit (the navigation shows only icons, the pages wrap); 1.57.200: larger text
-        needs a wider window – at most the screen."""
-        screen = self.screen().availableGeometry().width() if self.screen() else 560
-        self.setMinimumSize(min(round(560 * max(1.0, qt_theme.current_zoom())), max(560, screen)), 480)
+        needs a wider window, FSC-0007: and a higher one (at 150 % the maps page with a map chosen and the setup
+        needed up to 545 px of the 480) – at most the screen, in height less the frame: the window with its title
+        bar stays on it."""
+        screen = self.screen().availableGeometry() if self.screen() else None
+        grow = max(1.0, qt_theme.current_zoom())
+        wide, high = (screen.width(), screen.height() - FRAME_H) if screen else (MIN_W, MIN_H)
+        self.setMinimumSize(min(round(MIN_W * grow), max(MIN_W, wide)), min(round(MIN_H * grow), max(MIN_H, high)))
 
     def _nav_widths(self):
         """1.38.11: the navigation's parts at the width of the text zoom (``nav_w``) – on a zoom change too."""
