@@ -4015,6 +4015,8 @@ T = {
         '任务中的服务器名称无效：{name}',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
         'hosts 文件在写入后立即又被更改（杀毒软件或其他程序？）。',
+    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
+        '无法读取交给辅助程序的任务，或任务无效。hosts 文件未更改。',
     'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
         '没有写入 hosts 文件的权限（管理员权限？）。',
     'Aufbau der Match-Daten speichern':
