@@ -261,7 +261,7 @@ def test_the_version_of_a_revision_before_the_rename_is_read(repos):
     git(dev, "push", "origin", "HEAD:main")
     assert up._version(str(user), "HEAD") == "1.0.0"
     git(user, "fetch", "origin", "main")
-    assert up._version(str(user), "FETCH_HEAD") == "1.8.91"
+    assert up._version(str(user), "origin/main") == "1.8.91"
     assert up._version(str(user), "HEAD~9") == "?"
 
 
@@ -512,14 +512,14 @@ def test_a_folder_that_changed_during_the_check_is_left_alone(repos, between, wh
     assert "1.1.0" not in (user / "start.bat").read_text()
 
 
-@pytest.mark.parametrize("answer", [(128, "fatal: ambiguous argument"), (0, ""), (0, "FETCH_HEAD"), (0, "1234abc")])
+@pytest.mark.parametrize("answer", [(128, "fatal: ambiguous argument"), (0, ""), (0, "refs/x"), (0, "1234abc")])
 def test_a_fetched_commit_without_a_full_id_is_an_error(repos, monkeypatch, answer):
     user, release = repos
     release()
     before, real, asked = head(user), up._git, []
 
     def broken(root, *args, **kw):
-        if args[0] == "rev-parse" and any("FETCH_HEAD" in a for a in args):
+        if args[0] == "rev-parse" and any("refs/fogscout/" in a for a in args):
             asked.append(args)
             return answer
         return real(root, *args, **kw)
@@ -530,10 +530,125 @@ def test_a_fetched_commit_without_a_full_id_is_an_error(repos, monkeypatch, answ
     assert len(asked) == 2                                              # exactly once per question
 
 
-def test_the_fetched_state_is_named_in_one_place_only():
-    import ast
+def _refs(repo):
+    return git(repo, "for-each-ref", "--format=%(refname)").stdout.split()
+
+
+def test_a_fetch_right_after_the_own_one_does_not_change_what_was_fetched(repos, between):
+    """git's one note of the last fetch (FETCH_HEAD) belongs to everyone: another program fetching develop between the
+    fetch and the look at it had develop installed. The update fetches into a name of its own, new for every run."""
+    user, release = repos
+    release("1.1.0", "checked")
+    dev = user.parent / "dev"
+    checked = head(dev)
+
+    def other():
+        git(dev, "switch", "-c", "develop")
+        write(dev / "start.bat", "echo develop\n")
+        git(dev, "commit", "-am", "not released")
+        git(dev, "push", "origin", "develop")
+        git(user, "fetch", "origin", "develop")
+    left = between("--verify", other)
+    code, msg = up.update(str(user))
+    assert not left and code == 3 and head(user) == checked, msg
+    assert (user / "start.bat").read_text() == "echo 1.1.0\n"
+
+
+def test_only_the_branch_main_is_fetched_not_a_tag_of_that_name(repos):
+    user, release = repos
+    release("1.1.0", "checked")
+    dev = user.parent / "dev"
+    checked = head(dev)
+    git(dev, "commit", "--allow-empty", "-m", "a tag")
+    git(dev, "tag", "main")
+    git(dev, "push", "origin", "refs/tags/main")
+    assert up.update(str(user))[0] == 3 and head(user) == checked
+    assert not [r for r in _refs(user) if r.startswith("refs/tags/")]
+
+
+def test_the_name_of_the_fetched_state_is_new_each_time_and_gone_afterwards(repos, monkeypatch):
+    user, release = repos
+    release()
+    before, real, names = _refs(user), up._git, []
+
+    def seen(root, *args, **kw):
+        if args[0] == "fetch":
+            names.append(args[-1])
+        return real(root, *args, **kw)
+    monkeypatch.setattr(up, "_git", seen)
+    assert up.check(str(user))[0] == "available" and up.check(str(user))[0] == "available" and _refs(user) == before
+    assert up.update(str(user))[0] == 3 and _refs(user) == before
+    assert len(set(names)) == 3 and all(n.startswith("+refs/heads/main:refs/fogscout/") for n in names)
+    git(user, "remote", "set-url", "origin", str(user.parent / "does-not-exist.git"))
+    assert up.update(str(user))[0] == 1 and _refs(user) == before
     with open(up.__file__, encoding="utf-8") as fh:
-        source = fh.read()
-    where = [getattr(top, "name", "module") for top in ast.parse(source).body
-             for node in ast.walk(top) if isinstance(node, ast.Constant) and "FETCH_HEAD" in str(node.value)]
-    assert where == ["_fetch"]
+        assert "FETCH_HEAD" not in fh.read()
+
+
+# ---- FSC-0024: the merge itself – what is said afterwards is what the folder shows (3 = start.bat begins anew)
+@pytest.mark.parametrize("what", ["another branch", "no branch"])
+def test_another_branch_moved_on_by_the_merge_is_not_told_as_the_update(repos, between, what):
+    user, release = repos
+    release()
+    old = head(user)
+    left = between("merge", lambda: FOLDER_CHANGES[what](user))
+    code, msg = up.update(str(user))
+    assert not left and code == 3 and git(user, "rev-parse", "refs/heads/main").stdout.strip() == old
+    assert "installiert:" not in msg and "nicht auf dem geprüften Stand" in msg, msg
+
+
+def test_main_moved_on_right_after_the_merge_is_told(repos, monkeypatch):
+    user, release = repos
+    release()
+    real = up._git
+
+    def merge_and_more(root, *args, **kw):
+        answer = real(root, *args, **kw)
+        if args[0] == "merge":
+            git(user, "commit", "--allow-empty", "-m", "someone else")
+        return answer
+    monkeypatch.setattr(up, "_git", merge_and_more)
+    code, msg = up.update(str(user))
+    assert code == 3 and "nicht auf dem geprüften Stand" in msg, msg
+
+
+def _broken_merge(monkeypatch, act):
+    """The merge does ``act()`` and is then ended by the time limit, as subprocess tells it."""
+    real, limits = up._git, []
+
+    def broken(root, *args, **kw):
+        if args[0] == "merge":
+            limits.append(kw.get("timeout", 15))
+            act()
+            return 1, "Command 'git merge' timed out"
+        return real(root, *args, **kw)
+    monkeypatch.setattr(up, "_git", broken)
+    return limits
+
+
+@pytest.mark.parametrize("what", ["start.bat", "start.bat gone", "HEAD"])
+def test_a_merge_that_broke_off_after_it_changed_the_folder_begins_start_bat_anew(repos, monkeypatch, what):
+    """cmd reads on in start.bat while it runs: once that file is another one, 1 („the old version stays“) was wrong."""
+    user, release = repos
+    release()
+    acts = {"start.bat": lambda: write(user / "start.bat", "echo 1.1.0\n"), "start.bat gone": (user / "start.bat").unlink,
+            "HEAD": lambda: git(user, "commit", "--allow-empty", "-m", "moved")}
+    _broken_merge(monkeypatch, acts[what])
+    code, msg = up.update(str(user))
+    assert code == 3 and "timed out" in msg and "alter Stand bleibt" not in msg and "nicht vollständig" in msg, msg
+
+
+def test_a_merge_that_failed_without_changing_anything_stays_as_before(repos, monkeypatch):
+    user, release = repos
+    release()
+    before = head(user)
+    limits = _broken_merge(monkeypatch, lambda: None)
+    code, msg = up.update(str(user))
+    assert code == 1 and msg.startswith("Update fehlgeschlagen, alter Stand bleibt") and head(user) == before
+    assert limits == [up.MERGE_TIMEOUT] and up.MERGE_TIMEOUT >= 300      # a slow disk must not be what breaks it off
+
+
+def test_the_exit_codes_are_the_numbers_start_bat_knows():
+    assert (up.NOTHING, up.SKIPPED, up.UPDATED) == (0, 1, 3)
+    with open(os.path.join(os.path.dirname(os.path.dirname(up.__file__)), "start.bat"), encoding="utf-8") as fh:
+        assert 'fogscout\\update.py" & if errorlevel 3 (' in fh.read()
