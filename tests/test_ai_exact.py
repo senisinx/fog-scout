@@ -1,5 +1,6 @@
 """FSC-0028: what the program says about the AI services is exact – costs, notices, the search, the card – the parts without
 a window. The number in a test's name is the finding's (CODEX-REVIEW-002). No network, made-up keys only."""
+import copy
 import io
 import itertools
 import json
@@ -7,7 +8,7 @@ import types
 
 import pytest
 
-from fogscout import askai, config, editcommands, sequence, spotify
+from fogscout import app_settings, askai, config, editcommands, sequence, spotify
 from fogscout.i18n import _
 import test_ai_review
 import test_askopenai
@@ -325,3 +326,90 @@ def test_07_a_waiting_question_that_loses_its_key_says_nothing_for_the_later_one
     c._palette_permit = askai.Permit(c._claude_key)                  # asked again meanwhile
     c.asker.drop(KEYS["claude"])
     assert c.qt.palette.errors == [] and c.qt.palette.shown == []
+
+
+# ------------------------------------------------------------------ 28: settings replaced, but no restart
+RESTART = "bitte zuerst Fog Scout neu starten"
+CONTROLS = ("service", "on", "editor", "image", "frame", "stats", "model", "key", "test", "clear")
+
+
+@pytest.fixture
+def replaced(card, tmp_path, monkeypatch):
+    """The card after „Einstellungen importieren“ or „Alle Einstellungen zurücksetzen“ whose restart did not come."""
+    monkeypatch.setattr("fogscout.restart.spawn_helper", lambda *_a: False)
+    monkeypatch.setattr(askai, "_blocked", False)
+
+    def make(way, before, after=()):
+        c = card(**before)
+        c.cl_key_var.set(str(KEYS[c._ai_name()]))
+        c.told, c.data_dir, c.root_dir = [], str(tmp_path), str(tmp_path)
+        c._inform = lambda title, text: c.told.append(text)
+        c._restart_blocked = lambda title: False
+        c._quit_phase1 = lambda again: True
+        c._no_bar_defaults = lambda data: None
+        tab = app_settings.SettingsTab
+        c._settings_replaced = types.MethodType(tab._settings_replaced, c)
+        if way == "import":
+            tab._import_settings_go(c, "other.json", dict(copy.deepcopy(config.DEFAULTS), **dict(after)))
+        else:
+            c._reset_all_settings_go = types.MethodType(tab._reset_all_settings_go, c)
+            c._reset_all_settings_go()
+        assert c.told == ["Bitte das Programm jetzt neu starten."] and askai._blocked
+        return c
+    return make
+
+
+def _shown(c):
+    boxes = {"claude_on": c.cl_on_var, "claude_editor": c.cl_editor_var, "claude_image": c.cl_image_var,
+             "claude_frame": c.cl_frame_var, "claude_stats": c.cl_stats_var}
+    return dict({k: bool(v.get()) for k, v in boxes.items()}, service=c.cl_service_var.get(), key=c.cl_key_var.get(),
+                model=c.cl_model_var.get(), status=c.cl_status_var.get())
+
+
+@pytest.mark.parametrize("way, before, after, service", [
+    ("import", {"claude_on": True, "claude_stats": True}, {"ai_service": "openai", "claude_image": True, "openai_model": "luna"},
+     "ChatGPT"),
+    ("import", {"ai_service": "gemini", "gemini_told": True}, {"claude_editor": True, "claude_model": "haiku"}, "Claude"),
+    ("reset", {"ai_service": "openai", "openai_told": True, "claude_on": True, "claude_frame": True}, {}, "Claude")])
+def test_28_after_a_restart_that_failed_the_card_shows_the_new_settings_only(replaced, way, before, after, service):
+    c = replaced(way, before, after)
+    st, shown = c.settings, _shown(c)
+    assert all(shown[k] == bool(st.get(k)) for k in shown if k.startswith("claude_"))
+    assert shown["service"].startswith(service) and shown["key"] == str(c._claude_key())
+    assert shown["model"] == dict(c._ai_models())[askai.service(c._ai_name()).pick]
+    assert askai.service(c._ai_name()).line == (st.get(c._ai_name() + "_model") or askai.service(c._ai_name()).api.DEFAULT)
+    assert RESTART in shown["status"] and service in shown["status"]
+    others = {"Claude ", "ChatGPT ", "Gemini "} - {service + " "}
+    assert not [t for t in others if t in c.w["st.more.cl_on"].cget("text") + c.w["st.more.cl_text"].cget("text")]
+    assert all(c.w["st.more.cl_" + k].cget("state") == "disabled" for k in CONTROLS)
+
+
+def test_28_until_the_restart_no_click_makes_the_card_say_something_else(replaced):
+    """The steps of „Einrichten“ have controls of their own, with the same values."""
+    c = replaced("import", {"claude_on": True}, {"claude_image": True})
+    before, data = _shown(c), copy.deepcopy(c.settings.data)
+    c.cl_stats_var.set(True)
+    c._claude_box()
+    c.cl_key_var.set("")
+    c.cl_key_var.set(str(KEYS["claude"])[:-1] + "z")
+    c.pick("Gemini (Google)")
+    c.cl_model_var.set("Haiku")
+    c._claude_setting()
+    c._claude_clear()
+    c._claude_test()
+    c._claude_cost_tick()
+    assert _shown(c) == before and c.settings.data == data and not c.questions
+
+
+def test_28_a_key_only_for_this_session_is_not_shown_as_one_that_stays(replaced, monkeypatch):
+    def cannot(_text):
+        raise spotify.CannotProtect
+    monkeypatch.setattr(spotify, "protect", cannot)
+    c = replaced("import", {"claude_on": True}, {"claude_on": True})
+    assert c.cl_key_var.get() == "" and RESTART in c.cl_status_var.get()
+
+
+def test_28_a_card_that_fails_does_not_stop_the_restart(replaced, monkeypatch, caplog):
+    """Not red before."""
+    monkeypatch.setattr("fogscout.app_palette.PaletteMixin._ai_replaced", lambda self: 1 / 0, raising=False)
+    replaced("import", {"claude_on": True})
