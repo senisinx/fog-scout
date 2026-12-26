@@ -85,18 +85,18 @@ def _system(code):
 
 
 def _infos(code, img=None):
-    return overlay_render.add_info(img or Image.new("RGBA", (40, 40)), "04:31", _("Europa (Frankfurt)"), 518, ping=34,
-                                   note=_("Map unsicher erkannt"), record=_("Heute"), memo=(WORDS[code],),
+    return overlay_render.add_info(img or Image.new("RGBA", (40, 40)), "04:31", WORDS[code], 518, ping=34,
+                                   note=WORDS[code], record=_("Heute"), memo=(WORDS[code],),
                                    last=(WORDS[code], WORDS[code] + " 0"))
 
 
-def _waiting(code):
-    return overlay_render.add_info(Image.new("RGBA", (1, 1)), "", "", 518, status=(
-        _("Lobby gefunden – warte auf Mitspieler"), WORDS[code] + " · 00:47"), memo=(WORDS[code],))
+def _waiting(code, img=None):
+    return overlay_render.add_info(img or Image.new("RGBA", (1, 1)), "", "", 518, status=(
+        _("Warte auf Map"), WORDS[code] + " · 00:47"), memo=(WORDS[code],))
 
 
 def _caption(code):
-    return overlay_render.compose(Image.new("RGBA", (300, 300)), 400, _("Noch keine Runde"), True, False)
+    return overlay_render.compose(Image.new("RGBA", (300, 300)), 400, WORDS[code], True, False)
 
 
 CARDS = {"charts": _charts, "charts dense": lambda c: _charts(c, True), "timers": _timers, "1v1": _duel, "system": _system,
@@ -123,15 +123,10 @@ def test_the_lines_of_the_classic_cards_are_not_cut_off(lang, card):
     def ink(pic):
         box = pic.getchannel("A").point(lambda a: 255 if a > 200 else 0).getbbox()
         return box[2] - box[0]
-    tight = card(lang)
-    room = Image.new("RGBA", (3000, 40))
-    if card is _infos:
-        wide = _infos(lang, room)
-        tight = _infos(lang, Image.new("RGBA", (1, 40)))
-    else:
-        wide = overlay_render.add_info(room, "", "", 518, status=(
-            _("Lobby gefunden – warte auf Mitspieler"), WORDS[lang] + " · 00:47"), memo=(WORDS[lang],))
+    tight, wide = card(lang, Image.new("RGBA", (1, 40))), card(lang, Image.new("RGBA", (3000, 40)))
     assert ink(tight) == ink(wide)
+    left, _top, right, _bottom = tight.getchannel("A").point(lambda a: 255 if a > 200 else 0).getbbox()
+    assert abs(left - (tight.width - right)) <= 0.05 * tight.width                # and in the middle
 
 
 def test_a_title_in_any_script_is_visible(lang):
