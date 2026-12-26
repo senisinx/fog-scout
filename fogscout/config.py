@@ -13,7 +13,7 @@ from . import fsops
 log = logging.getLogger(__name__)
 
 HUD_SHOWN = ("above", "left", "right", "custom")    # settings.sysinfo values that show the system values
-SETTINGS_VERSION = 13
+SETTINGS_VERSION = 14
 
 DEFAULTS = {
     "settings_version": SETTINGS_VERSION,
@@ -262,11 +262,12 @@ DEFAULTS = {
     "rec_clip_s": 30,
     "rec_obs_before": {},               # 1.29: OBS's values before "In OBS einstellen" (recquality) – "Zurücksetzen"
     "rec_clip_notify": True,            # 1.8.13: a short notification for the F8 clip (also while DBD is in front)
-    "rec_audio": True,                  # 1.6: set OBS's audio sources when DBD starts (user: only DBD + Discord)
+    "rec_audio": True,                  # 1.6: set OBS's audio sources when DBD starts
     "rec_audio_dbd": True,
-    "rec_audio_discord": True,
+    "rec_audio_discord": False,         # 1.57.216: the voices of others only when chosen (before: on; _load keeps it)
     "rec_audio_desktop": False,
     "rec_audio_mic": False,
+    "rec_voices_told": False,           # 1.57.216: "everyone you hear must agree to the recording" was shown once
     "rec_tracks": True,                 # 1.8.6: every sound source on its own OBS track (1 all, 2 game, 3 Discord, 4 mic)
     "rec_clip_sources": ["dbd", "discord", "mic", "other"],   # 1.8.6: what the F8 instant clip keeps when the buffer
                                         # file has the tracks; 1.11.4: every source (was game + microphone)
@@ -439,7 +440,7 @@ LOCAL_KEYS = ("setup_version", "setup_root", "qt_geometry", "stage_geometry", "o
               "rec_volume", "rec_rel", "rec_folder", "rec_password", "spotify_token", "seen_version",
               "youtube_client_id", "youtube_client_secret", "youtube_token", "youtube_queue", "youtube_quota", "shots_folder",
               "editor_layout", "claude_key", "palette_recent", "rec_obs_before", "claude_spent", "crash_seen",
-              "srv_ping_seen", "update_auto", "update_tried",
+              "srv_ping_seen", "update_auto", "update_tried", "rec_voices_told",
               # 1.57.194: the YouTube account's playlists (titles, ids) – the account's, not a setting to pass on
               "youtube_playlist_names", "youtube_playlist_clip", "youtube_playlist_round")
 
@@ -592,6 +593,8 @@ def _load(raw, fixed: list | None = None) -> dict:
         ov["show_record"] = False
     if ver < 13:  # 1.12.7: Bloodpoints/Farming/System moved to other groups – a saved order of the old rows would
         (data.get("tab_order") or {}).pop("stats", None)   # put the wrong tabs first (tabs count by position)
+    if ver < 14 and not isinstance(raw.get("rec_audio_discord"), bool):   # 1.57.216: Discord starts switched off now –
+        data["rec_audio_discord"] = True             # who had it on by default (a file without the key) keeps it on
     if data.get("color_theme") == "oled":            # 1.62.0: OLED was a theme of its own
         data["color_theme"], data["oled_black"] = "gold", True
     for key in ("keep_out_on", "keep_out"):         # 1.57.10 (user: "Drin soll nur Fog Scout sein"): Discord's areas gone

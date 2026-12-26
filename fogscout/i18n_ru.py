@@ -3415,10 +3415,20 @@ T = {
         'Как в Medal: программа назначает каждый источник звука в OBS на дорожку 1 (всё — играет в любом плеере) и на свою дорожку: только DBD — 2, Discord — 3, микрофон — 4, любой другой источник звука в OBS (например, Spotify, браузер) — 5 = фон. Звук рабочего стола Windows содержит и DBD, и Discord, поэтому он только на дорожке 1. В редакторе клипов вы включаете или выключаете каждый источник и задаёте его уровень; ffmpeg сводит их при сохранении. OBS записывает дорожки только в режиме вывода «Расширенный» с отмеченными аудиодорожками 1–5 (MKV или MP4, не FLV); программа проверяет это при запуске DBD и сообщает, но ничего не меняет в профиле OBS. Выкл. = дорожки остаются как настроены в OBS.',
     'Nur der Ton von DBD im Sofort-Clip.':
         'Только звук DBD в мгновенном клипе.',
-    'Ton von Discord (Sprachchat) in der Aufnahme bzw. im Sofort-Clip.':
-        'Звук Discord (голосовой чат) в записи или мгновенном клипе.',
-    'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip.':
-        'Ваш микрофон — источник «Mic/Aux» в OBS или его дорожка в мгновенном клипе.',
+    'Ton von Discord (Sprachchat) in der Aufnahme bzw. im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'Звук Discord (голосовой чат) в записи или мгновенном клипе. Все участники разговора должны согласиться на запись.',
+    'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'Ваш микрофон — источник «Mic/Aux» в OBS или его дорожка в мгновенном клипе. Все участники разговора должны согласиться на запись.',
+    'Stimmen in der Aufnahme':
+        'Голоса в записи',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
+        'Все участники разговора должны согласиться на запись — спросите их заранее; запись без согласия может быть уголовно наказуема. Это касается Discord, микрофона и звука рабочего стола: в каждом раунде, в мгновенных клипах (F8) и при загрузке на YouTube.',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
+        'Как убрать Discord: если OBS пишет каждый источник звука на свою дорожку, выключите Discord в редакторе клипов и сохраните заново — новый файл будет без Discord. Сама запись и мгновенный клип сохраняют звук, даже если вы их загрузите.',
+    'Ändern: Einstellungen → Aufnahmen.':
+        'Изменить: Настройки → Записи.',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
+        'Все участники разговора должны согласиться на запись — файл загружается со всеми звуковыми дорожками, включая Discord и микрофон.',
     'Hintergrund':
         'Фон',
     'Andere Programme mit eigener Tonquelle in OBS (z. B. Spotify, Browser) – OBS-Spur 5. Der Desktop-Ton von Windows enthält auch DBD und Discord und liegt nur auf Spur 1.':
@@ -3475,8 +3485,8 @@ T = {
         'Программа создаёт в текущей сцене OBS по одному захвату звука приложения для DBD и Discord (один раз) и включает или отключает звук источников по выбору — при запуске DBD и при каждом изменении здесь, в том числе посреди раунда. Захват выполняет OBS, программа DBD не трогает. Нужен OBS 28 или новее.',
     'Ton des Spiels in der Aufnahme.':
         'Звук игры в записи.',
-    'Alles andere, was am PC zu hören ist (Musik, Browser, Systemtöne) – die Quelle „Desktop-Audio“ in OBS.':
-        'Всё остальное, что вы слышите на ПК (музыка, браузер, системные звуки) — источник OBS «Звук рабочего стола».',
+    'Alles, was am PC zu hören ist (Musik, Browser, Systemtöne, auch Discord) – die Quelle „Desktop-Audio“ in OBS. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'Всё, что вы слышите на ПК (музыка, браузер, системные звуки, а также Discord) — источник OBS «Звук рабочего стола». Все участники разговора должны согласиться на запись.',
     'Als Farming markieren':
         'Отметить как фарм',
     'Grund':

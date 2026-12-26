@@ -3415,10 +3415,20 @@ T = {
         '与 Medal 类似：程序将 OBS 中的每个声源分配到音轨 1（全部，任何播放器都能播放）以及它自己的音轨：仅 DBD 为 2，Discord 为 3，麦克风为 4，OBS 中的其他声源（例如 Spotify、浏览器）为 5 = 背景。Windows 的桌面音频也包含 DBD 和 Discord，因此只在音轨 1 上。在片段编辑器中可以开关每个声源并设置其音量；保存时由 ffmpeg 混音。OBS 只有在输出模式“高级”且勾选了音轨 1 到 5 时才会写入这些音轨（MKV 或 MP4，不能是 FLV）；程序在 DBD 启动时检查并报告这一点，但不会更改 OBS 配置文件中的任何内容。关闭 = 音轨保持 OBS 中的设置。',
     'Nur der Ton von DBD im Sofort-Clip.':
         '即时片段中只有 DBD 的声音。',
-    'Ton von Discord (Sprachchat) in der Aufnahme bzw. im Sofort-Clip.':
-        '录像或即时片段中包含 Discord（语音聊天）的声音。',
-    'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip.':
-        '你的麦克风 – OBS 中的“麦克风/辅助”源，或即时片段中的对应音轨。',
+    'Ton von Discord (Sprachchat) in der Aufnahme bzw. im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        '录像或即时片段中包含 Discord（语音聊天）的声音。通话中的所有人都必须同意录制。',
+    'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        '你的麦克风 – OBS 中的“麦克风/辅助”源，或即时片段中的对应音轨。通话中的所有人都必须同意录制。',
+    'Stimmen in der Aufnahme':
+        '录像中的语音',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
+        '通话中的所有人都必须同意录制 – 请事先询问；未经同意的录制可能构成犯罪。这适用于 Discord、麦克风和桌面声音：每一局、即时片段（F8）以及上传到 YouTube 时。',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
+        '再次去除 Discord：如果 OBS 将每个声源写入单独的音轨，可在片段编辑器中关闭 Discord 并重新保存 – 新文件就不含 Discord。录像和即时片段本身仍保留声音，上传时也一样。',
+    'Ändern: Einstellungen → Aufnahmen.':
+        '更改：设置 → 录像。',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
+        '通话中的所有人都必须同意录制 – 文件会连同所有音轨一起上传，包括 Discord 和麦克风。',
     'Hintergrund':
         '背景',
     'Andere Programme mit eigener Tonquelle in OBS (z. B. Spotify, Browser) – OBS-Spur 5. Der Desktop-Ton von Windows enthält auch DBD und Discord und liegt nur auf Spur 1.':
@@ -3475,8 +3485,8 @@ T = {
         '程序在当前 OBS 场景中为 DBD 和 Discord 各创建一个应用程序音频采集（一次），并根据选择将声源静音或取消静音，在 DBD 启动时以及此处每次更改时（对局中途也会）。采集由 OBS 完成，程序不接触 DBD。需要 OBS 28 或更新版本。',
     'Ton des Spiels in der Aufnahme.':
         '录像中的游戏声音。',
-    'Alles andere, was am PC zu hören ist (Musik, Browser, Systemtöne) – die Quelle „Desktop-Audio“ in OBS.':
-        '你在电脑上听到的其他所有声音（音乐、浏览器、系统声音） – OBS 的“桌面音频”源。',
+    'Alles, was am PC zu hören ist (Musik, Browser, Systemtöne, auch Discord) – die Quelle „Desktop-Audio“ in OBS. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        '你在电脑上听到的所有声音（音乐、浏览器、系统声音，也包括 Discord） – OBS 的“桌面音频”源。通话中的所有人都必须同意录制。',
     'Als Farming markieren':
         '标记为刷分',
     'Grund':

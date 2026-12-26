@@ -169,7 +169,7 @@ def test_a_saved_order_of_the_statistics_tabs_is_dropped_once_for_the_new_groups
     p.write_text(json.dumps({"settings_version": 12, "tab_order": {"stats": {"x": ["2", "0", "1"]},
                                                                    "overlay": {"t": ["a"]}}, "hotkeys": {}}))
     s = Settings(str(p))
-    assert s["tab_order"] == {"overlay": {"t": ["a"]}} and s["settings_version"] == SETTINGS_VERSION == 13
+    assert s["tab_order"] == {"overlay": {"t": ["a"]}} and s["settings_version"] == SETTINGS_VERSION
     p.write_text(json.dumps({"settings_version": 13, "tab_order": {"stats": {"x": ["1", "0"]}}, "hotkeys": {}}))
     assert Settings(str(p))["tab_order"] == {"stats": {"x": ["1", "0"]}}           # ordered after 1.12.7: kept
 

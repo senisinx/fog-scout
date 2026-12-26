@@ -3415,10 +3415,20 @@ T = {
         'Medal のように：プログラムは OBS の各音声ソースをトラック 1（すべて – どのプレーヤーでも再生可能）と専用のトラックに割り当てます：DBD のみ 2、Discord 3、マイク 4、OBS のその他の音声ソース（例：Spotify、ブラウザー）は 5 = バックグラウンド。Windows のデスクトップ音声には DBD と Discord も含まれるため、トラック 1 のみに置かれます。クリップエディターで各ソースのオン/オフと音量を設定でき、保存時に ffmpeg がミックスします。OBS がトラックを書き込むのは出力モード「詳細」で音声トラック 1～5 にチェックが入っている場合のみです（MKV または MP4、FLV は不可）。プログラムは DBD の起動時にこれを確認して報告しますが、OBS のプロファイルは何も変更しません。オフ = トラックは OBS の設定のままです。',
     'Nur der Ton von DBD im Sofort-Clip.':
         'インスタントクリップには DBD の音声のみ。',
-    'Ton von Discord (Sprachchat) in der Aufnahme bzw. im Sofort-Clip.':
-        '録画またはインスタントクリップに Discord（ボイスチャット）の音声を入れます。',
-    'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip.':
-        'マイク – OBS のソース「マイク/AUX」、またはインスタントクリップ内のそのトラック。',
+    'Ton von Discord (Sprachchat) in der Aufnahme bzw. im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        '録画またはインスタントクリップに Discord（ボイスチャット）の音声を入れます。通話の参加者全員が録画に同意している必要があります。',
+    'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'マイク – OBS のソース「マイク/AUX」、またはインスタントクリップ内のそのトラック。通話の参加者全員が録画に同意している必要があります。',
+    'Stimmen in der Aufnahme':
+        '録画に入る声',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
+        '通話の参加者全員が録画に同意している必要があります – 事前に確認してください。同意のない録音は犯罪になることがあります。Discord、マイク、デスクトップ音声が対象です：すべてのラウンド、インスタントクリップ（F8）、YouTube へのアップロードに当てはまります。',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
+        'Discord を後から外すには：OBS が音声ソースごとに別のトラックへ書き込んでいれば、クリップエディターで Discord をオフにして保存し直します – 新しいファイルには Discord が入りません。録画とインスタントクリップ自体には音声が残り、アップロードしても同じです。',
+    'Ändern: Einstellungen → Aufnahmen.':
+        '変更：設定 → 録画。',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
+        '通話の参加者全員が録画に同意している必要があります – ファイルは Discord とマイクを含むすべての音声トラックごとアップロードされます。',
     'Hintergrund':
         'バックグラウンド',
     'Andere Programme mit eigener Tonquelle in OBS (z. B. Spotify, Browser) – OBS-Spur 5. Der Desktop-Ton von Windows enthält auch DBD und Discord und liegt nur auf Spur 1.':
@@ -3475,8 +3485,8 @@ T = {
         'プログラムは現在の OBS シーンに DBD と Discord 用のアプリケーション音声キャプチャをそれぞれ 1 つ作成し（一度だけ）、選択に応じて音声ソースをミュート/ミュート解除します – DBD の起動時と、ここでの変更のたびに（ラウンド中も）。キャプチャを行うのは OBS で、プログラムは DBD に触れません。OBS 28 以降が必要です。',
     'Ton des Spiels in der Aufnahme.':
         '録画内のゲームの音声。',
-    'Alles andere, was am PC zu hören ist (Musik, Browser, Systemtöne) – die Quelle „Desktop-Audio“ in OBS.':
-        'PC で聞こえるその他すべて（音楽、ブラウザー、システム音）– OBS のソース「デスクトップ音声」。',
+    'Alles, was am PC zu hören ist (Musik, Browser, Systemtöne, auch Discord) – die Quelle „Desktop-Audio“ in OBS. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'PC で聞こえるすべての音（音楽、ブラウザー、システム音、Discord も）– OBS のソース「デスクトップ音声」。通話の参加者全員が録画に同意している必要があります。',
     'Als Farming markieren':
         'ファーミングとしてマーク',
     'Grund':

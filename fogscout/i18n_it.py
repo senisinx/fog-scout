@@ -3415,10 +3415,20 @@ T = {
         "Come Medal: il programma assegna ogni fonte audio in OBS alla traccia 1 (tutto – si riproduce in qualsiasi lettore) e a una traccia propria: solo DBD 2, Discord 3, microfono 4, ogni altra fonte audio in OBS (ad es. Spotify, browser) 5 = sottofondo. L'audio desktop di Windows contiene anche DBD e Discord e per questo sta solo sulla traccia 1. Nell'editor di clip attivi o disattivi ogni fonte e ne imposti il livello; ffmpeg le mixa al salvataggio. OBS scrive le tracce solo in modalità di uscita «Avanzata» con le tracce audio da 1 a 5 spuntate (MKV o MP4, non FLV); il programma lo controlla all'avvio di DBD e lo segnala, ma non cambia nulla nel profilo di OBS. Off = le tracce restano come impostate in OBS.",
     'Nur der Ton von DBD im Sofort-Clip.':
         "Solo l'audio di DBD nella clip istantanea.",
-    'Ton von Discord (Sprachchat) in der Aufnahme bzw. im Sofort-Clip.':
-        'Audio di Discord (chat vocale) nella registrazione o nella clip istantanea.',
-    'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip.':
-        'Il tuo microfono – la fonte «Mic/Aux» in OBS, o la sua traccia nella clip istantanea.',
+    'Ton von Discord (Sprachchat) in der Aufnahme bzw. im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'Audio di Discord (chat vocale) nella registrazione o nella clip istantanea. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.',
+    'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'Il tuo microfono – la fonte «Mic/Aux» in OBS, o la sua traccia nella clip istantanea. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.',
+    'Stimmen in der Aufnahme':
+        'Voci nella registrazione',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
+        'Tutti i partecipanti alla conversazione devono acconsentire alla registrazione – chiedi prima; registrare senza consenso può essere un reato. Vale per Discord, il microfono e l\'audio del desktop: in ogni round, nelle clip istantanee (F8) e nei caricamenti su YouTube.',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
+        'Togliere di nuovo Discord: se OBS scrive ogni fonte audio su una propria traccia, disattiva Discord nell\'editor di clip e salva di nuovo – il nuovo file è senza Discord. La registrazione e la clip istantanea stesse mantengono l\'audio, anche quando le carichi.',
+    'Ändern: Einstellungen → Aufnahmen.':
+        'Per cambiare: Impostazioni → Registrazioni.',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
+        'Tutti i partecipanti alla conversazione devono acconsentire alla registrazione – il file viene caricato con tutte le sue tracce audio, anche Discord e microfono.',
     'Hintergrund':
         'Sottofondo',
     'Andere Programme mit eigener Tonquelle in OBS (z. B. Spotify, Browser) – OBS-Spur 5. Der Desktop-Ton von Windows enthält auch DBD und Discord und liegt nur auf Spur 1.':
@@ -3475,8 +3485,8 @@ T = {
         "Il programma crea nella scena OBS attuale una cattura audio applicazione ciascuna per DBD e Discord (una volta) e silenzia o riattiva le fonti audio come scelto – all'avvio di DBD e a ogni modifica qui, anche a metà round. La cattura la fa OBS, il programma non tocca DBD. Richiede OBS 28 o più recente.",
     'Ton des Spiels in der Aufnahme.':
         "L'audio del gioco nella registrazione.",
-    'Alles andere, was am PC zu hören ist (Musik, Browser, Systemtöne) – die Quelle „Desktop-Audio“ in OBS.':
-        'Tutto il resto che senti sul PC (musica, browser, suoni di sistema) – la fonte «Audio desktop» di OBS.',
+    'Alles, was am PC zu hören ist (Musik, Browser, Systemtöne, auch Discord) – die Quelle „Desktop-Audio“ in OBS. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'Tutto ciò che senti sul PC (musica, browser, suoni di sistema, anche Discord) – la fonte «Audio desktop» di OBS. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.',
     'Als Farming markieren':
         'Segna come farming',
     'Grund':
