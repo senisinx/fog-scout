@@ -9,7 +9,6 @@ else), MODELS_URL – both api.anthropic.com, HTTPS. The key is DPAPI-protected 
 from __future__ import annotations
 
 import json
-import math
 import re
 
 from .askai import MAX_TOKENS, AskError, fetch_list, one_key
@@ -45,6 +44,10 @@ DEFAULT = "opus"
 # answers is Anthropic's choice, and Sonnet 5, one of them, reads the cache at twice the price
 EFFORT = "low"
 KEY_PREFIX = "sk-ant-"
+# FSC-0022 (1, 29): every form of a key this program takes, as a whole. Anthropic documents none of it: beginning and
+# alphabet are those of the keys as they are given out (also in public scanners for leaked keys), the shortest length is
+# an assumption well below theirs
+KEY_FORMS = (re.compile(r"sk-ant-(?:api|admin)\d\d-[A-Za-z0-9_-]{40,}", re.ASCII),)
 # 1.26.1 (user: "einen Button, dass man direkt auf die Seite kommt"): the Anthropic Console's pages, opened in the
 # default browser on a click only (like ytupload.CONSOLE) – the program itself sends nothing there
 CONSOLE_KEYS = "https://platform.claude.com/settings/keys"
@@ -88,8 +91,8 @@ def cost_usd(model: str, usage: dict) -> float | None:
 
     def n(k):
         v = u.get(k)
-        ok = isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0
-        return float(v) if ok and math.isfinite(v) and v < 1e12 else 0.0      # CR-017: no Infinity in the total
+        ok = isinstance(v, (int, float)) and not isinstance(v, bool)
+        return float(v) if ok and 0 < v < 1e12 else 0.0      # CR-017: no NaN, no Infinity in the total, no number too large
     return (n("input_tokens") * p_in + n("cache_creation_input_tokens") * p_in * CACHE_WRITE
             + n("cache_read_input_tokens") * p_read + n("output_tokens") * p_out) / 1e6
 
@@ -97,11 +100,11 @@ def cost_usd(model: str, usage: dict) -> float | None:
 def cached_tokens(usage) -> int:
     """Input tokens read from the cache."""
     read = usage.get("cache_read_input_tokens") if isinstance(usage, dict) else 0
-    return read if isinstance(read, int) and not isinstance(read, bool) and read > 0 else 0
+    return read if isinstance(read, int) and not isinstance(read, bool) and 0 < read < 1e12 else 0
 
 
 def valid_key(key: str) -> bool:
-    return one_key(key, KEY_PREFIX, ("T3BlbkFJ",))
+    return one_key("claude", key)
 
 
 def request_body(system: str, content, schema: dict, max_tokens: int = MAX_TOKENS, images=(), model=None,

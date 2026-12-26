@@ -7169,4 +7169,6 @@ T = {
         '가격을 알 수 없는 모델에 보낸 요청 {n}개는 제외되었습니다.',
     '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
         '{ki}: 여기서는 키를 삭제했지만 설정을 저장하지 못했습니다 – 이 PC의 파일에 아직 남아 있을 수 있습니다. "키 삭제"를 다시 클릭하세요.',
+    "Nicht gespeichert – der bisherige Key gilt weiter.":
+        "저장하지 않았습니다 – 기존 키가 계속 유효합니다.",
 }

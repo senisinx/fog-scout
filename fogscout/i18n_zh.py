@@ -7169,4 +7169,6 @@ T = {
         '不含向价格未知的模型发送的 {n} 次请求。',
     '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
         '{ki}：密钥已在此处删除，但设置无法保存，它可能仍在此电脑的文件中。请再次点击“删除密钥”。',
+    "Nicht gespeichert – der bisherige Key gilt weiter.":
+        "未保存，原来的密钥仍然有效。",
 }

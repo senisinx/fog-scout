@@ -7169,4 +7169,6 @@ T = {
         'Без запросов к модели с неизвестной ценой ({n}).',
     '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
         '{ki}: ключ здесь удалён, но сохранить настройки не удалось — он может ещё оставаться в файле на этом ПК. Нажмите «Удалить ключ» ещё раз.',
+    "Nicht gespeichert – der bisherige Key gilt weiter.":
+        "Не сохранено — действует прежний ключ.",
 }

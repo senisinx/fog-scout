@@ -134,18 +134,27 @@ class Key(str):
         return self
 
 
-_TOKEN = re.compile(r"[A-Za-z0-9._~+/-]{20,512}={0,2}")
-# another key inside: what the services' keys begin with (T3BlbkFJ stands in the middle of OpenAI's older ones)
-_KEY_INSIDE = re.compile(r"sk-(?:ant|proj|svcacct|admin|None)-|(?<![A-Za-z0-9])sk-|AIza[A-Za-z0-9_-]{30}|(?<![A-Za-z0-9])AQ\.")
+MAX_KEY = 512                        # characters; longer than any known key
 
 
-def one_key(key, begins: str = "", inside: tuple = ()) -> bool:
-    """FSC-0022 (F01): exactly one key beginning with ``begins`` – no line of a configuration ("NAME=sk-…"), no second
-    key after it, no blanks, quotes or control characters. ``inside``: more texts only other services' keys have."""
+def _is_form(name: str, text: str) -> bool:
+    return any(form.fullmatch(text) for form in _adapter(name).KEY_FORMS)
+
+
+def one_key(name: str, key) -> bool:
+    """FSC-0022 (1, 29): the text as a whole has one of the forms of this service's keys (``KEY_FORMS``: beginning,
+    alphabet, length) – so no line of a configuration ("NAME=sk-…"), no blanks, no other text. The beginning of a key
+    somewhere inside is no reason to refuse; only a text that is, cut in two, a whole key of this service and a whole key
+    of any service is two keys glued together. Both can only be meant where the rest has a full form too: then it is
+    refused."""
     k = str(key or "").strip()
-    rest = k[len(begins) or 1:]
-    return (k.startswith(begins) and _TOKEN.fullmatch(k) is not None and not _KEY_INSIDE.search(rest)
-            and not any(x in k for x in inside))
+    if len(k) > MAX_KEY or not _is_form(name, k):
+        return False
+    return not any(_is_form(name, k[:i]) and any(_is_form(other, k[i:]) for other in SERVICES)
+                   for i in (hit.start() for hit in _KEY_BEGINS.finditer(k, 1)))
+
+
+_KEY_BEGINS = re.compile(r"sk-|AIza|AQ\.")            # what every form of every service begins with
 
 
 def _adapter(name: str):
@@ -205,6 +214,7 @@ def block() -> None:
     still show the old service while the settings name the new one – so nothing is sent at all."""
     global _blocked
     _blocked = True
+    recheck()
 
 
 def _print(key) -> tuple:
@@ -218,6 +228,7 @@ def forget(key) -> None:
         _deleted.add(_print(key))
         _forgotten[service_of(key).name] = _forgotten.get(service_of(key).name, 0) + 1
     service_of(key).choice.drop(key)
+    recheck()
     for a in list(_askers):
         a.drop(key)
 
@@ -247,19 +258,35 @@ def mark(key) -> tuple:
         return _print(key) + (_forgotten.get(service_of(key).name, 0),)
 
 
+_permits = weakref.WeakSet()         # every Permit still in use
+
+
+def recheck() -> None:
+    """The App calls this at every change of service, key or permission: a permit it touches is over from then on, even
+    when all is as before the next time somebody asks (FSC-0022, 3)."""
+    with _services_lock:
+        known = list(_permits)
+    for p in known:
+        p.holds()
+
+
 class Permit:
     """FSC-0022 (F04): what one question was allowed when the user asked it – this service, this key and, with
     ``pictures``, that pictures may go. It holds as long as nothing of that changes: asked before each request is sent
-    (``_only_kept``) and again before its answer is used. ``key_of`` and ``pictures`` are the App's own functions, never
-    ones of a window (the asking thread would keep it alive)."""
+    (``_only_kept``) and again before its answer is used. Once it did not hold it never holds again (``recheck`` asks at
+    each change, so also after there and back). ``key_of`` and ``pictures`` are the App's own functions, never ones of a
+    window (the asking thread would keep it alive)."""
 
     def __init__(self, key_of, pictures=None):
         self._key_of, self.pictures = key_of, pictures
+        self._over = False
         self.mark = mark(key_of())
+        with _services_lock:
+            _permits.add(self)
 
     def key(self):
         """The key to ask with, bound to this permit ("" = not allowed). Not kept here."""
-        key = self._key_of()
+        key = self._key_of() if self.holds() else ""
         if not key or mark(key) != self.mark:
             return ""
         key = Key(service_of(key).name, key)
@@ -267,7 +294,10 @@ class Permit:
         return key
 
     def holds(self) -> bool:
-        return bool(self.mark) and mark(self._key_of()) == self.mark and (self.pictures is None or bool(self.pictures()))
+        if not self._over and (_blocked or not self.mark or mark(self._key_of()) != self.mark
+                               or not (self.pictures is None or self.pictures())):
+            self._over = True
+        return not self._over
 
 
 def valid_key(key) -> bool:
@@ -315,7 +345,7 @@ class Meter:
                 self._untaken_unpriced += 1
                 c = 0.0
             self.requests += 1
-            self.model = str(model or "")
+            self.model = str(model or "")[:80]
             self.usd += c
             self._untaken += c
             self.cached_tokens += read
@@ -386,7 +416,8 @@ def _net_error(e) -> AskError:
 
 
 def _open(key, req, timeout):
-    """Asked twice whether the key is still there: now that the request is ready, and when the line is open."""
+    """Asked whether the key is still there and the question still allowed: now that the request is ready, and before
+    every write on the line (net._Timed)."""
     req.wanted = lambda: _only_kept(key)
     req.wanted()
     return _opener().open(req, timeout=timeout)
@@ -407,8 +438,8 @@ def send(key, payload: dict, timeout: float = HTTP_TIMEOUT) -> dict:
         if isinstance(reply, dict):                      # 1.36: what it cost (estimate), also for a refusal
             # 1.50.5: priced as the model that answered (a server-side fallback is another model) when it is known
             served, usage = s.api.served(reply)
-            s.meter.add(served if s.api.price(served) else str(payload.get("model") or s.api.MODELS[s.api.DEFAULT]),
-                        usage)
+            known = isinstance(served, str) and s.api.price(served)      # FSC-0022 (25): a list or a number is no name
+            s.meter.add(served if known else str(payload.get("model") or s.api.MODELS[s.api.DEFAULT]), usage)
         return reply
     except urllib.error.HTTPError as e:
         raise AskError(s.api.error_kind(e.code, _error_body(e)), f"HTTP {e.code}", e.code) from None
@@ -426,7 +457,7 @@ def fetch_list(key, url: str, headers: dict):
         with _open(key, req, LIST_TIMEOUT) as r:
             raw = r.read(MAX_BODY + 1)
         if len(raw) > MAX_BODY:
-            raise AskError("net", "too large")
+            raise AskError("bad", "too large")
         return json.loads(raw.decode("utf-8"))
     except urllib.error.HTTPError as e:
         raise AskError(service_of(key).api.error_kind(e.code, _error_body(e)), f"HTTP {e.code}", e.code) from None
@@ -478,10 +509,14 @@ class Models:
         try:
             found = self._api.available(key)
         except AskError as e:
-            if e.kind in FINAL:                        # the question would be refused as well: do not send it
+            # FSC-0022 (13): only without a connection (no HTTP code) or while the service is overloaded the question goes
+            # out without a list; after any other answer it does not – and the next question asks for the list again
+            if e.kind != "busy" and (e.kind != "net" or e.code):
                 with self._lock:
                     self._ask_again = None
-                raise
+                if e.kind in FINAL or e.kind in ("bad", "request"):
+                    raise
+                raise AskError("bad", str(e), e.code) from None
             log.info("%s: no list of models (%s %s)", self._api.LABEL, e.kind, e)
             return
         with self._lock:

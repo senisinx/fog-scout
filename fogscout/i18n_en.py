@@ -5635,4 +5635,6 @@ EN = {
         'Without {n} requests to a model whose price is unknown.',
     '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
         '{ki}: the key is deleted here, but the settings could not be saved – it may still be in the file on this PC. Please click "Delete key" once more.',
+    "Nicht gespeichert – der bisherige Key gilt weiter.":
+        "Not saved – the key you had stays valid.",
 }

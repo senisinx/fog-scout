@@ -10,7 +10,6 @@ since 26.10.2026 Google keeps the requests of new projects for the project's log
 from __future__ import annotations
 
 import json
-import math
 import re
 
 from .askai import AskError, fetch_list, one_key
@@ -25,7 +24,10 @@ MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1
 SITE, SITE_HOST = "Google AI Studio", "aistudio.google.com"
 CONSOLE_KEYS = "https://aistudio.google.com/apikey"
 CONSOLE_BILLING = "https://aistudio.google.com/billing"
-KEY_PREFIX = ""                      # Google has several forms of keys and does not describe the new one
+KEY_PREFIX = ""                      # for the text of the card: there is more than one
+# FSC-0022 (1, 29): every form of a key this program takes, as a whole. AIza and 35 characters: as the example on Google's
+# page; the newer one (AQ.) is described nowhere – alphabet and shortest length are assumptions
+KEY_FORMS = (re.compile(r"AIza[A-Za-z0-9_-]{35}", re.ASCII), re.compile(r"AQ\.[A-Za-z0-9_-]{20,}", re.ASCII))
 # asked before the first request (the same demands as Fog Translate's, FTR-0004); {company}, {host} as in the others'
 NOTICE = N_("Nur mit einem bezahlten API-Key: Er muss zu einem Google-Projekt mit aktiver Abrechnung gehören, und du "
             "musst mindestens 18 Jahre alt sein. Ob die Abrechnung aktiv ist, kann Fog Scout nicht prüfen. Was du in "
@@ -47,14 +49,10 @@ MAX_TOKENS = 16384                   # the thinking counts as output too; only w
 REFUSED = ("SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION", "ESCALATION", "PUP_LIMITED_DISABLED")
 _NAME = re.compile(r"gemini-(?:(\d+(?:\.\d+)?)-)?(carbon|neon|helium|flash-lite)(-\d{3})?(-preview(?:-[\d-]+)?)?",
                    re.ASCII)
-# what other companies' secrets begin with – also Google's own that are no API keys (sign-in, client secret)
-_OTHERS = ("sk-", "gsk_", "xai-", "hf_", "ghp_", "gho_", "github_pat_", "glpat-", "xox", "AKIA", "GOCSPX-", "ya29.", "eyJ")
 
 
 def valid_key(key: str) -> bool:
-    """Google's keys have more than one form, so only what cannot be one is turned away – above all the keys of the
-    other services."""
-    return one_key(key, KEY_PREFIX, ("T3BlbkFJ",)) and not str(key).strip().startswith(_OTHERS)
+    return one_key("gemini", key)
 
 
 def line_of(model) -> str:
@@ -86,8 +84,8 @@ def price(model) -> tuple | None:
 
 def _count(u, name) -> float:
     v = u.get(name) if isinstance(u, dict) else None
-    ok = isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0
-    return float(v) if ok and math.isfinite(v) and v < 1e12 else 0.0
+    ok = isinstance(v, (int, float)) and not isinstance(v, bool)
+    return float(v) if ok and 0 < v < 1e12 else 0.0      # also no NaN, no Infinity, no number too large for a float
 
 
 def cost_usd(model: str, usage: dict) -> float | None:

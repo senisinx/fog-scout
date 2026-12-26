@@ -9,7 +9,6 @@ Rules (docs/regeln/claude.md): only ENDPOINT and, with nothing but the key, MODE
 from __future__ import annotations
 
 import json
-import math
 import re
 from datetime import date
 
@@ -25,6 +24,12 @@ SITE, SITE_HOST = "OpenAI Platform", "platform.openai.com"
 CONSOLE_KEYS = "https://platform.openai.com/api-keys"
 CONSOLE_BILLING = "https://platform.openai.com/settings/organization/billing/overview"
 KEY_PREFIX = "sk-"
+# FSC-0022 (1, 29): every form of a key this program takes, as a whole: of a project, a service account or an
+# administrator; the older one of letters and digits only; and any other with OpenAI's mark in its middle. OpenAI documents
+# none of it: beginnings and alphabet are those of the keys as they are given out, the shortest lengths are assumptions
+KEY_FORMS = (re.compile(r"sk-(?:proj|svcacct|admin|None)-[A-Za-z0-9_-]{40,}", re.ASCII),
+             re.compile(r"sk-[A-Za-z0-9]{40,}", re.ASCII),
+             re.compile(r"sk-(?!ant-)[A-Za-z0-9_-]{16,}T3BlbkFJ[A-Za-z0-9_-]{16,}", re.ASCII))
 MODELS = {"astra": "gpt-6.3-astra", "sol": "gpt-6.2-sol", "terra": "gpt-6.1-terra", "luna": "gpt-6-luna"}   # dearest first
 LINES = PICKS = tuple(MODELS)
 DEFAULT = "sol"
@@ -45,7 +50,7 @@ _NAME = re.compile(r"gpt-(\d+(?:\.\d+)?)-(%s)(-\d{4}-\d\d-\d\d)?" % "|".join(LIN
 
 
 def valid_key(key: str) -> bool:
-    return one_key(key, KEY_PREFIX) and not str(key).strip().startswith("sk-ant-")
+    return one_key("openai", key)
 
 
 def line_of(model) -> str:
@@ -77,8 +82,8 @@ def price(model) -> tuple | None:
 
 def _count(u, name) -> float:
     v = u.get(name) if isinstance(u, dict) else None
-    ok = isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0
-    return float(v) if ok and math.isfinite(v) and v < 1e12 else 0.0
+    ok = isinstance(v, (int, float)) and not isinstance(v, bool)
+    return float(v) if ok and 0 < v < 1e12 else 0.0      # also no NaN, no Infinity, no number too large for a float
 
 
 def cost_usd(model: str, usage: dict) -> float | None:

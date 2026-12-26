@@ -133,8 +133,11 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 class _Timed:
     """A socket whose ``ends`` (time.monotonic) limits everything that is still sent or received together – a socket's
-    own timeout begins anew with every byte."""
-    ends = None
+    own timeout begins anew with every byte. FSC-0022: ``wanted`` is called right before every single write, and one
+    write is at most ``PIECE`` bytes: what it raises ends the request there (what is out already cannot be called
+    back)."""
+    ends = wanted = None
+    PIECE = 65536
 
     def _left(self):
         if self.ends is not None:
@@ -147,9 +150,19 @@ class _Timed:
         self._left()
         return super().recv_into(*args, **kwargs)
 
-    def send(self, *args, **kwargs):
+    def sendall(self, data, *args, **kwargs):           # through ``send`` for every piece, whatever socket is below
+        with memoryview(data) as view, view.cast("B") as octets:
+            done = 0
+            while done < len(octets):
+                with octets[done:] as rest:
+                    done += self.send(rest, *args, **kwargs)
+
+    def send(self, data, *args, **kwargs):
         self._left()
-        return super().send(*args, **kwargs)
+        if self.wanted is not None:
+            self.wanted()
+        with memoryview(data) as view, view.cast("B") as octets, octets[:self.PIECE] as piece:
+            return super().send(piece, *args, **kwargs)
 
 
 class TimedTls(_Timed, ssl.SSLSocket):
@@ -158,8 +171,7 @@ class TimedTls(_Timed, ssl.SSLSocket):
 
 class _TimedConnect:
     """An HTTP connection with a limit for the whole request: its timeout (so long an answer may take) and ``spare``
-    seconds for connecting and sending. ``wanted`` is called when the line is open, right before the first byte: what
-    it raises ends the request with nothing sent."""
+    seconds for connecting and sending. ``wanted``: see ``_Timed`` – asked from the first byte on."""
 
     def __init__(self, *args, spare=15.0, wanted=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -167,9 +179,7 @@ class _TimedConnect:
 
     def connect(self):
         super().connect()
-        self.sock.ends = self._ends
-        if self._wanted is not None:
-            self._wanted()
+        self.sock.ends, self.sock.wanted = self._ends, self._wanted
 
 
 class TimedConnection(_TimedConnect, http.client.HTTPSConnection):
@@ -177,7 +187,7 @@ class TimedConnection(_TimedConnect, http.client.HTTPSConnection):
 
 
 class TimedHttps(urllib.request.HTTPSHandler):
-    """``wanted`` of a request (an attribute set by the caller) is asked before anything is sent."""
+    """``wanted`` of a request (an attribute set by the caller) is asked before every write."""
 
     def __init__(self):
         context = ssl.create_default_context()

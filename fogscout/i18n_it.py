@@ -7169,4 +7169,6 @@ T = {
         'Senza {n} richieste a un modello dal prezzo sconosciuto.',
     '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
         '{ki}: la chiave è eliminata qui, ma non è stato possibile salvare le impostazioni – può essere ancora nel file su questo PC. Fai di nuovo clic su «Elimina chiave».',
+    "Nicht gespeichert – der bisherige Key gilt weiter.":
+        "Non salvata – resta valida la chiave precedente.",
 }

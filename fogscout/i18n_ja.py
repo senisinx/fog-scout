@@ -7169,4 +7169,6 @@ T = {
         '価格不明のモデルへのリクエスト {n} 件は含まれていません。',
     '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
         '{ki}：キーはここでは削除しましたが、設定を保存できませんでした – この PC のファイルにまだ残っている可能性があります。もう一度「キーを削除」をクリックしてください。',
+    "Nicht gespeichert – der bisherige Key gilt weiter.":
+        "保存していません – これまでのキーが引き続き有効です。",
 }
