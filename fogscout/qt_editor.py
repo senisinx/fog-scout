@@ -1466,6 +1466,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         lay.setContentsMargins(12, 0, 12, 0)
         lay.setSpacing(12)
         self.status = QLabel("")
+        self.status.setTextFormat(Qt.PlainText)              # FSC-0022 (F07): names of files and errors stand here
         self.status.setProperty("class", "dim")
         lay.addWidget(self.status, 1)
         self.hint = QLabel("")

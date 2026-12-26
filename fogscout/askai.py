@@ -93,6 +93,8 @@ ERRORS = {"auth": N_("{ki}: Der API-Key wird nicht angenommen – unter Einstell
           "store": N_("Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert "
                       "wird. Speichern lässt Fog Scout nie zu."),
           "restart": N_("{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten."),
+          "changed": N_("KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch "
+                        "einmal fragen."),
           "nokey": N_("Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen."),
           "net": N_("{ki} ist nicht erreichbar – keine Internetverbindung?")}
 
@@ -108,7 +110,8 @@ class AskError(Exception):
     failed: 5xx), request (the API did not take the request: 400/404/413); 1.57.183: denied (403: the key is known
     but may not do this). FSC-0016: dearer (no model left that is not dearer than the picked one), told (the user has
     not confirmed yet where the questions go), nokey (the key was deleted meanwhile). FSC-0022: tries (MAX_TRIES models
-    are gone, others are left for the next question), store (Google does not take "do not store"), restart (``block``);
+    are gone, others are left for the next question), store (Google does not take "do not store"), restart (``block``),
+    changed (``Permit``: not what the user allowed when asking);
     gone = this model is not there – only between the adapters and ``Models.deliver``. ``code``: the HTTP status or 0."""
 
     def __init__(self, kind: str, detail: str = "", code: int = 0):
@@ -117,12 +120,13 @@ class AskError(Exception):
 
 
 # none of these gets better with another model, and none of them lets a question follow a refused list of models
-FINAL = ("auth", "denied", "quota", "rate", "told", "nokey", "store", "restart")
+FINAL = ("auth", "denied", "quota", "rate", "told", "nokey", "store", "restart", "changed")
 
 
 class Key(str):
     """An API key together with the service it belongs to. "" = none, like a plain string."""
     service = DEFAULT_SERVICE
+    permit = None                    # what the question it is used for was allowed (Permit)
 
     def __new__(cls, service: str, text: str):
         self = super().__new__(cls, str(text or "").strip())
@@ -190,6 +194,7 @@ def service_of(key) -> Service:
     return service(getattr(key, "service", DEFAULT_SERVICE))
 
 
+_forgotten: dict = {}                # service -> how often one of its keys was deleted or replaced
 _deleted: set = set()                # keys the user deleted or replaced this session (fingerprints)
 _askers = weakref.WeakSet()          # the threads with a question waiting
 _blocked = False
@@ -211,6 +216,7 @@ def forget(key) -> None:
     being made ready, no question still waiting – and nothing keeps it."""
     with _services_lock:
         _deleted.add(_print(key))
+        _forgotten[service_of(key).name] = _forgotten.get(service_of(key).name, 0) + 1
     service_of(key).choice.drop(key)
     for a in list(_askers):
         a.drop(key)
@@ -228,6 +234,40 @@ def _only_kept(key) -> None:
             raise AskError("restart")
         if _deleted and _print(key) in _deleted:
             raise AskError("nokey", "deleted")
+    permit = getattr(key, "permit", None)
+    if permit is not None and not permit.holds():
+        raise AskError("changed")
+
+
+def mark(key) -> tuple:
+    """Names a key without holding it: its service, its fingerprint and how often a key of that service was deleted."""
+    if not key:
+        return ()
+    with _services_lock:
+        return _print(key) + (_forgotten.get(service_of(key).name, 0),)
+
+
+class Permit:
+    """FSC-0022 (F04): what one question was allowed when the user asked it – this service, this key and, with
+    ``pictures``, that pictures may go. It holds as long as nothing of that changes: asked before each request is sent
+    (``_only_kept``) and again before its answer is used. ``key_of`` and ``pictures`` are the App's own functions, never
+    ones of a window (the asking thread would keep it alive)."""
+
+    def __init__(self, key_of, pictures=None):
+        self._key_of, self.pictures = key_of, pictures
+        self.mark = mark(key_of())
+
+    def key(self):
+        """The key to ask with, bound to this permit ("" = not allowed). Not kept here."""
+        key = self._key_of()
+        if not key or mark(key) != self.mark:
+            return ""
+        key = Key(service_of(key).name, key)
+        key.permit = self
+        return key
+
+    def holds(self) -> bool:
+        return bool(self.mark) and mark(self._key_of()) == self.mark and (self.pictures is None or bool(self.pictures()))
 
 
 def valid_key(key) -> bool:
@@ -264,14 +304,16 @@ class Meter:
         self.cached_tokens = 0               # input tokens read from the cache (what caching saved)
         self.model = ""                      # 1.57.183: who answered last
         self._untaken = 0.0
+        self._untaken_unpriced = 0
 
     def add(self, model: str, usage) -> float:
         c = self._api.cost_usd(model, usage)
-        if c is None:
-            self.unpriced += 1
-            c = 0.0
         read = self._api.cached_tokens(usage)
         with self._lock:
+            if c is None:
+                self.unpriced += 1
+                self._untaken_unpriced += 1
+                c = 0.0
             self.requests += 1
             self.model = str(model or "")
             self.usd += c
@@ -284,6 +326,12 @@ class Meter:
         with self._lock:
             c, self._untaken = self._untaken, 0.0
         return c
+
+    def take_unpriced(self) -> int:
+        """How many requests to a model without a known price were answered since the last take."""
+        with self._lock:
+            n, self._untaken_unpriced = self._untaken_unpriced, 0
+        return n
 
 
 def cached(text: str) -> dict:

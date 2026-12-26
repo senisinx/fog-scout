@@ -910,6 +910,8 @@ class SettingsTab:
         "imported" and came back with the old settings."""
         if self.settings.save():
             self.settings.frozen = True
+            from . import askai
+            askai.block()                    # FSC-0022 (F05): the cards still show the old AI service – nothing is sent
             return True
         self.settings.data = old
         self._inform(title, _("Die Einstellungen konnten nicht gespeichert werden – nichts geändert."))

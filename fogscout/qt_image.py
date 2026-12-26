@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit
                                QVBoxLayout, QWidget)
 
 from . import annotate, askai, hudnames, imageclaude, imageedit, launch, qt_theme
+from .editcommands import plain
 from .i18n import N_, _
 from .qt_clip import DRAW_TOOLS, SIZE_LABELS, PreviewView
 from .qt_common import Bridge, PlainLabel, guard_wheel
@@ -94,6 +95,7 @@ class ImageWindow(QWidget):
         self._save_timer.timeout.connect(self._save_poll)
         self.claude_key = lambda: ""       # 1.35: set by the App – the key while „Bilder an Claude“ is on, else ""
         self._claude_seq, self._claude_base, self._claude_result, self._claude_busy = 0, None, None, False
+        self._claude_permit = None                       # FSC-0022: askai.Permit of the question on its way
         self._claude_bridge = _ClaudeBridge()
         self._claude_bridge.answer.connect(self._claude_answer)
         self._claude_pump = QTimer(self)                   # runs only while an answer is due; dies with the window
@@ -392,6 +394,7 @@ class ImageWindow(QWidget):
 
     def _claude_refresh(self):
         """Field and button follow the permission (the App may switch it while the window is open)."""
+        self._claude_lapsed()
         on = bool(self.claude_key()) and self.original is not None
         self.cl_field.setEnabled(on)
         self.cl_ask_btn.setEnabled(on and not self._claude_busy)
@@ -403,10 +406,21 @@ class ImageWindow(QWidget):
             self._claude_off_shown = False
             self.cl_status.setText("")
 
+    def _claude_lapsed(self) -> bool:
+        """FSC-0022 (F04): another service or key, or no pictures any more since the question was asked – its answer is
+        dropped and the window is free again."""
+        if not self._claude_busy or self._claude_permit is None or self._claude_permit.holds():
+            return False
+        self._claude_seq += 1
+        self._claude_busy = False
+        self.cl_status.setText(askai.error_text("changed"))
+        return True
+
     def claude_ask(self):
         if self._claude_busy or self.original is None:
             return
-        key = self.claude_key()
+        permit = askai.Permit(self.claude_key)           # „Bilder im Bild-Editor“ off = no key here
+        key = permit.key()
         wish = self.cl_field.text().strip()
         if not key or not wish:
             self._claude_refresh()
@@ -416,6 +430,7 @@ class ImageWindow(QWidget):
         except (ValueError, OSError):
             self.cl_status.setText(_("Das Bild lässt sich nicht für {ki} verkleinern."))
             return
+        self._claude_permit = permit
         self._claude_seq += 1
         seq, base, size = self._claude_seq, self.edit.copy(), self._turned_size()
         self._claude_base, self._claude_result, self._claude_busy = base, None, True
@@ -451,6 +466,9 @@ class ImageWindow(QWidget):
         seq, base, size, data, error = item
         if self._closed or seq != self._claude_seq:
             return
+        if self._claude_lapsed():
+            self._claude_refresh()
+            return
         self._claude_busy = False
         try:
             self._claude_show(base, size, data, error)
@@ -474,7 +492,7 @@ class ImageWindow(QWidget):
             self.cl_list.hide()
             self.cl_status.setText(askai.error_text("bad"))
             return
-        summary = " ".join(str(data.get("summary") or "").split())[:300]
+        summary = plain(data.get("summary"), 300)
         lines = ["• " + _(w, **kw) for _op, (w, kw) in done]
         lines += ["– " + _("übersprungen: {why}", why=_(w, **kw)) for _op, (w, kw) in skipped]
         self.cl_list.setText("\n".join(lines))

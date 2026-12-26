@@ -7151,4 +7151,22 @@ T = {
         'Terra – 价格是 Sol 的一半',
     'Luna – am günstigsten':
         'Luna – 最便宜',
+    '{ki}: Mehrere Modelle sind nicht mehr verfügbar – noch einmal versuchen, dann wird das nächste gefragt.':
+        '{ki}：多个模型已不可用，请再试一次，届时会询问下一个模型。',
+    'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
+        'Google 未接受“不存储”，已停止，以免在那里存储任何内容。Fog Scout 绝不允许存储。',
+    '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
+        '{ki}：设置已被替换，请先重新启动 Fog Scout。',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
+        '在此期间 AI 服务、密钥或许可已更改，未使用任何内容。请重新提问。',
+    '{model} – Preis unbekannt':
+        '{model} – 价格未知',
+    'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
+        '更新的模型：{model}（价格未知，不会自动使用）。你可以在“模型”中自行选择。',
+    'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
+        '费用：未知。Fog Scout 不知道 {model} 的价格。账单在 {ki_site} 中。',
+    'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':
+        '不含向价格未知的模型发送的 {n} 次请求。',
+    '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
+        '{ki}：密钥已在此处删除，但设置无法保存，它可能仍在此电脑的文件中。请再次点击“删除密钥”。',
 }
