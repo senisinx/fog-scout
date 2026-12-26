@@ -526,7 +526,7 @@ def test_the_release_only_moves_forward():
     step = job[check:job.index("actions/attest-build-provenance")]
     assert 'capture("^build-(?<n>[0-9]{1,9})$")?' in step and "max // 0" in step
     assert 'if [ "$RUN" -le "$newest" ]; then' in step and "exit 1" in step
-    assert step.index('gh release view "$TAG"') < step.index("-le")    # a re-run of the newest one: nothing to do
+    assert step.index("gibt es schon") < step.index("-le")             # a re-run of the newest one: nothing to do
     from fogscout import relupdate
     assert relupdate.TAG.pattern == r"^build-(\d{1,9})$"               # the tags the program compares
 
@@ -544,7 +544,7 @@ def test_the_release_waits_for_the_tests_of_its_commit():
     lines = [line.strip() for line in step.splitlines()]
     assert lines.count("python3 tools/release_checks.py") == 1 and "set -euo pipefail" in lines   # its error ends the job
     # after the wait it is asked once more whether this is the newest build
-    assert step.index('gh release view "$TAG"') < step.index("python3 tools/release_checks.py") < step.index("newest=")
+    assert step.index("gibt es schon") < step.index("python3 tools/release_checks.py") < step.index("newest=")
     checkout = job[:job.index("actions/download-artifact")]
     assert "\n            tools/release_checks.py\n" in checkout
     sys.path.insert(0, os.path.join(ROOT, "tools"))

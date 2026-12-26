@@ -332,14 +332,20 @@ jobs:
         with:
           name: FogScout-Setup-${{ github.sha }}
           path: setup
-      # 1.57.191: two checks before anything is published or deleted.
+      # 1.57.191: checks before anything is published or deleted. FSC-0024: only their last line says publish=yes, and
+      # the proof of origin and the release step run with that word alone.
+      # - Not there yet: the list says so. "gh release view" ends the same way for "no such release" and for "GitHub did
+      #   not answer"; no answer stops the job here.
       # - Only a newer build: re-running an older run (Actions → "Re-run") has its old run number and commit – its
       #   tag was deleted with the release, so it would come back as the newest release and remove the real one.
       #   The run number counts per workflow file: this file keeps its name (test_the_release_only_moves_forward).
       # - Only a tested commit (FSC-0024): tools/release_checks.py finds the run of tests.yml for the push of $GITHUB_SHA
       #   to main, waits for it while it is going and wants all five jobs green. The question for the newest build comes
       #   after it: another release may have come out during the wait.
+      # - A tag of this name left without a release: gh would hang the release on it as it is (--target counts for a new
+      #   tag only), so it has to be at this very commit.
       - name: Vor dem Veröffentlichen – nur ein neuerer Build, nur ein geprüfter Commit
+        id: look
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -348,7 +354,14 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$RUN" =~ ^[0-9]{1,9}$ ]]
-          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG gibt es schon (erneuter Lauf)"; exit 0; fi
+          there=$(gh api "repos/$GH_REPO/releases?per_page=100" \
+            | jq --arg tag "$TAG" 'if type == "array" then any(.[]; .tag_name == $tag) else error("no list") end')
+          if [ "$there" = true ]; then
+            echo "$TAG gibt es schon (erneuter Lauf)"
+            echo "publish=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          [ "$there" = false ]
           python3 tools/release_checks.py
           newest=$(gh api "repos/$GH_REPO/releases?per_page=100" \
             | jq '[.[] | .tag_name | capture("^build-(?<n>[0-9]{1,9})$")? | .n | tonumber] | max // 0')
@@ -357,11 +370,22 @@ jobs:
             echo "::error::Build $RUN ist nicht neuer als das neueste Release build-$newest – nichts veröffentlicht"
             exit 1
           fi
+          refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG")
+          [ -n "$refs" ]
+          at=$(jq -r --arg ref "refs/tags/$TAG" 'if type == "array" then
+            [.[] | select(.ref == $ref) | "\(.object.type) \(.object.sha)"] | join(", ") else error("no list") end' <<< "$refs")
+          if [ -n "$at" ] && [ "$at" != "commit $GITHUB_SHA" ]; then
+            echo "::error::Den Tag $TAG gibt es schon ohne Release, aber nicht auf diesem Commit ($at) – nichts veröffentlicht"
+            exit 1
+          fi
+          echo "publish=yes" >> "$GITHUB_OUTPUT"
       # Proof of origin: anyone can check the setup with `gh attestation verify <setup> -R senisinx/fog-scout`
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
+        if: steps.look.outputs.publish == 'yes'
         with:
           subject-path: setup/FogScout-Setup-*.exe
       - name: GitHub-Release mit Setup, Prüfsumme und Notizen; ältere Builds weg
+        if: steps.look.outputs.publish == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -371,7 +395,6 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$SHOWN" =~ ^[0-9]{1,9}$ ]]
-          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG gibt es schon (erneuter Lauf)"; exit 0; fi
           # the version the newest release had ("Fog Scout 1.33.3 (Build 13)") – the notes list what came since
           prev=$(gh release view --json name -q .name 2>/dev/null | sed -n 's/^Fog Scout \([0-9][0-9.]*\) (Build [0-9]*)$/\1/p' || true)
           # 1.57.114 (Saru: "merke dir die Downloads von den releases damit wir die immer haben"): deleting a release
