@@ -914,7 +914,12 @@ class SettingsTab:
         if self.settings.save():
             self.settings.frozen = True
             from . import askai
-            askai.block()                    # FSC-0022 (F05): the cards still show the old AI service – nothing is sent
+            askai.block()                    # FSC-0022 (F05): from here to the restart nothing is sent
+            if hasattr(self, "_ai_replaced"):
+                try:
+                    self._ai_replaced()      # FSC-0028 (28): … and the card says so, should the restart not come
+                except Exception:            # only its look: never in the way of the restart
+                    log.exception("KI-Karte nach dem Ersetzen der Einstellungen")
             return True
         self.settings.data = old
         self._inform(title, _("Die Einstellungen konnten nicht gespeichert werden – nichts geändert."))

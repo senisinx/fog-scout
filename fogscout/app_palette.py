@@ -426,6 +426,7 @@ class PaletteMixin:
         self._reg("st.more.cl_cost", ui.Label(cc, textvariable=self.cl_cost_var, wraplength=420,
                                                style="Dim.TLabel")).pack(anchor="w", pady=(2, 0))
         self._claude_cost_show()
+        boxes = [w for w in cc.winfo_children() if isinstance(w, ui.Checkbutton)]
         row = ui.Frame(cc)
         row.pack(fill="x", pady=(4, 0))
         self._reg("st.more.cl_key.label", ui.Label(row, text=_("API-Key"))).pack(side="left")
@@ -435,9 +436,11 @@ class PaletteMixin:
         key = self._reg("st.more.cl_key", ui.Entry(row, textvariable=self.cl_key_var, width=34))
         key._dbdms_secret = True
         key.pack(side="left", padx=6)
-        self._reg("st.more.cl_test", ui.Button(row, text=_("Key prüfen"), command=self._claude_test)).pack(side="left")
-        self._reg("st.more.cl_clear", ui.Button(row, text=_("Key löschen"),
-                                                 command=self._claude_clear)).pack(side="left", padx=(6, 0))
+        test = self._reg("st.more.cl_test", ui.Button(row, text=_("Key prüfen"), command=self._claude_test))
+        test.pack(side="left")
+        clear = self._reg("st.more.cl_clear", ui.Button(row, text=_("Key löschen"), command=self._claude_clear))
+        clear.pack(side="left", padx=(6, 0))
+        self._ai_controls = [scb, *boxes, mcb, key, test, clear]
         row2 = ui.Frame(cc)                       # 1.26.1: straight to the Anthropic Console's pages
         row2.pack(fill="x", pady=(4, 0))
         self._reg("st.more.cl_keys", ui.Button(row2, text=_("API-Key holen"),
@@ -455,6 +458,37 @@ class PaletteMixin:
             "3. Anhaken, wo {ki} helfen darf."),
             style="Dim.TLabel", wraplength=420)).pack(anchor="w", pady=(4, 0))
         self._claude_setting(save=False)
+
+    # ---- FSC-0028 (28): the settings were replaced (import, reset) and the restart has not come
+    def _ai_replaced(self):
+        """The whole card shows the new settings – half of it still showed the old service – and can be changed again only
+        after the restart: nothing is stored or sent until then."""
+        if getattr(self, "cl_status_var", None) is None:
+            return
+        for kept in ("_ai_session_keys", "_ai_not_erased"):   # of this run only: gone with the restart
+            self.__dict__.pop(kept, None)
+        self._ai_relabel(self._ai_names())
+        self._ai_show_stored()
+        self._ai_newer_show()
+        self._claude_cost_show()
+        for w in self._ai_controls:
+            w.configure(state="disabled")
+        if getattr(self, "qt", None) is not None:
+            self._qt_refresh(force=True)
+
+    def _ai_show_stored(self):
+        """Service, boxes, model and key as they are in the settings; the status says that a restart is due. Also after a
+        click that still came through: „Einrichten“ has controls of its own for the same values."""
+        self.cl_service_var.set(dict(SERVICE_LABELS)[self._ai_name()])
+        for k, var in (("claude_on", self.cl_on_var), ("claude_editor", self.cl_editor_var),
+                       ("claude_image", self.cl_image_var), ("claude_frame", self.cl_frame_var),
+                       ("claude_stats", self.cl_stats_var)):
+            var.set(bool(self.settings.get(k, False)))
+        self._ai_models_show()
+        self._claude_loaded = self._claude_key()
+        if self.cl_key_var.get() != self._claude_loaded:      # the field calls _claude_setting
+            self.cl_key_var.set(self._claude_loaded)
+        self.cl_status_var.set(askai.error_text("restart"))
 
     # ---- FSC-0016: the choice of the service
     def _ai_api(self):
@@ -512,6 +546,9 @@ class PaletteMixin:
 
     def _ai_picked(self, name: str | None = None):
         """The user picked a service in the card (``name``: again, after the notice)."""
+        if askai.blocked():
+            self._ai_show_stored()
+            return
         if name is None:
             name = next((k for k, t in SERVICE_LABELS if t == self.cl_service_var.get()), self._ai_name())
         if name == self._ai_name():
@@ -554,11 +591,14 @@ class PaletteMixin:
     def _claude_box(self):
         """A box of the card was clicked."""
         self._claude_setting()
-        if self._ai_boxes_on():
+        if not askai.blocked() and self._ai_boxes_on():
             self._ai_tell(self._ai_name(), self._claude_box)
             self._claude_setting(save=False)
 
     def _claude_setting(self, save=True):
+        if askai.blocked():
+            self._ai_show_stored()
+            return
         name = self._ai_name()
         key = self.cl_key_var.get().strip()
         if save:
@@ -645,6 +685,9 @@ class PaletteMixin:
     def _claude_clear(self):
         """„Key löschen“: only the picked service's key, after a question that names it – also one this PC cannot read. A
         request under way sends nothing more with it (askai.forget)."""
+        if askai.blocked():
+            self._ai_show_stored()
+            return
         name = self._ai_name()
         if name in self.__dict__.get("_ai_not_erased", ()):
             self._claude_store("")                        # already confirmed: only the file is still to be written
@@ -664,7 +707,7 @@ class PaletteMixin:
     def _claude_test(self):
         """One small request with a one-line catalogue – says whether the key works (and costs next to nothing)."""
         key = askai.Key(self._ai_name(), self.cl_key_var.get())
-        if not askai.valid_key(key):
+        if askai.blocked() or not askai.valid_key(key):
             self._claude_setting(save=False)
             return
         if not self._ai_tell(key.service, self._claude_test):

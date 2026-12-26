@@ -217,6 +217,11 @@ def block() -> None:
     recheck()
 
 
+def blocked() -> bool:
+    """Whether the settings were replaced and only a restart helps (``block``)."""
+    return _blocked
+
+
 def _print(key) -> tuple:
     return service_of(key).name, hashlib.sha256(str(key).encode("utf-8")).hexdigest()
 
