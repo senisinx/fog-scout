@@ -2194,3 +2194,223 @@ def test_alike_survivors_are_followed_when_the_menus_order_changes():
         assert [r.perks for r in v.board().rows][2:] == [KIT_A, KIT_B]
         if lines[0]:
             assert [p.get("line") for p in people[2:]] == list(lines)
+
+
+# ---------------------------------------------------------------- 1.59.1: rows and perks lost to a wrong grid
+def _menu_places(frame):
+    """(x0, step, the four rows' heights) of a menu, as a reader that sees it for the first time finds them."""
+    fresh = loadouts.Reader()
+    board = fresh.read(frame)
+    assert board is not None and len(board.rows) == 4
+    _shape, x0, pitch, _size, ys, found = fresh._grid
+    return x0, pitch, ys, found
+
+
+def test_scenery_above_the_menu_is_no_fifth_survivor(menu):
+    """Own recordings of 18.11. and 04.12.: the menu was open, the scenery shone through above it – a later look at the
+    remembered grid took the coloured place one row above for a survivor with nothing read; the board had five, one
+    real survivor stayed without a row."""
+    x0, pitch, ys, found = _menu_places(menu)
+    above = [y for y in ys if y < min(found)]
+    assert above                                            # the grid goes on above the first row
+    lit = menu.copy()
+    for y in above:
+        a, b = int(y - 0.6 * pitch), int(y + 0.6 * pitch)
+        lit[a:b, int(x0 - 0.6 * pitch):int(x0 + 3.6 * pitch)] = (40, 95, 60)      # green light, no drawing
+    reader = loadouts.Reader()
+    first = reader.read(menu)
+    later = reader.read(lit)
+    assert "Raster wie zuvor" in reader.last
+    assert len(later.rows) == 4 and [r.perks for r in later.rows] == [r.perks for r in first.rows]
+
+
+def test_a_hit_beside_the_perk_columns_does_not_bend_the_grid(menu, monkeypatch):
+    """Own recording of 03.12.: the diamond size chosen was too small (56 px, 64 was right) and one hit lay on an
+    offering – the line through all hits gave 62 px a step instead of 72.5, one perk a row was read."""
+    x0, pitch, _ys, found = _menu_places(menu)
+    size = 56 / 72.5 * pitch                                 # the hits of that look, on this menu's rows
+    columns = ((1, 2), (1, 3), (1, 2, 3), (0, 1, 3 + loadouts.OFFERING_AT))
+    hits = [(x0 + k * pitch, y) for y, ks in zip(sorted(found), columns) for k in ks]
+    monkeypatch.setattr(loadouts, "_diamonds", lambda *a, **k: [(size, list(hits), True)])
+    monkeypatch.setattr(loadouts.Reader, "_perk_hits", lambda self, frame, s, peaks, *a: list(peaks))
+    board = loadouts.Reader().read(menu)
+    assert board.pitch == pytest.approx(pitch, rel=0.01)
+    _check_real(board)
+
+
+def test_columns_on_one_line_keep_the_line_through_all_of_them():
+    xs = np.array([100.0, 173.0, 245.0, 318.0, 101.0, 244.0])
+    assert loadouts._perk_columns(xs, 64.0) is None                          # nothing off the line: as before
+    x0, step = loadouts._perk_columns(np.array([72.0, 72.0, 144.5, 217.0, 72.0, 144.5, 217.0, 0.0, 72.0, 298.0]), 56.0)
+    assert x0 == pytest.approx(0.0, abs=1.0) and step == pytest.approx(72.4, abs=0.5)
+
+
+def test_a_remembered_grid_that_reads_next_to_nothing_is_searched_anew(menu, monkeypatch):
+    """… and that grid was kept in every look of the round (and for the next rounds): one clear perk and the own row
+    were enough. A grid that reads its perks is still not searched again."""
+    x0, pitch, ys, found = _menu_places(menu)
+    reader = loadouts.Reader()
+    good = reader.read(menu)
+    step = 62 / 72.5 * pitch
+    reader._grid = (menu.shape[:2], x0 + pitch - step, step, 0.88 * step, ys, found)      # only column 2 in its place
+    board = reader.read(menu)
+    assert [_slots(r) for r in board.rows] == [_slots(r) for r in good.rows]
+    assert reader._grid[2] == pytest.approx(pitch, rel=0.01)
+    monkeypatch.setattr(loadouts, "_diamonds", lambda *a, **k: pytest.fail("searched although the grid is good"))
+    assert [_slots(r) for r in reader.read(menu).rows] == [_slots(r) for r in good.rows]
+
+
+def test_a_search_in_vain_is_not_repeated_in_every_look(menu, monkeypatch):
+    """… but a right grid on perks that cannot be read (three rows of placeholders) was searched anew in every look,
+    1.5 s each. After a search in vain three looks do without; a wrong grid gets its next chance then."""
+    x0, pitch, ys, found = _menu_places(menu)
+    loading = menu.copy()
+    for y in sorted(found)[1:]:
+        for k in range(4):
+            _stripes(loading, x0 + k * pitch, y, 0.66 * pitch)
+    reader = loadouts.Reader()
+    good = reader.read(menu)
+    searches, whole = [], loadouts.Reader._read
+    monkeypatch.setattr(loadouts.Reader, "_read", lambda self, *a: (searches.append(1), whole(self, *a))[1])
+    for _ in range(8):
+        board = reader.read(loading)
+        assert len(board.rows) == 4 and board.rows[0].perks == good.rows[0].perks
+    assert len(searches) == 2                               # the first and the fifth look
+    step = 62 / 72.5 * pitch                                # another grid, a wrong one: searched at once
+    reader._grid = (menu.shape[:2], x0 + pitch - step, step, 0.88 * step, ys, found)
+    assert [_slots(r) for r in reader.read(menu).rows] == [_slots(r) for r in good.rows]
+    assert len(searches) == 3
+
+
+def _black_perks(frame, x0, pitch, rows):
+    """The menu with every perk's coloured fill painted black, as DBD drew it from 1. to 17.11.2026."""
+    out = frame.copy()
+    n = int(round(loadouts.DIAMOND * pitch * 1.06)) | 1
+    yy, xx = np.mgrid[0:n, 0:n] - (n - 1) / 2
+    inside = np.abs(yy) + np.abs(xx) <= (n - 1) / 2
+    for y in rows:
+        for k in range(4):
+            a, b = int(round(y - (n - 1) / 2)), int(round(x0 + k * pitch - (n - 1) / 2))
+            part = out[a:a + n, b:b + n]
+            white = np.clip((part.min(axis=2).astype(np.float32) - 90) / 90, 0, 1)[..., None] * 235
+            part[inside] = np.maximum(white, 5).repeat(3, axis=2).astype(np.uint8)[inside]
+    return out
+
+
+def _stripes(frame, x, y, side):
+    """DBD's placeholder for a picture not loaded yet: a square of green, purple and blue stripes."""
+    n = int(side)
+    yy, xx = np.mgrid[0:n, 0:n]
+    band = ((xx + yy) // max(3, n // 6)) % 3
+    frame[int(y - n / 2):int(y - n / 2) + n, int(x - n / 2):int(x - n / 2) + n] = np.array(
+        [(60, 230, 110), (215, 40, 190), (225, 190, 40)], np.uint8)[band]
+
+
+def test_perks_on_black_are_read_but_a_striped_placeholder_never(menu):
+    """Own recordings of 1.–17.11.: DBD drew the perks on black, not on their rarity's colour – 22 menus, none read:
+    a hit without colour was taken for a grey icon. A picture still loading (stripes) is no perk."""
+    x0, pitch, _ys, found = _menu_places(menu)
+    black = _black_perks(menu, x0, pitch, found)
+    coloured = loadouts.Reader().read(menu)
+    board = loadouts.Reader().read(black)
+    assert board is not None and [r.own for r in board.rows] == [r.own for r in coloured.rows]
+    for got, want in zip(board.rows, coloured.rows):
+        assert all(g is None or w is None or g == w for g, w in zip(got.perks, want.perks))
+        assert sum(p is not None for p in got.perks) >= 2
+    y = sorted(found)[2]
+    for k in range(4):
+        _stripes(black, x0 + k * pitch, y, 0.62 * pitch)
+    board = loadouts.Reader().read(black)
+    assert board is not None and board.rows[2].perks == (None,) * 4
+    assert board.rows[1].perks != (None,) * 4
+
+
+def _alike_menu(menu, one=1, other=2):
+    """(menu, the same with only placeholders in row ``one``, x0, step, heights): rows ``one`` and ``other`` (0 the own)
+    with one portrait, ``other`` with the own row's perks."""
+    x0, pitch, _ys, found = _menu_places(menu)
+    ys = sorted(found)
+    out = menu.copy()
+
+    def copy(x, src, dst, side):
+        n, x = int(side), int(round(x - side / 2))
+        a, b = int(round(src - side / 2)), int(round(dst - side / 2))
+        out[b:b + n, x:x + n] = menu[a:a + n, x:x + n]
+    for k in range(4):
+        copy(x0 + k * pitch, ys[0], ys[other], 0.98 * pitch)
+    copy(x0 - loadouts.PORTRAIT_AT * pitch, ys[one] - loadouts.PORTRAIT_UP * pitch,
+         ys[other] - loadouts.PORTRAIT_UP * pitch, 1.3 * loadouts.PORTRAIT * pitch)
+    loading, last = out.copy(), x0 + 3 * pitch
+    for x in [x0 + k * pitch for k in range(4)] + [last + a * pitch for a in (
+            loadouts.OFFERING_AT, loadouts.ITEM_AT, *loadouts.ADDONS_AT)]:
+        _stripes(loading, x, ys[one], 0.66 * pitch)
+    return out, loading, x0, pitch, ys
+
+
+@pytest.mark.parametrize("one, other", [(1, 2), (2, 1), (3, 1)])
+def test_a_survivor_of_placeholders_is_not_counted_as_the_one_who_looks_the_same(menu, one, other):
+    """Own recording of 8.11.: two survivors with one portrait, one's pictures still loading in the first look – the
+    row read nothing and was left out, only the other one was known, and he got both loadouts. The last survivor's
+    row ends at the killer's red one."""
+    ready, loading, _x0, _pitch, _ys = _alike_menu(menu, one, other)
+    want = [_slots(r)[:4] for r in loadouts.Reader().read(ready).rows]
+    assert len(want) == 4 and want[one] != want[other]
+    assert all(sum(p is not None for p in want[i]) >= 2 for i in (one, other))
+    reader, votes = loadouts.Reader(), Votes()
+    first = reader.read(loading)
+    assert len(first.rows) == 4 and first.rows[one].empty and not first.rows[other].empty
+    assert loadouts.hud_alike(first.rows[one].face, first.rows[other].face) >= loadouts.HUD_TWIN
+    votes.note(first)
+    for _ in range(3):
+        votes.note(reader.read(ready))
+    people = votes.board().rows
+    assert len(people) == 4
+    assert sorted(map(str, (_slots(r)[:4] for r in people))) == sorted(map(str, want))
+
+
+def test_a_row_of_placeholders_does_not_make_a_board(menu, monkeypatch):
+    """… but it is none of the two rows a menu needs (own recording of 8.11., an info box over the menu: one row read
+    on a wrong grid), and a row that shows no perks at all is still left out."""
+    _ready, loading, x0, pitch, ys = _alike_menu(menu)
+    bare = loading.copy()
+    a, b = int(ys[1] - 0.6 * pitch), int(ys[1] + 0.6 * pitch)
+    bare[a:b, int(x0 - 0.6 * pitch):int(x0 + 7 * pitch)] = 25
+    assert len(loadouts.Reader().read(bare).rows) == 3
+    grid = [(ys[0], False), (ys[1], True), (ys[2], False)]
+    reader = loadouts.Reader()
+    size = loadouts.DIAMOND * pitch
+    assert len(reader._rows_on(loading, None, x0, pitch, size, grid, (ys[0], ys[2])).rows) == 3
+    monkeypatch.setattr(loadouts, "_red", lambda strip, calls=[]: (calls.append(1), len(calls) == 3)[1])
+    assert len(reader._rows_on(loading, None, x0, pitch, size, grid, (ys[0], ys[2])).rows) == 1
+
+
+def test_the_killers_menu_with_perks_on_black_is_read():
+    """… and the killer's own four gave no row of bright diamonds: no killer's menu, no offerings."""
+    menu = _load("real_menu_killer_3440.webp", None)
+    want = loadouts.Reader().read(menu)
+    x0, y_own = next((x, y) for size, peaks, _near in loadouts._diamonds(menu, 3, 3)
+                     for x, _p, y, _xs in loadouts._diamond_rows(peaks, size))
+    board = loadouts.Reader().read(_black_perks(menu, x0, want.pitch, [y_own]))
+    assert board is not None and board.killer
+    assert [r.offering for r in board.rows] == [r.offering for r in want.rows]
+
+
+def test_a_grid_with_one_row_that_reads_is_no_menu(menu, monkeypatch):
+    """Own recording of 8.11.: an info box over a menu full of placeholders – hits in two rows, a wrong grid, only one
+    row read on it. Such a grid is neither a board nor remembered."""
+    whole = loadouts.Reader._rows_on
+    monkeypatch.setattr(loadouts.Reader, "_rows_on", lambda self, *a: (
+        lambda b: dataclasses.replace(b, rows=tuple(r for r in b.rows if r.own)))(whole(self, *a)))
+    reader = loadouts.Reader()
+    assert reader.read(menu) is None and not hasattr(reader, "_grid")
+
+
+def test_the_second_search_for_black_perks_finds_no_menu_in_the_match(monkeypatch):
+    """Only in a red band like the killer's row; forced to look everywhere, no picture of the match gives a menu."""
+    menus = [n for n in os.listdir(DATA) if n.startswith("real_hud_") or n.startswith("hud_")]
+    assert len(menus) >= 10
+    assert not loadouts._red_band(np.full((1440, 3440, 3), 40, np.uint8))
+    assert loadouts._red_band(_load("menu_3440_survivor.jpg"))
+    monkeypatch.setattr(loadouts, "_red_band", lambda frame: (0, frame.shape[0]))
+    for name in menus:
+        assert loadouts.Reader().read(_load(name, None)) is None, name
