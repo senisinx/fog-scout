@@ -59,7 +59,7 @@ def test_the_app_queues_rounds_on_request_and_clips_by_themselves(app_root, tmp_
                     "st.more.yt_pl_on", "st.more.yt_pl_load", "st.more.yt_pl_clip", "st.more.yt_pl_round"):
             assert key in app._qt_reg, key
         # FSC-0021: one audio track goes up by default; the note on the voices says what the box does
-        assert app.settings.get("youtube_one_sound") is True and "nur die hörbare Tonspur" in app.yt_voices_var.get()
+        assert app.settings.get("youtube_one_sound") is True and "höchstens eine Tonspur" in app.yt_voices_var.get()
         app.yt_sound_var.set(False)
         app._youtube_setting()
         assert app.settings.get("youtube_one_sound") is False and "all ihren Tonspuren" in app.yt_voices_var.get()

@@ -293,8 +293,8 @@ class YouTubeUpload:
             text = _("YouTube: nicht hochgeladen – {file}: {why}", file=os.path.basename(data.get("rel", "")),
                      why=data.get("why", ""))
             self._log(text, "Fehler")
-            if data.get("kind") == "round" or data.get("rel") in self._yt_asked:      # FSC-0021: asked for by
-                self._inform(_("YouTube"), text)              # right-click – answered in the window
+            if data.get("kind") == "round" or data.get("rel") in getattr(self, "_yt_asked", ()):      # FSC-0021: asked for
+                self._inform(_("YouTube"), text)              # by right-click – answered in the window
         elif kind == "playlists":                             # 1.11
             if data.get("ok"):
                 names = {str(pid): str(title) for pid, title in (data.get("items") or []) if pid}

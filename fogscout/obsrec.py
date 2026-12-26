@@ -2067,6 +2067,8 @@ class Recorder(threading.Thread):
                     log.info("OBS: kein Vorlauf (%s)", e)
             tracks = self._written_tracks(c)
             sure_s, begun = self._sure_for(saved), time.monotonic()
+            if c.closed:                               # FSC-0021: the look at the tracks took too long
+                c.connect()
             self._start_record(c)
         except ObsError:
             self._missed = (_("OBS hat die Aufnahme nicht gestartet"), False)
@@ -2087,8 +2089,6 @@ class Recorder(threading.Thread):
     def _start_record(self, c: ObsClient):
         """StartRecord. 1.57.174 (audit): when the answer got lost (connection closed), OBS may record all the same –
         nobody would have stopped it. Asked again: it did not record a moment ago, so what runs now is ours."""
-        if c.closed:                                    # FSC-0021: the look at the tracks took too long
-            c.connect()
         try:
             c.request("StartRecord")
         except ObsError as e:
@@ -2596,6 +2596,8 @@ class Recorder(threading.Thread):
             except ObsError:
                 log.info("OBS: Aufnahmeordner nicht setzbar – OBS nimmt in seinen eigenen Ordner auf")
             tracks, begun = self._written_tracks(c), time.monotonic()
+            if c.closed:                               # as in _begin
+                c.connect()
             self._start_record(c)
         finally:
             c.close()
@@ -3224,7 +3226,7 @@ class Recorder(threading.Thread):
         ended – the user may have changed them since the sources were set up), 0 = not known: a source of ours is not on
         its tracks, another one lies on the game's, Discord's or the microphone's, OBS did not answer in LOOK_S or
         not as expected. Only reads. Whatever goes wrong here is no error – a recording starts and ends all the same; a
-        connection that was cut short is closed (_start_record opens it again). Not asked while quitting."""
+        connection that was cut short is closed (who needs it opens it again). Not asked while quitting."""
         mask = 0
         if self._routed is not None and self._split and not self._quitting:
             try:
