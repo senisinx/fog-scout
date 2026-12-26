@@ -6,7 +6,8 @@ import types
 
 import pytest
 
-from fogscout import askai, config
+from fogscout import askai, config, editcommands, sequence
+from fogscout.i18n import _
 import test_ai_review
 import test_askopenai
 from test_ai_review import APIS, KEYS, NEWER, _answer, each_service
@@ -220,3 +221,21 @@ def test_24_a_key_that_stays_in_the_file_is_said(card, name, way):
     c.settings.set("map_notes", {})
     c._claude_clear()                                                # again, without a second question
     assert not c.questions and _on_disk(c, name) == "" and "kann noch" not in c.cl_status_var.get()
+
+
+# ------------------------------------------------------------------ 17: what is written into the cut is read before
+LONG = ("Sehr langer Untertitel mit vielen Wörtern " * 5)[:editcommands.MAX_SUB].strip()
+
+
+@pytest.mark.parametrize("mode, ops", [
+    ("shorts", []), ("copy", [{"op": "mode", "value": "shorts"}]),
+    ("copy", [{"op": "mode", "value": "shorts"}, {"op": "mode", "value": "copy"}])], ids=["short", "made one", "and back"])
+@pytest.mark.parametrize("text", ["Knapp entkommen", LONG, " zwei\nZeilen\u202e mit <b>Zeichen</b> "], ids=["words", "long", "odd"])
+def test_17_the_step_of_a_subtitle_shows_all_of_its_text(mode, ops, text):
+    state = sequence.EditState(parts=[sequence.Part(0.0, 20.0)])
+    new, _m, done, skipped = editcommands.apply(
+        state, ops[:1] + [{"op": "subtitle", "from": 1, "to": 3, "text": text}] + ops[1:], mode)
+    (sub,) = new.short.subs
+    assert not skipped and sub.text == editcommands.plain(text, editcommands.MAX_SUB)
+    ((words, values),) = [w for op, w in done if op["op"] == "subtitle"]
+    assert f"„{sub.text}“" in _(words, **values) and "0:01" in _(words, **values)
