@@ -101,8 +101,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._progress = progress or (lambda fraction, text: None)     # 1.14.2: the splash screen's steps
         self.settings = Settings(os.path.join(self.data_dir, "settings.json"))
         i18n.set_language(self.settings.get("ui_language", "auto"))
-        from . import askclaude
-        askclaude.set_model(self.settings.get("claude_model", "opus"))   # 1.36: the user's model for every request
+        from . import askai
+        askai.set_model(self.settings.get("claude_model", "opus"))   # 1.36: the user's model for every request
         self._secrets_plain = self._secrets_upgrade()     # 1.28: "plain:" → encrypted, before anything reads them
         self._joined_preload()           # 1.16.2: the statistics files are parsed while the window is built
         self._start_step("Einstellungen (App)")
@@ -242,6 +242,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._release_check_at_start()          # 1.33: the installed program – a new release? (only looks)
         self._news_check()                      # 1.8.79: "Neu seit …" on the overview after an update
         self._crash_check()                     # 1.36: the last run crashed – ask once to copy the diagnosis
+        self.root.after(self.CRASH_ASK_DELAY_MS, self._voices_check)   # 1.57.216: records voices already – told once
         self._backup_start()                    # 1.8.80: daily copy of rounds.jsonl/official.jsonl → backup/
         self._score_icons_load()                # 1.57.67: the game's category icons seen so far (cache/score_icons)
         if not IS_WIN and not simulate:

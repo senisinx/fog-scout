@@ -10,7 +10,7 @@ import pytest
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from fogscout import askclaude, obsrec, textfind  # noqa: E402
+from fogscout import askai, obsrec, textfind  # noqa: E402
 
 from test_claude_pictures import KEY, FakeOpener, _decoded, _pump  # noqa: E402
 
@@ -77,7 +77,7 @@ def test_the_editor_suggests_found_text_takes_it_as_one_step_and_claude_keeps_on
     monkeypatch.setattr(textfind.Finder, "available", lambda self: True)
     monkeypatch.setattr(textfind.Finder, "find", lambda self, img, existing=(): (seen.append(img.size), found)[1])
     fake = FakeOpener({"summary": "Ein Name.", "names": [2]})
-    monkeypatch.setattr(askclaude, "OPENER", fake)
+    monkeypatch.setattr(askai, "OPENER", fake)
     win = qt_editor.EditorWindow(clip, [], str(tmp_path / "Clips"), sound=False, models_dir=str(tmp_path))
     win.show()
     try:

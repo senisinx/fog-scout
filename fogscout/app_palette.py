@@ -11,7 +11,7 @@ from __future__ import annotations
 import threading
 import time
 
-from . import askclaude, i18n, launch, overview, palette, spotify, statsclaude
+from . import askai, askclaude, i18n, launch, overview, palette, spotify, statsclaude
 from . import uimodel as ui
 from .i18n import N_, _
 
@@ -129,15 +129,16 @@ class PaletteMixin:
         return entries
 
     def _claude_ready(self) -> bool:
-        return bool(self.settings.get("claude_on", False)) and askclaude.valid_key(self._claude_key())
+        return bool(self.settings.get("claude_on", False)) and askai.valid_key(self._claude_key())
 
     def _claude_stats_ready(self) -> bool:
         """1.35: the search may also ask Claude about the summed-up round values."""
-        return bool(self.settings.get("claude_stats", False)) and askclaude.valid_key(self._claude_key())
+        return bool(self.settings.get("claude_stats", False)) and askai.valid_key(self._claude_key())
 
-    def _claude_key(self) -> str:
+    def _claude_key(self) -> askai.Key:
         """The key in use: one typed this session that could not be stored encrypted (1.28), else the stored one."""
-        return getattr(self, "_claude_session_key", "") or spotify.unprotect(self.settings.get("claude_key", "") or "")
+        return askai.Key("claude", getattr(self, "_claude_session_key", "")
+                         or spotify.unprotect(self.settings.get("claude_key", "") or ""))
 
     def _claude_stored_words(self) -> str:
         """1.28 (audit F2): says honestly how the key is kept – never „verschlüsselt“ when it is not."""
@@ -216,7 +217,7 @@ class PaletteMixin:
         if not self.settings.get("claude_on", False):
             return
         key = self._claude_key()
-        if not askclaude.valid_key(key):
+        if not askai.valid_key(key):
             self.qt.palette.show_error(_("Kein API-Key – unter Einstellungen → Verbindungen → Claude eintragen."))
             return
         catalogue, self._claude_ids = claude_catalogue(getattr(self, "_palette_by_id", {}).values())
@@ -280,7 +281,7 @@ class PaletteMixin:
     def _asker(self):
         a = getattr(self, "asker", None)
         if a is None:                         # started on the first question only
-            a = self.asker = askclaude.Asker(lambda kind, **kw: self.events.put(("claude", kind, kw)))
+            a = self.asker = askai.Asker(lambda kind, **kw: self.events.put(("claude", kind, kw)))
             a.start()
         return a
 
@@ -302,7 +303,7 @@ class PaletteMixin:
 
     @staticmethod
     def _claude_words(kind: str) -> str:
-        return askclaude.error_text(kind)
+        return askai.error_text(kind)
 
     # ---------------------------------------------------------- settings card (Einstellungen → Verbindungen)
     def _claude_card(self, more):
@@ -389,7 +390,7 @@ class PaletteMixin:
                 self.settings.set(k, bool(var.get()))
             picked = next((k for k, t in MODEL_LABELS if _(t) == self.cl_model_var.get()), "opus")
             self.settings.set("claude_model", picked)
-            askclaude.set_model(picked)
+            askai.set_model(picked)
             if key != self._claude_loaded:        # 1.28 (audit F2b): a switch never overwrites the stored key
                 self._claude_store(key)
             self._save_soon()
@@ -401,7 +402,7 @@ class PaletteMixin:
                                      "eintragen oder „Key löschen“."))
         elif not key:
             self.cl_status_var.set(_("Claude: kein API-Key eingetragen.") if on else "")
-        elif not askclaude.valid_key(key):
+        elif not askai.valid_key(key):
             self.cl_status_var.set(_("Claude: Das sieht nicht wie ein API-Key aus (beginnt mit sk-ant-)."))
         else:
             words = self._claude_stored_words()
@@ -438,17 +439,17 @@ class PaletteMixin:
 
     def _claude_test(self):
         """One small request with a one-line catalogue – says whether the key works (and costs next to nothing)."""
-        key = self.cl_key_var.get().strip()
-        if not askclaude.valid_key(key):
+        key = askai.Key("claude", self.cl_key_var.get())
+        if not askai.valid_key(key):
             self._claude_setting(save=False)
             return
         self.cl_status_var.set(_("Claude: prüfe den Key …"))
 
         def work():
             try:
-                askclaude.ask(key, "Overview", [("p:overview", "Overview")])
+                askai.ask(key, "Overview", [("p:overview", "Overview")])
                 self.events.put(("claude", "test_ok", {}))
-            except askclaude.AskError as e:
+            except askai.AskError as e:
                 self.events.put(("claude", "test_err", {"error": e.kind}))
             except Exception:
                 self.events.put(("claude", "test_err", {"error": "bad"}))
@@ -457,12 +458,12 @@ class PaletteMixin:
     def _claude_editor_key(self) -> str:
         """1.27: the key for the clip editor – "" while the user has not allowed Claude there (or no valid key)."""
         key = self._claude_key()
-        return key if self.settings.get("claude_editor", False) and askclaude.valid_key(key) else ""
+        return key if self.settings.get("claude_editor", False) and askai.valid_key(key) else ""
 
     # ---------------------------------------------------------- 1.36: what the requests cost (estimate)
     def _claude_cost_tick(self):
         """A tick step: the cost of replies since the last tick into this month's total (settings, this PC)."""
-        new = askclaude.METER.take()
+        new = askai.service().meter.take()
         if new <= 0:
             return
         month = time.strftime("%Y-%m")
@@ -477,7 +478,7 @@ class PaletteMixin:
         var = getattr(self, "cl_cost_var", None)
         if var is None:
             return
-        m = askclaude.METER
+        m = askai.service().meter
         try:
             month = float((self.settings.get("claude_spent") or {}).get(time.strftime("%Y-%m"), 0.0) or 0.0)
         except (TypeError, ValueError, AttributeError):      # 1.57.174: damaged – the program did not start
@@ -491,7 +492,7 @@ class PaletteMixin:
     def _claude_image_key(self) -> str:
         """1.35: the key for the screenshot editor – "" while the user has not allowed pictures there."""
         key = self._claude_key()
-        return key if self.settings.get("claude_image", False) and askclaude.valid_key(key) else ""
+        return key if self.settings.get("claude_image", False) and askai.valid_key(key) else ""
 
     def _claude_diag(self) -> str:
         """For the diagnosis: on/off, a key set, counts – never the key, never a question."""
@@ -501,6 +502,6 @@ class PaletteMixin:
                 f"Bilder an={bool(self.settings.get('claude_image'))}, "
                 f"Standbilder an={bool(self.settings.get('claude_frame'))}, "
                 f"Statistik an={bool(self.settings.get('claude_stats'))}, Key gesetzt={bool(self._claude_key())}, "
-                f"Modell={askclaude.current_model()}, Anfragen={askclaude.METER.requests}, "
-                f"Kosten≈{askclaude.METER.usd:.3f} $, aus Cache={askclaude.METER.cached_tokens} Token, "
+                f"Modell={askai.current_model()}, Anfragen={askai.service().meter.requests}, "
+                f"Kosten≈{askai.service().meter.usd:.3f} $, aus Cache={askai.service().meter.cached_tokens} Token, "
                 + (a.diag_line() if a is not None else "noch nicht gefragt"))

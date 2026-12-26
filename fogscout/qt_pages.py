@@ -101,7 +101,7 @@ SETUP = (
         ("row", (("label", "st.more.sp_id.label"), ("entry", "st.more.sp_id"), ("button", "st.more.sp_dash"),
                  ("button", "st.more.sp_login"), ("stretch",))),
         ("fold", N_("Erklärung"), (("hint", "st.more.sp_text"),)),
-        ("sub", N_("YouTube")), ("check", "st.more.yt_on"),
+        ("sub", N_("YouTube")), ("check", "st.more.yt_on"), ("hint", "st.more.yt_voices"),
         ("row", (("label", "st.more.yt_id.label"), ("entry", "st.more.yt_id"),
                  ("label", "st.more.yt_secret.label"), ("entry", "st.more.yt_secret"),
                  ("button", "st.more.yt_file"), ("stretch",))),
