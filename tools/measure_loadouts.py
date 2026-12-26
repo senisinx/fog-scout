@@ -593,8 +593,8 @@ class LoadoutReplay(mr.Replay):
                 return out
 
         class Votes(loadouts.Votes):
-            def __init__(self, need=2):
-                super().__init__(need)
+            def __init__(self):
+                super().__init__()
                 watch.votes = self
 
             def _who(self, face, index, used=frozenset(), own=False, perks=()):

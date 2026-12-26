@@ -1339,11 +1339,13 @@ def _slots(row) -> tuple:
 
 class Votes:
     """The board of one round from several looks, one entry per survivor (found again by the portrait – the
-    menu's order changes): a slot shows a name once it was read ``need`` times and more often than any other name
-    there (one misread look never reaches the screen; a slot read differently stays open)."""
+    menu's order changes): a slot shows the name with the most readings there, a clear one (``Row.sure``) counts as
+    two; with two names level it stays open. 1.57.212 (user: eye perks and boons are shown later than the others): one
+    reading is enough while no other name was read. Before, one that was not clear – the thin lines of the boons (fit),
+    the eyes that differ only in the pupil (lead) – had to be read twice, so whoever shut the menu after one look
+    waited for the next one. Counted again on 320 looks of 60 own recordings: no name shown was another one."""
 
-    def __init__(self, need: int = 2):
-        self.need = need
+    def __init__(self):
         self.looks = 0
         self._pics_n = 0                  # 1.57.25: counts the looks whose slot pictures were taken
         self.side = 0.0                   # the menu portraits' size (px) – HudFinder scales from it
@@ -1463,8 +1465,8 @@ class Votes:
                 self._pics_n += 1
                 p["pics"], p["pics_read"], p["pics_n"] = row.pics, read, self._pics_n
             for slot, name in enumerate(_slots(row)):
-                if name is not None:              # 1.57.4: a very clear reading counts twice (the menu may be shut
-                    c = p["counts"].setdefault(slot, {})          # after one look)
+                if name is not None:              # 1.57.4: a very clear reading counts twice
+                    c = p["counts"].setdefault(slot, {})
                     sure = slot < len(row.sure) and row.sure[slot]
                     c[name] = c.get(name, 0) + (2 if sure else 1)
         return self.board().key() != before
@@ -1753,9 +1755,7 @@ class Votes:
         if not c:
             return None
         ranked = sorted(c.items(), key=lambda kv: -kv[1])
-        if ranked[0][1] < self.need or (len(ranked) > 1 and ranked[1][1] == ranked[0][1]):
-            return None
-        return ranked[0][0]
+        return None if len(ranked) > 1 and ranked[1][1] == ranked[0][1] else ranked[0][0]
 
     def _own(self, gold_only: bool = False) -> int:
         """The own survivor: the gold row of the menu (most looks), else the top portrait of the HUD's list once
