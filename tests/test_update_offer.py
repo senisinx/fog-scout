@@ -2,6 +2,7 @@
 import json
 import os
 import sys
+import threading
 
 import pytest
 
@@ -292,13 +293,17 @@ def _new():
     return "available", "Update", True, _rel()
 
 
+_LOOKED = threading.Event()         # FSC-0023: the test has seen the window – only now the slow GitHub answers
+
+
 def _slow():
-    import time
-    time.sleep(1.5)
+    """After the start in any case: with a fixed 1.5 s a PC that builds the program slower had the answer before the
+    window's turn – then the update rightly comes first and the window waits."""
+    _LOOKED.wait(60)
     return _new()
 
 
-def _turns(app, until, seconds=10):
+def _turns(app, until, seconds=60):
     import time
     end = time.monotonic() + seconds
     while not until() and time.monotonic() < end:
@@ -312,11 +317,13 @@ def start(tmp_path, monkeypatch):
     if sys.platform == "win32":
         pytest.skip("whole app on Linux only")
     apps = []
+    _LOOKED.clear()
 
     def go(look, **k):
         apps.append(_start(tmp_path, monkeypatch, look, **k))
         return apps[-1]
     yield go
+    _LOOKED.set()
     for a in apps:
         a.quit()
 
@@ -340,6 +347,7 @@ def test_the_big_window_shows_at_once_when_nothing_is_installed_first(start, cas
     if case == "ask":
         assert app._upd_look is None                            # the pop-up has its own time after the start
         return
+    _LOOKED.set()
     _turns(app, lambda: not app._upd_checking)
     assert app.qt.isVisible() and app._upd_win is None and app.loads == ([200] if case == "slow" else [])
     assert (app._qt_question is not None) is (case == "tried") and app._upd_retry == (1 if case == "offline" else 0)
