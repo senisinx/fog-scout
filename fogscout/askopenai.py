@@ -33,6 +33,9 @@ DEFAULT = "sol"
 PRICES = {"astra": (8.0, 40.0, 0.40), "sol": (2.0, 10.0, 0.10), "terra": (1.0, 5.0, 0.05), "luna": (0.10, 0.50, 0.01)}
 CACHE_WRITE = 1.25
 EFFORT = "low"
+# 429 is also "no credit" or a spend limit – trying again soon does not help (code; insufficient_quota is a type)
+NO_CREDIT = ("insufficient_quota", "credit_balance_exhausted", "billing_not_active", "api_key_spend_limit_exceeded",
+             "project_spend_limit_exceeded", "organization_spend_limit_exceeded", "organization_usage_limit_exceeded")
 MAX_TOKENS = 16384                   # the thinking counts as output too; only what is used is billed
 _NAME = re.compile(r"gpt-(\d+(?:\.\d+)?)-(%s)(-\d{4}-\d\d-\d\d)?" % "|".join(LINES))
 
@@ -161,7 +164,7 @@ def error_kind(code: int, err: dict) -> str:
     if code == 401:
         return "auth"
     if code == 429:                                      # too many requests, a spend limit – or no credit
-        return "quota" if err.get("code") in ("insufficient_quota", "credit_balance_exhausted") else "rate"
+        return "quota" if err.get("code") in NO_CREDIT or err.get("type") in NO_CREDIT else "rate"
     if code == 402:
         return "quota"
     if code == 403:

@@ -151,7 +151,8 @@ def test_an_unusable_answer_has_a_kind(reply, kind):
 
 
 @pytest.mark.parametrize("code,err,kind", [
-    (401, {}, "auth"), (403, {}, "denied"), (429, {}, "rate"), (429, {"code": "insufficient_quota"}, "quota"),
+    (401, {}, "auth"), (403, {}, "denied"), (429, {}, "rate"), (429, {"type": "insufficient_quota"}, "quota"),
+    (429, {"type": "rate_limit_error", "code": "slow_down"}, "rate"), (429, {"code": "project_spend_limit_exceeded"}, "quota"),
     (429, {"code": "credit_balance_exhausted"}, "quota"), (400, {}, "request"), (503, {}, "busy"), (404, {}, "dearer"),
     (403, {"code": "model_not_found"}, "dearer")])
 def test_an_http_error_has_a_kind_with_words(openai, code, err, kind):
