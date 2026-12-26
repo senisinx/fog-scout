@@ -17,6 +17,15 @@ MILLION = {"claude": {"input_tokens": 1_000_000}, "openai": {"input_tokens": 1_0
            "gemini": {"promptTokenCount": 1_000_000}}
 
 
+@pytest.fixture(autouse=True)
+def services():
+    """The picks and the lists of models as at the start again."""
+    yield
+    for name in askai.SERVICES:
+        askai.set_model("", name)
+        askai.service(name).choice = askai.Models(askai.service(name))
+
+
 @pytest.fixture
 def meters(monkeypatch):
     """Every service with a new counter."""
@@ -123,3 +132,56 @@ def test_11_the_card_says_unknown_when_no_answer_had_a_known_price(card, meters,
     c._claude_cost_tick()
     text = c.cl_cost_var.get()
     assert "$ bei 2 Anfragen" in text and "Ohne 1 Anfragen" in text and "Sitzung unbekannt" not in text
+
+
+# ------------------------------------------------------------------ 12: "Neueres Modell" fits what the user picked
+def _listed(name, line, *models):
+    """The service with this pick (a line or one model) and the list of models it knows."""
+    askai.set_model(line, name)
+    s = askai.service(name)
+    s.choice = askai.Models(s)
+    s.choice._key, s.choice._listed = ("x",), [{"id": m, "line": s.api.line_of(m), "active": True} for m in models]
+    return s
+
+
+# per service: the known model, three of the same line without a known price – older to newer
+NEW = {"claude": ("claude-opus-5-6", "claude-opus-6", "claude-opus-7", "claude-opus-9"),
+       "openai": ("gpt-6.2-sol", "gpt-6.4-sol", "gpt-7-sol", "gpt-9-sol"),
+       "gemini": ("gemini-helium", "gemini-5-helium", "gemini-6-helium", "gemini-9-helium")}
+
+
+@each_service
+def test_12_a_model_older_than_the_picked_one_is_not_newer(name):
+    known, _a, middle, top = NEW[name]
+    assert _listed(name, top, known, middle).choice.newer() == ""
+    assert _listed(name, top, known, middle, top).choice.newer() == ""      # nor is the picked one itself
+    assert _listed(name, middle, known, middle, top).choice.newer() == top
+    assert _listed(name, APIS[name].DEFAULT, known, middle).choice.newer() == middle
+
+
+@each_service
+def test_12_a_refused_model_is_not_offered(name):
+    known, first, middle, top = NEW[name]
+    s = _listed(name, APIS[name].DEFAULT, known, first, middle, top)
+    s.choice._refused.update({top})
+    assert s.choice.newer() == middle
+    s.choice._refused.update({first, middle})
+    assert s.choice.newer() == ""
+
+
+@each_service
+def test_12_the_card_says_so_and_offers_nothing_older_or_refused(card, name):
+    known, _a, middle, top = NEW[name]
+    c = card(ai_service=name, **{f"{name}_model": top})
+    s = _listed(name, top, known, middle)
+    c._claude_cost_tick()
+    names = [APIS[name].model_name(m) for m in (middle, top)]
+    shown = "\n".join(c.cl_model_box.cget("values"))
+    assert c.cl_newer_var.get() == "" and names[0] not in shown and names[1] in shown
+    askai.set_model(APIS[name].DEFAULT, name)
+    c.settings.set(f"{name}_model", APIS[name].DEFAULT)
+    c._claude_cost_tick()
+    assert names[0] in c.cl_newer_var.get()
+    s.choice._refused.add(middle)                                    # it was asked meanwhile: 404
+    c._claude_cost_tick()
+    assert c.cl_newer_var.get() == "" and names[0] not in "\n".join(c.cl_model_box.cget("values"))
