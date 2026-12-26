@@ -126,9 +126,10 @@ def test_the_app_queues_rounds_on_request_and_clips_by_themselves(app_root, tmp_
         assert app.settings.get("youtube_quota") == {"day": "2026-10-17", "used": 1600}
         # FSC-0021: a round asked for by right-click and not uploaded says why in the window; a clip by itself only the log
         told = []
-        monkeypatch.setattr(app, "_inform", lambda title, text: told.append(text))
-        app._youtube_event("failed", {"rel": "Clips/clip2.mp4", "kind": "clip", "why": "x"})
-        app._youtube_event("failed", {"rel": "r.mkv", "kind": "round", "why": "nicht trennen"})
+        with monkeypatch.context() as m:                    # only here: the checks below look at the real message
+            m.setattr(app, "_inform", lambda title, text: told.append(text))
+            app._youtube_event("failed", {"rel": "Clips/clip2.mp4", "kind": "clip", "why": "x"})
+            app._youtube_event("failed", {"rel": "r.mkv", "kind": "round", "why": "nicht trennen"})
         assert len(told) == 1 and "r.mkv" in told[0] and "nicht trennen" in told[0]
         # links of an uploaded clip: copy / open in the menu, no second upload
         app._clips_render(folder, obsrec.load_index(folder))
