@@ -408,6 +408,9 @@ QPushButton#navsearch:focus {{ border: 1px solid {c['accent']}; }}
 QPushButton#navsearchbtn {{ background: transparent; border: none; margin-top: 10px; padding: 8px; }}
 QPushButton#navsearchbtn:hover {{ background: {c['hover']}; }}
 QPushButton#navsearchbtn:focus {{ border: 1px solid {c['accent']}; }}
+QPushButton#navhist {{ background: transparent; border: 1px solid transparent; padding: 3px; }}  /* FSC-0012: ‹ › */
+QPushButton#navhist:hover {{ background: {c['hover']}; }}
+QPushButton#navhist:focus {{ border-color: {c['accent']}; }}
 QWidget#navbrand {{ background: {c['nav']}; }}  /* 1.24: the program's name above the navigation */
 QLabel#brandname {{ font-size: {px(TYPE['big'])}; font-weight: 700; color: {c['head']}; }}
 /* 1.57.92 (draft C): the state, OBS and the server are three entries – a small heading, the words below */

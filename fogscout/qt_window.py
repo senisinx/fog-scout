@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import collections
+import contextlib
 import logging
 import time
 
@@ -23,8 +24,8 @@ from .status import DOT_STYLE
 from .i18n import N_, _
 from .qt_app import FIRA, application          # 1.14.2: made before the heavy imports (splash)
 from .qt_common import NAV_HIDDEN, NAV_PARENT                # 1.57.81: pages off the navigation
-from .qt_common import (SLIDER_MAX, WheelGuard, guard_wheel, pixmap_from_pil, rezoom, set_glyph, _label, _tip, _card, _set,
-                        _scroll_page)
+from .qt_common import (SLIDER_MAX, PageHistory, WheelGuard, guard_wheel, pixmap_from_pil, rezoom, set_glyph, _label, _tip,
+                        _card, _set, _scroll_page)
 from .qt_views import (FactBox, CHECKS, _check, Table, LogView, HotkeyButton, Chart, HEAT_RAMP,
                        heat_colour, ink_on, MapBars, Heatmap, SwatchView, TilesView, DashboardView)
 from .qt_preview import (PREVIEW_NAMES, PreviewView)
@@ -635,6 +636,20 @@ def _visible_within(w, top) -> bool:
             and tabs[-1][0].isVisibleTo(top))
 
 
+def _sections(controls: dict) -> list:
+    """FSC-0012: the tabs of a page as [(control key, way)], outer ones first; ``way`` = the (QTabWidget, its page)
+    pairs that have to be open for it, itself last."""
+    out = [(key, list(reversed(_tab_of(c[2])))) for key, c in controls.items() if c[0] == "tab"]
+    return sorted(((key, way) for key, way in out if way), key=lambda s: len(s[1]))
+
+
+def _there(tw, body) -> bool:
+    """The tab ``body`` can be opened now: neither it nor its row of tabs was hidden."""
+    i = tw.indexOf(body)
+    return i >= 0 and tw.isTabVisible(i) and not (tw.testAttribute(Qt.WA_WState_ExplicitShowHide)
+                                                  and tw.testAttribute(Qt.WA_WState_Hidden))
+
+
 def _open_tabs(w):
     for tw, body in reversed(_tab_of(w)):
         tw.setCurrentWidget(body)
@@ -911,6 +926,15 @@ class MainWindow(QMainWindow):
         self.setup = SetupPage(post)
         self.stack.addWidget(self.setup)
         self._setup_on = False
+        # FSC-0012: back and forward – where the user was (page, section). Only _note_place writes it.
+        self.history = PageHistory((PAGES[0][0], ()))
+        self._parts = {}                  # page key -> _sections of its page, once built
+        self._hist_hold = 0               # inside one move (_one_move): its steps are no places of their own
+        self._came = 0                    # page changes so far …
+        self._came_new = False            # … the last one was in this very pass of the event loop
+        self._unread = False              # the page on display has not shown the App's state since it was opened
+        self._led = False                 # a tab was opened here in the window (not by the App's state) …
+        self._goal = None                 # … and the App's state has not followed to this place yet
         self._nav_hide()
         self.nav.setCurrentRow(0)
         self.nav.currentRowChanged.connect(self._page_changed)
@@ -955,6 +979,22 @@ class MainWindow(QMainWindow):
         self.search_btn.setToolTip(_("Suchen (Strg+F)"))
         self.search_btn.clicked.connect(self.focus_search)
         self.search_btn.hide()
+        self._side_lay = sl
+        self.hist = QWidget()                     # FSC-0012: ‹ and › beside the name, narrow: below the compass
+        hl = QHBoxLayout(self.hist)
+        hl.setContentsMargins(0, 0, 0, 0)
+        hl.setSpacing(0)
+        self.back_btn, self.forward_btn = QPushButton(), QPushButton()
+        for b, step, sign, name, tip in ((self.back_btn, -1, "chevron_left", _("Zurück"), "Seite zurück"),
+                                         (self.forward_btn, 1, "chevron_right", _("Vorwärts"), "Seite vor")):
+            b.setObjectName("navhist")
+            b.setToolTip(_tip(tip))
+            b.setAccessibleName(name)
+            b.setFocusPolicy(Qt.TabFocus)
+            b.setEnabled(False)
+            set_glyph(b, sign)
+            b.clicked.connect(lambda _c=False, step=step: self.go(step))
+            hl.addWidget(b)
         sl.addWidget(self._brand_row())           # 1.24 (phase 2): the program's name on top …
         sl.addWidget(self.search)
         sl.addWidget(self.search_btn)
@@ -978,6 +1018,11 @@ class MainWindow(QMainWindow):
         QShortcut(QKeySequence.Undo, self, activated=lambda: self.current_key() == "overlay" and self._post("undo"))
         for n in range(1, NAV_KEYS + 1):        # 1.17: Ctrl+1 … Ctrl+9 = the n-th page of the navigation (its order)
             QShortcut(QKeySequence(f"Ctrl+{n}"), self, activated=lambda n=n: self.nav_jump(n - 1))
+        # FSC-0012: keys of this window only (no global hotkey). A field that knows the combination itself keeps it:
+        # Qt asks the focused widget first (ShortcutOverride). Not QKeySequence.Back: that is Backspace, too
+        for keys, step in (("Alt+Left", -1), ("Alt+Right", 1)):
+            QShortcut(QKeySequence(keys), self, activated=lambda step=step: self._go_by_hand(step)).setAutoRepeat(False)
+        self._mouse_of = None                     # the QWindow whose side mouse buttons are read (showEvent)
         lay.addWidget(side)
         right = QVBoxLayout()
         right.setContentsMargins(0, 0, 0, 0)
@@ -1046,6 +1091,9 @@ class MainWindow(QMainWindow):
         if self._qss:
             page.setStyleSheet(self._qss)
         self._pages[key] = page
+        self._parts[key] = _sections(page.controls)             # FSC-0012: from here on a tab opened is a place
+        for tw in {id(way[-1][0]): way[-1][0] for _k, way in self._parts[key]}.values():
+            tw.currentChanged.connect(lambda _i, key=key: self._tab_opened(key))
         return page
 
     def _form(self, key):
@@ -1091,7 +1139,132 @@ class MainWindow(QMainWindow):
             self.on_slow(f"Seite {key}: wechseln", (time.perf_counter() - t2) * 1000)
         self._nav_mark(key)
         self._setup_button()
+        self._page_opened()
         self._post("page", key)                                    # the App fills it now
+
+    # ------------------------------------------------------------- back and forward (FSC-0012)
+    def _place(self) -> tuple:
+        """(page, section) on display – the section: the control keys of the tabs open there, outer first."""
+        key = self.current_key()
+        return key, tuple(k for k, way in self._parts.get(key, ())
+                          if all(tw.currentWidget() is body and _there(tw, body) for tw, body in way))
+
+    def _way(self, place) -> list:
+        """The (QTabWidget, page) pairs to open for ``place`` – as far as its section still exists."""
+        ways, out = dict(self._parts.get(place[0], ())), []
+        for k in place[1]:
+            if k not in ways or not all(_there(tw, body) for tw, body in ways[k]):
+                break
+            out.append(ways[k][-1])
+        return out
+
+    def _leads(self, place) -> bool:
+        """Going to ``place`` would change what is on display."""
+        return self._nav_row(place[0]) >= 0 and (place[0] != self.current_key() or any(
+            tw.currentWidget() is not body for tw, body in self._way(place)))
+
+    @contextlib.contextmanager
+    def _one_move(self, correct: bool = False):
+        """Several steps (leave the assistant, a page, a tab in a tab) that are one move: one place at its end;
+        ``correct``: it belongs to the page change just noted."""
+        self._hist_hold += 1
+        try:
+            yield
+        finally:
+            self._hist_hold -= 1
+            self._note_place(correct)
+
+    def _note_place(self, correct: bool = False):
+        """Every way to another page or section ends here: what is on display goes into the history – once, however
+        many steps led to it. The assistant is no place."""
+        if self._hist_hold:
+            return
+        if not self._setup_on:
+            place, top = self._place(), self.history.top
+            if self._led:
+                self._goal = place if place[0] in AUTO_PAGES else None      # the App's model follows (posted "act")
+                self._led = False
+            if place != top:
+                # the same page: its section was not known yet, or does not exist any more – nothing to go back to
+                gone = len(self._way(top)) < len(top[1]) or not top[1]
+                if place[0] == top[0] and (correct or gone):
+                    self.history.correct(place)
+                else:
+                    self.history.visit(place)
+        self._history_buttons()
+
+    def _page_opened(self):
+        self._came += 1
+        self._came_new = self._unread = True
+        self._led, self._goal = False, None
+
+        def later(n=self._came):
+            if n == self._came:
+                self._came_new = False
+        QTimer.singleShot(0, self, later)
+        self._note_place()
+
+    def _tab_opened(self, key):
+        """A tab of page ``key`` was opened in the window: a click, the search, ``open_tab`` – in the same pass as its
+        page (an element's settings from the overview): one place."""
+        page = dict.get(self.forms, key)
+        if key != self.current_key() or page is None or page._applying:     # built or put in order: not the user
+            return
+        self._led = True
+        self._note_place(correct=self._came_new)
+
+    def _states_shown(self):
+        """The page on display shows the App's state: the App may have opened a part of it (a tile of the statistics,
+        a round's recording). Right after the page was opened that is still the same move; and as long as the App
+        has not followed a tab opened here, its state says nothing new."""
+        if self._goal is not None:
+            if self._place() == self._goal:
+                self._goal = None
+            self._history_buttons()
+        else:
+            self._note_place(correct=self._unread)
+        if self._unread:
+            def later(n=self._came):
+                if n == self._came:
+                    self._unread = False
+            QTimer.singleShot(0, self, later)
+
+    def can_go(self, step: int) -> bool:
+        return not self._setup_on and self.history.find(step, self._leads) is not None
+
+    def go(self, step: int):
+        """Back (-1) or forward (1): page and section as they were; a section that is gone: its page."""
+        i = None if self._setup_on else self.history.find(step, self._leads)
+        if i is None:
+            return
+        place = self.history.go(i)
+        with self._one_move(correct=True):
+            self.nav.setCurrentRow(self._nav_row(place[0]))
+            for tw, body in self._way(place):
+                tw.setCurrentWidget(body)
+
+    def _go_by_hand(self, step: int):
+        """The keys and the mouse's side buttons: not behind the open search."""
+        if not self.palette.isVisible():
+            self.go(step)
+
+    def _history_buttons(self):
+        for b, step in ((self.back_btn, -1), (self.forward_btn, 1)):
+            on = self.can_go(step)
+            if b.isEnabled() != on:
+                b.setEnabled(on)
+
+    def eventFilter(self, obj, e):
+        """The mouse's side buttons as ordinary mouse events of this window (its QWindow: a list or a table would
+        keep them from the window's own mousePressEvent) – nothing global, no hook; dialogs, editors and the overlay
+        are windows of their own."""
+        if e.type() in (QEvent.MouseButtonPress, QEvent.MouseButtonDblClick) and obj is self._mouse_of:
+            step = {Qt.BackButton: -1, Qt.ForwardButton: 1}.get(e.button())
+            if step is not None and e.buttons() == e.button() and QApplication.activePopupWidget() is None:
+                if e.type() == QEvent.MouseButtonPress:         # a quick second click comes as press and double click
+                    self._go_by_hand(step)
+                return True
+        return super().eventFilter(obj, e)
 
     def _setup_button(self):
         """"Einrichtung fortsetzen": there while the assistant was begun, is not finished and is not on display."""
@@ -1147,9 +1320,10 @@ class MainWindow(QMainWindow):
         click)."""
         shown = self.nav_shown()
         if 0 <= row < len(shown):
-            if self._setup_on:
-                self.show_setup(False)
-            self.nav.setCurrentRow(self._nav_row(shown[row]))
+            with self._one_move():
+                if self._setup_on:
+                    self.show_setup(False)
+                self.nav.setCurrentRow(self._nav_row(shown[row]))
 
     def _nav_row(self, key) -> int:
         keys = self.nav_keys()
@@ -1217,6 +1391,7 @@ class MainWindow(QMainWindow):
             page = self._page(self.current_key()) or self.stack.widget(0)
             self._style_page(page)
             self.stack.setCurrentWidget(page)
+        self._history_buttons()
 
     # ------------------------------------------------------------- search over the settings
     def search_index(self) -> dict:
@@ -1320,7 +1495,7 @@ class MainWindow(QMainWindow):
         if self._nav_kept:
             self._nav_kept = False
             self._compact_nav(self._want_compact())
-        self._reveal_widget(w, delay=150 if folded else 0)
+        self._reveal_widget(w, delay=150 if folded else 0)      # noted there: its tab belongs to this move
 
     def reveal(self, page: str, key: str):
         """1.2.15: open ``page``, scroll to the control ``key`` of a hand-made page and light up its card (the
@@ -1333,8 +1508,11 @@ class MainWindow(QMainWindow):
         self._reveal_widget(ctl[1], delay=50)          # after the App's refresh has shown the card
 
     def _reveal_widget(self, w, delay: int = 0):
+        came = self._came_new                          # FSC-0012: the page was opened for it – one place, not two
+
         def scroll():
-            _open_tabs(w)
+            with self._one_move(correct=came):
+                _open_tabs(w)
             sa = w.parentWidget()
             while sa is not None and not isinstance(sa, QScrollArea):
                 sa = sa.parentWidget()
@@ -1363,6 +1541,8 @@ class MainWindow(QMainWindow):
             form = self._form(page)
             if form is not None:
                 form.show_states(states)
+                if page == self.current_key():
+                    self._states_shown()
 
     def visible_keys(self, page) -> set:
         f = self._form(page)
@@ -1472,15 +1652,16 @@ class MainWindow(QMainWindow):
 
     def show_page(self, key, search=None):
         """Go to a page (e.g. the maps with a search: a scan found only the realm)."""
-        if self._setup_on:
-            self.show_setup(False)
-        if search is not None:
-            self.maps.search.blockSignals(True)
-            self.maps.search.setText(search)
-            self.maps.search.blockSignals(False)
-        row = self._nav_row(key)
-        if row >= 0:
-            self.nav.setCurrentRow(row)
+        with self._one_move():
+            if self._setup_on:
+                self.show_setup(False)
+            if search is not None:
+                self.maps.search.blockSignals(True)
+                self.maps.search.setText(search)
+                self.maps.search.blockSignals(False)
+            row = self._nav_row(key)
+            if row >= 0:
+                self.nav.setCurrentRow(row)
 
     def popup_menu(self, items, pos):
         """1.8.10: a context menu at screen ``pos``; a picked line posts ("menu_act", id). Not modal (popup).
@@ -1635,6 +1816,9 @@ class MainWindow(QMainWindow):
     # events: only flags and post() – see the module docstring
     def showEvent(self, e):
         super().showEvent(e)
+        if self.windowHandle() is not self._mouse_of:              # FSC-0012: also when Qt made it anew
+            self._mouse_of = self.windowHandle()
+            self._mouse_of.installEventFilter(self)
         if self._stale and not self._style_timer.isActive():
             self._style_timer.start()
 
@@ -1728,6 +1912,7 @@ class MainWindow(QMainWindow):
         h.addWidget(self.brand_icon)
         h.addWidget(self.brand_name)
         h.addStretch(1)
+        h.addWidget(self.hist)
         return row
 
     def _brand_paint(self):
@@ -1776,6 +1961,10 @@ class MainWindow(QMainWindow):
             self._search_icon()
         self._nav_widths()
         self.brand_name.setVisible(not on)
+        if on:                                    # no room beside the compass: a row of their own below it
+            self._side_lay.insertWidget(1, self.hist, 0, Qt.AlignHCenter)
+        else:
+            self._brand_lay.addWidget(self.hist)
         self._status_paint()
         self.overview.show_status_line(on)        # 1.24.5: narrow – the overview says the state in words again
         self._nav_texts()

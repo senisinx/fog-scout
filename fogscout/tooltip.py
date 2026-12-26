@@ -727,6 +727,9 @@ TIPS = {
         'Hält „Marken als einzelne Clips speichern“ nach dem Clip an, der gerade geschnitten wird; fertige Clips bleiben.',
     'Marken als einzelne Clips speichern':
         'Schneidet zu jeder F8-Marke der Runde einen Clip (Länge wie der Sofort-Clip, bis zur Marke, ohne neu zu kodieren) in den Ordner „Clips“. Marken, deren Clip schon da ist, werden übersprungen.',
+    # FSC-0012: the two signs above the navigation
+    "Seite zurück": "Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).",
+    "Seite vor": "Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).",
 }
 _PREFIX = [("Hintergrund entfernen", "Macht Dunkelblau (#282a42) und Graulila (#535781) der "
             "Community-Karten transparent, schneidet den gleichfarbigen Rand ab und bringt das Bild auf "

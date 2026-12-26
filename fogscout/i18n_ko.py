@@ -7151,4 +7151,15 @@ T = {
         'Terra – Sol의 절반 가격',
     'Luna – am günstigsten':
         'Luna – 가장 저렴',
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        '앞으로',
+    'Seite zurück':
+        '이전 페이지로',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        '이전 페이지와 섹션으로 돌아갑니다(Alt+← 또는 마우스의 뒤로 버튼).',
+    'Seite vor':
+        '다음 페이지로',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        '뒤로 간 다음 다시 앞으로 갑니다(Alt+→ 또는 마우스의 앞으로 버튼).',
 }

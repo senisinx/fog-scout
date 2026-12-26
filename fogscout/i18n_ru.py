@@ -7151,4 +7151,15 @@ T = {
         'Terra — вдвое дешевле Sol',
     'Luna – am günstigsten':
         'Luna — самая дешёвая',
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        'Вперёд',
+    'Seite zurück':
+        'Страница назад',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        'Назад к предыдущей странице и разделу (Alt+← или кнопка «Назад» на мыши).',
+    'Seite vor':
+        'Страница вперёд',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        'Снова вперёд после возврата (Alt+→ или кнопка «Вперёд» на мыши).',
 }
