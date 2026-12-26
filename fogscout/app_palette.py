@@ -75,8 +75,8 @@ class PaletteMixin:
         out += [("update", _("Jetzt nach Updates suchen")), ("diagnose", _("Diagnose kopieren")),
                 ("setup", _("Einrichtung starten"))]
         if self._claude_stats_ready():                 # 1.36: fixed statistics questions (claude_stats on)
-            out += [("claude_week", _("Claude: Woche zusammenfassen")),
-                    ("claude_build", _("Claude: Welcher Build läuft am besten?"))]
+            out += [("claude_week", _("{ki}: Woche zusammenfassen")),
+                    ("claude_build", _("{ki}: Welcher Build läuft am besten?"))]
         return [palette.Entry("action", "a:" + key, title, action=key, static=i18n.is_program_text(title))
                 for key, title in out]
 
@@ -218,11 +218,11 @@ class PaletteMixin:
             return
         key = self._claude_key()
         if not askai.valid_key(key):
-            self.qt.palette.show_error(_("Kein API-Key – unter Einstellungen → Verbindungen → Claude eintragen."))
+            self.qt.palette.show_error(_("Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen."))
             return
         catalogue, self._claude_ids = claude_catalogue(getattr(self, "_palette_by_id", {}).values())
         if not catalogue:                     # nothing fixed to offer: nothing is sent
-            self.qt.palette.show_error(_("Claude hat nichts Passendes gefunden."))
+            self.qt.palette.show_error(_("{ki} hat nichts Passendes gefunden."))
             return
         self._asker().ask(key, question, catalogue)
 
@@ -240,10 +240,10 @@ class PaletteMixin:
             self.qt.palette.show_error(_("Die Statistik liess sich nicht zusammenfassen – Details im Log."))
             return
         if not data.get("rounds"):
-            self.qt.palette.show_error(_("Noch keine Runden – Claude hätte nichts zum Auswerten."))
+            self.qt.palette.show_error(_("Noch keine Runden – {ki} hätte nichts zum Auswerten."))
             return
         if not statsclaude.enough(data):      # 1.55.4 (audit SEC-4): never the values of a single round
-            self.qt.palette.show_error(_("Zu wenige Runden – Claude bekommt die Statistik erst ab {n} Runden.",
+            self.qt.palette.show_error(_("Zu wenige Runden – {ki} bekommt die Statistik erst ab {n} Runden.",
                                          n=statsclaude.MIN_GROUP))
             return
         self._asker().ask_stats(self._claude_key(), question, data)
@@ -269,10 +269,10 @@ class PaletteMixin:
             return
         rounds = (data["this_week"]["rounds"] + data["last_week"]["rounds"]) if kind == "week" else data["rounds"]
         if not rounds:
-            q.palette.show_error(_("Noch keine Runden – Claude hätte nichts zum Auswerten."))
+            q.palette.show_error(_("Noch keine Runden – {ki} hätte nichts zum Auswerten."))
             return
         if not statsclaude.enough(data):      # 1.55.4 (audit SEC-4): never the values of a single round
-            q.palette.show_error(_("Zu wenige Runden – Claude bekommt die Statistik erst ab {n} Runden.",
+            q.palette.show_error(_("Zu wenige Runden – {ki} bekommt die Statistik erst ab {n} Runden.",
                                    n=statsclaude.MIN_GROUP))
             return
         q.palette.show_waiting()
@@ -287,14 +287,14 @@ class PaletteMixin:
 
     def _claude_event(self, kind, data):
         if kind in ("test_ok", "test_err"):
-            self.cl_status_var.set(_("Claude: Key funktioniert.") if kind == "test_ok"
+            self.cl_status_var.set(_("{ki}: Key funktioniert.") if kind == "test_ok"
                                    else self._claude_words(data.get("error", "net")))
             return
         p = getattr(getattr(self, "qt", None), "palette", None)
         if p is None or not p.isVisible() or p.field.text().strip() != str(data.get("question", "")).strip():
             return                            # closed or typed on meanwhile: the answer is stale
         if kind == "stats":                                 # 1.35: a statistics answer – plain text, no rows
-            p.show_answer(data.get("answer", "") or _("Claude hat keine Antwort gegeben."), [])
+            p.show_answer(data.get("answer", "") or _("{ki} hat keine Antwort gegeben."), [])
         elif kind == "answer":
             ids = getattr(self, "_claude_ids", {})          # 1.28: the opaque ids back to the entries
             p.show_answer(data.get("answer", ""), [ids[i] for i in data.get("ids") or [] if i in ids])
@@ -307,31 +307,31 @@ class PaletteMixin:
 
     # ---------------------------------------------------------- settings card (Einstellungen → Verbindungen)
     def _claude_card(self, more):
-        cc = self._reg("st.more.claude", ui.LabelFrame(more, text=_("Claude"), padding=8))
+        cc = self._reg("st.more.claude", ui.LabelFrame(more, text=_("{ki}"), padding=8))
         cc.pack(fill="x", pady=(8, 0))
         self.cl_on_var = ui.BooleanVar(value=bool(self.settings.get("claude_on", False)))
-        self._reg("st.more.cl_on", ui.Checkbutton(cc, text=_("In der Suche Claude fragen können"),
+        self._reg("st.more.cl_on", ui.Checkbutton(cc, text=_("In der Suche {ki} fragen können"),
                                                    variable=self.cl_on_var, command=self._claude_setting)).pack(anchor="w")
         self.cl_editor_var = ui.BooleanVar(value=bool(self.settings.get("claude_editor", False)))     # 1.27
-        self._reg("st.more.cl_editor", ui.Checkbutton(cc, text=_("Im Clip-Editor Claude nutzen"),
+        self._reg("st.more.cl_editor", ui.Checkbutton(cc, text=_("Im Clip-Editor {ki} nutzen"),
                                                        variable=self.cl_editor_var,
                                                        command=self._claude_setting)).pack(anchor="w")
         # 1.35 (user's release of 3.11.2026): pictures and summed-up round values – one switch per function
         self.cl_image_var = ui.BooleanVar(value=bool(self.settings.get("claude_image", False)))
-        self._reg("st.more.cl_image", ui.Checkbutton(cc, text=_("Bilder im Bild-Editor an Claude schicken"),
+        self._reg("st.more.cl_image", ui.Checkbutton(cc, text=_("Bilder im Bild-Editor an {ki} schicken"),
                                                       variable=self.cl_image_var,
                                                       command=self._claude_setting)).pack(anchor="w")
         self.cl_frame_var = ui.BooleanVar(value=bool(self.settings.get("claude_frame", False)))
-        self._reg("st.more.cl_frame", ui.Checkbutton(cc, text=_("Standbilder aus Aufnahmen im Clip-Editor an Claude "
+        self._reg("st.more.cl_frame", ui.Checkbutton(cc, text=_("Standbilder aus Aufnahmen im Clip-Editor an {ki} "
                                                                 "schicken"),
                                                       variable=self.cl_frame_var,
                                                       command=self._claude_setting)).pack(anchor="w")
         self.cl_stats_var = ui.BooleanVar(value=bool(self.settings.get("claude_stats", False)))
-        self._reg("st.more.cl_stats", ui.Checkbutton(cc, text=_("In der Suche Statistik-Fragen an Claude stellen"),
+        self._reg("st.more.cl_stats", ui.Checkbutton(cc, text=_("In der Suche Statistik-Fragen an {ki} stellen"),
                                                       variable=self.cl_stats_var,
                                                       command=self._claude_setting)).pack(anchor="w")
         self._reg("st.more.cl_privacy", ui.Label(cc, text=_(
-            "Bilder können Spielernamen zeigen – sie gehen nur auf deinen Klick „Vorschlagen“ an Claude, verkleinert "
+            "Bilder können Spielernamen zeigen – sie gehen nur auf deinen Klick „Vorschlagen“ an {ki}, verkleinert "
             "und nur im Speicher; bereits zensierte Bereiche bleiben zensiert. Statistik-Fragen senden nur Zähler "
             "und Quoten je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von "
             "Spielern."), style="Dim.TLabel", wraplength=420)).pack(anchor="w", pady=(2, 0))
@@ -373,10 +373,10 @@ class PaletteMixin:
         self._reg("st.more.cl_status", ui.Label(cc, textvariable=self.cl_status_var, wraplength=420,
                                                  style="Dim.TLabel")).pack(anchor="w", pady=(4, 0))
         self._reg("st.more.cl_text", ui.Label(cc, text=_(
-            "Claude hilft nur auf deinen Klick und schlägt nur vor – ausgeführt wird erst, was du bestätigst.\n"
+            "{ki} hilft nur auf deinen Klick und schlägt nur vor – ausgeführt wird erst, was du bestätigst.\n"
             "1. „API-Key holen“ und den Key hier einfügen.\n"
-            "2. „Guthaben aufladen“ – ein Claude-Abo gilt hier nicht.\n"
-            "3. Anhaken, wo Claude helfen darf."),
+            "2. „Guthaben aufladen“ – ein {ki}-Abo gilt hier nicht.\n"
+            "3. Anhaken, wo {ki} helfen darf."),
             style="Dim.TLabel", wraplength=420)).pack(anchor="w", pady=(4, 0))
         self._claude_setting(save=False)
 
@@ -398,16 +398,16 @@ class PaletteMixin:
                                    self.cl_stats_var))
         stored = self.settings.get("claude_key", "") or ""
         if not key and stored and not spotify.unprotect(stored):
-            self.cl_status_var.set(_("Claude: Der gespeicherte Key ist auf diesem PC nicht lesbar – bitte neu "
+            self.cl_status_var.set(_("{ki}: Der gespeicherte Key ist auf diesem PC nicht lesbar – bitte neu "
                                      "eintragen oder „Key löschen“."))
         elif not key:
-            self.cl_status_var.set(_("Claude: kein API-Key eingetragen.") if on else "")
+            self.cl_status_var.set(_("{ki}: kein API-Key eingetragen.") if on else "")
         elif not askai.valid_key(key):
             self.cl_status_var.set(_("Claude: Das sieht nicht wie ein API-Key aus (beginnt mit sk-ant-)."))
         else:
             words = self._claude_stored_words()
-            text = (_("Claude: Key eingetragen.") if on
-                    else _("Claude: Key eingetragen, Claude ist überall aus."))
+            text = (_("{ki}: Key eingetragen.") if on
+                    else _("{ki}: Key eingetragen, {ki} ist überall aus."))
             self.cl_status_var.set(text + (" " + _("({how})", how=words) if words else ""))
         q = getattr(self, "qt", None)
         if q is not None and hasattr(q, "palette_entries"):
@@ -426,7 +426,7 @@ class PaletteMixin:
             self._claude_session_key = ""
         except spotify.CannotProtect:
             self._claude_session_key = key
-            self._log(_("Claude: API-Key gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, "
+            self._log(_("{ki}: API-Key gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, "
                        "darum wird er nicht gespeichert."), "System")
 
     def _claude_clear(self):
@@ -443,7 +443,7 @@ class PaletteMixin:
         if not askai.valid_key(key):
             self._claude_setting(save=False)
             return
-        self.cl_status_var.set(_("Claude: prüfe den Key …"))
+        self.cl_status_var.set(_("{ki}: prüfe den Key …"))
 
         def work():
             try:

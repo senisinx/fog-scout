@@ -29,6 +29,11 @@ _lang = "de"
 _table: dict = {}
 _reverse: dict = {}
 _sources: dict = {}                 # 1.55.3: translation -> every German key that has it (in table order)
+# FSC-0016: the AI service the user picked. The texts name it as {ki}, its address as {ki_host}; _() fills both in by
+# itself, and every way back from a shown text to its key knows the filled-in form. All the languages set the name as
+# it is, without an ending (the Korean particles fit a name that ends in a vowel, as all three do).
+_ai = {"{ki}": "Claude", "{ki_host}": "api.anthropic.com"}
+_ai_keys: dict = {}                 # filled-in German text -> its key, for the keys that name the service
 
 
 def system_language() -> str:
@@ -64,16 +69,42 @@ def table(code: str) -> dict:
     return {**EN, **own}
 
 
+def fill_ai(text: str) -> str:
+    """``text`` with the name and the address of the picked AI service."""
+    for field, value in _ai.items():
+        if field in text:
+            text = text.replace(field, value)
+    return text
+
+
+def set_ai(name: str, host: str) -> None:
+    """FSC-0016: the AI service the texts name from now on ("ChatGPT", "api.openai.com")."""
+    _ai.update({"{ki}": name, "{ki_host}": host})
+    set_language(_lang)
+
+
 def set_language(code: str) -> str:
     """Activate a language of ``CODES`` ('auto'/None: from the system). Returns the active code."""
-    global _lang, _table, _reverse, _sources
+    global _lang, _table, _reverse, _sources, _EN_VALUES
     _lang = resolve(code)
     _table = table(_lang)
-    _reverse = {v: k for k, v in _table.items()}
+    _reverse = {fill_ai(v): k for k, v in _table.items()}
     _sources = {}
     for k, v in _table.items():
-        _sources.setdefault(v, []).append(k)
+        _sources.setdefault(fill_ai(v), []).append(k)
+    _ai_keys.clear()
+    _EN_VALUES = None
     return _lang
+
+
+def _ai_key(text: str) -> str:
+    """The key of a German text shown with the service's name filled in; any other text as it is."""
+    if _ai["{ki}"] not in text and _ai["{ki_host}"] not in text:
+        return text
+    if not _ai_keys:
+        from .i18n_en import EN
+        _ai_keys.update({fill_ai(k): k for k in EN if any(f in k for f in _ai)})
+    return _ai_keys.get(text, text)
 
 
 def language_name() -> str:
@@ -97,12 +128,12 @@ def current() -> str:
 
 
 def _(msg: str, /, **kw) -> str:
-    out = _table.get(msg, msg)
+    out = fill_ai(_table.get(msg, msg))
     if kw:
         try:
             return out.format(**kw)
         except (KeyError, IndexError, ValueError):
-            return msg.format(**kw)
+            return fill_ai(msg).format(**kw)
     return out
 
 
@@ -114,7 +145,7 @@ def source(text: str, among=None) -> str:
         for k in _sources.get(text, ()):
             if k in among:
                 return k
-    return _reverse.get(text, text)
+    return _reverse[text] if text in _reverse else _ai_key(text)
 
 
 def other(text: str) -> str:
@@ -122,9 +153,9 @@ def other(text: str) -> str:
     name); "" if none."""
     from .i18n_en import EN
     if _lang == "de":
-        return EN.get(text, "")
+        return fill_ai(EN.get(_ai_key(text), ""))
     de = _reverse.get(text, "")
-    words = [de] + ([EN.get(de, "")] if _lang != "en" else [])
+    words = [fill_ai(w) for w in [de] + ([EN.get(de, "")] if _lang != "en" else [])]
     return " ".join(w for w in dict.fromkeys(words) if w and w != text)
 
 
@@ -141,7 +172,7 @@ def is_program_text(text: str) -> bool:
     if t in _FIXED_NAMES:
         return True
     from .i18n_en import EN
-    return t in EN or t in _english_values() or t in _reverse
+    return _ai_key(t) in EN or t in _english_values() or t in _reverse
 
 
 _EN_VALUES = None
@@ -151,7 +182,7 @@ def _english_values():
     global _EN_VALUES
     if _EN_VALUES is None:
         from .i18n_en import EN
-        _EN_VALUES = frozenset(EN.values())
+        _EN_VALUES = frozenset(fill_ai(v) for v in EN.values())
     return _EN_VALUES
 
 

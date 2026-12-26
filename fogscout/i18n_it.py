@@ -1044,12 +1044,12 @@ T = {
         'Apri cartella dati',
     'Karten-Ordner öffnen':
         'Apri cartella mappe',
-    'liest nur Bildschirmpixel, sendet keine Eingaben ans Spiel.':
-        'legge solo i pixel dello schermo, non invia alcun input al gioco.',
+    'liest vom Spiel nur Bildschirmpixel und Fensterinfos, sendet keine Eingaben ans Spiel.':
+        'del gioco legge solo i pixel dello schermo e le informazioni sulle finestre, non invia alcun input al gioco.',
     'Inoffizielles Fan-Tool, nicht von Behaviour Interactive genehmigt – Nutzung auf eigene Gefahr (siehe LICENSE).':
         'Strumento non ufficiale creato da un fan, non approvato da Behaviour Interactive – usalo a tuo rischio (vedi LICENSE).',
-    'Kartenbilder: Lethia (hens333.com/callouts, mit Erlaubnis von Hens) · Map-Namen: Luca Fontanot (DBD Map Overlay).':
-        'Immagini mappa: Lethia (hens333.com/callouts, con il permesso di Hens) · nomi mappa: Luca Fontanot (DBD Map Overlay).',
+    'Kartenbilder: Lethia und diesermerlin (hens333.com/callouts, mit Erlaubnis von Hens) · Map-Namen: Luca Fontanot (DBD Map Overlay).':
+        'Immagini mappa: Lethia e diesermerlin (hens333.com/callouts, con il permesso di Hens) · nomi mappa: Luca Fontanot (DBD Map Overlay).',
     'Keine. Unbekannte Map-Namen lassen sich nach dem Match im Hauptfenster zuordnen.':
         'Nessuna. I nomi di mappa sconosciuti possono essere assegnati nella finestra principale dopo la partita.',
     'Eigene Zuordnungen':
@@ -1938,28 +1938,28 @@ T = {
         'Azioni',
     'Seiten':
         'Pagine',
-    'Vorschlag von Claude':
-        'Suggerito da Claude',
+    'Vorschlag von {ki}':
+        'Suggerito da {ki}',
     'Enter':
         'Invio',
     'Strg+Enter':
         'Ctrl+Invio',
-    'Claude fragen: „{q}“':
-        'Chiedi a Claude: «{q}»',
-    'Schickt nur die Frage und die Namen der Einstellungen an Claude':
-        'Invia a Claude solo la domanda e i nomi delle impostazioni',
-    'Claude denkt nach …':
-        'Claude sta pensando …',
-    'Claude hat nichts Passendes gefunden.':
-        'Claude non ha trovato nulla di adatto.',
-    'Claude hat die Frage abgelehnt.':
-        'Claude ha rifiutato la domanda.',
-    'Claude: Die Antwort wurde abgeschnitten – die Frage enger stellen und noch einmal versuchen.':
-        'Claude: la risposta è stata troncata – fai una domanda più precisa e riprova.',
-    'Claude ist gerade überlastet – in ein paar Minuten noch einmal versuchen.':
-        'Claude è sovraccarico in questo momento – riprova tra qualche minuto.',
-    'Claude hat die Anfrage nicht angenommen – zu gross oder vom gewählten Modell nicht unterstützt.':
-        'Claude non ha accettato la richiesta – troppo grande o non supportata dal modello scelto.',
+    '{ki} fragen: „{q}“':
+        'Chiedi a {ki}: «{q}»',
+    'Schickt nur die Frage und die Namen der Einstellungen an {ki}':
+        'Invia a {ki} solo la domanda e i nomi delle impostazioni',
+    '{ki} denkt nach …':
+        '{ki} sta pensando …',
+    '{ki} hat nichts Passendes gefunden.':
+        '{ki} non ha trovato nulla di adatto.',
+    '{ki} hat die Frage abgelehnt.':
+        '{ki} ha rifiutato la domanda.',
+    '{ki}: Die Antwort wurde abgeschnitten – die Frage enger stellen und noch einmal versuchen.':
+        '{ki}: la risposta è stata troncata – fai una domanda più precisa e riprova.',
+    '{ki} ist gerade überlastet – in ein paar Minuten noch einmal versuchen.':
+        '{ki} è sovraccarico in questo momento – riprova tra qualche minuto.',
+    '{ki} hat die Anfrage nicht angenommen – zu gross oder vom gewählten Modell nicht unterstützt.':
+        '{ki} non ha accettato la richiesta – troppo grande o non supportata dal modello scelto.',
     'Annahmen':
         'Ipotesi',
     'Anzahl':
@@ -2332,28 +2332,28 @@ T = {
         'conta solo {name}',
     'Tokens':
         'Gettoni',
-    'Claude hat unverständlich geantwortet.':
-        'Claude ha dato una risposta illeggibile.',
-    'Claude ist nicht erreichbar – keine Internetverbindung?':
-        'Claude non è raggiungibile – nessuna connessione internet?',
-    'Claude: Zu viele Anfragen – gleich noch einmal versuchen.':
-        'Claude: troppe richieste – riprova tra un momento.',
-    'Kein API-Key – unter Einstellungen → Verbindungen → Claude eintragen.':
-        'Nessuna chiave API – inseriscila in Impostazioni → Connessioni → Claude.',
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit Claude bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, Claude schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        'Mostra la sezione «Modifica con Claude» nel grande editor di clip: scrivi cosa deve succedere al montaggio, Claude suggerisce i passi, tu li applichi o li scarti. Vengono inviati solo la tua richiesta e il montaggio come numeri – nessuna immagine, nessun nome di file. Richiede una tua chiave API.',
-    'Claude':
-        'Claude',
-    'Im Clip-Editor Claude nutzen':
-        "Usa Claude nell'editor di clip",
-    'Mit Claude bearbeiten':
-        'Modifica con Claude',
+    '{ki} hat unverständlich geantwortet.':
+        '{ki} ha dato una risposta illeggibile.',
+    '{ki} ist nicht erreichbar – keine Internetverbindung?':
+        '{ki} non è raggiungibile – nessuna connessione internet?',
+    '{ki}: Zu viele Anfragen – gleich noch einmal versuchen.':
+        '{ki}: troppe richieste – riprova tra un momento.',
+    'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
+        'Nessuna chiave API – inseriscila in Impostazioni → Connessioni → {ki}.',
+    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        'Mostra la sezione «Modifica con {ki}» nel grande editor di clip: scrivi cosa deve succedere al montaggio, {ki} suggerisce i passi, tu li applichi o li scarti. Vengono inviati solo la tua richiesta e il montaggio come numeri – nessuna immagine, nessun nome di file. Richiede una tua chiave API.',
+    '{ki}':
+        '{ki}',
+    'Im Clip-Editor {ki} nutzen':
+        "Usa {ki} nell'editor di clip",
+    'Mit {ki} bearbeiten':
+        'Modifica con {ki}',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         'ad es. togli i primi 10 s, velocità doppia da 0:40, come short',
     'Vorschlagen':
         'Suggerisci',
-    'Schickt deine Bitte und den Schnitt als Zahlen (Zeiten, Tempo, Blenden – kein Bild, kein Dateiname) an Claude; nichts wird geändert, bevor du übernimmst.':
-        'Invia a Claude la tua richiesta e il montaggio come numeri (tempi, velocità, dissolvenze – nessuna immagine, nessun nome di file); nulla cambia finché non lo applichi.',
+    'Schickt deine Bitte und den Schnitt als Zahlen (Zeiten, Tempo, Blenden – kein Bild, kein Dateiname) an {ki}; nichts wird geändert, bevor du übernimmst.':
+        'Invia a {ki} la tua richiesta e il montaggio come numeri (tempi, velocità, dissolvenze – nessuna immagine, nessun nome di file); nulla cambia finché non lo applichi.',
     'Übernehmen':
         'Applica',
     'Führt die vorgeschlagenen Schritte aus – ein Schritt zum Rückgängigmachen (Strg+Z).':
@@ -2362,12 +2362,12 @@ T = {
         'Scarta',
     'Vergisst den Vorschlag; der Schnitt bleibt, wie er ist.':
         "Dimentica il suggerimento; il montaggio resta com'è.",
-    'Aus – in Einstellungen → Verbindungen → Claude „Im Clip-Editor Claude nutzen“ einschalten und einen API-Key eintragen.':
-        "Off – attiva «Usa Claude nell'editor di clip» in Impostazioni → Connessioni → Claude e inserisci una chiave API.",
+    'Aus – in Einstellungen → Verbindungen → {ki} „Im Clip-Editor {ki} nutzen“ einschalten und einen API-Key eintragen.':
+        "Off – attiva «Usa {ki} nell'editor di clip» in Impostazioni → Connessioni → {ki} e inserisci una chiave API.",
     'Der Schnitt hat sich inzwischen geändert – bitte neu vorschlagen.':
         'Nel frattempo il montaggio è cambiato – chiedi di nuovo un suggerimento.',
-    'Claude hat keinen passenden Schritt gefunden.':
-        'Claude non ha trovato alcun passo adatto.',
+    '{ki} hat keinen passenden Schritt gefunden.':
+        '{ki} non ha trovato alcun passo adatto.',
     'Übernommen – Strg+Z macht es rückgängig.':
         'Applicato – Ctrl+Z lo annulla.',
     'übersprungen: {why}':
@@ -2430,8 +2430,8 @@ T = {
         'Claude: questa chiave API non può inviare richieste – controllala nella Anthropic Console («Ottieni chiave API» la apre).',
     'Claude: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die Anthropic Console).':
         'Claude: la chiave API non viene accettata – controllala in Impostazioni → Connessioni («Ottieni chiave API» apre la Anthropic Console).',
-    'Claude: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → „Guthaben aufladen“.':
-        "Claude: credito esaurito sull'account API – Impostazioni → Connessioni → «Aggiungi credito».",
+    '{ki}: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → „Guthaben aufladen“.':
+        "{ki}: credito esaurito sull'account API – Impostazioni → Connessioni → «Aggiungi credito».",
     'API-Key holen':
         'Ottieni chiave API',
     'Guthaben aufladen':
@@ -2440,30 +2440,30 @@ T = {
         'Apre nel browser la pagina «API keys» della Anthropic Console (platform.claude.com). Crea lì una chiave e incollala qui – inizia con sk-ant-.',
     'Öffnet die Seite „Billing“ der Anthropic Console im Browser. Die API wird getrennt von einem Claude-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.':
         "Apre nel browser la pagina «Billing» della Anthropic Console. L'API si paga in anticipo, separatamente da un abbonamento Claude; lì puoi anche impostare un limite di spesa mensile.",
-    'Zeigt in der Suche (Strg+F) die Zeile „Claude fragen“. Erst wenn du sie wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und Aktionen an Claude (api.anthropic.com) – nie Runden, Maps oder Spieldaten. Braucht einen eigenen API-Key.':
-        'Mostra la riga «Chiedi a Claude» nella ricerca (Ctrl+F). Solo quando la scegli, la tua domanda e i nomi di impostazioni, pagine e azioni vengono inviati a Claude (api.anthropic.com) – mai round, mappe o dati di gioco. Richiede una tua chiave API.',
-    'Schickt eine kleine Probefrage an Claude und sagt, ob der API-Key angenommen wird (kostet einen kleinen Betrag deines API-Guthabens).':
-        'Invia a Claude una piccola domanda di prova e dice se la chiave API viene accettata (costa una piccola parte del tuo credito API).',
-    'Entfernt den API-Key von diesem PC; die Suche fragt Claude dann nicht mehr.':
-        'Rimuove la chiave API da questo PC; la ricerca non chiederà più a Claude.',
-    'In der Suche Claude fragen können':
-        'Lascia che la ricerca chieda a Claude',
+    'Zeigt in der Suche (Strg+F) die Zeile „{ki} fragen“. Erst wenn du sie wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und Aktionen an {ki} ({ki_host}) – nie Runden, Maps oder Spieldaten. Braucht einen eigenen API-Key.':
+        'Mostra la riga «Chiedi a {ki}» nella ricerca (Ctrl+F). Solo quando la scegli, la tua domanda e i nomi di impostazioni, pagine e azioni vengono inviati a {ki} ({ki_host}) – mai round, mappe o dati di gioco. Richiede una tua chiave API.',
+    'Schickt eine kleine Probefrage an {ki} und sagt, ob der API-Key angenommen wird (kostet einen kleinen Betrag deines API-Guthabens).':
+        'Invia a {ki} una piccola domanda di prova e dice se la chiave API viene accettata (costa una piccola parte del tuo credito API).',
+    'Entfernt den API-Key von diesem PC; die Suche fragt {ki} dann nicht mehr.':
+        'Rimuove la chiave API da questo PC; la ricerca non chiederà più a {ki}.',
+    'In der Suche {ki} fragen können':
+        'Lascia che la ricerca chieda a {ki}',
     'API-Key':
         'Chiave API',
     'Key prüfen':
         'Verifica chiave',
     'Key löschen':
         'Elimina chiave',
-    'Claude: Key funktioniert.':
-        'Claude: la chiave funziona.',
-    'Claude: prüfe den Key …':
-        'Claude: verifica della chiave …',
-    'Claude: kein API-Key eingetragen.':
-        'Claude: nessuna chiave API inserita.',
+    '{ki}: Key funktioniert.':
+        '{ki}: la chiave funziona.',
+    '{ki}: prüfe den Key …':
+        '{ki}: verifica della chiave …',
+    '{ki}: kein API-Key eingetragen.':
+        '{ki}: nessuna chiave API inserita.',
     'Claude: Das sieht nicht wie ein API-Key aus (beginnt mit sk-ant-).':
         'Claude: non sembra una chiave API (inizia con sk-ant-).',
-    'Claude: Key eingetragen.':
-        'Claude: chiave inserita.',
+    '{ki}: Key eingetragen.':
+        '{ki}: chiave inserita.',
     'Einrichtung':
         'Configurazione',
     'Optional':
@@ -3415,10 +3415,20 @@ T = {
         "Come Medal: il programma assegna ogni fonte audio in OBS alla traccia 1 (tutto – si riproduce in qualsiasi lettore) e a una traccia propria: solo DBD 2, Discord 3, microfono 4, ogni altra fonte audio in OBS (ad es. Spotify, browser) 5 = sottofondo. L'audio desktop di Windows contiene anche DBD e Discord e per questo sta solo sulla traccia 1. Nell'editor di clip attivi o disattivi ogni fonte e ne imposti il livello; ffmpeg le mixa al salvataggio. OBS scrive le tracce solo in modalità di uscita «Avanzata» con le tracce audio da 1 a 5 spuntate (MKV o MP4, non FLV); il programma lo controlla all'avvio di DBD e lo segnala, ma non cambia nulla nel profilo di OBS. Off = le tracce restano come impostate in OBS.",
     'Nur der Ton von DBD im Sofort-Clip.':
         "Solo l'audio di DBD nella clip istantanea.",
-    'Ton von Discord (Sprachchat) in der Aufnahme bzw. im Sofort-Clip.':
-        'Audio di Discord (chat vocale) nella registrazione o nella clip istantanea.',
-    'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip.':
-        'Il tuo microfono – la fonte «Mic/Aux» in OBS, o la sua traccia nella clip istantanea.',
+    'Ton von Discord (Sprachchat) in der Aufnahme bzw. im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'Audio di Discord (chat vocale) nella registrazione o nella clip istantanea. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.',
+    'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'Il tuo microfono – la fonte «Mic/Aux» in OBS, o la sua traccia nella clip istantanea. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.',
+    'Stimmen in der Aufnahme':
+        'Voci nella registrazione',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
+        'Tutti i partecipanti alla conversazione devono acconsentire alla registrazione – chiedi prima; registrare senza consenso può essere un reato. Vale per Discord, il microfono e l\'audio del desktop: in ogni round, nelle clip istantanee (F8) e nei caricamenti su YouTube.',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
+        'Togliere di nuovo Discord: se OBS scrive ogni fonte audio su una propria traccia, disattiva Discord nell\'editor di clip e salva di nuovo – il nuovo file è senza Discord. La registrazione e la clip istantanea stesse mantengono l\'audio, anche quando le carichi.',
+    'Ändern: Einstellungen → Aufnahmen.':
+        'Per cambiare: Impostazioni → Registrazioni.',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
+        'Tutti i partecipanti alla conversazione devono acconsentire alla registrazione – il file viene caricato con tutte le sue tracce audio, anche Discord e microfono.',
     'Hintergrund':
         'Sottofondo',
     'Andere Programme mit eigener Tonquelle in OBS (z. B. Spotify, Browser) – OBS-Spur 5. Der Desktop-Ton von Windows enthält auch DBD und Discord und liegt nur auf Spur 1.':
@@ -3475,8 +3485,8 @@ T = {
         "Il programma crea nella scena OBS attuale una cattura audio applicazione ciascuna per DBD e Discord (una volta) e silenzia o riattiva le fonti audio come scelto – all'avvio di DBD e a ogni modifica qui, anche a metà round. La cattura la fa OBS, il programma non tocca DBD. Richiede OBS 28 o più recente.",
     'Ton des Spiels in der Aufnahme.':
         "L'audio del gioco nella registrazione.",
-    'Alles andere, was am PC zu hören ist (Musik, Browser, Systemtöne) – die Quelle „Desktop-Audio“ in OBS.':
-        'Tutto il resto che senti sul PC (musica, browser, suoni di sistema) – la fonte «Audio desktop» di OBS.',
+    'Alles, was am PC zu hören ist (Musik, Browser, Systemtöne, auch Discord) – die Quelle „Desktop-Audio“ in OBS. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'Tutto ciò che senti sul PC (musica, browser, suoni di sistema, anche Discord) – la fonte «Audio desktop» di OBS. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.',
     'Als Farming markieren':
         'Segna come farming',
     'Grund':
@@ -3825,8 +3835,8 @@ T = {
         "Recupera da YouTube l'elenco delle tue playlist (1 unità) nelle due scelte. Le nuove playlist le crei su YouTube, poi carichi di nuovo l'elenco.",
     'YouTube: Fehler – {error}':
         'YouTube: errore – {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt etwa sechs Uploads am Tag, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        "Ogni nuova clip (F8 e dall'editor) entra in coda e va sul tuo canale appena non sei né in una lobby né in un round – con la visibilità a destra, privata per impostazione predefinita. I round vengono caricati solo su richiesta (clic destro in Registrazioni). Google consente circa sei caricamenti al giorno, il resto aspetta il giorno dopo. Il file resta sul disco.",
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Fog Scout lädt höchstens sechs Videos am Tag hoch, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
+        "Ogni nuova clip (F8 e dall'editor) entra in coda e va sul tuo canale appena non sei né in una lobby né in un round – con la visibilità a destra, privata per impostazione predefinita. I round vengono caricati solo su richiesta (clic destro in Registrazioni). Fog Scout carica al massimo sei video al giorno, il resto aspetta il giorno dopo. Il file resta sul disco.",
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         'Apre nel browser la pagina delle credenziali della console Google Cloud: crea un progetto, attiva «YouTube Data API v3», crea un client OAuth «App desktop», incolla qui client ID e secret.',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':
@@ -4679,8 +4689,8 @@ T = {
         'Codifica di {file} …',
     'Titel & Vorschaubild':
         'Titolo e miniatura',
-    'Claude fragt: {question}':
-        'Claude chiede: {question}',
+    '{ki} fragt: {question}':
+        '{ki} chiede: {question}',
     'Deine Antwort …':
         'La tua risposta …',
     'Name der Vorlage':
@@ -4689,8 +4699,8 @@ T = {
         'Salva come modello',
     'Merkt sich die eben übernommenen Schritte (ohne Zensurkästen) als Vorlage – Zeiten vom Anfang bzw. vom Ende aus, damit sie auch bei anderen Längen passen.':
         "Conserva i passi appena fatti (senza riquadri di censura) come modello – tempi dall'inizio o dalla fine, così vanno bene anche per altre durate.",
-    'Schlägt die Schritte der Vorlage für diesen Schnitt vor – ohne Claude, kostenlos; erst „Übernehmen“ ändert den Schnitt.':
-        'Propone i passi del modello per questo montaggio – senza Claude, gratis; solo «Applica» cambia il montaggio.',
+    'Schlägt die Schritte der Vorlage für diesen Schnitt vor – ohne {ki}, kostenlos; erst „Übernehmen“ ändert den Schnitt.':
+        'Propone i passi del modello per questo montaggio – senza {ki}, gratis; solo «Applica» cambia il montaggio.',
     'Vorlage löschen':
         'Elimina modello',
     'Entfernt die gewählte Vorlage.':
@@ -4705,10 +4715,10 @@ T = {
         'Modello «{name}»',
     'Vorlage „{name}“ gelöscht.':
         'Modello «{name}» eliminato.',
-    'Schickt dieselben acht Standbilder wie „Export prüfen“ an Claude; Claude wählt das beste Vorschaubild und schlägt einen Titel vor. Den Titel übernimmst du selbst, das Vorschaubild wird nur als Bild in „Clips“ gespeichert – nichts wird hochgeladen.':
-        "Invia a Claude gli stessi otto fermi immagine di «Controlla l'esportazione»; Claude sceglie la miniatura migliore e propone un titolo. Il titolo lo prendi tu, la miniatura viene solo salvata come immagine in «Clips» – non viene caricato nulla.",
-    'Claude sucht unter {n} Standbildern ein Vorschaubild …':
-        'Claude sta scegliendo una miniatura tra {n} fermi immagine …',
+    'Schickt dieselben acht Standbilder wie „Export prüfen“ an {ki}; {ki} wählt das beste Vorschaubild und schlägt einen Titel vor. Den Titel übernimmst du selbst, das Vorschaubild wird nur als Bild in „Clips“ gespeichert – nichts wird hochgeladen.':
+        "Invia a {ki} gli stessi otto fermi immagine di «Controlla l'esportazione»; {ki} sceglie la miniatura migliore e propone un titolo. Il titolo lo prendi tu, la miniatura viene solo salvata come immagine in «Clips» – non viene caricato nulla.",
+    '{ki} sucht unter {n} Standbildern ein Vorschaubild …':
+        '{ki} sta scegliendo una miniatura tra {n} fermi immagine …',
     'Als Short-Titel: „{title}“':
         'Come titolo dello short: «{title}»',
     'Übernimmt den Titel als Titel des Shorts (ein Schritt zum Rückgängigmachen). Für YouTube kopierst du ihn selbst.':
@@ -4723,12 +4733,12 @@ T = {
         'Miniatura',
     'Export prüfen':
         "Controlla l'esportazione",
-    'Schickt acht Standbilder des fertigen Schnitts (Bildausschnitt wie im Export, bereits zensierte Bereiche zensiert) an Claude; Claude meldet noch lesbare Namen oder Chat und anderes, das so nicht geteilt werden sollte. Ein Klick auf einen Fund springt hin und schlägt einen Zensurkasten vor.':
-        "Invia a Claude otto fermi immagine del montaggio finito (ritagliati come nell'esportazione, aree censurate censurate); Claude segnala nomi o chat ancora leggibili e qualsiasi altra cosa che non andrebbe condivisa così. Un clic su un risultato salta lì e suggerisce un riquadro di censura.",
-    'Claude prüft {n} Standbilder des fertigen Schnitts …':
-        'Claude sta controllando {n} fermi immagine del montaggio finito …',
-    'Claude hat nichts gefunden, das so nicht geteilt werden sollte.':
-        'Claude non ha trovato nulla che non andrebbe condiviso così.',
+    'Schickt acht Standbilder des fertigen Schnitts (Bildausschnitt wie im Export, bereits zensierte Bereiche zensiert) an {ki}; {ki} meldet noch lesbare Namen oder Chat und anderes, das so nicht geteilt werden sollte. Ein Klick auf einen Fund springt hin und schlägt einen Zensurkasten vor.':
+        "Invia a {ki} otto fermi immagine del montaggio finito (ritagliati come nell'esportazione, aree censurate censurate); {ki} segnala nomi o chat ancora leggibili e qualsiasi altra cosa che non andrebbe condivisa così. Un clic su un risultato salta lì e suggerisce un riquadro di censura.",
+    '{ki} prüft {n} Standbilder des fertigen Schnitts …':
+        '{ki} sta controllando {n} fermi immagine del montaggio finito …',
+    '{ki} hat nichts gefunden, das so nicht geteilt werden sollte.':
+        '{ki} non ha trovato nulla che non andrebbe condiviso così.',
     'Springt hin und schlägt einen Zensurkasten für diese Stelle vor.':
         'Salta lì e suggerisce un riquadro di censura per questo punto.',
     'Springt hin.':
@@ -4751,10 +4761,10 @@ T = {
         'Trasforma i risultati numerati in riquadri di censura (un passo da annullare).',
     'Vorschläge verwerfen':
         'Scarta i suggerimenti',
-    'Claude: nur Namen':
-        'Claude: solo nomi',
-    'Schickt das Standbild (zensierte Bereiche bleiben zensiert) mit den nummerierten Fundstellen an Claude; Claude nennt nur die Nummern, die Namen oder Chat zeigen – die übrigen Vorschläge fallen weg.':
-        'Invia a Claude il fermo immagine (le aree censurate restano censurate) con i risultati numerati; Claude indica solo i numeri che mostrano nomi o chat – gli altri suggerimenti vengono scartati.',
+    '{ki}: nur Namen':
+        '{ki}: solo nomi',
+    'Schickt das Standbild (zensierte Bereiche bleiben zensiert) mit den nummerierten Fundstellen an {ki}; {ki} nennt nur die Nummern, die Namen oder Chat zeigen – die übrigen Vorschläge fallen weg.':
+        'Invia a {ki} il fermo immagine (le aree censurate restano censurate) con i risultati numerati; {ki} indica solo i numeri che mostrano nomi o chat – gli altri suggerimenti vengono scartati.',
     'Die Texterkennung ist in dieser Installation nicht vorhanden.':
         'Il rilevamento del testo non è disponibile in questa installazione.',
     'Suche Text im Bild …':
@@ -4767,12 +4777,12 @@ T = {
         '{n} punti con testo trovati – «Accetta i suggerimenti» li nasconde.',
     '{n} Kästen gesetzt.':
         '{n} riquadri impostati.',
-    'Claude sieht sich {n} Fundstellen an …':
-        'Claude sta esaminando {n} risultati …',
-    'Claude hält keine Fundstelle für einen Namen oder Chat.':
-        'Secondo Claude nessuno dei risultati è un nome o una chat.',
-    '{n} Fundstellen zeigen laut Claude Namen oder Chat.':
-        '{n} risultati mostrano nomi o chat, secondo Claude.',
+    '{ki} sieht sich {n} Fundstellen an …':
+        '{ki} sta esaminando {n} risultati …',
+    '{ki} hält keine Fundstelle für einen Namen oder Chat.':
+        'Secondo {ki} nessuno dei risultati è un nome o una chat.',
+    '{n} Fundstellen zeigen laut {ki} Namen oder Chat.':
+        '{n} risultati mostrano nomi o chat, secondo {ki}.',
     'Kasten ab hier':
         'Riquadro da qui',
     'Kasten bis hier':
@@ -5289,12 +5299,12 @@ T = {
         'Nessuna mappa corrisponde a «{text}». La ricerca guarda i nomi di mappe e Realm in ogni lingua di gioco e le abbreviazioni.',
     'Leert das Suchfeld und zeigt wieder alle Maps.':
         'Svuota il campo di ricerca e mostra di nuovo tutte le mappe.',
-    'Claude hilft nur auf deinen Klick und schlägt nur vor – ausgeführt wird erst, was du bestätigst.\n1. „API-Key holen“ und den Key hier einfügen.\n2. „Guthaben aufladen“ – ein Claude-Abo gilt hier nicht.\n3. Anhaken, wo Claude helfen darf.':
-        'Claude aiuta solo con un tuo clic e propone soltanto – nulla viene eseguito finché non confermi.\n1. «Ottieni chiave API» e incolla qui la chiave.\n2. «Aggiungi credito» – un abbonamento Claude qui non vale.\n3. Spunta dove Claude può aiutare.',
+    '{ki} hilft nur auf deinen Klick und schlägt nur vor – ausgeführt wird erst, was du bestätigst.\n1. „API-Key holen“ und den Key hier einfügen.\n2. „Guthaben aufladen“ – ein {ki}-Abo gilt hier nicht.\n3. Anhaken, wo {ki} helfen darf.':
+        '{ki} aiuta solo con un tuo clic e propone soltanto – nulla viene eseguito finché non confermi.\n1. «Ottieni chiave API» e incolla qui la chiave.\n2. «Aggiungi credito» – un abbonamento {ki} qui non vale.\n3. Spunta dove {ki} può aiutare.',
     'Zeigt in der Musikkarte, was in Spotify als Nächstes kommt. Gelesen wird nur die Warteschlange.\n1. Im Developer-Dashboard „Create app“ anlegen (API „Web API“), als Redirect URI genau {uri}\n2. Die Client-ID hier einfügen.\n3. „Mit Spotify verbinden“.':
         'Mostra nella scheda musica cosa viene dopo in Spotify. Viene letta solo la coda.\n1. «Create app» nella developer dashboard (API «Web API»), con esattamente questo redirect URI: {uri}\n2. Incolla qui il Client ID.\n3. «Connetti a Spotify».',
-    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, etwa sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
-        'Fog Scout carica le clip da solo, i round solo su richiesta – mai in lobby o durante un round, circa sei al giorno.\n1. Crea un progetto nella Google Cloud Console e attiva «YouTube Data API v3».\n2. Crea un client OAuth «App desktop» e pubblica la schermata di consenso.\n3. Carica qui il file JSON, poi «Connetti a YouTube».\nPer le playlist connettiti di nuovo una volta.',
+    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, höchstens sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
+        'Fog Scout carica le clip da solo, i round solo su richiesta – mai in lobby o durante un round, al massimo sei al giorno.\n1. Crea un progetto nella Google Cloud Console e attiva «YouTube Data API v3».\n2. Crea un client OAuth «App desktop» e pubblica la schermata di consenso.\n3. Carica qui il file JSON, poi «Connetti a YouTube».\nPer le playlist connettiti di nuovo una volta.',
     'Liest Client-ID und Client-Secret aus der Datei „client_secret_….json“, die Google nach dem Anlegen des OAuth-Clients zum Herunterladen anbietet („JSON herunterladen“). Die Datei wird nur gelesen und bleibt, wo sie ist; das Secret landet mit der Windows-Verschlüsselung in den Einstellungen (sonst gilt es nur bis zum Beenden).':
         "Legge client ID e client secret dal file «client_secret_….json» che Google offre da scaricare dopo aver creato il client OAuth («Scarica JSON»). Il file viene solo letto e resta dov'è; il secret va nelle impostazioni con la crittografia di Windows (altrimenti dura solo finché non esci).",
     'Öffnet die Google-Anmeldung im Browser (nur Recht „Videos hochladen“). Danach kommt der Browser auf 127.0.0.1 zurück und das Programm merkt sich die Freigabe mit der Windows-Verschlüsselung auf diesem PC (sonst nur bis zum Beenden). Dafür hört es nur während der Anmeldung einmal auf einem freien Port.':
@@ -5303,10 +5313,10 @@ T = {
         "Apre l'accesso Spotify nel browser. Dopo il tuo consenso, il browser torna a 127.0.0.1 e il programma conserva il consenso (con la crittografia di Windows, solo su questo PC – altrimenti solo finché non esci). Per farlo ascolta una volta su questa porta, solo durante l'accesso.",
     '({how})':
         '({how})',
-    'Claude: API-Key gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, darum wird er nicht gespeichert.':
-        'Claude: la chiave API dura solo finché non esci – la crittografia di Windows non è disponibile, quindi non viene salvata.',
-    'Claude: Der gespeicherte Key ist auf diesem PC nicht lesbar – bitte neu eintragen oder „Key löschen“.':
-        'Claude: la chiave salvata non può essere letta su questo PC – inseriscila di nuovo o usa «Elimina chiave».',
+    '{ki}: API-Key gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, darum wird er nicht gespeichert.':
+        '{ki}: la chiave API dura solo finché non esci – la crittografia di Windows non è disponibile, quindi non viene salvata.',
+    '{ki}: Der gespeicherte Key ist auf diesem PC nicht lesbar – bitte neu eintragen oder „Key löschen“.':
+        '{ki}: la chiave salvata non può essere letta su questo PC – inseriscila di nuovo o usa «Elimina chiave».',
     'OBS-Passwort gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, darum wird es nicht gespeichert.':
         'La password di OBS dura solo finché non esci – la crittografia di Windows non è disponibile, quindi non viene salvata.',
     'OBS-Passwort ist nicht verschlüsselt gespeichert – die Windows-Verschlüsselung ist nicht verfügbar.':
@@ -5477,28 +5487,28 @@ T = {
         'Termina la configurazione e apre la pagina Server – seleziona lì le regioni in cui DBD deve cercare partite.',
     'Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.':
         'Apre in Esplora file la cartella con impostazioni, round, log e backup.',
-    'Aus – in Einstellungen → Verbindungen → Claude „Bilder im Bild-Editor an Claude schicken“ einschalten und einen API-Key eintragen.':
-        "Off – attiva «Invia a Claude le immagini nell'editor di immagini» in Impostazioni → Connessioni → Claude e inserisci una chiave API.",
+    'Aus – in Einstellungen → Verbindungen → {ki} „Bilder im Bild-Editor an {ki} schicken“ einschalten und einen API-Key eintragen.':
+        "Off – attiva «Invia a {ki} le immagini nell'editor di immagini» in Impostazioni → Connessioni → {ki} e inserisci una chiave API.",
     'Ausschnitt ausserhalb des Bildes':
         "ritaglio fuori dall'immagine",
     'Bereich unkenntlich machen ({x} %, {y} %)':
         "Nascondi un'area ({x} %, {y} %)",
-    'Bilder im Bild-Editor an Claude schicken':
-        "Invia a Claude le immagini nell'editor di immagini",
-    'Bilder können Spielernamen zeigen – sie gehen nur auf deinen Klick „Vorschlagen“ an Claude, verkleinert und nur im Speicher; bereits zensierte Bereiche bleiben zensiert. Statistik-Fragen senden nur Zähler und Quoten je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
-        'Le immagini possono mostrare nomi dei giocatori – vanno a Claude solo quando fai clic su «Suggerisci», rimpicciolite e solo in memoria; le aree già censurate restano censurate. Le domande sulle statistiche inviano solo conteggi e percentuali per ruolo, Killer, mappa, regione e ora del giorno – nessun singolo round, nessun nome di giocatore.',
-    'Claude hat keine Antwort gegeben.':
-        'Claude non ha dato alcuna risposta.',
-    'Claude zur Statistik fragen: „{q}“':
-        'Chiedi a Claude sulle statistiche: «{q}»',
-    'Claude: Key eingetragen, Claude ist überall aus.':
-        'Claude: chiave inserita, Claude è disattivato ovunque.',
+    'Bilder im Bild-Editor an {ki} schicken':
+        "Invia a {ki} le immagini nell'editor di immagini",
+    'Bilder können Spielernamen zeigen – sie gehen nur auf deinen Klick „Vorschlagen“ an {ki}, verkleinert und nur im Speicher; bereits zensierte Bereiche bleiben zensiert. Statistik-Fragen senden nur Zähler und Quoten je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
+        'Le immagini possono mostrare nomi dei giocatori – vanno a {ki} solo quando fai clic su «Suggerisci», rimpicciolite e solo in memoria; le aree già censurate restano censurate. Le domande sulle statistiche inviano solo conteggi e percentuali per ruolo, Killer, mappa, regione e ora del giorno – nessun singolo round, nessun nome di giocatore.',
+    '{ki} hat keine Antwort gegeben.':
+        '{ki} non ha dato alcuna risposta.',
+    '{ki} zur Statistik fragen: „{q}“':
+        'Chiedi a {ki} sulle statistiche: «{q}»',
+    '{ki}: Key eingetragen, {ki} ist überall aus.':
+        '{ki}: chiave inserita, {ki} è disattivato ovunque.',
     'Das Bild hat sich inzwischen geändert – bitte neu vorschlagen.':
         "Nel frattempo l'immagine è cambiata – chiedi di nuovo un suggerimento.",
-    'Das Bild kann Spielernamen zeigen – es geht nur auf Klick an Claude (api.anthropic.com), verkleinert und nur im Speicher.':
-        "L'immagine può mostrare nomi dei giocatori – va a Claude (api.anthropic.com) solo con un clic, rimpicciolita e solo in memoria.",
-    'Das Bild lässt sich nicht für Claude verkleinern.':
-        "Impossibile rimpicciolire l'immagine per Claude.",
+    'Das Bild kann Spielernamen zeigen – es geht nur auf Klick an {ki} ({ki_host}), verkleinert und nur im Speicher.':
+        "L'immagine può mostrare nomi dei giocatori – va a {ki} ({ki_host}) solo con un clic, rimpicciolita e solo in memoria.",
+    'Das Bild lässt sich nicht für {ki} verkleinern.':
+        "Impossibile rimpicciolire l'immagine per {ki}.",
     'Das Standbild liess sich nicht lesen – nichts gesendet.':
         'Impossibile leggere il fermo immagine – non è stato inviato nulla.',
     'Die Statistik liess sich nicht zusammenfassen – Details im Log.':
@@ -5509,34 +5519,34 @@ T = {
         'colore senza valori',
     'Farbe: Helligkeit {b} %, Kontrast {c} %, Sättigung {s} %':
         'Colore: luminosità {b} %, contrasto {c} %, saturazione {s} %',
-    'In der Suche Statistik-Fragen an Claude stellen':
-        'Fai domande a Claude sulle statistiche nella ricerca',
+    'In der Suche Statistik-Fragen an {ki} stellen':
+        'Fai domande a {ki} sulle statistiche nella ricerca',
     'Kasten ausserhalb des Bildes':
         "riquadro fuori dall'immagine",
     'Kippen':
         'Capovolgi verticalmente',
-    'Noch keine Runden – Claude hätte nichts zum Auswerten.':
-        'Ancora nessun round – Claude non avrebbe nulla da guardare.',
-    'Zu wenige Runden – Claude bekommt die Statistik erst ab {n} Runden.':
-        'Troppo pochi round – Claude riceve le statistiche solo da {n} round in su.',
+    'Noch keine Runden – {ki} hätte nichts zum Auswerten.':
+        'Ancora nessun round – {ki} non avrebbe nulla da guardare.',
+    'Zu wenige Runden – {ki} bekommt die Statistik erst ab {n} Runden.':
+        'Troppo pochi round – {ki} riceve le statistiche solo da {n} round in su.',
     'Der Update-Ordner ist ein Link – Download abgelehnt.':
         'La cartella degli aggiornamenti è un collegamento – download rifiutato.',
     'YouTube: Anmeldung fehlgeschlagen ({error}) – Client-ID und Client-Secret prüfen und noch einmal „Mit YouTube verbinden“ klicken.':
         'YouTube: accesso non riuscito ({error}) – controlla ID client e client secret e fai clic ancora una volta su «Connetti a YouTube».',
-    'Schickt deine Bitte und das Bild, wie es hier zu sehen ist (bereits zensierte Bereiche bleiben zensiert), an Claude; nichts wird geändert, bevor du übernimmst.':
-        "Invia a Claude la tua richiesta e l'immagine come appare qui (le aree già censurate restano censurate); nulla cambia prima che tu lo applichi.",
-    'Schickt die Frage und Zähler/Quoten deiner Runden an Claude – keine einzelne Runde, keine Namen':
-        'Invia a Claude la domanda e conteggi/percentuali dei tuoi round – nessun singolo round, nessun nome',
-    'Schickt zusätzlich das Bild an der Abspielposition (verkleinert, bereits zensierte Bereiche bleiben zensiert) – damit kann Claude z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
-        "Invia anche l'immagine alla testina (rimpicciolita, le aree già censurate restano censurate) – così Claude può, ad esempio, censurare i nomi. L'immagine può mostrare nomi dei giocatori.",
+    'Schickt deine Bitte und das Bild, wie es hier zu sehen ist (bereits zensierte Bereiche bleiben zensiert), an {ki}; nichts wird geändert, bevor du übernimmst.':
+        "Invia a {ki} la tua richiesta e l'immagine come appare qui (le aree già censurate restano censurate); nulla cambia prima che tu lo applichi.",
+    'Schickt die Frage und Zähler/Quoten deiner Runden an {ki} – keine einzelne Runde, keine Namen':
+        'Invia a {ki} la domanda e conteggi/percentuali dei tuoi round – nessun singolo round, nessun nome',
+    'Schickt zusätzlich das Bild an der Abspielposition (verkleinert, bereits zensierte Bereiche bleiben zensiert) – damit kann {ki} z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
+        "Invia anche l'immagine alla testina (rimpicciolita, le aree già censurate restano censurate) – così {ki} può, ad esempio, censurare i nomi. L'immagine può mostrare nomi dei giocatori.",
     'Spiegeln':
         'Specchia',
     'Spiegeln ohne Richtung':
         'specchiatura senza direzione',
     'Standbild mitsenden':
         'Invia anche un fermo immagine',
-    'Standbilder aus Aufnahmen im Clip-Editor an Claude schicken':
-        "Invia a Claude fermi immagine dalle registrazioni nell'editor di clip",
+    'Standbilder aus Aufnahmen im Clip-Editor an {ki} schicken':
+        "Invia a {ki} fermi immagine dalle registrazioni nell'editor di clip",
     'Um {deg}° drehen':
         'Ruota di {deg}°',
     'Vergisst den Vorschlag; das Bild bleibt, wie es ist.':
@@ -5555,12 +5565,12 @@ T = {
         "ad es. pixela i nomi dei giocatori, ritaglia a 16:9, un po' più chiara",
     'zu viele Kästen':
         'troppi riquadri',
-    'Zeigt im Bild-Editor den Reiter „Claude“: Du schreibst, was mit dem Bild passieren soll (Namen verpixeln, zuschneiden, heller), und auf „Vorschlagen“ gehen Bitte und Bild verkleinert an Claude. Das Bild kann Spielernamen zeigen; bereits zensierte Bereiche bleiben zensiert.':
-        "Mostra la scheda «Claude» nell'editor di immagini: scrivi cosa deve succedere all'immagine (pixelare nomi, ritagliare, schiarire) e con «Suggerisci» la tua richiesta e l'immagine rimpicciolita vanno a Claude. L'immagine può mostrare nomi dei giocatori; le aree già censurate restano censurate.",
-    'Erlaubt im grossen Clip-Editor das Häkchen „Standbild mitsenden“: dann geht das Bild an der Abspielposition mit, und Claude kann z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
-        "Consente la spunta «Invia anche un fermo immagine» nel grande editor di clip: l'immagine alla testina viene allora inviata insieme e Claude può, ad esempio, censurare i nomi. L'immagine può mostrare nomi dei giocatori.",
-    'Zeigt in der Suche (Strg+F) die Zeile „Claude zur Statistik fragen“. Gesendet werden deine Frage und Zähler/Quoten deiner Runden je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
-        'Mostra la riga «Chiedi a Claude sulle statistiche» nella ricerca (Ctrl+F). Vengono inviati la tua domanda e conteggi/percentuali dei tuoi round per ruolo, Killer, mappa, regione e ora del giorno – nessun singolo round, nessun nome di giocatore.',
+    'Zeigt im Bild-Editor den Reiter „{ki}“: Du schreibst, was mit dem Bild passieren soll (Namen verpixeln, zuschneiden, heller), und auf „Vorschlagen“ gehen Bitte und Bild verkleinert an {ki}. Das Bild kann Spielernamen zeigen; bereits zensierte Bereiche bleiben zensiert.':
+        "Mostra la scheda «{ki}» nell'editor di immagini: scrivi cosa deve succedere all'immagine (pixelare nomi, ritagliare, schiarire) e con «Suggerisci» la tua richiesta e l'immagine rimpicciolita vanno a {ki}. L'immagine può mostrare nomi dei giocatori; le aree già censurate restano censurate.",
+    'Erlaubt im grossen Clip-Editor das Häkchen „Standbild mitsenden“: dann geht das Bild an der Abspielposition mit, und {ki} kann z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
+        "Consente la spunta «Invia anche un fermo immagine» nel grande editor di clip: l'immagine alla testina viene allora inviata insieme e {ki} può, ad esempio, censurare i nomi. L'immagine può mostrare nomi dei giocatori.",
+    'Zeigt in der Suche (Strg+F) die Zeile „{ki} zur Statistik fragen“. Gesendet werden deine Frage und Zähler/Quoten deiner Runden je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
+        'Mostra la riga «Chiedi a {ki} sulle statistiche» nella ricerca (Ctrl+F). Vengono inviati la tua domanda e conteggi/percentuali dei tuoi round per ruolo, Killer, mappa, regione e ora del giorno – nessun singolo round, nessun nome di giocatore.',
     'Start: Fenster bereit nach {total} s seit Programmstart (davon {before} s bis Python).':
         "Avvio: finestra pronta {total} s dopo l'avvio del programma (di cui {before} s fino a Python).",
     'Haiku – am günstigsten':
@@ -5575,10 +5585,10 @@ T = {
         'Modello',
     'Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat {month}. Abgerechnet wird in der Anthropic Console.':
         'Costo (stima a prezzo di listino): questa sessione {session} per {n} richieste, questo mese {month}. La fatturazione è nella Anthropic Console.',
-    'Claude: Welcher Build läuft am besten?':
-        'Claude: Quale build funziona meglio?',
-    'Claude: Woche zusammenfassen':
-        'Claude: Riassumi la settimana',
+    '{ki}: Welcher Build läuft am besten?':
+        '{ki}: Quale build funziona meglio?',
+    '{ki}: Woche zusammenfassen':
+        '{ki}: Riassumi la settimana',
     'Fasse meine Woche im Vergleich zur letzten zusammen: was lief besser, was schlechter?':
         'Riassumi la mia settimana rispetto alla precedente: cosa è andato meglio, cosa peggio?',
     'Welche meiner Perks laufen am besten – getrennt nach Killer und Survivor?':
@@ -5587,14 +5597,14 @@ T = {
         'Fog Scout si è bloccato',
     'Fog Scout wurde am {when} unerwartet beendet. „Diagnose kopieren“ legt einen Bericht mit den Stellen des Absturzes in die Zwischenablage – zum Melden auf GitHub oder im Chat. Der Bericht enthält keine Schlüssel, Titel oder Server-Adressen.':
         'Fog Scout si è chiuso in modo imprevisto il {when}. «Copia diagnostica» mette negli appunti un rapporto con i punti del crash – per segnalarlo su GitHub o in una chat. Il rapporto non contiene chiavi, titoli o indirizzi di server.',
-    'Claude hat keine Stelle gefunden, die heraussticht.':
-        'Claude non ha trovato nessun momento che spicchi.',
-    'Claude sieht sich {n} Standbilder an …':
-        'Claude sta esaminando {n} fermi immagine …',
+    '{ki} hat keine Stelle gefunden, die heraussticht.':
+        '{ki} non ha trovato nessun momento che spicchi.',
+    '{ki} sieht sich {n} Standbilder an …':
+        '{ki} sta esaminando {n} fermi immagine …',
     'Highlights finden':
         'Trova momenti salienti',
-    'Schickt kleine Standbilder des Schnitts (gleichmässig verteilt und an den F8-Marken, bereits zensierte Bereiche zensiert) an Claude; Claude nennt bis zu drei Stellen für einen Short. Die Bilder können Spielernamen zeigen.':
-        'Invia a Claude piccoli fermi immagine del montaggio (distribuiti uniformemente e ai segni F8, le aree già censurate restano censurate); Claude indica fino a tre momenti per uno short. Le immagini possono mostrare nomi dei giocatori.',
+    'Schickt kleine Standbilder des Schnitts (gleichmässig verteilt und an den F8-Marken, bereits zensierte Bereiche zensiert) an {ki}; {ki} nennt bis zu drei Stellen für einen Short. Die Bilder können Spielernamen zeigen.':
+        'Invia a {ki} piccoli fermi immagine del montaggio (distribuiti uniformemente e ai segni F8, le aree già censurate restano censurate); {ki} indica fino a tre momenti per uno short. Le immagini possono mostrare nomi dei giocatori.',
     'Schlägt vor, nur diesen Teil zu behalten – erst „Übernehmen“ ändert den Schnitt.':
         'Suggerisce di tenere solo questa parte – solo «Applica» cambia il montaggio.',
     'Namen beim Zuschauen':
@@ -5765,8 +5775,8 @@ T = {
         'Quale vista mostra la scheda – automaticamente il dispositivo appena usato.',
     'Wo die Karte im Bild liegt.':
         "Dove sta la scheda nell'immagine.",
-    'Claude baut einen Short aus {n} Standbildern …':
-        'Claude sta costruendo uno short da {n} fermi immagine …',
+    '{ki} baut einen Short aus {n} Standbildern …':
+        '{ki} sta costruendo uno short da {n} fermi immagine …',
     'Clip um Moment':
         'Clip intorno al momento',
     'Der Schnitt hat sich inzwischen geändert – bitte noch einmal.':
@@ -5789,8 +5799,8 @@ T = {
         'Taglia i tempi morti',
     'Momente':
         'Momenti',
-    'Schickt Standbilder an den gefundenen Momenten (aus Tasten, Spielton und F8-Marken, nur als Zahlen) und den Schnitt an Claude; Claude schlägt einen ganzen Short vor – Ausschnitt, Zeitlupe, Titel, Untertitel. Erst „Übernehmen“ ändert den Schnitt. Die Bilder können Spielernamen zeigen.':
-        'Invia a Claude fermi immagine nei momenti trovati (da tasti, audio del gioco e segni F8, solo come numeri) e il montaggio; Claude propone uno short completo – intervallo, rallentatore, titolo, sottotitoli. Solo «Applica» cambia il montaggio. Le immagini possono mostrare nomi dei giocatori.',
+    'Schickt Standbilder an den gefundenen Momenten (aus Tasten, Spielton und F8-Marken, nur als Zahlen) und den Schnitt an {ki}; {ki} schlägt einen ganzen Short vor – Ausschnitt, Zeitlupe, Titel, Untertitel. Erst „Übernehmen“ ändert den Schnitt. Die Bilder können Spielernamen zeigen.':
+        'Invia a {ki} fermi immagine nei momenti trovati (da tasti, audio del gioco e segni F8, solo come numeri) e il montaggio; {ki} propone uno short completo – intervallo, rallentatore, titolo, sottotitoli. Solo «Applica» cambia il montaggio. Le immagini possono mostrare nomi dei giocatori.',
     'Schneidet Stellen heraus, an denen mindestens {n} s nichts gedrückt war (aus den Eingaben der Aufnahme) – ein Schritt zum Rückgängigmachen.':
         'Taglia i tratti in cui nulla è stato premuto per almeno {n} s (dagli input della registrazione) – un passo da annullare.',
     'Sehe mir Anfang und Ende an …':
@@ -6357,8 +6367,8 @@ T = {
         'Apre la vista dettagliata.',
     'Dunkel (Hens)':
         'Scuro (Hens)',
-    'Die dunklen Karten von hens333.com (Lethia), wie sie dort stehen – gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen „Dunkel“.':
-        'Le mappe scure di hens333.com (Lethia) così come sono lì – vale anche in gioco. Le immagini proprie e le mappe senza versione scura usano «Scuro».',
+    'Die dunklen Karten von hens333.com (Lethia und diesermerlin), wie sie dort stehen – gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen „Dunkel“.':
+        'Le mappe scure di hens333.com (Lethia e diesermerlin) così come sono lì – vale anche in gioco. Le immagini proprie e le mappe senza versione scura usano «Scuro».',
     'Öffnet das Log.':
         'Apre il log.',
     'Navigation ausklappen':
@@ -6912,8 +6922,8 @@ T = {
         'Nella Anthropic Console crea una chiave API e copiala.',
     'Den Key hier einfügen und prüfen.':
         'Incolla qui la chiave e verificala.',
-    'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „Claude“ anhaken, wobei Claude helfen darf – jedes Häkchen ist eine eigene Stelle.':
-        'Clicca sotto «Mostra tutte le impostazioni» e spunta nel riquadro «Claude» dove Claude può aiutare: ogni spunta è un punto a sé.',
+    'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „{ki}“ anhaken, wobei {ki} helfen darf – jedes Häkchen ist eine eigene Stelle.':
+        'Clicca sotto «Mostra tutte le impostazioni» e spunta nel riquadro «{ki}» dove {ki} può aiutare: ogni spunta è un punto a sé.',
     '{done} von {total} Schritten erledigt':
         '{done} passi su {total} fatti',
     'Alle Schritte erledigt.':

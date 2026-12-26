@@ -396,6 +396,7 @@ SPECS = {
                                                       ("stretch",))),
                                              ("hint", "st.more.sp_status"), ("fold", N_("Erklärung"), (("hint", "st.more.sp_text"),)))),
                 ("card", "st.more.youtube", (("check", "st.more.yt_on"),                             # 1.10: upload
+                                             ("hint", "st.more.yt_voices"),                          # 1.57.216
                                              # 1.38.12: ID and secret on two rows (one row was wider than the card)
                                              ("row", (("label", "st.more.yt_id.label"), ("entry", "st.more.yt_id"),
                                                       ("stretch",))),

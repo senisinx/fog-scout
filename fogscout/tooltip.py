@@ -351,7 +351,7 @@ TIPS = {
     "Clips automatisch auf YouTube hochladen": "Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und "
                                                 "geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit "
                                                 "rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick "
-                                                "unter Aufnahmen). Google erlaubt etwa sechs Uploads am Tag, der Rest "
+                                                "unter Aufnahmen). Fog Scout lädt höchstens sechs Videos am Tag hoch, der Rest "
                                                 "wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.",
     "Client-Datei laden …": "Liest Client-ID und Client-Secret aus der Datei „client_secret_….json“, die Google nach dem "
                             "Anlegen des OAuth-Clients zum Herunterladen anbietet („JSON herunterladen“). Die Datei wird "
@@ -371,25 +371,25 @@ TIPS = {
                                          "Anhaken einmal neu „Mit YouTube verbinden“. Das Programm nutzt davon nur "
                                          "Playlists auflisten und Video einsortieren (50 Einheiten je Video; es bleiben "
                                          "sechs Uploads am Tag).",
-    "In der Suche Claude fragen können": "Zeigt in der Suche (Strg+F) die Zeile „Claude fragen“. Erst wenn du sie "
+    "In der Suche {ki} fragen können": "Zeigt in der Suche (Strg+F) die Zeile „{ki} fragen“. Erst wenn du sie "
                                          "wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und "
-                                         "Aktionen an Claude (api.anthropic.com) – nie Runden, Maps oder Spieldaten. "
+                                         "Aktionen an {ki} ({ki_host}) – nie Runden, Maps oder Spieldaten. "
                                          "Braucht einen eigenen API-Key.",
-    "Key prüfen": "Schickt eine kleine Probefrage an Claude und sagt, ob der API-Key angenommen wird (kostet "
+    "Key prüfen": "Schickt eine kleine Probefrage an {ki} und sagt, ob der API-Key angenommen wird (kostet "
                   "einen kleinen Betrag deines API-Guthabens).",
-    "Im Clip-Editor Claude nutzen": "Zeigt im grossen Clip-Editor den Abschnitt „Mit Claude bearbeiten“: Du schreibst, was "
-                                    "mit dem Schnitt passieren soll, Claude schlägt Schritte vor, du übernimmst oder "
+    "Im Clip-Editor {ki} nutzen": "Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was "
+                                    "mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder "
                                     "verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein "
                                     "Bild, kein Dateiname. Braucht einen eigenen API-Key.",
-    "Bilder im Bild-Editor an Claude schicken": "Zeigt im Bild-Editor den Reiter „Claude“: Du schreibst, was mit dem "
+    "Bilder im Bild-Editor an {ki} schicken": "Zeigt im Bild-Editor den Reiter „{ki}“: Du schreibst, was mit dem "
                                                 "Bild passieren soll (Namen verpixeln, zuschneiden, heller), und auf "
-                                                "„Vorschlagen“ gehen Bitte und Bild verkleinert an Claude. Das Bild kann "
+                                                "„Vorschlagen“ gehen Bitte und Bild verkleinert an {ki}. Das Bild kann "
                                                 "Spielernamen zeigen; bereits zensierte Bereiche bleiben zensiert.",
-    "Standbilder aus Aufnahmen im Clip-Editor an Claude schicken": "Erlaubt im grossen Clip-Editor das Häkchen "
+    "Standbilder aus Aufnahmen im Clip-Editor an {ki} schicken": "Erlaubt im grossen Clip-Editor das Häkchen "
                                                                    "„Standbild mitsenden“: dann geht das Bild an der "
-                                                                   "Abspielposition mit, und Claude kann z. B. Namen "
+                                                                   "Abspielposition mit, und {ki} kann z. B. Namen "
                                                                    "zensieren. Das Bild kann Spielernamen zeigen.",
-    "In der Suche Statistik-Fragen an Claude stellen": "Zeigt in der Suche (Strg+F) die Zeile „Claude zur Statistik "
+    "In der Suche Statistik-Fragen an {ki} stellen": "Zeigt in der Suche (Strg+F) die Zeile „{ki} zur Statistik "
                                                        "fragen“. Gesendet werden deine Frage und Zähler/Quoten deiner "
                                                        "Runden je Rolle, Killer, Map, Region und Tageszeit – keine "
                                                        "einzelne Runde, keine Namen von Spielern.",
@@ -397,7 +397,7 @@ TIPS = {
                      "Key anlegen und hier einfügen – er beginnt mit sk-ant-.",
     "Guthaben aufladen": "Öffnet die Seite „Billing“ der Anthropic Console im Browser. Die API wird getrennt von einem "
                          "Claude-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.",
-    "Key löschen": "Entfernt den API-Key von diesem PC; die Suche fragt Claude dann nicht mehr.",
+    "Key löschen": "Entfernt den API-Key von diesem PC; die Suche fragt {ki} dann nicht mehr.",
     "Playlists laden": "Holt die Liste deiner Playlists von YouTube (1 Einheit) in die beiden Auswahlfelder. Neue "
                        "Playlists legst du auf YouTube an und lädst die Liste danach neu.",
     "Auf YouTube hochladen": "Die markierte Datei in die YouTube-Warteschlange (Sichtbarkeit wie in den Einstellungen, "
@@ -684,9 +684,9 @@ TIPS = {
     'F8 speichert die letzten Sekunden als Sofort-Clip': 'F8 sichert den Wiederholungspuffer von OBS und legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die Einzelspuren des Puffers für den Clip-Editor. Der Wiederholungspuffer muss in OBS eingerichtet sein. Die Marke in der Rundenaufnahme setzt F8 weiterhin.',
     'Ton in OBS einstellen, sobald DBD startet:': 'Das Programm legt in der aktuellen OBS-Szene je eine Anwendungs-Audioaufnahme für DBD und Discord an (einmalig) und schaltet die Tonquellen wie gewählt stumm oder laut – beim Start von DBD und bei jeder Änderung hier, auch mitten in der Runde. Aufnehmen tut OBS, das Programm fasst DBD nicht an. Braucht OBS 28 oder neuer.',
     'DBD': 'Ton des Spiels in der Aufnahme.',
-    'Discord': 'Ton von Discord (Sprachchat) in der Aufnahme bzw. im Sofort-Clip.',
-    'Übriger Desktop-Ton': 'Alles andere, was am PC zu hören ist (Musik, Browser, Systemtöne) – die Quelle „Desktop-Audio“ in OBS.',
-    'Mikrofon': 'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip.',
+    'Discord': 'Ton von Discord (Sprachchat) in der Aufnahme bzw. im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.',
+    'Übriger Desktop-Ton': 'Alles, was am PC zu hören ist (Musik, Browser, Systemtöne, auch Discord) – die Quelle „Desktop-Audio“ in OBS. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.',
+    'Mikrofon': 'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.',
     'Hintergrund': 'Andere Programme mit eigener Tonquelle in OBS (z. B. Spotify, Browser) im Sofort-Clip – OBS-Spur 5.',
     "Jede Tonquelle auf eine eigene OBS-Tonspur": 'Wie bei Medal: Das Programm weist in OBS jede Tonquelle der Spur 1 (alles – spielt in jedem Player) und ihrer eigenen Spur zu: nur DBD 2, Discord 3, Mikrofon 4, alle anderen Tonquellen in OBS (z. B. Spotify, Browser) 5 = Hintergrund. Der Desktop-Ton von Windows enthält auch DBD und Discord und liegt deshalb nur auf Spur 1. Im Clip-Editor schaltest du jede Quelle an oder aus und regelst ihre Lautstärke; beim Speichern mischt ffmpeg sie zusammen. OBS schreibt die Spuren nur im Ausgabemodus „Erweitert“ mit Audiospur 1 bis 5 angehakt (MKV oder MP4, nicht FLV); das Programm prüft das beim DBD-Start und meldet es, ändert aber nichts am OBS-Profil. Aus = Spuren bleiben, wie sie in OBS stehen.',
     'Spiel': 'Nur der Ton von DBD im Sofort-Clip.',

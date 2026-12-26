@@ -1044,12 +1044,12 @@ T = {
         '데이터 폴더 열기',
     'Karten-Ordner öffnen':
         '맵 폴더 열기',
-    'liest nur Bildschirmpixel, sendet keine Eingaben ans Spiel.':
-        '화면 픽셀만 읽고 게임에 입력을 보내지 않습니다.',
+    'liest vom Spiel nur Bildschirmpixel und Fensterinfos, sendet keine Eingaben ans Spiel.':
+        '게임에서는 화면 픽셀과 창 정보만 읽으며, 게임에 입력을 보내지 않습니다.',
     'Inoffizielles Fan-Tool, nicht von Behaviour Interactive genehmigt – Nutzung auf eigene Gefahr (siehe LICENSE).':
         'Behaviour Interactive가 승인하지 않은 비공식 팬 도구입니다 – 사용에 따른 책임은 본인에게 있습니다(LICENSE 참조).',
-    'Kartenbilder: Lethia (hens333.com/callouts, mit Erlaubnis von Hens) · Map-Namen: Luca Fontanot (DBD Map Overlay).':
-        '맵 이미지: Lethia(hens333.com/callouts, Hens의 허락을 받음) · 맵 이름: Luca Fontanot(DBD Map Overlay).',
+    'Kartenbilder: Lethia und diesermerlin (hens333.com/callouts, mit Erlaubnis von Hens) · Map-Namen: Luca Fontanot (DBD Map Overlay).':
+        '맵 이미지: Lethia, diesermerlin(hens333.com/callouts, Hens의 허락을 받음) · 맵 이름: Luca Fontanot(DBD Map Overlay).',
     'Keine. Unbekannte Map-Namen lassen sich nach dem Match im Hauptfenster zuordnen.':
         '없음. 알 수 없는 맵 이름은 매치 후 메인 창에서 지정할 수 있습니다.',
     'Eigene Zuordnungen':
@@ -1938,28 +1938,28 @@ T = {
         '동작',
     'Seiten':
         '페이지',
-    'Vorschlag von Claude':
-        'Claude 제안',
+    'Vorschlag von {ki}':
+        '{ki} 제안',
     'Enter':
         'Enter',
     'Strg+Enter':
         'Ctrl+Enter',
-    'Claude fragen: „{q}“':
-        'Claude에게 묻기: ‘{q}’',
-    'Schickt nur die Frage und die Namen der Einstellungen an Claude':
-        '질문과 설정 이름만 Claude에게 보냅니다',
-    'Claude denkt nach …':
-        'Claude가 생각하는 중 …',
-    'Claude hat nichts Passendes gefunden.':
-        'Claude가 맞는 것을 찾지 못했습니다.',
-    'Claude hat die Frage abgelehnt.':
-        'Claude가 질문을 거절했습니다.',
-    'Claude: Die Antwort wurde abgeschnitten – die Frage enger stellen und noch einmal versuchen.':
-        'Claude: 답변이 중간에 잘렸습니다 – 질문을 더 좁혀서 다시 시도하세요.',
-    'Claude ist gerade überlastet – in ein paar Minuten noch einmal versuchen.':
-        'Claude가 지금 과부하 상태입니다 – 몇 분 후에 다시 시도하세요.',
-    'Claude hat die Anfrage nicht angenommen – zu gross oder vom gewählten Modell nicht unterstützt.':
-        'Claude가 요청을 받지 않았습니다 – 너무 크거나 선택한 모델이 지원하지 않습니다.',
+    '{ki} fragen: „{q}“':
+        '{ki}에게 묻기: ‘{q}’',
+    'Schickt nur die Frage und die Namen der Einstellungen an {ki}':
+        '질문과 설정 이름만 {ki}에게 보냅니다',
+    '{ki} denkt nach …':
+        '{ki}가 생각하는 중 …',
+    '{ki} hat nichts Passendes gefunden.':
+        '{ki}가 맞는 것을 찾지 못했습니다.',
+    '{ki} hat die Frage abgelehnt.':
+        '{ki}가 질문을 거절했습니다.',
+    '{ki}: Die Antwort wurde abgeschnitten – die Frage enger stellen und noch einmal versuchen.':
+        '{ki}: 답변이 중간에 잘렸습니다 – 질문을 더 좁혀서 다시 시도하세요.',
+    '{ki} ist gerade überlastet – in ein paar Minuten noch einmal versuchen.':
+        '{ki}가 지금 과부하 상태입니다 – 몇 분 후에 다시 시도하세요.',
+    '{ki} hat die Anfrage nicht angenommen – zu gross oder vom gewählten Modell nicht unterstützt.':
+        '{ki}가 요청을 받지 않았습니다 – 너무 크거나 선택한 모델이 지원하지 않습니다.',
     'Annahmen':
         '가정',
     'Anzahl':
@@ -2332,28 +2332,28 @@ T = {
         '{name}만 적용',
     'Tokens':
         '토큰',
-    'Claude hat unverständlich geantwortet.':
-        'Claude의 답변을 읽을 수 없습니다.',
-    'Claude ist nicht erreichbar – keine Internetverbindung?':
-        'Claude에 연결할 수 없습니다 – 인터넷 연결이 없나요?',
-    'Claude: Zu viele Anfragen – gleich noch einmal versuchen.':
-        'Claude: 요청이 너무 많습니다 – 잠시 후 다시 시도하세요.',
-    'Kein API-Key – unter Einstellungen → Verbindungen → Claude eintragen.':
-        'API 키 없음 – 설정 → 연결 → Claude에서 입력하세요.',
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit Claude bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, Claude schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        '큰 클립 편집기에 ‘Claude로 편집’ 섹션을 표시합니다: 편집에 원하는 내용을 쓰면 Claude가 단계를 제안하고, 적용하거나 버릴 수 있습니다. 요청과 숫자로 된 편집 정보만 전송됩니다 – 이미지나 파일 이름은 보내지 않습니다. 본인의 API 키가 필요합니다.',
-    'Claude':
-        'Claude',
-    'Im Clip-Editor Claude nutzen':
-        '클립 편집기에서 Claude 사용',
-    'Mit Claude bearbeiten':
-        'Claude로 편집',
+    '{ki} hat unverständlich geantwortet.':
+        '{ki}의 답변을 읽을 수 없습니다.',
+    '{ki} ist nicht erreichbar – keine Internetverbindung?':
+        '{ki}에 연결할 수 없습니다 – 인터넷 연결이 없나요?',
+    '{ki}: Zu viele Anfragen – gleich noch einmal versuchen.':
+        '{ki}: 요청이 너무 많습니다 – 잠시 후 다시 시도하세요.',
+    'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
+        'API 키 없음 – 설정 → 연결 → {ki}에서 입력하세요.',
+    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        '큰 클립 편집기에 ‘{ki}로 편집’ 섹션을 표시합니다: 편집에 원하는 내용을 쓰면 {ki}가 단계를 제안하고, 적용하거나 버릴 수 있습니다. 요청과 숫자로 된 편집 정보만 전송됩니다 – 이미지나 파일 이름은 보내지 않습니다. 본인의 API 키가 필요합니다.',
+    '{ki}':
+        '{ki}',
+    'Im Clip-Editor {ki} nutzen':
+        '클립 편집기에서 {ki} 사용',
+    'Mit {ki} bearbeiten':
+        '{ki}로 편집',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         '예: 처음 10초 삭제, 0:40부터 2배속, 쇼츠로',
     'Vorschlagen':
         '제안',
-    'Schickt deine Bitte und den Schnitt als Zahlen (Zeiten, Tempo, Blenden – kein Bild, kein Dateiname) an Claude; nichts wird geändert, bevor du übernimmst.':
-        '요청과 숫자로 된 편집 정보(시간, 속도, 페이드 – 이미지와 파일 이름 없음)를 Claude에게 보냅니다. 적용하기 전에는 아무것도 바뀌지 않습니다.',
+    'Schickt deine Bitte und den Schnitt als Zahlen (Zeiten, Tempo, Blenden – kein Bild, kein Dateiname) an {ki}; nichts wird geändert, bevor du übernimmst.':
+        '요청과 숫자로 된 편집 정보(시간, 속도, 페이드 – 이미지와 파일 이름 없음)를 {ki}에게 보냅니다. 적용하기 전에는 아무것도 바뀌지 않습니다.',
     'Übernehmen':
         '적용',
     'Führt die vorgeschlagenen Schritte aus – ein Schritt zum Rückgängigmachen (Strg+Z).':
@@ -2362,12 +2362,12 @@ T = {
         '버리기',
     'Vergisst den Vorschlag; der Schnitt bleibt, wie er ist.':
         '제안을 버립니다. 편집은 그대로 유지됩니다.',
-    'Aus – in Einstellungen → Verbindungen → Claude „Im Clip-Editor Claude nutzen“ einschalten und einen API-Key eintragen.':
-        '꺼짐 – 설정 → 연결 → Claude에서 ‘클립 편집기에서 Claude 사용’을 켜고 API 키를 입력하세요.',
+    'Aus – in Einstellungen → Verbindungen → {ki} „Im Clip-Editor {ki} nutzen“ einschalten und einen API-Key eintragen.':
+        '꺼짐 – 설정 → 연결 → {ki}에서 ‘클립 편집기에서 {ki} 사용’을 켜고 API 키를 입력하세요.',
     'Der Schnitt hat sich inzwischen geändert – bitte neu vorschlagen.':
         '그사이에 편집이 바뀌었습니다 – 다시 제안을 요청하세요.',
-    'Claude hat keinen passenden Schritt gefunden.':
-        'Claude가 맞는 단계를 찾지 못했습니다.',
+    '{ki} hat keinen passenden Schritt gefunden.':
+        '{ki}가 맞는 단계를 찾지 못했습니다.',
     'Übernommen – Strg+Z macht es rückgängig.':
         '적용됨 – Ctrl+Z로 되돌릴 수 있습니다.',
     'übersprungen: {why}':
@@ -2430,8 +2430,8 @@ T = {
         'Claude: 이 API 키로는 요청을 보낼 수 없습니다 – Anthropic Console에서 확인하세요(‘API 키 받기’로 엽니다).',
     'Claude: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die Anthropic Console).':
         'Claude: API 키가 받아들여지지 않습니다 – 설정 → 연결에서 확인하세요(‘API 키 받기’는 Anthropic Console을 엽니다).',
-    'Claude: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → „Guthaben aufladen“.':
-        'Claude: API 계정에 크레딧이 남아 있지 않습니다 – 설정 → 연결 → ‘크레딧 추가’.',
+    '{ki}: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → „Guthaben aufladen“.':
+        '{ki}: API 계정에 크레딧이 남아 있지 않습니다 – 설정 → 연결 → ‘크레딧 추가’.',
     'API-Key holen':
         'API 키 받기',
     'Guthaben aufladen':
@@ -2440,30 +2440,30 @@ T = {
         '브라우저에서 Anthropic Console의 ‘API keys’ 페이지(platform.claude.com)를 엽니다. 거기서 키를 만들어 여기에 붙여 넣으세요 – sk-ant-로 시작합니다.',
     'Öffnet die Seite „Billing“ der Anthropic Console im Browser. Die API wird getrennt von einem Claude-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.':
         '브라우저에서 Anthropic Console의 ‘Billing’ 페이지를 엽니다. API는 Claude 구독과 별도로 선불로 결제하며, 거기서 월 지출 한도도 설정할 수 있습니다.',
-    'Zeigt in der Suche (Strg+F) die Zeile „Claude fragen“. Erst wenn du sie wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und Aktionen an Claude (api.anthropic.com) – nie Runden, Maps oder Spieldaten. Braucht einen eigenen API-Key.':
-        '검색(Ctrl+F)에 ‘Claude에게 묻기’ 행을 표시합니다. 그 행을 선택할 때만 질문과 설정, 페이지, 동작의 이름이 Claude(api.anthropic.com)에게 전송됩니다 – 라운드, 맵, 게임 데이터는 절대 보내지 않습니다. 본인의 API 키가 필요합니다.',
-    'Schickt eine kleine Probefrage an Claude und sagt, ob der API-Key angenommen wird (kostet einen kleinen Betrag deines API-Guthabens).':
-        'Claude에게 작은 테스트 질문을 보내 API 키가 받아들여지는지 알려 줍니다(API 크레딧이 약간 사용됨).',
-    'Entfernt den API-Key von diesem PC; die Suche fragt Claude dann nicht mehr.':
-        '이 PC에서 API 키를 제거합니다. 그러면 검색이 더 이상 Claude에게 묻지 않습니다.',
-    'In der Suche Claude fragen können':
-        '검색에서 Claude에게 묻기',
+    'Zeigt in der Suche (Strg+F) die Zeile „{ki} fragen“. Erst wenn du sie wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und Aktionen an {ki} ({ki_host}) – nie Runden, Maps oder Spieldaten. Braucht einen eigenen API-Key.':
+        '검색(Ctrl+F)에 ‘{ki}에게 묻기’ 행을 표시합니다. 그 행을 선택할 때만 질문과 설정, 페이지, 동작의 이름이 {ki}({ki_host})에게 전송됩니다 – 라운드, 맵, 게임 데이터는 절대 보내지 않습니다. 본인의 API 키가 필요합니다.',
+    'Schickt eine kleine Probefrage an {ki} und sagt, ob der API-Key angenommen wird (kostet einen kleinen Betrag deines API-Guthabens).':
+        '{ki}에게 작은 테스트 질문을 보내 API 키가 받아들여지는지 알려 줍니다(API 크레딧이 약간 사용됨).',
+    'Entfernt den API-Key von diesem PC; die Suche fragt {ki} dann nicht mehr.':
+        '이 PC에서 API 키를 제거합니다. 그러면 검색이 더 이상 {ki}에게 묻지 않습니다.',
+    'In der Suche {ki} fragen können':
+        '검색에서 {ki}에게 묻기',
     'API-Key':
         'API 키',
     'Key prüfen':
         '키 확인',
     'Key löschen':
         '키 삭제',
-    'Claude: Key funktioniert.':
-        'Claude: 키가 작동합니다.',
-    'Claude: prüfe den Key …':
-        'Claude: 키를 확인하는 중 …',
-    'Claude: kein API-Key eingetragen.':
-        'Claude: 입력한 API 키가 없습니다.',
+    '{ki}: Key funktioniert.':
+        '{ki}: 키가 작동합니다.',
+    '{ki}: prüfe den Key …':
+        '{ki}: 키를 확인하는 중 …',
+    '{ki}: kein API-Key eingetragen.':
+        '{ki}: 입력한 API 키가 없습니다.',
     'Claude: Das sieht nicht wie ein API-Key aus (beginnt mit sk-ant-).':
         'Claude: API 키처럼 보이지 않습니다(sk-ant-로 시작해야 함).',
-    'Claude: Key eingetragen.':
-        'Claude: 키가 입력되었습니다.',
+    '{ki}: Key eingetragen.':
+        '{ki}: 키가 입력되었습니다.',
     'Einrichtung':
         '설정',
     'Optional':
@@ -3415,10 +3415,20 @@ T = {
         'Medal처럼: 프로그램이 OBS의 모든 소리 소스를 트랙 1(전체 – 어떤 플레이어에서도 재생)과 각자의 트랙에 할당합니다: DBD만 2, Discord 3, 마이크 4, OBS의 다른 모든 소리 소스(예: Spotify, 브라우저) 5 = 배경. Windows 데스크톱 소리에는 DBD와 Discord도 들어 있으므로 트랙 1에만 둡니다. 클립 편집기에서 각 소스를 켜고 끄고 음량을 설정하며, 저장할 때 ffmpeg가 믹싱합니다. OBS는 출력 방식 ‘고급’에서 오디오 트랙 1–5를 체크했을 때만 트랙을 씁니다(MKV 또는 MP4, FLV 제외). 프로그램은 DBD가 시작될 때 이를 확인해 알려 주지만 OBS 프로필은 바꾸지 않습니다. 끄기 = 트랙은 OBS에서 설정한 그대로.',
     'Nur der Ton von DBD im Sofort-Clip.':
         '즉석 클립에 DBD의 소리만.',
-    'Ton von Discord (Sprachchat) in der Aufnahme bzw. im Sofort-Clip.':
-        '녹화 또는 즉석 클립에 Discord(음성 채팅)의 소리.',
-    'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip.':
-        '마이크 – OBS의 ‘마이크/보조’ 소스, 또는 즉석 클립의 해당 트랙.',
+    'Ton von Discord (Sprachchat) in der Aufnahme bzw. im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        '녹화 또는 즉석 클립에 Discord(음성 채팅)의 소리. 통화에 참여한 모든 사람이 녹화에 동의해야 합니다.',
+    'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        '마이크 – OBS의 ‘마이크/보조’ 소스, 또는 즉석 클립의 해당 트랙. 통화에 참여한 모든 사람이 녹화에 동의해야 합니다.',
+    'Stimmen in der Aufnahme':
+        '녹화에 담기는 목소리',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
+        '통화에 참여한 모든 사람이 녹화에 동의해야 합니다 – 먼저 물어보세요. 동의 없는 녹음은 범죄가 될 수 있습니다. Discord, 마이크, 데스크톱 소리에 적용됩니다: 모든 라운드, 즉석 클립(F8), YouTube 업로드.',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
+        'Discord를 다시 빼려면: OBS가 소리 소스마다 별도 트랙에 기록하는 경우, 클립 편집기에서 Discord를 끄고 다시 저장하세요 – 새 파일에는 Discord가 없습니다. 녹화와 즉석 클립 자체에는 소리가 남으며, 업로드해도 마찬가지입니다.',
+    'Ändern: Einstellungen → Aufnahmen.':
+        '변경: 설정 → 녹화.',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
+        '통화에 참여한 모든 사람이 녹화에 동의해야 합니다 – 파일은 Discord와 마이크를 포함한 모든 오디오 트랙과 함께 업로드됩니다.',
     'Hintergrund':
         '배경',
     'Andere Programme mit eigener Tonquelle in OBS (z. B. Spotify, Browser) – OBS-Spur 5. Der Desktop-Ton von Windows enthält auch DBD und Discord und liegt nur auf Spur 1.':
@@ -3475,8 +3485,8 @@ T = {
         '프로그램이 현재 OBS 장면에 DBD와 Discord용 애플리케이션 오디오 캡처를 하나씩 만들고(한 번), 선택에 따라 소리 소스를 음소거하거나 해제합니다 – DBD가 시작될 때와 여기서 바꿀 때마다, 라운드 중에도. 캡처는 OBS가 하며 프로그램은 DBD를 건드리지 않습니다. OBS 28 이상이 필요합니다.',
     'Ton des Spiels in der Aufnahme.':
         '녹화에 게임 소리.',
-    'Alles andere, was am PC zu hören ist (Musik, Browser, Systemtöne) – die Quelle „Desktop-Audio“ in OBS.':
-        'PC에서 들리는 나머지 모든 소리(음악, 브라우저, 시스템 소리) – OBS의 ‘데스크톱 오디오’ 소스.',
+    'Alles, was am PC zu hören ist (Musik, Browser, Systemtöne, auch Discord) – die Quelle „Desktop-Audio“ in OBS. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'PC에서 들리는 모든 소리(음악, 브라우저, 시스템 소리, Discord 포함) – OBS의 ‘데스크톱 오디오’ 소스. 통화에 참여한 모든 사람이 녹화에 동의해야 합니다.',
     'Als Farming markieren':
         '파밍으로 표시',
     'Grund':
@@ -3825,8 +3835,8 @@ T = {
         'YouTube에서 재생목록 목록을 가져와(1단위) 두 선택 상자에 넣습니다. 새 재생목록은 YouTube에서 만든 후 목록을 다시 불러오세요.',
     'YouTube: Fehler – {error}':
         'YouTube: 오류 – {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt etwa sechs Uploads am Tag, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        '새 클립(F8과 편집기에서)은 모두 대기열에 들어가며, 로비나 라운드 중이 아닐 때 바로 채널에 올라갑니다 – 공개 범위는 오른쪽 설정, 기본값은 비공개. 라운드는 요청할 때만 업로드됩니다(녹화에서 오른쪽 클릭). Google은 하루 약 6개의 업로드를 허용하며, 나머지는 다음 날까지 기다립니다. 파일은 디스크에 남습니다.',
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Fog Scout lädt höchstens sechs Videos am Tag hoch, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
+        '새 클립(F8과 편집기에서)은 모두 대기열에 들어가며, 로비나 라운드 중이 아닐 때 바로 채널에 올라갑니다 – 공개 범위는 오른쪽 설정, 기본값은 비공개. 라운드는 요청할 때만 업로드됩니다(녹화에서 오른쪽 클릭). Fog Scout는 하루 최대 6개의 동영상을 업로드하며, 나머지는 다음 날까지 기다립니다. 파일은 디스크에 남습니다.',
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         '브라우저에서 Google Cloud 콘솔의 사용자 인증 정보 페이지를 엽니다: 프로젝트를 만들고, ‘YouTube Data API v3’를 사용 설정하고, OAuth 클라이언트 ‘데스크톱 앱’을 만든 후 클라이언트 ID와 보안 비밀을 여기에 붙여 넣으세요.',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':
@@ -4679,8 +4689,8 @@ T = {
         '{file} 인코딩 중 …',
     'Titel & Vorschaubild':
         '제목 & 썸네일',
-    'Claude fragt: {question}':
-        'Claude의 질문: {question}',
+    '{ki} fragt: {question}':
+        '{ki}의 질문: {question}',
     'Deine Antwort …':
         '답변 …',
     'Name der Vorlage':
@@ -4689,8 +4699,8 @@ T = {
         '템플릿으로 저장',
     'Merkt sich die eben übernommenen Schritte (ohne Zensurkästen) als Vorlage – Zeiten vom Anfang bzw. vom Ende aus, damit sie auch bei anderen Längen passen.':
         '방금 한 단계들(가리기 상자 제외)을 템플릿으로 보관합니다 – 시간은 처음 또는 끝 기준이므로 다른 길이에도 맞습니다.',
-    'Schlägt die Schritte der Vorlage für diesen Schnitt vor – ohne Claude, kostenlos; erst „Übernehmen“ ändert den Schnitt.':
-        '이 편집에 템플릿의 단계를 제안합니다 – Claude 없이, 무료. ‘적용’을 눌러야 편집이 바뀝니다.',
+    'Schlägt die Schritte der Vorlage für diesen Schnitt vor – ohne {ki}, kostenlos; erst „Übernehmen“ ändert den Schnitt.':
+        '이 편집에 템플릿의 단계를 제안합니다 – {ki} 없이, 무료. ‘적용’을 눌러야 편집이 바뀝니다.',
     'Vorlage löschen':
         '템플릿 삭제',
     'Entfernt die gewählte Vorlage.':
@@ -4705,10 +4715,10 @@ T = {
         '템플릿 ‘{name}’',
     'Vorlage „{name}“ gelöscht.':
         '템플릿 ‘{name}’ 삭제됨.',
-    'Schickt dieselben acht Standbilder wie „Export prüfen“ an Claude; Claude wählt das beste Vorschaubild und schlägt einen Titel vor. Den Titel übernimmst du selbst, das Vorschaubild wird nur als Bild in „Clips“ gespeichert – nichts wird hochgeladen.':
-        '‘내보내기 확인’과 같은 정지 화면 8개를 Claude에게 보냅니다. Claude가 가장 좋은 썸네일을 고르고 제목을 제안합니다. 제목은 직접 가져가고 썸네일은 ‘Clips’에 이미지로만 저장됩니다 – 아무것도 업로드되지 않습니다.',
-    'Claude sucht unter {n} Standbildern ein Vorschaubild …':
-        'Claude가 정지 화면 {n}개 중에서 썸네일을 고르는 중 …',
+    'Schickt dieselben acht Standbilder wie „Export prüfen“ an {ki}; {ki} wählt das beste Vorschaubild und schlägt einen Titel vor. Den Titel übernimmst du selbst, das Vorschaubild wird nur als Bild in „Clips“ gespeichert – nichts wird hochgeladen.':
+        '‘내보내기 확인’과 같은 정지 화면 8개를 {ki}에게 보냅니다. {ki}가 가장 좋은 썸네일을 고르고 제목을 제안합니다. 제목은 직접 가져가고 썸네일은 ‘Clips’에 이미지로만 저장됩니다 – 아무것도 업로드되지 않습니다.',
+    '{ki} sucht unter {n} Standbildern ein Vorschaubild …':
+        '{ki}가 정지 화면 {n}개 중에서 썸네일을 고르는 중 …',
     'Als Short-Titel: „{title}“':
         '쇼츠 제목으로: ‘{title}’',
     'Übernimmt den Titel als Titel des Shorts (ein Schritt zum Rückgängigmachen). Für YouTube kopierst du ihn selbst.':
@@ -4723,12 +4733,12 @@ T = {
         '썸네일',
     'Export prüfen':
         '내보내기 확인',
-    'Schickt acht Standbilder des fertigen Schnitts (Bildausschnitt wie im Export, bereits zensierte Bereiche zensiert) an Claude; Claude meldet noch lesbare Namen oder Chat und anderes, das so nicht geteilt werden sollte. Ein Klick auf einen Fund springt hin und schlägt einen Zensurkasten vor.':
-        '완성된 편집의 정지 화면 8개(내보내기처럼 잘리고 가린 영역은 가려짐)를 Claude에게 보냅니다. Claude가 아직 읽을 수 있는 이름이나 채팅, 그 밖에 이대로 공유하면 안 되는 것을 알려 줍니다. 결과를 클릭하면 그 위치로 이동하고 가리기 상자를 제안합니다.',
-    'Claude prüft {n} Standbilder des fertigen Schnitts …':
-        'Claude가 완성된 편집의 정지 화면 {n}개를 확인하는 중 …',
-    'Claude hat nichts gefunden, das so nicht geteilt werden sollte.':
-        'Claude가 이대로 공유하면 안 되는 것을 찾지 못했습니다.',
+    'Schickt acht Standbilder des fertigen Schnitts (Bildausschnitt wie im Export, bereits zensierte Bereiche zensiert) an {ki}; {ki} meldet noch lesbare Namen oder Chat und anderes, das so nicht geteilt werden sollte. Ein Klick auf einen Fund springt hin und schlägt einen Zensurkasten vor.':
+        '완성된 편집의 정지 화면 8개(내보내기처럼 잘리고 가린 영역은 가려짐)를 {ki}에게 보냅니다. {ki}가 아직 읽을 수 있는 이름이나 채팅, 그 밖에 이대로 공유하면 안 되는 것을 알려 줍니다. 결과를 클릭하면 그 위치로 이동하고 가리기 상자를 제안합니다.',
+    '{ki} prüft {n} Standbilder des fertigen Schnitts …':
+        '{ki}가 완성된 편집의 정지 화면 {n}개를 확인하는 중 …',
+    '{ki} hat nichts gefunden, das so nicht geteilt werden sollte.':
+        '{ki}가 이대로 공유하면 안 되는 것을 찾지 못했습니다.',
     'Springt hin und schlägt einen Zensurkasten für diese Stelle vor.':
         '그 위치로 이동하고 이 지점에 가리기 상자를 제안합니다.',
     'Springt hin.':
@@ -4751,10 +4761,10 @@ T = {
         '번호가 붙은 결과를 가리기 상자로 바꿉니다(한 번에 실행 취소 가능).',
     'Vorschläge verwerfen':
         '제안 버리기',
-    'Claude: nur Namen':
-        'Claude: 이름만',
-    'Schickt das Standbild (zensierte Bereiche bleiben zensiert) mit den nummerierten Fundstellen an Claude; Claude nennt nur die Nummern, die Namen oder Chat zeigen – die übrigen Vorschläge fallen weg.':
-        '정지 화면(가린 영역은 가려진 채로)과 번호가 붙은 결과를 Claude에게 보냅니다. Claude는 이름이나 채팅이 보이는 번호만 알려 주고, 나머지 제안은 사라집니다.',
+    '{ki}: nur Namen':
+        '{ki}: 이름만',
+    'Schickt das Standbild (zensierte Bereiche bleiben zensiert) mit den nummerierten Fundstellen an {ki}; {ki} nennt nur die Nummern, die Namen oder Chat zeigen – die übrigen Vorschläge fallen weg.':
+        '정지 화면(가린 영역은 가려진 채로)과 번호가 붙은 결과를 {ki}에게 보냅니다. {ki}는 이름이나 채팅이 보이는 번호만 알려 주고, 나머지 제안은 사라집니다.',
     'Die Texterkennung ist in dieser Installation nicht vorhanden.':
         '이 설치에서는 텍스트 인식을 사용할 수 없습니다.',
     'Suche Text im Bild …':
@@ -4767,12 +4777,12 @@ T = {
         '텍스트 위치 {n}곳 찾음 – ‘제안 적용’을 누르면 가려집니다.',
     '{n} Kästen gesetzt.':
         '상자 {n}개 설정됨.',
-    'Claude sieht sich {n} Fundstellen an …':
-        'Claude가 결과 {n}개를 보는 중 …',
-    'Claude hält keine Fundstelle für einen Namen oder Chat.':
-        'Claude는 결과 중 이름이나 채팅이 없다고 판단했습니다.',
-    '{n} Fundstellen zeigen laut Claude Namen oder Chat.':
-        'Claude에 따르면 결과 {n}개에 이름이나 채팅이 보입니다.',
+    '{ki} sieht sich {n} Fundstellen an …':
+        '{ki}가 결과 {n}개를 보는 중 …',
+    '{ki} hält keine Fundstelle für einen Namen oder Chat.':
+        '{ki}는 결과 중 이름이나 채팅이 없다고 판단했습니다.',
+    '{n} Fundstellen zeigen laut {ki} Namen oder Chat.':
+        '{ki}에 따르면 결과 {n}개에 이름이나 채팅이 보입니다.',
     'Kasten ab hier':
         '여기부터 상자',
     'Kasten bis hier':
@@ -5289,12 +5299,12 @@ T = {
         '‘{text}’와(과) 일치하는 맵이 없습니다. 검색은 모든 게임 언어의 맵 및 렐름 이름과 약어를 찾습니다.',
     'Leert das Suchfeld und zeigt wieder alle Maps.':
         '검색 필드를 지우고 모든 맵을 다시 표시합니다.',
-    'Claude hilft nur auf deinen Klick und schlägt nur vor – ausgeführt wird erst, was du bestätigst.\n1. „API-Key holen“ und den Key hier einfügen.\n2. „Guthaben aufladen“ – ein Claude-Abo gilt hier nicht.\n3. Anhaken, wo Claude helfen darf.':
-        'Claude는 클릭할 때만 돕고 제안만 합니다. 확인하기 전에는 아무것도 실행되지 않습니다.\n1. ‘API 키 받기’로 키를 받아 여기에 붙여 넣습니다.\n2. ‘크레딧 추가’ – Claude 구독은 여기에 적용되지 않습니다.\n3. Claude가 도와도 되는 곳에 체크합니다.',
+    '{ki} hilft nur auf deinen Klick und schlägt nur vor – ausgeführt wird erst, was du bestätigst.\n1. „API-Key holen“ und den Key hier einfügen.\n2. „Guthaben aufladen“ – ein {ki}-Abo gilt hier nicht.\n3. Anhaken, wo {ki} helfen darf.':
+        '{ki}는 클릭할 때만 돕고 제안만 합니다. 확인하기 전에는 아무것도 실행되지 않습니다.\n1. ‘API 키 받기’로 키를 받아 여기에 붙여 넣습니다.\n2. ‘크레딧 추가’ – {ki} 구독은 여기에 적용되지 않습니다.\n3. {ki}가 도와도 되는 곳에 체크합니다.',
     'Zeigt in der Musikkarte, was in Spotify als Nächstes kommt. Gelesen wird nur die Warteschlange.\n1. Im Developer-Dashboard „Create app“ anlegen (API „Web API“), als Redirect URI genau {uri}\n2. Die Client-ID hier einfügen.\n3. „Mit Spotify verbinden“.':
         'Spotify에서 다음에 나올 곡을 음악 카드에 표시합니다. 대기열만 읽습니다.\n1. 개발자 대시보드에서 ‘Create app’(API ‘Web API’)을 만들고 Redirect URI에 정확히 {uri} 입력\n2. Client ID를 여기에 붙여 넣습니다.\n3. ‘Spotify에 연결’을 누릅니다.',
-    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, etwa sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
-        '클립은 자동으로, 라운드는 요청할 때만 업로드합니다. 로비나 라운드 중에는 하지 않으며 하루 약 6개입니다.\n1. Google Cloud Console에서 프로젝트를 만들고 ‘YouTube Data API v3’를 사용 설정합니다.\n2. OAuth 클라이언트 ‘데스크톱 앱’을 만들고 동의 화면을 게시합니다.\n3. 여기서 JSON 파일을 불러온 뒤 ‘YouTube에 연결’을 누릅니다.\n재생목록을 쓰려면 한 번 더 연결하세요.',
+    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, höchstens sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
+        '클립은 자동으로, 라운드는 요청할 때만 업로드합니다. 로비나 라운드 중에는 하지 않으며 하루 최대 6개입니다.\n1. Google Cloud Console에서 프로젝트를 만들고 ‘YouTube Data API v3’를 사용 설정합니다.\n2. OAuth 클라이언트 ‘데스크톱 앱’을 만들고 동의 화면을 게시합니다.\n3. 여기서 JSON 파일을 불러온 뒤 ‘YouTube에 연결’을 누릅니다.\n재생목록을 쓰려면 한 번 더 연결하세요.',
     'Liest Client-ID und Client-Secret aus der Datei „client_secret_….json“, die Google nach dem Anlegen des OAuth-Clients zum Herunterladen anbietet („JSON herunterladen“). Die Datei wird nur gelesen und bleibt, wo sie ist; das Secret landet mit der Windows-Verschlüsselung in den Einstellungen (sonst gilt es nur bis zum Beenden).':
         'OAuth 클라이언트를 만든 후 Google이 다운로드로 제공하는 ‘client_secret_….json’ 파일(‘JSON 다운로드’)에서 클라이언트 ID와 클라이언트 보안 비밀을 읽습니다. 파일은 읽기만 하고 그대로 둡니다. 보안 비밀은 Windows 암호화로 설정에 저장됩니다(그렇지 않으면 종료할 때까지만 유지).',
     'Öffnet die Google-Anmeldung im Browser (nur Recht „Videos hochladen“). Danach kommt der Browser auf 127.0.0.1 zurück und das Programm merkt sich die Freigabe mit der Windows-Verschlüsselung auf diesem PC (sonst nur bis zum Beenden). Dafür hört es nur während der Anmeldung einmal auf einem freien Port.':
@@ -5303,10 +5313,10 @@ T = {
         '브라우저에서 Spotify 로그인을 엽니다. 동의하면 브라우저가 127.0.0.1로 돌아오고 프로그램이 동의를 보관합니다(Windows 암호화로 이 PC에만 – 그렇지 않으면 종료할 때까지만). 이를 위해 로그인 중에만 이 포트에서 한 번 수신합니다.',
     '({how})':
         '({how})',
-    'Claude: API-Key gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, darum wird er nicht gespeichert.':
-        'Claude: API 키는 종료할 때까지만 유지됩니다 – Windows 암호화를 사용할 수 없어 저장되지 않습니다.',
-    'Claude: Der gespeicherte Key ist auf diesem PC nicht lesbar – bitte neu eintragen oder „Key löschen“.':
-        'Claude: 저장된 키를 이 PC에서 읽을 수 없습니다 – 다시 입력하거나 ‘키 삭제’를 사용하세요.',
+    '{ki}: API-Key gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, darum wird er nicht gespeichert.':
+        '{ki}: API 키는 종료할 때까지만 유지됩니다 – Windows 암호화를 사용할 수 없어 저장되지 않습니다.',
+    '{ki}: Der gespeicherte Key ist auf diesem PC nicht lesbar – bitte neu eintragen oder „Key löschen“.':
+        '{ki}: 저장된 키를 이 PC에서 읽을 수 없습니다 – 다시 입력하거나 ‘키 삭제’를 사용하세요.',
     'OBS-Passwort gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, darum wird es nicht gespeichert.':
         'OBS 비밀번호는 종료할 때까지만 유지됩니다 – Windows 암호화를 사용할 수 없어 저장되지 않습니다.',
     'OBS-Passwort ist nicht verschlüsselt gespeichert – die Windows-Verschlüsselung ist nicht verfügbar.':
@@ -5477,28 +5487,28 @@ T = {
         '설정을 마치고 서버 페이지를 엽니다 – 거기서 DBD가 매치를 찾을 지역을 선택하세요.',
     'Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.':
         '설정, 라운드, 로그, 백업이 있는 폴더를 탐색기에서 엽니다.',
-    'Aus – in Einstellungen → Verbindungen → Claude „Bilder im Bild-Editor an Claude schicken“ einschalten und einen API-Key eintragen.':
-        '꺼짐 – 설정 → 연결 → Claude에서 ‘이미지 편집기의 이미지를 Claude에게 보내기’를 켜고 API 키를 입력하세요.',
+    'Aus – in Einstellungen → Verbindungen → {ki} „Bilder im Bild-Editor an {ki} schicken“ einschalten und einen API-Key eintragen.':
+        '꺼짐 – 설정 → 연결 → {ki}에서 ‘이미지 편집기의 이미지를 {ki}에게 보내기’를 켜고 API 키를 입력하세요.',
     'Ausschnitt ausserhalb des Bildes':
         '이미지 밖의 자르기',
     'Bereich unkenntlich machen ({x} %, {y} %)':
         '영역 가리기({x}%, {y}%)',
-    'Bilder im Bild-Editor an Claude schicken':
-        '이미지 편집기의 이미지를 Claude에게 보내기',
-    'Bilder können Spielernamen zeigen – sie gehen nur auf deinen Klick „Vorschlagen“ an Claude, verkleinert und nur im Speicher; bereits zensierte Bereiche bleiben zensiert. Statistik-Fragen senden nur Zähler und Quoten je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
-        '이미지에 플레이어 이름이 보일 수 있습니다 – ‘제안’을 클릭할 때만, 축소된 채 메모리에서만 Claude에게 갑니다. 이미 가린 영역은 가려진 채로 유지됩니다. 통계 질문은 역할, 살인마, 맵, 지역, 시간대별 개수와 비율만 보냅니다 – 개별 라운드나 플레이어 이름은 보내지 않습니다.',
-    'Claude hat keine Antwort gegeben.':
-        'Claude가 답변하지 않았습니다.',
-    'Claude zur Statistik fragen: „{q}“':
-        '통계에 대해 Claude에게 묻기: ‘{q}’',
-    'Claude: Key eingetragen, Claude ist überall aus.':
-        'Claude: 키가 입력되었지만 Claude는 모든 곳에서 꺼져 있습니다.',
+    'Bilder im Bild-Editor an {ki} schicken':
+        '이미지 편집기의 이미지를 {ki}에게 보내기',
+    'Bilder können Spielernamen zeigen – sie gehen nur auf deinen Klick „Vorschlagen“ an {ki}, verkleinert und nur im Speicher; bereits zensierte Bereiche bleiben zensiert. Statistik-Fragen senden nur Zähler und Quoten je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
+        '이미지에 플레이어 이름이 보일 수 있습니다 – ‘제안’을 클릭할 때만, 축소된 채 메모리에서만 {ki}에게 갑니다. 이미 가린 영역은 가려진 채로 유지됩니다. 통계 질문은 역할, 살인마, 맵, 지역, 시간대별 개수와 비율만 보냅니다 – 개별 라운드나 플레이어 이름은 보내지 않습니다.',
+    '{ki} hat keine Antwort gegeben.':
+        '{ki}가 답변하지 않았습니다.',
+    '{ki} zur Statistik fragen: „{q}“':
+        '통계에 대해 {ki}에게 묻기: ‘{q}’',
+    '{ki}: Key eingetragen, {ki} ist überall aus.':
+        '{ki}: 키가 입력되었지만 {ki}는 모든 곳에서 꺼져 있습니다.',
     'Das Bild hat sich inzwischen geändert – bitte neu vorschlagen.':
         '그사이에 이미지가 바뀌었습니다 – 다시 제안을 요청하세요.',
-    'Das Bild kann Spielernamen zeigen – es geht nur auf Klick an Claude (api.anthropic.com), verkleinert und nur im Speicher.':
-        '이미지에 플레이어 이름이 보일 수 있습니다 – 클릭할 때만, 축소된 채 메모리에서만 Claude(api.anthropic.com)에게 갑니다.',
-    'Das Bild lässt sich nicht für Claude verkleinern.':
-        'Claude용으로 이미지를 축소할 수 없습니다.',
+    'Das Bild kann Spielernamen zeigen – es geht nur auf Klick an {ki} ({ki_host}), verkleinert und nur im Speicher.':
+        '이미지에 플레이어 이름이 보일 수 있습니다 – 클릭할 때만, 축소된 채 메모리에서만 {ki}({ki_host})에게 갑니다.',
+    'Das Bild lässt sich nicht für {ki} verkleinern.':
+        '{ki}용으로 이미지를 축소할 수 없습니다.',
     'Das Standbild liess sich nicht lesen – nichts gesendet.':
         '정지 화면을 읽을 수 없습니다 – 아무것도 보내지 않았습니다.',
     'Die Statistik liess sich nicht zusammenfassen – Details im Log.':
@@ -5509,34 +5519,34 @@ T = {
         '값 없는 색상',
     'Farbe: Helligkeit {b} %, Kontrast {c} %, Sättigung {s} %':
         '색상: 밝기 {b}%, 대비 {c}%, 채도 {s}%',
-    'In der Suche Statistik-Fragen an Claude stellen':
-        '검색에서 Claude에게 통계 질문하기',
+    'In der Suche Statistik-Fragen an {ki} stellen':
+        '검색에서 {ki}에게 통계 질문하기',
     'Kasten ausserhalb des Bildes':
         '이미지 밖의 상자',
     'Kippen':
         '상하 반전',
-    'Noch keine Runden – Claude hätte nichts zum Auswerten.':
-        '아직 라운드가 없습니다 – Claude가 볼 것이 없습니다.',
-    'Zu wenige Runden – Claude bekommt die Statistik erst ab {n} Runden.':
-        '라운드가 너무 적습니다 – Claude에게는 {n}라운드부터 통계를 보냅니다.',
+    'Noch keine Runden – {ki} hätte nichts zum Auswerten.':
+        '아직 라운드가 없습니다 – {ki}가 볼 것이 없습니다.',
+    'Zu wenige Runden – {ki} bekommt die Statistik erst ab {n} Runden.':
+        '라운드가 너무 적습니다 – {ki}에게는 {n}라운드부터 통계를 보냅니다.',
     'Der Update-Ordner ist ein Link – Download abgelehnt.':
         '업데이트 폴더가 링크입니다 – 다운로드를 거부했습니다.',
     'YouTube: Anmeldung fehlgeschlagen ({error}) – Client-ID und Client-Secret prüfen und noch einmal „Mit YouTube verbinden“ klicken.':
         'YouTube: 로그인 실패({error}) – 클라이언트 ID와 클라이언트 보안 비밀번호를 확인하고 ‘YouTube에 연결’을 한 번 더 클릭하세요.',
-    'Schickt deine Bitte und das Bild, wie es hier zu sehen ist (bereits zensierte Bereiche bleiben zensiert), an Claude; nichts wird geändert, bevor du übernimmst.':
-        '요청과 여기 보이는 이미지(이미 가린 영역은 가려진 채로)를 Claude에게 보냅니다. 적용하기 전에는 아무것도 바뀌지 않습니다.',
-    'Schickt die Frage und Zähler/Quoten deiner Runden an Claude – keine einzelne Runde, keine Namen':
-        '질문과 내 라운드의 개수/비율을 Claude에게 보냅니다 – 개별 라운드와 이름은 보내지 않음',
-    'Schickt zusätzlich das Bild an der Abspielposition (verkleinert, bereits zensierte Bereiche bleiben zensiert) – damit kann Claude z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
-        '재생 헤드 위치의 이미지도 함께 보냅니다(축소, 이미 가린 영역은 가려진 채로) – 그러면 Claude가 예를 들어 이름을 가릴 수 있습니다. 이미지에 플레이어 이름이 보일 수 있습니다.',
+    'Schickt deine Bitte und das Bild, wie es hier zu sehen ist (bereits zensierte Bereiche bleiben zensiert), an {ki}; nichts wird geändert, bevor du übernimmst.':
+        '요청과 여기 보이는 이미지(이미 가린 영역은 가려진 채로)를 {ki}에게 보냅니다. 적용하기 전에는 아무것도 바뀌지 않습니다.',
+    'Schickt die Frage und Zähler/Quoten deiner Runden an {ki} – keine einzelne Runde, keine Namen':
+        '질문과 내 라운드의 개수/비율을 {ki}에게 보냅니다 – 개별 라운드와 이름은 보내지 않음',
+    'Schickt zusätzlich das Bild an der Abspielposition (verkleinert, bereits zensierte Bereiche bleiben zensiert) – damit kann {ki} z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
+        '재생 헤드 위치의 이미지도 함께 보냅니다(축소, 이미 가린 영역은 가려진 채로) – 그러면 {ki}가 예를 들어 이름을 가릴 수 있습니다. 이미지에 플레이어 이름이 보일 수 있습니다.',
     'Spiegeln':
         '좌우 반전',
     'Spiegeln ohne Richtung':
         '방향 없는 반전',
     'Standbild mitsenden':
         '정지 화면 함께 보내기',
-    'Standbilder aus Aufnahmen im Clip-Editor an Claude schicken':
-        '클립 편집기에서 녹화의 정지 화면을 Claude에게 보내기',
+    'Standbilder aus Aufnahmen im Clip-Editor an {ki} schicken':
+        '클립 편집기에서 녹화의 정지 화면을 {ki}에게 보내기',
     'Um {deg}° drehen':
         '{deg}° 회전',
     'Vergisst den Vorschlag; das Bild bleibt, wie es ist.':
@@ -5555,12 +5565,12 @@ T = {
         '예: 플레이어 이름 픽셀화, 16:9로 자르기, 조금 더 밝게',
     'zu viele Kästen':
         '상자가 너무 많음',
-    'Zeigt im Bild-Editor den Reiter „Claude“: Du schreibst, was mit dem Bild passieren soll (Namen verpixeln, zuschneiden, heller), und auf „Vorschlagen“ gehen Bitte und Bild verkleinert an Claude. Das Bild kann Spielernamen zeigen; bereits zensierte Bereiche bleiben zensiert.':
-        '이미지 편집기에 ‘Claude’ 탭을 표시합니다: 이미지에 원하는 작업(이름 픽셀화, 자르기, 밝게)을 쓰고 ‘제안’을 누르면 요청과 축소된 이미지가 Claude에게 갑니다. 이미지에 플레이어 이름이 보일 수 있으며, 이미 가린 영역은 가려진 채로 유지됩니다.',
-    'Erlaubt im grossen Clip-Editor das Häkchen „Standbild mitsenden“: dann geht das Bild an der Abspielposition mit, und Claude kann z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
-        '큰 클립 편집기에서 ‘정지 화면 함께 보내기’ 체크를 허용합니다: 그러면 재생 헤드 위치의 이미지가 함께 가며, Claude가 예를 들어 이름을 가릴 수 있습니다. 이미지에 플레이어 이름이 보일 수 있습니다.',
-    'Zeigt in der Suche (Strg+F) die Zeile „Claude zur Statistik fragen“. Gesendet werden deine Frage und Zähler/Quoten deiner Runden je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
-        '검색(Ctrl+F)에 ‘통계에 대해 Claude에게 묻기’ 행을 표시합니다. 질문과 역할, 살인마, 맵, 지역, 시간대별 내 라운드의 개수/비율이 전송됩니다 – 개별 라운드나 플레이어 이름은 보내지 않습니다.',
+    'Zeigt im Bild-Editor den Reiter „{ki}“: Du schreibst, was mit dem Bild passieren soll (Namen verpixeln, zuschneiden, heller), und auf „Vorschlagen“ gehen Bitte und Bild verkleinert an {ki}. Das Bild kann Spielernamen zeigen; bereits zensierte Bereiche bleiben zensiert.':
+        '이미지 편집기에 ‘{ki}’ 탭을 표시합니다: 이미지에 원하는 작업(이름 픽셀화, 자르기, 밝게)을 쓰고 ‘제안’을 누르면 요청과 축소된 이미지가 {ki}에게 갑니다. 이미지에 플레이어 이름이 보일 수 있으며, 이미 가린 영역은 가려진 채로 유지됩니다.',
+    'Erlaubt im grossen Clip-Editor das Häkchen „Standbild mitsenden“: dann geht das Bild an der Abspielposition mit, und {ki} kann z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
+        '큰 클립 편집기에서 ‘정지 화면 함께 보내기’ 체크를 허용합니다: 그러면 재생 헤드 위치의 이미지가 함께 가며, {ki}가 예를 들어 이름을 가릴 수 있습니다. 이미지에 플레이어 이름이 보일 수 있습니다.',
+    'Zeigt in der Suche (Strg+F) die Zeile „{ki} zur Statistik fragen“. Gesendet werden deine Frage und Zähler/Quoten deiner Runden je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
+        '검색(Ctrl+F)에 ‘통계에 대해 {ki}에게 묻기’ 행을 표시합니다. 질문과 역할, 살인마, 맵, 지역, 시간대별 내 라운드의 개수/비율이 전송됩니다 – 개별 라운드나 플레이어 이름은 보내지 않습니다.',
     'Start: Fenster bereit nach {total} s seit Programmstart (davon {before} s bis Python).':
         '시작: 프로그램 시작 {total}초 후 창 준비됨(그중 Python까지 {before}초).',
     'Haiku – am günstigsten':
@@ -5575,10 +5585,10 @@ T = {
         '모델',
     'Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat {month}. Abgerechnet wird in der Anthropic Console.':
         '비용(정가 기준 추정): 이번 세션 요청 {n}개에 {session}, 이번 달 {month}. 결제는 Anthropic Console에서 이루어집니다.',
-    'Claude: Welcher Build läuft am besten?':
-        'Claude: 어떤 빌드가 가장 좋나요?',
-    'Claude: Woche zusammenfassen':
-        'Claude: 이번 주 요약',
+    '{ki}: Welcher Build läuft am besten?':
+        '{ki}: 어떤 빌드가 가장 좋나요?',
+    '{ki}: Woche zusammenfassen':
+        '{ki}: 이번 주 요약',
     'Fasse meine Woche im Vergleich zur letzten zusammen: was lief besser, was schlechter?':
         '이번 주를 지난주와 비교해 요약해 줘: 무엇이 더 좋아졌고 무엇이 더 나빠졌어?',
     'Welche meiner Perks laufen am besten – getrennt nach Killer und Survivor?':
@@ -5587,14 +5597,14 @@ T = {
         'Fog Scout가 중단되었습니다',
     'Fog Scout wurde am {when} unerwartet beendet. „Diagnose kopieren“ legt einen Bericht mit den Stellen des Absturzes in die Zwischenablage – zum Melden auf GitHub oder im Chat. Der Bericht enthält keine Schlüssel, Titel oder Server-Adressen.':
         'Fog Scout가 {when}에 예기치 않게 종료되었습니다. ‘진단 정보 복사’를 누르면 중단 위치가 담긴 보고서가 클립보드에 복사됩니다 – GitHub나 채팅에서 알릴 때 쓰세요. 보고서에는 키, 곡 제목, 서버 주소가 들어 있지 않습니다.',
-    'Claude hat keine Stelle gefunden, die heraussticht.':
-        'Claude가 눈에 띄는 순간을 찾지 못했습니다.',
-    'Claude sieht sich {n} Standbilder an …':
-        'Claude가 정지 화면 {n}개를 보는 중 …',
+    '{ki} hat keine Stelle gefunden, die heraussticht.':
+        '{ki}가 눈에 띄는 순간을 찾지 못했습니다.',
+    '{ki} sieht sich {n} Standbilder an …':
+        '{ki}가 정지 화면 {n}개를 보는 중 …',
     'Highlights finden':
         '하이라이트 찾기',
-    'Schickt kleine Standbilder des Schnitts (gleichmässig verteilt und an den F8-Marken, bereits zensierte Bereiche zensiert) an Claude; Claude nennt bis zu drei Stellen für einen Short. Die Bilder können Spielernamen zeigen.':
-        '편집의 작은 정지 화면(고르게 분포 및 F8 표시 위치, 이미 가린 영역은 가려진 채로)을 Claude에게 보냅니다. Claude가 쇼츠용 순간을 최대 세 개 알려 줍니다. 이미지에 플레이어 이름이 보일 수 있습니다.',
+    'Schickt kleine Standbilder des Schnitts (gleichmässig verteilt und an den F8-Marken, bereits zensierte Bereiche zensiert) an {ki}; {ki} nennt bis zu drei Stellen für einen Short. Die Bilder können Spielernamen zeigen.':
+        '편집의 작은 정지 화면(고르게 분포 및 F8 표시 위치, 이미 가린 영역은 가려진 채로)을 {ki}에게 보냅니다. {ki}가 쇼츠용 순간을 최대 세 개 알려 줍니다. 이미지에 플레이어 이름이 보일 수 있습니다.',
     'Schlägt vor, nur diesen Teil zu behalten – erst „Übernehmen“ ändert den Schnitt.':
         '이 부분만 남기도록 제안합니다 – ‘적용’을 눌러야 편집이 바뀝니다.',
     'Namen beim Zuschauen':
@@ -5765,8 +5775,8 @@ T = {
         '카드가 보여 줄 장치 – 자동이면 방금 사용한 장치.',
     'Wo die Karte im Bild liegt.':
         '화면에서 카드의 위치.',
-    'Claude baut einen Short aus {n} Standbildern …':
-        'Claude가 정지 화면 {n}개로 쇼츠를 만드는 중 …',
+    '{ki} baut einen Short aus {n} Standbildern …':
+        '{ki}가 정지 화면 {n}개로 쇼츠를 만드는 중 …',
     'Clip um Moment':
         '순간 주변 클립',
     'Der Schnitt hat sich inzwischen geändert – bitte noch einmal.':
@@ -5789,8 +5799,8 @@ T = {
         '입력 없는 시간 줄이기',
     'Momente':
         '순간',
-    'Schickt Standbilder an den gefundenen Momenten (aus Tasten, Spielton und F8-Marken, nur als Zahlen) und den Schnitt an Claude; Claude schlägt einen ganzen Short vor – Ausschnitt, Zeitlupe, Titel, Untertitel. Erst „Übernehmen“ ändert den Schnitt. Die Bilder können Spielernamen zeigen.':
-        '찾은 순간(키, 게임 소리, F8 표시에서 – 숫자로만)의 정지 화면과 편집 정보를 Claude에게 보냅니다. Claude가 쇼츠 전체 – 범위, 슬로 모션, 제목, 자막 – 를 제안합니다. ‘적용’을 눌러야 편집이 바뀝니다. 이미지에 플레이어 이름이 보일 수 있습니다.',
+    'Schickt Standbilder an den gefundenen Momenten (aus Tasten, Spielton und F8-Marken, nur als Zahlen) und den Schnitt an {ki}; {ki} schlägt einen ganzen Short vor – Ausschnitt, Zeitlupe, Titel, Untertitel. Erst „Übernehmen“ ändert den Schnitt. Die Bilder können Spielernamen zeigen.':
+        '찾은 순간(키, 게임 소리, F8 표시에서 – 숫자로만)의 정지 화면과 편집 정보를 {ki}에게 보냅니다. {ki}가 쇼츠 전체 – 범위, 슬로 모션, 제목, 자막 – 를 제안합니다. ‘적용’을 눌러야 편집이 바뀝니다. 이미지에 플레이어 이름이 보일 수 있습니다.',
     'Schneidet Stellen heraus, an denen mindestens {n} s nichts gedrückt war (aus den Eingaben der Aufnahme) – ein Schritt zum Rückgängigmachen.':
         '{n}초 이상 아무 키도 누르지 않은 구간을 잘라냅니다(녹화의 입력 기준) – 한 번에 실행 취소 가능.',
     'Sehe mir Anfang und Ende an …':
@@ -6357,8 +6367,8 @@ T = {
         '자세한 보기를 엽니다.',
     'Dunkel (Hens)':
         '어두움 (Hens)',
-    'Die dunklen Karten von hens333.com (Lethia), wie sie dort stehen – gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen „Dunkel“.':
-        'hens333.com의 어두운 맵(Lethia)을 그대로 표시 – 게임에도 적용됩니다. 직접 추가한 이미지와 어두운 버전이 없는 맵은 ‘어두움’을 사용합니다.',
+    'Die dunklen Karten von hens333.com (Lethia und diesermerlin), wie sie dort stehen – gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen „Dunkel“.':
+        'hens333.com의 어두운 맵(Lethia, diesermerlin)을 그대로 표시 – 게임에도 적용됩니다. 직접 추가한 이미지와 어두운 버전이 없는 맵은 ‘어두움’을 사용합니다.',
     'Öffnet das Log.':
         '로그를 엽니다.',
     'Navigation ausklappen':
@@ -6912,8 +6922,8 @@ T = {
         'Anthropic Console에서 API 키를 만들고 복사합니다.',
     'Den Key hier einfügen und prüfen.':
         '키를 여기에 붙여 넣고 확인합니다.',
-    'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „Claude“ anhaken, wobei Claude helfen darf – jedes Häkchen ist eine eigene Stelle.':
-        '아래의 “모든 설정 보기”를 누르고 “Claude” 상자에서 Claude가 도와도 되는 곳에 체크합니다. 체크마다 별도의 위치입니다.',
+    'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „{ki}“ anhaken, wobei {ki} helfen darf – jedes Häkchen ist eine eigene Stelle.':
+        '아래의 “모든 설정 보기”를 누르고 “{ki}” 상자에서 {ki}가 도와도 되는 곳에 체크합니다. 체크마다 별도의 위치입니다.',
     '{done} von {total} Schritten erledigt':
         '{total}단계 중 {done}단계 완료',
     'Alle Schritte erledigt.':

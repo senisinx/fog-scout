@@ -68,16 +68,16 @@ ERRORS = {"auth": N_("Claude: Der API-Key wird nicht angenommen – unter Einste
                      "(„API-Key holen“ öffnet die Anthropic Console)."),
           "denied": N_("Claude: Dieser API-Key darf keine Anfragen senden – in der Anthropic Console prüfen "
                        "(„API-Key holen“ öffnet sie)."),
-          "rate": N_("Claude: Zu viele Anfragen – gleich noch einmal versuchen."),
-          "quota": N_("Claude: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → "
+          "rate": N_("{ki}: Zu viele Anfragen – gleich noch einmal versuchen."),
+          "quota": N_("{ki}: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → "
                       "„Guthaben aufladen“."),
-          "refused": N_("Claude hat die Frage abgelehnt."),
-          "bad": N_("Claude hat unverständlich geantwortet."),
-          "long": N_("Claude: Die Antwort wurde abgeschnitten – die Frage enger stellen und noch einmal versuchen."),
-          "busy": N_("Claude ist gerade überlastet – in ein paar Minuten noch einmal versuchen."),
-          "request": N_("Claude hat die Anfrage nicht angenommen – zu gross oder vom gewählten Modell nicht "
+          "refused": N_("{ki} hat die Frage abgelehnt."),
+          "bad": N_("{ki} hat unverständlich geantwortet."),
+          "long": N_("{ki}: Die Antwort wurde abgeschnitten – die Frage enger stellen und noch einmal versuchen."),
+          "busy": N_("{ki} ist gerade überlastet – in ein paar Minuten noch einmal versuchen."),
+          "request": N_("{ki} hat die Anfrage nicht angenommen – zu gross oder vom gewählten Modell nicht "
                         "unterstützt."),
-          "net": N_("Claude ist nicht erreichbar – keine Internetverbindung?")}
+          "net": N_("{ki} ist nicht erreichbar – keine Internetverbindung?")}
 
 
 def error_text(kind: str) -> str:

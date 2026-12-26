@@ -169,7 +169,7 @@ class ImageWindow(QWidget):
         self.tools.addTab(self._draw_page(), _("Zeichnen"))
         self.tools.addTab(self._censor_page(), _("Zensieren"))
         self.tools.addTab(self._colour_page(), _("Farbe"))
-        self.tools.addTab(self._claude_page(), _("Claude"))
+        self.tools.addTab(self._claude_page(), _("{ki}"))
         self.tools.currentChanged.connect(self._tab_changed)
         side.addWidget(self.tools)
         side.addStretch()
@@ -362,7 +362,7 @@ class ImageWindow(QWidget):
         r = QHBoxLayout()
         self.cl_ask_btn = self._btn(r, _("Vorschlagen"), self.claude_ask,
                                     _("Schickt deine Bitte und das Bild, wie es hier zu sehen ist (bereits zensierte "
-                                      "Bereiche bleiben zensiert), an Claude; nichts wird geändert, bevor du "
+                                      "Bereiche bleiben zensiert), an {ki}; nichts wird geändert, bevor du "
                                       "übernimmst."))
         r.addStretch()
         pl.addLayout(r)
@@ -380,8 +380,8 @@ class ImageWindow(QWidget):
                                      _("Vergisst den Vorschlag; das Bild bleibt, wie es ist."))
         r.addStretch()
         pl.addLayout(r)
-        hint = PlainLabel(_("Das Bild kann Spielernamen zeigen – es geht nur auf Klick an Claude "
-                            "(api.anthropic.com), verkleinert und nur im Speicher."), "dim")
+        hint = PlainLabel(_("Das Bild kann Spielernamen zeigen – es geht nur auf Klick an {ki} "
+                            "({ki_host}), verkleinert und nur im Speicher."), "dim")
         pl.addWidget(hint)
         self._claude_buttons(False)
         return page
@@ -396,8 +396,8 @@ class ImageWindow(QWidget):
         self.cl_field.setEnabled(on)
         self.cl_ask_btn.setEnabled(on and not self._claude_busy)
         if not on and self._claude_result is None and not self._claude_busy:
-            self.cl_status.setText(_("Aus – in Einstellungen → Verbindungen → Claude „Bilder im Bild-Editor an "
-                                     "Claude schicken“ einschalten und einen API-Key eintragen."))
+            self.cl_status.setText(_("Aus – in Einstellungen → Verbindungen → {ki} „Bilder im Bild-Editor an "
+                                     "{ki} schicken“ einschalten und einen API-Key eintragen."))
             self._claude_off_shown = True
         elif on and getattr(self, "_claude_off_shown", False):
             self._claude_off_shown = False
@@ -414,7 +414,7 @@ class ImageWindow(QWidget):
         try:
             block = askai.image_block(imageclaude.picture(self.original, self.edit))
         except (ValueError, OSError):
-            self.cl_status.setText(_("Das Bild lässt sich nicht für Claude verkleinern."))
+            self.cl_status.setText(_("Das Bild lässt sich nicht für {ki} verkleinern."))
             return
         self._claude_seq += 1
         seq, base, size = self._claude_seq, self.edit.copy(), self._turned_size()
@@ -422,7 +422,7 @@ class ImageWindow(QWidget):
         self.cl_ask_btn.setEnabled(False)
         self._claude_buttons(False)
         self.cl_list.hide()
-        self.cl_status.setText(_("Claude denkt nach …"))
+        self.cl_status.setText(_("{ki} denkt nach …"))
         emit, text = self._claude_bridge.answer.emit, imageclaude.content(wish)
 
         def work():
@@ -480,7 +480,7 @@ class ImageWindow(QWidget):
         self.cl_list.setText("\n".join(lines))
         self.cl_list.setVisible(bool(lines))
         if not done or new == base:
-            self.cl_status.setText(summary or _("Claude hat keinen passenden Schritt gefunden."))
+            self.cl_status.setText(summary or _("{ki} hat keinen passenden Schritt gefunden."))
             return
         self._claude_result = new
         self.cl_status.setText(summary)

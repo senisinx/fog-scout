@@ -775,11 +775,11 @@ EN = {
     "Alle löschen": "Delete all",
     "Datenordner öffnen": "Open data folder",
     "Karten-Ordner öffnen": "Open maps folder",
-    "liest nur Bildschirmpixel, sendet keine Eingaben ans Spiel.": "reads screen pixels only, sends no input to the game.",
+    "liest vom Spiel nur Bildschirmpixel und Fensterinfos, sendet keine Eingaben ans Spiel.": "of the game it reads only screen pixels and window information; it sends no input to the game.",
     "Inoffizielles Fan-Tool, nicht von Behaviour Interactive genehmigt – Nutzung auf eigene Gefahr (siehe LICENSE).":
         "Unofficial fan tool, not approved by Behaviour Interactive – use at your own risk (see LICENSE).",
-    "Kartenbilder: Lethia (hens333.com/callouts, mit Erlaubnis von Hens) · Map-Namen: Luca Fontanot (DBD Map Overlay).":
-        "Map pictures: Lethia (hens333.com/callouts, with permission from Hens) · map names: Luca Fontanot (DBD Map Overlay).",
+    "Kartenbilder: Lethia und diesermerlin (hens333.com/callouts, mit Erlaubnis von Hens) · Map-Namen: Luca Fontanot (DBD Map Overlay).":
+        "Map pictures: Lethia and diesermerlin (hens333.com/callouts, with permission from Hens) · map names: Luca Fontanot (DBD Map Overlay).",
     "Keine. Unbekannte Map-Namen lassen sich nach dem Match im Hauptfenster zuordnen.":
         "None. Unknown map names can be assigned in the main window after the match.",
     "Eigene Zuordnungen": "Own assignments",
@@ -1450,21 +1450,21 @@ EN = {
         'Arrow keys choose · Enter opens · Ctrl+Enter in the game or the recording · Esc closes',
     'Aktionen': 'Actions',
     'Seiten': 'Pages',
-    'Vorschlag von Claude': 'Suggested by Claude',
+    'Vorschlag von {ki}': 'Suggested by {ki}',
     'Enter': 'Enter',
     'Strg+Enter': 'Ctrl+Enter',
-    'Claude fragen: „{q}“': 'Ask Claude: “{q}”',
-    'Schickt nur die Frage und die Namen der Einstellungen an Claude':
-        'Sends only the question and the names of the settings to Claude',
-    'Claude denkt nach …': 'Claude is thinking …',
-    'Claude hat nichts Passendes gefunden.': 'Claude found nothing that fits.',
-    'Claude hat die Frage abgelehnt.': 'Claude declined the question.',
-    'Claude: Die Antwort wurde abgeschnitten – die Frage enger stellen und noch einmal versuchen.':
-        'Claude: The answer was cut off – ask a narrower question and try again.',
-    'Claude ist gerade überlastet – in ein paar Minuten noch einmal versuchen.':
-        'Claude is overloaded right now – try again in a few minutes.',
-    'Claude hat die Anfrage nicht angenommen – zu gross oder vom gewählten Modell nicht unterstützt.':
-        'Claude did not accept the request – too large or not supported by the chosen model.',
+    '{ki} fragen: „{q}“': 'Ask {ki}: “{q}”',
+    'Schickt nur die Frage und die Namen der Einstellungen an {ki}':
+        'Sends only the question and the names of the settings to {ki}',
+    '{ki} denkt nach …': '{ki} is thinking …',
+    '{ki} hat nichts Passendes gefunden.': '{ki} found nothing that fits.',
+    '{ki} hat die Frage abgelehnt.': '{ki} declined the question.',
+    '{ki}: Die Antwort wurde abgeschnitten – die Frage enger stellen und noch einmal versuchen.':
+        '{ki}: The answer was cut off – ask a narrower question and try again.',
+    '{ki} ist gerade überlastet – in ein paar Minuten noch einmal versuchen.':
+        '{ki} is overloaded right now – try again in a few minutes.',
+    '{ki} hat die Anfrage nicht angenommen – zu gross oder vom gewählten Modell nicht unterstützt.':
+        '{ki} did not accept the request – too large or not supported by the chosen model.',
     'Annahmen':
         'Assumptions',
     'Anzahl':
@@ -1837,26 +1837,26 @@ EN = {
         'only {name} counts',
     'Tokens':
         'Tokens',
-    'Claude hat unverständlich geantwortet.': 'Claude gave an answer that could not be read.',
-    'Claude ist nicht erreichbar – keine Internetverbindung?': 'Claude cannot be reached – no internet connection?',
-    'Claude: Zu viele Anfragen – gleich noch einmal versuchen.': 'Claude: too many requests – try again in a moment.',
-    'Kein API-Key – unter Einstellungen → Verbindungen → Claude eintragen.':
-        'No API key – enter one under Settings → Connections → Claude.',
+    '{ki} hat unverständlich geantwortet.': '{ki} gave an answer that could not be read.',
+    '{ki} ist nicht erreichbar – keine Internetverbindung?': '{ki} cannot be reached – no internet connection?',
+    '{ki}: Zu viele Anfragen – gleich noch einmal versuchen.': '{ki}: too many requests – try again in a moment.',
+    'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
+        'No API key – enter one under Settings → Connections → {ki}.',
     # 1.27: Claude in the clip editor
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit Claude bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, Claude schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        'Shows the section “Edit with Claude” in the big clip editor: you write what should happen to the cut, Claude suggests steps, you apply or discard them. Only your wish and the cut as numbers are sent – no picture, no file name. Needs your own API key.',
-    'Claude':
-        'Claude',
-    'Im Clip-Editor Claude nutzen':
-        'Use Claude in the clip editor',
-    'Mit Claude bearbeiten':
-        'Edit with Claude',
+    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        'Shows the section “Edit with {ki}” in the big clip editor: you write what should happen to the cut, {ki} suggests steps, you apply or discard them. Only your wish and the cut as numbers are sent – no picture, no file name. Needs your own API key.',
+    '{ki}':
+        '{ki}',
+    'Im Clip-Editor {ki} nutzen':
+        'Use {ki} in the clip editor',
+    'Mit {ki} bearbeiten':
+        'Edit with {ki}',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         'e.g. drop the first 10 s, double speed from 0:40, as a short',
     'Vorschlagen':
         'Suggest',
-    'Schickt deine Bitte und den Schnitt als Zahlen (Zeiten, Tempo, Blenden – kein Bild, kein Dateiname) an Claude; nichts wird geändert, bevor du übernimmst.':
-        'Sends your wish and the cut as numbers (times, speed, fades – no picture, no file name) to Claude; nothing changes until you apply it.',
+    'Schickt deine Bitte und den Schnitt als Zahlen (Zeiten, Tempo, Blenden – kein Bild, kein Dateiname) an {ki}; nichts wird geändert, bevor du übernimmst.':
+        'Sends your wish and the cut as numbers (times, speed, fades – no picture, no file name) to {ki}; nothing changes until you apply it.',
     'Übernehmen':
         'Apply',
     'Führt die vorgeschlagenen Schritte aus – ein Schritt zum Rückgängigmachen (Strg+Z).':
@@ -1865,12 +1865,12 @@ EN = {
         'Discard',
     'Vergisst den Vorschlag; der Schnitt bleibt, wie er ist.':
         'Forgets the suggestion; the cut stays as it is.',
-    'Aus – in Einstellungen → Verbindungen → Claude „Im Clip-Editor Claude nutzen“ einschalten und einen API-Key eintragen.':
-        'Off – switch on “Use Claude in the clip editor” under Settings → Connections → Claude and enter an API key.',
+    'Aus – in Einstellungen → Verbindungen → {ki} „Im Clip-Editor {ki} nutzen“ einschalten und einen API-Key eintragen.':
+        'Off – switch on “Use {ki} in the clip editor” under Settings → Connections → {ki} and enter an API key.',
     'Der Schnitt hat sich inzwischen geändert – bitte neu vorschlagen.':
         'The cut has changed meanwhile – please suggest again.',
-    'Claude hat keinen passenden Schritt gefunden.':
-        'Claude found no step that fits.',
+    '{ki} hat keinen passenden Schritt gefunden.':
+        '{ki} found no step that fits.',
     'Übernommen – Strg+Z macht es rückgängig.':
         'Applied – Ctrl+Z undoes it.',
     'übersprungen: {why}':
@@ -1934,30 +1934,30 @@ EN = {
         'Claude: this API key may not send requests – check it in the Anthropic Console (“Get API key” opens it).',
     'Claude: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die Anthropic Console).':
         'Claude: the API key is not accepted – check it under Settings → Connections (“Get API key” opens the Anthropic Console).',
-    'Claude: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → „Guthaben aufladen“.':
-        'Claude: no credit left on the API account – Settings → Connections → “Add credit”.',
+    '{ki}: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → „Guthaben aufladen“.':
+        '{ki}: no credit left on the API account – Settings → Connections → “Add credit”.',
     'API-Key holen': 'Get API key',
     'Guthaben aufladen': 'Add credit',
     'Öffnet die Seite „API keys“ der Anthropic Console im Browser (platform.claude.com). Dort einen Key anlegen und hier einfügen – er beginnt mit sk-ant-.':
         'Opens the page “API keys” of the Anthropic Console in the browser (platform.claude.com). Create a key there and paste it here – it starts with sk-ant-.',
     'Öffnet die Seite „Billing“ der Anthropic Console im Browser. Die API wird getrennt von einem Claude-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.':
         'Opens the page “Billing” of the Anthropic Console in the browser. The API is paid in advance, separately from a Claude subscription; a monthly spend limit can be set there too.',
-    'Zeigt in der Suche (Strg+F) die Zeile „Claude fragen“. Erst wenn du sie wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und Aktionen an Claude (api.anthropic.com) – nie Runden, Maps oder Spieldaten. Braucht einen eigenen API-Key.':
-        'Shows the row “Ask Claude” in the search (Ctrl+F). Only when you pick it are your question and the names of the settings, pages and actions sent to Claude (api.anthropic.com) – never rounds, maps or game data. Needs your own API key.',
-    'Schickt eine kleine Probefrage an Claude und sagt, ob der API-Key angenommen wird (kostet einen kleinen Betrag deines API-Guthabens).':
-        'Sends a small test question to Claude and says whether the API key is accepted (costs a small amount of your API credit).',
-    'Entfernt den API-Key von diesem PC; die Suche fragt Claude dann nicht mehr.':
-        'Removes the API key from this PC; the search then no longer asks Claude.',
-    'In der Suche Claude fragen können': 'Let the search ask Claude',
+    'Zeigt in der Suche (Strg+F) die Zeile „{ki} fragen“. Erst wenn du sie wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und Aktionen an {ki} ({ki_host}) – nie Runden, Maps oder Spieldaten. Braucht einen eigenen API-Key.':
+        'Shows the row “Ask {ki}” in the search (Ctrl+F). Only when you pick it are your question and the names of the settings, pages and actions sent to {ki} ({ki_host}) – never rounds, maps or game data. Needs your own API key.',
+    'Schickt eine kleine Probefrage an {ki} und sagt, ob der API-Key angenommen wird (kostet einen kleinen Betrag deines API-Guthabens).':
+        'Sends a small test question to {ki} and says whether the API key is accepted (costs a small amount of your API credit).',
+    'Entfernt den API-Key von diesem PC; die Suche fragt {ki} dann nicht mehr.':
+        'Removes the API key from this PC; the search then no longer asks {ki}.',
+    'In der Suche {ki} fragen können': 'Let the search ask {ki}',
     'API-Key': 'API key',
     'Key prüfen': 'Check key',
     'Key löschen': 'Delete key',
-    'Claude: Key funktioniert.': 'Claude: the key works.',
-    'Claude: prüfe den Key …': 'Claude: checking the key …',
-    'Claude: kein API-Key eingetragen.': 'Claude: no API key entered.',
+    '{ki}: Key funktioniert.': '{ki}: the key works.',
+    '{ki}: prüfe den Key …': '{ki}: checking the key …',
+    '{ki}: kein API-Key eingetragen.': '{ki}: no API key entered.',
     'Claude: Das sieht nicht wie ein API-Key aus (beginnt mit sk-ant-).':
         'Claude: that does not look like an API key (it starts with sk-ant-).',
-    'Claude: Key eingetragen.': 'Claude: key entered.',
+    '{ki}: Key eingetragen.': '{ki}: key entered.',
     'Einrichtung': 'Setup',
     'Optional': 'Optional',
     '{n} von {total} angesehen': '{n} of {total} seen',
@@ -2550,8 +2550,18 @@ EN = {
     'Sofort-Clip (F8) mit Ton von:': 'Instant clip (F8) with sound from:',
     'Wie bei Medal: Das Programm weist in OBS jede Tonquelle der Spur 1 (alles – spielt in jedem Player) und ihrer eigenen Spur zu: nur DBD 2, Discord 3, Mikrofon 4, alle anderen Tonquellen in OBS (z. B. Spotify, Browser) 5 = Hintergrund. Der Desktop-Ton von Windows enthält auch DBD und Discord und liegt deshalb nur auf Spur 1. Im Clip-Editor schaltest du jede Quelle an oder aus und regelst ihre Lautstärke; beim Speichern mischt ffmpeg sie zusammen. OBS schreibt die Spuren nur im Ausgabemodus „Erweitert“ mit Audiospur 1 bis 5 angehakt (MKV oder MP4, nicht FLV); das Programm prüft das beim DBD-Start und meldet es, ändert aber nichts am OBS-Profil. Aus = Spuren bleiben, wie sie in OBS stehen.': 'Like Medal: the program assigns every sound source in OBS to track 1 (everything – plays in any player) and to its own track: DBD only 2, Discord 3, microphone 4, every other sound source in OBS (e.g. Spotify, browser) 5 = background. Windows\' desktop sound holds DBD and Discord too and therefore sits on track 1 only. In the clip editor you switch each source on or off and set its level; ffmpeg mixes them when saving. OBS writes the tracks only in the output mode "Advanced" with audio tracks 1 to 5 ticked (MKV or MP4, not FLV); the program checks this when DBD starts and reports it, but changes nothing in the OBS profile. Off = the tracks stay as set in OBS.',
     'Nur der Ton von DBD im Sofort-Clip.': 'Only the sound of DBD in the instant clip.',
-    'Ton von Discord (Sprachchat) in der Aufnahme bzw. im Sofort-Clip.': 'Sound from Discord (voice chat) in the recording or the instant clip.',
-    'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip.': 'Your microphone – the source "Mic/Aux" in OBS, or its track in the instant clip.',
+    'Ton von Discord (Sprachchat) in der Aufnahme bzw. im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.': 'Sound from Discord (voice chat) in the recording or the instant clip. Everyone in the call must agree to the recording.',
+    'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.': 'Your microphone – the source "Mic/Aux" in OBS, or its track in the instant clip. Everyone in the call must agree to the recording.',
+    'Stimmen in der Aufnahme':
+        'Voices in the recording',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
+        'Everyone in the call must agree to the recording – ask them first; recording without consent may be a criminal offence. This applies to Discord, the microphone and the desktop sound: in every round, in instant clips (F8) and when you upload to YouTube.',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
+        'Removing Discord again: if OBS writes each sound source to a track of its own, switch Discord off in the clip editor and save again – the new file is then without Discord. The recording and the instant clip themselves keep the sound, also when you upload them.',
+    'Ändern: Einstellungen → Aufnahmen.':
+        'To change it: Settings → Recordings.',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
+        'Everyone in the call must agree to the recording – the file is uploaded with all its audio tracks, including Discord and microphone.',
     'Hintergrund': 'Background',
     'Andere Programme mit eigener Tonquelle in OBS (z. B. Spotify, Browser) – OBS-Spur 5. Der Desktop-Ton von Windows enthält auch DBD und Discord und liegt nur auf Spur 1.': "Other programs with a sound source of their own in OBS (e.g. Spotify, browser) – OBS track 5. Windows' desktop sound holds DBD and Discord too and sits on track 1 only.",
     'Andere Programme mit eigener Tonquelle in OBS (z. B. Spotify, Browser) im Sofort-Clip – OBS-Spur 5.': 'Other programs with a sound source of their own in OBS (e.g. Spotify, browser) in the instant clip – OBS track 5.',
@@ -2580,7 +2590,7 @@ EN = {
     'F8 sichert den Wiederholungspuffer von OBS und legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die Einzelspuren des Puffers für den Clip-Editor. Der Wiederholungspuffer muss in OBS eingerichtet sein. Die Marke in der Rundenaufnahme setzt F8 weiterhin.': 'F8 saves OBS\'s replay buffer and puts its last seconds as an MP4 into the folder "Clips" – picture without re-encoding, seconds of work. Track 1 is the sound mix chosen below (plays everywhere), behind it lie the buffer\'s own tracks for the clip editor. The replay buffer has to be set up in OBS. F8 still sets the mark in the round recording.',
     'Das Programm legt in der aktuellen OBS-Szene je eine Anwendungs-Audioaufnahme für DBD und Discord an (einmalig) und schaltet die Tonquellen wie gewählt stumm oder laut – beim Start von DBD und bei jeder Änderung hier, auch mitten in der Runde. Aufnehmen tut OBS, das Programm fasst DBD nicht an. Braucht OBS 28 oder neuer.': 'The program creates one application audio capture each for DBD and Discord in the current OBS scene (once) and mutes or unmutes the sound sources as chosen – when DBD starts and on every change here, also mid-round. OBS does the capture, the program does not touch DBD. Needs OBS 28 or newer.',
     'Ton des Spiels in der Aufnahme.': "The game's sound in the recording.",
-    'Alles andere, was am PC zu hören ist (Musik, Browser, Systemtöne) – die Quelle „Desktop-Audio“ in OBS.': 'Everything else you hear on the PC (music, browser, system sounds) – OBS\'s source "Desktop Audio".',
+    'Alles, was am PC zu hören ist (Musik, Browser, Systemtöne, auch Discord) – die Quelle „Desktop-Audio“ in OBS. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.': 'Everything you hear on the PC (music, browser, system sounds, Discord too) – OBS\'s source "Desktop Audio". Everyone in the call must agree to the recording.',
     'Als Farming markieren': 'Mark as farming',
     'Grund': 'Reason',
     'Ist Farming': 'Is farming',
@@ -2780,8 +2790,8 @@ EN = {
         'Fetches the list of your playlists from YouTube (1 unit) into the two choices. New playlists you create on YouTube, then load the list again.',
     'YouTube: Fehler – {error}': 'YouTube: error – {error}',
     # tooltips
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt etwa sechs Uploads am Tag, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        'Every new clip (F8 and from the editor) joins the queue and goes to your channel as soon as you are in neither a lobby nor a round – with the visibility on the right, private by default. Rounds are uploaded only on request (right click under Recordings). Google allows about six uploads a day, the rest waits until the next day. The file stays on the disk.',
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Fog Scout lädt höchstens sechs Videos am Tag hoch, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
+        'Every new clip (F8 and from the editor) joins the queue and goes to your channel as soon as you are in neither a lobby nor a round – with the visibility on the right, private by default. Rounds are uploaded only on request (right click under Recordings). Fog Scout uploads at most six videos a day, the rest waits until the next day. The file stays on the disk.',
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         'Opens the credentials page of the Google Cloud console in the browser: create a project, enable "YouTube Data API v3", create an OAuth client "Desktop app", paste client ID and secret here.',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':
@@ -3408,15 +3418,15 @@ EN = {
     "{file} wartet – {n} Export(e) davor.": "{file} is waiting – {n} export(s) before it.",
     "Kodiere {file} …": "Encoding {file} …",
     "Titel & Vorschaubild": "Title & thumbnail",
-    "Claude fragt: {question}": "Claude asks: {question}",
+    "{ki} fragt: {question}": "{ki} asks: {question}",
     "Deine Antwort …": "Your answer …",
     "Name der Vorlage": "Template name",
     "Als Vorlage speichern": "Save as template",
     "Merkt sich die eben übernommenen Schritte (ohne Zensurkästen) als Vorlage – Zeiten vom Anfang bzw. vom Ende aus, damit sie auch bei anderen Längen passen.":
         "Keeps the steps you just took (without censor boxes) as a template – times from the start or from the end, so "
         "they also fit other lengths.",
-    "Schlägt die Schritte der Vorlage für diesen Schnitt vor – ohne Claude, kostenlos; erst „Übernehmen“ ändert den Schnitt.":
-        "Proposes the template's steps for this cut – without Claude, free; only \"Apply\" changes the cut.",
+    "Schlägt die Schritte der Vorlage für diesen Schnitt vor – ohne {ki}, kostenlos; erst „Übernehmen“ ändert den Schnitt.":
+        "Proposes the template's steps for this cut – without {ki}, free; only \"Apply\" changes the cut.",
     "Vorlage löschen": "Delete template",
     "Entfernt die gewählte Vorlage.": "Removes the chosen template.",
     "Bitte einen Namen für die Vorlage eingeben.": "Please enter a name for the template.",
@@ -3425,8 +3435,8 @@ EN = {
     "Vorlage „{name}“ gespeichert.": "Template \"{name}\" saved.",
     "Vorlage „{name}“": "Template \"{name}\"",
     "Vorlage „{name}“ gelöscht.": "Template \"{name}\" deleted.",
-    "Schickt dieselben acht Standbilder wie „Export prüfen“ an Claude; Claude wählt das beste Vorschaubild und schlägt einen Titel vor. Den Titel übernimmst du selbst, das Vorschaubild wird nur als Bild in „Clips“ gespeichert – nichts wird hochgeladen.": "Sends the same eight stills as \"Check the export\" to Claude; Claude picks the best thumbnail and proposes a title. You take the title yourself, the thumbnail is only saved as a picture in \"Clips\" – nothing is uploaded.",
-    "Claude sucht unter {n} Standbildern ein Vorschaubild …": "Claude is picking a thumbnail among {n} stills …",
+    "Schickt dieselben acht Standbilder wie „Export prüfen“ an {ki}; {ki} wählt das beste Vorschaubild und schlägt einen Titel vor. Den Titel übernimmst du selbst, das Vorschaubild wird nur als Bild in „Clips“ gespeichert – nichts wird hochgeladen.": "Sends the same eight stills as \"Check the export\" to {ki}; {ki} picks the best thumbnail and proposes a title. You take the title yourself, the thumbnail is only saved as a picture in \"Clips\" – nothing is uploaded.",
+    "{ki} sucht unter {n} Standbildern ein Vorschaubild …": "{ki} is picking a thumbnail among {n} stills …",
     "Als Short-Titel: „{title}“": "As the short's title: \"{title}\"",
     "Übernimmt den Titel als Titel des Shorts (ein Schritt zum Rückgängigmachen). Für YouTube kopierst du ihn selbst.": "Takes the title as the short's title (one undo step). For YouTube you copy it yourself.",
     "Vorschaubild bei {at} speichern": "Save the thumbnail at {at}",
@@ -3434,9 +3444,9 @@ EN = {
     "Short-Titel übernommen.": "Short title taken.",
     "Vorschaubild": "Thumbnail",
     "Export prüfen": "Check the export",
-    "Schickt acht Standbilder des fertigen Schnitts (Bildausschnitt wie im Export, bereits zensierte Bereiche zensiert) an Claude; Claude meldet noch lesbare Namen oder Chat und anderes, das so nicht geteilt werden sollte. Ein Klick auf einen Fund springt hin und schlägt einen Zensurkasten vor.": "Sends eight stills of the finished cut (cropped as in the export, censored areas censored) to Claude; Claude reports names or chat still readable and anything else that should not be shared like this. A click on a finding jumps there and suggests a censor box.",
-    "Claude prüft {n} Standbilder des fertigen Schnitts …": "Claude is checking {n} stills of the finished cut …",
-    "Claude hat nichts gefunden, das so nicht geteilt werden sollte.": "Claude found nothing that should not be shared like this.",
+    "Schickt acht Standbilder des fertigen Schnitts (Bildausschnitt wie im Export, bereits zensierte Bereiche zensiert) an {ki}; {ki} meldet noch lesbare Namen oder Chat und anderes, das so nicht geteilt werden sollte. Ein Klick auf einen Fund springt hin und schlägt einen Zensurkasten vor.": "Sends eight stills of the finished cut (cropped as in the export, censored areas censored) to {ki}; {ki} reports names or chat still readable and anything else that should not be shared like this. A click on a finding jumps there and suggests a censor box.",
+    "{ki} prüft {n} Standbilder des fertigen Schnitts …": "{ki} is checking {n} stills of the finished cut …",
+    "{ki} hat nichts gefunden, das so nicht geteilt werden sollte.": "{ki} found nothing that should not be shared like this.",
     "Springt hin und schlägt einen Zensurkasten für diese Stelle vor.": "Jumps there and suggests a censor box for this spot.",
     "Springt hin.": "Jumps there.",
     "Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.": "Suggestion at {at} – \"Take the suggestions\" hides the spot.",
@@ -3448,17 +3458,17 @@ EN = {
     "Vorschläge übernehmen": "Take the suggestions",
     "Macht aus den nummerierten Fundstellen Zensurkästen (ein Schritt zum Rückgängigmachen).": "Turns the numbered finds into censor boxes (one undo step).",
     "Vorschläge verwerfen": "Drop the suggestions",
-    "Claude: nur Namen": "Claude: names only",
-    "Schickt das Standbild (zensierte Bereiche bleiben zensiert) mit den nummerierten Fundstellen an Claude; Claude nennt nur die Nummern, die Namen oder Chat zeigen – die übrigen Vorschläge fallen weg.": "Sends the still (censored areas stay censored) with the numbered finds to Claude; Claude names only the numbers that show names or chat – the other suggestions go.",
+    "{ki}: nur Namen": "{ki}: names only",
+    "Schickt das Standbild (zensierte Bereiche bleiben zensiert) mit den nummerierten Fundstellen an {ki}; {ki} nennt nur die Nummern, die Namen oder Chat zeigen – die übrigen Vorschläge fallen weg.": "Sends the still (censored areas stay censored) with the numbered finds to {ki}; {ki} names only the numbers that show names or chat – the other suggestions go.",
     "Die Texterkennung ist in dieser Installation nicht vorhanden.": "Text detection is not available in this installation.",
     "Suche Text im Bild …": "Looking for text in the picture …",
     "Das Bild liess sich nicht nach Text durchsuchen.": "The picture could not be searched for text.",
     "Kein Text gefunden, der nicht schon verdeckt ist.": "No text found that is not hidden already.",
     "{n} Textstellen gefunden – „Vorschläge übernehmen“ verdeckt sie.": "{n} text spots found – \"Take the suggestions\" hides them.",
     "{n} Kästen gesetzt.": "{n} boxes set.",
-    "Claude sieht sich {n} Fundstellen an …": "Claude is looking at {n} finds …",
-    "Claude hält keine Fundstelle für einen Namen oder Chat.": "Claude thinks none of the finds is a name or chat.",
-    "{n} Fundstellen zeigen laut Claude Namen oder Chat.": "{n} finds show names or chat, says Claude.",
+    "{ki} sieht sich {n} Fundstellen an …": "{ki} is looking at {n} finds …",
+    "{ki} hält keine Fundstelle für einen Namen oder Chat.": "{ki} thinks none of the finds is a name or chat.",
+    "{n} Fundstellen zeigen laut {ki} Namen oder Chat.": "{n} finds show names or chat, says {ki}.",
     "Kasten ab hier": "Box from here",
     "Kasten bis hier": "Box until here",
     "Kasten immer": "Box always",
@@ -3925,12 +3935,12 @@ EN = {
     "Leert das Suchfeld und zeigt wieder alle Maps.": "Clears the search field and shows all maps again.",
 
     # 1.28 (audit F2): keys are stored only encrypted – otherwise for this session only
-    'Claude hilft nur auf deinen Klick und schlägt nur vor – ausgeführt wird erst, was du bestätigst.\n1. „API-Key holen“ und den Key hier einfügen.\n2. „Guthaben aufladen“ – ein Claude-Abo gilt hier nicht.\n3. Anhaken, wo Claude helfen darf.':
-        'Claude helps only on your click and only suggests – nothing runs until you confirm it.\n1. “Get API key” and paste the key here.\n2. “Add credit” – a Claude subscription does not count here.\n3. Tick where Claude may help.',
+    '{ki} hilft nur auf deinen Klick und schlägt nur vor – ausgeführt wird erst, was du bestätigst.\n1. „API-Key holen“ und den Key hier einfügen.\n2. „Guthaben aufladen“ – ein {ki}-Abo gilt hier nicht.\n3. Anhaken, wo {ki} helfen darf.':
+        '{ki} helps only on your click and only suggests – nothing runs until you confirm it.\n1. “Get API key” and paste the key here.\n2. “Add credit” – a {ki} subscription does not count here.\n3. Tick where {ki} may help.',
     'Zeigt in der Musikkarte, was in Spotify als Nächstes kommt. Gelesen wird nur die Warteschlange.\n1. Im Developer-Dashboard „Create app“ anlegen (API „Web API“), als Redirect URI genau {uri}\n2. Die Client-ID hier einfügen.\n3. „Mit Spotify verbinden“.':
         'Shows on the music card what comes next in Spotify. Only the queue is read.\n1. "Create app" in the developer dashboard (API "Web API"), with exactly this redirect URI: {uri}\n2. Paste the Client ID here.\n3. "Connect to Spotify".',
-    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, etwa sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
-        'Fog Scout uploads clips by itself, rounds only on request – never during a lobby or round, about six a day.\n1. Create a project in the Google Cloud console and enable "YouTube Data API v3".\n2. Create an OAuth client "Desktop app" and publish the consent screen.\n3. Load the JSON file here, then "Connect to YouTube".\nFor playlists connect once more.',
+    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, höchstens sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
+        'Fog Scout uploads clips by itself, rounds only on request – never during a lobby or round, at most six a day.\n1. Create a project in the Google Cloud console and enable "YouTube Data API v3".\n2. Create an OAuth client "Desktop app" and publish the consent screen.\n3. Load the JSON file here, then "Connect to YouTube".\nFor playlists connect once more.',
     "Liest Client-ID und Client-Secret aus der Datei „client_secret_….json“, die Google nach dem Anlegen des OAuth-Clients zum Herunterladen anbietet („JSON herunterladen“). Die Datei wird nur gelesen und bleibt, wo sie ist; das Secret landet mit der Windows-Verschlüsselung in den Einstellungen (sonst gilt es nur bis zum Beenden).":
         "Reads client ID and client secret from the file \"client_secret_….json\" Google offers for download after the OAuth client was created (\"Download JSON\"). The file is only read and stays where it is; the secret goes into the settings with the Windows encryption (otherwise it only lasts until you quit).",
     "Öffnet die Google-Anmeldung im Browser (nur Recht „Videos hochladen“). Danach kommt der Browser auf 127.0.0.1 zurück und das Programm merkt sich die Freigabe mit der Windows-Verschlüsselung auf diesem PC (sonst nur bis zum Beenden). Dafür hört es nur während der Anmeldung einmal auf einem freien Port.":
@@ -3939,10 +3949,10 @@ EN = {
         "Opens the Spotify login in the browser. After you agree, the browser returns to 127.0.0.1 and the program keeps the consent (with the Windows encryption, on this PC only – otherwise only until you quit). For that it listens on this port once, only during the login.",
     "({how})":
         "({how})",
-    "Claude: API-Key gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, darum wird er nicht gespeichert.":
-        "Claude: the API key only lasts until you quit – the Windows encryption is not available, so it is not stored.",
-    "Claude: Der gespeicherte Key ist auf diesem PC nicht lesbar – bitte neu eintragen oder „Key löschen“.":
-        "Claude: the stored key cannot be read on this PC – enter it again or use “Delete key”.",
+    "{ki}: API-Key gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, darum wird er nicht gespeichert.":
+        "{ki}: the API key only lasts until you quit – the Windows encryption is not available, so it is not stored.",
+    "{ki}: Der gespeicherte Key ist auf diesem PC nicht lesbar – bitte neu eintragen oder „Key löschen“.":
+        "{ki}: the stored key cannot be read on this PC – enter it again or use “Delete key”.",
     "OBS-Passwort gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, darum wird es nicht gespeichert.":
         "OBS password only lasts until you quit – the Windows encryption is not available, so it is not stored.",
     "OBS-Passwort ist nicht verschlüsselt gespeichert – die Windows-Verschlüsselung ist nicht verfügbar.":
@@ -4085,28 +4095,28 @@ EN = {
         "Ends the setup and opens the Server page – select the regions there in which DBD should look for matches.",
     "Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.":
         "Opens the folder with the settings, rounds, log and backups in Explorer.",
-    'Aus – in Einstellungen → Verbindungen → Claude „Bilder im Bild-Editor an Claude schicken“ einschalten und einen API-Key eintragen.':
-        'Off – switch on “Send pictures in the image editor to Claude” under Settings → Connections → Claude and enter an API key.',
+    'Aus – in Einstellungen → Verbindungen → {ki} „Bilder im Bild-Editor an {ki} schicken“ einschalten und einen API-Key eintragen.':
+        'Off – switch on “Send pictures in the image editor to {ki}” under Settings → Connections → {ki} and enter an API key.',
     'Ausschnitt ausserhalb des Bildes':
         'crop outside the picture',
     'Bereich unkenntlich machen ({x} %, {y} %)':
         'Hide an area ({x} %, {y} %)',
-    'Bilder im Bild-Editor an Claude schicken':
-        'Send pictures in the image editor to Claude',
-    'Bilder können Spielernamen zeigen – sie gehen nur auf deinen Klick „Vorschlagen“ an Claude, verkleinert und nur im Speicher; bereits zensierte Bereiche bleiben zensiert. Statistik-Fragen senden nur Zähler und Quoten je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
-        'Pictures can show player names – they go to Claude only when you click “Suggest”, scaled down and only in memory; areas already censored stay censored. Statistics questions send only counts and rates per role, killer, map, region and time of day – no single round, no player names.',
-    'Claude hat keine Antwort gegeben.':
-        'Claude gave no answer.',
-    'Claude zur Statistik fragen: „{q}“':
-        'Ask Claude about the statistics: “{q}”',
-    'Claude: Key eingetragen, Claude ist überall aus.':
-        'Claude: key entered, Claude is off everywhere.',
+    'Bilder im Bild-Editor an {ki} schicken':
+        'Send pictures in the image editor to {ki}',
+    'Bilder können Spielernamen zeigen – sie gehen nur auf deinen Klick „Vorschlagen“ an {ki}, verkleinert und nur im Speicher; bereits zensierte Bereiche bleiben zensiert. Statistik-Fragen senden nur Zähler und Quoten je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
+        'Pictures can show player names – they go to {ki} only when you click “Suggest”, scaled down and only in memory; areas already censored stay censored. Statistics questions send only counts and rates per role, killer, map, region and time of day – no single round, no player names.',
+    '{ki} hat keine Antwort gegeben.':
+        '{ki} gave no answer.',
+    '{ki} zur Statistik fragen: „{q}“':
+        'Ask {ki} about the statistics: “{q}”',
+    '{ki}: Key eingetragen, {ki} ist überall aus.':
+        '{ki}: key entered, {ki} is off everywhere.',
     'Das Bild hat sich inzwischen geändert – bitte neu vorschlagen.':
         'The picture has changed meanwhile – please suggest again.',
-    'Das Bild kann Spielernamen zeigen – es geht nur auf Klick an Claude (api.anthropic.com), verkleinert und nur im Speicher.':
-        'The picture can show player names – it goes to Claude (api.anthropic.com) only on a click, scaled down and only in memory.',
-    'Das Bild lässt sich nicht für Claude verkleinern.':
-        'The picture cannot be scaled down for Claude.',
+    'Das Bild kann Spielernamen zeigen – es geht nur auf Klick an {ki} ({ki_host}), verkleinert und nur im Speicher.':
+        'The picture can show player names – it goes to {ki} ({ki_host}) only on a click, scaled down and only in memory.',
+    'Das Bild lässt sich nicht für {ki} verkleinern.':
+        'The picture cannot be scaled down for {ki}.',
     'Das Standbild liess sich nicht lesen – nichts gesendet.':
         'The still could not be read – nothing was sent.',
     'Die Statistik liess sich nicht zusammenfassen – Details im Log.':
@@ -4117,34 +4127,34 @@ EN = {
         'colour without values',
     'Farbe: Helligkeit {b} %, Kontrast {c} %, Sättigung {s} %':
         'Colour: brightness {b} %, contrast {c} %, saturation {s} %',
-    'In der Suche Statistik-Fragen an Claude stellen':
-        'Ask Claude statistics questions in the search',
+    'In der Suche Statistik-Fragen an {ki} stellen':
+        'Ask {ki} statistics questions in the search',
     'Kasten ausserhalb des Bildes':
         'box outside the picture',
     'Kippen':
         'Flip vertically',
-    'Noch keine Runden – Claude hätte nichts zum Auswerten.':
-        'No rounds yet – Claude would have nothing to look at.',
-    'Zu wenige Runden – Claude bekommt die Statistik erst ab {n} Runden.':
-        'Too few rounds – Claude gets the statistics only from {n} rounds on.',
+    'Noch keine Runden – {ki} hätte nichts zum Auswerten.':
+        'No rounds yet – {ki} would have nothing to look at.',
+    'Zu wenige Runden – {ki} bekommt die Statistik erst ab {n} Runden.':
+        'Too few rounds – {ki} gets the statistics only from {n} rounds on.',
     'Der Update-Ordner ist ein Link – Download abgelehnt.':
         'The update folder is a link – download refused.',
     'YouTube: Anmeldung fehlgeschlagen ({error}) – Client-ID und Client-Secret prüfen und noch einmal „Mit YouTube verbinden“ klicken.':
         'YouTube: login failed ({error}) – check the client ID and client secret and click "Connect to YouTube" once more.',
-    'Schickt deine Bitte und das Bild, wie es hier zu sehen ist (bereits zensierte Bereiche bleiben zensiert), an Claude; nichts wird geändert, bevor du übernimmst.':
-        'Sends your wish and the picture as shown here (areas already censored stay censored) to Claude; nothing changes before you apply it.',
-    'Schickt die Frage und Zähler/Quoten deiner Runden an Claude – keine einzelne Runde, keine Namen':
-        'Sends the question and counts/rates of your rounds to Claude – no single round, no names',
-    'Schickt zusätzlich das Bild an der Abspielposition (verkleinert, bereits zensierte Bereiche bleiben zensiert) – damit kann Claude z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
-        'Also sends the picture at the play head (scaled down, areas already censored stay censored) – so Claude can, for example, censor names. The picture can show player names.',
+    'Schickt deine Bitte und das Bild, wie es hier zu sehen ist (bereits zensierte Bereiche bleiben zensiert), an {ki}; nichts wird geändert, bevor du übernimmst.':
+        'Sends your wish and the picture as shown here (areas already censored stay censored) to {ki}; nothing changes before you apply it.',
+    'Schickt die Frage und Zähler/Quoten deiner Runden an {ki} – keine einzelne Runde, keine Namen':
+        'Sends the question and counts/rates of your rounds to {ki} – no single round, no names',
+    'Schickt zusätzlich das Bild an der Abspielposition (verkleinert, bereits zensierte Bereiche bleiben zensiert) – damit kann {ki} z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
+        'Also sends the picture at the play head (scaled down, areas already censored stay censored) – so {ki} can, for example, censor names. The picture can show player names.',
     'Spiegeln':
         'Mirror',
     'Spiegeln ohne Richtung':
         'mirror without a direction',
     'Standbild mitsenden':
         'Send a still along',
-    'Standbilder aus Aufnahmen im Clip-Editor an Claude schicken':
-        'Send stills from recordings in the clip editor to Claude',
+    'Standbilder aus Aufnahmen im Clip-Editor an {ki} schicken':
+        'Send stills from recordings in the clip editor to {ki}',
     'Um {deg}° drehen':
         'Turn by {deg}°',
     'Vergisst den Vorschlag; das Bild bleibt, wie es ist.':
@@ -4163,12 +4173,12 @@ EN = {
         'e.g. pixelate player names, crop to 16:9, a bit brighter',
     'zu viele Kästen':
         'too many boxes',
-    'Zeigt im Bild-Editor den Reiter „Claude“: Du schreibst, was mit dem Bild passieren soll (Namen verpixeln, zuschneiden, heller), und auf „Vorschlagen“ gehen Bitte und Bild verkleinert an Claude. Das Bild kann Spielernamen zeigen; bereits zensierte Bereiche bleiben zensiert.':
-        'Shows the “Claude” tab in the image editor: you write what should happen to the picture (pixelate names, crop, brighter), and on “Suggest” your wish and the scaled-down picture go to Claude. The picture can show player names; areas already censored stay censored.',
-    'Erlaubt im grossen Clip-Editor das Häkchen „Standbild mitsenden“: dann geht das Bild an der Abspielposition mit, und Claude kann z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
-        'Allows the “Send a still along” tick in the big clip editor: the picture at the play head then goes along, and Claude can, for example, censor names. The picture can show player names.',
-    'Zeigt in der Suche (Strg+F) die Zeile „Claude zur Statistik fragen“. Gesendet werden deine Frage und Zähler/Quoten deiner Runden je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
-        'Shows the row “Ask Claude about the statistics” in the search (Ctrl+F). Sent are your question and counts/rates of your rounds per role, killer, map, region and time of day – no single round, no player names.',
+    'Zeigt im Bild-Editor den Reiter „{ki}“: Du schreibst, was mit dem Bild passieren soll (Namen verpixeln, zuschneiden, heller), und auf „Vorschlagen“ gehen Bitte und Bild verkleinert an {ki}. Das Bild kann Spielernamen zeigen; bereits zensierte Bereiche bleiben zensiert.':
+        'Shows the “{ki}” tab in the image editor: you write what should happen to the picture (pixelate names, crop, brighter), and on “Suggest” your wish and the scaled-down picture go to {ki}. The picture can show player names; areas already censored stay censored.',
+    'Erlaubt im grossen Clip-Editor das Häkchen „Standbild mitsenden“: dann geht das Bild an der Abspielposition mit, und {ki} kann z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
+        'Allows the “Send a still along” tick in the big clip editor: the picture at the play head then goes along, and {ki} can, for example, censor names. The picture can show player names.',
+    'Zeigt in der Suche (Strg+F) die Zeile „{ki} zur Statistik fragen“. Gesendet werden deine Frage und Zähler/Quoten deiner Runden je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
+        'Shows the row “Ask {ki} about the statistics” in the search (Ctrl+F). Sent are your question and counts/rates of your rounds per role, killer, map, region and time of day – no single round, no player names.',
     'Start: Fenster bereit nach {total} s seit Programmstart (davon {before} s bis Python).':
         'Start: window ready {total} s after the program started ({before} s of it until Python).',
     'Haiku – am günstigsten':
@@ -4183,10 +4193,10 @@ EN = {
         'Model',
     'Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat {month}. Abgerechnet wird in der Anthropic Console.':
         'Cost (estimate at list price): this session {session} for {n} requests, this month {month}. Billing is in the Anthropic Console.',
-    'Claude: Welcher Build läuft am besten?':
-        'Claude: Which build works best?',
-    'Claude: Woche zusammenfassen':
-        'Claude: Sum up the week',
+    '{ki}: Welcher Build läuft am besten?':
+        '{ki}: Which build works best?',
+    '{ki}: Woche zusammenfassen':
+        '{ki}: Sum up the week',
     'Fasse meine Woche im Vergleich zur letzten zusammen: was lief besser, was schlechter?':
         'Sum up my week compared with the last one: what went better, what went worse?',
     'Welche meiner Perks laufen am besten – getrennt nach Killer und Survivor?':
@@ -4195,14 +4205,14 @@ EN = {
         'Fog Scout crashed',
     'Fog Scout wurde am {when} unerwartet beendet. „Diagnose kopieren“ legt einen Bericht mit den Stellen des Absturzes in die Zwischenablage – zum Melden auf GitHub oder im Chat. Der Bericht enthält keine Schlüssel, Titel oder Server-Adressen.':
         'Fog Scout ended unexpectedly on {when}. “Copy diagnosis” puts a report with the places of the crash on the clipboard – to report it on GitHub or in a chat. The report holds no keys, titles or server addresses.',
-    'Claude hat keine Stelle gefunden, die heraussticht.':
-        'Claude found no moment that stands out.',
-    'Claude sieht sich {n} Standbilder an …':
-        'Claude is looking at {n} stills …',
+    '{ki} hat keine Stelle gefunden, die heraussticht.':
+        '{ki} found no moment that stands out.',
+    '{ki} sieht sich {n} Standbilder an …':
+        '{ki} is looking at {n} stills …',
     'Highlights finden':
         'Find highlights',
-    'Schickt kleine Standbilder des Schnitts (gleichmässig verteilt und an den F8-Marken, bereits zensierte Bereiche zensiert) an Claude; Claude nennt bis zu drei Stellen für einen Short. Die Bilder können Spielernamen zeigen.':
-        'Sends small stills of the cut (spread evenly and at the F8 marks, areas already censored stay censored) to Claude; Claude names up to three moments for a short. The pictures can show player names.',
+    'Schickt kleine Standbilder des Schnitts (gleichmässig verteilt und an den F8-Marken, bereits zensierte Bereiche zensiert) an {ki}; {ki} nennt bis zu drei Stellen für einen Short. Die Bilder können Spielernamen zeigen.':
+        'Sends small stills of the cut (spread evenly and at the F8 marks, areas already censored stay censored) to {ki}; {ki} names up to three moments for a short. The pictures can show player names.',
     'Schlägt vor, nur diesen Teil zu behalten – erst „Übernehmen“ ändert den Schnitt.':
         'Suggests keeping only this part – only “Apply” changes the cut.',
     'Namen beim Zuschauen':
@@ -4299,7 +4309,7 @@ EN = {
     'Welche Ansicht die Karte zeigt – automatisch das Gerät, das gerade benutzt wurde.': 'Which view the card shows – automatically the device that was just used.',
     'Wo die Karte im Bild liegt.': 'Where the card sits in the picture.',
     # 1.39.2: moments, Short vorschlagen
-    'Claude baut einen Short aus {n} Standbildern …': 'Claude is building a short from {n} stills …',
+    '{ki} baut einen Short aus {n} Standbildern …': '{ki} is building a short from {n} stills …',
     'Clip um Moment': 'Clip around moment',
     'Der Schnitt hat sich inzwischen geändert – bitte noch einmal.': 'The cut has changed meanwhile – please try again.',
     'Der Schnitt wird der markierte Moment ({before} s davor bis {after} s danach).': 'The cut becomes the selected moment ({before} s before to {after} s after).',
@@ -4311,7 +4321,7 @@ EN = {
     'Ladebildschirm abschneiden': 'Cut the loading screen',
     'Leerlauf kürzen': 'Trim idle time',
     'Momente': 'Moments',
-    'Schickt Standbilder an den gefundenen Momenten (aus Tasten, Spielton und F8-Marken, nur als Zahlen) und den Schnitt an Claude; Claude schlägt einen ganzen Short vor – Ausschnitt, Zeitlupe, Titel, Untertitel. Erst „Übernehmen“ ändert den Schnitt. Die Bilder können Spielernamen zeigen.': 'Sends stills at the moments found (from keys, game sound and F8 marks, as numbers only) and the cut to Claude; Claude proposes a whole short – range, slow motion, title, subtitles. Only "Apply" changes the cut. The pictures can show player names.',
+    'Schickt Standbilder an den gefundenen Momenten (aus Tasten, Spielton und F8-Marken, nur als Zahlen) und den Schnitt an {ki}; {ki} schlägt einen ganzen Short vor – Ausschnitt, Zeitlupe, Titel, Untertitel. Erst „Übernehmen“ ändert den Schnitt. Die Bilder können Spielernamen zeigen.': 'Sends stills at the moments found (from keys, game sound and F8 marks, as numbers only) and the cut to {ki}; {ki} proposes a whole short – range, slow motion, title, subtitles. Only "Apply" changes the cut. The pictures can show player names.',
     'Schneidet Stellen heraus, an denen mindestens {n} s nichts gedrückt war (aus den Eingaben der Aufnahme) – ein Schritt zum Rückgängigmachen.': "Cuts out stretches where nothing was held for at least {n} s (from the recording's inputs) – one undo step.",
     'Sehe mir Anfang und Ende an …': 'Looking at the start and the end …',
     'Short vorschlagen': 'Suggest a short',
@@ -4823,8 +4833,8 @@ EN = {
         'Opens the detailed view of this.',
     'Dunkel (Hens)':
         'Dark (Hens)',
-    'Die dunklen Karten von hens333.com (Lethia), wie sie dort stehen – gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen „Dunkel“.':
-        'The dark maps of hens333.com (Lethia) as they are there – also applies in the game. Own pictures and maps without a dark map take “Dark”.',
+    'Die dunklen Karten von hens333.com (Lethia und diesermerlin), wie sie dort stehen – gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen „Dunkel“.':
+        'The dark maps of hens333.com (Lethia and diesermerlin) as they are there – also applies in the game. Own pictures and maps without a dark map take “Dark”.',
     'Öffnet das Log.':
         'Opens the log.',
     'Navigation ausklappen':
@@ -5378,8 +5388,8 @@ EN = {
         'In the Anthropic Console create an API key and copy it.',
     'Den Key hier einfügen und prüfen.':
         'Paste the key here and check it.',
-    'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „Claude“ anhaken, wobei Claude helfen darf – jedes Häkchen ist eine eigene Stelle.':
-        'Click “Show all settings” below and tick in the box “Claude” where Claude may help – every tick is a place of its own.',
+    'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „{ki}“ anhaken, wobei {ki} helfen darf – jedes Häkchen ist eine eigene Stelle.':
+        'Click “Show all settings” below and tick in the box “{ki}” where {ki} may help – every tick is a place of its own.',
     '{done} von {total} Schritten erledigt':
         '{done} of {total} steps done',
     'Alle Schritte erledigt.':

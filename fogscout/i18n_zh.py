@@ -1044,12 +1044,12 @@ T = {
         '打开数据文件夹',
     'Karten-Ordner öffnen':
         '打开地图文件夹',
-    'liest nur Bildschirmpixel, sendet keine Eingaben ans Spiel.':
-        '只读取屏幕像素，不向游戏发送任何输入。',
+    'liest vom Spiel nur Bildschirmpixel und Fensterinfos, sendet keine Eingaben ans Spiel.':
+        '对于游戏只读取屏幕像素和窗口信息，不向游戏发送任何输入。',
     'Inoffizielles Fan-Tool, nicht von Behaviour Interactive genehmigt – Nutzung auf eigene Gefahr (siehe LICENSE).':
         '非官方粉丝工具，未经 Behaviour Interactive 认可，使用风险自负（见 LICENSE）。',
-    'Kartenbilder: Lethia (hens333.com/callouts, mit Erlaubnis von Hens) · Map-Namen: Luca Fontanot (DBD Map Overlay).':
-        '地图图片：Lethia（hens333.com/callouts，经 Hens 许可）· 地图名称：Luca Fontanot（DBD Map Overlay）。',
+    'Kartenbilder: Lethia und diesermerlin (hens333.com/callouts, mit Erlaubnis von Hens) · Map-Namen: Luca Fontanot (DBD Map Overlay).':
+        '地图图片：Lethia 和 diesermerlin（hens333.com/callouts，经 Hens 许可）· 地图名称：Luca Fontanot（DBD Map Overlay）。',
     'Keine. Unbekannte Map-Namen lassen sich nach dem Match im Hauptfenster zuordnen.':
         '无。未知的地图名称可在对局结束后在主窗口中分配。',
     'Eigene Zuordnungen':
@@ -1938,28 +1938,28 @@ T = {
         '操作',
     'Seiten':
         '页面',
-    'Vorschlag von Claude':
-        'Claude 的建议',
+    'Vorschlag von {ki}':
+        '{ki} 的建议',
     'Enter':
         'Enter',
     'Strg+Enter':
         'Ctrl+Enter',
-    'Claude fragen: „{q}“':
-        '问 Claude：“{q}”',
-    'Schickt nur die Frage und die Namen der Einstellungen an Claude':
-        '只将问题和设置名称发送给 Claude',
-    'Claude denkt nach …':
-        'Claude 正在思考…',
-    'Claude hat nichts Passendes gefunden.':
-        'Claude 没有找到合适的内容。',
-    'Claude hat die Frage abgelehnt.':
-        'Claude 拒绝了这个问题。',
-    'Claude: Die Antwort wurde abgeschnitten – die Frage enger stellen und noch einmal versuchen.':
-        'Claude：回答被截断 – 请把问题问得更具体后重试。',
-    'Claude ist gerade überlastet – in ein paar Minuten noch einmal versuchen.':
-        'Claude 目前负载过高 – 请几分钟后重试。',
-    'Claude hat die Anfrage nicht angenommen – zu gross oder vom gewählten Modell nicht unterstützt.':
-        'Claude 未接受该请求 – 请求过大或所选模型不支持。',
+    '{ki} fragen: „{q}“':
+        '问 {ki}：“{q}”',
+    'Schickt nur die Frage und die Namen der Einstellungen an {ki}':
+        '只将问题和设置名称发送给 {ki}',
+    '{ki} denkt nach …':
+        '{ki} 正在思考…',
+    '{ki} hat nichts Passendes gefunden.':
+        '{ki} 没有找到合适的内容。',
+    '{ki} hat die Frage abgelehnt.':
+        '{ki} 拒绝了这个问题。',
+    '{ki}: Die Antwort wurde abgeschnitten – die Frage enger stellen und noch einmal versuchen.':
+        '{ki}：回答被截断 – 请把问题问得更具体后重试。',
+    '{ki} ist gerade überlastet – in ein paar Minuten noch einmal versuchen.':
+        '{ki} 目前负载过高 – 请几分钟后重试。',
+    '{ki} hat die Anfrage nicht angenommen – zu gross oder vom gewählten Modell nicht unterstützt.':
+        '{ki} 未接受该请求 – 请求过大或所选模型不支持。',
     'Annahmen':
         '假设',
     'Anzahl':
@@ -2332,28 +2332,28 @@ T = {
         '仅 {name} 计入',
     'Tokens':
         '标记',
-    'Claude hat unverständlich geantwortet.':
-        'Claude 给出的回答无法读取。',
-    'Claude ist nicht erreichbar – keine Internetverbindung?':
-        '无法连接到 Claude，没有网络连接？',
-    'Claude: Zu viele Anfragen – gleich noch einmal versuchen.':
-        'Claude：请求过多，请稍后再试。',
-    'Kein API-Key – unter Einstellungen → Verbindungen → Claude eintragen.':
-        '没有 API 密钥，请在“设置 → 连接 → Claude”中输入。',
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit Claude bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, Claude schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        '在大片段编辑器中显示“用 Claude 编辑”部分：你写下希望对剪辑做什么，Claude 建议步骤，你可以应用或丢弃。只发送你的要求和以数字表示的剪辑，不发送图片和文件名。需要你自己的 API 密钥。',
-    'Claude':
-        'Claude',
-    'Im Clip-Editor Claude nutzen':
-        '在片段编辑器中使用 Claude',
-    'Mit Claude bearbeiten':
-        '用 Claude 编辑',
+    '{ki} hat unverständlich geantwortet.':
+        '{ki} 给出的回答无法读取。',
+    '{ki} ist nicht erreichbar – keine Internetverbindung?':
+        '无法连接到 {ki}，没有网络连接？',
+    '{ki}: Zu viele Anfragen – gleich noch einmal versuchen.':
+        '{ki}：请求过多，请稍后再试。',
+    'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
+        '没有 API 密钥，请在“设置 → 连接 → {ki}”中输入。',
+    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        '在大片段编辑器中显示“用 {ki} 编辑”部分：你写下希望对剪辑做什么，{ki} 建议步骤，你可以应用或丢弃。只发送你的要求和以数字表示的剪辑，不发送图片和文件名。需要你自己的 API 密钥。',
+    '{ki}':
+        '{ki}',
+    'Im Clip-Editor {ki} nutzen':
+        '在片段编辑器中使用 {ki}',
+    'Mit {ki} bearbeiten':
+        '用 {ki} 编辑',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         '例如：去掉前 10 秒，从 0:40 起两倍速，做成短视频',
     'Vorschlagen':
         '建议',
-    'Schickt deine Bitte und den Schnitt als Zahlen (Zeiten, Tempo, Blenden – kein Bild, kein Dateiname) an Claude; nichts wird geändert, bevor du übernimmst.':
-        '将你的要求和以数字表示的剪辑（时间、速度、淡入淡出，不含图片和文件名）发送给 Claude；在你应用之前不会有任何更改。',
+    'Schickt deine Bitte und den Schnitt als Zahlen (Zeiten, Tempo, Blenden – kein Bild, kein Dateiname) an {ki}; nichts wird geändert, bevor du übernimmst.':
+        '将你的要求和以数字表示的剪辑（时间、速度、淡入淡出，不含图片和文件名）发送给 {ki}；在你应用之前不会有任何更改。',
     'Übernehmen':
         '应用',
     'Führt die vorgeschlagenen Schritte aus – ein Schritt zum Rückgängigmachen (Strg+Z).':
@@ -2362,12 +2362,12 @@ T = {
         '丢弃',
     'Vergisst den Vorschlag; der Schnitt bleibt, wie er ist.':
         '放弃该建议；剪辑保持不变。',
-    'Aus – in Einstellungen → Verbindungen → Claude „Im Clip-Editor Claude nutzen“ einschalten und einen API-Key eintragen.':
-        '已关闭：请在“设置 → 连接 → Claude”中开启“在片段编辑器中使用 Claude”并输入 API 密钥。',
+    'Aus – in Einstellungen → Verbindungen → {ki} „Im Clip-Editor {ki} nutzen“ einschalten und einen API-Key eintragen.':
+        '已关闭：请在“设置 → 连接 → {ki}”中开启“在片段编辑器中使用 {ki}”并输入 API 密钥。',
     'Der Schnitt hat sich inzwischen geändert – bitte neu vorschlagen.':
         '剪辑在此期间已更改，请重新获取建议。',
-    'Claude hat keinen passenden Schritt gefunden.':
-        'Claude 没有找到合适的步骤。',
+    '{ki} hat keinen passenden Schritt gefunden.':
+        '{ki} 没有找到合适的步骤。',
     'Übernommen – Strg+Z macht es rückgängig.':
         '已应用，按 Ctrl+Z 撤销。',
     'übersprungen: {why}':
@@ -2430,8 +2430,8 @@ T = {
         'Claude：此 API 密钥无权发送请求，请在 Anthropic Console 中检查（“获取 API 密钥”会打开它）。',
     'Claude: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die Anthropic Console).':
         'Claude：API 密钥未被接受，请在“设置 → 连接”中检查（“获取 API 密钥”会打开 Anthropic Console）。',
-    'Claude: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → „Guthaben aufladen“.':
-        'Claude：API 账户余额不足，请前往“设置 → 连接 → 充值”。',
+    '{ki}: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → „Guthaben aufladen“.':
+        '{ki}：API 账户余额不足，请前往“设置 → 连接 → 充值”。',
     'API-Key holen':
         '获取 API 密钥',
     'Guthaben aufladen':
@@ -2440,30 +2440,30 @@ T = {
         '在浏览器中打开 Anthropic Console 的“API keys”页面（platform.claude.com）。在那里创建密钥并粘贴到这里，它以 sk-ant- 开头。',
     'Öffnet die Seite „Billing“ der Anthropic Console im Browser. Die API wird getrennt von einem Claude-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.':
         '在浏览器中打开 Anthropic Console 的“Billing”页面。API 需预先付费，与 Claude 订阅分开；在那里也可以设置每月支出上限。',
-    'Zeigt in der Suche (Strg+F) die Zeile „Claude fragen“. Erst wenn du sie wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und Aktionen an Claude (api.anthropic.com) – nie Runden, Maps oder Spieldaten. Braucht einen eigenen API-Key.':
-        '在搜索（Ctrl+F）中显示“问 Claude”行。只有当你选择它时，你的问题以及设置、页面和操作的名称才会发送给 Claude（api.anthropic.com），绝不发送对局、地图或游戏数据。需要你自己的 API 密钥。',
-    'Schickt eine kleine Probefrage an Claude und sagt, ob der API-Key angenommen wird (kostet einen kleinen Betrag deines API-Guthabens).':
-        '向 Claude 发送一个小的测试问题，并告诉你 API 密钥是否被接受（会消耗少量 API 余额）。',
-    'Entfernt den API-Key von diesem PC; die Suche fragt Claude dann nicht mehr.':
-        '从这台电脑上移除 API 密钥；之后搜索不再询问 Claude。',
-    'In der Suche Claude fragen können':
-        '让搜索询问 Claude',
+    'Zeigt in der Suche (Strg+F) die Zeile „{ki} fragen“. Erst wenn du sie wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und Aktionen an {ki} ({ki_host}) – nie Runden, Maps oder Spieldaten. Braucht einen eigenen API-Key.':
+        '在搜索（Ctrl+F）中显示“问 {ki}”行。只有当你选择它时，你的问题以及设置、页面和操作的名称才会发送给 {ki}（{ki_host}），绝不发送对局、地图或游戏数据。需要你自己的 API 密钥。',
+    'Schickt eine kleine Probefrage an {ki} und sagt, ob der API-Key angenommen wird (kostet einen kleinen Betrag deines API-Guthabens).':
+        '向 {ki} 发送一个小的测试问题，并告诉你 API 密钥是否被接受（会消耗少量 API 余额）。',
+    'Entfernt den API-Key von diesem PC; die Suche fragt {ki} dann nicht mehr.':
+        '从这台电脑上移除 API 密钥；之后搜索不再询问 {ki}。',
+    'In der Suche {ki} fragen können':
+        '让搜索询问 {ki}',
     'API-Key':
         'API 密钥',
     'Key prüfen':
         '检查密钥',
     'Key löschen':
         '删除密钥',
-    'Claude: Key funktioniert.':
-        'Claude：密钥有效。',
-    'Claude: prüfe den Key …':
-        'Claude：正在检查密钥…',
-    'Claude: kein API-Key eingetragen.':
-        'Claude：未输入 API 密钥。',
+    '{ki}: Key funktioniert.':
+        '{ki}：密钥有效。',
+    '{ki}: prüfe den Key …':
+        '{ki}：正在检查密钥…',
+    '{ki}: kein API-Key eingetragen.':
+        '{ki}：未输入 API 密钥。',
     'Claude: Das sieht nicht wie ein API-Key aus (beginnt mit sk-ant-).':
         'Claude：这看起来不像 API 密钥（它以 sk-ant- 开头）。',
-    'Claude: Key eingetragen.':
-        'Claude：已输入密钥。',
+    '{ki}: Key eingetragen.':
+        '{ki}：已输入密钥。',
     'Einrichtung':
         '设置',
     'Optional':
@@ -3415,10 +3415,20 @@ T = {
         '与 Medal 类似：程序将 OBS 中的每个声源分配到音轨 1（全部，任何播放器都能播放）以及它自己的音轨：仅 DBD 为 2，Discord 为 3，麦克风为 4，OBS 中的其他声源（例如 Spotify、浏览器）为 5 = 背景。Windows 的桌面音频也包含 DBD 和 Discord，因此只在音轨 1 上。在片段编辑器中可以开关每个声源并设置其音量；保存时由 ffmpeg 混音。OBS 只有在输出模式“高级”且勾选了音轨 1 到 5 时才会写入这些音轨（MKV 或 MP4，不能是 FLV）；程序在 DBD 启动时检查并报告这一点，但不会更改 OBS 配置文件中的任何内容。关闭 = 音轨保持 OBS 中的设置。',
     'Nur der Ton von DBD im Sofort-Clip.':
         '即时片段中只有 DBD 的声音。',
-    'Ton von Discord (Sprachchat) in der Aufnahme bzw. im Sofort-Clip.':
-        '录像或即时片段中包含 Discord（语音聊天）的声音。',
-    'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip.':
-        '你的麦克风 – OBS 中的“麦克风/辅助”源，或即时片段中的对应音轨。',
+    'Ton von Discord (Sprachchat) in der Aufnahme bzw. im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        '录像或即时片段中包含 Discord（语音聊天）的声音。通话中的所有人都必须同意录制。',
+    'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        '你的麦克风 – OBS 中的“麦克风/辅助”源，或即时片段中的对应音轨。通话中的所有人都必须同意录制。',
+    'Stimmen in der Aufnahme':
+        '录像中的语音',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
+        '通话中的所有人都必须同意录制 – 请事先询问；未经同意的录制可能构成犯罪。这适用于 Discord、麦克风和桌面声音：每一局、即时片段（F8）以及上传到 YouTube 时。',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
+        '再次去除 Discord：如果 OBS 将每个声源写入单独的音轨，可在片段编辑器中关闭 Discord 并重新保存 – 新文件就不含 Discord。录像和即时片段本身仍保留声音，上传时也一样。',
+    'Ändern: Einstellungen → Aufnahmen.':
+        '更改：设置 → 录像。',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
+        '通话中的所有人都必须同意录制 – 文件会连同所有音轨一起上传，包括 Discord 和麦克风。',
     'Hintergrund':
         '背景',
     'Andere Programme mit eigener Tonquelle in OBS (z. B. Spotify, Browser) – OBS-Spur 5. Der Desktop-Ton von Windows enthält auch DBD und Discord und liegt nur auf Spur 1.':
@@ -3475,8 +3485,8 @@ T = {
         '程序在当前 OBS 场景中为 DBD 和 Discord 各创建一个应用程序音频采集（一次），并根据选择将声源静音或取消静音，在 DBD 启动时以及此处每次更改时（对局中途也会）。采集由 OBS 完成，程序不接触 DBD。需要 OBS 28 或更新版本。',
     'Ton des Spiels in der Aufnahme.':
         '录像中的游戏声音。',
-    'Alles andere, was am PC zu hören ist (Musik, Browser, Systemtöne) – die Quelle „Desktop-Audio“ in OBS.':
-        '你在电脑上听到的其他所有声音（音乐、浏览器、系统声音） – OBS 的“桌面音频”源。',
+    'Alles, was am PC zu hören ist (Musik, Browser, Systemtöne, auch Discord) – die Quelle „Desktop-Audio“ in OBS. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        '你在电脑上听到的所有声音（音乐、浏览器、系统声音，也包括 Discord） – OBS 的“桌面音频”源。通话中的所有人都必须同意录制。',
     'Als Farming markieren':
         '标记为刷分',
     'Grund':
@@ -3825,8 +3835,8 @@ T = {
         '从 YouTube 获取你的播放列表（1 个单位）并填入两个选项。在 YouTube 上创建新播放列表后，请重新加载列表。',
     'YouTube: Fehler – {error}':
         'YouTube：错误 – {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt etwa sechs Uploads am Tag, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        '每个新片段（F8 和来自编辑器的）都会加入队列，并在你既不在大厅也不在对局中时上传到你的频道，可见性按右侧设置，默认为私享。对局只在你要求时上传（在“录像”下右键单击）。Google 每天大约允许上传六次，其余的等到第二天。文件保留在磁盘上。',
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Fog Scout lädt höchstens sechs Videos am Tag hoch, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
+        '每个新片段（F8 和来自编辑器的）都会加入队列，并在你既不在大厅也不在对局中时上传到你的频道，可见性按右侧设置，默认为私享。对局只在你要求时上传（在“录像”下右键单击）。Fog Scout 每天最多上传六个视频，其余的等到第二天。文件保留在磁盘上。',
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         '在浏览器中打开 Google Cloud 控制台的凭据页面：创建项目，启用“YouTube Data API v3”，创建“Desktop app”类型的 OAuth 客户端，将客户端 ID 和密钥粘贴到这里。',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':
@@ -4679,8 +4689,8 @@ T = {
         '正在编码 {file}…',
     'Titel & Vorschaubild':
         '标题和缩略图',
-    'Claude fragt: {question}':
-        'Claude 提问：{question}',
+    '{ki} fragt: {question}':
+        '{ki} 提问：{question}',
     'Deine Antwort …':
         '你的回答…',
     'Name der Vorlage':
@@ -4689,8 +4699,8 @@ T = {
         '另存为模板',
     'Merkt sich die eben übernommenen Schritte (ohne Zensurkästen) als Vorlage – Zeiten vom Anfang bzw. vom Ende aus, damit sie auch bei anderen Längen passen.':
         '将你刚才执行的步骤（不含打码框）保存为模板，时间从开头或结尾算起，因此也适用于其他时长。',
-    'Schlägt die Schritte der Vorlage für diesen Schnitt vor – ohne Claude, kostenlos; erst „Übernehmen“ ändert den Schnitt.':
-        '为此剪辑建议模板中的步骤，不使用 Claude，免费；只有“应用”才会更改剪辑。',
+    'Schlägt die Schritte der Vorlage für diesen Schnitt vor – ohne {ki}, kostenlos; erst „Übernehmen“ ändert den Schnitt.':
+        '为此剪辑建议模板中的步骤，不使用 {ki}，免费；只有“应用”才会更改剪辑。',
     'Vorlage löschen':
         '删除模板',
     'Entfernt die gewählte Vorlage.':
@@ -4705,10 +4715,10 @@ T = {
         '模板“{name}”',
     'Vorlage „{name}“ gelöscht.':
         '模板“{name}”已删除。',
-    'Schickt dieselben acht Standbilder wie „Export prüfen“ an Claude; Claude wählt das beste Vorschaubild und schlägt einen Titel vor. Den Titel übernimmst du selbst, das Vorschaubild wird nur als Bild in „Clips“ gespeichert – nichts wird hochgeladen.':
-        '将与“检查导出”相同的八张静帧发送给 Claude；Claude 选出最佳缩略图并建议一个标题。标题由你自己采用，缩略图只作为图片保存在“Clips”中，不会上传任何内容。',
-    'Claude sucht unter {n} Standbildern ein Vorschaubild …':
-        'Claude 正在从 {n} 张静帧中挑选缩略图…',
+    'Schickt dieselben acht Standbilder wie „Export prüfen“ an {ki}; {ki} wählt das beste Vorschaubild und schlägt einen Titel vor. Den Titel übernimmst du selbst, das Vorschaubild wird nur als Bild in „Clips“ gespeichert – nichts wird hochgeladen.':
+        '将与“检查导出”相同的八张静帧发送给 {ki}；{ki} 选出最佳缩略图并建议一个标题。标题由你自己采用，缩略图只作为图片保存在“Clips”中，不会上传任何内容。',
+    '{ki} sucht unter {n} Standbildern ein Vorschaubild …':
+        '{ki} 正在从 {n} 张静帧中挑选缩略图…',
     'Als Short-Titel: „{title}“':
         '作为短视频标题：“{title}”',
     'Übernimmt den Titel als Titel des Shorts (ein Schritt zum Rückgängigmachen). Für YouTube kopierst du ihn selbst.':
@@ -4723,12 +4733,12 @@ T = {
         '缩略图',
     'Export prüfen':
         '检查导出',
-    'Schickt acht Standbilder des fertigen Schnitts (Bildausschnitt wie im Export, bereits zensierte Bereiche zensiert) an Claude; Claude meldet noch lesbare Namen oder Chat und anderes, das so nicht geteilt werden sollte. Ein Klick auf einen Fund springt hin und schlägt einen Zensurkasten vor.':
-        '将完成剪辑的八张静帧（按导出方式裁剪，打码区域已打码）发送给 Claude；Claude 会报告仍可辨认的名称或聊天，以及其他不应以这种方式分享的内容。单击某项发现会跳到该处并建议一个打码框。',
-    'Claude prüft {n} Standbilder des fertigen Schnitts …':
-        'Claude 正在检查完成剪辑的 {n} 张静帧…',
-    'Claude hat nichts gefunden, das so nicht geteilt werden sollte.':
-        'Claude 没有发现不应以这种方式分享的内容。',
+    'Schickt acht Standbilder des fertigen Schnitts (Bildausschnitt wie im Export, bereits zensierte Bereiche zensiert) an {ki}; {ki} meldet noch lesbare Namen oder Chat und anderes, das so nicht geteilt werden sollte. Ein Klick auf einen Fund springt hin und schlägt einen Zensurkasten vor.':
+        '将完成剪辑的八张静帧（按导出方式裁剪，打码区域已打码）发送给 {ki}；{ki} 会报告仍可辨认的名称或聊天，以及其他不应以这种方式分享的内容。单击某项发现会跳到该处并建议一个打码框。',
+    '{ki} prüft {n} Standbilder des fertigen Schnitts …':
+        '{ki} 正在检查完成剪辑的 {n} 张静帧…',
+    '{ki} hat nichts gefunden, das so nicht geteilt werden sollte.':
+        '{ki} 没有发现不应以这种方式分享的内容。',
     'Springt hin und schlägt einen Zensurkasten für diese Stelle vor.':
         '跳到该处并为此位置建议一个打码框。',
     'Springt hin.':
@@ -4751,10 +4761,10 @@ T = {
         '将编号的发现转为打码框（一个撤销步骤）。',
     'Vorschläge verwerfen':
         '放弃建议',
-    'Claude: nur Namen':
-        'Claude：只要名称',
-    'Schickt das Standbild (zensierte Bereiche bleiben zensiert) mit den nummerierten Fundstellen an Claude; Claude nennt nur die Nummern, die Namen oder Chat zeigen – die übrigen Vorschläge fallen weg.':
-        '将静帧（打码区域保持打码）连同编号的发现发送给 Claude；Claude 只指出显示名称或聊天的编号，其他建议将被移除。',
+    '{ki}: nur Namen':
+        '{ki}：只要名称',
+    'Schickt das Standbild (zensierte Bereiche bleiben zensiert) mit den nummerierten Fundstellen an {ki}; {ki} nennt nur die Nummern, die Namen oder Chat zeigen – die übrigen Vorschläge fallen weg.':
+        '将静帧（打码区域保持打码）连同编号的发现发送给 {ki}；{ki} 只指出显示名称或聊天的编号，其他建议将被移除。',
     'Die Texterkennung ist in dieser Installation nicht vorhanden.':
         '此安装中没有文字检测功能。',
     'Suche Text im Bild …':
@@ -4767,12 +4777,12 @@ T = {
         '找到 {n} 处文字，“采用建议”会将其遮盖。',
     '{n} Kästen gesetzt.':
         '已设置 {n} 个框。',
-    'Claude sieht sich {n} Fundstellen an …':
-        'Claude 正在查看 {n} 处发现…',
-    'Claude hält keine Fundstelle für einen Namen oder Chat.':
-        'Claude 认为这些发现中没有名称或聊天。',
-    '{n} Fundstellen zeigen laut Claude Namen oder Chat.':
-        'Claude 说有 {n} 处发现显示名称或聊天。',
+    '{ki} sieht sich {n} Fundstellen an …':
+        '{ki} 正在查看 {n} 处发现…',
+    '{ki} hält keine Fundstelle für einen Namen oder Chat.':
+        '{ki} 认为这些发现中没有名称或聊天。',
+    '{n} Fundstellen zeigen laut {ki} Namen oder Chat.':
+        '{ki} 说有 {n} 处发现显示名称或聊天。',
     'Kasten ab hier':
         '框从此处开始',
     'Kasten bis hier':
@@ -5289,12 +5299,12 @@ T = {
         '没有与“{text}”匹配的地图。搜索会查找所有游戏语言中的地图和领域名称以及缩写。',
     'Leert das Suchfeld und zeigt wieder alle Maps.':
         '清空搜索框并重新显示所有地图。',
-    'Claude hilft nur auf deinen Klick und schlägt nur vor – ausgeführt wird erst, was du bestätigst.\n1. „API-Key holen“ und den Key hier einfügen.\n2. „Guthaben aufladen“ – ein Claude-Abo gilt hier nicht.\n3. Anhaken, wo Claude helfen darf.':
-        '只有在你点击时 Claude 才会帮忙，而且只提出建议，经你确认后才会执行。\n1. 点击“获取 API 密钥”，把密钥粘贴到这里。\n2. 点击“充值”，Claude 订阅在这里不适用。\n3. 勾选允许 Claude 帮忙的地方。',
+    '{ki} hilft nur auf deinen Klick und schlägt nur vor – ausgeführt wird erst, was du bestätigst.\n1. „API-Key holen“ und den Key hier einfügen.\n2. „Guthaben aufladen“ – ein {ki}-Abo gilt hier nicht.\n3. Anhaken, wo {ki} helfen darf.':
+        '只有在你点击时 {ki} 才会帮忙，而且只提出建议，经你确认后才会执行。\n1. 点击“获取 API 密钥”，把密钥粘贴到这里。\n2. 点击“充值”，{ki} 订阅在这里不适用。\n3. 勾选允许 {ki} 帮忙的地方。',
     'Zeigt in der Musikkarte, was in Spotify als Nächstes kommt. Gelesen wird nur die Warteschlange.\n1. Im Developer-Dashboard „Create app“ anlegen (API „Web API“), als Redirect URI genau {uri}\n2. Die Client-ID hier einfügen.\n3. „Mit Spotify verbinden“.':
         '在音乐卡片中显示 Spotify 接下来播放的内容。只读取播放队列。\n1. 在开发者面板中点击“Create app”（API 选“Web API”），Redirect URI 必须填写 {uri}\n2. 把 Client ID 粘贴到这里。\n3. 点击“连接 Spotify”。',
-    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, etwa sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
-        '片段会自动上传，对局仅在你要求时上传；在大厅或对局中从不上传，每天约六个。\n1. 在 Google Cloud Console 中创建项目并启用“YouTube Data API v3”。\n2. 创建“桌面应用”类型的 OAuth 客户端，并发布同意屏幕。\n3. 在这里加载 JSON 文件，然后点击“连接 YouTube”。\n使用播放列表需要重新连接一次。',
+    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, höchstens sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
+        '片段会自动上传，对局仅在你要求时上传；在大厅或对局中从不上传，每天最多六个。\n1. 在 Google Cloud Console 中创建项目并启用“YouTube Data API v3”。\n2. 创建“桌面应用”类型的 OAuth 客户端，并发布同意屏幕。\n3. 在这里加载 JSON 文件，然后点击“连接 YouTube”。\n使用播放列表需要重新连接一次。',
     'Liest Client-ID und Client-Secret aus der Datei „client_secret_….json“, die Google nach dem Anlegen des OAuth-Clients zum Herunterladen anbietet („JSON herunterladen“). Die Datei wird nur gelesen und bleibt, wo sie ist; das Secret landet mit der Windows-Verschlüsselung in den Einstellungen (sonst gilt es nur bis zum Beenden).':
         '从 Google 在创建 OAuth 客户端后提供下载的“client_secret_….json”文件（“Download JSON”）中读取客户端 ID 和客户端密钥。该文件只会被读取并保留在原处；密钥使用 Windows 加密保存到设置中（否则只保留到你退出程序）。',
     'Öffnet die Google-Anmeldung im Browser (nur Recht „Videos hochladen“). Danach kommt der Browser auf 127.0.0.1 zurück und das Programm merkt sich die Freigabe mit der Windows-Verschlüsselung auf diesem PC (sonst nur bis zum Beenden). Dafür hört es nur während der Anmeldung einmal auf einem freien Port.':
@@ -5303,10 +5313,10 @@ T = {
         '在浏览器中打开 Spotify 登录页面。你同意后，浏览器会返回 127.0.0.1，程序会保存授权（使用 Windows 加密，仅在这台电脑上，否则只保留到你退出程序）。为此它仅在登录期间在此端口上监听一次。',
     '({how})':
         '（{how}）',
-    'Claude: API-Key gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, darum wird er nicht gespeichert.':
-        'Claude：API 密钥只保留到你退出程序，因为 Windows 加密不可用，所以不会保存。',
-    'Claude: Der gespeicherte Key ist auf diesem PC nicht lesbar – bitte neu eintragen oder „Key löschen“.':
-        'Claude：无法在这台电脑上读取已保存的密钥，请重新输入或使用“删除密钥”。',
+    '{ki}: API-Key gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, darum wird er nicht gespeichert.':
+        '{ki}：API 密钥只保留到你退出程序，因为 Windows 加密不可用，所以不会保存。',
+    '{ki}: Der gespeicherte Key ist auf diesem PC nicht lesbar – bitte neu eintragen oder „Key löschen“.':
+        '{ki}：无法在这台电脑上读取已保存的密钥，请重新输入或使用“删除密钥”。',
     'OBS-Passwort gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, darum wird es nicht gespeichert.':
         'OBS 密码只保留到你退出程序，因为 Windows 加密不可用，所以不会保存。',
     'OBS-Passwort ist nicht verschlüsselt gespeichert – die Windows-Verschlüsselung ist nicht verfügbar.':
@@ -5477,28 +5487,28 @@ T = {
         '结束设置并打开“服务器”页面，在那里选择 DBD 应在其中匹配对局的区域。',
     'Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.':
         '在资源管理器中打开存放设置、对局、日志和备份的文件夹。',
-    'Aus – in Einstellungen → Verbindungen → Claude „Bilder im Bild-Editor an Claude schicken“ einschalten und einen API-Key eintragen.':
-        '已关闭：请在“设置 → 连接 → Claude”中开启“将图片编辑器中的图片发送给 Claude”并输入 API 密钥。',
+    'Aus – in Einstellungen → Verbindungen → {ki} „Bilder im Bild-Editor an {ki} schicken“ einschalten und einen API-Key eintragen.':
+        '已关闭：请在“设置 → 连接 → {ki}”中开启“将图片编辑器中的图片发送给 {ki}”并输入 API 密钥。',
     'Ausschnitt ausserhalb des Bildes':
         '裁剪超出图片范围',
     'Bereich unkenntlich machen ({x} %, {y} %)':
         '遮盖一个区域（{x} %，{y} %）',
-    'Bilder im Bild-Editor an Claude schicken':
-        '将图片编辑器中的图片发送给 Claude',
-    'Bilder können Spielernamen zeigen – sie gehen nur auf deinen Klick „Vorschlagen“ an Claude, verkleinert und nur im Speicher; bereits zensierte Bereiche bleiben zensiert. Statistik-Fragen senden nur Zähler und Quoten je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
-        '图片可能包含玩家名称：只有当你点击“建议”时才会发送给 Claude，经过缩小且只在内存中；已打码的区域保持打码。统计问题只发送按角色、杀手、地图、区域和时段统计的计数和比率，不发送单个对局，不发送玩家名称。',
-    'Claude hat keine Antwort gegeben.':
-        'Claude 没有回答。',
-    'Claude zur Statistik fragen: „{q}“':
-        '就统计问 Claude：“{q}”',
-    'Claude: Key eingetragen, Claude ist überall aus.':
-        'Claude：已输入密钥，但所有地方的 Claude 都已关闭。',
+    'Bilder im Bild-Editor an {ki} schicken':
+        '将图片编辑器中的图片发送给 {ki}',
+    'Bilder können Spielernamen zeigen – sie gehen nur auf deinen Klick „Vorschlagen“ an {ki}, verkleinert und nur im Speicher; bereits zensierte Bereiche bleiben zensiert. Statistik-Fragen senden nur Zähler und Quoten je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
+        '图片可能包含玩家名称：只有当你点击“建议”时才会发送给 {ki}，经过缩小且只在内存中；已打码的区域保持打码。统计问题只发送按角色、杀手、地图、区域和时段统计的计数和比率，不发送单个对局，不发送玩家名称。',
+    '{ki} hat keine Antwort gegeben.':
+        '{ki} 没有回答。',
+    '{ki} zur Statistik fragen: „{q}“':
+        '就统计问 {ki}：“{q}”',
+    '{ki}: Key eingetragen, {ki} ist überall aus.':
+        '{ki}：已输入密钥，但所有地方的 {ki} 都已关闭。',
     'Das Bild hat sich inzwischen geändert – bitte neu vorschlagen.':
         '图片在此期间已更改，请重新获取建议。',
-    'Das Bild kann Spielernamen zeigen – es geht nur auf Klick an Claude (api.anthropic.com), verkleinert und nur im Speicher.':
-        '图片可能包含玩家名称：只有在点击时才会发送给 Claude（api.anthropic.com），经过缩小且只在内存中。',
-    'Das Bild lässt sich nicht für Claude verkleinern.':
-        '无法为 Claude 缩小图片。',
+    'Das Bild kann Spielernamen zeigen – es geht nur auf Klick an {ki} ({ki_host}), verkleinert und nur im Speicher.':
+        '图片可能包含玩家名称：只有在点击时才会发送给 {ki}（{ki_host}），经过缩小且只在内存中。',
+    'Das Bild lässt sich nicht für {ki} verkleinern.':
+        '无法为 {ki} 缩小图片。',
     'Das Standbild liess sich nicht lesen – nichts gesendet.':
         '无法读取静帧，未发送任何内容。',
     'Die Statistik liess sich nicht zusammenfassen – Details im Log.':
@@ -5509,34 +5519,34 @@ T = {
         '颜色缺少数值',
     'Farbe: Helligkeit {b} %, Kontrast {c} %, Sättigung {s} %':
         '颜色：亮度 {b} %，对比度 {c} %，饱和度 {s} %',
-    'In der Suche Statistik-Fragen an Claude stellen':
-        '在搜索中向 Claude 提出统计问题',
+    'In der Suche Statistik-Fragen an {ki} stellen':
+        '在搜索中向 {ki} 提出统计问题',
     'Kasten ausserhalb des Bildes':
         '框超出图片范围',
     'Kippen':
         '垂直翻转',
-    'Noch keine Runden – Claude hätte nichts zum Auswerten.':
-        '还没有对局，Claude 没有可查看的内容。',
-    'Zu wenige Runden – Claude bekommt die Statistik erst ab {n} Runden.':
-        '对局太少，至少 {n} 局后才会把统计发送给 Claude。',
+    'Noch keine Runden – {ki} hätte nichts zum Auswerten.':
+        '还没有对局，{ki} 没有可查看的内容。',
+    'Zu wenige Runden – {ki} bekommt die Statistik erst ab {n} Runden.':
+        '对局太少，至少 {n} 局后才会把统计发送给 {ki}。',
     'Der Update-Ordner ist ein Link – Download abgelehnt.':
         '更新文件夹是一个链接，已拒绝下载。',
     'YouTube: Anmeldung fehlgeschlagen ({error}) – Client-ID und Client-Secret prüfen und noch einmal „Mit YouTube verbinden“ klicken.':
         'YouTube：登录失败（{error}），请检查客户端 ID 和客户端密钥，然后再次点击“连接 YouTube”。',
-    'Schickt deine Bitte und das Bild, wie es hier zu sehen ist (bereits zensierte Bereiche bleiben zensiert), an Claude; nichts wird geändert, bevor du übernimmst.':
-        '将你的要求和此处显示的图片（已打码的区域保持打码）发送给 Claude；在你应用之前不会有任何更改。',
-    'Schickt die Frage und Zähler/Quoten deiner Runden an Claude – keine einzelne Runde, keine Namen':
-        '将问题和你对局的计数/比率发送给 Claude，不发送单个对局，不发送名称',
-    'Schickt zusätzlich das Bild an der Abspielposition (verkleinert, bereits zensierte Bereiche bleiben zensiert) – damit kann Claude z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
-        '同时发送播放头处的画面（经过缩小，已打码的区域保持打码），这样 Claude 可以例如为名称打码。画面可能包含玩家名称。',
+    'Schickt deine Bitte und das Bild, wie es hier zu sehen ist (bereits zensierte Bereiche bleiben zensiert), an {ki}; nichts wird geändert, bevor du übernimmst.':
+        '将你的要求和此处显示的图片（已打码的区域保持打码）发送给 {ki}；在你应用之前不会有任何更改。',
+    'Schickt die Frage und Zähler/Quoten deiner Runden an {ki} – keine einzelne Runde, keine Namen':
+        '将问题和你对局的计数/比率发送给 {ki}，不发送单个对局，不发送名称',
+    'Schickt zusätzlich das Bild an der Abspielposition (verkleinert, bereits zensierte Bereiche bleiben zensiert) – damit kann {ki} z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
+        '同时发送播放头处的画面（经过缩小，已打码的区域保持打码），这样 {ki} 可以例如为名称打码。画面可能包含玩家名称。',
     'Spiegeln':
         '镜像',
     'Spiegeln ohne Richtung':
         '镜像缺少方向',
     'Standbild mitsenden':
         '附带发送一张静帧',
-    'Standbilder aus Aufnahmen im Clip-Editor an Claude schicken':
-        '将片段编辑器中录像的静帧发送给 Claude',
+    'Standbilder aus Aufnahmen im Clip-Editor an {ki} schicken':
+        '将片段编辑器中录像的静帧发送给 {ki}',
     'Um {deg}° drehen':
         '旋转 {deg}°',
     'Vergisst den Vorschlag; das Bild bleibt, wie es ist.':
@@ -5555,12 +5565,12 @@ T = {
         '例如：将玩家名称像素化，裁剪为 16:9，稍微调亮',
     'zu viele Kästen':
         '框太多',
-    'Zeigt im Bild-Editor den Reiter „Claude“: Du schreibst, was mit dem Bild passieren soll (Namen verpixeln, zuschneiden, heller), und auf „Vorschlagen“ gehen Bitte und Bild verkleinert an Claude. Das Bild kann Spielernamen zeigen; bereits zensierte Bereiche bleiben zensiert.':
-        '在图片编辑器中显示“Claude”选项卡：你写下希望对图片做什么（将名称像素化、裁剪、调亮），点击“建议”时，你的要求和缩小后的图片会发送给 Claude。图片可能包含玩家名称；已打码的区域保持打码。',
-    'Erlaubt im grossen Clip-Editor das Häkchen „Standbild mitsenden“: dann geht das Bild an der Abspielposition mit, und Claude kann z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
-        '在大片段编辑器中允许“附带发送一张静帧”勾选项：此时播放头处的画面会一并发送，Claude 可以例如为名称打码。画面可能包含玩家名称。',
-    'Zeigt in der Suche (Strg+F) die Zeile „Claude zur Statistik fragen“. Gesendet werden deine Frage und Zähler/Quoten deiner Runden je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
-        '在搜索（Ctrl+F）中显示“就统计问 Claude”行。发送的内容是你的问题以及按角色、杀手、地图、区域和时段统计的你的对局计数/比率，不发送单个对局，不发送玩家名称。',
+    'Zeigt im Bild-Editor den Reiter „{ki}“: Du schreibst, was mit dem Bild passieren soll (Namen verpixeln, zuschneiden, heller), und auf „Vorschlagen“ gehen Bitte und Bild verkleinert an {ki}. Das Bild kann Spielernamen zeigen; bereits zensierte Bereiche bleiben zensiert.':
+        '在图片编辑器中显示“{ki}”选项卡：你写下希望对图片做什么（将名称像素化、裁剪、调亮），点击“建议”时，你的要求和缩小后的图片会发送给 {ki}。图片可能包含玩家名称；已打码的区域保持打码。',
+    'Erlaubt im grossen Clip-Editor das Häkchen „Standbild mitsenden“: dann geht das Bild an der Abspielposition mit, und {ki} kann z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
+        '在大片段编辑器中允许“附带发送一张静帧”勾选项：此时播放头处的画面会一并发送，{ki} 可以例如为名称打码。画面可能包含玩家名称。',
+    'Zeigt in der Suche (Strg+F) die Zeile „{ki} zur Statistik fragen“. Gesendet werden deine Frage und Zähler/Quoten deiner Runden je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
+        '在搜索（Ctrl+F）中显示“就统计问 {ki}”行。发送的内容是你的问题以及按角色、杀手、地图、区域和时段统计的你的对局计数/比率，不发送单个对局，不发送玩家名称。',
     'Start: Fenster bereit nach {total} s seit Programmstart (davon {before} s bis Python).':
         '启动：程序启动后 {total} 秒窗口就绪（其中 {before} 秒用于启动 Python）。',
     'Haiku – am günstigsten':
@@ -5575,10 +5585,10 @@ T = {
         '模型',
     'Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat {month}. Abgerechnet wird in der Anthropic Console.':
         '费用（按标价估算）：本次会话 {n} 次请求共 {session}，本月 {month}。账单在 Anthropic Console 中。',
-    'Claude: Welcher Build läuft am besten?':
-        'Claude：哪套配装效果最好？',
-    'Claude: Woche zusammenfassen':
-        'Claude：总结本周',
+    '{ki}: Welcher Build läuft am besten?':
+        '{ki}：哪套配装效果最好？',
+    '{ki}: Woche zusammenfassen':
+        '{ki}：总结本周',
     'Fasse meine Woche im Vergleich zur letzten zusammen: was lief besser, was schlechter?':
         '总结我这一周与上一周相比的情况：哪些变好了，哪些变差了？',
     'Welche meiner Perks laufen am besten – getrennt nach Killer und Survivor?':
@@ -5587,14 +5597,14 @@ T = {
         'Fog Scout 已崩溃',
     'Fog Scout wurde am {when} unerwartet beendet. „Diagnose kopieren“ legt einen Bericht mit den Stellen des Absturzes in die Zwischenablage – zum Melden auf GitHub oder im Chat. Der Bericht enthält keine Schlüssel, Titel oder Server-Adressen.':
         'Fog Scout 于 {when} 意外结束。“复制诊断信息”会将一份包含崩溃位置的报告放到剪贴板，可在 GitHub 或聊天中报告。报告中不包含密钥、标题或服务器地址。',
-    'Claude hat keine Stelle gefunden, die heraussticht.':
-        'Claude 没有找到突出的时刻。',
-    'Claude sieht sich {n} Standbilder an …':
-        'Claude 正在查看 {n} 张静帧…',
+    '{ki} hat keine Stelle gefunden, die heraussticht.':
+        '{ki} 没有找到突出的时刻。',
+    '{ki} sieht sich {n} Standbilder an …':
+        '{ki} 正在查看 {n} 张静帧…',
     'Highlights finden':
         '查找精彩时刻',
-    'Schickt kleine Standbilder des Schnitts (gleichmässig verteilt und an den F8-Marken, bereits zensierte Bereiche zensiert) an Claude; Claude nennt bis zu drei Stellen für einen Short. Die Bilder können Spielernamen zeigen.':
-        '将剪辑的小静帧（均匀分布以及位于 F8 标记处，已打码的区域保持打码）发送给 Claude；Claude 会为短视频指出最多三个时刻。图片可能包含玩家名称。',
+    'Schickt kleine Standbilder des Schnitts (gleichmässig verteilt und an den F8-Marken, bereits zensierte Bereiche zensiert) an {ki}; {ki} nennt bis zu drei Stellen für einen Short. Die Bilder können Spielernamen zeigen.':
+        '将剪辑的小静帧（均匀分布以及位于 F8 标记处，已打码的区域保持打码）发送给 {ki}；{ki} 会为短视频指出最多三个时刻。图片可能包含玩家名称。',
     'Schlägt vor, nur diesen Teil zu behalten – erst „Übernehmen“ ändert den Schnitt.':
         '建议只保留这一部分，只有“应用”才会更改剪辑。',
     'Namen beim Zuschauen':
@@ -5765,8 +5775,8 @@ T = {
         '卡片显示哪种视图，自动选择刚刚使用的设备。',
     'Wo die Karte im Bild liegt.':
         '卡片在画面中的位置。',
-    'Claude baut einen Short aus {n} Standbildern …':
-        'Claude 正在用 {n} 张静帧制作短视频…',
+    '{ki} baut einen Short aus {n} Standbildern …':
+        '{ki} 正在用 {n} 张静帧制作短视频…',
     'Clip um Moment':
         '围绕时刻的片段',
     'Der Schnitt hat sich inzwischen geändert – bitte noch einmal.':
@@ -5789,8 +5799,8 @@ T = {
         '修剪空闲时间',
     'Momente':
         '时刻',
-    'Schickt Standbilder an den gefundenen Momenten (aus Tasten, Spielton und F8-Marken, nur als Zahlen) und den Schnitt an Claude; Claude schlägt einen ganzen Short vor – Ausschnitt, Zeitlupe, Titel, Untertitel. Erst „Übernehmen“ ändert den Schnitt. Die Bilder können Spielernamen zeigen.':
-        '将找到的时刻处的静帧（根据按键、游戏声音和 F8 标记，仅以数字表示）和剪辑发送给 Claude；Claude 会建议一个完整的短视频：范围、慢动作、标题、字幕。只有“应用”才会更改剪辑。图片可能包含玩家名称。',
+    'Schickt Standbilder an den gefundenen Momenten (aus Tasten, Spielton und F8-Marken, nur als Zahlen) und den Schnitt an {ki}; {ki} schlägt einen ganzen Short vor – Ausschnitt, Zeitlupe, Titel, Untertitel. Erst „Übernehmen“ ändert den Schnitt. Die Bilder können Spielernamen zeigen.':
+        '将找到的时刻处的静帧（根据按键、游戏声音和 F8 标记，仅以数字表示）和剪辑发送给 {ki}；{ki} 会建议一个完整的短视频：范围、慢动作、标题、字幕。只有“应用”才会更改剪辑。图片可能包含玩家名称。',
     'Schneidet Stellen heraus, an denen mindestens {n} s nichts gedrückt war (aus den Eingaben der Aufnahme) – ein Schritt zum Rückgängigmachen.':
         '剪掉至少 {n} 秒内没有按住任何按键的部分（根据录像的输入），一个撤销步骤。',
     'Sehe mir Anfang und Ende an …':
@@ -6357,8 +6367,8 @@ T = {
         '打开对应的详细视图。',
     'Dunkel (Hens)':
         '深色（Hens）',
-    'Die dunklen Karten von hens333.com (Lethia), wie sie dort stehen – gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen „Dunkel“.':
-        'hens333.com 的深色地图（Lethia），原样使用 – 游戏中同样生效。自己的图片和没有深色版本的地图使用“深色”。',
+    'Die dunklen Karten von hens333.com (Lethia und diesermerlin), wie sie dort stehen – gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen „Dunkel“.':
+        'hens333.com 的深色地图（Lethia 和 diesermerlin），原样使用 – 游戏中同样生效。自己的图片和没有深色版本的地图使用“深色”。',
     'Öffnet das Log.':
         '打开日志。',
     'Navigation ausklappen':
@@ -6912,8 +6922,8 @@ T = {
         '在 Anthropic Console 中创建 API 密钥并复制。',
     'Den Key hier einfügen und prüfen.':
         '把密钥粘贴到这里并检查。',
-    'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „Claude“ anhaken, wobei Claude helfen darf – jedes Häkchen ist eine eigene Stelle.':
-        '点击下方的“显示全部设置”，在“Claude”方框中勾选允许 Claude 帮忙的地方——每个勾选对应一处。',
+    'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „{ki}“ anhaken, wobei {ki} helfen darf – jedes Häkchen ist eine eigene Stelle.':
+        '点击下方的“显示全部设置”，在“{ki}”方框中勾选允许 {ki} 帮忙的地方——每个勾选对应一处。',
     '{done} von {total} Schritten erledigt':
         '已完成 {done}/{total} 步',
     'Alle Schritte erledigt.':
