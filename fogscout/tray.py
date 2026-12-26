@@ -13,18 +13,24 @@ from .i18n import _
 
 log = logging.getLogger("fogscout")
 MAX_TITLE, MAX_TEXT = 63, 255               # Shell_NotifyIcon's room (UTF-16 units)
+ACCEPTS = 5                                 # QUNS_ACCEPTS_NOTIFICATIONS
+HELD = "Windows hält zurück"                # Tray.why begins with it: worth another try in a moment
+_state = None                               # what Windows said last (0 = asking failed)
 
 
 def windows_shows_notes() -> bool:
     """1.57.185: False while Windows says it holds notifications back (a full-screen program, a presentation …).
     A "Do not disturb" the user switched on is not reported here: such a note waits in the notification centre."""
+    global _state
+    _state = 0
     if sys.platform != "win32":
         return False
     try:
         state = ctypes.c_int(0)
         if ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state)) != 0:
             return False
-        return state.value == 5                      # QUNS_ACCEPTS_NOTIFICATIONS
+        _state = state.value
+        return _state == ACCEPTS
     except Exception:
         return False
 
@@ -34,6 +40,7 @@ class Tray:
         self._post = post
         self._icon = None
         self.error = ""
+        self.why = ""                     # 1.57.214: why the last notify() was not possible (log, diagnostics)
         self._dot = None                  # status dot on the icon (1.3.6): theme.DOT key or None
         self._images = {}
 
@@ -93,14 +100,25 @@ class Tray:
             log.debug("tray status", exc_info=True)
 
     def notify(self, title: str, text: str) -> bool:
-        """1.57.185: a Windows notification from the icon; False = not possible now, the caller shows its own."""
+        """1.57.185: a Windows notification from the icon; False = not possible now, the caller shows its own.
+        1.57.214: ``why`` says the reason – its kind only, never the note's text."""
+        self.why = ""
         fits = all(len(t.encode("utf-16-le")) // 2 <= n for t, n in ((title, MAX_TITLE), (text, MAX_TEXT)))
-        if self._icon is None or not text or not fits or not windows_shows_notes():
+        if self._icon is None:
+            self.why = "kein Symbol im Infobereich"
+        elif not text:
+            self.why = "kein Text"
+        elif not fits:
+            self.why = "Text zu lang"
+        elif not windows_shows_notes():
+            self.why = f"{HELD} (Zustand {_state})"
+        if self.why:
             return False
         try:
             self._icon.notify(text, title)
             return True
-        except Exception:
+        except Exception as e:
+            self.why = f"Fehler {type(e).__name__}"
             log.debug("tray notify", exc_info=True)
             return False
 

@@ -396,8 +396,132 @@ def test_without_the_game_a_note_comes_from_windows_else_in_the_own_window(monke
     assert len(sent) == 2 and own == ["ohne Symbol", "lang", "im Spiel", "Lobby gefunden"] and len(bells) == 1
     a.game = None
     monkeypatch.setattr(tray, "windows_shows_notes", lambda: False)
-    a._note("Vollbild", "x")
+    a._notify("Vollbild", "x")                                    # 1.57.214: a note without hurry waits (own tests)
     a.tray._icon = SimpleNamespace(notify=lambda text, title: 1 / 0)
     monkeypatch.setattr(tray, "windows_shows_notes", lambda: True)
     a._note("Fehler", "x")
     assert own[-2:] == ["Vollbild", "Fehler"]
+
+
+class _Notes:
+    """App's notes with a fake Windows (``w.state``), clock (``w.t``), game and own window; ``w.go(s)`` lets time pass."""
+    def __init__(self, monkeypatch):
+        from types import SimpleNamespace
+        from fogscout import app_lobby, tray
+        self.t, self.state, self.front, self.jobs = 0.0, 2, False, []
+        self.sent, self.own, self.order = [], [], []
+
+        def shows():
+            monkeypatch.setattr(tray, "_state", self.state)
+            return self.state == 5
+        monkeypatch.setattr(tray, "windows_shows_notes", shows)
+        monkeypatch.setattr(app_lobby, "IS_WIN", False)
+        monkeypatch.setattr(app_lobby, "time", SimpleNamespace(monotonic=lambda: self.t, time=lambda: 1000.0 + self.t))
+        monkeypatch.setattr(app_lobby, "foreground_root", lambda: 1)
+        monkeypatch.setattr(app_lobby, "is_game_window", lambda h: self.front)
+
+        class A(app_lobby.LobbyInfo):
+            settings, simulate, game = {"notify_background_only": False}, None, None
+        self.a = A()
+        self.a.toast = SimpleNamespace(show=lambda title, text: self.own.append((self.t, title)))
+        self.a.root = SimpleNamespace(bell=lambda: None,
+                                      after=lambda ms, fn: self.jobs.append((self.t + ms / 1000, fn)))
+        self.a.tray = tray.Tray(lambda action: None)
+        self.a.tray._icon = SimpleNamespace(notify=lambda text, title: self.sent.append((self.t, title)))
+
+    def go(self, seconds):
+        end = self.t + seconds
+        while self.jobs and min(j[0] for j in self.jobs) <= end:
+            job = min(self.jobs, key=lambda j: j[0])
+            self.jobs.remove(job)
+            self.t = job[0]
+            job[1]()
+        self.t = end
+
+
+def test_the_reason_for_the_own_window_without_the_game_is_kept(monkeypatch, caplog):
+    """1.57.214 (Saru: the own window came with DBD closed): kind and time in the log and the diagnostics."""
+    import logging
+    from types import SimpleNamespace
+    w = _Notes(monkeypatch)
+    icon, broken = w.a.tray._icon, SimpleNamespace(notify=lambda text, title: 1 / 0)
+    with caplog.at_level(logging.INFO, logger="fogscout"):
+        for state, ic, text, why in ((5, None, "geheim", "kein Symbol"), (5, icon, "ä" * 300, "Text zu lang"),
+                                     (2, icon, "geheim", "Zustand 2"), (5, broken, "geheim", "Fehler ZeroDivisionError")):
+            w.state, w.a.tray._icon, w.a.note_fallback = state, ic, None
+            w.a._notify("Titel", text)
+            assert why in w.a.note_fallback[1] and why in caplog.messages[-1] and w.a.note_fallback[0] == 1000.0
+        w.a.note_fallback = None
+        n = len(caplog.messages)
+        w.a.game, w.state = object(), 2
+        w.a._notify("Titel", "x")
+        w.a._note("Titel", "x")
+    assert w.a.note_fallback is None and len(caplog.messages) == n and not w.sent        # in the game: as wanted
+    assert not any("geheim" in m or "ääää" in m for m in caplog.messages)                # never the note's text
+
+
+def test_a_note_without_hurry_waits_for_windows(monkeypatch):
+    from fogscout import app_lobby
+    w = _Notes(monkeypatch)
+    w.a._note("eins", "x")
+    w.go(5.5)
+    assert not w.sent and not w.own
+    w.state = 5
+    w.go(60)
+    assert [t for _t, t in w.sent] == ["eins"] and not w.own and not w.jobs and w.a.note_fallback is None
+    w.state = 2                                                   # Windows never takes it: one own window
+    start = w.t
+    w.a._note("zwei", "x")
+    w.go(60)
+    assert len(w.sent) == 1 and w.own == [(start + app_lobby.NOTE_WAIT_S, "zwei")] and not w.jobs
+    assert "Zustand 2" in w.a.note_fallback[1]
+
+
+def test_waiting_notes_keep_their_order_and_none_covers_another(monkeypatch):
+    from fogscout import app_lobby
+    w = _Notes(monkeypatch)
+    w.a._note("eins", "x")
+    w.go(1.5)
+    w.state = 5
+    w.a._note("zwei", "x")                                        # Windows takes notes again: still behind the first
+    w.go(5)
+    assert [t for _t, t in w.sent] == ["eins", "zwei"] and not w.own
+    w.state = 2
+    w.a._note("drei", "x")
+    w.a._note("vier", "x")
+    w.go(60)
+    (t3, n3), (t4, n4) = w.own
+    assert (n3, n4) == ("drei", "vier") and t4 - t3 >= app_lobby.NOTE_SHOWN_S and not w.jobs
+
+
+def test_the_game_starting_ends_the_wait(monkeypatch):
+    w = _Notes(monkeypatch)
+    w.a._note("Match-Daten", "x")
+    w.a._note("Update", "x", over_game=True)
+    w.go(3)
+    w.a.game, w.front = object(), True
+    w.go(1)
+    assert [t for _t, t in w.own] == ["Update"]                   # what never comes over the game waits on
+    w.go(30)
+    w.front = False
+    w.go(1)
+    assert [t for _t, t in w.own] == ["Update", "Match-Daten"] and not w.sent and not w.jobs
+    w.go(10)                                                      # the own window is gone again
+    w.a.game, w.front, w.own[:] = None, False, []
+    w.a._note("eins", "x")
+    w.a._note("zwei", "x")
+    w.a.game = object()
+    w.go(1)
+    assert [t for _t, t in w.own] == ["eins"]                     # at once, not after the longest wait
+    w.go(10)
+    assert [t for _t, t in w.own] == ["eins", "zwei"] and w.a.note_fallback is None
+
+
+def test_a_waiting_note_that_fails_does_not_stop_the_next(monkeypatch):
+    w = _Notes(monkeypatch)
+    show = w.a.toast.show
+    w.a.toast.show = lambda title, text: 1 / 0 if title == "eins" else show(title, text)
+    w.a._note("eins", "x")
+    w.a._note("zwei", "x")
+    w.go(60)
+    assert [t for _t, t in w.own] == ["zwei"] and not w.jobs

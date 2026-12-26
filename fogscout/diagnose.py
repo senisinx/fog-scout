@@ -276,6 +276,10 @@ def collect(app) -> str:
     own = getattr(app, "selfload", None)                 # 1.11.3: what the program itself costs
     if own is not None:
         lines.append(own.diag_line())
+    back = getattr(app, "note_fallback", None)           # 1.57.214: own window although the game was closed
+    lines.append("Meldung im eigenen Fenster ohne Spiel: " + (
+        f"zuletzt {time.strftime('%d.%m. %H:%M:%S', time.localtime(back[0]))}, {back[1]}" if back else "keine")
+        + f" · wartend: {len(getattr(app, '_notes', ()))}")
     med = getattr(app, "media", None)
     if med is not None:
         lines.append(med.diag_line() + f" (Anzeige={app.settings['overlay'].get('show_media')})")

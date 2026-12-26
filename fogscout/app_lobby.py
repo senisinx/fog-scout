@@ -6,13 +6,17 @@ from __future__ import annotations
 import logging
 import time
 
-from . import bloodpoints, history
+from . import bloodpoints, history, tray
 from .capture import IS_WIN, foreground_root, is_game_window
 from .i18n import _
 from .lobby import killer_label, resolve_killer
 from .textnorm import fmt_duration
 
 log = logging.getLogger("fogscout")
+# 1.57.214: a note without hurry waits while Windows holds notifications back. Measured with an own full-screen window:
+# state 2 as long as it is open, 5 again within 0.05 s after it closed
+NOTE_EVERY_MS, NOTE_WAIT_S = 1000, 20.0
+NOTE_SHOWN_S = 8.0                           # the own window holds one note at a time (Toast.show): the next one after it
 
 
 class LobbyInfo:
@@ -30,6 +34,7 @@ class LobbyInfo:
                 return                                   # DBD is in front: the player sees it anyway
         if self._windows_note(title, text):
             return                                       # Windows plays its own sound
+        self._note_fell_back()
         try:
             if IS_WIN:
                 import winsound
@@ -45,10 +50,60 @@ class LobbyInfo:
         without the game – "Do not disturb", which Windows turns on by itself while a game runs, would swallow it."""
         return self.game is None and not self.simulate and self.tray.notify(title, text)
 
-    def _note(self, title, text):
-        """A silent note: from Windows without the game, else in the own window."""
-        if not self._windows_note(title, text):
-            self.toast.show(title, text)
+    _notes: tuple = ()                       # notes waiting for Windows: (title, text, over the game too, since)
+    _notes_own_until = 0.0
+    note_fallback = None                     # (time, why) of the last own window without the game (diagnose.py)
+
+    def _note_fell_back(self):
+        """1.57.214 (Saru saw the own window with DBD closed, and nothing said why): the reason in the log and for
+        "Diagnose kopieren". With the game running the own window is the wanted way."""
+        if self.game is None and not self.simulate:
+            self.note_fallback = (time.time(), self.tray.why)
+            log.info("Meldung im eigenen Fenster statt von Windows: %s", self.tray.why)
+
+    def _note(self, title, text, over_game=False):
+        """A silent note without hurry: from Windows without the game, else in the own window. 1.57.214: while Windows
+        holds notifications back it waits (NOTE_WAIT_S at most). ``over_game``: also while DBD is in front."""
+        if not self._notes:
+            if self._windows_note(title, text):
+                return
+            if self.game is not None or self.simulate or not self.tray.why.startswith(tray.HELD):
+                self._note_fell_back()
+                self.toast.show(title, text)
+                return
+            self.root.after(NOTE_EVERY_MS, self._notes_step)
+        self._notes += ((title, text, over_game, time.monotonic()),)       # behind those already waiting
+
+    def _notes_step(self):
+        """The first waiting note that can be shown now; one per step, so none covers the one before."""
+        try:
+            self._notes_next()
+        except Exception:
+            log.exception("waiting notes")
+        finally:
+            if self._notes:
+                self.root.after(NOTE_EVERY_MS, self._notes_step)
+
+    def _notes_next(self):
+        now = time.monotonic()
+        if self.game is not None:
+            # DBD started meanwhile: the own window as ever – what never comes over the game waits until it is left
+            front = is_game_window(foreground_root())
+            note = next((n for n in self._notes if n[2] or not front), None)
+            if note is None or now < self._notes_own_until:
+                return
+        else:
+            note = self._notes[0]
+            if self._windows_note(note[0], note[1]):
+                self._notes = self._notes[1:]
+                return
+            held = self.tray.why.startswith(tray.HELD)
+            if held and now - note[3] < NOTE_WAIT_S or now < self._notes_own_until:
+                return
+            self._note_fell_back()
+        self._notes = tuple(n for n in self._notes if n is not note)        # first: one that fails is not tried forever
+        self._notes_own_until = now + NOTE_SHOWN_S
+        self.toast.show(note[0], note[1])
 
     # ---------------------------------------------------------- 1.13: bloodpoint balance (cap reached?)
     def _bp_reading(self, d):
