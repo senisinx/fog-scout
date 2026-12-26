@@ -25,7 +25,10 @@ FILES = ("maps.json", "HISTORY.md", "HISTORY.de.md", "HISTORY.it.md", "HISTORY.r
          "models/korean_PP-OCRv5_mobile_rec.onnx", "models/korean_PP-OCRv5_mobile_rec.txt",
          "fogscout/matchexport.user.js", "fogscout/perkdata.json", "fogscout/loadoutnames.json", "fogscout/loadout_hidden_offering.png", "fogscout/score_icons.png", "fogscout/perkicons/IconPerks_proveThyself.png",
          "fogscout/fonts/FiraSans-ExtraBold.ttf", "fogscout/fonts/Inter-Regular.otf",
-         "fogscout/fonts/Inter-Medium.otf", "fogscout/fonts/Inter-SemiBold.otf", "fogscout/fonts/Inter-Bold.otf")
+         "fogscout/fonts/Inter-Medium.otf", "fogscout/fonts/Inter-SemiBold.otf", "fogscout/fonts/Inter-Bold.otf",
+         # 1.57.217: the terms and the license texts the setup has to bring
+         "LICENSE", "THIRD_PARTY.md", "licenses/GPL-3.0.txt", "licenses/LGPL-3.0.txt", "licenses/ffmpeg.txt",
+         "licenses/Qt-third-party.txt")
 # third-party modules imported lazily somewhere (only Windows: the ones start.bat installs only there)
 LIBRARIES = ("numpy", "cv2", "onnxruntime", "PIL.Image", "mss", "PySide6.QtCore", "PySide6.QtGui", "PySide6.QtWidgets",
              "PySide6.QtMultimedia", "PySide6.QtMultimediaWidgets", "imageio_ffmpeg")

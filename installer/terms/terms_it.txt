@@ -12,13 +12,19 @@ Copyright (c) 2026 senisinx. Tutti i diritti riservati.
    ai loro partner, e non è stato da essi esaminato né approvato. "Dead by Daylight" e i
    nomi correlati sono marchi dei rispettivi titolari.
 
-3. A tuo rischio. Usi il programma a tuo rischio. Fog Scout legge soltanto i pixel dello
-   schermo e le informazioni sulle finestre, non modifica i file di gioco, non accede al
-   processo del gioco e non invia alcun input al gioco. Tuttavia nessuno può garantire
-   come Behaviour Interactive o un sistema anti-cheat valuti un programma esterno. Non vi
-   è alcuna garanzia che il suo utilizzo non comporti un avvertimento, un ban o la
-   perdita di un account di gioco. Se usarlo è una tua decisione; il rispetto delle
-   regole del gioco è una tua responsabilità.
+3. A tuo rischio. Usi il programma a tuo rischio. Fog Scout non modifica i file di
+   gioco, non accede al processo del gioco e non invia alcun input al gioco. Legge ciò
+   che è visibile sullo schermo (per esempio mappa, lobby, loadout, ganci, punti e
+   Bloodpoint) e le informazioni sulle finestre; a seconda delle impostazioni anche
+   determinati tasti, valori di sistema, il brano in riproduzione, gli screenshot di
+   Steam e un file delle partite salvato dal browser (dettagli in PRIVACY.md). Se scegli
+   una regione nella scheda «Server», modifica il file hosts di Windows. Nessuno può
+   garantire come Behaviour Interactive o un sistema anti-cheat valuti un programma
+   esterno. Non vi è alcuna garanzia che il suo utilizzo non comporti un avvertimento,
+   un ban o la perdita di un account di gioco. Se usarlo è una tua decisione; il
+   rispetto delle regole del gioco è una tua responsabilità. Se registri le voci di
+   altri (per esempio da Discord o tramite il microfono) o pubblichi tali registrazioni,
+   sei responsabile del fatto che tutte le persone coinvolte abbiano acconsentito.
 
 4. Nessuna garanzia. Il programma è fornito "così com'è", senza garanzie di alcun tipo,
    comprese quelle di accuratezza, disponibilità o idoneità a uno scopo particolare.
@@ -31,7 +37,11 @@ Copyright (c) 2026 senisinx. Tutti i diritti riservati.
 
 6. Componenti di terzi. Le librerie incluse, le immagini delle mappe e i dati di terzi
    sono soggetti alle proprie licenze e ai propri diritti (vedi THIRD_PARTY.md); le
-   presenti condizioni non si applicano ad essi.
+   presenti condizioni non si applicano ad essi. Il punto 1 non limita ciò che tali
+   licenze consentono: in particolare puoi modificare e sostituire le librerie sotto
+   LGPL (Qt / PySide6, pystray), ricompilare a tale scopo il programma dal codice
+   sorgente e decompilarlo (reverse engineering), nella misura necessaria alla
+   sostituzione o al debug di tali modifiche.
 
 Questo testo italiano è una traduzione fornita per comodità. In caso di divergenze tra
 questo testo e il testo inglese, prevale il testo inglese (file LICENSE del programma).

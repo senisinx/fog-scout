@@ -1044,12 +1044,12 @@ T = {
         '打开数据文件夹',
     'Karten-Ordner öffnen':
         '打开地图文件夹',
-    'liest nur Bildschirmpixel, sendet keine Eingaben ans Spiel.':
-        '只读取屏幕像素，不向游戏发送任何输入。',
+    'liest vom Spiel nur Bildschirmpixel und Fensterinfos, sendet keine Eingaben ans Spiel.':
+        '对于游戏只读取屏幕像素和窗口信息，不向游戏发送任何输入。',
     'Inoffizielles Fan-Tool, nicht von Behaviour Interactive genehmigt – Nutzung auf eigene Gefahr (siehe LICENSE).':
         '非官方粉丝工具，未经 Behaviour Interactive 认可，使用风险自负（见 LICENSE）。',
-    'Kartenbilder: Lethia (hens333.com/callouts, mit Erlaubnis von Hens) · Map-Namen: Luca Fontanot (DBD Map Overlay).':
-        '地图图片：Lethia（hens333.com/callouts，经 Hens 许可）· 地图名称：Luca Fontanot（DBD Map Overlay）。',
+    'Kartenbilder: Lethia und diesermerlin (hens333.com/callouts, mit Erlaubnis von Hens) · Map-Namen: Luca Fontanot (DBD Map Overlay).':
+        '地图图片：Lethia 和 diesermerlin（hens333.com/callouts，经 Hens 许可）· 地图名称：Luca Fontanot（DBD Map Overlay）。',
     'Keine. Unbekannte Map-Namen lassen sich nach dem Match im Hauptfenster zuordnen.':
         '无。未知的地图名称可在对局结束后在主窗口中分配。',
     'Eigene Zuordnungen':
@@ -3835,8 +3835,8 @@ T = {
         '从 YouTube 获取你的播放列表（1 个单位）并填入两个选项。在 YouTube 上创建新播放列表后，请重新加载列表。',
     'YouTube: Fehler – {error}':
         'YouTube：错误 – {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt etwa sechs Uploads am Tag, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        '每个新片段（F8 和来自编辑器的）都会加入队列，并在你既不在大厅也不在对局中时上传到你的频道，可见性按右侧设置，默认为私享。对局只在你要求时上传（在“录像”下右键单击）。Google 每天大约允许上传六次，其余的等到第二天。文件保留在磁盘上。',
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Fog Scout lädt höchstens sechs Videos am Tag hoch, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
+        '每个新片段（F8 和来自编辑器的）都会加入队列，并在你既不在大厅也不在对局中时上传到你的频道，可见性按右侧设置，默认为私享。对局只在你要求时上传（在“录像”下右键单击）。Fog Scout 每天最多上传六个视频，其余的等到第二天。文件保留在磁盘上。',
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         '在浏览器中打开 Google Cloud 控制台的凭据页面：创建项目，启用“YouTube Data API v3”，创建“Desktop app”类型的 OAuth 客户端，将客户端 ID 和密钥粘贴到这里。',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':
@@ -5303,8 +5303,8 @@ T = {
         '只有在你点击时 Claude 才会帮忙，而且只提出建议，经你确认后才会执行。\n1. 点击“获取 API 密钥”，把密钥粘贴到这里。\n2. 点击“充值”，Claude 订阅在这里不适用。\n3. 勾选允许 Claude 帮忙的地方。',
     'Zeigt in der Musikkarte, was in Spotify als Nächstes kommt. Gelesen wird nur die Warteschlange.\n1. Im Developer-Dashboard „Create app“ anlegen (API „Web API“), als Redirect URI genau {uri}\n2. Die Client-ID hier einfügen.\n3. „Mit Spotify verbinden“.':
         '在音乐卡片中显示 Spotify 接下来播放的内容。只读取播放队列。\n1. 在开发者面板中点击“Create app”（API 选“Web API”），Redirect URI 必须填写 {uri}\n2. 把 Client ID 粘贴到这里。\n3. 点击“连接 Spotify”。',
-    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, etwa sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
-        '片段会自动上传，对局仅在你要求时上传；在大厅或对局中从不上传，每天约六个。\n1. 在 Google Cloud Console 中创建项目并启用“YouTube Data API v3”。\n2. 创建“桌面应用”类型的 OAuth 客户端，并发布同意屏幕。\n3. 在这里加载 JSON 文件，然后点击“连接 YouTube”。\n使用播放列表需要重新连接一次。',
+    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, höchstens sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
+        '片段会自动上传，对局仅在你要求时上传；在大厅或对局中从不上传，每天最多六个。\n1. 在 Google Cloud Console 中创建项目并启用“YouTube Data API v3”。\n2. 创建“桌面应用”类型的 OAuth 客户端，并发布同意屏幕。\n3. 在这里加载 JSON 文件，然后点击“连接 YouTube”。\n使用播放列表需要重新连接一次。',
     'Liest Client-ID und Client-Secret aus der Datei „client_secret_….json“, die Google nach dem Anlegen des OAuth-Clients zum Herunterladen anbietet („JSON herunterladen“). Die Datei wird nur gelesen und bleibt, wo sie ist; das Secret landet mit der Windows-Verschlüsselung in den Einstellungen (sonst gilt es nur bis zum Beenden).':
         '从 Google 在创建 OAuth 客户端后提供下载的“client_secret_….json”文件（“Download JSON”）中读取客户端 ID 和客户端密钥。该文件只会被读取并保留在原处；密钥使用 Windows 加密保存到设置中（否则只保留到你退出程序）。',
     'Öffnet die Google-Anmeldung im Browser (nur Recht „Videos hochladen“). Danach kommt der Browser auf 127.0.0.1 zurück und das Programm merkt sich die Freigabe mit der Windows-Verschlüsselung auf diesem PC (sonst nur bis zum Beenden). Dafür hört es nur während der Anmeldung einmal auf einem freien Port.':
@@ -6367,8 +6367,8 @@ T = {
         '打开对应的详细视图。',
     'Dunkel (Hens)':
         '深色（Hens）',
-    'Die dunklen Karten von hens333.com (Lethia), wie sie dort stehen – gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen „Dunkel“.':
-        'hens333.com 的深色地图（Lethia），原样使用 – 游戏中同样生效。自己的图片和没有深色版本的地图使用“深色”。',
+    'Die dunklen Karten von hens333.com (Lethia und diesermerlin), wie sie dort stehen – gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen „Dunkel“.':
+        'hens333.com 的深色地图（Lethia 和 diesermerlin），原样使用 – 游戏中同样生效。自己的图片和没有深色版本的地图使用“深色”。',
     'Öffnet das Log.':
         '打开日志。',
     'Navigation ausklappen':

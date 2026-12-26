@@ -1,0 +1,34 @@
+FFmpeg in Fog Scout
+
+The setup brings the program ffmpeg (imageio_ffmpeg/binaries/ffmpeg-win-x86_64-v7.1.exe). Fog Scout starts it as a
+program of its own for clips, exports and preview pictures; it is unmodified.
+
+ffmpeg version 7.1-essentials_build-www.gyan.dev Copyright (c) 2000-2024 the FFmpeg developers
+built with gcc 14.2.0 (Rev1, Built by MSYS2 project)
+
+License: GNU General Public License, version 3 (GPL-3.0.txt in this folder) - built with --enable-gpl and
+--enable-version3, without --enable-nonfree. No warranty.
+
+Where it comes from
+  build:    https://www.gyan.dev/ffmpeg/builds/ ("essentials", 7.1), https://github.com/GyanD/codexffmpeg/releases/tag/7.1
+  package:  imageio-ffmpeg 0.6.0 (https://pypi.org/project/imageio-ffmpeg/0.6.0/), BSD-2-Clause,
+            its copies of the program: https://github.com/imageio/imageio-binaries/tree/master/ffmpeg
+
+Source code
+  FFmpeg 7.1:  https://ffmpeg.org/releases/ffmpeg-7.1.tar.xz (https://git.ffmpeg.org/ffmpeg.git, tag n7.1)
+  libraries inside it: at their projects, among them
+    x264 https://code.videolan.org/videolan/x264      x265 https://bitbucket.org/multicoreware/x265_git
+    xvid https://labs.xvid.com/source/                vid.stab https://github.com/georgmartius/vid.stab
+    rubberband https://github.com/breakfastquay/rubberband
+
+Configuration
+  --enable-gpl --enable-version3 --enable-static --disable-w32threads --disable-autodetect --enable-fontconfig
+  --enable-iconv --enable-gnutls --enable-libxml2 --enable-gmp --enable-bzlib --enable-lzma --enable-zlib
+  --enable-libsrt --enable-libssh --enable-libzmq --enable-avisynth --enable-sdl2 --enable-libwebp
+  --enable-libx264 --enable-libx265 --enable-libxvid --enable-libaom --enable-libopenjpeg --enable-libvpx
+  --enable-mediafoundation --enable-libass --enable-libfreetype --enable-libfribidi --enable-libharfbuzz
+  --enable-libvidstab --enable-libvmaf --enable-libzimg --enable-amf --enable-cuda-llvm --enable-cuvid
+  --enable-dxva2 --enable-d3d11va --enable-d3d12va --enable-ffnvcodec --enable-libvpl --enable-nvdec
+  --enable-nvenc --enable-vaapi --enable-libgme --enable-libopenmpt --enable-libopencore-amrwb
+  --enable-libmp3lame --enable-libtheora --enable-libvo-amrwbenc --enable-libgsm --enable-libopencore-amrnb
+  --enable-libopus --enable-libspeex --enable-libvorbis --enable-librubberband

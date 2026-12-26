@@ -122,7 +122,7 @@ FLOORS = {"grey": ((48, 50, 58), None, 0, 255),
 DARK_SEE_THROUGH = 0.3       # a picture already drawn in the dark style: this share of its outline see-through
 STYLES = ("dark",) + tuple(FLOORS)        # every style made from the dark conversion ("classic" = the original)
 # 1.57.79 (user: "Hens333 hat auf seiner Webseite offizielle dunkle Maps vorgestellt" – Hens' OK relayed by the user):
-# the dark callout pictures of hens333.com (Lethia), shipped in maps_dark/ under the names of maps/ – a style of its
+# the dark callout pictures of hens333.com (Lethia, diesermerlin), shipped in maps_dark/ under the names of maps/ – a style of its
 # own, nothing is converted. A picture without one (own pictures, Haddonfield) takes the "dark" conversion instead.
 OFFICIAL = "hens"
 OFFICIAL_DIR = "maps_dark"

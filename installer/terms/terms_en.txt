@@ -11,13 +11,18 @@ Copyright (c) 2026 senisinx. All rights reserved.
    it has not been reviewed or approved by them. "Dead by Daylight" and related names
    are trademarks of their respective owners.
 
-3. At your own risk. You use the program at your own risk. Fog Scout only reads screen
-   pixels and window information, does not modify game files, does not access the game
-   process and sends no input to the game. Still, nobody can promise how Behaviour
-   Interactive or an anti-cheat system judges an external program. There is no
-   assurance that using it will not lead to a warning, a ban or the loss of a game
-   account. Whether you use it is your decision; following the game's rules is your
-   responsibility.
+3. At your own risk. You use the program at your own risk. Fog Scout does not modify
+   game files, does not access the game process and sends no input to the game. It reads
+   what is visible on the screen (for example map, lobby, loadouts, hooks, score and
+   Bloodpoints) and window information; depending on the settings also certain keys,
+   system values, the song being played, Steam screenshots and a match file saved by
+   your browser (details in PRIVACY.md). If you choose a region in the "Server" tab, it
+   changes the Windows hosts file. Nobody can promise how Behaviour Interactive or an
+   anti-cheat system judges an external program. There is no assurance that using it
+   will not lead to a warning, a ban or the loss of a game account. Whether you use it
+   is your decision; following the game's rules is your responsibility. If you record
+   the voices of others (for example from Discord or through the microphone) or publish
+   such recordings, you are responsible for everyone involved having agreed.
 
 4. No warranty. The program is provided "as is", without warranty of any kind,
    including accuracy, availability or fitness for a particular purpose.
@@ -30,4 +35,7 @@ Copyright (c) 2026 senisinx. All rights reserved.
 
 6. Third-party parts. Bundled libraries, map pictures and third-party data are subject
    to their own licenses and rights (see THIRD_PARTY.md); these terms do not apply to
-   them.
+   them. Section 1 does not restrict what those licenses permit: in particular, you may
+   modify and replace the libraries under the LGPL (Qt / PySide6, pystray), rebuild the
+   program from its source code for that purpose, and reverse engineer it as far as
+   needed for replacing them or for debugging such modifications.

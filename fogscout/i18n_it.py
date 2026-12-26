@@ -1044,12 +1044,12 @@ T = {
         'Apri cartella dati',
     'Karten-Ordner öffnen':
         'Apri cartella mappe',
-    'liest nur Bildschirmpixel, sendet keine Eingaben ans Spiel.':
-        'legge solo i pixel dello schermo, non invia alcun input al gioco.',
+    'liest vom Spiel nur Bildschirmpixel und Fensterinfos, sendet keine Eingaben ans Spiel.':
+        'del gioco legge solo i pixel dello schermo e le informazioni sulle finestre, non invia alcun input al gioco.',
     'Inoffizielles Fan-Tool, nicht von Behaviour Interactive genehmigt – Nutzung auf eigene Gefahr (siehe LICENSE).':
         'Strumento non ufficiale creato da un fan, non approvato da Behaviour Interactive – usalo a tuo rischio (vedi LICENSE).',
-    'Kartenbilder: Lethia (hens333.com/callouts, mit Erlaubnis von Hens) · Map-Namen: Luca Fontanot (DBD Map Overlay).':
-        'Immagini mappa: Lethia (hens333.com/callouts, con il permesso di Hens) · nomi mappa: Luca Fontanot (DBD Map Overlay).',
+    'Kartenbilder: Lethia und diesermerlin (hens333.com/callouts, mit Erlaubnis von Hens) · Map-Namen: Luca Fontanot (DBD Map Overlay).':
+        'Immagini mappa: Lethia e diesermerlin (hens333.com/callouts, con il permesso di Hens) · nomi mappa: Luca Fontanot (DBD Map Overlay).',
     'Keine. Unbekannte Map-Namen lassen sich nach dem Match im Hauptfenster zuordnen.':
         'Nessuna. I nomi di mappa sconosciuti possono essere assegnati nella finestra principale dopo la partita.',
     'Eigene Zuordnungen':
@@ -3835,8 +3835,8 @@ T = {
         "Recupera da YouTube l'elenco delle tue playlist (1 unità) nelle due scelte. Le nuove playlist le crei su YouTube, poi carichi di nuovo l'elenco.",
     'YouTube: Fehler – {error}':
         'YouTube: errore – {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt etwa sechs Uploads am Tag, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        "Ogni nuova clip (F8 e dall'editor) entra in coda e va sul tuo canale appena non sei né in una lobby né in un round – con la visibilità a destra, privata per impostazione predefinita. I round vengono caricati solo su richiesta (clic destro in Registrazioni). Google consente circa sei caricamenti al giorno, il resto aspetta il giorno dopo. Il file resta sul disco.",
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Fog Scout lädt höchstens sechs Videos am Tag hoch, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
+        "Ogni nuova clip (F8 e dall'editor) entra in coda e va sul tuo canale appena non sei né in una lobby né in un round – con la visibilità a destra, privata per impostazione predefinita. I round vengono caricati solo su richiesta (clic destro in Registrazioni). Fog Scout carica al massimo sei video al giorno, il resto aspetta il giorno dopo. Il file resta sul disco.",
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         'Apre nel browser la pagina delle credenziali della console Google Cloud: crea un progetto, attiva «YouTube Data API v3», crea un client OAuth «App desktop», incolla qui client ID e secret.',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':
@@ -5303,8 +5303,8 @@ T = {
         'Claude aiuta solo con un tuo clic e propone soltanto – nulla viene eseguito finché non confermi.\n1. «Ottieni chiave API» e incolla qui la chiave.\n2. «Aggiungi credito» – un abbonamento Claude qui non vale.\n3. Spunta dove Claude può aiutare.',
     'Zeigt in der Musikkarte, was in Spotify als Nächstes kommt. Gelesen wird nur die Warteschlange.\n1. Im Developer-Dashboard „Create app“ anlegen (API „Web API“), als Redirect URI genau {uri}\n2. Die Client-ID hier einfügen.\n3. „Mit Spotify verbinden“.':
         'Mostra nella scheda musica cosa viene dopo in Spotify. Viene letta solo la coda.\n1. «Create app» nella developer dashboard (API «Web API»), con esattamente questo redirect URI: {uri}\n2. Incolla qui il Client ID.\n3. «Connetti a Spotify».',
-    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, etwa sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
-        'Fog Scout carica le clip da solo, i round solo su richiesta – mai in lobby o durante un round, circa sei al giorno.\n1. Crea un progetto nella Google Cloud Console e attiva «YouTube Data API v3».\n2. Crea un client OAuth «App desktop» e pubblica la schermata di consenso.\n3. Carica qui il file JSON, poi «Connetti a YouTube».\nPer le playlist connettiti di nuovo una volta.',
+    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, höchstens sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
+        'Fog Scout carica le clip da solo, i round solo su richiesta – mai in lobby o durante un round, al massimo sei al giorno.\n1. Crea un progetto nella Google Cloud Console e attiva «YouTube Data API v3».\n2. Crea un client OAuth «App desktop» e pubblica la schermata di consenso.\n3. Carica qui il file JSON, poi «Connetti a YouTube».\nPer le playlist connettiti di nuovo una volta.',
     'Liest Client-ID und Client-Secret aus der Datei „client_secret_….json“, die Google nach dem Anlegen des OAuth-Clients zum Herunterladen anbietet („JSON herunterladen“). Die Datei wird nur gelesen und bleibt, wo sie ist; das Secret landet mit der Windows-Verschlüsselung in den Einstellungen (sonst gilt es nur bis zum Beenden).':
         "Legge client ID e client secret dal file «client_secret_….json» che Google offre da scaricare dopo aver creato il client OAuth («Scarica JSON»). Il file viene solo letto e resta dov'è; il secret va nelle impostazioni con la crittografia di Windows (altrimenti dura solo finché non esci).",
     'Öffnet die Google-Anmeldung im Browser (nur Recht „Videos hochladen“). Danach kommt der Browser auf 127.0.0.1 zurück und das Programm merkt sich die Freigabe mit der Windows-Verschlüsselung auf diesem PC (sonst nur bis zum Beenden). Dafür hört es nur während der Anmeldung einmal auf einem freien Port.':
@@ -6367,8 +6367,8 @@ T = {
         'Apre la vista dettagliata.',
     'Dunkel (Hens)':
         'Scuro (Hens)',
-    'Die dunklen Karten von hens333.com (Lethia), wie sie dort stehen – gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen „Dunkel“.':
-        'Le mappe scure di hens333.com (Lethia) così come sono lì – vale anche in gioco. Le immagini proprie e le mappe senza versione scura usano «Scuro».',
+    'Die dunklen Karten von hens333.com (Lethia und diesermerlin), wie sie dort stehen – gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen „Dunkel“.':
+        'Le mappe scure di hens333.com (Lethia e diesermerlin) così come sono lì – vale anche in gioco. Le immagini proprie e le mappe senza versione scura usano «Scuro».',
     'Öffnet das Log.':
         'Apre il log.',
     'Navigation ausklappen':

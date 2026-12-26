@@ -1044,12 +1044,12 @@ T = {
         'Открыть папку данных',
     'Karten-Ordner öffnen':
         'Открыть папку карт',
-    'liest nur Bildschirmpixel, sendet keine Eingaben ans Spiel.':
-        'читает только пиксели экрана, не отправляет в игру никакого ввода.',
+    'liest vom Spiel nur Bildschirmpixel und Fensterinfos, sendet keine Eingaben ans Spiel.':
+        'от игры читает только пиксели экрана и сведения об окнах, не отправляет в игру никакого ввода.',
     'Inoffizielles Fan-Tool, nicht von Behaviour Interactive genehmigt – Nutzung auf eigene Gefahr (siehe LICENSE).':
         'Неофициальный фанатский инструмент, не одобрен Behaviour Interactive — используйте на свой риск (см. LICENSE).',
-    'Kartenbilder: Lethia (hens333.com/callouts, mit Erlaubnis von Hens) · Map-Namen: Luca Fontanot (DBD Map Overlay).':
-        'Изображения карт: Lethia (hens333.com/callouts, с разрешения Hens) · названия карт: Luca Fontanot (DBD Map Overlay).',
+    'Kartenbilder: Lethia und diesermerlin (hens333.com/callouts, mit Erlaubnis von Hens) · Map-Namen: Luca Fontanot (DBD Map Overlay).':
+        'Изображения карт: Lethia и diesermerlin (hens333.com/callouts, с разрешения Hens) · названия карт: Luca Fontanot (DBD Map Overlay).',
     'Keine. Unbekannte Map-Namen lassen sich nach dem Match im Hauptfenster zuordnen.':
         'Нет. Неизвестные названия карт можно назначить в главном окне после матча.',
     'Eigene Zuordnungen':
@@ -3835,8 +3835,8 @@ T = {
         'Загружает с YouTube список ваших плейлистов (1 единица) в оба списка выбора. Новые плейлисты создайте на YouTube, затем загрузите список снова.',
     'YouTube: Fehler – {error}':
         'YouTube: ошибка — {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt etwa sechs Uploads am Tag, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        'Каждый новый клип (F8 и из редактора) встаёт в очередь и загружается на ваш канал, как только вы не в лобби и не в раунде — с доступом, выбранным справа, по умолчанию частным. Раунды загружаются только по запросу (правый щелчок в «Записи»). Google разрешает около шести загрузок в день, остальное ждёт следующего дня. Файл остаётся на диске.',
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Fog Scout lädt höchstens sechs Videos am Tag hoch, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
+        'Каждый новый клип (F8 и из редактора) встаёт в очередь и загружается на ваш канал, как только вы не в лобби и не в раунде — с доступом, выбранным справа, по умолчанию частным. Раунды загружаются только по запросу (правый щелчок в «Записи»). Fog Scout загружает не больше шести видео в день, остальное ждёт следующего дня. Файл остаётся на диске.',
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         'Открывает страницу учётных данных консоли Google Cloud в браузере: создайте проект, включите «YouTube Data API v3», создайте OAuth-клиент «Desktop app», вставьте сюда Client ID и secret.',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':
@@ -5303,8 +5303,8 @@ T = {
         'Claude помогает только по вашему нажатию и только предлагает — ничего не выполняется без подтверждения.\n1. «Получить ключ API» и вставьте ключ сюда.\n2. «Пополнить баланс» — подписка Claude здесь не действует.\n3. Отметьте, где Claude может помогать.',
     'Zeigt in der Musikkarte, was in Spotify als Nächstes kommt. Gelesen wird nur die Warteschlange.\n1. Im Developer-Dashboard „Create app“ anlegen (API „Web API“), als Redirect URI genau {uri}\n2. Die Client-ID hier einfügen.\n3. „Mit Spotify verbinden“.':
         'Показывает в карточке музыки, что будет дальше в Spotify. Читается только очередь.\n1. «Create app» в Developer Dashboard (API «Web API»), Redirect URI — точно {uri}\n2. Вставьте сюда Client ID.\n3. «Подключить Spotify».',
-    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, etwa sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
-        'Клипы Fog Scout загружает сам, раунды — только по запросу; никогда в лобби или во время раунда, около шести в день.\n1. Создайте проект в Google Cloud Console и включите «YouTube Data API v3».\n2. Создайте OAuth-клиент «Приложение для ПК» и опубликуйте экран согласия.\n3. Загрузите сюда файл JSON, затем «Подключить YouTube».\nДля плейлистов подключитесь ещё раз.',
+    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, höchstens sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
+        'Клипы Fog Scout загружает сам, раунды — только по запросу; никогда в лобби или во время раунда, не больше шести в день.\n1. Создайте проект в Google Cloud Console и включите «YouTube Data API v3».\n2. Создайте OAuth-клиент «Приложение для ПК» и опубликуйте экран согласия.\n3. Загрузите сюда файл JSON, затем «Подключить YouTube».\nДля плейлистов подключитесь ещё раз.',
     'Liest Client-ID und Client-Secret aus der Datei „client_secret_….json“, die Google nach dem Anlegen des OAuth-Clients zum Herunterladen anbietet („JSON herunterladen“). Die Datei wird nur gelesen und bleibt, wo sie ist; das Secret landet mit der Windows-Verschlüsselung in den Einstellungen (sonst gilt es nur bis zum Beenden).':
         'Читает Client ID и client secret из файла «client_secret_….json», который Google предлагает скачать после создания OAuth-клиента («Download JSON»). Файл только читается и остаётся на месте; secret сохраняется в настройках с шифрованием Windows (иначе только до выхода из программы).',
     'Öffnet die Google-Anmeldung im Browser (nur Recht „Videos hochladen“). Danach kommt der Browser auf 127.0.0.1 zurück und das Programm merkt sich die Freigabe mit der Windows-Verschlüsselung auf diesem PC (sonst nur bis zum Beenden). Dafür hört es nur während der Anmeldung einmal auf einem freien Port.':
@@ -6367,8 +6367,8 @@ T = {
         'Открывает подробный вид.',
     'Dunkel (Hens)':
         'Тёмный (Hens)',
-    'Die dunklen Karten von hens333.com (Lethia), wie sie dort stehen – gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen „Dunkel“.':
-        'Тёмные карты с hens333.com (Lethia) в том виде, как они там – действует и в игре. Свои изображения и карты без тёмной версии берут «Тёмный».',
+    'Die dunklen Karten von hens333.com (Lethia und diesermerlin), wie sie dort stehen – gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen „Dunkel“.':
+        'Тёмные карты с hens333.com (Lethia и diesermerlin) в том виде, как они там – действует и в игре. Свои изображения и карты без тёмной версии берут «Тёмный».',
     'Öffnet das Log.':
         'Открывает журнал.',
     'Navigation ausklappen':

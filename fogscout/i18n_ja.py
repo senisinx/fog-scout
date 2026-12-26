@@ -1044,12 +1044,12 @@ T = {
         'データフォルダーを開く',
     'Karten-Ordner öffnen':
         'マップフォルダーを開く',
-    'liest nur Bildschirmpixel, sendet keine Eingaben ans Spiel.':
-        '画面のピクセルを読み取るだけで、ゲームに入力を送信しません。',
+    'liest vom Spiel nur Bildschirmpixel und Fensterinfos, sendet keine Eingaben ans Spiel.':
+        'ゲームについては画面のピクセルとウィンドウ情報だけを読み取り、ゲームに入力を送信しません。',
     'Inoffizielles Fan-Tool, nicht von Behaviour Interactive genehmigt – Nutzung auf eigene Gefahr (siehe LICENSE).':
         '非公式のファンツールで、Behaviour Interactive の承認は受けていません – 自己責任でご利用ください（LICENSE を参照）。',
-    'Kartenbilder: Lethia (hens333.com/callouts, mit Erlaubnis von Hens) · Map-Namen: Luca Fontanot (DBD Map Overlay).':
-        'マップ画像：Lethia（hens333.com/callouts、Hens の許可を得て使用）· マップ名：Luca Fontanot（DBD Map Overlay）。',
+    'Kartenbilder: Lethia und diesermerlin (hens333.com/callouts, mit Erlaubnis von Hens) · Map-Namen: Luca Fontanot (DBD Map Overlay).':
+        'マップ画像：Lethia と diesermerlin（hens333.com/callouts、Hens の許可を得て使用）· マップ名：Luca Fontanot（DBD Map Overlay）。',
     'Keine. Unbekannte Map-Namen lassen sich nach dem Match im Hauptfenster zuordnen.':
         'なし。不明なマップ名は、マッチ後にメインウィンドウで割り当てられます。',
     'Eigene Zuordnungen':
@@ -3835,8 +3835,8 @@ T = {
         'YouTube から再生リストの一覧を取得し（1 ユニット）、2 つの選択肢に入れます。新しい再生リストは YouTube で作成してから、一覧を再度読み込んでください。',
     'YouTube: Fehler – {error}':
         'YouTube：エラー – {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt etwa sechs Uploads am Tag, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        '新しいクリップ（F8 とエディターから）はすべてキューに入り、ロビーにもラウンドにもいないときにチャンネルへアップロードされます – 公開設定は右の設定どおりで、既定は非公開です。ラウンドはリクエストした場合のみアップロードされます（「録画」で右クリック）。Google が許可するのは 1 日約 6 件のアップロードで、残りは翌日まで待機します。ファイルはディスクに残ります。',
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Fog Scout lädt höchstens sechs Videos am Tag hoch, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
+        '新しいクリップ（F8 とエディターから）はすべてキューに入り、ロビーにもラウンドにもいないときにチャンネルへアップロードされます – 公開設定は右の設定どおりで、既定は非公開です。ラウンドはリクエストした場合のみアップロードされます（「録画」で右クリック）。Fog Scout がアップロードするのは 1 日最大 6 件で、残りは翌日まで待機します。ファイルはディスクに残ります。',
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         'ブラウザーで Google Cloud コンソールの認証情報ページを開きます：プロジェクトを作成し、「YouTube Data API v3」を有効にし、OAuth クライアント「デスクトップ アプリ」を作成して、クライアント ID とシークレットをここに貼り付けてください。',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':
@@ -5303,8 +5303,8 @@ T = {
         'Claude はクリックしたときだけ手伝い、提案するだけです。確認するまで何も実行されません。\n1. 「API キーを取得」でキーを取得し、ここに貼り付けます。\n2. 「クレジットを追加」– Claude のサブスクリプションはここでは使えません。\n3. Claude に手伝わせる場所にチェックを入れます。',
     'Zeigt in der Musikkarte, was in Spotify als Nächstes kommt. Gelesen wird nur die Warteschlange.\n1. Im Developer-Dashboard „Create app“ anlegen (API „Web API“), als Redirect URI genau {uri}\n2. Die Client-ID hier einfügen.\n3. „Mit Spotify verbinden“.':
         'Spotify で次に流れる曲をミュージックカードに表示します。読み取るのはキューだけです。\n1. デベロッパー ダッシュボードで「Create app」（API「Web API」）、Redirect URI は正確に {uri}\n2. Client ID をここに貼り付けます。\n3. 「Spotify に接続」を押します。',
-    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, etwa sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
-        'クリップは自動で、ラウンドは指定したときだけアップロードします。ロビーやラウンド中は行わず、1 日約 6 本までです。\n1. Google Cloud Console でプロジェクトを作成し、「YouTube Data API v3」を有効にします。\n2. OAuth クライアント「デスクトップ アプリ」を作成し、同意画面を公開します。\n3. ここで JSON ファイルを読み込み、「YouTube に接続」を押します。\n再生リストを使うには、もう一度接続してください。',
+    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, höchstens sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
+        'クリップは自動で、ラウンドは指定したときだけアップロードします。ロビーやラウンド中は行わず、1 日最大 6 本です。\n1. Google Cloud Console でプロジェクトを作成し、「YouTube Data API v3」を有効にします。\n2. OAuth クライアント「デスクトップ アプリ」を作成し、同意画面を公開します。\n3. ここで JSON ファイルを読み込み、「YouTube に接続」を押します。\n再生リストを使うには、もう一度接続してください。',
     'Liest Client-ID und Client-Secret aus der Datei „client_secret_….json“, die Google nach dem Anlegen des OAuth-Clients zum Herunterladen anbietet („JSON herunterladen“). Die Datei wird nur gelesen und bleibt, wo sie ist; das Secret landet mit der Windows-Verschlüsselung in den Einstellungen (sonst gilt es nur bis zum Beenden).':
         'OAuth クライアントの作成後に Google がダウンロード用に提供するファイル「client_secret_….json」（「JSON をダウンロード」）から、クライアント ID とクライアントシークレットを読み取ります。ファイルは読み取るだけでそのまま残ります。シークレットは Windows の暗号化で設定に保存されます（そうでない場合は終了するまでのみ有効）。',
     'Öffnet die Google-Anmeldung im Browser (nur Recht „Videos hochladen“). Danach kommt der Browser auf 127.0.0.1 zurück und das Programm merkt sich die Freigabe mit der Windows-Verschlüsselung auf diesem PC (sonst nur bis zum Beenden). Dafür hört es nur während der Anmeldung einmal auf einem freien Port.':
@@ -6367,8 +6367,8 @@ T = {
         '詳しい表示を開きます。',
     'Dunkel (Hens)':
         'ダーク（Hens）',
-    'Die dunklen Karten von hens333.com (Lethia), wie sie dort stehen – gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen „Dunkel“.':
-        'hens333.com のダークマップ（Lethia）をそのまま表示 – ゲーム内にも適用。自分の画像とダーク版のないマップは「ダーク」を使います。',
+    'Die dunklen Karten von hens333.com (Lethia und diesermerlin), wie sie dort stehen – gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen „Dunkel“.':
+        'hens333.com のダークマップ（Lethia と diesermerlin）をそのまま表示 – ゲーム内にも適用。自分の画像とダーク版のないマップは「ダーク」を使います。',
     'Öffnet das Log.':
         'ログを開きます。',
     'Navigation ausklappen':

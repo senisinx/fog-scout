@@ -250,7 +250,7 @@ class RealmDelegate(QStyledItemDelegate):
 
 
 STYLE_BUTTONS = (("classic", N_("Original"), N_("Die Karten mit lila Boden, wie sie mitgeliefert werden – gilt auch im Spiel.")),
-                 ("hens", N_("Dunkel (Hens)"), N_("Die dunklen Karten von hens333.com (Lethia), wie sie dort stehen – "
+                 ("hens", N_("Dunkel (Hens)"), N_("Die dunklen Karten von hens333.com (Lethia und diesermerlin), wie sie dort stehen – "
                                                   "gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen "
                                                   "„Dunkel“.")),
                  ("dark", N_("Dunkel"), N_("Durchsichtiger Boden mit dunklem Rand – gilt auch im Spiel.")),
