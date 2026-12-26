@@ -242,6 +242,11 @@ RAW_DELETES = {
     ("rename", "migrate"),                  # files of the old name in the program folder
     ("restart", "staged_setup"),            # its own copy that failed the hash
     ("takeover", "_copy_file"), ("takeover", "finish"),   # its own .tmp; its note of the old folder
+    # FSC-0024 (update.py runs on its own and cannot import fsops):
+    ("update", "_drop_note"),               # .venv/update_pending.json by its fixed name
+    ("update", "_put_back"),                # a file only the broken off update made: exactly its content, not there before
+    #                                         it, never through a link or junction (_content_id); its own .tmp
+    ("update", "_index_free"),              # .git/index.lock the ended merge left: not there before it, older than 10 s
 }
 
 
@@ -341,6 +346,8 @@ REPLACE_PLACES = {               # (module, function): why it may rename/replace
     ("restart", "staged_setup"): "the checked setup copy under its final name",
     ("relupdate", "download"): "a whole, checked download gets its name",
     ("imageedit", "save"): "a copy the user saves; own temp name and cleanup",
+    ("update", "_write_note"): "its note in .venv by a fixed name (runs on its own, no fsops)",
+    ("update", "_put_back"): "a program file of a broken off update as it was before (never through a junction)",
 }
 
 

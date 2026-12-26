@@ -460,8 +460,11 @@ def _drop_note(root) -> bool:
 
 def _content_id(root, path):
     """The id git would give the file as it is now (line endings turned back as for a commit); "" = no file there,
-    "?" = something else, or it cannot be read."""
+    "?" = something else, or it cannot be read, or its folder is a link or junction: what lies behind it is not ours."""
     full = os.path.join(root, path)
+    here = os.path.join(os.path.realpath(root), os.path.dirname(path))
+    if os.path.normcase(os.path.realpath(os.path.dirname(full))) != os.path.normcase(os.path.normpath(here)):
+        return "?"
     if not os.path.lexists(full):
         return ""
     if os.path.islink(full) or not os.path.isfile(full):
@@ -491,7 +494,8 @@ def _put_back(root, note, path, old_id, new_id):
     except OSError:
         return False
     # once more right before: it may have been saved meanwhile. A missing one: rename never replaces a file on Windows
-    done = _content_id(root, path) == now and _patiently(lambda: (os.replace if now else os.rename)(new_file, full))
+    done = _content_id(root, path) == now and _patiently(
+        lambda: os.replace(new_file, full) if now else os.rename(new_file, full))
     if not done:
         _patiently(lambda: os.remove(new_file))
     return done
