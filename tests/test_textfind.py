@@ -33,7 +33,7 @@ def test_pieces_of_a_line_join_and_hidden_or_huge_ones_drop():
 
 
 def test_claude_s_answer_is_numbers_inside_the_list_once():
-    assert textfind.parse({"summary": " zwei Namen ", "names": [2, 2, 5, 0, 1, True, "3"]}, 4) == ("zwei Namen", [1, 0])
+    assert textfind.parse({"summary": " zwei Namen ", "names": [2, 2, 5, 0, 1, True, "3"]}, 4) == [1, 0]
     with pytest.raises(ValueError):
         textfind.parse({"summary": "x"}, 3)
     pic = textfind.numbered(Image.new("RGB", (400, 200)), [[0.1, 0.5, 0.2, 0.1]])
@@ -97,7 +97,8 @@ def test_the_editor_suggests_found_text_takes_it_as_one_step_and_claude_keeps_on
         assert "Coal" not in json.dumps([b for b in content if b["type"] == "text"]) and "mkv" not in json.dumps(
             [b for b in content if b["type"] == "text"])
         assert _decoded(next(b for b in content if b["type"] == "image")).size[0] > 0
-        assert win.preview.suggest == [found[1]] and "Ein Name" in win.status.text()
+        assert win.preview.suggest == [found[1]] and "Ein Name" not in win.status.text()
+        assert "1 Fundstellen" in win.status.text()                 # FSC-0022: said by the program, not by the AI
         before = [list(b) for b in win.preview.boxes]
         win.take_text()
         assert win.preview.boxes == before + [found[1]] and win.preview.suggest == [] and win._censor_on
