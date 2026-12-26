@@ -1,12 +1,13 @@
 """FSC-0028: what the program says about the AI services is exact – costs, notices, the search, the card – the parts without
 a window. The number in a test's name is the finding's (CODEX-REVIEW-002). No network, made-up keys only."""
 import io
+import itertools
 import json
 import types
 
 import pytest
 
-from fogscout import askai, config, editcommands, sequence
+from fogscout import askai, config, editcommands, sequence, spotify
 from fogscout.i18n import _
 import test_ai_review
 import test_askopenai
@@ -239,3 +240,88 @@ def test_17_the_step_of_a_subtitle_shows_all_of_its_text(mode, ops, text):
     assert not skipped and sub.text == editcommands.plain(text, editcommands.MAX_SUB)
     ((words, values),) = [w for op, w in done if op["op"] == "subtitle"]
     assert f"„{sub.text}“" in _(words, **values) and "0:01" in _(words, **values)
+
+
+# ------------------------------------------------------------------ 7: an answer belongs to the question it was asked with
+class _Palette:
+    """The search's window, open with the question „wo“ in its field."""
+
+    def __init__(self):
+        self.shown, self.errors, self.field = [], [], self
+
+    def text(self):
+        return "wo"
+
+    def isVisible(self):
+        return True
+
+    def show_answer(self, text, ids):
+        self.shown.append((text, ids))
+
+    def show_error(self, text):
+        self.errors.append(text)
+
+
+@pytest.fixture
+def search(card, monkeypatch):
+    """The card's App with an open search and the real Asker – its answers come when ``run`` asks for one."""
+    ids = itertools.count(1)
+    monkeypatch.setattr("fogscout.app_palette.claude_catalogue",
+                        lambda *_a: ([("e1", "Karte")], {"e1": f"s:{next(ids)}"}))      # another catalogue each time
+    monkeypatch.setattr(askai.service("openai"), "told", True)
+
+    def make(**values):
+        c = card(**dict({"claude_on": True, "claude_stats": True, "openai_told": True}, **values))
+        c.settings.set("openai_key", spotify.protect(str(KEYS["openai"])))
+        c.cl_key_var.set(str(KEYS["claude"]))
+        c.qt = types.SimpleNamespace(palette=_Palette())
+        c.events, c._palette_by_id = types.SimpleNamespace(put=lambda e: c._claude_event(*e[1:])), {}
+        c._qt_refresh = lambda **_k: None
+        c.asker = askai.Asker(lambda kind, **kw: c.events.put(("claude", kind, kw)))     # never started
+        c.said = "alt"
+        monkeypatch.setattr(askai, "ask", lambda key, *_a: (c.said, ["e1"]))
+        monkeypatch.setattr(askai, "request", lambda key, *_a, **_k: {"answer": c.said})
+        return c
+    return make
+
+
+@pytest.mark.parametrize("again", ["another service", "the box off and on", "the same once more"])
+@pytest.mark.parametrize("kind", ["search", "statistics", "error"])
+def test_07_an_earlier_answer_is_not_shown_for_the_later_question(search, monkeypatch, again, kind):
+    c = search()
+
+    def ask():
+        c._stats_send("wo", {}) if kind == "statistics" else c._palette_ask("wo")
+    if kind == "error":
+        def fail(*_a):
+            raise askai.AskError("busy")
+        monkeypatch.setattr(askai, "ask", fail)
+    ask()
+    first = c.asker._jobs.get_nowait()                               # on its way to the first service
+    if again == "another service":
+        c.settings.set("ai_service", "openai")
+        askai.recheck()
+    elif again == "the box off and on":
+        for on in (False, True):
+            for var in (c.cl_on_var, c.cl_stats_var):
+                var.set(on)
+            c._claude_setting()
+    ask()
+    second = c.asker._jobs.get_nowait()
+    assert first[2] == second[2] == "wo" and c._palette_permit.holds()
+    c.asker._do(*first)                                              # the first answer comes last
+    assert c.qt.palette.shown == [] and c.qt.palette.errors == []    # nothing: the second is still on its way
+    c.said = "neu"
+    c.asker._do(*second)
+    if kind == "error":
+        assert len(c.qt.palette.errors) == 1
+    else:
+        assert c.qt.palette.shown == [("neu", ["s:2"] if kind == "search" else [])] and c.qt.palette.errors == []
+
+
+def test_07_a_waiting_question_that_loses_its_key_says_nothing_for_the_later_one(search):
+    c = search()
+    c._palette_ask("wo")
+    c._palette_permit = askai.Permit(c._claude_key)                  # asked again meanwhile
+    c.asker.drop(KEYS["claude"])
+    assert c.qt.palette.errors == [] and c.qt.palette.shown == []
