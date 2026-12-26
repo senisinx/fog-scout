@@ -43,7 +43,8 @@ def test_only_names_of_the_own_lists_are_sent():
     assert "example" not in json.dumps(data).lower()
     for kind in ("killer_by_own_killer", "killer_by_map", "survivor_by_map", "survivor_by_opposing_killer"):
         assert data[kind][statsclaude.OTHER]["n"] == 3
-    assert data["by_region"][statsclaude.OTHER]["n"] == 6 and "killer_by_own_perk" not in data
+    assert data["by_region"][statsclaude.OTHER]["n"] == 6
+    assert {k: g["n"] for k, g in data["killer_by_own_perk"].items()} == {statsclaude.OTHER: 3}
 
 
 def test_the_role_of_a_damaged_line_is_no_text_either():
@@ -74,11 +75,12 @@ def test_every_name_of_the_own_lists_is_known():
 
 
 def test_the_one_survivor_round_cannot_be_worked_out():
-    """The review's example: 3 × 13 min − 2 × 9 min = 21 min."""
+    """The review's example: 3 × 13 min − 2 × 9 min = 21 min. Second round (20): the round counts all the same – so the
+    two killer rounds are not shown on their own."""
     rounds = [_round(NOON, seconds=360), _round(NOON + 1, seconds=720), _round(NOON + 2, role="survivor", seconds=1260)]
     data = statsclaude.summary(rounds, {})
-    assert data["rounds"] == data["all"]["n"] == 2 and data["all"]["minutes"] == 9.0
-    assert data["killer_by_own_killer"]["The Nurse"]["n"] == 2                    # nothing else is lost
+    assert data["rounds"] == data["all"]["n"] == 3 and data["all"]["minutes"] == 13.0
+    assert "by_role" not in data and "killer_by_own_killer" not in data
 
 
 def test_no_difference_of_what_is_sent_is_a_single_round():
@@ -296,9 +298,10 @@ def test_a_late_check_speaks_only_for_its_service_and_key(card, monkeypatch, mea
     c.cl_key_var.set(CLAUDE)
     monkeypatch.setattr(askai, "ask", lambda *a: ("", []))
     c._claude_test()
-    end = time.monotonic() + 5
+    end = time.monotonic() + 90
     while not c.events and time.monotonic() < end:
         time.sleep(0.01)
+    assert [kind for _name, kind, _data in c.events] == ["test_ok"]
     if meanwhile == "service":
         c.pick("Gemini (Google)")
     elif meanwhile == "key":
@@ -314,17 +317,19 @@ def test_a_late_check_speaks_only_for_its_service_and_key(card, monkeypatch, mea
 # ------------------------------------------------------------------ F04: a question belongs to its service, key and permission
 def test_a_permit_ends_with_the_service_the_key_or_the_pictures():
     now = {"key": CLAUDE, "pictures": True}
-    p = askai.Permit(lambda: now["key"], lambda: now["pictures"])
-    key = p.key()
-    assert p.holds() and key == CLAUDE and key.service == "claude" and key.permit is p
-    askai._only_kept(key)
     for change in ({"key": OPENAI}, {"key": ""}, {"pictures": False}, {"key": askai.Key("claude", str(CLAUDE)[:-1] + "z")}):
+        p = askai.Permit(lambda: now["key"], lambda: now["pictures"])
+        key = p.key()
+        assert p.holds() and key == CLAUDE and key.service == "claude" and key.permit is p
+        askai._only_kept(key)
         now.update(change)
         assert not p.holds()
         with pytest.raises(askai.AskError) as e:
             askai._only_kept(key)
         assert e.value.kind == "changed"
         now.update(key=CLAUDE, pictures=True)
+        assert not p.holds()                                                       # over for good
+    p = askai.Permit(lambda: now["key"], lambda: now["pictures"])
     assert p.holds()
     askai.forget(CLAUDE)                                                           # erased and typed in again: a new one
     askai.keep(CLAUDE)

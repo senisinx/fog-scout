@@ -8,7 +8,7 @@ from test_askopenai import CLAUDE, OPENAI, SCHEMAS, Card
 
 from fogscout import app_palette, askai, askclaude, askgemini, askopenai, config, i18n
 
-GEMINI = askai.Key("gemini", "G" * 39)
+GEMINI = askai.Key("gemini", "AIza" + "G" * 35)
 AVAILABLE = askgemini.available           # the real one – conftest replaces it in every test
 
 
