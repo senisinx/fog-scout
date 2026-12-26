@@ -229,10 +229,15 @@ def test_the_docs_say_what_main_and_develop_are():
     def lines(*path):
         with open(os.path.join(ROOT, *path), encoding="utf-8") as fh:
             return fh.read().splitlines()
-    for name, released, not_yet in (("README.md", "released", "not released yet"),
-                                    ("README.de.md", "veröffentlicht", "noch nicht veröffentlicht")):
+    for name, main_is, develop_is in (
+            ("README.md", r"`start\.bat` follows the branch `main` – the released state\.",
+             r"`develop` is reviewed work that is not released yet; [^.]*\. [^.]*hotfix[^.]*`main`[^.]*`develop`[^.]*\."),
+            ("README.de.md", r"`start\.bat` folgt dem Zweig `main` – dem veröffentlichten Stand\.",
+             r"`develop` ist geprüfte, noch nicht veröffentlichte Arbeit; [^.]*\. [^.]*Hotfix[^.]*`develop`[^.]*`main`[^.]*\.")):
         said = [x for x in lines(name) if "`main`" in x and "`develop`" in x]
-        assert len(said) == 1 and released in said[0] and not_yet in said[0] and "`start.bat`" in said[0], name
+        assert len(said) == 1, name                                   # which of the two is what: whole sentences
+        assert re.search(main_is, said[0]) and re.search(develop_is, said[0]), name
+        assert not re.search(main_is, said[0].replace("`main`", "`x`").replace("`develop`", "`main`")), name
     update = [x for x in lines("docs", "windows-checklist.md") if x.startswith("4. **Update:**")]
     assert len(update) == 1 and "Release-Merge nach `main`" in update[0] and "nächsten Merge" not in update[0]
 
