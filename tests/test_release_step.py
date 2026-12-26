@@ -108,6 +108,23 @@ def test_nothing_is_proven_or_published_without_the_word_of_the_look_before():
 
 
 @needs_tools
+def test_the_steps_run_with_nothing_of_the_users_shell_and_never_the_real_gh(look, tmp_path, monkeypatch):
+    began = tmp_path / "startup"
+    (tmp_path / "rc").write_text(f'echo x >> "{began.as_posix()}"\n', encoding="utf-8")
+    monkeypatch.setenv("BASH_ENV", (tmp_path / "rc").as_posix())
+    monkeypatch.setenv("BASH_FUNC_gh%%", "() { echo '[]'; }")
+    monkeypatch.setenv("GH_TOKEN", "secret")
+    real = tmp_path / "real"
+    real.mkdir()
+    (real / "gh").write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8", newline="\n")
+    (real / "gh").chmod(0o755)
+    monkeypatch.setenv("PATH", str(real) + os.pathsep + os.environ["PATH"])
+    code, publish, out, calls = look()
+    assert code == 0 and publish and not began.exists(), out
+    assert sum(c.startswith("gh ") for c in calls) == 3                  # every question reached the made-up one
+
+
+@needs_tools
 def test_a_newer_tested_build_may_be_published(look):
     code, publish, out, calls = look()
     assert code == 0 and publish, out
@@ -148,3 +165,9 @@ def test_a_tag_without_a_release_has_to_be_at_this_commit(look):
     for answer in ({"fails": ["refs"]}, {"raw": {"refs": ""}}, {"raw": {"refs": "{}"}}, {"raw": {"refs": '{"message": "x"}'}}):
         code, publish, out, _calls = look(**answer)
         assert code != 0 and not publish, (answer, out)
+
+
+def test_missing_tools_are_an_error_where_the_release_runs():
+    """TASK-004: all of these tests could be skipped in the CI and nobody saw it."""
+    with open(__file__, encoding="utf-8") as fh:
+        assert "pytest.mark." + "skipif(not _bash()" not in fh.read()
