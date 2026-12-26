@@ -215,7 +215,7 @@ def test_the_error_output_of_ffmpeg_is_closed_by_the_thread_that_reads_it(monkey
 def test_google_saying_used_up_ends_the_day():
     q = yt.Quota()
     assert q.allows(T0, 0)
-    q.exhaust(T0)
+    q.refuse(T0, "quota")
     assert not q.allows(T0, 0) and not yt.Quota.from_dict(dataclasses.asdict(q)).allows(T0, 0)
     assert q.allows(T0 + 2 * 86400, 0)
 

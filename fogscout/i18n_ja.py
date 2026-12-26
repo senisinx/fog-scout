@@ -3793,6 +3793,8 @@ T = {
         'YouTube：ログインの有効期限が切れました – もう一度「YouTube に接続」をクリックしてください。',
     'YouTube: {n} in der Warteschlange – wartet, bis Lobby und Runde vorbei sind':
         'YouTube：{n} 件待機中 – ロビーとラウンドが終わるまで待機',
+    'YouTube: {n} in der Warteschlange – dein Kanal hat sein Tageslimit für Uploads erreicht, neuer Versuch ab {when}':
+        'YouTube：{n} 件待機中 – チャンネルの 1 日のアップロード上限に達しました。{when} に再試行します',
     'YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}':
         'YouTube：{n} 件待機中 – 1 日の割り当てを使い切りました。{when} に再開します',
     'YouTube: lädt {file} hoch ({pct} %)':
@@ -3829,14 +3831,14 @@ T = {
         '権限がありません – もう一度「YouTube に接続」をクリックしてください',
     'YouTube: verbunden – für Playlists einmal neu „Mit YouTube verbinden“ klicken.':
         'YouTube：接続済み – 再生リストを使うには、もう一度「YouTube に接続」をクリックしてください。',
-    'Nach dem Upload kommt jedes Video in die gewählte Playlist – für Clips und Runden getrennt wählbar, beide dürfen dieselbe sein. Braucht bei Google die Berechtigung „YouTube-Konto verwalten“ statt nur „Videos hochladen“: nach dem Anhaken einmal neu „Mit YouTube verbinden“. Das Programm nutzt davon nur Playlists auflisten und Video einsortieren (50 Einheiten je Video; es bleiben sechs Uploads am Tag).':
-        'アップロード後、各動画を選択した再生リストに追加します – クリップとラウンドで別々に設定でき、同じでもかまいません。「動画のアップロード」だけでなく Google の権限「YouTube アカウントの管理」が必要です：チェックを入れた後、もう一度「YouTube に接続」をクリックしてください。プログラムはこの権限を再生リストの一覧取得と動画の振り分けにのみ使用します（動画 1 本につき 50 ユニット。1 日 6 件のアップロードは引き続き可能です）。',
+    'Nach dem Upload kommt jedes Video in die gewählte Playlist – für Clips und Runden getrennt wählbar, beide dürfen dieselbe sein. Braucht bei Google die Berechtigung „YouTube-Konto verwalten“ statt nur „Videos hochladen“: nach dem Anhaken einmal neu „Mit YouTube verbinden“. Das Programm nutzt davon nur Playlists auflisten und Video einsortieren.':
+        'アップロード後、各動画を選択した再生リストに追加します – クリップとラウンドで別々に設定でき、同じでもかまいません。「動画のアップロード」だけでなく Google の権限「YouTube アカウントの管理」が必要です：チェックを入れた後、もう一度「YouTube に接続」をクリックしてください。プログラムはこの権限を再生リストの一覧取得と動画の振り分けにのみ使用します。',
     'Holt die Liste deiner Playlists von YouTube (1 Einheit) in die beiden Auswahlfelder. Neue Playlists legst du auf YouTube an und lädst die Liste danach neu.':
         'YouTube から再生リストの一覧を取得し（1 ユニット）、2 つの選択肢に入れます。新しい再生リストは YouTube で作成してから、一覧を再度読み込んでください。',
     'YouTube: Fehler – {error}':
         'YouTube：エラー – {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Fog Scout lädt höchstens sechs Videos am Tag hoch, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        '新しいクリップ（F8 とエディターから）はすべてキューに入り、ロビーにもラウンドにもいないときにチャンネルへアップロードされます – 公開設定は右の設定どおりで、既定は非公開です。ラウンドはリクエストした場合のみアップロードされます（「録画」で右クリック）。Fog Scout がアップロードするのは 1 日最大 6 件で、残りは翌日まで待機します。ファイルはディスクに残ります。',
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
+        '新しいクリップ（F8 とエディターから）はすべてキューに入り、ロビーにもラウンドにもいないときにチャンネルへアップロードされます – 公開設定は右の設定どおりで、既定は非公開です。ラウンドはリクエストした場合のみアップロードされます（「録画」で右クリック）。Google が認めるアップロードは 1 日 100 件までで、チャンネル独自の 1 日の上限がある場合もあります。残りは翌日まで待機します。ファイルはディスクに残ります。',
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         'ブラウザーで Google Cloud コンソールの認証情報ページを開きます：プロジェクトを作成し、「YouTube Data API v3」を有効にし、OAuth クライアント「デスクトップ アプリ」を作成して、クライアント ID とシークレットをここに貼り付けてください。',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':
@@ -5303,8 +5305,8 @@ T = {
         '{ki} はクリックしたときだけ手伝い、提案するだけです。確認するまで何も実行されません。\n1. 「API キーを取得」でキーを取得し、ここに貼り付けます。\n2. 「クレジットを追加」– {ki} のサブスクリプションはここでは使えません。\n3. {ki} に手伝わせる場所にチェックを入れます。',
     'Zeigt in der Musikkarte, was in Spotify als Nächstes kommt. Gelesen wird nur die Warteschlange.\n1. Im Developer-Dashboard „Create app“ anlegen (API „Web API“), als Redirect URI genau {uri}\n2. Die Client-ID hier einfügen.\n3. „Mit Spotify verbinden“.':
         'Spotify で次に流れる曲をミュージックカードに表示します。読み取るのはキューだけです。\n1. デベロッパー ダッシュボードで「Create app」（API「Web API」）、Redirect URI は正確に {uri}\n2. Client ID をここに貼り付けます。\n3. 「Spotify に接続」を押します。',
-    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, höchstens sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
-        'クリップは自動で、ラウンドは指定したときだけアップロードします。ロビーやラウンド中は行わず、1 日最大 6 本です。\n1. Google Cloud Console でプロジェクトを作成し、「YouTube Data API v3」を有効にします。\n2. OAuth クライアント「デスクトップ アプリ」を作成し、同意画面を公開します。\n3. ここで JSON ファイルを読み込み、「YouTube に接続」を押します。\n再生リストを使うには、もう一度接続してください。',
+    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, höchstens 100 am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
+        'クリップは自動で、ラウンドは指定したときだけアップロードします。ロビーやラウンド中は行わず、1 日最大 100 本です。\n1. Google Cloud Console でプロジェクトを作成し、「YouTube Data API v3」を有効にします。\n2. OAuth クライアント「デスクトップ アプリ」を作成し、同意画面を公開します。\n3. ここで JSON ファイルを読み込み、「YouTube に接続」を押します。\n再生リストを使うには、もう一度接続してください。',
     'Liest Client-ID und Client-Secret aus der Datei „client_secret_….json“, die Google nach dem Anlegen des OAuth-Clients zum Herunterladen anbietet („JSON herunterladen“). Die Datei wird nur gelesen und bleibt, wo sie ist; das Secret landet mit der Windows-Verschlüsselung in den Einstellungen (sonst gilt es nur bis zum Beenden).':
         'OAuth クライアントの作成後に Google がダウンロード用に提供するファイル「client_secret_….json」（「JSON をダウンロード」）から、クライアント ID とクライアントシークレットを読み取ります。ファイルは読み取るだけでそのまま残ります。シークレットは Windows の暗号化で設定に保存されます（そうでない場合は終了するまでのみ有効）。',
     'Öffnet die Google-Anmeldung im Browser (nur Recht „Videos hochladen“). Danach kommt der Browser auf 127.0.0.1 zurück und das Programm merkt sich die Freigabe mit der Windows-Verschlüsselung auf diesem PC (sonst nur bis zum Beenden). Dafür hört es nur während der Anmeldung einmal auf einem freien Port.':

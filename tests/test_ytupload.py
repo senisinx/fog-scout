@@ -17,6 +17,8 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from dataclasses import asdict
+
 from fogscout import spotify, ytupload as yt  # noqa: E402
 
 CID = "123456789012-abcdefghijklmnop.apps.googleusercontent.com"
@@ -90,6 +92,10 @@ class FakeGoogle(threading.Thread):
                     if not self._authed():
                         return self._api_error(401, "authError", "Invalid Credentials")
                     outer.inserts += 1
+                    if outer.mode == "channel":              # as Google documents it: 400, the channel's own daily limit
+                        return self._api_error(400, "uploadLimitExceeded", "The user has exceeded the number of videos they may upload.")
+                    if outer.mode == "minute":
+                        return self._api_error(403, "rateLimitExceeded", "The request rate limit has been exceeded.")
                     if outer.mode == "quota":
                         return self._api_error(403, "quotaExceeded", "The request cannot be completed because you have exceeded your quota.")
                     sid = f"s{outer.inserts}"
@@ -105,6 +111,8 @@ class FakeGoogle(threading.Thread):
                         return self._api_error(401, "authError", "Invalid Credentials")
                     if yt.SCOPE_MANAGE not in outer.scope:
                         return self._api_error(403, "insufficientPermissions", "Insufficient Permission")
+                    if outer.mode == "pl-quota":
+                        return self._api_error(403, "quotaExceeded", "The request cannot be completed because you have exceeded your quota.")
                     if outer.pl_fail_once:
                         outer.pl_fail_once = False
                         return self._api_error(500, "backendError", "Backend Error")
@@ -281,17 +289,54 @@ def test_the_quota_day_turns_at_pacific_midnight_and_counts_uploads():
     assert yt.next_reset(g((2026, 11, 1, 12, 0, 0, 0, 0, 0))) == g((2026, 11, 2, 8, 0, 0, 0, 0, 0))     # first PST midnight
     assert yt.next_reset(g((2026, 3, 7, 12, 0, 0, 0, 0, 0))) == g((2026, 3, 8, 8, 0, 0, 0, 0, 0))
     q = yt.Quota()
-    assert q.left(after, yt.UPLOAD_COST + yt.PLAYLIST_COST) == 6                   # 1.11.2: 6 × 1 650 = 9 900
-    assert q.allows(after) and q.left(after) == 6
-    for _i in range(6):
+    assert (yt.UPLOADS_DAY, yt.QUOTA_DAY, yt.PLAYLIST_COST) == (100, 10000, 50)     # Google's numbers, read 26.12.2026
+    for _i in range(100):                                                        # all with a playlist: units are left
+        assert q.allows(after, 1, yt.PLAYLIST_COST)
         q.spend(after)
-    assert not q.allows(after) and q.left(after) == 0 and q.used == 9600
-    assert q.allows(after + 86400) and q.day == "2026-10-24" and q.used == 0   # the next day: fresh
-    q.exhaust(after + 86400)
-    assert q.left(after + 86400) == 0
-    assert yt.Quota.from_dict({"day": "2026-10-24", "used": "3200"}).used == 3200
-    assert yt.Quota.from_dict("junk") == yt.Quota() and yt.Quota.from_dict({"used": -5}).used == 0
+        q.spend(after, 0, yt.PLAYLIST_COST)
+    assert not q.allows(after) and (q.uploads, q.used) == (100, 5000)
+    assert q.allows(after, 0, yt.PLAYLIST_COST, sending=False) and q.allows(after, 0)      # an open session goes on
+    assert q.allows(after + 86400) and (q.day, q.uploads, q.used) == ("2026-10-24", 0, 0)   # the next day: fresh
+    q.used = yt.QUOTA_DAY - 49
+    assert q.allows(after + 86400) and not q.allows(after + 86400, 1, yt.PLAYLIST_COST)
     assert base and t is None
+
+
+def test_googles_refusals_end_the_day_for_what_was_asked():
+    now = 1.8e9
+    for what in ("quota", "channel"):
+        q = yt.Quota()
+        q.refuse(now, what)
+        for kept in (q, yt.Quota.from_dict(json.loads(json.dumps(asdict(q))))):
+            assert not kept.allows(now) and not kept.allows(now, 0)                 # not even the chunks
+            assert kept.allows(now, 0, yt.PLAYLIST_COST, sending=False)             # the video that is up: its playlist
+            assert kept.allows(now + 86400) and kept.refused == ""
+    q = yt.Quota()
+    q.refuse(now, "units")
+    q = yt.Quota.from_dict(asdict(q))
+    assert q.allows(now) and not q.allows(now, 0, yt.PLAYLIST_COST, sending=False) and q.allows(now + 86400, 1, 50)
+
+
+@pytest.mark.parametrize("old,uploads,units,refused", [
+    ({"day": "D", "used": 0}, 0, 0, ""),
+    ({"day": "D", "used": "3200", "refused": False}, 2, 0, ""),
+    ({"day": "D", "used": 9900, "refused": False}, 6, 300, ""),                      # six with their playlist step
+    ({"day": "D", "used": 1651, "refused": False}, 1, 51, ""),
+    ({"day": "D", "used": 10000, "refused": True}, 0, 0, "quota"),                   # Google's own no still holds today
+    ({"used": -5}, 0, 0, ""),
+    ("junk", 0, 0, ""), ({"used": float("inf")}, 0, 0, ""), ({"used": 1, "uploads": []}, 0, 1, ""),
+    ({"used": 1, "uploads": 3, "refused": ["x"]}, 3, 1, ""),
+])
+def test_the_count_stored_by_older_versions_is_taken_over(old, uploads, units, refused):
+    """FSC-0020: until then an upload counted 1 600 units in the one pool."""
+    day = yt.quota_day(1.8e9)
+    if isinstance(old, dict) and old.get("day"):
+        old = {**old, "day": day}
+    q = yt.Quota.from_dict(old)
+    assert (q.uploads, q.used, q.refused) == (uploads, units, refused)
+    if q.day:
+        assert q.allows(1.8e9) is (not refused) and q.allows(1.8e9 + 86400)
+        assert yt.Quota.from_dict(asdict(q)) == yt.Quota.from_dict(asdict(yt.Quota.from_dict(asdict(q))))
 
 
 def test_jobs_titles_and_metadata():
@@ -383,7 +428,7 @@ def test_the_thread_uploads_a_queued_clip_and_tells_the_app(fake, tmp_path):
         assert meta["snippet"]["title"] == "Clip: Coal Tower" and meta["status"]["privacyStatus"] == "unlisted"
         assert bytes(fake.sessions["s1"]["data"]) == data and os.path.exists(path)      # the local file stays
         quotas = [d for k, d in events if k == "quota"]
-        assert quotas and quotas[-1]["used"] == yt.UPLOAD_COST
+        assert quotas and (quotas[-1]["uploads"], quotas[-1]["used"]) == (1, 0)
         queues = [d for k, d in events if k == "queue"]
         assert queues[0][0]["rel"] == "Clips/a.mp4" and queues[-1] == []                 # kept while pending, then gone
         assert any(k == "progress" for k, _d in events) and up.uploaded == 1
@@ -505,8 +550,8 @@ def test_an_exhausted_quota_waits_for_the_next_day_and_a_dead_session_starts_ove
         up.set_folder(folder)
         up.add(yt.Job(rel="Clips/a.mp4", title="T"))
         assert _wait(lambda: "Tageskontingent" in up.status)
-        assert up.quota.used == yt.QUOTA_DAY and up.jobs and fake.inserts == 1
-        assert [d for k, d in events if k == "quota"][-1]["used"] == yt.QUOTA_DAY
+        assert up.quota.refused == "quota" and up.jobs and fake.inserts == 1
+        assert [d for k, d in events if k == "quota"][-1]["refused"] == "quota"
         fake.mode = "ok"
         time.sleep(0.5)
         assert fake.inserts == 1                                    # still waiting for the day to turn
@@ -517,6 +562,75 @@ def test_an_exhausted_quota_waits_for_the_next_day_and_a_dead_session_starts_ove
         up.add(yt.Job(rel="Clips/b.mp4", title="B", session=fake.base + "/upload/session/old", size=100 * 1024))
         assert _wait(lambda: sum(1 for k, d in events if k == "done") == 2)
         assert fake.inserts == 3
+    finally:
+        up.quit()
+        up.join(timeout=3)
+
+
+def test_the_channels_own_limit_waits_for_the_next_day_and_drops_no_video(fake, tmp_path):
+    """FSC-0020: uploadLimitExceeded took one video after the other out of the queue."""
+    folder = str(tmp_path)
+    for name in ("a", "b"):
+        _video(folder, f"Clips/{name}.mp4", 100 * 1024)
+    events = []
+    up = _uploader(events)
+    try:
+        fake.mode = "channel"
+        up.configure(True, CID, SECRET, "private", spotify.protect("ref-stored"), [], {})
+        up.set_folder(folder)
+        up.add(yt.Job(rel="Clips/a.mp4", title="A"))
+        up.add(yt.Job(rel="Clips/b.mp4", title="B"))
+        assert _wait(lambda: "dein Kanal hat sein Tageslimit" in up.status and len(up.jobs) == 2)
+        time.sleep(0.7)
+        assert fake.inserts == 1 and [j.rel for j in up.jobs] == ["Clips/a.mp4", "Clips/b.mp4"]
+        assert not any(k == "failed" for k, _d in events)
+        kept = [d for k, d in events if k == "quota"][-1]
+        assert kept["refused"] == "channel" and not yt.Quota.from_dict(kept).allows(time.time())       # after a restart too
+        fake.mode = "ok"
+        up.quota.day = "2026-01-01"                                 # the day turned
+        assert _wait(lambda: sum(1 for k, _d in events if k == "done") == 2)
+        assert fake.inserts == 3 and up.jobs == []
+    finally:
+        up.quit()
+        up.join(timeout=3)
+
+
+def test_too_many_requests_a_minute_drop_no_video(fake, tmp_path):
+    folder = str(tmp_path)
+    _video(folder, "Clips/a.mp4", 1024)
+    events = []
+    up = _uploader(events)
+    try:
+        fake.mode = "minute"
+        up.configure(True, CID, SECRET, "private", spotify.protect("ref-stored"), [], {})
+        up.set_folder(folder)
+        up.add(yt.Job(rel="Clips/a.mp4", title="A"))
+        assert _wait(lambda: "neuer Versuch in" in up.status)
+        assert len(up.jobs) == 1 and up.quota.refused == "" and not any(k == "failed" for k, _d in events)
+    finally:
+        up.quit()
+        up.join(timeout=3)
+
+
+def test_units_used_up_hold_only_the_playlist_step(fake, tmp_path):
+    """The video is up: only its playlist waits, it is never sent twice, and uploads are not marked as used up."""
+    folder = str(tmp_path)
+    _video(folder, "Clips/a.mp4", 1024)
+    fake.scope = f"{yt.SCOPE} {yt.SCOPE_MANAGE}"
+    events = []
+    up = _uploader(events)
+    try:
+        fake.mode = "pl-quota"
+        up.configure(True, CID, SECRET, "private", spotify.protect("ref-stored"), [], {}, manage=True,
+                     playlists={"clip": "PL1"})
+        up.set_folder(folder)
+        up.add(yt.Job(rel="Clips/a.mp4", kind="clip", title="A"))
+        assert _wait(lambda: "Tageskontingent" in up.status)
+        assert up.quota.units_refused and up.quota.refused == "" and up.jobs[0].video == "vids1"
+        fake.mode = "ok"
+        up.quota.day = "2026-01-01"
+        assert _wait(lambda: up.jobs == [])
+        assert fake.playlist_items == [("PL1", "vids1")] and fake.inserts == 1
     finally:
         up.quit()
         up.join(timeout=3)
@@ -574,7 +688,7 @@ def test_playlists_take_the_uploaded_videos_only_with_the_wider_scope(fake, tmp_
         assert [d["rel"] for k, d in events if k == "done"] == ["Clips/a.mp4", "r.mkv"]
         assert _wait(lambda: up.jobs == [])
         quotas = [d for k, d in events if k == "quota"]
-        assert quotas[-1]["used"] == yt.LIST_COST + 2 * (yt.UPLOAD_COST + yt.PLAYLIST_COST)
+        assert (quotas[-1]["uploads"], quotas[-1]["used"]) == (2, yt.LIST_COST + 2 * yt.PLAYLIST_COST)
         assert "Playlists=True" in up.diag_line()
         assert _wait(lambda: up.status == "YouTube: verbunden")                    # no reconnect hint
     finally:

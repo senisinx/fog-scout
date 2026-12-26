@@ -194,13 +194,15 @@ def test_whoever_drew_the_maps_is_named_everywhere():
     assert len(named) >= 6 + 6 * 4 and all("diesermerlin" in t for t in named)
 
 
-def test_the_texts_name_our_own_upload_limit_not_googles():
-    """R-22: Google allows 100 uploads a day since June 2026; the queue still counts with the old costs = six a day."""
+def test_the_texts_name_googles_upload_limit_as_the_program_counts():
+    """R-22, FSC-0020: 100 uploads a day since June 2026; the limit of our own (six) is gone everywhere."""
     from fogscout import i18n_en, tooltip, ytupload
-    assert ytupload.QUOTA_DAY // ytupload.UPLOAD_COST == 6 == ytupload.Quota().left(1.8e9)
+    assert ytupload.UPLOADS_DAY == 100
     tip = tooltip.TIPS["Clips automatisch auf YouTube hochladen"]
-    assert "Fog Scout lädt höchstens sechs Videos am Tag hoch" in tip and "Google erlaubt" not in tip
-    assert "Fog Scout uploads at most six videos a day" in i18n_en.EN[tip]
+    assert "Google erlaubt 100 Uploads am Tag" in tip and "Google allows 100 uploads a day" in i18n_en.EN[tip]
+    for text in (*tooltip.TIPS.values(), *i18n_en.EN, *i18n_en.EN.values(), _read("README.md"), _read("README.de.md")):
+        assert not any(w in text for w in ("sechs Videos am Tag", "sechs Uploads am Tag", "sechs am Tag", "six videos a day", "six uploads a day",
+                                          "six a day"))
     assert "Google erlaubt mit dem Standardkontingent" not in _read("README.de.md")
     rule = _read("docs", "regeln", "youtube.md")
-    assert "eigene Grenze von sechs Uploads am Tag" in rule and "100 Aufrufe je Projekt und Tag" in rule
+    assert "Googles Grenzen, keine eigene" in rule and "100 Aufrufe von `videos.insert` je Projekt und Tag" in rule

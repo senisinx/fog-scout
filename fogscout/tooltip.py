@@ -351,8 +351,8 @@ TIPS = {
     "Clips automatisch auf YouTube hochladen": "Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und "
                                                 "geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit "
                                                 "rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick "
-                                                "unter Aufnahmen). Fog Scout lädt höchstens sechs Videos am Tag hoch, der Rest "
-                                                "wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.",
+                                                "unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes "
+                                                "Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.",
     "Client-Datei laden …": "Liest Client-ID und Client-Secret aus der Datei „client_secret_….json“, die Google nach dem "
                             "Anlegen des OAuth-Clients zum Herunterladen anbietet („JSON herunterladen“). Die Datei wird "
                             "nur gelesen und bleibt, wo sie ist; das Secret landet mit der Windows-Verschlüsselung in den Einstellungen (sonst gilt es nur bis zum Beenden).",
@@ -369,8 +369,7 @@ TIPS = {
                                          "Runden getrennt wählbar, beide dürfen dieselbe sein. Braucht bei Google die "
                                          "Berechtigung „YouTube-Konto verwalten“ statt nur „Videos hochladen“: nach dem "
                                          "Anhaken einmal neu „Mit YouTube verbinden“. Das Programm nutzt davon nur "
-                                         "Playlists auflisten und Video einsortieren (50 Einheiten je Video; es bleiben "
-                                         "sechs Uploads am Tag).",
+                                         "Playlists auflisten und Video einsortieren.",
     "In der Suche {ki} fragen können": "Zeigt in der Suche (Strg+F) die Zeile „{ki} fragen“. Erst wenn du sie "
                                          "wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und "
                                          "Aktionen an {ki} ({ki_host}) – nie Runden, Maps oder Spieldaten. "

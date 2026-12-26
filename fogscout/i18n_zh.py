@@ -3793,6 +3793,8 @@ T = {
         'YouTube：登录已过期，请再次点击“连接 YouTube”。',
     'YouTube: {n} in der Warteschlange – wartet, bis Lobby und Runde vorbei sind':
         'YouTube：{n} 个在队列中，等待大厅和对局结束',
+    'YouTube: {n} in der Warteschlange – dein Kanal hat sein Tageslimit für Uploads erreicht, neuer Versuch ab {when}':
+        'YouTube：{n} 个在队列中，你的频道已达到每日上传上限，将于 {when} 重试',
     'YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}':
         'YouTube：{n} 个在队列中，每日配额已用完，将于 {when} 继续',
     'YouTube: lädt {file} hoch ({pct} %)':
@@ -3829,14 +3831,14 @@ T = {
         '缺少权限，请再次点击“连接 YouTube”',
     'YouTube: verbunden – für Playlists einmal neu „Mit YouTube verbinden“ klicken.':
         'YouTube：已连接。如需使用播放列表，请再次点击“连接 YouTube”。',
-    'Nach dem Upload kommt jedes Video in die gewählte Playlist – für Clips und Runden getrennt wählbar, beide dürfen dieselbe sein. Braucht bei Google die Berechtigung „YouTube-Konto verwalten“ statt nur „Videos hochladen“: nach dem Anhaken einmal neu „Mit YouTube verbinden“. Das Programm nutzt davon nur Playlists auflisten und Video einsortieren (50 Einheiten je Video; es bleiben sechs Uploads am Tag).':
-        '上传后，每个视频都会放入所选的播放列表，片段和对局分开设置，两者也可以相同。需要 Google 的“管理你的 YouTube 账号”权限，而不仅是“上传视频”：勾选后请再次点击“连接 YouTube”。程序仅用它来列出播放列表和将视频归入其中（每个视频 50 个单位；每天仍可上传六次）。',
+    'Nach dem Upload kommt jedes Video in die gewählte Playlist – für Clips und Runden getrennt wählbar, beide dürfen dieselbe sein. Braucht bei Google die Berechtigung „YouTube-Konto verwalten“ statt nur „Videos hochladen“: nach dem Anhaken einmal neu „Mit YouTube verbinden“. Das Programm nutzt davon nur Playlists auflisten und Video einsortieren.':
+        '上传后，每个视频都会放入所选的播放列表，片段和对局分开设置，两者也可以相同。需要 Google 的“管理你的 YouTube 账号”权限，而不仅是“上传视频”：勾选后请再次点击“连接 YouTube”。程序仅用它来列出播放列表和将视频归入其中。',
     'Holt die Liste deiner Playlists von YouTube (1 Einheit) in die beiden Auswahlfelder. Neue Playlists legst du auf YouTube an und lädst die Liste danach neu.':
         '从 YouTube 获取你的播放列表（1 个单位）并填入两个选项。在 YouTube 上创建新播放列表后，请重新加载列表。',
     'YouTube: Fehler – {error}':
         'YouTube：错误 – {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Fog Scout lädt höchstens sechs Videos am Tag hoch, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        '每个新片段（F8 和来自编辑器的）都会加入队列，并在你既不在大厅也不在对局中时上传到你的频道，可见性按右侧设置，默认为私享。对局只在你要求时上传（在“录像”下右键单击）。Fog Scout 每天最多上传六个视频，其余的等到第二天。文件保留在磁盘上。',
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
+        '每个新片段（F8 和来自编辑器的）都会加入队列，并在你既不在大厅也不在对局中时上传到你的频道，可见性按右侧设置，默认为私享。对局只在你要求时上传（在“录像”下右键单击）。Google 每天允许上传 100 次，你的频道可能另有每日上限；其余的等到第二天。文件保留在磁盘上。',
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         '在浏览器中打开 Google Cloud 控制台的凭据页面：创建项目，启用“YouTube Data API v3”，创建“Desktop app”类型的 OAuth 客户端，将客户端 ID 和密钥粘贴到这里。',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':
@@ -5303,8 +5305,8 @@ T = {
         '只有在你点击时 {ki} 才会帮忙，而且只提出建议，经你确认后才会执行。\n1. 点击“获取 API 密钥”，把密钥粘贴到这里。\n2. 点击“充值”，{ki} 订阅在这里不适用。\n3. 勾选允许 {ki} 帮忙的地方。',
     'Zeigt in der Musikkarte, was in Spotify als Nächstes kommt. Gelesen wird nur die Warteschlange.\n1. Im Developer-Dashboard „Create app“ anlegen (API „Web API“), als Redirect URI genau {uri}\n2. Die Client-ID hier einfügen.\n3. „Mit Spotify verbinden“.':
         '在音乐卡片中显示 Spotify 接下来播放的内容。只读取播放队列。\n1. 在开发者面板中点击“Create app”（API 选“Web API”），Redirect URI 必须填写 {uri}\n2. 把 Client ID 粘贴到这里。\n3. 点击“连接 Spotify”。',
-    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, höchstens sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
-        '片段会自动上传，对局仅在你要求时上传；在大厅或对局中从不上传，每天最多六个。\n1. 在 Google Cloud Console 中创建项目并启用“YouTube Data API v3”。\n2. 创建“桌面应用”类型的 OAuth 客户端，并发布同意屏幕。\n3. 在这里加载 JSON 文件，然后点击“连接 YouTube”。\n使用播放列表需要重新连接一次。',
+    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, höchstens 100 am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
+        '片段会自动上传，对局仅在你要求时上传；在大厅或对局中从不上传，每天最多 100 个。\n1. 在 Google Cloud Console 中创建项目并启用“YouTube Data API v3”。\n2. 创建“桌面应用”类型的 OAuth 客户端，并发布同意屏幕。\n3. 在这里加载 JSON 文件，然后点击“连接 YouTube”。\n使用播放列表需要重新连接一次。',
     'Liest Client-ID und Client-Secret aus der Datei „client_secret_….json“, die Google nach dem Anlegen des OAuth-Clients zum Herunterladen anbietet („JSON herunterladen“). Die Datei wird nur gelesen und bleibt, wo sie ist; das Secret landet mit der Windows-Verschlüsselung in den Einstellungen (sonst gilt es nur bis zum Beenden).':
         '从 Google 在创建 OAuth 客户端后提供下载的“client_secret_….json”文件（“Download JSON”）中读取客户端 ID 和客户端密钥。该文件只会被读取并保留在原处；密钥使用 Windows 加密保存到设置中（否则只保留到你退出程序）。',
     'Öffnet die Google-Anmeldung im Browser (nur Recht „Videos hochladen“). Danach kommt der Browser auf 127.0.0.1 zurück und das Programm merkt sich die Freigabe mit der Windows-Verschlüsselung auf diesem PC (sonst nur bis zum Beenden). Dafür hört es nur während der Anmeldung einmal auf einem freien Port.':

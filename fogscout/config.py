@@ -294,7 +294,7 @@ DEFAULTS = {
     "youtube_token": "",                # the refresh token, DPAPI-protected, PC-specific
     "youtube_privacy": "private",       # private | unlisted | public (ytupload.PRIVACY)
     "youtube_queue": [],                # pending uploads (ytupload.Job dicts), PC-specific – they name local files
-    "youtube_quota": {},                # {"day", "used"}: the API units spent today (ytupload.Quota)
+    "youtube_quota": {},                # ytupload.Quota as a dict: uploads and API units spent today, what Google refused
     "youtube_playlists": False,         # 1.11: videos go into playlists after the upload (login asks for the wider scope)
     "youtube_playlist_clip": "",        # playlist id for clips …
     "youtube_playlist_round": "",       # … and for rounds ("" = none)
