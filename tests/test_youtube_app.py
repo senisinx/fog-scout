@@ -151,8 +151,8 @@ def test_the_app_queues_rounds_on_request_and_clips_by_themselves(app_root, tmp_
         while not app.youtube.on and time.time() < deadline:
             time.sleep(0.02)
         assert app.youtube.on
-        monkeypatch.setattr(app.youtube, "set_paused", lambda p: sent.append(("pause", p)))
-        monkeypatch.setattr(app.youtube, "set_folder", lambda f: sent.append(("folder", f)))
+        monkeypatch.setattr(app.youtube, "set_state",               # FSC-0021: all three at once
+                            lambda p, _sources, f: sent.extend((("pause", p), ("folder", f))))
         app._youtube_tick()
         app._youtube_tick()
         assert sent == [("pause", False), ("folder", folder)]
@@ -214,7 +214,7 @@ def test_the_app_queues_rounds_on_request_and_clips_by_themselves(app_root, tmp_
         app._youtube_setting()
         assert app.settings.get("youtube_playlists") is True
         assert (app.settings.get("youtube_playlist_clip"), app.settings.get("youtube_playlist_round")) == ("PL1", "PL2")
-        assert cfg[-1][1] == {"manage": True, "playlists": {"clip": "PL1", "round": "PL2"}}
+        assert cfg[-1][1] == {"manage": True, "playlists": {"clip": "PL1", "round": "PL2"}, "one_sound": True}
         app._yt_playlists_fill()                                                    # re-filled: the pick stays
         assert app.yt_pl_vars["round"].get() == "Runden"
         app._youtube_event("playlist", {"rel": "Clips/clip1.mp4", "kind": "clip", "ok": True, "playlist": "PL1", "why": ""})

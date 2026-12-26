@@ -251,9 +251,7 @@ class YouTubeUpload:
         state = (self._yt_pause_wanted(), self._yt_folder, tuple(k for k in obsrec.SOURCES if k in chosen))
         if state != self._yt_sent:
             self._yt_sent = state
-            yt.set_paused(state[0])
-            yt.set_sources(state[2])                      # before the folder: nothing starts without one
-            yt.set_folder(state[1])
+            yt.set_state(state[0], state[2], state[1])    # FSC-0021: at once, never half of it
 
     def _yt_pause_wanted(self) -> bool:
         """A round runs, or DBD is open and the lobby state is not idle (search / lobby / custom)."""
@@ -273,14 +271,14 @@ class YouTubeUpload:
             self.settings.set("youtube_token", str(data or ""))
             self._save_soon()
         elif kind == "queue":
-            self.settings.set("youtube_queue", list(data or []))
-            self._yt_queued = {str(d.get("rel")) for d in data if isinstance(d, dict) and d.get("rel")}
+            rows = self._yt_keep(data)
+            self._yt_queued = {str(d.get("rel")) for d in rows if d.get("rel")}
             self._rec_dirty = True
-            self._save_soon()
         elif kind == "quota":
             self.settings.set("youtube_quota", dict(data or {}))
             self._save_soon()
         elif kind == "done":
+            self.youtube.told.pop(data.get("rel", ""), None)
             self.recorder.set_link(data.get("kind", "clip"), data.get("rel", ""), data.get("id", ""))
             # 1.38.57 (security review): no video link in the log (it is pasted into issues; an unlisted/private
             # video stays findable) – the link is in the index, reachable per right-click
@@ -312,14 +310,42 @@ class YouTubeUpload:
                 self._log(_("YouTube: {file} hochgeladen, aber nicht in die Playlist – {why}", file=file,
                             why=data.get("why", "")), "Fehler")
 
+    def _yt_keep(self, rows) -> list:
+        """FSC-0021: the queue ``rows`` into the settings and on the disk now, not 0.6 s later: a job taken back returned
+        after the program ended in between, and an upload whose session was not stored went up a second time. What the
+        thread has not come to yet counts already (Uploader.with_waiting)."""
+        rows = self.youtube.with_waiting(rows)
+        self.settings.set("youtube_queue", rows)
+        if not self.settings.save():
+            self._save_soon()
+        return rows
+
+    YT_QUIT_S = 1.0                      # quitting waits this long for the upload thread (its ffmpeg is ended at once)
+
+    def _yt_quit(self):
+        """Before the settings are saved for the last time: the thread ends, and what it knows last is stored – its
+        events are not looked at any more."""
+        yt = self.youtube
+        yt.quit()
+        if yt.is_alive():
+            yt.join(timeout=self.YT_QUIT_S)
+        rows, quota = yt.state_now()
+        if rows is not None:
+            self.settings.set("youtube_queue", yt.with_waiting(rows))
+        if quota is not None:
+            self.settings.set("youtube_quota", quota)
+        for d in list(yt.told.values()):                          # up, and the index does not have the link yet
+            self.recorder.set_link(d["kind"], d["rel"], d["id"])
+
     # ---------------------------------------------------------- what the recordings tab asks for
     def _yt_who(self, role, killer) -> str:
         return killer_label_en(self._killer_of(killer)) if role == "killer" and killer else (self._role_name(role) or "")
 
     def _yt_enqueue(self, kind: str, rel: str, label: str, role: str, killer: str, t: float, seconds: float = 0.0,
-                    source: float = 0.0, tracks=0):
+                    source: float = 0.0, tracks=0, mix=False):
         """A file of the recordings folder into the upload queue (nothing twice). ``tracks``: the audio tracks OBS wrote
-        into a round, as its index entry says (FSC-0021, 0/None = it does not). ``source``: the start of the round
+        into a round, as its index entry says (FSC-0021, 0/None = it does not). ``mix``: a clip's first track is for
+        certain the sound chosen for it (Clip.mix). ``source``: the start of the round
         a clip came from (a round's own is ``t``) – 1.57.206: the title names the killer of that round, 1.57.208: and
         its role (RecordingsTab._who_played)."""
         yt = getattr(self, "youtube", None)
@@ -332,7 +358,9 @@ class YouTubeUpload:
         role, killer = self._who_played(SimpleNamespace(role=role, killer=killer), rnd)
         title, text = ytupload.describe(kind, label or "", self._yt_who(role, killer), t, seconds)
         yt.add(ytupload.Job(rel=rel.replace(os.sep, "/"), kind=kind, title=title, description=text,
-                            ident=self._yt_ident(rel), tracks=tracks if type(tracks) is int and tracks > 0 else 0))
+                            ident=self._yt_ident(rel), tracks=tracks if type(tracks) is int and tracks > 0 else 0,
+                            mix=mix is True))
+        self._yt_keep(self.settings.get("youtube_queue"))
         self._yt_queued.add(rel)
         self._rec_dirty = True
         self._log(_("YouTube: in die Warteschlange – {file}", file=os.path.basename(rel)), "System")
@@ -345,19 +373,20 @@ class YouTubeUpload:
         if yt is None or rel not in self._yt_queued:
             return
         yt.remove(rel.replace(os.sep, "/"))
+        self._yt_keep(self.settings.get("youtube_queue"))
         self._yt_queued.discard(rel)
         self._rec_dirty = True
         self._log(_("YouTube: aus der Warteschlange genommen – {file}", file=os.path.basename(rel)), "System")
 
     def _yt_auto_clip(self, name: str, label: str, role: str, killer: str, t: float, seconds: float = 0.0,
-                      source: float = 0.0):
+                      source: float = 0.0, mix=False):
         """1.10: a new clip (F8 / editor) – uploaded by itself when the box is ticked and the login is there."""
         if not self.settings.get("youtube_on", False) or not getattr(self, "youtube", None) or not self.youtube.linked:
             return
         if os.path.isabs(name) and not self._in_clips(name):   # 1.57.174: an editor opened before the folder changed –
             return                                             # a video of the same name in the new one went up
         self._yt_enqueue("clip", f"{obsrec.CLIPS_DIR}/{os.path.basename(name)}", label, role, killer, t, seconds,
-                         source=source)
+                         source=source, mix=mix)
 
     def _in_clips(self, path: str) -> bool:
         """``path`` lies in the Clips folder of the recordings folder of now."""

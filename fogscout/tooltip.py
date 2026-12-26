@@ -358,8 +358,8 @@ TIPS = {
         "auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist "
         "das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips "
         "angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die "
-        "Quellen einer Runde nicht trennen, etwa bei älteren Aufnahmen, wird sie nicht hochgeladen. Deine Datei "
-        "bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.",
+        "Quellen nicht sicher trennen, etwa bei Runden und Clips aus Versionen vor 1.60, wird nicht hochgeladen. Deine "
+        "Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.",
     "Client-Datei laden …": "Liest Client-ID und Client-Secret aus der Datei „client_secret_….json“, die Google nach dem "
                             "Anlegen des OAuth-Clients zum Herunterladen anbietet („JSON herunterladen“). Die Datei wird "
                             "nur gelesen und bleibt, wo sie ist; das Secret landet mit der Windows-Verschlüsselung in den Einstellungen (sonst gilt es nur bis zum Beenden).",

@@ -107,7 +107,7 @@ class FakeGoogle(threading.Thread):
                     outer.sessions[sid] = {"meta": json.loads(raw.decode()), "size": int(self.headers.get("X-Upload-Content-Length", 0)),
                                            "data": bytearray(), "done": ""}
                     self.send_response(200)
-                    self.send_header("Location", f"{outer.base}/upload/session/{sid}")
+                    self.send_header("Location", f"{outer.base}/upload/youtube/v3/videos?uploadType=resumable&upload_id={sid}")
                     self.send_header("Content-Length", "0")
                     self.end_headers()
                     return None
@@ -142,7 +142,7 @@ class FakeGoogle(threading.Thread):
             def do_PUT(self):
                 n = int(self.headers.get("Content-Length", 0))
                 raw = self.rfile.read(n)
-                m = re.match(r"^/upload/session/(\w+)$", self.path)
+                m = re.match(r"^/upload/youtube/v3/videos\?.*upload_id=(\w+)$", self.path)
                 sess = outer.sessions.get(m.group(1)) if m else None
                 outer.puts = getattr(outer, "puts", 0) + 1
                 if outer.mode in ("401-once", "401-always"):
@@ -359,7 +359,7 @@ def test_jobs_titles_and_metadata():
     assert meta["snippet"]["title"] == "T" and meta["snippet"]["categoryId"] == "20"
     assert meta["status"] == {"privacyStatus": "unlisted", "selfDeclaredMadeForKids": False}
     assert yt.metadata(yt.Job(rel="x.mkv"), "nonsense")["status"]["privacyStatus"] == "private"
-    assert yt.metadata(yt.Job(rel="x.mkv"), "private")["snippet"]["title"] == "x.mkv"
+    assert yt.metadata(yt.Job(rel="x.mkv"), "private")["snippet"]["title"] == "Dead by Daylight"    # never the file's name
     assert yt.video_url("abc") == "https://youtu.be/abc"
 
 
@@ -392,7 +392,7 @@ def test_the_resumable_protocol_in_chunks_and_the_resume_point(fake, tmp_path):
     path, data = _video(str(tmp_path), "Clips/a.mp4", 600 * 1024)
     tok = yt.refresh(CID, SECRET, "ref-x")
     session = yt.start_upload(tok.access, len(data), yt.metadata(yt.Job(rel="Clips/a.mp4", title="T"), "private"))
-    assert session.startswith(fake.base + "/upload/session/") and fake.inserts == 1
+    assert session.startswith(fake.base + "/upload/youtube/v3/videos?") and fake.inserts == 1
     how, at = yt.send_chunk(tok.access, session, path, 0, len(data))
     assert (how, at) == ("more", 256 * 1024)
     assert yt.resume_point(tok.access, session, len(data)) == ("more", 256 * 1024)
@@ -402,7 +402,7 @@ def test_the_resumable_protocol_in_chunks_and_the_resume_point(fake, tmp_path):
     assert how == "done" and vid == "vids1"
     assert bytes(fake.sessions["s1"]["data"]) == data
     assert yt.resume_point(tok.access, session, len(data)) == ("done", "vids1")
-    assert yt.resume_point(tok.access, fake.base + "/upload/session/nope", 10) == ("gone", 0)
+    assert yt.resume_point(tok.access, fake.base + "/upload/youtube/v3/videos?upload_id=nope", 10) == ("gone", 0)
     fake.mode = "quota"
     with pytest.raises(yt.YouTubeError) as e:
         yt.start_upload(tok.access, 10, {})
@@ -564,7 +564,7 @@ def test_an_exhausted_quota_waits_for_the_next_day_and_a_dead_session_starts_ove
         assert _wait(lambda: any(k == "done" for k, _d in events))
         # a session Google forgot: a new one is opened
         _video(folder, "Clips/b.mp4", 100 * 1024)
-        up.add(yt.Job(rel="Clips/b.mp4", title="B", session=fake.base + "/upload/session/old", size=100 * 1024))
+        up.add(yt.Job(rel="Clips/b.mp4", title="B", session=fake.base + "/upload/youtube/v3/videos?upload_id=old", size=100 * 1024))
         assert _wait(lambda: sum(1 for k, d in events if k == "done") == 2)
         assert fake.inserts == 3
     finally:
@@ -600,17 +600,19 @@ def test_the_channels_own_limit_waits_for_the_next_day_and_drops_no_video(fake, 
         up.join(timeout=3)
 
 
-def test_too_many_requests_a_minute_drop_no_video(fake, tmp_path):
+def test_too_many_requests_a_minute_drop_no_video(fake, tmp_path, monkeypatch):
     folder = str(tmp_path)
     _video(folder, "Clips/a.mp4", 1024)
     events = []
     up = _uploader(events)
     try:
+        monkeypatch.setattr(yt, "RETRY_S", 0.01)
         fake.mode = "minute"
         up.configure(True, CID, SECRET, "private", spotify.protect("ref-stored"), [], {})
         up.set_folder(folder)
         up.add(yt.Job(rel="Clips/a.mp4", title="A"))
-        assert _wait(lambda: "neuer Versuch in" in up.status)
+        assert _wait(lambda: fake.inserts > yt.MAX_ATTEMPTS + 2)              # FSC-0021: the sixth answer dropped it
+        assert "neuer Versuch in" in up.status and up.jobs[0].attempts == 0
         assert len(up.jobs) == 1 and up.quota.refused == "" and not any(k == "failed" for k, _d in events)
     finally:
         up.quit()
@@ -805,10 +807,12 @@ def test_a_new_login_without_the_windows_encryption_is_kept_in_memory_only(monke
 def test_a_stored_session_is_used_only_on_googles_upload_host(fake, tmp_path):
     """1.38.57 (security review): the session URI from settings.json gets the Bearer token – only one on the host of
     ENDPOINTS["upload"] (in the program: https://www.googleapis.com) is kept; any other is dropped, never called."""
-    good = fake.base + "/upload/session/s9"
+    good = fake.base + "/upload/youtube/v3/videos?upload_id=s9"
     assert yt.valid_session(good)
     for bad in ("", None, 5, "https://evil.example/upload", fake.base.replace("127.0.0.1", "localhost") + "/x",
-                fake.base.replace("http://", "http://user@") + "/x", fake.base.replace("http:", "ftp:") + "/x"):
+                fake.base.replace("http://", "http://user@") + "/x", fake.base.replace("http:", "ftp:") + "/x",
+                fake.base + "/youtube/v3/playlistItems?part=snippet", fake.base + "/upload/youtube/v3/thumbnails/set",
+                fake.base + "/upload/youtube/v3/videos/../thumbnails/set"):     # FSC-0021: the token opens those too
         assert not yt.valid_session(bad), bad
         j = yt.Job.from_dict({"rel": "Clips/a.mp4", "session": bad, "size": 10})
         assert j is not None and j.session == ""
@@ -818,8 +822,9 @@ def test_a_stored_session_is_used_only_on_googles_upload_host(fake, tmp_path):
         yt.ENDPOINTS["upload"] = "https://www.googleapis.com/upload/youtube/v3/videos"
         assert yt.valid_session("https://www.googleapis.com/upload/youtube/v3/videos?upload_id=x")
         assert not yt.valid_session("http://www.googleapis.com/upload/youtube/v3/videos?upload_id=x")
-        assert not yt.valid_session("https://www.googleapis.com.evil.example/upload")
-        assert not yt.valid_session("https://www.googleapis.com:8443/upload")
+        assert not yt.valid_session("https://www.googleapis.com.evil.example/upload/youtube/v3/videos")
+        assert not yt.valid_session("https://www.googleapis.com:8443/upload/youtube/v3/videos")
+        assert not yt.valid_session("https://www.googleapis.com/youtube/v3/videos?upload_id=x")
     finally:
         yt.ENDPOINTS.update(monkey)
     # a job that reached the thread with a foreign session opens a new one on Google instead
@@ -829,7 +834,7 @@ def test_a_stored_session_is_used_only_on_googles_upload_host(fake, tmp_path):
     up.folder = folder                                 # 1.57.174: read only inside the recordings folder
     fake.tokens.append("access-ok")
     up._token = spotify.Token("access-ok", "", time.time() + 3600)
-    up._work(yt.Job(rel="Clips/a.mp4", session="https://evil.example/s", size=len(data)), path, time.time())
+    up._work(yt.Job(rel="Clips/a.mp4", session="https://evil.example/s", size=len(data)))
     assert fake.inserts == 1
 
 
@@ -962,6 +967,12 @@ class _Sound:
         while not self.up.cmds.empty():
             self.up._command(*self.up.cmds.get())
 
+    def step(self):
+        """One round of the thread as it is (Uploader.run): one command, then the work – with the others waiting."""
+        self.up._retry_at = 0.0
+        self.up._command(*(self.up.cmds.get() if not self.up.cmds.empty() else (None, None)))
+        self.up._tick()
+
     def tick(self, until=lambda: False, n=60):
         for _i in range(n):
             self.drain()
@@ -971,6 +982,7 @@ class _Sound:
                 break
 
     def add(self, **kw):
+        kw.setdefault("mix", kw.get("kind") == "clip")                       # the index says so of a clip made since 1.60
         self.up.add(yt.Job(rel=os.path.relpath(self.path, self.folder).replace(os.sep, "/"), title="T", **kw))
         self.drain()
 
@@ -990,15 +1002,17 @@ def _sent(fake, tmp_path, session="s1") -> str:
 
 def test_what_the_one_sound_is():
     everything, unknown = 0b11111, 0
-    assert obsrec.one_sound("clip", 5, (), unknown) == ("", "0:a:0") and obsrec.one_sound("clip", 1, (), unknown) is None
-    assert obsrec.one_sound("round", 0, ALL) is None
-    assert obsrec.one_sound("round", 1, ALL) is None                          # one track, nothing left out
+    assert obsrec.one_sound("clip", 5, (), mix=True) == ("", "0:a:0") and obsrec.one_sound("clip", 1, (), mix=True) is None
+    assert obsrec.one_sound("clip", 0, (), mix=True) == ("", None)             # saved without sound: a copy says so too
+    for n in (0, 1, 2, 5):
+        with pytest.raises(obsrec.SoundUnknown):
+            obsrec.one_sound("clip", n, ALL, everything)
+    assert obsrec.one_sound("round", 1, ALL, 1) is None                       # one track, nothing left out
     flt, amap = obsrec.one_sound("round", 5, ALL, everything)                 # as a clip: without the desktop's track 1
     assert amap == "[aout]" and "[0:a:0]" not in flt and flt.count("[0:a:") == 4
     assert obsrec.one_sound("round", 5, ("dbd",), everything) == ("", "0:a:1")
-    assert obsrec.one_sound("round", 5, (), everything) == ("", None)
     assert obsrec.one_sound("round", 6, ("dbd",), 0b111111) == ("", "0:a:1")
-    for n, wanted, mask in ((1, ("dbd",), 1), (2, ALL, 0b11), (5, ALL, unknown), (4, ALL, everything), (6, ALL, everything),
+    for n, wanted, mask in ((0, ALL, everything), (0, ALL, unknown), (1, ALL, unknown), (5, (), everything), (1, ("dbd",), 1), (2, ALL, 0b11), (5, ALL, unknown), (4, ALL, everything), (6, ALL, everything),
                             (4, ALL, 0b11011)):
         with pytest.raises(obsrec.SoundUnknown):
             obsrec.one_sound("round", n, wanted, mask)
@@ -1095,6 +1109,7 @@ def test_a_copy_that_is_gone_or_changed_starts_anew(fake, tmp_path, five_tracks,
     s2 = _Sound(tmp_path, five_tracks, jobs=kept)
     s2.tick()
     assert s2.told("done") and fake.inserts == 2 and s2.copies() == []
+    assert fake.sessions["s1"]["done"] == ""                                 # asked first: it was not finished
     assert yt.sound_tracks(_sent(fake, tmp_path, "s2"))[0] == 1
 
 
@@ -1105,6 +1120,7 @@ def test_a_source_taken_out_meanwhile_is_not_in_the_upload(fake, tmp_path, five_
     s.tick()
     assert s.told("done") and fake.inserts == 2 and s.copies() == []
     assert _heard(_sent(fake, tmp_path, "s2")) == {"dbd"}
+    assert fake.sessions["s1"]["done"] == ""                                 # the one with Discord never becomes a video
 
 
 @needs_ffmpeg
@@ -1117,6 +1133,7 @@ def test_a_whole_file_begun_before_the_box_was_ticked_is_not_finished(fake, tmp_
     s.up.one_sound = True
     s.tick()
     assert fake.inserts == 2 and yt.sound_tracks(_sent(fake, tmp_path, "s2"))[0] == 1
+    assert fake.sessions["s1"]["done"] == ""                                 # the whole file never becomes a video
 
 
 @needs_ffmpeg
@@ -1140,8 +1157,22 @@ def test_a_round_that_begins_stops_the_copy_at_once(fake, tmp_path, five_tracks,
     s = _Sound(tmp_path, five_tracks)
     s.add(kind="clip")
     s.up.set_paused(True)                                                    # waits in the thread's queue
-    s.up._tick()
+    s.up._tick()                                                             # before the look at the file already
     assert s.copies() == [] and not fake.sessions and s.up.jobs[0].attempts == 0 and s.up._active and not yt._RUNNING
+    s.drain()
+    s.up.set_paused(False)
+    s.drain()
+    real, begun = yt._ffmpeg, []
+
+    def in_the_copy(args, stop):
+        if "-y" in args:                                                     # … and in the middle of writing it
+            begun.append(args)
+            s.up.set_paused(True)
+        return real(args, stop)
+    with monkeypatch.context() as m:
+        m.setattr(yt, "_ffmpeg", in_the_copy)
+        s.up._tick()
+    assert begun and s.copies() == [] and not fake.sessions and s.up.jobs[0].attempts == 0 and not yt._RUNNING
     s.drain()
     s.up._tick()
     assert "wartet" in s.up.status and s.copies() == []
@@ -1182,4 +1213,5 @@ def test_a_stored_copy_name_stays_in_the_cache_folder():
     good = {"rel": "Clips/a.mp4", "copy": "0123456789abcdef.mkv", "copy_ident": "1-2", "copy_mix": "dbd", "tracks": 31}
     job = yt.Job.from_dict(good)
     assert (job.copy, job.copy_ident, job.copy_mix, job.tracks) == ("0123456789abcdef.mkv", "1-2", "dbd", 31)
-    assert yt.Job.from_dict({**good, "tracks": True}).tracks == 0 and yt.Job.from_dict({"rel": "a.mp4", "copy": "-"}).copy == "-"
+    assert yt.Job.from_dict({**good, "tracks": True}).tracks == 0 and yt.Job.from_dict({"rel": "a.mp4", "copy": "-"}).copy == ""
+    assert yt.Job.from_dict({**good, "mix": True}).mix is True and yt.Job.from_dict({**good, "mix": 1}).mix is False

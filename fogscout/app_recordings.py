@@ -1533,7 +1533,8 @@ class RecordingsTab:
         """1.10: the marked clip into the upload queue."""
         c = self._clip_selected()
         if c is not None and self._clip_uploadable(c):
-            self._yt_enqueue("clip", self._clip_rel(c), c.label, c.role, c.killer, c.t, c.seconds, source=c.source)
+            self._yt_enqueue("clip", self._clip_rel(c), c.label, c.role, c.killer, c.t, c.seconds, source=c.source,
+                             mix=c.mix)
             self._clip_buttons()
 
     def _clip_play(self):
@@ -1714,12 +1715,13 @@ class RecordingsTab:
         if self.recorder.folder() and not self._in_clips(out):      # 1.57.174: the folder changed since the editor
             return                                                  # opened: not a clip of the index of now
         still = os.path.splitext(out)[1].lower() in obsrec.STILL_EXTS
+        mix = win.saved_mix.get(out) is True                        # FSC-0021: its one track is what the editor played
         self.recorder.add_clip(file=os.path.basename(out), kind="still" if still else "clip", source=r.t,
                                map_id=r.map_id, label=r.label, role=r.role, killer=r.killer, farming=r.farming,
-                               seconds=0.0 if still else float(win.saved_seconds.get(out, 0.0)))
+                               seconds=0.0 if still else float(win.saved_seconds.get(out, 0.0)), mix=mix)
         if not still:                                                              # 1.10: by itself, when wanted
             self._yt_auto_clip(out, r.label, r.role, r.killer, time.time(), float(win.saved_seconds.get(out, 0.0)),
-                               source=r.t)
+                               source=r.t, mix=mix)
 
     def _who_played(self, r, rnd) -> tuple:
         """1.57.206 (the lobby's "Mephistussts" was the Nurse in the match data): (role, killer) of a recording or a

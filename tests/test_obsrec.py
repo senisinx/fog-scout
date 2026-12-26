@@ -290,9 +290,16 @@ class FakeObs(threading.Thread):
             else:
                 ok = False
             self._send(conn, {"op": 7, "d": {"requestType": kind, "requestId": rid,
-                                             "requestStatus": {"result": ok, "code": 100 if ok else 204,
+                                             "requestStatus": {"result": ok, "code": 100 if ok else self._why(kind, data),
                                                                "comment": comment},
                                              "responseData": out}})
+
+    def _why(self, kind, data) -> int:
+        """OBS's code for a refusal: an input without sound is asked about its sound = InvalidResourceState."""
+        silent = (self.inputs.get(data.get("inputName")) or {}).get("video")
+        return 604 if silent and kind.endswith("InputAudioTracks") else self.refusal
+
+    refusal = 204
 
     def _item(self, scene, source, enabled=True):
         items = self.scenes.setdefault(scene, [])

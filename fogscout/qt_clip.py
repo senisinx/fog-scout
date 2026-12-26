@@ -1238,6 +1238,7 @@ class ClipBase(QWidget):
         self.path, self.marks, self.clips_dir = path, sorted(float(m) for m in marks or ()), clips_dir
         self.on_saved, self.on_setting, self.log = on_saved, on_setting, (log or (lambda text, kind="System": None))
         self.saved_seconds = {}           # 1.8.13: out path -> length of the clip (the clips list shows it)
+        self.saved_mix = {}               # FSC-0021: out path -> its sound is one track, as it was played here
         self.dark = dark
         self.info = info if info is not None else clipedit.probe(path)   # 1.12.3: the previews probe in a thread
         self.ffmpeg = clipedit.ffmpeg_exe()
@@ -2331,6 +2332,7 @@ class ClipBase(QWidget):
         self.saved_seconds[out] = round(edit.seconds(), 1)
 
         target, info, mix = self._target_mb, self.info, self.mix()
+        self.saved_mix[out] = bool(info is not None and info.ok and (mix is not None or info.audio_tracks < 2))
         censor = self._censor_args()
         gif_h = int(self.gif_box.currentData() or clipedit.DEFAULT_GIF_H)
         encoding = self.encoding()                                # 1.15: resolved now, the thread keeps it

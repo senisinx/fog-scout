@@ -2235,9 +2235,10 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             # first the clip saves still running: stopped, or done ones into the clips list while the recorder runs
             steps = [self._clip_saves_stop, self._tile_loaders_stop,   # 1.57.84: no ffmpeg for tiles after the end
                      self._hist_quit,                            # 1.38.24: an open round is noted as lost
+                     self._yt_quit,                              # FSC-0021: before the save – its queue goes with it
                      self._stage_close, self._qt_close, self.settings.save, self.tray.stop, self.sysmon.stop,
                      self._inputs_quit,
-                     self.media.stop, self.recorder.quit, self.spotify.quit, self.youtube.quit,
+                     self.media.stop, self.recorder.quit, self.spotify.quit,
                      lambda: getattr(self, "asker", None) is not None and self.asker.stop(),
                      self.worker.stop,
                      self.hotkeys.stop,

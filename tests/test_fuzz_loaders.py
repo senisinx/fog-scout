@@ -206,28 +206,36 @@ def test_an_upload_job_keeps_no_value_of_the_wrong_type():
     assert ytupload.Job.from_dict({"rel": 5}) is None and ytupload.Job.from_dict({"rel": ["a.mkv"]}) is None
     j = ytupload.Job.from_dict({"rel": "Clips/a.mp4", "kind": 7, "title": None, "description": [], "added": "x",
                                 "session": 3, "size": "x", "attempts": -2, "video": {}})
-    assert j == ytupload.Job(rel="Clips/a.mp4")
+    assert j == ytupload.Job(rel="Clips/a.mp4", kind="round")               # FSC-0021: not known what it is – the stricter
     for added in (float("nan"), float("inf"), 10 ** 400, True):
         assert ytupload.Job.from_dict({"rel": "a.mkv", "added": added}).added == 0.0
-    assert ytupload.Job.from_dict({"rel": "a.mkv", "kind": "other"}).kind == "clip"
+    assert ytupload.Job.from_dict({"rel": "a.mkv", "kind": "other"}).kind == "round"
     good = {"rel": "Clips/a.mp4", "kind": "round", "title": "T", "description": "D", "added": 5.5, "size": 10,
             "attempts": 2, "video": "abc"}
     assert dataclasses.asdict(ytupload.Job.from_dict(good)) == dict(
-        good, session="", ident="", tracks=0, copy="", copy_ident="", copy_mix="")                          # a good one as stored
+        good, session="", ident="", tracks=0, copy="", copy_ident="", copy_mix="", mix=False)                          # a good one as stored
     rnd = random.Random(20261204)
+    seen = 0
     for _ in range(ROUNDS * 2):
-        d = {k: _junk(rnd) for k in ("rel", "kind", "title", "description", "added", "session", "size", "attempts",
-                                     "video", "tracks", "copy", "copy_ident", "copy_mix") if rnd.random() < 0.7}
+        d = {k: _junk(rnd) for k in ("kind", "title", "description", "added", "session", "size", "attempts",
+                                     "video", "tracks", "copy", "copy_ident", "copy_mix", "mix") if rnd.random() < 0.7}
+        assert ytupload.Job.from_dict({**d, "rel": _junk(rnd)}) is None, d        # junk is no file name of a video …
+        d["rel"] = "Clips/a.mp4"                                     # … FSC-0021: with one the checks below are reached
+        for k, v in (("copy", rnd.choice(("0123456789abcdef.mkv", "-", "../a.mkv"))), ("kind", rnd.choice(("clip", "round")))):
+            if rnd.random() < 0.3:
+                d[k] = v
         j = ytupload.Job.from_dict(d)
-        if j is None:
-            continue
+        assert j is not None, d
+        seen += 1
+        assert j.kind in ("clip", "round") and type(j.mix) is bool and (not j.mix or d["mix"] is True), d
         assert all(isinstance(v, str) for v in (j.rel, j.kind, j.title, j.description, j.session, j.video,
                                                   j.copy, j.copy_ident, j.copy_mix)), d
-        assert type(j.tracks) is int and j.tracks >= 0 and (j.copy in ("", ytupload.PLAIN) or ytupload.COPY_RE.fullmatch(j.copy)), d
+        assert type(j.tracks) is int and j.tracks >= 0 and (j.copy == "" or ytupload.COPY_RE.fullmatch(j.copy)), d
         assert type(j.size) is int and type(j.attempts) is int and j.size >= 0 and j.attempts >= 0, d
         assert isinstance(j.added, (int, float)) and math.isfinite(j.added), d
         json.dumps(dataclasses.asdict(j), allow_nan=False)                # goes back into settings.json
         ytupload.metadata(j, "private")
+    assert seen == ROUNDS * 2
 
 
 # ------------------------------------------------------------------ backup archives

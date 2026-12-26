@@ -1362,6 +1362,7 @@ class SettingsTab:
     def _rec_clip_source_changed(self, key):
         """1.57.216: a source of the F8 clip – Discord or the microphone switched on: the note on consent (once)."""
         self._rec_setting()
+        self._youtube_tick()                              # FSC-0021: an upload under way must not go on with the old choice
         if key in VOICE_SOURCES and self.rec_clip_src_vars[key].get():
             self._voices_tell()
 
@@ -1485,7 +1486,7 @@ class SettingsTab:
                 self._rec_card_clip_saved(d.get("file", ""))                                    # 1.15
                 self._yt_auto_clip(d.get("path") or d.get("file", ""), d.get("label", ""), d.get("role", ""), d.get("killer", ""),
                                    float(d.get("source") or 0.0) or time.time(), float(d.get("seconds") or 0),   # 1.10
-                                   source=float(d.get("source") or 0.0))
+                                   source=float(d.get("source") or 0.0), mix=d.get("mix") is True)
             else:
                 self._log(_("Kein Sofort-Clip: {why}", why=d.get("why", "")), "Fehler")
                 self._clip_toast(_("Kein Clip"), d.get("why", ""), 5)

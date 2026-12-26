@@ -3431,8 +3431,12 @@ T = {
         '들리는 소리만 업로드',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird nur die hörbare Tonspur. Discord und Mikrofon bleiben darin, wenn sie im Mix für Clips gewählt sind.':
         '통화에 참여한 모든 사람이 녹화에 동의해야 합니다 – 들리는 오디오 트랙만 업로드됩니다. 클립용 믹스에서 선택했다면 Discord와 마이크는 그 안에 남습니다.',
-    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen einer Runde nicht trennen, etwa bei älteren Aufnahmen, wird sie nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
-        '녹화와 즉석 클립에는 들리는 소리 외에도 제외한 것까지 모든 소스가 각각 별도 트랙으로 들어 있습니다. 켬: 영상과 오디오 트랙 하나만 있는 사본을 업로드합니다. 클립은 재생할 때 들리는 소리이고, 라운드는 즉석 클립용으로 선택한 소스의 믹스입니다. 거기서 선택했다면 Discord와 마이크는 남습니다. 오래된 녹화처럼 라운드의 소스를 분리할 수 없으면 업로드하지 않습니다. 원본 파일은 그대로이며 사본은 업로드 후 삭제됩니다. 끔: 파일을 모든 오디오 트랙과 함께 업로드합니다.',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen nicht sicher trennen, etwa bei Runden und Clips aus Versionen vor 1.60, wird nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        '녹화와 즉석 클립에는 들리는 소리 외에도 제외한 것까지 모든 소스가 각각 별도 트랙으로 들어 있습니다. 켬: 영상과 오디오 트랙 하나만 있는 사본을 업로드합니다. 클립은 재생할 때 들리는 소리이고, 라운드는 즉석 클립용으로 선택한 소스의 믹스입니다. 거기서 선택했다면 Discord와 마이크는 남습니다. 1.60 이전 버전의 라운드와 클립처럼 소스를 확실하게 분리할 수 없으면 업로드하지 않습니다. 원본 파일은 그대로이며 사본은 업로드 후 삭제됩니다. 끔: 파일을 모든 오디오 트랙과 함께 업로드합니다.',
+    'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
+        '소리 소스가 선택되지 않았습니다(설정 → 녹화 → \'즉석 클립(F8)에 포함할 소리\')',
+    'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
+        '이 클립의 첫 번째 오디오 트랙에 선택한 소스만 들어 있는지 확실하지 않습니다. \'들리는 소리만 업로드\'를 해제하면 모든 오디오 트랙과 함께 업로드됩니다',
     'die gewählten Tonquellen lassen sich in dieser Aufnahme nicht trennen. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
         '이 녹화에서는 선택한 소리 소스를 분리할 수 없습니다. \'들리는 소리만 업로드\'를 해제하면 모든 오디오 트랙과 함께 업로드됩니다',
     'ffmpeg fehlt':
@@ -3445,8 +3449,8 @@ T = {
         '사본용 폴더를 사용할 수 없습니다',
     'zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur':
         '{drive}에 오디오 트랙이 하나뿐인 사본을 만들 공간이 부족합니다',
-    'YouTube: bereitet {file} vor (nur eine Tonspur)':
-        'YouTube: {file} 준비 중 (오디오 트랙 하나만)',
+    'YouTube: bereitet den Upload vor (nur eine Tonspur)':
+        'YouTube: 업로드 준비 중 (오디오 트랙 하나만)',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
         '통화에 참여한 모든 사람이 녹화에 동의해야 합니다 – 파일은 Discord와 마이크를 포함한 모든 오디오 트랙과 함께 업로드됩니다.',
     'Hintergrund':
@@ -3817,8 +3821,12 @@ T = {
         'YouTube: {n}개 대기 중 – 채널의 일일 업로드 한도에 도달했습니다. {when}에 다시 시도',
     'YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}':
         'YouTube: {n}개 대기 중 – 일일 할당량 소진, {when}에 계속',
-    'YouTube: lädt {file} hoch ({pct} %)':
-        'YouTube: {file} 업로드 중({pct}%)',
+    'YouTube: lädt hoch ({pct} %)':
+        'YouTube: 업로드 중({pct}%)',
+    'YouTube: hochgeladen':
+        'YouTube: 업로드됨',
+    'YouTube: nicht hochgeladen – {why}':
+        'YouTube: 업로드되지 않음 – {why}',
     'YouTube: hochgeladen – {file}':
         'YouTube: 업로드됨 – {file}',
     'YouTube: {error} – neuer Versuch in {s} s':

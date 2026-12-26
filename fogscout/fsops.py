@@ -674,16 +674,18 @@ def foreign_name(path: str) -> bool:
     return is_link(path) or not stat.S_ISREG(st.st_mode) or st.st_nlink > 1
 
 
-def open_inside(folder: str, path: str):
+def open_inside(folder: str, path: str, hold: bool = False):
     """1.57.174 (audit): the plain file ``path`` opened for reading (binary) – only when it really lies inside
     ``folder``, with the checks of ``delete_inside``: no link or junction below the folder leads out of it (the YouTube
-    upload reads with administrator rights and sends what it reads). NotInside / OSError otherwise."""
+    upload reads with administrator rights and sends what it reads). NotInside / OSError otherwise. ``hold`` (FSC-0021):
+    as long as it is open nobody writes, renames, replaces or deletes the file or moves a folder above it (Windows) –
+    what another program (ffmpeg) reads under the path meanwhile is this file; it fails while somebody writes to it."""
     parts = _inside_text(folder, path)
     if not WIN:
         return os.fdopen(os.open(_posix_plain(folder, parts), os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)), "rb")
     import msvcrt
     root = os.path.normcase(_folder_final(folder)).rstrip("\\")
-    h = _open_handle(path, GENERIC_READ, FILE_SHARE_ALL, FILE_FLAG_OPEN_REPARSE_POINT)
+    h = _open_handle(path, GENERIC_READ, 0x1 if hold else FILE_SHARE_ALL, FILE_FLAG_OPEN_REPARSE_POINT)
     try:
         if _attributes(h) & (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY):
             raise NotInside(errno.EPERM, "a link or not a plain file", path)
@@ -692,6 +694,43 @@ def open_inside(folder: str, path: str):
         fd = msvcrt.open_osfhandle(h, os.O_RDONLY | os.O_BINARY)
     except BaseException:
         _k32().CloseHandle(h)
+        raise
+    return os.fdopen(fd, "rb")
+
+
+def pin_new(folder: str, name: str, levels: int = 1):
+    """FSC-0021: a new, empty file ``name`` in the program's own ``folder`` for another program (ffmpeg) to fill, held
+    open: until it is closed nobody can delete, rename or replace it (Windows) – nor any folder above it, so what is
+    written to its path lands in this file. Checked while it is held: neither ``folder`` nor one of its ``levels - 1``
+    parents is a link, the file is where it should be. NotInside otherwise, and the empty file is taken away again."""
+    path = os.path.join(folder, name)
+    if not WIN:
+        fd = os.open(path, os.O_RDONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
+        if linked_root(folder, levels):
+            os.close(fd)
+            real = os.path.realpath(folder)
+            delete_inside(real, os.path.join(real, name))
+            raise NotInside(errno.EPERM, "a linked folder", folder)
+        return os.fdopen(fd, "rb")
+    import msvcrt
+    # others may read and write it, not delete (no DELETE for us either: ffmpeg would not share that); CREATE_NEW
+    h = _k32().CreateFileW(path, GENERIC_READ, 0x3, None, 1, FILE_FLAG_OPEN_REPARSE_POINT, None)
+    if _invalid(h):
+        raise ctypes.WinError(ctypes.get_last_error())
+    where = ""
+    try:
+        where = _final_path(h)
+        root = os.path.normcase(_folder_final(folder)).rstrip("\\")
+        if linked_root(folder, levels) or os.path.normcase(where) != root + "\\" + os.path.normcase(name):
+            raise NotInside(errno.EPERM, "a linked folder", folder)
+        fd = msvcrt.open_osfhandle(h, os.O_RDONLY | os.O_BINARY)
+    except BaseException:
+        _k32().CloseHandle(h)
+        if where:                                            # the empty file, wherever it came to lie
+            try:
+                delete_inside(os.path.dirname(where), where)
+            except OSError:
+                pass
         raise
     return os.fdopen(fd, "rb")
 

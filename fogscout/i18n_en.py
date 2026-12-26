@@ -2564,8 +2564,12 @@ EN = {
         'Upload only the audible sound',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird nur die hörbare Tonspur. Discord und Mikrofon bleiben darin, wenn sie im Mix für Clips gewählt sind.':
         'Everyone in the call must agree to the recording – only the audible track is uploaded. Discord and microphone stay in it if they are chosen in the mix for clips.',
-    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen einer Runde nicht trennen, etwa bei älteren Aufnahmen, wird sie nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
-        'Behind the audible sound, recordings and instant clips hold every source once more on a track of its own, even one you left out. On: a copy with the picture and exactly one audio track is uploaded. For clips that is the sound you hear when playing them, for rounds a mix of the sources ticked for instant clips. So Discord and microphone stay in it if you chose them there. If the sources of a round cannot be told apart, as in older recordings, it is not uploaded. Your file stays as it is, the copy is deleted after the upload. Off: the file is uploaded with all its audio tracks.',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen nicht sicher trennen, etwa bei Runden und Clips aus Versionen vor 1.60, wird nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        'Behind the audible sound, recordings and instant clips hold every source once more on a track of its own, even one you left out. On: a copy with the picture and exactly one audio track is uploaded. For clips that is the sound you hear when playing them, for rounds a mix of the sources ticked for instant clips. So Discord and microphone stay in it if you chose them there. If the sources cannot be told apart reliably, as in rounds and clips from versions before 1.60, nothing is uploaded. Your file stays as it is, the copy is deleted after the upload. Off: the file is uploaded with all its audio tracks.',
+    'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
+        'no source is chosen for the sound (Settings → Recordings → “Instant clip (F8) with sound from”)',
+    'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
+        'it is not certain that this clip\'s first audio track holds only the chosen sources. Without the tick at “Upload only the audible sound” it is uploaded with all its audio tracks',
     'die gewählten Tonquellen lassen sich in dieser Aufnahme nicht trennen. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
         'the chosen sound sources cannot be told apart in this recording. Without the tick at “Upload only the audible sound” it is uploaded with all its audio tracks',
     'ffmpeg fehlt':
@@ -2578,8 +2582,8 @@ EN = {
         'the folder for the copy cannot be used',
     'zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur':
         'not enough room on {drive} for the copy with only one audio track',
-    'YouTube: bereitet {file} vor (nur eine Tonspur)':
-        'YouTube: preparing {file} (only one audio track)',
+    'YouTube: bereitet den Upload vor (nur eine Tonspur)':
+        'YouTube: preparing the upload (only one audio track)',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
         'Everyone in the call must agree to the recording – the file is uploaded with all its audio tracks, including Discord and microphone.',
     'Hintergrund': 'Background',
@@ -2785,7 +2789,12 @@ EN = {
         'YouTube: {n} queued – your channel has reached its daily upload limit, next try at {when}',
     'YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}':
         'YouTube: {n} queued – daily quota used up, continues at {when}',
-    'YouTube: lädt {file} hoch ({pct} %)': 'YouTube: uploading {file} ({pct} %)',
+    'YouTube: lädt hoch ({pct} %)':
+        'YouTube: uploading ({pct} %)',
+    'YouTube: hochgeladen':
+        'YouTube: uploaded',
+    'YouTube: nicht hochgeladen – {why}':
+        'YouTube: not uploaded – {why}',
     'YouTube: hochgeladen – {file}': 'YouTube: uploaded – {file}',
     'YouTube: {error} – neuer Versuch in {s} s': 'YouTube: {error} – trying again in {s} s',
     'YouTube: {n} in der Warteschlange – {why}': 'YouTube: {n} queued – {why}',

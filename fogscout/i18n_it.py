@@ -3431,8 +3431,12 @@ T = {
         'Carica solo l\'audio udibile',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird nur die hörbare Tonspur. Discord und Mikrofon bleiben darin, wenn sie im Mix für Clips gewählt sind.':
         'Tutti i partecipanti alla conversazione devono acconsentire alla registrazione – viene caricata solo la traccia udibile. Discord e microfono restano inclusi se sono scelti nel mix per le clip.',
-    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen einer Runde nicht trennen, etwa bei älteren Aufnahmen, wird sie nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
-        'Dietro l\'audio udibile, registrazioni e clip istantanee contengono ogni fonte ancora una volta su una propria traccia, anche quelle escluse. Attivo: viene caricata una copia con l\'immagine e una sola traccia audio. Per le clip è l\'audio che senti riproducendole, per i round un mix delle fonti selezionate per le clip istantanee. Discord e microfono restano quindi inclusi se li hai scelti lì. Se le fonti di un round non si possono separare, ad esempio nelle registrazioni più vecchie, il round non viene caricato. Il tuo file resta invariato, la copia viene eliminata dopo il caricamento. Disattivo: il file viene caricato con tutte le tracce audio.',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen nicht sicher trennen, etwa bei Runden und Clips aus Versionen vor 1.60, wird nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        'Dietro l\'audio udibile, registrazioni e clip istantanee contengono ogni fonte ancora una volta su una propria traccia, anche quelle escluse. Attivo: viene caricata una copia con l\'immagine e una sola traccia audio. Per le clip è l\'audio che senti riproducendole, per i round un mix delle fonti selezionate per le clip istantanee. Discord e microfono restano quindi inclusi se li hai scelti lì. Se le fonti non si possono separare con certezza, ad esempio in round e clip di versioni precedenti alla 1.60, non viene caricato nulla. Il tuo file resta invariato, la copia viene eliminata dopo il caricamento. Disattivo: il file viene caricato con tutte le tracce audio.',
+    'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
+        'non è scelta nessuna fonte per l\'audio (Impostazioni → Registrazioni → «Clip istantanea (F8) con audio da»)',
+    'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
+        'non è certo che la prima traccia audio di questa clip contenga solo le fonti scelte. Senza la spunta su «Carica solo l\'audio udibile» viene caricata con tutte le tracce audio',
     'die gewählten Tonquellen lassen sich in dieser Aufnahme nicht trennen. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
         'le fonti audio scelte non si possono separare in questa registrazione. Senza la spunta su «Carica solo l\'audio udibile» viene caricata con tutte le tracce audio',
     'ffmpeg fehlt':
@@ -3445,8 +3449,8 @@ T = {
         'la cartella per la copia non è utilizzabile',
     'zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur':
         'spazio insufficiente su {drive} per la copia con una sola traccia audio',
-    'YouTube: bereitet {file} vor (nur eine Tonspur)':
-        'YouTube: prepara {file} (una sola traccia audio)',
+    'YouTube: bereitet den Upload vor (nur eine Tonspur)':
+        'YouTube: prepara il caricamento (una sola traccia audio)',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
         'Tutti i partecipanti alla conversazione devono acconsentire alla registrazione – il file viene caricato con tutte le sue tracce audio, anche Discord e microfono.',
     'Hintergrund':
@@ -3817,8 +3821,12 @@ T = {
         'YouTube: {n} in coda – il tuo canale ha raggiunto il limite giornaliero di caricamenti, nuovo tentativo alle {when}',
     'YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}':
         'YouTube: {n} in coda – quota giornaliera esaurita, continua alle {when}',
-    'YouTube: lädt {file} hoch ({pct} %)':
-        'YouTube: caricamento di {file} ({pct} %)',
+    'YouTube: lädt hoch ({pct} %)':
+        'YouTube: caricamento ({pct} %)',
+    'YouTube: hochgeladen':
+        'YouTube: caricato',
+    'YouTube: nicht hochgeladen – {why}':
+        'YouTube: non caricato – {why}',
     'YouTube: hochgeladen – {file}':
         'YouTube: caricato – {file}',
     'YouTube: {error} – neuer Versuch in {s} s':

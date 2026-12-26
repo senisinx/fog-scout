@@ -3431,8 +3431,12 @@ T = {
         '聞こえる音声だけをアップロード',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird nur die hörbare Tonspur. Discord und Mikrofon bleiben darin, wenn sie im Mix für Clips gewählt sind.':
         '通話の参加者全員が録画に同意している必要があります – アップロードされるのは聞こえる音声トラックだけです。クリップ用のミックスで選んでいる場合、Discord とマイクはその中に残ります。',
-    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen einer Runde nicht trennen, etwa bei älteren Aufnahmen, wird sie nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
-        '録画とインスタントクリップには、聞こえる音声のほかに、外したものも含めてすべてのソースが個別のトラックとして入っています。オン：映像と音声トラック 1 本だけのコピーをアップロードします。クリップでは再生時に聞こえる音声、ラウンドではインスタントクリップ用に選んだソースのミックスです。そこで選んでいれば Discord とマイクは残ります。古い録画などでラウンドのソースを分けられない場合、そのラウンドはアップロードされません。元のファイルは変わらず、コピーはアップロード後に削除されます。オフ：ファイルをすべての音声トラックごとアップロードします。',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen nicht sicher trennen, etwa bei Runden und Clips aus Versionen vor 1.60, wird nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        '録画とインスタントクリップには、聞こえる音声のほかに、外したものも含めてすべてのソースが個別のトラックとして入っています。オン：映像と音声トラック 1 本だけのコピーをアップロードします。クリップでは再生時に聞こえる音声、ラウンドではインスタントクリップ用に選んだソースのミックスです。そこで選んでいれば Discord とマイクは残ります。1.60 より前のラウンドやクリップなどでソースを確実に分けられない場合は、アップロードされません。元のファイルは変わらず、コピーはアップロード後に削除されます。オフ：ファイルをすべての音声トラックごとアップロードします。',
+    'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
+        '音声ソースが選ばれていません（設定 → 録画 → 「インスタントクリップ（F8）の音声ソース」）',
+    'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
+        'このクリップの最初の音声トラックに、選んだソースだけが入っているとは確認できません。「聞こえる音声だけをアップロード」のチェックを外すと、すべての音声トラックごとアップロードされます',
     'die gewählten Tonquellen lassen sich in dieser Aufnahme nicht trennen. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
         'この録画では選んだ音声ソースを分けられません。「聞こえる音声だけをアップロード」のチェックを外すと、すべての音声トラックごとアップロードされます',
     'ffmpeg fehlt':
@@ -3445,8 +3449,8 @@ T = {
         'コピー用のフォルダーを使用できません',
     'zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur':
         '{drive} に音声トラック 1 本だけのコピーを作る空き容量がありません',
-    'YouTube: bereitet {file} vor (nur eine Tonspur)':
-        'YouTube：{file} を準備中（音声トラック 1 本のみ）',
+    'YouTube: bereitet den Upload vor (nur eine Tonspur)':
+        'YouTube：アップロードを準備しています（音声トラック 1 本のみ）',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
         '通話の参加者全員が録画に同意している必要があります – ファイルは Discord とマイクを含むすべての音声トラックごとアップロードされます。',
     'Hintergrund':
@@ -3817,8 +3821,12 @@ T = {
         'YouTube：{n} 件待機中 – チャンネルの 1 日のアップロード上限に達しました。{when} に再試行します',
     'YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}':
         'YouTube：{n} 件待機中 – 1 日の割り当てを使い切りました。{when} に再開します',
-    'YouTube: lädt {file} hoch ({pct} %)':
-        'YouTube：{file} をアップロード中（{pct} %）',
+    'YouTube: lädt hoch ({pct} %)':
+        'YouTube：アップロード中（{pct} %）',
+    'YouTube: hochgeladen':
+        'YouTube：アップロードしました',
+    'YouTube: nicht hochgeladen – {why}':
+        'YouTube：アップロードされませんでした – {why}',
     'YouTube: hochgeladen – {file}':
         'YouTube：アップロードしました – {file}',
     'YouTube: {error} – neuer Versuch in {s} s':

@@ -3431,8 +3431,12 @@ T = {
         'Загружать только слышимый звук',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird nur die hörbare Tonspur. Discord und Mikrofon bleiben darin, wenn sie im Mix für Clips gewählt sind.':
         'Все участники разговора должны согласиться на запись — загружается только слышимая дорожка. Discord и микрофон остаются в ней, если они выбраны в миксе для клипов.',
-    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen einer Runde nicht trennen, etwa bei älteren Aufnahmen, wird sie nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
-        'Кроме слышимого звука, в записях и мгновенных клипах каждый источник лежит ещё раз на своей дорожке, даже отключённый. Вкл.: загружается копия с изображением и ровно одной звуковой дорожкой. Для клипов это звук, который вы слышите при воспроизведении, для раундов — микс источников, отмеченных для мгновенных клипов. Discord и микрофон остаются, если вы выбрали их там. Если источники раунда нельзя разделить, например в старых записях, он не загружается. Ваш файл не меняется, копия удаляется после загрузки. Выкл.: файл загружается со всеми звуковыми дорожками.',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen nicht sicher trennen, etwa bei Runden und Clips aus Versionen vor 1.60, wird nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        'Кроме слышимого звука, в записях и мгновенных клипах каждый источник лежит ещё раз на своей дорожке, даже отключённый. Вкл.: загружается копия с изображением и ровно одной звуковой дорожкой. Для клипов это звук, который вы слышите при воспроизведении, для раундов — микс источников, отмеченных для мгновенных клипов. Discord и микрофон остаются, если вы выбрали их там. Если источники нельзя надёжно разделить, например в раундах и клипах версий до 1.60, загрузки не будет. Ваш файл не меняется, копия удаляется после загрузки. Выкл.: файл загружается со всеми звуковыми дорожками.',
+    'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
+        'для звука не выбран ни один источник («Настройки → Записи → Мгновенный клип (F8) со звуком из»)',
+    'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
+        'нет уверенности, что первая звуковая дорожка этого клипа содержит только выбранные источники. Без галочки «Загружать только слышимый звук» он загружается со всеми звуковыми дорожками',
     'die gewählten Tonquellen lassen sich in dieser Aufnahme nicht trennen. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
         'выбранные источники звука в этой записи нельзя разделить. Без галочки «Загружать только слышимый звук» она загружается со всеми звуковыми дорожками',
     'ffmpeg fehlt':
@@ -3445,8 +3449,8 @@ T = {
         'папку для копии нельзя использовать',
     'zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur':
         'на {drive} мало места для копии с одной звуковой дорожкой',
-    'YouTube: bereitet {file} vor (nur eine Tonspur)':
-        'YouTube: подготовка {file} (только одна звуковая дорожка)',
+    'YouTube: bereitet den Upload vor (nur eine Tonspur)':
+        'YouTube: подготовка загрузки (только одна звуковая дорожка)',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
         'Все участники разговора должны согласиться на запись — файл загружается со всеми звуковыми дорожками, включая Discord и микрофон.',
     'Hintergrund':
@@ -3817,8 +3821,12 @@ T = {
         'YouTube: в очереди {n} — ваш канал достиг дневного лимита загрузок, новая попытка в {when}',
     'YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}':
         'YouTube: в очереди {n} — дневная квота исчерпана, продолжение в {when}',
-    'YouTube: lädt {file} hoch ({pct} %)':
-        'YouTube: загрузка {file} ({pct} %)',
+    'YouTube: lädt hoch ({pct} %)':
+        'YouTube: загрузка ({pct} %)',
+    'YouTube: hochgeladen':
+        'YouTube: загружено',
+    'YouTube: nicht hochgeladen – {why}':
+        'YouTube: не загружено — {why}',
     'YouTube: hochgeladen – {file}':
         'YouTube: загружено — {file}',
     'YouTube: {error} – neuer Versuch in {s} s':
