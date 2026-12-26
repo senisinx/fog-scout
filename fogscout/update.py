@@ -3,7 +3,7 @@
 Run by start.bat with the program's Python, before the program starts:
 
     python fogscout\\update.py            update check; exit code 3 = start.bat restarts itself (the new version is there
-                                         whole), 4 = nothing may start: program files of two versions (start.bat stops)
+                                         whole, or start.bat is another file than when this began), 4 = nothing may start: program files of two versions (start.bat stops)
     python fogscout\\update.py --deps     install packages if requirements*.txt changed since last time
 
 Standard library only (it runs before anything else and must not depend on the packages).
@@ -14,6 +14,8 @@ the program itself (detection, overlay) still opens no internet connection.
 
 FSC-0024: an update that breaks off is taken back: .venv\\update_pending.json says from before the merge until the
 folder is checked which versions are involved; while it is there, the next start tidies up before anything else.
+Only one start at a time looks, installs or runs pip here (.venv\\update.lock, a lock of the system: it ends with its
+process); another one waits up to LOCK_WAIT seconds and then leaves everything as it is.
 
 The result is left in .venv\\update_status.txt for the program to show in its log.
 """
@@ -35,6 +37,8 @@ FETCH_TIMEOUT = 25          # s; offline or a hanging credential prompt must not
 MERGE_TIMEOUT = 600
 STATUS_FILE = "update_status.txt"
 NOTE_FILE = "update_pending.json"       # start.bat looks for this name too
+LOCK_FILE = "update.lock"
+LOCK_WAIT = 60              # s; longer than a look at GitHub takes (FETCH_TIMEOUT)
 REQUIREMENTS = (("requirements.txt", False), ("requirements-extra.txt", True))   # (file, --no-deps)
 
 # Own small translation table: this script runs before the program and may not import it.
@@ -57,6 +61,13 @@ EN = {
     "Update fehlgeschlagen, alter Stand bleibt: {error}": "Update failed, the old version stays: {error}",
     "Update fehlgeschlagen, alter Stand wiederhergestellt: {error}": "Update failed, the old version is back: {error}",
     "das Einspielen wurde unterbrochen": "installing it was interrupted",
+    "Ein anderer Start sucht oder installiert gerade ein Update – warte ...":
+        "Another start is looking for or installing an update – waiting ...",
+    "Update übersprungen: Ein anderer Start ist noch dabei.": "Update skipped: another start is still at it.",
+    "Ein anderer Start spielt gerade ein Update ein und ist noch nicht fertig. Bitte warten und Fog Scout danach noch "
+    "einmal starten.":
+        "Another start is installing an update and is not done yet. Please wait, then start Fog Scout again.",
+    "Pakete nicht geprüft: Ein anderer Start ist noch dabei.": "Packages not checked: another start is still at it.",
     "Update übersprungen: In den Ordner .venv lässt sich nicht schreiben.":
         "Update skipped: the folder .venv cannot be written to.",
     "Update unvollständig ({error}). Die Programmdateien sind nicht sicher von einer einzigen Version, darum startet Fog "
@@ -325,6 +336,40 @@ def _folder_problem(root, branch, old):
     if not _clean(root):
         return _t(root, "Update übersprungen: eigene Änderungen an Programmdateien.")
     return None
+
+
+# ------------------------------------------------------------------ FSC-0024: one start at a time
+def _lock(root, venv, wait=None):
+    """The open lock file (closing it, or the end of the process however it comes, gives it back), or None when another
+    start kept it for ``wait`` seconds. OSError: there can be no such file."""
+    fh = open(os.path.join(venv, LOCK_FILE), "a+b")
+    end, told = time.monotonic() + (LOCK_WAIT if wait is None else wait), False
+    while True:
+        try:
+            if sys.platform == "win32":
+                import msvcrt
+                fh.seek(0)
+                msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return fh
+        except OSError:
+            if time.monotonic() >= end:
+                fh.close()
+                return None
+        if not told:
+            print(_t(root, "Ein anderer Start sucht oder installiert gerade ein Update – warte ..."), flush=True)
+            told = True
+        time.sleep(0.2)
+
+
+def _start_bat(root):
+    try:
+        with open(os.path.join(root, "start.bat"), "rb") as fh:
+            return fh.read()
+    except OSError:
+        return None
 
 
 # ------------------------------------------------------------------ FSC-0024: an update that broke off
@@ -612,8 +657,8 @@ def _update(root, branch):
     ended = _merge(root, branch, old, new)
     if ended:
         return ended
-    # files (maybe start.bat itself) have changed now: whatever happens below, report UPDATED so
-    # start.bat restarts itself instead of reading on in its changed file
+    # whole at the new version, start.bat maybe another file: whatever happens below, report UPDATED so that it
+    # restarts itself instead of reading on in its changed file
     try:
         msg = _t(root, "Update installiert: {old} → {new}", old=_version(root, old), new=_version(root, new))
         msg += _changes(root, old, new)
@@ -681,6 +726,49 @@ def _write_status(venv: str, lines) -> None:
         pass
 
 
+def _alone(root, venv):
+    """``update`` with the lock held: (exit code, message). Whatever comes out of it, 3 when start.bat is not the file it
+    was at the beginning, or cannot be read: cmd would read on in it at the old place. 4 is above that – start.bat ends
+    in the line it has read."""
+    before, lock = _start_bat(root), None
+    try:
+        try:
+            lock = _lock(root, venv)
+        except OSError:
+            code, msg = SKIPPED, _t(root, "Update übersprungen: In den Ordner .venv lässt sich nicht schreiben.")
+        else:
+            if lock:
+                code, msg = update(root)
+            elif os.path.lexists(_note_path(root)):          # the other one is in the middle of it
+                return BROKEN, _t(root, "Ein anderer Start spielt gerade ein Update ein und ist noch nicht fertig. Bitte "
+                                        "warten und Fog Scout danach noch einmal starten.")
+            else:
+                code, msg = SKIPPED, _t(root, "Update übersprungen: Ein anderer Start ist noch dabei.")
+    except Exception as e:                          # never block the start …
+        code, msg = SKIPPED, _t(root, "Update-Prüfung fehlgeschlagen: {error}", error=f"{type(e).__name__}: {e}")
+    try:
+        if code != BROKEN and os.path.lexists(_note_path(root)):         # … except from the middle of an update
+            return _broken(root, msg)
+        if code != BROKEN and (before is None or _start_bat(root) != before):
+            code = UPDATED
+        return code, msg
+    finally:
+        if lock:
+            lock.close()
+
+
+def _packages(root, venv) -> list:
+    """``sync_packages`` with the lock held: no two pips in one .venv, and none for files of two versions."""
+    try:
+        lock = _lock(root, venv)
+    except OSError:
+        return sync_packages(root, venv)            # no lock to be had: as before there was one
+    if not lock:
+        return [_t(root, "Pakete nicht geprüft: Ein anderer Start ist noch dabei.")]
+    with lock:
+        return [] if os.path.lexists(_note_path(root)) else sync_packages(root, venv)
+
+
 def _show_console() -> None:
     """start.bat's window is minimised (shortcut, start with Windows): bring it up, it has something to say."""
     if sys.platform == "win32":
@@ -704,15 +792,10 @@ def main(argv) -> int:
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     venv = os.path.join(root, ".venv")
     if "--deps" in argv:
-        _write_status(venv, sync_packages(root, venv))
+        _write_status(venv, _packages(root, venv))
         return 0
     print(_t(root, "Suche nach Updates ..."))
-    try:
-        code, msg = update(root)
-    except Exception as e:                          # never block the start
-        code, msg = SKIPPED, _t(root, "Update-Prüfung fehlgeschlagen: {error}", error=f"{type(e).__name__}: {e}")
-        if os.path.lexists(_note_path(root)):       # … except from the middle of an update
-            code, msg = _broken(root, msg)
+    code, msg = _alone(root, venv)
     if code == BROKEN:
         _show_console()
     if msg:
