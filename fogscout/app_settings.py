@@ -84,7 +84,7 @@ GUIDE_STEPS = {
         ("login", N_("Mit YouTube verbinden – der Browser fragt einmal nach der Freigabe."), ("st.more.yt_login",)),
         ("on", N_("Einschalten: neue Clips werden dann von selbst hochgeladen."), ("st.more.yt_on",))),
     "claude": (
-        ("key", N_("In der Anthropic Console einen API-Key anlegen und kopieren."), ("st.more.cl_keys",)),
+        ("key", N_("In der {ki_site} einen API-Key anlegen und kopieren."), ("st.more.cl_keys",)),
         ("paste", N_("Den Key hier einfügen und prüfen."), ("st.more.cl_key", "st.more.cl_test")),
         ("uses", N_("Unten „Alle Einstellungen zeigen“ klicken und im Kasten „{ki}“ anhaken, wobei {ki} helfen "
                     "darf – jedes Häkchen ist eine eigene Stelle."), ())),

@@ -2426,20 +2426,20 @@ T = {
         '자막이 너무 많음',
     'Untertitel {a}–{b}':
         '자막 {a}–{b}',
-    'Claude: Dieser API-Key darf keine Anfragen senden – in der Anthropic Console prüfen („API-Key holen“ öffnet sie).':
-        'Claude: 이 API 키로는 요청을 보낼 수 없습니다 – Anthropic Console에서 확인하세요(‘API 키 받기’로 엽니다).',
-    'Claude: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die Anthropic Console).':
-        'Claude: API 키가 받아들여지지 않습니다 – 설정 → 연결에서 확인하세요(‘API 키 받기’는 Anthropic Console을 엽니다).',
+    '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
+        '{ki}: 이 API 키로는 요청을 보낼 수 없습니다 – {ki_site}에서 확인하세요(‘API 키 받기’로 엽니다).',
+    '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
+        '{ki}: API 키가 받아들여지지 않습니다 – 설정 → 연결에서 확인하세요(‘API 키 받기’는 {ki_site}을 엽니다).',
     '{ki}: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → „Guthaben aufladen“.':
         '{ki}: API 계정에 크레딧이 남아 있지 않습니다 – 설정 → 연결 → ‘크레딧 추가’.',
     'API-Key holen':
         'API 키 받기',
     'Guthaben aufladen':
         '크레딧 추가',
-    'Öffnet die Seite „API keys“ der Anthropic Console im Browser (platform.claude.com). Dort einen Key anlegen und hier einfügen – er beginnt mit sk-ant-.':
-        '브라우저에서 Anthropic Console의 ‘API keys’ 페이지(platform.claude.com)를 엽니다. 거기서 키를 만들어 여기에 붙여 넣으세요 – sk-ant-로 시작합니다.',
-    'Öffnet die Seite „Billing“ der Anthropic Console im Browser. Die API wird getrennt von einem Claude-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.':
-        '브라우저에서 Anthropic Console의 ‘Billing’ 페이지를 엽니다. API는 Claude 구독과 별도로 선불로 결제하며, 거기서 월 지출 한도도 설정할 수 있습니다.',
+    'Öffnet die Seite „API keys“ der {ki_site} im Browser ({ki_site_host}). Dort einen Key anlegen und hier einfügen – er beginnt mit {ki_prefix}.':
+        '브라우저에서 {ki_site}의 ‘API keys’ 페이지({ki_site_host})를 엽니다. 거기서 키를 만들어 여기에 붙여 넣으세요 – {ki_prefix}로 시작합니다.',
+    'Öffnet die Seite „Billing“ der {ki_site} im Browser. Die API wird getrennt von einem {ki}-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.':
+        '브라우저에서 {ki_site}의 ‘Billing’ 페이지를 엽니다. API는 {ki} 구독과 별도로 선불로 결제하며, 거기서 월 지출 한도도 설정할 수 있습니다.',
     'Zeigt in der Suche (Strg+F) die Zeile „{ki} fragen“. Erst wenn du sie wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und Aktionen an {ki} ({ki_host}) – nie Runden, Maps oder Spieldaten. Braucht einen eigenen API-Key.':
         '검색(Ctrl+F)에 ‘{ki}에게 묻기’ 행을 표시합니다. 그 행을 선택할 때만 질문과 설정, 페이지, 동작의 이름이 {ki}({ki_host})에게 전송됩니다 – 라운드, 맵, 게임 데이터는 절대 보내지 않습니다. 본인의 API 키가 필요합니다.',
     'Schickt eine kleine Probefrage an {ki} und sagt, ob der API-Key angenommen wird (kostet einen kleinen Betrag deines API-Guthabens).':
@@ -2460,8 +2460,8 @@ T = {
         '{ki}: 키를 확인하는 중 …',
     '{ki}: kein API-Key eingetragen.':
         '{ki}: 입력한 API 키가 없습니다.',
-    'Claude: Das sieht nicht wie ein API-Key aus (beginnt mit sk-ant-).':
-        'Claude: API 키처럼 보이지 않습니다(sk-ant-로 시작해야 함).',
+    '{ki}: Das sieht nicht wie ein API-Key aus (beginnt mit {ki_prefix}).':
+        '{ki}: API 키처럼 보이지 않습니다({ki_prefix}로 시작해야 함).',
     '{ki}: Key eingetragen.':
         '{ki}: 키가 입력되었습니다.',
     'Einrichtung':
@@ -5583,8 +5583,8 @@ T = {
         'Sonnet – 절반 가격',
     'Modell':
         '모델',
-    'Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat {month}. Abgerechnet wird in der Anthropic Console.':
-        '비용(정가 기준 추정): 이번 세션 요청 {n}개에 {session}, 이번 달 {month}. 결제는 Anthropic Console에서 이루어집니다.',
+    'Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat {month}. Abgerechnet wird in der {ki_site}.':
+        '비용(정가 기준 추정): 이번 세션 요청 {n}개에 {session}, 이번 달 {month}. 결제는 {ki_site}에서 이루어집니다.',
     '{ki}: Welcher Build läuft am besten?':
         '{ki}: 어떤 빌드가 가장 좋나요?',
     '{ki}: Woche zusammenfassen':
@@ -6918,8 +6918,8 @@ T = {
         'YouTube에 연결합니다. 브라우저가 한 번 허용을 묻습니다.',
     'Einschalten: neue Clips werden dann von selbst hochgeladen.':
         '켜면 새 클립이 자동으로 업로드됩니다.',
-    'In der Anthropic Console einen API-Key anlegen und kopieren.':
-        'Anthropic Console에서 API 키를 만들고 복사합니다.',
+    'In der {ki_site} einen API-Key anlegen und kopieren.':
+        '{ki_site}에서 API 키를 만들고 복사합니다.',
     'Den Key hier einfügen und prüfen.':
         '키를 여기에 붙여 넣고 확인합니다.',
     'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „{ki}“ anhaken, wobei {ki} helfen darf – jedes Häkchen ist eine eigene Stelle.':
@@ -7112,4 +7112,29 @@ T = {
     'Killer auf dieser Map': '이 맵의 살인마',
     'Noch keine Runde auf dieser Map gespielt.': '이 맵에서 아직 플레이한 라운드가 없습니다.',
     'zuletzt am {date}': '마지막 {date}',
+    # FSC-0016: the choice of the AI service
+    'KI-Dienst':
+        'AI 서비스',
+    'Gilt für alle Funktionen in diesem Kasten. Jeder Dienst hat seinen eigenen API-Key, sein Modell und seine Kosten.':
+        '이 상자의 모든 기능에 적용됩니다. 서비스마다 API 키, 모델, 비용이 따로 있습니다.',
+    '{name} benutzen?':
+        '{name} 사용할까요?',
+    'Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.':
+        '이 상자에서 체크한 내용은 {company}({host})로 전송됩니다: 질문과 요청, 숫자로 된 편집 정보와 통계 값, 그리고 이미지를 허용한 곳에서는 플레이어 이름이 보일 수 있는 이미지입니다. 클릭할 때만, 본인의 API 키로, 본인 비용으로 전송됩니다.',
+    'Einverstanden':
+        '동의',
+    'Den gespeicherten API-Key für {ki} löschen? Beim Anbieter bleibt er gültig, bis du ihn dort widerrufst.':
+        '저장된 {ki} API 키를 삭제할까요? 제공업체에서 취소할 때까지 그곳에서는 계속 유효합니다.',
+    '{ki}: Kein gleich teures oder günstigeres Modell verfügbar – angehalten, damit kein teureres benutzt wird. Unter Einstellungen → Verbindungen lässt sich ein anderes Modell wählen.':
+        '{ki}: 가격이 같거나 더 저렴한 모델을 사용할 수 없습니다 – 더 비싼 모델을 쓰지 않도록 중지했습니다. 설정 → 연결에서 다른 모델을 고를 수 있습니다.',
+    '{ki}: Bitte zuerst bestätigen, wohin Fragen und Bilder gehen – unter Einstellungen → Verbindungen „Key prüfen“ klicken.':
+        '{ki}: 질문과 이미지가 어디로 가는지 먼저 확인하세요 – 설정 → 연결에서 ‘키 확인’을 클릭하세요.',
+    'Astra – am genauesten, viermal so teuer wie Sol':
+        'Astra – 가장 정확함, Sol의 네 배 가격',
+    'Sol – empfohlen':
+        'Sol – 추천',
+    'Terra – halber Preis von Sol':
+        'Terra – Sol의 절반 가격',
+    'Luna – am günstigsten':
+        'Luna – 가장 저렴',
 }

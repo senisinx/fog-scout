@@ -414,7 +414,10 @@ SPECS = {
                                              ("hint", "st.more.yt_status"),
                                              ("fold", N_("Erklärung"), (("hint", "st.more.yt_text"),
                                                            ("row", (("button", "st.more.yt_console"), ("stretch",))))))),
-                ("card", "st.more.claude", (("check", "st.more.cl_on"),                              # 1.26: search
+                ("card", "st.more.claude", (("row", (("label", "st.more.cl_service.label"),       # FSC-0016: who answers
+                                                     ("combo", "st.more.cl_service"), ("stretch",))),
+                                            ("hint", "st.more.cl_service.hint"),
+                                            ("check", "st.more.cl_on"),                              # 1.26: search
                                             ("check", "st.more.cl_stats"),                           # 1.35: statistics
                                             ("check", "st.more.cl_editor"),                          # 1.27: clip editor
                                             ("indent", (("check", "st.more.cl_frame"),)),            # 1.35: its stills

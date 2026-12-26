@@ -6,13 +6,15 @@ the user's own key, answers used only from fixed lists. A key belongs to one ser
 the user's click to the request, so switching the service meanwhile cannot send it anywhere else. There is no change
 from one service to another by itself. Keys, questions, pictures and answers never go into the log.
 
-An adapter (askclaude) offers: ``LABEL``, ``LINES`` (dearest first), ``MODELS`` (line → model without a list),
-``DEFAULT``, ``valid_key``, ``line_of``, ``model_name``, ``cost_usd``, ``cached_tokens``, ``request_body``, ``post``
+An adapter (askclaude, askopenai) offers: ``LABEL``, ``COMPANY``, ``HOST``, ``SITE``/``SITE_HOST``/``KEY_PREFIX`` (for the
+texts), ``CONSOLE_KEYS``/``CONSOLE_BILLING``, ``LINES`` (dearest first), ``MODELS`` (line → model without a list),
+``DEFAULT``, ``price`` (of a model or a line), ``valid_key``, ``line_of``, ``model_name``, ``cost_usd``, ``cached_tokens``, ``request_body``, ``post``
 (address, headers, bytes), ``served`` (who answered, usage), ``reply_json``, ``error_kind``, ``available``. The callers
 keep building text and picture blocks in Claude's form; an adapter of another service translates them.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import queue
@@ -25,7 +27,7 @@ from .i18n import N_, _
 
 log = logging.getLogger("fogscout")
 
-SERVICES = ("claude",)               # the setting's values; their adapters: _adapter
+SERVICES = ("claude", "openai")               # the setting's values; their adapters: _adapter
 DEFAULT_SERVICE = "claude"
 LIST_TIMEOUT = 10.0
 MAX_TRIES = 4                        # models tried for one request
@@ -64,9 +66,9 @@ OPENER = None                        # urllib opener; the tests set a fake one
 
 # 1.38.3: the user's words for AskError.kind – one table for the search, the clip editor and the image editor (there
 # were three copies of the same texts)
-ERRORS = {"auth": N_("Claude: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen "
-                     "(„API-Key holen“ öffnet die Anthropic Console)."),
-          "denied": N_("Claude: Dieser API-Key darf keine Anfragen senden – in der Anthropic Console prüfen "
+ERRORS = {"auth": N_("{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen "
+                     "(„API-Key holen“ öffnet die {ki_site})."),
+          "denied": N_("{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen "
                        "(„API-Key holen“ öffnet sie)."),
           "rate": N_("{ki}: Zu viele Anfragen – gleich noch einmal versuchen."),
           "quota": N_("{ki}: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → "
@@ -77,6 +79,11 @@ ERRORS = {"auth": N_("Claude: Der API-Key wird nicht angenommen – unter Einste
           "busy": N_("{ki} ist gerade überlastet – in ein paar Minuten noch einmal versuchen."),
           "request": N_("{ki} hat die Anfrage nicht angenommen – zu gross oder vom gewählten Modell nicht "
                         "unterstützt."),
+          "dearer": N_("{ki}: Kein gleich teures oder günstigeres Modell verfügbar – angehalten, damit kein teureres "
+                       "benutzt wird. Unter Einstellungen → Verbindungen lässt sich ein anderes Modell wählen."),
+          "told": N_("{ki}: Bitte zuerst bestätigen, wohin Fragen und Bilder gehen – unter Einstellungen → "
+                     "Verbindungen „Key prüfen“ klicken."),
+          "nokey": N_("Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen."),
           "net": N_("{ki} ist nicht erreichbar – keine Internetverbindung?")}
 
 
@@ -89,7 +96,8 @@ class AskError(Exception):
     """``kind``: auth (key wrong), rate (too many requests), quota (credit used up), net, bad (answer unusable),
     refused (the model declined); 1.50.5: long (answer cut off at max_tokens), busy (the API is overloaded or
     failed: 5xx), request (the API did not take the request: 400/404/413); 1.57.183: denied (403: the key is known
-    but may not do this)."""
+    but may not do this). FSC-0016: dearer (no model left that is not dearer than the picked one), told (the user has
+    not confirmed yet where the questions go), nokey (the key was deleted meanwhile)."""
 
     def __init__(self, kind: str, detail: str = ""):
         super().__init__(detail or kind)
@@ -107,8 +115,8 @@ class Key(str):
 
 
 def _adapter(name: str):
-    from . import askclaude                      # here: the adapters import this module
-    return {"claude": askclaude}[name]
+    from . import askclaude, askopenai           # here: the adapters import this module
+    return {"claude": askclaude, "openai": askopenai}[name]
 
 
 class Service:
@@ -120,6 +128,9 @@ class Service:
         self.line = self.api.DEFAULT             # the picked line (set_model); the asking threads only read it
         self.meter = Meter(self.api)
         self.choice = Models(self)
+        # the user knows that questions and pictures go to this company (App: setting <name>_told). The boxes of the
+        # functions were ticked for Anthropic, so Claude counts as confirmed; ``request`` sends nothing before
+        self.told = name == DEFAULT_SERVICE
 
 
 _SERVICES: dict = {}
@@ -137,6 +148,31 @@ def service(name: str = DEFAULT_SERVICE) -> Service:
 
 def service_of(key) -> Service:
     return service(getattr(key, "service", DEFAULT_SERVICE))
+
+
+_deleted: set = set()                # keys the user deleted this session (fingerprints)
+
+
+def _print(key) -> tuple:
+    return service_of(key).name, hashlib.sha256(str(key).encode("utf-8")).hexdigest()
+
+
+def forget(key) -> None:
+    """The user deleted this key: a request under way in a thread sends nothing more with it (list, second try)."""
+    with _services_lock:
+        _deleted.add(_print(key))
+
+
+def keep(key) -> None:
+    """The user entered this key (again)."""
+    with _services_lock:
+        _deleted.discard(_print(key))
+
+
+def _only_kept(key) -> None:
+    with _services_lock:
+        if _deleted and _print(key) in _deleted:
+            raise AskError("nokey", "deleted")
 
 
 def valid_key(key) -> bool:
@@ -236,6 +272,7 @@ def _error_body(e) -> dict:
 def send(key, payload: dict, timeout: float = HTTP_TIMEOUT) -> dict:
     """POST ``payload`` to the key's service; the reply as a dict, or AskError with its kind."""
     s = service_of(key)
+    _only_kept(key)                                      # asked before every single request
     url, headers, data = s.api.post(key, payload)
     req = urllib.request.Request(url, data=data, headers=headers, method="POST")
     try:
@@ -251,7 +288,9 @@ def send(key, payload: dict, timeout: float = HTTP_TIMEOUT) -> dict:
                         usage)
         return reply
     except urllib.error.HTTPError as e:
-        raise AskError(s.api.error_kind(e.code, _error_body(e)), f"HTTP {e.code}") from None
+        err = _error_body(e)
+        code = 404 if err.get("code") == "model_not_found" else e.code       # OpenAI: also with 400 and 403
+        raise AskError(s.api.error_kind(code, err), f"HTTP {code}") from None
     except (urllib.error.URLError, OSError, TimeoutError) as e:
         raise AskError("net", type(e).__name__) from None
     except ValueError:
@@ -277,7 +316,8 @@ def fetch_list(url: str, headers: dict):
 
 class Models:
     """1.57.183 (as Fog Translate's ``models.Chooser``): which model a request goes to. The newest of the picked line;
-    one the API refuses makes way for the next of its line, then for a cheaper line – never a dearer one; one that is
+    one the API refuses makes way for the next of its line, then for a cheaper line – never a dearer one (FSC-0016: nor an
+    older model of the line that costs more than the line does today; none left: AskError "dearer"); one that is
     overloaded or silent rests for REST_S while another of its line answers. Kept for this session and this key only;
     several threads ask, so the state is changed under a lock (never held during a request)."""
 
@@ -302,6 +342,7 @@ class Models:
             if self._listed or (self._ask_again is not None and self._clock() < self._ask_again):
                 return
             self._ask_again = self._clock() + REST_S
+        _only_kept(key)
         try:
             found = self._api.available(key)
         except AskError as e:
@@ -319,9 +360,11 @@ class Models:
         """Who may answer, best first."""
         with self._lock:
             now = self._clock()
+            limit = self._api.price(line)[:2]
             self._resting = {m: t for m, t in self._resting.items() if t > now}
             for x in self._api.LINES[self._api.LINES.index(line):]:
-                own = [m["id"] for on in (True, False) for m in self._listed if m["line"] == x and m["active"] is on]
+                own = [m["id"] for on in (True, False) for m in self._listed if m["line"] == x and m["active"] is on
+                       and all(p <= most for p, most in zip(self._api.price(m["id"]), limit))]
                 own = [m for m in own or [self._api.MODELS[x]] if m not in self._refused]
                 if own:
                     return [m for m in own if m not in self._resting] or own[:1]     # all overloaded: the best again
@@ -331,7 +374,7 @@ class Models:
         """``send`` what ``make(model)`` builds; the reply or the AskError of the last model tried."""
         line = self._service.line
         self._load(key)
-        tried, odd, error = [], [], AskError("request", "no model")
+        tried, odd, error = [], [], AskError("dearer", "no model")
         while len(tried) < MAX_TRIES:
             model = next((m for m in self.candidates(line) if m not in tried), None)
             if model is None:
@@ -360,6 +403,8 @@ class Models:
                 self._refused.update(odd)              # the same request worked elsewhere: it was the model
                 self.used[line] = model
             return reply
+        if str(error) == "HTTP 404":                       # every one that is not dearer is gone: stop and say so
+            raise AskError("dearer", "no model left")
         raise error
 
 
@@ -376,6 +421,8 @@ def request(key: str, system: str, content, schema: dict, max_tokens: int = MAX_
     s = service_of(key)
     if not s.api.valid_key(key):                         # never a key to a service it does not belong to
         raise AskError("auth", "no key of this service")
+    if not s.told:                                       # here, not in the windows: no caller can forget it
+        raise AskError("told")
     pictures = bool(images) or _has_picture(content) or any(_has_picture(m.get("content")) for m in history)
     return s.api.reply_json(s.choice.deliver(
         key, lambda model: s.api.request_body(system, content, schema, max_tokens, images, model, history),

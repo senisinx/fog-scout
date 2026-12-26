@@ -393,10 +393,10 @@ TIPS = {
                                                        "fragen“. Gesendet werden deine Frage und Zähler/Quoten deiner "
                                                        "Runden je Rolle, Killer, Map, Region und Tageszeit – keine "
                                                        "einzelne Runde, keine Namen von Spielern.",
-    "API-Key holen": "Öffnet die Seite „API keys“ der Anthropic Console im Browser (platform.claude.com). Dort einen "
-                     "Key anlegen und hier einfügen – er beginnt mit sk-ant-.",
-    "Guthaben aufladen": "Öffnet die Seite „Billing“ der Anthropic Console im Browser. Die API wird getrennt von einem "
-                         "Claude-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.",
+    "API-Key holen": "Öffnet die Seite „API keys“ der {ki_site} im Browser ({ki_site_host}). Dort einen "
+                     "Key anlegen und hier einfügen – er beginnt mit {ki_prefix}.",
+    "Guthaben aufladen": "Öffnet die Seite „Billing“ der {ki_site} im Browser. Die API wird getrennt von einem "
+                         "{ki}-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.",
     "Key löschen": "Entfernt den API-Key von diesem PC; die Suche fragt {ki} dann nicht mehr.",
     "Playlists laden": "Holt die Liste deiner Playlists von YouTube (1 Einheit) in die beiden Auswahlfelder. Neue "
                        "Playlists legst du auf YouTube an und lädst die Liste danach neu.",

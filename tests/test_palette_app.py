@@ -290,6 +290,9 @@ def test_an_unreadable_claude_key_survives_a_switch_and_goes_only_by_key_loesche
         app._claude_setting()
         assert app.settings.get("claude_key") == "dpapi:QUJD"
         assert "verschlüsselt gespeichert" not in app.cl_status_var.get()
+        app._qt_reg["st.more.cl_clear"].invoke()                       # FSC-0016: asks first
+        assert app.settings.get("claude_key") == "dpapi:QUJD"
+        app._confirmed = True                                           # "Löschen" in the question
         app._qt_reg["st.more.cl_clear"].invoke()
         assert app.settings.get("claude_key") == "" and "nicht lesbar" not in app.cl_status_var.get()
     finally:

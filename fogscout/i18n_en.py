@@ -1930,18 +1930,18 @@ EN = {
         'too many subtitles',
     'Untertitel {a}–{b}':
         'subtitle {a}–{b}',
-    'Claude: Dieser API-Key darf keine Anfragen senden – in der Anthropic Console prüfen („API-Key holen“ öffnet sie).':
-        'Claude: this API key may not send requests – check it in the Anthropic Console (“Get API key” opens it).',
-    'Claude: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die Anthropic Console).':
-        'Claude: the API key is not accepted – check it under Settings → Connections (“Get API key” opens the Anthropic Console).',
+    '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
+        '{ki}: this API key may not send requests – check it in the {ki_site} (“Get API key” opens it).',
+    '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
+        '{ki}: the API key is not accepted – check it under Settings → Connections (“Get API key” opens the {ki_site}).',
     '{ki}: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → „Guthaben aufladen“.':
         '{ki}: no credit left on the API account – Settings → Connections → “Add credit”.',
     'API-Key holen': 'Get API key',
     'Guthaben aufladen': 'Add credit',
-    'Öffnet die Seite „API keys“ der Anthropic Console im Browser (platform.claude.com). Dort einen Key anlegen und hier einfügen – er beginnt mit sk-ant-.':
-        'Opens the page “API keys” of the Anthropic Console in the browser (platform.claude.com). Create a key there and paste it here – it starts with sk-ant-.',
-    'Öffnet die Seite „Billing“ der Anthropic Console im Browser. Die API wird getrennt von einem Claude-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.':
-        'Opens the page “Billing” of the Anthropic Console in the browser. The API is paid in advance, separately from a Claude subscription; a monthly spend limit can be set there too.',
+    'Öffnet die Seite „API keys“ der {ki_site} im Browser ({ki_site_host}). Dort einen Key anlegen und hier einfügen – er beginnt mit {ki_prefix}.':
+        'Opens the page “API keys” of the {ki_site} in the browser ({ki_site_host}). Create a key there and paste it here – it starts with {ki_prefix}.',
+    'Öffnet die Seite „Billing“ der {ki_site} im Browser. Die API wird getrennt von einem {ki}-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.':
+        'Opens the page “Billing” of the {ki_site} in the browser. The API is paid in advance, separately from a {ki} subscription; a monthly spend limit can be set there too.',
     'Zeigt in der Suche (Strg+F) die Zeile „{ki} fragen“. Erst wenn du sie wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und Aktionen an {ki} ({ki_host}) – nie Runden, Maps oder Spieldaten. Braucht einen eigenen API-Key.':
         'Shows the row “Ask {ki}” in the search (Ctrl+F). Only when you pick it are your question and the names of the settings, pages and actions sent to {ki} ({ki_host}) – never rounds, maps or game data. Needs your own API key.',
     'Schickt eine kleine Probefrage an {ki} und sagt, ob der API-Key angenommen wird (kostet einen kleinen Betrag deines API-Guthabens).':
@@ -1955,8 +1955,8 @@ EN = {
     '{ki}: Key funktioniert.': '{ki}: the key works.',
     '{ki}: prüfe den Key …': '{ki}: checking the key …',
     '{ki}: kein API-Key eingetragen.': '{ki}: no API key entered.',
-    'Claude: Das sieht nicht wie ein API-Key aus (beginnt mit sk-ant-).':
-        'Claude: that does not look like an API key (it starts with sk-ant-).',
+    '{ki}: Das sieht nicht wie ein API-Key aus (beginnt mit {ki_prefix}).':
+        '{ki}: that does not look like an API key (it starts with {ki_prefix}).',
     '{ki}: Key eingetragen.': '{ki}: key entered.',
     'Einrichtung': 'Setup',
     'Optional': 'Optional',
@@ -4191,8 +4191,8 @@ EN = {
         'Sonnet – half the price',
     'Modell':
         'Model',
-    'Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat {month}. Abgerechnet wird in der Anthropic Console.':
-        'Cost (estimate at list price): this session {session} for {n} requests, this month {month}. Billing is in the Anthropic Console.',
+    'Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat {month}. Abgerechnet wird in der {ki_site}.':
+        'Cost (estimate at list price): this session {session} for {n} requests, this month {month}. Billing is in the {ki_site}.',
     '{ki}: Welcher Build läuft am besten?':
         '{ki}: Which build works best?',
     '{ki}: Woche zusammenfassen':
@@ -5384,8 +5384,8 @@ EN = {
         'Connect to YouTube – the browser asks once for your permission.',
     'Einschalten: neue Clips werden dann von selbst hochgeladen.':
         'Switch it on: new clips are then uploaded by themselves.',
-    'In der Anthropic Console einen API-Key anlegen und kopieren.':
-        'In the Anthropic Console create an API key and copy it.',
+    'In der {ki_site} einen API-Key anlegen und kopieren.':
+        'In the {ki_site} create an API key and copy it.',
     'Den Key hier einfügen und prüfen.':
         'Paste the key here and check it.',
     'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „{ki}“ anhaken, wobei {ki} helfen darf – jedes Häkchen ist eine eigene Stelle.':
@@ -5578,4 +5578,29 @@ EN = {
     'Killer auf dieser Map': 'Killers on this map',
     'Noch keine Runde auf dieser Map gespielt.': 'No round played on this map yet.',
     'zuletzt am {date}': 'last on {date}',
+    # FSC-0016: the choice of the AI service
+    'KI-Dienst':
+        'AI service',
+    'Gilt für alle Funktionen in diesem Kasten. Jeder Dienst hat seinen eigenen API-Key, sein Modell und seine Kosten.':
+        'Applies to every function in this box. Each service has its own API key, model and cost.',
+    '{name} benutzen?':
+        'Use {name}?',
+    'Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.':
+        'What you tick in this box then goes to {company} ({host}): your questions and wishes, the cut and values of your statistics as numbers and – where you allow pictures – pictures that can show player names. It is sent only on your click, with your own API key and at your own cost.',
+    'Einverstanden':
+        'I agree',
+    'Den gespeicherten API-Key für {ki} löschen? Beim Anbieter bleibt er gültig, bis du ihn dort widerrufst.':
+        'Delete the stored API key for {ki}? It stays valid at the provider until you revoke it there.',
+    '{ki}: Kein gleich teures oder günstigeres Modell verfügbar – angehalten, damit kein teureres benutzt wird. Unter Einstellungen → Verbindungen lässt sich ein anderes Modell wählen.':
+        '{ki}: no equally dear or cheaper model is available – stopped, so that no dearer one is used. You can pick another model under Settings → Connections.',
+    '{ki}: Bitte zuerst bestätigen, wohin Fragen und Bilder gehen – unter Einstellungen → Verbindungen „Key prüfen“ klicken.':
+        '{ki}: please confirm first where questions and pictures go – click “Check key” under Settings → Connections.',
+    'Astra – am genauesten, viermal so teuer wie Sol':
+        'Astra – most accurate, four times the price of Sol',
+    'Sol – empfohlen':
+        'Sol – recommended',
+    'Terra – halber Preis von Sol':
+        'Terra – half the price of Sol',
+    'Luna – am günstigsten':
+        'Luna – cheapest',
 }

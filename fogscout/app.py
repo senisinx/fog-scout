@@ -102,7 +102,10 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self.settings = Settings(os.path.join(self.data_dir, "settings.json"))
         i18n.set_language(self.settings.get("ui_language", "auto"))
         from . import askai
-        askai.set_model(self.settings.get("claude_model", "opus"))   # 1.36: the user's model for every request
+        for name in askai.SERVICES:                       # 1.36: the user's model for every request; FSC-0016: per service
+            askai.set_model(self.settings.get(name + "_model"), name)
+            askai.service(name).told = name == askai.DEFAULT_SERVICE or self.settings.get(name + "_told") is True
+        self._ai_names()
         self._secrets_plain = self._secrets_upgrade()     # 1.28: "plain:" → encrypted, before anything reads them
         self._joined_preload()           # 1.16.2: the statistics files are parsed while the window is built
         self._start_step("Einstellungen (App)")

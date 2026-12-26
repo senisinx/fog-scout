@@ -29,10 +29,11 @@ _lang = "de"
 _table: dict = {}
 _reverse: dict = {}
 _sources: dict = {}                 # 1.55.3: translation -> every German key that has it (in table order)
-# FSC-0016: the AI service the user picked. The texts name it as {ki}, its address as {ki_host}; _() fills both in by
-# itself, and every way back from a shown text to its key knows the filled-in form. All the languages set the name as
+# FSC-0016: the AI service the user picked. The texts name it as {ki}, its address as {ki_host}, the site for keys
+# and credit as {ki_site} (address {ki_site_host}), how a key begins as {ki_prefix}; _() fills them in by itself, and every way back from a shown text to its key knows the filled-in form. All the languages set the name as
 # it is, without an ending (the Korean particles fit a name that ends in a vowel, as all three do).
-_ai = {"{ki}": "Claude", "{ki_host}": "api.anthropic.com"}
+_ai = {"{ki}": "Claude", "{ki_host}": "api.anthropic.com", "{ki_site}": "Anthropic Console",
+       "{ki_site_host}": "platform.claude.com", "{ki_prefix}": "sk-ant-"}
 _ai_keys: dict = {}                 # filled-in German text -> its key, for the keys that name the service
 
 
@@ -77,10 +78,15 @@ def fill_ai(text: str) -> str:
     return text
 
 
-def set_ai(name: str, host: str) -> None:
-    """FSC-0016: the AI service the texts name from now on ("ChatGPT", "api.openai.com")."""
-    _ai.update({"{ki}": name, "{ki_host}": host})
+def set_ai(name: str, host: str, site: str, site_host: str, prefix: str) -> dict:
+    """FSC-0016: the AI service the texts name from now on ("ChatGPT", "api.openai.com" …). Returns {text shown until now:
+    text to show} – windows that are open change their labels with it (qt_common.relabel)."""
+    from .i18n_en import EN
+    keys = [k for k in EN if any(f in k for f in _ai)]
+    before = [_(k) for k in keys]
+    _ai.update({"{ki}": name, "{ki_host}": host, "{ki_site}": site, "{ki_site_host}": site_host, "{ki_prefix}": prefix})
     set_language(_lang)
+    return {old: new for old, new in zip(before, (_(k) for k in keys)) if old != new}
 
 
 def set_language(code: str) -> str:
@@ -99,7 +105,7 @@ def set_language(code: str) -> str:
 
 def _ai_key(text: str) -> str:
     """The key of a German text shown with the service's name filled in; any other text as it is."""
-    if _ai["{ki}"] not in text and _ai["{ki_host}"] not in text:
+    if not any(value in text for value in _ai.values()):
         return text
     if not _ai_keys:
         from .i18n_en import EN
@@ -159,7 +165,7 @@ def other(text: str) -> str:
     return " ".join(w for w in dict.fromkeys(words) if w and w != text)
 
 
-_FIXED_NAMES = frozenset({"Maps", "Log", "Overlay", "OBS", "Discord", "Spotify", "YouTube", "Claude"})
+_FIXED_NAMES = frozenset({"Maps", "Log", "Overlay", "OBS", "Discord", "Spotify", "YouTube", "Claude", "ChatGPT"})
 
 
 def is_program_text(text: str) -> bool:

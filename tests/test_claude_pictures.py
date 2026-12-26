@@ -357,7 +357,7 @@ def test_a_single_round_question_is_refused_with_words(tmp_path):
     s = Stub()
     s.settings = Settings(str(tmp_path / "settings.json"))
     s.settings.set("claude_stats", True)
-    s._claude_session_key = KEY
+    s._ai_session_keys = {"claude": KEY}
     s.qt = SimpleNamespace(palette=SimpleNamespace(show_error=errors.append))
     s.asker = SimpleNamespace(ask_stats=lambda key, q, data: asked.append(data))
     now = time.time()
@@ -389,7 +389,7 @@ def test_a_fixed_question_reopens_the_palette_and_sends_the_week(tmp_path):
     s = Stub()
     s.settings = Settings(str(tmp_path / "settings.json"))
     s.settings.set("claude_stats", True)
-    s._claude_session_key = KEY
+    s._ai_session_keys = {"claude": KEY}
     s.qt = SimpleNamespace(palette=Pal(), _palette_entries=[], _palette_recent=[], _palette_claude=False)
     s.asker = SimpleNamespace(ask_stats=lambda key, q, data: asked.append((q, data)))
     s._joined = lambda: SimpleNamespace(rounds=[], off={})

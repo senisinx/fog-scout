@@ -2426,20 +2426,20 @@ T = {
         '字幕が多すぎます',
     'Untertitel {a}–{b}':
         '字幕 {a}–{b}',
-    'Claude: Dieser API-Key darf keine Anfragen senden – in der Anthropic Console prüfen („API-Key holen“ öffnet sie).':
-        'Claude：この API キーではリクエストを送信できません – Anthropic Console で確認してください（「API キーを取得」で開きます）。',
-    'Claude: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die Anthropic Console).':
-        'Claude：API キーが受け付けられません – 「設定」→「接続」で確認してください（「API キーを取得」で Anthropic Console が開きます）。',
+    '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
+        '{ki}：この API キーではリクエストを送信できません – {ki_site} で確認してください（「API キーを取得」で開きます）。',
+    '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
+        '{ki}：API キーが受け付けられません – 「設定」→「接続」で確認してください（「API キーを取得」で {ki_site} が開きます）。',
     '{ki}: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → „Guthaben aufladen“.':
         '{ki}：API アカウントにクレジットが残っていません – 「設定」→「接続」→「クレジットを追加」。',
     'API-Key holen':
         'API キーを取得',
     'Guthaben aufladen':
         'クレジットを追加',
-    'Öffnet die Seite „API keys“ der Anthropic Console im Browser (platform.claude.com). Dort einen Key anlegen und hier einfügen – er beginnt mit sk-ant-.':
-        'ブラウザーで Anthropic Console の「API keys」ページを開きます（platform.claude.com）。そこでキーを作成し、ここに貼り付けてください – キーは sk-ant- で始まります。',
-    'Öffnet die Seite „Billing“ der Anthropic Console im Browser. Die API wird getrennt von einem Claude-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.':
-        'ブラウザーで Anthropic Console の「Billing」ページを開きます。API は Claude のサブスクリプションとは別に前払いで支払います。そこで月ごとの利用上限も設定できます。',
+    'Öffnet die Seite „API keys“ der {ki_site} im Browser ({ki_site_host}). Dort einen Key anlegen und hier einfügen – er beginnt mit {ki_prefix}.':
+        'ブラウザーで {ki_site} の「API keys」ページを開きます（{ki_site_host}）。そこでキーを作成し、ここに貼り付けてください – キーは {ki_prefix} で始まります。',
+    'Öffnet die Seite „Billing“ der {ki_site} im Browser. Die API wird getrennt von einem {ki}-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.':
+        'ブラウザーで {ki_site} の「Billing」ページを開きます。API は {ki} のサブスクリプションとは別に前払いで支払います。そこで月ごとの利用上限も設定できます。',
     'Zeigt in der Suche (Strg+F) die Zeile „{ki} fragen“. Erst wenn du sie wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und Aktionen an {ki} ({ki_host}) – nie Runden, Maps oder Spieldaten. Braucht einen eigenen API-Key.':
         '検索（Ctrl+F）に「{ki} に質問」の行を表示します。その行を選んだときにのみ、質問と、設定・ページ・操作の名前が {ki}（{ki_host}）に送信されます – ラウンド、マップ、ゲームデータは決して送信しません。ご自身の API キーが必要です。',
     'Schickt eine kleine Probefrage an {ki} und sagt, ob der API-Key angenommen wird (kostet einen kleinen Betrag deines API-Guthabens).':
@@ -2460,8 +2460,8 @@ T = {
         '{ki}：キーを確認中…',
     '{ki}: kein API-Key eingetragen.':
         '{ki}：API キーが入力されていません。',
-    'Claude: Das sieht nicht wie ein API-Key aus (beginnt mit sk-ant-).':
-        'Claude：API キーのようには見えません（sk-ant- で始まります）。',
+    '{ki}: Das sieht nicht wie ein API-Key aus (beginnt mit {ki_prefix}).':
+        '{ki}：API キーのようには見えません（{ki_prefix} で始まります）。',
     '{ki}: Key eingetragen.':
         '{ki}：キーを入力しました。',
     'Einrichtung':
@@ -5583,8 +5583,8 @@ T = {
         'Sonnet – 半額',
     'Modell':
         'モデル',
-    'Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat {month}. Abgerechnet wird in der Anthropic Console.':
-        '費用（定価での概算）：このセッション {session}（{n} 件のリクエスト）、今月 {month}。請求は Anthropic Console で行われます。',
+    'Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat {month}. Abgerechnet wird in der {ki_site}.':
+        '費用（定価での概算）：このセッション {session}（{n} 件のリクエスト）、今月 {month}。請求は {ki_site} で行われます。',
     '{ki}: Welcher Build läuft am besten?':
         '{ki}：どのビルドが最も効果的？',
     '{ki}: Woche zusammenfassen':
@@ -6918,8 +6918,8 @@ T = {
         'YouTube に接続します。ブラウザーが一度だけ許可を求めます。',
     'Einschalten: neue Clips werden dann von selbst hochgeladen.':
         '有効にすると、新しいクリップが自動でアップロードされます。',
-    'In der Anthropic Console einen API-Key anlegen und kopieren.':
-        'Anthropic Console で API キーを作成してコピーします。',
+    'In der {ki_site} einen API-Key anlegen und kopieren.':
+        '{ki_site} で API キーを作成してコピーします。',
     'Den Key hier einfügen und prüfen.':
         'キーをここに貼り付けて確認します。',
     'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „{ki}“ anhaken, wobei {ki} helfen darf – jedes Häkchen ist eine eigene Stelle.':
@@ -7112,4 +7112,29 @@ T = {
     'Killer auf dieser Map': 'このマップのキラー',
     'Noch keine Runde auf dieser Map gespielt.': 'このマップではまだラウンドをプレイしていません。',
     'zuletzt am {date}': '最終 {date}',
+    # FSC-0016: the choice of the AI service
+    'KI-Dienst':
+        'AI サービス',
+    'Gilt für alle Funktionen in diesem Kasten. Jeder Dienst hat seinen eigenen API-Key, sein Modell und seine Kosten.':
+        'この枠内のすべての機能に適用されます。サービスごとに API キー、モデル、費用が別々です。',
+    '{name} benutzen?':
+        '{name} を使いますか？',
+    'Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.':
+        'この枠でチェックした内容は {company}（{host}）に送信されます：質問や要望、数値としての編集内容と統計の値、そして画像を許可した機能では、プレイヤー名が写っている可能性のある画像です。送信はクリックしたときだけ、自分の API キーで、自分の費用で行われます。',
+    'Einverstanden':
+        '同意する',
+    'Den gespeicherten API-Key für {ki} löschen? Beim Anbieter bleibt er gültig, bis du ihn dort widerrufst.':
+        '保存されている {ki} の API キーを削除しますか？提供元で取り消すまで、そこでは有効なままです。',
+    '{ki}: Kein gleich teures oder günstigeres Modell verfügbar – angehalten, damit kein teureres benutzt wird. Unter Einstellungen → Verbindungen lässt sich ein anderes Modell wählen.':
+        '{ki}：同じ価格かそれより安いモデルが利用できません – より高いモデルを使わないよう停止しました。「設定」→「接続」で別のモデルを選べます。',
+    '{ki}: Bitte zuerst bestätigen, wohin Fragen und Bilder gehen – unter Einstellungen → Verbindungen „Key prüfen“ klicken.':
+        '{ki}：質問と画像の送信先を先に確認してください – 「設定」→「接続」で「キーを確認」をクリックします。',
+    'Astra – am genauesten, viermal so teuer wie Sol':
+        'Astra – 最も正確、Sol の 4 倍の価格',
+    'Sol – empfohlen':
+        'Sol – おすすめ',
+    'Terra – halber Preis von Sol':
+        'Terra – Sol の半額',
+    'Luna – am günstigsten':
+        'Luna – 最も安い',
 }

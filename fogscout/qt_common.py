@@ -175,6 +175,37 @@ class PlainLabel(QLabel):
         super().setText(soft_wrap(text))
 
 
+def relabel(texts: dict):
+    """FSC-0016: every widget that shows one of the texts (label, button, box, tab, placeholder, tooltip) shows the new
+    one – all windows open now (i18n.set_ai: another AI service). An editor also forgets a talk begun with the
+    other service and asks again whether it may ask."""
+    from PySide6.QtWidgets import QAbstractButton, QApplication, QGroupBox, QLineEdit, QTabWidget
+    both = {soft_wrap(a): b for a, b in texts.items()} | {a.upper(): b.upper() for a, b in texts.items()} | texts
+
+    def swap(read, write):
+        new = both.get(read())
+        if new is not None:
+            write(new)
+    for w in QApplication.allWidgets():
+        swap(w.toolTip, w.setToolTip)
+        if hasattr(w, "set_full_text"):                   # a button that shortens its text itself
+            swap(w.full_text, w.set_full_text)
+        elif isinstance(w, (QLabel, QAbstractButton)):
+            swap(w.text, w.setText)
+        elif isinstance(w, QGroupBox):
+            swap(w.title, w.setTitle)
+        elif isinstance(w, QLineEdit):
+            swap(w.placeholderText, w.setPlaceholderText)
+        elif isinstance(w, QTabWidget):
+            for i in range(w.count()):
+                swap(lambda i=i: w.tabText(i), lambda t, i=i: w.setTabText(i, t))
+    for w in QApplication.topLevelWidgets():
+        if hasattr(w, "claude_key"):
+            if hasattr(w, "_claude_talk"):
+                w._claude_talk = None
+            w._claude_refresh()
+
+
 def _label(text="", cls=None, wrap=False):
     w = QLabel()
     # 1.57.62 (security review): Qt's AutoText renders a text with a tag as HTML – <img src="..."> loads that path

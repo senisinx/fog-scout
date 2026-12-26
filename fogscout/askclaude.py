@@ -14,6 +14,9 @@ import math
 from .askai import MAX_TOKENS, AskError, fetch_list
 
 LABEL = "Claude"
+COMPANY = "Anthropic"
+HOST = "api.anthropic.com"
+SITE, SITE_HOST = "Anthropic Console", "platform.claude.com"     # for the texts: where keys and credit are
 ENDPOINT = "https://api.anthropic.com/v1/messages"
 MODELS_URL = "https://api.anthropic.com/v1/models?limit=1000"
 API_VERSION = "2026-10-21"
@@ -30,8 +33,9 @@ PRICES = {"opus": (4.0, 20.0, 0.20), "sonnet": (2.0, 10.0, 0.10), "haiku": (0.10
           "claude-opus-4-7": (5.0, 25.0, 0.50), "claude-opus-4-6": (5.0, 25.0, 0.50),
           "claude-sonnet-4-6": (3.0, 15.0, 0.30)}
 CACHE_WRITE = 1.25
-# the server-side fallback ("default"); not on Haiku, and a newer model goes without it until it is named here
-FALLBACK_MODELS = ("claude-opus-5-6", "claude-sonnet-5-6", "claude-opus-5-5", "claude-sonnet-5-5")
+# the server-side fallback ("default"); not on Haiku, and a newer model goes without it until it is named here. FSC-0016
+# (user: never a dearer model by itself): not on Opus either – there Anthropic may answer with a dearer one
+FALLBACK_MODELS = ("claude-sonnet-5-6", "claude-sonnet-5-5")
 DEFAULT = "opus"
 EFFORT = "low"
 FALLBACK_BETA = "server-side-fallback-2026-07-01"   # a declined request is retried server-side ("default")
@@ -55,9 +59,14 @@ def model_name(model) -> str:
     return f"{line.capitalize()} {'.'.join(numbers[:2])}" if line and numbers else ""
 
 
+def price(model) -> tuple:
+    """(input, output, cache read) of a model or a line."""
+    return PRICES.get(model) or PRICES[line_of(model) or "opus"]
+
+
 def cost_usd(model: str, usage: dict) -> float:
     """1.36: what a reply cost at list price, from its ``usage`` (input, cache write/read, output tokens)."""
-    p_in, p_out, p_read = PRICES.get(model) or PRICES[line_of(model) or "opus"]
+    p_in, p_out, p_read = price(model)
     u = usage if isinstance(usage, dict) else {}
 
     def n(k):
