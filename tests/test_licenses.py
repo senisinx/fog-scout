@@ -200,8 +200,9 @@ def test_the_texts_name_googles_upload_limit_as_the_program_counts():
     assert ytupload.UPLOADS_DAY == 100
     tip = tooltip.TIPS["Clips automatisch auf YouTube hochladen"]
     assert "Google erlaubt 100 Uploads am Tag" in tip and "Google allows 100 uploads a day" in i18n_en.EN[tip]
-    for text in (*tooltip.TIPS.values(), *i18n_en.EN.values(), _read("README.md"), _read("README.de.md")):
-        assert not any(w in text for w in ("sechs Videos am Tag", "sechs Uploads am Tag", "six videos a day", "six uploads a day"))
+    for text in (*tooltip.TIPS.values(), *i18n_en.EN, *i18n_en.EN.values(), _read("README.md"), _read("README.de.md")):
+        assert not any(w in text for w in ("sechs Videos am Tag", "sechs Uploads am Tag", "sechs am Tag", "six videos a day", "six uploads a day",
+                                          "six a day"))
     assert "Google erlaubt mit dem Standardkontingent" not in _read("README.de.md")
     rule = _read("docs", "regeln", "youtube.md")
     assert "Googles Grenzen, keine eigene" in rule and "100 Aufrufe von `videos.insert` je Projekt und Tag" in rule
