@@ -337,6 +337,8 @@ jobs:
       # the proof of origin and the release step run with that word alone.
       # - Not there yet: the list says so. "gh release view" ends the same way for "no such release" and for "GitHub did
       #   not answer"; no answer, or one of another form (tools/release_answers.jq), stops the job here.
+      #   "There" is only a release that is out, with setup, checksum and downloads.json: gh makes a draft first and loads
+      #   the files up; broken off in between, a second try was green and nothing had come out. Nothing is deleted for it.
       # - Only a newer build: re-running an older run (Actions → "Re-run") has its old run number and commit – its
       #   tag was deleted with the release, so it would come back as the newest release and remove the real one.
       #   The run number counts per workflow file: this file keeps its name (test_the_release_only_moves_forward).
@@ -358,13 +360,22 @@ jobs:
           # FSC-0024: one JSON document, a list, every entry with the fields read here – anything else stops the job
           checked() { gh api "repos/$GH_REPO/$1" | jq -s --arg what "$2" -f "$GITHUB_WORKSPACE/tools/release_answers.jq"; }
           releases=$(checked "releases?per_page=100" releases)
-          there=$(jq --arg tag "$TAG" 'any(.[]; .tag_name == $tag)' <<< "$releases")
-          if [ "$there" = true ]; then
+          there=$(jq -r --arg tag "$TAG" '[.[] | select(.tag_name == $tag)]
+            | if length == 0 then "no" elif length > 1 or .[0].draft or .[0].prerelease then "half" else
+                [.[0].assets[] | select(.state == "uploaded") | .name] as $files
+                | if any($files[]; . == "downloads.json")
+                    and any($files[]; (. + ".sha256") as $sum
+                      | test("^FogScout-Setup-[0-9][0-9.]*[.]exe$") and any($files[]; . == $sum)) then "whole" else "half" end end' <<< "$releases")
+          if [ "$there" = half ]; then
+            echo "::error::$TAG gibt es schon, aber nicht als fertiges Release (Entwurf, Vorabversion, doppelt oder ohne Setup, Prüfsumme und downloads.json) – nichts veröffentlicht, nichts gelöscht; von Hand: auf der Release-Seite ansehen, das halbe Release samt Tag $TAG löschen und diesen Lauf neu starten."
+            exit 1
+          fi
+          if [ "$there" = whole ]; then
             echo "$TAG gibt es schon (erneuter Lauf)"
             echo "publish=no" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          [ "$there" = false ]
+          [ "$there" = no ]
           python3 tools/release_checks.py
           releases=$(checked "releases?per_page=100" releases)
           newest=$(jq '[.[] | .tag_name | capture("^build-(?<n>[0-9]{1,9})$")? | .n | tonumber] | max // 0' <<< "$releases")
