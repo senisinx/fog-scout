@@ -23,8 +23,8 @@ JOBS = ("pytest", "pytest (3.13)", "pytest (3.14)", "windows", "windows (3.14)")
 def _run(state="success", **kw):
     """A run of tests.yml: ``state`` = its conclusion, or a status while it is not through."""
     waiting = state in ("queued", "in_progress", "waiting", "pending", "requested")
-    return dict({"id": 7, "run_number": 70, "run_attempt": 1, "path": ".github/workflows/tests.yml", "event": "push", "head_branch": "main",
-                 "head_sha": SHA, "status": state if waiting else "completed", "conclusion": None if waiting else state},
+    return dict({"id": 7, "run_number": 70, "run_attempt": 1, "path": ".github/workflows/tests.yml", "event": "push",
+                 "head_branch": "main", "head_sha": SHA, "status": state if waiting else "completed", "conclusion": None if waiting else state},
                 **kw)
 
 

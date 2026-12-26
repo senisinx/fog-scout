@@ -49,17 +49,34 @@ def gh_api(path):
         raise ApiError("kein JSON") from e
 
 
+def _line(text) -> str:
+    """``text`` on one line, without control characters: what GitHub sends goes to the job's log, and a line of it
+    beginning with ``::`` would be a command to the runner."""
+    return " ".join("".join(c if c.isprintable() else " " for c in str(text)).split())
+
+
+def _number(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
 def _pages(api, path, name) -> list:
-    """Every entry of a list over all its pages; fewer than GitHub counts is no answer."""
-    out = []
+    """Every entry of a list over all its pages: as many different ones (by their id) as GitHub counts, and the same
+    count on every page – else it is no answer (a page given twice, a list that changed while it was read)."""
+    out, ids, count = [], set(), None
     for page in range(1, MAX_PAGES + 1):
         answer = api(f"{path}&per_page={PER_PAGE}&page={page}")
         part = answer.get(name) if isinstance(answer, dict) else None
         total = answer.get("total_count") if isinstance(answer, dict) else None
-        if not isinstance(part, list) or not all(isinstance(x, dict) for x in part) or not isinstance(total, int):
+        if not isinstance(part, list) or not all(isinstance(x, dict) and _number(x.get("id")) for x in part) \
+                or not _number(total):
             raise ApiError("Antwort in unbekannter Form")
-        out += part
-        if len(out) >= total:
+        if count not in (None, total):
+            raise ApiError(f"Liste hat sich beim Lesen geändert ({count} → {total})")
+        out, count = out + part, total
+        ids.update(x["id"] for x in part)
+        if len(ids) != len(out) or len(out) > total:
+            raise ApiError(f"Liste mit doppelten oder überzähligen Einträgen ({len(out)}, {len(ids)} verschiedene)")
+        if len(out) == total:
             return out
         if not part:
             break
@@ -73,14 +90,28 @@ def _newest_run(api, repo, sha):
                        f"?head_sha={sha}&event=push&branch=main", "workflow_runs")
     mine = [r for r in runs if r.get("head_sha") == sha and r.get("event") == "push" and r.get("head_branch") == "main"
             and str(r.get("path")).split("@")[0] == WORKFLOW
-            and isinstance(r.get("id"), int) and isinstance(r.get("run_number"), int)]
+            and _number(r.get("run_number")) and _number(r.get("run_attempt"))]
     return max(mine, key=lambda r: r["run_number"], default=None)
 
 
-def _check_jobs(api, repo, run_id) -> None:
+def _job_state(job) -> str:
+    state = f"{job.get('status')}/{job.get('conclusion')}"
+    if state == "completed/success" and not (_number(job.get("runner_id")) and job["runner_id"]
+                                             and isinstance(job.get("steps"), list) and job["steps"]):
+        return state + ", aber ohne Runner oder Schritte"           # nothing ran (CLAUDE.md: runner_id 0, no steps)
+    return state
+
+
+def _check_jobs(api, repo, run) -> None:
+    """The jobs of ``run``; ApiError when it is not the same attempt any more after they were read (restarted meanwhile:
+    the jobs may be those of the other one)."""
+    run_id = run["id"]
     jobs = _pages(api, f"repos/{repo}/actions/runs/{run_id}/jobs?filter=latest", "jobs")
+    now = api(f"repos/{repo}/actions/runs/{run_id}")
+    if not isinstance(now, dict) or any(now.get(k) != run[k] for k in ("id", "run_attempt", "status", "conclusion")):
+        raise ApiError(f"Tests-Lauf {run_id} hat sich beim Lesen geändert")
     for name in JOBS:
-        states = [f"{j.get('status')}/{j.get('conclusion')}" for j in jobs if j.get("name") == name]
+        states = [_job_state(j) for j in jobs if j.get("name") == name]
         bad = next((s for s in states if s != "completed/success"), None if states else "fehlt")
         if bad:
             raise NotTested(f"Tests-Lauf {run_id}: Job „{name}“ nicht erfolgreich ({bad})")
@@ -88,6 +119,8 @@ def _check_jobs(api, repo, run_id) -> None:
 
 def wait_for_tests(repo, sha, api=gh_api, sleep=time.sleep, clock=time.monotonic, say=print) -> int:
     """The id of the green run of tests.yml for ``sha``; raises NotTested."""
+    def tell(text):
+        say(_line(text))
     end, failed = clock() + LIMIT, 0
     while True:
         try:
@@ -98,14 +131,14 @@ def wait_for_tests(repo, sha, api=gh_api, sleep=time.sleep, clock=time.monotonic
             if run.get("status") == "completed":
                 if run.get("conclusion") != "success":
                     raise NotTested(f"Tests-Lauf {run['id']} für {sha} nicht erfolgreich ({state})")
-                _check_jobs(api, repo, run["id"])
-                say(f"Tests-Lauf {run['id']} für {sha}: alle {len(JOBS)} Jobs grün")
+                _check_jobs(api, repo, run)
+                tell(f"Tests-Lauf {run['id']} für {sha}: alle {len(JOBS)} Jobs grün")
                 return run["id"]
             failed = 0
-            say(f"Tests-Lauf {run['id']} läuft noch ({state}) – warte")
+            tell(f"Tests-Lauf {run['id']} läuft noch ({state}) – warte")
         except ApiError as e:
             failed += 1
-            say(f"Abfrage fehlgeschlagen: {e}")
+            tell(f"Abfrage fehlgeschlagen: {e}")
             if failed >= TRIES:
                 raise NotTested(f"GitHub gibt keine brauchbare Antwort ({e})") from e
         if clock() + PAUSE > end:
@@ -120,7 +153,7 @@ def main() -> int:
             raise NotTested("GH_REPO oder GITHUB_SHA fehlt")
         wait_for_tests(repo, sha)
     except NotTested as e:
-        print(f"::error::{' '.join(str(e).split())} – nichts veröffentlicht")     # one line: GitHub reads line by line
+        print(f"::error::{_line(e)} – nichts veröffentlicht")
         return 1
     return 0
 
