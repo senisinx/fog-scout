@@ -2424,8 +2424,8 @@ T = {
         'sottotitolo: tempi mancanti',
     'zu viele Untertitel':
         'troppi sottotitoli',
-    'Untertitel {a}–{b}':
-        'sottotitolo {a}–{b}',
+    'Untertitel {a}–{b}: „{t}“':
+        'sottotitolo {a}–{b}: «{t}»',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}: questa chiave API non può inviare richieste – controllala nella {ki_site} («Ottieni chiave API» la apre).',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':

@@ -2424,8 +2424,8 @@ T = {
         '字幕：缺少时间',
     'zu viele Untertitel':
         '字幕过多',
-    'Untertitel {a}–{b}':
-        '字幕 {a}–{b}',
+    'Untertitel {a}–{b}: „{t}“':
+        '字幕 {a}–{b}：“{t}”',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}：此 API 密钥无权发送请求，请在 {ki_site} 中检查（“获取 API 密钥”会打开它）。',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':

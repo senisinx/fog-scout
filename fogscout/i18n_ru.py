@@ -2424,8 +2424,8 @@ T = {
         'субтитр: нет времени',
     'zu viele Untertitel':
         'слишком много субтитров',
-    'Untertitel {a}–{b}':
-        'субтитр {a}–{b}',
+    'Untertitel {a}–{b}: „{t}“':
+        'субтитр {a}–{b}: «{t}»',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}: этот ключ API не может отправлять запросы — проверьте его в {ki_site} («Получить ключ API» открывает её).',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':

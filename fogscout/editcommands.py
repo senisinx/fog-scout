@@ -339,7 +339,8 @@ def apply(state: sequence.EditState, ops, mode: str, picture: bool = False):
                     skipped.append((op, (N_("zu viele Untertitel"), {})))
                     continue
                 spec.subs.append(shorts.Sub(a, b, text))
-                done.append((op, (N_("Untertitel {a}–{b}"), {"a": _fmt(a), "b": _fmt(b)})))
+                # FSC-0028 (17): the words that go into the cut – they stay in it, also with another export type
+                done.append((op, (N_("Untertitel {a}–{b}: „{t}“"), {"a": _fmt(a), "b": _fmt(b), "t": text})))
             new.short = spec
     if len(ops) > MAX_OPS:
         skipped.append((None, (N_("{n} weitere Schritte nicht ausgeführt (höchstens {max})"),

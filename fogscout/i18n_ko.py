@@ -2424,8 +2424,8 @@ T = {
         '자막: 시간 없음',
     'zu viele Untertitel':
         '자막이 너무 많음',
-    'Untertitel {a}–{b}':
-        '자막 {a}–{b}',
+    'Untertitel {a}–{b}: „{t}“':
+        '자막 {a}–{b}: ‘{t}’',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}: 이 API 키로는 요청을 보낼 수 없습니다 – {ki_site}에서 확인하세요(‘API 키 받기’로 엽니다).',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':

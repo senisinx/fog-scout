@@ -2424,8 +2424,8 @@ T = {
         '字幕：時間がありません',
     'zu viele Untertitel':
         '字幕が多すぎます',
-    'Untertitel {a}–{b}':
-        '字幕 {a}–{b}',
+    'Untertitel {a}–{b}: „{t}“':
+        '字幕 {a}–{b}：「{t}」',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}：この API キーではリクエストを送信できません – {ki_site} で確認してください（「API キーを取得」で開きます）。',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
