@@ -105,7 +105,7 @@ def set_language(code: str) -> str:
 
 def _ai_key(text: str) -> str:
     """The key of a German text shown with the service's name filled in; any other text as it is."""
-    if not any(value in text for value in _ai.values()):
+    if not any(value in text for value in _ai.values() if value):
         return text
     if not _ai_keys:
         from .i18n_en import EN
@@ -165,7 +165,8 @@ def other(text: str) -> str:
     return " ".join(w for w in dict.fromkeys(words) if w and w != text)
 
 
-_FIXED_NAMES = frozenset({"Maps", "Log", "Overlay", "OBS", "Discord", "Spotify", "YouTube", "Claude", "ChatGPT"})
+_FIXED_NAMES = frozenset({"Maps", "Log", "Overlay", "OBS", "Discord", "Spotify", "YouTube", "Claude", "ChatGPT",
+                          "Gemini"})
 
 
 def is_program_text(text: str) -> bool:

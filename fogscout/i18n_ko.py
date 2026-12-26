@@ -2436,8 +2436,8 @@ T = {
         'API 키 받기',
     'Guthaben aufladen':
         '크레딧 추가',
-    'Öffnet die Seite „API keys“ der {ki_site} im Browser ({ki_site_host}). Dort einen Key anlegen und hier einfügen – er beginnt mit {ki_prefix}.':
-        '브라우저에서 {ki_site}의 ‘API keys’ 페이지({ki_site_host})를 엽니다. 거기서 키를 만들어 여기에 붙여 넣으세요 – {ki_prefix}로 시작합니다.',
+    'Öffnet die Seite „API keys“ der {ki_site} im Browser ({ki_site_host}). Dort einen Key anlegen und hier einfügen.':
+        '브라우저에서 {ki_site}의 ‘API keys’ 페이지({ki_site_host})를 엽니다. 거기서 키를 만들어 여기에 붙여 넣으세요.',
     'Öffnet die Seite „Billing“ der {ki_site} im Browser. Die API wird getrennt von einem {ki}-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.':
         '브라우저에서 {ki_site}의 ‘Billing’ 페이지를 엽니다. API는 {ki} 구독과 별도로 선불로 결제하며, 거기서 월 지출 한도도 설정할 수 있습니다.',
     'Zeigt in der Suche (Strg+F) die Zeile „{ki} fragen“. Erst wenn du sie wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und Aktionen an {ki} ({ki_host}) – nie Runden, Maps oder Spieldaten. Braucht einen eigenen API-Key.':
@@ -7112,6 +7112,18 @@ T = {
     'Killer auf dieser Map': '이 맵의 살인마',
     'Noch keine Runde auf dieser Map gespielt.': '이 맵에서 아직 플레이한 라운드가 없습니다.',
     'zuletzt am {date}': '마지막 {date}',
+    'Carbon – am genauesten, fast dreimal so teuer wie Helium':
+        'Carbon – 가장 정확함, Helium의 거의 세 배 가격',
+    'Helium – empfohlen':
+        'Helium – 추천',
+    'Flash-Lite – am günstigsten':
+        'Flash-Lite – 가장 저렴',
+    '{ki}: Das sieht nicht wie ein API-Key aus.':
+        '{ki}: API 키처럼 보이지 않습니다.',
+    'Abrechnung ist aktiv, ich bin 18 oder älter':
+        '결제가 활성화되어 있고 만 18세 이상입니다',
+    'Nur mit einem bezahlten API-Key: Er muss zu einem Google-Projekt mit aktiver Abrechnung gehören, und du musst mindestens 18 Jahre alt sein. Ob die Abrechnung aktiv ist, kann Fog Scout nicht prüfen. Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.':
+        '유료 API 키 전용입니다. 키는 결제가 활성화된 Google 프로젝트의 것이어야 하며, 만 18세 이상이어야 합니다. 결제가 활성화되어 있는지는 Fog Scout가 확인할 수 없습니다. 이 상자에서 체크한 내용은 {company}({host})로 전송됩니다: 질문과 요청, 숫자로 된 편집 정보와 통계 값, 그리고 이미지를 허용한 곳에서는 플레이어 이름이 보일 수 있는 이미지입니다. 클릭할 때만, 본인의 API 키로, 본인 비용으로 전송됩니다.',
     # FSC-0016: the choice of the AI service
     'KI-Dienst':
         'AI 서비스',

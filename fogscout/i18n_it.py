@@ -2436,8 +2436,8 @@ T = {
         'Ottieni chiave API',
     'Guthaben aufladen':
         'Aggiungi credito',
-    'Öffnet die Seite „API keys“ der {ki_site} im Browser ({ki_site_host}). Dort einen Key anlegen und hier einfügen – er beginnt mit {ki_prefix}.':
-        'Apre nel browser la pagina «API keys» della {ki_site} ({ki_site_host}). Crea lì una chiave e incollala qui – inizia con {ki_prefix}.',
+    'Öffnet die Seite „API keys“ der {ki_site} im Browser ({ki_site_host}). Dort einen Key anlegen und hier einfügen.':
+        'Apre nel browser la pagina «API keys» della {ki_site} ({ki_site_host}). Crea lì una chiave e incollala qui.',
     'Öffnet die Seite „Billing“ der {ki_site} im Browser. Die API wird getrennt von einem {ki}-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.':
         "Apre nel browser la pagina «Billing» della {ki_site}. L'API si paga in anticipo, separatamente da un abbonamento {ki}; lì puoi anche impostare un limite di spesa mensile.",
     'Zeigt in der Suche (Strg+F) die Zeile „{ki} fragen“. Erst wenn du sie wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und Aktionen an {ki} ({ki_host}) – nie Runden, Maps oder Spieldaten. Braucht einen eigenen API-Key.':
@@ -7112,6 +7112,18 @@ T = {
     'Killer auf dieser Map': 'Killer su questa mappa',
     'Noch keine Runde auf dieser Map gespielt.': 'Nessun round ancora giocato su questa mappa.',
     'zuletzt am {date}': 'ultima il {date}',
+    'Carbon – am genauesten, fast dreimal so teuer wie Helium':
+        'Carbon – il più preciso, quasi tre volte il prezzo di Helium',
+    'Helium – empfohlen':
+        'Helium – consigliato',
+    'Flash-Lite – am günstigsten':
+        'Flash-Lite – il più economico',
+    '{ki}: Das sieht nicht wie ein API-Key aus.':
+        '{ki}: non sembra una chiave API.',
+    'Abrechnung ist aktiv, ich bin 18 oder älter':
+        'La fatturazione è attiva e ho almeno 18 anni',
+    'Nur mit einem bezahlten API-Key: Er muss zu einem Google-Projekt mit aktiver Abrechnung gehören, und du musst mindestens 18 Jahre alt sein. Ob die Abrechnung aktiv ist, kann Fog Scout nicht prüfen. Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.':
+        'Solo con una chiave API a pagamento: deve appartenere a un progetto Google con fatturazione attiva e devi avere almeno 18 anni. Fog Scout non può verificare se la fatturazione è attiva. Ciò che spunti in questo riquadro va così a {company} ({host}): le tue domande e richieste, il montaggio e i valori delle tue statistiche come numeri e – dove consenti le immagini – immagini che possono mostrare nomi di giocatori. Viene inviato solo al tuo clic, con la tua chiave API e a tue spese.',
     # FSC-0016: the choice of the AI service
     'KI-Dienst':
         'Servizio IA',

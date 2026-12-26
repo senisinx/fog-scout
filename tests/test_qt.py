@@ -989,7 +989,7 @@ def test_the_settings_are_rows_and_say_how_each_connection_is(qapp, keep):
         rec_on=True, spotify_on=True, youtube_on=True, youtube_client_id="y",
         claude_stats=True))}
     assert rows == {"obs": ("nimmt auf", "ok"), "spotify": ("nicht eingerichtet", "warn"),
-                    "youtube": ("verbunden", "ok"), "claude": ("an", "ok")}
+                    "youtube": ("verbunden", "ok"), "claude": ("nicht eingerichtet", "warn")}    # no key
 
 
 def test_the_tick_boxes_of_the_settings_are_switches(qapp, keep):

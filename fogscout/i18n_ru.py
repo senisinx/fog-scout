@@ -2436,8 +2436,8 @@ T = {
         'Получить ключ API',
     'Guthaben aufladen':
         'Пополнить баланс',
-    'Öffnet die Seite „API keys“ der {ki_site} im Browser ({ki_site_host}). Dort einen Key anlegen und hier einfügen – er beginnt mit {ki_prefix}.':
-        'Открывает страницу «API keys» в {ki_site} в браузере ({ki_site_host}). Создайте там ключ и вставьте его сюда — он начинается с {ki_prefix}.',
+    'Öffnet die Seite „API keys“ der {ki_site} im Browser ({ki_site_host}). Dort einen Key anlegen und hier einfügen.':
+        'Открывает страницу «API keys» в {ki_site} в браузере ({ki_site_host}). Создайте там ключ и вставьте его сюда.',
     'Öffnet die Seite „Billing“ der {ki_site} im Browser. Die API wird getrennt von einem {ki}-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.':
         'Открывает страницу «Billing» в {ki_site} в браузере. API оплачивается заранее, отдельно от подписки {ki}; там же можно задать месячный лимит расходов.',
     'Zeigt in der Suche (Strg+F) die Zeile „{ki} fragen“. Erst wenn du sie wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und Aktionen an {ki} ({ki_host}) – nie Runden, Maps oder Spieldaten. Braucht einen eigenen API-Key.':
@@ -7112,6 +7112,18 @@ T = {
     'Killer auf dieser Map': 'Убийцы на этой карте',
     'Noch keine Runde auf dieser Map gespielt.': 'На этой карте ещё не сыграно ни одного раунда.',
     'zuletzt am {date}': 'последний раз {date}',
+    'Carbon – am genauesten, fast dreimal so teuer wie Helium':
+        'Carbon — самая точная, почти втрое дороже Helium',
+    'Helium – empfohlen':
+        'Helium — рекомендуется',
+    'Flash-Lite – am günstigsten':
+        'Flash-Lite — самая дешёвая',
+    '{ki}: Das sieht nicht wie ein API-Key aus.':
+        '{ki}: это не похоже на ключ API.',
+    'Abrechnung ist aktiv, ich bin 18 oder älter':
+        'Оплата включена, и мне есть 18 лет',
+    'Nur mit einem bezahlten API-Key: Er muss zu einem Google-Projekt mit aktiver Abrechnung gehören, und du musst mindestens 18 Jahre alt sein. Ob die Abrechnung aktiv ist, kann Fog Scout nicht prüfen. Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.':
+        'Только с платным API-ключом: он должен принадлежать проекту Google с включённой оплатой, и вам должно быть не менее 18 лет. Fog Scout не может проверить, включена ли оплата. То, что вы отметите в этом блоке, будет отправляться в {company} ({host}): ваши вопросы и пожелания, монтаж и значения вашей статистики в виде чисел, а там, где вы разрешили изображения, — изображения, на которых могут быть видны имена игроков. Отправка происходит только по вашему щелчку, с вашим собственным API-ключом и за ваш счёт.',
     # FSC-0016: the choice of the AI service
     'KI-Dienst':
         'Сервис ИИ',

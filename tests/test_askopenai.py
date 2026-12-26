@@ -292,7 +292,8 @@ def card(tmp_path):
     i18n.set_ai(askclaude.LABEL, askclaude.HOST, askclaude.SITE, askclaude.SITE_HOST, askclaude.KEY_PREFIX)
     for name in askai.SERVICES:
         askai.set_model("", name)
-        askai.keep(askai.Key(name, CLAUDE if name == "claude" else OPENAI))
+        askai.service(name)
+    askai._deleted.clear()
 
 
 def test_who_uses_claude_notices_nothing(card):
@@ -369,6 +370,25 @@ def test_delete_asks_and_takes_only_this_services_key(card):
     assert not c.questions
     c.pick("Claude (Anthropic)")
     assert c._claude_key() == CLAUDE
+
+
+def test_the_line_of_connections_says_when_a_key_or_the_confirmation_is_missing(card):
+    from fogscout import overview
+
+    def state(c):
+        return next((words, level) for key, _n, words, level in overview.connections(c) if key == "claude")
+    c = card()
+    assert state(c) == ("aus", "off")
+    c.cl_on_var.set(True)
+    c._claude_box()
+    assert state(c) == ("nicht eingerichtet", "warn")
+    c.cl_key_var.set(CLAUDE)
+    assert state(c) == ("an", "ok")
+    c.settings.set("ai_service", "openai")                           # as after a start with a key but without the notice
+    c._claude_loaded = OPENAI
+    assert state(c) == ("nicht eingerichtet", "warn")
+    askai.service("openai").told = True
+    assert state(c) == ("an", "ok")
 
 
 def test_each_service_counts_its_own_cost(card, monkeypatch):

@@ -19,13 +19,15 @@ ROUNDS_KEPT = 50          # the last rounds offered
 CLAUDE_KINDS = ("setting", "page", "action")     # what Claude may see (titles of the program's own texts)
 CLAUDE_BOXES = ("claude_on", "claude_editor", "claude_image", "claude_frame", "claude_stats")
 # FSC-0016: the services to choose from (setting ai_service) – names of products and companies, never translated
-SERVICE_LABELS = (("claude", "Claude (Anthropic)"), ("openai", "ChatGPT (OpenAI)"))
+SERVICE_LABELS = (("claude", "Claude (Anthropic)"), ("openai", "ChatGPT (OpenAI)"), ("gemini", "Gemini (Google)"))
 # 1.36 (user: costs shown, model selectable): the models offered, cheapest last (each adapter's MODELS/PRICES)
 MODEL_LABELS = {
     "claude": (("opus", N_("Opus – am genauesten")), ("sonnet", N_("Sonnet – halber Preis")),
                ("haiku", N_("Haiku – am günstigsten"))),
     "openai": (("astra", N_("Astra – am genauesten, viermal so teuer wie Sol")), ("sol", N_("Sol – empfohlen")),
                ("terra", N_("Terra – halber Preis von Sol")), ("luna", N_("Luna – am günstigsten"))),
+    "gemini": (("carbon", N_("Carbon – am genauesten, fast dreimal so teuer wie Helium")), ("helium", N_("Helium – empfohlen")),
+               ("flash-lite", N_("Flash-Lite – am günstigsten"))),
 }
 
 
@@ -143,13 +145,18 @@ class PaletteMixin:
         return bool(self.settings.get("claude_stats", False)) and askai.valid_key(self._claude_key())
 
     def _ai_name(self) -> str:
-        """FSC-0016: the picked service ("claude" | "openai"); anything unknown in the settings is Claude."""
+        """FSC-0016: the picked service ("claude" | "openai" | "gemini"); anything unknown in the settings is Claude."""
         return askai.service(self.settings.get("ai_service")).name
 
     def _ai_names(self) -> dict:
         """The texts name the picked service; returns the texts that changed (i18n.set_ai)."""
         api = askai.service(self._ai_name()).api
         return i18n.set_ai(api.LABEL, api.HOST, api.SITE, api.SITE_HOST, api.KEY_PREFIX)
+
+    def ai_set_up(self) -> bool:
+        """The picked service has a key of its form and the user confirmed the notice (overview.connections)."""
+        name = self._ai_name()
+        return askai.service(name).told and askai.valid_key(askai.Key(name, getattr(self, "_claude_loaded", "")))
 
     def _session_key(self) -> str:
         """A key of the picked service that could not be stored encrypted (1.28): for this run only."""
@@ -428,15 +435,16 @@ class PaletteMixin:
     def _ai_tell(self, name: str, retry) -> bool:
         """Once per new service: where questions and pictures go from now on – the boxes were ticked for Anthropic. True:
         confirmed (then or before); else the question is on the screen and OK runs ``retry`` again. The check that
-        counts is in askai.request: without this nothing is sent."""
+        counts is in askai.request: without this nothing is sent. Gemini asks for more (askgemini.NOTICE)."""
         s = askai.service(name)
         if s.told:
             return True
-        if not self._ask(_("{name} benutzen?", name=s.api.LABEL), _(
+        text = getattr(s.api, "NOTICE", "") or N_(
                 "Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt "
                 "und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen "
-                "können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.",
-                company=s.api.COMPANY, host=s.api.HOST), retry, ok_text=_("Einverstanden")):
+                "können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.")
+        if not self._ask(_("{name} benutzen?", name=s.api.LABEL), _(text, company=s.api.COMPANY, host=s.api.HOST), retry,
+                         ok_text=_(getattr(s.api, "ACCEPT", "") or N_("Einverstanden"))):
             return False
         s.told = True
         self.settings.set(name + "_told", True)
@@ -513,7 +521,8 @@ class PaletteMixin:
         elif not key:
             self.cl_status_var.set(_("{ki}: kein API-Key eingetragen.") if on else "")
         elif not askai.valid_key(askai.Key(name, key)):
-            self.cl_status_var.set(_("{ki}: Das sieht nicht wie ein API-Key aus (beginnt mit {ki_prefix})."))
+            self.cl_status_var.set(_("{ki}: Das sieht nicht wie ein API-Key aus (beginnt mit {ki_prefix}).")
+                                   if self._ai_api().KEY_PREFIX else _("{ki}: Das sieht nicht wie ein API-Key aus."))
         elif on and not askai.service(name).told:
             self.cl_status_var.set(askai.error_text("told"))
         else:

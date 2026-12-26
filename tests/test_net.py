@@ -49,6 +49,7 @@ def test_no_kind_of_key_follows_to_another_host(header, add):
 # Regeln"), so it is added here by hand. The languages (i18n_*) only hold texts.
 HOSTS = {
     "askclaude": {"api.anthropic.com", "platform.claude.com"},                 # requests · pages the user opens
+    "askgemini": {"generativelanguage.googleapis.com", "aistudio.google.com"},
     "askopenai": {"api.openai.com", "platform.openai.com"},
     "musictrack": {"www.youtube.com"},                                         # page
     "official": {"stats.deadbydaylight.com"},                                  # page
