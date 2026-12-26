@@ -7151,4 +7151,15 @@ T = {
         'Terra – metà prezzo di Sol',
     'Luna – am günstigsten':
         'Luna – il più economico',
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        'Avanti',
+    'Seite zurück':
+        'Pagina indietro',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        'Torna alla pagina e alla sezione precedenti (Alt+Freccia sinistra o il tasto Indietro del mouse).',
+    'Seite vor':
+        'Pagina avanti',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        'Di nuovo avanti, dopo essere tornati indietro (Alt+Freccia destra o il tasto Avanti del mouse).',
 }

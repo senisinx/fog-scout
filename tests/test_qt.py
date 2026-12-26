@@ -3873,7 +3873,7 @@ def test_every_page_says_what_it_is_for_under_its_title():
 def test_the_new_signs_are_drawn(qapp):
     """1.24 (phase 2): the signs that replace ↻ ▸ ▾ ✕ ★ ⚑ ⚠ ● ← ↗ draw something at every size."""
     from fogscout import qt_icons
-    for name in ("star", "warning", "chevron_right", "chevron_down", "chevron_up", "rotate", "record", "back",
+    for name in ("star", "warning", "chevron_left", "chevron_right", "chevron_down", "chevron_up", "rotate", "record", "back",
                  "external", "close", "play", "search"):
         img = qt_icons.pixmap(name, "#ffffff", 20).toImage()
         lit = sum(1 for x in range(img.width()) for y in range(img.height()) if img.pixelColor(x, y).alpha() > 100)

@@ -277,6 +277,8 @@ Since 1.8.8 choice boxes and tick boxes have their own style like buttons and fi
 
 **Six pages** (since 1.57.81): the navigation shows Overview, Maps, Overlay, Statistics, Recordings and Settings. The **server** opens from "Server ›" in the settings, the **calculator** from the button "Calculator" in the statistics, the **log** from "Log" at the foot of the navigation; server and calculator have a way back on top. Ctrl+1…6 jump to the six pages, the search (Ctrl+F) still finds everything.
 
+**Back and forward** (since 1.60): ‹ and › above the navigation, Alt+Left/Right or the mouse's side buttons lead to the page and section before, and forward again (only in this window, only until the program ends).
+
 **Foldable navigation** (since 1.57.80): an arrow « at the foot of the navigation folds it to its icons (more room for the page), » opens it again – the program remembers the choice. Below the state there are now **OBS** and the **server** with a coloured dot and their state in words, next to them "Log".
 
 **Dark maps by Hens** (since 1.57.79): new map style "Dark (Hens)" on the Maps page and under Overlay → Map: the dark callout maps of [hens333.com/callouts](https://hens333.com/callouts/) (pictures by Lethia and diesermerlin, used with Hens' permission), 55 maps. Own pictures and Haddonfield (no dark map there) take the computed style "Dark"; Midwich has no floor switch in this style. Since 1.57.213 thin walls stay visible in the converted dark styles, and Hartshorne Mall has a clean outline.

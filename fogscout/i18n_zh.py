@@ -7151,4 +7151,15 @@ T = {
         'Terra – 价格是 Sol 的一半',
     'Luna – am günstigsten':
         'Luna – 最便宜',
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        '前进',
+    'Seite zurück':
+        '后退一页',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        '返回之前的页面和区域（Alt+← 或鼠标的后退键）。',
+    'Seite vor':
+        '前进一页',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        '后退之后再次前进（Alt+→ 或鼠标的前进键）。',
 }

@@ -664,6 +664,13 @@ class HotkeyButton(QPushButton):
     def show_text(self, text):
         _set(self, text)
 
+    def event(self, e):
+        # FSC-0012: while it records, a combination that is a shortcut of the window (Alt+Left) belongs to it
+        if e.type() == QEvent.ShortcutOverride and self._recording:
+            e.accept()
+            return True
+        return super().event(e)
+
     def keyPressEvent(self, e):
         if not self._recording:
             return super().keyPressEvent(e)

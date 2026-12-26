@@ -7151,4 +7151,15 @@ T = {
         'Terra – Sol の半額',
     'Luna – am günstigsten':
         'Luna – 最も安い',
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        '進む',
+    'Seite zurück':
+        '前のページに戻る',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        '直前のページとセクションに戻ります（Alt+← またはマウスの「戻る」ボタン）。',
+    'Seite vor':
+        '次のページに進む',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        '戻ったあと、もう一度先へ進みます（Alt+→ またはマウスの「進む」ボタン）。',
 }
