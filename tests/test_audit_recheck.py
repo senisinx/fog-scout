@@ -315,7 +315,7 @@ def test_an_archive_left_over_can_still_be_cleared(tmp_path):
 @pytest.mark.parametrize("name, ok", [("Hex: Ruin", True), ("Scourge Hook: Pain Resonance", True), ("C: x", False),
                                       ("C:x", False), ("host:80", False)])
 def test_perks_with_a_colon_reach_the_summary(name, ok):
-    assert bool(statsclaude._LABEL.fullmatch(name)) is ok
+    assert statsclaude.known("killer_perk", name) == (name if ok else statsclaude.OTHER)
 
 
 def test_a_broken_gap_line_is_kept_aside(tmp_path):

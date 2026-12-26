@@ -4,18 +4,21 @@ Statistik-Fragen"): what a statistics question sends to Claude and how the answe
 ``summary`` folds the joined rounds (App._joined: own rounds + official matches) into counts and rates per group –
 role, own killer, map, opposing killer, server region, time of day, weekday. Never a single round, never a time
 stamp finer than the day of the first and last round, never a player name (the official file holds none; only the
-character a player played is used, as a group), never a path, server address, file name or song title. Groups with
+character a player played is used, as a group), never a path, server address, file name or song title. FSC-0022: a
+group is named only as this program's own lists name it (``known``) – a killer's name is read from the screen and could
+be any text there; all others of a kind are one group (OTHER). Groups with
 fewer than ``MIN_GROUP`` rounds are left out, at most ``MAX_GROUPS`` per kind (the most played).
 
 Claude answers with one text (SCHEMA); the App shows it as plain text only (qt_common.PlainLabel), nothing runs."""
 from __future__ import annotations
 
+import functools
 import json
-import re
 import statistics
 import time
 
 from . import history, official
+from .textnorm import fold
 
 MAX_QUESTION = 300               # characters of the question sent at most
 MAX_ANSWER = 1200                # characters of the answer shown at most
@@ -23,6 +26,8 @@ MAX_GROUPS = 25                  # groups per kind at most (the most played)
 MIN_GROUP = 2                    # a group with fewer rounds is left out (one round would be raw data)
 MAX_TOKENS = 4096
 HOURS = (("night", 0, 6), ("morning", 6, 12), ("afternoon", 12, 18), ("evening", 18, 24))
+ROLES = ("killer", "survivor")
+OTHER = "other"                  # the one group of everything whose name this program does not know
 WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
 SYSTEM = ("You answer questions about a player's own Dead by Daylight statistics for Fog Scout, a desktop "
@@ -31,7 +36,8 @@ SYSTEM = ("You answer questions about a player's own Dead by Daylight statistics
           "With 'this_week' and 'last_week' it is two such summaries to compare. 'kills' is the average "
           "number of survivors killed per killer match (0–4), 'escape' the share of survivor matches escaped, "
           "'n' the number of rounds, 'n_official' how many of them have official match data (kills, escapes and "
-          "bloodpoints only exist for those). Answer in the language of the question in at most five short "
+          "bloodpoints only exist for those). The group 'other' holds everything whose name the app does not know. "
+          "Answer in the language of the question in at most five short "
           "sentences, with the numbers that support the answer. Base everything on the summary; if it does not "
           "contain what the question needs, say so plainly. Do not invent rounds, players or numbers.")
 
@@ -93,8 +99,24 @@ class _Group:
         return d
 
 
-# "Hex: Ruin", "Scourge Hook: …": a colon after a word and before a blank – no drive, no address
-_LABEL = re.compile(r"(?!.*\d\.\d)(?:[^\\/:@<>{}|\x00-\x1f]|(?<=[A-Za-z]{3}):(?= )){1,60}")
+@functools.lru_cache(maxsize=1)
+def _lists() -> dict:
+    """{kind of name: {folded name: the name as it is sent}} – only from the program's own lists."""
+    from . import catalog, lobby, regions, shuffle
+    killers = {fold(k): k for k in lobby.KILLERS}
+    killers |= {fold(k.removeprefix("The ")): k for k in lobby.KILLERS}
+    killers |= {fold(skin): k for skin, k in lobby.SKINS.items()}
+    perks = shuffle.perk_names()
+    return {"killer": killers, "map": {fold(m): m for m in catalog.known_labels()},
+            "region": {fold(c): c for c in regions.NAMES},
+            "killer_perk": {fold(p): p for p in perks["K"]}, "survivor_perk": {fold(p): p for p in perks["S"]}}
+
+
+def known(what: str, name) -> str:
+    """FSC-0022 (F06): the name as this program's list has it, OTHER for any other text, "" for none. ``what``: killer,
+    map, region, killer_perk, survivor_perk."""
+    text = str(name or "").strip()
+    return _lists()[what].get(fold(text), OTHER) if text else ""
 
 
 def _counts(g: _Group) -> tuple:
@@ -113,8 +135,7 @@ def _table(groups: dict, ref: _Group | None = None, partition: bool = True) -> d
     is 0 or at least MIN_GROUP rounds, else the smallest shown group goes too (one hidden round was ``ref`` minus the
     shown groups: its own values). Not a partition (perks: a round in several groups): each shown group leaves 0 or at
     least MIN_GROUP rounds of ``ref`` outside it, else it goes."""
-    # 1.57.174 (audit): the names come from files – a path or an address in one is no map, killer or perk
-    kept = [(k, g) for k, g in groups.items() if k and g.n >= MIN_GROUP and _LABEL.fullmatch(str(k))]
+    kept = [(k, g) for k, g in groups.items() if k and g.n >= MIN_GROUP]
     kept.sort(key=lambda kg: (-kg[1].n, kg[0]))
     kept = kept[:MAX_GROUPS]
     if ref is not None:
@@ -136,8 +157,18 @@ def _opposing_killer(m):
 
 def summary(rounds, off: dict, include_farming: bool = True) -> dict:
     """The summary Claude sees. ``rounds``: history.Round (App._joined().rounds), ``off``: id(round) -> its
-    official.Match. Custom games never count; farming rounds only with ``include_farming``."""
+    official.Match. Custom games never count; farming rounds only with ``include_farming``.
+
+    FSC-0022 (F14): what is sent may leave no single round over. The kinds of a role hold that against the rounds of the
+    role – so they go only when the role itself holds it against all rounds (``by_role``); else "all" minus a killer's
+    rounds was the one survivor round. A role played once would take the other one's tables with it: that round is
+    left out of the whole summary instead."""
     used = [r for r in rounds if not r.custom and (include_farming or not r.farming)]
+    roles = {id(r): _role(r, off.get(id(r))) for r in used}
+    played = [roles[id(r)] for r in used]
+    enough_of = [r for r in used if played.count(roles[id(r)]) >= MIN_GROUP]
+    if len(enough_of) >= MIN_GROUP:
+        used = enough_of
     out = {"rounds": len(used)}
     if len(used) < MIN_GROUP:
         # 1.55.4 (audit SEC-4): MIN_GROUP held only for the groups – with one round "all" (and the first/last day)
@@ -153,34 +184,42 @@ def summary(rounds, off: dict, include_farming: bool = True) -> dict:
     by_role = {"killer": _Group(), "survivor": _Group()}       # 1.57.194: what the role's kinds are taken from
     for r in used:
         m = off.get(id(r))
-        role = r.role or (m.role if m is not None else "")
+        role = roles[id(r)]
         lt = time.localtime(r.t)
         keys = {"by_role": role or "unknown",
-                "by_region": r.region,
+                "by_region": known("region", r.region),
                 "by_time_of_day": next(name for name, a, b in HOURS if a <= lt.tm_hour < b),
                 "by_weekday": WEEKDAYS[lt.tm_wday]}
         if role == "killer":
-            keys["killer_by_own_killer"] = r.killer or (m.character if m is not None else "")
-            keys["killer_by_map"] = r.map
+            keys["killer_by_own_killer"] = known("killer", r.killer or (m.character if m is not None else ""))
+            keys["killer_by_map"] = known("map", r.map)
         elif role == "survivor":
-            keys["survivor_by_map"] = r.map
-            keys["survivor_by_opposing_killer"] = _opposing_killer(m)
+            keys["survivor_by_map"] = known("map", r.map)
+            keys["survivor_by_opposing_killer"] = known("killer", _opposing_killer(m))
         total.add(r, m)
         if role in by_role:
             by_role[role].add(r, m)
         for kind, key in keys.items():
             if key:
                 kinds[kind].setdefault(key, _Group()).add(r, m)
-        if m is not None and role in ("killer", "survivor"):     # 1.36: the own loadout only (official data)
-            for perk in {_name(p) for p in m.perks or ()} - {""}:
+        if m is not None and role in ROLES:                      # 1.36: the own loadout only (official data)
+            for perk in {known(role + "_perk", _name(p)) for p in m.perks or ()} - {"", OTHER}:
                 kinds[role + "_by_own_perk"].setdefault(perk, _Group()).add(r, m)
     out["all"] = total.out()
-    for kind, groups in kinds.items():
-        ref = by_role[kind.split("_")[0]] if kind.startswith(("killer_", "survivor_")) else total
+    for kind, groups in kinds.items():                         # by_role comes first
+        role = kind.split("_")[0]
+        if role in ROLES and role not in out.get("by_role", {}):
+            continue
+        ref = by_role.get(role, total)
         table = _table(groups, ref, partition=not kind.endswith("_own_perk"))
         if table:
             out[kind] = table
     return out
+
+
+def _role(r, m) -> str:
+    role = r.role or (m.role if m is not None else "")
+    return role if role in ROLES else ""
 
 
 def enough(data: dict) -> bool:
