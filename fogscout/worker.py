@@ -21,7 +21,7 @@ from .capture import (IS_WIN, ImageSource, ScreenGrabber, cursor_state, find_gam
                       overlaps, windows_above)
 from .i18n import _
 from .detector import (MIN_NAME_CHARS, ROI, Accumulator, BannerReader, OutOfMatchWatcher, currency_box, fills_bars,
-                       has_loading_bar, is_dark, letterbox_rows)
+                       has_loading_bar, is_dark, letterbox_rows, reads_name)
 from .layout import MIN_VBAR
 from .lobby import LobbyReader, QueueTracker, SteadyCorner, corner_box, crossplay_box, crossplay_off, result_box
 from .ticktime import CpuShare, GrabTimes, LookTimes
@@ -251,6 +251,13 @@ def tracker_banner(line: bool, session: bool, named: bool, tick: float, named_t:
 def named_frames(frames) -> list:
     """1.57.149: the looks (name text, realm text, fit) of a sighting that read a name at all."""
     return [f for f in frames if name_chars(f[0]) >= MIN_NAME_CHARS]
+
+
+def unread(res, fit_ok: float) -> bool:
+    """1.57.210: no ticked language reads this look (a detector.FrameResult) – its best name fits badly, or is not
+    probable for the picture itself (detector.reads_name): such a look is no evidence for a map, so it is not "read"
+    here either. Then the models of the scripts not in use are asked what stands there (gamelang)."""
+    return res.name_fit < fit_ok or not reads_name(res)
 
 
 class DetectionWorker(threading.Thread):
@@ -775,7 +782,7 @@ class DetectionWorker(threading.Thread):
                                     and self.settings.get("game_lang_auto", True)):
                                 maps_, active = self.catalog.maps.values(), set(self.catalog.languages)
                                 hit = gamelang.vote(lang_votes, res.name_text, res.realm_text, maps_, active)
-                                if hit is None and res.name_fit < acc.fit_ok:
+                                if hit is None and unread(res, acc.fit_ok):
                                     # 1.49: another script? From the second look nothing ticked can read (the
                                     # first is often the banner fading in) the models of the scripts not in use
                                     # read the same two lines – PROBE_LOOKS times per banner, then never again
