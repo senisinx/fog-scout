@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 
 import pytest
 
@@ -146,28 +147,84 @@ def test_ci_and_start_bat_install_only_pinned_tools():
         assert "pip install pip==" not in text and "--require-hashes --only-binary=:all: -r requirements-pip.txt" in text
 
 
+def _workflow_text(name):
+    with open(os.path.join(os.path.join(ROOT, ".github", "workflows"), name), encoding="utf-8") as fh:
+        return fh.read()
+
+
+def _release_source_script() -> str:
+    """The shell lines of the check's one step, as GitHub runs them (they are the end of the file)."""
+    text = _workflow_text("release-source.yml")
+    lines = text[text.index("        run: |\n") + len("        run: |\n"):].splitlines()
+    assert lines and all(not x.strip() or x.startswith(" " * 10) for x in lines)
+    return "\n".join(x[10:] for x in lines) + "\n"
+
+
 def test_main_takes_only_releases_from_develop_or_a_hotfix():
-    """Branch model (26.12.2026): every reviewed change goes to develop, main only gets releases – start.bat follows
-    main (update.py), so its users get nothing that was not released. The check "release-source" (required on main)
-    lets a pull request into main through only from develop or hotfix/* of this repository; both workflows also run
-    on pushes to develop, and the release still starts by hand on main alone."""
-    with open(os.path.join(ROOT, ".github", "workflows", "tests.yml"), encoding="utf-8") as fh:
-        tests = fh.read()
-    with open(os.path.join(ROOT, ".github", "workflows", "build.yml"), encoding="utf-8") as fh:
-        build = fh.read()
+    """Branch model (26.12.2026): every reviewed change goes to develop; main gets only what the owner releases – a pull
+    request from develop or hotfix/<name> of this repository (check "release-source", required on main). start.bat
+    follows main: the merge into main is the release of the source, the installer is built by hand right after it.
+    Round 1 of the second review: the check is a workflow of its own that runs again when the base of a pull request
+    changes and is never skipped (a skipped job passes as a required check); both other workflows run on every pull
+    request and on pushes to develop, and the release still starts by hand on main alone."""
+    tests, build, source = (_workflow_text(n) for n in ("tests.yml", "build.yml", "release-source.yml"))
     for wf in (tests, build):
-        assert "push:\n    branches: [main, develop]" in wf
-    job = tests[tests.index("\n  release-source:"):]
-    assert "name: release-source" in job
-    assert "if: github.event_name == 'pull_request' && github.base_ref == 'main'" in job
-    assert '"$HEAD" == "develop" || "$HEAD" == hotfix/*' in job and '"$HEAD_REPO" != "$BASE_REPO"' in job
-    script = job[job.index("        run: |"):]
-    assert "${{" not in script                              # the branch name only through the environment
+        on = wf[wf.index("\non:\n"):wf.index("\npermissions:")]
+        assert "\n  pull_request:\n  push:\n    branches: [main, develop]\n" in on          # every pull request, both branches
+        assert "types:" not in on and "branches-ignore" not in on
+        assert "\n  release-source:" not in wf and "release-source.yml" in build     # the check is not a job of these
+    head, job = source[:source.index("\njobs:")], source[source.index("\njobs:"):]
+    on = head[head.index("\non:\n"):head.index("\npermissions:")]
+    assert on.split() == ["on:", "pull_request:", "types:", "[opened,", "synchronize,", "reopened,", "edited]"]
+    assert "\npermissions: {}\n" in head                       # the job needs nothing, not even to read the repository
+    assert job.count("\n  release-source:\n    name: release-source\n") == 1 and job.count("\n  ") - job.count("\n   ") == 1
+    assert "\n    if:" not in job and "continue-on-error" not in source      # always runs, and a failure counts
+    assert "uses:" not in source and "checkout" not in job.replace("# no checkout", "")   # nothing of the pull request runs
+    for name, value in (("BASE", "github.base_ref"), ("HEAD", "github.head_ref"),
+                        ("HEAD_REPO", "github.event.pull_request.head.repo.full_name"),
+                        ("BASE_REPO", "github.repository")):
+        assert job.count("          %s: ${{ %s }}\n" % (name, value)) == 1, name     # each name gets its own value
+    assert "${{" not in _release_source_script()               # names of branches only through the environment
+    for line in _release_source_script().splitlines():       # … and never printed: a name could be a workflow command
+        assert "echo" not in line or "$" not in line.split("echo", 1)[1], line
     assert "github.ref == 'refs/heads/main'" in build and "refs/heads/develop" not in build     # publishes: main only
     from fogscout import update
     import inspect
     assert inspect.signature(update.check).parameters["branch"].default == "main"               # start.bat: main
     assert inspect.signature(update.update).parameters["branch"].default == "main"
+
+
+OWN = "senisinx/fog-scout"
+RELEASE_SOURCES = [                                           # base, head, the head's repository, passes
+    ("develop", "feature/x", OWN, True), ("develop", "feature/x", "someone/fork", True),      # not into main
+    ("main", "develop", OWN, True), ("main", "hotfix/crash", OWN, True), ("main", "hotfix/1.59.3_fix-a", OWN, True),
+    ("main", "feature/x", OWN, False), ("main", "fix/x", OWN, False), ("main", "main", OWN, False),
+    ("main", "Develop", OWN, False), ("main", "develop2", OWN, False), ("main", "develop/x", OWN, False),
+    ("main", "hotfix", OWN, False), ("main", "hotfix/", OWN, False), ("main", "hotfix/a/b", OWN, False),
+    ("main", "xhotfix/a", OWN, False), ("main", "Hotfix/a", OWN, False), ("main", "hotfix/a b", OWN, False),
+    ("main", "hotfix/a\nb", OWN, False), ("main", "hotfix/$(exit 0)", OWN, False), ("main", "hotfix/*", OWN, False),
+    ("main", "", OWN, False), ("main", "develop", "", False),
+    ("main", "develop", "someone/fork", False), ("main", "hotfix/a", "someone/fork", False),  # a fork's branch names
+    ("main", "develop", OWN.upper(), False),
+    ("", "develop", OWN, False),                              # no base: nothing can be said, so it does not pass
+]
+
+
+@pytest.mark.skipif(sys.platform == "win32" or not shutil.which("bash"), reason="the script runs in bash, as on GitHub")
+@pytest.mark.parametrize("base, head, head_repo, passes", RELEASE_SOURCES)
+def test_the_release_source_script_lets_through_only_what_it_says(base, head, head_repo, passes):
+    """The real script of the workflow with a pull request's four names: 0 = may be merged, 1 = refused, nothing else."""
+    env = {"PATH": os.environ["PATH"], "BASE": base, "HEAD": head, "HEAD_REPO": head_repo, "BASE_REPO": OWN}
+    r = subprocess.run(["bash", "-c", _release_source_script()], env=env, capture_output=True, text=True, timeout=60)
+    assert r.returncode == (0 if passes else 1), r.stdout + r.stderr
+
+
+@pytest.mark.skipif(sys.platform == "win32" or not shutil.which("bash"), reason="the script runs in bash, as on GitHub")
+def test_the_release_source_script_fails_without_its_names():
+    """An unset name is an error (set -u), never a pass."""
+    r = subprocess.run(["bash", "-c", _release_source_script()], env={"PATH": os.environ["PATH"]}, capture_output=True,
+                       text=True, timeout=60)
+    assert r.returncode != 0
 
 
 def test_every_rule_file_is_named_in_claude_md():
