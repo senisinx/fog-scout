@@ -16,7 +16,8 @@ RUNTIME = re.compile(r"(^|/)(settings\.json(\.broken)?|(fogscout|dbdmapscout)\.l
                      r"(^|/)(debug|user_maps|cache|backup|\.venv)/|^corpus/")
 SECRET = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|"
                     r"github_pat_[A-Za-z0-9_]{40,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|"
-                    r"sk-ant-(?:api|admin)\d{2}-[A-Za-z0-9_-]{40,}")      # review F-02: the user's own Claude key
+                    r"sk-ant-(?:api|admin)\d{2}-[A-Za-z0-9_-]{40,}|"      # review F-02: the user's own Claude key
+                    r"sk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{40,}|(?<![A-Za-z0-9-])sk-[A-Za-z0-9]{40,}")   # OpenAI's (FSC-0016)
 TEXT = (".py", ".js", ".md", ".bat", ".txt", ".json", ".yml", ".yaml", ".cfg", ".toml", ".ini")
 
 
@@ -53,6 +54,16 @@ def test_an_anthropic_key_is_recognised_but_not_the_prefix_in_texts():
     assert SECRET.search(head + "api03-" + "A" * 80 + "-x_Q")
     assert SECRET.search("key = '" + head + "admin01-" + "b" * 48 + "'")
     for harmless in (head, head + "api03-", "beginnt mit " + head + ".", head + "api03-" + "x" * 12,
+                     "(" + head + "…)"):
+        assert not SECRET.search(harmless), harmless
+
+
+def test_an_openai_key_is_recognised_but_not_the_prefix_in_texts():
+    """FSC-0016: the same for the user's own OpenAI key – with a project, of a service account, and the old form."""
+    head = "sk-"
+    for key in (head + "proj-" + "A1_-" * 20, head + "svcacct-" + "b" * 60, head + "admin-" + "C" * 60, head + "a1B2" * 12):
+        assert SECRET.search("key = '" + key + "'"), key[:12]
+    for harmless in (head, head + "proj-", head + "proj-" + "x" * 12, head + "x" * 20, "ta" + head + "a" * 48,
                      "(" + head + "…)"):
         assert not SECRET.search(harmless), harmless
 
