@@ -11,12 +11,15 @@ import time
 import pytest
 from PIL import Image
 
-from fogscout import (app_palette, app_settings, askai, askclaude, askgemini, askopenai, config, editcommands, highlights, history,
+from fogscout import (app_settings, askai, askclaude, askopenai, config, editcommands, highlights, history,
                       i18n, moments, obsrec, official, sequence, statsclaude, textfind)
-from test_ai_review import APIS, KEYS, Api, _answer, api, each_service  # noqa: F401 – ``api`` is a fixture
-from test_askopenai import Card, card  # noqa: F401 – a fixture
+import test_ai_review
+import test_askopenai
+from test_ai_review import APIS, KEYS, _answer, each_service
 
-CLAUDE, OPENAI, GEMINI = (KEYS[n] for n in askai.SERVICES)
+api, card = test_ai_review.api, test_askopenai.card                # the fixtures
+
+CLAUDE, OPENAI = KEYS["claude"], KEYS["openai"]
 STATE = sequence.EditState(parts=[sequence.Part(0.0, 20.0)])
 
 
@@ -175,7 +178,7 @@ def test_replaced_settings_stop_every_request_until_the_restart(tmp_path):
 
 
 # ------------------------------------------------------------------ F08, F09: the card shows what is used
-def test_a_stored_stand_in_is_shown_as_what_is_used(card):  # noqa: F811
+def test_a_stored_stand_in_is_shown_as_what_is_used(card):
     c = card(ai_service="gemini", gemini_told=True, gemini_model="neon")
     s = askai.service("gemini")
     assert c.cl_model_var.get().startswith("Helium") and (s.line, s.exact) == ("helium", "")
@@ -186,7 +189,7 @@ NEWER = {"claude": ("opus", "claude-opus-9-1", "Opus 9.1"), "openai": ("sol", "g
 
 
 @each_service
-def test_the_card_shows_a_newer_model_and_uses_it_only_when_picked(card, api, name):  # noqa: F811
+def test_the_card_shows_a_newer_model_and_uses_it_only_when_picked(card, api, name):
     line, new, shown = NEWER[name]
     a = api(name, line, models=[new, APIS[name].MODELS[line]])
     c = card(ai_service=name, **({f"{name}_told": True} if name != "claude" else {}), **{f"{name}_model": line})
@@ -213,7 +216,7 @@ def test_the_card_shows_a_newer_model_and_uses_it_only_when_picked(card, api, na
 
 
 @each_service
-def test_a_model_picked_by_name_is_still_picked_after_a_start(card, name):  # noqa: F811
+def test_a_model_picked_by_name_is_still_picked_after_a_start(card, name):
     _line, new, shown = NEWER[name]
     c = card(ai_service=name, **{f"{name}_model": new})
     assert shown in c.cl_model_var.get() and askai.service(name).pick == new and "unbekannt" in c.cl_cost_var.get()
@@ -229,7 +232,7 @@ def _on_disk(c):
         return ""
 
 
-def test_an_erased_key_is_off_the_disk_at_once(card):  # noqa: F811
+def test_an_erased_key_is_off_the_disk_at_once(card):
     c = card()
     c.cl_key_var.set(CLAUDE)
     assert c.settings.save() and _on_disk(c)
@@ -238,7 +241,7 @@ def test_an_erased_key_is_off_the_disk_at_once(card):  # noqa: F811
     assert _on_disk(c) == ""                                                       # Card._save_soon does nothing
 
 
-def test_a_key_that_could_not_be_erased_is_said_and_tried_again(card, monkeypatch):  # noqa: F811
+def test_a_key_that_could_not_be_erased_is_said_and_tried_again(card, monkeypatch):
     c = card(claude_on=True)
     c.cl_key_var.set(CLAUDE)
     assert c.settings.save()
@@ -251,7 +254,7 @@ def test_a_key_that_could_not_be_erased_is_said_and_tried_again(card, monkeypatc
     assert not c.questions and _on_disk(c) == "" and "kein API-Key" in c.cl_status_var.get()
 
 
-def test_a_replaced_key_is_not_used_any_more(card):  # noqa: F811
+def test_a_replaced_key_is_not_used_any_more(card):
     c = card()
     c.cl_key_var.set(CLAUDE)
     other = askai.Key("claude", str(CLAUDE)[:-1] + "z")
@@ -265,7 +268,7 @@ def test_a_replaced_key_is_not_used_any_more(card):  # noqa: F811
 
 
 # ------------------------------------------------------------------ F12, F18
-def test_the_diagnosis_holds_the_plain_name_of_a_model(card):  # noqa: F811
+def test_the_diagnosis_holds_the_plain_name_of_a_model(card):
     c = card()
     s = askai.service("claude")
     s.choice.used[s.pick] = "claude-opus-5-6\nsk-ant-api03-secret"
@@ -280,7 +283,7 @@ class _Events(list):
 
 
 @pytest.mark.parametrize("meanwhile", ["service", "key", "erased", "nothing"])
-def test_a_late_check_speaks_only_for_its_service_and_key(card, monkeypatch, meanwhile):  # noqa: F811
+def test_a_late_check_speaks_only_for_its_service_and_key(card, monkeypatch, meanwhile):
     c = card(gemini_told=True)
     c.events = _Events()
     c.cl_key_var.set(CLAUDE)
@@ -323,7 +326,7 @@ def test_a_permit_ends_with_the_service_the_key_or_the_pictures():
     assert str(CLAUDE) not in repr(vars(p))
 
 
-def test_nothing_is_sent_after_the_permission_ended(api):  # noqa: F811
+def test_nothing_is_sent_after_the_permission_ended(api):
     a = api("claude")
     now = [CLAUDE]
     p = askai.Permit(lambda: now[0])
@@ -596,7 +599,7 @@ class _Palette:
 
 
 @pytest.mark.parametrize("kind, data", [("stats", {"answer": "alt"}), ("answer", {"answer": "alt", "ids": []}), ("error", {"error": "quota"})])
-def test_the_search_shows_no_answer_of_the_service_before(card, kind, data):  # noqa: F811
+def test_the_search_shows_no_answer_of_the_service_before(card, kind, data):
     c = card(claude_on=True, claude_stats=True, openai_told=True)
     c.cl_key_var.set(CLAUDE)
     c.qt = type("Qt", (), {"palette": _Palette()})()
@@ -608,4 +611,3 @@ def test_the_search_shows_no_answer_of_the_service_before(card, kind, data):  # 
     c.settings.set("ai_service", "openai")
     c._claude_event(kind, dict(data, question="wo"))
     assert "geändert" in c.qt.palette.errors[-1] and not sent[0].permit.holds()
-    assert app_palette.CLAUDE_BOXES and isinstance(c, Card) and Api and GEMINI and askgemini
