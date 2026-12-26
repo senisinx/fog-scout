@@ -1,4 +1,4 @@
-# Runs the test suite on every pull request and push to main: on Linux, and on Windows for the
+# Runs the test suite on every pull request and push to main or develop: on Linux, and on Windows for the
 # Win32 parts (native overlay, notification window, hotkeys, window capture) that Linux never runs.
 # 1.28: every supported Python (3.12–3.14, start.bat) on Linux, the lowest and highest on Windows; the jobs on
 # 3.12 keep their old names ("pytest", "windows") so required checks stay the same. Actions are pinned to the
@@ -8,13 +8,14 @@ name: Tests
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, develop]
 
 permissions:
   contents: read
 
 concurrency:
-  # a new push to the same pull request cancels its older run; runs on main always finish
+  # a new push to the same pull request cancels its older run; a newer push to main or develop does not
+  # cancel a run that has started (one that still waits can be replaced by a newer one of the same branch)
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -56,7 +57,8 @@ jobs:
   windows:
     name: ${{ matrix.python == '3.12' && 'windows' || format('windows ({0})', matrix.python) }}
     runs-on: windows-latest
-    timeout-minutes: 20
+    # the suite takes 13 to 20 minutes here, depending on the runner: at 20 a run was cut off at 98 %, all green
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:

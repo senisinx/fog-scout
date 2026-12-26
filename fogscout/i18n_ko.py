@@ -3431,8 +3431,8 @@ T = {
         '들리는 소리만 업로드',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird nur die hörbare Tonspur. Discord und Mikrofon bleiben darin, wenn sie im Mix für Clips gewählt sind.':
         '통화에 참여한 모든 사람이 녹화에 동의해야 합니다 – 들리는 오디오 트랙만 업로드됩니다. 클립용 믹스에서 선택했다면 Discord와 마이크는 그 안에 남습니다.',
-    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen nicht sicher trennen, etwa bei Runden und Clips aus Versionen vor 1.60, wird nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
-        '녹화와 즉석 클립에는 들리는 소리 외에도 제외한 것까지 모든 소스가 각각 별도 트랙으로 들어 있습니다. 켬: 영상과 오디오 트랙 하나만 있는 사본을 업로드합니다. 클립은 재생할 때 들리는 소리이고, 라운드는 즉석 클립용으로 선택한 소스의 믹스입니다. 거기서 선택했다면 Discord와 마이크는 남습니다. 1.60 이전 버전의 라운드와 클립처럼 소스를 확실하게 분리할 수 없으면 업로드하지 않습니다. 원본 파일은 그대로이며 사본은 업로드 후 삭제됩니다. 끔: 파일을 모든 오디오 트랙과 함께 업로드합니다.',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen nicht sicher trennen, etwa bei Runden und Clips aus Versionen vor 1.61, wird nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        '녹화와 즉석 클립에는 들리는 소리 외에도 제외한 것까지 모든 소스가 각각 별도 트랙으로 들어 있습니다. 켬: 영상과 오디오 트랙 하나만 있는 사본을 업로드합니다. 클립은 재생할 때 들리는 소리이고, 라운드는 즉석 클립용으로 선택한 소스의 믹스입니다. 거기서 선택했다면 Discord와 마이크는 남습니다. 1.61 이전 버전의 라운드와 클립처럼 소스를 확실하게 분리할 수 없으면 업로드하지 않습니다. 원본 파일은 그대로이며 사본은 업로드 후 삭제됩니다. 끔: 파일을 모든 오디오 트랙과 함께 업로드합니다.',
     'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
         '소리 소스가 선택되지 않았습니다(설정 → 녹화 → \'즉석 클립(F8)에 포함할 소리\')',
     'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
@@ -4043,6 +4043,8 @@ T = {
         '작업에 잘못된 서버 이름: {name}',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
         '쓴 직후 hosts 파일이 다시 바뀌었습니다(백신 또는 다른 프로그램?).',
+    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
+        '도우미 프로그램에 전달된 작업을 읽을 수 없거나 올바르지 않습니다. hosts 파일은 변경되지 않았습니다.',
     'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
         'hosts 파일을 쓸 권한이 없습니다(관리자 권한?).',
     'Aufbau der Match-Daten speichern':
@@ -7197,4 +7199,17 @@ T = {
         '가격을 알 수 없는 모델에 보낸 요청 {n}개는 제외되었습니다.',
     '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
         '{ki}: 여기서는 키를 삭제했지만 설정을 저장하지 못했습니다 – 이 PC의 파일에 아직 남아 있을 수 있습니다. "키 삭제"를 다시 클릭하세요.',
+    "Nicht gespeichert – der bisherige Key gilt weiter.":
+        "저장하지 않았습니다 – 기존 키가 계속 유효합니다.",
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        '앞으로',
+    'Seite zurück':
+        '이전 페이지로',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        '이전 페이지와 섹션으로 돌아갑니다(Alt+← 또는 마우스의 뒤로 버튼).',
+    'Seite vor':
+        '다음 페이지로',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        '뒤로 간 다음 다시 앞으로 갑니다(Alt+→ 또는 마우스의 앞으로 버튼).',
 }

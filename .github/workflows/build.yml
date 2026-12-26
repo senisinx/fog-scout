@@ -9,13 +9,15 @@
 # relupdate.py). Only this job may write (contents: write); pull requests never reach it. Unsigned for now.
 # 1.50.7 (Saru: "Den Release erst erstellen wenn ich es dir sage"): a merge only builds and checks; the release is
 # published only when the workflow is started by hand on main (Actions → Build → Run workflow, workflow_dispatch).
+# Branch model (26.12.2026): merges go to develop and are built there; main takes only releases (a pull request
+# from develop or hotfix/<name>, check "release-source") and is still the only branch that publishes.
 # Actions are pinned to the full commit SHA of their tag (the tag is in the comment), as in tests.yml.
 name: Build
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:      # 1.50.7: started by hand – the only way to a release
 
 permissions:
@@ -333,7 +335,8 @@ jobs:
       # - Only a newer build: re-running an older run (Actions → "Re-run") has its old run number and commit – its
       #   tag was deleted with the release, so it would come back as the newest release and remove the real one.
       #   The run number counts per workflow file: this file keeps its name (test_the_release_only_moves_forward).
-      # - Only a tested commit: every check of tests.yml ran on $GITHUB_SHA and passed (the push to main runs them).
+      # - Only a tested commit: five passed checks with the names of tests.yml (pytest ×3, windows ×2) on $GITHUB_SHA
+      #   (the push to main runs them; it does not wait for them – start the release when they are through).
       - name: Vor dem Veröffentlichen – nur ein neuerer Build, nur ein geprüfter Commit
         env:
           GH_TOKEN: ${{ github.token }}

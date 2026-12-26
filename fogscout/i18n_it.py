@@ -3431,8 +3431,8 @@ T = {
         'Carica solo l\'audio udibile',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird nur die hörbare Tonspur. Discord und Mikrofon bleiben darin, wenn sie im Mix für Clips gewählt sind.':
         'Tutti i partecipanti alla conversazione devono acconsentire alla registrazione – viene caricata solo la traccia udibile. Discord e microfono restano inclusi se sono scelti nel mix per le clip.',
-    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen nicht sicher trennen, etwa bei Runden und Clips aus Versionen vor 1.60, wird nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
-        'Dietro l\'audio udibile, registrazioni e clip istantanee contengono ogni fonte ancora una volta su una propria traccia, anche quelle escluse. Attivo: viene caricata una copia con l\'immagine e una sola traccia audio. Per le clip è l\'audio che senti riproducendole, per i round un mix delle fonti selezionate per le clip istantanee. Discord e microfono restano quindi inclusi se li hai scelti lì. Se le fonti non si possono separare con certezza, ad esempio in round e clip di versioni precedenti alla 1.60, non viene caricato nulla. Il tuo file resta invariato, la copia viene eliminata dopo il caricamento. Disattivo: il file viene caricato con tutte le tracce audio.',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen nicht sicher trennen, etwa bei Runden und Clips aus Versionen vor 1.61, wird nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        'Dietro l\'audio udibile, registrazioni e clip istantanee contengono ogni fonte ancora una volta su una propria traccia, anche quelle escluse. Attivo: viene caricata una copia con l\'immagine e una sola traccia audio. Per le clip è l\'audio che senti riproducendole, per i round un mix delle fonti selezionate per le clip istantanee. Discord e microfono restano quindi inclusi se li hai scelti lì. Se le fonti non si possono separare con certezza, ad esempio in round e clip di versioni precedenti alla 1.61, non viene caricato nulla. Il tuo file resta invariato, la copia viene eliminata dopo il caricamento. Disattivo: il file viene caricato con tutte le tracce audio.',
     'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
         'non è scelta nessuna fonte per l\'audio (Impostazioni → Registrazioni → «Clip istantanea (F8) con audio da»)',
     'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
@@ -4043,6 +4043,8 @@ T = {
         'Nome server non valido nel processo: {name}',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
         'Il file hosts è stato modificato di nuovo subito dopo la scrittura (antivirus o un altro programma?).',
+    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
+        'L\'incarico per il programma di supporto non è leggibile o non è valido. Il file hosts è invariato.',
     'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
         'Nessun permesso di scrivere il file hosts (diritti di amministratore?).',
     'Aufbau der Match-Daten speichern':
@@ -7197,4 +7199,17 @@ T = {
         'Senza {n} richieste a un modello dal prezzo sconosciuto.',
     '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
         '{ki}: la chiave è eliminata qui, ma non è stato possibile salvare le impostazioni – può essere ancora nel file su questo PC. Fai di nuovo clic su «Elimina chiave».',
+    "Nicht gespeichert – der bisherige Key gilt weiter.":
+        "Non salvata – resta valida la chiave precedente.",
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        'Avanti',
+    'Seite zurück':
+        'Pagina indietro',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        'Torna alla pagina e alla sezione precedenti (Alt+Freccia sinistra o il tasto Indietro del mouse).',
+    'Seite vor':
+        'Pagina avanti',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        'Di nuovo avanti, dopo essere tornati indietro (Alt+Freccia destra o il tasto Avanti del mouse).',
 }

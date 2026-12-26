@@ -17,7 +17,7 @@ from fogscout import askai, askclaude, askgemini, askopenai, net
 
 CLAUDE = askai.Key("claude", "sk-" + "ant-api03-" + "x" * 40)
 OPENAI = askai.Key("openai", "sk-" + "proj-" + "o" * 40)
-GEMINI = askai.Key("gemini", "G" * 39)
+GEMINI = askai.Key("gemini", "AIza" + "G" * 35)
 KEYS = {"claude": CLAUDE, "openai": OPENAI, "gemini": GEMINI}
 APIS = {"claude": askclaude, "openai": askopenai, "gemini": askgemini}
 REAL = {name: api.available for name, api in APIS.items()}      # conftest replaces them in every test
@@ -217,16 +217,16 @@ class Plain(net._TimedConnect, http.client.HTTPConnection):
 
 @pytest.mark.parametrize("head", [b"HTTP/1.1 200 OK\r\nContent-Length: 100000\r\n\r\n", b"HTTP/1.1 200 OK\r\nX-Slow: "])
 def test_a_trickling_answer_ends_at_the_time_limit(head):
-    """The socket's timeout counts from byte to byte; the whole request has a limit of its own."""
+    """The socket's timeout counts from byte to byte and never comes here (a byte every 0.05 s, for ever); the whole
+    request has a limit of its own – without it this would not end."""
     server = _Slow(head)
     server.start()
     conn = Plain("127.0.0.1", server.port, timeout=0.3, spare=0.4)
-    began = time.monotonic()
     try:
         with pytest.raises(TimeoutError):
             conn.request("GET", "/")
             conn.getresponse().read()
-        assert time.monotonic() - began < 5
+        assert time.monotonic() >= conn._ends - 0.1                    # the limit of the whole, not one from byte to byte
     finally:
         server.over.set()
         conn.close()
@@ -377,11 +377,13 @@ def test_no_unknown_model_steps_in_after_an_error(api, name):
     known, new = NEWER[name]
     for fault in ((404, {}), (503, {}), (400, {})):
         a = api(name, models=[new, known], fails={known: fault})
+        kind = ""
         try:
             _ask(name)
-        except askai.AskError:
-            pass
-        assert new not in a.asked
+        except askai.AskError as e:
+            kind = e.kind
+        assert a.lists == 1 and a.asked[0] == known and new not in a.asked      # the list was read, the known one asked
+        assert kind or len(a.asked) > 1                                          # it stopped, or a known one stepped in
 
 
 @pytest.mark.parametrize("mid", ["claude-haiku-4-5", "claude-haiku-4-5-20251001"])
@@ -449,8 +451,9 @@ def test_a_wrong_gemini_key_is_seen_at_the_list(api):
 
 
 @each_service
-@pytest.mark.parametrize("fault", [(500, {}), (404, {}), urllib.error.URLError("offline")])
+@pytest.mark.parametrize("fault", [(500, {}), (503, {}), urllib.error.URLError("offline"), TimeoutError()])
 def test_a_list_that_only_fails_does_not_stop_the_question(api, name, fault):
+    """No connection, or the service overloaded – and nothing else (tests/test_ai_round2.py, 13)."""
     a = api(name, models=fault)
     _ask(name)
     assert a.asked == [APIS[name].MODELS[APIS[name].DEFAULT]]

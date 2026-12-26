@@ -3431,8 +3431,8 @@ T = {
         'Загружать только слышимый звук',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird nur die hörbare Tonspur. Discord und Mikrofon bleiben darin, wenn sie im Mix für Clips gewählt sind.':
         'Все участники разговора должны согласиться на запись — загружается только слышимая дорожка. Discord и микрофон остаются в ней, если они выбраны в миксе для клипов.',
-    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen nicht sicher trennen, etwa bei Runden und Clips aus Versionen vor 1.60, wird nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
-        'Кроме слышимого звука, в записях и мгновенных клипах каждый источник лежит ещё раз на своей дорожке, даже отключённый. Вкл.: загружается копия с изображением и ровно одной звуковой дорожкой. Для клипов это звук, который вы слышите при воспроизведении, для раундов — микс источников, отмеченных для мгновенных клипов. Discord и микрофон остаются, если вы выбрали их там. Если источники нельзя надёжно разделить, например в раундах и клипах версий до 1.60, загрузки не будет. Ваш файл не меняется, копия удаляется после загрузки. Выкл.: файл загружается со всеми звуковыми дорожками.',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen nicht sicher trennen, etwa bei Runden und Clips aus Versionen vor 1.61, wird nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        'Кроме слышимого звука, в записях и мгновенных клипах каждый источник лежит ещё раз на своей дорожке, даже отключённый. Вкл.: загружается копия с изображением и ровно одной звуковой дорожкой. Для клипов это звук, который вы слышите при воспроизведении, для раундов — микс источников, отмеченных для мгновенных клипов. Discord и микрофон остаются, если вы выбрали их там. Если источники нельзя надёжно разделить, например в раундах и клипах версий до 1.61, загрузки не будет. Ваш файл не меняется, копия удаляется после загрузки. Выкл.: файл загружается со всеми звуковыми дорожками.',
     'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
         'для звука не выбран ни один источник («Настройки → Записи → Мгновенный клип (F8) со звуком из»)',
     'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
@@ -4043,6 +4043,8 @@ T = {
         'Неверное имя сервера в задании: {name}',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
         'Файл hosts снова изменился сразу после записи (антивирус или другая программа?).',
+    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
+        'Задание для вспомогательной программы не читается или неверно. Файл hosts не изменён.',
     'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
         'Нет разрешения на запись файла hosts (права администратора?).',
     'Aufbau der Match-Daten speichern':
@@ -7197,4 +7199,17 @@ T = {
         'Без запросов к модели с неизвестной ценой ({n}).',
     '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
         '{ki}: ключ здесь удалён, но сохранить настройки не удалось — он может ещё оставаться в файле на этом ПК. Нажмите «Удалить ключ» ещё раз.',
+    "Nicht gespeichert – der bisherige Key gilt weiter.":
+        "Не сохранено — действует прежний ключ.",
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        'Вперёд',
+    'Seite zurück':
+        'Страница назад',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        'Назад к предыдущей странице и разделу (Alt+← или кнопка «Назад» на мыши).',
+    'Seite vor':
+        'Страница вперёд',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        'Снова вперёд после возврата (Alt+→ или кнопка «Вперёд» на мыши).',
 }

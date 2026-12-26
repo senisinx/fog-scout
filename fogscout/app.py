@@ -102,9 +102,12 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self.settings = Settings(os.path.join(self.data_dir, "settings.json"))
         i18n.set_language(self.settings.get("ui_language", "auto"))
         from . import askai, editcommands
-        kept = self.settings.get("edit_templates") or []
-        if editcommands.templates(kept) != kept:          # FSC-0022 (F13): what an answer had hidden in them goes
-            self.settings.set("edit_templates", editcommands.templates(kept))
+        try:
+            kept = self.settings.get("edit_templates") or []
+            if editcommands.templates(kept) != kept:      # FSC-0022 (F13): what an answer had hidden in them goes
+                self.settings.set("edit_templates", editcommands.templates(kept))
+        except Exception as e:                            # FSC-0022 (18): never the end of the start; the editor reads
+            log.warning("Schnitt-Vorlagen nicht aufgeräumt: %s", type(e).__name__)      # them the same way each time
         for name in askai.SERVICES:                       # 1.36: the user's model for every request; FSC-0016: per service
             askai.set_model(self.settings.get(name + "_model"), name)
             askai.service(name).told = name == askai.DEFAULT_SERVICE or self.settings.get(name + "_told") is True

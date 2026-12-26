@@ -982,7 +982,7 @@ class _Sound:
                 break
 
     def add(self, **kw):
-        kw.setdefault("mix", kw.get("kind") == "clip")                       # the index says so of a clip made since 1.60
+        kw.setdefault("mix", kw.get("kind") == "clip")                       # the index says so of a clip made since 1.61
         self.up.add(yt.Job(rel=os.path.relpath(self.path, self.folder).replace(os.sep, "/"), title="T", **kw))
         self.drain()
 

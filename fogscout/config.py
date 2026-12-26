@@ -542,12 +542,19 @@ def read_backup(path: str, current: dict) -> dict:
         raise ValueError("no Fog Scout settings")
     for k in LOCAL_KEYS:
         raw.pop(k, None)
-        if k in current:
-            raw[k] = current[k]
+    keep_local(raw, current)
     try:
         return _load(raw)
     except (TypeError, ValueError, AttributeError, KeyError, RecursionError, ArithmeticError) as e:   # as Settings()
         raise ValueError(f"{type(e).__name__}: {e}") from e
+
+
+def keep_local(data: dict, current: dict) -> None:
+    """This PC's own values (LOCAL_KEYS, keys and logins among them) into ``data`` as they are now. FSC-0022 (5): the App
+    does this once more right before an import counts – it may have waited, and a key deleted meanwhile came back."""
+    for k in LOCAL_KEYS:
+        if k in current:
+            data[k] = copy.deepcopy(current[k])
 
 
 LOCK_WAITS = (0.25, 0.5, 0.75, 1.0, 1.0)    # 1.57.193: 3.5 s at most, spent only while the file is locked

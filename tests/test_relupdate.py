@@ -583,7 +583,7 @@ def test_only_a_start_by_hand_on_main_publishes_and_only_that_job_may_write():
     head, release = wf[:wf.index("\njobs:")], wf[wf.index("\n  release:"):]
     assert "permissions:\n  contents: read" in head
     assert "if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'" in release
-    assert "\n  workflow_dispatch:" in head and "push:\n    branches: [main]" in head      # merges are still built
+    assert "\n  workflow_dispatch:" in head and "push:\n    branches: [main, develop]" in head  # merges are still built
     assert "github.event_name == 'push'" not in wf
     assert len(re.findall(r"^ +contents: write$", wf, re.M)) == 1 and "    permissions:\n      contents: write" in release
     # 1.46.7: build provenance – only this job may ask for an OIDC token and write attestations, before publishing

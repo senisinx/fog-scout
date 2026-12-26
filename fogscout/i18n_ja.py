@@ -3431,8 +3431,8 @@ T = {
         '聞こえる音声だけをアップロード',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird nur die hörbare Tonspur. Discord und Mikrofon bleiben darin, wenn sie im Mix für Clips gewählt sind.':
         '通話の参加者全員が録画に同意している必要があります – アップロードされるのは聞こえる音声トラックだけです。クリップ用のミックスで選んでいる場合、Discord とマイクはその中に残ります。',
-    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen nicht sicher trennen, etwa bei Runden und Clips aus Versionen vor 1.60, wird nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
-        '録画とインスタントクリップには、聞こえる音声のほかに、外したものも含めてすべてのソースが個別のトラックとして入っています。オン：映像と音声トラック 1 本だけのコピーをアップロードします。クリップでは再生時に聞こえる音声、ラウンドではインスタントクリップ用に選んだソースのミックスです。そこで選んでいれば Discord とマイクは残ります。1.60 より前のラウンドやクリップなどでソースを確実に分けられない場合は、アップロードされません。元のファイルは変わらず、コピーはアップロード後に削除されます。オフ：ファイルをすべての音声トラックごとアップロードします。',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen nicht sicher trennen, etwa bei Runden und Clips aus Versionen vor 1.61, wird nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        '録画とインスタントクリップには、聞こえる音声のほかに、外したものも含めてすべてのソースが個別のトラックとして入っています。オン：映像と音声トラック 1 本だけのコピーをアップロードします。クリップでは再生時に聞こえる音声、ラウンドではインスタントクリップ用に選んだソースのミックスです。そこで選んでいれば Discord とマイクは残ります。1.61 より前のラウンドやクリップなどでソースを確実に分けられない場合は、アップロードされません。元のファイルは変わらず、コピーはアップロード後に削除されます。オフ：ファイルをすべての音声トラックごとアップロードします。',
     'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
         '音声ソースが選ばれていません（設定 → 録画 → 「インスタントクリップ（F8）の音声ソース」）',
     'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
@@ -4043,6 +4043,8 @@ T = {
         'ジョブ内のサーバー名が無効です：{name}',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
         '書き込み直後に hosts ファイルが再び変更されました（ウイルス対策ソフトまたは他のプログラム？）。',
+    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
+        'ヘルパープログラムへの指示を読み取れないか、内容が正しくありません。hosts ファイルは変更されていません。',
     'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
         'hosts ファイルを書き込む権限がありません（管理者権限？）。',
     'Aufbau der Match-Daten speichern':
@@ -7197,4 +7199,17 @@ T = {
         '価格不明のモデルへのリクエスト {n} 件は含まれていません。',
     '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
         '{ki}：キーはここでは削除しましたが、設定を保存できませんでした – この PC のファイルにまだ残っている可能性があります。もう一度「キーを削除」をクリックしてください。',
+    "Nicht gespeichert – der bisherige Key gilt weiter.":
+        "保存していません – これまでのキーが引き続き有効です。",
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        '進む',
+    'Seite zurück':
+        '前のページに戻る',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        '直前のページとセクションに戻ります（Alt+← またはマウスの「戻る」ボタン）。',
+    'Seite vor':
+        '次のページに進む',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        '戻ったあと、もう一度先へ進みます（Alt+→ またはマウスの「進む」ボタン）。',
 }

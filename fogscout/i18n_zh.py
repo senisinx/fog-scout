@@ -3431,8 +3431,8 @@ T = {
         '仅上传可听到的声音',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird nur die hörbare Tonspur. Discord und Mikrofon bleiben darin, wenn sie im Mix für Clips gewählt sind.':
         '通话中的所有人都必须同意录制 – 只上传可听到的音轨。如果在片段混音中选择了 Discord 和麦克风，它们仍会包含在内。',
-    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen nicht sicher trennen, etwa bei Runden und Clips aus Versionen vor 1.60, wird nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
-        '除了可听到的声音，录像和即时片段还把每个声源（包括未选的）各存为单独的音轨。开启：上传只含画面和一条音轨的副本。片段使用播放时听到的声音，对局使用为即时片段勾选的声源混音。因此如果在那里选择了 Discord 和麦克风，它们仍会保留。如果无法可靠地分开声源（例如 1.60 之前版本的对局和片段），则不会上传。你的文件保持不变，副本在上传后删除。关闭：文件连同所有音轨一起上传。',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen nicht sicher trennen, etwa bei Runden und Clips aus Versionen vor 1.61, wird nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        '除了可听到的声音，录像和即时片段还把每个声源（包括未选的）各存为单独的音轨。开启：上传只含画面和一条音轨的副本。片段使用播放时听到的声音，对局使用为即时片段勾选的声源混音。因此如果在那里选择了 Discord 和麦克风，它们仍会保留。如果无法可靠地分开声源（例如 1.61 之前版本的对局和片段），则不会上传。你的文件保持不变，副本在上传后删除。关闭：文件连同所有音轨一起上传。',
     'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
         '没有为声音选择声源（设置 → 录像 → “即时片段（F8）的声音来自”）',
     'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
@@ -4043,6 +4043,8 @@ T = {
         '任务中的服务器名称无效：{name}',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
         'hosts 文件在写入后立即又被更改（杀毒软件或其他程序？）。',
+    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
+        '无法读取交给辅助程序的任务，或任务无效。hosts 文件未更改。',
     'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
         '没有写入 hosts 文件的权限（管理员权限？）。',
     'Aufbau der Match-Daten speichern':
@@ -7197,4 +7199,17 @@ T = {
         '不含向价格未知的模型发送的 {n} 次请求。',
     '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
         '{ki}：密钥已在此处删除，但设置无法保存，它可能仍在此电脑的文件中。请再次点击“删除密钥”。',
+    "Nicht gespeichert – der bisherige Key gilt weiter.":
+        "未保存，原来的密钥仍然有效。",
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        '前进',
+    'Seite zurück':
+        '后退一页',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        '返回之前的页面和区域（Alt+← 或鼠标的后退键）。',
+    'Seite vor':
+        '前进一页',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        '后退之后再次前进（Alt+→ 或鼠标的前进键）。',
 }

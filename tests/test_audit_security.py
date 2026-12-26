@@ -7,7 +7,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from fogscout import autostart, clipedit, config, fsops, icon, launch, obsoverlay, official, statsclaude, update  # noqa: E402
+from fogscout import autostart, clipedit, config, fsops, history, icon, launch, obsoverlay, official, statsclaude, update  # noqa: E402
 from fogscout import ytupload as yt  # noqa: E402
 
 
@@ -87,13 +87,17 @@ def test_a_copy_that_begins_after_a_timed_box_is_cut_exactly(tmp_path):
 
 def test_claude_never_gets_the_result_of_one_round_out_of_a_group_of_two():
     """One killer and one survivor round are two rounds – "all" held the kills of the one, the escape of the other."""
-    g = statsclaude._Group()
-    g.n, g.official = 2, 2
-    g.kills, g.escapes, g.bp, g.wait, g.ping, g.seconds = [4], [1.0], [30000.0], [55.0], [20.0], [600.0, 700.0]
-    assert g.out() == {"n": 2, "n_official": 2, "minutes": 10.8}
-    g.kills.append(2)
-    assert g.out()["kills"] == 3 and g.out()["four_k"] == 0.5
-    assert official is not None
+    def played(i, role, kills=0, bp=0, wait=None, ping=None):
+        r = history.Round(t=1.8e9 + i, seconds=600 + 100 * i, map_id="", map="", role=role, wait=wait, ping=ping)
+        opp = [official.Player("survivor", "Meg Thomas", "Sacrificed" if n < kills else "Escaped") for n in range(4)]
+        return r, official.Match(t=r.t, map="", role=role, bp=bp, status="Escaped",
+                                 opp=opp if role == "killer" else [official.Player("killer", "The Nurse")])
+    pair = [played(0, "killer", 4, 30000, 55.0, 20.0), played(1, "survivor")]
+    assert statsclaude.summary([r for r, _m in pair], {id(r): m for r, m in pair})["all"] == {
+        "n": 2, "n_official": 2, "minutes": 10.8}
+    pair = [played(0, "killer", 4), played(1, "killer", 1), played(2, "killer", 1), played(3, "killer", 4)]
+    group = statsclaude.summary([r for r, _m in pair], {id(r): m for r, m in pair})["all"]
+    assert group["kills"] == 2.5 and group["four_k"] == 0.5
 
 
 def test_the_youtube_client_id_stays_on_this_pc(tmp_path):

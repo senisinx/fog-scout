@@ -70,15 +70,14 @@ PARTITIONS = {"by_role": None, "by_region": None, "by_time_of_day": None, "by_we
 
 
 def _rests(rounds, data):
-    """Per partitioning kind: the rounds of its reference minus the rounds of the groups shown. FSC-0022: of a role with
-    one round nothing is counted at all – the total is the one sent."""
-    used = [r for r in rounds if not r.custom]
+    """Per partitioning kind: the rounds of its reference minus the rounds of the groups shown – the reference is what is
+    sent: the role's own group, or all rounds when the role is not shown (then nobody knows how many it has)."""
     out = {}
     for kind, role in PARTITIONS.items():
         shown = data.get(kind, {})
         if not shown:                    # nothing of the kind sent: its rounds are only in by_role (checked there)
             continue
-        ref = data["all"]["n"] if role is None else sum(1 for r in used if r.role == role)
+        ref = data.get("by_role", {}).get(role, data["all"])["n"]
         out[kind] = ref - sum(g["n"] for g in shown.values())
     return out
 

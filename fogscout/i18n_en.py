@@ -2564,8 +2564,8 @@ EN = {
         'Upload only the audible sound',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird nur die hörbare Tonspur. Discord und Mikrofon bleiben darin, wenn sie im Mix für Clips gewählt sind.':
         'Everyone in the call must agree to the recording – only the audible track is uploaded. Discord and microphone stay in it if they are chosen in the mix for clips.',
-    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen nicht sicher trennen, etwa bei Runden und Clips aus Versionen vor 1.60, wird nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
-        'Behind the audible sound, recordings and instant clips hold every source once more on a track of its own, even one you left out. On: a copy with the picture and exactly one audio track is uploaded. For clips that is the sound you hear when playing them, for rounds a mix of the sources ticked for instant clips. So Discord and microphone stay in it if you chose them there. If the sources cannot be told apart reliably, as in rounds and clips from versions before 1.60, nothing is uploaded. Your file stays as it is, the copy is deleted after the upload. Off: the file is uploaded with all its audio tracks.',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen nicht sicher trennen, etwa bei Runden und Clips aus Versionen vor 1.61, wird nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        'Behind the audible sound, recordings and instant clips hold every source once more on a track of its own, even one you left out. On: a copy with the picture and exactly one audio track is uploaded. For clips that is the sound you hear when playing them, for rounds a mix of the sources ticked for instant clips. So Discord and microphone stay in it if you chose them there. If the sources cannot be told apart reliably, as in rounds and clips from versions before 1.61, nothing is uploaded. Your file stays as it is, the copy is deleted after the upload. Off: the file is uploaded with all its audio tracks.',
     'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
         'no source is chosen for the sound (Settings → Recordings → “Instant clip (F8) with sound from”)',
     'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
@@ -2939,6 +2939,8 @@ EN = {
     'Ungültiger Servername im Auftrag: {name}': 'Invalid server name in the job: {name}',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
         'The hosts file was changed again right after writing (antivirus or another program?).',
+    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
+        'The job for the helper program cannot be read or is not valid. The hosts file is unchanged.',
     'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).': 'No permission to write the hosts file (administrator rights?).',
     # 1.8.46
     'Aufbau der Match-Daten speichern': 'Save the structure of the match data',
@@ -5664,4 +5666,17 @@ EN = {
         'Without {n} requests to a model whose price is unknown.',
     '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
         '{ki}: the key is deleted here, but the settings could not be saved – it may still be in the file on this PC. Please click "Delete key" once more.',
+    "Nicht gespeichert – der bisherige Key gilt weiter.":
+        "Not saved – the key you had stays valid.",
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        'Forward',
+    'Seite zurück':
+        'Page back',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        "Back to the page and section before (Alt+Left or the mouse's back button).",
+    'Seite vor':
+        'Page forward',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        "Forward again, after going back (Alt+Right or the mouse's forward button).",
 }
