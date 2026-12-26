@@ -426,6 +426,7 @@ SPECS = {
                                             ("hint", "st.more.cl_privacy"),
                                             ("row", (("label", "st.more.cl_model.label"), ("combo", "st.more.cl_model"),
                                                      ("stretch",))),                                  # 1.36: model
+                                            ("hint", "st.more.cl_newer"),        # FSC-0022: one whose price is not known
                                             ("hint", "st.more.cl_cost"),                             # 1.36: this month
                                             ("row", (("label", "st.more.cl_key.label"), ("entry", "st.more.cl_key"),
                                                      ("button", "st.more.cl_test"), ("button", "st.more.cl_clear"),

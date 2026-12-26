@@ -192,15 +192,16 @@ def cut_ops(out_ranges) -> list:
 
 
 def facts(moments_out, length: float, marks_out) -> str:
-    """What Claude gets of the moments for „Short vorschlagen“: numbers only."""
+    """What Claude gets of the moments for „Short vorschlagen“: numbers only – FSC-0022 (F17): not what made one busy
+    (a key, a hook, a chase …)."""
     def r(t):
         return f"{round(float(t), 1):g}"
     lines = [f"Clip length: {r(length)} s.",
              "F8 marks at: " + (", ".join(f"{r(m)} s" for m in sorted(marks_out)) or "none") + "."]
     if moments_out:
         lines.append("Busy moments found locally (key changes and game sound, strongest first): "
-                     + "; ".join(f"{r(a)}–{r(b)} s ({kind}, score {s:.2f})"
-                                 for a, b, s, kind in sorted(moments_out, key=lambda m: -m[2])) + ".")
+                     + "; ".join(f"{r(a)}–{r(b)} s (score {s:.2f})"
+                                 for a, b, s, _kind in sorted(moments_out, key=lambda m: -m[2])) + ".")
     else:
         lines.append("No busy moments found locally.")
     return " ".join(lines)

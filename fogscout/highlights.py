@@ -73,6 +73,13 @@ def blocks(length: float, marks, stills, language: str) -> list:
     return out
 
 
+def _line(v, limit: int) -> str:
+    """One line of plain text from an answer: control and format characters out, at most ``limit``."""
+    import unicodedata
+    text = "".join(c for c in (v if isinstance(v, str) else "") if c.isspace() or unicodedata.category(c)[0] != "C")
+    return " ".join(text.split())[:limit].strip()
+
+
 def _num(v):
     if isinstance(v, bool) or not isinstance(v, (int, float)):
         return None
@@ -98,10 +105,10 @@ def parse(data: dict, length: float) -> tuple[str, list]:
             continue
         if any(a < y and x < b for x, y, _w in out):
             continue
-        out.append((_r(a), _r(b), " ".join(str(h.get("why") or "").split())[:MAX_WHY]))
+        out.append((_r(a), _r(b), _line(h.get("why"), MAX_WHY)))
         if len(out) >= MAX_HIGHLIGHTS:
             break
-    return " ".join(str(data.get("summary") or "").split())[:300], out
+    return _line(data.get("summary"), 300), out
 
 
 # ---- 1.42: „Export prüfen“ – stills of the finished cut, Claude names what should not be shared like this
@@ -173,10 +180,10 @@ def check_parse(data, length: float) -> tuple[str, list]:
         if at is None or not 0 <= at <= float(length):
             continue
         box = _box(f.get("box")) if f["kind"] in ("name", "chat") else None
-        out.append((_r(at), f["kind"], " ".join(str(f.get("why") or "").split())[:MAX_WHY], box))
+        out.append((_r(at), f["kind"], _line(f.get("why"), MAX_WHY), box))
         if len(out) >= MAX_FINDINGS:
             break
-    return " ".join(str(data.get("summary") or "").split())[:300], sorted(out, key=lambda f: f[0])
+    return _line(data.get("summary"), 300), sorted(out, key=lambda f: f[0])
 
 
 def uncrop(box, crop):
@@ -212,9 +219,7 @@ def thumb_blocks(length: float, stills, language: str) -> list:
 
 def clean_title(t) -> str:
     """A proposed title as one line of plain text: control and format characters out, at most MAX_TITLE."""
-    import unicodedata
-    text = "".join(c for c in str(t or "") if unicodedata.category(c)[0] != "C")
-    return " ".join(text.split())[:MAX_TITLE].strip()
+    return _line(t, MAX_TITLE)
 
 
 def thumb_parse(data, n: int) -> tuple[str, str, int]:
@@ -227,4 +232,4 @@ def thumb_parse(data, n: int) -> tuple[str, str, int]:
     title = clean_title(data.get("title"))
     if index < 0 and not title:
         raise ValueError("thumb")
-    return " ".join(str(data.get("summary") or "").split())[:300], title, index
+    return _line(data.get("summary"), 300), title, index

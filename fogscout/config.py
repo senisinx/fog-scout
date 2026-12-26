@@ -317,6 +317,9 @@ DEFAULTS = {
     "ai_service": "claude",
     "openai_model": "sol",              # astra | sol | terra | luna (askopenai.LINES)
     "openai_spent": {},
+    "claude_unpriced": {},              # FSC-0022: {"YYYY-MM": requests to a model without a known price} – not in <name>_spent
+    "openai_unpriced": {},
+    "gemini_unpriced": {},
     "openai_told": False,
     "openai_key": "",
     "gemini_model": "helium",           # carbon | helium | flash-lite (askgemini.LINES)
@@ -335,6 +338,7 @@ RECENT_KEPT = 8                         # palette.RECENT_KEPT (palette imports n
 # 1.28 (audit F11): settings whose type the code relies on – a hand-edited "claude_on": "false" counted as on
 TYPED = {"claude_on": bool, "claude_editor": bool, "claude_image": bool, "claude_frame": bool, "claude_stats": bool,
          "claude_model": str, "claude_spent": dict, "ai_service": str, "openai_model": str, "openai_spent": dict,
+         "claude_unpriced": dict, "openai_unpriced": dict, "gemini_unpriced": dict,
          "openai_told": bool, "gemini_model": str, "gemini_spent": dict, "gemini_told": bool,
          "palette_recent": list, "rec_obs_before": dict,
          "discover_dismissed": list}
@@ -456,6 +460,7 @@ LOCAL_KEYS = ("setup_version", "setup_root", "qt_geometry", "stage_geometry", "o
               "youtube_client_id", "youtube_client_secret", "youtube_token", "youtube_queue", "youtube_quota", "shots_folder",
               "editor_layout", "claude_key", "openai_key", "openai_spent", "openai_told",
               "gemini_key", "gemini_spent", "gemini_told", "palette_recent",
+              "claude_unpriced", "openai_unpriced", "gemini_unpriced",
               "rec_obs_before", "claude_spent", "crash_seen", "srv_ping_seen", "update_auto", "update_tried",
               "rec_voices_told",
               # 1.57.194: the YouTube account's playlists (titles, ids) – the account's, not a setting to pass on

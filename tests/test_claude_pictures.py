@@ -314,12 +314,13 @@ def test_own_perks_become_groups_and_the_week_compares_two_summaries():
     for i, r in enumerate(rounds):
         dead = 4 if i < 3 else 1
         off[id(r)] = official.Match(t=r.t, map=r.map, role="killer", character="The Nurse",
-                                    perks=[["p1", "Pain Resonance"], ["p2", "Grim Embrace" if i % 2 else "Lethal"]],
+                                    perks=[["p1", "Scourge Hook: Pain Resonance"],
+                                           ["p2", "Grim Embrace" if i % 2 else "Lethal Pursuer"]],
                                     opp=[official.Player("survivor", "Meg", "Sacrificed" if k < dead else "Escaped")
                                          for k in range(4)])
     data = statsclaude.summary(rounds, off)
-    assert data["killer_by_own_perk"]["Pain Resonance"]["n"] == 5
-    assert data["killer_by_own_perk"]["Lethal"]["n"] == 3 and "Grim Embrace" in data["killer_by_own_perk"]
+    assert data["killer_by_own_perk"]["Scourge Hook: Pain Resonance"]["n"] == 5
+    assert data["killer_by_own_perk"]["Lethal Pursuer"]["n"] == 3 and "Grim Embrace" in data["killer_by_own_perk"]
     wk = statsclaude.week(rounds, off, now)
     assert wk["this_week"]["rounds"] == 3 and wk["last_week"]["rounds"] == 2
     assert wk["this_week"]["all"]["kills"] == 4.0 and wk["last_week"]["all"]["kills"] == 1.0

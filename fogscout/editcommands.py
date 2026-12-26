@@ -21,6 +21,11 @@ MAX_TITLE = 80                   # characters of a short's title
 MAX_SUB = 120                    # characters of one subtitle
 EPS = 0.05                       # seconds: edges this close count as the same moment
 KINDS = ("cut", "keep", "speed", "split", "hold", "fade", "mode", "short_title", "subtitle", "censor")
+# FSC-0022 (F13): what an operation of each kind may hold – anything else an answer adds is dropped before it is run,
+# shown or kept (a text beside a fade was seen nowhere and went into a template, the settings and the backup)
+FIELDS = {"cut": ("from", "to"), "keep": ("from", "to"), "speed": ("from", "to", "factor"), "split": ("at",),
+          "hold": ("at", "seconds"), "fade": ("in", "out"), "mode": ("value",), "short_title": ("text",),
+          "subtitle": ("from", "to", "text"), "censor": ("x", "y", "w", "h")}
 MAX_BOXES = 20                   # 1.35: censor boxes in one edit at most
 MAX_ROUNDS = 3                   # 1.43.1: requests of one talk at most (Claude may ask back twice)
 MAX_QUESTION = 200               # characters of Claude's question shown at most
@@ -61,7 +66,7 @@ SCHEMA = {"type": "object", "additionalProperties": False, "required": ["summary
 def plain(t, limit: int) -> str:
     """1.43.1: one line of plain text from Claude – control and format characters out, at most ``limit``."""
     import unicodedata
-    text = "".join(c for c in str(t if isinstance(t, str) else "") if unicodedata.category(c)[0] != "C")
+    text = "".join(c for c in (t if isinstance(t, str) else "") if c.isspace() or unicodedata.category(c)[0] != "C")
     return " ".join(text.split())[:limit].strip()
 
 
@@ -85,6 +90,22 @@ def _r(t: float) -> float:
     return round(float(t), 2)
 
 
+SEEN = "Attached: a still of the recording at the play head (censored areas already hidden)."
+UNSEEN = "No picture is attached."
+
+
+def without_pictures(messages) -> list:
+    """FSC-0022 (F04): the turns of a talk without their pictures – the user took the permission back."""
+    out = []
+    for m in messages:
+        content = m.get("content")
+        if isinstance(content, list) and any(b.get("type") == "image" for b in content):
+            content = [dict(b, text=str(b.get("text") or "").replace(SEEN, UNSEEN)) for b in content
+                       if b.get("type") == "text"]
+        out.append(dict(m, content=content))
+    return out
+
+
 def describe(state: sequence.EditState, mode: str, marks=()) -> dict:
     """What Claude sees of the edit. ``marks`` = output times of the F8 marks (sequence.occurrences)."""
     parts = state.parts
@@ -103,8 +124,7 @@ def describe(state: sequence.EditState, mode: str, marks=()) -> dict:
 def content(wish: str, state: sequence.EditState, mode: str, marks=(), picture: bool = False) -> str:
     """1.35: ``picture`` = a still of the recording goes along (the user's switch) – said, so Claude may censor."""
     import json
-    seen = ("\n\nAttached: a still of the recording at the play head (censored areas already hidden)."
-            if picture else "\n\nNo picture is attached.")
+    seen = "\n\n" + (SEEN if picture else UNSEEN)
     return ("Current edit:\n" + json.dumps(describe(state, mode, marks), ensure_ascii=False) + seen
             + "\n\nWish: " + str(wish or "").strip()[:MAX_REQUEST])
 
@@ -156,6 +176,13 @@ def _box(op: dict):
     return [round(x0, 4), round(y0, 4), round(w, 4), round(h, 4)]
 
 
+def _own_fields(raw) -> dict:
+    """An operation as an answer gave it, with only the fields its kind uses and its reason ({} = of no kind)."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("op"), str) or raw["op"] not in KINDS:
+        return {}
+    return {k: raw[k] for k in ("op", *FIELDS[raw["op"]], "why") if k in raw}
+
+
 def apply(state: sequence.EditState, ops, mode: str, picture: bool = False):
     """(new state, new mode, done, skipped) – ``done``/``skipped`` are (op, (German key, values)) for the list in the
     editor. 1.28 (audit B1–B5): every invalid value is refused, never moved to a limit; an operation that would change
@@ -168,7 +195,7 @@ def apply(state: sequence.EditState, ops, mode: str, picture: bool = False):
     new_mode = None
     done, skipped = [], []
     for raw in ops[:MAX_OPS]:
-        op = raw if isinstance(raw, dict) else {}
+        op = _own_fields(raw)
         kind = op.get("op")
         parts = new.parts
         total = sequence.duration(parts)
@@ -279,14 +306,15 @@ def apply(state: sequence.EditState, ops, mode: str, picture: bool = False):
             if mode_now != "shorts":
                 skipped.append((op, (N_("nur bei Export-Art Short"), {})))
                 continue
-            text = " ".join(str(op.get("text") or "").split())
+            # FSC-0022 (F16): half a character ("\ud800") could not be written into the project any more
+            text = plain(op.get("text"), MAX_TITLE if kind == "short_title" else MAX_SUB)
             if not text:
                 skipped.append((op, (N_("Text fehlt"), {})))
                 continue
             spec = new.short.copy() if new.short is not None else shorts.ShortSpec()
             if kind == "short_title":
-                spec = replace(spec, title=text[:MAX_TITLE])
-                done.append((op, (N_("Short-Titel „{t}“"), {"t": text[:MAX_TITLE]})))
+                spec = replace(spec, title=text)
+                done.append((op, (N_("Short-Titel „{t}“"), {"t": text})))
             else:
                 a, b = _num(op, "from"), _num(op, "to")
                 if a is None or b is None:
@@ -302,7 +330,7 @@ def apply(state: sequence.EditState, ops, mode: str, picture: bool = False):
                 if len(spec.subs) >= shorts.MAX_SUBS:
                     skipped.append((op, (N_("zu viele Untertitel"), {})))
                     continue
-                spec.subs.append(shorts.Sub(a, b, text[:MAX_SUB]))
+                spec.subs.append(shorts.Sub(a, b, text))
                 done.append((op, (N_("Untertitel {a}–{b}"), {"a": _fmt(a), "b": _fmt(b)})))
             new.short = spec
     if len(ops) > MAX_OPS:
@@ -334,17 +362,29 @@ def _unanchor(v, length: float):
 
 
 def _clean_op(op: dict) -> dict | None:
-    """Only the known fields with the right type (texts as plain text) – what a template may hold."""
-    if not isinstance(op, dict) or op.get("op") not in KINDS or op.get("op") in NO_TEMPLATE:
+    """Only the fields of this kind with the right type (texts as plain text), without its moments – what a template may
+    hold."""
+    if not isinstance(op, dict) or not isinstance(op.get("op"), str) or op["op"] not in KINDS or op["op"] in NO_TEMPLATE:
         return None
     out = {"op": op["op"]}
-    for k in ("factor", "seconds", "in", "out"):
-        v = _num(op, k)
-        if v is not None:
-            out[k] = v
-    for k, limit in (("value", 20), ("text", MAX_SUB)):
-        if isinstance(op.get(k), str):
-            out[k] = plain(op[k], limit)
+    for k in FIELDS[op["op"]]:
+        if k in ("factor", "seconds", "in", "out") and _num(op, k) is not None:
+            out[k] = _num(op, k)
+        elif k == "value" and op.get(k) in clipedit.MODES:
+            out[k] = op[k]
+        elif k == "text" and isinstance(op.get(k), str):
+            out[k] = plain(op[k], MAX_TITLE if op["op"] == "short_title" else MAX_SUB)
+    return out
+
+
+def _stored_op(op) -> dict | None:
+    """A stored template's step, made anew: ``_clean_op`` with its moments (["s" or "e", seconds]) – a broken moment
+    stays broken (None), so ``from_template`` leaves the step out."""
+    out = _clean_op(op)
+    if out is not None:
+        for k in TIMES:
+            if k in FIELDS[out["op"]] and k in op:
+                out[k] = list(op[k]) if _unanchor(op[k], 0.0) is not None else None
     return out
 
 
@@ -357,7 +397,7 @@ def to_template(state: sequence.EditState, ops, mode: str, name: str) -> dict | 
         if clean is not None:
             length = sequence.duration(now.parts)
             for k in TIMES:
-                v = _num(op, k)
+                v = _num(op, k) if k in FIELDS[clean["op"]] else None
                 if v is not None:
                     clean[k] = _anchor(v, length)
             kept.append(clean)
@@ -378,14 +418,14 @@ def from_template(state: sequence.EditState, template, mode: str) -> list:
         return []
     out, now = [], state
     for raw in template["ops"][:MAX_OPS]:
-        op = _clean_op(raw)
+        op = _stored_op(raw)
         if op is None:
             continue
         length = sequence.duration(now.parts)
         broken = False
         for k in TIMES:
-            if k in raw:
-                v = _unanchor(raw[k], length)
+            if k in op:
+                v = _unanchor(op[k], length)
                 if v is None:
                     broken = True
                 op[k] = v
@@ -403,8 +443,10 @@ def templates(value) -> list:
     """The stored templates that are usable (a hand-edited settings file may hold anything), at most MAX_TEMPLATES."""
     out = []
     for t in value if isinstance(value, list) else ():
-        if isinstance(t, dict) and plain(t.get("name"), MAX_NAME) and isinstance(t.get("ops"), list) and t["ops"]:
-            out.append({"name": plain(t["name"], MAX_NAME), "ops": t["ops"][:MAX_OPS]})
+        if isinstance(t, dict) and plain(t.get("name"), MAX_NAME) and isinstance(t.get("ops"), list):
+            ops = [op for op in map(_stored_op, t["ops"][:MAX_OPS]) if op is not None]
+            if ops:
+                out.append({"name": plain(t["name"], MAX_NAME), "ops": ops})
     return out[:MAX_TEMPLATES]
 
 

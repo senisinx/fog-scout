@@ -7171,4 +7171,22 @@ T = {
         'Terra – Sol の半額',
     'Luna – am günstigsten':
         'Luna – 最も安い',
+    '{ki}: Mehrere Modelle sind nicht mehr verfügbar – noch einmal versuchen, dann wird das nächste gefragt.':
+        '{ki}：複数のモデルが利用できなくなっています – もう一度お試しください。次のモデルに問い合わせます。',
+    'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
+        'Google が「保存しない」を受け付けませんでした – Google に何も保存されないよう中止しました。Fog Scout は保存を決して許可しません。',
+    '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
+        '{ki}：設定が置き換えられました – 先に Fog Scout を再起動してください。',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
+        'その間に AI サービス、キー、または許可が変わりました – 回答は使用していません。もう一度質問してください。',
+    '{model} – Preis unbekannt':
+        '{model} – 価格不明',
+    'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
+        '新しいモデル：{model}（価格不明 – 自動では使用しません）。「モデル」で自分で選べます。',
+    'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
+        '費用：不明 – {model} の価格を Fog Scout は把握していません。請求は {ki_site} で行われます。',
+    'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':
+        '価格不明のモデルへのリクエスト {n} 件は含まれていません。',
+    '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
+        '{ki}：キーはここでは削除しましたが、設定を保存できませんでした – この PC のファイルにまだ残っている可能性があります。もう一度「キーを削除」をクリックしてください。',
 }
