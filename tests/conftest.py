@@ -207,6 +207,32 @@ def _never_the_real_hosts_file(monkeypatch):
     yield
 
 
+@pytest.fixture(autouse=True)
+def _never_the_real_download_folder(monkeypatch, tmp_path_factory):
+    """FSC-0006: without the setting ``official_dir`` the program looks into the user's download folder, reads the
+    userscript's files there and deletes them (StatsTab._official_tick -> official.take_downloads) – a test with a
+    whole App and a tick did that to a real export lying there. In every test the download folder is an empty one of
+    the test's own; every caller asks ``official.downloads_dir`` at the time of its call
+    (test_own_downloads). The function itself: fixture ``real_downloads_dir``."""
+    from fogscout import official
+    own = []
+
+    def downloads_dir() -> str:
+        if not own:                                             # made when first asked for: few tests look there
+            own.append(str(tmp_path_factory.mktemp("downloads")))
+        return own[0]
+    real = official.downloads_dir
+    monkeypatch.setattr(official, "downloads_dir", downloads_dir)
+    return real
+
+
+@pytest.fixture
+def real_downloads_dir(_never_the_real_download_folder):
+    """``official.downloads_dir`` as the program has it – it only says where the folder is, a test never looks
+    into it."""
+    return _never_the_real_download_folder
+
+
 _FAKE_MARK = b"FAKEDPAPI1"
 
 
