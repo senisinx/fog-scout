@@ -20,7 +20,7 @@ from functools import lru_cache
 from PIL import Image, ImageDraw, ImageFont
 
 from .i18n import N_, _
-from .overlay_render import draw_text
+from .overlay_render import draw_text, fit_text, text_length
 
 # id, title in the card (upper case like the system values), name in the settings
 CATALOGUE = (("score", N_("PUNKTE"), N_("Punkte dieser Runde je Kategorie")),
@@ -411,6 +411,8 @@ def _plot(d, c: Chart, box, font, p: Palette, back) -> None:
         num_w = int((x1 - x0) * 0.16)
         for i, name in enumerate(c.labels):
             cy = y0 + rh * (i + 0.5)
+            if text_length(d, name, font) > label_w:              # FSC-0027: it ran into its bar (Russian)
+                name = fit_text(d, name, font, label_w * 0.96)
             draw_text(d, (x0, cy), name, font, p.fg, anchor="lm")
             bx0, bx1 = x0 + label_w, x1 - num_w
             bh = max(2, rh * 0.45)
