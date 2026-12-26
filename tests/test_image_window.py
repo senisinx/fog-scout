@@ -61,7 +61,9 @@ def _at(win, fx, fy):
 
 
 def _keys(app, win, key, mods=Qt.NoModifier):
-    """A key press as the user makes it: to whatever has the keyboard focus."""
+    """A key press as the user makes it: to whatever has the keyboard focus – in ``win``, also when a window of another
+    program took the foreground since the last key (FSC-0023: then no shortcut fires)."""
+    app.setActiveWindow(win)
     QTest.keyClick(app.focusWidget() or win, key, mods)
     app.processEvents()
 

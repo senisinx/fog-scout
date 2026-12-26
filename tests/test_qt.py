@@ -1555,6 +1555,14 @@ def test_setup_assistant_goes_through_its_steps(qapp, keep):
     assert win.current_key() == "stats" and win.stack.currentWidget() is not win.setup
 
 
+def _front(win):
+    """``win`` has the keyboard for Qt, whatever window of another program is in the foreground (FSC-0023: with the
+    suite's own windows beside it that changes at any moment, and no widget of ``win`` has the focus then). Right
+    before each look at the focus; which widget gets it is still the window's own doing."""
+    from PySide6.QtWidgets import QApplication
+    QApplication.setActiveWindow(win)
+
+
 def test_search_finds_a_setting_and_lights_its_card(qapp, keep):
     """1.26: the navigation's field opens the palette (the App fills the pages on palette_open); a setting picked
     there opens its page and tab and lights it up (go_to_found, as before)."""
@@ -1570,6 +1578,7 @@ def test_search_finds_a_setting_and_lights_its_card(qapp, keep):
     QTest.mouseClick(win.search, Qt.LeftButton)               # 1.28: the click opens it (focus alone no more)
     qapp.processEvents()
     assert ("palette_open", None) in [posted.get_nowait() for _i in range(posted.qsize())]   # App fills the pages
+    _front(win)
     assert win.palette.isVisible() and win.palette.field.hasFocus()
     win.show_states("overlay", {"ov.caption": {"text": "Map-Namen über der Karte anzeigen", "value": False,
                                                "enabled": True, "visible": True},
@@ -4096,16 +4105,20 @@ def test_the_palette_keeps_the_keyboard_and_gives_the_focus_back(qapp, keep):
     win.activateWindow()
     before.setFocus(Qt.OtherFocusReason)
     qapp.processEvents()
+    _front(win)
     assert qapp.focusWidget() is before
     win.focus_search()
     qapp.processEvents()
     p = win.palette
+    _front(win)
     assert p.field.hasFocus()
     QTest.keyClick(p.field, Qt.Key_Backtab, Qt.ShiftModifier)
     qapp.processEvents()
+    _front(win)
     assert p.field.hasFocus() and p.isVisible()
     QTest.keyClick(p.field, Qt.Key_Escape)
     qapp.processEvents()
+    _front(win)
     assert not p.isVisible() and qapp.focusWidget() is before
     assert p.field.accessibleName() and p.rows.accessibleName() and p.card.accessibleName()
     win.palette_entries([palette.Entry("page", "p:stats", "Statistik", "Seite")])
