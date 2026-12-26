@@ -1,6 +1,5 @@
 """FSC-0028: what the program says about the AI services is exact – costs, notices, the search, the card – the parts without
 a window. The number in a test's name is the finding's (CODEX-REVIEW-002). No network, made-up keys only."""
-
 import pytest
 
 from fogscout import askai

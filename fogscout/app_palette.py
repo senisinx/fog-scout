@@ -743,11 +743,14 @@ class PaletteMixin:
         a = getattr(self, "asker", None)
         name = self._ai_name()
         m = askai.service(name).meter
+        cost = f"{m.usd:.3f} $" + (f" (ohne {m.unpriced} Anfragen mit unbekanntem Preis)" if m.unpriced else "")
+        if m.usd < 0.0005 and (m.unpriced or askai.service(name).unknown_price()):      # FSC-0028 (26): not "0.000 $"
+            cost = "unbekannt"
         return (f"KI: Dienst={name}, bestätigt={askai.service(name).told}, Suche an={bool(self.settings.get('claude_on'))}, "
                 f"Editor an={bool(self.settings.get('claude_editor'))}, "
                 f"Bilder an={bool(self.settings.get('claude_image'))}, "
                 f"Standbilder an={bool(self.settings.get('claude_frame'))}, "
                 f"Statistik an={bool(self.settings.get('claude_stats'))}, Key gesetzt={bool(self._claude_key())}, "
                 f"Modell={self._ai_api().model_name(askai.current_model(name)) or '–'}, Anfragen={m.requests}, "
-                f"Kosten≈{m.usd:.3f} $, aus Cache={m.cached_tokens} Token, "
+                f"Kosten≈{cost}, aus Cache={m.cached_tokens} Token, "
                 + (a.diag_line() if a is not None else "noch nicht gefragt"))
