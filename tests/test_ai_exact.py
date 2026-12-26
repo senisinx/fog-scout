@@ -6,7 +6,7 @@ import types
 
 import pytest
 
-from fogscout import askai
+from fogscout import askai, config
 import test_ai_review
 import test_askopenai
 from test_ai_review import APIS, KEYS, NEWER, _answer, each_service
@@ -177,3 +177,46 @@ def test_12_the_card_says_so_and_offers_nothing_older_or_refused(card, name):
     s.choice._refused.add(middle)                                    # it was asked meanwhile: 404
     c._claude_cost_tick()
     assert c.cl_newer_var.get() == "" and names[0] not in "\n".join(c.cl_model_box.cget("values"))
+
+
+# ------------------------------------------------------------------ 24: a key that could not be erased from the file
+def _on_disk(c, name):
+    with open(c.settings.path, encoding="utf-8") as f:
+        return json.load(f).get(name + "_key", "")
+
+
+def _told(name):
+    return {} if name == "claude" else {f"{name}_told": True}
+
+
+# half a character (as an old file may hold it) and what is no JSON: neither can be written
+@pytest.mark.parametrize("value", ["Halb \ud800", object()], ids=["half a character", "no JSON"])
+def test_24_settings_that_cannot_be_written_are_a_failed_save(tmp_path, value, caplog):
+    s = config.Settings(str(tmp_path / "settings.json"))
+    assert s.save()
+    s.set("map_notes", {"m": value})
+    assert s.save() is False and "nicht gespeichert" in caplog.text
+    s.set("map_notes", {})
+    assert s.save()
+
+
+@each_service
+@pytest.mark.parametrize("way", ["button", "field"])
+def test_24_a_key_that_stays_in_the_file_is_said(card, name, way):
+    c = card(ai_service=name, claude_on=True, **_told(name))
+    c.cl_key_var.set(str(KEYS[name]))
+    assert c.settings.save() and _on_disk(c, name)
+    c.settings.set("map_notes", {"m": "Halb \ud800"})
+    if way == "button":
+        c._claude_clear()
+        c.ok()
+    else:
+        c.cl_key_var.set("")
+    assert _on_disk(c, name) and "kann noch in der Datei" in c.cl_status_var.get()
+    assert c.cl_key_var.get() == "" and c._claude_key() == ""
+    c.cl_stats_var.set(True)
+    c._claude_box()                                                  # another box brings neither the key nor silence
+    assert c._claude_key() == "" and "kann noch in der Datei" in c.cl_status_var.get()
+    c.settings.set("map_notes", {})
+    c._claude_clear()                                                # again, without a second question
+    assert not c.questions and _on_disk(c, name) == "" and "kann noch" not in c.cl_status_var.get()
