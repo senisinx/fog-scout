@@ -12,13 +12,20 @@ Copyright (c) 2026 senisinx. Alle Rechte vorbehalten.
    verbunden und wurde von ihnen weder geprüft noch genehmigt. „Dead by Daylight“ und
    zugehörige Namen sind Marken ihrer jeweiligen Inhaber.
 
-3. Auf eigene Gefahr. Die Nutzung erfolgt auf eigene Gefahr. Fog Scout liest nur
-   Bildschirmpixel und Fensterinformationen, verändert keine Spieldateien, greift nicht
-   auf den Spielprozess zu und sendet keine Eingaben an das Spiel. Trotzdem kann
-   niemand zusagen, wie Behaviour Interactive oder ein Anti-Cheat-System ein externes
-   Programm bewertet. Es gibt keine Zusicherung, dass die Nutzung nicht zu einer
-   Verwarnung, Sperre oder dem Verlust eines Spielkontos führt. Ob du das Programm
-   benutzt, entscheidest du selbst; die Regeln des Spiels einzuhalten, liegt bei dir.
+3. Auf eigene Gefahr. Die Nutzung erfolgt auf eigene Gefahr. Fog Scout verändert keine
+   Spieldateien, greift nicht auf den Spielprozess zu und sendet keine Eingaben an das
+   Spiel. Es liest, was auf dem Bildschirm zu sehen ist (zum Beispiel Map, Lobby,
+   Loadouts, Haken, Punkte und Bloodpoints), und Fensterinformationen; je nach
+   Einstellung auch bestimmte Tasten, Systemwerte, den laufenden Musiktitel,
+   Steam-Screenshots und eine vom Browser gespeicherte Match-Datei (Näheres in
+   PRIVACY.md). Wählst du im Tab „Server“ eine Region, ändert es die
+   Windows-hosts-Datei. Niemand kann zusagen, wie Behaviour Interactive oder ein
+   Anti-Cheat-System ein externes Programm bewertet. Es gibt keine Zusicherung, dass die
+   Nutzung nicht zu einer Verwarnung, Sperre oder dem Verlust eines Spielkontos führt.
+   Ob du das Programm benutzt, entscheidest du selbst; die Regeln des Spiels
+   einzuhalten, liegt bei dir. Nimmst du die Stimmen anderer auf (zum Beispiel aus
+   Discord oder über das Mikrofon) oder veröffentlichst du solche Aufnahmen, bist du
+   dafür verantwortlich, dass alle Beteiligten einverstanden sind.
 
 4. Ohne Gewähr. Das Programm wird so, wie es ist, ohne jede Gewährleistung
    bereitgestellt – insbesondere ohne Gewähr für Richtigkeit, Verfügbarkeit oder
@@ -32,4 +39,8 @@ Copyright (c) 2026 senisinx. Alle Rechte vorbehalten.
 
 6. Fremde Bestandteile. Mitgelieferte Bibliotheken, Kartenbilder und Daten Dritter
    stehen unter ihren eigenen Lizenzen und Rechten (siehe THIRD_PARTY.md); diese
-   Bedingungen gelten für sie nicht.
+   Bedingungen gelten für sie nicht. Ziffer 1 schränkt nicht ein, was diese Lizenzen
+   erlauben: Du darfst insbesondere die Bibliotheken unter der LGPL (Qt / PySide6,
+   pystray) verändern und austauschen, das Programm dafür aus dem Quelltext neu bauen
+   und es zurückentwickeln (Reverse Engineering), soweit das für den Austausch oder die
+   Fehlersuche bei solchen Änderungen nötig ist.

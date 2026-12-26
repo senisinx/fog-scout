@@ -775,11 +775,11 @@ EN = {
     "Alle löschen": "Delete all",
     "Datenordner öffnen": "Open data folder",
     "Karten-Ordner öffnen": "Open maps folder",
-    "liest nur Bildschirmpixel, sendet keine Eingaben ans Spiel.": "reads screen pixels only, sends no input to the game.",
+    "liest vom Spiel nur Bildschirmpixel und Fensterinfos, sendet keine Eingaben ans Spiel.": "of the game it reads only screen pixels and window information; it sends no input to the game.",
     "Inoffizielles Fan-Tool, nicht von Behaviour Interactive genehmigt – Nutzung auf eigene Gefahr (siehe LICENSE).":
         "Unofficial fan tool, not approved by Behaviour Interactive – use at your own risk (see LICENSE).",
-    "Kartenbilder: Lethia (hens333.com/callouts, mit Erlaubnis von Hens) · Map-Namen: Luca Fontanot (DBD Map Overlay).":
-        "Map pictures: Lethia (hens333.com/callouts, with permission from Hens) · map names: Luca Fontanot (DBD Map Overlay).",
+    "Kartenbilder: Lethia und diesermerlin (hens333.com/callouts, mit Erlaubnis von Hens) · Map-Namen: Luca Fontanot (DBD Map Overlay).":
+        "Map pictures: Lethia and diesermerlin (hens333.com/callouts, with permission from Hens) · map names: Luca Fontanot (DBD Map Overlay).",
     "Keine. Unbekannte Map-Namen lassen sich nach dem Match im Hauptfenster zuordnen.":
         "None. Unknown map names can be assigned in the main window after the match.",
     "Eigene Zuordnungen": "Own assignments",
@@ -2550,8 +2550,18 @@ EN = {
     'Sofort-Clip (F8) mit Ton von:': 'Instant clip (F8) with sound from:',
     'Wie bei Medal: Das Programm weist in OBS jede Tonquelle der Spur 1 (alles – spielt in jedem Player) und ihrer eigenen Spur zu: nur DBD 2, Discord 3, Mikrofon 4, alle anderen Tonquellen in OBS (z. B. Spotify, Browser) 5 = Hintergrund. Der Desktop-Ton von Windows enthält auch DBD und Discord und liegt deshalb nur auf Spur 1. Im Clip-Editor schaltest du jede Quelle an oder aus und regelst ihre Lautstärke; beim Speichern mischt ffmpeg sie zusammen. OBS schreibt die Spuren nur im Ausgabemodus „Erweitert“ mit Audiospur 1 bis 5 angehakt (MKV oder MP4, nicht FLV); das Programm prüft das beim DBD-Start und meldet es, ändert aber nichts am OBS-Profil. Aus = Spuren bleiben, wie sie in OBS stehen.': 'Like Medal: the program assigns every sound source in OBS to track 1 (everything – plays in any player) and to its own track: DBD only 2, Discord 3, microphone 4, every other sound source in OBS (e.g. Spotify, browser) 5 = background. Windows\' desktop sound holds DBD and Discord too and therefore sits on track 1 only. In the clip editor you switch each source on or off and set its level; ffmpeg mixes them when saving. OBS writes the tracks only in the output mode "Advanced" with audio tracks 1 to 5 ticked (MKV or MP4, not FLV); the program checks this when DBD starts and reports it, but changes nothing in the OBS profile. Off = the tracks stay as set in OBS.',
     'Nur der Ton von DBD im Sofort-Clip.': 'Only the sound of DBD in the instant clip.',
-    'Ton von Discord (Sprachchat) in der Aufnahme bzw. im Sofort-Clip.': 'Sound from Discord (voice chat) in the recording or the instant clip.',
-    'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip.': 'Your microphone – the source "Mic/Aux" in OBS, or its track in the instant clip.',
+    'Ton von Discord (Sprachchat) in der Aufnahme bzw. im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.': 'Sound from Discord (voice chat) in the recording or the instant clip. Everyone in the call must agree to the recording.',
+    'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.': 'Your microphone – the source "Mic/Aux" in OBS, or its track in the instant clip. Everyone in the call must agree to the recording.',
+    'Stimmen in der Aufnahme':
+        'Voices in the recording',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
+        'Everyone in the call must agree to the recording – ask them first; recording without consent may be a criminal offence. This applies to Discord, the microphone and the desktop sound: in every round, in instant clips (F8) and when you upload to YouTube.',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
+        'Removing Discord again: if OBS writes each sound source to a track of its own, switch Discord off in the clip editor and save again – the new file is then without Discord. The recording and the instant clip themselves keep the sound, also when you upload them.',
+    'Ändern: Einstellungen → Aufnahmen.':
+        'To change it: Settings → Recordings.',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
+        'Everyone in the call must agree to the recording – the file is uploaded with all its audio tracks, including Discord and microphone.',
     'Hintergrund': 'Background',
     'Andere Programme mit eigener Tonquelle in OBS (z. B. Spotify, Browser) – OBS-Spur 5. Der Desktop-Ton von Windows enthält auch DBD und Discord und liegt nur auf Spur 1.': "Other programs with a sound source of their own in OBS (e.g. Spotify, browser) – OBS track 5. Windows' desktop sound holds DBD and Discord too and sits on track 1 only.",
     'Andere Programme mit eigener Tonquelle in OBS (z. B. Spotify, Browser) im Sofort-Clip – OBS-Spur 5.': 'Other programs with a sound source of their own in OBS (e.g. Spotify, browser) in the instant clip – OBS track 5.',
@@ -2580,7 +2590,7 @@ EN = {
     'F8 sichert den Wiederholungspuffer von OBS und legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die Einzelspuren des Puffers für den Clip-Editor. Der Wiederholungspuffer muss in OBS eingerichtet sein. Die Marke in der Rundenaufnahme setzt F8 weiterhin.': 'F8 saves OBS\'s replay buffer and puts its last seconds as an MP4 into the folder "Clips" – picture without re-encoding, seconds of work. Track 1 is the sound mix chosen below (plays everywhere), behind it lie the buffer\'s own tracks for the clip editor. The replay buffer has to be set up in OBS. F8 still sets the mark in the round recording.',
     'Das Programm legt in der aktuellen OBS-Szene je eine Anwendungs-Audioaufnahme für DBD und Discord an (einmalig) und schaltet die Tonquellen wie gewählt stumm oder laut – beim Start von DBD und bei jeder Änderung hier, auch mitten in der Runde. Aufnehmen tut OBS, das Programm fasst DBD nicht an. Braucht OBS 28 oder neuer.': 'The program creates one application audio capture each for DBD and Discord in the current OBS scene (once) and mutes or unmutes the sound sources as chosen – when DBD starts and on every change here, also mid-round. OBS does the capture, the program does not touch DBD. Needs OBS 28 or newer.',
     'Ton des Spiels in der Aufnahme.': "The game's sound in the recording.",
-    'Alles andere, was am PC zu hören ist (Musik, Browser, Systemtöne) – die Quelle „Desktop-Audio“ in OBS.': 'Everything else you hear on the PC (music, browser, system sounds) – OBS\'s source "Desktop Audio".',
+    'Alles, was am PC zu hören ist (Musik, Browser, Systemtöne, auch Discord) – die Quelle „Desktop-Audio“ in OBS. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.': 'Everything you hear on the PC (music, browser, system sounds, Discord too) – OBS\'s source "Desktop Audio". Everyone in the call must agree to the recording.',
     'Als Farming markieren': 'Mark as farming',
     'Grund': 'Reason',
     'Ist Farming': 'Is farming',
@@ -2780,8 +2790,8 @@ EN = {
         'Fetches the list of your playlists from YouTube (1 unit) into the two choices. New playlists you create on YouTube, then load the list again.',
     'YouTube: Fehler – {error}': 'YouTube: error – {error}',
     # tooltips
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt etwa sechs Uploads am Tag, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        'Every new clip (F8 and from the editor) joins the queue and goes to your channel as soon as you are in neither a lobby nor a round – with the visibility on the right, private by default. Rounds are uploaded only on request (right click under Recordings). Google allows about six uploads a day, the rest waits until the next day. The file stays on the disk.',
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Fog Scout lädt höchstens sechs Videos am Tag hoch, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
+        'Every new clip (F8 and from the editor) joins the queue and goes to your channel as soon as you are in neither a lobby nor a round – with the visibility on the right, private by default. Rounds are uploaded only on request (right click under Recordings). Fog Scout uploads at most six videos a day, the rest waits until the next day. The file stays on the disk.',
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         'Opens the credentials page of the Google Cloud console in the browser: create a project, enable "YouTube Data API v3", create an OAuth client "Desktop app", paste client ID and secret here.',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':
@@ -3929,8 +3939,8 @@ EN = {
         'Claude helps only on your click and only suggests – nothing runs until you confirm it.\n1. “Get API key” and paste the key here.\n2. “Add credit” – a Claude subscription does not count here.\n3. Tick where Claude may help.',
     'Zeigt in der Musikkarte, was in Spotify als Nächstes kommt. Gelesen wird nur die Warteschlange.\n1. Im Developer-Dashboard „Create app“ anlegen (API „Web API“), als Redirect URI genau {uri}\n2. Die Client-ID hier einfügen.\n3. „Mit Spotify verbinden“.':
         'Shows on the music card what comes next in Spotify. Only the queue is read.\n1. "Create app" in the developer dashboard (API "Web API"), with exactly this redirect URI: {uri}\n2. Paste the Client ID here.\n3. "Connect to Spotify".',
-    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, etwa sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
-        'Fog Scout uploads clips by itself, rounds only on request – never during a lobby or round, about six a day.\n1. Create a project in the Google Cloud console and enable "YouTube Data API v3".\n2. Create an OAuth client "Desktop app" and publish the consent screen.\n3. Load the JSON file here, then "Connect to YouTube".\nFor playlists connect once more.',
+    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, höchstens sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
+        'Fog Scout uploads clips by itself, rounds only on request – never during a lobby or round, at most six a day.\n1. Create a project in the Google Cloud console and enable "YouTube Data API v3".\n2. Create an OAuth client "Desktop app" and publish the consent screen.\n3. Load the JSON file here, then "Connect to YouTube".\nFor playlists connect once more.',
     "Liest Client-ID und Client-Secret aus der Datei „client_secret_….json“, die Google nach dem Anlegen des OAuth-Clients zum Herunterladen anbietet („JSON herunterladen“). Die Datei wird nur gelesen und bleibt, wo sie ist; das Secret landet mit der Windows-Verschlüsselung in den Einstellungen (sonst gilt es nur bis zum Beenden).":
         "Reads client ID and client secret from the file \"client_secret_….json\" Google offers for download after the OAuth client was created (\"Download JSON\"). The file is only read and stays where it is; the secret goes into the settings with the Windows encryption (otherwise it only lasts until you quit).",
     "Öffnet die Google-Anmeldung im Browser (nur Recht „Videos hochladen“). Danach kommt der Browser auf 127.0.0.1 zurück und das Programm merkt sich die Freigabe mit der Windows-Verschlüsselung auf diesem PC (sonst nur bis zum Beenden). Dafür hört es nur während der Anmeldung einmal auf einem freien Port.":
@@ -4823,8 +4833,8 @@ EN = {
         'Opens the detailed view of this.',
     'Dunkel (Hens)':
         'Dark (Hens)',
-    'Die dunklen Karten von hens333.com (Lethia), wie sie dort stehen – gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen „Dunkel“.':
-        'The dark maps of hens333.com (Lethia) as they are there – also applies in the game. Own pictures and maps without a dark map take “Dark”.',
+    'Die dunklen Karten von hens333.com (Lethia und diesermerlin), wie sie dort stehen – gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen „Dunkel“.':
+        'The dark maps of hens333.com (Lethia and diesermerlin) as they are there – also applies in the game. Own pictures and maps without a dark map take “Dark”.',
     'Öffnet das Log.':
         'Opens the log.',
     'Navigation ausklappen':

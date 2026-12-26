@@ -242,6 +242,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._release_check_at_start()          # 1.33: the installed program – a new release? (only looks)
         self._news_check()                      # 1.8.79: "Neu seit …" on the overview after an update
         self._crash_check()                     # 1.36: the last run crashed – ask once to copy the diagnosis
+        self.root.after(self.CRASH_ASK_DELAY_MS, self._voices_check)   # 1.57.216: records voices already – told once
         self._backup_start()                    # 1.8.80: daily copy of rounds.jsonl/official.jsonl → backup/
         self._score_icons_load()                # 1.57.67: the game's category icons seen so far (cache/score_icons)
         if not IS_WIN and not simulate:

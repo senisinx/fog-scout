@@ -1044,12 +1044,12 @@ T = {
         'Открыть папку данных',
     'Karten-Ordner öffnen':
         'Открыть папку карт',
-    'liest nur Bildschirmpixel, sendet keine Eingaben ans Spiel.':
-        'читает только пиксели экрана, не отправляет в игру никакого ввода.',
+    'liest vom Spiel nur Bildschirmpixel und Fensterinfos, sendet keine Eingaben ans Spiel.':
+        'от игры читает только пиксели экрана и сведения об окнах, не отправляет в игру никакого ввода.',
     'Inoffizielles Fan-Tool, nicht von Behaviour Interactive genehmigt – Nutzung auf eigene Gefahr (siehe LICENSE).':
         'Неофициальный фанатский инструмент, не одобрен Behaviour Interactive — используйте на свой риск (см. LICENSE).',
-    'Kartenbilder: Lethia (hens333.com/callouts, mit Erlaubnis von Hens) · Map-Namen: Luca Fontanot (DBD Map Overlay).':
-        'Изображения карт: Lethia (hens333.com/callouts, с разрешения Hens) · названия карт: Luca Fontanot (DBD Map Overlay).',
+    'Kartenbilder: Lethia und diesermerlin (hens333.com/callouts, mit Erlaubnis von Hens) · Map-Namen: Luca Fontanot (DBD Map Overlay).':
+        'Изображения карт: Lethia и diesermerlin (hens333.com/callouts, с разрешения Hens) · названия карт: Luca Fontanot (DBD Map Overlay).',
     'Keine. Unbekannte Map-Namen lassen sich nach dem Match im Hauptfenster zuordnen.':
         'Нет. Неизвестные названия карт можно назначить в главном окне после матча.',
     'Eigene Zuordnungen':
@@ -3415,10 +3415,20 @@ T = {
         'Как в Medal: программа назначает каждый источник звука в OBS на дорожку 1 (всё — играет в любом плеере) и на свою дорожку: только DBD — 2, Discord — 3, микрофон — 4, любой другой источник звука в OBS (например, Spotify, браузер) — 5 = фон. Звук рабочего стола Windows содержит и DBD, и Discord, поэтому он только на дорожке 1. В редакторе клипов вы включаете или выключаете каждый источник и задаёте его уровень; ffmpeg сводит их при сохранении. OBS записывает дорожки только в режиме вывода «Расширенный» с отмеченными аудиодорожками 1–5 (MKV или MP4, не FLV); программа проверяет это при запуске DBD и сообщает, но ничего не меняет в профиле OBS. Выкл. = дорожки остаются как настроены в OBS.',
     'Nur der Ton von DBD im Sofort-Clip.':
         'Только звук DBD в мгновенном клипе.',
-    'Ton von Discord (Sprachchat) in der Aufnahme bzw. im Sofort-Clip.':
-        'Звук Discord (голосовой чат) в записи или мгновенном клипе.',
-    'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip.':
-        'Ваш микрофон — источник «Mic/Aux» в OBS или его дорожка в мгновенном клипе.',
+    'Ton von Discord (Sprachchat) in der Aufnahme bzw. im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'Звук Discord (голосовой чат) в записи или мгновенном клипе. Все участники разговора должны согласиться на запись.',
+    'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'Ваш микрофон — источник «Mic/Aux» в OBS или его дорожка в мгновенном клипе. Все участники разговора должны согласиться на запись.',
+    'Stimmen in der Aufnahme':
+        'Голоса в записи',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
+        'Все участники разговора должны согласиться на запись — спросите их заранее; запись без согласия может быть уголовно наказуема. Это касается Discord, микрофона и звука рабочего стола: в каждом раунде, в мгновенных клипах (F8) и при загрузке на YouTube.',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
+        'Как убрать Discord: если OBS пишет каждый источник звука на свою дорожку, выключите Discord в редакторе клипов и сохраните заново — новый файл будет без Discord. Сама запись и мгновенный клип сохраняют звук, даже если вы их загрузите.',
+    'Ändern: Einstellungen → Aufnahmen.':
+        'Изменить: Настройки → Записи.',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
+        'Все участники разговора должны согласиться на запись — файл загружается со всеми звуковыми дорожками, включая Discord и микрофон.',
     'Hintergrund':
         'Фон',
     'Andere Programme mit eigener Tonquelle in OBS (z. B. Spotify, Browser) – OBS-Spur 5. Der Desktop-Ton von Windows enthält auch DBD und Discord und liegt nur auf Spur 1.':
@@ -3475,8 +3485,8 @@ T = {
         'Программа создаёт в текущей сцене OBS по одному захвату звука приложения для DBD и Discord (один раз) и включает или отключает звук источников по выбору — при запуске DBD и при каждом изменении здесь, в том числе посреди раунда. Захват выполняет OBS, программа DBD не трогает. Нужен OBS 28 или новее.',
     'Ton des Spiels in der Aufnahme.':
         'Звук игры в записи.',
-    'Alles andere, was am PC zu hören ist (Musik, Browser, Systemtöne) – die Quelle „Desktop-Audio“ in OBS.':
-        'Всё остальное, что вы слышите на ПК (музыка, браузер, системные звуки) — источник OBS «Звук рабочего стола».',
+    'Alles, was am PC zu hören ist (Musik, Browser, Systemtöne, auch Discord) – die Quelle „Desktop-Audio“ in OBS. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
+        'Всё, что вы слышите на ПК (музыка, браузер, системные звуки, а также Discord) — источник OBS «Звук рабочего стола». Все участники разговора должны согласиться на запись.',
     'Als Farming markieren':
         'Отметить как фарм',
     'Grund':
@@ -3825,8 +3835,8 @@ T = {
         'Загружает с YouTube список ваших плейлистов (1 единица) в оба списка выбора. Новые плейлисты создайте на YouTube, затем загрузите список снова.',
     'YouTube: Fehler – {error}':
         'YouTube: ошибка — {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt etwa sechs Uploads am Tag, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        'Каждый новый клип (F8 и из редактора) встаёт в очередь и загружается на ваш канал, как только вы не в лобби и не в раунде — с доступом, выбранным справа, по умолчанию частным. Раунды загружаются только по запросу (правый щелчок в «Записи»). Google разрешает около шести загрузок в день, остальное ждёт следующего дня. Файл остаётся на диске.',
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Fog Scout lädt höchstens sechs Videos am Tag hoch, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
+        'Каждый новый клип (F8 и из редактора) встаёт в очередь и загружается на ваш канал, как только вы не в лобби и не в раунде — с доступом, выбранным справа, по умолчанию частным. Раунды загружаются только по запросу (правый щелчок в «Записи»). Fog Scout загружает не больше шести видео в день, остальное ждёт следующего дня. Файл остаётся на диске.',
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         'Открывает страницу учётных данных консоли Google Cloud в браузере: создайте проект, включите «YouTube Data API v3», создайте OAuth-клиент «Desktop app», вставьте сюда Client ID и secret.',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':
@@ -5293,8 +5303,8 @@ T = {
         'Claude помогает только по вашему нажатию и только предлагает — ничего не выполняется без подтверждения.\n1. «Получить ключ API» и вставьте ключ сюда.\n2. «Пополнить баланс» — подписка Claude здесь не действует.\n3. Отметьте, где Claude может помогать.',
     'Zeigt in der Musikkarte, was in Spotify als Nächstes kommt. Gelesen wird nur die Warteschlange.\n1. Im Developer-Dashboard „Create app“ anlegen (API „Web API“), als Redirect URI genau {uri}\n2. Die Client-ID hier einfügen.\n3. „Mit Spotify verbinden“.':
         'Показывает в карточке музыки, что будет дальше в Spotify. Читается только очередь.\n1. «Create app» в Developer Dashboard (API «Web API»), Redirect URI — точно {uri}\n2. Вставьте сюда Client ID.\n3. «Подключить Spotify».',
-    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, etwa sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
-        'Клипы Fog Scout загружает сам, раунды — только по запросу; никогда в лобби или во время раунда, около шести в день.\n1. Создайте проект в Google Cloud Console и включите «YouTube Data API v3».\n2. Создайте OAuth-клиент «Приложение для ПК» и опубликуйте экран согласия.\n3. Загрузите сюда файл JSON, затем «Подключить YouTube».\nДля плейлистов подключитесь ещё раз.',
+    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, höchstens sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
+        'Клипы Fog Scout загружает сам, раунды — только по запросу; никогда в лобби или во время раунда, не больше шести в день.\n1. Создайте проект в Google Cloud Console и включите «YouTube Data API v3».\n2. Создайте OAuth-клиент «Приложение для ПК» и опубликуйте экран согласия.\n3. Загрузите сюда файл JSON, затем «Подключить YouTube».\nДля плейлистов подключитесь ещё раз.',
     'Liest Client-ID und Client-Secret aus der Datei „client_secret_….json“, die Google nach dem Anlegen des OAuth-Clients zum Herunterladen anbietet („JSON herunterladen“). Die Datei wird nur gelesen und bleibt, wo sie ist; das Secret landet mit der Windows-Verschlüsselung in den Einstellungen (sonst gilt es nur bis zum Beenden).':
         'Читает Client ID и client secret из файла «client_secret_….json», который Google предлагает скачать после создания OAuth-клиента («Download JSON»). Файл только читается и остаётся на месте; secret сохраняется в настройках с шифрованием Windows (иначе только до выхода из программы).',
     'Öffnet die Google-Anmeldung im Browser (nur Recht „Videos hochladen“). Danach kommt der Browser auf 127.0.0.1 zurück und das Programm merkt sich die Freigabe mit der Windows-Verschlüsselung auf diesem PC (sonst nur bis zum Beenden). Dafür hört es nur während der Anmeldung einmal auf einem freien Port.':
@@ -6357,8 +6367,8 @@ T = {
         'Открывает подробный вид.',
     'Dunkel (Hens)':
         'Тёмный (Hens)',
-    'Die dunklen Karten von hens333.com (Lethia), wie sie dort stehen – gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen „Dunkel“.':
-        'Тёмные карты с hens333.com (Lethia) в том виде, как они там – действует и в игре. Свои изображения и карты без тёмной версии берут «Тёмный».',
+    'Die dunklen Karten von hens333.com (Lethia und diesermerlin), wie sie dort stehen – gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen „Dunkel“.':
+        'Тёмные карты с hens333.com (Lethia и diesermerlin) в том виде, как они там – действует и в игре. Свои изображения и карты без тёмной версии берут «Тёмный».',
     'Öffnet das Log.':
         'Открывает журнал.',
     'Navigation ausklappen':

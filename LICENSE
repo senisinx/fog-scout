@@ -14,13 +14,20 @@ DEUTSCH
    verbunden und wurde von ihnen weder geprüft noch genehmigt. „Dead by Daylight“ und
    zugehörige Namen sind Marken ihrer jeweiligen Inhaber.
 
-3. Auf eigene Gefahr. Die Nutzung erfolgt auf eigene Gefahr. Fog Scout liest nur
-   Bildschirmpixel und Fensterinformationen, verändert keine Spieldateien, greift nicht
-   auf den Spielprozess zu und sendet keine Eingaben an das Spiel. Trotzdem kann
-   niemand zusagen, wie Behaviour Interactive oder ein Anti-Cheat-System ein externes
-   Programm bewertet. Es gibt keine Zusicherung, dass die Nutzung nicht zu einer
-   Verwarnung, Sperre oder dem Verlust eines Spielkontos führt. Ob du das Programm
-   benutzt, entscheidest du selbst; die Regeln des Spiels einzuhalten, liegt bei dir.
+3. Auf eigene Gefahr. Die Nutzung erfolgt auf eigene Gefahr. Fog Scout verändert keine
+   Spieldateien, greift nicht auf den Spielprozess zu und sendet keine Eingaben an das
+   Spiel. Es liest, was auf dem Bildschirm zu sehen ist (zum Beispiel Map, Lobby,
+   Loadouts, Haken, Punkte und Bloodpoints), und Fensterinformationen; je nach
+   Einstellung auch bestimmte Tasten, Systemwerte, den laufenden Musiktitel,
+   Steam-Screenshots und eine vom Browser gespeicherte Match-Datei (Näheres in
+   PRIVACY.md). Wählst du im Tab „Server“ eine Region, ändert es die
+   Windows-hosts-Datei. Niemand kann zusagen, wie Behaviour Interactive oder ein
+   Anti-Cheat-System ein externes Programm bewertet. Es gibt keine Zusicherung, dass die
+   Nutzung nicht zu einer Verwarnung, Sperre oder dem Verlust eines Spielkontos führt.
+   Ob du das Programm benutzt, entscheidest du selbst; die Regeln des Spiels
+   einzuhalten, liegt bei dir. Nimmst du die Stimmen anderer auf (zum Beispiel aus
+   Discord oder über das Mikrofon) oder veröffentlichst du solche Aufnahmen, bist du
+   dafür verantwortlich, dass alle Beteiligten einverstanden sind.
 
 4. Ohne Gewähr. Das Programm wird so, wie es ist, ohne jede Gewährleistung
    bereitgestellt – insbesondere ohne Gewähr für Richtigkeit, Verfügbarkeit oder
@@ -34,7 +41,11 @@ DEUTSCH
 
 6. Fremde Bestandteile. Mitgelieferte Bibliotheken, Kartenbilder und Daten Dritter
    stehen unter ihren eigenen Lizenzen und Rechten (siehe THIRD_PARTY.md); diese
-   Bedingungen gelten für sie nicht.
+   Bedingungen gelten für sie nicht. Ziffer 1 schränkt nicht ein, was diese Lizenzen
+   erlauben: Du darfst insbesondere die Bibliotheken unter der LGPL (Qt / PySide6,
+   pystray) verändern und austauschen, das Programm dafür aus dem Quelltext neu bauen
+   und es zurückentwickeln (Reverse Engineering), soweit das für den Austausch oder die
+   Fehlersuche bei solchen Änderungen nötig ist.
 
 ENGLISH
 
@@ -48,13 +59,18 @@ ENGLISH
    it has not been reviewed or approved by them. "Dead by Daylight" and related names
    are trademarks of their respective owners.
 
-3. At your own risk. You use the program at your own risk. Fog Scout only reads screen
-   pixels and window information, does not modify game files, does not access the game
-   process and sends no input to the game. Still, nobody can promise how Behaviour
-   Interactive or an anti-cheat system judges an external program. There is no
-   assurance that using it will not lead to a warning, a ban or the loss of a game
-   account. Whether you use it is your decision; following the game's rules is your
-   responsibility.
+3. At your own risk. You use the program at your own risk. Fog Scout does not modify
+   game files, does not access the game process and sends no input to the game. It reads
+   what is visible on the screen (for example map, lobby, loadouts, hooks, score and
+   Bloodpoints) and window information; depending on the settings also certain keys,
+   system values, the song being played, Steam screenshots and a match file saved by
+   your browser (details in PRIVACY.md). If you choose a region in the "Server" tab, it
+   changes the Windows hosts file. Nobody can promise how Behaviour Interactive or an
+   anti-cheat system judges an external program. There is no assurance that using it
+   will not lead to a warning, a ban or the loss of a game account. Whether you use it
+   is your decision; following the game's rules is your responsibility. If you record
+   the voices of others (for example from Discord or through the microphone) or publish
+   such recordings, you are responsible for everyone involved having agreed.
 
 4. No warranty. The program is provided "as is", without warranty of any kind,
    including accuracy, availability or fitness for a particular purpose.
@@ -67,4 +83,7 @@ ENGLISH
 
 6. Third-party parts. Bundled libraries, map pictures and third-party data are subject
    to their own licenses and rights (see THIRD_PARTY.md); these terms do not apply to
-   them.
+   them. Section 1 does not restrict what those licenses permit: in particular, you may
+   modify and replace the libraries under the LGPL (Qt / PySide6, pystray), rebuild the
+   program from its source code for that purpose, and reverse engineer it as far as
+   needed for replacing them or for debugging such modifications.
