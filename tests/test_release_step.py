@@ -78,6 +78,24 @@ esac
 cat "$f"
 [ ! -f "$f.fails" ]
 '''
+GH_RELEASE = r'''#!/usr/bin/env bash
+printf '%s\n' "gh $*" >> "$FAKE/calls"
+filter=.; for a in "$@"; do [ "$last" = -q ] && filter=$a; last=$a; done
+case "$*" in
+  "release view --json name -q .name") echo "Fog Scout 1.2.2 (Build 11)"; exit 0 ;;
+  "release download "*) echo '{}' > "$7"; exit 0 ;;
+  "release create "*) exit 0 ;;
+  "release delete "*) [ ! -f "$FAKE/keeps-$3" ]; exit ;;
+  "api -X DELETE "*) exit 0 ;;
+  "release list "*) jq -r '.[].tag_name' < "$(ls "$FAKE"/releases* | sed -n '$p')"; exit ;;
+  "api repos/$GH_REPO/releases?per_page=100"*)
+    n=$(cat "$FAKE/asked" 2>/dev/null || echo 0); n=$((n + 1)); echo "$n" > "$FAKE/asked"
+    while [ ! -f "$FAKE/releases$n" ]; do n=$((n - 1)); done; f="$FAKE/releases$n" ;;
+  "api repos/$GH_REPO/git/matching-refs/tags/build-"*) f="$FAKE/refs" ;;
+  *) exit 9 ;;
+esac
+if [ "$filter" = . ]; then cat "$f"; else jq -r "$filter" < "$f"; fi
+'''
 PYTHON = r'''#!/usr/bin/env bash
 printf '%s\n' "python3 $*" >> "$FAKE/calls"
 exit "$(cat "$FAKE/tested")"
@@ -270,3 +288,75 @@ def test_a_release_that_is_not_whole_is_no_release_that_is_there(look, what):
 def test_two_releases_of_one_tag_are_nothing_to_go_on_with(look):
     code, said, out, _calls = look(releases=("build-12", _release("build-12", draft=True)))
     assert code == 1 and said == [] and "von Hand" in out
+
+
+# TASK-004, 3: the step that publishes and tidies up, run whole
+@pytest.fixture
+def publish(tmp_path, shell):
+    """``publish(first, second, …)``: the releases GitHub lists each time it is asked (the last answer stays); a text is
+    sent as it is. → (exit code, output, calls)."""
+    fake = tmp_path / "fake"
+    _checkout(tmp_path)
+
+    def go(*answers, tags=("build-9", "build-11", "build-12", "build-13", "build-120", "other"), keeps=(), refs=None):
+        for folder in (fake, tmp_path / "setup", tmp_path / "kept"):
+            shutil.rmtree(folder, ignore_errors=True)
+        fake.mkdir()
+        (tmp_path / "setup").mkdir()
+        (tmp_path / "setup" / SETUP).write_bytes(b"MZ")
+        for n, answer in enumerate(answers, 1):
+            text = answer if isinstance(answer, str) else json.dumps([_release(t) for t in answer])
+            (fake / f"releases{n}").write_text(text, encoding="utf-8")
+        found = [{"ref": f"refs/tags/{t}", "object": {"type": "commit", "sha": OTHER}} for t in tags]
+        (fake / "refs").write_text(json.dumps(found) if refs is None else refs, encoding="utf-8")
+        for tag in keeps:
+            (fake / f"keeps-{tag}").touch()
+        python = f'#!/usr/bin/env bash\nexec "{sys.executable.replace(os.sep, "/")}" "$@"\n'
+        r = shell(_steps()[-1], {"gh": GH_RELEASE, "python3": python}, FAKE=fake.as_posix(), GH_REPO="o/r",
+                  TAG="build-12", RUN="12", SHOWN="2", GITHUB_SHA=SHA, GITHUB_REPOSITORY="o/r",
+                  GITHUB_WORKSPACE=tmp_path.as_posix())
+        return r.returncode, r.stdout + r.stderr, (fake / "calls").read_text(encoding="utf-8").splitlines()
+    return go
+
+
+def _gone(calls):
+    return ([c.split()[3] for c in calls if c.startswith("gh release delete ")],
+            [c.rsplit("/", 1)[1] for c in calls if c.startswith("gh api -X DELETE ")])
+
+
+def _made(calls):
+    return [c for c in calls if c.startswith("gh release create build-12 ")]
+
+
+def test_the_release_comes_out_and_only_older_ones_go(publish):
+    code, out, calls = publish(("build-11", "build-9", "other", "build-1234567890"))
+    assert code == 0 and len(_made(calls)) == 1, out
+    assert f"{SETUP} {SETUP}.sha256 downloads.json --target {SHA}" in _made(calls)[0]
+    assert _gone(calls) == (["build-11", "build-9"], ["build-9", "build-11"])           # never 13 or 120, nor other names
+
+
+def test_a_newer_build_that_came_out_meanwhile_stays(publish):
+    """Before: every build but this one was „older“ – the newer one, its tag and its counts with it."""
+    code, out, calls = publish(("build-11",), ("build-13", "build-11"))
+    assert code == 1 and "nicht neuer" in out and not _made(calls) and _gone(calls) == ([], [])      # right before it is made
+    code, out, calls = publish(("build-11",), ("build-11",), ("build-13", "build-12", "build-11"))
+    assert code == 0 and _made(calls) and _gone(calls)[0] == ["build-11"] and "build-13" not in _gone(calls)[1], out
+    code, out, calls = publish(("build-13", "build-11"))
+    assert not [c for c in calls if c.startswith("gh release download build-13")]
+
+
+@pytest.mark.parametrize("answer", ["", "{}", "[{}]", "<html>"])
+def test_a_list_that_did_not_come_stops_the_job_before_anything_goes(publish, answer):
+    assert publish(answer)[0] != 0
+    code, out, calls = publish(("build-11",), answer)
+    assert code != 0 and not _made(calls) and _gone(calls) == ([], []), out
+    code, out, calls = publish(("build-11",), ("build-11",), answer)
+    assert code != 0 and _made(calls) and _gone(calls) == ([], []), out                  # out, but not tidied up: seen
+    code, out, calls = publish(("build-11",), refs=answer)
+    assert code != 0 and _gone(calls)[1] == [], out
+
+
+def test_the_tag_of_a_release_that_could_not_be_deleted_stays(publish):
+    """Without its tag GitHub turns a release into a draft."""
+    code, out, calls = publish(("build-11", "build-9"), keeps=("build-11",))
+    assert code == 0 and "Konnte build-11 nicht entfernen" in out and _gone(calls)[1] == ["build-9"], out
