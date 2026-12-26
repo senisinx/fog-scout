@@ -1,6 +1,8 @@
 """FSC-0012: back and forward between the pages of the control window – the history itself (pure) and the window: every
 way to a page or section lands in it once, going back brings page and section, buttons, keys, mouse and search do the
 same, and nothing of it reaches another window."""
+import types
+
 import pytest
 
 from fogscout.qt_common import HISTORY_MAX, PageHistory
@@ -371,3 +373,21 @@ def test_the_mouse_side_buttons_work_over_lists_and_not_behind_the_search(win, q
     press(Qt.BackButton)
     assert win.current_key() == "settings" and win.palette.isVisible()
     win.palette.close_palette()
+
+
+def test_the_search_offers_the_way_that_exists(win, qapp, monkeypatch):
+    from fogscout import app_palette, overview
+    monkeypatch.setattr(overview, "actions", lambda _app: {})
+    app = types.SimpleNamespace(qt=win, settings={}, _claude_stats_ready=lambda: False)
+    offered = lambda: {e.action: e for e in app_palette.PaletteMixin._palette_actions(app)      # noqa: E731
+                       if e.action in ("back", "forward")}
+    assert offered() == {}
+    _trail(win, qapp)
+    assert {k: e.title for k, e in offered().items()} == {"back": "Zurück"}
+    # _palette_run reads the App's other actions while it builds its table
+    app = type("App", (), {"__getattr__": lambda self, name: (lambda *a: None)})()
+    app.qt = win
+    app_palette.PaletteMixin._palette_run(app, types.SimpleNamespace(action="back"), False)
+    assert win.current_key() == "maps"
+    app_palette.PaletteMixin._palette_run(app, types.SimpleNamespace(action="forward"), False)
+    assert win.current_key() == "settings"
