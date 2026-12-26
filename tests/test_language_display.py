@@ -1,0 +1,143 @@
+"""FSC-0027: what is drawn in every UI language – no character of a card by a font that lacks it (it comes out as a
+box, or as nothing with the bundled Inter), and measured with the font it is drawn with."""
+import sys
+from types import SimpleNamespace
+
+import pytest
+from PIL import Image, ImageDraw, ImageFont
+
+from fogscout import app_timers, charts, duel, i18n, overlay_render, shorts, sysview, timers
+from fogscout.config import DEFAULTS
+from fogscout.i18n import _
+
+LANGS = ("de", "en", "it", "ru", "zh", "ja", "ko")
+SIGNS = {"zh": "图计时", "ja": "タイマー図", "ko": "타이머"}        # a language's own signs: is there a font for them here?
+WORDS = {"de": "Größe Übung", "en": "Chase clip", "it": "Perché così", "ru": "Погоня на поле", "zh": "玉米地里的追逐",
+         "ja": "トウモロコシ畑の追跡", "ko": "옥수수밭 추격"}
+
+
+@pytest.fixture(params=LANGS)
+def lang(request):
+    code = request.param
+    if any(overlay_render._has_glyph(overlay_render.font_for(overlay_render._font(20), ch), ch) is False
+           for ch in SIGNS.get(code, "")):
+        assert sys.platform != "win32", "Windows has fonts for " + code
+        pytest.skip("no font for %s on this PC" % code)
+    before = i18n.current()
+    i18n.set_language(code)
+    shorts.text_picture.cache_clear()
+    yield code
+    i18n.set_language(before)
+
+
+@pytest.fixture
+def lacking(monkeypatch):
+    """{(what, font file, character)} – every character drawn or measured with a font that has no picture for it."""
+    seen, probing = set(), []
+    real_has = overlay_render._has_glyph
+
+    def has(font, ch):
+        probing.append(1)
+        try:
+            return real_has(font, ch)
+        finally:
+            probing.pop()
+    monkeypatch.setattr(overlay_render, "_has_glyph", has)
+    for name in ("getmask2", "getlength", "getbbox"):
+        real = getattr(ImageFont.FreeTypeFont, name)
+
+        def spy(self, text, *a, _real=real, _name=name, **kw):
+            if not probing:
+                seen.update((_name, str(self.path), ch) for ch in str(text) if not has(self, ch))
+            return _real(self, text, *a, **kw)
+        monkeypatch.setattr(ImageFont.FreeTypeFont, name, spy)
+    overlay_render._GLYPHS.clear()                 # what an earlier test drew is asked for again
+    overlay_render._CHAR_LEN.clear()
+    return seen
+
+
+def _overlay(code):
+    return dict(DEFAULTS["overlay"], timer_own_name=WORDS[code][:8])
+
+
+def _charts(code, dense=False):
+    return charts.draw([charts.sample(c) for c in charts.IDS], 300, charts.Look(dense=dense))
+
+
+def _timers(code):
+    o = _overlay(code)
+    return app_timers.picture(o, timers.sample(o) + [timers.hook_sample()], 1440, 400, None, editing=True)
+
+
+def _duel(code):
+    chase, now = duel.sample()
+    duel.picture(None, 0, 110, labels=duel.names({"duel_me": WORDS[code], "duel_them": WORDS[code]}))
+    return duel.picture(chase, now, 110, labels=duel.names(_overlay(code)), editing=True)
+
+
+def _system(code):
+    snap = SimpleNamespace(fps=141.0, gpu_temp=77.0, gpu_hot=91.0, cpu_temp=63.0, gpu_load=97.0, cpu_load=41.0,
+                           vram_used=7.9, vram_total=12.0, ram_used=15.2, ram_total=32.0, throttle=True,
+                           cpu_throttle=True)
+    for view in ("curves", "meters"):
+        sysview.draw(view, snap, sysview.sample_history())
+    return sysview.draw("compact", snap)
+
+
+def _infos(code, img=None):
+    return overlay_render.add_info(img or Image.new("RGBA", (40, 40)), "04:31", _("Europa (Frankfurt)"), 518, ping=34,
+                                   note=_("Map unsicher erkannt"), record=_("Heute"), memo=(WORDS[code],),
+                                   last=(WORDS[code], WORDS[code] + " 0"))
+
+
+def _waiting(code):
+    return overlay_render.add_info(Image.new("RGBA", (1, 1)), "", "", 518, status=(
+        _("Lobby gefunden – warte auf Mitspieler"), WORDS[code] + " · 00:47"), memo=(WORDS[code],))
+
+
+def _caption(code):
+    return overlay_render.compose(Image.new("RGBA", (300, 300)), 400, _("Noch keine Runde"), True, False)
+
+
+CARDS = {"charts": _charts, "charts dense": lambda c: _charts(c, True), "timers": _timers, "1v1": _duel, "system": _system,
+         "infos": _infos, "waiting": _waiting, "caption": _caption,
+         "shorts": lambda c: shorts.text_picture(WORDS[c] + " GG", 64, 600)}
+
+
+@pytest.mark.parametrize("card", CARDS)
+def test_every_character_of_a_card_comes_from_a_font_that_has_it(lang, card, lacking):
+    assert CARDS[card](lang) is not None
+    assert not lacking, sorted(lacking)[:12]
+
+
+def test_the_check_sees_a_missing_character(lacking):
+    """The counter-check: Inter (bundled, Latin only) asked for a Russian letter."""
+    from fogscout.skin import inter
+    ImageDraw.Draw(Image.new("L", (50, 50))).text((0, 0), "aЖ", font=inter("Bold", 20))
+    assert {(what, ch) for what, _path, ch in lacking} == {("getmask2", "Ж")}
+
+
+@pytest.mark.parametrize("card", (_infos, _waiting))
+def test_the_lines_of_the_classic_cards_are_not_cut_off(lang, card):
+    """Drawn once as it is and once below a map so wide that nothing can be cut: the same width of text."""
+    def ink(pic):
+        box = pic.getchannel("A").point(lambda a: 255 if a > 200 else 0).getbbox()
+        return box[2] - box[0]
+    tight = card(lang)
+    room = Image.new("RGBA", (3000, 40))
+    if card is _infos:
+        wide = _infos(lang, room)
+        tight = _infos(lang, Image.new("RGBA", (1, 40)))
+    else:
+        wide = overlay_render.add_info(room, "", "", 518, status=(
+            _("Lobby gefunden – warte auf Mitspieler"), WORDS[lang] + " · 00:47"), memo=(WORDS[lang],))
+    assert ink(tight) == ink(wide)
+
+
+def test_a_title_in_any_script_is_visible(lang):
+    """Shorts and the picture before a clip: Inter drew nothing at all for these – every word has to leave ink."""
+    pic = shorts.text_picture(WORDS[lang], 64, 3000)
+    solid = pic.getchannel("A").point(lambda a: 255 if a > 200 else 0)
+    n = sum(1 for ch in WORDS[lang] if ch.strip())
+    cols = [solid.crop((x, 0, x + 1, pic.height)).getbbox() is not None for x in range(pic.width)]
+    assert sum(cols) > 0.6 * pic.width and pic.width > n * 20
