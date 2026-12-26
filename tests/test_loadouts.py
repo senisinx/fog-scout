@@ -296,7 +296,8 @@ def test_a_slot_counts_after_one_reading_and_a_tie_stays_open():
 
 def test_a_clear_reading_outvotes_a_loose_one():
     """1.57.212: a loose reading stands at once, so a clear one of another perk must win over it at once – whichever
-    came first; among equals it stays open, and more looks decide as ever."""
+    came first. The weights are the old ones (clear 2, loose 1): a name shown before is never replaced by the new
+    rule, and what is level stays open."""
     def look(perk, clear):
         return Board(rows=(dataclasses.replace(_row("Dead Hard", perk), sure=(True, clear) + (False,) * 6),))
     for looks, shown in (([("Kindred", False)], "Kindred"),
@@ -304,7 +305,8 @@ def test_a_clear_reading_outvotes_a_loose_one():
                          ([("Déjà Vu", True), ("Kindred", False)], "Déjà Vu"),
                          ([("Kindred", False), ("Déjà Vu", False)], None),
                          ([("Kindred", True), ("Déjà Vu", True)], None),
-                         ([("Déjà Vu", True), ("Kindred", False), ("Kindred", False)], "Kindred")):
+                         ([("Déjà Vu", True), ("Kindred", False), ("Kindred", False)], None),
+                         ([("Déjà Vu", True)] * 2 + [("Kindred", False)] * 3, "Déjà Vu")):
         v = Votes()
         for perk, clear in looks:
             v.note(look(perk, clear))
