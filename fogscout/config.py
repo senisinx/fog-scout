@@ -689,7 +689,9 @@ class Settings:
             return False
         try:                            # 1.38.5: fsops.write_atomic – fsync'ed temp file, one replace, no temp left
             fsops.write_atomic(self.path, json.dumps(self.data, indent=2, ensure_ascii=False).encode("utf-8"))
-        except OSError as e:
+        # FSC-0028 (24): a value that cannot be written (half a character from an old file) is a failed save too – it
+        # raised in the middle of „Key löschen“, and nobody was told that the key is still in the file
+        except (OSError, ValueError, TypeError, RecursionError) as e:
             if not self._save_failed:   # disk full, locked: said once in the log, the next save tries again
                 log.warning("Einstellungen nicht gespeichert: %s", e)
             self._save_failed = True
