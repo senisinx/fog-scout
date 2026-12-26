@@ -113,7 +113,7 @@ def _uploader(folder, monkeypatch):
         sent["opened"] += 1
         return yt.ENDPOINTS["upload"] + "?upload_id=1"
 
-    def chunk(_access, _session, path, start_, size, chunk=None, source=None):
+    def chunk(_access, _session, path, start_, size, chunk=None, source=None, stop=None):
         with source() as fh:
             fh.seek(start_)
             sent["bytes"] += fh.read(4)
