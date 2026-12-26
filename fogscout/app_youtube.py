@@ -32,6 +32,10 @@ class YouTubeUpload:
         self.yt_on_var = ui.BooleanVar(value=bool(self.settings.get("youtube_on", False)))
         self._reg("st.more.yt_on", ui.Checkbutton(yc, text=_("Clips automatisch auf YouTube hochladen"),
                                                    variable=self.yt_on_var, command=self._youtube_setting)).pack(anchor="w")
+        self._reg("st.more.yt_voices", ui.Label(yc, text=_(                                       # 1.57.216
+            "Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all "
+            "ihren Tonspuren, auch Discord und Mikrofon."),
+            style="Dim.TLabel", wraplength=420)).pack(anchor="w")
         row = ui.Frame(yc)
         row.pack(fill="x", pady=(4, 0))
         self._reg("st.more.yt_id.label", ui.Label(row, text=_("Client-ID"))).pack(side="left")

@@ -1235,7 +1235,8 @@ def test_the_visible_elements_go_to_obs_as_one_picture_over_the_dbd_window(app_r
     from fogscout import obsoverlay
     from fogscout.app import App
     (app_root / "settings.json").write_text(json.dumps({"welcome_seen": True, "rec_on": True, "rec_window": True,
-                                                        "rec_overlay": True}), encoding="utf-8")
+                                                        "rec_overlay": True, "rec_voices_told": True}),   # 1.57.216: the
+                                            encoding="utf-8")                # note on voices is not what is looked at
     app = App(str(app_root), simulate=str(app_root / "sim"))
     boxes = []
     try:

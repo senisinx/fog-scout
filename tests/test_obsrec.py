@@ -355,6 +355,7 @@ def test_a_wrong_or_missing_password_is_a_clear_error(tmp_path):
 def _recorder(obs, folder, **kw):
     posted = queue.Queue()
     r = obsrec.Recorder(lambda kind, **d: posted.put((kind, d)))
+    kw.setdefault("audio_discord", True)                     # 1.57.216: off by default – these tests want both sources
     r.cfg = obsrec.Config(on=True, port=obs.port, folder=folder, **kw)
     return r, posted
 

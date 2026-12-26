@@ -862,7 +862,7 @@ class Config:
     clip_s: int = DEFAULT_CLIP_S
     audio: bool = True               # 1.6: set OBS's audio sources (below) when DBD starts
     audio_dbd: bool = True
-    audio_discord: bool = True
+    audio_discord: bool = False      # 1.57.216: as config.DEFAULTS
     audio_desktop: bool = False      # the rest of the desktop sound (OBS "Desktop Audio")
     audio_mic: bool = False          # OBS "Mic/Aux"
     tracks: bool = True              # 1.8.6: every source on its own OBS track (SOURCE_TRACKS), 1 = everything

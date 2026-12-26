@@ -92,6 +92,21 @@ GUIDE_STEPS = {
 GUIDE_WRAP = 560
 
 
+# 1.57.216: the sound sources that hold other people's voices (the desktop sound plays Discord too)
+VOICE_SOURCES = ("discord", "desktop", "mic")
+
+
+def VOICES_NOTE() -> str:          # noqa: N802 – a text, translated when asked for
+    return "\n\n".join((
+        _("Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung "
+          "kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder "
+          "Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube."),
+        _("Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord "
+          "im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der "
+          "Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst."),
+        _("Ändern: Einstellungen → Aufnahmen.")))
+
+
 class SettingsTab:
     # --------------------------------------------------------- tab: settings
     def _tab_settings(self):
@@ -501,11 +516,12 @@ class SettingsTab:
         ra = ui.Frame(rc)
         ra.pack(fill="x")
         self.rec_audio_vars = {key: ui.BooleanVar(value=bool(self.settings.get("rec_audio_" + key,
-                                                                               key in ("dbd", "discord"))))
+                                                                               key == "dbd")))
                                for key in ("dbd", "discord", "desktop", "mic")}
 
         def sound_box(key, text):
-            return ui.Checkbutton(ra, text=text, variable=self.rec_audio_vars[key], command=self._rec_audio_changed)
+            return ui.Checkbutton(ra, text=text, variable=self.rec_audio_vars[key],
+                                  command=lambda: self._rec_audio_changed(key))
         self._reg("st.more.rec_audio_dbd", sound_box("dbd", _("DBD"))).pack(side="left", padx=(0, 10))
         self._reg("st.more.rec_audio_discord", sound_box("discord", _("Discord"))).pack(side="left", padx=(0, 10))
         self._reg("st.more.rec_audio_desktop", sound_box("desktop", _("Übriger Desktop-Ton"))).pack(side="left", padx=(0, 10))
@@ -523,7 +539,8 @@ class SettingsTab:
         chosen = set(self.settings.get("rec_clip_sources") or ())
         self.rec_clip_src_vars = {key: ui.BooleanVar(value=key in chosen) for key in obsrec.SOURCES}
         def clip_box(key, text):
-            return ui.Checkbutton(rs, text=text, variable=self.rec_clip_src_vars[key], command=self._rec_setting)
+            return ui.Checkbutton(rs, text=text, variable=self.rec_clip_src_vars[key],
+                                  command=lambda: self._rec_clip_source_changed(key))
         self._reg("st.more.rec_clip_dbd", clip_box("dbd", _("Spiel"))).pack(side="left", padx=(0, 10))
         self._reg("st.more.rec_clip_discord", clip_box("discord", _("Discord"))).pack(side="left", padx=(0, 10))
         self._reg("st.more.rec_clip_mic", clip_box("mic", _("Mikrofon"))).pack(side="left", padx=(0, 10))
@@ -1323,16 +1340,55 @@ class SettingsTab:
             self._save_soon()
         self.recorder.configure(cfg)
         self._rec_depends()
+        if save and self._voices_due():
+            self._voices_tell()
         folder = cfg.folder
         self.rec_folder_var.set(folder if folder else _("(kein Ordner gewählt)"))
         self.rec_ffmpeg_var.set(_("ffmpeg fehlt (Paket imageio-ffmpeg) – start.bat installiert es beim nächsten Start; "
                                   "bis dahin bleibt der Vorlauf eine eigene Datei.")
                                 if cfg.merge and cfg.pre and obsrec.ffmpeg_exe() is None else "")
 
-    def _rec_audio_changed(self):
-        """1.6: a sound switch – saved, and OBS is set at once while DBD runs (anytime, also mid-round)."""
+    def _rec_audio_changed(self, key=None):
+        """1.6: a sound switch – saved, and OBS is set at once while DBD runs (anytime, also mid-round). ``key`` = the
+        source just clicked: switched on, one with voices in it brings the note on consent (once)."""
         self._rec_setting()
         self.recorder.apply_audio()
+        if key in VOICE_SOURCES and self.rec_audio_vars[key].get():
+            self._voices_tell()
+
+    def _rec_clip_source_changed(self, key):
+        """1.57.216: a source of the F8 clip – Discord or the microphone switched on: the note on consent (once)."""
+        self._rec_setting()
+        if key in VOICE_SOURCES and self.rec_clip_src_vars[key].get():
+            self._voices_tell()
+
+    # ---- 1.57.216 (legal review R-03): recordings hold the voices of others – said once, never asked again
+    VOICES_WAIT_MS = 5000
+
+    def _voices_due(self) -> bool:
+        """Rounds are recorded with voices and the note was not shown yet. Without ``rec_audio`` OBS records what it is
+        set to itself (usually the desktop sound and the microphone) – that counts as voices."""
+        s = self.settings
+        return bool(not s.get("rec_voices_told") and s.get("rec_on")
+                    and (not s.get("rec_audio") or any(s.get("rec_audio_" + key) for key in VOICE_SOURCES)))
+
+    def _voices_check(self):
+        """After the start: who recorded Discord or the microphone before 1.57.216 keeps the setting and is told once –
+        when the window is there to be read (not in the notification area) and no other question stands in it."""
+        if not self._voices_due():
+            return
+        q = getattr(self, "qt", None)
+        if q is None or not q.isVisible() or q.isMinimized() or self._qt_question is not None:
+            self.root.after(self.VOICES_WAIT_MS, self._voices_check)
+            return
+        self._voices_tell()
+
+    def _voices_tell(self):
+        if self.settings.get("rec_voices_told"):
+            return
+        self.settings.set("rec_voices_told", True)
+        self._save_soon()
+        self._inform(_("Stimmen in der Aufnahme"), VOICES_NOTE())
 
     def _match_started(self, d):
         """1.6: worker – the loading screen after a found lobby is over: OBS records from the spawn on."""
