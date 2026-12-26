@@ -49,6 +49,21 @@ def _check_step():
     return next(s for s in _steps() if "tools/release_checks.py" in s and "run: |" in s)
 
 
+def _release(tag, **kw):
+    """A release as GitHub lists it, finished and with its three files."""
+    names = ("FogScout-Setup-1.2.3.exe", "FogScout-Setup-1.2.3.exe.sha256", "downloads.json")
+    return {"tag_name": tag, "draft": False, "prerelease": False,
+            "assets": [{"name": n, "state": "uploaded", "download_count": 3} for n in names], **kw}
+
+
+def _checkout(folder):
+    """The files the job has: exactly those its checkout names."""
+    step = next(t for t in _steps() if "sparse-checkout: |" in t)
+    for name in step.split("sparse-checkout: |\n", 1)[1].split("sparse-checkout-cone-mode", 1)[0].split():
+        (folder / name).parent.mkdir(exist_ok=True)
+        shutil.copy(os.path.join(ROOT, *name.split("/")), folder / name)
+
+
 GH = r'''#!/usr/bin/env bash
 printf '%s\n' "gh $*" >> "$FAKE/calls"
 if [ "$1 $2" = "release view" ]; then echo "$2" >&2; exit "$(cat "$FAKE/view")"; fi
@@ -99,6 +114,7 @@ def shell(tmp_path):
 def look(tmp_path, shell):
     """``look(...)`` runs the step for build 12 of SHA → (exit code, lines for later steps, output, calls)."""
     fake = tmp_path / "fake"
+    _checkout(tmp_path)
 
     def go(releases=("build-11",), later=None, refs=(), tested=0, fails=(), raw=None):
         shutil.rmtree(fake, ignore_errors=True)
@@ -106,9 +122,9 @@ def look(tmp_path, shell):
 
         def put(name, value):
             (fake / name).write_text(value if isinstance(value, str) else json.dumps(value), encoding="utf-8", newline="\n")
-        put("releases1", [{"tag_name": t} for t in releases])
+        put("releases1", [_release(t) if isinstance(t, str) else t for t in releases])
         if later is not None:
-            put("releases2", [{"tag_name": t} for t in later])
+            put("releases2", [_release(t) for t in later])
         put("refs", [{"ref": f"refs/tags/{t}", "object": {"type": kind, "sha": sha}} for t, kind, sha in refs])
         put("tested", str(tested))
         put("view", "0" if "build-12" in releases else "1")
@@ -119,7 +135,7 @@ def look(tmp_path, shell):
         out = fake / "output"
         put("output", "")
         r = shell(_check_step(), {"gh": GH, "python3": PYTHON}, FAKE=fake.as_posix(), GH_REPO="o/r", TAG="build-12",
-                  RUN="12", GITHUB_SHA=SHA, GITHUB_OUTPUT=out.as_posix())
+                  RUN="12", GITHUB_SHA=SHA, GITHUB_OUTPUT=out.as_posix(), GITHUB_WORKSPACE=tmp_path.as_posix())
         calls = (fake / "calls").read_text(encoding="utf-8").splitlines() if (fake / "calls").exists() else []
         return r.returncode, out.read_text(encoding="utf-8").splitlines(), r.stdout + r.stderr, calls
     return go
@@ -209,3 +225,21 @@ def test_a_tag_without_a_release_has_to_be_at_this_commit(look):
     for answer in ({"fails": ["refs"]}, *({"raw": {"refs": text}} for text in ("", "{}", '{"message": "x"}'))):
         code, said, out, _calls = look(**answer)
         assert code != 0 and said == [], (answer, out)
+
+
+# TASK-004, 5: what GitHub sends has to be one list with the fields that are read – else it does not mean „there is none“
+NOT_A_LIST = ["", " \n", "null", "{}", '"x"', "[", "<html>", '{"message": "x"}', "[] []", "[]\n{}", "[null]", "[[]]", "[{}]"]
+NOT_RELEASES = [json.dumps([_release("build-11"), {**_release("build-10"), **bad}]) for bad in (
+    {"tag_name": None}, {"tag_name": 13}, {"draft": None}, {"draft": "false"}, {"prerelease": None}, {"assets": None},
+    {"assets": [None]}, {"assets": [{"state": "uploaded"}]}, {"assets": [{"name": "x"}]})]
+NOT_REFS = [json.dumps([bad]) for bad in ({"ref": "refs/tags/build-120"}, {"ref": None, "object": {"type": "commit", "sha": SHA}},
+                                          {"ref": "refs/tags/build-120", "object": {"type": "commit"}},
+                                          {"ref": "refs/tags/build-120", "object": {"type": "commit", "sha": 7}})]
+
+
+@pytest.mark.parametrize("asked", ["releases1", "releases2", "refs"])
+def test_an_answer_of_another_form_never_means_that_there_is_nothing(look, asked):
+    for text in NOT_A_LIST + (NOT_REFS if asked == "refs" else NOT_RELEASES):
+        code, said, out, calls = look(raw={asked: text})
+        assert code != 0 and said == [], (text, out)
+        assert ("python3 tools/release_checks.py" in calls) == (asked != "releases1")
