@@ -50,6 +50,31 @@ def head(repo):
     return subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True).stdout.strip()
 
 
+def test_a_git_folder_named_in_the_environment_is_never_touched(repos, monkeypatch):
+    """FSC-0024: started from a git hook (or with GIT_DIR set by hand) the tests worked in that repository – with
+    ``reset --hard`` among them. A stand-in for it: another clone."""
+    user, _release = repos
+    other = user.parent / "other"
+    git(user.parent, "clone", str(user.parent / "origin.git"), str(other))
+    monkeypatch.setenv("GIT_DIR", str(other / ".git"))
+    monkeypatch.setenv("GIT_WORK_TREE", str(other))
+    git(user, "commit", "--allow-empty", "-m", "only here")
+    log = [(d / ".git" / "logs" / "HEAD").read_text(encoding="utf-8").count("only here") for d in (user, other)]
+    assert log == [1, 0]
+    assert head(user) != head(other) and head(user) == up._git(str(user), "rev-parse", "HEAD")[1]
+
+
+def test_the_tests_reach_neither_the_users_git_settings_nor_a_network(repos):
+    user, _release = repos
+    home = os.path.realpath(os.path.expanduser("~"))
+    assert os.path.commonpath([home, os.path.realpath(user.parent)]) == os.path.realpath(user.parent)
+    assert not [k for k in os.environ if k.upper().startswith("GIT_")]
+    for call in (lambda *a: git(user, *a, check=False).returncode, lambda *a: up._git(str(user), *a)[0]):
+        assert call("ls-remote", "https://127.0.0.1:9/x.git") != 0
+    assert "not allowed" in git(user, "ls-remote", "https://127.0.0.1:9/x.git", check=False).stderr
+    assert "not allowed" in up._git(str(user), "ls-remote", "https://127.0.0.1:9/x.git")[1]
+
+
 def test_nothing_new(repos):
     user, _ = repos
     assert up.update(str(user)) == (up.NOTHING, "")
