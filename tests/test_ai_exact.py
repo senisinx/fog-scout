@@ -19,23 +19,15 @@ MILLION = {"claude": {"input_tokens": 1_000_000}, "openai": {"input_tokens": 1_0
 
 @pytest.fixture(autouse=True)
 def services():
-    """The picks and the lists of models as at the start again."""
+    """The picks as at the start again (conftest: the lists and the counters)."""
     yield
     for name in askai.SERVICES:
         askai.set_model("", name)
-        askai.service(name).choice = askai.Models(askai.service(name))
-
-
-@pytest.fixture
-def meters(monkeypatch):
-    """Every service with a new counter."""
-    for name in askai.SERVICES:
-        monkeypatch.setattr(askai.service(name), "meter", askai.Meter(APIS[name]))
 
 
 # ------------------------------------------------------------------ 26: the diagnosis
 @each_service
-def test_26_the_diagnosis_says_unknown_instead_of_no_cost(card, meters, name):
+def test_26_the_diagnosis_says_unknown_instead_of_no_cost(card, name):
     c = card(ai_service=name, **({f"{name}_told": True} if name != "claude" else {}))
     m, (known, new) = askai.service(name).meter, NEWER[name]
     assert "Kosten≈0.000 $" in c._claude_diag()                     # nothing asked: nothing spent
@@ -47,7 +39,7 @@ def test_26_the_diagnosis_says_unknown_instead_of_no_cost(card, meters, name):
 
 
 @each_service
-def test_26_a_picked_model_without_a_known_price_is_unknown_from_the_start(card, meters, name):
+def test_26_a_picked_model_without_a_known_price_is_unknown_from_the_start(card, name):
     c = card(ai_service=name, **{f"{name}_model": NEWER[name][1]})
     assert "Kosten≈unbekannt" in c._claude_diag() and "$" not in c._claude_diag()
 
@@ -70,7 +62,7 @@ def _send(name, asked):
 
 
 @each_service
-def test_11_another_model_without_a_known_price_is_unknown(monkeypatch, meters, name):
+def test_11_another_model_without_a_known_price_is_unknown(monkeypatch, name):
     """Before: the price of the one that was asked."""
     known, new = NEWER[name]
     _answers_as(monkeypatch, name, new)
@@ -78,14 +70,14 @@ def test_11_another_model_without_a_known_price_is_unknown(monkeypatch, meters, 
 
 
 @each_service
-def test_11_the_name_of_a_line_is_no_model_with_a_price(monkeypatch, meters, name):
+def test_11_the_name_of_a_line_is_no_model_with_a_price(monkeypatch, name):
     line = APIS[name].DEFAULT
     _answers_as(monkeypatch, name, line)
     assert APIS[name].price(line) is not None and _send(name, NEWER[name][0]) == (0, 1, line)
 
 
 @each_service
-def test_11_another_model_with_a_known_price_costs_its_own(monkeypatch, meters, name):
+def test_11_another_model_with_a_known_price_costs_its_own(monkeypatch, name):
     """Not red before: also when the one that was asked has no known price."""
     known, new = NEWER[name]
     _answers_as(monkeypatch, name, known)
@@ -99,7 +91,7 @@ def test_11_another_model_with_a_known_price_costs_its_own(monkeypatch, meters, 
 @pytest.mark.parametrize("name, asked, dated", [("claude", "claude-opus-5-6", "claude-opus-5-6-20261101"),
                                                 ("openai", "gpt-6.2-sol", "gpt-6.2-sol-2026-11-01"),
                                                 ("gemini", "gemini-helium", "gemini-helium-001")])
-def test_11_the_dated_name_of_the_same_model_is_the_model_that_was_asked(monkeypatch, meters, name, asked, dated):
+def test_11_the_dated_name_of_the_same_model_is_the_model_that_was_asked(monkeypatch, name, asked, dated):
     """Not red before; the same for an answer that names no model."""
     price = APIS[name].price(asked)[0]
     _answers_as(monkeypatch, name, dated)
@@ -111,13 +103,13 @@ def test_11_the_dated_name_of_the_same_model_is_the_model_that_was_asked(monkeyp
 @pytest.mark.parametrize("name, asked, other", [("claude", "claude-opus-5", "claude-opus-5-9"),
                                                 ("openai", "gpt-6-sol", "gpt-6.9-sol"),
                                                 ("gemini", "gemini-helium", "gemini-helium-preview-11-2026")])
-def test_11_a_longer_name_is_not_always_the_same_model(monkeypatch, meters, name, asked, other):
+def test_11_a_longer_name_is_not_always_the_same_model(monkeypatch, name, asked, other):
     _answers_as(monkeypatch, name, other)
     assert _send(name, asked) == (0, 1, other)
 
 
 @each_service
-def test_11_the_card_says_unknown_when_no_answer_had_a_known_price(card, meters, monkeypatch, name):
+def test_11_the_card_says_unknown_when_no_answer_had_a_known_price(card, monkeypatch, name):
     known, new = NEWER[name]
     c = card(ai_service=name, **({f"{name}_told": True} if name != "claude" else {}))
     assert "unbekannt" not in c.cl_cost_var.get()

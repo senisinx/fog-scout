@@ -568,11 +568,13 @@ class Models:
 
     def newer(self) -> str:
         """The newest finished model of the picked line whose price is not known, if it is newer than the one used by
-        itself ("" = none, or no list yet) – for the card in the settings."""
-        api, line = self._api, self._service.line
+        itself ("" = none, or no list yet) – for the card in the settings. FSC-0028 (12): also newer than the one model the
+        user picked, and none that was refused."""
+        api, line, exact = self._api, self._service.line, self._service.exact
         with self._lock:
-            rows = [m["id"] for m in self._listed if m["line"] == line and m["active"]]
-        known = max([api.version_of(m) for m in rows if api.price(m)] + [api.version_of(api.MODELS[line])])
+            rows = [m["id"] for m in self._listed if m["line"] == line and m["active"] and m["id"] not in self._refused]
+        known = max([api.version_of(m) for m in rows if api.price(m)]
+                    + [api.version_of(m) for m in (api.MODELS[line], exact) if m])
         new = [m for m in rows if api.price(m) is None and api.version_of(m) > known]
         return max(new, key=lambda m: (api.version_of(m), -len(m)), default="")
 
