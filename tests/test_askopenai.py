@@ -163,7 +163,9 @@ def test_an_http_error_has_a_kind_with_words(openai, code, err, kind):
 
 
 # ------------------------------------------------------------------ models and cost
-def test_the_newest_of_the_line_answers_and_never_a_dearer_line(openai):
+def test_the_newest_of_the_line_answers_and_never_a_dearer_line(openai, monkeypatch):
+    for mid in ("gpt-6.4-sol", "gpt-6.4-sol-2026-12-01", "gpt-6.5-sol"):
+        monkeypatch.setitem(askopenai.PRICES, mid, askopenai.price("sol"))
     rows = [{"id": m} for m in ("gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.4-sol", "gpt-6.4-sol-2026-12-01", "gpt-6.1-terra",
                                "gpt-6-luna", "gpt-6.9-sol-audio", "o9", "dall-e-9")]
     rows += [{"id": "gpt-7-sol", "shutdown_date": "2020-01-01"}, {"id": "gpt-6.5-sol", "shutdown_date": "2099-01-01"}, 5, {}]
@@ -214,7 +216,7 @@ def test_nothing_is_sent_before_the_notice_is_confirmed(openai, monkeypatch):
 
 def test_a_key_deleted_while_a_request_is_under_way_is_not_sent_again(openai):
     """The first model is refused; the user deletes the key before the second try."""
-    o = openai(models=[{"id": "gpt-6.4-sol"}, {"id": "gpt-6.2-sol"}], fails={"gpt-6.4-sol": (404, {})})
+    o = openai(models=[{"id": "gpt-6.2-sol"}, {"id": "gpt-6.1-sol"}], fails={"gpt-6.2-sol": (404, {})})
     real = o.open
 
     def delete_meanwhile(req, timeout=None):
@@ -225,7 +227,7 @@ def test_a_key_deleted_while_a_request_is_under_way_is_not_sent_again(openai):
     try:
         with pytest.raises(askai.AskError) as e:
             askai.ask(OPENAI, "question", [("a", "A")])
-        assert e.value.kind == "nokey" and [b["model"] for b in o.bodies] == ["gpt-6.4-sol"]
+        assert e.value.kind == "nokey" and [b["model"] for b in o.bodies] == ["gpt-6.2-sol"]
         o.open, n = real, len(o.requests)
         with pytest.raises(askai.AskError):
             askai.ask(OPENAI, "question", [("a", "A")])
