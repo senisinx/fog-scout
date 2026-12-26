@@ -3423,10 +3423,34 @@ T = {
         'Голоса в записи',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
         'Все участники разговора должны согласиться на запись — спросите их заранее; запись без согласия может быть уголовно наказуема. Это касается Discord, микрофона и звука рабочего стола: в каждом раунде, в мгновенных клипах (F8) и при загрузке на YouTube.',
-    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
-        'Как убрать Discord: если OBS пишет каждый источник звука на свою дорожку, выключите Discord в редакторе клипов и сохраните заново — новый файл будет без Discord. Сама запись и мгновенный клип сохраняют звук, даже если вы их загрузите.',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
+        'Как убрать Discord: если OBS пишет каждый источник звука на свою дорожку, выключите Discord в редакторе клипов и сохраните заново — новый файл будет без Discord. Сама запись и мгновенный клип сохраняют звук. Что из этого попадает на YouTube, задаётся в «Настройки → Подключения → YouTube».',
     'Ändern: Einstellungen → Aufnahmen.':
         'Изменить: Настройки → Записи.',
+    'Nur den hörbaren Ton hochladen':
+        'Загружать только слышимый звук',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird höchstens eine Tonspur. Discord und Mikrofon sind darin, wenn sie für den Clip gewählt waren, bei Runden für Sofort-Clips.':
+        'Все участники разговора должны согласиться на запись — загружается не больше одной звуковой дорожки. Discord и микрофон есть в ней, если они были выбраны для клипа, а для раундов — если выбраны для мгновенных клипов.',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird höchstens eine Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst (keiner, wenn du jede Quelle abgeschaltet hast), bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dafür gewählt hast. Ist nicht sicher, welche Quelle wo liegt, etwa bei Runden und Clips aus Versionen vor 1.61 oder kurz nach einer Änderung am Ton in OBS, wird nicht hochgeladen und das gesagt. Fog Scout richtet sich nach den Spuren, die OBS meldet, den Ton selbst prüft es nicht. Deine Datei bleibt unverändert, eine Kopie dafür wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        'Кроме слышимого звука, в записях и мгновенных клипах каждый источник лежит ещё раз на своей дорожке, даже отключённый. Вкл.: загружается не больше одной звуковой дорожки. Для клипов это звук, который вы слышите при воспроизведении (никакого, если вы отключили все источники), для раундов — микс источников, отмеченных для мгновенных клипов. Discord и микрофон есть в ней, если вы выбрали их для этого. Если точно не известно, какой источник где лежит, например в раундах и клипах версий до 1.61 или вскоре после изменения звука в OBS, загрузки не будет, и Fog Scout сообщит об этом. Fog Scout исходит из дорожек, о которых сообщает OBS, сам звук он не проверяет. Ваш файл не меняется, созданная для этого копия удаляется после загрузки. Выкл.: файл загружается со всеми звуковыми дорожками.',
+    'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
+        'для звука не выбран ни один источник («Настройки → Записи → Мгновенный клип (F8) со звуком из»)',
+    'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
+        'нет уверенности, что первая звуковая дорожка этого клипа содержит только выбранные источники. Без галочки «Загружать только слышимый звук» он загружается со всеми звуковыми дорожками',
+    'die gewählten Tonquellen lassen sich in dieser Aufnahme nicht trennen. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        'выбранные источники звука в этой записи нельзя разделить. Без галочки «Загружать только слышимый звук» она загружается со всеми звуковыми дорожками',
+    'ffmpeg fehlt':
+        'нет ffmpeg',
+    'die Datei lässt sich nicht lesen':
+        'файл не читается',
+    'die Kopie mit nur einer Tonspur ist nicht gelungen':
+        'не удалось создать копию с одной звуковой дорожкой',
+    'der Ordner für die Kopie ist nicht benutzbar':
+        'папку для копии нельзя использовать',
+    'zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur':
+        'на {drive} мало места для копии с одной звуковой дорожкой',
+    'YouTube: bereitet den Upload vor (nur eine Tonspur)':
+        'YouTube: подготовка загрузки (только одна звуковая дорожка)',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
         'Все участники разговора должны согласиться на запись — файл загружается со всеми звуковыми дорожками, включая Discord и микрофон.',
     'Hintergrund':
@@ -3797,8 +3821,14 @@ T = {
         'YouTube: в очереди {n} — ваш канал достиг дневного лимита загрузок, новая попытка в {when}',
     'YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}':
         'YouTube: в очереди {n} — дневная квота исчерпана, продолжение в {when}',
-    'YouTube: lädt {file} hoch ({pct} %)':
-        'YouTube: загрузка {file} ({pct} %)',
+    'YouTube: lädt hoch ({pct} %)':
+        'YouTube: загрузка ({pct} %)',
+    'YouTube: hochgeladen':
+        'YouTube: загружено',
+    'YouTube: hochgeladen, aber nicht in die Playlist – {why}':
+        'YouTube: загружено, но не в плейлист — {why}',
+    'YouTube: nicht hochgeladen – {why}':
+        'YouTube: не загружено — {why}',
     'YouTube: hochgeladen – {file}':
         'YouTube: загружено — {file}',
     'YouTube: {error} – neuer Versuch in {s} s':

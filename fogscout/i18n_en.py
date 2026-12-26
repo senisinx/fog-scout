@@ -2556,10 +2556,34 @@ EN = {
         'Voices in the recording',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
         'Everyone in the call must agree to the recording – ask them first; recording without consent may be a criminal offence. This applies to Discord, the microphone and the desktop sound: in every round, in instant clips (F8) and when you upload to YouTube.',
-    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
-        'Removing Discord again: if OBS writes each sound source to a track of its own, switch Discord off in the clip editor and save again – the new file is then without Discord. The recording and the instant clip themselves keep the sound, also when you upload them.',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
+        'Removing Discord again: if OBS writes each sound source to a track of its own, switch Discord off in the clip editor and save again – the new file is then without Discord. The recording and the instant clip themselves keep the sound. What of it goes to YouTube is set under Settings → Connections → YouTube.',
     'Ändern: Einstellungen → Aufnahmen.':
         'To change it: Settings → Recordings.',
+    'Nur den hörbaren Ton hochladen':
+        'Upload only the audible sound',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird höchstens eine Tonspur. Discord und Mikrofon sind darin, wenn sie für den Clip gewählt waren, bei Runden für Sofort-Clips.':
+        'Everyone in the call must agree to the recording – at most one audio track is uploaded. Discord and microphone are in it if they were chosen for the clip, or for instant clips in the case of rounds.',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird höchstens eine Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst (keiner, wenn du jede Quelle abgeschaltet hast), bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dafür gewählt hast. Ist nicht sicher, welche Quelle wo liegt, etwa bei Runden und Clips aus Versionen vor 1.61 oder kurz nach einer Änderung am Ton in OBS, wird nicht hochgeladen und das gesagt. Fog Scout richtet sich nach den Spuren, die OBS meldet, den Ton selbst prüft es nicht. Deine Datei bleibt unverändert, eine Kopie dafür wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        'Behind the audible sound, recordings and instant clips hold every source once more on a track of its own, even one you left out. On: at most one audio track is uploaded. For clips that is the sound you hear when playing them (none if you switched every source off), for rounds a mix of the sources ticked for instant clips. So Discord and microphone are in it if you chose them for that. If it is not certain which source is where, as in rounds and clips from versions before 1.61 or shortly after a change to the sound in OBS, nothing is uploaded and Fog Scout says so. Fog Scout goes by the tracks OBS reports, it does not check the sound itself. Your file stays as it is, a copy made for this is deleted after the upload. Off: the file is uploaded with all its audio tracks.',
+    'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
+        'no source is chosen for the sound (Settings → Recordings → “Instant clip (F8) with sound from”)',
+    'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
+        'it is not certain that this clip\'s first audio track holds only the chosen sources. Without the tick at “Upload only the audible sound” it is uploaded with all its audio tracks',
+    'die gewählten Tonquellen lassen sich in dieser Aufnahme nicht trennen. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        'the chosen sound sources cannot be told apart in this recording. Without the tick at “Upload only the audible sound” it is uploaded with all its audio tracks',
+    'ffmpeg fehlt':
+        'ffmpeg is missing',
+    'die Datei lässt sich nicht lesen':
+        'the file cannot be read',
+    'die Kopie mit nur einer Tonspur ist nicht gelungen':
+        'the copy with only one audio track did not work',
+    'der Ordner für die Kopie ist nicht benutzbar':
+        'the folder for the copy cannot be used',
+    'zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur':
+        'not enough room on {drive} for the copy with only one audio track',
+    'YouTube: bereitet den Upload vor (nur eine Tonspur)':
+        'YouTube: preparing the upload (only one audio track)',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
         'Everyone in the call must agree to the recording – the file is uploaded with all its audio tracks, including Discord and microphone.',
     'Hintergrund': 'Background',
@@ -2765,7 +2789,14 @@ EN = {
         'YouTube: {n} queued – your channel has reached its daily upload limit, next try at {when}',
     'YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}':
         'YouTube: {n} queued – daily quota used up, continues at {when}',
-    'YouTube: lädt {file} hoch ({pct} %)': 'YouTube: uploading {file} ({pct} %)',
+    'YouTube: lädt hoch ({pct} %)':
+        'YouTube: uploading ({pct} %)',
+    'YouTube: hochgeladen':
+        'YouTube: uploaded',
+    'YouTube: hochgeladen, aber nicht in die Playlist – {why}':
+        'YouTube: uploaded, but not into the playlist – {why}',
+    'YouTube: nicht hochgeladen – {why}':
+        'YouTube: not uploaded – {why}',
     'YouTube: hochgeladen – {file}': 'YouTube: uploaded – {file}',
     'YouTube: {error} – neuer Versuch in {s} s': 'YouTube: {error} – trying again in {s} s',
     'YouTube: {n} in der Warteschlange – {why}': 'YouTube: {n} queued – {why}',

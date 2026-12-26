@@ -290,9 +290,16 @@ class FakeObs(threading.Thread):
             else:
                 ok = False
             self._send(conn, {"op": 7, "d": {"requestType": kind, "requestId": rid,
-                                             "requestStatus": {"result": ok, "code": 100 if ok else 204,
+                                             "requestStatus": {"result": ok, "code": 100 if ok else self._why(kind, data),
                                                                "comment": comment},
                                              "responseData": out}})
+
+    def _why(self, kind, data) -> int:
+        """OBS's code for a refusal: an input without sound is asked about its sound = InvalidResourceState."""
+        silent = (self.inputs.get(data.get("inputName")) or {}).get("video")
+        return 604 if silent and kind.endswith("InputAudioTracks") else self.refusal
+
+    refusal = 204
 
     def _item(self, scene, source, enabled=True):
         items = self.scenes.setdefault(scene, [])
@@ -1750,6 +1757,7 @@ def test_a_recording_notes_which_sources_obs_had_on_their_own_track(obs, tmp_pat
     r._begin({"t": 100.0, "label": "Coal Tower", "role": "killer"})
     r._finish({})
     assert obsrec.load_index(folder)[-1].extra["sources"] == ["dbd", "discord"]        # no mic, no background
+    assert obsrec.load_index(folder)[-1].extra["tracks"] == 31                          # FSC-0021: the profile's tracks
     obs.inputs["Spotify"] = {"muted": False}
     r.cfg.audio_mic = True
     c = r._client()
@@ -1760,6 +1768,15 @@ def test_a_recording_notes_which_sources_obs_had_on_their_own_track(obs, tmp_pat
     r._begin({"t": 200.0, "label": "Coal Tower", "role": "killer"})
     r._finish({})
     assert obsrec.load_index(folder)[-1].extra["sources"] == ["dbd", "discord", "mic", "other"]
+    obs.profile[("Output", "Mode")] = "Simple"                               # FSC-0021: which tracks is not known
+    c = r._client()
+    try:
+        r._audio(c)
+    finally:
+        c.close()
+    r._begin({"t": 300.0, "label": "Coal Tower", "role": "killer"})
+    r._finish({})
+    assert "tracks" not in obsrec.load_index(folder)[-1].extra
 
 
 def test_a_replay_buffer_not_enabled_in_obs_is_explained_and_f8_gets_an_answer(tmp_path):
