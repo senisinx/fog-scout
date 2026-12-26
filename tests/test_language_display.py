@@ -266,3 +266,25 @@ def test_the_timers_choice_may_grow_to_its_longest_name(lang):
     box.addItems([_(text) for _k, text in timers.choices()])
     box.ensurePolished()
     assert box.sizeHint().width() <= app_timers.CHOICE_PX_MAX, lang
+
+
+def test_a_bar_charts_names_end_before_their_bars(lang, monkeypatch):
+    """The Russian "Жертвоприношение" ran into its bar, on a narrow card the Italian "Sopravvivenza" too (B7)."""
+    drawn, real = [], charts.draw_text
+
+    def spy(d, xy, text, font, fill, **kw):
+        drawn.append((xy[0], overlay_render.text_length(d, text, font), text))
+        return real(d, xy, text, font, fill, **kw)
+    monkeypatch.setattr(charts, "draw_text", spy)
+    for role in ("killer", "survivor"):
+        for width in range(140, 500, 20):
+            drawn.clear()
+            chart = charts.score_chart({c: 5000 for c in charts.KILLER_CATS + charts.SURVIVOR_CATS}, role)
+            charts.draw([chart], width)
+            pad = max(3, int(width * charts.PAD))
+            bars = pad + int((width - 2 * pad) * 0.34)
+            names = drawn[2::2]                              # after the title and its figure: name, figure, name, …
+            assert len(names) == len(chart.labels)
+            for (x, w, text), label in zip(names, chart.labels):
+                assert x == pad and x + w <= bars, (role, width, text)
+                assert text == label or text.endswith("…") and label.startswith(text[:-1].rstrip()) and len(text) > 3
