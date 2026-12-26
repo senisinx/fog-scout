@@ -91,12 +91,14 @@ def test_2_a_source_without_sound_is_no_failure(obs, tmp_path):
 
 # ------------------------------------------------------------------ 3: what the first track of a clip is
 def _clip(obs, tmp_path, monkeypatch, streams, ok=True, ffmpeg="ffmpeg", profile=None, **kw):
-    r, posted = _set_up(obs, str(tmp_path), **kw)
     obs.profile.update(profile or {})
+    r, posted = _set_up(obs, str(tmp_path), **kw)
+    later = time.monotonic() + 600                                           # the buffer holds nothing from before the set-up
+    monkeypatch.setattr(time, "monotonic", lambda: later)
 
     def run(args, timeout=0):
         if args[-2] == "-i":
-            return 1, b"".join(b"  Stream #0:%d: Audio: aac, 48000 Hz, stereo\n" % (n + 1) for n in range(streams))
+            return 1, b"  Duration: 00:00:20.00, start: 0.0\n" + b"".join(b"  Stream #0:%d: Audio: aac, 48000 Hz, stereo\n" % (n + 1) for n in range(streams))
         with open(args[-1], "wb") as f:
             f.write(b"clip")
         return (0 if ok else 1), b""
@@ -121,7 +123,7 @@ def _clip(obs, tmp_path, monkeypatch, streams, ok=True, ffmpeg="ffmpeg", profile
     (4, {"profile": {("AdvOut", "RecTracks"): "30"}}, False),                # 2–5 ticked: the first is the game's
     (5, {"ok": False}, False),                                               # not cut: the buffer as it is
     (5, {"ffmpeg": None}, False),
-    (5, {"clip_sources": ()}, False),                                        # 8: nothing chosen
+    (5, {"clip_sources": ()}, True),                                         # 8: nothing chosen, so nothing is in it
 ])
 def test_3_an_instant_clip_says_whether_its_first_track_is_the_chosen_sound(obs, tmp_path, monkeypatch, streams, kw, certain):
     assert _clip(obs, tmp_path, monkeypatch, streams, **kw) is certain
