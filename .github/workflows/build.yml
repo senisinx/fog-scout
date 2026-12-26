@@ -327,6 +327,7 @@ jobs:
             tools/release_guide.de.md
             tools/release_downloads.py
             tools/release_checks.py
+            tools/release_answers.jq
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7.0.0
         with:
@@ -335,7 +336,7 @@ jobs:
       # 1.57.191: checks before anything is published or deleted. FSC-0024: only their last line says publish=yes, and
       # the proof of origin and the release step run with that word alone.
       # - Not there yet: the list says so. "gh release view" ends the same way for "no such release" and for "GitHub did
-      #   not answer"; no answer stops the job here.
+      #   not answer"; no answer, or one of another form (tools/release_answers.jq), stops the job here.
       # - Only a newer build: re-running an older run (Actions → "Re-run") has its old run number and commit – its
       #   tag was deleted with the release, so it would come back as the newest release and remove the real one.
       #   The run number counts per workflow file: this file keeps its name (test_the_release_only_moves_forward).
@@ -354,8 +355,10 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$RUN" =~ ^[0-9]{1,9}$ ]]
-          there=$(gh api "repos/$GH_REPO/releases?per_page=100" \
-            | jq --arg tag "$TAG" 'if type == "array" then any(.[]; .tag_name == $tag) else error("no list") end')
+          # FSC-0024: one JSON document, a list, every entry with the fields read here – anything else stops the job
+          checked() { gh api "repos/$GH_REPO/$1" | jq -s --arg what "$2" -f "$GITHUB_WORKSPACE/tools/release_answers.jq"; }
+          releases=$(checked "releases?per_page=100" releases)
+          there=$(jq --arg tag "$TAG" 'any(.[]; .tag_name == $tag)' <<< "$releases")
           if [ "$there" = true ]; then
             echo "$TAG gibt es schon (erneuter Lauf)"
             echo "publish=no" >> "$GITHUB_OUTPUT"
@@ -363,17 +366,16 @@ jobs:
           fi
           [ "$there" = false ]
           python3 tools/release_checks.py
-          newest=$(gh api "repos/$GH_REPO/releases?per_page=100" \
-            | jq '[.[] | .tag_name | capture("^build-(?<n>[0-9]{1,9})$")? | .n | tonumber] | max // 0')
+          releases=$(checked "releases?per_page=100" releases)
+          newest=$(jq '[.[] | .tag_name | capture("^build-(?<n>[0-9]{1,9})$")? | .n | tonumber] | max // 0' <<< "$releases")
           [[ "$newest" =~ ^[0-9]{1,9}$ ]]
           if [ "$RUN" -le "$newest" ]; then
             echo "::error::Build $RUN ist nicht neuer als das neueste Release build-$newest – nichts veröffentlicht"
             exit 1
           fi
-          refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG")
-          [ -n "$refs" ]
-          at=$(jq -r --arg ref "refs/tags/$TAG" 'if type == "array" then
-            [.[] | select(.ref == $ref) | "\(.object.type) \(.object.sha)"] | join(", ") else error("no list") end' <<< "$refs")
+          refs=$(checked "git/matching-refs/tags/$TAG" refs)
+          at=$(jq -r --arg ref "refs/tags/$TAG" \
+            '[.[] | select(.ref == $ref) | "\(.object.type) \(.object.sha)"] | join(", ")' <<< "$refs")
           if [ -n "$at" ] && [ "$at" != "commit $GITHUB_SHA" ]; then
             echo "::error::Den Tag $TAG gibt es schon ohne Release, aber nicht auf diesem Commit ($at) – nichts veröffentlicht"
             exit 1
