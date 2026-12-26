@@ -21,7 +21,7 @@ CARD_TOP = 0.14                        # the card's top as a share of the window
 ROW_H, HEAD_H = 44, 26
 FADE_MS = 120
 GROUP_TITLES = {"action": N_("Aktionen"), "page": N_("Seiten"), "setting": N_("Einstellungen"),
-                "map": N_("Maps"), "round": N_("Runden"), "claude": N_("Vorschlag von Claude")}
+                "map": N_("Maps"), "round": N_("Runden"), "claude": N_("Vorschlag von {ki}")}
 ROLE = Qt.UserRole + 1                 # an item's ("head", title) / ("entry", Entry) / ("ask", question)
 
 
@@ -54,12 +54,12 @@ class _Rows(QStyledItemDelegate):
         fm = p.fontMetrics()
         key = ""
         if kind == "ask":
-            title, sub = _("Claude fragen: „{q}“", q=value), _("Schickt nur die Frage und die Namen der "
-                                                                 "Einstellungen an Claude")
+            title, sub = _("{ki} fragen: „{q}“", q=value), _("Schickt nur die Frage und die Namen der "
+                                                                 "Einstellungen an {ki}")
             key = _("Enter")
         elif kind == "ask_stats":                     # 1.35
-            title, sub = _("Claude zur Statistik fragen: „{q}“", q=value), _(
-                "Schickt die Frage und Zähler/Quoten deiner Runden an Claude – keine einzelne Runde, keine Namen")
+            title, sub = _("{ki} zur Statistik fragen: „{q}“", q=value), _(
+                "Schickt die Frage und Zähler/Quoten deiner Runden an {ki} – keine einzelne Runde, keine Namen")
             key = _("Enter")
         else:
             title, sub = value.title, value.sub
@@ -184,7 +184,7 @@ class CommandPalette(QWidget):
     def show_answer(self, text: str, ids):
         """Claude's sentence and the rows it suggests (ids of entries shown here)."""
         self._answer_ids = list(ids)
-        self.answer.setText(text or _("Claude hat nichts Passendes gefunden."))
+        self.answer.setText(text or _("{ki} hat nichts Passendes gefunden."))
         self.answer.setProperty("state", "")
         self.answer.show()
         self._fill()
@@ -198,7 +198,7 @@ class CommandPalette(QWidget):
         self._fit()
 
     def show_waiting(self):
-        self.answer.setText(_("Claude denkt nach …"))
+        self.answer.setText(_("{ki} denkt nach …"))
         self.answer.setProperty("state", "")
         self.answer.style().unpolish(self.answer)
         self.answer.style().polish(self.answer)
@@ -246,7 +246,7 @@ class CommandPalette(QWidget):
         if ask:
             it = QListWidgetItem()
             it.setData(ROLE, ("ask", query.strip()))
-            words = _("Claude fragen: „{q}“", q=query.strip())
+            words = _("{ki} fragen: „{q}“", q=query.strip())
             it.setData(Qt.DisplayRole, words)
             it.setData(Qt.AccessibleTextRole, words)
             self.rows.addItem(it)
@@ -254,7 +254,7 @@ class CommandPalette(QWidget):
         if self._stats and len(query.strip()) >= 3 and self._answer_ids is None:     # 1.35
             it = QListWidgetItem()
             it.setData(ROLE, ("ask_stats", query.strip()))
-            words = _("Claude zur Statistik fragen: „{q}“", q=query.strip())
+            words = _("{ki} zur Statistik fragen: „{q}“", q=query.strip())
             it.setData(Qt.DisplayRole, words)
             it.setData(Qt.AccessibleTextRole, words)
             self.rows.addItem(it)

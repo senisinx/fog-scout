@@ -86,7 +86,7 @@ GUIDE_STEPS = {
     "claude": (
         ("key", N_("In der Anthropic Console einen API-Key anlegen und kopieren."), ("st.more.cl_keys",)),
         ("paste", N_("Den Key hier einfügen und prüfen."), ("st.more.cl_key", "st.more.cl_test")),
-        ("uses", N_("Unten „Alle Einstellungen zeigen“ klicken und im Kasten „Claude“ anhaken, wobei Claude helfen "
+        ("uses", N_("Unten „Alle Einstellungen zeigen“ klicken und im Kasten „{ki}“ anhaken, wobei {ki} helfen "
                     "darf – jedes Häkchen ist eine eigene Stelle."), ())),
 }
 GUIDE_WRAP = 560
@@ -995,7 +995,7 @@ class SettingsTab:
         if old is not None and old[1].winfo_exists():
             old[1].destroy()
         d = ui.Toplevel(self.ui_root)
-        d.title(_("{name} verbinden", name=dict(overview.LINKS)[key]))
+        d.title(_("{name} verbinden", name=_(dict(overview.LINKS)[key])))
         body = ui.Frame(d, padding=12)
         body.pack(fill="both", expand=True)
         progress = ui.StringVar(value="")

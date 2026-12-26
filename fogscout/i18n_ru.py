@@ -1938,28 +1938,28 @@ T = {
         'Действия',
     'Seiten':
         'Страницы',
-    'Vorschlag von Claude':
-        'Предложено Claude',
+    'Vorschlag von {ki}':
+        'Предложено {ki}',
     'Enter':
         'Enter',
     'Strg+Enter':
         'Ctrl+Enter',
-    'Claude fragen: „{q}“':
-        'Спросить Claude: «{q}»',
-    'Schickt nur die Frage und die Namen der Einstellungen an Claude':
-        'Отправляет Claude только вопрос и названия настроек',
-    'Claude denkt nach …':
-        'Claude думает…',
-    'Claude hat nichts Passendes gefunden.':
-        'Claude не нашёл ничего подходящего.',
-    'Claude hat die Frage abgelehnt.':
-        'Claude отклонил вопрос.',
-    'Claude: Die Antwort wurde abgeschnitten – die Frage enger stellen und noch einmal versuchen.':
-        'Claude: ответ был обрезан – сформулируйте вопрос точнее и попробуйте ещё раз.',
-    'Claude ist gerade überlastet – in ein paar Minuten noch einmal versuchen.':
-        'Claude сейчас перегружен – попробуйте ещё раз через несколько минут.',
-    'Claude hat die Anfrage nicht angenommen – zu gross oder vom gewählten Modell nicht unterstützt.':
-        'Claude не принял запрос – он слишком большой или не поддерживается выбранной моделью.',
+    '{ki} fragen: „{q}“':
+        'Спросить {ki}: «{q}»',
+    'Schickt nur die Frage und die Namen der Einstellungen an {ki}':
+        'Отправляет {ki} только вопрос и названия настроек',
+    '{ki} denkt nach …':
+        '{ki} думает…',
+    '{ki} hat nichts Passendes gefunden.':
+        '{ki} не нашёл ничего подходящего.',
+    '{ki} hat die Frage abgelehnt.':
+        '{ki} отклонил вопрос.',
+    '{ki}: Die Antwort wurde abgeschnitten – die Frage enger stellen und noch einmal versuchen.':
+        '{ki}: ответ был обрезан – сформулируйте вопрос точнее и попробуйте ещё раз.',
+    '{ki} ist gerade überlastet – in ein paar Minuten noch einmal versuchen.':
+        '{ki} сейчас перегружен – попробуйте ещё раз через несколько минут.',
+    '{ki} hat die Anfrage nicht angenommen – zu gross oder vom gewählten Modell nicht unterstützt.':
+        '{ki} не принял запрос – он слишком большой или не поддерживается выбранной моделью.',
     'Annahmen':
         'Допущения',
     'Anzahl':
@@ -2332,28 +2332,28 @@ T = {
         'учитывается только {name}',
     'Tokens':
         'Жетоны',
-    'Claude hat unverständlich geantwortet.':
-        'Ответ Claude не удалось прочитать.',
-    'Claude ist nicht erreichbar – keine Internetverbindung?':
-        'Claude недоступен — нет подключения к интернету?',
-    'Claude: Zu viele Anfragen – gleich noch einmal versuchen.':
-        'Claude: слишком много запросов — повторите чуть позже.',
-    'Kein API-Key – unter Einstellungen → Verbindungen → Claude eintragen.':
-        'Нет ключа API — введите его в «Настройки → Подключения → Claude».',
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit Claude bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, Claude schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        'Показывает раздел «Правка с Claude» в большом редакторе клипов: вы пишете, что сделать с монтажом, Claude предлагает шаги, вы применяете или отбрасываете их. Отправляются только ваше пожелание и монтаж в виде чисел — без изображения, без имени файла. Нужен свой ключ API.',
-    'Claude':
-        'Claude',
-    'Im Clip-Editor Claude nutzen':
-        'Claude в редакторе клипов',
-    'Mit Claude bearbeiten':
-        'Правка с Claude',
+    '{ki} hat unverständlich geantwortet.':
+        'Ответ {ki} не удалось прочитать.',
+    '{ki} ist nicht erreichbar – keine Internetverbindung?':
+        '{ki} недоступен — нет подключения к интернету?',
+    '{ki}: Zu viele Anfragen – gleich noch einmal versuchen.':
+        '{ki}: слишком много запросов — повторите чуть позже.',
+    'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
+        'Нет ключа API — введите его в «Настройки → Подключения → {ki}».',
+    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        'Показывает раздел «Правка с {ki}» в большом редакторе клипов: вы пишете, что сделать с монтажом, {ki} предлагает шаги, вы применяете или отбрасываете их. Отправляются только ваше пожелание и монтаж в виде чисел — без изображения, без имени файла. Нужен свой ключ API.',
+    '{ki}':
+        '{ki}',
+    'Im Clip-Editor {ki} nutzen':
+        '{ki} в редакторе клипов',
+    'Mit {ki} bearbeiten':
+        'Правка с {ki}',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         'например, убрать первые 10 с, двойная скорость с 0:40, как Short',
     'Vorschlagen':
         'Предложить',
-    'Schickt deine Bitte und den Schnitt als Zahlen (Zeiten, Tempo, Blenden – kein Bild, kein Dateiname) an Claude; nichts wird geändert, bevor du übernimmst.':
-        'Отправляет Claude ваше пожелание и монтаж в виде чисел (время, скорость, переходы — без изображения, без имени файла); ничего не меняется, пока вы не примените.',
+    'Schickt deine Bitte und den Schnitt als Zahlen (Zeiten, Tempo, Blenden – kein Bild, kein Dateiname) an {ki}; nichts wird geändert, bevor du übernimmst.':
+        'Отправляет {ki} ваше пожелание и монтаж в виде чисел (время, скорость, переходы — без изображения, без имени файла); ничего не меняется, пока вы не примените.',
     'Übernehmen':
         'Применить',
     'Führt die vorgeschlagenen Schritte aus – ein Schritt zum Rückgängigmachen (Strg+Z).':
@@ -2362,12 +2362,12 @@ T = {
         'Отбросить',
     'Vergisst den Vorschlag; der Schnitt bleibt, wie er ist.':
         'Забывает предложение; монтаж остаётся как есть.',
-    'Aus – in Einstellungen → Verbindungen → Claude „Im Clip-Editor Claude nutzen“ einschalten und einen API-Key eintragen.':
-        'Выкл. — включите «Claude в редакторе клипов» в «Настройки → Подключения → Claude» и введите ключ API.',
+    'Aus – in Einstellungen → Verbindungen → {ki} „Im Clip-Editor {ki} nutzen“ einschalten und einen API-Key eintragen.':
+        'Выкл. — включите «{ki} в редакторе клипов» в «Настройки → Подключения → {ki}» и введите ключ API.',
     'Der Schnitt hat sich inzwischen geändert – bitte neu vorschlagen.':
         'Монтаж тем временем изменился — запросите предложение заново.',
-    'Claude hat keinen passenden Schritt gefunden.':
-        'Claude не нашёл подходящего шага.',
+    '{ki} hat keinen passenden Schritt gefunden.':
+        '{ki} не нашёл подходящего шага.',
     'Übernommen – Strg+Z macht es rückgängig.':
         'Применено — Ctrl+Z отменяет.',
     'übersprungen: {why}':
@@ -2430,8 +2430,8 @@ T = {
         'Claude: этот ключ API не может отправлять запросы — проверьте его в Anthropic Console («Получить ключ API» открывает её).',
     'Claude: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die Anthropic Console).':
         'Claude: ключ API не принят — проверьте его в «Настройки → Подключения» («Получить ключ API» открывает Anthropic Console).',
-    'Claude: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → „Guthaben aufladen“.':
-        'Claude: на API-аккаунте закончились средства — «Настройки → Подключения → Пополнить баланс».',
+    '{ki}: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → „Guthaben aufladen“.':
+        '{ki}: на API-аккаунте закончились средства — «Настройки → Подключения → Пополнить баланс».',
     'API-Key holen':
         'Получить ключ API',
     'Guthaben aufladen':
@@ -2440,30 +2440,30 @@ T = {
         'Открывает страницу «API keys» в Anthropic Console в браузере (platform.claude.com). Создайте там ключ и вставьте его сюда — он начинается с sk-ant-.',
     'Öffnet die Seite „Billing“ der Anthropic Console im Browser. Die API wird getrennt von einem Claude-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.':
         'Открывает страницу «Billing» в Anthropic Console в браузере. API оплачивается заранее, отдельно от подписки Claude; там же можно задать месячный лимит расходов.',
-    'Zeigt in der Suche (Strg+F) die Zeile „Claude fragen“. Erst wenn du sie wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und Aktionen an Claude (api.anthropic.com) – nie Runden, Maps oder Spieldaten. Braucht einen eigenen API-Key.':
-        'Показывает строку «Спросить Claude» в поиске (Ctrl+F). Только когда вы её выбираете, ваш вопрос и названия настроек, страниц и действий отправляются Claude (api.anthropic.com) — никогда не раунды, карты или данные игры. Нужен свой ключ API.',
-    'Schickt eine kleine Probefrage an Claude und sagt, ob der API-Key angenommen wird (kostet einen kleinen Betrag deines API-Guthabens).':
-        'Отправляет Claude маленький тестовый вопрос и сообщает, принят ли ключ API (стоит немного средств с вашего баланса API).',
-    'Entfernt den API-Key von diesem PC; die Suche fragt Claude dann nicht mehr.':
-        'Удаляет ключ API с этого ПК; после этого поиск больше не спрашивает Claude.',
-    'In der Suche Claude fragen können':
-        'Разрешить поиску спрашивать Claude',
+    'Zeigt in der Suche (Strg+F) die Zeile „{ki} fragen“. Erst wenn du sie wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und Aktionen an {ki} ({ki_host}) – nie Runden, Maps oder Spieldaten. Braucht einen eigenen API-Key.':
+        'Показывает строку «Спросить {ki}» в поиске (Ctrl+F). Только когда вы её выбираете, ваш вопрос и названия настроек, страниц и действий отправляются {ki} ({ki_host}) — никогда не раунды, карты или данные игры. Нужен свой ключ API.',
+    'Schickt eine kleine Probefrage an {ki} und sagt, ob der API-Key angenommen wird (kostet einen kleinen Betrag deines API-Guthabens).':
+        'Отправляет {ki} маленький тестовый вопрос и сообщает, принят ли ключ API (стоит немного средств с вашего баланса API).',
+    'Entfernt den API-Key von diesem PC; die Suche fragt {ki} dann nicht mehr.':
+        'Удаляет ключ API с этого ПК; после этого поиск больше не спрашивает {ki}.',
+    'In der Suche {ki} fragen können':
+        'Разрешить поиску спрашивать {ki}',
     'API-Key':
         'Ключ API',
     'Key prüfen':
         'Проверить ключ',
     'Key löschen':
         'Удалить ключ',
-    'Claude: Key funktioniert.':
-        'Claude: ключ работает.',
-    'Claude: prüfe den Key …':
-        'Claude: проверка ключа…',
-    'Claude: kein API-Key eingetragen.':
-        'Claude: ключ API не введён.',
+    '{ki}: Key funktioniert.':
+        '{ki}: ключ работает.',
+    '{ki}: prüfe den Key …':
+        '{ki}: проверка ключа…',
+    '{ki}: kein API-Key eingetragen.':
+        '{ki}: ключ API не введён.',
     'Claude: Das sieht nicht wie ein API-Key aus (beginnt mit sk-ant-).':
         'Claude: это не похоже на ключ API (он начинается с sk-ant-).',
-    'Claude: Key eingetragen.':
-        'Claude: ключ введён.',
+    '{ki}: Key eingetragen.':
+        '{ki}: ключ введён.',
     'Einrichtung':
         'Настройка',
     'Optional':
@@ -4689,8 +4689,8 @@ T = {
         'Кодирование {file}…',
     'Titel & Vorschaubild':
         'Заголовок и миниатюра',
-    'Claude fragt: {question}':
-        'Claude спрашивает: {question}',
+    '{ki} fragt: {question}':
+        '{ki} спрашивает: {question}',
     'Deine Antwort …':
         'Ваш ответ…',
     'Name der Vorlage':
@@ -4699,8 +4699,8 @@ T = {
         'Сохранить как шаблон',
     'Merkt sich die eben übernommenen Schritte (ohne Zensurkästen) als Vorlage – Zeiten vom Anfang bzw. vom Ende aus, damit sie auch bei anderen Längen passen.':
         'Сохраняет только что выполненные шаги (без областей цензуры) как шаблон — время от начала или от конца, чтобы они подходили и к другим длительностям.',
-    'Schlägt die Schritte der Vorlage für diesen Schnitt vor – ohne Claude, kostenlos; erst „Übernehmen“ ändert den Schnitt.':
-        'Предлагает шаги шаблона для этого монтажа — без Claude, бесплатно; монтаж меняет только «Применить».',
+    'Schlägt die Schritte der Vorlage für diesen Schnitt vor – ohne {ki}, kostenlos; erst „Übernehmen“ ändert den Schnitt.':
+        'Предлагает шаги шаблона для этого монтажа — без {ki}, бесплатно; монтаж меняет только «Применить».',
     'Vorlage löschen':
         'Удалить шаблон',
     'Entfernt die gewählte Vorlage.':
@@ -4715,10 +4715,10 @@ T = {
         'Шаблон «{name}»',
     'Vorlage „{name}“ gelöscht.':
         'Шаблон «{name}» удалён.',
-    'Schickt dieselben acht Standbilder wie „Export prüfen“ an Claude; Claude wählt das beste Vorschaubild und schlägt einen Titel vor. Den Titel übernimmst du selbst, das Vorschaubild wird nur als Bild in „Clips“ gespeichert – nichts wird hochgeladen.':
-        'Отправляет Claude те же восемь кадров, что и «Проверить экспорт»; Claude выбирает лучшую миниатюру и предлагает заголовок. Заголовок вы берёте сами, миниатюра только сохраняется как изображение в «Clips» — ничего не загружается.',
-    'Claude sucht unter {n} Standbildern ein Vorschaubild …':
-        'Claude выбирает миниатюру среди кадров ({n})…',
+    'Schickt dieselben acht Standbilder wie „Export prüfen“ an {ki}; {ki} wählt das beste Vorschaubild und schlägt einen Titel vor. Den Titel übernimmst du selbst, das Vorschaubild wird nur als Bild in „Clips“ gespeichert – nichts wird hochgeladen.':
+        'Отправляет {ki} те же восемь кадров, что и «Проверить экспорт»; {ki} выбирает лучшую миниатюру и предлагает заголовок. Заголовок вы берёте сами, миниатюра только сохраняется как изображение в «Clips» — ничего не загружается.',
+    '{ki} sucht unter {n} Standbildern ein Vorschaubild …':
+        '{ki} выбирает миниатюру среди кадров ({n})…',
     'Als Short-Titel: „{title}“':
         'Как заголовок Short: «{title}»',
     'Übernimmt den Titel als Titel des Shorts (ein Schritt zum Rückgängigmachen). Für YouTube kopierst du ihn selbst.':
@@ -4733,12 +4733,12 @@ T = {
         'Миниатюра',
     'Export prüfen':
         'Проверить экспорт',
-    'Schickt acht Standbilder des fertigen Schnitts (Bildausschnitt wie im Export, bereits zensierte Bereiche zensiert) an Claude; Claude meldet noch lesbare Namen oder Chat und anderes, das so nicht geteilt werden sollte. Ein Klick auf einen Fund springt hin und schlägt einen Zensurkasten vor.':
-        'Отправляет Claude восемь кадров готового монтажа (обрезанных как в экспорте, с применённой цензурой); Claude сообщает о ещё читаемых именах или чате и обо всём прочем, чем не стоит так делиться. Щелчок по находке переходит туда и предлагает область цензуры.',
-    'Claude prüft {n} Standbilder des fertigen Schnitts …':
-        'Claude проверяет кадры готового монтажа ({n})…',
-    'Claude hat nichts gefunden, das so nicht geteilt werden sollte.':
-        'Claude не нашёл ничего, чем не стоит так делиться.',
+    'Schickt acht Standbilder des fertigen Schnitts (Bildausschnitt wie im Export, bereits zensierte Bereiche zensiert) an {ki}; {ki} meldet noch lesbare Namen oder Chat und anderes, das so nicht geteilt werden sollte. Ein Klick auf einen Fund springt hin und schlägt einen Zensurkasten vor.':
+        'Отправляет {ki} восемь кадров готового монтажа (обрезанных как в экспорте, с применённой цензурой); {ki} сообщает о ещё читаемых именах или чате и обо всём прочем, чем не стоит так делиться. Щелчок по находке переходит туда и предлагает область цензуры.',
+    '{ki} prüft {n} Standbilder des fertigen Schnitts …':
+        '{ki} проверяет кадры готового монтажа ({n})…',
+    '{ki} hat nichts gefunden, das so nicht geteilt werden sollte.':
+        '{ki} не нашёл ничего, чем не стоит так делиться.',
     'Springt hin und schlägt einen Zensurkasten für diese Stelle vor.':
         'Переходит туда и предлагает область цензуры для этого места.',
     'Springt hin.':
@@ -4761,10 +4761,10 @@ T = {
         'Превращает пронумерованные находки в области цензуры (один шаг отмены).',
     'Vorschläge verwerfen':
         'Отбросить предложения',
-    'Claude: nur Namen':
-        'Claude: только имена',
-    'Schickt das Standbild (zensierte Bereiche bleiben zensiert) mit den nummerierten Fundstellen an Claude; Claude nennt nur die Nummern, die Namen oder Chat zeigen – die übrigen Vorschläge fallen weg.':
-        'Отправляет Claude кадр (зацензуренные области остаются зацензуренными) с пронумерованными находками; Claude называет только номера, на которых имена или чат — остальные предложения убираются.',
+    '{ki}: nur Namen':
+        '{ki}: только имена',
+    'Schickt das Standbild (zensierte Bereiche bleiben zensiert) mit den nummerierten Fundstellen an {ki}; {ki} nennt nur die Nummern, die Namen oder Chat zeigen – die übrigen Vorschläge fallen weg.':
+        'Отправляет {ki} кадр (зацензуренные области остаются зацензуренными) с пронумерованными находками; {ki} называет только номера, на которых имена или чат — остальные предложения убираются.',
     'Die Texterkennung ist in dieser Installation nicht vorhanden.':
         'Распознавание текста недоступно в этой установке.',
     'Suche Text im Bild …':
@@ -4777,12 +4777,12 @@ T = {
         'Найдено мест с текстом: {n} — «Принять предложения» скрывает их.',
     '{n} Kästen gesetzt.':
         'Поставлено областей: {n}.',
-    'Claude sieht sich {n} Fundstellen an …':
-        'Claude смотрит находки ({n})…',
-    'Claude hält keine Fundstelle für einen Namen oder Chat.':
-        'Claude считает, что ни одна находка не является именем или чатом.',
-    '{n} Fundstellen zeigen laut Claude Namen oder Chat.':
-        'По словам Claude, находок с именами или чатом: {n}.',
+    '{ki} sieht sich {n} Fundstellen an …':
+        '{ki} смотрит находки ({n})…',
+    '{ki} hält keine Fundstelle für einen Namen oder Chat.':
+        '{ki} считает, что ни одна находка не является именем или чатом.',
+    '{n} Fundstellen zeigen laut {ki} Namen oder Chat.':
+        'По словам {ki}, находок с именами или чатом: {n}.',
     'Kasten ab hier':
         'Область отсюда',
     'Kasten bis hier':
@@ -5299,8 +5299,8 @@ T = {
         'Ни одна карта не подходит под «{text}». Поиск учитывает названия карт и миров на всех языках игры и сокращения.',
     'Leert das Suchfeld und zeigt wieder alle Maps.':
         'Очищает поле поиска и снова показывает все карты.',
-    'Claude hilft nur auf deinen Klick und schlägt nur vor – ausgeführt wird erst, was du bestätigst.\n1. „API-Key holen“ und den Key hier einfügen.\n2. „Guthaben aufladen“ – ein Claude-Abo gilt hier nicht.\n3. Anhaken, wo Claude helfen darf.':
-        'Claude помогает только по вашему нажатию и только предлагает — ничего не выполняется без подтверждения.\n1. «Получить ключ API» и вставьте ключ сюда.\n2. «Пополнить баланс» — подписка Claude здесь не действует.\n3. Отметьте, где Claude может помогать.',
+    '{ki} hilft nur auf deinen Klick und schlägt nur vor – ausgeführt wird erst, was du bestätigst.\n1. „API-Key holen“ und den Key hier einfügen.\n2. „Guthaben aufladen“ – ein {ki}-Abo gilt hier nicht.\n3. Anhaken, wo {ki} helfen darf.':
+        '{ki} помогает только по вашему нажатию и только предлагает — ничего не выполняется без подтверждения.\n1. «Получить ключ API» и вставьте ключ сюда.\n2. «Пополнить баланс» — подписка {ki} здесь не действует.\n3. Отметьте, где {ki} может помогать.',
     'Zeigt in der Musikkarte, was in Spotify als Nächstes kommt. Gelesen wird nur die Warteschlange.\n1. Im Developer-Dashboard „Create app“ anlegen (API „Web API“), als Redirect URI genau {uri}\n2. Die Client-ID hier einfügen.\n3. „Mit Spotify verbinden“.':
         'Показывает в карточке музыки, что будет дальше в Spotify. Читается только очередь.\n1. «Create app» в Developer Dashboard (API «Web API»), Redirect URI — точно {uri}\n2. Вставьте сюда Client ID.\n3. «Подключить Spotify».',
     'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, höchstens sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
@@ -5313,10 +5313,10 @@ T = {
         'Открывает вход Spotify в браузере. После вашего согласия браузер возвращается на 127.0.0.1, и программа хранит согласие (с шифрованием Windows, только на этом ПК — иначе только до выхода из программы). Для этого она один раз слушает этот порт, только во время входа.',
     '({how})':
         '({how})',
-    'Claude: API-Key gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, darum wird er nicht gespeichert.':
-        'Claude: ключ API действует только до выхода из программы — шифрование Windows недоступно, поэтому он не сохраняется.',
-    'Claude: Der gespeicherte Key ist auf diesem PC nicht lesbar – bitte neu eintragen oder „Key löschen“.':
-        'Claude: сохранённый ключ не удаётся прочитать на этом ПК — введите его снова или нажмите «Удалить ключ».',
+    '{ki}: API-Key gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, darum wird er nicht gespeichert.':
+        '{ki}: ключ API действует только до выхода из программы — шифрование Windows недоступно, поэтому он не сохраняется.',
+    '{ki}: Der gespeicherte Key ist auf diesem PC nicht lesbar – bitte neu eintragen oder „Key löschen“.':
+        '{ki}: сохранённый ключ не удаётся прочитать на этом ПК — введите его снова или нажмите «Удалить ключ».',
     'OBS-Passwort gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, darum wird es nicht gespeichert.':
         'Пароль OBS действует только до выхода из программы — шифрование Windows недоступно, поэтому он не сохраняется.',
     'OBS-Passwort ist nicht verschlüsselt gespeichert – die Windows-Verschlüsselung ist nicht verfügbar.':
@@ -5487,28 +5487,28 @@ T = {
         'Завершает настройку и открывает страницу «Сервер» — выберите там регионы, в которых DBD должна искать матчи.',
     'Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.':
         'Открывает в проводнике папку с настройками, раундами, журналом и резервными копиями.',
-    'Aus – in Einstellungen → Verbindungen → Claude „Bilder im Bild-Editor an Claude schicken“ einschalten und einen API-Key eintragen.':
-        'Выкл. — включите «Отправлять изображения из редактора изображений в Claude» в «Настройки → Подключения → Claude» и введите ключ API.',
+    'Aus – in Einstellungen → Verbindungen → {ki} „Bilder im Bild-Editor an {ki} schicken“ einschalten und einen API-Key eintragen.':
+        'Выкл. — включите «Отправлять изображения из редактора изображений в {ki}» в «Настройки → Подключения → {ki}» и введите ключ API.',
     'Ausschnitt ausserhalb des Bildes':
         'обрезка за пределами изображения',
     'Bereich unkenntlich machen ({x} %, {y} %)':
         'Скрыть область ({x} %, {y} %)',
-    'Bilder im Bild-Editor an Claude schicken':
-        'Отправлять изображения из редактора изображений в Claude',
-    'Bilder können Spielernamen zeigen – sie gehen nur auf deinen Klick „Vorschlagen“ an Claude, verkleinert und nur im Speicher; bereits zensierte Bereiche bleiben zensiert. Statistik-Fragen senden nur Zähler und Quoten je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
-        'На изображениях могут быть имена игроков — в Claude они попадают только когда вы нажимаете «Предложить», в уменьшенном виде и только в памяти; уже зацензуренные области остаются зацензуренными. Вопросы по статистике отправляют только количества и доли по роли, убийце, карте, региону и времени суток — ни одного отдельного раунда, никаких имён игроков.',
-    'Claude hat keine Antwort gegeben.':
-        'Claude не ответил.',
-    'Claude zur Statistik fragen: „{q}“':
-        'Спросить Claude о статистике: «{q}»',
-    'Claude: Key eingetragen, Claude ist überall aus.':
-        'Claude: ключ введён, Claude везде выключен.',
+    'Bilder im Bild-Editor an {ki} schicken':
+        'Отправлять изображения из редактора изображений в {ki}',
+    'Bilder können Spielernamen zeigen – sie gehen nur auf deinen Klick „Vorschlagen“ an {ki}, verkleinert und nur im Speicher; bereits zensierte Bereiche bleiben zensiert. Statistik-Fragen senden nur Zähler und Quoten je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
+        'На изображениях могут быть имена игроков — в {ki} они попадают только когда вы нажимаете «Предложить», в уменьшенном виде и только в памяти; уже зацензуренные области остаются зацензуренными. Вопросы по статистике отправляют только количества и доли по роли, убийце, карте, региону и времени суток — ни одного отдельного раунда, никаких имён игроков.',
+    '{ki} hat keine Antwort gegeben.':
+        '{ki} не ответил.',
+    '{ki} zur Statistik fragen: „{q}“':
+        'Спросить {ki} о статистике: «{q}»',
+    '{ki}: Key eingetragen, {ki} ist überall aus.':
+        '{ki}: ключ введён, {ki} везде выключен.',
     'Das Bild hat sich inzwischen geändert – bitte neu vorschlagen.':
         'Изображение тем временем изменилось — запросите предложение заново.',
-    'Das Bild kann Spielernamen zeigen – es geht nur auf Klick an Claude (api.anthropic.com), verkleinert und nur im Speicher.':
-        'На изображении могут быть имена игроков — оно попадает в Claude (api.anthropic.com) только по щелчку, в уменьшенном виде и только в памяти.',
-    'Das Bild lässt sich nicht für Claude verkleinern.':
-        'Не удаётся уменьшить изображение для Claude.',
+    'Das Bild kann Spielernamen zeigen – es geht nur auf Klick an {ki} ({ki_host}), verkleinert und nur im Speicher.':
+        'На изображении могут быть имена игроков — оно попадает в {ki} ({ki_host}) только по щелчку, в уменьшенном виде и только в памяти.',
+    'Das Bild lässt sich nicht für {ki} verkleinern.':
+        'Не удаётся уменьшить изображение для {ki}.',
     'Das Standbild liess sich nicht lesen – nichts gesendet.':
         'Не удалось прочитать кадр — ничего не отправлено.',
     'Die Statistik liess sich nicht zusammenfassen – Details im Log.':
@@ -5519,34 +5519,34 @@ T = {
         'цвет без значений',
     'Farbe: Helligkeit {b} %, Kontrast {c} %, Sättigung {s} %':
         'Цвет: яркость {b} %, контраст {c} %, насыщенность {s} %',
-    'In der Suche Statistik-Fragen an Claude stellen':
-        'Задавать Claude вопросы по статистике в поиске',
+    'In der Suche Statistik-Fragen an {ki} stellen':
+        'Задавать {ki} вопросы по статистике в поиске',
     'Kasten ausserhalb des Bildes':
         'область за пределами изображения',
     'Kippen':
         'Отразить по вертикали',
-    'Noch keine Runden – Claude hätte nichts zum Auswerten.':
-        'Раундов пока нет — Claude не на что смотреть.',
-    'Zu wenige Runden – Claude bekommt die Statistik erst ab {n} Runden.':
-        'Слишком мало раундов — Claude получает статистику только начиная с {n} раундов.',
+    'Noch keine Runden – {ki} hätte nichts zum Auswerten.':
+        'Раундов пока нет — {ki} не на что смотреть.',
+    'Zu wenige Runden – {ki} bekommt die Statistik erst ab {n} Runden.':
+        'Слишком мало раундов — {ki} получает статистику только начиная с {n} раундов.',
     'Der Update-Ordner ist ein Link – Download abgelehnt.':
         'Папка обновлений является ссылкой — загрузка отклонена.',
     'YouTube: Anmeldung fehlgeschlagen ({error}) – Client-ID und Client-Secret prüfen und noch einmal „Mit YouTube verbinden“ klicken.':
         'YouTube: ошибка входа ({error}) — проверьте Client ID и Client Secret и нажмите «Подключить YouTube» ещё раз.',
-    'Schickt deine Bitte und das Bild, wie es hier zu sehen ist (bereits zensierte Bereiche bleiben zensiert), an Claude; nichts wird geändert, bevor du übernimmst.':
-        'Отправляет Claude ваше пожелание и изображение в показанном здесь виде (уже зацензуренные области остаются зацензуренными); ничего не меняется, пока вы не примените.',
-    'Schickt die Frage und Zähler/Quoten deiner Runden an Claude – keine einzelne Runde, keine Namen':
-        'Отправляет Claude вопрос и количества/доли ваших раундов — ни одного отдельного раунда, никаких имён',
-    'Schickt zusätzlich das Bild an der Abspielposition (verkleinert, bereits zensierte Bereiche bleiben zensiert) – damit kann Claude z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
-        'Отправляет также изображение в позиции воспроизведения (в уменьшенном виде, уже зацензуренные области остаются зацензуренными) — так Claude может, например, зацензурить имена. На изображении могут быть имена игроков.',
+    'Schickt deine Bitte und das Bild, wie es hier zu sehen ist (bereits zensierte Bereiche bleiben zensiert), an {ki}; nichts wird geändert, bevor du übernimmst.':
+        'Отправляет {ki} ваше пожелание и изображение в показанном здесь виде (уже зацензуренные области остаются зацензуренными); ничего не меняется, пока вы не примените.',
+    'Schickt die Frage und Zähler/Quoten deiner Runden an {ki} – keine einzelne Runde, keine Namen':
+        'Отправляет {ki} вопрос и количества/доли ваших раундов — ни одного отдельного раунда, никаких имён',
+    'Schickt zusätzlich das Bild an der Abspielposition (verkleinert, bereits zensierte Bereiche bleiben zensiert) – damit kann {ki} z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
+        'Отправляет также изображение в позиции воспроизведения (в уменьшенном виде, уже зацензуренные области остаются зацензуренными) — так {ki} может, например, зацензурить имена. На изображении могут быть имена игроков.',
     'Spiegeln':
         'Отразить',
     'Spiegeln ohne Richtung':
         'отражение без направления',
     'Standbild mitsenden':
         'Отправить кадр',
-    'Standbilder aus Aufnahmen im Clip-Editor an Claude schicken':
-        'Отправлять кадры из записей в редакторе клипов в Claude',
+    'Standbilder aus Aufnahmen im Clip-Editor an {ki} schicken':
+        'Отправлять кадры из записей в редакторе клипов в {ki}',
     'Um {deg}° drehen':
         'Повернуть на {deg}°',
     'Vergisst den Vorschlag; das Bild bleibt, wie es ist.':
@@ -5565,12 +5565,12 @@ T = {
         'например, пикселизировать имена игроков, обрезать до 16:9, чуть ярче',
     'zu viele Kästen':
         'слишком много областей',
-    'Zeigt im Bild-Editor den Reiter „Claude“: Du schreibst, was mit dem Bild passieren soll (Namen verpixeln, zuschneiden, heller), und auf „Vorschlagen“ gehen Bitte und Bild verkleinert an Claude. Das Bild kann Spielernamen zeigen; bereits zensierte Bereiche bleiben zensiert.':
-        'Показывает вкладку «Claude» в редакторе изображений: вы пишете, что сделать с изображением (пикселизировать имена, обрезать, ярче), и по «Предложить» ваше пожелание и уменьшенное изображение отправляются Claude. На изображении могут быть имена игроков; уже зацензуренные области остаются зацензуренными.',
-    'Erlaubt im grossen Clip-Editor das Häkchen „Standbild mitsenden“: dann geht das Bild an der Abspielposition mit, und Claude kann z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
-        'Разрешает флажок «Отправить кадр» в большом редакторе клипов: тогда отправляется и изображение в позиции воспроизведения, и Claude может, например, зацензурить имена. На изображении могут быть имена игроков.',
-    'Zeigt in der Suche (Strg+F) die Zeile „Claude zur Statistik fragen“. Gesendet werden deine Frage und Zähler/Quoten deiner Runden je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
-        'Показывает строку «Спросить Claude о статистике» в поиске (Ctrl+F). Отправляются ваш вопрос и количества/доли ваших раундов по роли, убийце, карте, региону и времени суток — ни одного отдельного раунда, никаких имён игроков.',
+    'Zeigt im Bild-Editor den Reiter „{ki}“: Du schreibst, was mit dem Bild passieren soll (Namen verpixeln, zuschneiden, heller), und auf „Vorschlagen“ gehen Bitte und Bild verkleinert an {ki}. Das Bild kann Spielernamen zeigen; bereits zensierte Bereiche bleiben zensiert.':
+        'Показывает вкладку «{ki}» в редакторе изображений: вы пишете, что сделать с изображением (пикселизировать имена, обрезать, ярче), и по «Предложить» ваше пожелание и уменьшенное изображение отправляются {ki}. На изображении могут быть имена игроков; уже зацензуренные области остаются зацензуренными.',
+    'Erlaubt im grossen Clip-Editor das Häkchen „Standbild mitsenden“: dann geht das Bild an der Abspielposition mit, und {ki} kann z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
+        'Разрешает флажок «Отправить кадр» в большом редакторе клипов: тогда отправляется и изображение в позиции воспроизведения, и {ki} может, например, зацензурить имена. На изображении могут быть имена игроков.',
+    'Zeigt in der Suche (Strg+F) die Zeile „{ki} zur Statistik fragen“. Gesendet werden deine Frage und Zähler/Quoten deiner Runden je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
+        'Показывает строку «Спросить {ki} о статистике» в поиске (Ctrl+F). Отправляются ваш вопрос и количества/доли ваших раундов по роли, убийце, карте, региону и времени суток — ни одного отдельного раунда, никаких имён игроков.',
     'Start: Fenster bereit nach {total} s seit Programmstart (davon {before} s bis Python).':
         'Запуск: окно готово через {total} с после старта программы (из них {before} с до Python).',
     'Haiku – am günstigsten':
@@ -5585,10 +5585,10 @@ T = {
         'Модель',
     'Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat {month}. Abgerechnet wird in der Anthropic Console.':
         'Стоимость (оценка по прейскуранту): в этом сеансе {session} за запросы ({n}), в этом месяце {month}. Счета — в Anthropic Console.',
-    'Claude: Welcher Build läuft am besten?':
-        'Claude: какая сборка работает лучше всего?',
-    'Claude: Woche zusammenfassen':
-        'Claude: итоги недели',
+    '{ki}: Welcher Build läuft am besten?':
+        '{ki}: какая сборка работает лучше всего?',
+    '{ki}: Woche zusammenfassen':
+        '{ki}: итоги недели',
     'Fasse meine Woche im Vergleich zur letzten zusammen: was lief besser, was schlechter?':
         'Подведи итоги моей недели по сравнению с прошлой: что стало лучше, что хуже?',
     'Welche meiner Perks laufen am besten – getrennt nach Killer und Survivor?':
@@ -5597,14 +5597,14 @@ T = {
         'Fog Scout аварийно завершился',
     'Fog Scout wurde am {when} unerwartet beendet. „Diagnose kopieren“ legt einen Bericht mit den Stellen des Absturzes in die Zwischenablage – zum Melden auf GitHub oder im Chat. Der Bericht enthält keine Schlüssel, Titel oder Server-Adressen.':
         'Fog Scout неожиданно завершился {when}. «Копировать диагностику» помещает в буфер обмена отчёт с местами сбоя — чтобы сообщить о нём на GitHub или в чате. Отчёт не содержит ключей, названий или адресов серверов.',
-    'Claude hat keine Stelle gefunden, die heraussticht.':
-        'Claude не нашёл выделяющегося момента.',
-    'Claude sieht sich {n} Standbilder an …':
-        'Claude смотрит кадры ({n})…',
+    '{ki} hat keine Stelle gefunden, die heraussticht.':
+        '{ki} не нашёл выделяющегося момента.',
+    '{ki} sieht sich {n} Standbilder an …':
+        '{ki} смотрит кадры ({n})…',
     'Highlights finden':
         'Найти лучшие моменты',
-    'Schickt kleine Standbilder des Schnitts (gleichmässig verteilt und an den F8-Marken, bereits zensierte Bereiche zensiert) an Claude; Claude nennt bis zu drei Stellen für einen Short. Die Bilder können Spielernamen zeigen.':
-        'Отправляет Claude маленькие кадры монтажа (равномерно и в метках F8, уже зацензуренные области остаются зацензуренными); Claude называет до трёх моментов для Short. На изображениях могут быть имена игроков.',
+    'Schickt kleine Standbilder des Schnitts (gleichmässig verteilt und an den F8-Marken, bereits zensierte Bereiche zensiert) an {ki}; {ki} nennt bis zu drei Stellen für einen Short. Die Bilder können Spielernamen zeigen.':
+        'Отправляет {ki} маленькие кадры монтажа (равномерно и в метках F8, уже зацензуренные области остаются зацензуренными); {ki} называет до трёх моментов для Short. На изображениях могут быть имена игроков.',
     'Schlägt vor, nur diesen Teil zu behalten – erst „Übernehmen“ ändert den Schnitt.':
         'Предлагает оставить только эту часть — монтаж меняет только «Применить».',
     'Namen beim Zuschauen':
@@ -5775,8 +5775,8 @@ T = {
         'Какой вид показывает карточка — автоматически устройство, которое только что использовалось.',
     'Wo die Karte im Bild liegt.':
         'Где карточка находится на изображении.',
-    'Claude baut einen Short aus {n} Standbildern …':
-        'Claude собирает Short из кадров ({n})…',
+    '{ki} baut einen Short aus {n} Standbildern …':
+        '{ki} собирает Short из кадров ({n})…',
     'Clip um Moment':
         'Клип вокруг момента',
     'Der Schnitt hat sich inzwischen geändert – bitte noch einmal.':
@@ -5799,8 +5799,8 @@ T = {
         'Убрать простой',
     'Momente':
         'Моменты',
-    'Schickt Standbilder an den gefundenen Momenten (aus Tasten, Spielton und F8-Marken, nur als Zahlen) und den Schnitt an Claude; Claude schlägt einen ganzen Short vor – Ausschnitt, Zeitlupe, Titel, Untertitel. Erst „Übernehmen“ ändert den Schnitt. Die Bilder können Spielernamen zeigen.':
-        'Отправляет Claude кадры в найденных моментах (по клавишам, звуку игры и меткам F8, только в виде чисел) и монтаж; Claude предлагает целый Short — диапазон, замедление, заголовок, субтитры. Монтаж меняет только «Применить». На изображениях могут быть имена игроков.',
+    'Schickt Standbilder an den gefundenen Momenten (aus Tasten, Spielton und F8-Marken, nur als Zahlen) und den Schnitt an {ki}; {ki} schlägt einen ganzen Short vor – Ausschnitt, Zeitlupe, Titel, Untertitel. Erst „Übernehmen“ ändert den Schnitt. Die Bilder können Spielernamen zeigen.':
+        'Отправляет {ki} кадры в найденных моментах (по клавишам, звуку игры и меткам F8, только в виде чисел) и монтаж; {ki} предлагает целый Short — диапазон, замедление, заголовок, субтитры. Монтаж меняет только «Применить». На изображениях могут быть имена игроков.',
     'Schneidet Stellen heraus, an denen mindestens {n} s nichts gedrückt war (aus den Eingaben der Aufnahme) – ein Schritt zum Rückgängigmachen.':
         'Вырезает участки, где ничего не было зажато хотя бы {n} с (по вводу записи) — один шаг отмены.',
     'Sehe mir Anfang und Ende an …':
@@ -6922,8 +6922,8 @@ T = {
         'В Anthropic Console создайте API-ключ и скопируйте его.',
     'Den Key hier einfügen und prüfen.':
         'Вставьте ключ сюда и проверьте его.',
-    'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „Claude“ anhaken, wobei Claude helfen darf – jedes Häkchen ist eine eigene Stelle.':
-        'Нажмите ниже «Показать все настройки» и отметьте в блоке «Claude», где Claude может помогать — каждая галочка отвечает за своё место.',
+    'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „{ki}“ anhaken, wobei {ki} helfen darf – jedes Häkchen ist eine eigene Stelle.':
+        'Нажмите ниже «Показать все настройки» и отметьте в блоке «{ki}», где {ki} может помогать — каждая галочка отвечает за своё место.',
     '{done} von {total} Schritten erledigt':
         'Сделано шагов: {done} из {total}',
     'Alle Schritte erledigt.':

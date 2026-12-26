@@ -685,7 +685,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         icons = (qt_icons.icon("chevron_down", c["dim"], c["head"], size=12, ratio=self.ratio),
                  qt_icons.icon("chevron_right", c["dim"], c["head"], size=12, ratio=self.ratio))
         self._user_folded = {str(k) for k in self._layout.get("folded") or () if isinstance(k, str)}   # 1.57.108
-        for key, title, build in (("claude", _("Mit Claude bearbeiten"), self._section_claude),   # 1.27
+        for key, title, build in (("claude", _("Mit {ki} bearbeiten"), self._section_claude),   # 1.27
                                   ("clip", _("Clip"), self._section_clip), ("fx", _("Effekte"), self._section_fx),
                                   ("marks", _("Marken (F8)"), self._section_marks),
                                   ("moments", _("Momente"), self._section_moments),          # 1.39.2
@@ -1364,9 +1364,9 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
                                        _("Macht aus den nummerierten Fundstellen Zensurkästen (ein Schritt zum "
                                          "Rückgängigmachen)."))
         self.text_drop_btn = self._btn(tb, _("Vorschläge verwerfen"), self.drop_text, "")
-        self.cl_names_btn = self._btn(tb, _("Claude: nur Namen"), self.claude_text_names,
+        self.cl_names_btn = self._btn(tb, _("{ki}: nur Namen"), self.claude_text_names,
                                       _("Schickt das Standbild (zensierte Bereiche bleiben zensiert) mit den "
-                                        "nummerierten Fundstellen an Claude; Claude nennt nur die Nummern, die "
+                                        "nummerierten Fundstellen an {ki}; {ki} nennt nur die Nummern, die "
                                         "Namen oder Chat zeigen – die übrigen Vorschläge fallen weg."))
         sec.body.addLayout(tb)
         self.censor_hint = QLabel("")
