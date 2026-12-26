@@ -276,6 +276,44 @@ def test_a_low_window_takes_the_room_from_the_tiles_not_from_the_rows(maps):
                 assert all(b.height() >= b.minimumSizeHint().height() for b in (page.p_back, page.p_fav, page.p_show))
 
 
+def _least_height() -> int:
+    """The lowest window the program allows at the zoom that is set (as _least_window: the window's own rule)."""
+    from fogscout import qt_window
+    asked = _WideScreen()
+    qt_window.MainWindow._min_size(asked)
+    return asked.least[1]
+
+
+@pytest.mark.parametrize("lang", i18n.CODES)
+def test_the_smallest_window_is_high_enough_for_the_page_at_any_zoom(maps, lang):
+    """FSC-0007: the smallest window grew wider with the text (1.57.200) but stayed 480 px high. At 150 % with a map
+    chosen the page needed 511 to 545 px (measured in the seven languages): the line under the title and the realms'
+    choice were squeezed, and of the pane 1 px was left above its buttons. The page is as high as the window.
+    Heights from the layout itself; with another font than the program's (Linux) the rows may be too high for the
+    smallest window at 100 % already."""
+    from fogscout import qt_theme
+    page = maps(lang)
+    for z in qt_theme.ZOOMS:
+        maps.zoom(page, z)
+        for chosen in (False, True):
+            page.open_big(("coal", 1)) if chosen else page.close_big()
+            page.resize(_page_width(_least_window()), _least_height())
+            _settle(page)
+            lay, items, body = _column(page)
+            rows = [it for i, it in enumerate(items) if i != body]
+            least = lay.totalMinimumHeightForWidth(page.width())
+            found = [f"the page is {page.height()} px, needs {least}"] if page.height() < least else []
+            found += [f"a row is {it.geometry().height()} px, needs {_height_needed(it)}" for it in rows
+                      if it.geometry().height() < _height_needed(it)]
+            found += ["two rows lie on each other" for a, b in zip(items, items[1:])
+                      if a.geometry().bottom() >= b.geometry().top()]
+            if chosen:
+                found += [f"a button of the pane is {b.height()} px, needs {b.minimumSizeHint().height()}"
+                          for b in (page.p_back, page.p_fav, page.p_show) if b.height() < b.minimumSizeHint().height()]
+            where = f"{z:.0%}, {page.width()}×{page.height()}, {'a map chosen' if chosen else 'tiles'}"
+            assert not found or not _own_font(page), (where, found)
+
+
 def test_the_maps_page_never_arranges_itself_inside_a_resize(maps, monkeypatch):
     """AC-04: a resize only notes that the arrangement is due (as qt_overlay does – rearranging a layout inside its
     own resize crashed Qt); it follows right after the event, once, and what is painted then is the new arrangement
