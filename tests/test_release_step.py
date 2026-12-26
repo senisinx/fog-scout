@@ -243,3 +243,30 @@ def test_an_answer_of_another_form_never_means_that_there_is_nothing(look, asked
         code, said, out, calls = look(raw={asked: text})
         assert code != 0 and said == [], (text, out)
         assert ("python3 tools/release_checks.py" in calls) == (asked != "releases1")
+
+
+SETUP = "FogScout-Setup-1.2.3.exe"
+HALF = {
+    "a draft": {"draft": True},
+    "a prerelease": {"prerelease": True},
+    "no files": {"assets": []},
+    "no setup": {"assets": [a for a in _release("")["assets"] if a["name"] != SETUP]},
+    "no checksum": {"assets": [a for a in _release("")["assets"] if a["name"] != SETUP + ".sha256"]},
+    "no counts": {"assets": [a for a in _release("")["assets"] if a["name"] != "downloads.json"]},
+    "the checksum of another": {"assets": [{**a, "name": a["name"].replace("3.exe.sha", "4.exe.sha")} for a in _release("")["assets"]]},
+    "not loaded up to its end": {"assets": [{**a, "state": "starter"} for a in _release("")["assets"]]},
+}
+
+
+@pytest.mark.parametrize("what", HALF)
+def test_a_release_that_is_not_whole_is_no_release_that_is_there(look, what):
+    """TASK-004, 4: gh makes a draft, loads the files up and publishes it then. Broken off in between, the second try was
+    green – and nothing had come out."""
+    code, said, out, calls = look(releases=("build-11", _release("build-12", **HALF[what])))
+    assert code == 1 and said == [] and "::error::" in out and "von Hand" in out and "build-12" in out, out
+    assert "python3 tools/release_checks.py" not in calls and not [c for c in calls if "delete" in c.lower()]
+
+
+def test_two_releases_of_one_tag_are_nothing_to_go_on_with(look):
+    code, said, out, _calls = look(releases=("build-12", _release("build-12", draft=True)))
+    assert code == 1 and said == [] and "von Hand" in out
