@@ -22,7 +22,7 @@ from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLineEdit, QPushButton, QV
 
 from . import askai, clipedit, editcommands, highlights, i18n, imageedit, moments, sequence, textfind
 from .i18n import N_, _
-from .qt_common import PlainLabel
+from .qt_common import PlainLabel, plain_tip
 from .qt_views import ElideButton
 
 log = logging.getLogger(__name__)
@@ -71,6 +71,9 @@ class ClaudeMixin:
         self._claude_busy = False            # 1.28 (audit F3): a wish is on its way – no second (paid) request
         self.claude_frame = lambda: False    # 1.35: set by the App – a still may go along („Standbilder an Claude“)
         self._claude_talk = None             # 1.43.1: (base, mode, picture, messages, rounds) while Claude asks back
+        self._claude_talk_with = ()          # FSC-0022: askai.mark of the key it is held with – it goes to no other
+        self._claude_permit = None           # FSC-0022: askai.Permit of the question on its way
+        self._claude_line = "cl_status"      # … and where the window says how it goes
         self.templates_from = lambda: []     # 1.44: set by the App – the stored cut templates (settings)
         self._claude_ops = []                # 1.44: the steps of the shown proposal, as apply took them
         self._tpl_source = None              # 1.44: (state, ops, mode) of the last proposal taken – may become one
@@ -253,6 +256,47 @@ class ClaudeMixin:
         self._templates_refresh()
         self.cl_status.setText(_("Vorlage „{name}“ gelöscht.", name=tpl["name"]))
 
+    # ---- FSC-0022 (F04): a question belongs to the service, the key and the permission it was asked with
+    def _claude_ask_with(self, pictures: bool, line: str = "cl_status"):
+        """The key for the next question, bound to what is allowed now ("" = not allowed)."""
+        if pictures and not self.claude_frame():
+            return ""
+        self._claude_permit = askai.Permit(self.claude_key, self.claude_frame if pictures else None)
+        self._claude_line = line
+        return self._claude_permit.key()
+
+    def _claude_lapsed(self) -> bool:
+        """The question on its way is no longer what the user allows (another service or key, pictures switched off):
+        its answer is dropped and the window is free again."""
+        if not self._claude_busy or self._claude_permit is None or self._claude_permit.holds():
+            return False
+        self._claude_seq += 1
+        self._claude_busy, self._claude_result = False, None
+        self._claude_buttons(False)
+        getattr(self, self._claude_line).setText(_(ERROR_WORDS["changed"]))
+        self._censor_hint()
+        return True
+
+    def _claude_talk_check(self) -> bool:
+        """A talk ends with its service or key; without the permission for pictures it goes on without them. False = it
+        has just ended: what the user typed was the answer to it."""
+        if self._claude_talk is None:
+            return True
+        if askai.mark(self.claude_key()) != self._claude_talk_with:
+            self.claude_drop()
+            self.cl_status.setText(_(ERROR_WORDS["changed"]))
+            return False
+        base, mode, picture, messages, rounds = self._claude_talk
+        if picture and not (self.claude_frame() and self.cl_frame_box.isChecked()):
+            self._claude_talk = (base, mode, False, editcommands.without_pictures(messages), rounds)
+        return True
+
+    def _claude_talk_over(self):
+        """FSC-0022 (4): another of the buttons asks something else – the question asked back is over: the next wish carries
+        nothing of it, and the field, the status and „Verwerfen“ no longer show it."""
+        if self._claude_talk is not None:
+            self.claude_drop()
+
     def _claude_buttons(self, shown: bool):
         for b in (self.cl_take_btn, self.cl_drop_btn):
             b.setVisible(shown)
@@ -261,6 +305,7 @@ class ClaudeMixin:
         """Field and button follow the permission (the App may switch it while the window is open)."""
         if getattr(self, "cl_field", None) is None:
             return
+        self._claude_lapsed()
         on = bool(self.claude_key())
         sec = getattr(self, "sections", {}).get("claude")
         if sec is not None:                  # 1.57.108: off and without templates (they work without Claude) the
@@ -273,6 +318,10 @@ class ClaudeMixin:
         self.cl_frame_box.setVisible(frame_ok)
         if not frame_ok:
             self.cl_frame_box.setChecked(False)
+        self.cl_frame_box.setEnabled(not self._claude_busy)      # FSC-0022 (4): it decided about the request under way
+        self._claude_talk_check()
+        if self._claude_talk is None:
+            self.cl_field.setPlaceholderText(_(WISH_HINT))
         self.cl_hl_btn.setVisible(frame_ok)
         self.cl_hl_btn.setEnabled(frame_ok and self.history is not None and not self._claude_busy)
         self.cl_short_btn.setVisible(frame_ok)                                   # 1.39.2
@@ -301,24 +350,31 @@ class ClaudeMixin:
     def claude_ask(self):
         if self._claude_busy:                            # 1.28: Enter again while waiting – nothing is sent
             return
-        key = self.claude_key()
+        if not self._claude_talk_check():
+            return
+        talk, still = self._claude_talk, None
+        if talk is not None and talk[0] != self._state():
+            talk = None
+        with_still = self.cl_frame_box.isChecked() and bool(self.claude_frame())
+        key = self._claude_ask_with(pictures=with_still)           # a talk keeps its picture only while the box is ticked
         wish = self.cl_field.text().strip()
         if not key or not wish or self.history is None:
             self._claude_refresh()
             return
+        self._claude_talk = None
         self._claude_seq += 1
         seq = self._claude_seq
-        talk, self._claude_talk = self._claude_talk, None
-        if talk is not None and talk[0] == self._state():          # 1.43.1: the answer to Claude's question
+        if talk is not None:                                       # 1.43.1: the answer to Claude's question
             base, mode, picture, history, rounds = talk
-            still = None
-            text = editcommands.follow_up(wish, rounds)
+            if with_still and not picture:                         # FSC-0022 (4): ticked since – the still goes now
+                still = self._claude_still_job(base)
+            text = editcommands.follow_up(wish, rounds, picture=still is not None)
         else:
             base = self._state()
             mode = str(self.mode_box.currentData() or "copy")
-            still = self._claude_still_job(base) if self.cl_frame_box.isChecked() and self.claude_frame() else None
+            still = self._claude_still_job(base) if with_still else None
             text = editcommands.content(wish, base, mode, self._claude_marks(), picture=still is not None)
-            picture, history = None, []
+            picture, history = False, []
         self.cl_field.setPlaceholderText(_(WISH_HINT))
         self._claude_base, self._claude_result = base, None
         self._claude_busy = True
@@ -332,7 +388,7 @@ class ClaudeMixin:
         def work():
             try:
                 images = [] if still is None else [still()]
-                seen = (images != []) if picture is None else picture
+                seen = picture or images != []
                 sent = history + [{"role": "user", "content": images + [{"type": "text", "text": text}]
                                    if images else text}]
                 emit((seq, base, mode, askai.request(key, editcommands.SYSTEM, text, editcommands.SCHEMA,
@@ -364,6 +420,12 @@ class ClaudeMixin:
         return make
 
     def _claude_answer(self, item):
+        seq = item[1] if item and isinstance(item[0], str) else item[0] if item else None
+        if self._closed or seq != self._claude_seq:
+            return                                       # an older wish (the window was busy with a newer one)
+        if self._claude_lapsed():
+            self._claude_refresh()
+            return
         if item and item[0] == "hl":                     # 1.37: the highlight search's answer
             self._highlights_answer(*item[1:])
             return
@@ -379,8 +441,6 @@ class ClaudeMixin:
         seq, base, mode, data, error, *sent = item       # 1.43.1: a wish also carries the messages it sent
         picture = error is True                          # 1.35: the slot carries "a still went along" on success
         error = None if isinstance(error, bool) else error
-        if self._closed or seq != self._claude_seq:
-            return                                       # an older wish (the window was busy with a newer one)
         self._claude_busy = False                        # 1.28: whatever comes next, asking works again
         try:
             self._claude_show(base, mode, data, error, picture, sent[0] if sent else None)
@@ -393,6 +453,7 @@ class ClaudeMixin:
 
     def _claude_show(self, base, mode, data, error, picture=False, sent=None):
         self._claude_talk = None
+        self.cl_field.setPlaceholderText(_(WISH_HINT))
         if error is not None:
             self.cl_status.setText(_(ERROR_WORDS.get(error, ERROR_WORDS["net"])))
             return
@@ -405,12 +466,14 @@ class ClaudeMixin:
             self.cl_list.hide()
             self.cl_status.setText(_(ERROR_WORDS["bad"]))
             return
-        summary = " ".join(str(data.get("summary") or "").split())[:300]
+        summary = editcommands.plain(data.get("summary"), 300)
         asked = editcommands.question(data)
         rounds = sum(1 for m in sent or () if m.get("role") == "user")
         if asked and sent is not None and rounds < editcommands.MAX_ROUNDS:    # 1.43.1: Claude asks back
-            reply = {"role": "assistant", "content": json.dumps(data, ensure_ascii=False)}
+            said = {"summary": editcommands.plain(data.get("summary"), 300), "ops": [], "question": asked}
+            reply = {"role": "assistant", "content": json.dumps(said, ensure_ascii=False)}
             self._claude_talk = (base, mode, picture, list(sent) + [reply], rounds)
+            self._claude_talk_with = self._claude_permit.mark if self._claude_permit is not None else ()
             self.cl_list.hide()
             self.cl_status.setText(_("{ki} fragt: {question}", question=asked))
             self.cl_field.clear()
@@ -438,8 +501,8 @@ class ClaudeMixin:
         censor boxes hidden in each, like the single still of a wish. Nothing changes before a picked range is taken."""
         if self._claude_busy or self.history is None:
             return
-        key = self.claude_key()
-        if not key or not self.claude_frame():
+        key = self._claude_ask_with(pictures=True)
+        if not key:
             self._claude_refresh()
             return
         base = self._state()
@@ -457,6 +520,7 @@ class ClaudeMixin:
         style = base.censor_style if base.censor_style in imageedit.CENSOR_STYLES else "pixel"
         language = i18n.language_name()
         ffmpeg = self.ffmpeg
+        self._claude_talk_over()
         self._claude_seq += 1
         seq = self._claude_seq
         self._claude_busy, self._claude_result = True, None
@@ -524,8 +588,8 @@ class ClaudeMixin:
     def claude_check(self):
         if self._claude_busy or self.history is None:
             return
-        key = self.claude_key()
-        if not key or not self.claude_frame():
+        key = self._claude_ask_with(pictures=True)
+        if not key:
             self._claude_refresh()
             return
         base = self._state()
@@ -535,6 +599,7 @@ class ClaudeMixin:
             return
         picture = self._cut_picture(base)
         language = i18n.language_name()
+        self._claude_talk_over()
         self._claude_seq += 1
         seq = self._claude_seq
         self._claude_busy, self._claude_result = True, None
@@ -570,8 +635,8 @@ class ClaudeMixin:
     def claude_thumb(self):
         if self._claude_busy or self.history is None:
             return
-        key = self.claude_key()
-        if not key or not self.claude_frame():
+        key = self._claude_ask_with(pictures=True)
+        if not key:
             self._claude_refresh()
             return
         base = self._state()
@@ -581,6 +646,7 @@ class ClaudeMixin:
             return
         picture = self._cut_picture(base)
         language = i18n.language_name()
+        self._claude_talk_over()
         self._claude_seq += 1
         seq = self._claude_seq
         self._claude_busy, self._claude_result = True, None
@@ -614,8 +680,6 @@ class ClaudeMixin:
         threading.Thread(target=work, name="claude-thumb", daemon=True).start()
 
     def _thumb_answer(self, seq, base, sent, data, error):
-        if self._closed or seq != self._claude_seq:
-            return
         self._claude_busy = False
         try:
             if error is not None:
@@ -703,8 +767,6 @@ class ClaudeMixin:
         save.thread.start()
 
     def _check_answer(self, seq, base, data, error):
-        if self._closed or seq != self._claude_seq:
-            return
         self._claude_busy = False
         try:
             if error is not None:
@@ -722,8 +784,8 @@ class ClaudeMixin:
                 btn = ElideButton()
                 text = f"{clipedit.fmt_pos(at)} · {_(CHECK_WORDS[kind])}" + (f" – {why}" if why else "")
                 btn.set_full_text(text)
-                btn.setToolTip(text + "\n" + (_("Springt hin und schlägt einen Zensurkasten für diese Stelle vor.")
-                                               if box else _("Springt hin.")))
+                btn.setToolTip(plain_tip(text + "\n" + (
+                    _("Springt hin und schlägt einen Zensurkasten für diese Stelle vor.") if box else _("Springt hin."))))
                 btn.setProperty("finding", i)        # a bound method, never a lambda holding the window
                 btn.clicked.connect(self._finding_clicked)
                 self.cl_hl_rows.addWidget(btn)
@@ -764,8 +826,8 @@ class ClaudeMixin:
         hits = [list(b) for b in self.preview.suggest]
         if self._claude_busy or not hits:
             return
-        key = self.claude_key()
-        if not key or not self.claude_frame():
+        key = self._claude_ask_with(pictures=True, line="status")
+        if not key:
             self._censor_hint()
             return
         i, src_t = sequence.source_at(self.parts, self.pos)
@@ -775,10 +837,11 @@ class ClaudeMixin:
         path, info, ffmpeg = self._src_path(part), self._src_info(part), self.ffmpeg
         boxes = [list(b) for b in self.preview.boxes]
         style = self._censor_style if self._censor_style in imageedit.CENSOR_STYLES else "pixel"
-        language = i18n.language_name()
+        self._claude_talk_over()
         self._claude_seq += 1
         seq = self._claude_seq
         self._claude_busy = True
+        self._claude_refresh()
         self.status.setText(_("{ki} sieht sich {n} Fundstellen an …", n=len(hits)))
         self._censor_hint()
         emit = self.bridge.claude.emit
@@ -791,8 +854,7 @@ class ClaudeMixin:
                 for b in boxes:                  # always hidden in what is sent – also while „anwenden“ is off
                     img = imageedit.censor_area(img, b, style)
                 block = askai.image_block(textfind.numbered(img, hits))
-                data = askai.request(key, textfind.SYSTEM, textfind.blocks(len(hits), language, block),
-                                         textfind.SCHEMA)
+                data = askai.request(key, textfind.SYSTEM, textfind.blocks(len(hits), block), textfind.SCHEMA)
                 emit(("tx", seq, hits, data, None))
             except askai.AskError as e:
                 emit(("tx", seq, hits, None, e.kind))
@@ -804,8 +866,6 @@ class ClaudeMixin:
         threading.Thread(target=work, name="claude-names", daemon=True).start()
 
     def _text_names_answer(self, seq, hits, data, error):
-        if self._closed or seq != self._claude_seq:
-            return
         self._claude_busy = False
         try:
             if error is not None:
@@ -814,14 +874,13 @@ class ClaudeMixin:
             if [list(b) for b in self.preview.suggest] != hits:
                 return                                   # found again or taken meanwhile: the answer is stale
             try:
-                summary, keep = textfind.parse(data, len(hits))
+                keep = textfind.parse(data, len(hits))
             except ValueError:
                 self.status.setText(_(ERROR_WORDS["bad"]))
                 return
             self.preview.set_suggest([hits[k] for k in keep])
-            self.status.setText(summary or (_("{ki} hält keine Fundstelle für einen Namen oder Chat.") if not keep
-                                            else _("{n} Fundstellen zeigen laut {ki} Namen oder Chat.",
-                                                   n=len(keep))))
+            self.status.setText(_("{ki} hält keine Fundstelle für einen Namen oder Chat.") if not keep else
+                                _("{n} Fundstellen zeigen laut {ki} Namen oder Chat.", n=len(keep)))
         except Exception:                                # never left on „Claude sieht sich … an“
             self.status.setText(_(ERROR_WORDS["bad"]))
         finally:
@@ -834,8 +893,8 @@ class ClaudeMixin:
         Claude proposes a whole short as editcommands operations; shown like a wish, taken on „Übernehmen“."""
         if self._claude_busy or self.history is None:
             return
-        key = self.claude_key()
-        if not key or not self.claude_frame():
+        key = self._claude_ask_with(pictures=True)
+        if not key:
             self._claude_refresh()
             return
         base = self._state()
@@ -856,9 +915,10 @@ class ClaudeMixin:
         language = i18n.language_name()
         from . import shorts
         wish = highlights.SHORT_WISH.format(limit=int(min(60, shorts.MAX_S)), language=language)
-        text = (editcommands.content(wish, base, mode, marks, picture=False) + "\n\n"
+        text = (editcommands.content(wish, base, mode, marks, stills=True) + "\n\n"
                 + moments.facts([(x, y, s, k) for x, y, s, k, *_r in found], length, marks))
         ffmpeg = self.ffmpeg
+        self._claude_talk_over()
         self._claude_seq += 1
         seq = self._claude_seq
         self._claude_base, self._claude_result = base, None
@@ -902,8 +962,6 @@ class ClaudeMixin:
                 w.deleteLater()
 
     def _highlights_answer(self, seq, base, mode, data, error):
-        if self._closed or seq != self._claude_seq:
-            return
         self._claude_busy = False
         try:
             if error is not None:
@@ -922,8 +980,8 @@ class ClaudeMixin:
                 btn = ElideButton()                  # a long reason ends in "…" – the inspector keeps its width
                 text = f"{clipedit.fmt_pos(a)}–{clipedit.fmt_pos(b)}" + (f" · {why}" if why else "")
                 btn.set_full_text(text)
-                btn.setToolTip(text + "\n" + _("Schlägt vor, nur diesen Teil zu behalten – erst „Übernehmen“ "
-                                                "ändert den Schnitt."))
+                btn.setToolTip(plain_tip(text + "\n" + _("Schlägt vor, nur diesen Teil zu behalten – erst "
+                                                          "„Übernehmen“ ändert den Schnitt.")))
                 btn.setProperty("highlight", i)      # a bound method, never a lambda holding the window
                 btn.clicked.connect(self._highlight_clicked)
                 self.cl_hl_rows.addWidget(btn)

@@ -316,6 +316,9 @@ DEFAULTS = {
     "ai_service": "claude",
     "openai_model": "sol",              # astra | sol | terra | luna (askopenai.LINES)
     "openai_spent": {},
+    "claude_unpriced": {},              # FSC-0022: {"YYYY-MM": requests to a model without a known price} – not in <name>_spent
+    "openai_unpriced": {},
+    "gemini_unpriced": {},
     "openai_told": False,
     "openai_key": "",
     "gemini_model": "helium",           # carbon | helium | flash-lite (askgemini.LINES)
@@ -334,6 +337,7 @@ RECENT_KEPT = 8                         # palette.RECENT_KEPT (palette imports n
 # 1.28 (audit F11): settings whose type the code relies on – a hand-edited "claude_on": "false" counted as on
 TYPED = {"claude_on": bool, "claude_editor": bool, "claude_image": bool, "claude_frame": bool, "claude_stats": bool,
          "claude_model": str, "claude_spent": dict, "ai_service": str, "openai_model": str, "openai_spent": dict,
+         "claude_unpriced": dict, "openai_unpriced": dict, "gemini_unpriced": dict,
          "openai_told": bool, "gemini_model": str, "gemini_spent": dict, "gemini_told": bool,
          "palette_recent": list, "rec_obs_before": dict,
          "discover_dismissed": list}
@@ -455,6 +459,7 @@ LOCAL_KEYS = ("setup_version", "setup_root", "qt_geometry", "stage_geometry", "o
               "youtube_client_id", "youtube_client_secret", "youtube_token", "youtube_queue", "youtube_quota", "shots_folder",
               "editor_layout", "claude_key", "openai_key", "openai_spent", "openai_told",
               "gemini_key", "gemini_spent", "gemini_told", "palette_recent",
+              "claude_unpriced", "openai_unpriced", "gemini_unpriced",
               "rec_obs_before", "claude_spent", "crash_seen", "srv_ping_seen", "update_auto", "update_tried",
               "rec_voices_told",
               # 1.57.194: the YouTube account's playlists (titles, ids) – the account's, not a setting to pass on
@@ -536,12 +541,19 @@ def read_backup(path: str, current: dict) -> dict:
         raise ValueError("no Fog Scout settings")
     for k in LOCAL_KEYS:
         raw.pop(k, None)
-        if k in current:
-            raw[k] = current[k]
+    keep_local(raw, current)
     try:
         return _load(raw)
     except (TypeError, ValueError, AttributeError, KeyError, RecursionError, ArithmeticError) as e:   # as Settings()
         raise ValueError(f"{type(e).__name__}: {e}") from e
+
+
+def keep_local(data: dict, current: dict) -> None:
+    """This PC's own values (LOCAL_KEYS, keys and logins among them) into ``data`` as they are now. FSC-0022 (5): the App
+    does this once more right before an import counts – it may have waited, and a key deleted meanwhile came back."""
+    for k in LOCAL_KEYS:
+        if k in current:
+            data[k] = copy.deepcopy(current[k])
 
 
 LOCK_WAITS = (0.25, 0.5, 0.75, 1.0, 1.0)    # 1.57.193: 3.5 s at most, spent only while the file is locked

@@ -1,11 +1,15 @@
-"""1.33.5 (review S9): the one HTTP opener of the program – standard library only (spotify.py, ytupload.py,
-askai.py and relupdate.py use it; each keeps its own ``OPENER`` the tests replace).
+"""1.33.5 (review S9): the HTTP openers of the program – standard library only (spotify.py, ytupload.py and
+relupdate.py use ``opener``, askai.py ``strict_opener``; each keeps its own ``OPENER`` the tests replace).
 
 Redirects are followed only to https (1.33.1 audit M-2, until now only for updates), and a redirect to another host
 never carries the request's ``Authorization``/``Cookie`` along – urllib's own handler copies every header of the
 request to the new address, so a token for Spotify, Google or Anthropic would go wherever a redirect pointed."""
 from __future__ import annotations
 
+import functools
+import http.client
+import ssl
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -98,7 +102,6 @@ def machine_context():
     import sys
     if sys.platform != "win32":
         return None
-    import ssl
     roots = trusted_roots(ssl.enum_certificates("ROOT"), machine_roots())
     if not roots:
         raise OSError("no root certificate in the machine's store")
@@ -115,3 +118,87 @@ def opener(machine_trust: bool = False):
         if ctx is not None:
             return urllib.request.build_opener(SafeRedirect, urllib.request.HTTPSHandler(context=ctx))
     return urllib.request.build_opener(SafeRedirect)
+
+
+# ------------------------------------------------------------------ FSC-0022: the AI services (askai.py)
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """No redirect at all: these requests carry a key, a question and pictures and go to one fixed address each. The
+    redirect is then an HTTP error like any other; neither its target nor its body is looked at."""
+
+    def http_error_302(self, req, fp, code, msg, headers):
+        return None
+
+    http_error_301 = http_error_303 = http_error_307 = http_error_308 = http_error_302
+
+
+class _Timed:
+    """A socket whose ``ends`` (time.monotonic) limits everything that is still sent or received together – a socket's
+    own timeout begins anew with every byte. FSC-0022: ``wanted`` is called right before every single write, and one
+    write is at most ``PIECE`` bytes: what it raises ends the request there (what is out already cannot be called
+    back)."""
+    ends = wanted = None
+    PIECE = 65536
+
+    def _left(self):
+        if self.ends is not None:
+            left = self.ends - time.monotonic()
+            if left <= 0:
+                raise TimeoutError("time limit of the whole request")
+            self.settimeout(min(left, self.gettimeout() or left))
+
+    def recv_into(self, *args, **kwargs):
+        self._left()
+        return super().recv_into(*args, **kwargs)
+
+    def sendall(self, data, *args, **kwargs):           # through ``send`` for every piece, whatever socket is below
+        with memoryview(data) as view, view.cast("B") as octets:
+            done = 0
+            while done < len(octets):
+                with octets[done:] as rest:
+                    done += self.send(rest, *args, **kwargs)
+
+    def send(self, data, *args, **kwargs):
+        self._left()
+        if self.wanted is not None:
+            self.wanted()
+        with memoryview(data) as view, view.cast("B") as octets, octets[:self.PIECE] as piece:
+            return super().send(piece, *args, **kwargs)
+
+
+class TimedTls(_Timed, ssl.SSLSocket):
+    pass
+
+
+class _TimedConnect:
+    """An HTTP connection with a limit for the whole request: its timeout (so long an answer may take) and ``spare``
+    seconds for connecting and sending. ``wanted``: see ``_Timed`` – asked from the first byte on."""
+
+    def __init__(self, *args, spare=15.0, wanted=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._ends, self._wanted = time.monotonic() + (self.timeout or 0) + spare, wanted
+
+    def connect(self):
+        super().connect()
+        self.sock.ends, self.sock.wanted = self._ends, self._wanted
+
+
+class TimedConnection(_TimedConnect, http.client.HTTPSConnection):
+    pass
+
+
+class TimedHttps(urllib.request.HTTPSHandler):
+    """``wanted`` of a request (an attribute set by the caller) is asked before every write."""
+
+    def __init__(self):
+        context = ssl.create_default_context()
+        context.sslsocket_class = TimedTls
+        super().__init__(context=context)
+
+    def https_open(self, req):
+        return self.do_open(functools.partial(TimedConnection, wanted=getattr(req, "wanted", None)), req,
+                            context=self._context)
+
+
+def strict_opener():
+    """For the AI services: no redirect, one time limit for the whole request; proxy and certificates as ``opener``."""
+    return urllib.request.build_opener(NoRedirect, TimedHttps)

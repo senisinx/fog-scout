@@ -96,12 +96,19 @@ def test_only_the_known_modules_go_online():
     assert found == CLIENTS
 
 
-@pytest.mark.parametrize("mod", [spotify, ytupload, askai])
+@pytest.mark.parametrize("mod", [spotify, ytupload])
 def test_every_web_client_builds_its_opener_from_net(mod, monkeypatch):
     monkeypatch.setattr(mod, "OPENER", None)
     built = mod._opener()
     assert any(isinstance(h, net.SafeRedirect) for h in built.handlers)
     assert not any(type(h) is urllib.request.HTTPRedirectHandler for h in built.handlers)
+
+
+def test_the_ai_services_get_the_one_without_redirects(monkeypatch):
+    """FSC-0022 (F02): a request there has one fixed address."""
+    monkeypatch.setattr(askai, "OPENER", None)
+    redirects = [h for h in askai._opener().handlers if isinstance(h, urllib.request.HTTPRedirectHandler)]
+    assert [type(h) for h in redirects] == [net.NoRedirect]
 
 
 def test_the_updater_uses_it_too():

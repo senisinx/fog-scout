@@ -7153,6 +7153,26 @@ T = {
         'Terra — вдвое дешевле Sol',
     'Luna – am günstigsten':
         'Luna — самая дешёвая',
+    '{ki}: Mehrere Modelle sind nicht mehr verfügbar – noch einmal versuchen, dann wird das nächste gefragt.':
+        '{ki}: несколько моделей больше недоступны — попробуйте ещё раз, тогда будет запрошена следующая.',
+    'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
+        'Google не принял указание «не сохранять» — остановлено, чтобы там ничего не сохранялось. Fog Scout никогда не разрешает сохранение.',
+    '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
+        '{ki}: настройки заменены — сначала перезапустите Fog Scout.',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
+        'Тем временем изменились ИИ-сервис, ключ или разрешение — ничего из этого не использовано. Спросите ещё раз.',
+    '{model} – Preis unbekannt':
+        '{model} — цена неизвестна',
+    'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
+        'Более новая модель: {model} (цена неизвестна — сама не используется). Её можно выбрать вручную в поле «Модель».',
+    'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
+        'Стоимость: неизвестна — Fog Scout не знает цену {model}. Счета — в {ki_site}.',
+    'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':
+        'Без запросов к модели с неизвестной ценой ({n}).',
+    '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
+        '{ki}: ключ здесь удалён, но сохранить настройки не удалось — он может ещё оставаться в файле на этом ПК. Нажмите «Удалить ключ» ещё раз.',
+    "Nicht gespeichert – der bisherige Key gilt weiter.":
+        "Не сохранено — действует прежний ключ.",
     # FSC-0012: back and forward between the pages
     'Vorwärts':
         'Вперёд',

@@ -888,9 +888,11 @@ class SettingsTab:
         if path is None:
             self._qt_file("open", _("Einstellungen importieren"), "", self._import_settings)
             return
+        from . import askai
         from .config import read_backup
         try:
             data = read_backup(path, self.settings.data)
+            askai.lines_only(data)
         except ValueError as e:
             self._inform(_("Einstellungen importieren"),
                          _("Das ist keine Einstellungsdatei von Fog Scout ({error}).", error=e))
@@ -910,6 +912,8 @@ class SettingsTab:
         "imported" and came back with the old settings."""
         if self.settings.save():
             self.settings.frozen = True
+            from . import askai
+            askai.block()                    # FSC-0022 (F05): the cards still show the old AI service – nothing is sent
             return True
         self.settings.data = old
         self._inform(title, _("Die Einstellungen konnten nicht gespeichert werden – nichts geändert."))
@@ -920,7 +924,7 @@ class SettingsTab:
             return
         if not self._quit_phase1(lambda: self._import_settings_go(path, data)):
             return
-        from .config import save_before_reset
+        from .config import keep_local, save_before_reset
         try:                    # 1.57.193: the import replaces the notes and templates too (KEPT_CONTENT) – a copy first
             kept = save_before_reset(self.settings.data, os.path.join(self.data_dir, "backup"))
         except OSError as e:
@@ -928,6 +932,7 @@ class SettingsTab:
                          _("Die Einstellungen konnten nicht gesichert werden – nichts importiert ({error}).", error=e))
             return
         self._log(_("Einstellungen vor dem Import gesichert: {name}", name=os.path.basename(kept)), "System")
+        keep_local(data, self.settings.data)                # FSC-0022 (5): not as they were when the file was read
         old, self.settings.data = self.settings.data, data
         if not self._settings_replaced(old, _("Einstellungen importieren")):
             return

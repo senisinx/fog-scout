@@ -175,10 +175,19 @@ class PlainLabel(QLabel):
         super().setText(soft_wrap(text))
 
 
+def plain_tip(text: str) -> str:
+    """FSC-0022 (F07): a tooltip with words from outside (an AI's reason). Qt shows a tooltip with a tag as HTML and has
+    no switch for it – so a text with "<" is given as HTML that says exactly these characters."""
+    if "<" not in text:
+        return text
+    import html
+    return "<qt>" + html.escape(text).replace("\n", "<br>") + "</qt>"
+
+
 def relabel(texts: dict):
     """FSC-0016: every widget that shows one of the texts (label, button, box, tab, placeholder, tooltip) shows the new
     one – all windows open now (i18n.set_ai: another AI service). An editor also forgets a talk begun with the
-    other service and asks again whether it may ask."""
+    other service and an answer still on its way (``_claude_refresh``), and asks again whether it may ask."""
     from PySide6.QtWidgets import QAbstractButton, QApplication, QGroupBox, QLineEdit, QTabWidget
     both = {soft_wrap(a): b for a, b in texts.items()} | {a.upper(): b.upper() for a, b in texts.items()} | texts
 
@@ -201,9 +210,9 @@ def relabel(texts: dict):
                 swap(lambda i=i: w.tabText(i), lambda t, i=i: w.setTabText(i, t))
     for w in QApplication.topLevelWidgets():
         if hasattr(w, "claude_key"):
+            w._claude_refresh()                           # … which says so when a talk or a question ends with it
             if hasattr(w, "_claude_talk"):
                 w._claude_talk = None
-            w._claude_refresh()
 
 
 def _label(text="", cls=None, wrap=False):

@@ -21,12 +21,12 @@ MAX_SHARE = 0.25                 # a "text box" bigger than this share of the pi
 SYSTEM = ("You help a Dead by Daylight player hide private text in a still of their recording before it is "
           "shared. The picture shows numbered rectangles around text that a local detector found. Say which "
           "numbers cover player names, chat messages or a friend list – not the game's own labels, prompts, "
-          "timers or perk/item names. Areas already hidden are blurred or black. 'summary' is one short sentence "
-          "in the language given. When none of them is private, return an empty list.")
+          "timers or perk/item names. Areas already hidden are blurred or black. Answer only with the numbers. When "
+          "none of them is private, return an empty list.")
 
-SCHEMA = {"type": "object", "additionalProperties": False, "required": ["summary", "names"],
-          "properties": {"summary": {"type": "string"},
-                         "names": {"type": "array", "items": {"type": "integer"}}}}
+# FSC-0022 (F07): numbers only – a sentence of the AI was shown in the window as it came
+SCHEMA = {"type": "object", "additionalProperties": False, "required": ["names"],
+          "properties": {"names": {"type": "array", "items": {"type": "integer"}}}}
 
 
 def _overlap(a, b) -> float:
@@ -111,14 +111,14 @@ def numbered(img, boxes):
     return out
 
 
-def blocks(n: int, language: str, block) -> list:
-    """The user content: how many boxes, the language, the picture."""
-    return [{"type": "text", "text": f"{n} numbered boxes (1 to {n}). Answer 'summary' in {language}."}, block]
+def blocks(n: int, block) -> list:
+    """The user content: how many boxes, the picture."""
+    return [{"type": "text", "text": f"{n} numbered boxes (1 to {n})."}, block]
 
 
-def parse(data, n: int) -> tuple[str, list]:
-    """(summary, [0-based indices]) – only whole numbers 1 … ``n``, each once, in Claude's order. ValueError when
-    'names' is not a list."""
+def parse(data, n: int) -> list:
+    """[0-based indices] – only whole numbers 1 … ``n``, each once, in Claude's order; whatever else the answer holds is
+    not looked at. ValueError when 'names' is not a list."""
     items = data.get("names") if isinstance(data, dict) else None
     if not isinstance(items, list):
         raise ValueError("names")
@@ -127,8 +127,7 @@ def parse(data, n: int) -> tuple[str, list]:
         if isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= n or v - 1 in out:
             continue
         out.append(v - 1)
-    summary = data.get("summary") if isinstance(data.get("summary"), str) else ""
-    return summary.strip()[:300], out
+    return out
 
 
 class Finder:

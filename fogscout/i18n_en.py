@@ -5619,6 +5619,26 @@ EN = {
         'Terra – half the price of Sol',
     'Luna – am günstigsten':
         'Luna – cheapest',
+    '{ki}: Mehrere Modelle sind nicht mehr verfügbar – noch einmal versuchen, dann wird das nächste gefragt.':
+        '{ki}: several models are no longer available – try again, then the next one is asked.',
+    'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
+        'Google did not accept "do not store" – stopped, so that nothing is stored there. Fog Scout never allows storing.',
+    '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
+        '{ki}: the settings were replaced – please restart Fog Scout first.',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
+        'The AI service, the key or the permission has changed meanwhile – nothing of it was used. Please ask again.',
+    '{model} – Preis unbekannt':
+        '{model} – price unknown',
+    'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
+        'Newer model: {model} (price unknown – not used by itself). You can pick it yourself under "Model".',
+    'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
+        'Cost: unknown – Fog Scout knows no price for {model}. Billing is in the {ki_site}.',
+    'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':
+        'Without {n} requests to a model whose price is unknown.',
+    '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
+        '{ki}: the key is deleted here, but the settings could not be saved – it may still be in the file on this PC. Please click "Delete key" once more.',
+    "Nicht gespeichert – der bisherige Key gilt weiter.":
+        "Not saved – the key you had stays valid.",
     # FSC-0012: back and forward between the pages
     'Vorwärts':
         'Forward',
