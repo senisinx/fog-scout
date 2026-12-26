@@ -169,6 +169,68 @@ def _draw_run(pic: Image.Image, x: float, y: float, text: str, font, fill, strok
     return x
 
 
+# FSC-0027: the same choice of fonts for the cards that draw whole words with ImageDraw.text (timers, 1v1, charts, system
+# values, the info lines). A text the font has completely goes to Pillow as it is – kerning, size and picture stay.
+def _runs(font, text: str) -> list:
+    """[(font, part of ``text``)] – each part with the font that has its characters (font_for)."""
+    out = []
+    for ch in text:
+        f = font_for(font, ch)
+        if out and out[-1][0] is f:
+            out[-1][1] += ch
+        else:
+            out.append([f, ch])
+    return out
+
+
+def _all_in(font, text: str) -> bool:
+    return text.isascii() or all(_has_glyph(font, ch) for ch in text)
+
+
+def text_length(d, text: str, font) -> float:
+    """``d.textlength``, measured with the fonts draw_text draws with."""
+    if _all_in(font, text):
+        return d.textlength(text, font=font)
+    return sum(d.textlength(part, font=f) for f, part in _runs(font, text))
+
+
+def text_box(d, text: str, font) -> tuple:
+    """``d.textbbox((0, 0), text)``, measured with the fonts draw_text draws with (on one baseline)."""
+    if _all_in(font, text):
+        return d.textbbox((0, 0), text, font=font)
+    x, boxes = 0.0, []
+    for f, part in _runs(font, text):
+        boxes.append(d.textbbox((x, _ascent(font)), part, font=f, anchor="ls"))
+        x += d.textlength(part, font=f)
+    return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+
+
+def draw_text(d, xy, text: str, font, fill, anchor: str = "la", stroke_width: int = 0, stroke_fill=None) -> None:
+    """``d.text`` with a fallback font for every character ``font`` lacks, all on one baseline (anchors: l / m / r
+    and a / m / s / d)."""
+    if _all_in(font, text):
+        d.text(xy, text, font=font, fill=fill, anchor=anchor, stroke_width=stroke_width, stroke_fill=stroke_fill)
+        return
+    x, y = xy
+    asc, desc = font.getmetrics()
+    y += {"a": asc, "m": (asc - desc) / 2, "s": 0, "d": -desc}[anchor[1]]
+    x -= {"l": 0, "m": 0.5, "r": 1}[anchor[0]] * text_length(d, text, font)
+    for stroke in ((stroke_width, 0) if stroke_width else (0,)):          # every outline first, then the letters
+        at = x
+        for f, part in _runs(font, text):
+            d.text((at, y), part, font=f, fill=stroke_fill if stroke else fill, anchor="ls", stroke_width=stroke)
+            at += d.textlength(part, font=f)
+
+
+def fit_text(d, text: str, font, room: float) -> str:
+    """``text`` cut with "…" until it is at most ``room`` px wide."""
+    if text_length(d, text, font) <= room:
+        return text
+    while text and text_length(d, text + "…", font) > room:
+        text = text[:-1]
+    return text.rstrip() + "…"
+
+
 def body_cols(img: Image.Image, split: int | None):
     """1.8.24 (user: "die Map wird nicht grösser"): columns (x0, x1) of what is drawn below the map's name – the
     transparent strips beside it made the picture as wide as the black bar while the map itself took two thirds
@@ -218,13 +280,13 @@ def compose(img: Image.Image, height: int, caption: str, transparent: bool, bord
     if caption:
         size = max(12, (text_h or height) // 34)
         font = _font(size)
-        x0, y0, x1, y1 = ImageDraw.Draw(pic).textbbox((0, 0), caption, font=font)
+        x0, y0, x1, y1 = text_box(ImageDraw.Draw(pic), caption, font)
         cap_h = (y1 - y0) + size // 2 + 4
         cap_w = min(w, (x1 - x0) + size + 4)
         canvas = Image.new("RGBA", (w, height + cap_h), (0, 0, 0, 0))
         d = ImageDraw.Draw(canvas)
         d.rectangle([0, 0, cap_w - 1, cap_h - 1], fill=(20, 20, 22, 235))
-        d.text((size // 2 + 2 - x0, (cap_h - (y1 - y0)) // 2 - y0), caption, font=font, fill=(242, 242, 242, 255))
+        draw_text(d, (size // 2 + 2 - x0, (cap_h - (y1 - y0)) // 2 - y0), caption, font, (242, 242, 242, 255))
         canvas.alpha_composite(pic, (0, cap_h))
         pic = canvas
     if border:
@@ -260,11 +322,11 @@ def add_border(pic: Image.Image, label: str = "") -> Image.Image:
     d.rectangle([0, 0, pic.width - 1, pic.height - 1], outline=BORDER, width=3)
     if label:
         font = fira(15)                  # 1.46.4: cached, was loaded from the file on every frame drawn
-        tw = min(pic.width, int(d.textlength(label, font=font)) + 12)
+        tw = min(pic.width, int(text_length(d, label, font)) + 12)
         asc, desc = font.getmetrics()
         th = min(pic.height, asc + desc + 6)
         d.rectangle([0, 0, tw - 1, th - 1], fill=BORDER)
-        d.text((6, 3), label, font=font, fill=(20, 16, 4, 255))
+        draw_text(d, (6, 3), label, font, (20, 16, 4, 255))
     return pic
 
 
@@ -292,7 +354,7 @@ def _content_bottom(pic: Image.Image) -> int:
 
 
 def _tracked_width(d, text, font, track):
-    return sum(d.textlength(c, font=font) for c in text) + track * max(0, len(text) - 1)
+    return sum(text_length(d, c, font) for c in text) + track * max(0, len(text) - 1)
 
 
 def wrap_status(line: str) -> tuple:
@@ -375,11 +437,11 @@ def add_info(pic: Image.Image, timer: str, server: str, height: int, backdrop: b
             boxes.append((0, 0, score_pic.width, score_pic.height))
             widths.append(score_pic.width)
             continue
-        boxes.append(d0.textbbox((0, 0), text if kind == "timer" else text or "0", font=font))   # dot never move
+        boxes.append(text_box(d0, text if kind == "timer" else text or "0", font))   # dot never move
         if kind == "timer":
             widths.append(boxes[-1][2] - boxes[-1][0])
         elif kind == "memo":
-            widths.append(int(d0.textlength(text, font=font)))
+            widths.append(int(text_length(d0, text, font)))
         elif kind == "status":                   # the lobby line counts seconds: the widest digits set the room
             drawn[len(widths)] = int(_tracked_width(d0, text, font, track))
             widths.append(max(drawn[len(widths)], int(_tracked_width(d0, re.sub(r"\d", "0", text), font, track))))

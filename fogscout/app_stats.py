@@ -1220,7 +1220,7 @@ class StatsTab:
             ks = res.get(name, {}).get("kills") or []
             s = runs.get(name)
             rows.append((name, killer_label(name), n, sum(ks) / len(ks) if ks else None, ks.count(4) if ks else None,
-                         s.best if s and s.rounds else None, s.current if s and s.rounds else None, avg, top))
+                         s.best if s and s.rounds else None, s.current if s and s.rounds else None, avg, shown(top)))
         rows = self._kill_rows_sorted(rows)
         for name, label, n, kills, four, best, cur, avg, top in rows:
             t.insert("", "end", iid=name, values=(label, n, f"{kills:.2f}" if kills is not None else "–",
@@ -1737,8 +1737,7 @@ class StatsTab:
         for role, n, diff, near in rows:
             t.insert("", "end", values=(roles[role], n, signed_duration(diff), f"{near:.0%}"))
         t._dbdms_empty = "" if rows else _("Noch keine Runde mit Wartezeit und EST. in dieser Auswahl.")
-        for t, by, name in ((self.stats_load_map, "map", lambda k: k), (self.stats_load_reg, "region",
-                                                                        self._stats_region_name)):
+        for t, by, name in ((self.stats_load_map, "map", shown), (self.stats_load_reg, "region", self._stats_region_name)):
             t.delete(*t.get_children())
             rows = history.load_by(rounds, by)
             for key, n, avg, med in rows:
