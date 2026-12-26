@@ -224,6 +224,19 @@ def test_main_takes_only_releases_from_develop_or_a_hotfix():
     assert inspect.signature(update.update).parameters["branch"].default == "main"
 
 
+def test_the_docs_say_what_main_and_develop_are():
+    """FSC-0024: who runs the source follows main – the released state; develop is reviewed work not released yet."""
+    def lines(*path):
+        with open(os.path.join(ROOT, *path), encoding="utf-8") as fh:
+            return fh.read().splitlines()
+    for name, released, not_yet in (("README.md", "released", "not released yet"),
+                                    ("README.de.md", "veröffentlicht", "noch nicht veröffentlicht")):
+        said = [x for x in lines(name) if "`main`" in x and "`develop`" in x]
+        assert len(said) == 1 and released in said[0] and not_yet in said[0] and "`start.bat`" in said[0], name
+    update = [x for x in lines("docs", "windows-checklist.md") if x.startswith("4. **Update:**")]
+    assert len(update) == 1 and "Release-Merge nach `main`" in update[0] and "nächsten Merge" not in update[0]
+
+
 OWN = "senisinx/fog-scout"
 RELEASE_SOURCES = [                                           # base, head, the head's repository, this repository, passes
     ("main", "develop", OWN, OWN, True), ("main", "hotfix/crash", OWN, OWN, True),

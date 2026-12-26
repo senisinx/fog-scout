@@ -364,3 +364,127 @@ def test_pip_ignores_the_users_python_and_openssl_variables(tmp_path, monkeypatc
     assert args[:4] == [sys.executable, "-I", "-m", "pip"]
     assert env is not None and env["HTTPS_PROXY"] == "http://proxy:3128"
     assert not any(k.upper() in ("PYTHONPATH", "OPENSSL_CONF", "SSLKEYLOGFILE") for k in env)
+
+
+# ------------------------------------------------------------------ FSC-0024: only the commit that was checked
+@pytest.fixture
+def between(monkeypatch):
+    """``between(step, act)``: ``act()`` runs once, right before update.py's first git call that contains ``step`` –
+    what another program does in the same folder while the update is on its way."""
+    real = up._git
+
+    def arm(step, act):
+        left = [act]
+
+        def wrapped(root, *args, **kw):
+            if step in args and left:
+                left.pop()()
+            return real(root, *args, **kw)
+        monkeypatch.setattr(up, "_git", wrapped)
+        return left
+    return arm
+
+
+@pytest.mark.parametrize("step", ["merge-base", "merge"])
+def test_a_second_fetch_in_between_installs_nothing_that_was_not_checked(repos, between, step):
+    user, release = repos
+    release("1.1.0", "checked")
+    checked = head(user.parent / "dev")
+
+    def other():
+        release("6.6.6", "never looked at")
+        git(user, "fetch", "origin", "main")
+    left = between(step, other)
+    before = head(user)
+    code, msg = up.update(str(user))
+    assert not left, "the second fetch did not happen"
+    assert (code, head(user)) in ((up.UPDATED, checked), (up.SKIPPED, before)), msg
+    assert "6.6.6" not in msg and "never looked at" not in msg
+    assert "6.6.6" not in (user / "start.bat").read_text()
+
+
+def test_the_check_speaks_of_the_commit_it_fetched(repos, between):
+    """„Nach Updates suchen“: another branch fetched in between is not what the answer is about."""
+    user, release = repos
+    release("1.1.0", "checked")
+    dev = user.parent / "dev"
+
+    def other():
+        git(dev, "switch", "--orphan", "apart")
+        write(dev / "else.txt", "x")
+        git(dev, "add", "-A")
+        git(dev, "commit", "-m", "apart")
+        git(dev, "push", "origin", "HEAD:apart")
+        git(user, "fetch", "origin", "apart")
+    left = between("merge-base", other)
+    state, msg, can = up.check(str(user))
+    assert not left and state == "available" and can and "1.0.0 → 1.1.0" in msg, msg
+
+
+def _own_change(user):
+    write(user / "fogscout" / "own.py", "mine = 2\n")
+
+
+def _older_head(user):
+    git(user, "reset", "--hard", "HEAD~1")
+
+
+FOLDER_CHANGES = {
+    "another branch": lambda user: git(user, "switch", "-c", "mine"),
+    "no branch": lambda user: git(user, "switch", "--detach"),
+    "own change": _own_change,
+    "own change, staged": lambda user: (_own_change(user), git(user, "add", "-A")),
+    "another commit": _older_head,
+}
+
+
+@pytest.mark.parametrize("what", FOLDER_CHANGES)
+def test_a_folder_that_changed_during_the_check_is_left_alone(repos, between, what):
+    """The branch, the commit and own changes are asked again right before the merge. The own change is in a file the
+    update does not touch: git itself would have merged around it."""
+    user, release = repos
+    dev = user.parent / "dev"
+    write(dev / "fogscout" / "own.py", "mine = 1\n")
+    git(dev, "add", "-A")
+    release("1.0.1", "before")
+    assert up.update(str(user))[0] == up.UPDATED
+    release("1.1.0", "checked")
+    after = {}
+
+    def change():
+        FOLDER_CHANGES[what](user)
+        after.update(head=head(user), own=(user / "fogscout" / "own.py").exists()
+                     and (user / "fogscout" / "own.py").read_text())
+    left = between("merge-base", change)
+    code, msg = up.update(str(user))
+    assert not left and code == up.SKIPPED and msg.startswith("Update übersprungen"), msg
+    assert head(user) == after["head"]
+    assert ((user / "fogscout" / "own.py").exists() and (user / "fogscout" / "own.py").read_text()) == after["own"]
+    assert "1.1.0" not in (user / "start.bat").read_text()
+
+
+@pytest.mark.parametrize("answer", [(128, "fatal: ambiguous argument"), (0, ""), (0, "FETCH_HEAD"), (0, "1234abc")])
+def test_a_fetched_commit_without_a_full_id_is_an_error(repos, monkeypatch, answer):
+    user, release = repos
+    release()
+    before, real, asked = head(user), up._git, []
+
+    def broken(root, *args, **kw):
+        if args[0] == "rev-parse" and any("FETCH_HEAD" in a for a in args):
+            asked.append(args)
+            return answer
+        return real(root, *args, **kw)
+    monkeypatch.setattr(up, "_git", broken)
+    code, msg = up.update(str(user))
+    assert code == up.SKIPPED and msg.startswith("Update übersprungen") and head(user) == before, msg
+    assert up.check(str(user))[0] == "error"
+    assert len(asked) == 2                                              # exactly once per question
+
+
+def test_the_fetched_state_is_named_in_one_place_only():
+    import ast
+    with open(up.__file__, encoding="utf-8") as fh:
+        source = fh.read()
+    where = [getattr(top, "name", "module") for top in ast.parse(source).body
+             for node in ast.walk(top) if isinstance(node, ast.Constant) and "FETCH_HEAD" in str(node.value)]
+    assert where == ["_fetch"]
