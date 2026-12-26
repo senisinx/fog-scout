@@ -151,13 +151,14 @@ def test_claude_is_asked_only_when_switched_on_and_gets_only_the_programs_names(
         assert "Coal Tower" not in text and "Nurse" not in text and str(app_root) not in text
         cid = next(i for i in ids if real[i].startswith("s:"))
         pid = next(i for i in ids if real[i] == "p:overlay")
-        app._claude_event("answer", {"answer": "Hier.", "ids": [cid, pid, "e9999"], "question": "karte grösser"})
+        said = {"question": "karte grösser", "permit": key.permit}
+        app._claude_event("answer", dict(said, answer="Hier.", ids=[cid, pid, "e9999"]))
         assert p.answer.isVisible() and p.answer.text() == "Hier."
         shown = _rows(p)
         assert [v[1].id for v in shown if v[0] == "entry"] == [real[cid], "p:overlay"]
-        app._claude_event("error", {"error": "auth", "question": "karte grösser"})
+        app._claude_event("error", dict(said, error="auth"))
         assert "API-Key" in p.answer.text()
-        app._claude_event("answer", {"answer": "alt", "ids": [], "question": "etwas anderes"})
+        app._claude_event("answer", dict(said, answer="alt", ids=[], question="etwas anderes"))
         assert p.answer.text() != "alt"                                 # a stale answer is dropped
         diag = app._claude_diag()
         assert KEY not in diag and "grösser" not in diag

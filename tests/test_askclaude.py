@@ -128,7 +128,7 @@ def test_the_asker_thread_posts_answers_and_errors_and_keeps_no_question(opener)
     a.start()
     a.ask(KEY, "scannen?", CATALOGUE)
     kind, kw = got.get(timeout=10)
-    assert kind == "answer" and kw == {"answer": "Hier.", "ids": ["a:scan"], "question": "scannen?"}
+    assert kind == "answer" and kw == {"answer": "Hier.", "ids": ["a:scan"], "question": "scannen?", "permit": None}
     o.error = urllib.error.URLError("offline")
     a.ask(KEY, "nochmal?", CATALOGUE)
     kind, kw = got.get(timeout=10)

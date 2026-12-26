@@ -257,11 +257,12 @@ class PaletteMixin:
         if not askai.valid_key(key):
             self.qt.palette.show_error(askai.error_text("nokey"))
             return
-        catalogue, self._claude_ids = claude_catalogue(getattr(self, "_palette_by_id", {}).values())
+        catalogue, ids = claude_catalogue(getattr(self, "_palette_by_id", {}).values())
         if not catalogue:                     # nothing fixed to offer: nothing is sent
             self.qt.palette.show_error(_("{ki} hat nichts Passendes gefunden."))
             return
         self._palette_permit = askai.Permit(lambda: self._claude_key() if self.settings.get("claude_on", False) else "")
+        self._claude_ids = ids                # with its permit: an answer is only read with the ids of its own question
         key = self._palette_permit.key()
         if not key:                           # FSC-0022 (3): not allowed any more – never with the bare key
             self.qt.palette.show_error(askai.error_text("changed"))
@@ -349,6 +350,8 @@ class PaletteMixin:
         if p is None or not p.isVisible() or p.field.text().strip() != str(data.get("question", "")).strip():
             return                            # closed or typed on meanwhile: the answer is stale
         permit = getattr(self, "_palette_permit", None)
+        if data.get("permit") is not permit:
+            return                            # FSC-0028 (7): asked again with the same words – that answer is still to come
         if permit is not None and not permit.holds() and data.get("error") not in ("nokey", "restart"):
             p.show_error(self._claude_words("changed"))     # FSC-0022 (F04): the other service's, or not allowed any more
             return

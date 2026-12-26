@@ -668,7 +668,8 @@ def ask(key: str, question: str, catalogue) -> tuple[str, list[str]]:
 
 class Asker(threading.Thread):
     """One question at a time in the background; a newer question replaces one still waiting. ``post(kind, **kw)``
-    gets ("answer", answer=, ids=, question=), 1.35 ("stats", answer=, question=) or ("error", error=, question=)."""
+    gets ("answer", answer=, ids=, question=), 1.35 ("stats", answer=, question=) or ("error", error=, question=); each with
+    the ``permit`` its question was asked with (FSC-0028, 7: two questions may have the same words)."""
 
     def __init__(self, post):
         super().__init__(daemon=True, name="askai")
@@ -685,7 +686,7 @@ class Asker(threading.Thread):
             for j in old:
                 self._jobs.queue.remove(j)
         for j in old:
-            self._post("error", error="nokey", question=j[2])
+            self._post("error", error="nokey", question=j[2], permit=getattr(j[1], "permit", None))
 
     def _put(self, job):
         while True:                                            # only the newest question counts
@@ -715,6 +716,7 @@ class Asker(threading.Thread):
 
     def _do(self, what, key, question, extra):
         self.asked += 1
+        permit = getattr(key, "permit", None)
         try:
             if what == "stats":
                 from . import statsclaude
@@ -727,11 +729,11 @@ class Asker(threading.Thread):
         except Exception as e:                                 # never let the thread die
             self.failed += 1
             self.last_error = e.kind if isinstance(e, AskError) else "bad"
-            self._post("error", error=self.last_error, question=question)
+            self._post("error", error=self.last_error, question=question, permit=permit)
             return
         self.answered += 1
         self.last_error = ""
-        self._post(kind, question=question, **said)
+        self._post(kind, question=question, permit=permit, **said)
 
     def diag_line(self) -> str:
         """For the diagnosis: counts and the last error kind – never the key, never a question."""
