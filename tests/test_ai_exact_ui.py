@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 
 import test_ai_review_ui  # noqa: E402
 from fogscout import askai, sequence  # noqa: E402
-from test_ai_review_ui import BUTTONS, CLAUDE, OPENAI, _pump  # noqa: E402
+from test_ai_review_ui import BUTTONS, CLAUDE, OPENAI, _pump, _switch  # noqa: E402
 
 qapp, held, editor = test_ai_review_ui.qapp, test_ai_review_ui.held, test_ai_review_ui.editor      # the fixtures
 card = test_ai_review_ui.card
@@ -149,6 +149,17 @@ def test_08_no_all_clear_for_a_cut_that_changed_meanwhile(qapp, editor, held):
     held.go.set()
     assert _pump(qapp, lambda: not editor._claude_busy)
     assert "nichts gefunden" not in editor.cl_status.text() and "Der Schnitt hat sich" in editor.cl_status.text()
+
+
+def test_08_the_all_clear_of_one_service_is_not_said_in_the_name_of_another(qapp, editor, held):
+    _get(qapp, editor, held, "claude_check", CLEAN)
+    assert "nichts gefunden" in editor.cl_status.text()
+    editor.now["key"] = OPENAI
+    _switch(askai.service("openai").api)
+    try:
+        assert "nichts gefunden" not in editor.cl_status.text() and _over(editor)
+    finally:
+        _switch(askai.service("claude").api)
 
 
 def test_08_the_all_clear_goes_when_the_cut_changes_and_comes_back_with_it(qapp, editor, held):
