@@ -74,6 +74,11 @@ def _node(key):
 def win(qapp):
     import shiboken6
     from fogscout import qt_window
+    # a question another test left open in this process is application-modal: it blocks every window's keys and mouse
+    # (Linux CI, several test files in one process) – as in test_qt
+    while (left := qapp.activeModalWidget()) is not None:
+        left.hide()
+        assert qapp.activeModalWidget() is not left
     posted = []
     w = qt_window.MainWindow(lambda a, arg=None: posted.append((a, arg)), layouts={"stats": _node("stats")})
     w.posted = posted
