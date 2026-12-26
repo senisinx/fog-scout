@@ -243,6 +243,7 @@ def _claude_without_a_list_of_models(monkeypatch):
         s = askai.service(name)
         monkeypatch.setattr(s.api, "available", none)
         monkeypatch.setattr(s, "choice", askai.Models(s))
+        monkeypatch.setattr(s, "meter", askai.Meter(s.api))
         monkeypatch.setattr(s, "told", name == askai.DEFAULT_SERVICE)
 
 
