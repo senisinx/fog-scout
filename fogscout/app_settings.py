@@ -888,9 +888,11 @@ class SettingsTab:
         if path is None:
             self._qt_file("open", _("Einstellungen importieren"), "", self._import_settings)
             return
+        from . import askai
         from .config import read_backup
         try:
             data = read_backup(path, self.settings.data)
+            askai.lines_only(data)
         except ValueError as e:
             self._inform(_("Einstellungen importieren"),
                          _("Das ist keine Einstellungsdatei von Fog Scout ({error}).", error=e))

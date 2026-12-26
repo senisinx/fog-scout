@@ -543,17 +543,9 @@ def read_backup(path: str, current: dict) -> dict:
         raw.pop(k, None)
     keep_local(raw, current)
     try:
-        data = _load(raw)
+        return _load(raw)
     except (TypeError, ValueError, AttributeError, KeyError, RecursionError, ArithmeticError) as e:   # as Settings()
         raise ValueError(f"{type(e).__name__}: {e}") from e
-    # FSC-0022 (9): one AI model by its name whose price is not known is only used when the user picks it here – from a file
-    # comes its line
-    from . import askai
-    for name in askai.SERVICES:
-        api, model = askai.service(name).api, data[name + "_model"]
-        if model not in api.LINES and api.line_of(model) and api.price(model) is None:
-            data[name + "_model"] = api.line_of(model)
-    return data
 
 
 def keep_local(data: dict, current: dict) -> None:

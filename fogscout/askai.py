@@ -315,6 +315,15 @@ def set_model(line: str, name: str = DEFAULT_SERVICE) -> str:
     return current_model(name)
 
 
+def lines_only(data: dict) -> None:
+    """FSC-0022 (9): settings from a file – one model by its name whose price is not known becomes its line there; it is
+    only used when the user picks it here."""
+    for name in SERVICES:
+        api, model = _adapter(name), data.get(name + "_model")
+        if model not in api.LINES and api.line_of(model) and api.price(model) is None:
+            data[name + "_model"] = api.line_of(model)
+
+
 def current_model(name: str = DEFAULT_SERVICE) -> str:
     """The model that answered last for the user's pick, else the one to begin with."""
     s = service(name)
