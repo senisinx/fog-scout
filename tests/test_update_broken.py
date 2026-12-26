@@ -167,6 +167,22 @@ def test_a_file_that_was_there_before_the_update_is_never_deleted(folder, monkey
     assert up.update(str(folder))[0] == 1 and _state(folder) == before
 
 
+@pytest.mark.parametrize("name", ["new/deep.py", "fogscout/__init__.py"])
+def test_nothing_is_touched_through_a_folder_that_leads_elsewhere(folder, tmp_path, monkeypatch, dir_link, name):
+    """CR-001: a folder swapped for a junction – what lies behind it is not the program's, even with the same content."""
+    other, own = tmp_path / "elsewhere", folder / os.path.dirname(name)
+
+    def act():
+        _put_new(folder, name)
+        own.rename(other)
+        dir_link(other, own)
+    _breaks(monkeypatch, act)
+    git(folder, "fetch", "origin")
+    want = _new_bytes(folder, name)
+    code, msg = up.update(str(folder))
+    assert code == 4 and (other / os.path.basename(name)).read_bytes() == want, msg
+
+
 def test_an_update_the_computer_cut_off_is_taken_back_at_the_next_start(folder, monkeypatch):
     """Switched off in the middle: nobody is left to tidy up, and git's own lock stays behind."""
     before = _state(folder)
