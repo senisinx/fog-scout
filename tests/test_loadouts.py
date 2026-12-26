@@ -275,12 +275,12 @@ def _row(*perks, own=False, item=None):
     return Row(perks=tuple(perks) + (None,) * (4 - len(perks)), item=item, own=own)
 
 
-def test_a_slot_counts_after_two_equal_readings_and_a_tie_stays_open():
+def test_a_slot_counts_after_one_reading_and_a_tie_stays_open():
+    """1.57.212: one reading is enough (before, one that was not clear had to be read twice)."""
     v = Votes()
     first = Board(rows=(_row("Bond", own=True), _row("Dead Hard", "Adrenaline")))
-    assert v.note(first) is False                                 # one look: nothing yet
-    assert v.board().rows[1].perks == (None,) * 4
     assert v.note(first) is True
+    assert v.note(first) is False                                 # the same again: nothing new
     assert v.board().rows[1].perks[:2] == ("Dead Hard", "Adrenaline")   # rows without a portrait: by their place
     assert len(v.board().rows) == 2
     assert v.note(None) is False
@@ -292,6 +292,41 @@ def test_a_slot_counts_after_two_equal_readings_and_a_tie_stays_open():
     assert two.board().rows[0].perks[1] is None                   # 2 × Adrenaline, 2 × Lithe: open
     two.note(Board(rows=(_row("Dead Hard", "Lithe"),)))
     assert two.board().rows[0].perks[1] == "Lithe"
+
+
+def test_a_clear_reading_outvotes_a_loose_one():
+    """1.57.212: a loose reading stands at once, so a clear one of another perk must win over it at once – whichever
+    came first; among equals it stays open, and more looks decide as ever."""
+    def look(perk, clear):
+        return Board(rows=(dataclasses.replace(_row("Dead Hard", perk), sure=(True, clear) + (False,) * 6),))
+    for looks, shown in (([("Kindred", False)], "Kindred"),
+                         ([("Kindred", False), ("Déjà Vu", True)], "Déjà Vu"),
+                         ([("Déjà Vu", True), ("Kindred", False)], "Déjà Vu"),
+                         ([("Kindred", False), ("Déjà Vu", False)], None),
+                         ([("Kindred", True), ("Déjà Vu", True)], None),
+                         ([("Déjà Vu", True), ("Kindred", False), ("Kindred", False)], "Kindred")):
+        v = Votes()
+        for perk, clear in looks:
+            v.note(look(perk, clear))
+        assert v.board().rows[0].perks[:2] == ("Dead Hard", shown), looks
+
+
+@pytest.mark.parametrize("name,crop,slow", [
+    ("menu_3440_eyes.webp", False, {"Déjà Vu", "Object of Obsession"}),
+    ("menu_3440_dejavu.webp", False, {"Déjà Vu"}),
+    ("real_menu_boons.webp", True, {"Kindred", "Boon: Circle of Healing", "Boon: Exponential", "Boon: Shadow Step",
+                                    "Boon: Steadfast"})])
+def test_eye_perks_and_boons_stand_after_one_look(name, crop, slow):
+    """User: "eye perks and boons are shown later than the others" – they are read right in the first look, but not
+    clearly (the boons' thin lines fit less, the eyes lead by little) and had to be read twice."""
+    board = loadouts.Reader().read(_crop_frame(name, True) if crop else _load(name))
+    unclear = {p for r in board.rows for p, clear in zip(r.perks, r.sure) if p and not clear}
+    assert unclear & slow                                         # what this is about
+    assert slow <= {p for r in board.rows for p in r.perks}
+    v = Votes()
+    v.note(board)
+    assert [r.perks for r in v.board().rows] == [r.perks for r in board.rows]
+    assert [(r.item, r.addons, r.offering) for r in v.board().rows] == [(r.item, r.addons, r.offering) for r in board.rows]
 
 
 # ------------------------------------------------------------------ drawing and place

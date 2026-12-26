@@ -105,7 +105,7 @@ HUD_FIT = 0.62                # a portrait found in the HUD's list from this cor
 HUD_ROUND = 0.42              # 1.57.4: only the round middle of a portrait is compared (radius in portraits) – the
                               # corners show the menu's backdrop there and the game behind it in the HUD, and a
                               # framed portrait (obsession) has its brackets there
-SURE_SCORE, SURE_MARGIN = MIN_SCORE, MIN_MARGIN   # 1.57.4: a slot read this clearly counts as two readings (menu
+SURE_SCORE, SURE_MARGIN = MIN_SCORE, MIN_MARGIN   # 1.57.4: a slot read this clearly stands after one look (menu
                                        # open shortly; 1.57.14: every strict read – on all of the user's real menus no
                                        # strict read ever differed between looks; one short look left 3 of 4 perks open;
                                        # 1.57.5: 0.88/0.12 left most of a short look open)
@@ -1339,11 +1339,13 @@ def _slots(row) -> tuple:
 
 class Votes:
     """The board of one round from several looks, one entry per survivor (found again by the portrait – the
-    menu's order changes): a slot shows a name once it was read ``need`` times and more often than any other name
-    there (one misread look never reaches the screen; a slot read differently stays open)."""
+    menu's order changes): a slot shows the name read there most often, of two read as often the one with more clear
+    readings (``Row.sure``); without a difference it stays open. 1.57.212 (user: eye perks and boons are shown later
+    than the others): one reading is enough. Before, one that was not clear – the thin lines of the boons (fit), the
+    eyes that differ only in the pupil (lead) – had to be read twice, so whoever shut the menu after one look waited for
+    the next one. Counted again on 320 looks of 60 own recordings: no name shown was another one than before."""
 
-    def __init__(self, need: int = 2):
-        self.need = need
+    def __init__(self):
         self.looks = 0
         self._pics_n = 0                  # 1.57.25: counts the looks whose slot pictures were taken
         self.side = 0.0                   # the menu portraits' size (px) – HudFinder scales from it
@@ -1355,7 +1357,7 @@ class Votes:
         self._row = None                  # 1.57.211: the menu row being counted (``_which_twin``)
         self._names_at = None             # 1.57.211: (y, step, {row: name}) read last beside DBD's list (memory only)
         self._twin_rows: dict = {}        # 1.57.13: rows of the list where one of two alike survivors was seen (count)
-        self._people: list = []           # {"face", "counts": {slot: {name: n}}, "own": n, "seen": n, "hud": …}
+        self._people: list = []           # {"face", "counts": {slot: {name: (n, clear)}}, "own": n, "seen": n, "hud": …}
         self.killer = False               # 1.57.36: the killer's menu – no own survivor, the list's rows 0–3 theirs
 
     def _who(self, face, index: int, used: set = frozenset(), own: bool = False, perks: tuple = ()) -> int:
@@ -1463,10 +1465,9 @@ class Votes:
                 self._pics_n += 1
                 p["pics"], p["pics_read"], p["pics_n"] = row.pics, read, self._pics_n
             for slot, name in enumerate(_slots(row)):
-                if name is not None:              # 1.57.4: a very clear reading counts twice (the menu may be shut
-                    c = p["counts"].setdefault(slot, {})          # after one look)
-                    sure = slot < len(row.sure) and row.sure[slot]
-                    c[name] = c.get(name, 0) + (2 if sure else 1)
+                if name is not None:              # 1.57.212: each reading counts once, clear ones break a tie
+                    n, clear = p["counts"].setdefault(slot, {}).get(name, (0, 0))
+                    p["counts"][slot][name] = (n + 1, clear + bool(slot < len(row.sure) and row.sure[slot]))
         return self.board().key() != before
 
     @property
@@ -1752,10 +1753,8 @@ class Votes:
         c = p["counts"].get(slot, {})
         if not c:
             return None
-        ranked = sorted(c.items(), key=lambda kv: -kv[1])
-        if ranked[0][1] < self.need or (len(ranked) > 1 and ranked[1][1] == ranked[0][1]):
-            return None
-        return ranked[0][0]
+        ranked = sorted(c.items(), key=lambda kv: kv[1], reverse=True)       # (readings, clear ones among them)
+        return None if len(ranked) > 1 and ranked[1][1] == ranked[0][1] else ranked[0][0]
 
     def _own(self, gold_only: bool = False) -> int:
         """The own survivor: the gold row of the menu (most looks), else the top portrait of the HUD's list once
