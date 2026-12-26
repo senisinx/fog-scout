@@ -1,5 +1,7 @@
 """FSC-0027: what is drawn in every UI language – no character of a card by a font that lacks it (it comes out as a
 box, or as nothing with the bundled Inter), and measured with the font it is drawn with."""
+import os
+import subprocess
 import sys
 from types import SimpleNamespace
 
@@ -10,6 +12,7 @@ from fogscout import app_timers, charts, duel, i18n, overlay_render, shorts, sys
 from fogscout.config import DEFAULTS
 from fogscout.i18n import _
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LANGS = ("de", "en", "it", "ru", "zh", "ja", "ko")
 SIGNS = {"zh": "图计时", "ja": "タイマー図", "ko": "타이머"}        # a language's own signs: is there a font for them here?
 WORDS = {"de": "Größe Übung", "en": "Chase clip", "it": "Perché così", "ru": "Погоня на поле", "zh": "玉米地里的追逐",
@@ -215,37 +218,37 @@ WINDOW_WORDS = {"zh": "设置 统计 地图 录像 计时器 服务器 悬浮窗
                 "ko": "설정 통계 맵 녹화 타이머 서버 언어"}
 
 
-@pytest.fixture(scope="module")
-def qapp():
-    pytest.importorskip("PySide6.QtWidgets")
-    from PySide6.QtWidgets import QApplication
-    return QApplication.instance() or QApplication([])
+FONTS_USED = """
+import sys
+import fogscout
+from PySide6.QtGui import QTextLayout
+from PySide6.QtWidgets import QLabel
+from fogscout import i18n, qt_app, qt_theme
+app = qt_app.application()
+i18n.set_language(sys.argv[1])
+for kind in ("", "h1", "small", "map"):
+    label = QLabel(sys.argv[2])
+    label.setProperty("class", kind)
+    label.setStyleSheet(qt_theme.stylesheet(True))
+    label.ensurePolished()
+    for word in sys.argv[2].split():
+        layout = QTextLayout(word, label.font())
+        layout.beginLayout()
+        layout.createLine()
+        layout.endLayout()
+        for run in layout.glyphRuns():
+            print(run.rawFont().familyName() if all(run.glyphIndexes()) else "missing: " + ascii(word))
+"""
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows' own fonts")
 @pytest.mark.parametrize("code", WINDOW_WORDS)
-@pytest.mark.parametrize("kind", ("", "map"))
-def test_the_window_writes_a_language_in_one_font_of_its_own(qapp, code, kind):
-    """Chinese came out in two fonts within a word (MS UI Gothic and SimSun): Windows' choice, sign by sign."""
-    from PySide6.QtGui import QTextLayout
-    from PySide6.QtWidgets import QLabel
-    from fogscout import qt_theme
-    before = i18n.current()
-    i18n.set_language(code)
-    try:
-        label = QLabel(WINDOW_WORDS[code])
-        label.setProperty("class", kind)
-        label.setStyleSheet(qt_theme.stylesheet(True))
-        label.ensurePolished()
-        used = set()
-        for word in WINDOW_WORDS[code].split():
-            layout = QTextLayout(word, label.font())
-            layout.beginLayout()
-            layout.createLine()
-            layout.endLayout()
-            for run in layout.glyphRuns():
-                assert all(run.glyphIndexes()), word
-                used.add(run.rawFont().familyName())
-        assert used == {WINDOW_FONTS[code]}
-    finally:
-        i18n.set_language(before)
+def test_the_window_writes_a_language_in_one_font_of_its_own(code):
+    """Chinese came out in two fonts within a word (MS UI Gothic and SimSun): Windows' choice, sign by sign. In a
+    process of its own, like the program: Qt keeps the fallback fonts of the first language it wrote."""
+    pytest.importorskip("PySide6.QtWidgets")
+    env = dict(os.environ, QT_QPA_PLATFORM="windows", PYTHONIOENCODING="utf-8", PYTHONPATH=ROOT)
+    r = subprocess.run([sys.executable, "-c", FONTS_USED, code, WINDOW_WORDS[code]], capture_output=True, text=True,
+                       encoding="utf-8", env=env, cwd=ROOT, timeout=120)
+    assert r.returncode == 0, r.stderr
+    assert set(r.stdout.splitlines()) == {WINDOW_FONTS[code]}
