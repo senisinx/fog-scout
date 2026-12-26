@@ -433,19 +433,26 @@ def _diamond_mask(s: int) -> np.ndarray:
     return t
 
 
-def _diamonds(frame, sizes: int = 1, more: int = 0, only=None) -> list:
+def _diamonds(frame, sizes: int = 1, more: int = 0, only=None, black: tuple | None = None) -> list:
     """[(size, [(x, y), …], near), …] of the perk diamonds in the picture (full-size pixels) for the ``sizes`` diamond
     sizes that fit best (1.57.9: the fit is flat over a few sizes – a menu full of bright eyes fitted 26 best, 32 was
     right), best first, ``near`` = within SIZE_SPAN of the best; then up to ``more`` further sizes fitting at least
-    MIN_FIT (``near`` False); [] when none fits. ``only`` (1.57.32): try just these sizes (at LOCATE_H)."""
+    MIN_FIT (``near`` False); [] when none fits. ``only`` (1.57.32): try just these sizes (at LOCATE_H). ``black``
+    (1.59.1): diamonds filled black with a white drawing (``_black``) instead of bright ones, between these two
+    heights of the picture."""
     import cv2
     h, w = frame.shape[:2]
     f = LOCATE_H / h
     small = cv2.resize(frame, (max(1, int(w * f)), LOCATE_H), interpolation=cv2.INTER_AREA)
     hsv = cv2.cvtColor(small, cv2.COLOR_BGR2HSV)
-    fill = (hsv[..., 2] > FILL_VAL).astype(np.float32)
+    fill, top = (hsv[..., 2] > FILL_VAL).astype(np.float32), 0
+    if black is not None:
+        top = max(0, int(black[0] * f))
+        fill = ((hsv[..., 2] < BLACK_VAL) | (small.min(axis=2) > WHITE_VAL)).astype(np.float32)[top:int(black[1] * f) + 1]
     fits = []
     for s in (SIZES if only is None else only):
+        if s > min(fill.shape):
+            break
         t = _diamond_mask(s)
         r = cv2.matchTemplate(fill, t, cv2.TM_CCORR) / float((t > 0).sum())
         fits.append((float(r.max()), s, r))
@@ -468,7 +475,7 @@ def _diamonds(frame, sizes: int = 1, more: int = 0, only=None) -> list:
             _, v, _, (px, py) = cv2.minMaxLoc(work)
             if v < PEAK_FIT:
                 break
-            peaks.append(((px + s / 2) / f, (py + s / 2) / f))
+            peaks.append(((px + s / 2) / f, (py + top + s / 2) / f))
             x0, y0 = max(0, px - s // 2 - 1), max(0, py - s // 2 - 1)
             work[y0:py + s // 2 + 2, x0:px + s // 2 + 2] = -1
         out.append((s, peaks, near))
@@ -479,6 +486,46 @@ PERK_COLOUR = 0.04            # 1.57.30: a perk hit's diamond has at least this 
                               # perks 0.07–0.83; the grey person icon of the other rows' headers 0.00 – read as "This
                               # Is Not Happening" 0.82 at a smaller size, it won the size choice at every odd pixel
                               # offset; the own row's icon on gold reaches 0.16, but one row alone never wins it)
+
+
+BLACK_VAL, WHITE_VAL = 22, 140   # 1.59.1: a black perk's fill and its drawing (own recordings: fill 3–8, backdrop 40–70)
+BLACK_RING = 0.6              # … this share of a black perk's rim is black or white (0.84–0.97; a coloured one's ≤ 0.48),
+                              # and this much less of what lies around it (0.06–0.15)
+
+
+def _black(frame, cx: float, cy: float, side: float) -> bool:
+    """1.59.1 (own recordings of 1.–17.11.2026: DBD drew every perk on black instead of its rarity's colour, and no
+    menu was read): a diamond of ``side`` px around (cx, cy) filled black, on a backdrop that is not."""
+    n = int(side)
+    x0, y0 = int(round(cx - n / 2)), int(round(cy - n / 2))
+    h, w = frame.shape[:2]
+    if n < 6 or x0 < 0 or y0 < 0 or x0 + n > w or y0 + n > h:
+        return False
+    part = frame[y0:y0 + n, x0:x0 + n, :3]
+    fill = (part.max(axis=2) < BLACK_VAL) | (part.min(axis=2) > WHITE_VAL)
+    mask = _diamond_mask(n)
+    rim, around = float(fill[mask > 0].mean()), float(fill[mask < 0].mean())
+    return rim >= BLACK_RING and around <= rim - BLACK_RING / 2
+
+
+RED_BAND = 0.05               # … and black diamonds are looked for only where the killer's row can be: a band of red (≥ this
+                              # share of the 16:9 picture's width, 8 of 180 lines high; own recordings: killer's menu 0.06)
+
+
+def _red_band(frame) -> tuple | None:
+    """1.59.1: (top, bottom) of the picture's red band, as high as the killer's row of the pause menu – or None."""
+    import cv2
+    h, w = frame.shape[:2]
+    small = cv2.resize(frame, (max(1, w * 180 // h), 180), interpolation=cv2.INTER_AREA)
+    hsv = cv2.cvtColor(small[..., :3], cv2.COLOR_BGR2HSV)
+    red = ((hsv[..., 0] <= 8) | (hsv[..., 0] >= 170)) & (hsv[..., 1] >= 120) & (hsv[..., 2] >= 60)
+    lines = np.flatnonzero(red.sum(axis=1) >= RED_BAND * 320)
+    return (max(0, lines[0] - 5) * h / 180, (lines[-1] + 6) * h / 180) if len(lines) >= 8 else None
+
+
+def _perk_there(frame, cx: float, cy: float, side: float) -> bool:
+    """A perk's diamond, not a grey icon or an empty place: filled with its rarity's colour – or black (1.59.1)."""
+    return _coloured(frame, cx, cy, side) >= PERK_COLOUR or _black(frame, cx, cy, side)
 
 
 COLUMN_FIT, COLUMN_COLOUR = 0.62, 0.3
@@ -686,6 +733,50 @@ def _best_place(templates, frame, cx: float, cy: float, side: float):
     return name, score, lead, (allp[at[0]] if at else (fx, fy))
 
 
+ANEW_PAUSE = 3                # 1.59.1: looks on a grid without another search after one that brought nothing
+COLUMN_TOL = 0.1              # 1.59.1: a hit this share of a step off the straight line through all of them is no perk
+                              # column of it (own recordings: real ones ≤ 0.04)
+
+
+def _perk_columns(xs, size: float) -> tuple | None:
+    """1.59.1 (own recording: one perk a row read, in every look of the round): the step between two perks was
+    taken from all hits at once, each given its column by a step guessed from the diamond size. With the size chosen a
+    bit too small (56 px, 64 was right) and one hit on an offering (four and a bit steps on) the line came out at
+    62 px a step – 72.5 was right, and only the second column was cut in its place. When a hit lies off that line
+    (``COLUMN_TOL``), the four columns most hits lie on are looked for: (x0, step) through them, or None when the
+    straight line holds as many."""
+    guess = size * 1.15
+
+    def on(x0, p):
+        n = (xs - x0) / p
+        k = np.round(n)
+        return (np.abs(n - k) <= COLUMN_TOL) & (k >= 0) & (k <= 3)
+
+    def fit(x0, p, held):
+        k = np.round((xs[held] - x0) / p)
+        if len(set(k.tolist())) < 2:
+            return x0, p
+        p, x0 = (float(v) for v in np.polyfit(k, xs[held], 1))
+        return x0, p
+
+    everyone = np.ones(len(xs), dtype=bool)
+    x0, p = fit(float(xs.min()), guess, everyone)
+    straight = on(x0, p) if PITCH_SMALL * size <= p <= PITCH[1] * size else np.zeros(len(xs), dtype=bool)
+    if straight.all() or len(xs) < 3:
+        return None
+    best, most = None, int(straight.sum())
+    for a in sorted(set(xs.tolist())):
+        for b in xs[xs > a]:
+            for n in (1, 2, 3):
+                p = (float(b) - a) / n
+                if not PITCH[0] * size <= p <= PITCH[1] * size:
+                    continue
+                held = on(a, p)
+                if int(held.sum()) > most:
+                    best, most = fit(a, p, held), int(held.sum())
+    return best
+
+
 def _inside(x: float, y: float, boxes) -> bool:
     """(x, y) lies in one of ``boxes`` (x0, y0, x1, y1) – our own windows (``Reader.read``'s ``avoid``)."""
     return any(x0 <= x < x1 and y0 <= y < y1 for x0, y0, x1, y1 in boxes)
@@ -695,6 +786,7 @@ class Reader:
     """Reads the loadout board from a picture of the pause menu (BGR)."""
 
     _avoid = ()                   # this look's boxes of our own windows (``read``)
+    _bright = ()                  # the bright places this look's search found (``_read``)
 
     def __init__(self, names: dict | None = None, folder: str = ICONS):
         names = names or _names()
@@ -717,7 +809,7 @@ class Reader:
             fx, fy = places[at[0]]
             places, at = [], []                          # … then fine around the best place
             if self.perks.best(_cuts(frame, fx, fy, size, places=places), at)[0] is not None:
-                if _coloured(frame, *places[at[0]], size) >= PERK_COLOUR:
+                if _perk_there(frame, *places[at[0]], size):
                     out.append(places[at[0]])
         return out
 
@@ -769,7 +861,6 @@ class Reader:
         self._avoid = tuple(avoid or ())
         board = self._again(frame, text)               # 1.57.33: the last grid, read directly
         if board is not None:
-            self.last = f"{len(board.rows)} Reihen, Raute {board.size:.0f} px (Raster wie zuvor)"
             return board
         known = getattr(self, "_known", None)
         if known is not None:
@@ -779,6 +870,13 @@ class Reader:
                 board = None                               # changed, the right one may lie outside – all sizes
         if board is None:
             board = self._read(frame, text, None)
+        band = _red_band(frame) if board is None else None
+        if band is not None:
+            # 1.59.1: the killer's own perks on black – no row of four bright diamonds, so no killer's menu. The
+            # offerings are coloured: their places are those the search above found
+            board = self._killer(frame, text, [
+                (s, [p for p in ps if not _inside(*p, self._avoid)], near)
+                for s, ps, near in _diamonds(frame, SIZE_TRIES, SIZE_MORE, black=band)], self._bright)
         if board is not None and board.size:
             self._known = round(board.size * LOCATE_H / frame.shape[0])
         return board
@@ -787,6 +885,7 @@ class Reader:
         found = [(s_, p_, n_) for s_, p_, n_ in ((s_, [p for p in p_ if not _inside(*p, self._avoid)], n_)
                                                  for s_, p_, n_ in _diamonds(frame, SIZE_TRIES, SIZE_MORE, only))
                  if p_]
+        self._bright = [p for _s, p_, _n in found for p in p_]
         if not found:
             self.last = "keine Rauten"
             return None
@@ -811,7 +910,10 @@ class Reader:
         ns = np.array([round((x - x_min) / guess) for x, _y in hits], dtype=float)
         xs = np.array([x for x, _y in hits], dtype=float)
         pitch, x0 = guess, x_min
-        if len(set(ns.tolist())) >= 2:
+        line = _perk_columns(xs, size)
+        if line is not None:                              # 1.59.1: a hit that is no perk column bent the line
+            x0, pitch = line
+        elif len(set(ns.tolist())) >= 2:
             p, x = (float(v) for v in np.polyfit(ns, xs, 1))
             if PITCH[0] * size <= p <= PITCH[1] * size:
                 pitch, x0 = p, x
@@ -852,6 +954,9 @@ class Reader:
         found_ys = [y for y, _line in kept]
         grid_rows = list(_menu_rows(found_ys, pitch, frame.shape[0]))
         board = self._rows_on(frame, text, x0, pitch, size, grid_rows, found_ys)
+        if board is not None and len(board.rows) < 2:     # 1.59.1: nothing read in the other rows – no grid of a menu
+            self.last = f"{len(peaks)} Rauten, eine Reihe"
+            return None
         # 1.57.156: the grid is read again by the next looks (``_again``) – only one proven by the own gold row at
         # its left. A look with the menu's left perk columns covered (a window of ours, blacked out) gave a grid one
         # or two places too far right: no gold beside it, two perks a row, no item or offering – for every round
@@ -884,11 +989,12 @@ class Reader:
             return x0, pitch
         return x, p
 
-    def _killer(self, frame, text, found) -> Board | None:
+    def _killer(self, frame, text, found, bright=()) -> Board | None:
         """1.57.36: the killer's pause menu – four diamonds in a row on a red backdrop (the killer's own perks;
         the program knows only the survivors' perks, so the diamonds' places count, not their drawings), the
         survivors' rows ``KILLER_STEP`` apart above it, ``KILLER_GAP`` from it, each with only its offering (the
-        place of a survivor's menu). A Board(killer=True) of the survivors' rows – offering and portrait – or None."""
+        place of a survivor's menu). ``bright``: further places the offerings may be at. A Board(killer=True) of the
+        survivors' rows – offering and portrait – or None."""
         h = frame.shape[0]
         for size, peaks, _near in found:
             for x0, pitch, yk, xs in _diamond_rows(peaks, size):
@@ -901,16 +1007,17 @@ class Reader:
                             or not _red(_strip(frame, x0 - 1.2 * pitch, x0 - 0.7 * pitch, yk, 0.25 * pitch, colour=True))):
                         continue
                     xs = (x0,) + tuple(xs[:3])
+                places = peaks + list(bright)
                 cx = x0 + 3 * pitch + OFFERING_AT * pitch
                 # 1.57.40 (user's killer menu at 3440×1440: every offering unread, the pictures cut off-centre – the
                 # coarse diamonds gave x0 6 px and the step 2 % off): the killer's own offering on its row joins the
                 # straight line through its perks, and the survivors' hexagons found in that column give its place
-                own = [(px, py) for px, py in peaks if abs(px - cx) <= 0.5 * pitch and abs(py - yk) <= 0.4 * pitch]
+                own = [(px, py) for px, py in places if abs(px - cx) <= 0.5 * pitch and abs(py - yk) <= 0.4 * pitch]
                 if own:
                     ks = [0, 1, 2, 3, 3 + OFFERING_AT]
                     pitch, x0 = (float(v) for v in np.polyfit(ks, list(xs) + [own[0][0]], 1))
                     cx = x0 + 3 * pitch + OFFERING_AT * pitch
-                column = [px for px, py in peaks if abs(px - cx) <= 0.4 * pitch and py < yk - pitch]
+                column = [px for px, py in places if abs(px - cx) <= 0.4 * pitch and py < yk - pitch]
                 if column:
                     cx = float(np.median(column))
                 rows = []
@@ -918,7 +1025,7 @@ class Reader:
                     y = yk - (KILLER_GAP + j * KILLER_STEP) * pitch
                     if y < pitch:
                         break
-                    near = [(px, py) for px, py in peaks
+                    near = [(px, py) for px, py in places
                             if abs(px - cx) <= 0.4 * pitch and abs(py - y) <= 0.4 * pitch]
                     if near:                              # the offering's hexagon was found: its height
                         y = min(near, key=lambda p: abs(p[1] - y))[1]
@@ -947,30 +1054,57 @@ class Reader:
     def _again(self, frame, text) -> Board | None:
         """1.57.33 (user: "Loadout-Erkennung weiter optimieren"): DBD draws the menu at the same pixels every time –
         the grid of the last board read is read again directly (no diamond or perk search); a row counts as found
-        (not inferred) where a perk diamond is coloured (``PERK_COLOUR``). None when that gives no board of two rows
+        (not inferred) where a perk diamond is (``_perk_there``). None when that gives no board of two rows
         with a clear perk and the own row – then the search as before."""
         known = getattr(self, "_grid", None)
         if known is None or known[0] != frame.shape[:2]:
             return None
         _shape, x0, pitch, size, ys, found_ys = known
-        grid_rows = [(y, not any(_coloured(frame, x0 + k * pitch, y, pitch * DIAMOND) >= PERK_COLOUR
-                                 for k in range(4))) for y in ys]
-        board = self._rows_on(frame, text, x0, pitch, size, grid_rows, list(found_ys))
+        # 1.59.1 (own recordings: the scenery above the menu was coloured there – a fifth survivor with nothing read,
+        # and a real one without a row): only a row whose perks were hit when the grid was found, as in ``_read``
+        shown = {y: sum(_perk_there(frame, x0 + k * pitch, y, pitch * DIAMOND) for k in range(4)) for y in found_ys}
+        board = self._rows_on(frame, text, x0, pitch, size, [(y, not shown.get(y)) for y in ys], list(found_ys))
         if board is None or len(board.rows) < 2 or not any(r.sure and any(r.sure[:4]) for r in board.rows):
             return None
         if not any(r.own for r in board.rows):        # 1.57.156: the own row not on it (covered, or another menu
             return None                               # at these pixels) – searched anew, as in ``_read``
+        self.last = f"{len(board.rows)} Reihen, Raute {board.size:.0f} px (Raster wie zuvor)"
+        if 2 * sum(p is not None for r in board.rows for p in r.perks) < sum(shown.values()):
+            vain, left = getattr(self, "_vain", (None, 0))
+            if vain != known or left <= 0:
+                return self._anew(frame, text, board)
+            self._vain = (vain, left - 1)
+        return board
+
+    def _anew(self, frame, text, board: Board) -> Board:
+        """1.59.1 (own recording: a grid with a wrong step, one perk a row on it – enough for ``_again``, so it was
+        kept in every look, and for the next rounds too): the remembered grid read fewer than half of the perks its
+        diamonds show. The menu is searched once more at every size; what reads more counts, and its grid is the one
+        remembered. A right grid on perks nobody can read (pictures still loading, no drawing for them) would be
+        searched in every look, about 1.5 s each: after a search in vain the next ``ANEW_PAUSE`` looks do without."""
+        def slots(b):
+            return sum(n is not None for r in b.rows for n in _slots(r))
+        grid, last = self._grid, self.last
+        found = self._read(frame, text, None)
+        if found is not None and slots(found) > slots(board):
+            self._known = round(found.size * LOCATE_H / frame.shape[0])
+            return found
+        self._grid, self.last = grid, last
+        self._vain = (grid, ANEW_PAUSE)
         return board
 
     def _rows_on(self, frame, text, x0: float, pitch: float, size: float, grid_rows, found_ys) -> Board | None:
-        rows = []
+        rows, open_rows = [], []
+        red = {y for y, _i in grid_rows
+               if _red(_strip(frame, x0 - 1.2 * pitch, x0 - 0.7 * pitch, y, 0.25 * pitch, colour=True))}
+        end = min((y for y in red if y > found_ys[-1]), default=found_ys[-1])    # the survivors' rows end at the killer's
         for y, inferred in grid_rows:
             if len(rows) >= MAX_ROWS:
                 break
             if any(_inside(x0 + k * pitch, y, self._avoid) for k in range(4)):
                 continue                                  # a row on our own window (the loadout card) is no menu
             back = _strip(frame, x0 - 1.2 * pitch, x0 - 0.7 * pitch, y, 0.25 * pitch)
-            if _red(_strip(frame, x0 - 1.2 * pitch, x0 - 0.7 * pitch, y, 0.25 * pitch, colour=True)):
+            if y in red:
                 continue                                  # the killer's row
             reads = [self.perks.best(_fine_cuts(self.perks, frame, x0 + k * pitch, y, pitch * DIAMOND), loose=True)
                      for k in range(4)]
@@ -1000,12 +1134,22 @@ class Reader:
             names = [n for n, _s, _m in reads]
             sure = tuple(n is not None and s >= SURE_SCORE and m >= SURE_MARGIN for n, s, m in reads)
             perks, item, addons, offering = tuple(names[:4]), names[4], tuple(names[5:7]), names[7]
-            if inferred and not any(names) and not (_gold(back) and y < found_ys[0]):
+            face = _face(frame, x0 - PORTRAIT_AT * pitch, y - PORTRAIT_UP * pitch, PORTRAIT * pitch)
+            # 1.59.1 (own recording: one of two alike survivors had only placeholders in the first look – without
+            # that row the other one was known alone and got both loadouts): a row between two found ones, or a found one
+            # and the killer's, that shows perks is a survivor, read or not (never one of the two rows that make a
+            # board); one that shows none is no row
+            unread = (inferred and not any(names) and face is not None and found_ys[0] < y < end
+                      and any(_perk_there(frame, x0 + k * pitch, y, pitch * DIAMOND) for k in range(4)))
+            if inferred and not any(names) and not unread and not (_gold(back) and y < found_ys[0]):
                 continue                                  # a row of the grid with nothing read: none (1.57.6: the
                                                           # own gold row counts empty too – no perks equipped)
-            face = _face(frame, x0 - PORTRAIT_AT * pitch, y - PORTRAIT_UP * pitch, PORTRAIT * pitch)
             rows.append(Row(perks=perks, item=item, addons=addons, offering=offering, own=bool(_gold(back)), face=face,
                             sure=sure, pics=slot_pictures(frame, x0, y, pitch), line=f"@{x0:.1f},{y:.1f}"))
+            if unread:
+                open_rows.append(rows[-1])
+        if len(rows) - len(open_rows) < 2:
+            rows = [r for r in rows if not any(r is o for o in open_rows)]
         empty_own = [r for r in rows if r.own and r.empty]
         if empty_own and (len(empty_own) > 1 or any(r.own and not r.empty for r in rows)):
             rows = [r for r in rows if not (r.own and r.empty)]  # a gold patch above a read own row: no row
