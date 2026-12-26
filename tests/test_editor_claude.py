@@ -11,7 +11,7 @@ import time
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from fogscout import askclaude, obsrec  # noqa: E402
+from fogscout import askai, obsrec  # noqa: E402
 
 FF = obsrec.ffmpeg_exe()
 pytestmark = pytest.mark.skipif(FF is None, reason="imageio-ffmpeg not installed")
@@ -80,7 +80,7 @@ def test_a_wish_becomes_one_undo_step_and_sends_numbers_only(qapp, clip, tmp_pat
                        "ops": [{"op": "keep", "from": 0, "to": 12}, {"op": "cut", "from": 0, "to": 2},
                                {"op": "speed", "from": 4, "to": 10, "factor": 2},
                                {"op": "fade", "out": 1}, {"op": "explode"}]})
-    monkeypatch.setattr(askclaude, "OPENER", fake)
+    monkeypatch.setattr(askai, "OPENER", fake)
     win = _window(qapp, clip, tmp_path)
     try:
         assert not win.cl_field.isEnabled()                          # off until the App hands a key
@@ -106,7 +106,7 @@ def test_a_wish_becomes_one_undo_step_and_sends_numbers_only(qapp, clip, tmp_pat
 
 def test_discard_changes_nothing_and_an_answer_for_an_older_cut_is_not_applied(qapp, clip, tmp_path, monkeypatch):
     fake = FakeOpener({"summary": "ok", "ops": [{"op": "cut", "from": 0, "to": 3}]})
-    monkeypatch.setattr(askclaude, "OPENER", fake)
+    monkeypatch.setattr(askai, "OPENER", fake)
     win = _window(qapp, clip, tmp_path)
     try:
         win.claude_key = lambda: KEY
@@ -131,7 +131,7 @@ def test_discard_changes_nothing_and_an_answer_for_an_older_cut_is_not_applied(q
 def test_a_shorts_wish_switches_the_export_type_and_sets_the_title(qapp, clip, tmp_path, monkeypatch):
     fake = FakeOpener({"summary": "Als Short.", "ops": [{"op": "mode", "value": "shorts"},
                                                        {"op": "short_title", "text": "4K Nurse"}]})
-    monkeypatch.setattr(askclaude, "OPENER", fake)
+    monkeypatch.setattr(askai, "OPENER", fake)
     win = _window(qapp, clip, tmp_path)
     try:
         win.claude_key = lambda: KEY
@@ -151,7 +151,7 @@ def test_claudes_summary_and_steps_are_plain_text_and_never_widen_the_inspector(
     from PySide6.QtCore import Qt
     fake = FakeOpener({"summary": "<b>fett</b> " + "B" * 300,
                        "ops": [{"op": "mode", "value": "shorts"}, {"op": "short_title", "text": "<i>4K</i>"}]})
-    monkeypatch.setattr(askclaude, "OPENER", fake)
+    monkeypatch.setattr(askai, "OPENER", fake)
     win = _window(qapp, clip, tmp_path)
     try:
         win.claude_key = lambda: KEY
@@ -188,7 +188,7 @@ def test_a_second_wish_while_one_is_on_its_way_sends_nothing(qapp, clip, tmp_pat
     """1.28 (audit F3): Enter again (or the button) while Claude still thinks starts no second paid request; after
     the answer asking works again."""
     slow = SlowOpener({"summary": "ok", "ops": [{"op": "cut", "from": 0, "to": 2}]})
-    monkeypatch.setattr(askclaude, "OPENER", slow)
+    monkeypatch.setattr(askai, "OPENER", slow)
     win = _window(qapp, clip, tmp_path)
     try:
         win.claude_key = lambda: KEY
@@ -210,7 +210,7 @@ def test_a_second_wish_while_one_is_on_its_way_sends_nothing(qapp, clip, tmp_pat
 def test_apply_keeps_the_export_type_chosen_meanwhile_when_claude_set_none(qapp, clip, tmp_path, monkeypatch):
     """1.28 (audit F4): asked in "exact", switched to GIF while waiting, „Übernehmen“ of a cut without a mode step
     leaves GIF."""
-    monkeypatch.setattr(askclaude, "OPENER", FakeOpener({"summary": "ok", "ops": [{"op": "cut", "from": 0, "to": 2}]}))
+    monkeypatch.setattr(askai, "OPENER", FakeOpener({"summary": "ok", "ops": [{"op": "cut", "from": 0, "to": 2}]}))
     win = _window(qapp, clip, tmp_path)
     try:
         win.claude_key = lambda: KEY
@@ -228,7 +228,7 @@ def test_apply_keeps_the_export_type_chosen_meanwhile_when_claude_set_none(qapp,
 
 def test_an_answer_whose_ops_are_not_a_list_ends_in_a_message_not_in_waiting(qapp, clip, tmp_path, monkeypatch):
     """1.28 (audit B5): "ops": 5 – the status says Claude's answer could not be read, asking works again."""
-    monkeypatch.setattr(askclaude, "OPENER", FakeOpener({"summary": "kaputt", "ops": 5}))
+    monkeypatch.setattr(askai, "OPENER", FakeOpener({"summary": "kaputt", "ops": 5}))
     win = _window(qapp, clip, tmp_path)
     try:
         win.claude_key = lambda: KEY
@@ -257,7 +257,7 @@ class ScriptOpener(FakeOpener):
 def test_claude_asks_back_and_the_answer_goes_with_the_talk_then_one_undo_step(qapp, clip, tmp_path, monkeypatch):
     fake = ScriptOpener([{"summary": "", "ops": [], "question": "Welche​ Marke meinst du?\n"},
                          {"summary": "Um die Marke.", "ops": [{"op": "keep", "from": 4, "to": 8, "why": "Marke 6 s"}]}])
-    monkeypatch.setattr(askclaude, "OPENER", fake)
+    monkeypatch.setattr(askai, "OPENER", fake)
     win = _window(qapp, clip, tmp_path)
     try:
         win.claude_key = lambda: KEY
@@ -293,7 +293,7 @@ def test_claude_asks_back_and_the_answer_goes_with_the_talk_then_one_undo_step(q
 
 def test_at_most_three_rounds_and_discard_forgets_the_question(qapp, clip, tmp_path, monkeypatch):
     fake = ScriptOpener([{"summary": "", "ops": [], "question": "Wo genau?"}])
-    monkeypatch.setattr(askclaude, "OPENER", fake)
+    monkeypatch.setattr(askai, "OPENER", fake)
     win = _window(qapp, clip, tmp_path)
     try:
         win.claude_key = lambda: KEY

@@ -232,14 +232,15 @@ def _a_cipher_like_dpapi(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _claude_without_a_list_of_models(monkeypatch):
-    """1.57.183: askclaude asks the API for its models before the first request – in the tests there is no list (the
-    fake openers answer requests only) and nothing learnt in an earlier test. test_askclaude brings lists itself."""
-    from fogscout import askclaude
+    """1.57.183: a service is asked for its models before the first request – in the tests
+    there is no list (the fake openers answer requests only) and nothing learnt in an earlier test. test_askclaude
+    brings lists itself."""
+    from fogscout import askai, askclaude
 
     def none(key):
-        raise askclaude.AskError("net", "test")
+        raise askai.AskError("net", "test")
     monkeypatch.setattr(askclaude, "available", none)
-    monkeypatch.setattr(askclaude, "CHOICE", askclaude.Models())
+    monkeypatch.setattr(askai.service(), "choice", askai.Models(askai.service()))
 
 
 @pytest.fixture(autouse=True)

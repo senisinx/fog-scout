@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from fogscout import askclaude, net, relupdate, spotify, ytupload
+from fogscout import askai, net, relupdate, spotify, ytupload
 
 
 def _redirect(req, url, code=302):
@@ -58,7 +58,7 @@ HOSTS = {
                  "www.googleapis.com", "youtu.be"},
 }
 # the only modules that may use Python's own ways to the network
-CLIENTS = {"askclaude", "net", "obsrec", "regions", "relupdate", "spotify", "ytupload"}
+CLIENTS = {"askai", "net", "obsrec", "regions", "relupdate", "spotify", "ytupload"}
 PACKAGE = Path(net.__file__).parent
 
 
@@ -94,7 +94,7 @@ def test_only_the_known_modules_go_online():
     assert found == CLIENTS
 
 
-@pytest.mark.parametrize("mod", [spotify, ytupload, askclaude])
+@pytest.mark.parametrize("mod", [spotify, ytupload, askai])
 def test_every_web_client_builds_its_opener_from_net(mod, monkeypatch):
     monkeypatch.setattr(mod, "OPENER", None)
     built = mod._opener()

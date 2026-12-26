@@ -5,7 +5,7 @@ import subprocess
 
 import pytest
 
-from fogscout import askclaude, highlights, inputs, moments, obsrec, sequence
+from fogscout import askai, highlights, inputs, moments, obsrec, sequence
 from fogscout.clipedit import Part
 
 from test_claude_pictures import KEY, FakeOpener, _pump
@@ -136,7 +136,7 @@ def test_claude_builds_a_short_from_stills_at_the_moments(qapp, tmp_path, monkey
                       {"op": "short_title", "text": "Knapp entkommen"},
                       {"op": "subtitle", "from": 2, "to": 5, "text": "jetzt!"}]}
     fake = FakeOpener(answer)
-    monkeypatch.setattr(askclaude, "OPENER", fake)
+    monkeypatch.setattr(askai, "OPENER", fake)
     win = _editor(tmp_path, ev)
     try:
         assert _pump(qapp, lambda: win.preview._img is not None and win._pstate != "loading")

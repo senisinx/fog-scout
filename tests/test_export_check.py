@@ -9,7 +9,7 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from fogscout import askclaude, highlights, obsrec  # noqa: E402
+from fogscout import askai, highlights, obsrec  # noqa: E402
 
 from test_claude_pictures import KEY, FakeOpener, _decoded, _pump  # noqa: E402
 
@@ -54,7 +54,7 @@ def test_the_editor_checks_the_cut_and_a_finding_becomes_a_box_for_a_while(qapp,
     fake = FakeOpener({"summary": "Ein Name ist lesbar.", "findings": [
         {"at": 2.5, "kind": "name", "why": "Name unten", "box": [0.5, 0.5, 0.25, 0.25]},
         {"at": 1.0, "kind": "other", "why": "Menü", "box": []}]})
-    monkeypatch.setattr(askclaude, "OPENER", fake)
+    monkeypatch.setattr(askai, "OPENER", fake)
     win = qt_editor.EditorWindow(clip, [], str(tmp_path / "Clips"), sound=False)
     win.show()
     try:
@@ -118,7 +118,7 @@ def test_the_editor_proposes_a_title_and_saves_a_censored_thumbnail_without_uplo
                     "color=c=white:size=320x180:rate=15:duration=8", "-c:v", "libx264", "-preset", "veryfast",
                     "-pix_fmt", "yuv420p", clip], check=True, timeout=120)
     fake = FakeOpener({"summary": "Das dritte Bild ist am spannendsten.", "title": "Knapp entkommen", "still": 3})
-    monkeypatch.setattr(askclaude, "OPENER", fake)
+    monkeypatch.setattr(askai, "OPENER", fake)
     saved = []
     win = qt_editor.EditorWindow(clip, [], str(tmp_path / "Clips"), sound=False, on_saved=saved.append)
     win.show()

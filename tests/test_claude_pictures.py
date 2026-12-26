@@ -14,7 +14,7 @@ import pytest
 from PIL import Image
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from fogscout import askclaude, editcommands, history, imageclaude, imageedit, obsrec, official, sequence, statsclaude  # noqa: E402,E501
+from fogscout import askai, editcommands, history, imageclaude, imageedit, obsrec, official, sequence, statsclaude  # noqa: E402,E501
 
 KEY = "sk-ant-api03-" + "p" * 40
 FF = obsrec.ffmpeg_exe()
@@ -47,18 +47,18 @@ def _decoded(block) -> Image.Image:
 # ------------------------------------------------------------------ askclaude: picture blocks
 def test_a_picture_goes_as_a_small_jpeg_before_the_text_with_a_longer_timeout(monkeypatch):
     big = Image.new("RGB", (3440, 1440), (200, 30, 30))
-    block = askclaude.image_block(big)
+    block = askai.image_block(big)
     pic = _decoded(block)
-    assert pic.format == "JPEG" and max(pic.size) == askclaude.IMAGE_SIDE and big.size == (3440, 1440)
+    assert pic.format == "JPEG" and max(pic.size) == askai.IMAGE_SIDE and big.size == (3440, 1440)
     assert "\n" not in block["source"]["data"]
     fake = FakeOpener({"summary": "ok", "ops": []})
-    monkeypatch.setattr(askclaude, "OPENER", fake)
-    askclaude.request(KEY, "sys", "Wish: x", imageclaude.SCHEMA, images=[block])
+    monkeypatch.setattr(askai, "OPENER", fake)
+    askai.request(KEY, "sys", "Wish: x", imageclaude.SCHEMA, images=[block])
     content = fake.bodies[0]["messages"][0]["content"]
     assert [b["type"] for b in content] == ["image", "text"] and content[1]["text"] == "Wish: x"
-    assert fake.timeouts == [askclaude.IMAGE_TIMEOUT]
-    askclaude.request(KEY, "sys", "Wish: y", imageclaude.SCHEMA)                 # without: text only, as before
-    assert fake.bodies[1]["messages"][0]["content"] == "Wish: y" and fake.timeouts[1] == askclaude.HTTP_TIMEOUT
+    assert fake.timeouts == [askai.IMAGE_TIMEOUT]
+    askai.request(KEY, "sys", "Wish: y", imageclaude.SCHEMA)                 # without: text only, as before
+    assert fake.bodies[1]["messages"][0]["content"] == "Wish: y" and fake.timeouts[1] == askai.HTTP_TIMEOUT
 
 
 # ------------------------------------------------------------------ imageclaude (pure)
@@ -155,9 +155,9 @@ def test_the_summary_holds_only_counts_and_rates_per_group():
 
 def test_a_statistics_question_comes_back_as_plain_text(monkeypatch):
     fake = FakeOpener({"answer": "  Auf   Coal Tower\nhast du die meisten Kills. "})
-    monkeypatch.setattr(askclaude, "OPENER", fake)
+    monkeypatch.setattr(askai, "OPENER", fake)
     got = queue.Queue()
-    a = askclaude.Asker(lambda kind, **kw: got.put((kind, kw)))
+    a = askai.Asker(lambda kind, **kw: got.put((kind, kw)))
     a.start()
     try:
         a.ask_stats(KEY, "Wo habe ich die meisten Kills?", {"rounds": 3})
@@ -194,7 +194,7 @@ def test_the_image_editor_sends_the_picture_only_on_a_click_and_applies_as_one_s
     Image.new("RGB", (640, 360), (40, 90, 160)).save(path)
     fake = FakeOpener({"summary": "Name verpixelt.", "ops": [{"op": "censor", "x": 0.05, "y": 0.05, "w": 0.3,
                                                               "h": 0.1}, {"op": "teleport"}]})
-    monkeypatch.setattr(askclaude, "OPENER", fake)
+    monkeypatch.setattr(askai, "OPENER", fake)
     win = ImageWindow(str(path), str(tmp_path / "out"))
     win.show()
     try:
@@ -238,7 +238,7 @@ def test_closing_the_image_editor_while_claude_thinks_drops_the_answer_and_frees
         asked.set()
         assert release.wait(10)
         return {"summary": "spät", "ops": [{"op": "censor", "x": 0.1, "y": 0.1, "w": 0.2, "h": 0.1}]}
-    monkeypatch.setattr(askclaude, "request", slow_request)
+    monkeypatch.setattr(askai, "request", slow_request)
     monkeypatch.setattr(threading, "excepthook", lambda args: crashes.append(args.exc_type))
     win = qt_image.ImageWindow(str(path), str(tmp_path / "out"))
     win.claude_key = lambda: KEY
@@ -271,7 +271,7 @@ def test_the_clip_editor_sends_a_still_only_when_allowed_and_ticked(qapp, tmp_pa
                     "-g", "30", "-pix_fmt", "yuv420p", clip], check=True, timeout=120)
     fake = FakeOpener({"summary": "Name zensiert.", "ops": [{"op": "censor", "x": 0.0, "y": 0.0, "w": 0.25,
                                                              "h": 0.2}]})
-    monkeypatch.setattr(askclaude, "OPENER", fake)
+    monkeypatch.setattr(askai, "OPENER", fake)
     win = qt_editor.EditorWindow(clip, [], str(tmp_path / "Clips"), sound=False)
     win.resize(1400, 860)
     win.show()
@@ -451,7 +451,7 @@ def test_the_editor_finds_highlights_from_stills_and_keeps_one_on_take(qapp, tmp
                     "-g", "15", "-pix_fmt", "yuv420p", clip], check=True, timeout=120)
     fake = FakeOpener({"summary": "Eine Stelle.", "highlights": [{"from": 8, "to": 20, "why": "Verfolgung"},
                                                                  {"from": 2, "to": 3, "why": "zu kurz"}]})
-    monkeypatch.setattr(askclaude, "OPENER", fake)
+    monkeypatch.setattr(askai, "OPENER", fake)
     win = qt_editor.EditorWindow(clip, [12.0], str(tmp_path / "Clips"), sound=False)
     win.resize(1400, 860)
     win.show()
@@ -476,7 +476,7 @@ def test_the_editor_finds_highlights_from_stills_and_keeps_one_on_take(qapp, tmp
         assert max(_decoded(pictures[0]).size) <= highlights.STILL_SIDE
         words = json.dumps([b for b in content if b["type"] == "text"])
         assert "Coal" not in words and "Nurse" not in words and "mkv" not in words and "12.0 s" in words
-        assert fake.timeouts[0] == askclaude.IMAGE_TIMEOUT
+        assert fake.timeouts[0] == askai.IMAGE_TIMEOUT
         assert win.cl_hl_rows.count() == 1 and win._state().parts == win.parts      # nothing changed yet
         before = [(p.start, p.end) for p in win.parts]
         win.highlight_pick(0)
@@ -494,14 +494,14 @@ def test_the_editor_finds_highlights_from_stills_and_keeps_one_on_take(qapp, tmp
 def test_a_talk_goes_as_earlier_turns_and_a_question_only_without_ops(monkeypatch):
     from fogscout import editcommands
     fake = FakeOpener({"summary": "ok", "ops": []})
-    monkeypatch.setattr(askclaude, "OPENER", fake)
-    block = askclaude.image_block(Image.new("RGB", (64, 36)))
+    monkeypatch.setattr(askai, "OPENER", fake)
+    block = askai.image_block(Image.new("RGB", (64, 36)))
     history = [{"role": "user", "content": [block, {"type": "text", "text": "Wish: a"}]},
                {"role": "assistant", "content": '{"question": "?"}'}]
-    askclaude.request(KEY, "sys", "Answer to your question: b", editcommands.SCHEMA, history=history)
+    askai.request(KEY, "sys", "Answer to your question: b", editcommands.SCHEMA, history=history)
     msgs = fake.bodies[0]["messages"]
     assert [m["role"] for m in msgs] == ["user", "assistant", "user"] and msgs[2]["content"].endswith(": b")
-    assert fake.timeouts == [askclaude.IMAGE_TIMEOUT]                          # a picture earlier in the talk
+    assert fake.timeouts == [askai.IMAGE_TIMEOUT]                          # a picture earlier in the talk
     assert editcommands.question({"ops": [], "question": " Welche\x07 Marke? "}) == "Welche Marke?"
     assert editcommands.question({"ops": [{"op": "cut"}], "question": "x"}) == ""
     assert editcommands.question({"ops": [], "question": 5}) == "" and editcommands.question(None) == ""
