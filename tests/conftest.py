@@ -90,9 +90,17 @@ def _lock_the_network():
 _lock_the_network()
 
 
+def _region_unreachable(code, samples=3):
+    """regions.measure on a PC without a connection. The tests that start the whole program (Linux) open the page
+    Server, which measures every region: until this lock they really looked up and pinged GameLift."""
+    return {"ms": None, "how": "", "ip": "", "error": "no network in tests"}
+
+
 @pytest.fixture(autouse=True)
 def _no_network():
     """A try fails the test, also when the program caught the error."""
+    from fogscout import regions
+    regions.measure = _region_unreachable                       # for good: its threads may outlive the test
     yield
     tried = NET_ATTEMPTS[:]
     NET_ATTEMPTS.clear()

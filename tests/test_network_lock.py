@@ -68,6 +68,13 @@ def test_dns_and_ping_of_the_regions_are_stopped():
     assert bool(_taken()) == (sys.platform == "win32")               # elsewhere it does not ping at all
 
 
+def test_the_page_server_measures_nothing_in_tests():
+    """The whole program is started by tests on Linux only, so this says it on every system."""
+    found = regions.measure_all(["eu-central-1", "us-east-1"])
+    assert set(found) == {"eu-central-1", "us-east-1"} and all(x["ms"] is None for x in found.values())
+    assert _taken() == []
+
+
 def test_this_pc_itself_is_allowed():
     with socket.create_server(("127.0.0.1", 0)) as server:
         with socket.create_connection(("localhost", server.getsockname()[1]), 5):
