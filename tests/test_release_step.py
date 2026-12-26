@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHA, OTHER = "a" * 40, "b" * 40
 
 
-TOOLS = ("jq", "cat", "sed", "awk", "sha256sum", "cut", "wc", "ls", "mkdir")          # what the steps use besides bash
+TOOLS = ("jq", "cat", "sed", "awk", "sha256sum", "cut", "wc", "ls", "mkdir", "tr")     # what the steps use besides bash
 
 
 def _tool(name):
@@ -117,6 +117,8 @@ def shell(tmp_path):
         bin_.mkdir()
         for name in ("env", "bash", *TOOLS):
             stubs = {name: f'#!{there}\nexec "{_tool(name).replace(os.sep, "/")}" "$@"\n', **stubs}
+        if sys.platform == "win32":                   # jq ends its lines there with CR LF, the runner's (Linux) does not
+            stubs["jq"] = f'#!{there}\nset -o pipefail\n"{_tool("jq").replace(os.sep, "/")}" "$@" | tr -d "\\r"\n'
         for name, text in stubs.items():
             (bin_ / name).write_text(text.replace("#!/usr/bin/env bash", "#!" + there), encoding="utf-8", newline="\n")
             (bin_ / name).chmod(0o755)
