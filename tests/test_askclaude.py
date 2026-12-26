@@ -6,7 +6,7 @@ import urllib.error
 
 import pytest
 
-from fogscout import askclaude
+from fogscout import askai, askclaude
 
 KEY = "sk-ant-api03-" + "x" * 40
 AVAILABLE = askclaude.available              # the real one – conftest replaces it in every test
@@ -40,9 +40,14 @@ def _answer(answer, ids, stop="end_turn"):
 def opener(monkeypatch):
     def make(**kw):
         o = FakeOpener(**kw)
-        monkeypatch.setattr(askclaude, "OPENER", o)
+        monkeypatch.setattr(askai, "OPENER", o)
         return o
     return make
+
+
+def parse(reply, known):
+    """The search's answer out of a whole reply, as askai.ask does it."""
+    return askai.parse(askclaude.reply_json(reply), known)
 
 
 CATALOGUE = [("s:size", "Eigene Grösse zurücksetzen (Overlay)"), ("p:overlay", "Overlay"), ("a:scan", "Scannen")]
@@ -50,11 +55,11 @@ CATALOGUE = [("s:size", "Eigene Grösse zurücksetzen (Overlay)"), ("p:overlay",
 
 def test_the_request_goes_only_to_the_api_with_the_question_and_the_catalogue(opener):
     o = opener(reply=_answer("Unter Overlay die Grösse ändern.", ["s:size", "p:overlay"]))
-    answer, ids = askclaude.ask(KEY, "wie mache ich die Karte grösser?", CATALOGUE)
+    answer, ids = askai.ask(KEY, "wie mache ich die Karte grösser?", CATALOGUE)
     assert answer == "Unter Overlay die Grösse ändern." and ids == ["s:size", "p:overlay"]
     (req, timeout), = o.requests
     assert req.full_url == "https://api.anthropic.com/v1/messages" and req.get_method() == "POST"
-    assert timeout == askclaude.HTTP_TIMEOUT
+    assert timeout == askai.HTTP_TIMEOUT
     headers = {k.lower(): v for k, v in req.header_items()}
     assert headers["x-api-key"] == KEY and headers["anthropic-version"] == askclaude.API_VERSION
     body = json.loads(req.data.decode("utf-8"))
@@ -68,27 +73,27 @@ def test_the_request_goes_only_to_the_api_with_the_question_and_the_catalogue(op
 
 def test_the_question_and_the_catalogue_are_cut_to_their_limits(opener):
     o = opener(reply=_answer("", []))
-    big = [(f"s:{i}", f"Setting {i}") for i in range(askclaude.MAX_CATALOGUE + 50)]
-    askclaude.ask(KEY, "x" * 1000, big)
+    big = [(f"s:{i}", f"Setting {i}") for i in range(askai.MAX_CATALOGUE + 50)]
+    askai.ask(KEY, "x" * 1000, big)
     blocks = json.loads(o.requests[0][0].data.decode("utf-8"))["messages"][0]["content"]
     text = "\n\n".join(b["text"] for b in blocks)
-    assert text.count("\n") <= askclaude.MAX_CATALOGUE + 4
-    assert "x" * askclaude.MAX_QUESTION in text and "x" * (askclaude.MAX_QUESTION + 1) not in text
+    assert text.count("\n") <= askai.MAX_CATALOGUE + 4
+    assert "x" * askai.MAX_QUESTION in text and "x" * (askai.MAX_QUESTION + 1) not in text
 
 
 def test_only_known_ids_are_taken_at_most_five_without_repeats():
     reply = _answer("ok", ["s:size", "rm -rf", "s:size", "p:overlay", "a:scan", "x", "y"])
-    assert askclaude.parse(reply, [i for i, _t in CATALOGUE])[1] == ["s:size", "p:overlay", "a:scan"]
+    assert parse(reply, [i for i, _t in CATALOGUE])[1] == ["s:size", "p:overlay", "a:scan"]
     many = [f"s:{i}" for i in range(9)]
-    assert askclaude.parse(_answer("", many), many)[1] == many[:askclaude.MAX_IDS]
+    assert parse(_answer("", many), many)[1] == many[:askai.MAX_IDS]
 
 
 def test_a_broken_answer_or_a_refusal_is_an_error_not_a_crash():
-    with pytest.raises(askclaude.AskError) as e:
-        askclaude.parse({"stop_reason": "end_turn", "content": [{"type": "text", "text": "kein JSON"}]}, [])
+    with pytest.raises(askai.AskError) as e:
+        parse({"stop_reason": "end_turn", "content": [{"type": "text", "text": "kein JSON"}]}, [])
     assert e.value.kind == "bad"
-    with pytest.raises(askclaude.AskError) as e:
-        askclaude.parse({"stop_reason": "refusal", "content": []}, [])
+    with pytest.raises(askai.AskError) as e:
+        parse({"stop_reason": "refusal", "content": []}, [])
     assert e.value.kind == "refused"
 
 
@@ -99,27 +104,27 @@ def test_a_broken_answer_or_a_refusal_is_an_error_not_a_crash():
 def test_http_errors_have_a_kind(opener, code, body, kind):
     err = urllib.error.HTTPError(askclaude.ENDPOINT, code, "x", {}, io.BytesIO(json.dumps(body).encode()))
     opener(error=err)
-    with pytest.raises(askclaude.AskError) as e:
-        askclaude.ask(KEY, "frage", CATALOGUE)
+    with pytest.raises(askai.AskError) as e:
+        askai.ask(KEY, "frage", CATALOGUE)
     assert e.value.kind == kind
 
 
 def test_no_network_is_net(opener):
     opener(error=urllib.error.URLError("offline"))
-    with pytest.raises(askclaude.AskError) as e:
-        askclaude.ask(KEY, "frage", CATALOGUE)
+    with pytest.raises(askai.AskError) as e:
+        askai.ask(KEY, "frage", CATALOGUE)
     assert e.value.kind == "net"
 
 
 def test_a_key_looks_like_one():
-    assert askclaude.valid_key(KEY) and askclaude.valid_key("  " + KEY + " ")
-    assert not askclaude.valid_key("") and not askclaude.valid_key("sk-ant-") and not askclaude.valid_key("abc" * 10)
+    assert askai.valid_key(KEY) and askai.valid_key("  " + KEY + " ")
+    assert not askai.valid_key("") and not askai.valid_key("sk-ant-") and not askai.valid_key("abc" * 10)
 
 
 def test_the_asker_thread_posts_answers_and_errors_and_keeps_no_question(opener):
     o = opener(reply=_answer("Hier.", ["a:scan"]))
     got = queue.Queue()
-    a = askclaude.Asker(lambda kind, **kw: got.put((kind, kw)))
+    a = askai.Asker(lambda kind, **kw: got.put((kind, kw)))
     a.start()
     a.ask(KEY, "scannen?", CATALOGUE)
     kind, kw = got.get(timeout=10)
@@ -137,8 +142,8 @@ def test_the_asker_thread_posts_answers_and_errors_and_keeps_no_question(opener)
 # ------------------------------------------------------------------ 1.36: model choice, costs
 @pytest.fixture
 def model():
-    yield askclaude.set_model
-    askclaude.set_model("opus")
+    yield askai.set_model
+    askai.set_model("opus")
 
 
 def test_the_picked_model_is_sent_and_haiku_goes_without_the_fallback(opener, model):
@@ -146,7 +151,7 @@ def test_the_picked_model_is_sent_and_haiku_goes_without_the_fallback(opener, mo
     for key, want, fallback in (("sonnet", "claude-sonnet-5-6", True), ("haiku", "claude-haiku-5-5", False),
                                 ("nonsense", askclaude.MODEL, True)):
         model(key)
-        askclaude.ask(KEY, "frage", CATALOGUE)
+        askai.ask(KEY, "frage", CATALOGUE)
         req, _t = o.requests[-1]
         body = json.loads(req.data.decode("utf-8"))
         headers = {k.lower(): v for k, v in req.header_items()}
@@ -165,13 +170,13 @@ def test_the_cost_comes_from_the_usage_at_list_price():
 
 
 def test_every_reply_is_counted_and_taken_once(opener):
-    m = askclaude.METER
+    m = askai.service().meter
     m.take()
     before = (m.requests, m.usd)
     reply = _answer("ok", [])
     reply["usage"] = {"input_tokens": 1000, "output_tokens": 100, "cache_read_input_tokens": 3000}
     opener(reply=reply)
-    askclaude.ask(KEY, "frage", CATALOGUE)
+    askai.ask(KEY, "frage", CATALOGUE)
     want = askclaude.cost_usd(askclaude.MODEL, reply["usage"])
     assert m.requests == before[0] + 1 and m.usd == pytest.approx(before[1] + want)
     assert m.take() == pytest.approx(want) and m.take() == 0.0
@@ -192,11 +197,11 @@ def test_the_month_total_adds_up_and_keeps_twelve_months(tmp_path, monkeypatch):
     s.settings.set("claude_spent", {f"2025-{m:02d}": 1.0 for m in range(1, 13)} | {"kaputt": "x"})
     s.cl_cost_var = uimodel.StringVar(value="")
     monkeypatch.setattr(app_palette.time, "strftime", lambda fmt, *a: "2026-11")
-    askclaude.METER.take()
+    askai.service().meter.take()
     s._claude_cost_tick()                                   # nothing asked: nothing written
     assert s.saved == 0
-    askclaude.METER.add(askclaude.MODEL, {"output_tokens": 50_000})        # 1.00 $ at 20 $/MTok
-    askclaude.METER.add(askclaude.MODEL, {"output_tokens": 25_000})
+    askai.service().meter.add(askclaude.MODEL, {"output_tokens": 50_000})        # 1.00 $ at 20 $/MTok
+    askai.service().meter.add(askclaude.MODEL, {"output_tokens": 25_000})
     s._claude_cost_tick()
     spent = s.settings.get("claude_spent")
     assert spent["2026-11"] == pytest.approx(1.5) and len(spent) == 12 and "2025-01" not in spent
@@ -209,45 +214,45 @@ def test_an_oversized_answer_is_a_network_error_never_read_whole(monkeypatch):
     read only up to MAX_ERROR_BODY (an unreadable one still gives the kind from the status)."""
     class Big:
         def open(self, req, timeout=None):
-            return _Reply(b"{" + b" " * askclaude.MAX_BODY + b"}")
-    monkeypatch.setattr(askclaude, "OPENER", Big())
-    with pytest.raises(askclaude.AskError) as e:
-        askclaude.send(KEY, {"model": "m"})
+            return _Reply(b"{" + b" " * askai.MAX_BODY + b"}")
+    monkeypatch.setattr(askai, "OPENER", Big())
+    with pytest.raises(askai.AskError) as e:
+        askai.send(KEY, {"model": "m"})
     assert e.value.kind == "net"
     big_error = urllib.error.HTTPError(askclaude.ENDPOINT, 500, "x", {},
-                                       io.BytesIO(b'{"error": "' + b"c" * (askclaude.MAX_ERROR_BODY + 10) + b'"}'))
-    monkeypatch.setattr(askclaude, "OPENER", FakeOpener(error=big_error))
-    with pytest.raises(askclaude.AskError) as e:
-        askclaude.send(KEY, {"model": "m"})
+                                       io.BytesIO(b'{"error": "' + b"c" * (askai.MAX_ERROR_BODY + 10) + b'"}'))
+    monkeypatch.setattr(askai, "OPENER", FakeOpener(error=big_error))
+    with pytest.raises(askai.AskError) as e:
+        askai.send(KEY, {"model": "m"})
     assert e.value.kind == "busy" and str(e.value) == "HTTP 500"
 
 
 def test_an_answer_cut_off_at_the_token_limit_says_so(opener):
     """1.50.5 (review): the thinking counts towards max_tokens – a cut-off answer is incomplete JSON and read as
     "unreadable" before. It has its own kind and text now."""
-    with pytest.raises(askclaude.AskError) as e:
+    with pytest.raises(askai.AskError) as e:
         askclaude.reply_json({"stop_reason": "max_tokens", "content": [{"type": "text", "text": '{"answer": "ab'}]})
     assert e.value.kind == "long"
     opener(reply={"stop_reason": "max_tokens", "content": [{"type": "text", "text": '{"ans'}]})
-    with pytest.raises(askclaude.AskError) as e:
-        askclaude.ask(KEY, "frage", CATALOGUE)
+    with pytest.raises(askai.AskError) as e:
+        askai.ask(KEY, "frage", CATALOGUE)
     assert e.value.kind == "long"
     for kind in ("long", "busy", "request"):
-        assert askclaude.error_text(kind) != askclaude.error_text("net")
+        assert askai.error_text(kind) != askai.error_text("net")
 
 
 def test_a_reply_is_priced_as_the_model_that_answered(opener):
     """1.50.5 (review): a server-side fallback answers with another model – the estimate takes that model's price;
     a model without a known price counts as the one that was asked."""
     usage = {"input_tokens": 1_000_000}
-    before = askclaude.METER.usd
+    before = askai.service().meter.usd
     opener(reply={"model": "claude-haiku-5-5", "usage": usage, "content": []})
-    askclaude.send(KEY, {"model": "claude-opus-5-5"})
-    assert askclaude.METER.usd - before == pytest.approx(0.10)
-    before = askclaude.METER.usd
+    askai.send(KEY, {"model": "claude-opus-5-5"})
+    assert askai.service().meter.usd - before == pytest.approx(0.10)
+    before = askai.service().meter.usd
     opener(reply={"model": "something-else", "usage": usage, "content": []})
-    askclaude.send(KEY, {"model": "claude-opus-5-5"})
-    assert askclaude.METER.usd - before == pytest.approx(4.0)
+    askai.send(KEY, {"model": "claude-opus-5-5"})
+    assert askai.service().meter.usd - before == pytest.approx(4.0)
     # Sonnet reads the cache at 0.10 $ per million tokens (was listed as 0.20)
     assert askclaude.cost_usd("claude-sonnet-5-5", {"cache_read_input_tokens": 1_000_000}) == pytest.approx(0.10)
 
@@ -257,7 +262,7 @@ def test_an_answer_that_is_no_object_is_bad_and_an_infinite_usage_costs_nothing(
     instead of AskError("bad"); "Infinity" tokens made the month's total infinite."""
     for reply in ([1, 2], "x", {"content": "text"}, {"content": [1, "a", None]},
                   {"content": [{"type": "text", "text": "[1]"}]}):
-        with pytest.raises(askclaude.AskError) as e:
+        with pytest.raises(askai.AskError) as e:
             askclaude.reply_json(reply)
         assert e.value.kind == "bad"
     assert askclaude.cost_usd(askclaude.MODEL, {"input_tokens": float("inf"), "output_tokens": float("nan")}) == 0.0
@@ -302,84 +307,84 @@ class Service:
 def service(monkeypatch, model):
     def make(clock=None, **kw):
         s = Service(**kw)
-        monkeypatch.setattr(askclaude, "OPENER", s)
+        monkeypatch.setattr(askai, "OPENER", s)
         monkeypatch.setattr(askclaude, "available", AVAILABLE)
         if clock is not None:
-            monkeypatch.setattr(askclaude, "CHOICE", askclaude.Models(clock))
+            monkeypatch.setattr(askai.service(), "choice", askai.Models(askai.service(), clock))
         return s
     return make
 
 
 def test_the_newest_model_of_the_line_answers_and_the_list_is_asked_for_once(service, model):
     s = service()
-    askclaude.ask(KEY, "frage", CATALOGUE)
-    askclaude.ask(KEY, "frage", CATALOGUE)
+    askai.ask(KEY, "frage", CATALOGUE)
+    askai.ask(KEY, "frage", CATALOGUE)
     assert s.asked == ["claude-opus-5-9"] * 2 and s.lists == 1
-    assert askclaude.current_model() == "claude-opus-5-9" and askclaude.model_name(askclaude.METER.model) == "Opus 5.9"
+    assert askai.current_model() == "claude-opus-5-9" and askclaude.model_name(askai.service().meter.model) == "Opus 5.9"
     model("haiku")
-    askclaude.ask(KEY, "frage", CATALOGUE)
+    askai.ask(KEY, "frage", CATALOGUE)
     assert s.asked[-1] == "claude-haiku-5-5"
-    askclaude.ask(KEY + "y", "frage", CATALOGUE)                              # another key: its own list
+    askai.ask(KEY + "y", "frage", CATALOGUE)                              # another key: its own list
     assert s.lists == 2
 
 
 def test_a_refused_model_makes_way_and_never_for_a_dearer_one(service, model):
     s = service(claude_opus_5_9=404, claude_opus_5_5=404)
-    askclaude.ask(KEY, "frage", CATALOGUE)
-    askclaude.ask(KEY, "frage", CATALOGUE)
+    askai.ask(KEY, "frage", CATALOGUE)
+    askai.ask(KEY, "frage", CATALOGUE)
     assert s.asked == ["claude-opus-5-9", "claude-opus-5-5", "claude-sonnet-5-9", "claude-sonnet-5-9"]
     s = service(clock=lambda: 0.0, claude_haiku_5_5=404)
     model("haiku")
-    with pytest.raises(askclaude.AskError) as e:
-        askclaude.ask(KEY, "frage", CATALOGUE)
+    with pytest.raises(askai.AskError) as e:
+        askai.ask(KEY, "frage", CATALOGUE)
     assert e.value.kind == "request" and s.asked == ["claude-haiku-5-5"]
 
 
 def test_a_new_model_that_does_not_take_the_request_makes_way_within_its_line_only(service):
     s = service(claude_opus_5_9=400)
-    askclaude.ask(KEY, "frage", CATALOGUE)
-    askclaude.ask(KEY, "frage", CATALOGUE)
+    askai.ask(KEY, "frage", CATALOGUE)
+    askai.ask(KEY, "frage", CATALOGUE)
     assert s.asked == ["claude-opus-5-9", "claude-opus-5-5", "claude-opus-5-5"]
     s.fails["claude-opus-5-5"] = 400                                          # it has answered before: the request's fault
-    with pytest.raises(askclaude.AskError) as e:
-        askclaude.ask(KEY, "frage", CATALOGUE)
+    with pytest.raises(askai.AskError) as e:
+        askai.ask(KEY, "frage", CATALOGUE)
     assert e.value.kind == "request" and len(s.asked) == 4
 
 
 def test_an_overloaded_model_rests_and_comes_back(service):
     now = [0.0]
     s = service(clock=lambda: now[0], claude_opus_5_9=529)
-    askclaude.ask(KEY, "frage", CATALOGUE)
-    askclaude.ask(KEY, "frage", CATALOGUE)
+    askai.ask(KEY, "frage", CATALOGUE)
+    askai.ask(KEY, "frage", CATALOGUE)
     assert s.asked == ["claude-opus-5-9", "claude-opus-5-5", "claude-opus-5-5"]
     s.fails.clear()
-    now[0] = askclaude.REST_S + 1
-    askclaude.ask(KEY, "frage", CATALOGUE)
+    now[0] = askai.REST_S + 1
+    askai.ask(KEY, "frage", CATALOGUE)
     assert s.asked[-1] == "claude-opus-5-9"
     s.fails = {"claude-opus-5-9": 529, "claude-opus-5-5": 529}                # all of the line: said, no other line
-    with pytest.raises(askclaude.AskError) as e:
-        askclaude.ask(KEY, "frage", CATALOGUE)
+    with pytest.raises(askai.AskError) as e:
+        askai.ask(KEY, "frage", CATALOGUE)
     assert e.value.kind == "busy" and s.asked[-2:] == ["claude-opus-5-9", "claude-opus-5-5"]
 
 
 def test_a_silent_model_ends_this_question_and_the_next_goes_elsewhere(service):
     s = service(claude_opus_5_9=TimeoutError())
-    with pytest.raises(askclaude.AskError):
-        askclaude.ask(KEY, "frage", CATALOGUE)
-    askclaude.ask(KEY, "frage", CATALOGUE)
+    with pytest.raises(askai.AskError):
+        askai.ask(KEY, "frage", CATALOGUE)
+    askai.ask(KEY, "frage", CATALOGUE)
     assert s.asked == ["claude-opus-5-9", "claude-opus-5-5"]
 
 
 @pytest.mark.parametrize("code,kind", [(401, "auth"), (403, "denied"), (429, "rate")])
 def test_a_wrong_key_or_a_limit_is_no_reason_for_another_model(service, code, kind):
     s = service(claude_opus_5_9=code)
-    with pytest.raises(askclaude.AskError) as e:
-        askclaude.ask(KEY, "frage", CATALOGUE)
+    with pytest.raises(askai.AskError) as e:
+        askai.ask(KEY, "frage", CATALOGUE)
     assert e.value.kind == kind and s.asked == ["claude-opus-5-9"]
 
 
 def test_an_answer_that_missed_its_schema_is_unreadable():
-    with pytest.raises(askclaude.AskError) as e:
+    with pytest.raises(askai.AskError) as e:
         askclaude.reply_json({"stop_reason": "schema_enforcement_failed", "content": [{"type": "text", "text": "{}"}]})
     assert e.value.kind == "bad"
 

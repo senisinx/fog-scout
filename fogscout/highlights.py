@@ -19,7 +19,7 @@ MAX_MARK_STILLS = 8         # stills at F8 marks at most
 MAX_PEAK_STILLS = 8         # 1.39.2: stills at the local moments (moments.find) at most
 MERGE_S = 2.0               # a mark this close to an even still replaces it (no two pictures of the same moment)
 STILL_H = 360               # height of a still as ffmpeg decodes it …
-STILL_SIDE = 640            # … and its long side as sent (askclaude.image_block)
+STILL_SIDE = 640            # … and its long side as sent (askai.image_block)
 MAX_WHY = 120               # characters of a reason shown
 
 SYSTEM = ("You find the highlights of a Dead by Daylight gameplay recording for its player. You get stills of the "

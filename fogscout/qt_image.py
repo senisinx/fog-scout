@@ -18,7 +18,7 @@ from PySide6.QtGui import QGuiApplication, QImage, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSlider, QTabWidget,
                                QVBoxLayout, QWidget)
 
-from . import annotate, askclaude, hudnames, imageclaude, imageedit, launch, qt_theme
+from . import annotate, askai, hudnames, imageclaude, imageedit, launch, qt_theme
 from .i18n import N_, _
 from .qt_clip import DRAW_TOOLS, SIZE_LABELS, PreviewView
 from .qt_common import Bridge, PlainLabel, guard_wheel
@@ -412,7 +412,7 @@ class ImageWindow(QWidget):
             self._claude_refresh()
             return
         try:
-            block = askclaude.image_block(imageclaude.picture(self.original, self.edit))
+            block = askai.image_block(imageclaude.picture(self.original, self.edit))
         except (ValueError, OSError):
             self.cl_status.setText(_("Das Bild lässt sich nicht für Claude verkleinern."))
             return
@@ -427,9 +427,9 @@ class ImageWindow(QWidget):
 
         def work():
             try:
-                emit((seq, base, size, askclaude.request(key, imageclaude.SYSTEM, text, imageclaude.SCHEMA,
+                emit((seq, base, size, askai.request(key, imageclaude.SYSTEM, text, imageclaude.SCHEMA,
                                                          images=[block]), None))
-            except askclaude.AskError as e:
+            except askai.AskError as e:
                 emit((seq, base, size, None, e.kind))
             except Exception as e:                       # only the kind – never the wish, the picture or the key
                 logging.getLogger(__name__).warning("Claude im Bild-Editor: unerwarteter Fehler %s",
@@ -457,13 +457,13 @@ class ImageWindow(QWidget):
         except Exception:                                # never left on „Claude denkt nach …“
             self._claude_result = None
             self._claude_buttons(False)
-            self.cl_status.setText(askclaude.error_text("bad"))
+            self.cl_status.setText(askai.error_text("bad"))
         finally:
             self._claude_refresh()
 
     def _claude_show(self, base, size, data, error):
         if error is not None:
-            self.cl_status.setText(askclaude.error_text(error))
+            self.cl_status.setText(askai.error_text(error))
             return
         if self.edit != base:
             self.cl_status.setText(_("Das Bild hat sich inzwischen geändert – bitte neu vorschlagen."))
@@ -472,7 +472,7 @@ class ImageWindow(QWidget):
             new, done, skipped = imageclaude.apply(base, data.get("ops"), size)
         except ValueError:
             self.cl_list.hide()
-            self.cl_status.setText(askclaude.error_text("bad"))
+            self.cl_status.setText(askai.error_text("bad"))
             return
         summary = " ".join(str(data.get("summary") or "").split())[:300]
         lines = ["• " + _(w, **kw) for _op, (w, kw) in done]

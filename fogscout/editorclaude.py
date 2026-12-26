@@ -3,7 +3,7 @@ mixed into qt_editor.EditorWindow.
 
 The user writes what should happen („erste 10 s weg, ab 0:40 doppelt so schnell, als Short“); a thread sends the
 wish and the edit as numbers (editcommands.content – no picture, no path, no map, no killer) to Claude
-(askclaude.request); the answer comes back over the bridge, ``editcommands.apply`` turns it into a checked copy of
+(askai.request); the answer comes back over the bridge, ``editcommands.apply`` turns it into a checked copy of
 the state, the section lists what would happen and what was skipped. „Übernehmen“ shows it as one undo step,
 „Verwerfen“ forgets it. A proposal made for an older state of the cut is not applied (the user changed the cut
 meanwhile). The key and the user's permission come from the App (``claude_key``: a callable, "" = off).
@@ -20,14 +20,14 @@ import threading
 
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLineEdit, QPushButton, QVBoxLayout
 
-from . import askclaude, clipedit, editcommands, highlights, i18n, imageedit, moments, sequence, textfind
+from . import askai, clipedit, editcommands, highlights, i18n, imageedit, moments, sequence, textfind
 from .i18n import N_, _
 from .qt_common import PlainLabel
 from .qt_views import ElideButton
 
 log = logging.getLogger(__name__)
 
-ERROR_WORDS = {**askclaude.ERRORS,                                           # 1.38.3: the one table
+ERROR_WORDS = {**askai.ERRORS,                                           # 1.38.3: the one table
                "still": N_("Das Standbild liess sich nicht lesen – nichts gesendet.")}
 
 
@@ -335,9 +335,9 @@ class ClaudeMixin:
                 seen = (images != []) if picture is None else picture
                 sent = history + [{"role": "user", "content": images + [{"type": "text", "text": text}]
                                    if images else text}]
-                emit((seq, base, mode, askclaude.request(key, editcommands.SYSTEM, text, editcommands.SCHEMA,
+                emit((seq, base, mode, askai.request(key, editcommands.SYSTEM, text, editcommands.SCHEMA,
                                                          images=images, history=history), seen, sent))
-            except askclaude.AskError as e:
+            except askai.AskError as e:
                 emit((seq, base, mode, None, e.kind))
             except _NoStill:
                 emit((seq, base, mode, None, "still"))
@@ -360,7 +360,7 @@ class ClaudeMixin:
                 raise _NoStill()
             for b in boxes:                       # always hidden in what is sent – also while „anwenden“ is off
                 img = imageedit.censor_area(img, b, style if style in imageedit.CENSOR_STYLES else "pixel")
-            return askclaude.image_block(img)
+            return askai.image_block(img)
         return make
 
     def _claude_answer(self, item):
@@ -476,13 +476,13 @@ class ClaudeMixin:
                         continue
                     for b in boxes:              # always hidden in what is sent – also while „anwenden“ is off
                         img = imageedit.censor_area(img, b, style)
-                    stills.append((t, askclaude.image_block(img, highlights.STILL_SIDE)))
+                    stills.append((t, askai.image_block(img, highlights.STILL_SIDE)))
                 if not stills:
                     raise _NoStill()
-                data = askclaude.request(key, highlights.SYSTEM,
+                data = askai.request(key, highlights.SYSTEM,
                                          highlights.blocks(length, marks, stills, language), highlights.SCHEMA)
                 emit(("hl", seq, base, mode, data, None))
-            except askclaude.AskError as e:
+            except askai.AskError as e:
                 emit(("hl", seq, base, mode, None, e.kind))
             except _NoStill:
                 emit(("hl", seq, base, mode, None, "still"))
@@ -551,13 +551,13 @@ class ClaudeMixin:
                 for t, path, info, src_t in jobs:
                     img = picture(path, info, src_t, highlights.CHECK_H)
                     if img is not None:
-                        stills.append((t, askclaude.image_block(img, highlights.CHECK_SIDE)))
+                        stills.append((t, askai.image_block(img, highlights.CHECK_SIDE)))
                 if not stills:
                     raise _NoStill()
-                data = askclaude.request(key, highlights.CHECK_SYSTEM,
+                data = askai.request(key, highlights.CHECK_SYSTEM,
                                          highlights.check_blocks(length, stills, language), highlights.CHECK_SCHEMA)
                 emit(("ck", seq, base, data, None))
-            except askclaude.AskError as e:
+            except askai.AskError as e:
                 emit(("ck", seq, base, None, e.kind))
             except _NoStill:
                 emit(("ck", seq, base, None, "still"))
@@ -597,14 +597,14 @@ class ClaudeMixin:
                 for job in jobs:
                     img = picture(job[1], job[2], job[3], highlights.CHECK_H)
                     if img is not None:
-                        stills.append((job[0], askclaude.image_block(img, highlights.CHECK_SIDE)))
+                        stills.append((job[0], askai.image_block(img, highlights.CHECK_SIDE)))
                         sent.append(job)
                 if not stills:
                     raise _NoStill()
-                data = askclaude.request(key, highlights.THUMB_SYSTEM,
+                data = askai.request(key, highlights.THUMB_SYSTEM,
                                          highlights.thumb_blocks(length, stills, language), highlights.THUMB_SCHEMA)
                 emit(("th", seq, base, sent, data, None))
-            except askclaude.AskError as e:
+            except askai.AskError as e:
                 emit(("th", seq, base, [], None, e.kind))
             except _NoStill:
                 emit(("th", seq, base, [], None, "still"))
@@ -790,11 +790,11 @@ class ClaudeMixin:
                     raise _NoStill()
                 for b in boxes:                  # always hidden in what is sent – also while „anwenden“ is off
                     img = imageedit.censor_area(img, b, style)
-                block = askclaude.image_block(textfind.numbered(img, hits))
-                data = askclaude.request(key, textfind.SYSTEM, textfind.blocks(len(hits), language, block),
+                block = askai.image_block(textfind.numbered(img, hits))
+                data = askai.request(key, textfind.SYSTEM, textfind.blocks(len(hits), language, block),
                                          textfind.SCHEMA)
                 emit(("tx", seq, hits, data, None))
-            except askclaude.AskError as e:
+            except askai.AskError as e:
                 emit(("tx", seq, hits, None, e.kind))
             except _NoStill:
                 emit(("tx", seq, hits, None, "still"))
@@ -880,12 +880,12 @@ class ClaudeMixin:
                     for b in boxes:              # always hidden in what is sent
                         img = imageedit.censor_area(img, b, style)
                     content += [{"type": "text", "text": f"Still at {round(t, 1):g} s:"},
-                                askclaude.image_block(img, highlights.STILL_SIDE)]
+                                askai.image_block(img, highlights.STILL_SIDE)]
                 if len(content) == 1:
                     raise _NoStill()
-                emit((seq, base, mode, askclaude.request(key, editcommands.SYSTEM, content, editcommands.SCHEMA),
+                emit((seq, base, mode, askai.request(key, editcommands.SYSTEM, content, editcommands.SCHEMA),
                       False))
-            except askclaude.AskError as e:
+            except askai.AskError as e:
                 emit((seq, base, mode, None, e.kind))
             except _NoStill:
                 emit((seq, base, mode, None, "still"))

@@ -7,7 +7,7 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from fogscout import askclaude, editcommands as ec, sequence  # noqa: E402
+from fogscout import askai, editcommands as ec, sequence  # noqa: E402
 from fogscout.clipedit import Part  # noqa: E402
 
 import test_editor_claude as tec  # noqa: E402
@@ -54,7 +54,7 @@ def test_broken_or_too_many_templates_are_left_out():
 @pytest.mark.skipif(FF is None, reason="imageio-ffmpeg not installed")
 def test_the_editor_saves_a_taken_proposal_and_applies_it_without_a_request(qapp, clip, tmp_path, monkeypatch):
     fake = FakeOpener({"summary": "Anfang weg.", "ops": [{"op": "cut", "from": 0, "to": 2}, {"op": "fade", "out": 1}]})
-    monkeypatch.setattr(askclaude, "OPENER", fake)
+    monkeypatch.setattr(askai, "OPENER", fake)
     store = {}
     win = _window(qapp, clip, tmp_path)
     try:

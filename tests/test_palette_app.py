@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from fogscout import askclaude, config, history, spotify
+from fogscout import askai, askclaude, config, history, spotify
 
 KEY = "sk-ant-api03-" + "k" * 40
 
@@ -126,7 +126,7 @@ def test_claude_is_asked_only_when_switched_on_and_gets_only_the_programs_names(
         def diag_line(self):
             return "gefragt 1"
 
-    monkeypatch.setattr(askclaude, "Asker", FakeAsker)
+    monkeypatch.setattr(askai, "Asker", FakeAsker)
     app = _app(app_root)
     try:
         p = _open(app)
@@ -222,7 +222,7 @@ def test_the_claude_search_sends_only_fixed_program_texts_never_status_paths_or_
         history.append(str(app_root / "rounds.jsonl"), history.Round(time.time() - 9000 + i * 900, 600, "coal",
                                                                     "Coal Tower II", role="killer", killer="The Nurse"))
     opener = _BodyOpener()
-    monkeypatch.setattr(askclaude, "OPENER", opener)
+    monkeypatch.setattr(askai, "OPENER", opener)
     app = _app(app_root, claude_on=True, claude_key=spotify.protect(KEY))
     try:
         secrets = ("C:\\Windows\\Testpfad", "Testpfad", "Coal Tower", "Nurse", "21:37", "47 ms", "eu-central-1")

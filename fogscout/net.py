@@ -1,5 +1,5 @@
 """1.33.5 (review S9): the one HTTP opener of the program – standard library only (spotify.py, ytupload.py,
-askclaude.py and relupdate.py use it; each keeps its own ``OPENER`` the tests replace).
+askai.py and relupdate.py use it; each keeps its own ``OPENER`` the tests replace).
 
 Redirects are followed only to https (1.33.1 audit M-2, until now only for updates), and a redirect to another host
 never carries the request's ``Authorization``/``Cookie`` along – urllib's own handler copies every header of the
