@@ -5662,6 +5662,8 @@ EN = {
         '{model} – price unknown',
     'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
         'Newer model: {model} (price unknown – not used by itself). You can pick it yourself under "Model".',
+    'unbekannt':
+        'unknown',
     'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
         'Cost: unknown – Fog Scout knows no price for {model}. Billing is in the {ki_site}.',
     'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':

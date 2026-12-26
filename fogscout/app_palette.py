@@ -728,10 +728,14 @@ class PaletteMixin:
             var.set(used + _("Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der "
                              "{ki_site}.", model=self._ai_api().model_name(service.pick)))
             return
-        more = (" " + _("Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.", n=unpriced)) if unpriced else ""
+        # FSC-0028 (11): where no answer had a known price it says so instead of "0,00 $"
+        session_text = _("unbekannt") if m.unpriced and not m.usd else usd(m.usd)
+        month_text = _("unbekannt") if unpriced and not month else usd(month)
+        more = (" " + _("Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.", n=unpriced)) if unpriced and (
+            m.usd or month) else ""
         var.set(used + _("Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat "
-                         "{month}. Abgerechnet wird in der {ki_site}.", session=usd(m.usd), n=m.requests,
-                         month=usd(month)) + more)
+                         "{month}. Abgerechnet wird in der {ki_site}.", session=session_text, n=m.requests,
+                         month=month_text) + more)
 
     def _claude_image_key(self) -> str:
         """1.35: the key for the screenshot editor – "" while the user has not allowed pictures there."""

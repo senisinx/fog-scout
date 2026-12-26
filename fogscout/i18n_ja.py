@@ -7195,6 +7195,8 @@ T = {
         '{model} – 価格不明',
     'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
         '新しいモデル：{model}（価格不明 – 自動では使用しません）。「モデル」で自分で選べます。',
+    'unbekannt':
+        '不明',
     'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
         '費用：不明 – {model} の価格を Fog Scout は把握していません。請求は {ki_site} で行われます。',
     'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':

@@ -7195,6 +7195,8 @@ T = {
         '{model} — цена неизвестна',
     'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
         'Более новая модель: {model} (цена неизвестна — сама не используется). Её можно выбрать вручную в поле «Модель».',
+    'unbekannt':
+        'неизвестно',
     'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
         'Стоимость: неизвестна — Fog Scout не знает цену {model}. Счета — в {ki_site}.',
     'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':

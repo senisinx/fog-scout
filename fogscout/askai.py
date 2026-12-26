@@ -346,7 +346,8 @@ class Meter:
         self._untaken_unpriced = 0
 
     def add(self, model: str, usage) -> float:
-        c = self._api.cost_usd(model, usage)
+        # FSC-0028 (11): only the exact name has a price – cost_usd also takes the name of a line
+        c = self._api.cost_usd(model, usage) if model in self._api.PRICES else None
         read = self._api.cached_tokens(usage)
         with self._lock:
             if c is None:
@@ -432,6 +433,17 @@ def _open(key, req, timeout):
     return _opener().open(req, timeout=timeout)
 
 
+def _answered_by(api, asked: str, served) -> str:
+    """Whose price an answer has (1.50.5: a server-side fallback is another model). FSC-0028 (11, owner): the one it names –
+    also when its price is not known. An answer that names none (or no text, FSC-0022, 25) is one of the model that was
+    asked, and so is its own name with the day or the number of the build behind it."""
+    if not isinstance(served, str) or not served:
+        return asked
+    same = (served not in api.PRICES and re.fullmatch(re.escape(asked) + r"-\d[\d-]*", served, re.ASCII)
+            and api.line_of(served) and api.version_of(served) == api.version_of(asked))
+    return asked if same else served
+
+
 def send(key, payload: dict, timeout: float = HTTP_TIMEOUT) -> dict:
     """POST ``payload`` to the key's service; the reply as a dict, or AskError with its kind."""
     s = service_of(key)
@@ -445,10 +457,8 @@ def send(key, payload: dict, timeout: float = HTTP_TIMEOUT) -> dict:
                 raise AskError("net", "too large")
             reply = json.loads(data.decode("utf-8"))
         if isinstance(reply, dict):                      # 1.36: what it cost (estimate), also for a refusal
-            # 1.50.5: priced as the model that answered (a server-side fallback is another model) when it is known
             served, usage = s.api.served(reply)
-            known = isinstance(served, str) and s.api.price(served)      # FSC-0022 (25): a list or a number is no name
-            s.meter.add(served if known else str(payload.get("model") or s.api.MODELS[s.api.DEFAULT]), usage)
+            s.meter.add(_answered_by(s.api, str(payload.get("model") or s.api.MODELS[s.api.DEFAULT]), served), usage)
         return reply
     except urllib.error.HTTPError as e:
         raise AskError(s.api.error_kind(e.code, _error_body(e)), f"HTTP {e.code}", e.code) from None

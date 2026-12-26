@@ -7195,6 +7195,8 @@ T = {
         '{model} – 价格未知',
     'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
         '更新的模型：{model}（价格未知，不会自动使用）。你可以在“模型”中自行选择。',
+    'unbekannt':
+        '未知',
     'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
         '费用：未知。Fog Scout 不知道 {model} 的价格。账单在 {ki_site} 中。',
     'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':

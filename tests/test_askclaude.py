@@ -243,16 +243,16 @@ def test_an_answer_cut_off_at_the_token_limit_says_so(opener):
 
 def test_a_reply_is_priced_as_the_model_that_answered(opener):
     """1.50.5 (review): another model than the one that was asked answered – the estimate takes that model's price;
-    a model without a known price counts as the one that was asked."""
+    FSC-0028 (11, owner): the cost of a model without a known price is unknown (it counted as the one that was asked)."""
     usage = {"input_tokens": 1_000_000}
     before = askai.service().meter.usd
     opener(reply={"model": "claude-haiku-5-5", "usage": usage, "content": []})
     askai.send(KEY, {"model": "claude-opus-5-5"})
     assert askai.service().meter.usd - before == pytest.approx(0.10)
-    before = askai.service().meter.usd
+    before, unpriced = askai.service().meter.usd, askai.service().meter.unpriced
     opener(reply={"model": "something-else", "usage": usage, "content": []})
     askai.send(KEY, {"model": "claude-opus-5-5"})
-    assert askai.service().meter.usd - before == pytest.approx(4.0)
+    assert askai.service().meter.usd == before and askai.service().meter.unpriced == unpriced + 1
     # Sonnet reads the cache at 0.10 $ per million tokens (was listed as 0.20)
     assert askclaude.cost_usd("claude-sonnet-5-5", {"cache_read_input_tokens": 1_000_000}) == pytest.approx(0.10)
 

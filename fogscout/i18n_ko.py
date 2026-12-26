@@ -7195,6 +7195,8 @@ T = {
         '{model} – 가격 알 수 없음',
     'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
         '새 모델: {model}(가격 알 수 없음 – 자동으로 사용하지 않음). "모델"에서 직접 선택할 수 있습니다.',
+    'unbekannt':
+        '알 수 없음',
     'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
         '비용: 알 수 없음 – Fog Scout는 {model}의 가격을 모릅니다. 결제는 {ki_site}에서 이루어집니다.',
     'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':

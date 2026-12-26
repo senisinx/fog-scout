@@ -424,7 +424,9 @@ def test_25_a_model_that_is_no_name_costs_no_answer(api, monkeypatch, name, mode
         json.dumps(dict(_answer(name, "x"), **{field: model})).encode())))
     m = askai.service(name).meter
     assert askai.ask(test_ai_review.KEYS[name], "question", CATALOGUE) == ("ok", ["a"])
-    assert m.requests == 1 and m.usd > 0 and len(m.model) < 100      # counted as the one that was asked
+    assert m.requests == 1 and len(m.model) < 100
+    # no name: counted as the one that was asked; a text is another model, without a known price (FSC-0028, 11)
+    assert (m.usd > 0, m.unpriced) == ((False, 1) if isinstance(model, str) else (True, 0))
 
 
 @each_service

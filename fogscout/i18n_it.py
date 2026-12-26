@@ -7195,6 +7195,8 @@ T = {
         '{model} – prezzo sconosciuto',
     'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
         'Modello più recente: {model} (prezzo sconosciuto – non usato automaticamente). Puoi sceglierlo tu in «Modello».',
+    'unbekannt':
+        'sconosciuto',
     'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
         'Costo: sconosciuto – Fog Scout non conosce il prezzo di {model}. La fatturazione è nella {ki_site}.',
     'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':
