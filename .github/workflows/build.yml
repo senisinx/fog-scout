@@ -306,10 +306,10 @@ jobs:
     needs: exe
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60    # FSC-0024: up to 45 of them wait for the tests of this commit (tools/release_checks.py)
     permissions:
       contents: write
-      checks: read         # 1.57.191: the test checks of this commit, before anything is published
+      actions: read        # FSC-0024: the run of tests.yml for this commit and its jobs (instead of checks: read)
       id-token: write      # only for the build-provenance attestation
       attestations: write
     steps:
@@ -326,6 +326,7 @@ jobs:
             tools/release_guide.md
             tools/release_guide.de.md
             tools/release_downloads.py
+            tools/release_checks.py
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7.0.0
         with:
@@ -335,8 +336,9 @@ jobs:
       # - Only a newer build: re-running an older run (Actions → "Re-run") has its old run number and commit – its
       #   tag was deleted with the release, so it would come back as the newest release and remove the real one.
       #   The run number counts per workflow file: this file keeps its name (test_the_release_only_moves_forward).
-      # - Only a tested commit: five passed checks with the names of tests.yml (pytest ×3, windows ×2) on $GITHUB_SHA
-      #   (the push to main runs them; it does not wait for them – start the release when they are through).
+      # - Only a tested commit (FSC-0024): tools/release_checks.py finds the run of tests.yml for the push of $GITHUB_SHA
+      #   to main, waits for it while it is going and wants all five jobs green. The question for the newest build comes
+      #   after it: another release may have come out during the wait.
       - name: Vor dem Veröffentlichen – nur ein neuerer Build, nur ein geprüfter Commit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -347,6 +349,7 @@ jobs:
           set -euo pipefail
           [[ "$RUN" =~ ^[0-9]{1,9}$ ]]
           if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG gibt es schon (erneuter Lauf)"; exit 0; fi
+          python3 tools/release_checks.py
           newest=$(gh api "repos/$GH_REPO/releases?per_page=100" \
             | jq '[.[] | .tag_name | capture("^build-(?<n>[0-9]{1,9})$")? | .n | tonumber] | max // 0')
           [[ "$newest" =~ ^[0-9]{1,9}$ ]]
@@ -354,16 +357,6 @@ jobs:
             echo "::error::Build $RUN ist nicht neuer als das neueste Release build-$newest – nichts veröffentlicht"
             exit 1
           fi
-          gh api "repos/$GH_REPO/commits/$GITHUB_SHA/check-runs?per_page=100" > checks.json
-          for name in pytest "pytest (3.13)" "pytest (3.14)" windows "windows (3.14)"; do
-            state=$(jq -r --arg n "$name" '[.check_runs[] | select(.name == $n)] | sort_by(.started_at) | last
-              | if . == null then "fehlt" else (.status + "/" + (.conclusion // "")) end' checks.json)
-            echo "$name: $state"
-            if [ "$state" != "completed/success" ]; then
-              echo "::error::Tests-Prüfung „$name“ für $GITHUB_SHA nicht erfolgreich ($state) – nichts veröffentlicht"
-              exit 1
-            fi
-          done
       # Proof of origin: anyone can check the setup with `gh attestation verify <setup> -R senisinx/fog-scout`
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
         with:
