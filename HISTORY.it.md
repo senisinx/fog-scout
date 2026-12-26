@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Regione dei server: passaggio più rigoroso con diritti di amministratore 1.60.1** – Il piccolo programma di supporto che modifica il file hosts di Windows con diritti di amministratore ora accetta solo incarichi completi di Fog Scout e scrive la risposta solo nel file che Fog Scout ha preparato. Se la risposta manca, il programma sa comunque se la modifica è stata fatta; prima poteva segnalare un successo che non c'era stato.
 - **Avanti e indietro tra le pagine 1.60** – La finestra di controllo ricorda dove eri: due pulsanti ‹ › sopra la navigazione, Alt+Freccia sinistra/destra, i tasti laterali del mouse e due voci nella ricerca ti riportano alla pagina e alla sezione precedenti, e di nuovo avanti.
 - **L'altezza minima della finestra cresce con il testo 1.59.3** – Con un testo più grande anche la finestra più piccola è ora più alta (al 150 %: 840×720 invece di 840×480, mai più alta dello schermo), così la pagina Mappe con una mappa scelta e la configurazione guidata non vengono più schiacciate.
 - **YouTube: 100 caricamenti al giorno invece di sei 1.59.2** – Fog Scout non si ferma più dopo sei caricamenti al giorno, ma usa quanto Google consente a un progetto da giugno 2026: 100 al giorno. Se YouTube segnala il limite giornaliero del tuo canale, il programma lo dice, tiene il video in coda e riprova il giorno dopo.
