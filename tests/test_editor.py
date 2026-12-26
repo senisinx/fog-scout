@@ -352,6 +352,25 @@ def _gone(app, seconds=3):
         time.sleep(0.01)
 
 
+def _working(before, *names):
+    """The threads begun since ``before`` whose name starts like that and that still run."""
+    import threading
+    return [t.name for t in threading.enumerate() if t not in before and t.is_alive() and t.name.startswith(names)]
+
+
+def _freed(app, ref, before):
+    """The closed window goes – as soon as its threads are through, and not only some time later: a thread that waits
+    for its ffmpeg holds the window rightly until then (FSC-0023: on a busy PC an ffmpeg starts seconds late)."""
+    import gc
+    assert _pump(app, lambda: not _working(before, "clip-"), 120), _working(before, "clip-")
+
+    def gone():
+        _gone(app, 0.05)
+        gc.collect()
+        return ref() is None
+    return _pump(app, gone, 10)
+
+
 def test_a_closed_editor_is_freed_and_one_still_saving_only_after_its_save(qapp, clip, tmp_path, monkeypatch):
     """1.38.5 (measured during 1.38.3): a closed editor stayed in memory until Fog Scout quit. The "Ton" box is never
     shown in the big editor (the mute button stands for it) and had no Qt parent: its C++ object outlived the window,
@@ -360,6 +379,7 @@ def test_a_closed_editor_is_freed_and_one_still_saving_only_after_its_save(qapp,
     import threading
     import weakref
     from fogscout import qt_clip
+    before = set(threading.enumerate())                      # windows of earlier tests may keep theirs
     win = _window(qapp, clip, tmp_path)
     win.mute_btn.click()                                     # every kind of slot the window connects, used once
     win.mute_btn.click()
@@ -367,11 +387,9 @@ def test_a_closed_editor_is_freed_and_one_still_saving_only_after_its_save(qapp,
     win.split_at_playhead()
     win.volume.setValue(60)
     win.close()
-    _gone(qapp)
     ref = weakref.ref(win)
     win = None
-    gc.collect()
-    assert ref() is None
+    assert _freed(qapp, ref, before)
 
     saved = []
     win = _window(qapp, clip, tmp_path, on_saved=saved.append)
@@ -392,14 +410,14 @@ def test_a_closed_editor_is_freed_and_one_still_saving_only_after_its_save(qapp,
     gate.set()
     assert _pump(qapp, lambda: saved, 60)                    # … through _drain_closed, so the App still hears of it
     assert len(saved) == 1 and os.path.getsize(saved[0]) > 0 and not qt_clip._SAVES
-    _gone(qapp, 0.5)
-    gc.collect()
-    assert ref() is None
+    assert _freed(qapp, ref, before)
 
 
 def test_closing_the_editor_while_it_analyses_ends_its_threads_and_ffmpeg(qapp, clip, tmp_path, monkeypatch):
     """Post-review 1.16.2: closed at once after opening – the waveform/level analysis gets the cancel, its threads
-    end, no ffmpeg it started is left running, and nothing arrives at the closed window afterwards."""
+    end, no ffmpeg it started is left running, and nothing arrives at the closed window afterwards. FSC-0023: the
+    first window of the process also begins the look for the encoders ("encoder-detect"), whose ffmpeg runs do not
+    end with the window – they are waited for too, else one of them was taken for a forgotten one."""
     import threading
     from fogscout import clipedit, qt_editor
     started = []
@@ -417,14 +435,10 @@ def test_closing_the_editor_while_it_analyses_ends_its_threads_and_ffmpeg(qapp, 
     qapp.processEvents()
     win.close()
     assert win._cancel.is_set()
-    deadline = time.time() + 30                        # the strip lets its running key-frame seeks finish (~0.2 s)
-    mine = lambda: [t.name for t in threading.enumerate() if t not in before and t.is_alive()   # noqa: E731
-                    and t.name.startswith("clip-")]
-    while time.time() < deadline and mine():
-        qapp.processEvents()
-        time.sleep(0.05)
-    assert not mine()
-    assert not [p.args for p in started if p.poll() is None]
+    mine = lambda: _working(before, "clip-", "encoder-detect")   # noqa: E731
+    assert _pump(qapp, lambda: not mine(), 120), mine()    # the strip lets its running key-frame seeks finish
+    left = lambda: [p.args for p in started if p.poll() is None]   # noqa: E731
+    assert not left()
 
 
 def test_a_file_that_is_no_video_opens_without_a_crash(qapp, tmp_path):
