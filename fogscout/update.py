@@ -33,6 +33,10 @@ EN = {
     "Update übersprungen: git ist nicht installiert.": "Update skipped: git is not installed.",
     "Update übersprungen: kein Git-Ordner (entpackte Kopie).": "Update skipped: not a git folder (unpacked copy).",
     "Update übersprungen: {reason}": "Update skipped: {reason}",
+    "Update übersprungen: Der geholte Stand liess sich nicht bestimmen.":
+        "Update skipped: the fetched version could not be identified.",
+    "Update übersprungen: Der Stand des Ordners hat sich während der Prüfung geändert.":
+        "Update skipped: the folder changed during the check.",
     "Update übersprungen: Zweig „{current}“ statt „{branch}“.":
         "Update skipped: branch “{current}” instead of “{branch}”.",
     "Update übersprungen: eigene Änderungen an Programmdateien.":
@@ -257,16 +261,35 @@ def _move_origin(root) -> bool:
     return _git(root, "remote", "set-url", "origin", REPO_URL)[0] == 0
 
 
+FULL_ID = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
+
+
 def _fetch(root, branch):
-    """git fetch; returns (old, new, None) or (None, None, message)."""
+    """git fetch; returns (old, new, None) or (None, None, message). FSC-0024: ``new`` is the full id of the fetched
+    commit, read here once – every other fetch in this folder moves git's own note of it, so nothing after this asks
+    that note again."""
     _move_origin(root)
     _, old = _git(root, "rev-parse", "HEAD")
     code, out = _git(root, "fetch", "--quiet", "origin", branch, timeout=FETCH_TIMEOUT)
     if code != 0:
         return None, None, _t(root, "Update übersprungen: GitHub nicht erreichbar") + (
             f" ({out.splitlines()[-1]})" if out else ".")
-    _, new = _git(root, "rev-parse", "FETCH_HEAD")
+    code, new = _git(root, "rev-parse", "--verify", "FETCH_HEAD^{commit}")
+    if code != 0 or not FULL_ID.fullmatch(new) or not FULL_ID.fullmatch(old):
+        return None, None, _t(root, "Update übersprungen: Der geholte Stand liess sich nicht bestimmen.")
     return old, new, None
+
+
+def _folder_problem(root, branch, old):
+    """FSC-0024: right before the merge – why this folder is not the one that was checked any more, or None."""
+    problem = _repo_problem(root, branch)
+    if problem:
+        return problem
+    if _git(root, "rev-parse", "HEAD") != (0, old):
+        return _t(root, "Update übersprungen: Der Stand des Ordners hat sich während der Prüfung geändert.")
+    if _git(root, "diff", "--quiet", "HEAD")[0] != 0:
+        return _t(root, "Update übersprungen: eigene Änderungen an Programmdateien.")
+    return None
 
 
 def _changes(root, old, new):
@@ -286,7 +309,7 @@ def check(root: str, branch: str = "main"):
         return "error", problem, False
     if new == old:
         return "current", _t(root, "Kein Update – Version {version} ist aktuell.", version=_version(root, old)), False
-    if _git(root, "merge-base", "--is-ancestor", "HEAD", "FETCH_HEAD")[0] != 0:
+    if _git(root, "merge-base", "--is-ancestor", old, new)[0] != 0:
         return "error", _t(root, "Update übersprungen: eigene Commits auf main (kein reines Nachziehen möglich)."), False
     msg = _t(root, "Update verfügbar: {old} → {new}", old=_version(root, old), new=_version(root, new))
     try:
@@ -312,9 +335,12 @@ def update(root: str, branch: str = "main"):
         return SKIPPED, problem
     if new == old:
         return NOTHING, ""
-    if _git(root, "merge-base", "--is-ancestor", "HEAD", "FETCH_HEAD")[0] != 0:
+    if _git(root, "merge-base", "--is-ancestor", old, new)[0] != 0:
         return SKIPPED, _t(root, "Update übersprungen: eigene Commits auf main (kein reines Nachziehen möglich).")
-    code, out = _git(root, "merge", "--ff-only", "--quiet", "FETCH_HEAD")
+    problem = _folder_problem(root, branch, old)
+    if problem:
+        return SKIPPED, problem
+    code, out = _git(root, "merge", "--ff-only", "--quiet", new)
     if code != 0:
         return SKIPPED, _t(root, "Update fehlgeschlagen, alter Stand bleibt: {error}", error=out)
     # files (maybe start.bat itself) have changed now: whatever happens below, report UPDATED so
