@@ -146,6 +146,30 @@ def test_ci_and_start_bat_install_only_pinned_tools():
         assert "pip install pip==" not in text and "--require-hashes --only-binary=:all: -r requirements-pip.txt" in text
 
 
+def test_main_takes_only_releases_from_develop_or_a_hotfix():
+    """Branch model (26.12.2026): every reviewed change goes to develop, main only gets releases – start.bat follows
+    main (update.py), so its users get nothing that was not released. The check "release-source" (required on main)
+    lets a pull request into main through only from develop or hotfix/* of this repository; both workflows also run
+    on pushes to develop, and the release still starts by hand on main alone."""
+    with open(os.path.join(ROOT, ".github", "workflows", "tests.yml"), encoding="utf-8") as fh:
+        tests = fh.read()
+    with open(os.path.join(ROOT, ".github", "workflows", "build.yml"), encoding="utf-8") as fh:
+        build = fh.read()
+    for wf in (tests, build):
+        assert "push:\n    branches: [main, develop]" in wf
+    job = tests[tests.index("\n  release-source:"):]
+    assert "name: release-source" in job
+    assert "if: github.event_name == 'pull_request' && github.base_ref == 'main'" in job
+    assert '"$HEAD" == "develop" || "$HEAD" == hotfix/*' in job and '"$HEAD_REPO" != "$BASE_REPO"' in job
+    script = job[job.index("        run: |"):]
+    assert "${{" not in script                              # the branch name only through the environment
+    assert "github.ref == 'refs/heads/main'" in build and "refs/heads/develop" not in build     # publishes: main only
+    from fogscout import update
+    import inspect
+    assert inspect.signature(update.check).parameters["branch"].default == "main"               # start.bat: main
+    assert inspect.signature(update.update).parameters["branch"].default == "main"
+
+
 def test_every_rule_file_is_named_in_claude_md():
     """1.50.4 (CLAUDE.md stood at 79 998 of 80 000 bytes): the long rule paragraphs of the integrations moved word for
     word to docs/regeln/ – each file must stay linked from CLAUDE.md's hard rules, or the rule would be lost."""

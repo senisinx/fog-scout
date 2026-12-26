@@ -1,4 +1,4 @@
-# Runs the test suite on every pull request and push to main: on Linux, and on Windows for the
+# Runs the test suite on every pull request and push to main or develop: on Linux, and on Windows for the
 # Win32 parts (native overlay, notification window, hotkeys, window capture) that Linux never runs.
 # 1.28: every supported Python (3.12–3.14, start.bat) on Linux, the lowest and highest on Windows; the jobs on
 # 3.12 keep their old names ("pytest", "windows") so required checks stay the same. Actions are pinned to the
@@ -8,13 +8,13 @@ name: Tests
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, develop]
 
 permissions:
   contents: read
 
 concurrency:
-  # a new push to the same pull request cancels its older run; runs on main always finish
+  # a new push to the same pull request cancels its older run; runs on main and develop always finish
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -83,3 +83,25 @@ jobs:
         run: python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 tests
       - name: Messwerte Wiedergabe (Media Foundation, nur Ausgabe – keine Grenze)
         run: python -m pytest -q -s --timeout=300 -o faulthandler_timeout=120 tests/test_windows.py -k media_foundation
+
+  # Branch model (26.12.2026): develop takes every reviewed change, main only releases – start.bat follows main
+  # (fogscout/update.py), so nothing reaches those users before it was released. A pull request into main comes
+  # from develop or a hotfix/* branch of this repository; the check is required on main. Skipped everywhere else.
+  release-source:
+    name: release-source
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Nach main nur von develop oder hotfix/*
+        env:                               # never in the script itself: a branch name is text from outside
+          HEAD: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ "$HEAD_REPO" != "$BASE_REPO" ]]; then
+            echo "::error::Pull requests into main come from this repository only"; exit 1
+          fi
+          if [[ "$HEAD" == "develop" || "$HEAD" == hotfix/* ]]; then exit 0; fi
+          echo "::error::Pull requests into main come from develop or hotfix/* only – open it against develop"; exit 1
