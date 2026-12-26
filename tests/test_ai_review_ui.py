@@ -159,6 +159,13 @@ def test_half_a_character_does_not_stop_the_project_from_being_saved(kind):
     project.canonical({"short": shorts.to_dict(new.short)})                        # raised UnicodeEncodeError
 
 
+def test_half_a_character_in_a_project_file_does_not_stop_it_from_being_saved():
+    from fogscout import project, shorts
+    spec = shorts.from_dict({"layout": "blur", "title": "a\ud800b", "title_size": 1, "subs": [[0.0, 1.0, "c\udfffd 😀"]]})
+    assert spec.title == "ab" and [s.text for s in spec.subs] == ["cd 😀"]
+    project.canonical({"short": shorts.to_dict(spec)})
+
+
 # ------------------------------------------------------------------ F05: after an import without a restart
 def test_replaced_settings_stop_every_request_until_the_restart(tmp_path):
     class App:
