@@ -3793,6 +3793,8 @@ T = {
         'YouTube: accesso scaduto – fai clic ancora una volta su «Connetti a YouTube».',
     'YouTube: {n} in der Warteschlange – wartet, bis Lobby und Runde vorbei sind':
         'YouTube: {n} in coda – in attesa che lobby e round siano finiti',
+    'YouTube: {n} in der Warteschlange – dein Kanal hat sein Tageslimit für Uploads erreicht, neuer Versuch ab {when}':
+        'YouTube: {n} in coda – il tuo canale ha raggiunto il limite giornaliero di caricamenti, nuovo tentativo alle {when}',
     'YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}':
         'YouTube: {n} in coda – quota giornaliera esaurita, continua alle {when}',
     'YouTube: lädt {file} hoch ({pct} %)':
@@ -3829,14 +3831,14 @@ T = {
         'permesso mancante – fai clic ancora una volta su «Connetti a YouTube»',
     'YouTube: verbunden – für Playlists einmal neu „Mit YouTube verbinden“ klicken.':
         'YouTube: connesso – per le playlist fai clic ancora una volta su «Connetti a YouTube».',
-    'Nach dem Upload kommt jedes Video in die gewählte Playlist – für Clips und Runden getrennt wählbar, beide dürfen dieselbe sein. Braucht bei Google die Berechtigung „YouTube-Konto verwalten“ statt nur „Videos hochladen“: nach dem Anhaken einmal neu „Mit YouTube verbinden“. Das Programm nutzt davon nur Playlists auflisten und Video einsortieren (50 Einheiten je Video; es bleiben sechs Uploads am Tag).':
-        'Dopo il caricamento ogni video va nella playlist scelta – separatamente per clip e round, possono anche essere la stessa. Richiede il permesso di Google «Gestire il tuo account YouTube» invece del solo «Caricare video»: dopo averla spuntata, fai clic ancora una volta su «Connetti a YouTube». Il programma lo usa solo per elencare le playlist e inserirvi un video (50 unità per video; restano sei caricamenti al giorno).',
+    'Nach dem Upload kommt jedes Video in die gewählte Playlist – für Clips und Runden getrennt wählbar, beide dürfen dieselbe sein. Braucht bei Google die Berechtigung „YouTube-Konto verwalten“ statt nur „Videos hochladen“: nach dem Anhaken einmal neu „Mit YouTube verbinden“. Das Programm nutzt davon nur Playlists auflisten und Video einsortieren.':
+        'Dopo il caricamento ogni video va nella playlist scelta – separatamente per clip e round, possono anche essere la stessa. Richiede il permesso di Google «Gestire il tuo account YouTube» invece del solo «Caricare video»: dopo averla spuntata, fai clic ancora una volta su «Connetti a YouTube». Il programma lo usa solo per elencare le playlist e inserirvi un video.',
     'Holt die Liste deiner Playlists von YouTube (1 Einheit) in die beiden Auswahlfelder. Neue Playlists legst du auf YouTube an und lädst die Liste danach neu.':
         "Recupera da YouTube l'elenco delle tue playlist (1 unità) nelle due scelte. Le nuove playlist le crei su YouTube, poi carichi di nuovo l'elenco.",
     'YouTube: Fehler – {error}':
         'YouTube: errore – {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Fog Scout lädt höchstens sechs Videos am Tag hoch, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        "Ogni nuova clip (F8 e dall'editor) entra in coda e va sul tuo canale appena non sei né in una lobby né in un round – con la visibilità a destra, privata per impostazione predefinita. I round vengono caricati solo su richiesta (clic destro in Registrazioni). Fog Scout carica al massimo sei video al giorno, il resto aspetta il giorno dopo. Il file resta sul disco.",
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
+        "Ogni nuova clip (F8 e dall'editor) entra in coda e va sul tuo canale appena non sei né in una lobby né in un round – con la visibilità a destra, privata per impostazione predefinita. I round vengono caricati solo su richiesta (clic destro in Registrazioni). Google consente 100 caricamenti al giorno, il tuo canale può avere un proprio limite giornaliero; il resto aspetta il giorno dopo. Il file resta sul disco.",
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         'Apre nel browser la pagina delle credenziali della console Google Cloud: crea un progetto, attiva «YouTube Data API v3», crea un client OAuth «App desktop», incolla qui client ID e secret.',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':

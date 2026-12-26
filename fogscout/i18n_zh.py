@@ -3793,6 +3793,8 @@ T = {
         'YouTube：登录已过期，请再次点击“连接 YouTube”。',
     'YouTube: {n} in der Warteschlange – wartet, bis Lobby und Runde vorbei sind':
         'YouTube：{n} 个在队列中，等待大厅和对局结束',
+    'YouTube: {n} in der Warteschlange – dein Kanal hat sein Tageslimit für Uploads erreicht, neuer Versuch ab {when}':
+        'YouTube：{n} 个在队列中，你的频道已达到每日上传上限，将于 {when} 重试',
     'YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}':
         'YouTube：{n} 个在队列中，每日配额已用完，将于 {when} 继续',
     'YouTube: lädt {file} hoch ({pct} %)':
@@ -3829,14 +3831,14 @@ T = {
         '缺少权限，请再次点击“连接 YouTube”',
     'YouTube: verbunden – für Playlists einmal neu „Mit YouTube verbinden“ klicken.':
         'YouTube：已连接。如需使用播放列表，请再次点击“连接 YouTube”。',
-    'Nach dem Upload kommt jedes Video in die gewählte Playlist – für Clips und Runden getrennt wählbar, beide dürfen dieselbe sein. Braucht bei Google die Berechtigung „YouTube-Konto verwalten“ statt nur „Videos hochladen“: nach dem Anhaken einmal neu „Mit YouTube verbinden“. Das Programm nutzt davon nur Playlists auflisten und Video einsortieren (50 Einheiten je Video; es bleiben sechs Uploads am Tag).':
-        '上传后，每个视频都会放入所选的播放列表，片段和对局分开设置，两者也可以相同。需要 Google 的“管理你的 YouTube 账号”权限，而不仅是“上传视频”：勾选后请再次点击“连接 YouTube”。程序仅用它来列出播放列表和将视频归入其中（每个视频 50 个单位；每天仍可上传六次）。',
+    'Nach dem Upload kommt jedes Video in die gewählte Playlist – für Clips und Runden getrennt wählbar, beide dürfen dieselbe sein. Braucht bei Google die Berechtigung „YouTube-Konto verwalten“ statt nur „Videos hochladen“: nach dem Anhaken einmal neu „Mit YouTube verbinden“. Das Programm nutzt davon nur Playlists auflisten und Video einsortieren.':
+        '上传后，每个视频都会放入所选的播放列表，片段和对局分开设置，两者也可以相同。需要 Google 的“管理你的 YouTube 账号”权限，而不仅是“上传视频”：勾选后请再次点击“连接 YouTube”。程序仅用它来列出播放列表和将视频归入其中。',
     'Holt die Liste deiner Playlists von YouTube (1 Einheit) in die beiden Auswahlfelder. Neue Playlists legst du auf YouTube an und lädst die Liste danach neu.':
         '从 YouTube 获取你的播放列表（1 个单位）并填入两个选项。在 YouTube 上创建新播放列表后，请重新加载列表。',
     'YouTube: Fehler – {error}':
         'YouTube：错误 – {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Fog Scout lädt höchstens sechs Videos am Tag hoch, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        '每个新片段（F8 和来自编辑器的）都会加入队列，并在你既不在大厅也不在对局中时上传到你的频道，可见性按右侧设置，默认为私享。对局只在你要求时上传（在“录像”下右键单击）。Fog Scout 每天最多上传六个视频，其余的等到第二天。文件保留在磁盘上。',
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
+        '每个新片段（F8 和来自编辑器的）都会加入队列，并在你既不在大厅也不在对局中时上传到你的频道，可见性按右侧设置，默认为私享。对局只在你要求时上传（在“录像”下右键单击）。Google 每天允许上传 100 次，你的频道可能另有每日上限；其余的等到第二天。文件保留在磁盘上。',
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         '在浏览器中打开 Google Cloud 控制台的凭据页面：创建项目，启用“YouTube Data API v3”，创建“Desktop app”类型的 OAuth 客户端，将客户端 ID 和密钥粘贴到这里。',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':

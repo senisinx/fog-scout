@@ -3793,6 +3793,8 @@ T = {
         'YouTube：ログインの有効期限が切れました – もう一度「YouTube に接続」をクリックしてください。',
     'YouTube: {n} in der Warteschlange – wartet, bis Lobby und Runde vorbei sind':
         'YouTube：{n} 件待機中 – ロビーとラウンドが終わるまで待機',
+    'YouTube: {n} in der Warteschlange – dein Kanal hat sein Tageslimit für Uploads erreicht, neuer Versuch ab {when}':
+        'YouTube：{n} 件待機中 – チャンネルの 1 日のアップロード上限に達しました。{when} に再試行します',
     'YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}':
         'YouTube：{n} 件待機中 – 1 日の割り当てを使い切りました。{when} に再開します',
     'YouTube: lädt {file} hoch ({pct} %)':
@@ -3829,14 +3831,14 @@ T = {
         '権限がありません – もう一度「YouTube に接続」をクリックしてください',
     'YouTube: verbunden – für Playlists einmal neu „Mit YouTube verbinden“ klicken.':
         'YouTube：接続済み – 再生リストを使うには、もう一度「YouTube に接続」をクリックしてください。',
-    'Nach dem Upload kommt jedes Video in die gewählte Playlist – für Clips und Runden getrennt wählbar, beide dürfen dieselbe sein. Braucht bei Google die Berechtigung „YouTube-Konto verwalten“ statt nur „Videos hochladen“: nach dem Anhaken einmal neu „Mit YouTube verbinden“. Das Programm nutzt davon nur Playlists auflisten und Video einsortieren (50 Einheiten je Video; es bleiben sechs Uploads am Tag).':
-        'アップロード後、各動画を選択した再生リストに追加します – クリップとラウンドで別々に設定でき、同じでもかまいません。「動画のアップロード」だけでなく Google の権限「YouTube アカウントの管理」が必要です：チェックを入れた後、もう一度「YouTube に接続」をクリックしてください。プログラムはこの権限を再生リストの一覧取得と動画の振り分けにのみ使用します（動画 1 本につき 50 ユニット。1 日 6 件のアップロードは引き続き可能です）。',
+    'Nach dem Upload kommt jedes Video in die gewählte Playlist – für Clips und Runden getrennt wählbar, beide dürfen dieselbe sein. Braucht bei Google die Berechtigung „YouTube-Konto verwalten“ statt nur „Videos hochladen“: nach dem Anhaken einmal neu „Mit YouTube verbinden“. Das Programm nutzt davon nur Playlists auflisten und Video einsortieren.':
+        'アップロード後、各動画を選択した再生リストに追加します – クリップとラウンドで別々に設定でき、同じでもかまいません。「動画のアップロード」だけでなく Google の権限「YouTube アカウントの管理」が必要です：チェックを入れた後、もう一度「YouTube に接続」をクリックしてください。プログラムはこの権限を再生リストの一覧取得と動画の振り分けにのみ使用します。',
     'Holt die Liste deiner Playlists von YouTube (1 Einheit) in die beiden Auswahlfelder. Neue Playlists legst du auf YouTube an und lädst die Liste danach neu.':
         'YouTube から再生リストの一覧を取得し（1 ユニット）、2 つの選択肢に入れます。新しい再生リストは YouTube で作成してから、一覧を再度読み込んでください。',
     'YouTube: Fehler – {error}':
         'YouTube：エラー – {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Fog Scout lädt höchstens sechs Videos am Tag hoch, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        '新しいクリップ（F8 とエディターから）はすべてキューに入り、ロビーにもラウンドにもいないときにチャンネルへアップロードされます – 公開設定は右の設定どおりで、既定は非公開です。ラウンドはリクエストした場合のみアップロードされます（「録画」で右クリック）。Fog Scout がアップロードするのは 1 日最大 6 件で、残りは翌日まで待機します。ファイルはディスクに残ります。',
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
+        '新しいクリップ（F8 とエディターから）はすべてキューに入り、ロビーにもラウンドにもいないときにチャンネルへアップロードされます – 公開設定は右の設定どおりで、既定は非公開です。ラウンドはリクエストした場合のみアップロードされます（「録画」で右クリック）。Google が認めるアップロードは 1 日 100 件までで、チャンネル独自の 1 日の上限がある場合もあります。残りは翌日まで待機します。ファイルはディスクに残ります。',
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         'ブラウザーで Google Cloud コンソールの認証情報ページを開きます：プロジェクトを作成し、「YouTube Data API v3」を有効にし、OAuth クライアント「デスクトップ アプリ」を作成して、クライアント ID とシークレットをここに貼り付けてください。',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':

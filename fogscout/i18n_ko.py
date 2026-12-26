@@ -3793,6 +3793,8 @@ T = {
         'YouTube: 로그인 만료 – ‘YouTube에 연결’을 한 번 더 클릭하세요.',
     'YouTube: {n} in der Warteschlange – wartet, bis Lobby und Runde vorbei sind':
         'YouTube: {n}개 대기 중 – 로비와 라운드가 끝날 때까지 대기',
+    'YouTube: {n} in der Warteschlange – dein Kanal hat sein Tageslimit für Uploads erreicht, neuer Versuch ab {when}':
+        'YouTube: {n}개 대기 중 – 채널의 일일 업로드 한도에 도달했습니다. {when}에 다시 시도',
     'YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}':
         'YouTube: {n}개 대기 중 – 일일 할당량 소진, {when}에 계속',
     'YouTube: lädt {file} hoch ({pct} %)':
@@ -3829,14 +3831,14 @@ T = {
         '권한 없음 – ‘YouTube에 연결’을 한 번 더 클릭하세요',
     'YouTube: verbunden – für Playlists einmal neu „Mit YouTube verbinden“ klicken.':
         'YouTube: 연결됨 – 재생목록을 쓰려면 ‘YouTube에 연결’을 한 번 더 클릭하세요.',
-    'Nach dem Upload kommt jedes Video in die gewählte Playlist – für Clips und Runden getrennt wählbar, beide dürfen dieselbe sein. Braucht bei Google die Berechtigung „YouTube-Konto verwalten“ statt nur „Videos hochladen“: nach dem Anhaken einmal neu „Mit YouTube verbinden“. Das Programm nutzt davon nur Playlists auflisten und Video einsortieren (50 Einheiten je Video; es bleiben sechs Uploads am Tag).':
-        '업로드 후 모든 동영상이 선택한 재생목록에 들어갑니다 – 클립과 라운드를 따로, 둘이 같아도 됩니다. ‘동영상 업로드’ 대신 Google의 ‘YouTube 계정 관리’ 권한이 필요합니다: 체크한 후 ‘YouTube에 연결’을 한 번 더 클릭하세요. 프로그램은 이 권한을 재생목록 나열과 동영상 추가에만 씁니다(동영상당 50단위, 하루 업로드 6개는 그대로 가능).',
+    'Nach dem Upload kommt jedes Video in die gewählte Playlist – für Clips und Runden getrennt wählbar, beide dürfen dieselbe sein. Braucht bei Google die Berechtigung „YouTube-Konto verwalten“ statt nur „Videos hochladen“: nach dem Anhaken einmal neu „Mit YouTube verbinden“. Das Programm nutzt davon nur Playlists auflisten und Video einsortieren.':
+        '업로드 후 모든 동영상이 선택한 재생목록에 들어갑니다 – 클립과 라운드를 따로, 둘이 같아도 됩니다. ‘동영상 업로드’ 대신 Google의 ‘YouTube 계정 관리’ 권한이 필요합니다: 체크한 후 ‘YouTube에 연결’을 한 번 더 클릭하세요. 프로그램은 이 권한을 재생목록 나열과 동영상 추가에만 씁니다.',
     'Holt die Liste deiner Playlists von YouTube (1 Einheit) in die beiden Auswahlfelder. Neue Playlists legst du auf YouTube an und lädst die Liste danach neu.':
         'YouTube에서 재생목록 목록을 가져와(1단위) 두 선택 상자에 넣습니다. 새 재생목록은 YouTube에서 만든 후 목록을 다시 불러오세요.',
     'YouTube: Fehler – {error}':
         'YouTube: 오류 – {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Fog Scout lädt höchstens sechs Videos am Tag hoch, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        '새 클립(F8과 편집기에서)은 모두 대기열에 들어가며, 로비나 라운드 중이 아닐 때 바로 채널에 올라갑니다 – 공개 범위는 오른쪽 설정, 기본값은 비공개. 라운드는 요청할 때만 업로드됩니다(녹화에서 오른쪽 클릭). Fog Scout는 하루 최대 6개의 동영상을 업로드하며, 나머지는 다음 날까지 기다립니다. 파일은 디스크에 남습니다.',
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
+        '새 클립(F8과 편집기에서)은 모두 대기열에 들어가며, 로비나 라운드 중이 아닐 때 바로 채널에 올라갑니다 – 공개 범위는 오른쪽 설정, 기본값은 비공개. 라운드는 요청할 때만 업로드됩니다(녹화에서 오른쪽 클릭). Google은 하루 100개의 업로드를 허용하며, 채널에 자체 일일 한도가 있을 수 있습니다. 나머지는 다음 날까지 기다립니다. 파일은 디스크에 남습니다.',
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         '브라우저에서 Google Cloud 콘솔의 사용자 인증 정보 페이지를 엽니다: 프로젝트를 만들고, ‘YouTube Data API v3’를 사용 설정하고, OAuth 클라이언트 ‘데스크톱 앱’을 만든 후 클라이언트 ID와 보안 비밀을 여기에 붙여 넣으세요.',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':

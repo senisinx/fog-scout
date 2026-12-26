@@ -3793,6 +3793,8 @@ T = {
         'YouTube: вход истёк — нажмите «Подключить YouTube» ещё раз.',
     'YouTube: {n} in der Warteschlange – wartet, bis Lobby und Runde vorbei sind':
         'YouTube: в очереди {n} — ожидание, пока не закончатся лобби и раунд',
+    'YouTube: {n} in der Warteschlange – dein Kanal hat sein Tageslimit für Uploads erreicht, neuer Versuch ab {when}':
+        'YouTube: в очереди {n} — ваш канал достиг дневного лимита загрузок, новая попытка в {when}',
     'YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}':
         'YouTube: в очереди {n} — дневная квота исчерпана, продолжение в {when}',
     'YouTube: lädt {file} hoch ({pct} %)':
@@ -3829,14 +3831,14 @@ T = {
         'нет разрешения — нажмите «Подключить YouTube» ещё раз',
     'YouTube: verbunden – für Playlists einmal neu „Mit YouTube verbinden“ klicken.':
         'YouTube: подключено — для плейлистов нажмите «Подключить YouTube» ещё раз.',
-    'Nach dem Upload kommt jedes Video in die gewählte Playlist – für Clips und Runden getrennt wählbar, beide dürfen dieselbe sein. Braucht bei Google die Berechtigung „YouTube-Konto verwalten“ statt nur „Videos hochladen“: nach dem Anhaken einmal neu „Mit YouTube verbinden“. Das Programm nutzt davon nur Playlists auflisten und Video einsortieren (50 Einheiten je Video; es bleiben sechs Uploads am Tag).':
-        'После загрузки каждое видео попадает в выбранный плейлист — отдельно для клипов и раундов, оба могут совпадать. Нужно разрешение Google «Управление аккаунтом YouTube» вместо только «Загрузка видео»: после отметки ещё раз нажмите «Подключить YouTube». Программа использует его только для списка плейлистов и добавления видео (50 единиц на видео; остаётся шесть загрузок в день).',
+    'Nach dem Upload kommt jedes Video in die gewählte Playlist – für Clips und Runden getrennt wählbar, beide dürfen dieselbe sein. Braucht bei Google die Berechtigung „YouTube-Konto verwalten“ statt nur „Videos hochladen“: nach dem Anhaken einmal neu „Mit YouTube verbinden“. Das Programm nutzt davon nur Playlists auflisten und Video einsortieren.':
+        'После загрузки каждое видео попадает в выбранный плейлист — отдельно для клипов и раундов, оба могут совпадать. Нужно разрешение Google «Управление аккаунтом YouTube» вместо только «Загрузка видео»: после отметки ещё раз нажмите «Подключить YouTube». Программа использует его только для списка плейлистов и добавления видео.',
     'Holt die Liste deiner Playlists von YouTube (1 Einheit) in die beiden Auswahlfelder. Neue Playlists legst du auf YouTube an und lädst die Liste danach neu.':
         'Загружает с YouTube список ваших плейлистов (1 единица) в оба списка выбора. Новые плейлисты создайте на YouTube, затем загрузите список снова.',
     'YouTube: Fehler – {error}':
         'YouTube: ошибка — {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Fog Scout lädt höchstens sechs Videos am Tag hoch, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        'Каждый новый клип (F8 и из редактора) встаёт в очередь и загружается на ваш канал, как только вы не в лобби и не в раунде — с доступом, выбранным справа, по умолчанию частным. Раунды загружаются только по запросу (правый щелчок в «Записи»). Fog Scout загружает не больше шести видео в день, остальное ждёт следующего дня. Файл остаётся на диске.',
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt 100 Uploads am Tag, dein Kanal kann ein eigenes Tageslimit haben; der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
+        'Каждый новый клип (F8 и из редактора) встаёт в очередь и загружается на ваш канал, как только вы не в лобби и не в раунде — с доступом, выбранным справа, по умолчанию частным. Раунды загружаются только по запросу (правый щелчок в «Записи»). Google разрешает 100 загрузок в день, у вашего канала может быть собственный дневной лимит; остальное ждёт следующего дня. Файл остаётся на диске.',
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         'Открывает страницу учётных данных консоли Google Cloud в браузере: создайте проект, включите «YouTube Data API v3», создайте OAuth-клиент «Desktop app», вставьте сюда Client ID и secret.',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':

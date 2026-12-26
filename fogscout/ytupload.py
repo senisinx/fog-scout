@@ -15,11 +15,11 @@ these requests. Only files from the recordings folder (``Job.rel``) are uploaded
   Google answers 308 with how far it got, the last PUT answers the video). A pause (a round is running: the
   upload would eat the game's bandwidth), a network error or a restart continue where Google says
   (``resume_point``) – the session URI is kept in the queue, the queue in the settings.
-- **Quota**: at most six uploads a day – our own limit now: ``Quota`` counts with what Google charged until December
-  2025, 10 000 units per project and day and 1 600 per ``videos.insert``. Since June 2026 Google gives that method
-  a quota of its own, 100 calls a day (docs/regeln/youtube.md). It counts them (the day turns at Pacific midnight,
-  taken as 08:00 UTC: during daylight time the real reset is an hour earlier, so we wait that hour); a
-  ``quotaExceeded`` answer marks the day used up. The queue waits for the next day, nothing is dropped.
+- **Quota** (FSC-0020): Google's own numbers, no limit of ours. Since June 2026 ``videos.insert`` has a pool of its
+  own, ``UPLOADS_DAY`` calls per project and day; the playlist calls take units from the general ``QUOTA_DAY``.
+  ``Quota`` counts both (the day turns at Pacific midnight). ``quotaExceeded`` ends the day for the pool that was
+  asked, ``uploadLimitExceeded`` – the channel's own daily limit, which Google does not number – ends it for uploads.
+  The queue waits for the next day, nothing is dropped.
 - Only the standard library (urllib, json, secrets). Everything but the thread is pure; ``ENDPOINTS`` and
   ``OPENER`` let the tests point it at a fake Google on 127.0.0.1.
 """
@@ -58,8 +58,9 @@ LIST_COST = 1                     # playlists.list, per page of 50
 PLAYLIST_PAGES = 4                # at most 200 playlists are listed
 REDIRECT_PATH = spotify.REDIRECT_PATH
 LOGIN_WAIT_S = 180.0
+UPLOADS_DAY = 100                 # videos.insert calls per project and day (Google's default since 1 June 2026)
 QUOTA_DAY = 10000                 # units per project and day (Google's default for all but uploads and searches)
-UPLOAD_COST = 1600                # videos.insert until December 2025 – kept as our own limit (module docstring)
+OLD_UPLOAD_COST = 1600            # units per upload in counts stored before FSC-0020 (Quota.from_dict)
 QUOTA_RESET_UTC_H = 8             # Pacific midnight in standard time (PST); see the module docstring
 QUOTA_RESET_DST_UTC_H = 7         # 1.11.2: … and in daylight time (PDT, second Sunday of March to first of November)
 CHUNK = 8 << 20                   # bytes per PUT – a multiple of 256 KiB (Google's rule)
@@ -126,6 +127,8 @@ def _error(code: int, body: bytes) -> YouTubeError:
         kind = "quota"
     elif reason == "uploadLimitExceeded":
         kind = "limit"
+    elif code == 403 and reason in ("rateLimitExceeded", "userRateLimitExceeded"):
+        kind = "rate"                                   # too many a minute: wait, never drop the video for it
     elif code == 403:
         kind = "forbidden"
     elif code in (404, 410):
@@ -272,38 +275,49 @@ def next_reset(now: float) -> float:
 @dataclass
 class Quota:
     day: str = ""
-    used: int = 0
-    refused: bool = False               # 1.57.174: Google itself said "used up" – nothing more today, not even chunks
+    used: int = 0                       # units of QUOTA_DAY (playlists)
+    uploads: int = 0                    # calls of UPLOADS_DAY (videos.insert)
+    refused: str = ""                   # Google itself said "no more uploads today", not even chunks: "quota" | "channel"
+    units_refused: bool = False         # … "units used up" to a playlist step
 
     def roll(self, now: float):
         day = quota_day(now)
         if self.day != day:
-            self.day, self.used, self.refused = day, 0, False
+            self.day, self.used, self.uploads, self.refused, self.units_refused = day, 0, 0, "", False
 
-    def allows(self, now: float, cost: int = UPLOAD_COST) -> bool:
+    def allows(self, now: float, uploads: int = 1, units: int = 0, sending: bool = True) -> bool:
+        """``uploads`` new calls of videos.insert and ``units`` for playlists; ``sending`` = the video is not up yet."""
         self.roll(now)
-        return not self.refused and self.used + cost <= QUOTA_DAY
+        return (not (sending and self.refused) and self.uploads + uploads <= UPLOADS_DAY
+                and (not units or (not self.units_refused and self.used + units <= QUOTA_DAY)))
 
-    def spend(self, now: float, cost: int = UPLOAD_COST):
+    def spend(self, now: float, uploads: int = 1, units: int = 0):
         self.roll(now)
-        self.used += cost
+        self.uploads += uploads
+        self.used += units
 
-    def exhaust(self, now: float):
+    def refuse(self, now: float, what: str):
+        """Google said no for today: "quota" (the project's uploads), "channel" (the channel's own limit), "units"."""
         self.roll(now)
-        self.used, self.refused = QUOTA_DAY, True
-
-    def left(self, now: float, cost: int = UPLOAD_COST) -> int:
-        """Uploads still possible today (``cost`` per upload – 1.11.2: with a playlist step 1 650, not 1 600)."""
-        self.roll(now)
-        return max(0, (QUOTA_DAY - self.used) // max(1, cost))
+        if what == "units":
+            self.units_refused = True
+        else:
+            self.refused = what
 
     @classmethod
     def from_dict(cls, d) -> "Quota":
         d = d if isinstance(d, dict) else {}
         try:
-            return cls(str(d.get("day") or ""), max(0, int(d.get("used") or 0)), d.get("refused") is True)
-        except (TypeError, ValueError):
+            used, uploads = max(0, int(d.get("used") or 0)), max(0, int(d.get("uploads") or 0))
+        except (TypeError, ValueError, OverflowError):
             return cls()
+        refused, units_refused = d.get("refused"), d.get("units_refused") is True
+        if "uploads" not in d:                          # counted before FSC-0020: 1 600 units per upload, in one pool
+            if refused is True:                         # Google's own "used up" stood as used = QUOTA_DAY: how many
+                used, refused, units_refused = 0, "quota", True         # there were is not known, today nothing goes
+            uploads, used = divmod(used, OLD_UPLOAD_COST)
+        return cls(str(d.get("day") or ""), used, uploads, refused if refused in ("quota", "channel") else "",
+                   units_refused)
 
 
 # ------------------------------------------------------------------ the queue (pure)
@@ -592,7 +606,8 @@ class Uploader(threading.Thread):
     def diag_line(self) -> str:
         return (f"YouTube: an={self.on}, Zustand={self.state}, Pause={self.paused}, Warteschlange={len(self.jobs)}, "
                 f"Playlists={self.manage}, Rechte={len(self._scopes)}, "
-                f"Kontingent={self.quota.used}/{QUOTA_DAY} ({self.quota.day}), hochgeladen={self.uploaded}, "
+                f"Uploads heute={self.quota.uploads}/{UPLOADS_DAY}, Einheiten={self.quota.used}/{QUOTA_DAY} "
+                f"({self.quota.day}), abgelehnt={self.quota.refused or self.quota.units_refused}, hochgeladen={self.uploaded}, "
                 f"Status={self.status}")
 
     # ---- thread
@@ -736,6 +751,9 @@ class Uploader(threading.Thread):
                             "„Desktop“ anlegen und den Zustimmungsbildschirm veröffentlichen."), False)
                 return
             self._keep_refresh(tok.refresh)
+            if self.quota.refused == "channel":           # maybe another channel now: ask again
+                self.quota.refused = ""
+                self._tell("quota", asdict(self.quota))
             self.state = "linked"
             self._say(self._linked_status(), True)
             if self.manage and self._has_manage():
@@ -790,12 +808,13 @@ class Uploader(threading.Thread):
     def _playlist_for(self, job: Job) -> str:
         return str(self.playlists.get(job.kind) or "") if self.manage else ""
 
-    def _cost(self, job: Job) -> int:
-        """Units the job still needs: the insert (unless the video is up already, or – 1.57.174 – its session is open:
+    def _allowed(self, job: Job, now: float) -> bool:
+        """The day still has what the job needs: the insert (unless the video is up already, or – 1.57.174 – its session is open:
         that was the insert, the chunks cost nothing; counted twice, a day's sixth video stopped half way until the
         next day) and the playlist step."""
         paid = bool(job.video) or valid_session(job.session)
-        return (0 if paid else UPLOAD_COST) + (PLAYLIST_COST if self._playlist_for(job) else 0)
+        return self.quota.allows(now, 0 if paid else 1, PLAYLIST_COST if self._playlist_for(job) else 0,
+                                 sending=not job.video)
 
     def _access_failed(self, e: YouTubeError):
         if e.kind == "auth":
@@ -818,7 +837,7 @@ class Uploader(threading.Thread):
                 self._access_failed(e)
             self._tell("playlists", {"ok": False, "why": str(e), "items": []})
             return
-        self.quota.spend(now, LIST_COST * max(1, pages))
+        self.quota.spend(now, 0, LIST_COST * max(1, pages))
         self._tell("quota", asdict(self.quota))
         self._tell("playlists", {"ok": True, "why": "", "items": [[pid, title] for pid, title in items]})
 
@@ -839,7 +858,7 @@ class Uploader(threading.Thread):
                 note["why"] = str(e)                      # no right, or the playlist is no more: the video stays up
                 self._tell("playlist", note)
             else:
-                self.quota.spend(now, PLAYLIST_COST)
+                self.quota.spend(now, 0, PLAYLIST_COST)
                 self._tell("quota", asdict(self.quota))
                 note["ok"] = True
                 self._tell("playlist", note)
@@ -887,9 +906,14 @@ class Uploader(threading.Thread):
         if now < self._retry_at:
             return
         job = self.jobs[0]
-        if not self.quota.allows(now, self._cost(job)):
-            self._say(_("YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}",
-                        n=len(self.jobs), when=time.strftime("%H:%M", time.localtime(next_reset(now)))), True)
+        if not self._allowed(job, now):
+            when = time.strftime("%H:%M", time.localtime(next_reset(now)))
+            if self.quota.refused == "channel" and not job.video:
+                self._say(_("YouTube: {n} in der Warteschlange – dein Kanal hat sein Tageslimit für Uploads erreicht, "
+                            "neuer Versuch ab {when}", n=len(self.jobs), when=when), True)
+            else:
+                self._say(_("YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}",
+                            n=len(self.jobs), when=when), True)
             return
         path = (fsops.rel_path(self.folder, job.rel) or "") if self.folder else ""   # 1.38.20: never outside the folder
         if not job.video and (not path or not os.path.isfile(path)):
@@ -922,7 +946,7 @@ class Uploader(threading.Thread):
             job.session = ""
         if job.session and job.size != size:                 # another length: the open session is of no use
             job.session = ""
-            if not self.quota.allows(now, self._cost(job)):
+            if not self._allowed(job, now):
                 self._queue_changed()
                 return                                       # the next tick waits for the quota
         if not job.session:
@@ -968,8 +992,8 @@ class Uploader(threading.Thread):
         self._playlist_step(job, access, now)
 
     def _failed(self, job: Job, e: YouTubeError):
-        if e.kind == "quota":
-            self.quota.exhaust(time.time())
+        if e.kind in ("quota", "limit"):
+            self.quota.refuse(time.time(), "units" if job.video else "channel" if e.kind == "limit" else "quota")
             self._tell("quota", asdict(self.quota))
             return                                        # the job waits for the next day
         if e.kind == "expired" and not self._expired_once:
@@ -979,7 +1003,7 @@ class Uploader(threading.Thread):
         if e.kind == "expired":
             # 1.46.4: 401 again with a fresh token (e.g. a session of another account from the queue) – was tried
             # again twice a second without end; now counted like a network error (RETRY_S, MAX_ATTEMPTS). The
-            # session stays: a new one would cost UPLOAD_COST of the day's quota on every try
+            # session stays: a new one would cost an upload of the day's quota on every try
             self._expired_once = False
             self._token = spotify.Token()
         if e.kind == "gone":
@@ -991,7 +1015,7 @@ class Uploader(threading.Thread):
             self.state = "login_needed"
             self._say(_("YouTube: Anmeldung abgelaufen – noch einmal „Mit YouTube verbinden“ klicken."), False)
             return
-        if e.kind in ("limit", "forbidden"):
+        if e.kind == "forbidden":
             self._give_up(job, str(e), final=True)
             return
         job.attempts += 1                                 # rate / net: wait, try again, give up eventually

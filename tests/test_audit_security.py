@@ -130,14 +130,14 @@ def test_a_video_whose_session_is_open_goes_on_when_the_days_quota_is_used(tmp_p
     after its first piece and went on the next day."""
     (tmp_path / "a.mp4").write_bytes(b"12345678")
     up, sent = _uploader(tmp_path, monkeypatch)
-    for _ in range(5):
+    for _ in range(yt.UPLOADS_DAY - 1):
         up.quota.spend(yt.time.time())
     up.jobs = [yt.Job(rel="a.mp4")]
     up._tick()
     assert len(up.jobs) == 1 and sent["bytes"] == b"1234"
     up._tick()
     assert not up.jobs and sent["bytes"] == b"12345678" and sent["opened"] == 1
-    up.jobs = [yt.Job(rel="a.mp4")]                                          # the seventh really waits
+    up.jobs = [yt.Job(rel="a.mp4")]                                          # the next one really waits
     up._tick()
     assert len(up.jobs) == 1 and sent["opened"] == 1
 
