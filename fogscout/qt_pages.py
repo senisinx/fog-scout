@@ -108,7 +108,7 @@ SETUP = (
         ("row", (("button", "st.more.yt_login"), ("stretch",))),
         ("fold", N_("Erklärung"), (("hint", "st.more.yt_text"), ("row", (("button", "st.more.yt_console"),
                                                                        ("stretch",))))),
-        ("sub", N_("Claude")), ("check", "st.more.cl_on"), ("check", "st.more.cl_editor"),
+        ("sub", N_("{ki}")), ("check", "st.more.cl_on"), ("check", "st.more.cl_editor"),
         ("row", (("label", "st.more.cl_key.label"), ("entry", "st.more.cl_key"), ("button", "st.more.cl_test"),
                  ("button", "st.more.cl_keys"), ("stretch",))),
         ("fold", N_("Erklärung"), (("hint", "st.more.cl_text"),)))),

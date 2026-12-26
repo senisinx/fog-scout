@@ -87,35 +87,35 @@ class ClaudeMixin:
         row.setSpacing(6)
         self.cl_ask_btn = QPushButton(_("Vorschlagen"))
         self.cl_ask_btn.setToolTip(_("Schickt deine Bitte und den Schnitt als Zahlen (Zeiten, Tempo, Blenden – kein "
-                                     "Bild, kein Dateiname) an Claude; nichts wird geändert, bevor du übernimmst."))
+                                     "Bild, kein Dateiname) an {ki}; nichts wird geändert, bevor du übernimmst."))
         self.cl_ask_btn.clicked.connect(self.claude_ask)
         row.addWidget(self.cl_ask_btn)
         self.cl_frame_box = QCheckBox(_("Standbild mitsenden"))   # 1.35: per wish, off by default
         self.cl_frame_box.setToolTip(_("Schickt zusätzlich das Bild an der Abspielposition (verkleinert, bereits "
-                                       "zensierte Bereiche bleiben zensiert) – damit kann Claude z. B. Namen "
+                                       "zensierte Bereiche bleiben zensiert) – damit kann {ki} z. B. Namen "
                                        "zensieren. Das Bild kann Spielernamen zeigen."))
         row.addWidget(self.cl_frame_box)
         row.addStretch()
         sec.body.addLayout(row)
         self.cl_hl_btn = QPushButton(_("Highlights finden"))      # 1.37: only with stills allowed
         self.cl_hl_btn.setToolTip(_("Schickt kleine Standbilder des Schnitts (gleichmässig verteilt und an den "
-                                    "F8-Marken, bereits zensierte Bereiche zensiert) an Claude; Claude nennt bis zu "
+                                    "F8-Marken, bereits zensierte Bereiche zensiert) an {ki}; {ki} nennt bis zu "
                                     "drei Stellen für einen Short. Die Bilder können Spielernamen zeigen."))
         self.cl_hl_btn.clicked.connect(self.claude_highlights)
         self.cl_short_btn = QPushButton(_("Short vorschlagen"))  # 1.39.2: the whole short at once
         self.cl_short_btn.setToolTip(_("Schickt Standbilder an den gefundenen Momenten (aus Tasten, Spielton und "
-                                       "F8-Marken, nur als Zahlen) und den Schnitt an Claude; Claude schlägt einen "
+                                       "F8-Marken, nur als Zahlen) und den Schnitt an {ki}; {ki} schlägt einen "
                                        "ganzen Short vor – Ausschnitt, Zeitlupe, Titel, Untertitel. Erst "
                                        "„Übernehmen“ ändert den Schnitt. Die Bilder können Spielernamen zeigen."))
         self.cl_short_btn.clicked.connect(self.claude_short)
         self.cl_check_btn = QPushButton(_("Export prüfen"))      # 1.42: the finished cut checked before sharing
         self.cl_check_btn.setToolTip(_("Schickt acht Standbilder des fertigen Schnitts (Bildausschnitt wie im Export, "
-                                       "bereits zensierte Bereiche zensiert) an Claude; Claude meldet noch lesbare "
+                                       "bereits zensierte Bereiche zensiert) an {ki}; {ki} meldet noch lesbare "
                                        "Namen oder Chat und anderes, das so nicht geteilt werden sollte. Ein Klick auf "
                                        "einen Fund springt hin und schlägt einen Zensurkasten vor."))
         self.cl_check_btn.clicked.connect(self.claude_check)
         self.cl_thumb_btn = QPushButton(_("Titel & Vorschaubild"))   # 1.43: proposed, saved only on a click
-        self.cl_thumb_btn.setToolTip(_("Schickt dieselben acht Standbilder wie „Export prüfen“ an Claude; Claude wählt "
+        self.cl_thumb_btn.setToolTip(_("Schickt dieselben acht Standbilder wie „Export prüfen“ an {ki}; {ki} wählt "
                                        "das beste Vorschaubild und schlägt einen Titel vor. Den Titel übernimmst du "
                                        "selbst, das Vorschaubild wird nur als Bild in „Clips“ gespeichert – nichts "
                                        "wird hochgeladen."))
@@ -175,7 +175,7 @@ class ClaudeMixin:
         use.setSpacing(6)
         self.tpl_box = self._choice()                 # no focus, no wheel – like every box of the editor
         self.tpl_apply_btn = QPushButton(_("Vorlage anwenden"))
-        self.tpl_apply_btn.setToolTip(_("Schlägt die Schritte der Vorlage für diesen Schnitt vor – ohne Claude, "
+        self.tpl_apply_btn.setToolTip(_("Schlägt die Schritte der Vorlage für diesen Schnitt vor – ohne {ki}, "
                                         "kostenlos; erst „Übernehmen“ ändert den Schnitt."))
         self.tpl_apply_btn.clicked.connect(self.template_apply)
         self.tpl_del_btn = QPushButton(_("Vorlage löschen"))
@@ -284,7 +284,7 @@ class ClaudeMixin:
         self.cl_field.setEnabled(on)
         self.cl_ask_btn.setEnabled(on and self.history is not None and not self._claude_busy)
         if not on and self._claude_result is None:
-            self.cl_status.setText(_("Aus – in Einstellungen → Verbindungen → Claude „Im Clip-Editor Claude "
+            self.cl_status.setText(_("Aus – in Einstellungen → Verbindungen → {ki} „Im Clip-Editor {ki} "
                                      "nutzen“ einschalten und einen API-Key eintragen."))
             self._claude_off_shown = True
         elif on and getattr(self, "_claude_off_shown", False):
@@ -326,7 +326,7 @@ class ClaudeMixin:
         self.cl_ask_btn.setEnabled(False)
         self._claude_buttons(False)
         self.cl_list.hide()
-        self.cl_status.setText(_("Claude denkt nach …"))
+        self.cl_status.setText(_("{ki} denkt nach …"))
         emit = self.bridge.claude.emit
 
         def work():
@@ -412,7 +412,7 @@ class ClaudeMixin:
             reply = {"role": "assistant", "content": json.dumps(data, ensure_ascii=False)}
             self._claude_talk = (base, mode, picture, list(sent) + [reply], rounds)
             self.cl_list.hide()
-            self.cl_status.setText(_("Claude fragt: {question}", question=asked))
+            self.cl_status.setText(_("{ki} fragt: {question}", question=asked))
             self.cl_field.clear()
             self.cl_field.setPlaceholderText(_("Deine Antwort …"))
             self.cl_field.setFocus()
@@ -425,7 +425,7 @@ class ClaudeMixin:
         self.cl_list.setText("\n".join(lines))
         self.cl_list.setVisible(bool(lines))
         if not done:
-            self.cl_status.setText(summary or asked or _("Claude hat keinen passenden Schritt gefunden."))
+            self.cl_status.setText(summary or asked or _("{ki} hat keinen passenden Schritt gefunden."))
             return
         self._claude_result = (new, new_mode)
         self.cl_status.setText(summary)
@@ -463,7 +463,7 @@ class ClaudeMixin:
         self._claude_buttons(False)
         self._highlights_clear()
         self.cl_list.hide()
-        self.cl_status.setText(_("Claude sieht sich {n} Standbilder an …", n=len(jobs)))
+        self.cl_status.setText(_("{ki} sieht sich {n} Standbilder an …", n=len(jobs)))
         self._claude_refresh()
         emit = self.bridge.claude.emit
 
@@ -541,7 +541,7 @@ class ClaudeMixin:
         self._claude_buttons(False)
         self._highlights_clear()
         self.cl_list.hide()
-        self.cl_status.setText(_("Claude prüft {n} Standbilder des fertigen Schnitts …", n=len(jobs)))
+        self.cl_status.setText(_("{ki} prüft {n} Standbilder des fertigen Schnitts …", n=len(jobs)))
         self._claude_refresh()
         emit = self.bridge.claude.emit
 
@@ -587,7 +587,7 @@ class ClaudeMixin:
         self._claude_buttons(False)
         self._highlights_clear()
         self.cl_list.hide()
-        self.cl_status.setText(_("Claude sucht unter {n} Standbildern ein Vorschaubild …", n=len(jobs)))
+        self.cl_status.setText(_("{ki} sucht unter {n} Standbildern ein Vorschaubild …", n=len(jobs)))
         self._claude_refresh()
         emit = self.bridge.claude.emit
 
@@ -715,7 +715,7 @@ class ClaudeMixin:
             except ValueError:
                 self.cl_status.setText(_(ERROR_WORDS["bad"]))
                 return
-            self.cl_status.setText(summary or (_("Claude hat nichts gefunden, das so nicht geteilt werden sollte.")
+            self.cl_status.setText(summary or (_("{ki} hat nichts gefunden, das so nicht geteilt werden sollte.")
                                                if not found else ""))
             self._check_found = [(at, kind, why, box, base) for at, kind, why, box in found]
             for i, (at, kind, why, box) in enumerate(found):
@@ -779,7 +779,7 @@ class ClaudeMixin:
         self._claude_seq += 1
         seq = self._claude_seq
         self._claude_busy = True
-        self.status.setText(_("Claude sieht sich {n} Fundstellen an …", n=len(hits)))
+        self.status.setText(_("{ki} sieht sich {n} Fundstellen an …", n=len(hits)))
         self._censor_hint()
         emit = self.bridge.claude.emit
 
@@ -819,8 +819,8 @@ class ClaudeMixin:
                 self.status.setText(_(ERROR_WORDS["bad"]))
                 return
             self.preview.set_suggest([hits[k] for k in keep])
-            self.status.setText(summary or (_("Claude hält keine Fundstelle für einen Namen oder Chat.") if not keep
-                                            else _("{n} Fundstellen zeigen laut Claude Namen oder Chat.",
+            self.status.setText(summary or (_("{ki} hält keine Fundstelle für einen Namen oder Chat.") if not keep
+                                            else _("{n} Fundstellen zeigen laut {ki} Namen oder Chat.",
                                                    n=len(keep))))
         except Exception:                                # never left on „Claude sieht sich … an“
             self.status.setText(_(ERROR_WORDS["bad"]))
@@ -866,7 +866,7 @@ class ClaudeMixin:
         self._claude_buttons(False)
         self._highlights_clear()
         self.cl_list.hide()
-        self.cl_status.setText(_("Claude baut einen Short aus {n} Standbildern …", n=len(jobs)))
+        self.cl_status.setText(_("{ki} baut einen Short aus {n} Standbildern …", n=len(jobs)))
         self._claude_refresh()
         emit = self.bridge.claude.emit
 
@@ -915,7 +915,7 @@ class ClaudeMixin:
             except ValueError:
                 self.cl_status.setText(_(ERROR_WORDS["bad"]))
                 return
-            self.cl_status.setText(summary or (_("Claude hat keine Stelle gefunden, die heraussticht.")
+            self.cl_status.setText(summary or (_("{ki} hat keine Stelle gefunden, die heraussticht.")
                                                if not found else ""))
             self._hl_found = [(a, b, why, base, mode) for a, b, why in found]
             for i, (a, b, why) in enumerate(found):

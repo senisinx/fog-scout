@@ -371,25 +371,25 @@ TIPS = {
                                          "Anhaken einmal neu „Mit YouTube verbinden“. Das Programm nutzt davon nur "
                                          "Playlists auflisten und Video einsortieren (50 Einheiten je Video; es bleiben "
                                          "sechs Uploads am Tag).",
-    "In der Suche Claude fragen können": "Zeigt in der Suche (Strg+F) die Zeile „Claude fragen“. Erst wenn du sie "
+    "In der Suche {ki} fragen können": "Zeigt in der Suche (Strg+F) die Zeile „{ki} fragen“. Erst wenn du sie "
                                          "wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und "
-                                         "Aktionen an Claude (api.anthropic.com) – nie Runden, Maps oder Spieldaten. "
+                                         "Aktionen an {ki} ({ki_host}) – nie Runden, Maps oder Spieldaten. "
                                          "Braucht einen eigenen API-Key.",
-    "Key prüfen": "Schickt eine kleine Probefrage an Claude und sagt, ob der API-Key angenommen wird (kostet "
+    "Key prüfen": "Schickt eine kleine Probefrage an {ki} und sagt, ob der API-Key angenommen wird (kostet "
                   "einen kleinen Betrag deines API-Guthabens).",
-    "Im Clip-Editor Claude nutzen": "Zeigt im grossen Clip-Editor den Abschnitt „Mit Claude bearbeiten“: Du schreibst, was "
-                                    "mit dem Schnitt passieren soll, Claude schlägt Schritte vor, du übernimmst oder "
+    "Im Clip-Editor {ki} nutzen": "Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was "
+                                    "mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder "
                                     "verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein "
                                     "Bild, kein Dateiname. Braucht einen eigenen API-Key.",
-    "Bilder im Bild-Editor an Claude schicken": "Zeigt im Bild-Editor den Reiter „Claude“: Du schreibst, was mit dem "
+    "Bilder im Bild-Editor an {ki} schicken": "Zeigt im Bild-Editor den Reiter „{ki}“: Du schreibst, was mit dem "
                                                 "Bild passieren soll (Namen verpixeln, zuschneiden, heller), und auf "
-                                                "„Vorschlagen“ gehen Bitte und Bild verkleinert an Claude. Das Bild kann "
+                                                "„Vorschlagen“ gehen Bitte und Bild verkleinert an {ki}. Das Bild kann "
                                                 "Spielernamen zeigen; bereits zensierte Bereiche bleiben zensiert.",
-    "Standbilder aus Aufnahmen im Clip-Editor an Claude schicken": "Erlaubt im grossen Clip-Editor das Häkchen "
+    "Standbilder aus Aufnahmen im Clip-Editor an {ki} schicken": "Erlaubt im grossen Clip-Editor das Häkchen "
                                                                    "„Standbild mitsenden“: dann geht das Bild an der "
-                                                                   "Abspielposition mit, und Claude kann z. B. Namen "
+                                                                   "Abspielposition mit, und {ki} kann z. B. Namen "
                                                                    "zensieren. Das Bild kann Spielernamen zeigen.",
-    "In der Suche Statistik-Fragen an Claude stellen": "Zeigt in der Suche (Strg+F) die Zeile „Claude zur Statistik "
+    "In der Suche Statistik-Fragen an {ki} stellen": "Zeigt in der Suche (Strg+F) die Zeile „{ki} zur Statistik "
                                                        "fragen“. Gesendet werden deine Frage und Zähler/Quoten deiner "
                                                        "Runden je Rolle, Killer, Map, Region und Tageszeit – keine "
                                                        "einzelne Runde, keine Namen von Spielern.",
@@ -397,7 +397,7 @@ TIPS = {
                      "Key anlegen und hier einfügen – er beginnt mit sk-ant-.",
     "Guthaben aufladen": "Öffnet die Seite „Billing“ der Anthropic Console im Browser. Die API wird getrennt von einem "
                          "Claude-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.",
-    "Key löschen": "Entfernt den API-Key von diesem PC; die Suche fragt Claude dann nicht mehr.",
+    "Key löschen": "Entfernt den API-Key von diesem PC; die Suche fragt {ki} dann nicht mehr.",
     "Playlists laden": "Holt die Liste deiner Playlists von YouTube (1 Einheit) in die beiden Auswahlfelder. Neue "
                        "Playlists legst du auf YouTube an und lädst die Liste danach neu.",
     "Auf YouTube hochladen": "Die markierte Datei in die YouTube-Warteschlange (Sichtbarkeit wie in den Einstellungen, "

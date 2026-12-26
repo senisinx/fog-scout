@@ -1938,28 +1938,28 @@ T = {
         '操作',
     'Seiten':
         'ページ',
-    'Vorschlag von Claude':
-        'Claude の提案',
+    'Vorschlag von {ki}':
+        '{ki} の提案',
     'Enter':
         'Enter',
     'Strg+Enter':
         'Ctrl+Enter',
-    'Claude fragen: „{q}“':
-        'Claude に質問：「{q}」',
-    'Schickt nur die Frage und die Namen der Einstellungen an Claude':
-        '質問と設定の名前のみを Claude に送信します',
-    'Claude denkt nach …':
-        'Claude が考えています…',
-    'Claude hat nichts Passendes gefunden.':
-        'Claude は該当するものを見つけられませんでした。',
-    'Claude hat die Frage abgelehnt.':
-        'Claude は質問を拒否しました。',
-    'Claude: Die Antwort wurde abgeschnitten – die Frage enger stellen und noch einmal versuchen.':
-        'Claude: 回答が途中で切れました – 質問を絞ってもう一度お試しください。',
-    'Claude ist gerade überlastet – in ein paar Minuten noch einmal versuchen.':
-        'Claude は現在混み合っています – 数分後にもう一度お試しください。',
-    'Claude hat die Anfrage nicht angenommen – zu gross oder vom gewählten Modell nicht unterstützt.':
-        'Claude がリクエストを受け付けませんでした – 大きすぎるか、選択したモデルが対応していません。',
+    '{ki} fragen: „{q}“':
+        '{ki} に質問：「{q}」',
+    'Schickt nur die Frage und die Namen der Einstellungen an {ki}':
+        '質問と設定の名前のみを {ki} に送信します',
+    '{ki} denkt nach …':
+        '{ki} が考えています…',
+    '{ki} hat nichts Passendes gefunden.':
+        '{ki} は該当するものを見つけられませんでした。',
+    '{ki} hat die Frage abgelehnt.':
+        '{ki} は質問を拒否しました。',
+    '{ki}: Die Antwort wurde abgeschnitten – die Frage enger stellen und noch einmal versuchen.':
+        '{ki}: 回答が途中で切れました – 質問を絞ってもう一度お試しください。',
+    '{ki} ist gerade überlastet – in ein paar Minuten noch einmal versuchen.':
+        '{ki} は現在混み合っています – 数分後にもう一度お試しください。',
+    '{ki} hat die Anfrage nicht angenommen – zu gross oder vom gewählten Modell nicht unterstützt.':
+        '{ki} がリクエストを受け付けませんでした – 大きすぎるか、選択したモデルが対応していません。',
     'Annahmen':
         '前提',
     'Anzahl':
@@ -2332,28 +2332,28 @@ T = {
         '{name} のみ有効',
     'Tokens':
         'トークン',
-    'Claude hat unverständlich geantwortet.':
-        'Claude の回答を読み取れませんでした。',
-    'Claude ist nicht erreichbar – keine Internetverbindung?':
-        'Claude に接続できません – インターネット接続はありますか？',
-    'Claude: Zu viele Anfragen – gleich noch einmal versuchen.':
-        'Claude：リクエストが多すぎます – しばらくしてからもう一度お試しください。',
-    'Kein API-Key – unter Einstellungen → Verbindungen → Claude eintragen.':
-        'API キーがありません – 「設定」→「接続」→「Claude」で入力してください。',
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit Claude bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, Claude schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        '大きなクリップエディターに「Claude で編集」セクションを表示します：カットに対して行いたいことを書くと、Claude が手順を提案し、適用するか破棄するかを選べます。送信されるのは要望と、数値で表したカットのみ – 画像もファイル名も送信しません。ご自身の API キーが必要です。',
-    'Claude':
-        'Claude',
-    'Im Clip-Editor Claude nutzen':
-        'クリップエディターで Claude を使用する',
-    'Mit Claude bearbeiten':
-        'Claude で編集',
+    '{ki} hat unverständlich geantwortet.':
+        '{ki} の回答を読み取れませんでした。',
+    '{ki} ist nicht erreichbar – keine Internetverbindung?':
+        '{ki} に接続できません – インターネット接続はありますか？',
+    '{ki}: Zu viele Anfragen – gleich noch einmal versuchen.':
+        '{ki}：リクエストが多すぎます – しばらくしてからもう一度お試しください。',
+    'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
+        'API キーがありません – 「設定」→「接続」→「{ki}」で入力してください。',
+    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        '大きなクリップエディターに「{ki} で編集」セクションを表示します：カットに対して行いたいことを書くと、{ki} が手順を提案し、適用するか破棄するかを選べます。送信されるのは要望と、数値で表したカットのみ – 画像もファイル名も送信しません。ご自身の API キーが必要です。',
+    '{ki}':
+        '{ki}',
+    'Im Clip-Editor {ki} nutzen':
+        'クリップエディターで {ki} を使用する',
+    'Mit {ki} bearbeiten':
+        '{ki} で編集',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         '例：最初の 10 秒を削除、0:40 から 2 倍速、ショートとして',
     'Vorschlagen':
         '提案',
-    'Schickt deine Bitte und den Schnitt als Zahlen (Zeiten, Tempo, Blenden – kein Bild, kein Dateiname) an Claude; nichts wird geändert, bevor du übernimmst.':
-        '要望と、数値で表したカット（時間、速度、フェード – 画像もファイル名もなし）を Claude に送信します。適用するまで何も変わりません。',
+    'Schickt deine Bitte und den Schnitt als Zahlen (Zeiten, Tempo, Blenden – kein Bild, kein Dateiname) an {ki}; nichts wird geändert, bevor du übernimmst.':
+        '要望と、数値で表したカット（時間、速度、フェード – 画像もファイル名もなし）を {ki} に送信します。適用するまで何も変わりません。',
     'Übernehmen':
         '適用',
     'Führt die vorgeschlagenen Schritte aus – ein Schritt zum Rückgängigmachen (Strg+Z).':
@@ -2362,12 +2362,12 @@ T = {
         '破棄',
     'Vergisst den Vorschlag; der Schnitt bleibt, wie er ist.':
         '提案を破棄します。カットはそのままです。',
-    'Aus – in Einstellungen → Verbindungen → Claude „Im Clip-Editor Claude nutzen“ einschalten und einen API-Key eintragen.':
-        'オフ – 「設定」→「接続」→「Claude」で「クリップエディターで Claude を使用する」をオンにし、API キーを入力してください。',
+    'Aus – in Einstellungen → Verbindungen → {ki} „Im Clip-Editor {ki} nutzen“ einschalten und einen API-Key eintragen.':
+        'オフ – 「設定」→「接続」→「{ki}」で「クリップエディターで {ki} を使用する」をオンにし、API キーを入力してください。',
     'Der Schnitt hat sich inzwischen geändert – bitte neu vorschlagen.':
         'その間にカットが変更されました – もう一度提案させてください。',
-    'Claude hat keinen passenden Schritt gefunden.':
-        'Claude は該当する手順を見つけられませんでした。',
+    '{ki} hat keinen passenden Schritt gefunden.':
+        '{ki} は該当する手順を見つけられませんでした。',
     'Übernommen – Strg+Z macht es rückgängig.':
         '適用しました – Ctrl+Z で元に戻せます。',
     'übersprungen: {why}':
@@ -2430,8 +2430,8 @@ T = {
         'Claude：この API キーではリクエストを送信できません – Anthropic Console で確認してください（「API キーを取得」で開きます）。',
     'Claude: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die Anthropic Console).':
         'Claude：API キーが受け付けられません – 「設定」→「接続」で確認してください（「API キーを取得」で Anthropic Console が開きます）。',
-    'Claude: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → „Guthaben aufladen“.':
-        'Claude：API アカウントにクレジットが残っていません – 「設定」→「接続」→「クレジットを追加」。',
+    '{ki}: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → „Guthaben aufladen“.':
+        '{ki}：API アカウントにクレジットが残っていません – 「設定」→「接続」→「クレジットを追加」。',
     'API-Key holen':
         'API キーを取得',
     'Guthaben aufladen':
@@ -2440,30 +2440,30 @@ T = {
         'ブラウザーで Anthropic Console の「API keys」ページを開きます（platform.claude.com）。そこでキーを作成し、ここに貼り付けてください – キーは sk-ant- で始まります。',
     'Öffnet die Seite „Billing“ der Anthropic Console im Browser. Die API wird getrennt von einem Claude-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.':
         'ブラウザーで Anthropic Console の「Billing」ページを開きます。API は Claude のサブスクリプションとは別に前払いで支払います。そこで月ごとの利用上限も設定できます。',
-    'Zeigt in der Suche (Strg+F) die Zeile „Claude fragen“. Erst wenn du sie wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und Aktionen an Claude (api.anthropic.com) – nie Runden, Maps oder Spieldaten. Braucht einen eigenen API-Key.':
-        '検索（Ctrl+F）に「Claude に質問」の行を表示します。その行を選んだときにのみ、質問と、設定・ページ・操作の名前が Claude（api.anthropic.com）に送信されます – ラウンド、マップ、ゲームデータは決して送信しません。ご自身の API キーが必要です。',
-    'Schickt eine kleine Probefrage an Claude und sagt, ob der API-Key angenommen wird (kostet einen kleinen Betrag deines API-Guthabens).':
-        'Claude に小さなテスト質問を送信し、API キーが受け付けられるかどうかを表示します（API クレジットを少額消費します）。',
-    'Entfernt den API-Key von diesem PC; die Suche fragt Claude dann nicht mehr.':
-        'この PC から API キーを削除します。以後、検索は Claude に質問しなくなります。',
-    'In der Suche Claude fragen können':
-        '検索で Claude に質問できるようにする',
+    'Zeigt in der Suche (Strg+F) die Zeile „{ki} fragen“. Erst wenn du sie wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und Aktionen an {ki} ({ki_host}) – nie Runden, Maps oder Spieldaten. Braucht einen eigenen API-Key.':
+        '検索（Ctrl+F）に「{ki} に質問」の行を表示します。その行を選んだときにのみ、質問と、設定・ページ・操作の名前が {ki}（{ki_host}）に送信されます – ラウンド、マップ、ゲームデータは決して送信しません。ご自身の API キーが必要です。',
+    'Schickt eine kleine Probefrage an {ki} und sagt, ob der API-Key angenommen wird (kostet einen kleinen Betrag deines API-Guthabens).':
+        '{ki} に小さなテスト質問を送信し、API キーが受け付けられるかどうかを表示します（API クレジットを少額消費します）。',
+    'Entfernt den API-Key von diesem PC; die Suche fragt {ki} dann nicht mehr.':
+        'この PC から API キーを削除します。以後、検索は {ki} に質問しなくなります。',
+    'In der Suche {ki} fragen können':
+        '検索で {ki} に質問できるようにする',
     'API-Key':
         'API キー',
     'Key prüfen':
         'キーを確認',
     'Key löschen':
         'キーを削除',
-    'Claude: Key funktioniert.':
-        'Claude：キーは有効です。',
-    'Claude: prüfe den Key …':
-        'Claude：キーを確認中…',
-    'Claude: kein API-Key eingetragen.':
-        'Claude：API キーが入力されていません。',
+    '{ki}: Key funktioniert.':
+        '{ki}：キーは有効です。',
+    '{ki}: prüfe den Key …':
+        '{ki}：キーを確認中…',
+    '{ki}: kein API-Key eingetragen.':
+        '{ki}：API キーが入力されていません。',
     'Claude: Das sieht nicht wie ein API-Key aus (beginnt mit sk-ant-).':
         'Claude：API キーのようには見えません（sk-ant- で始まります）。',
-    'Claude: Key eingetragen.':
-        'Claude：キーを入力しました。',
+    '{ki}: Key eingetragen.':
+        '{ki}：キーを入力しました。',
     'Einrichtung':
         'セットアップ',
     'Optional':
@@ -4689,8 +4689,8 @@ T = {
         '{file} をエンコード中…',
     'Titel & Vorschaubild':
         'タイトルとサムネイル',
-    'Claude fragt: {question}':
-        'Claude からの質問：{question}',
+    '{ki} fragt: {question}':
+        '{ki} からの質問：{question}',
     'Deine Antwort …':
         '回答…',
     'Name der Vorlage':
@@ -4699,8 +4699,8 @@ T = {
         'テンプレートとして保存',
     'Merkt sich die eben übernommenen Schritte (ohne Zensurkästen) als Vorlage – Zeiten vom Anfang bzw. vom Ende aus, damit sie auch bei anderen Längen passen.':
         '今行った手順（検閲枠を除く）をテンプレートとして保存します – 時間は先頭または末尾からの値なので、他の長さにも合います。',
-    'Schlägt die Schritte der Vorlage für diesen Schnitt vor – ohne Claude, kostenlos; erst „Übernehmen“ ändert den Schnitt.':
-        'このカットに対してテンプレートの手順を提案します – Claude なし、無料。カットが変わるのは「適用」したときだけです。',
+    'Schlägt die Schritte der Vorlage für diesen Schnitt vor – ohne {ki}, kostenlos; erst „Übernehmen“ ändert den Schnitt.':
+        'このカットに対してテンプレートの手順を提案します – {ki} なし、無料。カットが変わるのは「適用」したときだけです。',
     'Vorlage löschen':
         'テンプレートを削除',
     'Entfernt die gewählte Vorlage.':
@@ -4715,10 +4715,10 @@ T = {
         'テンプレート「{name}」',
     'Vorlage „{name}“ gelöscht.':
         'テンプレート「{name}」を削除しました。',
-    'Schickt dieselben acht Standbilder wie „Export prüfen“ an Claude; Claude wählt das beste Vorschaubild und schlägt einen Titel vor. Den Titel übernimmst du selbst, das Vorschaubild wird nur als Bild in „Clips“ gespeichert – nichts wird hochgeladen.':
-        '「エクスポートを確認」と同じ 8 枚の静止画を Claude に送信します。Claude が最適なサムネイルを選び、タイトルを提案します。タイトルは自分で採用し、サムネイルは「Clips」に画像として保存されるだけです – 何もアップロードされません。',
-    'Claude sucht unter {n} Standbildern ein Vorschaubild …':
-        'Claude が {n} 枚の静止画からサムネイルを選んでいます…',
+    'Schickt dieselben acht Standbilder wie „Export prüfen“ an {ki}; {ki} wählt das beste Vorschaubild und schlägt einen Titel vor. Den Titel übernimmst du selbst, das Vorschaubild wird nur als Bild in „Clips“ gespeichert – nichts wird hochgeladen.':
+        '「エクスポートを確認」と同じ 8 枚の静止画を {ki} に送信します。{ki} が最適なサムネイルを選び、タイトルを提案します。タイトルは自分で採用し、サムネイルは「Clips」に画像として保存されるだけです – 何もアップロードされません。',
+    '{ki} sucht unter {n} Standbildern ein Vorschaubild …':
+        '{ki} が {n} 枚の静止画からサムネイルを選んでいます…',
     'Als Short-Titel: „{title}“':
         'ショートのタイトルとして：「{title}」',
     'Übernimmt den Titel als Titel des Shorts (ein Schritt zum Rückgängigmachen). Für YouTube kopierst du ihn selbst.':
@@ -4733,12 +4733,12 @@ T = {
         'サムネイル',
     'Export prüfen':
         'エクスポートを確認',
-    'Schickt acht Standbilder des fertigen Schnitts (Bildausschnitt wie im Export, bereits zensierte Bereiche zensiert) an Claude; Claude meldet noch lesbare Namen oder Chat und anderes, das so nicht geteilt werden sollte. Ein Klick auf einen Fund springt hin und schlägt einen Zensurkasten vor.':
-        '完成したカットの静止画 8 枚（エクスポートと同様に切り抜き、検閲した領域は検閲済み）を Claude に送信します。Claude は、まだ読める名前やチャット、その他このまま共有すべきでないものを報告します。指摘をクリックするとその場所へジャンプし、検閲枠を提案します。',
-    'Claude prüft {n} Standbilder des fertigen Schnitts …':
-        'Claude が完成したカットの静止画 {n} 枚を確認しています…',
-    'Claude hat nichts gefunden, das so nicht geteilt werden sollte.':
-        'Claude は、このまま共有すべきでないものを見つけませんでした。',
+    'Schickt acht Standbilder des fertigen Schnitts (Bildausschnitt wie im Export, bereits zensierte Bereiche zensiert) an {ki}; {ki} meldet noch lesbare Namen oder Chat und anderes, das so nicht geteilt werden sollte. Ein Klick auf einen Fund springt hin und schlägt einen Zensurkasten vor.':
+        '完成したカットの静止画 8 枚（エクスポートと同様に切り抜き、検閲した領域は検閲済み）を {ki} に送信します。{ki} は、まだ読める名前やチャット、その他このまま共有すべきでないものを報告します。指摘をクリックするとその場所へジャンプし、検閲枠を提案します。',
+    '{ki} prüft {n} Standbilder des fertigen Schnitts …':
+        '{ki} が完成したカットの静止画 {n} 枚を確認しています…',
+    '{ki} hat nichts gefunden, das so nicht geteilt werden sollte.':
+        '{ki} は、このまま共有すべきでないものを見つけませんでした。',
     'Springt hin und schlägt einen Zensurkasten für diese Stelle vor.':
         'その場所へジャンプし、この箇所に検閲枠を提案します。',
     'Springt hin.':
@@ -4761,10 +4761,10 @@ T = {
         '番号付きの検出結果を検閲枠にします（1 ステップで元に戻せます）。',
     'Vorschläge verwerfen':
         '提案を破棄',
-    'Claude: nur Namen':
-        'Claude：名前のみ',
-    'Schickt das Standbild (zensierte Bereiche bleiben zensiert) mit den nummerierten Fundstellen an Claude; Claude nennt nur die Nummern, die Namen oder Chat zeigen – die übrigen Vorschläge fallen weg.':
-        '静止画（検閲した領域は検閲されたまま）を番号付きの検出結果とともに Claude に送信します。Claude は名前やチャットが写っている番号のみを挙げ、その他の提案は外されます。',
+    '{ki}: nur Namen':
+        '{ki}：名前のみ',
+    'Schickt das Standbild (zensierte Bereiche bleiben zensiert) mit den nummerierten Fundstellen an {ki}; {ki} nennt nur die Nummern, die Namen oder Chat zeigen – die übrigen Vorschläge fallen weg.':
+        '静止画（検閲した領域は検閲されたまま）を番号付きの検出結果とともに {ki} に送信します。{ki} は名前やチャットが写っている番号のみを挙げ、その他の提案は外されます。',
     'Die Texterkennung ist in dieser Installation nicht vorhanden.':
         'このインストールではテキスト検出を利用できません。',
     'Suche Text im Bild …':
@@ -4777,12 +4777,12 @@ T = {
         'テキスト箇所が {n} 個見つかりました – 「提案を採用」で隠します。',
     '{n} Kästen gesetzt.':
         '枠を {n} 個設定しました。',
-    'Claude sieht sich {n} Fundstellen an …':
-        'Claude が {n} 個の検出結果を確認しています…',
-    'Claude hält keine Fundstelle für einen Namen oder Chat.':
-        'Claude によると、検出結果に名前やチャットはありません。',
-    '{n} Fundstellen zeigen laut Claude Namen oder Chat.':
-        'Claude によると、{n} 個の検出結果に名前またはチャットが写っています。',
+    '{ki} sieht sich {n} Fundstellen an …':
+        '{ki} が {n} 個の検出結果を確認しています…',
+    '{ki} hält keine Fundstelle für einen Namen oder Chat.':
+        '{ki} によると、検出結果に名前やチャットはありません。',
+    '{n} Fundstellen zeigen laut {ki} Namen oder Chat.':
+        '{ki} によると、{n} 個の検出結果に名前またはチャットが写っています。',
     'Kasten ab hier':
         'ここから枠',
     'Kasten bis hier':
@@ -5299,8 +5299,8 @@ T = {
         '「{text}」に一致するマップはありません。検索は、すべてのゲーム言語のマップ名とレルム名、および略称を対象にします。',
     'Leert das Suchfeld und zeigt wieder alle Maps.':
         '検索欄をクリアし、すべてのマップを再表示します。',
-    'Claude hilft nur auf deinen Klick und schlägt nur vor – ausgeführt wird erst, was du bestätigst.\n1. „API-Key holen“ und den Key hier einfügen.\n2. „Guthaben aufladen“ – ein Claude-Abo gilt hier nicht.\n3. Anhaken, wo Claude helfen darf.':
-        'Claude はクリックしたときだけ手伝い、提案するだけです。確認するまで何も実行されません。\n1. 「API キーを取得」でキーを取得し、ここに貼り付けます。\n2. 「クレジットを追加」– Claude のサブスクリプションはここでは使えません。\n3. Claude に手伝わせる場所にチェックを入れます。',
+    '{ki} hilft nur auf deinen Klick und schlägt nur vor – ausgeführt wird erst, was du bestätigst.\n1. „API-Key holen“ und den Key hier einfügen.\n2. „Guthaben aufladen“ – ein {ki}-Abo gilt hier nicht.\n3. Anhaken, wo {ki} helfen darf.':
+        '{ki} はクリックしたときだけ手伝い、提案するだけです。確認するまで何も実行されません。\n1. 「API キーを取得」でキーを取得し、ここに貼り付けます。\n2. 「クレジットを追加」– {ki} のサブスクリプションはここでは使えません。\n3. {ki} に手伝わせる場所にチェックを入れます。',
     'Zeigt in der Musikkarte, was in Spotify als Nächstes kommt. Gelesen wird nur die Warteschlange.\n1. Im Developer-Dashboard „Create app“ anlegen (API „Web API“), als Redirect URI genau {uri}\n2. Die Client-ID hier einfügen.\n3. „Mit Spotify verbinden“.':
         'Spotify で次に流れる曲をミュージックカードに表示します。読み取るのはキューだけです。\n1. デベロッパー ダッシュボードで「Create app」（API「Web API」）、Redirect URI は正確に {uri}\n2. Client ID をここに貼り付けます。\n3. 「Spotify に接続」を押します。',
     'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, höchstens sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
@@ -5313,10 +5313,10 @@ T = {
         'ブラウザーで Spotify のログインを開きます。同意すると、ブラウザーは 127.0.0.1 に戻り、プログラムは同意を保管します（Windows の暗号化で、この PC のみ – そうでない場合は終了するまでのみ）。そのため、ログイン中のみ一度、このポートで待ち受けます。',
     '({how})':
         '（{how}）',
-    'Claude: API-Key gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, darum wird er nicht gespeichert.':
-        'Claude：API キーは終了するまでのみ有効です – Windows の暗号化を利用できないため、保存されません。',
-    'Claude: Der gespeicherte Key ist auf diesem PC nicht lesbar – bitte neu eintragen oder „Key löschen“.':
-        'Claude：保存されたキーをこの PC で読み取れません – もう一度入力するか、「キーを削除」を使用してください。',
+    '{ki}: API-Key gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, darum wird er nicht gespeichert.':
+        '{ki}：API キーは終了するまでのみ有効です – Windows の暗号化を利用できないため、保存されません。',
+    '{ki}: Der gespeicherte Key ist auf diesem PC nicht lesbar – bitte neu eintragen oder „Key löschen“.':
+        '{ki}：保存されたキーをこの PC で読み取れません – もう一度入力するか、「キーを削除」を使用してください。',
     'OBS-Passwort gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, darum wird es nicht gespeichert.':
         'OBS のパスワードは終了するまでのみ有効です – Windows の暗号化を利用できないため、保存されません。',
     'OBS-Passwort ist nicht verschlüsselt gespeichert – die Windows-Verschlüsselung ist nicht verfügbar.':
@@ -5487,28 +5487,28 @@ T = {
         'セットアップを終了し、「サーバー」ページを開きます – そこで DBD がマッチを探すリージョンを選択してください。',
     'Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.':
         '設定、ラウンド、ログ、バックアップのあるフォルダーをエクスプローラーで開きます。',
-    'Aus – in Einstellungen → Verbindungen → Claude „Bilder im Bild-Editor an Claude schicken“ einschalten und einen API-Key eintragen.':
-        'オフ – 「設定」→「接続」→「Claude」で「画像エディターの画像を Claude に送信する」をオンにし、API キーを入力してください。',
+    'Aus – in Einstellungen → Verbindungen → {ki} „Bilder im Bild-Editor an {ki} schicken“ einschalten und einen API-Key eintragen.':
+        'オフ – 「設定」→「接続」→「{ki}」で「画像エディターの画像を {ki} に送信する」をオンにし、API キーを入力してください。',
     'Ausschnitt ausserhalb des Bildes':
         '画像の外側の切り抜き',
     'Bereich unkenntlich machen ({x} %, {y} %)':
         '領域を隠す（{x} %、{y} %）',
-    'Bilder im Bild-Editor an Claude schicken':
-        '画像エディターの画像を Claude に送信する',
-    'Bilder können Spielernamen zeigen – sie gehen nur auf deinen Klick „Vorschlagen“ an Claude, verkleinert und nur im Speicher; bereits zensierte Bereiche bleiben zensiert. Statistik-Fragen senden nur Zähler und Quoten je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
-        '画像にはプレイヤー名が写っていることがあります – Claude に送られるのは「提案」をクリックしたときのみで、縮小され、メモリ内にのみ保持されます。既に検閲した領域は検閲されたままです。統計の質問で送信されるのは、役割、キラー、マップ、リージョン、時間帯ごとの件数と割合のみ – 個別のラウンドもプレイヤー名も送信しません。',
-    'Claude hat keine Antwort gegeben.':
-        'Claude から回答がありませんでした。',
-    'Claude zur Statistik fragen: „{q}“':
-        '統計について Claude に質問：「{q}」',
-    'Claude: Key eingetragen, Claude ist überall aus.':
-        'Claude：キーは入力済みですが、Claude はすべての場所でオフです。',
+    'Bilder im Bild-Editor an {ki} schicken':
+        '画像エディターの画像を {ki} に送信する',
+    'Bilder können Spielernamen zeigen – sie gehen nur auf deinen Klick „Vorschlagen“ an {ki}, verkleinert und nur im Speicher; bereits zensierte Bereiche bleiben zensiert. Statistik-Fragen senden nur Zähler und Quoten je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
+        '画像にはプレイヤー名が写っていることがあります – {ki} に送られるのは「提案」をクリックしたときのみで、縮小され、メモリ内にのみ保持されます。既に検閲した領域は検閲されたままです。統計の質問で送信されるのは、役割、キラー、マップ、リージョン、時間帯ごとの件数と割合のみ – 個別のラウンドもプレイヤー名も送信しません。',
+    '{ki} hat keine Antwort gegeben.':
+        '{ki} から回答がありませんでした。',
+    '{ki} zur Statistik fragen: „{q}“':
+        '統計について {ki} に質問：「{q}」',
+    '{ki}: Key eingetragen, {ki} ist überall aus.':
+        '{ki}：キーは入力済みですが、{ki} はすべての場所でオフです。',
     'Das Bild hat sich inzwischen geändert – bitte neu vorschlagen.':
         'その間に画像が変更されました – もう一度提案させてください。',
-    'Das Bild kann Spielernamen zeigen – es geht nur auf Klick an Claude (api.anthropic.com), verkleinert und nur im Speicher.':
-        '画像にはプレイヤー名が写っていることがあります – Claude（api.anthropic.com）に送られるのはクリックしたときのみで、縮小され、メモリ内にのみ保持されます。',
-    'Das Bild lässt sich nicht für Claude verkleinern.':
-        'Claude 用に画像を縮小できません。',
+    'Das Bild kann Spielernamen zeigen – es geht nur auf Klick an {ki} ({ki_host}), verkleinert und nur im Speicher.':
+        '画像にはプレイヤー名が写っていることがあります – {ki}（{ki_host}）に送られるのはクリックしたときのみで、縮小され、メモリ内にのみ保持されます。',
+    'Das Bild lässt sich nicht für {ki} verkleinern.':
+        '{ki} 用に画像を縮小できません。',
     'Das Standbild liess sich nicht lesen – nichts gesendet.':
         '静止画を読み取れませんでした – 何も送信されていません。',
     'Die Statistik liess sich nicht zusammenfassen – Details im Log.':
@@ -5519,34 +5519,34 @@ T = {
         '値のない色',
     'Farbe: Helligkeit {b} %, Kontrast {c} %, Sättigung {s} %':
         '色：明るさ {b} %、コントラスト {c} %、彩度 {s} %',
-    'In der Suche Statistik-Fragen an Claude stellen':
-        '検索で Claude に統計の質問をできるようにする',
+    'In der Suche Statistik-Fragen an {ki} stellen':
+        '検索で {ki} に統計の質問をできるようにする',
     'Kasten ausserhalb des Bildes':
         '画像の外側の枠',
     'Kippen':
         '上下反転',
-    'Noch keine Runden – Claude hätte nichts zum Auswerten.':
-        'まだラウンドがありません – Claude が確認するものがありません。',
-    'Zu wenige Runden – Claude bekommt die Statistik erst ab {n} Runden.':
-        'ラウンドが少なすぎます – Claude に統計を送るのは {n} ラウンド以上からです。',
+    'Noch keine Runden – {ki} hätte nichts zum Auswerten.':
+        'まだラウンドがありません – {ki} が確認するものがありません。',
+    'Zu wenige Runden – {ki} bekommt die Statistik erst ab {n} Runden.':
+        'ラウンドが少なすぎます – {ki} に統計を送るのは {n} ラウンド以上からです。',
     'Der Update-Ordner ist ein Link – Download abgelehnt.':
         '更新フォルダーがリンクです – ダウンロードを拒否しました。',
     'YouTube: Anmeldung fehlgeschlagen ({error}) – Client-ID und Client-Secret prüfen und noch einmal „Mit YouTube verbinden“ klicken.':
         'YouTube：ログインに失敗しました（{error}） – クライアント ID とクライアントシークレットを確認し、もう一度「YouTube に接続」をクリックしてください。',
-    'Schickt deine Bitte und das Bild, wie es hier zu sehen ist (bereits zensierte Bereiche bleiben zensiert), an Claude; nichts wird geändert, bevor du übernimmst.':
-        '要望と、ここに表示されているとおりの画像（既に検閲した領域は検閲されたまま）を Claude に送信します。適用するまで何も変わりません。',
-    'Schickt die Frage und Zähler/Quoten deiner Runden an Claude – keine einzelne Runde, keine Namen':
-        '質問と、ラウンドの件数/割合を Claude に送信します – 個別のラウンドも名前も送信しません',
-    'Schickt zusätzlich das Bild an der Abspielposition (verkleinert, bereits zensierte Bereiche bleiben zensiert) – damit kann Claude z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
-        '再生ヘッドの位置の画像も送信します（縮小、既に検閲した領域は検閲されたまま）– これで Claude が例えば名前を検閲できます。画像にはプレイヤー名が写っていることがあります。',
+    'Schickt deine Bitte und das Bild, wie es hier zu sehen ist (bereits zensierte Bereiche bleiben zensiert), an {ki}; nichts wird geändert, bevor du übernimmst.':
+        '要望と、ここに表示されているとおりの画像（既に検閲した領域は検閲されたまま）を {ki} に送信します。適用するまで何も変わりません。',
+    'Schickt die Frage und Zähler/Quoten deiner Runden an {ki} – keine einzelne Runde, keine Namen':
+        '質問と、ラウンドの件数/割合を {ki} に送信します – 個別のラウンドも名前も送信しません',
+    'Schickt zusätzlich das Bild an der Abspielposition (verkleinert, bereits zensierte Bereiche bleiben zensiert) – damit kann {ki} z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
+        '再生ヘッドの位置の画像も送信します（縮小、既に検閲した領域は検閲されたまま）– これで {ki} が例えば名前を検閲できます。画像にはプレイヤー名が写っていることがあります。',
     'Spiegeln':
         '左右反転',
     'Spiegeln ohne Richtung':
         '方向のない反転',
     'Standbild mitsenden':
         '静止画も送信',
-    'Standbilder aus Aufnahmen im Clip-Editor an Claude schicken':
-        'クリップエディターで録画の静止画を Claude に送信する',
+    'Standbilder aus Aufnahmen im Clip-Editor an {ki} schicken':
+        'クリップエディターで録画の静止画を {ki} に送信する',
     'Um {deg}° drehen':
         '{deg}° 回転',
     'Vergisst den Vorschlag; das Bild bleibt, wie es ist.':
@@ -5565,12 +5565,12 @@ T = {
         '例：プレイヤー名にモザイク、16:9 に切り抜き、少し明るく',
     'zu viele Kästen':
         '枠が多すぎます',
-    'Zeigt im Bild-Editor den Reiter „Claude“: Du schreibst, was mit dem Bild passieren soll (Namen verpixeln, zuschneiden, heller), und auf „Vorschlagen“ gehen Bitte und Bild verkleinert an Claude. Das Bild kann Spielernamen zeigen; bereits zensierte Bereiche bleiben zensiert.':
-        '画像エディターに「Claude」タブを表示します：画像に対して行いたいこと（名前にモザイク、切り抜き、明るく）を書くと、「提案」で要望と縮小した画像が Claude に送られます。画像にはプレイヤー名が写っていることがあります。既に検閲した領域は検閲されたままです。',
-    'Erlaubt im grossen Clip-Editor das Häkchen „Standbild mitsenden“: dann geht das Bild an der Abspielposition mit, und Claude kann z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
-        '大きなクリップエディターで「静止画も送信」のチェックを使えるようにします：再生ヘッドの位置の画像も送られ、Claude が例えば名前を検閲できます。画像にはプレイヤー名が写っていることがあります。',
-    'Zeigt in der Suche (Strg+F) die Zeile „Claude zur Statistik fragen“. Gesendet werden deine Frage und Zähler/Quoten deiner Runden je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
-        '検索（Ctrl+F）に「統計について Claude に質問」の行を表示します。送信されるのは質問と、役割、キラー、マップ、リージョン、時間帯ごとのラウンドの件数/割合のみ – 個別のラウンドもプレイヤー名も送信しません。',
+    'Zeigt im Bild-Editor den Reiter „{ki}“: Du schreibst, was mit dem Bild passieren soll (Namen verpixeln, zuschneiden, heller), und auf „Vorschlagen“ gehen Bitte und Bild verkleinert an {ki}. Das Bild kann Spielernamen zeigen; bereits zensierte Bereiche bleiben zensiert.':
+        '画像エディターに「{ki}」タブを表示します：画像に対して行いたいこと（名前にモザイク、切り抜き、明るく）を書くと、「提案」で要望と縮小した画像が {ki} に送られます。画像にはプレイヤー名が写っていることがあります。既に検閲した領域は検閲されたままです。',
+    'Erlaubt im grossen Clip-Editor das Häkchen „Standbild mitsenden“: dann geht das Bild an der Abspielposition mit, und {ki} kann z. B. Namen zensieren. Das Bild kann Spielernamen zeigen.':
+        '大きなクリップエディターで「静止画も送信」のチェックを使えるようにします：再生ヘッドの位置の画像も送られ、{ki} が例えば名前を検閲できます。画像にはプレイヤー名が写っていることがあります。',
+    'Zeigt in der Suche (Strg+F) die Zeile „{ki} zur Statistik fragen“. Gesendet werden deine Frage und Zähler/Quoten deiner Runden je Rolle, Killer, Map, Region und Tageszeit – keine einzelne Runde, keine Namen von Spielern.':
+        '検索（Ctrl+F）に「統計について {ki} に質問」の行を表示します。送信されるのは質問と、役割、キラー、マップ、リージョン、時間帯ごとのラウンドの件数/割合のみ – 個別のラウンドもプレイヤー名も送信しません。',
     'Start: Fenster bereit nach {total} s seit Programmstart (davon {before} s bis Python).':
         '起動：プログラムの起動から {total} 秒でウィンドウの準備完了（うち Python までが {before} 秒）。',
     'Haiku – am günstigsten':
@@ -5585,10 +5585,10 @@ T = {
         'モデル',
     'Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat {month}. Abgerechnet wird in der Anthropic Console.':
         '費用（定価での概算）：このセッション {session}（{n} 件のリクエスト）、今月 {month}。請求は Anthropic Console で行われます。',
-    'Claude: Welcher Build läuft am besten?':
-        'Claude：どのビルドが最も効果的？',
-    'Claude: Woche zusammenfassen':
-        'Claude：今週をまとめる',
+    '{ki}: Welcher Build läuft am besten?':
+        '{ki}：どのビルドが最も効果的？',
+    '{ki}: Woche zusammenfassen':
+        '{ki}：今週をまとめる',
     'Fasse meine Woche im Vergleich zur letzten zusammen: was lief besser, was schlechter?':
         '今週を先週と比べてまとめてください：何が良くなり、何が悪くなりましたか？',
     'Welche meiner Perks laufen am besten – getrennt nach Killer und Survivor?':
@@ -5597,14 +5597,14 @@ T = {
         'Fog Scout がクラッシュしました',
     'Fog Scout wurde am {when} unerwartet beendet. „Diagnose kopieren“ legt einen Bericht mit den Stellen des Absturzes in die Zwischenablage – zum Melden auf GitHub oder im Chat. Der Bericht enthält keine Schlüssel, Titel oder Server-Adressen.':
         'Fog Scout は {when} に予期せず終了しました。「診断情報をコピー」で、クラッシュ箇所を含むレポートがクリップボードにコピーされます – GitHub やチャットで報告するために。レポートにはキー、タイトル、サーバーアドレスは含まれません。',
-    'Claude hat keine Stelle gefunden, die heraussticht.':
-        'Claude は目立つ瞬間を見つけられませんでした。',
-    'Claude sieht sich {n} Standbilder an …':
-        'Claude が {n} 枚の静止画を確認しています…',
+    '{ki} hat keine Stelle gefunden, die heraussticht.':
+        '{ki} は目立つ瞬間を見つけられませんでした。',
+    '{ki} sieht sich {n} Standbilder an …':
+        '{ki} が {n} 枚の静止画を確認しています…',
     'Highlights finden':
         'ハイライトを探す',
-    'Schickt kleine Standbilder des Schnitts (gleichmässig verteilt und an den F8-Marken, bereits zensierte Bereiche zensiert) an Claude; Claude nennt bis zu drei Stellen für einen Short. Die Bilder können Spielernamen zeigen.':
-        'カットの小さな静止画（均等に、および F8 マークの位置で。既に検閲した領域は検閲されたまま）を Claude に送信します。Claude がショート用に最大 3 つの瞬間を挙げます。画像にはプレイヤー名が写っていることがあります。',
+    'Schickt kleine Standbilder des Schnitts (gleichmässig verteilt und an den F8-Marken, bereits zensierte Bereiche zensiert) an {ki}; {ki} nennt bis zu drei Stellen für einen Short. Die Bilder können Spielernamen zeigen.':
+        'カットの小さな静止画（均等に、および F8 マークの位置で。既に検閲した領域は検閲されたまま）を {ki} に送信します。{ki} がショート用に最大 3 つの瞬間を挙げます。画像にはプレイヤー名が写っていることがあります。',
     'Schlägt vor, nur diesen Teil zu behalten – erst „Übernehmen“ ändert den Schnitt.':
         'この部分だけを残すことを提案します – カットが変わるのは「適用」したときだけです。',
     'Namen beim Zuschauen':
@@ -5775,8 +5775,8 @@ T = {
         'カードが表示する画面 – 自動では直前に使ったデバイス。',
     'Wo die Karte im Bild liegt.':
         '画像内でのカードの位置。',
-    'Claude baut einen Short aus {n} Standbildern …':
-        'Claude が {n} 枚の静止画からショートを作成しています…',
+    '{ki} baut einen Short aus {n} Standbildern …':
+        '{ki} が {n} 枚の静止画からショートを作成しています…',
     'Clip um Moment':
         '瞬間周辺のクリップ',
     'Der Schnitt hat sich inzwischen geändert – bitte noch einmal.':
@@ -5799,8 +5799,8 @@ T = {
         'アイドル時間をトリミング',
     'Momente':
         '瞬間',
-    'Schickt Standbilder an den gefundenen Momenten (aus Tasten, Spielton und F8-Marken, nur als Zahlen) und den Schnitt an Claude; Claude schlägt einen ganzen Short vor – Ausschnitt, Zeitlupe, Titel, Untertitel. Erst „Übernehmen“ ändert den Schnitt. Die Bilder können Spielernamen zeigen.':
-        '見つかった瞬間（キー、ゲーム音、F8 マークから。数値のみ）の静止画とカットを Claude に送信します。Claude がショート全体を提案します – 範囲、スローモーション、タイトル、字幕。カットが変わるのは「適用」したときだけです。画像にはプレイヤー名が写っていることがあります。',
+    'Schickt Standbilder an den gefundenen Momenten (aus Tasten, Spielton und F8-Marken, nur als Zahlen) und den Schnitt an {ki}; {ki} schlägt einen ganzen Short vor – Ausschnitt, Zeitlupe, Titel, Untertitel. Erst „Übernehmen“ ändert den Schnitt. Die Bilder können Spielernamen zeigen.':
+        '見つかった瞬間（キー、ゲーム音、F8 マークから。数値のみ）の静止画とカットを {ki} に送信します。{ki} がショート全体を提案します – 範囲、スローモーション、タイトル、字幕。カットが変わるのは「適用」したときだけです。画像にはプレイヤー名が写っていることがあります。',
     'Schneidet Stellen heraus, an denen mindestens {n} s nichts gedrückt war (aus den Eingaben der Aufnahme) – ein Schritt zum Rückgängigmachen.':
         '少なくとも {n} 秒間何も押されていない区間をカットします（録画の入力から）– 1 ステップで元に戻せます。',
     'Sehe mir Anfang und Ende an …':
@@ -6922,8 +6922,8 @@ T = {
         'Anthropic Console で API キーを作成してコピーします。',
     'Den Key hier einfügen und prüfen.':
         'キーをここに貼り付けて確認します。',
-    'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „Claude“ anhaken, wobei Claude helfen darf – jedes Häkchen ist eine eigene Stelle.':
-        '下の「すべての設定を表示」をクリックし、「Claude」のボックスで Claude に手伝わせる箇所にチェックを入れます。チェックごとに別の箇所です。',
+    'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „{ki}“ anhaken, wobei {ki} helfen darf – jedes Häkchen ist eine eigene Stelle.':
+        '下の「すべての設定を表示」をクリックし、「{ki}」のボックスで {ki} に手伝わせる箇所にチェックを入れます。チェックごとに別の箇所です。',
     '{done} von {total} Schritten erledigt':
         '{total} 手順中 {done} 手順が完了',
     'Alle Schritte erledigt.':

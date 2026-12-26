@@ -216,7 +216,7 @@ def test_no_table_names_a_text_twice():
 # 1.55.7 (audit T-1): texts that may read the same as in English – names, units, technical words, signs. Key caps:
 # Russian, Chinese, Japanese and Korean keyboards print them in English; Italian ones do not (Ins, Canc, Fine …).
 SAME_AS_ENGLISH = {
-    "Claude", "DBD", "Discord", "Lobby", "Spotify", "YouTube", "Steam (F12)", "RAM", "VRAM", "P100", "4K", "OK", "Ping", "1v1",
+    "{ki}", "DBD", "Discord", "Lobby", "Spotify", "YouTube", "Steam (F12)", "RAM", "VRAM", "P100", "4K", "OK", "Ping", "1v1",
     "BP", "{bp} BP", "+{n} P", "{n} K", "{n} S", "{n}M", "≤ {n} MB", "({how})", "S{n}: {v} c/s", "GPU: {name}",
     "CPU, GPU, RAM", "CPU (x264/x265)", "FPS low", "Short (9:16)", "Short / TikTok (9:16)",
     "Short 1080×1920, {fps} fps",
@@ -270,3 +270,57 @@ def test_the_explanations_behind_the_fold_stay_short():
                     if max(len(n.args[0].value), len(i18n_en.EN.get(n.args[0].value, ""))) > 400:
                         long.append(f"{os.path.basename(path)}:{n.lineno}")
     assert seen > 20 and not long, long
+
+
+# FSC-0016: the texts name the AI service the user picked
+
+def _ai_texts():
+    return [k for k in EN if "{ki}" in k or "{ki_host}" in k]
+
+
+def test_the_texts_name_the_picked_ai_service_in_every_language():
+    """{ki}/{ki_host} are filled in by _() itself; every way back (tooltip, search, the check of what may be sent)
+    knows the shown text – with each of the names, in each language."""
+    from fogscout import tooltip
+    assert len(_ai_texts()) >= 60
+    try:
+        for name, host in (("Claude", "api.anthropic.com"), ("ChatGPT", "api.openai.com"),
+                           ("Gemini", "generativelanguage.googleapis.com")):
+            i18n.set_ai(name, host)
+            for code in i18n.CODES:
+                i18n.set_language(code)
+                for key in _ai_texts():
+                    shown = i18n._(key)
+                    assert "{ki}" not in shown and "{ki_host}" not in shown and (name in shown or host in shown), (code, key)
+                    assert name == "Claude" or "Claude" not in shown, (code, key)
+                    assert i18n.is_program_text(shown), (code, key)
+                    assert "{ki}" not in i18n.other(shown), (code, key)
+                for label in (k for k in tooltip.TIPS if "{ki}" in k):
+                    assert tooltip.tip_for_label(i18n._(label)) == i18n._(tooltip.TIPS[label]), (code, label)
+    finally:
+        i18n.set_ai("Claude", "api.anthropic.com")
+        i18n.set_language("de")
+
+
+def test_a_text_from_outside_is_never_filled_in_nor_taken_for_a_program_text():
+    """What the user or a file brings may hold "{ki}" or the service's name: it stays as it is and is not fixed."""
+    assert i18n._("Im Match: {map}", map="{ki}") == "Im Match: {ki}"
+    assert not i18n.is_program_text("Claude fragen: „mein Name“") and not i18n.is_program_text("Claude Max C:\\x")
+    assert i18n.source("Claude Max") == "Claude Max"
+
+
+def test_a_text_with_the_ai_field_is_always_shown_through_the_translation():
+    """A literal with {ki} outside _()/N_() and the tooltip table would show the braces."""
+    bad = []
+    for name, tree in _trees():
+        if name in ("i18n.py", "tooltip.py"):
+            continue
+        ok = {id(x) for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+              and n.func.id in ("_", "N_") for a in n.args[:1] for x in ast.walk(a)}
+        bad += [f"{name}:{n.lineno}" for n in ast.walk(tree) if isinstance(n, ast.Constant)
+                and isinstance(n.value, str) and ("{ki}" in n.value or "{ki_host}" in n.value) and id(n) not in ok]
+    assert not bad
+    from types import SimpleNamespace
+    from fogscout import overview
+    rows = overview.connections(SimpleNamespace(settings={}), is_win=False)
+    assert [name for _k, name, _w, _l in rows] == ["OBS", "Spotify", "YouTube", "Claude"]

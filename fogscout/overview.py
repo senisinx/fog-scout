@@ -368,7 +368,7 @@ def switch_state(app, key: str, on: bool, is_win: bool = True) -> tuple[str, str
     return "", ""
 
 
-LINKS = (("obs", "OBS"), ("spotify", "Spotify"), ("youtube", "YouTube"), ("claude", "Claude"))
+LINKS = (("obs", "OBS"), ("spotify", "Spotify"), ("youtube", "YouTube"), ("claude", N_("{ki}")))
 
 
 def connections(app, is_win: bool = True) -> list:
@@ -392,7 +392,7 @@ def connections(app, is_win: bool = True) -> list:
         else:
             level, words = switch_state(app, state, True, is_win) if state else ("ok", "")
             words, level = words or _("an"), level or "ok"
-        out.append((key, name, words, level))
+        out.append((key, _(name), words, level))
     return out
 
 
