@@ -3423,10 +3423,34 @@ T = {
         'Voci nella registrazione',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
         'Tutti i partecipanti alla conversazione devono acconsentire alla registrazione – chiedi prima; registrare senza consenso può essere un reato. Vale per Discord, il microfono e l\'audio del desktop: in ogni round, nelle clip istantanee (F8) e nei caricamenti su YouTube.',
-    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
-        'Togliere di nuovo Discord: se OBS scrive ogni fonte audio su una propria traccia, disattiva Discord nell\'editor di clip e salva di nuovo – il nuovo file è senza Discord. La registrazione e la clip istantanea stesse mantengono l\'audio, anche quando le carichi.',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
+        'Togliere di nuovo Discord: se OBS scrive ogni fonte audio su una propria traccia, disattiva Discord nell\'editor di clip e salva di nuovo – il nuovo file è senza Discord. La registrazione e la clip istantanea stesse mantengono l\'audio. Che cosa va su YouTube si imposta in Impostazioni → Connessioni → YouTube.',
     'Ändern: Einstellungen → Aufnahmen.':
         'Per cambiare: Impostazioni → Registrazioni.',
+    'Nur den hörbaren Ton hochladen':
+        'Carica solo l\'audio udibile',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird höchstens eine Tonspur. Discord und Mikrofon sind darin, wenn sie für den Clip gewählt waren, bei Runden für Sofort-Clips.':
+        'Tutti i partecipanti alla conversazione devono acconsentire alla registrazione – viene caricata al massimo una traccia audio. Discord e microfono sono inclusi se erano scelti per la clip, per i round se sono scelti per le clip istantanee.',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird höchstens eine Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst (keiner, wenn du jede Quelle abgeschaltet hast), bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dafür gewählt hast. Ist nicht sicher, welche Quelle wo liegt, etwa bei Runden und Clips aus Versionen vor 1.61 oder kurz nach einer Änderung am Ton in OBS, wird nicht hochgeladen und das gesagt. Fog Scout richtet sich nach den Spuren, die OBS meldet, den Ton selbst prüft es nicht. Deine Datei bleibt unverändert, eine Kopie dafür wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        'Dietro l\'audio udibile, registrazioni e clip istantanee contengono ogni fonte ancora una volta su una propria traccia, anche quelle escluse. Attivo: viene caricata al massimo una traccia audio. Per le clip è l\'audio che senti riproducendole (nessuno se hai disattivato ogni fonte), per i round un mix delle fonti selezionate per le clip istantanee. Discord e microfono sono quindi inclusi se li hai scelti per questo. Se non è certo quale fonte si trovi su quale traccia, ad esempio in round e clip di versioni precedenti alla 1.61 o poco dopo una modifica dell\'audio in OBS, non viene caricato nulla e Fog Scout lo dice. Fog Scout si basa sulle tracce indicate da OBS, non controlla l\'audio stesso. Il tuo file resta invariato, una copia creata per questo viene eliminata dopo il caricamento. Disattivo: il file viene caricato con tutte le tracce audio.',
+    'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
+        'non è scelta nessuna fonte per l\'audio (Impostazioni → Registrazioni → «Clip istantanea (F8) con audio da»)',
+    'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
+        'non è certo che la prima traccia audio di questa clip contenga solo le fonti scelte. Senza la spunta su «Carica solo l\'audio udibile» viene caricata con tutte le tracce audio',
+    'die gewählten Tonquellen lassen sich in dieser Aufnahme nicht trennen. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        'le fonti audio scelte non si possono separare in questa registrazione. Senza la spunta su «Carica solo l\'audio udibile» viene caricata con tutte le tracce audio',
+    'ffmpeg fehlt':
+        'ffmpeg non è presente',
+    'die Datei lässt sich nicht lesen':
+        'il file non si può leggere',
+    'die Kopie mit nur einer Tonspur ist nicht gelungen':
+        'la copia con una sola traccia audio non è riuscita',
+    'der Ordner für die Kopie ist nicht benutzbar':
+        'la cartella per la copia non è utilizzabile',
+    'zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur':
+        'spazio insufficiente su {drive} per la copia con una sola traccia audio',
+    'YouTube: bereitet den Upload vor (nur eine Tonspur)':
+        'YouTube: prepara il caricamento (una sola traccia audio)',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
         'Tutti i partecipanti alla conversazione devono acconsentire alla registrazione – il file viene caricato con tutte le sue tracce audio, anche Discord e microfono.',
     'Hintergrund':
@@ -3797,8 +3821,14 @@ T = {
         'YouTube: {n} in coda – il tuo canale ha raggiunto il limite giornaliero di caricamenti, nuovo tentativo alle {when}',
     'YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}':
         'YouTube: {n} in coda – quota giornaliera esaurita, continua alle {when}',
-    'YouTube: lädt {file} hoch ({pct} %)':
-        'YouTube: caricamento di {file} ({pct} %)',
+    'YouTube: lädt hoch ({pct} %)':
+        'YouTube: caricamento ({pct} %)',
+    'YouTube: hochgeladen':
+        'YouTube: caricato',
+    'YouTube: hochgeladen, aber nicht in die Playlist – {why}':
+        'YouTube: caricato, ma non nella playlist – {why}',
+    'YouTube: nicht hochgeladen – {why}':
+        'YouTube: non caricato – {why}',
     'YouTube: hochgeladen – {file}':
         'YouTube: caricato – {file}',
     'YouTube: {error} – neuer Versuch in {s} s':

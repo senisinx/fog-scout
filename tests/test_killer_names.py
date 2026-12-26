@@ -86,6 +86,9 @@ class Page(RecordingsTab, ScenesTab, YouTubeUpload, LobbyInfo):
     def _yt_ident(self, rel):
         return ""
 
+    def _yt_keep(self, rows):
+        return rows
+
     def _log(self, *a):
         pass
 
