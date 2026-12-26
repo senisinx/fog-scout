@@ -351,7 +351,7 @@ TIPS = {
     "Clips automatisch auf YouTube hochladen": "Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und "
                                                 "geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit "
                                                 "rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick "
-                                                "unter Aufnahmen). Google erlaubt etwa sechs Uploads am Tag, der Rest "
+                                                "unter Aufnahmen). Fog Scout lädt höchstens sechs Videos am Tag hoch, der Rest "
                                                 "wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.",
     "Client-Datei laden …": "Liest Client-ID und Client-Secret aus der Datei „client_secret_….json“, die Google nach dem "
                             "Anlegen des OAuth-Clients zum Herunterladen anbietet („JSON herunterladen“). Die Datei wird "

@@ -1044,12 +1044,12 @@ T = {
         '데이터 폴더 열기',
     'Karten-Ordner öffnen':
         '맵 폴더 열기',
-    'liest nur Bildschirmpixel, sendet keine Eingaben ans Spiel.':
-        '화면 픽셀만 읽고 게임에 입력을 보내지 않습니다.',
+    'liest vom Spiel nur Bildschirmpixel und Fensterinfos, sendet keine Eingaben ans Spiel.':
+        '게임에서는 화면 픽셀과 창 정보만 읽으며, 게임에 입력을 보내지 않습니다.',
     'Inoffizielles Fan-Tool, nicht von Behaviour Interactive genehmigt – Nutzung auf eigene Gefahr (siehe LICENSE).':
         'Behaviour Interactive가 승인하지 않은 비공식 팬 도구입니다 – 사용에 따른 책임은 본인에게 있습니다(LICENSE 참조).',
-    'Kartenbilder: Lethia (hens333.com/callouts, mit Erlaubnis von Hens) · Map-Namen: Luca Fontanot (DBD Map Overlay).':
-        '맵 이미지: Lethia(hens333.com/callouts, Hens의 허락을 받음) · 맵 이름: Luca Fontanot(DBD Map Overlay).',
+    'Kartenbilder: Lethia und diesermerlin (hens333.com/callouts, mit Erlaubnis von Hens) · Map-Namen: Luca Fontanot (DBD Map Overlay).':
+        '맵 이미지: Lethia, diesermerlin(hens333.com/callouts, Hens의 허락을 받음) · 맵 이름: Luca Fontanot(DBD Map Overlay).',
     'Keine. Unbekannte Map-Namen lassen sich nach dem Match im Hauptfenster zuordnen.':
         '없음. 알 수 없는 맵 이름은 매치 후 메인 창에서 지정할 수 있습니다.',
     'Eigene Zuordnungen':
@@ -3835,8 +3835,8 @@ T = {
         'YouTube에서 재생목록 목록을 가져와(1단위) 두 선택 상자에 넣습니다. 새 재생목록은 YouTube에서 만든 후 목록을 다시 불러오세요.',
     'YouTube: Fehler – {error}':
         'YouTube: 오류 – {error}',
-    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Google erlaubt etwa sechs Uploads am Tag, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
-        '새 클립(F8과 편집기에서)은 모두 대기열에 들어가며, 로비나 라운드 중이 아닐 때 바로 채널에 올라갑니다 – 공개 범위는 오른쪽 설정, 기본값은 비공개. 라운드는 요청할 때만 업로드됩니다(녹화에서 오른쪽 클릭). Google은 하루 약 6개의 업로드를 허용하며, 나머지는 다음 날까지 기다립니다. 파일은 디스크에 남습니다.',
+    'Jeder neue Clip (F8 und aus dem Editor) kommt in die Warteschlange und geht auf deinen Kanal, sobald du weder in einer Lobby noch in einer Runde bist – mit der Sichtbarkeit rechts, Standard privat. Runden lädst du nur auf Wunsch hoch (Rechtsklick unter Aufnahmen). Fog Scout lädt höchstens sechs Videos am Tag hoch, der Rest wartet bis zum nächsten Tag. Die Datei bleibt auf der Platte.':
+        '새 클립(F8과 편집기에서)은 모두 대기열에 들어가며, 로비나 라운드 중이 아닐 때 바로 채널에 올라갑니다 – 공개 범위는 오른쪽 설정, 기본값은 비공개. 라운드는 요청할 때만 업로드됩니다(녹화에서 오른쪽 클릭). Fog Scout는 하루 최대 6개의 동영상을 업로드하며, 나머지는 다음 날까지 기다립니다. 파일은 디스크에 남습니다.',
     'Öffnet die Anmeldedaten der Google Cloud Console im Browser: Projekt anlegen, „YouTube Data API v3“ aktivieren, OAuth-Client „Desktop-App“ erstellen, Client-ID und -Secret hier einfügen.':
         '브라우저에서 Google Cloud 콘솔의 사용자 인증 정보 페이지를 엽니다: 프로젝트를 만들고, ‘YouTube Data API v3’를 사용 설정하고, OAuth 클라이언트 ‘데스크톱 앱’을 만든 후 클라이언트 ID와 보안 비밀을 여기에 붙여 넣으세요.',
     'Vergisst die Google-Freigabe auf diesem PC; die Warteschlange wartet, bis du dich neu verbindest. In deinem Google-Konto unter Sicherheit → Drittanbieter-Apps lässt sich der Zugriff ebenfalls entfernen.':
@@ -5303,8 +5303,8 @@ T = {
         'Claude는 클릭할 때만 돕고 제안만 합니다. 확인하기 전에는 아무것도 실행되지 않습니다.\n1. ‘API 키 받기’로 키를 받아 여기에 붙여 넣습니다.\n2. ‘크레딧 추가’ – Claude 구독은 여기에 적용되지 않습니다.\n3. Claude가 도와도 되는 곳에 체크합니다.',
     'Zeigt in der Musikkarte, was in Spotify als Nächstes kommt. Gelesen wird nur die Warteschlange.\n1. Im Developer-Dashboard „Create app“ anlegen (API „Web API“), als Redirect URI genau {uri}\n2. Die Client-ID hier einfügen.\n3. „Mit Spotify verbinden“.':
         'Spotify에서 다음에 나올 곡을 음악 카드에 표시합니다. 대기열만 읽습니다.\n1. 개발자 대시보드에서 ‘Create app’(API ‘Web API’)을 만들고 Redirect URI에 정확히 {uri} 입력\n2. Client ID를 여기에 붙여 넣습니다.\n3. ‘Spotify에 연결’을 누릅니다.',
-    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, etwa sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
-        '클립은 자동으로, 라운드는 요청할 때만 업로드합니다. 로비나 라운드 중에는 하지 않으며 하루 약 6개입니다.\n1. Google Cloud Console에서 프로젝트를 만들고 ‘YouTube Data API v3’를 사용 설정합니다.\n2. OAuth 클라이언트 ‘데스크톱 앱’을 만들고 동의 화면을 게시합니다.\n3. 여기서 JSON 파일을 불러온 뒤 ‘YouTube에 연결’을 누릅니다.\n재생목록을 쓰려면 한 번 더 연결하세요.',
+    'Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, höchstens sechs am Tag.\n1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\nFür Playlists einmal neu verbinden.':
+        '클립은 자동으로, 라운드는 요청할 때만 업로드합니다. 로비나 라운드 중에는 하지 않으며 하루 최대 6개입니다.\n1. Google Cloud Console에서 프로젝트를 만들고 ‘YouTube Data API v3’를 사용 설정합니다.\n2. OAuth 클라이언트 ‘데스크톱 앱’을 만들고 동의 화면을 게시합니다.\n3. 여기서 JSON 파일을 불러온 뒤 ‘YouTube에 연결’을 누릅니다.\n재생목록을 쓰려면 한 번 더 연결하세요.',
     'Liest Client-ID und Client-Secret aus der Datei „client_secret_….json“, die Google nach dem Anlegen des OAuth-Clients zum Herunterladen anbietet („JSON herunterladen“). Die Datei wird nur gelesen und bleibt, wo sie ist; das Secret landet mit der Windows-Verschlüsselung in den Einstellungen (sonst gilt es nur bis zum Beenden).':
         'OAuth 클라이언트를 만든 후 Google이 다운로드로 제공하는 ‘client_secret_….json’ 파일(‘JSON 다운로드’)에서 클라이언트 ID와 클라이언트 보안 비밀을 읽습니다. 파일은 읽기만 하고 그대로 둡니다. 보안 비밀은 Windows 암호화로 설정에 저장됩니다(그렇지 않으면 종료할 때까지만 유지).',
     'Öffnet die Google-Anmeldung im Browser (nur Recht „Videos hochladen“). Danach kommt der Browser auf 127.0.0.1 zurück und das Programm merkt sich die Freigabe mit der Windows-Verschlüsselung auf diesem PC (sonst nur bis zum Beenden). Dafür hört es nur während der Anmeldung einmal auf einem freien Port.':
@@ -6367,8 +6367,8 @@ T = {
         '자세한 보기를 엽니다.',
     'Dunkel (Hens)':
         '어두움 (Hens)',
-    'Die dunklen Karten von hens333.com (Lethia), wie sie dort stehen – gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen „Dunkel“.':
-        'hens333.com의 어두운 맵(Lethia)을 그대로 표시 – 게임에도 적용됩니다. 직접 추가한 이미지와 어두운 버전이 없는 맵은 ‘어두움’을 사용합니다.',
+    'Die dunklen Karten von hens333.com (Lethia und diesermerlin), wie sie dort stehen – gilt auch im Spiel. Eigene Bilder und Maps ohne dunkle Karte nehmen „Dunkel“.':
+        'hens333.com의 어두운 맵(Lethia, diesermerlin)을 그대로 표시 – 게임에도 적용됩니다. 직접 추가한 이미지와 어두운 버전이 없는 맵은 ‘어두움’을 사용합니다.',
     'Öffnet das Log.':
         '로그를 엽니다.',
     'Navigation ausklappen':

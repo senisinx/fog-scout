@@ -15,8 +15,9 @@ these requests. Only files from the recordings folder (``Job.rel``) are uploaded
   Google answers 308 with how far it got, the last PUT answers the video). A pause (a round is running: the
   upload would eat the game's bandwidth), a network error or a restart continue where Google says
   (``resume_point``) – the session URI is kept in the queue, the queue in the settings.
-- **Quota**: the YouTube Data API grants 10 000 units per project and day, a ``videos.insert`` costs 1 600 –
-  six uploads a day, whatever the user pays YouTube. ``Quota`` counts them (the day turns at Pacific midnight,
+- **Quota**: at most six uploads a day – our own limit now: ``Quota`` counts with what Google charged until December
+  2025, 10 000 units per project and day and 1 600 per ``videos.insert``. Since June 2026 Google gives that method
+  a quota of its own, 100 calls a day (docs/regeln/youtube.md). It counts them (the day turns at Pacific midnight,
   taken as 08:00 UTC: during daylight time the real reset is an hour earlier, so we wait that hour); a
   ``quotaExceeded`` answer marks the day used up. The queue waits for the next day, nothing is dropped.
 - Only the standard library (urllib, json, secrets). Everything but the thread is pure; ``ENDPOINTS`` and
@@ -57,8 +58,8 @@ LIST_COST = 1                     # playlists.list, per page of 50
 PLAYLIST_PAGES = 4                # at most 200 playlists are listed
 REDIRECT_PATH = spotify.REDIRECT_PATH
 LOGIN_WAIT_S = 180.0
-QUOTA_DAY = 10000                 # units per project and day (Google's default)
-UPLOAD_COST = 1600                # videos.insert
+QUOTA_DAY = 10000                 # units per project and day (Google's default for all but uploads and searches)
+UPLOAD_COST = 1600                # videos.insert until December 2025 – kept as our own limit (module docstring)
 QUOTA_RESET_UTC_H = 8             # Pacific midnight in standard time (PST); see the module docstring
 QUOTA_RESET_DST_UTC_H = 7         # 1.11.2: … and in daylight time (PDT, second Sunday of March to first of November)
 CHUNK = 8 << 20                   # bytes per PUT – a multiple of 256 KiB (Google's rule)

@@ -14,6 +14,8 @@ from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, co
 
 ROOT = os.path.abspath(os.path.join(SPECPATH, os.pardir))
 sys.path.insert(0, ROOT)
+sys.path.insert(0, SPECPATH)
+import license_texts  # noqa: E402  (installer/license_texts.py)
 from fogscout import __version__, icon  # noqa: E402  (the program icon is drawn, not a file in the repository)
 from PyInstaller.utils.win32.versioninfo import (FixedFileInfo, StringFileInfo, StringStruct, StringTable,  # noqa: E402
                                                  VarFileInfo, VarStruct, VSVersionInfo)
@@ -33,7 +35,7 @@ datas = [
     (os.path.join(ROOT, "THIRD_PARTY.md"), "."),
     (os.path.join(ROOT, "PRIVACY.md"), "."),
     (os.path.join(ROOT, "LICENSE"), "."),               # 1.38.43: the terms, next to the program
-    (os.path.join(ROOT, "licenses"), "licenses"),       # 1.38.44: Apache-2.0 text (maps.json, OCR models)
+    (os.path.join(ROOT, "licenses"), "licenses"),       # 1.38.44: Apache-2.0 text (maps.json, OCR models); 1.57.217: more
     (os.path.join(ROOT, "maps"), "maps"),
     (os.path.join(ROOT, "maps_dark"), "maps_dark"),     # 1.57.79: Hens' dark callout pictures (mapstyle.OFFICIAL)
     (os.path.join(ROOT, "models"), "models"),
@@ -94,6 +96,10 @@ def used(entry) -> bool:
 
 a.binaries = [e for e in a.binaries if used(e)]
 a.datas = [e for e in a.datas if used(e)]
+# 1.57.217: the license text of every package that is really in here (folder "licenses"); one without stops the build
+_there = {e[0].replace("\\", "/") for e in a.datas}
+a.datas += [(to, src, "DATA") for to, src in license_texts.everything(
+    license_texts.packaged(a.pure, a.binaries, a.datas)) if to not in _there]
 
 # 1.57.191: the .exe's version resource (Explorer → Properties → Details; Windows shows it in prompts and Task
 # Manager) – from fogscout.__version__, checked in build.yml ("Selbsttest der .exe")

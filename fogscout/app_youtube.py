@@ -95,8 +95,8 @@ class YouTubeUpload:
         self._reg("st.more.yt_status", ui.Label(yc, textvariable=self.yt_status_var, wraplength=420,
                                                  style="Dim.TLabel")).pack(anchor="w", pady=(4, 0))
         self._reg("st.more.yt_text", ui.Label(yc, text=_(
-            "Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, etwa "
-            "sechs am Tag.\n"
+            "Clips lädt Fog Scout von selbst hoch, Runden nur auf Wunsch – nie während Lobby oder Runde, "
+            "höchstens sechs am Tag.\n"
             "1. In der Google Cloud Console ein Projekt anlegen und „YouTube Data API v3“ aktivieren.\n"
             "2. OAuth-Client „Desktop-App“ erstellen und den Zustimmungsbildschirm veröffentlichen.\n"
             "3. Die JSON-Datei hier laden, dann „Mit YouTube verbinden“.\n"

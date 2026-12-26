@@ -23,6 +23,9 @@ Fog Scout ist ein Programm für Windows mit öffentlich einsehbarem Quelltext (N
 Das Programm fasst Dead by Daylight nie an: keine Eingaben, kein Zugriff auf den Spielprozess oder Spieldateien. Es liest Bildschirmpixel, Fensterinformationen und – auf Wunsch – Systemwerte (CPU/GPU-Auslastung und -Temperatur).
 
 **Was Fog Scout ausserdem auf deinem PC liest oder ablegt** (nichts davon wird gesendet, ausser du lädst ein Video selbst zu YouTube hoch):
+- **Vom Bildschirm:** Map-Banner, Lobby (Knopf, Killername, geschätzte Wartezeit, Crossplay), Rundenende, Bloodpoints und Punkte; auf Wunsch Loadouts und die Haken-Stufen der Survivor (Standard aus). Daraus entsteht der Rundenverlauf (`rounds.jsonl`: Map, Zeiten, Killer, Punkte, Bloodpoints …).
+- **Offizielle Match-Daten:** die Dateien `fogscout-matches*.json`, die das Userscript in deinem Browser speichert, aus dem Download-Ordner – sie werden übernommen (`official.jsonl`) und danach gelöscht.
+- **Windows-hosts-Datei:** gelesen, um den Stand der Regionen zu zeigen; geändert nur auf deinen Klick im Tab „Server“, dort der eigene Abschnitt und ältere Einträge für dieselben Namen von AWS GameLift.
 - **Karte „Eingaben“** (Standard aus): ob W, A, S, D, Q, E, R, Leertaste, Umschalt, Strg, die Maustasten oder das Gamepad gedrückt sind – nur in einer laufenden Runde und solange DBD im Vordergrund ist, nie andere Tasten. Gespeichert wird das nur mit dem zusätzlichen Häkchen für Aufnahmen, als `<Video>.inputs.json` neben dem Video.
 - **Musik-Karte:** Titel, Interpret, Cover und Fortschritt der laufenden Wiedergabe aus der Windows-Mediensteuerung – nur im Speicher.
 - **Loadouts:** Namen der Mitspieler aus Pausenmenü und HUD, nur um die Perks der richtigen Person zuzuordnen – nur im Speicher, nie im Log oder in der Diagnose.
@@ -77,6 +80,9 @@ Fog Scout is a Windows program with publicly visible source code (terms of use: 
 The program never touches Dead by Daylight: no input, no access to the game process or game files. It reads screen pixels, window information and – if you want – system values (CPU/GPU load and temperature).
 
 **What else Fog Scout reads or keeps on your PC** (none of it is sent, unless you upload a video to YouTube yourself):
+- **From the screen:** map banner, lobby (button, killer's name, estimated wait, cross-play), end of the round, Bloodpoints and score; if you want also loadouts and the survivors' hook stages (off by default). The round history is made from this (`rounds.jsonl`: map, times, killer, score, Bloodpoints …).
+- **Official match data:** the files `fogscout-matches*.json` the userscript saves in your browser, from the download folder – they are taken over (`official.jsonl`) and deleted afterwards.
+- **Windows hosts file:** read to show the state of the regions; changed only on your click in the "Server" tab, and there the program's own section and older entries for the same names of AWS GameLift.
 - **"Inputs" card** (off by default): whether W, A, S, D, Q, E, R, space, shift, ctrl, the mouse buttons or the gamepad are pressed – only during a round and while DBD is in the foreground, never other keys. It is only stored with the additional tick for recordings, as `<video>.inputs.json` beside the video.
 - **Music card:** title, artist, cover and progress of what is playing, from the Windows media controls – in memory only.
 - **Loadouts:** the other players' names from the pause menu and the HUD, only to match the perks to the right person – in memory only, never in the log or the diagnosis.
