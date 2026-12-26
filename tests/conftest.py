@@ -4,9 +4,13 @@ On Windows the tests must never reach the real hosts file: hostsedit.hosts_path(
 DBDMS_HOSTS_FILE there on purpose (security of the elevated helper), so any test that would end up
 there fails at once instead of writing C:\\Windows\\System32\\drivers\\etc\\hosts.
 """
+import ctypes
 import importlib
+import ipaddress
 import os
+import socket
 import sys
+import threading
 
 import pytest
 
@@ -22,6 +26,87 @@ if sys.platform != "win32":
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")      # Qt window tests without a display
 
 WIN = sys.platform == "win32"
+# ---- no test reaches the internet (FSC-0016, as in Fog Translate) ----
+# Set once for the whole process and below everything else: a forgotten dummy, a thread, a counter-check with a gate
+# switched off and ``monkeypatch.undo()`` are covered too. Only this PC itself is allowed (fake OBS, sign-in server).
+NET_ATTEMPTS = []
+
+
+class NoNetwork(OSError):
+    """What the program sees – like a PC without a connection."""
+
+
+def _this_pc(host) -> bool:
+    if isinstance(host, (bytes, bytearray)):
+        host = bytes(host).decode("ascii", "replace")
+    if host in (None, "", "localhost"):
+        return True
+    try:
+        return ipaddress.ip_address(str(host).split("%")[0]).is_loopback
+    except ValueError:
+        return False
+
+
+def _refuse_network(what: str, host=""):
+    NET_ATTEMPTS.append("%s %s (thread %s)" % (what, host, threading.current_thread().name))
+    raise NoNetwork("no network in tests: %s %s" % (what, host))
+
+
+def _lock_the_network():
+    def method(name):
+        real = getattr(socket.socket, name)
+
+        def call(self, *args):
+            if self.family in (socket.AF_INET, socket.AF_INET6) and not _this_pc(args[-1][0]):
+                _refuse_network(name, args[-1][0])            # the address is last: sendto(data, [flags,] address)
+            return real(self, *args)
+        setattr(socket.socket, name, call)
+
+    def lookup(name):
+        real = getattr(socket, name)
+
+        def call(host, *args, **kwargs):
+            asked = host[0] if isinstance(host, tuple) else host
+            if not _this_pc(asked):
+                _refuse_network(name, asked)
+            return real(host, *args, **kwargs)
+        setattr(socket, name, call)
+    for name in ("connect", "connect_ex", "sendto"):
+        method(name)
+    for name in ("getaddrinfo", "gethostbyname", "gethostbyname_ex", "gethostbyaddr", "getnameinfo"):
+        lookup(name)
+    if WIN:                                                     # regions.py asks DNS and pings past Python's sockets
+        real_dll = ctypes.WinDLL
+
+        class WinDLL(real_dll):
+            def __getattr__(self, name):                        # DnsFlushResolverCache stays: only this PC
+                if name.startswith(("DnsQuery", "IcmpSendEcho", "Icmp6SendEcho", "WinHttp", "Internet")):
+                    _refuse_network("WinDLL", name)
+                return super().__getattr__(name)
+        ctypes.WinDLL = WinDLL
+    os.environ["NO_PROXY"] = os.environ["no_proxy"] = "*"       # a proxy on this PC would be a way out
+
+
+_lock_the_network()
+
+
+@pytest.fixture(autouse=True)
+def _no_network():
+    """A try fails the test, also when the program caught the error."""
+    yield
+    tried = NET_ATTEMPTS[:]
+    NET_ATTEMPTS.clear()
+    if tried:
+        pytest.fail("the test tried to reach the network: " + "; ".join(tried), pytrace=False)
+
+
+def pytest_sessionfinish(session, exitstatus):
+    """A thread that tried it after the last test."""
+    if NET_ATTEMPTS:
+        print("\nnetwork tried after the last test: " + "; ".join(NET_ATTEMPTS))
+        session.exitstatus = 1
+
+
 only_linux_hosts = pytest.mark.skipif(WIN, reason="would write the real hosts file on Windows")
 
 

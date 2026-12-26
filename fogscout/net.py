@@ -10,7 +10,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-SECRET_HEADERS = ("authorization", "cookie", "x-api-key", "proxy-authorization")
+SECRET_HEADERS = ("authorization", "cookie", "x-api-key", "x-goog-api-key", "proxy-authorization")
 
 
 class SafeRedirect(urllib.request.HTTPRedirectHandler):

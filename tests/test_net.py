@@ -1,7 +1,10 @@
 """1.33.5 (review S9): one HTTP opener for every web request – redirects only to https, and credentials never follow
 a redirect to another host (urllib's own handler copies all headers to the new address)."""
+import ast
+import re
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 import pytest
 
@@ -29,6 +32,66 @@ def test_the_token_stays_with_its_host_on_a_redirect():
     assert other.get_header("Accept") == "application/json"                 # everything else goes along
     key = urllib.request.Request("https://api.anthropic.com/v1/messages", headers={"x-api-key": "sk-ant-x"})
     assert _redirect(key, "https://other.example.com/", code=302).get_header("X-api-key") is None
+
+
+@pytest.mark.parametrize("header", ["Authorization", "x-api-key", "x-goog-api-key", "Cookie", "Proxy-Authorization"])
+@pytest.mark.parametrize("add", ["add_header", "add_unredirected_header"])
+def test_no_kind_of_key_follows_to_another_host(header, add):
+    """FSC-0016: Google takes its key in x-goog-api-key – known here before the first request with one is sent."""
+    req = urllib.request.Request("https://api.example.com/v1/x")
+    getattr(req, add)(header, "secret")
+    for url in ("https://evil.example.com/v1/x", "https://api.example.com.evil.example/v1/x"):
+        new = _redirect(req, url)
+        assert "secret" not in list(new.headers.values()) + list(new.unredirected_hdrs.values()), url
+
+
+# Every address the program's code names, by module (FSC-0016). A new one is a decision of the user (CLAUDE.md, "Harte
+# Regeln"), so it is added here by hand. The languages (i18n_*) only hold texts.
+HOSTS = {
+    "askclaude": {"api.anthropic.com", "platform.claude.com"},                 # requests · pages the user opens
+    "musictrack": {"www.youtube.com"},                                         # page
+    "official": {"stats.deadbydaylight.com"},                                  # page
+    "relupdate": {"api.github.com", "github.com"},
+    "spotify": {"127.0.0.1", "accounts.spotify.com", "api.spotify.com", "developer.spotify.com"},
+    "update": {"github.com", "pypi.org"},
+    "ytupload": {"127.0.0.1", "accounts.google.com", "console.cloud.google.com", "oauth2.googleapis.com",
+                 "www.googleapis.com", "youtu.be"},
+}
+# the only modules that may use Python's own ways to the network
+CLIENTS = {"askclaude", "net", "obsrec", "regions", "relupdate", "spotify", "ytupload"}
+PACKAGE = Path(net.__file__).parent
+
+
+def _modules():
+    for path in sorted(PACKAGE.glob("*.py")):
+        yield path.stem, ast.parse(path.read_text(encoding="utf-8"))
+
+
+def test_the_program_names_no_other_address():
+    found = {}
+    for name, tree in _modules():
+        if name.startswith("i18n_"):
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                text = node.value.replace("\\.", ".")                            # a pattern: github\\.com
+                for host in re.findall(r"(?i)\b(?:https?|wss?)://([\w.-]+)", text):
+                    found.setdefault(name, set()).add(host.lower())
+    assert found == HOSTS
+
+
+def test_only_the_known_modules_go_online():
+    ways = {"urllib.request", "http.client", "http.server", "socket", "socketserver", "ssl", "ftplib", "smtplib",
+            "asyncio", "requests", "PySide6.QtNetwork"}
+    found = set()
+    for name, tree in _modules():
+        for node in ast.walk(tree):
+            names = [a.name for a in node.names] if isinstance(node, ast.Import) else \
+                [node.module or ""] + [f"{node.module}.{a.name}" for a in node.names] \
+                if isinstance(node, ast.ImportFrom) and not node.level else []
+            if ways & set(names):
+                found.add(name)
+    assert found == CLIENTS
 
 
 @pytest.mark.parametrize("mod", [spotify, ytupload, askclaude])
