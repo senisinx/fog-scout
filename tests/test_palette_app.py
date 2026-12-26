@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from fogscout import askai, config, history, spotify
+from fogscout import askai, askclaude, config, history, spotify
 
 KEY = "sk-ant-api03-" + "k" * 40
 
@@ -185,7 +185,7 @@ def test_the_card_opens_the_consoles_key_and_billing_pages(app_root, monkeypatch
         assert opened == []                                             # nothing opens by itself
         app._qt_reg["st.more.cl_keys"].invoke()
         app._qt_reg["st.more.cl_billing"].invoke()
-        assert opened == [askai.CONSOLE_KEYS, askai.CONSOLE_BILLING]
+        assert opened == [askclaude.CONSOLE_KEYS, askclaude.CONSOLE_BILLING]
         assert all(u.startswith("https://platform.claude.com/settings/") for u in opened)
     finally:
         app.quit()
