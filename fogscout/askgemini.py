@@ -10,10 +10,9 @@ since 26.10.2026 Google keeps the requests of new projects for the project's log
 from __future__ import annotations
 
 import json
-import math
 import re
 
-from .askai import AskError, fetch_list
+from .askai import AskError, fetch_list, one_key
 from .i18n import N_
 
 LABEL = "Gemini"
@@ -25,7 +24,10 @@ MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1
 SITE, SITE_HOST = "Google AI Studio", "aistudio.google.com"
 CONSOLE_KEYS = "https://aistudio.google.com/apikey"
 CONSOLE_BILLING = "https://aistudio.google.com/billing"
-KEY_PREFIX = ""                      # Google has several forms of keys and does not describe the new one
+KEY_PREFIX = ""                      # for the text of the card: there is more than one
+# FSC-0022 (1, 29): every form of a key this program takes, as a whole. AIza and 35 characters: as the example on Google's
+# page; the newer one (AQ.) is described nowhere – alphabet and shortest length are assumptions
+KEY_FORMS = (re.compile(r"AIza[A-Za-z0-9_-]{35}", re.ASCII), re.compile(r"AQ\.[A-Za-z0-9_-]{20,}", re.ASCII))
 # asked before the first request (the same demands as Fog Translate's, FTR-0004); {company}, {host} as in the others'
 NOTICE = N_("Nur mit einem bezahlten API-Key: Er muss zu einem Google-Projekt mit aktiver Abrechnung gehören, und du "
             "musst mindestens 18 Jahre alt sein. Ob die Abrechnung aktiv ist, kann Fog Scout nicht prüfen. Was du in "
@@ -36,21 +38,21 @@ ACCEPT = N_("Abrechnung ist aktiv, ich bin 18 oder älter")
 MODELS = {"carbon": "gemini-4-carbon", "neon": "gemini-4-neon", "helium": "gemini-helium",
           "flash-lite": "gemini-3.5-flash-lite"}                   # dearest first; Neon only steps in for Carbon
 LINES = tuple(MODELS)
+PICKS = ("carbon", "helium", "flash-lite")
 DEFAULT = "helium"
-# list prices in $ per million tokens – input, output with the thinking, input read from the cache (checked 26.12.2026)
-PRICES = {"carbon": (4.0, 20.0, 0.20), "neon": (3.0, 15.0, 0.15), "helium": (1.5, 7.5, 0.075),
-          "flash-lite": (0.30, 2.50, 0.03)}
+# list prices in $ per million tokens – input, output with the thinking, input read from the cache. FSC-0022: by the exact
+# id and only what Google's price page says (26.12.2026) – a model that is not here is never used by itself
+PRICES = {"gemini-4-carbon": (4.0, 20.0, 0.20), "gemini-4-neon": (3.0, 15.0, 0.15), "gemini-helium": (1.5, 7.5, 0.075),
+          "gemini-3.5-flash-lite": (0.30, 2.50, 0.03)}
 THINKING = "low"
 MAX_TOKENS = 16384                   # the thinking counts as output too; only what is used is billed
 REFUSED = ("SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION", "ESCALATION", "PUP_LIMITED_DISABLED")
-_NAME = re.compile(r"gemini-(?:(\d+(?:\.\d+)?)-)?(carbon|neon|helium|flash-lite)(-\d{3})?(-preview(?:-[\d-]+)?)?")
+_NAME = re.compile(r"gemini-(?:(\d+(?:\.\d+)?)-)?(carbon|neon|helium|flash-lite)(-\d{3})?(-preview(?:-[\d-]+)?)?",
+                   re.ASCII)
 
 
 def valid_key(key: str) -> bool:
-    """Google's keys have more than one form, so only what cannot be one is turned away – above all the keys of the
-    other services."""
-    k = str(key or "").strip()
-    return 20 <= len(k) <= 512 and not k.startswith("sk-") and re.fullmatch(r"[A-Za-z0-9._~+/=:-]+", k) is not None
+    return one_key("gemini", key)
 
 
 def line_of(model) -> str:
@@ -59,25 +61,38 @@ def line_of(model) -> str:
     return hit[2] if hit else ""
 
 
+def version_of(model) -> tuple:
+    """The model's place in its line, for "newer than"."""
+    hit = _NAME.fullmatch(str(model or ""))
+    return _version(hit[1]) if hit else (0,)
+
+
+def _version(text) -> tuple:
+    return tuple(int(x) for x in ((text or "0") + ".0").split(".")[:2])
+
+
 def model_name(model) -> str:
     """"gemini-3.5-flash-lite" → "Gemini 3.5 Flash-Lite" for the settings; "" for a name of another form."""
     hit = _NAME.fullmatch(str(model or ""))
     return " ".join(x for x in ("Gemini", hit[1], hit[2].title()) if x) if hit else ""
 
 
-def price(model) -> tuple:
-    """(input, output, cache read) of a model or a line."""
-    return PRICES.get(model) or PRICES[line_of(model) or LINES[0]]
+def price(model) -> tuple | None:
+    """(input, output, cache read) of a model or a line; None = not known."""
+    return PRICES.get(MODELS.get(model, model))
 
 
 def _count(u, name) -> float:
     v = u.get(name) if isinstance(u, dict) else None
-    ok = isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0
-    return float(v) if ok and math.isfinite(v) and v < 1e12 else 0.0
+    ok = isinstance(v, (int, float)) and not isinstance(v, bool)
+    return float(v) if ok and 0 < v < 1e12 else 0.0      # also no NaN, no Infinity, no number too large for a float
 
 
-def cost_usd(model: str, usage: dict) -> float:
-    """What a reply cost at list price. The cached part is inside the prompt's count, the thinking is not in the answer's."""
+def cost_usd(model: str, usage: dict) -> float | None:
+    """What a reply cost at list price (None: not known). The cached part is inside the prompt's count, the thinking is
+    not in the answer's."""
+    if price(model) is None:
+        return None
     p_in, p_out, p_read = price(model)
     total = _count(usage, "promptTokenCount")
     read = min(_count(usage, "cachedContentTokenCount"), total)
@@ -125,11 +140,18 @@ def served(reply: dict) -> tuple:
     return reply.get("modelVersion"), reply.get("usageMetadata")
 
 
+def _store_refused(err: dict, details: list) -> bool:
+    """FSC-0022 (O5, as Fog Translate): Google does not take ``store`` – never again without it."""
+    fields = [v.get("field") for d in details if isinstance(d.get("fieldViolations"), list)
+              for v in d["fieldViolations"] if isinstance(v, dict)]
+    return "store" in fields or re.search(r"\bstore\b", str(err.get("message", ""))) is not None
+
+
 def error_kind(code: int, err: dict) -> str:
     """AskError's kind for an HTTP error of the API."""
     details = err.get("details")
-    reasons = {d.get("reason") for d in (details if isinstance(details, list) else []) if isinstance(d, dict)
-               and isinstance(d.get("reason"), str)}
+    details = [d for d in (details if isinstance(details, list) else []) if isinstance(d, dict)]
+    reasons = {d.get("reason") for d in details if isinstance(d.get("reason"), str)}
     if code == 401 or "API_KEY_INVALID" in reasons:      # a wrong key comes as a 400
         return "auth"
     if code == 403 or (code == 400 and err.get("status") == "FAILED_PRECONDITION"):      # … and so does "no billing"
@@ -138,7 +160,11 @@ def error_kind(code: int, err: dict) -> str:
         return "quota"
     if code == 429:
         return "rate"
-    if code in (400, 404, 413, 422):
+    if code == 404:
+        return "gone"
+    if code == 400 and _store_refused(err, details):
+        return "store"
+    if code in (400, 413, 422):
         return "request"
     return "busy" if code >= 500 else "net"
 
@@ -172,7 +198,7 @@ def reply_json(reply: dict) -> dict:
 def available(key: str) -> list[dict]:
     """The models this key can use, newest first: [{"id", "line", "active"}]. Only the key is sent. The list says neither
     what a model reads nor when it ends, so only the known lines are taken; previews come after finished models."""
-    data = fetch_list(MODELS_URL, {"x-goog-api-key": str(key).strip()})
+    data = fetch_list(key, MODELS_URL, {"x-goog-api-key": str(key).strip()})
     rows, found = data.get("models") if isinstance(data, dict) else None, []
     for m in rows if isinstance(rows, list) else ():
         name = m.get("name") if isinstance(m, dict) else None
@@ -181,5 +207,5 @@ def available(key: str) -> list[dict]:
         hit = _NAME.fullmatch(name)
         if hit and isinstance(can, list) and "generateContent" in can:
             found.append({"id": name, "line": hit[2], "active": not hit[4],
-                          "version": tuple(int(x) for x in (hit[1] or "0").split("."))})
+                          "version": _version(hit[1])})
     return sorted(found, key=lambda m: (m["version"], -len(m["id"])), reverse=True)

@@ -146,18 +146,17 @@ def model():
     askai.set_model("opus")
 
 
-def test_the_picked_model_is_sent_and_only_sonnet_goes_with_the_fallback(opener, model):
-    """FSC-0016: Opus without Anthropic's own stand-in, which may be a dearer model."""
+def test_the_picked_model_is_sent_and_none_goes_with_the_fallback(opener, model):
+    """FSC-0022: without Anthropic's own stand-in, which may be a dearer model."""
     o = opener(reply=_answer("ok", []))
-    for key, want, fallback in (("sonnet", "claude-sonnet-5-6", True), ("haiku", "claude-haiku-5-5", False),
-                                ("nonsense", askclaude.MODEL, False)):
+    for key, want in (("sonnet", "claude-sonnet-5-6"), ("haiku", "claude-haiku-5-5"), ("nonsense", askclaude.MODEL)):
         model(key)
         askai.ask(KEY, "frage", CATALOGUE)
         req, _t = o.requests[-1]
         body = json.loads(req.data.decode("utf-8"))
         headers = {k.lower(): v for k, v in req.header_items()}
         assert body["model"] == want
-        assert ("fallbacks" in body) is fallback and ("anthropic-beta" in headers) is fallback
+        assert "fallbacks" not in body and "anthropic-beta" not in headers
 
 
 def test_the_cost_comes_from_the_usage_at_list_price():
@@ -243,7 +242,7 @@ def test_an_answer_cut_off_at_the_token_limit_says_so(opener):
 
 
 def test_a_reply_is_priced_as_the_model_that_answered(opener):
-    """1.50.5 (review): a server-side fallback answers with another model – the estimate takes that model's price;
+    """1.50.5 (review): another model than the one that was asked answered – the estimate takes that model's price;
     a model without a known price counts as the one that was asked."""
     usage = {"input_tokens": 1_000_000}
     before = askai.service().meter.usd
@@ -307,6 +306,8 @@ class Service:
 @pytest.fixture
 def service(monkeypatch, model):
     def make(clock=None, **kw):
+        for mid, line in (("claude-opus-5-9", "opus"), ("claude-sonnet-5-9", "sonnet")):     # new ones, prices entered
+            monkeypatch.setitem(askclaude.PRICES, mid, askclaude.price(line))
         s = Service(**kw)
         monkeypatch.setattr(askai, "OPENER", s)
         monkeypatch.setattr(askclaude, "available", AVAILABLE)
@@ -398,7 +399,9 @@ def test_an_answer_that_missed_its_schema_is_unreadable():
     assert e.value.kind == "bad"
 
 
-def test_the_price_of_a_new_model_is_that_of_its_line():
-    for mid, price in (("claude-opus-5-9", 4.0), ("claude-sonnet-7", 2.0), ("claude-opus-5", 5.0), ("?", 4.0)):
+def test_only_a_model_of_the_list_has_a_price():
+    """FSC-0022 (owner, 26.12.2026): a new model no longer gets the price of its line."""
+    for mid, price in (("opus", 4.0), ("claude-opus-5", 5.0), ("claude-sonnet-5-6", 2.0)):
         assert askclaude.cost_usd(mid, {"input_tokens": 1_000_000}) == pytest.approx(price)
+    assert askclaude.cost_usd("claude-opus-5-9", {"input_tokens": 1_000_000}) is None and askclaude.price("?") is None
     assert askclaude.model_name("claude-haiku-4-5-20251001") == "Haiku 4.5" and askclaude.model_name("gpt") == ""

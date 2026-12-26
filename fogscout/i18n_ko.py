@@ -7153,6 +7153,26 @@ T = {
         'Terra – Sol의 절반 가격',
     'Luna – am günstigsten':
         'Luna – 가장 저렴',
+    '{ki}: Mehrere Modelle sind nicht mehr verfügbar – noch einmal versuchen, dann wird das nächste gefragt.':
+        '{ki}: 여러 모델을 더 이상 사용할 수 없습니다 – 다시 시도하면 다음 모델에 묻습니다.',
+    'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
+        'Google이 "저장하지 않음"을 받아들이지 않았습니다 – 그곳에 아무것도 저장되지 않도록 중단했습니다. Fog Scout는 저장을 절대 허용하지 않습니다.',
+    '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
+        '{ki}: 설정이 교체되었습니다 – 먼저 Fog Scout를 다시 시작하세요.',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
+        '그 사이 AI 서비스, 키 또는 허용이 바뀌었습니다 – 아무것도 사용하지 않았습니다. 다시 물어보세요.',
+    '{model} – Preis unbekannt':
+        '{model} – 가격 알 수 없음',
+    'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
+        '새 모델: {model}(가격 알 수 없음 – 자동으로 사용하지 않음). "모델"에서 직접 선택할 수 있습니다.',
+    'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
+        '비용: 알 수 없음 – Fog Scout는 {model}의 가격을 모릅니다. 결제는 {ki_site}에서 이루어집니다.',
+    'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':
+        '가격을 알 수 없는 모델에 보낸 요청 {n}개는 제외되었습니다.',
+    '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
+        '{ki}: 여기서는 키를 삭제했지만 설정을 저장하지 못했습니다 – 이 PC의 파일에 아직 남아 있을 수 있습니다. "키 삭제"를 다시 클릭하세요.',
+    "Nicht gespeichert – der bisherige Key gilt weiter.":
+        "저장하지 않았습니다 – 기존 키가 계속 유효합니다.",
     # FSC-0012: back and forward between the pages
     'Vorwärts':
         '앞으로',

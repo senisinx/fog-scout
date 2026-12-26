@@ -55,6 +55,15 @@ def _listed_maps(root: str) -> list:
             for m in data.get("maps", []) if m.get("id")]
 
 
+def known_labels(root: str | None = None) -> list:
+    """FSC-0022 (F06): every English label of the maps this program lists – with its layout and, for older rounds,
+    without. Only the program's own list: never the name of a picture the user added."""
+    out = []
+    for m in _listed_maps(root or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))):
+        out += [m.name] + [m.label(v) for v in sorted(m.variants)]
+    return out
+
+
 def _remember_labels(maps) -> None:
     """English label -> label in each language, for ``shown`` (every layout, and the name without its number)."""
     _SHOWN_LABELS.clear()

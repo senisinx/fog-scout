@@ -58,8 +58,9 @@ def _finite(v):
 
 
 def clean_text(t) -> str:
-    """One line of at most MAX_TEXT characters (the picture wraps it)."""
-    return " ".join(str(t).split())[:MAX_TEXT] if t else ""
+    """One line of at most MAX_TEXT characters (the picture wraps it). FSC-0022 (F16): without half a character (a lone
+    surrogate, "\\ud800" in a project file or an answer) – it cannot be written as UTF-8, saving the project raised."""
+    return " ".join("".join(c for c in str(t) if not "\ud800" <= c <= "\udfff").split())[:MAX_TEXT] if t else ""
 
 
 def to_dict(spec: ShortSpec | None) -> dict | None:

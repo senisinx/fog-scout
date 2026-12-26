@@ -7153,6 +7153,26 @@ T = {
         'Terra – metà prezzo di Sol',
     'Luna – am günstigsten':
         'Luna – il più economico',
+    '{ki}: Mehrere Modelle sind nicht mehr verfügbar – noch einmal versuchen, dann wird das nächste gefragt.':
+        '{ki}: diversi modelli non sono più disponibili – riprova, poi viene interpellato il successivo.',
+    'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
+        'Google non ha accettato «non memorizzare» – interrotto, così lì non viene memorizzato nulla. Fog Scout non consente mai la memorizzazione.',
+    '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
+        '{ki}: le impostazioni sono state sostituite – riavvia prima Fog Scout.',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
+        "Nel frattempo il servizio IA, la chiave o l'autorizzazione sono cambiati – non è stato usato nulla. Chiedi di nuovo.",
+    '{model} – Preis unbekannt':
+        '{model} – prezzo sconosciuto',
+    'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
+        'Modello più recente: {model} (prezzo sconosciuto – non usato automaticamente). Puoi sceglierlo tu in «Modello».',
+    'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
+        'Costo: sconosciuto – Fog Scout non conosce il prezzo di {model}. La fatturazione è nella {ki_site}.',
+    'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':
+        'Senza {n} richieste a un modello dal prezzo sconosciuto.',
+    '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
+        '{ki}: la chiave è eliminata qui, ma non è stato possibile salvare le impostazioni – può essere ancora nel file su questo PC. Fai di nuovo clic su «Elimina chiave».',
+    "Nicht gespeichert – der bisherige Key gilt weiter.":
+        "Non salvata – resta valida la chiave precedente.",
     # FSC-0012: back and forward between the pages
     'Vorwärts':
         'Avanti',

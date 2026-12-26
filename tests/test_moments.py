@@ -80,7 +80,7 @@ def test_the_stills_follow_the_moments_and_the_facts_are_numbers_only():
     times = highlights.still_times(100, [20.0], [60.0, 61.0])
     assert 20.0 in times and 60.0 in times and 61.0 not in times   # two peaks closer than MERGE_S: one still
     text = moments.facts([(10.0, 24.0, 1.35, "mark"), (40.0, 54.0, 1.0, "keys")], 100, [20.0])
-    assert text.startswith("Clip length: 100 s.") and "10–24 s (mark, score 1.35); 40–54 s (keys" in text
+    assert text.startswith("Clip length: 100 s.") and "10–24 s (score 1.35); 40–54 s (score 1.00)" in text
     assert "W" not in text and "shift" not in text.lower()
 
 
