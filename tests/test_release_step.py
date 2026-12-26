@@ -14,16 +14,29 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHA, OTHER = "a" * 40, "b" * 40
 
 
-def _bash():
-    if sys.platform != "win32":
-        return shutil.which("bash")
-    git = shutil.which("git")                       # Git's own; a bash.exe in System32 would be the one of WSL
-    above = git and os.path.dirname(os.path.dirname(git))          # <Git>/cmd/git.exe or <Git>/mingw64/bin/git.exe
-    found = [os.path.join(d, "bin", "bash.exe") for d in (above, git and os.path.dirname(above)) if d]
-    return next((exe for exe in found if os.path.isfile(exe)), None)
+TOOLS = ("jq", "cat", "sed", "awk", "sha256sum", "cut", "wc", "ls", "mkdir")          # what the steps use besides bash
 
 
-needs_tools = pytest.mark.skipif(not _bash() or not shutil.which("jq"), reason="bash or jq missing")
+def _tool(name):
+    """The program ``name`` – on Windows from Git's own folder (a bash.exe in System32 would be the one of WSL)."""
+    if sys.platform != "win32" or name == "jq":
+        return shutil.which(name)
+    git = shutil.which("git")                       # <Git>/cmd/git.exe or <Git>/mingw64/bin/git.exe
+    for up in range(2, 4):
+        exe = os.path.join(git or "", *[".."] * up, "usr", "bin", name + ".exe")
+        if git and os.path.isfile(exe):
+            return os.path.normpath(exe)
+    return None
+
+
+def _need_tools():
+    """TASK-004: where the release itself runs (Linux in the CI), a missing bash or jq is a failure – all of these tests
+    could be skipped there and nobody saw it. On a developer's Windows without jq they are skipped."""
+    missing = [name for name in ("bash", *TOOLS) if not _tool(name)]
+    if missing and sys.platform == "linux" and os.environ.get("CI"):
+        pytest.fail("missing: " + ", ".join(missing))
+    if missing:
+        pytest.skip("missing: " + ", ".join(missing))
 
 
 def _steps():
@@ -57,14 +70,35 @@ exit "$(cat "$FAKE/tested")"
 
 
 @pytest.fixture
-def look(tmp_path):
-    """``look(...)`` runs the step for build 12 of SHA → (exit code, may it be published, output, calls)."""
-    bin_, fake = tmp_path / "bin", tmp_path / "fake"
-    bin_.mkdir()
-    for name, text in (("gh", GH), ("python3", PYTHON)):
-        (bin_ / name).write_text(text, encoding="utf-8", newline="\n")
-        (bin_ / name).chmod(0o755)
-    script = textwrap.dedent(_check_step().split("run: |\n", 1)[1])
+def shell(tmp_path):
+    """``shell(step, stubs, **env)`` runs the script of a step → its result. The PATH is one folder with nothing in it but
+    the stubs and TOOLS (the real gh lies next to jq on GitHub's machines), the environment is made here: no BASH_ENV, no
+    exported function, no token."""
+    _need_tools()
+    bash = _tool("bash")
+    there = "/usr/bin/bash" if sys.platform == "win32" else bash
+
+    def go(step, stubs, **env):
+        bin_ = tmp_path / "bin"
+        shutil.rmtree(bin_, ignore_errors=True)
+        bin_.mkdir()
+        for name in ("env", "bash", *TOOLS):
+            stubs = {name: f'#!{there}\nexec "{_tool(name).replace(os.sep, "/")}" "$@"\n', **stubs}
+        for name, text in stubs.items():
+            (bin_ / name).write_text(text.replace("#!/usr/bin/env bash", "#!" + there), encoding="utf-8", newline="\n")
+            (bin_ / name).chmod(0o755)
+        keep = {k: os.environ[k] for k in ("SYSTEMROOT", "TEMP", "TMP", "TMPDIR") if k in os.environ}
+        script = textwrap.dedent(step.split("run: |\n", 1)[1])
+        # the runner's own way for "run:" without a shell named
+        return subprocess.run([bash, "--noprofile", "--norc", "-e", "-c", script], cwd=tmp_path, capture_output=True,
+                              text=True, encoding="utf-8", timeout=60, env={**keep, **env, "PATH": str(bin_)})
+    return go
+
+
+@pytest.fixture
+def look(tmp_path, shell):
+    """``look(...)`` runs the step for build 12 of SHA → (exit code, lines for later steps, output, calls)."""
+    fake = tmp_path / "fake"
 
     def go(releases=("build-11",), later=None, refs=(), tested=0, fails=(), raw=None):
         shutil.rmtree(fake, ignore_errors=True)
@@ -84,15 +118,10 @@ def look(tmp_path):
             put(name, value)
         out = fake / "output"
         put("output", "")
-        env = dict(os.environ, FAKE=fake.as_posix(), GH_REPO="o/r", TAG="build-12", RUN="12", GITHUB_SHA=SHA,
-                   GITHUB_OUTPUT=out.as_posix(), PATH=str(bin_) + os.pathsep + os.environ["PATH"])
-        # the runner's own way for "run:" without a shell named
-        r = subprocess.run([_bash(), "-e", "-c", script], env=env, cwd=tmp_path, capture_output=True, text=True,
-                           encoding="utf-8", timeout=60)
-        said = [line for line in out.read_text(encoding="utf-8").splitlines() if line]
-        assert all(re.fullmatch(r"publish=(yes|no)", line) for line in said), said
+        r = shell(_check_step(), {"gh": GH, "python3": PYTHON}, FAKE=fake.as_posix(), GH_REPO="o/r", TAG="build-12",
+                  RUN="12", GITHUB_SHA=SHA, GITHUB_OUTPUT=out.as_posix())
         calls = (fake / "calls").read_text(encoding="utf-8").splitlines() if (fake / "calls").exists() else []
-        return r.returncode, r.returncode == 0 and said[-1:] == ["publish=yes"], r.stdout + r.stderr, calls
+        return r.returncode, out.read_text(encoding="utf-8").splitlines(), r.stdout + r.stderr, calls
     return go
 
 
@@ -107,7 +136,20 @@ def test_nothing_is_proven_or_published_without_the_word_of_the_look_before():
         assert re.findall(r"^        if: (.+)$", step, re.M) == [f"steps.{name}.outputs.publish == 'yes'"]
 
 
-@needs_tools
+YES, NO = (0, ["publish=yes"]), (0, ["publish=no"])                # anything else is no word at all
+
+
+@pytest.mark.parametrize("platform, ci, ends", [("linux", "true", "failed"), ("linux", "", "skipped"),
+                                                ("win32", "true", "skipped")])
+def test_missing_tools_are_an_error_where_the_release_runs(monkeypatch, platform, ci, ends):
+    monkeypatch.setattr(sys, "platform", platform)
+    monkeypatch.setenv("CI", ci)
+    monkeypatch.setattr(shutil, "which", lambda name: None)
+    with pytest.raises((pytest.fail.Exception, pytest.skip.Exception)) as e:
+        _need_tools()
+    assert e.type is {"failed": pytest.fail.Exception, "skipped": pytest.skip.Exception}[ends] and "jq" in str(e.value)
+
+
 def test_the_steps_run_with_nothing_of_the_users_shell_and_never_the_real_gh(look, tmp_path, monkeypatch):
     began = tmp_path / "startup"
     (tmp_path / "rc").write_text(f'echo x >> "{began.as_posix()}"\n', encoding="utf-8")
@@ -119,55 +161,51 @@ def test_the_steps_run_with_nothing_of_the_users_shell_and_never_the_real_gh(loo
     (real / "gh").write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8", newline="\n")
     (real / "gh").chmod(0o755)
     monkeypatch.setenv("PATH", str(real) + os.pathsep + os.environ["PATH"])
-    code, publish, out, calls = look()
-    assert code == 0 and publish and not began.exists(), out
+    code, said, out, calls = look()
+    assert (code, said) == YES and not began.exists(), out
     assert sum(c.startswith("gh ") for c in calls) == 3                  # every question reached the made-up one
 
 
-@needs_tools
+def test_the_harness_has_no_way_to_a_real_gh(shell):
+    r = shell("run: |\ncommand -v gh || echo none\necho ${GH_TOKEN-unset}\n", {})
+    assert r.stdout.split() == ["none", "unset"], r.stderr
+
+
 def test_a_newer_tested_build_may_be_published(look):
-    code, publish, out, calls = look()
-    assert code == 0 and publish, out
+    code, said, out, calls = look()
+    assert (code, said) == YES, out
     assert "python3 tools/release_checks.py" in calls
-    assert look(releases=())[1] and look(refs=[("build-120", "commit", OTHER)])[1]        # the first; a longer name
+    assert look(releases=())[:2] == YES                                  # the first; a tag with a longer name
+    assert look(refs=[("build-120", "commit", OTHER)])[:2] == YES
 
 
-@needs_tools
 def test_a_release_that_is_there_already_is_left_alone(look):
-    code, publish, out, calls = look(releases=("build-12", "build-11"))
-    assert code == 0 and not publish and "gibt es schon" in out and "python3 tools/release_checks.py" not in calls
+    code, said, out, calls = look(releases=("build-12", "build-11"))
+    assert (code, said) == NO and "gibt es schon" in out and "python3 tools/release_checks.py" not in calls
 
 
-@needs_tools
 @pytest.mark.parametrize("answer", [{"fails": ["releases1"]}, {"raw": {"releases1": ""}}, {"raw": {"releases1": "{}"}},
-                                    {"raw": {"releases1": '{"message": "Bad credentials"}'}}, {"raw": {"releases1": "<html>"}}])
+                                    {"raw": {"releases1": '{"message": "Bad credentials"}'}},
+                                    {"raw": {"releases1": "<html>"}}])
 def test_no_answer_is_not_the_answer_that_there_is_no_release(look, answer):
-    code, publish, out, calls = look(**answer)
-    assert code != 0 and not publish, out
+    code, said, out, calls = look(**answer)
+    assert code != 0 and said == [], out
     assert "python3 tools/release_checks.py" not in calls
 
 
-@needs_tools
 def test_an_untested_or_older_build_is_not_published(look):
-    assert look(tested=1)[:2] == (1, False)
+    assert look(tested=1)[:2] == (1, [])
     for case in ({"releases": ("build-13",)}, {"releases": ("build-11",), "later": ("build-13", "build-11")}):
-        code, publish, out, _calls = look(**case)
-        assert code == 1 and not publish and "nicht neuer" in out                # also one that came out during the wait
+        code, said, out, _calls = look(**case)
+        assert code == 1 and said == [] and "nicht neuer" in out                # also one that came out during the wait
 
 
-@needs_tools
 def test_a_tag_without_a_release_has_to_be_at_this_commit(look):
     """The release would take the tag as it is: another commit than the one tested and built."""
-    assert look(refs=[("build-12", "commit", SHA)])[1]
+    assert look(refs=[("build-12", "commit", SHA)])[:2] == YES
     for ref in (("build-12", "commit", OTHER), ("build-12", "tag", SHA)):
-        code, publish, out, _calls = look(refs=[ref])
-        assert code == 1 and not publish and "::error::" in out and "build-12" in out
-    for answer in ({"fails": ["refs"]}, {"raw": {"refs": ""}}, {"raw": {"refs": "{}"}}, {"raw": {"refs": '{"message": "x"}'}}):
-        code, publish, out, _calls = look(**answer)
-        assert code != 0 and not publish, (answer, out)
-
-
-def test_missing_tools_are_an_error_where_the_release_runs():
-    """TASK-004: all of these tests could be skipped in the CI and nobody saw it."""
-    with open(__file__, encoding="utf-8") as fh:
-        assert "pytest.mark." + "skipif(not _bash()" not in fh.read()
+        code, said, out, _calls = look(refs=[ref])
+        assert code == 1 and said == [] and "::error::" in out and "build-12" in out
+    for answer in ({"fails": ["refs"]}, *({"raw": {"refs": text}} for text in ("", "{}", '{"message": "x"}'))):
+        code, said, out, _calls = look(**answer)
+        assert code != 0 and said == [], (answer, out)
