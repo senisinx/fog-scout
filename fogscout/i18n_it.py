@@ -3423,10 +3423,30 @@ T = {
         'Voci nella registrazione',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
         'Tutti i partecipanti alla conversazione devono acconsentire alla registrazione – chiedi prima; registrare senza consenso può essere un reato. Vale per Discord, il microfono e l\'audio del desktop: in ogni round, nelle clip istantanee (F8) e nei caricamenti su YouTube.',
-    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
-        'Togliere di nuovo Discord: se OBS scrive ogni fonte audio su una propria traccia, disattiva Discord nell\'editor di clip e salva di nuovo – il nuovo file è senza Discord. La registrazione e la clip istantanea stesse mantengono l\'audio, anche quando le carichi.',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
+        'Togliere di nuovo Discord: se OBS scrive ogni fonte audio su una propria traccia, disattiva Discord nell\'editor di clip e salva di nuovo – il nuovo file è senza Discord. La registrazione e la clip istantanea stesse mantengono l\'audio. Che cosa va su YouTube si imposta in Impostazioni → Connessioni → YouTube.',
     'Ändern: Einstellungen → Aufnahmen.':
         'Per cambiare: Impostazioni → Registrazioni.',
+    'Nur den hörbaren Ton hochladen':
+        'Carica solo l\'audio udibile',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird nur die hörbare Tonspur. Discord und Mikrofon bleiben darin, wenn sie im Mix für Clips gewählt sind.':
+        'Tutti i partecipanti alla conversazione devono acconsentire alla registrazione – viene caricata solo la traccia udibile. Discord e microfono restano inclusi se sono scelti nel mix per le clip.',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen einer Runde nicht trennen, etwa bei älteren Aufnahmen, wird sie nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        'Dietro l\'audio udibile, registrazioni e clip istantanee contengono ogni fonte ancora una volta su una propria traccia, anche quelle escluse. Attivo: viene caricata una copia con l\'immagine e una sola traccia audio. Per le clip è l\'audio che senti riproducendole, per i round un mix delle fonti selezionate per le clip istantanee. Discord e microfono restano quindi inclusi se li hai scelti lì. Se le fonti di un round non si possono separare, ad esempio nelle registrazioni più vecchie, il round non viene caricato. Il tuo file resta invariato, la copia viene eliminata dopo il caricamento. Disattivo: il file viene caricato con tutte le tracce audio.',
+    'die gewählten Tonquellen lassen sich in dieser Aufnahme nicht trennen. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        'le fonti audio scelte non si possono separare in questa registrazione. Senza la spunta su «Carica solo l\'audio udibile» viene caricata con tutte le tracce audio',
+    'ffmpeg fehlt':
+        'ffmpeg non è presente',
+    'die Datei lässt sich nicht lesen':
+        'il file non si può leggere',
+    'die Kopie mit nur einer Tonspur ist nicht gelungen':
+        'la copia con una sola traccia audio non è riuscita',
+    'der Ordner für die Kopie ist nicht benutzbar':
+        'la cartella per la copia non è utilizzabile',
+    'zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur':
+        'spazio insufficiente su {drive} per la copia con una sola traccia audio',
+    'YouTube: bereitet {file} vor (nur eine Tonspur)':
+        'YouTube: prepara {file} (una sola traccia audio)',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
         'Tutti i partecipanti alla conversazione devono acconsentire alla registrazione – il file viene caricato con tutte le sue tracce audio, anche Discord e microfono.',
     'Hintergrund':

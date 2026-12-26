@@ -212,15 +212,18 @@ def test_an_upload_job_keeps_no_value_of_the_wrong_type():
     assert ytupload.Job.from_dict({"rel": "a.mkv", "kind": "other"}).kind == "clip"
     good = {"rel": "Clips/a.mp4", "kind": "round", "title": "T", "description": "D", "added": 5.5, "size": 10,
             "attempts": 2, "video": "abc"}
-    assert dataclasses.asdict(ytupload.Job.from_dict(good)) == dict(good, session="", ident="")     # a good one as stored
+    assert dataclasses.asdict(ytupload.Job.from_dict(good)) == dict(
+        good, session="", ident="", tracks=0, copy="", copy_ident="", copy_mix="")                          # a good one as stored
     rnd = random.Random(20261204)
     for _ in range(ROUNDS * 2):
         d = {k: _junk(rnd) for k in ("rel", "kind", "title", "description", "added", "session", "size", "attempts",
-                                     "video") if rnd.random() < 0.7}
+                                     "video", "tracks", "copy", "copy_ident", "copy_mix") if rnd.random() < 0.7}
         j = ytupload.Job.from_dict(d)
         if j is None:
             continue
-        assert all(isinstance(v, str) for v in (j.rel, j.kind, j.title, j.description, j.session, j.video)), d
+        assert all(isinstance(v, str) for v in (j.rel, j.kind, j.title, j.description, j.session, j.video,
+                                                  j.copy, j.copy_ident, j.copy_mix)), d
+        assert type(j.tracks) is int and j.tracks >= 0 and (j.copy in ("", ytupload.PLAIN) or ytupload.COPY_RE.fullmatch(j.copy)), d
         assert type(j.size) is int and type(j.attempts) is int and j.size >= 0 and j.attempts >= 0, d
         assert isinstance(j.added, (int, float)) and math.isfinite(j.added), d
         json.dumps(dataclasses.asdict(j), allow_nan=False)                # goes back into settings.json

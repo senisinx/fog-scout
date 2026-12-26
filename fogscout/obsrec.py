@@ -781,6 +781,37 @@ def clip_sound_args(n_tracks: int, clip_sources) -> tuple[list, list]:
     return maps, codec + ["-disposition:a:0", "default"]
 
 
+def rec_track_mask(mode: str, rec_tracks: str) -> int:
+    """FSC-0021 (pure): the audio tracks OBS writes into a recording as a bit mask (track 1 = 1), 0 = not known – only
+    the advanced output mode has them in the profile."""
+    try:
+        mask = int(str(rec_tracks).strip() or "0")
+    except ValueError:
+        return 0
+    return mask if str(mode).strip().lower() == "advanced" and 0 < mask < 64 else 0
+
+
+class SoundUnknown(ValueError):
+    """The wanted sources cannot be told apart in a file: nothing is guessed."""
+
+
+def one_sound(kind: str, n_tracks: int, wanted, mask: int = 0) -> tuple[str, str | None] | None:
+    """FSC-0021 (pure): the one audio track of the copy that goes to YouTube, as ``audio_graph`` says it; None = the file
+    has no track besides the audible one and needs no copy. A clip: its first track, the mix the user chose for clips. A
+    round, whose first track is everything (the desktop sound too, which no clip has): mixed like a clip (``wanted``,
+    Config.clip_sources) from the sources' own tracks, only when the index says that OBS wrote them (``mask``:
+    rec_track_mask, tracks 1–5 all there and as many as the file has). SoundUnknown otherwise."""
+    if n_tracks < 1:
+        return None
+    if kind == "clip":
+        return None if n_tracks == 1 else ("", "0:a:0")
+    if n_tracks == 1 and set(SOURCES) <= set(wanted):      # nothing to leave out, nothing behind it
+        return None
+    if mask & REC_TRACKS_NEEDED != REC_TRACKS_NEEDED or bin(mask).count("1") != n_tracks:
+        raise SoundUnknown(n_tracks)
+    return audio_graph(n_tracks, {s: 1.0 for s in wanted})
+
+
 def audio_tracks(path: str, ffmpeg: str | None = None, run=None) -> int:
     """1.8.5: how many audio streams a video has (``ffmpeg -i``); 0 without ffmpeg or on failure."""
     ffmpeg = ffmpeg or ffmpeg_exe()
@@ -984,6 +1015,7 @@ class Recorder(threading.Thread):
         self._farming_t = 0.0        # 1.8.23: last look for expired farming recordings
         self._parts_t = 0.0          # 1.12 review: last look for clips left as ".tmp" (settle_parts)
         self._routed = None          # 1.8.23: sources OBS had on their own track (None = unknown / not routed)
+        self._rec_mask = 0           # FSC-0021: the tracks OBS writes then (rec_track_mask), 0 = unknown
         self._ready = False          # 1.8.41: OBS was set up for this DBD session (else retried every RECHECK_S)
         self._reachable = None       # 1.24.6: the last connection to OBS worked (True), failed (False), none yet
         self._buffer_tried = False   # 1.8.42: we asked OBS to start its replay buffer (once per DBD/OBS session)
@@ -1980,7 +2012,7 @@ class Recorder(threading.Thread):
             c.close()
         self._missed = None
         self._free_t = time.time()                      # as by hand: OBS's output is looked at from FREE_CHECK_S on
-        self.active = dict(meta, pre=pre, since=time.time(), marks=[],
+        self.active = dict(meta, pre=pre, since=time.time(), marks=[], tracks=self._rec_mask,
                            sources=sorted(self._routed) if self._routed is not None else None)    # 1.8.23
         if meta.get("early"):
             self._say(_("Nimmt auf – seit dem Ende des Ladebildschirms, wartet auf das Map-Banner"), True)
@@ -2156,6 +2188,8 @@ class Recorder(threading.Thread):
             extra["manual"] = True
         if rec.get("sources") is not None:             # 1.8.23: the sources OBS had (the clip editor tells "none")
             extra["sources"] = list(rec["sources"])
+            if rec.get("tracks"):                      # FSC-0021: … and the tracks it wrote (ytupload: one_sound)
+                extra["tracks"] = int(rec["tracks"])
         prefix = sub + "/" if sub else ""              # index names: "Farming/…" with "/" on every system
         # 1.55.1 (audit R-2, reproduced): the entry was written only after the join (ffmpeg, minutes for a big file)
         # – quitting mid-round waits app.QUIT_RECORDER_S for this thread, and a thread ended before the write left
@@ -2489,6 +2523,7 @@ class Recorder(threading.Thread):
         meta.setdefault("t", time.time())
         meta.setdefault("label", _("Aufnahme"))
         self.active = dict(meta, manual=True, pre="", since=time.time(), marks=[], paused_s=0.0, paused_at=None,
+                           tracks=self._rec_mask,
                            sources=sorted(self._routed) if self._routed is not None else None)
         self.paused = False
         self._free_t = time.time()
@@ -2747,7 +2782,7 @@ class Recorder(threading.Thread):
                     others.append(("mic" if key.startswith("mic") else "desktop", name))
             hint = self._tracks(c, names, others) if self.cfg.tracks else ""
             if not self.cfg.tracks:
-                self._routed = None
+                self._routed, self._rec_mask = None, 0
         except ObsError as e:
             log.info("OBS: Ton nicht eingestellt (%s)", e)
             text = _("Ton in OBS nicht eingestellt: {error}", error=e)
@@ -3064,7 +3099,9 @@ class Recorder(threading.Thread):
         if background:
             routed.add("other")
         self._routed = routed
-        hint = profile_hint(self._profile(c, "Output", "Mode"), self._profile(c, "AdvOut", "RecTracks"))
+        mode, rec_tracks = self._profile(c, "Output", "Mode"), self._profile(c, "AdvOut", "RecTracks")
+        self._rec_mask = rec_track_mask(mode, rec_tracks)
+        hint = profile_hint(mode, rec_tracks)
         if hint:
             log.info("OBS: %s", hint)
             self._say(hint, False)

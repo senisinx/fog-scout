@@ -54,10 +54,17 @@ def test_the_app_queues_rounds_on_request_and_clips_by_themselves(app_root, tmp_
         monkeypatch.setattr(app.recorder, "set_link", lambda kind, rel, vid: links.append((kind, rel, vid)))
         monkeypatch.setattr(app.youtube, "add", lambda job: added.append(job))
         # the settings card is there, every widget the page names was made
-        for key in ("st.more.youtube", "st.more.yt_on", "st.more.yt_id", "st.more.yt_secret", "st.more.yt_privacy",
+        for key in ("st.more.youtube", "st.more.yt_on", "st.more.yt_sound", "st.more.yt_voices", "st.more.yt_id", "st.more.yt_secret", "st.more.yt_privacy",
                     "st.more.yt_login", "st.more.yt_logout", "st.more.yt_status", "st.more.yt_text", "st.more.yt_file",
                     "st.more.yt_pl_on", "st.more.yt_pl_load", "st.more.yt_pl_clip", "st.more.yt_pl_round"):
             assert key in app._qt_reg, key
+        # FSC-0021: one audio track goes up by default; the note on the voices says what the box does
+        assert app.settings.get("youtube_one_sound") is True and "nur die hörbare Tonspur" in app.yt_voices_var.get()
+        app.yt_sound_var.set(False)
+        app._youtube_setting()
+        assert app.settings.get("youtube_one_sound") is False and "all ihren Tonspuren" in app.yt_voices_var.get()
+        app.yt_sound_var.set(True)
+        app._youtube_setting()
         # not connected: nothing can be uploaded, the menu entry is there but greyed
         app._rec_render(force=True)
         iid = next(iter(app._rec_rows))
@@ -117,6 +124,12 @@ def test_the_app_queues_rounds_on_request_and_clips_by_themselves(app_root, tmp_
         assert app._yt_queued == {"Clips/clip2.mp4"} and app._yt_mark("Clips/clip1.mp4", "") == ""
         app._youtube_event("quota", {"day": "2026-10-17", "used": 1600})
         assert app.settings.get("youtube_quota") == {"day": "2026-10-17", "used": 1600}
+        # FSC-0021: a round asked for by right-click and not uploaded says why in the window; a clip by itself only the log
+        told = []
+        monkeypatch.setattr(app, "_inform", lambda title, text: told.append(text))
+        app._youtube_event("failed", {"rel": "Clips/clip2.mp4", "kind": "clip", "why": "x"})
+        app._youtube_event("failed", {"rel": "r.mkv", "kind": "round", "why": "nicht trennen"})
+        assert len(told) == 1 and "r.mkv" in told[0] and "nicht trennen" in told[0]
         # links of an uploaded clip: copy / open in the menu, no second upload
         app._clips_render(folder, obsrec.load_index(folder))
         c = app._clip_rows["clip1.mp4"]

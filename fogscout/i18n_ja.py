@@ -3423,10 +3423,30 @@ T = {
         '録画に入る声',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
         '通話の参加者全員が録画に同意している必要があります – 事前に確認してください。同意のない録音は犯罪になることがあります。Discord、マイク、デスクトップ音声が対象です：すべてのラウンド、インスタントクリップ（F8）、YouTube へのアップロードに当てはまります。',
-    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
-        'Discord を後から外すには：OBS が音声ソースごとに別のトラックへ書き込んでいれば、クリップエディターで Discord をオフにして保存し直します – 新しいファイルには Discord が入りません。録画とインスタントクリップ自体には音声が残り、アップロードしても同じです。',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
+        'Discord を後から外すには：OBS が音声ソースごとに別のトラックへ書き込んでいれば、クリップエディターで Discord をオフにして保存し直します – 新しいファイルには Discord が入りません。録画とインスタントクリップ自体には音声が残ります。YouTube に送る音声は「設定 → 接続 → YouTube」で決めます。',
     'Ändern: Einstellungen → Aufnahmen.':
         '変更：設定 → 録画。',
+    'Nur den hörbaren Ton hochladen':
+        '聞こえる音声だけをアップロード',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird nur die hörbare Tonspur. Discord und Mikrofon bleiben darin, wenn sie im Mix für Clips gewählt sind.':
+        '通話の参加者全員が録画に同意している必要があります – アップロードされるのは聞こえる音声トラックだけです。クリップ用のミックスで選んでいる場合、Discord とマイクはその中に残ります。',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen einer Runde nicht trennen, etwa bei älteren Aufnahmen, wird sie nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        '録画とインスタントクリップには、聞こえる音声のほかに、外したものも含めてすべてのソースが個別のトラックとして入っています。オン：映像と音声トラック 1 本だけのコピーをアップロードします。クリップでは再生時に聞こえる音声、ラウンドではインスタントクリップ用に選んだソースのミックスです。そこで選んでいれば Discord とマイクは残ります。古い録画などでラウンドのソースを分けられない場合、そのラウンドはアップロードされません。元のファイルは変わらず、コピーはアップロード後に削除されます。オフ：ファイルをすべての音声トラックごとアップロードします。',
+    'die gewählten Tonquellen lassen sich in dieser Aufnahme nicht trennen. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        'この録画では選んだ音声ソースを分けられません。「聞こえる音声だけをアップロード」のチェックを外すと、すべての音声トラックごとアップロードされます',
+    'ffmpeg fehlt':
+        'ffmpeg がありません',
+    'die Datei lässt sich nicht lesen':
+        'ファイルを読み取れません',
+    'die Kopie mit nur einer Tonspur ist nicht gelungen':
+        '音声トラック 1 本だけのコピーを作成できませんでした',
+    'der Ordner für die Kopie ist nicht benutzbar':
+        'コピー用のフォルダーを使用できません',
+    'zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur':
+        '{drive} に音声トラック 1 本だけのコピーを作る空き容量がありません',
+    'YouTube: bereitet {file} vor (nur eine Tonspur)':
+        'YouTube：{file} を準備中（音声トラック 1 本のみ）',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
         '通話の参加者全員が録画に同意している必要があります – ファイルは Discord とマイクを含むすべての音声トラックごとアップロードされます。',
     'Hintergrund':

@@ -1868,7 +1868,8 @@ class RecordingsTab:
         """1.10: the marked recording into the upload queue (rounds only on request, never by themselves)."""
         r = self._rec_selected()
         if r is not None and self._rec_uploadable(r):
-            self._yt_enqueue("round", r.file, r.label, r.role, r.killer, r.t, r.end - r.t if r.end > r.t else 0.0)
+            self._yt_enqueue("round", r.file, r.label, r.role, r.killer, r.t, r.end - r.t if r.end > r.t else 0.0,
+                             tracks=(r.extra or {}).get("tracks"))
             self._rec_buttons()
 
     def _rec_path(self, r):

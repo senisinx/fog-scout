@@ -103,7 +103,8 @@ def VOICES_NOTE() -> str:          # noqa: N802 – a text, translated when aske
           "Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube."),
         _("Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord "
           "im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der "
-          "Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst."),
+          "Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → "
+          "Verbindungen → YouTube."),
         _("Ändern: Einstellungen → Aufnahmen.")))
 
 

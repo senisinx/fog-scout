@@ -3423,10 +3423,30 @@ T = {
         'Голоса в записи',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
         'Все участники разговора должны согласиться на запись — спросите их заранее; запись без согласия может быть уголовно наказуема. Это касается Discord, микрофона и звука рабочего стола: в каждом раунде, в мгновенных клипах (F8) и при загрузке на YouTube.',
-    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
-        'Как убрать Discord: если OBS пишет каждый источник звука на свою дорожку, выключите Discord в редакторе клипов и сохраните заново — новый файл будет без Discord. Сама запись и мгновенный клип сохраняют звук, даже если вы их загрузите.',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
+        'Как убрать Discord: если OBS пишет каждый источник звука на свою дорожку, выключите Discord в редакторе клипов и сохраните заново — новый файл будет без Discord. Сама запись и мгновенный клип сохраняют звук. Что из этого попадает на YouTube, задаётся в «Настройки → Подключения → YouTube».',
     'Ändern: Einstellungen → Aufnahmen.':
         'Изменить: Настройки → Записи.',
+    'Nur den hörbaren Ton hochladen':
+        'Загружать только слышимый звук',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird nur die hörbare Tonspur. Discord und Mikrofon bleiben darin, wenn sie im Mix für Clips gewählt sind.':
+        'Все участники разговора должны согласиться на запись — загружается только слышимая дорожка. Discord и микрофон остаются в ней, если они выбраны в миксе для клипов.',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen einer Runde nicht trennen, etwa bei älteren Aufnahmen, wird sie nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        'Кроме слышимого звука, в записях и мгновенных клипах каждый источник лежит ещё раз на своей дорожке, даже отключённый. Вкл.: загружается копия с изображением и ровно одной звуковой дорожкой. Для клипов это звук, который вы слышите при воспроизведении, для раундов — микс источников, отмеченных для мгновенных клипов. Discord и микрофон остаются, если вы выбрали их там. Если источники раунда нельзя разделить, например в старых записях, он не загружается. Ваш файл не меняется, копия удаляется после загрузки. Выкл.: файл загружается со всеми звуковыми дорожками.',
+    'die gewählten Tonquellen lassen sich in dieser Aufnahme nicht trennen. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        'выбранные источники звука в этой записи нельзя разделить. Без галочки «Загружать только слышимый звук» она загружается со всеми звуковыми дорожками',
+    'ffmpeg fehlt':
+        'нет ffmpeg',
+    'die Datei lässt sich nicht lesen':
+        'файл не читается',
+    'die Kopie mit nur einer Tonspur ist nicht gelungen':
+        'не удалось создать копию с одной звуковой дорожкой',
+    'der Ordner für die Kopie ist nicht benutzbar':
+        'папку для копии нельзя использовать',
+    'zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur':
+        'на {drive} мало места для копии с одной звуковой дорожкой',
+    'YouTube: bereitet {file} vor (nur eine Tonspur)':
+        'YouTube: подготовка {file} (только одна звуковая дорожка)',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
         'Все участники разговора должны согласиться на запись — файл загружается со всеми звуковыми дорожками, включая Discord и микрофон.',
     'Hintergrund':

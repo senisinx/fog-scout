@@ -3423,10 +3423,30 @@ T = {
         '录像中的语音',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
         '通话中的所有人都必须同意录制 – 请事先询问；未经同意的录制可能构成犯罪。这适用于 Discord、麦克风和桌面声音：每一局、即时片段（F8）以及上传到 YouTube 时。',
-    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
-        '再次去除 Discord：如果 OBS 将每个声源写入单独的音轨，可在片段编辑器中关闭 Discord 并重新保存 – 新文件就不含 Discord。录像和即时片段本身仍保留声音，上传时也一样。',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
+        '再次去除 Discord：如果 OBS 将每个声源写入单独的音轨，可在片段编辑器中关闭 Discord 并重新保存 – 新文件就不含 Discord。录像和即时片段本身仍保留声音。哪些声音上传到 YouTube，可在 设置 → 连接 → YouTube 中设定。',
     'Ändern: Einstellungen → Aufnahmen.':
         '更改：设置 → 录像。',
+    'Nur den hörbaren Ton hochladen':
+        '仅上传可听到的声音',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird nur die hörbare Tonspur. Discord und Mikrofon bleiben darin, wenn sie im Mix für Clips gewählt sind.':
+        '通话中的所有人都必须同意录制 – 只上传可听到的音轨。如果在片段混音中选择了 Discord 和麦克风，它们仍会包含在内。',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird eine Kopie mit dem Bild und genau einer Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst, bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dort gewählt hast. Lassen sich die Quellen einer Runde nicht trennen, etwa bei älteren Aufnahmen, wird sie nicht hochgeladen. Deine Datei bleibt unverändert, die Kopie wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        '除了可听到的声音，录像和即时片段还把每个声源（包括未选的）各存为单独的音轨。开启：上传只含画面和一条音轨的副本。片段使用播放时听到的声音，对局使用为即时片段勾选的声源混音。因此如果在那里选择了 Discord 和麦克风，它们仍会保留。如果无法分开某局的声源（例如较旧的录像），则不会上传。你的文件保持不变，副本在上传后删除。关闭：文件连同所有音轨一起上传。',
+    'die gewählten Tonquellen lassen sich in dieser Aufnahme nicht trennen. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        '此录像中所选的声源无法分开。取消勾选“仅上传可听到的声音”后，会连同所有音轨一起上传',
+    'ffmpeg fehlt':
+        '缺少 ffmpeg',
+    'die Datei lässt sich nicht lesen':
+        '无法读取该文件',
+    'die Kopie mit nur einer Tonspur ist nicht gelungen':
+        '未能生成只有一条音轨的副本',
+    'der Ordner für die Kopie ist nicht benutzbar':
+        '无法使用存放副本的文件夹',
+    'zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur':
+        '{drive} 空间不足，无法存放只有一条音轨的副本',
+    'YouTube: bereitet {file} vor (nur eine Tonspur)':
+        'YouTube：正在准备 {file}（仅一条音轨）',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
         '通话中的所有人都必须同意录制 – 文件会连同所有音轨一起上传，包括 Discord 和麦克风。',
     'Hintergrund':

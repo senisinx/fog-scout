@@ -1,13 +1,18 @@
 """1.10 (user: "ich zahle für YouTube … Clips immer hochladen, bestimmte Videos per Rechtsklick"): the YouTube upload –
 OAuth with PKCE and client secret, the quota day, the queue, the resumable protocol and the thread, all against a
 fake Google on 127.0.0.1 (the real one needs the user's own client)."""
+import array
 import json
+import math
 import os
 import queue
 import re
+import shutil
+import subprocess
 import sys
 import threading
 import time
+import types
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -19,7 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from dataclasses import asdict
 
-from fogscout import spotify, ytupload as yt  # noqa: E402
+from fogscout import obsrec, spotify, ytupload as yt  # noqa: E402
 
 CID = "123456789012-abcdefghijklmnop.apps.googleusercontent.com"
 SECRET = "GOCSPX-secret"
@@ -896,3 +901,285 @@ def test_another_client_never_takes_the_old_clients_stored_token(fake, tmp_path)
     finally:
         up.quit()
         up.join(timeout=3)
+
+
+# ------------------------------------------------------------------ one sound (FSC-0021)
+FF = obsrec.ffmpeg_exe()
+needs_ffmpeg = pytest.mark.skipif(FF is None, reason="imageio-ffmpeg not installed")
+TONES = {"all": 300, "dbd": 500, "discord": 700, "mic": 900, "other": 1100}      # Hz of tracks 1–5: each its own tone
+ALL = obsrec.SOURCES
+
+
+@pytest.fixture(scope="module")
+def five_tracks(tmp_path_factory):
+    """A recording as OBS writes it: picture and five audio tracks, each with a tone of its own."""
+    path = str(tmp_path_factory.mktemp("yt") / "five.mkv")
+    tones = sum((["-f", "lavfi", "-i", f"sine=frequency={hz}:duration=3"] for hz in TONES.values()), [])
+    maps = sum((["-map", f"{i}:a"] for i in range(1, 6)), [])
+    subprocess.run([FF, "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc=duration=3:size=320x180:rate=30", *tones,
+                    "-map", "0:v", *maps, "-c:v", "mpeg4", "-c:a", "aac", path], check=True)
+    return path
+
+
+def _heard(path) -> set:
+    """The tones (names of TONES) in the first audio track."""
+    raw = subprocess.run([FF, "-loglevel", "error", "-i", path, "-map", "0:a:0", "-ac", "1", "-ar", "8000", "-f", "s16le", "-"],
+                         check=True, stdout=subprocess.PIPE).stdout
+    pcm = array.array("h", raw)[4000:12000]                     # one second from the middle
+    out = set()
+    for name, hz in TONES.items():
+        w = 2 * math.pi * hz / 8000
+        level = math.hypot(sum(s * math.cos(w * i) for i, s in enumerate(pcm)),
+                           sum(s * math.sin(w * i) for i, s in enumerate(pcm))) / len(pcm)
+        if level > 100:
+            out.add(name)
+    return out
+
+
+def _stream(path, which) -> bytes:
+    """The packets of one stream as they are in the file."""
+    return subprocess.run([FF, "-loglevel", "error", "-i", path, "-map", which, "-c", "copy", "-f", "data", "-"],
+                          check=True, stdout=subprocess.PIPE).stdout
+
+
+class _Sound:
+    """An uploader with the box ticked, driven by hand (no thread): ``tick`` until something happened."""
+
+    def __init__(self, tmp_path, src, rel="Clips/a.mkv", jobs=None, sources=ALL, one_sound=True):
+        self.folder, self.cache = str(tmp_path / "rec"), str(tmp_path / "data" / "cache" / "youtube")
+        self.path = os.path.join(self.folder, *rel.split("/"))
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        if not os.path.exists(self.path):
+            shutil.copyfile(src, self.path)
+        self.events = []
+        self.up = yt.Uploader(lambda kind, d: self.events.append((kind, d)), opener=lambda url: False, cache=self.cache)
+        self.up.configure(True, CID, SECRET, "private", spotify.protect("ref-ok"), jobs or [], {}, one_sound=one_sound)
+        self.up.set_sources(sources)
+        self.up.set_folder(self.folder)
+        self.drain()
+
+    def drain(self):
+        while not self.up.cmds.empty():
+            self.up._command(*self.up.cmds.get())
+
+    def tick(self, until=lambda: False, n=60):
+        for _i in range(n):
+            self.drain()
+            self.up._retry_at = 0.0
+            self.up._tick()
+            if until() or not self.up.jobs:
+                break
+
+    def add(self, **kw):
+        self.up.add(yt.Job(rel=os.path.relpath(self.path, self.folder).replace(os.sep, "/"), title="T", **kw))
+        self.drain()
+
+    def copies(self):
+        return os.listdir(self.cache) if os.path.isdir(self.cache) else []
+
+    def told(self, kind):
+        return [d for k, d in self.events if k == kind]
+
+
+def _sent(fake, tmp_path, session="s1") -> str:
+    path = str(tmp_path / f"google-{session}.mkv")
+    with open(path, "wb") as fh:
+        fh.write(bytes(fake.sessions[session]["data"]))
+    return path
+
+
+def test_what_the_one_sound_is():
+    everything, unknown = 0b11111, 0
+    assert obsrec.one_sound("clip", 5, (), unknown) == ("", "0:a:0") and obsrec.one_sound("clip", 1, (), unknown) is None
+    assert obsrec.one_sound("round", 0, ALL) is None
+    assert obsrec.one_sound("round", 1, ALL) is None                          # one track, nothing left out
+    flt, amap = obsrec.one_sound("round", 5, ALL, everything)                 # as a clip: without the desktop's track 1
+    assert amap == "[aout]" and "[0:a:0]" not in flt and flt.count("[0:a:") == 4
+    assert obsrec.one_sound("round", 5, ("dbd",), everything) == ("", "0:a:1")
+    assert obsrec.one_sound("round", 5, (), everything) == ("", None)
+    assert obsrec.one_sound("round", 6, ("dbd",), 0b111111) == ("", "0:a:1")
+    for n, wanted, mask in ((1, ("dbd",), 1), (2, ALL, 0b11), (5, ALL, unknown), (4, ALL, everything), (6, ALL, everything),
+                            (4, ALL, 0b11011)):
+        with pytest.raises(obsrec.SoundUnknown):
+            obsrec.one_sound("round", n, wanted, mask)
+    assert obsrec.rec_track_mask("Advanced", "31") == 31 and obsrec.rec_track_mask("Simple", "31") == 0
+    assert [obsrec.rec_track_mask("Advanced", v) for v in ("", None, "x", "-1", "0", "64")] == [0] * 6
+
+
+@needs_ffmpeg
+def test_a_clip_goes_up_with_its_picture_and_first_track_only(fake, tmp_path, five_tracks):
+    s = _Sound(tmp_path, five_tracks)
+    before = open(s.path, "rb").read()
+    s.add(kind="clip")
+    s.tick()
+    assert [d["id"] for d in s.told("done")] == ["vids1"] and fake.inserts == 1
+    got = _sent(fake, tmp_path)
+    assert yt.sound_tracks(five_tracks)[0] == 5 and yt.sound_tracks(got)[0] == 1 and _heard(got) == {"all"}
+    assert _stream(got, "0:a:0") == _stream(five_tracks, "0:a:0") != b""
+    assert _stream(got, "0:v:0") == _stream(five_tracks, "0:v:0") != b""
+    assert open(s.path, "rb").read() == before and s.copies() == []
+    assert os.listdir(os.path.dirname(s.path)) == ["a.mkv"]
+
+
+@needs_ffmpeg
+def test_a_round_is_mixed_from_the_sources_chosen_for_clips(fake, tmp_path, five_tracks):
+    s = _Sound(tmp_path, five_tracks, rel="r.mkv", sources=("dbd", "mic"))
+    before = open(s.path, "rb").read()
+    s.add(kind="round", tracks=0b11111)
+    s.tick()
+    got = _sent(fake, tmp_path)
+    assert yt.sound_tracks(got)[0] == 1 and _heard(got) == {"dbd", "mic"}
+    assert _stream(got, "0:v:0") == _stream(five_tracks, "0:v:0")                 # the picture is never encoded
+    assert open(s.path, "rb").read() == before and s.copies() == []
+
+
+@needs_ffmpeg
+def test_a_round_whose_tracks_are_not_known_stays_here(fake, tmp_path, five_tracks):
+    s = _Sound(tmp_path, five_tracks, rel="r.mkv")
+    s.add(kind="round")
+    s.tick()
+    assert not s.up.jobs and not fake.sessions and s.copies() == [] and os.path.exists(s.path)
+    assert "nicht trennen" in s.told("failed")[0]["why"] and "Nur den hörbaren Ton hochladen" in s.told("failed")[0]["why"]
+
+
+@needs_ffmpeg
+def test_with_the_box_off_the_whole_file_goes_up(fake, tmp_path, five_tracks):
+    s = _Sound(tmp_path, five_tracks, one_sound=False)
+    s.add(kind="clip")
+    s.tick()
+    assert bytes(fake.sessions["s1"]["data"]) == open(s.path, "rb").read() and s.copies() == []
+
+
+@needs_ffmpeg
+def test_a_file_with_one_track_needs_no_copy(fake, tmp_path, five_tracks):
+    one = str(tmp_path / "one.mkv")
+    yt.write_copy(five_tracks, one, ("", "0:a:0"), 3.0)
+    s = _Sound(tmp_path, one)
+    s.add(kind="clip")
+    s.tick()
+    assert bytes(fake.sessions["s1"]["data"]) == open(one, "rb").read() and not os.path.exists(s.cache)
+
+
+def _half_sent(fake, monkeypatch, tmp_path, five_tracks, **kw):
+    """A copy of which some chunks are up."""
+    monkeypatch.setattr(yt, "CHUNK", 16 * 1024)
+    monkeypatch.setattr(yt, "TICK_BUDGET_S", 0.0)
+    s = _Sound(tmp_path, five_tracks, **kw)
+    s.add(kind="round" if kw.get("rel") else "clip", tracks=0b11111 if kw.get("rel") else 0)
+    s.tick(until=lambda: s.told("progress"))
+    assert len(s.copies()) == 1 and s.up.jobs[0].session and fake.inserts == 1
+    return s
+
+
+@needs_ffmpeg
+def test_after_a_restart_the_same_copy_goes_on(fake, tmp_path, five_tracks, monkeypatch):
+    s = _half_sent(fake, monkeypatch, tmp_path, five_tracks)
+    left = os.path.join(s.cache, "0123456789abcdef.mkv")                     # one the last session did not finish
+    foreign = os.path.join(s.cache, "notes.txt")
+    for path in (left, foreign):
+        open(path, "wb").close()
+    kept = json.loads(json.dumps(s.told("queue")[-1]))
+    s2 = _Sound(tmp_path, five_tracks, jobs=kept)
+    assert not os.path.exists(left) and os.path.exists(foreign) and kept[0]["copy"] in s2.copies()
+    s2.tick()
+    assert s2.told("done") and fake.inserts == 1 and s2.copies() == ["notes.txt"]
+    assert yt.sound_tracks(_sent(fake, tmp_path))[0] == 1
+
+
+@needs_ffmpeg
+def test_a_copy_that_is_gone_or_changed_starts_anew(fake, tmp_path, five_tracks, monkeypatch):
+    s = _half_sent(fake, monkeypatch, tmp_path, five_tracks)
+    kept = json.loads(json.dumps(s.told("queue")[-1]))
+    with open(os.path.join(s.cache, kept[0]["copy"]), "ab") as fh:
+        fh.write(b"x")
+    s2 = _Sound(tmp_path, five_tracks, jobs=kept)
+    s2.tick()
+    assert s2.told("done") and fake.inserts == 2 and s2.copies() == []
+    assert yt.sound_tracks(_sent(fake, tmp_path, "s2"))[0] == 1
+
+
+@needs_ffmpeg
+def test_a_source_taken_out_meanwhile_is_not_in_the_upload(fake, tmp_path, five_tracks, monkeypatch):
+    s = _half_sent(fake, monkeypatch, tmp_path, five_tracks, rel="r.mkv")
+    s.up.set_sources(("dbd",))
+    s.tick()
+    assert s.told("done") and fake.inserts == 2 and s.copies() == []
+    assert _heard(_sent(fake, tmp_path, "s2")) == {"dbd"}
+
+
+@needs_ffmpeg
+def test_a_whole_file_begun_before_the_box_was_ticked_is_not_finished(fake, tmp_path, five_tracks, monkeypatch):
+    monkeypatch.setattr(yt, "CHUNK", 16 * 1024)
+    monkeypatch.setattr(yt, "TICK_BUDGET_S", 0.0)
+    s = _Sound(tmp_path, five_tracks, one_sound=False)
+    s.add(kind="clip")
+    s.tick(until=lambda: s.told("progress"))
+    s.up.one_sound = True
+    s.tick()
+    assert fake.inserts == 2 and yt.sound_tracks(_sent(fake, tmp_path, "s2"))[0] == 1
+
+
+@needs_ffmpeg
+def test_an_upload_taken_back_or_given_up_leaves_no_copy(fake, tmp_path, five_tracks, monkeypatch):
+    s = _half_sent(fake, monkeypatch, tmp_path, five_tracks)
+    s.up.remove("Clips/a.mkv")
+    s.drain()
+    assert s.copies() == [] and not s.up.jobs
+    s.add(kind="clip")
+    n = len(s.told("progress"))
+    s.tick(until=lambda: len(s.told("progress")) > n)
+    assert len(s.copies()) == 1
+    os.remove(s.path)                                                        # the recording is gone
+    s.tick()
+    assert s.copies() == [] and not s.up.jobs and s.told("failed")
+
+
+@needs_ffmpeg
+def test_a_round_that_begins_stops_the_copy_at_once(fake, tmp_path, five_tracks, monkeypatch):
+    monkeypatch.setattr(yt, "COPY_POLL_S", 0.001)
+    s = _Sound(tmp_path, five_tracks)
+    s.add(kind="clip")
+    s.up.set_paused(True)                                                    # waits in the thread's queue
+    s.up._tick()
+    assert s.copies() == [] and not fake.sessions and s.up.jobs[0].attempts == 0 and s.up._active and not yt._RUNNING
+    s.drain()
+    s.up._tick()
+    assert "wartet" in s.up.status and s.copies() == []
+    s.up.set_paused(False)
+    s.tick()
+    assert s.told("done") and s.copies() == []
+
+
+@needs_ffmpeg
+def test_without_room_or_a_plain_folder_the_video_waits(fake, tmp_path, five_tracks, monkeypatch):
+    s = _Sound(tmp_path, five_tracks)
+    s.add(kind="clip")
+    with monkeypatch.context() as m:
+        m.setattr(yt.shutil, "disk_usage", lambda _p: types.SimpleNamespace(free=yt.COPY_RESERVE))
+        s.tick(n=yt.MAX_ATTEMPTS + 2)
+        assert "zu wenig Platz" in s.up.status and s.up.jobs and s.copies() == [] and not fake.sessions
+    with monkeypatch.context() as m:
+        m.setattr(yt.fsops, "linked_root", lambda _p, _n=1: True)              # the cache swapped for a junction
+        s.tick(n=yt.MAX_ATTEMPTS + 2)
+        assert "Ordner" in s.up.status and s.up.jobs and s.copies() == [] and not fake.sessions
+    s.tick()
+    assert s.told("done")
+
+
+@needs_ffmpeg
+def test_a_file_ffmpeg_cannot_read_never_goes_up_whole(fake, tmp_path):
+    junk = tmp_path / "junk.mkv"
+    junk.write_bytes(b"not a video" * 1000)
+    s = _Sound(tmp_path, str(junk))
+    s.add(kind="clip")
+    s.tick()
+    assert not fake.sessions and s.told("failed") and s.copies() == []
+
+
+def test_a_stored_copy_name_stays_in_the_cache_folder():
+    for bad in ("../a.mkv", "a.mkv", "C:/x.mkv", "0123456789abcdef.exe", "0123456789abcdef.mkv/x", 5):
+        assert yt.Job.from_dict({"rel": "Clips/a.mp4", "copy": bad}).copy == "", bad
+    good = {"rel": "Clips/a.mp4", "copy": "0123456789abcdef.mkv", "copy_ident": "1-2", "copy_mix": "dbd", "tracks": 31}
+    job = yt.Job.from_dict(good)
+    assert (job.copy, job.copy_ident, job.copy_mix, job.tracks) == ("0123456789abcdef.mkv", "1-2", "dbd", 31)
+    assert yt.Job.from_dict({**good, "tracks": True}).tracks == 0 and yt.Job.from_dict({"rel": "a.mp4", "copy": "-"}).copy == "-"
