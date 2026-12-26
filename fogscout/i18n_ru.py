@@ -3825,6 +3825,8 @@ T = {
         'YouTube: загрузка ({pct} %)',
     'YouTube: hochgeladen':
         'YouTube: загружено',
+    'YouTube: hochgeladen, aber nicht in die Playlist – {why}':
+        'YouTube: загружено, но не в плейлист — {why}',
     'YouTube: nicht hochgeladen – {why}':
         'YouTube: не загружено — {why}',
     'YouTube: hochgeladen – {file}':

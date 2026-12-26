@@ -2793,6 +2793,8 @@ EN = {
         'YouTube: uploading ({pct} %)',
     'YouTube: hochgeladen':
         'YouTube: uploaded',
+    'YouTube: hochgeladen, aber nicht in die Playlist – {why}':
+        'YouTube: uploaded, but not into the playlist – {why}',
     'YouTube: nicht hochgeladen – {why}':
         'YouTube: not uploaded – {why}',
     'YouTube: hochgeladen – {file}': 'YouTube: uploaded – {file}',

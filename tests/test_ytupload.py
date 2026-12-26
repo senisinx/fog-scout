@@ -967,16 +967,20 @@ class _Sound:
         while not self.up.cmds.empty():
             self.up._command(*self.up.cmds.get())
 
+    def _no_wait(self):
+        self.up._retry_at = 0.0
+        self.up._waits.clear()
+
     def step(self):
         """One round of the thread as it is (Uploader.run): one command, then the work – with the others waiting."""
-        self.up._retry_at = 0.0
+        self._no_wait()
         self.up._command(*(self.up.cmds.get() if not self.up.cmds.empty() else (None, None)))
         self.up._tick()
 
     def tick(self, until=lambda: False, n=60):
         for _i in range(n):
             self.drain()
-            self.up._retry_at = 0.0
+            self._no_wait()
             self.up._tick()
             if until() or not self.up.jobs:
                 break

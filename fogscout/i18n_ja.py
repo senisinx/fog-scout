@@ -3825,6 +3825,8 @@ T = {
         'YouTube：アップロード中（{pct} %）',
     'YouTube: hochgeladen':
         'YouTube：アップロードしました',
+    'YouTube: hochgeladen, aber nicht in die Playlist – {why}':
+        'YouTube：アップロードされましたが、再生リストには追加されませんでした – {why}',
     'YouTube: nicht hochgeladen – {why}':
         'YouTube：アップロードされませんでした – {why}',
     'YouTube: hochgeladen – {file}':

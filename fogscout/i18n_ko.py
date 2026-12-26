@@ -3825,6 +3825,8 @@ T = {
         'YouTube: 업로드 중({pct}%)',
     'YouTube: hochgeladen':
         'YouTube: 업로드됨',
+    'YouTube: hochgeladen, aber nicht in die Playlist – {why}':
+        'YouTube: 업로드되었지만 재생목록에는 추가되지 않음 – {why}',
     'YouTube: nicht hochgeladen – {why}':
         'YouTube: 업로드되지 않음 – {why}',
     'YouTube: hochgeladen – {file}':

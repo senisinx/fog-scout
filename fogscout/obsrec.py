@@ -63,6 +63,8 @@ QUIT_RENAME_TRIES = 4           # 1.55.1: while quitting the app waits only app.
 OUTPUT_SLACK_MS = 2000               # a recording this much shorter than at the last look is another one
 LATE_RETRY_S = 5.0                # 1.57.174: a locked index is tried again after this long
 STOP_RETRY_S = 5.0              # 1.55.1: StopRecord failed (OBS busy, restarting) – the round is kept and tried again
+LOOK_S = 1.5                     # FSC-0021: a look at OBS's audio tracks takes this long at most, all requests together
+BUFFER_SLACK_S = 2.0             # … a replay reaches back this much further than its length says (OBS's encoders lag)
 REPLAY_WAIT = 4.0               # 1.5.4: s to wait for OBS to finish writing the replay buffer (it saves asynchronously)
 REPLAY_POLL = 0.2
 MAX_INPUT_EVENTS = 100_000      # 1.39.1: input changes kept per recording (= inputs.MAX_EVENTS)
@@ -343,6 +345,15 @@ class ObsClient:
         self._buf = b""
         self.events = []                       # events that came while waiting for an answer (op 5)
         self.version = ""
+        self._until = None                     # FSC-0021: no request goes on past this moment (limit)
+
+    def limit(self, seconds: float | None):
+        """FSC-0021: everything asked from now on ends within ``seconds`` together, however slowly OBS answers (an ObsError
+        without a code then); None: every request has its own time again. A request that was cut short leaves the
+        connection unusable – close it."""
+        self._until = None if seconds is None else time.monotonic() + seconds
+        if self._sock is not None:
+            self._sock.settimeout(self.timeout)
 
     # ---- transport
     # CR-003 (code review): every failure of the connection – a timeout, a reset, a broken pipe, bytes that are no
@@ -351,6 +362,11 @@ class ObsClient:
     def _sock_or_fail(self):
         if self._sock is None:
             raise ObsError(_("OBS hat die Verbindung geschlossen"))
+        if self._until is not None:
+            left = self._until - time.monotonic()
+            if left <= 0:
+                raise ObsError(_("OBS antwortet nicht"))
+            self._sock.settimeout(min(left, self.timeout))
         return self._sock
 
     def _sendall(self, data: bytes):
@@ -502,6 +518,10 @@ class ObsClient:
             if time.monotonic() > deadline:
                 break
         raise ObsError(_("OBS antwortet nicht auf die Anfrage {kind}", kind=kind))
+
+    @property
+    def closed(self) -> bool:
+        return self._sock is None
 
     def close(self):
         sock, self._sock = self._sock, None
@@ -827,6 +847,25 @@ def one_sound(kind: str, n_tracks: int, wanted, mask: int = 0, mix: bool = False
     return None if n_tracks == 1 else audio_graph(n_tracks, {s: 1.0 for s in wanted})
 
 
+def edited_sound(n_tracks: int, mix, known) -> bool:
+    """FSC-0021 (pure): what the clip editor takes for ``mix`` (as audio_graph) from a file with ``n_tracks`` audio tracks is
+    the chosen sound, as far as the indexes say what is on them. ``known``: ("clip", Clip.mix), ("round",
+    rec_track_mask), or None – no index knows the file."""
+    if audio_graph(n_tracks, mix)[1] is None:
+        return True                                        # every source is off: nothing of the file is heard
+    kind, proof = known or ("", 0)
+    if kind == "clip":
+        if not proof:
+            return False
+    elif kind != "round" or not tracks_fit(n_tracks, SOURCES, proof):
+        return False
+    if n_tracks < 2:                                       # one track cannot be taken apart: no source may be off
+        return mix is None or n_tracks == 0 or all(float(mix.get(s, 0) or 0) > 0 for s in SOURCES)
+    if mix is None:                                        # its first track: a clip's mix, but a round's everything
+        return kind == "clip"
+    return n_tracks >= 5
+
+
 def audio_tracks(path: str, ffmpeg: str | None = None, run=None) -> int:
     """1.8.5: how many audio streams a video has (``ffmpeg -i``); 0 without ffmpeg or on failure."""
     ffmpeg = ffmpeg or ffmpeg_exe()
@@ -1031,7 +1070,8 @@ class Recorder(threading.Thread):
         self._parts_t = 0.0          # 1.12 review: last look for clips left as ".tmp" (settle_parts)
         self._routed = None          # 1.8.23: sources OBS had on their own track (None = unknown / not routed)
         self._split = False          # FSC-0021: every other source was moved off the tracks 2–4 (_tracks)
-        self._own_sound = set()      # … and the names of the sources with a track of their own
+        self._own_sound = {}         # … and the sources with a track of their own: name -> track_flags
+        self._steady = None          # … (since when, tracks): every look since then found the tracks as we set them
         self._ready = False          # 1.8.41: OBS was set up for this DBD session (else retried every RECHECK_S)
         self._reachable = None       # 1.24.6: the last connection to OBS worked (True), failed (False), none yet
         self._buffer_tried = False   # 1.8.42: we asked OBS to start its replay buffer (once per DBD/OBS session)
@@ -1902,6 +1942,8 @@ class Recorder(threading.Thread):
             return
         self._ready = True
         try:
+            if not self.cfg.audio:
+                self._routed, self._split, self._steady = None, False, None      # the user's own: nothing is known
             sound = self._audio(c) if self.cfg.audio else ""     # 1.8.7: a sound problem must stay in the status
             picture = self._video(c)                              # 1.8.41
             picture = " ".join(t for t in (picture, self._overlay_video(c)) if t)   # 1.8.89
@@ -2013,14 +2055,16 @@ class Recorder(threading.Thread):
                 c.request("SetRecordDirectory", {"recordDirectory": folder})     # obs-websocket 5.3+ (OBS 30)
             except ObsError:
                 log.info("OBS: Aufnahmeordner nicht setzbar – OBS nimmt in seinen eigenen Ordner auf")
-            pre = ""
+            pre, saved = "", time.monotonic()
             if self.cfg.pre and pre_roll:
                 try:
                     if self._buffer_state(c):
+                        saved = time.monotonic()
                         pre = self._save_replay(c)
                 except ObsError as e:
                     log.info("OBS: kein Vorlauf (%s)", e)
             tracks = self._written_tracks(c)
+            sure_s, begun = self._sure_for(saved), time.monotonic()
             self._start_record(c)
         except ObsError:
             self._missed = (_("OBS hat die Aufnahme nicht gestartet"), False)
@@ -2029,7 +2073,7 @@ class Recorder(threading.Thread):
             c.close()
         self._missed = None
         self._free_t = time.time()                      # as by hand: OBS's output is looked at from FREE_CHECK_S on
-        self.active = dict(meta, pre=pre, since=time.time(), marks=[], tracks=tracks,
+        self.active = dict(meta, pre=pre, since=time.time(), marks=[], tracks=tracks, begun=begun, pre_sure_s=sure_s,
                            sources=sorted(self._routed) if self._routed is not None else None)    # 1.8.23
         if meta.get("early"):
             self._say(_("Nimmt auf – seit dem Ende des Ladebildschirms, wartet auf das Map-Banner"), True)
@@ -2041,6 +2085,8 @@ class Recorder(threading.Thread):
     def _start_record(self, c: ObsClient):
         """StartRecord. 1.57.174 (audit): when the answer got lost (connection closed), OBS may record all the same –
         nobody would have stopped it. Asked again: it did not record a moment ago, so what runs now is ours."""
+        if c.closed:                                    # FSC-0021: the look at the tracks took too long
+            c.connect()
         try:
             c.request("StartRecord")
         except ObsError as e:
@@ -2142,14 +2188,16 @@ class Recorder(threading.Thread):
                     self._say(_("OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war "
                                 "schon zu Ende"), False)
                     return
-                if rec.get("tracks") and self._written_tracks(c) != rec["tracks"]:
-                    rec["tracks"] = 0                  # FSC-0021: changed since the start – not known what is where
                 try:
                     path = c.request("StopRecord").get("outputPath", "")
                 except ObsError:
                     if c.request("GetRecordStatus").get("outputActive"):
                         raise
                     path = ""                          # stopped without us: nothing of ours left to stop
+                if rec.get("tracks"):                  # FSC-0021: after the stop – nothing here may hold that up
+                    same = self._written_tracks(c) == rec["tracks"] and self._steady[0] <= rec.get("begun", 0.0)
+                    if not same:
+                        rec["tracks"] = 0              # changed or set up anew since the start: not known what is where
             finally:
                 c.close()
         except ObsError:
@@ -2209,6 +2257,12 @@ class Recorder(threading.Thread):
             extra["sources"] = list(rec["sources"])
             if rec.get("tracks"):                      # FSC-0021: … and the tracks it wrote (ytupload: one_sound)
                 extra["tracks"] = int(rec["tracks"])
+        # … but a pre-roll older than what is known of them makes the joined file uncertain: the entry never says more
+        # than the file it will name holds
+        unsure = 0
+        if extra.get("tracks") and pre_name and not bad and self.cfg.merge and not self._quitting:
+            if not self._reaches(os.path.join(dest, pre_name), rec.get("pre_sure_s", 0.0)):
+                unsure = extra.pop("tracks")
         prefix = sub + "/" if sub else ""              # index names: "Farming/…" with "/" on every system
         # 1.55.1 (audit R-2, reproduced): the entry was written only after the join (ffmpeg, minutes for a big file)
         # – quitting mid-round waits app.QUIT_RECORDER_S for this thread, and a thread ended before the write left
@@ -2225,6 +2279,8 @@ class Recorder(threading.Thread):
         except OSError as e:
             # 1.57.174: the index stayed locked – the round's marks and inputs were gone with the exception
             log.info("Aufnahme-Index gesperrt, wird nachgetragen: %s", e)
+            if unsure:                                       # not joined then
+                extra["tracks"] = unsure
             inputs_name = self._write_inputs(dest, final, rec.get("inputs"), 0.0)
             entry.inputs = prefix + inputs_name if inputs_name else ""
             events_name = self._write_events(dest, final, rec.get("events"), 0.0)
@@ -2243,6 +2299,8 @@ class Recorder(threading.Thread):
                 entry.pre_s = shift = pre_s
             else:
                 extra["merge_failed"] = True
+                if unsure:
+                    extra["tracks"] = unsure                 # the round's own file, without the pre-roll
             entry.pre = prefix + pre_name if pre_name else ""      # 1.55.1: a pre-roll left after a join stays ours
         inputs_name = self._write_inputs(dest, final, rec.get("inputs"), shift)
         entry.inputs = prefix + inputs_name if inputs_name else ""
@@ -2535,7 +2593,7 @@ class Recorder(threading.Thread):
                 c.request("SetRecordDirectory", {"recordDirectory": folder})
             except ObsError:
                 log.info("OBS: Aufnahmeordner nicht setzbar – OBS nimmt in seinen eigenen Ordner auf")
-            tracks = self._written_tracks(c)
+            tracks, begun = self._written_tracks(c), time.monotonic()
             self._start_record(c)
         finally:
             c.close()
@@ -2543,7 +2601,7 @@ class Recorder(threading.Thread):
         meta.setdefault("t", time.time())
         meta.setdefault("label", _("Aufnahme"))
         self.active = dict(meta, manual=True, pre="", since=time.time(), marks=[], paused_s=0.0, paused_at=None,
-                           tracks=tracks,
+                           tracks=tracks, begun=begun,
                            sources=sorted(self._routed) if self._routed is not None else None)
         self.paused = False
         self._free_t = time.time()
@@ -2764,7 +2822,10 @@ class Recorder(threading.Thread):
     def _audio(self, c: ObsClient) -> str:
         """DBD and Discord as OBS application audio sources (created in the current scene the first time),
         each muted or not as set; OBS's desktop audio and microphone muted or not as set. Errors only in the log
-        and the status: older OBS (< 28) has no application audio capture."""
+        and the status: older OBS (< 28) has no application audio capture. FSC-0021: what is known of the tracks counts
+        no more from here on, until _tracks went through once again."""
+        self._routed, self._split = None, False
+        before, self._steady = self._steady, None
         notes = []
         try:
             names = self._input_names(c)
@@ -2800,9 +2861,7 @@ class Recorder(threading.Thread):
                 if name:
                     c.request("SetInputMute", {"inputName": name, "inputMuted": not on})
                     others.append(("mic" if key.startswith("mic") else "desktop", name))
-            hint = self._tracks(c, names, others) if self.cfg.tracks else ""
-            if not self.cfg.tracks:
-                self._routed, self._split = None, False
+            hint = self._tracks(c, names, others, before) if self.cfg.tracks else ""
         except ObsError as e:
             log.info("OBS: Ton nicht eingestellt (%s)", e)
             text = _("Ton in OBS nicht eingestellt: {error}", error=e)
@@ -3082,27 +3141,41 @@ class Recorder(threading.Thread):
             return [_("Tonquelle in der Szene „{scene}“ wieder eingeblendet: {name}", scene=scene, name=name)]
         return []
 
-    def _tracks(self, c: ObsClient, names: set, others: list):
+    @staticmethod
+    def _input_tracks(c: ObsClient, name: str) -> dict:
+        """FSC-0021: which tracks source ``name`` is on; ObsError also for an answer that does not say it for all five."""
+        tracks = c.request("GetInputAudioTracks", {"inputName": name}).get("inputAudioTracks")
+        if not isinstance(tracks, dict) or not all(isinstance(tracks.get(str(n)), bool) for n in range(1, 6)):
+            raise ObsError(_("Unerwartete Antwort von OBS"))
+        return tracks
+
+    def _tracks(self, c: ObsClient, names: set, others: list, before=None):
         """1.8.6: every source on track 1 (everything) and its own track (SOURCE_TRACKS: game 2, Discord 3,
         microphone 4) – the clip editor mixes them like Medal. Only sources that exist are touched (nothing is
         created here). 1.8.19: every other audio source of the user's OBS goes from tracks 2–4 to track 5
         (background; tracks 1 and 6 stay as they are, logged by name), the desktop sound to track 1 only – else
         "game" held all of it. Then a look at the
         profile: OBS writes several tracks only in the advanced output mode with the recording tracks ticked; we
-        never change the profile, the status line says what to tick."""
+        never change the profile, the status line says what to tick. FSC-0021: ``before`` = _steady until now – it
+        goes on when everything was in its place already."""
         wanted = list(others)
         for key in ("dbd", "discord"):
             name = AUDIO_APPS[key][0]
             if name in names or getattr(self.cfg, "audio_" + key):
                 wanted.append((key, name))
-        for key, name in wanted:
-            c.request("SetInputAudioTracks", {"inputName": name, "inputAudioTracks": track_flags(SOURCE_TRACKS[key])})
-        moved, background, self._split = [], False, False
+        own, changed = {name: track_flags(SOURCE_TRACKS[key]) for key, name in wanted}, False
+        for name, flags in own.items():
+            try:
+                tracks = self._input_tracks(c, name)
+                changed = changed or any(tracks[t] != on for t, on in flags.items())
+            except ObsError:
+                changed = True
+            c.request("SetInputAudioTracks", {"inputName": name, "inputAudioTracks": flags})
+        moved, background = [], False
         split = True
-        self._own_sound = {n for _k, n in wanted}
-        for name in sorted(n for n in names - self._own_sound if n):
+        for name in sorted(n for n in names - own.keys() if n):
             try:                                        # a source without sound (picture, scene) answers an error
-                tracks = c.request("GetInputAudioTracks", {"inputName": name}).get("inputAudioTracks") or {}
+                tracks = self._input_tracks(c, name)
             except ObsError as e:
                 split = split and _soundless(e)
                 continue
@@ -3125,9 +3198,11 @@ class Recorder(threading.Thread):
             routed.add("mic")
         if background:
             routed.add("other")
-        self._routed = routed
         mode, rec_tracks = self._profile(c, "Output", "Mode"), self._profile(c, "AdvOut", "RecTracks")
-        self._split = split
+        self._own_sound, self._routed, self._split = own, routed, split
+        if split:
+            self._steady = before if not (changed or moved) else None
+            self._look_done(rec_track_mask(mode, rec_tracks))
         hint = profile_hint(mode, rec_tracks)
         if hint:
             log.info("OBS: %s", hint)
@@ -3143,26 +3218,60 @@ class Recorder(threading.Thread):
         return "" if value is None else str(value)
 
     def _written_tracks(self, c: ObsClient) -> int:
-        """FSC-0021: the audio tracks OBS writes as its profile stands now (rec_track_mask; asked when a recording starts
-        and stops – the user may have changed them since the sources were set up), 0 = not known, or a source that is
-        not ours lies on the game's, Discord's or the microphone's track. Only reads; never an error."""
-        if self._routed is None or not self._split:
-            return 0
-        try:
-            mask = rec_track_mask(self._profile(c, "Output", "Mode"), self._profile(c, "AdvOut", "RecTracks"))
-            names = {i.get("inputName") for i in c.request("GetInputList").get("inputs", [])} if mask else set()
-            for name in sorted(n for n in names - self._own_sound if n):
-                try:
-                    tracks = c.request("GetInputAudioTracks", {"inputName": name}).get("inputAudioTracks") or {}
-                except ObsError as e:
-                    if not _soundless(e):
-                        return 0
-                    continue
-                if any(tracks.get(t) for t in ("2", "3", "4")):       # a source added since
-                    return 0
-        except ObsError:
-            return 0
+        """FSC-0021: the audio tracks OBS writes as its profile stands now (rec_track_mask; asked when a recording starts and
+        ended – the user may have changed them since the sources were set up), 0 = not known: a source of ours is not on
+        its tracks, another one lies on the game's, Discord's or the microphone's, OBS did not answer in LOOK_S or
+        not as expected. Only reads. Whatever goes wrong here is no error – a recording starts and ends all the same; a
+        connection that was cut short is closed (_start_record opens it again). Not asked while quitting."""
+        mask = 0
+        if self._routed is not None and self._split and not self._quitting:
+            try:
+                c.limit(LOOK_S)
+                mask = self._read_tracks(c)
+                c.limit(None)
+            except Exception as e:                      # an answer of another shape too
+                log.info("OBS: Tonspuren nicht geprüft (%s)", e.__class__.__name__)
+                c.limit(None)
+                if isinstance(e, ObsError) and e.code is None:
+                    c.close()
+        self._look_done(mask)
         return mask
+
+    def _read_tracks(self, c: ObsClient) -> int:
+        mask = rec_track_mask(self._profile(c, "Output", "Mode"), self._profile(c, "AdvOut", "RecTracks"))
+        names = {i["inputName"] for i in c.request("GetInputList")["inputs"]} if mask else set()
+        if not names or not self._own_sound.keys() <= names:
+            return 0
+        for name in sorted(names):
+            own = self._own_sound.get(name)
+            try:
+                tracks = self._input_tracks(c, name)
+            except ObsError as e:
+                if own is None and _soundless(e):
+                    continue
+                raise
+            if any(tracks[t] != on for t, on in own.items()) if own else any(tracks[t] for t in ("2", "3", "4")):
+                return 0
+        return mask
+
+    def _look_done(self, mask: int):
+        """FSC-0021: a look at the tracks found ``mask`` (0: not as we set them, or not known)."""
+        if not mask:
+            self._steady = None
+        elif self._steady is None or self._steady[1] != mask:
+            self._steady = (time.monotonic(), mask)
+
+    def _sure_for(self, moment: float) -> float:
+        """FSC-0021: how many seconds before ``moment`` (time.monotonic) the tracks are known for."""
+        return max(0.0, moment - self._steady[0]) if self._steady is not None else 0.0
+
+    @staticmethod
+    def _reaches(path: str, seconds: float) -> bool:
+        """FSC-0021: the replay ``path`` holds nothing older than ``seconds`` before it was saved – what is known of the
+        tracks says nothing about the sound from before. False when its length cannot be read."""
+        ffmpeg = ffmpeg_exe()
+        length = media_duration(path, ffmpeg) if ffmpeg else None
+        return length is not None and length + BUFFER_SLACK_S <= seconds
 
     # ---- 1.6: F8 instant clip
     def _instant_clip(self, meta):
@@ -3189,7 +3298,7 @@ class Recorder(threading.Thread):
             if not state:
                 self._post("clip", ok=False, why=_("Wiederholungspuffer in OBS läuft nicht"))
                 return
-            asked = time.time()
+            asked, saved = time.time(), time.monotonic()
             src = self._save_replay(c)
             mask = self._written_tracks(c)
         except ObsError as e:
@@ -3208,12 +3317,13 @@ class Recorder(threading.Thread):
         out, mix = None, False
         if ffmpeg:
             # the sources of Config.clip_sources mixed from the buffer file's own tracks as the first track, the tracks
-            # themselves behind it; ``mix`` (FSC-0021): that is certain – a buffer with one track, tracks OBS numbers
-            # otherwise or a failed cut keep in the first one what the user did not choose
+            # themselves behind it; ``mix`` (FSC-0021): that is certain – the file has the tracks OBS writes, and they
+            # are known for as long as the buffer reaches back (a single track only when no source is left out), or no
+            # source is chosen and the clip has no sound
             n = audio_tracks(src, ffmpeg)
-            mix = tracks_fit(n, self.cfg.clip_sources, mask)
             out = os.path.join(clips, self._unique(clips, name + ".mp4"))
             maps, codec = clip_sound_args(n, self.cfg.clip_sources)
+            mix = "-an" in maps or (tracks_fit(n, self.cfg.clip_sources, mask) and self._reaches(src, self._sure_for(saved)))
             rc, err = _run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-sseof", f"-{int(self.cfg.clip_s)}",
                             "-i", src, *maps, *codec, "-avoid_negative_ts", "make_zero",
                             "-movflags", "+faststart", out])

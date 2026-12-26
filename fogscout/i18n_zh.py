@@ -3825,6 +3825,8 @@ T = {
         'YouTube：正在上传（{pct} %）',
     'YouTube: hochgeladen':
         'YouTube：已上传',
+    'YouTube: hochgeladen, aber nicht in die Playlist – {why}':
+        'YouTube：已上传，但未放入播放列表 – {why}',
     'YouTube: nicht hochgeladen – {why}':
         'YouTube：未上传 – {why}',
     'YouTube: hochgeladen – {file}':

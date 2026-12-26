@@ -245,8 +245,9 @@ class YouTubeUpload:
         if yt is None:
             return
         now = time.time()
-        if (yt.on or yt.jobs) and now - self._yt_folder_at >= FOLDER_EVERY_S:   # 1.38.23 (PERF-7): off and nothing
-            self._yt_folder, self._yt_folder_at = self.recorder.folder() or "", now   # queued – no drive lookup
+        # 1.38.23 (PERF-7): off, nothing queued and no copy left over – no drive lookup
+        if (yt.on or yt.jobs or yt.sweeping) and now - self._yt_folder_at >= FOLDER_EVERY_S:
+            self._yt_folder, self._yt_folder_at = self.recorder.folder() or "", now
         chosen = self.settings.get("rec_clip_sources") or ()
         state = (self._yt_pause_wanted(), self._yt_folder, tuple(k for k in obsrec.SOURCES if k in chosen))
         if state != self._yt_sent:
@@ -259,6 +260,8 @@ class YouTubeUpload:
             return True
         in_game = getattr(self, "game", None) is not None
         return in_game and str((getattr(self, "_queue", None) or {}).get("state", "idle")) != "idle"
+
+    _yt_asked = frozenset()              # clips put into the queue by hand (a new one goes by itself, quietly)
 
     # ---------------------------------------------------------- events from the thread
     def _youtube_event(self, kind, data):
@@ -289,8 +292,8 @@ class YouTubeUpload:
             text = _("YouTube: nicht hochgeladen – {file}: {why}", file=os.path.basename(data.get("rel", "")),
                      why=data.get("why", ""))
             self._log(text, "Fehler")
-            if data.get("kind") == "round":                   # FSC-0021: asked for by right-click – answered in the window
-                self._inform(_("YouTube"), text)
+            if data.get("kind") == "round" or data.get("rel") in self._yt_asked:      # FSC-0021: asked for by
+                self._inform(_("YouTube"), text)              # right-click – answered in the window
         elif kind == "playlists":                             # 1.11
             if data.get("ok"):
                 names = {str(pid): str(title) for pid, title in (data.get("items") or []) if pid}

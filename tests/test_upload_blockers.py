@@ -234,6 +234,27 @@ def test_4_a_set_up_that_moves_something_during_the_round_makes_it_uncertain(obs
     assert _tracks_of_a_round(r, tmp_path, between) == 0
 
 
+# ---- 1: the answer to somebody who asked for the upload
+def test_1_an_uncertain_clip_is_answered_in_the_window_when_it_was_asked_for(tmp_path):
+    from fogscout.app_recordings import RecordingsTab
+    from fogscout.app_youtube import YouTubeUpload
+
+    class App(RecordingsTab, YouTubeUpload):
+        _log = _clip_buttons = _yt_enqueue = lambda *_a, **_k: None
+        _clip_uploadable = lambda *_a: True
+        _clip_selected = lambda *_a: obsrec.Clip(file="a.mp4")
+
+        def _inform(self, _title, text):
+            told.append(text)
+    told, app = [], App()
+    failed = {"rel": "Clips/a.mp4", "kind": "clip", "why": yt.sound_unknown_text("clip")}
+    app._youtube_event("failed", failed)
+    assert told == []                                                        # it had gone into the queue by itself
+    app._clip_youtube()
+    app._youtube_event("failed", failed)
+    assert len(told) == 1 and "nicht sicher" in told[0] and "Nur den hörbaren Ton hochladen" in told[0]
+
+
 # ---- 13 (8/28): nothing to hear, as chosen
 def test_13_an_instant_clip_without_any_source_is_certain(obs, tmp_path, monkeypatch):
     _ffmpeg(monkeypatch, 20.0)
@@ -532,6 +553,21 @@ def test_17_a_video_that_is_up_is_told_again_after_a_restart(fake, tmp_path):
     assert len(s.told("done")) == 1 and not s.up.jobs and fake.inserts == 0
 
 
+def test_17_without_the_drive_the_link_is_kept_until_it_is_there(fake, tmp_path):
+    test_ytupload._video(str(tmp_path / "rec"), "Clips/a.mkv", 1000)
+    s = _Sound(tmp_path, None)
+    up = yt.Uploader(lambda kind, d: s.events.append((kind, d)), cache=s.cache)
+    up.configure(True, test_ytupload.CID, test_ytupload.SECRET, "private", test_ytupload.spotify.protect("ref-ok"),
+                 [{"rel": "Clips/a.mkv", "kind": "clip", "video": "vid1"}], {})
+    up.set_state(False, ALL, "")
+    s.up = up
+    s.tick(n=5)
+    assert not s.told("done") and [j.video for j in up.jobs] == ["vid1"]
+    up.set_state(False, ALL, s.folder)
+    s.tick(n=5)
+    assert [d["id"] for d in s.told("done")] == ["vid1"] and not up.jobs
+
+
 # ---- 19: the drive does not answer
 def test_19_a_drive_that_does_not_answer_keeps_the_job(fake, tmp_path, monkeypatch):
     test_ytupload._video(str(tmp_path / "rec"), "Clips/a.mkv", 1000)
@@ -662,6 +698,17 @@ def test_20_the_folder_that_comes_a_moment_after_the_start_costs_no_minute(fake,
     up._command(*up.cmds.get())
     up._tick()
     assert [d["rel"] for k, d in events if k == "done"] == ["Clips/a.mkv"]
+
+
+@needs_ffmpeg
+def test_20_what_a_video_waits_for_is_said_once(fake, tmp_path, five_tracks, monkeypatch):
+    s = _Sound(tmp_path, five_tracks)
+    s.add(kind="clip")
+    monkeypatch.setattr(yt.shutil, "disk_usage", lambda _p: types.SimpleNamespace(free=yt.COPY_RESERVE))
+    for _i in range(5):
+        s.up._waits = {rel: (0.0, *rest) for rel, (_until, *rest) in s.up._waits.items()}      # the minute is over
+        _run(s, 3)
+    assert len([1 for text, _ok in s.told("status") if "zu wenig Platz" in text]) == 1
 
 
 def test_20_a_network_that_is_away_is_not_asked_for_every_video(fake, tmp_path, monkeypatch):

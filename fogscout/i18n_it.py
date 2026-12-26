@@ -3825,6 +3825,8 @@ T = {
         'YouTube: caricamento ({pct} %)',
     'YouTube: hochgeladen':
         'YouTube: caricato',
+    'YouTube: hochgeladen, aber nicht in die Playlist – {why}':
+        'YouTube: caricato, ma non nella playlist – {why}',
     'YouTube: nicht hochgeladen – {why}':
         'YouTube: non caricato – {why}',
     'YouTube: hochgeladen – {file}':
