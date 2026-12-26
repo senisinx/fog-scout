@@ -230,8 +230,8 @@ def measure_all(codes=None, workers: int = 8) -> dict:
 
 
 # ------------------------------------------------------------------ applying (UAC)
-# 1.8.45: the elevated helper's own texts (hostsedit.BAD_NAME, CHANGED_AFTER, NO_RIGHTS, BAD_JOB – keep them equal); it has
-# no i18n and answers in German, so the English UI showed them in German
+# 1.8.45: the elevated helper's own texts (hostsedit.BAD_NAME, CHANGED_AFTER, NO_RIGHTS, BAD_JOB – keep them
+# equal); it has no i18n and answers in German, so the English UI showed them in German
 HELPER_TEXTS = (N_("Ungültiger Servername im Auftrag: {name}"),
                 N_("Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes "
                    "Programm?)."),
@@ -289,9 +289,9 @@ def run_job(job: dict, hwnd: int | None = None, timeout: float = 90.0) -> dict:
     name or another place (hostsedit._open_result). What happened is told by its exit code (``outcome``).
     """
     if IS_WIN and _already_elevated():
-        # 1.38.57 (security review): the program already has administrator rights ("Run as administrator", or UAC is off) – the job runs
-        # here, without "runas": ShellExecute would look up how to run the helper in HKCU\\Software\\Classes first,
-        # which any program of the user may change, and start that with our rights
+        # 1.38.57 (security review): the program already has administrator rights ("Run as administrator", or UAC
+        # is off) – the job runs here, without "runas": ShellExecute would look up how to run the helper in
+        # HKCU\\Software\\Classes first, which any program of the user may change, and start that with our rights
         try:
             return helper_result(hostsedit.apply_job(job))
         except PermissionError:
