@@ -252,3 +252,17 @@ def test_the_window_writes_a_language_in_one_font_of_its_own(code):
                        encoding="utf-8", env=env, cwd=ROOT, timeout=120)
     assert r.returncode == 0, r.stderr
     assert set(r.stdout.splitlines()) == {WINDOW_FONTS[code]}
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows' own fonts")
+def test_the_timers_choice_may_grow_to_its_longest_name(lang):
+    """The timer page: a name was cut without "…" in English, Italian and Russian (B6)."""
+    pytest.importorskip("PySide6.QtWidgets")
+    from PySide6.QtWidgets import QComboBox
+    from fogscout import qt_app, qt_theme
+    qt_app.application()
+    box = QComboBox()
+    box.setStyleSheet(qt_theme.stylesheet(True))
+    box.addItems([_(text) for _k, text in timers.choices()])
+    box.ensurePolished()
+    assert box.sizeHint().width() <= app_timers.CHOICE_PX_MAX, lang

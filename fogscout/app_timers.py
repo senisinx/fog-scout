@@ -37,6 +37,7 @@ def look_of(o: dict, accent) -> charts.Look:
 ROW = 0.24            # 1.57.125: a row's height, share of the card's width
 ICON = 0.86           # … the symbol, share of the row's height
 PAD = 0.04            # the card's padding, share of its width
+CHOICE_PX, CHOICE_PX_MAX = 250, 250      # the page: a timer's choice, and what it grows to where its row has room
 
 
 @lru_cache(maxsize=16)
@@ -668,7 +669,7 @@ class TimersCard:
             self.timer_slot_vars.append(var)
             cb = ui.Combobox(row, textvariable=var, state="readonly", width=38,
                              values=[_(t) for _k, t in timers.choices()])
-            cb._dbdms_px, cb._dbdms_name = 250, _("Timer {n}", n=i + 1)
+            cb._dbdms_px, cb._dbdms_px_max, cb._dbdms_name = CHOICE_PX, CHOICE_PX_MAX, _("Timer {n}", n=i + 1)
             cb.pack(side="left", padx=6)
             cb.bind("<<ComboboxSelected>>", lambda e, n=i: self._timers_slot_changed(n))
             live = ui.StringVar(value="")
