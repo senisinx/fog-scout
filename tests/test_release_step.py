@@ -1,0 +1,150 @@
+"""FSC-0024: the look before a release (.github/workflows/build.yml, job ``release``) run as the runner runs it – bash
+and jq, with a made-up ``gh`` and ``python3`` before everything else on the PATH. Nothing goes out."""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import textwrap
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SHA, OTHER = "a" * 40, "b" * 40
+
+
+def _bash():
+    if sys.platform != "win32":
+        return shutil.which("bash")
+    git = shutil.which("git")                       # Git's own; a bash.exe in System32 would be the one of WSL
+    above = git and os.path.dirname(os.path.dirname(git))          # <Git>/cmd/git.exe or <Git>/mingw64/bin/git.exe
+    found = [os.path.join(d, "bin", "bash.exe") for d in (above, git and os.path.dirname(above)) if d]
+    return next((exe for exe in found if os.path.isfile(exe)), None)
+
+
+needs_tools = pytest.mark.skipif(not _bash() or not shutil.which("jq"), reason="bash or jq missing")
+
+
+def _steps():
+    with open(os.path.join(ROOT, ".github", "workflows", "build.yml"), encoding="utf-8") as fh:
+        job = fh.read().split("\n  release:\n", 1)[1]
+    return re.split(r"\n(?=      - )", re.sub(r"\n +#[^\n]*(?=\n      - )", "", job.split("\n    steps:\n", 1)[1]))
+
+
+def _check_step():
+    return next(s for s in _steps() if "tools/release_checks.py" in s and "run: |" in s)
+
+
+GH = r'''#!/usr/bin/env bash
+printf '%s\n' "gh $*" >> "$FAKE/calls"
+if [ "$1 $2" = "release view" ]; then echo "$2" >&2; exit "$(cat "$FAKE/view")"; fi
+[ "$1" = api ] || exit 9
+case "$2" in
+  "repos/$GH_REPO/releases?per_page=100")
+    n=$(cat "$FAKE/asked" 2>/dev/null || echo 0); n=$((n + 1)); echo "$n" > "$FAKE/asked"
+    f="$FAKE/releases$n"; [ -f "$f" ] || f="$FAKE/releases1" ;;
+  "repos/$GH_REPO/git/matching-refs/tags/$TAG") f="$FAKE/refs" ;;
+  *) exit 9 ;;
+esac
+cat "$f"
+[ ! -f "$f.fails" ]
+'''
+PYTHON = r'''#!/usr/bin/env bash
+printf '%s\n' "python3 $*" >> "$FAKE/calls"
+exit "$(cat "$FAKE/tested")"
+'''
+
+
+@pytest.fixture
+def look(tmp_path):
+    """``look(...)`` runs the step for build 12 of SHA → (exit code, may it be published, output, calls)."""
+    bin_, fake = tmp_path / "bin", tmp_path / "fake"
+    bin_.mkdir()
+    for name, text in (("gh", GH), ("python3", PYTHON)):
+        (bin_ / name).write_text(text, encoding="utf-8", newline="\n")
+        (bin_ / name).chmod(0o755)
+    script = textwrap.dedent(_check_step().split("run: |\n", 1)[1])
+
+    def go(releases=("build-11",), later=None, refs=(), tested=0, fails=(), raw=None):
+        shutil.rmtree(fake, ignore_errors=True)
+        fake.mkdir()
+
+        def put(name, value):
+            (fake / name).write_text(value if isinstance(value, str) else json.dumps(value), encoding="utf-8", newline="\n")
+        put("releases1", [{"tag_name": t} for t in releases])
+        if later is not None:
+            put("releases2", [{"tag_name": t} for t in later])
+        put("refs", [{"ref": f"refs/tags/{t}", "object": {"type": kind, "sha": sha}} for t, kind, sha in refs])
+        put("tested", str(tested))
+        put("view", "0" if "build-12" in releases else "1")
+        for name in fails:
+            put(name + ".fails", "")
+        for name, value in (raw or {}).items():
+            put(name, value)
+        out = fake / "output"
+        put("output", "")
+        env = dict(os.environ, FAKE=fake.as_posix(), GH_REPO="o/r", TAG="build-12", RUN="12", GITHUB_SHA=SHA,
+                   GITHUB_OUTPUT=out.as_posix(), PATH=str(bin_) + os.pathsep + os.environ["PATH"])
+        # the runner's own way for "run:" without a shell named
+        r = subprocess.run([_bash(), "-e", "-c", script], env=env, cwd=tmp_path, capture_output=True, text=True,
+                           encoding="utf-8", timeout=60)
+        said = [line for line in out.read_text(encoding="utf-8").splitlines() if line]
+        assert all(re.fullmatch(r"publish=(yes|no)", line) for line in said), said
+        calls = (fake / "calls").read_text(encoding="utf-8").splitlines() if (fake / "calls").exists() else []
+        return r.returncode, r.returncode == 0 and said[-1:] == ["publish=yes"], r.stdout + r.stderr, calls
+    return go
+
+
+def test_nothing_is_proven_or_published_without_the_word_of_the_look_before():
+    """A release that is there already ended only this one step: the proof of origin and the release step ran on."""
+    steps = _steps()
+    at = steps.index(_check_step())
+    name = re.search(r"^        id: (\w+)$", steps[at], re.M).group(1)
+    assert len(steps) == at + 3
+    assert "actions/attest-build-provenance" in steps[at + 1] and "gh release create" in steps[at + 2]
+    for step in steps[at + 1:]:
+        assert re.findall(r"^        if: (.+)$", step, re.M) == [f"steps.{name}.outputs.publish == 'yes'"]
+
+
+@needs_tools
+def test_a_newer_tested_build_may_be_published(look):
+    code, publish, out, calls = look()
+    assert code == 0 and publish, out
+    assert "python3 tools/release_checks.py" in calls
+    assert look(releases=())[1] and look(refs=[("build-120", "commit", OTHER)])[1]        # the first; a longer name
+
+
+@needs_tools
+def test_a_release_that_is_there_already_is_left_alone(look):
+    code, publish, out, calls = look(releases=("build-12", "build-11"))
+    assert code == 0 and not publish and "gibt es schon" in out and "python3 tools/release_checks.py" not in calls
+
+
+@needs_tools
+@pytest.mark.parametrize("answer", [{"fails": ["releases1"]}, {"raw": {"releases1": ""}}, {"raw": {"releases1": "{}"}},
+                                    {"raw": {"releases1": '{"message": "Bad credentials"}'}}, {"raw": {"releases1": "<html>"}}])
+def test_no_answer_is_not_the_answer_that_there_is_no_release(look, answer):
+    code, publish, out, calls = look(**answer)
+    assert code != 0 and not publish, out
+    assert "python3 tools/release_checks.py" not in calls
+
+
+@needs_tools
+def test_an_untested_or_older_build_is_not_published(look):
+    assert look(tested=1)[:2] == (1, False)
+    for case in ({"releases": ("build-13",)}, {"releases": ("build-11",), "later": ("build-13", "build-11")}):
+        code, publish, out, _calls = look(**case)
+        assert code == 1 and not publish and "nicht neuer" in out                # also one that came out during the wait
+
+
+@needs_tools
+def test_a_tag_without_a_release_has_to_be_at_this_commit(look):
+    """The release would take the tag as it is: another commit than the one tested and built."""
+    assert look(refs=[("build-12", "commit", SHA)])[1]
+    for ref in (("build-12", "commit", OTHER), ("build-12", "tag", SHA)):
+        code, publish, out, _calls = look(refs=[ref])
+        assert code == 1 and not publish and "::error::" in out and "build-12" in out
+    for answer in ({"fails": ["refs"]}, {"raw": {"refs": ""}}, {"raw": {"refs": "{}"}}, {"raw": {"refs": '{"message": "x"}'}}):
+        code, publish, out, _calls = look(**answer)
+        assert code != 0 and not publish, (answer, out)
