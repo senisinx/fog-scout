@@ -2,8 +2,10 @@
 
 Run by start.bat with the program's Python, before the program starts:
 
-    python fogscout\\update.py            update check; exit code 3 = start.bat restarts itself (the new version is there
-                                         whole, or start.bat is another file than when this began), 4 = nothing may start: program files of two versions (start.bat stops)
+    python fogscout\\update.py            update check; the exit code says what start.bat does:
+        0, 1  go on (nothing new; skipped, or taken back)
+        3     begin anew: the new version is there whole, or start.bat is another file than when this began
+        4     stop, start nothing: the program files are not certain to be of one version
     python fogscout\\update.py --deps     install packages if requirements*.txt changed since last time
 
 Standard library only (it runs before anything else and must not depend on the packages).

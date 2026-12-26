@@ -250,7 +250,8 @@ NOT_A_LIST = ["", " \n", "null", "{}", '"x"', "[", "<html>", '{"message": "x"}',
 NOT_RELEASES = [json.dumps([_release("build-11"), {**_release("build-10"), **bad}]) for bad in (
     {"tag_name": None}, {"tag_name": 13}, {"draft": None}, {"draft": "false"}, {"prerelease": None}, {"assets": None},
     {"assets": [None]}, {"assets": [{"state": "uploaded"}]}, {"assets": [{"name": "x"}]})]
-NOT_REFS = [json.dumps([bad]) for bad in ({"ref": "refs/tags/build-120"}, {"ref": None, "object": {"type": "commit", "sha": SHA}},
+NOT_REFS = [json.dumps([bad]) for bad in ({"ref": "refs/tags/build-120"},
+                                          {"ref": None, "object": {"type": "commit", "sha": SHA}},
                                           {"ref": "refs/tags/build-120", "object": {"type": "commit"}},
                                           {"ref": "refs/tags/build-120", "object": {"type": "commit", "sha": 7}})]
 
@@ -271,7 +272,8 @@ HALF = {
     "no setup": {"assets": [a for a in _release("")["assets"] if a["name"] != SETUP]},
     "no checksum": {"assets": [a for a in _release("")["assets"] if a["name"] != SETUP + ".sha256"]},
     "no counts": {"assets": [a for a in _release("")["assets"] if a["name"] != "downloads.json"]},
-    "the checksum of another": {"assets": [{**a, "name": a["name"].replace("3.exe.sha", "4.exe.sha")} for a in _release("")["assets"]]},
+    "the checksum of another": {"assets": [{**a, "name": a["name"].replace("3.exe.sha", "4.exe.sha")}
+                                           for a in _release("")["assets"]]},
     "not loaded up to its end": {"assets": [{**a, "state": "starter"} for a in _release("")["assets"]]},
 }
 
@@ -338,7 +340,7 @@ def test_the_release_comes_out_and_only_older_ones_go(publish):
 def test_a_newer_build_that_came_out_meanwhile_stays(publish):
     """Before: every build but this one was „older“ – the newer one, its tag and its counts with it."""
     code, out, calls = publish(("build-11",), ("build-13", "build-11"))
-    assert code == 1 and "nicht neuer" in out and not _made(calls) and _gone(calls) == ([], [])      # right before it is made
+    assert code == 1 and "nicht neuer" in out and not _made(calls) and _gone(calls) == ([], [])
     code, out, calls = publish(("build-11",), ("build-11",), ("build-13", "build-12", "build-11"))
     assert code == 0 and _made(calls) and _gone(calls)[0] == ["build-11"] and "build-13" not in _gone(calls)[1], out
     code, out, calls = publish(("build-13", "build-11"))

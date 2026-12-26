@@ -24,12 +24,14 @@ def _run(state="success", **kw):
     """A run of tests.yml: ``state`` = its conclusion, or a status while it is not through."""
     waiting = state in ("queued", "in_progress", "waiting", "pending", "requested")
     return dict({"id": 7, "run_number": 70, "run_attempt": 1, "path": ".github/workflows/tests.yml", "event": "push",
-                 "head_branch": "main", "head_sha": SHA, "status": state if waiting else "completed", "conclusion": None if waiting else state},
+                 "head_branch": "main", "head_sha": SHA, "status": state if waiting else "completed",
+                 "conclusion": None if waiting else state},
                 **kw)
 
 
 def _job(name, end="success", **kw):
-    return dict({"id": next(_ids), "name": name, "run_id": 7, "head_sha": SHA, "run_attempt": 1, "status": "completed", "conclusion": end, "runner_id": 21,
+    return dict({"id": next(_ids), "name": name, "run_id": 7, "head_sha": SHA, "run_attempt": 1,
+                 "status": "completed", "conclusion": end, "runner_id": 21,
                  "steps": [{"name": "Set up job", "status": "completed", "conclusion": "success"}]}, **kw)
 
 
@@ -62,7 +64,7 @@ class GitHub:
             if len(self.rounds) > 1 and (isinstance(found, Exception) or page * per >= len(found)):
                 self.rounds.pop(0)
             if not isinstance(found, Exception):
-                self.listed.update({r["id"]: r for r in found})
+                self.listed.update({r.get("id"): r for r in found})
         elif one := re.fullmatch(rf"repos/{REPO}/actions/runs/(\d+)", url.path):
             return self.again.pop(0) if self.again else self.listed[int(one[1])]
         else:
