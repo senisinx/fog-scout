@@ -63,7 +63,7 @@ def test_the_request_goes_only_to_the_api_with_the_question_and_the_catalogue(op
     headers = {k.lower(): v for k, v in req.header_items()}
     assert headers["x-api-key"] == KEY and headers["anthropic-version"] == askclaude.API_VERSION
     body = json.loads(req.data.decode("utf-8"))
-    assert set(body) == {"model", "max_tokens", "fallbacks", "system", "output_config", "messages"}
+    assert set(body) == {"model", "max_tokens", "system", "output_config", "messages"}
     assert body["model"] == askclaude.MODEL and body["output_config"]["format"]["type"] == "json_schema"
     fixed, asked = body["messages"][0]["content"]                 # 1.36: the catalogue cached, the question after
     assert fixed["cache_control"] == {"type": "ephemeral"} and "cache_control" not in asked
@@ -100,7 +100,7 @@ def test_a_broken_answer_or_a_refusal_is_an_error_not_a_crash():
 @pytest.mark.parametrize("code,body,kind", [(401, {}, "auth"), (403, {}, "denied"), (429, {}, "rate"),
                                             (400, {"error": {"message": "Your credit balance is too low"}}, "quota"),
                                             (500, {}, "busy"), (529, {}, "busy"), (400, {}, "request"),
-                                            (413, {}, "request"), (404, {}, "request"), (418, {}, "net")])
+                                            (413, {}, "request"), (404, {}, "dearer"), (418, {}, "net")])
 def test_http_errors_have_a_kind(opener, code, body, kind):
     err = urllib.error.HTTPError(askclaude.ENDPOINT, code, "x", {}, io.BytesIO(json.dumps(body).encode()))
     opener(error=err)
@@ -146,10 +146,11 @@ def model():
     askai.set_model("opus")
 
 
-def test_the_picked_model_is_sent_and_haiku_goes_without_the_fallback(opener, model):
+def test_the_picked_model_is_sent_and_only_sonnet_goes_with_the_fallback(opener, model):
+    """FSC-0016: Opus without Anthropic's own stand-in, which may be a dearer model."""
     o = opener(reply=_answer("ok", []))
     for key, want, fallback in (("sonnet", "claude-sonnet-5-6", True), ("haiku", "claude-haiku-5-5", False),
-                                ("nonsense", askclaude.MODEL, True)):
+                                ("nonsense", askclaude.MODEL, False)):
         model(key)
         askai.ask(KEY, "frage", CATALOGUE)
         req, _t = o.requests[-1]
@@ -337,7 +338,15 @@ def test_a_refused_model_makes_way_and_never_for_a_dearer_one(service, model):
     model("haiku")
     with pytest.raises(askai.AskError) as e:
         askai.ask(KEY, "frage", CATALOGUE)
-    assert e.value.kind == "request" and s.asked == ["claude-haiku-5-5"]
+    assert e.value.kind == "dearer" and s.asked == ["claude-haiku-5-5"]
+
+
+def test_an_older_model_of_the_line_that_costs_more_does_not_step_in(service, model):
+    """FSC-0016: Opus 5 cost 5/25, Opus 5.9 costs 4/20 – a cheaper line answers instead; the older one never by itself."""
+    s = service(rows=[_model_row("claude-opus-5-9", "2027-01-01"), _model_row("claude-opus-5", "2026-01-01"),
+                      _model_row("claude-sonnet-5-9", "2027-01-01")], claude_opus_5_9=404, claude_opus_5_6=404)
+    askai.ask(KEY, "frage", CATALOGUE)
+    assert "claude-opus-5" not in s.asked and s.asked[-1] == "claude-sonnet-5-9"
 
 
 def test_a_new_model_that_does_not_take_the_request_makes_way_within_its_line_only(service):

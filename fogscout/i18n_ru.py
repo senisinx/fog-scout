@@ -2426,20 +2426,20 @@ T = {
         'слишком много субтитров',
     'Untertitel {a}–{b}':
         'субтитр {a}–{b}',
-    'Claude: Dieser API-Key darf keine Anfragen senden – in der Anthropic Console prüfen („API-Key holen“ öffnet sie).':
-        'Claude: этот ключ API не может отправлять запросы — проверьте его в Anthropic Console («Получить ключ API» открывает её).',
-    'Claude: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die Anthropic Console).':
-        'Claude: ключ API не принят — проверьте его в «Настройки → Подключения» («Получить ключ API» открывает Anthropic Console).',
+    '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
+        '{ki}: этот ключ API не может отправлять запросы — проверьте его в {ki_site} («Получить ключ API» открывает её).',
+    '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
+        '{ki}: ключ API не принят — проверьте его в «Настройки → Подключения» («Получить ключ API» открывает {ki_site}).',
     '{ki}: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → „Guthaben aufladen“.':
         '{ki}: на API-аккаунте закончились средства — «Настройки → Подключения → Пополнить баланс».',
     'API-Key holen':
         'Получить ключ API',
     'Guthaben aufladen':
         'Пополнить баланс',
-    'Öffnet die Seite „API keys“ der Anthropic Console im Browser (platform.claude.com). Dort einen Key anlegen und hier einfügen – er beginnt mit sk-ant-.':
-        'Открывает страницу «API keys» в Anthropic Console в браузере (platform.claude.com). Создайте там ключ и вставьте его сюда — он начинается с sk-ant-.',
-    'Öffnet die Seite „Billing“ der Anthropic Console im Browser. Die API wird getrennt von einem Claude-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.':
-        'Открывает страницу «Billing» в Anthropic Console в браузере. API оплачивается заранее, отдельно от подписки Claude; там же можно задать месячный лимит расходов.',
+    'Öffnet die Seite „API keys“ der {ki_site} im Browser ({ki_site_host}). Dort einen Key anlegen und hier einfügen – er beginnt mit {ki_prefix}.':
+        'Открывает страницу «API keys» в {ki_site} в браузере ({ki_site_host}). Создайте там ключ и вставьте его сюда — он начинается с {ki_prefix}.',
+    'Öffnet die Seite „Billing“ der {ki_site} im Browser. Die API wird getrennt von einem {ki}-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.':
+        'Открывает страницу «Billing» в {ki_site} в браузере. API оплачивается заранее, отдельно от подписки {ki}; там же можно задать месячный лимит расходов.',
     'Zeigt in der Suche (Strg+F) die Zeile „{ki} fragen“. Erst wenn du sie wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und Aktionen an {ki} ({ki_host}) – nie Runden, Maps oder Spieldaten. Braucht einen eigenen API-Key.':
         'Показывает строку «Спросить {ki}» в поиске (Ctrl+F). Только когда вы её выбираете, ваш вопрос и названия настроек, страниц и действий отправляются {ki} ({ki_host}) — никогда не раунды, карты или данные игры. Нужен свой ключ API.',
     'Schickt eine kleine Probefrage an {ki} und sagt, ob der API-Key angenommen wird (kostet einen kleinen Betrag deines API-Guthabens).':
@@ -2460,8 +2460,8 @@ T = {
         '{ki}: проверка ключа…',
     '{ki}: kein API-Key eingetragen.':
         '{ki}: ключ API не введён.',
-    'Claude: Das sieht nicht wie ein API-Key aus (beginnt mit sk-ant-).':
-        'Claude: это не похоже на ключ API (он начинается с sk-ant-).',
+    '{ki}: Das sieht nicht wie ein API-Key aus (beginnt mit {ki_prefix}).':
+        '{ki}: это не похоже на ключ API (он начинается с {ki_prefix}).',
     '{ki}: Key eingetragen.':
         '{ki}: ключ введён.',
     'Einrichtung':
@@ -5583,8 +5583,8 @@ T = {
         'Sonnet — вдвое дешевле',
     'Modell':
         'Модель',
-    'Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat {month}. Abgerechnet wird in der Anthropic Console.':
-        'Стоимость (оценка по прейскуранту): в этом сеансе {session} за запросы ({n}), в этом месяце {month}. Счета — в Anthropic Console.',
+    'Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat {month}. Abgerechnet wird in der {ki_site}.':
+        'Стоимость (оценка по прейскуранту): в этом сеансе {session} за запросы ({n}), в этом месяце {month}. Счета — в {ki_site}.',
     '{ki}: Welcher Build läuft am besten?':
         '{ki}: какая сборка работает лучше всего?',
     '{ki}: Woche zusammenfassen':
@@ -6918,8 +6918,8 @@ T = {
         'Подключите YouTube — браузер один раз спросит разрешение.',
     'Einschalten: neue Clips werden dann von selbst hochgeladen.':
         'Включите: новые клипы будут загружаться сами.',
-    'In der Anthropic Console einen API-Key anlegen und kopieren.':
-        'В Anthropic Console создайте API-ключ и скопируйте его.',
+    'In der {ki_site} einen API-Key anlegen und kopieren.':
+        'В {ki_site} создайте API-ключ и скопируйте его.',
     'Den Key hier einfügen und prüfen.':
         'Вставьте ключ сюда и проверьте его.',
     'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „{ki}“ anhaken, wobei {ki} helfen darf – jedes Häkchen ist eine eigene Stelle.':
@@ -7112,4 +7112,29 @@ T = {
     'Killer auf dieser Map': 'Убийцы на этой карте',
     'Noch keine Runde auf dieser Map gespielt.': 'На этой карте ещё не сыграно ни одного раунда.',
     'zuletzt am {date}': 'последний раз {date}',
+    # FSC-0016: the choice of the AI service
+    'KI-Dienst':
+        'Сервис ИИ',
+    'Gilt für alle Funktionen in diesem Kasten. Jeder Dienst hat seinen eigenen API-Key, sein Modell und seine Kosten.':
+        'Действует для всех функций в этом блоке. У каждого сервиса свой API-ключ, своя модель и свои расходы.',
+    '{name} benutzen?':
+        'Использовать {name}?',
+    'Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.':
+        'То, что вы отметите в этом блоке, будет отправляться в {company} ({host}): ваши вопросы и пожелания, монтаж и значения вашей статистики в виде чисел, а там, где вы разрешили изображения, — изображения, на которых могут быть видны имена игроков. Отправка происходит только по вашему щелчку, с вашим собственным API-ключом и за ваш счёт.',
+    'Einverstanden':
+        'Согласен',
+    'Den gespeicherten API-Key für {ki} löschen? Beim Anbieter bleibt er gültig, bis du ihn dort widerrufst.':
+        'Удалить сохранённый API-ключ для {ki}? У провайдера он остаётся действительным, пока вы не отзовёте его там.',
+    '{ki}: Kein gleich teures oder günstigeres Modell verfügbar – angehalten, damit kein teureres benutzt wird. Unter Einstellungen → Verbindungen lässt sich ein anderes Modell wählen.':
+        '{ki}: нет доступной модели по той же или меньшей цене — остановлено, чтобы не использовать более дорогую. Другую модель можно выбрать в «Настройки → Подключения».',
+    '{ki}: Bitte zuerst bestätigen, wohin Fragen und Bilder gehen – unter Einstellungen → Verbindungen „Key prüfen“ klicken.':
+        '{ki}: сначала подтвердите, куда отправляются вопросы и изображения, — нажмите «Проверить ключ» в «Настройки → Подключения».',
+    'Astra – am genauesten, viermal so teuer wie Sol':
+        'Astra — самая точная, вчетверо дороже Sol',
+    'Sol – empfohlen':
+        'Sol — рекомендуется',
+    'Terra – halber Preis von Sol':
+        'Terra — вдвое дешевле Sol',
+    'Luna – am günstigsten':
+        'Luna — самая дешёвая',
 }

@@ -311,6 +311,13 @@ DEFAULTS = {
     "inputs_record": True,              # 1.39.1: with the input card on, a round's inputs go next to its recording
     "claude_model": "opus",             # 1.36: opus | sonnet | haiku – 1.57.183: the newest of that line (askclaude.Models)
     "claude_spent": {},                 # 1.36: {"YYYY-MM": estimated $} – what the requests cost per month, this PC
+    # FSC-0016: the AI service for all five functions above – claude | openai (askai.SERVICES; unknown = claude). Each has
+    # its own model, month's cost and key; <name>_told: the user confirmed where questions and pictures go (this PC)
+    "ai_service": "claude",
+    "openai_model": "sol",              # astra | sol | terra | luna (askopenai.LINES)
+    "openai_spent": {},
+    "openai_told": False,
+    "openai_key": "",
     "claude_key": "",                   # the user's own Anthropic API key, DPAPI-protected (spotify.protect), PC-specific
     "discover_dismissed": [],           # 1.57.132: overview card "Schon ausprobiert?" – keys clicked away (overview.DISCOVER)
     "palette_recent": [],               # 1.26: ids of the palette's last picks (palette.RECENT_KEPT), PC-specific
@@ -322,7 +329,8 @@ DEFAULTS = {
 RECENT_KEPT = 8                         # palette.RECENT_KEPT (palette imports nothing from here)
 # 1.28 (audit F11): settings whose type the code relies on – a hand-edited "claude_on": "false" counted as on
 TYPED = {"claude_on": bool, "claude_editor": bool, "claude_image": bool, "claude_frame": bool, "claude_stats": bool,
-         "claude_model": str, "claude_spent": dict, "palette_recent": list, "rec_obs_before": dict,
+         "claude_model": str, "claude_spent": dict, "ai_service": str, "openai_model": str, "openai_spent": dict,
+         "openai_told": bool, "palette_recent": list, "rec_obs_before": dict,
          "discover_dismissed": list}
 
 
@@ -423,7 +431,8 @@ def _version(raw: dict) -> int:
 # 1.28 (audit F10): not secret, but this PC's own and not for a file the user passes on: the YouTube queue holds
 # the upload session URIs (whoever has one can upload to it for a while) and file paths of the recordings folder
 EXPORT_SKIP = ("youtube_queue",)
-SECRET_KEYS = ("rec_password", "spotify_token", "youtube_client_secret", "youtube_token", "claude_key")   # 1.8.38: never in a backup
+SECRET_KEYS = ("rec_password", "spotify_token", "youtube_client_secret", "youtube_token", "claude_key",
+               "openai_key")                              # 1.8.38: never in a backup
 
 
 def export_settings(data: dict, path: str) -> None:
@@ -439,8 +448,9 @@ def export_settings(data: dict, path: str) -> None:
 LOCAL_KEYS = ("setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "layouts", "layout_key",
               "rec_volume", "rec_rel", "rec_folder", "rec_password", "spotify_token", "seen_version",
               "youtube_client_id", "youtube_client_secret", "youtube_token", "youtube_queue", "youtube_quota", "shots_folder",
-              "editor_layout", "claude_key", "palette_recent", "rec_obs_before", "claude_spent", "crash_seen",
-              "srv_ping_seen", "update_auto", "update_tried", "rec_voices_told",
+              "editor_layout", "claude_key", "openai_key", "openai_spent", "openai_told", "palette_recent",
+              "rec_obs_before", "claude_spent", "crash_seen", "srv_ping_seen", "update_auto", "update_tried",
+              "rec_voices_told",
               # 1.57.194: the YouTube account's playlists (titles, ids) – the account's, not a setting to pass on
               "youtube_playlist_names", "youtube_playlist_clip", "youtube_playlist_round")
 

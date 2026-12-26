@@ -11,15 +11,22 @@ from __future__ import annotations
 import threading
 import time
 
-from . import askai, askclaude, i18n, launch, overview, palette, spotify, statsclaude
+from . import askai, i18n, launch, overview, palette, spotify, statsclaude
 from . import uimodel as ui
 from .i18n import N_, _
 
 ROUNDS_KEPT = 50          # the last rounds offered
 CLAUDE_KINDS = ("setting", "page", "action")     # what Claude may see (titles of the program's own texts)
-# 1.36 (user: costs shown, model selectable): the models offered, cheapest last (askclaude.MODELS/PRICES)
-MODEL_LABELS = (("opus", N_("Opus – am genauesten")), ("sonnet", N_("Sonnet – halber Preis")),
-                ("haiku", N_("Haiku – am günstigsten")))
+CLAUDE_BOXES = ("claude_on", "claude_editor", "claude_image", "claude_frame", "claude_stats")
+# FSC-0016: the services to choose from (setting ai_service) – names of products and companies, never translated
+SERVICE_LABELS = (("claude", "Claude (Anthropic)"), ("openai", "ChatGPT (OpenAI)"))
+# 1.36 (user: costs shown, model selectable): the models offered, cheapest last (each adapter's MODELS/PRICES)
+MODEL_LABELS = {
+    "claude": (("opus", N_("Opus – am genauesten")), ("sonnet", N_("Sonnet – halber Preis")),
+               ("haiku", N_("Haiku – am günstigsten"))),
+    "openai": (("astra", N_("Astra – am genauesten, viermal so teuer wie Sol")), ("sol", N_("Sol – empfohlen")),
+               ("terra", N_("Terra – halber Preis von Sol")), ("luna", N_("Luna – am günstigsten"))),
+}
 
 
 def usd(value: float) -> str:
@@ -135,15 +142,29 @@ class PaletteMixin:
         """1.35: the search may also ask Claude about the summed-up round values."""
         return bool(self.settings.get("claude_stats", False)) and askai.valid_key(self._claude_key())
 
+    def _ai_name(self) -> str:
+        """FSC-0016: the picked service ("claude" | "openai"); anything unknown in the settings is Claude."""
+        return askai.service(self.settings.get("ai_service")).name
+
+    def _ai_names(self) -> dict:
+        """The texts name the picked service; returns the texts that changed (i18n.set_ai)."""
+        api = askai.service(self._ai_name()).api
+        return i18n.set_ai(api.LABEL, api.HOST, api.SITE, api.SITE_HOST, api.KEY_PREFIX)
+
+    def _session_key(self) -> str:
+        """A key of the picked service that could not be stored encrypted (1.28): for this run only."""
+        return self.__dict__.setdefault("_ai_session_keys", {}).get(self._ai_name(), "")
+
     def _claude_key(self) -> askai.Key:
-        """The key in use: one typed this session that could not be stored encrypted (1.28), else the stored one."""
-        return askai.Key("claude", getattr(self, "_claude_session_key", "")
-                         or spotify.unprotect(self.settings.get("claude_key", "") or ""))
+        """The picked service's key: one typed this session that could not be stored encrypted (1.28), else the stored
+        one. It carries its service with it: a switch while a request is on its way sends it nowhere else."""
+        name = self._ai_name()
+        return askai.Key(name, self._session_key() or spotify.unprotect(self.settings.get(name + "_key", "") or ""))
 
     def _claude_stored_words(self) -> str:
         """1.28 (audit F2): says honestly how the key is kept – never „verschlüsselt“ when it is not."""
-        stored = self.settings.get("claude_key", "") or ""
-        if getattr(self, "_claude_session_key", ""):
+        stored = self.settings.get(self._ai_name() + "_key", "") or ""
+        if self._session_key():
             return _("nur für diese Sitzung – die Windows-Verschlüsselung ist nicht verfügbar")
         if spotify.is_legacy(stored):
             return _("unverschlüsselt gespeichert (alt)")
@@ -218,7 +239,7 @@ class PaletteMixin:
             return
         key = self._claude_key()
         if not askai.valid_key(key):
-            self.qt.palette.show_error(_("Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen."))
+            self.qt.palette.show_error(askai.error_text("nokey"))
             return
         catalogue, self._claude_ids = claude_catalogue(getattr(self, "_palette_by_id", {}).values())
         if not catalogue:                     # nothing fixed to offer: nothing is sent
@@ -309,27 +330,38 @@ class PaletteMixin:
     def _claude_card(self, more):
         cc = self._reg("st.more.claude", ui.LabelFrame(more, text=_("{ki}"), padding=8))
         cc.pack(fill="x", pady=(8, 0))
+        sr = ui.Frame(cc)                         # FSC-0016: who answers – one service for all the functions below
+        sr.pack(fill="x")
+        self._reg("st.more.cl_service.label", ui.Label(sr, text=_("KI-Dienst"))).pack(side="left")
+        self.cl_service_var = ui.StringVar(value=dict(SERVICE_LABELS)[self._ai_name()])
+        scb = self._reg("st.more.cl_service", ui.Combobox(sr, textvariable=self.cl_service_var, state="readonly",
+                                                           width=28, values=[t for _k, t in SERVICE_LABELS]))
+        scb.pack(side="left", padx=6)
+        scb.bind("<<ComboboxSelected>>", lambda e: self._ai_picked())
+        self._reg("st.more.cl_service.hint", ui.Label(cc, text=_(
+            "Gilt für alle Funktionen in diesem Kasten. Jeder Dienst hat seinen eigenen API-Key, sein Modell und seine "
+            "Kosten."), style="Dim.TLabel", wraplength=420)).pack(anchor="w", pady=(2, 4))
         self.cl_on_var = ui.BooleanVar(value=bool(self.settings.get("claude_on", False)))
         self._reg("st.more.cl_on", ui.Checkbutton(cc, text=_("In der Suche {ki} fragen können"),
-                                                   variable=self.cl_on_var, command=self._claude_setting)).pack(anchor="w")
+                                                   variable=self.cl_on_var, command=self._claude_box)).pack(anchor="w")
         self.cl_editor_var = ui.BooleanVar(value=bool(self.settings.get("claude_editor", False)))     # 1.27
         self._reg("st.more.cl_editor", ui.Checkbutton(cc, text=_("Im Clip-Editor {ki} nutzen"),
                                                        variable=self.cl_editor_var,
-                                                       command=self._claude_setting)).pack(anchor="w")
+                                                       command=self._claude_box)).pack(anchor="w")
         # 1.35 (user's release of 3.11.2026): pictures and summed-up round values – one switch per function
         self.cl_image_var = ui.BooleanVar(value=bool(self.settings.get("claude_image", False)))
         self._reg("st.more.cl_image", ui.Checkbutton(cc, text=_("Bilder im Bild-Editor an {ki} schicken"),
                                                       variable=self.cl_image_var,
-                                                      command=self._claude_setting)).pack(anchor="w")
+                                                      command=self._claude_box)).pack(anchor="w")
         self.cl_frame_var = ui.BooleanVar(value=bool(self.settings.get("claude_frame", False)))
         self._reg("st.more.cl_frame", ui.Checkbutton(cc, text=_("Standbilder aus Aufnahmen im Clip-Editor an {ki} "
                                                                 "schicken"),
                                                       variable=self.cl_frame_var,
-                                                      command=self._claude_setting)).pack(anchor="w")
+                                                      command=self._claude_box)).pack(anchor="w")
         self.cl_stats_var = ui.BooleanVar(value=bool(self.settings.get("claude_stats", False)))
         self._reg("st.more.cl_stats", ui.Checkbutton(cc, text=_("In der Suche Statistik-Fragen an {ki} stellen"),
                                                       variable=self.cl_stats_var,
-                                                      command=self._claude_setting)).pack(anchor="w")
+                                                      command=self._claude_box)).pack(anchor="w")
         self._reg("st.more.cl_privacy", ui.Label(cc, text=_(
             "Bilder können Spielernamen zeigen – sie gehen nur auf deinen Klick „Vorschlagen“ an {ki}, verkleinert "
             "und nur im Speicher; bereits zensierte Bereiche bleiben zensiert. Statistik-Fragen senden nur Zähler "
@@ -338,11 +370,11 @@ class PaletteMixin:
         mr = ui.Frame(cc)                         # 1.36: the model for every Claude request
         mr.pack(fill="x", pady=(6, 0))
         self._reg("st.more.cl_model.label", ui.Label(mr, text=_("Modell"))).pack(side="left")
-        labels = dict(MODEL_LABELS)
-        self.cl_model_var = ui.StringVar(value=_(labels.get(self.settings.get("claude_model", "opus"),
-                                                            labels["opus"])))
+        self.cl_model_var = ui.StringVar(value="")
         mcb = self._reg("st.more.cl_model", ui.Combobox(mr, textvariable=self.cl_model_var, state="readonly",
-                                                         width=28, values=[_(t) for _k, t in MODEL_LABELS]))
+                                                         width=28, values=[]))
+        self.cl_model_box = mcb
+        self._ai_models_show()
         mcb.pack(side="left", padx=6)
         mcb.bind("<<ComboboxSelected>>", lambda e: self._claude_setting())
         self.cl_cost_var = ui.StringVar(value="")
@@ -352,7 +384,6 @@ class PaletteMixin:
         row = ui.Frame(cc)
         row.pack(fill="x", pady=(4, 0))
         self._reg("st.more.cl_key.label", ui.Label(row, text=_("API-Key"))).pack(side="left")
-        self._claude_session_key = ""
         self._claude_loaded = self._claude_key()      # 1.28: the key is written only when the field really changes
         self.cl_key_var = ui.StringVar(value=self._claude_loaded)
         self.cl_key_var.trace_add("write", lambda *a: self._claude_setting())
@@ -365,9 +396,9 @@ class PaletteMixin:
         row2 = ui.Frame(cc)                       # 1.26.1: straight to the Anthropic Console's pages
         row2.pack(fill="x", pady=(4, 0))
         self._reg("st.more.cl_keys", ui.Button(row2, text=_("API-Key holen"),
-                                                command=lambda: launch.open_url(askclaude.CONSOLE_KEYS))).pack(side="left")
+                                                command=lambda: launch.open_url(self._ai_api().CONSOLE_KEYS))).pack(side="left")
         self._reg("st.more.cl_billing", ui.Button(row2, text=_("Guthaben aufladen"),
-                                                   command=lambda: launch.open_url(askclaude.CONSOLE_BILLING))
+                                                   command=lambda: launch.open_url(self._ai_api().CONSOLE_BILLING))
                   ).pack(side="left", padx=(6, 0))
         self.cl_status_var = ui.StringVar(value="")
         self._reg("st.more.cl_status", ui.Label(cc, textvariable=self.cl_status_var, wraplength=420,
@@ -380,7 +411,86 @@ class PaletteMixin:
             style="Dim.TLabel", wraplength=420)).pack(anchor="w", pady=(4, 0))
         self._claude_setting(save=False)
 
+    # ---- FSC-0016: the choice of the service
+    def _ai_api(self):
+        return askai.service(self._ai_name()).api
+
+    def _ai_models_show(self):
+        """The model box offers the picked service's lines."""
+        name = self._ai_name()
+        labels = dict(MODEL_LABELS[name])
+        self.cl_model_box.configure(values=[_(t) for t in labels.values()])
+        self.cl_model_var.set(_(labels.get(self.settings.get(name + "_model"), labels[self._ai_api().DEFAULT])))
+
+    def _ai_boxes_on(self) -> bool:
+        return any(bool(self.settings.get(k, False)) for k in CLAUDE_BOXES)
+
+    def _ai_tell(self, name: str, retry) -> bool:
+        """Once per new service: where questions and pictures go from now on – the boxes were ticked for Anthropic. True:
+        confirmed (then or before); else the question is on the screen and OK runs ``retry`` again. The check that
+        counts is in askai.request: without this nothing is sent."""
+        s = askai.service(name)
+        if s.told:
+            return True
+        if not self._ask(_("{name} benutzen?", name=s.api.LABEL), _(
+                "Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt "
+                "und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen "
+                "können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.",
+                company=s.api.COMPANY, host=s.api.HOST), retry, ok_text=_("Einverstanden")):
+            return False
+        s.told = True
+        self.settings.set(name + "_told", True)
+        self._save_soon()
+        return True
+
+    def _ai_picked(self, name: str | None = None):
+        """The user picked a service in the card (``name``: again, after the notice)."""
+        if name is None:
+            name = next((k for k, t in SERVICE_LABELS if t == self.cl_service_var.get()), self._ai_name())
+        if name == self._ai_name():
+            return
+        if self._ai_boxes_on() and not self._ai_tell(name, lambda: self._ai_picked(name)):
+            self.cl_service_var.set(dict(SERVICE_LABELS)[self._ai_name()])      # stays with the old one until then
+            return
+        self.settings.set("ai_service", name)
+        self._save_soon()
+        self.cl_service_var.set(dict(SERVICE_LABELS)[name])
+        self._ai_relabel(self._ai_names())
+        self._ai_models_show()
+        self._claude_loaded = self._claude_key()          # before the field: showing a key is not entering one
+        self.cl_key_var.set(self._claude_loaded)
+        self._claude_setting(save=False)
+        self._claude_cost_show()
+
+    def _ai_relabel(self, texts: dict):
+        """Every open window names the new service – nobody presses „… an Claude“ and sends it to another."""
+        guide = getattr(self, "_guide", None)
+        if guide is not None and guide[1].winfo_exists():
+            guide[1].destroy()                            # its steps were the other service's
+        stack = [self.ui_root] if getattr(self, "ui_root", None) is not None else []
+        while stack:
+            w = stack.pop()
+            stack.extend(w.winfo_children())
+            text = w._opts.get("text")
+            if isinstance(text, str) and text in texts:
+                w.configure(text=texts[text])
+            tip = getattr(w, "_dbdms_tip", None)
+            if tip is not None and tip() in texts:
+                w._dbdms_tip = lambda t=texts[tip()]: t
+        if getattr(self, "qt", None) is not None:
+            from .qt_common import relabel
+            relabel(texts)
+            self._qt_refresh(force=True)
+
+    def _claude_box(self):
+        """A box of the card was clicked."""
+        self._claude_setting()
+        if self._ai_boxes_on():
+            self._ai_tell(self._ai_name(), self._claude_box)
+            self._claude_setting(save=False)
+
     def _claude_setting(self, save=True):
+        name = self._ai_name()
         key = self.cl_key_var.get().strip()
         if save:
             self.settings.set("claude_on", bool(self.cl_on_var.get()))
@@ -388,22 +498,24 @@ class PaletteMixin:
             for k, var in (("claude_image", self.cl_image_var), ("claude_frame", self.cl_frame_var),
                            ("claude_stats", self.cl_stats_var)):
                 self.settings.set(k, bool(var.get()))
-            picked = next((k for k, t in MODEL_LABELS if _(t) == self.cl_model_var.get()), "opus")
-            self.settings.set("claude_model", picked)
-            askai.set_model(picked)
+            picked = next((k for k, t in MODEL_LABELS[name] if _(t) == self.cl_model_var.get()), self._ai_api().DEFAULT)
+            self.settings.set(name + "_model", picked)
+            askai.set_model(picked, name)
             if key != self._claude_loaded:        # 1.28 (audit F2b): a switch never overwrites the stored key
                 self._claude_store(key)
             self._save_soon()
         on = any(v.get() for v in (self.cl_on_var, self.cl_editor_var, self.cl_image_var, self.cl_frame_var,
                                    self.cl_stats_var))
-        stored = self.settings.get("claude_key", "") or ""
+        stored = self.settings.get(name + "_key", "") or ""
         if not key and stored and not spotify.unprotect(stored):
             self.cl_status_var.set(_("{ki}: Der gespeicherte Key ist auf diesem PC nicht lesbar – bitte neu "
                                      "eintragen oder „Key löschen“."))
         elif not key:
             self.cl_status_var.set(_("{ki}: kein API-Key eingetragen.") if on else "")
-        elif not askai.valid_key(key):
-            self.cl_status_var.set(_("Claude: Das sieht nicht wie ein API-Key aus (beginnt mit sk-ant-)."))
+        elif not askai.valid_key(askai.Key(name, key)):
+            self.cl_status_var.set(_("{ki}: Das sieht nicht wie ein API-Key aus (beginnt mit {ki_prefix})."))
+        elif on and not askai.service(name).told:
+            self.cl_status_var.set(askai.error_text("told"))
         else:
             words = self._claude_stored_words()
             text = (_("{ki}: Key eingetragen.") if on
@@ -417,31 +529,45 @@ class PaletteMixin:
         """Writes a newly typed key encrypted; without the Windows encryption it is kept for this session only and
         the stored value stays as it was (never clear text, never Base64)."""
         self._claude_loaded = key
+        name, session = self._ai_name(), self.__dict__.setdefault("_ai_session_keys", {})
         if not key:
-            self._claude_session_key = ""
-            self.settings.set("claude_key", "")
+            for old in (session.get(name), spotify.unprotect(self.settings.get(name + "_key", "") or "")):
+                if old:                                   # both: a request may be under way with either
+                    askai.forget(askai.Key(name, old))
+            session.pop(name, None)
+            self.settings.set(name + "_key", "")
             return
+        askai.keep(askai.Key(name, key))
         try:
-            self.settings.set("claude_key", spotify.protect(key))
-            self._claude_session_key = ""
+            self.settings.set(name + "_key", spotify.protect(key))
+            session.pop(name, None)
         except spotify.CannotProtect:
-            self._claude_session_key = key
+            session[name] = key
             self._log(_("{ki}: API-Key gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, "
                        "darum wird er nicht gespeichert."), "System")
 
     def _claude_clear(self):
-        """„Key löschen“: removes the stored key too – also one this PC cannot read."""
-        self._claude_session_key = ""
-        self._claude_loaded = ""
-        self.settings.set("claude_key", "")
+        """„Key löschen“: only the picked service's key, after a question that names it – also one this PC cannot read. A
+        request under way sends nothing more with it (askai.forget)."""
+        name = self._ai_name()
+        if not (self.settings.get(name + "_key") or self._session_key() or self.cl_key_var.get().strip()):
+            return
+        if not self._ask(_("Key löschen"), _("Den gespeicherten API-Key für {ki} löschen? Beim Anbieter bleibt er gültig, "
+                                             "bis du ihn dort widerrufst."),
+                         lambda: self._claude_clear() if self._ai_name() == name else None, ok_text=_("Löschen"),
+                         danger=True):
+            return
+        self._claude_store("")
         self.cl_key_var.set("")
         self._claude_setting()
 
     def _claude_test(self):
         """One small request with a one-line catalogue – says whether the key works (and costs next to nothing)."""
-        key = askai.Key("claude", self.cl_key_var.get())
+        key = askai.Key(self._ai_name(), self.cl_key_var.get())
         if not askai.valid_key(key):
             self._claude_setting(save=False)
+            return
+        if not self._ai_tell(key.service, self._claude_test):
             return
         self.cl_status_var.set(_("{ki}: prüfe den Key …"))
 
@@ -463,30 +589,34 @@ class PaletteMixin:
     # ---------------------------------------------------------- 1.36: what the requests cost (estimate)
     def _claude_cost_tick(self):
         """A tick step: the cost of replies since the last tick into this month's total (settings, this PC)."""
-        new = askai.service().meter.take()
-        if new <= 0:
-            return
-        month = time.strftime("%Y-%m")
-        spent = {k: v for k, v in (self.settings.get("claude_spent") or {}).items()
-                 if isinstance(k, str) and isinstance(v, (int, float)) and not isinstance(v, bool)}
-        spent[month] = float(spent.get(month, 0.0)) + new
-        self.settings.set("claude_spent", dict(sorted(spent.items())[-12:]))      # the last twelve months
-        self._save_soon()
-        self._claude_cost_show()
+        month, asked = time.strftime("%Y-%m"), False
+        for name in askai.SERVICES:              # also one switched away from while its answer was on the way
+            new = askai.service(name).meter.take()
+            if new <= 0:
+                continue
+            asked = True
+            spent = {k: v for k, v in (self.settings.get(name + "_spent") or {}).items()
+                     if isinstance(k, str) and isinstance(v, (int, float)) and not isinstance(v, bool)}
+            spent[month] = float(spent.get(month, 0.0)) + new
+            self.settings.set(name + "_spent", dict(sorted(spent.items())[-12:]))      # the last twelve months
+        if asked:
+            self._save_soon()
+            self._claude_cost_show()
 
     def _claude_cost_show(self):
         var = getattr(self, "cl_cost_var", None)
         if var is None:
             return
-        m = askai.service().meter
+        name = self._ai_name()
+        m = askai.service(name).meter
         try:
-            month = float((self.settings.get("claude_spent") or {}).get(time.strftime("%Y-%m"), 0.0) or 0.0)
+            month = float((self.settings.get(name + "_spent") or {}).get(time.strftime("%Y-%m"), 0.0) or 0.0)
         except (TypeError, ValueError, AttributeError):      # 1.57.174: damaged – the program did not start
             month = 0.0
-        used = askclaude.model_name(m.model)                 # 1.57.183: the newest of its line, found out from the API
+        used = self._ai_api().model_name(m.model)                 # 1.57.183: the newest of its line, found out from the API
         var.set((_("Zuletzt benutzt: {model}.", model=used) + " " if used else "")
                 + _("Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat "
-                  "{month}. Abgerechnet wird in der Anthropic Console.", session=usd(m.usd), n=m.requests,
+                  "{month}. Abgerechnet wird in der {ki_site}.", session=usd(m.usd), n=m.requests,
                   month=usd(month)))
 
     def _claude_image_key(self) -> str:
@@ -497,11 +627,13 @@ class PaletteMixin:
     def _claude_diag(self) -> str:
         """For the diagnosis: on/off, a key set, counts – never the key, never a question."""
         a = getattr(self, "asker", None)
-        return (f"Claude: Suche an={bool(self.settings.get('claude_on'))}, "
+        name = self._ai_name()
+        m = askai.service(name).meter
+        return (f"KI: Dienst={name}, bestätigt={askai.service(name).told}, Suche an={bool(self.settings.get('claude_on'))}, "
                 f"Editor an={bool(self.settings.get('claude_editor'))}, "
                 f"Bilder an={bool(self.settings.get('claude_image'))}, "
                 f"Standbilder an={bool(self.settings.get('claude_frame'))}, "
                 f"Statistik an={bool(self.settings.get('claude_stats'))}, Key gesetzt={bool(self._claude_key())}, "
-                f"Modell={askai.current_model()}, Anfragen={askai.service().meter.requests}, "
-                f"Kosten≈{askai.service().meter.usd:.3f} $, aus Cache={askai.service().meter.cached_tokens} Token, "
+                f"Modell={askai.current_model(name)}, Anfragen={m.requests}, "
+                f"Kosten≈{m.usd:.3f} $, aus Cache={m.cached_tokens} Token, "
                 + (a.diag_line() if a is not None else "noch nicht gefragt"))

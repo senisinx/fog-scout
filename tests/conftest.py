@@ -235,12 +235,16 @@ def _claude_without_a_list_of_models(monkeypatch):
     """1.57.183: a service is asked for its models before the first request – in the tests
     there is no list (the fake openers answer requests only) and nothing learnt in an earlier test. test_askclaude
     brings lists itself."""
-    from fogscout import askai, askclaude
+    from fogscout import askai
 
     def none(key):
         raise askai.AskError("net", "test")
-    monkeypatch.setattr(askclaude, "available", none)
-    monkeypatch.setattr(askai.service(), "choice", askai.Models(askai.service()))
+    for name in askai.SERVICES:
+        s = askai.service(name)
+        monkeypatch.setattr(s.api, "available", none)
+        monkeypatch.setattr(s, "choice", askai.Models(s))
+        monkeypatch.setattr(s, "meter", askai.Meter(s.api))
+        monkeypatch.setattr(s, "told", name == askai.DEFAULT_SERVICE)
 
 
 @pytest.fixture(autouse=True)

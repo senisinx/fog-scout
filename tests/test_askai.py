@@ -27,7 +27,8 @@ def opener(monkeypatch):
 
 
 def test_a_request_to_claude_is_the_same_to_the_byte(opener):
-    """The bytes the program sent before askai.py was split off (compared with 0c57dfea). Every part a caller can use:
+    """The bytes the program sent before askai.py was split off (compared with 0c57dfea), without Anthropic's own
+    stand-in for Opus since 1.58 (never a dearer model by itself). Every part a caller can use:
     the cached block, pictures, the talk so far. A change here is a change of what goes to Anthropic."""
     picture = {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": "QUJD"}}
     schema = {"type": "object", "additionalProperties": False, "required": ["a"], "properties": {"a": {"type": "string"}}}
@@ -40,17 +41,16 @@ def test_a_request_to_claude_is_the_same_to_the_byte(opener):
     assert [r.data for r, _t in opener.requests] == [
         b'{"model": "claude-opus-5-6", "max_tokens": 4096, ' + head % b" \\u00fc"
         + b'{"role": "user", "content": [{"type": "text", "text": "fixed", "cache_control": {"type": "ephemeral"}}, '
-          b'{"type": "text", "text": "Question: \\u00e4"}]}], "fallbacks": "default"}',
+          b'{"type": "text", "text": "Question: \\u00e4"}]}]}',
         b'{"model": "claude-opus-5-6", "max_tokens": 2048, ' + head % b""
         + b'{"role": "user", "content": "before"}, {"role": "assistant", "content": "{}"}, {"role": "user", "content": '
           b'[{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": "QUJD"}}, '
-          b'{"type": "text", "text": "Wish"}]}], "fallbacks": "default"}']
+          b'{"type": "text", "text": "Wish"}]}]}']
     assert [t for _r, t in opener.requests] == [askai.HTTP_TIMEOUT, askai.IMAGE_TIMEOUT]
     req = opener.requests[0][0]
     assert req.full_url == "https://api.anthropic.com/v1/messages" and req.get_method() == "POST"
     assert {k.lower(): v for k, v in req.header_items()} == {
-        "x-api-key": KEY, "anthropic-version": "2026-10-21", "content-type": "application/json",
-        "anthropic-beta": "server-side-fallback-2026-07-01"}
+        "x-api-key": KEY, "anthropic-version": "2026-10-21", "content-type": "application/json"}
 
 
 def test_a_key_carries_its_service_and_an_empty_one_is_none():
@@ -70,7 +70,8 @@ def test_a_key_of_another_service_is_never_sent(opener, key):
 @pytest.mark.parametrize("name", askai.SERVICES)
 def test_every_adapter_offers_what_askai_uses(name):
     api = askai.service(name).api
-    for part in ("LABEL", "LINES", "MODELS", "DEFAULT", "valid_key", "line_of", "model_name", "cost_usd", "cached_tokens",
+    for part in ("LABEL", "COMPANY", "HOST", "SITE", "SITE_HOST", "KEY_PREFIX", "CONSOLE_KEYS", "CONSOLE_BILLING", "price",
+                 "LINES", "MODELS", "DEFAULT", "valid_key", "line_of", "model_name", "cost_usd", "cached_tokens",
                  "request_body", "post", "served", "reply_json", "error_kind", "available"):
         assert hasattr(api, part), part
     assert api.DEFAULT in api.LINES and tuple(api.MODELS) == tuple(api.LINES)
@@ -80,5 +81,5 @@ def test_every_adapter_offers_what_askai_uses(name):
 def test_the_packed_program_finds_the_adapters():
     """PyInstaller follows only imports it can read – none by a name put together at run time."""
     import inspect
-    assert "from . import askclaude" in inspect.getsource(askai._adapter)
+    assert "from . import askclaude, askopenai" in inspect.getsource(askai._adapter)
     assert askai.service("claude").api is askclaude

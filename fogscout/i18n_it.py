@@ -2426,20 +2426,20 @@ T = {
         'troppi sottotitoli',
     'Untertitel {a}–{b}':
         'sottotitolo {a}–{b}',
-    'Claude: Dieser API-Key darf keine Anfragen senden – in der Anthropic Console prüfen („API-Key holen“ öffnet sie).':
-        'Claude: questa chiave API non può inviare richieste – controllala nella Anthropic Console («Ottieni chiave API» la apre).',
-    'Claude: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die Anthropic Console).':
-        'Claude: la chiave API non viene accettata – controllala in Impostazioni → Connessioni («Ottieni chiave API» apre la Anthropic Console).',
+    '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
+        '{ki}: questa chiave API non può inviare richieste – controllala nella {ki_site} («Ottieni chiave API» la apre).',
+    '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
+        '{ki}: la chiave API non viene accettata – controllala in Impostazioni → Connessioni («Ottieni chiave API» apre la {ki_site}).',
     '{ki}: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → „Guthaben aufladen“.':
         "{ki}: credito esaurito sull'account API – Impostazioni → Connessioni → «Aggiungi credito».",
     'API-Key holen':
         'Ottieni chiave API',
     'Guthaben aufladen':
         'Aggiungi credito',
-    'Öffnet die Seite „API keys“ der Anthropic Console im Browser (platform.claude.com). Dort einen Key anlegen und hier einfügen – er beginnt mit sk-ant-.':
-        'Apre nel browser la pagina «API keys» della Anthropic Console (platform.claude.com). Crea lì una chiave e incollala qui – inizia con sk-ant-.',
-    'Öffnet die Seite „Billing“ der Anthropic Console im Browser. Die API wird getrennt von einem Claude-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.':
-        "Apre nel browser la pagina «Billing» della Anthropic Console. L'API si paga in anticipo, separatamente da un abbonamento Claude; lì puoi anche impostare un limite di spesa mensile.",
+    'Öffnet die Seite „API keys“ der {ki_site} im Browser ({ki_site_host}). Dort einen Key anlegen und hier einfügen – er beginnt mit {ki_prefix}.':
+        'Apre nel browser la pagina «API keys» della {ki_site} ({ki_site_host}). Crea lì una chiave e incollala qui – inizia con {ki_prefix}.',
+    'Öffnet die Seite „Billing“ der {ki_site} im Browser. Die API wird getrennt von einem {ki}-Abo im Voraus bezahlt; dort lässt sich auch ein monatliches Ausgabenlimit setzen.':
+        "Apre nel browser la pagina «Billing» della {ki_site}. L'API si paga in anticipo, separatamente da un abbonamento {ki}; lì puoi anche impostare un limite di spesa mensile.",
     'Zeigt in der Suche (Strg+F) die Zeile „{ki} fragen“. Erst wenn du sie wählst, gehen deine Frage und die Namen der Einstellungen, Seiten und Aktionen an {ki} ({ki_host}) – nie Runden, Maps oder Spieldaten. Braucht einen eigenen API-Key.':
         'Mostra la riga «Chiedi a {ki}» nella ricerca (Ctrl+F). Solo quando la scegli, la tua domanda e i nomi di impostazioni, pagine e azioni vengono inviati a {ki} ({ki_host}) – mai round, mappe o dati di gioco. Richiede una tua chiave API.',
     'Schickt eine kleine Probefrage an {ki} und sagt, ob der API-Key angenommen wird (kostet einen kleinen Betrag deines API-Guthabens).':
@@ -2460,8 +2460,8 @@ T = {
         '{ki}: verifica della chiave …',
     '{ki}: kein API-Key eingetragen.':
         '{ki}: nessuna chiave API inserita.',
-    'Claude: Das sieht nicht wie ein API-Key aus (beginnt mit sk-ant-).':
-        'Claude: non sembra una chiave API (inizia con sk-ant-).',
+    '{ki}: Das sieht nicht wie ein API-Key aus (beginnt mit {ki_prefix}).':
+        '{ki}: non sembra una chiave API (inizia con {ki_prefix}).',
     '{ki}: Key eingetragen.':
         '{ki}: chiave inserita.',
     'Einrichtung':
@@ -5583,8 +5583,8 @@ T = {
         'Sonnet – metà prezzo',
     'Modell':
         'Modello',
-    'Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat {month}. Abgerechnet wird in der Anthropic Console.':
-        'Costo (stima a prezzo di listino): questa sessione {session} per {n} richieste, questo mese {month}. La fatturazione è nella Anthropic Console.',
+    'Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat {month}. Abgerechnet wird in der {ki_site}.':
+        'Costo (stima a prezzo di listino): questa sessione {session} per {n} richieste, questo mese {month}. La fatturazione è nella {ki_site}.',
     '{ki}: Welcher Build läuft am besten?':
         '{ki}: Quale build funziona meglio?',
     '{ki}: Woche zusammenfassen':
@@ -6918,8 +6918,8 @@ T = {
         'Connetti a YouTube: il browser chiede il consenso una volta.',
     'Einschalten: neue Clips werden dann von selbst hochgeladen.':
         'Attiva: i nuovi clip vengono poi caricati da soli.',
-    'In der Anthropic Console einen API-Key anlegen und kopieren.':
-        'Nella Anthropic Console crea una chiave API e copiala.',
+    'In der {ki_site} einen API-Key anlegen und kopieren.':
+        'Nella {ki_site} crea una chiave API e copiala.',
     'Den Key hier einfügen und prüfen.':
         'Incolla qui la chiave e verificala.',
     'Unten „Alle Einstellungen zeigen“ klicken und im Kasten „{ki}“ anhaken, wobei {ki} helfen darf – jedes Häkchen ist eine eigene Stelle.':
@@ -7112,4 +7112,29 @@ T = {
     'Killer auf dieser Map': 'Killer su questa mappa',
     'Noch keine Runde auf dieser Map gespielt.': 'Nessun round ancora giocato su questa mappa.',
     'zuletzt am {date}': 'ultima il {date}',
+    # FSC-0016: the choice of the AI service
+    'KI-Dienst':
+        'Servizio IA',
+    'Gilt für alle Funktionen in diesem Kasten. Jeder Dienst hat seinen eigenen API-Key, sein Modell und seine Kosten.':
+        'Vale per tutte le funzioni in questo riquadro. Ogni servizio ha la propria chiave API, il proprio modello e i propri costi.',
+    '{name} benutzen?':
+        'Usare {name}?',
+    'Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.':
+        'Ciò che spunti in questo riquadro va così a {company} ({host}): le tue domande e richieste, il montaggio e i valori delle tue statistiche come numeri e – dove consenti le immagini – immagini che possono mostrare nomi di giocatori. Viene inviato solo al tuo clic, con la tua chiave API e a tue spese.',
+    'Einverstanden':
+        'Accetto',
+    'Den gespeicherten API-Key für {ki} löschen? Beim Anbieter bleibt er gültig, bis du ihn dort widerrufst.':
+        'Eliminare la chiave API salvata per {ki}? Presso il fornitore resta valida finché non la revochi lì.',
+    '{ki}: Kein gleich teures oder günstigeres Modell verfügbar – angehalten, damit kein teureres benutzt wird. Unter Einstellungen → Verbindungen lässt sich ein anderes Modell wählen.':
+        '{ki}: nessun modello di prezzo uguale o inferiore disponibile – fermato, per non usarne uno più caro. In Impostazioni → Connessioni puoi scegliere un altro modello.',
+    '{ki}: Bitte zuerst bestätigen, wohin Fragen und Bilder gehen – unter Einstellungen → Verbindungen „Key prüfen“ klicken.':
+        '{ki}: conferma prima dove vanno domande e immagini – fai clic su «Verifica chiave» in Impostazioni → Connessioni.',
+    'Astra – am genauesten, viermal so teuer wie Sol':
+        'Astra – il più preciso, quattro volte il prezzo di Sol',
+    'Sol – empfohlen':
+        'Sol – consigliato',
+    'Terra – halber Preis von Sol':
+        'Terra – metà prezzo di Sol',
+    'Luna – am günstigsten':
+        'Luna – il più economico',
 }

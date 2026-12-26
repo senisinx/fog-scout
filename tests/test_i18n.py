@@ -274,8 +274,11 @@ def test_the_explanations_behind_the_fold_stay_short():
 
 # FSC-0016: the texts name the AI service the user picked
 
+CLAUDE = ("Claude", "api.anthropic.com", "Anthropic Console", "platform.claude.com", "sk-ant-")
+
+
 def _ai_texts():
-    return [k for k in EN if "{ki}" in k or "{ki_host}" in k]
+    return [k for k in EN if "{ki" in k and any(f in k for f in i18n._ai)]
 
 
 def test_the_texts_name_the_picked_ai_service_in_every_language():
@@ -284,21 +287,22 @@ def test_the_texts_name_the_picked_ai_service_in_every_language():
     from fogscout import tooltip
     assert len(_ai_texts()) >= 60
     try:
-        for name, host in (("Claude", "api.anthropic.com"), ("ChatGPT", "api.openai.com"),
-                           ("Gemini", "generativelanguage.googleapis.com")):
-            i18n.set_ai(name, host)
+        for name, host, *rest in (CLAUDE, ("ChatGPT", "api.openai.com", "OpenAI Platform", "platform.openai.com", "sk-"),
+                                  ("Gemini", "generativelanguage.googleapis.com", "Google AI Studio", "ai.example", "x")):
+            i18n.set_ai(name, host, *rest)
             for code in i18n.CODES:
                 i18n.set_language(code)
+                assert name == "Gemini" or i18n.is_program_text(name)
                 for key in _ai_texts():
                     shown = i18n._(key)
-                    assert "{ki}" not in shown and "{ki_host}" not in shown and (name in shown or host in shown), (code, key)
-                    assert name == "Claude" or "Claude" not in shown, (code, key)
+                    assert not any(f in shown for f in i18n._ai) and any(v in shown for v in (name, host, *rest)), (code, key)
+                    assert name == "Claude" or not ("Claude" in shown or "Anthropic" in shown or "sk-ant" in shown), (code, key)
                     assert i18n.is_program_text(shown), (code, key)
                     assert "{ki}" not in i18n.other(shown), (code, key)
                 for label in (k for k in tooltip.TIPS if "{ki}" in k):
                     assert tooltip.tip_for_label(i18n._(label)) == i18n._(tooltip.TIPS[label]), (code, label)
     finally:
-        i18n.set_ai("Claude", "api.anthropic.com")
+        i18n.set_ai(*CLAUDE)
         i18n.set_language("de")
 
 
@@ -318,7 +322,7 @@ def test_a_text_with_the_ai_field_is_always_shown_through_the_translation():
         ok = {id(x) for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
               and n.func.id in ("_", "N_") for a in n.args[:1] for x in ast.walk(a)}
         bad += [f"{name}:{n.lineno}" for n in ast.walk(tree) if isinstance(n, ast.Constant)
-                and isinstance(n.value, str) and ("{ki}" in n.value or "{ki_host}" in n.value) and id(n) not in ok]
+                and isinstance(n.value, str) and any(f in n.value for f in i18n._ai) and id(n) not in ok]
     assert not bad
     from types import SimpleNamespace
     from fogscout import overview
