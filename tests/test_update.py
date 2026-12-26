@@ -13,10 +13,33 @@ from fogscout import update as up  # noqa: E402
 pytestmark = pytest.mark.skipif(up.shutil.which("git") is None, reason="git not installed")
 
 
-def git(cwd, *args):
-    subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True,
-                   env=dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
-                            GIT_COMMITTER_EMAIL="t@t"))
+def _alone(environ) -> dict:
+    """``environ`` without any GIT_* (GIT_DIR, GIT_WORK_TREE, GIT_CONFIG_* … lead git elsewhere)."""
+    return {k: v for k, v in environ.items() if not k.upper().startswith("GIT_")}
+
+
+def git(cwd, *args, check=True):
+    """git in ``cwd`` and nowhere else: nothing inherited, no address but a folder."""
+    return subprocess.run(["git", *args], cwd=cwd, check=check, capture_output=True, text=True, encoding="utf-8",
+                          env=dict(_alone(os.environ), GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
+                                   GIT_COMMITTER_EMAIL="t@t", GIT_ALLOW_PROTOCOL="file", GIT_TERMINAL_PROMPT="0",
+                                   GIT_CEILING_DIRECTORIES=os.path.dirname(os.path.abspath(cwd))))
+
+
+@pytest.fixture(autouse=True)
+def _own_git_world(tmp_path, monkeypatch):
+    """FSC-0024: also for update.py's own calls – no GIT_* from outside, a home folder of its own (no ~/.gitconfig)."""
+    for key in set(os.environ) - set(_alone(os.environ)):
+        monkeypatch.delenv(key)
+    home = tmp_path / "home"
+    home.mkdir()
+    for key in ("HOME", "USERPROFILE", "XDG_CONFIG_HOME"):
+        monkeypatch.setenv(key, str(home))
+    for key in ("HOMEDRIVE", "HOMEPATH"):
+        monkeypatch.delenv(key, raising=False)
+    up._kept.clear()
+    yield
+    up._kept.clear()
 
 
 def write(path, text):
@@ -37,6 +60,8 @@ def repos(tmp_path):
     git(dev, "commit", "-m", "first")
     git(dev, "push", "origin", "HEAD:main")
     git(tmp_path, "clone", str(origin), str(user))
+    git(user, "config", "protocol.allow", "never")                   # update.py's calls too reach folders only
+    git(user, "config", "protocol.file.allow", "always")
 
     def release(version="1.1.0", subject="Neue Funktion"):
         write(dev / "fogscout" / "__init__.py", f'__version__ = "{version}"\n')
@@ -47,7 +72,7 @@ def repos(tmp_path):
 
 
 def head(repo):
-    return subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True).stdout.strip()
+    return git(repo, "rev-parse", "HEAD").stdout.strip()
 
 
 def test_a_git_folder_named_in_the_environment_is_never_touched(repos, monkeypatch):
@@ -241,8 +266,7 @@ def test_the_version_of_a_revision_before_the_rename_is_read(repos):
 
 
 def remote_url(repo):
-    return subprocess.run(["git", "config", "--get", "remote.origin.url"], cwd=repo, capture_output=True,
-                          text=True).stdout.strip()
+    return git(repo, "config", "--get", "remote.origin.url").stdout.strip()
 
 
 @pytest.mark.parametrize("old", ["https://github.com/{}/fog-scout.git", "https://github.com/{}/fog-scout",
