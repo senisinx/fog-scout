@@ -29,7 +29,7 @@ def _run(state="success", **kw):
 
 
 def _job(name, end="success", **kw):
-    return dict({"id": next(_ids), "name": name, "status": "completed", "conclusion": end, "runner_id": 21,
+    return dict({"id": next(_ids), "name": name, "run_id": 7, "head_sha": SHA, "run_attempt": 1, "status": "completed", "conclusion": end, "runner_id": 21,
                  "steps": [{"name": "Set up job", "status": "completed", "conclusion": "success"}]}, **kw)
 
 
@@ -70,6 +70,7 @@ class GitHub:
             assert one, path
             assert query["filter"] == "latest"
             name, found = "jobs", self.jobs[int(one[1])] if isinstance(self.jobs, dict) else self.jobs
+            found = [{**j, "run_id": int(one[1])} if j["run_id"] == 7 else j for j in found]      # 7: of the run asked for
         if isinstance(found, Exception):
             raise found
         return {"total_count": len(found), name: found[(page - 1) * per:page * per]}
@@ -239,8 +240,61 @@ def test_run_and_jobs_belong_to_the_same_attempt():
     hub = GitHub([_run()], [_run(run_attempt=2)], jobs=_jobs(), again=[_run(run_attempt=2)])
     assert hub.check() == 7 and hub.now > 0                               # through again already – asked anew all the same
     assert GitHub([_run()], [_run()], again=[None]).check() == 7           # no usable answer: once more
-    with pytest.raises(rc.NotTested):
+    with pytest.raises(rc.NotTested, match="keine brauchbare Antwort"):
         GitHub([_run(run_attempt=None)]).check()
+
+
+@pytest.mark.parametrize("bad", [None, "71", True, 0, -1, 1.5])
+@pytest.mark.parametrize("field", ["run_number", "run_attempt", "id"])
+def test_a_run_of_this_commit_without_usable_numbers_is_not_passed_over(field, bad):
+    """TASK-004, 6: the newer red run fell out of the choice, and the older green one let the release through."""
+    broken = _run("failure", id=8, run_number=71)
+    broken[field] = bad
+    for order in ([_run(), broken], [broken, _run()]):
+        with pytest.raises(rc.NotTested, match="keine brauchbare Antwort"):
+            GitHub(order).check()
+    del broken[field]
+    with pytest.raises(rc.NotTested, match="keine brauchbare Antwort"):
+        GitHub([_run(), broken]).check()
+    assert GitHub([_run(), broken], [_run()]).check() == 7                    # usable when asked again
+    other = _run("failure", id=8, run_number=71, event="pull_request")          # not a run that matters: no reason to stop
+    if field != "id":
+        assert GitHub([_run(), {**other, field: bad}]).check() == 7
+
+
+@pytest.mark.parametrize("kw", [{"run_id": 6}, {"run_id": None}, {"run_id": "7"}, {"head_sha": OTHER}, {"head_sha": None}])
+def test_a_job_of_another_run_or_commit_does_not_count(kw):
+    jobs = _jobs()
+    jobs[3].update(kw)
+    with pytest.raises(rc.NotTested, match="keine brauchbare Antwort"):
+        GitHub([_run()], jobs=jobs).check()
+
+
+def test_after_a_restart_of_some_jobs_the_others_keep_their_attempt():
+    jobs = _jobs()
+    jobs[3]["run_attempt"] = 2
+    assert GitHub([_run(run_attempt=2)], jobs=jobs).check() == 7
+
+
+@pytest.mark.parametrize("steps", [[None], ["x"], [{}], [{"name": "pytest"}], [{"name": 1, "conclusion": "success"}],
+                                   [{"name": "pytest", "conclusion": "skipped"}],
+                                   [{"name": "pytest", "conclusion": "success"}, None]])
+def test_steps_are_entries_with_a_name_and_a_result_and_one_of_them_ran(steps):
+    jobs = _jobs()
+    jobs[3]["steps"] = steps
+    with pytest.raises(rc.NotTested, match="„windows“.*ohne Runner oder Schritte"):
+        GitHub([_run()], jobs=jobs).check()
+    jobs[3]["steps"] = [{"name": "pyflakes", "conclusion": "skipped"}, {"name": "pytest", "conclusion": "success"}]
+    assert GitHub([_run()], jobs=jobs).check() == 7
+
+
+def test_a_newer_run_that_begins_while_the_jobs_are_read_counts():
+    newer = _run("failure", id=8, run_number=71)
+    with pytest.raises(rc.NotTested, match="Tests-Lauf 8 .*nicht erfolgreich"):
+        GitHub([_run()], [_run(), newer]).check()
+    hub = GitHub([_run()], [_run(), {**newer, "status": "in_progress", "conclusion": None}],
+                 [_run(), {**newer, "conclusion": "success"}])
+    assert hub.check() == 8
 
 
 def test_every_line_of_the_output_is_one_line():
