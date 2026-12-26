@@ -391,8 +391,8 @@ def test_a_closed_editor_is_freed_and_one_still_saving_only_after_its_save(qapp,
     win = None
     assert _freed(qapp, ref, before)
 
-    saved = []
-    win = _window(qapp, clip, tmp_path, on_saved=saved.append)
+    saved, told = [], []
+    win = _window(qapp, clip, tmp_path, on_saved=saved.append, log=lambda text, kind="System": told.append((kind, text)))
     gate = threading.Event()
     real_run = qt_clip._SaveJob.run
 
@@ -408,7 +408,8 @@ def test_a_closed_editor_is_freed_and_one_still_saving_only_after_its_save(qapp,
     gc.collect()
     assert ref() is not None                                 # kept until the save is picked up …
     gate.set()
-    assert _pump(qapp, lambda: saved, 60)                    # … through _drain_closed, so the App still hears of it
+    _pump(qapp, lambda: saved or told, 60)                   # … through _drain_closed, so the App still hears of it
+    assert saved, (told, qt_clip._SAVES)                     # a save that failed says why
     assert len(saved) == 1 and os.path.getsize(saved[0]) > 0 and not qt_clip._SAVES
     assert _freed(qapp, ref, before)
 
