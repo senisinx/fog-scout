@@ -1,8 +1,8 @@
-"""Red-team audit (reports/red-team/): attacks turned into tests before any fix.
+"""Red-team audit of 24.11.2026: attacks turned into tests before any fix.
 
-Each test names its attack id (RS-…) from reports/red-team/01_ATTACK_CATALOG.md. Tests marked "verified" reproduce an
-attack the program already stopped at the audited commit (1469fbf). All others reproduced the attack there (red, see
-03_EXPLOIT_TESTS.md) and pass since the fixes of 1.57.48 (05_FINAL_VERIFICATION.md).
+Each test names its attack id (RS-…) from the audit's catalogue. Tests marked "verified" reproduce an
+attack the program already stopped at the audited commit (1469fbf). All others reproduced the attack there (red)
+and pass since the fixes of 1.57.48.
 
 Nothing here touches real user data, the hosts file, the registry, the task scheduler or the network: temp folders,
 symlinks below tmp_path and monkeypatched process starts only.

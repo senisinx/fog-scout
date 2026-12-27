@@ -1,6 +1,6 @@
 # Offene Prüfungen am Windows-PC
 
-Gesammelt aus den vier alten Abschlussberichten (seit 1.50.4 in `docs/archive/`). Diese Punkte liessen sich ohne Windows, DBD und OBS nicht prüfen; ob sie in späteren Versionen am PC geprüft wurden, steht nirgends. Beim Durchgehen erledigte Punkte hier löschen, Fehler als Issue oder Aufgabe festhalten.
+Gesammelt aus den vier alten Abschlussberichten (nicht mehr im Repo). Diese Punkte liessen sich ohne Windows, DBD und OBS nicht prüfen; ob sie in späteren Versionen am PC geprüft wurden, steht nirgends. Beim Durchgehen erledigte Punkte hier löschen, Fehler als Issue oder Aufgabe festhalten.
 
 ## Aus `IMPROVEMENTS_REPORT.md` (1.22.3–1.23.1, Abschnitt F)
 

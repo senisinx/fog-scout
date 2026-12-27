@@ -194,12 +194,6 @@ class LoadoutsCard:
     def _loadouts_on(self) -> bool:
         return bool(self.settings["overlay"].get("show_loadouts", False))
 
-    def _loadouts_killer(self) -> bool:
-        """The round is the killer's (lobby or round said so). 1.57.36: DBD's menu shows the survivors' offerings
-        then (no perks) – read like a survivor's menu (``loadouts.Reader._killer``)."""
-        role = (getattr(self, "_hist", None) or {}).get("role") or (getattr(self, "_queue", None) or {}).get("role")
-        return role == "killer"
-
     def _loadouts_want(self) -> None:
         """Tell the worker whether to look at the pause menu (the element on; 1.57.36: as the killer too)."""
         self.worker.loadouts_wanted = self._loadouts_on()

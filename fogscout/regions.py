@@ -353,11 +353,6 @@ def exit_code(proc) -> int | None:
     return int(c.value) if k32.GetExitCodeProcess(proc, ctypes.byref(c)) else None
 
 
-def close_handle(proc) -> None:
-    if proc:
-        _kernel32().CloseHandle(proc)
-
-
 def start_elevated(helper, args, hwnd=None):
     """Start one of our helpers (a name of HELPERS) with "runas" (UAC prompt), without waiting.
     Returns (process handle, None) or (None, error dict); the caller closes the handle."""
