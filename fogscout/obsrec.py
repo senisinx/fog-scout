@@ -60,6 +60,7 @@ DEFAULT_LIMIT_GB = 0
 MIN_FREE = 5 * 1024 ** 3        # below this much free space on the drive: no new recording
 RENAME_TRIES = 40               # OBS may still hold the file a moment after StopRecord
 RENAME_WAIT = 0.5
+NAME_TRIES = 6                  # FSC-0049: a clip just cut gets its name (Recorder._name_new)
 QUIT_RENAME_TRIES = 4           # 1.55.1: while quitting the app waits only app.QUIT_RECORDER_S for this thread
 OUTPUT_SLACK_MS = 2000               # a recording this much shorter than at the last look is another one
 LATE_RETRY_S = 5.0                # 1.57.174: a locked index is tried again after this long
@@ -2508,6 +2509,22 @@ class Recorder(threading.Thread):
                 break
         return src
 
+    @staticmethod
+    def _name_new(part, name, tries: int = NAME_TRIES) -> bool:
+        """FSC-0049: the finished file ``part`` gets ``name`` – never over a file that has it (fsops.create_exclusive:
+        False, ``part`` stays); a new file a scanner holds for a moment is tried again."""
+        for _i in range(tries):
+            try:
+                fsops.create_exclusive(part, name)
+                return True
+            except FileExistsError:
+                break
+            except PermissionError:
+                time.sleep(RENAME_WAIT)
+            except OSError:
+                break
+        return False
+
     def _anchor(self):
         """1.57.143: once per recording, ANCHOR_AFTER_S after its start and before any pause: "since" = the file's
         first frame (start_shift); marks, input changes and game events already in seconds of the file move with
@@ -3351,15 +3368,17 @@ class Recorder(threading.Thread):
             out = os.path.join(clips, self._unique(clips, name + ".mp4"))
             maps, codec = clip_sound_args(n, self.cfg.clip_sources)
             mix = "-an" in maps or (tracks_fit(n, self.cfg.clip_sources, mask) and self._reaches(src, self._sure_for(saved)))
-            rc, err = _run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-sseof", f"-{int(self.cfg.clip_s)}",
+            # FSC-0049: ffmpeg never writes over a file (-n, docs/regeln/obs.md) – and it writes a new name of this
+            # call's own, which becomes the clip's name only if that is still free (_name_new: with -n alone ffmpeg
+            # leaves a file that took the name meanwhile and ends with 0, as after a cut). What a failed cut leaves
+            # is this call's file: it goes, and no other
+            part = fsops.tmp_name(out)
+            rc, err = _run([ffmpeg, "-hide_banner", "-loglevel", "error", "-n", "-sseof", f"-{int(self.cfg.clip_s)}",
                             *media_input(src), *maps, *codec, "-avoid_negative_ts", "make_zero",
-                            "-movflags", "+faststart", out])
-            if rc != 0 or not os.path.exists(out) or os.path.getsize(out) == 0:
+                            "-movflags", "+faststart", "-f", "mp4", part])
+            if rc != 0 or not os.path.exists(part) or os.path.getsize(part) == 0 or not self._name_new(part, out):
                 log.info("ffmpeg: Sofort-Clip nicht geschnitten (%s): %s", rc, tail(err, 300))
-                try:
-                    os.remove(out)
-                except OSError:
-                    pass
+                fsops.discard_tmp(part)
                 out, mix = None, False
         if out is not None:
             # CR-007: the buffer file goes only from our recordings folder, through the checked primitive – never a
