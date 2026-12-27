@@ -325,6 +325,34 @@ def test_19_a_request_without_a_connection_holds_no_key(api, monkeypatch, name):
         gc.enable()
 
 
+@each_service
+@pytest.mark.parametrize("fault", [ConnectionRefusedError(111, "x"), TimeoutError("timed out")], ids=["refused", "timeout"])
+def test_19_nor_does_a_connection_that_was_never_made(api, monkeypatch, name, fault):
+    """With the real opener: what connecting ends in holds neither the connection nor the request."""
+    api(name)
+    monkeypatch.setattr(askai, "OPENER", net.strict_opener())
+
+    def create(*a, **k):
+        raise fault.with_traceback(None)
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("192.0.2.1", 443))])
+    monkeypatch.setattr(socket, "create_connection", create)
+    key = askai.Key(name, str(KEYS[name]))
+    alive = weakref.ref(key)
+    gc.collect()
+    gc.disable()
+    try:
+        try:
+            askai.send(key, askai.service(name).api.request_body("s", "q", askai.SCHEMA))
+        except askai.AskError as e:
+            assert e.kind == "net" and str(e) == ("TimeoutError" if isinstance(fault, TimeoutError) else "URLError")
+        del key
+        fault.with_traceback(None)                                            # this test keeps the exception itself
+        fault.__context__ = None
+        assert alive() is None
+    finally:
+        gc.enable()
+
+
 # ------------------------------------------------------------------ 16: templates from a file
 def test_16_imported_templates_are_clean_before_they_are_the_settings(tmp_path, card, no_restart):
     raw = [{"name": "Intro", "ops": [{"op": "fade", "in": 1, "out": 2, "text": "SECRET"}], "note": "SECRET"},
