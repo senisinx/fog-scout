@@ -392,8 +392,8 @@ def test_a_half_new_file_of_an_ignored_name_does_not_stop_for_good(folder, monke
 
 
 def test_the_documents_name_the_stop_and_the_files_of_an_open_update():
-    for name, words in (("README.de.md", ("mittendrin abgebrochen", "startet Fog Scout nicht")),
-                        ("README.md", ("broke off halfway", "does not start"))):
+    for name, words in (("docs/HANDBUCH.de.md", ("mittendrin abgebrochen", "startet Fog Scout nicht")),
+                        ("docs/MANUAL.md", ("broke off halfway", "does not start"))):
         text = " ".join(_read(name).split())
         assert all(w in text for w in words), name
     text = " ".join(_read("PRIVACY.md").split())
