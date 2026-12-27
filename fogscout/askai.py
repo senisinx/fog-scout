@@ -630,17 +630,20 @@ class Models:
             except AskError as e:
                 stop = e.kind == "net" and str(e) == "TimeoutError"
                 with self._lock:
-                    mine = turn == self._times         # else the key was replaced meanwhile
-                    if e.kind == "busy" or stop:
-                        if mine:
-                            self._resting[model] = self._clock() + REST_S
+                    mine = turn == self._times
+                    if not mine:
+                        pass
+                    elif e.kind == "busy" or stop:
+                        self._resting[model] = self._clock() + REST_S
                     elif e.kind == "gone":
-                        if mine:
-                            self._refused.add(model)
+                        self._refused.add(model)
                     elif e.kind == "request" and e.code == 400 and model not in self._proven:
                         odd.append(model)              # perhaps it takes no such request – another of its line may
                     else:
                         stop = True                    # FINAL, the network …: no other model helps
+                if not mine:                           # the key was erased or replaced meanwhile: no other model is asked
+                    _only_kept(key)
+                    raise AskError("changed") from None
                 if e.kind != "gone":                   # one that is only overloaded is not a missing one
                     error = e
                 log.info("%s: %s did not answer (%s, %s)", self._api.LABEL, self._api.model_name(model), e.kind, e)
