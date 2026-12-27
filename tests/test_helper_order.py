@@ -1024,7 +1024,7 @@ def test_10_a_folder_with_the_name_of_the_backup_is_none(name, code, hosts):
         assert backup_of(hosts).read_bytes() == PLAIN
     else:
         assert hosts.read_bytes() == PLAIN and f"{name}," in outcome(27)["error"]
-        assert [p.name for p in hosts.parent.iterdir()] == ["hosts", name]
+        assert sorted(p.name for p in hosts.parent.iterdir()) == ["hosts", name]
 
 
 def test_10_a_backup_that_appears_meanwhile_is_not_replaced(hosts, monkeypatch):
