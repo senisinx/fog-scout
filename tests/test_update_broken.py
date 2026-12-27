@@ -94,10 +94,16 @@ def _breaks(monkeypatch, act, answer=(1, "broke off")):
     return lambda: monkeypatch.setattr(up, "_git", real)
 
 
+def _as_the_merge(user, *args):
+    """git with the index the update's own merge works on (.git/index is locked meanwhile, for everybody)."""
+    subprocess.run(["git", *args], cwd=user, check=True, capture_output=True,
+                   env=dict(os.environ, GIT_INDEX_FILE=str(user / ".git" / up.OWN_INDEX)))
+
+
 def _index_too(user):
     _put_new(user, *NEW, "start.bat")
     (user / "gone.py").unlink()
-    git(user, "add", "-A")
+    _as_the_merge(user, "add", "-A")
 
 
 HALFWAY = {
@@ -183,19 +189,18 @@ def test_nothing_is_touched_through_a_folder_that_leads_elsewhere(folder, tmp_pa
     assert code == 4 and (other / os.path.basename(name)).read_bytes() == want, msg
 
 
-def test_an_update_the_computer_cut_off_is_taken_back_at_the_next_start(folder, monkeypatch):
-    """Switched off in the middle: nobody is left to tidy up, and git's own lock stays behind."""
+@pytest.mark.parametrize("age", [-86400, 0, 86400])                       # the clock says nothing about it
+def test_an_update_the_computer_cut_off_is_taken_back_at_the_next_start(folder, monkeypatch, age):
+    """Switched off in the middle: nobody is left to tidy up, and both locks stay behind – ours and that of our git."""
     before = _state(folder)
     lock = folder / ".git" / "index.lock"
 
     def act():
         _put_new(folder, "aaa.py", "start.bat", "new/deep.py")
-        lock.write_bytes(b"")
-        os.utime(lock, (time.time() - 60,) * 2)
-    works = _breaks(monkeypatch, act, KeyboardInterrupt())
-    with pytest.raises(KeyboardInterrupt):
-        up.update(str(folder))
-    works()
+        (folder / ".git" / (up.OWN_INDEX + ".lock")).write_bytes(b"")
+    _cut_off(folder, monkeypatch, act)
+    assert lock.read_bytes() == up.MARK
+    os.utime(lock, (time.time() + age,) * 2)
     write(folder / "settings.json", json.dumps({"auto_update": False}))     # also when no update is looked for
     git(folder, "config", "core.excludesFile", str(folder / ".git" / "ignored"))
     write(folder / ".git" / "ignored", "settings.json\n")
@@ -203,6 +208,65 @@ def test_an_update_the_computer_cut_off_is_taken_back_at_the_next_start(folder, 
     (folder / "settings.json").unlink()
     assert code == 1 and "alter Stand wiederhergestellt" in msg, msg
     assert _state(folder) == before and not lock.exists() and not (folder / ".venv" / NOTE).exists()
+    assert not list((folder / ".git").glob(up.OWN_INDEX + "*"))
+    assert up.update(str(folder))[0] == 3 and git(folder, "status", "--porcelain").stdout == ""
+
+
+@pytest.mark.parametrize("step", ["before the first file", "the index not taken over", "the note gone, not the lock"])
+def test_cut_off_at_its_other_steps_an_update_heals_as_well(folder, monkeypatch, step):
+    if step == "before the first file":
+        _cut_off(folder, monkeypatch, lambda: None)
+    elif step == "the index not taken over":
+        _cut_off(folder, monkeypatch, lambda: _as_the_merge(folder, "merge", "--ff-only", "origin/main"))
+        assert head(folder) == head(folder.parent / "dev") and git(folder, "status", "--porcelain").stdout
+    else:
+        (folder / ".git" / "index.lock").write_bytes(up.MARK)
+    code, msg = up.update(str(folder))
+    assert code == (0 if step == "the index not taken over" else 3), msg
+    assert git(folder, "status", "--porcelain").stdout == "" and head(folder) == head(folder.parent / "dev")
+    assert not (folder / ".git" / "index.lock").exists() and not (folder / ".venv" / NOTE).exists()
+    assert not list((folder / ".git").glob(up.OWN_INDEX + "*"))
+
+
+@pytest.mark.parametrize("updater", ["gone", "there"])
+def test_nothing_is_tidied_up_while_the_git_of_the_update_still_runs(folder, monkeypatch, updater):
+    """cmd\\git.exe ended, or the updater itself: the git behind it goes on writing."""
+    running = []
+    monkeypatch.setattr(up, "GIT_WAIT", 0.3)
+
+    def act():
+        _put_new(folder, "aaa.py")
+        with open(folder / ".venv" / up.RUN_FILE, "r+b") as fh:
+            if sys.platform != "win32":
+                import fcntl
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)              # it is the parent's file here, not the one handed on
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            running.append(subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], stdin=fh))
+    try:
+        if updater == "gone":
+            _cut_off(folder, monkeypatch, act)
+        else:
+            works = _breaks(monkeypatch, act, (1, "timed out"))
+            assert up.update(str(folder))[0] == 4
+            works()
+        code, msg = up.update(str(folder))
+        assert code == 4 and "arbeitet noch" in msg and (folder / "aaa.py").read_text() == "a = 2\n", msg
+        assert (folder / ".git" / "index.lock").read_bytes() == up.MARK
+    finally:
+        for p in running:
+            p.kill()
+            p.wait(30)
+    assert up.update(str(folder))[0] == 3 and git(folder, "status", "--porcelain").stdout == ""
+
+
+def test_no_other_git_changes_the_index_during_an_update(folder, monkeypatch):
+    said = []
+
+    def act():
+        said.append(subprocess.run(["git", "add", "own.py"], cwd=folder, capture_output=True, text=True))
+    _breaks(monkeypatch, act)
+    assert up.update(str(folder))[0] == 1 and said[0].returncode != 0 and "index.lock" in said[0].stderr
+    assert not (folder / ".git" / "index.lock").exists()
 
 
 # ------------------------------------------------------------------ TASK-005: the lock of another git is never ours to take
@@ -211,12 +275,14 @@ def commit(folder, tmp_path):
     """``commit()``: the user's own „git commit -a“ with the editor open – it keeps the index locked until that closes."""
     editor, stop, running = tmp_path / "editor.py", tmp_path / "stop", []
     editor.write_text("import os, time\nend = time.time() + 60\n"
-                      f"while time.time() < end and not os.path.exists({str(stop)!r}):\n    time.sleep(0.05)\n", encoding="utf-8")
+                      f"while time.time() < end and not os.path.exists({str(stop)!r}):\n    time.sleep(0.05)\n",
+                      encoding="utf-8")
     env = dict(os.environ, GIT_EDITOR=f'"{sys.executable.replace(os.sep, "/")}" "{editor.as_posix()}"')
 
     def go():
         p = subprocess.Popen(["git", "-c", "user.name=x", "-c", "user.email=x@example.com", "commit", "-a",
-                              "--allow-empty"], cwd=folder, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                              "--allow-empty"], cwd=folder, env=env, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
         running.append(p)
         end = time.time() + 30
         while not (folder / ".git" / "index.lock").exists():
@@ -284,7 +350,7 @@ def test_a_note_nobody_can_read_stops_the_start_until_the_folder_is_clean(folder
 
 def test_a_merge_that_ended_late_but_whole_is_an_update(folder, monkeypatch):
     """The time limit strikes after git had finished: what counts is the folder."""
-    _breaks(monkeypatch, lambda: git(folder, "merge", "--ff-only", "origin/main"), (1, "timed out"))
+    _breaks(monkeypatch, lambda: _as_the_merge(folder, "merge", "--ff-only", "origin/main"), (1, "timed out"))
     git(folder, "fetch", "origin")
     code, msg = up.update(str(folder))
     assert code == 3 and "1.0.0 → 2.0.0" in msg, msg

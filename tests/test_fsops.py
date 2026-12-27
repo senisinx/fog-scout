@@ -246,7 +246,10 @@ RAW_DELETES = {
     ("update", "_drop_note"),               # .venv/update_pending.json by its fixed name
     ("update", "_put_back"),                # a file only the broken off update made: exactly its content, not there before
     #                                         it, never through a link or junction (_content_id); its own .tmp
-    ("update", "_index_free"),              # .git/index.lock the ended merge left: not there before it, older than 10 s
+    ("update", "_let_go"),                  # .git/index.lock, only with the update's own mark in it (never another git's)
+    ("update", "_hold"),                    # .git/fogscout-index.mark by its fixed name, before it becomes that lock
+    ("update", "_drop_index"),              # .git/fogscout-index and its .lock by their fixed names
+    ("update", "_git_ended"),               # .venv/update_git.run by its fixed name
 }
 
 
@@ -347,6 +350,8 @@ REPLACE_PLACES = {               # (module, function): why it may rename/replace
     ("relupdate", "download"): "a whole, checked download gets its name",
     ("imageedit", "save"): "a copy the user saves; own temp name and cleanup",
     ("update", "_write_note"): "its note in .venv by a fixed name (runs on its own, no fsops)",
+    ("update", "_hold"): "its marked lock gets git's name (.git/index.lock), never over one that is there",
+    ("update", "_take_index"): "the copy git's merge worked on becomes .git/index, with that lock held",
     ("update", "_put_back"): "a program file of a broken off update as it was before (never through a junction)",
 }
 
