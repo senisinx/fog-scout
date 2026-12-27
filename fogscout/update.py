@@ -79,26 +79,30 @@ EN = {
     "Update übersprungen: In den Ordner .venv lässt sich nicht schreiben.":
         "Update skipped: the folder .venv cannot be written to.",
     "Update unvollständig ({error}). Die Programmdateien sind nicht sicher von einer einzigen Version, darum startet Fog "
-    "Scout nicht. Geändert wurde nichts, was nicht vom Update stammt.\n"
+    "Scout nicht. Angefasst wird nur, was vom Update stammt; im Zweifel bleibt eine Datei liegen.\n"
     "  1. Programme schliessen, die Dateien dieses Ordners offen haben, und Fog Scout noch einmal starten.\n"
-    "  2. Bleibt die Meldung: im Programmordner zeigt „git status“ die Dateien. „git stash -u“ legt alle Änderungen "
-    "beiseite (auch eigene; „git stash pop“ holt sie zurück). Danach Fog Scout noch einmal starten.":
+    "  2. Bleibt die Meldung: Zuerst eigene Dateien anderswohin kopieren. „git stash -u“ im Programmordner legt dann "
+    "alle Änderungen beiseite. Fog Scout starten und die eigenen Dateien einzeln zurückkopieren. Nicht „git stash pop“: "
+    "Das holt auch halbe Dateien des Updates zurück.\n"
+    "  3. Meldet git „index.lock“: andere git-Programme schliessen oder PC neu starten, dann .git\\index.lock löschen "
+    "und Schritt 2.":
         "Update incomplete ({error}). The program files are not certain to be of one single version, so Fog Scout does "
-        "not start. Nothing was changed that did not come from the update.\n"
+        "not start. Only what came from the update is touched; in doubt a file stays.\n"
         "  1. Close programs that have files of this folder open and start Fog Scout again.\n"
-        "  2. If this message stays: in the program folder “git status” shows the files. “git stash -u” puts all "
-        "changes aside (your own too; “git stash pop” brings them back). Then start Fog Scout again.",
-    "Update übersprungen: Im Programmordner arbeitet gerade ein anderes Git-Programm (.git\\index.lock).":
-        "Update skipped: another git program is at work in the program folder (.git\\index.lock).",
+        "  2. If this message stays: first copy your own files elsewhere. “git stash -u” in the program folder then puts "
+        "all changes aside. Start Fog Scout and copy your own files back one by one. Not “git stash pop”: that brings "
+        "back half files of the update too.\n"
+        "  3. If git says “index.lock”: close other git programs or restart the PC, then delete .git\\index.lock and do "
+        "step 2.",
+    "Update übersprungen: Im Programmordner arbeitet gerade ein anderes Git-Programm (.git\\index.lock). Läuft keines "
+    "mehr: PC neu starten, dann die Datei .git\\index.lock löschen.":
+        "Update skipped: another git program is at work in the program folder (.git\\index.lock). If none runs any more: "
+        "restart the PC, then delete the file .git\\index.lock.",
     "Update übersprungen: Es bringt „{name}“, und etwas mit diesem Namen liegt schon im Programmordner. Bitte wegräumen "
     "oder umbenennen, dann Fog Scout noch einmal starten.":
         "Update skipped: it brings “{name}”, and something of that name is in the program folder already. Please move it "
         "away or rename it, then start Fog Scout again.",
     "das git des Updates arbeitet noch": "the git of the update is still at work",
-    "\n  3. Im Programmordner arbeitet noch ein anderes Git-Programm (.git\\index.lock). Bitte zuerst dieses beenden, "
-    "dann Fog Scout noch einmal starten. Läuft sicher keines mehr, die Datei .git\\index.lock löschen.":
-        "\n  3. Another git program is still at work in the program folder (.git\\index.lock). Please end that one "
-        "first, then start Fog Scout again. If there is certainly none left, delete the file .git\\index.lock.",
     "der Ordner steht nicht auf dem geprüften Stand von „{branch}“":
         "the folder is not at the checked version of “{branch}”",
     "Update installiert: {old} → {new}": "Update installed: {old} → {new}",
@@ -719,22 +723,18 @@ def _untouched(root, note) -> bool:
                         if not old_id))
 
 
-def _other_git(root) -> str:
-    if not os.path.lexists(_index_lock(root)) or _marked(root):
-        return ""
-    return _t(root, "\n  3. Im Programmordner arbeitet noch ein anderes Git-Programm (.git\\index.lock). Bitte zuerst dieses "
-                    "beenden, dann Fog Scout noch einmal starten. Läuft sicher keines mehr, die Datei .git\\index.lock "
-                    "löschen.")
-
-
 def _broken(root, error):
     return BROKEN, _t(root, "Update unvollständig ({error}). Die Programmdateien sind nicht sicher von einer einzigen "
-                            "Version, darum startet Fog Scout nicht. Geändert wurde nichts, was nicht vom Update stammt.\n"
-                            "  1. Programme schliessen, die Dateien dieses Ordners offen haben, und Fog Scout noch einmal "
-                            "starten.\n"
-                            "  2. Bleibt die Meldung: im Programmordner zeigt „git status“ die Dateien. „git stash -u“ legt "
-                            "alle Änderungen beiseite (auch eigene; „git stash pop“ holt sie zurück). Danach Fog Scout noch "
-                            "einmal starten.", error=error) + _other_git(root)
+                            "Version, darum startet Fog Scout nicht. Angefasst wird nur, was vom Update stammt; im "
+                            "Zweifel bleibt eine Datei liegen.\n"
+                            "  1. Programme schliessen, die Dateien dieses Ordners offen haben, und Fog Scout noch "
+                            "einmal starten.\n"
+                            "  2. Bleibt die Meldung: Zuerst eigene Dateien anderswohin kopieren. „git stash -u“ im "
+                            "Programmordner legt dann alle Änderungen beiseite. Fog Scout starten und die eigenen "
+                            "Dateien einzeln zurückkopieren. Nicht „git stash pop“: Das holt auch halbe Dateien des "
+                            "Updates zurück.\n"
+                            "  3. Meldet git „index.lock“: andere git-Programme schliessen oder PC neu starten, dann "
+                            ".git\\index.lock löschen und Schritt 2.", error=error)
 
 
 def _finish_earlier(root):
@@ -798,7 +798,7 @@ def _merge(root, branch, old, new):
         return SKIPPED, _t(root, "Update übersprungen: In den Ordner .venv lässt sich nicht schreiben.")
     if not _hold(root):
         problem = _t(root, "Update übersprungen: Im Programmordner arbeitet gerade ein anderes Git-Programm "
-                           "(.git\\index.lock).")
+                           "(.git\\index.lock). Läuft keines mehr: PC neu starten, dann die Datei .git\\index.lock löschen.")
         return (SKIPPED, problem) if _drop_note(root) else _broken(root, problem)
     try:
         return _merge_held(root, branch, note)

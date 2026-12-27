@@ -331,3 +331,71 @@ def test_start_bat_takes_only_the_words_it_knows(start, folder, arg, args):
         assert code == 0 and started == ["2.0.0 " + args] and "XYZ" not in out, out
         if arg.lower() == "debug":                                        # it waits for a key: nobody else says that
             assert "Taste" in out or "key" in out, out
+
+
+# ------------------------------------------------------------------ 6: the texts
+def _said(text, *words):
+    """``words`` in this order."""
+    at = -1
+    for word in words:
+        at = text.find(word, at + 1)
+        assert at >= 0, (word, text)
+
+
+@windows
+def test_a_lock_left_behind_by_another_git_says_how_to_get_rid_of_it(start, folder):
+    lock = folder / ".git" / "index.lock"
+    lock.write_bytes(b"")
+    for _ in range(2):
+        code, out, started, _pip = start()
+        assert code == 0 and started == ["1.0.0 "] and lock.read_bytes() == b""
+        _said(out, "keines mehr", "PC neu starten", ".git\\index.lock")                # the console has no umlauts here
+
+
+def test_the_way_out_keeps_the_users_own_change(folder, tmp_path, monkeypatch):
+    def act():
+        _put_new(folder, "start.bat")
+        (folder / "aaa.py").write_bytes(b"half")
+        (folder / "own.py").write_bytes(b"mine = 1\r\n")
+    _cut_off(folder, monkeypatch, act)
+    code, msg = up.update(str(folder))
+    assert code == 4
+    _said(msg, "kopieren", "„git stash -u“", "einzeln zurückkopieren", "Nicht „git stash pop“", "PC neu starten",
+          "index.lock löschen")
+    (tmp_path / "own.py").write_bytes((folder / "own.py").read_bytes())            # now word for word
+    git(folder, "stash", "-u")
+    assert up.update(str(folder))[0] == 3
+    (folder / "own.py").write_bytes((tmp_path / "own.py").read_bytes())
+    assert (folder / "aaa.py").read_text() == "a = 2\n" and (folder / "own.py").read_bytes() == b"mine = 1\r\n"
+    assert git(folder, "status", "--porcelain").stdout.split() == ["M", "own.py"]
+
+
+@windows
+def test_the_way_out_is_said_also_when_the_updater_itself_is_half(start, folder, monkeypatch):
+    _cut_off(folder, monkeypatch, lambda: (folder / "fogscout" / "update.py").write_bytes(b""))
+    code, out, started, _pip = start()
+    assert code == 4 and not started
+    _said(out, "kopieren", "git stash -u", "PC neu starten", ".git\\index.lock", "copy", "git stash -u", "restart the PC",
+          ".git\\index.lock")
+    (folder / ".git" / "index.lock").unlink()                                     # the PC is new, no git runs
+    git(folder, "stash", "-u")
+    code, out, started, _pip = start()
+    assert code == 0 and started == ["2.0.0 "], out
+
+
+def test_a_half_new_file_of_an_ignored_name_does_not_stop_for_good(folder, monkeypatch):
+    write(folder / ".git" / "info" / "exclude", "new/\n")
+    _cut_off(folder, monkeypatch, lambda: _until(folder, "new/deep.py", b"n"))
+    assert up.update(str(folder))[0] == 3 and git(folder, "status", "--porcelain").stdout == "" and _free(folder)
+
+
+def test_the_documents_name_the_stop_and_the_files_of_an_open_update():
+    for name, words in (("README.de.md", ("mittendrin abgebrochen", "startet Fog Scout nicht")),
+                        ("README.md", ("broke off halfway", "does not start"))):
+        text = " ".join(_read(name).split())
+        assert all(w in text for w in words), name
+    text = " ".join(_read("PRIVACY.md").split())
+    for word in ("update_pending.json", "update.lock", "update_git.run", "update_status.txt", "fogscout-index",
+                 "index.lock"):
+        assert text.count(word) >= 2, word                                        # German and English
+    assert "solange ein Update offen ist" in text and "while an update is open" in text
