@@ -5664,7 +5664,7 @@ EN = {
         "This is another picture: {ki}'s answer is only about the one you asked about.",
     'Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie nicht.':
         'Careful: “Apply when saving” is off – the check was made with the censor boxes, the export does not hide them.',
-    'Achtung: {n} Zensur-Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
+    'Achtung: {n} Zensur-Kasten/Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
         'Careful: {n} censor box(es) do not apply for the whole cut – the check hid them all along, in the export the spot can be seen outside their time.',
     'KI-Karte nach dem Ersetzen der Einstellungen':
         'AI card after the settings were replaced',

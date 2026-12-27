@@ -7197,7 +7197,7 @@ T = {
         "Questa è un'altra immagine: la risposta di {ki} vale solo per quella su cui hai chiesto.",
     'Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie nicht.':
         "Attenzione: «Applica al salvataggio» è disattivato – il controllo è stato fatto con i riquadri di censura, l'esportazione non li copre.",
-    'Achtung: {n} Zensur-Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
+    'Achtung: {n} Zensur-Kasten/Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
         "Attenzione: {n} riquadri di censura non valgono per tutto il montaggio – il controllo li ha coperti sempre, nell'esportazione il punto si vede fuori dal loro tempo.",
     'KI-Karte nach dem Ersetzen der Einstellungen':
         'Riquadro IA dopo la sostituzione delle impostazioni',

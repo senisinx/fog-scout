@@ -80,7 +80,7 @@ def export_shows(base, now) -> str:
         return _("Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie "
                  "nicht.")
     n = len(clipedit.boxes_partly(base.boxes, now.parts))
-    return _("Achtung: {n} Zensur-Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export "
+    return _("Achtung: {n} Zensur-Kasten/Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export "
              "ist die Stelle ausserhalb ihrer Zeit zu sehen.", n=n) if n else ""
 
 

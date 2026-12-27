@@ -7197,7 +7197,7 @@ T = {
         'これは別の画像です。{ki} の回答は、質問した画像にだけ当てはまります。',
     'Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie nicht.':
         '注意: 「保存時に適用」がオフです – 確認は検閲の枠で隠した状態で行いましたが、エクスポートでは隠されません。',
-    'Achtung: {n} Zensur-Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
+    'Achtung: {n} Zensur-Kasten/Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
         '注意: 検閲の枠 {n} 個はカット全体には適用されません – 確認では常に隠していましたが、エクスポートでは枠の時間外にその場所が見えます。',
     'KI-Karte nach dem Ersetzen der Einstellungen':
         '設定の置き換え後の AI カード',
