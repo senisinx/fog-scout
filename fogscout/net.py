@@ -159,9 +159,9 @@ class _Timed:
                     done += self.send(rest, *args, **kwargs)
 
     def send(self, data, *args, **kwargs):
-        self._left()
         if self.wanted is not None:
             self.wanted()
+        self._left()                                          # after it: what asking took counts (FSC-0029, round 3: 8)
         with memoryview(data) as view, view.cast("B") as octets, octets[:self.PIECE] as piece:
             return super().send(piece, *args, **kwargs)
 
