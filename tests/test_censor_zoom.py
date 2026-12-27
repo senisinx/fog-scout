@@ -541,6 +541,66 @@ def test_the_hint_with_the_autosave_off(editor, qapp, reg, tmp_path):
     assert not _hint(win)
 
 
+@pytest.mark.parametrize("how", ["the answer", "a change saved"])
+def test_a_fade_longer_than_half_the_clip_stays_in_the_project(editor, qapp, reg, tmp_path, how):
+    """2 s in a clip of 3 s count as 1.5 s (project.validate) – no choice of the list, so it was „aus“ and saved as that."""
+    path, file = _project(qapp, editor, tmp_path, [Part(0, 3, zoom=FIXED)], [AROUND])
+    _before(reg, file, fade_in=2.0, fade_out=2.0)
+    win = editor(path, autosave=False)
+    assert _pump(qapp, lambda: _hint(win), 5), "no hint"
+    assert (win._state().fade_in, win._state().fade_out) == (1.5, 1.5) and win.fade_in_box.currentText() == "1.5 s"
+    if how == "the answer":
+        win.notice.choose("ok")
+    else:
+        win._fx_set(0, None, color=(0.1, 1.0, 1.0))
+        win.save_project()
+    assert reg.wait_idle(20)
+    with open(file, encoding="utf-8") as fh:
+        data = json.load(fh)
+    assert (data["fade_in"], data["fade_out"]) == (1.5, 1.5) and bool(data["parts"][0][3].get("color")) == (how != "the answer")
+
+
+@pytest.mark.parametrize("how", ["being written", "waiting", "failed"])
+def test_the_answer_never_takes_the_place_of_a_save_that_was_asked_for(editor, qapp, reg, tmp_path, how):
+    """Autosave off: Ctrl+S with a change, the change taken back, „Verstanden“ – all before the file is written."""
+    path, file = _project(qapp, editor, tmp_path, [Part(0, 4, zoom=FIXED)], [AROUND])
+    win = editor(path, autosave=False)
+    assert _pump(qapp, lambda: _hint(win), 5), "no hint"
+    go, reached = threading.Event(), threading.Event()
+
+    def hook(_slot, step):
+        if step == 0:
+            reached.set()
+            if how == "failed":
+                raise OSError("the drive")
+            assert go.wait(30)
+    reg.hook = hook
+    try:
+        if how == "waiting":                                                  # an earlier save keeps the writer busy
+            win._fx_set(0, None, color=(0.2, 1.0, 1.0))
+            win.save_project()
+            assert reached.wait(10)
+            win.undo()
+        win._fx_set(0, None, color=(0.1, 1.0, 1.0))
+        win.save_project()
+        assert reached.wait(10)
+        if how == "failed":                                                   # it is tried again later
+            assert _pump(qapp, lambda: win._slot.retry_at is not None and win._slot.in_flight is None, 10)
+        else:
+            assert (win._slot.pending is not None) == (how == "waiting")
+        win.undo()
+        assert win.parts[0].color is None
+        win.notice.choose("ok")
+        assert win._slot.latest.content["parts"][0][3].get("color") == [0.1, 1.0, 1.0]
+    finally:
+        go.set()
+    if how == "failed":
+        return
+    assert reg.wait_idle(20)
+    with open(file, encoding="utf-8") as fh:
+        assert json.load(fh)["parts"][0][3].get("color") == [0.1, 1.0, 1.0]
+
+
 def test_the_hint_of_a_project_that_may_only_be_read(editor, qapp, reg, tmp_path):
     """From a newer version: said each time, never written."""
     path, file = _project(qapp, editor, tmp_path, [Part(0, 4, zoom=FIXED)], [AROUND])

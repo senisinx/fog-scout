@@ -1721,6 +1721,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.preview.set_shapes([replace(s, pts=list(s.pts)) for s in state.shapes])
             for box, value in ((self.fade_in_box, state.fade_in), (self.fade_out_box, state.fade_out)):
                 box.blockSignals(True)
+                if value > 0 and box.findData(value) < 0:        # FSC-0039: half a short clip (project.validate), no choice
+                    box.addItem(f"{round(value, 2):g} s", value)     # of the list – it became „aus“ and was saved as that
                 box.setCurrentIndex(max(0, box.findData(value)))
                 box.blockSignals(False)
             self.preview.set_boxes(state.boxes)

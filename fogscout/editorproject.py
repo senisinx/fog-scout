@@ -640,7 +640,9 @@ class ProjectMixin:
         if slot is None or not slot.has_file or slot.status == "readonly":
             return
         content = project.content_dict(self._state(), self._project_extra())
-        if self._autosave or project.content_hash(content) == slot.disk_content_hash:
+        with slot.cv:                                    # never in the place of a save asked for: waiting, running, to be
+            written = slot.written_seq >= slot.latest_seq                # tried again
+        if self._autosave or (written and project.content_hash(content) == slot.disk_content_hash):
             self._submit(view_event=False, force=True, to_project=True, check_event=True)
 
     # ---- changes and saving (3.2/3.3)
