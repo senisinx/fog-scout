@@ -669,11 +669,13 @@ class ClaudeMixin:
     def _cut_picture(self, base):
         """A function (path, info, source second, height) → the picture cut to the export's crop, or None – with every censor
         box hidden, also while „anwenden“ is off and outside a box's time (safer to send): there the export shows more, and
-        ``export_shows`` says so. Safe in a thread."""
+        ``export_shows`` says so. FSC-0037: in a montage first fitted into the first recording's picture, as edit_graph does
+        it. Safe in a thread."""
         boxes = [list(b) for b in base.boxes]
         style = base.censor_style if base.censor_style in imageedit.CENSOR_STYLES else "pixel"
         crop = tuple(base.crop) if base.crop else None
         ffmpeg = self.ffmpeg
+        first = self.info if any(p.src for p in base.parts) else None              # a montage (clipedit.Edit.montage)
 
         def picture(path, info, src_t, height):
             img = clipedit.frame_at(path, src_t, height, info, ffmpeg)
@@ -681,10 +683,34 @@ class ClaudeMixin:
                 return None
             for b in boxes:                      # always hidden in what is sent – also while „anwenden“ is off
                 img = imageedit.censor_area(img, b, style)
-            if crop:                             # the part the export shows
+            if first is not None:
+                from PIL import Image
+                spot = clipedit.fitted(info, first, ffmpeg)
+                if spot is None:
+                    return None
+                whole = Image.new("RGB", clipedit.scaled(first, height))
+                x0, y0, x1, y1 = imageedit.box_px(spot, whole.size)
+                whole.paste(img.resize((x1 - x0, y1 - y0), Image.LANCZOS), (x0, y0))
+                img = whole.crop(imageedit.box_px(clipedit.crop_shown(crop, first), whole.size))
+            elif crop:                           # the part the export shows
                 img = img.crop(imageedit.box_px(crop, img.size))
             return img
         return picture
+
+    def _found_at(self, base, at, box) -> tuple:
+        """FSC-0037: a finding (output second, box on the still) → (second, box on the recording's own picture or None). In a
+        montage the box belongs to the recording of the still nearest to ``at``."""
+        if box is None or not any(p.src for p in base.parts):
+            return at, highlights.uncrop(box, base.crop) if box is not None else None
+
+        def part(t):
+            return base.parts[sequence.source_at(base.parts, t)[0]]
+        still = min(highlights.check_times(sequence.duration(base.parts)), key=lambda t: abs(t - at))
+        if part(at).src != part(still).src:
+            at = still
+        spot = clipedit.fitted(self._src_info(part(at)), self.info, self.ffmpeg)
+        box = highlights.uncrop(box, clipedit.crop_shown(base.crop, self.info))
+        return at, highlights.unfit(box, spot) if spot else None
 
     def claude_check(self):
         if self._claude_busy or self.history is None:
@@ -845,7 +871,8 @@ class ClaudeMixin:
         name = clipedit.NAME_CHARS.sub("", "{} – {}".format(os.path.splitext(os.path.basename(path))[0],
                                                          _("Vorschaubild")))
         out = clipedit.unique_path(self.clips_dir, name, ".png")
-        b, height = self.bridge, min(int(getattr(info, "height", 0) or 1080), 2160)
+        shown = self.info if any(p.src for p in base.parts) else info       # FSC-0037: a montage has the first one's size
+        b, height = self.bridge, min(int(getattr(shown, "height", 0) or 1080), 2160)
         from .qt_clip import _SAVES, _SaveJob
         save = _SaveJob(self, out)
 
@@ -880,6 +907,8 @@ class ClaudeMixin:
                 self.cl_status.setText(_(ERROR_WORDS["bad"]))
                 return
             said = summary or (_("{ki} hat nichts gefunden, das so nicht geteilt werden sollte.") if not found else "")
+            spots = [self._found_at(base, at, box) for at, _kind, _why, box in found]
+            found = [(at, kind, why, box) for (_at, kind, why, _box), (at, box) in zip(found, spots)]
             self._check_found = [(at, kind, why, box, base) for at, kind, why, box in found]
             self._claude_rows = askai.Shown(base, self._claude_permit, said, lambda now: _nothing_uncovered(base, now),
                                             result=found, note=lambda now: export_shows(base, now))
@@ -916,9 +945,8 @@ class ClaudeMixin:
         _i, src_t = sequence.source_at(base.parts, at)
         if src_t is None:
             return
-        full = highlights.uncrop(box, base.crop)
         w = highlights.CHECK_WINDOW_S
-        self.preview.set_suggest([full + [round(max(0.0, src_t - w), 2), round(src_t + w, 2)]],
+        self.preview.set_suggest([box + [round(max(0.0, src_t - w), 2), round(src_t + w, 2)]],
                                  askai.Shown(base, self._claude_rows.permit, fits=lambda now: _same_picture(base, now)))
         if self.mode != "censor":
             self.mode_btns["censor"].setChecked(True)

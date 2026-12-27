@@ -194,6 +194,13 @@ def uncrop(box, crop):
     return [round(cx + box[0] * cw, 4), round(cy + box[1] * ch, 4), round(box[2] * cw, 4), round(box[3] * ch, 4)]
 
 
+def unfit(box, spot):
+    """FSC-0037: a box on a montage's picture (fractions) → on the recording's own picture that lies at ``spot`` in it
+    (clipedit.fitted); None when nothing of it is on that picture (the black border)."""
+    x, y, w, h = spot
+    return _box([(box[0] - x) / w, (box[1] - y) / h, box[2] / w, box[3] / h])
+
+
 # ---- 1.43: „Titel & Vorschaubild“ – the same stills as the export check; Claude picks one and proposes a title
 MAX_TITLE = 70              # characters of a proposed title (YouTube allows 100; a thumbnail line stays short)
 THUMB_TITLE_SHARE = 0.09    # the title on the saved thumbnail: this share of the picture's height
