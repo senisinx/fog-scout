@@ -343,6 +343,61 @@ def test_4_what_another_program_writes_meanwhile_is_not_lost(when, backup, hosts
     assert hosts.read_bytes().startswith(theirs) and backup_of(hosts).read_bytes() == (backup or theirs)
 
 
+def between(monkeypatch, do):
+    """``do`` right before the hosts file is opened for writing: after the backup, before the second look."""
+    real = hostsedit._set_readonly
+    monkeypatch.setattr(hostsedit, "_set_readonly", lambda path, on: (on or do(), real(path, on))[1])
+
+
+@pytest.mark.parametrize("backup", [None, b"# the original\r\n"])
+@pytest.mark.parametrize("changed", [False, True])
+@pytest.mark.parametrize("error, code", [(PermissionError(13, "no"), 20), (FileNotFoundError(2, "gone"), 21),
+                                         (win_error(32), 22), (OSError(5, "disk"), 24), (ValueError("x"), 24)])
+@pytest.mark.parametrize("where", ["read-only mark", "open"])
+def test_4_nothing_written_so_no_backup_of_this_run_stays(where, error, code, changed, backup, hosts, opening, monkeypatch):
+    """A backup made just now while another program saved would pass for the original ever after (review, second round)."""
+    if backup:
+        backup_of(hosts).write_bytes(backup)
+    now = PLAIN + OTHERS_LINE * changed
+
+    def do():
+        hosts.write_bytes(now)
+        if where == "read-only mark":
+            raise error
+    between(monkeypatch, do)
+    if where == "open":
+        opening(lambda path, mode: path == str(hosts) and mode == "r+b", raising(error))
+    assert helper("v2", "allow", "eu-west-1") == code
+    assert hosts.read_bytes() == now
+    assert backup_of(hosts).exists() == bool(backup) and (not backup or backup_of(hosts).read_bytes() == backup)
+
+
+@pytest.mark.parametrize("code", [30, 31, 32, 39])
+def test_4_once_writing_has_begun_the_backup_of_this_run_stays(code, hosts, monkeypatch):
+    real = hostsedit._write
+    monkeypatch.setattr(hostsedit, "_write", lambda *a: (real(*a), code)[1])
+    assert helper("v2", "allow", "eu-west-1") == code
+    assert backup_of(hosts).read_bytes() == PLAIN and hosts.read_bytes() != PLAIN
+
+
+@pytest.mark.parametrize("how", ["another file, other bytes", "another file, same bytes", "same file, other bytes", "a folder"])
+def test_4_a_backup_somebody_put_there_meanwhile_stays(how, hosts, tmp_path, monkeypatch):
+    place, theirs = backup_of(hosts), PLAIN if "same bytes" in how else b"# their archive\r\n"
+
+    def do():
+        hosts.write_bytes(PLAIN + OTHERS_LINE)
+        if how == "same file, other bytes":
+            with open(place, "r+b") as fh:
+                fh.write(theirs)
+                fh.truncate()
+            return
+        os.rename(place, tmp_path / "ours")                      # kept, so its number is not given out again
+        place.mkdir() if how == "a folder" else place.write_bytes(theirs)
+    between(monkeypatch, do)
+    assert helper("v2", "allow", "eu-west-1") == 26
+    assert place.is_dir() if how == "a folder" else place.read_bytes() == theirs
+
+
 def test_4_a_backup_that_does_not_go_away_changes_nothing_about_the_answer(hosts, monkeypatch):
     real = hostsedit._set_readonly
     monkeypatch.setattr(hostsedit, "_set_readonly", lambda path, on: (hosts.write_bytes(PLAIN + OTHERS_LINE), real(path, on))[1])
@@ -565,10 +620,10 @@ def tab(monkeypatch):
     # would find the real run_job – and with it the real hosts file. Nothing here may outlive its test.
     for g in t.gates:
         g.set()
-    mine = [x for x in threading.enumerate() if x not in there and x.name in ("hosts", "ping")]
-    for x in mine:
-        x.join(15)
-    assert [x.name for x in mine if x.is_alive()] == []
+    # So without a limit: one that gave up would let monkeypatch go on (--timeout ends a run that hangs).
+    for x in threading.enumerate():
+        if x not in there and x.name in ("hosts", "ping"):
+            x.join()
 
 
 @pytest.fixture
@@ -705,6 +760,13 @@ THEIRS = {
     "latin-1": ("192.168.1.20 b\xfcro.local # Ger\xe4t \x85 \x0c \xff", "192.168.1.20 b\xfcro.local # Ger\xe4t \x85 \x0c \xff"),
     "half a line": ("192.168.1.20", "192.168.1.20"),
 }
+# read as latin-1 these bytes are white space for Python, in UTF-8 they are part of a letter ("Åland", "à la carte")
+ODD = {"85": "\xc3\x85land.local", "a0": "\xc3\xa0.local", "1c": "a\x1cb.local", "1d": "a\x1db.local", "1e": "a\x1eb.local",
+       "1f": "a\x1fb.local"}
+for _name, _odd in ODD.items():
+    THEIRS[f"mixed {_name}"] = (f"192.168.1.20\t{US_1} {_odd}", f"192.168.1.20 {_odd}")
+    THEIRS[f"entry {_name}"] = (f"192.168.1.20 {_odd} ", f"192.168.1.20 {_odd} ")
+    THEIRS[f"only {_name}"] = (chr(int(_name, 16)),) * 2
 
 
 def marked(kind, *between, end=True):
@@ -716,7 +778,7 @@ def marked(kind, *between, end=True):
 
 
 def left(data):
-    return [x for x in data.decode("latin-1").split("\r\n") if x.strip()]
+    return [x for x in data.decode("latin-1").split("\r\n") if x.strip(" \t")]
 
 
 @pytest.mark.parametrize("what", THEIRS)
@@ -781,6 +843,30 @@ def test_9_what_is_said_about_the_file_fits(kind, what):
     after = hostsedit.analyse(hostsedit.build(text, []))
     assert after == {"own": False, "myc": False, "blocked_own": set(), "blocked_foreign": set(),
                      "redirected_foreign": set(), "foreign_lines": 0}
+
+
+@pytest.mark.parametrize("what", THEIRS)
+def test_9_the_same_outside_of_any_section(what, hosts):
+    before, after = THEIRS[what]
+    hosts.write_bytes(f"127.0.0.1 localhost\r\n{before}\r\n0.0.0.0\t{EU_1}\r\n{before}\r\n".encode("latin-1"))
+    assert helper("v2", "release", "all") == 10
+    assert hosts.read_bytes() == f"127.0.0.1 localhost\r\n{after}\r\n{after}\r\n".encode("latin-1")
+    assert helper("v2", "release", "all") == 11
+
+
+@pytest.mark.parametrize("odd", ODD.values(), ids=ODD)
+def test_9_a_name_with_such_a_byte_is_one_name(odd):
+    text = f"10.0.0.8 {odd} {EU_1}\n10.0.0.9 {odd[:-6]}\xa0{US_1}\n"
+    said = hostsedit.analyse(text)
+    assert said["redirected_foreign"] == {EU_1} and said["foreign_lines"] == 1
+    assert hostsedit.build(text, []) == f"10.0.0.8 {odd}\r\n10.0.0.9 {odd[:-6]}\xa0{US_1}\r\n"
+
+
+def test_9_tabs_around_a_mark_and_an_odd_byte_before_a_comment(hosts):
+    ours = f"\t{hostsedit.BEGIN} \t\r\n\t\r\n\t# allowed: x\r\n"
+    hosts.write_bytes(f"{ours}\x85# allowed: theirs\r\n0.0.0.0 {EU_1}\r\n".encode("latin-1"))     # no end mark
+    assert hostsedit.apply(None, remove_foreign=False) == 10
+    assert hosts.read_bytes() == f"\x85# allowed: theirs\r\n0.0.0.0 {EU_1}\r\n".encode("latin-1")
 
 
 def test_9_a_bare_name_as_a_comment_is_only_the_other_tools_way(hosts):

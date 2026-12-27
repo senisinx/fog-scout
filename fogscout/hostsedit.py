@@ -110,13 +110,23 @@ def _lines(text: str) -> list:
     return lines
 
 
+def _fields(text: str) -> list:
+    """What stands between spaces and tabs. FSC-0025 (review): str.split would also split at 0x85, 0xa0 and 0x1c–0x1f,
+    which are part of a name here ("Åland" in UTF-8, read as latin-1); str.strip the same, so _bare."""
+    return [x for x in text.replace("\t", " ").split(" ") if x]
+
+
+def _bare(text: str) -> str:
+    return text.strip(" \t")
+
+
 def _entries(lines):
     """(index, ip, [names]) of every active (not commented) entry."""
     for i, raw in enumerate(lines):
-        line = raw.split("#", 1)[0].strip()
+        line = _bare(raw.split("#", 1)[0])
         if not line:
             continue
-        parts = line.split()
+        parts = _fields(line)
         if len(parts) >= 2:
             yield i, parts[0], [p.lower() for p in parts[1:]]
 
@@ -129,10 +139,10 @@ MYC_COMMENTS = ("# Edited by Make Your Choice",)       # its heading; it also li
 
 def _ours(line: str) -> bool:
     """Blank, one of our own comments or an entry that only names managed servers."""
-    text = line.strip()
+    text = _bare(line)
     if text.startswith("#"):
         return text.startswith(OWN_COMMENTS)
-    body = line.split("#", 1)[0].split()
+    body = _fields(line.split("#", 1)[0])
     return not body or (len(body) >= 2 and all(p.lower() in MANAGED_SET for p in body[1:]))
 
 
@@ -140,11 +150,11 @@ def _section(lines, begin, end):
     """(first, last) index of a marked section. Without an end marker the section
     only extends over the directly following lines that belong to it."""
     try:
-        a = next(i for i, l in enumerate(lines) if l.strip() == begin)
+        a = next(i for i, l in enumerate(lines) if _bare(l) == begin)
     except StopIteration:
         return None
     for j in range(a + 1, len(lines)):
-        if lines[j].strip() == end:
+        if _bare(lines[j]) == end:
             return a, j
     j = a
     while j + 1 < len(lines) and _ours(lines[j + 1]):
@@ -160,7 +170,7 @@ def _own_section(lines):
 def _without(raw: str, managed):
     """An entry without the managed names, as it is when it has none; None when nothing is left of it."""
     body, sep, comment = raw.partition("#")
-    parts = body.split()
+    parts = _fields(body)
     if len(parts) < 2 or not any(p.lower() in managed for p in parts[1:]):
         return raw
     rest = [p for p in parts[1:] if p.lower() not in managed]
@@ -168,16 +178,16 @@ def _without(raw: str, managed):
 
 
 def _unmark(lines, begin, end, managed, known, names=False):
-    """Takes a section out of ``lines``: its marks, blank lines, comments that start with one of ``known`` (``names``: or are
-    just a managed name), and entries of managed names. FSC-0025 (review): whatever else stands between the marks is somebody's
-    own and stays, in its order – also a comment we are not sure of."""
+    """Takes a section out of ``lines``: its marks, blank lines, comments that start with one of ``known`` (``names``:
+    or are just a managed name), and entries of managed names. FSC-0025 (review): whatever else stands between the marks
+    is somebody's own and stays, in its order – also a comment we are not sure of."""
     found = _section(lines, begin, end)
     if not found:
         return
     first, last = found
     inside = [_without(raw, managed) for raw in lines[first:last + 1]
-              if raw.strip() not in ("", begin, end) and not raw.strip().startswith(known)
-              and not (names and raw.strip().removeprefix("#").strip().lower() in managed)]
+              if _bare(raw) not in ("", begin, end) and not _bare(raw).startswith(known)
+              and not (names and _bare(_bare(raw).removeprefix("#")).lower() in managed)]
     lines[first:last + 1] = [raw for raw in inside if raw is not None]
 
 
@@ -211,7 +221,7 @@ def build(text: str, block, managed=MANAGED, remove_foreign: bool = True, note: 
     if remove_foreign:
         _unmark(lines, MYC_MARK, MYC_MARK, managed, MYC_COMMENTS, names=True)
         lines = [raw for raw in (_without(x, managed) for x in lines) if raw is not None]
-    while lines and not lines[-1].strip():
+    while lines and not _bare(lines[-1]):
         lines.pop()
     block = [b.lower() for b in block]
     if block:
@@ -298,14 +308,14 @@ class _InTheWay(Exception):
     """Something that is no plain file has the name BACKUP_PART."""
 
 
-def _back_up(path: str, data: bytes) -> bool:
-    """``data`` (the file before the first change) next to it, once; whether this run made it. FSC-0025: written under
-    another name, read again and only then renamed – what broke off halfway never counts as the original. A rest of that
-    is replaced, but only a plain file with one name: never through a link or junction, nor one that has a second name
-    elsewhere."""
+def _back_up(path: str, data: bytes):
+    """``data`` (the file before the first change) next to it, once; the _mark of the file this run made, else None.
+    FSC-0025: written under another name, read again and only then renamed – what broke off halfway never counts as the
+    original. A rest of that is replaced, but only a plain file with one name: never through a link or junction, nor one
+    that has a second name elsewhere."""
     backup, part = path + BACKUP_SUFFIX, path + BACKUP_PART
     if os.path.exists(backup) or os.path.exists(path + OLD_BACKUP_SUFFIX):       # 1.9: made under the old name
-        return False
+        return None
     if os.path.lexists(part):
         st = os.lstat(part)
         if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or getattr(st, "st_file_attributes", 0) & 0x400:
@@ -317,19 +327,34 @@ def _back_up(path: str, data: bytes) -> bool:
             fh.write(data)
             fh.flush()
             os.fsync(fh.fileno())
+            mark = _mark(os.fstat(fh.fileno()))        # it keeps this number under its next name
         with open(part, "rb") as fh:
             if fh.read() != data:
                 raise OSError("the copy differs")
         if os.path.lexists(backup):                    # Windows refuses by itself, other systems would replace it
             raise FileExistsError(backup)
         os.rename(part, backup)
-        return True
+        return mark
     except Exception:
         try:
             os.remove(part)
         except OSError:
             pass
         raise
+
+
+def _take_back(path: str, data: bytes, mark) -> None:
+    """The backup this run made goes again – only that very file with those bytes, never one somebody put there since."""
+    backup = path + BACKUP_SUFFIX
+    try:
+        if _mark(os.lstat(backup)) == mark and _bytes(backup) == data:
+            os.remove(backup)
+    except OSError:
+        pass                                           # it stays; nothing was written, that is still the answer
+
+
+def _mark(st) -> tuple:
+    return stat.S_IFMT(st.st_mode), st.st_dev, st.st_ino
 
 
 def _write(path: str, old: bytes, new: str) -> int:
@@ -373,7 +398,7 @@ def apply(allowed, remove_foreign: bool = True) -> int:
         old = text.encode("latin-1")
         block = [] if allowed is None else block_list(allowed)
         new = build(text, block, MANAGED, remove_foreign, "allowed: " + ", ".join(allowed) if block else "")
-        if new.replace("\r\n", "\n").rstrip() == text.replace("\r\n", "\n").rstrip():
+        if new.replace("\r\n", "\n").rstrip(" \t\n") == text.replace("\r\n", "\n").rstrip(" \t\n"):
             return EXIT_SAME                           # nothing to do
         # FSC-0025 (review): what another program saved since it was read would be gone – looked at before the backup and
         # again right before the write. No second try by itself: whoever asked decides on what is there now
@@ -385,13 +410,13 @@ def apply(allowed, remove_foreign: bool = True) -> int:
             return EXIT_IN_THE_WAY
         except Exception:
             return EXIT_BACKUP
-        code = _write(path, old, new)
-        if code == EXIT_MEANWHILE and made:            # it would pass for the original, without the other's entries
-            try:
-                os.remove(path + BACKUP_SUFFIX)
-            except OSError:
-                pass                                   # nothing was written, that stays the answer
-    except Exception as e:                             # _write answers with a code once it has begun
+        try:
+            code = _write(path, old, new)
+        except Exception as e:                         # it answers with a code once it has begun
+            code = _before(e)
+        if made and code < EXIT_WRITING and code != EXIT_CHANGED:
+            _take_back(path, old, made)                # nothing written: with what others saved since, it is no original
+    except Exception as e:
         return _before(e)
     if code == EXIT_CHANGED:
         flush_dns()
