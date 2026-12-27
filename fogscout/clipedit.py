@@ -1427,7 +1427,9 @@ def zoom_filters(zoom, w: int, h: int, off: float = 0.0, dur: float | None = Non
     """1.19: ffmpeg filters that show ``zoom``'s box of a w×h picture at w×h. ``u`` given = the box at that fraction
     of the clip (one picture: crop + scale); else a ride from the first box to the last over ``dur`` seconds of the
     picture's own time starting at ``off`` – the picture scaled per frame (``eval=frame``; crop cannot change its
-    size per frame) and cut to w×h at the box."""
+    size per frame) and cut to w×h at the box. FSC-0039: where that is, is reckoned from the size this moment's picture
+    has – crop's ``in_w``/``in_h`` stay those of the first picture, and a ride that changed its size ended beside its box
+    (measured, whole picture → middle: the upper left corner)."""
     if u is not None or dur is None or zoom[0] == zoom[1]:
         box = zoom_at(zoom, u) if u is not None else zoom[0]
         cw, ch, cx, cy = crop_px(box, w, h)
@@ -1438,8 +1440,9 @@ def zoom_filters(zoom, w: int, h: int, off: float = 0.0, dur: float | None = Non
     def lin(a, b):
         return f"({a:.5f}+({b - a:.5f})*{k})"
     bw, bh, bx, by = lin(w0, w1), lin(h0, h1), lin(x0, x1), lin(y0, y1)
-    return [f"scale=w='trunc({w}/{bw}/2)*2':h='trunc({h}/{bh}/2)*2':eval=frame",
-            f"crop={w}:{h}:x='min(max(0,{bx}*in_w),in_w-{w})':y='min(max(0,{by}*in_h),in_h-{h})'",
+    sw, sh = f"trunc({w}/{bw}/2)*2", f"trunc({h}/{bh}/2)*2"
+    return [f"scale=w='{sw}':h='{sh}':eval=frame",
+            f"crop={w}:{h}:x='min(max(0,{bx}*{sw}),{sw}-{w})':y='min(max(0,{by}*{sh}),{sh}-{h})'",
             "setsar=1"]
 
 
