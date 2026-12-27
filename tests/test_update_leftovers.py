@@ -80,7 +80,7 @@ def test_a_link_or_submodule_is_not_begun(folder, monkeypatch, mode):
     assert code == 1 and "lnk" in msg and _state(folder) == before and _free(folder) and "merge" not in seen, msg
 
 
-@pytest.mark.parametrize("name", ["x:foo.py", "x:/foo.py"])
+@pytest.mark.parametrize("name", ["x:foo.py", "x:/foo.py", "aux.foo.py"])
 def test_a_name_windows_cannot_have_ends_the_update_and_does_not_hang(folder, name):
     dev = folder.parent / "dev"
     blob = git(dev, "rev-parse", "HEAD:own.py").stdout.strip()

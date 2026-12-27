@@ -334,6 +334,9 @@ def _move_origin(root) -> bool:
     return _git(root, "remote", "set-url", "origin", REPO_URL)[0] == 0
 
 
+# no name for a file on Windows (a drive, a stream, a device, …), git's own folder, or a sign git's answer could not show
+NO_NAME = re.compile(r'''(?ix) ^$ | [\x00-\x1f\\:*?"<>|\ufffd] | [.\ ]$
+    | ^(?: \.git | git~1 )$ | ^(?: con | prn | aux | nul | conin\$ | conout\$ | (?:com|lpt)[0-9¹²³] )(?:\ *\..*)?$''')
 FULL_ID = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
 
 
@@ -837,7 +840,8 @@ def _merge(root, branch, old, new):
     files = _changed_files(root, old, new)
     if files is None:
         return SKIPPED, _t(root, "Update übersprungen: Der geholte Stand liess sich nicht bestimmen.")
-    odd = [p for p, *ids in files if "?" in ids or re.search(r"[\\:\ufffd]", p)] or [_same_names(root, new)]
+    odd = [p for p, *ids in files if "?" in ids or any(map(NO_NAME.search, p.split("/")))]
+    odd = odd or [_same_names(root, new)]
     if odd[0]:                                               # could not be written here, or not be taken back
         return SKIPPED, _t(root, "Update fehlgeschlagen, alter Stand bleibt: {error}", error=repr(odd[0]))
     taken = _in_the_way(root, files)
