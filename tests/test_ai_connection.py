@@ -283,8 +283,8 @@ def test_15c_a_timeout_while_the_error_is_read_is_a_timeout(api, monkeypatch, na
 @pytest.mark.parametrize("method", ["GET", "POST"])
 @pytest.mark.parametrize("fault", [http.client.IncompleteRead(b"{"), ConnectionResetError(104, "x")], ids=["short", "reset"])
 def test_15c_an_error_that_breaks_off_is_no_raw_exception(api, monkeypatch, name, method, fault):
-    """What was refused is not known then – perhaps "do not store": no second model. An answer came, so it is not "net": those
-    words ask for the internet connection (test_13 of the second round)."""
+    """What was refused is not known then – perhaps "do not store": no second model. An answer came, so it is not "net":
+    those words ask for the internet connection (test_13 of the second round)."""
     api(name)
     web = _Refuses(400, _Body(fault=fault), method)
     monkeypatch.setattr(askai, "OPENER", web)
@@ -323,7 +323,8 @@ ERROR = json.dumps({"error": {"message": "no such model"}}).encode()
 UNUSABLE = {"short": _http(404, ERROR, len(ERROR) + 57), "short, whole JSON": _http(404, ERROR, len(ERROR) + 1),
             "nothing of it": _http(404, b"", 90), "too large": _http(404, ERROR + b" " * askai.MAX_ERROR_BODY),
             "chunk": _http(404, b"5a\r\n{", head=b"Transfer-Encoding: chunked\r\n"),
-            "no JSON": _http(404, b"<html>not found</html>"), "nothing": _http(404), "a list": _http(404, b"[" + ERROR + b"]"),
+            "no JSON": _http(404, b"<html>not found</html>"), "nothing": _http(404),
+            "a list": _http(404, b"[" + ERROR + b"]"),
             "a text": _http(404, b'"gone"'), "no UTF-8": _http(404, b'{"error": "\xff"}')}
 
 

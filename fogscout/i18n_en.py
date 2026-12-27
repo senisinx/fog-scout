@@ -3485,6 +3485,8 @@ EN = {
     "Export prüfen": "Check the export",
     "Schickt acht Standbilder des fertigen Schnitts (Bildausschnitt wie im Export, bereits zensierte Bereiche zensiert) an {ki}; {ki} meldet noch lesbare Namen oder Chat und anderes, das so nicht geteilt werden sollte. Ein Klick auf einen Fund springt hin und schlägt einen Zensurkasten vor.": "Sends eight stills of the finished cut (cropped as in the export, censored areas censored) to {ki}; {ki} reports names or chat still readable and anything else that should not be shared like this. A click on a finding jumps there and suggests a censor box.",
     "{ki} prüft {n} Standbilder des fertigen Schnitts …": "{ki} is checking {n} stills of the finished cut …",
+    '{n} von {m} Standbildern geprüft.':
+        '{n} of {m} stills checked.',
     "{ki} hat nichts gefunden, das so nicht geteilt werden sollte.": "{ki} found nothing that should not be shared like this.",
     "Springt hin und schlägt einen Zensurkasten für diese Stelle vor.": "Jumps there and suggests a censor box for this spot.",
     "Springt hin.": "Jumps there.",

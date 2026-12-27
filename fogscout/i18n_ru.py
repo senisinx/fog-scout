@@ -4775,6 +4775,8 @@ T = {
         'Отправляет {ki} восемь кадров готового монтажа (обрезанных как в экспорте, с применённой цензурой); {ki} сообщает о ещё читаемых именах или чате и обо всём прочем, чем не стоит так делиться. Щелчок по находке переходит туда и предлагает область цензуры.',
     '{ki} prüft {n} Standbilder des fertigen Schnitts …':
         '{ki} проверяет кадры готового монтажа ({n})…',
+    '{n} von {m} Standbildern geprüft.':
+        'Проверено кадров: {n} из {m}.',
     '{ki} hat nichts gefunden, das so nicht geteilt werden sollte.':
         '{ki} не нашёл ничего, чем не стоит так делиться.',
     'Springt hin und schlägt einen Zensurkasten für diese Stelle vor.':

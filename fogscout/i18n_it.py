@@ -4775,6 +4775,8 @@ T = {
         "Invia a {ki} otto fermi immagine del montaggio finito (ritagliati come nell'esportazione, aree censurate censurate); {ki} segnala nomi o chat ancora leggibili e qualsiasi altra cosa che non andrebbe condivisa così. Un clic su un risultato salta lì e suggerisce un riquadro di censura.",
     '{ki} prüft {n} Standbilder des fertigen Schnitts …':
         '{ki} sta controllando {n} fermi immagine del montaggio finito …',
+    '{n} von {m} Standbildern geprüft.':
+        '{n} fermi immagine su {m} controllati.',
     '{ki} hat nichts gefunden, das so nicht geteilt werden sollte.':
         '{ki} non ha trovato nulla che non andrebbe condiviso così.',
     'Springt hin und schlägt einen Zensurkasten für diese Stelle vor.':

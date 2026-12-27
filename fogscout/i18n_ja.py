@@ -4775,6 +4775,8 @@ T = {
         '完成したカットの静止画 8 枚（エクスポートと同様に切り抜き、検閲した領域は検閲済み）を {ki} に送信します。{ki} は、まだ読める名前やチャット、その他このまま共有すべきでないものを報告します。指摘をクリックするとその場所へジャンプし、検閲枠を提案します。',
     '{ki} prüft {n} Standbilder des fertigen Schnitts …':
         '{ki} が完成したカットの静止画 {n} 枚を確認しています…',
+    '{n} von {m} Standbildern geprüft.':
+        '静止画 {m} 枚中 {n} 枚を確認しました。',
     '{ki} hat nichts gefunden, das so nicht geteilt werden sollte.':
         '{ki} は、このまま共有すべきでないものを見つけませんでした。',
     'Springt hin und schlägt einen Zensurkasten für diese Stelle vor.':

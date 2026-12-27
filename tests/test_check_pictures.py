@@ -50,7 +50,8 @@ def _recording(tmp_path, name, size):
     return out
 
 
-@pytest.fixture(params=[(WIDE, NORMAL), (NORMAL, WIDE), (TALL, WIDE)], ids=["16:9 in 21:9", "21:9 in 16:9", "21:9 in high 16:9"])
+@pytest.fixture(params=[(WIDE, NORMAL), (NORMAL, WIDE), (TALL, WIDE)],
+                ids=["16:9 in 21:9", "21:9 in 16:9", "21:9 in high 16:9"])
 def two(request, tmp_path):
     assert WIDE[1] < highlights.CHECK_H < TALL[1]
     paths = [_recording(tmp_path, n, size) for n, size in zip("ab", request.param)]
@@ -158,14 +159,16 @@ def _on_still(infos, crop, box):
 def _which(img):
     """The recording a still is of, by the colour of the most of it."""
     w, h = img.size
-    pixel = img.convert("RGB").crop((w * 4 // 10, h * 45 // 100, w // 2, h * 55 // 100)).resize((1, 1), Image.BOX).getpixel((0, 0))
+    middle = img.convert("RGB").crop((w * 4 // 10, h * 45 // 100, w // 2, h * 55 // 100))
+    pixel = middle.resize((1, 1), Image.BOX).getpixel((0, 0))
     return min(COLOURS, key=lambda n: sum(abs(p - c) for p, c in zip(pixel, COLOURS[n])))
 
 
 def _sent(fake):
     """[(second in its label, recording)] of the stills in the last request."""
     content = fake.bodies[-1]["messages"][0]["content"]
-    labels = [b["text"].split(" at ")[1].split()[0] for b in content if b["type"] == "text" and b["text"].startswith("Still")]
+    labels = [b["text"].split(" at ")[1].split()[0] for b in content
+              if b["type"] == "text" and b["text"].startswith("Still")]
     pictures = [_decoded(b) for b in content if b["type"] == "image"]
     assert len(labels) == len(pictures)
     return [(float(t), _which(p)) for t, p in zip(labels, pictures)]
@@ -247,7 +250,8 @@ def test_a_finding_lands_on_the_right_recording(two, montage, tmp_path, monkeypa
     assert "Standbildern geprüft" not in win.cl_status.text()                 # all of them were
     win.finding_pick(1)
     (sx, sy, sw, sh, t0, t1), = win.preview.suggest
-    assert (sx, sy, sw, sh) == pytest.approx((0.6, 0.4, 0.1, 0.2), abs=0.01) and (t0, t1) == pytest.approx((0, 2.5), abs=0.05)
+    assert (sx, sy, sw, sh) == pytest.approx((0.6, 0.4, 0.1, 0.2), abs=0.01)
+    assert (t0, t1) == pytest.approx((0, 2.5), abs=0.05)
     win.finding_pick(2)                                                       # Codex 9: its own one before is gone
     assert win.preview.suggest == [] and win.preview.suggest_of is None and win.pos == pytest.approx(5.5)
     assert "4" not in win.status.text()                                       # … and what was said about it
@@ -284,7 +288,7 @@ def test_a_finding_belongs_to_a_still_that_was_sent(two, montage, monkeypatch):
 
 
 def test_a_recording_that_cannot_be_fitted_is_not_measured_again_in_the_window(two, montage, monkeypatch):
-    """Codex 7: ffmpeg does not say where it lies – its stills are missing, and a finding there belongs to one that is not."""
+    """Codex 7: ffmpeg does not say where it lies – its stills are missing, a finding there belongs to one that was sent."""
     paths, _infos = two
     win, ask = montage(paths)
     asked = []

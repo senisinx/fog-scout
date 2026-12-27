@@ -17,6 +17,7 @@ import json
 import logging
 import os
 import threading
+import typing
 
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLineEdit, QPushButton, QVBoxLayout
 
@@ -82,6 +83,17 @@ def export_shows(base, now) -> str:
     n = len(clipedit.boxes_partly(base.boxes, now.parts))
     return _("Achtung: {n} Zensur-Kasten/Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export "
              "ist die Stelle ausserhalb ihrer Zeit zu sehen.", n=n) if n else ""
+
+
+class _Still(typing.NamedTuple):
+    """FSC-0037: a still that „Export prüfen“ really sent: its output second, the clip (index), the recording and its second,
+    the crop and where the recording lies in a montage's picture (``clipedit.fitted``; None: it is the picture)."""
+    at: float
+    clip: int
+    path: str
+    src_t: float
+    crop: tuple | None
+    spot: tuple | None
 
 
 class ClaudeMixin:
@@ -157,6 +169,7 @@ class ClaudeMixin:
         sec.body.addLayout(self.cl_hl_rows)
         self._hl_found = []
         self._check_found = []                             # 1.42: the export check's findings
+        self._check_suggest = None                         # … and the suggestion of the one that was clicked (askai.Shown)
         self._thumb = None                                 # 1.43: (title, job of the still or None, base)
         self.cl_status = PlainLabel("", "dim")             # 1.28: Claude's summary – plain text, long runs broken
         sec.body.addWidget(self.cl_status)
@@ -697,20 +710,19 @@ class ClaudeMixin:
             return img
         return picture
 
-    def _found_at(self, base, at, box) -> tuple:
-        """FSC-0037: a finding (output second, box on the still) → (second, box on the recording's own picture or None). In a
-        montage the box belongs to the recording of the still nearest to ``at``."""
-        if box is None or not any(p.src for p in base.parts):
-            return at, highlights.uncrop(box, base.crop) if box is not None else None
-
-        def part(t):
-            return base.parts[sequence.source_at(base.parts, t)[0]]
-        still = min(highlights.check_times(sequence.duration(base.parts)), key=lambda t: abs(t - at))
-        if part(at).src != part(still).src:
-            at = still
-        spot = clipedit.fitted(self._src_info(part(at)), self.info, self.ffmpeg)
-        box = highlights.uncrop(box, clipedit.crop_shown(base.crop, self.info))
-        return at, highlights.unfit(box, spot) if spot else None
+    @staticmethod
+    def _found_at(base, sent, at, box) -> tuple:
+        """FSC-0037: a finding (output second, box on the still) → (second, box on the recording's own picture or None). It
+        belongs to the nearest of the stills that were ``sent``: with another clip at ``at`` it is where that still is. Only
+        sums, this is the window's thread."""
+        still = min(sent, key=lambda s: abs(s.at - at))
+        if sequence.source_at(base.parts, at)[0] != still.clip:
+            at = still.at
+        if box is not None:
+            box = highlights.uncrop(box, still.crop)
+            if still.spot is not None:
+                box = highlights.unfit(box, still.spot)
+        return at, box
 
     def claude_check(self):
         if self._claude_busy or self.history is None:
@@ -725,6 +737,8 @@ class ClaudeMixin:
         if not jobs:
             return
         picture = self._cut_picture(base)
+        first, ffmpeg = self.info if any(p.src for p in base.parts) else None, self.ffmpeg          # as _cut_picture
+        crop = clipedit.crop_shown(base.crop, first) if first is not None else base.crop
         language = i18n.language_name()
         self._claude_talk_over()
         self._claude_seq += 1
@@ -738,23 +752,25 @@ class ClaudeMixin:
 
         def work():
             try:
-                stills = []
+                stills, sent = [], []
                 for t, path, info, src_t in jobs:
                     img = picture(path, info, src_t, highlights.CHECK_H)
                     if img is not None:
                         stills.append((t, askai.image_block(img, highlights.CHECK_SIDE)))
+                        spot = clipedit.fitted(info, first, ffmpeg) if first is not None else None      # known by now
+                        sent.append(_Still(t, sequence.source_at(base.parts, t)[0], path, src_t, crop, spot))
                 if not stills:
                     raise _NoStill()
                 data = askai.request(key, highlights.CHECK_SYSTEM,
                                          highlights.check_blocks(length, stills, language), highlights.CHECK_SCHEMA)
-                emit(("ck", seq, base, data, None))
+                emit(("ck", seq, base, sent, len(jobs), data, None))
             except askai.AskError as e:
-                emit(("ck", seq, base, None, e.kind))
+                emit(("ck", seq, base, [], 0, None, e.kind))
             except _NoStill:
-                emit(("ck", seq, base, None, "still"))
+                emit(("ck", seq, base, [], 0, None, "still"))
             except Exception as e:               # only the kind – never a picture or the key
                 log.warning("Claude-Prüfung: unerwarteter Fehler %s", e.__class__.__name__)
-                emit(("ck", seq, base, None, "bad"))
+                emit(("ck", seq, base, [], 0, None, "bad"))
         threading.Thread(target=work, name="claude-check", daemon=True).start()
 
     # ---- 1.43: „Titel & Vorschaubild“ – the check stills; Claude picks one and proposes a title, nothing uploaded
@@ -895,7 +911,7 @@ class ClaudeMixin:
         _SAVES.append(save)
         save.thread.start()
 
-    def _check_answer(self, seq, base, data, error):
+    def _check_answer(self, seq, base, sent, planned, data, error):
         self._claude_busy = False
         try:
             if error is not None:
@@ -907,7 +923,9 @@ class ClaudeMixin:
                 self.cl_status.setText(_(ERROR_WORDS["bad"]))
                 return
             said = summary or (_("{ki} hat nichts gefunden, das so nicht geteilt werden sollte.") if not found else "")
-            spots = [self._found_at(base, at, box) for at, _kind, _why, box in found]
+            if len(sent) < planned:                      # never as if the whole cut had been looked at
+                said = (_("{n} von {m} Standbildern geprüft.", n=len(sent), m=planned) + " " + said).strip()
+            spots = [self._found_at(base, sent, at, box) for at, _kind, _why, box in found]
             found = [(at, kind, why, box) for (_at, kind, why, _box), (at, box) in zip(found, spots)]
             self._check_found = [(at, kind, why, box, base) for at, kind, why, box in found]
             self._claude_rows = askai.Shown(base, self._claude_permit, said, lambda now: _nothing_uncovered(base, now),
@@ -940,14 +958,16 @@ class ClaudeMixin:
             return
         at, _kind, _why, box, base = found[n]
         self.goto(at)
-        if box is None:
+        if box is None:                                  # another finding's suggestion is not this one's; the user's stay
+            if self.preview.suggest_of is not None and self.preview.suggest_of is self._check_suggest:
+                self._claude_boxes_drop("")
             return
         _i, src_t = sequence.source_at(base.parts, at)
         if src_t is None:
             return
         w = highlights.CHECK_WINDOW_S
-        self.preview.set_suggest([box + [round(max(0.0, src_t - w), 2), round(src_t + w, 2)]],
-                                 askai.Shown(base, self._claude_rows.permit, fits=lambda now: _same_picture(base, now)))
+        self._check_suggest = askai.Shown(base, self._claude_rows.permit, fits=lambda now: _same_picture(base, now))
+        self.preview.set_suggest([box + [round(max(0.0, src_t - w), 2), round(src_t + w, 2)]], self._check_suggest)
         if self.mode != "censor":
             self.mode_btns["censor"].setChecked(True)
         self.status.setText(_("Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.",
