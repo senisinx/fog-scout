@@ -70,7 +70,7 @@ Alle Hotkeys stehen unter Einstellungen → Hotkeys und lassen sich dort ändern
 
 **Was als Vorteil gelten kann:** Fog Scout zeigt eine statische Karte und was auf deinem eigenen Bildschirm zu sehen war, nichts Verstecktes. Loadouts, Haken-Stufen und von selbst startende Timer (alle Standard aus) bleiben aber länger sichtbar als im Spiel. Sie können eher als Vorteil gelten als die Karte.
 
-**Was die Regeln sagen:** BHVRs [Game Rules](https://forums.bhvr.com/dead-by-daylight/kb/articles/139-game-rules) verbieten Drittsoftware, die einen „unfair advantage that wasn't intended by the game“ verschafft, sofern sie nicht freigegeben ist. Fog Scout ist nicht freigegeben. Die Regeln des Spiels einzuhalten, liegt bei dir. Turniere und Ligen haben eigene Regeln.
+**Was die Regeln sagen:** Behaviour nennt Dritt-Software, die einen unfairen Vorteil verschafft, als Grund für eine Sperre ([Game Bans](https://support.deadbydaylight.com/hc/en-us/articles/45521322753428-Game-Bans)). Eine offizielle Freigabe für Map-Overlays kennen wir nicht, und Fog Scout ist nicht freigegeben. Den Entscheid trifft Behaviour. Die Regeln des Spiels einzuhalten, liegt bei dir. Turniere und Ligen haben eigene Regeln.
 
 **Serverregionen:** Nur wenn du Regionen wählst, ändert Fog Scout die Windows-hosts-Datei, eine Einstellung für den ganzen PC. Windows fragt dafür nach Administratorrechten; „Alles freigeben“ macht es rückgängig. Uns ist keine Aussage von BHVR zu solchen Region-Tools bekannt; die [EULA](https://deadbydaylight.com/eula/) verbietet Eingriffe in die Verbindung zu den Servern. Auch hier gilt: auf eigene Gefahr.
 

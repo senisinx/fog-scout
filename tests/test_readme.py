@@ -20,7 +20,9 @@ LEGAL = {
         "[`LICENSE`](LICENSE) (all rights reserved)", "There is no official approval for map overlays",
         "does not access the game process", "with the names beside them", "both are off by default",
         "more likely to count as an advantage than the map",
-        "https://forums.bhvr.com/dead-by-daylight/kb/articles/139-game-rules", "Tournaments and leagues have their own rules",
+        "as a reason for a ban ([Game Bans](https://support.deadbydaylight.com/hc/en-us/articles/45521322753428-Game-Bans))",
+        "We know of no official approval for map overlays, and Fog Scout is not approved. The decision is Behaviour's.",
+        "Tournaments and leagues have their own rules",
         "only if you choose regions does Fog Scout change the Windows hosts file", "https://deadbydaylight.com/eula/",
         "everyone in the call must agree", "Dead by Daylight is a trademark of Behaviour Interactive",
         "used with permission from Hens. The permission covers Fog Scout only", "Apache License 2.0",
@@ -33,7 +35,9 @@ LEGAL = {
         "[`LICENSE`](LICENSE) (alle Rechte vorbehalten)", "Eine offizielle Freigabe für Map-Overlays gibt es nicht",
         "greift nicht auf den Spielprozess", "samt den Namen, die daneben stehen", "beides ist Standard aus",
         "eher als Vorteil gelten als die Karte",
-        "https://forums.bhvr.com/dead-by-daylight/kb/articles/139-game-rules", "Turniere und Ligen haben eigene Regeln",
+        "als Grund für eine Sperre ([Game Bans](https://support.deadbydaylight.com/hc/en-us/articles/45521322753428-Game-Bans))",
+        "Eine offizielle Freigabe für Map-Overlays kennen wir nicht, und Fog Scout ist nicht freigegeben. Den Entscheid trifft Behaviour.",
+        "Turniere und Ligen haben eigene Regeln",
         "Nur wenn du Regionen wählst, ändert Fog Scout die Windows-hosts-Datei", "https://deadbydaylight.com/eula/",
         "müssen alle im Gespräch einverstanden sein", "Dead by Daylight ist eine Marke von Behaviour Interactive",
         "Nutzung mit Erlaubnis von Hens. Die Erlaubnis gilt nur für Fog Scout", "Apache License 2.0",
@@ -88,6 +92,7 @@ def test_every_relative_link_and_anchor_leads_somewhere(name):
         target = os.path.normpath(os.path.join(os.path.dirname(name), path)).replace(os.sep, "/") if path else name
         assert not target.startswith("..") and os.path.isfile(os.path.join(ROOT, *target.split("/"))), link
         assert not anchor or anchor in _anchors(_read(target)), link
+    assert "forums.bhvr.com" not in _read(name)                    # gone since December 2026: no link, no quote from there
 
 
 def test_the_anchor_check_tells_a_wrong_anchor():
