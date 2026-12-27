@@ -437,6 +437,10 @@ T = {
         'ゲームモード',
     'Eigener Charakter':
         '自分のキャラクター',
+    'Herkunft':
+        '記録元',
+    'nur Match-Daten':
+        'マッチデータのみ',
     'Eigene Perks':
         '自分のパーク',
     'JSON (für eigene Auswertungen)':
@@ -1694,6 +1698,8 @@ T = {
         '{n}M',
     'Ø BP':
         '平均 BP',
+    '{n} × Match überschneidet sich mit einer Runde – nur die Runde zählt.':
+        '{n} 件のマッチがラウンドと重なっています。ラウンドだけを数えます。',
     '✓ {n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         '✓ ラウンド終了が {n} 回検出されませんでしたが、統計ページの長さで数えました。',
     'Runden vom Map-Banner bis zum Rundenende (ab 1 min), nur lokal gespeichert. Kills, Escapes und Bloodpoints laut stats.deadbydaylight.com, sobald eine Runde dort zugeordnet ist.':
@@ -2693,8 +2699,8 @@ T = {
         'マップバナーからラウンド終了まで',
     'BP':
         'BP',
-    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches ohne erkannte Runde gar nicht.':
-        '保存された {n} 件のマッチにロードアウトがありますが、この選択範囲には含まれていません。カスタムマッチは役割フィルター「カスタムマッチ」でのみ、ファーミングラウンドは「ファーミングを除外」がオンだと数えられず、検出されたラウンドのないマッチは一切数えられません。',
+    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches unter einer Minute, vor der ersten Fog-Scout-Runde oder gelöschte gar nicht.':
+        '保存された {n} 件のマッチにロードアウトがありますが、この選択範囲には含まれていません。カスタムマッチは役割フィルター「カスタムマッチ」でのみ、ファーミングラウンドは「ファーミングを除外」がオンだと数えられず、1分未満のマッチ、最初の Fog Scout ラウンドより前のマッチ、削除したマッチは一切数えられません。',
     'DBD-Fenster wieder gross genug – Overlay wieder an.':
         'DBD ウィンドウが再び十分な大きさになりました – オーバーレイを再表示しました。',
     'Overlay anzeigen':
@@ -5331,6 +5337,8 @@ T = {
         'キル、脱出、ブラッドポイントは統計ページから取得します – そのためにマッチデータを一度設定してください。',
     'Nicht gezählt: {n} × Rundenende nicht erkannt (die nächste Map kam, bevor das Ende erkannt wurde). Zuletzt: {map}, {when}.':
         '数えられていません：ラウンド終了が {n} 回検出されませんでした（終了を検出する前に次のマップが来ました）。最後：{map}、{when}。',
+    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming ist hier nur an eingetragenen Farming-Gegnern zu erkennen.':
+        'Fog Scout なしでプレイした {n} 件をマッチデータから数えました。「今日」には含まれません。ここでのファーミングは、登録したファーミング仲間からのみ判別できます。',
     '{n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         'ラウンド終了が {n} 回検出されませんでしたが、統計ページの長さで数えました。',
     '{n} × Map mitten im Match falsch erkannt (laut Stats-Seite lief da schon ein Match) – nicht gezählt. Zuletzt: {map}, {when}.':

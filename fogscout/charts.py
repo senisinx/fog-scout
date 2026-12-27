@@ -572,7 +572,7 @@ def today_outcomes(rounds, off: dict, now: float | None = None) -> list:
     from . import history, official
     since = history.period_start("day", time.time() if now is None else now)
     out = []
-    for r in sorted((r for r in rounds if r.t >= since and history.normal(r)), key=lambda r: r.t):
+    for r in sorted((r for r in history.own(rounds) if r.t >= since and history.normal(r)), key=lambda r: r.t):
         m = off.get(id(r))
         out.append((r.role, official.kills(m) if m is not None else None,
                     official.escaped(m) if m is not None else None))

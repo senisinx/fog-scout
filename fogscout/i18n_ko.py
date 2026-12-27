@@ -437,6 +437,10 @@ T = {
         '게임 모드',
     'Eigener Charakter':
         '내 캐릭터',
+    'Herkunft':
+        '출처',
+    'nur Match-Daten':
+        '매치 데이터만',
     'Eigene Perks':
         '내 퍼크',
     'JSON (für eigene Auswertungen)':
@@ -1694,6 +1698,8 @@ T = {
         '{n}M',
     'Ø BP':
         '평균 BP',
+    '{n} × Match überschneidet sich mit einer Runde – nur die Runde zählt.':
+        '매치 {n}개가 라운드와 겹칩니다. 라운드만 집계합니다.',
     '✓ {n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         '✓ 라운드 종료를 {n}회 인식하지 못했지만 통계 페이지의 길이로 집계했습니다.',
     'Runden vom Map-Banner bis zum Rundenende (ab 1 min), nur lokal gespeichert. Kills, Escapes und Bloodpoints laut stats.deadbydaylight.com, sobald eine Runde dort zugeordnet ist.':
@@ -2693,8 +2699,8 @@ T = {
         '맵 배너부터 라운드 종료까지',
     'BP':
         'BP',
-    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches ohne erkannte Runde gar nicht.':
-        '저장된 매치 {n}개에 로드아웃이 있지만 이 선택에는 하나도 없습니다. 사용자 지정 게임은 역할 필터 ‘사용자 지정 게임’에서만, 파밍 라운드는 ‘파밍 숨기기’가 켜져 있으면 집계되지 않으며, 인식된 라운드가 없는 매치는 전혀 집계되지 않습니다.',
+    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches unter einer Minute, vor der ersten Fog-Scout-Runde oder gelöschte gar nicht.':
+        '저장된 매치 {n}개에 로드아웃이 있지만 이 선택에는 하나도 없습니다. 사용자 지정 게임은 역할 필터 ‘사용자 지정 게임’에서만, 파밍 라운드는 ‘파밍 숨기기’가 켜져 있으면 집계되지 않으며, 1분 미만이거나 첫 Fog Scout 라운드보다 이전이거나 삭제한 매치는 전혀 집계되지 않습니다.',
     'DBD-Fenster wieder gross genug – Overlay wieder an.':
         'DBD 창이 다시 충분히 커졌습니다 – 오버레이가 다시 켜졌습니다.',
     'Overlay anzeigen':
@@ -5331,6 +5337,8 @@ T = {
         '처치, 탈출, 블러드포인트는 통계 페이지에서 가져옵니다 – 이를 위해 매치 데이터를 한 번 설정하세요.',
     'Nicht gezählt: {n} × Rundenende nicht erkannt (die nächste Map kam, bevor das Ende erkannt wurde). Zuletzt: {map}, {when}.':
         '집계되지 않음: 라운드 종료 인식 실패 {n}회(종료를 인식하기 전에 다음 맵이 나옴). 마지막: {map}, {when}.',
+    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming ist hier nur an eingetragenen Farming-Gegnern zu erkennen.':
+        'Fog Scout 없이 플레이한 {n}개를 매치 데이터에서 집계했습니다. ‘오늘’에는 포함되지 않습니다. 여기서 파밍은 등록한 파밍 파트너로만 구분할 수 있습니다.',
     '{n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         '라운드 종료를 {n}회 인식하지 못했지만 통계 페이지의 길이로 집계했습니다.',
     '{n} × Map mitten im Match falsch erkannt (laut Stats-Seite lief da schon ein Match) – nicht gezählt. Zuletzt: {map}, {when}.':

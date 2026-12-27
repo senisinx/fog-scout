@@ -232,6 +232,8 @@ DEFAULTS = {
     "official_notify": True,
     "farming_crossplay": True,          # 1.2.20: a round whose lobby showed cross-play off is a farming round
     "farming_region": "ap-southeast-1",  # … and every round on this server region ("" = none)
+    "rounds_deleted": [],               # FSC-0026: [start, map id] of the rounds deleted by hand (newest last, at most
+                                        # official.DELETED_MAX) – their match must not come back as a round of its own
     "farming_ignored": [],              # 1.6.1: rounds (repr of the start) not to offer as farming again
     "farming_opponents": [],            # 1.8.73: characters (as the stats page names them) you only meet while farming
     "rec_on": False,                    # 1.4: round recordings with OBS (obs-websocket on this PC)
@@ -455,7 +457,8 @@ def export_settings(data: dict, path: str) -> None:
 
 
 # per-PC values that must not come along from a backup (other folder / other machine)
-LOCAL_KEYS = ("setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "layouts", "layout_key",
+# FSC-0026: "rounds_deleted" = when and where the user played, only good beside this PC's own rounds.jsonl
+LOCAL_KEYS = ("rounds_deleted", "setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "layouts", "layout_key",
               "rec_volume", "rec_rel", "rec_folder", "rec_password", "spotify_token", "seen_version",
               "youtube_client_id", "youtube_client_secret", "youtube_token", "youtube_queue", "youtube_quota", "shots_folder",
               "editor_layout", "claude_key", "openai_key", "openai_spent", "openai_told",
@@ -482,12 +485,12 @@ KEPT_CONTENT = ("map_notes", "killer_notes", "edit_templates", "map_favorites") 
 
 def reset_data(current: dict, keep_content: bool = True) -> dict:
     """1.2.19 ("Alle Einstellungen zurücksetzen"): the defaults, with the PC-specific values (LOCAL_KEYS) of
-    ``current`` kept – the window geometry, the setup marker, the download folder; the layouts per window size
+    ``current`` kept – the window geometry, the setup marker, the download folder, the rounds deleted by hand; the layouts per window size
     go with the layout (they are layout). ``welcome_seen`` stays: the assistant is not forced again. 1.57.70 (deep
     review DATA-03): the notes per map and killer and the editor's templates stay too (``keep_content``) – they are
     the user's writing, the reset deleted them without a word."""
     data = copy.deepcopy(DEFAULTS)
-    for k in ("setup_version", "setup_root", "qt_geometry", "official_dir"):
+    for k in ("setup_version", "setup_root", "qt_geometry", "official_dir", "rounds_deleted"):
         if k in current:
             data[k] = copy.deepcopy(current[k])
     if current.get("welcome_seen"):

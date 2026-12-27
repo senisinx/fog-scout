@@ -437,6 +437,10 @@ T = {
         'Режим игры',
     'Eigener Charakter':
         'Свой персонаж',
+    'Herkunft':
+        'Источник',
+    'nur Match-Daten':
+        'только данные матча',
     'Eigene Perks':
         'Свои навыки',
     'JSON (für eigene Auswertungen)':
@@ -1694,6 +1698,8 @@ T = {
         '{n} млн',
     'Ø BP':
         'Ср. BP',
+    '{n} × Match überschneidet sich mit einer Runde – nur die Runde zählt.':
+        '{n} × матч пересекается с раундом — считается только раунд.',
     '✓ {n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         '✓ {n} × конец раунда не распознан, но засчитан с длительностью со страницы статистики.',
     'Runden vom Map-Banner bis zum Rundenende (ab 1 min), nur lokal gespeichert. Kills, Escapes und Bloodpoints laut stats.deadbydaylight.com, sobald eine Runde dort zugeordnet ist.':
@@ -2693,8 +2699,8 @@ T = {
         'от баннера карты до конца раунда',
     'BP':
         'BP',
-    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches ohne erkannte Runde gar nicht.':
-        'У сохранённых матчей ({n}) есть снаряжение, но ни один из них не входит в эту выборку. Свои игры учитываются только с фильтром роли «Свои игры», фарм-раунды — не со «Скрыть фарм», матчи без распознанного раунда — вообще нет.',
+    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches unter einer Minute, vor der ersten Fog-Scout-Runde oder gelöschte gar nicht.':
+        'У сохранённых матчей ({n}) есть снаряжение, но ни один из них не входит в эту выборку. Свои игры учитываются только с фильтром роли «Свои игры», фарм-раунды — не со «Скрыть фарм», матчи короче минуты, до первого раунда Fog Scout и удалённые — вообще нет.',
     'DBD-Fenster wieder gross genug – Overlay wieder an.':
         'Окно DBD снова достаточно большое — оверлей снова включён.',
     'Overlay anzeigen':
@@ -5331,6 +5337,8 @@ T = {
         'Убийства, побеги и очки крови берутся со страницы статистики — для этого один раз настройте данные матчей.',
     'Nicht gezählt: {n} × Rundenende nicht erkannt (die nächste Map kam, bevor das Ende erkannt wurde). Zuletzt: {map}, {when}.':
         'Не засчитано: {n} × конец раунда не распознан (следующая карта появилась раньше, чем был распознан конец). Последний: {map}, {when}.',
+    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming ist hier nur an eingetragenen Farming-Gegnern zu erkennen.':
+        '{n} × сыграно без Fog Scout, засчитано по данным матчей. «Сегодня» их не учитывает. Фарм здесь можно распознать только по указанным партнёрам по фарму.',
     '{n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         '{n} × конец раунда не распознан, но засчитан с длительностью со страницы статистики.',
     '{n} × Map mitten im Match falsch erkannt (laut Stats-Seite lief da schon ein Match) – nicht gezählt. Zuletzt: {map}, {when}.':

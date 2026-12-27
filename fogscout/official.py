@@ -767,6 +767,48 @@ def link(rounds, matches, map_id_of) -> tuple:
     return tied, other
 
 
+DELETED_MAX = 500                       # rounds deleted by hand that are remembered (setting rounds_deleted)
+
+
+@dataclass
+class Deleted:
+    """A round the user deleted, as far as link() needs it."""
+    t: float
+    map_id: str
+
+
+def deleted_rounds(raw) -> list:
+    """The setting rounds_deleted, [[start, map id], …], without what is no such pair (the file can be edited)."""
+    return [Deleted(float(x[0]), x[1]) for x in (raw if isinstance(raw, list) else ())
+            if isinstance(x, (list, tuple)) and len(x) == 2 and type(x[0]) in (int, float) and abs(x[0]) < 1e12
+            and isinstance(x[1], str)][-DELETED_MAX:]
+
+
+def alone(matches, taken, counted, map_id_of, since, deleted=()) -> tuple:
+    """FSC-0026: the matches that count as a round of their own because Fog Scout was not running (or missed them) ->
+    (those, the ones left out because they overlap a round of ``counted``).
+
+    A match counts exactly once: not when its id() is in ``taken`` (a counted round has it), not when an own counted
+    round lies over it although link() did not tie the two, not when it is shorter than a round or of unknown length,
+    not before ``since`` (None: there are no own rounds) and not when it belongs to a round of ``deleted`` – by
+    the rules of link(), so it also stays away when it is only read after the round was deleted."""
+    if since is None:
+        return [], []
+    left = [m for m in matches if id(m) not in taken and m.seconds >= MIN_ROUND and m.t >= since]
+    spans = sorted((r.t, r.t + r.seconds) for r in counted)
+    starts, ends, top = [a for a, _b in spans], [], float("-inf")
+    for _a, b in spans:                              # the latest end of all rounds up to this one
+        top = max(top, b)
+        ends.append(top)
+    out, over = [], []
+    for m in left:
+        k = bisect.bisect_left(starts, m.t + m.seconds)
+        (over if k and ends[k - 1] > m.t else out).append(m)
+    gone, _other = link(deleted, out, map_id_of)
+    ids = {id(m) for m in gone.values()}
+    return [m for m in out if id(m) not in ids], over
+
+
 def phantoms(rounds, tied) -> set:
     """Indices of untied rounds whose banner falls into the middle of a match that already belongs to another
     round: DBD shows the banner only at the start, so it was something in the game world that looked like one

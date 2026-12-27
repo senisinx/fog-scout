@@ -327,6 +327,10 @@ EN = {
         "banner corpus into one ZIP file – to keep or for another PC. Recordings and logs stay out.",
     "Spielmodus": "Game mode",
     "Eigener Charakter": "Own character",
+    'Herkunft':
+        'Source',
+    'nur Match-Daten':
+        'match data only',
     "Eigene Perks": "Own perks",
     "JSON (für eigene Auswertungen)": "JSON (for your own evaluations)",
     "Eine Liste mit einem Objekt je Runde, die Spaltentitel als Schlüssel – für eigene Auswertungen (Python, Tabellen, jq).":
@@ -1276,6 +1280,8 @@ EN = {
         "End of round detected: median {off} against the end on the page ({n} rounds; + = later)",
     "{n} Mio.": "{n}M",
     "Ø BP": "Avg. BP",
+    '{n} × Match überschneidet sich mit einer Runde – nur die Runde zählt.':
+        '{n} × a match overlaps a round – only the round counts.',
     "✓ {n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.":
         "✓ {n} × end of round not detected, but counted with the length from the stats page.",
     # statistics: official data in the tables, check in tab Erkennung (1.36)
@@ -2111,7 +2117,7 @@ EN = {
     'Spielzeit': 'Play time',
     'vom Map-Banner bis zum Rundenende': 'from the map banner to the end of the round',
     'BP': 'BP',
-    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches ohne erkannte Runde gar nicht.': '{n} saved matches have a loadout, but none of them is in this selection. Custom games only count with the role filter “Custom games”, farming rounds not with “Hide farming”, matches without a detected round not at all.',
+    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches unter einer Minute, vor der ersten Fog-Scout-Runde oder gelöschte gar nicht.': '{n} saved matches have a loadout, but none of them is in this selection. Custom games only count with the role filter “Custom games”, farming rounds not with “Hide farming”, matches shorter than a minute, from before the first Fog Scout round or deleted ones not at all.',
     'DBD-Fenster wieder gross genug – Overlay wieder an.': 'DBD window big enough again – overlay back on.',
     "Overlay anzeigen": "Show the overlay",
     'Hauptschalter: aus = das Programm zeigt im Spiel nichts (Karte, Systemwerte, Heute, Musik). Erkennung, '
@@ -3967,6 +3973,8 @@ EN = {
         "Kills, escapes and bloodpoints come from the stats page – set up the match data once for them.",
     "Nicht gezählt: {n} × Rundenende nicht erkannt (die nächste Map kam, bevor das Ende erkannt wurde). Zuletzt: {map}, {when}.":
         "Not counted: {n} × end of round not detected (the next map came before the end was detected). Last: {map}, {when}.",
+    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming ist hier nur an eingetragenen Farming-Gegnern zu erkennen.':
+        '{n} × played without Fog Scout, counted from the match data. “Today” does not count them. Farming can only be told here by the farming partners you entered.',
     "{n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.":
         "{n} × end of round not detected, but counted with the length from the stats page.",
     "{n} × Map mitten im Match falsch erkannt (laut Stats-Seite lief da schon ein Match) – nicht gezählt. Zuletzt: {map}, {when}.":
