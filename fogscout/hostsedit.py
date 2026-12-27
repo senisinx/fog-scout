@@ -92,8 +92,12 @@ def hosts_path() -> str:
 def read_text(path: str | None = None) -> str:
     """The hosts file as text. latin-1 maps every byte 1:1, so writing it back keeps
     whatever encoding the file had."""
-    with open(path or hosts_path(), "rb") as fh:
-        return fh.read().decode("latin-1")
+    return _bytes(path or hosts_path()).decode("latin-1")
+
+
+def _bytes(path: str) -> bytes:
+    with open(path, "rb") as fh:
+        return fh.read()
 
 
 # ------------------------------------------------------------------ parsing
@@ -120,6 +124,7 @@ def _entries(lines):
 # red-team audit RS-008: the comment lines build() writes into the section – without the end marker only these (and
 # blank lines, and entries of managed names only) belong to it; any other comment is the user's and stays
 OWN_COMMENTS = ("# Written by Fog Scout", "# Written by DbD Map Scout", "# allowed: ")
+MYC_COMMENTS = ("# Edited by Make Your Choice",)       # its heading; it also lists allowed servers, a bare name each
 
 
 def _ours(line: str) -> bool:
@@ -152,6 +157,30 @@ def _own_section(lines):
     return _section(lines, BEGIN, END) or _section(lines, OLD_BEGIN, OLD_END)
 
 
+def _without(raw: str, managed):
+    """An entry without the managed names, as it is when it has none; None when nothing is left of it."""
+    body, sep, comment = raw.partition("#")
+    parts = body.split()
+    if len(parts) < 2 or not any(p.lower() in managed for p in parts[1:]):
+        return raw
+    rest = [p for p in parts[1:] if p.lower() not in managed]
+    return " ".join([parts[0]] + rest) + (f" {sep}{comment}" if sep else "") if rest else None
+
+
+def _unmark(lines, begin, end, managed, known, names=False):
+    """Takes a section out of ``lines``: its marks, blank lines, comments that start with one of ``known`` (``names``: or are
+    just a managed name), and entries of managed names. FSC-0025 (review): whatever else stands between the marks is somebody's
+    own and stays, in its order – also a comment we are not sure of."""
+    found = _section(lines, begin, end)
+    if not found:
+        return
+    first, last = found
+    inside = [_without(raw, managed) for raw in lines[first:last + 1]
+              if raw.strip() not in ("", begin, end) and not raw.strip().startswith(known)
+              and not (names and raw.strip().removeprefix("#").strip().lower() in managed)]
+    lines[first:last + 1] = [raw for raw in inside if raw is not None]
+
+
 def analyse(text: str, managed=MANAGED) -> dict:
     """What the hosts file currently does with the managed server names."""
     managed = {m.lower() for m in managed}
@@ -178,24 +207,10 @@ def build(text: str, block, managed=MANAGED, remove_foreign: bool = True, note: 
     managed = {m.lower() for m in managed}
     lines = _lines(text)
     for begin, end in ((BEGIN, END), (OLD_BEGIN, OLD_END)):      # 1.9: an old-name section goes as well
-        own = _section(lines, begin, end)
-        if own:
-            del lines[own[0]:own[1] + 1]
+        _unmark(lines, begin, end, managed, OWN_COMMENTS)
     if remove_foreign:
-        myc = _section(lines, MYC_MARK, MYC_MARK)
-        if myc:
-            del lines[myc[0]:myc[1] + 1]
-        keep = []
-        for raw in lines:
-            body, sep, comment = raw.partition("#")
-            parts = body.split()
-            if len(parts) >= 2 and any(p.lower() in managed for p in parts[1:]):
-                rest = [p for p in parts[1:] if p.lower() not in managed]
-                if not rest:
-                    continue                                  # only our servers on this line -> drop it
-                raw = " ".join([parts[0]] + rest) + (f" {sep}{comment}" if sep else "")
-            keep.append(raw)
-        lines = keep
+        _unmark(lines, MYC_MARK, MYC_MARK, managed, MYC_COMMENTS, names=True)
+        lines = [raw for raw in (_without(x, managed) for x in lines) if raw is not None]
     while lines and not lines[-1].strip():
         lines.pop()
     block = [b.lower() for b in block]
@@ -252,7 +267,8 @@ def flush_dns() -> bool:
 # program ends with) nor 1 (what Python ends with after an exception). 2 and the twenties: the hosts file is as it was.
 # The thirties: writing had begun.
 EXIT_USAGE, EXIT_CHANGED, EXIT_SAME = 2, 10, 11
-EXIT_DENIED, EXIT_MISSING, EXIT_IN_USE, EXIT_BACKUP, EXIT_BEFORE, EXIT_IN_THE_WAY = 20, 21, 22, 23, 24, 25
+EXIT_DENIED, EXIT_MISSING, EXIT_IN_USE, EXIT_BACKUP, EXIT_BEFORE = 20, 21, 22, 23, 24
+EXIT_IN_THE_WAY, EXIT_MEANWHILE = 25, 26
 EXIT_WRITING, EXIT_DIFFERS, EXIT_UNREAD, EXIT_AFTER = 30, 31, 32, 39
 ORDER = "v2"                           # the form of the order; another form gets another word, so old and new part here
 
@@ -282,13 +298,14 @@ class _InTheWay(Exception):
     """Something that is no plain file has the name BACKUP_PART."""
 
 
-def _back_up(path: str, data: bytes) -> None:
-    """``data`` (the file before the first change) next to it, once. FSC-0025: written under another name, read again and
-    only then renamed – what broke off halfway never counts as the original. A rest of that is replaced, but only a plain
-    file with one name: never through a link or junction, nor one that has a second name elsewhere."""
+def _back_up(path: str, data: bytes) -> bool:
+    """``data`` (the file before the first change) next to it, once; whether this run made it. FSC-0025: written under
+    another name, read again and only then renamed – what broke off halfway never counts as the original. A rest of that
+    is replaced, but only a plain file with one name: never through a link or junction, nor one that has a second name
+    elsewhere."""
     backup, part = path + BACKUP_SUFFIX, path + BACKUP_PART
     if os.path.exists(backup) or os.path.exists(path + OLD_BACKUP_SUFFIX):       # 1.9: made under the old name
-        return
+        return False
     if os.path.lexists(part):
         st = os.lstat(part)
         if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or getattr(st, "st_file_attributes", 0) & 0x400:
@@ -306,6 +323,7 @@ def _back_up(path: str, data: bytes) -> None:
         if os.path.lexists(backup):                    # Windows refuses by itself, other systems would replace it
             raise FileExistsError(backup)
         os.rename(part, backup)
+        return True
     except Exception:
         try:
             os.remove(part)
@@ -314,18 +332,23 @@ def _back_up(path: str, data: bytes) -> None:
         raise
 
 
-def _write(path: str, new: str) -> int:
+def _write(path: str, old: bytes, new: str) -> int:
+    """``new`` into the file, if ``old`` is still what is in it."""
     begun, code, was_ro = False, EXIT_CHANGED, _set_readonly(path, False)
     try:
         # 1.50.5 (review): written over the old bytes and cut to length afterwards, then flushed to the disk –
         # "wb" emptied the file first, so a crash or a locked file right then left an empty hosts file
         with open(path, "r+b") as fh:
             data = new.encode("latin-1")
-            begun = True                               # before the first write, not after it
-            fh.write(data)
-            fh.truncate()
-            fh.flush()
-            os.fsync(fh.fileno())
+            if fh.read() == old:                       # through the same open file as the write
+                fh.seek(0)
+                begun = True                           # before the first write, not after it
+                fh.write(data)
+                fh.truncate()
+                fh.flush()
+                os.fsync(fh.fileno())
+            else:
+                code = EXIT_MEANWHILE
     except Exception as e:
         code = (EXIT_WRITING if isinstance(e, OSError) else EXIT_AFTER) if begun else _before(e)
     if was_ro:
@@ -347,17 +370,27 @@ def apply(allowed, remove_foreign: bool = True) -> int:
     try:
         path = hosts_path()
         text = read_text(path)
+        old = text.encode("latin-1")
         block = [] if allowed is None else block_list(allowed)
         new = build(text, block, MANAGED, remove_foreign, "allowed: " + ", ".join(allowed) if block else "")
         if new.replace("\r\n", "\n").rstrip() == text.replace("\r\n", "\n").rstrip():
             return EXIT_SAME                           # nothing to do
+        # FSC-0025 (review): what another program saved since it was read would be gone – looked at before the backup and
+        # again right before the write. No second try by itself: whoever asked decides on what is there now
+        if _bytes(path) != old:
+            return EXIT_MEANWHILE
         try:
-            _back_up(path, text.encode("latin-1"))
+            made = _back_up(path, old)
         except _InTheWay:
             return EXIT_IN_THE_WAY
         except Exception:
             return EXIT_BACKUP
-        code = _write(path, new)
+        code = _write(path, old, new)
+        if code == EXIT_MEANWHILE and made:            # it would pass for the original, without the other's entries
+            try:
+                os.remove(path + BACKUP_SUFFIX)
+            except OSError:
+                pass                                   # nothing was written, that stays the answer
     except Exception as e:                             # _write answers with a code once it has begun
         return _before(e)
     if code == EXIT_CHANGED:

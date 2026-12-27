@@ -237,6 +237,8 @@ OUTCOMES = {
     hostsedit.EXIT_BEFORE: N_("Fehler vor dem Schreiben. Die hosts-Datei ist unverändert (Code {code})."),
     hostsedit.EXIT_IN_THE_WAY: N_("Keine Sicherungskopie möglich: Neben der hosts-Datei liegt {name}, und das ist keine "
                                   "gewöhnliche Datei. Die hosts-Datei ist unverändert (Code {code})."),
+    hostsedit.EXIT_MEANWHILE: N_("Ein anderes Programm hat die hosts-Datei gerade geändert. Bitte noch einmal anwenden. "
+                                 "Fog Scout hat nichts geschrieben (Code {code})."),
     hostsedit.EXIT_WRITING: N_("Das Schreiben ist abgebrochen. Die hosts-Datei kann teilweise geändert sein (Code {code})."),
     hostsedit.EXIT_DIFFERS: N_("Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom "
                                "Virenschutz oder einem anderen Programm (Code {code})."),

@@ -308,8 +308,67 @@ def test_4_a_read_only_file_is_written_and_read_only_again(hosts):
         os.chmod(hosts, 0o666)
 
 
+OTHERS_LINE = b"192.168.1.20 printer.local\r\n"
+
+
+@pytest.mark.parametrize("backup", [None, b"# the original\r\n"])
+@pytest.mark.parametrize("when", ["before the backup", "after the backup", "same length"])
+def test_4_what_another_program_writes_meanwhile_is_not_lost(when, backup, hosts, opening, monkeypatch):
+    """Read, then somebody saves, then we would write what we had read: their entry was gone from the file – and from a
+    backup made just now. Nothing is written, and no backup of the old state stays from this run."""
+    if backup:
+        backup_of(hosts).write_bytes(backup)
+    theirs = PLAIN.replace(b"192.168.1.10", b"192.168.1.99") if when == "same length" else PLAIN + OTHERS_LINE
+    modes = []
+
+    def save():
+        with os.fdopen(os.open(hosts, os.O_WRONLY | os.O_TRUNC | getattr(os, "O_BINARY", 0)), "wb") as fh:
+            fh.write(theirs)
+    if when == "before the backup":
+        real = hostsedit.build
+        monkeypatch.setattr(hostsedit, "build", lambda *a, **k: (save(), real(*a, **k))[1])
+    else:
+        real = hostsedit._set_readonly
+        monkeypatch.setattr(hostsedit, "_set_readonly", lambda path, on: (on or save(), real(path, on))[1])
+    opening(lambda path, mode: path == str(hosts) and modes.append(mode), None)
+    assert helper("v2", "allow", "eu-west-1") == 26
+    assert hosts.read_bytes() == theirs
+    assert sorted(x.name for x in hosts.parent.iterdir()) == ["hosts"] + ["hosts.fogscout-backup"] * bool(backup)
+    assert not backup or backup_of(hosts).read_bytes() == backup
+    assert modes.count("r+b") == (when != "before the backup")   # looked at through the file it would write to
+    monkeypatch.undo()                                           # both fixtures' and this test's: set again what is needed
+    monkeypatch.setattr(hostsedit, "hosts_path", lambda: str(hosts))
+    monkeypatch.setattr(hostsedit, "flush_dns", lambda: True)
+    assert helper("v2", "allow", "eu-west-1") == 10              # once more, by hand: with their entry
+    assert hosts.read_bytes().startswith(theirs) and backup_of(hosts).read_bytes() == (backup or theirs)
+
+
+def test_4_a_backup_that_does_not_go_away_changes_nothing_about_the_answer(hosts, monkeypatch):
+    real = hostsedit._set_readonly
+    monkeypatch.setattr(hostsedit, "_set_readonly", lambda path, on: (hosts.write_bytes(PLAIN + OTHERS_LINE), real(path, on))[1])
+
+    def refuse(_path):
+        raise PermissionError(13, "in use")
+    monkeypatch.setattr(os, "remove", refuse)
+    assert helper("v2", "allow", "eu-west-1") == 26 and hosts.read_bytes() == PLAIN + OTHERS_LINE
+
+
+def test_4_the_read_only_mark_comes_back_when_nothing_was_written(hosts, monkeypatch):
+    calls = []
+
+    def mark(_path, on):
+        calls.append(on)
+        if not on:
+            with open(hosts, "ab") as fh:
+                fh.write(OTHERS_LINE)
+        return True
+    monkeypatch.setattr(hostsedit, "_set_readonly", mark)
+    assert helper("v2", "allow", "eu-west-1") == 26 and calls == [False, True]
+    assert hosts.read_bytes() == PLAIN + OTHERS_LINE
+
+
 # ------------------------------------------------------------------ 5: every code has its words
-CODES = (2, 20, 21, 22, 23, 24, 25, 30, 31, 32, 39)
+CODES = (2, 20, 21, 22, 23, 24, 25, 26, 30, 31, 32, 39)
 STRANGE = (0, 1, 5, 259, 0xC0000005, None)
 
 
@@ -490,16 +549,32 @@ def tab(monkeypatch):
                     return
             pytest.fail(f"no {until}")
 
+        def gate(self):
+            """An event a stand-in waits for; the end of the test sets it at the latest."""
+            self.gates.append(threading.Event())
+            return self.gates[-1]
+
         @property
         def off(self):
             return [b.off for b in self.srv_btns]
-    return Tab()
+    there = set(threading.enumerate())
+    t = Tab()
+    t.gates = []
+    yield t
+    # Before monkeypatch takes the stand-ins back (this fixture asked for it, so it goes first): a thread that lived on
+    # would find the real run_job – and with it the real hosts file. Nothing here may outlive its test.
+    for g in t.gates:
+        g.set()
+    mine = [x for x in threading.enumerate() if x not in there and x.name in ("hosts", "ping")]
+    for x in mine:
+        x.join(15)
+    assert [x.name for x in mine if x.is_alive()] == []
 
 
 @pytest.fixture
-def slow(monkeypatch):
-    """A helper that ends when the test says so."""
-    end, runs = threading.Event(), []
+def slow(tab, monkeypatch):
+    """A helper that ends when the test says so, or with it."""
+    end, runs = tab.gate(), []
 
     def run(allowed, hwnd=None, waiting=None, **_k):
         runs.append(allowed)
@@ -508,8 +583,7 @@ def slow(monkeypatch):
         end.wait(10)
         return {"ok": True, "changed": True}
     monkeypatch.setattr(regions, "run_job", run)
-    yield types.SimpleNamespace(end=end, runs=runs)
-    end.set()
+    return types.SimpleNamespace(end=end, runs=runs)
 
 
 def test_7_while_the_helper_still_works_only_the_ping_is_free(tab, slow):
@@ -545,7 +619,7 @@ def test_7_a_ping_meanwhile_gives_nothing_else_free(tab, slow):
 
 
 def test_7_the_helper_ends_while_a_ping_runs(tab, slow, monkeypatch):
-    ping = threading.Event()
+    ping = tab.gate()
     monkeypatch.setattr(regions, "measure_all", lambda *a, **k: ping.wait(10) and {})
     tab.srv_apply()
     tab.pump("srv_wait")
@@ -559,12 +633,13 @@ def test_7_the_helper_ends_while_a_ping_runs(tab, slow, monkeypatch):
 
 def test_7_the_waiting_thread_does_not_hold_the_program_open(tab, slow):
     tab.srv_apply()
+    tab.pump("srv_wait")
     mine = [t for t in threading.enumerate() if t.name == "hosts"]
     assert mine and all(t.daemon for t in mine)
 
 
 def test_7_the_result_of_the_helper_does_not_end_a_ping_that_runs(tab, slow, monkeypatch):
-    ping, pings = threading.Event(), []
+    ping, pings = tab.gate(), []
     monkeypatch.setattr(regions, "measure_all", lambda *a, **k: pings.append(1) or ping.wait(10) and {})
     tab.srv_apply()
     tab.pump("srv_wait")
@@ -613,6 +688,112 @@ def test_9_no_order_can_name_another_server(hosts):
         assert hosts.read_bytes() == PLAIN
     assert helper("v2", "allow", "eu-west-1") == 10
     assert blocked(hosts.read_bytes()) == names_of(set(VISIBLE + OTHERS) - {"eu-west-1"})
+
+
+# ------------------------------------------------------------------ 9b: what others wrote between the marks stays
+KINDS = {"own": (hostsedit.BEGIN, hostsedit.END), "old name": (hostsedit.OLD_BEGIN, hostsedit.OLD_END),
+         "Make Your Choice": (hostsedit.MYC_MARK, hostsedit.MYC_MARK)}
+EU_1, US_1 = "gamelift.eu-west-1.amazonaws.com", "gamelift.us-east-1.amazonaws.com"
+# what stands between the marks -> what is left of it
+THEIRS = {
+    "entry": ("192.168.1.20\tprinter.local  # office ", "192.168.1.20\tprinter.local  # office "),
+    "mixed": (f"192.168.1.20 printer.local {US_1} nas.local # both", "192.168.1.20 printer.local nas.local # both"),
+    "comment": ("  # my own note", "  # my own note"),
+    "comment naming a server": (f"# {US_1} was slow", f"# {US_1} was slow"),
+    "comment naming the tool": ("# Make Your Choice: ask Kim", "# Make Your Choice: ask Kim"),
+    "switched off": (f"#192.168.1.20 {US_1}", f"#192.168.1.20 {US_1}"),
+    "latin-1": ("192.168.1.20 b\xfcro.local # Ger\xe4t \x85 \x0c \xff", "192.168.1.20 b\xfcro.local # Ger\xe4t \x85 \x0c \xff"),
+    "half a line": ("192.168.1.20", "192.168.1.20"),
+}
+
+
+def marked(kind, *between, end=True):
+    first, last = KINDS[kind]
+    ours = {"own": ["# Written by Fog Scout. Blocked names = x", "# allowed: x"],
+            "old name": ["# Written by DbD Map Scout."], "Make Your Choice": ["# Edited by Make Your Choice (x)", "", f"# {EU_1}"] * end}[kind]
+    lines = ["127.0.0.1 localhost", "", first, *ours, f"0.0.0.0 {EU_1}", *between, "", f"0.0.0.0 {US_1}"]
+    return "\r\n".join(lines + [last] * end + ["10.0.0.9 after.local", ""]).encode("latin-1")
+
+
+def left(data):
+    return [x for x in data.decode("latin-1").split("\r\n") if x.strip()]
+
+
+@pytest.mark.parametrize("what", THEIRS)
+@pytest.mark.parametrize("kind", KINDS)
+def test_9_a_line_of_somebody_else_between_the_marks_stays(kind, what, hosts):
+    before, after = THEIRS[what]
+    hosts.write_bytes(marked(kind, before, "192.168.1.21 second.local"))
+    assert helper("v2", "release", "all") == 10
+    released = hosts.read_bytes()
+    assert left(released) == ["127.0.0.1 localhost", after, "192.168.1.21 second.local", "10.0.0.9 after.local"]
+    assert helper("v2", "release", "all") == 11 and hosts.read_bytes() == released
+
+
+@pytest.mark.parametrize("what", THEIRS)
+@pytest.mark.parametrize("kind", KINDS)
+def test_9_the_same_for_a_choice_and_the_file_does_not_grow(kind, what, hosts):
+    before, after = THEIRS[what]
+    hosts.write_bytes(marked(kind, before))
+    assert helper("v2", "allow", "eu-west-1") == 10
+    first = hosts.read_bytes()
+    assert left(first)[:3] == ["127.0.0.1 localhost", after, "10.0.0.9 after.local"]
+    assert left(first)[3] == hostsedit.BEGIN and left(first)[-1] == hostsedit.END
+    assert helper("v2", "allow", "eu-west-1") == 11 and hosts.read_bytes() == first
+    for _ in range(3):                                           # another choice and back: the very same bytes
+        assert helper("v2", "allow", "us-east-1") == 10 and len(hosts.read_bytes()) == len(first)
+        assert helper("v2", "allow", "eu-west-1") == 10 and hosts.read_bytes() == first
+
+
+@pytest.mark.parametrize("what", THEIRS)
+@pytest.mark.parametrize("kind", ["own", "old name"])
+def test_9_the_uninstaller_leaves_them_as_well(kind, what, hosts):
+    before, after = THEIRS[what]
+    theirs = f"{hostsedit.MYC_MARK}\r\n0.0.0.0 {EU_1}\r\n\r\n10.0.0.8 x.local\r\n{hostsedit.MYC_MARK}\r\n"
+    hosts.write_bytes(theirs.encode() + marked(kind, before))
+    assert hostsedit.apply(None, remove_foreign=False) == 10
+    new = hosts.read_bytes()
+    assert new.startswith(theirs.encode())                       # Make Your Choice: not touched, to the byte
+    assert left(new[len(theirs):]) == ["127.0.0.1 localhost", after, "10.0.0.9 after.local"]
+
+
+@pytest.mark.parametrize("foreign", [True, False])
+@pytest.mark.parametrize("what", THEIRS)
+@pytest.mark.parametrize("kind", KINDS)
+def test_9_without_the_end_mark_nothing_of_theirs_goes_either(kind, what, foreign, hosts):
+    if kind == "Make Your Choice" and not foreign:
+        pytest.skip("not touched at all then")
+    before, after = THEIRS[what]
+    hosts.write_bytes(marked(kind, before, end=False))
+    assert hostsedit.apply(None, remove_foreign=foreign) == 10
+    # the section ends at the first line that is not ours; what follows is treated like the rest of the file
+    rest = [after] if foreign else [before, f"0.0.0.0 {US_1}"]
+    assert left(hosts.read_bytes()) == ["127.0.0.1 localhost", *rest, "10.0.0.9 after.local"]
+
+
+@pytest.mark.parametrize("what", THEIRS)
+@pytest.mark.parametrize("kind", KINDS)
+def test_9_what_is_said_about_the_file_fits(kind, what):
+    text = marked(kind, THEIRS[what][0]).decode("latin-1")
+    said, own = hostsedit.analyse(text), kind != "Make Your Choice"
+    assert (said["own"], said["myc"]) == (own, not own)
+    assert said["blocked_own" if own else "blocked_foreign"] == {EU_1, US_1}
+    after = hostsedit.analyse(hostsedit.build(text, []))
+    assert after == {"own": False, "myc": False, "blocked_own": set(), "blocked_foreign": set(),
+                     "redirected_foreign": set(), "foreign_lines": 0}
+
+
+def test_9_a_bare_name_as_a_comment_is_only_the_other_tools_way(hosts):
+    hosts.write_bytes(marked("own", f"# {US_1}"))
+    assert helper("v2", "release", "all") == 10
+    assert left(hosts.read_bytes()) == ["127.0.0.1 localhost", f"# {US_1}", "10.0.0.9 after.local"]
+
+
+def test_9_a_section_of_only_ours_still_leaves_nothing_behind(hosts):
+    for kind in KINDS:
+        hosts.write_bytes(marked(kind))
+        assert helper("v2", "release", "all") == 10
+        assert hosts.read_bytes() == b"127.0.0.1 localhost\r\n\r\n10.0.0.9 after.local\r\n"
 
 
 # ------------------------------------------------------------------ 10: the backup is whole or not there

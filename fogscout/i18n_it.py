@@ -4050,6 +4050,8 @@ T = {
         'Errore prima della scrittura. Il file hosts è invariato (codice {code}).',
     'Keine Sicherungskopie möglich: Neben der hosts-Datei liegt {name}, und das ist keine gewöhnliche Datei. Die hosts-Datei ist unverändert (Code {code}).':
         'Copia di sicurezza impossibile: accanto al file hosts si trova {name}, che non è un file normale. Il file hosts è invariato (codice {code}).',
+    'Ein anderes Programm hat die hosts-Datei gerade geändert. Bitte noch einmal anwenden. Fog Scout hat nichts geschrieben (Code {code}).':
+        'Un altro programma ha appena modificato il file hosts. Applica di nuovo. Fog Scout non ha scritto nulla (codice {code}).',
     'Das Schreiben ist abgebrochen. Die hosts-Datei kann teilweise geändert sein (Code {code}).':
         'La scrittura si è interrotta. Il file hosts può essere modificato in parte (codice {code}).',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':

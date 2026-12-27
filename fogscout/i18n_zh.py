@@ -4050,6 +4050,8 @@ T = {
         '写入前出错。hosts 文件未更改（代码 {code}）。',
     'Keine Sicherungskopie möglich: Neben der hosts-Datei liegt {name}, und das ist keine gewöhnliche Datei. Die hosts-Datei ist unverändert (Code {code}).':
         '无法创建备份：hosts 文件旁边有 {name}，而它不是普通文件。hosts 文件未更改（代码 {code}）。',
+    'Ein anderes Programm hat die hosts-Datei gerade geändert. Bitte noch einmal anwenden. Fog Scout hat nichts geschrieben (Code {code}).':
+        '另一个程序刚刚更改了 hosts 文件。请重新应用。Fog Scout 未写入任何内容（代码 {code}）。',
     'Das Schreiben ist abgebrochen. Die hosts-Datei kann teilweise geändert sein (Code {code}).':
         '写入中断。hosts 文件可能已被部分更改（代码 {code}）。',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':

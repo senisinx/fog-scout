@@ -4050,6 +4050,8 @@ T = {
         '쓰기 전에 오류가 발생했습니다. hosts 파일은 변경되지 않았습니다(코드 {code}).',
     'Keine Sicherungskopie möglich: Neben der hosts-Datei liegt {name}, und das ist keine gewöhnliche Datei. Die hosts-Datei ist unverändert (Code {code}).':
         '백업을 만들 수 없습니다: hosts 파일 옆에 {name}이(가) 있으며 일반 파일이 아닙니다. hosts 파일은 변경되지 않았습니다(코드 {code}).',
+    'Ein anderes Programm hat die hosts-Datei gerade geändert. Bitte noch einmal anwenden. Fog Scout hat nichts geschrieben (Code {code}).':
+        '다른 프로그램이 방금 hosts 파일을 변경했습니다. 다시 적용하세요. Fog Scout는 아무것도 쓰지 않았습니다(코드 {code}).',
     'Das Schreiben ist abgebrochen. Die hosts-Datei kann teilweise geändert sein (Code {code}).':
         '쓰기가 중단되었습니다. hosts 파일이 일부 변경되었을 수 있습니다(코드 {code}).',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':

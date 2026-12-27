@@ -2948,6 +2948,8 @@ EN = {
         'Error before writing. The hosts file is unchanged (code {code}).',
     'Keine Sicherungskopie möglich: Neben der hosts-Datei liegt {name}, und das ist keine gewöhnliche Datei. Die hosts-Datei ist unverändert (Code {code}).':
         'No backup copy possible: {name} lies next to the hosts file and is not an ordinary file. The hosts file is unchanged (code {code}).',
+    'Ein anderes Programm hat die hosts-Datei gerade geändert. Bitte noch einmal anwenden. Fog Scout hat nichts geschrieben (Code {code}).':
+        'Another program has just changed the hosts file. Please apply again. Fog Scout has written nothing (code {code}).',
     'Das Schreiben ist abgebrochen. Die hosts-Datei kann teilweise geändert sein (Code {code}).':
         'Writing broke off. The hosts file may be partly changed (code {code}).',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':

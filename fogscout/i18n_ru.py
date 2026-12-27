@@ -4050,6 +4050,8 @@ T = {
         'Ошибка до начала записи. Файл hosts не изменён (код {code}).',
     'Keine Sicherungskopie möglich: Neben der hosts-Datei liegt {name}, und das ist keine gewöhnliche Datei. Die hosts-Datei ist unverändert (Code {code}).':
         'Резервная копия невозможна: рядом с файлом hosts находится {name}, и это не обычный файл. Файл hosts не изменён (код {code}).',
+    'Ein anderes Programm hat die hosts-Datei gerade geändert. Bitte noch einmal anwenden. Fog Scout hat nichts geschrieben (Code {code}).':
+        'Другая программа только что изменила файл hosts. Примените ещё раз. Fog Scout ничего не записал (код {code}).',
     'Das Schreiben ist abgebrochen. Die hosts-Datei kann teilweise geändert sein (Code {code}).':
         'Запись прервалась. Файл hosts мог измениться частично (код {code}).',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':

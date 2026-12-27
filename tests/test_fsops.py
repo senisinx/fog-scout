@@ -232,6 +232,7 @@ RAW_DELETES = {
     ("fsops", "discard_tmp"), ("fsops", "delete"), ("fsops", "delete_inside"),   # the primitives
     ("history", "clear"),                   # rounds.jsonl by its fixed name in the data folder
     ("hostsedit", "_back_up"),              # hosts.fogscout-backup.part: its own, or a rest of it – a plain file with one name
+    ("hostsedit", "apply"),                 # hosts.fogscout-backup, only the one this very run made
     ("imageedit", "save"),                  # its own .tmp next to the copy
     ("mapimage", "save"),                   # user_maps/<slug>.<ext> variants of the picture just saved
     ("obsrec", "_join"),                    # its own .tmp and the joined part after a checked join

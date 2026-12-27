@@ -4050,6 +4050,8 @@ T = {
         '書き込み前にエラーが発生しました。hosts ファイルは変更されていません（コード {code}）。',
     'Keine Sicherungskopie möglich: Neben der hosts-Datei liegt {name}, und das ist keine gewöhnliche Datei. Die hosts-Datei ist unverändert (Code {code}).':
         'バックアップを作成できません：hosts ファイルの隣に {name} があり、通常のファイルではありません。hosts ファイルは変更されていません（コード {code}）。',
+    'Ein anderes Programm hat die hosts-Datei gerade geändert. Bitte noch einmal anwenden. Fog Scout hat nichts geschrieben (Code {code}).':
+        '別のプログラムが hosts ファイルを変更しました。もう一度適用してください。Fog Scout は何も書き込んでいません（コード {code}）。',
     'Das Schreiben ist abgebrochen. Die hosts-Datei kann teilweise geändert sein (Code {code}).':
         '書き込みが中断されました。hosts ファイルの一部が変更されている可能性があります（コード {code}）。',
     'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':
