@@ -10,7 +10,7 @@ import time
 from collections import namedtuple
 from dataclasses import dataclass, field
 
-from . import dashboard, history, obsrec, official, records, regions, sysinfo, sysview, theme
+from . import askai, dashboard, history, obsrec, official, records, regions, sysinfo, sysview, theme
 from .catalog import shown
 from .i18n import N_, _
 from .lobby import killer_label
@@ -383,6 +383,9 @@ def connections(app, is_win: bool = True) -> list:
             on = any(st.get(k, False) for k in ("claude_on", "claude_editor", "claude_image", "claude_frame",
                                                 "claude_stats"))
             ready, state = getattr(app, "ai_set_up", lambda: False)(), ""       # FSC-0016: key and notice
+            if on and askai.blocked():                        # FSC-0028 (Codex 21): the settings were replaced
+                out.append((key, _(name), _("Neustart nötig"), "warn"))
+                continue
         else:
             on, ready, state = bool(st.get(f"{key}_on", False)), bool(st.get(f"{key}_client_id")), key
         if not on:

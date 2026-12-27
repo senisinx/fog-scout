@@ -357,9 +357,9 @@ class PaletteMixin:
     def _claude_event(self, kind, data):
         if kind in ("test_ok", "test_err"):
             # FSC-0022 (F18): only for the service and the key that are still on the card
-            permit = data.get("permit")
-            if (data.get("mark") != askai.mark(askai.Key(self._ai_name(), self.cl_key_var.get()))
-                    or (permit is not None and not permit.holds())):
+            permit = data["permit"]           # FSC-0028 (Codex 12): and only the last check
+            if (permit is not getattr(self, "_ai_test", None) or not permit.holds()
+                    or permit.mark != askai.mark(askai.Key(self._ai_name(), self.cl_key_var.get()))):
                 return
             self.cl_status_var.set(_("{ki}: Key funktioniert.") if kind == "test_ok"
                                    else self._claude_words(data.get("error", "net")))
@@ -433,13 +433,12 @@ class PaletteMixin:
         mcb = self._reg("st.more.cl_model", ui.Combobox(mr, textvariable=self.cl_model_var, state="readonly",
                                                          width=28, values=[]))
         self.cl_model_box = mcb
-        self._ai_models_show()
         mcb.pack(side="left", padx=6)
         mcb.bind("<<ComboboxSelected>>", lambda e: self._claude_setting())
         self.cl_newer_var = ui.StringVar(value="")         # FSC-0022 (F09): shown only, never used by itself
         self._reg("st.more.cl_newer", ui.Label(cc, textvariable=self.cl_newer_var, wraplength=420,
                                                 style="Dim.TLabel")).pack(anchor="w", pady=(2, 0))
-        self._ai_newer_show()
+        self._ai_models_show()
         self.cl_cost_var = ui.StringVar(value="")
         self._reg("st.more.cl_cost", ui.Label(cc, textvariable=self.cl_cost_var, wraplength=420,
                                                style="Dim.TLabel")).pack(anchor="w", pady=(2, 0))
@@ -487,7 +486,6 @@ class PaletteMixin:
             self.__dict__.pop(kept, None)
         self._ai_relabel(self._ai_names())
         self._ai_show_stored()
-        self._ai_newer_show()
         self._claude_cost_show()
         for w in self._ai_controls:
             w.configure(state="disabled")
@@ -518,26 +516,34 @@ class PaletteMixin:
         price is not known – the one picked and a newer one of the line (FSC-0022, F09)."""
         s = askai.service(self._ai_name())
         rows = [(line, _(text)) for line, text in MODEL_LABELS[s.name]]
-        for model in dict.fromkeys((s.exact, s.choice.newer())):
+        for model in dict.fromkeys((s.exact, self._ai_newer[1] if self._ai_newer[0] == s.name else "")):
             if model:
                 shown = s.api.model_name(model)
                 rows.append((model, _("{model} – Preis unbekannt", model=shown) if s.api.price(model) is None else shown))
         texts = [text for _value, text in rows]              # FSC-0022 (10): of two with the same name each says its id
         return [(value, f"{text} ({value})" if texts.count(text) > 1 else text) for value, text in rows]
 
+    _ai_newer = ("", "")                      # (service, model) the card shows – read once for the box and the line below
+
+    def _ai_newest(self) -> tuple:
+        """FSC-0028 (Codex 20): after the settings were replaced nothing is offered that cannot be picked."""
+        s = askai.service(self._ai_name())
+        return s.name, "" if askai.blocked() else s.choice.newer()
+
     def _ai_models_show(self):
-        """The model box shows what is really used (askai.set_model takes no other value, F08)."""
+        """The model box shows what is really used (askai.set_model takes no other value, F08), the line below it a newer
+        one."""
+        self._ai_newer = self._ai_newest()
         name = self._ai_name()
         askai.set_model(self.settings.get(name + "_model"), name)
         rows = self._ai_models()
         self.cl_model_box.configure(values=[text for _value, text in rows])
         self.cl_model_var.set(dict(rows)[askai.service(name).pick])
+        self._ai_newer_show()
 
     def _ai_newer_show(self):
         """One line for a newer model of the picked line that is not used by itself because its price is not known."""
-        s = askai.service(self._ai_name())
-        new = s.choice.newer()
-        self._ai_newer = (s.name, new)
+        s, new = askai.service(self._ai_name()), self._ai_newer[1]
         self.cl_newer_var.set(_("Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter "
                                 "„Modell“ selbst wählen.", model=s.api.model_name(new)) if new and new != s.exact else "")
 
@@ -581,7 +587,6 @@ class PaletteMixin:
         self.cl_service_var.set(dict(SERVICE_LABELS)[name])
         self._ai_relabel(self._ai_names())
         self._ai_models_show()
-        self._ai_newer_show()
         self._claude_loaded = self._claude_key()          # before the field: showing a key is not entering one
         self.cl_key_var.set(self._claude_loaded)
         self._claude_setting(save=False)
@@ -634,7 +639,6 @@ class PaletteMixin:
             elif picked != askai.service(name).pick or picked != self.settings.get(name + "_model"):
                 self.settings.set(name + "_model", picked)
                 self._ai_models_show()
-                self._ai_newer_show()
                 self._claude_cost_show()
             # 1.28 (audit F2b): a switch never overwrites the stored key; FSC-0022 (1): nor does a text that is no key
             if key != self._claude_loaded and (not key or askai.valid_key(askai.Key(name, key))):
@@ -643,19 +647,21 @@ class PaletteMixin:
         on = any(v.get() for v in (self.cl_on_var, self.cl_editor_var, self.cl_image_var, self.cl_frame_var,
                                    self.cl_stats_var))
         stored = self.settings.get(name + "_key", "") or ""
+        kept = _("{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der "
+                 "Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.") if name in self.__dict__.get(
+                     "_ai_not_erased", ()) else ""
         if not key and stored and not spotify.unprotect(stored):
             self.cl_status_var.set(_("{ki}: Der gespeicherte Key ist auf diesem PC nicht lesbar – bitte neu "
                                      "eintragen oder „Key löschen“."))
-        elif not key and name in self.__dict__.get("_ai_not_erased", ()):
-            self.cl_status_var.set(_("{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – "
-                                     "er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken."))
+        elif not key and kept:
+            self.cl_status_var.set(kept)
         elif not key:
             self.cl_status_var.set(_("{ki}: kein API-Key eingetragen.") if on else "")
         elif not askai.valid_key(askai.Key(name, key)):
             text = (_("{ki}: Das sieht nicht wie ein API-Key aus (beginnt mit {ki_prefix}).")
                     if self._ai_api().KEY_PREFIX else _("{ki}: Das sieht nicht wie ein API-Key aus."))
             self.cl_status_var.set(text + (" " + _("Nicht gespeichert – der bisherige Key gilt weiter.")
-                                           if askai.valid_key(self._claude_key()) else ""))
+                                           if askai.valid_key(self._claude_key()) else " " + kept if kept else ""))
         elif on and not askai.service(name).told:
             self.cl_status_var.set(askai.error_text("told"))
         else:
@@ -677,7 +683,6 @@ class PaletteMixin:
             self._claude_store_now(key)
         finally:                                          # FSC-0022 (10): the models of the old key are not the new one's
             self._ai_models_show()
-            self._ai_newer_show()
 
     def _claude_store_now(self, key: str):
         name, session = self._ai_name(), self.__dict__.setdefault("_ai_session_keys", {})
@@ -709,6 +714,7 @@ class PaletteMixin:
         name = self._ai_name()
         if name in self.__dict__.get("_ai_not_erased", ()):
             self._claude_store("")                        # already confirmed: only the file is still to be written
+            self.cl_key_var.set("")
             self._claude_setting(save=False)
             return
         if not (self.settings.get(name + "_key") or self._session_key() or self.cl_key_var.get().strip()):
@@ -736,7 +742,7 @@ class PaletteMixin:
             self._claude_setting(save=False)
             return
         self.cl_status_var.set(_("{ki}: prüfe den Key …"))
-        said = {"mark": askai.mark(key), "permit": permit}
+        self._ai_test, said = permit, {"permit": permit}
 
         def work():
             try:
@@ -771,14 +777,15 @@ class PaletteMixin:
         if asked:
             self._save_soon()
             self._claude_cost_show()
-        s = askai.service(self._ai_name())       # FSC-0022: the list of models came with a question
-        if hasattr(self, "cl_newer_var") and getattr(self, "_ai_newer", None) != (s.name, s.choice.newer()):
-            self._ai_models_show()
-            self._ai_newer_show()
+        if hasattr(self, "cl_newer_var") and self._ai_newer != self._ai_newest():     # FSC-0022: the list of models
+            self._ai_models_show()                                                    # came with a question
 
     def _claude_cost_show(self):
         var = getattr(self, "cl_cost_var", None)
         if var is None:
+            return
+        if askai.blocked():                      # FSC-0028 (Codex 20): the old key's, the month is the new settings'
+            var.set("")
             return
         name = self._ai_name()
         service = askai.service(name)
@@ -790,15 +797,20 @@ class PaletteMixin:
         month, unpriced = this_month(name + "_spent"), int(this_month(name + "_unpriced"))
         used = self._ai_api().model_name(m.model)                 # 1.57.183: the newest of its line, found out from the API
         used = _("Zuletzt benutzt: {model}.", model=used) + " " if used else ""
-        if service.unknown_price():               # FSC-0022 (F09): the user's own pick – no number instead of a wrong one
-            var.set(used + _("Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der "
-                             "{ki_site}.", model=self._ai_api().model_name(service.pick)))
-            return
+        known = bool(m.usd or month)
         # FSC-0028 (11): where no answer had a known price it says so instead of "0,00 $"
         session_text = _("unbekannt") if m.unpriced and not m.usd else usd(m.usd)
         month_text = _("unbekannt") if unpriced and not month else usd(month)
-        more = (" " + _("Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.", n=unpriced)) if unpriced and (
-            m.usd or month) else ""
+        if service.unknown_price():               # FSC-0022 (F09): the user's own pick – no number instead of a wrong one
+            var.set(used + _("Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der "
+                             "{ki_site}.", model=self._ai_api().model_name(service.pick))
+                    + (" " + _("Von anderen Modellen bekannt (Schätzung): diese Sitzung {session}, diesen Monat {month}.",
+                               session=session_text, month=month_text) if known else ""))       # FSC-0028 (Codex 14)
+            return
+        more = "" if not known or not (unpriced or m.unpriced) else " " + (
+            _("Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.", n=unpriced) if unpriced == m.unpriced else
+            _("Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.",
+              n=m.unpriced, m=unpriced))
         var.set(used + _("Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat "
                          "{month}. Abgerechnet wird in der {ki_site}.", session=session_text, n=m.requests,
                          month=month_text) + more)
@@ -813,14 +825,15 @@ class PaletteMixin:
         a = getattr(self, "asker", None)
         name = self._ai_name()
         m = askai.service(name).meter
-        cost = f"{m.usd:.3f} $" + (f" (ohne {m.unpriced} Anfragen mit unbekanntem Preis)" if m.unpriced else "")
-        if m.usd < 0.0005 and (m.unpriced or askai.service(name).unknown_price()):      # FSC-0028 (26): not "0.000 $"
+        cost = ("<0.001 $" if 0 < m.usd < 0.0005 else f"{m.usd:.3f} $") + (f" (ohne {m.unpriced} Anfragen mit unbekanntem Preis)" if m.unpriced else "")
+        if not m.usd and (m.unpriced or askai.service(name).unknown_price()):      # FSC-0028 (26): not "0.000 $"
             cost = "unbekannt"
         return (f"KI: Dienst={name}, bestätigt={askai.service(name).told}, Suche an={bool(self.settings.get('claude_on'))}, "
                 f"Editor an={bool(self.settings.get('claude_editor'))}, "
                 f"Bilder an={bool(self.settings.get('claude_image'))}, "
                 f"Standbilder an={bool(self.settings.get('claude_frame'))}, "
                 f"Statistik an={bool(self.settings.get('claude_stats'))}, Key gesetzt={bool(self._claude_key())}, "
-                f"Modell={self._ai_api().model_name(askai.current_model(name)) or '–'}, Anfragen={m.requests}, "
+                f"Modell={self._ai_api().model_name(askai.current_model(name)) or '–'}, "
+                f"zuletzt={self._ai_api().model_name(m.model) or '–'}, Anfragen={m.requests}, "
                 f"Kosten≈{cost}, aus Cache={m.cached_tokens} Token, "
                 + (a.diag_line() if a is not None else "noch nicht gefragt"))

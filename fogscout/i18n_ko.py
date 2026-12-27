@@ -7187,6 +7187,14 @@ T = {
         '{ki}: 여러 모델을 더 이상 사용할 수 없습니다 – 다시 시도하면 다음 모델에 묻습니다.',
     'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
         'Google이 "저장하지 않음"을 받아들이지 않았습니다 – 그곳에 아무것도 저장되지 않도록 중단했습니다. Fog Scout는 저장을 절대 허용하지 않습니다.',
+    'Neustart nötig':
+        '다시 시작 필요',
+    'KI-Karte nach dem Ersetzen der Einstellungen':
+        '설정 교체 후 AI 카드',
+    'Von anderen Modellen bekannt (Schätzung): diese Sitzung {session}, diesen Monat {month}.':
+        '다른 모델의 확인된 비용(추정): 이번 세션 {session}, 이번 달 {month}.',
+    'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
+        '가격을 알 수 없는 모델에 대한 요청 제외: 이번 세션 {n}건, 이번 달 {m}건.',
     '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
         '{ki}: 설정이 교체되었습니다 – 먼저 Fog Scout를 다시 시작하세요.',
     'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch einmal fragen.':

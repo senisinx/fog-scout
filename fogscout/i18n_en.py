@@ -5654,6 +5654,14 @@ EN = {
         '{ki}: several models are no longer available – try again, then the next one is asked.',
     'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
         'Google did not accept "do not store" – stopped, so that nothing is stored there. Fog Scout never allows storing.',
+    'Neustart nötig':
+        'Restart needed',
+    'KI-Karte nach dem Ersetzen der Einstellungen':
+        'AI card after the settings were replaced',
+    'Von anderen Modellen bekannt (Schätzung): diese Sitzung {session}, diesen Monat {month}.':
+        'Known from other models (estimate): this session {session}, this month {month}.',
+    'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
+        'Not counting the requests to a model without a known price: {n} in this session, {m} this month.',
     '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
         '{ki}: the settings were replaced – please restart Fog Scout first.',
     'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch einmal fragen.':

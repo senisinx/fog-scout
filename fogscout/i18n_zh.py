@@ -7187,6 +7187,14 @@ T = {
         '{ki}：多个模型已不可用，请再试一次，届时会询问下一个模型。',
     'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
         'Google 未接受“不存储”，已停止，以免在那里存储任何内容。Fog Scout 绝不允许存储。',
+    'Neustart nötig':
+        '需要重启',
+    'KI-Karte nach dem Ersetzen der Einstellungen':
+        '替换设置后的 AI 卡片',
+    'Von anderen Modellen bekannt (Schätzung): diese Sitzung {session}, diesen Monat {month}.':
+        '其他模型的已知费用（估算）：本次会话 {session}，本月 {month}。',
+    'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
+        '不含对价格未知模型的请求：本次会话 {n} 次，本月 {m} 次。',
     '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
         '{ki}：设置已被替换，请先重新启动 Fog Scout。',
     'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch einmal fragen.':

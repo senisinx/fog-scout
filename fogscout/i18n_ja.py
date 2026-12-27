@@ -7187,6 +7187,14 @@ T = {
         '{ki}：複数のモデルが利用できなくなっています – もう一度お試しください。次のモデルに問い合わせます。',
     'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
         'Google が「保存しない」を受け付けませんでした – Google に何も保存されないよう中止しました。Fog Scout は保存を決して許可しません。',
+    'Neustart nötig':
+        '再起動が必要',
+    'KI-Karte nach dem Ersetzen der Einstellungen':
+        '設定の置き換え後の AI カード',
+    'Von anderen Modellen bekannt (Schätzung): diese Sitzung {session}, diesen Monat {month}.':
+        '他のモデルの判明分（概算）：今回のセッション {session}、今月 {month}。',
+    'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
+        '価格不明のモデルへのリクエストは含みません：今回のセッション {n} 件、今月 {m} 件。',
     '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
         '{ki}：設定が置き換えられました – 先に Fog Scout を再起動してください。',
     'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch einmal fragen.':

@@ -919,7 +919,7 @@ class SettingsTab:
                 try:
                     self._ai_replaced()      # FSC-0028 (28): … and the card says so, should the restart not come
                 except Exception:            # only its look: never in the way of the restart
-                    log.exception("KI-Karte nach dem Ersetzen der Einstellungen")
+                    log.exception(_("KI-Karte nach dem Ersetzen der Einstellungen"))
             return True
         self.settings.data = old
         self._inform(title, _("Die Einstellungen konnten nicht gespeichert werden – nichts geändert."))
@@ -967,6 +967,9 @@ class SettingsTab:
         opts = {k: orig._opts[k] for k in ("text", "textvariable", "variable", "command", "width") if k in orig._opts}
         if isinstance(orig, ui.Entry) and int(opts.get("width", 0) or 0) >= 24:
             opts["width"] = int(opts["width"]) + 8             # an ID is read whole here, not cut at the field's end
+        from . import askai
+        if askai.blocked() and any(orig is w for w in getattr(self, "_ai_controls", ())):
+            opts["state"] = "disabled"                         # FSC-0028 (Codex 21): as in the box, until the restart
         twin = type(orig)(parent, **opts)
         if getattr(orig, "_dbdms_secret", False):
             twin._dbdms_secret = True

@@ -7187,6 +7187,14 @@ T = {
         '{ki}: несколько моделей больше недоступны — попробуйте ещё раз, тогда будет запрошена следующая.',
     'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
         'Google не принял указание «не сохранять» — остановлено, чтобы там ничего не сохранялось. Fog Scout никогда не разрешает сохранение.',
+    'Neustart nötig':
+        'Нужен перезапуск',
+    'KI-Karte nach dem Ersetzen der Einstellungen':
+        'Карточка ИИ после замены настроек',
+    'Von anderen Modellen bekannt (Schätzung): diese Sitzung {session}, diesen Monat {month}.':
+        'Известно по другим моделям (оценка): этот сеанс {session}, этот месяц {month}.',
+    'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
+        'Без запросов к модели с неизвестной ценой: {n} в этом сеансе, {m} в этом месяце.',
     '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
         '{ki}: настройки заменены — сначала перезапустите Fog Scout.',
     'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch einmal fragen.':
