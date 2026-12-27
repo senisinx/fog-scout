@@ -68,7 +68,8 @@ def test_the_window_and_the_chain(tmp_path):
     assert musictrack.chain(spec(str(song)), 20.0, 5.0, 30.0, 1, None) == ("", "")     # nothing in the window
     alone = musictrack.chain(spec(str(song), game_vol=0.5), 20.0, 5.0, 30.0, 1, "[g]")
     assert alone == ("[g]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=0.500[mx]", "[mx]")
-    assert musictrack.input_args(s, 2.0, 5.0)[:6] == ["-ss", "6.000", "-t", "2.000", "-i", str(song)]
+    assert musictrack.input_args(s, 2.0, 5.0)[:8] == ["-ss", "6.000", "-t", "2.000", "-format_whitelist",
+                                                      obsrec.MEDIA_FORMATS, "-i", str(song)]     # FSC-0049
 
 
 def test_a_cut_with_a_track_is_never_the_stream_copy():

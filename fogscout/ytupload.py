@@ -469,7 +469,7 @@ def _ffmpeg(args: list, stop) -> tuple:
 def sound_tracks(path: str, stop=lambda: False) -> tuple:
     """(audio tracks, seconds – 0.0 when the file does not say, whether it is nothing but one picture and those) of a
     video. An error when ffmpeg did not list it to the end – never "no sound": the file would go up with every track."""
-    _rc, err = _ffmpeg(["-i", path], stop)                 # 1 also when all is well: no output was asked for …
+    _rc, err = _ffmpeg(obsrec.media_input(path), stop)     # 1 also when all is well: no output was asked for …
     length = obsrec.DURATION_RE.search(err)
     videos, streams = err.count(b" Video:"), len(re.findall(rb"^\s*Stream #0:\d+", err, re.M))
     if not videos or LISTED not in err:                    # … which it says after the list
@@ -485,7 +485,7 @@ def write_copy(src: str, dst: str, sound: tuple, seconds: float, stop=lambda: Fa
     checked. ``hold``: opens ``dst`` so that nobody changes it while it is looked at; its ``identity`` is returned (""
     without)."""
     flt, amap = sound
-    args = ["-loglevel", "error", "-y", "-i", src]
+    args = ["-loglevel", "error", "-y", *obsrec.media_input(src)]
     args += (["-filter_complex", flt] if flt else []) + ["-map", "0:v:0"] + (["-map", amap] if amap else ["-an"])
     args += ["-c", "copy"] + (["-c:a", "aac", "-b:a", "160k"] if flt else [])
     rc, err = _ffmpeg([*args, dst], stop)

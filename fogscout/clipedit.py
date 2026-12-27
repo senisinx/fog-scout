@@ -22,10 +22,11 @@ from collections import OrderedDict
 from dataclasses import dataclass, field, replace
 
 from . import fsops
+from .diagnose import tail
 from .encoders import Encoding
 from .i18n import _
 from .obsrec import (AUDIO_STREAM_RE, CLIPS_DIR as _CLIPS_DIR, NAME_CHARS, PART_EXT, PARTS_WRITING, audio_graph,
-                     ffmpeg_exe, part_key)
+                     ffmpeg_exe, media_input, part_key)
 from .pictures import open_picture
 
 PREVIEW_H = 540                  # px: frames for the preview picture
@@ -112,8 +113,8 @@ def probe(path: str, ffmpeg: str | None = None) -> Info:
 
 def _probe(path: str, ffmpeg: str) -> Info:
     try:
-        p = subprocess.run([ffmpeg, "-hide_banner", "-i", path], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                           stderr=subprocess.PIPE, timeout=30, creationflags=_flags())
+        p = subprocess.run([ffmpeg, "-hide_banner", *media_input(path)], stdin=subprocess.DEVNULL,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=30, creationflags=_flags())
     except (OSError, subprocess.TimeoutExpired):
         return Info()
     err = p.stderr or b""
@@ -270,7 +271,7 @@ def track_levels(path: str, n_tracks: int, ffmpeg: str | None = None, timeout: f
     if got is not None:
         return {int(i): float(db) for i, db in got.items()}
     graph = ";".join(f"[0:a:{i}]volumedetect@t{i}" for i in range(n_tracks))
-    got = _run_cancellable([ffmpeg, "-hide_banner", "-nostats", "-i", path, "-vn", "-filter_complex", graph,
+    got = _run_cancellable([ffmpeg, "-hide_banner", "-nostats", *media_input(path), "-vn", "-filter_complex", graph,
                             "-f", "null", "-"], timeout, cancel, stderr=True)
     if got is None:
         return {}
@@ -300,7 +301,7 @@ def frame_at(path: str, t: float, height: int = PREVIEW_H, info: Info | None = N
     ow, oh = size or (w, h)
     quick = ["-noaccurate_seek", "-skip_frame", "nokey"] if keyframe else []
     out = ["-an", "-fps_mode", "passthrough"] if keyframe else []
-    args = [ffmpeg, "-hide_banner", "-loglevel", "error", *quick, "-ss", f"{max(0.0, t):.3f}", "-i", path,
+    args = [ffmpeg, "-hide_banner", "-loglevel", "error", *quick, "-ss", f"{max(0.0, t):.3f}", *media_input(path),
             *out, "-frames:v", "1", "-vf", ",".join([f"scale={w}:{h}", *(vf or ())]),
             "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     if run is None:
@@ -343,8 +344,8 @@ def frames_from(path: str, t: float, n: int, height: int = PREVIEW_H, info: Info
     need = ow * oh * 3
     first = frame_key(t, info.fps)
     try:
-        proc = subprocess.Popen([ffmpeg, "-hide_banner", "-loglevel", "error", "-ss", f"{max(0.0, t):.3f}", "-i",
-                                 path, "-an", "-fps_mode", "passthrough", "-frames:v", str(int(n)),
+        proc = subprocess.Popen([ffmpeg, "-hide_banner", "-loglevel", "error", "-ss", f"{max(0.0, t):.3f}",
+                                 *media_input(path), "-an", "-fps_mode", "passthrough", "-frames:v", str(int(n)),
                                  "-vf", ",".join([f"scale={w}:{h}", *(vf or ())]), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                 creationflags=_flags())
@@ -429,7 +430,7 @@ def _key_run(path: str, start: float, seconds: float | None, w: int, h: int, ffm
     seek = (["-ss", f"{start:.3f}"] if start > 0 else []) + (["-t", f"{seconds:.3f}"] if seconds is not None else [])
     try:
         proc = subprocess.Popen([ffmpeg, "-hide_banner", "-nostats", "-loglevel", "info", "-skip_frame", "nokey",
-                                 "-threads", "1", *seek, "-copyts", "-i", path, "-an", "-fps_mode", "passthrough",
+                                 "-threads", "1", *seek, "-copyts", *media_input(path), "-an", "-fps_mode", "passthrough",
                                  "-vf", f"showinfo,scale={w}:{h}:flags=fast_bilinear", "-f", "rawvideo",
                                  "-pix_fmt", "rgb24", "-"],
                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -730,8 +731,8 @@ def waveform(path: str, duration: float, ffmpeg: str | None = None, per_s: int =
 
 def _waveform(path: str, ffmpeg: str, per_s: int, timeout: float, cancel) -> list:
     import numpy as np
-    got = _run_cancellable([ffmpeg, "-hide_banner", "-loglevel", "error", "-i", path, "-map", "0:a:0", "-vn", "-ac", "1",
-                            "-ar", str(WAVE_RATE), "-f", "s16le", "-"], timeout, cancel, stdout=True)
+    got = _run_cancellable([ffmpeg, "-hide_banner", "-loglevel", "error", *media_input(path), "-map", "0:a:0", "-vn",
+                            "-ac", "1", "-ar", str(WAVE_RATE), "-f", "s16le", "-"], timeout, cancel, stdout=True)
     data = got[0] if got is not None else b""
     if len(data) < 2:
         return []
@@ -898,7 +899,8 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
         os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     except OSError as e:                                        # the drive is gone: an answer, not a dead thread
         return False, str(e)
-    args = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{start:.3f}", "-to", f"{end:.3f}", "-i", path]
+    args = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{start:.3f}", "-to", f"{end:.3f}",
+            *media_input(path)]
     vf = ""
     if mode == "discord":
         kbps, h, fps = discord_plan(end - start, target_mb, info)
@@ -945,7 +947,7 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
     ok = rc == 0 and os.path.exists(tmp) and os.path.getsize(tmp) > 0
     if not ok:
         _remove(tmp)
-        return False, err[-300:].decode("utf-8", "replace").strip()
+        return False, tail(err, 300)
     if mode == "discord" and os.path.getsize(tmp) > limit_mb * 1024 * 1024:
         if not retry:                                  # 1.57.193: the second try was published unchecked
             return False, _over_size(tmp, limit_mb)
@@ -1141,7 +1143,8 @@ def sound_wav(path: str, start: float, end: float, ffmpeg: str | None = None, mi
     os.close(fd)
     try:
         p = subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{start:.3f}", "-to",
-                            f"{end:.3f}", "-i", path, *pick, "-vn", "-ac", "2", "-ar", "44100", "-acodec", "pcm_s16le", tmp],
+                            f"{end:.3f}", *media_input(path), *pick, "-vn", "-ac", "2", "-ar", "44100",
+                            "-acodec", "pcm_s16le", tmp],
                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120,
                            creationflags=_flags())
         if p.returncode == 0 and os.path.getsize(tmp) > 44:
@@ -1209,7 +1212,7 @@ def _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, re
     os.close(fd)
     try:
         p = subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{start:.3f}", "-to",
-                            f"{end:.3f}", "-i", path, *musictrack.input_args(spec, w0, wl),
+                            f"{end:.3f}", *media_input(path), *musictrack.input_args(spec, w0, wl),
                             "-filter_complex", ";".join(parts), "-map", "[aout]", "-vn", "-ac", "2", "-ar", "44100",
                             "-acodec", "pcm_s16le", tmp],
                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120,
@@ -1294,7 +1297,7 @@ class FramePlayer(threading.Thread):
         if self.end_t is not None:
             args += ["-to", f"{self.end_t:.3f}"]
         chain = [f"fps={fps:g}", f"scale={w}:{h}", *self.vf] + (["reverse"] if self.reverse else [])
-        args += ["-i", self.path, "-an", "-vf", ",".join(chain), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+        args += [*media_input(self.path), "-an", "-vf", ",".join(chain), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
         try:
             self._proc = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                           stderr=subprocess.DEVNULL, creationflags=_flags(), bufsize=0)
@@ -1739,7 +1742,7 @@ def _card_pictures(edit: Edit, info: Info, mode: str, tmpdir: str, args: list) -
     lst = os.path.join(tmpdir, "cards.txt")
     with open(lst, "w", encoding="utf-8") as f:
         f.write(inputtrack.concat_text(entries))
-    args += ["-f", "concat", "-safe", "0", "-i", lst]
+    args += media_input(lst, "png_pipe,image2")              # the list just written, of the PNGs just written
     return x, y
 
 
@@ -2057,7 +2060,7 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
             args = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y"]
             inputs = source_inputs(parts)
             for s, start, end, _members in inputs:
-                args += ["-ss", f"{start:.3f}", "-t", f"{end - start:.3f}", "-i", paths[s]]
+                args += ["-ss", f"{start:.3f}", "-t", f"{end - start:.3f}", *media_input(paths[s])]
             shape_inputs = []
             if edit.shapes:
                 from . import annotate
@@ -2113,7 +2116,7 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
     ok = rc == 0 and os.path.exists(tmp) and os.path.getsize(tmp) > 0
     if not ok:
         _remove(tmp)
-        return False, err[-300:].decode("utf-8", "replace").strip()
+        return False, tail(err, 300)
     if mode == "discord" and os.path.getsize(tmp) > limit_mb * 1024 * 1024:
         if not retry:
             return False, _over_size(tmp, limit_mb)

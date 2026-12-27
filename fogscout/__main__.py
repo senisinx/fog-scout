@@ -234,7 +234,8 @@ def _start_failed(text: str, settings_path: str, ask=None):
     the defaults (the file is kept as settings.json.broken); before, a bad value stopped every start, the autostart
     too, and the only way out was to find and delete the file by hand. Nothing else is retried in this process (the
     half-built window, threads and hotkeys of the first try)."""
-    head = _("Start fehlgeschlagen:") + "\n\n" + text[-1500:]
+    from .diagnose import tail
+    head = _("Start fehlgeschlagen:") + "\n\n" + tail(text, 1500)
     if not os.path.isfile(settings_path):
         _message(head, error=True)
         return

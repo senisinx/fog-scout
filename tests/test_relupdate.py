@@ -130,6 +130,23 @@ def test_the_two_checksums_must_agree(tmp_path):
     assert relupdate.download(rel, str(tmp_path), opener=FakeGitHub())
 
 
+@pytest.mark.parametrize("digest", ["sha256:" + "1" * 63, "sha256:" + "1" * 65, "sha256:" + "g" * 64, "sha256:", "",
+                                    "sha512:" + "1" * 128, SUM, " sha256:" + SUM, 5, False, ["sha256:" + SUM]])
+def test_a_listed_digest_that_cannot_be_read_stops_the_update(tmp_path, digest):
+    """FSC-0049: GitHub lists a digest, but not as "sha256:" and 64 hex digits – that is no release to install, not
+    one without a digest. Nothing is downloaded."""
+    data = _release()
+    data["assets"][0]["digest"] = digest
+    with pytest.raises(ValueError):
+        relupdate.parse_release(data)
+    gh = FakeGitHub(release=data)
+    state, _msg, can, rel = relupdate.check(_info(tmp_path), opener=gh)
+    assert state == "error" and not can and rel is None and gh.asked == [relupdate.API]
+    data["assets"][0]["digest"] = None                                       # GitHub's "not listed": as before
+    rel = relupdate.parse_release(data)
+    assert rel.digest == "" and relupdate.download(rel, str(tmp_path), opener=FakeGitHub(release=data))
+
+
 def test_an_older_setup_in_the_update_folder_is_removed(tmp_path):
     folder = tmp_path / relupdate.UPDATE_DIR
     folder.mkdir(parents=True)

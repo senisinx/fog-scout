@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import numpy as np  # noqa: E402
 
 from fogscout import clipedit, scorecount, scoreevents, worker  # noqa: E402
-from fogscout.obsrec import ffmpeg_exe  # noqa: E402
+from fogscout.obsrec import ffmpeg_exe, media_input  # noqa: E402
 from fogscout.ocr import Recognizer  # noqa: E402
 from fogscout.textnorm import MAIN, MODEL_FILES  # noqa: E402
 from score_frames import crop_box  # noqa: E402
@@ -36,7 +36,7 @@ def count(path: str, fps: float, ffmpeg: str, rec) -> scorecount.ScoreCounter | 
     need = w * h * 3
     if need <= 0:
         return None
-    proc = subprocess.Popen([ffmpeg, "-hide_banner", "-loglevel", "error", "-i", path, "-an",
+    proc = subprocess.Popen([ffmpeg, "-hide_banner", "-loglevel", "error", *media_input(path), "-an",
                              "-vf", f"fps={fps},format=bgr24,crop={w}:{h}:{x}:{y}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"],
                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                             creationflags=clipedit._flags())

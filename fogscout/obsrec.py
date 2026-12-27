@@ -36,6 +36,7 @@ import uuid
 from dataclasses import dataclass
 
 from . import fsops, launch, obsoverlay
+from .diagnose import home_masked, tail
 from .fsops import rel_path   # noqa: F401 – 1.38.20: lives in fsops now (ytupload shares it); callers keep obsrec.rel_path
 from .i18n import _
 from .recindex import (  # 1.38.35: index, clips and pruning live there; every name stays importable from here
@@ -59,6 +60,7 @@ DEFAULT_LIMIT_GB = 0
 MIN_FREE = 5 * 1024 ** 3        # below this much free space on the drive: no new recording
 RENAME_TRIES = 40               # OBS may still hold the file a moment after StopRecord
 RENAME_WAIT = 0.5
+NAME_TRIES = 6                  # FSC-0049: a clip just cut gets its name (Recorder._name_new)
 QUIT_RENAME_TRIES = 4           # 1.55.1: while quitting the app waits only app.QUIT_RECORDER_S for this thread
 OUTPUT_SLACK_MS = 2000               # a recording this much shorter than at the last look is another one
 LATE_RETRY_S = 5.0                # 1.57.174: a locked index is tried again after this long
@@ -335,8 +337,11 @@ class ObsClient:
 
     @classmethod
     def clean(cls, text, limit: int = 0) -> str:
+        """A text for the status and the log (an error, never a name OBS is asked for): on one line, clipped.
+        FSC-0049: the home folder goes before the clip – of a path cut in two, home_masked knows neither half; once
+        as the text came and once on one line, where a tab or a line break stood for a blank of the folder's name."""
         limit = limit or cls.MAX_TEXT
-        text = cls._CONTROL.sub(" ", str(text if text is not None else ""))
+        text = home_masked(cls._CONTROL.sub(" ", home_masked(str(text if text is not None else ""))))
         return text if len(text) <= limit else text[:limit - 1] + "…"
 
     def __init__(self, port: int = DEFAULT_PORT, password: str = "", timeout: float = TIMEOUT):
@@ -664,6 +669,25 @@ def ffmpeg_exe() -> str | None:
     return exe if os.path.isfile(exe) else None
 
 
+# FSC-0049: every file ffmpeg opens goes through media_input, which names the kinds it may be read as – a video or a
+# sound file as one of MEDIA_FORMATS (every ending of medialib, musictrack, ytupload and recindex; a playlist ".m3u8"
+# is not read: its parts are other files), a picture among the clips (the editor's GIFs, stills) as a picture. None
+# of these kinds reads further files.
+MEDIA_FORMATS = "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,flv,live_flv,mpegts,avi,mp3,wav,flac,ogg,aac,asf,aiff"
+PICTURE_FORMATS = "gif,png_pipe,image2"
+PICTURE_EXTS = (".gif", *STILL_EXTS)
+
+
+def media_input(path: str, parts: str | None = None) -> list[str]:
+    """The ffmpeg arguments that open ``path`` (in place of ``-i path``): only as what its name stands for
+    (MEDIA_FORMATS, for PICTURE_EXTS PICTURE_FORMATS). ``parts``: ``path`` is a concat list the program itself just
+    wrote, whose entries are opened only as these formats – never a file from elsewhere."""
+    if parts is not None:
+        return ["-f", "concat", "-safe", "0", "-format_whitelist", "concat," + parts, "-i", path]
+    formats = PICTURE_FORMATS if str(path).lower().endswith(PICTURE_EXTS) else MEDIA_FORMATS
+    return ["-format_whitelist", formats, "-i", path]
+
+
 def _run(args: list[str], timeout: float = FFMPEG_TIMEOUT) -> tuple[int, bytes]:
     """ffmpeg as a child process without a console window; (exit code, stderr)."""
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -680,7 +704,7 @@ def media_duration(path: str, ffmpeg: str | None = None, run=None) -> float | No
     ffmpeg = ffmpeg or ffmpeg_exe()
     if not ffmpeg:
         return None
-    _rc, err = (run or _run)([ffmpeg, "-hide_banner", "-i", path], timeout=30)
+    _rc, err = (run or _run)([ffmpeg, "-hide_banner", *media_input(path)], timeout=30)
     m = DURATION_RE.search(err)
     if not m:
         return None
@@ -701,8 +725,9 @@ def _gray_look(ffmpeg: str, path: str, t: float) -> bytes:
     """One 64×32 grey picture of the middle of the frame at ``t`` s (b"" when ffmpeg gives none)."""
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
-        p = subprocess.run([ffmpeg, "-hide_banner", "-v", "error", "-ss", f"{t:.2f}", "-i", path, "-frames:v", "1",
-                            "-vf", "crop=iw/3:ih/2:iw/3:ih/4,scale=64:32,format=gray", "-f", "rawvideo", "-"],
+        p = subprocess.run([ffmpeg, "-hide_banner", "-v", "error", "-ss", f"{t:.2f}", *media_input(path),
+                            "-frames:v", "1", "-vf", "crop=iw/3:ih/2:iw/3:ih/4,scale=64:32,format=gray",
+                            "-f", "rawvideo", "-"],
                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                            timeout=30, creationflags=flags)
     except (OSError, subprocess.TimeoutExpired):
@@ -873,7 +898,7 @@ def audio_tracks(path: str, ffmpeg: str | None = None, run=None) -> int:
     ffmpeg = ffmpeg or ffmpeg_exe()
     if not ffmpeg:
         return 0
-    _rc, err = (run or _run)([ffmpeg, "-hide_banner", "-i", path], timeout=30)
+    _rc, err = (run or _run)([ffmpeg, "-hide_banner", *media_input(path)], timeout=30)
     return len(AUDIO_STREAM_RE.findall(err))
 
 
@@ -883,7 +908,9 @@ JOIN_SLACK_S, JOIN_SLACK = 2.0, 0.005      # how much shorter than its parts a j
 def _joined_whole(parts: list[str], out: str, ffmpeg: str, run=None) -> bool:
     """1.57.190 (review E-F1, reproduced): ffmpeg's concat ends with 0 although a part could not be opened (held by a
     virus scanner for a moment) – the file then has only the first part, and the round was replaced by its pre-roll.
-    The result must be as long as its parts; when a part's length cannot be read, about as large."""
+    The result must be as long as its parts; when a part's length cannot be read, about as large. FSC-0049: asked
+    only after ffmpeg read every part without an error (merge_files) – a short part fits into JOIN_SLACK_S, a small
+    one into the tenth of the sizes."""
     lengths = [media_duration(p, ffmpeg, run) for p in parts]
     if None not in lengths:
         got, want = media_duration(out, ffmpeg, run), sum(lengths)
@@ -892,6 +919,16 @@ def _joined_whole(parts: list[str], out: str, ffmpeg: str, run=None) -> bool:
         return os.path.getsize(out) >= 0.9 * sum(os.path.getsize(p) for p in parts)
     except OSError:
         return False
+
+
+def _left_alone(err: bytes) -> bool:
+    """FSC-0049: ffmpeg (-n) found a file under the output's name and wrote nothing – the file is someone else's.
+    Told by ffmpeg's own sentence as one whole line of what it said, as it came (no word of it masked or cut):
+    "File '<name>' already exists. Exiting.". The words alone are no sign: a folder or a part may be named like
+    that, and every other line with a name in it begins or ends differently ("Error opening output file <name>.",
+    "[concat @ …] Impossible to open '<name>'"). The exit code tells nothing: 0 here, as after a good join."""
+    return any(line.startswith(b"File '") and line.endswith(b"' already exists. Exiting.")
+               for line in (raw.rstrip(b"\r") for raw in err.split(b"\n")))
 
 
 def merge_files(parts: list[str], out: str, ffmpeg: str | None = None, run=None) -> bool:
@@ -908,20 +945,28 @@ def merge_files(parts: list[str], out: str, ffmpeg: str | None = None, run=None)
     if os.path.lexists(out):
         log.info("ffmpeg: Zusammenfügen übersprungen – Zieldatei existiert schon")
         return False
-    text = "".join("file '" + os.path.abspath(p).replace("'", "'\\''") + "'\n" for p in parts)
+    # FSC-0049: every part is read as a video like any other file (the list's "option" line), never as a list
+    text = "".join("file '" + os.path.abspath(p).replace("'", "'\\''") + "'\noption format_whitelist " + MEDIA_FORMATS
+                   + "\n" for p in parts)
     try:
         lst = fsops.write_tmp(out + ".txt", text.encode("utf-8"))
     except OSError as e:
         log.info("ffmpeg: Liste zum Zusammenfügen nicht angelegt (%s)", e)
         return False
     try:
-        rc, err = (run or _run)([ffmpeg, "-hide_banner", "-loglevel", "error", "-n", "-f", "concat", "-safe", "0",
-                                "-i", lst, "-map", "0", "-c", "copy", out])
+        rc, err = (run or _run)([ffmpeg, "-hide_banner", "-loglevel", "error", "-n", *media_input(lst, MEDIA_FORMATS),
+                                "-map", "0", "-c", "copy", out])
     finally:
         fsops.discard_tmp(lst)
-    ok = rc == 0 and os.path.exists(out) and os.path.getsize(out) > 0 and _joined_whole(parts, out, ffmpeg, run)
+    # FSC-0049: joined is only what ffmpeg read to the end without a word – a part it cannot open or read is an error
+    # line and still exit code 0 (not -xerror: that also ends a good join of .mp4/.mov parts, whose sound starts a
+    # few samples before the part before it ends). Then the result is measured against its parts
+    ok = (rc == 0 and not err.strip() and os.path.exists(out) and os.path.getsize(out) > 0
+          and _joined_whole(parts, out, ffmpeg, run))
     if not ok:
-        log.info("ffmpeg: Zusammenfügen fehlgeschlagen (%s): %s", rc, err[-400:].decode("utf-8", "replace").strip())
+        log.info("ffmpeg: Zusammenfügen fehlgeschlagen (%s): %s", rc, tail(err, 400))
+        if _left_alone(err):                 # a file that took the name after the look above: not this call's
+            return False
         try:
             fsops.delete_inside(os.path.dirname(os.path.abspath(out)), out)   # ffmpeg's unfinished output, never a link
         except OSError:
@@ -2485,6 +2530,22 @@ class Recorder(threading.Thread):
                 break
         return src
 
+    @staticmethod
+    def _name_new(part, name, tries: int = NAME_TRIES) -> bool:
+        """FSC-0049: the finished file ``part`` gets ``name`` – never over a file that has it (fsops.create_exclusive:
+        False, ``part`` stays); a new file a scanner holds for a moment is tried again."""
+        for _i in range(tries):
+            try:
+                fsops.create_exclusive(part, name)
+                return True
+            except FileExistsError:
+                break
+            except PermissionError:
+                time.sleep(RENAME_WAIT)
+            except OSError:
+                break
+        return False
+
     def _anchor(self):
         """1.57.143: once per recording, ANCHOR_AFTER_S after its start and before any pause: "since" = the file's
         first frame (start_shift); marks, input changes and game events already in seconds of the file move with
@@ -3328,16 +3389,17 @@ class Recorder(threading.Thread):
             out = os.path.join(clips, self._unique(clips, name + ".mp4"))
             maps, codec = clip_sound_args(n, self.cfg.clip_sources)
             mix = "-an" in maps or (tracks_fit(n, self.cfg.clip_sources, mask) and self._reaches(src, self._sure_for(saved)))
-            rc, err = _run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-sseof", f"-{int(self.cfg.clip_s)}",
-                            "-i", src, *maps, *codec, "-avoid_negative_ts", "make_zero",
-                            "-movflags", "+faststart", out])
-            if rc != 0 or not os.path.exists(out) or os.path.getsize(out) == 0:
-                log.info("ffmpeg: Sofort-Clip nicht geschnitten (%s): %s", rc,
-                         err[-300:].decode("utf-8", "replace").strip())
-                try:
-                    os.remove(out)
-                except OSError:
-                    pass
+            # FSC-0049: ffmpeg never writes over a file (-n, docs/regeln/obs.md) – and it writes a new name of this
+            # call's own, which becomes the clip's name only if that is still free (_name_new: with -n alone ffmpeg
+            # leaves a file that took the name meanwhile and ends with 0, as after a cut). What a failed cut leaves
+            # is this call's file: it goes, and no other
+            part = fsops.tmp_name(out)
+            rc, err = _run([ffmpeg, "-hide_banner", "-loglevel", "error", "-n", "-sseof", f"-{int(self.cfg.clip_s)}",
+                            *media_input(src), *maps, *codec, "-avoid_negative_ts", "make_zero",
+                            "-movflags", "+faststart", "-f", "mp4", part])
+            if rc != 0 or not os.path.exists(part) or os.path.getsize(part) == 0 or not self._name_new(part, out):
+                log.info("ffmpeg: Sofort-Clip nicht geschnitten (%s): %s", rc, tail(err, 300))
+                fsops.discard_tmp(part)
                 out, mix = None, False
         if out is not None:
             # CR-007: the buffer file goes only from our recordings folder, through the checked primitive – never a

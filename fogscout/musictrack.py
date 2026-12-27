@@ -215,7 +215,8 @@ def chain(spec: MusicSpec, w0: float, wl: float, total: float, first_input: int,
 
 def input_args(spec: MusicSpec | None, w0: float, wl: float) -> list:
     """The ffmpeg arguments that read the clips of ``window_inputs`` (only the part each needs)."""
+    from .obsrec import media_input
     args = []
     for c, ss, t, _delay in window_inputs(spec, w0, wl):
-        args += ["-ss", f"{ss:.3f}", "-t", f"{t:.3f}", "-i", c.path]
+        args += ["-ss", f"{ss:.3f}", "-t", f"{t:.3f}", *media_input(c.path)]
     return args
