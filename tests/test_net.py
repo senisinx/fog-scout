@@ -34,6 +34,13 @@ def test_the_token_stays_with_its_host_on_a_redirect():
     assert _redirect(key, "https://other.example.com/", code=302).get_header("X-api-key") is None
 
 
+@pytest.mark.parametrize("url, kept", [("https://api.example.com:443/b", True), ("https://API.example.com/b", True),
+                                       ("https://api.example.com:8443/b", False), ("https://api.example.com:99999/b", False)])
+def test_the_port_belongs_to_the_place_a_token_is_for(url, kept):
+    req = urllib.request.Request("https://api.example.com/a", headers={"Authorization": "secret"})
+    assert (_redirect(req, url).get_header("Authorization") == "secret") is kept
+
+
 @pytest.mark.parametrize("header", ["Authorization", "x-api-key", "x-goog-api-key", "Cookie", "Proxy-Authorization"])
 @pytest.mark.parametrize("add", ["add_header", "add_unredirected_header"])
 def test_no_kind_of_key_follows_to_another_host(header, add):

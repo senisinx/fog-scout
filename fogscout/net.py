@@ -19,13 +19,13 @@ SECRET_HEADERS = ("authorization", "cookie", "x-api-key", "x-goog-api-key", "pro
 
 
 class SafeRedirect(urllib.request.HTTPRedirectHandler):
-    """https only; credentials stay with the host they were meant for."""
+    """https only; credentials stay with the host and port they were meant for."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if not str(newurl).lower().startswith("https://"):
             raise urllib.error.URLError(f"Weiterleitung ohne HTTPS abgelehnt: {newurl}")
         new = super().redirect_request(req, fp, code, msg, headers, newurl)
-        if new is not None and _host(newurl) != _host(req.full_url):
+        if new is not None and _origin(newurl) != _origin(req.full_url):
             for name in list(new.headers):
                 if name.lower() in SECRET_HEADERS:
                     del new.headers[name]
@@ -35,8 +35,14 @@ class SafeRedirect(urllib.request.HTTPRedirectHandler):
         return new
 
 
-def _host(url: str) -> str:
-    return (urllib.parse.urlsplit(str(url)).hostname or "").lower()
+def _origin(url: str) -> tuple:
+    """(scheme, host, port) – another port is another server. A port that is none is never the same as the one before."""
+    parts = urllib.parse.urlsplit(str(url))
+    try:
+        port = parts.port or {"https": 443, "http": 80}.get(parts.scheme)
+    except ValueError:
+        port = object()
+    return parts.scheme, (parts.hostname or "").lower(), port
 
 
 # 1.57.151 (red-team round RT-02): Python's default TLS context trusts the root certificates of the machine AND of
