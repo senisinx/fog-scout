@@ -587,18 +587,19 @@ class _Wire:
     def __init__(self, monkeypatch):
         self.now, self.lookup, self.addresses, self.proxy = 0.0, 0.0, [], []       # proxy: [(seconds, bytes)]
         self.asked, self.tried, self.bound, self.closed, self.sent, self.tls = [], [], [], [], [], []
-        wire = self
+        wire, lines = self, {}
 
         def getaddrinfo(host, port, *a, **k):
             wire.asked.append(host)
             wire.now += wire.lookup
-            if host != "example.invalid" and host != "proxy.invalid":         # an address: as the real one, without a scope
+            if any(a.where[0] == host for a in wire.addresses):               # an address: as the real one, without a scope
                 return [(a.family, socket.SOCK_STREAM, 6, "", (host, port, 0, 0)[:len(a.where)])
                         for a in wire.addresses if a.where[0] == host]
             return [(a.family, socket.SOCK_STREAM, 6, "", a.where) for a in wire.addresses]
 
         def connect(sock, where):
             wire.tried.append((where, sock.gettimeout()))
+            lines[sock.fileno()] = where
             at = next(a for a in wire.addresses if a.where[0] == where[0])
             assert sock.family == at.family
             wire.now += sock.gettimeout() if at.seconds is None else at.seconds
@@ -606,8 +607,8 @@ class _Wire:
                 raise at.fault("x")
 
         def close(sock, _real=socket.socket.close):
-            if sock.fileno() != -1 and wire.tried:
-                wire.closed.append(wire.tried[-1][0])
+            if sock.fileno() in lines:
+                wire.closed.append(lines.pop(sock.fileno()))
             _real(sock)
 
         def recv_into(sock, buffer, *a):

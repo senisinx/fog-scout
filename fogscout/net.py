@@ -194,21 +194,26 @@ class _TimedConnect:
         return min(left, self.timeout or left)
 
     def _create_connection(self, address, _timeout=None, source=None):
-        """As ``socket.create_connection``, but all addresses together have one limit."""
+        """As ``socket.create_connection``, but all addresses together have one limit, and each is used as it was found (that
+        one would look it up again, without an IPv6 address's scope)."""
         fault = OSError, ("no address",)                      # no exception in a name: it would hold this frame and the key
-        for family, _kind, _proto, _name, where in socket.getaddrinfo(*address, 0, socket.SOCK_STREAM):
+        for family, kind, proto, _name, where in socket.getaddrinfo(*address, 0, socket.SOCK_STREAM):
+            sock = None
             try:
-                plain = socket.create_connection(where[:2], self._rest(), source)
+                sock = TimedTcp(family, kind, proto)
+                sock.ends, sock.wanted = self._ends, self._wanted     # from the first byte on, also what a proxy is asked
+                if source:
+                    sock.bind(source)
+                sock.settimeout(self._rest())
+                sock.connect(where)
+                sock.settimeout(self._rest())                 # the handshake has this as a whole
+                return sock
             except TimeoutError:
                 fault = TimeoutError, ("timed out",)
-                continue
             except OSError as e:
                 fault = type(e), e.args
-                continue
-            sock = TimedTcp(family, socket.SOCK_STREAM, fileno=plain.detach())
-            sock.ends = self._ends
-            sock.settimeout(self._rest())                     # the handshake has this as a whole
-            return sock
+            if sock is not None:
+                sock.close()
         raise fault[0](*fault[1])
 
     def _tunnel(self):
