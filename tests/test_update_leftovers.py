@@ -399,3 +399,23 @@ def test_the_documents_name_the_stop_and_the_files_of_an_open_update():
                  "index.lock"):
         assert text.count(word) >= 2, word                                        # German and English
     assert "solange ein Update offen ist" in text and "while an update is open" in text
+
+
+# ------------------------------------------------------------------ 7: what else can lie around in a git folder
+LOCKS = ["HEAD.lock", "refs/heads/main.lock", "ORIG_HEAD.lock", "refs/remotes/origin/main.lock"]
+
+
+@pytest.mark.parametrize("name", LOCKS)
+def test_any_lock_left_behind_is_named_and_stays(folder, monkeypatch, name):
+    lock = folder / ".git" / name
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    lock.write_bytes(b"")
+    before, seen = _state(folder), _calls(monkeypatch)
+    for _ in range(2):
+        code, msg = up.update(str(folder))
+        assert code == 1 and lock.read_bytes() == b"" and _state(folder) == before and _free(folder), msg
+        _said(msg, "„.git/" + name + "“", "Läuft keines mehr: PC neu starten", "löschen")
+        assert str(folder) not in msg and "nicht erreichbar" not in msg, msg
+    assert "merge" not in seen                                            # not written and taken back at every start
+    lock.unlink()
+    assert up.update(str(folder))[0] == 3

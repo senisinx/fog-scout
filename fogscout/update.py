@@ -102,6 +102,10 @@ EN = {
     "oder umbenennen, dann Fog Scout noch einmal starten.":
         "Update skipped: it brings “{name}”, and something of that name is in the program folder already. Please move it "
         "away or rename it, then start Fog Scout again.",
+    "Update übersprungen: Im Programmordner arbeitet gerade ein anderes Git-Programm („{name}“). Läuft keines mehr: PC neu "
+    "starten, dann diese Datei löschen.":
+        "Update skipped: another git program is at work in the program folder (“{name}”). If none runs any more: restart the "
+        "PC, then delete that file.",
     "das git des Updates arbeitet noch": "the git of the update is still at work",
     "der Ordner steht nicht auf dem geprüften Stand von „{branch}“":
         "the folder is not at the checked version of “{branch}”",
@@ -330,6 +334,15 @@ def _move_origin(root) -> bool:
 FULL_ID = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
 
 
+def _other_lock(root, *names) -> str:
+    """What to say about the first of these locks of git that is there – at work or left behind, never ours –, "" = none."""
+    for name in names:
+        if os.path.lexists(os.path.join(root, ".git", name)):
+            return _t(root, "Update übersprungen: Im Programmordner arbeitet gerade ein anderes Git-Programm („{name}“). Läuft "
+                            "keines mehr: PC neu starten, dann diese Datei löschen.", name=".git/" + name)
+    return ""
+
+
 def _fetch(root, branch):
     """git fetch; returns (old, new, None) or (None, None, message). FSC-0024: ``new`` is the full id of the fetched
     commit. Fetched is exactly the branch (not a tag of its name), into a name no other run uses: git's own note of the
@@ -342,6 +355,9 @@ def _fetch(root, branch):
         code, out = _git(root, "fetch", "--quiet", "--no-tags", "origin", f"+refs/heads/{branch}:{ref}",
                          timeout=FETCH_TIMEOUT)
         if code != 0:
+            locked = _other_lock(root, f"refs/remotes/origin/{branch}.lock")
+            if locked:
+                return None, None, locked
             return None, None, _t(root, "Update übersprungen: GitHub nicht erreichbar") + (
                 f" ({out.splitlines()[-1]})" if out else ".")
         code, new = _git(root, "rev-parse", "--verify", ref + "^{commit}")
@@ -791,6 +807,9 @@ def _merge(root, branch, old, new):
         return SKIPPED, _t(root, "Update übersprungen: Es bringt „{name}“, und etwas mit diesem Namen liegt schon im "
                                  "Programmordner. Bitte wegräumen oder umbenennen, dann Fog Scout noch einmal starten.",
                            name=taken[0])
+    locked = _other_lock(root, "HEAD.lock", f"refs/heads/{branch}.lock", "ORIG_HEAD.lock")
+    if locked:                                               # git would see it only after it wrote every file
+        return SKIPPED, locked
     dirs = {p[:i] for p, old_id, _new in files if not old_id for i, c in enumerate(p) if c == "/"}
     note = {"old": old, "new": new, "branch": branch,
             "no_dirs": sorted(d for d in dirs if not os.path.lexists(os.path.join(root, d)))}
