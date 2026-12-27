@@ -70,7 +70,7 @@ All hotkeys can be seen and changed under Settings → Hotkeys.
 
 **What can count as an advantage:** Fog Scout shows a static map and what was visible on your own screen, nothing hidden. But loadouts, hook stages and timers that start by themselves (all off by default) stay visible longer than in the game. They are more likely to count as an advantage than the map.
 
-**What the rules say:** Behaviour names third-party software that gives an unfair advantage as a reason for a ban ([Game Bans](https://support.deadbydaylight.com/hc/en-us/articles/45521322753428-Game-Bans)). We know of no official approval for map overlays, and Fog Scout is not approved. The decision is Behaviour's. Following the game's rules is your responsibility. Tournaments and leagues have their own rules.
+**What the rules say:** Behaviour names third-party software that gives an unfair advantage as a reason for a permanent ban ([Game Bans](https://support.deadbydaylight.com/hc/en-us/articles/45521322753428-Game-Bans)). We know of no official approval for map overlays, and Fog Scout is not approved. The decision is Behaviour's. Following the game's rules is your responsibility. Tournaments and leagues have their own rules.
 
 **Server regions:** only if you choose regions does Fog Scout change the Windows hosts file, a setting for the whole PC. Windows asks for administrator rights; "Allow all" undoes it. We know of no statement by BHVR about such region tools; the [EULA](https://deadbydaylight.com/eula/) forbids interfering with the connection to the servers. Here too: at your own risk.
 

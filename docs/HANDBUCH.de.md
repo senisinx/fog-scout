@@ -568,7 +568,7 @@ Das Programm wurde bewusst so gebaut, dass es **nicht mit dem Spiel interagiert*
 - Die **offiziellen Match-Daten** (Kills, Escapes, Bloodpoints) liest das Programm nur aus einer Datei, die dein Browser von der offiziellen Stats-Seite speichert (eigenes Userscript), und löscht sie danach. Auf Wunsch öffnet das Programm die Seite im Browser, wenn DBD beendet wurde – das Programm selbst baut dafür keine Verbindung auf.
 - Der Tab **Server** verändert nicht das Spiel, sondern die Windows-hosts-Datei. Das ist eine Systemeinstellung, die für den ganzen PC gilt und jederzeit mit „Alles freigeben“ rückgängig gemacht werden kann. Uns ist keine Aussage von BHVR zu solchen Region-Tools (wie „Make Your Choice“) bekannt; die [EULA](https://deadbydaylight.com/eula/) verbietet Eingriffe in die Verbindung zu den Servern. Auch hier gilt: Nutzung auf eigene Verantwortung.
 
-Behaviour nennt Dritt-Software, die einen unfairen Vorteil verschafft, als Grund für eine Sperre ([Game Bans](https://support.deadbydaylight.com/hc/en-us/articles/45521322753428-Game-Bans)). Eine offizielle Freigabe für Map-Overlays kennen wir nicht. Den Entscheid trifft Behaviour, Nutzung auf eigene Verantwortung. In Turnieren oder Ligen gelten deren eigene Regeln.
+Behaviour nennt Dritt-Software, die einen unfairen Vorteil verschafft, als Grund für eine dauerhafte Sperre ([Game Bans](https://support.deadbydaylight.com/hc/en-us/articles/45521322753428-Game-Bans)). Eine offizielle Freigabe für Map-Overlays kennen wir nicht. Den Entscheid trifft Behaviour, Nutzung auf eigene Verantwortung. In Turnieren oder Ligen gelten deren eigene Regeln.
 
 ## Aufbau
 
