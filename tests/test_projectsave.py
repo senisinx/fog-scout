@@ -151,6 +151,27 @@ def test_view_event_survives_coalescing(tmp_path):
     assert load(path)["view"]["pos"] == 6.0
 
 
+def test_boxes_confirmed_survives_coalescing_and_is_in_the_local_copy(tmp_path):
+    """FSC-0039: „Verstanden“, then the window closes at once with nothing else changed – the answer is written all the same."""
+    gate, reached = threading.Event(), threading.Event()
+
+    def hook(slot, n):
+        if n == 0 and not gate.is_set():
+            reached.set()
+            gate.wait(30)
+    reg, slot, path = written_project(tmp_path)
+    reg.hook = hook
+    reg.submit(slot, "w1", content("busy"))
+    assert reached.wait(30)
+    assert "boxes_checked" not in load(path)
+    reg.submit(slot, "w1", content("busy"), checked=True, check_event=True)
+    reg.submit(slot, "w1", content("busy"), checked=True)
+    gate.set()
+    assert reg.wait_idle() and load(path)["boxes_checked"] is True
+    job = projectsave.Job(9, content("late"), None, False, {"file": "rec.mkv"}, checked=True)
+    assert load(reg.rescue_now(slot, job, "rettung"))["boxes_checked"] is True
+
+
 # ---- point 3: close and reopen while a write is slow
 @pytest.mark.parametrize("variant", ["existing", "new", "first_fails"])
 def test_closing_and_reopening_while_a_write_is_slow_never_loses_the_newer_state(tmp_path, monkeypatch, variant):

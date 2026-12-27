@@ -43,6 +43,7 @@ MIN_W, MIN_H = 1024, 640
 SHUTTLE_MAX = 4.0                   # 1.40: L pressed again doubles the preview's tempo up to this
 TOOL_ICONS = {"arrow": "arrow", "line": "line", "rect": "rect", "ellipse": "ellipse", "free": "free", "text": "text"}
 MODES = ("select", "crop", "draw", "censor")
+WHOLE_MODES = ("draw", "censor")      # FSC-0039: with these the preview shows a zoomed clip's whole picture
 MODE_LABELS = {"select": N_("Auswahl"), "crop": N_("Ausschnitt"), "draw": N_("Zeichnen"), "censor": N_("Zensieren")}
 MODE_TIPS = {"select": N_("Clips auf der Zeitleiste wählen, verschieben und trimmen (V)."),
              "crop": N_("Bildausschnitt – den Rahmen in der Vorschau ziehen (C)."),
@@ -346,6 +347,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._project_init(registry, autosave, round_t)
         self._finder = textfind.Finder(models_dir) if models_dir else None   # 1.41.1: „Text finden“ (local OCR)
         self._text_busy = False
+        self._text_src = None             # FSC-0039: the recording searched last
         self._montage_init(path, montage_file, montage_new)  # 1.22: a montage of several recordings
         self.media, self.on_open, self.cache_dir = media, on_open, cache_dir
         self._layout = dict(layout or {})
@@ -567,6 +569,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.preview.crop_changed.connect(self._crop_moved)
         self.preview.shapes_changed.connect(self._shapes_changed)
         self.preview.shape_picked.connect(self._draw_picked)
+        self.preview.source_changed.connect(self._censor_hint)               # FSC-0039: do the suggestions belong to it?
         self.preview.new_times = self._times_from_here
         self.preview.new_src = lambda: getattr(self._part_now(), "src", 0)   # 1.22: drawn on that recording
         row.addWidget(self.preview, 1)
@@ -1198,12 +1201,25 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
     def _play_vf(self, part, t0, still: bool = False) -> list:
         return super()._play_vf(part, t0, still) + self._short_vf()
 
-    def _paint(self, img):
+    def _shown_part(self, part):
+        """FSC-0039: a box or drawing is placed on the whole picture of the recording – with a tool on, no zoom."""
+        return replace(part, zoom=None) if part is not None and part.zoom and self.preview.whole else part
+
+    def _whole_follow(self) -> bool:
+        """The tool or the cut changed (goto comes after each): whether the preview shows whole pictures now. True when
+        that is new."""
+        whole = self.mode in WHOLE_MODES and any(p.zoom for p in self.parts)
+        if whole == self.preview.whole:
+            return False
+        self.preview.set_whole(whole)
+        return True
+
+    def _paint(self, img, path=None, seen=None):
         if self._short_view and self._short is not None:          # the title and subtitles at the playhead
             from . import shorts
             img = shorts.paste_texts(img, self._short, self.pos)
         img = self._input_paint(img)                              # 1.39.1: the input card at the playhead
-        super()._paint(img)
+        super()._paint(img, path, seen)
 
     def _section_marks(self, sec, mode):
         self.mark_list = QListWidget()
@@ -1705,6 +1721,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.preview.set_shapes([replace(s, pts=list(s.pts)) for s in state.shapes])
             for box, value in ((self.fade_in_box, state.fade_in), (self.fade_out_box, state.fade_out)):
                 box.blockSignals(True)
+                if value > 0 and box.findData(value) < 0:        # FSC-0039: half a short clip (project.validate), no choice
+                    box.addItem(f"{round(value, 2):g} s", value)     # of the list – it became „aus“ and was saved as that
                 box.setCurrentIndex(max(0, box.findData(value)))
                 box.blockSignals(False)
             self.preview.set_boxes(state.boxes)
@@ -1839,6 +1857,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.tool_btn.setChecked(True)
             self._tool_toggled()
         self._inspector_refresh()
+        if self._whole_follow():                              # FSC-0039
+            self.goto(self.pos)
 
     # ---- the playhead (output time)
     def _src_pos(self) -> float:
@@ -1853,6 +1873,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         """The playhead to output second ``t``: stops a playback, asks for the picture of that moment."""
         if self.playing:
             self._stop_player()
+        self._whole_follow()
         total = self.timeline.total()
         self.pos = min(max(0.0, float(t)), total)
         self.timeline.set_playhead(self.pos)
@@ -1863,7 +1884,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._show_pos()
         self._names_follow()
         drag = self.timeline.gesture_active() or None   # 1.40.1: while dragging the key frame at once, exact at rest
-        self._scrub(src, quick=drag, vf=self._effects_vf(i, src), part=part)
+        self._scrub(src, quick=drag, vf=self._effects_vf(i, src), part=part, seen=self._effects_seen(i, src))
 
     AHEAD_MS = 120                      # the mouse rests this long on the timeline before its moment is read ahead
 
@@ -1891,15 +1912,24 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._read_ahead(src, self._effects_vf(i, src), self.parts[i])
 
     def _effects_vf(self, i, src) -> list:
-        """1.19: the effects of clip ``i`` on the still at ``src`` – the zoom tool shows the whole picture (its boxes
-        are drawn over it)."""
-        if i is None or not 0 <= i < len(self.parts):
+        """1.19: the effects of clip ``i`` on the still at ``src``."""
+        p = self._still_part(i)
+        if p is None:
             return []
-        p = self.parts[i]
-        if self._zoom_edit is not None:
-            p = replace(p, zoom=None)
         w, h = clipedit.scaled(self._src_info(p), clipedit.PREVIEW_H)
         return clipedit.preview_filters(p, w, h, t0=src, still=True) + self._short_vf()
+
+    def _still_part(self, i):
+        """Clip ``i`` as its still shows it – the zoom tool shows the whole picture (its boxes are drawn over it)."""
+        if i is None or not 0 <= i < len(self.parts):
+            return None
+        p = self.parts[i]
+        return replace(p, zoom=None) if self._zoom_edit is not None else self._shown_part(p)
+
+    def _effects_seen(self, i, src):
+        """FSC-0039: the part of the recording's picture that _effects_vf leaves, None = all of it."""
+        p = self._still_part(i)
+        return clipedit.preview_seen(p, *clipedit.scaled(self._src_info(p), clipedit.PREVIEW_H), src, still=True) if p else None
 
     def goto_src(self, src, source: int | None = None):
         """The playhead to the output moment at which source second ``src`` plays (the nearest one when the
@@ -2066,6 +2096,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._played_at(t)
         self.preview.set_now(t, getattr(seg_part(self._seg), "src", 0))
         self._show_pos()
+        self.preview.set_source(self._src_path(seg_part(self._seg)))
         self.preview.set_frame(img)
 
     def _media_position(self, t):
@@ -2110,6 +2141,26 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             m.dispose()
         super()._release()
 
+    _played_pic = False                 # FSC-0039: the picture on the screen is the player's, not the playhead's own
+
+    def _show_played(self, t, img, path=None, seen=None):
+        super()._show_played(t, img, path, seen)
+        self._played_pic = self._played_pic or self.playing
+
+    def _show_frame(self, t, img, path=None, seen=None):
+        super()._show_frame(t, img, path, seen)
+        self._played_pic = self._played_pic and self.playing
+
+    def toggle_play(self):
+        """FSC-0039: a pause shows the playhead's own picture – the player's is up to two frames beside it, and a box limited
+        there („Bis hier“) left the picture it was set on bare in the file."""
+        if not self.playing:
+            super().toggle_play()
+            return
+        self._play_to = None
+        self._asked_t = self._src_pos()                     # no jump: the key picture before it is not shown first
+        self.goto(self.pos)
+
     def _played_at(self, t):
         if self._seg is None:
             return
@@ -2145,8 +2196,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
     def shuttle_stop(self):
         """K: stop where the playhead is."""
         if self.playing:
-            self._play_to = None
-            self._stop_player()
+            self.toggle_play()
 
     def shuttle_back(self):
         """J: stop and jump back (no backwards playback – ffmpeg's reverse would hold every frame in memory)."""
@@ -2553,8 +2603,17 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             return pv.selected
         return len(pv.boxes) - 1 if pv.boxes else None
 
-    def _box_now(self) -> float:
-        return float(self.preview.now or 0.0)
+    def _box_now(self) -> tuple:
+        """The second a box begins („Ab hier“) and the one it ends („Bis hier“): the playhead's. FSC-0039: while the
+        player's picture is on the screen wider by a picture of the preview and, before it, one of the recording – so far
+        beside the playhead that one is (measured, 24 to 120 pictures a second); after it the export adds the latter."""
+        now = float(self.preview.now or 0.0)
+        if not self._played_pic:
+            return now, now
+        now, info = self._src_pos(), self._src_info(clipedit.Part(now, now, src=self.preview.now_src))
+        fps = info.fps or 30.0
+        beside = 1.0 / min(clipedit.FPS_CAP, fps)
+        return max(0.0, now - beside - 1.0 / fps), now + beside
 
     def _set_box_window(self, i, window):
         self.preview.selected = i
@@ -2570,7 +2629,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         i = self._box_target()
         if i is None:
             return
-        now, win = self._box_now(), clipedit.box_window(self.preview.boxes[i])
+        now, win = self._box_now()[0], clipedit.box_window(self.preview.boxes[i])
         length = float(getattr(self._src_info(clipedit.Part(now, now, src=self.preview.now_src)), "duration", 0) or 0)
         end = win[1] if win and win[1] > now + 0.05 else max(length, now + 0.1)
         self._set_box_window(i, (now, end))
@@ -2579,7 +2638,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         i = self._box_target()
         if i is None:
             return
-        now, win = self._box_now(), clipedit.box_window(self.preview.boxes[i])
+        now, win = self._box_now()[1], clipedit.box_window(self.preview.boxes[i])
         if now <= 0.05:
             self.status.setText(_("Am Anfang der Aufnahme gibt es kein „bis hier“."))
             return
@@ -2605,6 +2664,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         existing = [list(b) for b in self.preview.boxes if clipedit.box_active(b, src_t)]    # 1.57.174: at this moment
         emit, cancel = self.bridge.textfind.emit, self._cancel
         self._text_busy = True
+        self._text_src = path                            # FSC-0039: the playhead may be on another recording by then
         self.preview.set_suggest([])
         self.status.setText(_("Suche Text im Bild …"))
         self._censor_hint()
@@ -2630,18 +2690,19 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.status.setText(_("Kein Text gefunden, der nicht schon verdeckt ist."))
         else:
             self.status.setText(_("{n} Textstellen gefunden – „Vorschläge übernehmen“ verdeckt sie.", n=len(found)))
-        self.preview.set_suggest(found or [])
+        self.preview.set_suggest(found or [], src=self._text_src)
         if found and self.mode != "censor":
             self.mode_btns["censor"].setChecked(True)
         self._censor_hint()
 
     def take_text(self):
-        """The suggestions become censor boxes – one change, one undo step."""
+        """The suggestions become censor boxes – one change, one undo step. FSC-0039: only over a picture of the recording
+        they were found in; over another one nobody sees what they would hide."""
         seen = self.preview.suggest
         self._claude_outdated()                          # FSC-0028 (8): not those of an answer that is over
         self._claude_follow()                            # Codex 02: or about another picture – what stands there since was
         new = [list(b) for b in seen]                    # not what the click was for
-        if not new or self.preview.suggest is not seen:
+        if not new or self.preview.suggest is not seen or not self.preview.suggest_fits():
             return
         if not self.censor_box.isChecked():              # „anwenden“ on in the same step as the boxes (one undo)
             self.censor_box.blockSignals(True)
@@ -2680,10 +2741,11 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         hits = bool(self.preview.suggest)
         self.text_find_btn.setEnabled(not self._text_busy and self._finder is not None)
         self.text_take_btn.setVisible(hits)
+        self.text_take_btn.setEnabled(self.preview.suggest_fits())           # FSC-0039
         self.text_drop_btn.setVisible(hits)
         self.cl_names_btn.setVisible(hits and not self._found_shown() and bool(self.claude_key())
                                      and bool(self.claude_frame()))
-        self.cl_names_btn.setEnabled(not self._claude_busy)
+        self.cl_names_btn.setEnabled(not self._claude_busy and self.preview.suggest_fits())
 
     # ---- projects (1.16)
     def _project_extra(self) -> dict:

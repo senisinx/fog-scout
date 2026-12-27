@@ -7240,4 +7240,6 @@ T = {
         '次のページに進む',
     'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
         '戻ったあと、もう一度先へ進みます（Alt+→ またはマウスの「進む」ボタン）。',
+    'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
+        'このプロジェクトにはズームと検閲枠があります。以前のバージョンでは、この場合に枠の位置が正しく表示されませんでした。エクスポートの前にすべての枠を確認してください。',
 }

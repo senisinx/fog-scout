@@ -1167,6 +1167,72 @@ def test_discord_mode_takes_a_recording_with_an_odd_height(tmp_path):
         assert clipedit.probe(out, FF).height == 178
 
 
+def _many_rides(n=60):
+    ride = ((0.0, 0.0, 1.0, 1.0), (0.25, 0.25, 0.5, 0.5))
+    return clipedit.Edit([clipedit.Part(k / 30, k / 30 + 0.1, zoom=ride) for k in range(n)])
+
+
+@pytest.mark.parametrize("mode", ["exact", "gif", "discord"])
+def test_a_clip_of_many_parts_with_a_ride_is_written(clip, tmp_path, monkeypatch, mode):
+    """FSC-0039: its filters alone are longer than a command line may be on Windows (WinError 206) – they go through a file
+    in the export's own temporary folder, every run of a GIF and the second try for Discord as well. Nothing stays."""
+    import subprocess
+    temp = tmp_path / "temp ä%d"
+    temp.mkdir()
+    monkeypatch.setattr(clipedit.tempfile, "tempdir", str(temp))
+    seen = []
+
+    def run(args):
+        seen.append(args)
+        r = subprocess.run(args, capture_output=True)
+        if mode == "discord" and len(seen) == 1:                              # too large: once more, smaller
+            with open(args[-1], "ab") as fh:
+                fh.write(bytes(3 * 1024 * 1024))
+        return r.returncode, r.stderr
+    out = str(tmp_path / ("many.gif" if mode == "gif" else "many.mp4"))
+    ok, why = clipedit.export(clip, _many_rides(), out, mode, FF, run=run, target_mb=2.0)
+    assert ok, why
+    assert len(seen) == (1 if mode == "exact" else 2)
+    assert all(len(subprocess.list2cmdline(args)) < 32000 for args in seen)
+    assert clipedit.probe(out, FF).duration == pytest.approx(6.0, abs=0.4)
+    assert os.listdir(temp) == []
+
+
+@pytest.mark.parametrize("how", ["fails", "too slow", "cannot start", "stopped"])
+def test_the_file_with_the_filters_goes_with_a_failed_export_too(clip, tmp_path, monkeypatch, how):
+    import subprocess
+    temp = tmp_path / "temp"
+    temp.mkdir()
+    monkeypatch.setattr(clipedit.tempfile, "tempdir", str(temp))
+    there = []
+
+    class Stopped(Exception):
+        pass
+
+    def run(args):
+        there.extend(name for _f, _d, names in os.walk(temp) for name in names)
+        if how == "too slow":
+            raise subprocess.TimeoutExpired("ffmpeg", 1)
+        if how == "cannot start":
+            raise OSError("no")
+        if how == "stopped":
+            raise Stopped
+        return 1, b"no"
+    try:
+        ok, _why = clipedit.export(clip, _many_rides(), str(tmp_path / "o.mp4"), "exact", FF, run=run)
+        assert not ok and how != "stopped"
+    except Stopped:
+        assert how == "stopped"
+    assert there and os.listdir(temp) == [] and not os.path.exists(tmp_path / "o.mp4")
+
+
+def test_a_short_filter_graph_stays_in_the_command(clip, tmp_path):
+    seen = []
+    clipedit.export(clip, _many_rides(2), str(tmp_path / "o.mp4"), "exact", FF,
+                    run=lambda args: (seen.append(args), (1, b""))[1])
+    assert "scale=" in seen[0][seen[0].index("-filter_complex") + 1]
+
+
 def test_drawings_and_the_gif_palette_survive_a_percent_sign_in_the_temp_folder(clip, tmp_path, monkeypatch):
     """Review fix: ffmpeg read the drawings' PNGs with image2, which takes "%d" in a path (a user name in %TEMP%)
     for a numbered sequence – every clip with a drawing failed."""
