@@ -445,8 +445,12 @@ def test_such_a_file_the_update_leaves_alone_or_that_is_as_it_was_does_not_matte
 @pytest.mark.parametrize("flag", ["--skip-worktree", "--assume-unchanged"])
 def test_a_half_file_git_was_told_to_overlook_does_not_count_as_whole(folder, monkeypatch, flag):
     git(folder, "update-index", flag, "zzz.py")
-    _cut_off(folder, monkeypatch, lambda: (_put_new(folder, "aaa.py"), (folder / "zzz.py").write_bytes(b"z")))
-    assert up.update(str(folder))[0] == 4 and (folder / "zzz.py").read_bytes() == b"z"
+    _cut_off(folder, monkeypatch, lambda: (git(folder, "fetch", "origin"), (folder / "zzz.py").write_bytes(b"z")))
+    lock = folder / ".git" / "index.lock"
+    ours = lock.read_bytes()
+    for other in (True, False):                                           # with another git's lock it is only looked at
+        lock.write_bytes(b"" if other else ours)
+        assert up.update(str(folder))[0] == 4 and (folder / "zzz.py").read_bytes() == b"z"
 
 
 def _other_line_ends(folder, value):

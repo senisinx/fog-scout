@@ -768,11 +768,13 @@ def _restore(root, note):
 
 
 def _untouched(root, note) -> bool:
-    """The folder is whole at the old version, and no new file came: git's merge had not begun to write."""
+    """The folder is whole at the old version, and no new file came: git's merge had not begun to write. By git's word, and
+    by the files themselves: git says nothing of one it was told to overlook."""
     files = _changed_files(root, note["old"], note["new"]) if _at(root, note["branch"], note["old"]) else None
     return (files is not None and _clean(root)
             and not any(os.path.lexists(os.path.join(root, p)) for p, old_id, _new in files
-                        if not old_id))
+                        if not old_id)
+            and all(_id_now(root, p, old_id) == old_id for p, old_id, _new in files if old_id))
 
 
 def _broken(root, error):
