@@ -10,6 +10,7 @@ import os
 import tempfile
 from functools import lru_cache
 
+from . import i18n
 from .i18n import N_
 from .theme import DARK, DOT
 
@@ -342,6 +343,17 @@ def ui_icon(name: str, colour: str) -> str:
         return ""
 
 
+# FSC-0027: the window's font for a language Segoe UI has no signs for – left to itself, Windows picked one sign by sign
+# (Chinese: MS UI Gothic and SimSun within a word). All of them are part of Windows; without one it picks as before.
+SCRIPT_FONTS = {"zh": "Microsoft YaHei UI", "ja": "Yu Gothic UI", "ko": "Malgun Gothic"}
+
+
+def script_font() -> str:
+    """", 'font'" for the UI language, to follow 'Segoe UI' in a font-family; "" for Latin and Cyrillic."""
+    name = SCRIPT_FONTS.get(i18n.current())
+    return f", '{name}'" if name else ""
+
+
 def stylesheet(dark: bool, zoom: float = 1.0) -> str:
     """The whole window's QSS. Font sizes in px scale with the setting ui_zoom (Qt adds the screen scaling)."""
     c = colours(dark)
@@ -353,7 +365,7 @@ def stylesheet(dark: bool, zoom: float = 1.0) -> str:
     # differs from the page (OLED black: 1.1:1), so a page is no longer a grid of lines
     card_edge = c["border"] if contrast(c["card"], c["bg"]) < CARD_EDGE_BELOW else "transparent"
     return f"""
-* {{ font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', sans-serif; font-size: {px(TYPE['body'])}; color: {c['fg']};
+* {{ font-family: 'Segoe UI Variable Text', 'Segoe UI'{script_font()}, 'Inter', sans-serif; font-size: {px(TYPE['body'])}; color: {c['fg']};
     placeholder-text-color: {c['dim']}; }}  /* 1.25: with `color` set, Qt drew placeholders as fg at 50 % (3.3:1) */
 QMainWindow, QWidget#page, QStackedWidget, QScrollArea, QScrollArea > QWidget > QWidget {{ background: {c['bg']}; }}
 QListWidget#nav {{ background: {c['nav']}; border: none; padding: 10px 6px; outline: 0; font-size: {px(TYPE['nav'])}; }}
@@ -430,7 +442,7 @@ QLabel[class="subtitle"] {{ color: {c['dim']}; font-size: {px(TYPE['body'])}; }}
 QLabel[class="dim"] {{ color: {c['dim']}; font-size: {px(TYPE['small'])}; }}
 QLabel[class="hint"] {{ color: {c['dim']}; font-size: {px(TYPE['small'])}; }}  /* 1.17.1: qt_pages.HintLabel – line length */
 QLabel[class="h1"] {{ font-size: {px(TYPE['h1'])}; font-weight: 700; color: {c['head']}; }}
-QLabel[class="map"] {{ font-family: 'Fira Sans ExtraBold', 'Segoe UI'; font-size: {px(TYPE['display'])}; color: {c['head']}; }}
+QLabel[class="map"] {{ font-family: 'Fira Sans ExtraBold', 'Segoe UI'{script_font()}; font-size: {px(TYPE['display'])}; color: {c['head']}; }}
 QLabel[class="opstate"] {{ font-size: {px(TYPE['big'])}; font-weight: 600; color: {c['fg']}; }}  /* 1.57.76: a column of "Betrieb" */
 QLabel[class="h2"] {{ font-size: {px(TYPE['small'])}; font-weight: 700; color: {c['fg']}; letter-spacing: 0.8px; }}  /* 1.17: the accent marks state, not every title */
 QLabel[class="big"] {{ font-size: {px(TYPE['big'])}; font-weight: 700; color: {c['head']}; }}

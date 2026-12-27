@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw
 
 from . import charts, sysinfo
 from .i18n import _
+from .overlay_render import draw_text, text_length
 
 VIEWS = ("curves", "meters", "compact")
 WIDTH = 0.165                # the card's width as a share of the system values' height setting (≈ 238 px at 1440)
@@ -87,8 +88,8 @@ def _curves(d, s, history, w, u, accent, back) -> None:
             ("FPS", _num(s.fps), colour("fps", s.fps), fps, 0, top, (0, 60, top)),
             ("GPU", _num(s.gpu_temp, " °C"), colour("gpu", s.gpu_temp), hist("gpu"), 40, 95, (40, 95)),
             ("CPU", _num(s.cpu_load, " %"), colour("cpu", s.cpu_temp), hist("cpu"), 0, 100, (0, 50, 100))):
-        d.text((pad, y + 6 * u), name, font=name_f, fill=DIM, anchor="lm")
-        d.text((w - pad, y + 6 * u), value, font=value_f, fill=col, anchor="rm")
+        draw_text(d, (pad, y + 6 * u), name, name_f, DIM, anchor="lm")
+        draw_text(d, (w - pad, y + 6 * u), value, value_f, col, anchor="rm")
         y += int(18 * u)
         ph, left = int(46 * u), pad + int(22 * u)
 
@@ -96,7 +97,7 @@ def _curves(d, s, history, w, u, accent, back) -> None:
             return y + ph - (min(max(v, lo), hi) - lo) / ((hi - lo) or 1) * (ph - 2) - 1
         for t in ticks:
             d.line((left, yv(t), w - pad, yv(t)), fill=GRID, width=1)
-            d.text((left - 3, yv(t)), f"{t:.0f}", font=small, fill=DIM, anchor="rm")
+            draw_text(d, (left - 3, yv(t)), f"{t:.0f}", small, DIM, anchor="rm")
         if len(data) >= 2:
             line_col = accent if col == FG else col
             pts = [(left + i * (w - pad - left) / (len(data) - 1), yv(v)) for i, v in enumerate(data)]
@@ -110,9 +111,9 @@ def _curves(d, s, history, w, u, accent, back) -> None:
     x = pad
     for name, value, col in (("VRAM", _num(s.vram_used, " GB", 1), colour("full", _share(s.vram_used, s.vram_total))),
                              ("RAM", _num(s.ram_used, " GB", 1), colour("full", _share(s.ram_used, s.ram_total)))):
-        d.text((x, cy), name, font=name_f, fill=DIM, anchor="lm")
-        x += int(d.textlength(name, font=name_f) + 5 * u)
-        d.text((x, cy), value, font=row_f, fill=col, anchor="lm")
+        draw_text(d, (x, cy), name, name_f, DIM, anchor="lm")
+        x += int(text_length(d, name, name_f) + 5 * u)
+        draw_text(d, (x, cy), value, row_f, col, anchor="lm")
         x += int(52 * u)
 
 
@@ -138,8 +139,8 @@ def _meters(d, s, history, w, u, accent, back) -> None:
             ("VRAM", _num(s.vram_used, " GB", 1), vram, full, colour("full", vram)),
             ("RAM", _num(s.ram_used, " GB", 1), ram, full, colour("full", ram)))
     for name, value, share, zones, col in rows:
-        d.text((pad, y + 6 * u), name, font=name_f, fill=DIM, anchor="lm")
-        d.text((w - pad, y + 6 * u), value, font=value_f, fill=col, anchor="rm")
+        draw_text(d, (pad, y + 6 * u), name, name_f, DIM, anchor="lm")
+        draw_text(d, (w - pad, y + 6 * u), value, value_f, col, anchor="rm")
         y += int(17 * u)
         x, bar_w, bh = float(pad), w - 2 * pad, max(3, int(6 * u))
         for part, zc in zones:
@@ -156,18 +157,18 @@ def _compact(d, s, history, w, u, accent, back) -> None:
     pad = int(12 * u)
     big, cap = charts._font(int(34 * u), True), charts._font(int(9 * u), True)
     name_f, value_f, plain = charts._font(int(9.5 * u), True), charts._font(int(13 * u), True), charts._font(int(10.5 * u))
-    d.text((pad, 28 * u), _num(s.fps), font=big, fill=colour("fps", s.fps), anchor="lm")
-    d.text((pad + 2 * u, 54 * u), "FPS", font=cap, fill=DIM, anchor="lm")
+    draw_text(d, (pad, 28 * u), _num(s.fps), big, colour("fps", s.fps), anchor="lm")
+    draw_text(d, (pad + 2 * u, 54 * u), "FPS", cap, DIM, anchor="lm")
     x = int(92 * u)
     for cy, name, temp, kind, load, mem, share in (
             (20 * u, "GPU", s.gpu_temp, "gpu", s.gpu_load, s.vram_used, _share(s.vram_used, s.vram_total)),
             (40 * u, "CPU", s.cpu_temp, "cpu", s.cpu_load, s.ram_used, _share(s.ram_used, s.ram_total))):
-        d.text((x, cy), name, font=name_f, fill=DIM, anchor="lm")
-        d.text((x + 28 * u, cy), _num(temp, "°"), font=value_f, fill=colour(kind, temp), anchor="lm")
-        d.text((x + 57 * u, cy), _num(load, " %"), font=plain, fill=FG, anchor="lm")
-        d.text((w - pad, cy), _num(mem, " GB", 1), font=plain, fill=colour("full", share), anchor="rm")
+        draw_text(d, (x, cy), name, name_f, DIM, anchor="lm")
+        draw_text(d, (x + 28 * u, cy), _num(temp, "°"), value_f, colour(kind, temp), anchor="lm")
+        draw_text(d, (x + 57 * u, cy), _num(load, " %"), plain, FG, anchor="lm")
+        draw_text(d, (w - pad, cy), _num(mem, " GB", 1), plain, colour("full", share), anchor="rm")
     if s.throttle or s.cpu_throttle:
-        d.text((w - pad, 56 * u), _("gedrosselt"), font=charts._font(int(9 * u), True), fill=BAD, anchor="rm")
+        draw_text(d, (w - pad, 56 * u), _("gedrosselt"), charts._font(int(9 * u), True), BAD, anchor="rm")
 
 
 def sample_history():
