@@ -473,7 +473,7 @@ def test_other_line_ends_since_the_clone_do_not_stop_the_program(folder, monkeyp
         code, msg = up.update(str(folder))
         works()
     else:
-        _cut_off(folder, monkeypatch, lambda: _until(folder, "zzz.py", b"z") if how == "cut off in a file" else
+        _cut_off(folder, monkeypatch, lambda: _until(folder, "requirements.txt", b"x") if how == "cut off in a file" else
                  _put_new(folder, "aaa.py", "new/deep.py"))
         code, msg = up._finish_earlier(str(folder))
     assert code == 1 and "wiederhergestellt" in msg, msg
