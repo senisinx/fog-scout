@@ -43,6 +43,7 @@ MIN_W, MIN_H = 1024, 640
 SHUTTLE_MAX = 4.0                   # 1.40: L pressed again doubles the preview's tempo up to this
 TOOL_ICONS = {"arrow": "arrow", "line": "line", "rect": "rect", "ellipse": "ellipse", "free": "free", "text": "text"}
 MODES = ("select", "crop", "draw", "censor")
+WHOLE_MODES = ("draw", "censor")      # FSC-0039: with these the preview shows a zoomed clip's whole picture
 MODE_LABELS = {"select": N_("Auswahl"), "crop": N_("Ausschnitt"), "draw": N_("Zeichnen"), "censor": N_("Zensieren")}
 MODE_TIPS = {"select": N_("Clips auf der Zeitleiste wählen, verschieben und trimmen (V)."),
              "crop": N_("Bildausschnitt – den Rahmen in der Vorschau ziehen (C)."),
@@ -1198,12 +1199,24 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
     def _play_vf(self, part, t0, still: bool = False) -> list:
         return super()._play_vf(part, t0, still) + self._short_vf()
 
-    def _paint(self, img):
+    def _shown_part(self, part):
+        """FSC-0039: a box or drawing is placed on the whole picture of the recording – with a tool on, no zoom."""
+        return replace(part, zoom=None) if part is not None and part.zoom and self.preview.whole else part
+
+    def _whole_follow(self) -> bool:
+        """The tool or the cut changed: whether the preview shows whole pictures now. True when that is new."""
+        whole = self.mode in WHOLE_MODES and any(p.zoom for p in self.parts)
+        if whole == self.preview.whole:
+            return False
+        self.preview.set_whole(whole)
+        return True
+
+    def _paint(self, img, path=None, seen=None):
         if self._short_view and self._short is not None:          # the title and subtitles at the playhead
             from . import shorts
             img = shorts.paste_texts(img, self._short, self.pos)
         img = self._input_paint(img)                              # 1.39.1: the input card at the playhead
-        super()._paint(img)
+        super()._paint(img, path, seen)
 
     def _section_marks(self, sec, mode):
         self.mark_list = QListWidget()
@@ -1766,6 +1779,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.name_edit.setCursorPosition(0)
             self.name_edit.setModified(False)
         self._censor_hint()
+        if self._whole_follow():                                  # FSC-0039: the cut's first zoom came, or its last went
+            self.goto(self.pos)
 
     def _inspector_refresh(self):
         sel = self.timeline.selection
@@ -1839,6 +1854,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.tool_btn.setChecked(True)
             self._tool_toggled()
         self._inspector_refresh()
+        if self._whole_follow():                              # FSC-0039
+            self.goto(self.pos)
 
     # ---- the playhead (output time)
     def _src_pos(self) -> float:
@@ -1853,6 +1870,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         """The playhead to output second ``t``: stops a playback, asks for the picture of that moment."""
         if self.playing:
             self._stop_player()
+        self._whole_follow()
         total = self.timeline.total()
         self.pos = min(max(0.0, float(t)), total)
         self.timeline.set_playhead(self.pos)
@@ -1863,7 +1881,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._show_pos()
         self._names_follow()
         drag = self.timeline.gesture_active() or None   # 1.40.1: while dragging the key frame at once, exact at rest
-        self._scrub(src, quick=drag, vf=self._effects_vf(i, src), part=part)
+        self._scrub(src, quick=drag, vf=self._effects_vf(i, src), part=part, seen=self._effects_seen(i, src))
 
     AHEAD_MS = 120                      # the mouse rests this long on the timeline before its moment is read ahead
 
@@ -1891,15 +1909,24 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._read_ahead(src, self._effects_vf(i, src), self.parts[i])
 
     def _effects_vf(self, i, src) -> list:
-        """1.19: the effects of clip ``i`` on the still at ``src`` – the zoom tool shows the whole picture (its boxes
-        are drawn over it)."""
-        if i is None or not 0 <= i < len(self.parts):
+        """1.19: the effects of clip ``i`` on the still at ``src``."""
+        p = self._still_part(i)
+        if p is None:
             return []
-        p = self.parts[i]
-        if self._zoom_edit is not None:
-            p = replace(p, zoom=None)
         w, h = clipedit.scaled(self._src_info(p), clipedit.PREVIEW_H)
         return clipedit.preview_filters(p, w, h, t0=src, still=True) + self._short_vf()
+
+    def _still_part(self, i):
+        """Clip ``i`` as its still shows it – the zoom tool shows the whole picture (its boxes are drawn over it)."""
+        if i is None or not 0 <= i < len(self.parts):
+            return None
+        p = self.parts[i]
+        return replace(p, zoom=None) if self._zoom_edit is not None else self._shown_part(p)
+
+    def _effects_seen(self, i, src):
+        """FSC-0039: the part of the recording's picture that _effects_vf leaves, None = all of it."""
+        p = self._still_part(i)
+        return clipedit.preview_seen(p, *clipedit.scaled(self._src_info(p), clipedit.PREVIEW_H), src, still=True) if p else None
 
     def goto_src(self, src, source: int | None = None):
         """The playhead to the output moment at which source second ``src`` plays (the nearest one when the
@@ -2066,6 +2093,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._played_at(t)
         self.preview.set_now(t, getattr(seg_part(self._seg), "src", 0))
         self._show_pos()
+        self.preview.set_source(self._src_path(seg_part(self._seg)))
         self.preview.set_frame(img)
 
     def _media_position(self, t):

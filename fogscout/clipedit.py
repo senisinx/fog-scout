@@ -1446,6 +1446,26 @@ def zoom_filters(zoom, w: int, h: int, off: float = 0.0, dur: float | None = Non
             "setsar=1"]
 
 
+def _zoom_u(p, t: float) -> float:
+    """How far into the clip ``p`` the second ``t`` of its recording is (0–1); a still stays at its first moment."""
+    return 0.0 if p.hold > 0 else ((p.end - t) if p.reverse else (t - p.start)) / max(1e-3, p.end - p.start)
+
+
+def preview_seen(p, w: int, h: int, t: float, still: bool = False) -> tuple | None:
+    """FSC-0039: the part of the recording's own picture – (x, y, w, h) in fractions – that ``preview_filters`` leaves of a
+    w×h picture at source second ``t``, None = all of it. In the even pixels the filters cut at. Censor boxes and drawings
+    lie on the recording's picture: with this the preview draws them where the export has them."""
+    if p is None or not p.zoom:
+        return None
+    x, y, bw, bh = box = zoom_at(p.zoom, _zoom_u(p, t))
+    if still or p.hold > 0 or p.zoom[0] == p.zoom[1]:
+        cw, ch, cx, cy = crop_px(box, w, h)
+        return cx / w, cy / h, cw / w, ch / h
+    sw, sh = int(w / bw / 2) * 2, int(h / bh / 2) * 2            # as zoom_filters: the whole picture made larger, cut to w×h
+    left, top = (int(min(max(0.0, at * size), size - part)) // 2 * 2 for at, size, part in ((x, sw, w), (y, sh, h)))
+    return left / sw, top / sh, w / sw, h / sh
+
+
 def color_filter(color) -> str:
     b, k, s = color
     return f"eq=brightness={b:.3f}:contrast={k:.3f}:saturation={s:.3f}"
@@ -1461,8 +1481,7 @@ def preview_filters(p, w: int, h: int, t0: float | None = None, still: bool = Fa
     if p.zoom:
         span = max(1e-3, p.end - p.start)
         if p.hold > 0 or still:
-            u = 0.0 if p.hold > 0 else ((p.end - t0) if p.reverse else (t0 - p.start)) / span
-            out += zoom_filters(p.zoom, w, h, u=u)
+            out += zoom_filters(p.zoom, w, h, u=_zoom_u(p, t0))
         else:
             zoom = (p.zoom[1], p.zoom[0]) if p.reverse else p.zoom
             out += zoom_filters(zoom, w, h, off=p.start - (t0 if t0 is not None else p.start), dur=span)
