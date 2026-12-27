@@ -3197,8 +3197,8 @@ def test_the_overview_compares_this_week_with_the_last_one(qapp, keep):
     """1.8.83 (UI review idea 6): a tile row "Diese Woche" – rounds, Ø kills, escapes, Ø wait and bloodpoints of
     Monday until now, each with last week's value and the change; hidden while neither week has a round."""
     from fogscout import official, qt_window
-    now = time.time()
-    start = history.period_start("week", now)
+    start = history.period_start("week", time.time())
+    now = start + 2.5 * 86400           # Wednesday: on a Monday before 2 o'clock this week's rounds were still to come
     rounds, off = [], {}
 
     def add(t, role, wait, match):

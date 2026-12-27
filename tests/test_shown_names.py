@@ -91,6 +91,20 @@ def test_the_terrifier_is_known_below_the_lobby_button():
     assert lobby.resolve_killer("Art the Clown", {}) == "The Terrifier"
 
 
+@pytest.mark.parametrize("code, name, realm", [("ja", "ハートショーンモール", "新興住宅地"),
+                                               ("zh-Hans", "哈茨霍恩购物中心", "城郊"),
+                                               ("pt-BR", "Shopping de Hartshorne", "Subdivisões")])
+def test_hartshorne_mall_has_the_names_of_the_translated_patch_notes(code, name, realm):
+    """1.61.13 (user): it had its English name in every language – so the banner of such a game was never found. The
+    names are from Behaviour's own patch notes of 10.3.0 on Steam; the other languages have none there."""
+    from fogscout.textnorm import fold_any
+    cat = Catalog(ROOT, [code])
+    assert cat.maps["hartshorne-mall"].names[code] == name
+    hyp = [h for h in cat.hypotheses if h.map_id == "hartshorne-mall"]
+    assert fold_any(name) in {h.name_key for h in hyp}
+    assert any(fold_any(realm) in h.realm_keys for h in hyp)
+
+
 def test_hartshorne_mall_is_known_with_its_realm():
     """1.57.51 (Saru: "Es gibt eine neue Map in DBD die heisst: Hartshorne Mall"; debug banners: the OCR read
     "HARTSHORNE MALL" / "THE SUBDIVISIONS" exactly, but the catalog had no such map – best guess Coal Tower II at fit
