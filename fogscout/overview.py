@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime
 import time
+import types
 from collections import namedtuple
 from dataclasses import dataclass, field
 
@@ -464,9 +465,9 @@ def rounds_parts(d: dict) -> str:
 
 def today(app, now: float) -> tuple[list, str]:
     j = app._joined()
-    d = history.today(j.rounds, now)
+    d = history.today(history.own(j.rounds), now)       # FSC-0026: today = what Fog Scout saw itself
     day = history.period_start("day", now)
-    mine = [r for r in j.rounds if r.t >= day and id(r) in j.off]
+    mine = [r for r in history.own(j.rounds) if r.t >= day and id(r) in j.off]
     s = official.summary([j.off[id(r)] for r in mine if history.normal(r)])
     rec = recordings(app)
     ask = farming_question(app)
@@ -575,6 +576,7 @@ def session_text(j, now: float, gap: float = records.SESSION_GAP, since: float =
     """1.38.27 (project review F1): the session that just ended – rounds within ``gap`` of each other, the last of
     them ending before ``now`` – as (title, one line): rounds, play time, Ø kills / escaped / bloodpoints where
     the official data has them. None without a normal round. Pure."""
+    j = types.SimpleNamespace(rounds=history.own(j.rounds), off=j.off)        # FSC-0026: like "Heute"
     normal = [r for r in j.rounds if history.normal(r) and r.t <= now]
     ss = records.sessions(normal, gap)
     if not ss:
@@ -774,6 +776,8 @@ def last_rounds(app, n: int = LAST_ROUNDS) -> list:
             who = app._role_name(r.role)
         if r.farming and not r.custom:
             who = (who + " · " if who else "") + _("Farming")
+        if r.match_only:
+            who = (who + " · " if who else "") + _("nur Match-Daten")
         res = app._official_result(j.off.get(id(r)))
         parts = [p for p in (who, res if res != "–" else "", fmt_duration(r.seconds)) if p]
         out.append(RoundRow(shown(r.map), " · ".join(parts), r.t, find(r.t) if find else None, r.map))

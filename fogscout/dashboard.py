@@ -76,6 +76,8 @@ class BpRate:
     play_s: float = 0.0          # match length (the stats page's, else banner to end)
     wait_s: float = 0.0          # search time in the lobby (rounds without a known wait: the average of the others;
                                  # 1.55.5: a farming round without one is "sofort" = 0 s)
+    unseen_bp: int = 0           # FSC-0026: of ``bp`` and ``play_s`` the rounds from match data alone – whether and
+    unseen_s: float = 0.0        # how long they searched is unknown, so they stay out of "with waiting"
 
     @property
     def per_round(self):
@@ -88,8 +90,8 @@ class BpRate:
     @property
     def per_hour_waiting(self):
         """Per hour of playing and searching together – what an evening of farming really earns."""
-        total = self.play_s + self.wait_s
-        return self.bp * 3600 / total if total > 0 else None
+        bp, total = self.bp - self.unseen_bp, self.play_s - self.unseen_s + self.wait_s
+        return bp * 3600 / total if bp > 0 and total > 0 else None
 
 
 def bp_rate(pairs) -> BpRate:
@@ -97,12 +99,14 @@ def bp_rate(pairs) -> BpRate:
     got = [(r, m) for r, m in pairs if m.bp > 0]
     out = BpRate(rounds=len(got), bp=sum(m.bp for _r, m in got))
     out.play_s = sum(m.seconds if m.seconds > 0 else r.seconds for r, m in got)
+    alone = [m for r, m in got if r.match_only]
+    out.unseen_bp, out.unseen_s = sum(m.bp for m in alone), sum(m.seconds for m in alone)
     waits = [r.wait for r, _m in got if r.wait is not None]
     avg_wait = sum(waits) / len(waits) if waits else 0.0
     # 1.55.5 (review F11): a farming round without a measured wait had no search (an instant lobby) – the tables say
     # "sofort" for it, so it counts 0 s here too instead of the average of the others
     out.wait_s = sum(r.wait if r.wait is not None else 0.0 if r.farming and not r.custom else avg_wait
-                     for r, _m in got)
+                     for r, _m in got if not r.match_only)
     return out
 
 

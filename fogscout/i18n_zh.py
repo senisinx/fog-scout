@@ -437,6 +437,10 @@ T = {
         '游戏模式',
     'Eigener Charakter':
         '自己的人物',
+    'Herkunft':
+        '来源',
+    'nur Match-Daten':
+        '仅比赛数据',
     'Eigene Perks':
         '自己的技能',
     'JSON (für eigene Auswertungen)':
@@ -1684,6 +1688,8 @@ T = {
         '{n}M',
     'Ø BP':
         '平均血点',
+    '{n} × Match überschneidet sich mit einer Runde – nur die Runde zählt.':
+        '{n} 场比赛与对局重叠，只计入对局。',
     '✓ {n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         '✓ {n} 次未检测到对局结束，但已按统计页面上的时长计入。',
     'Runden vom Map-Banner bis zum Rundenende (ab 1 min), nur lokal gespeichert. Kills, Escapes und Bloodpoints laut stats.deadbydaylight.com, sobald eine Runde dort zugeordnet ist.':
@@ -2683,8 +2689,8 @@ T = {
         '从地图横幅到对局结束',
     'BP':
         '血点',
-    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches ohne erkannte Runde gar nicht.':
-        '{n} 场已保存的比赛有配装，但都不在此筛选范围内。自定义对局只在角色筛选为“自定义对局”时计入，刷分对局在“隐藏刷分”时不计入，没有识别到对局的比赛完全不计入。',
+    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches unter einer Minute, vor der ersten Fog-Scout-Runde oder gelöschte gar nicht.':
+        '{n} 场已保存的比赛有配装，但都不在此筛选范围内。自定义对局只在角色筛选为“自定义对局”时计入，刷分对局在“隐藏刷分”时不计入，不足一分钟、早于第一场 Fog Scout 对局或已删除的比赛完全不计入。',
     'DBD-Fenster wieder gross genug – Overlay wieder an.':
         'DBD 窗口重新足够大，悬浮窗已恢复。',
     'Overlay anzeigen':
@@ -5348,6 +5354,8 @@ T = {
         '击杀、逃脱和血点来自统计页面，为此需要设置一次比赛数据。',
     'Nicht gezählt: {n} × Rundenende nicht erkannt (die nächste Map kam, bevor das Ende erkannt wurde). Zuletzt: {map}, {when}.':
         '未计入：{n} 次未检测到对局结束（在检测到结束之前下一张地图就出现了）。最近一次：{map}，{when}。',
+    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming wird hier an kurzen Serien gegen dieselben Gegner, vollen Punkten und eingetragenen Farming-Gegnern erkannt.':
+        '{n} 场在未运行 Fog Scout 时进行，已按比赛数据计入。“今日”不计入这些对局。此处通过与相同对手的连续短对局、满分以及已登记的刷分伙伴识别刷分。',
     '{n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         '{n} 次未检测到对局结束，但已按统计页面上的时长计入。',
     '{n} × Map mitten im Match falsch erkannt (laut Stats-Seite lief da schon ein Match) – nicht gezählt. Zuletzt: {map}, {when}.':

@@ -947,7 +947,8 @@ class StatsTab:
         return SimpleNamespace(hist=self._hist_path(), official=self._official_path(), catalog=catalog,
                                aliases=dict(self.settings.get("killer_aliases") or {}),
                                farm_region=self.settings.get("farming_region") or "",
-                               farm_opp=set(self.settings.get("farming_opponents") or []))
+                               farm_opp=set(self.settings.get("farming_opponents") or []),
+                               deleted=official.deleted_rounds(self.settings.get("rounds_deleted")))
 
     def _official_join(self, snap=None, strict=True):
         """The rounds (rounds.jsonl) with their official matches – the base of the statistics and the check.
@@ -962,6 +963,15 @@ class StatsTab:
 
         def killer_of(name):
             return resolve_killer(name, snap.aliases)
+
+        def played_killer(m):
+            """The own killer of match ``m`` by its exact name, "" when it has none we would show – 1.8.36: also one
+            not on our list yet ("Aeaiily" was read from the lobby instead)."""
+            k = killer_of(m.character) if m.role == "killer" else ""
+            return k if k in KILLERS or k.startswith("The ") else ""
+
+        def with_partner(m):
+            return bool(farm_opp and not m.custom and official.opponent_names(m) & farm_opp)
         # 1.57.174 (audit): strict – a file locked for a moment counted as empty, and that stayed until it changed
         all_rounds = history.load(snap.hist, strict=strict)
         lost_rounds = history.load_lost_rounds(snap.hist, strict=strict)
@@ -990,18 +1000,17 @@ class StatsTab:
                 r.seconds = seconds
                 rescued.append(r)
             off[id(r)] = m
-            if farm_opp and not m.custom and official.opponent_names(m) & farm_opp:
+            if with_partner(m):
                 r.farming = True                     # 1.8.73: a match with a farming partner (display only, like
             if m.role:                               # the region) – the page knows it for sure (1.8.36: also over
                 r.role = m.role                      # a lobby or result screen reading – user: "Rolle nicht sauber")
             if i < len(all_rounds) and r.custom and not m.custom and not r.farming:
                 public_custom.append(r)              # before 1.5.5 instant (cross-play off) lobbies looked custom
             r.custom = m.custom
-            k = killer_of(m.character)
-            if m.role == "killer" and (k in KILLERS or k.startswith("The ")):
-                r.killer = k                         # exact name instead of the lobby reading (skins!) – 1.8.36:
-            elif m.role == "survivor":               # also a killer not on our list yet ("Aeaiily" read from it)
+            if m.role == "survivor":
                 r.killer = ""
+            else:
+                r.killer = played_killer(m) or r.killer        # exact name instead of the lobby reading (skins!)
         # a second "round" inside a match that already has one: a mid-match false detection – not counted
         ghost = official.phantoms(candidates[:len(all_rounds)], tied)
         phantoms = [all_rounds[i] for i in sorted(ghost)]
@@ -1014,7 +1023,28 @@ class StatsTab:
         # 1.57.144: every score category full – farming with cross-play on, which neither the lobby look nor a
         # run of short rounds finds (a suggestion like the runs)
         full_score = [r for r in kept if history.normal(r) and id(r) in off and official.full_score(off[id(r)])]
-        return SimpleNamespace(rounds=sorted(kept + rescued, key=lambda r: r.t), off=off, tied=tied,
+        # FSC-0026: a match without a round counts as one, made anew with every join and never written to rounds.jsonl.
+        # What only Fog Scout knows (waiting time, region, system values …) stays None = unknown, never 0
+        first = min((r.t for r in candidates), default=None)
+        solo, overlapped = official.alone(matches, {id(m) for m in off.values()}, kept + rescued, map_id,
+                                    None if first is None else first - official.LINK_AFTER, snap.deleted)
+        match_only = []
+        for m in solo:
+            mid = map_id(m.map) or ""
+            label = catalog.maps[mid].label(1) if mid in catalog.maps else ""      # the page names no layout
+            r = history.Round(m.t, m.seconds, mid, label or m.map, role=m.role, custom=m.custom)
+            r.killer, r.match_only = played_killer(m), True
+            r.farming = with_partner(m) or (not m.custom and official.full_score(m))
+            off[id(r)] = m
+            match_only.append(r)
+        # the owner's decision (12/2026): what is only a suggestion for an own round counts as farming here at once –
+        # nobody can mark these rounds by hand. The runs are found over all rounds, own ones in them stay as they are
+        for r in official.farming_runs([(r, off[id(r)]) for r in kept + rescued + match_only
+                                        if id(r) in off and not r.custom]) if match_only else ():
+            if r.match_only:
+                r.farming = True
+        return SimpleNamespace(match_only=match_only, overlapped=overlapped,
+                               rounds=sorted(kept + rescued + match_only, key=lambda r: r.t), off=off, tied=tied,
                                other=other, fixed=fixed, rescued=rescued, matches=matches, candidates=candidates,
                                phantoms=phantoms, public_custom=public_custom, short_runs=short_runs,
                                full_score=full_score)
@@ -1030,6 +1060,7 @@ class StatsTab:
         j = self._joined()
         all_rounds, off, rescued = j.rounds, j.off, j.rescued
         self._stats_empty_shown(not all_rounds, bool(j.matches))
+        self._off_only = {repr(r.t) for r in j.match_only}   # … nor these: only "Löschen" works on them
         self._off_rescued = {repr(r.t) for r in rescued}   # rows in "Letzte Runden" not in rounds.jsonl
         # region filter: the regions that occur (kept selected even if the list changes)
         wanted = next((c for c, lbl in self._stats_regions if lbl == self.stats_region_var.get()), None)
@@ -1083,7 +1114,9 @@ class StatsTab:
             self._stats_filter_key, self._stats_last_limit = fkey, LAST_ROUNDS_STEP
         self._stats_rounds_shown = rounds
         ids = {id(r) for r in rounds}
-        saved = {r.t for r in rescued}
+        # FSC-0026: a round whose end was never detected and whose match counts alone is counted that way
+        alone = {id(off[id(r)]) for r in j.match_only}
+        saved = {r.t for r in rescued} | {j.candidates[i].t for i, m in j.tied.items() if id(m) in alone}
         lost = [x for x in history.load_lost(self._hist_path()) if (since is None or x[0] >= since)
                 and x[0] not in saved]
         # 1.24.2: (warnings, fixed) – the first in yellow, the second plain (before: one label with ⚠/✓ in front)
@@ -1094,6 +1127,11 @@ class StatsTab:
         if n_saved:
             notes[1].append(_("{n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.",
                               n=n_saved))
+        n_only = sum(1 for r in j.match_only if id(r) in ids)
+        if n_only:
+            notes[1].append(_("{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. "
+                              "Farming wird hier an kurzen Serien gegen dieselben Gegner, vollen Punkten und "
+                              "eingetragenen Farming-Gegnern erkannt.", n=n_only))
         ghosts = [r for r in j.phantoms if since is None or r.t >= since]
         if ghosts:
             notes[1].append(_("{n} × Map mitten im Match falsch erkannt (laut Stats-Seite lief da schon ein Match) – "
@@ -1305,7 +1343,7 @@ class StatsTab:
         farming round without one filled its lobby before a search time could be seen → "sofort"; else unknown."""
         if r.wait is not None:
             return fmt_duration(r.wait)
-        return _("sofort") if r.farming and not r.custom else "–"
+        return _("sofort") if r.farming and not r.custom and not r.match_only else "–"
 
     def _stats_part_farming(self, c):
         """1.8.64: the farming rounds of the selection – tiles (rounds, play time, bloodpoints) and the list."""
@@ -1327,6 +1365,8 @@ class StatsTab:
         for r in sorted(farm, key=lambda r: r.t, reverse=True)[:self._stats_last_limit]:
             m = off.get(id(r))
             role = killer_label(r.killer) if r.role == "killer" and r.killer else self._role_name(r.role) or "–"
+            if r.match_only:
+                role += " · " + _("nur Match-Daten")
             t.insert("", "end", iid=t.free_iid(repr(r.t)), values=(
                 time.strftime("%d.%m.%y %H:%M", time.localtime(r.t)), shown(r.map), fmt_duration(r.seconds),
                 self._wait_text(r), role,
@@ -1426,7 +1466,7 @@ class StatsTab:
         elif total:
             hint = _("{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games "
                      "zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, "
-                     "Matches ohne erkannte Runde gar nicht.", n=total)
+                     "Matches unter einer Minute, vor der ersten Fog-Scout-Runde oder gelöschte gar nicht.", n=total)
         else:
             hint = _("Noch keine Matches mit Loadout in dieser Auswahl – die Stats-Seite liefert es ab Userscript "
                      "Version 3 (Einstellungen → Match-Daten → Offizielle Match-Daten → „Userscript kopieren“).") \
@@ -1752,6 +1792,8 @@ class StatsTab:
         for r in sorted(c.rounds, key=lambda r: r.t, reverse=True)[:STATS_RECENT]:
             role = _("Custom Game") if r.custom else (killer_label(r.killer) if r.role == "killer" and r.killer
                                                       else self._role_name(r.role) or "–")
+            if r.match_only:
+                role += " · " + _("nur Match-Daten")
             t.insert("", "end", iid=t.free_iid(repr(r.t)),
                      values=(time.strftime("%d.%m.%y %H:%M", time.localtime(r.t)), shown(r.map),
                              fmt_duration(r.seconds), role, self._official_result(c.off.get(id(r)), r)))
@@ -1772,6 +1814,8 @@ class StatsTab:
                                                       else self._role_name(r.role) or "–")
             if r.farming and not r.custom:
                 role += " · " + _("Farming")
+            if r.match_only:
+                role += " · " + _("nur Match-Daten")
             t.insert("", "end", iid=t.free_iid(repr(r.t)),
                      values=(time.strftime("%d.%m.%y %H:%M", time.localtime(r.t)), shown(r.map),
                                                        fmt_duration(r.seconds),
@@ -2009,17 +2053,23 @@ class StatsTab:
         self._stats_role_buttons()
         return True
 
+    def _stats_only_marked(self) -> bool:
+        """FSC-0026: a marked row comes from match data alone – no line in rounds.jsonl that could be corrected."""
+        only = getattr(self, "_off_only", ())
+        return any(ui.iid_base(s) in only for s in self.stats_last.selection())
+
     def _stats_role_buttons(self):
         sel = self.stats_last.selection()
         rescued = getattr(self, "_off_rescued", ())
-        state = "normal" if sel and not any(ui.iid_base(s) in rescued for s in sel) else "disabled"
+        may_delete = "normal" if sel and not any(ui.iid_base(s) in rescued for s in sel) else "disabled"
+        state = "disabled" if self._stats_only_marked() else may_delete
         for b in self.stats_role_btns:
             b.configure(state=state)
         self.stats_round_killer_cb.configure(state="readonly" if state == "normal" else "disabled")
         self.stats_round_killer_btn.configure(state=state)
         self.stats_round_map_cb.configure(state="readonly" if state == "normal" else "disabled")
         self.stats_round_map_btn.configure(state=state)
-        self.stats_delete_btn.configure(state=state)
+        self.stats_delete_btn.configure(state=may_delete)
         ts = self._stats_selected_ts() if len(sel) == 1 else []          # 1.57.131: one round with a recording
         self.stats_play_btn.configure(state="normal" if ts and self._stats_recording(ts[0]) is not None
                                       else "disabled")
@@ -2152,7 +2202,8 @@ class StatsTab:
         sel = self.stats_last.selection()
         if not sel:
             return []
-        ok = self.stats_delete_btn.instate(["!disabled"])         # not for rounds rescued from the stats page
+        may_delete = self.stats_delete_btn.instate(["!disabled"])         # not for rounds rescued from the stats page
+        ok = may_delete and not self._stats_only_marked()
         n = len(sel)
         rec = []
         if n == 1:                         # 1.38.46: the round's recording right here (greyed out without one)
@@ -2166,7 +2217,7 @@ class StatsTab:
                 ("farming", _("Farming an/aus"), ok), None,
                 ("won", _("Als gewonnen zählen"), ok), ("lost", _("Als verloren zählen"), ok), None,   # 1.57.131
                 ("site", _("Stats-Seite öffnen"), True), None,
-                ("delete", _("Runde löschen") if n == 1 else _("{n} Runden löschen", n=n), ok)]
+                ("delete", _("Runde löschen") if n == 1 else _("{n} Runden löschen", n=n), may_delete)]
 
     def _stats_last_menu_act(self, ident):
         if ident in ("rec_show", "rec_play", "rec_clip"):
@@ -2449,10 +2500,18 @@ class StatsTab:
                          ok_text=_("Löschen"), danger=True):
             return
         try:
-            gone = history.delete_many(self._hist_path(), self._stats_selected_ts())   # 1.55.5 (F2): one rewrite
+            ts = set(self._stats_selected_ts())
+            only = [r for r in self._joined().match_only if r.t in ts]         # FSC-0026: they have no line to remove
+            stored = sorted(ts - {r.t for r in only})
+            gone = (history.delete_many(self._hist_path(), stored) if stored else []) + only     # 1.55.5 (F2): one rewrite
         except OSError as e:
             self._log(_("Runde konnte nicht gelöscht werden: {error}", error=e), "Fehler")
             return
+        if gone:
+            # FSC-0026: remembered, or their matches would come back as rounds of their own
+            known = [[r.t, r.map_id] for r in official.deleted_rounds(self.settings.get("rounds_deleted")) + gone]
+            self.settings.set("rounds_deleted", known[-official.DELETED_MAX:])
+            self._save_soon()
         if len(gone) == 1:
             self._log(_("Runde gelöscht: {map} ({when}).", map=shown(gone[0].map),
                         when=time.strftime("%d.%m.%y %H:%M", time.localtime(gone[0].t))), "System")
@@ -2979,7 +3038,7 @@ class StatsTab:
 
     def _joined_key(self) -> list:
         key = [repr(sorted((self.settings.get("killer_aliases") or {}).items())), self.settings.get("farming_region"),
-               sorted(self.settings.get("farming_opponents") or [])]
+               sorted(self.settings.get("farming_opponents") or []), repr(self.settings.get("rounds_deleted"))]
         for p in (self._hist_path(), self._official_path()):
             try:
                 st = os.stat(p)
@@ -3143,13 +3202,15 @@ class StatsTab:
             lines.append(_("Richtig erkannt laut Seite: {list}", list=" · ".join(parts)))
         saved = {id(r) for r in j.rescued}
         ends = [official.end_offset(r, j.off[id(r)]) for r in j.rounds if id(r) in j.off and id(r) not in saved
-                and j.off[id(r)].seconds > 0]                 # 1.57.174: no length on the page – no end to compare
+                and not r.match_only and j.off[id(r)].seconds > 0]                 # 1.57.174: no length on the page – no end to compare
         if ends:
             lines.append(_("Rundenende erkannt: Median {off} gegenüber dem Ende laut Seite ({n} Runden; + = "
                            "später)", off=f"{history.median(ends):+.0f} s", n=len(ends)))
         if j.rescued:
             lines.append(_("✓ {n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.",
                            n=len(j.rescued)))
+        if j.overlapped:
+            lines.append(_("{n} × Match überschneidet sich mit einer Runde – nur die Runde zählt.", n=len(j.overlapped)))
         unknown = official.unknown_statuses(j.matches)
         empty = unknown.pop("–", 0)                    # 1.57.187: the page names no result – nothing to report
         if empty:

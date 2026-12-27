@@ -552,7 +552,7 @@ def farming_runs(pairs, max_seconds: float = FARM_RUN_MAX_S, min_run: int = FARM
     [(round, match)] that form runs of at least ``min_run`` short rounds in a row against the same character –
     as survivor the same killer, as killer at least two of the same survivors (or all, with fewer) – with no
     more than ``gap_s`` between the end of one and the start of the next. A suggestion for the user, never a
-    verdict: the caller asks before marking anything."""
+    verdict: the caller asks before marking anything – except for rounds from match data alone (FSC-0026)."""
     out = []
     run = []                                                    # [(round, names)] of the run being built
     for r, m in sorted(pairs, key=lambda p: p[0].t):
@@ -582,7 +582,7 @@ def full_score(m: Match) -> bool:
     (12/2026): 23 % of the survivor and 36 % of the killer farming matches end like this, and of 232 matches not
     marked as farming 17 did – every one of them farming the lobby look had missed (all four full takes a killer
     who lets it happen: Brutality alone is full in 6 % of the real killer matches). A suggestion, never a
-    verdict."""
+    verdict – except for rounds from match data alone (FSC-0026)."""
     return (m.role in ("killer", "survivor") and len(m.score) >= FULL_CATEGORIES
             and all(isinstance(v, (int, float)) and v >= FULL_SCORE for v in m.score.values()))
 
@@ -765,6 +765,48 @@ def link(rounds, matches, map_id_of) -> tuple:
         if differs:
             other.append((rounds[ri], matches[mi]))
     return tied, other
+
+
+DELETED_MAX = 500                       # rounds deleted by hand that are remembered (setting rounds_deleted)
+
+
+@dataclass
+class Deleted:
+    """A round the user deleted, as far as link() needs it."""
+    t: float
+    map_id: str
+
+
+def deleted_rounds(raw) -> list:
+    """The setting rounds_deleted, [[start, map id], …], without what is no such pair (the file can be edited)."""
+    return [Deleted(float(x[0]), x[1]) for x in (raw if isinstance(raw, list) else ())
+            if isinstance(x, (list, tuple)) and len(x) == 2 and type(x[0]) in (int, float) and abs(x[0]) < 1e12
+            and isinstance(x[1], str)][-DELETED_MAX:]
+
+
+def alone(matches, taken, counted, map_id_of, since, deleted=()) -> tuple:
+    """FSC-0026: the matches that count as a round of their own because Fog Scout was not running (or missed them) ->
+    (those, the ones left out because they overlap a round of ``counted``).
+
+    A match counts exactly once: not when its id() is in ``taken`` (a counted round has it), not when an own counted
+    round lies over it although link() did not tie the two, not when it is shorter than a round or of unknown length,
+    not before ``since`` (None: there are no own rounds) and not when it belongs to a round of ``deleted`` – by
+    the rules of link(), so it also stays away when it is only read after the round was deleted."""
+    if since is None:
+        return [], []
+    left = [m for m in matches if id(m) not in taken and m.seconds >= MIN_ROUND and m.t >= since]
+    spans = sorted((r.t, r.t + r.seconds) for r in counted)
+    starts, ends, top = [a for a, _b in spans], [], float("-inf")
+    for _a, b in spans:                              # the latest end of all rounds up to this one
+        top = max(top, b)
+        ends.append(top)
+    out, over = [], []
+    for m in left:
+        k = bisect.bisect_left(starts, m.t + m.seconds)
+        (over if k and ends[k - 1] > m.t else out).append(m)
+    gone, _other = link(deleted, out, map_id_of)
+    ids = {id(m) for m in gone.values()}
+    return [m for m in out if id(m) not in ids], over
 
 
 def phantoms(rounds, tied) -> set:

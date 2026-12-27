@@ -28,7 +28,8 @@ COLUMNS = (("start", N_("Start")), ("end", N_("Ende")), ("duration", N_("Dauer")
            ("balance", N_("BP-Stand")),         # 1.13: balance read in the lobby after the round
            # 1.38.32 (project review F8): what the round and the match data knew but the export left out
            ("stalls", N_("Aussetzer")), ("fps", N_("Ø FPS")), ("mode", N_("Spielmodus")),
-           ("character", N_("Eigener Charakter")), ("perks", N_("Eigene Perks")))
+           ("character", N_("Eigener Charakter")), ("perks", N_("Eigene Perks")),
+           ("origin", N_("Herkunft")))
 DEFAULT_COLUMNS = ("start", "duration", "map", "role", "killer", "kills", "escaped", "bp")
 PRESETS = (("day", N_("Heute")), ("yesterday", N_("Gestern")), ("7d", N_("Letzte 7 Tage")),
            ("30d", N_("Letzte 30 Tage")), ("week", N_("Diese Woche")), ("month", N_("Dieser Monat")),
@@ -142,7 +143,7 @@ def cell(key: str, r, m, names: Names) -> str:
     if key == "wait":
         if r.wait is not None:
             return fmt_duration(r.wait)
-        return _("sofort") if r.farming and not r.custom else ""
+        return _("sofort") if r.farming and not r.custom and not r.match_only else ""
     if key == "region":
         return names.region(r.region) if r.region else ""
     if key == "ping":
@@ -167,6 +168,8 @@ def cell(key: str, r, m, names: Names) -> str:
     if key == "mode":
         mode = m.mode if m is not None else None
         return str(mode[1]) if isinstance(mode, list) and len(mode) > 1 and mode[1] else ""
+    if key == "origin":
+        return _("nur Match-Daten") if r.match_only else "Fog Scout"
     if key == "character":
         return m.character if m is not None and m.character else ""
     if key == "perks":

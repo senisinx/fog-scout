@@ -82,6 +82,14 @@ class Round:
     # events counted top right [[second, category, points, the game's own name of the event]]
     events: list | None = None
     points: list | None = None
+    # FSC-0026: True for a round made from an official match alone (official.alone), in memory only. No annotation on
+    # purpose: that makes it no field of the dataclass, so it never reaches rounds.jsonl
+    match_only = False
+
+
+def own(rounds) -> list:
+    """The rounds Fog Scout saw itself (FSC-0026: "Heute" and the session's summary count only these)."""
+    return [r for r in rounds if not r.match_only]
 
 
 _FIELDS = tuple(f.name for f in fields(Round))
@@ -689,8 +697,10 @@ def per_killer(rounds) -> list:
 
 
 def per_region(rounds) -> list:
-    """[(region code or NO_REGION, rounds, average s, share 0..1)], most rounds first."""
+    """[(region code or NO_REGION, rounds, average s, share 0..1)], most rounds first. Without the rounds from match
+    data alone: nobody measured their region, they would only lower the shares of the others."""
     groups = {}
+    rounds = own(rounds)
     for r in rounds:
         groups.setdefault(r.region or NO_REGION, []).append(r.seconds)
     total = len(rounds) or 1

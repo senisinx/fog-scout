@@ -79,7 +79,7 @@ def test_cells_table_csv_and_text():
                                     "kind": "Normal", "wait": "01:23", "region": "Frankfurt", "ping": "47",
                                     "kills": "1", "escaped": "", "bp": "31500", "opponents": "Dwight Fairfield, Meg Thomas",
                                     "balance": "", "stalls": "", "fps": "", "mode": "", "character": "",
-                                    "perks": ""}
+                                    "perks": "", "origin": "Fog Scout"}
     r.balance = 5000000                                                                   # 1.13
     assert rx.cell("balance", r, m, names) == "5000000"
     farm = _round(t0 + 900, 120, role="survivor", farming=True)

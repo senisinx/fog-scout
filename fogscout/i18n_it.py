@@ -437,6 +437,10 @@ T = {
         'Modalità di gioco',
     'Eigener Charakter':
         'Personaggio proprio',
+    'Herkunft':
+        'Origine',
+    'nur Match-Daten':
+        'solo dati partita',
     'Eigene Perks':
         'Perk propri',
     'JSON (für eigene Auswertungen)':
@@ -1684,6 +1688,8 @@ T = {
         '{n}M',
     'Ø BP':
         'Ø BP',
+    '{n} × Match überschneidet sich mit einer Runde – nur die Runde zählt.':
+        '{n} × una partita si sovrappone a un round: conta solo il round.',
     '✓ {n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         '✓ {n} × fine round non rilevata, ma contata con la durata dalla pagina statistiche.',
     'Runden vom Map-Banner bis zum Rundenende (ab 1 min), nur lokal gespeichert. Kills, Escapes und Bloodpoints laut stats.deadbydaylight.com, sobald eine Runde dort zugeordnet ist.':
@@ -2683,8 +2689,8 @@ T = {
         'dal banner della mappa alla fine del round',
     'BP':
         'BP',
-    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches ohne erkannte Runde gar nicht.':
-        '{n} partite salvate hanno un loadout, ma nessuna è in questa selezione. Le partite personalizzate contano solo con il filtro ruolo «Partite personalizzate», i round di farming non con «Nascondi farming», le partite senza un round rilevato mai.',
+    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches unter einer Minute, vor der ersten Fog-Scout-Runde oder gelöschte gar nicht.':
+        '{n} partite salvate hanno un loadout, ma nessuna è in questa selezione. Le partite personalizzate contano solo con il filtro ruolo «Partite personalizzate», i round di farming non con «Nascondi farming», le partite più brevi di un minuto, precedenti al primo round di Fog Scout o eliminate mai.',
     'DBD-Fenster wieder gross genug – Overlay wieder an.':
         'Finestra di DBD di nuovo abbastanza grande – overlay di nuovo attivo.',
     'Overlay anzeigen':
@@ -5348,6 +5354,8 @@ T = {
         'Uccisioni, fughe e Punti Sangue arrivano dalla pagina statistiche – per questo configura una volta i dati partita.',
     'Nicht gezählt: {n} × Rundenende nicht erkannt (die nächste Map kam, bevor das Ende erkannt wurde). Zuletzt: {map}, {when}.':
         'Non contati: {n} × fine round non rilevata (la mappa successiva è arrivata prima che la fine fosse rilevata). Ultimo: {map}, {when}.',
+    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming wird hier an kurzen Serien gegen dieselben Gegner, vollen Punkten und eingetragenen Farming-Gegnern erkannt.':
+        '{n} × giocate senza Fog Scout, contate dai dati delle partite. «Oggi» non le conta. Il farming qui si riconosce da serie brevi contro gli stessi avversari, punteggi pieni e partner di farming inseriti.',
     '{n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         '{n} × fine round non rilevata, ma contata con la durata dalla pagina statistiche.',
     '{n} × Map mitten im Match falsch erkannt (laut Stats-Seite lief da schon ein Match) – nicht gezählt. Zuletzt: {map}, {when}.':
