@@ -209,6 +209,8 @@ def test_a_rectangle_drawn_around_a_name_is_around_it_in_the_clip(editor, qapp, 
 def test_a_ride_backwards_is_shown_from_its_last_picture_on():
     """While playing, the player counts forwards: its first picture is the last one of the stretch."""
     class Window:
+        _seg_source = qt_clip.ClipBase._seg_source
+
         def _shown_part(self, part):
             return part
 
@@ -217,6 +219,8 @@ def test_a_ride_backwards_is_shown_from_its_last_picture_on():
     seg = (0.0, 2.0, 1.0, 0.0, Part(0, 2, zoom=RIDE, reverse=True))
     first, last = (qt_clip.ClipBase._play_seen(Window(), seg, t) for t in (0.0, 2.0 - 1 / 30))
     assert first == pytest.approx(FULL, abs=0.01) and last == pytest.approx(MIDDLE, abs=0.01)
+    seg = (0.5, 1.21, 1.0, 0.0, Part(0.5, 1.21, reverse=True))                # between two frames: never before the clip
+    assert qt_clip.ClipBase._seg_source(Window(), 0.5 + 21 / 30, seg) == 0.5
 
 
 def test_what_is_drawn_before_the_new_picture_is_there_is_right_too(editor, qapp, tmp_path, monkeypatch):

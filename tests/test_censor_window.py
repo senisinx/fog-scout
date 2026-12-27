@@ -194,3 +194,52 @@ def test_the_editor_limits_the_marked_box_at_the_playhead_with_undo(qapp, clip, 
 
 def info_len(win):
     return float(win.info.duration)
+
+
+def test_played_backwards_the_preview_hides_the_pictures_the_export_hides(qapp, tmp_path):
+    """FSC-0039: the second of the picture played backwards was one frame late – box and drawing came on another picture."""
+    import time
+    from PIL import Image
+    from PySide6.QtGui import QImage
+    from fogscout import annotate, qt_editor
+    path = _numbered(str(tmp_path / "n.mkv"), "30")
+    win = qt_editor.EditorWindow(path, [], str(tmp_path / "Clips"), sound=False)
+    win.show()
+
+    def until(done):
+        end = time.time() + 60
+        while time.time() < end and not done():
+            qapp.processEvents()
+            time.sleep(0.002)
+        return done()
+    seen = {}
+    try:
+        assert until(lambda: win.preview._img is not None and win.history is not None)
+        state = win._state()
+        state.parts, state.boxes, state.censor_on = [Part(0.0, 2.0, 0.5, reverse=True)], [[0.0, 0.0, 0.2, 0.4, 1.0, 2.0]], True
+        state.censor_style = "black"
+        state.shapes = [annotate.Shape("line", [(0.45, 0.2), (0.75, 0.2)], "#000000", 0.2, t0=1.0, t1=2.0)]
+        win._apply(state)
+        real = win.preview.set_frame
+
+        def set_frame(img, *a, **k):
+            real(img, *a, **k)
+            if win.playing:
+                now, img = win.preview.now, img.convertToFormat(QImage.Format_RGB888)
+                pil = Image.frombytes("RGB", (img.width(), img.height()), bytes(img.constBits()), "raw", "RGB",
+                                      img.bytesPerLine())
+                seen[_number(pil)] = (clipedit.box_active(win.preview.boxes[0], now), win.preview.shapes[0].shown_at(now))
+        win.preview.set_frame = set_frame
+        win.toggle_play()
+        assert until(lambda: not win.playing)
+        del win.preview.set_frame
+        assert {28, 29, 30, 31} <= set(seen) and len(seen) > 40
+        out = str(tmp_path / "back.mp4")
+        ok, why = clipedit.export(path, clipedit.Edit(win.parts, shapes=win.preview.shapes), out, "exact", FF, censor=win.preview.boxes,
+                                  censor_style="black")
+        assert ok, why
+    finally:
+        win.close()
+    hidden = {_number(p): (p.getpixel((30, 14)) < 125, p.getpixel((160, 16)) < 125) for p in _pictures(out)}
+    assert {28, 29, 30, 31} <= set(hidden)
+    assert {n: (hidden[n], got) for n, got in seen.items() if n in hidden and hidden[n] != got} == {}

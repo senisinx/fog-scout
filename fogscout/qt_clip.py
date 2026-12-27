@@ -2165,11 +2165,8 @@ class ClipBase(QWidget):
         if part is None or not part.zoom:
             return None
         info = self._src_info(part)
-        src_t = t
-        if part.reverse and part.hold <= 0:                     # the last picture of the stretch comes first
-            src_t = seg[1] - (t - seg[0]) - 1.0 / min(clipedit.FPS_CAP, info.fps or 30.0)
         w, h = clipedit.scaled(info, clipedit.PREVIEW_H)
-        return clipedit.preview_seen(part, w, h, src_t, still=still)
+        return clipedit.preview_seen(part, w, h, self._seg_source(t, seg), still=still)
 
     def _play_vf(self, part, t0, still: bool = False) -> list:
         """The filters on the preview picture of ``part`` from source second ``t0`` (1.19: its effects; the big
@@ -2187,15 +2184,20 @@ class ClipBase(QWidget):
         """1.21: the own audio track under a stretch's sound (the big editor's A2), else None."""
         return None
 
-    def _seg_source(self, t):
-        """The second of the recording the picture played at player time ``t`` shows (1.19: backwards / still)."""
-        seg = self._seg
+    def _seg_source(self, t, seg=None):
+        """The second of the recording the picture played at player time ``t`` shows (1.19: backwards / still) – of
+        ``seg``, else the stretch playing. FSC-0039: the one sum for the picture's part, the boxes and the drawings."""
+        seg = seg if seg is not None else self._seg
         part = seg_part(seg) if seg is not None else None
         if part is None:
             return t
         if part.hold > 0:
             return part.start
-        return seg[1] - (t - seg[0]) if part.reverse else t
+        if not part.reverse:
+            return t
+        # the last picture of the stretch comes first: it begins one picture before the stretch's end
+        fps = min(clipedit.FPS_CAP, self._src_info(part).fps or 30.0)
+        return max(part.start, round(seg[1] - (t - seg[0]) - 1.0 / fps, 6))
 
     def _run_hold(self, seg):
         """1.19: a still in the preview – its picture once (with the clip's effects), the playhead runs on a timer
