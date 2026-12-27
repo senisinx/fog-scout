@@ -351,9 +351,12 @@ def test_1_a_refusal_that_can_be_read_still_does(api, monkeypatch, name):
                                        (529, "busy")])
 @pytest.mark.parametrize("length", [90, None], ids=["short", "no JSON"])
 def test_1_a_code_that_says_enough_counts_as_before(api, monkeypatch, name, code, kind, length):
+    """One question; a model that is overloaded makes way for the other one of its line (Gemini has none here)."""
     api(name)
-    monkeypatch.setattr(askai, "OPENER", _Web([_models(name)], _http(code, b"<html>", length)))
+    web = _Web([_models(name)], _http(code, b"<html>", length))
+    monkeypatch.setattr(askai, "OPENER", web)
     assert _end(name)[0] == kind
+    assert web.asked == ["GET"] + ["POST"] * (2 if kind == "busy" and name != "gemini" else 1)
 
 
 @each_service
@@ -597,8 +600,12 @@ def test_19_after_an_error_nothing_holds_the_key_or_the_answer(api, refusing, mo
 
 @each_service
 def test_19_a_request_without_a_connection_holds_no_key(api, monkeypatch, name):
+    asked, requests = [], []
+
     class Dead:
         def open(self, req, timeout=None):
+            asked.append(req.get_method())
+            requests.append(weakref.ref(req))
             raise urllib.error.URLError(OSError("x"))
     api(name)
     monkeypatch.setattr(askai, "OPENER", Dead())
@@ -613,7 +620,8 @@ def test_19_a_request_without_a_connection_holds_no_key(api, monkeypatch, name):
         except askai.AskError as e:
             kind = e.kind
         del key
-        assert kind == "net" and alive() is None
+        assert kind == "net" and asked == ["GET", "POST"]                     # both went this way
+        assert alive() is None and [r() for r in requests] == [None, None]
     finally:
         gc.enable()
 
@@ -905,6 +913,7 @@ def test_n4_every_window_knows_the_words():
     from fogscout import editorclaude
     kind = askopenai.error_kind(403, {"message": SCOPE["message"] % "api.model.read"})
     assert re.search("api.model.read", editorclaude.ERROR_WORDS.get(kind, ""))
+    assert askai.error_text(kind) == editorclaude._(editorclaude.ERROR_WORDS[kind])
 
 
 assert CLAUDE and OPENAI and GEMINI                                         # the made-up keys of test_ai_review

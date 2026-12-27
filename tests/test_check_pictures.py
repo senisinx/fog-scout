@@ -44,8 +44,8 @@ def _picture(size, colour):
 def _recording(tmp_path, name, size, seconds=4):
     png, out = str(tmp_path / (name + ".png")), str(tmp_path / (name + ".mp4"))
     _picture(size, COLOURS[name]).save(png)
-    subprocess.run([FF, "-hide_banner", "-loglevel", "error", "-y", "-loop", "1", "-framerate", "15", "-i", png, "-t", str(seconds),
-                    "-c:v", "libx264", "-preset", "ultrafast", "-crf", "10", "-pix_fmt", "yuv420p", out],
+    subprocess.run([FF, "-hide_banner", "-loglevel", "error", "-y", "-loop", "1", "-framerate", "15", "-i", png,
+                    "-t", str(seconds), "-c:v", "libx264", "-preset", "ultrafast", "-crf", "10", "-pix_fmt", "yuv420p", out],
                    check=True, timeout=120)
     return out
 
@@ -374,6 +374,24 @@ def test_r3_5_only_names_is_not_for_the_box_of_a_finding(two, montage):
     win.preview.set_suggest([[0.1, 0.1, 0.2, 0.05]])                          # „Text finden“: there it is as before
     win._censor_hint()
     assert not win.cl_names_btn.isHidden()
+
+
+@pytest.mark.parametrize("call,answer", [("claude_check", {}), ("claude_thumb", {"title": "", "still": 1})],
+                         ids=["check", "thumbnail"])
+def test_r3_17_what_is_sent_of_a_montage_has_the_boxes_in_it(two, montage, call, answer):
+    """The real way, in the pictures of the request itself: the white block of both recordings is hidden."""
+    paths, _infos = two
+    win, ask = montage(paths)
+    win.preview.clear_boxes()
+
+    def brightest():
+        assert ask(call, **answer) == ALL
+        return [_decoded(b).convert("L").getextrema()[1] for b in montage_pictures()]
+    assert min(brightest()) > 235
+    win.preview.add_box([0.55, 0.35, 0.2, 0.3])
+    win._censor_style = "black"
+    win._commit()
+    assert max(brightest()) < 235
 
 
 @pytest.mark.parametrize("crop", [None, CROP], ids=["whole", "crop"])
