@@ -135,9 +135,10 @@ def decode_command(ffmpeg: str, path: str, rate: int, threads: int, retime: floa
     """ffmpeg: the video as raw BGR frames at ``rate`` a second on stdout – nothing else read, nothing written.
     The colours are converted after the frames are picked (as tools/score_frames.py does it). ``retime``: the
     frames' own times are broken – they are taken in their order at this many a second instead."""
+    from fogscout.obsrec import media_input
     pick = (f"setpts=N/({retime:g}*TB)," if retime > 0 else "") + f"fps={int(rate)},format=bgr24"
     return [ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-threads", str(max(1, int(threads))),
-            "-i", path, "-an", "-sn", "-dn", "-filter_threads", "1", "-vf", pick,
+            *media_input(path), "-an", "-sn", "-dn", "-filter_threads", "1", "-vf", pick,
             "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
 
 
@@ -152,8 +153,9 @@ def header(path: str, ffmpeg: str, run=subprocess.run) -> dict:
     joined from pre-roll and round, whose second part carries the times of a fraction of a second; their frames
     are complete and in order, so they are replayed at the nominal rate."""
     from fogscout import clipedit
+    from fogscout.obsrec import media_input
     try:
-        p = run([ffmpeg, "-hide_banner", "-i", path], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+        p = run([ffmpeg, "-hide_banner", *media_input(path)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                 stderr=subprocess.PIPE, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.TimeoutExpired):
         return {}
@@ -603,8 +605,9 @@ def measure(path: str, key: str, params: dict, work_dir: str, assume_at: float |
 def frame_command(ffmpeg: str, path: str, second: float) -> list:
     """ffmpeg: one frame near ``second`` (the key frame before it: nothing in between is decoded) as raw BGR on
     stdout – nothing else read, nothing written."""
+    from fogscout.obsrec import media_input
     return [ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-threads", "1", "-noaccurate_seek",
-            "-ss", f"{max(0.0, float(second)):.3f}", "-i", path, "-an", "-sn", "-dn", "-frames:v", "1",
+            "-ss", f"{max(0.0, float(second)):.3f}", *media_input(path), "-an", "-sn", "-dn", "-frames:v", "1",
             "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
 
 

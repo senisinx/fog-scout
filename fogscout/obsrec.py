@@ -664,6 +664,25 @@ def ffmpeg_exe() -> str | None:
     return exe if os.path.isfile(exe) else None
 
 
+# FSC-0049: every file ffmpeg opens goes through media_input, which names the kinds it may be read as – a video or a
+# sound file as one of MEDIA_FORMATS (every ending of medialib, musictrack, ytupload and recindex; a playlist ".m3u8"
+# is not read: its parts are other files), a picture among the clips (the editor's GIFs, stills) as a picture. None
+# of these kinds reads further files.
+MEDIA_FORMATS = "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,flv,live_flv,mpegts,avi,mp3,wav,flac,ogg,aac,asf,aiff"
+PICTURE_FORMATS = "gif,png_pipe,image2"
+PICTURE_EXTS = (".gif", *STILL_EXTS)
+
+
+def media_input(path: str, parts: str | None = None) -> list[str]:
+    """The ffmpeg arguments that open ``path`` (in place of ``-i path``): only as what its name stands for
+    (MEDIA_FORMATS, for PICTURE_EXTS PICTURE_FORMATS). ``parts``: ``path`` is a concat list the program itself just
+    wrote, whose entries are opened only as these formats – never a file from elsewhere."""
+    if parts is not None:
+        return ["-f", "concat", "-safe", "0", "-format_whitelist", "concat," + parts, "-i", path]
+    formats = PICTURE_FORMATS if str(path).lower().endswith(PICTURE_EXTS) else MEDIA_FORMATS
+    return ["-format_whitelist", formats, "-i", path]
+
+
 def _run(args: list[str], timeout: float = FFMPEG_TIMEOUT) -> tuple[int, bytes]:
     """ffmpeg as a child process without a console window; (exit code, stderr)."""
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -680,7 +699,7 @@ def media_duration(path: str, ffmpeg: str | None = None, run=None) -> float | No
     ffmpeg = ffmpeg or ffmpeg_exe()
     if not ffmpeg:
         return None
-    _rc, err = (run or _run)([ffmpeg, "-hide_banner", "-i", path], timeout=30)
+    _rc, err = (run or _run)([ffmpeg, "-hide_banner", *media_input(path)], timeout=30)
     m = DURATION_RE.search(err)
     if not m:
         return None
@@ -701,8 +720,9 @@ def _gray_look(ffmpeg: str, path: str, t: float) -> bytes:
     """One 64×32 grey picture of the middle of the frame at ``t`` s (b"" when ffmpeg gives none)."""
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
-        p = subprocess.run([ffmpeg, "-hide_banner", "-v", "error", "-ss", f"{t:.2f}", "-i", path, "-frames:v", "1",
-                            "-vf", "crop=iw/3:ih/2:iw/3:ih/4,scale=64:32,format=gray", "-f", "rawvideo", "-"],
+        p = subprocess.run([ffmpeg, "-hide_banner", "-v", "error", "-ss", f"{t:.2f}", *media_input(path),
+                            "-frames:v", "1", "-vf", "crop=iw/3:ih/2:iw/3:ih/4,scale=64:32,format=gray",
+                            "-f", "rawvideo", "-"],
                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                            timeout=30, creationflags=flags)
     except (OSError, subprocess.TimeoutExpired):
@@ -873,7 +893,7 @@ def audio_tracks(path: str, ffmpeg: str | None = None, run=None) -> int:
     ffmpeg = ffmpeg or ffmpeg_exe()
     if not ffmpeg:
         return 0
-    _rc, err = (run or _run)([ffmpeg, "-hide_banner", "-i", path], timeout=30)
+    _rc, err = (run or _run)([ffmpeg, "-hide_banner", *media_input(path)], timeout=30)
     return len(AUDIO_STREAM_RE.findall(err))
 
 
@@ -908,15 +928,17 @@ def merge_files(parts: list[str], out: str, ffmpeg: str | None = None, run=None)
     if os.path.lexists(out):
         log.info("ffmpeg: Zusammenfügen übersprungen – Zieldatei existiert schon")
         return False
-    text = "".join("file '" + os.path.abspath(p).replace("'", "'\\''") + "'\n" for p in parts)
+    # FSC-0049: every part is read as a video like any other file (the list's "option" line), never as a list
+    text = "".join("file '" + os.path.abspath(p).replace("'", "'\\''") + "'\noption format_whitelist " + MEDIA_FORMATS
+                   + "\n" for p in parts)
     try:
         lst = fsops.write_tmp(out + ".txt", text.encode("utf-8"))
     except OSError as e:
         log.info("ffmpeg: Liste zum Zusammenfügen nicht angelegt (%s)", e)
         return False
     try:
-        rc, err = (run or _run)([ffmpeg, "-hide_banner", "-loglevel", "error", "-n", "-f", "concat", "-safe", "0",
-                                "-i", lst, "-map", "0", "-c", "copy", out])
+        rc, err = (run or _run)([ffmpeg, "-hide_banner", "-loglevel", "error", "-n", *media_input(lst, MEDIA_FORMATS),
+                                "-map", "0", "-c", "copy", out])
     finally:
         fsops.discard_tmp(lst)
     ok = rc == 0 and os.path.exists(out) and os.path.getsize(out) > 0 and _joined_whole(parts, out, ffmpeg, run)
@@ -3329,7 +3351,7 @@ class Recorder(threading.Thread):
             maps, codec = clip_sound_args(n, self.cfg.clip_sources)
             mix = "-an" in maps or (tracks_fit(n, self.cfg.clip_sources, mask) and self._reaches(src, self._sure_for(saved)))
             rc, err = _run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-sseof", f"-{int(self.cfg.clip_s)}",
-                            "-i", src, *maps, *codec, "-avoid_negative_ts", "make_zero",
+                            *media_input(src), *maps, *codec, "-avoid_negative_ts", "make_zero",
                             "-movflags", "+faststart", out])
             if rc != 0 or not os.path.exists(out) or os.path.getsize(out) == 0:
                 log.info("ffmpeg: Sofort-Clip nicht geschnitten (%s): %s", rc,

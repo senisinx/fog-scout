@@ -868,6 +868,8 @@ def _fake_ffmpeg(ok=True, duration=b"00:00:20.50"):
         lst, out = args[args.index("-i") + 1], args[-1]
         with open(out, "wb") as o:
             for line in open(lst, encoding="utf-8"):
+                if not line.startswith("file "):          # FSC-0049: behind each file the kinds it may be read as
+                    continue
                 path = line.strip()[6:-1].replace("'\\''", "'")
                 o.write(open(path, "rb").read())
         joined[out] = b"00:00:41.00"                      # 1.57.190: as long as both parts
