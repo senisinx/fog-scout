@@ -500,10 +500,6 @@ EN = {
     "Ping fehlgeschlagen: {error}": "Ping failed: {error}",
     "Keine Region hat geantwortet (Internet/Firewall/VPN?).": "No region answered (internet/firewall/VPN?).",
     "Bitte mindestens eine Region auswählen.": "Please select at least one region.",
-    "Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt. "
-    "Windows fragt gleich nach Administratorrechten.":
-        "Allowed: {names}.\n\nAll other DBD server regions are blocked in the Windows hosts file. "
-        "Windows will ask for administrator rights.",
     "{n} vorhandene Einträge anderer Programme (z. B. Make Your Choice) für DBD-Server werden dabei entfernt.":
         "{n} existing entries of other programs (e.g. Make Your Choice) for DBD servers will be removed.",
     "Danach DBD neu starten, damit es wirkt.": "Then restart DBD for it to take effect.",
@@ -514,8 +510,6 @@ EN = {
         "Remove all blocks of DBD server regions from the hosts file (including those of Make Your Choice)?",
     "Alle Sperren für DBD-Serverregionen aus der hosts-Datei entfernen?":
         "Remove all blocks of DBD server regions from the hosts file?",
-    "Windows fragt gleich nach Administratorrechten. Danach DBD neu starten.":
-        "Windows will ask for administrator rights. Then restart DBD.",
     "Serverregionen freigeben": "Allow server regions",
     "Alle Regionen freigegeben": "All regions allowed",
     "Serverregionen: {text}. DBD neu starten, damit es wirkt.": "Server regions: {text}. Restart DBD for it to take effect.",
@@ -555,9 +549,6 @@ EN = {
     "Sydney": "Sydney",
     "Name nicht auflösbar": "name cannot be resolved",
     "Start mit Administratorrechten fehlgeschlagen (Fehler {code}).": "Start with administrator rights failed (error {code}).",
-    "Hilfsprogramm nicht gestartet.": "Helper program not started.",
-    "Das Hilfsprogramm hat kein Ergebnis geliefert (Code {code}).": "The helper program returned no result (code {code}).",
-    "Zeitüberschreitung beim Schreiben der hosts-Datei.": "Timeout while writing the hosts file.",
     "Abgebrochen (keine Administratorrechte erteilt).": "Cancelled (no administrator rights granted).",
     # connection watch
     "Fehler: {error}": "Error: {error}",
@@ -2942,12 +2933,39 @@ EN = {
     # 1.8.45
     'Wichtig: In DBD unter Einstellungen → Grafik den Anzeigemodus „Fenster-Vollbild“ wählen. Im exklusiven Vollbild kann Windows kein Fenster über dem Spiel zeigen – die Karte bliebe unsichtbar.':
         'Important: in DBD under Settings → Graphics choose the display mode "Windowed Fullscreen". In exclusive fullscreen Windows cannot show a window above the game – the map would stay invisible.',
-    'Ungültiger Servername im Auftrag: {name}': 'Invalid server name in the job: {name}',
-    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
-        'The hosts file was changed again right after writing (antivirus or another program?).',
-    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
-        'The job for the helper program cannot be read or is not valid. The hosts file is unchanged.',
-    'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).': 'No permission to write the hosts file (administrator rights?).',
+    # FSC-0025: the admin helper answers with its exit code; what each means
+    'Programm und Hilfsprogramm passen nicht zusammen. Bitte Fog Scout beenden und neu starten. Die hosts-Datei ist unverändert (Code {code}).':
+        'The program and its helper do not match. Please close Fog Scout and start it again. The hosts file is unchanged (code {code}).',
+    'Windows verweigert den Zugriff auf die hosts-Datei (Virenschutz?). Sie ist unverändert (Code {code}).':
+        'Windows denies access to the hosts file (antivirus?). It is unchanged (code {code}).',
+    'Die hosts-Datei wurde nicht gefunden (Code {code}).':
+        'The hosts file was not found (code {code}).',
+    'Ein anderes Programm benutzt die hosts-Datei gerade. Sie ist unverändert (Code {code}).':
+        'Another program is using the hosts file right now. It is unchanged (code {code}).',
+    'Die Sicherungskopie der hosts-Datei ist nicht gelungen. Die hosts-Datei ist unverändert (Code {code}).':
+        'The backup copy of the hosts file could not be made. The hosts file is unchanged (code {code}).',
+    'Fehler vor dem Schreiben. Die hosts-Datei ist unverändert (Code {code}).':
+        'Error before writing. The hosts file is unchanged (code {code}).',
+    'Keine Sicherungskopie möglich: Neben der hosts-Datei liegt {name}, und das ist keine gewöhnliche Datei. Die hosts-Datei ist unverändert (Code {code}).':
+        'No backup copy possible: {name} lies next to the hosts file and is not an ordinary file. The hosts file is unchanged (code {code}).',
+    'Das Schreiben ist abgebrochen. Die hosts-Datei kann teilweise geändert sein (Code {code}).':
+        'Writing broke off. The hosts file may be partly changed (code {code}).',
+    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':
+        'The hosts file was changed again right after writing, perhaps by antivirus or another program (code {code}).',
+    'Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code}).':
+        'The hosts file was written but could not be checked afterwards (code {code}).',
+    'Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code}).':
+        'Error after writing had begun. The state of the hosts file is unclear (code {code}).',
+    'Das Ende des Hilfsprogramms war nicht festzustellen. Ob die hosts-Datei geändert wurde, ist unklar.':
+        'The end of the helper program could not be determined. Whether the hosts file was changed is unclear.',
+    'Das Hilfsprogramm endete unerwartet (Code {code}). Ob die hosts-Datei geändert wurde, ist unklar.':
+        'The helper program ended unexpectedly (code {code}). Whether the hosts file was changed is unclear.',
+    'Das Hilfsprogramm arbeitet noch. Das Ergebnis erscheint hier, sobald es fertig ist.':
+        'The helper program is still working. The result appears here as soon as it is done.',
+    'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt.':
+        'Allowed: {names}.\n\nAll other DBD server regions are blocked in the Windows hosts file.',
+    'Windows fragt gleich nach Administratorrechten.':
+        'Windows will ask for administrator rights.',
     # 1.8.46
     'Aufbau der Match-Daten speichern': 'Save the structure of the match data',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':

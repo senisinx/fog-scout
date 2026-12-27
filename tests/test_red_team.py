@@ -364,21 +364,19 @@ def test_rs_011_verified_claude_operations_with_non_numbers_change_nothing():
     assert [(p.start, p.end) for p in new.parts] == [(0.0, 60.0)]
 
 
-def test_rs_012_verified_the_hosts_job_cannot_name_any_other_server(tmp_path, monkeypatch):
-    """verified: the job file lies in %TEMP% (the user's) – a changed job can only name GameLift servers."""
+def test_rs_012_verified_the_hosts_order_cannot_name_any_other_server(tmp_path, monkeypatch):
+    """verified: any program of the user can start the helper with words of its own – they only name regions (FSC-0025:
+    before, a job file in %TEMP%)."""
     from fogscout import hostsedit
     hosts = tmp_path / "hosts"
     hosts.write_bytes(b"127.0.0.1 localhost\r\n")
     monkeypatch.setattr(hostsedit, "hosts_path", lambda: str(hosts))
-    for evil in (["windowsupdate.microsoft.com"], ["gamelift.eu-west-1.amazonaws.com\r\n1.2.3.4 evil"],
-                 ["GAMELIFT.EU-WEST-1.AMAZONAWS.COM evil.com"]):
-        res = hostsedit.apply_job({"action": "block", "block": evil, "allowed": [], "remove_foreign": True})
-        assert not res["ok"], evil
+    monkeypatch.setattr(hostsedit, "flush_dns", lambda: True)
+    for evil in ("windowsupdate.microsoft.com", "eu-west-1\r\n1.2.3.4 evil", "eu-west-1,evil.com", "EU-WEST-1 evil.com"):
+        assert hostsedit.main(["hostsedit.py", "v2", "allow", evil]) == hostsedit.EXIT_USAGE, evil
     assert hosts.read_bytes() == b"127.0.0.1 localhost\r\n"
-    job = {"action": "block", "block": ["gamelift.eu-west-1.amazonaws.com"], "allowed": [], "remove_foreign": True}
-    res = hostsedit.apply_job(dict(job, allowed=["x\r\n1.2.3.4 evil"]))           # FSC-0003: refused, not only left out
-    assert not res["ok"] and hosts.read_bytes() == b"127.0.0.1 localhost\r\n"
-    assert hostsedit.apply_job(job)["ok"] and b"0.0.0.0 gamelift.eu-west-1" in hosts.read_bytes()
+    assert hostsedit.main(["hostsedit.py", "v2", "allow", "us-east-1"]) == hostsedit.EXIT_CHANGED
+    assert b"0.0.0.0 gamelift.eu-west-1" in hosts.read_bytes()
 
 
 def test_rs_013_verified_a_queued_upload_cannot_point_outside_the_recordings_folder():

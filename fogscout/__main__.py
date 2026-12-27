@@ -349,9 +349,9 @@ HELPER_MODULES = ("hostsedit",)      # = regions.HELPERS (test_frozen)
 
 
 def run_helper(argv) -> int:
-    """1.31 (.exe, stage 3): ``FogScout.exe --helper <name> <file> <file>`` – the packaged program has no loose .py
+    """1.31 (.exe, stage 3): ``FogScout.exe --helper <name> <words>`` – the packaged program has no loose .py
     files, so the elevated helper (regions.helper_command) is the program itself with this first argument. Only that
-    helper, only its own two file arguments; nothing else of the program starts (no window, no mutex, no log)."""
+    helper, only the words of its order (regions.order); nothing else of the program starts (no window, no mutex, no log)."""
     if not argv or argv[0] not in HELPER_MODULES:
         return 2
     from . import hostsedit as helper
@@ -407,8 +407,7 @@ def release_regions() -> bool:
     never stops the uninstallation."""
     try:
         from . import hostsedit
-        return bool(hostsedit.apply_job({"action": "release", "block": [], "allowed": [],
-                                         "remove_foreign": False}).get("ok"))
+        return hostsedit.apply(None, remove_foreign=False) in (hostsedit.EXIT_CHANGED, hostsedit.EXIT_SAME)
     except Exception:
         return False
 

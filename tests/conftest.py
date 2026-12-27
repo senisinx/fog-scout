@@ -115,9 +115,6 @@ def pytest_sessionfinish(session, exitstatus):
         session.exitstatus = 1
 
 
-only_linux_hosts = pytest.mark.skipif(WIN, reason="would write the real hosts file on Windows")
-
-
 def pytest_sessionstart(session):
     """Test review: PySide6 installed but its system libraries missing (libEGL, libxkbcommon … on a bare Linux) failed
     ~60 tests with an ImportError deep in a fixture, while others skipped – a half-green run that hides the Qt
@@ -204,6 +201,7 @@ def _never_the_real_hosts_file(monkeypatch):
         def refuse():
             pytest.fail("test reached the real hosts file")
         monkeypatch.setattr(hostsedit, "hosts_path", refuse)
+        monkeypatch.setattr(hostsedit, "flush_dns", lambda: pytest.fail("test reached the real DNS cache"))
     yield
 
 

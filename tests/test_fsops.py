@@ -231,6 +231,7 @@ RAW_DELETES = {
     ("clipedit", "_sound_with_music"),      # its own temp wav (mkstemp)
     ("fsops", "discard_tmp"), ("fsops", "delete"), ("fsops", "delete_inside"),   # the primitives
     ("history", "clear"),                   # rounds.jsonl by its fixed name in the data folder
+    ("hostsedit", "_back_up"),              # hosts.fogscout-backup.part: its own, or a rest of it – a plain file with one name
     ("imageedit", "save"),                  # its own .tmp next to the copy
     ("mapimage", "save"),                   # user_maps/<slug>.<ext> variants of the picture just saved
     ("obsrec", "_join"),                    # its own .tmp and the joined part after a checked join
@@ -238,7 +239,6 @@ RAW_DELETES = {
     ("official", "clear"),                  # official.jsonl (1.57.69: the exports go through ExclusiveHandle)
     ("picturedlg", "delete"),               # a user_maps picture the user deleted
     ("qt_clip", "_drop_wav"),               # its own temp wav
-    ("regions", "run_job"),                 # its own job/result files (mkdtemp)
     ("rename", "migrate"),                  # files of the old name in the program folder
     ("restart", "staged_setup"),            # its own copy that failed the hash
     ("takeover", "_copy_file"), ("takeover", "finish"),   # its own .tmp; its note of the old folder
@@ -348,6 +348,7 @@ REPLACE_PLACES = {               # (module, function): why it may rename/replace
     ("rename", "migrate"): "files of the old program name taken over once",
     ("restart", "staged_setup"): "the checked setup copy under its final name",
     ("relupdate", "download"): "a whole, checked download gets its name",
+    ("hostsedit", "_back_up"): "the whole, compared backup of the hosts file gets its name, never over one that is there",
     ("imageedit", "save"): "a copy the user saves; own temp name and cleanup",
     ("update", "_write_note"): "its note in .venv by a fixed name (runs on its own, no fsops)",
     ("update", "_hold"): "its marked lock gets git's name (.git/index.lock), never over one that is there",

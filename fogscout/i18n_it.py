@@ -659,8 +659,6 @@ T = {
         'Nessuna regione ha risposto (internet/firewall/VPN?).',
     'Bitte mindestens eine Region auswählen.':
         'Seleziona almeno una regione.',
-    'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt. Windows fragt gleich nach Administratorrechten.':
-        'Consentite: {names}.\n\nTutte le altre regioni server di DBD vengono bloccate nel file hosts di Windows. Windows chiederà i diritti di amministratore.',
     '{n} vorhandene Einträge anderer Programme (z. B. Make Your Choice) für DBD-Server werden dabei entfernt.':
         '{n} voci esistenti di altri programmi (ad es. Make Your Choice) per i server di DBD verranno rimosse.',
     'Danach DBD neu starten, damit es wirkt.':
@@ -675,8 +673,6 @@ T = {
         'Rimuovere dal file hosts tutti i blocchi delle regioni server di DBD (compresi quelli di Make Your Choice)?',
     'Alle Sperren für DBD-Serverregionen aus der hosts-Datei entfernen?':
         'Rimuovere dal file hosts tutti i blocchi delle regioni server di DBD?',
-    'Windows fragt gleich nach Administratorrechten. Danach DBD neu starten.':
-        'Windows chiederà i diritti di amministratore. Poi riavvia DBD.',
     'Serverregionen freigeben':
         'Consenti regioni server',
     'Alle Regionen freigegeben':
@@ -743,12 +739,6 @@ T = {
         'nome non risolvibile',
     'Start mit Administratorrechten fehlgeschlagen (Fehler {code}).':
         'Avvio con diritti di amministratore non riuscito (errore {code}).',
-    'Hilfsprogramm nicht gestartet.':
-        'Programma di supporto non avviato.',
-    'Das Hilfsprogramm hat kein Ergebnis geliefert (Code {code}).':
-        'Il programma di supporto non ha restituito alcun risultato (codice {code}).',
-    'Zeitüberschreitung beim Schreiben der hosts-Datei.':
-        'Timeout durante la scrittura del file hosts.',
     'Abgebrochen (keine Administratorrechte erteilt).':
         'Annullato (diritti di amministratore non concessi).',
     'Fehler: {error}':
@@ -4045,14 +4035,39 @@ T = {
         'Pavimento lilla, semitrasparente – anche nel gioco.',
     'Wichtig: In DBD unter Einstellungen → Grafik den Anzeigemodus „Fenster-Vollbild“ wählen. Im exklusiven Vollbild kann Windows kein Fenster über dem Spiel zeigen – die Karte bliebe unsichtbar.':
         'Importante: in DBD in Impostazioni → Grafica scegli la modalità di visualizzazione «Schermo intero in finestra». A schermo intero esclusivo Windows non può mostrare una finestra sopra il gioco – la mappa resterebbe invisibile.',
-    'Ungültiger Servername im Auftrag: {name}':
-        'Nome server non valido nel processo: {name}',
-    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
-        'Il file hosts è stato modificato di nuovo subito dopo la scrittura (antivirus o un altro programma?).',
-    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
-        'L\'incarico per il programma di supporto non è leggibile o non è valido. Il file hosts è invariato.',
-    'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
-        'Nessun permesso di scrivere il file hosts (diritti di amministratore?).',
+    # FSC-0025: the admin helper answers with its exit code; what each means
+    'Programm und Hilfsprogramm passen nicht zusammen. Bitte Fog Scout beenden und neu starten. Die hosts-Datei ist unverändert (Code {code}).':
+        'Il programma e il programma di supporto non corrispondono. Chiudi Fog Scout e riavvialo. Il file hosts è invariato (codice {code}).',
+    'Windows verweigert den Zugriff auf die hosts-Datei (Virenschutz?). Sie ist unverändert (Code {code}).':
+        "Windows nega l'accesso al file hosts (antivirus?). È invariato (codice {code}).",
+    'Die hosts-Datei wurde nicht gefunden (Code {code}).':
+        'Il file hosts non è stato trovato (codice {code}).',
+    'Ein anderes Programm benutzt die hosts-Datei gerade. Sie ist unverändert (Code {code}).':
+        'Un altro programma sta usando il file hosts. È invariato (codice {code}).',
+    'Die Sicherungskopie der hosts-Datei ist nicht gelungen. Die hosts-Datei ist unverändert (Code {code}).':
+        'La copia di sicurezza del file hosts non è riuscita. Il file hosts è invariato (codice {code}).',
+    'Fehler vor dem Schreiben. Die hosts-Datei ist unverändert (Code {code}).':
+        'Errore prima della scrittura. Il file hosts è invariato (codice {code}).',
+    'Keine Sicherungskopie möglich: Neben der hosts-Datei liegt {name}, und das ist keine gewöhnliche Datei. Die hosts-Datei ist unverändert (Code {code}).':
+        'Copia di sicurezza impossibile: accanto al file hosts si trova {name}, che non è un file normale. Il file hosts è invariato (codice {code}).',
+    'Das Schreiben ist abgebrochen. Die hosts-Datei kann teilweise geändert sein (Code {code}).':
+        'La scrittura si è interrotta. Il file hosts può essere modificato in parte (codice {code}).',
+    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':
+        "Il file hosts è stato modificato di nuovo subito dopo la scrittura, forse dall'antivirus o da un altro programma (codice {code}).",
+    'Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code}).':
+        'Il file hosts è stato scritto, ma poi non è stato possibile verificarlo (codice {code}).',
+    'Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code}).':
+        "Errore dopo l'inizio della scrittura. Lo stato del file hosts non è chiaro (codice {code}).",
+    'Das Ende des Hilfsprogramms war nicht festzustellen. Ob die hosts-Datei geändert wurde, ist unklar.':
+        'Non è stato possibile stabilire come è terminato il programma di supporto. Non è chiaro se il file hosts sia stato modificato.',
+    'Das Hilfsprogramm endete unerwartet (Code {code}). Ob die hosts-Datei geändert wurde, ist unklar.':
+        'Il programma di supporto è terminato in modo imprevisto (codice {code}). Non è chiaro se il file hosts sia stato modificato.',
+    'Das Hilfsprogramm arbeitet noch. Das Ergebnis erscheint hier, sobald es fertig ist.':
+        'Il programma di supporto è ancora al lavoro. Il risultato appare qui appena ha finito.',
+    'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt.':
+        'Consentite: {names}.\n\nTutte le altre regioni server di DBD vengono bloccate nel file hosts di Windows.',
+    'Windows fragt gleich nach Administratorrechten.':
+        'Windows chiederà i diritti di amministratore.',
     'Aufbau der Match-Daten speichern':
         'Salva la struttura dei dati partita',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':

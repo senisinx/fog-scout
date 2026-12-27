@@ -1287,6 +1287,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             self._release_ready(*ev[1:])
         elif isinstance(ev, tuple) and ev[0] == "upd_failed":
             self._release_failed(ev[1])
+        elif isinstance(ev, tuple) and ev[0] == "srv_wait":
+            self._srv_waiting()
         elif isinstance(ev, tuple) and ev[0] == "srv_job":
             self._srv_job_done(ev[1], ev[2])
         elif isinstance(ev, tuple) and ev[0] == "ui":
