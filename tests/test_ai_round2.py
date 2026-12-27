@@ -262,8 +262,9 @@ def test_03_the_check_of_a_key_has_a_permit_too(card, monkeypatch, meanwhile):
 
 
 # ------------------------------------------------------------------ 5, 9: the import
-def _import(tmp_path, card, meanwhile, **values):
-    """The real way: read, confirmed, put off by an editor that still saves, ``meanwhile``, then carried out."""
+def _import(tmp_path, card, meanwhile, said=None, **values):
+    """The real way: read, confirmed, put off by an editor that still saves, ``meanwhile``, then carried out.
+    ``said``: takes the lines of the log."""
     c = card()
     c.cl_key_var.set(CLAUDE)
     backup = tmp_path / "backup.json"
@@ -284,6 +285,8 @@ def _import(tmp_path, card, meanwhile, **values):
                 return True
             waiting.append(then)
             return False
+    if said is not None:
+        App._log = lambda self, text, *a: said.append(text)
     app_settings.SettingsTab._import_settings(App(), str(backup))
     meanwhile(c)
     waiting[0]()
