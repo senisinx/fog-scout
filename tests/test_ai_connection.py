@@ -48,7 +48,7 @@ def test_14_another_word_or_field_is_no_such_refusal():
 
 
 # ------------------------------------------------------------------ 15: one list for all, and an abort costs nothing
-OLDER = {"claude": "claude-opus-5-5", "openai": "gpt-6.1-sol", "gemini": "gemini-3-helium"}   # not what is guessed without a list
+OLDER = {"claude": "claude-opus-5-5", "openai": "gpt-6.1-sol", "gemini": "gemini-3-helium"}   # not the guess
 
 
 class _List:
@@ -334,7 +334,8 @@ def test_19_nor_does_a_connection_that_was_never_made(api, monkeypatch, name, fa
 
     def create(*a, **k):
         raise fault.with_traceback(None)
-    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("192.0.2.1", 443))])
+    where = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("192.0.2.1", 443))]
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: list(where))
     monkeypatch.setattr(socket, "create_connection", create)
     key = askai.Key(name, str(KEYS[name]))
     alive = weakref.ref(key)

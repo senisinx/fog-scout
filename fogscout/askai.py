@@ -35,7 +35,7 @@ log = logging.getLogger("fogscout")
 SERVICES = ("claude", "openai", "gemini")           # the setting's values; their adapters: _adapter
 DEFAULT_SERVICE = "claude"
 LIST_TIMEOUT = 10.0
-LIST_WAIT = 30.0                     # so long a second question waits for the list the first one is fetching (its limit: 25 s)
+LIST_WAIT = 30.0                     # so long a second question waits for the list the first one fetches (its limit: 25 s)
 MAX_TRIES = 4                        # models tried for one request
 REST_S = 600.0                       # so long an overloaded model is left alone, and a missing list not asked for again
 # 1.50.5 (review): the models think before they answer and the thinking counts towards max_tokens – with 1024 a
@@ -111,7 +111,8 @@ class AskError(Exception):
     """``kind``: auth (key wrong), rate (too many requests), quota (credit used up), net, bad (answer unusable),
     refused (the model declined); 1.50.5: long (answer cut off at max_tokens), busy (the API is overloaded or
     failed: 5xx), request (the API did not take the request: 400/404/413); 1.57.183: denied (403: the key is known
-    but may not do this); FSC-0029: models (it may not read the list of models). FSC-0016: dearer (no model left that is not dearer than the picked one), told (the user has
+    but may not do this); FSC-0029: models (it may not read the list of models).
+    FSC-0016: dearer (no model left that is not dearer than the picked one), told (the user has
     not confirmed yet where the questions go), nokey (the key was deleted meanwhile). FSC-0022: tries (MAX_TRIES models
     are gone, others are left for the next question), store (Google does not take "do not store"), restart (``block``),
     changed (``Permit``: not what the user allowed when asking);
