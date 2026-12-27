@@ -491,6 +491,7 @@ class PreviewView(QWidget):
         self._scaled = None               # (size, QImage) cache of the frame at the drawn size
         self.boxes = []                   # [[x, y, w, h] …] fractions of the picture
         self.suggest_of = None
+        self.suggest_src = None           # FSC-0039: the recording whose picture they were found in (path; None: any)
         self.suggest = []                 # 1.41.1: text found (textfind) – numbered, dashed, not yet boxes
         self.style = "pixel"
         self.active = False               # boxes are applied when saving (and shown applied here)
@@ -538,12 +539,16 @@ class PreviewView(QWidget):
             self.frame_src = src
             self.source_changed.emit()
 
-    def set_suggest(self, boxes, owner=None):
+    def set_suggest(self, boxes, owner=None, src=None):
         """1.41.1: the text boxes found (fractions), drawn numbered over the picture; [] = none. FSC-0028: ``owner``
-        (askai.Shown) = the answer they are from, None = found here."""
-        self.suggest_of = owner
+        (askai.Shown) = the answer they are from, None = found here. FSC-0039: ``src`` = the recording they lie on."""
+        self.suggest_of, self.suggest_src = owner, src
         self.suggest = [list(map(float, b[:6] if len(b) >= 6 else b[:4])) for b in boxes]   # 1.42: may carry a window
         self.update()
+
+    def suggest_fits(self) -> bool:
+        """FSC-0039: the picture on display is one of the recording the suggestions belong to."""
+        return self.suggest_src is None or self.suggest_src == self.frame_src
 
     def set_boxes(self, boxes):
         self.boxes = [list(map(float, b)) for b in boxes if len(b) in (4, 6)]     # 1.41: (6 = with a time window)
@@ -868,7 +873,7 @@ class PreviewView(QWidget):
                     p.setBrush(accent if i == self.selected else QColor(255, 255, 255, 200))
                     p.setPen(Qt.NoPen)
                     p.drawRect(QRectF(r.right() - self.HANDLE / 2, r.bottom() - self.HANDLE / 2, self.HANDLE, self.HANDLE))
-        if self.suggest:                                 # 1.41.1: „Text finden“ – numbered, not hidden yet
+        if self.suggest and self.suggest_fits():         # 1.41.1: „Text finden“ – numbered, not hidden yet
             p.setBrush(Qt.NoBrush)
             for n, box in enumerate(self.suggest, 1):
                 r = self._box_rect(box)
@@ -1322,6 +1327,7 @@ class ClipBase(QWidget):
         self._key_times, self._key_pics = [], []    # .key_pictures): seconds ascending and their JPEG bytes
         self._key_shown = None              # the moment a key picture stands for until its exact picture is read
         self._asked_t = None                # the moment asked for last (a jump is far from it)
+        self._asked_path = None             # FSC-0039: … and its recording (a late picture of another one is not shown)
         self._ahead = None                  # 1.57.169: a moment to read ahead while nothing is asked for (_read_ahead)
         self._last_key = None               # … and the frame shown last (stepping back reads the pictures before it)
         self._closed = False
@@ -1763,6 +1769,7 @@ class ClipBase(QWidget):
     def _scrub(self, t: float, quick: bool | None = None, vf=None, part=None, seen=None):
         """Ask the scrub thread for the picture at source second ``t`` (1.19: ``vf`` = the clip's effects; 1.22:
         of ``part``'s recording; FSC-0039: ``seen`` = the part of its picture that ``vf`` leaves)."""
+        self._asked_path = self._src_path(part)
         self._key_show(t, tuple(vf or ()), self._play_size(), self._src_path(part), self._src_info(part))
         with self._scrub_lock:
             self._want = (t, self._first_look if quick is None else quick, tuple(vf or ()), self._play_size(),
@@ -1899,7 +1906,7 @@ class ClipBase(QWidget):
 
         def moved_away():
             w = self._want
-            return self._closed or (w is not None and clipedit.frame_key(w[0], w[5].fps) not in span)
+            return self._closed or (w is not None and (w[4] != path or clipedit.frame_key(w[0], w[5].fps) not in span))
         shown = False
         for k, img in clipedit.frames_from(path, first / fps if back else t, clipedit.BURST, clipedit.PREVIEW_H, info,
                                            self.ffmpeg, vf=vf, size=size, stop=moved_away):
@@ -2019,7 +2026,8 @@ class ClipBase(QWidget):
 
     # ---- pictures
     def _show_frame(self, t, img, path=None, seen=None):
-        if not self.playing and (self._key_shown is None or abs(t - self._key_shown) < 1e-6):
+        if not self.playing and (self._key_shown is None or abs(t - self._key_shown) < 1e-6) \
+                and (path is None or path == self._asked_path):
             self._paint(img, path, seen)        # 1.57.168: not an earlier wish's picture over the key picture
         self._loaded("frame")
 

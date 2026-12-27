@@ -337,7 +337,7 @@ class ClaudeMixin:
         shown = self.preview.suggest_of
         if self.status.owner is shown:
             self.status.setText(words)
-        self.preview.set_suggest([] if shown.on else shown.lines)
+        self.preview.set_suggest([] if shown.on else shown.lines, src=self.preview.suggest_src)
         self._censor_hint()
 
     def _text_spot(self):
@@ -352,7 +352,7 @@ class ClaudeMixin:
         if shown is None or shown.spot is None or (self._text_spot() == shown.spot) == shown.on:
             return
         shown.on = not shown.on
-        self.preview.set_suggest(shown.result if shown.on else shown.lines, shown)
+        self.preview.set_suggest(shown.result if shown.on else shown.lines, shown, self.preview.suggest_src)
         if self.status.owner is shown:
             self.status.setText(shown.said if shown.on else _(
                 "Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast."), shown)
@@ -968,12 +968,13 @@ class ClaudeMixin:
             if self._found_shown():
                 self._claude_boxes_drop("")
             return
-        _i, src_t = sequence.source_at(base.parts, at)
-        if src_t is None:
+        i, src_t = sequence.source_at(base.parts, at)
+        if i is None or src_t is None:
             return
         w = highlights.CHECK_WINDOW_S
         self._check_suggest = askai.Shown(base, self._claude_rows.permit, fits=lambda now: _same_picture(base, now))
-        self.preview.set_suggest([box + [round(max(0.0, src_t - w), 2), round(src_t + w, 2)]], self._check_suggest)
+        self.preview.set_suggest([box + [round(max(0.0, src_t - w), 2), round(src_t + w, 2)]], self._check_suggest,
+                                 self._src_path(base.parts[i]))
         if self.mode != "censor":
             self.mode_btns["censor"].setChecked(True)
         self.status.setText(_("Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.",
@@ -994,10 +995,12 @@ class ClaudeMixin:
         if part is None:
             return
         path, info, ffmpeg = self._src_path(part), self._src_info(part), self.ffmpeg
+        if self.preview.suggest_src not in (None, path):            # FSC-0039: found in another recording's picture
+            return
         base = self._state()
         boxes = [list(b) for b in self.preview.boxes]
         style = self._censor_style if self._censor_style in imageedit.CENSOR_STYLES else "pixel"
-        self.preview.set_suggest(hits)
+        self.preview.set_suggest(hits, src=self.preview.suggest_src)
         asked, spot = self.preview.suggest, self._text_spot()     # this list itself: a later search finds a new one
         self._claude_talk_over()
         self._claude_seq += 1
@@ -1049,7 +1052,7 @@ class ClaudeMixin:
                                 if not keep else _("{n} Fundstellen zeigen laut {ki} Namen oder Chat.", n=len(keep)),
                                 lambda now: _same_picture(base, now), result=[hits[k] for k in keep], lines=hits)
             shown.spot = spot
-            self.preview.set_suggest(shown.result, shown)
+            self.preview.set_suggest(shown.result, shown, self.preview.suggest_src)
             self.status.setText(shown.said, shown)
             self._names_follow()
         except Exception:                                # never left on „Claude sieht sich … an“

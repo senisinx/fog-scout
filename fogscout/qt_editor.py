@@ -568,6 +568,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.preview.crop_changed.connect(self._crop_moved)
         self.preview.shapes_changed.connect(self._shapes_changed)
         self.preview.shape_picked.connect(self._draw_picked)
+        self.preview.source_changed.connect(self._censor_hint)               # FSC-0039: do the suggestions belong to it?
         self.preview.new_times = self._times_from_here
         self.preview.new_src = lambda: getattr(self._part_now(), "src", 0)   # 1.22: drawn on that recording
         row.addWidget(self.preview, 1)
@@ -2633,6 +2634,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         existing = [list(b) for b in self.preview.boxes if clipedit.box_active(b, src_t)]    # 1.57.174: at this moment
         emit, cancel = self.bridge.textfind.emit, self._cancel
         self._text_busy = True
+        self._text_src = path                            # FSC-0039: the playhead may be on another recording by then
         self.preview.set_suggest([])
         self.status.setText(_("Suche Text im Bild …"))
         self._censor_hint()
@@ -2658,18 +2660,19 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.status.setText(_("Kein Text gefunden, der nicht schon verdeckt ist."))
         else:
             self.status.setText(_("{n} Textstellen gefunden – „Vorschläge übernehmen“ verdeckt sie.", n=len(found)))
-        self.preview.set_suggest(found or [])
+        self.preview.set_suggest(found or [], src=self._text_src)
         if found and self.mode != "censor":
             self.mode_btns["censor"].setChecked(True)
         self._censor_hint()
 
     def take_text(self):
-        """The suggestions become censor boxes – one change, one undo step."""
+        """The suggestions become censor boxes – one change, one undo step. FSC-0039: only over a picture of the recording
+        they were found in; over another one nobody sees what they would hide."""
         seen = self.preview.suggest
         self._claude_outdated()                          # FSC-0028 (8): not those of an answer that is over
         self._claude_follow()                            # Codex 02: or about another picture – what stands there since was
         new = [list(b) for b in seen]                    # not what the click was for
-        if not new or self.preview.suggest is not seen:
+        if not new or self.preview.suggest is not seen or not self.preview.suggest_fits():
             return
         if not self.censor_box.isChecked():              # „anwenden“ on in the same step as the boxes (one undo)
             self.censor_box.blockSignals(True)
@@ -2708,10 +2711,11 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         hits = bool(self.preview.suggest)
         self.text_find_btn.setEnabled(not self._text_busy and self._finder is not None)
         self.text_take_btn.setVisible(hits)
+        self.text_take_btn.setEnabled(self.preview.suggest_fits())           # FSC-0039
         self.text_drop_btn.setVisible(hits)
         self.cl_names_btn.setVisible(hits and not self._found_shown() and bool(self.claude_key())
                                      and bool(self.claude_frame()))
-        self.cl_names_btn.setEnabled(not self._claude_busy)
+        self.cl_names_btn.setEnabled(not self._claude_busy and self.preview.suggest_fits())
 
     # ---- projects (1.16)
     def _project_extra(self) -> dict:
