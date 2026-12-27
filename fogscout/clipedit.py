@@ -1949,6 +1949,9 @@ def _drop_dir(path: str):
         pass
 
 
+GRAPH_IN_FILE = 8000                 # characters of a filter graph that still go into the command itself (export)
+
+
 def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | None = None, run=None,
            target_mb: float = DEFAULT_TARGET_MB, info: Info | None = None, censor=None, censor_style: str = "pixel",
            mix=None, gif_h: int = DEFAULT_GIF_H, retry: bool = True,
@@ -2015,9 +2018,16 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
                                timeout=export_timeout(edit.seconds()), creationflags=_flags())
             return p.returncode, p.stderr or b""
 
-    def call(a):
+    def call(before, g, after):
+        """One ffmpeg run with the filters ``g``. FSC-0039: long ones go through a file in the temporary folder – a command
+        line ends at 32767 characters on Windows, and 50 clips with a ride were longer (WinError 206)."""
+        filters = ["-filter_complex", g]
         try:
-            return run(a)
+            if len(g) > GRAPH_IN_FILE:
+                filters = ["-/filter_complex", os.path.join(tmpdir, "filters.txt")]
+                with open(filters[1], "w", encoding="utf-8", newline="\n") as fh:
+                    fh.write(g)
+            return run(before + filters + after)
         except (OSError, subprocess.TimeoutExpired) as e:
             return 1, str(e).encode()
     tmpdir = ""
@@ -2074,14 +2084,13 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
                               card_input=card_input)
         if mode == "gif":
             pal = os.path.join(tmpdir, "palette.png")              # "-update 1": a file name, not a pattern
-            rc, err = call(args + ["-filter_complex", graph()[0], "-map", "[vout]", "-frames:v", "1", "-update", "1",
-                                   "-f", "image2", pal])
+            rc, err = call(args, graph()[0], ["-map", "[vout]", "-frames:v", "1", "-update", "1", "-f", "image2", pal])
             if rc == 0:
-                rc, err = call(args + ["-f", "png_pipe", "-i", pal, "-filter_complex",
-                                       graph(args.count("-i"))[0], "-map", "[vout]", "-an", *fmt, tmp])
+                rc, err = call(args + ["-f", "png_pipe", "-i", pal], graph(args.count("-i"))[0],
+                               ["-map", "[vout]", "-an", *fmt, tmp])
         else:
             g, vmap, amap, enc = graph()
-            rc, err = call(args + ["-filter_complex", g, "-map", vmap] + (["-map", amap] if amap else ["-an"]) + enc
+            rc, err = call(args, g, ["-map", vmap] + (["-map", amap] if amap else ["-an"]) + enc
                            + (["-movflags", "+faststart"] if out.lower().endswith(".mp4") else []) + fmt + [tmp])
     finally:
         PARTS_WRITING.discard(key)
