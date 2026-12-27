@@ -659,8 +659,6 @@ T = {
         '응답한 지역이 없습니다(인터넷/방화벽/VPN?).',
     'Bitte mindestens eine Region auswählen.':
         '지역을 하나 이상 선택하세요.',
-    'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt. Windows fragt gleich nach Administratorrechten.':
-        '허용: {names}.\n\n다른 모든 DBD 서버 지역은 Windows hosts 파일에서 차단됩니다. Windows가 관리자 권한을 요청합니다.',
     '{n} vorhandene Einträge anderer Programme (z. B. Make Your Choice) für DBD-Server werden dabei entfernt.':
         'DBD 서버에 대한 다른 프로그램(예: Make Your Choice)의 기존 항목 {n}개가 제거됩니다.',
     'Danach DBD neu starten, damit es wirkt.':
@@ -675,8 +673,6 @@ T = {
         'hosts 파일에서 DBD 서버 지역 차단을 모두 제거할까요(Make Your Choice의 차단 포함)?',
     'Alle Sperren für DBD-Serverregionen aus der hosts-Datei entfernen?':
         'hosts 파일에서 DBD 서버 지역 차단을 모두 제거할까요?',
-    'Windows fragt gleich nach Administratorrechten. Danach DBD neu starten.':
-        'Windows가 관리자 권한을 요청합니다. 그 후 DBD를 다시 시작하세요.',
     'Serverregionen freigeben':
         '서버 지역 허용',
     'Alle Regionen freigegeben':
@@ -743,12 +739,6 @@ T = {
         '이름을 확인할 수 없음',
     'Start mit Administratorrechten fehlgeschlagen (Fehler {code}).':
         '관리자 권한으로 시작하지 못했습니다(오류 {code}).',
-    'Hilfsprogramm nicht gestartet.':
-        '도우미 프로그램이 시작되지 않았습니다.',
-    'Das Hilfsprogramm hat kein Ergebnis geliefert (Code {code}).':
-        '도우미 프로그램이 결과를 반환하지 않았습니다(코드 {code}).',
-    'Zeitüberschreitung beim Schreiben der hosts-Datei.':
-        'hosts 파일을 쓰는 중 시간 초과.',
     'Abgebrochen (keine Administratorrechte erteilt).':
         '취소됨(관리자 권한이 부여되지 않음).',
     'Fehler: {error}':
@@ -4045,14 +4035,41 @@ T = {
         '반투명 라일락 바닥 – 게임 안에서도.',
     'Wichtig: In DBD unter Einstellungen → Grafik den Anzeigemodus „Fenster-Vollbild“ wählen. Im exklusiven Vollbild kann Windows kein Fenster über dem Spiel zeigen – die Karte bliebe unsichtbar.':
         '중요: DBD의 설정 → 그래픽에서 화면 모드 ‘창 모드 전체 화면’을 선택하세요. 전용 전체 화면에서는 Windows가 게임 위에 창을 표시할 수 없어 맵이 보이지 않습니다.',
-    'Ungültiger Servername im Auftrag: {name}':
-        '작업에 잘못된 서버 이름: {name}',
-    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
-        '쓴 직후 hosts 파일이 다시 바뀌었습니다(백신 또는 다른 프로그램?).',
-    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
-        '도우미 프로그램에 전달된 작업을 읽을 수 없거나 올바르지 않습니다. hosts 파일은 변경되지 않았습니다.',
-    'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
-        'hosts 파일을 쓸 권한이 없습니다(관리자 권한?).',
+    # FSC-0025: the admin helper answers with its exit code; what each means
+    'Programm und Hilfsprogramm passen nicht zusammen. Bitte Fog Scout beenden und neu starten. Die hosts-Datei ist unverändert (Code {code}).':
+        '프로그램과 도우미 프로그램이 서로 맞지 않습니다. Fog Scout를 종료하고 다시 시작하세요. hosts 파일은 변경되지 않았습니다(코드 {code}).',
+    'Windows verweigert den Zugriff auf die hosts-Datei (Virenschutz?). Sie ist unverändert (Code {code}).':
+        'Windows가 hosts 파일에 대한 접근을 거부했습니다(바이러스 백신?). 파일은 변경되지 않았습니다(코드 {code}).',
+    'Die hosts-Datei wurde nicht gefunden (Code {code}).':
+        'hosts 파일을 찾을 수 없습니다(코드 {code}).',
+    'Ein anderes Programm benutzt die hosts-Datei gerade. Sie ist unverändert (Code {code}).':
+        '다른 프로그램이 hosts 파일을 사용 중입니다. 파일은 변경되지 않았습니다(코드 {code}).',
+    'Die Sicherungskopie der hosts-Datei ist nicht gelungen. Die hosts-Datei ist unverändert (Code {code}).':
+        'hosts 파일의 백업을 만들지 못했습니다. hosts 파일은 변경되지 않았습니다(코드 {code}).',
+    'Fehler vor dem Schreiben. Die hosts-Datei ist unverändert (Code {code}).':
+        '쓰기 전에 오류가 발생했습니다. hosts 파일은 변경되지 않았습니다(코드 {code}).',
+    'Keine Sicherungskopie möglich: Neben der hosts-Datei liegt {name}, und das ist keine gewöhnliche Datei. Die hosts-Datei ist unverändert (Code {code}).':
+        '백업을 만들 수 없습니다: hosts 파일 옆에 {name}이(가) 있으며 일반 파일이 아닙니다. hosts 파일은 변경되지 않았습니다(코드 {code}).',
+    'Ein anderes Programm hat die hosts-Datei gerade geändert. Bitte noch einmal anwenden. Fog Scout hat nichts geschrieben (Code {code}).':
+        '다른 프로그램이 방금 hosts 파일을 변경했습니다. 다시 적용하세요. Fog Scout는 아무것도 쓰지 않았습니다(코드 {code}).',
+    'Das Schreiben ist abgebrochen. Die hosts-Datei kann teilweise geändert sein (Code {code}).':
+        '쓰기가 중단되었습니다. hosts 파일이 일부 변경되었을 수 있습니다(코드 {code}).',
+    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':
+        'hosts 파일이 쓴 직후 다시 변경되었습니다. 바이러스 백신이나 다른 프로그램 때문일 수 있습니다(코드 {code}).',
+    'Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code}).':
+        'hosts 파일을 썼지만 그 후 확인할 수 없었습니다(코드 {code}).',
+    'Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code}).':
+        '쓰기를 시작한 후 오류가 발생했습니다. hosts 파일의 상태가 불확실합니다(코드 {code}).',
+    'Das Ende des Hilfsprogramms war nicht festzustellen. Ob die hosts-Datei geändert wurde, ist unklar.':
+        '도우미 프로그램이 어떻게 끝났는지 확인할 수 없습니다. hosts 파일이 변경되었는지 불확실합니다.',
+    'Das Hilfsprogramm endete unerwartet (Code {code}). Ob die hosts-Datei geändert wurde, ist unklar.':
+        '도우미 프로그램이 예기치 않게 종료되었습니다(코드 {code}). hosts 파일이 변경되었는지 불확실합니다.',
+    'Das Hilfsprogramm arbeitet noch. Das Ergebnis erscheint hier, sobald es fertig ist.':
+        '도우미 프로그램이 아직 작업 중입니다. 완료되면 결과가 여기에 표시됩니다.',
+    'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt.':
+        '허용: {names}.\n\n다른 모든 DBD 서버 지역은 Windows hosts 파일에서 차단됩니다.',
+    'Windows fragt gleich nach Administratorrechten.':
+        'Windows가 관리자 권한을 요청합니다.',
     'Aufbau der Match-Daten speichern':
         '매치 데이터 구조 저장',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':

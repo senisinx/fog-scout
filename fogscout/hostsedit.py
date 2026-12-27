@@ -5,25 +5,24 @@ Used in two ways:
 * imported by the program: reading and analysing the hosts file (no admin
   rights needed),
 * started with administrator rights (Windows asks via UAC) to write it:
-      pythonw.exe -I -S hostsedit.py <job.json> <result.json>
+      pythonw.exe -I -S hostsedit.py v2 allow eu-central-1,eu-west-1
+      pythonw.exe -I -S hostsedit.py v2 release all
 
 Only our own, clearly marked section is written, and only for Dead by
-Daylight's GameLift server names (fixed list below – the job file cannot add
-other names). Entries of other tools for the same servers (e.g. Make Your
+Daylight's GameLift server names (fixed list below – an order names regions
+that stay allowed, never a server or a file). Entries of other tools for the same servers (e.g. Make Your
 Choice) are removed, because the first entry for a name wins and they would
 otherwise override the selection. Before the first change the original file
 is copied to ``hosts.fogscout-backup`` next to it (``hosts.dbdmapscout-backup`` from before 1.9 counts).
 
-The exit code says what happened (``EXIT_*``); the result file only adds the words (error text, path of the backup).
+The exit code alone says what happened (``EXIT_*``, FSC-0025); regions.outcome has the words for it.
 
 Only the standard library is used (the elevated helper runs isolated).
 """
 from __future__ import annotations
 
-import json
 import os
-import re
-import shutil
+import stat
 import sys
 
 BEGIN = "# >>> Fog Scout: server regions (managed section, do not edit) >>>"
@@ -33,6 +32,7 @@ OLD_BEGIN = "# >>> DbD Map Scout: server regions (managed section, do not edit) 
 OLD_END = "# <<< DbD Map Scout: server regions <<<"
 BACKUP_SUFFIX = ".fogscout-backup"
 OLD_BACKUP_SUFFIX = ".dbdmapscout-backup"      # 1.9: the original from before the first change, if made then
+BACKUP_PART = BACKUP_SUFFIX + ".part"          # FSC-0025: the backup while it is written – never counts as one
 MYC_MARK = "# --+ Make Your Choice +--"
 BLOCK_IPS = {"0.0.0.0", "127.0.0.1", "::", "::1", "0:0:0:0:0:0:0:0"}
 
@@ -58,6 +58,12 @@ def hosts_for(code: str) -> list:
 
 MANAGED = [h for c in ALL_CODES for h in hosts_for(c)]
 MANAGED_SET = frozenset(MANAGED)
+
+
+def block_list(allowed) -> list:
+    """Server names to block so that only the ``allowed`` regions stay reachable."""
+    allowed = set(allowed)
+    return [h for c in ALL_CODES if c not in allowed for h in hosts_for(c)]
 
 
 def system_dir() -> str:
@@ -86,8 +92,12 @@ def hosts_path() -> str:
 def read_text(path: str | None = None) -> str:
     """The hosts file as text. latin-1 maps every byte 1:1, so writing it back keeps
     whatever encoding the file had."""
-    with open(path or hosts_path(), "rb") as fh:
-        return fh.read().decode("latin-1")
+    return _bytes(path or hosts_path()).decode("latin-1")
+
+
+def _bytes(path: str) -> bytes:
+    with open(path, "rb") as fh:
+        return fh.read()
 
 
 # ------------------------------------------------------------------ parsing
@@ -100,13 +110,23 @@ def _lines(text: str) -> list:
     return lines
 
 
+def _fields(text: str) -> list:
+    """What stands between spaces and tabs. FSC-0025 (review): str.split would also split at 0x85, 0xa0 and 0x1c–0x1f,
+    which are part of a name here ("Åland" in UTF-8, read as latin-1); str.strip the same, so _bare."""
+    return [x for x in text.replace("\t", " ").split(" ") if x]
+
+
+def _bare(text: str) -> str:
+    return text.strip(" \t")
+
+
 def _entries(lines):
     """(index, ip, [names]) of every active (not commented) entry."""
     for i, raw in enumerate(lines):
-        line = raw.split("#", 1)[0].strip()
+        line = _bare(raw.split("#", 1)[0])
         if not line:
             continue
-        parts = line.split()
+        parts = _fields(line)
         if len(parts) >= 2:
             yield i, parts[0], [p.lower() for p in parts[1:]]
 
@@ -114,14 +134,15 @@ def _entries(lines):
 # red-team audit RS-008: the comment lines build() writes into the section – without the end marker only these (and
 # blank lines, and entries of managed names only) belong to it; any other comment is the user's and stays
 OWN_COMMENTS = ("# Written by Fog Scout", "# Written by DbD Map Scout", "# allowed: ")
+MYC_COMMENTS = ("# Edited by Make Your Choice",)       # its heading; it also lists allowed servers, a bare name each
 
 
 def _ours(line: str) -> bool:
     """Blank, one of our own comments or an entry that only names managed servers."""
-    text = line.strip()
+    text = _bare(line)
     if text.startswith("#"):
         return text.startswith(OWN_COMMENTS)
-    body = line.split("#", 1)[0].split()
+    body = _fields(line.split("#", 1)[0])
     return not body or (len(body) >= 2 and all(p.lower() in MANAGED_SET for p in body[1:]))
 
 
@@ -129,11 +150,11 @@ def _section(lines, begin, end):
     """(first, last) index of a marked section. Without an end marker the section
     only extends over the directly following lines that belong to it."""
     try:
-        a = next(i for i, l in enumerate(lines) if l.strip() == begin)
+        a = next(i for i, l in enumerate(lines) if _bare(l) == begin)
     except StopIteration:
         return None
     for j in range(a + 1, len(lines)):
-        if lines[j].strip() == end:
+        if _bare(lines[j]) == end:
             return a, j
     j = a
     while j + 1 < len(lines) and _ours(lines[j + 1]):
@@ -144,6 +165,30 @@ def _section(lines, begin, end):
 def _own_section(lines):
     """Our section: the current markers, else (1.9) the ones written under the old name."""
     return _section(lines, BEGIN, END) or _section(lines, OLD_BEGIN, OLD_END)
+
+
+def _without(raw: str, managed):
+    """An entry without the managed names, as it is when it has none; None when nothing is left of it."""
+    body, sep, comment = raw.partition("#")
+    parts = _fields(body)
+    if len(parts) < 2 or not any(p.lower() in managed for p in parts[1:]):
+        return raw
+    rest = [p for p in parts[1:] if p.lower() not in managed]
+    return " ".join([parts[0]] + rest) + (f" {sep}{comment}" if sep else "") if rest else None
+
+
+def _unmark(lines, begin, end, managed, known, names=False):
+    """Takes a section out of ``lines``: its marks, blank lines, comments that start with one of ``known`` (``names``:
+    or are just a managed name), and entries of managed names. FSC-0025 (review): whatever else stands between the marks
+    is somebody's own and stays, in its order – also a comment we are not sure of."""
+    found = _section(lines, begin, end)
+    if not found:
+        return
+    first, last = found
+    inside = [_without(raw, managed) for raw in lines[first:last + 1]
+              if _bare(raw) not in ("", begin, end) and not _bare(raw).startswith(known)
+              and not (names and _bare(_bare(raw).removeprefix("#")).lower() in managed)]
+    lines[first:last + 1] = [raw for raw in inside if raw is not None]
 
 
 def analyse(text: str, managed=MANAGED) -> dict:
@@ -172,25 +217,11 @@ def build(text: str, block, managed=MANAGED, remove_foreign: bool = True, note: 
     managed = {m.lower() for m in managed}
     lines = _lines(text)
     for begin, end in ((BEGIN, END), (OLD_BEGIN, OLD_END)):      # 1.9: an old-name section goes as well
-        own = _section(lines, begin, end)
-        if own:
-            del lines[own[0]:own[1] + 1]
+        _unmark(lines, begin, end, managed, OWN_COMMENTS)
     if remove_foreign:
-        myc = _section(lines, MYC_MARK, MYC_MARK)
-        if myc:
-            del lines[myc[0]:myc[1] + 1]
-        keep = []
-        for raw in lines:
-            body, sep, comment = raw.partition("#")
-            parts = body.split()
-            if len(parts) >= 2 and any(p.lower() in managed for p in parts[1:]):
-                rest = [p for p in parts[1:] if p.lower() not in managed]
-                if not rest:
-                    continue                                  # only our servers on this line -> drop it
-                raw = " ".join([parts[0]] + rest) + (f" {sep}{comment}" if sep else "")
-            keep.append(raw)
-        lines = keep
-    while lines and not lines[-1].strip():
+        _unmark(lines, MYC_MARK, MYC_MARK, managed, MYC_COMMENTS, names=True)
+        lines = [raw for raw in (_without(x, managed) for x in lines) if raw is not None]
+    while lines and not _bare(lines[-1]):
         lines.pop()
     block = [b.lower() for b in block]
     if block:
@@ -204,21 +235,23 @@ def build(text: str, block, managed=MANAGED, remove_foreign: bool = True, note: 
 
 
 # ------------------------------------------------------------------ writing (elevated)
-def _set_readonly(path, on):
+def _set_readonly(path, on) -> bool:
+    """Sets or takes the read-only mark; whether it was there. OSError when Windows refuses (FSC-0025)."""
     if sys.platform != "win32":
         return False
     import ctypes
     from ctypes import wintypes
-    k = ctypes.WinDLL("kernel32")
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
     k.GetFileAttributesW.argtypes = [wintypes.LPCWSTR]
     k.GetFileAttributesW.restype = wintypes.DWORD
     k.SetFileAttributesW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD]
     k.SetFileAttributesW.restype = wintypes.BOOL
     attrs = k.GetFileAttributesW(path)
     if attrs == 0xFFFFFFFF:
-        return False
+        raise ctypes.WinError(ctypes.get_last_error())
     was = bool(attrs & 1)
-    k.SetFileAttributesW(path, (attrs | 1) if on else (attrs & ~1))
+    if was != on and not k.SetFileAttributesW(path, (attrs | 1) if on else (attrs & ~1)):
+        raise ctypes.WinError(ctypes.get_last_error())
     return was
 
 
@@ -240,245 +273,162 @@ def flush_dns() -> bool:
         return False
 
 
-# 1.8.45: the helper runs as a standalone elevated script without the program's i18n – it answers in German and
-# names the text with its values; regions.HELPER_TEXTS (same texts) shows them in the UI language
-BAD_NAME = "Ungültiger Servername im Auftrag: {name}"
-CHANGED_AFTER = ("Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes "
-                 "Programm?).")
-NO_RIGHTS = "Keine Schreibrechte auf die hosts-Datei (Administratorrechte?)."
-BAD_JOB = "Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert."
-
-# FSC-0003 (review, finding 4): the exit code alone says whether the file was changed. Neither success is 0: a helper
-# that ended in some other way never looks like one that wrote.
-EXIT_FAILED, EXIT_USAGE, EXIT_CHANGED, EXIT_SAME = 1, 2, 10, 11
-
-# FSC-0003 (review, finding 3): a job names all four, and nothing else. "release" takes the section out – that is
-# asked for by name, never the meaning of an empty or incomplete job.
-JOB_KEYS = {"action": str, "block": list, "allowed": list, "remove_foreign": bool}
-JOB_MAX = 64 * 1024                    # bytes; a real one has about 3 000
+# FSC-0025: the exit code is the helper's whole answer – there is no result file. Neither success is 0 (what any other
+# program ends with) nor 1 (what Python ends with after an exception). 2 and the twenties: the hosts file is as it was.
+# The thirties: writing had begun.
+EXIT_USAGE, EXIT_CHANGED, EXIT_SAME = 2, 10, 11
+EXIT_DENIED, EXIT_MISSING, EXIT_IN_USE, EXIT_BACKUP, EXIT_BEFORE = 20, 21, 22, 23, 24
+EXIT_IN_THE_WAY, EXIT_MEANWHILE = 25, 26
+EXIT_WRITING, EXIT_DIFFERS, EXIT_UNREAD, EXIT_AFTER = 30, 31, 32, 39
+ORDER = "v2"                           # the form of the order; another form gets another word, so old and new part here
 
 
-def _failed(text: str, **args) -> dict:
-    return {"ok": False, "error": text.format(**args), "error_text": text, "error_args": args}
+def read_order(words):
+    """The allowed regions of ``v2 allow <codes>``, None for ``v2 release all``. ValueError for anything else: every
+    word is compared as it is, the codes in the table's order, none twice, not all (that is a release)."""
+    if len(words) == 3 and words[0] == ORDER:
+        if words[1:] == ["release", "all"]:
+            return None
+        codes = words[2].split(",")
+        if words[1] == "allow" and len(codes) < len(VISIBLE_CODES) and codes == [c for c in VISIBLE_CODES if c in codes]:
+            return codes
+    raise ValueError("not an order")
 
 
-def job_ok(job) -> bool:
-    """``job`` has exactly the form of ``JOB_KEYS``: "block" with server names, "release" without any."""
-    if type(job) is not dict or set(job) != set(JOB_KEYS) or any(type(job[k]) is not t for k, t in JOB_KEYS.items()):
-        return False
-    block, allowed = job["block"], job["allowed"]
-    if not all(type(n) is str for n in block + allowed) or len(block) > len(MANAGED):
-        return False
-    if len(set(allowed)) != len(allowed) or not set(allowed) <= set(ALL_CODES):
-        return False
-    return bool(block) if job["action"] == "block" else job["action"] == "release" and not block and not allowed
+def _before(e: Exception) -> int:
+    """The code for ``e`` as long as nothing was written."""
+    if getattr(e, "winerror", None) in (32, 33):       # in use, locked – Python makes a PermissionError of these too
+        return EXIT_IN_USE
+    if isinstance(e, FileNotFoundError):
+        return EXIT_MISSING
+    return EXIT_DENIED if isinstance(e, PermissionError) else EXIT_BEFORE
 
 
-def _once(pairs) -> dict:
-    """A JSON object that names nothing twice (json takes the last one silently)."""
-    out = dict(pairs)
-    if len(out) != len(pairs):
-        raise ValueError("a key twice")
-    return out
+class _InTheWay(Exception):
+    """Something that is no plain file has the name BACKUP_PART."""
 
 
-def read_job(path: str):
-    """The job file: at most ``JOB_MAX`` bytes of UTF-8 JSON; None for anything else (``job_ok`` looks at the rest)."""
-    try:
-        with open(path, "rb") as fh:
-            data = fh.read(JOB_MAX + 1)
-        return json.loads(data.decode("utf-8"), object_pairs_hook=_once) if len(data) <= JOB_MAX else None
-    except (OSError, ValueError, RecursionError):
+def _back_up(path: str, data: bytes):
+    """``data`` (the file before the first change) next to it, once; the _mark of the file this run made, else None.
+    FSC-0025: written under another name, read again and only then renamed – what broke off halfway never counts as the
+    original. A rest of that is replaced, but only a plain file with one name: never through a link or junction, nor one
+    that has a second name elsewhere."""
+    backup, part = path + BACKUP_SUFFIX, path + BACKUP_PART
+    if os.path.exists(backup) or os.path.exists(path + OLD_BACKUP_SUFFIX):       # 1.9: made under the old name
         return None
+    if os.path.lexists(part):
+        st = os.lstat(part)
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or getattr(st, "st_file_attributes", 0) & 0x400:
+            raise _InTheWay(part)                      # 0x400: any other kind of reparse point
+        os.remove(part)
+    fh = open(part, "xb")                              # x: a new file, never one that is there
+    try:
+        with fh:
+            fh.write(data)
+            fh.flush()
+            os.fsync(fh.fileno())
+            mark = _mark(os.fstat(fh.fileno()))        # it keeps this number under its next name
+        with open(part, "rb") as fh:
+            if fh.read() != data:
+                raise OSError("the copy differs")
+        if os.path.lexists(backup):                    # Windows refuses by itself, other systems would replace it
+            raise FileExistsError(backup)
+        os.rename(part, backup)
+        return mark
+    except Exception:
+        try:
+            os.remove(part)
+        except OSError:
+            pass
+        raise
 
 
-def apply_job(job: dict) -> dict:
-    """job = {"action": "block" | "release", "block": [server names], "allowed": [region codes] (comment only),
-    "remove_foreign": bool} – anything else is refused before the hosts file is even looked for."""
-    if not job_ok(job):
-        return _failed(BAD_JOB)
-    block = [n.lower() for n in job["block"]]
-    bad = [n for n in block if n not in MANAGED_SET]
-    if bad:
-        return _failed(BAD_NAME, name=repr(bad[0][:100]))
-    note = ("allowed: " + ", ".join(job["allowed"])) if job["allowed"] else ""
-    path = hosts_path()
-    text = read_text(path)
-    new = build(text, block, MANAGED, job["remove_foreign"], note)
-    if new.replace("\r\n", "\n").rstrip() == text.replace("\r\n", "\n").rstrip():
-        return {"ok": True, "changed": False, "backup": ""}          # nothing to do
-    data = new.encode("latin-1")                                     # before the file is opened
+def _take_back(path: str, data: bytes, mark) -> None:
+    """The backup this run made goes again – only that very file with those bytes, never one somebody put there since."""
     backup = path + BACKUP_SUFFIX
-    if not os.path.exists(backup) and os.path.exists(path + OLD_BACKUP_SUFFIX):
-        backup = path + OLD_BACKUP_SUFFIX           # 1.9: the original was saved under the old name
-    elif not os.path.exists(backup):
-        shutil.copy2(path, backup)
-    was_ro = _set_readonly(path, False)
+    try:
+        if _mark(os.lstat(backup)) == mark and _bytes(backup) == data:
+            os.remove(backup)
+    except OSError:
+        pass                                           # it stays; nothing was written, that is still the answer
+
+
+def _mark(st) -> tuple:
+    return stat.S_IFMT(st.st_mode), st.st_dev, st.st_ino
+
+
+def _write(path: str, old: bytes, new: str) -> int:
+    """``new`` into the file, if ``old`` is still what is in it."""
+    begun, code, was_ro = False, EXIT_CHANGED, _set_readonly(path, False)
     try:
         # 1.50.5 (review): written over the old bytes and cut to length afterwards, then flushed to the disk –
         # "wb" emptied the file first, so a crash or a locked file right then left an empty hosts file
         with open(path, "r+b") as fh:
-            fh.write(data)
-            fh.truncate()
-            fh.flush()
-            os.fsync(fh.fileno())
-    finally:
-        if was_ro:
+            data = new.encode("latin-1")
+            if fh.read() == old:                       # through the same open file as the write
+                fh.seek(0)
+                begun = True                           # before the first write, not after it
+                fh.write(data)
+                fh.truncate()
+                fh.flush()
+                os.fsync(fh.fileno())
+            else:
+                code = EXIT_MEANWHILE
+    except Exception as e:
+        code = (EXIT_WRITING if isinstance(e, OSError) else EXIT_AFTER) if begun else _before(e)
+    if was_ro:
+        try:
             _set_readonly(path, True)
-    if read_text(path) != new:
-        return _failed(CHANGED_AFTER)
-    flushed = flush_dns()
-    return {"ok": True, "changed": True, "backup": backup, "dns_flushed": flushed}
-
-
-# FSC-0003 (SEC-05): where regions.run_job puts the two files – a new folder (tempfile.mkdtemp: this prefix and
-# eight characters) in whatever temporary folder the *caller* has; the helper may run as another account, so it
-# cannot know that folder's path, only what its last two parts are called
-WORK_PREFIX = "fogscout-region-"
-JOB_NAME = "job.json"
-RESULT_NAME = "result.json"
-_WORK_DIR = re.compile(re.escape(WORK_PREFIX) + r"[a-z0-9_]{8}")
-
-
-def _own_result(final: str) -> bool:
-    """``final`` (the real path of the opened file) ends in ``fogscout-region-????????/result.json``, exactly."""
-    folder, name = os.path.split(final)
-    return name == RESULT_NAME and _WORK_DIR.fullmatch(os.path.basename(folder)) is not None
-
-
-def _kernel32():
-    import ctypes
-    from ctypes import wintypes
-    k = ctypes.WinDLL("kernel32", use_last_error=True)
-    k.QueryDosDeviceW.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD]
-    k.QueryDosDeviceW.restype = wintypes.DWORD
-    k.GetDriveTypeW.argtypes = [wintypes.LPCWSTR]
-    k.GetDriveTypeW.restype = wintypes.UINT
-    k.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD,
-                              wintypes.DWORD, wintypes.HANDLE]
-    k.CreateFileW.restype = wintypes.HANDLE
-    k.ReOpenFile.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD]
-    k.ReOpenFile.restype = wintypes.HANDLE
-    k.GetFileType.argtypes = [wintypes.HANDLE]
-    k.GetFileType.restype = wintypes.DWORD
-    k.GetFileInformationByHandle.argtypes = [wintypes.HANDLE, wintypes.LPVOID]
-    k.GetFileInformationByHandle.restype = wintypes.BOOL
-    k.GetFinalPathNameByHandleW.argtypes = [wintypes.HANDLE, wintypes.LPWSTR, wintypes.DWORD, wintypes.DWORD]
-    k.GetFinalPathNameByHandleW.restype = wintypes.DWORD
-    k.CloseHandle.argtypes = [wintypes.HANDLE]
-    return k
-
-
-_NO_HANDLE = (None, -1, 2 ** 64 - 1, 2 ** 32 - 1)
-_ON_VOLUME = re.compile(r"(\\\\\?\\Volume\{[0-9A-Fa-f-]{36}\}\\)(.+)", re.S)
-
-
-def _fixed_drive(k, letter: str) -> bool:
-    """``letter`` is a disk of this PC: no network drive and no other name for a folder (subst – Windows calls that a
-    fixed drive too, only its target tells)."""
-    import ctypes
-    buf = ctypes.create_unicode_buffer(32768)
-    return bool(k.QueryDosDeviceW(letter + ":", buf, len(buf)) and buf.value.startswith("\\Device\\")
-                and k.GetDriveTypeW(letter + ":\\") == 3)                              # DRIVE_FIXED
-
-
-def _refusal(k, h) -> str:
-    """Why the opened object ``h`` is not the empty result file run_job makes ("" = it is) – asked of the object, not
-    of the path that led to it."""
-    import ctypes
-    from ctypes import wintypes
-    info = (wintypes.DWORD * 13)()            # BY_HANDLE_FILE_INFORMATION: [0] attributes, [8]/[9] size, [10] links
-    if (k.GetFileType(h) != 1 or not k.GetFileInformationByHandle(h, info)               # FILE_TYPE_DISK
-            or info[0] & 0x410 or info[10] != 1):                 # REPARSE_POINT | DIRECTORY, or a second name
-        return "not a plain file"
-    # VOLUME_NAME_GUID: links, short names and case resolved, a stream still named; a server's file has no such name
-    buf = ctypes.create_unicode_buffer(32768)
-    n = k.GetFinalPathNameByHandleW(h, buf, len(buf), 0x1)
-    where = _ON_VOLUME.fullmatch(buf.value) if 0 < n < len(buf) else None
-    if not where or k.GetDriveTypeW(where[1]) != 3:
-        return "not on a fixed drive"
-    return "" if _own_result("\\" + where[2]) and not info[8] and not info[9] else "not our empty result file"
-
-
-def _open_result(path: str):
-    """1.33.5 (review S6): the result file the (normal) program created for this elevated helper – written only if
-    it is still a plain file with one name, never through a link or a second hard link onto someone else's file. This
-    script runs on its own (-I -S), so it has the checks itself and does not import fsops.
-
-    FSC-0003 (SEC-05): and only a file that looks as run_job makes it: its real path ends in our folder and name
-    (``_own_result``), and it is empty. That does **not** prove who made it – whoever has the user's rights can make
-    such a file too. What it does ensure: nothing that is there is ever replaced or cut.
-
-    Two steps: the file is opened for its attributes only and looked at; the right to write is asked for after that,
-    for the same object (ReOpenFile), never by the path again – a folder or link swapped in between changes nothing.
-    Then it is looked at once more, now that nobody else can write, rename or delete it. PermissionError before the
-    first byte otherwise. One thing is left: a directory symbolic link inside the path is followed by the first step
-    (to another PC as well), which opens for attributes only."""
-    if sys.platform == "win32":
-        # by the text alone: opening a device, a pipe or a server's share as administrator is already an act
-        if not re.match(r"[A-Za-z]:\\", path):
-            raise PermissionError(13, "not a local path", path)
-        import ctypes
-        import msvcrt
-        k = _kernel32()
-        if not _fixed_drive(k, path[0]):
-            raise PermissionError(13, "not a local drive", path)
-        # FILE_READ_ATTRIBUTES, share read | write | delete, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT
-        look = k.CreateFileW(path, 0x80, 0x7, None, 3, 0x00200000, None)
-        if look in _NO_HANDLE:
-            raise ctypes.WinError(ctypes.get_last_error())
-        try:
-            why = _refusal(k, look)
-            if why:
-                raise PermissionError(13, why, path)
-            h = k.ReOpenFile(look, 0x40000000 | 0x80, 0x1, 0x00200000)       # GENERIC_WRITE too, share read
-            if h in _NO_HANDLE:
-                raise ctypes.WinError(ctypes.get_last_error())
-        finally:
-            k.CloseHandle(look)
-        try:
-            why = _refusal(k, h)
-            if why:
-                raise PermissionError(13, why, path)
-            fd = msvcrt.open_osfhandle(h, os.O_WRONLY)
-        except BaseException:
-            k.CloseHandle(h)
-            raise
-    else:
-        import stat
-        fd = os.open(path, os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0))
-        try:
-            st = os.fstat(fd)
-            if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
-                raise PermissionError(13, "not a plain file", path)
-            real = os.path.realpath(path)             # tests/CI only: no handle path here, so the entry is compared
-            if st.st_size or not _own_result(real) or not os.path.samestat(st, os.lstat(real)):
-                raise PermissionError(13, "not our empty result file", path)
-        except BaseException:
-            os.close(fd)
-            raise
-    return os.fdopen(fd, "w", encoding="utf-8")
-
-
-def main(argv):
-    if len(argv) != 3:
-        print("usage: hostsedit.py <job.json> <result.json>")
-        return EXIT_USAGE
+        except Exception:
+            code = EXIT_AFTER if code == EXIT_CHANGED else code        # what went wrong before says more
+    if code != EXIT_CHANGED:
+        return code
     try:
-        res = apply_job(read_job(argv[1]))
-    except PermissionError:
-        res = _failed(NO_RIGHTS)
-    except Exception as e:  # report everything to the program
-        res = {"ok": False, "error": f"{type(e).__name__}: {e}"}
+        return EXIT_CHANGED if read_text(path) == new else EXIT_DIFFERS
+    except Exception:
+        return EXIT_UNREAD
+
+
+def apply(allowed, remove_foreign: bool = True) -> int:
+    """Blocks every region but ``allowed`` (None = our section goes); what came of it as an exit code. ``remove_foreign``
+    is not part of an order: only the uninstaller, which calls this itself, leaves other programs' entries."""
     try:
-        # the file was created by the (non-elevated) program; writing keeps its owner, so it can read it back
-        with _open_result(argv[2]) as fh:
-            json.dump(res, fh)
-    except OSError:                       # only the words are lost: the exit code says what happened
-        pass
-    if not res.get("ok"):
-        return EXIT_FAILED
-    return EXIT_CHANGED if res.get("changed") else EXIT_SAME
+        path = hosts_path()
+        text = read_text(path)
+        old = text.encode("latin-1")
+        block = [] if allowed is None else block_list(allowed)
+        new = build(text, block, MANAGED, remove_foreign, "allowed: " + ", ".join(allowed) if block else "")
+        if new.replace("\r\n", "\n").rstrip(" \t\n") == text.replace("\r\n", "\n").rstrip(" \t\n"):
+            return EXIT_SAME                           # nothing to do
+        # FSC-0025 (review): what another program saved since it was read would be gone – looked at before the backup and
+        # again right before the write. No second try by itself: whoever asked decides on what is there now
+        if _bytes(path) != old:
+            return EXIT_MEANWHILE
+        try:
+            made = _back_up(path, old)
+        except _InTheWay:
+            return EXIT_IN_THE_WAY
+        except Exception:
+            return EXIT_BACKUP
+        try:
+            code = _write(path, old, new)
+        except Exception as e:                         # it answers with a code once it has begun
+            code = _before(e)
+        if made and code < EXIT_WRITING and code != EXIT_CHANGED:
+            _take_back(path, old, made)                # nothing written: with what others saved since, it is no original
+    except Exception as e:
+        return _before(e)
+    if code == EXIT_CHANGED:
+        flush_dns()
+    return code
+
+
+def main(argv) -> int:
+    try:
+        allowed = read_order(list(argv[1:]))
+    except ValueError:
+        return EXIT_USAGE                              # and no file was even looked for
+    return apply(allowed)
 
 
 if __name__ == "__main__":

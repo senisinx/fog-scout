@@ -659,8 +659,6 @@ T = {
         'どのリージョンも応答しませんでした（インターネット/ファイアウォール/VPN？）。',
     'Bitte mindestens eine Region auswählen.':
         '少なくとも 1 つのリージョンを選択してください。',
-    'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt. Windows fragt gleich nach Administratorrechten.':
-        '許可：{names}。\n\nその他の DBD サーバーリージョンはすべて Windows の hosts ファイルでブロックされます。Windows が管理者権限を要求します。',
     '{n} vorhandene Einträge anderer Programme (z. B. Make Your Choice) für DBD-Server werden dabei entfernt.':
         'DBD サーバー用の他のプログラム（例：Make Your Choice）の既存エントリー {n} 件が削除されます。',
     'Danach DBD neu starten, damit es wirkt.':
@@ -675,8 +673,6 @@ T = {
         'DBD サーバーリージョンのブロックを hosts ファイルからすべて削除しますか（Make Your Choice のものを含む）？',
     'Alle Sperren für DBD-Serverregionen aus der hosts-Datei entfernen?':
         'DBD サーバーリージョンのブロックを hosts ファイルからすべて削除しますか？',
-    'Windows fragt gleich nach Administratorrechten. Danach DBD neu starten.':
-        'Windows が管理者権限を要求します。その後 DBD を再起動してください。',
     'Serverregionen freigeben':
         'サーバーリージョンを許可',
     'Alle Regionen freigegeben':
@@ -743,12 +739,6 @@ T = {
         '名前を解決できません',
     'Start mit Administratorrechten fehlgeschlagen (Fehler {code}).':
         '管理者権限での起動に失敗しました（エラー {code}）。',
-    'Hilfsprogramm nicht gestartet.':
-        'ヘルパープログラムが起動していません。',
-    'Das Hilfsprogramm hat kein Ergebnis geliefert (Code {code}).':
-        'ヘルパープログラムが結果を返しませんでした（コード {code}）。',
-    'Zeitüberschreitung beim Schreiben der hosts-Datei.':
-        'hosts ファイルの書き込み中にタイムアウトしました。',
     'Abgebrochen (keine Administratorrechte erteilt).':
         'キャンセルしました（管理者権限が許可されませんでした）。',
     'Fehler: {error}':
@@ -4045,14 +4035,41 @@ T = {
         'ライラックの床、半透明 – ゲーム内にも適用されます。',
     'Wichtig: In DBD unter Einstellungen → Grafik den Anzeigemodus „Fenster-Vollbild“ wählen. Im exklusiven Vollbild kann Windows kein Fenster über dem Spiel zeigen – die Karte bliebe unsichtbar.':
         '重要：DBD の「設定」→「グラフィック」で表示モード「ウィンドウフルスクリーン」を選択してください。排他的フルスクリーンでは、Windows はゲームの上にウィンドウを表示できず、マップが見えないままになります。',
-    'Ungültiger Servername im Auftrag: {name}':
-        'ジョブ内のサーバー名が無効です：{name}',
-    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
-        '書き込み直後に hosts ファイルが再び変更されました（ウイルス対策ソフトまたは他のプログラム？）。',
-    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
-        'ヘルパープログラムへの指示を読み取れないか、内容が正しくありません。hosts ファイルは変更されていません。',
-    'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
-        'hosts ファイルを書き込む権限がありません（管理者権限？）。',
+    # FSC-0025: the admin helper answers with its exit code; what each means
+    'Programm und Hilfsprogramm passen nicht zusammen. Bitte Fog Scout beenden und neu starten. Die hosts-Datei ist unverändert (Code {code}).':
+        'プログラムとヘルパープログラムが一致しません。Fog Scout を終了して再起動してください。hosts ファイルは変更されていません（コード {code}）。',
+    'Windows verweigert den Zugriff auf die hosts-Datei (Virenschutz?). Sie ist unverändert (Code {code}).':
+        'Windows が hosts ファイルへのアクセスを拒否しました（ウイルス対策ソフト？）。ファイルは変更されていません（コード {code}）。',
+    'Die hosts-Datei wurde nicht gefunden (Code {code}).':
+        'hosts ファイルが見つかりませんでした（コード {code}）。',
+    'Ein anderes Programm benutzt die hosts-Datei gerade. Sie ist unverändert (Code {code}).':
+        '別のプログラムが hosts ファイルを使用中です。ファイルは変更されていません（コード {code}）。',
+    'Die Sicherungskopie der hosts-Datei ist nicht gelungen. Die hosts-Datei ist unverändert (Code {code}).':
+        'hosts ファイルのバックアップを作成できませんでした。hosts ファイルは変更されていません（コード {code}）。',
+    'Fehler vor dem Schreiben. Die hosts-Datei ist unverändert (Code {code}).':
+        '書き込み前にエラーが発生しました。hosts ファイルは変更されていません（コード {code}）。',
+    'Keine Sicherungskopie möglich: Neben der hosts-Datei liegt {name}, und das ist keine gewöhnliche Datei. Die hosts-Datei ist unverändert (Code {code}).':
+        'バックアップを作成できません：hosts ファイルの隣に {name} があり、通常のファイルではありません。hosts ファイルは変更されていません（コード {code}）。',
+    'Ein anderes Programm hat die hosts-Datei gerade geändert. Bitte noch einmal anwenden. Fog Scout hat nichts geschrieben (Code {code}).':
+        '別のプログラムが hosts ファイルを変更しました。もう一度適用してください。Fog Scout は何も書き込んでいません（コード {code}）。',
+    'Das Schreiben ist abgebrochen. Die hosts-Datei kann teilweise geändert sein (Code {code}).':
+        '書き込みが中断されました。hosts ファイルの一部が変更されている可能性があります（コード {code}）。',
+    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':
+        'hosts ファイルは書き込み直後に再び変更されました。ウイルス対策ソフトか別のプログラムによる可能性があります（コード {code}）。',
+    'Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code}).':
+        'hosts ファイルは書き込まれましたが、その後の確認ができませんでした（コード {code}）。',
+    'Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code}).':
+        '書き込み開始後にエラーが発生しました。hosts ファイルの状態は不明です（コード {code}）。',
+    'Das Ende des Hilfsprogramms war nicht festzustellen. Ob die hosts-Datei geändert wurde, ist unklar.':
+        'ヘルパープログラムの終了を確認できませんでした。hosts ファイルが変更されたかどうかは不明です。',
+    'Das Hilfsprogramm endete unerwartet (Code {code}). Ob die hosts-Datei geändert wurde, ist unklar.':
+        'ヘルパープログラムが予期せず終了しました（コード {code}）。hosts ファイルが変更されたかどうかは不明です。',
+    'Das Hilfsprogramm arbeitet noch. Das Ergebnis erscheint hier, sobald es fertig ist.':
+        'ヘルパープログラムはまだ処理中です。完了すると結果がここに表示されます。',
+    'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt.':
+        '許可：{names}。\n\nその他の DBD サーバーリージョンはすべて Windows の hosts ファイルでブロックされます。',
+    'Windows fragt gleich nach Administratorrechten.':
+        'Windows が管理者権限を要求します。',
     'Aufbau der Match-Daten speichern':
         'マッチデータの構造を保存',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':

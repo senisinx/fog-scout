@@ -659,8 +659,6 @@ T = {
         '没有区域响应（网络/防火墙/VPN？）。',
     'Bitte mindestens eine Region auswählen.':
         '请至少选择一个区域。',
-    'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt. Windows fragt gleich nach Administratorrechten.':
-        '允许：{names}。\n\n其他所有 DBD 服务器区域将在 Windows hosts 文件中被屏蔽。Windows 会请求管理员权限。',
     '{n} vorhandene Einträge anderer Programme (z. B. Make Your Choice) für DBD-Server werden dabei entfernt.':
         '将移除其他程序（例如 Make Your Choice）为 DBD 服务器添加的 {n} 个现有条目。',
     'Danach DBD neu starten, damit es wirkt.':
@@ -675,8 +673,6 @@ T = {
         '要从 hosts 文件中移除所有对 DBD 服务器区域的屏蔽（包括 Make Your Choice 的）吗？',
     'Alle Sperren für DBD-Serverregionen aus der hosts-Datei entfernen?':
         '要从 hosts 文件中移除所有对 DBD 服务器区域的屏蔽吗？',
-    'Windows fragt gleich nach Administratorrechten. Danach DBD neu starten.':
-        'Windows 会请求管理员权限。之后请重新启动 DBD。',
     'Serverregionen freigeben':
         '允许服务器区域',
     'Alle Regionen freigegeben':
@@ -743,12 +739,6 @@ T = {
         '无法解析名称',
     'Start mit Administratorrechten fehlgeschlagen (Fehler {code}).':
         '以管理员权限启动失败（错误 {code}）。',
-    'Hilfsprogramm nicht gestartet.':
-        '辅助程序未启动。',
-    'Das Hilfsprogramm hat kein Ergebnis geliefert (Code {code}).':
-        '辅助程序未返回结果（代码 {code}）。',
-    'Zeitüberschreitung beim Schreiben der hosts-Datei.':
-        '写入 hosts 文件超时。',
     'Abgebrochen (keine Administratorrechte erteilt).':
         '已取消（未授予管理员权限）。',
     'Fehler: {error}':
@@ -4045,14 +4035,41 @@ T = {
         '丁香紫底面，半透明，在游戏中也一样。',
     'Wichtig: In DBD unter Einstellungen → Grafik den Anzeigemodus „Fenster-Vollbild“ wählen. Im exklusiven Vollbild kann Windows kein Fenster über dem Spiel zeigen – die Karte bliebe unsichtbar.':
         '重要：在 DBD 的“设置 → 图像”中将显示模式选择为“窗口化全屏”。在独占全屏模式下，Windows 无法在游戏上方显示窗口，地图将不可见。',
-    'Ungültiger Servername im Auftrag: {name}':
-        '任务中的服务器名称无效：{name}',
-    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
-        'hosts 文件在写入后立即又被更改（杀毒软件或其他程序？）。',
-    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
-        '无法读取交给辅助程序的任务，或任务无效。hosts 文件未更改。',
-    'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
-        '没有写入 hosts 文件的权限（管理员权限？）。',
+    # FSC-0025: the admin helper answers with its exit code; what each means
+    'Programm und Hilfsprogramm passen nicht zusammen. Bitte Fog Scout beenden und neu starten. Die hosts-Datei ist unverändert (Code {code}).':
+        '程序与辅助程序不匹配。请关闭 Fog Scout 并重新启动。hosts 文件未更改（代码 {code}）。',
+    'Windows verweigert den Zugriff auf die hosts-Datei (Virenschutz?). Sie ist unverändert (Code {code}).':
+        'Windows 拒绝访问 hosts 文件（杀毒软件？）。文件未更改（代码 {code}）。',
+    'Die hosts-Datei wurde nicht gefunden (Code {code}).':
+        '未找到 hosts 文件（代码 {code}）。',
+    'Ein anderes Programm benutzt die hosts-Datei gerade. Sie ist unverändert (Code {code}).':
+        '另一个程序正在使用 hosts 文件。文件未更改（代码 {code}）。',
+    'Die Sicherungskopie der hosts-Datei ist nicht gelungen. Die hosts-Datei ist unverändert (Code {code}).':
+        '无法创建 hosts 文件的备份。hosts 文件未更改（代码 {code}）。',
+    'Fehler vor dem Schreiben. Die hosts-Datei ist unverändert (Code {code}).':
+        '写入前出错。hosts 文件未更改（代码 {code}）。',
+    'Keine Sicherungskopie möglich: Neben der hosts-Datei liegt {name}, und das ist keine gewöhnliche Datei. Die hosts-Datei ist unverändert (Code {code}).':
+        '无法创建备份：hosts 文件旁边有 {name}，而它不是普通文件。hosts 文件未更改（代码 {code}）。',
+    'Ein anderes Programm hat die hosts-Datei gerade geändert. Bitte noch einmal anwenden. Fog Scout hat nichts geschrieben (Code {code}).':
+        '另一个程序刚刚更改了 hosts 文件。请重新应用。Fog Scout 未写入任何内容（代码 {code}）。',
+    'Das Schreiben ist abgebrochen. Die hosts-Datei kann teilweise geändert sein (Code {code}).':
+        '写入中断。hosts 文件可能已被部分更改（代码 {code}）。',
+    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':
+        'hosts 文件在写入后立即又被更改，可能是杀毒软件或其他程序所为（代码 {code}）。',
+    'Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code}).':
+        'hosts 文件已写入，但之后无法检查（代码 {code}）。',
+    'Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code}).':
+        '开始写入后出错。hosts 文件的状态不明（代码 {code}）。',
+    'Das Ende des Hilfsprogramms war nicht festzustellen. Ob die hosts-Datei geändert wurde, ist unklar.':
+        '无法确定辅助程序是如何结束的。hosts 文件是否已更改尚不清楚。',
+    'Das Hilfsprogramm endete unerwartet (Code {code}). Ob die hosts-Datei geändert wurde, ist unklar.':
+        '辅助程序意外结束（代码 {code}）。hosts 文件是否已更改尚不清楚。',
+    'Das Hilfsprogramm arbeitet noch. Das Ergebnis erscheint hier, sobald es fertig ist.':
+        '辅助程序仍在运行。完成后结果会显示在这里。',
+    'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt.':
+        '允许：{names}。\n\n其他所有 DBD 服务器区域将在 Windows hosts 文件中被屏蔽。',
+    'Windows fragt gleich nach Administratorrechten.':
+        'Windows 会请求管理员权限。',
     'Aufbau der Match-Daten speichern':
         '保存比赛数据的结构',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':
