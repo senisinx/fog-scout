@@ -461,7 +461,7 @@ def _refusal(api, e) -> AskError:
         if 300 <= code < 400:
             return AskError("net", f"HTTP {code}", code)
         raw = e.read(MAX_ERROR_BODY + 1)
-        said = json.loads(raw.decode("utf-8")) if len(raw) <= MAX_ERROR_BODY and not _missing(e) else None
+        said = _json(raw) if len(raw) <= MAX_ERROR_BODY and not _missing(e) else None
     except TimeoutError:
         return AskError("net", "TimeoutError", code)
     except (OSError, http.client.HTTPException, ValueError, RecursionError):
@@ -474,6 +474,13 @@ def _refusal(api, e) -> AskError:
     if not isinstance(said, dict) and (kind in ("gone", "net") or code == 400):
         kind = "bad"
     return AskError(kind, f"HTTP {code}", code)
+
+
+def _json(raw: bytes):
+    """What a service answered. NaN and Infinity are no JSON, though Python reads them (FSC-0029, round 3: 15)."""
+    def unknown(word):
+        raise ValueError(word)
+    return json.loads(raw.decode("utf-8"), parse_constant=unknown)
 
 
 def _missing(answer) -> bool:
@@ -559,7 +566,7 @@ def fetch_list(key, url: str, headers: dict, field: str) -> list:
     req = urllib.request.Request(url, headers=headers, method="GET")
     raw = _fetch(key, req, LIST_TIMEOUT)
     try:
-        rows = json.loads(raw.decode("utf-8")).get(field)
+        rows = _json(raw).get(field)
     except (ValueError, AttributeError, RecursionError):
         rows = None
     if not isinstance(rows, list):
