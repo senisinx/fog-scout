@@ -17,6 +17,7 @@ from . import uimodel as ui
 from .capture import IS_WIN, find_game_window
 from .catalog import Catalog
 from .config import DEFAULTS as CONFIG_DEFAULTS, Settings
+from .diagnose import home_masked, tail
 from .toast import Toast
 from .bloodpoints import BloodpointWatch
 from .mainloop import SLOW_MS
@@ -925,7 +926,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         try:
             text = collect(self)
         except Exception as e:  # pragma: no cover
-            text = f"Diagnose fehlgeschlagen: {e}"
+            text = home_masked(f"Diagnose fehlgeschlagen: {e}")
         try:
             with fsops.open_own_for_write(os.path.join(self.data_dir, "diagnose.txt")) as fh:   # never through a link
                 fh.write(text)
@@ -1453,7 +1454,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             # 1.8.38: the status line and the tray dot say it too (the window is mostly hidden while playing)
             self._worker_status = _("Die Erkennung ist abgestürzt – bitte Fog Scout neu starten.")
             self._worker_problem = True
-            self._inform("Fog Scout", _("Die Erkennung ist abgestürzt:") + "\n\n" + d["text"][-1500:])
+            self._inform("Fog Scout", _("Die Erkennung ist abgestürzt:") + "\n\n" + tail(d["text"], 1500))
 
     # ---------------------------------------------------------- round timer
     def _round_started(self, t):
@@ -2125,6 +2126,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
 
     # ================================================================= log
     def _log(self, text, cat="System"):
+        text = home_masked(text)                  # FSC-0049: the log page shows what the log file gets (HomeFilter)
         entry = (time.strftime("%H:%M:%S"), cat if cat in CATS else "System", text)
         self._log_entries.append(entry)
         log.info(f"[{_(entry[1])}] {text}")

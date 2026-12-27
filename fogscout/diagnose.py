@@ -4,8 +4,10 @@ from __future__ import annotations
 import ctypes
 import os
 import platform
+import re
 import sys
 import time
+from functools import lru_cache
 
 from . import __version__
 
@@ -84,17 +86,84 @@ def home_short(path) -> str:
     return path
 
 
+# FSC-0049: how a path is written in the texts that are logged or copied – repr and JSON double the backslash, Qt and
+# ffmpeg write "/", an address writes "%2F", "%20" and "%C3%B6", faulthandler "\xf6", JSON "\u00f6"
+_SEPARATOR = r"(?:[\\/]|%5[Cc]|%2[Ff])+"
+_PLAIN = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+
+
+def _spelled(name: str) -> str:
+    """The pattern for the folder ``name`` in each of these spellings, character by character."""
+    out = []
+    for c in name:
+        n, escaped = ord(c), []
+        if c not in _PLAIN:
+            escaped.append("".join(f"%{b:02x}" for b in c.encode("utf-8", "surrogatepass")))
+        if n > 0xFFFF:
+            pair = c.encode("utf-16-be", "surrogatepass")
+            escaped += [rf"\\+U{n:08x}", rf"\\+u{pair[:2].hex()}\\+u{pair[2:].hex()}"]
+        elif n > 0x7F:
+            escaped += [rf"\\+u{n:04x}"] + ([rf"\\+x{n:02x}"] if n <= 0xFF else [])
+        out.append(f"(?:{re.escape(c)}|(?i:{'|'.join(escaped)}))" if escaped else re.escape(c))
+    return "".join(out)
+
+
+def short_path(path: str) -> str:
+    """The 8.3 spelling of ``path`` (C:\\Users\\LANGER~1 – Windows may write it, for one into %TEMP%), "" without one."""
+    if not IS_WIN:
+        return ""
+    try:
+        buf = ctypes.create_unicode_buffer(1024)
+        n = ctypes.windll.kernel32.GetShortPathNameW(path, buf, len(buf))
+    except (AttributeError, OSError):
+        return ""
+    return buf.value if 0 < n < len(buf) else ""
+
+
+def _folders(path: str, win: bool) -> tuple:
+    """(drive letter or "", folder names) of ``path``."""
+    names = [p for p in re.split(r"[\\/]+", path) if p]
+    if win and names and re.fullmatch("[A-Za-z]:", names[0]):
+        return names[0][0], names[1:]
+    return "", names
+
+
+@lru_cache(maxsize=8)
+def _home_pattern(home: str, win: bool):
+    """What finds the home folder ``home`` in a text, built once per folder (None: no folder name to look for): its
+    folder names – on Windows also their 8.3 names – in every spelling (_spelled), between them one or more
+    separators, in front of them on Windows the drive as "C:", "C%3A", "C$" (a share), "/c" or not at all. Behind
+    the last name no letter, digit or "_": "C:\\Users\\Saru" never eats the start of "C:\\Users\\Saruman"."""
+    letter, names = _folders(home, win)
+    if not names:
+        return None
+    short = _folders(short_path(home), win)[1] if win else names
+    if len(short) != len(names):
+        short = names
+    parts = [_spelled(a) if a == b else f"(?:{_spelled(a)}|{_spelled(b)})" for a, b in zip(names, short)]
+    drive = rf"(?:\b{letter}(?::|%3[Aa]|\$)|{_SEPARATOR}{letter}(?=[\\/%]))?" if letter else ""
+    # without a drive (Linux): a path from the root, not the rear of another one
+    return re.compile(drive + ("" if win else r"(?<![\w.-])") + _SEPARATOR + _SEPARATOR.join(parts) + r"(?!\w)",
+                      re.IGNORECASE if win else 0)
+
+
 def home_masked(text) -> str:
     """1.38.57 (security review): the home folder as "~" anywhere in a text (log lines, crash stacks) – not only
-    at the start like home_short. Case-insensitive on Windows; only whole folder names (the next character is a
-    separator, a quote or the end), so "C:\\Users\\Saru" never eats the start of "C:\\Users\\Saruman"."""
+    at the start like home_short. Case-insensitive on Windows; only whole folder names. FSC-0049: in every
+    spelling (_home_pattern), also at the end of a sentence or in brackets."""
     text = str(text or "")
     home = os.path.expanduser("~").rstrip("\\/")
-    if not home or home in ("~",) or len(home) < 3 or home.lower() not in text.lower():
+    if home in ("", "~") or len(home) < 3:
         return text
-    import re
-    pattern = re.compile(re.escape(home) + r"(?=$|[\\/\s\"':;,)\]])", re.IGNORECASE if IS_WIN else 0)
-    return pattern.sub("~", text)
+    pattern = _home_pattern(home, IS_WIN)
+    return pattern.sub("~", text) if pattern else text
+
+
+def tail(data, n: int) -> str:
+    """FSC-0049: the last ``n`` characters of an error text (ffmpeg's words as bytes, a traceback) for the log, a
+    window or the editor – masked before it is cut: of a home folder cut in two, home_masked knows neither half."""
+    text = data.decode("utf-8", "replace") if isinstance(data, (bytes, bytearray)) else str(data or "")
+    return home_masked(text.strip())[-n:].strip()
 
 
 def _qt_version() -> str:

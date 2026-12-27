@@ -36,6 +36,7 @@ import uuid
 from dataclasses import dataclass
 
 from . import fsops, launch, obsoverlay
+from .diagnose import tail
 from .fsops import rel_path   # noqa: F401 – 1.38.20: lives in fsops now (ytupload shares it); callers keep obsrec.rel_path
 from .i18n import _
 from .recindex import (  # 1.38.35: index, clips and pruning live there; every name stays importable from here
@@ -943,7 +944,7 @@ def merge_files(parts: list[str], out: str, ffmpeg: str | None = None, run=None)
         fsops.discard_tmp(lst)
     ok = rc == 0 and os.path.exists(out) and os.path.getsize(out) > 0 and _joined_whole(parts, out, ffmpeg, run)
     if not ok:
-        log.info("ffmpeg: Zusammenfügen fehlgeschlagen (%s): %s", rc, err[-400:].decode("utf-8", "replace").strip())
+        log.info("ffmpeg: Zusammenfügen fehlgeschlagen (%s): %s", rc, tail(err, 400))
         try:
             fsops.delete_inside(os.path.dirname(os.path.abspath(out)), out)   # ffmpeg's unfinished output, never a link
         except OSError:
@@ -3354,8 +3355,7 @@ class Recorder(threading.Thread):
                             *media_input(src), *maps, *codec, "-avoid_negative_ts", "make_zero",
                             "-movflags", "+faststart", out])
             if rc != 0 or not os.path.exists(out) or os.path.getsize(out) == 0:
-                log.info("ffmpeg: Sofort-Clip nicht geschnitten (%s): %s", rc,
-                         err[-300:].decode("utf-8", "replace").strip())
+                log.info("ffmpeg: Sofort-Clip nicht geschnitten (%s): %s", rc, tail(err, 300))
                 try:
                     os.remove(out)
                 except OSError:

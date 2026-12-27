@@ -22,6 +22,7 @@ from collections import OrderedDict
 from dataclasses import dataclass, field, replace
 
 from . import fsops
+from .diagnose import tail
 from .encoders import Encoding
 from .i18n import _
 from .obsrec import (AUDIO_STREAM_RE, CLIPS_DIR as _CLIPS_DIR, NAME_CHARS, PART_EXT, PARTS_WRITING, audio_graph,
@@ -946,7 +947,7 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
     ok = rc == 0 and os.path.exists(tmp) and os.path.getsize(tmp) > 0
     if not ok:
         _remove(tmp)
-        return False, err[-300:].decode("utf-8", "replace").strip()
+        return False, tail(err, 300)
     if mode == "discord" and os.path.getsize(tmp) > limit_mb * 1024 * 1024:
         if not retry:                                  # 1.57.193: the second try was published unchecked
             return False, _over_size(tmp, limit_mb)
@@ -2115,7 +2116,7 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
     ok = rc == 0 and os.path.exists(tmp) and os.path.getsize(tmp) > 0
     if not ok:
         _remove(tmp)
-        return False, err[-300:].decode("utf-8", "replace").strip()
+        return False, tail(err, 300)
     if mode == "discord" and os.path.getsize(tmp) > limit_mb * 1024 * 1024:
         if not retry:
             return False, _over_size(tmp, limit_mb)
