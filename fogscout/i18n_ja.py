@@ -5130,6 +5130,8 @@ T = {
         '選択した字幕は再生ヘッドの位置で終わります。',
     'Die Vorschau zeigt das fertige Hochformat mit Titel und Untertiteln – Zeichnungen und Zensur sind im Export drin, hier nicht zu sehen.':
         'プレビューには、タイトルと字幕付きの完成した縦型動画が表示されます – 描画と検閲はエクスポートに含まれますが、ここには表示されません。',
+    'Dieser Schnitt hat zu viele Teile, Zeichnungen oder Untertitel für einen Export – auf zwei Exporte verteilen.':
+        'このカットはパート、描画、字幕が多すぎて一度に書き出せません – 2 回に分けて書き出してください。',
     'Ein Short ist höchstens {limit} min lang, dieser Schnitt {seconds} s – kürzer schneiden.':
         'ショートは最大 {limit} 分ですが、このカットは {seconds} 秒です – 短くカットしてください。',
     'Endet hier':
