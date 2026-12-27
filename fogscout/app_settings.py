@@ -2064,8 +2064,9 @@ class SettingsTab:
 
     RELEASE_CHECK_DELAY_MS = 20000
     # 1.57.181: a failed look after the start is tried again, then logged; 1.57.188: soon at first – right after the
-    # logon the network is there within seconds
-    RELEASE_RETRY_MS = (5000, 15000, 60000, 300000, 900000)
+    # logon the network is there within seconds. FSC-0049: three more looks and no more, as the rules and PRIVACY.md
+    # say (there were five)
+    RELEASE_RETRY_MS = (15000, 60000, 300000)
 
     def _release_download(self):
         """1.33: "Aktualisieren und neu starten" in the installed program – fetch the setup in a thread and check

@@ -3,6 +3,7 @@ import json
 import os
 import sys
 import threading
+import types
 
 import pytest
 
@@ -223,6 +224,33 @@ def test_a_failed_look_after_the_start_is_tried_again_then_logged(offer, monkeyp
     assert logs == ["kein Netz"] and len(looks) == len(waits)
     offer._update_checked("error", "kein Netz", False, None, False)             # by a click: said at once, no retry
     assert len(logs) == 2 and len(looks) == len(waits)
+
+
+class _Looks(app_settings.SettingsTab):
+    """Only what the answer of a look touches – without the whole program, so it runs under Windows too."""
+
+    def __init__(self):
+        self.looks, self.waits, self.logs = [], [], []
+        nothing = lambda *a, **k: None                                           # noqa: E731
+        self.upd_btn = self.upd_status = self.upd_apply_btn = types.SimpleNamespace(
+            state=nothing, set=nothing, pack=nothing, pack_forget=nothing)
+        self.root = types.SimpleNamespace(after=lambda ms, fn: (self.waits.append(ms), fn()))
+
+    def check_update(self, quiet=False):
+        self.looks.append(quiet)
+
+    def _log(self, text, cat="System"):
+        self.logs.append(text)
+
+
+def test_a_failed_look_after_the_start_is_followed_by_three_more_at_most():
+    """FSC-0049: PRIVACY.md and the rules say "up to three more tries" – that number stands here, it is not read from
+    the program's list of waits. However often the look fails: three more, each after a wait, then only the log."""
+    tab = _Looks()
+    for _n in range(12):
+        tab._update_checked("error", "kein Netz", False, None, True)
+    assert tab.looks == [True, True, True] and len(tab.waits) == 3 and all(ms > 0 for ms in tab.waits)
+    assert tab.logs == ["kein Netz"] * 9
 
 
 @pytest.mark.parametrize("shown", [True, False])
