@@ -941,7 +941,8 @@ class SettingsTab:
         keep_local(data, self.settings.data)                # FSC-0022 (5): not as they were when the file was read
         from . import editcommands
         try:                    # FSC-0029 (16): what an answer had hidden in them goes now, not only at the next start
-            data["edit_templates"] = editcommands.templates(data.get("edit_templates"))
+            if data.get("edit_templates"):
+                data["edit_templates"] = editcommands.templates(data["edit_templates"])
         except Exception as e:
             log.warning("Schnitt-Vorlagen nicht aufgeräumt: %s", type(e).__name__)
         old, self.settings.data = self.settings.data, data
