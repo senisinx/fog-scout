@@ -68,6 +68,8 @@ LATE_RETRY_S = 5.0                # 1.57.174: a locked index is tried again afte
 STOP_RETRY_S = 5.0              # 1.55.1: StopRecord failed (OBS busy, restarting) – the round is kept and tried again
 LOOK_S = 1.5                     # FSC-0021: a look at OBS's audio tracks takes this long at most, all requests together
 BUFFER_SLACK_S = 2.0             # … a replay reaches back this much further than its length says (OBS's encoders lag)
+KEY_GAP_S = 20.0                # … a cut begins at the key frame before: OBS lets them be this far apart at most (x264, QSV)
+CLIP_LOOK_S = 5                 # s for a look at how long a clip or a buffer that was not cut is
 REPLAY_WAIT = 4.0               # 1.5.4: s to wait for OBS to finish writing the replay buffer (it saves asynchronously)
 REPLAY_POLL = 0.2
 MAX_INPUT_EVENTS = 100_000      # 1.39.1: input changes kept per recording (= inputs.MAX_EVENTS)
@@ -711,12 +713,12 @@ def _run(args: list[str], timeout: float = FFMPEG_TIMEOUT) -> tuple[int, bytes]:
     return p.returncode, p.stderr or b""
 
 
-def media_duration(path: str, ffmpeg: str | None = None, run=None) -> float | None:
+def media_duration(path: str, ffmpeg: str | None = None, run=None, timeout: float = 30) -> float | None:
     """Length of a video in seconds from ffmpeg's own file summary (``ffmpeg -i``; imageio-ffmpeg has no ffprobe)."""
     ffmpeg = ffmpeg or ffmpeg_exe()
     if not ffmpeg:
         return None
-    _rc, err = (run or _run)([ffmpeg, "-hide_banner", *media_input(path)], timeout=30)
+    _rc, err = (run or _run)([ffmpeg, "-hide_banner", *media_input(path)], timeout=timeout)
     m = DURATION_RE.search(err)
     if not m:
         return None
@@ -1154,6 +1156,7 @@ class Recorder(threading.Thread):
         self.paused = False          # 1.15: the recording on air is paused (ours)
         self._late = []              # 1.57.174: (due, step) – index writes waiting for a locked file (_later)
         self._quitting = False       # 1.55.1: "quit" came – files are filed and indexed, never joined (QUIT_RECORDER_S)
+        self._leaving = threading.Event()   # … it was sent: known at once, also while the thread is at another command
         self._protected = frozenset()  # 1.55.1: files the app uses (upload queue, open editors) – never pruned
         self.start_obs = self._start_obs_process       # tests replace it
 
@@ -1300,6 +1303,7 @@ class Recorder(threading.Thread):
         self.cmds.put(("protect", frozenset(str(n) for n in names or () if n)))
 
     def quit(self):
+        self._leaving.set()
         self.cmds.put(("quit", None))
 
     # ---- thread
@@ -2346,12 +2350,13 @@ class Recorder(threading.Thread):
             self._warn(_("Der Aufnahme-Index ist gerade gesperrt – {file} wird eingetragen, sobald es geht.",
                          file=os.path.basename(final)))
             return
-        shift = 0.0
+        shift, first = 0.0, entry.file
         if pre_name and not bad and self.cfg.merge:    # 1.4.2: pre-roll + round → one file
             joined = False
             if not self._quitting:
                 final, pre_name, pre_s, joined = self._join(dest, os.path.join(dest, pre_name), final)
             if joined:
+                entry.file = prefix + os.path.basename(final)          # another one when the round's file was swapped
                 entry.marks = [round(m + pre_s, 1) for m in marks]
                 entry.pre_s = shift = pre_s
             else:
@@ -2367,11 +2372,12 @@ class Recorder(threading.Thread):
         deleted = []
         try:
             save_index(folder, recs)     # 1.38.24 (review STAB-3): the round is in the index before anything is deleted
-            recs, deleted = prune(folder, recs, limit, protect=self._protected)
+            # never the one just filed: "saved" is said of it below (it may go when the next one needs the room)
+            recs, deleted = prune(folder, recs, limit, protect=self._protected | {entry.file})
             save_index(folder, recs)     # … and again with the sizes prune measured and without what it deleted
         except OSError as e:             # 1.57.174: locked during the join – the entry kept its marks from before it
             log.info("Aufnahme-Index gesperrt, wird nachgetragen: %s", e)
-            self._entry_later(folder, entry)
+            self._entry_later(folder, entry, first)
         marks = entry.marks
         if not bad:
             self.failed = None                          # 1.57.175: recording works again
@@ -2413,16 +2419,16 @@ class Recorder(threading.Thread):
             except Exception:                               # one that fails for good takes no other with it
                 log.exception("Aufnahme-Index nachtragen")
 
-    def _entry_later(self, folder, entry):
+    def _entry_later(self, folder, entry, first=""):
         try:
             ident = _file_ident(rel_path(folder, entry.file) or "")
         except OSError:
             return                                          # the video is gone already
-        self._later(lambda: self._index_later(folder, entry, ident), entry.file)
+        self._later(lambda: self._index_later(folder, entry, ident, first), entry.file)
 
-    def _index_later(self, folder, entry, ident):
-        """``entry`` into the index (or over its first version there). ``ident``: the video it was made for – another
-        file under that name since then is not ours, and cleaning up would delete it."""
+    def _index_later(self, folder, entry, ident, first=""):
+        """``entry`` into the index (or over its first version there, which named the file ``first``). ``ident``: the
+        video it was made for – another file under that name since then is not ours, and cleaning up would delete it."""
         deleted = []
         try:
             if os.path.isdir(folder):                       # (else the drive is away: later)
@@ -2432,17 +2438,18 @@ class Recorder(threading.Thread):
                 except FileNotFoundError:
                     return
             recs = load_index(folder, strict=True)
-            hit = next((r for r in recs if r.file == entry.file), None)
+            hit = next((r for r in recs if r.file in (entry.file, first or entry.file)), None)
             if hit is None:
                 recs.append(entry)
             else:
-                for k in ("marks", "pre", "pre_s", "inputs", "events", "extra"):
+                for k in ("file", "marks", "pre", "pre_s", "inputs", "events", "extra"):
                     setattr(hit, k, getattr(entry, k))
             save_index(folder, recs)
-            recs, deleted = prune(folder, recs, int(self.cfg.limit_gb) * 1024 ** 3, protect=self._protected)
+            recs, deleted = prune(folder, recs, int(self.cfg.limit_gb) * 1024 ** 3,
+                                  protect=self._protected | {entry.file})
             save_index(folder, recs)
         except OSError:
-            self._later(lambda: self._index_later(folder, entry, ident), entry.file)
+            self._later(lambda: self._index_later(folder, entry, ident, first), entry.file)
             return
         finally:
             if deleted:
@@ -2484,8 +2491,9 @@ class Recorder(threading.Thread):
     def _join(folder, pre_path, round_path):
         """Pre-roll and round into one file named like the round (ffmpeg, stream copy). Returns
         (file, pre name left, seconds of pre-roll, joined?) – on failure both files stay as they were. Only the two
-        files ffmpeg has read are replaced and removed: another one under their name stays, and so does the joined
-        video then (it may hold the only copy of the round)."""
+        files ffmpeg has read are replaced and removed. Another one under their name stays, and the joined video – it may
+        hold the only copy of the round – keeps the name it was made under: that is the round's file then, and neither
+        of the two names is ours any more."""
         ffmpeg = ffmpeg_exe()
         if not ffmpeg or os.path.splitext(pre_path)[1].lower() != os.path.splitext(round_path)[1].lower():
             return round_path, os.path.basename(pre_path), 0.0, False
@@ -2502,7 +2510,7 @@ class Recorder(threading.Thread):
             if None in read or _idents(pre_path, round_path) != read:
                 log.warning("ffmpeg: Runde oder Vorlauf haben sich beim Zusammenfügen geändert – nichts ersetzt, "
                             "zusammengefügt liegt sie hier: %s", os.path.basename(tmp))
-                return round_path, os.path.basename(pre_path), 0.0, False
+                return tmp, "", float(pre_s or 0.0), True
             try:
                 os.replace(tmp, round_path)
                 break
@@ -3356,8 +3364,9 @@ class Recorder(threading.Thread):
         return length is not None and length + BUFFER_SLACK_S <= seconds
 
     @classmethod
-    def _cut_clip(cls, ffmpeg, clips, name, args) -> str | None:
-        """What ffmpeg makes of ``args`` as the clip ``name`` (or the next free one) in ``clips``; None when it failed.
+    def _cut_clip(cls, ffmpeg, clips, name, args) -> tuple[str | None, float]:
+        """What ffmpeg makes of ``args`` as the clip ``name`` (or the next free one) in ``clips``, and how long it is; None
+        when it failed – also when it has no length: ffmpeg ends with 0 for a file nobody can play, too.
         FSC-0049: ffmpeg never writes over a file (-n, docs/regeln/obs.md) – with -n alone it leaves a file that took
         the name meanwhile and ends with 0, as after a cut. So it writes into a new folder of this call's own: what is
         in there is this cut, and only that gets the clip's name or is removed."""
@@ -3366,12 +3375,14 @@ class Recorder(threading.Thread):
             os.mkdir(own)
         except OSError as e:
             log.info("ffmpeg: kein Platz für den Sofort-Clip angelegt (%s)", e)
-            return None
-        part, out, err = os.path.join(own, name), None, b""
+            return None, 0.0
+        part, out, err, length = os.path.join(own, name), None, b"", None
         try:
             rc, err = _run([ffmpeg, "-hide_banner", "-loglevel", "error", "-n", *args, "-avoid_negative_ts", "make_zero",
                             "-movflags", "+faststart", "-f", "mp4", part])
             if rc == 0 and not _left_alone(err) and os.path.exists(part) and os.path.getsize(part) > 0:
+                length = media_duration(part, ffmpeg, timeout=CLIP_LOOK_S)
+            if length is not None:
                 moved = cls._move_new(part, clips, name, NAME_TRIES)
                 out = moved if moved != part else None
             if out is None:
@@ -3383,14 +3394,16 @@ class Recorder(threading.Thread):
                 os.rmdir(own)                                # only when empty
             except OSError as e:
                 log.info("ffmpeg: Rest des Sofort-Clips nicht gelöscht (%s)", type(e).__name__)
-        return out
+        return out, length or 0.0
 
     # ---- 1.6: F8 instant clip
     def _instant_clip(self, meta):
         """Save OBS's replay buffer, keep its last clip_s seconds as Clips/<name>.mp4 (ffmpeg, stream copy). The
         saved replay is our own file (made by our request, path from OBS): it is removed once the clip exists;
         without ffmpeg, or when the cut fails, it is moved into Clips as it is – "whole" in the message: longer than
-        what was asked for, so the user is told and it is never uploaded by itself."""
+        what was asked for, so the user is told and it is never uploaded by itself. So is a cut that is much longer (ffmpeg
+        does not find the end of a buffer without a length and takes all of it), and one of a buffer that was another file
+        by the end of the cut; that other file is neither moved nor removed."""
         if not (self.cfg.on and self.cfg.instant):
             return
         folder = self.folder()
@@ -3427,9 +3440,9 @@ class Recorder(threading.Thread):
         who = meta.get("killer") or {"killer": "Killer", "survivor": "Survivor"}.get(meta.get("role") or "", "")
         name = file_name(time.time(), meta.get("label") or _("Clip"), who, "", " " + _("(Sofort-Clip)"))
         ffmpeg = ffmpeg_exe()
-        out, mix, seconds = None, False, int(self.cfg.clip_s)
+        out, mix, seconds, whole = None, False, int(self.cfg.clip_s), False
+        read = _idents(src)
         if ffmpeg:
-            read = _idents(src)
             # the sources of Config.clip_sources mixed from the buffer file's own tracks as the first track, the tracks
             # themselves behind it; ``mix`` (FSC-0021): that is certain – the file has the tracks OBS writes, and they
             # are known for as long as the buffer reaches back (a single track only when no source is left out), or no
@@ -3437,20 +3450,34 @@ class Recorder(threading.Thread):
             n = audio_tracks(src, ffmpeg)
             maps, codec = clip_sound_args(n, self.cfg.clip_sources)
             mix = "-an" in maps or (tracks_fit(n, self.cfg.clip_sources, mask) and self._reaches(src, self._sure_for(saved)))
-            out = self._cut_clip(ffmpeg, clips, name + ".mp4", ["-sseof", f"-{seconds}", *media_input(src), *maps, *codec])
-        whole = False
+            out, length = self._cut_clip(ffmpeg, clips, name + ".mp4",
+                                         ["-sseof", f"-{seconds}", *media_input(src), *maps, *codec])
+        if out is None:                                  # (not worth a wait when the program ends)
+            look = ffmpeg and not self._leaving.is_set()
+            length = (media_duration(src, ffmpeg, timeout=CLIP_LOOK_S) if look else None) or 0.0
+        same = None not in read and _idents(src) == read         # after the look, right before anything is done with it
+        if not same:
+            log.warning("Sofort-Clip: Die Puffer-Datei hat sich beim Schneiden geändert – sie bleibt, wo sie ist")
         if out is not None:
+            most = seconds + BUFFER_SLACK_S
+            if length > most and media_duration(src, ffmpeg, timeout=CLIP_LOOK_S) is not None:
+                most += KEY_GAP_S                        # it began at the key frame before; else at none we know of
+            if not same or length > most:
+                log.info("Sofort-Clip: %.0f s statt %d s", length, seconds)
+                whole, mix, seconds = True, False, int(length)
             # CR-007: the buffer file goes only from our recordings folder, through the checked primitive – never a
             # raw delete of a path the local peer named
             if (folder and _inside(src, folder) and obs_file(src, inside=folder, since=asked, strict=True)
-                    and None not in read and _idents(src) == read):             # … and only the file that was cut
+                    and same and _idents(src) == read):                         # … and only the file that was cut
                 try:
                     fsops.delete_inside(folder, src)
                 except OSError as e:                     # 1.57.58: said, not swallowed (exFAT: every one failed)
                     log.warning("Sofort-Clip: Puffer-Datei nicht gelöscht: %s – %s", os.path.basename(src), e)
+        elif not same:                                   # not cut, and what lies there now is not the buffer
+            self._post("clip", ok=False, why=_("Clip nicht geschnitten"))
+            return
         else:                                            # no ffmpeg / cut failed: the whole buffer is the clip
-            whole, mix = True, False
-            seconds = int((media_duration(src, ffmpeg) if ffmpeg else None) or 0)
+            whole, mix, seconds = True, False, int(length)
             out = (self._move_new(src, clips, name + (os.path.splitext(src)[1] or ".mkv"))
                    if obs_file(src, inside=folder, since=asked, strict=True) else src)
         if os.path.dirname(out) == clips:                 # 1.8.13: into the clips list with its round

@@ -9,7 +9,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fogscout import fsops, obsrec  # noqa: E402
-from test_obsrec import _clip_of, _drain, _instant  # noqa: E402
+from test_obsrec import ROOMY, FakeObs, _clip_of, _drain, _instant, _recorder  # noqa: E402
 
 THEIRS = b"another file"
 R = obsrec.Recorder
@@ -18,6 +18,7 @@ R = obsrec.Recorder
 @pytest.fixture(autouse=True)
 def quick(monkeypatch):
     monkeypatch.setattr(obsrec, "RENAME_WAIT", 0.0)
+    monkeypatch.setattr(obsrec.shutil, "disk_usage", lambda _p: ROOMY)
 
 
 def put(path, data=THEIRS):
@@ -179,6 +180,102 @@ def test_a_buffer_swapped_during_the_cut_is_not_removed(tmp_path, monkeypatch):
     posted, _calls = _instant(tmp_path, monkeypatch, "ffmpeg", cut=cut)
     d = _drain(posted)[-1][1]
     assert read(d["path"]) == b"the cut" and read(swapped[0]) == THEIRS
+    assert d["whole"] is True and d["mix"] is False                  # of whose video it is, nobody knows: not by itself
+
+
+def test_a_buffer_swapped_during_a_cut_that_fails_stays_where_it_is(tmp_path, monkeypatch):
+    def cut(args):
+        src = args[args.index("-i") + 1].removeprefix("file:")
+        os.replace(src, src + ".moved")
+        swapped.append(put(src))
+        return 1, b"Conversion failed!"
+    swapped = []
+    posted, _calls = _instant(tmp_path, monkeypatch, "ffmpeg", cut=cut)
+    d = _drain(posted)[-1][1]
+    cdir = str(tmp_path / obsrec.CLIPS_DIR)
+    assert d["ok"] is False and d["why"] and read(swapped[0]) == THEIRS
+    assert not obsrec.load_clips(cdir) and not [n for n in os.listdir(cdir) if n != obsrec.CLIPS_INDEX]
+
+
+def test_a_buffer_swapped_while_its_length_is_looked_at_stays_too(tmp_path, monkeypatch):
+    def look(path, *a, **k):
+        if tried and not swapped:                                    # the look after the cut that failed
+            os.replace(path, path + ".moved")
+            swapped.append(put(path))
+        return 300.0
+    tried, swapped = [], []
+    monkeypatch.setattr(obsrec, "media_duration", look)
+    posted, _calls = _instant(tmp_path, monkeypatch, "ffmpeg", cut=lambda args: (tried.append(1) or 1, b"Conversion failed!"))
+    assert _drain(posted)[-1][1]["ok"] is False and read(swapped[0]) == THEIRS
+
+
+# ------------------------------------------------------------------ how long the cut is
+def _lengths(monkeypatch, clip, buffer):
+    monkeypatch.setattr(obsrec, "media_duration", lambda path, *a, **k: clip if obsrec.CLIPS_DIR in path else buffer)
+
+
+GAP = obsrec.BUFFER_SLACK_S + getattr(obsrec, "KEY_GAP_S", 20)
+
+
+@pytest.mark.parametrize("clip, buffer, whole", [
+    (45.0, 300.0, False), (30.0, 30.0, False),                       # as asked; a buffer shorter than that
+    (45.0 + GAP, 300.0, False), (46.0 + GAP, 300.0, True),           # from the key frame before; from before that
+    (47.0, None, False), (48.0, None, True)])                        # the end of the buffer was not known to ffmpeg
+def test_a_cut_much_longer_than_asked_is_a_whole_buffer(tmp_path, monkeypatch, clip, buffer, whole):
+    _lengths(monkeypatch, clip, buffer)
+    posted, _calls = _instant(tmp_path, monkeypatch, "ffmpeg")
+    d = _drain(posted)[-1][1]
+    (c,) = obsrec.load_clips(str(tmp_path / obsrec.CLIPS_DIR))
+    assert d["ok"] and d["whole"] is whole and d["file"].endswith(".mp4") and c.file == d["file"]
+    assert d["seconds"] == (int(clip) if whole else 45) == c.seconds
+    assert not [n for n in os.listdir(tmp_path) if n.startswith("Replay_")]        # all of it is in the clip
+
+
+def test_a_cut_without_a_length_is_none_and_the_buffer_is_kept(tmp_path, monkeypatch):
+    _lengths(monkeypatch, None, 300.0)
+    posted, _calls = _instant(tmp_path, monkeypatch, "ffmpeg")
+    d = _drain(posted)[-1][1]
+    assert d["ok"] and d["whole"] and d["file"].endswith(".mkv") and d["seconds"] == 300
+    assert sorted(os.listdir(tmp_path / obsrec.CLIPS_DIR)) == sorted([d["file"], obsrec.CLIPS_INDEX])
+
+
+@pytest.mark.skipif(obsrec.ffmpeg_exe() is None, reason="imageio-ffmpeg not installed")
+@pytest.mark.parametrize("known", [True, False], ids=["with a length", "without one"])
+def test_a_buffer_without_a_length_is_not_taken_for_a_cut_with_real_ffmpeg(tmp_path, monkeypatch, known):
+    ff, src = obsrec.ffmpeg_exe(), str(tmp_path / "Replay_real.mkv")
+    rc, err = obsrec._run([ff, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=duration=30:size=64x64:rate=10",
+                           "-c:v", "mpeg4", "-g", "20", *([] if known else ["-live", "1"]), src], timeout=120)
+    assert rc == 0 and (obsrec.media_duration(src) is not None) is known, err
+    obs = FakeObs(record_dir=str(tmp_path), replay=True)
+    obs.start()
+    try:
+        r, posted = _recorder(obs, str(tmp_path), pre=False, instant=True, clip_s=5)
+        monkeypatch.setattr(r, "_save_replay", lambda c: src)
+        r._instant_clip({"label": "Coal Tower"})
+    finally:
+        obs.stop()
+    d = _drain(posted)[-1][1]
+    long = obsrec.media_duration(d["path"])
+    assert d["ok"] and d["whole"] is (not known) and (long < 8 if known else long > 29 and d["seconds"] >= 29)
+
+
+@pytest.mark.parametrize("leaving", [False, True])
+def test_after_a_failed_cut_the_buffer_is_measured_shortly_and_not_while_leaving(tmp_path, monkeypatch, leaving):
+    asked = []
+    monkeypatch.setattr(obsrec, "media_duration", lambda path, *a, **k: asked.append((path, k.get("timeout"))) or 300.0)
+    made = []
+    init = R.__init__
+    monkeypatch.setattr(R, "__init__", lambda self, post: (init(self, post), made.append(self))[0])
+
+    def cut(args):
+        if leaving:
+            made[-1].quit()                                          # from the window, while the recorder is busy here
+        return 1, b"Conversion failed!"
+    posted, _calls = _instant(tmp_path, monkeypatch, "ffmpeg", cut=cut)
+    d = _drain(posted)[-1][1]
+    looks = [t for path, t in asked if obsrec.CLIPS_DIR not in path]
+    assert d["ok"] and d["whole"] and d["seconds"] == (0 if leaving else 300)
+    assert looks[1 if len(looks) > 1 else 0:] == ([] if leaving else [5.0])
 
 
 @pytest.mark.parametrize("ffmpeg", ["ffmpeg", None], ids=["cut failed", "no ffmpeg"])
@@ -239,10 +336,81 @@ def test_a_part_that_is_another_file_now_stops_the_join(join, tmp_path, which, h
     def then():
         during()
         left.update((p, read(p)) for p in (pre, rnd) if os.path.exists(p))
-    assert go(then) == (rnd, os.path.basename(pre), 0.0, False)
+    got = go(then)
     assert {p: read(p) for p in (pre, rnd) if os.path.exists(p)} == left
     (kept,) = _joined_files(tmp_path)
     assert read(tmp_path / kept) == b"preround"
+    assert got == (str(tmp_path / kept), "", 3.0, True)                      # the recorder's own file, no other name
+
+
+@pytest.mark.parametrize("which", ["round", "pre-roll"])
+@pytest.mark.parametrize("locked", [False, True], ids=["", "index locked"])
+def test_the_entry_of_such_a_round_names_the_joined_video_only(tmp_path, monkeypatch, which, locked):
+    theirs, posted = [], []
+
+    def merge(parts, out, ffmpeg=None, run=None):
+        put(out, b"".join(map(read, parts)))
+        path = parts[which == "round"]
+        os.replace(path, path + ".moved")
+        theirs.append(put(path))
+        if locked:
+            monkeypatch.setattr(obsrec, "save_index", no)
+        return True
+
+    def no(*_a):
+        raise PermissionError(errno.EACCES, "held")
+    save = obsrec.save_index
+    monkeypatch.setattr(obsrec, "ffmpeg_exe", lambda: "ffmpeg")
+    monkeypatch.setattr(obsrec, "media_duration", lambda *a, **k: 3.0)
+    monkeypatch.setattr(obsrec, "merge_files", merge)
+    monkeypatch.setattr(obsrec, "check_file", lambda *_a: None)
+    monkeypatch.setattr(obsrec, "picture_check", lambda *_a: None)
+    r = R(lambda kind, **d: posted.append((kind, d)))
+    r.cfg = obsrec.Config(on=True, folder=str(tmp_path), merge=True)
+    now = obsrec.time.time()
+    r._file_away({"t": now, "since": now - 5, "label": "Coal Tower", "marks": [10.0], "inputs": [(1.0, 65)],
+                  "pre": put(tmp_path / "Replay_1.mkv", b"pre")}, put(tmp_path / "obs.mkv", b"round"))
+    if locked:
+        monkeypatch.setattr(obsrec, "save_index", save)
+        r._late_steps(force=True)
+    (e,) = obsrec.load_index(str(tmp_path))
+    assert "(zusammen " in e.file and read(tmp_path / e.file) == b"preround" and e.pre == ""
+    assert e.marks == [13.0] and e.pre_s == 3.0 and "merge_failed" not in e.extra
+    assert e.inputs == e.file + ".inputs.json" and (tmp_path / e.inputs).exists()
+    assert [d["file"] for k, d in posted if k == "saved"][-1] == e.file
+    left, deleted = obsrec.prune(str(tmp_path), [e], limit=1, reserve=0, free=10 ** 12)
+    assert not left and e.file in deleted and read(theirs[0]) == THEIRS       # making room never takes theirs
+
+
+# ------------------------------------------------------------------ little room on the drive
+@pytest.mark.parametrize("locked", [False, True], ids=["", "index locked"])
+@pytest.mark.parametrize("kw", [{"free": 8 * 2 ** 30}, {"free": 3 * 2 ** 40, "limit": 1}], ids=["reserve", "limit"])
+def test_the_recording_just_filed_is_not_the_one_that_makes_room(tmp_path, monkeypatch, kw, locked):
+    put(tmp_path / "old.mkv", b"old")
+    obsrec.save_index(str(tmp_path), [obsrec.Recording(t=100.0, end=1000.0, file="old.mkv")])
+    free, posted, save, tries = kw["free"], [], obsrec.save_index, []
+    monkeypatch.setattr(obsrec.shutil, "disk_usage", lambda _p: SimpleNamespace(total=4 * 2 ** 40, used=0, free=free))
+    real = obsrec.prune
+    monkeypatch.setattr(obsrec, "prune", lambda f, recs, limit, **k: real(f, recs, kw.get("limit", limit), **k))
+
+    def save_index(*a):
+        tries.append(1)
+        if locked and len(tries) == 1:
+            raise PermissionError(errno.EACCES, "held")
+        save(*a)
+    monkeypatch.setattr(obsrec, "save_index", save_index)
+    r = R(lambda kind, **d: posted.append((kind, d)))
+    r.cfg = obsrec.Config(on=True, folder=str(tmp_path), merge=False)
+
+    def round_(n):
+        now = obsrec.time.time() + n
+        r._file_away({"t": now, "since": now - 9, "label": f"Map {n}"}, put(tmp_path / f"obs{n}.mkv", b"round" * 2000))
+        r._late_steps(force=True)
+        return [e.file for e in obsrec.load_index(str(tmp_path))]
+    (first,) = round_(1)                                             # the older one went for it
+    assert read(tmp_path / first) == b"round" * 2000 and not (tmp_path / "old.mkv").exists()
+    (second,) = round_(2)                                            # and it goes for the next
+    assert "Map 2" in second and os.path.exists(tmp_path / second) and not os.path.exists(tmp_path / first)
 
 
 def test_a_pre_roll_swapped_after_the_replace_is_not_removed_nor_kept_in_the_entry(join, monkeypatch):

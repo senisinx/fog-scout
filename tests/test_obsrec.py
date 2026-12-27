@@ -1571,7 +1571,7 @@ def test_the_buffer_runs_for_instant_clips_without_a_pre_roll(obs, tmp_path):
     assert obs.replay and r._buffer_ours
 
 
-def _instant(tmp_path, monkeypatch, ffmpeg, streams=1, cut=None, **kw):
+def _instant(tmp_path, monkeypatch, ffmpeg, streams=1, cut=None, length=b"  Duration: 00:00:45.00, start: 0.0\n", **kw):
     obs = FakeObs(record_dir=str(tmp_path), replay=True)
     obs.start()
     try:
@@ -1580,9 +1580,11 @@ def _instant(tmp_path, monkeypatch, ffmpeg, streams=1, cut=None, **kw):
         calls = []
 
         def run(args, timeout=0):
-            calls.append(args)
             if args[-2] == "-i":                      # 1.8.5: the look at the file – this many audio tracks
-                return 1, b"".join(b"  Stream #0:%d: Audio: aac, 48000 Hz, stereo\n" % (n + 1) for n in range(streams))
+                if obsrec.CLIPS_DIR not in args[-1]:  # (the look at the finished cut: not among the calls)
+                    calls.append(args)
+                return 1, length + b"".join(b"  Stream #0:%d: Audio: aac, 48000 Hz, stereo\n" % (n + 1) for n in range(streams))
+            calls.append(args)
             if cut is not None:                       # FSC-0049: what ffmpeg does with the cut
                 return cut(args)
             with open(args[-1], "wb") as f:
@@ -2483,7 +2485,9 @@ def test_a_filling_drive_ends_the_recording_and_a_forgotten_manual_one_is_capped
     r._watchdog()
     assert r.active is None and obs.recording is None
     events = _drain(posted)
-    assert any(k == "saved" for k, _d in events)                      # filed (prune may take it: no room)
+    [saved] = [d for k, d in events if k == "saved"]                  # filed, and still there: "saved" was said
+    assert os.path.exists(os.path.join(str(tmp_path), saved["file"])) and not [d for k, d in events if k == "deleted"]
+    assert [x.file for x in obsrec.load_index(str(tmp_path))] == [saved["file"]]
     assert any(k == "warn" and "fast voll" in d["text"] for k, d in events)
     monkeypatch.setattr(obsrec.shutil, "disk_usage", lambda _p: ROOMY)
     r._manual_start({})
