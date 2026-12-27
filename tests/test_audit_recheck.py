@@ -257,7 +257,7 @@ def test_a_project_waiting_in_a_temp_file_is_written(monkeypatch):
     slot = types.SimpleNamespace(status="saved", has_file=True, disk_content_hash="A", baseline_hash="", disk_view=None,
                                  pending_tmp="t", session_backup_done=True, last_laufend=0.0, path="p", base_hash="b",
                                  disk_meta={}, written_seq=0, disk_seq=0, cv=threading.Condition())
-    job = types.SimpleNamespace(content_hash="A", view_event=False, view=None, source={}, seq=2)
+    job = types.SimpleNamespace(content_hash="A", view_event=False, check_event=False, view=None, source={}, seq=2)
     reg = types.SimpleNamespace(clock=lambda: 0.0, key=b"", writer="w", _data=lambda *_a: b"", _hook=None, _wait=None,
                                 _settle=lambda *_a: None, _clean_local=lambda _s: 0)
     projectsave.Registry._write(reg, slot, job)

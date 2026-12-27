@@ -2245,13 +2245,12 @@ class ClipBase(QWidget):
         start, end, speed, _out = seg[:4]
         part = seg_part(seg)
         vf, path = self._play_vf(part, start), self._src_path(part)
-        shown = self._shown_part(part)
         mine = []                    # CR-005: the end names this player, not whichever self.player is then
 
         def picture(t, img):
             if mine:
                 mine[0].pictured = True
-            b.played.emit(t, img, path, self._play_seen(seg, t) if shown is not None and shown.zoom else None)
+            b.played.emit(t, img, path, self._play_seen(seg, t))
         pl = clipedit.FramePlayer(path, start, self._src_info(part), picture,
                                   lambda: b.ended.emit(mine[0] if mine else None), end=end, ffmpeg=self.ffmpeg,
                                   speed=speed, vf=vf, reverse=bool(part is not None and part.reverse),

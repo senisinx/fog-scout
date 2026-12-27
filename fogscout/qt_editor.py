@@ -347,6 +347,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._project_init(registry, autosave, round_t)
         self._finder = textfind.Finder(models_dir) if models_dir else None   # 1.41.1: „Text finden“ (local OCR)
         self._text_busy = False
+        self._text_src = None             # FSC-0039: the recording searched last
         self._montage_init(path, montage_file, montage_new)  # 1.22: a montage of several recordings
         self.media, self.on_open, self.cache_dir = media, on_open, cache_dir
         self._layout = dict(layout or {})
