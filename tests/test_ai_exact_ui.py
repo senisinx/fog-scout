@@ -502,6 +502,7 @@ class _Search:
         entries = [palette.Entry("setting", f"s:{i}", f"Antwort {i}", action="found") for i in range(1, 9)]
         c.qt = types.SimpleNamespace(palette=self.p, _palette_entries=entries)
         c.qt.palette_entries = types.MethodType(qt_window.MainWindow.palette_entries, c.qt)
+        self.p.permit_of = getattr(c, "_palette_permit_of", None)    # as App does with its window
         self.p.open(entries, [], claude=True, text="wo")
         self.p._stats = True
 
@@ -513,6 +514,16 @@ class _Search:
         it.setData(ROLE, (kind, "wo"))
         assert it.flags() & Qt.ItemIsSelectable
         self.p._run(it, alt=False)
+
+    def pick(self, kind="ask"):
+        """A click on the real row „… fragen“ (it needs a question of three letters)."""
+        from fogscout.qt_palette import ROLE
+        items = [self.p.rows.item(i) for i in range(self.p.rows.count())]
+        self.p._run(next(i for i in items if i.data(ROLE)[0] == kind), alt=False)
+
+    def drain(self):
+        while self.queue:
+            self.step()
 
     def step(self):
         """The App's loop takes the next event."""
@@ -641,3 +652,381 @@ def test_r1_23_a_waiting_question_whose_key_is_gone_is_taken_out_and_said(window
     assert event[:2] == ("claude", "error") and event[2]["permit"] is permit and event[2]["error"] == "nokey"
     w.step()
     assert "Kein API-Key" in w.p.answer.text()
+
+
+# ------------------------------------------------------------------ second review: clicks that wait together
+@pytest.fixture
+def asking(window):
+    """The search with a question that has rows of its own: „… fragen“ is clicked where the user clicks it."""
+    window.p.field.setText("woher")
+    return window
+
+
+def _asked(w):
+    """The questions the App handed on – what would be sent."""
+    jobs = []
+    while w.c.asker._jobs.qsize():
+        jobs.append(w.c.asker._jobs.get_nowait())
+    return jobs
+
+
+@pytest.mark.parametrize("why", ["no rounds", "too few", "broken", "goes well"])
+@pytest.mark.parametrize("first, then", [("ask", "ask_stats"), ("ask_stats", "ask"), ("ask", "ask")])
+def test_r2_04_of_two_clicks_that_wait_together_only_the_last_is_asked(asking, monkeypatch, first, then, why):
+    w, c = asking, asking.c
+
+    def summary(*_a):
+        if why == "broken":
+            raise ValueError
+        return {"rounds": 0 if why == "no rounds" else 1}
+    monkeypatch.setattr("fogscout.statsclaude.summary", summary)
+    monkeypatch.setattr("fogscout.statsclaude.enough", lambda _d: why != "too few")
+    w.pick(first)
+    w.pick(then)
+    assert [e[1] for e in w.queue] == ["palette_ask" if k == "ask" else "palette_ask_stats" for k in (first, then)]
+    w.drain()
+    jobs = _asked(w)
+    fails = {"no rounds": "Noch keine Runden", "too few": "Zu wenige Runden", "broken": "nicht zusammenfassen"}.get(why)
+    if then == "ask_stats" and fails:
+        assert jobs == [] and fails in w.p.answer.text()
+        return
+    (job,) = jobs                                                    # the click before it sent nothing
+    c.asker._do(*job)
+    w.drain()
+    assert w.p.answer.text() == "alt" and len(w.rows()) == (1 if then == "ask" else 0)
+
+
+@pytest.mark.parametrize("why", ["no rounds", "switched off", "no key"])
+def test_r2_04_an_answer_on_its_way_does_not_replace_why_the_later_question_was_not_asked(asking, monkeypatch, why):
+    w, c = asking, asking.c
+    monkeypatch.setattr("fogscout.statsclaude.summary", lambda *_a: {"rounds": 0})
+    w.pick("ask")
+    w.drain()
+    (job,) = _asked(w)
+    w.pick("ask_stats")
+    if why == "switched off":
+        c.settings.set("claude_stats", False)
+    elif why == "no key":
+        c.settings.set("claude_key", "")
+    w.drain()
+    said = w.p.answer.text()
+    assert {"no rounds": "Noch keine Runden", "switched off": "geändert", "no key": "Kein API-Key"}[why] in said
+    c.asker._do(*job)
+    w.drain()
+    c._claude_setting(save=False)                                    # nothing waits: no change says anything about it
+    assert w.p.answer.text() == said and w.rows() == [] and _asked(w) == []
+
+
+@pytest.mark.parametrize("kind", ["ask", "ask_stats"])
+def test_r2_04_words_typed_and_taken_back_are_another_question(asking, kind):
+    w = asking
+    w.pick(kind)
+    w.p.field.setText("woher?")
+    w.p.field.setText("woher")
+    w.drain()
+    assert _asked(w) == [] and w.p.answer.isHidden()
+
+
+@pytest.mark.parametrize("change", ["the key", "the service", "there and back"])
+@pytest.mark.parametrize("kind", ["ask", "ask_stats"])
+def test_r2_04_the_key_is_the_one_of_the_click(asking, kind, change):
+    w, c = asking, asking.c
+    w.pick(kind)
+    if change == "the service":
+        c.pick("ChatGPT (OpenAI)")
+    else:
+        c.cl_key_var.set(str(OTHER))
+        if change == "there and back":
+            c.cl_key_var.set(str(CLAUDE))
+    w.drain()
+    assert _asked(w) == [] and "geändert" in w.p.answer.text()
+
+
+@pytest.mark.parametrize("kind", ["ask", "ask_stats"])
+def test_r2_04_a_box_switched_off_before_the_click_is_looked_at_ends_the_waiting(asking, kind):
+    w, c = asking, asking.c
+    w.pick(kind)
+    c.settings.set("claude_on" if kind == "ask" else "claude_stats", False)     # and nobody told the search
+    w.drain()
+    assert _asked(w) == [] and "denkt nach" not in w.p.answer.text() and not w.p.answer.isHidden()
+
+
+def test_r2_04_a_fixed_question_has_the_key_of_its_click_too(asking, monkeypatch):
+    from fogscout import palette, statsclaude
+    w, c = asking, asking.c
+    monkeypatch.setattr(statsclaude, "week", lambda *_a: {"this_week": {"rounds": 5}, "last_week": {"rounds": 5}})
+    c._save_soon, c.qt._palette_recent, c.qt._palette_claude = (lambda: None), [], True
+    run = c._palette_run
+    monkeypatch.setattr(c, "_palette_run", lambda e, alt, *a: run(e, alt, *a) if e.action != "found" else None)
+    c.qt.show_page = c.qt.show_setup = c.qt.go = lambda *_a: None
+    for name in ("scan_now", "rotate_map", "toggle_overlay", "toggle_overlay_master", "reject_detection", "_confirm_unsure",
+                 "next_variant", "next_floor", "test_overlay", "toggle_edit", "record_toggle", "mark_clip", "show_diagnose"):
+        monkeypatch.setattr(c, name, None, raising=False)
+    e = palette.Entry("action", "a:claude_week", "Woche zusammenfassen", action="claude_week")
+    c._palette_by_id = {e.id: e}
+    for change in (False, True):
+        w.p.open([e], [], claude=True, text="zusammenfassen")
+        items = [w.p.rows.item(i) for i in range(w.p.rows.count())]
+        from fogscout.qt_palette import ROLE
+        w.p._run(next(i for i in items if i.data(ROLE)[0] == "entry"), alt=False)
+        if change:
+            c.cl_key_var.set(str(OTHER))
+        w.drain()
+        assert len(_asked(w)) == (0 if change else 1) and ("geändert" in w.p.answer.text()) == change
+
+
+# ------------------------------------------------------------------ second review: the search while Fog Scout is hidden
+def test_r2_11_an_answer_that_comes_while_the_window_is_hidden_is_there_when_it_is_back(asking):
+    w, c = asking, asking.c
+    w.pick()
+    w.drain()
+    (job,) = _asked(w)
+    w.p.parentWidget().hide()
+    c.asker._do(*job)
+    w.drain()
+    w.p.parentWidget().show()
+    assert w.p.isVisible() and w.p.answer.text() == "alt" and len(w.rows()) == 1
+
+
+@pytest.mark.parametrize("was", ["waiting", "shown"])
+def test_r2_11_what_is_over_goes_also_while_the_window_is_hidden(asking, was):
+    w, c = asking, asking.c
+    w.pick()
+    w.drain()
+    (job,) = _asked(w)
+    if was == "shown":
+        c.asker._do(*job)
+        w.drain()
+        assert len(w.rows()) == 1
+    w.p.parentWidget().hide()
+    c.cl_key_var.set(str(OTHER))
+    if was == "waiting":
+        c.asker._do(*job)
+        w.drain()
+    w.p.parentWidget().show()
+    assert "geändert" in w.p.answer.text() and w.rows() == []
+
+
+@pytest.mark.parametrize("closed", ["Esc", "a pick"])
+def test_r2_11_a_closed_search_is_left_alone(asking, closed):
+    """Not red before for Esc."""
+    w, c = asking, asking.c
+    w.pick()
+    w.drain()
+    (job,) = _asked(w)
+    if closed == "Esc":
+        w.p.close_palette()
+    else:
+        c._palette_by_id, c._palette_run = {}, lambda *_a: None
+        w.p.update_entries([type(e)("setting", "s:1", "woher") for e in c.qt._palette_entries[:1]])
+        w.pick("entry")
+    said = w.p.answer.text()
+    c.asker._do(*job)
+    w.drain()
+    c.cl_key_var.set(str(OTHER))
+    assert not w.p.isVisible() and w.p.answer.text() == said and w.rows() == ([] if closed == "Esc" else ["s:1"])
+
+
+# ------------------------------------------------------------------ second review: the names of one picture
+FINDS = [[0.1, 0.1, 0.2, 0.05], [0.5, 0.5, 0.2, 0.05]]
+ELSE = "anderes Bild"
+
+
+@pytest.mark.parametrize("names", [[], [2]])
+def test_r2_02_an_answer_about_another_picture_changes_nothing(qapp, editor, held, names):
+    editor.preview.set_suggest(FINDS)
+    was = editor.pos
+    _start(qapp, editor, held, "claude_text_names", {"names": names})
+    editor.goto(was + 5.0)
+    _finish(qapp, editor, held)
+    assert editor.preview.suggest == FINDS and ELSE in editor.status.text() and "Fundstelle für" not in editor.status.text()
+    editor.goto(was)                                                 # the picture that was asked about
+    assert editor.preview.suggest == [FINDS[n - 1] for n in names] and ELSE not in editor.status.text()
+
+
+@pytest.mark.parametrize("names", [[], [2]])
+@pytest.mark.parametrize("way", ["seek", "play"])
+def test_r2_02_what_was_said_about_a_picture_goes_with_it(qapp, editor, held, names, way):
+    was = editor.pos
+    _get(qapp, editor, held, "claude_text_names", {"names": names})
+    said, kept = editor.status.text(), [FINDS[n - 1] for n in names]
+    assert editor.preview.suggest == kept and "laut" in said or "keine Fundstelle" in said
+    if way == "seek":
+        editor.goto(was + 5.0)
+    else:
+        editor._seg = (0.0, 7.0, 1.0, 0.0)                           # what the player says while it plays the first clip
+        editor._played_at(6.0)
+    assert editor.preview.suggest == FINDS and ELSE in editor.status.text()          # the user's own finds are all there
+    editor.goto(was)
+    assert editor.preview.suggest == kept and editor.status.text() == said
+    editor.goto(was + 5.0)
+    editor.now["key"] = ""                                           # over while it is not shown: the finds stay
+    editor._claude_refresh()
+    assert editor.preview.suggest == FINDS
+    editor.take_text()
+    assert editor.preview.boxes == FINDS
+
+
+def test_r2_02_taken_is_only_what_fits_the_picture_at_that_moment(qapp, editor, held):
+    _get(qapp, editor, held, "claude_text_names", {"names": [2]})
+    editor.pos += 5.0                                                # and nobody told the window
+    editor.take_text()
+    assert editor.preview.boxes == [] and editor.preview.suggest == FINDS and ELSE in editor.status.text()
+    editor.take_text()                                               # the user's own, seen as such
+    assert editor.preview.boxes == FINDS
+
+
+def test_r2_02_taken_is_nothing_when_the_cut_is_another(qapp, editor, held):
+    _get(qapp, editor, held, "claude_text_names", {"names": [2]})
+    editor.parts = [sequence.Part(1.0, 8.0)]                         # and nobody told the window
+    editor.take_text()
+    assert editor.preview.boxes == []
+
+
+def test_r2_02_the_same_second_of_another_recording_is_another_picture(qapp, editor, held, tmp_path):
+    import shutil
+    other = str(tmp_path / "b.mkv")
+    shutil.copy(editor.path, other)
+    editor.sources, editor.infos, editor._montage = [editor.path, other], [editor.info, editor.info], True
+    editor.parts = [sequence.Part(0.0, 7.0), sequence.Part(0.0, 7.0, src=1)]
+    editor.timeline.set_parts(editor.parts)
+    editor._commit()
+    editor.goto(2.0)
+    editor.preview.set_suggest(FINDS)
+    _start(qapp, editor, held, "claude_text_names", {"names": []})
+    editor.goto(9.0)
+    _finish(qapp, editor, held)
+    assert editor.preview.suggest == FINDS and ELSE in editor.status.text()
+
+
+# ------------------------------------------------------------------ second review: whose words the status shows
+def test_r2_07_a_question_whose_finds_were_dropped_leaves_no_waiting(qapp, editor, held):
+    editor.preview.set_suggest(FINDS)
+    _start(qapp, editor, held, "claude_text_names", {"names": [1]})
+    assert "Fundstellen an" in editor.status.text()
+    editor.drop_text()
+    assert editor.status.text() == ""
+    editor.status.setText("Rückgängig.")                             # another one's
+    _finish(qapp, editor, held)
+    assert editor.status.text() == "Rückgängig." and editor.preview.suggest == []
+
+
+@pytest.mark.parametrize("error", [False, True])
+@pytest.mark.parametrize("since", ["dropped", "found again"])
+def test_r2_07_an_answer_nobody_waits_for_clears_only_its_own_waiting(qapp, editor, held, monkeypatch, since, error):
+    editor.preview.set_suggest(FINDS)
+    if error:
+        def fail(*_a, **_k):
+            held.bodies.append({})
+            assert held.go.wait(60)
+            raise askai.AskError("busy")
+        monkeypatch.setattr(askai, "request", fail)
+    _start(qapp, editor, held, "claude_text_names", {"names": [1]})
+    if since == "dropped":
+        editor.preview.set_suggest([])
+    else:
+        editor._text_arrived([[0.3, 0.3, 0.1, 0.1]])
+    _finish(qapp, editor, held)
+    assert editor.status.text() == "" if since == "dropped" else "1 Textstellen gefunden" in editor.status.text()
+    assert editor.preview.suggest == ([] if since == "dropped" else [[0.3, 0.3, 0.1, 0.1]])
+
+
+@pytest.mark.parametrize("names", [[], [2]])
+def test_r2_07_dropped_finds_take_what_was_said_about_them_along(qapp, editor, held, names):
+    _get(qapp, editor, held, "claude_text_names", {"names": names})
+    assert "Fundstelle" in editor.status.text()
+    editor.drop_text()
+    assert editor.status.text() == "" and editor.preview.suggest == []
+
+
+@pytest.mark.parametrize("button, words", [("claude_text_names", "status"), ("claude_check", "cl_status")])
+def test_r2_09_a_question_that_lapses_leaves_the_words_of_others(qapp, editor, held, button, words):
+    editor.preview.set_suggest(FINDS)
+    _start(qapp, editor, held, button, CLEAN)
+    getattr(editor, words).setText("Gespeichert.")
+    editor.now["key"] = OTHER
+    editor._claude_refresh()
+    assert not editor._claude_busy and getattr(editor, words).text() == "Gespeichert."
+
+
+def test_r2_09_results_that_are_over_leave_the_words_of_the_template(qapp, editor, held):
+    editor.templates_from = lambda: [{"name": "V", "ops": [{"op": "cut", "from": ["s", 0.0], "to": ["s", 2.0]}]}]
+    editor._templates_refresh()
+    _get(qapp, editor, held, "claude_check", NAME)
+    editor.template_apply()
+    said = editor.cl_status.text()
+    assert "V" in said and _rows(editor)
+    editor.now["key"] = ""
+    editor._claude_refresh()
+    assert editor.cl_status.text() == said and _rows(editor) == [] and editor.cl_take_btn.isVisible()
+    editor.claude_take()
+    assert _two_seconds_less(editor)
+
+
+def test_r2_09_a_suggested_box_that_is_over_leaves_the_words_of_others(qapp, editor, held):
+    _get(qapp, editor, held, "claude_check", NAME)
+    editor.finding_pick(0)
+    editor.status.setText("Gespeichert.")
+    editor.now["key"] = ""
+    editor._claude_refresh()
+    assert editor.preview.suggest == [] and editor.status.text() == "Gespeichert."
+
+
+# ------------------------------------------------------------------ „Export prüfen“: what the export shows although it was hidden here
+OFF, PARTLY = "Beim Speichern anwenden", "nicht den ganzen Schnitt"
+
+
+@pytest.mark.parametrize("said", [CLEAN, NAME], ids=["nothing found", "a finding"])
+def test_r2_b_the_check_says_that_the_export_hides_nothing(qapp, editor, held, said):
+    editor.preview.add_box([0.1, 0.1, 0.2, 0.2])
+    editor.censor_box.setChecked(False)
+    _get(qapp, editor, held, "claude_check", said)
+    first = editor.cl_status.text()
+    assert OFF in first and ("nichts gefunden" in first or _rows(editor) and first.startswith("S"))
+    editor.censor_box.setChecked(True)                               # now it does
+    assert OFF not in editor.cl_status.text() and ("nichts gefunden" in editor.cl_status.text() or _rows(editor))
+    editor.censor_box.setChecked(False)
+    assert editor.cl_status.text() == first
+    _shorter(editor)
+    assert "Der Schnitt hat sich" in editor.cl_status.text()
+    editor.undo()
+    assert editor.cl_status.text() == first
+
+
+@pytest.mark.parametrize("said", [CLEAN, NAME], ids=["nothing found", "a finding"])
+def test_r2_b_the_check_says_that_a_box_is_not_there_all_along(qapp, editor, held, said):
+    editor.censor_box.setChecked(True)
+    editor.preview.add_box([0.1, 0.1, 0.2, 0.2])
+    editor._set_box_window(0, (0.0, 3.0))
+    _get(qapp, editor, held, "claude_check", said)
+    assert PARTLY in editor.cl_status.text() and ("nichts gefunden" in editor.cl_status.text() or _rows(editor))
+    editor.box_always()                                              # another box now: checked again, or not said
+    assert "nichts gefunden" not in editor.cl_status.text() and PARTLY not in editor.cl_status.text()
+    _get(qapp, editor, held, "claude_check", said)
+    assert PARTLY not in editor.cl_status.text() and OFF not in editor.cl_status.text()
+
+
+def test_r2_b_changed_while_the_check_was_on_its_way(qapp, editor, held):
+    editor.preview.add_box([0.1, 0.1, 0.2, 0.2])
+    editor.censor_box.setChecked(False)
+    _start(qapp, editor, held, "claude_check", CLEAN)
+    editor.censor_box.setChecked(True)
+    _finish(qapp, editor, held)
+    assert "nichts gefunden" in editor.cl_status.text() and OFF not in editor.cl_status.text()
+
+
+def test_r2_b_nothing_is_said_without_a_reason(qapp, editor, held):
+    """Not red before: no box at all, or one that is there for all the cut; and what is sent stays as it was."""
+    editor.censor_box.setChecked(False)
+    _get(qapp, editor, held, "claude_check", CLEAN)
+    assert OFF not in editor.cl_status.text() and editor.cl_status.text().endswith("sollte.")
+    editor.preview.add_box([0.1, 0.1, 0.2, 0.2])
+    editor.censor_box.setChecked(True)
+    editor._set_box_window(0, (0.0, 20.0))
+    bodies = []
+    for on in (True, False):
+        editor.censor_box.setChecked(on)
+        _get(qapp, editor, held, "claude_check", CLEAN)
+        bodies.append(held.bodies[-1])
+        assert (OFF in editor.cl_status.text()) == (not on) and PARTLY not in editor.cl_status.text()
+    assert bodies[0] == bodies[1]

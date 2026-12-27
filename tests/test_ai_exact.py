@@ -1,6 +1,8 @@
 """FSC-0028: what the program says about the AI services is exact – costs, notices, the search, the card – the parts without
 a window. The number in a test's name is the finding's (CODEX-REVIEW-002). No network, made-up keys only."""
 import copy
+import dataclasses
+import importlib
 import io
 import itertools
 import json
@@ -9,7 +11,7 @@ import types
 
 import pytest
 
-from fogscout import app_settings, askai, config, editcommands, i18n, overview, sequence, spotify
+from fogscout import app_settings, askai, clipedit, config, editcommands, i18n_en, overview, sequence, spotify
 from fogscout.i18n import _
 import test_ai_review
 import test_askopenai
@@ -260,6 +262,9 @@ class _Palette:
     def isVisible(self):
         return True
 
+    def isHidden(self):
+        return False
+
     def show_answer(self, text, ids):
         self.shown.append((text, ids))
 
@@ -460,9 +465,10 @@ LATE = {"refused": (askai.AskError("gone", "x", 404), "_refused"), "overloaded":
 @pytest.mark.parametrize("late", LATE)
 def test_r1_06_what_an_old_key_learns_late_says_nothing_about_the_new_one(chooser, monkeypatch, name, late, again):
     s, new = chooser(name, NEWER[name][1]), KEYS[name] if again else _other(name)
-    error, where = LATE[late]
+    (error, where), sent = LATE[late], []
 
     def send(key, *_a):
+        sent.append(s.exact)
         askai.forget(KEYS[name])
         askai.keep(new)
         s.choice._load(new)
@@ -470,10 +476,13 @@ def test_r1_06_what_an_old_key_learns_late_says_nothing_about_the_new_one(choose
             raise error
         return {}
     monkeypatch.setattr(askai, "send", send)
+    told = "answered"
     try:
         s.choice.deliver(KEYS[name], lambda m: {}, 5)
-    except askai.AskError:
-        pass
+    except askai.AskError as e:
+        told = e.kind
+    assert sent == [s.exact] and s.choice._key == askai._print(new)      # asked once, and the key changed meanwhile
+    assert told == ("answered" if error is None else "changed" if again else "nokey")
     assert not getattr(s.choice, where) and len(s.choice._listed) == 2
 
 
@@ -675,5 +684,139 @@ def test_r1_21_the_window_of_steps_has_the_same_locked_controls(replaced, monkey
 
 def test_r1_26_the_words_of_the_log_are_translated():
     text = "KI-Karte nach dem Ersetzen der Einstellungen"
-    for code in ("en", "it", "ru", "zh", "ja", "ko"):
-        assert i18n.table(code).get(text), code
+    assert i18n_en.EN[text]
+    for code in ("it", "ru", "zh", "ja", "ko"):                      # each table itself: i18n.table fills a gap with English
+        words = importlib.import_module(f"fogscout.i18n_{code}").T.get(text)
+        assert words and words != i18n_en.EN[text], code
+
+
+# ------------------------------------------------------------------ second review: the key on the disk, the pick of a model
+@each_service
+def test_r2_13_a_new_key_does_not_hide_that_the_old_one_is_still_in_the_file(card, name):
+    c = card(ai_service=name, claude_on=True, **_told(name))
+    c.cl_key_var.set(str(KEYS[name]))
+    assert "verschlüsselt gespeichert" in c.cl_status_var.get() and spotify.unprotect(_on_disk(c, name)) == str(KEYS[name])
+    real, c.settings.save = c.settings.save, lambda: False
+    c._claude_clear()
+    c.ok()
+    c.cl_key_var.set(str(_other(name)))
+    for _i in range(2):
+        assert "in der Datei" in c.cl_status_var.get() and "verschlüsselt gespeichert" not in c.cl_status_var.get()
+        c._claude_clear()                                            # tried again: still not written
+    assert c._claude_key() == c.cl_key_var.get() == str(_other(name)) and not c.questions
+    c.settings.save = real
+    c._claude_clear()                                                # and again: the old one is gone, the new one is not
+    assert "in der Datei" not in c.cl_status_var.get() and "verschlüsselt gespeichert" in c.cl_status_var.get()
+    assert c._claude_key() == c.cl_key_var.get() == spotify.unprotect(_on_disk(c, name)) == str(_other(name))
+    c._claude_clear()                                                # now it is about the new one: asked, then deleted
+    assert len(c.questions) == 1
+    c.ok()
+    assert c._claude_key() == _on_disk(c, name) == ""
+
+
+@each_service
+def test_r2_13_a_key_is_called_stored_only_once_it_is(card, name):
+    c = card(ai_service=name, claude_on=True, **_told(name))
+    real, c.settings.save = c.settings.save, lambda: False
+    c.cl_key_var.set(str(KEYS[name]))
+    said = c.cl_status_var.get()
+    assert "verschlüsselt gespeichert" not in said and "nicht gespeichert" in said and "in der Datei" not in said
+    c.settings.save = real
+    assert c.settings.save()                                         # any save that works, whoever asked for it
+    c._claude_setting(save=False)
+    assert "verschlüsselt gespeichert" in c.cl_status_var.get() and _on_disk(c, name)
+
+
+def test_r2_13_a_key_that_cannot_be_encrypted_does_not_hide_it_either(card, monkeypatch):
+    c = card(claude_on=True)
+    c.cl_key_var.set(str(KEYS["claude"]))
+    real, c.settings.save = c.settings.save, lambda: False
+    c._claude_clear()
+    c.ok()
+
+    def cannot(_text):
+        raise spotify.CannotProtect
+    monkeypatch.setattr(spotify, "protect", cannot)
+    c.cl_key_var.set(str(_other("claude")))
+    assert "nur für diese Sitzung" in c.cl_status_var.get() and "in der Datei" in c.cl_status_var.get()
+    c.settings.save = real
+    c._claude_clear()
+    assert "in der Datei" not in c.cl_status_var.get() and _on_disk(c, "claude") == ""
+    assert c._claude_key() == str(_other("claude"))
+
+
+@each_service
+@pytest.mark.parametrize("why", ["refused", "gone from the list", "inactive"])
+def test_r2_28_a_model_that_is_not_offered_any_more_is_not_picked(card, name, why):
+    c, new = card(ai_service=name, claude_on=True, **_told(name)), NEWER[name][1]
+    s = askai.service(name)
+    s.choice._listed = [{"id": new, "line": s.api.line_of(new), "active": True}]
+    askai.set_model(s.api.line_of(new), name)
+    c.settings.set(f"{name}_model", s.api.line_of(new))
+    c._ai_models_show()
+    was, shown = s.pick, c.cl_model_var.get()
+    text = next(t for v, t in c._ai_models() if v == new)            # the box still offers it
+    if why == "refused":
+        s.choice._refused.add(new)
+    elif why == "inactive":
+        s.choice._listed[0]["active"] = False
+    else:
+        s.choice._listed = []
+    c.cl_model_var.set(text)
+    c._claude_setting()
+    assert s.pick == c.settings.get(f"{name}_model") == was and c.cl_model_var.get() == shown
+    assert s.choice.candidates(s.pick) and text not in c.cl_model_box.cget("values")
+
+
+@each_service
+def test_r2_28_a_model_that_is_still_offered_can_be_picked(card, name):
+    """Not red before."""
+    c, new = card(ai_service=name, claude_on=True, **_told(name)), NEWER[name][1]
+    s = askai.service(name)
+    s.choice._listed = [{"id": new, "line": s.api.line_of(new), "active": True}]
+    askai.set_model(s.api.line_of(new), name)
+    c.settings.set(f"{name}_model", s.api.line_of(new))
+    c._ai_models_show()
+    c.cl_model_var.set(next(t for v, t in c._ai_models() if v == new))
+    c._claude_setting()
+    assert s.pick == new == c.settings.get(f"{name}_model")
+    c.cl_image_var.set(True)                                         # another click leaves the pick, also a refused one
+    s.choice._refused.add(new)
+    c._claude_box()
+    assert s.pick == new
+
+
+def test_r2_29_the_newer_model_shown_is_one_of_the_line_just_picked(card):
+    c, s = card(claude_on=True), askai.service("claude")
+    s.choice._listed = [{"id": "claude-opus-9", "line": "opus", "active": True},
+                        {"id": "claude-haiku-7", "line": "haiku", "active": True}]
+    c._ai_models_show()
+    assert "claude-opus-9" in dict(c._ai_models())
+    c.cl_model_var.set(dict(c._ai_models())["haiku"])
+    c._claude_setting()
+    assert s.pick == "haiku" and "claude-haiku-7" in dict(c._ai_models()) and "claude-opus-9" not in dict(c._ai_models())
+    name = s.api.model_name
+    assert name("claude-haiku-7") in c.cl_newer_var.get() and name("claude-opus-9") not in c.cl_newer_var.get()
+
+
+# ------------------------------------------------------------------ „Export prüfen“: boxes the export does not apply all along
+BOX = [0.1, 0.1, 0.2, 0.2]
+
+
+@pytest.mark.parametrize("window, parts, partly", [
+    (None, [(2, 9)], False),
+    ((0, 20), [(2, 9)], False),
+    ((2, 9), [(2, 9)], False),                                       # exactly as long as the clip
+    ((3, 20), [(2, 9)], True),                                       # begins later
+    ((0, 8), [(2, 9)], True),                                        # ends earlier
+    ((12, 20), [(2, 9)], True),                                      # never in the cut: hidden in the stills only
+    ((0, 9), [(2, 5), (7, 9)], False),                               # the gap between the clips is not shown
+    ((0, 9), [(2, 5), (7, 12)], True),                               # the second clip runs on
+    ((0, 9), [(4, 4.04, 3.0)], False),                               # a still at second 4, held for three seconds
+    ((5, 9), [(4, 4.04, 3.0)], True)])
+def test_r2_b_a_box_that_does_not_hold_for_all_the_cut_shows(window, parts, partly):
+    box = BOX + list(window or ())
+    parts = [clipedit.Part(p[0], p[1], hold=p[2] if len(p) > 2 else 0.0) for p in parts]
+    assert clipedit.boxes_partly([BOX, box], parts) == ([box] if partly else [])
+    assert clipedit.boxes_partly([box], [dataclasses.replace(p, src=1) for p in parts]) == ([box] if partly else [])
+    assert clipedit.boxes_partly([box], []) == clipedit.boxes_partly([], parts) == []
