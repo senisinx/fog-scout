@@ -7193,6 +7193,8 @@ T = {
         'не сохранён – не удалось записать настройки, ключ действует до выхода',
     'Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der neue Key bleibt.':
         'Удалённый прежний ключ может ещё оставаться в файле на этом ПК – «Удалить ключ» попробует снова, новый ключ останется.',
+    'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
+        'Здесь другой кадр: ответ {ki} относится только к тому, о котором вы спрашивали.',
     'KI-Karte nach dem Ersetzen der Einstellungen':
         'Карточка ИИ после замены настроек',
     'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':

@@ -7193,6 +7193,8 @@ T = {
         'non salvata – non è stato possibile scrivere le impostazioni, la chiave vale fino alla chiusura',
     'Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der neue Key bleibt.':
         'La chiave precedente eliminata potrebbe essere ancora nel file su questo PC – «Elimina chiave» riprova, la nuova chiave resta.',
+    'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
+        "Questa è un'altra immagine: la risposta di {ki} vale solo per quella su cui hai chiesto.",
     'KI-Karte nach dem Ersetzen der Einstellungen':
         'Riquadro IA dopo la sostituzione delle impostazioni',
     'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':

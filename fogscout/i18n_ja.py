@@ -7193,6 +7193,8 @@ T = {
         '保存されていません – 設定を書き込めませんでした。キーは終了するまで有効です',
     'Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der neue Key bleibt.':
         '削除した以前のキーがこの PC のファイルにまだ残っている可能性があります – 「キーを削除」でもう一度試します。新しいキーは残ります。',
+    'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
+        'これは別の画像です。{ki} の回答は、質問した画像にだけ当てはまります。',
     'KI-Karte nach dem Ersetzen der Einstellungen':
         '設定の置き換え後の AI カード',
     'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':

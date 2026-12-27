@@ -316,6 +316,7 @@ class Shown:
         self.base, self.permit, self.said, self.fits = base, permit, said, fits or (lambda now: now == base)
         self.result, self.lines, self.ops, self.mode = result, list(lines), list(ops), mode
         self.on = True                       # shown now
+        self.spot = None                     # only at this place: (recording, second) – the editor's _names_follow
 
     def over(self) -> bool:
         return self.permit is not None and not self.permit.holds()

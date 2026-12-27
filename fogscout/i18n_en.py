@@ -5660,6 +5660,8 @@ EN = {
         'not saved – the settings could not be written, the key is used until you quit',
     'Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der neue Key bleibt.':
         'The deleted key before it may still be in the file on this PC – “Delete key” tries again, the new key stays.',
+    'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
+        "This is another picture: {ki}'s answer is only about the one you asked about.",
     'KI-Karte nach dem Ersetzen der Einstellungen':
         'AI card after the settings were replaced',
     'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':

@@ -7193,6 +7193,8 @@ T = {
         '未保存 – 无法写入设置，该密钥仅在退出前有效',
     'Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der neue Key bleibt.':
         '之前删除的密钥可能仍在此电脑的文件中 – 点击“删除密钥”会再试一次，新密钥会保留。',
+    'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
+        '这里是另一幅画面：{ki} 的回答只适用于你询问的那一幅。',
     'KI-Karte nach dem Ersetzen der Einstellungen':
         '替换设置后的 AI 卡片',
     'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':

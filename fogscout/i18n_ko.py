@@ -7193,6 +7193,8 @@ T = {
         '저장되지 않음 – 설정을 쓸 수 없습니다. 이 키는 종료할 때까지만 유효합니다',
     'Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der neue Key bleibt.':
         '삭제한 이전 키가 이 PC의 파일에 아직 남아 있을 수 있습니다 – “키 삭제”가 다시 시도하며 새 키는 유지됩니다.',
+    'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
+        '여기는 다른 화면입니다. {ki}의 답변은 질문한 화면에만 해당합니다.',
     'KI-Karte nach dem Ersetzen der Einstellungen':
         '설정 교체 후 AI 카드',
     'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
