@@ -182,15 +182,14 @@ def available(key: str) -> list[dict]:
     low), newest first: [{"id", "line", "active"}]. Only the key is sent. AskError when there is no list."""
     h = headers(key)
     del h["content-type"]
-    data = fetch_list(key, MODELS_URL, h)
+    rows = fetch_list(key, MODELS_URL, h, "data")
 
     def can(caps, *path) -> bool:
         for name in path:
             caps = caps.get(name) if isinstance(caps, dict) else None
         return isinstance(caps, dict) and caps.get("supported") is True
     found = []
-    rows = data.get("data") if isinstance(data, dict) else None
-    for m in rows if isinstance(rows, list) else ():
+    for m in rows:
         if not isinstance(m, dict) or not isinstance(m.get("id"), str) or len(m["id"]) > 64:
             continue
         caps, state = m.get("capabilities"), m.get("lifecycle") or "active"

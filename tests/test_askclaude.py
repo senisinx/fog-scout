@@ -101,9 +101,11 @@ def test_a_broken_answer_or_a_refusal_is_an_error_not_a_crash():
                                             (400, {"error": {"message": "Your credit balance is too low"}}, "quota"),
                                             (500, {}, "busy"), (529, {}, "busy"), (400, {}, "request"),
                                             (413, {}, "request"), (404, {}, "dearer"), (418, {}, "net")])
-def test_http_errors_have_a_kind(opener, code, body, kind):
-    err = urllib.error.HTTPError(askclaude.ENDPOINT, code, "x", {}, io.BytesIO(json.dumps(body).encode()))
-    opener(error=err)
+def test_http_errors_have_a_kind(monkeypatch, code, body, kind):
+    class Refuses(FakeOpener):
+        def open(self, req, timeout=None):               # a new answer to every request: one is read only once
+            raise urllib.error.HTTPError(askclaude.ENDPOINT, code, "x", {}, io.BytesIO(json.dumps(body).encode()))
+    monkeypatch.setattr(askai, "OPENER", Refuses())
     with pytest.raises(askai.AskError) as e:
         askai.ask(KEY, "frage", CATALOGUE)
     assert e.value.kind == kind

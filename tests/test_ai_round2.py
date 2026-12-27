@@ -424,7 +424,8 @@ def test_25_a_model_that_is_no_name_costs_no_answer(api, monkeypatch, name, mode
     api(name)
     field = "modelVersion" if name == "gemini" else "model"
     monkeypatch.setattr(askai, "OPENER", types.SimpleNamespace(open=lambda req, timeout=None: io.BytesIO(
-        json.dumps(dict(_answer(name, "x"), **{field: model})).encode())))
+        b'{"data": [], "models": []}' if req.get_method() == "GET"
+        else json.dumps(dict(_answer(name, "x"), **{field: model})).encode())))
     m = askai.service(name).meter
     assert askai.ask(test_ai_review.KEYS[name], "question", CATALOGUE) == ("ok", ["a"])
     assert m.requests == 1 and len(m.model) < 100

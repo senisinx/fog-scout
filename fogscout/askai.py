@@ -16,6 +16,7 @@ keep building text and picture blocks in Claude's form; an adapter of another se
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import http.client
 import json
@@ -452,29 +453,41 @@ def image_block(img, side: int = IMAGE_SIDE) -> dict:
 
 def _refusal(api, e) -> AskError:
     """What an HTTP error says; it is read and closed here (FSC-0029, 19). The body of a redirect is not the service's
-    answer and not looked at (N3). One that does not come to its end (15c) is a timeout or a broken connection – unless the
-    code alone says enough: what was refused is not known, and another model may only be asked when it is."""
+    answer and not looked at (N3). Another model may only be asked when it is known what was refused: an answer that is not
+    whole (15c; the announced length counts), too large or no JSON object is unusable ("bad") and ends the question, unless
+    the code alone says enough. One that takes too long is a timeout."""
     code = e.code
     try:
         if 300 <= code < 400:
             return AskError("net", f"HTTP {code}", code)
-        err = json.loads(e.read(MAX_ERROR_BODY + 1)[:MAX_ERROR_BODY].decode("utf-8")).get("error")
+        raw = e.read(MAX_ERROR_BODY + 1)
+        said = json.loads(raw.decode("utf-8")) if len(raw) <= MAX_ERROR_BODY and not _missing(e) else None
     except TimeoutError:
         return AskError("net", "TimeoutError", code)
-    except (OSError, http.client.HTTPException) as cut:
-        kind = api.error_kind(code, {})
-        return AskError(kind if kind in FINAL or kind == "busy" else "net", type(cut).__name__, code)
-    except (ValueError, AttributeError, RecursionError):
-        err = None
+    except (OSError, http.client.HTTPException, ValueError, RecursionError):
+        said = None
     finally:
-        e.close()
-    return AskError(api.error_kind(code, err if isinstance(err, dict) else {}), f"HTTP {code}", code)
+        with contextlib.suppress(Exception):             # what it said counts, however the line ends (17)
+            e.close()
+    err = said.get("error") if isinstance(said, dict) else None
+    kind = api.error_kind(code, err if isinstance(err, dict) else {})
+    if not isinstance(said, dict) and (kind in ("gone", "net") or code == 400):
+        kind = "bad"
+    return AskError(kind, f"HTTP {code}", code)
 
 
-def _net_error(e) -> AskError:
-    """No answer; a timeout while connecting comes wrapped in a URLError (F20)."""
+def _missing(answer) -> bool:
+    """Whether less came than the answer announced: http.client says nothing when it is read in parts."""
+    return bool(getattr(answer, "length", None))
+
+
+def _net_error(e, code: int = 0) -> AskError:
+    """No answer; a timeout while connecting comes wrapped in a URLError (F20). ``code``: there was one, and it broke off
+    while it was read – then the service was reached."""
     why = getattr(e, "reason", None)
-    return AskError("net", "TimeoutError" if isinstance(e, TimeoutError) or isinstance(why, TimeoutError) else type(e).__name__)
+    if isinstance(e, TimeoutError) or isinstance(why, TimeoutError):
+        return AskError("net", "TimeoutError", code)
+    return AskError("bad" if code else "net", type(e).__name__, code)
 
 
 def _open(key, req, timeout):
@@ -488,16 +501,22 @@ def _open(key, req, timeout):
 def _fetch(key, req, timeout) -> bytes:
     """The body of the answer to one request, or AskError. That is raised only after the ``except``, and no name here keeps
     it: else it would hold the answer of the service and the request with the key until the next garbage collection (19)."""
+    code = 0
     try:
         with _open(key, req, timeout) as r:
+            code = 200
             data = r.read(MAX_BODY + 1)
-        if len(data) <= MAX_BODY:
+            missing = _missing(r)
+        if len(data) > MAX_BODY:
+            fault = AskError("net", "too large", code)
+        elif missing:
+            fault = AskError("bad", "IncompleteRead", code)
+        else:
             return data
-        fault = AskError("net", "too large", 200)
     except urllib.error.HTTPError as e:
         fault = _refusal(service_of(key).api, e)
     except (OSError, http.client.HTTPException) as e:
-        fault = _net_error(e)
+        fault = _net_error(e, code)
     try:
         raise fault
     finally:
@@ -532,15 +551,18 @@ def send(key, payload: dict, timeout: float = HTTP_TIMEOUT) -> dict:
         raise AskError("bad") from None
 
 
-def fetch_list(key, url: str, headers: dict):
-    """GET one of a service's own lists of models (the adapters' ``available``): its JSON, or AskError – with the same
-    kinds as a request."""
+def fetch_list(key, url: str, headers: dict, field: str) -> list:
+    """GET one of a service's own lists of models (the adapters' ``available``): the list in ``field`` of its JSON, or
+    AskError – with the same kinds as a request. An empty list is one; an answer without a list is unusable (FSC-0029)."""
     req = urllib.request.Request(url, headers=headers, method="GET")
     raw = _fetch(key, req, LIST_TIMEOUT)
     try:
-        return json.loads(raw.decode("utf-8"))
-    except (ValueError, RecursionError):
-        raise AskError("bad") from None
+        rows = json.loads(raw.decode("utf-8")).get(field)
+    except (ValueError, AttributeError, RecursionError):
+        rows = None
+    if not isinstance(rows, list):
+        raise AskError("bad", "no list", 200)
+    return rows
 
 
 class _Fetching:

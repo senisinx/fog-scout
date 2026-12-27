@@ -229,10 +229,9 @@ def reply_json(reply: dict) -> dict:
 def available(key: str) -> list[dict]:
     """The models this key can use, newest first: [{"id", "line", "active"}]. Only the key is sent. The list does not
     say what a model can do, so only the known lines are taken; one with a shutdown date comes after the others."""
-    data = fetch_list(key, MODELS_URL, {"Authorization": "Bearer " + str(key).strip()})
+    rows = fetch_list(key, MODELS_URL, {"Authorization": "Bearer " + str(key).strip()}, "data")
     today, found = date.today().isoformat(), []
-    rows = data.get("data") if isinstance(data, dict) else None
-    for m in rows if isinstance(rows, list) else ():
+    for m in rows:
         name = m.get("id") if isinstance(m, dict) else None
         hit = _NAME.fullmatch(name) if isinstance(name, str) and len(name) <= 64 else None
         ends = str(m.get("shutdown_date") or "")[:10] if hit else ""
