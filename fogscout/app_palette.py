@@ -533,9 +533,9 @@ class PaletteMixin:
     def _ai_models_show(self):
         """The model box shows what is really used (askai.set_model takes no other value, F08), the line below it a newer
         one."""
-        self._ai_newer = self._ai_newest()
         name = self._ai_name()
         askai.set_model(self.settings.get(name + "_model"), name)
+        self._ai_newer = self._ai_newest()                # FSC-0028 (Codex 29): after it – the newer one of this line
         rows = self._ai_models()
         self.cl_model_box.configure(values=[text for _value, text in rows])
         self.cl_model_var.set(dict(rows)[askai.service(name).pick])
@@ -633,10 +633,11 @@ class PaletteMixin:
                 self.settings.set(k, bool(var.get()))
             askai.recheck()
             # FSC-0022 (10): a text that is no choice any more (the list it came from is gone) changes nothing
-            picked = next((k for k, t in self._ai_models() if t == self.cl_model_var.get()), None)
-            if picked is None:
+            picked, s = next((k for k, t in self._ai_models() if t == self.cl_model_var.get()), None), askai.service(name)
+            # FSC-0028 (Codex 28): the box may still show a model that was refused or is not listed any more
+            if picked not in (*s.api.PICKS, s.pick, s.choice.newer()):
                 self._ai_models_show()
-            elif picked != askai.service(name).pick or picked != self.settings.get(name + "_model"):
+            elif picked != s.pick or picked != self.settings.get(name + "_model"):
                 self.settings.set(name + "_model", picked)
                 self._ai_models_show()
                 self._claude_cost_show()
