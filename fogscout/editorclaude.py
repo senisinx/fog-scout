@@ -713,10 +713,12 @@ class ClaudeMixin:
     @staticmethod
     def _found_at(base, sent, at, box) -> tuple:
         """FSC-0037: a finding (output second, box on the still) → (second, box on the recording's own picture or None). It
-        belongs to the nearest of the stills that were ``sent``: with another clip at ``at`` it is where that still is. Only
-        sums, this is the window's thread."""
+        belongs to the nearest of the stills that were ``sent``: with another clip at ``at``, or so far from it that the box
+        would not hide what the still shows (round 3: 4), it is where that still is. Only sums, this is the window's
+        thread."""
         still = min(sent, key=lambda s: abs(s.at - at))
-        if sequence.source_at(base.parts, at)[0] != still.clip:
+        clip, src_t = sequence.source_at(base.parts, at)
+        if clip != still.clip or abs(src_t - still.src_t) > highlights.CHECK_WINDOW_S:
             at = still.at
         if box is not None:
             box = highlights.uncrop(box, still.crop)
