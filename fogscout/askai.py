@@ -525,7 +525,7 @@ def _fetch(key, req, timeout) -> bytes:
     except urllib.error.HTTPError as e:
         fault = _refusal(service_of(key).api, e)
     except (OSError, http.client.HTTPException) as e:
-        fault = _net_error(e, code)
+        fault = _net_error(e, code or (200 if getattr(e, "came", False) else 0))     # broken off in its head: one too
     try:
         raise fault
     finally:

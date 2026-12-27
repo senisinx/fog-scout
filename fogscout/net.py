@@ -138,6 +138,7 @@ class _Timed:
     write is at most ``PIECE`` bytes: what it raises ends the request there (what is out already cannot be called
     back)."""
     ends = wanted = None
+    came = False                                              # whether a byte of an answer did
     PIECE = 65536
 
     def _left(self):
@@ -149,7 +150,9 @@ class _Timed:
 
     def recv_into(self, *args, **kwargs):
         self._left()
-        return super().recv_into(*args, **kwargs)
+        n = super().recv_into(*args, **kwargs)
+        self.came = self.came or n > 0
+        return n
 
     def sendall(self, data, *args, **kwargs):           # through ``send`` for every piece, whatever socket is below
         with memoryview(data) as view, view.cast("B") as octets:
@@ -215,6 +218,15 @@ class _TimedConnect:
             if sock is not None:
                 sock.close()
         raise fault[0](*fault[1])
+
+    def getresponse(self):
+        """An error in the head of the answer says whether any of it had come (``came``, FSC-0029, round 3: 1)."""
+        sock = self.sock                                      # http.client lets go of it before it raises
+        try:
+            return super().getresponse()
+        except (OSError, http.client.HTTPException) as e:
+            e.came = getattr(sock, "came", False)
+            raise
 
     def _tunnel(self):
         super()._tunnel()
