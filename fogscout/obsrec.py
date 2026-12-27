@@ -908,7 +908,9 @@ JOIN_SLACK_S, JOIN_SLACK = 2.0, 0.005      # how much shorter than its parts a j
 def _joined_whole(parts: list[str], out: str, ffmpeg: str, run=None) -> bool:
     """1.57.190 (review E-F1, reproduced): ffmpeg's concat ends with 0 although a part could not be opened (held by a
     virus scanner for a moment) – the file then has only the first part, and the round was replaced by its pre-roll.
-    The result must be as long as its parts; when a part's length cannot be read, about as large."""
+    The result must be as long as its parts; when a part's length cannot be read, about as large. FSC-0049: asked
+    only after ffmpeg read every part without an error (merge_files) – a short part fits into JOIN_SLACK_S, a small
+    one into the tenth of the sizes."""
     lengths = [media_duration(p, ffmpeg, run) for p in parts]
     if None not in lengths:
         got, want = media_duration(out, ffmpeg, run), sum(lengths)
@@ -946,7 +948,11 @@ def merge_files(parts: list[str], out: str, ffmpeg: str | None = None, run=None)
                                 "-map", "0", "-c", "copy", out])
     finally:
         fsops.discard_tmp(lst)
-    ok = rc == 0 and os.path.exists(out) and os.path.getsize(out) > 0 and _joined_whole(parts, out, ffmpeg, run)
+    # FSC-0049: joined is only what ffmpeg read to the end without a word – a part it cannot open or read is an error
+    # line and still exit code 0 (not -xerror: that also ends a good join of .mp4/.mov parts, whose sound starts a
+    # few samples before the part before it ends). Then the result is measured against its parts
+    ok = (rc == 0 and not err.strip() and os.path.exists(out) and os.path.getsize(out) > 0
+          and _joined_whole(parts, out, ffmpeg, run))
     if not ok:
         log.info("ffmpeg: Zusammenfügen fehlgeschlagen (%s): %s", rc, tail(err, 400))
         try:

@@ -2,6 +2,7 @@
 every kind the program takes still opens, a text that lists other files or addresses does not. Only files made here;
 the one address named is a listener of this test on 127.0.0.1. Skipped without imageio-ffmpeg."""
 import ast
+import logging
 import os
 import re
 import socket
@@ -244,15 +245,65 @@ def test_joining_real_parts_still_works(tmp_path):
 @pytest.mark.parametrize("first", [True, False])
 @pytest.mark.parametrize("text", [MANIFEST, LIST], ids=["manifest", "list"])
 def test_a_part_of_a_joined_recording_is_never_read_as_a_list(tmp_path, other, first, text):
-    real, fake, out = _video(tmp_path / "a.mkv"), _text(tmp_path / "b.mkv", text.format("other.mp4")), str(tmp_path / "out.mkv")
-    joined = obsrec.merge_files([fake, real] if first else [real, fake], out)
-    if os.path.exists(out):                    # the part before it alone: nothing of the file the text names
-        assert not first and obsrec.media_duration(out) == pytest.approx(2, abs=0.3)
-        assert clipedit._probe(out, FF).width == 160
-        os.remove(out)
+    real, fake = _video(tmp_path / "a.mkv"), _text(tmp_path / "b.mkv", text.format("other.mp4"))
+    pre, rnd = (fake, real) if first else (real, fake)
+    before = _bytes(pre, rnd)
+    assert not obsrec.merge_files([pre, rnd], str(tmp_path / "out.mkv"))
+    assert obsrec.Recorder._join(str(tmp_path), pre, rnd) == (rnd, os.path.basename(pre), 0.0, False)
+    assert _bytes(pre, rnd) == before                                               # both as they were …
+    assert sorted(os.listdir(tmp_path)) == ["a.mkv", "b.mkv", "other.mp4"]          # … and nothing else is left
+
+
+def _bytes(*paths) -> list:
+    out = []
+    for path in paths:
+        with open(path, "rb") as f:
+            out.append(f.read())
+    return out
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("kind", [*OBS_KINDS, "mkv without a length"])
+def test_a_pre_roll_and_its_round_become_one_file(tmp_path, caplog, kind):
+    """Each container OBS writes, joined as the recorder joins: the round's file holds both, the pre-roll is gone.
+    Also a recording without a length in its head (OBS ended while it wrote: only .mkv has none then)."""
+    ext, extra = OBS_KINDS.get(kind, (".mkv", ["-live", "1"]))
+    pre, rnd = _obs(tmp_path / f"a (Vorlauf){ext}", 4, *extra), _obs(tmp_path / f"a{ext}", 2, *extra)
+    assert (obsrec.media_duration(pre) is None) is (kind == "mkv without a length")
+    with caplog.at_level(logging.INFO, logger=obsrec.log.name):
+        file, pre_left, pre_s, joined = obsrec.Recorder._join(str(tmp_path), pre, rnd)
+    said = [diagnose.home_masked(r.getMessage().replace(str(tmp_path), "<tmp>")) for r in caplog.records]
+    assert (file, pre_left, joined) == (rnd, "", True), said             # what ffmpeg said, if it did not join
+    assert os.listdir(tmp_path) == [os.path.basename(rnd)]
+    assert pre_s == (0.0 if kind == "mkv without a length" else pytest.approx(4, abs=0.3))
+    assert obsrec.media_duration(rnd) == pytest.approx(6, abs=0.4) and obsrec.audio_tracks(rnd) == 1
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("case", ["no video", "held"])
+def test_a_join_without_all_of_the_round_leaves_both_files(tmp_path, monkeypatch, case):
+    """ffmpeg ends its joining with 0 also when it could not read the round: a small file that is no video, or a
+    short one something else holds for that moment. The pre-roll alone never becomes the round."""
+    pre = _obs(tmp_path / "a (Vorlauf).mkv", 4)
+    if case == "no video":
+        rnd = str(tmp_path / "a.mkv")
+        with open(rnd, "wb") as f:
+            f.write(bytes(2000))
     else:
-        assert not joined
-    assert sorted(os.listdir(tmp_path)) == ["a.mkv", "b.mkv", "other.mp4"]          # the parts stay, no list is left
+        rnd, real = _obs(tmp_path / "a.mkv", 1), obsrec._run
+
+        def held(args, timeout=obsrec.FFMPEG_TIMEOUT):
+            if "concat" not in args:
+                return real(args, timeout=timeout)
+            os.rename(rnd, rnd + ".held")
+            try:
+                return real(args, timeout=timeout)
+            finally:
+                os.rename(rnd + ".held", rnd)
+        monkeypatch.setattr(obsrec, "_run", held)
+    before = _bytes(pre, rnd)
+    assert obsrec.Recorder._join(str(tmp_path), pre, rnd) == (rnd, os.path.basename(pre), 0.0, False)
+    assert _bytes(pre, rnd) == before and sorted(os.listdir(tmp_path)) == ["a (Vorlauf).mkv", "a.mkv"]
 
 
 @needs_ffmpeg
