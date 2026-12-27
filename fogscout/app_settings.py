@@ -955,9 +955,11 @@ class SettingsTab:
         old, self.settings.data = self.settings.data, data
         if not self._settings_replaced(old, _("Einstellungen importieren")):
             return
-        if unclean:
-            self._log(unclean, "System")
         self._log(_("Einstellungen importiert aus {path}.", path=path), "System")
+        if unclean:                      # round 3 (7): a line in the log would be gone with the restart
+            self._log(unclean, "System")
+            self._inform(_("Einstellungen importieren"), unclean + " " + _("Bitte das Programm jetzt neu starten."))
+            return
         from . import restart
         try:
             ok = restart.spawn_helper(self.root_dir)
