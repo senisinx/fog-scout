@@ -295,6 +295,8 @@ T = {
         '설정 저장됨: {path}',
     'Das ist keine Einstellungsdatei von Fog Scout ({error}).':
         'Fog Scout 설정 파일이 아닙니다({error}).',
+    'Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben.':
+        '파일의 편집 템플릿을 확인할 수 없습니다 – 기존 템플릿을 유지합니다.',
     'Einstellungen importiert aus {path}.':
         '{path}에서 설정을 가져왔습니다.',
     'Bitte das Programm jetzt neu starten.':
@@ -2426,6 +2428,8 @@ T = {
         '자막이 너무 많음',
     'Untertitel {a}–{b}: „{t}“':
         '자막 {a}–{b}: ‘{t}’',
+    '{ki}: Diesem API-Key fehlt das Recht, die Liste der Modelle zu lesen („api.model.read“) – in der {ki_site} erlauben („API-Key holen“ öffnet sie).':
+        '{ki}: 이 API 키에는 모델 목록을 읽을 권한(‘api.model.read’)이 없습니다 – {ki_site}에서 허용하세요(‘API 키 받기’로 엽니다).',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}: 이 API 키로는 요청을 보낼 수 없습니다 – {ki_site}에서 확인하세요(‘API 키 받기’로 엽니다).',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
@@ -4771,6 +4775,8 @@ T = {
         '완성된 편집의 정지 화면 8개(내보내기처럼 잘리고 가린 영역은 가려짐)를 {ki}에게 보냅니다. {ki}가 아직 읽을 수 있는 이름이나 채팅, 그 밖에 이대로 공유하면 안 되는 것을 알려 줍니다. 결과를 클릭하면 그 위치로 이동하고 가리기 상자를 제안합니다.',
     '{ki} prüft {n} Standbilder des fertigen Schnitts …':
         '{ki}가 완성된 편집의 정지 화면 {n}개를 확인하는 중 …',
+    '{n} von {m} Standbildern geprüft.':
+        '정지 화면 {m}개 중 {n}개를 확인했습니다.',
     '{ki} hat nichts gefunden, das so nicht geteilt werden sollte.':
         '{ki}가 이대로 공유하면 안 되는 것을 찾지 못했습니다.',
     'Springt hin und schlägt einen Zensurkasten für diese Stelle vor.':

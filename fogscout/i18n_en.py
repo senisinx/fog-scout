@@ -206,6 +206,8 @@ EN = {
     "Einstellungen gesichert: {path}": "Settings saved: {path}",
     "Das ist keine Einstellungsdatei von Fog Scout ({error}).":
         "This is not a Fog Scout settings file ({error}).",
+    'Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben.':
+        'The editing templates from the file could not be checked – the present ones stay.',
     "Einstellungen importiert aus {path}.": "Settings imported from {path}.",
     "Bitte das Programm jetzt neu starten.": "Please restart the program now.",
     "Speichert alle Einstellungen in eine Datei: Hotkeys, Grösse und Drehung pro Map, eigene Map-Zuordnungen, "
@@ -1930,6 +1932,8 @@ EN = {
         'too many subtitles',
     'Untertitel {a}–{b}: „{t}“':
         'subtitle {a}–{b}: “{t}”',
+    '{ki}: Diesem API-Key fehlt das Recht, die Liste der Modelle zu lesen („api.model.read“) – in der {ki_site} erlauben („API-Key holen“ öffnet sie).':
+        '{ki}: this API key lacks the right to read the list of models (“api.model.read”) – allow it in the {ki_site} (“Get API key” opens it).',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}: this API key may not send requests – check it in the {ki_site} (“Get API key” opens it).',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
@@ -3481,6 +3485,8 @@ EN = {
     "Export prüfen": "Check the export",
     "Schickt acht Standbilder des fertigen Schnitts (Bildausschnitt wie im Export, bereits zensierte Bereiche zensiert) an {ki}; {ki} meldet noch lesbare Namen oder Chat und anderes, das so nicht geteilt werden sollte. Ein Klick auf einen Fund springt hin und schlägt einen Zensurkasten vor.": "Sends eight stills of the finished cut (cropped as in the export, censored areas censored) to {ki}; {ki} reports names or chat still readable and anything else that should not be shared like this. A click on a finding jumps there and suggests a censor box.",
     "{ki} prüft {n} Standbilder des fertigen Schnitts …": "{ki} is checking {n} stills of the finished cut …",
+    '{n} von {m} Standbildern geprüft.':
+        '{n} of {m} stills checked.',
     "{ki} hat nichts gefunden, das so nicht geteilt werden sollte.": "{ki} found nothing that should not be shared like this.",
     "Springt hin und schlägt einen Zensurkasten für diese Stelle vor.": "Jumps there and suggests a censor box for this spot.",
     "Springt hin.": "Jumps there.",

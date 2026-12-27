@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import functools
 import http.client
+import socket
 import ssl
 import time
 import urllib.error
@@ -137,6 +138,7 @@ class _Timed:
     write is at most ``PIECE`` bytes: what it raises ends the request there (what is out already cannot be called
     back)."""
     ends = wanted = None
+    came = False                                              # whether a byte of an answer did
     PIECE = 65536
 
     def _left(self):
@@ -148,7 +150,9 @@ class _Timed:
 
     def recv_into(self, *args, **kwargs):
         self._left()
-        return super().recv_into(*args, **kwargs)
+        n = super().recv_into(*args, **kwargs)
+        self.came = self.came or n > 0
+        return n
 
     def sendall(self, data, *args, **kwargs):           # through ``send`` for every piece, whatever socket is below
         with memoryview(data) as view, view.cast("B") as octets:
@@ -158,9 +162,9 @@ class _Timed:
                     done += self.send(rest, *args, **kwargs)
 
     def send(self, data, *args, **kwargs):
-        self._left()
         if self.wanted is not None:
             self.wanted()
+        self._left()                                          # after it: what asking took counts (FSC-0029, round 3: 8)
         with memoryview(data) as view, view.cast("B") as octets, octets[:self.PIECE] as piece:
             return super().send(piece, *args, **kwargs)
 
@@ -169,13 +173,64 @@ class TimedTls(_Timed, ssl.SSLSocket):
     pass
 
 
+class TimedTcp(_Timed, socket.socket):
+    pass
+
+
 class _TimedConnect:
     """An HTTP connection with a limit for the whole request: its timeout (so long an answer may take) and ``spare``
-    seconds for connecting and sending. ``wanted``: see ``_Timed`` – asked from the first byte on."""
+    seconds for connecting and sending. ``wanted``: see ``_Timed`` – asked from the first byte on. FSC-0029 (21): connecting
+    counts from its beginning – every address of the host, a proxy's answer and the TLS handshake share what is left. Only
+    the system's look-up of the name cannot be broken off (that would take a thread of its own); its time counts, and
+    nothing begins after it when the limit is over."""
 
     def __init__(self, *args, spare=15.0, wanted=None, **kwargs):
         super().__init__(*args, **kwargs)
         self._ends, self._wanted = time.monotonic() + (self.timeout or 0) + spare, wanted
+        self.__dict__.pop("_create_connection", None)         # http.client's own place for it – the method below instead
+        # (not set as an attribute: the connection would hold itself, and with it the key)
+
+    def _rest(self) -> float:
+        left = self._ends - time.monotonic()
+        if left <= 0:
+            raise TimeoutError("time limit of the whole request")
+        return min(left, self.timeout or left)
+
+    def _create_connection(self, address, _timeout=None, source=None):
+        """As ``socket.create_connection``, but all addresses together have one limit, and each is used as it was found (that
+        one would look it up again, without an IPv6 address's scope)."""
+        fault = OSError, ("no address",)                      # no exception in a name: it would hold this frame and the key
+        for family, kind, proto, _name, where in socket.getaddrinfo(*address, 0, socket.SOCK_STREAM):
+            sock = None
+            try:
+                sock = TimedTcp(family, kind, proto)
+                sock.ends, sock.wanted = self._ends, self._wanted     # from the first byte on, also what a proxy is asked
+                if source:
+                    sock.bind(source)
+                sock.settimeout(self._rest())
+                sock.connect(where)
+                sock.settimeout(self._rest())                 # the handshake has this as a whole
+                return sock
+            except TimeoutError:
+                fault = TimeoutError, ("timed out",)
+            except OSError as e:
+                fault = type(e), e.args
+            if sock is not None:
+                sock.close()
+        raise fault[0](*fault[1])
+
+    def getresponse(self):
+        """An error in the head of the answer says whether any of it had come (``came``, FSC-0029, round 3: 1)."""
+        sock = self.sock                                      # http.client lets go of it before it raises
+        try:
+            return super().getresponse()
+        except (OSError, http.client.HTTPException) as e:
+            e.came = getattr(sock, "came", False)
+            raise
+
+    def _tunnel(self):
+        super()._tunnel()
+        self.sock.settimeout(self._rest())                    # the proxy has taken its part of it
 
     def connect(self):
         super().connect()

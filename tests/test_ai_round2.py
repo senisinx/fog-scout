@@ -262,8 +262,9 @@ def test_03_the_check_of_a_key_has_a_permit_too(card, monkeypatch, meanwhile):
 
 
 # ------------------------------------------------------------------ 5, 9: the import
-def _import(tmp_path, card, meanwhile, **values):
-    """The real way: read, confirmed, put off by an editor that still saves, ``meanwhile``, then carried out."""
+def _import(tmp_path, card, meanwhile, said=None, told=None, **values):
+    """The real way: read, confirmed, put off by an editor that still saves, ``meanwhile``, then carried out.
+    ``said``: takes the lines of the log; ``told``: the texts of the windows."""
     c = card()
     c.cl_key_var.set(CLAUDE)
     backup = tmp_path / "backup.json"
@@ -284,6 +285,10 @@ def _import(tmp_path, card, meanwhile, **values):
                 return True
             waiting.append(then)
             return False
+    if said is not None:
+        App._log = lambda self, text, *a: said.append(text)
+    if told is not None:
+        App._inform = lambda self, title, text: told.append(text)
     app_settings.SettingsTab._import_settings(App(), str(backup))
     meanwhile(c)
     waiting[0]()
@@ -421,7 +426,8 @@ def test_25_a_model_that_is_no_name_costs_no_answer(api, monkeypatch, name, mode
     api(name)
     field = "modelVersion" if name == "gemini" else "model"
     monkeypatch.setattr(askai, "OPENER", types.SimpleNamespace(open=lambda req, timeout=None: io.BytesIO(
-        json.dumps(dict(_answer(name, "x"), **{field: model})).encode())))
+        b'{"data": [], "models": []}' if req.get_method() == "GET"
+        else json.dumps(dict(_answer(name, "x"), **{field: model})).encode())))
     m = askai.service(name).meter
     assert askai.ask(test_ai_review.KEYS[name], "question", CATALOGUE) == ("ok", ["a"])
     assert m.requests == 1 and len(m.model) < 100

@@ -2681,7 +2681,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.text_find_btn.setEnabled(not self._text_busy and self._finder is not None)
         self.text_take_btn.setVisible(hits)
         self.text_drop_btn.setVisible(hits)
-        self.cl_names_btn.setVisible(hits and bool(self.claude_key()) and bool(self.claude_frame()))
+        self.cl_names_btn.setVisible(hits and not self._found_shown() and bool(self.claude_key())
+                                     and bool(self.claude_frame()))
         self.cl_names_btn.setEnabled(not self._claude_busy)
 
     # ---- projects (1.16)

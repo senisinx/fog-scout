@@ -1627,6 +1627,46 @@ def fit_filter(w: int, h: int, fps: float) -> str:
             f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fps:g},format=yuv420p")
 
 
+_FITTED: dict = {}                                    # (own size, the first one's size) → fitted()
+
+
+def fitted(info: Info, first: Info, ffmpeg: str | None = None):
+    """FSC-0037: where ``fit_filter`` puts a picture of ``info`` in the first recording's: (x, y, w, h) in fractions of that,
+    or None when ffmpeg does not say. No sum of its own: the export's filter is run once on a white picture of that size, and
+    the white is measured."""
+    from PIL import Image
+    sizes = (info.width, info.height), (first.width, first.height)
+    if sizes[0] == sizes[1]:
+        return 0.0, 0.0, 1.0, 1.0
+    if sizes not in _FITTED:
+        ffmpeg, (w, h) = ffmpeg or ffmpeg_exe(), sizes[1]
+        if not ffmpeg or not info.ok or not first.ok:
+            return None
+        try:
+            data = subprocess.run(
+                [ffmpeg, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i",
+                 "color=c=white:s={}x{}:r=1,format=yuv420p".format(*sizes[0]), "-frames:v", "1", "-vf",
+                 fit_filter(w, h, 1), "-f", "rawvideo", "-pix_fmt", "gray", "-"], stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30, creationflags=_flags()).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        if len(data) < w * h:
+            return None
+        box = Image.frombytes("L", (w, h), data[:w * h]).point(lambda v: 255 * (v > 127)).getbbox()
+        if box is None:
+            return None
+        _FITTED[sizes] = box[0] / w, box[1] / h, (box[2] - box[0]) / w, (box[3] - box[1]) / h
+    return _FITTED[sizes]
+
+
+def crop_shown(crop, first: Info) -> tuple:
+    """FSC-0037: the part of the first recording's picture that a montage's export shows (``crop_px``), in fractions."""
+    if not crop:
+        return 0.0, 0.0, 1.0, 1.0
+    w, h, x, y = crop_px(crop, first.width, first.height)
+    return x / first.width, y / first.height, w / first.width, h / first.height
+
+
 AUDIO_FIT = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo"
 
 

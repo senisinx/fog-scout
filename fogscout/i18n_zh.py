@@ -295,6 +295,8 @@ T = {
         '设置已保存：{path}',
     'Das ist keine Einstellungsdatei von Fog Scout ({error}).':
         '这不是 Fog Scout 设置文件（{error}）。',
+    'Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben.':
+        '无法检查文件中的剪辑模板 – 保留现有模板。',
     'Einstellungen importiert aus {path}.':
         '已从 {path} 导入设置。',
     'Bitte das Programm jetzt neu starten.':
@@ -2426,6 +2428,8 @@ T = {
         '字幕过多',
     'Untertitel {a}–{b}: „{t}“':
         '字幕 {a}–{b}：“{t}”',
+    '{ki}: Diesem API-Key fehlt das Recht, die Liste der Modelle zu lesen („api.model.read“) – in der {ki_site} erlauben („API-Key holen“ öffnet sie).':
+        '{ki}：此 API 密钥缺少读取模型列表的权限（“api.model.read”），请在 {ki_site} 中允许（“获取 API 密钥”会打开它）。',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}：此 API 密钥无权发送请求，请在 {ki_site} 中检查（“获取 API 密钥”会打开它）。',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
@@ -4771,6 +4775,8 @@ T = {
         '将完成剪辑的八张静帧（按导出方式裁剪，打码区域已打码）发送给 {ki}；{ki} 会报告仍可辨认的名称或聊天，以及其他不应以这种方式分享的内容。单击某项发现会跳到该处并建议一个打码框。',
     '{ki} prüft {n} Standbilder des fertigen Schnitts …':
         '{ki} 正在检查完成剪辑的 {n} 张静帧…',
+    '{n} von {m} Standbildern geprüft.':
+        '已检查 {m} 张静帧中的 {n} 张。',
     '{ki} hat nichts gefunden, das so nicht geteilt werden sollte.':
         '{ki} 没有发现不应以这种方式分享的内容。',
     'Springt hin und schlägt einen Zensurkasten für diese Stelle vor.':

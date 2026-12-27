@@ -141,10 +141,13 @@ def served(reply: dict) -> tuple:
 
 
 def _store_refused(err: dict, details: list) -> bool:
-    """FSC-0022 (O5, as Fog Translate): Google does not take ``store`` – never again without it."""
-    fields = [v.get("field") for d in details if isinstance(d.get("fieldViolations"), list)
-              for v in d["fieldViolations"] if isinstance(v, dict)]
-    return "store" in fields or re.search(r"\bstore\b", str(err.get("message", ""))) is not None
+    """FSC-0022 (O5, as Fog Translate): Google does not take ``store`` – never again without it. FSC-0029 (14): in capitals
+    and as the end of a longer path in any form ("generationConfig.store", "request['store']") too, or named in words."""
+    found = [v for d in details if isinstance(d.get("fieldViolations"), list) for v in d["fieldViolations"]
+             if isinstance(v, dict)]
+    return (any(re.search(r"(?:^|\W)store\W*$", str(v.get("field")), re.IGNORECASE) for v in found)
+            or any(re.search(r"\bstore\b", str(text), re.IGNORECASE)
+                   for text in [err.get("message", "")] + [v.get("description", "") for v in found]))
 
 
 def error_kind(code: int, err: dict) -> str:
@@ -160,10 +163,10 @@ def error_kind(code: int, err: dict) -> str:
         return "quota"
     if code == 429:
         return "rate"
+    if code in (400, 404, 422) and _store_refused(err, details):       # before "gone": no other model is asked then
+        return "store"
     if code == 404:
         return "gone"
-    if code == 400 and _store_refused(err, details):
-        return "store"
     if code in (400, 413, 422):
         return "request"
     return "busy" if code >= 500 else "net"
@@ -198,9 +201,8 @@ def reply_json(reply: dict) -> dict:
 def available(key: str) -> list[dict]:
     """The models this key can use, newest first: [{"id", "line", "active"}]. Only the key is sent. The list says neither
     what a model reads nor when it ends, so only the known lines are taken; previews come after finished models."""
-    data = fetch_list(key, MODELS_URL, {"x-goog-api-key": str(key).strip()})
-    rows, found = data.get("models") if isinstance(data, dict) else None, []
-    for m in rows if isinstance(rows, list) else ():
+    found = []
+    for m in fetch_list(key, MODELS_URL, {"x-goog-api-key": str(key).strip()}, "models"):
         name = m.get("name") if isinstance(m, dict) else None
         name = name.removeprefix("models/") if isinstance(name, str) and len(name) <= 80 else ""
         can = m.get("supportedGenerationMethods") if name else None

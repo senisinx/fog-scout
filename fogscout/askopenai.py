@@ -181,7 +181,11 @@ def served(reply: dict) -> tuple:
 
 
 def error_kind(code: int, err: dict) -> str:
-    """AskError's kind for an HTTP error of the API."""
+    """AskError's kind for an HTTP error of the API. FSC-0029 (N4): a restricted key without a right comes as a 401 or a 403
+    that names the right ("Missing scopes: api.model.read") – that is no wrong key."""
+    said = str(err.get("message", "")).lower()
+    if code in (401, 403) and "missing scope" in said:
+        return "models" if "api.model.read" in said else "denied"
     if code == 401:
         return "auth"
     if code == 402 or (code in (400, 403, 429) and (err.get("code") in NO_CREDIT or err.get("type") in NO_CREDIT)):
@@ -225,10 +229,9 @@ def reply_json(reply: dict) -> dict:
 def available(key: str) -> list[dict]:
     """The models this key can use, newest first: [{"id", "line", "active"}]. Only the key is sent. The list does not
     say what a model can do, so only the known lines are taken; one with a shutdown date comes after the others."""
-    data = fetch_list(key, MODELS_URL, {"Authorization": "Bearer " + str(key).strip()})
+    rows = fetch_list(key, MODELS_URL, {"Authorization": "Bearer " + str(key).strip()}, "data")
     today, found = date.today().isoformat(), []
-    rows = data.get("data") if isinstance(data, dict) else None
-    for m in rows if isinstance(rows, list) else ():
+    for m in rows:
         name = m.get("id") if isinstance(m, dict) else None
         hit = _NAME.fullmatch(name) if isinstance(name, str) and len(name) <= 64 else None
         ends = str(m.get("shutdown_date") or "")[:10] if hit else ""

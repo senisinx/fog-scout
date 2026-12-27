@@ -295,6 +295,8 @@ T = {
         'Impostazioni salvate: {path}',
     'Das ist keine Einstellungsdatei von Fog Scout ({error}).':
         'Questo non è un file di impostazioni di Fog Scout ({error}).',
+    'Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben.':
+        'Non è stato possibile controllare i modelli di montaggio del file – restano quelli attuali.',
     'Einstellungen importiert aus {path}.':
         'Impostazioni importate da {path}.',
     'Bitte das Programm jetzt neu starten.':
@@ -2426,6 +2428,8 @@ T = {
         'troppi sottotitoli',
     'Untertitel {a}–{b}: „{t}“':
         'sottotitolo {a}–{b}: «{t}»',
+    '{ki}: Diesem API-Key fehlt das Recht, die Liste der Modelle zu lesen („api.model.read“) – in der {ki_site} erlauben („API-Key holen“ öffnet sie).':
+        '{ki}: a questa chiave API manca il permesso di leggere l’elenco dei modelli («api.model.read») – concedilo nella {ki_site} («Ottieni chiave API» la apre).',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}: questa chiave API non può inviare richieste – controllala nella {ki_site} («Ottieni chiave API» la apre).',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
@@ -4771,6 +4775,8 @@ T = {
         "Invia a {ki} otto fermi immagine del montaggio finito (ritagliati come nell'esportazione, aree censurate censurate); {ki} segnala nomi o chat ancora leggibili e qualsiasi altra cosa che non andrebbe condivisa così. Un clic su un risultato salta lì e suggerisce un riquadro di censura.",
     '{ki} prüft {n} Standbilder des fertigen Schnitts …':
         '{ki} sta controllando {n} fermi immagine del montaggio finito …',
+    '{n} von {m} Standbildern geprüft.':
+        '{n} fermi immagine su {m} controllati.',
     '{ki} hat nichts gefunden, das so nicht geteilt werden sollte.':
         '{ki} non ha trovato nulla che non andrebbe condiviso così.',
     'Springt hin und schlägt einen Zensurkasten für diese Stelle vor.':

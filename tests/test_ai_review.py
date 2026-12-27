@@ -403,8 +403,10 @@ def test_the_older_prices_of_anthropic():
 
 
 def test_anthropic_picks_no_model_by_itself():
-    """O3: "fallbacks": "default" – which model answers then is Anthropic's choice, and Sonnet 5 costs more."""
-    for model in askclaude.PRICES:
+    """O3: "fallbacks": "default" – which model answers then is Anthropic's choice, and Sonnet 5 costs more. FSC-0029 (31):
+    the lines' models by their names too – ``PRICES`` alone had other names before the correction, and it was green."""
+    models = {*askclaude.PRICES, *askclaude.MODELS.values(), "claude-sonnet-5-6", "claude-sonnet-5-5"}
+    for model in models:
         url, head, data = askclaude.post(CLAUDE, askclaude.request_body("s", "x", askai.SCHEMA, model=model))
         assert "fallbacks" not in json.loads(data) and "anthropic-beta" not in {k.lower() for k in head}
 

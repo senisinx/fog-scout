@@ -295,6 +295,8 @@ T = {
         '設定を保存しました：{path}',
     'Das ist keine Einstellungsdatei von Fog Scout ({error}).':
         'これは Fog Scout の設定ファイルではありません（{error}）。',
+    'Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben.':
+        'ファイルの編集テンプレートを確認できませんでした – 現在のものを残します。',
     'Einstellungen importiert aus {path}.':
         '{path} から設定をインポートしました。',
     'Bitte das Programm jetzt neu starten.':
@@ -2426,6 +2428,8 @@ T = {
         '字幕が多すぎます',
     'Untertitel {a}–{b}: „{t}“':
         '字幕 {a}–{b}：「{t}」',
+    '{ki}: Diesem API-Key fehlt das Recht, die Liste der Modelle zu lesen („api.model.read“) – in der {ki_site} erlauben („API-Key holen“ öffnet sie).':
+        '{ki}：この API キーにはモデル一覧を読み取る権限（「api.model.read」）がありません – {ki_site} で許可してください（「API キーを取得」で開きます）。',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}：この API キーではリクエストを送信できません – {ki_site} で確認してください（「API キーを取得」で開きます）。',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
@@ -4771,6 +4775,8 @@ T = {
         '完成したカットの静止画 8 枚（エクスポートと同様に切り抜き、検閲した領域は検閲済み）を {ki} に送信します。{ki} は、まだ読める名前やチャット、その他このまま共有すべきでないものを報告します。指摘をクリックするとその場所へジャンプし、検閲枠を提案します。',
     '{ki} prüft {n} Standbilder des fertigen Schnitts …':
         '{ki} が完成したカットの静止画 {n} 枚を確認しています…',
+    '{n} von {m} Standbildern geprüft.':
+        '静止画 {m} 枚中 {n} 枚を確認しました。',
     '{ki} hat nichts gefunden, das so nicht geteilt werden sollte.':
         '{ki} は、このまま共有すべきでないものを見つけませんでした。',
     'Springt hin und schlägt einen Zensurkasten für diese Stelle vor.':

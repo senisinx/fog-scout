@@ -295,6 +295,8 @@ T = {
         'Настройки сохранены: {path}',
     'Das ist keine Einstellungsdatei von Fog Scout ({error}).':
         'Это не файл настроек Fog Scout ({error}).',
+    'Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben.':
+        'Не удалось проверить шаблоны монтажа из файла – остаются прежние.',
     'Einstellungen importiert aus {path}.':
         'Настройки импортированы из {path}.',
     'Bitte das Programm jetzt neu starten.':
@@ -2426,6 +2428,8 @@ T = {
         'слишком много субтитров',
     'Untertitel {a}–{b}: „{t}“':
         'субтитр {a}–{b}: «{t}»',
+    '{ki}: Diesem API-Key fehlt das Recht, die Liste der Modelle zu lesen („api.model.read“) – in der {ki_site} erlauben („API-Key holen“ öffnet sie).':
+        '{ki}: у этого ключа API нет права читать список моделей («api.model.read») — разрешите это в {ki_site} («Получить ключ API» открывает её).',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}: этот ключ API не может отправлять запросы — проверьте его в {ki_site} («Получить ключ API» открывает её).',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
@@ -4771,6 +4775,8 @@ T = {
         'Отправляет {ki} восемь кадров готового монтажа (обрезанных как в экспорте, с применённой цензурой); {ki} сообщает о ещё читаемых именах или чате и обо всём прочем, чем не стоит так делиться. Щелчок по находке переходит туда и предлагает область цензуры.',
     '{ki} prüft {n} Standbilder des fertigen Schnitts …':
         '{ki} проверяет кадры готового монтажа ({n})…',
+    '{n} von {m} Standbildern geprüft.':
+        'Проверено кадров: {n} из {m}.',
     '{ki} hat nichts gefunden, das so nicht geteilt werden sollte.':
         '{ki} не нашёл ничего, чем не стоит так делиться.',
     'Springt hin und schlägt einen Zensurkasten für diese Stelle vor.':
