@@ -79,6 +79,9 @@ def _put_new(user, *names):
         (user / name).write_bytes(_new_bytes(user, name))
 
 
+HANDED: list = []                                       # what the updater gave the last such merge as its input
+
+
 def _breaks(monkeypatch, act, answer=(1, "broke off")):
     """git's merge does only ``act()``; ``answer`` = what it says, or an exception: the updater itself ends there."""
     real = up._git
@@ -86,6 +89,7 @@ def _breaks(monkeypatch, act, answer=(1, "broke off")):
     def broken(root, *args, **kw):
         if args[0] != "merge":
             return real(root, *args, **kw)
+        HANDED[:] = [kw["stdin"]]
         act()
         if isinstance(answer, BaseException):
             raise answer
@@ -246,12 +250,7 @@ def test_nothing_is_tidied_up_while_the_git_of_the_update_still_runs(folder, mon
 
     def act():
         _put_new(folder, "aaa.py")
-        with open(folder / ".venv" / up.RUN_FILE, "r+b") as fh:
-            if sys.platform != "win32":
-                import fcntl
-                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)              # it is the parent's file here, not the one handed on
-                fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
-            running.append(subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], stdin=fh))
+        running.append(subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], stdin=HANDED[0]))
     try:
         if updater == "gone":
             _cut_off(folder, monkeypatch, act)
