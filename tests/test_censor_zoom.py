@@ -419,12 +419,16 @@ def _project(qapp, editor, tmp_path, parts, boxes, on=True):
                  and not win._pdirty and win._slot.in_flight is None and win._slot.path)
     file = win._slot.path
     editor.close(win)
-    _before(file)
+    _before(win._reg, file)
     return path, file
 
 
-def _before(file, **change):
-    """``file`` as a version before FSC-0039 left it."""
+def _before(reg, file, **change):
+    """``file`` as a version before FSC-0039 left it – in an earlier session: nothing remembers what was in it."""
+    for slot in list(reg.slots):
+        slot.thread.join(10)
+    reg._prune()
+    assert not reg.slots
     with open(file, encoding="utf-8") as fh:
         data = json.load(fh)
     data = {k: v for k, v in {**data, **change}.items() if k in KNOWN}
@@ -493,6 +497,7 @@ def test_the_hint_stays_until_it_is_answered(editor, qapp, reg, tmp_path):
     before = _content(file)
     win._fx_set(0, None, color=(0.1, 1.0, 1.0))
     win.goto(3.0)
+    win.project_flush()                                                       # as when the program ends
     editor.close(win)
     assert _content(file) != before
     again = editor(path)
@@ -522,7 +527,7 @@ def test_the_hint_with_the_autosave_off(editor, qapp, reg, tmp_path):
 def test_the_hint_of_a_project_that_may_only_be_read(editor, qapp, reg, tmp_path):
     """From a newer version: said each time, never written."""
     path, file = _project(qapp, editor, tmp_path, [Part(0, 4, zoom=FIXED)], [AROUND])
-    _before(file, version=project.CURRENT + 1)
+    _before(reg, file, version=project.CURRENT + 1)
     before = _bytes(file)
     for _n in range(2):
         win = editor(path)
@@ -545,7 +550,7 @@ def test_the_hint_of_a_montage(editor, qapp, reg, tmp_path):
     assert _pump(qapp, lambda: win._slot.has_file and win._slot.written_seq >= win._slot.latest_seq and not win._pdirty)
     file = win._slot.path
     editor.close(win)
-    _before(file)
+    _before(win._reg, file)
     win = editor(path, montage_file=file)
     assert _pump(qapp, lambda: _hint(win), 5), "no hint"
     win.notice.choose("ok")

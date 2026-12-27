@@ -7240,4 +7240,6 @@ T = {
         '다음 페이지로',
     'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
         '뒤로 간 다음 다시 앞으로 갑니다(Alt+→ 또는 마우스의 앞으로 버튼).',
+    'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
+        '이 프로젝트에는 확대와 가리기 상자가 있습니다. 이전 버전에서는 이 경우 상자 위치가 잘못 표시되었습니다. 내보내기 전에 모든 상자를 확인하세요.',
 }

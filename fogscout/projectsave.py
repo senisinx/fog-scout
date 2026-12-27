@@ -582,11 +582,12 @@ def source_meta(source) -> tuple:
 
 
 class Job:
-    __slots__ = ("seq", "content", "content_hash", "view", "view_event", "source", "kind")
+    __slots__ = ("seq", "content", "content_hash", "view", "view_event", "source", "kind", "checked", "check_event")
 
-    def __init__(self, seq, content, view, view_event, source, kind="write"):
+    def __init__(self, seq, content, view, view_event, source, kind="write", checked=False, check_event=False):
         self.seq, self.content, self.view, self.view_event = seq, content, view, bool(view_event)
         self.source, self.kind = dict(source or {}), kind
+        self.checked, self.check_event = bool(checked), bool(check_event)     # FSC-0039: project.boxes_unchecked; just said
         self.content_hash = project.content_hash(content) if content is not None else None
 
 
@@ -728,18 +729,20 @@ class Registry:
             slot.keys.add(pid)
 
     # -- submitting
-    def submit(self, slot: Slot, token, content: dict, view=None, view_event=False, source=None) -> int | None:
-        """The newest state from window ``token``: a job with the next ``seq`` replaces a waiting one (``view_event``
-        kept, 3.3). None when ``token`` does not own the slot (a late timer of a closed window, I2)."""
+    def submit(self, slot: Slot, token, content: dict, view=None, view_event=False, source=None,
+               checked=False, check_event=False) -> int | None:
+        """The newest state from window ``token``: a job with the next ``seq`` replaces a waiting one (``view_event`` and
+        ``check_event`` kept, 3.3). None when ``token`` does not own the slot (a late timer of a closed window, I2)."""
         with slot.cv:
             if slot.owner != token:
                 self.rejected += 1
                 return None
             seq = slot.next_seq
             slot.next_seq += 1
-            job = Job(seq, content, view, view_event, source)
-            if slot.pending is not None and slot.pending.view_event:
-                job.view_event = True
+            job = Job(seq, content, view, view_event, source, checked=checked, check_event=check_event)
+            if slot.pending is not None:
+                job.view_event = job.view_event or slot.pending.view_event
+                job.check_event = job.check_event or slot.pending.check_event
             slot.pending = job
             slot.latest, slot.latest_seq = job, seq
             slot.cv.notify_all()
@@ -824,14 +827,14 @@ class Registry:
 
     def _data(self, slot, job) -> bytes:
         rev = {"seq": job.seq, "writer": self.writer or "", "saved": time.time()}
-        d = project.to_dict2(job.content, slot.pid or "", job.source, rev, job.view)
+        d = project.to_dict2(job.content, slot.pid or "", job.source, rev, job.view, job.checked)
         return json.dumps(d, indent=1, ensure_ascii=False).encode("utf-8")
 
     def _write(self, slot: Slot, job: Job):
         if slot.status in ("missing", "conflict", "ambiguous", "readonly"):
             self.rescue(slot, job, "fehlt" if slot.status == "missing" else "rettung")
             return
-        view_due = job.view_event and project.view_differs(job.view, slot.disk_view)
+        view_due = job.view_event and project.view_differs(job.view, slot.disk_view) or job.check_event
         if slot.has_file and job.source.get("sha256") and source_meta(job.source) != slot.disk_meta:
             view_due = True                             # 1.18.1: the recording's hash came after the first write
         same = job.content_hash == (slot.disk_content_hash if slot.has_file else slot.baseline_hash) \
@@ -1016,7 +1019,7 @@ class Registry:
                 slot.reason = (slot.reason + "+norescue").lstrip("+")
             return None
         rev = {"seq": job.seq, "writer": self.writer or "", "saved": time.time()}
-        d = project.to_dict2(job.content, slot.pid or "", job.source, rev, job.view)
+        d = project.to_dict2(job.content, slot.pid or "", job.source, rev, job.view, job.checked)
         d["local"] = {"path": slot.path, "art": art}
         data = json.dumps(d, indent=1, ensure_ascii=False).encode("utf-8")
         lkey = local_key(slot.pid, job.source.get("path") or slot.path)

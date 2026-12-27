@@ -259,12 +259,21 @@ def valid_id(pid) -> bool:
     return isinstance(pid, str) and re.fullmatch(r"[0-9A-Za-z_-]{1,64}", pid) is not None
 
 
-def to_dict2(content: dict, pid: str, source: dict, rev: dict, view: dict | None) -> dict:
-    """The file's data: the content (``content_dict``) plus id, source identity, revision and view."""
+def to_dict2(content: dict, pid: str, source: dict, rev: dict, view: dict | None, checked: bool = False) -> dict:
+    """The file's data: the content (``content_dict``) plus id, source identity, revision and view; ``checked`` see
+    ``boxes_unchecked``."""
     d = {"format": FORMAT, "version": CURRENT, "id": str(pid), "saved": time.time(), "rev": dict(rev or {}),
          "source": dict(source or {}), "view": dict(view) if view else None}
+    if checked:
+        d["boxes_checked"] = True
     d.update(content)
     return d
+
+
+def boxes_unchecked(data: dict, state) -> bool:
+    """FSC-0039: before it, the editor showed the censor boxes of a zoomed clip in another place than the export has them.
+    True for a project (``data``, ``state`` = what validate made of it) with both that nobody confirmed since."""
+    return bool(state.boxes) and any(p.zoom for p in state.parts) and data.get("boxes_checked") is not True
 
 
 def view_differs(a, b) -> bool:
