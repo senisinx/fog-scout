@@ -16,7 +16,7 @@ pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
 from PySide6.QtCore import QPoint, Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 
-from fogscout import clipedit, i18n, obsrec, project  # noqa: E402
+from fogscout import clipedit, i18n, obsrec, project, qt_clip  # noqa: E402
 from fogscout.clipedit import Part  # noqa: E402
 
 import test_check_pictures  # noqa: E402
@@ -200,6 +200,23 @@ def test_a_rectangle_drawn_around_a_name_is_around_it_in_the_clip(editor, qapp, 
     mark, line = _where(picture, GREEN, 90), _where(picture, YELLOW, 90)
     assert mark and line and line[0] < mark[0] and line[1] < mark[1] and line[2] > mark[2] and line[3] > mark[3]
     assert line[2] - line[0] < 2.5 * (mark[2] - mark[0])                      # around it, not around everything
+    _mode(qapp, win, "select")                                                # and so it is shown, zoomed as well
+    mark, line = _where(_drawn(win), GREEN, 90), _where(_drawn(win), YELLOW, 90)
+    assert mark and line and line[0] < mark[0] and line[1] < mark[1] and line[2] > mark[2] and line[3] > mark[3]
+    assert line[2] - line[0] < 2.5 * (mark[2] - mark[0])
+
+
+def test_a_ride_backwards_is_shown_from_its_last_picture_on():
+    """While playing, the player counts forwards: its first picture is the last one of the stretch."""
+    class Window:
+        def _shown_part(self, part):
+            return part
+
+        def _src_info(self, part):
+            return clipedit.Info(4.0, 640, 360, 30.0, 0)
+    seg = (0.0, 2.0, 1.0, 0.0, Part(0, 2, zoom=RIDE, reverse=True))
+    first, last = (qt_clip.ClipBase._play_seen(Window(), seg, t) for t in (0.0, 2.0 - 1 / 30))
+    assert first == pytest.approx(FULL, abs=0.01) and last == pytest.approx(MIDDLE, abs=0.01)
 
 
 def test_what_is_drawn_before_the_new_picture_is_there_is_right_too(editor, qapp, tmp_path, monkeypatch):
@@ -641,7 +658,7 @@ def test_a_suggestion_is_not_shown_over_the_other_recording(findings, qapp, monk
     assert len(win.preview.boxes) == 1
 
 
-def test_text_found_in_one_recording_is_not_offered_over_the_other(findings, qapp):
+def test_text_found_in_one_recording_is_not_offered_over_the_other(findings, qapp, monkeypatch):
     win, _paths = findings
 
     class Finder:
@@ -660,6 +677,11 @@ def test_text_found_in_one_recording_is_not_offered_over_the_other(findings, qap
     assert _of(win) == "b" and _where(_drawn(win), PINK, 60) is None and not win.text_take_btn.isEnabled()
     win.take_text()
     assert win.preview.boxes == []
+    monkeypatch.setattr(win, "_claude_ask_with", lambda **_k: "key")
+    monkeypatch.setattr(clipedit, "frame_at", lambda *_a, **_k: None)         # nothing could be sent anyway
+    win.claude_text_names()                                                   # nor asked about with this picture
+    assert not win._claude_busy
+    monkeypatch.undo()
     win.goto(1.0)                                                             # another second of its own recording
     _still(qapp, win)
     assert _where(_drawn(win), PINK, 60) and win.text_take_btn.isEnabled()

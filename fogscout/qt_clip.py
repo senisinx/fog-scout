@@ -1327,7 +1327,6 @@ class ClipBase(QWidget):
         self._key_times, self._key_pics = [], []    # .key_pictures): seconds ascending and their JPEG bytes
         self._key_shown = None              # the moment a key picture stands for until its exact picture is read
         self._asked_t = None                # the moment asked for last (a jump is far from it)
-        self._asked_path = None             # FSC-0039: … and its recording (a late picture of another one is not shown)
         self._ahead = None                  # 1.57.169: a moment to read ahead while nothing is asked for (_read_ahead)
         self._last_key = None               # … and the frame shown last (stepping back reads the pictures before it)
         self._closed = False
@@ -1769,7 +1768,6 @@ class ClipBase(QWidget):
     def _scrub(self, t: float, quick: bool | None = None, vf=None, part=None, seen=None):
         """Ask the scrub thread for the picture at source second ``t`` (1.19: ``vf`` = the clip's effects; 1.22:
         of ``part``'s recording; FSC-0039: ``seen`` = the part of its picture that ``vf`` leaves)."""
-        self._asked_path = self._src_path(part)
         self._key_show(t, tuple(vf or ()), self._play_size(), self._src_path(part), self._src_info(part))
         with self._scrub_lock:
             self._want = (t, self._first_look if quick is None else quick, tuple(vf or ()), self._play_size(),
@@ -1906,7 +1904,7 @@ class ClipBase(QWidget):
 
         def moved_away():
             w = self._want
-            return self._closed or (w is not None and (w[4] != path or clipedit.frame_key(w[0], w[5].fps) not in span))
+            return self._closed or (w is not None and clipedit.frame_key(w[0], w[5].fps) not in span)
         shown = False
         for k, img in clipedit.frames_from(path, first / fps if back else t, clipedit.BURST, clipedit.PREVIEW_H, info,
                                            self.ffmpeg, vf=vf, size=size, stop=moved_away):
@@ -2026,8 +2024,7 @@ class ClipBase(QWidget):
 
     # ---- pictures
     def _show_frame(self, t, img, path=None, seen=None):
-        if not self.playing and (self._key_shown is None or abs(t - self._key_shown) < 1e-6) \
-                and (path is None or path == self._asked_path):
+        if not self.playing and (self._key_shown is None or abs(t - self._key_shown) < 1e-6):
             self._paint(img, path, seen)        # 1.57.168: not an earlier wish's picture over the key picture
         self._loaded("frame")
 

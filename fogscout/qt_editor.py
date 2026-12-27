@@ -1205,7 +1205,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         return replace(part, zoom=None) if part is not None and part.zoom and self.preview.whole else part
 
     def _whole_follow(self) -> bool:
-        """The tool or the cut changed: whether the preview shows whole pictures now. True when that is new."""
+        """The tool or the cut changed (goto comes after each): whether the preview shows whole pictures now. True when
+        that is new."""
         whole = self.mode in WHOLE_MODES and any(p.zoom for p in self.parts)
         if whole == self.preview.whole:
             return False
@@ -1780,8 +1781,6 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.name_edit.setCursorPosition(0)
             self.name_edit.setModified(False)
         self._censor_hint()
-        if self._whole_follow():                                  # FSC-0039: the cut's first zoom came, or its last went
-            self.goto(self.pos)
 
     def _inspector_refresh(self):
         sel = self.timeline.selection
