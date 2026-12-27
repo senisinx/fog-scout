@@ -7,10 +7,12 @@ import time
 
 import pytest
 import test_update
+import test_update_broken
 from test_update import git, head, up, write
-from test_update_broken import NEW, NOTE, _breaks, _cut_off, _put_new, _read, _state, folder, start, windows  # noqa: F401
+from test_update_broken import NEW, NOTE, _breaks, _cut_off, _put_new, _read, _state, windows
 
 _own_git_world = test_update._own_git_world                        # its fixture shields every git call here too
+folder, start = test_update_broken.folder, test_update_broken.start                                 # the fixtures
 
 
 def _free(folder) -> bool:
