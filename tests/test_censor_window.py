@@ -27,7 +27,7 @@ def test_a_box_with_a_window_hides_only_then_in_the_graph():
         ":enable='between(t,11.998,20.035)'" in clipedit.censor_graph([later], "retouch", 320, 180)
     assert "drawbox" not in clipedit.censor_graph([later], "black", 320, 180, still_at=5.0)   # a still before it
     assert "enable" not in clipedit.censor_graph([later], "black", 320, 180, still_at=15.0)   # a still inside it
-    assert clipedit.boxes_in([always, later], 0, 12) == [always]                  # ends where the window starts
+    assert clipedit.boxes_in([always, later], 0, 11.99) == [always]               # ends before the window starts
     assert clipedit.boxes_in([always, later], 19, 30) == [always, later]
     assert clipedit.boxes_in([always, later], 25, 25, still=True) == [always]
 
@@ -86,7 +86,7 @@ def test_the_compact_cut_hides_a_box_only_in_its_window(clip, tmp_path):
 
 
 # ---- FSC-0039: every picture is told by its number – no name is left bare for a frame at either end of a window
-RATES = {"30": "30", "59.94": "60000/1001", "60": "60"}
+RATES = {"30": "30", "50": "50", "59.94": "60000/1001", "60": "60"}
 
 
 def _numbered(path, rate, seconds=2.4):
@@ -137,6 +137,37 @@ def test_a_window_hides_the_picture_it_was_set_on(tmp_path, rate, ending):
                 if since != (n >= at) and n != at - 1:
                     wrong.append((way, "from", round(t, 4), at, n, since))
     assert not wrong, "\n".join(map(str, wrong))
+
+
+@pytest.mark.parametrize("way", ["forwards", "backwards", "cut"])
+@pytest.mark.parametrize("ending", ["mkv", "mp4"])
+@pytest.mark.parametrize("rate", RATES)
+def test_no_picture_of_a_window_is_bare_at_the_edge_of_a_clip(tmp_path, rate, ending, way):
+    """Clips that begin or end within 1.2 ms of a frame, in steps of 0.1 ms, with windows that begin or end there: ffmpeg is
+    told milliseconds and may read that frame or not – every picture in the file that lies in a window is hidden."""
+    path = _numbered(str(tmp_path / f"n.{ending}"), RATES[rate], 1.4)
+    info = clipedit.probe(path, FF)
+    fps, k = info.fps, int(info.fps)
+    at, steps = k / fps, [d / 10000 for d in range(-12, 13)]
+    windows = [w for d in (0.0, -0.0004, -0.0001, 0.0001, 0.0004) for w in ((at + d, 9.0), (0.0, at + d), (at + d, at + d + 0.0005))]
+    boxes = [[i * 20 / 320, 0.0, 16 / 320, 0.4, *w] for i, w in enumerate(windows)]
+    clips = [Part(at - 0.1301, at + d, reverse=way == "backwards") for d in steps] + \
+        [Part(at + d, at + 0.1301, reverse=way == "backwards") for d in steps]
+    pictures = []
+    for i, edit in enumerate([[c] for c in clips[::3]] if way == "cut" else [clips[:25], clips[25:]]):
+        out = str(tmp_path / f"o{i}.mp4")
+        ok, why = clipedit.export(path, clipedit.Edit(edit), out, "exact", FF, info=info, censor=boxes, censor_style="black")
+        assert ok, why
+        pictures += _pictures(out)
+    seen = set()
+    for picture in pictures:
+        n = _number(picture)
+        seen.add(n)
+        for i, (t0, t1) in enumerate(windows):
+            hid = picture.getpixel((i * 20 + 8, 14)) < 125
+            assert hid or not t0 - 1e-6 <= n / fps <= t1 + 1e-6, (n, windows[i], "bare")
+            assert not hid or t0 - 1.01 / fps < n / fps < t1 + 2.01 / fps, (n, windows[i], "hidden")
+    assert {k - 1, k, k + 1} <= seen
 
 
 def test_a_window_that_begins_where_the_clip_ends_hides_what_ffmpeg_still_takes(tmp_path):
