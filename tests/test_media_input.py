@@ -3,6 +3,7 @@ every kind the program takes still opens, a text that lists other files or addre
 the one address named is a listener of this test on 127.0.0.1. Skipped without imageio-ffmpeg."""
 import ast
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -11,7 +12,7 @@ import threading
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from fogscout import clipedit, medialib, musictrack, obsrec, project, recindex, ytupload  # noqa: E402
+from fogscout import clipedit, diagnose, medialib, musictrack, obsrec, project, recindex, ytupload  # noqa: E402
 
 FF = obsrec.ffmpeg_exe()
 needs_ffmpeg = pytest.mark.skipif(FF is None, reason="imageio-ffmpeg not installed")
@@ -40,6 +41,39 @@ def _make(path, *args) -> str:
 def _video(path) -> str:
     webm = ["-c:v", "libvpx", "-c:a", "libopus"] if str(path).endswith(".webm") else []
     return _make(path, *PICTURE, *SOUND, *webm)
+
+
+# what OBS writes: H.264 and AAC, 320×180 at 30 pictures a second – some hundred packets in every container; the
+# fragmented kinds with the flags OBS gives its "fragmented MP4/MOV"
+OBS_CODECS = ["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-bf", "2", "-g", "30", "-c:a", "aac"]
+FRAGMENTED = ["-movflags", "frag_keyframe+empty_moov+delay_moov"]
+OBS_KINDS = {"mkv": (".mkv", []), "mp4": (".mp4", []), "fragmented mp4": (".mp4", FRAGMENTED), "mov": (".mov", []),
+             "fragmented mov": (".mov", FRAGMENTED), "ts": (".ts", []), "flv": (".flv", [])}
+
+
+def _obs(path, seconds=4, *extra) -> str:
+    return _make(path, "-f", "lavfi", "-i", f"testsrc=duration={seconds}:size=320x180:rate=30", "-f", "lavfi", "-i",
+                 f"sine=duration={seconds}", *OBS_CODECS, *extra)
+
+
+def _read_as(path, tmp_path):
+    """The kind ffmpeg reads ``path`` as with a plain ``-i`` and the kind it reads it as the way the program opens
+    it (None: not at all) – and, for the message of a failed check, what it said both times: its guess, the last
+    lines. Whatever a plain ``-i`` reads, the program must read as the same."""
+    def ask(*args):
+        p = subprocess.run([FF, "-hide_banner", *args], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.PIPE, timeout=60)
+        text = diagnose.home_masked(p.stderr.decode("utf-8", "replace").replace(str(tmp_path), "<tmp>"))
+        kind = re.search(r"^Input #0, (\S+), from ", text, re.M)
+        return kind.group(1) if kind else None, [line.strip() for line in text.splitlines() if line.strip()]
+    plain, said = ask("-i", path)
+    listed, said_listed = ask(*obsrec.media_input(path))
+    guess = [line for line in ask("-loglevel", "debug", "-i", path)[1] if "probed with" in line or "low score" in line]
+    told = "\n".join([f"{os.path.basename(FF)}, {os.path.basename(path)}: {os.path.getsize(path)} bytes",
+                      f"read with -i: {plain}", *("  " + line for line in said[-6:]),
+                      "its guess: " + " | ".join(guess),
+                      f"read as the program opens it: {listed}", *("  " + line for line in said_listed[-6:])])
+    return plain, listed, told
 
 
 def _text(path, text) -> str:
@@ -106,11 +140,41 @@ def _refused(path, tmp_path):
 @pytest.mark.parametrize("ext", VIDEOS)
 def test_every_kind_of_video_still_opens(tmp_path, ext):
     path = _video(tmp_path / f"a{ext}")
+    plain, listed, told = _read_as(path, tmp_path)
+    assert plain is not None, "ffmpeg itself does not read the file made here:\n" + told
+    assert listed == plain, "the program does not read what ffmpeg reads:\n" + told
     info = clipedit._probe(path, FF)
-    assert info.ok and (info.width, info.height) == (160, 90) and info.audio_tracks == 1
+    assert info.ok and (info.width, info.height) == (160, 90) and info.audio_tracks == 1, told
     assert clipedit.frame_at(path, 0.5, 90, info, FF).size == (160, 90)
     assert obsrec.media_duration(path) == pytest.approx(2, abs=0.3) and obsrec.audio_tracks(path) == 1
     assert ytupload.sound_tracks(path)[0] == 1
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("kind", OBS_KINDS)
+def test_what_obs_writes_still_opens(tmp_path, kind):
+    """A recording as OBS writes it – H.264 with AAC in each of its containers, also the fragmented ones."""
+    ext, extra = OBS_KINDS[kind]
+    path = _obs(tmp_path / f"a{ext}", 4, *extra)
+    plain, listed, told = _read_as(path, tmp_path)
+    assert plain is not None, "ffmpeg itself does not read the file made here:\n" + told
+    assert listed == plain, "the program does not read what ffmpeg reads:\n" + told
+    info = clipedit._probe(path, FF)
+    assert info.ok and (info.width, info.height) == (320, 180) and info.audio_tracks == 1, told
+    assert clipedit.frame_at(path, 2.0, 180, info, FF).size == (320, 180)
+    assert obsrec.media_duration(path) == pytest.approx(4, abs=0.3) and obsrec.audio_tracks(path) == 1
+    assert ytupload.sound_tracks(path)[0] == 1
+
+
+@needs_ffmpeg
+def test_every_kind_the_program_names_is_one_this_ffmpeg_reads():
+    """The names in the lists are those of this ffmpeg's own readers (``-demuxers``) – a reader that went by another
+    name in the ffmpeg of another system would refuse its files there."""
+    out = subprocess.run([FF, "-hide_banner", "-demuxers"], stdin=subprocess.DEVNULL, capture_output=True,
+                         timeout=60).stdout.decode("utf-8", "replace")
+    known = {name for line in out.splitlines() for name in (line.split()[1].split(",") if len(line.split()) > 2 else ())}
+    asked = set((obsrec.MEDIA_FORMATS + "," + obsrec.PICTURE_FORMATS + ",concat").split(","))
+    assert asked <= known, sorted(asked - known)
 
 
 @needs_ffmpeg
