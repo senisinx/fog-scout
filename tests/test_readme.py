@@ -180,3 +180,10 @@ def test_the_hotkeys_named_are_the_programs_defaults():
         named = {k.lower().replace("strg", "ctrl") for row in _read(name).splitlines() if row.startswith("| `")
                  for k in re.findall(r"`([^`]+)`", row)}
         assert len(named) == 8 and named <= keys, named - keys
+
+
+@pytest.mark.parametrize("name", READMES)
+def test_every_readme_names_the_pythons_start_bat_takes(name):
+    bat = _read("start.bat")
+    supported = re.findall(r"3\.1\d", re.search(r"Python (3\.1\d(?:, 3\.1\d)* oder 3\.1\d)", bat).group(1))
+    assert re.findall(r"3\.1\d", _read(name)) == [supported[0], supported[-1]]
