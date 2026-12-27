@@ -504,13 +504,15 @@ def _fetch(key, req, timeout) -> bytes:
     code = 0
     try:
         with _open(key, req, timeout) as r:
-            code = 200
+            code = getattr(r, "status", 200)
             data = r.read(MAX_BODY + 1)
             missing = _missing(r)
         if len(data) > MAX_BODY:
             fault = AskError("net", "too large", code)
         elif missing:
             fault = AskError("bad", "IncompleteRead", code)
+        elif code != 200:                                # a part of it (206), say: not the answer to what was asked
+            fault = AskError("bad", f"HTTP {code}", code)
         else:
             return data
     except urllib.error.HTTPError as e:
