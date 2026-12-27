@@ -91,6 +91,6 @@ jobs:
         # the updater's tests have their own step below: every file is in exactly one of the two
         run: python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 tests "--ignore-glob=*test_update*.py" --ignore=tests/test_start_bat.py
       - name: pytest (Updater, parallel – nur git und cmd in eigenen Ordnern, keine Fenster)
-        run: python -m pytest -q --timeout=900 -n auto (Get-ChildItem tests/test_update*.py, tests/test_start_bat.py).FullName
+        run: python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 -n auto (Get-ChildItem tests/test_update*.py, tests/test_start_bat.py).FullName
       - name: Messwerte Wiedergabe (Media Foundation, nur Ausgabe – keine Grenze)
         run: python -m pytest -q -s --timeout=300 -o faulthandler_timeout=120 tests/test_windows.py -k media_foundation
