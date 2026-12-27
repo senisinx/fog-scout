@@ -35,6 +35,7 @@ log = logging.getLogger("fogscout")
 SERVICES = ("claude", "openai", "gemini")           # the setting's values; their adapters: _adapter
 DEFAULT_SERVICE = "claude"
 LIST_TIMEOUT = 10.0
+LIST_WAIT = 30.0                     # so long a second question waits for the list the first one is fetching (its limit: 25 s)
 MAX_TRIES = 4                        # models tried for one request
 REST_S = 600.0                       # so long an overloaded model is left alone, and a missing list not asked for again
 # 1.50.5 (review): the models think before they answer and the thinking counts towards max_tokens – with 1024 a
@@ -446,12 +447,25 @@ def image_block(img, side: int = IMAGE_SIDE) -> dict:
                                         "data": base64.standard_b64encode(data).decode("ascii")}}
 
 
-def _error_body(e) -> dict:
+def _refusal(api, e) -> AskError:
+    """What an HTTP error says; it is read and closed here (FSC-0029, 19). The body of a redirect is not the service's
+    answer and not looked at (N3). One that does not come to its end (15c) is a timeout or a broken connection – unless the
+    code alone says enough: what was refused is not known, and another model may only be asked when it is."""
+    code = e.code
     try:
-        err = json.loads(e.read(MAX_ERROR_BODY + 1)[:MAX_ERROR_BODY].decode("utf-8")).get("error") or {}
-    except (ValueError, OSError, AttributeError, RecursionError):
-        err = {}
-    return err if isinstance(err, dict) else {}
+        if 300 <= code < 400:
+            return AskError("net", f"HTTP {code}", code)
+        err = json.loads(e.read(MAX_ERROR_BODY + 1)[:MAX_ERROR_BODY].decode("utf-8")).get("error")
+    except TimeoutError:
+        return AskError("net", "TimeoutError", code)
+    except (OSError, http.client.HTTPException) as cut:
+        kind = api.error_kind(code, {})
+        return AskError(kind if kind in FINAL or kind == "busy" else "net", type(cut).__name__, code)
+    except (ValueError, AttributeError, RecursionError):
+        err = None
+    finally:
+        e.close()
+    return AskError(api.error_kind(code, err if isinstance(err, dict) else {}), f"HTTP {code}", code)
 
 
 def _net_error(e) -> AskError:
@@ -466,6 +480,25 @@ def _open(key, req, timeout):
     req.wanted = lambda: _only_kept(key)
     req.wanted()
     return _opener().open(req, timeout=timeout)
+
+
+def _fetch(key, req, timeout) -> bytes:
+    """The body of the answer to one request, or AskError. That is raised only after the ``except``, and no name here keeps
+    it: else it would hold the answer of the service and the request with the key until the next garbage collection (19)."""
+    try:
+        with _open(key, req, timeout) as r:
+            data = r.read(MAX_BODY + 1)
+        if len(data) <= MAX_BODY:
+            return data
+        fault = AskError("net", "too large", 200)
+    except urllib.error.HTTPError as e:
+        fault = _refusal(service_of(key).api, e)
+    except (OSError, http.client.HTTPException) as e:
+        fault = _net_error(e)
+    try:
+        raise fault
+    finally:
+        del fault
 
 
 def _answered_by(api, asked: str, served) -> str:
@@ -485,20 +518,13 @@ def send(key, payload: dict, timeout: float = HTTP_TIMEOUT) -> dict:
     _only_kept(key)                                      # asked before every single request
     url, headers, data = s.api.post(key, payload)
     req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+    data = _fetch(key, req, timeout)
     try:
-        with _open(key, req, timeout) as r:
-            data = r.read(MAX_BODY + 1)
-            if len(data) > MAX_BODY:
-                raise AskError("net", "too large")
-            reply = json.loads(data.decode("utf-8"))
+        reply = json.loads(data.decode("utf-8"))
         if isinstance(reply, dict):                      # 1.36: what it cost (estimate), also for a refusal
             served, usage = s.api.served(reply)
             s.meter.add(_answered_by(s.api, str(payload.get("model") or s.api.MODELS[s.api.DEFAULT]), served), usage)
         return reply
-    except urllib.error.HTTPError as e:
-        raise AskError(s.api.error_kind(e.code, _error_body(e)), f"HTTP {e.code}", e.code) from None
-    except (OSError, http.client.HTTPException) as e:
-        raise _net_error(e) from None
     except (ValueError, RecursionError):
         raise AskError("bad") from None
 
@@ -507,18 +533,19 @@ def fetch_list(key, url: str, headers: dict):
     """GET one of a service's own lists of models (the adapters' ``available``): its JSON, or AskError – with the same
     kinds as a request."""
     req = urllib.request.Request(url, headers=headers, method="GET")
+    raw = _fetch(key, req, LIST_TIMEOUT)
     try:
-        with _open(key, req, LIST_TIMEOUT) as r:
-            raw = r.read(MAX_BODY + 1)
-        if len(raw) > MAX_BODY:
-            raise AskError("bad", "too large")
         return json.loads(raw.decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        raise AskError(service_of(key).api.error_kind(e.code, _error_body(e)), f"HTTP {e.code}", e.code) from None
-    except (OSError, http.client.HTTPException) as e:
-        raise _net_error(e) from None
     except (ValueError, RecursionError):
         raise AskError("bad") from None
+
+
+class _Fetching:
+    """FSC-0029 (15): a list of models on its way – a second question waits for it. ``error``: (kind, words, code) when it
+    ended in one that is the second question's too."""
+
+    def __init__(self):
+        self.done, self.error = threading.Event(), None
 
 
 class Models:
@@ -540,6 +567,7 @@ class Models:
     def _forget(self):
         self._times += 1                               # FSC-0028 (Codex 06): what began before learns nothing any more
         self._listed, self._ask_again = [], None       # the API's list; when to ask for it again (None: now)
+        self._fetching = None                          # the _Fetching of this turn, while one is asking for it
         self._resting, self._refused = {}, set()
         self._proven = set()                           # they have answered: a 400 is about the request, not the model
         self.used = {}                                 # the user's pick → the model that answered last
@@ -553,34 +581,55 @@ class Models:
 
     def _load(self, key: str) -> int:
         """Asks for the list of models when it is time. The number of this key's turn: what is learnt later is only
-        written down while it is still the same (``_times``, under the lock)."""
+        written down while it is still the same (``_times``, under the lock). FSC-0029 (15): while one question asks, the
+        others wait and take the same result; a question that is only broken off leaves the asking to the next one."""
         mark = _print(key)
-        with self._lock:
-            _only_kept(key)                            # a deleted one begins no turn: it would end the new key's
-            if mark != self._key:
-                self._key = mark
-                self._forget()
-            turn = self._times
-            if self._listed or (self._ask_again is not None and self._clock() < self._ask_again):
-                return turn
-            self._ask_again = self._clock() + REST_S
+        while True:
+            with self._lock:
+                _only_kept(key)                        # a deleted one begins no turn: it would end the new key's
+                if mark != self._key:
+                    self._key = mark
+                    self._forget()
+                turn, other = self._times, self._fetching
+                if other is None:
+                    if self._listed or (self._ask_again is not None and self._clock() < self._ask_again):
+                        return turn
+                    mine = self._fetching = _Fetching()
+                    break
+            if not other.done.wait(LIST_WAIT):
+                raise AskError("net", "TimeoutError")
+            if other.error:
+                raise AskError(*other.error)
+        try:
+            return self._fetch_list(key, turn, mine)
+        finally:
+            with self._lock:
+                if self._fetching is mine:
+                    self._fetching = None
+            mine.done.set()
+
+    def _fetch_list(self, key, turn: int, mine: _Fetching) -> int:
+        """``_load`` for the one question that asks."""
         try:
             found = self._api.available(key)
         except AskError as e:
             # FSC-0022 (13): only without a connection (no HTTP code) or while the service is overloaded the question goes
             # out without a list; after any other answer it does not – and the next question asks for the list again
             if e.kind != "busy" and (e.kind != "net" or e.code):
-                with self._lock:
-                    if turn == self._times:
-                        self._ask_again = None
-                if e.kind in FINAL or e.kind in ("bad", "request"):
+                known = e.kind in FINAL or e.kind in ("bad", "request") or str(e) == "TimeoutError"
+                if e.kind not in ("changed", "nokey"):                 # those two are about this one question
+                    mine.error = e.kind if known else "bad", str(e), e.code
+                if known:
                     raise
                 raise AskError("bad", str(e), e.code) from None
             log.info("%s: no list of models (%s %s)", self._api.LABEL, e.kind, e)
+            with self._lock:
+                if turn == self._times:
+                    self._ask_again = self._clock() + REST_S
             return turn
         with self._lock:
             if turn == self._times:
-                self._listed = found
+                self._listed, self._ask_again = found, self._clock() + REST_S
         return turn
 
     def candidates(self, pick: str) -> list[str]:
@@ -649,7 +698,7 @@ class Models:
                     _only_kept(key)
                     raise AskError("changed") from None
                 if e.kind != "gone":                   # one that is only overloaded is not a missing one
-                    error = e
+                    error = e.kind, str(e), e.code     # not itself: it holds this frame and with it the key (19)
                 log.info("%s: %s did not answer (%s, %s)", self._api.LABEL, self._api.model_name(model), e.kind, e)
                 if stop:                               # a timeout: waited long enough, the next question goes elsewhere
                     raise
@@ -661,7 +710,7 @@ class Models:
                     self.used[pick] = model
             return reply
         if error is not None:
-            raise error
+            raise AskError(*error)
         if any(m not in tried for m in self.candidates(pick)):
             raise AskError("tries", "MAX_TRIES")
         raise AskError("dearer", "no model left")          # every one that is known not to be dearer is gone
