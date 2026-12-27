@@ -214,6 +214,8 @@ def block() -> None:
     still show the old service while the settings name the new one – so nothing is sent at all."""
     global _blocked
     _blocked = True
+    for name in SERVICES:
+        service(name).choice.drop()          # FSC-0028 (Codex 20): learnt with a key that is not the settings' any more
     recheck()
 
 
@@ -528,32 +530,36 @@ class Models:
         self._service, self._api = service, service.api
         self._clock = clock
         self._lock = threading.Lock()
-        self._key = None
+        self._key, self._times = None, 0
         self._forget()
 
     def _forget(self):
+        self._times += 1                               # FSC-0028 (Codex 06): what began before learns nothing any more
         self._listed, self._ask_again = [], None       # the API's list; when to ask for it again (None: now)
         self._resting, self._refused = {}, set()
         self._proven = set()                           # they have answered: a 400 is about the request, not the model
         self.used = {}                                 # the user's pick → the model that answered last
 
-    def drop(self, key):
-        """The key is gone: what was learnt with it too."""
+    def drop(self, key=None):
+        """The key is gone (None: whichever it is): what was learnt with it too."""
         with self._lock:
-            if self._key == _print(key):
+            if key is None or self._key == _print(key):
                 self._key = None
                 self._forget()
 
-    def _load(self, key: str):
+    def _load(self, key: str) -> int:
+        """Asks for the list of models when it is time. The number of this key's turn: what is learnt later is only
+        written down while it is still the same (``_times``, under the lock)."""
         mark = _print(key)
         with self._lock:
+            _only_kept(key)                            # a deleted one begins no turn: it would end the new key's
             if mark != self._key:
                 self._key = mark
                 self._forget()
+            turn = self._times
             if self._listed or (self._ask_again is not None and self._clock() < self._ask_again):
-                return
+                return turn
             self._ask_again = self._clock() + REST_S
-        _only_kept(key)
         try:
             found = self._api.available(key)
         except AskError as e:
@@ -561,15 +567,17 @@ class Models:
             # out without a list; after any other answer it does not – and the next question asks for the list again
             if e.kind != "busy" and (e.kind != "net" or e.code):
                 with self._lock:
-                    self._ask_again = None
+                    if turn == self._times:
+                        self._ask_again = None
                 if e.kind in FINAL or e.kind in ("bad", "request"):
                     raise
                 raise AskError("bad", str(e), e.code) from None
             log.info("%s: no list of models (%s %s)", self._api.LABEL, e.kind, e)
-            return
+            return turn
         with self._lock:
-            if mark == self._key:
+            if turn == self._times:
                 self._listed = found
+        return turn
 
     def candidates(self, pick: str) -> list[str]:
         """Who may answer, best first. ``pick``: a line, or the one model the user picked – that one is asked whatever
@@ -610,7 +618,7 @@ class Models:
     def deliver(self, key: str, make, timeout: float) -> dict:
         """``send`` what ``make(model)`` builds; the reply or the AskError of the last model tried."""
         pick = self._service.pick
-        self._load(key)
+        turn = self._load(key)
         tried, odd, error = [], [], None
         while len(tried) < MAX_TRIES:
             model = next((m for m in self.candidates(pick) if m not in tried), None)
@@ -622,10 +630,13 @@ class Models:
             except AskError as e:
                 stop = e.kind == "net" and str(e) == "TimeoutError"
                 with self._lock:
+                    mine = turn == self._times         # else the key was replaced meanwhile
                     if e.kind == "busy" or stop:
-                        self._resting[model] = self._clock() + REST_S
+                        if mine:
+                            self._resting[model] = self._clock() + REST_S
                     elif e.kind == "gone":
-                        self._refused.add(model)
+                        if mine:
+                            self._refused.add(model)
                     elif e.kind == "request" and e.code == 400 and model not in self._proven:
                         odd.append(model)              # perhaps it takes no such request – another of its line may
                     else:
@@ -637,9 +648,10 @@ class Models:
                     raise
                 continue
             with self._lock:
-                self._proven.add(model)
-                self._refused.update(odd)              # the same request worked elsewhere: it was the model
-                self.used[pick] = model
+                if turn == self._times:
+                    self._proven.add(model)
+                    self._refused.update(odd)          # the same request worked elsewhere: it was the model
+                    self.used[pick] = model
             return reply
         if error is not None:
             raise error

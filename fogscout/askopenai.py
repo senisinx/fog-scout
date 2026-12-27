@@ -46,7 +46,7 @@ EFFORT = "low"
 NO_CREDIT = ("insufficient_quota", "credit_balance_exhausted", "billing_not_active", "api_key_spend_limit_exceeded",
              "project_spend_limit_exceeded", "organization_spend_limit_exceeded", "organization_usage_limit_exceeded")
 MAX_TOKENS = 16384                   # the thinking counts as output too; only what is used is billed
-_NAME = re.compile(r"gpt-(\d+(?:\.\d+)?)-(%s)(-\d{4}-\d\d-\d\d)?" % "|".join(LINES), re.ASCII)
+_NAME = re.compile(r"gpt-(\d{1,3}(?:\.\d{1,3})?)-(%s)(-\d{4}-\d\d-\d\d)?" % "|".join(LINES), re.ASCII)
 
 
 def valid_key(key: str) -> bool:
