@@ -1737,6 +1737,10 @@ class SettingsTab:
             if res is not None:
                 self.events.put(("setup_done", res[0], res[1]))
             try:
+                autostart.repair_pins(self.root_dir)            # after ensure: it may just have removed an old task
+            except Exception:
+                pass                                            # the other shortcuts start it all the same
+            try:
                 auto = autostart.ensure_autostart(self.root_dir, self.settings.get("autostart", True),
                                                   renew=bool(res and res[0]))
             except Exception as e:
