@@ -41,10 +41,10 @@ def _picture(size, colour):
     return img
 
 
-def _recording(tmp_path, name, size):
+def _recording(tmp_path, name, size, seconds=4):
     png, out = str(tmp_path / (name + ".png")), str(tmp_path / (name + ".mp4"))
     _picture(size, COLOURS[name]).save(png)
-    subprocess.run([FF, "-hide_banner", "-loglevel", "error", "-y", "-loop", "1", "-framerate", "15", "-i", png, "-t", "4",
+    subprocess.run([FF, "-hide_banner", "-loglevel", "error", "-y", "-loop", "1", "-framerate", "15", "-i", png, "-t", str(seconds),
                     "-c:v", "libx264", "-preset", "ultrafast", "-crf", "10", "-pix_fmt", "yuv420p", out],
                    check=True, timeout=120)
     return out
@@ -326,6 +326,54 @@ def test_two_clips_of_one_recording_are_told_apart(two, montage, monkeypatch):
         0.2, 0.8, 1.2, 2.2, 2.8, 3.2, 3.8]
     win.finding_pick(0)
     assert win.pos == pytest.approx(2.2) and win.preview.suggest == [[0.2, 0.2, 0.1, 0.1, 0.0, 2.2]]
+
+
+@pytest.mark.parametrize("at,missing", [(14.0, [15.0]), (11.0, [])], ids=["the nearest is missing", "all there"])
+def test_r3_4_a_finding_far_from_every_still_is_at_the_nearest(tmp_path, montage, monkeypatch, at, missing):
+    """One long recording, a still every 10 s: the box is hidden around a picture the service has seen, whatever second it
+    said."""
+    path = _recording(tmp_path, "a", NORMAL, 80)
+    win, ask = montage([path])
+    if missing:
+        _fails(monkeypatch, path, *missing)
+    sent = [t for t, _n in ask(findings=[{"at": at, "kind": "name", "why": "", "box": [0.2, 0.2, 0.1, 0.1]}])]
+    assert sent == pytest.approx([t for t in range(5, 80, 10) if t not in missing], abs=0.2)
+    win.finding_pick(0)
+    near = min(sent, key=lambda t: abs(t - at))
+    (_x, _y, _w, _h, t0, t1), = win.preview.suggest
+    assert t0 <= near <= t1 and win.pos == pytest.approx(near, abs=0.1)
+
+
+def test_r3_4_near_a_still_it_stays_where_it_was_said(tmp_path, montage):
+    path = _recording(tmp_path, "a", NORMAL, 80)
+    win, ask = montage([path])
+    ask(findings=[{"at": 14.0, "kind": "name", "why": "", "box": [0.2, 0.2, 0.1, 0.1]}])
+    win.finding_pick(0)
+    assert win.pos == pytest.approx(14.0, abs=0.05) and win.preview.suggest[0][4:] == pytest.approx([12.0, 16.0], abs=0.05)
+
+
+def test_r3_5_only_names_is_not_for_the_box_of_a_finding(two, montage):
+    """„Nur Namen“ would make another suggestion of it, which stays when the pictures are no longer allowed."""
+    paths, _infos = two
+    win, ask = montage(paths[:1])
+    allowed = [True]
+    win.claude_frame = lambda: allowed[0]
+    ask(findings=[{"at": 1.0, "kind": "name", "why": "", "box": [0.2, 0.2, 0.1, 0.1]}])
+    win.finding_pick(0)
+    owner, box = win.preview.suggest_of, [list(b) for b in win.preview.suggest]
+    asked = len(askai.OPENER.bodies)
+    assert owner is not None and box and win.cl_names_btn.isHidden()
+    win.claude_text_names()
+    assert not win._claude_busy and len(askai.OPENER.bodies) == asked
+    assert win.preview.suggest_of is owner and win.preview.suggest == box
+    allowed[0] = False
+    askai.recheck()
+    win._claude_refresh()
+    assert win.preview.suggest == []
+    allowed[0] = True
+    win.preview.set_suggest([[0.1, 0.1, 0.2, 0.05]])                          # „Text finden“: there it is as before
+    win._censor_hint()
+    assert not win.cl_names_btn.isHidden()
 
 
 @pytest.mark.parametrize("crop", [None, CROP], ids=["whole", "crop"])

@@ -434,6 +434,104 @@ def test_15c_what_the_code_alone_says_still_counts(api, monkeypatch, name):
         assert _end(name)[0] == kind
 
 
+class _Answers:
+    """The real opener on lines out of memory: ``answers`` are (bytes, what the line ends in) per connection, the last one
+    again and again."""
+
+    def __init__(self, monkeypatch, *answers):
+        self.answers, self.asked, self.opener = list(answers), [], net.strict_opener()
+        web = self
+
+        class Below(_Line):
+            def __init__(self, raw, fault):
+                super().__init__()
+                self.raw, self.fault = raw, fault
+
+            def recv_into(self, buffer, *a):
+                if not self.raw and self.fault is not None:
+                    raise self.fault
+                n = min(len(buffer), len(self.raw), 4096)
+                buffer[:n], self.raw = self.raw[:n], self.raw[n:]
+                return n
+
+        class Socket(net._Timed, Below):
+            def makefile(self, *a, **k):
+                line = self
+
+                class Raw(io.RawIOBase):
+                    def readable(self):
+                        return True
+
+                    def readinto(self, buffer):
+                        return line.recv_into(buffer)
+                return io.BufferedReader(Raw())
+
+        def connect(conn):
+            conn.sock = Socket(*(web.answers.pop(0) if len(web.answers) > 1 else web.answers[0]))
+        monkeypatch.setattr(http.client.HTTPSConnection, "connect", connect)
+        monkeypatch.setattr(askai, "OPENER", self)
+
+    def open(self, req, timeout=None):
+        self.asked.append(req.get_method())
+        return self.opener.open(req, timeout=timeout)
+
+
+RESET = ConnectionResetError(104, "x")
+HEADS = {"reset after the status": (b"HTTP/1.1 200 OK\r\n", RESET),
+         "reset in a header": (b"HTTP/1.1 200 OK\r\nContent-Le", RESET),
+         "no status line": (b"garbage\r\n\r\n", None),
+         "too many headers": (b"HTTP/1.1 200 OK\r\n" + b"X: 1\r\n" * 150 + b"\r\n", None),
+         "too long a header": (b"HTTP/1.1 200 OK\r\nX: " + b"a" * 70000, None),
+         "timeout": (b"HTTP/1.1 200 OK\r\n", TimeoutError("slow"))}
+
+
+@each_service
+@pytest.mark.parametrize("how", list(HEADS))
+def test_r3_1_an_answer_that_breaks_off_in_its_head_is_one(api, monkeypatch, name, how):
+    """The service was reached: no question goes out without its list, and the next one asks for the list again."""
+    api(name)
+    web = _Answers(monkeypatch, HEADS[how], (_models(name), None), (_http(401, b"{}"), None))
+    assert _end(name)[0] == ("net" if how == "timeout" else "bad") and web.asked == ["GET"]
+    assert _end(name)[0] == "auth" and web.asked == ["GET", "GET", "POST"]
+
+
+@each_service
+@pytest.mark.parametrize("fault", [RESET, TimeoutError("slow"), None], ids=["reset", "timeout", "end"])
+def test_r3_1_not_a_single_byte_is_no_answer(api, monkeypatch, name, fault):
+    """As without a connection: the question goes on without the list."""
+    api(name)
+    web = _Answers(monkeypatch, (b"", fault), (_http(401, b"{}"), None))
+    assert _end(name)[0] == "auth" and web.asked == ["GET", "POST"]
+
+
+@each_service
+def test_r3_12_only_a_200_is_the_list(api, monkeypatch, name):
+    api(name)
+    web = _Web([_models(name).replace(b" 200 ", b" 206 ", 1), _models(name)], _http(401, b"{}"))
+    monkeypatch.setattr(askai, "OPENER", web)
+    assert _end(name)[0] == "bad" and web.asked == ["GET"]
+    assert _end(name)[0] == "auth" and web.asked == ["GET", "GET", "POST"]
+
+
+@each_service
+@pytest.mark.parametrize("word", ["NaN", "Infinity", "-Infinity"])
+def test_r3_15_what_json_does_not_know_is_no_list(api, monkeypatch, name, word):
+    api(name)
+    body = (json.dumps(_rows(name, TWO[name]))[:-1] + ', "x": %s}' % word).encode()
+    web = _Web([_http(200, body), _models(name)], _http(401, b"{}"))
+    monkeypatch.setattr(askai, "OPENER", web)
+    assert _end(name)[0] == "bad" and web.asked == ["GET"]
+    assert _end(name)[0] == "auth" and web.asked == ["GET", "GET", "POST"]
+
+
+@each_service
+def test_r3_15_nor_a_refusal_that_can_be_read(api, monkeypatch, name):
+    api(name)
+    web = _Web([_models(name)], _http(404, ERROR[:-1] + b', "x": NaN}'))
+    monkeypatch.setattr(askai, "OPENER", web)
+    assert _end(name)[0] == "bad" and web.asked == ["GET", "POST"]
+
+
 LIES = {"claude": {"type": "billing_error", "message": "credit"}, "openai": {"code": "insufficient_quota"},
         "gemini": {"details": [{"reason": "API_KEY_INVALID"}]}}
 
@@ -573,6 +671,38 @@ def test_16_templates_that_cannot_be_cleaned_are_not_taken(tmp_path, card, no_re
     assert "SECRET" not in text and "SECRET" not in json.dumps(st.data)
     assert [t for t in said if "Vorlagen" in t] == [
         "Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben."]
+
+
+OWN = [{"name": "Eigene", "ops": [{"op": "fade", "in": 1.0, "out": 2.0}]}]
+UNCLEAN = "Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben."
+
+
+@pytest.mark.parametrize("raw", [[{"name": "a", "ops": "invalid"}], [5], "text", {"a": 1}],
+                         ids=["no steps", "a number in it", "a text", "an object"])
+def test_r3_6_templates_of_which_nothing_is_left_are_not_taken(tmp_path, card, no_restart, raw):
+    said = []
+    st = _import(tmp_path, card, lambda c: c.settings.set("edit_templates", OWN), said, claude_on=True, edit_templates=raw)
+    assert st.get("edit_templates") == OWN and st.get("claude_on") is True and said.count(UNCLEAN) == 1
+    assert json.loads(open(st.path, encoding="utf-8").read())["edit_templates"] == OWN
+
+
+def test_r3_6_an_empty_list_is_one(tmp_path, card, no_restart):
+    said = []
+    st = _import(tmp_path, card, lambda c: c.settings.set("edit_templates", OWN), said, edit_templates=[])
+    assert not st.get("edit_templates") and UNCLEAN not in said
+
+
+@pytest.mark.parametrize("raw", [[{"name": "a", "ops": "invalid"}], OWN], ids=["not taken", "taken"])
+def test_r3_7_what_was_not_taken_is_said_before_the_restart(tmp_path, card, no_restart, monkeypatch, raw):
+    """The line in the log is gone with the restart: a window says it, and the user restarts."""
+    from fogscout import restart
+    started, told = [], []
+    monkeypatch.setattr(restart, "spawn_helper", lambda *a: started.append(1) or True)
+    _import(tmp_path, card, lambda c: None, told=told, edit_templates=raw)
+    if raw is OWN:
+        assert started == [1] and told == []
+    else:
+        assert started == [] and told == [UNCLEAN + " Bitte das Programm jetzt neu starten."]
 
 
 # ------------------------------------------------------------------ 21: the limit holds from the beginning
@@ -723,6 +853,21 @@ def test_14_a_proxy_is_asked_for_nothing_once_the_key_is_gone(wire):
     with pytest.raises(askai.AskError):
         conn.connect()
     assert len(wire.tried) == 1 and wire.sent == [] and wire.tls == []
+    conn.close()
+
+
+@pytest.mark.parametrize("proxy", [False, True], ids=["direct", "proxy"])
+def test_r3_8_the_time_for_asking_whether_it_is_still_wanted_counts(wire, proxy):
+    def wanted():
+        wire.now = 16.0                                                       # it waited for a lock, say
+    wire.addresses = [_at("192.0.2.8", 1.0)]
+    conn = wire.connection("proxy.invalid", 443, wanted=wanted)
+    if proxy:
+        conn.set_tunnel("example.invalid", 443)
+    with pytest.raises(TimeoutError):
+        conn.connect()
+        conn.sock.sendall(b"x")
+    assert len(wire.tried) == 1 and wire.sent == []
     conn.close()
 
 
