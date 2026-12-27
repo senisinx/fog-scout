@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import functools
 import http.client
+import socket
 import ssl
 import time
 import urllib.error
@@ -169,13 +170,50 @@ class TimedTls(_Timed, ssl.SSLSocket):
     pass
 
 
+class TimedTcp(_Timed, socket.socket):
+    pass
+
+
 class _TimedConnect:
     """An HTTP connection with a limit for the whole request: its timeout (so long an answer may take) and ``spare``
-    seconds for connecting and sending. ``wanted``: see ``_Timed`` – asked from the first byte on."""
+    seconds for connecting and sending. ``wanted``: see ``_Timed`` – asked from the first byte on. FSC-0029 (21): connecting
+    counts from its beginning – every address of the host, a proxy's answer and the TLS handshake share what is left. Only
+    the system's look-up of the name cannot be broken off (that would take a thread of its own); its time counts, and
+    nothing begins after it when the limit is over."""
 
     def __init__(self, *args, spare=15.0, wanted=None, **kwargs):
         super().__init__(*args, **kwargs)
         self._ends, self._wanted = time.monotonic() + (self.timeout or 0) + spare, wanted
+        self.__dict__.pop("_create_connection", None)         # http.client's own place for it – the method below instead
+        # (not set as an attribute: the connection would hold itself, and with it the key)
+
+    def _rest(self) -> float:
+        left = self._ends - time.monotonic()
+        if left <= 0:
+            raise TimeoutError("time limit of the whole request")
+        return min(left, self.timeout or left)
+
+    def _create_connection(self, address, _timeout=None, source=None):
+        """As ``socket.create_connection``, but all addresses together have one limit."""
+        fault = OSError, ("no address",)                      # no exception in a name: it would hold this frame and the key
+        for family, _kind, _proto, _name, where in socket.getaddrinfo(*address, 0, socket.SOCK_STREAM):
+            try:
+                plain = socket.create_connection(where[:2], self._rest(), source)
+            except TimeoutError:
+                fault = TimeoutError, ("timed out",)
+                continue
+            except OSError as e:
+                fault = type(e), e.args
+                continue
+            sock = TimedTcp(family, socket.SOCK_STREAM, fileno=plain.detach())
+            sock.ends = self._ends
+            sock.settimeout(self._rest())                     # the handshake has this as a whole
+            return sock
+        raise fault[0](*fault[1])
+
+    def _tunnel(self):
+        super()._tunnel()
+        self.sock.settimeout(self._rest())                    # the proxy has taken its part of it
 
     def connect(self):
         super().connect()
