@@ -283,3 +283,206 @@ def test_08_the_card_tells_the_open_windows_at_once(card, picture, change):
         c.cl_image_var.set(False)
         c._claude_box()
     assert picture._claude_result is None and not picture.cl_take_btn.isVisible() and _over(picture)
+
+
+# ------------------------------------------------------------------ first review: requests that overlap, boxes, wrapped words
+SPLIT = {"summary": "T", "ops": [{"op": "split", "at": 999}], "question": ""}       # nothing that can be done
+LONG = "Donaudampfschifffahrtsgesellschaftskapitaensmuetzenabzeichenverordnung"      # shown with places to break in it
+
+
+def _start(qapp, editor, held, button, said, wish="x"):
+    """A question on its way: its answer comes with ``_finish``."""
+    held.go.clear()
+    held.said = said
+    if button == "claude_ask":
+        editor.cl_field.setText(wish)
+    n = len(held.bodies)
+    getattr(editor, button)()
+    assert _pump(qapp, lambda: len(held.bodies) == n + 1)
+
+
+def _finish(qapp, editor, held):
+    held.go.set()
+    assert _pump(qapp, lambda: not editor._claude_busy)
+
+
+def _said(label):
+    return label.text().replace("\u200b", "")
+
+
+@pytest.mark.parametrize("button, said", [("claude_highlights", BUTTONS["claude_highlights"]), ("claude_check", NAME)])
+def test_r1_01_no_result_becomes_a_proposal_while_another_question_is_on_its_way(qapp, editor, held, button, said):
+    _get(qapp, editor, held, button, said)
+    before, pos = editor._state(), editor.pos
+    editor.goto(pos + 1.0)
+    pos = editor.pos
+    _start(qapp, editor, held, "claude_ask", SPLIT)
+    assert _rows(editor) and not any(w.isEnabled() for w in _rows(editor))
+    editor.highlight_pick(0)
+    editor.finding_pick(0)
+    assert (editor.pos, editor.preview.suggest, editor.cl_take_btn.isVisible()) == (pos, [], False)
+    _finish(qapp, editor, held)
+    assert "übersprungen" in editor.cl_list.text() and all(w.isEnabled() for w in _rows(editor))
+    _shorter(editor)
+    editor.undo()
+    assert not editor.cl_take_btn.isVisible()                        # shown: one step that is left out
+    editor.claude_take()
+    assert editor._state() == before
+
+
+def test_r1_01_a_later_answer_leaves_nothing_of_the_proposal_before(qapp, editor, held):
+    """Whatever the second one says: what can be taken is what is shown."""
+    _get(qapp, editor, held, "claude_highlights", BUTTONS["claude_highlights"])
+    editor.highlight_pick(0)
+    before = editor._state()
+    assert editor.cl_take_btn.isVisible()
+    editor._claude_show(before, "copy", SPLIT, None)
+    assert "übersprungen" in editor.cl_list.text() and not editor.cl_take_btn.isVisible()
+    editor.claude_take()
+    assert editor._state() == before
+
+
+@pytest.mark.parametrize("button", ["claude_check", "claude_text_names"])
+def test_r1_02_suggested_boxes_are_only_for_the_cut_they_were_made_for(qapp, editor, held, button):
+    _get(qapp, editor, held, button, NAME if button == "claude_check" else {"names": [2]})
+    editor.finding_pick(0)
+    assert len(editor.preview.suggest) == 1
+    _shorter(editor)
+    assert editor.preview.suggest == [] and "Der Schnitt hat sich" in editor.status.text()
+    editor.take_text()
+    assert editor.preview.boxes == []
+
+
+def test_r1_02_names_picked_for_another_cut_are_not_used(qapp, editor, held):
+    editor.preview.set_suggest([[0.1, 0.1, 0.2, 0.05], [0.5, 0.5, 0.2, 0.05]])
+    _start(qapp, editor, held, "claude_text_names", {"names": [2]})
+    _shorter(editor)
+    _finish(qapp, editor, held)
+    assert len(editor.preview.suggest) == 2 and "Der Schnitt hat sich" in editor.status.text()      # the user's own finds
+
+
+def test_r1_03_another_look_of_the_boxes_ends_the_all_clear(qapp, editor, held):
+    def other_look():
+        i = next(i for i in range(editor.style_box.count()) if editor.style_box.itemData(i) != editor._censor_style)
+        editor.style_box.setCurrentIndex(i)
+    _get(qapp, editor, held, "claude_check", CLEAN)
+    other_look()
+    assert "nichts gefunden" in editor.cl_status.text()              # no box, no look
+    editor.preview.add_box([0.1, 0.1, 0.2, 0.2])
+    _get(qapp, editor, held, "claude_check", CLEAN)
+    other_look()
+    assert "nichts gefunden" not in editor.cl_status.text() and "Der Schnitt hat sich" in editor.cl_status.text()
+
+
+def test_r1_07_the_users_own_finds_stay_also_at_the_same_places(qapp, editor, held):
+    _get(qapp, editor, held, "claude_text_names", {"names": [2]})
+    same = [list(b) for b in editor.preview.suggest]
+    editor._text_arrived(same)                                       # „Text finden“ again
+    editor.now["key"] = ""
+    editor._claude_refresh()
+    assert editor.preview.suggest == same
+    editor.take_text()
+    assert len(editor.preview.boxes) == 1
+
+
+def test_r1_07_a_name_question_is_answered_only_for_the_finds_it_was_about(qapp, editor, held):
+    finds = [[0.1, 0.1, 0.2, 0.05], [0.5, 0.5, 0.2, 0.05]]
+    editor.preview.set_suggest(finds)
+    _start(qapp, editor, held, "claude_text_names", {"names": [2]})
+    editor._text_arrived([list(b) for b in finds])                   # found anew, at another moment perhaps
+    _finish(qapp, editor, held)
+    assert editor.preview.suggest == finds
+
+
+def test_r1_07_no_name_found_is_said_only_while_it_may_be(qapp, editor, held):
+    _get(qapp, editor, held, "claude_text_names", {"names": []})
+    assert "keine Fundstelle" in editor.status.text() and editor.preview.suggest == []
+    editor.now["key"] = ""
+    editor._claude_refresh()
+    assert "keine Fundstelle" not in editor.status.text()
+
+
+@pytest.mark.parametrize("button, said", [("claude_check", dict(CLEAN, summary=LONG)),
+                                          ("claude_ask", {"summary": LONG, "ops": [], "question": ""}),
+                                          ("claude_ask", {"summary": "Geht nicht", "ops": [], "question": ""})],
+                         ids=["check", "no steps", "short"])
+def test_r1_08_a_summary_goes_at_every_change_and_comes_back_each_time(qapp, editor, held, button, said):
+    _get(qapp, editor, held, button, said)
+    first = editor.cl_status.text()
+    for _i in range(3):
+        _shorter(editor)
+        assert "Der Schnitt hat sich" in editor.cl_status.text()
+        editor.undo()
+        assert editor.cl_status.text() == first and _said(editor.cl_status) == said["summary"]
+    editor.now["key"] = OTHER
+    editor._claude_refresh()
+    assert _over(editor)
+
+
+def test_r1_08_what_the_status_says_since_is_left_alone(qapp, editor, held):
+    """Not red before: the same words from somewhere else are not the answer's."""
+    editor.templates_from = lambda: [{"name": "V", "ops": [{"op": "cut", "from": ["s", 0.0], "to": ["s", 2.0]}]}]
+    editor._templates_refresh()
+    _get(qapp, editor, held, "claude_check", CLEAN)
+    editor.template_delete()
+    _shorter(editor)
+    assert "gelöscht" in editor.cl_status.text()
+
+
+@pytest.mark.parametrize("what", ["template", "proposal"])
+def test_r1_09_a_name_question_that_ends_takes_no_other_proposal_with_it(qapp, editor, held, what):
+    if what == "template":
+        editor.templates_from = lambda: [{"name": "V", "ops": [{"op": "cut", "from": ["s", 0.0], "to": ["s", 2.0]}]}]
+        editor._templates_refresh()
+        editor.template_apply()
+    else:
+        _get(qapp, editor, held, "claude_ask", CUT)
+    editor.preview.set_suggest([[0.1, 0.1, 0.2, 0.05]])
+    _start(qapp, editor, held, "claude_text_names", {"names": [1]})
+    editor.now["frame"] = False                                      # the proposal needed no picture
+    editor._claude_refresh()
+    assert not editor._claude_busy and editor.cl_take_btn.isVisible() and editor.cl_list.isVisible()
+    held.go.set()
+    editor.claude_take()
+    assert _two_seconds_less(editor)
+
+
+def test_r1_22_another_look_of_the_boxes_hides_the_pictures_proposal_at_once(picture):
+    i = next(i for i in range(picture.censor_style.count()) if picture.censor_style.itemData(i) != picture.edit.censor_style)
+    picture.censor_style.setCurrentIndex(i)
+    assert not picture.cl_take_btn.isVisible() and "Das Bild hat sich" in picture.cl_status.text()
+
+
+def test_r1_08_the_pictures_summary_goes_at_every_change_too(picture, held):
+    held.said = {"summary": LONG, "ops": [], "question": ""}
+    picture.claude_ask()
+    assert _pump(QApplication.instance(), lambda: not picture._claude_busy)
+    for _i in range(3):
+        picture.canvas.add_box([0.1, 0.1, 0.2, 0.2])
+        assert "Das Bild hat sich" in picture.cl_status.text()
+        picture.undo()
+        assert _said(picture.cl_status) == LONG
+
+
+@pytest.mark.parametrize("changed", [False, True], ids=["as it was", "changed"])
+@pytest.mark.parametrize("button", ["title", "picture"])
+def test_r1_24_each_button_of_the_thumbnail_asks_for_itself(qapp, editor, held, monkeypatch, button, changed):
+    """Not red before: the first of the two had always thrown the result away for the other."""
+    class Saves(Exception):
+        """Stands for the save that would begin now."""
+
+    def save(*_a):
+        raise Saves
+    monkeypatch.setattr("fogscout.qt_clip._SaveJob", save)
+    saves = False
+    base = editor._state()
+    editor._claude_permit = askai.Permit(editor.claude_key, editor.claude_frame)
+    editor._thumb_answer(0, base, editor._cut_jobs(base), BUTTONS["claude_thumb"], None)
+    assert editor._thumb and editor._thumb[0] and editor._thumb[1]
+    if changed:
+        editor.now["key"] = OTHER                                    # and nobody told the window
+    try:
+        (editor.thumb_take_title if button == "title" else editor.thumb_save)()
+    except Saves:
+        saves = True
+    assert (editor._state() != base, saves) == ((False, False) if changed else (button == "title", button == "picture"))
