@@ -205,6 +205,74 @@ def test_an_update_the_computer_cut_off_is_taken_back_at_the_next_start(folder, 
     assert _state(folder) == before and not lock.exists() and not (folder / ".venv" / NOTE).exists()
 
 
+# ------------------------------------------------------------------ TASK-005: the lock of another git is never ours to take
+@pytest.fixture
+def commit(folder, tmp_path):
+    """``commit()``: the user's own „git commit -a“ with the editor open – it keeps the index locked until that closes."""
+    editor, stop, running = tmp_path / "editor.py", tmp_path / "stop", []
+    editor.write_text("import os, time\nend = time.time() + 60\n"
+                      f"while time.time() < end and not os.path.exists({str(stop)!r}):\n    time.sleep(0.05)\n", encoding="utf-8")
+    env = dict(os.environ, GIT_EDITOR=f'"{sys.executable.replace(os.sep, "/")}" "{editor.as_posix()}"')
+
+    def go():
+        p = subprocess.Popen(["git", "-c", "user.name=x", "-c", "user.email=x@example.com", "commit", "-a",
+                              "--allow-empty"], cwd=folder, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        running.append(p)
+        end = time.time() + 30
+        while not (folder / ".git" / "index.lock").exists():
+            assert p.poll() is None and time.time() < end
+            time.sleep(0.02)
+        return p
+    yield go
+    stop.touch()
+    for p in running:
+        p.wait(60)
+
+
+def _cut_off(folder, monkeypatch, act):
+    """An update that the computer ended in the middle of git's merge, which had done ``act()`` by then: nothing of the
+    updater runs any more, not even its last words."""
+    with monkeypatch.context() as m:
+        _breaks(m, act, KeyboardInterrupt())
+        m.setattr(up, "_let_go", lambda root: None, raising=False)
+        with pytest.raises(KeyboardInterrupt):
+            up.update(str(folder))
+
+
+@pytest.mark.parametrize("when", ["next start", "during the update"])
+def test_a_git_that_is_still_working_keeps_its_lock(folder, monkeypatch, commit, when):
+    """Seen by the lead: after 12 seconds the lock of a „git commit -a“ with an open editor was gone."""
+    theirs = []
+    if when == "next start":
+        _cut_off(folder, monkeypatch, lambda: _put_new(folder, "aaa.py"))
+        if (folder / ".git" / "index.lock").exists():                # our own, left behind: the user took it away by hand
+            (folder / ".git" / "index.lock").unlink()
+        theirs.append(commit())
+    else:
+        real = up._write_note
+        monkeypatch.setattr(up, "_write_note", lambda *a: real(*a) and bool(theirs.append(commit()) or True))
+    old = head(folder)
+    code, msg = up.update(str(folder))
+    assert (folder / ".git" / "index.lock").exists() and theirs[0].poll() is None and head(folder) == old, msg
+    assert code == (4 if when == "next start" else 1) and "index.lock" in msg, msg
+
+
+@pytest.mark.parametrize("age", [3600, 60, 0, -3600])
+@pytest.mark.parametrize("what", ["nothing", "one file", "a new file"])
+def test_a_lock_nobody_can_say_is_ours_stays_whatever_its_time(folder, monkeypatch, what, age):
+    lock = folder / ".git" / "index.lock"
+    _cut_off(folder, monkeypatch, lambda: HALFWAY.get(what, lambda _user: None)(folder))
+    lock.write_bytes(b"")
+    os.utime(lock, (time.time() - age,) * 2)
+    before = _state(folder)
+    code, msg = up.update(str(folder))
+    assert lock.read_bytes() == b"" and _state(folder) == before and "index.lock" in msg, msg
+    assert code == (1 if what == "nothing" else 4), msg               # one whole version starts, two never do
+    assert (folder / ".venv" / NOTE).exists() == (what != "nothing")
+    lock.unlink()
+    assert up.update(str(folder))[0] == 3 and git(folder, "status", "--porcelain").stdout == ""
+
+
 @pytest.mark.parametrize("note", ["", "{", "[]", '{"old": 1}'])
 def test_a_note_nobody_can_read_stops_the_start_until_the_folder_is_clean(folder, note):
     write(folder / ".venv" / NOTE, note)
