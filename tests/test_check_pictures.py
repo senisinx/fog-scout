@@ -21,7 +21,7 @@ from test_claude_pictures import KEY, FakeOpener, _decoded, _pump  # noqa: E402
 FF = obsrec.ffmpeg_exe()
 pytestmark = pytest.mark.skipif(FF is None, reason="imageio-ffmpeg not installed")
 qapp, reg = test_montage.qapp, test_montage.reg                              # the fixtures
-WIDE, NORMAL = (840, 360), (640, 360)                                        # 21:9 and 16:9
+WIDE, NORMAL = (840, 360), (480, 270)                                        # 21:9 and 16:9
 EDGES = {"left": (230, 30, 30), "right": (30, 200, 30), "top": (40, 60, 230), "bottom": (230, 220, 30)}
 
 
@@ -105,8 +105,8 @@ def test_what_is_at_the_edge_of_the_export_is_in_the_check_and_only_that(two):
             return sum(abs(p[0] - r) + abs(p[1] - g) + abs(p[2] - b) < 90 for p in img.getdata())
         assert shown(there) > 200 and shown(gone) == 0 and shown("top") > 200 and shown("bottom") > 200
     whole = _check(_state(paths), infos, 1)                                   # with the export's black borders
-    corner = whole.getpixel((2, whole.height // 2)) if infos[0].width > infos[1].width else whole.getpixel((whole.width // 2, 2))
-    assert max(corner) < 30
+    beside = infos[0].width > infos[1].width
+    assert max(whole.getpixel((2, whole.height // 2) if beside else (whole.width // 2, 2))) < 30
 
 
 def test_the_boxes_are_hidden_before_anything_is_fitted_or_cut(two):
@@ -180,6 +180,7 @@ def test_a_finding_lands_on_the_right_recording(qapp, reg, two, tmp_path, monkey
         win.finding_pick(1)
         (sx, sy, sw, sh, t0, t1), = win.preview.suggest
         assert (sx, sy, sw, sh) == pytest.approx((0.6, 0.4, 0.1, 0.2), abs=0.01) and t0 <= 0.5 <= t1
+        win.preview.set_suggest([])                       # a finding without a box leaves an earlier suggestion as it is
         win.finding_pick(2)
         assert win.preview.suggest == [] and win.pos == pytest.approx(5.5)                          # only the jump
         win.finding_pick(3)
@@ -188,5 +189,13 @@ def test_a_finding_lands_on_the_right_recording(qapp, reg, two, tmp_path, monkey
         win.finding_pick(0)
         box, = win.preview.suggest
         assert box[:4] == pytest.approx([cx + 0.2 * cw, cy + 0.2 * ch, 0.1 * cw, 0.1 * ch], abs=0.01)
+        # the thumbnail of a moment in the second recording: the size and the cut of the finished clip
+        saved = []
+        win.on_saved = saved.append
+        win._thumb = ("", (5.5, paths[1], infos[1], 1.5), win._state())
+        win.thumb_save()
+        assert _pump(qapp, lambda: saved, 30)
+        with Image.open(saved[0]) as img:
+            assert img.size == pytest.approx((first[0] * cw, first[1] * ch), abs=2)
     finally:
         win.close()
