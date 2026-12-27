@@ -319,3 +319,15 @@ def test_looking_for_an_update_leaves_the_index_alone(folder):
     assert up.check(str(folder))[2] and index.read_bytes() == before
     (folder / "own.py").write_text("o = 9\n")                             # a real change is still seen
     assert "eigene" in up.update(str(folder))[1] and not up.check(str(folder))[2]
+
+
+# ------------------------------------------------------------------ 5: what start.bat was called with
+@windows
+@pytest.mark.parametrize("arg,args", [("Folder (1)", ""), ("a & echo XYZ", ""), ("tray", "--tray"), ("TRAY", "--tray"),
+                                      ("debug", ""), ("Debug", "")])
+def test_start_bat_takes_only_the_words_it_knows(start, folder, arg, args):
+    for _ in ("with an update", "without one"):
+        code, out, started, _pip = start(arg)
+        assert code == 0 and started == ["2.0.0 " + args] and "XYZ" not in out, out
+        if arg.lower() == "debug":                                        # it waits for a key: nobody else says that
+            assert "Taste" in out or "key" in out, out

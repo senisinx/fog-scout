@@ -33,21 +33,25 @@ rem aus zwei Versionen: nichts installieren, nichts starten, Anleitung zeigen - 
 rem der 3 (errorlevel heisst "mindestens"). Der Merker update_pending.json gilt auch, wenn update.py selbst nur
 rem halb geschrieben ist und nichts mehr melden kann.
 set "DBDMS_STOP="
-if not defined DBDMS_UPDATED ("%VENV%\Scripts\python.exe" -E "%~dp0fogscout\update.py" & (if errorlevel 4 set "DBDMS_STOP=1") & (if exist "%VENV%\update_pending.json" set "DBDMS_STOP=1") & if defined DBDMS_STOP (echo. & echo Fog Scout startet nicht: Ein Update ist nicht vollstaendig. & echo Bitte Programme schliessen, die Dateien dieses Ordners offen haben, und noch einmal starten. & echo Bleibt die Meldung: im Programmordner "git stash -u" ausfuehren. Das legt alle Aenderungen beiseite, auch eigene. & echo. & echo Fog Scout does not start: an update is not complete. & echo Please close programs that have files of this folder open, and start again. & echo If this stays: run "git stash -u" in the program folder. It puts all changes aside, your own too. & echo. & pause & exit /b 4) else if errorlevel 3 (set "DBDMS_UPDATED=1" & cmd /d /c "".\%~nx0" %*" & exit /b))
+rem Nur die beiden bekannten Woerter gehen weiter, nie der Text des Aufrufers.
+set "MODE="
+if /i "%~1"=="tray" set "MODE=tray"
+if /i "%~1"=="debug" set "MODE=debug"
+if not defined DBDMS_UPDATED ("%VENV%\Scripts\python.exe" -E "%~dp0fogscout\update.py" & (if errorlevel 4 set "DBDMS_STOP=1") & (if exist "%VENV%\update_pending.json" set "DBDMS_STOP=1") & if defined DBDMS_STOP (echo. & echo Fog Scout startet nicht: Ein Update ist nicht vollstaendig. & echo Bitte Programme schliessen, die Dateien dieses Ordners offen haben, und noch einmal starten. & echo Bleibt die Meldung: im Programmordner "git stash -u" ausfuehren. Das legt alle Aenderungen beiseite, auch eigene. & echo. & echo Fog Scout does not start: an update is not complete. & echo Please close programs that have files of this folder open, and start again. & echo If this stays: run "git stash -u" in the program folder. It puts all changes aside, your own too. & echo. & pause & exit /b 4) else if errorlevel 3 (set "DBDMS_UPDATED=1" & cmd /d /c "".\%~nx0" %MODE%" & exit /b))
 
 rem Pakete nachinstallieren, wenn sich requirements.txt / requirements-extra.txt geaendert haben
 rem (Zusatzpaket ohne Abhaengigkeiten, siehe requirements-extra.txt). Fehlschlag: Start trotzdem.
 "%VENV%\Scripts\python.exe" -E "%~dp0fogscout\update.py" --deps
 
 :run
-if /i "%~1"=="debug" (
+if "%MODE%"=="debug" (
   "%VENV%\Scripts\python.exe" -E -m fogscout
   pause
   exit /b 0
 )
 rem "tray": Autostart mit Windows (Aufgabe "Fog Scout (Autostart)") - im Infobereich starten
 set "ARGS="
-if /i "%~1"=="tray" set "ARGS=--tray"
+if "%MODE%"=="tray" set "ARGS=--tray"
 start "" "%VENV%\Scripts\pythonw.exe" -E -m fogscout %ARGS%
 exit /b 0
 
