@@ -271,6 +271,46 @@ def test_an_error_text_is_masked_before_it_is_cut(windows_home, tmp_path, caplog
     assert diagnose.tail(None, 9) == "" and diagnose.tail("abc", 2) == "bc"
 
 
+@pytest.mark.parametrize("through", ["request", "status"])
+def test_what_obs_says_about_an_error_is_masked_before_it_is_clipped(windows_home, through):
+    """OBS' words about a failed request are clipped to a short line (200 characters), an error of the recorder to
+    1000 – the clip may lie in the home folder: its front stayed, and no later mask knew it."""
+    from fogscout import obsrec
+    home = windows_home(NAMES[1])
+    rest = "\\Videos\\Runde.mkv fehlt"
+    if through == "request":
+        client, rid = obsrec.ObsClient(1, ""), []
+        client._send = lambda m: rid.append(m["d"]["requestId"])
+        head, limit = "StartRecord: ", obsrec.ObsClient.MAX_TEXT
+
+        def say(comment):
+            client._read = lambda: {"op": 7, "d": {"requestId": rid[-1], "requestStatus": {
+                "result": False, "code": 600, "comment": comment}}}
+            with pytest.raises(obsrec.ObsError) as e:
+                client.request("StartRecord")
+            return str(e.value)
+    else:
+        recorder, posted = obsrec.Recorder(lambda kind, **d: None), []
+        recorder._post = lambda kind, **d: posted.append(d)
+        head, limit = "", 1000
+
+        def say(text):
+            recorder._say(text, False, err=True)
+            assert recorder.status == posted[-1]["text"] and posted[-1]["err"] is True
+            return recorder.status
+    fill = "x" * (limit - 1 - len(head) - len(home) + 4 - 1) + " "               # the clip: four before the name's end
+    assert (head + fill + home)[:limit - 1].endswith(home[:-4])
+    text = say(fill + home + rest)
+    assert home[9:13] not in text and "Users" not in text and (" ~" + rest)[:12] in text and len(text) <= limit
+    # a tab or a line break where the folder's name has its blank; a sign that turns the writing round before it
+    for sign in ("\t", "\n"):
+        assert say("Datei " + home.replace(" ", sign) + rest) == head + "Datei ~" + rest
+    text = say("a\u202eb\n" + home + "\x07" + rest + "\x00" + "y" * 2000)
+    assert text.startswith(head + "a b ~ " + rest + " yyy") and len(text) == limit and text.endswith("…")
+    assert not obsrec.ObsClient._CONTROL.search(text)
+    assert say("bad\n12:00 INFO") == head + "bad 12:00 INFO"                       # nothing of a home folder: as it was
+
+
 def test_no_error_text_is_cut_before_it_is_masked():
     """Guard: ``err[-300:].decode(…)`` is the cut before the mask – ffmpeg's words go through diagnose.tail."""
     import ast

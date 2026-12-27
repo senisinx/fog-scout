@@ -36,7 +36,7 @@ import uuid
 from dataclasses import dataclass
 
 from . import fsops, launch, obsoverlay
-from .diagnose import tail
+from .diagnose import home_masked, tail
 from .fsops import rel_path   # noqa: F401 – 1.38.20: lives in fsops now (ytupload shares it); callers keep obsrec.rel_path
 from .i18n import _
 from .recindex import (  # 1.38.35: index, clips and pruning live there; every name stays importable from here
@@ -337,8 +337,11 @@ class ObsClient:
 
     @classmethod
     def clean(cls, text, limit: int = 0) -> str:
+        """A text for the status and the log (an error, never a name OBS is asked for): on one line, clipped.
+        FSC-0049: the home folder goes before the clip – of a path cut in two, home_masked knows neither half; once
+        as the text came and once on one line, where a tab or a line break stood for a blank of the folder's name."""
         limit = limit or cls.MAX_TEXT
-        text = cls._CONTROL.sub(" ", str(text if text is not None else ""))
+        text = home_masked(cls._CONTROL.sub(" ", home_masked(str(text if text is not None else ""))))
         return text if len(text) <= limit else text[:limit - 1] + "…"
 
     def __init__(self, port: int = DEFAULT_PORT, password: str = "", timeout: float = TIMEOUT):
