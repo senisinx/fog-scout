@@ -952,6 +952,10 @@ class ClaudeMixin:
         if isinstance(n, int):
             self.finding_pick(n)
 
+    def _found_shown(self) -> bool:
+        """Whether the suggested box is a finding's (not one of „Text finden“)."""
+        return self.preview.suggest_of is not None and self.preview.suggest_of is self._check_suggest
+
     def finding_pick(self, n: int):
         """A finding → the playhead there; a name/chat box → a suggested censor box (whole recording picture, for
         CHECK_WINDOW_S around the moment of the recording), taken with „Vorschläge übernehmen“ (one undo step)."""
@@ -961,7 +965,7 @@ class ClaudeMixin:
         at, _kind, _why, box, base = found[n]
         self.goto(at)
         if box is None:                                  # another finding's suggestion is not this one's; the user's stay
-            if self.preview.suggest_of is not None and self.preview.suggest_of is self._check_suggest:
+            if self._found_shown():
                 self._claude_boxes_drop("")
             return
         _i, src_t = sequence.source_at(base.parts, at)
@@ -979,7 +983,7 @@ class ClaudeMixin:
     # ---- 1.41.1: „Claude: nur Namen“ – the still with the numbered text boxes, the answer only numbers
     def claude_text_names(self):
         hits = [list(b) for b in self.preview.suggest]
-        if self._claude_busy or not hits:
+        if self._claude_busy or not hits or self._found_shown():     # a finding's is no text box (round 3: 5)
             return
         key = self._claude_ask_with(pictures=True, line="status")
         if not key:
