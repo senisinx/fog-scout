@@ -46,6 +46,12 @@ jobs:
           python -m pip install --require-hashes --only-binary=:all: -r requirements-pip.txt   # CR-017: pip with its hash
           python -m pip install --require-hashes --only-binary=:all: -r requirements.txt
           python -m pip install -r requirements-dev.txt
+      - name: Update von main aus (nichts, was sich nicht zurückholen liesse)
+        # FSC-0038: what a release would bring to those who start from start.bat, compared with what they have (main)
+        if: matrix.python == '3.12'
+        run: |
+          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+          python tools/update_guard.py
       - name: pyflakes
         if: matrix.python == '3.12'
         run: python -m pyflakes fogscout tests tools

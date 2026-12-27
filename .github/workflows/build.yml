@@ -367,7 +367,7 @@ jobs:
                     and any($files[]; (. + ".sha256") as $sum
                       | test("^FogScout-Setup-[0-9][0-9.]*[.]exe$") and any($files[]; . == $sum)) then "whole" else "half" end end' <<< "$releases")
           if [ "$there" = half ]; then
-            echo "::error::$TAG gibt es schon, aber nicht als fertiges Release (Entwurf, Vorabversion, doppelt oder ohne Setup, Prüfsumme und downloads.json) – nichts veröffentlicht, nichts gelöscht; von Hand: auf der Release-Seite ansehen, das halbe Release samt Tag $TAG löschen und diesen Lauf neu starten."
+            echo "::error::$TAG gibt es schon, aber nicht als fertiges Release (Entwurf, Vorabversion, doppelt oder ohne Setup, Prüfsumme und downloads.json) – nichts veröffentlicht, nichts gelöscht; von Hand: zuerst auf der Release-Seite ansehen. Entfernt werden darf nur ein Entwurf ohne Downloads, alles andere bleibt stehen (seine Downloadzahlen gingen sonst verloren). Danach neu bauen (Run workflow, nicht diesen Lauf wiederholen): Der neue Lauf hat eine eigene Nummer."
             exit 1
           fi
           if [ "$there" = whole ]; then
