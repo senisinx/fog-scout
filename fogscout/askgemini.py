@@ -141,10 +141,12 @@ def served(reply: dict) -> tuple:
 
 
 def _store_refused(err: dict, details: list) -> bool:
-    """FSC-0022 (O5, as Fog Translate): Google does not take ``store`` – never again without it."""
-    fields = [v.get("field") for d in details if isinstance(d.get("fieldViolations"), list)
+    """FSC-0022 (O5, as Fog Translate): Google does not take ``store`` – never again without it. FSC-0029 (14): in capitals
+    and as the end of a longer path ("generationConfig.store") too."""
+    fields = [str(v.get("field")) for d in details if isinstance(d.get("fieldViolations"), list)
               for v in d["fieldViolations"] if isinstance(v, dict)]
-    return "store" in fields or re.search(r"\bstore\b", str(err.get("message", ""))) is not None
+    return (any(re.search(r"(?:^|\W)store$", f, re.IGNORECASE) for f in fields)
+            or re.search(r"\bstore\b", str(err.get("message", "")), re.IGNORECASE) is not None)
 
 
 def error_kind(code: int, err: dict) -> str:
@@ -160,10 +162,10 @@ def error_kind(code: int, err: dict) -> str:
         return "quota"
     if code == 429:
         return "rate"
+    if code in (400, 404, 422) and _store_refused(err, details):       # before "gone": no other model is asked then
+        return "store"
     if code == 404:
         return "gone"
-    if code == 400 and _store_refused(err, details):
-        return "store"
     if code in (400, 413, 422):
         return "request"
     return "busy" if code >= 500 else "net"
