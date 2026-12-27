@@ -181,6 +181,8 @@ class PaletteMixin:
         stored = self.settings.get(self._ai_name() + "_key", "") or ""
         if self._session_key():
             return _("nur für diese Sitzung – die Windows-Verschlüsselung ist nicht verfügbar")
+        if self._ai_name() + "_key" in self.settings.unsaved:
+            return _("nicht gespeichert – die Einstellungen liessen sich nicht schreiben, der Key gilt bis zum Beenden")
         if spotify.is_legacy(stored):
             return _("unverschlüsselt gespeichert (alt)")
         if spotify.is_encrypted(stored) and spotify.unprotect(stored):
@@ -482,8 +484,8 @@ class PaletteMixin:
         after the restart: nothing is stored or sent until then."""
         if getattr(self, "cl_status_var", None) is None:
             return
-        for kept in ("_ai_session_keys", "_ai_not_erased"):   # of this run only: gone with the restart
-            self.__dict__.pop(kept, None)
+        self.__dict__.pop("_ai_session_keys", None)           # of this run only: gone with the restart
+        self.settings.unsaved.clear()
         self._ai_relabel(self._ai_names())
         self._ai_show_stored()
         self._claude_cost_show()
@@ -648,9 +650,11 @@ class PaletteMixin:
         on = any(v.get() for v in (self.cl_on_var, self.cl_editor_var, self.cl_image_var, self.cl_frame_var,
                                    self.cl_stats_var))
         stored = self.settings.get(name + "_key", "") or ""
-        kept = _("{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der "
-                 "Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.") if name in self.__dict__.get(
-                     "_ai_not_erased", ()) else ""
+        kept = "" if name + " erased" not in self.settings.unsaved else _(
+            "{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der "
+            "Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.") if not self._claude_key() else _(
+            "Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der "
+            "neue Key bleibt.")
         if not key and stored and not spotify.unprotect(stored):
             self.cl_status_var.set(_("{ki}: Der gespeicherte Key ist auf diesem PC nicht lesbar – bitte neu "
                                      "eintragen oder „Key löschen“."))
@@ -662,14 +666,14 @@ class PaletteMixin:
             text = (_("{ki}: Das sieht nicht wie ein API-Key aus (beginnt mit {ki_prefix}).")
                     if self._ai_api().KEY_PREFIX else _("{ki}: Das sieht nicht wie ein API-Key aus."))
             self.cl_status_var.set(text + (" " + _("Nicht gespeichert – der bisherige Key gilt weiter.")
-                                           if askai.valid_key(self._claude_key()) else " " + kept if kept else ""))
+                                           if askai.valid_key(self._claude_key()) else "") + (" " + kept if kept else ""))
         elif on and not askai.service(name).told:
-            self.cl_status_var.set(askai.error_text("told"))
+            self.cl_status_var.set(askai.error_text("told") + (" " + kept if kept else ""))
         else:
             words = self._claude_stored_words()
             text = (_("{ki}: Key eingetragen.") if on
                     else _("{ki}: Key eingetragen, {ki} ist überall aus."))
-            self.cl_status_var.set(text + (" " + _("({how})", how=words) if words else ""))
+            self.cl_status_var.set(text + (" " + _("({how})", how=words) if words else "") + (" " + kept if kept else ""))
         q = getattr(self, "qt", None)
         if q is not None and hasattr(q, "palette_entries"):
             self._ai_changed()
@@ -690,13 +694,13 @@ class PaletteMixin:
         for old in {session.get(name), spotify.unprotect(self.settings.get(name + "_key", "") or "")}:
             if old and old != key:                        # both: a request may be under way with either
                 askai.forget(askai.Key(name, old))
-        failed = self.__dict__.setdefault("_ai_not_erased", set())
+        # FSC-0028 (Codex 13): both stay until the file is really written – also when another key is entered meanwhile
+        self.settings.unsaved.update({name + "_key"} if key else {name + "_key", name + " erased"})
         if not key:
             session.pop(name, None)
             self.settings.set(name + "_key", "")
-            (failed.discard if self.settings.save() else failed.add)(name)
+            self.settings.save()
             return
-        failed.discard(name)
         askai.keep(askai.Key(name, key))
         try:
             self.settings.set(name + "_key", spotify.protect(key))
@@ -705,6 +709,7 @@ class PaletteMixin:
             session[name] = key
             self._log(_("{ki}: API-Key gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, "
                        "darum wird er nicht gespeichert."), "System")
+        self.settings.save()
 
     def _claude_clear(self):
         """„Key löschen“: only the picked service's key, after a question that names it – also one this PC cannot read. A
@@ -713,12 +718,13 @@ class PaletteMixin:
             self._ai_show_stored()
             return
         name = self._ai_name()
-        if name in self.__dict__.get("_ai_not_erased", ()):
-            self._claude_store("")                        # already confirmed: only the file is still to be written
-            self.cl_key_var.set("")
+        if name + " erased" in self.settings.unsaved:
+            self.settings.save()                          # already confirmed: only the file is still to be written – with the
+            self.cl_key_var.set(self._claude_key())       # key that was entered since, never without it
             self._claude_setting(save=False)
             return
         if not (self.settings.get(name + "_key") or self._session_key() or self.cl_key_var.get().strip()):
+            self._claude_setting(save=False)              # written meanwhile: the status may still say otherwise
             return
         if not self._ask(_("Key löschen"), _("Den gespeicherten API-Key für {ki} löschen? Beim Anbieter bleibt er gültig, "
                                              "bis du ihn dort widerrufst."),

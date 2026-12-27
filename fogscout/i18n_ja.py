@@ -7189,6 +7189,10 @@ T = {
         'Google が「保存しない」を受け付けませんでした – Google に何も保存されないよう中止しました。Fog Scout は保存を決して許可しません。',
     'Neustart nötig':
         '再起動が必要',
+    'nicht gespeichert – die Einstellungen liessen sich nicht schreiben, der Key gilt bis zum Beenden':
+        '保存されていません – 設定を書き込めませんでした。キーは終了するまで有効です',
+    'Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der neue Key bleibt.':
+        '削除した以前のキーがこの PC のファイルにまだ残っている可能性があります – 「キーを削除」でもう一度試します。新しいキーは残ります。',
     'KI-Karte nach dem Ersetzen der Einstellungen':
         '設定の置き換え後の AI カード',
     'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':

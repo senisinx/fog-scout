@@ -7189,6 +7189,10 @@ T = {
         'Google non ha accettato «non memorizzare» – interrotto, così lì non viene memorizzato nulla. Fog Scout non consente mai la memorizzazione.',
     'Neustart nötig':
         'Riavvio necessario',
+    'nicht gespeichert – die Einstellungen liessen sich nicht schreiben, der Key gilt bis zum Beenden':
+        'non salvata – non è stato possibile scrivere le impostazioni, la chiave vale fino alla chiusura',
+    'Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der neue Key bleibt.':
+        'La chiave precedente eliminata potrebbe essere ancora nel file su questo PC – «Elimina chiave» riprova, la nuova chiave resta.',
     'KI-Karte nach dem Ersetzen der Einstellungen':
         'Riquadro IA dopo la sostituzione delle impostazioni',
     'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':

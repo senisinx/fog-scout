@@ -7189,6 +7189,10 @@ T = {
         'Google이 "저장하지 않음"을 받아들이지 않았습니다 – 그곳에 아무것도 저장되지 않도록 중단했습니다. Fog Scout는 저장을 절대 허용하지 않습니다.',
     'Neustart nötig':
         '다시 시작 필요',
+    'nicht gespeichert – die Einstellungen liessen sich nicht schreiben, der Key gilt bis zum Beenden':
+        '저장되지 않음 – 설정을 쓸 수 없습니다. 이 키는 종료할 때까지만 유효합니다',
+    'Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der neue Key bleibt.':
+        '삭제한 이전 키가 이 PC의 파일에 아직 남아 있을 수 있습니다 – “키 삭제”가 다시 시도하며 새 키는 유지됩니다.',
     'KI-Karte nach dem Ersetzen der Einstellungen':
         '설정 교체 후 AI 카드',
     'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':

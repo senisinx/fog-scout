@@ -5656,6 +5656,10 @@ EN = {
         'Google did not accept "do not store" – stopped, so that nothing is stored there. Fog Scout never allows storing.',
     'Neustart nötig':
         'Restart needed',
+    'nicht gespeichert – die Einstellungen liessen sich nicht schreiben, der Key gilt bis zum Beenden':
+        'not saved – the settings could not be written, the key is used until you quit',
+    'Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der neue Key bleibt.':
+        'The deleted key before it may still be in the file on this PC – “Delete key” tries again, the new key stays.',
     'KI-Karte nach dem Ersetzen der Einstellungen':
         'AI card after the settings were replaced',
     'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':

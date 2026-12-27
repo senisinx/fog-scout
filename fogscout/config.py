@@ -646,6 +646,7 @@ def _load(raw, fixed: list | None = None) -> dict:
 class Settings:
     def __init__(self, path: str):
         self.path = path
+        self.unsaved = set()            # FSC-0028 (Codex 13): what the file may not hold as it is here – until a save works
         self.frozen = False             # after importing a backup: nothing is written until the restart
         self._save_failed = False
         self.data = copy.deepcopy(DEFAULTS)
@@ -697,4 +698,5 @@ class Settings:
             self._save_failed = True
             return False
         self._save_failed = False
+        self.unsaved.clear()
         return True
