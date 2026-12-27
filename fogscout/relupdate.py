@@ -108,9 +108,12 @@ def parse_release(data: dict) -> Release:
     size = int(setup.get("size") or 0)
     if not 0 < size <= MAX_BYTES:
         raise ValueError("unerwartete Grösse")
-    digest = str(setup.get("digest") or "")
-    if digest and not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+    digest = setup.get("digest")
+    if digest is None:                       # not listed: the .sha256 file decides alone
         digest = ""
+    elif not isinstance(digest, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+        # FSC-0049: listed, but not as "sha256:" and 64 hex digits – the two checksums cannot be compared: no update
+        raise ValueError("Prüfsummen von GitHub und Release passen nicht zusammen")
     version = name[len("FogScout-Setup-"):-len(".exe")]
     shown = SHOWN.search(str(data.get("name") or ""))
     return Release(int(m.group(1)), version, tag, name, setup["browser_download_url"], size,
