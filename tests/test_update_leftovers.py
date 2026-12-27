@@ -117,3 +117,30 @@ def test_what_the_update_takes_away_itself_is_not_in_its_way(folder, new, gone):
     _publish_names(folder, [(new, "100644")], gone)
     code, msg = up.update(str(folder))
     assert code == 3 and git(folder, "status", "--porcelain").stdout == "", msg
+
+
+# ------------------------------------------------------------------ 2: looked at again before every try
+@pytest.mark.parametrize("how,name,code", [("replace", "aaa.py", 4), ("remove", "new/deep.py", 4),
+                                           ("remove", ".git/index.lock", None), ("replace", ".git/index", 4)])
+def test_what_comes_between_two_tries_stays(folder, monkeypatch, how, name, code):
+    """The first try fails (a virus scanner), and before the second something else is there: a file of the user's, or the
+    lock of another git."""
+    ours = name.startswith(".git")
+    real, tries, index = getattr(os, how), [], folder / ".git" / "index"
+    foreign, before = folder / ".git" / "index.lock" if ours else folder / name, index.read_bytes()
+
+    def call(*args):
+        if _same(args[-1], folder / name):
+            tries.append(1)
+            if len(tries) == 1:
+                foreign.write_bytes(b"MINE")
+                raise PermissionError(13, "in use")
+        return real(*args)
+    with monkeypatch.context() as m:
+        if not ours:
+            _breaks(m, lambda: _put_new(folder, name))
+        m.setattr(os, how, call)
+        got, msg = up.update(str(folder))
+    assert tries and foreign.read_bytes() == b"MINE" and code in (None, got), msg
+    if name == ".git/index":
+        assert index.read_bytes() == before

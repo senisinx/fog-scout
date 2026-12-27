@@ -486,10 +486,12 @@ def _read_note(root):
     return note if good else {}
 
 
-def _patiently(act) -> bool:
-    """``act()``, a few times: a virus scanner holds a file just written for a moment."""
+def _patiently(act, still=lambda: True) -> bool:
+    """``act()``, a few times: a virus scanner holds a file just written for a moment. ``still()`` right before each."""
     for pause in (0.1, 0.3, 0.6, 1, 0):
         try:
+            if not still():
+                return False
             act()
             return True
         except FileNotFoundError:
@@ -526,8 +528,11 @@ def _put_back(root, note, path, old_id, new_id):
     if now not in ("", new_id) or "?" in (now, old_id):
         return False
     full = os.path.join(root, path)
+
+    def still():
+        return _content_id(root, path) == now
     if not old_id:
-        return _content_id(root, path) == now and _patiently(lambda: os.remove(full))
+        return _patiently(lambda: os.remove(full), still)
     code, data = _git(root, "cat-file", "--filters", f"{note['old']}:{path}", raw=True)      # with this folder's line ends
     if code != 0:
         return False
@@ -539,8 +544,7 @@ def _put_back(root, note, path, old_id, new_id):
     except OSError:
         return False
     # once more right before: it may have been saved meanwhile. A missing one: rename never replaces a file on Windows
-    done = _content_id(root, path) == now and _patiently(
-        lambda: os.replace(new_file, full) if now else os.rename(new_file, full))
+    done = _patiently(lambda: os.replace(new_file, full) if now else os.rename(new_file, full), still)
     if not done:
         _patiently(lambda: os.remove(new_file))
     return done
@@ -590,7 +594,7 @@ def _hold(root) -> bool:
 
 def _let_go(root) -> None:
     if _marked(root):
-        _patiently(lambda: os.remove(_index_lock(root)))
+        _patiently(lambda: os.remove(_index_lock(root)), lambda: _marked(root))
 
 
 def _run_path(root):
@@ -636,7 +640,7 @@ def _git_ended(root) -> bool:
 def _take_index(root) -> bool:
     """The copy becomes the index (in one step, as git does it)."""
     index = os.path.join(root, ".git", OWN_INDEX)
-    return _patiently(lambda: os.replace(index, os.path.join(root, ".git", "index")))
+    return _patiently(lambda: os.replace(index, os.path.join(root, ".git", "index")), lambda: _marked(root))
 
 
 def _drop_index(root) -> None:
