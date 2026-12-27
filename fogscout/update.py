@@ -90,6 +90,10 @@ EN = {
         "changes aside (your own too; “git stash pop” brings them back). Then start Fog Scout again.",
     "Update übersprungen: Im Programmordner arbeitet gerade ein anderes Git-Programm (.git\\index.lock).":
         "Update skipped: another git program is at work in the program folder (.git\\index.lock).",
+    "Update übersprungen: Es bringt „{name}“, und etwas mit diesem Namen liegt schon im Programmordner. Bitte wegräumen "
+    "oder umbenennen, dann Fog Scout noch einmal starten.":
+        "Update skipped: it brings “{name}”, and something of that name is in the program folder already. Please move it "
+        "away or rename it, then start Fog Scout again.",
     "das git des Updates arbeitet noch": "the git of the update is still at work",
     "\n  3. Im Programmordner arbeitet noch ein anderes Git-Programm (.git\\index.lock). Bitte zuerst dieses beenden, "
     "dann Fog Scout noch einmal starten. Läuft sicher keines mehr, die Datei .git\\index.lock löschen.":
@@ -423,6 +427,31 @@ def _changed_files(root, old, new):
     return files
 
 
+def _same_names(root, commit) -> str:
+    """A name of ``commit`` that is another one's on this disk ("A.py" and "a.py", "a" and "A/x"), "" = none."""
+    if _git(root, "config", "--type=bool", "core.ignorecase") != (0, "true"):
+        return ""
+    code, out = _git(root, "ls-tree", "-r", "-z", "--name-only", commit, timeout=60)
+    if code != 0:
+        return "?"
+    spelt = {}
+    for name in filter(None, out.split("\0")):
+        for at in [i for i, c in enumerate(name) if c == "/"] + [len(name)]:
+            here = (name[:at], at == len(name))
+            if spelt.setdefault(here[0].lower(), here) != here:
+                return name
+    return ""
+
+
+def _in_the_way(root, files) -> list:
+    """New files whose place is taken – not by what the update itself takes away (another spelling, file or folder)."""
+    gone = {p.lower() for p, _old, new_id in files if not new_id}
+    for p in list(gone):
+        gone.update(p[:i] for i, c in enumerate(p) if c == "/")
+    return [p for p, old_id, _new in files if not old_id and p.lower() not in gone
+            and os.path.lexists(os.path.join(root, p))]
+
+
 def _note_path(root):
     return os.path.join(root, ".venv", NOTE_FILE)
 
@@ -453,7 +482,7 @@ def _read_note(root):
     good = (isinstance(note, dict)
             and all(isinstance(note.get(k), str) and FULL_ID.fullmatch(note[k]) for k in ("old", "new"))
             and isinstance(note.get("branch"), str)
-            and all(isinstance(note.get(k), list) and all(isinstance(x, str) for x in note[k]) for k in ("had", "no_dirs")))
+            and isinstance(note.get("no_dirs"), list) and all(isinstance(x, str) for x in note["no_dirs"]))
     return note if good else {}
 
 
@@ -492,7 +521,7 @@ def _content_id(root, path):
 def _put_back(root, note, path, old_id, new_id):
     """One file as the old version has it: False = left as it is (not the update's doing), None = it was like that."""
     now = _content_id(root, path)
-    if now == old_id or (not old_id and path in note["had"]):
+    if now == old_id:
         return None
     if now not in ("", new_id) or "?" in (now, old_id):
         return False
@@ -579,7 +608,8 @@ def _run_merge(root, new):
             if sys.platform != "win32":
                 import fcntl
                 fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-            return _git(root, "merge", "--ff-only", "--quiet", new, timeout=MERGE_TIMEOUT, index=index, stdin=fh)
+            return _git(root, "merge", "--ff-only", "--quiet", "--no-overwrite-ignore", new, timeout=MERGE_TIMEOUT,
+                        index=index, stdin=fh)
     except OSError as e:
         return 1, str(e)
 
@@ -653,7 +683,7 @@ def _untouched(root, note) -> bool:
     files = _changed_files(root, note["old"], note["new"]) if _at(root, note["branch"], note["old"]) else None
     return (files is not None and _clean(root)
             and not any(os.path.lexists(os.path.join(root, p)) for p, old_id, _new in files
-                        if not old_id and p not in note["had"]))
+                        if not old_id))
 
 
 def _other_git(root) -> str:
@@ -720,12 +750,16 @@ def _merge(root, branch, old, new):
     files = _changed_files(root, old, new)
     if files is None:
         return SKIPPED, _t(root, "Update übersprungen: Der geholte Stand liess sich nicht bestimmen.")
-    added, dirs = [path for path, old_id, _new in files if not old_id], set()
-    for path in added:
-        while path := os.path.dirname(path):
-            dirs.add(path)
+    odd = [p for p, *ids in files if "?" in ids or re.search(r"[\\:\ufffd]", p)] or [_same_names(root, new)]
+    if odd[0]:                                               # could not be written here, or not be taken back
+        return SKIPPED, _t(root, "Update fehlgeschlagen, alter Stand bleibt: {error}", error=repr(odd[0]))
+    taken = _in_the_way(root, files)
+    if taken:
+        return SKIPPED, _t(root, "Update übersprungen: Es bringt „{name}“, und etwas mit diesem Namen liegt schon im "
+                                 "Programmordner. Bitte wegräumen oder umbenennen, dann Fog Scout noch einmal starten.",
+                           name=taken[0])
+    dirs = {p[:i] for p, old_id, _new in files if not old_id for i, c in enumerate(p) if c == "/"}
     note = {"old": old, "new": new, "branch": branch,
-            "had": [p for p in added if os.path.lexists(os.path.join(root, p))],
             "no_dirs": sorted(d for d in dirs if not os.path.lexists(os.path.join(root, d)))}
     if not _write_note(root, note):
         return SKIPPED, _t(root, "Update übersprungen: In den Ordner .venv lässt sich nicht schreiben.")
