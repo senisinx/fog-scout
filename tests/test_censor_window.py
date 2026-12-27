@@ -20,11 +20,11 @@ def test_a_box_with_a_window_hides_only_then_in_the_graph():
     assert clipedit.box_active(later, 12.0) and clipedit.box_active(later, 20.0) and not clipedit.box_active(later, 21)
     g = clipedit.censor_graph([always, later], "black", 320, 180, base=10.0)
     assert "drawbox=x=0:y=0:w=160:h=90:color=black:t=fill[c0]" in g               # no window: no enable
-    assert "t=fill:enable='between(t,2.000,10.000)'[c1]" in g                     # seconds of this input
+    assert "t=fill:enable='between(t,1.998,10.035)'[c1]" in g                     # seconds of this input (box_hides)
     g = clipedit.censor_graph([later], "pixel", 320, 180, base=15.0)
-    assert "overlay=160:90:enable='between(t,0.000,5.000)'" in g                  # started inside: from 0
+    assert "overlay=160:90:enable='between(t,0.000,5.035)'" in g                  # started inside: from 0
     assert "delogo" in clipedit.censor_graph([later], "retouch", 320, 180) and \
-        ":enable='between(t,12.000,20.000)'" in clipedit.censor_graph([later], "retouch", 320, 180)
+        ":enable='between(t,11.998,20.035)'" in clipedit.censor_graph([later], "retouch", 320, 180)
     assert "drawbox" not in clipedit.censor_graph([later], "black", 320, 180, still_at=5.0)   # a still before it
     assert "enable" not in clipedit.censor_graph([later], "black", 320, 180, still_at=15.0)   # a still inside it
     assert clipedit.boxes_in([always, later], 0, 12) == [always]                  # ends where the window starts
@@ -83,6 +83,71 @@ def test_the_compact_cut_hides_a_box_only_in_its_window(clip, tmp_path):
     assert ok, why
     oi = clipedit.probe(out, FF)
     assert not _dark(out, 1.0, oi) and _dark(out, 2.5, oi) and not _dark(out, 3.6, oi)
+
+
+# ---- FSC-0039: every picture is told by its number – no name is left bare for a frame at either end of a window
+RATES = {"30": "30", "59.94": "60000/1001", "60": "60"}
+
+
+def _numbered(path, rate, seconds=2.4):
+    """A recording whose pictures carry their number (eight bits, lower half), white above – one key frame at the start."""
+    lum = "if(lt(Y,40),235,if(bitand(N,pow(2,floor(X/40))),235,16))"
+    subprocess.run([FF, "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                    f"nullsrc=size=320x80:rate={rate}:duration={seconds},geq=lum='{lum}':cb=128:cr=128",
+                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-pix_fmt", "yuv420p", path],
+                   check=True, timeout=120)
+    return path
+
+
+def _number(img):
+    return sum(1 << k for k in range(8) if img.convert("L").getpixel((img.width * (40 * k + 20) // 320, img.height * 3 // 4)) > 125)
+
+
+def _pictures(path):
+    from PIL import Image
+    raw = subprocess.run([FF, "-hide_banner", "-loglevel", "error", "-i", path, "-an", "-fps_mode", "passthrough", "-f", "rawvideo",
+                          "-pix_fmt", "gray", "-"], capture_output=True, check=True, timeout=120).stdout
+    return [Image.frombytes("L", (320, 80), raw[i:i + 25600]) for i in range(0, len(raw), 25600)]
+
+
+@pytest.mark.parametrize("ending", ["mkv", "mp4"])
+@pytest.mark.parametrize("rate", RATES)
+def test_a_window_hides_the_picture_it_was_set_on(tmp_path, rate, ending):
+    """„Ab hier“ and „Bis hier“ on the picture the editor shows at a second (frame_at: the first at or after it), anywhere
+    between two frames, also at the very start of a clip (0.4996: ffmpeg is told 0.500): the export hides that picture – and at most one more beside it."""
+    path = _numbered(str(tmp_path / f"n.{ending}"), RATES[rate])
+    info = clipedit.probe(path, FF)
+    fps = info.fps
+    nows = [0.49, 0.4996, 0.5 + 40 / fps, 0.5 + 40.03 / fps, 0.5 + 40.5 / fps, 1.21, 1.21 + 0.98 / fps, 1.5 + 0.2 / fps]
+    shown = [_number(clipedit.frame_at(path, t, 80, info=info, ffmpeg=FF)) for t in nows]
+    boxes = [[k * 20 / 320, 0.0, 16 / 320, 0.4, *w] for k, w in enumerate([(0.0, t) for t in nows] + [(t, 2.4) for t in nows])]
+    wrong = []
+    for way, parts in (("cut", [(0.4996, 2.0)]), ("clips", [(0.4996, 1.21), (1.21, 2.0)])):
+        out = str(tmp_path / f"{way}.mp4")
+        ok, why = clipedit.export(path, clipedit.Edit([Part(*p) for p in parts]), out, "exact", FF, info=info, censor=boxes,
+                                  censor_style="black")
+        assert ok, why
+        pictures = [(_number(p), [p.getpixel((k * 20 + 8, 14)) < 125 for k in range(len(boxes))]) for p in _pictures(out)]
+        assert len({n for n, _hid in pictures}) >= 1.45 * fps
+        for n, hid in pictures:
+            for k, (t, at) in enumerate(zip(nows, shown)):
+                until, since = hid[k], hid[k + len(nows)]
+                if until != (n <= at) and n != at + 1:
+                    wrong.append((way, "until", round(t, 4), at, n, until))
+                if since != (n >= at) and n != at - 1:
+                    wrong.append((way, "from", round(t, 4), at, n, since))
+    assert not wrong, "\n".join(map(str, wrong))
+
+
+def test_a_window_that_begins_where_the_clip_ends_hides_what_ffmpeg_still_takes(tmp_path):
+    """ffmpeg is told milliseconds: a clip up to 1.01667 s goes to 1.017 – one picture more than was asked for."""
+    path = _numbered(str(tmp_path / "n.mp4"), "60")
+    out, end = str(tmp_path / "o.mp4"), 61 / 60
+    ok, why = clipedit.cut(path, 0.0, end, out, "exact", FF, info=clipedit.probe(path, FF), censor=[[0.0, 0.0, 0.2, 0.4, end, 2.4]],
+                           censor_style="black")
+    assert ok, why
+    last = _pictures(out)[-2:]
+    assert [(_number(p), p.getpixel((30, 14)) < 125) for p in last] == [(60, False), (61, True)]
 
 
 # ---- the editor

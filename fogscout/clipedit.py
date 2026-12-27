@@ -884,11 +884,11 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
     # CR-012 (code review): only the boxes that hide something in this stretch – one that ended before it made a
     # copy cut re-encode and flashed for a frame at its start (enable between 0 and 0)
     boxes = list(censor or ())
-    censor = boxes_in(boxes, start, end)
+    fps = info.fps if info is not None and info.fps else 30.0
+    censor = boxes_in(boxes, start, end, fps=fps)
     # 1.57.174 (audit): a copy begins at the key frame before ``start`` (and may run a few frames past ``end``) – it
     # showed what a box that ended there had hidden. With such a box the cut is frame exact, the box itself not needed.
-    fps = info.fps if info is not None and info.fps else 30.0
-    near = boxes_in(boxes, max(0.0, start - max(COPY_LEAD_S, KEY_FRAMES / fps + 5.0)), end + 1.0)
+    near = boxes_in(boxes, max(0.0, start - max(COPY_LEAD_S, KEY_FRAMES / fps + 5.0)), end + 1.0, fps=fps)
     if mode == "copy" and (censor or near or not copyable(path)):
         mode = "exact"
     if (censor or mix or (enc.height and mode == "exact")) and (info is None or not info.ok):
@@ -915,7 +915,7 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
         args += ["-c", "copy", "-avoid_negative_ts", "make_zero"]
     graphs, vmap = [], "0:v:0"
     if censor:
-        graphs.append(censor_graph(censor, censor_style, info.width, info.height, vf, base=start))
+        graphs.append(censor_graph(censor, censor_style, info.width, info.height, vf, base=start, fps=info.fps))
         vmap = "[vout]"
     elif vf:
         args += ["-vf", vf]
@@ -984,11 +984,23 @@ COPY_LEAD_S = 25.0                   # a stream copy may begin this much early: 
 KEY_FRAMES = 250                     # … and without one the encoders put a key frame every 250 frames
 
 
-def boxes_in(boxes, start: float, end: float, still: bool = False) -> list:
+BOX_EDGE_S = 0.002                   # .mkv keeps whole milliseconds, ffmpeg is told seconds in them: up to 1.5 ms off
+
+
+def box_hides(box, fps: float = 30.0) -> tuple | None:
+    """FSC-0039: (from, to) – the seconds of a recording of ``fps`` pictures a second whose pictures the export hides for a
+    box with a window, None = all. The picture shown at a second is the first at or after it (frame_at), so „Bis hier“
+    between two frames hides one more – rather a picture too many than the name on it."""
+    win = box_window(box)
+    return None if win is None else (win[0] - BOX_EDGE_S, win[1] + 1.0 / (fps or 30.0) + BOX_EDGE_S)
+
+
+def boxes_in(boxes, start: float, end: float, still: bool = False, fps: float = 30.0) -> list:
     """1.41: the boxes that hide something between ``start`` and ``end`` of the recording (a still: at ``start``)."""
     if still:
         return [b for b in boxes if box_active(b, start)]
-    return [b for b in boxes if box_window(b) is None or (box_window(b)[1] > start and box_window(b)[0] < end)]
+    return [b for b in boxes if box_window(b) is None
+            or (box_hides(b, fps)[1] > start and box_window(b)[0] < round(end, 3))]
 
 
 def boxes_partly(boxes, parts) -> list:
@@ -1012,17 +1024,19 @@ def box_px(box, width: int, height: int) -> tuple:
 
 
 def censor_graph(boxes, style: str, width: int, height: int, tail: str = "", src: str = "[0:v]",
-                 out: str = "[vout]", tag: str = "", base: float = 0.0, still_at: float | None = None) -> str:
+                 out: str = "[vout]", tag: str = "", base: float = 0.0, still_at: float | None = None,
+                 fps: float = 30.0) -> str:
     """1.7.2 (user: censor the names on the left): the ffmpeg filter graph that hides ``boxes`` (fraction
     boxes) in a ``width`` × ``height`` picture – "pixel" = coarse blocks, "blur" = blurred, "black" = a black
     box, "retouch" = ffmpeg's delogo (the area is interpolated from its surroundings, no visible box); ``tail`` =
     filters to run after it (scale/fps of the Discord mode). From ``src`` (default [0:v]) to ``out`` (default
     [vout]); ``tag`` = a suffix for the labels inside (one graph per part of an edit). 1.41: a box with a time window
     (box_window, seconds of the recording) works only then – ``base`` = the recording's second at t = 0 of this
-    input; ``still_at`` = a held still showing that second (the box is in or out, no timeline)."""
+    input; ``still_at`` = a held still showing that second (the box is in or out, no timeline); ``fps`` = the
+    recording's (box_hides)."""
     parts, cur = [], src
     for i, box in enumerate(boxes):
-        win, when = box_window(box), ""
+        win, when = box_hides(box, fps), ""
         if win is not None:
             if still_at is not None:
                 if not box_active(box, still_at):
@@ -1795,10 +1809,11 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
                           f"setpts=N/({fps:g})/TB[vh{i}]")
             cur = f"[vh{i}]"
         pw, ph = (src_info(p.src).width, src_info(p.src).height) if multi else (w, h)   # this part's own picture
-        mine = boxes_in(censor or (), p.start, p.end, still=p.hold > 0)   # 1.41: boxes with a window in this part
+        own_fps = src_info(p.src).fps if multi else fps
+        mine = boxes_in(censor or (), p.start, p.end, still=p.hold > 0, fps=own_fps)   # 1.41: with a window in this part
         if mine:                                                 # on the recording's own picture
             chains.append(censor_graph(mine, censor_style, pw, ph, src=cur, out=f"[vc{i}]", tag=f"_{i}", base=base,
-                                       still_at=p.start if p.hold > 0 else None))
+                                       still_at=p.start if p.hold > 0 else None, fps=own_fps))
             cur = f"[vc{i}]"
         for j, inp in enumerate(shape_inputs):
             idx, t0, t1 = inp[:3]
