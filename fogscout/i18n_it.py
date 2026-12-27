@@ -2424,8 +2424,8 @@ T = {
         'sottotitolo: tempi mancanti',
     'zu viele Untertitel':
         'troppi sottotitoli',
-    'Untertitel {a}–{b}':
-        'sottotitolo {a}–{b}',
+    'Untertitel {a}–{b}: „{t}“':
+        'sottotitolo {a}–{b}: «{t}»',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}: questa chiave API non può inviare richieste – controllala nella {ki_site} («Ottieni chiave API» la apre).',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
@@ -7187,14 +7187,34 @@ T = {
         '{ki}: diversi modelli non sono più disponibili – riprova, poi viene interpellato il successivo.',
     'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
         'Google non ha accettato «non memorizzare» – interrotto, così lì non viene memorizzato nulla. Fog Scout non consente mai la memorizzazione.',
+    'Neustart nötig':
+        'Riavvio necessario',
+    'nicht gespeichert – die Einstellungen liessen sich nicht schreiben, der Key gilt bis zum Beenden':
+        'non salvata – non è stato possibile scrivere le impostazioni, la chiave vale fino alla chiusura',
+    'Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der neue Key bleibt.':
+        'La chiave precedente eliminata potrebbe essere ancora nel file su questo PC – «Elimina chiave» riprova, la nuova chiave resta.',
+    'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
+        "Questa è un'altra immagine: la risposta di {ki} vale solo per quella su cui hai chiesto.",
+    'Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie nicht.':
+        "Attenzione: «Applica al salvataggio» è disattivato – il controllo è stato fatto con i riquadri di censura, l'esportazione non li copre.",
+    'Achtung: {n} Zensur-Kasten/Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
+        "Attenzione: {n} riquadri di censura non valgono per tutto il montaggio – il controllo li ha coperti sempre, nell'esportazione il punto si vede fuori dal loro tempo.",
+    'KI-Karte nach dem Ersetzen der Einstellungen':
+        'Riquadro IA dopo la sostituzione delle impostazioni',
+    'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
+        'Senza le richieste a un modello dal prezzo sconosciuto: {n} in questa sessione, {m} in questo mese.',
     '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
         '{ki}: le impostazioni sono state sostituite – riavvia prima Fog Scout.',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch einmal fragen.':
+        "Nel frattempo il servizio IA, la chiave o l'autorizzazione sono cambiati – il risultato non è più valido. Chiedi di nuovo.",
     'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
         "Nel frattempo il servizio IA, la chiave o l'autorizzazione sono cambiati – non è stato usato nulla. Chiedi di nuovo.",
     '{model} – Preis unbekannt':
         '{model} – prezzo sconosciuto',
     'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
         'Modello più recente: {model} (prezzo sconosciuto – non usato automaticamente). Puoi sceglierlo tu in «Modello».',
+    'unbekannt':
+        'sconosciuto',
     'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
         'Costo: sconosciuto – Fog Scout non conosce il prezzo di {model}. La fatturazione è nella {ki_site}.',
     'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':

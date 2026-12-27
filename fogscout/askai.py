@@ -214,7 +214,14 @@ def block() -> None:
     still show the old service while the settings name the new one – so nothing is sent at all."""
     global _blocked
     _blocked = True
+    for name in SERVICES:
+        service(name).choice.drop()          # FSC-0028 (Codex 20): learnt with a key that is not the settings' any more
     recheck()
+
+
+def blocked() -> bool:
+    """Whether the settings were replaced and only a restart helps (``block``)."""
+    return _blocked
 
 
 def _print(key) -> tuple:
@@ -300,6 +307,34 @@ class Permit:
         return not self._over
 
 
+class Shown:
+    """FSC-0028 (8): an answer a window shows, as one thing – the state it was given for, the permit it was asked with (None:
+    a template, nobody was asked), what the status says with it and what can be done with it (``result`` and the steps shown,
+    ``lines``). Taken is only what is shown; it is replaced or dropped whole. ``fits(state)``: it still speaks of that state.
+    ``note(state)``: what has to be said with it as things are."""
+
+    def __init__(self, base, permit, said="", fits=None, result=None, lines=(), ops=(), mode="copy", note=None):
+        self.base, self.permit, self.said, self.fits = base, permit, said, fits or (lambda now: now == base)
+        self.result, self.lines, self.ops, self.mode = result, list(lines), list(ops), mode
+        self.note = note or (lambda _now: "")
+        self.on = True                       # shown now
+        self.spot = None                     # only at this place: (recording, second) – the editor's _names_follow
+
+    def over(self) -> bool:
+        return self.permit is not None and not self.permit.holds()
+
+    def follow(self, now, label, words: str) -> bool:
+        """True: it is to be hidden or shown again (``on``). ``label`` says ``words`` instead of it, or its own again –
+        unless something else was said there since (``owner``)."""
+        changed, self.on = self.fits(now) != self.on, self.fits(now)
+        if label.owner is self and (changed or self.on):
+            label.setText(self.words(now) if self.on else words, self)
+        return changed
+
+    def words(self, now) -> str:
+        return "\n".join(text for text in (self.said, self.note(now)) if text)
+
+
 def valid_key(key) -> bool:
     """Whether this looks like a key of its service."""
     return service_of(key).api.valid_key(key)
@@ -346,7 +381,8 @@ class Meter:
         self._untaken_unpriced = 0
 
     def add(self, model: str, usage) -> float:
-        c = self._api.cost_usd(model, usage)
+        # FSC-0028 (11): only the exact name has a price – cost_usd also takes the name of a line
+        c = self._api.cost_usd(model, usage) if model in self._api.PRICES else None
         read = self._api.cached_tokens(usage)
         with self._lock:
             if c is None:
@@ -432,6 +468,17 @@ def _open(key, req, timeout):
     return _opener().open(req, timeout=timeout)
 
 
+def _answered_by(api, asked: str, served) -> str:
+    """Whose price an answer has (1.50.5: a server-side fallback is another model). FSC-0028 (11, owner): the one it names –
+    also when its price is not known. An answer that names none (or no text, FSC-0022, 25) is one of the model that was
+    asked, and so is its own name with the day or the number of the build behind it."""
+    if not isinstance(served, str) or not served:
+        return asked
+    same = (served not in api.PRICES and re.fullmatch(re.escape(asked) + r"-\d[\d-]*", served, re.ASCII)
+            and api.line_of(served) and api.version_of(served) == api.version_of(asked))
+    return asked if same else served
+
+
 def send(key, payload: dict, timeout: float = HTTP_TIMEOUT) -> dict:
     """POST ``payload`` to the key's service; the reply as a dict, or AskError with its kind."""
     s = service_of(key)
@@ -445,10 +492,8 @@ def send(key, payload: dict, timeout: float = HTTP_TIMEOUT) -> dict:
                 raise AskError("net", "too large")
             reply = json.loads(data.decode("utf-8"))
         if isinstance(reply, dict):                      # 1.36: what it cost (estimate), also for a refusal
-            # 1.50.5: priced as the model that answered (a server-side fallback is another model) when it is known
             served, usage = s.api.served(reply)
-            known = isinstance(served, str) and s.api.price(served)      # FSC-0022 (25): a list or a number is no name
-            s.meter.add(served if known else str(payload.get("model") or s.api.MODELS[s.api.DEFAULT]), usage)
+            s.meter.add(_answered_by(s.api, str(payload.get("model") or s.api.MODELS[s.api.DEFAULT]), served), usage)
         return reply
     except urllib.error.HTTPError as e:
         raise AskError(s.api.error_kind(e.code, _error_body(e)), f"HTTP {e.code}", e.code) from None
@@ -489,32 +534,36 @@ class Models:
         self._service, self._api = service, service.api
         self._clock = clock
         self._lock = threading.Lock()
-        self._key = None
+        self._key, self._times = None, 0
         self._forget()
 
     def _forget(self):
+        self._times += 1                               # FSC-0028 (Codex 06): what began before learns nothing any more
         self._listed, self._ask_again = [], None       # the API's list; when to ask for it again (None: now)
         self._resting, self._refused = {}, set()
         self._proven = set()                           # they have answered: a 400 is about the request, not the model
         self.used = {}                                 # the user's pick → the model that answered last
 
-    def drop(self, key):
-        """The key is gone: what was learnt with it too."""
+    def drop(self, key=None):
+        """The key is gone (None: whichever it is): what was learnt with it too."""
         with self._lock:
-            if self._key == _print(key):
+            if key is None or self._key == _print(key):
                 self._key = None
                 self._forget()
 
-    def _load(self, key: str):
+    def _load(self, key: str) -> int:
+        """Asks for the list of models when it is time. The number of this key's turn: what is learnt later is only
+        written down while it is still the same (``_times``, under the lock)."""
         mark = _print(key)
         with self._lock:
+            _only_kept(key)                            # a deleted one begins no turn: it would end the new key's
             if mark != self._key:
                 self._key = mark
                 self._forget()
+            turn = self._times
             if self._listed or (self._ask_again is not None and self._clock() < self._ask_again):
-                return
+                return turn
             self._ask_again = self._clock() + REST_S
-        _only_kept(key)
         try:
             found = self._api.available(key)
         except AskError as e:
@@ -522,15 +571,17 @@ class Models:
             # out without a list; after any other answer it does not – and the next question asks for the list again
             if e.kind != "busy" and (e.kind != "net" or e.code):
                 with self._lock:
-                    self._ask_again = None
+                    if turn == self._times:
+                        self._ask_again = None
                 if e.kind in FINAL or e.kind in ("bad", "request"):
                     raise
                 raise AskError("bad", str(e), e.code) from None
             log.info("%s: no list of models (%s %s)", self._api.LABEL, e.kind, e)
-            return
+            return turn
         with self._lock:
-            if mark == self._key:
+            if turn == self._times:
                 self._listed = found
+        return turn
 
     def candidates(self, pick: str) -> list[str]:
         """Who may answer, best first. ``pick``: a line, or the one model the user picked – that one is asked whatever
@@ -558,18 +609,20 @@ class Models:
 
     def newer(self) -> str:
         """The newest finished model of the picked line whose price is not known, if it is newer than the one used by
-        itself ("" = none, or no list yet) – for the card in the settings."""
-        api, line = self._api, self._service.line
+        itself ("" = none, or no list yet) – for the card in the settings. FSC-0028 (12): also newer than the one model the
+        user picked, and none that was refused."""
+        api, line, exact = self._api, self._service.line, self._service.exact
         with self._lock:
-            rows = [m["id"] for m in self._listed if m["line"] == line and m["active"]]
-        known = max([api.version_of(m) for m in rows if api.price(m)] + [api.version_of(api.MODELS[line])])
+            rows = [m["id"] for m in self._listed if m["line"] == line and m["active"] and m["id"] not in self._refused]
+        known = max([api.version_of(m) for m in rows if api.price(m)]
+                    + [api.version_of(m) for m in (api.MODELS[line], exact) if m])
         new = [m for m in rows if api.price(m) is None and api.version_of(m) > known]
         return max(new, key=lambda m: (api.version_of(m), -len(m)), default="")
 
     def deliver(self, key: str, make, timeout: float) -> dict:
         """``send`` what ``make(model)`` builds; the reply or the AskError of the last model tried."""
         pick = self._service.pick
-        self._load(key)
+        turn = self._load(key)
         tried, odd, error = [], [], None
         while len(tried) < MAX_TRIES:
             model = next((m for m in self.candidates(pick) if m not in tried), None)
@@ -581,7 +634,10 @@ class Models:
             except AskError as e:
                 stop = e.kind == "net" and str(e) == "TimeoutError"
                 with self._lock:
-                    if e.kind == "busy" or stop:
+                    mine = turn == self._times
+                    if not mine:
+                        pass
+                    elif e.kind == "busy" or stop:
                         self._resting[model] = self._clock() + REST_S
                     elif e.kind == "gone":
                         self._refused.add(model)
@@ -589,6 +645,9 @@ class Models:
                         odd.append(model)              # perhaps it takes no such request – another of its line may
                     else:
                         stop = True                    # FINAL, the network …: no other model helps
+                if not mine:                           # the key was erased or replaced meanwhile: no other model is asked
+                    _only_kept(key)
+                    raise AskError("changed") from None
                 if e.kind != "gone":                   # one that is only overloaded is not a missing one
                     error = e
                 log.info("%s: %s did not answer (%s, %s)", self._api.LABEL, self._api.model_name(model), e.kind, e)
@@ -596,9 +655,10 @@ class Models:
                     raise
                 continue
             with self._lock:
-                self._proven.add(model)
-                self._refused.update(odd)              # the same request worked elsewhere: it was the model
-                self.used[pick] = model
+                if turn == self._times:
+                    self._proven.add(model)
+                    self._refused.update(odd)          # the same request worked elsewhere: it was the model
+                    self.used[pick] = model
             return reply
         if error is not None:
             raise error
@@ -656,7 +716,8 @@ def ask(key: str, question: str, catalogue) -> tuple[str, list[str]]:
 
 class Asker(threading.Thread):
     """One question at a time in the background; a newer question replaces one still waiting. ``post(kind, **kw)``
-    gets ("answer", answer=, ids=, question=), 1.35 ("stats", answer=, question=) or ("error", error=, question=)."""
+    gets ("answer", answer=, ids=, question=), 1.35 ("stats", answer=, question=) or ("error", error=, question=); each with
+    the ``permit`` its question was asked with (FSC-0028, 7: two questions may have the same words)."""
 
     def __init__(self, post):
         super().__init__(daemon=True, name="askai")
@@ -673,7 +734,7 @@ class Asker(threading.Thread):
             for j in old:
                 self._jobs.queue.remove(j)
         for j in old:
-            self._post("error", error="nokey", question=j[2])
+            self._post("error", error="nokey", question=j[2], permit=getattr(j[1], "permit", None))
 
     def _put(self, job):
         while True:                                            # only the newest question counts
@@ -703,6 +764,7 @@ class Asker(threading.Thread):
 
     def _do(self, what, key, question, extra):
         self.asked += 1
+        permit = getattr(key, "permit", None)
         try:
             if what == "stats":
                 from . import statsclaude
@@ -715,11 +777,11 @@ class Asker(threading.Thread):
         except Exception as e:                                 # never let the thread die
             self.failed += 1
             self.last_error = e.kind if isinstance(e, AskError) else "bad"
-            self._post("error", error=self.last_error, question=question)
+            self._post("error", error=self.last_error, question=question, permit=permit)
             return
         self.answered += 1
         self.last_error = ""
-        self._post(kind, question=question, **said)
+        self._post(kind, question=question, permit=permit, **said)
 
     def diag_line(self) -> str:
         """For the diagnosis: counts and the last error kind – never the key, never a question."""

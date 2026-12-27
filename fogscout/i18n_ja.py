@@ -2424,8 +2424,8 @@ T = {
         '字幕：時間がありません',
     'zu viele Untertitel':
         '字幕が多すぎます',
-    'Untertitel {a}–{b}':
-        '字幕 {a}–{b}',
+    'Untertitel {a}–{b}: „{t}“':
+        '字幕 {a}–{b}：「{t}」',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}：この API キーではリクエストを送信できません – {ki_site} で確認してください（「API キーを取得」で開きます）。',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
@@ -7187,14 +7187,34 @@ T = {
         '{ki}：複数のモデルが利用できなくなっています – もう一度お試しください。次のモデルに問い合わせます。',
     'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
         'Google が「保存しない」を受け付けませんでした – Google に何も保存されないよう中止しました。Fog Scout は保存を決して許可しません。',
+    'Neustart nötig':
+        '再起動が必要',
+    'nicht gespeichert – die Einstellungen liessen sich nicht schreiben, der Key gilt bis zum Beenden':
+        '保存されていません – 設定を書き込めませんでした。キーは終了するまで有効です',
+    'Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der neue Key bleibt.':
+        '削除した以前のキーがこの PC のファイルにまだ残っている可能性があります – 「キーを削除」でもう一度試します。新しいキーは残ります。',
+    'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
+        'これは別の画像です。{ki} の回答は、質問した画像にだけ当てはまります。',
+    'Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie nicht.':
+        '注意: 「保存時に適用」がオフです – 確認は検閲の枠で隠した状態で行いましたが、エクスポートでは隠されません。',
+    'Achtung: {n} Zensur-Kasten/Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
+        '注意: 検閲の枠 {n} 個はカット全体には適用されません – 確認では常に隠していましたが、エクスポートでは枠の時間外にその場所が見えます。',
+    'KI-Karte nach dem Ersetzen der Einstellungen':
+        '設定の置き換え後の AI カード',
+    'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
+        '価格不明のモデルへのリクエストは含みません：今回のセッション {n} 件、今月 {m} 件。',
     '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
         '{ki}：設定が置き換えられました – 先に Fog Scout を再起動してください。',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch einmal fragen.':
+        'その間に AI サービス、キー、または許可が変わりました – この結果はもう有効ではありません。もう一度質問してください。',
     'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
         'その間に AI サービス、キー、または許可が変わりました – 回答は使用していません。もう一度質問してください。',
     '{model} – Preis unbekannt':
         '{model} – 価格不明',
     'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
         '新しいモデル：{model}（価格不明 – 自動では使用しません）。「モデル」で自分で選べます。',
+    'unbekannt':
+        '不明',
     'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
         '費用：不明 – {model} の価格を Fog Scout は把握していません。請求は {ki_site} で行われます。',
     'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':

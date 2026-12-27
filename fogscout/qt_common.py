@@ -157,7 +157,16 @@ def soft_wrap(text: str, run: int = 16) -> str:
     return "".join(out)
 
 
-class PlainLabel(QLabel):
+class OwnedLabel(QLabel):
+    """FSC-0028: a status line that knows whose words it shows (``owner``, askai.Shown) – never told from the words."""
+    owner = None
+
+    def setText(self, text, owner=None):         # noqa: N802 – Qt's name
+        self.owner = owner
+        super().setText(text)
+
+
+class PlainLabel(OwnedLabel):
     """1.28 (audit F5): a label for text from outside (Claude's answers): always plain text – "<b>…</b>" or a link is
     shown as typed, never rendered –, wrapped, and long runs without spaces broken (soft_wrap); selectable, never a
     link that could be clicked."""
@@ -171,8 +180,8 @@ class PlainLabel(QLabel):
             self.setProperty("class", cls)
         self.setText(text)
 
-    def setText(self, text):                     # noqa: N802 – Qt's name
-        super().setText(soft_wrap(text))
+    def setText(self, text, owner=None):         # noqa: N802 – Qt's name
+        super().setText(soft_wrap(text), owner)
 
 
 def plain_tip(text: str) -> str:
@@ -184,11 +193,21 @@ def plain_tip(text: str) -> str:
     return "<qt>" + html.escape(text).replace("\n", "<br>") + "</qt>"
 
 
+def ai_changed():
+    """FSC-0028 (8): the service, the key or a permission may be another – every open window that asks a service drops what
+    it shows of an answer from before."""
+    from PySide6.QtWidgets import QApplication
+    for w in QApplication.topLevelWidgets():
+        if hasattr(w, "claude_key"):
+            w._claude_refresh()
+
+
 def relabel(texts: dict):
     """FSC-0016: every widget that shows one of the texts (label, button, box, tab, placeholder, tooltip) shows the new
     one – all windows open now (i18n.set_ai: another AI service). An editor also forgets a talk begun with the
     other service and an answer still on its way (``_claude_refresh``), and asks again whether it may ask."""
     from PySide6.QtWidgets import QAbstractButton, QApplication, QGroupBox, QLineEdit, QTabWidget
+    ai_changed()                                          # first: a window knows its answer by the words it shows
     both = {soft_wrap(a): b for a, b in texts.items()} | {a.upper(): b.upper() for a, b in texts.items()} | texts
 
     def swap(read, write):
@@ -209,10 +228,8 @@ def relabel(texts: dict):
             for i in range(w.count()):
                 swap(lambda i=i: w.tabText(i), lambda t, i=i: w.setTabText(i, t))
     for w in QApplication.topLevelWidgets():
-        if hasattr(w, "claude_key"):
-            w._claude_refresh()                           # … which says so when a talk or a question ends with it
-            if hasattr(w, "_claude_talk"):
-                w._claude_talk = None
+        if hasattr(w, "_claude_talk"):                    # ai_changed said so when a talk or a question ended with it
+            w._claude_talk = None
 
 
 def _label(text="", cls=None, wrap=False):

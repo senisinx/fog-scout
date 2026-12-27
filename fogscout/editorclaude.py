@@ -61,13 +61,35 @@ class _NoStill(Exception):
     """1.35: ffmpeg gave no picture at the play head – then nothing is sent."""
 
 
+def _same_picture(base, now) -> bool:
+    """The clips, the crop and the recordings are those of ``base`` – a title or a box more changes nothing in them."""
+    return (now.parts, now.crop, now.sources) == (base.parts, base.crop, base.sources)
+
+
+def _nothing_uncovered(base, now) -> bool:
+    """``_same_picture``, and every box that hid something from the check still does, with the same look."""
+    return (_same_picture(base, now) and all(b in now.boxes for b in base.boxes)
+            and (now.censor_on or not base.censor_on)
+            and (not base.boxes or now.censor_style == base.censor_style))
+
+
+def export_shows(base, now) -> str:
+    """FSC-0028 (owner): „Export prüfen“ looked at ``base`` with every censor box hidden – in what the export of ``now``
+    shows all the same, or "". Local; nothing of it is sent."""
+    if base.boxes and not now.censor_on:
+        return _("Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie "
+                 "nicht.")
+    n = len(clipedit.boxes_partly(base.boxes, now.parts))
+    return _("Achtung: {n} Zensur-Kasten/Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export "
+             "ist die Stelle ausserhalb ihrer Zeit zu sehen.", n=n) if n else ""
+
+
 class ClaudeMixin:
     def _claude_init(self):
         self.claude_key = lambda: ""         # set by the App: the key while the user allows Claude in the editor
         self._claude_off = None              # 1.57.108: off and no templates – its section was folded for that
         self._claude_seq = 0                 # number of the last wish sent (older answers are dropped)
-        self._claude_base = None             # the state the shown proposal was made for
-        self._claude_result = None           # (new state, new mode or None)
+        self._claude_prop = self._claude_rows = None     # FSC-0028 (8): askai.Shown – the proposal; the results above it
         self._claude_busy = False            # 1.28 (audit F3): a wish is on its way – no second (paid) request
         self.claude_frame = lambda: False    # 1.35: set by the App – a still may go along („Standbilder an Claude“)
         self._claude_talk = None             # 1.43.1: (base, mode, picture, messages, rounds) while Claude asks back
@@ -75,7 +97,6 @@ class ClaudeMixin:
         self._claude_permit = None           # FSC-0022: askai.Permit of the question on its way
         self._claude_line = "cl_status"      # … and where the window says how it goes
         self.templates_from = lambda: []     # 1.44: set by the App – the stored cut templates (settings)
-        self._claude_ops = []                # 1.44: the steps of the shown proposal, as apply took them
         self._tpl_source = None              # 1.44: (state, ops, mode) of the last proposal taken – may become one
 
     # ---- the inspector section
@@ -245,7 +266,6 @@ class ClaudeMixin:
         base = self._state()
         mode = str(self.mode_box.currentData() or "copy")
         ops = editcommands.from_template(base, tpl, mode)
-        self._claude_base, self._claude_result = base, None
         self._claude_show(base, mode, {"summary": _("Vorlage „{name}“", name=tpl["name"]), "ops": ops}, None)
 
     def template_delete(self):
@@ -267,15 +287,102 @@ class ClaudeMixin:
 
     def _claude_lapsed(self) -> bool:
         """The question on its way is no longer what the user allows (another service or key, pictures switched off):
-        its answer is dropped and the window is free again."""
+        its answer is dropped and the window is free again. A proposal shown beside it has a permit of its own."""
         if not self._claude_busy or self._claude_permit is None or self._claude_permit.holds():
             return False
         self._claude_seq += 1
-        self._claude_busy, self._claude_result = False, None
-        self._claude_buttons(False)
-        getattr(self, self._claude_line).setText(_(ERROR_WORDS["changed"]))
+        self._claude_busy = False
+        label = getattr(self, self._claude_line)
+        if label.owner is self._claude_permit:           # FSC-0028 (Codex 09): never over what another one says there
+            label.setText(_(ERROR_WORDS["changed"]))
         self._censor_hint()
         return True
+
+    # ---- FSC-0028 (8): what an answer left in the window goes with its permit, and is hidden while the cut is another
+    @property
+    def _claude_result(self):
+        """(new state, new mode or None) of the proposal on display – nothing else is ever taken."""
+        p = self._claude_prop
+        return p.result if p is not None and p.on else None
+
+    def _claude_outdated(self):
+        """Another service or key, or a permission taken back: the proposal, the results and the suggested boxes that came
+        with it are gone for good – never those of a template or of „Text finden“."""
+        words = _("KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch "
+                  "einmal fragen.")
+        for shown, drop in ((self._claude_prop, self._claude_prop_drop), (self._claude_rows, self._highlights_clear)):
+            if shown is not None and shown.over():
+                drop()
+                if self.cl_status.owner is shown:
+                    self.cl_status.setText(words)
+        boxes = self.preview.suggest_of
+        if boxes is not None and boxes.over():
+            self._claude_boxes_drop(words)
+
+    def _claude_boxes_drop(self, words: str):
+        """The suggested boxes of an answer go, and what the status said with them."""
+        shown = self.preview.suggest_of
+        if self.status.owner is shown:
+            self.status.setText(words)
+        self.preview.set_suggest([] if shown.on else shown.lines)
+        self._censor_hint()
+
+    def _text_spot(self):
+        """The recording and its second of the picture on display."""
+        i, src_t = sequence.source_at(self.parts, self.pos)
+        return (self._src_path(self.parts[i]), round(src_t, 3)) if i is not None else None
+
+    def _names_follow(self):
+        """FSC-0028 (Codex 02): what was said about the finds in one picture is shown with that picture only; at another one
+        the user's own finds are there again (``lines``)."""
+        shown = self.preview.suggest_of
+        if shown is None or shown.spot is None or (self._text_spot() == shown.spot) == shown.on:
+            return
+        shown.on = not shown.on
+        self.preview.set_suggest(shown.result if shown.on else shown.lines, shown)
+        if self.status.owner is shown:
+            self.status.setText(shown.said if shown.on else _(
+                "Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast."), shown)
+        self._censor_hint()
+
+    def _claude_follow(self):
+        """Hides what was said about another cut and shows it again when the cut is that one again (undo)."""
+        rows, prop, boxes = self._claude_rows, self._claude_prop, self.preview.suggest_of
+        if self.history is None or (rows is None and prop is None and boxes is None):
+            return
+        now, again = self._state(), _("Der Schnitt hat sich inzwischen geändert – bitte noch einmal.")
+        if rows is not None and rows.follow(now, self.cl_status, again):
+            self._claude_rows_show()
+        if prop is not None and prop.follow(now, self.cl_status, _("Der Schnitt hat sich inzwischen geändert – bitte neu "
+                                                                   "vorschlagen.")):
+            self._claude_prop_show()
+        if boxes is not None and not boxes.fits(now):        # for good: the finding or the search is a click away
+            self._claude_boxes_drop(again)
+        self._names_follow()
+
+    def _claude_prop_show(self):
+        """The proposal as it is – its steps and the buttons that take or drop it, or nothing."""
+        p = self._claude_prop
+        self.cl_list.setText("\n".join(p.lines) if p is not None else "")
+        self.cl_list.setVisible(p is not None and p.on and bool(p.lines))
+        self._claude_buttons(self._claude_result is not None)
+
+    def _claude_prop_drop(self):
+        self._claude_prop = None
+        self._claude_prop_show()
+
+    def _claude_rows_show(self):
+        """The results: hidden for another cut, no click while a question is on its way (its answer comes over it)."""
+        for i in range(self.cl_hl_rows.count()):
+            w = self.cl_hl_rows.itemAt(i).widget()
+            w.setVisible(self._claude_rows is not None and self._claude_rows.on)
+            w.setEnabled(not self._claude_busy)
+
+    def _claude_rows_hold(self) -> bool:
+        """Whether the results above the status may still be used – asked at every click on one."""
+        self._claude_outdated()
+        self._claude_follow()
+        return self._claude_rows is not None and self._claude_rows.on and not self._claude_busy
 
     def _claude_talk_check(self) -> bool:
         """A talk ends with its service or key; without the permission for pictures it goes on without them. False = it
@@ -306,6 +413,7 @@ class ClaudeMixin:
         if getattr(self, "cl_field", None) is None:
             return
         self._claude_lapsed()
+        self._claude_outdated()
         on = bool(self.claude_key())
         sec = getattr(self, "sections", {}).get("claude")
         if sec is not None:                  # 1.57.108: off and without templates (they work without Claude) the
@@ -332,13 +440,15 @@ class ClaudeMixin:
         self.cl_thumb_btn.setEnabled(frame_ok and self.history is not None and not self._claude_busy)
         self.cl_field.setEnabled(on)
         self.cl_ask_btn.setEnabled(on and self.history is not None and not self._claude_busy)
-        if not on and self._claude_result is None:
+        if not on and self._claude_prop is None:
             self.cl_status.setText(_("Aus – in Einstellungen → Verbindungen → {ki} „Im Clip-Editor {ki} "
                                      "nutzen“ einschalten und einen API-Key eintragen."))
             self._claude_off_shown = True
         elif on and getattr(self, "_claude_off_shown", False):
             self._claude_off_shown = False
             self.cl_status.setText("")
+        self._claude_follow()
+        self._claude_rows_show()
 
     # ---- asking
     def _claude_marks(self) -> list:
@@ -376,13 +486,11 @@ class ClaudeMixin:
             text = editcommands.content(wish, base, mode, self._claude_marks(), picture=still is not None)
             picture, history = False, []
         self.cl_field.setPlaceholderText(_(WISH_HINT))
-        self._claude_base, self._claude_result = base, None
+        self._claude_prop_drop()
         self._claude_busy = True
         self._claude_refresh()           # CR-017: the other Claude buttons wait too (a second request at once)
         self.cl_ask_btn.setEnabled(False)
-        self._claude_buttons(False)
-        self.cl_list.hide()
-        self.cl_status.setText(_("{ki} denkt nach …"))
+        self.cl_status.setText(_("{ki} denkt nach …"), self._claude_permit)
         emit = self.bridge.claude.emit
 
         def work():
@@ -443,16 +551,16 @@ class ClaudeMixin:
         error = None if isinstance(error, bool) else error
         self._claude_busy = False                        # 1.28: whatever comes next, asking works again
         try:
-            self._claude_show(base, mode, data, error, picture, sent[0] if sent else None)
+            self._claude_show(base, mode, data, error, picture, sent[0] if sent else None, self._claude_permit)
         except Exception:                                # never left on „Claude denkt nach …“
-            self._claude_result = None
-            self._claude_buttons(False)
+            self._claude_prop_drop()
             self.cl_status.setText(_(ERROR_WORDS["bad"]))
         finally:
             self._claude_refresh()
 
-    def _claude_show(self, base, mode, data, error, picture=False, sent=None):
+    def _claude_show(self, base, mode, data, error, picture=False, sent=None, permit=None):
         self._claude_talk = None
+        self._claude_prop_drop()                         # nothing of the proposal shown before stays beside this one
         self.cl_field.setPlaceholderText(_(WISH_HINT))
         if error is not None:
             self.cl_status.setText(_(ERROR_WORDS.get(error, ERROR_WORDS["net"])))
@@ -463,7 +571,6 @@ class ClaudeMixin:
         try:
             new, new_mode, done, skipped = editcommands.apply(base, data.get("ops"), mode, picture)
         except ValueError:                               # "ops" not a list: an answer it cannot read
-            self.cl_list.hide()
             self.cl_status.setText(_(ERROR_WORDS["bad"]))
             return
         summary = editcommands.plain(data.get("summary"), 300)
@@ -474,25 +581,19 @@ class ClaudeMixin:
             reply = {"role": "assistant", "content": json.dumps(said, ensure_ascii=False)}
             self._claude_talk = (base, mode, picture, list(sent) + [reply], rounds)
             self._claude_talk_with = self._claude_permit.mark if self._claude_permit is not None else ()
-            self.cl_list.hide()
             self.cl_status.setText(_("{ki} fragt: {question}", question=asked))
             self.cl_field.clear()
             self.cl_field.setPlaceholderText(_("Deine Antwort …"))
             self.cl_field.setFocus()
             self.cl_drop_btn.show()
             return
-        self._claude_ops = [op for op, _w in done]       # 1.44: what „Übernehmen“ would take (for a template)
-        self._claude_mode = mode
         lines = ["• " + _(w, **kw) + _why(op) for op, (w, kw) in done]
         lines += ["– " + _("übersprungen: {why}", why=_(w, **kw)) for _op, (w, kw) in skipped]
-        self.cl_list.setText("\n".join(lines))
-        self.cl_list.setVisible(bool(lines))
-        if not done:
-            self.cl_status.setText(summary or asked or _("{ki} hat keinen passenden Schritt gefunden."))
-            return
-        self._claude_result = (new, new_mode)
-        self.cl_status.setText(summary)
-        self._claude_buttons(True)
+        said = summary if done else summary or asked or _("{ki} hat keinen passenden Schritt gefunden.")
+        self._claude_prop = askai.Shown(base, permit, said, result=(new, new_mode) if done else None, lines=lines,
+                                        ops=[op for op, _w in done], mode=mode)      # 1.44: ops – for a template
+        self.cl_status.setText(said, self._claude_prop)
+        self._claude_prop_show()
 
     # ---- taking it over
     # ---- 1.37: highlights
@@ -523,11 +624,10 @@ class ClaudeMixin:
         self._claude_talk_over()
         self._claude_seq += 1
         seq = self._claude_seq
-        self._claude_busy, self._claude_result = True, None
-        self._claude_buttons(False)
+        self._claude_busy = True
+        self._claude_prop_drop()
         self._highlights_clear()
-        self.cl_list.hide()
-        self.cl_status.setText(_("{ki} sieht sich {n} Standbilder an …", n=len(jobs)))
+        self.cl_status.setText(_("{ki} sieht sich {n} Standbilder an …", n=len(jobs)), self._claude_permit)
         self._claude_refresh()
         emit = self.bridge.claude.emit
 
@@ -567,8 +667,9 @@ class ClaudeMixin:
         return jobs
 
     def _cut_picture(self, base):
-        """A function (path, info, source second, height) → the picture as the export shows it – every censor box
-        hidden (also outside a box's time: safer) and cut to the export's crop – or None. Safe in a thread."""
+        """A function (path, info, source second, height) → the picture cut to the export's crop, or None – with every censor
+        box hidden, also while „anwenden“ is off and outside a box's time (safer to send): there the export shows more, and
+        ``export_shows`` says so. Safe in a thread."""
         boxes = [list(b) for b in base.boxes]
         style = base.censor_style if base.censor_style in imageedit.CENSOR_STYLES else "pixel"
         crop = tuple(base.crop) if base.crop else None
@@ -602,11 +703,10 @@ class ClaudeMixin:
         self._claude_talk_over()
         self._claude_seq += 1
         seq = self._claude_seq
-        self._claude_busy, self._claude_result = True, None
-        self._claude_buttons(False)
+        self._claude_busy = True
+        self._claude_prop_drop()
         self._highlights_clear()
-        self.cl_list.hide()
-        self.cl_status.setText(_("{ki} prüft {n} Standbilder des fertigen Schnitts …", n=len(jobs)))
+        self.cl_status.setText(_("{ki} prüft {n} Standbilder des fertigen Schnitts …", n=len(jobs)), self._claude_permit)
         self._claude_refresh()
         emit = self.bridge.claude.emit
 
@@ -649,11 +749,10 @@ class ClaudeMixin:
         self._claude_talk_over()
         self._claude_seq += 1
         seq = self._claude_seq
-        self._claude_busy, self._claude_result = True, None
-        self._claude_buttons(False)
+        self._claude_busy = True
+        self._claude_prop_drop()
         self._highlights_clear()
-        self.cl_list.hide()
-        self.cl_status.setText(_("{ki} sucht unter {n} Standbildern ein Vorschaubild …", n=len(jobs)))
+        self.cl_status.setText(_("{ki} sucht unter {n} Standbildern ein Vorschaubild …", n=len(jobs)), self._claude_permit)
         self._claude_refresh()
         emit = self.bridge.claude.emit
 
@@ -692,7 +791,9 @@ class ClaudeMixin:
                 return
             job = sent[index] if index >= 0 else None
             self._thumb = (title, job, base)
-            self.cl_status.setText(summary)
+            self._claude_rows = askai.Shown(base, self._claude_permit, summary, lambda now: _same_picture(base, now),
+                                            result=title or job)
+            self.cl_status.setText(summary, self._claude_rows)
             if title:
                 btn = ElideButton()
                 btn.set_full_text(_("Als Short-Titel: „{title}“", title=title))
@@ -707,7 +808,8 @@ class ClaudeMixin:
                                  "Export, mit dem Titel. Hochgeladen wird nichts."))
                 btn.clicked.connect(self.thumb_save)
                 self.cl_hl_rows.addWidget(btn)
-                self.goto(job[0])
+                if self._claude_rows_hold():             # the time is one of the cut it was asked for
+                    self.goto(job[0])
         except Exception:                                # never left on „Claude sucht …“
             self.cl_status.setText(_(ERROR_WORDS["bad"]))
         finally:
@@ -715,7 +817,7 @@ class ClaudeMixin:
 
     def thumb_take_title(self):
         """1.43: Claude's title becomes the short's title – one undo step (the short's own way)."""
-        if not self._thumb or not self._thumb[0]:
+        if not self._claude_rows_hold() or not self._thumb or not self._thumb[0]:
             return
         from . import shorts
         spec = self._short_spec()
@@ -727,7 +829,7 @@ class ClaudeMixin:
         """1.43: the picked still in full size as a PNG next to the clips – every censor box hidden and cut like the
         export, the proposed title drawn in the lower part (shorts.text_picture). Saved like a still (_SaveJob,
         the clips list); nothing is uploaded."""
-        if not self._thumb or self._thumb[1] is None:
+        if not self._claude_rows_hold() or not self._thumb or self._thumb[1] is None:
             return
         title, job, base = self._thumb
         _t, path, info, src_t = job
@@ -777,9 +879,11 @@ class ClaudeMixin:
             except ValueError:
                 self.cl_status.setText(_(ERROR_WORDS["bad"]))
                 return
-            self.cl_status.setText(summary or (_("{ki} hat nichts gefunden, das so nicht geteilt werden sollte.")
-                                               if not found else ""))
+            said = summary or (_("{ki} hat nichts gefunden, das so nicht geteilt werden sollte.") if not found else "")
             self._check_found = [(at, kind, why, box, base) for at, kind, why, box in found]
+            self._claude_rows = askai.Shown(base, self._claude_permit, said, lambda now: _nothing_uncovered(base, now),
+                                            result=found, note=lambda now: export_shows(base, now))
+            self.cl_status.setText(self._claude_rows.words(self._state()), self._claude_rows)
             for i, (at, kind, why, box) in enumerate(found):
                 btn = ElideButton()
                 text = f"{clipedit.fmt_pos(at)} · {_(CHECK_WORDS[kind])}" + (f" – {why}" if why else "")
@@ -802,7 +906,7 @@ class ClaudeMixin:
     def finding_pick(self, n: int):
         """A finding → the playhead there; a name/chat box → a suggested censor box (whole recording picture, for
         CHECK_WINDOW_S around the moment of the recording), taken with „Vorschläge übernehmen“ (one undo step)."""
-        found = getattr(self, "_check_found", [])
+        found = getattr(self, "_check_found", []) if self._claude_rows_hold() else []
         if not 0 <= n < len(found):
             return
         at, _kind, _why, box, base = found[n]
@@ -814,11 +918,12 @@ class ClaudeMixin:
             return
         full = highlights.uncrop(box, base.crop)
         w = highlights.CHECK_WINDOW_S
-        self.preview.set_suggest([full + [round(max(0.0, src_t - w), 2), round(src_t + w, 2)]])
+        self.preview.set_suggest([full + [round(max(0.0, src_t - w), 2), round(src_t + w, 2)]],
+                                 askai.Shown(base, self._claude_rows.permit, fits=lambda now: _same_picture(base, now)))
         if self.mode != "censor":
             self.mode_btns["censor"].setChecked(True)
         self.status.setText(_("Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.",
-                              at=clipedit.fmt_pos(at)))
+                              at=clipedit.fmt_pos(at)), self.preview.suggest_of)
         self._censor_hint()
 
     # ---- 1.41.1: „Claude: nur Namen“ – the still with the numbered text boxes, the answer only numbers
@@ -835,14 +940,17 @@ class ClaudeMixin:
         if part is None:
             return
         path, info, ffmpeg = self._src_path(part), self._src_info(part), self.ffmpeg
+        base = self._state()
         boxes = [list(b) for b in self.preview.boxes]
         style = self._censor_style if self._censor_style in imageedit.CENSOR_STYLES else "pixel"
+        self.preview.set_suggest(hits)
+        asked, spot = self.preview.suggest, self._text_spot()     # this list itself: a later search finds a new one
         self._claude_talk_over()
         self._claude_seq += 1
         seq = self._claude_seq
         self._claude_busy = True
         self._claude_refresh()
-        self.status.setText(_("{ki} sieht sich {n} Fundstellen an …", n=len(hits)))
+        self.status.setText(_("{ki} sieht sich {n} Fundstellen an …", n=len(hits)), self._claude_permit)
         self._censor_hint()
         emit = self.bridge.claude.emit
 
@@ -855,32 +963,41 @@ class ClaudeMixin:
                     img = imageedit.censor_area(img, b, style)
                 block = askai.image_block(textfind.numbered(img, hits))
                 data = askai.request(key, textfind.SYSTEM, textfind.blocks(len(hits), block), textfind.SCHEMA)
-                emit(("tx", seq, hits, data, None))
+                emit(("tx", seq, asked, base, spot, data, None))
             except askai.AskError as e:
-                emit(("tx", seq, hits, None, e.kind))
+                emit(("tx", seq, asked, base, spot, None, e.kind))
             except _NoStill:
-                emit(("tx", seq, hits, None, "still"))
+                emit(("tx", seq, asked, base, spot, None, "still"))
             except Exception as e:               # only the kind – never a picture or the key
                 log.warning("Claude-Namen: unerwarteter Fehler %s", e.__class__.__name__)
-                emit(("tx", seq, hits, None, "bad"))
+                emit(("tx", seq, asked, base, spot, None, "bad"))
         threading.Thread(target=work, name="claude-names", daemon=True).start()
 
-    def _text_names_answer(self, seq, hits, data, error):
+    def _text_names_answer(self, seq, hits, base, spot, data, error):
         self._claude_busy = False
         try:
+            if self.preview.suggest is not hits:         # found again, dropped or taken meanwhile: the answer is stale, and
+                if self.status.owner is self._claude_permit:                     # only its own waiting goes (Codex 07)
+                    self.status.setText("")
+                return
             if error is not None:
                 self.status.setText(_(ERROR_WORDS.get(error, ERROR_WORDS["net"])))
                 return
-            if [list(b) for b in self.preview.suggest] != hits:
-                return                                   # found again or taken meanwhile: the answer is stale
+            if not _same_picture(base, self._state()):   # the user's own finds stay
+                self.status.setText(_("Der Schnitt hat sich inzwischen geändert – bitte noch einmal."))
+                return
             try:
                 keep = textfind.parse(data, len(hits))
             except ValueError:
                 self.status.setText(_(ERROR_WORDS["bad"]))
                 return
-            self.preview.set_suggest([hits[k] for k in keep])
-            self.status.setText(_("{ki} hält keine Fundstelle für einen Namen oder Chat.") if not keep else
-                                _("{n} Fundstellen zeigen laut {ki} Namen oder Chat.", n=len(keep)))
+            shown = askai.Shown(base, self._claude_permit, _("{ki} hält keine Fundstelle für einen Namen oder Chat.")
+                                if not keep else _("{n} Fundstellen zeigen laut {ki} Namen oder Chat.", n=len(keep)),
+                                lambda now: _same_picture(base, now), result=[hits[k] for k in keep], lines=hits)
+            shown.spot = spot
+            self.preview.set_suggest(shown.result, shown)
+            self.status.setText(shown.said, shown)
+            self._names_follow()
         except Exception:                                # never left on „Claude sieht sich … an“
             self.status.setText(_(ERROR_WORDS["bad"]))
         finally:
@@ -921,12 +1038,10 @@ class ClaudeMixin:
         self._claude_talk_over()
         self._claude_seq += 1
         seq = self._claude_seq
-        self._claude_base, self._claude_result = base, None
         self._claude_busy = True
-        self._claude_buttons(False)
+        self._claude_prop_drop()
         self._highlights_clear()
-        self.cl_list.hide()
-        self.cl_status.setText(_("{ki} baut einen Short aus {n} Standbildern …", n=len(jobs)))
+        self.cl_status.setText(_("{ki} baut einen Short aus {n} Standbildern …", n=len(jobs)), self._claude_permit)
         self._claude_refresh()
         emit = self.bridge.claude.emit
 
@@ -955,7 +1070,7 @@ class ClaudeMixin:
         threading.Thread(target=work, name="claude-short", daemon=True).start()
 
     def _highlights_clear(self):
-        self._hl_found, self._check_found, self._thumb = [], [], None
+        self._hl_found, self._check_found, self._thumb, self._claude_rows = [], [], None, None
         while self.cl_hl_rows.count():
             w = self.cl_hl_rows.takeAt(0).widget()
             if w is not None:
@@ -973,9 +1088,10 @@ class ClaudeMixin:
             except ValueError:
                 self.cl_status.setText(_(ERROR_WORDS["bad"]))
                 return
-            self.cl_status.setText(summary or (_("{ki} hat keine Stelle gefunden, die heraussticht.")
-                                               if not found else ""))
+            said = summary or (_("{ki} hat keine Stelle gefunden, die heraussticht.") if not found else "")
             self._hl_found = [(a, b, why, base, mode) for a, b, why in found]
+            self._claude_rows = askai.Shown(base, self._claude_permit, said, result=found)
+            self.cl_status.setText(said, self._claude_rows)
             for i, (a, b, why) in enumerate(found):
                 btn = ElideButton()                  # a long reason ends in "…" – the inspector keeps its width
                 text = f"{clipedit.fmt_pos(a)}–{clipedit.fmt_pos(b)}" + (f" · {why}" if why else "")
@@ -998,39 +1114,36 @@ class ClaudeMixin:
     def highlight_pick(self, n: int):
         """A highlight → the proposal keep(from, to), checked by editcommands.apply like any wish; „Übernehmen“
         takes it as one undo step. A cut changed since the search is not touched."""
-        if not 0 <= n < len(self._hl_found):
+        if not self._claude_rows_hold() or not 0 <= n < len(self._hl_found):
             return
         a, b, why, base, mode = self._hl_found[n]
-        self._claude_base, self._claude_result = base, None
-        self._claude_show(base, mode, {"summary": why, "ops": [{"op": "keep", "from": a, "to": b}]}, None)
+        self._claude_show(base, mode, {"summary": why, "ops": [{"op": "keep", "from": a, "to": b}]}, None,
+                          permit=self._claude_rows.permit)
 
     def claude_take(self):
-        result, base = self._claude_result, self._claude_base
-        if result is None:
+        self._claude_outdated()
+        shown = self._claude_prop
+        if shown is None or shown.result is None:
             return
         if self._edit_locked() or self._gesture_active():
             self.cl_status.setText(_("Gerade nicht möglich – erst die laufende Bearbeitung beenden, dann übernehmen."))
             return
-        if self._state() != base:
+        if not shown.on or self._state() != shown.base:
             self.claude_drop()
             self.cl_status.setText(_("Der Schnitt hat sich inzwischen geändert – bitte neu vorschlagen."))
             return
-        new, new_mode = result
+        new, new_mode = shown.result
+        self._claude_prop_drop()
         if new_mode is not None and new_mode != self.mode_box.currentData():   # 1.28: only an explicit mode step
             self.mode_box.setCurrentIndex(max(0, self.mode_box.findData(new_mode)))
         self._apply(new)
         self._commit()                                   # one step back with Ctrl+Z
-        self._tpl_source = (base, list(self._claude_ops), getattr(self, "_claude_mode", "copy"))
+        self._tpl_source = (shown.base, shown.ops, shown.mode)
         self._templates_refresh()
-        self._claude_result = None
-        self._claude_buttons(False)
-        self.cl_list.hide()
         self.cl_status.setText(_("Übernommen – Strg+Z macht es rückgängig."))
 
     def claude_drop(self):
         self._claude_talk = None                         # 1.43.1: a question back is forgotten as well
         self.cl_field.setPlaceholderText(_(WISH_HINT))
-        self._claude_result = None
-        self._claude_buttons(False)
-        self.cl_list.hide()
+        self._claude_prop_drop()
         self.cl_status.setText("")

@@ -2424,8 +2424,8 @@ T = {
         '字幕：缺少时间',
     'zu viele Untertitel':
         '字幕过多',
-    'Untertitel {a}–{b}':
-        '字幕 {a}–{b}',
+    'Untertitel {a}–{b}: „{t}“':
+        '字幕 {a}–{b}：“{t}”',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}：此 API 密钥无权发送请求，请在 {ki_site} 中检查（“获取 API 密钥”会打开它）。',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
@@ -7187,14 +7187,34 @@ T = {
         '{ki}：多个模型已不可用，请再试一次，届时会询问下一个模型。',
     'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
         'Google 未接受“不存储”，已停止，以免在那里存储任何内容。Fog Scout 绝不允许存储。',
+    'Neustart nötig':
+        '需要重启',
+    'nicht gespeichert – die Einstellungen liessen sich nicht schreiben, der Key gilt bis zum Beenden':
+        '未保存 – 无法写入设置，该密钥仅在退出前有效',
+    'Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der neue Key bleibt.':
+        '之前删除的密钥可能仍在此电脑的文件中 – 点击“删除密钥”会再试一次，新密钥会保留。',
+    'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
+        '这里是另一幅画面：{ki} 的回答只适用于你询问的那一幅。',
+    'Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie nicht.':
+        '注意：“保存时应用”已关闭 – 检查时遮挡框是生效的，但导出不会遮挡这些位置。',
+    'Achtung: {n} Zensur-Kasten/Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
+        '注意：有 {n} 个遮挡框并非在整个剪辑中都有效 – 检查时始终遮挡，但导出中在其时间之外可以看到该位置。',
+    'KI-Karte nach dem Ersetzen der Einstellungen':
+        '替换设置后的 AI 卡片',
+    'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
+        '不含对价格未知模型的请求：本次会话 {n} 次，本月 {m} 次。',
     '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
         '{ki}：设置已被替换，请先重新启动 Fog Scout。',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch einmal fragen.':
+        '在此期间 AI 服务、密钥或许可已更改，此结果不再有效。请重新提问。',
     'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
         '在此期间 AI 服务、密钥或许可已更改，未使用任何内容。请重新提问。',
     '{model} – Preis unbekannt':
         '{model} – 价格未知',
     'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
         '更新的模型：{model}（价格未知，不会自动使用）。你可以在“模型”中自行选择。',
+    'unbekannt':
+        '未知',
     'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
         '费用：未知。Fog Scout 不知道 {model} 的价格。账单在 {ki_site} 中。',
     'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':

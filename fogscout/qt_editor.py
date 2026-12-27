@@ -31,7 +31,7 @@ from .editormusic import MusicMixin
 from .editorproject import ProjectMixin
 from .qt_clip import (CENSOR_LABELS, CONTENT_LABEL, CROP_LABELS, DRAW_TOOLS, MARK_AFTER_S, MARK_BEFORE_S, MIX_MAX,
                       SHOW_FOR, SIZE_LABELS, SPEED_LABELS, STEP_BIG, STEP_SMALL, ClipBase, PreviewView, seg_part)
-from .qt_common import guard_wheel
+from .qt_common import OwnedLabel, guard_wheel
 from .qt_layouts import FlowRow
 from .qt_library import MediaLibrary
 from .qt_timeline import SequenceTimeline
@@ -1465,7 +1465,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         lay = QHBoxLayout(bar)
         lay.setContentsMargins(12, 0, 12, 0)
         lay.setSpacing(12)
-        self.status = QLabel("")
+        self.status = OwnedLabel("")
         self.status.setTextFormat(Qt.PlainText)              # FSC-0022 (F07): names of files and errors stand here
         self.status.setProperty("class", "dim")
         lay.addWidget(self.status, 1)
@@ -1861,6 +1861,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         part = self.parts[i] if i is not None else None
         self.preview.set_now(src, getattr(part, "src", 0))
         self._show_pos()
+        self._names_follow()
         drag = self.timeline.gesture_active() or None   # 1.40.1: while dragging the key frame at once, exact at rest
         self._scrub(src, quick=drag, vf=self._effects_vf(i, src), part=part)
 
@@ -2119,6 +2120,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.pos = out0 + max(0.0, t - start) / max(0.01, speed)
         self.timeline.set_playhead(self.pos)
         self.timeline.ensure_visible(self.pos)
+        self._names_follow()
 
     def _after_playing(self, back):
         self.goto(back if back is not None else self.pos)
@@ -2635,8 +2637,11 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
 
     def take_text(self):
         """The suggestions become censor boxes – one change, one undo step."""
-        new = [list(b) for b in self.preview.suggest]
-        if not new:
+        seen = self.preview.suggest
+        self._claude_outdated()                          # FSC-0028 (8): not those of an answer that is over
+        self._claude_follow()                            # Codex 02: or about another picture – what stands there since was
+        new = [list(b) for b in seen]                    # not what the click was for
+        if not new or self.preview.suggest is not seen:
             return
         if not self.censor_box.isChecked():              # „anwenden“ on in the same step as the boxes (one undo)
             self.censor_box.blockSignals(True)
@@ -2652,6 +2657,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._censor_hint()
 
     def drop_text(self):
+        if self.status.owner is not None and self.status.owner in (self.preview.suggest_of, self._claude_permit):
+            self.status.setText("")                      # FSC-0028 (Codex 07): what was said or awaited about them goes too
         self.preview.set_suggest([])
         self._censor_hint()
 

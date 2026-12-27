@@ -486,6 +486,7 @@ class PreviewView(QWidget):
         self._img = None                  # QImage of the frame
         self._scaled = None               # (size, QImage) cache of the frame at the drawn size
         self.boxes = []                   # [[x, y, w, h] …] fractions of the picture
+        self.suggest_of = None
         self.suggest = []                 # 1.41.1: text found (textfind) – numbered, dashed, not yet boxes
         self.style = "pixel"
         self.active = False               # boxes are applied when saving (and shown applied here)
@@ -523,8 +524,10 @@ class PreviewView(QWidget):
         self._img, self._scaled = img, None
         self.update()
 
-    def set_suggest(self, boxes):
-        """1.41.1: the text boxes found (fractions), drawn numbered over the picture; [] = none."""
+    def set_suggest(self, boxes, owner=None):
+        """1.41.1: the text boxes found (fractions), drawn numbered over the picture; [] = none. FSC-0028: ``owner``
+        (askai.Shown) = the answer they are from, None = found here."""
+        self.suggest_of = owner
         self.suggest = [list(map(float, b[:6] if len(b) >= 6 else b[:4])) for b in boxes]   # 1.42: may carry a window
         self.update()
 

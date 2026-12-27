@@ -2424,8 +2424,8 @@ T = {
         '자막: 시간 없음',
     'zu viele Untertitel':
         '자막이 너무 많음',
-    'Untertitel {a}–{b}':
-        '자막 {a}–{b}',
+    'Untertitel {a}–{b}: „{t}“':
+        '자막 {a}–{b}: ‘{t}’',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}: 이 API 키로는 요청을 보낼 수 없습니다 – {ki_site}에서 확인하세요(‘API 키 받기’로 엽니다).',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
@@ -7187,14 +7187,34 @@ T = {
         '{ki}: 여러 모델을 더 이상 사용할 수 없습니다 – 다시 시도하면 다음 모델에 묻습니다.',
     'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
         'Google이 "저장하지 않음"을 받아들이지 않았습니다 – 그곳에 아무것도 저장되지 않도록 중단했습니다. Fog Scout는 저장을 절대 허용하지 않습니다.',
+    'Neustart nötig':
+        '다시 시작 필요',
+    'nicht gespeichert – die Einstellungen liessen sich nicht schreiben, der Key gilt bis zum Beenden':
+        '저장되지 않음 – 설정을 쓸 수 없습니다. 이 키는 종료할 때까지만 유효합니다',
+    'Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der neue Key bleibt.':
+        '삭제한 이전 키가 이 PC의 파일에 아직 남아 있을 수 있습니다 – “키 삭제”가 다시 시도하며 새 키는 유지됩니다.',
+    'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
+        '여기는 다른 화면입니다. {ki}의 답변은 질문한 화면에만 해당합니다.',
+    'Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie nicht.':
+        '주의: “저장할 때 적용”이 꺼져 있습니다 – 검열 상자로 가린 상태로 확인했지만 내보내기에서는 가려지지 않습니다.',
+    'Achtung: {n} Zensur-Kasten/Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
+        '주의: 검열 상자 {n}개는 컷 전체에 적용되지 않습니다 – 확인할 때는 계속 가렸지만 내보내기에서는 해당 시간 외에 그 위치가 보입니다.',
+    'KI-Karte nach dem Ersetzen der Einstellungen':
+        '설정 교체 후 AI 카드',
+    'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
+        '가격을 알 수 없는 모델에 대한 요청 제외: 이번 세션 {n}건, 이번 달 {m}건.',
     '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
         '{ki}: 설정이 교체되었습니다 – 먼저 Fog Scout를 다시 시작하세요.',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch einmal fragen.':
+        '그 사이 AI 서비스, 키 또는 허용이 바뀌었습니다 – 이 결과는 더 이상 유효하지 않습니다. 다시 물어보세요.',
     'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
         '그 사이 AI 서비스, 키 또는 허용이 바뀌었습니다 – 아무것도 사용하지 않았습니다. 다시 물어보세요.',
     '{model} – Preis unbekannt':
         '{model} – 가격 알 수 없음',
     'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
         '새 모델: {model}(가격 알 수 없음 – 자동으로 사용하지 않음). "모델"에서 직접 선택할 수 있습니다.',
+    'unbekannt':
+        '알 수 없음',
     'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
         '비용: 알 수 없음 – Fog Scout는 {model}의 가격을 모릅니다. 결제는 {ki_site}에서 이루어집니다.',
     'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':

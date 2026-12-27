@@ -2424,8 +2424,8 @@ T = {
         'субтитр: нет времени',
     'zu viele Untertitel':
         'слишком много субтитров',
-    'Untertitel {a}–{b}':
-        'субтитр {a}–{b}',
+    'Untertitel {a}–{b}: „{t}“':
+        'субтитр {a}–{b}: «{t}»',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}: этот ключ API не может отправлять запросы — проверьте его в {ki_site} («Получить ключ API» открывает её).',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
@@ -7187,14 +7187,34 @@ T = {
         '{ki}: несколько моделей больше недоступны — попробуйте ещё раз, тогда будет запрошена следующая.',
     'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
         'Google не принял указание «не сохранять» — остановлено, чтобы там ничего не сохранялось. Fog Scout никогда не разрешает сохранение.',
+    'Neustart nötig':
+        'Нужен перезапуск',
+    'nicht gespeichert – die Einstellungen liessen sich nicht schreiben, der Key gilt bis zum Beenden':
+        'не сохранён – не удалось записать настройки, ключ действует до выхода',
+    'Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der neue Key bleibt.':
+        'Удалённый прежний ключ может ещё оставаться в файле на этом ПК – «Удалить ключ» попробует снова, новый ключ останется.',
+    'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
+        'Здесь другой кадр: ответ {ki} относится только к тому, о котором вы спрашивали.',
+    'Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie nicht.':
+        'Внимание: «Применять при сохранении» выключено – проверка шла с областями цензуры, а экспорт их не скрывает.',
+    'Achtung: {n} Zensur-Kasten/Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
+        'Внимание: областей цензуры, действующих не весь монтаж: {n} – при проверке они были скрыты всё время, а в экспорте это место видно вне их времени.',
+    'KI-Karte nach dem Ersetzen der Einstellungen':
+        'Карточка ИИ после замены настроек',
+    'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
+        'Без запросов к модели с неизвестной ценой: {n} в этом сеансе, {m} в этом месяце.',
     '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
         '{ki}: настройки заменены — сначала перезапустите Fog Scout.',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch einmal fragen.':
+        'Тем временем изменились ИИ-сервис, ключ или разрешение — результат больше не действителен. Спросите ещё раз.',
     'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
         'Тем временем изменились ИИ-сервис, ключ или разрешение — ничего из этого не использовано. Спросите ещё раз.',
     '{model} – Preis unbekannt':
         '{model} — цена неизвестна',
     'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
         'Более новая модель: {model} (цена неизвестна — сама не используется). Её можно выбрать вручную в поле «Модель».',
+    'unbekannt':
+        'неизвестно',
     'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
         'Стоимость: неизвестна — Fog Scout не знает цену {model}. Счета — в {ki_site}.',
     'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':

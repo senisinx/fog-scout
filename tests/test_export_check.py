@@ -65,6 +65,7 @@ def test_the_editor_checks_the_cut_and_a_finding_becomes_a_box_for_a_while(qapp,
         win.preview.clear_boxes()
         win.preview.add_box([0.0, 0.0, 0.5, 0.5])                             # top left: must arrive hidden
         win._censor_style = "black"
+        win._commit()                                                         # as the box in the window does
         win.claude_key = lambda: KEY
         win._claude_refresh()
         assert not win.cl_check_btn.isVisible()                               # stills not allowed

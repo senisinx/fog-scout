@@ -600,8 +600,8 @@ class _Palette:
     def text(self):
         return "wo"
 
-    def isVisible(self):
-        return True
+    def isHidden(self):
+        return False
 
     def show_answer(self, *a):
         self.shown.append(a)
@@ -618,8 +618,9 @@ def test_the_search_shows_no_answer_of_the_service_before(card, kind, data):
     sent = []
     c.asker = type("Asker", (), {"ask": lambda self, key, *_a: sent.append(key), "ask_stats": lambda self, key, *_a: sent.append(key)})()
     c._stats_send("wo", {})
-    c._claude_event(kind, dict(data, question="wo"))
+    data = dict(data, question="wo", permit=sent[0].permit)
+    c._claude_event(kind, data)
     assert len(c.qt.palette.shown) + len(c.qt.palette.errors) == 1 and sent[0].permit.holds()
     c.settings.set("ai_service", "openai")
-    c._claude_event(kind, dict(data, question="wo"))
+    c._claude_event(kind, data)
     assert "geändert" in c.qt.palette.errors[-1] and not sent[0].permit.holds()

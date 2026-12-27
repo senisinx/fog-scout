@@ -1928,8 +1928,8 @@ EN = {
         'subtitle: times missing',
     'zu viele Untertitel':
         'too many subtitles',
-    'Untertitel {a}–{b}':
-        'subtitle {a}–{b}',
+    'Untertitel {a}–{b}: „{t}“':
+        'subtitle {a}–{b}: “{t}”',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}: this API key may not send requests – check it in the {ki_site} (“Get API key” opens it).',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
@@ -5654,14 +5654,34 @@ EN = {
         '{ki}: several models are no longer available – try again, then the next one is asked.',
     'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
         'Google did not accept "do not store" – stopped, so that nothing is stored there. Fog Scout never allows storing.',
+    'Neustart nötig':
+        'Restart needed',
+    'nicht gespeichert – die Einstellungen liessen sich nicht schreiben, der Key gilt bis zum Beenden':
+        'not saved – the settings could not be written, the key is used until you quit',
+    'Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der neue Key bleibt.':
+        'The deleted key before it may still be in the file on this PC – “Delete key” tries again, the new key stays.',
+    'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
+        "This is another picture: {ki}'s answer is only about the one you asked about.",
+    'Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie nicht.':
+        'Careful: “Apply when saving” is off – the check was made with the censor boxes, the export does not hide them.',
+    'Achtung: {n} Zensur-Kasten/Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
+        'Careful: {n} censor box(es) do not apply for the whole cut – the check hid them all along, in the export the spot can be seen outside their time.',
+    'KI-Karte nach dem Ersetzen der Einstellungen':
+        'AI card after the settings were replaced',
+    'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
+        'Not counting the requests to a model without a known price: {n} in this session, {m} this month.',
     '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
         '{ki}: the settings were replaced – please restart Fog Scout first.',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch einmal fragen.':
+        'The AI service, the key or the permission has changed meanwhile – this result is no longer valid. Please ask again.',
     'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
         'The AI service, the key or the permission has changed meanwhile – nothing of it was used. Please ask again.',
     '{model} – Preis unbekannt':
         '{model} – price unknown',
     'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
         'Newer model: {model} (price unknown – not used by itself). You can pick it yourself under "Model".',
+    'unbekannt':
+        'unknown',
     'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
         'Cost: unknown – Fog Scout knows no price for {model}. Billing is in the {ki_site}.',
     'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':

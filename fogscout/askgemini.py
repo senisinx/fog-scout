@@ -47,7 +47,7 @@ PRICES = {"gemini-4-carbon": (4.0, 20.0, 0.20), "gemini-4-neon": (3.0, 15.0, 0.1
 THINKING = "low"
 MAX_TOKENS = 16384                   # the thinking counts as output too; only what is used is billed
 REFUSED = ("SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION", "ESCALATION", "PUP_LIMITED_DISABLED")
-_NAME = re.compile(r"gemini-(?:(\d+(?:\.\d+)?)-)?(carbon|neon|helium|flash-lite)(-\d{3})?(-preview(?:-[\d-]+)?)?",
+_NAME = re.compile(r"gemini-(?:(\d{1,3}(?:\.\d{1,3})?)-)?(carbon|neon|helium|flash-lite)(-\d{3})?(-preview(?:-[\d-]{1,20})?)?",
                    re.ASCII)
 
 

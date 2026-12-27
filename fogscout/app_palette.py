@@ -181,6 +181,8 @@ class PaletteMixin:
         stored = self.settings.get(self._ai_name() + "_key", "") or ""
         if self._session_key():
             return _("nur für diese Sitzung – die Windows-Verschlüsselung ist nicht verfügbar")
+        if self._ai_name() + "_key" in self.settings.unsaved:
+            return _("nicht gespeichert – die Einstellungen liessen sich nicht schreiben, der Key gilt bis zum Beenden")
         if spotify.is_legacy(stored):
             return _("unverschlüsselt gespeichert (alt)")
         if spotify.is_encrypted(stored) and spotify.unprotect(stored):
@@ -194,20 +196,20 @@ class PaletteMixin:
             self.qt.palette_entries(self._palette_build(), recent=self.settings.get("palette_recent") or [],
                                     claude=self._claude_ready(), stats=self._claude_stats_ready())
         elif action == "palette_pick":
-            entry_id, alt = arg
+            entry_id, alt, *permit = arg
             e = getattr(self, "_palette_by_id", {}).get(entry_id)
             if e is None:
                 return
             self.settings.set("palette_recent", palette.remember(self.settings.get("palette_recent") or [], e.id))
             self._save_soon()
             self.qt.palette_entries(self.qt._palette_entries, recent=self.settings.get("palette_recent"))
-            self._palette_run(e, bool(alt))
-        elif action == "palette_ask":
-            self._palette_ask(str(arg or ""))
-        elif action == "palette_ask_stats":
-            self._palette_ask_stats(str(arg or ""))
+            self._palette_run(e, bool(alt), *permit)
+        else:
+            question, permit = arg if isinstance(arg, tuple) else (arg, None)
+            if permit is None or permit is self._palette_permit:     # else: clicked again, typed on or closed since
+                (self._palette_ask if action == "palette_ask" else self._palette_ask_stats)(str(question or ""), permit)
 
-    def _palette_run(self, e, alt: bool):
+    def _palette_run(self, e, alt: bool, permit=None):
         q = self.qt
         if e.action == "found":
             q.go_to_found(e.arg)
@@ -237,8 +239,8 @@ class PaletteMixin:
              "layout": self.next_variant, "floor": self.next_floor, "choose": lambda: q.show_page("maps"),
              "test": self.test_overlay, "edit": self.toggle_edit, "record": self.record_toggle,
              "clip": self.mark_clip, "diagnose": self.show_diagnose, "setup": lambda: q.show_setup(True),
-             "update": self._palette_update, "claude_week": lambda: self._palette_ask_fixed("week"),
-             "claude_build": lambda: self._palette_ask_fixed("build"),
+             "update": self._palette_update, "claude_week": lambda: self._palette_ask_fixed("week", permit),
+             "claude_build": lambda: self._palette_ask_fixed("build", permit),
              "back": lambda: q.go(-1), "forward": lambda: q.go(1)}.get(e.action, lambda: None)()
 
     def _palette_update(self):
@@ -248,30 +250,58 @@ class PaletteMixin:
         self.check_update()
 
     # ---------------------------------------------------------- Claude
-    def _palette_ask(self, question: str):
-        if not question.strip():
-            return
-        if not self.settings.get("claude_on", False):
-            return
-        key = self._claude_key()
-        if not askai.valid_key(key):
-            self.qt.palette.show_error(askai.error_text("nokey"))
-            return
-        catalogue, self._claude_ids = claude_catalogue(getattr(self, "_palette_by_id", {}).values())
-        if not catalogue:                     # nothing fixed to offer: nothing is sent
-            self.qt.palette.show_error(_("{ki} hat nichts Passendes gefunden."))
-            return
-        self._palette_permit = askai.Permit(lambda: self._claude_key() if self.settings.get("claude_on", False) else "")
-        key = self._palette_permit.key()
-        if not key:                           # FSC-0022 (3): not allowed any more – never with the bare key
-            self.qt.palette.show_error(askai.error_text("changed"))
-            return
-        self._asker().ask(key, question, catalogue)
+    @property
+    def _palette_permit(self):
+        """What the question was allowed whose answer the search may show – kept by its window, which ends it (a click on
+        „… fragen“, other words, closed)."""
+        return self.qt.palette.permit
 
-    def _palette_ask_stats(self, question: str):
+    @_palette_permit.setter
+    def _palette_permit(self, permit):
+        self.qt.palette.permit = permit
+
+    def _ai_changed(self):
+        """FSC-0028 (8): every window drops what it shows of an answer it may not show any more."""
+        from .qt_common import ai_changed
+        ai_changed()
+        p = getattr(getattr(self, "qt", None), "palette", None)
+        if p is not None and p.permit_over():             # Codex 11: also while the window around it is hidden
+            p.show_error(self._claude_words("changed"))
+
+    def _palette_permit_of(self, kind: str):
+        """What a question of the search may be asked with, as it is now – at the click on it."""
+        return askai.Permit((lambda: self._claude_key() if self.settings.get("claude_on", False) else "")
+                            if kind == "ask" else lambda: self._claude_key() if self._claude_stats_ready() else "")
+
+    def _palette_no(self, text: str):
+        """FSC-0028 (Codex 04): the question ends here – nothing is sent, waited for or shown of another one."""
+        self._palette_permit = None
+        self.qt.palette.show_error(text)
+
+    def _palette_may(self, kind: str, permit):
+        """The key of the click, or "" and the search says why. ``permit`` None: it is asked now."""
+        self._palette_permit = permit = permit or self._palette_permit_of(kind)
+        key = permit.key()
+        if not key:                           # FSC-0022 (3): not allowed any more – never with the bare key
+            self._palette_no(askai.error_text("changed" if askai.valid_key(self._claude_key()) else "nokey"))
+        return key
+
+    def _palette_ask(self, question: str, permit=None):
+        if not question.strip() or not self._palette_may("ask", permit):
+            return
+        catalogue, ids = claude_catalogue(getattr(self, "_palette_by_id", {}).values())
+        if not catalogue:                     # nothing fixed to offer: nothing is sent
+            self._palette_no(_("{ki} hat nichts Passendes gefunden."))
+            return
+        self._claude_ids = ids                # with its permit: an answer is only read with the ids of its own question
+        key = self._palette_may("ask", self._palette_permit)
+        if key:
+            self._asker().ask(key, question, catalogue)
+
+    def _palette_ask_stats(self, question: str, permit=None):
         """1.35: a statistics question – the question and statsclaude.summary (counts and rates per group, never a
         single round, never a name) go to Claude once; the answer comes back as plain text."""
-        if not question.strip() or not self._claude_stats_ready():
+        if not question.strip() or not self._palette_may("ask_stats", permit):
             return
         try:
             j = self._joined()
@@ -279,26 +309,26 @@ class PaletteMixin:
         except Exception:
             import logging
             logging.getLogger("fogscout").exception("Claude: Statistik zusammenfassen")
-            self.qt.palette.show_error(_("Die Statistik liess sich nicht zusammenfassen – Details im Log."))
+            self._palette_no(_("Die Statistik liess sich nicht zusammenfassen – Details im Log."))
             return
-        if not data.get("rounds"):
-            self.qt.palette.show_error(_("Noch keine Runden – {ki} hätte nichts zum Auswerten."))
-            return
-        if not statsclaude.enough(data):      # 1.55.4 (audit SEC-4): never the values of a single round
-            self.qt.palette.show_error(_("Zu wenige Runden – {ki} bekommt die Statistik erst ab {n} Runden.",
-                                         n=statsclaude.MIN_GROUP))
-            return
-        self._stats_send(question, data)
+        if self._stats_enough(data.get("rounds"), data):
+            self._stats_send(question, data, self._palette_permit)
 
-    def _stats_send(self, question: str, data: dict):
-        self._palette_permit = askai.Permit(lambda: self._claude_key() if self._claude_stats_ready() else "")
-        key = self._palette_permit.key()
-        if not key:                           # as in _palette_ask
-            self.qt.palette.show_error(askai.error_text("changed"))
-            return
-        self._asker().ask_stats(key, question, data)
+    def _stats_enough(self, rounds, data: dict) -> bool:
+        if not rounds:
+            self._palette_no(_("Noch keine Runden – {ki} hätte nichts zum Auswerten."))
+        elif not statsclaude.enough(data):    # 1.55.4 (audit SEC-4): never the values of a single round
+            self._palette_no(_("Zu wenige Runden – {ki} bekommt die Statistik erst ab {n} Runden.", n=statsclaude.MIN_GROUP))
+        else:
+            return True
+        return False
 
-    def _palette_ask_fixed(self, kind: str):
+    def _stats_send(self, question: str, data: dict, permit=None):
+        key = self._palette_may("ask_stats", permit)
+        if key:
+            self._asker().ask_stats(key, question, data)
+
+    def _palette_ask_fixed(self, kind: str, permit=None):
         """1.36: "Woche zusammenfassen" / "Welcher Build läuft am besten?" – the palette opens again with the
         question in its field and Claude's answer below it; sent like a statistics question (statsclaude)."""
         if not self._claude_stats_ready():
@@ -308,6 +338,8 @@ class PaletteMixin:
                     _("Welche meiner Perks laufen am besten – getrennt nach Killer und Survivor?"))
         q = self.qt
         q.palette.open(q._palette_entries, q._palette_recent, q._palette_claude, text=question)
+        if not self._palette_may("ask_stats", permit):
+            return
         try:
             j = self._joined()
             data = (statsclaude.week(j.rounds, j.off, time.time()) if kind == "week"
@@ -315,18 +347,12 @@ class PaletteMixin:
         except Exception:
             import logging
             logging.getLogger("fogscout").exception("Claude: Statistik zusammenfassen")
-            q.palette.show_error(_("Die Statistik liess sich nicht zusammenfassen – Details im Log."))
+            self._palette_no(_("Die Statistik liess sich nicht zusammenfassen – Details im Log."))
             return
         rounds = (data["this_week"]["rounds"] + data["last_week"]["rounds"]) if kind == "week" else data["rounds"]
-        if not rounds:
-            q.palette.show_error(_("Noch keine Runden – {ki} hätte nichts zum Auswerten."))
-            return
-        if not statsclaude.enough(data):      # 1.55.4 (audit SEC-4): never the values of a single round
-            q.palette.show_error(_("Zu wenige Runden – {ki} bekommt die Statistik erst ab {n} Runden.",
-                                   n=statsclaude.MIN_GROUP))
-            return
-        q.palette.show_waiting()
-        self._stats_send(question, data)
+        if self._stats_enough(rounds, data):
+            q.palette.show_waiting()
+            self._stats_send(question, data, self._palette_permit)
 
     def _asker(self):
         a = getattr(self, "asker", None)
@@ -338,18 +364,20 @@ class PaletteMixin:
     def _claude_event(self, kind, data):
         if kind in ("test_ok", "test_err"):
             # FSC-0022 (F18): only for the service and the key that are still on the card
-            permit = data.get("permit")
-            if (data.get("mark") != askai.mark(askai.Key(self._ai_name(), self.cl_key_var.get()))
-                    or (permit is not None and not permit.holds())):
+            permit = data["permit"]           # FSC-0028 (Codex 12): and only the last check
+            if (permit is not getattr(self, "_ai_test", None) or not permit.holds()
+                    or permit.mark != askai.mark(askai.Key(self._ai_name(), self.cl_key_var.get()))):
                 return
             self.cl_status_var.set(_("{ki}: Key funktioniert.") if kind == "test_ok"
                                    else self._claude_words(data.get("error", "net")))
             return
         p = getattr(getattr(self, "qt", None), "palette", None)
-        if p is None or not p.isVisible() or p.field.text().strip() != str(data.get("question", "")).strip():
+        if p is None or p.isHidden() or p.field.text().strip() != str(data.get("question", "")).strip():
             return                            # closed or typed on meanwhile: the answer is stale
-        permit = getattr(self, "_palette_permit", None)
-        if permit is not None and not permit.holds() and data.get("error") not in ("nokey", "restart"):
+        permit = p.permit
+        if permit is None or data.get("permit") is not permit:
+            return                            # FSC-0028 (7): asked again with the same words – that answer is still to come
+        if not permit.holds() and data.get("error") not in ("nokey", "restart"):
             p.show_error(self._claude_words("changed"))     # FSC-0022 (F04): the other service's, or not allowed any more
             return
         if kind == "stats":                                 # 1.35: a statistics answer – plain text, no rows
@@ -412,17 +440,17 @@ class PaletteMixin:
         mcb = self._reg("st.more.cl_model", ui.Combobox(mr, textvariable=self.cl_model_var, state="readonly",
                                                          width=28, values=[]))
         self.cl_model_box = mcb
-        self._ai_models_show()
         mcb.pack(side="left", padx=6)
         mcb.bind("<<ComboboxSelected>>", lambda e: self._claude_setting())
         self.cl_newer_var = ui.StringVar(value="")         # FSC-0022 (F09): shown only, never used by itself
         self._reg("st.more.cl_newer", ui.Label(cc, textvariable=self.cl_newer_var, wraplength=420,
                                                 style="Dim.TLabel")).pack(anchor="w", pady=(2, 0))
-        self._ai_newer_show()
+        self._ai_models_show()
         self.cl_cost_var = ui.StringVar(value="")
         self._reg("st.more.cl_cost", ui.Label(cc, textvariable=self.cl_cost_var, wraplength=420,
                                                style="Dim.TLabel")).pack(anchor="w", pady=(2, 0))
         self._claude_cost_show()
+        boxes = [w for w in cc.winfo_children() if isinstance(w, ui.Checkbutton)]
         row = ui.Frame(cc)
         row.pack(fill="x", pady=(4, 0))
         self._reg("st.more.cl_key.label", ui.Label(row, text=_("API-Key"))).pack(side="left")
@@ -432,9 +460,11 @@ class PaletteMixin:
         key = self._reg("st.more.cl_key", ui.Entry(row, textvariable=self.cl_key_var, width=34))
         key._dbdms_secret = True
         key.pack(side="left", padx=6)
-        self._reg("st.more.cl_test", ui.Button(row, text=_("Key prüfen"), command=self._claude_test)).pack(side="left")
-        self._reg("st.more.cl_clear", ui.Button(row, text=_("Key löschen"),
-                                                 command=self._claude_clear)).pack(side="left", padx=(6, 0))
+        test = self._reg("st.more.cl_test", ui.Button(row, text=_("Key prüfen"), command=self._claude_test))
+        test.pack(side="left")
+        clear = self._reg("st.more.cl_clear", ui.Button(row, text=_("Key löschen"), command=self._claude_clear))
+        clear.pack(side="left", padx=(6, 0))
+        self._ai_controls = [scb, *boxes, mcb, key, test, clear]
         row2 = ui.Frame(cc)                       # 1.26.1: straight to the Anthropic Console's pages
         row2.pack(fill="x", pady=(4, 0))
         self._reg("st.more.cl_keys", ui.Button(row2, text=_("API-Key holen"),
@@ -453,6 +483,37 @@ class PaletteMixin:
             style="Dim.TLabel", wraplength=420)).pack(anchor="w", pady=(4, 0))
         self._claude_setting(save=False)
 
+    # ---- FSC-0028 (28): the settings were replaced (import, reset) and the restart has not come
+    def _ai_replaced(self):
+        """The whole card shows the new settings – half of it still showed the old service – and can be changed again only
+        after the restart: nothing is stored or sent until then."""
+        if getattr(self, "cl_status_var", None) is None:
+            return
+        self.__dict__.pop("_ai_session_keys", None)           # of this run only: gone with the restart
+        self.settings.unsaved.clear()
+        self._ai_relabel(self._ai_names())
+        self._ai_show_stored()
+        self._claude_cost_show()
+        for w in self._ai_controls:
+            w.configure(state="disabled")
+        if getattr(self, "qt", None) is not None:
+            self._ai_changed()
+            self._qt_refresh(force=True)
+
+    def _ai_show_stored(self):
+        """Service, boxes, model and key as they are in the settings; the status says that a restart is due. Also after a
+        click that still came through: „Einrichten“ has controls of its own for the same values."""
+        self.cl_service_var.set(dict(SERVICE_LABELS)[self._ai_name()])
+        for k, var in (("claude_on", self.cl_on_var), ("claude_editor", self.cl_editor_var),
+                       ("claude_image", self.cl_image_var), ("claude_frame", self.cl_frame_var),
+                       ("claude_stats", self.cl_stats_var)):
+            var.set(bool(self.settings.get(k, False)))
+        self._ai_models_show()
+        self._claude_loaded = self._claude_key()
+        if self.cl_key_var.get() != self._claude_loaded:      # the field calls _claude_setting
+            self.cl_key_var.set(self._claude_loaded)
+        self.cl_status_var.set(askai.error_text("restart"))
+
     # ---- FSC-0016: the choice of the service
     def _ai_api(self):
         return askai.service(self._ai_name()).api
@@ -462,26 +523,34 @@ class PaletteMixin:
         price is not known – the one picked and a newer one of the line (FSC-0022, F09)."""
         s = askai.service(self._ai_name())
         rows = [(line, _(text)) for line, text in MODEL_LABELS[s.name]]
-        for model in dict.fromkeys((s.exact, s.choice.newer())):
+        for model in dict.fromkeys((s.exact, self._ai_newer[1] if self._ai_newer[0] == s.name else "")):
             if model:
                 shown = s.api.model_name(model)
                 rows.append((model, _("{model} – Preis unbekannt", model=shown) if s.api.price(model) is None else shown))
         texts = [text for _value, text in rows]              # FSC-0022 (10): of two with the same name each says its id
         return [(value, f"{text} ({value})" if texts.count(text) > 1 else text) for value, text in rows]
 
+    _ai_newer = ("", "")                      # (service, model) the card shows – read once for the box and the line below
+
+    def _ai_newest(self) -> tuple:
+        """FSC-0028 (Codex 20): after the settings were replaced nothing is offered that cannot be picked."""
+        s = askai.service(self._ai_name())
+        return s.name, "" if askai.blocked() else s.choice.newer()
+
     def _ai_models_show(self):
-        """The model box shows what is really used (askai.set_model takes no other value, F08)."""
+        """The model box shows what is really used (askai.set_model takes no other value, F08), the line below it a newer
+        one."""
         name = self._ai_name()
         askai.set_model(self.settings.get(name + "_model"), name)
+        self._ai_newer = self._ai_newest()                # FSC-0028 (Codex 29): after it – the newer one of this line
         rows = self._ai_models()
         self.cl_model_box.configure(values=[text for _value, text in rows])
         self.cl_model_var.set(dict(rows)[askai.service(name).pick])
+        self._ai_newer_show()
 
     def _ai_newer_show(self):
         """One line for a newer model of the picked line that is not used by itself because its price is not known."""
-        s = askai.service(self._ai_name())
-        new = s.choice.newer()
-        self._ai_newer = (s.name, new)
+        s, new = askai.service(self._ai_name()), self._ai_newer[1]
         self.cl_newer_var.set(_("Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter "
                                 "„Modell“ selbst wählen.", model=s.api.model_name(new)) if new and new != s.exact else "")
 
@@ -509,6 +578,9 @@ class PaletteMixin:
 
     def _ai_picked(self, name: str | None = None):
         """The user picked a service in the card (``name``: again, after the notice)."""
+        if askai.blocked():
+            self._ai_show_stored()
+            return
         if name is None:
             name = next((k for k, t in SERVICE_LABELS if t == self.cl_service_var.get()), self._ai_name())
         if name == self._ai_name():
@@ -522,7 +594,6 @@ class PaletteMixin:
         self.cl_service_var.set(dict(SERVICE_LABELS)[name])
         self._ai_relabel(self._ai_names())
         self._ai_models_show()
-        self._ai_newer_show()
         self._claude_loaded = self._claude_key()          # before the field: showing a key is not entering one
         self.cl_key_var.set(self._claude_loaded)
         self._claude_setting(save=False)
@@ -551,11 +622,14 @@ class PaletteMixin:
     def _claude_box(self):
         """A box of the card was clicked."""
         self._claude_setting()
-        if self._ai_boxes_on():
+        if not askai.blocked() and self._ai_boxes_on():
             self._ai_tell(self._ai_name(), self._claude_box)
             self._claude_setting(save=False)
 
     def _claude_setting(self, save=True):
+        if askai.blocked():
+            self._ai_show_stored()
+            return
         name = self._ai_name()
         key = self.cl_key_var.get().strip()
         if save:
@@ -566,13 +640,13 @@ class PaletteMixin:
                 self.settings.set(k, bool(var.get()))
             askai.recheck()
             # FSC-0022 (10): a text that is no choice any more (the list it came from is gone) changes nothing
-            picked = next((k for k, t in self._ai_models() if t == self.cl_model_var.get()), None)
-            if picked is None:
+            picked, s = next((k for k, t in self._ai_models() if t == self.cl_model_var.get()), None), askai.service(name)
+            # FSC-0028 (Codex 28): the box may still show a model that was refused or is not listed any more
+            if picked not in (*s.api.PICKS, s.pick, s.choice.newer()):
                 self._ai_models_show()
-            elif picked != askai.service(name).pick or picked != self.settings.get(name + "_model"):
+            elif picked != s.pick or picked != self.settings.get(name + "_model"):
                 self.settings.set(name + "_model", picked)
                 self._ai_models_show()
-                self._ai_newer_show()
                 self._claude_cost_show()
             # 1.28 (audit F2b): a switch never overwrites the stored key; FSC-0022 (1): nor does a text that is no key
             if key != self._claude_loaded and (not key or askai.valid_key(askai.Key(name, key))):
@@ -581,28 +655,33 @@ class PaletteMixin:
         on = any(v.get() for v in (self.cl_on_var, self.cl_editor_var, self.cl_image_var, self.cl_frame_var,
                                    self.cl_stats_var))
         stored = self.settings.get(name + "_key", "") or ""
+        kept = "" if name + " erased" not in self.settings.unsaved else _(
+            "{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der "
+            "Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.") if not self._claude_key() else _(
+            "Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der "
+            "neue Key bleibt.")
         if not key and stored and not spotify.unprotect(stored):
             self.cl_status_var.set(_("{ki}: Der gespeicherte Key ist auf diesem PC nicht lesbar – bitte neu "
                                      "eintragen oder „Key löschen“."))
-        elif not key and name in self.__dict__.get("_ai_not_erased", ()):
-            self.cl_status_var.set(_("{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – "
-                                     "er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken."))
+        elif not key and kept:
+            self.cl_status_var.set(kept)
         elif not key:
             self.cl_status_var.set(_("{ki}: kein API-Key eingetragen.") if on else "")
         elif not askai.valid_key(askai.Key(name, key)):
             text = (_("{ki}: Das sieht nicht wie ein API-Key aus (beginnt mit {ki_prefix}).")
                     if self._ai_api().KEY_PREFIX else _("{ki}: Das sieht nicht wie ein API-Key aus."))
             self.cl_status_var.set(text + (" " + _("Nicht gespeichert – der bisherige Key gilt weiter.")
-                                           if askai.valid_key(self._claude_key()) else ""))
+                                           if askai.valid_key(self._claude_key()) else "") + (" " + kept if kept else ""))
         elif on and not askai.service(name).told:
-            self.cl_status_var.set(askai.error_text("told"))
+            self.cl_status_var.set(askai.error_text("told") + (" " + kept if kept else ""))
         else:
             words = self._claude_stored_words()
             text = (_("{ki}: Key eingetragen.") if on
                     else _("{ki}: Key eingetragen, {ki} ist überall aus."))
-            self.cl_status_var.set(text + (" " + _("({how})", how=words) if words else ""))
+            self.cl_status_var.set(text + (" " + _("({how})", how=words) if words else "") + (" " + kept if kept else ""))
         q = getattr(self, "qt", None)
         if q is not None and hasattr(q, "palette_entries"):
+            self._ai_changed()
             q.palette_entries(q._palette_entries, claude=self._claude_ready(), stats=self._claude_stats_ready())
 
     def _claude_store(self, key: str):
@@ -614,20 +693,19 @@ class PaletteMixin:
             self._claude_store_now(key)
         finally:                                          # FSC-0022 (10): the models of the old key are not the new one's
             self._ai_models_show()
-            self._ai_newer_show()
 
     def _claude_store_now(self, key: str):
         name, session = self._ai_name(), self.__dict__.setdefault("_ai_session_keys", {})
         for old in {session.get(name), spotify.unprotect(self.settings.get(name + "_key", "") or "")}:
             if old and old != key:                        # both: a request may be under way with either
                 askai.forget(askai.Key(name, old))
-        failed = self.__dict__.setdefault("_ai_not_erased", set())
+        # FSC-0028 (Codex 13): both stay until the file is really written – also when another key is entered meanwhile
+        self.settings.unsaved.update({name + "_key"} if key else {name + "_key", name + " erased"})
         if not key:
             session.pop(name, None)
             self.settings.set(name + "_key", "")
-            (failed.discard if self.settings.save() else failed.add)(name)
+            self.settings.save()
             return
-        failed.discard(name)
         askai.keep(askai.Key(name, key))
         try:
             self.settings.set(name + "_key", spotify.protect(key))
@@ -636,16 +714,22 @@ class PaletteMixin:
             session[name] = key
             self._log(_("{ki}: API-Key gilt nur bis zum Beenden – die Windows-Verschlüsselung ist nicht verfügbar, "
                        "darum wird er nicht gespeichert."), "System")
+        self.settings.save()
 
     def _claude_clear(self):
         """„Key löschen“: only the picked service's key, after a question that names it – also one this PC cannot read. A
         request under way sends nothing more with it (askai.forget)."""
+        if askai.blocked():
+            self._ai_show_stored()
+            return
         name = self._ai_name()
-        if name in self.__dict__.get("_ai_not_erased", ()):
-            self._claude_store("")                        # already confirmed: only the file is still to be written
+        if name + " erased" in self.settings.unsaved:
+            self.settings.save()                          # already confirmed: only the file is still to be written – with the
+            self.cl_key_var.set(self._claude_key())       # key that was entered since, never without it
             self._claude_setting(save=False)
             return
         if not (self.settings.get(name + "_key") or self._session_key() or self.cl_key_var.get().strip()):
+            self._claude_setting(save=False)              # written meanwhile: the status may still say otherwise
             return
         if not self._ask(_("Key löschen"), _("Den gespeicherten API-Key für {ki} löschen? Beim Anbieter bleibt er gültig, "
                                              "bis du ihn dort widerrufst."),
@@ -659,7 +743,7 @@ class PaletteMixin:
     def _claude_test(self):
         """One small request with a one-line catalogue – says whether the key works (and costs next to nothing)."""
         key = askai.Key(self._ai_name(), self.cl_key_var.get())
-        if not askai.valid_key(key):
+        if askai.blocked() or not askai.valid_key(key):
             self._claude_setting(save=False)
             return
         if not self._ai_tell(key.service, self._claude_test):
@@ -670,7 +754,7 @@ class PaletteMixin:
             self._claude_setting(save=False)
             return
         self.cl_status_var.set(_("{ki}: prüfe den Key …"))
-        said = {"mark": askai.mark(key), "permit": permit}
+        self._ai_test, said = permit, {"permit": permit}
 
         def work():
             try:
@@ -705,14 +789,15 @@ class PaletteMixin:
         if asked:
             self._save_soon()
             self._claude_cost_show()
-        s = askai.service(self._ai_name())       # FSC-0022: the list of models came with a question
-        if hasattr(self, "cl_newer_var") and getattr(self, "_ai_newer", None) != (s.name, s.choice.newer()):
-            self._ai_models_show()
-            self._ai_newer_show()
+        if hasattr(self, "cl_newer_var") and self._ai_newer != self._ai_newest():     # FSC-0022: the list of models
+            self._ai_models_show()                                                    # came with a question
 
     def _claude_cost_show(self):
         var = getattr(self, "cl_cost_var", None)
         if var is None:
+            return
+        if askai.blocked():                      # FSC-0028 (Codex 20): the old key's, the month is the new settings'
+            var.set("")
             return
         name = self._ai_name()
         service = askai.service(name)
@@ -724,14 +809,21 @@ class PaletteMixin:
         month, unpriced = this_month(name + "_spent"), int(this_month(name + "_unpriced"))
         used = self._ai_api().model_name(m.model)                 # 1.57.183: the newest of its line, found out from the API
         used = _("Zuletzt benutzt: {model}.", model=used) + " " if used else ""
+        known = bool(m.usd or month)
+        # FSC-0028 (11): where no answer had a known price it says so instead of "0,00 $"
+        session_text = _("unbekannt") if m.unpriced and not m.usd else usd(m.usd)
+        month_text = _("unbekannt") if unpriced and not month else usd(month)
         if service.unknown_price():               # FSC-0022 (F09): the user's own pick – no number instead of a wrong one
             var.set(used + _("Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der "
                              "{ki_site}.", model=self._ai_api().model_name(service.pick)))
             return
-        more = (" " + _("Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.", n=unpriced)) if unpriced else ""
+        more = "" if not known or not (unpriced or m.unpriced) else " " + (
+            _("Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.", n=unpriced) if unpriced == m.unpriced else
+            _("Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.",
+              n=m.unpriced, m=unpriced))
         var.set(used + _("Kosten (Schätzung nach Listenpreis): diese Sitzung {session} bei {n} Anfragen, diesen Monat "
-                         "{month}. Abgerechnet wird in der {ki_site}.", session=usd(m.usd), n=m.requests,
-                         month=usd(month)) + more)
+                         "{month}. Abgerechnet wird in der {ki_site}.", session=session_text, n=m.requests,
+                         month=month_text) + more)
 
     def _claude_image_key(self) -> str:
         """1.35: the key for the screenshot editor – "" while the user has not allowed pictures there."""
@@ -743,11 +835,16 @@ class PaletteMixin:
         a = getattr(self, "asker", None)
         name = self._ai_name()
         m = askai.service(name).meter
+        cost = "<0.001 $" if 0 < m.usd < 0.0005 else f"{m.usd:.3f} $"
+        cost += (f" (ohne {m.unpriced} Anfragen mit unbekanntem Preis)" if m.unpriced else "")
+        if not m.usd and (m.unpriced or askai.service(name).unknown_price()):      # FSC-0028 (26): not "0.000 $"
+            cost = "unbekannt"
         return (f"KI: Dienst={name}, bestätigt={askai.service(name).told}, Suche an={bool(self.settings.get('claude_on'))}, "
                 f"Editor an={bool(self.settings.get('claude_editor'))}, "
                 f"Bilder an={bool(self.settings.get('claude_image'))}, "
                 f"Standbilder an={bool(self.settings.get('claude_frame'))}, "
                 f"Statistik an={bool(self.settings.get('claude_stats'))}, Key gesetzt={bool(self._claude_key())}, "
-                f"Modell={self._ai_api().model_name(askai.current_model(name)) or '–'}, Anfragen={m.requests}, "
-                f"Kosten≈{m.usd:.3f} $, aus Cache={m.cached_tokens} Token, "
+                f"Modell={self._ai_api().model_name(askai.current_model(name)) or '–'}, "
+                f"zuletzt={self._ai_api().model_name(m.model) or '–'}, Anfragen={m.requests}, "
+                f"Kosten≈{cost}, aus Cache={m.cached_tokens} Token, "
                 + (a.diag_line() if a is not None else "noch nicht gefragt"))
