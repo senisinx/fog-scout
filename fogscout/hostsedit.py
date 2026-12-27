@@ -146,12 +146,11 @@ def _ours(line: str) -> bool:
     return not body or (len(body) >= 2 and all(p.lower() in MANAGED_SET for p in body[1:]))
 
 
-def _section(lines, begin, end):
-    """(first, last) index of a marked section. Without an end marker the section
+def _section(lines, begin, end, start=0):
+    """(first, last) index of the first marked section from ``start`` on. Without an end marker the section
     only extends over the directly following lines that belong to it."""
-    try:
-        a = next(i for i, l in enumerate(lines) if _bare(l) == begin)
-    except StopIteration:
+    a = next((i for i in range(start, len(lines)) if _bare(lines[i]) == begin), None)
+    if a is None:
         return None
     for j in range(a + 1, len(lines)):
         if _bare(lines[j]) == end:
@@ -162,9 +161,16 @@ def _section(lines, begin, end):
     return a, j
 
 
-def _own_section(lines):
-    """Our section: the current markers, else (1.9) the ones written under the old name."""
-    return _section(lines, BEGIN, END) or _section(lines, OLD_BEGIN, OLD_END)
+def _own_sections(lines) -> list:
+    """Every section of ours: with the current markers and (1.9) with the ones written under the old name. More than one
+    only when somebody copied it (1.61.11: the others counted as foreign, and stayed)."""
+    out = []
+    for begin, end in ((BEGIN, END), (OLD_BEGIN, OLD_END)):
+        found = _section(lines, begin, end)
+        while found:
+            out.append(found)
+            found = _section(lines, begin, end, found[1] + 1)
+    return out
 
 
 def _without(raw: str, managed):
@@ -178,35 +184,34 @@ def _without(raw: str, managed):
 
 
 def _unmark(lines, begin, end, managed, known, names=False):
-    """Takes a section out of ``lines``: its marks, blank lines, comments that start with one of ``known`` (``names``:
+    """Takes every such section out of ``lines``: its marks, blank lines, comments that start with one of ``known`` (``names``:
     or are just a managed name), and entries of managed names. FSC-0025 (review): whatever else stands between the marks
     is somebody's own and stays, in its order – also a comment we are not sure of."""
     found = _section(lines, begin, end)
-    if not found:
-        return
-    first, last = found
-    inside = [_without(raw, managed) for raw in lines[first:last + 1]
-              if _bare(raw) not in ("", begin, end) and not _bare(raw).startswith(known)
-              and not (names and _bare(_bare(raw).removeprefix("#")).lower() in managed)]
-    lines[first:last + 1] = [raw for raw in inside if raw is not None]
+    while found:                                             # each time at least its first mark goes
+        first, last = found
+        inside = [_without(raw, managed) for raw in lines[first:last + 1]
+                  if _bare(raw) not in ("", begin, end) and not _bare(raw).startswith(known)
+                  and not (names and _bare(_bare(raw).removeprefix("#")).lower() in managed)]
+        lines[first:last + 1] = [raw for raw in inside if raw is not None]
+        found = _section(lines, begin, end)
 
 
 def analyse(text: str, managed=MANAGED) -> dict:
     """What the hosts file currently does with the managed server names."""
     managed = {m.lower() for m in managed}
     lines = _lines(text)
-    own = _own_section(lines)
+    own = _own_sections(lines)
     myc = _section(lines, MYC_MARK, MYC_MARK)
-    out = {"own": own is not None, "myc": myc is not None, "blocked_own": set(), "blocked_foreign": set(),
+    out = {"own": bool(own), "myc": myc is not None, "blocked_own": set(), "blocked_foreign": set(),
            "redirected_foreign": set(), "foreign_lines": 0}
     for i, ip, names in _entries(lines):
         hits = [n for n in names if n in managed]
         if not hits:
             continue
-        if own and own[0] <= i <= own[1]:
-            if ip in BLOCK_IPS:
-                out["blocked_own"].update(hits)
-            continue
+        if ip in BLOCK_IPS and any(first <= i <= last for first, last in own):
+            out["blocked_own"].update(hits)
+            continue                                         # another address there is not from us: said as foreign
         out["foreign_lines"] += 1
         (out["blocked_foreign"] if ip in BLOCK_IPS else out["redirected_foreign"]).update(hits)
     return out
@@ -278,7 +283,7 @@ def flush_dns() -> bool:
 # The thirties: writing had begun.
 EXIT_USAGE, EXIT_CHANGED, EXIT_SAME = 2, 10, 11
 EXIT_DENIED, EXIT_MISSING, EXIT_IN_USE, EXIT_BACKUP, EXIT_BEFORE = 20, 21, 22, 23, 24
-EXIT_IN_THE_WAY, EXIT_MEANWHILE = 25, 26
+EXIT_IN_THE_WAY, EXIT_MEANWHILE, EXIT_NO_PLACE = 25, 26, 27
 EXIT_WRITING, EXIT_DIFFERS, EXIT_UNREAD, EXIT_AFTER = 30, 31, 32, 39
 ORDER = "v2"                           # the form of the order; another form gets another word, so old and new part here
 
@@ -305,7 +310,7 @@ def _before(e: Exception) -> int:
 
 
 class _InTheWay(Exception):
-    """Something that is no plain file has the name BACKUP_PART."""
+    """Something that is no plain file has the name BACKUP_PART or BACKUP_SUFFIX (the path)."""
 
 
 def _back_up(path: str, data: bytes):
@@ -314,8 +319,10 @@ def _back_up(path: str, data: bytes):
     original. A rest of that is replaced, but only a plain file with one name: never through a link or junction, nor one
     that has a second name elsewhere."""
     backup, part = path + BACKUP_SUFFIX, path + BACKUP_PART
-    if os.path.exists(backup) or os.path.exists(path + OLD_BACKUP_SUFFIX):       # 1.9: made under the old name
+    if os.path.isfile(backup) or os.path.isfile(path + OLD_BACKUP_SUFFIX):       # 1.9: made under the old name
         return None
+    if os.path.lexists(backup):                        # a folder is no backup
+        raise _InTheWay(backup)
     if os.path.lexists(part):
         st = os.lstat(part)
         if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or getattr(st, "st_file_attributes", 0) & 0x400:
@@ -406,8 +413,8 @@ def apply(allowed, remove_foreign: bool = True) -> int:
             return EXIT_MEANWHILE
         try:
             made = _back_up(path, old)
-        except _InTheWay:
-            return EXIT_IN_THE_WAY
+        except _InTheWay as e:
+            return EXIT_NO_PLACE if e.args[0] == path + BACKUP_SUFFIX else EXIT_IN_THE_WAY
         except Exception:
             return EXIT_BACKUP
         try:
@@ -418,7 +425,7 @@ def apply(allowed, remove_foreign: bool = True) -> int:
             _take_back(path, old, made)                # nothing written: with what others saved since, it is no original
     except Exception as e:
         return _before(e)
-    if code == EXIT_CHANGED:
+    if code == EXIT_CHANGED or code >= EXIT_WRITING:   # whatever is in it now, Windows should look again
         flush_dns()
     return code
 

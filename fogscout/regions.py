@@ -237,6 +237,8 @@ OUTCOMES = {
     hostsedit.EXIT_BEFORE: N_("Fehler vor dem Schreiben. Die hosts-Datei ist unverändert (Code {code})."),
     hostsedit.EXIT_IN_THE_WAY: N_("Keine Sicherungskopie möglich: Neben der hosts-Datei liegt {name}, und das ist keine "
                                   "gewöhnliche Datei. Die hosts-Datei ist unverändert (Code {code})."),
+    hostsedit.EXIT_NO_PLACE: N_("Keine Sicherungskopie möglich: Neben der hosts-Datei liegt {name}, und das ist keine "
+                                "gewöhnliche Datei. Die hosts-Datei ist unverändert (Code {code})."),
     hostsedit.EXIT_MEANWHILE: N_("Ein anderes Programm hat die hosts-Datei gerade geändert. Bitte noch einmal anwenden. "
                                  "Fog Scout hat nichts geschrieben (Code {code})."),
     hostsedit.EXIT_WRITING: N_("Das Schreiben ist abgebrochen. Die hosts-Datei kann teilweise geändert sein (Code {code})."),
@@ -267,7 +269,8 @@ def outcome(code) -> dict:
     if code not in OUTCOMES:
         return {"ok": False, "error": _("Das Hilfsprogramm endete unerwartet (Code {code}). Ob die hosts-Datei geändert "
                                         "wurde, ist unklar.", code=code)}
-    return {"ok": False, "error": _(OUTCOMES[code], code=code, name="hosts" + hostsedit.BACKUP_PART)}
+    name = "hosts" + (hostsedit.BACKUP_SUFFIX if code == hostsedit.EXIT_NO_PLACE else hostsedit.BACKUP_PART)
+    return {"ok": False, "error": _(OUTCOMES[code], code=code, name=name)}
 
 
 def run_job(allowed, hwnd: int | None = None, waiting=None, timeout: float = 90.0) -> dict:

@@ -870,28 +870,35 @@ def _tidy(root, note, held):
     return SKIPPED, _t(root, "Update fehlgeschlagen, alter Stand wiederhergestellt: {error}", error=why)
 
 
+def _obstacle(root, new, files) -> str:
+    """Why this update cannot be installed over the folder as it is, "" = nothing in its way. Only looks."""
+    odd = [p for p, *ids in files if "?" in ids or any(map(NO_NAME.search, p.split("/")))]
+    odd = odd or [_same_names(root, new)]
+    if odd[0]:                                               # could not be written here, or not be taken back
+        return _t(root, "Update fehlgeschlagen, alter Stand bleibt: {error}", error=repr(odd[0]))
+    taken = _in_the_way(root, files)
+    if taken:
+        return _t(root, "Update übersprungen: Es bringt „{name}“, und etwas mit diesem Namen liegt schon im "
+                        "Programmordner. Bitte wegräumen oder umbenennen, dann Fog Scout noch einmal starten.", name=taken[0])
+    mine = _overlooked(root, files)
+    if mine:
+        return _t(root, "Update übersprungen: „{name}“ hat eigene Änderungen, die git nicht beachten soll "
+                        "(skip-worktree oder assume-unchanged).", name=mine)
+    return ""
+
+
 def _merge(root, branch, old, new):
     """FSC-0024: fast-forward to ``new``; (exit code, message) when that is not simply done, else None. What counts is
     the folder afterwards, not what git says: whole at ``new`` = done; else back to ``old``; else BROKEN."""
     files = _changed_files(root, old, new)
     if files is None:
         return SKIPPED, _t(root, "Update übersprungen: Der geholte Stand liess sich nicht bestimmen.")
-    odd = [p for p, *ids in files if "?" in ids or any(map(NO_NAME.search, p.split("/")))]
-    odd = odd or [_same_names(root, new)]
-    if odd[0]:                                               # could not be written here, or not be taken back
-        return SKIPPED, _t(root, "Update fehlgeschlagen, alter Stand bleibt: {error}", error=repr(odd[0]))
-    taken = _in_the_way(root, files)
-    if taken:
-        return SKIPPED, _t(root, "Update übersprungen: Es bringt „{name}“, und etwas mit diesem Namen liegt schon im "
-                                 "Programmordner. Bitte wegräumen oder umbenennen, dann Fog Scout noch einmal starten.",
-                           name=taken[0])
+    obstacle = _obstacle(root, new, files)
+    if obstacle:
+        return SKIPPED, obstacle
     locked = _other_lock(root, "HEAD.lock", f"refs/heads/{branch}.lock", "ORIG_HEAD.lock")
     if locked:                                               # git would see it only after it wrote every file
         return SKIPPED, locked
-    mine = _overlooked(root, files)
-    if mine:
-        return SKIPPED, _t(root, "Update übersprungen: „{name}“ hat eigene Änderungen, die git nicht beachten soll "
-                                 "(skip-worktree oder assume-unchanged).", name=mine)
     dirs = {p[:i] for p, old_id, _new in files if not old_id for i, c in enumerate(p) if c == "/"}
     note = {"old": old, "new": new, "branch": branch,
             "no_dirs": sorted(d for d in dirs if not os.path.lexists(os.path.join(root, d)))}
@@ -959,6 +966,9 @@ def check(root: str, branch: str = "main"):
         pass
     if _git(root, "diff", "--quiet", "HEAD")[0] != 0:
         return "available", msg + "\n" + _t(root, "Wird nicht installiert: eigene Änderungen an Programmdateien."), False
+    obstacle = _obstacle(root, new, _changed_files(root, old, new) or [])
+    if obstacle:                                             # said here already, not only after the restart
+        return "available", msg + "\n" + obstacle, False
     return "available", msg, True
 
 
@@ -1027,7 +1037,7 @@ def sync_packages(root: str, venv: str, run=None) -> list:
             with open(stamp, encoding="utf-8") as fh:
                 if fh.read().strip() == digest:
                     continue
-        except OSError:
+        except (OSError, ValueError):                # ValueError: not even text – as if there were none
             pass
         print(_t(root, "Installiere Pakete aus {name} ...", name=name))
         # 1.12.3: wheels only – pip never builds a source package here (its setup.py would run as administrator);
@@ -1040,8 +1050,11 @@ def sync_packages(root: str, venv: str, run=None) -> list:
         if no_deps:
             args.insert(-2, "--no-deps")
         if run(args) == 0:
-            with open(stamp, "w", encoding="utf-8") as fh:
-                fh.write(digest)
+            try:
+                with open(stamp, "w", encoding="utf-8") as fh:
+                    fh.write(digest)
+            except OSError:
+                pass                                 # installed all the same; the next start does it once more
             msgs.append(_t(root, "Pakete aus {name} installiert.", name=name))
         else:
             msgs.append(_t(root, "Pakete aus {name} konnten nicht installiert werden (Internet?) – nächster Start "

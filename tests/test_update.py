@@ -189,6 +189,28 @@ def test_packages_installed_only_when_requirements_change(tmp_path):
     assert len(calls) == 3 and calls[2][-1].endswith("requirements.txt")
 
 
+def test_a_note_about_the_packages_that_is_no_text_counts_as_none(tmp_path):
+    """1.61.11: it ended every look at the packages with an error – none was ever installed again."""
+    root, venv = tmp_path, tmp_path / ".venv"
+    venv.mkdir()
+    write(root / "requirements.txt", "numpy\n")
+    (venv / "requirements.txt.sha256").write_bytes(b"\xff\xfe\x00bad")
+    calls = []
+    for _ in range(2):
+        up.sync_packages(str(root), str(venv), lambda args: calls.append(args) or 0)
+    assert len(calls) == 1                                           # installed once, and the note is good again
+
+
+def test_a_note_that_cannot_be_written_does_not_stop_the_other_packages(tmp_path):
+    root, venv = tmp_path, tmp_path / ".venv"
+    (venv / "requirements.txt.sha256").mkdir(parents=True)
+    write(root / "requirements.txt", "numpy\n")
+    write(root / "requirements-extra.txt", "windows-capture==2.0.1\n")
+    calls = []
+    msgs = up.sync_packages(str(root), str(venv), lambda args: calls.append(args) or 0)
+    assert len(calls) == len(msgs) == 2
+
+
 def test_failed_install_is_retried_next_start(tmp_path):
     root, venv = tmp_path, tmp_path / ".venv"
     venv.mkdir()
@@ -234,6 +256,20 @@ def test_check_reports_own_changes(repos):
     write(user / "start.bat", "echo mine\n")
     state, msg, can = up.check(str(user))
     assert state == "available" and not can and "eigene Änderungen" in msg
+
+
+def test_check_says_what_stands_in_the_way_of_the_update(repos):
+    """1.61.11: it said "available" with the button to install, and the start then skipped the update."""
+    user, release = repos
+    write(user.parent / "dev" / "new.py", "theirs\n")
+    git(user.parent / "dev", "add", "-A")
+    release()
+    write(user / "new.py", "mine\n")
+    state, msg, can = up.check(str(user))
+    assert state == "available" and not can and "new.py" in msg and "wegräumen" in msg
+    assert (user / "new.py").read_text() == "mine\n"
+    (user / "new.py").unlink()
+    assert up.check(str(user))[::2] == ("available", True)
 
 
 def test_check_other_branch(repos):

@@ -56,6 +56,31 @@ def test_foreign_entries_detected_and_removed():
     assert st["foreign"] == 0 and st["regions"]["sa-east-1"] == "gesperrt"
 
 
+def test_a_redirect_between_our_marks_is_told_and_goes():
+    """1.61.11: it counted as nothing, and the region was shown as free."""
+    ours = hostsedit.build(WIN_DEFAULT, regions.block_list(["eu-west-1"]), regions.MANAGED)
+    text = ours.replace("0.0.0.0 gamelift.eu-central-1.", "192.0.2.7 gamelift.eu-central-1.")
+    st = regions.current_state(text)
+    assert st["own"] and st["foreign"] == 1 and st["regions"]["eu-central-1"] == "umgeleitet (fremd)"
+    assert st["regions"]["us-east-1"] == "gesperrt" and st["regions"]["eu-west-1"] == "frei"
+    assert hostsedit.build(text, [], regions.MANAGED) == WIN_DEFAULT
+
+
+def test_a_section_that_is_there_twice_goes_as_a_whole():
+    """1.61.11: only the first went – the marks of the other stayed for good, our own entries were shown as foreign, and
+    after uninstalling the servers were still blocked."""
+    block = regions.block_list(["eu-west-1"])
+    once = hostsedit.build(WIN_DEFAULT, block, regions.MANAGED)
+    old = once[len(WIN_DEFAULT):].replace(hostsedit.BEGIN, hostsedit.OLD_BEGIN).replace(hostsedit.END, hostsedit.OLD_END)
+    for more in (once[len(WIN_DEFAULT):], once[len(WIN_DEFAULT):] * 2, old, old * 2):
+        text = once + more
+        st = regions.current_state(text)
+        assert st["own"] and st["foreign"] == 0 and st["regions"]["us-east-1"] == "gesperrt"
+        assert hostsedit.build(text, block, regions.MANAGED) == once
+        for foreign in (True, False):                                 # False: the uninstaller
+            assert hostsedit.build(text, [], regions.MANAGED, remove_foreign=foreign) == WIN_DEFAULT
+
+
 def test_missing_end_marker_is_repaired():
     broken = WIN_DEFAULT + "\r\n" + hostsedit.BEGIN + "\r\n0.0.0.0 gamelift.us-east-1.amazonaws.com\r\n"
     new = hostsedit.build(broken, [], regions.MANAGED)

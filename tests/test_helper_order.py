@@ -286,7 +286,10 @@ def test_4_the_read_only_mark_that_does_not_come_back_is_told(written, hosts, op
     monkeypatch.setattr(hostsedit, "_set_readonly", mark)
     if not written:
         opening(_is(hosts, "r+b"), lambda real: Broken(real(), "write", 40))
+    flushed = []
+    monkeypatch.setattr(hostsedit, "flush_dns", lambda: flushed.append(1))
     assert helper("v2", "allow", "eu-west-1") == (39 if written else 30) and calls == [False, True]
+    assert flushed == [1]                                        # 1.61.11: what was written counts for Windows at once
 
 
 def test_4_the_file_is_never_emptied_before_it_is_written(hosts, opening):
@@ -423,7 +426,7 @@ def test_4_the_read_only_mark_comes_back_when_nothing_was_written(hosts, monkeyp
 
 
 # ------------------------------------------------------------------ 5: every code has its words
-CODES = (2, 20, 21, 22, 23, 24, 25, 26, 30, 31, 32, 39)
+CODES = (2, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31, 32, 39)
 STRANGE = (0, 1, 5, 259, 0xC0000005, None)
 
 
@@ -436,7 +439,7 @@ def test_5_every_code_has_one_text_of_its_own_and_shows_its_number():
     texts = {c: outcome(c)["error"] for c in CODES}
     assert len({t.replace(str(c), "#") for c, t in texts.items()}) == len(CODES)
     assert all(str(c) in t for c, t in texts.items()), texts
-    assert {c for c, t in texts.items() if "unverändert" in t.lower()} == {2, 20, 22, 23, 24, 25}
+    assert {c for c, t in texts.items() if "unverändert" in t.lower()} == {2, 20, 22, 23, 24, 25, 27}
 
 
 @pytest.mark.parametrize("code", STRANGE)
@@ -1010,6 +1013,18 @@ def test_10_a_backup_that_is_there_stays(name, hosts):
     assert helper("v2", "allow", "eu-west-1") == 10
     assert there.read_bytes() == b"# the original\r\n"
     assert sorted(p.name for p in hosts.parent.iterdir()) == ["hosts", name]
+
+
+@pytest.mark.parametrize("name, code", [("hosts.fogscout-backup", 27), ("hosts.dbdmapscout-backup", 10)])
+def test_10_a_folder_with_the_name_of_the_backup_is_none(name, code, hosts):
+    """1.61.11: it counted as the backup, and the file was changed without one."""
+    hosts.with_name(name).mkdir()
+    assert helper("v2", "allow", "eu-west-1") == code
+    if code == 10:                                               # nothing of ours is in the way of the name used today
+        assert backup_of(hosts).read_bytes() == PLAIN
+    else:
+        assert hosts.read_bytes() == PLAIN and f"{name}," in outcome(27)["error"]
+        assert [p.name for p in hosts.parent.iterdir()] == ["hosts", name]
 
 
 def test_10_a_backup_that_appears_meanwhile_is_not_replaced(hosts, monkeypatch):
