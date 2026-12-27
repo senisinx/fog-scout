@@ -98,9 +98,9 @@ VOICE_SOURCES = ("discord", "desktop", "mic")
 
 def VOICES_NOTE() -> str:          # noqa: N802 – a text, translated when asked for
     return "\n\n".join((
-        _("Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung "
-          "kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder "
-          "Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube."),
+        _("In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den Desktop-Ton. "
+          "Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist "
+          "das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube."),
         _("Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord "
           "im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der "
           "Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → "
@@ -1026,7 +1026,7 @@ class SettingsTab:
         if old is not None and old[1].winfo_exists():
             old[1].destroy()
         d = ui.Toplevel(self.ui_root)
-        d.title(_("{name} verbinden", name=_(dict(overview.LINKS)[key])))
+        d.title(_("{name} verbinden", name=overview.link_name(self, key)))
         body = ui.Frame(d, padding=12)
         body.pack(fill="both", expand=True)
         progress = ui.StringVar(value="")
@@ -1371,8 +1371,8 @@ class SettingsTab:
             self._save_soon()
         self.recorder.configure(cfg)
         self._rec_depends()
-        if save and self._voices_due():
-            self._voices_tell()
+        if save and not self._voices_waiting:
+            self._voices_check()
         folder = cfg.folder
         self.rec_folder_var.set(folder if folder else _("(kein Ordner gewählt)"))
         self.rec_ffmpeg_var.set(_("ffmpeg fehlt (Paket imageio-ffmpeg) – start.bat installiert es beim nächsten Start; "
@@ -1396,6 +1396,8 @@ class SettingsTab:
 
     # ---- 1.57.216 (legal review R-03): recordings hold the voices of others – said once, never asked again
     VOICES_WAIT_MS = 5000
+    _voices_waiting = False                               # a look is on the clock already
+    _voices_obs = False                                   # OBS answered since the start (often only while DBD runs)
 
     def _voices_due(self) -> bool:
         """Rounds are recorded with voices and the note was not shown yet. Without ``rec_audio`` OBS records what it is
@@ -1406,11 +1408,16 @@ class SettingsTab:
 
     def _voices_check(self):
         """After the start: who recorded Discord or the microphone before 1.57.216 keeps the setting and is told once –
-        when the window is there to be read (not in the notification area) and no other question stands in it."""
+        when OBS is connected (1.61.12, user: it stood there although OBS was not running), the window is there to be
+        read (not in the notification area) and no other question stands in it."""
+        self._voices_waiting = False
         if not self._voices_due():
             return
+        self._voices_obs = self._voices_obs or overview.obs_connected(self)
         q = getattr(self, "qt", None)
-        if q is None or not q.isVisible() or q.isMinimized() or self._qt_question is not None:
+        if (not self._voices_obs or q is None or not q.isVisible() or q.isMinimized()
+                or self._qt_question is not None):
+            self._voices_waiting = True
             self.root.after(self.VOICES_WAIT_MS, self._voices_check)
             return
         self._voices_tell()
@@ -1465,6 +1472,7 @@ class SettingsTab:
         self._obs_testing = (getattr(self, "_obs_testing", (0,))[0] + 1, self._obs_login())
         self.recorder.configure(self._rec_cfg())
         self.recorder.test(self._obs_testing[0])
+        self.recorder.poll()                    # 1.61.12 (user): "nicht erreichbar" stood above the good test for a minute
 
     def _rec_event(self, kind, d):
         """Recorder thread -> UI: status (text, ok) | started | saved | deleted."""

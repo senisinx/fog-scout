@@ -69,6 +69,16 @@ def test_no_service_takes_a_key_of_another():
     assert not askclaude.valid_key(str(GEMINI)) and not askopenai.valid_key(str(GEMINI))
 
 
+def test_the_card_always_says_what_gemini_asks_for(card):
+    """1.61.12 (user): paid key and age stood only in the question that comes once."""
+    c = card()
+    assert c.cl_needs_var.get() == ""
+    c.pick("Gemini (Google)")
+    assert c.cl_needs_var.get() == askgemini.NEEDS and "bezahlten API-Key" in askgemini.NEEDS and "18" in askgemini.NEEDS
+    c.pick("Claude (Anthropic)")
+    assert c.cl_needs_var.get() == ""
+
+
 def test_google_is_asked_nothing_at_all_before_billing_and_age_are_confirmed(gemini):
     o = gemini(told=False, models=[_row("gemini-helium")])
     for picture in ((), [{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": "QUJD"}}]):

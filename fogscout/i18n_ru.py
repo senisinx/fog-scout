@@ -3421,8 +3421,8 @@ T = {
         'Ваш микрофон — источник «Mic/Aux» в OBS или его дорожка в мгновенном клипе. Все участники разговора должны согласиться на запись.',
     'Stimmen in der Aufnahme':
         'Голоса в записи',
-    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
-        'Все участники разговора должны согласиться на запись — спросите их заранее; запись без согласия может быть уголовно наказуема. Это касается Discord, микрофона и звука рабочего стола: в каждом раунде, в мгновенных клипах (F8) и при загрузке на YouTube.',
+    'In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den Desktop-Ton. Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube.':
+        'В ваших записях могут быть слышны и другие люди — через Discord, микрофон или звук рабочего стола. Пожалуйста, предупредите их заранее и записывайте, только если согласны все участники разговора; во многих странах это обязательно. То же касается мгновенных клипов (F8) и загрузок на YouTube.',
     'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
         'Как убрать Discord: если OBS пишет каждый источник звука на свою дорожку, выключите Discord в редакторе клипов и сохраните заново — новый файл будет без Discord. Сама запись и мгновенный клип сохраняют звук. Что из этого попадает на YouTube, задаётся в «Настройки → Подключения → YouTube».',
     'Ändern: Einstellungen → Aufnahmen.':
@@ -7190,6 +7190,8 @@ T = {
     'Nur mit einem bezahlten API-Key: Er muss zu einem Google-Projekt mit aktiver Abrechnung gehören, und du musst mindestens 18 Jahre alt sein. Ob die Abrechnung aktiv ist, kann Fog Scout nicht prüfen. Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.':
         'Только с платным API-ключом: он должен принадлежать проекту Google с включённой оплатой, и вам должно быть не менее 18 лет. Fog Scout не может проверить, включена ли оплата. То, что вы отметите в этом блоке, будет отправляться в {company} ({host}): ваши вопросы и пожелания, монтаж и значения вашей статистики в виде чисел, а там, где вы разрешили изображения, — изображения, на которых могут быть видны имена игроков. Отправка происходит только по вашему щелчку, с вашим собственным API-ключом и за ваш счёт.',
     # FSC-0016: the choice of the AI service
+    'Gemini nur mit einem bezahlten API-Key (Google-Projekt mit aktiver Abrechnung) und ab 18 Jahren.':
+        'Gemini — только с платным API-ключом (проект Google с включённой оплатой) и с 18 лет.',
     'KI-Dienst':
         'Сервис ИИ',
     'Gilt für alle Funktionen in diesem Kasten. Jeder Dienst hat seinen eigenen API-Key, sein Modell und seine Kosten.':

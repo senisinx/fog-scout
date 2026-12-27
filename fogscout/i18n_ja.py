@@ -3421,8 +3421,8 @@ T = {
         'マイク – OBS のソース「マイク/AUX」、またはインスタントクリップ内のそのトラック。通話の参加者全員が録画に同意している必要があります。',
     'Stimmen in der Aufnahme':
         '録画に入る声',
-    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
-        '通話の参加者全員が録画に同意している必要があります – 事前に確認してください。同意のない録音は犯罪になることがあります。Discord、マイク、デスクトップ音声が対象です：すべてのラウンド、インスタントクリップ（F8）、YouTube へのアップロードに当てはまります。',
+    'In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den Desktop-Ton. Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube.':
+        '録画には、Discord、マイク、デスクトップ音声を通じて他の人の声が入ることがあります。事前に伝えて、通話の参加者全員が同意しているときだけ録画してください。多くの地域では同意が必須です。インスタントクリップ（F8）と YouTube へのアップロードも同じです。',
     'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
         'Discord を後から外すには：OBS が音声ソースごとに別のトラックへ書き込んでいれば、クリップエディターで Discord をオフにして保存し直します – 新しいファイルには Discord が入りません。録画とインスタントクリップ自体には音声が残ります。YouTube に送る音声は「設定 → 接続 → YouTube」で決めます。',
     'Ändern: Einstellungen → Aufnahmen.':
@@ -7190,6 +7190,8 @@ T = {
     'Nur mit einem bezahlten API-Key: Er muss zu einem Google-Projekt mit aktiver Abrechnung gehören, und du musst mindestens 18 Jahre alt sein. Ob die Abrechnung aktiv ist, kann Fog Scout nicht prüfen. Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.':
         '有料の API キー専用です。キーは請求が有効な Google プロジェクトのものであり、利用者は 18 歳以上である必要があります。請求が有効かどうかを Fog Scout が確認することはできません。この枠でチェックした内容は {company}（{host}）に送信されます：質問や要望、数値としての編集内容と統計の値、そして画像を許可した機能では、プレイヤー名が写っている可能性のある画像です。送信はクリックしたときだけ、自分の API キーで、自分の費用で行われます。',
     # FSC-0016: the choice of the AI service
+    'Gemini nur mit einem bezahlten API-Key (Google-Projekt mit aktiver Abrechnung) und ab 18 Jahren.':
+        'Gemini は有料の API キー（請求が有効な Google プロジェクト）専用で、18 歳以上が対象です。',
     'KI-Dienst':
         'AI サービス',
     'Gilt für alle Funktionen in diesem Kasten. Jeder Dienst hat seinen eigenen API-Key, sein Modell und seine Kosten.':

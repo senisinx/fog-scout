@@ -407,6 +407,9 @@ class PaletteMixin:
         self._reg("st.more.cl_service.hint", ui.Label(cc, text=_(
             "Gilt für alle Funktionen in diesem Kasten. Jeder Dienst hat seinen eigenen API-Key, sein Modell und seine "
             "Kosten."), style="Dim.TLabel", wraplength=420)).pack(anchor="w", pady=(2, 4))
+        self.cl_needs_var = ui.StringVar(value="")         # 1.61.12: what the service asks for – stays, unlike the question
+        self._reg("st.more.cl_needs", ui.Label(cc, textvariable=self.cl_needs_var, wraplength=420,
+                                                style="Dim.TLabel")).pack(anchor="w", pady=(2, 4))
         self.cl_on_var = ui.BooleanVar(value=bool(self.settings.get("claude_on", False)))
         self._reg("st.more.cl_on", ui.Checkbutton(cc, text=_("In der Suche {ki} fragen können"),
                                                    variable=self.cl_on_var, command=self._claude_box)).pack(anchor="w")
@@ -541,6 +544,8 @@ class PaletteMixin:
         """The model box shows what is really used (askai.set_model takes no other value, F08), the line below it a newer
         one."""
         name = self._ai_name()
+        needs = getattr(askai.service(name).api, "NEEDS", "")
+        self.cl_needs_var.set(_(needs) if needs else "")
         askai.set_model(self.settings.get(name + "_model"), name)
         self._ai_newer = self._ai_newest()                # FSC-0028 (Codex 29): after it – the newer one of this line
         rows = self._ai_models()

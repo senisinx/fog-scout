@@ -2555,8 +2555,8 @@ EN = {
     'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.': 'Your microphone – the source "Mic/Aux" in OBS, or its track in the instant clip. Everyone in the call must agree to the recording.',
     'Stimmen in der Aufnahme':
         'Voices in the recording',
-    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
-        'Everyone in the call must agree to the recording – ask them first; recording without consent may be a criminal offence. This applies to Discord, the microphone and the desktop sound: in every round, in instant clips (F8) and when you upload to YouTube.',
+    'In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den Desktop-Ton. Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube.':
+        'Other people may be heard in your recordings too – through Discord, the microphone or the desktop sound. Please tell them beforehand and only record when everyone in the call agrees; in many places this is required. The same goes for instant clips (F8) and uploads to YouTube.',
     'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
         'Removing Discord again: if OBS writes each sound source to a track of its own, switch Discord off in the clip editor and save again – the new file is then without Discord. The recording and the instant clip themselves keep the sound. What of it goes to YouTube is set under Settings → Connections → YouTube.',
     'Ändern: Einstellungen → Aufnahmen.':
@@ -5660,6 +5660,8 @@ EN = {
     'Nur mit einem bezahlten API-Key: Er muss zu einem Google-Projekt mit aktiver Abrechnung gehören, und du musst mindestens 18 Jahre alt sein. Ob die Abrechnung aktiv ist, kann Fog Scout nicht prüfen. Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.':
         'Only with a paid API key: it must belong to a Google project with active billing, and you must be at least 18 years old. Fog Scout cannot check whether billing is active. What you tick in this box then goes to {company} ({host}): your questions and wishes, the cut and values of your statistics as numbers and – where you allow pictures – pictures that can show player names. It is sent only on your click, with your own API key and at your own cost.',
     # FSC-0016: the choice of the AI service
+    'Gemini nur mit einem bezahlten API-Key (Google-Projekt mit aktiver Abrechnung) und ab 18 Jahren.':
+        'Gemini only with a paid API key (a Google project with active billing) and from the age of 18.',
     'KI-Dienst':
         'AI service',
     'Gilt für alle Funktionen in diesem Kasten. Jeder Dienst hat seinen eigenen API-Key, sein Modell und seine Kosten.':

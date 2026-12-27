@@ -93,7 +93,8 @@ class _Window:
 
 class _App:
     """The parts of the program the note needs – the methods are the real ones."""
-    VOICES_WAIT_MS = SettingsTab.VOICES_WAIT_MS
+    VOICES_WAIT_MS, _voices_waiting, _voices_obs = (SettingsTab.VOICES_WAIT_MS, SettingsTab._voices_waiting,
+                                                    SettingsTab._voices_obs)
     _voices_due, _voices_check, _voices_tell = (SettingsTab._voices_due, SettingsTab._voices_check,
                                                 SettingsTab._voices_tell)
     _rec_audio_changed, _rec_clip_source_changed = SettingsTab._rec_audio_changed, SettingsTab._rec_clip_source_changed
@@ -104,6 +105,7 @@ class _App:
         self.rec_clip_src_vars = {k: _Var(k in self.settings["rec_clip_sources"]) for k in obsrec.SOURCES}
         self.notes, self.timers, self._qt_question, self.qt = [], [], None, _Window()
         self.root = self.recorder = self
+        self.obs_ready = True                                 # as obsrec.Recorder's: OBS answered
 
     def after(self, ms, fn):
         self.timers.append(fn)
@@ -140,6 +142,33 @@ def test_who_records_voices_already_is_told_once_when_the_window_is_there():
     assert len(app.notes) == 1 and not app.timers
 
 
+@pytest.mark.parametrize("ready", [None, False])
+def test_the_note_waits_until_obs_is_connected(ready):
+    """1.61.12 (user): it stood there after the start although OBS was not running."""
+    import time
+    app = _App(rec_on=True, rec_audio_discord=True)
+    app.qt.visible, app.obs_ready = True, ready
+    for _look in range(3):
+        app._voices_check()
+        assert not app.notes and app._voices_waiting and len(app.timers) == 1
+        app.timers.clear()
+    app._obs_state, app._obs_state_t = {"connected": False}, time.time()      # the recordings page asked: not there
+    app._voices_check()
+    assert not app.notes
+    app._obs_state = {"connected": True}
+    app.timers.pop()()
+    assert len(app.notes) == 1 and not app._voices_waiting and not app.timers
+
+
+def test_the_note_comes_after_the_game_when_obs_answered_only_while_it_ran():
+    """The recorder knows OBS while DBD runs – the program's window is mostly closed then."""
+    app = _App(rec_on=True, rec_audio_discord=True)
+    app._voices_check()                                       # DBD runs, OBS answers, no window
+    app.obs_ready, app.qt.visible = None, True                # DBD is closed, the window opened
+    app.timers.pop()()
+    assert len(app.notes) == 1
+
+
 @pytest.mark.parametrize("settings,due", [
     ({}, False), ({"rec_on": True}, False),                                  # the new setup: only the game
     ({"rec_audio_discord": True}, False),                                    # nothing is recorded
@@ -167,7 +196,7 @@ def test_switching_a_voice_on_brings_the_note(where, key, on, told):
 
 def test_the_note_names_the_clips_youtube_and_how_to_take_discord_out():
     text = app_settings.VOICES_NOTE()
-    assert "Alle im Gespräch müssen mit der Aufnahme einverstanden sein" in text
+    assert "wenn alle im Gespräch einverstanden sind" in text and "Pflicht" in text
     for word in ("Discord", "Mikrofon", "Desktop-Ton", "F8", "YouTube", "Clip-Editor", "eigene Spur"):
         assert word in text, word
 
@@ -247,6 +276,7 @@ def test_the_program_tells_an_existing_user_after_the_start_and_a_new_one_nothin
     (tmp_path / "sim").mkdir()
     (tmp_path / "settings.json").write_text(json.dumps({"welcome_seen": True, **stored}), encoding="utf-8")
     monkeypatch.setattr(App, "CRASH_ASK_DELAY_MS", 50)
+    monkeypatch.setattr("fogscout.overview.obs_connected", lambda _app: True)
     app = App(str(tmp_path), simulate=str(tmp_path / "sim"))
     try:
         app.qt.show()

@@ -422,6 +422,7 @@ SPECS = {
                 ("card", "st.more.claude", (("row", (("label", "st.more.cl_service.label"),       # FSC-0016: who answers
                                                      ("combo", "st.more.cl_service"), ("stretch",))),
                                             ("hint", "st.more.cl_service.hint"),
+                                            ("hint", "st.more.cl_needs"),        # 1.61.12: paid key, 18 (Gemini)
                                             ("check", "st.more.cl_on"),                              # 1.26: search
                                             ("check", "st.more.cl_stats"),                           # 1.35: statistics
                                             ("check", "st.more.cl_editor"),                          # 1.27: clip editor

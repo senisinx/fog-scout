@@ -4300,6 +4300,28 @@ def test_with_hiding_off_the_round_still_ends_and_the_map_stays(app_root):
         app.quit()
 
 
+def test_a_connection_test_asks_obs_for_its_state_too(app_root):
+    """1.61.12 (user): OBS was started, the test went well, and the line above said "nicht erreichbar" for a minute."""
+    from fogscout import overview
+    from fogscout.app import App
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    asked = []
+    app.recorder.test, app.recorder.poll = (lambda n: asked.append("test")), (lambda: asked.append("poll"))
+    try:
+        app.settings.set("rec_on", True)
+
+        def line():
+            return next(level for key, _n, _w, level in overview.connections(app) if key == "obs")
+        app._rec_card_state({"connected": False, "error": "x"})
+        assert line() == "warn"
+        app._rec_test()
+        assert asked == ["test", "poll"]
+        app._rec_card_state({"connected": True})
+        assert line() == "ok"
+    finally:
+        app.quit()
+
+
 def test_the_obs_guide_counts_only_a_test_with_this_port_and_password(app_root):
     """1.57.173 (code review): the step "Verbindung testen" was "erledigt" for any good news in OBS's status line, also
     after the password was changed."""

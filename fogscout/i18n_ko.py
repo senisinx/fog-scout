@@ -3421,8 +3421,8 @@ T = {
         '마이크 – OBS의 ‘마이크/보조’ 소스, 또는 즉석 클립의 해당 트랙. 통화에 참여한 모든 사람이 녹화에 동의해야 합니다.',
     'Stimmen in der Aufnahme':
         '녹화에 담기는 목소리',
-    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
-        '통화에 참여한 모든 사람이 녹화에 동의해야 합니다 – 먼저 물어보세요. 동의 없는 녹음은 범죄가 될 수 있습니다. Discord, 마이크, 데스크톱 소리에 적용됩니다: 모든 라운드, 즉석 클립(F8), YouTube 업로드.',
+    'In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den Desktop-Ton. Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube.':
+        '녹화에는 Discord, 마이크, 데스크톱 소리를 통해 다른 사람의 목소리도 들릴 수 있습니다. 미리 알려 주고, 통화에 참여한 모두가 동의할 때만 녹화하세요. 많은 지역에서 이는 의무입니다. 즉석 클립(F8)과 YouTube 업로드도 마찬가지입니다.',
     'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
         'Discord를 다시 빼려면: OBS가 소리 소스마다 별도 트랙에 기록하는 경우, 클립 편집기에서 Discord를 끄고 다시 저장하세요 – 새 파일에는 Discord가 없습니다. 녹화와 즉석 클립 자체에는 소리가 남습니다. YouTube로 보낼 소리는 설정 → 연결 → YouTube에서 정합니다.',
     'Ändern: Einstellungen → Aufnahmen.':
@@ -7190,6 +7190,8 @@ T = {
     'Nur mit einem bezahlten API-Key: Er muss zu einem Google-Projekt mit aktiver Abrechnung gehören, und du musst mindestens 18 Jahre alt sein. Ob die Abrechnung aktiv ist, kann Fog Scout nicht prüfen. Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.':
         '유료 API 키 전용입니다. 키는 결제가 활성화된 Google 프로젝트의 것이어야 하며, 만 18세 이상이어야 합니다. 결제가 활성화되어 있는지는 Fog Scout가 확인할 수 없습니다. 이 상자에서 체크한 내용은 {company}({host})로 전송됩니다: 질문과 요청, 숫자로 된 편집 정보와 통계 값, 그리고 이미지를 허용한 곳에서는 플레이어 이름이 보일 수 있는 이미지입니다. 클릭할 때만, 본인의 API 키로, 본인 비용으로 전송됩니다.',
     # FSC-0016: the choice of the AI service
+    'Gemini nur mit einem bezahlten API-Key (Google-Projekt mit aktiver Abrechnung) und ab 18 Jahren.':
+        'Gemini는 유료 API 키(결제가 활성화된 Google 프로젝트)로만, 만 18세 이상만 사용할 수 있습니다.',
     'KI-Dienst':
         'AI 서비스',
     'Gilt für alle Funktionen in diesem Kasten. Jeder Dienst hat seinen eigenen API-Key, sein Modell und seine Kosten.':
