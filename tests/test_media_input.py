@@ -192,6 +192,26 @@ def test_a_part_of_a_joined_recording_is_never_read_as_a_list(tmp_path, other, f
 
 
 @needs_ffmpeg
+def test_the_list_of_the_input_cards_pictures_opens_as_pictures(tmp_path):
+    """The export writes the pictures of the input card and a list of them: that list opens with the kinds of a
+    picture – with the kinds of a recording it would not."""
+    from fogscout import inputs
+    from fogscout.inputtrack import InputSpec
+    w = inputs.encode(inputs.InputState(keys=frozenset({"w"})))
+    edit = clipedit.Edit([clipedit.Part(0, 2)], inputs=(InputSpec(on=True, layout="keyboard"), {0: [(0.0, w), (1.0, 0)]}))
+    args = []
+    clipedit._card_pictures(edit, clipedit.Info(2.0, 320, 180), "exact", str(tmp_path), args)
+    lst = args[-1]
+
+    def opens(a) -> bool:
+        return subprocess.run([FF, "-hide_banner", "-loglevel", "error", *a, "-f", "null", "-"], timeout=120,
+                              stdin=subprocess.DEVNULL, capture_output=True).returncode == 0
+    assert args == obsrec.media_input(lst, "png_pipe,image2") and opens(args)
+    assert not opens(obsrec.media_input(lst, obsrec.MEDIA_FORMATS))
+    assert sorted(os.listdir(tmp_path)) == ["card0.png", "card1.png", "cards.txt"]
+
+
+@needs_ffmpeg
 def test_the_copy_for_an_upload_is_made_from_a_video_only(tmp_path, other):
     video, copy = _video(tmp_path / "a.mkv"), str(tmp_path / "copy.mkv")
     ytupload.write_copy(video, copy, (None, "0:a:0"), 2.0)
