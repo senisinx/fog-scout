@@ -79,22 +79,37 @@ EN = {
     "Update übersprungen: In den Ordner .venv lässt sich nicht schreiben.":
         "Update skipped: the folder .venv cannot be written to.",
     "Update unvollständig ({error}). Die Programmdateien sind nicht sicher von einer einzigen Version, darum startet Fog "
-    "Scout nicht. Geändert wurde nichts, was nicht vom Update stammt.\n"
+    "Scout nicht. Angefasst wird nur, was vom Update stammt; im Zweifel bleibt eine Datei liegen.\n"
     "  1. Programme schliessen, die Dateien dieses Ordners offen haben, und Fog Scout noch einmal starten.\n"
-    "  2. Bleibt die Meldung: im Programmordner zeigt „git status“ die Dateien. „git stash -u“ legt alle Änderungen "
-    "beiseite (auch eigene; „git stash pop“ holt sie zurück). Danach Fog Scout noch einmal starten.":
+    "  2. Bleibt die Meldung: Zuerst eigene Dateien anderswohin kopieren. „git stash -u“ im Programmordner legt dann "
+    "alle Änderungen beiseite. Fog Scout starten und die eigenen Dateien einzeln zurückkopieren. Nicht „git stash pop“: "
+    "Das holt auch halbe Dateien des Updates zurück.\n"
+    "  3. Meldet git „index.lock“: andere git-Programme schliessen oder PC neu starten, dann .git\\index.lock löschen "
+    "und Schritt 2.":
         "Update incomplete ({error}). The program files are not certain to be of one single version, so Fog Scout does "
-        "not start. Nothing was changed that did not come from the update.\n"
+        "not start. Only what came from the update is touched; in doubt a file stays.\n"
         "  1. Close programs that have files of this folder open and start Fog Scout again.\n"
-        "  2. If this message stays: in the program folder “git status” shows the files. “git stash -u” puts all "
-        "changes aside (your own too; “git stash pop” brings them back). Then start Fog Scout again.",
-    "Update übersprungen: Im Programmordner arbeitet gerade ein anderes Git-Programm (.git\\index.lock).":
-        "Update skipped: another git program is at work in the program folder (.git\\index.lock).",
+        "  2. If this message stays: first copy your own files elsewhere. “git stash -u” in the program folder then puts "
+        "all changes aside. Start Fog Scout and copy your own files back one by one. Not “git stash pop”: that brings "
+        "back half files of the update too.\n"
+        "  3. If git says “index.lock”: close other git programs or restart the PC, then delete .git\\index.lock and do "
+        "step 2.",
+    "Update übersprungen: Im Programmordner arbeitet gerade ein anderes Git-Programm (.git\\index.lock). Läuft keines "
+    "mehr: PC neu starten, dann die Datei .git\\index.lock löschen.":
+        "Update skipped: another git program is at work in the program folder (.git\\index.lock). If none runs any more: "
+        "restart the PC, then delete the file .git\\index.lock.",
+    "Update übersprungen: Es bringt „{name}“, und etwas mit diesem Namen liegt schon im Programmordner. Bitte wegräumen "
+    "oder umbenennen, dann Fog Scout noch einmal starten.":
+        "Update skipped: it brings “{name}”, and something of that name is in the program folder already. Please move it "
+        "away or rename it, then start Fog Scout again.",
+    "Update übersprungen: Im Programmordner arbeitet gerade ein anderes Git-Programm („{name}“). Läuft keines mehr: PC neu "
+    "starten, dann diese Datei löschen.":
+        "Update skipped: another git program is at work in the program folder (“{name}”). If none runs any more: restart the "
+        "PC, then delete that file.",
+    "Update übersprungen: „{name}“ hat eigene Änderungen, die git nicht beachten soll (skip-worktree oder "
+    "assume-unchanged).":
+        "Update skipped: “{name}” has changes of your own that git was told to overlook (skip-worktree or assume-unchanged).",
     "das git des Updates arbeitet noch": "the git of the update is still at work",
-    "\n  3. Im Programmordner arbeitet noch ein anderes Git-Programm (.git\\index.lock). Bitte zuerst dieses beenden, "
-    "dann Fog Scout noch einmal starten. Läuft sicher keines mehr, die Datei .git\\index.lock löschen.":
-        "\n  3. Another git program is still at work in the program folder (.git\\index.lock). Please end that one "
-        "first, then start Fog Scout again. If there is certainly none left, delete the file .git\\index.lock.",
     "der Ordner steht nicht auf dem geprüften Stand von „{branch}“":
         "the folder is not at the checked version of “{branch}”",
     "Update installiert: {old} → {new}": "Update installed: {old} → {new}",
@@ -236,7 +251,7 @@ def _git(root, *args, timeout=15, raw=False, index=None, stdin=None):
     env["GIT_CONFIG_GLOBAL"] = "/dev/null"         # Git for Windows maps it to nul
     if index:
         env["GIT_INDEX_FILE"] = os.path.abspath(index)
-    hard = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=" + _no_hooks(),
+    hard = ["-c", "core.fsmonitor=false", "-c", "diff.autoRefreshIndex=false", "-c", "core.hooksPath=" + _no_hooks(),
             "-c", "credential.helper=", "-c", "http.sslVerify=true", *kept]
     try:
         text = {} if raw else {"text": True, "encoding": "utf-8", "errors": "replace"}
@@ -319,7 +334,19 @@ def _move_origin(root) -> bool:
     return _git(root, "remote", "set-url", "origin", REPO_URL)[0] == 0
 
 
+# no name for a file on Windows (a drive, a stream, a device, …), git's own folder, or a sign git's answer could not show
+NO_NAME = re.compile(r'''(?ix) ^$ | [\x00-\x1f\\:*?"<>|\ufffd] | [.\ ]$
+    | ^(?: \.git | git~1 )$ | ^(?: con | prn | aux | nul | conin\$ | conout\$ | (?:com|lpt)[0-9¹²³] )(?:\ *\..*)?$''')
 FULL_ID = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
+
+
+def _other_lock(root, *names) -> str:
+    """What to say about the first of these locks of git that is there – at work or left behind, never ours –, "" = none."""
+    for name in names:
+        if os.path.lexists(os.path.join(root, ".git", name)):
+            return _t(root, "Update übersprungen: Im Programmordner arbeitet gerade ein anderes Git-Programm („{name}“). Läuft "
+                            "keines mehr: PC neu starten, dann diese Datei löschen.", name=".git/" + name)
+    return ""
 
 
 def _fetch(root, branch):
@@ -334,6 +361,9 @@ def _fetch(root, branch):
         code, out = _git(root, "fetch", "--quiet", "--no-tags", "origin", f"+refs/heads/{branch}:{ref}",
                          timeout=FETCH_TIMEOUT)
         if code != 0:
+            locked = _other_lock(root, f"refs/remotes/origin/{branch}.lock")
+            if locked:
+                return None, None, locked
             return None, None, _t(root, "Update übersprungen: GitHub nicht erreichbar") + (
                 f" ({out.splitlines()[-1]})" if out else ".")
         code, new = _git(root, "rev-parse", "--verify", ref + "^{commit}")
@@ -423,6 +453,38 @@ def _changed_files(root, old, new):
     return files
 
 
+def _same_names(root, commit) -> str:
+    """A name of ``commit`` that is another one's on this disk ("A.py" and "a.py", "a" and "A/x"), "" = none."""
+    if _git(root, "config", "--type=bool", "core.ignorecase") != (0, "true"):
+        return ""
+    code, out = _git(root, "ls-tree", "-r", "-z", "--name-only", commit, timeout=60)
+    if code != 0:
+        return "?"
+    spelt = {}
+    for name in filter(None, out.split("\0")):
+        for at in [i for i, c in enumerate(name) if c == "/"] + [len(name)]:
+            here = (name[:at], at == len(name))
+            if spelt.setdefault(here[0].lower(), here) != here:
+                return name
+    return ""
+
+
+def _in_the_way(root, files) -> list:
+    """New files whose place is taken – not by what the update itself takes away (another spelling, file or folder)."""
+    gone = {p.lower() for p, _old, new_id in files if not new_id}
+    for p in list(gone):
+        gone.update(p[:i] for i, c in enumerate(p) if c == "/")
+    return [p for p, old_id, _new in files if not old_id and p.lower() not in gone
+            and os.path.lexists(os.path.join(root, p))]
+
+
+def _overlooked(root, files) -> str:
+    """A file of the update with changes git was told not to look at: its merge would refuse, "" = none."""
+    code, out = _git(root, "ls-files", "-v", "-z", timeout=60)                    # "H name" = an ordinary one
+    marked = {e[2:] for e in out.split("\0") if e and not e.startswith("H ")} if code == 0 else set()
+    return next((p for p, old_id, _new in files if p in marked and _content_id(root, p) not in ("", old_id)), "")
+
+
 def _note_path(root):
     return os.path.join(root, ".venv", NOTE_FILE)
 
@@ -453,14 +515,16 @@ def _read_note(root):
     good = (isinstance(note, dict)
             and all(isinstance(note.get(k), str) and FULL_ID.fullmatch(note[k]) for k in ("old", "new"))
             and isinstance(note.get("branch"), str)
-            and all(isinstance(note.get(k), list) and all(isinstance(x, str) for x in note[k]) for k in ("had", "no_dirs")))
+            and isinstance(note.get("no_dirs"), list) and all(isinstance(x, str) for x in note["no_dirs"]))
     return note if good else {}
 
 
-def _patiently(act) -> bool:
-    """``act()``, a few times: a virus scanner holds a file just written for a moment."""
+def _patiently(act, still=lambda: True) -> bool:
+    """``act()``, a few times: a virus scanner holds a file just written for a moment. ``still()`` right before each."""
     for pause in (0.1, 0.3, 0.6, 1, 0):
         try:
+            if not still():
+                return False
             act()
             return True
         except FileNotFoundError:
@@ -489,16 +553,30 @@ def _content_id(root, path):
     return out if code == 0 and FULL_ID.fullmatch(out) else "?"
 
 
+def _id_now(root, path, old_id):
+    """``_content_id``, but ``old_id`` for a file git has not seen change since it wrote it: after another core.autocrlf
+    the same bytes give another id. .git/index is the old one until an update is through; a file git was told to
+    overlook proves nothing."""
+    now, name = _content_id(root, path), ":(literal)" + path
+    if (now not in ("", "?", old_id) and old_id and _git(root, "ls-files", "-v", "--", name) == (0, "H " + path)
+            and _git(root, "diff-files", "--quiet", "--", name)[0] == 0):
+        return old_id
+    return now
+
+
 def _put_back(root, note, path, old_id, new_id):
     """One file as the old version has it: False = left as it is (not the update's doing), None = it was like that."""
-    now = _content_id(root, path)
-    if now == old_id or (not old_id and path in note["had"]):
+    now = _id_now(root, path, old_id)
+    if now == old_id:
         return None
     if now not in ("", new_id) or "?" in (now, old_id):
-        return False
+        return False if old_id else None                     # a new name: the old version is whole beside it
     full = os.path.join(root, path)
+
+    def still():
+        return _content_id(root, path) == now
     if not old_id:
-        return _content_id(root, path) == now and _patiently(lambda: os.remove(full))
+        return _patiently(lambda: os.remove(full), still)
     code, data = _git(root, "cat-file", "--filters", f"{note['old']}:{path}", raw=True)      # with this folder's line ends
     if code != 0:
         return False
@@ -510,8 +588,7 @@ def _put_back(root, note, path, old_id, new_id):
     except OSError:
         return False
     # once more right before: it may have been saved meanwhile. A missing one: rename never replaces a file on Windows
-    done = _content_id(root, path) == now and _patiently(
-        lambda: os.replace(new_file, full) if now else os.rename(new_file, full))
+    done = _patiently(lambda: os.replace(new_file, full) if now else os.rename(new_file, full), still)
     if not done:
         _patiently(lambda: os.remove(new_file))
     return done
@@ -561,7 +638,7 @@ def _hold(root) -> bool:
 
 def _let_go(root) -> None:
     if _marked(root):
-        _patiently(lambda: os.remove(_index_lock(root)))
+        _patiently(lambda: os.remove(_index_lock(root)), lambda: _marked(root))
 
 
 def _run_path(root):
@@ -579,7 +656,8 @@ def _run_merge(root, new):
             if sys.platform != "win32":
                 import fcntl
                 fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-            return _git(root, "merge", "--ff-only", "--quiet", new, timeout=MERGE_TIMEOUT, index=index, stdin=fh)
+            return _git(root, "merge", "--ff-only", "--quiet", "--no-overwrite-ignore", new, timeout=MERGE_TIMEOUT,
+                        index=index, stdin=fh)
     except OSError as e:
         return 1, str(e)
 
@@ -606,7 +684,7 @@ def _git_ended(root) -> bool:
 def _take_index(root) -> bool:
     """The copy becomes the index (in one step, as git does it)."""
     index = os.path.join(root, ".git", OWN_INDEX)
-    return _patiently(lambda: os.replace(index, os.path.join(root, ".git", "index")))
+    return _patiently(lambda: os.replace(index, os.path.join(root, ".git", "index")), lambda: _marked(root))
 
 
 def _drop_index(root) -> None:
@@ -628,6 +706,42 @@ def _index(root, *args) -> None:
     _drop_index(root)
 
 
+def _forget_sizes(root, paths) -> None:
+    """After another core.autocrlf a file put back has another size than the index says, and git then calls it changed
+    without a look at what is in it: these entries anew, without a size."""
+    if not paths or _git(root, "diff-files", "--quiet")[0] == 0:
+        return
+    for n in range(0, len(paths), 100):                      # a command line has an end
+        code, out = _git(root, "ls-files", "-s", "-z", "--", *(":(literal)" + p for p in paths[n:n + 100]))
+        entries = [e.split("\t", 1) for e in out.split("\0") if e] if code == 0 else []
+        if entries:
+            _index(root, "update-index", *(x for info, path in entries
+                                           for x in ("--cacheinfo", ",".join([*info.split()[:2], path]))))
+    _index(root, "update-index", "-q", "--refresh")
+
+
+def _begun(root, note, files):
+    """(path, id) of the one file git had only begun to write, or None. git deletes first, then writes one file after the
+    other in the order of their names: everything before it is done, nothing behind it is touched. A beginning of the new
+    content alone proves nothing – that may be the user's. What has the same bytes in both versions says nothing."""
+    files = sorted((f for f in files if f[1] != f[2]), key=lambda f: (bool(f[2]), f[0].encode("utf-8")))
+    ids = [_id_now(root, *f[:2]) for f in files]
+    at = next((i for i, f in enumerate(files) if ids[i] != f[2]), 0)              # everything before it is done
+    if not at or ids[at] in ("", "?", files[at][1]) or not files[at][2]:
+        return None
+    if any(now != f[1] for now, f in zip(ids[at + 1:], files[at + 1:])):
+        return None
+    path = files[at][0]
+    code, whole = _git(root, "cat-file", "--filters", f"{note['new']}:{path}", raw=True)
+    try:
+        if code != 0 or os.path.getsize(os.path.join(root, path)) >= len(whole):
+            return None
+        with open(os.path.join(root, path), "rb") as fh:
+            return (path, ids[at]) if whole.startswith(fh.read(len(whole))) else None
+    except OSError:
+        return None
+
+
 def _restore(root, note):
     """Back to the old version of ``note``, with the index held: (is the folder exactly that now?, was anything changed
     for it?)."""
@@ -637,41 +751,47 @@ def _restore(root, note):
     files = _changed_files(root, old, new)
     if files is None:
         return False, False
-    files.sort(key=lambda f: os.path.basename(f[0]) != ".gitattributes")          # it says how the others are written
-    done = [_put_back(root, note, *f) for f in files]
+    begun = _begun(root, note, files)                        # first of all: the others are the proof
+    if begun:
+        files = [(p, old_id, begun[1] if p == begun[0] else new_id) for p, old_id, new_id in files]
+    files.sort(key=lambda f: (not begun or f[0] != begun[0], os.path.basename(f[0]) != ".gitattributes"))    # says how
+    done = []
+    for f in files:
+        done.append(_put_back(root, note, *f))
+        if begun and done == [False]:
+            return False, False
     for name in sorted(note["no_dirs"], key=len, reverse=True):
         try:
             os.rmdir(os.path.join(root, name))              # only an empty one
         except OSError:
             pass
     _index(root, "update-index", "-q", "--refresh")
+    _forget_sizes(root, [f[0] for f, back in zip(files, done) if back and f[1]])
     return False not in done and _clean(root) and _at(root, branch, old), True in done
 
 
 def _untouched(root, note) -> bool:
-    """The folder is whole at the old version, and no new file came: git's merge had not begun to write."""
+    """The folder is whole at the old version, and no new file came: git's merge had not begun to write. By git's word, and
+    by the files themselves: git says nothing of one it was told to overlook."""
     files = _changed_files(root, note["old"], note["new"]) if _at(root, note["branch"], note["old"]) else None
     return (files is not None and _clean(root)
             and not any(os.path.lexists(os.path.join(root, p)) for p, old_id, _new in files
-                        if not old_id and p not in note["had"]))
-
-
-def _other_git(root) -> str:
-    if not os.path.lexists(_index_lock(root)) or _marked(root):
-        return ""
-    return _t(root, "\n  3. Im Programmordner arbeitet noch ein anderes Git-Programm (.git\\index.lock). Bitte zuerst dieses "
-                    "beenden, dann Fog Scout noch einmal starten. Läuft sicher keines mehr, die Datei .git\\index.lock "
-                    "löschen.")
+                        if not old_id)
+            and all(_id_now(root, p, old_id) == old_id for p, old_id, _new in files if old_id))
 
 
 def _broken(root, error):
     return BROKEN, _t(root, "Update unvollständig ({error}). Die Programmdateien sind nicht sicher von einer einzigen "
-                            "Version, darum startet Fog Scout nicht. Geändert wurde nichts, was nicht vom Update stammt.\n"
-                            "  1. Programme schliessen, die Dateien dieses Ordners offen haben, und Fog Scout noch einmal "
-                            "starten.\n"
-                            "  2. Bleibt die Meldung: im Programmordner zeigt „git status“ die Dateien. „git stash -u“ legt "
-                            "alle Änderungen beiseite (auch eigene; „git stash pop“ holt sie zurück). Danach Fog Scout noch "
-                            "einmal starten.", error=error) + _other_git(root)
+                            "Version, darum startet Fog Scout nicht. Angefasst wird nur, was vom Update stammt; im "
+                            "Zweifel bleibt eine Datei liegen.\n"
+                            "  1. Programme schliessen, die Dateien dieses Ordners offen haben, und Fog Scout noch "
+                            "einmal starten.\n"
+                            "  2. Bleibt die Meldung: Zuerst eigene Dateien anderswohin kopieren. „git stash -u“ im "
+                            "Programmordner legt dann alle Änderungen beiseite. Fog Scout starten und die eigenen "
+                            "Dateien einzeln zurückkopieren. Nicht „git stash pop“: Das holt auch halbe Dateien des "
+                            "Updates zurück.\n"
+                            "  3. Meldet git „index.lock“: andere git-Programme schliessen oder PC neu starten, dann "
+                            ".git\\index.lock löschen und Schritt 2.", error=error)
 
 
 def _finish_earlier(root):
@@ -720,18 +840,30 @@ def _merge(root, branch, old, new):
     files = _changed_files(root, old, new)
     if files is None:
         return SKIPPED, _t(root, "Update übersprungen: Der geholte Stand liess sich nicht bestimmen.")
-    added, dirs = [path for path, old_id, _new in files if not old_id], set()
-    for path in added:
-        while path := os.path.dirname(path):
-            dirs.add(path)
+    odd = [p for p, *ids in files if "?" in ids or any(map(NO_NAME.search, p.split("/")))]
+    odd = odd or [_same_names(root, new)]
+    if odd[0]:                                               # could not be written here, or not be taken back
+        return SKIPPED, _t(root, "Update fehlgeschlagen, alter Stand bleibt: {error}", error=repr(odd[0]))
+    taken = _in_the_way(root, files)
+    if taken:
+        return SKIPPED, _t(root, "Update übersprungen: Es bringt „{name}“, und etwas mit diesem Namen liegt schon im "
+                                 "Programmordner. Bitte wegräumen oder umbenennen, dann Fog Scout noch einmal starten.",
+                           name=taken[0])
+    locked = _other_lock(root, "HEAD.lock", f"refs/heads/{branch}.lock", "ORIG_HEAD.lock")
+    if locked:                                               # git would see it only after it wrote every file
+        return SKIPPED, locked
+    mine = _overlooked(root, files)
+    if mine:
+        return SKIPPED, _t(root, "Update übersprungen: „{name}“ hat eigene Änderungen, die git nicht beachten soll "
+                                 "(skip-worktree oder assume-unchanged).", name=mine)
+    dirs = {p[:i] for p, old_id, _new in files if not old_id for i, c in enumerate(p) if c == "/"}
     note = {"old": old, "new": new, "branch": branch,
-            "had": [p for p in added if os.path.lexists(os.path.join(root, p))],
             "no_dirs": sorted(d for d in dirs if not os.path.lexists(os.path.join(root, d)))}
     if not _write_note(root, note):
         return SKIPPED, _t(root, "Update übersprungen: In den Ordner .venv lässt sich nicht schreiben.")
     if not _hold(root):
         problem = _t(root, "Update übersprungen: Im Programmordner arbeitet gerade ein anderes Git-Programm "
-                           "(.git\\index.lock).")
+                           "(.git\\index.lock). Läuft keines mehr: PC neu starten, dann die Datei .git\\index.lock löschen.")
         return (SKIPPED, problem) if _drop_note(root) else _broken(root, problem)
     try:
         return _merge_held(root, branch, note)

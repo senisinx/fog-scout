@@ -59,6 +59,17 @@ def test_a_hanging_windows_test_prints_its_stack_before_the_job_is_cut_off():
         assert int(re.search(r"-o faulthandler_timeout=(\d+)", call).group(1)) <= (limit - 16) * 60, call
 
 
+def test_the_windows_steps_leave_no_test_file_out():
+    """The updater's tests run in a step of their own there (in parallel): what one step leaves out, the other runs."""
+    text = _read("tests.yml")
+    everything, updater = [x for x in text[text.index("\n  windows:"):].splitlines()
+                           if "-m pytest" in x and "tests/test_windows.py" not in x]
+    left_out = [os.path.basename(x) for x in re.findall(r'--ignore(?:-glob)?=([^\s"]+)', everything)]
+    taken = re.findall(r"tests/(test_[\w*]+\.py)", updater)
+    assert re.search(r"faulthandler_timeout=\d+ tests ", everything) and " -n auto " in updater
+    assert sorted(x.lstrip("*") for x in left_out) == sorted(taken) == ["test_start_bat.py", "test_update*.py"]
+
+
 def test_the_installer_check_never_waits_without_a_limit():
     """1.57.135: the step "Installer ausprobieren" hung twice until the job's 30 minutes (runs 46325904178,
     46963030277 – the second one a release, which was then skipped) without a line of output. Every wait in it is

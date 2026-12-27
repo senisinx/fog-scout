@@ -541,14 +541,15 @@ def test_start_bat_restarts_itself_in_a_folder_with_and_and_percent(tmp_path):
     import re
     import subprocess
     with open(os.path.join(ROOT, "start.bat"), encoding="ascii") as fh:
-        line = next(t for t in fh if "DBDMS_UPDATED=1" in t)
-    again = re.search(r'cmd /d /c "[^&]*" %\*"', line).group(0)
+        text = fh.read()
+    again = re.search(r'cmd /d /c "[^&]*" %MODE%"', next(t for t in text.splitlines() if "DBDMS_UPDATED=1" in t)).group(0)
+    mode = "\r\n".join(t for t in text.splitlines() if 'set "MODE=' in t)            # FSC-0038: the words it passes on
     folder = tmp_path / ODD_FOLDER
     folder.mkdir()
     (folder / "t.bat").write_text(
         '@echo off\r\nsetlocal\r\ncd /d "%~dp0"\r\n'
         'if defined DBDMS_AGAIN (echo again %*> "%~dp0again.txt"& exit /b 0)\r\n'
-        f'set "DBDMS_AGAIN=1" & {again} & exit /b\r\n')
+        f'{mode}\r\nset "DBDMS_AGAIN=1" & {again} & exit /b\r\n')
     env = {k: v for k, v in os.environ.items() if k != "DBDMS_AGAIN"}
     subprocess.run([_cmd(), "/c", r".\t.bat", "tray"], cwd=folder, env=env, timeout=60)
     assert _read_when_there(folder / "again.txt", wait=5) == "again tray"
