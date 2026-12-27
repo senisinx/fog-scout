@@ -36,6 +36,7 @@ import time
 UPDATED, NOTHING, SKIPPED = 3, 0, 1
 BROKEN = 4                  # the folder is not one whole version, or nobody knows: start.bat starts nothing
 FETCH_TIMEOUT = 25          # s; offline or a hanging credential prompt must not block the start
+END_WAIT = 5                # s for a git that was ended to let go of its output
 # FSC-0024: s for the merge. It only writes files that are here already: nothing to wait for but the disk and the virus
 # scanner, and breaking it off halfway is the worst outcome – so far beyond any slow disk; it only ends a git that hangs.
 MERGE_TIMEOUT = 600
@@ -213,6 +214,51 @@ GLOBAL_KEEP = {"core.autocrlf": ("true", "false", "input"), "core.eol": ("lf", "
 _kept: dict = {}
 
 
+def _system_dir() -> str:
+    """System32 from GetSystemDirectoryW, never from the environment."""
+    try:
+        import ctypes
+        buf = ctypes.create_unicode_buffer(32768)
+        n = ctypes.windll.kernel32.GetSystemDirectoryW(buf, len(buf))
+        if 0 < n < len(buf) and os.path.isabs(buf.value):
+            return buf.value
+    except Exception:
+        pass
+    return r"C:\Windows\System32"
+
+
+def _end_tree(pid) -> None:
+    """Windows: the process and all it started. Has to come before the process itself ends: it is the way to the others."""
+    try:
+        subprocess.run([os.path.join(_system_dir(), "taskkill.exe"), "/T", "/F", "/PID", str(pid)], timeout=10,
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def _run(exe, args, timeout, **kw):
+    """``subprocess.run`` with its output caught, whose time limit holds on Windows. 1.61.10: cmd\\git.exe only starts the
+    real git, and that one git-remote-https; ``run`` ends the first and then waits, without a limit, for the output the
+    others still hold open – a silent server held the start of the program for as long as it liked."""
+    if sys.platform != "win32":
+        return subprocess.run([exe, *args], capture_output=True, timeout=timeout, **kw)
+    p = subprocess.Popen([exe, *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), **kw)
+    try:
+        out, err = p.communicate(timeout=timeout)
+    except BaseException as e:
+        if isinstance(e, subprocess.TimeoutExpired):
+            _end_tree(p.pid)
+        p.kill()
+        try:
+            p.communicate(timeout=END_WAIT)
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            pass                                             # one of them lives on: its output is no longer waited for
+        raise
+    return subprocess.CompletedProcess(p.args, p.returncode, out, err)
+
+
 def _global_settings(exe, env) -> list:
     """``-c key=value`` for GLOBAL_KEEP from the user's global config (``git config --global --get-all``)."""
     if exe in _kept:
@@ -220,9 +266,8 @@ def _global_settings(exe, env) -> list:
     out = []
     for key, allowed in GLOBAL_KEEP.items():
         try:
-            r = subprocess.run([exe, "config", "--global", "--get-all", key], capture_output=True, text=True,
-                               encoding="utf-8", errors="replace", timeout=10, env=env,
-                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            r = _run(exe, ["config", "--global", "--get-all", key], 10, text=True, encoding="utf-8", errors="replace",
+                     env=env)
         except (OSError, subprocess.TimeoutExpired):
             continue
         if r.returncode != 0:
@@ -255,8 +300,7 @@ def _git(root, *args, timeout=15, raw=False, index=None, stdin=None):
             "-c", "credential.helper=", "-c", "http.sslVerify=true", *kept]
     try:
         text = {} if raw else {"text": True, "encoding": "utf-8", "errors": "replace"}
-        r = subprocess.run([exe, *hard, *args], cwd=root, capture_output=True, timeout=timeout, env=env, stdin=stdin,
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), **text)
+        r = _run(exe, [*hard, *args], timeout, cwd=root, env=env, stdin=stdin, **text)
     except (OSError, subprocess.TimeoutExpired) as e:
         return 1, str(e)
     if raw:
@@ -271,15 +315,7 @@ def _no_hooks() -> str:
     administrators could create ("nul" is no safe choice there: git would take it as a folder relative to the
     checkout); System32 from GetSystemDirectoryW, never from the environment."""
     if sys.platform == "win32":
-        try:
-            import ctypes
-            buf = ctypes.create_unicode_buffer(32768)
-            n = ctypes.windll.kernel32.GetSystemDirectoryW(buf, len(buf))
-            if 0 < n < len(buf) and os.path.isabs(buf.value):
-                return os.path.join(buf.value, "fogscout-no-hooks")
-        except Exception:
-            pass
-        return r"C:\Windows\System32\fogscout-no-hooks"
+        return os.path.join(_system_dir(), "fogscout-no-hooks")
     return os.devnull
 
 

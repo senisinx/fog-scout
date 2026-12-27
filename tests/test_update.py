@@ -305,10 +305,11 @@ def test_git_runs_without_hooks_fsmonitor_or_user_config(tmp_path, monkeypatch):
     class Done:
         returncode, stdout, stderr = 0, "ok", ""
 
-    def fake_run(args, **kw):
+    def fake_run(exe, args, timeout, **kw):
+        args = [exe, *args]
         seen["args"], seen["env"] = args, kw["env"]
         return Done()
-    monkeypatch.setattr(up.subprocess, "run", fake_run)
+    monkeypatch.setattr(up, "_run", fake_run)
     monkeypatch.setenv("GIT_SSL_CAINFO", "C:/evil/ca.pem")
     monkeypatch.setenv("GIT_CONFIG_PARAMETERS", "'core.fsmonitor=evil.exe'")
     monkeypatch.setenv("SSL_CERT_FILE", "C:/evil/ca.pem")
@@ -363,13 +364,14 @@ def test_only_line_endings_and_safe_folders_come_from_the_global_git_config(tmp_
         def __init__(self, out):
             self.returncode, self.stdout, self.stderr = (0 if out else 1), out, ""
 
-    def fake_run(args, **kw):
+    def fake_run(exe, args, timeout, **kw):
+        args = [exe, *args]
         seen.append(args)
         if args[1:3] == ["config", "--global"]:
             assert "GIT_CONFIG_GLOBAL" not in kw["env"]           # the read itself sees the user's file
             return R(answers.get(args[-1], ""))
         return R("ok")
-    monkeypatch.setattr(up.subprocess, "run", fake_run)
+    monkeypatch.setattr(up, "_run", fake_run)
     up._kept.clear()
     up._git(str(tmp_path), "status")
     args = seen[-1]
