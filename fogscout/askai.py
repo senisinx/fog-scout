@@ -582,6 +582,8 @@ class Models:
     this session and this key only (its fingerprint, not the key); several threads ask, so the state is changed under a
     lock (never held during a request)."""
 
+    _fetching = None
+
     def __init__(self, service, clock=time.monotonic):
         self._service, self._api = service, service.api
         self._clock = clock
@@ -592,6 +594,8 @@ class Models:
     def _forget(self):
         self._times += 1                               # FSC-0028 (Codex 06): what began before learns nothing any more
         self._listed, self._ask_again = [], None       # the API's list; when to ask for it again (None: now)
+        if self._fetching is not None:
+            self._fetching.done.set()                  # who waits for it looks again now, at its own key first
         self._fetching = None                          # the _Fetching of this turn, while one is asking for it
         self._resting, self._refused = {}, set()
         self._proven = set()                           # they have answered: a 400 is about the request, not the model
@@ -621,7 +625,9 @@ class Models:
                         return turn
                     mine = self._fetching = _Fetching()
                     break
-            if not other.done.wait(LIST_WAIT):
+            came = other.done.wait(LIST_WAIT)
+            _only_kept(key)                            # before anything of the other question is taken
+            if not came:
                 raise AskError("net", "TimeoutError")
             if other.error:
                 raise AskError(*other.error)
