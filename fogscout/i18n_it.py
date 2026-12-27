@@ -3395,6 +3395,14 @@ T = {
         'Registrazione del round (dalla schermata di caricamento)',
     'OBS hat den Puffer nicht gespeichert':
         'OBS non ha salvato il buffer',
+    'Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}':
+        "Clip istantanea non tagliata – l'intero buffer è stato conservato: {file}",
+    'YouTube: ein ganzer Puffer geht nicht von selbst hoch, nur von Hand.':
+        'YouTube: un buffer intero non viene caricato automaticamente, solo a mano.',
+    'Clip nicht geschnitten':
+        'Clip non tagliata',
+    'Der ganze Puffer ist behalten: {file}':
+        "L'intero buffer è stato conservato: {file}",
     'Sofort-Clip gespeichert ({n} s): {file}':
         'Clip istantanea salvata ({n} s): {file}',
     'Ton in OBS einstellen, sobald DBD startet:':

@@ -3395,6 +3395,14 @@ T = {
         '正在录制对局（自加载界面起）',
     'OBS hat den Puffer nicht gespeichert':
         'OBS 未保存缓存',
+    'Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}':
+        '即时片段未能剪出，已保留整个缓冲区：{file}',
+    'YouTube: ein ganzer Puffer geht nicht von selbst hoch, nur von Hand.':
+        'YouTube：整个缓冲区不会自动上传，只能手动上传。',
+    'Clip nicht geschnitten':
+        '片段未能剪出',
+    'Der ganze Puffer ist behalten: {file}':
+        '已保留整个缓冲区：{file}',
     'Sofort-Clip gespeichert ({n} s): {file}':
         '即时片段已保存（{n} 秒）：{file}',
     'Ton in OBS einstellen, sobald DBD startet:':

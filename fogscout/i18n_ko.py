@@ -3395,6 +3395,14 @@ T = {
         '라운드 녹화 중(로딩 화면부터)',
     'OBS hat den Puffer nicht gespeichert':
         'OBS가 버퍼를 저장하지 않았습니다',
+    'Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}':
+        '즉석 클립을 잘라내지 못했습니다 – 버퍼 전체를 보관했습니다: {file}',
+    'YouTube: ein ganzer Puffer geht nicht von selbst hoch, nur von Hand.':
+        'YouTube: 버퍼 전체는 자동으로 업로드되지 않으며 직접 올릴 수만 있습니다.',
+    'Clip nicht geschnitten':
+        '클립을 잘라내지 못함',
+    'Der ganze Puffer ist behalten: {file}':
+        '버퍼 전체를 보관했습니다: {file}',
     'Sofort-Clip gespeichert ({n} s): {file}':
         '즉석 클립 저장됨({n}초): {file}',
     'Ton in OBS einstellen, sobald DBD startet:':

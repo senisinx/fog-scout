@@ -60,7 +60,8 @@ DEFAULT_LIMIT_GB = 0
 MIN_FREE = 5 * 1024 ** 3        # below this much free space on the drive: no new recording
 RENAME_TRIES = 40               # OBS may still hold the file a moment after StopRecord
 RENAME_WAIT = 0.5
-NAME_TRIES = 6                  # FSC-0049: a clip just cut gets its name (Recorder._name_new)
+NAME_TRIES = 6                  # FSC-0049: a clip just cut gets its name (Recorder._move_new)
+FREE_NAMES = 20                 # … the next free one, when it is taken at that moment: so often
 QUIT_RENAME_TRIES = 4           # 1.55.1: while quitting the app waits only app.QUIT_RECORDER_S for this thread
 OUTPUT_SLACK_MS = 2000               # a recording this much shorter than at the last look is another one
 LATE_RETRY_S = 5.0                # 1.57.174: a locked index is tried again after this long
@@ -266,6 +267,17 @@ def rec_position(a: dict | None, wall: float):
 def _file_ident(path: str) -> tuple:
     st = os.stat(path)
     return st.st_size, st.st_mtime_ns, st.st_ino
+
+
+def _idents(*paths) -> list:
+    """Which files have these names now (_file_ident); None for one that cannot be looked at."""
+    out = []
+    for p in paths:
+        try:
+            out.append(_file_ident(p))
+        except OSError:
+            out.append(None)
+    return out
 
 
 class ObsError(Exception):
@@ -1547,10 +1559,9 @@ class Recorder(threading.Thread):
                     if moved == target:
                         setattr(hit, attr, prefix + base)
                     continue
-                target = os.path.join(dest, self._unique(dest, base))
-                moved = self._move(src, target)
-                if moved == target:
-                    setattr(hit, attr, prefix + os.path.basename(target))
+                moved = self._move_new(src, dest, base)
+                if moved != src:
+                    setattr(hit, attr, prefix + os.path.basename(moved))
         save_index(folder, recs)
         self._post("changed", what="farming", t=t, on=on, file=hit.file)
         self._look_at_space(force=True)
@@ -2274,18 +2285,17 @@ class Recorder(threading.Thread):
             sub, dest = "", folder
         ext = os.path.splitext(path)[1] or ".mkv"
         who = rec.get("killer") or {"killer": "Killer", "survivor": "Survivor"}.get(rec.get("role") or "", "")
-        name = self._unique(dest, file_name(rec.get("t") or time.time(), rec.get("label", ""), who, ext))
-        target = os.path.join(dest, name)
+        name = file_name(rec.get("t") or time.time(), rec.get("label", ""), who, ext)
         tries = QUIT_RENAME_TRIES if self._quitting else RENAME_TRIES      # 1.55.1 (audit R-2)
         # CR-007: looked at again right before the move – a plain video file of ours, nothing swapped meanwhile
         moving = obs_file(path, inside=self.folder(), since=rec.get("since"), strict=True)
-        final = self._move(moving, target, tries) if moving else path
+        final = self._move_new(moving, dest, name, tries) if moving else path
         pre = obs_file(rec.get("pre"), inside=self.folder(), since=rec.get("since"), strict=True)
         pre_name = ""
         if pre and os.path.exists(pre):
-            pname = self._unique(dest, file_name(rec.get("t") or time.time(), rec.get("label", ""), who,
-                                                 os.path.splitext(pre)[1] or ext, " (Vorlauf)"))
-            moved = self._move(pre, os.path.join(dest, pname), tries)
+            pname = file_name(rec.get("t") or time.time(), rec.get("label", ""), who, os.path.splitext(pre)[1] or ext,
+                              " (Vorlauf)")
+            moved = self._move_new(pre, dest, pname, tries)
             pre_name = os.path.basename(moved) if os.path.dirname(moved) == dest else ""
         if os.path.dirname(final) != dest:            # another drive than the folder: leave it, still noted
             self._say(_("Aufnahme liegt in OBS' eigenem Ordner: {path}", path=final), False)
@@ -2473,10 +2483,13 @@ class Recorder(threading.Thread):
     @staticmethod
     def _join(folder, pre_path, round_path):
         """Pre-roll and round into one file named like the round (ffmpeg, stream copy). Returns
-        (file, pre name left, seconds of pre-roll, joined?) – on failure both files stay as they were."""
+        (file, pre name left, seconds of pre-roll, joined?) – on failure both files stay as they were. Only the two
+        files ffmpeg has read are replaced and removed: another one under their name stays, and so does the joined
+        video then (it may hold the only copy of the round)."""
         ffmpeg = ffmpeg_exe()
         if not ffmpeg or os.path.splitext(pre_path)[1].lower() != os.path.splitext(round_path)[1].lower():
             return round_path, os.path.basename(pre_path), 0.0, False
+        read = _idents(pre_path, round_path)
         pre_s = media_duration(pre_path, ffmpeg)
         # 1.57.69 (deep review SEC-03): a name nobody can know in advance (was "<round> (zusammen).<ext>")
         tmp = f"{os.path.splitext(round_path)[0]} (zusammen {secrets.token_hex(4)}){os.path.splitext(round_path)[1]}"
@@ -2486,6 +2499,10 @@ class Recorder(threading.Thread):
         # failed replace (the round held by a virus scanner or a player) lost it. Now the replace comes first (with
         # _move's retry); only then the pre-roll goes. If it cannot, it stays named in the entry (pruned with it).
         for i in range(RENAME_TRIES):
+            if None in read or _idents(pre_path, round_path) != read:
+                log.warning("ffmpeg: Runde oder Vorlauf haben sich beim Zusammenfügen geändert – nichts ersetzt, "
+                            "zusammengefügt liegt sie hier: %s", os.path.basename(tmp))
+                return round_path, os.path.basename(pre_path), 0.0, False
             try:
                 os.replace(tmp, round_path)
                 break
@@ -2499,6 +2516,9 @@ class Recorder(threading.Thread):
                 except OSError:
                     pass
                 return round_path, os.path.basename(pre_path), 0.0, False
+        if _idents(pre_path) != read[:1]:                    # not the pre-roll any more: no file of this entry
+            log.warning("ffmpeg: der Vorlauf ist inzwischen eine andere Datei – nicht gelöscht")
+            return round_path, "", float(pre_s or 0.0), True
         try:
             os.remove(pre_path)
         except OSError as e:
@@ -2510,19 +2530,20 @@ class Recorder(threading.Thread):
     def _unique(folder, name):
         base, ext = os.path.splitext(name)
         n, out = 2, name
-        while os.path.exists(os.path.join(folder, out)):
+        while os.path.lexists(os.path.join(folder, out)):
             out = f"{base} ({n}){ext}"
             n += 1
         return out
 
     @staticmethod
     def _move(src, dst, tries: int = RENAME_TRIES) -> str:
-        """Rename (same drive: instant); OBS may still hold the file a moment. Another drive: left where it is."""
+        """Rename (same drive: instant), never over a file that has the name (fsops.create_exclusive); OBS may still
+        hold the file a moment. Another drive, or the name is taken: left where it is."""
         if os.path.splitdrive(os.path.abspath(src))[0].lower() != os.path.splitdrive(os.path.abspath(dst))[0].lower():
             return src
         for _i in range(tries):
             try:
-                os.replace(src, dst)
+                fsops.create_exclusive(src, dst)
                 return dst
             except PermissionError:
                 time.sleep(RENAME_WAIT)
@@ -2530,21 +2551,17 @@ class Recorder(threading.Thread):
                 break
         return src
 
-    @staticmethod
-    def _name_new(part, name, tries: int = NAME_TRIES) -> bool:
-        """FSC-0049: the finished file ``part`` gets ``name`` – never over a file that has it (fsops.create_exclusive:
-        False, ``part`` stays); a new file a scanner holds for a moment is tried again."""
-        for _i in range(tries):
-            try:
-                fsops.create_exclusive(part, name)
-                return True
-            except FileExistsError:
+    @classmethod
+    def _move_new(cls, src, folder, name, tries: int = RENAME_TRIES) -> str:
+        """``src`` into ``folder`` as ``name``, or as the next free one ("name (2)") when somebody took it meanwhile;
+        ``src`` itself when it cannot be moved."""
+        for _i in range(FREE_NAMES):
+            dst = os.path.join(folder, cls._unique(folder, name))
+            if cls._move(src, dst, tries) == dst:
+                return dst
+            if not os.path.lexists(dst):                    # not the name's fault: locked, another drive
                 break
-            except PermissionError:
-                time.sleep(RENAME_WAIT)
-            except OSError:
-                break
-        return False
+        return src
 
     def _anchor(self):
         """1.57.143: once per recording, ANCHOR_AFTER_S after its start and before any pause: "since" = the file's
@@ -3338,11 +3355,42 @@ class Recorder(threading.Thread):
         length = media_duration(path, ffmpeg) if ffmpeg else None
         return length is not None and length + BUFFER_SLACK_S <= seconds
 
+    @classmethod
+    def _cut_clip(cls, ffmpeg, clips, name, args) -> str | None:
+        """What ffmpeg makes of ``args`` as the clip ``name`` (or the next free one) in ``clips``; None when it failed.
+        FSC-0049: ffmpeg never writes over a file (-n, docs/regeln/obs.md) – with -n alone it leaves a file that took
+        the name meanwhile and ends with 0, as after a cut. So it writes into a new folder of this call's own: what is
+        in there is this cut, and only that gets the clip's name or is removed."""
+        own = fsops.tmp_name(os.path.join(clips, "cut"))
+        try:
+            os.mkdir(own)
+        except OSError as e:
+            log.info("ffmpeg: kein Platz für den Sofort-Clip angelegt (%s)", e)
+            return None
+        part, out, err = os.path.join(own, name), None, b""
+        try:
+            rc, err = _run([ffmpeg, "-hide_banner", "-loglevel", "error", "-n", *args, "-avoid_negative_ts", "make_zero",
+                            "-movflags", "+faststart", "-f", "mp4", part])
+            if rc == 0 and not _left_alone(err) and os.path.exists(part) and os.path.getsize(part) > 0:
+                moved = cls._move_new(part, clips, name, NAME_TRIES)
+                out = moved if moved != part else None
+            if out is None:
+                log.info("ffmpeg: Sofort-Clip nicht geschnitten (%s): %s", rc, tail(err, 300))
+        finally:
+            try:
+                if out is None and not _left_alone(err) and os.path.lexists(part):
+                    fsops.delete_inside(clips, part)
+                os.rmdir(own)                                # only when empty
+            except OSError as e:
+                log.info("ffmpeg: Rest des Sofort-Clips nicht gelöscht (%s)", type(e).__name__)
+        return out
+
     # ---- 1.6: F8 instant clip
     def _instant_clip(self, meta):
         """Save OBS's replay buffer, keep its last clip_s seconds as Clips/<name>.mp4 (ffmpeg, stream copy). The
         saved replay is our own file (made by our request, path from OBS): it is removed once the clip exists;
-        without ffmpeg it is moved into Clips as it is."""
+        without ffmpeg, or when the cut fails, it is moved into Clips as it is – "whole" in the message: longer than
+        what was asked for, so the user is told and it is never uploaded by itself."""
         if not (self.cfg.on and self.cfg.instant):
             return
         folder = self.folder()
@@ -3379,44 +3427,37 @@ class Recorder(threading.Thread):
         who = meta.get("killer") or {"killer": "Killer", "survivor": "Survivor"}.get(meta.get("role") or "", "")
         name = file_name(time.time(), meta.get("label") or _("Clip"), who, "", " " + _("(Sofort-Clip)"))
         ffmpeg = ffmpeg_exe()
-        out, mix = None, False
+        out, mix, seconds = None, False, int(self.cfg.clip_s)
         if ffmpeg:
+            read = _idents(src)
             # the sources of Config.clip_sources mixed from the buffer file's own tracks as the first track, the tracks
             # themselves behind it; ``mix`` (FSC-0021): that is certain – the file has the tracks OBS writes, and they
             # are known for as long as the buffer reaches back (a single track only when no source is left out), or no
             # source is chosen and the clip has no sound
             n = audio_tracks(src, ffmpeg)
-            out = os.path.join(clips, self._unique(clips, name + ".mp4"))
             maps, codec = clip_sound_args(n, self.cfg.clip_sources)
             mix = "-an" in maps or (tracks_fit(n, self.cfg.clip_sources, mask) and self._reaches(src, self._sure_for(saved)))
-            # FSC-0049: ffmpeg never writes over a file (-n, docs/regeln/obs.md) – and it writes a new name of this
-            # call's own, which becomes the clip's name only if that is still free (_name_new: with -n alone ffmpeg
-            # leaves a file that took the name meanwhile and ends with 0, as after a cut). What a failed cut leaves
-            # is this call's file: it goes, and no other
-            part = fsops.tmp_name(out)
-            rc, err = _run([ffmpeg, "-hide_banner", "-loglevel", "error", "-n", "-sseof", f"-{int(self.cfg.clip_s)}",
-                            *media_input(src), *maps, *codec, "-avoid_negative_ts", "make_zero",
-                            "-movflags", "+faststart", "-f", "mp4", part])
-            if rc != 0 or not os.path.exists(part) or os.path.getsize(part) == 0 or not self._name_new(part, out):
-                log.info("ffmpeg: Sofort-Clip nicht geschnitten (%s): %s", rc, tail(err, 300))
-                fsops.discard_tmp(part)
-                out, mix = None, False
+            out = self._cut_clip(ffmpeg, clips, name + ".mp4", ["-sseof", f"-{seconds}", *media_input(src), *maps, *codec])
+        whole = False
         if out is not None:
             # CR-007: the buffer file goes only from our recordings folder, through the checked primitive – never a
             # raw delete of a path the local peer named
-            if folder and _inside(src, folder) and obs_file(src, inside=folder, since=asked, strict=True):
+            if (folder and _inside(src, folder) and obs_file(src, inside=folder, since=asked, strict=True)
+                    and None not in read and _idents(src) == read):             # … and only the file that was cut
                 try:
                     fsops.delete_inside(folder, src)
                 except OSError as e:                     # 1.57.58: said, not swallowed (exFAT: every one failed)
                     log.warning("Sofort-Clip: Puffer-Datei nicht gelöscht: %s – %s", os.path.basename(src), e)
         else:                                            # no ffmpeg / cut failed: the whole buffer is the clip
-            target = os.path.join(clips, self._unique(clips, name + (os.path.splitext(src)[1] or ".mkv")))
-            out = self._move(src, target) if obs_file(src, inside=folder, since=asked, strict=True) else src
+            whole, mix = True, False
+            seconds = int((media_duration(src, ffmpeg) if ffmpeg else None) or 0)
+            out = (self._move_new(src, clips, name + (os.path.splitext(src)[1] or ".mkv"))
+                   if obs_file(src, inside=folder, since=asked, strict=True) else src)
         if os.path.dirname(out) == clips:                 # 1.8.13: into the clips list with its round
-            self._add_clip({"file": os.path.basename(out), "kind": "instant", "seconds": float(self.cfg.clip_s), "mix": mix,
+            self._add_clip({"file": os.path.basename(out), "kind": "instant", "seconds": float(seconds), "mix": mix,
                             **{k: meta[k] for k in ("source", "map_id", "label", "role", "killer", "farming")
                                if k in meta}}, folder)
-        self._post("clip", ok=True, file=os.path.basename(out), path=out, seconds=int(self.cfg.clip_s),
+        self._post("clip", ok=True, file=os.path.basename(out), path=out, seconds=seconds, whole=whole,
                    label=meta.get("label") or "", role=meta.get("role") or "", killer=meta.get("killer") or "",
                    source=float(meta.get("source") or 0.0), mix=mix)          # 1.10: the YouTube title
         self._look_at_space(force=True)
