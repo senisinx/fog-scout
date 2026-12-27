@@ -2426,6 +2426,8 @@ T = {
         'troppi sottotitoli',
     'Untertitel {a}–{b}: „{t}“':
         'sottotitolo {a}–{b}: «{t}»',
+    '{ki}: Diesem API-Key fehlt das Recht, die Liste der Modelle zu lesen („api.model.read“) – in der {ki_site} erlauben („API-Key holen“ öffnet sie).':
+        '{ki}: a questa chiave API manca il permesso di leggere l’elenco dei modelli («api.model.read») – concedilo nella {ki_site} («Ottieni chiave API» la apre).',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}: questa chiave API non può inviare richieste – controllala nella {ki_site} («Ottieni chiave API» la apre).',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':

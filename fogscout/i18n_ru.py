@@ -2426,6 +2426,8 @@ T = {
         'слишком много субтитров',
     'Untertitel {a}–{b}: „{t}“':
         'субтитр {a}–{b}: «{t}»',
+    '{ki}: Diesem API-Key fehlt das Recht, die Liste der Modelle zu lesen („api.model.read“) – in der {ki_site} erlauben („API-Key holen“ öffnet sie).':
+        '{ki}: у этого ключа API нет права читать список моделей («api.model.read») — разрешите это в {ki_site} («Получить ключ API» открывает её).',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}: этот ключ API не может отправлять запросы — проверьте его в {ki_site} («Получить ключ API» открывает её).',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':

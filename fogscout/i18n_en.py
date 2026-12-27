@@ -1930,6 +1930,8 @@ EN = {
         'too many subtitles',
     'Untertitel {a}–{b}: „{t}“':
         'subtitle {a}–{b}: “{t}”',
+    '{ki}: Diesem API-Key fehlt das Recht, die Liste der Modelle zu lesen („api.model.read“) – in der {ki_site} erlauben („API-Key holen“ öffnet sie).':
+        '{ki}: this API key lacks the right to read the list of models (“api.model.read”) – allow it in the {ki_site} (“Get API key” opens it).',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}: this API key may not send requests – check it in the {ki_site} (“Get API key” opens it).',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':

@@ -2426,6 +2426,8 @@ T = {
         '字幕过多',
     'Untertitel {a}–{b}: „{t}“':
         '字幕 {a}–{b}：“{t}”',
+    '{ki}: Diesem API-Key fehlt das Recht, die Liste der Modelle zu lesen („api.model.read“) – in der {ki_site} erlauben („API-Key holen“ öffnet sie).':
+        '{ki}：此 API 密钥缺少读取模型列表的权限（“api.model.read”），请在 {ki_site} 中允许（“获取 API 密钥”会打开它）。',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}：此 API 密钥无权发送请求，请在 {ki_site} 中检查（“获取 API 密钥”会打开它）。',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':

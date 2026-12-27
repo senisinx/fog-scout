@@ -76,6 +76,8 @@ ERRORS = {"auth": N_("{ki}: Der API-Key wird nicht angenommen – unter Einstell
                      "(„API-Key holen“ öffnet die {ki_site})."),
           "denied": N_("{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen "
                        "(„API-Key holen“ öffnet sie)."),
+          "models": N_("{ki}: Diesem API-Key fehlt das Recht, die Liste der Modelle zu lesen („api.model.read“) – in der "
+                       "{ki_site} erlauben („API-Key holen“ öffnet sie)."),
           "rate": N_("{ki}: Zu viele Anfragen – gleich noch einmal versuchen."),
           "quota": N_("{ki}: Kein Guthaben mehr auf dem API-Konto – Einstellungen → Verbindungen → "
                       "„Guthaben aufladen“."),
@@ -109,7 +111,7 @@ class AskError(Exception):
     """``kind``: auth (key wrong), rate (too many requests), quota (credit used up), net, bad (answer unusable),
     refused (the model declined); 1.50.5: long (answer cut off at max_tokens), busy (the API is overloaded or
     failed: 5xx), request (the API did not take the request: 400/404/413); 1.57.183: denied (403: the key is known
-    but may not do this). FSC-0016: dearer (no model left that is not dearer than the picked one), told (the user has
+    but may not do this); FSC-0029: models (it may not read the list of models). FSC-0016: dearer (no model left that is not dearer than the picked one), told (the user has
     not confirmed yet where the questions go), nokey (the key was deleted meanwhile). FSC-0022: tries (MAX_TRIES models
     are gone, others are left for the next question), store (Google does not take "do not store"), restart (``block``),
     changed (``Permit``: not what the user allowed when asking);
@@ -121,7 +123,7 @@ class AskError(Exception):
 
 
 # none of these gets better with another model, and none of them lets a question follow a refused list of models
-FINAL = ("auth", "denied", "quota", "rate", "told", "nokey", "store", "restart", "changed")
+FINAL = ("auth", "denied", "models", "quota", "rate", "told", "nokey", "store", "restart", "changed")
 
 
 class Key(str):

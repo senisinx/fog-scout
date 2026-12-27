@@ -2426,6 +2426,8 @@ T = {
         '자막이 너무 많음',
     'Untertitel {a}–{b}: „{t}“':
         '자막 {a}–{b}: ‘{t}’',
+    '{ki}: Diesem API-Key fehlt das Recht, die Liste der Modelle zu lesen („api.model.read“) – in der {ki_site} erlauben („API-Key holen“ öffnet sie).':
+        '{ki}: 이 API 키에는 모델 목록을 읽을 권한(‘api.model.read’)이 없습니다 – {ki_site}에서 허용하세요(‘API 키 받기’로 엽니다).',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}: 이 API 키로는 요청을 보낼 수 없습니다 – {ki_site}에서 확인하세요(‘API 키 받기’로 엽니다).',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
