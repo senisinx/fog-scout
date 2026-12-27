@@ -73,6 +73,7 @@ class _List:
         return answer
 
     def send(self, key, payload, timeout=0):
+        askai._only_kept(key)                                               # as the real one
         self.sent.append(payload)
         return {}
 
@@ -149,7 +150,7 @@ def test_15a_a_waiting_question_ends_with_its_key(api, monkeypatch, name):
     real = lists.go.wait
     monkeypatch.setattr(lists.go, "wait", lambda t: real(t) and (askai.forget(KEYS[name]) or True))
     try:
-        assert _two_at_once(lists, KEYS[name])[1] == {1: "nokey", 2: "nokey"} and lists.sent in ([], [OLDER[name]])
+        assert _two_at_once(lists, KEYS[name])[1] == {1: "nokey", 2: "nokey"} and lists.sent == []
     finally:
         askai.keep(KEYS[name])
 
@@ -222,11 +223,12 @@ def test_15c_a_timeout_while_the_error_is_read_is_a_timeout(api, monkeypatch, na
 @pytest.mark.parametrize("method", ["GET", "POST"])
 @pytest.mark.parametrize("fault", [http.client.IncompleteRead(b"{"), ConnectionResetError(104, "x")], ids=["short", "reset"])
 def test_15c_an_error_that_breaks_off_is_no_raw_exception(api, monkeypatch, name, method, fault):
-    """What was refused is not known then – perhaps "do not store": no second model."""
+    """What was refused is not known then – perhaps "do not store": no second model. (An unusable list is "bad": the words of
+    "net" ask for the internet connection, test_13 of the second round.)"""
     api(name)
     web = _Refuses(400, _Body(fault=fault), method)
     monkeypatch.setattr(askai, "OPENER", web)
-    assert _end(name)[0] == "net"
+    assert _end(name)[0] == ("bad" if method == "GET" else "net")
     assert web.asked == (["GET"] if method == "GET" else ["GET", "POST"])
 
 
@@ -249,7 +251,7 @@ def test_n3_the_body_of_a_redirect_is_not_read(api, monkeypatch, name, method, c
     api(name)
     body = _Body(json.dumps({"error": LIES[name]}).encode())
     monkeypatch.setattr(askai, "OPENER", _Refuses(code, body, method))
-    assert _end(name)[0] == "net" and body.reads == 0 and body.closed
+    assert _end(name)[0] == ("bad" if method == "GET" else "net") and body.reads == 0 and body.closed
 
 
 @pytest.fixture
