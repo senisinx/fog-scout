@@ -305,3 +305,17 @@ def test_a_file_that_comes_after_the_look_stays(folder, monkeypatch, ignored, da
     monkeypatch.setattr(up, "_run_merge", late)
     code, msg = up.update(str(folder))
     assert code == 1 and new.read_bytes() == data and head(folder) == old and _free(folder), msg
+
+
+# ------------------------------------------------------------------ 4: looking writes nothing
+def test_looking_for_an_update_leaves_the_index_alone(folder):
+    assert up.update(str(folder))[0] == 3
+    for name in ("aaa.py", "own.py"):
+        os.utime(folder / name, (1.6e9,) * 2)                             # only another time
+    index = folder / ".git" / "index"
+    before = index.read_bytes()
+    assert up.update(str(folder))[0] == 0 and up.check(str(folder))[0] == "current" and index.read_bytes() == before
+    _publish(folder, {"aaa.py": "a = 3\n"})
+    assert up.check(str(folder))[2] and index.read_bytes() == before
+    (folder / "own.py").write_text("o = 9\n")                             # a real change is still seen
+    assert "eigene" in up.update(str(folder))[1] and not up.check(str(folder))[2]

@@ -240,7 +240,7 @@ def _git(root, *args, timeout=15, raw=False, index=None, stdin=None):
     env["GIT_CONFIG_GLOBAL"] = "/dev/null"         # Git for Windows maps it to nul
     if index:
         env["GIT_INDEX_FILE"] = os.path.abspath(index)
-    hard = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=" + _no_hooks(),
+    hard = ["-c", "core.fsmonitor=false", "-c", "diff.autoRefreshIndex=false", "-c", "core.hooksPath=" + _no_hooks(),
             "-c", "credential.helper=", "-c", "http.sslVerify=true", *kept]
     try:
         text = {} if raw else {"text": True, "encoding": "utf-8", "errors": "replace"}
