@@ -31,7 +31,7 @@ from .editormusic import MusicMixin
 from .editorproject import ProjectMixin
 from .qt_clip import (CENSOR_LABELS, CONTENT_LABEL, CROP_LABELS, DRAW_TOOLS, MARK_AFTER_S, MARK_BEFORE_S, MIX_MAX,
                       SHOW_FOR, SIZE_LABELS, SPEED_LABELS, STEP_BIG, STEP_SMALL, ClipBase, PreviewView, seg_part)
-from .qt_common import guard_wheel
+from .qt_common import OwnedLabel, guard_wheel
 from .qt_layouts import FlowRow
 from .qt_library import MediaLibrary
 from .qt_timeline import SequenceTimeline
@@ -1465,7 +1465,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         lay = QHBoxLayout(bar)
         lay.setContentsMargins(12, 0, 12, 0)
         lay.setSpacing(12)
-        self.status = QLabel("")
+        self.status = OwnedLabel("")
         self.status.setTextFormat(Qt.PlainText)              # FSC-0022 (F07): names of files and errors stand here
         self.status.setProperty("class", "dim")
         lay.addWidget(self.status, 1)

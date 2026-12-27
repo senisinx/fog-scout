@@ -305,6 +305,30 @@ class Permit:
         return not self._over
 
 
+class Shown:
+    """FSC-0028 (8): an answer a window shows, as one thing – the state it was given for, the permit it was asked with (None:
+    a template, nobody was asked), what the status says with it and what can be done with it (``result`` and the steps shown,
+    ``lines``). Taken is only what is shown; it is replaced or dropped whole. ``fits(state)``: it still speaks of that state."""
+
+    def __init__(self, base, permit, said="", fits=None, result=None, lines=(), ops=(), mode="copy"):
+        self.base, self.permit, self.said, self.fits = base, permit, said, fits or (lambda now: now == base)
+        self.result, self.lines, self.ops, self.mode = result, list(lines), list(ops), mode
+        self.on = True                       # shown now
+
+    def over(self) -> bool:
+        return self.permit is not None and not self.permit.holds()
+
+    def follow(self, now, label, words: str) -> bool:
+        """True: it is to be hidden or shown again (``on``). ``label`` says ``words`` instead of it, or its own again –
+        unless something else was said there since (``owner``)."""
+        if self.fits(now) == self.on:
+            return False
+        self.on = not self.on
+        if label.owner is self:
+            label.setText(self.said if self.on else words, self)
+        return True
+
+
 def valid_key(key) -> bool:
     """Whether this looks like a key of its service."""
     return service_of(key).api.valid_key(key)

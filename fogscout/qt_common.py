@@ -157,7 +157,16 @@ def soft_wrap(text: str, run: int = 16) -> str:
     return "".join(out)
 
 
-class PlainLabel(QLabel):
+class OwnedLabel(QLabel):
+    """FSC-0028: a status line that knows whose words it shows (``owner``, askai.Shown) – never told from the words."""
+    owner = None
+
+    def setText(self, text, owner=None):         # noqa: N802 – Qt's name
+        self.owner = owner
+        super().setText(text)
+
+
+class PlainLabel(OwnedLabel):
     """1.28 (audit F5): a label for text from outside (Claude's answers): always plain text – "<b>…</b>" or a link is
     shown as typed, never rendered –, wrapped, and long runs without spaces broken (soft_wrap); selectable, never a
     link that could be clicked."""
@@ -171,8 +180,8 @@ class PlainLabel(QLabel):
             self.setProperty("class", cls)
         self.setText(text)
 
-    def setText(self, text):                     # noqa: N802 – Qt's name
-        super().setText(soft_wrap(text))
+    def setText(self, text, owner=None):         # noqa: N802 – Qt's name
+        super().setText(soft_wrap(text), owner)
 
 
 def plain_tip(text: str) -> str:
