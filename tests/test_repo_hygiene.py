@@ -225,16 +225,17 @@ def test_main_takes_only_releases_from_develop_or_a_hotfix():
 
 
 def test_the_docs_say_what_main_and_develop_are():
-    """FSC-0024: who runs the source follows main – the released state; develop is reviewed work not released yet."""
+    """FSC-0024: who runs the source follows main – the released state; develop is reviewed work not released yet.
+    FSC-0044: the sentences on develop and the hotfix stand in the manual, the short README names main only."""
     def lines(*path):
         with open(os.path.join(ROOT, *path), encoding="utf-8") as fh:
             return fh.read().splitlines()
     for name, main_is, develop_is in (
-            ("README.md", r"`start\.bat` follows the branch `main` – the released state\.",
+            ("docs/MANUAL.md", r"`start\.bat` follows the branch `main` – the released state\.",
              r"`develop` is reviewed work that is not released yet; [^.]*\. [^.]*hotfix[^.]*`main`[^.]*`develop`[^.]*\."),
-            ("README.de.md", r"`start\.bat` folgt dem Zweig `main` – dem veröffentlichten Stand\.",
+            ("docs/HANDBUCH.de.md", r"`start\.bat` folgt dem Zweig `main` – dem veröffentlichten Stand\.",
              r"`develop` ist geprüfte, noch nicht veröffentlichte Arbeit; [^.]*\. [^.]*Hotfix[^.]*`develop`[^.]*`main`[^.]*\.")):
-        said = [x for x in lines(name) if "`main`" in x and "`develop`" in x]
+        said = [x for x in lines(*name.split("/")) if "`main`" in x and "`develop`" in x]
         assert len(said) == 1, name                                   # which of the two is what: whole sentences
         assert re.search(main_is, said[0]) and re.search(develop_is, said[0]), name
         assert not re.search(main_is, said[0].replace("`main`", "`x`").replace("`develop`", "`main`")), name
