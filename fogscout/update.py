@@ -699,7 +699,7 @@ def _tidy(root, note, held):
     if code != 0 or not FULL_ID.fullmatch(at):
         return _broken(root, why)
     if not note or at != note["old"]:
-        if (note and held and at == note["new"] and _at(root, note["branch"], at)
+        if (note and held and at == note["new"]
                 and _git(root, "diff", "--cached", "--quiet", note["old"], timeout=60)[0] == 0):
             _index(root, "read-tree", at)                    # ended after the last file, before the index took its place
             _index(root, "update-index", "-q", "--refresh")
@@ -749,9 +749,9 @@ def _merge_held(root, branch, note):
     code, out = _run_merge(root, new)
     if not _git_ended(root):
         return _broken(root, _t(root, "das git des Updates arbeitet noch"))
-    if _at(root, branch, new):
+    if _git(root, "rev-parse", "HEAD") == (0, new):          # whatever the branch: the index belongs to this commit
         _take_index(root)
-        if _clean(root):
+        if _at(root, branch, new) and _clean(root):
             return None if _drop_note(root) else _broken(root, NOTE_FILE)
     _drop_index(root)
     if code == 0:

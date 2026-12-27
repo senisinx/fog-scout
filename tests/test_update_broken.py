@@ -212,6 +212,16 @@ def test_an_update_the_computer_cut_off_is_taken_back_at_the_next_start(folder, 
     assert up.update(str(folder))[0] == 3 and git(folder, "status", "--porcelain").stdout == ""
 
 
+def test_cut_off_on_another_branch_the_index_follows_as_well(folder, monkeypatch):
+    def act():
+        git(folder, "branch", "mine")
+        git(folder, "symbolic-ref", "HEAD", "refs/heads/mine")
+        _as_the_merge(folder, "merge", "--ff-only", "origin/main")
+    _cut_off(folder, monkeypatch, act)
+    code, msg = up.update(str(folder))
+    assert code == 1 and "Zweig" in msg and git(folder, "status", "--porcelain").stdout == "", msg
+
+
 @pytest.mark.parametrize("step", ["before the first file", "the index not taken over", "the note gone, not the lock"])
 def test_cut_off_at_its_other_steps_an_update_heals_as_well(folder, monkeypatch, step):
     if step == "before the first file":

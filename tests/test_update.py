@@ -470,6 +470,12 @@ def test_the_check_speaks_of_the_commit_it_fetched(repos, between):
     assert not left and state == "available" and can and "1.0.0 → 1.1.0" in msg, msg
 
 
+def _move_on(user, name):
+    """A new commit on main without the index, which the update keeps locked („git commit“ is turned away meanwhile)."""
+    new = git(user, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", name).stdout.strip()
+    git(user, "update-ref", "refs/heads/main", new)
+
+
 def _own_change(user):
     write(user / "fogscout" / "own.py", "mine = 2\n")
 
@@ -608,7 +614,7 @@ def test_main_moved_on_right_after_the_merge_is_told(repos, monkeypatch):
     def merge_and_more(root, *args, **kw):
         answer = real(root, *args, **kw)
         if args[0] == "merge":
-            git(user, "commit", "--allow-empty", "-m", "someone else")
+            _move_on(user, "someone else")
         return answer
     monkeypatch.setattr(up, "_git", merge_and_more)
     code, msg = up.update(str(user))
@@ -635,7 +641,7 @@ def test_a_merge_that_broke_off_after_it_changed_the_folder_never_counts_as_an_u
     user, release = repos
     release()
     acts = {"start.bat": lambda: write(user / "start.bat", "echo 1.1.0\n"), "start.bat gone": (user / "start.bat").unlink,
-            "HEAD": lambda: git(user, "commit", "--allow-empty", "-m", "moved")}
+            "HEAD": lambda: _move_on(user, "moved")}
     _broken_merge(monkeypatch, acts[what])
     code, msg = up.update(str(user))
     assert code == ends and "timed out" in msg and "alter Stand bleibt" not in msg, msg
