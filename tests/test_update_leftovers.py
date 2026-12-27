@@ -419,3 +419,31 @@ def test_any_lock_left_behind_is_named_and_stays(folder, monkeypatch, name):
     assert "merge" not in seen                                            # not written and taken back at every start
     lock.unlink()
     assert up.update(str(folder))[0] == 3
+
+
+@pytest.mark.parametrize("flag", ["--skip-worktree", "--assume-unchanged"])
+def test_a_change_git_was_told_to_overlook_does_not_stop_the_program(folder, monkeypatch, flag):
+    git(folder, "update-index", flag, "aaa.py")
+    (folder / "aaa.py").write_bytes(b"mine\r\n")
+    before, seen = _state(folder), _calls(monkeypatch)
+    for _ in range(2):
+        code, msg = up.update(str(folder))
+        assert code == 1 and "„aaa.py“" in msg and _state(folder) == before and _free(folder), msg
+    assert "merge" not in seen
+
+
+@pytest.mark.parametrize("flag", ["--skip-worktree", "--assume-unchanged"])
+@pytest.mark.parametrize("name", ["own.py", "aaa.py"])
+def test_such_a_file_the_update_leaves_alone_or_that_is_as_it_was_does_not_matter(folder, flag, name):
+    git(folder, "update-index", flag, name)
+    if name == "own.py":
+        (folder / name).write_bytes(b"mine\r\n")
+    code, msg = up.update(str(folder))
+    assert code == 3 and (folder / "own.py").read_bytes() == (b"mine\r\n" if name == "own.py" else b"o = 1\r\n"), msg
+
+
+@pytest.mark.parametrize("flag", ["--skip-worktree", "--assume-unchanged"])
+def test_a_half_file_git_was_told_to_overlook_does_not_count_as_whole(folder, monkeypatch, flag):
+    git(folder, "update-index", flag, "zzz.py")
+    _cut_off(folder, monkeypatch, lambda: (_put_new(folder, "aaa.py"), (folder / "zzz.py").write_bytes(b"z")))
+    assert up.update(str(folder))[0] == 4 and (folder / "zzz.py").read_bytes() == b"z"

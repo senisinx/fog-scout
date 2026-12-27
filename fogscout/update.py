@@ -106,6 +106,9 @@ EN = {
     "starten, dann diese Datei löschen.":
         "Update skipped: another git program is at work in the program folder (“{name}”). If none runs any more: restart the "
         "PC, then delete that file.",
+    "Update übersprungen: „{name}“ hat eigene Änderungen, die git nicht beachten soll (skip-worktree oder "
+    "assume-unchanged).":
+        "Update skipped: “{name}” has changes of your own that git was told to overlook (skip-worktree or assume-unchanged).",
     "das git des Updates arbeitet noch": "the git of the update is still at work",
     "der Ordner steht nicht auf dem geprüften Stand von „{branch}“":
         "the folder is not at the checked version of “{branch}”",
@@ -472,6 +475,13 @@ def _in_the_way(root, files) -> list:
             and os.path.lexists(os.path.join(root, p))]
 
 
+def _overlooked(root, files) -> str:
+    """A file of the update with changes git was told not to look at: its merge would refuse, "" = none."""
+    code, out = _git(root, "ls-files", "-v", "-z", timeout=60)                    # "H name" = an ordinary one
+    marked = {e[2:] for e in out.split("\0") if e and not e.startswith("H ")} if code == 0 else set()
+    return next((p for p, old_id, _new in files if p in marked and _content_id(root, p) not in ("", old_id)), "")
+
+
 def _note_path(root):
     return os.path.join(root, ".venv", NOTE_FILE)
 
@@ -810,6 +820,10 @@ def _merge(root, branch, old, new):
     locked = _other_lock(root, "HEAD.lock", f"refs/heads/{branch}.lock", "ORIG_HEAD.lock")
     if locked:                                               # git would see it only after it wrote every file
         return SKIPPED, locked
+    mine = _overlooked(root, files)
+    if mine:
+        return SKIPPED, _t(root, "Update übersprungen: „{name}“ hat eigene Änderungen, die git nicht beachten soll "
+                                 "(skip-worktree oder assume-unchanged).", name=mine)
     dirs = {p[:i] for p, old_id, _new in files if not old_id for i, c in enumerate(p) if c == "/"}
     note = {"old": old, "new": new, "branch": branch,
             "no_dirs": sorted(d for d in dirs if not os.path.lexists(os.path.join(root, d)))}
