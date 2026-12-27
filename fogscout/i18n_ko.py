@@ -5337,8 +5337,8 @@ T = {
         '처치, 탈출, 블러드포인트는 통계 페이지에서 가져옵니다 – 이를 위해 매치 데이터를 한 번 설정하세요.',
     'Nicht gezählt: {n} × Rundenende nicht erkannt (die nächste Map kam, bevor das Ende erkannt wurde). Zuletzt: {map}, {when}.':
         '집계되지 않음: 라운드 종료 인식 실패 {n}회(종료를 인식하기 전에 다음 맵이 나옴). 마지막: {map}, {when}.',
-    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming ist hier nur an eingetragenen Farming-Gegnern zu erkennen.':
-        'Fog Scout 없이 플레이한 {n}개를 매치 데이터에서 집계했습니다. ‘오늘’에는 포함되지 않습니다. 여기서 파밍은 등록한 파밍 파트너로만 구분할 수 있습니다.',
+    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming wird hier an kurzen Serien gegen dieselben Gegner, vollen Punkten und eingetragenen Farming-Gegnern erkannt.':
+        'Fog Scout 없이 플레이한 {n}개를 매치 데이터에서 집계했습니다. ‘오늘’에는 포함되지 않습니다. 여기서 파밍은 같은 상대와의 짧은 연속 라운드, 가득 찬 점수, 등록한 파밍 파트너로 구분합니다.',
     '{n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         '라운드 종료를 {n}회 인식하지 못했지만 통계 페이지의 길이로 집계했습니다.',
     '{n} × Map mitten im Match falsch erkannt (laut Stats-Seite lief da schon ein Match) – nicht gezählt. Zuletzt: {map}, {when}.':

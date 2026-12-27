@@ -1033,9 +1033,16 @@ class StatsTab:
             mid = map_id(m.map) or ""
             label = catalog.maps[mid].label(1) if mid in catalog.maps else ""      # the page names no layout
             r = history.Round(m.t, m.seconds, mid, label or m.map, role=m.role, custom=m.custom)
-            r.killer, r.farming, r.match_only = played_killer(m), with_partner(m), True
+            r.killer, r.match_only = played_killer(m), True
+            r.farming = with_partner(m) or (not m.custom and official.full_score(m))
             off[id(r)] = m
             match_only.append(r)
+        # the owner's decision (12/2026): what is only a suggestion for an own round counts as farming here at once –
+        # nobody can mark these rounds by hand. The runs are found over all rounds, own ones in them stay as they are
+        for r in official.farming_runs([(r, off[id(r)]) for r in kept + rescued + match_only
+                                        if id(r) in off and not r.custom]) if match_only else ():
+            if r.match_only:
+                r.farming = True
         return SimpleNamespace(match_only=match_only, overlapped=overlapped,
                                rounds=sorted(kept + rescued + match_only, key=lambda r: r.t), off=off, tied=tied,
                                other=other, fixed=fixed, rescued=rescued, matches=matches, candidates=candidates,
@@ -1123,7 +1130,8 @@ class StatsTab:
         n_only = sum(1 for r in j.match_only if id(r) in ids)
         if n_only:
             notes[1].append(_("{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. "
-                              "Farming ist hier nur an eingetragenen Farming-Gegnern zu erkennen.", n=n_only))
+                              "Farming wird hier an kurzen Serien gegen dieselben Gegner, vollen Punkten und "
+                              "eingetragenen Farming-Gegnern erkannt.", n=n_only))
         ghosts = [r for r in j.phantoms if since is None or r.t >= since]
         if ghosts:
             notes[1].append(_("{n} × Map mitten im Match falsch erkannt (laut Stats-Seite lief da schon ein Match) – "

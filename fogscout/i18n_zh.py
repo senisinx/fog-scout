@@ -5337,8 +5337,8 @@ T = {
         '击杀、逃脱和血点来自统计页面，为此需要设置一次比赛数据。',
     'Nicht gezählt: {n} × Rundenende nicht erkannt (die nächste Map kam, bevor das Ende erkannt wurde). Zuletzt: {map}, {when}.':
         '未计入：{n} 次未检测到对局结束（在检测到结束之前下一张地图就出现了）。最近一次：{map}，{when}。',
-    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming ist hier nur an eingetragenen Farming-Gegnern zu erkennen.':
-        '{n} 场在未运行 Fog Scout 时进行，已按比赛数据计入。“今日”不计入这些对局。此处只能通过已登记的刷分伙伴识别刷分。',
+    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming wird hier an kurzen Serien gegen dieselben Gegner, vollen Punkten und eingetragenen Farming-Gegnern erkannt.':
+        '{n} 场在未运行 Fog Scout 时进行，已按比赛数据计入。“今日”不计入这些对局。此处通过与相同对手的连续短对局、满分以及已登记的刷分伙伴识别刷分。',
     '{n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         '{n} 次未检测到对局结束，但已按统计页面上的时长计入。',
     '{n} × Map mitten im Match falsch erkannt (laut Stats-Seite lief da schon ein Match) – nicht gezählt. Zuletzt: {map}, {when}.':

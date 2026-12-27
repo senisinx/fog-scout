@@ -5337,8 +5337,8 @@ T = {
         'Uccisioni, fughe e Punti Sangue arrivano dalla pagina statistiche – per questo configura una volta i dati partita.',
     'Nicht gezählt: {n} × Rundenende nicht erkannt (die nächste Map kam, bevor das Ende erkannt wurde). Zuletzt: {map}, {when}.':
         'Non contati: {n} × fine round non rilevata (la mappa successiva è arrivata prima che la fine fosse rilevata). Ultimo: {map}, {when}.',
-    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming ist hier nur an eingetragenen Farming-Gegnern zu erkennen.':
-        '{n} × giocate senza Fog Scout, contate dai dati delle partite. «Oggi» non le conta. Il farming qui si riconosce solo dai partner di farming inseriti.',
+    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming wird hier an kurzen Serien gegen dieselben Gegner, vollen Punkten und eingetragenen Farming-Gegnern erkannt.':
+        '{n} × giocate senza Fog Scout, contate dai dati delle partite. «Oggi» non le conta. Il farming qui si riconosce da serie brevi contro gli stessi avversari, punteggi pieni e partner di farming inseriti.',
     '{n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         '{n} × fine round non rilevata, ma contata con la durata dalla pagina statistiche.',
     '{n} × Map mitten im Match falsch erkannt (laut Stats-Seite lief da schon ein Match) – nicht gezählt. Zuletzt: {map}, {when}.':

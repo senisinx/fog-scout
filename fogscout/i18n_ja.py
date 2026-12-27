@@ -5337,8 +5337,8 @@ T = {
         'キル、脱出、ブラッドポイントは統計ページから取得します – そのためにマッチデータを一度設定してください。',
     'Nicht gezählt: {n} × Rundenende nicht erkannt (die nächste Map kam, bevor das Ende erkannt wurde). Zuletzt: {map}, {when}.':
         '数えられていません：ラウンド終了が {n} 回検出されませんでした（終了を検出する前に次のマップが来ました）。最後：{map}、{when}。',
-    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming ist hier nur an eingetragenen Farming-Gegnern zu erkennen.':
-        'Fog Scout なしでプレイした {n} 件をマッチデータから数えました。「今日」には含まれません。ここでのファーミングは、登録したファーミング仲間からのみ判別できます。',
+    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming wird hier an kurzen Serien gegen dieselben Gegner, vollen Punkten und eingetragenen Farming-Gegnern erkannt.':
+        'Fog Scout なしでプレイした {n} 件をマッチデータから数えました。「今日」には含まれません。ここでのファーミングは、同じ相手との短い連続ラウンド、満点のスコア、登録したファーミング仲間から判別します。',
     '{n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         'ラウンド終了が {n} 回検出されませんでしたが、統計ページの長さで数えました。',
     '{n} × Map mitten im Match falsch erkannt (laut Stats-Seite lief da schon ein Match) – nicht gezählt. Zuletzt: {map}, {when}.':

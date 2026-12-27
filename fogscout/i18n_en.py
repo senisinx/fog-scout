@@ -3973,8 +3973,8 @@ EN = {
         "Kills, escapes and bloodpoints come from the stats page – set up the match data once for them.",
     "Nicht gezählt: {n} × Rundenende nicht erkannt (die nächste Map kam, bevor das Ende erkannt wurde). Zuletzt: {map}, {when}.":
         "Not counted: {n} × end of round not detected (the next map came before the end was detected). Last: {map}, {when}.",
-    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming ist hier nur an eingetragenen Farming-Gegnern zu erkennen.':
-        '{n} × played without Fog Scout, counted from the match data. “Today” does not count them. Farming can only be told here by the farming partners you entered.',
+    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming wird hier an kurzen Serien gegen dieselben Gegner, vollen Punkten und eingetragenen Farming-Gegnern erkannt.':
+        '{n} × played without Fog Scout, counted from the match data. “Today” does not count them. Farming is recognised here by short runs against the same opponents, full scores and the farming partners you entered.',
     "{n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.":
         "{n} × end of round not detected, but counted with the length from the stats page.",
     "{n} × Map mitten im Match falsch erkannt (laut Stats-Seite lief da schon ein Match) – nicht gezählt. Zuletzt: {map}, {when}.":

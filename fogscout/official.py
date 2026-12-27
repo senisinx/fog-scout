@@ -552,7 +552,7 @@ def farming_runs(pairs, max_seconds: float = FARM_RUN_MAX_S, min_run: int = FARM
     [(round, match)] that form runs of at least ``min_run`` short rounds in a row against the same character –
     as survivor the same killer, as killer at least two of the same survivors (or all, with fewer) – with no
     more than ``gap_s`` between the end of one and the start of the next. A suggestion for the user, never a
-    verdict: the caller asks before marking anything."""
+    verdict: the caller asks before marking anything – except for rounds from match data alone (FSC-0026)."""
     out = []
     run = []                                                    # [(round, names)] of the run being built
     for r, m in sorted(pairs, key=lambda p: p[0].t):
@@ -582,7 +582,7 @@ def full_score(m: Match) -> bool:
     (12/2026): 23 % of the survivor and 36 % of the killer farming matches end like this, and of 232 matches not
     marked as farming 17 did – every one of them farming the lobby look had missed (all four full takes a killer
     who lets it happen: Brutality alone is full in 6 % of the real killer matches). A suggestion, never a
-    verdict."""
+    verdict – except for rounds from match data alone (FSC-0026)."""
     return (m.role in ("killer", "survivor") and len(m.score) >= FULL_CATEGORIES
             and all(isinstance(v, (int, float)) and v >= FULL_SCORE for v in m.score.values()))
 

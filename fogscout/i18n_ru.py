@@ -5337,8 +5337,8 @@ T = {
         'Убийства, побеги и очки крови берутся со страницы статистики — для этого один раз настройте данные матчей.',
     'Nicht gezählt: {n} × Rundenende nicht erkannt (die nächste Map kam, bevor das Ende erkannt wurde). Zuletzt: {map}, {when}.':
         'Не засчитано: {n} × конец раунда не распознан (следующая карта появилась раньше, чем был распознан конец). Последний: {map}, {when}.',
-    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming ist hier nur an eingetragenen Farming-Gegnern zu erkennen.':
-        '{n} × сыграно без Fog Scout, засчитано по данным матчей. «Сегодня» их не учитывает. Фарм здесь можно распознать только по указанным партнёрам по фарму.',
+    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming wird hier an kurzen Serien gegen dieselben Gegner, vollen Punkten und eingetragenen Farming-Gegnern erkannt.':
+        '{n} × сыграно без Fog Scout, засчитано по данным матчей. «Сегодня» их не учитывает. Фарм здесь распознаётся по коротким сериям против тех же противников, полным очкам и указанным партнёрам по фарму.',
     '{n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         '{n} × конец раунда не распознан, но засчитан с длительностью со страницы статистики.',
     '{n} × Map mitten im Match falsch erkannt (laut Stats-Seite lief da schon ein Match) – nicht gezählt. Zuletzt: {map}, {when}.':

@@ -256,6 +256,67 @@ def test_only_a_farming_partner_makes_it_farming(desk):
     assert [r.farming for r in only_of(d._joined())] == [True, False, False]
 
 
+FULL = {"Brutality": 10000, "Deviousness": 10000, "Hunter": 10000, "Sacrifice": 10000}
+
+
+def _farming(rounds) -> list:
+    return [r.farming for r in rounds]
+
+
+def test_a_run_of_short_matches_against_the_same_characters_is_farming(desk):
+    """Decision of the owner (TASK-003): with match data alone a run counts as farming at once. By farming_runs' own
+    limits: three in a row, up to 240 s each, at most 900 s apart, at least two of the same survivors."""
+    d = desk([FIRST], [match(T0 + i * 400, 240) for i in range(3)]
+             + [match(T0 + 10000 + i * 400, 241) for i in range(3)]              # too long
+             + [match(T0 + 20000 + i * 400, 200) for i in range(2)]              # only two
+             + [match(T0 + 30000 + i * 1101, 200) for i in range(3)])            # the pause is too long
+    assert _farming(only_of(d._joined())) == [True] * 3 + [False] * 8
+
+
+def test_a_run_of_both_kinds_marks_the_matches_alone_only(desk):
+    """The run is found over all rounds – own, rescued and from match data; an own round stays as it is."""
+    d = desk([FIRST, rnd(T0 + 438, 162)], [match(T0 + i * 400, 200) for i in range(3)])
+    history.append_lost(d._hist_path(), T0 + 838, "Coal Tower", "x", map_id=COAL)
+    j = d._joined()
+    assert [(is_only(r), r.farming) for r in j.rounds[1:]] == [(True, True), (False, False), (False, False)]
+    assert j.short_runs == [] and d._stats_farm_candidates() == []       # two own rounds alone were never a run
+
+
+def test_the_suggestions_for_own_rounds_stay_as_they_are(desk):
+    """Own rounds are suggested and never marked; a match alone beside their run changes nothing about it."""
+    own = [FIRST] + [rnd(T0 + i * 400 + 38, 162) for i in range(3)] + [rnd(T0 + 9038)]
+    ms = [match(T0 + i * 400, 200) for i in range(3)] + [match(T0 + 9000, score=dict(FULL))]
+    d = desk(own, ms)
+    before = [r.t for r in d._stats_farm_candidates()]
+    assert before == [r.t for r in own[1:]] and not any(_farming(d._joined().rounds))
+    d.export(match(T0 + 1200, 200), match(T0 + 12000, score=dict(FULL)))
+    j = d._joined()
+    assert [r.t for r in d._stats_farm_candidates()] == before
+    assert _farming(only_of(j)) == [True, True] and not any(_farming(r for r in j.rounds if not is_only(r)))
+
+
+def test_full_scores_are_farming_and_a_custom_game_never_is(desk):
+    d = desk([FIRST], [match(T0, score=dict(FULL)), match(T0 + 1000, score={**FULL, "Hunter": 9999}),
+                       match(T0 + 2000, score=dict(FULL), custom=True)]
+             + [match(T0 + 10000 + i * 400, 200, custom=True) for i in range(3)])
+    assert _farming(only_of(d._joined())) == [True] + [False] * 5
+
+
+def test_a_custom_game_is_no_part_of_a_run(desk):
+    d = desk([FIRST], [match(T0 + i * 400, 200, custom=i == 1) for i in range(3)])
+    assert _farming(only_of(d._joined())) == [False] * 3
+
+
+def test_detected_farming_is_not_stored_and_its_waiting_time_stays_unknown(desk):
+    d = desk([FIRST], [match(T0 + i * 400, 200) for i in range(3)])
+    with open(d._hist_path(), "rb") as fh:
+        before = fh.read()
+    d.render()
+    assert [d._wait_text(r) for r in only_of(d._joined())] == ["–"] * 3
+    with open(d._hist_path(), "rb") as fh:
+        assert fh.read() == before
+
+
 def test_a_tied_match_counts_with_its_round_only(desk):
     """The detection rate (tied, candidates, rescued) stays as it is."""
     d = desk([rnd(T0 + 38, 560)], [match(T0), match(T0 + 1000)])
