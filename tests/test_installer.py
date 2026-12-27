@@ -526,29 +526,31 @@ def test_the_release_only_moves_forward():
     step = job[check:job.index("actions/attest-build-provenance")]
     assert 'capture("^build-(?<n>[0-9]{1,9})$")?' in step and "max // 0" in step
     assert 'if [ "$RUN" -le "$newest" ]; then' in step and "exit 1" in step
-    assert step.index('gh release view "$TAG"') < step.index("-le")    # a re-run of the newest one: nothing to do
+    assert step.index("gibt es schon") < step.index("-le")             # a re-run of the newest one: nothing to do
     from fogscout import relupdate
     assert relupdate.TAG.pattern == r"^build-(\d{1,9})$"               # the tags the program compares
 
 
 def test_the_release_waits_for_the_tests_of_its_commit():
-    """Only a commit whose test checks (tests.yml) all passed is published – read with checks: read."""
+    """Only a commit whose run of tests.yml (push to main) is green is published – tools/release_checks.py finds that
+    run, waits for it and reads its jobs (test_release_checks.py). FSC-0024: before, the checks of the commit were read
+    once and known by their names alone. Reading runs needs actions: read, and nothing else is added to the rights."""
     job = _release_job()
-    perms = job.split("permissions:", 1)[1].split("steps:", 1)[0]
-    assert "checks: read" in perms and "contents: write" in perms
+    perms = re.sub(r" *#.*", "", job.split("permissions:", 1)[1].split("steps:", 1)[0])
+    assert sorted(perms.split("\n")) == sorted(["", "      contents: write", "      actions: read", "      id-token: write",
+                                                "      attestations: write", "    "])
     step = job[job.index("nur ein neuerer Build, nur ein geprüfter Commit"):job.index("actions/attest-build-provenance")]
-    assert 'commits/$GITHUB_SHA/check-runs' in step and '"completed/success"' in step
-    names = re.search(r"for name in (.+); do", step).group(1)
-    listed = re.findall(r'"([^"]+)"|(\S+)', names)
-    listed = [a or b for a, b in listed]
-    tests = _wf("tests.yml")
-    expected = []
-    for job_name in ("pytest", "windows"):
-        part = tests.split(f"\n  {job_name}:\n", 1)[1]
-        pythons = re.findall(r'"(3\.\d+)"', re.search(r"python: \[([^\]]+)\]", part).group(1))
-        assert f"matrix.python == '3.12' && '{job_name}' || format('{job_name} ({{0}})', matrix.python)" in part
-        expected += [job_name if p == "3.12" else f"{job_name} ({p})" for p in pythons]
-    assert sorted(listed) == sorted(expected)
+    assert "check-runs" not in step
+    lines = [line.strip() for line in step.splitlines()]
+    assert lines.count("python3 tools/release_checks.py") == 1 and "set -euo pipefail" in lines   # its error ends the job
+    # after the wait it is asked once more whether this is the newest build
+    assert step.index("gibt es schon") < step.index("python3 tools/release_checks.py") < step.index("newest=")
+    checkout = job[:job.index("actions/download-artifact")]
+    assert "\n            tools/release_checks.py\n" in checkout
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import release_checks
+    minutes = int(re.search(r"timeout-minutes: (\d+)", job).group(1))
+    assert minutes * 60 >= release_checks.LIMIT + 10 * 60                # the wait, and the ten minutes it had before
 
 
 def test_a_release_started_by_hand_is_not_pushed_out_by_a_merge():
