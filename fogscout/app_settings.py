@@ -939,6 +939,11 @@ class SettingsTab:
             return
         self._log(_("Einstellungen vor dem Import gesichert: {name}", name=os.path.basename(kept)), "System")
         keep_local(data, self.settings.data)                # FSC-0022 (5): not as they were when the file was read
+        from . import editcommands
+        try:                    # FSC-0029 (16): what an answer had hidden in them goes now, not only at the next start (app.py)
+            data["edit_templates"] = editcommands.templates(data.get("edit_templates"))
+        except Exception as e:
+            log.warning("Schnitt-Vorlagen nicht aufgeräumt: %s", type(e).__name__)
         old, self.settings.data = self.settings.data, data
         if not self._settings_replaced(old, _("Einstellungen importieren")):
             return
