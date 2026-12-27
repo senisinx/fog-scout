@@ -825,7 +825,8 @@ class PaletteMixin:
         a = getattr(self, "asker", None)
         name = self._ai_name()
         m = askai.service(name).meter
-        cost = ("<0.001 $" if 0 < m.usd < 0.0005 else f"{m.usd:.3f} $") + (f" (ohne {m.unpriced} Anfragen mit unbekanntem Preis)" if m.unpriced else "")
+        cost = "<0.001 $" if 0 < m.usd < 0.0005 else f"{m.usd:.3f} $"
+        cost += (f" (ohne {m.unpriced} Anfragen mit unbekanntem Preis)" if m.unpriced else "")
         if not m.usd and (m.unpriced or askai.service(name).unknown_price()):      # FSC-0028 (26): not "0.000 $"
             cost = "unbekannt"
         return (f"KI: Dienst={name}, bestätigt={askai.service(name).told}, Suche an={bool(self.settings.get('claude_on'))}, "
