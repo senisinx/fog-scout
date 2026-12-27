@@ -248,7 +248,10 @@ class _Palette:
     """The search's window, open with the question „wo“ in its field."""
 
     def __init__(self):
-        self.shown, self.errors, self.field = [], [], self
+        self.shown, self.errors, self.field, self.permit = [], [], self, None
+
+    def permit_over(self):
+        return False
 
     def text(self):
         return "wo"

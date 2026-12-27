@@ -248,6 +248,24 @@ class PaletteMixin:
         self.check_update()
 
     # ---------------------------------------------------------- Claude
+    @property
+    def _palette_permit(self):
+        """What the question was allowed whose answer the search may show – kept by its window, which ends it (a click on
+        „… fragen“, other words, closed)."""
+        return self.qt.palette.permit
+
+    @_palette_permit.setter
+    def _palette_permit(self, permit):
+        self.qt.palette.permit = permit
+
+    def _ai_changed(self):
+        """FSC-0028 (8): every window drops what it shows of an answer it may not show any more."""
+        from .qt_common import ai_changed
+        ai_changed()
+        p = getattr(getattr(self, "qt", None), "palette", None)
+        if p is not None and p.isVisible() and p.permit_over():
+            p.show_error(self._claude_words("changed"))
+
     def _palette_ask(self, question: str):
         if not question.strip():
             return
@@ -349,10 +367,10 @@ class PaletteMixin:
         p = getattr(getattr(self, "qt", None), "palette", None)
         if p is None or not p.isVisible() or p.field.text().strip() != str(data.get("question", "")).strip():
             return                            # closed or typed on meanwhile: the answer is stale
-        permit = getattr(self, "_palette_permit", None)
-        if data.get("permit") is not permit:
+        permit = p.permit
+        if permit is None or data.get("permit") is not permit:
             return                            # FSC-0028 (7): asked again with the same words – that answer is still to come
-        if permit is not None and not permit.holds() and data.get("error") not in ("nokey", "restart"):
+        if not permit.holds() and data.get("error") not in ("nokey", "restart"):
             p.show_error(self._claude_words("changed"))     # FSC-0022 (F04): the other service's, or not allowed any more
             return
         if kind == "stats":                                 # 1.35: a statistics answer – plain text, no rows
@@ -474,6 +492,7 @@ class PaletteMixin:
         for w in self._ai_controls:
             w.configure(state="disabled")
         if getattr(self, "qt", None) is not None:
+            self._ai_changed()
             self._qt_refresh(force=True)
 
     def _ai_show_stored(self):
@@ -646,8 +665,7 @@ class PaletteMixin:
             self.cl_status_var.set(text + (" " + _("({how})", how=words) if words else ""))
         q = getattr(self, "qt", None)
         if q is not None and hasattr(q, "palette_entries"):
-            from .qt_common import ai_changed
-            ai_changed()
+            self._ai_changed()
             q.palette_entries(q._palette_entries, claude=self._claude_ready(), stats=self._claude_stats_ready())
 
     def _claude_store(self, key: str):
