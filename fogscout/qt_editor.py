@@ -2141,6 +2141,26 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             m.dispose()
         super()._release()
 
+    _played_pic = False                 # FSC-0039: the picture on the screen is the player's, not the playhead's own
+
+    def _show_played(self, t, img, path=None, seen=None):
+        super()._show_played(t, img, path, seen)
+        self._played_pic = self._played_pic or self.playing
+
+    def _show_frame(self, t, img, path=None, seen=None):
+        super()._show_frame(t, img, path, seen)
+        self._played_pic = self._played_pic and self.playing
+
+    def toggle_play(self):
+        """FSC-0039: a pause shows the playhead's own picture – the player's is up to two frames beside it, and a box limited
+        there („Bis hier“) left the picture it was set on bare in the file."""
+        if not self.playing:
+            super().toggle_play()
+            return
+        self._play_to = None
+        self._asked_t = self._src_pos()                     # no jump: the key picture before it is not shown first
+        self.goto(self.pos)
+
     def _played_at(self, t):
         if self._seg is None:
             return
@@ -2176,8 +2196,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
     def shuttle_stop(self):
         """K: stop where the playhead is."""
         if self.playing:
-            self._play_to = None
-            self._stop_player()
+            self.toggle_play()
 
     def shuttle_back(self):
         """J: stop and jump back (no backwards playback – ffmpeg's reverse would hold every frame in memory)."""
@@ -2584,8 +2603,17 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             return pv.selected
         return len(pv.boxes) - 1 if pv.boxes else None
 
-    def _box_now(self) -> float:
-        return float(self.preview.now or 0.0)
+    def _box_now(self) -> tuple:
+        """The second a box begins („Ab hier“) and the one it ends („Bis hier“): the playhead's. FSC-0039: while the
+        player's picture is on the screen wider by a picture of the preview and, before it, one of the recording – so far
+        beside the playhead that one is (measured, 24 to 120 pictures a second); after it the export adds the latter."""
+        now = float(self.preview.now or 0.0)
+        if not self._played_pic:
+            return now, now
+        now, info = self._src_pos(), self._src_info(clipedit.Part(now, now, src=self.preview.now_src))
+        fps = info.fps or 30.0
+        beside = 1.0 / min(clipedit.FPS_CAP, fps)
+        return max(0.0, now - beside - 1.0 / fps), now + beside
 
     def _set_box_window(self, i, window):
         self.preview.selected = i
@@ -2601,7 +2629,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         i = self._box_target()
         if i is None:
             return
-        now, win = self._box_now(), clipedit.box_window(self.preview.boxes[i])
+        now, win = self._box_now()[0], clipedit.box_window(self.preview.boxes[i])
         length = float(getattr(self._src_info(clipedit.Part(now, now, src=self.preview.now_src)), "duration", 0) or 0)
         end = win[1] if win and win[1] > now + 0.05 else max(length, now + 0.1)
         self._set_box_window(i, (now, end))
@@ -2610,7 +2638,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         i = self._box_target()
         if i is None:
             return
-        now, win = self._box_now(), clipedit.box_window(self.preview.boxes[i])
+        now, win = self._box_now()[1], clipedit.box_window(self.preview.boxes[i])
         if now <= 0.05:
             self.status.setText(_("Am Anfang der Aufnahme gibt es kein „bis hier“."))
             return

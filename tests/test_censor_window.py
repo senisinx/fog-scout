@@ -274,3 +274,89 @@ def test_played_backwards_the_preview_hides_the_pictures_the_export_hides(qapp, 
     hidden = {_number(p): (p.getpixel((30, 14)) < 125, p.getpixel((160, 16)) < 125) for p in _pictures(out)}
     assert {28, 29, 30, 31} <= set(hidden)
     assert {n: (hidden[n], got) for n, got in seen.items() if n in hidden and hidden[n] != got} == {}
+
+
+@pytest.mark.parametrize("back", [False, True], ids=["forwards", "backwards"])
+@pytest.mark.parametrize("rate", RATES)
+def test_the_seconds_for_a_box_reach_the_picture_the_player_shows(qapp, tmp_path, monkeypatch, rate, back):
+    """Every picture of the player against the playhead of its moment: as long as it is on the screen, the seconds „Ab hier“ and
+    „Bis hier“ take have it inside (box_hides) – clips beginning and ending between two frames."""
+    import types
+    from fogscout import qt_editor
+    path = _numbered(str(tmp_path / "n.mp4"), RATES[rate])
+    info = clipedit.probe(path, FF)
+    monkeypatch.setattr(clipedit, "time", types.SimpleNamespace(monotonic=lambda: 0.0))         # no picture is ever late
+    outside, count = [], 0
+    for start, end in ((0.2071, 2.088), (0.1234, 1.71), (0.3576, 1.3383), (0.0166, 1.0049)):
+        shown = []
+        clipedit.FramePlayer(path, start, info, lambda t, img: shown.append((t, _number(img))), lambda: None, end=end, ffmpeg=FF,
+                             speed=1e9, reverse=back).run()
+        count += len(shown)
+        for t, n in shown:
+            at = end - (t - start) if back else t
+            win = types.SimpleNamespace(_played_pic=True, _src_pos=lambda: at, _src_info=lambda _p: info,
+                                        preview=types.SimpleNamespace(now=at, now_src=0))
+            since, until = qt_editor.EditorWindow._box_now(win)
+            if not clipedit.box_hides([0, 0, 1, 1, since, 9.0], info.fps)[0] <= n / info.fps \
+                    <= clipedit.box_hides([0, 0, 1, 1, 0.0, until], info.fps)[1]:
+                outside.append((start, end, round(t, 4), n))
+    assert count > 100 and outside == []
+
+
+@pytest.mark.parametrize("back", [False, True], ids=["forwards", "backwards"])
+@pytest.mark.parametrize("rate", RATES)
+def test_a_box_set_after_a_pause_hides_the_picture_shown_then(qapp, tmp_path, rate, back):
+    """The player shows 30 pictures a second of the recording's 50 or 60, backwards from an end between two frames: its clock
+    is up to two frames beside the picture. „Bis hier“ and „Ab hier“ hide the picture on the screen – while it plays, at
+    once after the pause and when the picture of the playhead has come."""
+    import time
+    from PIL import Image
+    from PySide6.QtGui import QImage
+    from fogscout import qt_editor
+    path = _numbered(str(tmp_path / "n.mkv"), RATES[rate])
+    win = qt_editor.EditorWindow(path, [], str(tmp_path / "Clips"), sound=False)
+    win.show()
+
+    def until(done, seconds=60):
+        end = time.time() + seconds
+        while time.time() < end and not done():
+            qapp.processEvents()
+            time.sleep(0.002)
+        return done()
+
+    def shown():
+        img = win.preview._img.convertToFormat(QImage.Format_RGB888)
+        return _number(Image.frombytes("RGB", (img.width(), img.height()), bytes(img.constBits()), "raw", "RGB",
+                                       img.bytesPerLine()))
+    found = []
+
+    def set_both(when):
+        for button in (win.box_until_here, win.box_from_here):
+            win.preview.set_boxes([[0.0, 0.0, 0.2, 0.4]])
+            win.preview.selected = 0
+            button()
+            found.append((when, button.__name__, shown(), win.preview.boxes[0][4:]))
+    try:
+        assert until(lambda: win.preview._img is not None and win.history is not None)
+        state = win._state()
+        state.parts, state.censor_on = [Part(0.2071, 2.088, 0.5, reverse=back)], True
+        win._apply(state)
+        for pos, pause in ((0.9, win.toggle_play), (2.3, win.shuttle_stop)):
+            win.toggle_play()
+            assert until(lambda: win.pos > pos and win.playing)
+            set_both("playing")
+            pause()
+            assert not win.playing and win._key_shown is None                     # no key picture of seconds before in between
+            set_both("paused")
+            before = win.preview._img
+            assert until(lambda: win.preview._img is not before, 20), "no picture of the playhead"
+            assert win._box_now() == (win._src_pos(), win._src_pos())           # from here on exactly the playhead
+            set_both("loaded")
+        out = str(tmp_path / "o.mp4")
+        ok, why = clipedit.export(path, clipedit.Edit(win.parts), out, "exact", FF, censor_style="black",
+                                  censor=[[i * 20 / 320, 0.0, 16 / 320, 0.4, *f[3]] for i, f in enumerate(found)])
+        assert ok, why
+    finally:
+        win.close()
+    bare = {(_number(p), i) for p in _pictures(out) for i in range(len(found)) if p.getpixel((i * 20 + 8, 14)) >= 125}
+    assert not [f for i, f in enumerate(found) if (f[2], i) in bare]
