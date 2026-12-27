@@ -2,6 +2,7 @@
 every kind the program takes still opens, a text that lists other files or addresses does not. Only files made here;
 the one address named is a listener of this test on 127.0.0.1. Skipped without imageio-ffmpeg."""
 import ast
+import collections
 import logging
 import os
 import re
@@ -57,24 +58,43 @@ def _obs(path, seconds=4, *extra) -> str:
                  f"sine=duration={seconds}", *OBS_CODECS, *extra)
 
 
-def _read_as(path, tmp_path):
+Reading = collections.namedtuple("Reading", "plain listed code guess told")
+
+
+def _read_as(path, tmp_path) -> Reading:
     """The kind ffmpeg reads ``path`` as with a plain ``-i`` and the kind it reads it as the way the program opens
-    it (None: not at all) – and, for the message of a failed check, what it said both times: its guess, the last
-    lines. Whatever a plain ``-i`` reads, the program must read as the same."""
+    it (None: not at all), the exit code of the plain reading (1 when it read the file: no output was named) –
+    and, for the message of a failed check, what it said both times: its guess, the exit codes, the last lines."""
     def ask(*args):
         p = subprocess.run([FF, "-hide_banner", *args], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                            stderr=subprocess.PIPE, timeout=60)
         text = diagnose.home_masked(p.stderr.decode("utf-8", "replace").replace(str(tmp_path), "<tmp>"))
         kind = re.search(r"^Input #0, (\S+), from ", text, re.M)
-        return kind.group(1) if kind else None, [line.strip() for line in text.splitlines() if line.strip()]
-    plain, said = ask("-i", path)
-    listed, said_listed = ask(*obsrec.media_input(path))
-    guess = [line for line in ask("-loglevel", "debug", "-i", path)[1] if "probed with" in line or "low score" in line]
+        return (kind.group(1) if kind else None, p.returncode,
+                [line.strip() for line in text.splitlines() if line.strip()])
+    plain, code, said = ask("-i", path)
+    listed, code_listed, said_listed = ask(*obsrec.media_input(path))
+    guess = " | ".join(line for line in ask("-loglevel", "debug", "-i", path)[2]
+                       if "probed with" in line or "low score" in line)
     told = "\n".join([f"{os.path.basename(FF)}, {os.path.basename(path)}: {os.path.getsize(path)} bytes",
-                      f"read with -i: {plain}", *("  " + line for line in said[-6:]),
-                      "its guess: " + " | ".join(guess),
-                      f"read as the program opens it: {listed}", *("  " + line for line in said_listed[-6:])])
-    return plain, listed, told
+                      f"read with -i: {plain}, exit code {code}", *("  " + line for line in said[-6:]),
+                      "its guess: " + guess,
+                      f"read as the program opens it: {listed}, exit code {code_listed}",
+                      *("  " + line for line in said_listed[-6:])])
+    return Reading(plain, listed, code, guess, told)
+
+
+def _compared(reading: Reading, what: str, windows: bool = sys.platform == "win32") -> str:
+    """The rule of the checks with real files: whatever ffmpeg reads with a plain ``-i``, the program reads as the
+    same – if not, a failure everywhere. A file made here that this ffmpeg does not read at all leaves nothing to
+    compare: a failure with the ffmpeg the program ships (Windows), elsewhere the check is skipped and says which
+    ffmpeg, which file and which exit code. Returns what ffmpeg said, for the messages of the checks after it."""
+    if reading.plain is None and not windows:
+        pytest.skip(f"{os.path.basename(FF)} itself does not read {what}: exit code {reading.code}, "
+                    f"its guess: {reading.guess or 'none'}")
+    assert reading.plain is not None, "ffmpeg itself does not read the file made here:\n" + reading.told
+    assert reading.listed == reading.plain, "the program does not read what ffmpeg reads:\n" + reading.told
+    return reading.told
 
 
 def _text(path, text) -> str:
@@ -141,9 +161,7 @@ def _refused(path, tmp_path):
 @pytest.mark.parametrize("ext", VIDEOS)
 def test_every_kind_of_video_still_opens(tmp_path, ext):
     path = _video(tmp_path / f"a{ext}")
-    plain, listed, told = _read_as(path, tmp_path)
-    assert plain is not None, "ffmpeg itself does not read the file made here:\n" + told
-    assert listed == plain, "the program does not read what ffmpeg reads:\n" + told
+    told = _compared(_read_as(path, tmp_path), f"a{ext} with the codecs ffmpeg picks for it")
     info = clipedit._probe(path, FF)
     assert info.ok and (info.width, info.height) == (160, 90) and info.audio_tracks == 1, told
     assert clipedit.frame_at(path, 0.5, 90, info, FF).size == (160, 90)
@@ -157,14 +175,84 @@ def test_what_obs_writes_still_opens(tmp_path, kind):
     """A recording as OBS writes it – H.264 with AAC in each of its containers, also the fragmented ones."""
     ext, extra = OBS_KINDS[kind]
     path = _obs(tmp_path / f"a{ext}", 4, *extra)
-    plain, listed, told = _read_as(path, tmp_path)
-    assert plain is not None, "ffmpeg itself does not read the file made here:\n" + told
-    assert listed == plain, "the program does not read what ffmpeg reads:\n" + told
+    told = _compared(_read_as(path, tmp_path), f"a{ext} as OBS writes it ({kind})")
     info = clipedit._probe(path, FF)
     assert info.ok and (info.width, info.height) == (320, 180) and info.audio_tracks == 1, told
     assert clipedit.frame_at(path, 2.0, 180, info, FF).size == (320, 180)
     assert obsrec.media_duration(path) == pytest.approx(4, abs=0.3) and obsrec.audio_tracks(path) == 1
     assert ytupload.sound_tracks(path)[0] == 1
+
+
+def _outcome(reading, windows) -> tuple:
+    try:
+        _compared(reading, "a.ts as OBS writes it (ts)", windows)
+    except AssertionError as e:
+        return "failed", str(e)
+    except pytest.skip.Exception as e:
+        return "skipped", str(e)
+    return "passed", ""
+
+
+@pytest.mark.parametrize("windows", [True, False])
+def test_a_check_is_skipped_only_where_ffmpeg_itself_does_not_read_the_file(monkeypatch, windows):
+    """The rule of _compared, without ffmpeg: skipped only when the plain reading failed and only off Windows; a
+    file ffmpeg reads and the program refuses, or reads as another kind, fails everywhere."""
+    monkeypatch.setattr(sys.modules[__name__], "FF", os.path.join("bin", "ffmpeg-linux-x86_64-v7.0.2"))
+    guess = "Format mpegts probed with size=2048 and score=50"
+    assert _outcome(Reading("mpegts", "mpegts", 1, guess, "said"), windows) == ("passed", "")
+    assert _compared(Reading("mpegts", "mpegts", 1, guess, "said"), "a.ts", windows) == "said"
+    kind, why = _outcome(Reading(None, None, -11, guess, "said"), windows)
+    if windows:
+        assert kind == "failed" and why.startswith("ffmpeg itself does not read the file made here:\n")
+    else:
+        assert kind == "skipped" and why == ("ffmpeg-linux-x86_64-v7.0.2 itself does not read a.ts as OBS writes it "
+                                             "(ts): exit code -11, its guess: " + guess)
+    for plain, listed in (("mpegts", None), ("concat", None), ("mpegvideo", "mpegts")):
+        kind, why = _outcome(Reading(plain, listed, 1, guess, "said"), windows)
+        assert kind == "failed" and why.startswith("the program does not read what ffmpeg reads:\n")
+    assert _outcome(Reading(None, None, -11, "", "said"), False)[1].endswith("exit code -11, its guess: none")
+
+
+@pytest.mark.parametrize("windows", [True, False])
+def test_a_reading_that_ends_without_a_word_is_told_with_its_exit_code(tmp_path, monkeypatch, windows):
+    """An ffmpeg that knows the kind and then ends with nothing said (no ffmpeg runs here): the reading holds the
+    exit code and the guess, and the check built on it fails on Windows and is skipped elsewhere."""
+    asked = []
+
+    def run(args, **kw):
+        asked.append(args[2:])
+        said = b"[mpegts @ 0x1] Format mpegts probed with size=2048 and score=50\n" if "debug" in args else b""
+        return subprocess.CompletedProcess(args, -11, b"", said)
+    monkeypatch.setattr(sys.modules[__name__], "FF", os.path.join("bin", "ffmpeg-linux-x86_64-v7.0.2"))
+    monkeypatch.setattr(subprocess, "run", run)
+    path = _text(tmp_path / "a.ts", "x" * 300)
+    reading = _read_as(path, tmp_path)
+    assert asked == [["-i", path], obsrec.media_input(path), ["-loglevel", "debug", "-i", path]]
+    assert reading[:4] == (None, None, -11, "[mpegts @ 0x1] Format mpegts probed with size=2048 and score=50")
+    assert reading.told.splitlines() == [
+        "ffmpeg-linux-x86_64-v7.0.2, a.ts: 300 bytes", "read with -i: None, exit code -11",
+        "its guess: " + reading.guess, "read as the program opens it: None, exit code -11"]
+    kind, why = _outcome(reading, windows)
+    assert kind == ("failed" if windows else "skipped") and "exit code -11" in why
+
+
+def test_a_reading_names_both_kinds_and_keeps_the_last_lines(tmp_path, monkeypatch):
+    """ffmpeg reads the file, the program's way does not (no ffmpeg runs here): both in the reading, a failure."""
+    def run(args, **kw):
+        if "-format_whitelist" in args:
+            return subprocess.CompletedProcess(args, 234, b"", b"".join(b"line %d\n" % n for n in range(9)))
+        return subprocess.CompletedProcess(
+            args, 1, b"", ("Input #0, mpegts, from '%s':\nAt least one output file must be specified\n"
+                           % os.path.join(str(tmp_path), "a.ts")).encode())
+    monkeypatch.setattr(sys.modules[__name__], "FF", "ffmpeg-win-x86_64-v7.1.exe")
+    monkeypatch.setattr(subprocess, "run", run)
+    reading = _read_as(_text(tmp_path / "a.ts", "x"), tmp_path)
+    assert reading[:4] == ("mpegts", None, 1, "") and str(tmp_path) not in reading.told
+    assert reading.told.splitlines()[1:] == [
+        "read with -i: mpegts, exit code 1", "  Input #0, mpegts, from '<tmp>" + os.sep + "a.ts':",
+        "  At least one output file must be specified", "its guess: ",
+        "read as the program opens it: None, exit code 234", *(f"  line {n}" for n in range(3, 9))]
+    assert [_outcome(reading, w)[0] for w in (True, False)] == ["failed", "failed"]
 
 
 @needs_ffmpeg
@@ -269,6 +357,8 @@ def test_a_pre_roll_and_its_round_become_one_file(tmp_path, caplog, kind):
     Also a recording without a length in its head (OBS ended while it wrote: only .mkv has none then)."""
     ext, extra = OBS_KINDS.get(kind, (".mkv", ["-live", "1"]))
     pre, rnd = _obs(tmp_path / f"a (Vorlauf){ext}", 4, *extra), _obs(tmp_path / f"a{ext}", 2, *extra)
+    for part in (pre, rnd):                    # parts this ffmpeg does not read are no join to judge (_compared)
+        _compared(_read_as(part, tmp_path), f"{os.path.basename(part)} as OBS writes it ({kind})")
     assert (obsrec.media_duration(pre) is None) is (kind == "mkv without a length")
     with caplog.at_level(logging.INFO, logger=obsrec.log.name):
         file, pre_left, pre_s, joined = obsrec.Recorder._join(str(tmp_path), pre, rnd)
