@@ -4300,6 +4300,32 @@ def test_with_hiding_off_the_round_still_ends_and_the_map_stays(app_root):
         app.quit()
 
 
+def test_a_connection_test_asks_obs_for_its_state_too(app_root):
+    """1.61.12 (user): OBS was started, the test went well, and the line above said "nicht erreichbar" for a minute."""
+    from types import SimpleNamespace
+    from fogscout import overview
+    from fogscout.app import App
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    asked, real = [], app.recorder
+    app.recorder = SimpleNamespace(configure=lambda cfg: None, test=lambda n: asked.append("test"),
+                                   poll=lambda: asked.append("poll"), recording=False, space=None, failed=None,
+                                   obs_ready=None)             # the real one looks for a folder in its thread
+    try:
+        app.settings.set("rec_on", True)
+
+        def line():
+            return next((words, level) for key, _n, words, level in overview.connections(app) if key == "obs")
+        app._rec_card_state({"connected": False, "error": "x"})
+        assert line() == ("OBS nicht erreichbar", "warn")
+        app._rec_test()
+        assert asked == ["test", "poll"]
+        app._rec_card_state({"connected": True})
+        assert line() == ("bereit", "ok")
+    finally:
+        app.recorder = real
+        app.quit()
+
+
 def test_the_obs_guide_counts_only_a_test_with_this_port_and_password(app_root):
     """1.57.173 (code review): the step "Verbindung testen" was "erledigt" for any good news in OBS's status line, also
     after the password was changed."""

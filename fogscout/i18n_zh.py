@@ -3421,8 +3421,8 @@ T = {
         '你的麦克风 – OBS 中的“麦克风/辅助”源，或即时片段中的对应音轨。通话中的所有人都必须同意录制。',
     'Stimmen in der Aufnahme':
         '录像中的语音',
-    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
-        '通话中的所有人都必须同意录制 – 请事先询问；未经同意的录制可能构成犯罪。这适用于 Discord、麦克风和桌面声音：每一局、即时片段（F8）以及上传到 YouTube 时。',
+    'In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den Desktop-Ton. Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube.':
+        '你的录像中也可能听到其他人的声音 – 来自 Discord、麦克风或桌面声音。请事先告诉他们，并且只在通话中所有人都同意时录制；在许多地方这是必须的。即时片段（F8）和上传到 YouTube 也是如此。',
     'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
         '再次去除 Discord：如果 OBS 将每个声源写入单独的音轨，可在片段编辑器中关闭 Discord 并重新保存 – 新文件就不含 Discord。录像和即时片段本身仍保留声音。哪些声音上传到 YouTube，可在 设置 → 连接 → YouTube 中设定。',
     'Ändern: Einstellungen → Aufnahmen.':
@@ -7190,6 +7190,8 @@ T = {
     'Nur mit einem bezahlten API-Key: Er muss zu einem Google-Projekt mit aktiver Abrechnung gehören, und du musst mindestens 18 Jahre alt sein. Ob die Abrechnung aktiv ist, kann Fog Scout nicht prüfen. Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.':
         '仅限付费 API 密钥：密钥必须属于已启用结算的 Google 项目，且你必须年满 18 岁。Fog Scout 无法检查结算是否已启用。你在此框中勾选的内容将发送给 {company}（{host}）：你的问题和要求、以数字表示的剪辑和统计数值，以及在你允许图片的地方发送可能显示玩家名称的图片。仅在你点击时发送，使用你自己的 API 密钥，费用由你承担。',
     # FSC-0016: the choice of the AI service
+    'Gemini nur mit einem bezahlten API-Key (Google-Projekt mit aktiver Abrechnung) und ab 18 Jahren.':
+        'Gemini 仅限付费 API 密钥（已启用结算的 Google 项目），且须年满 18 岁。',
     'KI-Dienst':
         'AI 服务',
     'Gilt für alle Funktionen in diesem Kasten. Jeder Dienst hat seinen eigenen API-Key, sein Modell und seine Kosten.':

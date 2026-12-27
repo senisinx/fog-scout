@@ -3421,8 +3421,8 @@ T = {
         'Il tuo microfono – la fonte «Mic/Aux» in OBS, o la sua traccia nella clip istantanea. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.',
     'Stimmen in der Aufnahme':
         'Voci nella registrazione',
-    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
-        'Tutti i partecipanti alla conversazione devono acconsentire alla registrazione – chiedi prima; registrare senza consenso può essere un reato. Vale per Discord, il microfono e l\'audio del desktop: in ogni round, nelle clip istantanee (F8) e nei caricamenti su YouTube.',
+    'In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den Desktop-Ton. Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube.':
+        "Nelle tue registrazioni si possono sentire anche altre persone – tramite Discord, il microfono o l'audio del desktop. Avvisale prima e registra solo se tutti nella conversazione sono d'accordo; in molti Paesi è obbligatorio. Vale anche per le clip istantanee (F8) e i caricamenti su YouTube.",
     'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
         'Togliere di nuovo Discord: se OBS scrive ogni fonte audio su una propria traccia, disattiva Discord nell\'editor di clip e salva di nuovo – il nuovo file è senza Discord. La registrazione e la clip istantanea stesse mantengono l\'audio. Che cosa va su YouTube si imposta in Impostazioni → Connessioni → YouTube.',
     'Ändern: Einstellungen → Aufnahmen.':
@@ -7190,6 +7190,8 @@ T = {
     'Nur mit einem bezahlten API-Key: Er muss zu einem Google-Projekt mit aktiver Abrechnung gehören, und du musst mindestens 18 Jahre alt sein. Ob die Abrechnung aktiv ist, kann Fog Scout nicht prüfen. Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.':
         'Solo con una chiave API a pagamento: deve appartenere a un progetto Google con fatturazione attiva e devi avere almeno 18 anni. Fog Scout non può verificare se la fatturazione è attiva. Ciò che spunti in questo riquadro va così a {company} ({host}): le tue domande e richieste, il montaggio e i valori delle tue statistiche come numeri e – dove consenti le immagini – immagini che possono mostrare nomi di giocatori. Viene inviato solo al tuo clic, con la tua chiave API e a tue spese.',
     # FSC-0016: the choice of the AI service
+    'Gemini nur mit einem bezahlten API-Key (Google-Projekt mit aktiver Abrechnung) und ab 18 Jahren.':
+        'Gemini solo con una chiave API a pagamento (progetto Google con fatturazione attiva) e dai 18 anni in su.',
     'KI-Dienst':
         'Servizio IA',
     'Gilt für alle Funktionen in diesem Kasten. Jeder Dienst hat seinen eigenen API-Key, sein Modell und seine Kosten.':

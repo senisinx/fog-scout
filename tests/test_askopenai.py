@@ -374,6 +374,25 @@ def test_delete_asks_and_takes_only_this_services_key(card):
     assert c._claude_key() == CLAUDE
 
 
+def test_the_line_of_connections_names_a_service_only_once_it_is_set_up(card):
+    """1.61.12 (user): "Claude – nicht eingerichtet" stood there although nobody had picked Claude."""
+    from fogscout import overview
+
+    def name(c):
+        return next(n for key, n, _w, _l in overview.connections(c) if key == "claude")
+    c = card()
+    assert name(c) == overview.link_name(c, "claude") == "KI-Dienst"
+    c.cl_on_var.set(True)
+    c._claude_box()
+    assert name(c) == "KI-Dienst"
+    c.cl_key_var.set(CLAUDE)
+    assert name(c) == overview.link_name(c, "claude") == "Claude"
+    c.settings.set("ai_service", "openai")                           # picked, no key yet
+    i18n.set_ai("ChatGPT", "", "", "", "")
+    c._claude_loaded = ""
+    assert name(c) == "ChatGPT" and overview.link_name(c, "obs") == "OBS"
+
+
 def test_the_line_of_connections_says_when_a_key_or_the_confirmation_is_missing(card):
     from fogscout import overview
 

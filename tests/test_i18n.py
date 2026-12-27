@@ -327,4 +327,4 @@ def test_a_text_with_the_ai_field_is_always_shown_through_the_translation():
     from types import SimpleNamespace
     from fogscout import overview
     rows = overview.connections(SimpleNamespace(settings={}), is_win=False)
-    assert [name for _k, name, _w, _l in rows] == ["OBS", "Spotify", "YouTube", "Claude"]
+    assert [name for _k, name, _w, _l in rows] == ["OBS", "Spotify", "YouTube", "KI-Dienst"]      # 1.61.12: no service is set up

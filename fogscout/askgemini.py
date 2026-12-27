@@ -34,6 +34,7 @@ NOTICE = N_("Nur mit einem bezahlten API-Key: Er muss zu einem Google-Projekt mi
             "diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt und Werte "
             "deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen können. Gesendet "
             "wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.")
+NEEDS = N_("Gemini nur mit einem bezahlten API-Key (Google-Projekt mit aktiver Abrechnung) und ab 18 Jahren.")   # always there
 ACCEPT = N_("Abrechnung ist aktiv, ich bin 18 oder älter")
 MODELS = {"carbon": "gemini-4-carbon", "neon": "gemini-4-neon", "helium": "gemini-helium",
           "flash-lite": "gemini-3.5-flash-lite"}                   # dearest first; Neon only steps in for Carbon
