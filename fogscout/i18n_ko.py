@@ -7195,6 +7195,10 @@ T = {
         '삭제한 이전 키가 이 PC의 파일에 아직 남아 있을 수 있습니다 – “키 삭제”가 다시 시도하며 새 키는 유지됩니다.',
     'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
         '여기는 다른 화면입니다. {ki}의 답변은 질문한 화면에만 해당합니다.',
+    'Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie nicht.':
+        '주의: “저장할 때 적용”이 꺼져 있습니다 – 검열 상자로 가린 상태로 확인했지만 내보내기에서는 가려지지 않습니다.',
+    'Achtung: {n} Zensur-Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
+        '주의: 검열 상자 {n}개는 컷 전체에 적용되지 않습니다 – 확인할 때는 계속 가렸지만 내보내기에서는 해당 시간 외에 그 위치가 보입니다.',
     'KI-Karte nach dem Ersetzen der Einstellungen':
         '설정 교체 후 AI 카드',
     'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':

@@ -991,6 +991,16 @@ def boxes_in(boxes, start: float, end: float, still: bool = False) -> list:
     return [b for b in boxes if box_window(b) is None or (box_window(b)[1] > start and box_window(b)[0] < end)]
 
 
+def boxes_partly(boxes, parts) -> list:
+    """FSC-0028: the boxes with a time window that leaves out some of what ``parts`` show (a clip from its start to its end –
+    to the millisecond, as the export takes them –, a still at its start): there the export shows what is under them. A
+    window means the same seconds in each recording of a montage, as in ``edit_graph``."""
+    def partly(box, win):
+        return any(not box_active(box, p.start) if p.hold > 0 else win[0] > p.start + 1e-3 or win[1] < p.end - 1e-3
+                   for p in parts)
+    return [b for b in boxes if box_window(b) is not None and partly(b, box_window(b))]
+
+
 def box_px(box, width: int, height: int) -> tuple:
     """A fraction box -> whole, even pixel values (x, y, w, h) inside the frame (ffmpeg wants even sizes)."""
     x, y, w, h = box[:4]

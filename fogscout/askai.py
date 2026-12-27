@@ -310,11 +310,13 @@ class Permit:
 class Shown:
     """FSC-0028 (8): an answer a window shows, as one thing – the state it was given for, the permit it was asked with (None:
     a template, nobody was asked), what the status says with it and what can be done with it (``result`` and the steps shown,
-    ``lines``). Taken is only what is shown; it is replaced or dropped whole. ``fits(state)``: it still speaks of that state."""
+    ``lines``). Taken is only what is shown; it is replaced or dropped whole. ``fits(state)``: it still speaks of that state.
+    ``note(state)``: what has to be said with it as things are."""
 
-    def __init__(self, base, permit, said="", fits=None, result=None, lines=(), ops=(), mode="copy"):
+    def __init__(self, base, permit, said="", fits=None, result=None, lines=(), ops=(), mode="copy", note=None):
         self.base, self.permit, self.said, self.fits = base, permit, said, fits or (lambda now: now == base)
         self.result, self.lines, self.ops, self.mode = result, list(lines), list(ops), mode
+        self.note = note or (lambda _now: "")
         self.on = True                       # shown now
         self.spot = None                     # only at this place: (recording, second) – the editor's _names_follow
 
@@ -324,12 +326,13 @@ class Shown:
     def follow(self, now, label, words: str) -> bool:
         """True: it is to be hidden or shown again (``on``). ``label`` says ``words`` instead of it, or its own again –
         unless something else was said there since (``owner``)."""
-        if self.fits(now) == self.on:
-            return False
-        self.on = not self.on
-        if label.owner is self:
-            label.setText(self.said if self.on else words, self)
-        return True
+        changed, self.on = self.fits(now) != self.on, self.fits(now)
+        if label.owner is self and (changed or self.on):
+            label.setText(self.words(now) if self.on else words, self)
+        return changed
+
+    def words(self, now) -> str:
+        return "\n".join(text for text in (self.said, self.note(now)) if text)
 
 
 def valid_key(key) -> bool:

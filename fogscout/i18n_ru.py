@@ -7195,6 +7195,10 @@ T = {
         'Удалённый прежний ключ может ещё оставаться в файле на этом ПК – «Удалить ключ» попробует снова, новый ключ останется.',
     'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
         'Здесь другой кадр: ответ {ki} относится только к тому, о котором вы спрашивали.',
+    'Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie nicht.':
+        'Внимание: «Применять при сохранении» выключено – проверка шла с областями цензуры, а экспорт их не скрывает.',
+    'Achtung: {n} Zensur-Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
+        'Внимание: областей цензуры, действующих не весь монтаж: {n} – при проверке они были скрыты всё время, а в экспорте это место видно вне их времени.',
     'KI-Karte nach dem Ersetzen der Einstellungen':
         'Карточка ИИ после замены настроек',
     'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':

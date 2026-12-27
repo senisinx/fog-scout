@@ -73,6 +73,17 @@ def _nothing_uncovered(base, now) -> bool:
             and (not base.boxes or now.censor_style == base.censor_style))
 
 
+def export_shows(base, now) -> str:
+    """FSC-0028 (owner): „Export prüfen“ looked at ``base`` with every censor box hidden – in what the export of ``now``
+    shows all the same, or "". Local; nothing of it is sent."""
+    if base.boxes and not now.censor_on:
+        return _("Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie "
+                 "nicht.")
+    n = len(clipedit.boxes_partly(base.boxes, now.parts))
+    return _("Achtung: {n} Zensur-Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export "
+             "ist die Stelle ausserhalb ihrer Zeit zu sehen.", n=n) if n else ""
+
+
 class ClaudeMixin:
     def _claude_init(self):
         self.claude_key = lambda: ""         # set by the App: the key while the user allows Claude in the editor
@@ -656,8 +667,9 @@ class ClaudeMixin:
         return jobs
 
     def _cut_picture(self, base):
-        """A function (path, info, source second, height) → the picture as the export shows it – every censor box
-        hidden (also outside a box's time: safer) and cut to the export's crop – or None. Safe in a thread."""
+        """A function (path, info, source second, height) → the picture cut to the export's crop, or None – with every censor
+        box hidden, also while „anwenden“ is off and outside a box's time (safer to send): there the export shows more, and
+        ``export_shows`` says so. Safe in a thread."""
         boxes = [list(b) for b in base.boxes]
         style = base.censor_style if base.censor_style in imageedit.CENSOR_STYLES else "pixel"
         crop = tuple(base.crop) if base.crop else None
@@ -870,8 +882,8 @@ class ClaudeMixin:
             said = summary or (_("{ki} hat nichts gefunden, das so nicht geteilt werden sollte.") if not found else "")
             self._check_found = [(at, kind, why, box, base) for at, kind, why, box in found]
             self._claude_rows = askai.Shown(base, self._claude_permit, said, lambda now: _nothing_uncovered(base, now),
-                                            result=found)
-            self.cl_status.setText(said, self._claude_rows)
+                                            result=found, note=lambda now: export_shows(base, now))
+            self.cl_status.setText(self._claude_rows.words(self._state()), self._claude_rows)
             for i, (at, kind, why, box) in enumerate(found):
                 btn = ElideButton()
                 text = f"{clipedit.fmt_pos(at)} · {_(CHECK_WORDS[kind])}" + (f" – {why}" if why else "")

@@ -5662,6 +5662,10 @@ EN = {
         'The deleted key before it may still be in the file on this PC – “Delete key” tries again, the new key stays.',
     'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
         "This is another picture: {ki}'s answer is only about the one you asked about.",
+    'Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie nicht.':
+        'Careful: “Apply when saving” is off – the check was made with the censor boxes, the export does not hide them.',
+    'Achtung: {n} Zensur-Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
+        'Careful: {n} censor box(es) do not apply for the whole cut – the check hid them all along, in the export the spot can be seen outside their time.',
     'KI-Karte nach dem Ersetzen der Einstellungen':
         'AI card after the settings were replaced',
     'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':

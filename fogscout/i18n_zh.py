@@ -7195,6 +7195,10 @@ T = {
         '之前删除的密钥可能仍在此电脑的文件中 – 点击“删除密钥”会再试一次，新密钥会保留。',
     'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
         '这里是另一幅画面：{ki} 的回答只适用于你询问的那一幅。',
+    'Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie nicht.':
+        '注意：“保存时应用”已关闭 – 检查时遮挡框是生效的，但导出不会遮挡这些位置。',
+    'Achtung: {n} Zensur-Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
+        '注意：有 {n} 个遮挡框并非在整个剪辑中都有效 – 检查时始终遮挡，但导出中在其时间之外可以看到该位置。',
     'KI-Karte nach dem Ersetzen der Einstellungen':
         '替换设置后的 AI 卡片',
     'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
