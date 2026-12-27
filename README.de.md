@@ -1,8 +1,10 @@
 # Fog Scout
 
+[English](README.md) · **Deutsch** · [Italiano](README.it.md) · [Русский](README.ru.md) · [简体中文](README.zh.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+
 Fog Scout erkennt beim Match-Start die Map von Dead by Daylight und blendet die passende Callout-Karte (Uhrzeiten 1–12) über dem Spiel ein. Für Windows, kostenlos, ohne Konto.
 
-**[Neuestes Release herunterladen](https://github.com/senisinx/fog-scout/releases/latest)** · [Webseite](https://fogforge.app/scout/) · [Handbuch](docs/HANDBUCH.de.md) · [Was ist neu](HISTORY.de.md) · [English](README.md)
+**[Neuestes Release herunterladen](https://github.com/senisinx/fog-scout/releases/latest)** · [Webseite](https://fogforge.app/scout/) · [Handbuch](docs/HANDBUCH.de.md) · [Was ist neu](HISTORY.de.md)
 
 > **Inoffizielles Fan-Tool – Nutzung auf eigene Gefahr.** Fog Scout ist nicht mit Behaviour Interactive oder Epic Games (Easy Anti-Cheat) verbunden und von ihnen **nicht genehmigt**. Es gibt **keine Garantie gegen Verwarnungen oder Sperren**. Die Nutzung erfolgt ohne Gewähr und ohne Haftung; die Nutzungsbedingungen stehen in [`LICENSE`](LICENSE) (alle Rechte vorbehalten). Was es liest und was es nicht tut: [Fair Play](#fair-play).
 

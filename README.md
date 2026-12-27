@@ -1,8 +1,10 @@
 # Fog Scout
 
+**English** · [Deutsch](README.de.md) · [Italiano](README.it.md) · [Русский](README.ru.md) · [简体中文](README.zh.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+
 Fog Scout recognises the Dead by Daylight map when your match starts and shows the matching callout map (clock positions 1–12) on top of the game. For Windows, free of charge, no account.
 
-**[Download the latest release](https://github.com/senisinx/fog-scout/releases/latest)** · [Website](https://fogforge.app/scout/) · [Manual](docs/MANUAL.md) · [What is new](HISTORY.md) · [Deutsch](README.de.md)
+**[Download the latest release](https://github.com/senisinx/fog-scout/releases/latest)** · [Website](https://fogforge.app/scout/) · [Manual](docs/MANUAL.md) · [What is new](HISTORY.md)
 
 > **Unofficial fan tool – use at your own risk.** Fog Scout is not affiliated with Behaviour Interactive or Epic Games (Easy Anti-Cheat) and is **not approved** by them. There is **no guarantee against warnings or bans**. It comes without warranty and without liability; the terms of use are in [`LICENSE`](LICENSE) (all rights reserved). What it reads and what it does not do: [Fair play](#fair-play).
 
