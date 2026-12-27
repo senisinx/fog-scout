@@ -295,6 +295,8 @@ T = {
         '设置已保存：{path}',
     'Das ist keine Einstellungsdatei von Fog Scout ({error}).':
         '这不是 Fog Scout 设置文件（{error}）。',
+    'Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben.':
+        '无法检查文件中的剪辑模板 – 保留现有模板。',
     'Einstellungen importiert aus {path}.':
         '已从 {path} 导入设置。',
     'Bitte das Programm jetzt neu starten.':

@@ -940,14 +940,21 @@ class SettingsTab:
         self._log(_("Einstellungen vor dem Import gesichert: {name}", name=os.path.basename(kept)), "System")
         keep_local(data, self.settings.data)                # FSC-0022 (5): not as they were when the file was read
         from . import editcommands
+        unclean = ""
         try:                    # FSC-0029 (16): what an answer had hidden in them goes now, not only at the next start
             if data.get("edit_templates"):
                 data["edit_templates"] = editcommands.templates(data["edit_templates"])
-        except Exception as e:
-            log.warning("Schnitt-Vorlagen nicht aufgeräumt: %s", type(e).__name__)
+        except Exception as e:  # … or stays out: the templates that are here are kept, the rest is imported
+            unclean = _("Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben.")
+            log.warning("%s (%s)", unclean, type(e).__name__)
+            data.pop("edit_templates")
+            if "edit_templates" in self.settings.data:
+                data["edit_templates"] = self.settings.data["edit_templates"]
         old, self.settings.data = self.settings.data, data
         if not self._settings_replaced(old, _("Einstellungen importieren")):
             return
+        if unclean:
+            self._log(unclean, "System")
         self._log(_("Einstellungen importiert aus {path}.", path=path), "System")
         from . import restart
         try:

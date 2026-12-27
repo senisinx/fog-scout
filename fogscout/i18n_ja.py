@@ -295,6 +295,8 @@ T = {
         '設定を保存しました：{path}',
     'Das ist keine Einstellungsdatei von Fog Scout ({error}).':
         'これは Fog Scout の設定ファイルではありません（{error}）。',
+    'Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben.':
+        'ファイルの編集テンプレートを確認できませんでした – 現在のものを残します。',
     'Einstellungen importiert aus {path}.':
         '{path} から設定をインポートしました。',
     'Bitte das Programm jetzt neu starten.':

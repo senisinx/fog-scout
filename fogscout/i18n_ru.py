@@ -295,6 +295,8 @@ T = {
         'Настройки сохранены: {path}',
     'Das ist keine Einstellungsdatei von Fog Scout ({error}).':
         'Это не файл настроек Fog Scout ({error}).',
+    'Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben.':
+        'Не удалось проверить шаблоны монтажа из файла – остаются прежние.',
     'Einstellungen importiert aus {path}.':
         'Настройки импортированы из {path}.',
     'Bitte das Programm jetzt neu starten.':

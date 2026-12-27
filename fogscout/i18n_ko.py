@@ -295,6 +295,8 @@ T = {
         '설정 저장됨: {path}',
     'Das ist keine Einstellungsdatei von Fog Scout ({error}).':
         'Fog Scout 설정 파일이 아닙니다({error}).',
+    'Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben.':
+        '파일의 편집 템플릿을 확인할 수 없습니다 – 기존 템플릿을 유지합니다.',
     'Einstellungen importiert aus {path}.':
         '{path}에서 설정을 가져왔습니다.',
     'Bitte das Programm jetzt neu starten.':

@@ -295,6 +295,8 @@ T = {
         'Impostazioni salvate: {path}',
     'Das ist keine Einstellungsdatei von Fog Scout ({error}).':
         'Questo non è un file di impostazioni di Fog Scout ({error}).',
+    'Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben.':
+        'Non è stato possibile controllare i modelli di montaggio del file – restano quelli attuali.',
     'Einstellungen importiert aus {path}.':
         'Impostazioni importate da {path}.',
     'Bitte das Programm jetzt neu starten.':

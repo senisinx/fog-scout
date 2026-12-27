@@ -206,6 +206,8 @@ EN = {
     "Einstellungen gesichert: {path}": "Settings saved: {path}",
     "Das ist keine Einstellungsdatei von Fog Scout ({error}).":
         "This is not a Fog Scout settings file ({error}).",
+    'Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben.':
+        'The editing templates from the file could not be checked – the present ones stay.',
     "Einstellungen importiert aus {path}.": "Settings imported from {path}.",
     "Bitte das Programm jetzt neu starten.": "Please restart the program now.",
     "Speichert alle Einstellungen in eine Datei: Hotkeys, Grösse und Drehung pro Map, eigene Map-Zuordnungen, "
