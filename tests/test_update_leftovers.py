@@ -3,6 +3,7 @@ and the texts say then. The same throwaway repositories as test_update_broken.py
 import os
 import subprocess
 import sys
+import time
 
 import pytest
 import test_update
@@ -144,3 +145,163 @@ def test_what_comes_between_two_tries_stays(folder, monkeypatch, how, name, code
     assert tries and foreign.read_bytes() == b"MINE" and code in (None, got), msg
     if name == ".git/index":
         assert index.read_bytes() == before
+    if name == "new/deep.py":                                             # the old version is whole beside it: next time
+        assert up.update(str(folder))[0] == 1 and foreign.read_bytes() == b"MINE"
+
+
+# ------------------------------------------------------------------ 3: the file git had only begun to write
+def _until(folder, name, data):
+    """As git leaves it: first what it deletes, then one file after the other by name; ``name`` only begun."""
+    git(folder, "fetch", "origin")
+    (folder / "gone.py").unlink(missing_ok=True)
+    _put_new(folder, *(n for n in [*NEW, "start.bat"] if n < name))
+    (folder / name).parent.mkdir(exist_ok=True)
+    (folder / name).write_bytes(data)
+
+
+@pytest.mark.parametrize("name,data", [("aaa.py", b""), ("zzz.py", b""), ("zzz.py", b"z ="), ("zzz.py", b"z = 2\r"),
+                                       ("new/deep.py", b""), ("new/deep.py", b"n = 2\r"), ("requirements.txt", b"x")])
+@pytest.mark.parametrize("locked_first", [False, True])
+def test_the_file_git_had_begun_is_taken_back(folder, monkeypatch, name, data, locked_first):
+    before = _state(folder)
+    _cut_off(folder, monkeypatch, lambda: _until(folder, name, data))
+    if locked_first:                                                     # the others are the proof: they must wait for it
+        half = _state(folder)[4]
+        with monkeypatch.context() as m:
+            for how in ("remove", "replace"):
+                def no(*args, real=getattr(os, how)):
+                    if _same(args[-1], folder / name):
+                        raise PermissionError(13, "in use")
+                    return real(*args)
+                m.setattr(os, how, no)
+            m.setattr(up.time, "sleep", lambda s: None)
+            assert up.update(str(folder))[0] == 4 and _state(folder)[4] == half
+    code, msg = up._finish_earlier(str(folder))
+    assert code == 1 and "wiederhergestellt" in msg and _state(folder) == before and _free(folder), msg
+    assert up.update(str(folder))[0] == 3
+
+
+ALL_BUT_ZZZ = [n for n in [*NEW, "start.bat"] if n != "zzz.py"]
+NOT_GITS = {                                     # what is done by then, the file(s) with something else in them, exit code
+    "an old one lies between": (["aaa.py"], {"zzz.py": b""}, 4),
+    "an old one lies between, a new name": (["aaa.py"], {"new/deep.py": b""}, 1),
+    "only the deleted one is done": (["gone.py"], {"zzz.py": b""}, 4),
+    "two are empty": (["gone.py", "aaa.py", "fogscout/__init__.py", "new/deep.py"],
+                      {"requirements.txt": b"", "zzz.py": b""}, 4),
+    "a later one is done": (["gone.py", "zzz.py"], {"aaa.py": b""}, 4),
+    "a later one is done, a new name": (["gone.py", "aaa.py", "fogscout/__init__.py", "zzz.py"], {"new/deep.py": b""}, 1),
+    "nothing is done": ([], {"aaa.py": b""}, 4),
+    "nothing is done, a new name": ([], {"new/deep.py": b""}, 1),
+    "other words": (["gone.py", *ALL_BUT_ZZZ], {"zzz.py": b"q ="}, 4),
+    "more than the new one": (["gone.py", *ALL_BUT_ZZZ], {"zzz.py": b"z = 2\r\nmine"}, 4),
+}
+
+
+@pytest.mark.parametrize("what", NOT_GITS)
+def test_a_file_git_cannot_have_begun_stays(folder, monkeypatch, what):
+    done, own, want = NOT_GITS[what]
+
+    def act():
+        _put_new(folder, *(n for n in done if n != "gone.py"))
+        if "gone.py" in done:
+            (folder / "gone.py").unlink()
+        for name, data in own.items():
+            (folder / name).parent.mkdir(exist_ok=True)
+            (folder / name).write_bytes(data)
+    _cut_off(folder, monkeypatch, act)
+    for _ in range(2):                                       # the second start has less proof, never more
+        code, msg = up._finish_earlier(str(folder)) or (0, "")
+        assert {n: (folder / n).read_bytes() for n in own} == own and code in (want, 0), msg
+        assert code == want or want == 1 and _free(folder)
+    if want == 1:
+        code, msg = up.update(str(folder))
+        assert code == 1 and "new/deep.py" in msg and (folder / "new" / "deep.py").read_bytes() == b"", msg
+
+
+@pytest.mark.parametrize("data", [b"", b"a"])
+def test_a_file_shortened_right_before_the_merge_stays(folder, monkeypatch, data):
+    real = up._run_merge
+    monkeypatch.setattr(up, "_run_merge", lambda *a: ((folder / "aaa.py").write_bytes(data), real(*a))[1])
+    assert up.update(str(folder))[0] == 4 and (folder / "aaa.py").read_bytes() == data
+
+
+@pytest.mark.parametrize("before_it", ["the same bytes only", "the same bytes and a new one"])
+def test_a_file_with_the_same_bytes_in_both_versions_says_nothing(folder, monkeypatch, before_it):
+    """Only its mode changed: neither a proof that git was past it nor that git was not."""
+    assert up.update(str(folder))[0] == 3
+    proof = before_it != "the same bytes only"
+    _publish(folder, {"zzz.py": "z = 3\n", **({"aaa.py": "a = 3\n"} if proof else {})}, chmod=["own.py"])
+    before = _state(folder)
+
+    def act():
+        if proof:
+            _put_new(folder, "aaa.py")
+        (folder / "zzz.py").write_bytes(b"")
+    _cut_off(folder, monkeypatch, act)
+    code, msg = up._finish_earlier(str(folder))
+    if proof:
+        assert code == 1 and _state(folder) == before and _free(folder), msg
+    else:
+        assert code == 4 and (folder / "zzz.py").read_bytes() == b"", msg
+
+
+@windows
+@pytest.mark.parametrize("kind", ["new", "changed"])
+def test_a_real_git_ended_while_it_writes_a_big_file(folder, kind):
+    import ctypes
+    big, text = folder / "mmm.txt", "0123456789 abcdefghijklmnopqrstuvwxyz\n" * 900_000
+    if kind == "changed":
+        _publish(folder, {"mmm.txt": "small\n"})
+        assert up.update(str(folder))[0] == 3
+    _publish(folder, {"aaa.py": "a = 4\n", "zzz.py": "z = 4\n", "mmm.txt": text})
+
+    def size():
+        try:
+            return os.stat(big).st_size                      # git takes the old one away for a moment
+        except OSError:
+            return 0
+    before, was, old = _state(folder), size(), head(folder)
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateJobObjectW.restype = ctypes.c_void_p
+    run = ("import importlib.util as i, sys\nsys.stdin.readline()\ns = i.spec_from_file_location('u', sys.argv[1])\n"
+           "u = i.module_from_spec(s)\ns.loader.exec_module(u)\nu.update(sys.argv[2])\n")
+    for _ in range(5):
+        job = ctypes.c_void_p(k.CreateJobObjectW(None, None))                # ends the git behind it as well
+        python = getattr(sys, "_base_executable", None) or sys.executable
+        p = subprocess.Popen([python, "-c", run, up.__file__, str(folder)],
+                             stdin=subprocess.PIPE, stdout=subprocess.DEVNULL)
+        try:
+            assert k.AssignProcessToJobObject(job, ctypes.c_void_p(int(p._handle)))
+            p.stdin.write(b"go\n")
+            p.stdin.close()
+            end = time.monotonic() + 60
+            while size() in (0, was) and p.poll() is None and time.monotonic() < end:
+                pass
+        finally:
+            k.TerminateJobObject(job, 1)
+            p.wait(30)
+            k.CloseHandle(job)
+        assert up._git_ended(str(folder))
+        half = 0 < size() < len(text) + text.count("\n") and head(folder) == old
+        result = up._finish_earlier(str(folder))
+        if half:
+            assert result and result[0] == 1 and _state(folder) == before and _free(folder), result
+            return
+        git(folder, "reset", "--hard", old)
+    pytest.fail("never ended in the middle of the file")
+
+
+@pytest.mark.parametrize("ignored", [True, False])
+@pytest.mark.parametrize("data", [b"", b"n", b"foreign"])
+def test_a_file_that_comes_after_the_look_stays(folder, monkeypatch, ignored, data):
+    if ignored:
+        write(folder / ".git" / "info" / "exclude", "new/\n")
+    real, new, old = up._run_merge, folder / "new" / "deep.py", head(folder)
+
+    def late(*args):
+        new.parent.mkdir()
+        new.write_bytes(data)
+        return real(*args)
+    monkeypatch.setattr(up, "_run_merge", late)
+    code, msg = up.update(str(folder))
+    assert code == 1 and new.read_bytes() == data and head(folder) == old and _free(folder), msg

@@ -146,7 +146,6 @@ def test_a_file_windows_holds_open_does_not_leave_two_versions(folder):
 OWN = {
     "in a file of the update": ("aaa.py", b"mine = 3\n"),
     "in another file": ("own.py", b"mine = 3\n"),
-    "a file only the new version has": ("new/deep.py", b"n ="),            # also: git ended while it wrote it
 }
 
 
@@ -190,7 +189,8 @@ def test_nothing_is_touched_through_a_folder_that_leads_elsewhere(folder, tmp_pa
     git(folder, "fetch", "origin")
     want = _new_bytes(folder, name)
     code, msg = up.update(str(folder))
-    assert code == 4 and (other / os.path.basename(name)).read_bytes() == want, msg
+    assert code == (1 if name == "new/deep.py" else 4)          # the old version has no such file: it is whole without it
+    assert (other / os.path.basename(name)).read_bytes() == want, msg
 
 
 @pytest.mark.parametrize("age", [-86400, 0, 86400])                       # the clock says nothing about it

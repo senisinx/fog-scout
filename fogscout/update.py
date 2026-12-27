@@ -526,7 +526,7 @@ def _put_back(root, note, path, old_id, new_id):
     if now == old_id:
         return None
     if now not in ("", new_id) or "?" in (now, old_id):
-        return False
+        return False if old_id else None                     # a new name: the old version is whole beside it
     full = os.path.join(root, path)
 
     def still():
@@ -662,6 +662,28 @@ def _index(root, *args) -> None:
     _drop_index(root)
 
 
+def _begun(root, note, files):
+    """(path, id) of the one file git had only begun to write, or None. git deletes first, then writes one file after the
+    other in the order of their names: everything before it is done, nothing behind it is touched. A beginning of the new
+    content alone proves nothing – that may be the user's. What has the same bytes in both versions says nothing."""
+    files = sorted((f for f in files if f[1] != f[2]), key=lambda f: (bool(f[2]), f[0].encode("utf-8")))
+    ids = [_content_id(root, f[0]) for f in files]
+    at = next((i for i, f in enumerate(files) if ids[i] != f[2]), 0)              # everything before it is done
+    if not at or ids[at] in ("", "?", files[at][1]) or not files[at][2]:
+        return None
+    if any(now != f[1] for now, f in zip(ids[at + 1:], files[at + 1:])):
+        return None
+    path = files[at][0]
+    code, whole = _git(root, "cat-file", "--filters", f"{note['new']}:{path}", raw=True)
+    try:
+        if code != 0 or os.path.getsize(os.path.join(root, path)) >= len(whole):
+            return None
+        with open(os.path.join(root, path), "rb") as fh:
+            return (path, ids[at]) if whole.startswith(fh.read(len(whole))) else None
+    except OSError:
+        return None
+
+
 def _restore(root, note):
     """Back to the old version of ``note``, with the index held: (is the folder exactly that now?, was anything changed
     for it?)."""
@@ -671,8 +693,15 @@ def _restore(root, note):
     files = _changed_files(root, old, new)
     if files is None:
         return False, False
-    files.sort(key=lambda f: os.path.basename(f[0]) != ".gitattributes")          # it says how the others are written
-    done = [_put_back(root, note, *f) for f in files]
+    begun = _begun(root, note, files)                        # first of all: the others are the proof
+    if begun:
+        files = [(p, old_id, begun[1] if p == begun[0] else new_id) for p, old_id, new_id in files]
+    files.sort(key=lambda f: (not begun or f[0] != begun[0], os.path.basename(f[0]) != ".gitattributes"))    # says how
+    done = []
+    for f in files:
+        done.append(_put_back(root, note, *f))
+        if begun and done == [False]:
+            return False, False
     for name in sorted(note["no_dirs"], key=len, reverse=True):
         try:
             os.rmdir(os.path.join(root, name))              # only an empty one
