@@ -4104,6 +4104,9 @@ def test_the_last_pings_show_at_once_and_stay_while_a_new_measurement_runs(app_r
         assert seen["ms"] == {code: 31.4} and "192.0.2.1" not in json.dumps(seen)
         assert "srv_ping_seen" in __import__("fogscout.config", fromlist=["x"]).LOCAL_KEYS
     finally:
+        for t in __import__("threading").enumerate():
+            if t.name == "ping":
+                t.join()                                                      # none outlives the stand-ins (FSC-0025)
         app.quit()
 
 

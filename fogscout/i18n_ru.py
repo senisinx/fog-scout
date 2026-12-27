@@ -663,8 +663,6 @@ T = {
         'Ни один регион не ответил (интернет/брандмауэр/VPN?).',
     'Bitte mindestens eine Region auswählen.':
         'Выберите хотя бы один регион.',
-    'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt. Windows fragt gleich nach Administratorrechten.':
-        'Разрешены: {names}.\n\nВсе остальные регионы серверов DBD блокируются в файле hosts Windows. Windows запросит права администратора.',
     '{n} vorhandene Einträge anderer Programme (z. B. Make Your Choice) für DBD-Server werden dabei entfernt.':
         'Существующие записи других программ (например, Make Your Choice) для серверов DBD будут удалены: {n}.',
     'Danach DBD neu starten, damit es wirkt.':
@@ -679,8 +677,6 @@ T = {
         'Удалить из файла hosts все блокировки регионов серверов DBD (включая блокировки Make Your Choice)?',
     'Alle Sperren für DBD-Serverregionen aus der hosts-Datei entfernen?':
         'Удалить из файла hosts все блокировки регионов серверов DBD?',
-    'Windows fragt gleich nach Administratorrechten. Danach DBD neu starten.':
-        'Windows запросит права администратора. Затем перезапустите DBD.',
     'Serverregionen freigeben':
         'Разрешить регионы серверов',
     'Alle Regionen freigegeben':
@@ -747,12 +743,6 @@ T = {
         'имя не удаётся разрешить',
     'Start mit Administratorrechten fehlgeschlagen (Fehler {code}).':
         'Не удалось запустить с правами администратора (ошибка {code}).',
-    'Hilfsprogramm nicht gestartet.':
-        'Вспомогательная программа не запущена.',
-    'Das Hilfsprogramm hat kein Ergebnis geliefert (Code {code}).':
-        'Вспомогательная программа не вернула результат (код {code}).',
-    'Zeitüberschreitung beim Schreiben der hosts-Datei.':
-        'Тайм-аут при записи файла hosts.',
     'Abgebrochen (keine Administratorrechte erteilt).':
         'Отменено (права администратора не предоставлены).',
     'Fehler: {error}':
@@ -4051,14 +4041,41 @@ T = {
         'Сиреневый пол, полупрозрачный — и в игре.',
     'Wichtig: In DBD unter Einstellungen → Grafik den Anzeigemodus „Fenster-Vollbild“ wählen. Im exklusiven Vollbild kann Windows kein Fenster über dem Spiel zeigen – die Karte bliebe unsichtbar.':
         'Важно: в DBD в «Настройки → Графика» выберите режим отображения «Оконный полноэкранный». В эксклюзивном полноэкранном режиме Windows не может показать окно поверх игры — карта останется невидимой.',
-    'Ungültiger Servername im Auftrag: {name}':
-        'Неверное имя сервера в задании: {name}',
-    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
-        'Файл hosts снова изменился сразу после записи (антивирус или другая программа?).',
-    'Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert.':
-        'Задание для вспомогательной программы не читается или неверно. Файл hosts не изменён.',
-    'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
-        'Нет разрешения на запись файла hosts (права администратора?).',
+    # FSC-0025: the admin helper answers with its exit code; what each means
+    'Programm und Hilfsprogramm passen nicht zusammen. Bitte Fog Scout beenden und neu starten. Die hosts-Datei ist unverändert (Code {code}).':
+        'Программа и вспомогательная программа не подходят друг к другу. Закройте Fog Scout и запустите снова. Файл hosts не изменён (код {code}).',
+    'Windows verweigert den Zugriff auf die hosts-Datei (Virenschutz?). Sie ist unverändert (Code {code}).':
+        'Windows отказывает в доступе к файлу hosts (антивирус?). Он не изменён (код {code}).',
+    'Die hosts-Datei wurde nicht gefunden (Code {code}).':
+        'Файл hosts не найден (код {code}).',
+    'Ein anderes Programm benutzt die hosts-Datei gerade. Sie ist unverändert (Code {code}).':
+        'Файл hosts сейчас использует другая программа. Он не изменён (код {code}).',
+    'Die Sicherungskopie der hosts-Datei ist nicht gelungen. Die hosts-Datei ist unverändert (Code {code}).':
+        'Не удалось создать резервную копию файла hosts. Файл hosts не изменён (код {code}).',
+    'Fehler vor dem Schreiben. Die hosts-Datei ist unverändert (Code {code}).':
+        'Ошибка до начала записи. Файл hosts не изменён (код {code}).',
+    'Keine Sicherungskopie möglich: Neben der hosts-Datei liegt {name}, und das ist keine gewöhnliche Datei. Die hosts-Datei ist unverändert (Code {code}).':
+        'Резервная копия невозможна: рядом с файлом hosts находится {name}, и это не обычный файл. Файл hosts не изменён (код {code}).',
+    'Ein anderes Programm hat die hosts-Datei gerade geändert. Bitte noch einmal anwenden. Fog Scout hat nichts geschrieben (Code {code}).':
+        'Другая программа только что изменила файл hosts. Примените ещё раз. Fog Scout ничего не записал (код {code}).',
+    'Das Schreiben ist abgebrochen. Die hosts-Datei kann teilweise geändert sein (Code {code}).':
+        'Запись прервалась. Файл hosts мог измениться частично (код {code}).',
+    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':
+        'Файл hosts был снова изменён сразу после записи, возможно, антивирусом или другой программой (код {code}).',
+    'Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code}).':
+        'Файл hosts записан, но проверить его после этого не удалось (код {code}).',
+    'Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code}).':
+        'Ошибка после начала записи. Состояние файла hosts неясно (код {code}).',
+    'Das Ende des Hilfsprogramms war nicht festzustellen. Ob die hosts-Datei geändert wurde, ist unklar.':
+        'Не удалось установить, как завершилась вспомогательная программа. Неясно, изменён ли файл hosts.',
+    'Das Hilfsprogramm endete unerwartet (Code {code}). Ob die hosts-Datei geändert wurde, ist unklar.':
+        'Вспомогательная программа неожиданно завершилась (код {code}). Неясно, изменён ли файл hosts.',
+    'Das Hilfsprogramm arbeitet noch. Das Ergebnis erscheint hier, sobald es fertig ist.':
+        'Вспомогательная программа ещё работает. Результат появится здесь, как только она закончит.',
+    'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt.':
+        'Разрешены: {names}.\n\nВсе остальные регионы серверов DBD блокируются в файле hosts Windows.',
+    'Windows fragt gleich nach Administratorrechten.':
+        'Windows запросит права администратора.',
     'Aufbau der Match-Daten speichern':
         'Сохранить структуру данных матчей',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':

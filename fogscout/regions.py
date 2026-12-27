@@ -18,13 +18,11 @@ regions can be measured too.
 from __future__ import annotations
 
 import concurrent.futures as cf
-import json
 import os
 import socket
 import statistics
 import struct
 import sys
-import tempfile
 import time
 
 from . import hostsedit
@@ -60,6 +58,7 @@ UNUSED = hostsedit.UNUSED                 # GameLift regions DBD does not use; b
 ALL_CODES = hostsedit.ALL_CODES
 MANAGED = hostsedit.MANAGED
 hosts_for = hostsedit.hosts_for
+block_list = hostsedit.block_list
 assert [c for c, _, _ in REGIONS] == hostsedit.VISIBLE_CODES
 
 
@@ -84,12 +83,6 @@ def current_state(text: str | None = None) -> dict:
         else:
             regions[code] = "frei"
     return {"regions": regions, "own": a["own"], "myc": a["myc"], "foreign": a["foreign_lines"]}
-
-
-def block_list(selected) -> list[str]:
-    """Server names to block so that only ``selected`` regions stay reachable."""
-    sel = set(selected)
-    return [h for c in ALL_CODES if c not in sel for h in hosts_for(c)]
 
 
 # ------------------------------------------------------------------ latency
@@ -230,100 +223,80 @@ def measure_all(codes=None, workers: int = 8) -> dict:
 
 
 # ------------------------------------------------------------------ applying (UAC)
-# 1.8.45: the elevated helper's own texts (hostsedit.BAD_NAME, CHANGED_AFTER, NO_RIGHTS, BAD_JOB – keep them
-# equal); it has no i18n and answers in German, so the English UI showed them in German
-HELPER_TEXTS = (N_("Ungültiger Servername im Auftrag: {name}"),
-                N_("Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes "
-                   "Programm?)."),
-                N_("Keine Schreibrechte auf die hosts-Datei (Administratorrechte?)."),
-                N_("Der Auftrag an das Hilfsprogramm ist nicht lesbar oder ungültig. Die hosts-Datei ist unverändert."))
-RESULT_MAX = 64 * 1024                  # bytes read of the helper's answer
+# FSC-0025: the helper answers with its exit code alone; these are the words for each. "unverändert" only where nothing
+# was written. The number stays in the text: it is all there is to say about the cause.
+OUTCOMES = {
+    hostsedit.EXIT_USAGE: N_("Programm und Hilfsprogramm passen nicht zusammen. Bitte Fog Scout beenden und neu starten. "
+                             "Die hosts-Datei ist unverändert (Code {code})."),
+    hostsedit.EXIT_DENIED: N_("Windows verweigert den Zugriff auf die hosts-Datei (Virenschutz?). Sie ist unverändert "
+                              "(Code {code})."),
+    hostsedit.EXIT_MISSING: N_("Die hosts-Datei wurde nicht gefunden (Code {code})."),
+    hostsedit.EXIT_IN_USE: N_("Ein anderes Programm benutzt die hosts-Datei gerade. Sie ist unverändert (Code {code})."),
+    hostsedit.EXIT_BACKUP: N_("Die Sicherungskopie der hosts-Datei ist nicht gelungen. Die hosts-Datei ist unverändert "
+                              "(Code {code})."),
+    hostsedit.EXIT_BEFORE: N_("Fehler vor dem Schreiben. Die hosts-Datei ist unverändert (Code {code})."),
+    hostsedit.EXIT_IN_THE_WAY: N_("Keine Sicherungskopie möglich: Neben der hosts-Datei liegt {name}, und das ist keine "
+                                  "gewöhnliche Datei. Die hosts-Datei ist unverändert (Code {code})."),
+    hostsedit.EXIT_MEANWHILE: N_("Ein anderes Programm hat die hosts-Datei gerade geändert. Bitte noch einmal anwenden. "
+                                 "Fog Scout hat nichts geschrieben (Code {code})."),
+    hostsedit.EXIT_WRITING: N_("Das Schreiben ist abgebrochen. Die hosts-Datei kann teilweise geändert sein (Code {code})."),
+    hostsedit.EXIT_DIFFERS: N_("Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom "
+                               "Virenschutz oder einem anderen Programm (Code {code})."),
+    hostsedit.EXIT_UNREAD: N_("Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code})."),
+    hostsedit.EXIT_AFTER: N_("Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code})."),
+}
+WAIT_TIMEOUT, INFINITE = 0x102, 0xFFFFFFFF
 
 
-def helper_result(res) -> dict:
-    """The helper's answer with its error in the UI language (a text it names that is not ours stays as it is)."""
-    if not isinstance(res, dict):
-        return {"ok": False, "error": str(res)}
-    text, args = res.get("error_text"), res.get("error_args")
-    if text in HELPER_TEXTS:
-        try:
-            res = dict(res, error=_(text, **(args if isinstance(args, dict) else {})))
-        except (KeyError, IndexError, ValueError):
-            pass
-    return res
+def order(allowed) -> list[str]:
+    """The three words for the helper (hostsedit.read_order): the ``allowed`` regions, None = release all."""
+    if allowed is None:
+        return [hostsedit.ORDER, "release", "all"]
+    allowed = set(allowed)
+    return [hostsedit.ORDER, "allow", ",".join(c for c in hostsedit.VISIBLE_CODES if c in allowed)]
 
 
-def _answer(path: str) -> dict:
-    """What the helper wrote; {} when it wrote nothing that can be read."""
-    try:
-        with open(path, "rb") as fh:
-            res = json.loads(fh.read(RESULT_MAX).decode("utf-8"))
-    except (OSError, ValueError, RecursionError):
-        return {}
-    return res if isinstance(res, dict) else {}
-
-
-def outcome(code, answer: dict) -> dict:
-    """FSC-0003 (review, findings 4 and 14): what a run of the helper came to. Its exit code says whether the hosts file
-    was changed; the ``answer`` only adds the words, and only when it does not say something else."""
+def outcome(code) -> dict:
+    """What a run of the helper came to: {"ok": True, "changed": bool} or {"ok": False, "error": text}. None = its end
+    was not seen. A code that is not one of ours never says the file is unchanged."""
     if code in (hostsedit.EXIT_CHANGED, hostsedit.EXIT_SAME):
-        res = {"ok": True, "changed": code == hostsedit.EXIT_CHANGED}
-        if all(answer.get(k) is v for k, v in res.items()):
-            if isinstance(answer.get("backup"), str):
-                res["backup"] = answer["backup"]
-            if isinstance(answer.get("dns_flushed"), bool):
-                res["dns_flushed"] = answer["dns_flushed"]
-        return res
-    if code == hostsedit.EXIT_FAILED and answer.get("ok") is False and isinstance(answer.get("error"), str):
-        return helper_result({k: answer[k] for k in ("ok", "error", "error_text", "error_args") if k in answer})
-    return {"ok": False, "error": _("Das Hilfsprogramm hat kein Ergebnis geliefert (Code {code}).", code=code)}
+        return {"ok": True, "changed": code == hostsedit.EXIT_CHANGED}
+    if code is None:
+        return {"ok": False, "error": _("Das Ende des Hilfsprogramms war nicht festzustellen. Ob die hosts-Datei geändert "
+                                        "wurde, ist unklar.")}
+    if code not in OUTCOMES:
+        return {"ok": False, "error": _("Das Hilfsprogramm endete unerwartet (Code {code}). Ob die hosts-Datei geändert "
+                                        "wurde, ist unklar.", code=code)}
+    return {"ok": False, "error": _(OUTCOMES[code], code=code, name="hosts" + hostsedit.BACKUP_PART)}
 
 
-def run_job(job: dict, hwnd: int | None = None, timeout: float = 90.0) -> dict:
-    """Write the hosts file through the elevated helper (Windows asks for administrator rights).
+def run_job(allowed, hwnd: int | None = None, waiting=None, timeout: float = 90.0) -> dict:
+    """Write the hosts file through the elevated helper (Windows asks for administrator rights): only the ``allowed``
+    regions stay reachable, None = all of them. FSC-0025: the order is three words on the command line, the answer the
+    exit code – no file lies between the two.
 
-    Both files are created here, by the normal user: the elevated helper only
-    reads the job and overwrites the result file, so the program can read the
-    result back (files created by an elevated process belong to Administrators).
-    FSC-0003: they lie in a new folder, and the result file is empty – the helper refuses one that has content, another
-    name or another place (hostsedit._open_result). What happened is told by its exit code (``outcome``).
-    """
-    if IS_WIN and _already_elevated():
+    ``waiting()`` is called once when the helper still works after ``timeout`` seconds. It is never ended – that could
+    hit the middle of a write – and its real result is waited for (in the Server tab's own daemon thread)."""
+    words = order(allowed)
+    if not IS_WIN or _already_elevated():
         # 1.38.57 (security review): the program already has administrator rights ("Run as administrator", or UAC
         # is off) – the job runs here, without "runas": ShellExecute would look up how to run the helper in
         # HKCU\\Software\\Classes first, which any program of the user may change, and start that with our rights
-        try:
-            return helper_result(hostsedit.apply_job(job))
-        except PermissionError:
-            return helper_result(hostsedit._failed(hostsedit.NO_RIGHTS))
-        except Exception as e:                      # report everything, as the helper does
-            return {"ok": False, "error": f"{type(e).__name__}: {e}"}
-    work = tempfile.mkdtemp(prefix=hostsedit.WORK_PREFIX)
-    job_f, res_f = os.path.join(work, hostsedit.JOB_NAME), os.path.join(work, hostsedit.RESULT_NAME)
-    made = []                                       # only what this run made is taken away again
+        # (not Windows: tests only, on a copy)
+        return outcome(hostsedit.main(["hostsedit.py", *words]))
+    proc, err = start_elevated("hostsedit", words, hwnd)
+    if err:
+        return err
+    k32 = _kernel32()
     try:
-        with open(job_f, "x", encoding="utf-8") as fh:
-            made.append(job_f)
-            json.dump(job, fh)
-        with open(res_f, "x", encoding="utf-8"):
-            made.append(res_f)
-        if not IS_WIN:                              # tests: no elevation, DBDMS_HOSTS_FILE points to a copy
-            code = hostsedit.main(["hostsedit.py", job_f, res_f])
-        else:
-            res, code = _run_elevated("hostsedit", job_f, res_f, timeout, hwnd)
-            if res is not None:
-                return res
-        return outcome(code, _answer(res_f))
+        ended = k32.WaitForSingleObject(proc, int(timeout * 1000))
+        if ended == WAIT_TIMEOUT:
+            if waiting:
+                waiting()
+            ended = k32.WaitForSingleObject(proc, INFINITE)
+        return outcome(exit_code(proc) if ended == 0 else None)
     finally:
-        for f in made:
-            try:
-                os.remove(f)
-            except OSError:
-                pass
-        try:
-            os.rmdir(work)
-        except OSError:                             # not empty: the helper still has its file open (timeout)
-            pass
+        k32.CloseHandle(proc)
 
 
 def _already_elevated() -> bool:
@@ -341,7 +314,7 @@ def _python_exe() -> str:
 
 # 1.31 (.exe, stage 3): the helper that runs with administrator rights. From start.bat it is its own script
 # (pythonw.exe -I -S hostsedit.py …); the packaged program has no loose .py files, so it starts itself with
-# ``--helper <name>`` (__main__.run_helper) – only these names, the arguments are the job/result files.
+# ``--helper <name>`` (__main__.run_helper) – only these names, the arguments are the words of order().
 HELPERS = ("hostsedit",)
 
 
@@ -356,23 +329,6 @@ def helper_command(name: str, args) -> tuple[str, str]:
     script = os.path.join(os.path.dirname(os.path.abspath(__file__)), name + ".py")
     # -I -S: isolated, no site-packages / .pth files – the helper needs the standard library only
     return _python_exe(), f'-I -S "{script}" {quoted}'.rstrip()
-
-
-def _run_elevated(helper, job_f, res_f, timeout, hwnd=None):
-    """Start the helper with "runas" (UAC prompt) and wait.
-    Returns (error dict or None, exit code)."""
-    proc, err = start_elevated(helper, [job_f, res_f], hwnd)
-    if err:
-        return err, None
-    k32 = _kernel32()
-    code = None
-    try:
-        if k32.WaitForSingleObject(proc, int(timeout * 1000)) != 0:
-            return {"ok": False, "error": _("Zeitüberschreitung beim Schreiben der hosts-Datei.")}, None
-        code = exit_code(proc)
-    finally:
-        k32.CloseHandle(proc)
-    return None, code
 
 
 def _kernel32():
@@ -425,7 +381,7 @@ def start_elevated(helper, args, hwnd=None):
             return None, {"ok": False, "cancelled": True, "error": _("Abgebrochen (keine Administratorrechte erteilt).")}
         return None, {"ok": False, "error": _("Start mit Administratorrechten fehlgeschlagen (Fehler {code}).", code=err)}
     if not sei.hProcess:
-        return None, {"ok": False, "error": _("Hilfsprogramm nicht gestartet.")}
+        return None, outcome(None)       # started, but nothing to watch it by
     return sei.hProcess, None
 
 

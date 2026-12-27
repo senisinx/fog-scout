@@ -92,9 +92,12 @@ jobs:
           # 1.35: start times of the packaged program on Windows (shown only – no limit, runners are shared)
           $st = (Get-Content $out -Raw | ConvertFrom-Json).start
           Write-Output ("Start: bis Python {0} ms, alle Module {1} ms" -f $st.python_ms, $st.modules_ms)
-          # the elevated helpers are the .exe itself; without its two files a helper only prints usage (code 2)
-          $h = Start-Process -FilePath "dist\FogScout\FogScout.exe" -ArgumentList "--helper", "hostsedit" -Wait -PassThru
-          if ($h.ExitCode -ne 2) { throw "--helper hostsedit: Code $($h.ExitCode) statt 2" }
+          # the elevated helper is the .exe itself; what is not exactly one of its orders ends with code 2 and opens nothing:
+          # none, the form of before FSC-0025 (two files), one that names a server
+          foreach ($order in @(), @("C:\none\job.json", "C:\none\result.json"), @("v2", "allow", "eu-west-1,example.com")) {
+            $h = Start-Process -FilePath "dist\FogScout\FogScout.exe" -ArgumentList (@("--helper", "hostsedit") + $order) -Wait -PassThru
+            if ($h.ExitCode -ne 2) { throw "--helper hostsedit ${order}: Code $($h.ExitCode) statt 2" }
+          }
           $size = (Get-ChildItem -Recurse "dist\FogScout" | Measure-Object -Sum Length).Sum / 1MB
           Write-Output ("Ordnergröße: {0:N0} MB" -f $size)
           # 1.35.1: the largest files – what a smaller setup would have to start with (shown only)
