@@ -1,5 +1,6 @@
 """FSC-0028 (8): what an answer left on the windows of the editors goes with the service, the key, the permission and the
 cut (or picture) it was given for. No network, made-up keys only."""
+import collections
 import types
 
 import pytest
@@ -8,12 +9,13 @@ from PIL import Image
 pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
+import test_ai_exact  # noqa: E402
 import test_ai_review_ui  # noqa: E402
 from fogscout import askai, sequence  # noqa: E402
 from test_ai_review_ui import BUTTONS, CLAUDE, OPENAI, _pump, _switch  # noqa: E402
 
 qapp, held, editor = test_ai_review_ui.qapp, test_ai_review_ui.held, test_ai_review_ui.editor      # the fixtures
-card = test_ai_review_ui.card
+card, search = test_ai_review_ui.card, test_ai_exact.search
 
 OTHER = askai.Key("claude", str(CLAUDE)[:-1] + "z")
 CUT = {"summary": "S", "ops": [{"op": "cut", "from": 0, "to": 2}], "question": ""}
@@ -486,3 +488,156 @@ def test_r1_24_each_button_of_the_thumbnail_asks_for_itself(qapp, editor, held, 
     except Saves:
         saves = True
     assert (editor._state() != base, saves) == ((False, False) if changed else (button == "title", button == "picture"))
+
+
+# ------------------------------------------------------------------ first review: the search with its real window and one queue
+class _Search:
+    """The App of ``search`` with the real window of the search. Clicks and answers wait in one queue, as in App.events."""
+
+    def __init__(self, c, parent):
+        from fogscout import palette, qt_palette, qt_window
+        self.c, self.queue = c, collections.deque()
+        self.p = qt_palette.CommandPalette(parent, lambda action, arg=None: self.queue.append(("ui", action, arg)))
+        c.events = types.SimpleNamespace(put=self.queue.append)
+        entries = [palette.Entry("setting", f"s:{i}", f"Antwort {i}", action="found") for i in range(1, 9)]
+        c.qt = types.SimpleNamespace(palette=self.p, _palette_entries=entries)
+        c.qt.palette_entries = types.MethodType(qt_window.MainWindow.palette_entries, c.qt)
+        self.p.open(entries, [], claude=True, text="wo")
+        self.p._stats = True
+
+    def click(self, kind="ask"):
+        from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QListWidgetItem
+        from fogscout.qt_palette import ROLE
+        it = QListWidgetItem()                                       # the row „… fragen“ ("wo" is too short for one)
+        it.setData(ROLE, (kind, "wo"))
+        assert it.flags() & Qt.ItemIsSelectable
+        self.p._run(it, alt=False)
+
+    def step(self):
+        """The App's loop takes the next event."""
+        what, *event = self.queue.popleft()
+        (self.c._palette_event if what == "ui" else self.c._claude_event)(*event)
+
+    def job(self):
+        while self.queue:
+            self.step()
+        return self.c.asker._jobs.get_nowait()
+
+    def rows(self):
+        from fogscout.qt_palette import ROLE
+        items = [self.p.rows.item(i).data(ROLE) for i in range(self.p.rows.count())]
+        return [v[1].id for v in items if v[0] == "entry"]
+
+
+@pytest.fixture
+def window(qapp, search, monkeypatch):
+    from PySide6.QtWidgets import QWidget
+    from fogscout import app_palette
+    parent = QWidget()
+    parent.resize(900, 600)
+    parent.show()
+    c = search()
+    monkeypatch.setattr(app_palette.PaletteMixin, "_joined", lambda self: types.SimpleNamespace(rounds=[], off=[]), raising=False)
+    monkeypatch.setattr("fogscout.statsclaude.summary", lambda *_a: {"rounds": 99})
+    monkeypatch.setattr("fogscout.statsclaude.enough", lambda _d: True)
+    yield _Search(c, parent)
+    parent.close()
+
+
+@pytest.mark.parametrize("kind", ["ask", "ask_stats"])
+@pytest.mark.parametrize("order", ["answer first", "click first"])
+@pytest.mark.parametrize("was", ["waiting", "shown"])
+def test_r1_04_an_answer_from_before_the_click_is_not_shown_after_it(window, order, was, kind):
+    w, c = window, window.c
+    w.click(kind)
+    first = w.job()
+    if was == "shown":
+        c.asker._do(*first)
+        w.step()
+        assert w.p.answer.text() == "alt" and w.rows() == (["s:1"] if kind == "ask" else [])
+    if order == "answer first":
+        c.asker._do(*first)                                          # in the queue, not yet looked at
+        w.click(kind)
+        w.step()
+    else:
+        w.click(kind)
+        c.asker._do(*first)
+        w.step()
+        assert len(w.queue) == 1
+        w.step()
+    assert "denkt nach" in w.p.answer.text() and w.rows() != ["s:1"]
+    second = w.job()
+    c.said = "neu"
+    c.asker._do(*second)
+    w.step()
+    assert w.p.answer.text() == "neu" and w.rows() == (["s:2"] if kind == "ask" else [])
+
+
+def test_r1_04_an_error_leaves_no_rows_of_the_answer_before(window, monkeypatch):
+    def fail(*_a):
+        raise askai.AskError("busy")
+    w, c = window, window.c
+    w.click()
+    c.asker._do(*w.job())
+    w.step()
+    assert w.rows() == ["s:1"]
+    monkeypatch.setattr(askai, "ask", fail)
+    w.click()
+    c.asker._do(*w.job())
+    w.step()
+    assert "überlastet" in w.p.answer.text() and w.rows() != ["s:1"]
+
+
+@pytest.mark.parametrize("was", ["waiting", "shown"])
+@pytest.mark.parametrize("change", ["the box", "the service", "the key", "erased"])
+def test_r1_11_the_search_drops_what_it_shows_with_the_permission(window, change, was):
+    """The window „Einrichten“ can be used while the search is open."""
+    w, c = window, window.c
+    w.click()
+    job = w.job()
+    if was == "shown":
+        c.asker._do(*job)
+        w.step()
+        assert w.rows() == ["s:1"]
+    if change == "the box":
+        c.cl_on_var.set(False)
+        c._claude_box()
+    elif change == "the service":
+        c.pick("ChatGPT (OpenAI)")
+    else:
+        c.cl_key_var.set(str(OTHER) if change == "the key" else "")
+    assert "geändert" in w.p.answer.text() and w.rows() != ["s:1"]
+    c.cl_on_var.set(True)
+    c._claude_box()
+    if was == "waiting":
+        c.asker._do(*job)
+        w.step()
+    assert w.p.answer.text() != "alt" and w.rows() != ["s:1"]
+
+
+def test_r1_11_nothing_changed_nothing_dropped(window):
+    """Not red before."""
+    w, c = window, window.c
+    w.click()
+    c.asker._do(*w.job())
+    w.step()
+    c.cl_image_var.set(True)
+    c._claude_box()
+    assert w.p.answer.text() == "alt" and w.rows() == ["s:1"]
+
+
+def test_r1_23_a_waiting_question_whose_key_is_gone_is_taken_out_and_said(window):
+    """Not red before."""
+    w, c = window, window.c
+    w.click()
+    while w.queue:
+        w.step()
+    permit = c._palette_permit
+    assert c.asker._jobs.qsize() == 1
+    c.asker.drop(CLAUDE)
+    assert c.asker._jobs.qsize() == 0
+    (event,) = w.queue
+    assert event[:2] == ("claude", "error") and event[2]["permit"] is permit and event[2]["error"] == "nokey"
+    w.step()
+    assert "Kein API-Key" in w.p.answer.text()

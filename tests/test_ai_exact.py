@@ -323,8 +323,11 @@ def test_07_an_earlier_answer_is_not_shown_for_the_later_question(search, monkey
 def test_07_a_waiting_question_that_loses_its_key_says_nothing_for_the_later_one(search):
     c = search()
     c._palette_ask("wo")
+    first, posted = c._palette_permit, []
     c._palette_permit = askai.Permit(c._claude_key)                  # asked again meanwhile
+    c.events = types.SimpleNamespace(put=lambda e: (posted.append(e), c._claude_event(*e[1:])))
     c.asker.drop(KEYS["claude"])
+    assert c.asker._jobs.qsize() == 0 and [e[2]["permit"] for e in posted] == [first]      # it did happen
     assert c.qt.palette.errors == [] and c.qt.palette.shown == []
 
 
