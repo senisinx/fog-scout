@@ -196,20 +196,20 @@ class PaletteMixin:
             self.qt.palette_entries(self._palette_build(), recent=self.settings.get("palette_recent") or [],
                                     claude=self._claude_ready(), stats=self._claude_stats_ready())
         elif action == "palette_pick":
-            entry_id, alt = arg
+            entry_id, alt, *permit = arg
             e = getattr(self, "_palette_by_id", {}).get(entry_id)
             if e is None:
                 return
             self.settings.set("palette_recent", palette.remember(self.settings.get("palette_recent") or [], e.id))
             self._save_soon()
             self.qt.palette_entries(self.qt._palette_entries, recent=self.settings.get("palette_recent"))
-            self._palette_run(e, bool(alt))
-        elif action == "palette_ask":
-            self._palette_ask(str(arg or ""))
-        elif action == "palette_ask_stats":
-            self._palette_ask_stats(str(arg or ""))
+            self._palette_run(e, bool(alt), *permit)
+        else:
+            question, permit = arg if isinstance(arg, tuple) else (arg, None)
+            if permit is None or permit is self._palette_permit:     # else: clicked again, typed on or closed since
+                (self._palette_ask if action == "palette_ask" else self._palette_ask_stats)(str(question or ""), permit)
 
-    def _palette_run(self, e, alt: bool):
+    def _palette_run(self, e, alt: bool, permit=None):
         q = self.qt
         if e.action == "found":
             q.go_to_found(e.arg)
@@ -239,8 +239,8 @@ class PaletteMixin:
              "layout": self.next_variant, "floor": self.next_floor, "choose": lambda: q.show_page("maps"),
              "test": self.test_overlay, "edit": self.toggle_edit, "record": self.record_toggle,
              "clip": self.mark_clip, "diagnose": self.show_diagnose, "setup": lambda: q.show_setup(True),
-             "update": self._palette_update, "claude_week": lambda: self._palette_ask_fixed("week"),
-             "claude_build": lambda: self._palette_ask_fixed("build"),
+             "update": self._palette_update, "claude_week": lambda: self._palette_ask_fixed("week", permit),
+             "claude_build": lambda: self._palette_ask_fixed("build", permit),
              "back": lambda: q.go(-1), "forward": lambda: q.go(1)}.get(e.action, lambda: None)()
 
     def _palette_update(self):
@@ -265,34 +265,43 @@ class PaletteMixin:
         from .qt_common import ai_changed
         ai_changed()
         p = getattr(getattr(self, "qt", None), "palette", None)
-        if p is not None and p.isVisible() and p.permit_over():
+        if p is not None and p.permit_over():             # Codex 11: also while the window around it is hidden
             p.show_error(self._claude_words("changed"))
 
-    def _palette_ask(self, question: str):
-        if not question.strip():
-            return
-        if not self.settings.get("claude_on", False):
-            return
-        key = self._claude_key()
-        if not askai.valid_key(key):
-            self.qt.palette.show_error(askai.error_text("nokey"))
+    def _palette_permit_of(self, kind: str):
+        """What a question of the search may be asked with, as it is now – at the click on it."""
+        return askai.Permit((lambda: self._claude_key() if self.settings.get("claude_on", False) else "")
+                            if kind == "ask" else lambda: self._claude_key() if self._claude_stats_ready() else "")
+
+    def _palette_no(self, text: str):
+        """FSC-0028 (Codex 04): the question ends here – nothing is sent, waited for or shown of another one."""
+        self._palette_permit = None
+        self.qt.palette.show_error(text)
+
+    def _palette_may(self, kind: str, permit):
+        """The key of the click, or "" and the search says why. ``permit`` None: it is asked now."""
+        self._palette_permit = permit = permit or self._palette_permit_of(kind)
+        key = permit.key()
+        if not key:                           # FSC-0022 (3): not allowed any more – never with the bare key
+            self._palette_no(askai.error_text("changed" if askai.valid_key(self._claude_key()) else "nokey"))
+        return key
+
+    def _palette_ask(self, question: str, permit=None):
+        if not question.strip() or not self._palette_may("ask", permit):
             return
         catalogue, ids = claude_catalogue(getattr(self, "_palette_by_id", {}).values())
         if not catalogue:                     # nothing fixed to offer: nothing is sent
-            self.qt.palette.show_error(_("{ki} hat nichts Passendes gefunden."))
+            self._palette_no(_("{ki} hat nichts Passendes gefunden."))
             return
-        self._palette_permit = askai.Permit(lambda: self._claude_key() if self.settings.get("claude_on", False) else "")
         self._claude_ids = ids                # with its permit: an answer is only read with the ids of its own question
-        key = self._palette_permit.key()
-        if not key:                           # FSC-0022 (3): not allowed any more – never with the bare key
-            self.qt.palette.show_error(askai.error_text("changed"))
-            return
-        self._asker().ask(key, question, catalogue)
+        key = self._palette_may("ask", self._palette_permit)
+        if key:
+            self._asker().ask(key, question, catalogue)
 
-    def _palette_ask_stats(self, question: str):
+    def _palette_ask_stats(self, question: str, permit=None):
         """1.35: a statistics question – the question and statsclaude.summary (counts and rates per group, never a
         single round, never a name) go to Claude once; the answer comes back as plain text."""
-        if not question.strip() or not self._claude_stats_ready():
+        if not question.strip() or not self._palette_may("ask_stats", permit):
             return
         try:
             j = self._joined()
@@ -300,26 +309,26 @@ class PaletteMixin:
         except Exception:
             import logging
             logging.getLogger("fogscout").exception("Claude: Statistik zusammenfassen")
-            self.qt.palette.show_error(_("Die Statistik liess sich nicht zusammenfassen – Details im Log."))
+            self._palette_no(_("Die Statistik liess sich nicht zusammenfassen – Details im Log."))
             return
-        if not data.get("rounds"):
-            self.qt.palette.show_error(_("Noch keine Runden – {ki} hätte nichts zum Auswerten."))
-            return
-        if not statsclaude.enough(data):      # 1.55.4 (audit SEC-4): never the values of a single round
-            self.qt.palette.show_error(_("Zu wenige Runden – {ki} bekommt die Statistik erst ab {n} Runden.",
-                                         n=statsclaude.MIN_GROUP))
-            return
-        self._stats_send(question, data)
+        if self._stats_enough(data.get("rounds"), data):
+            self._stats_send(question, data, self._palette_permit)
 
-    def _stats_send(self, question: str, data: dict):
-        self._palette_permit = askai.Permit(lambda: self._claude_key() if self._claude_stats_ready() else "")
-        key = self._palette_permit.key()
-        if not key:                           # as in _palette_ask
-            self.qt.palette.show_error(askai.error_text("changed"))
-            return
-        self._asker().ask_stats(key, question, data)
+    def _stats_enough(self, rounds, data: dict) -> bool:
+        if not rounds:
+            self._palette_no(_("Noch keine Runden – {ki} hätte nichts zum Auswerten."))
+        elif not statsclaude.enough(data):    # 1.55.4 (audit SEC-4): never the values of a single round
+            self._palette_no(_("Zu wenige Runden – {ki} bekommt die Statistik erst ab {n} Runden.", n=statsclaude.MIN_GROUP))
+        else:
+            return True
+        return False
 
-    def _palette_ask_fixed(self, kind: str):
+    def _stats_send(self, question: str, data: dict, permit=None):
+        key = self._palette_may("ask_stats", permit)
+        if key:
+            self._asker().ask_stats(key, question, data)
+
+    def _palette_ask_fixed(self, kind: str, permit=None):
         """1.36: "Woche zusammenfassen" / "Welcher Build läuft am besten?" – the palette opens again with the
         question in its field and Claude's answer below it; sent like a statistics question (statsclaude)."""
         if not self._claude_stats_ready():
@@ -329,6 +338,8 @@ class PaletteMixin:
                     _("Welche meiner Perks laufen am besten – getrennt nach Killer und Survivor?"))
         q = self.qt
         q.palette.open(q._palette_entries, q._palette_recent, q._palette_claude, text=question)
+        if not self._palette_may("ask_stats", permit):
+            return
         try:
             j = self._joined()
             data = (statsclaude.week(j.rounds, j.off, time.time()) if kind == "week"
@@ -336,18 +347,12 @@ class PaletteMixin:
         except Exception:
             import logging
             logging.getLogger("fogscout").exception("Claude: Statistik zusammenfassen")
-            q.palette.show_error(_("Die Statistik liess sich nicht zusammenfassen – Details im Log."))
+            self._palette_no(_("Die Statistik liess sich nicht zusammenfassen – Details im Log."))
             return
         rounds = (data["this_week"]["rounds"] + data["last_week"]["rounds"]) if kind == "week" else data["rounds"]
-        if not rounds:
-            q.palette.show_error(_("Noch keine Runden – {ki} hätte nichts zum Auswerten."))
-            return
-        if not statsclaude.enough(data):      # 1.55.4 (audit SEC-4): never the values of a single round
-            q.palette.show_error(_("Zu wenige Runden – {ki} bekommt die Statistik erst ab {n} Runden.",
-                                   n=statsclaude.MIN_GROUP))
-            return
-        q.palette.show_waiting()
-        self._stats_send(question, data)
+        if self._stats_enough(rounds, data):
+            q.palette.show_waiting()
+            self._stats_send(question, data, self._palette_permit)
 
     def _asker(self):
         a = getattr(self, "asker", None)
@@ -367,7 +372,7 @@ class PaletteMixin:
                                    else self._claude_words(data.get("error", "net")))
             return
         p = getattr(getattr(self, "qt", None), "palette", None)
-        if p is None or not p.isVisible() or p.field.text().strip() != str(data.get("question", "")).strip():
+        if p is None or p.isHidden() or p.field.text().strip() != str(data.get("question", "")).strip():
             return                            # closed or typed on meanwhile: the answer is stale
         permit = p.permit
         if permit is None or data.get("permit") is not permit:

@@ -600,8 +600,8 @@ class _Palette:
     def text(self):
         return "wo"
 
-    def isVisible(self):
-        return True
+    def isHidden(self):
+        return False
 
     def show_answer(self, *a):
         self.shown.append(a)

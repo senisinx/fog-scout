@@ -502,7 +502,7 @@ class _Search:
         entries = [palette.Entry("setting", f"s:{i}", f"Antwort {i}", action="found") for i in range(1, 9)]
         c.qt = types.SimpleNamespace(palette=self.p, _palette_entries=entries)
         c.qt.palette_entries = types.MethodType(qt_window.MainWindow.palette_entries, c.qt)
-        self.p.permit_of = getattr(c, "_palette_permit_of", None)    # as App does with its window
+        self.p.permit_of = c._palette_permit_of    # as App does with its window
         self.p.open(entries, [], claude=True, text="wo")
         self.p._stats = True
 
