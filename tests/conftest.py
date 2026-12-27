@@ -10,6 +10,7 @@ import ipaddress
 import os
 import socket
 import sys
+import warnings
 import threading
 
 import pytest
@@ -327,6 +328,23 @@ def file_link():
             raise
         return True
     return make
+
+
+@pytest.fixture(autouse=True)
+def _no_question_stays_open_into_the_next_test(request):
+    """FSC-0025 (CI): a question (qt_pages.MessageBox, modal for the whole program) that a test leaves open swallows every
+    shortcut of the next test's window in the same worker – two tests of the picture editor failed that way. It is closed
+    here, and the warning names the test that left it."""
+    yield
+    widgets = sys.modules.get("PySide6.QtWidgets")
+    if widgets is None or not isinstance(widgets.QApplication.instance(), widgets.QApplication):
+        return
+    for _ in range(10):
+        left = widgets.QApplication.activeModalWidget()
+        if left is None:
+            return
+        warnings.warn(f"{request.node.nodeid} left {type(left).__name__} open: {left.windowTitle()!r}", stacklevel=1)
+        left.hide()
 
 
 @pytest.fixture(autouse=True)
