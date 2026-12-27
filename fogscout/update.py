@@ -550,9 +550,20 @@ def _content_id(root, path):
     return out if code == 0 and FULL_ID.fullmatch(out) else "?"
 
 
+def _id_now(root, path, old_id):
+    """``_content_id``, but ``old_id`` for a file git has not seen change since it wrote it: after another core.autocrlf
+    the same bytes give another id. .git/index is the old one until an update is through; a file git was told to
+    overlook proves nothing."""
+    now, name = _content_id(root, path), ":(literal)" + path
+    if (now not in ("", "?", old_id) and old_id and _git(root, "ls-files", "-v", "--", name) == (0, "H " + path)
+            and _git(root, "diff-files", "--quiet", "--", name)[0] == 0):
+        return old_id
+    return now
+
+
 def _put_back(root, note, path, old_id, new_id):
     """One file as the old version has it: False = left as it is (not the update's doing), None = it was like that."""
-    now = _content_id(root, path)
+    now = _id_now(root, path, old_id)
     if now == old_id:
         return None
     if now not in ("", new_id) or "?" in (now, old_id):
@@ -692,12 +703,26 @@ def _index(root, *args) -> None:
     _drop_index(root)
 
 
+def _forget_sizes(root, paths) -> None:
+    """After another core.autocrlf a file put back has another size than the index says, and git then calls it changed
+    without a look at what is in it: these entries anew, without a size."""
+    if not paths or _git(root, "diff-files", "--quiet")[0] == 0:
+        return
+    for n in range(0, len(paths), 100):                      # a command line has an end
+        code, out = _git(root, "ls-files", "-s", "-z", "--", *(":(literal)" + p for p in paths[n:n + 100]))
+        entries = [e.split("\t", 1) for e in out.split("\0") if e] if code == 0 else []
+        if entries:
+            _index(root, "update-index", *(x for info, path in entries
+                                           for x in ("--cacheinfo", ",".join([*info.split()[:2], path]))))
+    _index(root, "update-index", "-q", "--refresh")
+
+
 def _begun(root, note, files):
     """(path, id) of the one file git had only begun to write, or None. git deletes first, then writes one file after the
     other in the order of their names: everything before it is done, nothing behind it is touched. A beginning of the new
     content alone proves nothing – that may be the user's. What has the same bytes in both versions says nothing."""
     files = sorted((f for f in files if f[1] != f[2]), key=lambda f: (bool(f[2]), f[0].encode("utf-8")))
-    ids = [_content_id(root, f[0]) for f in files]
+    ids = [_id_now(root, *f[:2]) for f in files]
     at = next((i for i, f in enumerate(files) if ids[i] != f[2]), 0)              # everything before it is done
     if not at or ids[at] in ("", "?", files[at][1]) or not files[at][2]:
         return None
@@ -738,6 +763,7 @@ def _restore(root, note):
         except OSError:
             pass
     _index(root, "update-index", "-q", "--refresh")
+    _forget_sizes(root, [f[0] for f, back in zip(files, done) if back and f[1]])
     return False not in done and _clean(root) and _at(root, branch, old), True in done
 
 

@@ -447,3 +447,34 @@ def test_a_half_file_git_was_told_to_overlook_does_not_count_as_whole(folder, mo
     git(folder, "update-index", flag, "zzz.py")
     _cut_off(folder, monkeypatch, lambda: (_put_new(folder, "aaa.py"), (folder / "zzz.py").write_bytes(b"z")))
     assert up.update(str(folder))[0] == 4 and (folder / "zzz.py").read_bytes() == b"z"
+
+
+def _other_line_ends(folder, value):
+    """The setting changed long after the clone: git has not looked at the contents since, and takes them for unchanged."""
+    for path in folder.rglob("*"):
+        if path.is_file() and ".git" not in path.parts:
+            os.utime(path, (1.6e9,) * 2)
+    git(folder, "update-index", "--refresh")
+    git(folder, "config", "core.autocrlf", value)
+    assert git(folder, "status", "--porcelain").stdout == ""
+
+
+@pytest.mark.parametrize("value", ["false", "input"])
+@pytest.mark.parametrize("how", ["broke off", "cut off", "cut off in a file"])
+def test_other_line_ends_since_the_clone_do_not_stop_the_program(folder, monkeypatch, value, how):
+    _other_line_ends(folder, value)
+    names = {str(p.relative_to(folder)) for p in folder.rglob("*") if p.is_file() and ".git" not in p.parts}
+    if how == "broke off":
+        works = _breaks(monkeypatch, lambda: _put_new(folder, "aaa.py", "new/deep.py"))
+        code, msg = up.update(str(folder))
+        works()
+    else:
+        _cut_off(folder, monkeypatch, lambda: _until(folder, "zzz.py", b"z") if how == "cut off in a file" else
+                 _put_new(folder, "aaa.py", "new/deep.py"))
+        code, msg = up._finish_earlier(str(folder))
+    assert code == 1 and "wiederhergestellt" in msg, msg
+    assert (folder / "aaa.py").read_text() == "a = 1\n" and (folder / "zzz.py").read_text() == "z = 1\n"
+    assert {str(p.relative_to(folder)) for p in folder.rglob("*") if p.is_file() and ".git" not in p.parts
+            and ".venv" not in p.parts} == {n for n in names if not n.startswith(".venv")}
+    assert git(folder, "status", "--porcelain").stdout == "" and _free(folder)
+    assert up.update(str(folder))[0] == 3                                 # and the next one works
