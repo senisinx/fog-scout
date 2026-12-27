@@ -140,6 +140,10 @@ jobs:
         env:
           DBDMS_DATA_DIR: ${{ runner.temp }}\fogscout-data
         run: |
+          # FSC-0030: the program reads the hosts file at each start and when it is uninstalled – only here, on a
+          # throw-away runner, and never to change it. In front of everything: on any other machine the step stops
+          python tools\ci_hosts.py before
+          if ($LASTEXITCODE -ne 0) { throw "hosts-Datei vor dem Installer-Test: Code $LASTEXITCODE" }
           $setup = "dist\FogScout-Setup-$env:FOGSCOUT_VERSION.exe"
           $dir = Join-Path $env:RUNNER_TEMP "Fog Scout & Co"
           $out = Join-Path $env:RUNNER_TEMP "selftest-installed.json"
@@ -289,6 +293,8 @@ jobs:
           if (Test-Path $autoLnk) { throw "Autostart-Verknüpfung nach der Deinstallation noch da" }
           if (Test-Path $lnk) { throw "Verknüpfung nach der Deinstallation noch da" }
           if (Test-Path (Join-Path $dir "FogScout.exe")) { throw "FogScout.exe nach der Deinstallation noch da" }
+          python tools\ci_hosts.py after
+          if ($LASTEXITCODE -ne 0) { throw "hosts-Datei nach dem Installer-Test: Code $LASTEXITCODE" }
           $size = (Get-Item $setup).Length / 1MB
           Write-Output ("Setup: {0:N0} MB" -f $size)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
