@@ -397,6 +397,59 @@ def test_a_join_without_all_of_the_round_leaves_both_files(tmp_path, monkeypatch
 
 
 @needs_ffmpeg
+@pytest.mark.parametrize("theirs", ["a text", "a video"])
+def test_a_file_that_takes_the_joined_name_meanwhile_is_not_touched(tmp_path, monkeypatch, theirs):
+    """Between the look for the joined file's name and ffmpeg's start another file takes that name – a text, or a
+    video as long as both parts: ffmpeg leaves it (-n). It is not the round, and not the program's to remove."""
+    folder = tmp_path / "rec"
+    folder.mkdir()
+    pre, rnd = _obs(folder / "a (Vorlauf).mkv", 4), _obs(folder / "a.mkv", 2)
+    held = _bytes(_obs(tmp_path / "theirs.mkv", 6))[0] if theirs == "a video" else b"not a recording"
+    real, taken = obsrec._run, []
+
+    def run(args, timeout=obsrec.FFMPEG_TIMEOUT):
+        if "concat" in args:
+            with open(args[-1], "xb") as f:
+                f.write(held)
+            taken.append(args[-1])
+        return real(args, timeout=timeout)
+    monkeypatch.setattr(obsrec, "_run", run)
+    before, out = _bytes(pre, rnd), str(folder / "out.mkv")
+    assert not obsrec.merge_files([pre, rnd], out)
+    assert taken == [out] and _bytes(out, pre, rnd) == [held, *before]
+    assert sorted(os.listdir(folder)) == ["a (Vorlauf).mkv", "a.mkv", "out.mkv"]
+    os.remove(out)
+    assert obsrec.Recorder._join(str(folder), pre, rnd) == (rnd, os.path.basename(pre), 0.0, False)
+    assert len(taken) == 2 and _bytes(taken[1], pre, rnd) == [held, *before]
+    assert sorted(os.listdir(folder)) == sorted(["a (Vorlauf).mkv", "a.mkv", os.path.basename(taken[1])])
+
+
+@needs_ffmpeg
+def test_a_join_that_failed_is_cleared_away_whatever_the_files_are_called(tmp_path, monkeypatch):
+    """The folder and both recordings are named like ffmpeg's sentence about a file it leaves alone, and the join
+    fails for another reason (the round is no video): what ffmpeg began is removed as ever, both files stay."""
+    folder = tmp_path / "File 'x' already exists. Exiting"
+    folder.mkdir()
+    pre = _obs(folder / "File 'a' already exists. Exiting (Vorlauf).mkv", 4)
+    rnd = str(folder / "File 'a' already exists. Exiting.mkv")
+    with open(rnd, "wb") as f:
+        f.write(bytes(2000))
+    real, began = obsrec._run, []
+
+    def run(args, timeout=obsrec.FFMPEG_TIMEOUT):
+        try:
+            return real(args, timeout=timeout)
+        finally:
+            if "concat" in args:
+                began.append(os.path.getsize(args[-1]))
+    monkeypatch.setattr(obsrec, "_run", run)
+    before = _bytes(pre, rnd)
+    assert obsrec.Recorder._join(str(folder), pre, rnd) == (rnd, os.path.basename(pre), 0.0, False)
+    assert len(began) == 1 and began[0] > 1000                       # ffmpeg had written the pre-roll under the name
+    assert _bytes(pre, rnd) == before and sorted(os.listdir(folder)) == sorted(map(os.path.basename, (pre, rnd)))
+
+
+@needs_ffmpeg
 def test_the_list_of_the_input_cards_pictures_opens_as_pictures(tmp_path):
     """The export writes the pictures of the input card and a list of them: that list opens with the kinds of a
     picture – with the kinds of a recording it would not."""

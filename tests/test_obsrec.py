@@ -997,6 +997,65 @@ def test_a_join_that_lost_a_part_is_no_join(tmp_path, monkeypatch):
     assert rnd.read_bytes() == before and sorted(os.listdir(tmp_path)) == [pre.name, rnd.name]
 
 
+def _joining(tmp_path, name="out.mkv"):
+    """Two parts, an output's name and an ffmpeg that writes ``wrote`` under it, says ``said`` and ends with ``rc``;
+    asked for a length it answers 20 s for a part and 40 s for the output."""
+    parts, out = [str(tmp_path / n) for n in ("a.mkv", "b.mkv")], tmp_path / name
+    for p in parts:
+        with open(p, "wb") as f:
+            f.write(b"abc")
+
+    def ffmpeg(said, rc=0, wrote=b"abcabc"):
+        def run(args, timeout=None):
+            if "concat" not in args:
+                return 1, b"  Duration: 00:00:%d.00, start: 0.0\n" % (40 if args[-1] == str(out) else 20)
+            out.write_bytes(wrote)
+            return rc, said
+        return run
+    return parts, out, ffmpeg
+
+
+def test_a_join_ffmpeg_had_a_word_about_is_no_join(tmp_path):
+    """FSC-0049: exit code 0 and an output as long as both parts – with a line of ffmpeg about a part it could not
+    read it is no join: the output goes, the parts stay."""
+    parts, out, ffmpeg = _joining(tmp_path)
+    assert obsrec.merge_files(parts, str(out), "ffmpeg", run=ffmpeg(b"")) is True and out.read_bytes() == b"abcabc"
+    out.unlink()
+    assert obsrec.merge_files(parts, str(out), "ffmpeg", run=ffmpeg(b" \r\n")) is True      # nothing said
+    out.unlink()
+    for said in (b"[concat @ 0x1] Impossible to open 'b.mkv'\n", b"x",
+                 b"Error during demuxing: Invalid data found when processing input\r\n"):
+        assert obsrec.merge_files(parts, str(out), "ffmpeg", run=ffmpeg(said)) is False
+        assert sorted(os.listdir(tmp_path)) == ["a.mkv", "b.mkv"]
+
+
+def test_a_file_ffmpeg_left_alone_stays_and_one_it_began_goes(tmp_path):
+    """FSC-0049: a file took the output's name after the look for it – ffmpeg (-n) leaves it and says so in a line
+    of its own; then the program leaves it too. The words in a name are no such line: the folder, the output and
+    the parts may be named like it, and what ffmpeg began is removed after any other failure."""
+    parts, out, ffmpeg = _joining(tmp_path, "File 'x' already exists. Exiting")
+    name, sentence = str(out).encode("utf-8"), b"File '%s' already exists. Exiting."
+    left = [(0, sentence % name + b"\r\nError opening output file " + name + b".\r\n"),     # ffmpeg 7.1, Windows
+            (0, sentence % name + b"\nError opening output file " + name + b".\n"),
+            (1, sentence % name + b"\n"),                                                   # whatever the exit code
+            (0, b"[matroska @ 0x1] a line before it\n" + sentence % name)]
+    for rc, said in left:
+        assert obsrec.merge_files(parts, str(out), "ffmpeg", run=ffmpeg(said, rc, b"theirs")) is False
+        assert out.read_bytes() == b"theirs" and sorted(os.listdir(tmp_path)) == [out.name, "a.mkv", "b.mkv"]
+        out.unlink()
+    began = [b"Error opening output file " + name + b".\r\n",                    # the name and ffmpeg's full stop
+             b"Error opening output file File 'x' already exists. Exiting.\n",
+             b"[out#0/matroska @ 0x1] Error opening output " + name + b".: No such file or directory\r\n",
+             b"[concat @ 0x1] Impossible to open '" + name + b".'\n" + b"Error during demuxing: Invalid data\n",
+             b"Error opening input file " + sentence % name + b"\n",               # the sentence, not from the start
+             sentence % name + b" Overwrite? [y/N]\n",                             # … and not to the end
+             b"already exists. Exiting.\n", b"File '\n' already exists. Exiting.\n"]
+    for said in began:
+        for rc in (0, 1):
+            assert obsrec.merge_files(parts, str(out), "ffmpeg", run=ffmpeg(said, rc)) is False
+            assert sorted(os.listdir(tmp_path)) == ["a.mkv", "b.mkv"], said
+
+
 def test_merge_files_never_writes_through_a_name_known_in_advance(tmp_path):
     """1.57.69 (deep review SEC-03, reproduced on Windows with a junction): the list was "<out>.txt" (open "w") and
     ffmpeg ran with -y – whatever sat at those names was overwritten by the elevated program, then deleted. Now an

@@ -921,6 +921,16 @@ def _joined_whole(parts: list[str], out: str, ffmpeg: str, run=None) -> bool:
         return False
 
 
+def _left_alone(err: bytes) -> bool:
+    """FSC-0049: ffmpeg (-n) found a file under the output's name and wrote nothing – the file is someone else's.
+    Told by ffmpeg's own sentence as one whole line of what it said, as it came (no word of it masked or cut):
+    "File '<name>' already exists. Exiting.". The words alone are no sign: a folder or a part may be named like
+    that, and every other line with a name in it begins or ends differently ("Error opening output file <name>.",
+    "[concat @ …] Impossible to open '<name>'"). The exit code tells nothing: 0 here, as after a good join."""
+    return any(line.startswith(b"File '") and line.endswith(b"' already exists. Exiting.")
+               for line in (raw.rstrip(b"\r") for raw in err.split(b"\n")))
+
+
 def merge_files(parts: list[str], out: str, ffmpeg: str | None = None, run=None) -> bool:
     """Join video files of the same format into ``out`` without re-encoding (concat demuxer, stream copy):
     seconds of work, the picture stays as OBS wrote it. False when ffmpeg is missing or fails – the parts stay."""
@@ -955,6 +965,8 @@ def merge_files(parts: list[str], out: str, ffmpeg: str | None = None, run=None)
           and _joined_whole(parts, out, ffmpeg, run))
     if not ok:
         log.info("ffmpeg: Zusammenfügen fehlgeschlagen (%s): %s", rc, tail(err, 400))
+        if _left_alone(err):                 # a file that took the name after the look above: not this call's
+            return False
         try:
             fsops.delete_inside(os.path.dirname(os.path.abspath(out)), out)   # ffmpeg's unfinished output, never a link
         except OSError:
