@@ -19,7 +19,7 @@ import os
 import re
 
 MAX_ROWS = 8          # the overview shows at most this many versions, the newest first
-RELEASE_ROWS = 20     # 1.33.4: at most this many versions in a GitHub release's notes
+RELEASE_ROWS = 100    # at most this many versions in a GitHub release's notes (GitHub takes 125 000 characters)
 DETAIL_CHARS = 240    # a longer background is cut with an ellipsis
 _VERSION = re.compile(r"\b(\d+\.\d+(?:\.\d+)*)\b")
 _ITEM = re.compile(r"- \*\*(.+) (\d+\.\d+(?:\.\d+)*)\*\*(?: – (.*))?")     # a line of HISTORY.md
