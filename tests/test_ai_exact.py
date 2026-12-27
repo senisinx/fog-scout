@@ -4,11 +4,12 @@ import copy
 import io
 import itertools
 import json
+import time
 import types
 
 import pytest
 
-from fogscout import app_settings, askai, config, editcommands, sequence, spotify
+from fogscout import app_palette, app_settings, askai, config, editcommands, i18n, overview, sequence, spotify
 from fogscout.i18n import _
 import test_ai_review
 import test_askopenai
@@ -342,12 +343,15 @@ CONTROLS = ("service", "on", "editor", "image", "frame", "stats", "model", "key"
 @pytest.fixture
 def replaced(card, tmp_path, monkeypatch):
     """The card after „Einstellungen importieren“ or „Alle Einstellungen zurücksetzen“ whose restart did not come."""
-    monkeypatch.setattr("fogscout.restart.spawn_helper", lambda *_a: False)
+    starts = []
+    monkeypatch.setattr("fogscout.restart.spawn_helper", lambda *_a: bool(starts.append(1)))
     monkeypatch.setattr(askai, "_blocked", False)
 
-    def make(way, before, after=()):
+    def make(way, before, after=(), used=lambda c: None):
         c = card(**before)
         c.cl_key_var.set(str(KEYS[c._ai_name()]))
+        used(c)
+        starts.clear()
         c.told, c.data_dir, c.root_dir = [], str(tmp_path), str(tmp_path)
         c._inform = lambda title, text: c.told.append(text)
         c._restart_blocked = lambda title: False
@@ -360,7 +364,7 @@ def replaced(card, tmp_path, monkeypatch):
         else:
             c._reset_all_settings_go = types.MethodType(tab._reset_all_settings_go, c)
             c._reset_all_settings_go()
-        assert c.told == ["Bitte das Programm jetzt neu starten."] and askai._blocked
+        assert c.told == ["Bitte das Programm jetzt neu starten."] and askai._blocked and len(starts) == 1
         return c
     return make
 
@@ -417,5 +421,260 @@ def test_28_a_key_only_for_this_session_is_not_shown_as_one_that_stays(replaced,
 
 def test_28_a_card_that_fails_does_not_stop_the_restart(replaced, monkeypatch, caplog):
     """Not red before."""
-    monkeypatch.setattr("fogscout.app_palette.PaletteMixin._ai_replaced", lambda self: 1 / 0, raising=False)
+    monkeypatch.setattr("fogscout.app_palette.PaletteMixin._ai_replaced", lambda self: 1 / 0)
     replaced("import", {"claude_on": True})
+    assert "ZeroDivisionError" in caplog.text
+
+
+# ------------------------------------------------------------------ first review: what was learnt with a key is that key's
+def _other(name):
+    """Another key of the same service."""
+    key = askai.Key(name, str(KEYS[name])[:-1] + "z")
+    askai.keep(key)
+    return key
+
+
+@pytest.fixture
+def chooser(monkeypatch):
+    """The service with a fresh chooser that finds the known and a newer model for every key."""
+    def make(name, pick=""):
+        s = askai.service(name)
+        monkeypatch.setattr(s, "choice", askai.Models(s))
+        monkeypatch.setattr(s, "told", True)
+        askai.set_model(pick, name)
+        rows = [{"id": m, "line": s.api.line_of(m), "active": True} for m in reversed(NEWER[name])]
+        monkeypatch.setattr(s.api, "available", lambda key: list(rows))
+        askai.keep(KEYS[name])
+        return s
+    yield make
+    for name in askai.SERVICES:
+        askai.keep(KEYS[name])
+
+
+LATE = {"refused": (askai.AskError("gone", "x", 404), "_refused"), "overloaded": (askai.AskError("busy", "x", 529), "_resting"),
+        "timeout": (askai.AskError("net", "TimeoutError"), "_resting"), "answered": (None, "_proven"), "used": (None, "used")}
+
+
+@each_service
+@pytest.mark.parametrize("again", [False, True], ids=["another key", "the same key again"])
+@pytest.mark.parametrize("late", LATE)
+def test_r1_06_what_an_old_key_learns_late_says_nothing_about_the_new_one(chooser, monkeypatch, name, late, again):
+    s, new = chooser(name, NEWER[name][1]), KEYS[name] if again else _other(name)
+    error, where = LATE[late]
+
+    def send(key, *_a):
+        askai.forget(KEYS[name])
+        askai.keep(new)
+        s.choice._load(new)
+        if error is not None:
+            raise error
+        return {}
+    monkeypatch.setattr(askai, "send", send)
+    try:
+        s.choice.deliver(KEYS[name], lambda m: {}, 5)
+    except askai.AskError:
+        pass
+    assert not getattr(s.choice, where) and len(s.choice._listed) == 2
+
+
+@each_service
+@pytest.mark.parametrize("fails", [False, True], ids=["a list", "an error"])
+def test_r1_06_nor_does_a_list_that_comes_late(chooser, monkeypatch, name, fails):
+    s, new = chooser(name), _other(name)
+    rows = s.api.available(None)
+
+    def available(key):
+        if key != KEYS[name]:
+            return rows
+        askai.forget(KEYS[name])
+        s.choice._load(new)
+        if fails:
+            raise askai.AskError("auth", "x", 401)
+        return []
+    monkeypatch.setattr(s.api, "available", available)
+    try:
+        s.choice._load(KEYS[name])
+    except askai.AskError:
+        pass
+    assert s.choice._listed == rows and s.choice._ask_again is not None
+
+
+@each_service
+def test_r1_06_a_question_with_an_erased_key_does_not_begin_again_for_all(chooser, name):
+    s, new = chooser(name), _other(name)
+    s.choice._load(new)
+    s.choice._refused.add(NEWER[name][1])
+    askai.forget(KEYS[name])
+    with pytest.raises(askai.AskError):
+        s.choice._load(KEYS[name])
+    assert s.choice._key == askai._print(new) and s.choice._refused == {NEWER[name][1]}
+
+
+@each_service
+def test_r1_18_the_notice_and_the_list_say_the_same(card, name):
+    """A model is refused between the two."""
+    known, _a, middle, top = NEW[name]
+    c = card(ai_service=name, **_told(name))
+    s = _listed(name, APIS[name].DEFAULT, known, middle, top)
+    real, asked = s.choice.newer, []
+
+    def newer():
+        asked.append(1)
+        said = real()
+        s.choice._refused.add(top)
+        return said
+    s.choice.newer = newer
+    c._ai_models_show()
+    c._ai_newer_show()
+    for _i in range(3):
+        boxes = "\n".join(c.cl_model_box.cget("values"))
+        for m in (middle, top):
+            assert (APIS[name].model_name(m) in boxes) == (APIS[name].model_name(m) in c.cl_newer_var.get())
+        c._claude_cost_tick()
+    assert APIS[name].model_name(middle) in c.cl_newer_var.get()
+
+
+@each_service
+@pytest.mark.parametrize("digits", [5, 4301])
+def test_r1_19_a_damaged_model_name_does_not_stop_the_program(card, name, digits):
+    """More than 4300 digits are no number for Python. Not red before for Claude."""
+    odd = {"claude": "claude-opus-{}", "openai": "gpt-{}-sol", "gemini": "gemini-{}-helium"}[name].format("9" * digits)
+    c = card(**dict({"ai_service": name, f"{name}_model": odd}, **_told(name)))
+    s = askai.service(name)
+    assert s.pick == s.api.DEFAULT and s.api.line_of(odd) == "" and s.api.version_of(odd) == (0,) and s.api.model_name(odd) == ""
+    assert odd not in "\n".join(c.cl_model_box.cget("values"))
+    data = {f"{name}_model": odd}
+    askai.lines_only(data)
+    assert askai._answered_by(s.api, s.api.MODELS[s.api.DEFAULT], odd) == odd
+
+
+# ------------------------------------------------------------------ first review: the card
+def test_r1_12_the_later_check_of_the_key_counts(card, monkeypatch):
+    jobs = []
+    monkeypatch.setattr("fogscout.app_palette.threading.Thread",
+                        lambda target=None, **_k: types.SimpleNamespace(start=lambda: jobs.append(target)))
+    c = card(claude_on=True)
+    c.cl_key_var.set(str(KEYS["claude"]))
+    c.events = types.SimpleNamespace(put=lambda e: c._claude_event(*e[1:]))
+    c._claude_test()
+    c._claude_test()
+
+    def refused(*_a, **_k):
+        raise askai.AskError("auth", "x", 401)
+    monkeypatch.setattr(askai, "ask", lambda *_a, **_k: ("ok", []))
+    jobs[0]()
+    assert "prüfe den Key" in c.cl_status_var.get()                  # the later one is still on its way
+    monkeypatch.setattr(askai, "ask", refused)
+    jobs[1]()
+    said = c.cl_status_var.get()
+    assert "nicht angenommen" in said
+    monkeypatch.setattr(askai, "ask", lambda *_a, **_k: ("ok", []))
+    jobs[0]()
+    assert c.cl_status_var.get() == said
+
+
+@each_service
+def test_r1_13_a_deletion_that_fails_again_is_said_again(card, name):
+    c = card(ai_service=name, claude_on=True, **_told(name))
+    c.cl_key_var.set(str(KEYS[name]))
+    real, c.settings.save = c.settings.save, lambda: False
+    c._claude_clear()
+    c.ok()
+    assert "kann noch in der Datei" in c.cl_status_var.get()
+    c.cl_key_var.set("sk")                                           # typed since: no key
+    assert "kann noch in der Datei" in c.cl_status_var.get() and "sieht nicht wie" in c.cl_status_var.get()
+    c._claude_clear()
+    assert "kann noch in der Datei" in c.cl_status_var.get() and c.cl_key_var.get() == "" and not c.questions
+    c.settings.save = real
+    c._claude_clear()
+    assert "kann noch" not in c.cl_status_var.get() and _on_disk(c, name) == ""
+
+
+@each_service
+def test_r1_14_the_card_and_the_diagnosis_name_who_answered_and_what_is_known(card, name):
+    known, new = NEWER[name]
+    c, api = card(ai_service=name, **{f"{name}_model": new}, **_told(name)), APIS[name]
+    askai.service(name).meter.add(known, MILLION[name])              # another one answered, with a known price
+    c._claude_cost_tick()
+    text, price = c.cl_cost_var.get(), app_palette.usd(api.price(known)[0])
+    assert f"Zuletzt benutzt: {api.model_name(known)}" in text and "Kosten: unbekannt" in text and api.model_name(new) in text
+    assert text.count(price) == 2                                    # this session and this month
+    assert f"zuletzt={api.model_name(known)}," in c._claude_diag()
+
+
+def test_r1_15_the_requests_without_a_price_are_counted_for_each_time(card):
+    known, new = NEWER["claude"]
+    m, month = askai.service("claude").meter, time.strftime("%Y-%m")
+    c = card(claude_spent={month: 2.0}, claude_unpriced={month: 3})
+    m.add(known, MILLION["claude"])
+    c._claude_cost_tick()
+    assert "0 in dieser Sitzung, 3 in diesem Monat" in c.cl_cost_var.get()
+    m.add(new, MILLION["claude"])
+    c._claude_cost_tick()
+    assert "1 in dieser Sitzung, 4 in diesem Monat" in c.cl_cost_var.get()
+    c.settings.set("claude_unpriced", {month: 0})                    # a new month: none asked in it
+    c._claude_cost_show()
+    assert "1 in dieser Sitzung, 0 in diesem Monat" in c.cl_cost_var.get()
+    c.settings.set("claude_unpriced", {month: 1})
+    c._claude_cost_show()
+    assert "Ohne 1 Anfragen an ein Modell" in c.cl_cost_var.get()
+
+
+def test_r1_16_a_small_known_amount_is_not_unknown(card):
+    c, m = card(), askai.service("claude").meter
+    m.add(NEWER["claude"][1], MILLION["claude"])
+    m.add(NEWER["claude"][0], {"input_tokens": 1})
+    assert 0 < m.usd < 0.0005 and "Kosten≈<0.001 $ (ohne 1 Anfragen mit unbekanntem Preis)" in c._claude_diag()
+
+
+@each_service
+@pytest.mark.parametrize("way", ["import", "reset"])
+def test_r1_20_after_the_replacement_nothing_of_the_old_key_is_shown(replaced, monkeypatch, name, way):
+    known, new = NEWER[name]
+    s, seen = askai.service(name), []
+    monkeypatch.setattr(s, "choice", askai.Models(s))
+
+    def used(c):
+        """The old key's list, its last model and what it cost, as after a question."""
+        s.choice._load(c._claude_key())
+        s.choice.used[s.pick] = known
+        s.meter.add(known, MILLION[name])
+        c._claude_cost_tick()
+        seen.append((c.cl_newer_var.get(), c.cl_cost_var.get()))
+    monkeypatch.setattr(s.api, "available",
+                        lambda _k: [{"id": m, "line": s.api.line_of(m), "active": True} for m in (new, known)])
+    before = dict({"ai_service": name, "claude_on": True}, **_told(name))
+    c = replaced(way, before, dict(before, claude_on=False) if way == "import" else {}, used)
+    assert s.api.model_name(new) in seen[0][0] and "$" in seen[0][1]                 # it was there
+    assert s.choice._listed == [] and s.choice.used == {}
+    assert c.cl_newer_var.get() == "" and c.cl_cost_var.get() == "" and s.api.model_name(new) not in "\n".join(
+        c.cl_model_box.cget("values"))
+    s.choice._listed = [{"id": new, "line": s.api.line_of(new), "active": True}]     # not even later
+    c._claude_cost_tick()
+    c._ai_newer_show()
+    assert c.cl_newer_var.get() == "" and c.cl_cost_var.get() == ""
+
+
+def test_r1_21_the_list_of_connections_says_that_a_restart_is_due(replaced):
+    def claude(c):
+        return next(row[2:] for row in overview.connections(c) if row[0] == "claude")
+    c = replaced("import", {"claude_on": True}, {"claude_on": True})
+    assert claude(c) == ("Neustart nötig", "warn")
+    c.settings.data["claude_on"] = False
+    assert claude(c)[0] == "aus"
+
+
+@pytest.mark.parametrize("key, disabled", [("st.more.cl_key", True), ("st.more.cl_test", True), ("st.more.cl_keys", False)])
+def test_r1_21_the_window_of_steps_has_the_same_locked_controls(replaced, monkeypatch, key, disabled):
+    c = replaced("import", {"claude_on": True}, {"claude_on": True})
+    c._qt_reg = c.w
+    twin = app_settings.SettingsTab._guide_twin(c, c.ui_root, key)
+    assert (str(twin._opts.get("state")) == "disabled") == disabled
+    monkeypatch.setattr(askai, "_blocked", False)
+    assert str(app_settings.SettingsTab._guide_twin(c, c.ui_root, key)._opts.get("state")) != "disabled"
+
+
+def test_r1_26_the_words_of_the_log_are_translated():
+    text = "KI-Karte nach dem Ersetzen der Einstellungen"
+    for code in ("en", "it", "ru", "zh", "ja", "ko"):
+        assert i18n.table(code).get(text), code
