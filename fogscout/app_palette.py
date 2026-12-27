@@ -803,9 +803,7 @@ class PaletteMixin:
         month_text = _("unbekannt") if unpriced and not month else usd(month)
         if service.unknown_price():               # FSC-0022 (F09): the user's own pick – no number instead of a wrong one
             var.set(used + _("Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der "
-                             "{ki_site}.", model=self._ai_api().model_name(service.pick))
-                    + (" " + _("Von anderen Modellen bekannt (Schätzung): diese Sitzung {session}, diesen Monat {month}.",
-                               session=session_text, month=month_text) if known else ""))       # FSC-0028 (Codex 14)
+                             "{ki_site}.", model=self._ai_api().model_name(service.pick)))
             return
         more = "" if not known or not (unpriced or m.unpriced) else " " + (
             _("Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.", n=unpriced) if unpriced == m.unpriced else

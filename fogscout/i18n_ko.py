@@ -7191,8 +7191,6 @@ T = {
         '다시 시작 필요',
     'KI-Karte nach dem Ersetzen der Einstellungen':
         '설정 교체 후 AI 카드',
-    'Von anderen Modellen bekannt (Schätzung): diese Sitzung {session}, diesen Monat {month}.':
-        '다른 모델의 확인된 비용(추정): 이번 세션 {session}, 이번 달 {month}.',
     'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
         '가격을 알 수 없는 모델에 대한 요청 제외: 이번 세션 {n}건, 이번 달 {m}건.',
     '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':

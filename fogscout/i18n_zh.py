@@ -7191,8 +7191,6 @@ T = {
         '需要重启',
     'KI-Karte nach dem Ersetzen der Einstellungen':
         '替换设置后的 AI 卡片',
-    'Von anderen Modellen bekannt (Schätzung): diese Sitzung {session}, diesen Monat {month}.':
-        '其他模型的已知费用（估算）：本次会话 {session}，本月 {month}。',
     'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
         '不含对价格未知模型的请求：本次会话 {n} 次，本月 {m} 次。',
     '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':

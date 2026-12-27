@@ -5658,8 +5658,6 @@ EN = {
         'Restart needed',
     'KI-Karte nach dem Ersetzen der Einstellungen':
         'AI card after the settings were replaced',
-    'Von anderen Modellen bekannt (Schätzung): diese Sitzung {session}, diesen Monat {month}.':
-        'Known from other models (estimate): this session {session}, this month {month}.',
     'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
         'Not counting the requests to a model without a known price: {n} in this session, {m} this month.',
     '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':

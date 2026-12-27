@@ -7191,8 +7191,6 @@ T = {
         '再起動が必要',
     'KI-Karte nach dem Ersetzen der Einstellungen':
         '設定の置き換え後の AI カード',
-    'Von anderen Modellen bekannt (Schätzung): diese Sitzung {session}, diesen Monat {month}.':
-        '他のモデルの判明分（概算）：今回のセッション {session}、今月 {month}。',
     'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
         '価格不明のモデルへのリクエストは含みません：今回のセッション {n} 件、今月 {m} 件。',
     '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':

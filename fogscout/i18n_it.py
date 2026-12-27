@@ -7191,8 +7191,6 @@ T = {
         'Riavvio necessario',
     'KI-Karte nach dem Ersetzen der Einstellungen':
         'Riquadro IA dopo la sostituzione delle impostazioni',
-    'Von anderen Modellen bekannt (Schätzung): diese Sitzung {session}, diesen Monat {month}.':
-        'Noto per altri modelli (stima): questa sessione {session}, questo mese {month}.',
     'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
         'Senza le richieste a un modello dal prezzo sconosciuto: {n} in questa sessione, {m} in questo mese.',
     '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
