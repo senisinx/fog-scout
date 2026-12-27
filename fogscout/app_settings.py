@@ -944,6 +944,8 @@ class SettingsTab:
         try:                    # FSC-0029 (16): what an answer had hidden in them goes now, not only at the next start
             if data.get("edit_templates"):
                 data["edit_templates"] = editcommands.templates(data["edit_templates"])
+                if not data["edit_templates"]:              # round 3 (6): nothing in it was one
+                    raise ValueError("no template")
         except Exception as e:  # … or stays out: the templates that are here are kept, the rest is imported
             unclean = _("Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben.")
             log.warning("%s (%s)", unclean, type(e).__name__)

@@ -543,6 +543,8 @@ def read_backup(path: str, current: dict) -> dict:
     for k in LOCAL_KEYS:
         raw.pop(k, None)
     keep_local(raw, current)
+    if not isinstance(raw.get("edit_templates", []), list):   # else the default: an empty list, which takes the user's own
+        raw["edit_templates"] = [raw["edit_templates"]]       # (FSC-0029, round 3: 6; the import cleans it and finds nothing)
     try:
         return _load(raw)
     except (TypeError, ValueError, AttributeError, KeyError, RecursionError, ArithmeticError) as e:   # as Settings()
