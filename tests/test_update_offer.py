@@ -4,6 +4,7 @@ import os
 import sys
 import threading
 import types
+import urllib.error
 
 import pytest
 
@@ -253,6 +254,77 @@ def test_a_failed_look_after_the_start_is_followed_by_three_more_at_most():
     assert tab.logs == ["kein Netz"] * 9
 
 
+class _Starts(app_settings.SettingsTab):
+    """The look for a release as the program runs it – its own check_update, _update_look_begin and _update_checked;
+    the thread runs at once, the event loop's turn is the call itself, the timers wait to be run by hand."""
+
+    def __init__(self, root, mode):
+        nothing = lambda *a, **k: None                                           # noqa: E731
+        self.upd_btn = self.upd_status = self.upd_apply_btn = types.SimpleNamespace(
+            state=nothing, set=nothing, pack=nothing, pack_forget=nothing)
+        self.root_dir, self.logs, self.timers = root, [], []
+        self.settings = {"auto_update": True, "update_auto": mode == "auto"}
+        self.root = types.SimpleNamespace(after=lambda ms, fn: self.timers.append((ms, fn)))
+        self.events = types.SimpleNamespace(put=self._turn)
+
+    def _turn(self, ev):
+        if ev[0] == "upd_check":
+            self._update_checked(*ev[1:])
+        else:
+            assert ev[0] == "call"
+            ev[1](*ev[2])
+
+    def _log(self, text, cat="System"):
+        self.logs.append(text)
+
+
+def _offline(monkeypatch, failure):
+    """GitHub cannot be reached: every request ends with ``failure``. Returns (the requests, relupdate's waits)."""
+    asked, waits = [], []
+
+    class Offline:
+        def open(self, req, timeout=None):
+            asked.append(req.full_url)
+            raise failure
+    monkeypatch.setattr(relupdate, "_opener", Offline)
+    monkeypatch.setattr(relupdate, "SLEEP", waits.append)
+    monkeypatch.setattr(app_settings, "frozen", lambda: True)
+    monkeypatch.setattr(app_settings.threading, "Thread", lambda target, **k: types.SimpleNamespace(start=target))
+    return asked, waits
+
+
+FAILURES = [TimeoutError("timed out"), ConnectionResetError("reset"),
+            urllib.error.URLError(TimeoutError("timed out")),
+            urllib.error.HTTPError(relupdate.API, 504, "Gateway Time-out", {}, None)]
+
+
+@pytest.mark.parametrize("failure", FAILURES, ids=["timeout", "reset", "no answer", "504"])
+@pytest.mark.parametrize("mode", ["ask", "auto"])
+def test_without_a_network_the_start_asks_github_four_times_and_no_more(tmp_path, monkeypatch, mode, failure):
+    """FSC-0049: PRIVACY.md and the rules promise one look after the start and up to three more tries. Counted is
+    what goes to GitHub – the look set to install by itself begins while the program loads, the other after the
+    start; every later look is the program's own timer."""
+    asked, waits = _offline(monkeypatch, failure)
+    tab = _Starts(str(tmp_path), mode)
+    if mode == "auto":
+        tab._update_look_begin()
+    else:
+        tab.check_update(quiet=True)
+    looks = 1
+    while tab.timers:
+        tab.timers.pop(0)[1]()
+        looks += 1
+    assert looks == 4 and asked == [relupdate.API] * 4 and waits == [] and len(tab.logs) == 1
+
+
+def test_a_look_by_a_click_is_still_tried_again(tmp_path, monkeypatch):
+    asked, waits = _offline(monkeypatch, TimeoutError("timed out"))
+    tab = _Starts(str(tmp_path), "ask")
+    tab.check_update()
+    assert len(asked) == len(relupdate.RETRY_WAITS_S) + 1 and waits == list(relupdate.RETRY_WAITS_S)
+    assert not tab.timers and len(tab.logs) == 1
+
+
 @pytest.mark.parametrize("shown", [True, False])
 def test_the_setup_is_told_when_the_program_was_in_the_notification_area(offer, monkeypatch, shown):
     from fogscout import restart
@@ -308,7 +380,7 @@ def _start(tmp_path, monkeypatch, look, tray=False, game=None, **settings):
     (tmp_path / "settings.json").write_text(json.dumps({"welcome_seen": True, "update_auto": True, **settings}),
                                             encoding="utf-8")
     monkeypatch.setattr(mod, "frozen", lambda: True)
-    monkeypatch.setattr(relupdate, "check", lambda _root: look())
+    monkeypatch.setattr(relupdate, "check", lambda _root, **_k: look())      # FSC-0049: retry=False comes with it
     monkeypatch.setattr(App, "_release_download", lambda self: self.__dict__.setdefault("loads", []).append(self._release.build))
     monkeypatch.setattr(App, "_game_rect", lambda self: setattr(self, "game", game))
     monkeypatch.setattr(App, "UPDATE_START_WAIT_S", 0.3 if look is _slow else 20)

@@ -1800,7 +1800,8 @@ class SettingsTab:
             try:
                 if frozen():
                     from . import relupdate
-                    res = relupdate.check(self.root_dir)
+                    # FSC-0049: the look after the start is one request, a click keeps relupdate's own tries
+                    res = relupdate.check(self.root_dir, retry=False) if quiet else relupdate.check(self.root_dir)
                 else:
                     res = tuple(update.check(self.root_dir)) + (None,)
             except Exception as e:
@@ -2017,7 +2018,7 @@ class SettingsTab:
         def work():
             from . import relupdate
             try:
-                res = tuple(relupdate.check(self.root_dir))
+                res = tuple(relupdate.check(self.root_dir, retry=False))     # FSC-0049: one request, as above
             except Exception as e:
                 res = ("error", f"{type(e).__name__}: {e}", False, None)
             found.append(res)

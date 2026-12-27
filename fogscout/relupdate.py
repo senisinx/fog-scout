@@ -185,28 +185,30 @@ def describe_error(e: BaseException) -> str:
     return str(e)
 
 
-def _get(url: str, opener, limit: int, retried=None) -> bytes:
+def _get(url: str, opener, limit: int, retried=None, retry: bool = True) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"})
 
     def once():
         with opener.open(req, timeout=TIMEOUT_S) as r:
             return r.read(limit + 1)
-    data = _retrying(once, retried)
+    data = _retrying(once, retried) if retry else once()
     if len(data) > limit:
         raise ValueError("Antwort zu gross")
     return data
 
 
-def latest(opener=None) -> Release:
-    data = json.loads(_get(API, opener or _opener(), MAX_JSON).decode("utf-8"))
+def latest(opener=None, retry: bool = True) -> Release:
+    data = json.loads(_get(API, opener or _opener(), MAX_JSON, retry=retry).decode("utf-8"))
     return parse_release(data)
 
 
-def check(root: str, opener=None):
-    """(state, message, can_apply, release) – state "current" | "available" | "error"; only reads GitHub."""
+def check(root: str, opener=None, retry: bool = True):
+    """(state, message, can_apply, release) – state "current" | "available" | "error"; only reads GitHub.
+    FSC-0049: ``retry`` False = one request and no more – the look after the start, which the program itself
+    repeats (SettingsTab.RELEASE_RETRY_MS): with the tries in here it asked up to three times each."""
     mine = own_build(root)
     try:
-        rel = latest(opener)
+        rel = latest(opener, retry)
     except (OSError, ValueError) as e:
         return "error", _("Update-Prüfung fehlgeschlagen: {error}", error=describe_error(e)), False, None
     if rel.build <= mine.get("build", 0):
