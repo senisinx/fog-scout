@@ -643,3 +643,41 @@ def test_a_box_after_the_lengths_changed_while_playing(editor, qapp, how):
     win.preview.selected = 0
     win.box_from_here()
     assert len(win.preview.boxes[0]) == 6 and clipedit.box_active(win.preview.boxes[0], seen)
+
+
+@pytest.mark.parametrize("what", ["move", "resize", "new", "draw"])
+@pytest.mark.parametrize("how", ["full", "back", "smaller"])
+def test_a_drag_ends_when_the_viewer_changes_its_size(editor, qapp, how, what):
+    win = editor()
+    win.resize(1300, 800)
+    _look(qapp, win, [Part(0, 4)], 1.0)
+    if how == "back":
+        win.toggle_fullscreen()
+        _pump(qapp, lambda: False, 0.4)
+    if what == "draw":
+        _rect(qapp, win)
+    else:
+        win.mode_btns["censor"].setChecked(True)
+        _still(qapp, win)
+    box = [0.3, 0.3, 0.3, 0.3]
+    win.preview.set_boxes([] if what == "new" else [box])
+
+    def at(x, y):
+        f = win.preview.frame_rect()
+        return QPoint(round(f.left() + x * f.width()), round(f.top() + y * f.height()))
+    a = at(0.6, 0.6) if what == "resize" else at(0.45, 0.45)
+    QTest.mousePress(win.preview, Qt.LeftButton, Qt.NoModifier, a)
+    assert win.preview.gesture_active()
+    was, before = win.preview.size(), [list(b) for b in win.preview.boxes]
+    if how == "smaller":
+        win.resize(1000, 650)
+    else:
+        win.toggle_fullscreen()
+    assert _pump(qapp, lambda: win.preview.size() != was, 10)
+    _pump(qapp, lambda: False, 0.3)
+    QTest.mouseMove(win.preview, a + QPoint(40, 0))
+    QTest.mouseRelease(win.preview, Qt.LeftButton, Qt.NoModifier, a + QPoint(40, 0))
+    assert win.preview.boxes == before and not win.preview.shapes
+    if what == "move":                                                        # the next drag is one again
+        _drag(win, at(0.45, 0.45).toTuple(), at(0.55, 0.45).toTuple())
+        assert win.preview.boxes[0][0] == pytest.approx(0.4, abs=0.02)

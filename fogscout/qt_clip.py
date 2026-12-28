@@ -768,6 +768,12 @@ class PreviewView(QWidget):
             return x, y, 0.0, 0.0
         return imageedit.clamp_box((x, y, w, h), self.MIN_BOX)
 
+    def resizeEvent(self, e):
+        """The picture lies elsewhere from now on (full screen, another size of the window): a drag begun before would mix
+        both places."""
+        self.cancel_gesture()
+        super().resizeEvent(e)
+
     # ---- geometry
     def frame_rect(self) -> QRectF:
         """Where the picture lies (aspect kept, centred); 16:9 while there is no picture yet. 1.12.6: with a
