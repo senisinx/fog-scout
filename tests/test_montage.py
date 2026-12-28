@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 
 import pytest
 
@@ -633,6 +634,51 @@ def test_a_yes_counts_for_the_recordings_and_sources_that_were_shown(qapp, tmp_p
         win.save_btn.click()                                                # nothing new: not asked
         assert win.notice.key != "still_heard" and _pump(qapp, lambda: len(made) == 6, seconds=20)
     finally:
+        _close(qapp, win)
+
+
+@pytest.mark.parametrize("when", ["while asked", "while it waits", "while it waits, closed"])
+def test_a_yes_counts_for_the_files_that_lay_there(qapp, tmp_path, reg, monkeypatch, when):
+    """Another recording takes the place of the one asked about – same name, same folder."""
+    from fogscout import qt_clip
+    a, b = _with_tracks(tmp_path / "a.mkv", 5), _with_tracks(tmp_path / "b.mkv", 1)
+    new, made = _with_tracks(tmp_path / "new.mkv", 1), []
+    monkeypatch.setattr(clipedit, "export", lambda *a, **k: made.append(1) or (False, "test"))
+    win, enter = _window(qapp, a, tmp_path, reg), qt_clip.EXPORTS.enter
+
+    def swap(job=None):
+        while os.path.exists(new):
+            try:
+                os.replace(new, b)
+            except PermissionError:                                          # its pictures are being read
+                time.sleep(0.02)
+        if job is not None:
+            enter(job)
+    try:
+        for key in obsrec.SOURCES:
+            win.mix_boxes[key].setChecked(key != "discord")
+        win.timeline.dropped.emit(b)
+        assert _pump(qapp, lambda: len(win.parts) == 2)
+        win.save_btn.click()
+        assert win.notice.key == "still_heard"
+        if when == "while asked":
+            swap()
+            win.notice.choose("export_anyway")
+            assert win.notice.key == "still_heard"
+        else:
+            monkeypatch.setattr(qt_clip.EXPORTS, "enter", swap)              # its turn comes, and it is another file
+            win.notice.choose("export_anyway")
+            assert win.notice.key != "still_heard"
+            if when.endswith("closed"):
+                win._closed = True
+                assert _pump(qapp, lambda: not qt_clip._SAVES, seconds=20) and not made and win.notice.key != "still_heard"
+                return
+            assert _pump(qapp, lambda: win.notice.key == "still_heard", seconds=20)
+        assert not made and not qt_clip._SAVES
+        win.notice.choose("export_anyway")                                   # now it is about the one that lies there
+        assert _pump(qapp, lambda: made == [1] and not qt_clip._SAVES, seconds=20) and win.notice.key != "still_heard"
+    finally:
+        win._closed = False
         _close(qapp, win)
 
 

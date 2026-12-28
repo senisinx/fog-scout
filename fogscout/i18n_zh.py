@@ -4444,6 +4444,7 @@ T = {
         'GIF（无声音）',
     'Ein GIF ist höchstens {limit} s lang, dieser Clip {seconds} s – kürzer schneiden oder als Video speichern.':
         'GIF 最长 {limit} 秒，此片段为 {seconds} 秒，请剪短或保存为视频。',
+    'eine Aufnahme wurde inzwischen ersetzt': '其中一个录像在此期间被替换',
     'beim Beenden abgebrochen':
         '程序退出时已停止',
     'Update gesperrt: ein Clip wird noch gespeichert. Danach noch einmal auf „Aktualisieren und neu starten“ klicken.':

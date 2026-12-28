@@ -4444,6 +4444,7 @@ T = {
         'GIF (без звука)',
     'Ein GIF ist höchstens {limit} s lang, dieser Clip {seconds} s – kürzer schneiden oder als Video speichern.':
         'GIF длится не более {limit} с, этот клип — {seconds} с: сократите его или сохраните как видео.',
+    'eine Aufnahme wurde inzwischen ersetzt': 'одна из записей за это время была заменена',
     'beim Beenden abgebrochen':
         'остановлено при выходе из программы',
     'Update gesperrt: ein Clip wird noch gespeichert. Danach noch einmal auf „Aktualisieren und neu starten“ klicken.':

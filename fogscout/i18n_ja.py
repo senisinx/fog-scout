@@ -4444,6 +4444,7 @@ T = {
         'GIF（音声なし）',
     'Ein GIF ist höchstens {limit} s lang, dieser Clip {seconds} s – kürzer schneiden oder als Video speichern.':
         'GIF は最大 {limit} 秒ですが、このクリップは {seconds} 秒です – 短くカットするか、動画として保存してください。',
+    'eine Aufnahme wurde inzwischen ersetzt': '録画がその間に置き換えられました',
     'beim Beenden abgebrochen':
         'プログラムの終了時に停止',
     'Update gesperrt: ein Clip wird noch gespeichert. Danach noch einmal auf „Aktualisieren und neu starten“ klicken.':

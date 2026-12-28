@@ -3306,6 +3306,7 @@ EN = {
         'GIF (no sound)',
     'Ein GIF ist höchstens {limit} s lang, dieser Clip {seconds} s – kürzer schneiden oder als Video speichern.':
         'A GIF is at most {limit} s long, this clip {seconds} s – cut it shorter or save it as a video.',
+    'eine Aufnahme wurde inzwischen ersetzt': 'a recording has been replaced meanwhile',
     'beim Beenden abgebrochen':
         'stopped when the program quit',
     'Update gesperrt: ein Clip wird noch gespeichert. Danach noch einmal auf „Aktualisieren und neu starten“ klicken.':

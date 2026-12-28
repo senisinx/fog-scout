@@ -4444,6 +4444,7 @@ T = {
         'GIF(소리 없음)',
     'Ein GIF ist höchstens {limit} s lang, dieser Clip {seconds} s – kürzer schneiden oder als Video speichern.':
         'GIF는 최대 {limit}초인데 이 클립은 {seconds}초입니다 – 더 짧게 자르거나 동영상으로 저장하세요.',
+    'eine Aufnahme wurde inzwischen ersetzt': '그사이에 녹화 파일이 바뀌었습니다',
     'beim Beenden abgebrochen':
         '프로그램이 종료되어 중지됨',
     'Update gesperrt: ein Clip wird noch gespeichert. Danach noch einmal auf „Aktualisieren und neu starten“ klicken.':
