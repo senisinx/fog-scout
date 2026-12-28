@@ -298,8 +298,10 @@ def _soundless(e: ObsError) -> bool:
 
 
 def buffer_missing(e: Exception) -> bool:
-    """1.8.32: OBS answers this when its replay buffer is not enabled in the settings (it cannot be started)."""
-    return getattr(e, "code", None) == BUFFER_OFF_CODE or "not available" in str(e).lower()
+    """1.8.32: OBS answers this when its replay buffer is not enabled in the settings (it cannot be started).
+    FSC-0060: its code says it; its words count only when it sent none (they are clipped, and name other things too)."""
+    code = getattr(e, "code", None)
+    return code == BUFFER_OFF_CODE if code is not None else "not available" in str(e).lower()
 
 
 def BUFFER_FAILED() -> str:

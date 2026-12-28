@@ -66,12 +66,6 @@ def claude_catalogue(entries) -> tuple[list, dict]:
     return out, ids
 
 
-def _amount(v):
-    """A stored counter (costs, requests) – 0 for anything that is none: another type, NaN, infinite, negative or absurdly
-    large (FSC-0022, 25)."""
-    return v if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v < 1e9 else 0
-
-
 class PaletteMixin:
     # ---------------------------------------------------------- entries
     def _palette_actions(self) -> list:
@@ -779,19 +773,7 @@ class PaletteMixin:
     # ---------------------------------------------------------- 1.36: what the requests cost (estimate)
     def _claude_cost_tick(self):
         """A tick step: the cost of replies since the last tick into this month's total (settings, this PC)."""
-        month, asked = time.strftime("%Y-%m"), False
-        for name in askai.SERVICES:              # also one switched away from while its answer was on the way
-            meter = askai.service(name).meter
-            for key, new in ((name + "_spent", meter.take()), (name + "_unpriced", meter.take_unpriced())):
-                if new <= 0:
-                    continue
-                asked = True
-                kept = self.settings.get(key)
-                kept = {k: _amount(v) for k, v in (kept if isinstance(kept, dict) else {}).items()
-                        if isinstance(k, str) and _amount(v)}
-                kept[month] = kept.get(month, 0) + new
-                self.settings.set(key, dict(sorted(kept.items())[-12:]))               # the last twelve months
-        if asked:
+        if askai.book(self.settings.data):
             self._save_soon()
             self._claude_cost_show()
         if hasattr(self, "cl_newer_var") and self._ai_newer != self._ai_newest():     # FSC-0022: the list of models
@@ -810,7 +792,7 @@ class PaletteMixin:
 
         def this_month(key) -> float:                    # 1.57.174: damaged – the program did not start
             kept = self.settings.get(key)
-            return _amount(kept.get(time.strftime("%Y-%m"))) if isinstance(kept, dict) else 0
+            return askai.amount(kept.get(time.strftime("%Y-%m"))) if isinstance(kept, dict) else 0
         month, unpriced = this_month(name + "_spent"), int(this_month(name + "_unpriced"))
         used = self._ai_api().model_name(m.model)                 # 1.57.183: the newest of its line, found out from the API
         used = _("Zuletzt benutzt: {model}.", model=used) + " " if used else ""

@@ -564,6 +564,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.preview = PreviewView(self.dark)
         self.preview.plain = True
         self.preview.setMinimumSize(320, 180)
+        self.preview.boxes_changed.connect(lambda: self._claude_cover())     # FSC-0040: first of all
         self.preview.boxes_changed.connect(self._boxes_changed)
         self.preview.boxes_changed.connect(lambda: self._commit())
         self.preview.crop_changed.connect(self._crop_moved)
@@ -1684,10 +1685,12 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.library.pump()
 
     # ---- the state, undo and redo
-    def _state(self) -> sequence.EditState:
+    def _crop_now(self):
         crop = self.preview.crop if self._zoom_edit is None else self._crop_saved[0]   # 1.19: the zoom tool borrows it
-        return sequence.EditState([replace(p) for p in self.parts],
-                                  tuple(crop) if crop and self.crop_box.currentData() != "none" else None,
+        return tuple(crop) if crop and self.crop_box.currentData() != "none" else None
+
+    def _state(self) -> sequence.EditState:
+        return sequence.EditState([replace(p) for p in self.parts], self._crop_now(),
                                   str(self.crop_box.currentData() or "none"),
                                   [replace(s, pts=list(s.pts)) for s in self.preview.shapes],
                                   float(self.fade_in_box.currentData() or 0), float(self.fade_out_box.currentData() or 0),
@@ -1697,6 +1700,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
 
     def _apply(self, state: sequence.EditState):
         """Show ``state`` (undo/redo, a loaded project) without writing history."""
+        self._claude_cover(state)
         self._zoom_leave()
         self._short = state.short.copy() if getattr(state, "short", None) is not None else None
         self._applying = True
@@ -1744,6 +1748,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         """After a change: into the history, the window follows."""
         if self._applying or self.history is None:
             return
+        self._claude_cover()                             # FSC-0040: first of all
         if self.history.push(self._state(), key):
             self._refresh_undo()
             self._changed()
@@ -2454,6 +2459,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             box = imageedit.aspect_box(base if key == "free" else (0.0, 0.0, 1.0, 1.0), ratio,
                                        (self.info.width or 16, self.info.height or 9))
             self.preview.set_crop(box, ratio)
+            self._claude_cover()                                # FSC-0040: before the tools follow
             self.crop_btn.setChecked(True)
             self.preview.set_crop_edit(True)
             if self.mode != "crop":
@@ -2565,6 +2571,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
 
     def _censor_style_changed(self, _i):
         self._censor_style = self.style_box.currentData() or "pixel"
+        self._claude_cover()
         self.preview.set_look(self._censor_on, self._censor_style)
         self._setting("clip_censor_style", self._censor_style)
         self._commit()
@@ -2807,6 +2814,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         elif k == Qt.Key_Question or e.text() == "?":
             self.toggle_help()
         elif k == Qt.Key_Escape and help_on:
+            self._claude_stop()
             self.key_help.hide()
         elif k == Qt.Key_Space:
             self.toggle_play()
@@ -2871,7 +2879,9 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
     def _escape(self):
         """1.18 (user: „Esc darf den Editor nie schliessen“): one step per press – the focus leaves a text field, else
         a drag under way is cancelled (nothing of it stays, no undo step), else the tool goes back to select, else the
-        selection goes, else the full screen ends. Nothing closes the window but × and Strg+W."""
+        selection goes, else the full screen ends. Nothing closes the window but × and Strg+W. FSC-0040: with any of them a
+        question on its way ends."""
+        stopped = self._claude_stop()
         fw = QApplication.focusWidget()
         if isinstance(fw, (QLineEdit, QAbstractSpinBox)) and self.isAncestorOf(fw):
             fw.clearFocus()
@@ -2894,7 +2904,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         if self._fullscreen is not None:
             self.toggle_fullscreen()
             return
-        if not getattr(self, "_esc_hinted", False):
+        if not stopped and not getattr(self, "_esc_hinted", False):
             self._esc_hinted = True
             self.status.setText(_("Esc schliesst den Editor nicht – schliessen mit × oder Strg+W."))
 
@@ -2924,6 +2934,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         return done
 
     def closeEvent(self, e):
+        self._claude_leave()                             # also when the bar asks: whoever closes waits for no answer
         if not self._project_close_ok():                 # 1.18.1: the notice bar asks first (never a modal dialog)
             e.ignore()
             return

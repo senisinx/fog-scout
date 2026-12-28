@@ -60,6 +60,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 import measure_logic as logic  # noqa: E402
+from fogscout.diagnose import tail  # noqa: E402
 
 RESULTS = "results.jsonl"
 STOP = "STOP"
@@ -385,7 +386,7 @@ class Replay:
         elif kind in ("banner", "match_start", "banner_missed", "result_role", "game_language"):
             self.events.append({"vt": now, "kind": kind, **{k: d[k] for k in ("role", "code", "map_id") if k in d}})
         elif kind in ("warn", "error"):
-            self.events.append({"vt": now, "kind": kind, "text": str(d.get("text") or "")[-400:]})
+            self.events.append({"vt": now, "kind": kind, "text": tail(d.get("text"), 400)})
 
     # ---- run
     def spies(self):
@@ -446,7 +447,7 @@ class Replay:
             w._run()
         self.between()                       # what the last tick posted
         if w._broken:
-            self.events.append({"vt": self.clock.video, "kind": "error", "text": str(w._broken)[-400:]})
+            self.events.append({"vt": self.clock.video, "kind": "error", "text": tail(w._broken, 400)})
 
     def result(self) -> dict:
         t = self.tracker
