@@ -4861,6 +4861,16 @@ T = {
         'Vale fino a qui',
     'Gilt immer':
         'Vale sempre',
+    'vom letzten Mal':
+        "dall'ultima volta",
+    'Nicht mehr merken':
+        'Non ricordare più',
+    'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
+        "Rimuovi solo in questa clip: nella prossima il riquadro c'è di nuovo.",
+    'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
+        "Riquadro rimosso solo in questa clip: nella prossima c'è di nuovo.",
+    'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
+        'Il riquadro non viene più ricordato: «Annulla» lo riporta.',
     'Art (alle Kästen)':
         'Tipo (tutti i riquadri)',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':

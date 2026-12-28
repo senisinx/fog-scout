@@ -349,6 +349,7 @@ class ProjectMixin:
                 from .qt_clip import CONTENT_LABEL
                 self.crop_box.insertItem(1, _(CONTENT_LABEL), "content")
             self._apply(state)
+            self.preview.last_time, self._kept_steps, self._kept_undone = [], [], []    # FSC-0080: the boxes are the project's now
             self._crop_chosen = True                              # a project's crop (or none) is the user's choice
             self.history = sequence.History(self._state())
             self._refresh_undo()

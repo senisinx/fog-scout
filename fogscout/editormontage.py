@@ -45,6 +45,7 @@ class MontageMixin:
         self._src_threads = set()
         self._looking = False                    # a montage file and its recordings are being looked at
         self._blank = None                       # the window's state before a montage was shown
+        self._blank_last = []                    # … and which of its boxes are remembered ones (preview.last_time)
         self._opened_id = None                   # (project id,) of the file opened
         self._heard_asked = None                 # 1.62.9: what the question about sources still heard is about (_heard) …
         self._heard_ok = None                    # … what the user said yes to …
@@ -400,6 +401,7 @@ class MontageMixin:
         if not self._montage_file:
             return super()._project_begin()
         self._blank = project.to_dict2(project.content_dict(self._state(), self._project_extra()), "", {}, {}, None)
+        self._blank_last = self.preview.last_time
         self._montage_look()
         self._status_timer.start()
         self._safety.start()
@@ -459,6 +461,7 @@ class MontageMixin:
         self.timeline.set_missing(self._missing)
         failed = getattr(self, "_apply_failed", False)
         self._apply_data(self._blank)
+        self.preview.last_time = self._blank_last
         self._apply_failed = failed
         self.name_edit.setText(self._default_name())
         self.name_edit.setModified(False)

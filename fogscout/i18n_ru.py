@@ -4861,6 +4861,16 @@ T = {
         'Действует до сюда',
     'Gilt immer':
         'Действует всегда',
+    'vom letzten Mal':
+        'с прошлого раза',
+    'Nicht mehr merken':
+        'Больше не запоминать',
+    'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
+        'Убрать только в этом клипе — в следующем область появится снова.',
+    'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
+        'Область убрана только в этом клипе — в следующем она появится снова.',
+    'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
+        'Область больше не запоминается — «Отменить» вернёт её.',
     'Art (alle Kästen)':
         'Вид (все области)',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':

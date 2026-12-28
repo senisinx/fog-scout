@@ -1761,6 +1761,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
                 box.setCurrentIndex(max(0, box.findData(value)))
                 box.blockSignals(False)
             self.preview.set_boxes(state.boxes)
+            self._boxes_seen = [list(b) for b in self.preview.boxes]
             self._censor_on, self._censor_style = bool(state.censor_on), state.censor_style
             self.censor_box.blockSignals(True)
             self.censor_box.setChecked(self._censor_on)
@@ -1793,14 +1794,18 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
 
     def undo(self):
         if self.history is not None and self.history.can_undo():
+            before = [list(b) for b in self.preview.boxes]
             self._apply(self.history.undo())
+            self._boxes_went(before, True)
             self._refresh_undo()
             self._changed()
             self.status.setText(_("Rückgängig."))
 
     def redo(self):
         if self.history is not None and self.history.can_redo():
+            before = [list(b) for b in self.preview.boxes]
             self._apply(self.history.redo())
+            self._boxes_went(before, False)
             self._refresh_undo()
             self._changed()
             self.status.setText(_("Wiederholt."))
@@ -2621,7 +2626,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
     def _add_spectate_boxes(self):
         """1.38: the name boxes of the spectating HUD (hudnames, measured on the user's screenshot)."""
         for box in hudnames.boxes("spectate", (self.info.width, self.info.height)):
-            self.preview.add_box(box)
+            if not clipedit.has_box(self.preview.boxes, box):  # FSC-0080: pressed again – none twice
+                self.preview.add_box(box)
         if not self.censor_box.isChecked():
             self.censor_box.setChecked(True)
 
@@ -2629,6 +2635,16 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         if not self.preview.remove_selected() and self.preview.boxes:
             self.preview.selected = len(self.preview.boxes) - 1
             self.preview.remove_selected()
+
+    def _forget_box(self):
+        """FSC-0080: gone here and for the clips after this one; undo brings back both."""
+        self._forgets = True
+        try:
+            gone = self.preview.remove_selected()
+        finally:
+            self._forgets = False
+        if gone:
+            self.status.setText(_("Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück."))
 
     def _clear_boxes(self):
         self.preview.clear_boxes()
@@ -2712,6 +2728,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             line.triggered.connect(act)
         here = self._box_now() is not None
         entry(_("Löschen"), self._remove_box)
+        if clipedit.has_box(self._kept_known, box[:4]) and clipedit.has_box(self._kept_list(), box[:4]):
+            entry(_("Nicht mehr merken"), self._forget_box)
         menu.addSeparator()
         entry(_("Gilt ab hier"), self.box_from_here, here)
         entry(_("Gilt bis hier"), self.box_until_here, here)
