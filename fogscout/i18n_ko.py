@@ -1220,8 +1220,6 @@ T = {
         'DBD 창 {size}: 이 크기의 레이아웃을 불러왔습니다.',
     'DBD-Fenster {size}: neue Grösse – Layout wird ab jetzt dafür gemerkt.':
         'DBD 창 {size}: 새 크기 – 이제부터 이 크기의 레이아웃을 기억합니다.',
-    'Aktuell: Layout für {size} · {n} Grössen gemerkt':
-        '현재: {size}의 레이아웃 · 크기 {n}개 기억됨',
     'Position zurückgesetzt (automatisch).':
         '위치가 초기화되었습니다(자동).',
     'keine Map':
@@ -2649,10 +2647,6 @@ T = {
         '위의 「프리셋」에서 내 프리셋을 고르세요.',
     'Löscht die oben unter „Vorlage“ gewählte eigene Vorlage (oder die mit dem eingegebenen Namen).':
         '위의 「프리셋」에서 고른 내 프리셋(또는 입력한 이름의 프리셋)을 삭제합니다.',
-    'Merkt Position und Grösse aller Elemente unter dem eingegebenen Namen. Derselbe Name ersetzt die alte Vorlage. Danach oben unter „Vorlage“ wählbar.':
-        '모든 요소의 위치와 크기를 입력한 이름으로 기억합니다. 같은 이름이면 기존 프리셋을 바꿉니다. 이후 위의 「프리셋」에서 고를 수 있습니다.',
-    'Als Vorlage merken':
-        '프리셋으로 저장',
     'Eigene Vorlage löschen':
         '내 프리셋 삭제',
     'Vorlage anwenden':
@@ -5941,8 +5935,6 @@ T = {
         '가운데',
     'Nach {where} legen (mit Rand)':
         '{where}에 배치(여백 포함)',
-    'Position und Grösse werden je DBD-Fenstergrösse gemerkt (Reiter Allgemein).':
-        '위치와 크기는 DBD 창 크기별로 보관됩니다(일반 탭).',
     'Runden und Zeit heute':
         '오늘의 라운드와 시간',
     'Schnellposition':
@@ -7340,4 +7332,42 @@ T = {
         '{files}의 소리는 분리할 수 없습니다. 꺼져 있지만 그 부분에서는 계속 들릴 수 있습니다: {sources}.',
     'Trotzdem exportieren':
         '그래도 내보내기',
+    'Als neue Vorlage speichern':
+        '새 프리셋으로 저장',
+    'Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.':
+        '모든 요소의 위치와 크기를 입력한 이름의 새 프리셋으로 저장합니다. 이후 위의 「프리셋」에서 고를 수 있습니다. 같은 이름이 이미 있으면 기존 프리셋을 바꾸기 전에 Fog Scout가 물어봅니다.',
+    'Schreibt die jetzige Anordnung – Position und Grösse aller Elemente – in die gewählte eigene Vorlage, nach einer Rückfrage. Nur für eigene Vorlagen: die mitgelieferten bleiben, wie sie sind. Ohne diesen Klick ändert sich eine Vorlage nie.':
+        '확인을 거쳐 현재 배치(모든 요소의 위치와 크기)를 선택한 내 프리셋에 기록합니다. 내 프리셋에만 해당하며, 기본 제공 프리셋은 그대로입니다. 이 버튼을 누르지 않으면 프리셋은 바뀌지 않습니다.',
+    'Vorlage speichern':
+        '프리셋 저장',
+    'Die Vorlage „{name}“ mit der jetzigen Anordnung überschreiben? Was sie bisher enthielt, geht verloren.':
+        '프리셋 ‘{name}’을(를) 현재 배치로 덮어쓸까요? 기존 내용은 사라집니다.',
+    'Überschreiben':
+        '덮어쓰기',
+    'Layout für {size}, automatisch geladen':
+        '{size}의 레이아웃, 자동으로 불러옴',
+    'Vorlage: {name}':
+        '프리셋: {name}',
+    'Keine Vorlage angewendet':
+        '적용된 프리셋 없음',
+    'gespeichert':
+        '저장됨',
+    'geändert, nicht gespeichert':
+        '변경됨, 저장 안 됨',
+    'geändert':
+        '변경됨',
+    'angewendet':
+        '적용됨',
+    'automatisch angewendet':
+        '자동 적용됨',
+    'Eine Vorlage ändert sich nie von selbst – erst „Speichern“ schreibt die jetzige Anordnung hinein.':
+        '프리셋은 저절로 바뀌지 않습니다. 「저장」을 눌러야 현재 배치가 기록됩니다.',
+    'Gemerkte Fenstergrössen: {n}':
+        '기억된 창 크기: {n}',
+    'Ausrichtung':
+        '방향',
+    'Quer (nebeneinander)':
+        '가로 (옆으로)',
+    'Hoch (untereinander)':
+        '세로 (위아래로)',
 }

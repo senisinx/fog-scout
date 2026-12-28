@@ -245,3 +245,93 @@ def test_the_app_snaps_a_dragged_window_and_ctrl_z_undoes_in_the_game(app_root):
         assert o["media_pos"] != "custom" or o["media_xy"] != [0.3, 0.4]
     finally:
         app.quit()
+
+
+def test_a_click_on_the_lines_joined_to_the_map_picks_infos_and_a_drag_still_moves_the_map(qapp, keep):
+    """FSC-0082 (user: "wenn man auf ein Element klickt, soll es mich auch dahinführen"): the lines drawn with the
+    map (timer, record, last round, points, note) are a part of the layer "map" – a click there posted
+    ("select", "map") and the tab "Karte" opened. Now it picks "text" (tab "Infos"); what is grabbed and dragged is
+    still the map, and its lock holds."""
+    from PIL import Image
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+    pics = {"map": Image.new("RGBA", (300, 400), "blue")}
+    layers = [("map", 2000, 300, 300, 400)]
+    zones = {"text": ("map", 0, 300, 300, 100)}                       # the lowest quarter of the map's picture
+    view, posted, data = _view(keep, layers, pics, zones=zones, selected="map")
+    ox, oy, s = view._frame()
+
+    def at(x, y):
+        return QPoint(round(ox + x * s), round(oy + y * s))
+
+    def acts():
+        return [posted.get()[1][1] for _ in range(posted.qsize())]
+    assert view.layer_at(2150, 650)[0] == "map"                       # the layer is the map's …
+    assert view.pick_at(2150, 650) == "text" and view.pick_at(2150, 400) == "map"   # … the click means "Infos"
+    assert view.pick_at(100, 100) is None
+    QTest.mousePress(view, Qt.LeftButton, Qt.NoModifier, at(2150, 650))
+    assert acts() == [("select", "text")] and view._grab[0] == "map"  # before: ("select", "map") was not even sent
+    QTest.mouseMove(view, at(2250, 700))
+    moved = acts()
+    assert moved and all(a[:2] == ("place", "map") for a in moved)    # the drag moves the map
+    QTest.mouseRelease(view, Qt.LeftButton, Qt.NoModifier, at(2250, 700))
+    view.show_state({"data": dict(data, selected="text"), "visible": True})
+    view._held = None
+    assert view._part("text") == ("text", 2000, 600, 300, 100) and view._carrier("text") == "map"
+    QTest.mousePress(view, Qt.LeftButton, Qt.NoModifier, at(2150, 650))
+    assert acts() == []                                               # picked already: no tab is switched again
+    QTest.mouseRelease(view, Qt.LeftButton, Qt.NoModifier, at(2150, 650))
+    QTest.mousePress(view, Qt.LeftButton, Qt.NoModifier, at(2150, 400))
+    assert acts() == [("select", "map")]                              # the map itself still leads to "Karte"
+    QTest.mouseRelease(view, Qt.LeftButton, Qt.NoModifier, at(2150, 400))
+    view._held = None
+    view.show_state({"data": dict(data, locked=["map"]), "visible": True})
+    assert view._locked("text") and view._locked("map")
+    QTest.mousePress(view, Qt.LeftButton, Qt.NoModifier, at(2150, 650))
+    assert acts() == [("select", "text")] and view._grab is None      # a locked map is not grabbed by its lines
+    QTest.mouseRelease(view, Qt.LeftButton, Qt.NoModifier, at(2150, 650))
+    # lines as an element of their own: their layer counts, the zone of an older look is ignored
+    apart = [("map", 2000, 300, 300, 400), ("text", 2000, 720, 300, 80)]
+    view2, posted2, _d = _view(keep, apart, dict(pics, text=Image.new("RGBA", (300, 80), "white")), zones=zones)
+    assert view2.pick_at(2150, 650) == "map" and view2.pick_at(2150, 760) == "text" and view2._zone("text") is None
+    view3, _p, _d = _view(keep, layers, pics)                         # no zone given: as before
+    assert view3.pick_at(2150, 650) == "map"
+
+
+def test_the_arrow_keys_move_the_map_while_its_joined_lines_are_picked():
+    """FSC-0082: "Infos" picked while the lines are drawn with the map – the arrow keys move the map (before: the
+    lines had no layer, nothing moved); a locked map stays."""
+    from fogscout.app_layout import LayoutMemory
+    s = object.__new__(LayoutMemory)
+    data = {"layers": [("map", 100, 200, 300, 400), ("hud", 3000, 20, 200, 100)], "zones": {"text": ("map", 0, 300, 300, 100)}}
+    placed, locked = [], set()
+    s._preview_data = lambda: data
+    s._preview_pick_now = placed.append
+    s._el_locked = lambda name: name in locked
+    s._sel = "text"
+    s._nudge(10, -1)
+    assert placed == [("place", "map", 110, 199)]
+    s._sel = "hud"
+    s._nudge(0, 5)
+    assert placed[-1] == ("place", "hud", 3000, 25)
+    locked.add("map")
+    s._sel = "text"
+    s._nudge(1, 1)
+    assert len(placed) == 2
+    data["zones"] = {}                                                # nothing drawn for it: nothing to move
+    locked.clear()
+    s._nudge(1, 1)
+    assert len(placed) == 2
+
+
+def test_picking_infos_opens_the_tab_infos():
+    """The other half of the click (unchanged, kept from drifting): ("select", "text") opens "ov.info_f"."""
+    from types import SimpleNamespace
+    from fogscout import uimodel as ui
+    s = object.__new__(SysInfo)
+    opened = []
+    s._sel, s.sel_var, s._sel_sync = "map", ui.StringVar(value=""), lambda: None
+    s.qt = SimpleNamespace(open_tab=lambda page, tab: opened.append((page, tab)))
+    s._select("text")
+    s._select("map")
+    assert opened == [("overlay", "ov.info_f"), ("overlay", "ov.look")] and s._sel == "map"

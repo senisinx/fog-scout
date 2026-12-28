@@ -2451,6 +2451,17 @@ def test_the_overlay_editor_has_a_tool_bar_list_canvas_and_inspector_in_three_wi
     ed = page.editor
     assert isinstance(ed, qt_overlay.OverlayEditor)
     assert ed.bar.isAncestorOf(page.controls["ov.edit"][1]) and ed.bar.isAncestorOf(page.controls["ov.focus_mode"][1])
+    # FSC-0082: "Speichern" beside "Vorlage anwenden", the presets' status line below the row – the bar's width
+    save, line, row = (page.controls[k][1] for k in ("ov.preset_save", "ov.preset_state", "ov.preset_apply"))
+    assert ed.bar.isAncestorOf(save) and ed.bar.isAncestorOf(line) and line.wordWrap()
+    page.resize(1500, 860)
+    page.show()
+    page.show_states({"ov.preset_state": {"visible": True, "text": "Layout für 1920×1080, automatisch geladen · "
+                                                                    "Vorlage: Breit · geändert, nicht gespeichert."},
+                      "ov.preset_save": {"visible": True, "text": "Speichern", "enabled": False}})
+    qapp.processEvents()
+    assert "automatisch geladen" in line.text() and not save.isEnabled()
+    assert line.geometry().top() >= row.geometry().bottom() and line.width() > ed.bar.width() * 0.8
     assert ed.rail.isAncestorOf(page.controls["ov.elements"][1])
     assert ed.canvas is page.controls["ov.preview"][1] and ed.canvas_box.isAncestorOf(ed.canvas)
     assert ed.inspector.isAncestorOf(page.controls["ov.anchors"][1])
@@ -2565,7 +2576,8 @@ def test_the_editor_canvas_says_what_the_mouse_does_and_tab_and_esc_work(qapp, k
                                                                 "selected": "map", "editing": True,
                                                                 "layout": "3440x1440"}}})
     qapp.processEvents()
-    assert "Anordnen aktiv" in ed.status.text() and ed.layout_label.text() == "Layout für 3440×1440"
+    assert "Anordnen aktiv" in ed.status.text()
+    assert not hasattr(ed, "layout_label")          # FSC-0082: the size stands in the presets' line, once
     assert ed.canvas_box.property("editing")
     ox, oy, s = view._frame()
     at = lambda x, y: QPoint(round(ox + x * s), round(oy + y * s))          # noqa: E731

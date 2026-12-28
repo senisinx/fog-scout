@@ -1220,8 +1220,6 @@ T = {
         'Окно DBD {size}: загружена раскладка для этого размера.',
     'DBD-Fenster {size}: neue Grösse – Layout wird ab jetzt dafür gemerkt.':
         'Окно DBD {size}: новый размер — отныне раскладка запоминается для него.',
-    'Aktuell: Layout für {size} · {n} Grössen gemerkt':
-        'Сейчас: раскладка для {size} · запомнено размеров: {n}',
     'Position zurückgesetzt (automatisch).':
         'Позиция сброшена (автоматически).',
     'keine Map':
@@ -2649,10 +2647,6 @@ T = {
         'Выберите вверху в «Шаблон» один из своих шаблонов.',
     'Löscht die oben unter „Vorlage“ gewählte eigene Vorlage (oder die mit dem eingegebenen Namen).':
         'Удаляет свой шаблон, выбранный вверху в «Шаблон» (или с введённым именем).',
-    'Merkt Position und Grösse aller Elemente unter dem eingegebenen Namen. Derselbe Name ersetzt die alte Vorlage. Danach oben unter „Vorlage“ wählbar.':
-        'Запоминает положение и размер всех элементов под введённым именем. То же имя заменяет старый шаблон. Затем его можно выбрать вверху в «Шаблон».',
-    'Als Vorlage merken':
-        'Сохранить как шаблон',
     'Eigene Vorlage löschen':
         'Удалить свой шаблон',
     'Vorlage anwenden':
@@ -5941,8 +5935,6 @@ T = {
         'по центру',
     'Nach {where} legen (mit Rand)':
         'Поставить: {where} (с отступом)',
-    'Position und Grösse werden je DBD-Fenstergrösse gemerkt (Reiter Allgemein).':
-        'Место и размер хранятся для каждого размера окна DBD (вкладка «Общие»).',
     'Runden und Zeit heute':
         'Раунды и время сегодня',
     'Schnellposition':
@@ -7340,4 +7332,42 @@ T = {
         'Звук в {files} нельзя разделить. Выключено, но там, возможно, всё ещё слышно: {sources}.',
     'Trotzdem exportieren':
         'Всё равно экспортировать',
+    'Als neue Vorlage speichern':
+        'Сохранить как новый шаблон',
+    'Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.':
+        'Сохраняет положение и размер всех элементов как новый шаблон под введённым именем – затем его можно выбрать вверху в «Шаблон». Если имя уже занято, Fog Scout спросит, прежде чем заменить старый шаблон.',
+    'Schreibt die jetzige Anordnung – Position und Grösse aller Elemente – in die gewählte eigene Vorlage, nach einer Rückfrage. Nur für eigene Vorlagen: die mitgelieferten bleiben, wie sie sind. Ohne diesen Klick ändert sich eine Vorlage nie.':
+        'Записывает текущее расположение – положение и размер всех элементов – в выбранный свой шаблон, после подтверждения. Только для своих шаблонов: встроенные остаются как есть. Без этого нажатия шаблон никогда не меняется.',
+    'Vorlage speichern':
+        'Сохранить шаблон',
+    'Die Vorlage „{name}“ mit der jetzigen Anordnung überschreiben? Was sie bisher enthielt, geht verloren.':
+        'Перезаписать шаблон «{name}» текущим расположением? Его прежнее содержимое будет потеряно.',
+    'Überschreiben':
+        'Перезаписать',
+    'Layout für {size}, automatisch geladen':
+        'Раскладка для {size}, загружена автоматически',
+    'Vorlage: {name}':
+        'Шаблон: {name}',
+    'Keine Vorlage angewendet':
+        'Шаблон не применён',
+    'gespeichert':
+        'сохранён',
+    'geändert, nicht gespeichert':
+        'изменён, не сохранён',
+    'geändert':
+        'изменён',
+    'angewendet':
+        'применён',
+    'automatisch angewendet':
+        'применён автоматически',
+    'Eine Vorlage ändert sich nie von selbst – erst „Speichern“ schreibt die jetzige Anordnung hinein.':
+        'Шаблон никогда не меняется сам – только «Сохранить» записывает в него текущее расположение.',
+    'Gemerkte Fenstergrössen: {n}':
+        'Запомнено размеров окна: {n}',
+    'Ausrichtung':
+        'Ориентация',
+    'Quer (nebeneinander)':
+        'Горизонтально (рядом)',
+    'Hoch (untereinander)':
+        'Вертикально (друг под другом)',
 }

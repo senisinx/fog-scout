@@ -2690,7 +2690,8 @@ class StatsTab:
         on = self.settings["overlay"].get("show_score", True) and self.settings.get("score_track", True)
         totals = getattr(self, "_score_now", None) or {}
         overlay.set_score(scoreview.for_overlay(totals, getattr(self, "_score_full", ()),
-                                                self.settings["overlay"].get("score_style", scoreview.DEFAULT_STYLE))
+                                                self.settings["overlay"].get("score_style", scoreview.DEFAULT_STYLE),
+                                                self.settings["overlay"].get("score_dir", "auto"))
                           if on and totals else ())
 
     def _score_icons_load(self):

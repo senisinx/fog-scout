@@ -401,6 +401,8 @@ class OverlayEditor(QWidget):
         bl = QVBoxLayout(self.bar)
         bl.setContentsMargins(10, 8, 10, 8)
         row = FlowRow()
+        notes = [c for c in toolbar if c[0] == "hint"]    # FSC-0082: a line of text below the row (the presets')
+        toolbar = [c for c in toolbar if c[0] != "hint"]
         cut = next((i for i, c in enumerate(toolbar) if c[0] == "stretch"), len(toolbar))
         row.right = len([c for c in toolbar[cut:] if c[0] != "stretch"])
         for c in toolbar:
@@ -409,6 +411,10 @@ class OverlayEditor(QWidget):
         from .qt_pages import _link_names                 # 1.55.7: the preset choice is named by its label
         _link_names(page.controls, [c[1] for c in toolbar if c[0] != "stretch"])
         bl.addLayout(row)
+        for c in notes:                                   # in a row of its own: the bar's whole width
+            line = QHBoxLayout()
+            page._add(c, line)
+            bl.addLayout(line)
         preset = page.controls.get("ov.preset")
         if preset is not None:                          # the presets' names are long: the bar stays one line
             on_zoom(preset[1], lambda z, w=preset[1]: w.setMaximumWidth(round(PRESET_W * z)))   # 1.55.7: and on a change
@@ -437,17 +443,10 @@ class OverlayEditor(QWidget):
             self.canvas.set_fill(True)
             self.canvas.status_changed.connect(self._status)
             cl.setStretchFactor(self.canvas, 1)
-        sl = QHBoxLayout()
-        sl.setSpacing(12)
-        self.status = QLabel("")
-        self.status.setObjectName("ovstatus")
-        self.status.setWordWrap(True)
-        self.layout_label = QLabel("")
-        self.layout_label.setObjectName("ovstatus")
-        self.layout_label.setToolTip(_("Position und Grösse werden je DBD-Fenstergrösse gemerkt (Reiter Allgemein)."))
-        sl.addWidget(self.status, 1)
-        sl.addWidget(self.layout_label, 0, Qt.AlignRight | Qt.AlignTop)
-        cl.addLayout(sl)
+        self.status = QLabel("")                       # FSC-0082: the window size whose layout is edited stood
+        self.status.setObjectName("ovstatus")          # at its right end – the presets' status line in the tool
+        self.status.setWordWrap(True)                  # bar names it now
+        cl.addWidget(self.status)
         self.inspector = QFrame()
         self.inspector.setObjectName("ovinspector")
         il = QVBoxLayout(self.inspector)
@@ -651,10 +650,6 @@ class OverlayEditor(QWidget):
                 self.canvas_box.setProperty("editing", self._editing)
                 self.canvas_box.style().unpolish(self.canvas_box)
                 self.canvas_box.style().polish(self.canvas_box)
-            key = data.get("layout") or ""
-            text = _("Layout für {size}", size=key.replace("x", "×")) if key else ""
-            if self.layout_label.text() != text:
-                self.layout_label.setText(text)
             self._head(data)
             if self.canvas is not None:
                 self._status(self.canvas.__dict__.get("_status") or {})
