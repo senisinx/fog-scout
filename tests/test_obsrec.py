@@ -1612,7 +1612,7 @@ def _instant(tmp_path, monkeypatch, ffmpeg, streams=1, cut=None, length=b"  Dura
         monkeypatch.setattr(obsrec, "ffmpeg_exe", lambda: ffmpeg)
         calls = []
 
-        def run(args, timeout=0):
+        def run(args, timeout=0, stop=None):
             if args[-2] == "-i":                      # 1.8.5: the look at the file – this many audio tracks
                 if obsrec.CLIPS_DIR not in args[-1]:  # (the look at the finished cut: not among the calls)
                     calls.append(args)
@@ -1700,12 +1700,12 @@ def test_f8_with_real_ffmpeg_makes_the_clip_and_never_writes_over_a_file(tmp_pat
         assert rc == 0, err
         return src
 
-    def run(args, timeout=obsrec.FFMPEG_TIMEOUT):
+    def run(args, timeout=obsrec.FFMPEG_TIMEOUT, stop=None):
         if planted is not None and "-sseof" in args:
             planted.append(_clip_of(str(tmp_path), args))
             with open(planted[0], "wb") as f:
                 f.write(b"someone else's")
-        return real(args, timeout)
+        return real(args, timeout, stop)
     obs = FakeObs(record_dir=str(tmp_path), replay=True)
     obs.start()
     try:

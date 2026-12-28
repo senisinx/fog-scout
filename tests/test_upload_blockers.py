@@ -126,7 +126,7 @@ def test_2_with_the_sound_left_to_the_user_nothing_is_known(obs, tmp_path):
 # ---- 4: the sound from before
 def _ffmpeg(monkeypatch, seconds, streams=5):
     """ffmpeg as far as the recorder needs it: every video is ``seconds`` long (None: it does not say)."""
-    def run(args, timeout=0):
+    def run(args, timeout=0, stop=None):
         if args[-2] == "-i":
             length = b"" if seconds is None else b"  Duration: 00:00:%05.2f, start: 0.0\n" % seconds
             return 1, length + b"".join(b"  Stream #0:%d: Audio: aac, 48000 Hz, stereo\n" % (n + 1) for n in range(streams))

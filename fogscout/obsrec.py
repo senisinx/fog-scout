@@ -17,6 +17,7 @@ round only (pre-roll + round → one file, stream copy, nothing re-encoded, no n
 from __future__ import annotations
 
 import base64
+import functools
 import hashlib
 import json
 import logging
@@ -70,6 +71,8 @@ LOOK_S = 1.5                     # FSC-0021: a look at OBS's audio tracks takes 
 BUFFER_SLACK_S = 2.0             # … a replay reaches back this much further than its length says (OBS's encoders lag)
 KEY_GAP_S = 20.0                # … a cut begins at the key frame before: OBS lets them be this far apart at most (x264, QSV)
 CLIP_LOOK_S = 5                 # s for a look at how long a clip or a buffer that was not cut is
+CLIP_QUIT_S = 2.0               # 1.62.9: … and what an instant clip still gets once the program is quit: a cut is done by then,
+STOP_POLL_S = 0.2               # one that hangs left app.QUIT_RECORDER_S no time to stop OBS (how often it is asked)
 REPLAY_WAIT = 4.0               # 1.5.4: s to wait for OBS to finish writing the replay buffer (it saves asynchronously)
 REPLAY_POLL = 0.2
 MAX_INPUT_EVENTS = 100_000      # 1.39.1: input changes kept per recording (= inputs.MAX_EVENTS)
@@ -708,15 +711,37 @@ def media_input(path: str, parts: str | None = None, kind: str = "") -> list[str
     return ["-format_whitelist", formats, "-i", path]
 
 
-def _run(args: list[str], timeout: float = FFMPEG_TIMEOUT) -> tuple[int, bytes]:
-    """ffmpeg as a child process without a console window; (exit code, stderr)."""
+def _run(args: list[str], timeout: float = FFMPEG_TIMEOUT, stop=None) -> tuple[int, bytes]:
+    """ffmpeg as a child process without a console window; (exit code, stderr). ``stop()`` (1.62.9): asked before and while
+    it runs, True ends it."""
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
+        if stop is not None:
+            return _run_until(args, timeout, stop, flags)
         p = subprocess.run(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                            timeout=timeout, creationflags=flags)
     except (OSError, subprocess.TimeoutExpired) as e:
         return 1, str(e).encode()
     return p.returncode, p.stderr or b""
+
+
+def _run_until(args, timeout, stop, flags) -> tuple[int, bytes]:
+    if stop():
+        return 1, b"stopped"
+    p = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, creationflags=flags)
+    end = time.monotonic() + timeout
+    try:
+        while True:
+            try:
+                err = p.communicate(timeout=STOP_POLL_S)[1]
+                return p.returncode, err or b""
+            except subprocess.TimeoutExpired:
+                if stop() or time.monotonic() > end:
+                    return 1, b"stopped"
+    finally:
+        if p.poll() is None:
+            p.kill()
+            p.communicate(timeout=CLIP_QUIT_S)               # its file is let go before anyone looks at that
 
 
 def media_duration(path: str, ffmpeg: str | None = None, run=None, timeout: float = 30) -> float | None:
@@ -1175,6 +1200,8 @@ class Recorder(threading.Thread):
         self._late = []              # 1.57.174: (due, step) – index writes waiting for a locked file (_later)
         self._quitting = False       # 1.55.1: "quit" came – files are filed and indexed, never joined (QUIT_RECORDER_S)
         self._leaving = threading.Event()   # … it was sent: known at once, also while the thread is at another command
+        self._left_at = 0.0                 # … and when (time.monotonic)
+        self._filed = ""                    # 1.62.9: index name of the round filed last – cleaning up never takes it
         self._protected = frozenset()  # 1.55.1: files the app uses (upload queue, open editors) – never pruned
         self._no_room = {}           # FSC-0032: folder -> start of the round filed last while they were not known (_make_room)
         self.start_obs = self._start_obs_process       # tests replace it
@@ -1330,6 +1357,7 @@ class Recorder(threading.Thread):
         return now
 
     def quit(self):
+        self._left_at = time.monotonic()
         self._leaving.set()
         self.cmds.put(("quit", None))
 
@@ -1771,13 +1799,13 @@ class Recorder(threading.Thread):
         self.space.broken = self.cfg.on and self.drive_broken
 
     def _prune(self, folder, recs, limit, new):
-        """Room for the next one (``prune``), never by the one just filed. Files in use not known: only measured,
-        made up for later (_make_room)."""
+        """Room for the next one (``prune``), never by the one just filed – ``new``, and the last one when the entry of an
+        older one is made up for. Files in use not known: only measured, made up for later (_make_room)."""
         if self._protected is None:
             self._no_room[folder] = next((r.t for r in recs if r.file == new), None)
             return prune(folder, recs, 0, reserve=0)
         self._no_room.pop(folder, None)
-        return prune(folder, recs, limit, protect=self._used({new}))
+        return prune(folder, recs, limit, protect=self._used({new, self._filed}))
 
     def _make_room(self):
         """FSC-0032: once the files in use are known, the room that was not made meanwhile (_prune) – with a full drive no
@@ -1790,7 +1818,7 @@ class Recorder(threading.Thread):
         start, deleted = self._no_room.pop(folder), []
         try:
             recs = load_index(folder, strict=True)
-            new = {r.file for r in recs if r.t == start}       # it may have another name by now
+            new = {r.file for r in recs if r.t == start} | {self._filed}       # it may have another name by now
             left, deleted = prune(folder, recs, int(self.cfg.limit_gb) * 1024 ** 3, protect=self._used(new))
             if len(left) != len(recs):
                 save_index(folder, left)
@@ -2390,7 +2418,8 @@ class Recorder(threading.Thread):
         # – quitting mid-round waits app.QUIT_RECORDER_S for this thread, and a thread ended before the write left
         # both files outside the index for good (never listed, never pruned). The entry comes first now, with the
         # round and its pre-roll as two files; the join updates it. While quitting, nothing is joined.
-        entry = Recording(t=float(rec.get("t") or time.time()), file=prefix + os.path.basename(final),
+        self._filed = prefix + os.path.basename(final)
+        entry = Recording(t=float(rec.get("t") or time.time()), file=self._filed,
                           pre=prefix + pre_name if pre_name else "", map_id=rec.get("map_id", ""),
                           label=rec.get("label", ""), role=rec.get("role", ""), killer=rec.get("killer", ""),
                           end=time.time(), extra=extra, marks=marks, farming=bool(rec.get("farming")))
@@ -2417,7 +2446,7 @@ class Recorder(threading.Thread):
             if not self._quitting:
                 final, pre_name, pre_s, joined = self._join(dest, os.path.join(dest, pre_name), final)
             if joined:
-                entry.file = prefix + os.path.basename(final)          # another one when the round's file was swapped
+                self._filed = entry.file = prefix + os.path.basename(final)     # another when the round's file was swapped
                 entry.marks = [round(m + pre_s, 1) for m in marks]
                 entry.pre_s = shift = pre_s
             else:
@@ -3417,15 +3446,19 @@ class Recorder(threading.Thread):
         return max(0.0, moment - self._steady[0]) if self._steady is not None else 0.0
 
     @staticmethod
-    def _reaches(path: str, seconds: float) -> bool:
+    def _reaches(path: str, seconds: float, run=None) -> bool:
         """FSC-0021: the replay ``path`` holds nothing older than ``seconds`` before it was saved – what is known of the
         tracks says nothing about the sound from before. False when its length cannot be read."""
         ffmpeg = ffmpeg_exe()
-        length = media_duration(path, ffmpeg) if ffmpeg else None
+        length = media_duration(path, ffmpeg, run) if ffmpeg else None
         return length is not None and length + BUFFER_SLACK_S <= seconds
 
+    def _must_end(self) -> bool:
+        """1.62.9: the program was quit, and an instant clip under way has had its last moment."""
+        return self._leaving.is_set() and time.monotonic() > self._left_at + CLIP_QUIT_S
+
     @classmethod
-    def _cut_clip(cls, ffmpeg, clips, name, args) -> tuple[str | None, float]:
+    def _cut_clip(cls, ffmpeg, clips, name, args, run) -> tuple[str | None, float]:
         """What ffmpeg makes of ``args`` as the clip ``name`` (or the next free one) in ``clips``, and how long it is; None
         when it failed – also when it has no length: ffmpeg ends with 0 for a file nobody can play, too.
         FSC-0049: ffmpeg never writes over a file (-n, docs/regeln/obs.md) – with -n alone it leaves a file that took
@@ -3439,11 +3472,11 @@ class Recorder(threading.Thread):
             return None, 0.0
         part, out, err, length = os.path.join(own, name), None, b"", None
         try:
-            rc, err = _run([ffmpeg, "-hide_banner", "-loglevel", "error", "-n", *args, "-avoid_negative_ts", "make_zero",
-                            "-movflags", "+faststart", "-f", "mp4", part])
+            rc, err = run([ffmpeg, "-hide_banner", "-loglevel", "error", "-n", *args, "-avoid_negative_ts", "make_zero",
+                           "-movflags", "+faststart", "-f", "mp4", part])
             if rc == 0 and not _left_alone(err) and os.path.exists(part) and os.path.getsize(part) > 0:
-                length = media_duration(part, ffmpeg, timeout=CLIP_LOOK_S)
-            if length is not None:
+                length = media_duration(part, ffmpeg, run, timeout=CLIP_LOOK_S)
+            if length:                                       # 0.0: nothing to play either
                 moved = cls._move_new(part, clips, name, NAME_TRIES)
                 out = moved if moved != part else None
             if out is None:
@@ -3502,30 +3535,33 @@ class Recorder(threading.Thread):
         name = file_name(time.time(), meta.get("label") or _("Clip"), who, "", " " + _("(Sofort-Clip)"))
         ffmpeg = ffmpeg_exe()
         out, mix, seconds, whole = None, False, int(self.cfg.clip_s), False
+        run = functools.partial(_run, stop=self._must_end)
         read = _idents(src)
         if ffmpeg:
             # the sources of Config.clip_sources mixed from the buffer file's own tracks as the first track, the tracks
             # themselves behind it; ``mix`` (FSC-0021): that is certain – the file has the tracks OBS writes, and they
             # are known for as long as the buffer reaches back (a single track only when no source is left out), or no
             # source is chosen and the clip has no sound
-            n = audio_tracks(src, ffmpeg)
+            n = audio_tracks(src, ffmpeg, run)
             maps, codec = clip_sound_args(n, self.cfg.clip_sources)
-            mix = "-an" in maps or (tracks_fit(n, self.cfg.clip_sources, mask) and self._reaches(src, self._sure_for(saved)))
+            mix = "-an" in maps or (tracks_fit(n, self.cfg.clip_sources, mask) and self._reaches(src, self._sure_for(saved), run))
             out, length = self._cut_clip(ffmpeg, clips, name + ".mp4",
-                                         ["-sseof", f"-{seconds}", *media_input(src), *maps, *codec])
-        if out is None:                                  # (not worth a wait when the program ends)
-            look = ffmpeg and not self._leaving.is_set()
-            length = (media_duration(src, ffmpeg, timeout=CLIP_LOOK_S) if look else None) or 0.0
+                                         ["-sseof", f"-{seconds}", *media_input(src), *maps, *codec], run)
+        most = seconds + BUFFER_SLACK_S
+        look = None                                      # how long the buffer is (not worth a wait when the program ends)
+        if ffmpeg and not self._leaving.is_set() and (out is None or length > most):
+            look = media_duration(src, ffmpeg, run, timeout=CLIP_LOOK_S)
+        if out is None:
+            length = look or 0.0
         same = None not in read and _idents(src) == read         # after the look, right before anything is done with it
         if not same:
             log.warning("Sofort-Clip: Die Puffer-Datei hat sich beim Schneiden geändert – sie bleibt, wo sie ist")
         if out is not None:
-            most = seconds + BUFFER_SLACK_S
-            if length > most and media_duration(src, ffmpeg, timeout=CLIP_LOOK_S) is not None:
+            if look is not None:
                 most += KEY_GAP_S                        # it began at the key frame before; else at none we know of
             if not same or length > most:
                 log.info("Sofort-Clip: %.0f s statt %d s", length, seconds)
-                whole, mix, seconds = True, False, int(length)
+                whole, mix, seconds = True, mix and same, int(length)           # (by hand it goes up: that asks for the mix)
             # CR-007: the buffer file goes only from our recordings folder, through the checked primitive – never a
             # raw delete of a path the local peer named
             if (folder and _inside(src, folder) and obs_file(src, inside=folder, since=asked, strict=True)

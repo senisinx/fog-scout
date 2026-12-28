@@ -2,7 +2,10 @@
 replaced or removed. Made-up files in the test's folder, a stand-in for OBS."""
 import errno
 import os
+import subprocess
 import sys
+import threading
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -231,8 +234,44 @@ def test_a_cut_much_longer_than_asked_is_a_whole_buffer(tmp_path, monkeypatch, c
     assert not [n for n in os.listdir(tmp_path) if n.startswith("Replay_")]        # all of it is in the clip
 
 
-def test_a_cut_without_a_length_is_none_and_the_buffer_is_kept(tmp_path, monkeypatch):
-    _lengths(monkeypatch, None, 300.0)
+@pytest.fixture
+def certain(monkeypatch):
+    """The sound of the buffer is known: the tracks are where the mix takes them from, for as long as it reaches back."""
+    monkeypatch.setattr(R, "_reaches", staticmethod(lambda *a: True))
+    monkeypatch.setattr(obsrec, "tracks_fit", lambda *a: True)
+
+
+@pytest.mark.parametrize("swap", [False, True])
+def test_a_buffer_swapped_while_it_is_looked_at_after_the_cut_is_no_clip_as_asked(tmp_path, monkeypatch, certain, swap):
+    """48 s instead of 45: right when the buffer has a length – and that is then asked of another file. Not uploaded by itself."""
+    swapped = []
+
+    def look(path, *a, **k):
+        if obsrec.CLIPS_DIR in path:
+            return 48.0
+        if swap and not swapped:
+            os.replace(path, path + ".moved")
+            swapped.append(put(path))
+        return 300.0
+    monkeypatch.setattr(obsrec, "media_duration", look)
+    posted, _calls = _instant(tmp_path, monkeypatch, "ffmpeg", streams=5)
+    d = _drain(posted)[-1][1]
+    assert d["ok"] and d["whole"] is swap and d["mix"] is not swap
+    assert not swap or read(swapped[0]) == THEIRS
+
+
+def test_a_clip_much_longer_than_asked_keeps_what_is_known_of_its_sound(tmp_path, monkeypatch, certain):
+    """It does not go up by itself, but by hand – which asks for the sound."""
+    _lengths(monkeypatch, 80.0, 300.0)
+    posted, _calls = _instant(tmp_path, monkeypatch, "ffmpeg", streams=5)
+    d = _drain(posted)[-1][1]
+    (c,) = obsrec.load_clips(str(tmp_path / obsrec.CLIPS_DIR))
+    assert d["whole"] is True and d["mix"] is True and c.mix
+
+
+@pytest.mark.parametrize("none", [None, 0.0])
+def test_a_cut_without_a_length_is_none_and_the_buffer_is_kept(tmp_path, monkeypatch, none):
+    _lengths(monkeypatch, none, 300.0)
     posted, _calls = _instant(tmp_path, monkeypatch, "ffmpeg")
     d = _drain(posted)[-1][1]
     assert d["ok"] and d["whole"] and d["file"].endswith(".mkv") and d["seconds"] == 300
@@ -276,6 +315,83 @@ def test_after_a_failed_cut_the_buffer_is_measured_shortly_and_not_while_leaving
     looks = [t for path, t in asked if obsrec.CLIPS_DIR not in path]
     assert d["ok"] and d["whole"] and d["seconds"] == (0 if leaving else 300)
     assert looks[1 if len(looks) > 1 else 0:] == ([] if leaving else [5.0])
+
+
+@pytest.mark.parametrize("length", [45.0, 60.0])
+def test_a_cut_done_while_leaving_is_not_followed_by_a_second_look(tmp_path, monkeypatch, made, length):
+    """Without it a clip that may be too long is taken for one: it does not go up by itself."""
+    asked = []
+    monkeypatch.setattr(obsrec, "media_duration", lambda path, *a, **k: asked.append(path) or length)
+
+    def cut(args):
+        made[-1].quit()
+        put(args[-1], b"clip")
+        return 0, b""
+    posted, _calls = _instant(tmp_path, monkeypatch, "ffmpeg", cut=cut)
+    d = _drain(posted)[-1][1]
+    assert d["ok"] and d["file"].endswith(".mp4") and d["whole"] is (length > 45) and len(asked) == 1
+
+
+@pytest.fixture
+def made(monkeypatch):
+    """The recorders made since, to quit them from the window's side while they are busy."""
+    out, init = [], R.__init__
+    monkeypatch.setattr(R, "__init__", lambda self, post: (init(self, post), out.append(self))[0])
+    return out
+
+
+SAYS = "import sys; sys.stderr.write('  Duration: 00:00:{}.00, start\\n' + '  Stream #0:1: Audio: aac\\n' * 5)"
+RUNS = ["the tracks", "how far it reaches", "the cut", "how long the clip is", "how long the buffer is"]
+
+
+@pytest.mark.parametrize("hangs", range(len(RUNS)), ids=RUNS)
+def test_quitting_does_not_wait_for_an_ffmpeg_that_hangs(tmp_path, monkeypatch, made, hangs):
+    """The program waits a few seconds for the recorder, which has a recording of OBS to stop and to file. The buffer is a
+    clip all the same, whole when it was not cut."""
+    monkeypatch.setattr(obsrec, "CLIP_QUIT_S", 0.5, raising=False)
+    monkeypatch.setattr(obsrec, "tracks_fit", lambda *a: True)
+    monkeypatch.setattr(R, "_sure_for", lambda self, t: 900.0)
+    monkeypatch.setattr(obsrec, "ffmpeg_exe", lambda: "ffmpeg")
+    real, started = subprocess.Popen, []
+
+    def popen(args, *a, **k):
+        n = len(started)
+        if n == hangs:
+            code = "import time; time.sleep(25)"
+            threading.Timer(0.2, made[-1].quit).start()
+        elif args[-2] == "-i":
+            code = SAYS.format(48)
+        else:
+            put(args[-1], b"clip")
+            code = "pass"
+        started.append(real([sys.executable, "-I", "-S", "-c", code], *a, **k))
+        return started[-1]
+    monkeypatch.setattr(obsrec.subprocess, "Popen", popen)
+    obs = FakeObs(record_dir=str(tmp_path), replay=True)
+    obs.start()
+    try:
+        r, posted = _recorder(obs, str(tmp_path), pre=False, instant=True, clip_s=45)
+        begun = time.monotonic()
+        r._instant_clip({"label": "Coal Tower"})
+        took = time.monotonic() - begun
+    finally:
+        obs.stop()
+    d = _drain(posted)[-1][1]
+    assert took < 4.5 and len(started) == hangs + 1 and started[-1].poll() is not None
+    assert d["ok"] and d["whole"] is True and os.path.exists(d["path"])
+    assert d["file"].endswith(".mp4" if hangs == 4 else ".mkv")
+    assert sorted(os.listdir(tmp_path / obsrec.CLIPS_DIR)) == sorted([d["file"], obsrec.CLIPS_INDEX])
+
+
+def test_a_run_that_can_be_stopped_says_what_ffmpeg_said():
+    def go(code, stop, timeout=20):
+        return obsrec._run([sys.executable, "-I", "-S", "-c", code], timeout, stop)
+    talk = "import sys; sys.stderr.write('x' * 300000); sys.exit(3)"        # more than a pipe holds
+    rc, err = go(talk, lambda: False)
+    assert (rc, len(err)) == (3, 300000)
+    begun = time.monotonic()
+    assert go("import time; time.sleep(25)", lambda: False, 0.5)[0] == 1 and go(talk, lambda: True)[0] == 1
+    assert obsrec._run(["no such program.exe"], 5, lambda: False)[0] == 1 and time.monotonic() - begun < 15
 
 
 @pytest.mark.parametrize("ffmpeg", ["ffmpeg", None], ids=["cut failed", "no ffmpeg"])
@@ -411,6 +527,35 @@ def test_the_recording_just_filed_is_not_the_one_that_makes_room(tmp_path, monke
     assert read(tmp_path / first) == b"round" * 2000 and not (tmp_path / "old.mkv").exists()
     (second,) = round_(2)                                            # and it goes for the next
     assert "Map 2" in second and os.path.exists(tmp_path / second) and not os.path.exists(tmp_path / first)
+
+
+@pytest.mark.parametrize("known", [True, False], ids=["", "the files in use known later"])
+def test_an_entry_made_up_for_later_does_not_take_the_newest_recording(tmp_path, monkeypatch, known):
+    """The index was locked when the first round ended. The second is filed; then the first gets its entry, with a full drive."""
+    gb = 2 ** 30
+    monkeypatch.setattr(obsrec.shutil, "disk_usage", lambda p: SimpleNamespace(total=100 * gb, used=0, free=8 * gb))
+    monkeypatch.setattr(obsrec, "check_file", lambda *a: None)
+    monkeypatch.setattr(obsrec, "picture_check", lambda *a: None)
+    save, locked = obsrec.save_index, [True]
+
+    def save_index(*a):
+        if locked:
+            raise PermissionError(errno.EACCES, "held")
+        save(*a)
+    monkeypatch.setattr(obsrec, "save_index", save_index)
+    r = R(lambda *a, **k: None)
+    r.cfg = obsrec.Config(on=True, folder=str(tmp_path), merge=False)
+    if not known:
+        r.protect(None)
+    now = time.time()
+    for n in (1, 2):
+        r._file_away({"t": now + n, "since": now - 9, "label": f"Map {n}"}, put(tmp_path / f"obs{n}.mkv", b"round" * 2000))
+        locked.clear()
+    r._late_steps(force=True)
+    r.protect(())
+    r._make_room()
+    left = [e.file for e in obsrec.load_index(str(tmp_path))]
+    assert any("Map 2" in f for f in left) and all(os.path.exists(tmp_path / f) for f in left)
 
 
 def test_a_pre_roll_swapped_after_the_replace_is_not_removed_nor_kept_in_the_entry(join, monkeypatch):
