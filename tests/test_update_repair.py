@@ -830,3 +830,44 @@ def test_start_bat_starts_nothing_when_the_packages_were_left_out(start, folder)
     out = r.stdout.decode("utf-8", "replace")
     assert r.returncode == 4 and "noch einmal starten" in out and not (folder / ".venv" / NOTE).exists(), out
     assert not (folder / "started.txt").exists() and not (folder / "pip.txt").exists()
+
+
+def _no_python(venv):
+    (venv / "Scripts" / "python.exe").rename(venv / "away.exe")
+
+
+CANNOT_START = {
+    "no python.exe": _no_python,
+    "no Scripts": lambda venv: (venv / "Scripts").rename(venv / "Away"),
+    "no program": lambda venv: (_no_python(venv), (venv / "Scripts" / "python.exe").write_bytes(b"MZ no program")),
+    "a folder": lambda venv: (_no_python(venv), (venv / "Scripts" / "python.exe").mkdir()),
+    "no pyvenv.cfg": lambda venv: (venv / "pyvenv.cfg").unlink(),
+    "its Python is gone": lambda venv: write(venv / "pyvenv.cfg", "home = C:\\nowhere\nversion = 3.14.0\n"),
+}
+
+
+@windows
+@pytest.mark.parametrize("what", CANNOT_START)
+def test_start_bat_says_what_to_do_when_the_copy_cannot_be_started(start, folder, monkeypatch, what):
+    _cut_off(folder, monkeypatch, lambda: _put_new(folder, "aaa.py"))
+    again, text = r'cmd /d /c "".\%~nx0" %MODE%"', (folder / "start.bat").read_text(encoding="utf-8")
+    assert text.count(again) == 3
+    write(folder / "start.bat", text.replace(again, "echo AGAIN"))            # begun anew it would come here once more
+    CANNOT_START[what](folder / ".venv")
+    code, out, started, pip = start("tray")
+    assert code == 4 and "AGAIN" not in out and "git stash" in out and not started and not pip, out
+
+
+@windows
+def test_start_bat_goes_on_when_only_the_case_of_its_name_changed(start, folder, monkeypatch):
+    """The copy needs a second look for it, and the updater after it does that."""
+    dev = folder.parent / "dev"
+    assert up.update(str(folder))[0] == 3
+    git(dev, "mv", "start.bat", "between.bat")
+    _publish(folder)
+    git(dev, "mv", "between.bat", "Start.bat")
+    _publish(folder)
+    _cut_off(folder, monkeypatch, lambda: None)
+    code, out, started, _pip = start("tray")
+    assert code == 0 and started == ["2.0.0 --tray"] and (folder / "start.bat").exists(), out
+    assert not any(word in out for word in ("nicht gefunden", "falsch geschrieben", "cannot be found", "not recognized")), out

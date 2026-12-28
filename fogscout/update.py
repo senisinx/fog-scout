@@ -1431,7 +1431,8 @@ def main(argv) -> int:
         if lock:
             with lock:
                 _finish_earlier(root)
-        return UPDATED if before is not None and _start_bat(root) != before else 0       # cmd must not read on in it
+        now = _start_bat(root)                       # cmd must not read on in another one; where there is none (yet),
+        return UPDATED if None not in (before, now) and now != before else 0       # the updater after it goes on
     if "--deps" in argv:
         _write_status(venv, _packages(root, venv))
         if not os.path.lexists(_note_path(root)):
