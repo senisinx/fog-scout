@@ -234,7 +234,8 @@ def _start_failed(text: str, settings_path: str, ask=None):
     the defaults (the file is kept as settings.json.broken); before, a bad value stopped every start, the autostart
     too, and the only way out was to find and delete the file by hand. Nothing else is retried in this process (the
     half-built window, threads and hotkeys of the first try)."""
-    head = _("Start fehlgeschlagen:") + "\n\n" + text[-1500:]
+    from .diagnose import tail
+    head = _("Start fehlgeschlagen:") + "\n\n" + tail(text, 1500)
     if not os.path.isfile(settings_path):
         _message(head, error=True)
         return
@@ -349,9 +350,9 @@ HELPER_MODULES = ("hostsedit",)      # = regions.HELPERS (test_frozen)
 
 
 def run_helper(argv) -> int:
-    """1.31 (.exe, stage 3): ``FogScout.exe --helper <name> <file> <file>`` – the packaged program has no loose .py
+    """1.31 (.exe, stage 3): ``FogScout.exe --helper <name> <words>`` – the packaged program has no loose .py
     files, so the elevated helper (regions.helper_command) is the program itself with this first argument. Only that
-    helper, only its own two file arguments; nothing else of the program starts (no window, no mutex, no log)."""
+    helper, only the words of its order (regions.order); nothing else of the program starts (no window, no mutex, no log)."""
     if not argv or argv[0] not in HELPER_MODULES:
         return 2
     from . import hostsedit as helper
@@ -407,7 +408,7 @@ def release_regions() -> bool:
     never stops the uninstallation."""
     try:
         from . import hostsedit
-        return bool(hostsedit.apply_job({"block": [], "remove_foreign": False}).get("ok"))
+        return hostsedit.apply(None, remove_foreign=False) in (hostsedit.EXIT_CHANGED, hostsedit.EXIT_SAME)
     except Exception:
         return False
 

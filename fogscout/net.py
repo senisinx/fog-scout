@@ -1,11 +1,16 @@
-"""1.33.5 (review S9): the one HTTP opener of the program – standard library only (spotify.py, ytupload.py,
-askai.py and relupdate.py use it; each keeps its own ``OPENER`` the tests replace).
+"""1.33.5 (review S9): the HTTP openers of the program – standard library only (spotify.py, ytupload.py and
+relupdate.py use ``opener``, askai.py ``strict_opener``; each keeps its own ``OPENER`` the tests replace).
 
 Redirects are followed only to https (1.33.1 audit M-2, until now only for updates), and a redirect to another host
 never carries the request's ``Authorization``/``Cookie`` along – urllib's own handler copies every header of the
 request to the new address, so a token for Spotify, Google or Anthropic would go wherever a redirect pointed."""
 from __future__ import annotations
 
+import functools
+import http.client
+import socket
+import ssl
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -14,13 +19,13 @@ SECRET_HEADERS = ("authorization", "cookie", "x-api-key", "x-goog-api-key", "pro
 
 
 class SafeRedirect(urllib.request.HTTPRedirectHandler):
-    """https only; credentials stay with the host they were meant for."""
+    """https only; credentials stay with the host and port they were meant for."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if not str(newurl).lower().startswith("https://"):
             raise urllib.error.URLError(f"Weiterleitung ohne HTTPS abgelehnt: {newurl}")
         new = super().redirect_request(req, fp, code, msg, headers, newurl)
-        if new is not None and _host(newurl) != _host(req.full_url):
+        if new is not None and _origin(newurl) != _origin(req.full_url):
             for name in list(new.headers):
                 if name.lower() in SECRET_HEADERS:
                     del new.headers[name]
@@ -30,8 +35,14 @@ class SafeRedirect(urllib.request.HTTPRedirectHandler):
         return new
 
 
-def _host(url: str) -> str:
-    return (urllib.parse.urlsplit(str(url)).hostname or "").lower()
+def _origin(url: str) -> tuple:
+    """(scheme, host, port) – another port is another server. A port that is none is never the same as the one before."""
+    parts = urllib.parse.urlsplit(str(url))
+    try:
+        port = parts.port or {"https": 443, "http": 80}.get(parts.scheme)
+    except ValueError:
+        port = object()
+    return parts.scheme, (parts.hostname or "").lower(), port
 
 
 # 1.57.151 (red-team round RT-02): Python's default TLS context trusts the root certificates of the machine AND of
@@ -98,7 +109,6 @@ def machine_context():
     import sys
     if sys.platform != "win32":
         return None
-    import ssl
     roots = trusted_roots(ssl.enum_certificates("ROOT"), machine_roots())
     if not roots:
         raise OSError("no root certificate in the machine's store")
@@ -115,3 +125,141 @@ def opener(machine_trust: bool = False):
         if ctx is not None:
             return urllib.request.build_opener(SafeRedirect, urllib.request.HTTPSHandler(context=ctx))
     return urllib.request.build_opener(SafeRedirect)
+
+
+# ------------------------------------------------------------------ FSC-0022: the AI services (askai.py)
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """No redirect at all: these requests carry a key, a question and pictures and go to one fixed address each. The
+    redirect is then an HTTP error like any other; neither its target nor its body is looked at."""
+
+    def http_error_302(self, req, fp, code, msg, headers):
+        return None
+
+    http_error_301 = http_error_303 = http_error_307 = http_error_308 = http_error_302
+
+
+class _Timed:
+    """A socket whose ``ends`` (time.monotonic) limits everything that is still sent or received together – a socket's
+    own timeout begins anew with every byte. FSC-0022: ``wanted`` is called right before every single write, and one
+    write is at most ``PIECE`` bytes: what it raises ends the request there (what is out already cannot be called
+    back)."""
+    ends = wanted = None
+    came = False                                              # whether a byte of an answer did
+    PIECE = 65536
+
+    def _left(self):
+        if self.ends is not None:
+            left = self.ends - time.monotonic()
+            if left <= 0:
+                raise TimeoutError("time limit of the whole request")
+            self.settimeout(min(left, self.gettimeout() or left))
+
+    def recv_into(self, *args, **kwargs):
+        self._left()
+        n = super().recv_into(*args, **kwargs)
+        self.came = self.came or n > 0
+        return n
+
+    def sendall(self, data, *args, **kwargs):           # through ``send`` for every piece, whatever socket is below
+        with memoryview(data) as view, view.cast("B") as octets:
+            done = 0
+            while done < len(octets):
+                with octets[done:] as rest:
+                    done += self.send(rest, *args, **kwargs)
+
+    def send(self, data, *args, **kwargs):
+        if self.wanted is not None:
+            self.wanted()
+        self._left()                                          # after it: what asking took counts (FSC-0029, round 3: 8)
+        with memoryview(data) as view, view.cast("B") as octets, octets[:self.PIECE] as piece:
+            return super().send(piece, *args, **kwargs)
+
+
+class TimedTls(_Timed, ssl.SSLSocket):
+    pass
+
+
+class TimedTcp(_Timed, socket.socket):
+    pass
+
+
+class _TimedConnect:
+    """An HTTP connection with a limit for the whole request: its timeout (so long an answer may take) and ``spare``
+    seconds for connecting and sending. ``wanted``: see ``_Timed`` – asked from the first byte on. FSC-0029 (21): connecting
+    counts from its beginning – every address of the host, a proxy's answer and the TLS handshake share what is left. Only
+    the system's look-up of the name cannot be broken off (that would take a thread of its own); its time counts, and
+    nothing begins after it when the limit is over."""
+
+    def __init__(self, *args, spare=15.0, wanted=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._ends, self._wanted = time.monotonic() + (self.timeout or 0) + spare, wanted
+        self.__dict__.pop("_create_connection", None)         # http.client's own place for it – the method below instead
+        # (not set as an attribute: the connection would hold itself, and with it the key)
+
+    def _rest(self) -> float:
+        left = self._ends - time.monotonic()
+        if left <= 0:
+            raise TimeoutError("time limit of the whole request")
+        return min(left, self.timeout or left)
+
+    def _create_connection(self, address, _timeout=None, source=None):
+        """As ``socket.create_connection``, but all addresses together have one limit, and each is used as it was found (that
+        one would look it up again, without an IPv6 address's scope)."""
+        fault = OSError, ("no address",)                      # no exception in a name: it would hold this frame and the key
+        for family, kind, proto, _name, where in socket.getaddrinfo(*address, 0, socket.SOCK_STREAM):
+            sock = None
+            try:
+                sock = TimedTcp(family, kind, proto)
+                sock.ends, sock.wanted = self._ends, self._wanted     # from the first byte on, also what a proxy is asked
+                if source:
+                    sock.bind(source)
+                sock.settimeout(self._rest())
+                sock.connect(where)
+                sock.settimeout(self._rest())                 # the handshake has this as a whole
+                return sock
+            except TimeoutError:
+                fault = TimeoutError, ("timed out",)
+            except OSError as e:
+                fault = type(e), e.args
+            if sock is not None:
+                sock.close()
+        raise fault[0](*fault[1])
+
+    def getresponse(self):
+        """An error in the head of the answer says whether any of it had come (``came``, FSC-0029, round 3: 1)."""
+        sock = self.sock                                      # http.client lets go of it before it raises
+        try:
+            return super().getresponse()
+        except (OSError, http.client.HTTPException) as e:
+            e.came = getattr(sock, "came", False)
+            raise
+
+    def _tunnel(self):
+        super()._tunnel()
+        self.sock.settimeout(self._rest())                    # the proxy has taken its part of it
+
+    def connect(self):
+        super().connect()
+        self.sock.ends, self.sock.wanted = self._ends, self._wanted
+
+
+class TimedConnection(_TimedConnect, http.client.HTTPSConnection):
+    pass
+
+
+class TimedHttps(urllib.request.HTTPSHandler):
+    """``wanted`` of a request (an attribute set by the caller) is asked before every write."""
+
+    def __init__(self):
+        context = ssl.create_default_context()
+        context.sslsocket_class = TimedTls
+        super().__init__(context=context)
+
+    def https_open(self, req):
+        return self.do_open(functools.partial(TimedConnection, wanted=getattr(req, "wanted", None)), req,
+                            context=self._context)
+
+
+def strict_opener():
+    """For the AI services: no redirect, one time limit for the whole request; proxy and certificates as ``opener``."""
+    return urllib.request.build_opener(NoRedirect, TimedHttps)

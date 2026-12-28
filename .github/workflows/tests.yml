@@ -1,4 +1,4 @@
-# Runs the test suite on every pull request and push to main: on Linux, and on Windows for the
+# Runs the test suite on every pull request and push to main or develop: on Linux, and on Windows for the
 # Win32 parts (native overlay, notification window, hotkeys, window capture) that Linux never runs.
 # 1.28: every supported Python (3.12–3.14, start.bat) on Linux, the lowest and highest on Windows; the jobs on
 # 3.12 keep their old names ("pytest", "windows") so required checks stay the same. Actions are pinned to the
@@ -8,13 +8,14 @@ name: Tests
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, develop]
 
 permissions:
   contents: read
 
 concurrency:
-  # a new push to the same pull request cancels its older run; runs on main always finish
+  # a new push to the same pull request cancels its older run; a newer push to main or develop does not
+  # cancel a run that has started (one that still waits can be replaced by a newer one of the same branch)
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -45,6 +46,12 @@ jobs:
           python -m pip install --require-hashes --only-binary=:all: -r requirements-pip.txt   # CR-017: pip with its hash
           python -m pip install --require-hashes --only-binary=:all: -r requirements.txt
           python -m pip install -r requirements-dev.txt
+      - name: Update von main aus (nichts, was sich nicht zurückholen liesse)
+        # FSC-0038: what a release would bring to those who start from start.bat, compared with what they have (main)
+        if: matrix.python == '3.12'
+        run: |
+          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+          python tools/update_guard.py
       - name: pyflakes
         if: matrix.python == '3.12'
         run: python -m pyflakes fogscout tests tools
@@ -56,7 +63,8 @@ jobs:
   windows:
     name: ${{ matrix.python == '3.12' && 'windows' || format('windows ({0})', matrix.python) }}
     runs-on: windows-latest
-    timeout-minutes: 20
+    # the suite takes 20 to 35 minutes here, depending on the runner: at 35 two runs were cut off after the last test, all green
+    timeout-minutes: 44
     strategy:
       fail-fast: false
       matrix:
@@ -80,6 +88,9 @@ jobs:
         env:
           PYTHONUNBUFFERED: "1"            # a crash at the very end must not swallow the summary
         # faulthandler_timeout: a test that hangs prints its stack after 2 minutes, before the job's limit cuts the log off
-        run: python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 tests
+        # the updater's tests have their own step below: every file is in exactly one of the two
+        run: python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 tests "--ignore-glob=*test_update*.py" --ignore=tests/test_start_bat.py
+      - name: pytest (Updater, parallel – nur git und cmd in eigenen Ordnern, keine Fenster)
+        run: python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 -n auto (Get-ChildItem tests/test_update*.py, tests/test_start_bat.py).FullName
       - name: Messwerte Wiedergabe (Media Foundation, nur Ausgabe – keine Grenze)
         run: python -m pytest -q -s --timeout=300 -o faulthandler_timeout=120 tests/test_windows.py -k media_foundation

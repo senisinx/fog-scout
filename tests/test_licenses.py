@@ -167,8 +167,10 @@ def test_the_terms_say_what_is_read_changed_and_recorded(code):
 
 
 # ---------------------------------------------------------------- README, PRIVACY.md
-def test_the_readme_says_what_the_program_reads_and_what_is_known_about_regions():
-    german, english = _read("README.de.md"), _read("README.md")
+@pytest.mark.parametrize("names", [("README.de.md", "README.md"), ("docs/HANDBUCH.de.md", "docs/MANUAL.md")])
+def test_the_readme_says_what_the_program_reads_and_what_is_known_about_regions(names):
+    """FSC-0044: the long texts are the manual now – the short README has to say all of it as well."""
+    german, english = (_read(*n.split("/")) for n in names)
     assert "Genutzt wird nur der Map-Name" not in german and "Only the map name the game shows" not in english
     assert "weder offiziell erlaubt noch verboten" not in german and "neither officially allowed" not in english
     assert "Uns ist keine Aussage von BHVR" in german and "We know of no statement by BHVR" in english
@@ -188,10 +190,13 @@ def test_the_readme_says_what_the_program_reads_and_what_is_known_about_regions(
 def test_whoever_drew_the_maps_is_named_everywhere():
     """R-12: hens333.com names Lethia and diesermerlin."""
     from fogscout import i18n_en, i18n_it, i18n_ja, i18n_ko, i18n_ru, i18n_zh
-    texts = [ln for n in ("README.md", "README.de.md", "THIRD_PARTY.md") for ln in _read(n).splitlines()]
+    docs = {n: _read(*n.split("/")).splitlines() for n in ("README.md", "README.de.md", "docs/MANUAL.md",
+                                                           "docs/HANDBUCH.de.md", "THIRD_PARTY.md")}
+    assert all(any("Lethia" in ln for ln in lines) for lines in docs.values())
+    texts = [ln for lines in docs.values() for ln in lines]
     texts += [t for m in (i18n_en.EN, i18n_it.T, i18n_ru.T, i18n_zh.T, i18n_ja.T, i18n_ko.T) for kv in m.items() for t in kv]
     named = [t for t in texts if "Lethia" in t]
-    assert len(named) >= 6 + 6 * 4 and all("diesermerlin" in t for t in named)
+    assert len(named) >= 8 + 6 * 4 and all("diesermerlin" in t for t in named)
 
 
 def test_the_texts_name_googles_upload_limit_as_the_program_counts():
@@ -200,9 +205,10 @@ def test_the_texts_name_googles_upload_limit_as_the_program_counts():
     assert ytupload.UPLOADS_DAY == 100
     tip = tooltip.TIPS["Clips automatisch auf YouTube hochladen"]
     assert "Google erlaubt 100 Uploads am Tag" in tip and "Google allows 100 uploads a day" in i18n_en.EN[tip]
-    for text in (*tooltip.TIPS.values(), *i18n_en.EN, *i18n_en.EN.values(), _read("README.md"), _read("README.de.md")):
+    docs = [_read("README.md"), _read("README.de.md"), _read("docs", "MANUAL.md"), _read("docs", "HANDBUCH.de.md")]
+    for text in (*tooltip.TIPS.values(), *i18n_en.EN, *i18n_en.EN.values(), *docs):
         assert not any(w in text for w in ("sechs Videos am Tag", "sechs Uploads am Tag", "sechs am Tag", "six videos a day", "six uploads a day",
                                           "six a day"))
-    assert "Google erlaubt mit dem Standardkontingent" not in _read("README.de.md")
+    assert not any("Google erlaubt mit dem Standardkontingent" in text for text in docs)
     rule = _read("docs", "regeln", "youtube.md")
     assert "Googles Grenzen, keine eigene" in rule and "100 Aufrufe von `videos.insert` je Projekt und Tag" in rule

@@ -8,7 +8,7 @@ from test_askopenai import CLAUDE, OPENAI, SCHEMAS, Card
 
 from fogscout import app_palette, askai, askclaude, askgemini, askopenai, config, i18n
 
-GEMINI = askai.Key("gemini", "G" * 39)
+GEMINI = askai.Key("gemini", "AIza" + "G" * 35)
 AVAILABLE = askgemini.available           # the real one – conftest replaces it in every test
 
 
@@ -67,6 +67,16 @@ def test_no_service_takes_a_key_of_another():
     for other in (CLAUDE, str(OPENAI), "", None, "short", "with blank " + "x" * 30, "ü" * 30, "x" * 600):
         assert not askgemini.valid_key(other), other
     assert not askclaude.valid_key(str(GEMINI)) and not askopenai.valid_key(str(GEMINI))
+
+
+def test_the_card_always_says_what_gemini_asks_for(card):
+    """1.61.12 (user): paid key and age stood only in the question that comes once."""
+    c = card()
+    assert c.cl_needs_var.get() == ""
+    c.pick("Gemini (Google)")
+    assert c.cl_needs_var.get() == askgemini.NEEDS and "bezahlten API-Key" in askgemini.NEEDS and "18" in askgemini.NEEDS
+    c.pick("Claude (Anthropic)")
+    assert c.cl_needs_var.get() == ""
 
 
 def test_google_is_asked_nothing_at_all_before_billing_and_age_are_confirmed(gemini):
@@ -183,7 +193,9 @@ def test_an_http_error_has_a_kind_and_a_wrong_key_is_not_tried_on_other_models(g
 
 
 # ------------------------------------------------------------------ models and cost
-def test_the_newest_of_the_line_answers_and_never_a_dearer_one(gemini):
+def test_the_newest_of_the_line_answers_and_never_a_dearer_one(gemini, monkeypatch):
+    for mid in ("gemini-5-helium", "gemini-6-helium-preview"):
+        monkeypatch.setitem(askgemini.PRICES, mid, askgemini.price("helium"))
     rows = [_row(m) for m in ("gemini-4-carbon", "gemini-4-neon", "gemini-3.8-flash", "gemini-helium", "gemini-5-helium",
                               "gemini-6-helium-preview", "gemini-3.5-flash-lite", "gemini-pro-latest")]
     rows += [_row("gemini-9-helium", ["embedContent"]), {"name": 5}, 7]

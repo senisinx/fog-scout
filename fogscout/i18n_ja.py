@@ -295,6 +295,8 @@ T = {
         '設定を保存しました：{path}',
     'Das ist keine Einstellungsdatei von Fog Scout ({error}).':
         'これは Fog Scout の設定ファイルではありません（{error}）。',
+    'Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben.':
+        'ファイルの編集テンプレートを確認できませんでした – 現在のものを残します。',
     'Einstellungen importiert aus {path}.':
         '{path} から設定をインポートしました。',
     'Bitte das Programm jetzt neu starten.':
@@ -435,6 +437,10 @@ T = {
         'ゲームモード',
     'Eigener Charakter':
         '自分のキャラクター',
+    'Herkunft':
+        '記録元',
+    'nur Match-Daten':
+        'マッチデータのみ',
     'Eigene Perks':
         '自分のパーク',
     'JSON (für eigene Auswertungen)':
@@ -657,8 +663,6 @@ T = {
         'どのリージョンも応答しませんでした（インターネット/ファイアウォール/VPN？）。',
     'Bitte mindestens eine Region auswählen.':
         '少なくとも 1 つのリージョンを選択してください。',
-    'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt. Windows fragt gleich nach Administratorrechten.':
-        '許可：{names}。\n\nその他の DBD サーバーリージョンはすべて Windows の hosts ファイルでブロックされます。Windows が管理者権限を要求します。',
     '{n} vorhandene Einträge anderer Programme (z. B. Make Your Choice) für DBD-Server werden dabei entfernt.':
         'DBD サーバー用の他のプログラム（例：Make Your Choice）の既存エントリー {n} 件が削除されます。',
     'Danach DBD neu starten, damit es wirkt.':
@@ -673,8 +677,6 @@ T = {
         'DBD サーバーリージョンのブロックを hosts ファイルからすべて削除しますか（Make Your Choice のものを含む）？',
     'Alle Sperren für DBD-Serverregionen aus der hosts-Datei entfernen?':
         'DBD サーバーリージョンのブロックを hosts ファイルからすべて削除しますか？',
-    'Windows fragt gleich nach Administratorrechten. Danach DBD neu starten.':
-        'Windows が管理者権限を要求します。その後 DBD を再起動してください。',
     'Serverregionen freigeben':
         'サーバーリージョンを許可',
     'Alle Regionen freigegeben':
@@ -741,12 +743,6 @@ T = {
         '名前を解決できません',
     'Start mit Administratorrechten fehlgeschlagen (Fehler {code}).':
         '管理者権限での起動に失敗しました（エラー {code}）。',
-    'Hilfsprogramm nicht gestartet.':
-        'ヘルパープログラムが起動していません。',
-    'Das Hilfsprogramm hat kein Ergebnis geliefert (Code {code}).':
-        'ヘルパープログラムが結果を返しませんでした（コード {code}）。',
-    'Zeitüberschreitung beim Schreiben der hosts-Datei.':
-        'hosts ファイルの書き込み中にタイムアウトしました。',
     'Abgebrochen (keine Administratorrechte erteilt).':
         'キャンセルしました（管理者権限が許可されませんでした）。',
     'Fehler: {error}':
@@ -1692,6 +1688,8 @@ T = {
         '{n}M',
     'Ø BP':
         '平均 BP',
+    '{n} × Match überschneidet sich mit einer Runde – nur die Runde zählt.':
+        '{n} 件のマッチがラウンドと重なっています。ラウンドだけを数えます。',
     '✓ {n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         '✓ ラウンド終了が {n} 回検出されませんでしたが、統計ページの長さで数えました。',
     'Runden vom Map-Banner bis zum Rundenende (ab 1 min), nur lokal gespeichert. Kills, Escapes und Bloodpoints laut stats.deadbydaylight.com, sobald eine Runde dort zugeordnet ist.':
@@ -2424,8 +2422,10 @@ T = {
         '字幕：時間がありません',
     'zu viele Untertitel':
         '字幕が多すぎます',
-    'Untertitel {a}–{b}':
-        '字幕 {a}–{b}',
+    'Untertitel {a}–{b}: „{t}“':
+        '字幕 {a}–{b}：「{t}」',
+    '{ki}: Diesem API-Key fehlt das Recht, die Liste der Modelle zu lesen („api.model.read“) – in der {ki_site} erlauben („API-Key holen“ öffnet sie).':
+        '{ki}：この API キーにはモデル一覧を読み取る権限（「api.model.read」）がありません – {ki_site} で許可してください（「API キーを取得」で開きます）。',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}：この API キーではリクエストを送信できません – {ki_site} で確認してください（「API キーを取得」で開きます）。',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
@@ -2689,8 +2689,8 @@ T = {
         'マップバナーからラウンド終了まで',
     'BP':
         'BP',
-    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches ohne erkannte Runde gar nicht.':
-        '保存された {n} 件のマッチにロードアウトがありますが、この選択範囲には含まれていません。カスタムマッチは役割フィルター「カスタムマッチ」でのみ、ファーミングラウンドは「ファーミングを除外」がオンだと数えられず、検出されたラウンドのないマッチは一切数えられません。',
+    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches unter einer Minute, vor der ersten Fog-Scout-Runde oder gelöschte gar nicht.':
+        '保存された {n} 件のマッチにロードアウトがありますが、この選択範囲には含まれていません。カスタムマッチは役割フィルター「カスタムマッチ」でのみ、ファーミングラウンドは「ファーミングを除外」がオンだと数えられず、1分未満のマッチ、最初の Fog Scout ラウンドより前のマッチ、削除したマッチは一切数えられません。',
     'DBD-Fenster wieder gross genug – Overlay wieder an.':
         'DBD ウィンドウが再び十分な大きさになりました – オーバーレイを再表示しました。',
     'Overlay anzeigen':
@@ -3421,12 +3421,36 @@ T = {
         'マイク – OBS のソース「マイク/AUX」、またはインスタントクリップ内のそのトラック。通話の参加者全員が録画に同意している必要があります。',
     'Stimmen in der Aufnahme':
         '録画に入る声',
-    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
-        '通話の参加者全員が録画に同意している必要があります – 事前に確認してください。同意のない録音は犯罪になることがあります。Discord、マイク、デスクトップ音声が対象です：すべてのラウンド、インスタントクリップ（F8）、YouTube へのアップロードに当てはまります。',
-    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
-        'Discord を後から外すには：OBS が音声ソースごとに別のトラックへ書き込んでいれば、クリップエディターで Discord をオフにして保存し直します – 新しいファイルには Discord が入りません。録画とインスタントクリップ自体には音声が残り、アップロードしても同じです。',
+    'In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den Desktop-Ton. Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube.':
+        '録画には、Discord、マイク、デスクトップ音声を通じて他の人の声が入ることがあります。事前に伝えて、通話の参加者全員が同意しているときだけ録画してください。多くの地域では同意が必須です。インスタントクリップ（F8）と YouTube へのアップロードも同じです。',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
+        'Discord を後から外すには：OBS が音声ソースごとに別のトラックへ書き込んでいれば、クリップエディターで Discord をオフにして保存し直します – 新しいファイルには Discord が入りません。録画とインスタントクリップ自体には音声が残ります。YouTube に送る音声は「設定 → 接続 → YouTube」で決めます。',
     'Ändern: Einstellungen → Aufnahmen.':
         '変更：設定 → 録画。',
+    'Nur den hörbaren Ton hochladen':
+        '聞こえる音声だけをアップロード',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird höchstens eine Tonspur. Discord und Mikrofon sind darin, wenn sie für den Clip gewählt waren, bei Runden für Sofort-Clips.':
+        '通話の参加者全員が録画に同意している必要があります – アップロードされる音声トラックは最大 1 本です。Discord とマイクは、そのクリップ用に選んでいた場合、ラウンドではインスタントクリップ用に選んでいる場合に入ります。',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird höchstens eine Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst (keiner, wenn du jede Quelle abgeschaltet hast), bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dafür gewählt hast. Ist nicht sicher, welche Quelle wo liegt, etwa bei Runden und Clips aus Versionen vor 1.61 oder kurz nach einer Änderung am Ton in OBS, wird nicht hochgeladen und das gesagt. Fog Scout richtet sich nach den Spuren, die OBS meldet, den Ton selbst prüft es nicht. Deine Datei bleibt unverändert, eine Kopie dafür wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        '録画とインスタントクリップには、聞こえる音声のほかに、外したものも含めてすべてのソースが個別のトラックとして入っています。オン：アップロードされる音声トラックは最大 1 本です。クリップでは再生時に聞こえる音声（すべてのソースをオフにした場合は音声なし）、ラウンドではインスタントクリップ用に選んだソースのミックスです。そのために選んでいれば Discord とマイクも入ります。1.61 より前のラウンドやクリップ、または OBS の音声を変更した直後など、どのソースがどこにあるか確実でない場合はアップロードされず、その旨が表示されます。Fog Scout は OBS が報告するトラックに従い、音声そのものは確認しません。元のファイルは変わらず、そのために作ったコピーはアップロード後に削除されます。オフ：ファイルをすべての音声トラックごとアップロードします。',
+    'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
+        '音声ソースが選ばれていません（設定 → 録画 → 「インスタントクリップ（F8）の音声ソース」）',
+    'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
+        'このクリップの最初の音声トラックに、選んだソースだけが入っているとは確認できません。「聞こえる音声だけをアップロード」のチェックを外すと、すべての音声トラックごとアップロードされます',
+    'die gewählten Tonquellen lassen sich in dieser Aufnahme nicht trennen. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        'この録画では選んだ音声ソースを分けられません。「聞こえる音声だけをアップロード」のチェックを外すと、すべての音声トラックごとアップロードされます',
+    'ffmpeg fehlt':
+        'ffmpeg がありません',
+    'die Datei lässt sich nicht lesen':
+        'ファイルを読み取れません',
+    'die Kopie mit nur einer Tonspur ist nicht gelungen':
+        '音声トラック 1 本だけのコピーを作成できませんでした',
+    'der Ordner für die Kopie ist nicht benutzbar':
+        'コピー用のフォルダーを使用できません',
+    'zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur':
+        '{drive} に音声トラック 1 本だけのコピーを作る空き容量がありません',
+    'YouTube: bereitet den Upload vor (nur eine Tonspur)':
+        'YouTube：アップロードを準備しています（音声トラック 1 本のみ）',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
         '通話の参加者全員が録画に同意している必要があります – ファイルは Discord とマイクを含むすべての音声トラックごとアップロードされます。',
     'Hintergrund':
@@ -3797,8 +3821,14 @@ T = {
         'YouTube：{n} 件待機中 – チャンネルの 1 日のアップロード上限に達しました。{when} に再試行します',
     'YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}':
         'YouTube：{n} 件待機中 – 1 日の割り当てを使い切りました。{when} に再開します',
-    'YouTube: lädt {file} hoch ({pct} %)':
-        'YouTube：{file} をアップロード中（{pct} %）',
+    'YouTube: lädt hoch ({pct} %)':
+        'YouTube：アップロード中（{pct} %）',
+    'YouTube: hochgeladen':
+        'YouTube：アップロードしました',
+    'YouTube: hochgeladen, aber nicht in die Playlist – {why}':
+        'YouTube：アップロードされましたが、再生リストには追加されませんでした – {why}',
+    'YouTube: nicht hochgeladen – {why}':
+        'YouTube：アップロードされませんでした – {why}',
     'YouTube: hochgeladen – {file}':
         'YouTube：アップロードしました – {file}',
     'YouTube: {error} – neuer Versuch in {s} s':
@@ -4011,12 +4041,41 @@ T = {
         'ライラックの床、半透明 – ゲーム内にも適用されます。',
     'Wichtig: In DBD unter Einstellungen → Grafik den Anzeigemodus „Fenster-Vollbild“ wählen. Im exklusiven Vollbild kann Windows kein Fenster über dem Spiel zeigen – die Karte bliebe unsichtbar.':
         '重要：DBD の「設定」→「グラフィック」で表示モード「ウィンドウフルスクリーン」を選択してください。排他的フルスクリーンでは、Windows はゲームの上にウィンドウを表示できず、マップが見えないままになります。',
-    'Ungültiger Servername im Auftrag: {name}':
-        'ジョブ内のサーバー名が無効です：{name}',
-    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
-        '書き込み直後に hosts ファイルが再び変更されました（ウイルス対策ソフトまたは他のプログラム？）。',
-    'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
-        'hosts ファイルを書き込む権限がありません（管理者権限？）。',
+    # FSC-0025: the admin helper answers with its exit code; what each means
+    'Programm und Hilfsprogramm passen nicht zusammen. Bitte Fog Scout beenden und neu starten. Die hosts-Datei ist unverändert (Code {code}).':
+        'プログラムとヘルパープログラムが一致しません。Fog Scout を終了して再起動してください。hosts ファイルは変更されていません（コード {code}）。',
+    'Windows verweigert den Zugriff auf die hosts-Datei (Virenschutz?). Sie ist unverändert (Code {code}).':
+        'Windows が hosts ファイルへのアクセスを拒否しました（ウイルス対策ソフト？）。ファイルは変更されていません（コード {code}）。',
+    'Die hosts-Datei wurde nicht gefunden (Code {code}).':
+        'hosts ファイルが見つかりませんでした（コード {code}）。',
+    'Ein anderes Programm benutzt die hosts-Datei gerade. Sie ist unverändert (Code {code}).':
+        '別のプログラムが hosts ファイルを使用中です。ファイルは変更されていません（コード {code}）。',
+    'Die Sicherungskopie der hosts-Datei ist nicht gelungen. Die hosts-Datei ist unverändert (Code {code}).':
+        'hosts ファイルのバックアップを作成できませんでした。hosts ファイルは変更されていません（コード {code}）。',
+    'Fehler vor dem Schreiben. Die hosts-Datei ist unverändert (Code {code}).':
+        '書き込み前にエラーが発生しました。hosts ファイルは変更されていません（コード {code}）。',
+    'Keine Sicherungskopie möglich: Neben der hosts-Datei liegt {name}, und das ist keine gewöhnliche Datei. Die hosts-Datei ist unverändert (Code {code}).':
+        'バックアップを作成できません：hosts ファイルの隣に {name} があり、通常のファイルではありません。hosts ファイルは変更されていません（コード {code}）。',
+    'Ein anderes Programm hat die hosts-Datei gerade geändert. Bitte noch einmal anwenden. Fog Scout hat nichts geschrieben (Code {code}).':
+        '別のプログラムが hosts ファイルを変更しました。もう一度適用してください。Fog Scout は何も書き込んでいません（コード {code}）。',
+    'Das Schreiben ist abgebrochen. Die hosts-Datei kann teilweise geändert sein (Code {code}).':
+        '書き込みが中断されました。hosts ファイルの一部が変更されている可能性があります（コード {code}）。',
+    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':
+        'hosts ファイルは書き込み直後に再び変更されました。ウイルス対策ソフトか別のプログラムによる可能性があります（コード {code}）。',
+    'Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code}).':
+        'hosts ファイルは書き込まれましたが、その後の確認ができませんでした（コード {code}）。',
+    'Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code}).':
+        '書き込み開始後にエラーが発生しました。hosts ファイルの状態は不明です（コード {code}）。',
+    'Das Ende des Hilfsprogramms war nicht festzustellen. Ob die hosts-Datei geändert wurde, ist unklar.':
+        'ヘルパープログラムの終了を確認できませんでした。hosts ファイルが変更されたかどうかは不明です。',
+    'Das Hilfsprogramm endete unerwartet (Code {code}). Ob die hosts-Datei geändert wurde, ist unklar.':
+        'ヘルパープログラムが予期せず終了しました（コード {code}）。hosts ファイルが変更されたかどうかは不明です。',
+    'Das Hilfsprogramm arbeitet noch. Das Ergebnis erscheint hier, sobald es fertig ist.':
+        'ヘルパープログラムはまだ処理中です。完了すると結果がここに表示されます。',
+    'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt.':
+        '許可：{names}。\n\nその他の DBD サーバーリージョンはすべて Windows の hosts ファイルでブロックされます。',
+    'Windows fragt gleich nach Administratorrechten.':
+        'Windows が管理者権限を要求します。',
     'Aufbau der Match-Daten speichern':
         'マッチデータの構造を保存',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':
@@ -4739,6 +4798,8 @@ T = {
         '完成したカットの静止画 8 枚（エクスポートと同様に切り抜き、検閲した領域は検閲済み）を {ki} に送信します。{ki} は、まだ読める名前やチャット、その他このまま共有すべきでないものを報告します。指摘をクリックするとその場所へジャンプし、検閲枠を提案します。',
     '{ki} prüft {n} Standbilder des fertigen Schnitts …':
         '{ki} が完成したカットの静止画 {n} 枚を確認しています…',
+    '{n} von {m} Standbildern geprüft.':
+        '静止画 {m} 枚中 {n} 枚を確認しました。',
     '{ki} hat nichts gefunden, das so nicht geteilt werden sollte.':
         '{ki} は、このまま共有すべきでないものを見つけませんでした。',
     'Springt hin und schlägt einen Zensurkasten für diese Stelle vor.':
@@ -5293,6 +5354,8 @@ T = {
         'キル、脱出、ブラッドポイントは統計ページから取得します – そのためにマッチデータを一度設定してください。',
     'Nicht gezählt: {n} × Rundenende nicht erkannt (die nächste Map kam, bevor das Ende erkannt wurde). Zuletzt: {map}, {when}.':
         '数えられていません：ラウンド終了が {n} 回検出されませんでした（終了を検出する前に次のマップが来ました）。最後：{map}、{when}。',
+    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming wird hier an kurzen Serien gegen dieselben Gegner, vollen Punkten und eingetragenen Farming-Gegnern erkannt.':
+        'Fog Scout なしでプレイした {n} 件をマッチデータから数えました。「今日」には含まれません。ここでのファーミングは、同じ相手との短い連続ラウンド、満点のスコア、登録したファーミング仲間から判別します。',
     '{n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         'ラウンド終了が {n} 回検出されませんでしたが、統計ページの長さで数えました。',
     '{n} × Map mitten im Match falsch erkannt (laut Stats-Seite lief da schon ein Match) – nicht gezählt. Zuletzt: {map}, {when}.':
@@ -7127,6 +7190,8 @@ T = {
     'Nur mit einem bezahlten API-Key: Er muss zu einem Google-Projekt mit aktiver Abrechnung gehören, und du musst mindestens 18 Jahre alt sein. Ob die Abrechnung aktiv ist, kann Fog Scout nicht prüfen. Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.':
         '有料の API キー専用です。キーは請求が有効な Google プロジェクトのものであり、利用者は 18 歳以上である必要があります。請求が有効かどうかを Fog Scout が確認することはできません。この枠でチェックした内容は {company}（{host}）に送信されます：質問や要望、数値としての編集内容と統計の値、そして画像を許可した機能では、プレイヤー名が写っている可能性のある画像です。送信はクリックしたときだけ、自分の API キーで、自分の費用で行われます。',
     # FSC-0016: the choice of the AI service
+    'Gemini nur mit einem bezahlten API-Key (Google-Projekt mit aktiver Abrechnung) und ab 18 Jahren.':
+        'Gemini は有料の API キー（請求が有効な Google プロジェクト）専用で、18 歳以上が対象です。',
     'KI-Dienst':
         'AI サービス',
     'Gilt für alle Funktionen in diesem Kasten. Jeder Dienst hat seinen eigenen API-Key, sein Modell und seine Kosten.':
@@ -7151,4 +7216,57 @@ T = {
         'Terra – Sol の半額',
     'Luna – am günstigsten':
         'Luna – 最も安い',
+    '{ki}: Mehrere Modelle sind nicht mehr verfügbar – noch einmal versuchen, dann wird das nächste gefragt.':
+        '{ki}：複数のモデルが利用できなくなっています – もう一度お試しください。次のモデルに問い合わせます。',
+    'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
+        'Google が「保存しない」を受け付けませんでした – Google に何も保存されないよう中止しました。Fog Scout は保存を決して許可しません。',
+    'Neustart nötig':
+        '再起動が必要',
+    'nicht gespeichert – die Einstellungen liessen sich nicht schreiben, der Key gilt bis zum Beenden':
+        '保存されていません – 設定を書き込めませんでした。キーは終了するまで有効です',
+    'Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der neue Key bleibt.':
+        '削除した以前のキーがこの PC のファイルにまだ残っている可能性があります – 「キーを削除」でもう一度試します。新しいキーは残ります。',
+    'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
+        'これは別の画像です。{ki} の回答は、質問した画像にだけ当てはまります。',
+    'Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie nicht.':
+        '注意: 「保存時に適用」がオフです – 確認は検閲の枠で隠した状態で行いましたが、エクスポートでは隠されません。',
+    'Achtung: {n} Zensur-Kasten/Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
+        '注意: 検閲の枠 {n} 個はカット全体には適用されません – 確認では常に隠していましたが、エクスポートでは枠の時間外にその場所が見えます。',
+    'KI-Karte nach dem Ersetzen der Einstellungen':
+        '設定の置き換え後の AI カード',
+    'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
+        '価格不明のモデルへのリクエストは含みません：今回のセッション {n} 件、今月 {m} 件。',
+    '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
+        '{ki}：設定が置き換えられました – 先に Fog Scout を再起動してください。',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch einmal fragen.':
+        'その間に AI サービス、キー、または許可が変わりました – この結果はもう有効ではありません。もう一度質問してください。',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
+        'その間に AI サービス、キー、または許可が変わりました – 回答は使用していません。もう一度質問してください。',
+    '{model} – Preis unbekannt':
+        '{model} – 価格不明',
+    'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
+        '新しいモデル：{model}（価格不明 – 自動では使用しません）。「モデル」で自分で選べます。',
+    'unbekannt':
+        '不明',
+    'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
+        '費用：不明 – {model} の価格を Fog Scout は把握していません。請求は {ki_site} で行われます。',
+    'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':
+        '価格不明のモデルへのリクエスト {n} 件は含まれていません。',
+    '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
+        '{ki}：キーはここでは削除しましたが、設定を保存できませんでした – この PC のファイルにまだ残っている可能性があります。もう一度「キーを削除」をクリックしてください。',
+    "Nicht gespeichert – der bisherige Key gilt weiter.":
+        "保存していません – これまでのキーが引き続き有効です。",
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        '進む',
+    'Seite zurück':
+        '前のページに戻る',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        '直前のページとセクションに戻ります（Alt+← またはマウスの「戻る」ボタン）。',
+    'Seite vor':
+        '次のページに進む',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        '戻ったあと、もう一度先へ進みます（Alt+→ またはマウスの「進む」ボタン）。',
+    'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
+        'このプロジェクトにはズームと検閲枠があります。以前のバージョンでは、この場合に枠の位置が正しく表示されませんでした。エクスポートの前にすべての枠を確認してください。',
 }

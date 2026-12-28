@@ -73,6 +73,13 @@ def blocks(length: float, marks, stills, language: str) -> list:
     return out
 
 
+def _line(v, limit: int) -> str:
+    """One line of plain text from an answer: control and format characters out, at most ``limit``."""
+    import unicodedata
+    text = "".join(c for c in (v if isinstance(v, str) else "") if c.isspace() or unicodedata.category(c)[0] != "C")
+    return " ".join(text.split())[:limit].strip()
+
+
 def _num(v):
     if isinstance(v, bool) or not isinstance(v, (int, float)):
         return None
@@ -98,10 +105,10 @@ def parse(data: dict, length: float) -> tuple[str, list]:
             continue
         if any(a < y and x < b for x, y, _w in out):
             continue
-        out.append((_r(a), _r(b), " ".join(str(h.get("why") or "").split())[:MAX_WHY]))
+        out.append((_r(a), _r(b), _line(h.get("why"), MAX_WHY)))
         if len(out) >= MAX_HIGHLIGHTS:
             break
-    return " ".join(str(data.get("summary") or "").split())[:300], out
+    return _line(data.get("summary"), 300), out
 
 
 # ---- 1.42: „Export prüfen“ – stills of the finished cut, Claude names what should not be shared like this
@@ -147,16 +154,18 @@ def check_blocks(length: float, stills, language: str) -> list:
     return out
 
 
-def _box(v):
-    """[x, y, w, h] inside the still (fractions), None for anything else (an empty list = no box)."""
+def _box(v, least=0.005):
+    """[x, y, w, h] inside the still (fractions), None for anything else (an empty list = no box). ``least``: how small an
+    answer's may be – asked once, of the answer."""
     if not isinstance(v, list) or len(v) != 4 or any(_num(x) is None for x in v):
         return None
     x, y, w, h = (float(a) for a in v)
     x0, y0 = max(0.0, x), max(0.0, y)
     x1, y1 = min(1.0, x + w), min(1.0, y + h)
-    if x1 - x0 < 0.005 or y1 - y0 < 0.005:
+    if x1 - x0 < least or y1 - y0 < least:
         return None
-    return [round(x0, 4), round(y0, 4), round(x1 - x0, 4), round(y1 - y0, 4)]
+    box = [round(x0, 4), round(y0, 4), round(x1 - x0, 4), round(y1 - y0, 4)]
+    return box if min(box[2:]) > 0 else None
 
 
 def check_parse(data, length: float) -> tuple[str, list]:
@@ -173,10 +182,10 @@ def check_parse(data, length: float) -> tuple[str, list]:
         if at is None or not 0 <= at <= float(length):
             continue
         box = _box(f.get("box")) if f["kind"] in ("name", "chat") else None
-        out.append((_r(at), f["kind"], " ".join(str(f.get("why") or "").split())[:MAX_WHY], box))
+        out.append((_r(at), f["kind"], _line(f.get("why"), MAX_WHY), box))
         if len(out) >= MAX_FINDINGS:
             break
-    return " ".join(str(data.get("summary") or "").split())[:300], sorted(out, key=lambda f: f[0])
+    return _line(data.get("summary"), 300), sorted(out, key=lambda f: f[0])
 
 
 def uncrop(box, crop):
@@ -185,6 +194,13 @@ def uncrop(box, crop):
         return list(box)
     cx, cy, cw, ch = crop[:4]
     return [round(cx + box[0] * cw, 4), round(cy + box[1] * ch, 4), round(box[2] * cw, 4), round(box[3] * ch, 4)]
+
+
+def unfit(box, spot):
+    """FSC-0037: a box on a montage's picture (fractions) → on the recording's own picture that lies at ``spot`` in it
+    (clipedit.fitted); None when nothing of it is on that picture (the black border)."""
+    x, y, w, h = spot
+    return _box([(box[0] - x) / w, (box[1] - y) / h, box[2] / w, box[3] / h], 0.0)
 
 
 # ---- 1.43: „Titel & Vorschaubild“ – the same stills as the export check; Claude picks one and proposes a title
@@ -212,9 +228,7 @@ def thumb_blocks(length: float, stills, language: str) -> list:
 
 def clean_title(t) -> str:
     """A proposed title as one line of plain text: control and format characters out, at most MAX_TITLE."""
-    import unicodedata
-    text = "".join(c for c in str(t or "") if unicodedata.category(c)[0] != "C")
-    return " ".join(text.split())[:MAX_TITLE].strip()
+    return _line(t, MAX_TITLE)
 
 
 def thumb_parse(data, n: int) -> tuple[str, str, int]:
@@ -227,4 +241,4 @@ def thumb_parse(data, n: int) -> tuple[str, str, int]:
     title = clean_title(data.get("title"))
     if index < 0 and not title:
         raise ValueError("thumb")
-    return " ".join(str(data.get("summary") or "").split())[:300], title, index
+    return _line(data.get("summary"), 300), title, index

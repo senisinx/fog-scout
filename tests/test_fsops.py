@@ -231,17 +231,25 @@ RAW_DELETES = {
     ("clipedit", "_sound_with_music"),      # its own temp wav (mkstemp)
     ("fsops", "discard_tmp"), ("fsops", "delete"), ("fsops", "delete_inside"),   # the primitives
     ("history", "clear"),                   # rounds.jsonl by its fixed name in the data folder
+    ("hostsedit", "_back_up"),              # hosts.fogscout-backup.part: its own, or a rest of it – a plain file with one name
+    ("hostsedit", "_take_back"),                 # hosts.fogscout-backup, only the one this very run made
     ("imageedit", "save"),                  # its own .tmp next to the copy
     ("mapimage", "save"),                   # user_maps/<slug>.<ext> variants of the picture just saved
     ("obsrec", "_join"),                    # its own .tmp and the joined part after a checked join
-    ("obsrec", "_instant_clip"),            # its own ffmpeg output that failed (the buffer: delete_inside, CR-007)
     ("official", "clear"),                  # official.jsonl (1.57.69: the exports go through ExclusiveHandle)
     ("picturedlg", "delete"),               # a user_maps picture the user deleted
     ("qt_clip", "_drop_wav"),               # its own temp wav
-    ("regions", "run_job"),                 # its own job/result files (mkstemp)
     ("rename", "migrate"),                  # files of the old name in the program folder
     ("restart", "staged_setup"),            # its own copy that failed the hash
     ("takeover", "_copy_file"), ("takeover", "finish"),   # its own .tmp; its note of the old folder
+    # FSC-0024 (update.py runs on its own and cannot import fsops):
+    ("update", "_drop_note"),               # .venv/update_pending.json by its fixed name
+    ("update", "_put_back"),                # a file only the broken off update made: exactly its content, not there before
+    #                                         it, never through a link or junction (_content_id); its own .tmp
+    ("update", "_let_go"),                  # .git/index.lock, only with the update's own mark in it (never another git's)
+    ("update", "_hold"),                    # .git/fogscout-index.mark by its fixed name, before it becomes that lock
+    ("update", "_drop_index"),              # .git/fogscout-index and its .lock by their fixed names
+    ("update", "_git_ended"),               # .venv/update_git.run by its fixed name
 }
 
 
@@ -340,7 +348,12 @@ REPLACE_PLACES = {               # (module, function): why it may rename/replace
     ("rename", "migrate"): "files of the old program name taken over once",
     ("restart", "staged_setup"): "the checked setup copy under its final name",
     ("relupdate", "download"): "a whole, checked download gets its name",
+    ("hostsedit", "_back_up"): "the whole, compared backup of the hosts file gets its name, never over one that is there",
     ("imageedit", "save"): "a copy the user saves; own temp name and cleanup",
+    ("update", "_write_note"): "its note in .venv by a fixed name (runs on its own, no fsops)",
+    ("update", "_hold"): "its marked lock gets git's name (.git/index.lock), never over one that is there",
+    ("update", "_take_index"): "the copy git's merge worked on becomes .git/index, with that lock held",
+    ("update", "_put_back"): "a program file of a broken off update as it was before (never through a junction)",
 }
 
 

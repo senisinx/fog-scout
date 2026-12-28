@@ -98,12 +98,13 @@ VOICE_SOURCES = ("discord", "desktop", "mic")
 
 def VOICES_NOTE() -> str:          # noqa: N802 – a text, translated when asked for
     return "\n\n".join((
-        _("Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung "
-          "kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder "
-          "Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube."),
+        _("In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den Desktop-Ton. "
+          "Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist "
+          "das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube."),
         _("Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord "
           "im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der "
-          "Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst."),
+          "Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → "
+          "Verbindungen → YouTube."),
         _("Ändern: Einstellungen → Aufnahmen.")))
 
 
@@ -888,9 +889,11 @@ class SettingsTab:
         if path is None:
             self._qt_file("open", _("Einstellungen importieren"), "", self._import_settings)
             return
+        from . import askai
         from .config import read_backup
         try:
             data = read_backup(path, self.settings.data)
+            askai.lines_only(data)
         except ValueError as e:
             self._inform(_("Einstellungen importieren"),
                          _("Das ist keine Einstellungsdatei von Fog Scout ({error}).", error=e))
@@ -910,6 +913,13 @@ class SettingsTab:
         "imported" and came back with the old settings."""
         if self.settings.save():
             self.settings.frozen = True
+            from . import askai
+            askai.block()                    # FSC-0022 (F05): from here to the restart nothing is sent
+            if hasattr(self, "_ai_replaced"):
+                try:
+                    self._ai_replaced()      # FSC-0028 (28): … and the card says so, should the restart not come
+                except Exception:            # only its look: never in the way of the restart
+                    log.exception(_("KI-Karte nach dem Ersetzen der Einstellungen"))
             return True
         self.settings.data = old
         self._inform(title, _("Die Einstellungen konnten nicht gespeichert werden – nichts geändert."))
@@ -920,7 +930,7 @@ class SettingsTab:
             return
         if not self._quit_phase1(lambda: self._import_settings_go(path, data)):
             return
-        from .config import save_before_reset
+        from .config import keep_local, save_before_reset
         try:                    # 1.57.193: the import replaces the notes and templates too (KEPT_CONTENT) – a copy first
             kept = save_before_reset(self.settings.data, os.path.join(self.data_dir, "backup"))
         except OSError as e:
@@ -928,10 +938,28 @@ class SettingsTab:
                          _("Die Einstellungen konnten nicht gesichert werden – nichts importiert ({error}).", error=e))
             return
         self._log(_("Einstellungen vor dem Import gesichert: {name}", name=os.path.basename(kept)), "System")
+        keep_local(data, self.settings.data)                # FSC-0022 (5): not as they were when the file was read
+        from . import editcommands
+        unclean = ""
+        try:                    # FSC-0029 (16): what an answer had hidden in them goes now, not only at the next start
+            if data.get("edit_templates"):
+                data["edit_templates"] = editcommands.templates(data["edit_templates"])
+                if not data["edit_templates"]:              # round 3 (6): nothing in it was one
+                    raise ValueError("no template")
+        except Exception as e:  # … or stays out: the templates that are here are kept, the rest is imported
+            unclean = _("Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben.")
+            log.warning("%s (%s)", unclean, type(e).__name__)
+            data.pop("edit_templates")
+            if "edit_templates" in self.settings.data:
+                data["edit_templates"] = self.settings.data["edit_templates"]
         old, self.settings.data = self.settings.data, data
         if not self._settings_replaced(old, _("Einstellungen importieren")):
             return
         self._log(_("Einstellungen importiert aus {path}.", path=path), "System")
+        if unclean:                      # round 3 (7): a line in the log would be gone with the restart
+            self._log(unclean, "System")
+            self._inform(_("Einstellungen importieren"), unclean + " " + _("Bitte das Programm jetzt neu starten."))
+            return
         from . import restart
         try:
             ok = restart.spawn_helper(self.root_dir)
@@ -956,6 +984,9 @@ class SettingsTab:
         opts = {k: orig._opts[k] for k in ("text", "textvariable", "variable", "command", "width") if k in orig._opts}
         if isinstance(orig, ui.Entry) and int(opts.get("width", 0) or 0) >= 24:
             opts["width"] = int(opts["width"]) + 8             # an ID is read whole here, not cut at the field's end
+        from . import askai
+        if askai.blocked() and any(orig is w for w in getattr(self, "_ai_controls", ())):
+            opts["state"] = "disabled"                         # FSC-0028 (Codex 21): as in the box, until the restart
         twin = type(orig)(parent, **opts)
         if getattr(orig, "_dbdms_secret", False):
             twin._dbdms_secret = True
@@ -995,7 +1026,7 @@ class SettingsTab:
         if old is not None and old[1].winfo_exists():
             old[1].destroy()
         d = ui.Toplevel(self.ui_root)
-        d.title(_("{name} verbinden", name=_(dict(overview.LINKS)[key])))
+        d.title(_("{name} verbinden", name=overview.link_name(self, key)))
         body = ui.Frame(d, padding=12)
         body.pack(fill="both", expand=True)
         progress = ui.StringVar(value="")
@@ -1340,8 +1371,8 @@ class SettingsTab:
             self._save_soon()
         self.recorder.configure(cfg)
         self._rec_depends()
-        if save and self._voices_due():
-            self._voices_tell()
+        if save and not self._voices_waiting:
+            self._voices_check()
         folder = cfg.folder
         self.rec_folder_var.set(folder if folder else _("(kein Ordner gewählt)"))
         self.rec_ffmpeg_var.set(_("ffmpeg fehlt (Paket imageio-ffmpeg) – start.bat installiert es beim nächsten Start; "
@@ -1359,11 +1390,14 @@ class SettingsTab:
     def _rec_clip_source_changed(self, key):
         """1.57.216: a source of the F8 clip – Discord or the microphone switched on: the note on consent (once)."""
         self._rec_setting()
+        self._youtube_tick()                              # FSC-0021: an upload under way must not go on with the old choice
         if key in VOICE_SOURCES and self.rec_clip_src_vars[key].get():
             self._voices_tell()
 
     # ---- 1.57.216 (legal review R-03): recordings hold the voices of others – said once, never asked again
     VOICES_WAIT_MS = 5000
+    _voices_waiting = False                               # a look is on the clock already
+    _voices_obs = False                                   # OBS answered since the start (often only while DBD runs)
 
     def _voices_due(self) -> bool:
         """Rounds are recorded with voices and the note was not shown yet. Without ``rec_audio`` OBS records what it is
@@ -1374,11 +1408,16 @@ class SettingsTab:
 
     def _voices_check(self):
         """After the start: who recorded Discord or the microphone before 1.57.216 keeps the setting and is told once –
-        when the window is there to be read (not in the notification area) and no other question stands in it."""
+        when OBS is connected (1.61.12, user: it stood there although OBS was not running), the window is there to be
+        read (not in the notification area) and no other question stands in it."""
+        self._voices_waiting = False
         if not self._voices_due():
             return
+        self._voices_obs = self._voices_obs or overview.obs_connected(self)
         q = getattr(self, "qt", None)
-        if q is None or not q.isVisible() or q.isMinimized() or self._qt_question is not None:
+        if (not self._voices_obs or q is None or not q.isVisible() or q.isMinimized()
+                or self._qt_question is not None):
+            self._voices_waiting = True
             self.root.after(self.VOICES_WAIT_MS, self._voices_check)
             return
         self._voices_tell()
@@ -1433,6 +1472,7 @@ class SettingsTab:
         self._obs_testing = (getattr(self, "_obs_testing", (0,))[0] + 1, self._obs_login())
         self.recorder.configure(self._rec_cfg())
         self.recorder.test(self._obs_testing[0])
+        self.recorder.poll()                    # 1.61.12 (user): "nicht erreichbar" stood above the good test for a minute
 
     def _rec_event(self, kind, d):
         """Recorder thread -> UI: status (text, ok) | started | saved | deleted."""
@@ -1482,7 +1522,7 @@ class SettingsTab:
                 self._rec_card_clip_saved(d.get("file", ""))                                    # 1.15
                 self._yt_auto_clip(d.get("path") or d.get("file", ""), d.get("label", ""), d.get("role", ""), d.get("killer", ""),
                                    float(d.get("source") or 0.0) or time.time(), float(d.get("seconds") or 0),   # 1.10
-                                   source=float(d.get("source") or 0.0))
+                                   source=float(d.get("source") or 0.0), mix=d.get("mix") is True)
             else:
                 self._log(_("Kein Sofort-Clip: {why}", why=d.get("why", "")), "Fehler")
                 self._clip_toast(_("Kein Clip"), d.get("why", ""), 5)
@@ -1768,7 +1808,8 @@ class SettingsTab:
             try:
                 if frozen():
                     from . import relupdate
-                    res = relupdate.check(self.root_dir)
+                    # FSC-0049: the look after the start is one request, a click keeps relupdate's own tries
+                    res = relupdate.check(self.root_dir, retry=False) if quiet else relupdate.check(self.root_dir)
                 else:
                     res = tuple(update.check(self.root_dir)) + (None,)
             except Exception as e:
@@ -1985,7 +2026,7 @@ class SettingsTab:
         def work():
             from . import relupdate
             try:
-                res = tuple(relupdate.check(self.root_dir))
+                res = tuple(relupdate.check(self.root_dir, retry=False))     # FSC-0049: one request, as above
             except Exception as e:
                 res = ("error", f"{type(e).__name__}: {e}", False, None)
             found.append(res)
@@ -2032,8 +2073,9 @@ class SettingsTab:
 
     RELEASE_CHECK_DELAY_MS = 20000
     # 1.57.181: a failed look after the start is tried again, then logged; 1.57.188: soon at first – right after the
-    # logon the network is there within seconds
-    RELEASE_RETRY_MS = (5000, 15000, 60000, 300000, 900000)
+    # logon the network is there within seconds. FSC-0049: three more looks and no more, as the rules and PRIVACY.md
+    # say (there were five)
+    RELEASE_RETRY_MS = (15000, 60000, 300000)
 
     def _release_download(self):
         """1.33: "Aktualisieren und neu starten" in the installed program – fetch the setup in a thread and check

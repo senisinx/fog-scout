@@ -1533,7 +1533,9 @@ class RecordingsTab:
         """1.10: the marked clip into the upload queue."""
         c = self._clip_selected()
         if c is not None and self._clip_uploadable(c):
-            self._yt_enqueue("clip", self._clip_rel(c), c.label, c.role, c.killer, c.t, c.seconds, source=c.source)
+            self._yt_asked = self._yt_asked | {self._clip_rel(c)}
+            self._yt_enqueue("clip", self._clip_rel(c), c.label, c.role, c.killer, c.t, c.seconds, source=c.source,
+                             mix=c.mix)
             self._clip_buttons()
 
     def _clip_play(self):
@@ -1708,18 +1710,41 @@ class RecordingsTab:
             return
         self._open(cdir)
 
+    def _sound_known(self, path):
+        """FSC-0021: what the indexes say of the audio tracks of ``path``, a file open in the clip editor (now, not when it
+        was opened): ("clip", Clip.mix), ("round", rec_track_mask) or None – no index knows it. A round with one track
+        has everything in it: known only while no source is left out of the clips."""
+        folder = self.recorder.folder()
+        if not folder:
+            return None
+
+        def same(name, where):
+            file = obsrec.rel_path(where, name) if name else None
+            return file is not None and os.path.normcase(os.path.abspath(file)) == os.path.normcase(os.path.abspath(path))
+        cdir = obsrec.clips_dir(folder)
+        clips = [c.mix is True for c in obsrec.load_clips(cdir) if same(c.file, cdir)]
+        if clips:
+            return "clip", all(clips)
+        rounds = [(r.extra or {}).get("tracks") for r in self._rec_index(folder)[0] if same(r.file, folder)]
+        tracks = rounds[0] if len(rounds) == 1 else None
+        if type(tracks) is not int or (tracks == 1 and
+                                       not set(obsrec.SOURCES) <= set(self.settings.get("rec_clip_sources") or ())):
+            return None
+        return "round", tracks
+
     def _clip_saved(self, r, out, win):
         """The editor saved a clip or a still of recording ``r``: into the clips index with its round."""
         self._rec_dirty = True
         if self.recorder.folder() and not self._in_clips(out):      # 1.57.174: the folder changed since the editor
             return                                                  # opened: not a clip of the index of now
         still = os.path.splitext(out)[1].lower() in obsrec.STILL_EXTS
+        mix = win.saved_mix.get(out) is True                        # FSC-0021: certain for all it was made of
         self.recorder.add_clip(file=os.path.basename(out), kind="still" if still else "clip", source=r.t,
                                map_id=r.map_id, label=r.label, role=r.role, killer=r.killer, farming=r.farming,
-                               seconds=0.0 if still else float(win.saved_seconds.get(out, 0.0)))
+                               seconds=0.0 if still else float(win.saved_seconds.get(out, 0.0)), mix=mix)
         if not still:                                                              # 1.10: by itself, when wanted
             self._yt_auto_clip(out, r.label, r.role, r.killer, time.time(), float(win.saved_seconds.get(out, 0.0)),
-                               source=r.t)
+                               source=r.t, mix=mix)
 
     def _who_played(self, r, rnd) -> tuple:
         """1.57.206 (the lobby's "Mephistussts" was the Nurse in the match data): (role, killer) of a recording or a
@@ -1868,7 +1893,8 @@ class RecordingsTab:
         """1.10: the marked recording into the upload queue (rounds only on request, never by themselves)."""
         r = self._rec_selected()
         if r is not None and self._rec_uploadable(r):
-            self._yt_enqueue("round", r.file, r.label, r.role, r.killer, r.t, r.end - r.t if r.end > r.t else 0.0)
+            self._yt_enqueue("round", r.file, r.label, r.role, r.killer, r.t, r.end - r.t if r.end > r.t else 0.0,
+                             tracks=(r.extra or {}).get("tracks"))
             self._rec_buttons()
 
     def _rec_path(self, r):
@@ -2337,6 +2363,7 @@ class RecordingsTab:
                          analysis_dir=os.path.join(self.data_dir, ANALYSIS_DIR),            # 1.55.8
                          encoding=encoders.from_settings(self.settings), **extra)           # 1.15
         win.on_saved = lambda out: self._clip_saved(r, out, win)              # 1.8.13: into the clips list
+        win.sound_known = self._sound_known                                    # FSC-0021
         if hasattr(win, "claude_key"):                                         # 1.27: „Mit Claude bearbeiten“
             win.claude_key = self._claude_editor_key
             win.claude_frame = lambda: bool(self.settings.get("claude_frame", False))   # 1.35: a still may go along

@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import types
 
 import pytest
 
@@ -92,7 +93,8 @@ class _Window:
 
 class _App:
     """The parts of the program the note needs – the methods are the real ones."""
-    VOICES_WAIT_MS = SettingsTab.VOICES_WAIT_MS
+    VOICES_WAIT_MS, _voices_waiting, _voices_obs = (SettingsTab.VOICES_WAIT_MS, SettingsTab._voices_waiting,
+                                                    SettingsTab._voices_obs)
     _voices_due, _voices_check, _voices_tell = (SettingsTab._voices_due, SettingsTab._voices_check,
                                                 SettingsTab._voices_tell)
     _rec_audio_changed, _rec_clip_source_changed = SettingsTab._rec_audio_changed, SettingsTab._rec_clip_source_changed
@@ -103,6 +105,7 @@ class _App:
         self.rec_clip_src_vars = {k: _Var(k in self.settings["rec_clip_sources"]) for k in obsrec.SOURCES}
         self.notes, self.timers, self._qt_question, self.qt = [], [], None, _Window()
         self.root = self.recorder = self
+        self.obs_ready = True                                 # as obsrec.Recorder's: OBS answered
 
     def after(self, ms, fn):
         self.timers.append(fn)
@@ -111,6 +114,9 @@ class _App:
         pass
 
     def _rec_setting(self):
+        pass
+
+    def _youtube_tick(self):
         pass
 
     def _save_soon(self):
@@ -134,6 +140,33 @@ def test_who_records_voices_already_is_told_once_when_the_window_is_there():
     app._voices_check()
     app._voices_tell()
     assert len(app.notes) == 1 and not app.timers
+
+
+@pytest.mark.parametrize("ready", [None, False])
+def test_the_note_waits_until_obs_is_connected(ready):
+    """1.61.12 (user): it stood there after the start although OBS was not running."""
+    import time
+    app = _App(rec_on=True, rec_audio_discord=True)
+    app.qt.visible, app.obs_ready = True, ready
+    for _look in range(3):
+        app._voices_check()
+        assert not app.notes and app._voices_waiting and len(app.timers) == 1
+        app.timers.clear()
+    app._obs_state, app._obs_state_t = {"connected": False}, time.time()      # the recordings page asked: not there
+    app._voices_check()
+    assert not app.notes
+    app._obs_state = {"connected": True}
+    app.timers.pop()()
+    assert len(app.notes) == 1 and not app._voices_waiting and not app.timers
+
+
+def test_the_note_comes_after_the_game_when_obs_answered_only_while_it_ran():
+    """The recorder knows OBS while DBD runs – the program's window is mostly closed then."""
+    app = _App(rec_on=True, rec_audio_discord=True)
+    app._voices_check()                                       # DBD runs, OBS answers, no window
+    app.obs_ready, app.qt.visible = None, True                # DBD is closed, the window opened
+    app.timers.pop()()
+    assert len(app.notes) == 1
 
 
 @pytest.mark.parametrize("settings,due", [
@@ -163,9 +196,26 @@ def test_switching_a_voice_on_brings_the_note(where, key, on, told):
 
 def test_the_note_names_the_clips_youtube_and_how_to_take_discord_out():
     text = app_settings.VOICES_NOTE()
-    assert "Alle im Gespräch müssen mit der Aufnahme einverstanden sein" in text
+    assert "wenn alle im Gespräch einverstanden sind" in text and "Pflicht" in text
     for word in ("Discord", "Mikrofon", "Desktop-Ton", "F8", "YouTube", "Clip-Editor", "eigene Spur"):
         assert word in text, word
+
+
+def test_the_youtube_box_promises_no_upload_without_voices():
+    """FSC-0021: the chosen sources stay in the one track, Discord and the microphone too – title and tooltip say so."""
+    from fogscout import tooltip
+    tip = tooltip.TIPS["Nur den hörbaren Ton hochladen"]
+    assert "Discord und Mikrofon bleiben also darin" in tip and "ohne Stimmen" not in tip
+
+
+def test_a_round_that_is_not_uploaded_says_so_in_the_window():
+    """FSC-0021: asked for by right-click – the reason in the log alone was easily missed (a clip goes by itself: log)."""
+    from fogscout.app_youtube import YouTubeUpload
+    said, logged = [], []
+    app = types.SimpleNamespace(_inform=lambda title, text: said.append(text), _log=lambda text, kind: logged.append(text))
+    for kind in ("clip", "round"):
+        YouTubeUpload._youtube_event(app, "failed", {"rel": f"{kind}.mkv", "kind": kind, "why": "nicht trennen"})
+    assert len(logged) == 2 and len(said) == 1 and "round.mkv" in said[0] and "nicht trennen" in said[0]
 
 
 def test_the_youtube_card_says_it_on_the_settings_and_in_the_assistant():
@@ -226,6 +276,7 @@ def test_the_program_tells_an_existing_user_after_the_start_and_a_new_one_nothin
     (tmp_path / "sim").mkdir()
     (tmp_path / "settings.json").write_text(json.dumps({"welcome_seen": True, **stored}), encoding="utf-8")
     monkeypatch.setattr(App, "CRASH_ASK_DELAY_MS", 50)
+    monkeypatch.setattr("fogscout.overview.obs_connected", lambda _app: True)
     app = App(str(tmp_path), simulate=str(tmp_path / "sim"))
     try:
         app.qt.show()

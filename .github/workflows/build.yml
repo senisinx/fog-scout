@@ -9,13 +9,15 @@
 # relupdate.py). Only this job may write (contents: write); pull requests never reach it. Unsigned for now.
 # 1.50.7 (Saru: "Den Release erst erstellen wenn ich es dir sage"): a merge only builds and checks; the release is
 # published only when the workflow is started by hand on main (Actions → Build → Run workflow, workflow_dispatch).
+# Branch model (26.12.2026): merges go to develop and are built there; main takes only releases (a pull request
+# from develop or hotfix/<name>, check "release-source") and is still the only branch that publishes.
 # Actions are pinned to the full commit SHA of their tag (the tag is in the comment), as in tests.yml.
 name: Build
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:      # 1.50.7: started by hand – the only way to a release
 
 permissions:
@@ -90,9 +92,12 @@ jobs:
           # 1.35: start times of the packaged program on Windows (shown only – no limit, runners are shared)
           $st = (Get-Content $out -Raw | ConvertFrom-Json).start
           Write-Output ("Start: bis Python {0} ms, alle Module {1} ms" -f $st.python_ms, $st.modules_ms)
-          # the elevated helpers are the .exe itself; without its two files a helper only prints usage (code 2)
-          $h = Start-Process -FilePath "dist\FogScout\FogScout.exe" -ArgumentList "--helper", "hostsedit" -Wait -PassThru
-          if ($h.ExitCode -ne 2) { throw "--helper hostsedit: Code $($h.ExitCode) statt 2" }
+          # the elevated helper is the .exe itself; what is not exactly one of its orders ends with code 2 and opens nothing:
+          # none, the form of before FSC-0025 (two files), one that names a server
+          foreach ($order in @(), @("C:\none\job.json", "C:\none\result.json"), @("v2", "allow", "eu-west-1,example.com")) {
+            $h = Start-Process -FilePath "dist\FogScout\FogScout.exe" -ArgumentList (@("--helper", "hostsedit") + $order) -Wait -PassThru
+            if ($h.ExitCode -ne 2) { throw "--helper hostsedit ${order}: Code $($h.ExitCode) statt 2" }
+          }
           $size = (Get-ChildItem -Recurse "dist\FogScout" | Measure-Object -Sum Length).Sum / 1MB
           Write-Output ("Ordnergröße: {0:N0} MB" -f $size)
           # 1.35.1: the largest files – what a smaller setup would have to start with (shown only)
@@ -135,6 +140,10 @@ jobs:
         env:
           DBDMS_DATA_DIR: ${{ runner.temp }}\fogscout-data
         run: |
+          # FSC-0030: the program reads the hosts file at each start and when it is uninstalled – only here, on a
+          # throw-away runner, and never to change it. In front of everything: on any other machine the step stops
+          python tools\ci_hosts.py before
+          if ($LASTEXITCODE -ne 0) { throw "hosts-Datei vor dem Installer-Test: Code $LASTEXITCODE" }
           $setup = "dist\FogScout-Setup-$env:FOGSCOUT_VERSION.exe"
           $dir = Join-Path $env:RUNNER_TEMP "Fog Scout & Co"
           $out = Join-Path $env:RUNNER_TEMP "selftest-installed.json"
@@ -284,6 +293,8 @@ jobs:
           if (Test-Path $autoLnk) { throw "Autostart-Verknüpfung nach der Deinstallation noch da" }
           if (Test-Path $lnk) { throw "Verknüpfung nach der Deinstallation noch da" }
           if (Test-Path (Join-Path $dir "FogScout.exe")) { throw "FogScout.exe nach der Deinstallation noch da" }
+          python tools\ci_hosts.py after
+          if ($LASTEXITCODE -ne 0) { throw "hosts-Datei nach dem Installer-Test: Code $LASTEXITCODE" }
           $size = (Get-Item $setup).Length / 1MB
           Write-Output ("Setup: {0:N0} MB" -f $size)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -304,10 +315,10 @@ jobs:
     needs: exe
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60    # FSC-0024: up to 45 of them wait for the tests of this commit (tools/release_checks.py)
     permissions:
       contents: write
-      checks: read         # 1.57.191: the test checks of this commit, before anything is published
+      actions: read        # FSC-0024: the run of tests.yml for this commit and its jobs (instead of checks: read)
       id-token: write      # only for the build-provenance attestation
       attestations: write
     steps:
@@ -324,17 +335,29 @@ jobs:
             tools/release_guide.md
             tools/release_guide.de.md
             tools/release_downloads.py
+            tools/release_checks.py
+            tools/release_answers.jq
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7.0.0
         with:
           name: FogScout-Setup-${{ github.sha }}
           path: setup
-      # 1.57.191: two checks before anything is published or deleted.
+      # 1.57.191: checks before anything is published or deleted. FSC-0024: only their last line says publish=yes, and
+      # the proof of origin and the release step run with that word alone.
+      # - Not there yet: the list says so. "gh release view" ends the same way for "no such release" and for "GitHub did
+      #   not answer"; no answer, or one of another form (tools/release_answers.jq), stops the job here.
+      #   "There" is only a release that is out, with setup, checksum and downloads.json: gh makes a draft first and loads
+      #   the files up; broken off in between, a second try was green and nothing had come out. Nothing is deleted for it.
       # - Only a newer build: re-running an older run (Actions → "Re-run") has its old run number and commit – its
       #   tag was deleted with the release, so it would come back as the newest release and remove the real one.
       #   The run number counts per workflow file: this file keeps its name (test_the_release_only_moves_forward).
-      # - Only a tested commit: every check of tests.yml ran on $GITHUB_SHA and passed (the push to main runs them).
+      # - Only a tested commit (FSC-0024): tools/release_checks.py finds the run of tests.yml for the push of $GITHUB_SHA
+      #   to main, waits for it while it is going and wants all five jobs green. The question for the newest build comes
+      #   after it: another release may have come out during the wait.
+      # - A tag of this name left without a release: gh would hang the release on it as it is (--target counts for a new
+      #   tag only), so it has to be at this very commit.
       - name: Vor dem Veröffentlichen – nur ein neuerer Build, nur ein geprüfter Commit
+        id: look
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -343,29 +366,48 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$RUN" =~ ^[0-9]{1,9}$ ]]
-          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG gibt es schon (erneuter Lauf)"; exit 0; fi
-          newest=$(gh api "repos/$GH_REPO/releases?per_page=100" \
-            | jq '[.[] | .tag_name | capture("^build-(?<n>[0-9]{1,9})$")? | .n | tonumber] | max // 0')
+          # FSC-0024: one JSON document, a list, every entry with the fields read here – anything else stops the job
+          checked() { gh api "repos/$GH_REPO/$1" | jq -s --arg what "$2" -f "$GITHUB_WORKSPACE/tools/release_answers.jq"; }
+          releases=$(checked "releases?per_page=100" releases)
+          there=$(jq -r --arg tag "$TAG" '[.[] | select(.tag_name == $tag)]
+            | if length == 0 then "no" elif length > 1 or .[0].draft or .[0].prerelease then "half" else
+                [.[0].assets[] | select(.state == "uploaded") | .name] as $files
+                | if any($files[]; . == "downloads.json")
+                    and any($files[]; (. + ".sha256") as $sum
+                      | test("^FogScout-Setup-[0-9][0-9.]*[.]exe$") and any($files[]; . == $sum)) then "whole" else "half" end end' <<< "$releases")
+          if [ "$there" = half ]; then
+            echo "::error::$TAG gibt es schon, aber nicht als fertiges Release (Entwurf, Vorabversion, doppelt oder ohne Setup, Prüfsumme und downloads.json) – nichts veröffentlicht, nichts gelöscht; von Hand: zuerst auf der Release-Seite ansehen. Entfernt werden darf nur ein Entwurf ohne Downloads, alles andere bleibt stehen (seine Downloadzahlen gingen sonst verloren). Danach neu bauen (Run workflow, nicht diesen Lauf wiederholen): Der neue Lauf hat eine eigene Nummer."
+            exit 1
+          fi
+          if [ "$there" = whole ]; then
+            echo "$TAG gibt es schon (erneuter Lauf)"
+            echo "publish=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          [ "$there" = no ]
+          python3 tools/release_checks.py
+          releases=$(checked "releases?per_page=100" releases)
+          newest=$(jq '[.[] | .tag_name | capture("^build-(?<n>[0-9]{1,9})$")? | .n | tonumber] | max // 0' <<< "$releases")
           [[ "$newest" =~ ^[0-9]{1,9}$ ]]
           if [ "$RUN" -le "$newest" ]; then
             echo "::error::Build $RUN ist nicht neuer als das neueste Release build-$newest – nichts veröffentlicht"
             exit 1
           fi
-          gh api "repos/$GH_REPO/commits/$GITHUB_SHA/check-runs?per_page=100" > checks.json
-          for name in pytest "pytest (3.13)" "pytest (3.14)" windows "windows (3.14)"; do
-            state=$(jq -r --arg n "$name" '[.check_runs[] | select(.name == $n)] | sort_by(.started_at) | last
-              | if . == null then "fehlt" else (.status + "/" + (.conclusion // "")) end' checks.json)
-            echo "$name: $state"
-            if [ "$state" != "completed/success" ]; then
-              echo "::error::Tests-Prüfung „$name“ für $GITHUB_SHA nicht erfolgreich ($state) – nichts veröffentlicht"
-              exit 1
-            fi
-          done
+          refs=$(checked "git/matching-refs/tags/$TAG" refs)
+          at=$(jq -r --arg ref "refs/tags/$TAG" \
+            '[.[] | select(.ref == $ref) | "\(.object.type) \(.object.sha)"] | join(", ")' <<< "$refs")
+          if [ -n "$at" ] && [ "$at" != "commit $GITHUB_SHA" ]; then
+            echo "::error::Den Tag $TAG gibt es schon ohne Release, aber nicht auf diesem Commit ($at) – nichts veröffentlicht"
+            exit 1
+          fi
+          echo "publish=yes" >> "$GITHUB_OUTPUT"
       # Proof of origin: anyone can check the setup with `gh attestation verify <setup> -R senisinx/fog-scout`
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
+        if: steps.look.outputs.publish == 'yes'
         with:
           subject-path: setup/FogScout-Setup-*.exe
       - name: GitHub-Release mit Setup, Prüfsumme und Notizen; ältere Builds weg
+        if: steps.look.outputs.publish == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -375,17 +417,22 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$SHOWN" =~ ^[0-9]{1,9}$ ]]
-          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG gibt es schon (erneuter Lauf)"; exit 0; fi
+          [[ "$RUN" =~ ^[0-9]{1,9}$ ]]
+          # FSC-0024: one JSON document, a list, every entry with the fields read here – anything else stops the job
+          checked() { gh api "repos/$GH_REPO/$1" | jq -s --arg what "$2" -f "$GITHUB_WORKSPACE/tools/release_answers.jq"; }
+          # only a build with a smaller number is an older one: what is carried on and deleted below
+          older() { [[ "$1" =~ ^build-([0-9]{1,9})$ ]] && [ "${BASH_REMATCH[1]}" -lt "$RUN" ]; }
           # the version the newest release had ("Fog Scout 1.33.3 (Build 13)") – the notes list what came since
           prev=$(gh release view --json name -q .name 2>/dev/null | sed -n 's/^Fog Scout \([0-9][0-9.]*\) (Build [0-9]*)$/\1/p' || true)
           # 1.57.114 (Saru: "merke dir die Downloads von den releases damit wir die immer haben"): deleting a release
           # loses GitHub's download counts – the new release carries them on in downloads.json. An older release that
           # has the file must hand it over (no "|| true"): a failure stops the job before anything is deleted.
-          gh api "repos/$GH_REPO/releases?per_page=100" > releases.json
+          releases=$(checked "releases?per_page=100" releases)
+          printf '%s\n' "$releases" > releases.json
           mkdir kept
           with_file=$(jq -r '.[] | select(any(.assets[]; .name == "downloads.json")) | .tag_name' releases.json)
           for t in $with_file; do
-            if [[ "$t" =~ ^build-[0-9]+$ ]] && [ "$t" != "$TAG" ]; then
+            if older "$t"; then
               gh release download "$t" --pattern downloads.json --output "kept/$t.json"
             fi
           done
@@ -413,20 +460,35 @@ jobs:
             printf 'Nicht signiert: Windows SmartScreen fragt beim ersten Start (Weitere Informationen → Trotzdem ausführen). Alle Versionen: [HISTORY.de.md](https://github.com/%s/blob/%s/HISTORY.de.md)\n\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA"
             cat ../tools/release_guide.de.md
           } > notes.md
+          # once more, right before: this one gets --latest and would push out a build that is newer
+          releases=$(checked "releases?per_page=100" releases)
+          newest=$(jq '[.[] | .tag_name | capture("^build-(?<n>[0-9]{1,9})$")? | .n | tonumber] | max // 0' <<< "$releases")
+          [[ "$newest" =~ ^[0-9]{1,9}$ ]]
+          if [ "$RUN" -le "$newest" ]; then
+            echo "::error::Build $RUN ist nicht neuer als das neueste Release build-$newest – nichts veröffentlicht"
+            exit 1
+          fi
           gh release create "$TAG" "$setup" "$setup.sha256" downloads.json --target "$GITHUB_SHA" \
             --title "Fog Scout $version (Build $SHOWN)" --notes-file notes.md --latest
           # 1.33.4 (Saru: "alte Builds entfernen"): only the newest release stays – Fog Scout only asks for it; its
           # downloads.json (1.57.114) keeps the counts of the ones removed here.
-          # Only our own build-<N> releases and their tags, never this one; a failure here leaves the new release.
-          for t in $(gh release list --limit 100 --json tagName -q '.[].tagName'); do
-            if [[ "$t" =~ ^build-[0-9]+$ ]] && [ "$t" != "$TAG" ]; then
-              gh release delete "$t" --cleanup-tag --yes || echo "Konnte $t nicht entfernen"
+          # Only our own build-<N> releases with a smaller number and their tags; a failure here leaves the new release.
+          # FSC-0024: every list first into a variable – "for t in $(…)" goes on with nothing when the command fails.
+          releases=$(checked "releases?per_page=100" releases)
+          tags=$(jq -r '.[].tag_name' <<< "$releases")
+          stays=" "
+          for t in $tags; do
+            if older "$t"; then
+              gh release delete "$t" --cleanup-tag --yes || { echo "Konnte $t nicht entfernen"; stays="$stays$t "; }
             fi
           done
-          # 1.33.5: tags of releases deleted by hand on the website (the website leaves the tag) go as well
-          for ref in $(gh api "repos/$GH_REPO/git/matching-refs/tags/build-" -q '.[].ref'); do
+          # 1.33.5: tags of releases deleted by hand on the website (the website leaves the tag) go as well – not that of a
+          # release that is still there: without its tag it would turn into a draft
+          refs=$(checked "git/matching-refs/tags/build-" refs)
+          refs=$(jq -r '.[].ref' <<< "$refs")
+          for ref in $refs; do
             t=${ref#refs/tags/}
-            if [[ "$t" =~ ^build-[0-9]+$ ]] && [ "$t" != "$TAG" ]; then
+            if older "$t" && [[ "$stays" != *" $t "* ]]; then
               gh api -X DELETE "repos/$GH_REPO/git/refs/tags/$t" || echo "Konnte Tag $t nicht entfernen"
             fi
           done

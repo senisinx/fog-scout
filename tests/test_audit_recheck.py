@@ -257,7 +257,7 @@ def test_a_project_waiting_in_a_temp_file_is_written(monkeypatch):
     slot = types.SimpleNamespace(status="saved", has_file=True, disk_content_hash="A", baseline_hash="", disk_view=None,
                                  pending_tmp="t", session_backup_done=True, last_laufend=0.0, path="p", base_hash="b",
                                  disk_meta={}, written_seq=0, disk_seq=0, cv=threading.Condition())
-    job = types.SimpleNamespace(content_hash="A", view_event=False, view=None, source={}, seq=2)
+    job = types.SimpleNamespace(content_hash="A", view_event=False, check_event=False, view=None, source={}, seq=2)
     reg = types.SimpleNamespace(clock=lambda: 0.0, key=b"", writer="w", _data=lambda *_a: b"", _hook=None, _wait=None,
                                 _settle=lambda *_a: None, _clean_local=lambda _s: 0)
     projectsave.Registry._write(reg, slot, job)
@@ -315,7 +315,7 @@ def test_an_archive_left_over_can_still_be_cleared(tmp_path):
 @pytest.mark.parametrize("name, ok", [("Hex: Ruin", True), ("Scourge Hook: Pain Resonance", True), ("C: x", False),
                                       ("C:x", False), ("host:80", False)])
 def test_perks_with_a_colon_reach_the_summary(name, ok):
-    assert bool(statsclaude._LABEL.fullmatch(name)) is ok
+    assert statsclaude.known("killer_perk", name) == (name if ok else statsclaude.OTHER)
 
 
 def test_a_broken_gap_line_is_kept_aside(tmp_path):

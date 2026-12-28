@@ -243,8 +243,11 @@ def test_take_downloads_skips_huge_files(tmp_path, monkeypatch):
     assert res.files == 0 and res.foreign == [big] and os.path.exists(big)
 
 
-def test_downloads_dir_is_a_path():
-    assert os.path.isabs(o.downloads_dir())
+def test_downloads_dir_is_a_path(real_downloads_dir):
+    """FSC-0006: ``o.downloads_dir`` is a folder of the test's own in every test (conftest) – this is the function
+    of the program."""
+    assert real_downloads_dir is not o.downloads_dir
+    assert os.path.isabs(real_downloads_dir())
 
 
 # ------------------------------------------------------------------ tying matches to rounds

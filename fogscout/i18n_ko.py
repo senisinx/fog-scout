@@ -295,6 +295,8 @@ T = {
         '설정 저장됨: {path}',
     'Das ist keine Einstellungsdatei von Fog Scout ({error}).':
         'Fog Scout 설정 파일이 아닙니다({error}).',
+    'Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben.':
+        '파일의 편집 템플릿을 확인할 수 없습니다 – 기존 템플릿을 유지합니다.',
     'Einstellungen importiert aus {path}.':
         '{path}에서 설정을 가져왔습니다.',
     'Bitte das Programm jetzt neu starten.':
@@ -435,6 +437,10 @@ T = {
         '게임 모드',
     'Eigener Charakter':
         '내 캐릭터',
+    'Herkunft':
+        '출처',
+    'nur Match-Daten':
+        '매치 데이터만',
     'Eigene Perks':
         '내 퍼크',
     'JSON (für eigene Auswertungen)':
@@ -657,8 +663,6 @@ T = {
         '응답한 지역이 없습니다(인터넷/방화벽/VPN?).',
     'Bitte mindestens eine Region auswählen.':
         '지역을 하나 이상 선택하세요.',
-    'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt. Windows fragt gleich nach Administratorrechten.':
-        '허용: {names}.\n\n다른 모든 DBD 서버 지역은 Windows hosts 파일에서 차단됩니다. Windows가 관리자 권한을 요청합니다.',
     '{n} vorhandene Einträge anderer Programme (z. B. Make Your Choice) für DBD-Server werden dabei entfernt.':
         'DBD 서버에 대한 다른 프로그램(예: Make Your Choice)의 기존 항목 {n}개가 제거됩니다.',
     'Danach DBD neu starten, damit es wirkt.':
@@ -673,8 +677,6 @@ T = {
         'hosts 파일에서 DBD 서버 지역 차단을 모두 제거할까요(Make Your Choice의 차단 포함)?',
     'Alle Sperren für DBD-Serverregionen aus der hosts-Datei entfernen?':
         'hosts 파일에서 DBD 서버 지역 차단을 모두 제거할까요?',
-    'Windows fragt gleich nach Administratorrechten. Danach DBD neu starten.':
-        'Windows가 관리자 권한을 요청합니다. 그 후 DBD를 다시 시작하세요.',
     'Serverregionen freigeben':
         '서버 지역 허용',
     'Alle Regionen freigegeben':
@@ -741,12 +743,6 @@ T = {
         '이름을 확인할 수 없음',
     'Start mit Administratorrechten fehlgeschlagen (Fehler {code}).':
         '관리자 권한으로 시작하지 못했습니다(오류 {code}).',
-    'Hilfsprogramm nicht gestartet.':
-        '도우미 프로그램이 시작되지 않았습니다.',
-    'Das Hilfsprogramm hat kein Ergebnis geliefert (Code {code}).':
-        '도우미 프로그램이 결과를 반환하지 않았습니다(코드 {code}).',
-    'Zeitüberschreitung beim Schreiben der hosts-Datei.':
-        'hosts 파일을 쓰는 중 시간 초과.',
     'Abgebrochen (keine Administratorrechte erteilt).':
         '취소됨(관리자 권한이 부여되지 않음).',
     'Fehler: {error}':
@@ -1692,6 +1688,8 @@ T = {
         '{n}M',
     'Ø BP':
         '평균 BP',
+    '{n} × Match überschneidet sich mit einer Runde – nur die Runde zählt.':
+        '매치 {n}개가 라운드와 겹칩니다. 라운드만 집계합니다.',
     '✓ {n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         '✓ 라운드 종료를 {n}회 인식하지 못했지만 통계 페이지의 길이로 집계했습니다.',
     'Runden vom Map-Banner bis zum Rundenende (ab 1 min), nur lokal gespeichert. Kills, Escapes und Bloodpoints laut stats.deadbydaylight.com, sobald eine Runde dort zugeordnet ist.':
@@ -2424,8 +2422,10 @@ T = {
         '자막: 시간 없음',
     'zu viele Untertitel':
         '자막이 너무 많음',
-    'Untertitel {a}–{b}':
-        '자막 {a}–{b}',
+    'Untertitel {a}–{b}: „{t}“':
+        '자막 {a}–{b}: ‘{t}’',
+    '{ki}: Diesem API-Key fehlt das Recht, die Liste der Modelle zu lesen („api.model.read“) – in der {ki_site} erlauben („API-Key holen“ öffnet sie).':
+        '{ki}: 이 API 키에는 모델 목록을 읽을 권한(‘api.model.read’)이 없습니다 – {ki_site}에서 허용하세요(‘API 키 받기’로 엽니다).',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}: 이 API 키로는 요청을 보낼 수 없습니다 – {ki_site}에서 확인하세요(‘API 키 받기’로 엽니다).',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
@@ -2689,8 +2689,8 @@ T = {
         '맵 배너부터 라운드 종료까지',
     'BP':
         'BP',
-    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches ohne erkannte Runde gar nicht.':
-        '저장된 매치 {n}개에 로드아웃이 있지만 이 선택에는 하나도 없습니다. 사용자 지정 게임은 역할 필터 ‘사용자 지정 게임’에서만, 파밍 라운드는 ‘파밍 숨기기’가 켜져 있으면 집계되지 않으며, 인식된 라운드가 없는 매치는 전혀 집계되지 않습니다.',
+    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches unter einer Minute, vor der ersten Fog-Scout-Runde oder gelöschte gar nicht.':
+        '저장된 매치 {n}개에 로드아웃이 있지만 이 선택에는 하나도 없습니다. 사용자 지정 게임은 역할 필터 ‘사용자 지정 게임’에서만, 파밍 라운드는 ‘파밍 숨기기’가 켜져 있으면 집계되지 않으며, 1분 미만이거나 첫 Fog Scout 라운드보다 이전이거나 삭제한 매치는 전혀 집계되지 않습니다.',
     'DBD-Fenster wieder gross genug – Overlay wieder an.':
         'DBD 창이 다시 충분히 커졌습니다 – 오버레이가 다시 켜졌습니다.',
     'Overlay anzeigen':
@@ -3421,12 +3421,36 @@ T = {
         '마이크 – OBS의 ‘마이크/보조’ 소스, 또는 즉석 클립의 해당 트랙. 통화에 참여한 모든 사람이 녹화에 동의해야 합니다.',
     'Stimmen in der Aufnahme':
         '녹화에 담기는 목소리',
-    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
-        '통화에 참여한 모든 사람이 녹화에 동의해야 합니다 – 먼저 물어보세요. 동의 없는 녹음은 범죄가 될 수 있습니다. Discord, 마이크, 데스크톱 소리에 적용됩니다: 모든 라운드, 즉석 클립(F8), YouTube 업로드.',
-    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
-        'Discord를 다시 빼려면: OBS가 소리 소스마다 별도 트랙에 기록하는 경우, 클립 편집기에서 Discord를 끄고 다시 저장하세요 – 새 파일에는 Discord가 없습니다. 녹화와 즉석 클립 자체에는 소리가 남으며, 업로드해도 마찬가지입니다.',
+    'In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den Desktop-Ton. Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube.':
+        '녹화에는 Discord, 마이크, 데스크톱 소리를 통해 다른 사람의 목소리도 들릴 수 있습니다. 미리 알려 주고, 통화에 참여한 모두가 동의할 때만 녹화하세요. 많은 지역에서 이는 의무입니다. 즉석 클립(F8)과 YouTube 업로드도 마찬가지입니다.',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
+        'Discord를 다시 빼려면: OBS가 소리 소스마다 별도 트랙에 기록하는 경우, 클립 편집기에서 Discord를 끄고 다시 저장하세요 – 새 파일에는 Discord가 없습니다. 녹화와 즉석 클립 자체에는 소리가 남습니다. YouTube로 보낼 소리는 설정 → 연결 → YouTube에서 정합니다.',
     'Ändern: Einstellungen → Aufnahmen.':
         '변경: 설정 → 녹화.',
+    'Nur den hörbaren Ton hochladen':
+        '들리는 소리만 업로드',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird höchstens eine Tonspur. Discord und Mikrofon sind darin, wenn sie für den Clip gewählt waren, bei Runden für Sofort-Clips.':
+        '통화에 참여한 모든 사람이 녹화에 동의해야 합니다 – 오디오 트랙을 최대 하나만 업로드합니다. Discord와 마이크는 클립에 선택했을 때, 라운드는 즉석 클립용으로 선택했을 때 들어 있습니다.',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird höchstens eine Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst (keiner, wenn du jede Quelle abgeschaltet hast), bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dafür gewählt hast. Ist nicht sicher, welche Quelle wo liegt, etwa bei Runden und Clips aus Versionen vor 1.61 oder kurz nach einer Änderung am Ton in OBS, wird nicht hochgeladen und das gesagt. Fog Scout richtet sich nach den Spuren, die OBS meldet, den Ton selbst prüft es nicht. Deine Datei bleibt unverändert, eine Kopie dafür wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        '녹화와 즉석 클립에는 들리는 소리 외에도 제외한 것까지 모든 소스가 각각 별도 트랙으로 들어 있습니다. 켬: 오디오 트랙을 최대 하나만 업로드합니다. 클립은 재생할 때 들리는 소리(모든 소스를 껐다면 소리 없음)이고, 라운드는 즉석 클립용으로 선택한 소스의 믹스입니다. 이를 위해 선택했다면 Discord와 마이크도 들어 있습니다. 1.61 이전 버전의 라운드와 클립이나 OBS에서 소리를 변경한 직후처럼 어떤 소스가 어디에 있는지 확실하지 않으면 업로드하지 않고 알려 줍니다. Fog Scout는 OBS가 알려 주는 트랙을 따르며 소리 자체는 확인하지 않습니다. 원본 파일은 그대로이며 이를 위해 만든 사본은 업로드 후 삭제됩니다. 끔: 파일을 모든 오디오 트랙과 함께 업로드합니다.',
+    'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
+        '소리 소스가 선택되지 않았습니다(설정 → 녹화 → \'즉석 클립(F8)에 포함할 소리\')',
+    'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
+        '이 클립의 첫 번째 오디오 트랙에 선택한 소스만 들어 있는지 확실하지 않습니다. \'들리는 소리만 업로드\'를 해제하면 모든 오디오 트랙과 함께 업로드됩니다',
+    'die gewählten Tonquellen lassen sich in dieser Aufnahme nicht trennen. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        '이 녹화에서는 선택한 소리 소스를 분리할 수 없습니다. \'들리는 소리만 업로드\'를 해제하면 모든 오디오 트랙과 함께 업로드됩니다',
+    'ffmpeg fehlt':
+        'ffmpeg가 없습니다',
+    'die Datei lässt sich nicht lesen':
+        '파일을 읽을 수 없습니다',
+    'die Kopie mit nur einer Tonspur ist nicht gelungen':
+        '오디오 트랙이 하나뿐인 사본을 만들지 못했습니다',
+    'der Ordner für die Kopie ist nicht benutzbar':
+        '사본용 폴더를 사용할 수 없습니다',
+    'zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur':
+        '{drive}에 오디오 트랙이 하나뿐인 사본을 만들 공간이 부족합니다',
+    'YouTube: bereitet den Upload vor (nur eine Tonspur)':
+        'YouTube: 업로드 준비 중 (오디오 트랙 하나만)',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
         '통화에 참여한 모든 사람이 녹화에 동의해야 합니다 – 파일은 Discord와 마이크를 포함한 모든 오디오 트랙과 함께 업로드됩니다.',
     'Hintergrund':
@@ -3797,8 +3821,14 @@ T = {
         'YouTube: {n}개 대기 중 – 채널의 일일 업로드 한도에 도달했습니다. {when}에 다시 시도',
     'YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}':
         'YouTube: {n}개 대기 중 – 일일 할당량 소진, {when}에 계속',
-    'YouTube: lädt {file} hoch ({pct} %)':
-        'YouTube: {file} 업로드 중({pct}%)',
+    'YouTube: lädt hoch ({pct} %)':
+        'YouTube: 업로드 중({pct}%)',
+    'YouTube: hochgeladen':
+        'YouTube: 업로드됨',
+    'YouTube: hochgeladen, aber nicht in die Playlist – {why}':
+        'YouTube: 업로드되었지만 재생목록에는 추가되지 않음 – {why}',
+    'YouTube: nicht hochgeladen – {why}':
+        'YouTube: 업로드되지 않음 – {why}',
     'YouTube: hochgeladen – {file}':
         'YouTube: 업로드됨 – {file}',
     'YouTube: {error} – neuer Versuch in {s} s':
@@ -4011,12 +4041,41 @@ T = {
         '반투명 라일락 바닥 – 게임 안에서도.',
     'Wichtig: In DBD unter Einstellungen → Grafik den Anzeigemodus „Fenster-Vollbild“ wählen. Im exklusiven Vollbild kann Windows kein Fenster über dem Spiel zeigen – die Karte bliebe unsichtbar.':
         '중요: DBD의 설정 → 그래픽에서 화면 모드 ‘창 모드 전체 화면’을 선택하세요. 전용 전체 화면에서는 Windows가 게임 위에 창을 표시할 수 없어 맵이 보이지 않습니다.',
-    'Ungültiger Servername im Auftrag: {name}':
-        '작업에 잘못된 서버 이름: {name}',
-    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
-        '쓴 직후 hosts 파일이 다시 바뀌었습니다(백신 또는 다른 프로그램?).',
-    'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
-        'hosts 파일을 쓸 권한이 없습니다(관리자 권한?).',
+    # FSC-0025: the admin helper answers with its exit code; what each means
+    'Programm und Hilfsprogramm passen nicht zusammen. Bitte Fog Scout beenden und neu starten. Die hosts-Datei ist unverändert (Code {code}).':
+        '프로그램과 도우미 프로그램이 서로 맞지 않습니다. Fog Scout를 종료하고 다시 시작하세요. hosts 파일은 변경되지 않았습니다(코드 {code}).',
+    'Windows verweigert den Zugriff auf die hosts-Datei (Virenschutz?). Sie ist unverändert (Code {code}).':
+        'Windows가 hosts 파일에 대한 접근을 거부했습니다(바이러스 백신?). 파일은 변경되지 않았습니다(코드 {code}).',
+    'Die hosts-Datei wurde nicht gefunden (Code {code}).':
+        'hosts 파일을 찾을 수 없습니다(코드 {code}).',
+    'Ein anderes Programm benutzt die hosts-Datei gerade. Sie ist unverändert (Code {code}).':
+        '다른 프로그램이 hosts 파일을 사용 중입니다. 파일은 변경되지 않았습니다(코드 {code}).',
+    'Die Sicherungskopie der hosts-Datei ist nicht gelungen. Die hosts-Datei ist unverändert (Code {code}).':
+        'hosts 파일의 백업을 만들지 못했습니다. hosts 파일은 변경되지 않았습니다(코드 {code}).',
+    'Fehler vor dem Schreiben. Die hosts-Datei ist unverändert (Code {code}).':
+        '쓰기 전에 오류가 발생했습니다. hosts 파일은 변경되지 않았습니다(코드 {code}).',
+    'Keine Sicherungskopie möglich: Neben der hosts-Datei liegt {name}, und das ist keine gewöhnliche Datei. Die hosts-Datei ist unverändert (Code {code}).':
+        '백업을 만들 수 없습니다: hosts 파일 옆에 {name}이(가) 있으며 일반 파일이 아닙니다. hosts 파일은 변경되지 않았습니다(코드 {code}).',
+    'Ein anderes Programm hat die hosts-Datei gerade geändert. Bitte noch einmal anwenden. Fog Scout hat nichts geschrieben (Code {code}).':
+        '다른 프로그램이 방금 hosts 파일을 변경했습니다. 다시 적용하세요. Fog Scout는 아무것도 쓰지 않았습니다(코드 {code}).',
+    'Das Schreiben ist abgebrochen. Die hosts-Datei kann teilweise geändert sein (Code {code}).':
+        '쓰기가 중단되었습니다. hosts 파일이 일부 변경되었을 수 있습니다(코드 {code}).',
+    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':
+        'hosts 파일이 쓴 직후 다시 변경되었습니다. 바이러스 백신이나 다른 프로그램 때문일 수 있습니다(코드 {code}).',
+    'Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code}).':
+        'hosts 파일을 썼지만 그 후 확인할 수 없었습니다(코드 {code}).',
+    'Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code}).':
+        '쓰기를 시작한 후 오류가 발생했습니다. hosts 파일의 상태가 불확실합니다(코드 {code}).',
+    'Das Ende des Hilfsprogramms war nicht festzustellen. Ob die hosts-Datei geändert wurde, ist unklar.':
+        '도우미 프로그램이 어떻게 끝났는지 확인할 수 없습니다. hosts 파일이 변경되었는지 불확실합니다.',
+    'Das Hilfsprogramm endete unerwartet (Code {code}). Ob die hosts-Datei geändert wurde, ist unklar.':
+        '도우미 프로그램이 예기치 않게 종료되었습니다(코드 {code}). hosts 파일이 변경되었는지 불확실합니다.',
+    'Das Hilfsprogramm arbeitet noch. Das Ergebnis erscheint hier, sobald es fertig ist.':
+        '도우미 프로그램이 아직 작업 중입니다. 완료되면 결과가 여기에 표시됩니다.',
+    'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt.':
+        '허용: {names}.\n\n다른 모든 DBD 서버 지역은 Windows hosts 파일에서 차단됩니다.',
+    'Windows fragt gleich nach Administratorrechten.':
+        'Windows가 관리자 권한을 요청합니다.',
     'Aufbau der Match-Daten speichern':
         '매치 데이터 구조 저장',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':
@@ -4739,6 +4798,8 @@ T = {
         '완성된 편집의 정지 화면 8개(내보내기처럼 잘리고 가린 영역은 가려짐)를 {ki}에게 보냅니다. {ki}가 아직 읽을 수 있는 이름이나 채팅, 그 밖에 이대로 공유하면 안 되는 것을 알려 줍니다. 결과를 클릭하면 그 위치로 이동하고 가리기 상자를 제안합니다.',
     '{ki} prüft {n} Standbilder des fertigen Schnitts …':
         '{ki}가 완성된 편집의 정지 화면 {n}개를 확인하는 중 …',
+    '{n} von {m} Standbildern geprüft.':
+        '정지 화면 {m}개 중 {n}개를 확인했습니다.',
     '{ki} hat nichts gefunden, das so nicht geteilt werden sollte.':
         '{ki}가 이대로 공유하면 안 되는 것을 찾지 못했습니다.',
     'Springt hin und schlägt einen Zensurkasten für diese Stelle vor.':
@@ -5293,6 +5354,8 @@ T = {
         '처치, 탈출, 블러드포인트는 통계 페이지에서 가져옵니다 – 이를 위해 매치 데이터를 한 번 설정하세요.',
     'Nicht gezählt: {n} × Rundenende nicht erkannt (die nächste Map kam, bevor das Ende erkannt wurde). Zuletzt: {map}, {when}.':
         '집계되지 않음: 라운드 종료 인식 실패 {n}회(종료를 인식하기 전에 다음 맵이 나옴). 마지막: {map}, {when}.',
+    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming wird hier an kurzen Serien gegen dieselben Gegner, vollen Punkten und eingetragenen Farming-Gegnern erkannt.':
+        'Fog Scout 없이 플레이한 {n}개를 매치 데이터에서 집계했습니다. ‘오늘’에는 포함되지 않습니다. 여기서 파밍은 같은 상대와의 짧은 연속 라운드, 가득 찬 점수, 등록한 파밍 파트너로 구분합니다.',
     '{n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         '라운드 종료를 {n}회 인식하지 못했지만 통계 페이지의 길이로 집계했습니다.',
     '{n} × Map mitten im Match falsch erkannt (laut Stats-Seite lief da schon ein Match) – nicht gezählt. Zuletzt: {map}, {when}.':
@@ -7127,6 +7190,8 @@ T = {
     'Nur mit einem bezahlten API-Key: Er muss zu einem Google-Projekt mit aktiver Abrechnung gehören, und du musst mindestens 18 Jahre alt sein. Ob die Abrechnung aktiv ist, kann Fog Scout nicht prüfen. Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.':
         '유료 API 키 전용입니다. 키는 결제가 활성화된 Google 프로젝트의 것이어야 하며, 만 18세 이상이어야 합니다. 결제가 활성화되어 있는지는 Fog Scout가 확인할 수 없습니다. 이 상자에서 체크한 내용은 {company}({host})로 전송됩니다: 질문과 요청, 숫자로 된 편집 정보와 통계 값, 그리고 이미지를 허용한 곳에서는 플레이어 이름이 보일 수 있는 이미지입니다. 클릭할 때만, 본인의 API 키로, 본인 비용으로 전송됩니다.',
     # FSC-0016: the choice of the AI service
+    'Gemini nur mit einem bezahlten API-Key (Google-Projekt mit aktiver Abrechnung) und ab 18 Jahren.':
+        'Gemini는 유료 API 키(결제가 활성화된 Google 프로젝트)로만, 만 18세 이상만 사용할 수 있습니다.',
     'KI-Dienst':
         'AI 서비스',
     'Gilt für alle Funktionen in diesem Kasten. Jeder Dienst hat seinen eigenen API-Key, sein Modell und seine Kosten.':
@@ -7151,4 +7216,57 @@ T = {
         'Terra – Sol의 절반 가격',
     'Luna – am günstigsten':
         'Luna – 가장 저렴',
+    '{ki}: Mehrere Modelle sind nicht mehr verfügbar – noch einmal versuchen, dann wird das nächste gefragt.':
+        '{ki}: 여러 모델을 더 이상 사용할 수 없습니다 – 다시 시도하면 다음 모델에 묻습니다.',
+    'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
+        'Google이 "저장하지 않음"을 받아들이지 않았습니다 – 그곳에 아무것도 저장되지 않도록 중단했습니다. Fog Scout는 저장을 절대 허용하지 않습니다.',
+    'Neustart nötig':
+        '다시 시작 필요',
+    'nicht gespeichert – die Einstellungen liessen sich nicht schreiben, der Key gilt bis zum Beenden':
+        '저장되지 않음 – 설정을 쓸 수 없습니다. 이 키는 종료할 때까지만 유효합니다',
+    'Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der neue Key bleibt.':
+        '삭제한 이전 키가 이 PC의 파일에 아직 남아 있을 수 있습니다 – “키 삭제”가 다시 시도하며 새 키는 유지됩니다.',
+    'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
+        '여기는 다른 화면입니다. {ki}의 답변은 질문한 화면에만 해당합니다.',
+    'Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie nicht.':
+        '주의: “저장할 때 적용”이 꺼져 있습니다 – 검열 상자로 가린 상태로 확인했지만 내보내기에서는 가려지지 않습니다.',
+    'Achtung: {n} Zensur-Kasten/Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
+        '주의: 검열 상자 {n}개는 컷 전체에 적용되지 않습니다 – 확인할 때는 계속 가렸지만 내보내기에서는 해당 시간 외에 그 위치가 보입니다.',
+    'KI-Karte nach dem Ersetzen der Einstellungen':
+        '설정 교체 후 AI 카드',
+    'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
+        '가격을 알 수 없는 모델에 대한 요청 제외: 이번 세션 {n}건, 이번 달 {m}건.',
+    '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
+        '{ki}: 설정이 교체되었습니다 – 먼저 Fog Scout를 다시 시작하세요.',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch einmal fragen.':
+        '그 사이 AI 서비스, 키 또는 허용이 바뀌었습니다 – 이 결과는 더 이상 유효하지 않습니다. 다시 물어보세요.',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
+        '그 사이 AI 서비스, 키 또는 허용이 바뀌었습니다 – 아무것도 사용하지 않았습니다. 다시 물어보세요.',
+    '{model} – Preis unbekannt':
+        '{model} – 가격 알 수 없음',
+    'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
+        '새 모델: {model}(가격 알 수 없음 – 자동으로 사용하지 않음). "모델"에서 직접 선택할 수 있습니다.',
+    'unbekannt':
+        '알 수 없음',
+    'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
+        '비용: 알 수 없음 – Fog Scout는 {model}의 가격을 모릅니다. 결제는 {ki_site}에서 이루어집니다.',
+    'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':
+        '가격을 알 수 없는 모델에 보낸 요청 {n}개는 제외되었습니다.',
+    '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
+        '{ki}: 여기서는 키를 삭제했지만 설정을 저장하지 못했습니다 – 이 PC의 파일에 아직 남아 있을 수 있습니다. "키 삭제"를 다시 클릭하세요.',
+    "Nicht gespeichert – der bisherige Key gilt weiter.":
+        "저장하지 않았습니다 – 기존 키가 계속 유효합니다.",
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        '앞으로',
+    'Seite zurück':
+        '이전 페이지로',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        '이전 페이지와 섹션으로 돌아갑니다(Alt+← 또는 마우스의 뒤로 버튼).',
+    'Seite vor':
+        '다음 페이지로',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        '뒤로 간 다음 다시 앞으로 갑니다(Alt+→ 또는 마우스의 앞으로 버튼).',
+    'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
+        '이 프로젝트에는 확대와 가리기 상자가 있습니다. 이전 버전에서는 이 경우 상자 위치가 잘못 표시되었습니다. 내보내기 전에 모든 상자를 확인하세요.',
 }

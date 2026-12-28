@@ -27,23 +27,31 @@ echo ok> "%VENV%\installed.ok"
 
 :update
 rem Neuen Stand von GitHub holen (fogscout\update.py: nur auf main, nur ohne eigene Aenderungen,
-rem nur Nachziehen). Exit-Code 3 = aktualisiert. Weil cmd diese Datei waehrend der Ausfuehrung
-rem weiterliest, das Update sie aber geaendert haben kann, startet sie sich IN DERSELBEN ZEILE neu.
-if not defined DBDMS_UPDATED ("%VENV%\Scripts\python.exe" -E "%~dp0fogscout\update.py" & if errorlevel 3 (set "DBDMS_UPDATED=1" & cmd /d /c "".\%~nx0" %*" & exit /b))
+rem nur Nachziehen). Exit-Code 3 = neu starten: Weil cmd diese Datei waehrend der Ausfuehrung weiterliest, das
+rem Update sie aber geaendert haben kann, startet sie sich IN DERSELBEN ZEILE neu. Exit-Code 4 = Programmdateien
+rem aus zwei Versionen: nichts installieren, nichts starten, Anleitung zeigen - auch in derselben Zeile und vor
+rem der 3 (errorlevel heisst "mindestens"). Der Merker update_pending.json gilt auch, wenn update.py selbst nur
+rem halb geschrieben ist und nichts mehr melden kann.
+set "DBDMS_STOP="
+rem Nur die beiden bekannten Woerter gehen weiter, nie der Text des Aufrufers.
+set "MODE="
+if /i "%~1"=="tray" set "MODE=tray"
+if /i "%~1"=="debug" set "MODE=debug"
+if not defined DBDMS_UPDATED ("%VENV%\Scripts\python.exe" -E "%~dp0fogscout\update.py" & (if errorlevel 4 set "DBDMS_STOP=1") & (if exist "%VENV%\update_pending.json" set "DBDMS_STOP=1") & if defined DBDMS_STOP (echo. & echo Fog Scout startet nicht: Ein Update ist nicht vollstaendig. & echo Bitte Programme schliessen, die Dateien dieses Ordners offen haben, und noch einmal starten. & echo Bleibt die Meldung: eigene Dateien anderswohin kopieren, dann im Programmordner "git stash -u" ausfuehren. Das legt alle Aenderungen beiseite. & echo Meldet git "index.lock": PC neu starten, dann .git\index.lock loeschen. & echo. & echo Fog Scout does not start: an update is not complete. & echo Please close programs that have files of this folder open, and start again. & echo If this stays: copy your own files elsewhere, then run "git stash -u" in the program folder. It puts all changes aside. & echo If git says "index.lock": restart the PC, then delete .git\index.lock. & echo. & pause & exit /b 4) else if errorlevel 3 (set "DBDMS_UPDATED=1" & cmd /d /c "".\%~nx0" %MODE%" & exit /b))
 
 rem Pakete nachinstallieren, wenn sich requirements.txt / requirements-extra.txt geaendert haben
 rem (Zusatzpaket ohne Abhaengigkeiten, siehe requirements-extra.txt). Fehlschlag: Start trotzdem.
 "%VENV%\Scripts\python.exe" -E "%~dp0fogscout\update.py" --deps
 
 :run
-if /i "%~1"=="debug" (
+if "%MODE%"=="debug" (
   "%VENV%\Scripts\python.exe" -E -m fogscout
   pause
   exit /b 0
 )
 rem "tray": Autostart mit Windows (Aufgabe "Fog Scout (Autostart)") - im Infobereich starten
 set "ARGS="
-if /i "%~1"=="tray" set "ARGS=--tray"
+if "%MODE%"=="tray" set "ARGS=--tray"
 start "" "%VENV%\Scripts\pythonw.exe" -E -m fogscout %ARGS%
 exit /b 0
 

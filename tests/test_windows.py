@@ -541,14 +541,15 @@ def test_start_bat_restarts_itself_in_a_folder_with_and_and_percent(tmp_path):
     import re
     import subprocess
     with open(os.path.join(ROOT, "start.bat"), encoding="ascii") as fh:
-        line = next(t for t in fh if "DBDMS_UPDATED=1" in t)
-    again = re.search(r'cmd /d /c "[^&]*" %\*"', line).group(0)
+        text = fh.read()
+    again = re.search(r'cmd /d /c "[^&]*" %MODE%"', next(t for t in text.splitlines() if "DBDMS_UPDATED=1" in t)).group(0)
+    mode = "\r\n".join(t for t in text.splitlines() if 'set "MODE=' in t)            # FSC-0038: the words it passes on
     folder = tmp_path / ODD_FOLDER
     folder.mkdir()
     (folder / "t.bat").write_text(
         '@echo off\r\nsetlocal\r\ncd /d "%~dp0"\r\n'
         'if defined DBDMS_AGAIN (echo again %*> "%~dp0again.txt"& exit /b 0)\r\n'
-        f'set "DBDMS_AGAIN=1" & {again} & exit /b\r\n')
+        f'{mode}\r\nset "DBDMS_AGAIN=1" & {again} & exit /b\r\n')
     env = {k: v for k, v in os.environ.items() if k != "DBDMS_AGAIN"}
     subprocess.run([_cmd(), "/c", r".\t.bat", "tray"], cwd=folder, env=env, timeout=60)
     assert _read_when_there(folder / "again.txt", wait=5) == "again tray"
@@ -580,18 +581,16 @@ def test_the_window_carries_relaunch_icon_name_and_command(root):
         pump()
 
 
-def test_deleting_never_goes_through_a_junction_and_waits_for_an_open_file(tmp_path):
+def test_deleting_never_goes_through_a_junction_and_waits_for_an_open_file(tmp_path, dir_link):
     """1.33.5 (review S2): the recordings clean-up runs elevated – a junction "x" → another folder inside the
     recordings folder (no admin needed to make one) must not let an index line "x/<file>" delete outside it."""
-    import subprocess
     from fogscout import fsops
     rec, other = tmp_path / "rec", tmp_path / "other"
     rec.mkdir()
     other.mkdir()
     victim = other / "kernel.dll"
     victim.write_bytes(b"x")
-    r = subprocess.run(["cmd", "/c", "mklink", "/J", str(rec / "x"), str(other)], capture_output=True)
-    assert r.returncode == 0, r.stderr
+    dir_link(other, rec / "x")
     with pytest.raises(fsops.NotInside):
         fsops.delete_inside(str(rec), str(rec / "x" / "kernel.dll"))
     assert victim.exists()
@@ -607,22 +606,20 @@ def test_deleting_never_goes_through_a_junction_and_waits_for_an_open_file(tmp_p
     assert not mine.exists()
 
 
-def test_a_result_file_with_a_second_hard_link_is_not_written(tmp_path):
-    """1.33.5 (review S6): the elevated helpers write their result only into a plain file with one name."""
-    from fogscout import fsops, hostsedit
+def test_a_file_with_a_second_hard_link_is_not_written(tmp_path):
+    """1.33.5 (review S6): written in place is only a plain file with one name."""
+    from fogscout import fsops
     victim = tmp_path / "hosts"
     victim.write_text("keep", encoding="utf-8")
     os.link(victim, tmp_path / "res.json")
-    for opener in (fsops.open_plain_for_write, hostsedit._open_result):
-        with pytest.raises(OSError):
-            opener(str(tmp_path / "res.json"))
+    with pytest.raises(OSError):
+        fsops.open_plain_for_write(str(tmp_path / "res.json"))
     assert victim.read_text(encoding="utf-8") == "keep"
     plain = tmp_path / "plain.json"
     plain.write_text("long old text", encoding="utf-8")
-    for opener in (fsops.open_plain_for_write, hostsedit._open_result):
-        with opener(str(plain)) as fh:
-            fh.write("{}\n")
-        assert plain.read_bytes() == b"{}\r\n"     # truncated; Python's text mode only (no second CRT layer)
+    with fsops.open_plain_for_write(str(plain)) as fh:
+        fh.write("{}\n")
+    assert plain.read_bytes() == b"{}\r\n"         # truncated; Python's text mode only (no second CRT layer)
 
 
 def test_the_staged_setup_cannot_be_changed_or_deleted_until_it_is_started(tmp_path):

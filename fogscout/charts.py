@@ -20,6 +20,7 @@ from functools import lru_cache
 from PIL import Image, ImageDraw, ImageFont
 
 from .i18n import N_, _
+from .overlay_render import draw_text, fit_text, text_length
 
 # id, title in the card (upper case like the system values), name in the settings
 CATALOGUE = (("score", N_("PUNKTE"), N_("Punkte dieser Runde je Kategorie")),
@@ -320,8 +321,8 @@ def draw(charts, width: int, look: Look = Look()) -> Image.Image:
         for i, c in enumerate(charts):
             if p.rules and i:
                 d.line((pad, y, w - pad, y), fill=p.grid, width=1)
-            d.text((pad, y + rh / 2), c.title, font=row_f, fill=p.dim, anchor="lm")
-            d.text((w - pad, y + rh / 2), c.value, font=value_f, fill=_tone(c, p) or p.fg, anchor="rm")
+            draw_text(d, (pad, y + rh / 2), c.title, row_f, p.dim, anchor="lm")
+            draw_text(d, (w - pad, y + rh / 2), c.value, value_f, _tone(c, p) or p.fg, anchor="rm")
             _mini(d, c, (mid[0], y + rh * 0.22, mid[1], y + rh * 0.78), p, back)
             y += rh
         return pic
@@ -329,8 +330,8 @@ def draw(charts, width: int, look: Look = Look()) -> Image.Image:
         if p.rules and i:
             d.line((pad, y - int(w * GAP_H) // 2, w - pad, y - int(w * GAP_H) // 2), fill=p.grid, width=1)
         th = int(w * TITLE_H)
-        d.text((pad, y + th / 2), c.title, font=title_f, fill=p.dim, anchor="lm")
-        d.text((w - pad, y + th / 2), c.value, font=title_f, fill=p.fg, anchor="rm")
+        draw_text(d, (pad, y + th / 2), c.title, title_f, p.dim, anchor="lm")
+        draw_text(d, (w - pad, y + th / 2), c.value, title_f, p.fg, anchor="rm")
         y += th
         ph = int(w * PLOT_H.get(c.kind, 0.3))
         _plot(d, c, (pad, y, w - pad, y + ph), small, p, back)
@@ -381,7 +382,7 @@ def _plot(d, c: Chart, box, font, p: Palette, back) -> None:
             return bottom - (min(max(v, c.lo), c.hi) - c.lo) / span * (bottom - y0 - 2) - 1
         for t in c.ticks:
             d.line((left, yv(t), x1, yv(t)), fill=p.grid, width=1)
-            d.text((left - 3, yv(t)), _tick(t), font=font, fill=p.dim, anchor="rm")
+            draw_text(d, (left - 3, yv(t)), _tick(t), font, p.dim, anchor="rm")
         if not c.data:
             return
         n = len(c.data)
@@ -402,7 +403,7 @@ def _plot(d, c: Chart, box, font, p: Palette, back) -> None:
                 if v > c.lo:
                     _bar(d, (bx, yv(v), bx + bw * 0.64, yv(c.lo)), p.fg if last else p.accent, p, solid=last)
                 if c.labels and i < len(c.labels):
-                    d.text((bx + bw * 0.32, y1), c.labels[i], font=font, fill=p.dim, anchor="md")
+                    draw_text(d, (bx + bw * 0.32, y1), c.labels[i], font, p.dim, anchor="md")
     elif c.kind == "hbars":
         rows = len(c.labels) or 1
         rh = (y1 - y0) / rows
@@ -410,7 +411,9 @@ def _plot(d, c: Chart, box, font, p: Palette, back) -> None:
         num_w = int((x1 - x0) * 0.16)
         for i, name in enumerate(c.labels):
             cy = y0 + rh * (i + 0.5)
-            d.text((x0, cy), name, font=font, fill=p.fg, anchor="lm")
+            if text_length(d, name, font) > label_w:              # FSC-0027: it ran into its bar (Russian)
+                name = fit_text(d, name, font, label_w * 0.96)
+            draw_text(d, (x0, cy), name, font, p.fg, anchor="lm")
             bx0, bx1 = x0 + label_w, x1 - num_w
             bh = max(2, rh * 0.45)
             d.rectangle((bx0, cy - bh / 2, bx1, cy + bh / 2), fill=p.grid)
@@ -419,7 +422,7 @@ def _plot(d, c: Chart, box, font, p: Palette, back) -> None:
                 d.rectangle((bx0, cy - bh / 2, bx0 + (bx1 - bx0) * min(1.0, v / (c.hi or 1)), cy + bh / 2),
                             fill=p.accent)
             text = "MAX" if v >= c.hi else (f"{v / 1000:.1f}k" if v else "–")
-            d.text((x1, cy), text, font=font, fill=p.fg, anchor="rm")
+            draw_text(d, (x1, cy), text, font, p.fg, anchor="rm")
     elif c.kind == "dots":
         _dots(d, c, box, p)
     elif c.kind == "progress":
@@ -429,7 +432,7 @@ def _plot(d, c: Chart, box, font, p: Palette, back) -> None:
         rh = (y1 - y0) / 2
         for i, (name, col) in enumerate(((_("jetzt"), p.accent), (_("Schnitt"), p.dim))):
             cy = y0 + rh * (i + 0.5)
-            d.text((x0, cy), name, font=font, fill=p.dim, anchor="lm")
+            draw_text(d, (x0, cy), name, font, p.dim, anchor="lm")
             v = c.data[i] if i < len(c.data) else 0
             bh = max(2, rh * 0.5)
             if v:
@@ -569,7 +572,7 @@ def today_outcomes(rounds, off: dict, now: float | None = None) -> list:
     from . import history, official
     since = history.period_start("day", time.time() if now is None else now)
     out = []
-    for r in sorted((r for r in rounds if r.t >= since and history.normal(r)), key=lambda r: r.t):
+    for r in sorted((r for r in history.own(rounds) if r.t >= since and history.normal(r)), key=lambda r: r.t):
         m = off.get(id(r))
         out.append((r.role, official.kills(m) if m is not None else None,
                     official.escaped(m) if m is not None else None))

@@ -17,6 +17,7 @@ from . import uimodel as ui
 from .capture import IS_WIN, find_game_window
 from .catalog import Catalog
 from .config import DEFAULTS as CONFIG_DEFAULTS, Settings
+from .diagnose import home_masked, tail
 from .toast import Toast
 from .bloodpoints import BloodpointWatch
 from .mainloop import SLOW_MS
@@ -101,7 +102,13 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._progress = progress or (lambda fraction, text: None)     # 1.14.2: the splash screen's steps
         self.settings = Settings(os.path.join(self.data_dir, "settings.json"))
         i18n.set_language(self.settings.get("ui_language", "auto"))
-        from . import askai
+        from . import askai, editcommands
+        try:
+            kept = self.settings.get("edit_templates") or []
+            if editcommands.templates(kept) != kept:      # FSC-0022 (F13): what an answer had hidden in them goes
+                self.settings.set("edit_templates", editcommands.templates(kept))
+        except Exception as e:                            # FSC-0022 (18): never the end of the start; the editor reads
+            log.warning("Schnitt-Vorlagen nicht aufgeräumt: %s", type(e).__name__)      # them the same way each time
         for name in askai.SERVICES:                       # 1.36: the user's model for every request; FSC-0016: per service
             askai.set_model(self.settings.get(name + "_model"), name)
             askai.service(name).told = name == askai.DEFAULT_SERVICE or self.settings.get(name + "_told") is True
@@ -919,7 +926,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         try:
             text = collect(self)
         except Exception as e:  # pragma: no cover
-            text = f"Diagnose fehlgeschlagen: {e}"
+            text = home_masked(f"Diagnose fehlgeschlagen: {e}")
         try:
             with fsops.open_own_for_write(os.path.join(self.data_dir, "diagnose.txt")) as fh:   # never through a link
                 fh.write(text)
@@ -1281,6 +1288,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             self._release_ready(*ev[1:])
         elif isinstance(ev, tuple) and ev[0] == "upd_failed":
             self._release_failed(ev[1])
+        elif isinstance(ev, tuple) and ev[0] == "srv_wait":
+            self._srv_waiting()
         elif isinstance(ev, tuple) and ev[0] == "srv_job":
             self._srv_job_done(ev[1], ev[2])
         elif isinstance(ev, tuple) and ev[0] == "ui":
@@ -1445,7 +1454,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             # 1.8.38: the status line and the tray dot say it too (the window is mostly hidden while playing)
             self._worker_status = _("Die Erkennung ist abgestürzt – bitte Fog Scout neu starten.")
             self._worker_problem = True
-            self._inform("Fog Scout", _("Die Erkennung ist abgestürzt:") + "\n\n" + d["text"][-1500:])
+            self._inform("Fog Scout", _("Die Erkennung ist abgestürzt:") + "\n\n" + tail(d["text"], 1500))
 
     # ---------------------------------------------------------- round timer
     def _round_started(self, t):
@@ -2117,6 +2126,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
 
     # ================================================================= log
     def _log(self, text, cat="System"):
+        text = home_masked(text)                  # FSC-0049: the log page shows what the log file gets (HomeFilter)
         entry = (time.strftime("%H:%M:%S"), cat if cat in CATS else "System", text)
         self._log_entries.append(entry)
         log.info(f"[{_(entry[1])}] {text}")
@@ -2232,9 +2242,10 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             # first the clip saves still running: stopped, or done ones into the clips list while the recorder runs
             steps = [self._clip_saves_stop, self._tile_loaders_stop,   # 1.57.84: no ffmpeg for tiles after the end
                      self._hist_quit,                            # 1.38.24: an open round is noted as lost
+                     self._yt_quit,                              # FSC-0021: before the save – its queue goes with it
                      self._stage_close, self._qt_close, self.settings.save, self.tray.stop, self.sysmon.stop,
                      self._inputs_quit,
-                     self.media.stop, self.recorder.quit, self.spotify.quit, self.youtube.quit,
+                     self.media.stop, self.recorder.quit, self.spotify.quit,
                      lambda: getattr(self, "asker", None) is not None and self.asker.stop(),
                      self.worker.stop,
                      self.hotkeys.stop,

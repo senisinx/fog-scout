@@ -10,6 +10,7 @@ import ipaddress
 import os
 import socket
 import sys
+import warnings
 import threading
 
 import pytest
@@ -115,9 +116,6 @@ def pytest_sessionfinish(session, exitstatus):
         session.exitstatus = 1
 
 
-only_linux_hosts = pytest.mark.skipif(WIN, reason="would write the real hosts file on Windows")
-
-
 def pytest_sessionstart(session):
     """Test review: PySide6 installed but its system libraries missing (libEGL, libxkbcommon … on a bare Linux) failed
     ~60 tests with an ImportError deep in a fixture, while others skipped – a half-green run that hides the Qt
@@ -204,7 +202,34 @@ def _never_the_real_hosts_file(monkeypatch):
         def refuse():
             pytest.fail("test reached the real hosts file")
         monkeypatch.setattr(hostsedit, "hosts_path", refuse)
+        monkeypatch.setattr(hostsedit, "flush_dns", lambda: pytest.fail("test reached the real DNS cache"))
     yield
+
+
+@pytest.fixture(autouse=True)
+def _never_the_real_download_folder(monkeypatch, tmp_path_factory):
+    """FSC-0006: without the setting ``official_dir`` the program looks into the user's download folder, reads the
+    userscript's files there and deletes them (StatsTab._official_tick -> official.take_downloads) – a test with a
+    whole App and a tick did that to a real export lying there. In every test the download folder is an empty one of
+    the test's own; every caller asks ``official.downloads_dir`` at the time of its call
+    (test_own_downloads). The function itself: fixture ``real_downloads_dir``."""
+    from fogscout import official
+    own = []
+
+    def downloads_dir() -> str:
+        if not own:                                             # made when first asked for: few tests look there
+            own.append(str(tmp_path_factory.mktemp("downloads")))
+        return own[0]
+    real = official.downloads_dir
+    monkeypatch.setattr(official, "downloads_dir", downloads_dir)
+    return real
+
+
+@pytest.fixture
+def real_downloads_dir(_never_the_real_download_folder):
+    """``official.downloads_dir`` as the program has it – it only says where the folder is, a test never looks
+    into it."""
+    return _never_the_real_download_folder
 
 
 _FAKE_MARK = b"FAKEDPAPI1"
@@ -239,6 +264,7 @@ def _claude_without_a_list_of_models(monkeypatch):
 
     def none(key):
         raise askai.AskError("net", "test")
+    monkeypatch.setattr(askai, "_blocked", False)
     for name in askai.SERVICES:
         s = askai.service(name)
         monkeypatch.setattr(s.api, "available", none)
@@ -302,6 +328,23 @@ def file_link():
             raise
         return True
     return make
+
+
+@pytest.fixture(autouse=True)
+def _no_question_stays_open_into_the_next_test(request):
+    """FSC-0025 (CI): a question (qt_pages.MessageBox, modal for the whole program) that a test leaves open swallows every
+    shortcut of the next test's window in the same worker – two tests of the picture editor failed that way. It is closed
+    here, and the warning names the test that left it."""
+    yield
+    widgets = sys.modules.get("PySide6.QtWidgets")
+    if widgets is None or not isinstance(widgets.QApplication.instance(), widgets.QApplication):
+        return
+    for _ in range(10):
+        left = widgets.QApplication.activeModalWidget()
+        if left is None:
+            return
+        warnings.warn(f"{request.node.nodeid} left {type(left).__name__} open: {left.windowTitle()!r}", stacklevel=1)
+        left.hide()
 
 
 @pytest.fixture(autouse=True)

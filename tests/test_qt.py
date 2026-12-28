@@ -1363,6 +1363,71 @@ def test_narrow_window_wraps_instead_of_cutting_off(qapp, keep):
     assert win.nav.maximumWidth() == qt_window.NAV_W
 
 
+def test_the_smallest_window_grows_with_the_text_up_to_the_screen(qapp, monkeypatch):
+    """FSC-0007: since 1.57.200 the smallest window is wider with larger text, but it stayed 480 px high – at 150 %
+    the maps page with a map chosen and the setup assistant were squeezed in it. Both sides follow the text now, at
+    most to the screen (the height less the window's frame: with its title bar it stays on the screen) and never
+    below 560×480; at 100 % and with smaller text nothing changes. The window's own rule, asked with a screen of the
+    test's: numbers only, whatever the font."""
+    from fogscout import qt_theme, qt_window
+
+    class Asked:
+        def __init__(self, screen):
+            self.size, self.least = screen, None
+
+        def screen(self):
+            return self
+
+        def availableGeometry(self):                # noqa: N802 – Qt's name
+            return self
+
+        def width(self):
+            return self.size[0]
+
+        def height(self):
+            return self.size[1]
+
+        def setMinimumSize(self, w, h):             # noqa: N802 – Qt's name
+            self.least = (w, h)
+
+    def least(zoom, screen=(3440, 1400)):
+        monkeypatch.setattr(qt_theme, "_zoom", zoom)
+        asked = Asked(screen)
+        qt_window.MainWindow._min_size(asked)
+        return asked.least
+    assert least(1.0) == least(0.9) == (560, 480)
+    assert [least(z) for z in (1.1, 1.25, 1.5)] == [(616, 528), (700, 600), (840, 720)]
+    assert all(least(z) == (round(560 * max(1.0, z)), round(480 * max(1.0, z))) for z in qt_theme.ZOOMS)
+    frame = qt_window.FRAME_H
+    assert least(1.5, (1920, 720 + frame)) == (840, 720)                                       # at most the screen:
+    assert least(1.5, (1366, 728)) == (840, 728 - frame) and least(1.5, (800, 600)) == (800, 600 - frame)
+    assert least(1.25, (1280, 672)) == (700, 600) and least(1.5, (1280, 672)) == (840, 672 - frame)
+    assert least(1.5, (1920, 500)) == (840, 480) and least(1.5, (400, 300)) == (560, 480)      # … never below 100 %
+
+
+def test_a_saved_window_smaller_than_the_smallest_one_opens_at_the_smallest_size(qapp, keep):
+    """FSC-0007: the settings hold the window as it was left – 560×480, saved at 100 %, is smaller than the smallest
+    window at 150 %. It opens without an error at the smallest size, in the order of the program's start: the
+    theme with its zoom first, then the saved geometry."""
+    from fogscout import qt_window
+    small = keep(qt_window.MainWindow(lambda a, arg=None: None))
+    small.resize(560, 480)
+    saved = small.geometry_b64()
+    win = keep(qt_window.MainWindow(lambda a, arg=None: None))
+    try:
+        win.apply_theme(True, 1.5)
+        screen = win.screen().availableGeometry()
+        least = (win.minimumWidth(), win.minimumHeight())
+        assert least == (min(840, max(560, screen.width())), min(720, max(480, screen.height() - qt_window.FRAME_H)))
+        assert win.restore_b64(saved)
+        win.show()
+        qapp.processEvents()
+        assert (win.width(), win.height()) == least
+    finally:
+        win.apply_theme(True, 1.0)
+    assert (win.minimumWidth(), win.minimumHeight()) == (560, 480)
+
+
 def test_the_settings_list_goes_above_the_tab_when_both_do_not_fit(qapp, keep):
     """1.57.200: in a small window (or with large text) the list of tabs beside the open tab was wider than the page;
     then it stands above it, wrapping, every name readable – and beside it again once there is room. A tab lower
@@ -1490,6 +1555,14 @@ def test_setup_assistant_goes_through_its_steps(qapp, keep):
     assert win.current_key() == "stats" and win.stack.currentWidget() is not win.setup
 
 
+def _front(win):
+    """``win`` has the keyboard for Qt, whatever window of another program is in the foreground (FSC-0023: with the
+    suite's own windows beside it that changes at any moment, and no widget of ``win`` has the focus then). Right
+    before each look at the focus; which widget gets it is still the window's own doing."""
+    from PySide6.QtWidgets import QApplication
+    QApplication.setActiveWindow(win)
+
+
 def test_search_finds_a_setting_and_lights_its_card(qapp, keep):
     """1.26: the navigation's field opens the palette (the App fills the pages on palette_open); a setting picked
     there opens its page and tab and lights it up (go_to_found, as before)."""
@@ -1505,6 +1578,7 @@ def test_search_finds_a_setting_and_lights_its_card(qapp, keep):
     QTest.mouseClick(win.search, Qt.LeftButton)               # 1.28: the click opens it (focus alone no more)
     qapp.processEvents()
     assert ("palette_open", None) in [posted.get_nowait() for _i in range(posted.qsize())]   # App fills the pages
+    _front(win)
     assert win.palette.isVisible() and win.palette.field.hasFocus()
     win.show_states("overlay", {"ov.caption": {"text": "Map-Namen über der Karte anzeigen", "value": False,
                                                "enabled": True, "visible": True},
@@ -3123,8 +3197,8 @@ def test_the_overview_compares_this_week_with_the_last_one(qapp, keep):
     """1.8.83 (UI review idea 6): a tile row "Diese Woche" – rounds, Ø kills, escapes, Ø wait and bloodpoints of
     Monday until now, each with last week's value and the change; hidden while neither week has a round."""
     from fogscout import official, qt_window
-    now = time.time()
-    start = history.period_start("week", now)
+    start = history.period_start("week", time.time())
+    now = start + 2.5 * 86400           # Wednesday: on a Monday before 2 o'clock this week's rounds were still to come
     rounds, off = [], {}
 
     def add(t, role, wait, match):
@@ -3808,7 +3882,7 @@ def test_every_page_says_what_it_is_for_under_its_title():
 def test_the_new_signs_are_drawn(qapp):
     """1.24 (phase 2): the signs that replace ↻ ▸ ▾ ✕ ★ ⚑ ⚠ ● ← ↗ draw something at every size."""
     from fogscout import qt_icons
-    for name in ("star", "warning", "chevron_right", "chevron_down", "chevron_up", "rotate", "record", "back",
+    for name in ("star", "warning", "chevron_left", "chevron_right", "chevron_down", "chevron_up", "rotate", "record", "back",
                  "external", "close", "play", "search"):
         img = qt_icons.pixmap(name, "#ffffff", 20).toImage()
         lit = sum(1 for x in range(img.width()) for y in range(img.height()) if img.pixelColor(x, y).alpha() > 100)
@@ -4031,16 +4105,20 @@ def test_the_palette_keeps_the_keyboard_and_gives_the_focus_back(qapp, keep):
     win.activateWindow()
     before.setFocus(Qt.OtherFocusReason)
     qapp.processEvents()
+    _front(win)
     assert qapp.focusWidget() is before
     win.focus_search()
     qapp.processEvents()
     p = win.palette
+    _front(win)
     assert p.field.hasFocus()
     QTest.keyClick(p.field, Qt.Key_Backtab, Qt.ShiftModifier)
     qapp.processEvents()
+    _front(win)
     assert p.field.hasFocus() and p.isVisible()
     QTest.keyClick(p.field, Qt.Key_Escape)
     qapp.processEvents()
+    _front(win)
     assert not p.isVisible() and qapp.focusWidget() is before
     assert p.field.accessibleName() and p.rows.accessibleName() and p.card.accessibleName()
     win.palette_entries([palette.Entry("page", "p:stats", "Statistik", "Seite")])

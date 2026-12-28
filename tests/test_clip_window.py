@@ -616,7 +616,7 @@ def test_the_marks_section_lists_the_marks_and_makes_a_clip_around_one(qapp, cli
     """1.12.7 / 1.16: the F8 marks as a list in the inspector – a click jumps there (when the moment is on the
     timeline), „Clip um Marke“ makes the clip MARK_BEFORE_S before to MARK_AFTER_S after the picked one (without a
     pick: the one nearest the playhead). Without marks: no section, the buttons off. The compact editor has none of it."""
-    from fogscout import qt_clip, qt_editor
+    from fogscout import projectsave, qt_clip, qt_editor
     monkeypatch.setattr(qt_editor, "MARK_BEFORE_S", 2.0)
     monkeypatch.setattr(qt_editor, "MARK_AFTER_S", 1.0)
     win = _window(qapp, clip, tmp_path, marks=[8.0, 3.0])
@@ -642,7 +642,9 @@ def test_the_marks_section_lists_the_marks_and_makes_a_clip_around_one(qapp, cli
         assert not win.history.can_undo()
     finally:
         win.close()
-    bare = _window(qapp, clip, tmp_path)
+    # with its own registry: a window opened while another one of the same recording still saves takes over its cut
+    # (on purpose), and the first one hands its state over as it closes
+    bare = _window(qapp, clip, tmp_path, registry=projectsave.Registry(str(tmp_path / "local")))
     try:
         assert not bare.sections["marks"].isVisibleTo(bare) and not bare.around_btn.isEnabled()
         bare.clip_around_mark()                                              # nothing happens

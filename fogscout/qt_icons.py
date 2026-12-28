@@ -486,6 +486,10 @@ def _chevron_right(p, c):
     _lines(p, [(9.5, 6), (15.5, 12), (9.5, 18)])
 
 
+def _chevron_left(p, c):                       # FSC-0012: back between the pages
+    _lines(p, [(14.5, 6), (8.5, 12), (14.5, 18)])
+
+
 def _chevron_down(p, c):
     _lines(p, [(6, 9.5), (12, 15.5), (18, 9.5)])
 
@@ -565,7 +569,7 @@ def _grid(p, c):                               # 1.46: the quick places (3×3)
 
 GLYPHS = {
     "star": _star, "warning": _warning, "chevron_right": _chevron_right, "chevron_down": _chevron_down,
-    "chevron_up": _chevron_up, "rotate": _rotate, "record": _record, "back": _back, "external": _external,
+    "chevron_left": _chevron_left, "chevron_up": _chevron_up, "rotate": _rotate, "record": _record, "back": _back, "external": _external,
     "play": _play, "pause": _pause, "to_start": _to_start, "to_end": _to_end, "rewind": _rewind, "forward": _forward,
     "frame_prev": _frame_prev, "frame_next": _frame_next, "mark_in": _mark_in, "mark_out": _mark_out,
     "volume": _volume, "mute": _mute, "fullscreen": _fullscreen, "fullscreen_exit": _fullscreen_exit,

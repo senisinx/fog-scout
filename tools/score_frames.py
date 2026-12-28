@@ -22,7 +22,7 @@ sys.path.insert(0, ROOT)
 import numpy as np  # noqa: E402
 
 from fogscout import clipedit, worker  # noqa: E402
-from fogscout.obsrec import ffmpeg_exe  # noqa: E402
+from fogscout.obsrec import ffmpeg_exe, media_input  # noqa: E402
 
 VIDEO = (".mkv", ".mp4", ".mov", ".flv", ".ts", ".m4v")
 SAME_DIFF = 3.0          # mean difference (0–255) under which a sight counts as the one saved before
@@ -65,7 +65,7 @@ def scan(path: str, out: str, fps: float, ffmpeg: str) -> tuple[int, int]:
     w, h, x, y = crop_box(info.width, info.height)
     need = w * h * 3
     folder = os.path.join(out, safe_name(path))
-    proc = subprocess.Popen([ffmpeg, "-hide_banner", "-loglevel", "error", "-i", path, "-an",
+    proc = subprocess.Popen([ffmpeg, "-hide_banner", "-loglevel", "error", *media_input(path), "-an",
                              "-vf", f"fps={fps},format=bgr24,crop={w}:{h}:{x}:{y}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"],
                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                             creationflags=clipedit._flags())

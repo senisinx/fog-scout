@@ -21,16 +21,16 @@ def packaged(monkeypatch):
 
 
 def test_from_start_bat_the_helpers_stay_isolated_scripts():
-    exe, params = regions.helper_command("hostsedit", [r"C:\T\job.json", r"C:\T\res.json"])
+    exe, params = regions.helper_command("hostsedit", ["v2", "release", "all"])
     assert exe == regions._python_exe()
     script = os.path.join(ROOT, "fogscout", "hostsedit.py")
-    assert params == f'-I -S "{script}" "C:\\T\\job.json" "C:\\T\\res.json"'
+    assert params == f'-I -S "{script}" "v2" "release" "all"'
     assert os.path.isfile(script)
 
 
 def test_the_packaged_program_is_its_own_helper(packaged):
-    assert regions.helper_command("hostsedit", ["a b.json", "c.json"]) == (EXE, '--helper hostsedit "a b.json" "c.json"')
-    assert regions.helper_command("hostsedit", ["j", "r"]) == (EXE, '--helper hostsedit "j" "r"')
+    assert regions.helper_command("hostsedit", regions.order(["us-east-1", "eu-west-1"])) == (
+        EXE, '--helper hostsedit "v2" "allow" "eu-west-1,us-east-1"')
     with pytest.raises(ValueError):
         regions.helper_command("cmd", ["x"])                 # only the helper, never anything else
 
@@ -38,31 +38,12 @@ def test_the_packaged_program_is_its_own_helper(packaged):
 def test_the_helper_entry_runs_only_the_helper(monkeypatch):
     assert entry.HELPER_MODULES == regions.HELPERS
     assert entry.run_helper([]) == 2 and entry.run_helper(["update"]) == 2 and entry.run_helper(["../x"]) == 2
-    assert entry.run_helper(["hostsedit"]) == 2                # wrong argument count: usage, nothing written
+    assert entry.run_helper(["hostsedit"]) == 2                # no order: nothing looked for
     assert entry.run_helper(["netwatch", "a", "b"]) == 2       # 1.57.196: gone with "Verbunden mit"
     monkeypatch.setattr(sys, "argv", ["FogScout.exe", "--helper", "hostsedit"])
     with pytest.raises(SystemExit) as stop:                    # before argparse, the mutex, the log and the window
         entry.main()
     assert stop.value.code == 2
-
-
-def test_the_helper_entry_writes_the_hosts_file_like_the_script(tmp_path, monkeypatch):
-    if sys.platform == "win32":
-        pytest.skip("tests never touch the real hosts file (hosts_path ignores the test variable on Windows)")
-    from fogscout import hostsedit
-    hosts = tmp_path / "hosts"
-    hosts.write_text("127.0.0.1 localhost\n", encoding="latin-1")
-    monkeypatch.setenv("DBDMS_HOSTS_FILE", str(hosts))
-    monkeypatch.setattr(hostsedit, "flush_dns", lambda: False)
-    name = hostsedit.MANAGED[0]
-    job, res = tmp_path / "job.json", tmp_path / "res.json"
-    job.write_text(json.dumps({"block": [name]}), encoding="utf-8")
-    res.write_text("", encoding="utf-8")       # made by the normal program first (regions.run_job); 1.33.5: the
-    #                                            elevated helper only writes a plain file that is already there
-    assert entry.run_helper(["hostsedit", str(job), str(res)]) == 0
-    assert json.loads(res.read_text(encoding="utf-8"))["ok"]
-    text = hosts.read_text(encoding="latin-1")
-    assert hostsedit.BEGIN in text and name in text and "localhost" in text
 
 
 def test_the_packaged_program_restarts_its_own_exe_without_an_update(packaged):

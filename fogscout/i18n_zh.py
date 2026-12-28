@@ -295,6 +295,8 @@ T = {
         '设置已保存：{path}',
     'Das ist keine Einstellungsdatei von Fog Scout ({error}).':
         '这不是 Fog Scout 设置文件（{error}）。',
+    'Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben.':
+        '无法检查文件中的剪辑模板 – 保留现有模板。',
     'Einstellungen importiert aus {path}.':
         '已从 {path} 导入设置。',
     'Bitte das Programm jetzt neu starten.':
@@ -435,6 +437,10 @@ T = {
         '游戏模式',
     'Eigener Charakter':
         '自己的人物',
+    'Herkunft':
+        '来源',
+    'nur Match-Daten':
+        '仅比赛数据',
     'Eigene Perks':
         '自己的技能',
     'JSON (für eigene Auswertungen)':
@@ -657,8 +663,6 @@ T = {
         '没有区域响应（网络/防火墙/VPN？）。',
     'Bitte mindestens eine Region auswählen.':
         '请至少选择一个区域。',
-    'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt. Windows fragt gleich nach Administratorrechten.':
-        '允许：{names}。\n\n其他所有 DBD 服务器区域将在 Windows hosts 文件中被屏蔽。Windows 会请求管理员权限。',
     '{n} vorhandene Einträge anderer Programme (z. B. Make Your Choice) für DBD-Server werden dabei entfernt.':
         '将移除其他程序（例如 Make Your Choice）为 DBD 服务器添加的 {n} 个现有条目。',
     'Danach DBD neu starten, damit es wirkt.':
@@ -673,8 +677,6 @@ T = {
         '要从 hosts 文件中移除所有对 DBD 服务器区域的屏蔽（包括 Make Your Choice 的）吗？',
     'Alle Sperren für DBD-Serverregionen aus der hosts-Datei entfernen?':
         '要从 hosts 文件中移除所有对 DBD 服务器区域的屏蔽吗？',
-    'Windows fragt gleich nach Administratorrechten. Danach DBD neu starten.':
-        'Windows 会请求管理员权限。之后请重新启动 DBD。',
     'Serverregionen freigeben':
         '允许服务器区域',
     'Alle Regionen freigegeben':
@@ -741,12 +743,6 @@ T = {
         '无法解析名称',
     'Start mit Administratorrechten fehlgeschlagen (Fehler {code}).':
         '以管理员权限启动失败（错误 {code}）。',
-    'Hilfsprogramm nicht gestartet.':
-        '辅助程序未启动。',
-    'Das Hilfsprogramm hat kein Ergebnis geliefert (Code {code}).':
-        '辅助程序未返回结果（代码 {code}）。',
-    'Zeitüberschreitung beim Schreiben der hosts-Datei.':
-        '写入 hosts 文件超时。',
     'Abgebrochen (keine Administratorrechte erteilt).':
         '已取消（未授予管理员权限）。',
     'Fehler: {error}':
@@ -1692,6 +1688,8 @@ T = {
         '{n}M',
     'Ø BP':
         '平均血点',
+    '{n} × Match überschneidet sich mit einer Runde – nur die Runde zählt.':
+        '{n} 场比赛与对局重叠，只计入对局。',
     '✓ {n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         '✓ {n} 次未检测到对局结束，但已按统计页面上的时长计入。',
     'Runden vom Map-Banner bis zum Rundenende (ab 1 min), nur lokal gespeichert. Kills, Escapes und Bloodpoints laut stats.deadbydaylight.com, sobald eine Runde dort zugeordnet ist.':
@@ -2424,8 +2422,10 @@ T = {
         '字幕：缺少时间',
     'zu viele Untertitel':
         '字幕过多',
-    'Untertitel {a}–{b}':
-        '字幕 {a}–{b}',
+    'Untertitel {a}–{b}: „{t}“':
+        '字幕 {a}–{b}：“{t}”',
+    '{ki}: Diesem API-Key fehlt das Recht, die Liste der Modelle zu lesen („api.model.read“) – in der {ki_site} erlauben („API-Key holen“ öffnet sie).':
+        '{ki}：此 API 密钥缺少读取模型列表的权限（“api.model.read”），请在 {ki_site} 中允许（“获取 API 密钥”会打开它）。',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}：此 API 密钥无权发送请求，请在 {ki_site} 中检查（“获取 API 密钥”会打开它）。',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
@@ -2689,8 +2689,8 @@ T = {
         '从地图横幅到对局结束',
     'BP':
         '血点',
-    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches ohne erkannte Runde gar nicht.':
-        '{n} 场已保存的比赛有配装，但都不在此筛选范围内。自定义对局只在角色筛选为“自定义对局”时计入，刷分对局在“隐藏刷分”时不计入，没有识别到对局的比赛完全不计入。',
+    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches unter einer Minute, vor der ersten Fog-Scout-Runde oder gelöschte gar nicht.':
+        '{n} 场已保存的比赛有配装，但都不在此筛选范围内。自定义对局只在角色筛选为“自定义对局”时计入，刷分对局在“隐藏刷分”时不计入，不足一分钟、早于第一场 Fog Scout 对局或已删除的比赛完全不计入。',
     'DBD-Fenster wieder gross genug – Overlay wieder an.':
         'DBD 窗口重新足够大，悬浮窗已恢复。',
     'Overlay anzeigen':
@@ -3421,12 +3421,36 @@ T = {
         '你的麦克风 – OBS 中的“麦克风/辅助”源，或即时片段中的对应音轨。通话中的所有人都必须同意录制。',
     'Stimmen in der Aufnahme':
         '录像中的语音',
-    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
-        '通话中的所有人都必须同意录制 – 请事先询问；未经同意的录制可能构成犯罪。这适用于 Discord、麦克风和桌面声音：每一局、即时片段（F8）以及上传到 YouTube 时。',
-    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
-        '再次去除 Discord：如果 OBS 将每个声源写入单独的音轨，可在片段编辑器中关闭 Discord 并重新保存 – 新文件就不含 Discord。录像和即时片段本身仍保留声音，上传时也一样。',
+    'In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den Desktop-Ton. Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube.':
+        '你的录像中也可能听到其他人的声音 – 来自 Discord、麦克风或桌面声音。请事先告诉他们，并且只在通话中所有人都同意时录制；在许多地方这是必须的。即时片段（F8）和上传到 YouTube 也是如此。',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
+        '再次去除 Discord：如果 OBS 将每个声源写入单独的音轨，可在片段编辑器中关闭 Discord 并重新保存 – 新文件就不含 Discord。录像和即时片段本身仍保留声音。哪些声音上传到 YouTube，可在 设置 → 连接 → YouTube 中设定。',
     'Ändern: Einstellungen → Aufnahmen.':
         '更改：设置 → 录像。',
+    'Nur den hörbaren Ton hochladen':
+        '仅上传可听到的声音',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird höchstens eine Tonspur. Discord und Mikrofon sind darin, wenn sie für den Clip gewählt waren, bei Runden für Sofort-Clips.':
+        '通话中的所有人都必须同意录制 – 最多上传一条音轨。如果为该片段选择了 Discord 和麦克风，它们会包含在内；对局则以即时片段的选择为准。',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird höchstens eine Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst (keiner, wenn du jede Quelle abgeschaltet hast), bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dafür gewählt hast. Ist nicht sicher, welche Quelle wo liegt, etwa bei Runden und Clips aus Versionen vor 1.61 oder kurz nach einer Änderung am Ton in OBS, wird nicht hochgeladen und das gesagt. Fog Scout richtet sich nach den Spuren, die OBS meldet, den Ton selbst prüft es nicht. Deine Datei bleibt unverändert, eine Kopie dafür wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        '除了可听到的声音，录像和即时片段还把每个声源（包括未选的）各存为单独的音轨。开启：最多上传一条音轨。片段使用播放时听到的声音（如果你关闭了所有声源，则没有声音），对局使用为即时片段勾选的声源混音。因此如果你为此选择了 Discord 和麦克风，它们就会包含在内。如果无法确定哪个声源在哪条音轨上（例如 1.61 之前版本的对局和片段，或刚在 OBS 中更改声音之后），则不会上传，Fog Scout 会说明。Fog Scout 以 OBS 报告的音轨为准，不检查声音本身。你的文件保持不变，为此制作的副本在上传后删除。关闭：文件连同所有音轨一起上传。',
+    'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
+        '没有为声音选择声源（设置 → 录像 → “即时片段（F8）的声音来自”）',
+    'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
+        '无法确定此片段的第一条音轨只包含所选声源。取消勾选“仅上传可听到的声音”后，会连同所有音轨一起上传',
+    'die gewählten Tonquellen lassen sich in dieser Aufnahme nicht trennen. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        '此录像中所选的声源无法分开。取消勾选“仅上传可听到的声音”后，会连同所有音轨一起上传',
+    'ffmpeg fehlt':
+        '缺少 ffmpeg',
+    'die Datei lässt sich nicht lesen':
+        '无法读取该文件',
+    'die Kopie mit nur einer Tonspur ist nicht gelungen':
+        '未能生成只有一条音轨的副本',
+    'der Ordner für die Kopie ist nicht benutzbar':
+        '无法使用存放副本的文件夹',
+    'zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur':
+        '{drive} 空间不足，无法存放只有一条音轨的副本',
+    'YouTube: bereitet den Upload vor (nur eine Tonspur)':
+        'YouTube：正在准备上传（仅一条音轨）',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
         '通话中的所有人都必须同意录制 – 文件会连同所有音轨一起上传，包括 Discord 和麦克风。',
     'Hintergrund':
@@ -3797,8 +3821,14 @@ T = {
         'YouTube：{n} 个在队列中，你的频道已达到每日上传上限，将于 {when} 重试',
     'YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}':
         'YouTube：{n} 个在队列中，每日配额已用完，将于 {when} 继续',
-    'YouTube: lädt {file} hoch ({pct} %)':
-        'YouTube：正在上传 {file}（{pct} %）',
+    'YouTube: lädt hoch ({pct} %)':
+        'YouTube：正在上传（{pct} %）',
+    'YouTube: hochgeladen':
+        'YouTube：已上传',
+    'YouTube: hochgeladen, aber nicht in die Playlist – {why}':
+        'YouTube：已上传，但未放入播放列表 – {why}',
+    'YouTube: nicht hochgeladen – {why}':
+        'YouTube：未上传 – {why}',
     'YouTube: hochgeladen – {file}':
         'YouTube：已上传 – {file}',
     'YouTube: {error} – neuer Versuch in {s} s':
@@ -4011,12 +4041,41 @@ T = {
         '丁香紫底面，半透明，在游戏中也一样。',
     'Wichtig: In DBD unter Einstellungen → Grafik den Anzeigemodus „Fenster-Vollbild“ wählen. Im exklusiven Vollbild kann Windows kein Fenster über dem Spiel zeigen – die Karte bliebe unsichtbar.':
         '重要：在 DBD 的“设置 → 图像”中将显示模式选择为“窗口化全屏”。在独占全屏模式下，Windows 无法在游戏上方显示窗口，地图将不可见。',
-    'Ungültiger Servername im Auftrag: {name}':
-        '任务中的服务器名称无效：{name}',
-    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
-        'hosts 文件在写入后立即又被更改（杀毒软件或其他程序？）。',
-    'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
-        '没有写入 hosts 文件的权限（管理员权限？）。',
+    # FSC-0025: the admin helper answers with its exit code; what each means
+    'Programm und Hilfsprogramm passen nicht zusammen. Bitte Fog Scout beenden und neu starten. Die hosts-Datei ist unverändert (Code {code}).':
+        '程序与辅助程序不匹配。请关闭 Fog Scout 并重新启动。hosts 文件未更改（代码 {code}）。',
+    'Windows verweigert den Zugriff auf die hosts-Datei (Virenschutz?). Sie ist unverändert (Code {code}).':
+        'Windows 拒绝访问 hosts 文件（杀毒软件？）。文件未更改（代码 {code}）。',
+    'Die hosts-Datei wurde nicht gefunden (Code {code}).':
+        '未找到 hosts 文件（代码 {code}）。',
+    'Ein anderes Programm benutzt die hosts-Datei gerade. Sie ist unverändert (Code {code}).':
+        '另一个程序正在使用 hosts 文件。文件未更改（代码 {code}）。',
+    'Die Sicherungskopie der hosts-Datei ist nicht gelungen. Die hosts-Datei ist unverändert (Code {code}).':
+        '无法创建 hosts 文件的备份。hosts 文件未更改（代码 {code}）。',
+    'Fehler vor dem Schreiben. Die hosts-Datei ist unverändert (Code {code}).':
+        '写入前出错。hosts 文件未更改（代码 {code}）。',
+    'Keine Sicherungskopie möglich: Neben der hosts-Datei liegt {name}, und das ist keine gewöhnliche Datei. Die hosts-Datei ist unverändert (Code {code}).':
+        '无法创建备份：hosts 文件旁边有 {name}，而它不是普通文件。hosts 文件未更改（代码 {code}）。',
+    'Ein anderes Programm hat die hosts-Datei gerade geändert. Bitte noch einmal anwenden. Fog Scout hat nichts geschrieben (Code {code}).':
+        '另一个程序刚刚更改了 hosts 文件。请重新应用。Fog Scout 未写入任何内容（代码 {code}）。',
+    'Das Schreiben ist abgebrochen. Die hosts-Datei kann teilweise geändert sein (Code {code}).':
+        '写入中断。hosts 文件可能已被部分更改（代码 {code}）。',
+    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':
+        'hosts 文件在写入后立即又被更改，可能是杀毒软件或其他程序所为（代码 {code}）。',
+    'Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code}).':
+        'hosts 文件已写入，但之后无法检查（代码 {code}）。',
+    'Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code}).':
+        '开始写入后出错。hosts 文件的状态不明（代码 {code}）。',
+    'Das Ende des Hilfsprogramms war nicht festzustellen. Ob die hosts-Datei geändert wurde, ist unklar.':
+        '无法确定辅助程序是如何结束的。hosts 文件是否已更改尚不清楚。',
+    'Das Hilfsprogramm endete unerwartet (Code {code}). Ob die hosts-Datei geändert wurde, ist unklar.':
+        '辅助程序意外结束（代码 {code}）。hosts 文件是否已更改尚不清楚。',
+    'Das Hilfsprogramm arbeitet noch. Das Ergebnis erscheint hier, sobald es fertig ist.':
+        '辅助程序仍在运行。完成后结果会显示在这里。',
+    'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt.':
+        '允许：{names}。\n\n其他所有 DBD 服务器区域将在 Windows hosts 文件中被屏蔽。',
+    'Windows fragt gleich nach Administratorrechten.':
+        'Windows 会请求管理员权限。',
     'Aufbau der Match-Daten speichern':
         '保存比赛数据的结构',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':
@@ -4739,6 +4798,8 @@ T = {
         '将完成剪辑的八张静帧（按导出方式裁剪，打码区域已打码）发送给 {ki}；{ki} 会报告仍可辨认的名称或聊天，以及其他不应以这种方式分享的内容。单击某项发现会跳到该处并建议一个打码框。',
     '{ki} prüft {n} Standbilder des fertigen Schnitts …':
         '{ki} 正在检查完成剪辑的 {n} 张静帧…',
+    '{n} von {m} Standbildern geprüft.':
+        '已检查 {m} 张静帧中的 {n} 张。',
     '{ki} hat nichts gefunden, das so nicht geteilt werden sollte.':
         '{ki} 没有发现不应以这种方式分享的内容。',
     'Springt hin und schlägt einen Zensurkasten für diese Stelle vor.':
@@ -5293,6 +5354,8 @@ T = {
         '击杀、逃脱和血点来自统计页面，为此需要设置一次比赛数据。',
     'Nicht gezählt: {n} × Rundenende nicht erkannt (die nächste Map kam, bevor das Ende erkannt wurde). Zuletzt: {map}, {when}.':
         '未计入：{n} 次未检测到对局结束（在检测到结束之前下一张地图就出现了）。最近一次：{map}，{when}。',
+    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming wird hier an kurzen Serien gegen dieselben Gegner, vollen Punkten und eingetragenen Farming-Gegnern erkannt.':
+        '{n} 场在未运行 Fog Scout 时进行，已按比赛数据计入。“今日”不计入这些对局。此处通过与相同对手的连续短对局、满分以及已登记的刷分伙伴识别刷分。',
     '{n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         '{n} 次未检测到对局结束，但已按统计页面上的时长计入。',
     '{n} × Map mitten im Match falsch erkannt (laut Stats-Seite lief da schon ein Match) – nicht gezählt. Zuletzt: {map}, {when}.':
@@ -7127,6 +7190,8 @@ T = {
     'Nur mit einem bezahlten API-Key: Er muss zu einem Google-Projekt mit aktiver Abrechnung gehören, und du musst mindestens 18 Jahre alt sein. Ob die Abrechnung aktiv ist, kann Fog Scout nicht prüfen. Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.':
         '仅限付费 API 密钥：密钥必须属于已启用结算的 Google 项目，且你必须年满 18 岁。Fog Scout 无法检查结算是否已启用。你在此框中勾选的内容将发送给 {company}（{host}）：你的问题和要求、以数字表示的剪辑和统计数值，以及在你允许图片的地方发送可能显示玩家名称的图片。仅在你点击时发送，使用你自己的 API 密钥，费用由你承担。',
     # FSC-0016: the choice of the AI service
+    'Gemini nur mit einem bezahlten API-Key (Google-Projekt mit aktiver Abrechnung) und ab 18 Jahren.':
+        'Gemini 仅限付费 API 密钥（已启用结算的 Google 项目），且须年满 18 岁。',
     'KI-Dienst':
         'AI 服务',
     'Gilt für alle Funktionen in diesem Kasten. Jeder Dienst hat seinen eigenen API-Key, sein Modell und seine Kosten.':
@@ -7151,4 +7216,57 @@ T = {
         'Terra – 价格是 Sol 的一半',
     'Luna – am günstigsten':
         'Luna – 最便宜',
+    '{ki}: Mehrere Modelle sind nicht mehr verfügbar – noch einmal versuchen, dann wird das nächste gefragt.':
+        '{ki}：多个模型已不可用，请再试一次，届时会询问下一个模型。',
+    'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
+        'Google 未接受“不存储”，已停止，以免在那里存储任何内容。Fog Scout 绝不允许存储。',
+    'Neustart nötig':
+        '需要重启',
+    'nicht gespeichert – die Einstellungen liessen sich nicht schreiben, der Key gilt bis zum Beenden':
+        '未保存 – 无法写入设置，该密钥仅在退出前有效',
+    'Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der neue Key bleibt.':
+        '之前删除的密钥可能仍在此电脑的文件中 – 点击“删除密钥”会再试一次，新密钥会保留。',
+    'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
+        '这里是另一幅画面：{ki} 的回答只适用于你询问的那一幅。',
+    'Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie nicht.':
+        '注意：“保存时应用”已关闭 – 检查时遮挡框是生效的，但导出不会遮挡这些位置。',
+    'Achtung: {n} Zensur-Kasten/Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
+        '注意：有 {n} 个遮挡框并非在整个剪辑中都有效 – 检查时始终遮挡，但导出中在其时间之外可以看到该位置。',
+    'KI-Karte nach dem Ersetzen der Einstellungen':
+        '替换设置后的 AI 卡片',
+    'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
+        '不含对价格未知模型的请求：本次会话 {n} 次，本月 {m} 次。',
+    '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
+        '{ki}：设置已被替换，请先重新启动 Fog Scout。',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch einmal fragen.':
+        '在此期间 AI 服务、密钥或许可已更改，此结果不再有效。请重新提问。',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
+        '在此期间 AI 服务、密钥或许可已更改，未使用任何内容。请重新提问。',
+    '{model} – Preis unbekannt':
+        '{model} – 价格未知',
+    'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
+        '更新的模型：{model}（价格未知，不会自动使用）。你可以在“模型”中自行选择。',
+    'unbekannt':
+        '未知',
+    'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
+        '费用：未知。Fog Scout 不知道 {model} 的价格。账单在 {ki_site} 中。',
+    'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':
+        '不含向价格未知的模型发送的 {n} 次请求。',
+    '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
+        '{ki}：密钥已在此处删除，但设置无法保存，它可能仍在此电脑的文件中。请再次点击“删除密钥”。',
+    "Nicht gespeichert – der bisherige Key gilt weiter.":
+        "未保存，原来的密钥仍然有效。",
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        '前进',
+    'Seite zurück':
+        '后退一页',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        '返回之前的页面和区域（Alt+← 或鼠标的后退键）。',
+    'Seite vor':
+        '前进一页',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        '后退之后再次前进（Alt+→ 或鼠标的前进键）。',
+    'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
+        '此项目包含缩放和打码框。旧版本在这种情况下显示的打码框位置有误。请在导出前检查每个打码框。',
 }

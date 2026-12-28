@@ -70,14 +70,14 @@ PARTITIONS = {"by_role": None, "by_region": None, "by_time_of_day": None, "by_we
 
 
 def _rests(rounds, data):
-    """Per partitioning kind: the rounds of its reference minus the rounds of the groups shown."""
-    used = [r for r in rounds if not r.custom]
+    """Per partitioning kind: the rounds of its reference minus the rounds of the groups shown – the reference is what is
+    sent: the role's own group, or all rounds when the role is not shown (then nobody knows how many it has)."""
     out = {}
     for kind, role in PARTITIONS.items():
         shown = data.get(kind, {})
         if not shown:                    # nothing of the kind sent: its rounds are only in by_role (checked there)
             continue
-        ref = sum(1 for r in used if role is None or r.role == role)
+        ref = data.get("by_role", {}).get(role, data["all"])["n"]
         out[kind] = ref - sum(g["n"] for g in shown.values())
     return out
 
@@ -93,7 +93,7 @@ def test_one_small_group_left_cannot_be_worked_out_from_the_total():
 
 def test_no_kind_leaves_a_rest_of_one_round():
     rng = random.Random(4)
-    maps, killers = ("Coal Tower", "Ormond", "Haddonfield", "Gideon"), ("The Nurse", "The Blight", "The Hag")
+    maps, killers = ("Coal Tower", "Ormond Lake Mine", "Lampkin Lane", "The Game"), ("The Nurse", "The Blight", "The Hag")
     regions = ("eu-central-1", "us-east-1", "ap-south-1", "")
     for case in range(60):
         base = time.mktime((2026, 11, 2, 0, 0, 0, 0, 0, -1))

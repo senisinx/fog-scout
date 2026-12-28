@@ -290,9 +290,16 @@ class FakeObs(threading.Thread):
             else:
                 ok = False
             self._send(conn, {"op": 7, "d": {"requestType": kind, "requestId": rid,
-                                             "requestStatus": {"result": ok, "code": 100 if ok else 204,
+                                             "requestStatus": {"result": ok, "code": 100 if ok else self._why(kind, data),
                                                                "comment": comment},
                                              "responseData": out}})
+
+    def _why(self, kind, data) -> int:
+        """OBS's code for a refusal: an input without sound is asked about its sound = InvalidResourceState."""
+        silent = (self.inputs.get(data.get("inputName")) or {}).get("video")
+        return 604 if silent and kind.endswith("InputAudioTracks") else self.refusal
+
+    refusal = 204
 
     def _item(self, scene, source, enabled=True):
         items = self.scenes.setdefault(scene, [])
@@ -861,6 +868,8 @@ def _fake_ffmpeg(ok=True, duration=b"00:00:20.50"):
         lst, out = args[args.index("-i") + 1], args[-1]
         with open(out, "wb") as o:
             for line in open(lst, encoding="utf-8"):
+                if not line.startswith("file "):          # FSC-0049: behind each file the kinds it may be read as
+                    continue
                 path = line.strip()[6:-1].replace("'\\''", "'")
                 o.write(open(path, "rb").read())
         joined[out] = b"00:00:41.00"                      # 1.57.190: as long as both parts
@@ -986,6 +995,65 @@ def test_a_join_that_lost_a_part_is_no_join(tmp_path, monkeypatch):
     before = rnd.read_bytes()
     assert obsrec.Recorder._join(str(tmp_path), str(pre), str(rnd)) == (str(rnd), pre.name, 0.0, False)
     assert rnd.read_bytes() == before and sorted(os.listdir(tmp_path)) == [pre.name, rnd.name]
+
+
+def _joining(tmp_path, name="out.mkv"):
+    """Two parts, an output's name and an ffmpeg that writes ``wrote`` under it, says ``said`` and ends with ``rc``;
+    asked for a length it answers 20 s for a part and 40 s for the output."""
+    parts, out = [str(tmp_path / n) for n in ("a.mkv", "b.mkv")], tmp_path / name
+    for p in parts:
+        with open(p, "wb") as f:
+            f.write(b"abc")
+
+    def ffmpeg(said, rc=0, wrote=b"abcabc"):
+        def run(args, timeout=None):
+            if "concat" not in args:
+                return 1, b"  Duration: 00:00:%d.00, start: 0.0\n" % (40 if args[-1] == str(out) else 20)
+            out.write_bytes(wrote)
+            return rc, said
+        return run
+    return parts, out, ffmpeg
+
+
+def test_a_join_ffmpeg_had_a_word_about_is_no_join(tmp_path):
+    """FSC-0049: exit code 0 and an output as long as both parts – with a line of ffmpeg about a part it could not
+    read it is no join: the output goes, the parts stay."""
+    parts, out, ffmpeg = _joining(tmp_path)
+    assert obsrec.merge_files(parts, str(out), "ffmpeg", run=ffmpeg(b"")) is True and out.read_bytes() == b"abcabc"
+    out.unlink()
+    assert obsrec.merge_files(parts, str(out), "ffmpeg", run=ffmpeg(b" \r\n")) is True      # nothing said
+    out.unlink()
+    for said in (b"[concat @ 0x1] Impossible to open 'b.mkv'\n", b"x",
+                 b"Error during demuxing: Invalid data found when processing input\r\n"):
+        assert obsrec.merge_files(parts, str(out), "ffmpeg", run=ffmpeg(said)) is False
+        assert sorted(os.listdir(tmp_path)) == ["a.mkv", "b.mkv"]
+
+
+def test_a_file_ffmpeg_left_alone_stays_and_one_it_began_goes(tmp_path):
+    """FSC-0049: a file took the output's name after the look for it – ffmpeg (-n) leaves it and says so in a line
+    of its own; then the program leaves it too. The words in a name are no such line: the folder, the output and
+    the parts may be named like it, and what ffmpeg began is removed after any other failure."""
+    parts, out, ffmpeg = _joining(tmp_path, "File 'x' already exists. Exiting")
+    name, sentence = str(out).encode("utf-8"), b"File '%s' already exists. Exiting."
+    left = [(0, sentence % name + b"\r\nError opening output file " + name + b".\r\n"),     # ffmpeg 7.1, Windows
+            (0, sentence % name + b"\nError opening output file " + name + b".\n"),
+            (1, sentence % name + b"\n"),                                                   # whatever the exit code
+            (0, b"[matroska @ 0x1] a line before it\n" + sentence % name)]
+    for rc, said in left:
+        assert obsrec.merge_files(parts, str(out), "ffmpeg", run=ffmpeg(said, rc, b"theirs")) is False
+        assert out.read_bytes() == b"theirs" and sorted(os.listdir(tmp_path)) == [out.name, "a.mkv", "b.mkv"]
+        out.unlink()
+    began = [b"Error opening output file " + name + b".\r\n",                    # the name and ffmpeg's full stop
+             b"Error opening output file File 'x' already exists. Exiting.\n",
+             b"[out#0/matroska @ 0x1] Error opening output " + name + b".: No such file or directory\r\n",
+             b"[concat @ 0x1] Impossible to open '" + name + b".'\n" + b"Error during demuxing: Invalid data\n",
+             b"Error opening input file " + sentence % name + b"\n",               # the sentence, not from the start
+             sentence % name + b" Overwrite? [y/N]\n",                             # … and not to the end
+             b"already exists. Exiting.\n", b"File '\n' already exists. Exiting.\n"]
+    for said in began:
+        for rc in (0, 1):
+            assert obsrec.merge_files(parts, str(out), "ffmpeg", run=ffmpeg(said, rc)) is False
+            assert sorted(os.listdir(tmp_path)) == ["a.mkv", "b.mkv"], said
 
 
 def test_merge_files_never_writes_through_a_name_known_in_advance(tmp_path):
@@ -1503,7 +1571,7 @@ def test_the_buffer_runs_for_instant_clips_without_a_pre_roll(obs, tmp_path):
     assert obs.replay and r._buffer_ours
 
 
-def _instant(tmp_path, monkeypatch, ffmpeg, streams=1, **kw):
+def _instant(tmp_path, monkeypatch, ffmpeg, streams=1, cut=None, **kw):
     obs = FakeObs(record_dir=str(tmp_path), replay=True)
     obs.start()
     try:
@@ -1515,12 +1583,113 @@ def _instant(tmp_path, monkeypatch, ffmpeg, streams=1, **kw):
             calls.append(args)
             if args[-2] == "-i":                      # 1.8.5: the look at the file – this many audio tracks
                 return 1, b"".join(b"  Stream #0:%d: Audio: aac, 48000 Hz, stereo\n" % (n + 1) for n in range(streams))
+            if cut is not None:                       # FSC-0049: what ffmpeg does with the cut
+                return cut(args)
             with open(args[-1], "wb") as f:
                 f.write(b"clip")
             return 0, b""
         monkeypatch.setattr(obsrec, "_run", run)
         r._instant_clip({"label": "Coal Tower", "role": "killer", "killer": "Nurse"})
         return posted, calls
+    finally:
+        obs.stop()
+
+
+def _clip_of(folder, args) -> str:
+    """The clip a cut is for: the file ffmpeg writes, or the clip's name within that file's name."""
+    name = re.search(r"\d{4}-\d\d-\d\d \d\d-\d\d .*\(Sofort-Clip\)\.mp4", os.path.basename(args[-1])).group(0)
+    return os.path.join(folder, obsrec.CLIPS_DIR, name)
+
+
+def test_f8_never_writes_over_a_file_that_took_the_clips_name(tmp_path, monkeypatch):
+    """FSC-0049 (docs/regeln/obs.md: clips with -n): the clip's name was free when it was chosen and is taken when
+    ffmpeg writes – that file stays as it is and is not the clip; the buffer is, and nothing of the cut is left."""
+    taken = []
+
+    def cut(args):
+        taken.append(_clip_of(str(tmp_path), args))
+        with open(taken[0], "wb") as f:                # someone else's file, a moment before ffmpeg writes
+            f.write(b"someone else's")
+        if "-n" in args and os.path.exists(args[-1]):
+            return 0, b"File '%s' already exists. Exiting.\n" % args[-1].encode("utf-8")   # so ffmpeg 7.1 ends: 0
+        with open(args[-1], "wb") as f:
+            f.write(b"clip")
+        return 0, b""
+    posted, calls = _instant(tmp_path, monkeypatch, "ffmpeg", cut=cut)
+    kind, d = _drain(posted)[-1]
+    with open(taken[0], "rb") as f:
+        assert f.read() == b"someone else's"
+    assert "-n" in calls[-1] and "-y" not in calls[-1]
+    assert kind == "clip" and d["ok"] and d["file"].endswith("(Sofort-Clip).mkv")
+    cdir = os.path.join(str(tmp_path), obsrec.CLIPS_DIR)
+    assert sorted(os.listdir(cdir)) == sorted([os.path.basename(taken[0]), d["file"], obsrec.CLIPS_INDEX])
+    assert [c.file for c in obsrec.load_clips(cdir)] == [d["file"]]
+    assert not [f for f in os.listdir(str(tmp_path)) if f.startswith("Replay_")]   # the buffer was moved, not lost
+
+
+def test_a_cut_that_fails_leaves_nothing_of_itself_and_takes_no_other_file_away(tmp_path, monkeypatch):
+    """FSC-0049: only what this cut wrote is removed – an older clip and any other file in the folder stay."""
+    cdir = tmp_path / obsrec.CLIPS_DIR
+    cdir.mkdir()
+    older = "2026-10-18 20-05 Gas Heaven – Survivor (Sofort-Clip).mp4"
+    (cdir / older).write_bytes(b"an older clip")
+    (cdir / "notes.txt").write_bytes(b"mine")
+
+    def cut(args):
+        with open(args[-1], "wb") as f:
+            f.write(b"half a clip")
+        return 1, b"Conversion failed!"
+    posted, calls = _instant(tmp_path, monkeypatch, "ffmpeg", cut=cut)
+    kind, d = _drain(posted)[-1]
+    assert kind == "clip" and d["ok"] and d["file"].endswith("(Sofort-Clip).mkv")     # the whole buffer instead
+    assert sorted(os.listdir(cdir)) == sorted([older, "notes.txt", d["file"], obsrec.CLIPS_INDEX])
+    assert (cdir / older).read_bytes() == b"an older clip" and (cdir / "notes.txt").read_bytes() == b"mine"
+
+
+@pytest.mark.skipif(obsrec.ffmpeg_exe() is None, reason="imageio-ffmpeg not installed")
+def test_f8_with_real_ffmpeg_makes_the_clip_and_never_writes_over_a_file(tmp_path, monkeypatch):
+    """FSC-0049: the real ffmpeg on a generated buffer file – the clip is a video of the last seconds; with the
+    clip's name taken while ffmpeg runs, that file stays and the whole buffer becomes the clip."""
+    ff = obsrec.ffmpeg_exe()
+    real, planted = obsrec._run, []
+
+    def buffer_file(name):
+        src = str(tmp_path / name)
+        rc, err = real([ff, "-hide_banner", "-loglevel", "error", "-n", "-f", "lavfi", "-i",
+                        "testsrc=duration=4:size=64x64:rate=10", "-f", "lavfi", "-i", "sine=frequency=300:duration=4",
+                        "-c:v", "mpeg4", "-c:a", "aac", src], timeout=120)
+        assert rc == 0, err
+        return src
+
+    def run(args, timeout=obsrec.FFMPEG_TIMEOUT):
+        if planted is not None and "-sseof" in args:
+            planted.append(_clip_of(str(tmp_path), args))
+            with open(planted[0], "wb") as f:
+                f.write(b"someone else's")
+        return real(args, timeout)
+    obs = FakeObs(record_dir=str(tmp_path), replay=True)
+    obs.start()
+    try:
+        r, posted = _recorder(obs, str(tmp_path), pre=False, instant=True, clip_s=2)
+        cdir = os.path.join(str(tmp_path), obsrec.CLIPS_DIR)
+        monkeypatch.setattr(obsrec, "_run", run)
+        monkeypatch.setattr(r, "_save_replay", lambda c: buffer_file("Replay_real_1.mkv"))
+        r._instant_clip({"label": "Coal Tower", "role": "killer", "killer": "Nurse"})
+        kind, d = _drain(posted)[-1]
+        with open(planted[0], "rb") as f:
+            assert f.read() == b"someone else's"
+        assert kind == "clip" and d["ok"] and d["file"].endswith("(Sofort-Clip).mkv")
+        assert sorted(os.listdir(cdir)) == sorted([os.path.basename(planted[0]), d["file"], obsrec.CLIPS_INDEX])
+        assert 3.5 <= obsrec.media_duration(d["path"], ff) <= 4.5                    # the whole buffer
+        os.remove(planted[0])
+        planted = None                                                               # and with the name free
+        monkeypatch.setattr(r, "_save_replay", lambda c: buffer_file("Replay_real_2.mkv"))
+        r._instant_clip({"label": "Coal Tower", "role": "killer", "killer": "Nurse"})
+        kind, d2 = _drain(posted)[-1]
+        assert kind == "clip" and d2["ok"] and d2["file"].endswith("(Sofort-Clip).mp4")
+        assert sorted(os.listdir(cdir)) == sorted([d["file"], d2["file"], obsrec.CLIPS_INDEX])
+        assert 1.0 <= obsrec.media_duration(d2["path"], ff) <= 3.5 and obsrec.audio_tracks(d2["path"], ff) == 1
+        assert not [f for f in os.listdir(str(tmp_path)) if f.startswith("Replay_")]
     finally:
         obs.stop()
 
@@ -1750,6 +1919,7 @@ def test_a_recording_notes_which_sources_obs_had_on_their_own_track(obs, tmp_pat
     r._begin({"t": 100.0, "label": "Coal Tower", "role": "killer"})
     r._finish({})
     assert obsrec.load_index(folder)[-1].extra["sources"] == ["dbd", "discord"]        # no mic, no background
+    assert obsrec.load_index(folder)[-1].extra["tracks"] == 31                          # FSC-0021: the profile's tracks
     obs.inputs["Spotify"] = {"muted": False}
     r.cfg.audio_mic = True
     c = r._client()
@@ -1760,6 +1930,15 @@ def test_a_recording_notes_which_sources_obs_had_on_their_own_track(obs, tmp_pat
     r._begin({"t": 200.0, "label": "Coal Tower", "role": "killer"})
     r._finish({})
     assert obsrec.load_index(folder)[-1].extra["sources"] == ["dbd", "discord", "mic", "other"]
+    obs.profile[("Output", "Mode")] = "Simple"                               # FSC-0021: which tracks is not known
+    c = r._client()
+    try:
+        r._audio(c)
+    finally:
+        c.close()
+    r._begin({"t": 300.0, "label": "Coal Tower", "role": "killer"})
+    r._finish({})
+    assert "tracks" not in obsrec.load_index(folder)[-1].extra
 
 
 def test_a_replay_buffer_not_enabled_in_obs_is_explained_and_f8_gets_an_answer(tmp_path):

@@ -7,10 +7,11 @@ from __future__ import annotations
 
 import datetime
 import time
+import types
 from collections import namedtuple
 from dataclasses import dataclass, field
 
-from . import dashboard, history, obsrec, official, records, regions, sysinfo, sysview, theme
+from . import askai, dashboard, history, obsrec, official, records, regions, sysinfo, sysview, theme
 from .catalog import shown
 from .i18n import N_, _
 from .lobby import killer_label
@@ -305,6 +306,21 @@ _LINK_STATES = {"linked": ("ok", N_("verbunden")), "login_needed": ("warn", N_("
                 "no_id": ("warn", N_("keine Client-ID"))}
 
 
+def _obs_asked(app) -> dict | None:
+    """OBS's state from the recordings page (only that page asks), while it is fresh – OBS started later: no stale
+    warning."""
+    fresh = time.time() - float(getattr(app, "_obs_state_t", 0.0) or 0.0) <= OBS_STATE_FRESH_S
+    return getattr(app, "_obs_state", None) if fresh else None
+
+
+def obs_connected(app) -> bool:
+    """1.61.12: OBS answers now – what the recordings page heard, else the recorder while DBD runs."""
+    obs = _obs_asked(app)
+    if obs is not None:
+        return bool(obs.get("connected"))
+    return getattr(getattr(app, "recorder", None), "obs_ready", None) is True
+
+
 def switch_state(app, key: str, on: bool, is_win: bool = True) -> tuple[str, str]:
     """1.24 (phase 2, prompt_phase2.md): (level, words) under a box of „Funktionen“ – whether the feature works now
     and, if not, what is missing. Only values the program has anyway (worker status, recorder, links); ("", "") = nothing to say. Off is just "aus" – the box says the rest."""
@@ -330,9 +346,8 @@ def switch_state(app, key: str, on: bool, is_win: bool = True) -> tuple[str, str
         if getattr(rec, "failed", None):                         # 1.57.175: until a round is saved again
             n = rec.failed[1]
             return "err", _("{n} Runden fehlen", n=n) if n > 1 else _("letzte Runde fehlt")
-        obs = getattr(app, "_obs_state", None)                  # known once the recordings page asked OBS –
-        fresh = time.time() - float(getattr(app, "_obs_state_t", 0.0) or 0.0) <= OBS_STATE_FRESH_S   # only then
-        if obs is not None and fresh:                                  # (OBS started later: no stale warning)
+        obs = _obs_asked(app)
+        if obs is not None:
             return ("ok", _("bereit")) if obs.get("connected") else ("warn", _("OBS nicht erreichbar"))
         ready = getattr(rec, "obs_ready", None)        # 1.24.5 (review): the recorder's own answer while DBD runs –
         if ready is True:                               # never "bereit" without knowing
@@ -371,18 +386,31 @@ def switch_state(app, key: str, on: bool, is_win: bool = True) -> tuple[str, str
 LINKS = (("obs", "OBS"), ("spotify", "Spotify"), ("youtube", "YouTube"), ("claude", N_("{ki}")))
 
 
+def link_name(app, key: str) -> str:
+    """1.61.12 (user: "Claude – nicht eingerichtet" though nobody had picked it): the service that is there from the
+    start has its name here only once it is set up; another one was picked by the user."""
+    if (key == "claude" and app.settings.get("ai_service", askai.DEFAULT_SERVICE) == askai.DEFAULT_SERVICE
+            and not getattr(app, "ai_set_up", lambda: False)() and not askai.blocked()):
+        return _("KI-Dienst")
+    return _(dict(LINKS)[key])
+
+
 def connections(app, is_win: bool = True) -> list:
     """1.57.89 (draft B of the settings): one line per connection – [(key, name, words, level)]: off, not set up
     (no id), or what switch_state says of it now. Only values the program holds anyway."""
     st = app.settings
     out = []
-    for key, name in LINKS:
+    for key, _name in LINKS:
+        name = link_name(app, key)
         if key == "obs":
             on, ready, state = bool(st.get("rec_on", False)), True, "rec"
         elif key == "claude":
             on = any(st.get(k, False) for k in ("claude_on", "claude_editor", "claude_image", "claude_frame",
                                                 "claude_stats"))
             ready, state = getattr(app, "ai_set_up", lambda: False)(), ""       # FSC-0016: key and notice
+            if on and askai.blocked():                        # FSC-0028 (Codex 21): the settings were replaced
+                out.append((key, name, _("Neustart nötig"), "warn"))
+                continue
         else:
             on, ready, state = bool(st.get(f"{key}_on", False)), bool(st.get(f"{key}_client_id")), key
         if not on:
@@ -392,7 +420,7 @@ def connections(app, is_win: bool = True) -> list:
         else:
             level, words = switch_state(app, state, True, is_win) if state else ("ok", "")
             words, level = words or _("an"), level or "ok"
-        out.append((key, _(name), words, level))
+        out.append((key, name, words, level))
     return out
 
 
@@ -461,9 +489,9 @@ def rounds_parts(d: dict) -> str:
 
 def today(app, now: float) -> tuple[list, str]:
     j = app._joined()
-    d = history.today(j.rounds, now)
+    d = history.today(history.own(j.rounds), now)       # FSC-0026: today = what Fog Scout saw itself
     day = history.period_start("day", now)
-    mine = [r for r in j.rounds if r.t >= day and id(r) in j.off]
+    mine = [r for r in history.own(j.rounds) if r.t >= day and id(r) in j.off]
     s = official.summary([j.off[id(r)] for r in mine if history.normal(r)])
     rec = recordings(app)
     ask = farming_question(app)
@@ -572,6 +600,7 @@ def session_text(j, now: float, gap: float = records.SESSION_GAP, since: float =
     """1.38.27 (project review F1): the session that just ended – rounds within ``gap`` of each other, the last of
     them ending before ``now`` – as (title, one line): rounds, play time, Ø kills / escaped / bloodpoints where
     the official data has them. None without a normal round. Pure."""
+    j = types.SimpleNamespace(rounds=history.own(j.rounds), off=j.off)        # FSC-0026: like "Heute"
     normal = [r for r in j.rounds if history.normal(r) and r.t <= now]
     ss = records.sessions(normal, gap)
     if not ss:
@@ -771,6 +800,8 @@ def last_rounds(app, n: int = LAST_ROUNDS) -> list:
             who = app._role_name(r.role)
         if r.farming and not r.custom:
             who = (who + " · " if who else "") + _("Farming")
+        if r.match_only:
+            who = (who + " · " if who else "") + _("nur Match-Daten")
         res = app._official_result(j.off.get(id(r)))
         parts = [p for p in (who, res if res != "–" else "", fmt_duration(r.seconds)) if p]
         out.append(RoundRow(shown(r.map), " · ".join(parts), r.t, find(r.t) if find else None, r.map))

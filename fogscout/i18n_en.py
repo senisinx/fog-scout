@@ -206,6 +206,8 @@ EN = {
     "Einstellungen gesichert: {path}": "Settings saved: {path}",
     "Das ist keine Einstellungsdatei von Fog Scout ({error}).":
         "This is not a Fog Scout settings file ({error}).",
+    'Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben.':
+        'The editing templates from the file could not be checked – the present ones stay.',
     "Einstellungen importiert aus {path}.": "Settings imported from {path}.",
     "Bitte das Programm jetzt neu starten.": "Please restart the program now.",
     "Speichert alle Einstellungen in eine Datei: Hotkeys, Grösse und Drehung pro Map, eigene Map-Zuordnungen, "
@@ -325,6 +327,10 @@ EN = {
         "banner corpus into one ZIP file – to keep or for another PC. Recordings and logs stay out.",
     "Spielmodus": "Game mode",
     "Eigener Charakter": "Own character",
+    'Herkunft':
+        'Source',
+    'nur Match-Daten':
+        'match data only',
     "Eigene Perks": "Own perks",
     "JSON (für eigene Auswertungen)": "JSON (for your own evaluations)",
     "Eine Liste mit einem Objekt je Runde, die Spaltentitel als Schlüssel – für eigene Auswertungen (Python, Tabellen, jq).":
@@ -498,10 +504,6 @@ EN = {
     "Ping fehlgeschlagen: {error}": "Ping failed: {error}",
     "Keine Region hat geantwortet (Internet/Firewall/VPN?).": "No region answered (internet/firewall/VPN?).",
     "Bitte mindestens eine Region auswählen.": "Please select at least one region.",
-    "Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt. "
-    "Windows fragt gleich nach Administratorrechten.":
-        "Allowed: {names}.\n\nAll other DBD server regions are blocked in the Windows hosts file. "
-        "Windows will ask for administrator rights.",
     "{n} vorhandene Einträge anderer Programme (z. B. Make Your Choice) für DBD-Server werden dabei entfernt.":
         "{n} existing entries of other programs (e.g. Make Your Choice) for DBD servers will be removed.",
     "Danach DBD neu starten, damit es wirkt.": "Then restart DBD for it to take effect.",
@@ -512,8 +514,6 @@ EN = {
         "Remove all blocks of DBD server regions from the hosts file (including those of Make Your Choice)?",
     "Alle Sperren für DBD-Serverregionen aus der hosts-Datei entfernen?":
         "Remove all blocks of DBD server regions from the hosts file?",
-    "Windows fragt gleich nach Administratorrechten. Danach DBD neu starten.":
-        "Windows will ask for administrator rights. Then restart DBD.",
     "Serverregionen freigeben": "Allow server regions",
     "Alle Regionen freigegeben": "All regions allowed",
     "Serverregionen: {text}. DBD neu starten, damit es wirkt.": "Server regions: {text}. Restart DBD for it to take effect.",
@@ -553,9 +553,6 @@ EN = {
     "Sydney": "Sydney",
     "Name nicht auflösbar": "name cannot be resolved",
     "Start mit Administratorrechten fehlgeschlagen (Fehler {code}).": "Start with administrator rights failed (error {code}).",
-    "Hilfsprogramm nicht gestartet.": "Helper program not started.",
-    "Das Hilfsprogramm hat kein Ergebnis geliefert (Code {code}).": "The helper program returned no result (code {code}).",
-    "Zeitüberschreitung beim Schreiben der hosts-Datei.": "Timeout while writing the hosts file.",
     "Abgebrochen (keine Administratorrechte erteilt).": "Cancelled (no administrator rights granted).",
     # connection watch
     "Fehler: {error}": "Error: {error}",
@@ -1274,6 +1271,8 @@ EN = {
         "End of round detected: median {off} against the end on the page ({n} rounds; + = later)",
     "{n} Mio.": "{n}M",
     "Ø BP": "Avg. BP",
+    '{n} × Match überschneidet sich mit einer Runde – nur die Runde zählt.':
+        '{n} × a match overlaps a round – only the round counts.',
     "✓ {n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.":
         "✓ {n} × end of round not detected, but counted with the length from the stats page.",
     # statistics: official data in the tables, check in tab Erkennung (1.36)
@@ -1928,8 +1927,10 @@ EN = {
         'subtitle: times missing',
     'zu viele Untertitel':
         'too many subtitles',
-    'Untertitel {a}–{b}':
-        'subtitle {a}–{b}',
+    'Untertitel {a}–{b}: „{t}“':
+        'subtitle {a}–{b}: “{t}”',
+    '{ki}: Diesem API-Key fehlt das Recht, die Liste der Modelle zu lesen („api.model.read“) – in der {ki_site} erlauben („API-Key holen“ öffnet sie).':
+        '{ki}: this API key lacks the right to read the list of models (“api.model.read”) – allow it in the {ki_site} (“Get API key” opens it).',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}: this API key may not send requests – check it in the {ki_site} (“Get API key” opens it).',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
@@ -2107,7 +2108,7 @@ EN = {
     'Spielzeit': 'Play time',
     'vom Map-Banner bis zum Rundenende': 'from the map banner to the end of the round',
     'BP': 'BP',
-    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches ohne erkannte Runde gar nicht.': '{n} saved matches have a loadout, but none of them is in this selection. Custom games only count with the role filter “Custom games”, farming rounds not with “Hide farming”, matches without a detected round not at all.',
+    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches unter einer Minute, vor der ersten Fog-Scout-Runde oder gelöschte gar nicht.': '{n} saved matches have a loadout, but none of them is in this selection. Custom games only count with the role filter “Custom games”, farming rounds not with “Hide farming”, matches shorter than a minute, from before the first Fog Scout round or deleted ones not at all.',
     'DBD-Fenster wieder gross genug – Overlay wieder an.': 'DBD window big enough again – overlay back on.',
     "Overlay anzeigen": "Show the overlay",
     'Hauptschalter: aus = das Programm zeigt im Spiel nichts (Karte, Systemwerte, Heute, Musik). Erkennung, '
@@ -2554,12 +2555,36 @@ EN = {
     'Dein Mikrofon – die Quelle „Mikrofon/AUX“ in OBS bzw. seine Spur im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.': 'Your microphone – the source "Mic/Aux" in OBS, or its track in the instant clip. Everyone in the call must agree to the recording.',
     'Stimmen in der Aufnahme':
         'Voices in the recording',
-    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
-        'Everyone in the call must agree to the recording – ask them first; recording without consent may be a criminal offence. This applies to Discord, the microphone and the desktop sound: in every round, in instant clips (F8) and when you upload to YouTube.',
-    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
-        'Removing Discord again: if OBS writes each sound source to a track of its own, switch Discord off in the clip editor and save again – the new file is then without Discord. The recording and the instant clip themselves keep the sound, also when you upload them.',
+    'In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den Desktop-Ton. Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube.':
+        'Other people may be heard in your recordings too – through Discord, the microphone or the desktop sound. Please tell them beforehand and only record when everyone in the call agrees; in many places this is required. The same goes for instant clips (F8) and uploads to YouTube.',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
+        'Removing Discord again: if OBS writes each sound source to a track of its own, switch Discord off in the clip editor and save again – the new file is then without Discord. The recording and the instant clip themselves keep the sound. What of it goes to YouTube is set under Settings → Connections → YouTube.',
     'Ändern: Einstellungen → Aufnahmen.':
         'To change it: Settings → Recordings.',
+    'Nur den hörbaren Ton hochladen':
+        'Upload only the audible sound',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird höchstens eine Tonspur. Discord und Mikrofon sind darin, wenn sie für den Clip gewählt waren, bei Runden für Sofort-Clips.':
+        'Everyone in the call must agree to the recording – at most one audio track is uploaded. Discord and microphone are in it if they were chosen for the clip, or for instant clips in the case of rounds.',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird höchstens eine Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst (keiner, wenn du jede Quelle abgeschaltet hast), bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dafür gewählt hast. Ist nicht sicher, welche Quelle wo liegt, etwa bei Runden und Clips aus Versionen vor 1.61 oder kurz nach einer Änderung am Ton in OBS, wird nicht hochgeladen und das gesagt. Fog Scout richtet sich nach den Spuren, die OBS meldet, den Ton selbst prüft es nicht. Deine Datei bleibt unverändert, eine Kopie dafür wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        'Behind the audible sound, recordings and instant clips hold every source once more on a track of its own, even one you left out. On: at most one audio track is uploaded. For clips that is the sound you hear when playing them (none if you switched every source off), for rounds a mix of the sources ticked for instant clips. So Discord and microphone are in it if you chose them for that. If it is not certain which source is where, as in rounds and clips from versions before 1.61 or shortly after a change to the sound in OBS, nothing is uploaded and Fog Scout says so. Fog Scout goes by the tracks OBS reports, it does not check the sound itself. Your file stays as it is, a copy made for this is deleted after the upload. Off: the file is uploaded with all its audio tracks.',
+    'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
+        'no source is chosen for the sound (Settings → Recordings → “Instant clip (F8) with sound from”)',
+    'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
+        'it is not certain that this clip\'s first audio track holds only the chosen sources. Without the tick at “Upload only the audible sound” it is uploaded with all its audio tracks',
+    'die gewählten Tonquellen lassen sich in dieser Aufnahme nicht trennen. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        'the chosen sound sources cannot be told apart in this recording. Without the tick at “Upload only the audible sound” it is uploaded with all its audio tracks',
+    'ffmpeg fehlt':
+        'ffmpeg is missing',
+    'die Datei lässt sich nicht lesen':
+        'the file cannot be read',
+    'die Kopie mit nur einer Tonspur ist nicht gelungen':
+        'the copy with only one audio track did not work',
+    'der Ordner für die Kopie ist nicht benutzbar':
+        'the folder for the copy cannot be used',
+    'zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur':
+        'not enough room on {drive} for the copy with only one audio track',
+    'YouTube: bereitet den Upload vor (nur eine Tonspur)':
+        'YouTube: preparing the upload (only one audio track)',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
         'Everyone in the call must agree to the recording – the file is uploaded with all its audio tracks, including Discord and microphone.',
     'Hintergrund': 'Background',
@@ -2765,7 +2790,14 @@ EN = {
         'YouTube: {n} queued – your channel has reached its daily upload limit, next try at {when}',
     'YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}':
         'YouTube: {n} queued – daily quota used up, continues at {when}',
-    'YouTube: lädt {file} hoch ({pct} %)': 'YouTube: uploading {file} ({pct} %)',
+    'YouTube: lädt hoch ({pct} %)':
+        'YouTube: uploading ({pct} %)',
+    'YouTube: hochgeladen':
+        'YouTube: uploaded',
+    'YouTube: hochgeladen, aber nicht in die Playlist – {why}':
+        'YouTube: uploaded, but not into the playlist – {why}',
+    'YouTube: nicht hochgeladen – {why}':
+        'YouTube: not uploaded – {why}',
     'YouTube: hochgeladen – {file}': 'YouTube: uploaded – {file}',
     'YouTube: {error} – neuer Versuch in {s} s': 'YouTube: {error} – trying again in {s} s',
     'YouTube: {n} in der Warteschlange – {why}': 'YouTube: {n} queued – {why}',
@@ -2907,10 +2939,41 @@ EN = {
     # 1.8.45
     'Wichtig: In DBD unter Einstellungen → Grafik den Anzeigemodus „Fenster-Vollbild“ wählen. Im exklusiven Vollbild kann Windows kein Fenster über dem Spiel zeigen – die Karte bliebe unsichtbar.':
         'Important: in DBD under Settings → Graphics choose the display mode "Windowed Fullscreen". In exclusive fullscreen Windows cannot show a window above the game – the map would stay invisible.',
-    'Ungültiger Servername im Auftrag: {name}': 'Invalid server name in the job: {name}',
-    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
-        'The hosts file was changed again right after writing (antivirus or another program?).',
-    'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).': 'No permission to write the hosts file (administrator rights?).',
+    # FSC-0025: the admin helper answers with its exit code; what each means
+    'Programm und Hilfsprogramm passen nicht zusammen. Bitte Fog Scout beenden und neu starten. Die hosts-Datei ist unverändert (Code {code}).':
+        'The program and its helper do not match. Please close Fog Scout and start it again. The hosts file is unchanged (code {code}).',
+    'Windows verweigert den Zugriff auf die hosts-Datei (Virenschutz?). Sie ist unverändert (Code {code}).':
+        'Windows denies access to the hosts file (antivirus?). It is unchanged (code {code}).',
+    'Die hosts-Datei wurde nicht gefunden (Code {code}).':
+        'The hosts file was not found (code {code}).',
+    'Ein anderes Programm benutzt die hosts-Datei gerade. Sie ist unverändert (Code {code}).':
+        'Another program is using the hosts file right now. It is unchanged (code {code}).',
+    'Die Sicherungskopie der hosts-Datei ist nicht gelungen. Die hosts-Datei ist unverändert (Code {code}).':
+        'The backup copy of the hosts file could not be made. The hosts file is unchanged (code {code}).',
+    'Fehler vor dem Schreiben. Die hosts-Datei ist unverändert (Code {code}).':
+        'Error before writing. The hosts file is unchanged (code {code}).',
+    'Keine Sicherungskopie möglich: Neben der hosts-Datei liegt {name}, und das ist keine gewöhnliche Datei. Die hosts-Datei ist unverändert (Code {code}).':
+        'No backup copy possible: {name} lies next to the hosts file and is not an ordinary file. The hosts file is unchanged (code {code}).',
+    'Ein anderes Programm hat die hosts-Datei gerade geändert. Bitte noch einmal anwenden. Fog Scout hat nichts geschrieben (Code {code}).':
+        'Another program has just changed the hosts file. Please apply again. Fog Scout has written nothing (code {code}).',
+    'Das Schreiben ist abgebrochen. Die hosts-Datei kann teilweise geändert sein (Code {code}).':
+        'Writing broke off. The hosts file may be partly changed (code {code}).',
+    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':
+        'The hosts file was changed again right after writing, perhaps by antivirus or another program (code {code}).',
+    'Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code}).':
+        'The hosts file was written but could not be checked afterwards (code {code}).',
+    'Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code}).':
+        'Error after writing had begun. The state of the hosts file is unclear (code {code}).',
+    'Das Ende des Hilfsprogramms war nicht festzustellen. Ob die hosts-Datei geändert wurde, ist unklar.':
+        'The end of the helper program could not be determined. Whether the hosts file was changed is unclear.',
+    'Das Hilfsprogramm endete unerwartet (Code {code}). Ob die hosts-Datei geändert wurde, ist unklar.':
+        'The helper program ended unexpectedly (code {code}). Whether the hosts file was changed is unclear.',
+    'Das Hilfsprogramm arbeitet noch. Das Ergebnis erscheint hier, sobald es fertig ist.':
+        'The helper program is still working. The result appears here as soon as it is done.',
+    'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt.':
+        'Allowed: {names}.\n\nAll other DBD server regions are blocked in the Windows hosts file.',
+    'Windows fragt gleich nach Administratorrechten.':
+        'Windows will ask for administrator rights.',
     # 1.8.46
     'Aufbau der Match-Daten speichern': 'Save the structure of the match data',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':
@@ -3448,6 +3511,8 @@ EN = {
     "Export prüfen": "Check the export",
     "Schickt acht Standbilder des fertigen Schnitts (Bildausschnitt wie im Export, bereits zensierte Bereiche zensiert) an {ki}; {ki} meldet noch lesbare Namen oder Chat und anderes, das so nicht geteilt werden sollte. Ein Klick auf einen Fund springt hin und schlägt einen Zensurkasten vor.": "Sends eight stills of the finished cut (cropped as in the export, censored areas censored) to {ki}; {ki} reports names or chat still readable and anything else that should not be shared like this. A click on a finding jumps there and suggests a censor box.",
     "{ki} prüft {n} Standbilder des fertigen Schnitts …": "{ki} is checking {n} stills of the finished cut …",
+    '{n} von {m} Standbildern geprüft.':
+        '{n} of {m} stills checked.',
     "{ki} hat nichts gefunden, das so nicht geteilt werden sollte.": "{ki} found nothing that should not be shared like this.",
     "Springt hin und schlägt einen Zensurkasten für diese Stelle vor.": "Jumps there and suggests a censor box for this spot.",
     "Springt hin.": "Jumps there.",
@@ -3928,6 +3993,8 @@ EN = {
         "Kills, escapes and bloodpoints come from the stats page – set up the match data once for them.",
     "Nicht gezählt: {n} × Rundenende nicht erkannt (die nächste Map kam, bevor das Ende erkannt wurde). Zuletzt: {map}, {when}.":
         "Not counted: {n} × end of round not detected (the next map came before the end was detected). Last: {map}, {when}.",
+    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming wird hier an kurzen Serien gegen dieselben Gegner, vollen Punkten und eingetragenen Farming-Gegnern erkannt.':
+        '{n} × played without Fog Scout, counted from the match data. “Today” does not count them. Farming is recognised here by short runs against the same opponents, full scores and the farming partners you entered.',
     "{n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.":
         "{n} × end of round not detected, but counted with the length from the stats page.",
     "{n} × Map mitten im Match falsch erkannt (laut Stats-Seite lief da schon ein Match) – nicht gezählt. Zuletzt: {map}, {when}.":
@@ -5593,6 +5660,8 @@ EN = {
     'Nur mit einem bezahlten API-Key: Er muss zu einem Google-Projekt mit aktiver Abrechnung gehören, und du musst mindestens 18 Jahre alt sein. Ob die Abrechnung aktiv ist, kann Fog Scout nicht prüfen. Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.':
         'Only with a paid API key: it must belong to a Google project with active billing, and you must be at least 18 years old. Fog Scout cannot check whether billing is active. What you tick in this box then goes to {company} ({host}): your questions and wishes, the cut and values of your statistics as numbers and – where you allow pictures – pictures that can show player names. It is sent only on your click, with your own API key and at your own cost.',
     # FSC-0016: the choice of the AI service
+    'Gemini nur mit einem bezahlten API-Key (Google-Projekt mit aktiver Abrechnung) und ab 18 Jahren.':
+        'Gemini only with a paid API key (a Google project with active billing) and from the age of 18.',
     'KI-Dienst':
         'AI service',
     'Gilt für alle Funktionen in diesem Kasten. Jeder Dienst hat seinen eigenen API-Key, sein Modell und seine Kosten.':
@@ -5617,4 +5686,57 @@ EN = {
         'Terra – half the price of Sol',
     'Luna – am günstigsten':
         'Luna – cheapest',
+    '{ki}: Mehrere Modelle sind nicht mehr verfügbar – noch einmal versuchen, dann wird das nächste gefragt.':
+        '{ki}: several models are no longer available – try again, then the next one is asked.',
+    'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
+        'Google did not accept "do not store" – stopped, so that nothing is stored there. Fog Scout never allows storing.',
+    'Neustart nötig':
+        'Restart needed',
+    'nicht gespeichert – die Einstellungen liessen sich nicht schreiben, der Key gilt bis zum Beenden':
+        'not saved – the settings could not be written, the key is used until you quit',
+    'Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der neue Key bleibt.':
+        'The deleted key before it may still be in the file on this PC – “Delete key” tries again, the new key stays.',
+    'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
+        "This is another picture: {ki}'s answer is only about the one you asked about.",
+    'Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie nicht.':
+        'Careful: “Apply when saving” is off – the check was made with the censor boxes, the export does not hide them.',
+    'Achtung: {n} Zensur-Kasten/Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
+        'Careful: {n} censor box(es) do not apply for the whole cut – the check hid them all along, in the export the spot can be seen outside their time.',
+    'KI-Karte nach dem Ersetzen der Einstellungen':
+        'AI card after the settings were replaced',
+    'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
+        'Not counting the requests to a model without a known price: {n} in this session, {m} this month.',
+    '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
+        '{ki}: the settings were replaced – please restart Fog Scout first.',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch einmal fragen.':
+        'The AI service, the key or the permission has changed meanwhile – this result is no longer valid. Please ask again.',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
+        'The AI service, the key or the permission has changed meanwhile – nothing of it was used. Please ask again.',
+    '{model} – Preis unbekannt':
+        '{model} – price unknown',
+    'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
+        'Newer model: {model} (price unknown – not used by itself). You can pick it yourself under "Model".',
+    'unbekannt':
+        'unknown',
+    'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
+        'Cost: unknown – Fog Scout knows no price for {model}. Billing is in the {ki_site}.',
+    'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':
+        'Without {n} requests to a model whose price is unknown.',
+    '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
+        '{ki}: the key is deleted here, but the settings could not be saved – it may still be in the file on this PC. Please click "Delete key" once more.',
+    "Nicht gespeichert – der bisherige Key gilt weiter.":
+        "Not saved – the key you had stays valid.",
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        'Forward',
+    'Seite zurück':
+        'Page back',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        "Back to the page and section before (Alt+Left or the mouse's back button).",
+    'Seite vor':
+        'Page forward',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        "Forward again, after going back (Alt+Right or the mouse's forward button).",
+    'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
+        'This project has a zoom and censor boxes. Earlier versions showed the boxes in the wrong place there. Please check every box before you export.',
 }

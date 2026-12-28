@@ -99,7 +99,7 @@ class ChartsCard:
         out = {"kills": charts.kills_chart([k for role_r, k, _e in today if role_r == "killer"]),
                "form": charts.form_chart(form),
                "map": charts.map_chart(map_role, results),
-               "wait": charts.wait_chart([r.wait for r in sorted(rounds, key=lambda r: r.t)
+               "wait": charts.wait_chart([r.wait for r in sorted(history.own(rounds), key=lambda r: r.t)
                                           if r.t >= since and history.normal(r) and r.wait is not None]),
                "_avg": (sum(times) / len(times)) if times else None}
         self._charts_cache = (j, key, out)

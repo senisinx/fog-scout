@@ -1,5 +1,6 @@
-"""1.33.5 (review S2/S4/S5/S6): Fog Scout runs elevated through its task, so a normal program of the same user must
-not be able to steer what it deletes, writes, starts or loads – no links out of the recordings folder, no result
+"""1.33.5 (review S2/S4/S5/S6): Fog Scout ran elevated through its task until 1.57.196, and its helper for the hosts
+file, the setup and a start as administrator still do – so a normal program of the same user must
+not be able to steer what it deletes, writes, starts or loads – no links out of the recordings folder, no written
 file that is really another file, no Windows folder or program taken from the environment or found through PATH."""
 import ast
 import os
@@ -68,37 +69,37 @@ def test_farming_cleanup_does_not_delete_through_a_linked_folder(tmp_path):
     assert victim.exists() and deleted == []
 
 
-# ---- S6: the helpers' result files
-WRITERS = [fsops.open_plain_for_write, hostsedit._open_result]
-
-
-@pytest.mark.parametrize("opener", WRITERS)
-def test_a_plain_result_file_is_written_in_place(opener, tmp_path):
+# ---- S6: a file that is there is written in place (the log, the crash file); the admin helper has no such file (FSC-0025)
+def test_a_plain_file_is_written_in_place(tmp_path):
     f = tmp_path / "result.json"
     f.write_text("old and longer", encoding="utf-8")
-    with opener(str(f)) as fh:
+    with fsops.open_plain_for_write(str(f)) as fh:
         fh.write("{}")
     assert f.read_text(encoding="utf-8") == "{}"
+    f.unlink()
     with pytest.raises(FileNotFoundError):                       # never created again
-        opener(str(tmp_path / "gone.json"))
+        fsops.open_plain_for_write(str(f))
+
+
+def test_a_second_hard_link_is_refused(tmp_path):
+    victim, f = tmp_path / "victim", tmp_path / "result.json"
+    victim.write_bytes(b"keep")
+    os.link(victim, f)
+    with pytest.raises(OSError):
+        fsops.open_plain_for_write(str(f))
+    assert victim.read_bytes() == b"keep"
+    victim.unlink()                                              # one name again
+    fsops.open_plain_for_write(str(f)).close()
 
 
 @posix_links
-@pytest.mark.parametrize("opener", WRITERS)
-def test_a_result_file_that_is_really_another_file_is_not_written(opener, tmp_path):
+def test_a_file_that_is_really_another_file_is_not_written(tmp_path):
     victim = tmp_path / "hosts"
     victim.write_text("keep", encoding="utf-8")
     (tmp_path / "link.json").symlink_to(victim)
-    os.link(victim, tmp_path / "hard.json")
-    for name in ("link.json", "hard.json"):
-        with pytest.raises(OSError):
-            opener(str(tmp_path / name))
+    with pytest.raises(OSError):
+        fsops.open_plain_for_write(str(tmp_path / "link.json"))
     assert victim.read_text(encoding="utf-8") == "keep"
-
-
-def test_the_helper_writes_its_result_through_the_check():
-    src = (PKG / "hostsedit.py").read_text(encoding="utf-8")
-    assert "with _open_result(argv[2]) as fh:" in src
 
 
 # ---- S4/S5: Windows' own folders and programs

@@ -89,6 +89,9 @@ class CommandPalette(QWidget):
         self._entries, self._recent, self._claude = [], [], False
         self._stats = False                           # 1.35: offer „Claude zur Statistik fragen“
         self._answer_ids = None                  # Claude's suggestion shown instead of the ranking
+        self.permit = None                       # FSC-0028: askai.Permit of the question whose answer may be shown
+        self.permit_of = lambda _kind: None      # … made at the click by the App (_palette_permit_of): it goes along in the
+        #                                          event, so it also says which click that was (Codex 04)
         self._return_to = None                   # 1.28 (audit F14): the widget that had the focus before opening
         self.setAccessibleName(_("Befehlspalette"))
         self.card = QFrame(self)
@@ -142,7 +145,7 @@ class CommandPalette(QWidget):
         self._return_to = return_to
         self._entries = [e.prepare() for e in entries]
         self._recent, self._claude = list(recent or ()), bool(claude)
-        self._answer_ids = None
+        self._answer_ids = self.permit = None
         self.answer.hide()
         self.field.blockSignals(True)
         self.field.setText(text)
@@ -162,12 +165,13 @@ class CommandPalette(QWidget):
     def update_entries(self, entries):
         """New entries while open (the settings came once the pages were filled) – the ranking again."""
         self._entries = [e.prepare() for e in entries]
-        if self.isVisible():
+        if not self.isHidden():                       # open – also while the window around it is hidden
             self._fill()
 
     def close_palette(self):
         """Esc or a click beside the card: closed, the focus back where it was (1.28, audit F14)."""
         if self.isVisible():
+            self.permit = None
             self.hide()
             self._give_focus_back()
             self._post("palette_closed")
@@ -189,7 +193,17 @@ class CommandPalette(QWidget):
         self.answer.show()
         self._fill()
 
+    def permit_over(self) -> bool:
+        """FSC-0028 (Codex 11): the answer shown or awaited is of another service or key, or not allowed any more."""
+        return self.permit is not None and not self.permit.holds()
+
+    def _no_answer(self):
+        if self._answer_ids is not None:
+            self._answer_ids = None
+            self._fill()
+
     def show_error(self, text: str):
+        self._no_answer()
         self.answer.setText(text)
         self.answer.setProperty("state", "err")
         self.answer.style().unpolish(self.answer)
@@ -198,6 +212,7 @@ class CommandPalette(QWidget):
         self._fit()
 
     def show_waiting(self):
+        self._no_answer()
         self.answer.setText(_("{ki} denkt nach …"))
         self.answer.setProperty("state", "")
         self.answer.style().unpolish(self.answer)
@@ -207,7 +222,7 @@ class CommandPalette(QWidget):
 
     # ------------------------------------------------------------------ list
     def _typed(self, _text):
-        self._answer_ids = None
+        self._answer_ids = self.permit = None
         self.answer.hide()
         self._fill()
 
@@ -263,7 +278,7 @@ class CommandPalette(QWidget):
             self.rows.setCurrentItem(first)
         self.empty.setVisible(first is None and bool(query.strip()))
         self.rows.setVisible(first is not None)
-        if self.isVisible():
+        if not self.isHidden():
             self._fit()                               # the card as tall as its rows
 
     def _selectable(self):
@@ -285,13 +300,15 @@ class CommandPalette(QWidget):
             return
         kind, value = item.data(ROLE)
         if kind in ("ask", "ask_stats"):
-            self._post("palette_ask" if kind == "ask" else "palette_ask_stats", value)
+            self.permit = self.permit_of(kind)        # FSC-0028 (Codex 04): from the click on no answer to an earlier one
             self.show_waiting()
+            self._post("palette_ask" if kind == "ask" else "palette_ask_stats", (value, self.permit))
             return
         self._recent = palette.remember(self._recent, value.id)
-        self._return_to = None                        # a pick: the place it opens takes the focus
+        self._return_to = self.permit = None          # a pick: the place it opens takes the focus
         self.hide()
-        self._post("palette_pick", (value.id, bool(alt and value.alt)))
+        self._post("palette_pick", (value.id, bool(alt and value.alt)) + (
+            (self.permit_of("ask_stats"),) if value.action.startswith("claude_") else ()))
 
     # ------------------------------------------------------------------ keys, mouse, size
     def eventFilter(self, obj, e):

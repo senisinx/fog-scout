@@ -157,7 +157,16 @@ def soft_wrap(text: str, run: int = 16) -> str:
     return "".join(out)
 
 
-class PlainLabel(QLabel):
+class OwnedLabel(QLabel):
+    """FSC-0028: a status line that knows whose words it shows (``owner``, askai.Shown) – never told from the words."""
+    owner = None
+
+    def setText(self, text, owner=None):         # noqa: N802 – Qt's name
+        self.owner = owner
+        super().setText(text)
+
+
+class PlainLabel(OwnedLabel):
     """1.28 (audit F5): a label for text from outside (Claude's answers): always plain text – "<b>…</b>" or a link is
     shown as typed, never rendered –, wrapped, and long runs without spaces broken (soft_wrap); selectable, never a
     link that could be clicked."""
@@ -171,15 +180,34 @@ class PlainLabel(QLabel):
             self.setProperty("class", cls)
         self.setText(text)
 
-    def setText(self, text):                     # noqa: N802 – Qt's name
-        super().setText(soft_wrap(text))
+    def setText(self, text, owner=None):         # noqa: N802 – Qt's name
+        super().setText(soft_wrap(text), owner)
+
+
+def plain_tip(text: str) -> str:
+    """FSC-0022 (F07): a tooltip with words from outside (an AI's reason). Qt shows a tooltip with a tag as HTML and has
+    no switch for it – so a text with "<" is given as HTML that says exactly these characters."""
+    if "<" not in text:
+        return text
+    import html
+    return "<qt>" + html.escape(text).replace("\n", "<br>") + "</qt>"
+
+
+def ai_changed():
+    """FSC-0028 (8): the service, the key or a permission may be another – every open window that asks a service drops what
+    it shows of an answer from before."""
+    from PySide6.QtWidgets import QApplication
+    for w in QApplication.topLevelWidgets():
+        if hasattr(w, "claude_key"):
+            w._claude_refresh()
 
 
 def relabel(texts: dict):
     """FSC-0016: every widget that shows one of the texts (label, button, box, tab, placeholder, tooltip) shows the new
     one – all windows open now (i18n.set_ai: another AI service). An editor also forgets a talk begun with the
-    other service and asks again whether it may ask."""
+    other service and an answer still on its way (``_claude_refresh``), and asks again whether it may ask."""
     from PySide6.QtWidgets import QAbstractButton, QApplication, QGroupBox, QLineEdit, QTabWidget
+    ai_changed()                                          # first: a window knows its answer by the words it shows
     both = {soft_wrap(a): b for a, b in texts.items()} | {a.upper(): b.upper() for a, b in texts.items()} | texts
 
     def swap(read, write):
@@ -200,10 +228,8 @@ def relabel(texts: dict):
             for i in range(w.count()):
                 swap(lambda i=i: w.tabText(i), lambda t, i=i: w.setTabText(i, t))
     for w in QApplication.topLevelWidgets():
-        if hasattr(w, "claude_key"):
-            if hasattr(w, "_claude_talk"):
-                w._claude_talk = None
-            w._claude_refresh()
+        if hasattr(w, "_claude_talk"):                    # ai_changed said so when a talk or a question ended with it
+            w._claude_talk = None
 
 
 def _label(text="", cls=None, wrap=False):
@@ -316,6 +342,55 @@ def steady_scroll(sa):
 # (user: "wo ist calculator hin?" → "wieder in die Seitenleiste"): the calculator has its row again
 NAV_PARENT = {"server": ("settings", N_("Einstellungen"))}
 NAV_HIDDEN = ("server", "log")
+
+
+HISTORY_MAX = 50                   # places the window's back/forward keeps
+
+
+class PageHistory:
+    """FSC-0012: where the user was in the control window, like a browser's history – pure, no Qt in it. A place is
+    (page key, section): the section = the tabs open on that page, outer first, () for a page without any. ``top``
+    is the place now; only in memory."""
+
+    def __init__(self, first=("", ()), limit: int = HISTORY_MAX):
+        self._limit = max(1, limit)
+        self.places, self.at = [first], 0
+
+    @property
+    def top(self):
+        return self.places[self.at]
+
+    def visit(self, place):
+        """The user went to ``place``: a new entry, what lay ahead is dropped. The place already on display: none."""
+        if place == self.top:
+            return
+        self.places[self.at + 1:] = [place]
+        del self.places[:-self._limit]
+        self.at = len(self.places) - 1
+
+    def correct(self, place):
+        """The entry on display really is ``place`` (its section became known only now, or is gone): no new entry,
+        what lies ahead stays; never the same place twice in a row."""
+        self.places[self.at] = place
+        if self.at + 1 < len(self.places) and self.places[self.at + 1] == place:
+            del self.places[self.at + 1]
+        if self.at and self.places[self.at - 1] == place:
+            del self.places[self.at]
+            self.at -= 1
+
+    def find(self, step: int, leads=lambda _place: True):
+        """Index of the next entry back (``step`` -1) or ahead (+1) that ``leads`` anywhere; None without one."""
+        i = self.at + step
+        while 0 <= i < len(self.places):
+            if leads(self.places[i]):
+                return i
+            i += step
+        return None
+
+    def go(self, index: int):
+        """Stand on entry ``index`` (from ``find``); its place."""
+        self.at = index
+        return self.top
 
 
 def page_head(title: str, page_key: str = "") -> QVBoxLayout:

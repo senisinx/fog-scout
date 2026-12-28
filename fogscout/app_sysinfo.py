@@ -45,9 +45,10 @@ def today_rows(j, now: float, mode: str | None = None, streak: bool = False) -> 
     played today. ``streak`` (setting overlay.today_streak): with the normal rounds a row "SERIE" – the wins (3K+) / escapes
     in a row of the running session (records.session_streak), "–" without one; the row stays while it is on, so
     the card never grows or shrinks between rounds."""
-    d = history.today(j.rounds, now)
+    rounds = history.own(j.rounds)                # FSC-0026: today = what Fog Scout saw itself
+    d = history.today(rounds, now)
     day = history.period_start("day", now)
-    mine = [r for r in j.rounds if r.t >= day and id(r) in j.off]
+    mine = [r for r in rounds if r.t >= day and id(r) in j.off]
     rows = [[(_("HEUTE "), sysinfo.DIM),
              (_("{n} RUNDEN · {time}", n=d["count"], time=fmt_duration(d["total"])), sysinfo.WHITE)]]
     if mode == "normal" or (mode is None and d["normal"]):
@@ -59,7 +60,7 @@ def today_rows(j, now: float, mode: str | None = None, streak: bool = False) -> 
             res += [(" · ", sysinfo.DIM), (_("Ø KILLS "), sysinfo.DIM), (f"{s['kills']:.1f}", sysinfo.WHITE)]
         rows.append(res)
         if streak:
-            run = records.session_streak([r for r in j.rounds if history.normal(r)], j.off, now)
+            run = records.session_streak([r for r in rounds if history.normal(r)], j.off, now)
             text = "–" if run is None else (_("{n} × SIEG", n=run[1]) if run[0] == "killer"
                                             else _("{n} × ENTKOMMEN", n=run[1]))
             rows.append([(_("SERIE "), sysinfo.DIM), (text, sysinfo.WHITE)])
@@ -318,7 +319,7 @@ class SysInfo:
         j = self._joined()
         last = getattr(self, "_today_last", None)
         if last is None or last[0] is not j:              # the latest round, once per joined history
-            self._today_last = last = (j, max(j.rounds, key=lambda r: r.t, default=None))
+            self._today_last = last = (j, max(history.own(j.rounds), key=lambda r: r.t, default=None))
         mode = today_mode(self._hist, self._queue, last[1], bool(self.settings.get("farming_crossplay", True)))
         streak = bool(self.settings["overlay"].get("today_streak", False))
         if cache is None or cache[0] is not j or cache[1] != int(now // 60) or cache[3] != (mode, streak):

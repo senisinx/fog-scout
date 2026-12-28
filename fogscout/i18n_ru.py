@@ -295,6 +295,8 @@ T = {
         'Настройки сохранены: {path}',
     'Das ist keine Einstellungsdatei von Fog Scout ({error}).':
         'Это не файл настроек Fog Scout ({error}).',
+    'Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben.':
+        'Не удалось проверить шаблоны монтажа из файла – остаются прежние.',
     'Einstellungen importiert aus {path}.':
         'Настройки импортированы из {path}.',
     'Bitte das Programm jetzt neu starten.':
@@ -435,6 +437,10 @@ T = {
         'Режим игры',
     'Eigener Charakter':
         'Свой персонаж',
+    'Herkunft':
+        'Источник',
+    'nur Match-Daten':
+        'только данные матча',
     'Eigene Perks':
         'Свои навыки',
     'JSON (für eigene Auswertungen)':
@@ -657,8 +663,6 @@ T = {
         'Ни один регион не ответил (интернет/брандмауэр/VPN?).',
     'Bitte mindestens eine Region auswählen.':
         'Выберите хотя бы один регион.',
-    'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt. Windows fragt gleich nach Administratorrechten.':
-        'Разрешены: {names}.\n\nВсе остальные регионы серверов DBD блокируются в файле hosts Windows. Windows запросит права администратора.',
     '{n} vorhandene Einträge anderer Programme (z. B. Make Your Choice) für DBD-Server werden dabei entfernt.':
         'Существующие записи других программ (например, Make Your Choice) для серверов DBD будут удалены: {n}.',
     'Danach DBD neu starten, damit es wirkt.':
@@ -673,8 +677,6 @@ T = {
         'Удалить из файла hosts все блокировки регионов серверов DBD (включая блокировки Make Your Choice)?',
     'Alle Sperren für DBD-Serverregionen aus der hosts-Datei entfernen?':
         'Удалить из файла hosts все блокировки регионов серверов DBD?',
-    'Windows fragt gleich nach Administratorrechten. Danach DBD neu starten.':
-        'Windows запросит права администратора. Затем перезапустите DBD.',
     'Serverregionen freigeben':
         'Разрешить регионы серверов',
     'Alle Regionen freigegeben':
@@ -741,12 +743,6 @@ T = {
         'имя не удаётся разрешить',
     'Start mit Administratorrechten fehlgeschlagen (Fehler {code}).':
         'Не удалось запустить с правами администратора (ошибка {code}).',
-    'Hilfsprogramm nicht gestartet.':
-        'Вспомогательная программа не запущена.',
-    'Das Hilfsprogramm hat kein Ergebnis geliefert (Code {code}).':
-        'Вспомогательная программа не вернула результат (код {code}).',
-    'Zeitüberschreitung beim Schreiben der hosts-Datei.':
-        'Тайм-аут при записи файла hosts.',
     'Abgebrochen (keine Administratorrechte erteilt).':
         'Отменено (права администратора не предоставлены).',
     'Fehler: {error}':
@@ -1692,6 +1688,8 @@ T = {
         '{n} млн',
     'Ø BP':
         'Ср. BP',
+    '{n} × Match überschneidet sich mit einer Runde – nur die Runde zählt.':
+        '{n} × матч пересекается с раундом — считается только раунд.',
     '✓ {n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         '✓ {n} × конец раунда не распознан, но засчитан с длительностью со страницы статистики.',
     'Runden vom Map-Banner bis zum Rundenende (ab 1 min), nur lokal gespeichert. Kills, Escapes und Bloodpoints laut stats.deadbydaylight.com, sobald eine Runde dort zugeordnet ist.':
@@ -2424,8 +2422,10 @@ T = {
         'субтитр: нет времени',
     'zu viele Untertitel':
         'слишком много субтитров',
-    'Untertitel {a}–{b}':
-        'субтитр {a}–{b}',
+    'Untertitel {a}–{b}: „{t}“':
+        'субтитр {a}–{b}: «{t}»',
+    '{ki}: Diesem API-Key fehlt das Recht, die Liste der Modelle zu lesen („api.model.read“) – in der {ki_site} erlauben („API-Key holen“ öffnet sie).':
+        '{ki}: у этого ключа API нет права читать список моделей («api.model.read») — разрешите это в {ki_site} («Получить ключ API» открывает её).',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}: этот ключ API не может отправлять запросы — проверьте его в {ki_site} («Получить ключ API» открывает её).',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
@@ -2689,8 +2689,8 @@ T = {
         'от баннера карты до конца раунда',
     'BP':
         'BP',
-    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches ohne erkannte Runde gar nicht.':
-        'У сохранённых матчей ({n}) есть снаряжение, но ни один из них не входит в эту выборку. Свои игры учитываются только с фильтром роли «Свои игры», фарм-раунды — не со «Скрыть фарм», матчи без распознанного раунда — вообще нет.',
+    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches unter einer Minute, vor der ersten Fog-Scout-Runde oder gelöschte gar nicht.':
+        'У сохранённых матчей ({n}) есть снаряжение, но ни один из них не входит в эту выборку. Свои игры учитываются только с фильтром роли «Свои игры», фарм-раунды — не со «Скрыть фарм», матчи короче минуты, до первого раунда Fog Scout и удалённые — вообще нет.',
     'DBD-Fenster wieder gross genug – Overlay wieder an.':
         'Окно DBD снова достаточно большое — оверлей снова включён.',
     'Overlay anzeigen':
@@ -3421,12 +3421,36 @@ T = {
         'Ваш микрофон — источник «Mic/Aux» в OBS или его дорожка в мгновенном клипе. Все участники разговора должны согласиться на запись.',
     'Stimmen in der Aufnahme':
         'Голоса в записи',
-    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
-        'Все участники разговора должны согласиться на запись — спросите их заранее; запись без согласия может быть уголовно наказуема. Это касается Discord, микрофона и звука рабочего стола: в каждом раунде, в мгновенных клипах (F8) и при загрузке на YouTube.',
-    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
-        'Как убрать Discord: если OBS пишет каждый источник звука на свою дорожку, выключите Discord в редакторе клипов и сохраните заново — новый файл будет без Discord. Сама запись и мгновенный клип сохраняют звук, даже если вы их загрузите.',
+    'In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den Desktop-Ton. Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube.':
+        'В ваших записях могут быть слышны и другие люди — через Discord, микрофон или звук рабочего стола. Пожалуйста, предупредите их заранее и записывайте, только если согласны все участники разговора; во многих странах это обязательно. То же касается мгновенных клипов (F8) и загрузок на YouTube.',
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
+        'Как убрать Discord: если OBS пишет каждый источник звука на свою дорожку, выключите Discord в редакторе клипов и сохраните заново — новый файл будет без Discord. Сама запись и мгновенный клип сохраняют звук. Что из этого попадает на YouTube, задаётся в «Настройки → Подключения → YouTube».',
     'Ändern: Einstellungen → Aufnahmen.':
         'Изменить: Настройки → Записи.',
+    'Nur den hörbaren Ton hochladen':
+        'Загружать только слышимый звук',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird höchstens eine Tonspur. Discord und Mikrofon sind darin, wenn sie für den Clip gewählt waren, bei Runden für Sofort-Clips.':
+        'Все участники разговора должны согласиться на запись — загружается не больше одной звуковой дорожки. Discord и микрофон есть в ней, если они были выбраны для клипа, а для раундов — если выбраны для мгновенных клипов.',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird höchstens eine Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst (keiner, wenn du jede Quelle abgeschaltet hast), bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dafür gewählt hast. Ist nicht sicher, welche Quelle wo liegt, etwa bei Runden und Clips aus Versionen vor 1.61 oder kurz nach einer Änderung am Ton in OBS, wird nicht hochgeladen und das gesagt. Fog Scout richtet sich nach den Spuren, die OBS meldet, den Ton selbst prüft es nicht. Deine Datei bleibt unverändert, eine Kopie dafür wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        'Кроме слышимого звука, в записях и мгновенных клипах каждый источник лежит ещё раз на своей дорожке, даже отключённый. Вкл.: загружается не больше одной звуковой дорожки. Для клипов это звук, который вы слышите при воспроизведении (никакого, если вы отключили все источники), для раундов — микс источников, отмеченных для мгновенных клипов. Discord и микрофон есть в ней, если вы выбрали их для этого. Если точно не известно, какой источник где лежит, например в раундах и клипах версий до 1.61 или вскоре после изменения звука в OBS, загрузки не будет, и Fog Scout сообщит об этом. Fog Scout исходит из дорожек, о которых сообщает OBS, сам звук он не проверяет. Ваш файл не меняется, созданная для этого копия удаляется после загрузки. Выкл.: файл загружается со всеми звуковыми дорожками.',
+    'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
+        'для звука не выбран ни один источник («Настройки → Записи → Мгновенный клип (F8) со звуком из»)',
+    'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
+        'нет уверенности, что первая звуковая дорожка этого клипа содержит только выбранные источники. Без галочки «Загружать только слышимый звук» он загружается со всеми звуковыми дорожками',
+    'die gewählten Tonquellen lassen sich in dieser Aufnahme nicht trennen. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        'выбранные источники звука в этой записи нельзя разделить. Без галочки «Загружать только слышимый звук» она загружается со всеми звуковыми дорожками',
+    'ffmpeg fehlt':
+        'нет ffmpeg',
+    'die Datei lässt sich nicht lesen':
+        'файл не читается',
+    'die Kopie mit nur einer Tonspur ist nicht gelungen':
+        'не удалось создать копию с одной звуковой дорожкой',
+    'der Ordner für die Kopie ist nicht benutzbar':
+        'папку для копии нельзя использовать',
+    'zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur':
+        'на {drive} мало места для копии с одной звуковой дорожкой',
+    'YouTube: bereitet den Upload vor (nur eine Tonspur)':
+        'YouTube: подготовка загрузки (только одна звуковая дорожка)',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
         'Все участники разговора должны согласиться на запись — файл загружается со всеми звуковыми дорожками, включая Discord и микрофон.',
     'Hintergrund':
@@ -3797,8 +3821,14 @@ T = {
         'YouTube: в очереди {n} — ваш канал достиг дневного лимита загрузок, новая попытка в {when}',
     'YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}':
         'YouTube: в очереди {n} — дневная квота исчерпана, продолжение в {when}',
-    'YouTube: lädt {file} hoch ({pct} %)':
-        'YouTube: загрузка {file} ({pct} %)',
+    'YouTube: lädt hoch ({pct} %)':
+        'YouTube: загрузка ({pct} %)',
+    'YouTube: hochgeladen':
+        'YouTube: загружено',
+    'YouTube: hochgeladen, aber nicht in die Playlist – {why}':
+        'YouTube: загружено, но не в плейлист — {why}',
+    'YouTube: nicht hochgeladen – {why}':
+        'YouTube: не загружено — {why}',
     'YouTube: hochgeladen – {file}':
         'YouTube: загружено — {file}',
     'YouTube: {error} – neuer Versuch in {s} s':
@@ -4011,12 +4041,41 @@ T = {
         'Сиреневый пол, полупрозрачный — и в игре.',
     'Wichtig: In DBD unter Einstellungen → Grafik den Anzeigemodus „Fenster-Vollbild“ wählen. Im exklusiven Vollbild kann Windows kein Fenster über dem Spiel zeigen – die Karte bliebe unsichtbar.':
         'Важно: в DBD в «Настройки → Графика» выберите режим отображения «Оконный полноэкранный». В эксклюзивном полноэкранном режиме Windows не может показать окно поверх игры — карта останется невидимой.',
-    'Ungültiger Servername im Auftrag: {name}':
-        'Неверное имя сервера в задании: {name}',
-    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
-        'Файл hosts снова изменился сразу после записи (антивирус или другая программа?).',
-    'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
-        'Нет разрешения на запись файла hosts (права администратора?).',
+    # FSC-0025: the admin helper answers with its exit code; what each means
+    'Programm und Hilfsprogramm passen nicht zusammen. Bitte Fog Scout beenden und neu starten. Die hosts-Datei ist unverändert (Code {code}).':
+        'Программа и вспомогательная программа не подходят друг к другу. Закройте Fog Scout и запустите снова. Файл hosts не изменён (код {code}).',
+    'Windows verweigert den Zugriff auf die hosts-Datei (Virenschutz?). Sie ist unverändert (Code {code}).':
+        'Windows отказывает в доступе к файлу hosts (антивирус?). Он не изменён (код {code}).',
+    'Die hosts-Datei wurde nicht gefunden (Code {code}).':
+        'Файл hosts не найден (код {code}).',
+    'Ein anderes Programm benutzt die hosts-Datei gerade. Sie ist unverändert (Code {code}).':
+        'Файл hosts сейчас использует другая программа. Он не изменён (код {code}).',
+    'Die Sicherungskopie der hosts-Datei ist nicht gelungen. Die hosts-Datei ist unverändert (Code {code}).':
+        'Не удалось создать резервную копию файла hosts. Файл hosts не изменён (код {code}).',
+    'Fehler vor dem Schreiben. Die hosts-Datei ist unverändert (Code {code}).':
+        'Ошибка до начала записи. Файл hosts не изменён (код {code}).',
+    'Keine Sicherungskopie möglich: Neben der hosts-Datei liegt {name}, und das ist keine gewöhnliche Datei. Die hosts-Datei ist unverändert (Code {code}).':
+        'Резервная копия невозможна: рядом с файлом hosts находится {name}, и это не обычный файл. Файл hosts не изменён (код {code}).',
+    'Ein anderes Programm hat die hosts-Datei gerade geändert. Bitte noch einmal anwenden. Fog Scout hat nichts geschrieben (Code {code}).':
+        'Другая программа только что изменила файл hosts. Примените ещё раз. Fog Scout ничего не записал (код {code}).',
+    'Das Schreiben ist abgebrochen. Die hosts-Datei kann teilweise geändert sein (Code {code}).':
+        'Запись прервалась. Файл hosts мог измениться частично (код {code}).',
+    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':
+        'Файл hosts был снова изменён сразу после записи, возможно, антивирусом или другой программой (код {code}).',
+    'Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code}).':
+        'Файл hosts записан, но проверить его после этого не удалось (код {code}).',
+    'Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code}).':
+        'Ошибка после начала записи. Состояние файла hosts неясно (код {code}).',
+    'Das Ende des Hilfsprogramms war nicht festzustellen. Ob die hosts-Datei geändert wurde, ist unklar.':
+        'Не удалось установить, как завершилась вспомогательная программа. Неясно, изменён ли файл hosts.',
+    'Das Hilfsprogramm endete unerwartet (Code {code}). Ob die hosts-Datei geändert wurde, ist unklar.':
+        'Вспомогательная программа неожиданно завершилась (код {code}). Неясно, изменён ли файл hosts.',
+    'Das Hilfsprogramm arbeitet noch. Das Ergebnis erscheint hier, sobald es fertig ist.':
+        'Вспомогательная программа ещё работает. Результат появится здесь, как только она закончит.',
+    'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt.':
+        'Разрешены: {names}.\n\nВсе остальные регионы серверов DBD блокируются в файле hosts Windows.',
+    'Windows fragt gleich nach Administratorrechten.':
+        'Windows запросит права администратора.',
     'Aufbau der Match-Daten speichern':
         'Сохранить структуру данных матчей',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':
@@ -4739,6 +4798,8 @@ T = {
         'Отправляет {ki} восемь кадров готового монтажа (обрезанных как в экспорте, с применённой цензурой); {ki} сообщает о ещё читаемых именах или чате и обо всём прочем, чем не стоит так делиться. Щелчок по находке переходит туда и предлагает область цензуры.',
     '{ki} prüft {n} Standbilder des fertigen Schnitts …':
         '{ki} проверяет кадры готового монтажа ({n})…',
+    '{n} von {m} Standbildern geprüft.':
+        'Проверено кадров: {n} из {m}.',
     '{ki} hat nichts gefunden, das so nicht geteilt werden sollte.':
         '{ki} не нашёл ничего, чем не стоит так делиться.',
     'Springt hin und schlägt einen Zensurkasten für diese Stelle vor.':
@@ -5293,6 +5354,8 @@ T = {
         'Убийства, побеги и очки крови берутся со страницы статистики — для этого один раз настройте данные матчей.',
     'Nicht gezählt: {n} × Rundenende nicht erkannt (die nächste Map kam, bevor das Ende erkannt wurde). Zuletzt: {map}, {when}.':
         'Не засчитано: {n} × конец раунда не распознан (следующая карта появилась раньше, чем был распознан конец). Последний: {map}, {when}.',
+    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming wird hier an kurzen Serien gegen dieselben Gegner, vollen Punkten und eingetragenen Farming-Gegnern erkannt.':
+        '{n} × сыграно без Fog Scout, засчитано по данным матчей. «Сегодня» их не учитывает. Фарм здесь распознаётся по коротким сериям против тех же противников, полным очкам и указанным партнёрам по фарму.',
     '{n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         '{n} × конец раунда не распознан, но засчитан с длительностью со страницы статистики.',
     '{n} × Map mitten im Match falsch erkannt (laut Stats-Seite lief da schon ein Match) – nicht gezählt. Zuletzt: {map}, {when}.':
@@ -7127,6 +7190,8 @@ T = {
     'Nur mit einem bezahlten API-Key: Er muss zu einem Google-Projekt mit aktiver Abrechnung gehören, und du musst mindestens 18 Jahre alt sein. Ob die Abrechnung aktiv ist, kann Fog Scout nicht prüfen. Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.':
         'Только с платным API-ключом: он должен принадлежать проекту Google с включённой оплатой, и вам должно быть не менее 18 лет. Fog Scout не может проверить, включена ли оплата. То, что вы отметите в этом блоке, будет отправляться в {company} ({host}): ваши вопросы и пожелания, монтаж и значения вашей статистики в виде чисел, а там, где вы разрешили изображения, — изображения, на которых могут быть видны имена игроков. Отправка происходит только по вашему щелчку, с вашим собственным API-ключом и за ваш счёт.',
     # FSC-0016: the choice of the AI service
+    'Gemini nur mit einem bezahlten API-Key (Google-Projekt mit aktiver Abrechnung) und ab 18 Jahren.':
+        'Gemini — только с платным API-ключом (проект Google с включённой оплатой) и с 18 лет.',
     'KI-Dienst':
         'Сервис ИИ',
     'Gilt für alle Funktionen in diesem Kasten. Jeder Dienst hat seinen eigenen API-Key, sein Modell und seine Kosten.':
@@ -7151,4 +7216,57 @@ T = {
         'Terra — вдвое дешевле Sol',
     'Luna – am günstigsten':
         'Luna — самая дешёвая',
+    '{ki}: Mehrere Modelle sind nicht mehr verfügbar – noch einmal versuchen, dann wird das nächste gefragt.':
+        '{ki}: несколько моделей больше недоступны — попробуйте ещё раз, тогда будет запрошена следующая.',
+    'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
+        'Google не принял указание «не сохранять» — остановлено, чтобы там ничего не сохранялось. Fog Scout никогда не разрешает сохранение.',
+    'Neustart nötig':
+        'Нужен перезапуск',
+    'nicht gespeichert – die Einstellungen liessen sich nicht schreiben, der Key gilt bis zum Beenden':
+        'не сохранён – не удалось записать настройки, ключ действует до выхода',
+    'Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der neue Key bleibt.':
+        'Удалённый прежний ключ может ещё оставаться в файле на этом ПК – «Удалить ключ» попробует снова, новый ключ останется.',
+    'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
+        'Здесь другой кадр: ответ {ki} относится только к тому, о котором вы спрашивали.',
+    'Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie nicht.':
+        'Внимание: «Применять при сохранении» выключено – проверка шла с областями цензуры, а экспорт их не скрывает.',
+    'Achtung: {n} Zensur-Kasten/Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
+        'Внимание: областей цензуры, действующих не весь монтаж: {n} – при проверке они были скрыты всё время, а в экспорте это место видно вне их времени.',
+    'KI-Karte nach dem Ersetzen der Einstellungen':
+        'Карточка ИИ после замены настроек',
+    'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
+        'Без запросов к модели с неизвестной ценой: {n} в этом сеансе, {m} в этом месяце.',
+    '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
+        '{ki}: настройки заменены — сначала перезапустите Fog Scout.',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch einmal fragen.':
+        'Тем временем изменились ИИ-сервис, ключ или разрешение — результат больше не действителен. Спросите ещё раз.',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
+        'Тем временем изменились ИИ-сервис, ключ или разрешение — ничего из этого не использовано. Спросите ещё раз.',
+    '{model} – Preis unbekannt':
+        '{model} — цена неизвестна',
+    'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
+        'Более новая модель: {model} (цена неизвестна — сама не используется). Её можно выбрать вручную в поле «Модель».',
+    'unbekannt':
+        'неизвестно',
+    'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
+        'Стоимость: неизвестна — Fog Scout не знает цену {model}. Счета — в {ki_site}.',
+    'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':
+        'Без запросов к модели с неизвестной ценой ({n}).',
+    '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
+        '{ki}: ключ здесь удалён, но сохранить настройки не удалось — он может ещё оставаться в файле на этом ПК. Нажмите «Удалить ключ» ещё раз.',
+    "Nicht gespeichert – der bisherige Key gilt weiter.":
+        "Не сохранено — действует прежний ключ.",
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        'Вперёд',
+    'Seite zurück':
+        'Страница назад',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        'Назад к предыдущей странице и разделу (Alt+← или кнопка «Назад» на мыши).',
+    'Seite vor':
+        'Страница вперёд',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        'Снова вперёд после возврата (Alt+→ или кнопка «Вперёд» на мыши).',
+    'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
+        'В этом проекте есть зум и области цензуры. Прежние версии показывали эти области не на том месте. Проверьте каждую область перед экспортом.',
 }

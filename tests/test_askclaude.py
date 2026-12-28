@@ -101,9 +101,11 @@ def test_a_broken_answer_or_a_refusal_is_an_error_not_a_crash():
                                             (400, {"error": {"message": "Your credit balance is too low"}}, "quota"),
                                             (500, {}, "busy"), (529, {}, "busy"), (400, {}, "request"),
                                             (413, {}, "request"), (404, {}, "dearer"), (418, {}, "net")])
-def test_http_errors_have_a_kind(opener, code, body, kind):
-    err = urllib.error.HTTPError(askclaude.ENDPOINT, code, "x", {}, io.BytesIO(json.dumps(body).encode()))
-    opener(error=err)
+def test_http_errors_have_a_kind(monkeypatch, code, body, kind):
+    class Refuses(FakeOpener):
+        def open(self, req, timeout=None):               # a new answer to every request: one is read only once
+            raise urllib.error.HTTPError(askclaude.ENDPOINT, code, "x", {}, io.BytesIO(json.dumps(body).encode()))
+    monkeypatch.setattr(askai, "OPENER", Refuses())
     with pytest.raises(askai.AskError) as e:
         askai.ask(KEY, "frage", CATALOGUE)
     assert e.value.kind == kind
@@ -128,7 +130,7 @@ def test_the_asker_thread_posts_answers_and_errors_and_keeps_no_question(opener)
     a.start()
     a.ask(KEY, "scannen?", CATALOGUE)
     kind, kw = got.get(timeout=10)
-    assert kind == "answer" and kw == {"answer": "Hier.", "ids": ["a:scan"], "question": "scannen?"}
+    assert kind == "answer" and kw == {"answer": "Hier.", "ids": ["a:scan"], "question": "scannen?", "permit": None}
     o.error = urllib.error.URLError("offline")
     a.ask(KEY, "nochmal?", CATALOGUE)
     kind, kw = got.get(timeout=10)
@@ -146,18 +148,17 @@ def model():
     askai.set_model("opus")
 
 
-def test_the_picked_model_is_sent_and_only_sonnet_goes_with_the_fallback(opener, model):
-    """FSC-0016: Opus without Anthropic's own stand-in, which may be a dearer model."""
+def test_the_picked_model_is_sent_and_none_goes_with_the_fallback(opener, model):
+    """FSC-0022: without Anthropic's own stand-in, which may be a dearer model."""
     o = opener(reply=_answer("ok", []))
-    for key, want, fallback in (("sonnet", "claude-sonnet-5-6", True), ("haiku", "claude-haiku-5-5", False),
-                                ("nonsense", askclaude.MODEL, False)):
+    for key, want in (("sonnet", "claude-sonnet-5-6"), ("haiku", "claude-haiku-5-5"), ("nonsense", askclaude.MODEL)):
         model(key)
         askai.ask(KEY, "frage", CATALOGUE)
         req, _t = o.requests[-1]
         body = json.loads(req.data.decode("utf-8"))
         headers = {k.lower(): v for k, v in req.header_items()}
         assert body["model"] == want
-        assert ("fallbacks" in body) is fallback and ("anthropic-beta" in headers) is fallback
+        assert "fallbacks" not in body and "anthropic-beta" not in headers
 
 
 def test_the_cost_comes_from_the_usage_at_list_price():
@@ -243,17 +244,17 @@ def test_an_answer_cut_off_at_the_token_limit_says_so(opener):
 
 
 def test_a_reply_is_priced_as_the_model_that_answered(opener):
-    """1.50.5 (review): a server-side fallback answers with another model – the estimate takes that model's price;
-    a model without a known price counts as the one that was asked."""
+    """1.50.5 (review): another model than the one that was asked answered – the estimate takes that model's price;
+    FSC-0028 (11, owner): the cost of a model without a known price is unknown (it counted as the one that was asked)."""
     usage = {"input_tokens": 1_000_000}
     before = askai.service().meter.usd
     opener(reply={"model": "claude-haiku-5-5", "usage": usage, "content": []})
     askai.send(KEY, {"model": "claude-opus-5-5"})
     assert askai.service().meter.usd - before == pytest.approx(0.10)
-    before = askai.service().meter.usd
+    before, unpriced = askai.service().meter.usd, askai.service().meter.unpriced
     opener(reply={"model": "something-else", "usage": usage, "content": []})
     askai.send(KEY, {"model": "claude-opus-5-5"})
-    assert askai.service().meter.usd - before == pytest.approx(4.0)
+    assert askai.service().meter.usd == before and askai.service().meter.unpriced == unpriced + 1
     # Sonnet reads the cache at 0.10 $ per million tokens (was listed as 0.20)
     assert askclaude.cost_usd("claude-sonnet-5-5", {"cache_read_input_tokens": 1_000_000}) == pytest.approx(0.10)
 
@@ -307,6 +308,8 @@ class Service:
 @pytest.fixture
 def service(monkeypatch, model):
     def make(clock=None, **kw):
+        for mid, line in (("claude-opus-5-9", "opus"), ("claude-sonnet-5-9", "sonnet")):     # new ones, prices entered
+            monkeypatch.setitem(askclaude.PRICES, mid, askclaude.price(line))
         s = Service(**kw)
         monkeypatch.setattr(askai, "OPENER", s)
         monkeypatch.setattr(askclaude, "available", AVAILABLE)
@@ -398,7 +401,9 @@ def test_an_answer_that_missed_its_schema_is_unreadable():
     assert e.value.kind == "bad"
 
 
-def test_the_price_of_a_new_model_is_that_of_its_line():
-    for mid, price in (("claude-opus-5-9", 4.0), ("claude-sonnet-7", 2.0), ("claude-opus-5", 5.0), ("?", 4.0)):
+def test_only_a_model_of_the_list_has_a_price():
+    """FSC-0022 (owner, 26.12.2026): a new model no longer gets the price of its line."""
+    for mid, price in (("opus", 4.0), ("claude-opus-5", 5.0), ("claude-sonnet-5-6", 2.0)):
         assert askclaude.cost_usd(mid, {"input_tokens": 1_000_000}) == pytest.approx(price)
+    assert askclaude.cost_usd("claude-opus-5-9", {"input_tokens": 1_000_000}) is None and askclaude.price("?") is None
     assert askclaude.model_name("claude-haiku-4-5-20251001") == "Haiku 4.5" and askclaude.model_name("gpt") == ""

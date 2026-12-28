@@ -24,8 +24,10 @@ def test_setup_asks_the_launcher_for_a_supported_python_newest_first():
 
 def test_readmes_name_the_same_python_range():
     assert "Python 3.12, 3.13 oder 3.14" in _read("start.bat")
-    assert "3.12 bis 3.14" in _read("README.de.md")
-    assert "3.12 to 3.14" in _read("README.md")
+    for name in ("README.de.md", "docs/HANDBUCH.de.md"):
+        assert "3.12 bis 3.14" in _read(name)
+    for name in ("README.md", "docs/MANUAL.md"):
+        assert "3.12 to 3.14" in _read(name)
 
 
 def test_the_program_and_the_updater_ignore_python_environment_variables():

@@ -149,6 +149,8 @@ class ServerTab:
             who = "Make Your Choice" if st["myc"] else _("anderen Programmen")
             text += _(" Es gibt {n} Einträge von {who} für DBD-Server (werden beim Anwenden ersetzt).",
                       n=st["foreign"], who=who)
+        if self._srv_job == "late":
+            text = _("Das Hilfsprogramm arbeitet noch. Das Ergebnis erscheint hier, sobald es fertig ist.")
         self.srv_status.set(text)
         self._srv_render()
         if log_summary and (st["own"] or st["foreign"]):
@@ -172,20 +174,24 @@ class ServerTab:
             self.events.put(("srv_ping", res))
         threading.Thread(target=work, daemon=True, name="ping").start()
 
+    # FSC-0025: the helper's run – "" none, "run" while everything waits for it, "late" when it takes longer: then the
+    # ping is free again (_srv_busy is the ping's from there on), "apply" and "release" stay locked until it ends
+    _srv_job = ""
+
     def _srv_lock(self):
         """1.24.5 (review): "Auswahl anwenden"/"Alles freigeben" only with a readable hosts file – also after a ping
-        or a job, which enable every button again ("Ping messen" never touches the file)."""
-        err = bool((self.srv_state or {}).get("error"))
+        or a job, which enable every button again ("Ping messen" never touches the file) – and never beside a helper
+        that still works."""
+        off = bool((self.srv_state or {}).get("error")) or bool(self._srv_job)
         for b in self.srv_btns[1:]:
-            b.state(["disabled"] if err else ["!disabled"])
+            b.state(["disabled"] if off else ["!disabled"])
 
     def _srv_ping_done(self, res):
         self._srv_busy = False
         self._srv_last_ping = time.time()
-        for b in self.srv_btns:
-            b.state(["!disabled"])
+        self.srv_btns[0].state(["!disabled"])
+        self._srv_lock()
         if "_error" in res:
-            self._srv_lock()
             self._srv_render()
             self.srv_status.set(_("Ping fehlgeschlagen: {error}", error=res["_error"]))
             ui.level(self.srv_status_label, "err")
@@ -200,7 +206,7 @@ class ServerTab:
             ui.level(self.srv_status_label, "warn")                     # 1.24.5: a failure, said in amber too
 
     def srv_apply(self):
-        if self._srv_busy:
+        if self._srv_busy or self._srv_job:
             return
         sel = [c for c, _, _ in regions.REGIONS if c in self.srv_sel]
         if not sel:
@@ -212,18 +218,17 @@ class ServerTab:
         names = ", ".join(_(regions.NAMES[c]) for c in sel)
         foreign = self.srv_state.get("foreign", 0)
         msg = _("Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei "
-                "gesperrt. Windows fragt gleich nach Administratorrechten.", names=names)
+                "gesperrt.", names=names) + self._srv_asks()
         if foreign:
             msg += "\n\n" + _("{n} vorhandene Einträge anderer Programme (z. B. Make Your Choice) für DBD-Server "
                                  "werden dabei entfernt.", n=foreign)
         msg += "\n\n" + _("Danach DBD neu starten, damit es wirkt.")
         if not self._ask(_("Serverregionen anwenden"), msg, self.srv_apply, ok_text=_("Anwenden")):
             return
-        self._srv_run({"block": regions.block_list(sel), "allowed": sel, "remove_foreign": True},
-                      _("Nur noch {names} erlaubt", names=names))
+        self._srv_run(sel, _("Nur noch {names} erlaubt", names=names))
 
     def srv_release(self):
-        if self._srv_busy:
+        if self._srv_busy or self._srv_job:
             return
         st = self.srv_state
         if not st.get("own") and not st.get("foreign"):
@@ -231,13 +236,19 @@ class ServerTab:
             return
         msg = (_("Alle Sperren für DBD-Serverregionen aus der hosts-Datei entfernen (auch die von Make Your Choice)?")
                if st.get("myc") else _("Alle Sperren für DBD-Serverregionen aus der hosts-Datei entfernen?"))
-        msg += "\n\n" + _("Windows fragt gleich nach Administratorrechten. Danach DBD neu starten.")
+        msg += self._srv_asks() + "\n\n" + _("Danach DBD neu starten, damit es wirkt.")
         if not self._ask(_("Serverregionen freigeben"), msg, self.srv_release, ok_text=_("Freigeben")):
             return
-        self._srv_run({"block": [], "remove_foreign": True}, _("Alle Regionen freigegeben"))
+        self._srv_run(None, _("Alle Regionen freigegeben"))
 
-    def _srv_run(self, job, label):
-        self._srv_busy = True
+    @staticmethod
+    def _srv_asks() -> str:
+        """Not when the program has the rights already: then Windows asks nothing."""
+        return "" if regions._already_elevated() else " " + _("Windows fragt gleich nach Administratorrechten.")
+
+    def _srv_run(self, allowed, label):
+        """``allowed``: the regions that stay, None = all of them."""
+        self._srv_busy, self._srv_job = True, "run"
         for b in self.srv_btns:
             b.state(["disabled"])
         self.srv_status.set(_("Warte auf Windows (Administratorrechte) …"))
@@ -246,16 +257,24 @@ class ServerTab:
 
         def work():
             try:
-                res = regions.run_job(job, hwnd=hwnd)
+                res = regions.run_job(allowed, hwnd=hwnd, waiting=lambda: self.events.put(("srv_wait",)))
             except Exception as e:
                 res = {"ok": False, "error": f"{type(e).__name__}: {e}"}
             self.events.put(("srv_job", res, label))
         threading.Thread(target=work, daemon=True, name="hosts").start()
 
+    def _srv_waiting(self):
+        """The helper takes longer than usual: said, and the ping is free – the result still comes (_srv_job_done)."""
+        self._srv_busy, self._srv_job = False, "late"
+        self.srv_btns[0].state(["!disabled"])
+        self._srv_refresh()
+
     def _srv_job_done(self, res, label):
-        self._srv_busy = False
-        for b in self.srv_btns:
-            b.state(["!disabled"])
+        if self._srv_job != "late":                    # else the mark is a ping's that still runs
+            self._srv_busy = False
+        self._srv_job = ""
+        if not self._srv_busy:
+            self.srv_btns[0].state(["!disabled"])
         self._srv_refresh()
         if res.get("ok"):
             if res.get("changed", True):

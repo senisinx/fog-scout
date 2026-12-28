@@ -1,12 +1,14 @@
 """Clip editor (1.5.1), the ffmpeg side: probing, single frames, the timeline's moments, cutting (stream copy and
 frame exact), the sound stretch and the frame player – on a small clip ffmpeg generates itself. Skipped without
 imageio-ffmpeg."""
+import itertools
 import os
 import re
 import subprocess
 import sys
 import threading
 import time
+import types
 
 import pytest
 
@@ -15,6 +17,17 @@ from fogscout import clipedit, obsrec  # noqa: E402
 
 FF = obsrec.ffmpeg_exe()
 pytestmark = pytest.mark.skipif(FF is None, reason="imageio-ffmpeg not installed")
+BRAKE_S = 120                    # FSC-0023: ends a test that hangs. No test measures speed with it: a busy PC starts an
+#                                  ffmpeg seconds late, so the tests wait for what must happen, not for a time
+
+
+def _until(app, happened, pause=0.02):
+    """Turn the event loop until ``happened()`` is true; what it gave last (falsy: the brake pulled)."""
+    end = time.monotonic() + BRAKE_S
+    while not (got := happened()) and time.monotonic() < end:
+        app.processEvents()
+        time.sleep(pause)
+    return got
 
 
 @pytest.fixture(scope="module")
@@ -75,10 +88,17 @@ def test_probe_reads_length_size_and_frame_rate(clip, tmp_path):
 
 def test_a_single_frame_comes_as_a_small_picture(clip):
     info = clipedit.probe(clip, FF)
-    t0 = time.time()
-    img = clipedit.frame_at(clip, 7.5, height=90, info=info, ffmpeg=FF)
+    runs = []
+
+    def run(args):
+        runs.append(args)
+        return subprocess.run(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, timeout=BRAKE_S).stdout
+    img = clipedit.frame_at(clip, 7.5, height=90, info=info, ffmpeg=FF, run=run)
     assert img is not None and img.size == (160, 90) and img.mode == "RGB"
-    assert time.time() - t0 < 5
+    # quick because ffmpeg jumps there (-ss before -i) and reads one picture – not a time: the start alone can take 5 s
+    (args,) = runs
+    assert args[args.index("-ss") + 1] == "7.500" and args.index("-ss") < args.index("-i")
+    assert args[args.index("-frames:v") + 1] == "1"
     assert clipedit.frame_at(clip, 7.5, info=clipedit.Info(), ffmpeg=FF) is None     # nothing known: no picture
     a, b = clipedit.frame_at(clip, 1.0, 90, info, FF), clipedit.frame_at(clip, 9.0, 90, info, FF)
     assert a.tobytes() != b.tobytes()                                              # testsrc moves: other moment
@@ -184,10 +204,7 @@ def test_the_clip_window_mixes_the_sound_only_with_the_tracks_for_it(clip, four_
         assert "ohne Ton" in win.size_label.text()
         # 1.8.18 (user: "Discord hört man gar nicht"): a source whose track is silent says so – here the microphone
         assert clipedit.track_levels(four_track, 4, FF)[3] <= clipedit.SILENT_DB < clipedit.track_levels(four_track, 4, FF)[2]
-        deadline = time.monotonic() + 20
-        while not win._silent and time.monotonic() < deadline:
-            app.processEvents()
-            time.sleep(0.02)
+        _until(app, lambda: win._silent)
         assert win._silent == {"mic"} and "still" in win.mix_boxes["mic"].text()
         assert "still" not in win.mix_boxes["discord"].text() and win.mix_boxes["mic"].isEnabled()
         assert not win.mix_hint.isHidden() and "Mikrofon (Spur 4)" in win.mix_hint.text()
@@ -229,21 +246,22 @@ def test_the_frame_player_streams_frames_at_the_files_pace_and_stops(clip):
     pl = clipedit.FramePlayer(clip, 10.0, info, lambda t, img: got.append((t, img.size)), ended.set, height=90, ffmpeg=FF)
     t0 = time.monotonic()
     pl.start()
-    assert ended.wait(10)
+    assert ended.wait(BRAKE_S)
     took = time.monotonic() - t0
     assert got and got[0][1] == (160, 90) and abs(got[0][0] - 10.0) < 0.05 and got[-1][0] <= 12.1
     assert took >= 1.5                     # ~2 s of film took at least ~2 s (1.34.2, review W11: no upper limit – shared
     #                                        CI runners are slow at times; the wait above bounds it)
     # a stretch with an end, stopped early
-    got, ended = [], threading.Event()
-    pl = clipedit.FramePlayer(clip, 1.0, info, lambda t, img: got.append(t), ended.set, end=8.0, height=90, ffmpeg=FF)
+    got, ended, running = [], threading.Event(), threading.Event()
+    pl = clipedit.FramePlayer(clip, 1.0, info, lambda t, img: (got.append(t), running.set()), ended.set, end=8.0,
+                              height=90, ffmpeg=FF)
     pl.start()
-    time.sleep(0.6)
+    assert running.wait(BRAKE_S)                              # it plays – ffmpeg may have needed seconds to start
     pl.stop()
-    assert ended.wait(5) and got and got[-1] < 3.0
+    assert ended.wait(BRAKE_S) and got[-1] < 3.0
 
 
-def test_the_clip_window_shows_frames_cuts_at_the_marks_and_saves(clip, tmp_path):
+def test_the_clip_window_shows_frames_cuts_at_the_marks_and_saves(clip, tmp_path, monkeypatch):
     """1.5.1: the editor offscreen – thumbnails and a preview picture arrive from the threads, the range follows
     the first mark, I/O set start/end, the clip is written into "Clips" and reported."""
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)     # platform: conftest (offscreen on Linux only –
@@ -253,6 +271,7 @@ def test_the_clip_window_shows_frames_cuts_at_the_marks_and_saves(clip, tmp_path
     app = QApplication.instance() or QApplication([])
     saved, settings, logs = [], {}, []
     clips = str(tmp_path / "Clips")
+    monkeypatch.setattr(qt_clip, "LOAD_TIMEOUT_MS", 1000 * BRAKE_S)      # it must go by itself, not given up after 30 s
     win = qt_clip.ClipWindow(clip, [8.0], clips, mode="copy", sound=False, on_saved=saved.append, compact=True,
                              on_setting=lambda k, v: settings.__setitem__(k, v), log=lambda t, k="System": logs.append((t, k)))
     try:
@@ -261,10 +280,7 @@ def test_the_clip_window_shows_frames_cuts_at_the_marks_and_saves(clip, tmp_path
         assert (win.timeline.start, win.timeline.end) == (0.0, pytest.approx(min(win.info.duration, 18.0)))   # 20 s before … 10 s after
         assert win.loading is not None and win.loading.isVisible() and not win.loading.finished   # 1.8.3: loading screen
         assert win.loading.geometry() == win.rect() and win.loading.bar.maximum() == clipedit.THUMBS + 1
-        deadline = time.time() + 15
-        while time.time() < deadline and not win.loading.finished:
-            app.processEvents()
-            time.sleep(0.02)
+        _until(app, lambda: win.loading.finished)
         assert win.loading.finished and win.loading.isHidden()       # gone once picture and strip are in, not by timeout
         assert win.loading.done_n == clipedit.THUMBS + 1 and "Bildern" in win.loading.detail.text()
         assert len(win.timeline.thumbs) == clipedit.THUMBS and not win.preview.pixmap().isNull()
@@ -280,20 +296,14 @@ def test_the_clip_window_shows_frames_cuts_at_the_marks_and_saves(clip, tmp_path
         assert settings == {"clip_mode": "exact"}
         win.mode_box.setCurrentIndex(0)
         win.save()
-        deadline = time.time() + 30
-        while time.time() < deadline and not saved:
-            app.processEvents()
-            time.sleep(0.02)
+        _until(app, lambda: saved)
         assert saved and saved[0].startswith(clips) and saved[0].endswith(".mp4") and os.path.getsize(saved[0]) > 1000
         assert "Gespeichert" in win.status.text() and logs and logs[-1][1] == "System"
         # playback: frames come, the playhead moves, pause stops it
         win.goto(1.0)
         win.toggle_play()
         assert win.playing and win.player is not None
-        deadline = time.time() + 5
-        while time.time() < deadline and win.timeline.pos < 1.3:
-            app.processEvents()
-            time.sleep(0.02)
+        _until(app, lambda: win.timeline.pos >= 1.3)
         assert win.timeline.pos >= 1.3
         win.toggle_play()
         assert not win.playing and win.player is None
@@ -344,34 +354,36 @@ def test_the_clip_window_offers_discord_and_plays_just_the_clip(clip, tmp_path):
         win.set_end()
         win.watch_clip()
         assert win.playing and win.timeline.pos == 2.0
-        deadline = time.time() + 10
-        while time.time() < deadline and win.playing:
-            app.processEvents()
-            time.sleep(0.02)
+        _until(app, lambda: not win.playing)
         assert not win.playing and win.timeline.pos == 2.0             # back at the clip's start
         assert not win.show_btn.isEnabled()
         win.save()
-        deadline = time.time() + 30
-        while time.time() < deadline and not saved:
-            app.processEvents()
-            time.sleep(0.02)
+        _until(app, lambda: saved)
         assert saved and win.show_btn.isEnabled() and "MB)" in win.status.text()
     finally:
         win.close()
         app.processEvents()
 
 
-def test_the_strip_comes_from_parallel_key_frame_seeks(clip):
+def test_the_strip_comes_from_parallel_key_frame_seeks(clip, monkeypatch):
     """1.8.3 (user: "das Laden optimieren"; 1.7.1 streamed one run over the whole file): thumb_strip fetches every
     picture of the strip as a key frame, several at once, at the strip size; the order is the order of finishing;
     a stop ends it early. frame_at(keyframe=True) gives the key frame at or before the moment."""
     info = clipedit.probe(clip, FF)
     times = clipedit.thumb_times(info.duration, clipedit.THUMBS)
-    t0 = time.time()
-    got = list(clipedit.thumb_strip(clip, times, 54, info, FF))
+    # "quick" = every worker reads at the same time: the first ones wait for each other here – read one after the other
+    # they never meet (BrokenBarrierError). Not a time: each ffmpeg may start seconds late
+    meet, nth, real = threading.Barrier(clipedit.THUMB_WORKERS), itertools.count(), clipedit.frame_at
+
+    def frame_at(*a, **k):
+        if next(nth) < clipedit.THUMB_WORKERS:
+            meet.wait(BRAKE_S)
+        return real(*a, **k)
+    with monkeypatch.context() as m:
+        m.setattr(clipedit, "frame_at", frame_at)
+        got = list(clipedit.thumb_strip(clip, times, 54, info, FF))
     assert sorted(i for i, _img in got) == list(range(clipedit.THUMBS))
     assert all(img.size == (96, 54) and img.mode == "RGB" for _i, img in got)
-    assert time.time() - t0 < 10
     by_index = dict(got)
     assert by_index[0].tobytes() != by_index[clipedit.THUMBS - 1].tobytes()   # key frames every second: the picture moves
     quick = clipedit.frame_at(clip, 7.5, 54, info, FF, keyframe=True)        # key frames at whole seconds (-g 30)
@@ -434,10 +446,7 @@ def test_the_clip_window_censors_with_remembered_boxes(clip, tmp_path):
         win.tool_btn.setChecked(True)
         win._tool_toggled()
         assert win.preview.editing
-        deadline = time.time() + 15                                  # drawing needs the picture on display
-        while time.time() < deadline and win.preview.pixmap().isNull():
-            app.processEvents()
-            time.sleep(0.02)
+        _until(app, lambda: not win.preview.pixmap().isNull())   # drawing needs the picture on display
         assert not win.preview.pixmap().isNull()
         f = win.preview.frame_rect()                                 # draw a box by dragging on the picture
 
@@ -466,10 +475,7 @@ def test_the_clip_window_censors_with_remembered_boxes(clip, tmp_path):
             win.set_end()
             assert [(p.start, p.end) for p in win.parts] == [(1.0, 2.0)]
             win.save()
-            deadline = time.time() + 30
-            while time.time() < deadline and not saved:
-                app.processEvents()
-                time.sleep(0.02)
+            _until(app, lambda: saved)
         finally:
             qt_clip.clipedit.cut = real_cut
         assert saved and calls and calls[0]["censor_style"] == "black" and len(calls[0]["censor"]) == 2
@@ -538,10 +544,7 @@ def test_marking_a_recording_shows_the_compact_editor_beside_the_table(four_trac
         app.rec_table.selection_set(repr(t1))
         app.rec_table.event_generate("<<TreeviewSelect>>")
         assert host.content is None                                 # 1.8.11: built a moment later
-        deadline = time.time() + 3
-        while time.time() < deadline and host.content is None:
-            qapp.processEvents()
-            time.sleep(0.01)
+        _until(qapp, lambda: host.content is not None)
         ed = host.content
         assert ed is not None and ed.compact and not ed.isWindow() and ui_shown(app.rec_host)
         assert ed.info.audio_tracks == 4 and ed.mix() == {"dbd": 1.0, "discord": 0.0, "mic": 1.0}
@@ -556,10 +559,7 @@ def test_marking_a_recording_shows_the_compact_editor_beside_the_table(four_trac
         ed.expand_btn.click()
         full = app._clip_windows[-1]
         assert full is not ed and full.isWindow() and not full.compact
-        deadline = time.time() + 30                                 # 1.18.1: the hand-over waits for the project lookup
-        while time.time() < deadline and full._pstate == "loading":
-            qapp.processEvents()
-            time.sleep(0.01)
+        _until(qapp, lambda: full._pstate != "loading")   # 1.18.1: the hand-over waits for the project lookup
         assert [(p.start, p.end) for p in full.parts] == [(1.0, 3.0)] and full.pos == pytest.approx(1.0)   # 1.16: one clip
         assert len(probed) == 1 and full.info == ed.info and full.info is not ed.info    # the kept probe, a copy
         full.close()
@@ -598,10 +598,7 @@ def test_the_timeline_menu_sets_start_and_end_and_saves_a_still(clip, tmp_path):
         tl.picked.emit("end", 1.0)                                 # before the start: ignored
         assert tl.end == 5.0
         tl.picked.emit("still", 3.0)
-        deadline = time.time() + 10
-        while time.time() < deadline and "Standbild gespeichert" not in win.status.text():
-            app.processEvents()
-            time.sleep(0.02)
+        _until(app, lambda: "Standbild gespeichert" in win.status.text())
         files = os.listdir(clips)
         assert len(files) == 1 and files[0].endswith(".png") and "Bild 0-03.0" in files[0]
         assert Image.open(os.path.join(clips, files[0])).size == (320, 180)       # full size of the recording
@@ -622,10 +619,7 @@ def test_a_source_obs_did_not_have_says_so_instead_of_silent(four_track, tmp_pat
                              compact=True)
     try:
         win.show()
-        deadline = time.monotonic() + 20
-        while not win._absent and time.monotonic() < deadline:
-            app.processEvents()
-            time.sleep(0.02)
+        _until(app, lambda: win._absent)
         assert win._absent == {"mic"} and not win._silent
         assert "in OBS aus" in win.mix_boxes["mic"].text() and "still" not in win.mix_boxes["mic"].text()
         assert win.mix_hint.isHidden()                       # nothing is wrong with OBS here
@@ -655,10 +649,7 @@ def test_threads_never_touch_qt_and_a_closed_editor_ignores_them(clip, four_trac
     t.start()
     t.join()
     assert seen == []                                                # queued, not run in the thread
-    deadline = time.time() + 10
-    while not seen and time.time() < deadline:
-        app.processEvents()
-        time.sleep(0.01)
+    _until(app, lambda: seen)
     assert seen == [({1: -5.0}, threading.main_thread())]            # the window's pump ran it in the GUI thread
     win.close()
     win.bridge.levels.emit({1: -6.0})
@@ -669,10 +660,7 @@ def test_threads_never_touch_qt_and_a_closed_editor_ignores_them(clip, four_trac
     saved = []
     win.on_saved = saved.append                                      # a save that ends after the window closed
     threading.Thread(target=lambda: win.bridge.saved.emit(True, str(tmp_path / "late.mp4"), "")).start()
-    deadline = time.time() + 10
-    while not saved and time.time() < deadline:
-        app.processEvents()
-        time.sleep(0.01)
+    _until(app, lambda: saved)
     assert saved == [str(tmp_path / "late.mp4")]                     # still reaches the clips list
     errors = []
     old_hook = threading.excepthook
@@ -692,10 +680,8 @@ def test_threads_never_touch_qt_and_a_closed_editor_ignores_them(clip, four_trac
             QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
         host.set_content(None)
         QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
-        deadline = time.time() + 20                                   # let the dropped editors' threads run out
-        while time.time() < deadline and any(th.name.startswith("clip-") for th in threading.enumerate()):
-            app.processEvents()
-            time.sleep(0.05)
+        # let the dropped editors' threads run out
+        _until(app, lambda: not any(th.name.startswith("clip-") for th in threading.enumerate()))
     finally:
         threading.excepthook = old_hook
         host.close()
@@ -743,10 +729,7 @@ def test_marking_a_clip_shows_the_compact_editor_beside_the_clips_table(four_tra
         app.clip_table.selection_set(rows["one.mkv"])
         app.clip_table.event_generate("<<TreeviewSelect>>")
         assert host.content is None                                 # built a moment later, like a recording
-        deadline = time.time() + 3
-        while time.time() < deadline and host.content is None:
-            qapp.processEvents()
-            time.sleep(0.01)
+        _until(qapp, lambda: host.content is not None)
         ed = host.content
         assert ed is not None and ed.compact and not ed.isWindow() and ui_shown(app.clip_host)
         assert ed.info.audio_tracks == 4 and ed.mix() == {"dbd": 1.0, "discord": 0.0, "mic": 1.0}
@@ -758,10 +741,7 @@ def test_marking_a_clip_shows_the_compact_editor_beside_the_clips_table(four_tra
         ed.expand_btn.click()
         full = app._clip_windows[-1]
         assert full is not ed and full.isWindow() and not full.compact
-        deadline = time.time() + 30                                 # 1.18.1: the hand-over waits for the project lookup
-        while time.time() < deadline and full._pstate == "loading":
-            qapp.processEvents()
-            time.sleep(0.01)
+        _until(qapp, lambda: full._pstate != "loading")   # 1.18.1: the hand-over waits for the project lookup
         assert [(p.start, p.end) for p in full.parts] == [(1.0, 3.0)]
         full.close()
         app.clip_table.selection_set(rows["still.png"])                   # a still: nothing to play
@@ -770,10 +750,7 @@ def test_marking_a_clip_shows_the_compact_editor_beside_the_clips_table(four_tra
         assert host.content is None and not ui_shown(app.clip_host)
         app.clip_table.selection_set(rows["one.mkv"])
         app.clip_table.event_generate("<<TreeviewSelect>>")
-        deadline = time.time() + 3
-        while time.time() < deadline and host.content is None:
-            qapp.processEvents()
-            time.sleep(0.01)
+        _until(qapp, lambda: host.content is not None)
         assert host.content is not None
         app._rec_preview_stop()                                     # leaving the tab stops the clip preview too
         assert not host.content.playing
@@ -929,10 +906,7 @@ def test_the_clip_window_saves_parts_with_tempo_a_crop_a_drawing_and_a_gif(clip,
         assert plan.crop and len(plan.shapes) == 1 and plan.fade_out == 0.5 and not plan.simple()
         assert "neu kodiert" in win.size_label.text() and "Ausschnitt" in win.size_label.text()
         win.save()
-        deadline = time.time() + 60
-        while time.time() < deadline and not saved:
-            app.processEvents()
-            time.sleep(0.02)
+        _until(app, lambda: saved)
         assert saved and saved[0].endswith(".mp4"), win.status.text()
         info = clipedit.probe(saved[0], FF)
         assert info.duration == pytest.approx(4.0, abs=0.3) and info.height == 180 and info.width < 120
@@ -940,10 +914,7 @@ def test_the_clip_window_saves_parts_with_tempo_a_crop_a_drawing_and_a_gif(clip,
         win.mode_box.setCurrentIndex(win.mode_box.findData("gif"))
         assert win.gif_box.isVisibleTo(win) and "GIF" in win.size_label.text()
         win.save()
-        deadline = time.time() + 60
-        while time.time() < deadline and len(saved) < 2:
-            app.processEvents()
-            time.sleep(0.02)
+        _until(app, lambda: len(saved) >= 2)
         assert len(saved) == 2 and saved[1].endswith(".gif"), win.status.text()
     finally:
         win.close()
@@ -964,10 +935,7 @@ def test_the_sound_line_beside_the_recordings_table_keeps_its_hint_below_the_sou
     try:
         win.resize(600, 820)
         win.show()
-        deadline = time.monotonic() + 20
-        while not win._silent and time.monotonic() < deadline:
-            app.processEvents()
-            time.sleep(0.02)
+        _until(app, lambda: win._silent)
         app.processEvents()
         assert win._silent == {"mic"} and not win.mix_hint.isHidden()
         for box in win.mix_boxes.values():
@@ -1197,6 +1165,72 @@ def test_discord_mode_takes_a_recording_with_an_odd_height(tmp_path):
         ok, why = clipedit.export(src, e, out, "discord", FF, target_mb=50)
         assert ok, why
         assert clipedit.probe(out, FF).height == 178
+
+
+def _many_rides(n=60):
+    ride = ((0.0, 0.0, 1.0, 1.0), (0.25, 0.25, 0.5, 0.5))
+    return clipedit.Edit([clipedit.Part(k / 30, k / 30 + 0.1, zoom=ride) for k in range(n)])
+
+
+@pytest.mark.parametrize("mode", ["exact", "gif", "discord"])
+def test_a_clip_of_many_parts_with_a_ride_is_written(clip, tmp_path, monkeypatch, mode):
+    """FSC-0039: its filters alone are longer than a command line may be on Windows (WinError 206) – they go through a file
+    in the export's own temporary folder, every run of a GIF and the second try for Discord as well. Nothing stays."""
+    import subprocess
+    temp = tmp_path / "temp ä%d"
+    temp.mkdir()
+    monkeypatch.setattr(clipedit.tempfile, "tempdir", str(temp))
+    seen = []
+
+    def run(args):
+        seen.append(args)
+        r = subprocess.run(args, capture_output=True)
+        if mode == "discord" and len(seen) == 1:                              # too large: once more, smaller
+            with open(args[-1], "ab") as fh:
+                fh.write(bytes(3 * 1024 * 1024))
+        return r.returncode, r.stderr
+    out = str(tmp_path / ("many.gif" if mode == "gif" else "many.mp4"))
+    ok, why = clipedit.export(clip, _many_rides(), out, mode, FF, run=run, target_mb=2.0)
+    assert ok, why
+    assert len(seen) == (1 if mode == "exact" else 2)
+    assert all(len(subprocess.list2cmdline(args)) < 32000 for args in seen)
+    assert clipedit.probe(out, FF).duration == pytest.approx(6.0, abs=0.4)
+    assert os.listdir(temp) == []
+
+
+@pytest.mark.parametrize("how", ["fails", "too slow", "cannot start", "stopped"])
+def test_the_file_with_the_filters_goes_with_a_failed_export_too(clip, tmp_path, monkeypatch, how):
+    import subprocess
+    temp = tmp_path / "temp"
+    temp.mkdir()
+    monkeypatch.setattr(clipedit.tempfile, "tempdir", str(temp))
+    there = []
+
+    class Stopped(Exception):
+        pass
+
+    def run(args):
+        there.extend(name for _f, _d, names in os.walk(temp) for name in names)
+        if how == "too slow":
+            raise subprocess.TimeoutExpired("ffmpeg", 1)
+        if how == "cannot start":
+            raise OSError("no")
+        if how == "stopped":
+            raise Stopped
+        return 1, b"no"
+    try:
+        ok, _why = clipedit.export(clip, _many_rides(), str(tmp_path / "o.mp4"), "exact", FF, run=run)
+        assert not ok and how != "stopped"
+    except Stopped:
+        assert how == "stopped"
+    assert there and os.listdir(temp) == [] and not os.path.exists(tmp_path / "o.mp4")
+
+
+def test_a_short_filter_graph_stays_in_the_command(clip, tmp_path):
+    seen = []
+    clipedit.export(clip, _many_rides(2), str(tmp_path / "o.mp4"), "exact", FF,
+                    run=lambda args: (seen.append(args), (1, b""))[1])
+    assert "scale=" in seen[0][seen[0].index("-filter_complex") + 1]
 
 
 def test_drawings_and_the_gif_palette_survive_a_percent_sign_in_the_temp_folder(clip, tmp_path, monkeypatch):
@@ -1453,17 +1487,25 @@ def test_the_waveform_follows_the_sound_and_the_preview_sound_takes_tempo_and_vo
         os.remove(loud)
 
 
-def test_the_frame_player_runs_faster_at_a_higher_tempo(clip):
+def test_the_frame_player_runs_faster_at_a_higher_tempo(clip, monkeypatch):
     info = clipedit.probe(clip, FF)
+    # the player's own clock: it moves on only while the player waits for a picture's moment (a real one also counts
+    # what ffmpeg and a busy PC take – the test then measured those)
+    now = [100.0]
+    monkeypatch.setattr(clipedit, "time", types.SimpleNamespace(monotonic=lambda: now[0]))
+
+    class Stop(threading.Event):
+        def wait(self, timeout=None):
+            now[0] += timeout
+            return self.is_set()
     seen, ended = [], threading.Event()
-    pl = clipedit.FramePlayer(clip, 0.0, info, lambda t, img: seen.append((t, time.monotonic())), ended.set, end=2.0,
+    pl = clipedit.FramePlayer(clip, 0.0, info, lambda t, img: seen.append((t, now[0])), ended.set, end=2.0,
                               ffmpeg=FF, speed=4.0)
+    pl._stop = Stop()
     pl.start()
-    assert ended.wait(20)
+    assert ended.wait(BRAKE_S)
     assert seen and seen[-1][0] >= 1.5
-    # 2 s of source in about half a second; 1.28 (audit F12): measured between the first and the last picture, so
-    # ffmpeg's start on a slow runner does not count (at tempo 1 this span is ≥ 1.5 s)
-    assert seen[-1][1] - seen[0][1] < 0.6 * (seen[-1][0] - seen[0][0]) + 0.3        # tempo 4: ≈ 0.25 ×
+    assert seen[-1][1] - seen[0][1] == pytest.approx((seen[-1][0] - seen[0][0]) / 4)   # 2 s of source in half a second
 
 
 def test_a_closed_editor_stops_its_ffmpeg_analysis_and_leaves_no_process(clip, monkeypatch):

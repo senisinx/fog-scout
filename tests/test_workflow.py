@@ -18,7 +18,8 @@ def test_every_action_is_pinned_to_a_full_commit_sha():
         if not name.endswith((".yml", ".yaml")):
             continue
         uses = re.findall(r"^\s*-?\s*uses:\s*(\S+)(.*)$", _read(name), re.M)
-        assert uses, name
+        # release-source.yml uses no action at all (it runs nothing of a pull request): test_repo_hygiene
+        assert uses or name == "release-source.yml", name
         for ref, comment in uses:
             assert re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", ref), (name, ref)
             assert re.search(r"#\s*v\d", comment), (name, ref, "the tag belongs in the comment")
@@ -56,6 +57,17 @@ def test_a_hanging_windows_test_prints_its_stack_before_the_job_is_cut_off():
     assert calls
     for call in calls:
         assert int(re.search(r"-o faulthandler_timeout=(\d+)", call).group(1)) <= (limit - 16) * 60, call
+
+
+def test_the_windows_steps_leave_no_test_file_out():
+    """The updater's tests run in a step of their own there (in parallel): what one step leaves out, the other runs."""
+    text = _read("tests.yml")
+    everything, updater = [x for x in text[text.index("\n  windows:"):].splitlines()
+                           if "-m pytest" in x and "tests/test_windows.py" not in x]
+    left_out = [os.path.basename(x) for x in re.findall(r'--ignore(?:-glob)?=([^\s"]+)', everything)]
+    taken = re.findall(r"tests/(test_[\w*]+\.py)", updater)
+    assert re.search(r"faulthandler_timeout=\d+ tests ", everything) and " -n auto " in updater
+    assert sorted(x.lstrip("*") for x in left_out) == sorted(taken) == ["test_start_bat.py", "test_update*.py"]
 
 
 def test_the_installer_check_never_waits_without_a_limit():

@@ -136,6 +136,21 @@ def test_release_notes_are_the_versions_since_the_last_release():
     assert len(whatsnew.release_notes(SAMPLE, "1.8.78", "1.8.72", limit=2).splitlines()) == 2
 
 
+def test_release_notes_leave_no_version_out_and_fit_on_github():
+    """With 30 versions since the last release, ten were missing without a word. GitHub takes 125 000 characters for
+    both languages and the guide together."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    size = 0
+    for name in ("HISTORY.md", "HISTORY.de.md"):
+        with open(os.path.join(root, name), encoding="utf-8") as fh:
+            text = fh.read()
+        rows = whatsnew.entries(text, cut=0)
+        notes = whatsnew.release_notes(text, rows[-1][0], rows[-61][0]).splitlines()
+        assert [ln.split("**")[1].rsplit(" ", 1)[1] for ln in notes] == [r[0] for r in reversed(rows[-60:])]
+        size += len(whatsnew.release_notes(text, rows[-1][0], rows[-whatsnew.RELEASE_ROWS - 1][0]))
+    assert size < 110_000
+
+
 def test_the_release_script_prints_the_notes_of_the_current_version():
     import subprocess
     import sys

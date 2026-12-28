@@ -295,6 +295,8 @@ T = {
         'Impostazioni salvate: {path}',
     'Das ist keine Einstellungsdatei von Fog Scout ({error}).':
         'Questo non è un file di impostazioni di Fog Scout ({error}).',
+    'Die Schnitt-Vorlagen aus der Datei liessen sich nicht prüfen – die bisherigen bleiben.':
+        'Non è stato possibile controllare i modelli di montaggio del file – restano quelli attuali.',
     'Einstellungen importiert aus {path}.':
         'Impostazioni importate da {path}.',
     'Bitte das Programm jetzt neu starten.':
@@ -435,6 +437,10 @@ T = {
         'Modalità di gioco',
     'Eigener Charakter':
         'Personaggio proprio',
+    'Herkunft':
+        'Origine',
+    'nur Match-Daten':
+        'solo dati partita',
     'Eigene Perks':
         'Perk propri',
     'JSON (für eigene Auswertungen)':
@@ -657,8 +663,6 @@ T = {
         'Nessuna regione ha risposto (internet/firewall/VPN?).',
     'Bitte mindestens eine Region auswählen.':
         'Seleziona almeno una regione.',
-    'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt. Windows fragt gleich nach Administratorrechten.':
-        'Consentite: {names}.\n\nTutte le altre regioni server di DBD vengono bloccate nel file hosts di Windows. Windows chiederà i diritti di amministratore.',
     '{n} vorhandene Einträge anderer Programme (z. B. Make Your Choice) für DBD-Server werden dabei entfernt.':
         '{n} voci esistenti di altri programmi (ad es. Make Your Choice) per i server di DBD verranno rimosse.',
     'Danach DBD neu starten, damit es wirkt.':
@@ -673,8 +677,6 @@ T = {
         'Rimuovere dal file hosts tutti i blocchi delle regioni server di DBD (compresi quelli di Make Your Choice)?',
     'Alle Sperren für DBD-Serverregionen aus der hosts-Datei entfernen?':
         'Rimuovere dal file hosts tutti i blocchi delle regioni server di DBD?',
-    'Windows fragt gleich nach Administratorrechten. Danach DBD neu starten.':
-        'Windows chiederà i diritti di amministratore. Poi riavvia DBD.',
     'Serverregionen freigeben':
         'Consenti regioni server',
     'Alle Regionen freigegeben':
@@ -741,12 +743,6 @@ T = {
         'nome non risolvibile',
     'Start mit Administratorrechten fehlgeschlagen (Fehler {code}).':
         'Avvio con diritti di amministratore non riuscito (errore {code}).',
-    'Hilfsprogramm nicht gestartet.':
-        'Programma di supporto non avviato.',
-    'Das Hilfsprogramm hat kein Ergebnis geliefert (Code {code}).':
-        'Il programma di supporto non ha restituito alcun risultato (codice {code}).',
-    'Zeitüberschreitung beim Schreiben der hosts-Datei.':
-        'Timeout durante la scrittura del file hosts.',
     'Abgebrochen (keine Administratorrechte erteilt).':
         'Annullato (diritti di amministratore non concessi).',
     'Fehler: {error}':
@@ -1692,6 +1688,8 @@ T = {
         '{n}M',
     'Ø BP':
         'Ø BP',
+    '{n} × Match überschneidet sich mit einer Runde – nur die Runde zählt.':
+        '{n} × una partita si sovrappone a un round: conta solo il round.',
     '✓ {n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         '✓ {n} × fine round non rilevata, ma contata con la durata dalla pagina statistiche.',
     'Runden vom Map-Banner bis zum Rundenende (ab 1 min), nur lokal gespeichert. Kills, Escapes und Bloodpoints laut stats.deadbydaylight.com, sobald eine Runde dort zugeordnet ist.':
@@ -2424,8 +2422,10 @@ T = {
         'sottotitolo: tempi mancanti',
     'zu viele Untertitel':
         'troppi sottotitoli',
-    'Untertitel {a}–{b}':
-        'sottotitolo {a}–{b}',
+    'Untertitel {a}–{b}: „{t}“':
+        'sottotitolo {a}–{b}: «{t}»',
+    '{ki}: Diesem API-Key fehlt das Recht, die Liste der Modelle zu lesen („api.model.read“) – in der {ki_site} erlauben („API-Key holen“ öffnet sie).':
+        '{ki}: a questa chiave API manca il permesso di leggere l’elenco dei modelli («api.model.read») – concedilo nella {ki_site} («Ottieni chiave API» la apre).',
     '{ki}: Dieser API-Key darf keine Anfragen senden – in der {ki_site} prüfen („API-Key holen“ öffnet sie).':
         '{ki}: questa chiave API non può inviare richieste – controllala nella {ki_site} («Ottieni chiave API» la apre).',
     '{ki}: Der API-Key wird nicht angenommen – unter Einstellungen → Verbindungen prüfen („API-Key holen“ öffnet die {ki_site}).':
@@ -2689,8 +2689,8 @@ T = {
         'dal banner della mappa alla fine del round',
     'BP':
         'BP',
-    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches ohne erkannte Runde gar nicht.':
-        '{n} partite salvate hanno un loadout, ma nessuna è in questa selezione. Le partite personalizzate contano solo con il filtro ruolo «Partite personalizzate», i round di farming non con «Nascondi farming», le partite senza un round rilevato mai.',
+    '{n} gespeicherte Matches haben ein Loadout, aber keines davon ist in dieser Auswahl. Custom Games zählen nur mit dem Rollen-Filter „Custom Games“, Farming-Runden nicht mit „Farming ausblenden“, Matches unter einer Minute, vor der ersten Fog-Scout-Runde oder gelöschte gar nicht.':
+        '{n} partite salvate hanno un loadout, ma nessuna è in questa selezione. Le partite personalizzate contano solo con il filtro ruolo «Partite personalizzate», i round di farming non con «Nascondi farming», le partite più brevi di un minuto, precedenti al primo round di Fog Scout o eliminate mai.',
     'DBD-Fenster wieder gross genug – Overlay wieder an.':
         'Finestra di DBD di nuovo abbastanza grande – overlay di nuovo attivo.',
     'Overlay anzeigen':
@@ -3421,12 +3421,36 @@ T = {
         'Il tuo microfono – la fonte «Mic/Aux» in OBS, o la sua traccia nella clip istantanea. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.',
     'Stimmen in der Aufnahme':
         'Voci nella registrazione',
-    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – frag sie vorher; ohne Einwilligung kann eine Aufnahme strafbar sein. Das gilt für Discord, das Mikrofon und den Desktop-Ton: in jeder Runde, in Sofort-Clips (F8) und bei Uploads zu YouTube.':
-        'Tutti i partecipanti alla conversazione devono acconsentire alla registrazione – chiedi prima; registrare senza consenso può essere un reato. Vale per Discord, il microfono e l\'audio del desktop: in ogni round, nelle clip istantanee (F8) e nei caricamenti su YouTube.',
-    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton, auch wenn du sie hochlädst.':
-        'Togliere di nuovo Discord: se OBS scrive ogni fonte audio su una propria traccia, disattiva Discord nell\'editor di clip e salva di nuovo – il nuovo file è senza Discord. La registrazione e la clip istantanea stesse mantengono l\'audio, anche quando le carichi.',
+    'In deinen Aufnahmen können auch andere zu hören sein – über Discord, das Mikrofon oder den Desktop-Ton. Sag ihnen bitte vorher Bescheid und nimm nur auf, wenn alle im Gespräch einverstanden sind; vielerorts ist das Pflicht. Das gilt auch für Sofort-Clips (F8) und Uploads zu YouTube.':
+        "Nelle tue registrazioni si possono sentire anche altre persone – tramite Discord, il microfono o l'audio del desktop. Avvisale prima e registra solo se tutti nella conversazione sono d'accordo; in molti Paesi è obbligatorio. Vale anche per le clip istantanee (F8) e i caricamenti su YouTube.",
+    'Discord wieder entfernen: Schreibt OBS jede Tonquelle auf eine eigene Spur, schaltest du Discord im Clip-Editor aus und speicherst neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
+        'Togliere di nuovo Discord: se OBS scrive ogni fonte audio su una propria traccia, disattiva Discord nell\'editor di clip e salva di nuovo – il nuovo file è senza Discord. La registrazione e la clip istantanea stesse mantengono l\'audio. Che cosa va su YouTube si imposta in Impostazioni → Connessioni → YouTube.',
     'Ändern: Einstellungen → Aufnahmen.':
         'Per cambiare: Impostazioni → Registrazioni.',
+    'Nur den hörbaren Ton hochladen':
+        'Carica solo l\'audio udibile',
+    'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird höchstens eine Tonspur. Discord und Mikrofon sind darin, wenn sie für den Clip gewählt waren, bei Runden für Sofort-Clips.':
+        'Tutti i partecipanti alla conversazione devono acconsentire alla registrazione – viene caricata al massimo una traccia audio. Discord e microfono sono inclusi se erano scelti per la clip, per i round se sono scelti per le clip istantanee.',
+    'Hinter dem hörbaren Ton liegt in Aufnahmen und Sofort-Clips jede Quelle noch einmal auf einer eigenen Spur, auch eine abgewählte. An: Hochgeladen wird höchstens eine Tonspur. Bei Clips ist das der Ton, den du beim Abspielen hörst (keiner, wenn du jede Quelle abgeschaltet hast), bei Runden eine Mischung der Quellen, die für Sofort-Clips angehakt sind. Discord und Mikrofon bleiben also darin, wenn du sie dafür gewählt hast. Ist nicht sicher, welche Quelle wo liegt, etwa bei Runden und Clips aus Versionen vor 1.61 oder kurz nach einer Änderung am Ton in OBS, wird nicht hochgeladen und das gesagt. Fog Scout richtet sich nach den Spuren, die OBS meldet, den Ton selbst prüft es nicht. Deine Datei bleibt unverändert, eine Kopie dafür wird nach dem Upload gelöscht. Aus: Die Datei geht mit allen Tonspuren hoch.':
+        'Dietro l\'audio udibile, registrazioni e clip istantanee contengono ogni fonte ancora una volta su una propria traccia, anche quelle escluse. Attivo: viene caricata al massimo una traccia audio. Per le clip è l\'audio che senti riproducendole (nessuno se hai disattivato ogni fonte), per i round un mix delle fonti selezionate per le clip istantanee. Discord e microfono sono quindi inclusi se li hai scelti per questo. Se non è certo quale fonte si trovi su quale traccia, ad esempio in round e clip di versioni precedenti alla 1.61 o poco dopo una modifica dell\'audio in OBS, non viene caricato nulla e Fog Scout lo dice. Fog Scout si basa sulle tracce indicate da OBS, non controlla l\'audio stesso. Il tuo file resta invariato, una copia creata per questo viene eliminata dopo il caricamento. Disattivo: il file viene caricato con tutte le tracce audio.',
+    'für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)':
+        'non è scelta nessuna fonte per l\'audio (Impostazioni → Registrazioni → «Clip istantanea (F8) con audio da»)',
+    'bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch':
+        'non è certo che la prima traccia audio di questa clip contenga solo le fonti scelte. Senza la spunta su «Carica solo l\'audio udibile» viene caricata con tutte le tracce audio',
+    'die gewählten Tonquellen lassen sich in dieser Aufnahme nicht trennen. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        'le fonti audio scelte non si possono separare in questa registrazione. Senza la spunta su «Carica solo l\'audio udibile» viene caricata con tutte le tracce audio',
+    'ffmpeg fehlt':
+        'ffmpeg non è presente',
+    'die Datei lässt sich nicht lesen':
+        'il file non si può leggere',
+    'die Kopie mit nur einer Tonspur ist nicht gelungen':
+        'la copia con una sola traccia audio non è riuscita',
+    'der Ordner für die Kopie ist nicht benutzbar':
+        'la cartella per la copia non è utilizzabile',
+    'zu wenig Platz auf {drive} für die Kopie mit nur einer Tonspur':
+        'spazio insufficiente su {drive} per la copia con una sola traccia audio',
+    'YouTube: bereitet den Upload vor (nur eine Tonspur)':
+        'YouTube: prepara il caricamento (una sola traccia audio)',
     'Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all ihren Tonspuren, auch Discord und Mikrofon.':
         'Tutti i partecipanti alla conversazione devono acconsentire alla registrazione – il file viene caricato con tutte le sue tracce audio, anche Discord e microfono.',
     'Hintergrund':
@@ -3797,8 +3821,14 @@ T = {
         'YouTube: {n} in coda – il tuo canale ha raggiunto il limite giornaliero di caricamenti, nuovo tentativo alle {when}',
     'YouTube: {n} in der Warteschlange – Tageskontingent aufgebraucht, weiter ab {when}':
         'YouTube: {n} in coda – quota giornaliera esaurita, continua alle {when}',
-    'YouTube: lädt {file} hoch ({pct} %)':
-        'YouTube: caricamento di {file} ({pct} %)',
+    'YouTube: lädt hoch ({pct} %)':
+        'YouTube: caricamento ({pct} %)',
+    'YouTube: hochgeladen':
+        'YouTube: caricato',
+    'YouTube: hochgeladen, aber nicht in die Playlist – {why}':
+        'YouTube: caricato, ma non nella playlist – {why}',
+    'YouTube: nicht hochgeladen – {why}':
+        'YouTube: non caricato – {why}',
     'YouTube: hochgeladen – {file}':
         'YouTube: caricato – {file}',
     'YouTube: {error} – neuer Versuch in {s} s':
@@ -4011,12 +4041,41 @@ T = {
         'Pavimento lilla, semitrasparente – anche nel gioco.',
     'Wichtig: In DBD unter Einstellungen → Grafik den Anzeigemodus „Fenster-Vollbild“ wählen. Im exklusiven Vollbild kann Windows kein Fenster über dem Spiel zeigen – die Karte bliebe unsichtbar.':
         'Importante: in DBD in Impostazioni → Grafica scegli la modalità di visualizzazione «Schermo intero in finestra». A schermo intero esclusivo Windows non può mostrare una finestra sopra il gioco – la mappa resterebbe invisibile.',
-    'Ungültiger Servername im Auftrag: {name}':
-        'Nome server non valido nel processo: {name}',
-    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert (Virenschutz oder ein anderes Programm?).':
-        'Il file hosts è stato modificato di nuovo subito dopo la scrittura (antivirus o un altro programma?).',
-    'Keine Schreibrechte auf die hosts-Datei (Administratorrechte?).':
-        'Nessun permesso di scrivere il file hosts (diritti di amministratore?).',
+    # FSC-0025: the admin helper answers with its exit code; what each means
+    'Programm und Hilfsprogramm passen nicht zusammen. Bitte Fog Scout beenden und neu starten. Die hosts-Datei ist unverändert (Code {code}).':
+        'Il programma e il programma di supporto non corrispondono. Chiudi Fog Scout e riavvialo. Il file hosts è invariato (codice {code}).',
+    'Windows verweigert den Zugriff auf die hosts-Datei (Virenschutz?). Sie ist unverändert (Code {code}).':
+        "Windows nega l'accesso al file hosts (antivirus?). È invariato (codice {code}).",
+    'Die hosts-Datei wurde nicht gefunden (Code {code}).':
+        'Il file hosts non è stato trovato (codice {code}).',
+    'Ein anderes Programm benutzt die hosts-Datei gerade. Sie ist unverändert (Code {code}).':
+        'Un altro programma sta usando il file hosts. È invariato (codice {code}).',
+    'Die Sicherungskopie der hosts-Datei ist nicht gelungen. Die hosts-Datei ist unverändert (Code {code}).':
+        'La copia di sicurezza del file hosts non è riuscita. Il file hosts è invariato (codice {code}).',
+    'Fehler vor dem Schreiben. Die hosts-Datei ist unverändert (Code {code}).':
+        'Errore prima della scrittura. Il file hosts è invariato (codice {code}).',
+    'Keine Sicherungskopie möglich: Neben der hosts-Datei liegt {name}, und das ist keine gewöhnliche Datei. Die hosts-Datei ist unverändert (Code {code}).':
+        'Copia di sicurezza impossibile: accanto al file hosts si trova {name}, che non è un file normale. Il file hosts è invariato (codice {code}).',
+    'Ein anderes Programm hat die hosts-Datei gerade geändert. Bitte noch einmal anwenden. Fog Scout hat nichts geschrieben (Code {code}).':
+        'Un altro programma ha appena modificato il file hosts. Applica di nuovo. Fog Scout non ha scritto nulla (codice {code}).',
+    'Das Schreiben ist abgebrochen. Die hosts-Datei kann teilweise geändert sein (Code {code}).':
+        'La scrittura si è interrotta. Il file hosts può essere modificato in parte (codice {code}).',
+    'Die hosts-Datei wurde direkt nach dem Schreiben wieder verändert, vielleicht vom Virenschutz oder einem anderen Programm (Code {code}).':
+        "Il file hosts è stato modificato di nuovo subito dopo la scrittura, forse dall'antivirus o da un altro programma (codice {code}).",
+    'Die hosts-Datei wurde geschrieben, ließ sich danach aber nicht prüfen (Code {code}).':
+        'Il file hosts è stato scritto, ma poi non è stato possibile verificarlo (codice {code}).',
+    'Fehler nach Beginn des Schreibens. Der Zustand der hosts-Datei ist unklar (Code {code}).':
+        "Errore dopo l'inizio della scrittura. Lo stato del file hosts non è chiaro (codice {code}).",
+    'Das Ende des Hilfsprogramms war nicht festzustellen. Ob die hosts-Datei geändert wurde, ist unklar.':
+        'Non è stato possibile stabilire come è terminato il programma di supporto. Non è chiaro se il file hosts sia stato modificato.',
+    'Das Hilfsprogramm endete unerwartet (Code {code}). Ob die hosts-Datei geändert wurde, ist unklar.':
+        'Il programma di supporto è terminato in modo imprevisto (codice {code}). Non è chiaro se il file hosts sia stato modificato.',
+    'Das Hilfsprogramm arbeitet noch. Das Ergebnis erscheint hier, sobald es fertig ist.':
+        'Il programma di supporto è ancora al lavoro. Il risultato appare qui appena ha finito.',
+    'Erlaubt bleiben: {names}.\n\nAlle anderen DBD-Serverregionen werden in der Windows-hosts-Datei gesperrt.':
+        'Consentite: {names}.\n\nTutte le altre regioni server di DBD vengono bloccate nel file hosts di Windows.',
+    'Windows fragt gleich nach Administratorrechten.':
+        'Windows chiederà i diritti di amministratore.',
     'Aufbau der Match-Daten speichern':
         'Salva la struttura dei dati partita',
     'Öffnet die Stats-Seite so, dass das Userscript einmal den Aufbau ihrer Match-Daten im Download-Ordner speichert: nur Feldnamen und Arten, keine Werte. Damit lässt sich entscheiden, welche Daten das Programm zusätzlich auswerten könnte.':
@@ -4739,6 +4798,8 @@ T = {
         "Invia a {ki} otto fermi immagine del montaggio finito (ritagliati come nell'esportazione, aree censurate censurate); {ki} segnala nomi o chat ancora leggibili e qualsiasi altra cosa che non andrebbe condivisa così. Un clic su un risultato salta lì e suggerisce un riquadro di censura.",
     '{ki} prüft {n} Standbilder des fertigen Schnitts …':
         '{ki} sta controllando {n} fermi immagine del montaggio finito …',
+    '{n} von {m} Standbildern geprüft.':
+        '{n} fermi immagine su {m} controllati.',
     '{ki} hat nichts gefunden, das so nicht geteilt werden sollte.':
         '{ki} non ha trovato nulla che non andrebbe condiviso così.',
     'Springt hin und schlägt einen Zensurkasten für diese Stelle vor.':
@@ -5293,6 +5354,8 @@ T = {
         'Uccisioni, fughe e Punti Sangue arrivano dalla pagina statistiche – per questo configura una volta i dati partita.',
     'Nicht gezählt: {n} × Rundenende nicht erkannt (die nächste Map kam, bevor das Ende erkannt wurde). Zuletzt: {map}, {when}.':
         'Non contati: {n} × fine round non rilevata (la mappa successiva è arrivata prima che la fine fosse rilevata). Ultimo: {map}, {when}.',
+    '{n} × ohne Fog Scout gespielt, aus den Match-Daten gezählt. „Heute“ zählt sie nicht mit. Farming wird hier an kurzen Serien gegen dieselben Gegner, vollen Punkten und eingetragenen Farming-Gegnern erkannt.':
+        '{n} × giocate senza Fog Scout, contate dai dati delle partite. «Oggi» non le conta. Il farming qui si riconosce da serie brevi contro gli stessi avversari, punteggi pieni e partner di farming inseriti.',
     '{n} × Rundenende nicht erkannt, aber mit der Dauer laut Stats-Seite gezählt.':
         '{n} × fine round non rilevata, ma contata con la durata dalla pagina statistiche.',
     '{n} × Map mitten im Match falsch erkannt (laut Stats-Seite lief da schon ein Match) – nicht gezählt. Zuletzt: {map}, {when}.':
@@ -7127,6 +7190,8 @@ T = {
     'Nur mit einem bezahlten API-Key: Er muss zu einem Google-Projekt mit aktiver Abrechnung gehören, und du musst mindestens 18 Jahre alt sein. Ob die Abrechnung aktiv ist, kann Fog Scout nicht prüfen. Was du in diesem Kasten anhakst, geht damit an {company} ({host}): deine Fragen und Bitten, der Schnitt und Werte deiner Statistik als Zahlen und – wo du Bilder erlaubst – Bilder, die Spielernamen zeigen können. Gesendet wird nur auf deinen Klick, mit deinem eigenen API-Key und auf deine Kosten.':
         'Solo con una chiave API a pagamento: deve appartenere a un progetto Google con fatturazione attiva e devi avere almeno 18 anni. Fog Scout non può verificare se la fatturazione è attiva. Ciò che spunti in questo riquadro va così a {company} ({host}): le tue domande e richieste, il montaggio e i valori delle tue statistiche come numeri e – dove consenti le immagini – immagini che possono mostrare nomi di giocatori. Viene inviato solo al tuo clic, con la tua chiave API e a tue spese.',
     # FSC-0016: the choice of the AI service
+    'Gemini nur mit einem bezahlten API-Key (Google-Projekt mit aktiver Abrechnung) und ab 18 Jahren.':
+        'Gemini solo con una chiave API a pagamento (progetto Google con fatturazione attiva) e dai 18 anni in su.',
     'KI-Dienst':
         'Servizio IA',
     'Gilt für alle Funktionen in diesem Kasten. Jeder Dienst hat seinen eigenen API-Key, sein Modell und seine Kosten.':
@@ -7151,4 +7216,57 @@ T = {
         'Terra – metà prezzo di Sol',
     'Luna – am günstigsten':
         'Luna – il più economico',
+    '{ki}: Mehrere Modelle sind nicht mehr verfügbar – noch einmal versuchen, dann wird das nächste gefragt.':
+        '{ki}: diversi modelli non sono più disponibili – riprova, poi viene interpellato il successivo.',
+    'Google hat „nicht speichern“ nicht angenommen – angehalten, damit dort nichts gespeichert wird. Speichern lässt Fog Scout nie zu.':
+        'Google non ha accettato «non memorizzare» – interrotto, così lì non viene memorizzato nulla. Fog Scout non consente mai la memorizzazione.',
+    'Neustart nötig':
+        'Riavvio necessario',
+    'nicht gespeichert – die Einstellungen liessen sich nicht schreiben, der Key gilt bis zum Beenden':
+        'non salvata – non è stato possibile scrivere le impostazioni, la chiave vale fino alla chiusura',
+    'Der gelöschte Key davor kann noch in der Datei auf diesem PC stehen – „Key löschen“ versucht es noch einmal, der neue Key bleibt.':
+        'La chiave precedente eliminata potrebbe essere ancora nel file su questo PC – «Elimina chiave» riprova, la nuova chiave resta.',
+    'Hier steht ein anderes Bild: Die Antwort von {ki} gilt nur für das, nach dem du gefragt hast.':
+        "Questa è un'altra immagine: la risposta di {ki} vale solo per quella su cui hai chiesto.",
+    'Achtung: „Beim Speichern anwenden“ ist aus – geprüft wurde mit den Zensur-Kästen, der Export verdeckt sie nicht.':
+        "Attenzione: «Applica al salvataggio» è disattivato – il controllo è stato fatto con i riquadri di censura, l'esportazione non li copre.",
+    'Achtung: {n} Zensur-Kasten/Kästen gelten nicht den ganzen Schnitt lang – geprüft wurde durchgehend verdeckt, im Export ist die Stelle ausserhalb ihrer Zeit zu sehen.':
+        "Attenzione: {n} riquadri di censura non valgono per tutto il montaggio – il controllo li ha coperti sempre, nell'esportazione il punto si vede fuori dal loro tempo.",
+    'KI-Karte nach dem Ersetzen der Einstellungen':
+        'Riquadro IA dopo la sostituzione delle impostazioni',
+    'Ohne die Anfragen an ein Modell mit unbekanntem Preis: {n} in dieser Sitzung, {m} in diesem Monat.':
+        'Senza le richieste a un modello dal prezzo sconosciuto: {n} in questa sessione, {m} in questo mese.',
+    '{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten.':
+        '{ki}: le impostazioni sono state sostituite – riavvia prima Fog Scout.',
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt nicht mehr. Bitte noch einmal fragen.':
+        "Nel frattempo il servizio IA, la chiave o l'autorizzazione sono cambiati – il risultato non è più valido. Chiedi di nuovo.",
+    'KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch einmal fragen.':
+        "Nel frattempo il servizio IA, la chiave o l'autorizzazione sono cambiati – non è stato usato nulla. Chiedi di nuovo.",
+    '{model} – Preis unbekannt':
+        '{model} – prezzo sconosciuto',
+    'Neueres Modell: {model} (Preis unbekannt – nicht von selbst benutzt). Du kannst es unter „Modell“ selbst wählen.':
+        'Modello più recente: {model} (prezzo sconosciuto – non usato automaticamente). Puoi sceglierlo tu in «Modello».',
+    'unbekannt':
+        'sconosciuto',
+    'Kosten: unbekannt – für {model} kennt Fog Scout keinen Preis. Abgerechnet wird in der {ki_site}.':
+        'Costo: sconosciuto – Fog Scout non conosce il prezzo di {model}. La fatturazione è nella {ki_site}.',
+    'Ohne {n} Anfragen an ein Modell mit unbekanntem Preis.':
+        'Senza {n} richieste a un modello dal prezzo sconosciuto.',
+    '{ki}: Der Key ist hier gelöscht, aber die Einstellungen liessen sich nicht speichern – er kann noch in der Datei auf diesem PC stehen. Bitte „Key löschen“ noch einmal klicken.':
+        '{ki}: la chiave è eliminata qui, ma non è stato possibile salvare le impostazioni – può essere ancora nel file su questo PC. Fai di nuovo clic su «Elimina chiave».',
+    "Nicht gespeichert – der bisherige Key gilt weiter.":
+        "Non salvata – resta valida la chiave precedente.",
+    # FSC-0012: back and forward between the pages
+    'Vorwärts':
+        'Avanti',
+    'Seite zurück':
+        'Pagina indietro',
+    'Zurück zur Seite und zum Bereich davor (Alt+Links oder die Zurück-Taste der Maus).':
+        'Torna alla pagina e alla sezione precedenti (Alt+Freccia sinistra o il tasto Indietro del mouse).',
+    'Seite vor':
+        'Pagina avanti',
+    'Wieder vorwärts, nach einem Zurück (Alt+Rechts oder die Vorwärts-Taste der Maus).':
+        'Di nuovo avanti, dopo essere tornati indietro (Alt+Freccia destra o il tasto Avanti del mouse).',
+    'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
+        'Questo progetto contiene uno zoom e riquadri di censura. Le versioni precedenti mostravano i riquadri nel punto sbagliato. Controlla ogni riquadro prima di esportare.',
 }

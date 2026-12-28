@@ -34,6 +34,13 @@ def test_the_token_stays_with_its_host_on_a_redirect():
     assert _redirect(key, "https://other.example.com/", code=302).get_header("X-api-key") is None
 
 
+@pytest.mark.parametrize("url, kept", [("https://api.example.com:443/b", True), ("https://API.example.com/b", True),
+                                       ("https://api.example.com:8443/b", False), ("https://api.example.com:99999/b", False)])
+def test_the_port_belongs_to_the_place_a_token_is_for(url, kept):
+    req = urllib.request.Request("https://api.example.com/a", headers={"Authorization": "secret"})
+    assert (_redirect(req, url).get_header("Authorization") == "secret") is kept
+
+
 @pytest.mark.parametrize("header", ["Authorization", "x-api-key", "x-goog-api-key", "Cookie", "Proxy-Authorization"])
 @pytest.mark.parametrize("add", ["add_header", "add_unredirected_header"])
 def test_no_kind_of_key_follows_to_another_host(header, add):
@@ -96,12 +103,19 @@ def test_only_the_known_modules_go_online():
     assert found == CLIENTS
 
 
-@pytest.mark.parametrize("mod", [spotify, ytupload, askai])
+@pytest.mark.parametrize("mod", [spotify, ytupload])
 def test_every_web_client_builds_its_opener_from_net(mod, monkeypatch):
     monkeypatch.setattr(mod, "OPENER", None)
     built = mod._opener()
     assert any(isinstance(h, net.SafeRedirect) for h in built.handlers)
     assert not any(type(h) is urllib.request.HTTPRedirectHandler for h in built.handlers)
+
+
+def test_the_ai_services_get_the_one_without_redirects(monkeypatch):
+    """FSC-0022 (F02): a request there has one fixed address."""
+    monkeypatch.setattr(askai, "OPENER", None)
+    redirects = [h for h in askai._opener().handlers if isinstance(h, urllib.request.HTTPRedirectHandler)]
+    assert [type(h) for h in redirects] == [net.NoRedirect]
 
 
 def test_the_updater_uses_it_too():

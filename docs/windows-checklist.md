@@ -1,6 +1,6 @@
 # Offene Prüfungen am Windows-PC
 
-Gesammelt aus den vier alten Abschlussberichten (seit 1.50.4 in `docs/archive/`). Diese Punkte liessen sich ohne Windows, DBD und OBS nicht prüfen; ob sie in späteren Versionen am PC geprüft wurden, steht nirgends. Beim Durchgehen erledigte Punkte hier löschen, Fehler als Issue oder Aufgabe festhalten.
+Gesammelt aus den vier alten Abschlussberichten (nicht mehr im Repo). Diese Punkte liessen sich ohne Windows, DBD und OBS nicht prüfen; ob sie in späteren Versionen am PC geprüft wurden, steht nirgends. Beim Durchgehen erledigte Punkte hier löschen, Fehler als Issue oder Aufgabe festhalten.
 
 ## Aus `IMPROVEMENTS_REPORT.md` (1.22.3–1.23.1, Abschnitt F)
 
@@ -66,6 +66,6 @@ Ohne Windows-Rechner und Spiel nicht geprüft – bitte am PC durchgehen:
 1. **Neuinstallation** mit dem Setup aus dem Release, mit eigenem Admin-Konto: Aufgabe „Fog Scout - <Konto>“ mit normalen Rechten und Verknüpfungen in Startmenü, Desktop und Autostart-Ordner sind da, der Start erfolgt ohne Windows-Abfrage und ohne Administratorrechte (seit 1.57.196).
 2. **Übernahme:** Die Frage kommt beim ersten Start (nur wenn vorher die `start.bat`-Verknüpfung eingerichtet war). Danach Runden und Einstellungen prüfen.
 3. **Standardkonto mit anderem Admin:** Installieren mit den Daten eines anderen Admin-Kontos → keine Aufgaben, aber „Fog Scout“ im Startmenü für alle; Programm starten, Serverregionen anwenden fragt per UAC.
-4. **Update:** Nach dem nächsten Merge (Build 7): „Jetzt nach Updates suchen“ → „Aktualisieren und neu starten“ → Fog Scout schliesst sich, das Setup läuft, Fog Scout ist wieder da, `%LOCALAPPDATA%\FogScout\cache\update` ist nach dem Start leer.
+4. **Update:** Nach dem nächsten Release-Merge nach `main` und dem von Hand gestarteten Release (ein Merge nach `develop` bringt keines): „Jetzt nach Updates suchen“ → „Aktualisieren und neu starten“ → Fog Scout schliesst sich, das Setup läuft, Fog Scout ist wieder da, `%LOCALAPPDATA%\FogScout\cache\update` ist nach dem Start leer.
 5. **Update mit abgelehnter UAC-Abfrage** (seit 1.57.196 der Normalfall: Fog Scout läuft ohne Admin): Meldung erscheint, Fog Scout läuft weiter bzw. startet wieder. **Umstieg von ≤ 1.57.195:** Die Autostart-Aufgabe ist weg, die Verknüpfung im Autostart-Ordner ist da, nach der nächsten Anmeldung läuft genau eine Kopie ohne Adminrechte.
 6. **Deinstallation:** Aufgaben und Verknüpfungen sind weg, `%LOCALAPPDATA%\FogScout` bleibt.

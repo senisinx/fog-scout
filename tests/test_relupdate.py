@@ -130,6 +130,23 @@ def test_the_two_checksums_must_agree(tmp_path):
     assert relupdate.download(rel, str(tmp_path), opener=FakeGitHub())
 
 
+@pytest.mark.parametrize("digest", ["sha256:" + "1" * 63, "sha256:" + "1" * 65, "sha256:" + "g" * 64, "sha256:", "",
+                                    "sha512:" + "1" * 128, SUM, " sha256:" + SUM, 5, False, ["sha256:" + SUM]])
+def test_a_listed_digest_that_cannot_be_read_stops_the_update(tmp_path, digest):
+    """FSC-0049: GitHub lists a digest, but not as "sha256:" and 64 hex digits – that is no release to install, not
+    one without a digest. Nothing is downloaded."""
+    data = _release()
+    data["assets"][0]["digest"] = digest
+    with pytest.raises(ValueError):
+        relupdate.parse_release(data)
+    gh = FakeGitHub(release=data)
+    state, _msg, can, rel = relupdate.check(_info(tmp_path), opener=gh)
+    assert state == "error" and not can and rel is None and gh.asked == [relupdate.API]
+    data["assets"][0]["digest"] = None                                       # GitHub's "not listed": as before
+    rel = relupdate.parse_release(data)
+    assert rel.digest == "" and relupdate.download(rel, str(tmp_path), opener=FakeGitHub(release=data))
+
+
 def test_an_older_setup_in_the_update_folder_is_removed(tmp_path):
     folder = tmp_path / relupdate.UPDATE_DIR
     folder.mkdir(parents=True)
@@ -583,7 +600,7 @@ def test_only_a_start_by_hand_on_main_publishes_and_only_that_job_may_write():
     head, release = wf[:wf.index("\njobs:")], wf[wf.index("\n  release:"):]
     assert "permissions:\n  contents: read" in head
     assert "if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'" in release
-    assert "\n  workflow_dispatch:" in head and "push:\n    branches: [main]" in head      # merges are still built
+    assert "\n  workflow_dispatch:" in head and "push:\n    branches: [main, develop]" in head  # merges are still built
     assert "github.event_name == 'push'" not in wf
     assert len(re.findall(r"^ +contents: write$", wf, re.M)) == 1 and "    permissions:\n      contents: write" in release
     # 1.46.7: build provenance – only this job may ask for an OIDC token and write attestations, before publishing
@@ -597,12 +614,13 @@ def test_only_a_start_by_hand_on_main_publishes_and_only_that_job_may_write():
     assert "actions/checkout@11d5960a326750d5838078e36cf38b85af677262" in release
     assert "persist-credentials: false" in release and "tools/release_notes.py" in release
     assert 'gh release delete "$t" --cleanup-tag --yes' in release
-    assert '[[ "$t" =~ ^build-[0-9]+$ ]] && [ "$t" != "$TAG" ]' in release
+    # FSC-0024: "older" is a smaller number, at every place – what the step does is run in test_release_step.py
+    assert '^build-([0-9]{1,9})$ ]] && [ "${BASH_REMATCH[1]}" -lt "$RUN" ]' in release and '!= "$TAG"' not in release
     assert release.index("gh release create") < release.index("gh release delete")   # the new one exists first
     # 1.57.114: the download counts of the removed releases go on in the new one's downloads.json – gathered before
     # it is made, uploaded with it, an existing file fetched without "|| true" (a failure deletes nothing)
     assert "tools/release_downloads.py" in release.split("run: |", 1)[0]
-    gather = release.index('gh api "repos/$GH_REPO/releases?per_page=100" > releases.json')
+    gather = release.index("> releases.json")
     fetch = release.index('gh release download "$t" --pattern downloads.json --output "kept/$t.json"')
     combine = release.index('python3 ../tools/release_downloads.py ../releases.json ../kept downloads.json "$TAG"')
     assert gather < fetch < combine < release.index("gh release create") < release.index("gh release delete")
@@ -610,7 +628,7 @@ def test_only_a_start_by_hand_on_main_publishes_and_only_that_job_may_write():
     assert release[fetch:release.index("\n", fetch)].endswith('"kept/$t.json"')                   # no "|| true"
     # 1.33.5: tags left behind by releases deleted on the website go too – only build-<N>, never this one
     assert 'gh api -X DELETE "repos/$GH_REPO/git/refs/tags/$t"' in release
-    assert release.count('[[ "$t" =~ ^build-[0-9]+$ ]] && [ "$t" != "$TAG" ]') == 3   # 1.57.114: + downloads.json
+    assert release.count('if older "$t"') == 3                                          # 1.57.114: + downloads.json
     assert relupdate.TAG.match("build-123") and relupdate.SETUP.match("FogScout-Setup-1.33.exe")
     assert "build-info.json" in wf and "GITHUB_RUN_NUMBER" in wf
     # 1.38.56: the title shows the merges since BUILD_BASE; the tag and the comparison keep the run number

@@ -248,7 +248,7 @@ def test_no_language_shows_english_where_it_has_words_of_its_own():
 
 def test_the_explanations_behind_the_fold_stay_short():
     """1.57.184 (Saru: "poppt auf einmal ein rieser Text, ich wäre zu faul um das zu lesen"): what a click on
-    "Erklärung" opens is a few lines – the YouTube text had 1255 characters. Details belong in the README."""
+    "Erklärung" opens is a few lines – the YouTube text had 1255 characters. Details belong in the manual (docs/)."""
     import ast
     import glob
     import os
@@ -327,4 +327,4 @@ def test_a_text_with_the_ai_field_is_always_shown_through_the_translation():
     from types import SimpleNamespace
     from fogscout import overview
     rows = overview.connections(SimpleNamespace(settings={}), is_win=False)
-    assert [name for _k, name, _w, _l in rows] == ["OBS", "Spotify", "YouTube", "Claude"]
+    assert [name for _k, name, _w, _l in rows] == ["OBS", "Spotify", "YouTube", "KI-Dienst"]      # 1.61.12: no service is set up

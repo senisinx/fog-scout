@@ -137,6 +137,7 @@ class ProjectMixin:
         self._migrated_from = None
         self._closing_asked = False
         self._project_loaded = False
+        self._boxes_unchecked = False     # FSC-0039: the loaded project's boxes are to be looked at – until „Verstanden“
 
     def _project_widgets(self, topbar_layout, index):
         """The status label beside the name (inserted at ``index`` of the top bar) and the notice bar."""
@@ -332,6 +333,7 @@ class ProjectMixin:
         if "parts" in notes:
             self.status.setText(_("Die Clips des Projekts waren unlesbar – der Standardclip wird gezeigt."))
         self._project_loaded = True
+        self._boxes_unchecked = project.boxes_unchecked(data, state)
         return view or {}
 
     def _load_entry(self, entry, manual: bool):
@@ -379,6 +381,7 @@ class ProjectMixin:
     def _start_new(self, quiet: bool = False):
         """No project (yet): the state at opening is the baseline – a file is made only for a real change."""
         self._lock_editing(False)
+        self._boxes_unchecked = False
         if not quiet:
             self.notice.clear()
         content = project.content_dict(self._state(), self._project_extra())
@@ -428,7 +431,8 @@ class ProjectMixin:
         self._pstate = "bound"
         self._seen_written = slot.written_seq
         if memory is not None:                                    # a closing window's save is still running
-            self._apply_data(dict(project.to_dict2(memory.content, slot.pid or "", {}, {}, memory.view)))
+            self._apply_data(dict(project.to_dict2(memory.content, slot.pid or "", {}, {}, memory.view,
+                                                   memory.checked)))
             self._restore_view(memory.view or {})
 
     def _forget_submitted(self):
@@ -543,7 +547,9 @@ class ProjectMixin:
     # ---- the bar's answers
     def _notice_choice(self, key, ident):
         if ident in ("ignore", "ok", "keep", "nothing"):
-            if key == "take_over":
+            if key == "zoom_boxes":
+                self._boxes_confirmed()
+            elif key == "take_over":
                 self._pending_take_over = None
                 self.status.setText(_("Projekt geöffnet – der Bereich aus der Vorschau wurde nicht übernommen."))
             elif key == "missing":
@@ -618,6 +624,27 @@ class ProjectMixin:
         if slot is not None and slot.pid is None and not self._pdirty:
             slot.baseline_hash = project.content_hash(project.content_dict(self._state(), self._project_extra()))
 
+    def _boxes_notice(self):
+        """FSC-0039: what an older version showed in the wrong place is said when the bar has nothing else to say, and
+        again after something else took its place – until „Verstanden“."""
+        if self._boxes_unchecked and self.notice.key is None:
+            self.notice.show_notice("zoom_boxes", _("Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die "
+                                                    "Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem "
+                                                    "Export."), [("ok", _("Verstanden"))])
+
+    def _boxes_confirmed(self):
+        """„Verstanden“ goes into the project file, so it is asked once. Autosave off: only when nothing else would get into
+        the file with it – otherwise it goes with the next Strg+S."""
+        self._boxes_unchecked = False
+        slot = self._slot
+        if slot is None or not slot.has_file or slot.status == "readonly":
+            return
+        content = project.content_dict(self._state(), self._project_extra())
+        with slot.cv:                                    # never in the place of a save asked for: waiting, running, to be
+            written = slot.written_seq >= slot.latest_seq                # tried again
+        if self._autosave or (written and project.content_hash(content) == slot.disk_content_hash):
+            self._submit(view_event=False, force=True, to_project=True, check_event=True)
+
     # ---- changes and saving (3.2/3.3)
     def _changed(self):
         if getattr(self, "_ploading", False) or getattr(self, "_applying", False) or self._closed:
@@ -670,8 +697,9 @@ class ProjectMixin:
             src["verified_at"] = time.time()
         return src
 
-    def _submit(self, view_event: bool, force: bool = False, to_project: bool | None = None):
-        """The window's state to its slot (Autosave on, or Strg+S) – or, Autosave off, as a local recovery state."""
+    def _submit(self, view_event: bool, force: bool = False, to_project: bool | None = None, check_event: bool = False):
+        """The window's state to its slot (Autosave on, or Strg+S) – or, Autosave off, as a local recovery state.
+        ``check_event``: „Verstanden“ (_boxes_confirmed) is written even when nothing else changed."""
         slot = self._slot
         if slot is None or self._pstate != "bound" or self._gesture_active() and not force:
             return
@@ -685,7 +713,8 @@ class ProjectMixin:
                 self._local_kept = None                           # nothing changed (a new editor only looked at too)
             elif not self._kept_locally(slot, chash):
                 # one counter with the project's own saving: an older local copy never answers for a newer state
-                job = projectsave.Job(self._reg.next_seq(slot), content, self._view(), False, self._source())
+                job = projectsave.Job(self._reg.next_seq(slot), content, self._view(), False, self._source(),
+                                      checked=not self._boxes_unchecked)
                 self._local_kept = (slot, chash, job.seq)
                 self._reg.rescue(slot, job, "wiederherstellung")
             self._pdirty = False
@@ -698,11 +727,12 @@ class ProjectMixin:
             path = os.path.join(self._project_folder(), self._new_file_name(pid))
             self._reg.set_identity(slot, pid, path)
         view = self._view()
-        if chash == self._last_submitted and not project.view_differs(view, self._last_view) \
+        if not check_event and chash == self._last_submitted and not project.view_differs(view, self._last_view) \
                 and source_meta(self._source()) == self._last_meta and (self._last_view_event or not view_event):
             self._pdirty = False                                  # handed over already (focus away twice, quit)
             return None
-        seq = self._reg.submit(slot, self._token, content, view=view, view_event=view_event, source=self._source())
+        seq = self._reg.submit(slot, self._token, content, view=view, view_event=view_event, source=self._source(),
+                               checked=not self._boxes_unchecked, check_event=check_event)
         self._last_submitted, self._last_view, self._last_meta = chash, view, source_meta(self._source())
         self._last_view_event = bool(view_event)
         self._local_kept = None                                   # the project's own saving answers for it now
@@ -792,6 +822,7 @@ class ProjectMixin:
                 text = _("Autosave aus") + " · " + text
             if self._unverified:
                 text += " · " + _("Zuordnung nicht geprüft")
+        self._boxes_notice()
         if self.save_status.text() != text:
             self.save_status.setText(text)
 

@@ -344,7 +344,7 @@ def test_the_wait_page_shows_the_estimate_and_loading_tables(app_root):
         assert [list(map(str, v)) for v in est] == [["Killer", "2", "−00:20", "50%"], ["Alle Rollen", "2", "−00:20",
                                                                                         "50%"]]
         maps = [app.stats_load_map.item(i)["values"] for i in app.stats_load_map.get_children()]
-        assert [list(map(str, v)) for v in maps] == [["Coal Tower", "2", "01:15", "01:15"]]
+        assert [list(map(str, v)) for v in maps] == [["Kohlelager", "2", "01:15", "01:15"]]     # in German (FSC-0027)
         regs = [app.stats_load_reg.item(i)["values"] for i in app.stats_load_reg.get_children()]
         assert len(regs) == 1 and str(regs[0][1]) == "2"
     finally:

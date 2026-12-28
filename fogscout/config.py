@@ -232,6 +232,8 @@ DEFAULTS = {
     "official_notify": True,
     "farming_crossplay": True,          # 1.2.20: a round whose lobby showed cross-play off is a farming round
     "farming_region": "ap-southeast-1",  # … and every round on this server region ("" = none)
+    "rounds_deleted": [],               # FSC-0026: [start, map id] of the rounds deleted by hand (newest last, at most
+                                        # official.DELETED_MAX) – their match must not come back as a round of its own
     "farming_ignored": [],              # 1.6.1: rounds (repr of the start) not to offer as farming again
     "farming_opponents": [],            # 1.8.73: characters (as the stats page names them) you only meet while farming
     "rec_on": False,                    # 1.4: round recordings with OBS (obs-websocket on this PC)
@@ -293,6 +295,7 @@ DEFAULTS = {
     "youtube_client_secret": "",        # … and its secret, DPAPI-protected (spotify.protect), PC-specific
     "youtube_token": "",                # the refresh token, DPAPI-protected, PC-specific
     "youtube_privacy": "private",       # private | unlisted | public (ytupload.PRIVACY)
+    "youtube_one_sound": True,          # FSC-0021: a copy with one audio track goes up, not the file with every source's track
     "youtube_queue": [],                # pending uploads (ytupload.Job dicts), PC-specific – they name local files
     "youtube_quota": {},                # ytupload.Quota as a dict: uploads and API units spent today, what Google refused
     "youtube_playlists": False,         # 1.11: videos go into playlists after the upload (login asks for the wider scope)
@@ -316,6 +319,9 @@ DEFAULTS = {
     "ai_service": "claude",
     "openai_model": "sol",              # astra | sol | terra | luna (askopenai.LINES)
     "openai_spent": {},
+    "claude_unpriced": {},              # FSC-0022: {"YYYY-MM": requests to a model without a known price} – not in <name>_spent
+    "openai_unpriced": {},
+    "gemini_unpriced": {},
     "openai_told": False,
     "openai_key": "",
     "gemini_model": "helium",           # carbon | helium | flash-lite (askgemini.LINES)
@@ -334,6 +340,7 @@ RECENT_KEPT = 8                         # palette.RECENT_KEPT (palette imports n
 # 1.28 (audit F11): settings whose type the code relies on – a hand-edited "claude_on": "false" counted as on
 TYPED = {"claude_on": bool, "claude_editor": bool, "claude_image": bool, "claude_frame": bool, "claude_stats": bool,
          "claude_model": str, "claude_spent": dict, "ai_service": str, "openai_model": str, "openai_spent": dict,
+         "claude_unpriced": dict, "openai_unpriced": dict, "gemini_unpriced": dict,
          "openai_told": bool, "gemini_model": str, "gemini_spent": dict, "gemini_told": bool,
          "palette_recent": list, "rec_obs_before": dict,
          "discover_dismissed": list}
@@ -450,11 +457,13 @@ def export_settings(data: dict, path: str) -> None:
 
 
 # per-PC values that must not come along from a backup (other folder / other machine)
-LOCAL_KEYS = ("setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "layouts", "layout_key",
+# FSC-0026: "rounds_deleted" = when and where the user played, only good beside this PC's own rounds.jsonl
+LOCAL_KEYS = ("rounds_deleted", "setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "layouts", "layout_key",
               "rec_volume", "rec_rel", "rec_folder", "rec_password", "spotify_token", "seen_version",
               "youtube_client_id", "youtube_client_secret", "youtube_token", "youtube_queue", "youtube_quota", "shots_folder",
               "editor_layout", "claude_key", "openai_key", "openai_spent", "openai_told",
               "gemini_key", "gemini_spent", "gemini_told", "palette_recent",
+              "claude_unpriced", "openai_unpriced", "gemini_unpriced",
               "rec_obs_before", "claude_spent", "crash_seen", "srv_ping_seen", "update_auto", "update_tried",
               "rec_voices_told",
               # 1.57.194: the YouTube account's playlists (titles, ids) – the account's, not a setting to pass on
@@ -476,12 +485,12 @@ KEPT_CONTENT = ("map_notes", "killer_notes", "edit_templates", "map_favorites") 
 
 def reset_data(current: dict, keep_content: bool = True) -> dict:
     """1.2.19 ("Alle Einstellungen zurücksetzen"): the defaults, with the PC-specific values (LOCAL_KEYS) of
-    ``current`` kept – the window geometry, the setup marker, the download folder; the layouts per window size
+    ``current`` kept – the window geometry, the setup marker, the download folder, the rounds deleted by hand; the layouts per window size
     go with the layout (they are layout). ``welcome_seen`` stays: the assistant is not forced again. 1.57.70 (deep
     review DATA-03): the notes per map and killer and the editor's templates stay too (``keep_content``) – they are
     the user's writing, the reset deleted them without a word."""
     data = copy.deepcopy(DEFAULTS)
-    for k in ("setup_version", "setup_root", "qt_geometry", "official_dir"):
+    for k in ("setup_version", "setup_root", "qt_geometry", "official_dir", "rounds_deleted"):
         if k in current:
             data[k] = copy.deepcopy(current[k])
     if current.get("welcome_seen"):
@@ -536,12 +545,21 @@ def read_backup(path: str, current: dict) -> dict:
         raise ValueError("no Fog Scout settings")
     for k in LOCAL_KEYS:
         raw.pop(k, None)
-        if k in current:
-            raw[k] = current[k]
+    keep_local(raw, current)
+    if not isinstance(raw.get("edit_templates", []), list):   # else the default: an empty list, which takes the user's own
+        raw["edit_templates"] = [raw["edit_templates"]]       # (FSC-0029, round 3: 6; the import cleans it and finds nothing)
     try:
         return _load(raw)
     except (TypeError, ValueError, AttributeError, KeyError, RecursionError, ArithmeticError) as e:   # as Settings()
         raise ValueError(f"{type(e).__name__}: {e}") from e
+
+
+def keep_local(data: dict, current: dict) -> None:
+    """This PC's own values (LOCAL_KEYS, keys and logins among them) into ``data`` as they are now. FSC-0022 (5): the App
+    does this once more right before an import counts – it may have waited, and a key deleted meanwhile came back."""
+    for k in LOCAL_KEYS:
+        if k in current:
+            data[k] = copy.deepcopy(current[k])
 
 
 LOCK_WAITS = (0.25, 0.5, 0.75, 1.0, 1.0)    # 1.57.193: 3.5 s at most, spent only while the file is locked
@@ -633,6 +651,7 @@ def _load(raw, fixed: list | None = None) -> dict:
 class Settings:
     def __init__(self, path: str):
         self.path = path
+        self.unsaved = set()            # FSC-0028 (Codex 13): what the file may not hold as it is here – until a save works
         self.frozen = False             # after importing a backup: nothing is written until the restart
         self._save_failed = False
         self.data = copy.deepcopy(DEFAULTS)
@@ -676,10 +695,13 @@ class Settings:
             return False
         try:                            # 1.38.5: fsops.write_atomic – fsync'ed temp file, one replace, no temp left
             fsops.write_atomic(self.path, json.dumps(self.data, indent=2, ensure_ascii=False).encode("utf-8"))
-        except OSError as e:
+        # FSC-0028 (24): a value that cannot be written (half a character from an old file) is a failed save too – it
+        # raised in the middle of „Key löschen“, and nobody was told that the key is still in the file
+        except (OSError, ValueError, TypeError, RecursionError) as e:
             if not self._save_failed:   # disk full, locked: said once in the log, the next save tries again
                 log.warning("Einstellungen nicht gespeichert: %s", e)
             self._save_failed = True
             return False
         self._save_failed = False
+        self.unsaved.clear()
         return True

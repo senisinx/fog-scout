@@ -9,11 +9,10 @@ Rules (docs/regeln/claude.md): only ENDPOINT and, with nothing but the key, MODE
 from __future__ import annotations
 
 import json
-import math
 import re
 from datetime import date
 
-from .askai import AskError, fetch_list
+from .askai import AskError, fetch_list, one_key
 
 LABEL = "ChatGPT"
 COMPANY = "OpenAI"
@@ -25,24 +24,33 @@ SITE, SITE_HOST = "OpenAI Platform", "platform.openai.com"
 CONSOLE_KEYS = "https://platform.openai.com/api-keys"
 CONSOLE_BILLING = "https://platform.openai.com/settings/organization/billing/overview"
 KEY_PREFIX = "sk-"
+# FSC-0022 (1, 29): every form of a key this program takes, as a whole: of a project, a service account or an
+# administrator; the older one of letters and digits only; and any other with OpenAI's mark in its middle. OpenAI documents
+# none of it: beginnings and alphabet are those of the keys as they are given out, the shortest lengths are assumptions
+KEY_FORMS = (re.compile(r"sk-(?:proj|svcacct|admin|None)-[A-Za-z0-9_-]{40,}", re.ASCII),
+             re.compile(r"sk-[A-Za-z0-9]{40,}", re.ASCII),
+             re.compile(r"sk-(?!ant-)[A-Za-z0-9_-]{16,}T3BlbkFJ[A-Za-z0-9_-]{16,}", re.ASCII))
 MODELS = {"astra": "gpt-6.3-astra", "sol": "gpt-6.2-sol", "terra": "gpt-6.1-terra", "luna": "gpt-6-luna"}   # dearest first
-LINES = tuple(MODELS)
+LINES = PICKS = tuple(MODELS)
 DEFAULT = "sol"
-# list prices in $ per million tokens – input, output, input read from the cache (checked 26.12.2026); by line, an
-# exception by the model's name
-PRICES = {"astra": (8.0, 40.0, 0.40), "sol": (2.0, 10.0, 0.10), "terra": (1.0, 5.0, 0.05), "luna": (0.10, 0.50, 0.01)}
+# list prices in $ per million tokens – input, output, input read from the cache. FSC-0022: by the exact id and only what
+# OpenAI's price page says (26.12.2026; up to 272 000 tokens) – a model that is not here is never used by itself
+PRICES = {"gpt-6.3-astra": (8.0, 40.0, 0.40), "gpt-6.2-astra": (8.0, 40.0, 0.40), "gpt-6-astra": (10.0, 50.0, 1.0),
+          "gpt-6.2-sol": (2.0, 10.0, 0.10), "gpt-6.1-sol": (2.0, 10.0, 0.10), "gpt-6-sol": (2.0, 10.0, 0.20),
+          "gpt-5.6-sol": (5.0, 30.0, 0.50),
+          "gpt-6.1-terra": (1.0, 5.0, 0.05), "gpt-5.6-terra": (2.0, 12.0, 0.20),
+          "gpt-6-luna": (0.10, 0.50, 0.01), "gpt-5.6-luna": (0.20, 1.20, 0.02)}
 CACHE_WRITE = 1.25
 EFFORT = "low"
 # 429 is also "no credit" or a spend limit – trying again soon does not help (code; insufficient_quota is a type)
 NO_CREDIT = ("insufficient_quota", "credit_balance_exhausted", "billing_not_active", "api_key_spend_limit_exceeded",
              "project_spend_limit_exceeded", "organization_spend_limit_exceeded", "organization_usage_limit_exceeded")
 MAX_TOKENS = 16384                   # the thinking counts as output too; only what is used is billed
-_NAME = re.compile(r"gpt-(\d+(?:\.\d+)?)-(%s)(-\d{4}-\d\d-\d\d)?" % "|".join(LINES))
+_NAME = re.compile(r"gpt-(\d{1,3}(?:\.\d{1,3})?)-(%s)(-\d{4}-\d\d-\d\d)?" % "|".join(LINES), re.ASCII)
 
 
 def valid_key(key: str) -> bool:
-    k = str(key or "").strip()
-    return k.startswith(KEY_PREFIX) and not k.startswith("sk-ant-") and len(k) >= 20 and k.isascii() and " " not in k
+    return one_key("openai", key)
 
 
 def line_of(model) -> str:
@@ -51,25 +59,38 @@ def line_of(model) -> str:
     return hit[2] if hit else ""
 
 
+def version_of(model) -> tuple:
+    """The model's place in its line, for "newer than"."""
+    hit = _NAME.fullmatch(str(model or ""))
+    return _version(hit[1]) if hit else (0,)
+
+
+def _version(text: str) -> tuple:
+    return tuple(int(x) for x in (text + ".0").split(".")[:2])
+
+
 def model_name(model) -> str:
     """"gpt-6.2-sol" → "GPT-6.2 Sol" for the settings; "" for a name of another form."""
     hit = _NAME.fullmatch(str(model or ""))
     return f"GPT-{hit[1]} {hit[2].capitalize()}" if hit else ""
 
 
-def price(model) -> tuple:
-    """(input, output, cache read) of a model or a line."""
-    return PRICES.get(model) or PRICES[line_of(model) or LINES[0]]
+def price(model) -> tuple | None:
+    """(input, output, cache read) of a model or a line; None = not known."""
+    return PRICES.get(MODELS.get(model, model))
 
 
 def _count(u, name) -> float:
     v = u.get(name) if isinstance(u, dict) else None
-    ok = isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0
-    return float(v) if ok and math.isfinite(v) and v < 1e12 else 0.0
+    ok = isinstance(v, (int, float)) and not isinstance(v, bool)
+    return float(v) if ok and 0 < v < 1e12 else 0.0      # also no NaN, no Infinity, no number too large for a float
 
 
-def cost_usd(model: str, usage: dict) -> float:
-    """What a reply cost at list price. Unlike Claude's, ``input_tokens`` holds what came from or went to the cache."""
+def cost_usd(model: str, usage: dict) -> float | None:
+    """What a reply cost at list price (None: not known). Unlike Claude's, ``input_tokens`` holds what came from or went
+    to the cache."""
+    if price(model) is None:
+        return None
     p_in, p_out, p_read = price(model)
     details = usage.get("input_tokens_details") if isinstance(usage, dict) else None
     total = _count(usage, "input_tokens")
@@ -160,16 +181,22 @@ def served(reply: dict) -> tuple:
 
 
 def error_kind(code: int, err: dict) -> str:
-    """AskError's kind for an HTTP error of the API."""
+    """AskError's kind for an HTTP error of the API. FSC-0029 (N4): a restricted key without a right comes as a 401 or a 403
+    that names the right ("Missing scopes: api.model.read") – that is no wrong key."""
+    said = str(err.get("message", "")).lower()
+    if code in (401, 403) and "missing scope" in said:
+        return "models" if "api.model.read" in said else "denied"
     if code == 401:
         return "auth"
-    if code == 429:                                      # too many requests, a spend limit – or no credit
-        return "quota" if err.get("code") in NO_CREDIT or err.get("type") in NO_CREDIT else "rate"
-    if code == 402:
-        return "quota"
+    if code == 402 or (code in (400, 403, 429) and (err.get("code") in NO_CREDIT or err.get("type") in NO_CREDIT)):
+        return "quota"                                   # a 429 is too many requests, a spend limit – or no credit
+    if code == 429:
+        return "rate"
+    if code == 404 or (code in (400, 403) and err.get("code") == "model_not_found"):
+        return "gone"
     if code == 403:
         return "denied"
-    if code in (400, 404, 413, 422):
+    if code in (400, 413, 422):
         return "request"
     return "busy" if code >= 500 else "net"
 
@@ -202,14 +229,13 @@ def reply_json(reply: dict) -> dict:
 def available(key: str) -> list[dict]:
     """The models this key can use, newest first: [{"id", "line", "active"}]. Only the key is sent. The list does not
     say what a model can do, so only the known lines are taken; one with a shutdown date comes after the others."""
-    data = fetch_list(MODELS_URL, {"Authorization": "Bearer " + str(key).strip()})
+    rows = fetch_list(key, MODELS_URL, {"Authorization": "Bearer " + str(key).strip()}, "data")
     today, found = date.today().isoformat(), []
-    rows = data.get("data") if isinstance(data, dict) else None
-    for m in rows if isinstance(rows, list) else ():
+    for m in rows:
         name = m.get("id") if isinstance(m, dict) else None
         hit = _NAME.fullmatch(name) if isinstance(name, str) and len(name) <= 64 else None
         ends = str(m.get("shutdown_date") or "")[:10] if hit else ""
         if hit and not (ends and ends <= today):
             found.append({"id": name, "line": hit[2], "active": not ends,
-                          "version": tuple(int(x) for x in hit[1].split("."))})
+                          "version": _version(hit[1])})
     return sorted(found, key=lambda m: (m["version"], -len(m["id"])), reverse=True)
