@@ -3068,7 +3068,6 @@ def test_files_queued_for_upload_or_open_in_an_editor_are_never_pruned(obs, tmp_
     obsrec.save_index(folder, recs)
     r, posted = _recorder(obs, folder, farming_days=7)
     r.protect(["Farming/up.mkv", os.path.join(folder, "Farming", "ed.mkv"), "a.mkv"])
-    r._command(*r.cmds.get_nowait())                            # on the recorder's thread, as every command
     r._expire_farming(force=True)
     left = obsrec.load_index(folder)
     assert {x.file for x in left} == {"Farming/up.mkv", "Farming/ed.mkv", "a.mkv", "b.mkv"}
@@ -3076,7 +3075,6 @@ def test_files_queued_for_upload_or_open_in_an_editor_are_never_pruned(obs, tmp_
     assert deleted == ["b.mkv"] and {x.file for x in left} == {"Farming/up.mkv", "Farming/ed.mkv", "a.mkv"}
     obsrec.save_index(folder, left)
     r.protect([])                                             # the upload is done, the editor closed
-    r._command(*r.cmds.get_nowait())
     r._expire_farming(force=True)
     assert {x.file for x in obsrec.load_index(folder)} == {"a.mkv"}
 

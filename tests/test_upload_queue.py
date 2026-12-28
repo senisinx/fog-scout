@@ -551,8 +551,10 @@ def test_22_every_page_of_the_playlists_counts_and_a_refusal_is_kept(small, tmp_
 
 # ------------------------------------------------------------------ the old values of the settings
 def _old_rows(d):
+    """Two clips made in the editor, as their index says."""
     j = d.job()
     d.job("Clips/b.mp4")
+    obsrec.save_clips(obsrec.clips_dir(d.folder), [obsrec.Clip(file=f, t=1.0) for f in ("a.mp4", "b.mp4")])
     return [{"rel": REL, "kind": "clip", "title": "A", "ident": j.ident},
             {"rel": "Clips/b.mp4", "kind": "clip", "title": "B"}]          # queued when the file could not be looked at
 
@@ -579,9 +581,10 @@ def test_the_old_queue_is_taken_over_once_and_nothing_of_it_goes_up_unasked(smal
 
 
 def test_a_takeover_that_cannot_be_written_empties_nothing_and_sends_nothing(small, tmp_path, monkeypatch):
+    rows = _old_rows(Desk(tmp_path, start=False))
     with monkeypatch.context() as m:
         _refuse(m, lambda q: True)
-        rows, d = _taken(tmp_path)
+        d = Desk(tmp_path, rows)
         d.up.release({r["rel"]: "1-1" for r in rows})
         d.tick(3)
         assert not os.path.exists(d.store) and not d.told("store") and small.inserts == 0
@@ -1236,7 +1239,6 @@ class _Filing:
 
     def protect(self, names):
         self.rec.protect(names)
-        self.rec._command(*self.rec.cmds.get_nowait())
 
     def round(self, t):
         """Filed as a farming round: of all recordings the first to go, was it not the new one."""
@@ -1497,7 +1499,7 @@ def _again(d):
     app = _app(d)
     app._clip_uploadable = lambda _c, again=False: True
     queued = []
-    app._clip_enqueue = queued.append
+    app._clip_enqueue = lambda c, ident="": queued.append(c)
     app._clip_rel = lambda c: "Clips/" + c.file
     return app, types.SimpleNamespace(file="a.mp4", yt="old"), queued
 
@@ -1540,7 +1542,9 @@ def test_the_recorder_knows_a_file_as_soon_as_it_is_queued(tmp_path):
     app._clip_windows, app.recorder.protect = [], said.append
     app._rec_protect = types.MethodType(RecordingsTab._rec_protect, app)
     d.job("r.mkv")
-    assert app._yt_enqueue("round", "r.mkv", "", "", "", 0.0) and said == [frozenset({"r.mkv"})]
+    add, before = d.up.add, []
+    d.up.add = lambda job: before.extend(said) or add(job)
+    assert app._yt_enqueue("round", "r.mkv", "", "", "", 0.0) and said == before == [frozenset({"r.mkv"})]
 
 
 def test_22_a_day_that_ends_while_the_count_is_written_counts_in_the_new_one(small, tmp_path, monkeypatch):
@@ -1620,15 +1624,20 @@ def test_the_log_names_no_playlist_and_the_diagnosis_no_text_of_an_upload(tmp_pa
 
 
 # ------------------------------------------------------------------ instant clips queued by an older version
-def _older(tmp_path, monkeypatch, length, kind="instant", store=False, **row):
+def _measures(monkeypatch, length):
+    """What ffmpeg says of the file: ``length``, None = no word of one."""
+    monkeypatch.setattr(yt, "sound_tracks", lambda path, stop=None: (1, length or 0.0, False))
+
+
+def _older(tmp_path, monkeypatch, length, kind="instant", store=False, seconds=15.0, entry="a.mp4", **row):
     """An upload of an older version with its clip (15 s by its entry, ``length`` by the file), after the user's yes."""
-    monkeypatch.setattr(obsrec, "media_duration", lambda path, *a, **k: length)
+    _measures(monkeypatch, length)
     first = Desk(tmp_path, start=False)
     row = {"rel": REL, "kind": "clip", "title": "T", "ident": first.job().ident, **row}
     if store:                                                 # its file is there already, written before there was the mark
         _write(tmp_path, row)
     if kind:
-        _clip_entry(first, kind=kind, seconds=15.0)
+        obsrec.save_clips(obsrec.clips_dir(first.folder), [obsrec.Clip(file=entry, t=1.0, kind=kind, seconds=seconds)])
     d = Desk(tmp_path, () if store else [row])
     if d.up.held():
         _app(d)._yt_held_answer(True)
@@ -1649,9 +1658,9 @@ def test_an_old_instant_clip_that_was_perhaps_not_cut_stays(small, tmp_path, mon
     assert _videos(small) == 1
 
 
-@pytest.mark.parametrize("length, kind", [(15.0, "instant"), (36.9, "instant"), (120.0, "clip"), (120.0, None)])
+@pytest.mark.parametrize("length, kind", [(15.0, "instant"), (36.9, "instant"), (120.0, "clip")])
 def test_an_old_clip_as_long_as_its_entry_says_goes_up(small, tmp_path, monkeypatch, length, kind):
-    """``clip``: made in the editor, its length was chosen there. None: no entry, nothing to compare with."""
+    """``clip``: made in the editor, its length was chosen there."""
     d = _older(tmp_path, monkeypatch, length, kind)
     d.run()
     assert _videos(small) == 1 and not d.told("failed")
@@ -1661,7 +1670,7 @@ def test_a_length_that_cannot_be_read_now_is_looked_at_again(small, tmp_path, mo
     d = _older(tmp_path, monkeypatch, None)
     d.tick(2)
     assert small.inserts == 0 and d.up.jobs and not d.told("failed")
-    monkeypatch.setattr(obsrec, "media_duration", lambda path, *a, **k: 15.0)
+    _measures(monkeypatch, 15.0)
     d.run()
     assert _videos(small) == 1
 
@@ -1671,8 +1680,160 @@ def test_an_upload_of_now_is_not_measured_and_the_mark_outlives_a_start(small, t
     d2 = Desk(tmp_path)
     d2.run()
     assert small.inserts == 0 and d2.told("failed")
-    monkeypatch.setattr(obsrec, "media_duration", lambda *a, **k: pytest.fail("measured"))
+    monkeypatch.setattr(yt, "sound_tracks", lambda *a, **k: pytest.fail("measured"))
     d2.up.add(d2.job())
     d3 = Desk(tmp_path)                                       # queued now, sent after a start
     d3.run()
     assert _videos(small) == 1 and not d.told("failed")
+
+
+@pytest.mark.parametrize("how", [{"kind": None}, {"seconds": 0.0}, {"entry": "A.mp4"}])
+def test_an_old_clip_without_a_length_to_compare_with_stays(small, tmp_path, monkeypatch, how):
+    d = _older(tmp_path, monkeypatch, 15.0, **how)
+    d.run()
+    assert small.inserts == 0 and not d.up.jobs and "von Hand" in d.told("failed")[0]["why"]
+
+
+def test_only_the_queued_file_is_measured_and_that_can_be_stopped(small, tmp_path, monkeypatch):
+    d = _older(tmp_path, monkeypatch, 15.0)
+    path, asked = os.path.join(d.folder, REL), []
+
+    def looked(p, stop=None):
+        asked.append((p, stop))
+        d.up.set_state(True, obsrec.SOURCES, d.folder)        # a lobby is found meanwhile
+        assert stop()
+        raise yt.Interrupted()
+    monkeypatch.setattr(yt, "sound_tracks", looked)
+    held = []
+    real = fsops.open_inside
+    monkeypatch.setattr(yt.fsops, "open_inside", lambda folder, p, hold=False: held.append((p, hold)) or real(folder, p, hold))
+    d.up._tick()
+    assert [os.path.normcase(p) for p, _stop in asked] == [os.path.normcase(path)] and held[-1][1] is True
+    assert d.up.jobs[0].attempts == 0 and d.up.jobs[0].look and small.inserts == 0
+    d.up.set_state(False, obsrec.SOURCES, d.folder)
+    with open(path, "ab") as fh:
+        fh.write(b"another")
+    asked.clear()
+    d.run()
+    assert not asked and small.inserts == 0 and "nicht mehr die" in d.told("failed")[0]["why"]
+
+
+# ------------------------------------------------------------------ cleaning up asks who uses a file right before it goes
+@pytest.mark.parametrize("farming", [True, False])
+@pytest.mark.parametrize("path", [True, False, None])
+def test_a_recording_queued_while_cleaning_up_stays(tmp_path, monkeypatch, farming, path):
+    """``path``: told as one, as the index names it, None = not known any more: no other goes."""
+    folder = str(tmp_path / "rec")
+    rec = obsrec.Recorder(lambda *_a, **_k: None)
+    rec.cfg = obsrec.Config(on=True, folder=folder, farming_days=1 if farming else 0)
+    rec.folder = lambda: folder
+    for name in ("a.mkv", "b.mkv", "c.mkv"):
+        _video(folder, name, 100)
+    recs = [obsrec.Recording(t=1000.0 + i, end=1700.0 + i, file=f, farming=farming) for i, f in enumerate(("a.mkv", "b.mkv", "c.mkv"))]
+    obsrec.save_index(folder, recs)
+    rec.protect([])
+    delete = fsops.delete_inside
+
+    def slow(root, p, *a, **k):
+        rec.protect(None if path is None else [os.path.join(folder, "b.mkv") if path else "b.mkv"])      # the window's thread
+        return delete(root, p, *a, **k)
+    monkeypatch.setattr(fsops, "delete_inside", slow)
+    stays = ["b.mkv", "c.mkv"] if path is None else ["b.mkv"]
+    if farming:
+        rec._expire_farming(force=True)
+        assert [r.file for r in obsrec.load_index(folder)] == stays
+    else:
+        left, deleted = rec._prune(folder, recs, 1, "new.mkv")
+        assert [r.file for r in left] == stays and deleted == [n for n in ("a.mkv", "c.mkv") if n not in stays]
+    assert [n for n in ("a.mkv", "b.mkv", "c.mkv") if os.path.exists(os.path.join(folder, n))] == stays
+
+
+# ------------------------------------------------------------------ one more upload: the file that was asked about, no other
+def _entry_again(d, kind):
+    """The app and its right-click "again" for a clip or a recording that has a video."""
+    app = _app(d)
+    app._yt_ready, app._clip_buttons, app._rec_buttons = (lambda: True), (lambda: None), (lambda: None)
+    for name in ("_clip_uploadable", "_rec_uploadable", "_clip_youtube_again", "_rec_youtube_again", "_clip_enqueue", "_rec_enqueue"):
+        setattr(app, name, types.MethodType(getattr(RecordingsTab, name), app))
+    app._clip_rel = RecordingsTab._clip_rel
+    app._yt_queued = set()
+    if kind == "clip":
+        rel, item = REL, obsrec.Clip(file="a.mp4", t=1.0, yt="old")
+        return app, rel, lambda: app._clip_youtube_again(item)
+    rel, item = "r.mkv", obsrec.Recording(t=1.0, end=700.0, file="r.mkv", yt="old")
+    return app, rel, lambda: app._rec_youtube_again(item)
+
+
+BOTH = pytest.mark.parametrize("kind", ["clip", "round"])
+
+
+@BOTH
+@pytest.mark.parametrize("when", ["asking", "answering"])
+def test_a_file_that_cannot_be_looked_at_is_not_queued_again(tmp_path, kind, when):
+    d = Desk(tmp_path)
+    app, rel, click = _entry_again(d, kind)
+    path = os.path.join(d.folder, rel)
+    if when == "answering":
+        d.job(rel)
+    click()
+    if when == "answering":
+        os.replace(path, path + ".away")
+    else:
+        d.job(rel)
+    if getattr(app, "_qt_question", None):
+        app._qt_answer(True)
+    assert not d.up.jobs and len(app.informed) == 1 and "nicht lesbar" in app.informed[0]
+
+
+@BOTH
+def test_what_is_queued_again_is_the_file_that_was_asked_about(tmp_path, kind):
+    """Another one comes under the name after the yes was checked: it is never taken for the one meant."""
+    d = Desk(tmp_path)
+    app, rel, click = _entry_again(d, kind)
+    asked = d.job(rel).ident
+    click()
+    look, path = app._yt_ident, os.path.join(d.folder, rel)
+
+    def looks(rel, folder=None):
+        out = look(rel, folder)
+        with open(path, "ab") as fh:
+            fh.write(b"other")
+        return out
+    app._yt_ident = looks
+    app._qt_answer(True)
+    assert [j.ident for j in d.up.jobs] == [asked] != [yt.identity(os.stat(path))]
+
+
+# ------------------------------------------------------------------ a link on its way
+@pytest.mark.parametrize("known", [True, False])
+def test_a_drive_that_is_away_is_not_an_index_without_the_entry(small, tmp_path, known):
+    """``known``: the recorder had the folder when the index was locked, or did not find it to begin with."""
+    d = Desk(tmp_path)
+    d.up.add(d.job())
+    _clip_entry(d)
+    app = _linking(d)
+    d.run()
+    os.replace(d.folder, d.folder + ".away")
+    app.away = not known
+    app.pump()
+    app.pump()
+    assert _links(d) == [(REL, "clip", "vids1")]
+    os.replace(d.folder + ".away", d.folder)
+    app.away = False
+    app.pump()
+    assert _yt_of(d) == "vids1" and _links(d) == []
+
+
+@BOTH
+@pytest.mark.parametrize("again", [False, True])
+def test_no_upload_of_a_file_whose_link_is_on_its_way(tmp_path, kind, again):
+    d = Desk(tmp_path)
+    app, rel, _click = _entry_again(d, kind)
+    item = (obsrec.Clip(file="a.mp4", yt="old" if again else "") if kind == "clip"
+            else obsrec.Recording(t=1.0, file="r.mkv", yt="old" if again else ""))
+    can = app._clip_uploadable if kind == "clip" else app._rec_uploadable
+    assert can(item, again=again)
+    d.up.told[rel] = {"rel": rel, "kind": kind, "id": "v", "url": ""}
+    assert not can(item, again=again)
+    d.up.link_kept(rel, "v")
+    assert can(item, again=again)

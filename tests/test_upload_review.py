@@ -160,6 +160,7 @@ def test_8_a_round_without_a_chosen_source_stays_here(fake, tmp_path, five_track
 def test_4_a_stored_needs_no_copy_is_looked_at_again(fake, tmp_path, five_tracks):
     job = {"rel": "Clips/a.mkv", "kind": "clip", "title": "T", "copy": "-", "mix": True}
     s = _Sound(tmp_path, five_tracks, jobs=[job])
+    obsrec.save_clips(obsrec.clips_dir(s.folder), [obsrec.Clip(file="a.mkv", t=1.0)])      # made in the editor
     s.tick()
     assert s.told("done") and yt.sound_tracks(_sent(fake, tmp_path))[0] == 1
 
@@ -173,6 +174,7 @@ def test_4_a_stored_copy_with_every_track_is_made_again(fake, tmp_path, five_tra
     job = {"rel": "Clips/a.mkv", "kind": "clip", "title": "T", "mix": True, "copy": os.path.basename(name),
            "copy_ident": yt.identity(os.stat(name))}
     s = _Sound(tmp_path, five_tracks, jobs=[job])
+    obsrec.save_clips(obsrec.clips_dir(s.folder), [obsrec.Clip(file="a.mkv", t=1.0)])      # made in the editor
     s.tick()
     assert s.told("done") and yt.sound_tracks(_sent(fake, tmp_path))[0] == 1 and s.copies() == []
 

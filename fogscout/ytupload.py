@@ -1485,13 +1485,13 @@ class Uploader(threading.Thread):
             path = self._find(job)
             if not path:
                 return
-        if job.look:
-            if not self._length_fits(job, path):
-                raise YouTubeError(_("der Clip ist vielleicht nicht geschnitten – bitte ansehen und von Hand neu einreihen"), "file")
-            job.look = False
         with open_source(self.folder, path, job.ident, hold=True) as fh:
             st = os.fstat(fh.fileno())
             job.ident = job.ident or identity(st)
+            if job.look:
+                if not self._length_fits(job, path):
+                    raise YouTubeError(_("der Clip ist vielleicht nicht geschnitten – bitte ansehen und von Hand neu einreihen"), "file")
+                job.look = False
             copied = self._sound_copy(job, path, st.st_size)
             if not copied:                                # the file that was looked at, still held
                 self._send(job, fh, job.ident)
@@ -1505,14 +1505,17 @@ class Uploader(threading.Thread):
 
     def _length_fits(self, job: Job, path: str) -> bool:
         """FSC-0066: an instant clip that was not cut is OBS's whole buffer, and its entry says the length it should have
-        had. False: much longer than that, or not to be read (looked at again, MAX_ATTEMPTS times)."""
-        name = os.path.basename(job.rel)
-        clips = obsrec.load_clips(obsrec.clips_dir(self.folder), strict=True) if job.kind == "clip" else ()
-        clip = next((c for c in clips if c.file == name and c.kind == "instant" and c.seconds > 0), None)
-        if clip is None:                                  # chosen in the editor, or nothing to compare with
+        had. False: much longer than that, or nothing to go by – no length, no entry (looked at again, MAX_ATTEMPTS
+        times). The caller holds the file."""
+        if job.kind != "clip":
             return True
-        length = obsrec.media_duration(path, timeout=obsrec.CLIP_LOOK_S)
-        return length is not None and length <= clip.seconds + obsrec.BUFFER_SLACK_S + obsrec.KEY_GAP_S
+        name = os.path.basename(job.rel)
+        clip = next((c for c in obsrec.load_clips(obsrec.clips_dir(self.folder), strict=True) if c.file == name), None)
+        if clip is not None and clip.kind == "clip":      # its length was chosen in the editor
+            return True
+        if clip is None or clip.seconds <= 0:
+            return False
+        return 0 < sound_tracks(path, self._must_stop)[1] <= clip.seconds + obsrec.BUFFER_SLACK_S + obsrec.KEY_GAP_S
 
     def _session_gone(self, job: Job):
         """Google does not know the session any more: the next tick opens a new one (counted again) – FSC-0032 (user): not

@@ -396,6 +396,7 @@ def test_6_and_13_a_copy_that_lost_the_sound_is_made_again(fake, tmp_path, five_
     job = {"rel": "Clips/a.mkv", "kind": "clip", "title": "T", "mix": True, "copy": os.path.basename(name),
            "copy_ident": yt.identity(os.stat(name))}
     s = _Sound(tmp_path, five_tracks, jobs=[job])
+    obsrec.save_clips(obsrec.clips_dir(s.folder), [obsrec.Clip(file="a.mkv", t=1.0)])      # made in the editor
     if known:
         s.up._checked.add(os.path.basename(name))
     s.tick()
@@ -689,6 +690,7 @@ def test_20_a_playlist_that_does_not_answer_does_not_hold_up_the_next(fake, tmp_
 def test_20_the_folder_that_comes_a_moment_after_the_start_costs_no_minute(fake, tmp_path):
     folder = str(tmp_path / "rec")
     test_ytupload._video(folder, "Clips/a.mkv", 1000)
+    obsrec.save_clips(obsrec.clips_dir(folder), [obsrec.Clip(file="a.mkv", t=1.0)])
     events = []
     up = yt.Uploader(lambda k, d: events.append((k, d)), cache=str(tmp_path / "c"))
     up.configure(True, test_ytupload.CID, test_ytupload.SECRET, "private", test_ytupload.spotify.protect("ref-ok"),

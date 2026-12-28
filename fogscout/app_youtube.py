@@ -421,18 +421,18 @@ class YouTubeUpload:
         return killer_label_en(self._killer_of(killer)) if role == "killer" and killer else (self._role_name(role) or "")
 
     def _yt_enqueue(self, kind: str, rel: str, label: str, role: str, killer: str, t: float, seconds: float = 0.0,
-                    source: float = 0.0, tracks=0, mix=False):
+                    source: float = 0.0, tracks=0, mix=False, ident=""):
         """A file of the recordings folder into the upload queue (nothing twice). ``tracks``: the audio tracks OBS wrote
         into a round, as its index entry says (FSC-0021, 0/None = it does not). ``mix``: a clip's first track is for
         certain the sound chosen for it (Clip.mix). ``source``: the start of the round
         a clip came from (a round's own is ``t``) – 1.57.206: the title names the killer of that round, 1.57.208: and
-        its role (RecordingsTab._who_played)."""
+        its role (RecordingsTab._who_played). ``ident``: the file the user said yes to (_yt_ask_again)."""
         yt = getattr(self, "youtube", None)
         if yt is None or not rel or rel in self._yt_queued:
             return False
         if not self._yt_video(rel):
             return False
-        ident = self._yt_ident(rel)
+        ident = ident or self._yt_ident(rel)
         if not ident or not yt.ready:                             # FSC-0032: another file could go up under its name
             self._yt_not_queued(rel, self._yt_unread() if not ident else _("die Warteschlange ist gerade nicht lesbar"),
                                 show=kind == "round" or rel in self._yt_asked)
@@ -441,13 +441,13 @@ class YouTubeUpload:
         rnd = next((r for r in self._joined().rounds if r.t == start), None) if start else None
         role, killer = self._who_played(SimpleNamespace(role=role, killer=killer), rnd)
         title, text = ytupload.describe(kind, label or "", self._yt_who(role, killer), t, seconds)
+        self._yt_queued.add(rel)
+        self._rec_protect()                                       # FSC-0071: first – cleaning up may be under way
         stored = yt.add(ytupload.Job(rel=rel.replace(os.sep, "/"), kind=kind, title=title, description=text,
                                      ident=ident, tracks=tracks if type(tracks) is int and tracks > 0 else 0,
                                      mix=mix is True))
-        self._yt_queued.add(rel)
         self._yt_up = self._yt_up - {rel}
         self._rec_dirty = True
-        self._rec_protect()                                       # FSC-0071: now – cleaning up may come before the next tick
         self._log(_("YouTube: in die Warteschlange – {file}", file=os.path.basename(rel)), "System")
         if not stored:
             self._log(_("YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, geht {file} nicht hoch.",
@@ -509,6 +509,10 @@ class YouTubeUpload:
             return "✓"
         return "…" if rel in self._yt_queued else ""
 
+    def _yt_linking(self, rel: str) -> bool:
+        """FSC-0071: the file's video is up and the index does not have its link yet: no other upload of it until then."""
+        return rel.replace(os.sep, "/") in self.youtube.told
+
     def _yt_waits(self, rel: str) -> bool:
         """The file is still to be sent (not: its video is up and only the playlist is missing)."""
         return rel in self._yt_queued and rel not in self._yt_up
@@ -528,21 +532,24 @@ class YouTubeUpload:
             items += [("youtube", _("Auf YouTube hochladen"), uploadable)]
         return items + [None]
 
-    def _yt_ask_again(self, rel: str, retry) -> bool:
+    def _yt_ask_again(self, rel: str, go):
         """FSC-0057: before a file that has a video goes up once more. The video there stays as it is. FSC-0071: the yes is
-        for the file that lay there when it was asked."""
+        for the file that lay there when it was asked: ``go(ident)`` queues that one."""
         asked = self._yt_ident(rel)
+        if not asked:
+            self._yt_not_queued(rel, self._yt_unread())
+            return
 
         def yes():
             now = self._yt_ident(rel)
-            if asked and now and now != asked:
-                self._yt_not_queued(rel, _("die Datei ist inzwischen eine andere"))
+            if now == asked:
+                go(asked)
             else:
-                retry()                                       # not readable: _yt_enqueue says so
-        return self._ask(_("Erneut auf YouTube hochladen"),
-                         _("{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. "
-                           "Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.",
-                           file=os.path.basename(rel)), yes, ok_text=_("Hochladen"))
+                self._yt_not_queued(rel, _("die Datei ist inzwischen eine andere") if now else self._yt_unread())
+        self._ask(_("Erneut auf YouTube hochladen"),
+                  _("{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. "
+                    "Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.",
+                    file=os.path.basename(rel)), yes, ok_text=_("Hochladen"))
 
     def _yt_copy_link(self, video_id: str):
         self.root.clipboard_set(ytupload.video_url(video_id))
