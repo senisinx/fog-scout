@@ -1540,7 +1540,7 @@ class RecordingsTab:
         the new one is there (Recorder.set_link). ``c`` = the clip asked about – another may be marked by the answer."""
         c = c or self._clip_selected()
         if c is not None and self._clip_uploadable(c, again=True) and \
-                self._yt_ask_again(c.file, lambda: self._clip_youtube_again(c)):
+                self._yt_ask_again(self._clip_rel(c), lambda: self._clip_youtube_again(c)):
             self._clip_enqueue(c)
 
     def _clip_enqueue(self, c):
@@ -2463,6 +2463,8 @@ class RecordingsTab:
     def _rec_changed(self, d):
         """Recorder → "changed" (keep / delete from this tab): re-read on the next tick, log the deletion."""
         self._rec_dirty = True
+        if d.get("what") == "link":
+            self.youtube.link_kept(str(d.get("file", "")), str(d.get("id", "")))
         if d.get("what") == "clip_delete":
             self._log(_("Clip gelöscht: {file}", file=d.get("file", "")), "System")
         if d.get("what") == "adopt":

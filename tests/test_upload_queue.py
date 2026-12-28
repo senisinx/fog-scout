@@ -409,7 +409,7 @@ def _app(d, **settings):
             self._joined = lambda: types.SimpleNamespace(rounds=[])
             self._who_played = lambda r, _rnd: (r.role, r.killer)
             self._role_name = lambda role: ""
-            self._note = lambda *a: None
+            self._note = self._rec_protect = lambda *a: None
 
         def _log(self, text, _cat):
             self.logs.append(text)
@@ -917,7 +917,7 @@ def test_12_an_answer_that_breaks_off_at_any_put_makes_no_second_video(small, tm
         first, d = d, Desk(tmp_path, one_sound=True)
         d.events += first.events
     d.run()
-    assert _videos(small) == 1 == len(d.told("done")) and not d.told("failed") and d.stored() == []
+    assert _videos(small) == 1 == len({x["id"] for x in d.told("done")}) and not d.told("failed") and d.stored() == []
     assert small.inserts == (2 if then == "another sound" and at < 3 else 1)
 
 
@@ -1364,3 +1364,315 @@ def test_the_recorder_is_told_to_wait_before_it_starts():
     from fogscout.app import App
     src = inspect.getsource(App.__init__)
     assert src.index("self.recorder.protect(None)") < src.index("self.recorder.start()")
+
+
+# ------------------------------------------------------------------ the link of a video until the index has it
+def _links(d):
+    return [(x["rel"], x["kind"], x["id"]) for x in _kept(d.store)["links"]]
+
+
+def _linking(d):
+    """The app with the real recorder (its thread not started) on the folder of ``d``; both are worked by ``pump``."""
+    app, said = _app(d), []
+    app.recorder = obsrec.Recorder(lambda kind, **data: said.append((kind, data)))
+    app.recorder.cfg = obsrec.Config(on=True, folder=d.folder)
+    app.recorder.folder = lambda: None if app.away else d.folder
+    app.away, app._rec_dirty = False, False
+
+    def pump():
+        while d.events:
+            app._youtube_event(*d.events.pop(0))
+        while not app.recorder.cmds.empty():
+            app.recorder._command(*app.recorder.cmds.get())
+        app.recorder._late_steps(force=True)
+        while said:
+            kind, data = said.pop(0)
+            if kind == "changed":
+                RecordingsTab._rec_changed(app, data)
+    app.pump = pump
+    return app
+
+
+def _clip_entry(d, **kw):
+    obsrec.save_clips(obsrec.clips_dir(d.folder), [obsrec.Clip(file="a.mp4", t=1.0, **kw)])
+
+
+def _yt_of(d):
+    return obsrec.load_clips(obsrec.clips_dir(d.folder))[0].yt
+
+
+def test_the_link_stays_in_the_file_until_the_index_has_it(small, tmp_path):
+    d = Desk(tmp_path)
+    d.up.add(d.job())
+    _clip_entry(d)
+    app = _linking(d)
+    d.run()
+    assert d.stored() == [] and _links(d) == [(REL, "clip", "vids1")]
+    app.pump()
+    assert _yt_of(d) == "vids1" and _links(d) == [] and not d.up.told
+    assert Desk(tmp_path).told("done") == []                  # nothing left to tell
+
+
+@pytest.mark.parametrize("ends", ["event", "drive", "index"])
+def test_a_link_the_index_did_not_get_comes_with_the_next_start(small, tmp_path, monkeypatch, ends):
+    d = Desk(tmp_path)
+    d.up.add(d.job())
+    _clip_entry(d)
+    app = _linking(d)
+    d.run()
+    with monkeypatch.context() as m:
+        if ends == "drive":
+            app.away = True
+        elif ends == "index":
+            m.setattr(obsrec, "save_clips", lambda *_a: (_ for _ in ()).throw(PermissionError(13, "locked")))
+        if ends != "event":                                   # else the program ends before it is looked at
+            app.pump()
+    assert _yt_of(d) == "" and _links(d) == [(REL, "clip", "vids1")]
+    d2 = Desk(tmp_path, start=False)
+    d2.up.configure(True, CID, SECRET, "private", spotify.protect("ref-ok"), one_sound=False, sources=obsrec.SOURCES)
+    d2.drain()
+    assert not d2.told("done") and d2.up.told                 # not before the folder is known, and the app looks for it
+    app2 = _linking(d2)
+    d2.up.set_state(False, obsrec.SOURCES, d2.folder)
+    d2.run()
+    assert [x["id"] for x in d2.told("done")] == ["vids1"] and small.inserts == 1
+    app2.pump()
+    assert _yt_of(d) == "vids1" and _links(d2) == []
+
+
+def test_the_folder_is_looked_for_while_a_link_waits(tmp_path):
+    """With nothing in the queue and the box unticked, too."""
+    d = Desk(tmp_path)
+    d.up.on, d.up._swept = False, True
+    asked = []
+    app = _app(d)
+    app.recorder.folder = lambda: asked.append(1) or d.folder
+    app._yt_folder, app._yt_folder_at, app._yt_sent, app._yt_pause_wanted = "", 0.0, None, lambda: False
+    app._youtube_tick()
+    assert not asked
+    d.up.told[REL] = {"rel": REL, "kind": "clip", "id": "v", "url": ""}
+    app._youtube_tick()
+    assert asked
+
+
+@pytest.mark.parametrize("kind, rel", [("clip", REL), ("round", "r.mkv")])
+def test_a_link_without_an_entry_is_not_told_for_ever(small, tmp_path, kind, rel):
+    d = Desk(tmp_path)
+    d.up.add(d.job(rel, kind=kind))
+    app = _linking(d)
+    d.run()
+    app.pump()
+    assert _links(d) == []
+
+
+def test_the_word_for_an_older_video_leaves_the_newer_link(small, tmp_path):
+    d = Desk(tmp_path)
+    for _i in range(2):
+        d.up.add(d.job())
+        d.run()
+    assert _links(d) == [(REL, "clip", "vids2")]
+    d.up.link_kept(REL, "vids1")
+    assert _links(d) == [(REL, "clip", "vids2")]
+    d.up.link_kept(REL, "vids2")
+    assert _links(d) == []
+
+
+@pytest.mark.parametrize("links", [None, 5, {}, [5, None, {}, {"rel": 5, "id": "v"}, {"rel": "../x.mp4", "id": "v"}, {"rel": "a.mp4"},
+                                               {"rel": "a.mp4", "id": 5}, {"rel": "C:/a.mp4", "id": "v"}]])
+def test_links_that_are_none(tmp_path, links):
+    _write(tmp_path, links=links)
+    d = Desk(tmp_path)
+    assert d.up.ready and not d.up.told and not d.told("done")
+
+
+def test_a_reset_keeps_the_links(tmp_path):
+    """The recordings keep their entries, too."""
+    _write(tmp_path, {"rel": REL, "ident": "1-1"}, links=[{"rel": "Clips/b.mp4", "kind": "clip", "id": "v"}])
+    d = Desk(tmp_path)
+    assert d.up.clear() and d.stored() == [] and _links(d) == [("Clips/b.mp4", "clip", "v")]
+
+
+# ------------------------------------------------------------------ what else belongs to one upload
+def _again(d):
+    app = _app(d)
+    app._clip_uploadable = lambda _c, again=False: True
+    queued = []
+    app._clip_enqueue = queued.append
+    app._clip_rel = lambda c: "Clips/" + c.file
+    return app, types.SimpleNamespace(file="a.mp4", yt="old"), queued
+
+
+@pytest.mark.parametrize("other", [False, True])
+def test_another_file_under_the_name_while_the_question_is_open_is_not_queued(tmp_path, other):
+    d = Desk(tmp_path)
+    d.job()
+    app, c, queued = _again(d)
+    RecordingsTab._clip_youtube_again(app, c)
+    app._clip_youtube_again = types.MethodType(RecordingsTab._clip_youtube_again, app)
+    assert not queued and app._qt_question
+    if other:
+        with open(os.path.join(d.folder, REL), "ab") as fh:
+            fh.write(b"other")
+    app._qt_answer(True)
+    assert queued == ([] if other else [c])
+    assert (len(app.informed), "inzwischen eine andere" in "".join(app.informed)) == ((1, True) if other else (0, False))
+
+
+def test_the_answer_looks_for_the_folder_once(tmp_path):
+    ident = Desk(tmp_path, start=False).job().ident
+    rows = [{"rel": f"Clips/{i}.mp4"} for i in range(5)] + [{"rel": REL}]
+    d = Desk(tmp_path, rows)
+    app, asked = _app(d), []
+    app.recorder.folder = lambda: asked.append(1)              # the drive is away: each look asks every letter
+    app._yt_held_answer(True)
+    assert len(asked) == 1 and d.stored() == []
+    d = Desk(tmp_path / "2", rows)
+    d.job()
+    app, asked = _app(d), []
+    app.recorder.folder = lambda: asked.append(1) or d.folder
+    app._yt_held_answer(True)
+    assert len(asked) == 1 and [j.rel for j in d.up.jobs] == [REL] and d.up.jobs[0].ident.split("-")[0] == ident.split("-")[0]
+
+
+def test_the_recorder_knows_a_file_as_soon_as_it_is_queued(tmp_path):
+    d = Desk(tmp_path)
+    app, said = _app(d), []
+    app._clip_windows, app.recorder.protect = [], said.append
+    app._rec_protect = types.MethodType(RecordingsTab._rec_protect, app)
+    d.job("r.mkv")
+    assert app._yt_enqueue("round", "r.mkv", "", "", "", 0.0) and said == [frozenset({"r.mkv"})]
+
+
+def test_22_a_day_that_ends_while_the_count_is_written_counts_in_the_new_one(small, tmp_path, monkeypatch):
+    noon = 1_800_000_000.0
+    clock = [yt.next_reset(noon) - 1.0]
+    d = Desk(tmp_path)
+    d.up.quota.spend(clock[0], 4)
+    monkeypatch.setattr(yt, "time", types.SimpleNamespace(**{k: getattr(time, k) for k in ("strftime", "gmtime", "localtime")},
+                                                         time=lambda: clock[0]))
+    write, days = fsops.write_atomic, []
+
+    def slow(path, data):
+        write(path, data)
+        days.append((json.loads(data)["quota"]["day"], json.loads(data)["quota"]["uploads"]))
+        clock[0] += 2.0
+    monkeypatch.setattr(yt.fsops, "write_atomic", slow)
+    d.up._count(1)
+    first, second = yt.quota_day(yt.next_reset(noon) - 1.0), yt.quota_day(yt.next_reset(noon) + 1.0)
+    assert first != second and days == [(first, 5), (second, 1)]
+    assert yt.quota_day(d.up._asked_at) == second and d.up.quota.uploads == 1
+    d.up._count(1)                                            # control: within a day once
+    assert days[2:] == [(second, 2)]
+
+
+def test_12_a_file_that_cannot_be_read_was_not_sent(small, tmp_path, monkeypatch):
+    """The last chunk: read first, then sent. Google forgets the session, and nothing is up."""
+    d = Desk(tmp_path)
+    d.up.add(d.job(size=100))
+    broken = [True]
+
+    def ident(st):
+        if broken[0] and d.up.jobs[0].session and d.up.jobs[0].ended:
+            raise OSError(5, "read error")
+        return f"{st.st_size}-{st.st_mtime_ns}"
+    monkeypatch.setattr(yt, "identity", ident)
+    d.tick()
+    assert d.up.jobs[0].ended is False and not any(s["data"] for s in small.sessions.values())
+    broken[0] = False
+    small.sessions.clear()
+    d.up._sent.clear()                                        # as after a start: asked, and the session is gone
+    d.run()
+    assert _videos(small) == 1 and d.told("done") and not d.told("failed")
+
+
+def test_the_end_does_not_wait_for_a_queue_that_is_being_written(tmp_path, monkeypatch):
+    d = Desk(tmp_path)
+    d.up.unsaved = "PermissionError"
+    monkeypatch.setattr(yt, "FLUSH_LOCK_S", 0.05)
+    held, free = threading.Event(), threading.Event()
+
+    def writing():
+        with d.up._lock:
+            held.set()
+            free.wait(20)
+    t = threading.Thread(target=writing, daemon=True)
+    t.start()
+    held.wait(20)
+    done = []
+    flush = threading.Thread(target=lambda: done.append(d.up.flush()), daemon=True)
+    flush.start()
+    flush.join(10)
+    assert done == [False]
+    free.set()
+    t.join(20)
+    assert d.up.flush() and not d.up.unsaved                  # control
+
+
+def test_the_log_names_no_playlist_and_the_diagnosis_no_text_of_an_upload(tmp_path):
+    from fogscout.app import _event_name
+    app = _app(Desk(tmp_path), youtube_playlist_names={"PL1": "Private title"})
+    app._youtube_event("playlist", {"rel": REL, "kind": "clip", "ok": True, "playlist": "PL1", "why": ""})
+    assert len(app.logs) == 1 and "a.mp4" in app.logs[0] and "Private" not in app.logs[0] and "PL1" not in app.logs[0]
+    for who in ("youtube", "spotify"):
+        assert _event_name((who, "token", "dpapi:AQAAANCM")) == who + " token"
+        assert _event_name((who, "status", ("name of a file", True))) == who + " status"
+    assert _event_name(("ui", "act", ("st.update_check", "x"))) == "ui act st.update_check"           # control
+
+
+# ------------------------------------------------------------------ instant clips queued by an older version
+def _older(tmp_path, monkeypatch, length, kind="instant", store=False, **row):
+    """An upload of an older version with its clip (15 s by its entry, ``length`` by the file), after the user's yes."""
+    monkeypatch.setattr(obsrec, "media_duration", lambda path, *a, **k: length)
+    first = Desk(tmp_path, start=False)
+    row = {"rel": REL, "kind": "clip", "title": "T", "ident": first.job().ident, **row}
+    if store:                                                 # its file is there already, written before there was the mark
+        _write(tmp_path, row)
+    if kind:
+        _clip_entry(first, kind=kind, seconds=15.0)
+    d = Desk(tmp_path, () if store else [row])
+    if d.up.held():
+        _app(d)._yt_held_answer(True)
+    return d
+
+
+@pytest.mark.parametrize("store", [False, True])
+@pytest.mark.parametrize("ident", [True, False])
+@pytest.mark.parametrize("length", [37.5, 120.0, None])
+def test_an_old_instant_clip_that_was_perhaps_not_cut_stays(small, tmp_path, monkeypatch, length, ident, store):
+    d = _older(tmp_path, monkeypatch, length, store=store, **({} if ident else {"ident": ""}))
+    d.run()
+    assert small.inserts == 0 and not d.up.jobs and d.stored() == []
+    [told] = d.told("failed")
+    assert "nicht geschnitten" in told["why"] and "von Hand" in told["why"] and not told["maybe"]
+    d.up.add(d.job())                                         # by hand, after a look at it: it goes up
+    d.run()
+    assert _videos(small) == 1
+
+
+@pytest.mark.parametrize("length, kind", [(15.0, "instant"), (36.9, "instant"), (120.0, "clip"), (120.0, None)])
+def test_an_old_clip_as_long_as_its_entry_says_goes_up(small, tmp_path, monkeypatch, length, kind):
+    """``clip``: made in the editor, its length was chosen there. None: no entry, nothing to compare with."""
+    d = _older(tmp_path, monkeypatch, length, kind)
+    d.run()
+    assert _videos(small) == 1 and not d.told("failed")
+
+
+def test_a_length_that_cannot_be_read_now_is_looked_at_again(small, tmp_path, monkeypatch):
+    d = _older(tmp_path, monkeypatch, None)
+    d.tick(2)
+    assert small.inserts == 0 and d.up.jobs and not d.told("failed")
+    monkeypatch.setattr(obsrec, "media_duration", lambda path, *a, **k: 15.0)
+    d.run()
+    assert _videos(small) == 1
+
+
+def test_an_upload_of_now_is_not_measured_and_the_mark_outlives_a_start(small, tmp_path, monkeypatch):
+    d = _older(tmp_path, monkeypatch, 120.0)                  # answered, and the program ends before it was its turn
+    d2 = Desk(tmp_path)
+    d2.run()
+    assert small.inserts == 0 and d2.told("failed")
+    monkeypatch.setattr(obsrec, "media_duration", lambda *a, **k: pytest.fail("measured"))
+    d2.up.add(d2.job())
+    d3 = Desk(tmp_path)                                       # queued now, sent after a start
+    d3.run()
+    assert _videos(small) == 1 and not d.told("failed")

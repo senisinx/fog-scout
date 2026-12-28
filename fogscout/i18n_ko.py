@@ -3861,8 +3861,8 @@ T = {
         'YouTube: 채널에 재생목록이 없습니다 – 먼저 YouTube에서 만드세요',
     'YouTube: Playlists nicht geladen – {why}':
         'YouTube: 재생목록을 불러오지 못함 – {why}',
-    'YouTube: {file} in Playlist „{name}“ einsortiert':
-        'YouTube: {file}을(를) 재생목록 ‘{name}’에 추가함',
+    'YouTube: {file} in die Playlist einsortiert':
+        'YouTube: {file}을(를) 재생목록에 추가함',
     'YouTube: {file} hochgeladen, aber nicht in die Playlist – {why}':
         'YouTube: {file}은(는) 업로드되었지만 재생목록에는 추가되지 않음 – {why}',
     'Berechtigung fehlt – noch einmal „Mit YouTube verbinden“ klicken':
@@ -7007,6 +7007,10 @@ T = {
         '새 파일 이름 위치에 링크가 있습니다.',
     'die Datei ist nicht mehr die, die eingereiht wurde':
         '대기열에 추가된 파일이 아닙니다',
+    'der Clip ist vielleicht nicht geschnitten – bitte ansehen und von Hand neu einreihen':
+        '클립이 잘리지 않았을 수 있습니다 – 확인한 뒤 직접 다시 대기열에 추가하세요',
+    'die Datei ist inzwischen eine andere':
+        '그사이 다른 파일로 바뀌었습니다',
     'die Datei liegt nicht im Aufnahmeordner':
         '파일이 녹화 폴더 안에 없습니다',
     'OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war schon zu Ende':

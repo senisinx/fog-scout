@@ -72,14 +72,23 @@ STYLE_CACHE = os.path.join("cache", "maps_dark")      # below the program folder
 CATS = [N_("Erkennung"), N_("Overlay"), N_("System"), N_("Fehler")]   # log categories (keys; shown translated)
 
 
+NAMED_EVENTS = ("ui", "youtube", "spotify", "obs", "claude", "hotkey", "tray")     # their second word is one of the program's own
+
+
 def _event_name(ev) -> str:
     """Short name of an event for the lag list of the diagnosis ("ui page stats", "detected" …)."""
     if isinstance(ev, tuple):
-        parts = [str(x) for x in ev[:3] if isinstance(x, str)]
-        if ev and str(ev[0]) == "ui":         # 1.57.174: the action only – its text can be a question to Claude, a search,
-            parts = parts[:2] + [x for x in parts[2:] if len(ev) > 1 and ev[1] == "page"]     # a note, a key
-        if len(ev) >= 3 and isinstance(ev[2], tuple) and ev[2] and isinstance(ev[2][0], str):
-            parts.append(ev[2][0])            # 1.57.27: "ui act st.update_check" – the control, never its value
+        parts = [str(x) for x in ev[:1]]
+        if parts and parts[0] in NAMED_EVENTS and isinstance(ev[1], str):
+            parts.append(ev[1])               # FSC-0071: of all others the first word only – a token, a file, a path follows
+        if parts and parts[0] == "call":
+            parts.append(getattr(ev[1], "__name__", ""))
+        if parts and parts[0] == "ui" and len(ev) >= 3:
+            # 1.57.174: its text can be a question to Claude, a search, a note, a key
+            if ev[1] == "page" and isinstance(ev[2], str):
+                parts.append(ev[2])
+            if isinstance(ev[2], tuple) and ev[2] and isinstance(ev[2][0], str):
+                parts.append(ev[2][0])        # 1.57.27: "ui act st.update_check" – the control, never its value
         return " ".join(parts)[:60]
     return str(getattr(ev, "kind", type(ev).__name__))
 

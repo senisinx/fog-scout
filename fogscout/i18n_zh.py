@@ -3861,8 +3861,8 @@ T = {
         'YouTube：频道上没有播放列表，请先在 YouTube 上创建一个',
     'YouTube: Playlists nicht geladen – {why}':
         'YouTube：未加载播放列表 – {why}',
-    'YouTube: {file} in Playlist „{name}“ einsortiert':
-        'YouTube：{file} 已归入播放列表“{name}”',
+    'YouTube: {file} in die Playlist einsortiert':
+        'YouTube：{file} 已归入播放列表',
     'YouTube: {file} hochgeladen, aber nicht in die Playlist – {why}':
         'YouTube：{file} 已上传，但未放入播放列表 – {why}',
     'Berechtigung fehlt – noch einmal „Mit YouTube verbinden“ klicken':
@@ -7007,6 +7007,10 @@ T = {
         '新文件的名称处已有一个链接。',
     'die Datei ist nicht mehr die, die eingereiht wurde':
         '该文件已不是加入队列时的那个文件',
+    'der Clip ist vielleicht nicht geschnitten – bitte ansehen und von Hand neu einreihen':
+        '该片段可能未被剪出 – 请查看后手动重新加入队列',
+    'die Datei ist inzwischen eine andere':
+        '该文件现在已是另一个文件',
     'die Datei liegt nicht im Aufnahmeordner':
         '该文件不在录像文件夹中',
     'OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war schon zu Ende':

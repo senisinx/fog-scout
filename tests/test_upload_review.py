@@ -417,7 +417,7 @@ class _App(YouTubeUpload):
         self._yt_ident = lambda rel: "1-1"
         self.links = []
         self.recorder = types.SimpleNamespace(folder=lambda: None, set_link=lambda *a: self.links.append(a))
-        self._log = lambda *a: None
+        self._log = self._rec_protect = lambda *a: None
         self._role_name = lambda role: ""
         self._joined = lambda: types.SimpleNamespace(rounds=[])
         self._who_played = lambda r, _rnd: (r.role, r.killer)

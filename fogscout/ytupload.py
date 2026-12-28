@@ -99,6 +99,7 @@ COPY_POLL_S = 0.2                 # how often the running ffmpeg looks whether i
 COPY_MAX_S = 3600                 # … and after this long it hangs
 KILL_S = 2.0                      # an ffmpeg that was ended is waited for this long
 QUIT_LOCK_S = 0.5                 # … and Uploader.quit this long for one that is just starting
+FLUSH_LOCK_S = 1.0                # FSC-0071: Uploader.flush waits this long for a queue that is being written
 LISTED = b"At least one output file must be specified"     # what ffmpeg says after it listed an input's streams to the end
 _RUNNING = []                     # the ffmpeg at work (one at most): Uploader.quit ends it with the program
 _RUN_LOCK = threading.Lock()      # … held from the look for a stop until its entry here
@@ -376,6 +377,7 @@ class Job:
     mix: bool = False                # … a clip: its first track is for certain the sound chosen for it (Clip.mix)
     ended: bool = False              # FSC-0032: the last bytes went out – without Google's answer it may be up
     held: bool = False               # … waits for the user's yes (queued by an older version, Uploader.held)
+    look: bool = False               # FSC-0066: queued by a version that did not notice a clip it could not cut (_length_fits)
 
     @classmethod
     def from_dict(cls, d) -> "Job | None":
@@ -407,6 +409,7 @@ class Job:
             v = fields.get(key)
             if key in fields and (isinstance(v, bool) or not isinstance(v, int) or v < 0):
                 del fields[key]
+        fields["look"] = d.get("look") is not False
         added = fields.get("added")
         if "added" in fields and (isinstance(added, bool) or not isinstance(added, (int, float))
                                   or not _finite(added)):
@@ -414,6 +417,10 @@ class Job:
         if fields.get("kind") not in ("clip", "round"):
             fields["kind"] = "round"                       # the stricter one: needs the tracks of its index entry
         return cls(**fields)
+
+
+def _done_event(job: Job) -> dict:
+    return {"rel": job.rel, "kind": job.kind, "id": job.video, "url": video_url(job.video)}
 
 
 def _once(jobs) -> list:
@@ -745,7 +752,7 @@ class Uploader(threading.Thread):
         self._trash, self._trash_at = set(), 0.0     # copies that could not be deleted yet, the next try
         self._lock = threading.RLock()    # jobs and quota with their file: the app's thread adds and takes out
         self._leaving = False
-        self.told = {}                    # rel -> "done" event the app has not taken yet
+        self.told = {}                    # rel -> "done" event whose link the index does not have yet (in the file, too)
         self.reason = ""                  # why the last try failed (YouTubeError.kind) – for the diagnosis
         self._active = False              # 1.11.2: a chunk loop stopped only because its tick budget was up
         self.uploaded = 0                 # videos done since start (diagnosis)
@@ -827,7 +834,6 @@ class Uploader(threading.Thread):
             if not gone:
                 return not self.unsaved
             self.jobs = [j for j in self.jobs if j.rel not in rels]
-            self._untold.difference_update(rels)
             ok = self._queue_changed()
             self.cmds.put(("remove", gone))
         return ok
@@ -879,9 +885,24 @@ class Uploader(threading.Thread):
         with self._lock:
             return [asdict(j) for j in self.jobs]
 
+    def link_kept(self, rel: str, video_id: str):
+        """FSC-0071: the index has this link, or has no such entry: it is not told again."""
+        with self._lock:
+            if self.told.get(rel, {}).get("id") == video_id:      # else a newer upload's is still to come
+                del self.told[rel]
+                self._save()
+
     def flush(self) -> bool:
-        """The program ends: what could not be written is tried once more."""
-        return not self.unsaved or self._save()
+        """The program ends: what could not be written is tried once more. FSC-0071: whoever holds the lock is writing it
+        now – not waited for without end."""
+        if not self.unsaved:
+            return True
+        if not self._lock.acquire(timeout=FLUSH_LOCK_S):
+            return False
+        try:
+            return self._save()
+        finally:
+            self._lock.release()
 
     # ---- the file of the queue (both threads, under the lock)
     def _load(self, rows=None, quota=None):
@@ -896,14 +917,14 @@ class Uploader(threading.Thread):
                 return
             if self._old is None:
                 self._old = (list(rows or []), quota)
-            (rows, quota), old, broken, sound = self._old, bool(self.store), False, None
+            (rows, quota), old, broken, sound, links = self._old, bool(self.store), False, None, None
             try:
                 if self.store:
                     with open(self.store, encoding="utf-8") as fh:
                         d = json.load(fh)
                     if not isinstance(d, dict) or not isinstance(d.get("jobs"), list):
                         raise ValueError("no queue")
-                    rows, quota, old, sound = d["jobs"], d.get("quota"), False, d.get("sound")
+                    rows, quota, old, sound, links = d["jobs"], d.get("quota"), False, d.get("sound"), d.get("links")
             except FileNotFoundError:
                 pass
             except OSError as e:
@@ -919,7 +940,10 @@ class Uploader(threading.Thread):
             self.jobs = _once(j for j in (Job.from_dict(d) for d in rows) if j is not None)
             self._jobs_loaded, self.unsaved = True, ""    # after the jobs: the app protects their files (_rec_protect)
             self.quota = Quota.from_dict(quota)
-            self._untold = {j.rel for j in self.jobs if j.video}          # FSC-0021: the index may not have the link
+            links = [Job.from_dict({**d, "video": d.get("id")}) for d in (links if isinstance(links, list) else [])
+                     if isinstance(d, dict)]
+            self.told = {j.rel: _done_event(j) for j in [*links, *self.jobs] if j is not None and j.video}
+            self._untold = set(self.told)                 # FSC-0021: the index may not have the link
             if old:
                 for j in self.jobs:
                     j.ended = bool(j.session)
@@ -956,7 +980,9 @@ class Uploader(threading.Thread):
                 return False
             try:
                 fsops.write_atomic(self.store, json.dumps({"jobs": self.rows(), "quota": asdict(self.quota),
-                                                           "sound": self._sound_row(self._sound)}, indent=2).encode("utf-8"))
+                                                           "sound": self._sound_row(self._sound),
+                                                           "links": [{k: d[k] for k in ("rel", "kind", "id")}
+                                                                     for d in self.told.values()]}, indent=2).encode("utf-8"))
             except (OSError, ValueError) as e:
                 self._trouble(e)
                 return False
@@ -969,13 +995,17 @@ class Uploader(threading.Thread):
 
     def _count(self, uploads: int, units: int = 0):
         """Before a request that counts: counted and stored for the day it goes out. A refusal or an answer that never
-        comes has counted too – rather one too many. NotStored: it does not go out, and nothing was counted."""
+        comes has counted too – rather one too many. NotStored: it does not go out, and nothing was counted. FSC-0071: the
+        day may have ended while that was written – then it counts in the new one."""
         with self._lock:
-            before, self._asked_at = asdict(self.quota), time.time()
-            self.quota.spend(self._asked_at, uploads, units)
-            if not self._save():
-                self.quota = Quota(**before)
-                raise NotStored()
+            for _try in range(2):
+                before, self._asked_at = asdict(self.quota), time.time()
+                self.quota.spend(self._asked_at, uploads, units)
+                if not self._save():
+                    self.quota = Quota(**before)
+                    raise NotStored()
+                if quota_day(time.time()) == quota_day(self._asked_at):
+                    return
 
     def _refused(self, what: str):
         with self._lock:
@@ -1085,17 +1115,17 @@ class Uploader(threading.Thread):
         self.folder = folder
         self._sweep_copies()
         if folder and self._untold:                      # not before: without the folder the link would go nowhere
-            for job in self.jobs:
-                if job.rel in self._untold:
-                    self._tell_done(job)
+            with self._lock:
+                links = [d for rel, d in self.told.items() if rel in self._untold]
             self._untold.clear()
+            for d in links:
+                self._tell("done", d)
 
     def _forget(self, job: Job):
         with self._lock:
             self.jobs = [j for j in self.jobs if j is not job]
         for known in (self._sent, self._waits, self._stuck):
             known.pop(job.rel, None)
-        self._untold.discard(job.rel)
 
     def _drop_session(self, job: Job):
         """A new one is opened next time. Only one that Google was asked about goes: the video may be up."""
@@ -1455,6 +1485,10 @@ class Uploader(threading.Thread):
             path = self._find(job)
             if not path:
                 return
+        if job.look:
+            if not self._length_fits(job, path):
+                raise YouTubeError(_("der Clip ist vielleicht nicht geschnitten – bitte ansehen und von Hand neu einreihen"), "file")
+            job.look = False
         with open_source(self.folder, path, job.ident, hold=True) as fh:
             st = os.fstat(fh.fileno())
             job.ident = job.ident or identity(st)
@@ -1468,6 +1502,17 @@ class Uploader(threading.Thread):
             finally:
                 if self._trash:                           # sent to the end: it could not go while it was held
                     self._empty_trash()
+
+    def _length_fits(self, job: Job, path: str) -> bool:
+        """FSC-0066: an instant clip that was not cut is OBS's whole buffer, and its entry says the length it should have
+        had. False: much longer than that, or not to be read (looked at again, MAX_ATTEMPTS times)."""
+        name = os.path.basename(job.rel)
+        clips = obsrec.load_clips(obsrec.clips_dir(self.folder), strict=True) if job.kind == "clip" else ()
+        clip = next((c for c in clips if c.file == name and c.kind == "instant" and c.seconds > 0), None)
+        if clip is None:                                  # chosen in the editor, or nothing to compare with
+            return True
+        length = obsrec.media_duration(path, timeout=obsrec.CLIP_LOOK_S)
+        return length is not None and length <= clip.seconds + obsrec.BUFFER_SLACK_S + obsrec.KEY_GAP_S
 
     def _session_gone(self, job: Job):
         """Google does not know the session any more: the next tick opens a new one (counted again) – FSC-0032 (user): not
@@ -1514,7 +1559,8 @@ class Uploader(threading.Thread):
             self._asked_at = time.time()
             try:
                 how, at = send_chunk(access, job.session, "", start, size, source=source, stop=self._must_stop)
-            except (Interrupted, OtherFile):              # stopped before it went out, for certain
+            except (Interrupted, OtherFile, OSError):     # before it went out, for certain: stopped, or the file not read
+                # (FSC-0071 – what fails on the way is a YouTubeError, _call)
                 job.ended = False
                 raise
             except BaseException as e:                    # FSC-0021: Google may have it all, only the answer got lost –
@@ -1689,18 +1735,16 @@ class Uploader(threading.Thread):
     def _uploaded(self, job: Job, video_id: str, access: str):
         """The video is up: the app learns the id at once; the playlist step follows (and finishes the job)."""
         job.video = video_id
-        self._queue_changed()                             # before the copy goes
+        with self._lock:
+            self.told[job.rel] = done = _done_event(job)      # stored with it: the link outlives this start (FSC-0071)
+            self._queue_changed()                         # before the copy goes
         self._drop_copy(job)
         self._sent.pop(job.rel, None)
         self.uploaded += 1
         self.reason = ""
-        self._tell_done(job)
+        self._tell("done", done)
         self._say(_("YouTube: hochgeladen"), True)
         self._playlist_step(job, access)
-
-    def _tell_done(self, job: Job):
-        self.told[job.rel] = done = {"rel": job.rel, "kind": job.kind, "id": job.video, "url": video_url(job.video)}
-        self._tell("done", done)
 
     def _failed(self, job: Job, e: YouTubeError):
         self.reason = e.kind

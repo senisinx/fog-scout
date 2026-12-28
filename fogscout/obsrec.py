@@ -1585,8 +1585,7 @@ class Recorder(threading.Thread):
         except OSError:                                     # 1.57.174: locked – the link of the upload was lost
             found = False
         else:
-            if not found and all(x[2] != rel for x in self._late):
-                return                                      # no such entry, and none on its way
+            found = found or all(x[2] != rel for x in self._late)      # no such entry, and none on its way: done with it
         if not found:
             self._later(lambda: self._set_link(kind, rel, video_id, folder))
             return

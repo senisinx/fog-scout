@@ -3861,8 +3861,8 @@ T = {
         'YouTube: nessuna playlist sul canale – creane prima una su YouTube',
     'YouTube: Playlists nicht geladen – {why}':
         'YouTube: playlist non caricate – {why}',
-    'YouTube: {file} in Playlist „{name}“ einsortiert':
-        'YouTube: {file} inserito nella playlist «{name}»',
+    'YouTube: {file} in die Playlist einsortiert':
+        'YouTube: {file} inserito nella playlist',
     'YouTube: {file} hochgeladen, aber nicht in die Playlist – {why}':
         'YouTube: {file} caricato, ma non nella playlist – {why}',
     'Berechtigung fehlt – noch einmal „Mit YouTube verbinden“ klicken':
@@ -7007,6 +7007,10 @@ T = {
         "Sotto il nome del nuovo file c'è un collegamento.",
     'die Datei ist nicht mehr die, die eingereiht wurde':
         'il file non è più quello messo in coda',
+    'der Clip ist vielleicht nicht geschnitten – bitte ansehen und von Hand neu einreihen':
+        'la clip forse non è stata tagliata – controllala e rimettila in coda a mano',
+    'die Datei ist inzwischen eine andere':
+        'nel frattempo il file è un altro',
     'die Datei liegt nicht im Aufnahmeordner':
         'il file non è nella cartella registrazioni',
     'OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war schon zu Ende':

@@ -3861,8 +3861,8 @@ T = {
         'YouTube：チャンネルに再生リストがありません – 先に YouTube で作成してください',
     'YouTube: Playlists nicht geladen – {why}':
         'YouTube：再生リストを読み込めませんでした – {why}',
-    'YouTube: {file} in Playlist „{name}“ einsortiert':
-        'YouTube：{file} を再生リスト「{name}」に振り分けました',
+    'YouTube: {file} in die Playlist einsortiert':
+        'YouTube：{file} を再生リストに振り分けました',
     'YouTube: {file} hochgeladen, aber nicht in die Playlist – {why}':
         'YouTube：{file} はアップロードされましたが、再生リストには追加されませんでした – {why}',
     'Berechtigung fehlt – noch einmal „Mit YouTube verbinden“ klicken':
@@ -7007,6 +7007,10 @@ T = {
         '新しいファイルの名前の場所にリンクがあります。',
     'die Datei ist nicht mehr die, die eingereiht wurde':
         'キューに追加されたファイルとは別のファイルです',
+    'der Clip ist vielleicht nicht geschnitten – bitte ansehen und von Hand neu einreihen':
+        'クリップが切り出されていない可能性があります – 確認してから手動でもう一度キューに追加してください',
+    'die Datei ist inzwischen eine andere':
+        'その間に別のファイルに置き換わっています',
     'die Datei liegt nicht im Aufnahmeordner':
         'ファイルが録画フォルダー内にありません',
     'OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war schon zu Ende':
