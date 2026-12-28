@@ -31,11 +31,10 @@ def test_the_readers_see_this_process_only():
     """process_time grows with our own work; the working set is a real size (Windows: GetProcessMemoryInfo on the
     pseudo handle, Linux: /proc/self/statm) – nothing of this touches another process."""
     before = selfload.cpu_seconds()
-    end = time.perf_counter() + 0.05
-    x = 0
-    while time.perf_counter() < end:
-        x += 1
-    assert selfload.cpu_seconds() > before and x
+    end = time.perf_counter() + 5             # Windows counts in steps of 15.6 ms, and a busy PC gives us little of them
+    while selfload.cpu_seconds() <= before and time.perf_counter() < end:
+        pass
+    assert selfload.cpu_seconds() > before
     rss = selfload.rss_bytes()
     assert rss > 10 << 20                                                          # a Python process with numpy
     s = selfload.SelfLoad()
