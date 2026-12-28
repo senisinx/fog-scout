@@ -1284,37 +1284,19 @@ def seg_part(seg):
 
 
 class _Hold:
-    """1.19: plays a still – stands in for a FramePlayer (``stop``); a timer moves the playhead for ``seconds``,
-    then the window gets ``ended`` like after a player."""
+    """1.19: plays a still – stands in for a FramePlayer (``stop``); the window's timer moves the playhead for
+    ``seconds`` (ClipBase._hold_tick), then the window gets ``ended`` like after a player. FSC-0045: nothing of Qt in
+    here, no QTimer and no method of it as a slot – the thread that reads the still holds it too and may be the last to
+    let go. PySide then undid the connection in that thread and held a lock of Qt while it waited for the GIL; the
+    window being deleted held the GIL and waited for that lock (the editor froze while closing)."""
     TICK_MS = 40
 
-    def __init__(self, win, seconds: float):
-        self.win, self.seconds, self.stopped = win, max(0.0, float(seconds)), False
-        self.timer = QTimer(win)
-        self.timer.setInterval(self.TICK_MS)
-        self.timer.timeout.connect(self._tick)
-        self.t0 = None
-
-    def start(self):
-        import time as _t
-        self.t0 = _t.monotonic()
-        self.timer.start()
-
-    def _tick(self):
-        import time as _t
-        if self.stopped:
-            return
-        done = _t.monotonic() - self.t0
-        seg = self.win._seg
-        if seg is not None:
-            self.win._played_at(seg[0] + min(done, self.seconds))
-        if done >= self.seconds:
-            self.stop()
-            self.win._player_ended(self)
+    def __init__(self, seconds: float):
+        self.seconds, self.stopped = max(0.0, float(seconds)), False
+        self.t0 = time.monotonic()
 
     def stop(self):
         self.stopped = True
-        self.timer.stop()
 
 
 class ClipBase(QWidget):
@@ -1359,6 +1341,9 @@ class ClipBase(QWidget):
         self._chunk_timer.setSingleShot(True)
         self._chunk_timer.setTimerType(Qt.PreciseTimer)
         self._chunk_timer.timeout.connect(self._chunk_play)
+        self._hold_timer = QTimer(self)     # moves the playhead while a still plays (_Hold)
+        self._hold_timer.setInterval(_Hold.TICK_MS)
+        self._hold_timer.timeout.connect(self._hold_tick)
         self._want = None                   # latest scrub moment asked for: (t, quick first look?)
         self._first_look = True             # 1.8.3: the first picture comes as a key frame at once, exact after
         self._scrub_lock = threading.Condition()
@@ -2263,7 +2248,7 @@ class ClipBase(QWidget):
         start, _end, _speed, _out = seg[:4]
         part = seg_part(seg)
         left = seg[5] if len(seg) > 5 else part.hold
-        holder = _Hold(self, left)
+        holder = _Hold(left)
         self.player = holder
         vf = self._play_vf(part, start, still=True)
         path, info, ffmpeg, b, size = self._src_path(part), self._src_info(part), self.ffmpeg, self.bridge, \
@@ -2275,7 +2260,20 @@ class ClipBase(QWidget):
             if img is not None and not holder.stopped:
                 b.played.emit(holder, start, img, path, shown)
         threading.Thread(target=still, name="clip-still", daemon=True).start()
-        holder.start()
+        self._hold_timer.start()
+
+    def _hold_tick(self):
+        holder = self.player
+        if not isinstance(holder, _Hold) or holder.stopped:
+            self._hold_timer.stop()
+            return
+        done = time.monotonic() - holder.t0
+        if self._seg is not None:
+            self._played_at(self._seg[0] + min(done, holder.seconds))
+        if done >= holder.seconds:
+            holder.stop()
+            self._hold_timer.stop()                             # before the next stretch, which may be a still again
+            self._player_ended(holder)
 
     def _sound_ready(self, wav, start, rnd=None):
         # CR-005: a sound of an earlier playback (play – stop – play at the same second) is not this one's
