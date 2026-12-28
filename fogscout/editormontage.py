@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import threading
 import time
@@ -24,7 +25,9 @@ import time
 from . import clipedit, filehash, project, sequence
 from .i18n import _
 
+log = logging.getLogger("fogscout")
 THUMBS_PER_SOURCE = clipedit.THUMBS
+AGAIN_S = (0.1, 0.2, 0.4, 0.8, 1.6)      # a montage file that cannot be read while its save is running
 
 
 class MontageMixin:
@@ -40,6 +43,9 @@ class MontageMixin:
         self._src_marks = {}                     # {recording ≥ 1: F8 marks}
         self._missing = set()
         self._src_threads = set()
+        self._looking = False                    # a montage file and its recordings are being looked at
+        self._blank = None                       # the window's state before a montage was shown
+        self._opened_id = None                   # (project id,) of the file opened
 
     def _project_widgets(self, topbar_layout, index):
         super()._project_widgets(topbar_layout, index)
@@ -321,27 +327,92 @@ class MontageMixin:
             return self._montage_start()
         if not self._montage_file:
             return super()._project_begin()
+        self._blank = project.to_dict2(project.content_dict(self._state(), self._project_extra()), "", {}, {}, None)
+        self._montage_look()
+        self._status_timer.start()
+        self._safety.start()
+        self._status_tick()
+
+    def _montage_look(self, sources=None):
+        """Read the montage file and look at its recordings in a thread; ``sources`` = the ones to look at instead (a
+        newer state than the file's has them). Nothing is edited until the answer (_montage_opened): it would be replaced."""
         path, ffmpeg, b, first = self._montage_file, self.ffmpeg, self.bridge, self.path
+        self._looking = True
+        self._lock_editing(True)
 
         def load():
             try:
-                with open(path, "rb") as fh:
-                    raw = fh.read()
-                data = json.loads(raw.decode("utf-8"))
-                st = os.stat(path)
-            except (OSError, ValueError, UnicodeDecodeError):
+                look()
+            except Exception as e:                        # an answer in any case: it lets the window go
+                log.info("Montage nicht lesbar (%s)", type(e).__name__)
                 b.montage.emit("opened", path, None, None, None, None)
-                return
-            srcs = project.montage_sources(data) or [first]
+
+        def look():
+            for wait in AGAIN_S + (None,):
+                try:
+                    with open(path, "rb") as fh:
+                        raw = fh.read()
+                    data = json.loads(raw.decode("utf-8"))
+                    st = os.stat(path)
+                    break
+                except (OSError, ValueError):
+                    if wait is None:
+                        raise
+                    time.sleep(wait)                      # put aside by the write that is running
+            srcs = sources or project.montage_sources(data) or [first]
             infos = [None] + [clipedit.probe(p, ffmpeg) if os.path.isfile(p) else clipedit.Info(0, 0, 0, 0, 0)
                               for p in srcs[1:]]
             idents = [_identity(p, i if i is not None else None) for p, i in zip(srcs, infos)]
             entry = project.Entry(path, data, hashlib.sha256(raw).hexdigest(), st)
             b.montage.emit("opened", path, data, entry, srcs, (infos, idents))
         threading.Thread(target=load, name="montage-open", daemon=True).start()
-        self._status_timer.start()
-        self._safety.start()
-        self._status_tick()
+
+    def _same_project(self, entry, now, data) -> bool:
+        if not self._montage:
+            return super()._same_project(entry, now, data)
+        return now.ok and now.id == entry.id and self._first_is(project.montage_sources(data))
+
+    def _first_is(self, srcs) -> bool:
+        """The first of the recordings ``srcs`` is the window's own."""
+        first = lambda p: os.path.normcase(os.path.abspath(p))                          # noqa: E731
+        return not srcs or first(srcs[0]) == first(self.path)
+
+    def _edit_locked(self) -> bool:
+        return self._looking or super()._edit_locked()
+
+    def _montage_blank(self):
+        """The window as it was before a montage was shown: never the clips of one state with the recordings of another."""
+        self.sources, self.infos, self._items, self._saved_items = [self.path], [None], self._items[:1], []
+        self._missing, self._src_threads = set(), set()
+        self.timeline.set_missing(self._missing)
+        failed = getattr(self, "_apply_failed", False)
+        self._apply_data(self._blank)
+        self._apply_failed = failed
+        self.name_edit.setText(self._default_name())
+        self.name_edit.setModified(False)
+        self._pdirty = self._project_loaded = False
+        self._shown = None
+        self.notice.clear()
+        self.status.setText("")
+
+    def _start_new(self, quiet: bool = False, instead: bool = True):
+        if self._blank is not None:                        # a montage file that is not (or no more) to be shown
+            self._montage_blank()
+        super()._start_new(quiet, instead)
+
+    def _other_sources(self) -> bool:
+        """The state shown is a newer one than the recordings were looked at for: its clips would point at others. Let go
+        of the project and look again, at that state's recordings."""
+        srcs = project.montage_sources(self._shown) or [self.path]
+        if self._shown is None or srcs == self.sources:
+            return False
+        self._save_timer.stop()
+        self._max_timer.stop()
+        self._unbind()
+        self._montage_blank()
+        self._pstate = "loading"
+        self._montage_look(srcs)
+        return True
 
     def _montage_start(self):
         """A new montage: the first recording's clips (one around each mark, else all of it), the others appended
@@ -367,12 +438,19 @@ class MontageMixin:
         self._refresh()
 
     def _montage_opened(self, path, data, entry, srcs, probed):
-        self._montage = True
+        self._montage, self._looking = True, False
+        self._lock_editing(False)
         if data is None or not isinstance(data, dict) or data.get("format") != project.FORMAT:
             self._start_new(quiet=True)
             self.notice.show_notice("broken", _("Die Projektdatei ist unlesbar und wurde nicht geladen."),
                                     [("ignore", _("Neu beginnen"))])
             return
+        if self._opened_id not in (None, (entry.id,)) or not self._same_project(entry, entry, data) \
+                or not self._first_is(srcs):              # another project or first recording than the window's
+            self._start_new(quiet=True)
+            self.notice.show_notice("replaced", _("⚠ Projekt ausserhalb geändert"), [("ignore", _("Neu beginnen"))])
+            return
+        self._opened_id = (entry.id,)
         infos, idents = probed
         self.sources = list(srcs)
         self.infos = [None] + list(infos[1:])
@@ -386,6 +464,8 @@ class MontageMixin:
         for s in range(len(self.sources)):
             self._source_known(s)
         self._load_entry(entry, manual=False)
+        if self._other_sources():
+            return
         if self._missing:
             names = ", ".join(os.path.basename(self.sources[s]) for s in sorted(self._missing))
             self.notice.show_notice("src_missing", _("Nicht gefunden: {files} – ihre Clips sind rot, Exportieren "
