@@ -957,12 +957,13 @@ def _closing(qapp, clip, tmp_path, held, step, before=lambda: None):
         _close(qapp, win)
 
 
-@pytest.mark.parametrize("same_id", [False, True])
-def test_a_file_that_became_another_project_is_neither_loaded_nor_written(qapp, clip, tmp_path, reg, monkeypatch, same_id):
+@pytest.mark.parametrize("other", ["id and recording", "recording", "id"])
+def test_a_file_that_became_another_project_is_neither_loaded_nor_written(qapp, clip, tmp_path, reg, monkeypatch, other):
     _saved(qapp, clip, tmp_path, reg, 3.0)
     path = os.path.join(_folder(tmp_path), _files(tmp_path)[0])
-    foreign, _pid = _other(path, clip, sha256="ab" * 32, qfp="other", size=77, file="other.mkv")
-    if same_id:
+    foreign, _pid = _other(path, clip, **({} if other == "id" else {"sha256": "ab" * 32, "qfp": "other", "size": 77,
+                                                                    "file": "other.mkv"}))
+    if other == "recording":
         data = json.loads(foreign)
         data["id"] = json.loads(_read(path))["id"]
         foreign = json.dumps(data).encode("utf-8")
@@ -1126,3 +1127,175 @@ def test_a_project_loaded_by_hand_gets_its_newer_rescue_copy(qapp, unhashed, tmp
         assert later.wait_idle(30)
         later.stop()
     assert _clips(tmp_path) == [3]
+
+
+def test_a_state_from_memory_never_goes_over_a_newer_file(qapp, clip, tmp_path, reg, monkeypatch):
+    """The closed window's slot holds the second save, the file has a third one by now; it is read once, then not."""
+    from fogscout import qt_editor
+    _saved(qapp, clip, tmp_path, reg, 3.0)
+    path = os.path.join(_folder(tmp_path), _files(tmp_path)[0])
+    win = _window(qapp, clip, tmp_path, reg)
+    try:
+        assert _pump(qapp, lambda: win._project_loaded and win._pstate == "bound")
+        slot = win._slot
+        _cut(win, 5.0)
+        win.save_project()
+        assert _idle(qapp, win)
+        slot.retry_at = reg.clock() + 600                                     # it stays known
+    finally:
+        _close(qapp, win)
+    held = slot.latest
+    assert slot.written_seq == slot.latest_seq == held.seq
+    data = json.loads(_read(path))
+    data["rev"]["seq"], data["parts"] = held.seq + 1, [[0.0, 2.0, 1.0], [2.0, 4.0, 1.0], [4.0, 6.0, 1.0], [6.0, 8.0, 1.0]]
+    newest = json.dumps(data).encode("utf-8")
+    with open(path, "wb") as fh:
+        fh.write(newest)
+    real, reads = qt_editor.EditorWindow._read_entry, []
+
+    def read(self, entry):
+        reads.append(entry)
+        return real(self, entry) if len(reads) == 1 else (None, None)
+    monkeypatch.setattr(qt_editor.EditorWindow, "_read_entry", read)
+    win = _window(qapp, clip, tmp_path, reg)
+    try:
+        assert _pump(qapp, lambda: win._project_loaded and win._pstate == "bound")
+        assert len(reads) == 2 and win._slot is slot and len(win.parts) == 4 and _read(path) == newest
+        _cut(win, 1.0)
+        win.save_project()
+        assert _pump(qapp, lambda: slot.written_seq >= slot.latest_seq > held.seq + 1) and slot.status == "saved"
+        assert _clips(tmp_path) == [5]
+        slot.retry_at = None
+    finally:
+        _close(qapp, win)
+
+
+def _changed_elsewhere(path, **rev):
+    """Another program saved the project: one clip."""
+    data = json.loads(_read(path))
+    data["parts"] = [[0.0, 6.0, 1.0]]
+    data["rev"].update(rev)
+    raw = json.dumps(data).encode("utf-8")
+    with open(path, "wb") as fh:
+        fh.write(raw)
+    return raw
+
+
+def _rescued(qapp, clip, tmp_path, monkeypatch, how):
+    """A program that ended with its last state (three clips) in a rescue copy only, and the project file changed
+    elsewhere: before that save (``conflict``; ``counted elsewhere``: by a PC whose numbers are far ahead; ``and
+    back``: the file is as before by now) or after the
+    program ended (``later``). ``no base``: the copy does not say what it
+    was made from (written by 1.61.13) and the file is as it was. (file, its bytes)"""
+    reg = _again(tmp_path)
+    _saved(qapp, clip, tmp_path, reg, 3.0)
+    path = os.path.join(_folder(tmp_path), _files(tmp_path)[0])
+    before, clash = _read(path), how in ("conflict", "and back", "counted elsewhere")
+    win = _window(qapp, clip, tmp_path, reg)
+    try:
+        assert _pump(qapp, lambda: win._project_loaded and win._pstate == "bound")
+        with monkeypatch.context() as m:
+            if how in ("conflict", "and back"):
+                raw = _changed_elsewhere(path)
+            elif how == "counted elsewhere":
+                raw = _changed_elsewhere(path, seq=99, writer="another PC")
+            else:
+                m.setattr(projectsave, "write_guarded", _busy)
+            _cut(win, 8.0)
+            win.save_project()
+            assert _pump(qapp, lambda: win._slot.rescued_seq >= win._slot.latest_seq > 0)
+            assert win._slot.status == ("conflict" if clash else "error")
+            reg.stop()                                                        # the program ends here
+    finally:
+        _close(qapp, win)
+    if how == "later":
+        raw = _changed_elsewhere(path)
+    elif how == "and back":
+        raw = before
+        with open(path, "wb") as fh:
+            fh.write(raw)
+    elif how == "no base":
+        raw = _read(path)
+        for n in _local(tmp_path):
+            data = json.loads(_read(str(tmp_path / "local" / n)))
+            data["local"].pop("base", None)
+            text = json.dumps(data).encode("utf-8")
+            with open(str(tmp_path / "local" / n), "wb") as fh:
+                fh.write(text)
+            with open(str(tmp_path / "local" / n) + projectsave.SIDECAR_EXT, "wb") as fh:
+                fh.write(projectsave.sidecar_bytes(n, projectsave.sha(text), len(text), reg.writer, "rettung", reg.key))
+    return path, raw
+
+
+HOWS = pytest.mark.parametrize("how", ["conflict", "and back", "counted elsewhere", "later", "no base"])
+
+
+@HOWS
+def test_a_rescue_copy_of_another_state_of_the_file_is_offered(qapp, clip, tmp_path, monkeypatch, how):
+    path, raw = _rescued(qapp, clip, tmp_path, monkeypatch, how)
+    reg = _again(tmp_path)
+    win = _window(qapp, clip, tmp_path, reg)
+    try:
+        assert _pump(qapp, lambda: win._project_loaded and win._pstate == "bound")
+        assert len(win.parts) == len(json.loads(raw)["parts"]) and win.notice.key == "rescue"
+        win._safety_net()
+        win._save_due()
+        assert reg.wait_idle(30) and _read(path) == raw                       # nothing by itself
+        win.notice.choose("restore_rescue")
+        assert len(win.parts) == 3
+        assert _idle(qapp, win) and _clips(tmp_path) == [3]
+        assert not any(".rettung." in n for n in _local(tmp_path))            # it is in the project now
+    finally:
+        _close(qapp, win)
+        reg.wait_idle(10)
+        reg.stop()
+
+
+@HOWS
+def test_a_rescue_copy_that_was_not_taken_stays(qapp, clip, tmp_path, monkeypatch, how):
+    path, raw = _rescued(qapp, clip, tmp_path, monkeypatch, how)
+    copies = sorted(n for n in _local(tmp_path) if ".rettung." in n)
+    assert copies
+    n = len(json.loads(raw)["parts"])
+    for more, at in enumerate((1.0, 2.0), 1):                                  # two starts of the program, a save in each
+        reg = _again(tmp_path)
+        win = _window(qapp, clip, tmp_path, reg)
+        try:
+            assert _pump(qapp, lambda: win._project_loaded and win._pstate == "bound")
+            assert (win.notice.key == "rescue") is (more == 1)
+            if more == 1:
+                win.notice.show_notice("other", "x", [("ok", "ok")])          # something else takes the bar
+                win.notice.choose("ok")
+                win._status_tick()
+                assert win.notice.key == "rescue"
+                win.notice.choose("ignore")
+                win._status_tick()
+                assert win.notice.key is None
+            _cut(win, at)
+            win.save_project()
+            assert _idle(qapp, win) and _clips(tmp_path) == [n + more]
+        finally:
+            _close(qapp, win)
+            assert reg.wait_idle(30)
+            reg.stop()
+        assert sorted(x for x in _local(tmp_path) if ".rettung." in x) == copies
+
+
+def test_a_rescue_copy_of_the_save_the_file_holds_is_no_news(qapp, clip, tmp_path, held):
+    """Quitting during a slow save: the state goes to a rescue copy as well, then the save ends."""
+    _saved(qapp, clip, tmp_path, held.reg, 3.0)
+    _closing(qapp, clip, tmp_path, held, 0)
+    held.reg._clean_local = lambda _slot: 0                                   # the program is gone before it tidies up
+    held.reg.secure_all()
+    assert _pump(qapp, lambda: not held.reg.unsecured())
+    held.go()
+    assert _clips(tmp_path) == [3] and any(".rettung." in n for n in _local(tmp_path))
+    later = _again(tmp_path)
+    win = _window(qapp, clip, tmp_path, later)
+    try:
+        assert _pump(qapp, lambda: win._project_loaded and win._pstate == "bound")
+        assert len(win.parts) == 3 and win.notice.key is None and not win._pdirty
+    finally:
+        _close(qapp, win)
+        later.wait_idle(10)
+        later.stop()

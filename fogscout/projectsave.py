@@ -21,6 +21,7 @@ import errno
 import hashlib
 import hmac
 import json
+import math
 import os
 import secrets
 import threading
@@ -523,6 +524,19 @@ def local_candidates(folder: str | None, lkey: str) -> list:
     return out
 
 
+def read_rescue(path: str) -> tuple:
+    """(data, base, saved) of a local copy – ``base`` = the SHA-256 of the project file its state goes on from; None: of
+    none, of one changed elsewhere, or not said (1.61.13). (None, None, 0) when it cannot be read."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        base = (data.get("local") or {}).get("base")
+        saved = float((data.get("rev") or {}).get("saved") or data.get("saved") or 0)
+    except (OSError, ValueError, TypeError, AttributeError, OverflowError, RecursionError):
+        return None, None, 0.0
+    return data, base if isinstance(base, str) and base else None, saved
+
+
 def local_of_recording(folder: str | None, rec: dict, path: str):
     """1.57.173: the newest local copy of a project of the recording ``path`` whatever its project id – (seq, art,
     path) or None. ``rec`` = what is known of the recording (size, qfp, sha256): a copy that names another content is
@@ -605,6 +619,7 @@ class Slot:
         self.in_flight_since = None
         self.written_seq = 0
         self.rescued_seq = 0
+        self.rescues = {}                     # its own rescue copies: {path: the save after which _clean_local removes it}
         self.base_hash = None                 # full SHA-256 of the bytes last written/read by us (G1)
         self.disk_content_hash = None
         self.disk_view = None
@@ -1039,7 +1054,9 @@ class Registry:
             return None
         rev = {"seq": job.seq, "writer": self.writer or "", "saved": time.time()}
         d = project.to_dict2(job.content, slot.pid or "", job.source, rev, job.view, job.checked)
-        d["local"] = {"path": slot.path, "art": art}
+        with slot.cv:                                   # changed elsewhere: no file is what this state goes on from
+            base = None if slot.status in ("conflict", "ambiguous") else slot.base_hash
+        d["local"] = {"path": slot.path, "art": art, "base": base}
         data = json.dumps(d, indent=1, ensure_ascii=False).encode("utf-8")
         lkey = local_key(slot.pid, job.source.get("path") or slot.path)
         mine = json.loads(data)
@@ -1067,6 +1084,7 @@ class Registry:
             return None
         with slot.cv:
             slot.rescued_seq = max(slot.rescued_seq, job.seq)
+            slot.rescues[path] = job.seq
             late = art == "rettung" and job.seq <= slot.written_seq
             slot.cv.notify_all()
         if late:                                        # 1.57.173: the project went on while this copy was written
@@ -1075,22 +1093,24 @@ class Registry:
 
     @staticmethod
     def _same_rescue(path: str, ours: dict) -> bool:
-        """``path`` already holds the state ``ours`` (all but the time it was saved) – written before."""
+        """``path`` already holds the state ``ours`` (all but the time it was saved and its base) – written before."""
         def bare(d):
             d = dict(d)
             d.pop("saved", None)
             d["rev"] = {k: v for k, v in (d.get("rev") or {}).items() if k != "saved"}
+            d["local"] = {k: v for k, v in dict(d.get("local") or {}).items() if k != "base"}
             return d
         try:
             with open(path, encoding="utf-8") as fh:
                 d = json.load(fh)
             return isinstance(d, dict) and isinstance(d.get("rev") or {}, dict) and bare(d) == bare(ours)
-        except (OSError, ValueError):
+        except (OSError, ValueError, TypeError):
             return False
 
     def _clean_local(self, slot: Slot) -> int:
         """Rescue copies (``rettung``) up to the seq now confirmed in the project file are no longer needed – removed
-        only through delete_verified with their own sidecar. ``fehlt``/``wiederherstellung`` stay for the user.
+        only through delete_verified with their own sidecar. ``fehlt``/``wiederherstellung`` stay for the user, and so
+        does a rescue copy that is not this slot's (``Slot.rescues``): what it holds may be nowhere else.
         Returns the highest seq of a copy that had to stay (0: none)."""
         folder = self.local_folder()
         if folder is None:
@@ -1098,7 +1118,7 @@ class Registry:
         left = 0
         lkey = local_key(slot.pid, (slot.latest.source.get("path") if slot.latest else None) or slot.path)
         for seq, art, path in local_candidates(folder, lkey):
-            if art != "rettung" or seq > slot.written_seq:
+            if art != "rettung" or seq > slot.written_seq or slot.written_seq < slot.rescues.get(path, math.inf):
                 continue
             side = read_sidecar(path + SIDECAR_EXT, self.key, self.writer)
             if side is not None and side.get("file") == os.path.basename(path):

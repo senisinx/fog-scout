@@ -246,7 +246,7 @@ def _saved_montage(path):
 @pytest.mark.parametrize("running", [False, True])
 def test_a_montage_shows_clips_and_recordings_of_one_state(qapp, tmp_path, reg, three, monkeypatch, running):
     """A third recording is being saved while the montage is opened again: its save ends after the recordings were looked
-    at (``running``: only after the montage was loaded)."""
+    at (``running``: only after the montage was loaded with all its recordings)."""
     from fogscout import qt_editor
     paths, saved = three
     gate, reached = threading.Event(), threading.Event()
@@ -272,7 +272,9 @@ def test_a_montage_shows_clips_and_recordings_of_one_state(qapp, tmp_path, reg, 
             gate.set()
             assert reg.wait_idle(30)
         real(self, *a)
-        gate.set()
+        assert running or gate.is_set()
+        if self._pstate == "bound":
+            gate.set()
     monkeypatch.setattr(qt_editor.EditorWindow, "_montage_opened", opened)
     again = _window(qapp, paths[0], tmp_path, reg, montage_file=saved)
     try:
@@ -318,3 +320,260 @@ def test_a_montage_gets_its_newer_rescue_copy_with_its_recordings(qapp, tmp_path
         assert later.wait_idle(30)
         later.stop()
     assert _saved_montage(saved) == (paths, [0, 1, 2])
+
+
+@pytest.fixture
+def waiting(qapp, tmp_path, reg, three):
+    """The montage's third recording is in a save that has not ended: (paths, file, gate that lets it end)."""
+    paths, saved = three
+    gate, reached = threading.Event(), threading.Event()
+
+    def hook(_slot, n):
+        if n == 0:
+            reached.set()
+            gate.wait(60)
+    win = _window(qapp, paths[0], tmp_path, reg, montage_file=saved)
+    try:
+        assert _pump(qapp, lambda: win._pstate == "bound" and len(win.parts) == 2)
+        reg.hook = hook
+        win.timeline.dropped.emit(paths[2])
+        assert _pump(qapp, lambda: len(win.parts) == 3)
+        win.save_project()
+        assert reached.wait(60)
+    finally:
+        _close(qapp, win)
+    yield paths, saved, gate
+    gate.set()
+
+
+def _looks(monkeypatch, before):
+    """``before(window, n)`` runs before the n-th look at a montage file and its recordings."""
+    from fogscout import qt_editor
+    real, n = qt_editor.EditorWindow._montage_look, []
+
+    def look(self, *a):
+        n.append(1)
+        before(self, len(n))
+        real(self, *a)
+    monkeypatch.setattr(qt_editor.EditorWindow, "_montage_look", look)
+    return n
+
+
+def _opening(app, clip, tmp_path, reg, saved):
+    """The montage's window, not waited for."""
+    from fogscout import qt_editor
+    win = qt_editor.EditorWindow(clip, [], str(tmp_path / "Clips"), sound=False, registry=reg, montage_file=saved)
+    win.resize(1400, 860)
+    win.show()
+    return win
+
+
+@pytest.mark.parametrize("end", ["found", "unreadable", "error", "closed"])
+def test_nothing_is_edited_while_a_montage_is_looked_at_again(qapp, tmp_path, reg, waiting, monkeypatch, end):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from fogscout import editormontage, qt_editor
+    paths, saved, _gate = waiting
+    real, answers = qt_editor.EditorWindow._montage_opened, []
+
+    def opened(self, *a):
+        answers.append(a)
+        if len(answers) != 2:
+            real(self, *a)
+    monkeypatch.setattr(qt_editor.EditorWindow, "_montage_opened", opened)
+    monkeypatch.setattr(editormontage, "AGAIN_S", (0,))
+
+    def before(_win, n):
+        if n == 2 and end == "unreadable":
+            monkeypatch.setattr(editormontage, "open", _no_open, raising=False)
+        elif n == 2 and end == "error":
+            monkeypatch.setattr(editormontage, "_identity", None)
+    _looks(monkeypatch, before)
+    win = _opening(qapp, paths[0], tmp_path, reg, saved)
+    try:
+        assert _pump(qapp, lambda: len(answers) == 2, seconds=20)
+        clips = list(win.parts)
+        assert _whole(win)                                                  # an export has no half of it either
+        assert win._edit_locked() and not win.undo_btn.isEnabled()
+        assert not any(w.isEnabled() for w in (win.timeline, win.tl_split_btn, win.split_btn, win.inspector, win.name_edit,
+                                               win.music_add_btn, win.project_btn, *win.mode_btns.values()))
+        win.goto(1.0)
+        for key in (Qt.Key_S, Qt.Key_I, Qt.Key_O, Qt.Key_P, Qt.Key_Delete):
+            QTest.keyClick(win, key)
+        QTest.keyClick(win, Qt.Key_B, Qt.ControlModifier)
+        assert not win._take_ops([{"op": "remove", "from": 0.0, "to": 1.0}], "{n} {seconds}")
+        win.timeline.dropped.emit(paths[1])
+        win.save_project()
+        assert _pump(qapp, seconds=0.2) is False and win.parts == clips and not win.history.can_undo()
+        if end == "closed":
+            win.close()
+            assert win._closed
+            return
+        real(win, *answers[1])
+        assert not win._edit_locked() and win._pstate == "bound"
+        assert all(w.isEnabled() for w in (win.timeline, win.inspector, win.name_edit, win.project_btn,
+                                           *win.mode_btns.values()))
+        assert len(win.parts) == (3 if end == "found" else 1)
+        win.goto(1.0)
+        QTest.keyClick(win, Qt.Key_S)
+        assert len(win.parts) == (4 if end == "found" else 2)
+    finally:
+        _close(qapp, win)
+
+
+def _no_open(*_a, **_k):
+    raise PermissionError(13, "in use")
+
+
+def _whole(win):
+    """Every clip has its recording: what the window shows is one state."""
+    return all(p.src < len(win.sources) == len(win.infos) == len(win._items) for p in win.parts)
+
+
+def test_a_montage_that_cannot_be_read_again_leaves_no_half_of_it(qapp, tmp_path, reg, waiting, monkeypatch):
+    from fogscout import editormontage
+    paths, saved, gate = waiting
+    monkeypatch.setattr(editormontage, "AGAIN_S", (0,))
+    with monkeypatch.context() as m:
+        looks = _looks(m, lambda _w, n: n == 2 and m.setattr(editormontage, "open", _no_open, raising=False))
+        win = _window(qapp, paths[0], tmp_path, reg, montage_file=saved)
+    try:
+        assert len(looks) == 2 and win._pstate == "bound" and win.notice.key == "broken"
+        assert _whole(win) and win.sources == paths[:1] and len(win.parts) == 1 and win._slot.pid is None
+        win.goto(1.0)
+        win.split_at_playhead()
+        win.save_project()
+        gate.set()
+        assert _pump(qapp, lambda: win._slot.written_seq >= win._slot.latest_seq > 0) and win._slot.path != saved
+        assert _saved_montage(win._slot.path) == (paths[:1], [0, 0])
+    finally:
+        gate.set()
+        _close(qapp, win)
+    assert reg.wait_idle(30) and _saved_montage(saved) == (paths, [0, 1, 2])         # the newer state is where it was
+    again = _window(qapp, paths[0], tmp_path, reg, montage_file=saved)
+    try:
+        assert again.sources == paths and [p.src for p in again.parts] == [0, 1, 2]
+    finally:
+        _close(qapp, again)
+
+
+def test_a_montage_that_cannot_be_loaded_leaves_only_the_first_recording(qapp, tmp_path, reg, three, monkeypatch):
+    from fogscout import qt_editor
+    paths, saved = three
+    monkeypatch.setattr(qt_editor.EditorWindow, "_read_entry", lambda *_a: (None, None))
+    win = _window(qapp, paths[0], tmp_path, reg, montage_file=saved)
+    try:
+        assert win.notice.key == "broken" and _whole(win) and win.sources == paths[:1] and len(win.parts) == 1
+        win._safety_net()
+        assert reg.wait_idle(30) and _montage_files(tmp_path) == [saved]    # no project of its own without a change
+    finally:
+        _close(qapp, win)
+
+
+def test_a_montage_put_aside_at_the_first_look_is_read_a_moment_later(qapp, tmp_path, reg, three, monkeypatch):
+    import builtins
+
+    from fogscout import editormontage
+    paths, saved = three
+    tries = []
+
+    def once(*a, **k):
+        tries.append(1)
+        if len(tries) == 1:
+            raise FileNotFoundError(2, "put aside")
+        return builtins.open(*a, **k)
+    monkeypatch.setattr(editormontage, "open", once, raising=False)
+    win = _window(qapp, paths[0], tmp_path, reg, montage_file=saved)
+    try:
+        assert win._project_loaded and win.sources == paths[:2] and len(win.parts) == 2 and win.notice.key is None
+    finally:
+        _close(qapp, win)
+
+
+@pytest.mark.parametrize("what, look", [("id", 2), ("first", 1), ("first", 2)])
+def test_a_montage_that_became_another_one_is_neither_shown_nor_written(qapp, tmp_path, reg, waiting, monkeypatch, what,
+                                                                       look):
+    paths, saved, gate = waiting
+    with open(saved, encoding="utf-8") as fh:
+        data = json.load(fh)
+    if what == "id":
+        data["id"] = project.new_id()
+    else:
+        data["sources"] = [paths[2], paths[1]]
+        data["source"]["items"].reverse()
+    data["parts"] = [[0.0, 1.5, 1.0], [0.0, 2.5, 1.0, {"src": 1}]]
+    foreign = json.dumps(data).encode("utf-8")
+
+    def before(_win, n):
+        if n == look:
+            with open(saved, "wb") as fh:
+                fh.write(foreign)
+    looks = _looks(monkeypatch, before)
+    win = _window(qapp, paths[0], tmp_path, reg, montage_file=saved)
+    try:
+        assert len(looks) == look and win._pstate == "bound" and win.notice.key == "replaced"
+        assert _whole(win) and win.sources == paths[:1] and len(win.parts) == 1 and win._slot.pid is None
+        win.goto(1.0)
+        win.split_at_playhead()
+        win.save_project()
+        gate.set()
+        assert _pump(qapp, lambda: win._slot.written_seq >= win._slot.latest_seq > 0) and win._slot.path != saved
+    finally:
+        gate.set()
+        _close(qapp, win)
+    assert reg.wait_idle(30)
+    with open(saved, "rb") as fh:
+        assert fh.read() == foreign
+
+
+def test_a_montage_changed_elsewhere_gets_the_clips_kept_here_only_when_asked(qapp, tmp_path, reg, three, monkeypatch):
+    from fogscout import projectsave
+    paths, saved = three
+    win = _window(qapp, paths[0], tmp_path, reg, montage_file=saved)
+    try:
+        assert _pump(qapp, lambda: win._pstate == "bound" and len(win.parts) == 2)
+        with open(saved, encoding="utf-8") as fh:
+            data = json.load(fh)
+        data["parts"][0][1] = 1.5
+        foreign = json.dumps(data).encode("utf-8")
+        with open(saved, "wb") as fh:
+            fh.write(foreign)
+        win.timeline.dropped.emit(paths[2])
+        assert _pump(qapp, lambda: len(win.parts) == 3)
+        win.save_project()
+        assert _pump(qapp, lambda: win._slot.status == "conflict" and win._slot.rescued_seq >= win._slot.latest_seq)
+        reg.stop()                                                          # the program ends here
+    finally:
+        _close(qapp, win)
+    later = projectsave.Registry(data_dir=str(tmp_path / "local"), sleep=lambda s: None)
+    again = _window(qapp, paths[0], tmp_path, later, montage_file=saved)
+    try:
+        assert again.sources == paths[:2] and len(again.parts) == 2 and again.notice.key == "rescue"
+        again._safety_net()
+        assert later.wait_idle(30)
+        with open(saved, "rb") as fh:
+            assert fh.read() == foreign
+        reached, gate = threading.Event(), threading.Event()
+        later.hook = lambda _slot, n: n == 0 and (reached.set(), gate.wait(60))
+        again.goto(0.5)
+        again.split_at_playhead()                                           # a save that ends while it is looked at again
+        again.save_project()
+        assert reached.wait(60) and again.notice.key == "rescue"
+        real = again._montage_look
+
+        def look(*a):
+            gate.set()
+            assert later.wait_idle(30)
+            real(*a)
+        monkeypatch.setattr(again, "_montage_look", look)
+        again.notice.choose("restore_rescue")
+        assert _pump(qapp, lambda: again._pstate == "bound" and len(again.parts) == 3, seconds=20)
+        assert again.sources == paths and _whole(again)
+        assert _pump(qapp, lambda: again._slot.written_seq >= again._slot.latest_seq > 0 and not again._pdirty)
+    finally:
+        _close(qapp, again)
+        assert later.wait_idle(30)
+        later.stop()
+    assert _saved_montage(saved) == (paths, [0, 1, 2])
+    assert not [n for n in os.listdir(tmp_path / "local") if ".rettung." in n]
