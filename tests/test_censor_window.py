@@ -27,7 +27,8 @@ def test_a_box_with_a_window_hides_only_then_in_the_graph():
         ":enable='between(t,11.998,20.035)'" in clipedit.censor_graph([later], "retouch", 320, 180)
     assert "drawbox" not in clipedit.censor_graph([later], "black", 320, 180, still_at=5.0)   # a still before it
     assert "enable" not in clipedit.censor_graph([later], "black", 320, 180, still_at=15.0)   # a still inside it
-    assert clipedit.boxes_in([always, later], 0, 11.99) == [always]               # ends before the window starts
+    assert clipedit.boxes_in([always, later], 0, 11.96) == [always]               # ends before the window starts
+    assert clipedit.boxes_in([always, later], 0, 11.99) == [always, later]        # … by less than a picture: that one is shown
     assert clipedit.boxes_in([always, later], 19, 30) == [always, later]
     assert clipedit.boxes_in([always, later], 25, 25, still=True) == [always]
 
@@ -108,6 +109,28 @@ def _pictures(path):
     raw = subprocess.run([FF, "-hide_banner", "-loglevel", "error", "-i", path, "-an", "-fps_mode", "passthrough", "-f", "rawvideo",
                           "-pix_fmt", "gray", "-"], capture_output=True, check=True, timeout=120).stdout
     return [Image.frombytes("L", (320, 80), raw[i:i + 25600]) for i in range(0, len(raw), 25600)]
+
+
+@pytest.mark.parametrize("shared", [False, True], ids=["own input", "shared input"])
+@pytest.mark.parametrize("rate", RATES)
+def test_a_box_that_begins_where_a_scene_ends_hides_the_last_picture(tmp_path, monkeypatch, rate, shared):
+    """A scene that ends between two pictures still shows the next one. The box that begins right there was left out: that
+    picture was bare – in a clip of one scene as in a montage whose scenes share an input for want of room."""
+    path = _numbered(str(tmp_path / "n.mkv"), RATES[rate])
+    info, out = clipedit.probe(path, FF), str(tmp_path / "o.mp4")
+    if shared:
+        monkeypatch.setattr(clipedit, "CMD_MAX", 1)                              # never room: one input for all scenes
+    for a, b in ((12, 28), (15, 40), (31, 58)):                                   # from after picture a to before picture b
+        start, end, first = (a + 0.2) / info.fps, (b - 0.2) / info.fps, b
+        box = [0.8, 0.0, 0.2, 0.4, first / info.fps, 2.4]
+        parts = [Part(0.0, 0.1), Part(start, end)] if shared else [Part(start, end)]
+        for how in ("export", "cut") if not shared else ("export",):
+            ok, why = (clipedit.export(path, clipedit.Edit(parts), out, "exact", FF, censor=[box], censor_style="black")
+                       if how == "export" else
+                       clipedit.cut(path, start, end, out, "exact", FF, censor=[box], censor_style="black"))
+            assert ok, why
+            last = _pictures(out)[-1]
+            assert _number(last) == first and last.getpixel((290, 10)) < 60, (how, start, end, _number(last))
 
 
 @pytest.mark.parametrize("ending", ["mkv", "mp4"])

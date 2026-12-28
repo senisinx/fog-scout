@@ -3395,6 +3395,14 @@ T = {
         '正在录制对局（自加载界面起）',
     'OBS hat den Puffer nicht gespeichert':
         'OBS 未保存缓存',
+    'Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}':
+        '即时片段未能剪出，已保留整个缓冲区：{file}',
+    'YouTube: ein ganzer Puffer geht nicht von selbst hoch, nur von Hand.':
+        'YouTube：整个缓冲区不会自动上传，只能手动上传。',
+    'Clip nicht geschnitten':
+        '片段未能剪出',
+    'Der ganze Puffer ist behalten: {file}':
+        '已保留整个缓冲区：{file}',
     'Sofort-Clip gespeichert ({n} s): {file}':
         '即时片段已保存（{n} 秒）：{file}',
     'Ton in OBS einstellen, sobald DBD startet:':
@@ -5130,6 +5138,8 @@ T = {
         '标记的字幕在播放头处结束。',
     'Die Vorschau zeigt das fertige Hochformat mit Titel und Untertiteln – Zeichnungen und Zensur sind im Export drin, hier nicht zu sehen.':
         '预览显示带标题和字幕的完成竖屏视频，绘图和打码在导出中生效，此处不显示。',
+    'Dieser Schnitt hat zu viele Teile, Zeichnungen oder Untertitel für einen Export – auf zwei Exporte verteilen.':
+        '此剪辑的片段、绘图或字幕太多，无法一次导出，请分成两次导出。',
     'Ein Short ist höchstens {limit} min lang, dieser Schnitt {seconds} s – kürzer schneiden.':
         '短视频最长 {limit} 分钟，此剪辑为 {seconds} 秒，请剪短。',
     'Endet hier':

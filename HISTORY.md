@@ -4,6 +4,8 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Clips and recordings keep their files apart 1.62.1** – Recordings and instant clips always take a free name and never replace a file that is already there. If an instant clip could not be cut, Fog Scout says so, keeps the whole buffer and does not upload it by itself, only when you choose it. When it makes room, the recording just filed stays.
+- **Montages with very many scenes 1.62** – Montages with well over a hundred scenes can be saved again, and an export that reads many scenes needs less memory. If a cut is still too much for one export, Fog Scout now says so plainly instead of naming a file name that is too long: split it into two exports.
 - **Texts fit in small windows 1.61.15** – In small windows and with large text, records, setup, the round report and the timer choice are no longer cut off.
 - **Old taskbar button works again 1.61.14** – If you pinned Fog Scout to the taskbar long ago and a click did nothing any more, the button starts it again: open Fog Scout once from the Start menu, it repairs the button by itself.
 - **Hartshorne Mall in more languages 1.61.13** – In Japanese, Simplified Chinese and Brazilian Portuguese the map and its realm have the names of the official patch notes; before, they had only the English ones.
