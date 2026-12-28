@@ -617,3 +617,29 @@ def test_the_preview_and_the_clip_hide_the_same_on_a_still(editor, qapp, tmp_pat
     assert _pump(qapp, lambda: win.preview.shown.head is not None, 20)
     assert bool(zoomed._where(zoomed._drawn(win), GREEN)) == bare
     win._stop_player()
+
+
+# ------------------------------------------------------------------ the cut changes while it plays
+@pytest.mark.parametrize("how", ["menu", "box", "still"])
+def test_a_box_after_the_lengths_changed_while_playing(editor, qapp, how):
+    """The player goes by the cut it was started with: with other lengths the playhead means another picture than it shows."""
+    win = editor()
+    parts = [Part(1, 1, hold=1.0), Part(0, 4)] if how == "still" else [Part(0, 4)]
+    at = sequence.starts(parts)[len(parts) - 1] + 1.0
+    _look(qapp, win, parts, at)
+    _timed(win)
+    win.preview.selected = 0
+    _play(qapp, win)
+    assert _pump(qapp, lambda: win.pos > at + 0.6, 20)
+    if how == "menu":
+        win._timeline_pick("speed", 2.0, 0)
+    else:
+        win.timeline.select(0)
+        choice, value = (win.speed_box, 2.0) if how == "box" else (win.hold_box, 3.0)
+        choice.setCurrentIndex(choice.findData(value))
+    assert abs(sequence.duration(win.parts) - sequence.duration(parts)) > 0.5
+    _pump(qapp, lambda: False, 0.2)
+    seen = win.preview.shown.t
+    win.preview.selected = 0
+    win.box_from_here()
+    assert len(win.preview.boxes[0]) == 6 and clipedit.box_active(win.preview.boxes[0], seen)

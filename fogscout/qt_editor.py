@@ -901,7 +901,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.parts = sequence.set_hold(self.parts, i, float(self.hold_box.currentData() or 2.0))
             self.timeline.set_parts(self.parts)
             self._commit()
-            self._refresh()
+            self.goto(self.pos)
 
     def insert_hold(self):
         """1.19 (P): a still of the picture at the playhead, as long as the box says."""
@@ -2357,6 +2357,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.parts = sequence.with_speed(self.parts, i, float(t))
             self.timeline.set_parts(self.parts)
             self._commit()
+            self.goto(self.pos)                                  # as _speed_picked: a playback goes by the cut before
         elif ident == "still":
             k, src = sequence.source_at(self.parts, t)
             self.save_still(src, self.parts[k] if k is not None else None)
