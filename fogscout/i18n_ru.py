@@ -3395,6 +3395,14 @@ T = {
         'Запись раунда (с экрана загрузки)',
     'OBS hat den Puffer nicht gespeichert':
         'OBS не сохранил буфер',
+    'Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}':
+        'Мгновенный клип не вырезан – сохранён весь буфер: {file}',
+    'YouTube: ein ganzer Puffer geht nicht von selbst hoch, nur von Hand.':
+        'YouTube: весь буфер не загружается сам, только вручную.',
+    'Clip nicht geschnitten':
+        'Клип не вырезан',
+    'Der ganze Puffer ist behalten: {file}':
+        'Сохранён весь буфер: {file}',
     'Sofort-Clip gespeichert ({n} s): {file}':
         'Мгновенный клип сохранён ({n} с): {file}',
     'Ton in OBS einstellen, sobald DBD startet:':
@@ -5130,6 +5138,8 @@ T = {
         'Выбранный субтитр заканчивается на позиции воспроизведения.',
     'Die Vorschau zeigt das fertige Hochformat mit Titel und Untertiteln – Zeichnungen und Zensur sind im Export drin, hier nicht zu sehen.':
         'Предпросмотр показывает готовое вертикальное видео с заголовком и субтитрами — рисунки и цензура есть в экспорте, здесь не показываются.',
+    'Dieser Schnitt hat zu viele Teile, Zeichnungen oder Untertitel für einen Export – auf zwei Exporte verteilen.':
+        'В этом монтаже слишком много частей, рисунков или субтитров для одного экспорта: разделите его на два экспорта.',
     'Ein Short ist höchstens {limit} min lang, dieser Schnitt {seconds} s – kürzer schneiden.':
         'Short длится не более {limit} мин, этот монтаж — {seconds} с: сократите его.',
     'Endet hier':

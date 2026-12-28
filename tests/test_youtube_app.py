@@ -106,6 +106,15 @@ def test_the_app_queues_rounds_on_request_and_clips_by_themselves(app_root, tmp_
         app.yt_on_var.set(True)
         app._youtube_setting()
         assert app.settings.get("youtube_on") is True
+        # … and never a whole buffer whose cut failed: said, not queued (nothing for the next start either), by hand it goes
+        kept, shown = app.settings.get("youtube_queue"), []
+        monkeypatch.setattr(app, "_clip_toast", lambda *a: shown.append(a))
+        app._rec_event("clip", {"ok": True, "whole": True, "file": "all.mkv", "seconds": 300, "label": "Coal Tower",
+                                "role": "killer", "killer": "The Nurse", "source": t})
+        assert len(added) == 2 and app.settings.get("youtube_queue") == kept and "Clips/all.mkv" not in app._yt_queued
+        assert shown == [("Clip nicht geschnitten", "Der ganze Puffer ist behalten: all.mkv", 5)]
+        assert any("ganze Puffer ist behalten: all.mkv" in str(e) for e in app._log_entries)
+        assert any("nur von Hand" in str(e) for e in app._log_entries)
         app._rec_event("clip", {"ok": True, "file": "clip2.mp4", "seconds": 30, "label": "Coal Tower", "role": "killer",
                                 "killer": "The Nurse", "source": t})
         assert added[2].rel == "Clips/clip2.mp4" and added[2].kind == "clip"

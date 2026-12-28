@@ -1571,7 +1571,7 @@ def test_the_buffer_runs_for_instant_clips_without_a_pre_roll(obs, tmp_path):
     assert obs.replay and r._buffer_ours
 
 
-def _instant(tmp_path, monkeypatch, ffmpeg, streams=1, cut=None, **kw):
+def _instant(tmp_path, monkeypatch, ffmpeg, streams=1, cut=None, length=b"  Duration: 00:00:45.00, start: 0.0\n", **kw):
     obs = FakeObs(record_dir=str(tmp_path), replay=True)
     obs.start()
     try:
@@ -1580,9 +1580,11 @@ def _instant(tmp_path, monkeypatch, ffmpeg, streams=1, cut=None, **kw):
         calls = []
 
         def run(args, timeout=0):
-            calls.append(args)
             if args[-2] == "-i":                      # 1.8.5: the look at the file – this many audio tracks
-                return 1, b"".join(b"  Stream #0:%d: Audio: aac, 48000 Hz, stereo\n" % (n + 1) for n in range(streams))
+                if obsrec.CLIPS_DIR not in args[-1]:  # (the look at the finished cut: not among the calls)
+                    calls.append(args)
+                return 1, length + b"".join(b"  Stream #0:%d: Audio: aac, 48000 Hz, stereo\n" % (n + 1) for n in range(streams))
+            calls.append(args)
             if cut is not None:                       # FSC-0049: what ffmpeg does with the cut
                 return cut(args)
             with open(args[-1], "wb") as f:
@@ -1603,7 +1605,7 @@ def _clip_of(folder, args) -> str:
 
 def test_f8_never_writes_over_a_file_that_took_the_clips_name(tmp_path, monkeypatch):
     """FSC-0049 (docs/regeln/obs.md: clips with -n): the clip's name was free when it was chosen and is taken when
-    ffmpeg writes – that file stays as it is and is not the clip; the buffer is, and nothing of the cut is left."""
+    ffmpeg writes – that file stays as it is and is not the clip; the cut gets the next free name."""
     taken = []
 
     def cut(args):
@@ -1620,11 +1622,13 @@ def test_f8_never_writes_over_a_file_that_took_the_clips_name(tmp_path, monkeypa
     with open(taken[0], "rb") as f:
         assert f.read() == b"someone else's"
     assert "-n" in calls[-1] and "-y" not in calls[-1]
-    assert kind == "clip" and d["ok"] and d["file"].endswith("(Sofort-Clip).mkv")
+    assert kind == "clip" and d["ok"] and d["file"].endswith("(Sofort-Clip) (2).mp4") and not d["whole"]
+    with open(d["path"], "rb") as f:
+        assert f.read() == b"clip"
     cdir = os.path.join(str(tmp_path), obsrec.CLIPS_DIR)
     assert sorted(os.listdir(cdir)) == sorted([os.path.basename(taken[0]), d["file"], obsrec.CLIPS_INDEX])
     assert [c.file for c in obsrec.load_clips(cdir)] == [d["file"]]
-    assert not [f for f in os.listdir(str(tmp_path)) if f.startswith("Replay_")]   # the buffer was moved, not lost
+    assert not [f for f in os.listdir(str(tmp_path)) if f.startswith("Replay_")]   # cut: the buffer goes
 
 
 def test_a_cut_that_fails_leaves_nothing_of_itself_and_takes_no_other_file_away(tmp_path, monkeypatch):
@@ -1649,7 +1653,7 @@ def test_a_cut_that_fails_leaves_nothing_of_itself_and_takes_no_other_file_away(
 @pytest.mark.skipif(obsrec.ffmpeg_exe() is None, reason="imageio-ffmpeg not installed")
 def test_f8_with_real_ffmpeg_makes_the_clip_and_never_writes_over_a_file(tmp_path, monkeypatch):
     """FSC-0049: the real ffmpeg on a generated buffer file – the clip is a video of the last seconds; with the
-    clip's name taken while ffmpeg runs, that file stays and the whole buffer becomes the clip."""
+    clip's name taken while ffmpeg runs, that file stays and the clip gets the next free name."""
     ff = obsrec.ffmpeg_exe()
     real, planted = obsrec._run, []
 
@@ -1678,9 +1682,9 @@ def test_f8_with_real_ffmpeg_makes_the_clip_and_never_writes_over_a_file(tmp_pat
         kind, d = _drain(posted)[-1]
         with open(planted[0], "rb") as f:
             assert f.read() == b"someone else's"
-        assert kind == "clip" and d["ok"] and d["file"].endswith("(Sofort-Clip).mkv")
+        assert kind == "clip" and d["ok"] and d["file"].endswith("(Sofort-Clip) (2).mp4") and not d["whole"]
         assert sorted(os.listdir(cdir)) == sorted([os.path.basename(planted[0]), d["file"], obsrec.CLIPS_INDEX])
-        assert 3.5 <= obsrec.media_duration(d["path"], ff) <= 4.5                    # the whole buffer
+        assert 1.5 <= obsrec.media_duration(d["path"], ff) <= 3.0                    # the last two seconds
         os.remove(planted[0])
         planted = None                                                               # and with the name free
         monkeypatch.setattr(r, "_save_replay", lambda c: buffer_file("Replay_real_2.mkv"))
@@ -2481,7 +2485,9 @@ def test_a_filling_drive_ends_the_recording_and_a_forgotten_manual_one_is_capped
     r._watchdog()
     assert r.active is None and obs.recording is None
     events = _drain(posted)
-    assert any(k == "saved" for k, _d in events)                      # filed (prune may take it: no room)
+    [saved] = [d for k, d in events if k == "saved"]                  # filed, and still there: "saved" was said
+    assert os.path.exists(os.path.join(str(tmp_path), saved["file"])) and not [d for k, d in events if k == "deleted"]
+    assert [x.file for x in obsrec.load_index(str(tmp_path))] == [saved["file"]]
     assert any(k == "warn" and "fast voll" in d["text"] for k, d in events)
     monkeypatch.setattr(obsrec.shutil, "disk_usage", lambda _p: ROOMY)
     r._manual_start({})
