@@ -138,6 +138,7 @@ class ProjectMixin:
         self._closing_asked = False
         self._project_loaded = False
         self._boxes_unchecked = False     # FSC-0039: the loaded project's boxes are to be looked at – until „Verstanden“
+        self._check_open = None           # FSC-0045: that answer is not in the file yet: the save it went with, 0 = none
 
     def _project_widgets(self, topbar_layout, index):
         """The status label beside the name (inserted at ``index`` of the top bar) and the notice bar."""
@@ -333,7 +334,7 @@ class ProjectMixin:
         if "parts" in notes:
             self.status.setText(_("Die Clips des Projekts waren unlesbar – der Standardclip wird gezeigt."))
         self._project_loaded = True
-        self._boxes_unchecked = project.boxes_unchecked(data, state)
+        self._boxes_unchecked, self._check_open = project.boxes_unchecked(data, state), None
         return view or {}
 
     def _load_entry(self, entry, manual: bool):
@@ -381,7 +382,7 @@ class ProjectMixin:
     def _start_new(self, quiet: bool = False):
         """No project (yet): the state at opening is the baseline – a file is made only for a real change."""
         self._lock_editing(False)
-        self._boxes_unchecked = False
+        self._boxes_unchecked, self._check_open = False, None
         if not quiet:
             self.notice.clear()
         content = project.content_dict(self._state(), self._project_extra())
@@ -639,11 +640,12 @@ class ProjectMixin:
         slot = self._slot
         if slot is None or not slot.has_file or slot.status == "readonly":
             return
+        self._check_open = 0
         content = project.content_dict(self._state(), self._project_extra())
         with slot.cv:                                    # never in the place of a save asked for: waiting, running, to be
             written = slot.written_seq >= slot.latest_seq                # tried again
         if self._autosave or (written and project.content_hash(content) == slot.disk_content_hash):
-            self._submit(view_event=False, force=True, to_project=True, check_event=True)
+            self._submit(view_event=False, force=True, to_project=True)
 
     # ---- changes and saving (3.2/3.3)
     def _changed(self):
@@ -697,14 +699,15 @@ class ProjectMixin:
             src["verified_at"] = time.time()
         return src
 
-    def _submit(self, view_event: bool, force: bool = False, to_project: bool | None = None, check_event: bool = False):
+    def _submit(self, view_event: bool, force: bool = False, to_project: bool | None = None):
         """The window's state to its slot (Autosave on, or Strg+S) – or, Autosave off, as a local recovery state.
-        ``check_event``: „Verstanden“ (_boxes_confirmed) is written even when nothing else changed."""
+        „Verstanden“ (_boxes_confirmed) is written even when nothing else changed: with each save until it is in the file."""
         slot = self._slot
         if slot is None or self._pstate != "bound" or self._gesture_active() and not force:
             return
         content = project.content_dict(self._state(), self._project_extra())
         chash = project.content_hash(content)
+        asked = to_project is True                                # by hand: written again, whatever was handed over
         to_project = self._autosave if to_project is None else to_project
         if not to_project:
             # 1.57.173: one copy per state – the safety net (every 5 s) and each attempt to quit made another one of
@@ -727,12 +730,19 @@ class ProjectMixin:
             path = os.path.join(self._project_folder(), self._new_file_name(pid))
             self._reg.set_identity(slot, pid, path)
         view = self._view()
-        if not check_event and chash == self._last_submitted and not project.view_differs(view, self._last_view) \
+        if self._check_open and slot.written_seq >= self._check_open:
+            self._check_open = None
+        check_event = self._check_open is not None
+        # handed over already: that save is tried again by itself – a new one each time kept quitting waiting for ever
+        due = check_event and (asked or self._check_open == 0)
+        if not due and chash == self._last_submitted and not project.view_differs(view, self._last_view) \
                 and source_meta(self._source()) == self._last_meta and (self._last_view_event or not view_event):
             self._pdirty = False                                  # handed over already (focus away twice, quit)
             return None
         seq = self._reg.submit(slot, self._token, content, view=view, view_event=view_event, source=self._source(),
                                checked=not self._boxes_unchecked, check_event=check_event)
+        if check_event:
+            self._check_open = seq or 0
         self._last_submitted, self._last_view, self._last_meta = chash, view, source_meta(self._source())
         self._last_view_event = bool(view_event)
         self._local_kept = None                                   # the project's own saving answers for it now

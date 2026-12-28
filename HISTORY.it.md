@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **L'editor lavora sull'immagine che vedi 1.62.6** – I riquadri, i disegni e la cornice di ritaglio nell'editor delle clip appartengono all'immagine mostrata, anche subito dopo un salto o durante la riproduzione. L'anteprima mostra la stessa immagine che contiene la clip finita. Corretto: in rari casi l'editor poteva bloccarsi alla chiusura.
 - **Le domande all'IA finiscono quando lo decidi tu 1.62.5** – Se chiudi la finestra, premi Esc o cambi la domanda, una domanda non ancora inviata non parte più. Lo stesso vale per le sue immagini appena cambi ciò che i riquadri di censura coprono o ciò che il montaggio mostra. I costi mensili restano anche se ripristini tutte le impostazioni.
 - **Il nome dell'account resta fuori dal registro 1.62.4** – Il nome del tuo account di Windows viene nascosto in modo più affidabile nel registro e nella diagnosi, anche quando un percorso è scritto in altri modi. Gli altri percorsi restano leggibili.
 - **I caricamenti su YouTube in attesa resistono a un blocco 1.62.3** – I caricamenti ancora in attesa restano anche se Fog Scout o il PC si ferma all'improvviso, e nessun video viene caricato due volte per questo. Dopo questo aggiornamento, e ogni volta che la scelta dell'audio non corrisponde più, Fog Scout chiede una volta prima di continuare. Se un video è forse già su YouTube, lo dice e non lo carica di nuovo da solo.

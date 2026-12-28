@@ -23,7 +23,7 @@ jobs:
   pytest:
     name: ${{ matrix.python == '3.12' && 'pytest' || format('pytest ({0})', matrix.python) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25                  # a slow runner needs 15 for the whole suite (all green, then cut off)
     strategy:
       fail-fast: false
       matrix:
@@ -56,9 +56,10 @@ jobs:
         if: matrix.python == '3.12'
         run: python -m pyflakes fogscout tests tools
       - name: pytest
-        # 1.50.4: in parallel on every core (pytest-xdist); Windows stays serial (native windows, hotkeys)
-        # 1.57.110: a hung test dumps its stack and names itself (300 s, a thread) – the job's 15 min cut it off silently
-        run: python -m pytest -q --timeout=300 --timeout-method=thread -n auto tests
+        # 1.50.4: in parallel on every core (pytest-xdist); on Windows the files with real windows stay serial
+        # 1.57.110: a hung test dumps its stack and names itself (300 s, a thread) – the job's limit cut it off silently.
+        # faulthandler_timeout as on Windows: that thread says nothing while the hung one never lets Python go
+        run: python -m pytest -q --timeout=300 --timeout-method=thread -o faulthandler_timeout=200 -n auto tests
 
   windows:
     name: ${{ matrix.python == '3.12' && 'windows' || format('windows ({0})', matrix.python) }}
@@ -84,13 +85,20 @@ jobs:
           python -m pip install --require-hashes --only-binary=:all: -r requirements.txt
           python -m pip install -r requirements-dev.txt
           python -m pip install --require-hashes --no-deps -r requirements-extra.txt
-      - name: pytest
+      - name: pytest (Fenster, einzeln)
         env:
           PYTHONUNBUFFERED: "1"            # a crash at the very end must not swallow the summary
         # faulthandler_timeout: a test that hangs prints its stack after 2 minutes, before the job's limit cuts the log off
-        # the updater's tests have their own step below: every file is in exactly one of the two
-        run: python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 tests "--ignore-glob=*test_update*.py" --ignore=tests/test_start_bat.py
-      - name: pytest (Updater, parallel – nur git und cmd in eigenen Ordnern, keine Fenster)
-        run: python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 -n auto (Get-ChildItem tests/test_update*.py, tests/test_start_bat.py).FullName
+        # the files in tests/one_at_a_time.txt need the desktop to themselves (focus, clipboard, hotkeys): one after the
+        # other here, all others in parallel below. Both steps read that list, so every file is in exactly one of the two
+        run: |
+          $alone = Get-Content tests/one_at_a_time.txt
+          python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 $alone
+      - name: pytest (parallel)
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          $others = Get-Content tests/one_at_a_time.txt | ForEach-Object { "--ignore=$_" }
+          python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 -n auto tests $others
       - name: Messwerte Wiedergabe (Media Foundation, nur Ausgabe – keine Grenze)
         run: python -m pytest -q -s --timeout=300 -o faulthandler_timeout=120 tests/test_windows.py -k media_foundation

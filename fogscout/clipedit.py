@@ -287,7 +287,7 @@ def track_levels(path: str, n_tracks: int, ffmpeg: str | None = None, timeout: f
 
 
 def frame_at(path: str, t: float, height: int = PREVIEW_H, info: Info | None = None, ffmpeg: str | None = None,
-             keyframe: bool = False, vf=None, size=None, run=None):
+             keyframe: bool = False, vf=None, size=None, run=None, held: bool = False):
     """One picture at second ``t`` as PIL image (RGB), or None. Seeks to the key frame before ``t`` and decodes
     up to it – about 40 ms for 1080p, more for 1440p and up to a key-frame interval of decoding (OBS: 2–4 s of
     frames, measured 70–190 ms at 1080p60). ``keyframe`` (1.8.3): only the key frame at or before ``t``, no decoding
@@ -296,7 +296,8 @@ def frame_at(path: str, t: float, height: int = PREVIEW_H, info: Info | None = N
     drops it unless a later frame follows – near the end of a file none does (measured: nothing came back).
     ``vf`` (1.19) = more filters on the scaled picture (a clip's effects: preview_filters); ``size`` (1.20) = the
     picture size those filters make (a short's canvas), else the scaled size. ``run(args) -> stdout bytes or None``
-    (CR-018): who runs ffmpeg – a save job's, so quitting can stop it (default: here, at most 30 s)."""
+    (CR-018): who runs ffmpeg – a save job's, so quitting can stop it (default: here, at most 30 s). ``held``: the picture a
+    still of the cut holds from ``t`` on – asked for in whole milliseconds, as the export does it."""
     from PIL import Image
     ffmpeg = ffmpeg or ffmpeg_exe()
     info = info or probe(path, ffmpeg)
@@ -306,7 +307,8 @@ def frame_at(path: str, t: float, height: int = PREVIEW_H, info: Info | None = N
     ow, oh = size or (w, h)
     quick = ["-noaccurate_seek", "-skip_frame", "nokey"] if keyframe else []
     out = ["-an", "-fps_mode", "passthrough"] if keyframe else []
-    args = [ffmpeg, "-hide_banner", "-loglevel", "error", *quick, "-ss", f"{max(0.0, t):.3f}", *media_input(path),
+    at = f"{max(0.0, t):.3f}" if keyframe or held else f"{picture_seek(t, info.fps):.6f}"
+    args = [ffmpeg, "-hide_banner", "-loglevel", "error", *quick, "-ss", at, *media_input(path),
             *out, "-frames:v", "1", "-vf", ",".join([f"scale={w}:{h}", *(vf or ())]),
             "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     if run is None:
@@ -331,6 +333,14 @@ def frame_key(t: float, fps: float) -> int:
     return max(0, math.ceil(round(float(t) * (fps or 30.0), 6)))
 
 
+def picture_seek(t: float, fps: float) -> float:
+    """What to tell ffmpeg for the picture ``frame_key(t)`` names: a second between it and the one before. ``t`` in whole
+    milliseconds fell on either side of the picture's own second, depending on the file. Never further before ``t`` than a
+    box reaches (BOX_EDGE_S)."""
+    t = max(0.0, float(t))
+    return max(t - 0.0015, (frame_key(t, fps) - 0.5) / fps, 0.0) if fps else t
+
+
 def frames_from(path: str, t: float, n: int, height: int = PREVIEW_H, info: Info | None = None,
                 ffmpeg: str | None = None, vf=None, size=None, stop=lambda: False):
     """1.40: up to ``n`` pictures in a row from second ``t`` on in one ffmpeg run, yielded as (frame key, image) as
@@ -349,7 +359,7 @@ def frames_from(path: str, t: float, n: int, height: int = PREVIEW_H, info: Info
     need = ow * oh * 3
     first = frame_key(t, info.fps)
     try:
-        proc = subprocess.Popen([ffmpeg, "-hide_banner", "-loglevel", "error", "-ss", f"{max(0.0, t):.3f}",
+        proc = subprocess.Popen([ffmpeg, "-hide_banner", "-loglevel", "error", "-ss", f"{picture_seek(t, info.fps):.6f}",
                                  *media_input(path), "-an", "-fps_mode", "passthrough", "-frames:v", str(int(n)),
                                  "-vf", ",".join([f"scale={w}:{h}", *(vf or ())]), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
@@ -1002,12 +1012,20 @@ def box_hides(box, fps: float = 30.0) -> tuple | None:
     return None if win is None else (win[0] - BOX_EDGE_S, win[1] + 1.0 / (fps or 30.0) + BOX_EDGE_S)
 
 
+def still_hides(box, t: float, fps: float = 30.0) -> bool:
+    """FSC-0045: the box hides something in the picture held from second ``t`` on – as box_hides has it for that picture (the
+    first at or after ``t``). A project keeps a still's second in milliseconds and a box's finer: compared as they are,
+    „Ab hier“ on a still no longer reached it once the project was opened again. The export and the preview both ask here."""
+    hides = box_hides(box, fps)
+    return hides is None or hides[0] <= frame_key(t, fps) / (fps or 30.0) and float(t) <= hides[1]
+
+
 def boxes_in(boxes, start: float, end: float, still: bool = False, fps: float = 30.0) -> list:
-    """1.41: the boxes that hide something between ``start`` and ``end`` of the recording (a still: at ``start``).
+    """1.41: the boxes that hide something between ``start`` and ``end`` of the recording (a still: at ``start``, still_hides).
     FSC-0039: as box_hides has it – a scene that ends between two pictures still shows the next one: a box that begins
     there hides it."""
     if still:
-        return [b for b in boxes if box_active(b, start)]
+        return [b for b in boxes if still_hides(b, start, fps)]
     last = end + 1.0 / (fps or 30.0)
     return [b for b in boxes if box_window(b) is None or (box_hides(b, fps)[1] > start and box_hides(b, fps)[0] < last)]
 
@@ -1048,7 +1066,7 @@ def censor_graph(boxes, style: str, width: int, height: int, tail: str = "", src
         win, when = box_hides(box, fps), ""
         if win is not None:
             if still_at is not None:
-                if not box_active(box, still_at):
+                if not still_hides(box, still_at, fps):
                     continue
             elif win[1] <= base:                # CR-012: over before this input starts – never shown
                 continue

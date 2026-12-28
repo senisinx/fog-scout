@@ -59,15 +59,48 @@ def test_a_hanging_windows_test_prints_its_stack_before_the_job_is_cut_off():
         assert int(re.search(r"-o faulthandler_timeout=(\d+)", call).group(1)) <= (limit - 16) * 60, call
 
 
+ALONE = "tests/one_at_a_time.txt"
+# What only one program at a time can have: the focus, the clipboard, Windows' own windows and hotkeys (user32).
+SHARED = re.compile(r"\.(?:activateWindow|setActiveWindow|setFocus|hasFocus|isActiveWindow|focusWidget|clipboard)\("
+                    r"|\bwindll\.user32\b|\bWinDLL\(\s*[\"']user32\b")
+
+
+def _alone():
+    with open(os.path.join(ROOT, *ALONE.split("/")), encoding="utf-8") as fh:
+        return fh.read().splitlines()
+
+
 def test_the_windows_steps_leave_no_test_file_out():
-    """The updater's tests run in a step of their own there (in parallel): what one step leaves out, the other runs."""
+    """Two steps there: the files of the list one after the other, all others in parallel. Both take the list from the same
+    file, so what one step leaves out is just what the other runs."""
     text = _read("tests.yml")
-    everything, updater = [x for x in text[text.index("\n  windows:"):].splitlines()
-                           if "-m pytest" in x and "tests/test_windows.py" not in x]
-    left_out = [os.path.basename(x) for x in re.findall(r'--ignore(?:-glob)?=([^\s"]+)', everything)]
-    taken = re.findall(r"tests/(test_[\w*]+\.py)", updater)
-    assert re.search(r"faulthandler_timeout=\d+ tests ", everything) and " -n auto " in updater
-    assert sorted(x.lstrip("*") for x in left_out) == sorted(taken) == ["test_start_bat.py", "test_update*.py"]
+    job = text[text.index("\n  windows:"):]
+    steps = [s for s in job.split("\n      - ") if "-m pytest" in s and "tests/test_windows.py" not in s]
+    lines = [[x.strip() for x in s[s.index("run: |") + 6:].splitlines() if x.strip()] for s in steps]
+    call = "python -X faulthandler -m pytest -q --timeout=900 -o faulthandler_timeout=120 "
+    assert lines == [[f"$alone = Get-Content {ALONE}", call + "$alone"],
+                     [f'$others = Get-Content {ALONE} | ForEach-Object {{ "--ignore=$_" }}', call + "-n auto tests $others"]]
+    assert not re.search(r"\n        (?:if|continue-on-error|shell|working-directory):", "".join(steps))
+
+
+def test_the_list_names_test_files_that_are_there_each_once():
+    """An empty list would run the whole suite one by one, a wrong name end the step – and a blank line be a file."""
+    names = _alone()
+    assert names and names == sorted(set(names))
+    assert all(re.fullmatch(r"tests/test_\w+\.py", n) and os.path.isfile(os.path.join(ROOT, *n.split("/"))) for n in names)
+
+
+def test_a_test_file_that_needs_the_desktop_to_itself_is_on_the_list():
+    """In parallel another test's window takes the focus or the clipboard away in the middle of a test. A new file that
+    asks for one of them belongs in tests/one_at_a_time.txt."""
+    here, need = os.path.join(ROOT, "tests"), []
+    for name in sorted(os.listdir(here)):
+        if re.fullmatch(r"test_\w+\.py", name) and name != os.path.basename(__file__):
+            with open(os.path.join(here, name), encoding="utf-8") as fh:
+                if SHARED.search(fh.read()):
+                    need.append("tests/" + name)
+    assert "tests/test_windows.py" in need and "tests/test_qt.py" in need              # the pattern still finds them
+    assert [n for n in need if n not in _alone()] == []
 
 
 def test_the_installer_check_never_waits_without_a_limit():
