@@ -68,7 +68,7 @@ def _pil(image):
 
 def _drawn(win):
     """What the user sees: the preview with everything over it."""
-    return _pil(win.preview.grab().toImage())
+    return _pil(win.preview.grab().toImage().scaled(win.preview.size()))
 
 
 def _hidden(win):
