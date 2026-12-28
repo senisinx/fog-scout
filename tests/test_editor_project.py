@@ -332,9 +332,12 @@ def unhashed(clip, tmp_path):
     import shutil
 
     from fogscout import filehash
-    filehash.hasher().set_paused(True)
+    h = filehash.hasher()
+    h.set_paused(True)
+    h.set_paused = lambda on: None          # the tick of an App an earlier test left behind let it go on
     yield shutil.copy(clip, str(tmp_path / "runde.mkv"))
-    filehash.hasher().set_paused(False)
+    del h.set_paused
+    h.set_paused(False)
 
 
 def test_begin_anew_leaves_the_project_that_was_found_alone(qapp, unhashed, tmp_path, reg):
