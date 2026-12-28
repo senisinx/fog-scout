@@ -620,6 +620,38 @@ def test_the_preview_and_the_clip_hide_the_same_on_a_still(editor, qapp, tmp_pat
     win._stop_player()
 
 
+def test_a_picture_asked_for_before_the_playback_is_not_shown_after_it(editor, qapp, monkeypatch):
+    """Read, but on its way for as long as the playback takes: after the pause it is an old one."""
+    win = editor()
+    _look(qapp, win, [Part(0, 4)], 1.0)
+    read, go, real = threading.Event(), threading.Event(), clipedit.frames_from
+
+    def late(*a, **k):
+        for n, got in enumerate(real(*a, **k)):
+            if n == 0 and not go.is_set():
+                read.set()
+                assert go.wait(60)
+            yield got
+    _hold(win, threading.Event())
+    monkeypatch.setattr(clipedit, "frames_from", late)
+    try:
+        win.goto(1.2)
+        assert _pump(qapp, read.is_set, 20)
+        _play(qapp, win)
+        assert _pump(qapp, lambda: win.pos > 1.9, 20)
+        shown, paint = [], win._paint
+        win.toggle_play()                                                     # the pause asks for the playhead's own
+        monkeypatch.setattr(win, "_paint", lambda img, path=None, of=None: (shown.append(of.t), paint(img, path, of)))
+        at = win._src_pos()
+        go.set()
+        assert _pump(qapp, lambda: at in shown, 20)
+        assert shown == [at] and win.preview.shown.t == at
+    finally:
+        go.set()
+    win.goto(at + 0.1)                                                        # dragging on: every picture counts again
+    assert _pump(qapp, lambda: shown[-1] == pytest.approx(at + 0.1), 20)
+
+
 # ------------------------------------------------------------------ the cut changes while it plays
 @pytest.mark.parametrize("how", ["menu", "box", "still"])
 def test_a_box_after_the_lengths_changed_while_playing(editor, qapp, how):

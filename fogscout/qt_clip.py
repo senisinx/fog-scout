@@ -478,6 +478,7 @@ class Shown(NamedTuple):
     short: bool = False         # composed for a short: no place on it is one of the recording
     still: float = 0.0          # a clip that holds one picture: the pictures a second of its recording (still_hides)
     head: float | None = None   # the player's picture: the playhead's second then (beside ``t``, see the editor's _box_now)
+    no: int = 0                 # the wish it answers (_scrub counts them), 0 = none: a player's
 
 
 class PreviewView(QWidget):
@@ -1367,6 +1368,7 @@ class ClipBase(QWidget):
         self._key_times, self._key_pics = [], []    # .key_pictures): seconds ascending and their JPEG bytes
         self._key_shown = None              # the moment a key picture stands for until its exact picture is read
         self._asked_t = None                # the moment asked for last (a jump is far from it)
+        self._asked_no = self._played_no = 0        # FSC-0064: wishes so far; those before the last playback
         self._ahead = None                  # 1.57.169: a moment to read ahead while nothing is asked for (_read_ahead)
         self._last_key = None               # … and the frame shown last (stepping back reads the pictures before it)
         self._closed = False
@@ -1810,7 +1812,8 @@ class ClipBase(QWidget):
         of ``part``'s recording; FSC-0039: ``seen`` = the part of its picture that ``vf`` leaves)."""
         size = self._play_size()
         still = (self._src_info(part).fps or 30.0) if getattr(part, "hold", 0) > 0 else 0.0
-        shown = Shown(t, getattr(part, "src", 0), seen, size is not None, still)
+        self._asked_no += 1
+        shown = Shown(t, getattr(part, "src", 0), seen, size is not None, still, no=self._asked_no)
         self._key_show(t, tuple(vf or ()), size, self._src_path(part), self._src_info(part), shown)
         with self._scrub_lock:
             self._want = (t, self._first_look if quick is None else quick, tuple(vf or ()), size,
@@ -2072,7 +2075,8 @@ class ClipBase(QWidget):
 
     # ---- pictures
     def _show_frame(self, t, img, path=None, shown=None):
-        if not self.playing and (self._key_shown is None or abs(t - self._key_shown) < 1e-6):
+        late = shown is not None and 0 < shown.no <= self._played_no       # FSC-0064: asked for before the playback
+        if not self.playing and not late and (self._key_shown is None or abs(t - self._key_shown) < 1e-6):
             self._paint(img, path, shown)       # 1.57.168: not an earlier wish's picture over the key picture
         self._loaded("frame")
 
@@ -2106,7 +2110,7 @@ class ClipBase(QWidget):
         segs = self._segments()
         if not segs:
             return
-        self.playing = True
+        self.playing, self._played_no = True, self._asked_no
         self._show_playing(True)
         self._queue = list(segs)
         self._next_segment()
@@ -2892,7 +2896,7 @@ class ClipWindow(ClipBase):
         if not segs or not self.media.open(self.path):
             return super().toggle_play()
         start, end = segs[0][0], segs[0][1]
-        self.playing = True
+        self.playing, self._played_no = True, self._asked_no
         self._show_playing(True)
         self.media.set_sound(self.sound_box.isChecked(), self._volume)
         self.preview.hide()
