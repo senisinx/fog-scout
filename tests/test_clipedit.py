@@ -442,6 +442,9 @@ def test_the_clip_window_censors_with_remembered_boxes(clip, tmp_path):
         win._add_names_box()
         assert len(win.preview.boxes) == 2 and win.censor_box.isChecked() and settings["clip_censor_on"] is True
         assert settings["clip_censor_boxes"][1][0] == pytest.approx(clipedit.NAMES_BOX[0], abs=1e-3)
+        win.preview.selected = None
+        win._add_names_box()                                  # 1.62.11: pressed again – no second box on the first
+        assert len(win.preview.boxes) == 2 and win.preview.selected == 1
         assert "neu kodiert" in win.size_label.text()
         win.tool_btn.setChecked(True)
         win._tool_toggled()
