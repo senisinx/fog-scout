@@ -51,9 +51,10 @@ DURATION_RE = re.compile(rb"Duration: (\d+):(\d\d):(\d\d(?:\.\d+)?)")
 CLIPS_DIR = _CLIPS_DIR         # one place for the folder name (obsrec)
 CENSOR_STYLES = ("pixel", "blur", "black", "retouch")   # 1.7.2: how a censored area looks; 1.7.3 retouch = delogo
 EDGE_PX = 2                                # delogo refuses a box that touches the frame edge: keep this far away
-NAMES_BOX = (0.004, 0.50, 0.26, 0.32)      # DBD's survivor list bottom left (portraits + names + status text), as
-                                           # fractions of the 16:9 game picture – 1.7.4 after the user's screenshot:
-                                           # the list sits higher (≈ 50–82 % of the height) and long names reach further
+NAMES_BOX = (0.004, 0.375, 0.26, 0.345)    # DBD's survivor list on the left (portraits + names + status text), as
+                                           # fractions of the 16:9 game picture – 1.62.11 (user: the top name stayed
+                                           # readable): the four rows as loadouts.HUD_LIST measures them (≈ 40–69 % of
+                                           # the height) and a little room; before 50–82 %, which missed the first row
 MODES = ("copy", "exact", "discord", "gif", "shorts")   # 1.20: shorts = 1080×1920 for YouTube Shorts / TikTok   # key frames, no re-encoding / frame exact / 1.6.1: fits a size
                                               # (Discord) / 1.12: an animated GIF (no sound)
 TARGETS_MB = (10, 25, 50, 500)  # 1.6.1: Discord's upload limits (free 10 MB, Nitro Basic 50, Nitro 500)

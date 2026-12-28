@@ -19,15 +19,32 @@ def _inside(rect_px, box, size):
     return bx * w <= x0 and by * h <= y0 and (bx + bw) * w >= x1 and (by + bh) * h >= y1
 
 
-def test_the_spectate_boxes_cover_the_names_of_the_users_screenshot_the_match_box_does_not():
+def test_the_spectate_and_the_match_boxes_cover_the_names_of_the_users_screenshot():
     from PIL import Image
     size = Image.open(DATA).size
     assert size == (1720, 720)
     left, top = hudnames.boxes("spectate", size)
     assert _inside(NAMES_PX, left, size) and _inside(TOP_NAME_PX, top, size)
     match, = hudnames.boxes("match", size)
-    assert not _inside(NAMES_PX, match, size)              # the upper names sit above the match box
+    assert _inside(NAMES_PX, match, size)                  # 1.62.11: before, the upper names sat above the match box
     assert match == pytest.approx(clipedit.names_box(*size), abs=1e-3)   # the same box as the clip editor's
+
+
+def test_the_match_box_covers_every_row_of_the_survivor_list():
+    """1.62.11 (user: "den eigenen namen zensiert es nicht"): the box began at half the height, the list's first
+    row lies above that. Both places are measured – this keeps them together: every portrait of loadouts.HUD_LIST
+    and the name beside it (loadouts.HUD_NAME) lie inside the box, in a 16:9 and in an ultrawide picture."""
+    from fogscout import loadouts
+    x, y, step, side = loadouts.HUD_LIST
+    _near, _up, far, down = loadouts.HUD_NAME
+    for size in ((2560, 1440), (3440, 1440), (1920, 1080)):
+        w, h = size
+        gx, _gy, gw, _gh = hudnames.game_rect(w, h)
+        box, = hudnames.boxes("match", size)
+        for row in range(4):
+            cx, cy, s = gx + x * gw, (y + row * step) * h, side * h
+            assert _inside((cx - s / 2, cy - s / 2, cx + far * s, cy + max(0.5, down) * s), box, size), (size, row)
+    assert clipedit.NAMES_BOX[1] + clipedit.NAMES_BOX[3] <= 0.73       # … and it ends above the generator counter
 
 
 def test_the_boxes_follow_the_game_picture_in_any_window():
