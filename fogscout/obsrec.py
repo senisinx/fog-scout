@@ -808,10 +808,12 @@ def audio_graph(n_tracks: int, mix, inp: int = 0, tag: str = "") -> tuple[str, s
     with map "[aout]" – the sound is then re-encoded. ``inp`` = the ffmpeg input the tracks come from and ``tag``
     = a suffix for the graph's labels (the clip editor mixes each part of a clip from an input of its own, one
     graph each). Pure."""
+    vol = {k: max(0.0, float((mix or {}).get(k, 0) or 0)) for k in SOURCES}
+    if mix is not None and not any(vol.values()):          # 1.62.9: also of a file that has only the mix
+        return "", None
     if mix is None or n_tracks < 2:
         return "", f"{inp}:a?"
     srcs = track_sources(n_tracks)
-    vol = {k: max(0.0, float(mix.get(k, 0) or 0)) for k in SOURCES}
     if srcs.get("discord") == LEGACY:                      # 1.8.5 file: all or all-but-Discord, one volume
         if vol["discord"] > 0:
             parts = [(0, max(vol["dbd"], vol["discord"]))]
@@ -829,6 +831,16 @@ def audio_graph(n_tracks: int, mix, inp: int = 0, tag: str = "") -> tuple[str, s
         return chain.replace(f"[a0{tag}]", out), out
     chain += ";" + "".join(f"[a{k}{tag}]" for k in range(len(parts))) + f"amix=inputs={len(parts)}:normalize=0{out}"
     return chain, out
+
+
+def heard_anyway(n_tracks: int, mix) -> list:
+    """1.62.9 (pure): the sources switched off in ``mix`` that a file with ``n_tracks`` audio tracks lets be heard all the
+    same – they are in the track audio_graph takes: the one track of a file that has only the mix, one of the two of a 1.8.5
+    file. A montage has one mix for recordings of any kind."""
+    if mix is None or not 1 <= n_tracks <= 2 or audio_graph(n_tracks, mix)[1] is None:
+        return []
+    off = [s for s in SOURCES if s in mix and not float(mix[s] or 0) > 0]
+    return [s for s in off if s != "discord"] if n_tracks == 2 else off        # track 2 is everything but Discord
 
 
 def clip_sound_args(n_tracks: int, clip_sources) -> tuple[list, list]:
