@@ -46,8 +46,9 @@ EFFORT = "low"
 KEY_PREFIX = "sk-ant-"
 # FSC-0022 (1, 29): every form of a key this program takes, as a whole. Anthropic documents none of it: beginning and
 # alphabet are those of the keys as they are given out (also in public scanners for leaked keys), the shortest length is
-# an assumption well below theirs
-KEY_FORMS = (re.compile(r"sk-ant-(?:api|admin)\d\d-[A-Za-z0-9_-]{40,}", re.ASCII),)
+# an assumption well below theirs. The word after "sk-ant-" names the kind of key, with or without a number ("api03-",
+# "usr-"); there are more kinds than are known here, so any is taken – except login and session tokens (oat, ort, sid)
+KEY_FORMS = (re.compile(r"sk-ant-(?!(?:oat|ort|sid)\d*-)[a-z]{2,20}\d{0,3}-[A-Za-z0-9_-]{40,}", re.ASCII),)
 # 1.26.1 (user: "einen Button, dass man direkt auf die Seite kommt"): the Anthropic Console's pages, opened in the
 # default browser on a click only (like ytupload.CONSOLE) – the program itself sends nothing there
 CONSOLE_KEYS = "https://platform.claude.com/settings/keys"

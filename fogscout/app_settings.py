@@ -1025,7 +1025,8 @@ class SettingsTab:
                 return bool(st.get("youtube_client_id")) and bool(self.yt_secret_var.get().strip())
             return None
         if key == "claude":
-            return {"paste": bool(self.cl_key_var.get().strip()),
+            from . import askai                 # any text counted, also one the status line calls no key
+            return {"paste": askai.valid_key(askai.Key(self._ai_name(), self.cl_key_var.get())),
                     "uses": any(st.get(k, False) for k in ("claude_on", "claude_editor", "claude_image",
                                                            "claude_frame", "claude_stats"))}.get(step)
         return None
