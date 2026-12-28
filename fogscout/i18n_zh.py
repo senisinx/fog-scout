@@ -7279,4 +7279,12 @@ T = {
         '后退之后再次前进（Alt+→ 或鼠标的前进键）。',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         '此项目包含缩放和打码框。旧版本在这种情况下显示的打码框位置有误。请在导出前检查每个打码框。',
+    'Erneut auf YouTube hochladen …':
+        '重新上传到 YouTube …',
+    'Erneut auf YouTube hochladen':
+        '重新上传到 YouTube',
+    'Hochladen':
+        '上传',
+    '{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.':
+        '再次上传 {file}？\n\n如果旧视频还在，它会保留在 YouTube 上。这次上传计入每日上限。完成后，这里的链接会指向新视频。',
 }

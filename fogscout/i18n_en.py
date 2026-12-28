@@ -5745,4 +5745,13 @@ EN = {
         "Forward again, after going back (Alt+Right or the mouse's forward button).",
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         'This project has a zoom and censor boxes. Earlier versions showed the boxes in the wrong place there. Please check every box before you export.',
+    # FSC-0057: a second upload of a file that has a video
+    'Erneut auf YouTube hochladen …':
+        'Upload to YouTube again …',
+    'Erneut auf YouTube hochladen':
+        'Upload to YouTube again',
+    'Hochladen':
+        'Upload',
+    '{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.':
+        'Upload {file} once more?\n\nThe old video stays on YouTube if it is still there. The upload counts towards the daily limit. Once it is done, the link here leads to the new video.',
 }

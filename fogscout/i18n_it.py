@@ -7279,4 +7279,12 @@ T = {
         'Di nuovo avanti, dopo essere tornati indietro (Alt+Freccia destra o il tasto Avanti del mouse).',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         'Questo progetto contiene uno zoom e riquadri di censura. Le versioni precedenti mostravano i riquadri nel punto sbagliato. Controlla ogni riquadro prima di esportare.',
+    'Erneut auf YouTube hochladen …':
+        'Carica di nuovo su YouTube …',
+    'Erneut auf YouTube hochladen':
+        'Carica di nuovo su YouTube',
+    'Hochladen':
+        'Carica',
+    '{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.':
+        "Caricare di nuovo {file}?\n\nIl vecchio video resta su YouTube, se c'è ancora. Il caricamento conta per il limite giornaliero. Una volta completato, il link qui porta al nuovo video.",
 }

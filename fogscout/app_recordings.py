@@ -1496,8 +1496,9 @@ class RecordingsTab:
     def _clip_rel(c) -> str:
         return f"{obsrec.CLIPS_DIR}/{c.file}"
 
-    def _clip_uploadable(self, c) -> bool:
-        return c.kind != "still" and self._yt_video(c.file) and self._yt_ready() and not c.yt and \
+    def _clip_uploadable(self, c, again=False) -> bool:
+        """``again`` (FSC-0057): one more upload of a clip that has a video, instead of a first one."""
+        return c.kind != "still" and self._yt_video(c.file) and self._yt_ready() and bool(c.yt) is again and \
             self._clip_rel(c) not in self._yt_queued
 
     def _clip_menu_items(self):
@@ -1509,12 +1510,8 @@ class RecordingsTab:
         items = [("play", _("Abspielen"), True), ("edit", _("Im Editor öffnen …"), True),   # a still: picture editor
                  ("explorer", _("Im Explorer zeigen"), True), ("copy", _("Datei kopieren (zum Einfügen)"), True),
                  ("round", _("Zur Runde springen"), self._clip_has_round(c)), None]
-        if c.yt:                                                                   # 1.10
-            items += [("yt_link", _("YouTube-Link kopieren"), True), ("yt_open", _("Auf YouTube öffnen"), True), None]
-        elif self._clip_rel(c) in self._yt_queued:                                 # 1.57.190
-            items += [("yt_cancel", _("Aus der YouTube-Warteschlange nehmen"), True), None]
-        elif c.kind != "still":
-            items += [("youtube", _("Auf YouTube hochladen"), self._clip_uploadable(c)), None]
+        if c.kind != "still":
+            items += self._yt_menu(self._clip_rel(c), c.yt, self._clip_uploadable(c), self._clip_uploadable(c, again=True))
         return items + [("delete", _("Clip löschen"), True)]
 
     def _clip_menu_act(self, ident):
@@ -1522,7 +1519,7 @@ class RecordingsTab:
         act = {"play": self._clip_play, "edit": self._clip_edit, "explorer": self._clip_explorer,
                "montage": self._clips_montage,
                "copy": self._clip_copy, "round": self._clip_round_show, "delete": self._clip_delete,
-               "youtube": self._clip_youtube,
+               "youtube": self._clip_youtube, "yt_again": self._clip_youtube_again,
                "yt_cancel": lambda: self._yt_dequeue(self._clip_rel(c)) if c is not None else None,
                "yt_link": lambda: self._yt_copy_link(c.yt) if c is not None and c.yt else None,
                "yt_open": lambda: self._yt_open_link(c.yt) if c is not None and c.yt else None}.get(ident)
@@ -1533,10 +1530,21 @@ class RecordingsTab:
         """1.10: the marked clip into the upload queue."""
         c = self._clip_selected()
         if c is not None and self._clip_uploadable(c):
-            self._yt_asked = self._yt_asked | {self._clip_rel(c)}
-            self._yt_enqueue("clip", self._clip_rel(c), c.label, c.role, c.killer, c.t, c.seconds, source=c.source,
-                             mix=c.mix)
-            self._clip_buttons()
+            self._clip_enqueue(c)
+
+    def _clip_youtube_again(self, c=None):
+        """FSC-0057: a clip that has a video goes up once more, after a question. Its video id stays in the index until
+        the new one is there (Recorder.set_link). ``c`` = the clip asked about – another may be marked by the answer."""
+        c = c or self._clip_selected()
+        if c is not None and self._clip_uploadable(c, again=True) and \
+                self._yt_ask_again(c.file, lambda: self._clip_youtube_again(c)):
+            self._clip_enqueue(c)
+
+    def _clip_enqueue(self, c):
+        self._yt_asked = self._yt_asked | {self._clip_rel(c)}
+        self._yt_enqueue("clip", self._clip_rel(c), c.label, c.role, c.killer, c.t, c.seconds, source=c.source,
+                         mix=c.mix)
+        self._clip_buttons()
 
     def _clip_play(self):
         path = self._clip_path(self._clip_selected())
@@ -1865,12 +1873,7 @@ class RecordingsTab:
             items += [("marks_cancel", _("Marken-Clips abbrechen"), True), None]
         elif r.marks:
             items += [("marks_clips", _("Marken als einzelne Clips speichern"), True), None]
-        if r.yt:                                                                   # 1.10
-            items += [("yt_link", _("YouTube-Link kopieren"), True), ("yt_open", _("Auf YouTube öffnen"), True), None]
-        elif r.file in self._yt_queued:                                            # 1.57.190
-            items += [("yt_cancel", _("Aus der YouTube-Warteschlange nehmen"), True), None]
-        else:
-            items += [("youtube", _("Auf YouTube hochladen"), self._rec_uploadable(r)), None]
+        items += self._yt_menu(r.file, r.yt, self._rec_uploadable(r), self._rec_uploadable(r, again=True))
         return items + [("delete", _("Aufnahme löschen"), True)]
 
     def _rec_menu_act(self, ident):
@@ -1879,6 +1882,7 @@ class RecordingsTab:
                "montage": self._recs_montage,
                "copy": self._rec_copy, "keep": self._rec_keep, "farming": self._rec_farming,
                "delete": self._rec_delete, "youtube": self._rec_youtube,
+               "yt_again": self._rec_youtube_again,
                "yt_cancel": lambda: self._yt_dequeue(r.file) if r is not None else None,
                "marks_clips": self._rec_marks_clips, "marks_cancel": self._rec_marks_cancel,
                "yt_link": lambda: self._yt_copy_link(r.yt) if r is not None and r.yt else None,
@@ -1886,16 +1890,26 @@ class RecordingsTab:
         if act is not None:
             act()
 
-    def _rec_uploadable(self, r) -> bool:
-        return self._yt_ready() and not r.yt and r.file not in self._yt_queued
+    def _rec_uploadable(self, r, again=False) -> bool:
+        return self._yt_ready() and bool(r.yt) is again and r.file not in self._yt_queued
 
     def _rec_youtube(self):
         """1.10: the marked recording into the upload queue (rounds only on request, never by themselves)."""
         r = self._rec_selected()
         if r is not None and self._rec_uploadable(r):
-            self._yt_enqueue("round", r.file, r.label, r.role, r.killer, r.t, r.end - r.t if r.end > r.t else 0.0,
-                             tracks=(r.extra or {}).get("tracks"))
-            self._rec_buttons()
+            self._rec_enqueue(r)
+
+    def _rec_youtube_again(self, r=None):
+        """FSC-0057: as _clip_youtube_again, for a recording."""
+        r = r or self._rec_selected()
+        if r is not None and self._rec_uploadable(r, again=True) and \
+                self._yt_ask_again(r.file, lambda: self._rec_youtube_again(r)):
+            self._rec_enqueue(r)
+
+    def _rec_enqueue(self, r):
+        self._yt_enqueue("round", r.file, r.label, r.role, r.killer, r.t, r.end - r.t if r.end > r.t else 0.0,
+                         tracks=(r.extra or {}).get("tracks"))
+        self._rec_buttons()
 
     def _rec_path(self, r):
         folder = self.recorder.folder()

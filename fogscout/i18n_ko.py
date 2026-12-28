@@ -7279,4 +7279,12 @@ T = {
         '뒤로 간 다음 다시 앞으로 갑니다(Alt+→ 또는 마우스의 앞으로 버튼).',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         '이 프로젝트에는 확대와 가리기 상자가 있습니다. 이전 버전에서는 이 경우 상자 위치가 잘못 표시되었습니다. 내보내기 전에 모든 상자를 확인하세요.',
+    'Erneut auf YouTube hochladen …':
+        'YouTube에 다시 업로드 …',
+    'Erneut auf YouTube hochladen':
+        'YouTube에 다시 업로드',
+    'Hochladen':
+        '업로드',
+    '{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.':
+        '{file}을(를) 다시 업로드할까요?\n\n이전 동영상이 아직 있다면 YouTube에 그대로 남습니다. 이 업로드는 일일 한도에 포함됩니다. 완료되면 여기의 링크가 새 동영상으로 연결됩니다.',
 }

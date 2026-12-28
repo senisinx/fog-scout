@@ -151,6 +151,14 @@ def test_the_app_queues_rounds_on_request_and_clips_by_themselves(app_root, tmp_
         app.root.clipboard_set = copied.append
         app._clip_menu_act("yt_link")
         assert copied == ["https://youtu.be/vid1"]
+        # FSC-0057: once more only from the menu and after a question; the button stays grey, a no changes nothing
+        app._clip_buttons()
+        assert app.clip_yt_btn.cget("state") == "disabled"
+        assert ("yt_again", "Erneut auf YouTube hochladen …", True) in app._clip_menu_items()
+        app._clip_menu_act("yt_again")
+        assert "clip1.mp4" in app._qt_question[1] and "bleibt auf YouTube" in app._qt_question[1] and len(added) == 3
+        app._qt_answer(False)
+        assert len(added) == 3 and app._yt_mark("Clips/clip1.mp4", c.yt) == "✓"
         # the thread learns about rounds (pause) and the folder once, not every tick
         app._yt_sent, app._yt_folder_at = None, 0.0
         sent = []
