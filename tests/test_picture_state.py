@@ -255,6 +255,7 @@ def test_the_picture_changes_while_a_drawing_is_drawn(editor, qapp, tmp_path, sl
 
 # ------------------------------------------------------------------ the player
 def _play(qapp, win):
+    win._media_off = True                     # the ffmpeg player is meant; Qt's plays plain stretches where it can
     win.toggle_play()
     assert _pump(qapp, lambda: win.player is not None and getattr(win.player, "pictured", False), 20)
     return win.player
