@@ -90,8 +90,16 @@ def test_no_source_means_no_sound_whatever_the_file_has(n, mix, graph):
     assert obsrec.audio_graph(n, mix) == ("", graph)
 
 
+@pytest.mark.parametrize("n", [0, 1, 2, 5])
+def test_an_instant_clip_without_a_source_is_silent_whatever_the_buffer_has(n):
+    for sources in ((), ("nonsense",)):
+        assert obsrec.clip_sound_args(n, sources) == (["-map", "0:v", "-an"], ["-c", "copy"])
+
+
 def test_the_instant_clip_of_a_buffer_with_one_track_stays_as_it_is():
-    assert obsrec.clip_sound_args(1, ()) == (["-map", "0"], ["-c", "copy"])
+    """With any source chosen: the one track holds them all."""
+    for sources in (obsrec.SOURCES, ("dbd",), ("mic",)):
+        assert obsrec.clip_sound_args(1, sources) == (["-map", "0"], ["-c", "copy"])
 
 
 @pytest.mark.parametrize("n, mix, heard", [

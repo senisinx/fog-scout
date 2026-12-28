@@ -871,16 +871,16 @@ def heard_anyway(n_tracks: int, mix) -> list:
 def clip_sound_args(n_tracks: int, clip_sources) -> tuple[list, list]:
     """(map arguments, codec arguments) of ffmpeg for the instant clip cut from a buffer file with ``n_tracks``
     audio tracks (1.8.6, pure): the wanted ``clip_sources`` mixed from the file's own tracks (audio_graph) as the
-    clip's first audio track – what every player and Discord play –, a file without tracks as it is, no source =
-    no sound. 1.14.4 (user: "die normalen Videos haben mehrere Tonspuren, nur die Clips nicht"): the file's own
-    tracks 2… follow as stream copies in their order (track_sources: the layout of a round's recording), so the
+    clip's first audio track – what every player and Discord play –, a file with one track as it is, no source =
+    no sound, whatever the file has. 1.14.4 (user: "die normalen Videos haben mehrere Tonspuren, nur die Clips
+    nicht"): the file's own tracks 2… follow as stream copies in their order (track_sources: the layout of a round's recording), so the
     clip editor mixes a clip like a round; only the first track is the default one (``-disposition``). The
     picture is never re-encoded, the copies neither – only the mix, when it is one."""
+    flt, amap = audio_graph(n_tracks, {s: 1.0 for s in clip_sources})
+    if amap is None:                                       # first: also of a buffer with one track, or one nothing is known of
+        return ["-map", "0:v", "-an"], ["-c", "copy"]
     if n_tracks < 2:
         return ["-map", "0"], ["-c", "copy"]
-    flt, amap = audio_graph(n_tracks, {s: 1.0 for s in clip_sources})
-    if amap is None:
-        return ["-map", "0:v", "-an"], ["-c", "copy"]
     maps = (["-filter_complex", flt] if flt else []) + ["-map", "0:v", "-map", amap]
     codec = ["-c", "copy"] + (["-c:a:0", "aac", "-b:a:0", "160k"] if flt else [])
     for i in range(1, n_tracks):
@@ -1201,6 +1201,7 @@ class Recorder(threading.Thread):
         self._quitting = False       # 1.55.1: "quit" came – files are filed and indexed, never joined (QUIT_RECORDER_S)
         self._leaving = threading.Event()   # … it was sent: known at once, also while the thread is at another command
         self._left_at = 0.0                 # … and when (time.monotonic)
+        self._quit_waits = 0         # … and how often a rename has waited since (_wait_on)
         self._filed = ""                    # 1.62.9: index name of the round filed last – cleaning up never takes it
         self._protected = frozenset()  # 1.55.1: files the app uses (upload queue, open editors) – never pruned
         self._no_room = {}           # FSC-0032: folder -> start of the round filed last while they were not known (_make_room)
@@ -1612,12 +1613,14 @@ class Recorder(threading.Thread):
                     if os.path.exists(os.path.join(dest, base)):
                         continue
                     target = os.path.join(dest, base)
-                    moved = self._move(src, target)
+                    moved = self._move(src, target, wait_on=self._wait_on)
                     if moved == target:
                         setattr(hit, attr, prefix + base)
                     continue
-                moved = self._move_new(src, dest, base)
+                moved = self._move_new(src, dest, base, wait_on=self._wait_on)
                 if moved != src:
+                    if name == self._filed:                 # the round filed last stays the one cleaning up never takes
+                        self._filed = prefix + os.path.basename(moved)
                     setattr(hit, attr, prefix + os.path.basename(moved))
         save_index(folder, recs)
         self._post("changed", what="farming", t=t, on=on, file=hit.file)
@@ -2382,13 +2385,13 @@ class Recorder(threading.Thread):
         tries = QUIT_RENAME_TRIES if self._quitting else RENAME_TRIES      # 1.55.1 (audit R-2)
         # CR-007: looked at again right before the move – a plain video file of ours, nothing swapped meanwhile
         moving = obs_file(path, inside=self.folder(), since=rec.get("since"), strict=True)
-        final = self._move_new(moving, dest, name, tries) if moving else path
+        final = self._move_new(moving, dest, name, tries, self._wait_on) if moving else path
         pre = obs_file(rec.get("pre"), inside=self.folder(), since=rec.get("since"), strict=True)
         pre_name = ""
         if pre and os.path.exists(pre):
             pname = file_name(rec.get("t") or time.time(), rec.get("label", ""), who, os.path.splitext(pre)[1] or ext,
                               " (Vorlauf)")
-            moved = self._move_new(pre, dest, pname, tries)
+            moved = self._move_new(pre, dest, pname, tries, self._wait_on)
             pre_name = os.path.basename(moved) if os.path.dirname(moved) == dest else ""
         if os.path.dirname(final) != dest:            # another drive than the folder: leave it, still noted
             self._say(_("Aufnahme liegt in OBS' eigenem Ordner: {path}", path=final), False)
@@ -2632,10 +2635,18 @@ class Recorder(threading.Thread):
             n += 1
         return out
 
+    def _wait_on(self) -> bool:
+        """Whether a rename may wait once more for a file somebody holds. The program was quit while the recorder is at another
+        command: only QUIT_RENAME_TRIES more, all files together – OBS may still record, and "quit" is what stops it."""
+        if not self._leaving.is_set() or self._quitting:     # (while quitting: _file_away's own number of tries)
+            return True
+        self._quit_waits += 1
+        return self._quit_waits < QUIT_RENAME_TRIES
+
     @staticmethod
-    def _move(src, dst, tries: int = RENAME_TRIES) -> str:
+    def _move(src, dst, tries: int = RENAME_TRIES, wait_on=None) -> str:
         """Rename (same drive: instant), never over a file that has the name (fsops.create_exclusive); OBS may still
-        hold the file a moment. Another drive, or the name is taken: left where it is."""
+        hold the file a moment (``wait_on``: asked before each wait). Another drive, or the name is taken: left where it is."""
         if os.path.splitdrive(os.path.abspath(src))[0].lower() != os.path.splitdrive(os.path.abspath(dst))[0].lower():
             return src
         for _i in range(tries):
@@ -2643,18 +2654,20 @@ class Recorder(threading.Thread):
                 fsops.create_exclusive(src, dst)
                 return dst
             except PermissionError:
+                if wait_on is not None and not wait_on():
+                    break
                 time.sleep(RENAME_WAIT)
             except OSError:
                 break
         return src
 
     @classmethod
-    def _move_new(cls, src, folder, name, tries: int = RENAME_TRIES) -> str:
+    def _move_new(cls, src, folder, name, tries: int = RENAME_TRIES, wait_on=None) -> str:
         """``src`` into ``folder`` as ``name``, or as the next free one ("name (2)") when somebody took it meanwhile;
         ``src`` itself when it cannot be moved."""
         for _i in range(FREE_NAMES):
             dst = os.path.join(folder, cls._unique(folder, name))
-            if cls._move(src, dst, tries) == dst:
+            if cls._move(src, dst, tries, wait_on) == dst:
                 return dst
             if not os.path.lexists(dst):                    # not the name's fault: locked, another drive
                 break
@@ -3458,7 +3471,7 @@ class Recorder(threading.Thread):
         return self._leaving.is_set() and time.monotonic() > self._left_at + CLIP_QUIT_S
 
     @classmethod
-    def _cut_clip(cls, ffmpeg, clips, name, args, run) -> tuple[str | None, float]:
+    def _cut_clip(cls, ffmpeg, clips, name, args, run, wait_on=None) -> tuple[str | None, float]:
         """What ffmpeg makes of ``args`` as the clip ``name`` (or the next free one) in ``clips``, and how long it is; None
         when it failed – also when it has no length: ffmpeg ends with 0 for a file nobody can play, too.
         FSC-0049: ffmpeg never writes over a file (-n, docs/regeln/obs.md) – with -n alone it leaves a file that took
@@ -3477,7 +3490,7 @@ class Recorder(threading.Thread):
             if rc == 0 and not _left_alone(err) and os.path.exists(part) and os.path.getsize(part) > 0:
                 length = media_duration(part, ffmpeg, run, timeout=CLIP_LOOK_S)
             if length:                                       # 0.0: nothing to play either
-                moved = cls._move_new(part, clips, name, NAME_TRIES)
+                moved = cls._move_new(part, clips, name, NAME_TRIES, wait_on)
                 out = moved if moved != part else None
             if out is None:
                 log.info("ffmpeg: Sofort-Clip nicht geschnitten (%s): %s", rc, tail(err, 300))
@@ -3546,7 +3559,7 @@ class Recorder(threading.Thread):
             maps, codec = clip_sound_args(n, self.cfg.clip_sources)
             mix = "-an" in maps or (tracks_fit(n, self.cfg.clip_sources, mask) and self._reaches(src, self._sure_for(saved), run))
             out, length = self._cut_clip(ffmpeg, clips, name + ".mp4",
-                                         ["-sseof", f"-{seconds}", *media_input(src), *maps, *codec], run)
+                                         ["-sseof", f"-{seconds}", *media_input(src), *maps, *codec], run, self._wait_on)
         most = seconds + BUFFER_SLACK_S
         look = None                                      # how long the buffer is (not worth a wait when the program ends)
         if ffmpeg and not self._leaving.is_set() and (out is None or length > most):
@@ -3575,7 +3588,7 @@ class Recorder(threading.Thread):
             return
         else:                                            # no ffmpeg / cut failed: the whole buffer is the clip
             whole, mix, seconds = True, False, int(length)
-            out = (self._move_new(src, clips, name + (os.path.splitext(src)[1] or ".mkv"))
+            out = (self._move_new(src, clips, name + (os.path.splitext(src)[1] or ".mkv"), wait_on=self._wait_on)
                    if obs_file(src, inside=folder, since=asked, strict=True) else src)
         if os.path.dirname(out) == clips:                 # 1.8.13: into the clips list with its round
             self._add_clip({"file": os.path.basename(out), "kind": "instant", "seconds": float(seconds), "mix": mix,

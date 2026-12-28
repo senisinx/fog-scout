@@ -558,6 +558,119 @@ def test_an_entry_made_up_for_later_does_not_take_the_newest_recording(tmp_path,
     assert any("Map 2" in f for f in left) and all(os.path.exists(tmp_path / f) for f in left)
 
 
+@pytest.mark.parametrize("moves", [(True,), (True, False)], ids=["to farming", "and back"])
+def test_the_newest_recording_is_kept_under_its_new_name_too(tmp_path, monkeypatch, moves):
+    """As above, and the second round is moved before the first one gets its entry."""
+    gb = 2 ** 30
+    monkeypatch.setattr(obsrec.shutil, "disk_usage", lambda p: SimpleNamespace(total=100 * gb, used=0, free=8 * gb))
+    monkeypatch.setattr(obsrec, "check_file", lambda *a: None)
+    monkeypatch.setattr(obsrec, "picture_check", lambda *a: None)
+    save, locked = obsrec.save_index, [True]
+
+    def save_index(*a):
+        if locked:
+            raise PermissionError(errno.EACCES, "held")
+        save(*a)
+    monkeypatch.setattr(obsrec, "save_index", save_index)
+    r = R(lambda *a, **k: None)
+    r.cfg = obsrec.Config(on=True, folder=str(tmp_path), merge=False, farming_sub=True)
+    now = time.time()
+    for n in (1, 2):
+        r._file_away({"t": now + n, "since": now - 9, "label": f"Map {n}"}, put(tmp_path / f"obs{n}.mkv", b"round" * 2000))
+        locked.clear()
+    name = r._filed
+    put(tmp_path / name.replace("Map", "Other"))                      # another one's file: nothing to do with it
+    for on in moves:
+        if not on:
+            put(tmp_path / name)                                      # its old name is taken: it comes back as "(2)"
+        r._set_farming(now + 2, on)
+    r._late_steps(force=True)
+    (left,) = [e.file for e in obsrec.load_index(str(tmp_path)) if "Map 2" in e.file]
+    assert left != name and left == r._filed and read(tmp_path / left) == b"round" * 2000
+
+
+def _held(monkeypatch, r, when):
+    """Every rename fails as for a file somebody holds; the program is quit at try number ``when``. Returns the tries."""
+    tries = []
+
+    def held(src, _dst):
+        tries.append(src)
+        if len(tries) == when:
+            r.quit()
+        raise PermissionError(errno.EACCES, "held", src)
+    monkeypatch.setattr(fsops, "create_exclusive", held)
+    return tries
+
+
+@pytest.mark.parametrize("when", [0, 1, 10])
+def test_quitting_ends_the_wait_for_a_file_somebody_holds(tmp_path, monkeypatch, when):
+    """The recorder is at another command when the program is quit: it waits as briefly as it does while quitting, so that OBS is
+    stopped in time – in all, however many files are to be moved. Each of them stays."""
+    r = R(lambda *a, **k: None)
+    r.cfg = obsrec.Config(on=True, folder=str(tmp_path), farming_sub=True)
+    names = {"file": "Map 1.mkv", "pre": "Map 1 (Vorlauf).mkv", "inputs": "Map 1.mkv.inputs.json"}
+    for n in names.values():
+        put(tmp_path / n, b"mine")
+    obsrec.save_index(str(tmp_path), [obsrec.Recording(t=5.0, **names)])
+    tries = _held(monkeypatch, r, when)
+    if not when:
+        r.quit()
+    r._set_farming(5.0, True)
+    assert max(when - 1, 0) + obsrec.QUIT_RENAME_TRIES <= len(tries) < max(when - 1, 0) + obsrec.QUIT_RENAME_TRIES + len(names)
+    assert {os.path.basename(t) for t in tries} == set(names.values())      # one try is made for every file
+    (e,) = obsrec.load_index(str(tmp_path))
+    assert e.farming and {k: getattr(e, k) for k in names} == names and all(read(tmp_path / n) == b"mine" for n in names.values())
+
+
+def test_a_round_being_filed_when_the_program_is_quit_is_filed_all_the_same(tmp_path, monkeypatch):
+    monkeypatch.setattr(obsrec, "check_file", lambda *a: None)
+    monkeypatch.setattr(obsrec, "picture_check", lambda *a: None)
+    r = R(lambda *a, **k: None)
+    r.cfg = obsrec.Config(on=True, folder=str(tmp_path), merge=False)
+    tries, src = _held(monkeypatch, r, 3), put(tmp_path / "obs.mkv", b"round" * 2000)
+    pre = put(tmp_path / "Replay.mkv", b"before" * 2000)
+    r._file_away({"t": time.time(), "since": time.time() - 9, "label": "Map", "pre": pre}, src)
+    assert tries == [src] * (2 + obsrec.QUIT_RENAME_TRIES) + [pre] and os.path.exists(pre)
+    assert [e.file for e in obsrec.load_index(str(tmp_path))] == ["obs.mkv"] and os.path.exists(src)
+
+
+@pytest.mark.parametrize("quits", [False, True])
+def test_a_cut_clip_somebody_holds_is_waited_for_only_while_the_program_runs(tmp_path, monkeypatch, made, quits):
+    tries, real = [], fsops.create_exclusive
+
+    def held(src, dst):
+        if not src.lower().endswith(".mp4"):
+            return real(src, dst)
+        tries.append(src)
+        if quits and len(tries) == 1:
+            made[-1].quit()
+        raise PermissionError(errno.EACCES, "held", src)
+    monkeypatch.setattr(fsops, "create_exclusive", held)
+    monkeypatch.setattr(obsrec, "media_duration", lambda *a, **k: 45.0)
+    posted, _calls = _instant(tmp_path, monkeypatch, "ffmpeg")
+    d = _drain(posted)[-1][1]
+    assert len(tries) == (obsrec.QUIT_RENAME_TRIES if quits else obsrec.NAME_TRIES)
+    assert d["ok"] and d["whole"] and d["file"].endswith(".mkv") and os.path.exists(d["path"])      # the buffer is the clip then
+
+
+@pytest.mark.parametrize("quits", [False, True])
+def test_a_held_buffer_is_waited_for_only_while_the_program_runs(tmp_path, monkeypatch, made, quits):
+    tries, real = [], fsops.create_exclusive
+
+    def held(src, dst):
+        if not src.lower().endswith(".mkv"):
+            return real(src, dst)
+        tries.append(src)
+        if quits and len(tries) == 1:
+            made[-1].quit()
+        raise PermissionError(errno.EACCES, "held", src)
+    monkeypatch.setattr(fsops, "create_exclusive", held)
+    posted, _calls = _instant(tmp_path, monkeypatch, "ffmpeg", cut=lambda args: (1, b"Conversion failed!"))
+    d = _drain(posted)[-1][1]
+    assert len(tries) == (obsrec.QUIT_RENAME_TRIES if quits else obsrec.RENAME_TRIES)
+    assert d["ok"] and d["path"] == tries[0] and os.path.exists(tries[0])          # it stays where OBS put it
+
+
 def test_a_pre_roll_swapped_after_the_replace_is_not_removed_nor_kept_in_the_entry(join, monkeypatch):
     go, pre, rnd = join
     real = os.replace
