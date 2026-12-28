@@ -113,9 +113,22 @@ def test_what_is_switched_off_and_heard_all_the_same(n, mix, heard):
 
 # ---- pictures
 def _gray(path):
-    raw = subprocess.run([FF, "-v", "error", "-i", path, "-f", "rawvideo", "-pix_fmt", "gray", "-"], stdin=subprocess.DEVNULL,
-                         capture_output=True, timeout=120, check=True).stdout
+    raw = subprocess.run([FF, "-v", "error", "-i", path, "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "gray", "-"],
+                         stdin=subprocess.DEVNULL, capture_output=True, timeout=120, check=True).stdout
     return [raw[i:i + 14400] for i in range(0, len(raw), 14400)]
+
+
+def _unencoded(args):
+    """Runs an export with its pictures written as they leave the filters: compared to the byte, a
+    second lossy encode is no part of the question (8 pictures in a row differed once in CI, never again here)."""
+    args = [str(a) for a in args]
+    i, j = args.index("-c:v"), args.index("-c:a")
+    args[i:j] = ["-c:v", "rawvideo", "-pix_fmt", "yuv420p"]
+    k = args.index("-movflags")
+    del args[k:k + 2]
+    args[args.index("mp4", k)] = "nut"
+    p = subprocess.run(args, stdin=subprocess.DEVNULL, capture_output=True, timeout=120)
+    return p.returncode, p.stderr
 
 
 @needs_ffmpeg
@@ -129,11 +142,11 @@ def test_scenes_that_share_an_input_show_the_same_pictures_at_another_rate_too(t
         for name, room in (("wide", 0), ("narrow", 1)):
             monkeypatch.setattr(clipedit, "CMD_MAX", room)                       # never room: one input for all of b's
             made.append(str(tmp_path / f"{name}.mp4"))
-            ok, why = clipedit.export(a, edit, made[-1], "exact", FF)
+            ok, why = clipedit.export(a, edit, made[-1], "exact", FF, run=_unencoded)
             assert ok, why
         wide, narrow = map(_gray, made)
         assert len(wide) == len(narrow) == sum(clipedit.part_frames(edit.parts, first))
-        assert [i for i, (x, y) in enumerate(zip(wide, narrow)) if x != y] == []
+        assert [i for i, (x, y) in enumerate(zip(wide, narrow)) if x != y] == [], f"d = {d}"
 
 
 def test_one_recording_out_of_order_leaves_the_others_their_shared_inputs():
