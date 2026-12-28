@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Testi interi nelle finestre piccole 1.61.15** – Nelle finestre piccole e con il testo grande, record, configurazione, resoconto della partita e scelta dei timer non vengono più tagliati.
 - **Il vecchio pulsante sulla barra delle applicazioni funziona di nuovo 1.61.14** – Se avevi aggiunto Fog Scout alla barra delle applicazioni molto tempo fa e il clic non faceva più nulla, il pulsante lo avvia di nuovo: apri Fog Scout una volta dal menu Start, il pulsante viene riparato da solo.
 - **Hartshorne Mall in altre lingue 1.61.13** – In giapponese, cinese semplificato e portoghese brasiliano la mappa e il suo reame hanno i nomi delle note ufficiali della patch; prima avevano solo quelli inglesi.
 - **Un avviso più gentile sulle voci nelle registrazioni 1.61.12** – L'avviso che nelle tue registrazioni si possono sentire altre persone è più gentile e dopo l'avvio compare solo quando OBS è connesso. Le connessioni dicono «Servizio IA» finché non ne configuri uno, e per Gemini è sempre indicato che servono una chiave API a pagamento e almeno 18 anni. Dopo «Prova connessione» lo stato di OBS è subito corretto.
