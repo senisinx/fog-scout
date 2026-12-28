@@ -578,7 +578,7 @@ def test_the_newest_recording_is_kept_under_its_new_name_too(tmp_path, monkeypat
     for n in (1, 2):
         r._file_away({"t": now + n, "since": now - 9, "label": f"Map {n}"}, put(tmp_path / f"obs{n}.mkv", b"round" * 2000))
         locked.clear()
-    name = r._filed
+    (name,) = [e.file for e in obsrec.load_index(str(tmp_path))]
     put(tmp_path / name.replace("Map", "Other"))                      # another one's file: nothing to do with it
     for on in moves:
         if not on:
@@ -586,7 +586,206 @@ def test_the_newest_recording_is_kept_under_its_new_name_too(tmp_path, monkeypat
         r._set_farming(now + 2, on)
     r._late_steps(force=True)
     (left,) = [e.file for e in obsrec.load_index(str(tmp_path)) if "Map 2" in e.file]
-    assert left != name and left == r._filed and read(tmp_path / left) == b"round" * 2000
+    assert left != name and read(tmp_path / left) == b"round" * 2000
+
+
+@pytest.mark.parametrize("then", ["moved", "filed"])
+def test_the_newest_recording_of_one_folder_is_not_that_of_another(tmp_path, monkeypatch, then):
+    """The first round waits for its entry, the second is filed. The recordings go to another folder now, where one has the same
+    name: it is moved, or the next round is filed there. Then the first round gets its entry in the folder of before."""
+    gb = 2 ** 30
+    monkeypatch.setattr(obsrec.shutil, "disk_usage", lambda p: SimpleNamespace(total=100 * gb, used=0, free=8 * gb))
+    monkeypatch.setattr(obsrec, "check_file", lambda *a: None)
+    monkeypatch.setattr(obsrec, "picture_check", lambda *a: None)
+    save, locked = obsrec.save_index, [True]
+
+    def save_index(*a):
+        if locked:
+            raise PermissionError(errno.EACCES, "held")
+        save(*a)
+    monkeypatch.setattr(obsrec, "save_index", save_index)
+    one, two = tmp_path / "one", tmp_path / "two"
+    r = R(lambda *a, **k: None)
+    now = time.time()
+
+    def file(folder, n):
+        folder.mkdir(exist_ok=True)
+        r.cfg = obsrec.Config(on=True, folder=str(folder), merge=False, farming_sub=True)
+        r._file_away({"t": now + n, "since": now - 9, "label": f"Map {n}"}, put(folder / f"obs{n}.mkv", b"round" * 2000))
+    file(one, 1)
+    locked.clear()
+    file(one, 2)
+    (name,) = [e.file for e in obsrec.load_index(str(one))]
+    two.mkdir()
+    put(two / name)
+    save(str(two), [obsrec.Recording(t=now - 99, file=name)])
+    if then == "moved":
+        r.cfg = obsrec.Config(on=True, folder=str(two), merge=False, farming_sub=True)
+        r._set_farming(now - 99, True)
+        assert [e.file for e in obsrec.load_index(str(two))] == [f"{obsrec.FARMING_DIR}/{name}"]
+    else:
+        file(two, 3)                                                  # with a full drive the older one goes for it
+        (e,) = obsrec.load_index(str(two))
+        assert "Map 3" in e.file and not os.path.exists(two / name)
+    r._late_steps(force=True)
+    assert name in [e.file for e in obsrec.load_index(str(one))] and read(one / name) == b"round" * 2000
+
+
+@pytest.mark.parametrize("on", [True, False])
+@pytest.mark.parametrize("stays", [True, False])
+def test_what_belongs_to_a_video_moves_only_with_it(tmp_path, monkeypatch, on, stays):
+    """Another recording of that name lies in the other folder: its inputs and events would be the wrong ones."""
+    r = R(lambda *a, **k: None)
+    r.cfg = obsrec.Config(on=True, folder=str(tmp_path), farming_sub=True)
+    (tmp_path / obsrec.FARMING_DIR).mkdir()
+    here, there = ("", obsrec.FARMING_DIR + "/") if on else (obsrec.FARMING_DIR + "/", "")
+    names = {"file": here + "Map 1.mkv", "inputs": here + "Map 1.mkv.inputs.json", "events": here + "Map 1.mkv.events.json"}
+    for n in names.values():
+        put(tmp_path / n, b"mine")
+    obsrec.save_index(str(tmp_path), [obsrec.Recording(t=5.0, farming=not on, **names)])
+    real = fsops.create_exclusive
+
+    def move(src, dst):
+        if stays and src.endswith(".mkv"):
+            raise PermissionError(errno.EACCES, "held", src)
+        return real(src, dst)
+    monkeypatch.setattr(fsops, "create_exclusive", move)
+    r._set_farming(5.0, on)
+    (e,) = obsrec.load_index(str(tmp_path))
+    want = names if stays else {k: there + os.path.basename(n) for k, n in names.items()}
+    assert e.farming is on and {k: getattr(e, k) for k in names} == want
+    assert all(read(tmp_path / n) == b"mine" for n in want.values()) and len(_videos(tmp_path)) == 1
+    stays = False                                                     # let go: asked for again, all of it follows
+    r._set_farming(5.0, on)
+    (e,) = obsrec.load_index(str(tmp_path))
+    assert {getattr(e, k) for k in names} == {there + os.path.basename(n) for n in names.values()}
+
+
+@pytest.fixture
+def farming_round(tmp_path, monkeypatch):
+    """farming_round(held, quitting, merge) – a farming round with a pre-roll is filed while what ``held`` names cannot be moved.
+    (recorder, its entry)."""
+    monkeypatch.setattr(obsrec, "check_file", lambda *a: None)
+    monkeypatch.setattr(obsrec, "picture_check", lambda *a: None)
+    monkeypatch.setattr(obsrec, "ffmpeg_exe", lambda: "ffmpeg")
+    monkeypatch.setattr(obsrec, "media_duration", lambda *a, **k: 3.0)
+
+    def merge_files(parts, out, *a, **k):
+        put(out, b"".join(read(p) for p in parts))
+        return True
+    monkeypatch.setattr(obsrec, "merge_files", merge_files)                  # a test may let it fail
+    real, holding = fsops.create_exclusive, []
+
+    def move(src, dst):
+        if os.path.basename(src) in holding:
+            raise PermissionError(errno.EACCES, "held", src)
+        return real(src, dst)
+    monkeypatch.setattr(fsops, "create_exclusive", move)
+
+    def go(held, quitting=False, merge=False, folder=tmp_path, at=None):
+        at = at or folder
+        r = R(lambda *a, **k: None)
+        r.cfg = obsrec.Config(on=True, folder=str(folder), merge=merge, farming_sub=True)
+        r._quitting, holding[:] = quitting, held
+        now = time.time()
+        r._file_away({"t": now, "since": now - 9, "label": "Map", "farming": True, "marks": [4.0], "pre": put(at / "Replay.mkv", b"pre"),
+                      "inputs": [(1.0, 87)], "events": [(2.0, "hook", 1)]}, put(at / "obs.mkv", b"round"))
+        holding.clear()
+        return r, (obsrec.load_index(str(folder)) or [None])[-1]
+    return go
+
+
+SUB = obsrec.FARMING_DIR + "/"
+
+
+@pytest.mark.parametrize("quitting", [False, True])
+@pytest.mark.parametrize("held", [["obs.mkv"], ["Replay.mkv"], ["obs.mkv", "Replay.mkv"]], ids=["round", "pre-roll", "both"])
+def test_a_farming_round_that_cannot_be_moved_is_listed_where_it_lies(tmp_path, farming_round, held, quitting):
+    _r, e = farming_round(held, quitting)
+    where = "" if "obs.mkv" in held else SUB
+    assert e.farming and e.marks == [4.0] and read(tmp_path / e.file) == b"round" and read(tmp_path / e.pre) == b"pre"
+    assert (e.file == "obs.mkv") is ("obs.mkv" in held) and e.file.startswith(where)
+    assert (e.pre == "Replay.mkv") is ("Replay.mkv" in held) and (held == ["Replay.mkv"] or e.pre.startswith(where))
+    assert (e.inputs, e.events) == (e.file + ".inputs.json", e.file + ".events.json")
+    assert os.path.exists(tmp_path / e.inputs) and os.path.exists(tmp_path / e.events)
+
+
+@pytest.mark.parametrize("held", [["obs.mkv"], ["Replay.mkv"], ["obs.mkv", "Replay.mkv"]], ids=["round", "pre-roll", "both"])
+def test_a_farming_round_that_cannot_be_moved_is_joined_where_it_lies(tmp_path, farming_round, held):
+    _r, e = farming_round(held, merge=True)
+    assert read(tmp_path / e.file) == b"preround" and (e.pre, e.marks, e.pre_s) == ("", [7.0], 3.0)
+    assert (e.file == "obs.mkv") is ("obs.mkv" in held) and len(_videos(tmp_path)) == 1
+
+
+def test_a_pre_roll_that_stayed_is_named_where_it_lies_when_the_join_fails(tmp_path, farming_round, monkeypatch):
+    monkeypatch.setattr(obsrec, "merge_files", lambda *a, **k: False)
+    _r, e = farming_round(["Replay.mkv"], merge=True)
+    assert e.pre == "Replay.mkv" and read(tmp_path / e.pre) == b"pre" and e.file.startswith(SUB) and read(tmp_path / e.file) == b"round"
+
+
+@pytest.mark.parametrize("quits", [False, True])
+def test_what_belongs_to_a_video_is_not_waited_for_long_when_the_program_quits(tmp_path, monkeypatch, quits):
+    r = R(lambda *a, **k: None)
+    r.cfg = obsrec.Config(on=True, folder=str(tmp_path), farming_sub=True)
+    for n in ("Map 1.mkv", "Map 1.mkv.inputs.json"):
+        put(tmp_path / n, b"mine")
+    obsrec.save_index(str(tmp_path), [obsrec.Recording(t=5.0, file="Map 1.mkv", inputs="Map 1.mkv.inputs.json")])
+    real, tries = fsops.create_exclusive, []
+
+    def move(src, dst):
+        if src.endswith(".json"):
+            tries.append(src)
+            if quits:
+                r._leaving.set()
+            raise PermissionError(errno.EACCES, "held", src)
+        return real(src, dst)
+    monkeypatch.setattr(fsops, "create_exclusive", move)
+    r._set_farming(5.0, True)
+    (e,) = obsrec.load_index(str(tmp_path))
+    assert (e.file, e.inputs) == (SUB + "Map 1.mkv", "Map 1.mkv.inputs.json")
+    assert len(tries) == obsrec.QUIT_RENAME_TRIES if quits else len(tries) > obsrec.QUIT_RENAME_TRIES
+
+
+def test_a_file_on_another_drive_lies_nowhere_in_the_folder(tmp_path):
+    other = "Q:" if not str(tmp_path).upper().startswith("Q:") else "R:"
+    assert R._lies(str(tmp_path), other + os.sep + "Map 1.mkv") is None
+    assert R._lies(str(tmp_path), str(tmp_path / "Map 1.mkv")) == ("", str(tmp_path), str(tmp_path / "Map 1.mkv"))
+
+
+def test_a_round_outside_the_folder_or_too_deep_in_it_is_only_told(tmp_path, farming_round):
+    ours, other, deep = tmp_path / "ours", tmp_path / "other", tmp_path / "ours" / "a" / "b"
+    for d in (ours, other, deep):
+        d.mkdir(parents=True, exist_ok=True)
+    for at in (other, deep):
+        _r, e = farming_round(["obs.mkv"], folder=ours, at=at)
+        assert e is None and read(at / "obs.mkv") == b"round"
+
+
+def test_such_a_farming_round_is_treated_like_any_other_later(tmp_path, farming_round, monkeypatch):
+    """By its flag, not by its folder: room is made with it first, its days end, it moves when asked to, it is not offered again."""
+    r, e = farming_round(["obs.mkv"])
+    folder = str(tmp_path)
+    hours = time.time() + 3600
+    assert "obs.mkv" not in [v[0] for v in obsrec.unindexed_videos(folder, obsrec.load_index(folder), hours)]
+    assert "obs.mkv" in [v[0] for v in obsrec.unindexed_videos(folder, [], hours)]                # control
+    r._set_farming(e.t, False)
+    assert obsrec.load_index(folder)[0].file == "obs.mkv" and not obsrec.load_index(folder)[0].farming
+    r._set_farming(e.t, True)
+    (e,) = obsrec.load_index(folder)
+    assert (e.file, e.inputs, e.events) == (SUB + "obs.mkv", SUB + "obs.mkv.inputs.json", SUB + "obs.mkv.events.json")
+
+
+@pytest.mark.parametrize("how", ["room", "days"])
+def test_such_a_farming_round_goes_first_and_after_its_days(tmp_path, farming_round, how):
+    _r, e = farming_round(["obs.mkv"])
+    folder, e.marks = str(tmp_path), []
+    put(tmp_path / "older.mkv")
+    old = obsrec.Recording(t=e.t - 86400 * 9, end=e.t - 86400 * 9 + 600, file="older.mkv")
+    if how == "room":
+        left, gone = obsrec.prune(folder, [old, e], limit=len(THEIRS), reserve=0, free=10 ** 9)
+    else:
+        left, gone = obsrec.prune_farming(folder, [old, e], 7, now=e.t + 86400 * 8)
+    assert left == [old] and {"obs.mkv", e.pre, e.inputs, e.events} == set(gone) and os.path.exists(tmp_path / "older.mkv")
 
 
 def _held(monkeypatch, r, when):
@@ -616,8 +815,8 @@ def test_quitting_ends_the_wait_for_a_file_somebody_holds(tmp_path, monkeypatch,
     if not when:
         r.quit()
     r._set_farming(5.0, True)
-    assert max(when - 1, 0) + obsrec.QUIT_RENAME_TRIES <= len(tries) < max(when - 1, 0) + obsrec.QUIT_RENAME_TRIES + len(names)
-    assert {os.path.basename(t) for t in tries} == set(names.values())      # one try is made for every file
+    assert max(when - 1, 0) + obsrec.QUIT_RENAME_TRIES <= len(tries) < max(when - 1, 0) + obsrec.QUIT_RENAME_TRIES + 2
+    assert {os.path.basename(t) for t in tries} == {names["file"], names["pre"]}     # one try for each; the inputs stay with it
     (e,) = obsrec.load_index(str(tmp_path))
     assert e.farming and {k: getattr(e, k) for k in names} == names and all(read(tmp_path / n) == b"mine" for n in names.values())
 
@@ -634,23 +833,83 @@ def test_a_round_being_filed_when_the_program_is_quit_is_filed_all_the_same(tmp_
     assert [e.file for e in obsrec.load_index(str(tmp_path))] == ["obs.mkv"] and os.path.exists(src)
 
 
-@pytest.mark.parametrize("quits", [False, True])
-def test_a_cut_clip_somebody_holds_is_waited_for_only_while_the_program_runs(tmp_path, monkeypatch, made, quits):
-    tries, real = [], fsops.create_exclusive
+MP4 = b"\0\0\0\x10ftypisom\0\0\0\0" + b"\0\0\0\x08moov"                       # whole, as far as recindex.whole looks
 
-    def held(src, dst):
-        if not src.lower().endswith(".mp4"):
+
+@pytest.fixture
+def cut_held(tmp_path, monkeypatch, made):
+    """cut_held(quits) – F8 with every source off; the cut goes well and somebody holds it. (posts, held, clips folder);
+    ``held.clear()`` lets go."""
+    real, held, tries = fsops.create_exclusive, [True], []
+
+    def move(src, dst):
+        if not held or not src.lower().endswith(".mp4"):
             return real(src, dst)
         tries.append(src)
-        if quits and len(tries) == 1:
+        if quits_at and len(tries) == quits_at[0]:
             made[-1].quit()
         raise PermissionError(errno.EACCES, "held", src)
-    monkeypatch.setattr(fsops, "create_exclusive", held)
+    quits_at = []
+
+    def cut(args):
+        put(args[-1], MP4)
+        return 0, b""
+
+    def go(quits):
+        quits_at[:] = [1] if quits else []
+        posted, _calls = _instant(tmp_path, monkeypatch, "ffmpeg", streams=5, cut=cut, clip_sources=())
+        assert len(tries) == (obsrec.QUIT_RENAME_TRIES if quits else obsrec.NAME_TRIES)
+        return posted, held, tmp_path / obsrec.CLIPS_DIR
+    monkeypatch.setattr(fsops, "create_exclusive", move)
     monkeypatch.setattr(obsrec, "media_duration", lambda *a, **k: 45.0)
-    posted, _calls = _instant(tmp_path, monkeypatch, "ffmpeg")
-    d = _drain(posted)[-1][1]
-    assert len(tries) == (obsrec.QUIT_RENAME_TRIES if quits else obsrec.NAME_TRIES)
-    assert d["ok"] and d["whole"] and d["file"].endswith(".mkv") and os.path.exists(d["path"])      # the buffer is the clip then
+    yield go
+    obsrec.PARTS_WRITING.clear()
+
+
+def _videos(folder):
+    return sorted(f for _d, _s, fs in os.walk(folder) for f in fs if f.lower().endswith(obsrec.VIDEO_EXTS))
+
+
+@pytest.mark.parametrize("quits", [False, True])
+def test_a_cut_clip_somebody_holds_gets_its_name_later(tmp_path, made, cut_held, quits):
+    posted, held, clips = cut_held(quits)
+    r = made[-1]
+    (part,) = _videos(tmp_path)                                       # the cut alone: the buffer was not kept for it
+    assert part.endswith("(Sofort-Clip).mp4") and not [k for k, _d in _drain(posted) if k == "clip"]
+    r._late_steps(force=True)                                         # held still
+    assert _videos(tmp_path) == [part] and not [k for k, _d in _drain(posted) if k == "clip"]
+    held.clear()
+    r._late_steps(force=True)
+    (d,) = [d for k, d in _drain(posted) if k == "clip"]
+    assert d["ok"] and not d["whole"] and d["mix"] is True and d["file"] == part and d["path"] == str(clips / part)
+    assert sorted(os.listdir(clips)) == sorted([part, obsrec.CLIPS_INDEX]) and read(clips / part) == MP4
+    (c,) = obsrec.load_clips(str(clips))
+    assert (c.file, c.kind, c.mix, c.label) == (part, "instant", True, "Coal Tower") and not r._late
+
+
+def test_a_cut_clip_that_never_got_its_name_gets_it_after_the_next_start(tmp_path, made, cut_held):
+    _posted, held, clips = cut_held(True)
+    (part,) = _videos(tmp_path)
+    (own,) = [n for n in os.listdir(clips) if n != obsrec.CLIPS_INDEX]
+    held.clear()
+    later = time.time() + obsrec.PART_STALE_S + 5
+    assert obsrec.settle_parts(str(tmp_path), later) == [] and _videos(clips / own) == [part]   # still waited for here
+    obsrec.PARTS_WRITING.clear()                                      # the program was started anew
+    assert obsrec.settle_parts(str(tmp_path)) == []                   # written just now
+    put(clips / part)                                                 # and the name is another one's by now
+    assert obsrec.settle_parts(str(tmp_path), later) == [part.replace(".mp4", " (2).mp4")]
+    assert read(clips / part) == THEIRS and read(clips / part.replace(".mp4", " (2).mp4")) == MP4 and not (clips / own).exists()
+
+
+@pytest.mark.parametrize("name, data, folder", [
+    ("2026-12-01 20-00 Coal Tower (Sofort-Clip).mp4", MP4[:20], ".cut.77.0123abcd.tmp"), ("holiday.mp4", MP4, ".cut.77.0123abcd.tmp"),
+    ("2026-12-01 20-00 Coal Tower (Sofort-Clip).mp4", MP4, "cut"), ("2026-12-01 20-00 Coal Tower (Sofort-Clip).mp4", MP4, ".cut.77.tmp")],
+    ids=["cut short", "another name", "another folder", "nearly our folder"])
+def test_what_is_no_whole_clip_of_ours_stays_where_it_is(tmp_path, name, data, folder):
+    at = tmp_path / obsrec.CLIPS_DIR / folder
+    at.mkdir(parents=True)
+    put(at / name, data)
+    assert obsrec.settle_parts(str(tmp_path), time.time() + obsrec.PART_STALE_S + 5) == [] and read(at / name) == data
 
 
 @pytest.mark.parametrize("quits", [False, True])
