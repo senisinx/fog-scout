@@ -19,13 +19,13 @@ ZOOMS = (0.9, 1.0, 1.1, 1.25, 1.5)        # setting ui_zoom: text size of the wi
 PALETTE = {
     True: dict(DARK, card=DARK["panel"], nav=DARK["panel"], nav_sel=DARK["bg"], btn=DARK["hover"],
                btn_hover=DARK["press"], press="#2f3136", sel_bg=DARK["press"], btn_dis="#2b2d31", fg_dis="#6a6e75", on_accent="#1a1406",
-               bar=DARK["field"], head="#ffffff", accent_hover="#d8b43a", danger="#ff9a94"),
+               bar=DARK["field"], head="#ffffff", accent_hover="#d8b43a", danger="#ff9a94", line="#686c75"),
     False: {"bg": "#f3f3f4", "panel": "#ffffff", "field": "#ffffff", "border": "#d6d7da", "fg": "#1b1c1e",
             "dim": "#5f636a", "accent": "#8a6a12", "select": "#7a1f1f", "hover": "#e9eaec", "press": "#dcdde0", "sel_bg": "#dcdde0",
             "card": "#ffffff", "nav": "#e9eaec", "nav_sel": "#f3f3f4", "btn": "#ffffff", "btn_hover": "#e9eaec",
             "btn_dis": "#f3f3f4", "fg_dis": "#a2a5aa", "on_accent": "#ffffff", "bar": "#e4e5e8", "head": "#000000",
-            "accent_hover": "#76590f", "danger": "#b42a22"},
-}
+            "accent_hover": "#76590f", "danger": "#b42a22", "line": "#a0a3a9"},
+}  # line: the fine line under a title (FSC-0081, qt_common.TitleRow); OLED and "table" have their own
 # 1.22.3 (audit prompt.md, contrast measured with contrast()): colours of state and of the editor's media, per
 # mode – until then the dark values (theme.DOT, white playhead, orange marks) were used on light pages too (white
 # on white 1.0:1, warnings 2.5:1). Text colours >= 4.5:1 on card/bg/field/panel and on their own 12 % pill tint.
@@ -62,12 +62,13 @@ THEMES = {
                "field": "#111716", "bar": "#111716", "border": "#2d3a38", "fg": "#ddd6c3", "dim": "#9aa095",
                "head": "#f4efe0", "hover": "#24302e", "btn": "#24302e", "btn_hover": "#2e3c39", "press": "#33423f",
                "sel_bg": "#2e3c39", "btn_dis": "#19211f", "accent": "#d99a3c", "accent_hover": "#e6ad55",
-               "on_accent": "#141b1b", "select": "#7a4a12"},
+               "on_accent": "#141b1b", "select": "#7a4a12", "line": "#61706c"},
         False: {"bg": "#ece6d6", "panel": "#f6f1e4", "card": "#f6f1e4", "nav": "#e3dcc9", "nav_sel": "#ece6d6",
                 "field": "#fbf8ef", "bar": "#dfd7c2", "border": "#cdc4ad", "fg": "#24231d", "dim": "#5c5a4e",
                 "head": "#15140f", "hover": "#e3dcc9", "btn": "#f6f1e4", "btn_hover": "#e3dcc9", "press": "#d7cfb9",
                 "sel_bg": "#d7cfb9", "btn_dis": "#ece6d6", "fg_dis": "#a09a88", "accent": "#7a4f0f",
-                "accent_hover": "#68430c", "on_accent": "#ffffff", "select": "#7a4a12", "danger": "#9c1f18"}}),
+                "accent_hover": "#68430c", "on_accent": "#ffffff", "select": "#7a4a12", "danger": "#9c1f18",
+                "line": "#a39b86"}}),
     "custom": (N_("Eigene Farbe"), None),         # 1.63: settings accent_custom, made readable by derive_accent
 }
 # The palette below the theme list (1.63, user's wish): one click = this colour as own accent (theme "custom").
@@ -76,7 +77,7 @@ THEMES = {
 # the text zoom (ui_zoom), RADIUS and PAD_CARD do not; 1.55.7: ICON does too (icon_px – at 150 % the signs stood
 # small beside the text). stylesheet(), qt_editor.editor_qss() and the cards take them
 # from here; a radius of half an element's own height (round handles, swatches) stays where the element is styled.
-TYPE = {"label": 11, "small": 12, "body": 13, "nav": 14, "big": 16, "h1": 21, "display": 22}
+TYPE = {"label": 11, "small": 12, "body": 13, "nav": 14, "title": 14, "big": 16, "h1": 21, "display": 22}
 RADIUS = {"xs": 2, "bar": 3, "s": 4, "m": 6, "l": 8, "xl": 10}
 PAD_CARD = (14, 12, 14, 12)               # a card's content: left, top, right, bottom
 ICON = {"s": 14, "m": 16, "l": 20}         # 1.24: glyph sizes (qt_icons) – in text, on buttons, the brand
@@ -89,7 +90,7 @@ CARD_EDGE_BELOW = 1.15           # a card's fill this close to the page's colour
 # – with every accent; the light mode stays as it is
 OLED = {"bg": "#000000", "panel": "#0d0d0f", "field": "#0a0a0b", "card": "#0d0d0f", "nav": "#0d0d0f",
         "nav_sel": "#000000", "btn": "#1a1b1e", "btn_hover": "#26282c", "hover": "#1a1b1e", "press": "#33363b", "sel_bg": "#26282c",
-        "border": "#26282a", "bar": "#141416", "btn_dis": "#0d0d0f"}
+        "border": "#26282a", "bar": "#141416", "btn_dis": "#0d0d0f", "line": "#585c64"}
 _theme, _oled, _custom, _dark, _zoom = "gold", False, CUSTOM_DEFAULT, True, 1.0
 
 
@@ -123,6 +124,11 @@ def current_zoom() -> float:
 def icon_px(px: int) -> int:
     """1.55.7 (audit V-4): an icon size of ICON (px at 100 %) at the window's text zoom, rounded."""
     return max(1, round(px * _zoom))
+
+
+def type_px(name: str) -> int:
+    """A text size of TYPE at the window's text zoom, as the style sheet rounds it – for text drawn by hand."""
+    return max(8, round(TYPE[name] * _zoom))
 
 
 def look_key() -> tuple:
@@ -431,7 +437,7 @@ QFrame#navstatus:hover {{ background: {c['hover']}; }}  /* 1.24: what Fog Scout 
 QFrame#navstatus:focus {{ border: 1px solid {c['accent']}; }}
 QFrame#navfoot {{ background: {c['nav']}; border: none; border-radius: 0; }}  /* 1.57.80 */
 QFrame#navrows {{ background: {c['nav']}; border: none; border-radius: 0; }}
-QLabel[class="navlab"] {{ color: {c['dim']}; font-size: {px(TYPE['label'])}; letter-spacing: 0.8px; background: transparent; }}
+QLabel[class="navlab"] {{ color: {c['dim']}; font-size: {px(TYPE['small'])}; background: transparent; }}
 QPushButton#navfootbtn {{ background: transparent; border: 1px solid transparent; color: {c['dim']};
     padding: 2px 6px; font-size: {px(TYPE['small'])}; }}
 QPushButton#navfootbtn:hover {{ background: {c['hover']}; color: {c['fg']}; }}
@@ -441,10 +447,13 @@ QLabel#navstatustext {{ color: {c['fg']}; font-size: {px(TYPE['small'])}; backgr
 QLabel[class="subtitle"] {{ color: {c['dim']}; font-size: {px(TYPE['body'])}; }}  /* 1.24: a page's purpose */
 QLabel[class="dim"] {{ color: {c['dim']}; font-size: {px(TYPE['small'])}; }}
 QLabel[class="hint"] {{ color: {c['dim']}; font-size: {px(TYPE['small'])}; }}  /* 1.17.1: qt_pages.HintLabel – line length */
-QLabel[class="h1"] {{ font-size: {px(TYPE['h1'])}; font-weight: 700; color: {c['head']}; }}
+/* FSC-0081 (user: "was mich stört sind diese fetten Titel"): titles in plain weight and spelling, a fine line under them
+   (TitleRow); small headings grey, without a line. Numbers and states (opstate, big, kpi, tile) stay bold */
+QLabel[class="h1"] {{ font-size: {px(TYPE['h1'])}; color: {c['head']}; }}
 QLabel[class="map"] {{ font-family: 'Fira Sans ExtraBold', 'Segoe UI'{script_font()}; font-size: {px(TYPE['display'])}; color: {c['head']}; }}
 QLabel[class="opstate"] {{ font-size: {px(TYPE['big'])}; font-weight: 600; color: {c['fg']}; }}  /* 1.57.76: a column of "Betrieb" */
-QLabel[class="h2"] {{ font-size: {px(TYPE['small'])}; font-weight: 700; color: {c['fg']}; letter-spacing: 0.8px; }}  /* 1.17: the accent marks state, not every title */
+QFrame[class="titlerow"] {{ background: transparent; border: none; border-bottom: 1px solid {c['line']}; border-radius: 0; }}
+QLabel[class="h2"] {{ font-size: {px(TYPE['title'])}; color: {c['head']}; }}  /* 1.17: the accent marks state, not every title */
 QLabel[class="big"] {{ font-size: {px(TYPE['big'])}; font-weight: 700; color: {c['head']}; }}
 QDialog#message {{ background: {c['bg']}; }}  /* 1.8.44: App._ask/_inform */
 QTabWidget::pane {{ border: none; border-top: 1px solid {c['border']}; top: -1px; }}  /* 1.25: a line under the tabs –
@@ -469,7 +478,7 @@ QTabBar#segbar::tab:selected {{ background: {c['btn_hover']}; color: {c['head']}
     font-weight: 600; }}  /* 1.17: a raised segment instead of a gold slab */
 QTabBar#segbar::tab:hover:!selected {{ background: {c['hover']}; color: {c['fg']}; }}
 QLabel[class="kpi"] {{ font-size: {px(TYPE['display'])}; font-weight: 700; color: {c['head']}; }}
-QLabel[class="sub"] {{ color: {c['dim']}; font-size: {px(TYPE['label'])}; font-weight: 700; letter-spacing: 1px; padding-top: 6px; }}
+QLabel[class="sub"] {{ color: {c['dim']}; font-size: {px(TYPE['small'])}; padding-top: 6px; }}
 QLabel[class="note"] {{ color: {c['warn']}; }}
 QLabel#thumb {{ background: {c['media_bg']}; border-radius: {RADIUS['l']}px; }}  /* map pictures need a dark backdrop */
 QFrame[class="tile"] {{ background: {c['card']}; border: 1px solid {c['border']}; border-radius: {RADIUS['l']}px; }}
@@ -547,8 +556,6 @@ QFrame#ovrow[selected="true"] {{ background: {c['nav_sel']}; border-color: {c['a
 QLabel#ovrowname {{ font-weight: 600; }}
 QLabel#ovrowname[off="true"] {{ color: {c['fg_dis']}; font-weight: 400; }}
 QLabel#ovrowinfo {{ color: {c['dim']}; font-size: {px(TYPE['small'])}; }}
-QLabel#ovhead {{ font-size: {px(TYPE['big'])}; font-weight: 700; }}
-QLabel#ovsection {{ color: {c['dim']}; font-size: {px(TYPE['label'])}; font-weight: 700; }}
 QToolButton#ovicon {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['s']}px; padding: 2px; }}
 QToolButton#ovicon:hover {{ background: {c['btn_hover']}; border-color: {c['border']}; }}
 QToolButton#ovicon:focus {{ border-color: {c['accent']}; }}
