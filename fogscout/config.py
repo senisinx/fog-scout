@@ -296,8 +296,8 @@ DEFAULTS = {
     "youtube_token": "",                # the refresh token, DPAPI-protected, PC-specific
     "youtube_privacy": "private",       # private | unlisted | public (ytupload.PRIVACY)
     "youtube_one_sound": True,          # FSC-0021: a copy with one audio track goes up, not the file with every source's track
-    "youtube_queue": [],                # pending uploads (ytupload.Job dicts), PC-specific – they name local files
-    "youtube_quota": {},                # ytupload.Quota as a dict: uploads and API units spent today, what Google refused
+    "youtube_queue": [],                # until FSC-0032 the pending uploads, now ytupload.QUEUE_FILE: only taken over …
+    "youtube_quota": {},                # … with the day's count, then emptied (YouTubeUpload._yt_old_values)
     "youtube_playlists": False,         # 1.11: videos go into playlists after the upload (login asks for the wider scope)
     "youtube_playlist_clip": "",        # playlist id for clips …
     "youtube_playlist_round": "",       # … and for rounds ("" = none)
@@ -440,7 +440,7 @@ def _version(raw: dict) -> int:
         return SETTINGS_VERSION
 
 
-# 1.28 (audit F10): not secret, but this PC's own and not for a file the user passes on: the YouTube queue holds
+# 1.28 (audit F10): not secret, but this PC's own and not for a file the user passes on: the old YouTube queue held
 # the upload session URIs (whoever has one can upload to it for a while) and file paths of the recordings folder
 EXPORT_SKIP = ("youtube_queue",)
 SECRET_KEYS = ("rec_password", "spotify_token", "youtube_client_secret", "youtube_token", "claude_key",

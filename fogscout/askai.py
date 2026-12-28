@@ -340,8 +340,8 @@ class Permit:
         return key
 
     def withdraw(self, why: str) -> None:
-        """The window: "covered" – the user hid something else than the pictures of the question do; "closed" – nobody waits
-        for its answer any more. For good; the first reason stays."""
+        """The window: "covered" – the pictures of the question show or hide something else than the user does now; "closed" –
+        nobody waits for its answer any more. For good; the first reason stays."""
         self.withdrawn = self.withdrawn or why
 
     def holds(self) -> bool:

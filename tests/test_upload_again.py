@@ -30,7 +30,7 @@ class App(RecordingsTab, YouTubeUpload, LobbyInfo, QtShell):
     """The recordings page and the upload without a window (runs on Windows too). ``up`` = the upload thread."""
 
     def __init__(self, folder, up, jobs=()):
-        self.settings, self.youtube, self.qt = _Settings(youtube_queue=list(jobs)), up, None
+        self.settings, self.youtube, self.qt = _Settings(), up, None
         self.game, self.simulate, self.marked, self.informed = None, None, None, []
         self.recorder = N(folder=lambda: folder, set_link=lambda *a: obsrec.Recorder._link(*a, folder))
         self.yt_status_var = N(set=lambda _t: None)
@@ -129,7 +129,7 @@ def test_a_waiting_one_shows_so_and_can_be_taken_out_beside_the_links(tmp_path, 
     s.app.click(kind, "yt_cancel")
     _run(s)
     assert s.app.items(kind) == LINKS + [("yt_again", AGAIN, True)] and s.app.mark(kind) == "✓"
-    assert s.app.entry(kind).yt == "old" and s.app.settings["youtube_queue"] == []
+    assert s.app.entry(kind).yt == "old" and s.up.jobs == []
 
 
 @BOTH
@@ -166,7 +166,7 @@ def test_the_answer_counts_for_the_file_asked_about_and_queues_it_once(tmp_path,
     [job] = s.up.jobs
     assert (job.rel, job.kind, job.ident != "") == (CLIP if kind == "clip" else ROUND, kind, True)
     assert "Coal Tower" in job.title and (job.mix is True if kind == "clip" else job.tracks == 0b11111)
-    assert [r["rel"] for r in s.app.settings["youtube_queue"]] == [job.rel]
+    assert [r["rel"] for r in s.up.rows()] == [job.rel] and s.app._yt_queued == {job.rel}
 
 
 # ------------------------------------------------------------------ the old video id

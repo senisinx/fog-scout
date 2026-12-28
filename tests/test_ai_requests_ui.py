@@ -1,4 +1,4 @@
-"""FSC-0040: from the click to the question that goes out, in the windows of the editors – what the user hides meanwhile, the
+"""FSC-0040: from the click to the question that goes out, in the windows of the editors – what the user changes meanwhile, the
 key while the pictures are made, and a second look at the same finds. No network, made-up keys only."""
 import sys
 import threading
@@ -7,11 +7,13 @@ import pytest
 from PIL import Image
 
 pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
+from PySide6.QtCore import Qt  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
 
 import test_ai_exact  # noqa: E402
 import test_ai_exact_ui  # noqa: E402
 import test_ai_review_ui  # noqa: E402
-from fogscout import askai, clipedit  # noqa: E402
+from fogscout import annotate, askai, clipedit  # noqa: E402
 from test_ai_review_ui import BUTTONS, CLAUDE, _pump  # noqa: E402
 
 ASK, REQUEST = askai.ask, askai.request
@@ -112,7 +114,7 @@ def test_another_change_of_the_cut_lets_it_go_out(qapp, editor, held, monkeypatc
     assert len(held.bodies) == 1
 
 
-@pytest.mark.parametrize("change", ["box", "undo", "redo", "look"])
+@pytest.mark.parametrize("change", ["box", "undo", "redo", "look", "crop"])
 def test_it_ends_before_anything_else_is_done_with_the_change(qapp, editor, held, monkeypatch, change):
     held.said, reading = ASKS["claude_check"], _Reading(monkeypatch)
     _hide(editor, [BOX])
@@ -130,11 +132,157 @@ def test_it_ends_before_anything_else_is_done_with_the_change(qapp, editor, held
         editor.preview.add_box(OTHER)
     elif change == "look":
         editor.style_box.setCurrentIndex(editor.style_box.findData("black"))
+    elif change == "crop":
+        _pick_crop(editor)
     else:
         getattr(editor, change)()
     assert seen and set(seen) == {"covered"}
     _end(qapp, editor, reading)
     assert held.bodies == []
+
+
+# ------------------------------------------------------------------ another picture
+def _pick_crop(editor, key="9:16"):
+    editor.crop_box.setCurrentIndex(editor.crop_box.findData(key))
+
+
+def _move_crop(editor):
+    editor.preview.crop = (0.5, 0.5, 0.2, 0.2)                                   # what the end of a drag does
+    editor.preview.crop_changed.emit()
+
+
+def _trim(editor):
+    editor.goto(5.0)
+    editor.set_start()
+
+
+OTHER_CUTS = {"crop": _pick_crop, "crop moved": _move_crop, "crop gone": lambda e: _pick_crop(e, "none"), "clip": _trim,
+              "zoom": lambda e: e._fx_set(0, None, zoom=((0.1, 0.1, 0.5, 0.5),) * 2), "undo": lambda e: e.undo(),
+              "redo": lambda e: e.redo()}
+
+
+@pytest.mark.parametrize("button", ASKS)
+def test_another_crop_while_the_pictures_are_read_ends_the_question(qapp, editor, held, monkeypatch, button):
+    held.said, reading = ASKS[button], _Reading(monkeypatch)
+    _click(qapp, editor, button)
+    assert _pump(qapp, reading.asked.is_set)
+    _pick_crop(editor)
+    _end(qapp, editor, reading)
+    assert held.bodies == [] and reading.read == 1 and AGAIN in _line(editor, button)
+    _click(qapp, editor, button)                                                 # the next one goes out, as it is now
+    assert _pump(qapp, lambda: len(held.bodies) == 1 and not editor._claude_busy)
+
+
+@pytest.mark.parametrize("change", OTHER_CUTS)
+def test_what_the_cut_shows_ends_it_before_the_change_is_kept(qapp, editor, held, monkeypatch, change):
+    held.said, reading = ASKS["claude_check"], _Reading(monkeypatch)
+    if change in ("crop moved", "crop gone", "undo", "redo"):
+        _pick_crop(editor)
+    if change == "redo":
+        editor.undo()
+    editor.claude_check()
+    assert _pump(qapp, reading.asked.is_set)
+    permit, seen, push = editor._claude_permit, [], editor.history.push
+    monkeypatch.setattr(editor.history, "push", lambda *a: (seen.append(permit.withdrawn), push(*a))[1])
+    OTHER_CUTS[change](editor)
+    assert permit.withdrawn == "covered" and set(seen) == (set() if change in ("undo", "redo") else {"covered"})
+    _end(qapp, editor, reading)
+    assert held.bodies == [] and AGAIN in editor.cl_status.text()
+
+
+# ------------------------------------------------------------------ Esc, another wish
+@pytest.mark.parametrize("button", ASKS)
+@pytest.mark.parametrize("where", ["window", "field", "help"])
+def test_esc_ends_a_question_and_never_the_editor(qapp, editor, held, monkeypatch, button, where):
+    held.said, reading = ASKS[button], _Reading(monkeypatch)
+    _click(qapp, editor, button)
+    assert _pump(qapp, reading.asked.is_set)
+    if where == "help":
+        editor.toggle_help()
+    QTest.keyClick(editor.cl_field if where == "field" else editor, Qt.Key_Escape)
+    assert not editor._claude_busy and _line(editor, button) == "Abgebrochen." and editor.isVisible()     # at once
+    assert editor.cl_ask_btn.isEnabled() and editor.cl_check_btn.isEnabled()
+    _end(qapp, editor, reading)
+    assert held.bodies == [] and reading.read == 1
+    _click(qapp, editor, button)
+    assert _pump(qapp, lambda: len(held.bodies) == 1 and not editor._claude_busy)
+
+
+def test_esc_still_does_what_it_did(qapp, editor, held, monkeypatch):
+    held.said, reading = ASKS["claude_check"], _Reading(monkeypatch)
+    editor.claude_check()
+    assert _pump(qapp, reading.asked.is_set)
+    editor.mode_btns["draw"].setChecked(True)
+    editor._escape()
+    assert editor.mode == "select" and not editor._claude_busy
+    _end(qapp, editor, reading)
+    assert held.bodies == [] and editor.isVisible()
+
+
+@pytest.mark.parametrize("still", [True, False])
+def test_other_words_end_the_wish(qapp, editor, held, monkeypatch, still):
+    ask, waits, go = askai.request, threading.Event(), threading.Event()
+    monkeypatch.setattr(askai, "request", lambda *a, **k: (waits.set(), go.wait(120), ask(*a, **k))[2])
+    held.said = ASKS["claude_ask"]
+    editor.cl_frame_box.setChecked(still)
+    editor.cl_field.setText("schneller")
+    editor.claude_ask()
+    assert _pump(qapp, waits.is_set)
+    thread = next(t for t in threading.enumerate() if t.name == "claude-edit")
+    QTest.keyClicks(editor.cl_field, "x")
+    assert not editor._claude_busy and editor.cl_status.text() == "Abgebrochen."
+    go.set()
+    thread.join(20)
+    assert not thread.is_alive() and held.bodies == [] and editor.cl_field.text() == "schnellerx"
+    editor.claude_ask()
+    assert _pump(qapp, lambda: not editor._claude_busy) and len(held.bodies) == 1
+
+
+def test_an_answer_to_other_words_is_counted_and_leaves_the_field_alone(qapp, editor, held):
+    held.said = {"summary": "", "ops": [], "question": "Welcher Name?"}
+    held.go.clear()
+    editor.cl_field.setText("schneller")
+    editor.claude_ask()
+    assert _pump(qapp, lambda: held.bodies)
+    thread, meter = next(t for t in threading.enumerate() if t.name == "claude-edit"), askai.service("claude").meter
+    meter.take()
+    QTest.keyClicks(editor.cl_field, "x")
+    held.go.set()
+    thread.join(20)
+    for _i in range(20):
+        qapp.processEvents()
+    assert meter.take() > 0 and editor.cl_field.text() == "schnellerx" and editor._claude_talk is None
+    assert editor.cl_status.text() == "Abgebrochen."
+
+
+@pytest.mark.parametrize("way", ["typed", "Esc", "cut"])
+def test_an_answer_written_again_still_belongs_to_its_question(qapp, editor, held, way):
+    held.said = {"summary": "", "ops": [], "question": "Welcher Name?"}
+    editor.cl_field.setText("schneller")
+    editor.claude_ask()
+    assert _pump(qapp, lambda: not editor._claude_busy) and editor._claude_talk
+    editor.cl_field.setText("der erste")
+    held.go.clear()
+    editor.claude_ask()
+    assert editor._claude_busy
+    if way == "cut":
+        _trim(editor)
+    QTest.keyClicks(editor.cl_field, "!") if way != "Esc" else QTest.keyClick(editor.cl_field, Qt.Key_Escape)
+    assert not editor._claude_busy and editor.cl_field.placeholderText() == "Deine Antwort …" and editor.cl_drop_btn.isVisible()
+    held.go.set()
+    held.said = ASKS["claude_ask"]
+    editor.claude_ask()
+    assert _pump(qapp, lambda: not editor._claude_busy)
+    assert ("Welcher Name?" in str(held.bodies[-1])) is (way != "cut")             # about another cut it is over
+
+
+def test_words_for_the_next_wish_leave_another_question_alone(qapp, editor, held, monkeypatch):
+    held.said, reading = ASKS["claude_check"], _Reading(monkeypatch)
+    editor.claude_check()
+    assert _pump(qapp, reading.asked.is_set)
+    QTest.keyClicks(editor.cl_field, "x")
+    _end(qapp, editor, reading)
+    assert len(held.bodies) == 1 and editor._check_found
 
 
 # ------------------------------------------------------------------ closed
@@ -244,6 +392,56 @@ def test_the_image_editor_does_the_same(qapp, tmp_path, held, monkeypatch, chang
         win.close()
 
 
+IMAGE_CHANGES = {"crop": lambda w: w.crop_box.setCurrentIndex(w.crop_box.findData("9:16")),
+                 "crop gone": lambda w: w.crop_box.setCurrentIndex(w.crop_box.findData("none")),
+                 "crop moved": lambda w: (setattr(w.canvas, "crop", (0.5, 0.5, 0.2, 0.2)), w.canvas.crop_changed.emit()),
+                 "drawing": lambda w: (w.canvas.set_shapes([annotate.Shape("rect", [(0.1, 0.1), (0.4, 0.4)])]),
+                                       w.canvas.shapes_changed.emit()),
+                 "undo": lambda w: w.undo(), "redo": lambda w: w.redo(), "reset": lambda w: w.reset_all(),
+                 "words": lambda w: QTest.keyClicks(w.cl_field, "x"), "Esc": lambda w: QTest.keyClick(w.cl_field, Qt.Key_Escape)}
+
+
+@pytest.mark.parametrize("change", IMAGE_CHANGES)
+def test_another_picture_or_other_words_end_it_in_the_image_editor(qapp, tmp_path, held, monkeypatch, change):
+    """No box anywhere."""
+    from fogscout.qt_image import ImageWindow
+    Image.new("RGB", (320, 180), (40, 90, 160)).save(tmp_path / "a.png")
+    held.said = {"summary": "S", "ops": []}
+    ask, waits, go = askai.request, threading.Event(), threading.Event()
+    monkeypatch.setattr(askai, "request", lambda *a, **k: (waits.set(), go.wait(120), ask(*a, **k))[2])
+    win = ImageWindow(str(tmp_path / "a.png"), str(tmp_path / "out"))
+    win.show()
+    try:
+        win.claude_key = lambda: CLAUDE
+        if change in ("crop gone", "crop moved", "undo", "redo", "reset"):
+            IMAGE_CHANGES["crop"](win)
+        if change == "redo":
+            win.undo()
+        win._claude_refresh()
+        win.cl_field.setText("Namen")
+        win.claude_ask()
+        assert _pump(qapp, waits.is_set)
+        thread, permit = next(t for t in threading.enumerate() if t.name == "claude-image"), win._claude_permit
+        seen, real = [], win._show_buttons
+        monkeypatch.setattr(win, "_show_buttons", lambda: (seen.append(permit.withdrawn), real())[1])
+        IMAGE_CHANGES[change](win)
+        typed = change in ("words", "Esc")
+        assert permit.withdrawn == ("closed" if typed else "covered") and "" not in seen and win.isVisible() == (change != "Esc")
+        if change == "words":
+            assert not win._claude_busy and win.cl_ask_btn.isEnabled() and win.cl_status.text() == "Abgebrochen."
+        go.set()
+        thread.join(20)
+        assert not thread.is_alive() and held.bodies == []
+        if change == "words":                                                    # the next one goes out
+            win.claude_ask()
+            assert _pump(qapp, lambda: not win._claude_busy) and len(held.bodies) == 1
+        elif change != "Esc":
+            assert _pump(qapp, lambda: not win._claude_busy) and "Das Bild hat sich inzwischen geändert" in win.cl_status.text()
+    finally:
+        go.set()
+        win.close()
+
+
 @pytest.mark.parametrize("change", ["turn", "mirror"])
 def test_a_box_in_the_middle_hides_another_place_after_a_turn(qapp, tmp_path, held, change):
     """Its numbers stay the same."""
@@ -294,8 +492,6 @@ def test_a_box_drawn_again_after_the_picture_was_mirrored_is_another_place(qapp,
 @pytest.mark.parametrize("kind", ["ask", "ask_stats"])
 @pytest.mark.parametrize("way", ["stays", "Esc", "typed on", "asked again", "opened again"])
 def test_a_question_of_the_search_ends_with_what_was_typed(window, held, monkeypatch, kind, way):
-    from PySide6.QtCore import Qt
-    from PySide6.QtTest import QTest
     monkeypatch.setattr(askai, "ask", ASK)
     monkeypatch.setattr(askai, "request", REQUEST)
     held.said = {"answer": "x", "ids": []}
