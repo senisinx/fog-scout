@@ -472,10 +472,12 @@ class Timeline(QWidget):
 class Shown(NamedTuple):
     """FSC-0045: what a picture for the preview is of – said when it is asked for, and it comes with the picture. The playhead
     and the tools may be elsewhere by the time it is there."""
-    t: float                    # the second of the recording
+    t: float | None             # the second of the recording; None = a picture before the one asked for, how far is not known
     src: int = 0                # which one of a montage
     seen: tuple | None = None   # the part (x, y, w, h) of its picture a zoom leaves, None = all of it
     short: bool = False         # composed for a short: no place on it is one of the recording
+    still: float = 0.0          # a clip that holds one picture: the pictures a second of its recording (still_hides)
+    head: float | None = None   # the player's picture: the playhead's second then (beside ``t``, see the editor's _box_now)
 
 
 class PreviewView(QWidget):
@@ -539,10 +541,17 @@ class PreviewView(QWidget):
 
     def set_frame(self, img: QImage, src=None, shown: Shown | None = None):
         """The picture to show. FSC-0039: ``src`` = the recording it is of (None: the same as before), ``shown`` = its second
-        and part – both belong to this picture, not to the playhead: the next one takes a moment to be read."""
+        and part – both belong to this picture, not to the playhead: the next one takes a moment to be read. FSC-0045: so do
+        the boxes and drawings of its second, and a drag ends when the picture under the mouse lies elsewhere now."""
+        lay = self.recording_rect()
         self._img, self._scaled = img, None
         self.shown = shown
         self.seen = tuple(shown.seen) if shown is not None and shown.seen else None
+        if shown is not None:
+            self.now, self.now_src = shown.t, shown.src
+        now = self.recording_rect()
+        if any(abs(a - b) > 2.0 for a, b in zip(lay.getCoords(), now.getCoords())):      # a small key picture: rounding
+            self.cancel_gesture()
         self.set_source(src or self.frame_src)
         self.update()
 
@@ -868,7 +877,7 @@ class PreviewView(QWidget):
             return
         accent = QColor(c["accent"])
         for i, box in enumerate(self._boxes_shown()):
-            now = self.now is None or clipedit.box_active(box, self.now)    # 1.41: a windowed box only then
+            now = self._box_on(box)                             # 1.41: a windowed box only then
             if not now and not self.editing:
                 continue
             r = self._box_rect(box)
@@ -900,6 +909,13 @@ class PreviewView(QWidget):
         self._paint_shapes(p, f, size, accent)
         self._paint_crop(p, f, accent)
         p.end()
+
+    def _box_on(self, box) -> bool:
+        """The box hides something in the picture on display (all do when its second is not known)."""
+        if self.now is None:
+            return True
+        still = self.shown.still if self.shown is not None else 0.0
+        return clipedit.still_hides(box, self.now, still) if still else clipedit.box_active(box, self.now)
 
     def _paint_shapes(self, p, f, size, accent):
         """1.12: the drawings as the clip/picture will show them (annotate draws them at the shown size). The ones
@@ -1787,7 +1803,8 @@ class ClipBase(QWidget):
         """Ask the scrub thread for the picture at source second ``t`` (1.19: ``vf`` = the clip's effects; 1.22:
         of ``part``'s recording; FSC-0039: ``seen`` = the part of its picture that ``vf`` leaves)."""
         size = self._play_size()
-        shown = Shown(t, getattr(part, "src", 0), seen, size is not None)
+        still = (self._src_info(part).fps or 30.0) if getattr(part, "hold", 0) > 0 else 0.0
+        shown = Shown(t, getattr(part, "src", 0), seen, size is not None, still)
         self._key_show(t, tuple(vf or ()), size, self._src_path(part), self._src_info(part), shown)
         with self._scrub_lock:
             self._want = (t, self._first_look if quick is None else quick, tuple(vf or ()), size,
@@ -1813,7 +1830,7 @@ class ClipBase(QWidget):
                 return                                  # the exact picture is at hand
         with self._key_lock:
             i = clipedit.key_before(self._key_times, t)
-            jpeg = self._key_pics[i] if i is not None else None
+            jpeg, at = (self._key_pics[i], self._key_times[i]) if i is not None else (None, None)
         if jpeg is None:
             return
         try:
@@ -1823,7 +1840,7 @@ class ClipBase(QWidget):
         except (OSError, ValueError):
             return
         self._key_shown = t
-        self._paint(img, path, shown)
+        self._paint(img, path, shown and shown._replace(t=at, still=0.0))
 
     def _key_loop(self):
         """The key pictures of the recording, after the strip (the cache of an earlier opening, else read now –
@@ -1883,7 +1900,7 @@ class ClipBase(QWidget):
                 img = clipedit.frame_at(path, t, clipedit.PREVIEW_H, info, self.ffmpeg, keyframe=True, vf=vf,
                                         size=size)
                 if img is not None and not self._closed:
-                    self.bridge.frame.emit(t, img, path, shown)
+                    self.bridge.frame.emit(t, img, path, shown and shown._replace(t=None, still=0.0))
                 with self._scrub_lock:
                     if self._want is not None:          # a newer wish meanwhile: that one, not this exact frame
                         continue
@@ -2236,7 +2253,7 @@ class ClipBase(QWidget):
         vf = self._play_vf(part, start, still=True)
         path, info, ffmpeg, b, size = self._src_path(part), self._src_info(part), self.ffmpeg, self.bridge, \
             self._play_size()
-        shown = Shown(start, part.src, self._play_seen(seg, start, still=True), size is not None)
+        shown = Shown(start, part.src, self._play_seen(seg, start, still=True), size is not None, info.fps or 30.0)
 
         def still():
             img = clipedit.frame_at(path, start, clipedit.PREVIEW_H, info, ffmpeg, vf=vf, size=size)
@@ -2515,7 +2532,7 @@ class ClipBase(QWidget):
         path, info, ffmpeg, b = self._src_path(part), self._src_info(part), self.ffmpeg, self.bridge
         # 1.57.174 (audit): what the boxes hide in the clip is hidden in its still too – the PNG showed the names
         hide = self._censor_args()
-        boxes, style = clipedit.boxes_in(hide.get("censor") or (), t, t, still=True), hide.get("censor_style", "")
+        boxes, style = clipedit.boxes_in(hide.get("censor") or (), t, t, still=True, fps=info.fps), hide.get("censor_style", "")
         job = _SaveJob(self, out)
 
         def work():
@@ -2841,7 +2858,6 @@ class ClipWindow(ClipBase):
             self.preview.show()
         t = min(max(0.0, float(t)), self.info.duration or 0.0)
         self.timeline.set_position(t)
-        self.preview.set_now(t)
         self._show_pos()
         self._scrub(t)
 

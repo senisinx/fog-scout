@@ -1228,6 +1228,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         shown = self.preview.shown
         if shown is None or shown.short:
             return False
+        if self.preview.shape_tool and shown.t is None and self.draw_when_box.currentData() is not None:
+            return False                                      # a drawing for a while: from a second not known yet
         if not self.preview.crop_edit:
             return True                                       # _to_frac knows the picture's part
         part = self._part_now()
@@ -1901,7 +1903,6 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.timeline.ensure_visible(self.pos)
         i, src = sequence.source_at(self.parts, self.pos)
         part = self.parts[i] if i is not None else None
-        self.preview.set_now(src, getattr(part, "src", 0))
         self._show_pos()
         self._names_follow()
         drag = self.timeline.gesture_active() or None   # 1.40.1: while dragging the key frame at once, exact at rest
@@ -1963,12 +1964,10 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.goto(min(where, key=lambda t: abs(t - self.pos)))
         else:
             self.status.setText(_("{at} liegt in keinem Clip der Zeitleiste.", at=clipedit.fmt_pos(src)))
-            self.preview.set_now(src, source or 0)
             self._scrub(src, part=clipedit.Part(src, src, src=source or 0))
 
     def _scrub_edge(self, src, source: int = 0):
         """A trimmed edge: show that picture (the playhead stays)."""
-        self.preview.set_now(src, source)
         self._scrub(src, quick=True, part=clipedit.Part(src, src, src=source))
 
     def _apply_take_over(self, start: float, end: float, pos: float):
@@ -2162,15 +2161,10 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             m.dispose()
         super()._release()
 
-    _played_pic = False                 # FSC-0039: the picture on the screen is the player's, not the playhead's own
-
     def _show_played(self, t, img, path=None, shown=None):
         super()._show_played(t, img, path, shown)
-        self._played_pic = self._played_pic or self.playing
-
-    def _show_frame(self, t, img, path=None, shown=None):
-        super()._show_frame(t, img, path, shown)
-        self._played_pic = self._played_pic and self.playing
+        if self.playing and self.preview.shown is not None:     # FSC-0039: the player's picture, not the playhead's own
+            self.preview.shown = self.preview.shown._replace(head=self._src_pos())
 
     def toggle_play(self):
         """FSC-0039: a pause shows the playhead's own picture – the player's is up to two frames beside it, and a box limited
@@ -2548,7 +2542,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
 
     def _draw_when(self, _i):
         sel = self.preview.selected_shape()
-        if sel is not None:
+        if sel is not None and (self._picture_at()[0] is not None or self.draw_when_box.currentData() is None):
             sel.t0, sel.t1 = self._times_from_here()
             self.preview.replace_selected_shape(sel)
 
@@ -2625,15 +2619,18 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             return pv.selected
         return len(pv.boxes) - 1 if pv.boxes else None
 
-    def _box_now(self) -> tuple:
-        """The second a box begins („Ab hier“) and the one it ends („Bis hier“): the playhead's. FSC-0039: while the
-        player's picture is on the screen wider by a picture of the preview and, before it, one of the recording – so far
-        beside the playhead that one is (measured, 24 to 120 pictures a second); after it the export adds the latter."""
-        now = float(self.preview.now or 0.0)
-        if not self._played_pic:
-            return now, now
-        now, info = self._src_pos(), self._src_info(clipedit.Part(now, now, src=self.preview.now_src))
-        fps = info.fps or 30.0
+    def _box_now(self) -> tuple | None:
+        """The second a box begins („Ab hier“) and the one it ends („Bis hier“): that of the picture on display – the playhead
+        may be further by the time the next one is read; None while it is not known. FSC-0039: while the player's picture is
+        on the screen wider by a picture of the preview and, before it, one of the recording – so far beside the playhead that
+        one is (measured, 24 to 120 pictures a second); after it the export adds the latter."""
+        shown = self.preview.shown
+        if shown is None or shown.t is None:
+            return None
+        if shown.head is None:
+            return shown.t, shown.t
+        now = shown.head
+        fps = self._src_info(clipedit.Part(now, now, src=shown.src)).fps or 30.0
         beside = 1.0 / min(clipedit.FPS_CAP, fps)
         return max(0.0, now - beside - 1.0 / fps), now + beside
 
@@ -2648,19 +2645,19 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._censor_hint()
 
     def box_from_here(self):
-        i = self._box_target()
-        if i is None:
+        i, here = self._box_target(), self._box_now()
+        if i is None or here is None:
             return
-        now, win = self._box_now()[0], clipedit.box_window(self.preview.boxes[i])
+        now, win = here[0], clipedit.box_window(self.preview.boxes[i])
         length = float(getattr(self._src_info(clipedit.Part(now, now, src=self.preview.now_src)), "duration", 0) or 0)
         end = win[1] if win and win[1] > now + 0.05 else max(length, now + 0.1)
         self._set_box_window(i, (now, end))
 
     def box_until_here(self):
-        i = self._box_target()
-        if i is None:
+        i, here = self._box_target(), self._box_now()
+        if i is None or here is None:
             return
-        now, win = self._box_now()[1], clipedit.box_window(self.preview.boxes[i])
+        now, win = here[1], clipedit.box_window(self.preview.boxes[i])
         if now <= 0.05:
             self.status.setText(_("Am Anfang der Aufnahme gibt es kein „bis hier“."))
             return

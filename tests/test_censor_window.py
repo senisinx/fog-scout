@@ -221,14 +221,22 @@ def test_the_editor_limits_the_marked_box_at_the_playhead_with_undo(qapp, clip, 
     while time.time() < deadline and win.preview._img is None:
         qapp.processEvents()
         time.sleep(0.01)
+
+    def goto(t):                                                                  # and its picture is there: that one counts
+        win.goto(t)
+        end = time.time() + 30
+        while time.time() < end and (win.preview.shown is None or win.preview.shown.t != t):
+            qapp.processEvents()
+            time.sleep(0.01)
+        assert win.preview.shown.t == t
     try:
         saved = []
         win.on_setting = lambda k, v: saved.append((k, v))
         win.preview.add_box([0.0, 0.0, 0.5, 0.5])
-        win.goto(3.0)
+        goto(3.0)
         win.box_from_here()
         assert win.preview.boxes[0] == [0.0, 0.0, 0.5, 0.5, 3.0, pytest.approx(info_len(win))]
-        win.goto(5.0)
+        goto(5.0)
         win.box_until_here()
         assert win.preview.boxes[0] == [0.0, 0.0, 0.5, 0.5, 3.0, 5.0]
         assert "0:05" in win.status.text()
@@ -239,7 +247,7 @@ def test_the_editor_limits_the_marked_box_at_the_playhead_with_undo(qapp, clip, 
         assert win.preview.boxes[0][4:] == [3.0, pytest.approx(info_len(win))]
         win.box_always()
         assert win.preview.boxes[0] == [0.0, 0.0, 0.5, 0.5]
-        win.goto(0.0)
+        goto(0.0)
         win.box_until_here()                                                      # nothing before the start
         assert win.preview.boxes[0] == [0.0, 0.0, 0.5, 0.5]
     finally:
@@ -305,7 +313,7 @@ def test_the_seconds_for_a_box_reach_the_picture_the_player_shows(qapp, tmp_path
     """Every picture of the player against the playhead of its moment: as long as it is on the screen, the seconds „Ab hier“ and
     „Bis hier“ take have it inside (box_hides) – clips beginning and ending between two frames."""
     import types
-    from fogscout import qt_editor
+    from fogscout import qt_clip, qt_editor
     path = _numbered(str(tmp_path / "n.mp4"), RATES[rate])
     info = clipedit.probe(path, FF)
     monkeypatch.setattr(clipedit, "time", types.SimpleNamespace(monotonic=lambda: 0.0))         # no picture is ever late
@@ -317,8 +325,8 @@ def test_the_seconds_for_a_box_reach_the_picture_the_player_shows(qapp, tmp_path
         count += len(shown)
         for t, n in shown:
             at = end - (t - start) if back else t
-            win = types.SimpleNamespace(_played_pic=True, _src_pos=lambda: at, _src_info=lambda _p: info,
-                                        preview=types.SimpleNamespace(now=at, now_src=0))
+            win = types.SimpleNamespace(_src_info=lambda _p: info,
+                                        preview=types.SimpleNamespace(shown=qt_clip.Shown(t, head=at)))
             since, until = qt_editor.EditorWindow._box_now(win)
             if not clipedit.box_hides([0, 0, 1, 1, since, 9.0], info.fps)[0] <= n / info.fps \
                     <= clipedit.box_hides([0, 0, 1, 1, 0.0, until], info.fps)[1]:

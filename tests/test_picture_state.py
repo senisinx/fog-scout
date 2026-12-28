@@ -11,7 +11,7 @@ from PySide6.QtCore import QPoint, Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from fogscout import clipedit, shorts  # noqa: E402
+from fogscout import clipedit, project, sequence, shorts  # noqa: E402
 from fogscout.clipedit import Part  # noqa: E402
 
 import test_censor_zoom as zoomed  # noqa: E402
@@ -261,9 +261,10 @@ def _play(qapp, win):
 
 def _freeze(player):
     """It reads nothing more, and playback goes on."""
-    player.on_end = lambda: None
-    player.stop()
-    player.join(10)
+    over = threading.Event()
+    player.on_end = over.set                                                  # its last word (join() and is_alive() are broken
+    player.stop()                                                             # by its ``_stop`` before Python 3.13)
+    assert over.wait(10)
 
 
 def test_a_picture_of_the_playback_before_is_not_shown(editor, qapp):
@@ -377,3 +378,242 @@ def test_the_answer_waits_for_a_save_that_failed(editor, qapp, reg, tmp_path):
         assert json.load(fh).get("boxes_checked") is True
     win.save_project()
     assert win._manual_seq is None and win._check_open is None                # once is enough
+
+
+def test_quitting_ends_though_the_project_file_cannot_be_written(editor, qapp, reg, tmp_path, monkeypatch):
+    """„Verstanden“ is in a local copy, the project file stays locked: quitting asks again once all is safe – and then it is."""
+    from types import SimpleNamespace
+    from fogscout import app_recordings, projectsave
+    path, _file = _project(qapp, editor, tmp_path, [Part(0, 4, zoom=FIXED)], [AROUND])
+    win = editor(path, autosave=True)
+    assert _pump(qapp, lambda: _hint(win), 5), "no hint"
+
+    def broken(_slot, _step):
+        raise OSError("the drive")
+    reg.hook = broken
+    win.notice.choose("ok")
+    assert _pump(qapp, lambda: win._slot.retry_at is not None and win._slot.in_flight is None, 10)
+    monkeypatch.setattr(projectsave, "_REGISTRY", [reg])
+    app = SimpleNamespace(_editors=lambda: [win])
+
+    def secure(flush):
+        return app_recordings.RecordingsTab._editors_secure(app, flush=flush)
+    rounds = 0
+    while not secure(True) and rounds < 5:                                    # App.quit: asked again after each wait
+        rounds += 1
+        assert _pump(qapp, lambda: secure(False), 10), "not safe"
+    assert rounds < 5
+    seq = win._slot.latest_seq
+    win.save_project()                                                        # Ctrl+S is still an attempt of its own
+    assert win._slot.latest_seq > seq
+    reg.hook = None
+
+
+# ------------------------------------------------------------------ the second is the one of the picture on the screen
+def _timed(win, window=()):
+    win.preview.set_boxes([[*AROUND, *window]])
+    win.preview.selected = 0
+
+
+def test_from_here_and_until_here_mean_the_picture_on_the_screen(editor, qapp, slow):
+    """The playhead is at 3.5 s, its picture is still being read: the one of 1 s is what the user sees."""
+    win = editor()
+    _look(qapp, win, [Part(0, 4)], 1.0)
+    _timed(win, (0.0, 2.0))
+    _hold(win, slow)
+    win.goto(3.5)
+    assert zoomed._where(zoomed._drawn(win), GREEN) is None                   # hidden at 1 s, so hidden on its picture
+    _timed(win, (3.0, 4.0))
+    assert zoomed._where(zoomed._drawn(win), GREEN)                           # and bare where the clip shows it
+    _timed(win)
+    win.box_from_here()
+    assert win.preview.boxes[0][4] == 1.0
+    _timed(win)
+    win.box_until_here()
+    assert win.preview.boxes[0][4:] == [0.0, 1.0]
+    slow.set()
+    _still(qapp, win)
+    assert zoomed._where(zoomed._drawn(win), GREEN)
+    win.box_from_here()
+    assert win.preview.boxes[0][4] == 3.5
+
+
+def test_a_drawing_is_shown_with_the_picture_it_belongs_to(editor, qapp, slow, tmp_path):
+    win = _two(editor, qapp, tmp_path)
+    _rect(qapp, win)
+    _over_the_mark(win, 14)
+    _hold(win, slow)
+    win.goto(2.5)                                                             # the other recording
+    assert len(win.preview._shown_shapes()) == 1
+    slow.set()
+    _still(qapp, win)
+    assert win.preview._shown_shapes() == []
+
+
+def test_a_key_picture_has_its_own_second(editor, qapp, slow):
+    """A jump shows the small key picture before the moment at once."""
+    win = editor()
+    _look(qapp, win, [Part(0, 4)], 0.5)
+    assert _pump(qapp, lambda: len(win._key_times) >= 4, 20)
+    keys = list(win._key_times), list(win._key_pics)
+    _rect(qapp, win)
+    _timed(win, (3.4, 4.0))
+    _hold(win, slow)
+    win._key_times, win._key_pics = keys
+    win.goto(3.5)
+    assert win._key_shown == 3.5 and win.preview.shown.t == pytest.approx(3.0, abs=0.01)
+    assert not win.preview._box_on(win.preview.boxes[0])
+    _timed(win)
+    win.box_from_here()
+    assert win.preview.boxes[0][4] == pytest.approx(3.0, abs=0.01)
+    win.draw_when_box.setCurrentIndex(win.draw_when_box.findData(1.0))
+    _over_the_mark(win, 14)
+    assert win.preview.shapes[0].t0 == pytest.approx(3.0, abs=0.01)
+    slow.set()
+    _still(qapp, win)
+    assert win.preview.shown.t == 3.5
+
+
+def test_with_a_second_not_known_the_tools_wait(editor, qapp, monkeypatch):
+    """The first quick look at a moment is some key picture before it."""
+    win = editor()
+    _look(qapp, win, [Part(0, 4)], 0.5)
+    _rect(qapp, win)
+    win.draw_when_box.setCurrentIndex(win.draw_when_box.findData(1.0))
+    _timed(win)
+    _over_the_mark(win, 30)
+    drawn = win.preview.shapes[0]
+    assert drawn.t0 == 0.5
+    go, real = threading.Event(), clipedit.frames_from
+
+    def later(*a, **k):
+        assert go.wait(30)
+        return real(*a, **k)
+    monkeypatch.setattr(clipedit, "frames_from", later)
+    before = win.preview._img
+    with win._frames_lock, win._key_lock:
+        win._frames.clear()
+        win._key_times, win._key_pics = [], []
+    try:
+        win._scrub_edge(2.5)
+        assert _pump(qapp, lambda: win.preview._img is not before, 10)
+        assert win.preview.shown.t is None
+        win.box_from_here()
+        win.box_until_here()
+        assert len(win.preview.boxes[0]) == 4
+        _over_the_mark(win, 14)
+        assert len(win.preview.shapes) == 1
+        win.preview.shape_sel = 0
+        win.draw_when_box.setCurrentIndex(win.draw_when_box.findData(3.0))
+        win._draw_when(0)
+        assert (drawn.t0, drawn.t1) == (0.5, 1.5)
+        _timed(win, (0.0, 0.1))
+        assert win.preview._box_on(win.preview.boxes[0])                      # in doubt it is drawn
+    finally:
+        go.set()
+    _still(qapp, win)
+    _timed(win)
+    win.box_from_here()
+    win._draw_when(0)
+    assert win.preview.boxes[0][4] == 2.5 and (drawn.t0, drawn.t1) == (2.5, 4.0)
+
+
+# ------------------------------------------------------------------ the picture lies elsewhere while a box is dragged
+@pytest.mark.parametrize("what", ["move", "resize", "new"])
+def test_a_drag_ends_when_the_whole_picture_comes(editor, qapp, slow, what):
+    win = editor()
+    _look(qapp, win, [Part(0, 4, zoom=FIXED)], 2.0)
+    win.preview.set_boxes([] if what == "new" else [AROUND])
+    _hold(win, slow)
+    win.mode_btns["censor"].setChecked(True)
+    qapp.processEvents()
+    assert win.preview.seen is not None                                       # still the zoomed one
+    r = win.preview._box_rect(AROUND)
+    a = QPoint(round(r.right()), round(r.bottom())) if what == "resize" else r.center().toPoint()
+    QTest.mousePress(win.preview, Qt.LeftButton, Qt.NoModifier, a)
+    QTest.mouseMove(win.preview, a + QPoint(3, 3))
+    assert win.preview._drag is not None and win.preview._drag[0] == what
+    slow.set()
+    _still(qapp, win)
+    assert win.preview.seen is None and win.preview._drag is None
+    QTest.mouseMove(win.preview, a + QPoint(12, 6))
+    QTest.mouseRelease(win.preview, Qt.LeftButton, Qt.NoModifier, a + QPoint(12, 6))
+    assert win.preview.boxes == ([] if what == "new" else [AROUND])
+
+
+def test_a_drag_goes_on_when_the_next_picture_lies_where_the_one_before_did(editor, qapp, slow):
+    win = editor()
+    _look(qapp, win, [Part(0, 4)], 2.0)
+    win.preview.set_boxes([AROUND])
+    win.mode_btns["censor"].setChecked(True)
+    _hold(win, slow)
+    win.goto(3.0)
+    a = win.preview._box_rect(AROUND).center().toPoint()
+    QTest.mousePress(win.preview, Qt.LeftButton, Qt.NoModifier, a)
+    QTest.mouseMove(win.preview, a + QPoint(5, 0))
+    slow.set()
+    _still(qapp, win)
+    QTest.mouseMove(win.preview, a + QPoint(30, 0))
+    QTest.mouseRelease(win.preview, Qt.LeftButton, Qt.NoModifier, a + QPoint(30, 0))
+    assert win.preview.boxes[0][0] > AROUND[0] + 0.02
+
+
+# ------------------------------------------------------------------ a still and a box from its second on
+def _reopened(parts, boxes):
+    """As a project file keeps them."""
+    state = project.EditState(parts, boxes=boxes, censor_on=True)
+    data = json.loads(json.dumps(project.to_dict2(project.content_dict(state), project.new_id(), {}, {"seq": 1}, None)))
+    state = project.validate(data, 60.0, [Part(0, 60)])[0]
+    return state.parts, state.boxes
+
+
+@pytest.mark.parametrize("fps", [30.0, 60.0, 50.0, 60000 / 1001])
+@pytest.mark.parametrize("how", ["from here", "until here"])
+def test_a_box_set_on_a_still_reaches_it_in_the_opened_project_too(fps, how):
+    lost = []
+    for n in range(1, int(20 * fps)):
+        t = n / fps
+        parts, i = sequence.insert_hold([Part(0, 60)], t, 2.0)
+        at = parts[i].start
+        box = [0.1, 0.1, 0.2, 0.2, *((at, 60.0) if how == "from here" else (0.0, at))]
+        saved, boxes = _reopened(parts, [box])
+        still = next(p for p in saved if p.hold > 0)
+        if not clipedit.boxes_in([box], at, at, still=True, fps=fps) \
+                or not clipedit.boxes_in(boxes, still.start, still.end, still=True, fps=fps):
+            lost.append(t)
+    assert lost == []
+
+
+def test_a_box_hides_a_still_as_it_hides_its_picture():
+    """Between two frames the later one is held: what hides that one in the running clip hides the still. The one before is
+    another picture."""
+    box = [0.1, 0.1, 0.2, 0.2, 31 / 30, 5.0]
+    assert clipedit.still_hides(box, 1.02) and clipedit.still_hides(box, 31 / 30) and not clipedit.still_hides(box, 1.0)
+    box = [0.1, 0.1, 0.2, 0.2, 0.0, 1.0]
+    assert clipedit.still_hides(box, 1.0) and not clipedit.still_hides(box, 1.1)
+    assert clipedit.still_hides(box[:4], 7.0)
+
+
+def test_a_saved_picture_hides_what_the_box_hides_at_its_own_frame_rate(editor, qapp, monkeypatch):
+    win = editor()
+    asked, real = [], clipedit.boxes_in
+    monkeypatch.setattr(clipedit, "boxes_in", lambda *a, **k: asked.append(k) or real(*a, **k))
+    monkeypatch.setattr(win.info, "fps", 60.0)
+    win.save_still(1.0)
+    assert asked == [{"still": True, "fps": 60.0}]
+    assert _pump(qapp, lambda: win._last_out, 20)
+
+
+@pytest.mark.parametrize("at, begin", [(1.033, 1.03333), (1.02, 1.03333), (1.067, 1.06667), (1.0, 1.03333)])
+def test_the_preview_and_the_clip_hide_the_same_on_a_still(editor, qapp, tmp_path, at, begin):
+    win = editor()
+    _look(qapp, win, [Part(at, at, hold=2.0), Part(2, 4)], 0.5)
+    _timed(win, (begin, 1.5))
+    _still(qapp, win)
+    bare = at == 1.0
+    assert bool(zoomed._where(zoomed._drawn(win), GREEN)) == bare
+    assert bool(zoomed._where(zoomed._export(win, tmp_path, [1.0])[0], GREEN)) == bare
+    win.toggle_play()                                                         # and while it is played
+    assert _pump(qapp, lambda: win.preview.shown.head is not None, 20)
+    assert bool(zoomed._where(zoomed._drawn(win), GREEN)) == bare
+    win._stop_player()

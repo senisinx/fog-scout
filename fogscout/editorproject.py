@@ -707,6 +707,7 @@ class ProjectMixin:
             return
         content = project.content_dict(self._state(), self._project_extra())
         chash = project.content_hash(content)
+        asked = to_project is True                                # by hand: written again, whatever was handed over
         to_project = self._autosave if to_project is None else to_project
         if not to_project:
             # 1.57.173: one copy per state – the safety net (every 5 s) and each attempt to quit made another one of
@@ -732,7 +733,9 @@ class ProjectMixin:
         if self._check_open and slot.written_seq >= self._check_open:
             self._check_open = None
         check_event = self._check_open is not None
-        if not check_event and chash == self._last_submitted and not project.view_differs(view, self._last_view) \
+        # handed over already: that save is tried again by itself – a new one each time kept quitting waiting for ever
+        due = check_event and (asked or self._check_open == 0)
+        if not due and chash == self._last_submitted and not project.view_differs(view, self._last_view) \
                 and source_meta(self._source()) == self._last_meta and (self._last_view_event or not view_event):
             self._pdirty = False                                  # handed over already (focus away twice, quit)
             return None

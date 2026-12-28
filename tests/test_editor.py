@@ -147,9 +147,9 @@ def test_playback_runs_through_the_clips_in_play_order_and_at_their_tempo(qapp, 
         win.timeline.set_parts(win.parts)
         win._commit()
         win.goto(0.0)
-        assert win.preview.now == pytest.approx(8.0) and win.pos == 0.0
+        assert win._src_pos() == pytest.approx(8.0) and win.pos == 0.0
         win.goto(2.5)
-        assert win.preview.now == pytest.approx(2.0)                          # 0.5 s into the ×4 clip = 2 s of source
+        assert win._src_pos() == pytest.approx(2.0)                           # 0.5 s into the ×4 clip = 2 s of source
         win.goto(0.0)
         seen = []
         orig = win._played_at

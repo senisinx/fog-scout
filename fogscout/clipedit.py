@@ -1002,12 +1002,20 @@ def box_hides(box, fps: float = 30.0) -> tuple | None:
     return None if win is None else (win[0] - BOX_EDGE_S, win[1] + 1.0 / (fps or 30.0) + BOX_EDGE_S)
 
 
+def still_hides(box, t: float, fps: float = 30.0) -> bool:
+    """FSC-0045: the box hides something in the picture held from second ``t`` on – as box_hides has it for that picture (the
+    first at or after ``t``). A project keeps a still's second in milliseconds and a box's finer: compared as they are,
+    „Ab hier“ on a still no longer reached it once the project was opened again. The export and the preview both ask here."""
+    hides = box_hides(box, fps)
+    return hides is None or hides[0] <= frame_key(t, fps) / (fps or 30.0) and float(t) <= hides[1]
+
+
 def boxes_in(boxes, start: float, end: float, still: bool = False, fps: float = 30.0) -> list:
-    """1.41: the boxes that hide something between ``start`` and ``end`` of the recording (a still: at ``start``).
+    """1.41: the boxes that hide something between ``start`` and ``end`` of the recording (a still: at ``start``, still_hides).
     FSC-0039: as box_hides has it – a scene that ends between two pictures still shows the next one: a box that begins
     there hides it."""
     if still:
-        return [b for b in boxes if box_active(b, start)]
+        return [b for b in boxes if still_hides(b, start, fps)]
     last = end + 1.0 / (fps or 30.0)
     return [b for b in boxes if box_window(b) is None or (box_hides(b, fps)[1] > start and box_hides(b, fps)[0] < last)]
 
@@ -1048,7 +1056,7 @@ def censor_graph(boxes, style: str, width: int, height: int, tail: str = "", src
         win, when = box_hides(box, fps), ""
         if win is not None:
             if still_at is not None:
-                if not box_active(box, still_at):
+                if not still_hides(box, still_at, fps):
                     continue
             elif win[1] <= base:                # CR-012: over before this input starts – never shown
                 continue
