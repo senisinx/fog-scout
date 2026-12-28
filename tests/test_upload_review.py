@@ -100,7 +100,7 @@ def _clip(obs, tmp_path, monkeypatch, streams, ok=True, ffmpeg="ffmpeg", profile
     later = time.monotonic() + 600                                           # the buffer holds nothing from before the set-up
     monkeypatch.setattr(time, "monotonic", lambda: later)
 
-    def run(args, timeout=0):
+    def run(args, timeout=0, stop=None):
         if args[-2] == "-i":
             return 1, b"  Duration: 00:00:20.00, start: 0.0\n" + b"".join(b"  Stream #0:%d: Audio: aac, 48000 Hz, stereo\n" % (n + 1) for n in range(streams))
         with open(args[-1], "wb") as f:
@@ -160,6 +160,7 @@ def test_8_a_round_without_a_chosen_source_stays_here(fake, tmp_path, five_track
 def test_4_a_stored_needs_no_copy_is_looked_at_again(fake, tmp_path, five_tracks):
     job = {"rel": "Clips/a.mkv", "kind": "clip", "title": "T", "copy": "-", "mix": True}
     s = _Sound(tmp_path, five_tracks, jobs=[job])
+    obsrec.save_clips(obsrec.clips_dir(s.folder), [obsrec.Clip(file="a.mkv", t=1.0)])      # made in the editor
     s.tick()
     assert s.told("done") and yt.sound_tracks(_sent(fake, tmp_path))[0] == 1
 
@@ -173,6 +174,7 @@ def test_4_a_stored_copy_with_every_track_is_made_again(fake, tmp_path, five_tra
     job = {"rel": "Clips/a.mkv", "kind": "clip", "title": "T", "mix": True, "copy": os.path.basename(name),
            "copy_ident": yt.identity(os.stat(name))}
     s = _Sound(tmp_path, five_tracks, jobs=[job])
+    obsrec.save_clips(obsrec.clips_dir(s.folder), [obsrec.Clip(file="a.mkv", t=1.0)])      # made in the editor
     s.tick()
     assert s.told("done") and yt.sound_tracks(_sent(fake, tmp_path))[0] == 1 and s.copies() == []
 
@@ -244,13 +246,13 @@ def test_6_send_chunk_stops_between_reading_and_sending(fake, tmp_path):
 
 
 def test_6_a_source_taken_out_is_handed_on_at_once():
-    """The box calls the tick that tells the uploader (test_17_pause_sources_and_folder_come_together), not a later one."""
+    """The box tells the uploader itself (test_upload_queue: how and with what), not a later tick."""
     from fogscout.app_settings import SettingsTab
     calls = []
-    app = types.SimpleNamespace(_rec_setting=lambda: calls.append("set"), _youtube_tick=lambda: calls.append("tick"),
+    app = types.SimpleNamespace(_rec_setting=lambda: calls.append("set"), _yt_sound_now=lambda: calls.append("uploader"),
                                 rec_clip_src_vars={"dbd": types.SimpleNamespace(get=lambda: False)})
     SettingsTab._rec_clip_source_changed(app, "dbd")
-    assert calls == ["set", "tick"]
+    assert calls == ["uploader", "set"]                                      # FSC-0032: before the rest, not after it
 
 
 # ------------------------------------------------------------------ 7, 10: held while they are looked at
@@ -413,10 +415,11 @@ def test_14_the_end_is_told_before_the_copy_goes(fake, tmp_path, five_tracks, mo
 class _App(YouTubeUpload):
     def __init__(self, up, rows=()):
         self.youtube, self._yt_queued = up, {r["rel"] for r in rows}
-        self.settings = _Settings(youtube_queue=list(rows))
+        self.settings = _Settings()
+        self._yt_ident = lambda rel: "1-1"
         self.links = []
         self.recorder = types.SimpleNamespace(folder=lambda: None, set_link=lambda *a: self.links.append(a))
-        self._log = lambda *a: None
+        self._log = self._rec_protect = lambda *a: None
         self._role_name = lambda role: ""
         self._joined = lambda: types.SimpleNamespace(rounds=[])
         self._who_played = lambda r, _rnd: (r.role, r.killer)
@@ -437,35 +440,45 @@ class _Settings(dict):
         return True
 
 
-def test_15_what_is_taken_back_or_added_is_stored_at_once():
-    row = {"rel": "Clips/a.mp4", "kind": "clip"}
-    up = yt.Uploader(lambda *a: None)                                        # its thread is busy: it does not run
+def _stored(store) -> list:
+    return test_ytupload._kept(store)["jobs"]
+
+
+def test_15_what_is_taken_back_or_added_is_stored_at_once(tmp_path):
+    row, store, told = {"rel": "Clips/a.mp4", "kind": "clip"}, tmp_path / "q.json", []
+    up = yt.Uploader(lambda *a: told.append(a), store=str(store))            # its thread is busy: it does not run
+    up.configure(True, "", "", "private", "", [row], {})
     app = _App(up, [row])
     app._yt_dequeue("Clips/a.mp4")
-    assert app.settings.disk["youtube_queue"] == []
-    app._youtube_event("queue", [row])                                       # what the thread told before it knew
-    assert app.settings.disk["youtube_queue"] == [] and app._yt_queued == set()
+    assert _stored(store) == []
+    for kind, data in told[:]:                                               # what was told before, the change last
+        if kind == "queue":
+            app._youtube_event(kind, data)
+    assert _stored(store) == [] and app._yt_queued == set()
     assert app._yt_enqueue("clip", "Clips/b.mp4", "", "", "", 0.0, mix=True)
-    assert [(r["rel"], r["mix"]) for r in app.settings.disk["youtube_queue"]] == [("Clips/b.mp4", True)]
+    assert [(r["rel"], r["mix"]) for r in _stored(store)] == [("Clips/b.mp4", True)]
 
 
-def test_15_the_last_state_is_stored_when_the_program_ends():
-    row = {"rel": "Clips/a.mp4", "kind": "clip"}
-    up = yt.Uploader(lambda *a: None)
+def test_15_the_last_state_is_stored_when_the_program_ends(tmp_path):
+    row, store = {"rel": "Clips/a.mp4", "kind": "clip"}, tmp_path / "q.json"
+    up = yt.Uploader(lambda *a: None, store=str(store))
     up.configure(True, "", "", "private", "", [row, {"rel": "Clips/b.mp4", "kind": "clip"}], {})
     up.start()
     app = _App(up, [row])
     up.remove("Clips/a.mp4")
     up.told["Clips/c.mp4"] = {"rel": "Clips/c.mp4", "kind": "clip", "id": "v"}
     app._yt_quit()
-    assert not up.is_alive() and [r["rel"] for r in app.settings["youtube_queue"]] == ["Clips/b.mp4"]
+    assert not up.is_alive() and [r["rel"] for r in _stored(store)] == ["Clips/b.mp4"]
     assert app.links == [("clip", "Clips/c.mp4", "v")]
 
 
-def test_15_a_thread_that_never_took_the_queue_over_empties_nothing():
-    app = _App(yt.Uploader(lambda *a: None), [{"rel": "Clips/a.mp4"}])
+def test_15_a_thread_that_never_took_the_queue_over_empties_nothing(tmp_path):
+    store = tmp_path / "q.json"
+    store.write_text('{"jobs": [{"rel": "Clips/a.mp4"}], "quota": {}}', encoding="utf-8")
+    app = _App(yt.Uploader(lambda *a: None, store=str(store)), [{"rel": "Clips/a.mp4"}])
+    assert not app._yt_enqueue("clip", "Clips/b.mp4", "", "", "", 0.0)       # not known yet what waits there
     app._yt_quit()
-    assert app.settings["youtube_queue"] == [{"rel": "Clips/a.mp4"}]
+    assert _stored(store) == [{"rel": "Clips/a.mp4"}]
 
 
 def test_15_the_program_stores_after_it_told_the_uploader_to_end():

@@ -3395,6 +3395,14 @@ T = {
         '正在录制对局（自加载界面起）',
     'OBS hat den Puffer nicht gespeichert':
         'OBS 未保存缓存',
+    'Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}':
+        '即时片段未能剪出，已保留整个缓冲区：{file}',
+    'YouTube: ein ganzer Puffer geht nicht von selbst hoch, nur von Hand.':
+        'YouTube：整个缓冲区不会自动上传，只能手动上传。',
+    'Clip nicht geschnitten':
+        '片段未能剪出',
+    'Der ganze Puffer ist behalten: {file}':
+        '已保留整个缓冲区：{file}',
     'Sofort-Clip gespeichert ({n} s): {file}':
         '即时片段已保存（{n} 秒）：{file}',
     'Ton in OBS einstellen, sobald DBD startet:':
@@ -3853,8 +3861,8 @@ T = {
         'YouTube：频道上没有播放列表，请先在 YouTube 上创建一个',
     'YouTube: Playlists nicht geladen – {why}':
         'YouTube：未加载播放列表 – {why}',
-    'YouTube: {file} in Playlist „{name}“ einsortiert':
-        'YouTube：{file} 已归入播放列表“{name}”',
+    'YouTube: {file} in die Playlist einsortiert':
+        'YouTube：{file} 已归入播放列表',
     'YouTube: {file} hochgeladen, aber nicht in die Playlist – {why}':
         'YouTube：{file} 已上传，但未放入播放列表 – {why}',
     'Berechtigung fehlt – noch einmal „Mit YouTube verbinden“ klicken':
@@ -4436,6 +4444,7 @@ T = {
         'GIF（无声音）',
     'Ein GIF ist höchstens {limit} s lang, dieser Clip {seconds} s – kürzer schneiden oder als Video speichern.':
         'GIF 最长 {limit} 秒，此片段为 {seconds} 秒，请剪短或保存为视频。',
+    'eine Aufnahme wurde inzwischen ersetzt': '其中一个录像在此期间被替换',
     'beim Beenden abgebrochen':
         '程序退出时已停止',
     'Update gesperrt: ein Clip wird noch gespeichert. Danach noch einmal auf „Aktualisieren und neu starten“ klicken.':
@@ -5130,6 +5139,8 @@ T = {
         '标记的字幕在播放头处结束。',
     'Die Vorschau zeigt das fertige Hochformat mit Titel und Untertiteln – Zeichnungen und Zensur sind im Export drin, hier nicht zu sehen.':
         '预览显示带标题和字幕的完成竖屏视频，绘图和打码在导出中生效，此处不显示。',
+    'Dieser Schnitt hat zu viele Teile, Zeichnungen oder Untertitel für einen Export – auf zwei Exporte verteilen.':
+        '此剪辑的片段、绘图或字幕太多，无法一次导出，请分成两次导出。',
     'Ein Short ist höchstens {limit} min lang, dieser Schnitt {seconds} s – kürzer schneiden.':
         '短视频最长 {limit} 分钟，此剪辑为 {seconds} 秒，请剪短。',
     'Endet hier':
@@ -6997,6 +7008,10 @@ T = {
         '新文件的名称处已有一个链接。',
     'die Datei ist nicht mehr die, die eingereiht wurde':
         '该文件已不是加入队列时的那个文件',
+    'der Clip ist vielleicht nicht geschnitten – bitte ansehen und von Hand neu einreihen':
+        '该片段可能未被剪出 – 请查看后手动重新加入队列',
+    'die Datei ist inzwischen eine andere':
+        '该文件现在已是另一个文件',
     'die Datei liegt nicht im Aufnahmeordner':
         '该文件不在录像文件夹中',
     'OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war schon zu Ende':
@@ -7269,4 +7284,60 @@ T = {
         '后退之后再次前进（Alt+→ 或鼠标的前进键）。',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         '此项目包含缩放和打码框。旧版本在这种情况下显示的打码框位置有误。请在导出前检查每个打码框。',
+    'Erneut auf YouTube hochladen …':
+        '重新上传到 YouTube …',
+    'Erneut auf YouTube hochladen':
+        '重新上传到 YouTube',
+    'Hochladen':
+        '上传',
+    '{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.':
+        '再次上传 {file}？\n\n如果旧视频还在，它会保留在 YouTube 上。这次上传计入每日上限。完成后，这里的链接会指向新视频。',
+    'Solange YouTube-Uploads warten, bleiben die Tonauswahl für Sofort-Clips und „Nur den hörbaren Ton hochladen“ so, wie sie jetzt sind.':
+        '只要还有 YouTube 上传在等待，即时片段的声音选择和“仅上传可听到的声音”就保持现在的设置。',
+    'Warteschlange nicht gespeichert ({error}) – bis es klappt, geht nichts hoch':
+        '队列未保存（{error}）– 保存成功之前不会上传任何内容',
+    'Warteschlange nicht lesbar ({error}) – bis es klappt, geht nichts hoch':
+        '队列无法读取（{error}）– 读取成功之前不会上传任何内容',
+    'YouTube: {why}':
+        'YouTube：{why}',
+    'YouTube nimmt keine Daten mehr an':
+        'YouTube 不再接收数据',
+    'YouTube: ein Video ist vielleicht schon oben – bitte auf YouTube nachsehen':
+        'YouTube：有一个视频可能已经上传 – 请到 YouTube 上查看',
+    'wartet auf deine Antwort':
+        '等待你的回答',
+    'YouTube bestätigt den Upload nicht':
+        'YouTube 未确认上传',
+    'die Datei ist gerade nicht lesbar':
+        '文件目前无法读取',
+    'die Warteschlange ist gerade nicht lesbar':
+        '队列目前无法读取',
+    'YouTube: nicht eingereiht – {file}: {why}':
+        'YouTube：未加入队列 – {file}：{why}',
+    'Wartende YouTube-Uploads':
+        '等待中的 YouTube 上传',
+    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. Für den Ton gilt, was jetzt in den Einstellungen gewählt ist. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
+        '还有以前的上传在等待（{n}）：\n\n{files}\n\n要把它们上传到 YouTube 吗？在你回答之前都不会上传。声音以设置中当前的选择为准。“不上传”会将它们移出队列，文件会保留。',
+    '… und {n} weitere':
+        '……以及另外 {n} 个',
+    'Nicht hochladen':
+        '不上传',
+    'YouTube: {n} Uploads von früher aus der Warteschlange genommen.':
+        'YouTube：已将 {n} 个以前的上传移出队列。',
+    'YouTube: {n} Uploads von früher freigegeben.':
+        'YouTube：已允许 {n} 个以前的上传。',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, geht {file} nicht hoch.':
+        'YouTube：此更改尚未保存。如果 Fog Scout 在保存前退出，{file} 将不会上传。',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start wieder in der Warteschlange.':
+        'YouTube：此更改尚未保存。如果 Fog Scout 在保存前退出，下次启动时 {file} 会重新出现在队列中。',
+    'YouTube: Die Upload-Warteschlange war nicht lesbar und beginnt leer. Die alte Datei liegt als {file} daneben.':
+        'YouTube：上传队列无法读取，现从空队列开始。旧文件以 {file} 的名称保存在旁边。',
+    'YouTube: {file} ist vielleicht schon oben – bitte auf YouTube nachsehen. Von selbst lädt Fog Scout das Video nicht noch einmal hoch.':
+        'YouTube：{file} 可能已经上传 – 请到 YouTube 上查看。Fog Scout 不会自行再次上传该视频。',
+    'YouTube: Die Warteschlange liess sich nicht leeren. Beim nächsten Start fragt Fog Scout, ob ihre Uploads hochgehen.':
+        'YouTube：无法清空队列。下次启动时，Fog Scout 会询问是否上传其中的内容。',
+    'In {files} lässt sich der Ton nicht trennen. Ausgeschaltet, dort aber vielleicht noch zu hören: {sources}.':
+        '{files} 的声音无法分离。已关闭，但在其中可能仍会听到：{sources}。',
+    'Trotzdem exportieren':
+        '仍然导出',
 }

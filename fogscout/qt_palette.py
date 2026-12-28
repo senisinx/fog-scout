@@ -89,7 +89,7 @@ class CommandPalette(QWidget):
         self._entries, self._recent, self._claude = [], [], False
         self._stats = False                           # 1.35: offer „Claude zur Statistik fragen“
         self._answer_ids = None                  # Claude's suggestion shown instead of the ranking
-        self.permit = None                       # FSC-0028: askai.Permit of the question whose answer may be shown
+        self._permit = None                      # see ``permit``
         self.permit_of = lambda _kind: None      # … made at the click by the App (_palette_permit_of): it goes along in the
         #                                          event, so it also says which click that was (Codex 04)
         self._return_to = None                   # 1.28 (audit F14): the widget that had the focus before opening
@@ -134,6 +134,18 @@ class CommandPalette(QWidget):
         self._anim.setEasingCurve(QEasingCurve.OutCubic)
         parent.installEventFilter(self)
         self.hide()
+
+    @property
+    def permit(self):
+        """FSC-0028: askai.Permit of the question whose answer may be shown. FSC-0040: with another one or none – other
+        words, Esc, asked again – the question before does not go out any more."""
+        return self._permit
+
+    @permit.setter
+    def permit(self, permit):
+        before, self._permit = self._permit, permit
+        if before is not None and before is not permit:
+            before.withdraw("closed")
 
     # ------------------------------------------------------------------ open / close
     def open(self, entries, recent=(), claude=False, text="", return_to=None):

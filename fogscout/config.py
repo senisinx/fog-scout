@@ -296,8 +296,8 @@ DEFAULTS = {
     "youtube_token": "",                # the refresh token, DPAPI-protected, PC-specific
     "youtube_privacy": "private",       # private | unlisted | public (ytupload.PRIVACY)
     "youtube_one_sound": True,          # FSC-0021: a copy with one audio track goes up, not the file with every source's track
-    "youtube_queue": [],                # pending uploads (ytupload.Job dicts), PC-specific – they name local files
-    "youtube_quota": {},                # ytupload.Quota as a dict: uploads and API units spent today, what Google refused
+    "youtube_queue": [],                # until FSC-0032 the pending uploads, now ytupload.QUEUE_FILE: only taken over …
+    "youtube_quota": {},                # … with the day's count, then emptied (YouTubeUpload._yt_old_values)
     "youtube_playlists": False,         # 1.11: videos go into playlists after the upload (login asks for the wider scope)
     "youtube_playlist_clip": "",        # playlist id for clips …
     "youtube_playlist_round": "",       # … and for rounds ("" = none)
@@ -440,7 +440,7 @@ def _version(raw: dict) -> int:
         return SETTINGS_VERSION
 
 
-# 1.28 (audit F10): not secret, but this PC's own and not for a file the user passes on: the YouTube queue holds
+# 1.28 (audit F10): not secret, but this PC's own and not for a file the user passes on: the old YouTube queue held
 # the upload session URIs (whoever has one can upload to it for a while) and file paths of the recordings folder
 EXPORT_SKIP = ("youtube_queue",)
 SECRET_KEYS = ("rec_password", "spotify_token", "youtube_client_secret", "youtube_token", "claude_key",
@@ -481,6 +481,7 @@ def no_bar_defaults(data: dict) -> dict:
 
 
 KEPT_CONTENT = ("map_notes", "killer_notes", "edit_templates", "map_favorites")   # 1.57.70 (DATA-03): the user's own texts, not settings
+KEPT_COSTS = ("claude_spent", "openai_spent", "gemini_spent", "claude_unpriced", "openai_unpriced", "gemini_unpriced")
 
 
 def reset_data(current: dict, keep_content: bool = True) -> dict:
@@ -488,7 +489,7 @@ def reset_data(current: dict, keep_content: bool = True) -> dict:
     ``current`` kept – the window geometry, the setup marker, the download folder, the rounds deleted by hand; the layouts per window size
     go with the layout (they are layout). ``welcome_seen`` stays: the assistant is not forced again. 1.57.70 (deep
     review DATA-03): the notes per map and killer and the editor's templates stay too (``keep_content``) – they are
-    the user's writing, the reset deleted them without a word."""
+    the user's writing, the reset deleted them without a word. FSC-0040: and what the AI services cost per month."""
     data = copy.deepcopy(DEFAULTS)
     for k in ("setup_version", "setup_root", "qt_geometry", "official_dir", "rounds_deleted"):
         if k in current:
@@ -496,7 +497,7 @@ def reset_data(current: dict, keep_content: bool = True) -> dict:
     if current.get("welcome_seen"):
         data["welcome_seen"] = True
     if keep_content:
-        for k in KEPT_CONTENT:
+        for k in KEPT_CONTENT + KEPT_COSTS:
             if k in current and _fits(k, current[k], DEFAULTS.get(k)) and isinstance(current[k], type(DEFAULTS[k])):
                 data[k] = copy.deepcopy(current[k])
     return data

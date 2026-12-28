@@ -250,6 +250,21 @@ def in_use(folder: str, r: Recording, paths: set) -> bool:
     return False
 
 
+def _used_now(folder: str, protect):
+    """FSC-0071: ``used(r)``, asked right before ``r`` is deleted. ``protect``: the names, or what tells them as they are now
+    (None = not known: nothing goes) – the app adds one while the files before it are being deleted. Their paths are worked
+    out again only when the names are others."""
+    known, paths = None, set()
+
+    def used(r: Recording) -> bool:
+        nonlocal known, paths
+        names = protect() if callable(protect) else protect
+        if names is not None and names != known:
+            known, paths = names, protected_paths(folder, names)
+        return names is None or in_use(folder, r, paths)
+    return used
+
+
 def used_bytes(recs) -> int:
     """What the recordings take on the disk: a video that two entries name counts once."""
     sizes = {}
@@ -292,12 +307,11 @@ def prune_farming(folder: str, recs: list[Recording], days: int, now: float | No
     """Delete the expired farming recordings (``expired_farming``) – only files named in the index, only inside
     ``folder``; 1.55.1: never one in ``protect`` (queued for upload, open in an editor – ``protected_paths``; it
     goes on a later look). Returns (entries left, files deleted)."""
-    paths = protected_paths(folder, protect)
-    gone = [r for r in expired_farming(recs, days, time.time() if now is None else now)
-            if not in_use(folder, r, paths)]
+    used = _used_now(folder, protect)
+    gone = [r for r in expired_farming(recs, days, time.time() if now is None else now) if not used(r)]
     deleted, failed = [], []
     keep = shared_files(folder, recs, gone)
-    gone_ids = {id(r) for r in gone if _delete_entry(folder, r, keep, deleted, failed)}
+    gone_ids = {id(r) for r in gone if not used(r) and _delete_entry(folder, r, keep, deleted, failed)}
     _failed("Farming-Aufnahmen aufräumen", failed)
     left = [r for r in recs if id(r) not in gone_ids]
     return left, deleted
@@ -336,16 +350,17 @@ def prune(folder: str, recs: list[Recording], limit: int, reserve: int = RESERVE
         except OSError:
             free = reserve
     total = sum(sizes.values())
-    paths = protected_paths(folder, protect)
-    failed = []
-    for r in sorted([r for r in left if not r.keep and not adopted(r) and not in_use(folder, r, paths)],
+    failed, used = [], _used_now(folder, protect)
+    for r in sorted([r for r in left if not r.keep and not adopted(r)],
                     key=lambda r: (prune_rank(r), r.t)):
         if (limit <= 0 or total <= limit) and free >= reserve:
             break
+        if used(r):
+            continue
         keep = shared_files(folder, left, [r])
         if os.path.normcase(os.path.abspath(rel_path(folder, r.file) or "")) in keep:
             continue                        # 1.57.174: another entry has the same video – no room to gain here
-        if not _delete_entry(folder, r, keep, deleted, failed):
+        if used(r) or not _delete_entry(folder, r, keep, deleted, failed):
             continue                        # 1.8.38: not deleted (open in a player): the entry stays and counts –
             #                                 dropped, the file was an orphan no later pass would ever remove
         freed = sum(sizes.pop(p, 0) for p in {os.path.normcase(os.path.abspath(p)) for p in
@@ -587,7 +602,8 @@ def settle_parts(folder: str, now: float | None = None) -> list[str]:
     finish it on its own, but the rename after it never comes, so "<clip>.mp4.tmp" stayed unlisted for good. A ".tmp"
     in Clips/ with one of the program's clip names (adopt_clip), untouched for PART_STALE_S and not written by a save
     of this process: whole → it gets its name and the clips list takes it; cut short → it goes. Someone else's file,
-    or one whole() cannot judge, stays. Returns the names given."""
+    or one whole() cannot judge, stays. An instant clip that never got out of the folder it was cut in (_settle_cuts)
+    follows the same way. Returns the names given."""
     now = time.time() if now is None else now
     cdir = clips_dir(folder)
     try:
@@ -624,6 +640,35 @@ def settle_parts(folder: str, now: float | None = None) -> list[str]:
         except OSError:
             continue                                         # still open (Windows): next look
         given.append(os.path.basename(target))
+    return given + _settle_cuts(folder, cdir, now)
+
+
+_CUT_DIR = re.compile(r"\.cut\.\d+\.[0-9a-f]{8}\.tmp")        # fsops.tmp_name of "cut" (Recorder._cut_clip)
+
+
+def _settle_cuts(folder: str, cdir: str, now: float) -> list[str]:
+    """Whole instant clips left in the folders they were cut in, into Clips/ under a free name. Nothing is deleted but the
+    folder, when it is empty then."""
+    given = []
+    try:
+        cuts = [os.path.join(cdir, n) for n in os.listdir(cdir) if _CUT_DIR.fullmatch(n)]
+    except OSError:
+        return []
+    for own in cuts:
+        try:
+            for name in [] if fsops.is_link(own) else os.listdir(own):
+                p = os.path.join(own, name)
+                if (part_key(p) in PARTS_WRITING or fsops.is_link(p) or now - os.path.getmtime(p) < PART_STALE_S
+                        or adopt_clip(name, []) is None or not whole(p)):
+                    continue
+                (stem, ext), target, n = os.path.splitext(name), name, 2
+                while os.path.lexists(os.path.join(cdir, target)):
+                    target, n = f"{stem} ({n}){ext}", n + 1
+                fsops.create_exclusive(p, os.path.join(cdir, target))
+                given.append(target)
+                os.rmdir(own)
+        except OSError:
+            continue                                         # held still, or no folder: the next look
     return given
 
 

@@ -126,7 +126,7 @@ def test_2_with_the_sound_left_to_the_user_nothing_is_known(obs, tmp_path):
 # ---- 4: the sound from before
 def _ffmpeg(monkeypatch, seconds, streams=5):
     """ffmpeg as far as the recorder needs it: every video is ``seconds`` long (None: it does not say)."""
-    def run(args, timeout=0):
+    def run(args, timeout=0, stop=None):
         if args[-2] == "-i":
             length = b"" if seconds is None else b"  Duration: 00:00:%05.2f, start: 0.0\n" % seconds
             return 1, length + b"".join(b"  Stream #0:%d: Audio: aac, 48000 Hz, stereo\n" % (n + 1) for n in range(streams))
@@ -234,6 +234,24 @@ def test_4_a_set_up_that_moves_something_during_the_round_makes_it_uncertain(obs
     assert _tracks_of_a_round(r, tmp_path, between) == 0
 
 
+@pytest.mark.parametrize("manual", [False, True])
+@pytest.mark.parametrize("change, tracks", [(True, 0), (False, 31)])
+def test_4_a_set_up_in_the_same_tick_of_the_clock_as_the_start_counts(obs, tmp_path, monkeypatch, manual, change, tracks):
+    """time.monotonic goes in steps of about 15 ms on Windows (Python 3.12). Control: one that changes nothing."""
+    monkeypatch.setattr(time, "monotonic", lambda: 1000.0)
+    r, _posted = _set_up(obs, tmp_path)
+    if manual:
+        r._manual_start({"label": "Coal Tower"})
+    else:
+        r._begin({"t": time.time(), "label": "Coal Tower"})
+    assert r.active["tracks"] == 31
+    if change:
+        obs.inputs["Spotify"] = {"muted": False}
+    _audio(r)
+    r._finish({})
+    assert obsrec.load_index(str(tmp_path))[-1].extra.get("tracks", 0) == tracks
+
+
 # ---- 1: the answer to somebody who asked for the upload
 def test_1_an_uncertain_clip_is_answered_in_the_window_when_it_was_asked_for(tmp_path):
     from fogscout.app_recordings import RecordingsTab
@@ -256,16 +274,20 @@ def test_1_an_uncertain_clip_is_answered_in_the_window_when_it_was_asked_for(tmp
 
 
 # ---- 13 (8/28): nothing to hear, as chosen
-def test_13_an_instant_clip_without_any_source_is_certain(obs, tmp_path, monkeypatch):
-    _ffmpeg(monkeypatch, 20.0)
+@pytest.mark.parametrize("streams", [0, 1, 5])
+def test_13_an_instant_clip_without_any_source_is_certain(obs, tmp_path, monkeypatch, streams):
+    """It is cut without sound, whatever the buffer has."""
+    _ffmpeg(monkeypatch, 20.0, streams)
     r, posted = _set_up(obs, tmp_path, clip_sources=())
     assert _f8(r, posted, tmp_path) is True
 
 
-@pytest.mark.parametrize("streams", [0, 1])
+@pytest.mark.parametrize("streams", [0, 1, 5])
 def test_13_an_instant_clip_whose_sound_could_not_be_left_out_is_not(obs, tmp_path, monkeypatch, streams):
-    """Control: one track is kept as it is, and none in a buffer that should have five is not a choice."""
+    """Control: not cut, the whole buffer is the clip – with the sound it has."""
     _ffmpeg(monkeypatch, 20.0, streams)
+    look = obsrec._run
+    monkeypatch.setattr(obsrec, "_run", lambda args, *a, **k: look(args, *a, **k) if args[-2] == "-i" else (1, b"failed"))
     r, posted = _set_up(obs, tmp_path, clip_sources=())
     assert _f8(r, posted, tmp_path) is False
 
@@ -396,6 +418,7 @@ def test_6_and_13_a_copy_that_lost_the_sound_is_made_again(fake, tmp_path, five_
     job = {"rel": "Clips/a.mkv", "kind": "clip", "title": "T", "mix": True, "copy": os.path.basename(name),
            "copy_ident": yt.identity(os.stat(name))}
     s = _Sound(tmp_path, five_tracks, jobs=[job])
+    obsrec.save_clips(obsrec.clips_dir(s.folder), [obsrec.Clip(file="a.mkv", t=1.0)])      # made in the editor
     if known:
         s.up._checked.add(os.path.basename(name))
     s.tick()
@@ -623,9 +646,9 @@ def _two(tmp_path, five_tracks, first="Clips/a.mkv"):
 
 
 def _run(s, n=30):
-    """The thread's rounds as they come – no wait is taken away, nor over meanwhile (the fixture's 0.3 s are, on a busy PC)."""
+    """The thread's rounds as they come – no wait is taken away, nor over meanwhile, however long the PC takes for them."""
     with pytest.MonkeyPatch.context() as m:
-        m.setattr(yt, "RETRY_S", 60.0)
+        m.setattr(yt, "RETRY_S", 1e9)
         for _i in range(n):
             s.up._command(*(s.up.cmds.get() if not s.up.cmds.empty() else (None, None)))
             s.up._tick()
@@ -689,6 +712,7 @@ def test_20_a_playlist_that_does_not_answer_does_not_hold_up_the_next(fake, tmp_
 def test_20_the_folder_that_comes_a_moment_after_the_start_costs_no_minute(fake, tmp_path):
     folder = str(tmp_path / "rec")
     test_ytupload._video(folder, "Clips/a.mkv", 1000)
+    obsrec.save_clips(obsrec.clips_dir(folder), [obsrec.Clip(file="a.mkv", t=1.0)])
     events = []
     up = yt.Uploader(lambda k, d: events.append((k, d)), cache=str(tmp_path / "c"))
     up.configure(True, test_ytupload.CID, test_ytupload.SECRET, "private", test_ytupload.spotify.protect("ref-ok"),

@@ -9,7 +9,7 @@ import os
 import sys
 import threading
 import time
-from . import __version__, backups, fsops, i18n, obsoverlay, obsrec, overview, qt_theme, regions, spotify, status, tooltip, whatsnew
+from . import __version__, backups, fsops, i18n, obsoverlay, obsrec, overview, qt_theme, regions, spotify, status, tooltip, whatsnew, ytupload
 from . import uimodel as ui
 from .capture import IS_WIN, foreground_root, is_game_window
 from . import autostart
@@ -869,12 +869,18 @@ class SettingsTab:
                            error=e))
             return
         self._log(_("Einstellungen vor dem Zurücksetzen gesichert: {name}", name=os.path.basename(kept)), "System")
+        from . import askai
         old = self.settings.data
         self.settings.data = reset_data(old)
+        askai.book(old, self.settings.data)             # FSC-0036: the old ones stay when the new cannot be saved
         self._no_bar_defaults(self.settings.data)       # 1.46.8: the defaults of this screen, like a first start
         if not self._settings_replaced(old, _("Alle Einstellungen zurücksetzen")):
             return
         self._log(_("Alle Einstellungen zurückgesetzt."), "System")
+        yt = getattr(self, "youtube", None)
+        if yt is not None and not yt.clear():            # FSC-0032: it stood in the settings before; the next start asks
+            self._log(_("YouTube: Die Warteschlange liess sich nicht leeren. Beim nächsten Start fragt Fog Scout, ob "
+                        "ihre Uploads hochgehen."), "Fehler")        # … as there is no client id (_youtube_init)
         from . import restart
         try:
             ok = restart.spawn_helper(self.root_dir)
@@ -894,6 +900,7 @@ class SettingsTab:
         try:
             data = read_backup(path, self.settings.data)
             askai.lines_only(data)
+            hint = ytupload.keep_sound(data, self.settings.data, getattr(self, "youtube", None))
         except ValueError as e:
             self._inform(_("Einstellungen importieren"),
                          _("Das ist keine Einstellungsdatei von Fog Scout ({error}).", error=e))
@@ -902,7 +909,7 @@ class SettingsTab:
                          _("Alle Einstellungen durch die aus der Datei ersetzen – auch deine Notizen je Map und "
                            "Killer, Favoriten und Schnitt-Vorlagen? Eine Kopie der jetzigen Einstellungen kommt "
                            "vorher nach {folder}. Das Programm startet danach neu.",
-                           folder=os.path.join(self.data_dir, "backup")),
+                           folder=os.path.join(self.data_dir, "backup")) + ("\n\n" + hint if hint else ""),
                          lambda: self._import_settings(path), ok_text=_("Importieren"), danger=True):
             return
         self._import_settings_go(path, data)
@@ -938,7 +945,12 @@ class SettingsTab:
                          _("Die Einstellungen konnten nicht gesichert werden – nichts importiert ({error}).", error=e))
             return
         self._log(_("Einstellungen vor dem Import gesichert: {name}", name=os.path.basename(kept)), "System")
+        from . import askai
+        askai.book(self.settings.data)                      # FSC-0036: before this PC's values are taken over
         keep_local(data, self.settings.data)                # FSC-0022 (5): not as they were when the file was read
+        hint = ytupload.keep_sound(data, self.settings.data, getattr(self, "youtube", None))
+        if hint:                                            # FSC-0032: queued since the question
+            self._log(hint, "System")
         from . import editcommands
         unclean = ""
         try:                    # FSC-0029 (16): what an answer had hidden in them goes now, not only at the next start
@@ -1013,7 +1025,8 @@ class SettingsTab:
                 return bool(st.get("youtube_client_id")) and bool(self.yt_secret_var.get().strip())
             return None
         if key == "claude":
-            return {"paste": bool(self.cl_key_var.get().strip()),
+            from . import askai                 # any text counted, also one the status line calls no key
+            return {"paste": askai.valid_key(askai.Key(self._ai_name(), self.cl_key_var.get())),
                     "uses": any(st.get(k, False) for k in ("claude_on", "claude_editor", "claude_image",
                                                            "claude_frame", "claude_stats"))}.get(step)
         return None
@@ -1373,8 +1386,9 @@ class SettingsTab:
         self._rec_depends()
         if save and not self._voices_waiting:
             self._voices_check()
-        folder = cfg.folder
-        self.rec_folder_var.set(folder if folder else _("(kein Ordner gewählt)"))
+        from .qt_common import soft_wrap
+        folder = cfg.folder                    # FSC-0061: a long name in the path made the page wider than the window
+        self.rec_folder_var.set(soft_wrap(folder) if folder else _("(kein Ordner gewählt)"))
         self.rec_ffmpeg_var.set(_("ffmpeg fehlt (Paket imageio-ffmpeg) – start.bat installiert es beim nächsten Start; "
                                   "bis dahin bleibt der Vorlauf eine eigene Datei.")
                                 if cfg.merge and cfg.pre and obsrec.ffmpeg_exe() is None else "")
@@ -1389,8 +1403,8 @@ class SettingsTab:
 
     def _rec_clip_source_changed(self, key):
         """1.57.216: a source of the F8 clip – Discord or the microphone switched on: the note on consent (once)."""
+        self._yt_sound_now()                              # an upload under way must not go on with the old choice
         self._rec_setting()
-        self._youtube_tick()                              # FSC-0021: an upload under way must not go on with the old choice
         if key in VOICE_SOURCES and self.rec_clip_src_vars[key].get():
             self._voices_tell()
 
@@ -1514,7 +1528,16 @@ class SettingsTab:
                 self._log(_("Aufnahmen gelöscht (Platz): {n}", n=len(d.get("files") or [])), "System")
             self._rec_dirty = True
         elif kind == "clip":                    # 1.6: F8 instant clip
-            if d.get("ok"):
+            if d.get("ok") and d.get("whole"):  # not cut: the whole buffer is kept – never uploaded by itself
+                self._log(_("Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}", file=d.get("file", "")),
+                          "Fehler")
+                if self.settings.get("youtube_on", False) and self._yt_ready():
+                    self._log(_("YouTube: ein ganzer Puffer geht nicht von selbst hoch, nur von Hand."), "System")
+                self._rec_dirty = True
+                self._clip_toast(_("Clip nicht geschnitten"), _("Der ganze Puffer ist behalten: {file}", file=d.get("file", "")),
+                                 5)
+                self._rec_card_clip_saved(d.get("file", ""))
+            elif d.get("ok"):
                 self._log(_("Sofort-Clip gespeichert ({n} s): {file}", n=d.get("seconds", 0), file=d.get("file", "")),
                           "System")
                 self._rec_dirty = True
@@ -1736,6 +1759,10 @@ class SettingsTab:
                 res = (False, f"{type(e).__name__}: {e}")
             if res is not None:
                 self.events.put(("setup_done", res[0], res[1]))
+            try:
+                autostart.repair_pins(self.root_dir)            # after ensure: it may just have removed an old task
+            except Exception:
+                pass                                            # the other shortcuts start it all the same
             try:
                 auto = autostart.ensure_autostart(self.root_dir, self.settings.get("autostart", True),
                                                   renew=bool(res and res[0]))

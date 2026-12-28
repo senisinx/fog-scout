@@ -408,7 +408,7 @@ def page_head(title: str, page_key: str = "") -> QVBoxLayout:
         back.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
         back.clicked.connect(lambda _c=False, b=back, k=parent[0]: getattr(b.window(), "show_page", lambda _k: None)(k))
         head.addWidget(back, 0, Qt.AlignLeft)
-    head.addWidget(_label(title, "h1"))
+    head.addWidget(_label(title, "h1", wrap=True))       # FSC-0061: "Einrichtung: Aufnahmen mit OBS" in a small window
     sub = PAGE_SUBTITLES.get(page_key)
     if sub:
         head.addWidget(_label(_(sub), "subtitle", wrap=True))

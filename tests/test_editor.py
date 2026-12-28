@@ -147,9 +147,9 @@ def test_playback_runs_through_the_clips_in_play_order_and_at_their_tempo(qapp, 
         win.timeline.set_parts(win.parts)
         win._commit()
         win.goto(0.0)
-        assert win.preview.now == pytest.approx(8.0) and win.pos == 0.0
+        assert win._src_pos() == pytest.approx(8.0) and win.pos == 0.0
         win.goto(2.5)
-        assert win.preview.now == pytest.approx(2.0)                          # 0.5 s into the ×4 clip = 2 s of source
+        assert win._src_pos() == pytest.approx(2.0)                           # 0.5 s into the ×4 clip = 2 s of source
         win.goto(0.0)
         seen = []
         orig = win._played_at
@@ -825,10 +825,11 @@ def test_editor_sliders_draw_a_thin_track_not_a_grey_box(qapp):
             frame.show()
             qapp.processEvents()
             img = s.grab().toImage()
-            track = sum(1 for y in range(img.height()) if img.pixelColor(img.width() - 12, y).name() == c["border"])
-            filled = {img.pixelColor(10, y).name() for y in range(img.height())}
+            r = img.devicePixelRatio()
+            track = sum(1 for y in range(img.height()) if img.pixelColor(img.width() - round(12 * r), y).name() == c["border"])
+            filled = {img.pixelColor(round(10 * r), y).name() for y in range(img.height())}
             frame.close()
-            assert 0 < track <= 6 < img.height(), (dark, enabled, track, img.height())
+            assert 0 < track <= 6 * r < img.height(), (dark, enabled, track, img.height(), r)
             assert (c["accent"] if enabled else c["border"]) in filled
 
 

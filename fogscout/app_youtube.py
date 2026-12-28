@@ -1,6 +1,6 @@
 """Mixin of App (1.10): YouTube upload – the settings card under Einstellungen → Verbindungen (client id and
-secret, login, privacy, status), the events of the ``ytupload.Uploader`` thread, the queue the settings keep,
-and what the recordings tab needs (enqueue a clip or a round, links of uploaded videos)."""
+secret, login, privacy, status), the events of the ``ytupload.Uploader`` thread, and what the recordings
+tab needs (enqueue a clip or a round, links of uploaded videos)."""
 from __future__ import annotations
 
 import os
@@ -16,15 +16,24 @@ from .lobby import killer_label_en
 FOLDER_EVERY_S = 5.0      # recorder.folder() asks every drive letter on Windows – not four times a second
 
 
+def sound_sources(settings) -> tuple:
+    """The sources chosen for the one sound of a round (the instant clips' own)."""
+    chosen = settings.get("rec_clip_sources") or ()
+    return tuple(k for k in obsrec.SOURCES if k in chosen)
+
+
 class YouTubeUpload:
     def _youtube_init(self):
         self.youtube = ytupload.Uploader(lambda kind, data: self.events.put(("youtube", kind, data)),
-                                         cache=os.path.join(self.data_dir, "cache", "youtube"))
-        self.youtube.start()
+                                         cache=os.path.join(self.data_dir, "cache", "youtube"),
+                                         store=os.path.join(self.data_dir, ytupload.QUEUE_FILE))
         self._yt_sent = None                 # (paused, folder, sources) last given to the thread
         self._yt_folder, self._yt_folder_at = "", 0.0
         self._yt_queued = set()              # rels waiting (mirror of the thread's queue, for the tables)
-        self._youtube_setting(save=False)
+        self._youtube_setting(save=False)    # reads the queue, before the thread looks for work
+        if not self.settings.get("youtube_client_id"):
+            self.youtube.hold()              # started over or not readable: the choice of the sound was another one
+        self.youtube.start()
 
     # ---------------------------------------------------------- settings card (Einstellungen → Verbindungen)
     def _youtube_card(self, more):
@@ -137,16 +146,27 @@ class YouTubeUpload:
                     self._log(_("YouTube: Client-Secret gilt nur bis zum Beenden – die Windows-Verschlüsselung ist "
                                 "nicht verfügbar, darum wird es nicht gespeichert."), "System")
             self.settings.set("youtube_privacy", privacy)
-            self.settings.set("youtube_one_sound", one_sound)
             self.settings.set("youtube_playlists", manage)
             for key, pid in playlists.items():
                 self.settings.set(f"youtube_playlist_{key}", pid)
             self._save_soon()
+        sound = one_sound != bool(self.settings.get("youtube_one_sound", True))
+        if sound:
+            self.settings.set("youtube_one_sound", one_sound)
         self.youtube.configure(on, cid, secret, privacy, self.settings.get("youtube_token", ""),
                                self.settings.get("youtube_queue") or [], self.settings.get("youtube_quota") or {},
-                               manage=manage, playlists=playlists, one_sound=one_sound)
-        self._yt_queued = {str(d.get("rel")) for d in (self.settings.get("youtube_queue") or [])
-                           if isinstance(d, dict) and d.get("rel")}
+                               manage=manage, playlists=playlists, one_sound=one_sound, sources=sound_sources(self.settings))
+        if sound and not self.settings.save():               # FSC-0032: at once – the program may end before _save_soon
+            self._save_soon()
+        self._yt_mirror(self.youtube.rows())
+
+    def _yt_sound_now(self):
+        """FSC-0032: a source for the one sound was ticked or taken out: the uploader learns it and the disk has it before
+        anything that can take long – looking for the recordings folder took seconds, and the old choice went up."""
+        self.settings.set("rec_clip_sources", [k for k in obsrec.SOURCES if self.rec_clip_src_vars[k].get()])
+        self.youtube.set_sources(sound_sources(self.settings))
+        if not self.settings.save():
+            self._save_soon()
 
     def _youtube_login(self):
         self._youtube_setting()
@@ -246,11 +266,10 @@ class YouTubeUpload:
         if yt is None:
             return
         now = time.time()
-        # 1.38.23 (PERF-7): off, nothing queued and no copy left over – no drive lookup
-        if (yt.on or yt.jobs or yt.sweeping) and now - self._yt_folder_at >= FOLDER_EVERY_S:
+        # 1.38.23 (PERF-7): off, nothing queued, no copy left over and no link to tell – no drive lookup
+        if (yt.on or yt.jobs or yt.sweeping or yt.told) and now - self._yt_folder_at >= FOLDER_EVERY_S:
             self._yt_folder, self._yt_folder_at = self.recorder.folder() or "", now
-        chosen = self.settings.get("rec_clip_sources") or ()
-        state = (self._yt_pause_wanted(), self._yt_folder, tuple(k for k in obsrec.SOURCES if k in chosen))
+        state = (self._yt_pause_wanted(), self._yt_folder, sound_sources(self.settings))
         if state != self._yt_sent:
             self._yt_sent = state
             yt.set_state(state[0], state[2], state[1])    # FSC-0021: at once, never half of it
@@ -262,6 +281,7 @@ class YouTubeUpload:
         in_game = getattr(self, "game", None) is not None
         return in_game and str((getattr(self, "_queue", None) or {}).get("state", "idle")) != "idle"
 
+    _yt_up = frozenset()                 # rels in the queue whose video is up: only the playlist is still to come
     _yt_asked = frozenset()              # clips put into the queue by hand (a new one goes by itself, quietly)
 
     # ---------------------------------------------------------- events from the thread
@@ -275,20 +295,29 @@ class YouTubeUpload:
             self.settings.set("youtube_token", str(data or ""))
             self._save_soon()
         elif kind == "queue":
-            rows = self._yt_keep(data)
-            self._yt_queued = {str(d.get("rel")) for d in rows if d.get("rel")}
+            self._yt_mirror(data)
             self._rec_dirty = True
-        elif kind == "quota":
-            self.settings.set("youtube_quota", dict(data or {}))
-            self._save_soon()
+        elif kind == "store":                                 # FSC-0032: the queue lies in its own file
+            if data == "broken":
+                text = _("YouTube: Die Upload-Warteschlange war nicht lesbar und beginnt leer. Die alte Datei liegt als "
+                         "{file} daneben.", file=ytupload.QUEUE_FILE + ".broken")
+                self._log(text, "Fehler")
+                self._inform(_("YouTube"), text)
+            else:
+                self._yt_old_values()
+                self._yt_ask_held()
         elif kind == "done":
-            self.youtube.told.pop(data.get("rel", ""), None)
             self.recorder.set_link(data.get("kind", "clip"), data.get("rel", ""), data.get("id", ""))
             # 1.38.57 (security review): no video link in the log (it is pasted into issues; an unlisted/private
             # video stays findable) – the link is in the index, reachable per right-click
             self._log(_("YouTube: hochgeladen – {file}", file=os.path.basename(data.get("rel", ""))), "System")
             if not (self.game is not None and not self.simulate and is_game_window(foreground_root())):
                 self._note(_("YouTube"), _("Hochgeladen: {file}", file=os.path.basename(data.get("rel", ""))))
+        elif kind == "failed" and data.get("maybe"):          # FSC-0032 (user): only told, never sent again by itself
+            text = _("YouTube: {file} ist vielleicht schon oben – bitte auf YouTube nachsehen. Von selbst lädt Fog Scout "
+                     "das Video nicht noch einmal hoch.", file=os.path.basename(data.get("rel", "")))
+            self._log(text, "Fehler")
+            self._inform(_("YouTube"), text)
         elif kind == "failed":
             text = _("YouTube: nicht hochgeladen – {file}: {why}", file=os.path.basename(data.get("rel", "")),
                      why=data.get("why", ""))
@@ -306,39 +335,84 @@ class YouTubeUpload:
             else:
                 self._log(_("YouTube: Playlists nicht geladen – {why}", why=data.get("why", "")), "Fehler")
         elif kind == "playlist":
-            file, pid = os.path.basename(data.get("rel", "")), str(data.get("playlist") or "")
+            file = os.path.basename(data.get("rel", ""))
             if data.get("ok"):
-                self._log(_("YouTube: {file} in Playlist „{name}“ einsortiert", file=file,
-                            name=self._yt_pl_names().get(pid, pid)), "System")
+                self._log(_("YouTube: {file} in die Playlist einsortiert", file=file), "System")     # FSC-0071: never its title
             else:
                 self._log(_("YouTube: {file} hochgeladen, aber nicht in die Playlist – {why}", file=file,
                             why=data.get("why", "")), "Fehler")
 
-    def _yt_keep(self, rows) -> list:
-        """FSC-0021: the queue ``rows`` into the settings and on the disk as soon as the app hears of it, not 0.6 s later: a
-        job taken back returned after the program ended in between, and an upload whose session was not stored went up a
-        second time. A locked settings file is written later (_save_soon). What the thread has not come to yet counts
-        already (Uploader.with_waiting)."""
-        rows = self.youtube.with_waiting(rows)
-        self.settings.set("youtube_queue", rows)
-        if not self.settings.save():
-            self._save_soon()
-        return rows
+    def _yt_mirror(self, rows):
+        """The queue ``rows`` for the tables and menus: what is in it, and what of that is up already."""
+        rows = [d for d in rows if isinstance(d, dict) and d.get("rel")]
+        self._yt_queued = {str(d["rel"]) for d in rows}
+        self._yt_up = {str(d["rel"]) for d in rows if d.get("video")}
+
+    def _yt_old_values(self):
+        """FSC-0032: queue and count of older versions out of the settings – only once the new file lies there."""
+        if self.settings.get("youtube_queue") or self.settings.get("youtube_quota"):
+            self.settings.set("youtube_queue", [])
+            self.settings.set("youtube_quota", {})
+            if not self.settings.save():
+                self._save_soon()
+
+    HELD_NAMES = 8                       # this many files are named in the question
+
+    def _yt_ask_held(self):
+        """FSC-0032 (user): asked once, for all together, whether uploads of an older version (or of settings that are
+        gone, _youtube_init, or chose another sound, Uploader._load) still go up.
+        Until then none of them does; the answer is kept in the queue. Closing the
+        question is a no: the files stay, and what is up cannot be taken back."""
+        held = self.youtube.held()
+        if not held:
+            return
+        names = [os.path.basename(rel) for rel in held[:self.HELD_NAMES]]
+        if len(held) > len(names):
+            names.append(_("… und {n} weitere", n=len(held) - len(names)))
+        self._ask(_("Wartende YouTube-Uploads"),
+                  _("Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen "
+                    "werden? Bis zu deiner Antwort geht keiner davon hoch. Für den Ton gilt, was jetzt in den Einstellungen "
+                    "gewählt ist. „Nicht hochladen“ nimmt sie aus der "
+                    "Warteschlange, die Dateien bleiben.", n=len(held), files="\n".join(names)),
+                  lambda: self._yt_held_answer(True), ok_text=_("Hochladen"), cancel_text=_("Nicht hochladen"),
+                  unasked=True, no=lambda: self._yt_held_answer(False))
+
+    def _yt_held_answer(self, yes: bool):
+        held = self.youtube.held()
+        if not yes:
+            self.youtube.remove(*held)
+            self._log(_("YouTube: {n} Uploads von früher aus der Warteschlange genommen.", n=len(held)), "System")
+            return
+        folder = self.recorder.folder() or ""                      # FSC-0071: once – it asks every drive letter
+        lost = self.youtube.release({rel: self._yt_ident(rel, folder) for rel in held})
+        if len(held) > len(lost):
+            self._log(_("YouTube: {n} Uploads von früher freigegeben.", n=len(held) - len(lost)), "System")
+        if lost:
+            self._yt_not_queued(lost[0], self._yt_unread(), more=len(lost) - 1)
+
+    @staticmethod
+    def _yt_unread() -> str:
+        return _("die Datei ist gerade nicht lesbar")
+
+    def _yt_not_queued(self, rel: str, why: str, more: int = 0, show: bool = True):
+        text = _("YouTube: nicht eingereiht – {file}: {why}", file=os.path.basename(rel), why=why)
+        if more:
+            text += " " + _("… und {n} weitere", n=more)
+        self._log(text, "Fehler")
+        if show:
+            self._inform(_("YouTube"), text)
 
     YT_QUIT_S = 1.0                      # quitting waits this long for the upload thread, after Uploader.quit
 
     def _yt_quit(self):
-        """Before the settings are saved for the last time: the thread is told to end and waited for a moment (it may still
-        be sending then), and what it knows by now is stored – its events are not looked at any more."""
+        """The thread is told to end and waited for a moment (it may still be sending then). Its queue is in its file
+        already; the links of videos that came up are stored here – its events are not looked at any more. FSC-0071: they
+        stay in that file as well, and the next start tells them once more."""
         yt = self.youtube
         yt.quit()
         if yt.is_alive():
             yt.join(timeout=self.YT_QUIT_S)
-        rows, quota = yt.state_now()
-        if rows is not None:
-            self.settings.set("youtube_queue", yt.with_waiting(rows))
-        if quota is not None:
-            self.settings.set("youtube_quota", quota)
+        yt.flush()
         for d in list(yt.told.values()):                          # up, and the index does not have the link yet
             self.recorder.set_link(d["kind"], d["rel"], d["id"])
 
@@ -347,28 +421,37 @@ class YouTubeUpload:
         return killer_label_en(self._killer_of(killer)) if role == "killer" and killer else (self._role_name(role) or "")
 
     def _yt_enqueue(self, kind: str, rel: str, label: str, role: str, killer: str, t: float, seconds: float = 0.0,
-                    source: float = 0.0, tracks=0, mix=False):
+                    source: float = 0.0, tracks=0, mix=False, ident=""):
         """A file of the recordings folder into the upload queue (nothing twice). ``tracks``: the audio tracks OBS wrote
         into a round, as its index entry says (FSC-0021, 0/None = it does not). ``mix``: a clip's first track is for
         certain the sound chosen for it (Clip.mix). ``source``: the start of the round
         a clip came from (a round's own is ``t``) – 1.57.206: the title names the killer of that round, 1.57.208: and
-        its role (RecordingsTab._who_played)."""
+        its role (RecordingsTab._who_played). ``ident``: the file the user said yes to (_yt_ask_again)."""
         yt = getattr(self, "youtube", None)
         if yt is None or not rel or rel in self._yt_queued:
             return False
         if not self._yt_video(rel):
             return False
+        ident = ident or self._yt_ident(rel)
+        if not ident or not yt.ready:                             # FSC-0032: another file could go up under its name
+            self._yt_not_queued(rel, self._yt_unread() if not ident else _("die Warteschlange ist gerade nicht lesbar"),
+                                show=kind == "round" or rel in self._yt_asked)
+            return False
         start = t if kind == "round" else source
         rnd = next((r for r in self._joined().rounds if r.t == start), None) if start else None
         role, killer = self._who_played(SimpleNamespace(role=role, killer=killer), rnd)
         title, text = ytupload.describe(kind, label or "", self._yt_who(role, killer), t, seconds)
-        yt.add(ytupload.Job(rel=rel.replace(os.sep, "/"), kind=kind, title=title, description=text,
-                            ident=self._yt_ident(rel), tracks=tracks if type(tracks) is int and tracks > 0 else 0,
-                            mix=mix is True))
-        self._yt_keep(self.settings.get("youtube_queue"))
         self._yt_queued.add(rel)
+        self._rec_protect()                                       # FSC-0071: first – cleaning up may be under way
+        stored = yt.add(ytupload.Job(rel=rel.replace(os.sep, "/"), kind=kind, title=title, description=text,
+                                     ident=ident, tracks=tracks if type(tracks) is int and tracks > 0 else 0,
+                                     mix=mix is True))
+        self._yt_up = self._yt_up - {rel}
         self._rec_dirty = True
         self._log(_("YouTube: in die Warteschlange – {file}", file=os.path.basename(rel)), "System")
+        if not stored:
+            self._log(_("YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, geht {file} nicht hoch.",
+                        file=os.path.basename(rel)), "Fehler")
         return True
 
     def _yt_dequeue(self, rel: str):
@@ -377,11 +460,13 @@ class YouTubeUpload:
         yt = getattr(self, "youtube", None)
         if yt is None or rel not in self._yt_queued:
             return
-        yt.remove(rel.replace(os.sep, "/"))
-        self._yt_keep(self.settings.get("youtube_queue"))
+        stored = yt.remove(rel.replace(os.sep, "/"))
         self._yt_queued.discard(rel)
         self._rec_dirty = True
         self._log(_("YouTube: aus der Warteschlange genommen – {file}", file=os.path.basename(rel)), "System")
+        if not stored:
+            self._log(_("YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start "
+                        "wieder in der Warteschlange.", file=os.path.basename(rel)), "Fehler")
 
     def _yt_auto_clip(self, name: str, label: str, role: str, killer: str, t: float, seconds: float = 0.0,
                       source: float = 0.0, mix=False):
@@ -399,10 +484,10 @@ class YouTubeUpload:
         return bool(folder) and (os.path.normcase(os.path.abspath(os.path.dirname(path)))
                                  == os.path.normcase(os.path.abspath(obsrec.clips_dir(folder))))
 
-    def _yt_ident(self, rel: str) -> str:
-        """1.57.174: which file is queued (ytupload.identity); "" when it cannot be looked at now – the uploader then
-        takes the one it finds first."""
-        folder = self.recorder.folder()
+    def _yt_ident(self, rel: str, folder: str | None = None) -> str:
+        """1.57.174: which file is queued (ytupload.identity); "" when it cannot be looked at now. ``folder``: the
+        recordings folder, if it was looked for already ("" = not there)."""
+        folder = self.recorder.folder() if folder is None else folder
         path = obsrec.rel_path(folder, rel) if folder else None
         try:
             return ytupload.identity(os.stat(path)) if path else ""
@@ -419,10 +504,52 @@ class YouTubeUpload:
         return yt is not None and yt.linked
 
     def _yt_mark(self, rel: str, video_id: str) -> str:
-        """What the tables show in their YouTube column."""
-        if video_id:
+        """What the tables show in their YouTube column. FSC-0057: waiting goes before the video of an earlier upload."""
+        if video_id and not self._yt_waits(rel):
             return "✓"
         return "…" if rel in self._yt_queued else ""
+
+    def _yt_linking(self, rel: str) -> bool:
+        """FSC-0071: the file's video is up and the index does not have its link yet: no other upload of it until then."""
+        return rel.replace(os.sep, "/") in self.youtube.told
+
+    def _yt_waits(self, rel: str) -> bool:
+        """The file is still to be sent (not: its video is up and only the playlist is missing)."""
+        return rel in self._yt_queued and rel not in self._yt_up
+
+    def _yt_menu(self, rel: str, video_id: str, uploadable: bool, again: bool) -> list:
+        """The YouTube entries of a clip's or a recording's right-click menu. ``uploadable``/``again``: a first upload,
+        one more of a file that has a video, can be asked for now. FSC-0057: a video deleted on YouTube is never noticed
+        (nothing is asked there), so the second upload is offered beside the links – here only, not on the button."""
+        items = []
+        if video_id:                                                               # 1.10
+            items += [("yt_link", _("YouTube-Link kopieren"), True), ("yt_open", _("Auf YouTube öffnen"), True)]
+        if self._yt_waits(rel) or (rel in self._yt_queued and not video_id):       # 1.57.190
+            items += [("yt_cancel", _("Aus der YouTube-Warteschlange nehmen"), True)]
+        elif video_id:
+            items += [("yt_again", _("Erneut auf YouTube hochladen …"), again)]
+        else:
+            items += [("youtube", _("Auf YouTube hochladen"), uploadable)]
+        return items + [None]
+
+    def _yt_ask_again(self, rel: str, go):
+        """FSC-0057: before a file that has a video goes up once more. The video there stays as it is. FSC-0071: the yes is
+        for the file that lay there when it was asked: ``go(ident)`` queues that one."""
+        asked = self._yt_ident(rel)
+        if not asked:
+            self._yt_not_queued(rel, self._yt_unread())
+            return
+
+        def yes():
+            now = self._yt_ident(rel)
+            if now == asked:
+                go(asked)
+            else:
+                self._yt_not_queued(rel, _("die Datei ist inzwischen eine andere") if now else self._yt_unread())
+        self._ask(_("Erneut auf YouTube hochladen"),
+                  _("{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. "
+                    "Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.",
+                    file=os.path.basename(rel)), yes, ok_text=_("Hochladen"))
 
     def _yt_copy_link(self, video_id: str):
         self.root.clipboard_set(ytupload.video_url(video_id))

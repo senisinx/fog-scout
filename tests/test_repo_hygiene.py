@@ -1,5 +1,6 @@
 """The repository is public (security check, Oct 2026): no runtime files and nothing that looks like a secret in the
 tracked files. A cheap guard, not a scanner – it only catches the obvious kinds again."""
+import fnmatch
 import os
 import re
 import shutil
@@ -11,13 +12,13 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # CLAUDE.md "Laufzeitdateien, nicht committen"
-RUNTIME = re.compile(r"(^|/)(settings\.json(\.broken)?|(fogscout|dbdmapscout)\.log|diagnose\.txt|rounds\.jsonl|"
+RUNTIME = re.compile(r"(^|/)((settings|youtube_queue)\.json(\.broken)?|\.youtube_queue\.json\..*\.tmp|(fogscout|dbdmapscout)\.log|diagnose\.txt|rounds\.jsonl|"
                      r"official\.jsonl|(rounds|official)-archive\.jsonl|update_status\.txt|(fogscout|dbdmapscout)-crash(-last)?\.txt|"
                      r"(fogscout|dbdmapscout)-matches.*\.json|(fogscout|dbdmapscout)-structure\.json)$|"
                      r"(^|/)(debug|user_maps|cache|backup|\.venv)/|^corpus/")
 SECRET = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|"
                     r"github_pat_[A-Za-z0-9_]{40,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|"
-                    r"sk-ant-(?:api|admin)\d{2}-[A-Za-z0-9_-]{40,}|"      # review F-02: the user's own Claude key
+                    r"sk-ant-[a-z]{2,20}\d{0,3}-[A-Za-z0-9_-]{40,}|"      # review F-02: the user's own Claude key, of any kind
                     r"sk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{40,}|(?<![A-Za-z0-9-])sk-[A-Za-z0-9]{40,}")   # OpenAI's (FSC-0016)
 TEXT = (".py", ".js", ".md", ".bat", ".txt", ".json", ".yml", ".yaml", ".cfg", ".toml", ".ini")
 
@@ -33,6 +34,15 @@ def _tracked():
 
 def test_no_runtime_file_is_tracked():
     assert [p for p in _tracked() if RUNTIME.search(p)] == []
+
+
+def test_what_a_broken_off_write_of_the_queue_leaves_is_known():
+    """FSC-0032: fsops.tmp_name beside youtube_queue.json – titles and upload addresses."""
+    from fogscout import fsops
+    name = os.path.basename(fsops.tmp_name("youtube_queue.json"))
+    assert RUNTIME.search(name) and RUNTIME.search("x/" + name)
+    with open(os.path.join(ROOT, ".gitignore"), encoding="utf-8") as fh:
+        assert any(fnmatch.fnmatch(name, line.strip()) for line in fh if line.startswith(".youtube"))
 
 
 def test_no_tracked_text_file_holds_a_key_or_token():
@@ -54,6 +64,8 @@ def test_an_anthropic_key_is_recognised_but_not_the_prefix_in_texts():
     head = "sk-" + "ant-"
     assert SECRET.search(head + "api03-" + "A" * 80 + "-x_Q")
     assert SECRET.search("key = '" + head + "admin01-" + "b" * 48 + "'")
+    for kind in ("usr-", "usr01-", "oat01-"):                        # any kind, a login token as well
+        assert SECRET.search(head + kind + "A" * 80 + "-x_Q"), kind
     for harmless in (head, head + "api03-", "beginnt mit " + head + ".", head + "api03-" + "x" * 12,
                      "(" + head + "…)"):
         assert not SECRET.search(harmless), harmless

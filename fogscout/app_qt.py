@@ -94,6 +94,8 @@ def ui_layout(w, reg: dict):
             node["px"] = int(w._dbdms_px)
         if getattr(w, "_dbdms_px_max", None):        # 1.55: … that grows to this width where its row has room
             node["px_max"] = int(w._dbdms_px_max)
+        if getattr(w, "_dbdms_whole", None):         # FSC-0061: … and is never narrower than its longest entry
+            node["whole"] = True
         if getattr(w, "_dbdms_slot", None):          # 1.57.95: drawn as a place of a build (the calculator)
             node["slot"] = str(w._dbdms_slot)
         if getattr(w, "_dbdms_name", None):          # 1.55.7: the accessible name of a choice without a label
@@ -450,18 +452,20 @@ class QtShell:
             log.debug("warm pages", exc_info=True)
 
     def _ask(self, title, text, retry, parent=None, ok_text=None, danger=False, cancel_text=None,
-             unasked=False) -> bool:
+             unasked=False, no=None) -> bool:
         """OK/Cancel before something that cannot be undone: a small window to answer (1.8.44, before a bar at
         the top; MessageBox, shown with show() – exec() would stop the timers); OK runs ``retry`` again, which then
         gets True here. 1.23 (audit, prompt.md): ``ok_text`` = the verb on the button instead of "OK" ("Löschen"),
         ``danger`` = it deletes or replaces data – the button is red and Cancel is the default (Enter, focus).
         ``cancel_text`` = the other button ("Später") instead of "Abbrechen". 1.57.181: ``unasked`` = no click of the
-        user led here – the window stays where it is, nothing takes the focus and Enter means Cancel."""
+        user led here – the window stays where it is, nothing takes the focus and Enter means Cancel. ``no`` (FSC-0032):
+        runs when the answer was the other button or the window was closed."""
         if getattr(self, "_confirmed", False):
             self._confirmed = False
             return True
         self._qt_put_question((title, text, retry, ok_text, bool(danger))
-                              + ((cancel_text, bool(unasked)) if cancel_text or unasked else ()))
+                              + ((cancel_text, bool(unasked)) if cancel_text or unasked or no else ())
+                              + ((no,) if no else ()))
         if self.qt is not None:
             if not unasked:
                 self.qt.bring_to_front()
@@ -525,6 +529,8 @@ class QtShell:
                 q[2]()
             finally:
                 self._confirmed = False
+        elif q is not None and not ok and len(q) > 7:
+            q[7]()
 
     def _qt_post(self, action, arg=None):
         """Called from Qt slots: the click is handled in _poll (one place, in order with the other events) – since

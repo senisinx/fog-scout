@@ -182,7 +182,8 @@ def served(reply: dict) -> tuple:
 
 def error_kind(code: int, err: dict) -> str:
     """AskError's kind for an HTTP error of the API. FSC-0029 (N4): a restricted key without a right comes as a 401 or a 403
-    that names the right ("Missing scopes: api.model.read") – that is no wrong key."""
+    that names the right ("Missing scopes: api.model.read") – that is no wrong key. FSC-0040: "model_not_found" says nothing
+    else than the code – a 403 is a missing right, a 400 is only about the model while that has never answered."""
     said = str(err.get("message", "")).lower()
     if code in (401, 403) and "missing scope" in said:
         return "models" if "api.model.read" in said else "denied"
@@ -192,7 +193,7 @@ def error_kind(code: int, err: dict) -> str:
         return "quota"                                   # a 429 is too many requests, a spend limit – or no credit
     if code == 429:
         return "rate"
-    if code == 404 or (code in (400, 403) and err.get("code") == "model_not_found"):
+    if code == 404:
         return "gone"
     if code == 403:
         return "denied"

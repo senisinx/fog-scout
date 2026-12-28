@@ -207,7 +207,8 @@ def test_programs_are_started_by_their_full_path():
 # whose command is not a literal list only in these reviewed wrappers (their callers hand them full paths).
 DYNAMIC_COMMANDS = {
     ("clipedit", "_run_cancellable"), ("clipedit", "run"),   # ffmpeg (ffmpeg_exe: imageio-ffmpeg's full path)
-    ("encoders", "_run"), ("obsrec", "_run"), ("qt_clip", "run"), ("qt_clip", "run_out"),   # the same ffmpeg
+    ("encoders", "_run"), ("obsrec", "_run"), ("obsrec", "_run_until"),   # the same ffmpeg
+    ("qt_clip", "run"), ("qt_clip", "run_out"),                # … and here
     ("launch", "start_program"),                               # OBS by the full path the user chose
     ("launch", "_through_users_shell"),                        # explorer's full path + the one quoted target (1.57.171)
     ("restart", "spawn_helper"), ("restart", "wait_and_start"),   # sys.executable / helper_args (full paths)

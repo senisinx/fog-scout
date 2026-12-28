@@ -3395,6 +3395,14 @@ T = {
         'Registrazione del round (dalla schermata di caricamento)',
     'OBS hat den Puffer nicht gespeichert':
         'OBS non ha salvato il buffer',
+    'Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}':
+        "Clip istantanea non tagliata – l'intero buffer è stato conservato: {file}",
+    'YouTube: ein ganzer Puffer geht nicht von selbst hoch, nur von Hand.':
+        'YouTube: un buffer intero non viene caricato automaticamente, solo a mano.',
+    'Clip nicht geschnitten':
+        'Clip non tagliata',
+    'Der ganze Puffer ist behalten: {file}':
+        "L'intero buffer è stato conservato: {file}",
     'Sofort-Clip gespeichert ({n} s): {file}':
         'Clip istantanea salvata ({n} s): {file}',
     'Ton in OBS einstellen, sobald DBD startet:':
@@ -3853,8 +3861,8 @@ T = {
         'YouTube: nessuna playlist sul canale – creane prima una su YouTube',
     'YouTube: Playlists nicht geladen – {why}':
         'YouTube: playlist non caricate – {why}',
-    'YouTube: {file} in Playlist „{name}“ einsortiert':
-        'YouTube: {file} inserito nella playlist «{name}»',
+    'YouTube: {file} in die Playlist einsortiert':
+        'YouTube: {file} inserito nella playlist',
     'YouTube: {file} hochgeladen, aber nicht in die Playlist – {why}':
         'YouTube: {file} caricato, ma non nella playlist – {why}',
     'Berechtigung fehlt – noch einmal „Mit YouTube verbinden“ klicken':
@@ -4436,6 +4444,7 @@ T = {
         'GIF (senza audio)',
     'Ein GIF ist höchstens {limit} s lang, dieser Clip {seconds} s – kürzer schneiden oder als Video speichern.':
         'Una GIF dura al massimo {limit} s, questa clip {seconds} s – accorciala o salvala come video.',
+    'eine Aufnahme wurde inzwischen ersetzt': 'una registrazione è stata sostituita nel frattempo',
     'beim Beenden abgebrochen':
         'fermata alla chiusura del programma',
     'Update gesperrt: ein Clip wird noch gespeichert. Danach noch einmal auf „Aktualisieren und neu starten“ klicken.':
@@ -5130,6 +5139,8 @@ T = {
         'Il sottotitolo selezionato finisce alla testina.',
     'Die Vorschau zeigt das fertige Hochformat mit Titel und Untertiteln – Zeichnungen und Zensur sind im Export drin, hier nicht zu sehen.':
         "L'anteprima mostra il video verticale finito con titolo e sottotitoli – disegni e censura sono nell'esportazione, non mostrati qui.",
+    'Dieser Schnitt hat zu viele Teile, Zeichnungen oder Untertitel für einen Export – auf zwei Exporte verteilen.':
+        'Questo montaggio ha troppe parti, disegni o sottotitoli per una sola esportazione: dividilo in due esportazioni.',
     'Ein Short ist höchstens {limit} min lang, dieser Schnitt {seconds} s – kürzer schneiden.':
         'Uno short dura al massimo {limit} min, questo montaggio {seconds} s – accorcialo.',
     'Endet hier':
@@ -6997,6 +7008,10 @@ T = {
         "Sotto il nome del nuovo file c'è un collegamento.",
     'die Datei ist nicht mehr die, die eingereiht wurde':
         'il file non è più quello messo in coda',
+    'der Clip ist vielleicht nicht geschnitten – bitte ansehen und von Hand neu einreihen':
+        'la clip forse non è stata tagliata – controllala e rimettila in coda a mano',
+    'die Datei ist inzwischen eine andere':
+        'nel frattempo il file è un altro',
     'die Datei liegt nicht im Aufnahmeordner':
         'il file non è nella cartella registrazioni',
     'OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war schon zu Ende':
@@ -7269,4 +7284,60 @@ T = {
         'Di nuovo avanti, dopo essere tornati indietro (Alt+Freccia destra o il tasto Avanti del mouse).',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         'Questo progetto contiene uno zoom e riquadri di censura. Le versioni precedenti mostravano i riquadri nel punto sbagliato. Controlla ogni riquadro prima di esportare.',
+    'Erneut auf YouTube hochladen …':
+        'Carica di nuovo su YouTube …',
+    'Erneut auf YouTube hochladen':
+        'Carica di nuovo su YouTube',
+    'Hochladen':
+        'Carica',
+    '{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.':
+        "Caricare di nuovo {file}?\n\nIl vecchio video resta su YouTube, se c'è ancora. Il caricamento conta per il limite giornaliero. Una volta completato, il link qui porta al nuovo video.",
+    'Solange YouTube-Uploads warten, bleiben die Tonauswahl für Sofort-Clips und „Nur den hörbaren Ton hochladen“ so, wie sie jetzt sind.':
+        'Finché ci sono caricamenti su YouTube in attesa, la scelta dell\'audio per le clip istantanee e "Carica solo l\'audio udibile" restano come sono adesso.',
+    'Warteschlange nicht gespeichert ({error}) – bis es klappt, geht nichts hoch':
+        'coda non salvata ({error}) – finché non riesce, non viene caricato nulla',
+    'Warteschlange nicht lesbar ({error}) – bis es klappt, geht nichts hoch':
+        'coda non leggibile ({error}) – finché non riesce, non viene caricato nulla',
+    'YouTube: {why}':
+        'YouTube: {why}',
+    'YouTube nimmt keine Daten mehr an':
+        'YouTube non accetta più dati',
+    'YouTube: ein Video ist vielleicht schon oben – bitte auf YouTube nachsehen':
+        'YouTube: un video forse è già online – controlla su YouTube',
+    'wartet auf deine Antwort':
+        'in attesa della tua risposta',
+    'YouTube bestätigt den Upload nicht':
+        'YouTube non conferma il caricamento',
+    'die Datei ist gerade nicht lesbar':
+        'al momento il file non è leggibile',
+    'die Warteschlange ist gerade nicht lesbar':
+        'al momento la coda non è leggibile',
+    'YouTube: nicht eingereiht – {file}: {why}':
+        'YouTube: non messo in coda – {file}: {why}',
+    'Wartende YouTube-Uploads':
+        'Caricamenti su YouTube in attesa',
+    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. Für den Ton gilt, was jetzt in den Einstellungen gewählt ist. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
+        'Ci sono ancora caricamenti precedenti in attesa ({n}):\n\n{files}\n\nCaricarli su YouTube? Finché non rispondi non ne viene caricato nessuno. Per l\'audio vale ciò che è scelto ora nelle impostazioni. "Non caricare" li toglie dalla coda, i file restano.',
+    '… und {n} weitere':
+        '… e altri {n}',
+    'Nicht hochladen':
+        'Non caricare',
+    'YouTube: {n} Uploads von früher aus der Warteschlange genommen.':
+        'YouTube: caricamenti precedenti rimossi dalla coda: {n}.',
+    'YouTube: {n} Uploads von früher freigegeben.':
+        'YouTube: caricamenti precedenti approvati: {n}.',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, geht {file} nicht hoch.':
+        'YouTube: non è ancora salvato. Se Fog Scout si chiude prima, {file} non viene caricato.',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start wieder in der Warteschlange.':
+        'YouTube: non è ancora salvato. Se Fog Scout si chiude prima, al prossimo avvio {file} è di nuovo in coda.',
+    'YouTube: Die Upload-Warteschlange war nicht lesbar und beginnt leer. Die alte Datei liegt als {file} daneben.':
+        'YouTube: la coda dei caricamenti non era leggibile e riparte vuota. Il vecchio file resta accanto come {file}.',
+    'YouTube: {file} ist vielleicht schon oben – bitte auf YouTube nachsehen. Von selbst lädt Fog Scout das Video nicht noch einmal hoch.':
+        'YouTube: {file} forse è già online – controlla su YouTube. Fog Scout non carica di nuovo il video da solo.',
+    'YouTube: Die Warteschlange liess sich nicht leeren. Beim nächsten Start fragt Fog Scout, ob ihre Uploads hochgehen.':
+        'YouTube: non è stato possibile svuotare la coda. Al prossimo avvio Fog Scout chiede se caricarne i video.',
+    'In {files} lässt sich der Ton nicht trennen. Ausgeschaltet, dort aber vielleicht noch zu hören: {sources}.':
+        'L’audio di {files} non si può separare. Disattivato, ma lì forse ancora udibile: {sources}.',
+    'Trotzdem exportieren':
+        'Esporta comunque',
 }

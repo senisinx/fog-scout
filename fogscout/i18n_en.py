@@ -2541,6 +2541,10 @@ EN = {
     'Nimmt auf – seit dem Ende des Ladebildschirms, wartet auf das Map-Banner': 'Recording – since the end of the loading screen, waiting for the map banner',
     'Nimmt die Runde auf (seit dem Ladebildschirm)': 'Recording the round (since the loading screen)',
     'OBS hat den Puffer nicht gespeichert': 'OBS did not save the buffer',
+    'Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}': 'Instant clip not cut – the whole buffer is kept: {file}',
+    'YouTube: ein ganzer Puffer geht nicht von selbst hoch, nur von Hand.': 'YouTube: a whole buffer is not uploaded by itself, only by hand.',
+    'Clip nicht geschnitten': 'Clip not cut',
+    'Der ganze Puffer ist behalten: {file}': 'The whole buffer is kept: {file}',
     'Sofort-Clip gespeichert ({n} s): {file}': 'Instant clip saved ({n} s): {file}',
     'Ton in OBS einstellen, sobald DBD startet:': 'Set the sound in OBS as soon as DBD starts:',
     'Ton in OBS nicht eingestellt: {error}': 'Sound in OBS not set: {error}',
@@ -2811,7 +2815,8 @@ EN = {
     'YouTube: keine Playlists auf dem Kanal – zuerst auf YouTube eine anlegen':
         'YouTube: no playlists on the channel – create one on YouTube first',
     'YouTube: Playlists nicht geladen – {why}': 'YouTube: playlists not loaded – {why}',
-    'YouTube: {file} in Playlist „{name}“ einsortiert': 'YouTube: {file} sorted into playlist "{name}"',
+    'YouTube: {file} in die Playlist einsortiert':
+        'YouTube: {file} sorted into the playlist',
     'YouTube: {file} hochgeladen, aber nicht in die Playlist – {why}':
         'YouTube: {file} uploaded, but not into the playlist – {why}',
     'Berechtigung fehlt – noch einmal „Mit YouTube verbinden“ klicken':
@@ -3301,6 +3306,7 @@ EN = {
         'GIF (no sound)',
     'Ein GIF ist höchstens {limit} s lang, dieser Clip {seconds} s – kürzer schneiden oder als Video speichern.':
         'A GIF is at most {limit} s long, this clip {seconds} s – cut it shorter or save it as a video.',
+    'eine Aufnahme wurde inzwischen ersetzt': 'a recording has been replaced meanwhile',
     'beim Beenden abgebrochen':
         'stopped when the program quit',
     'Update gesperrt: ein Clip wird noch gespeichert. Danach noch einmal auf „Aktualisieren und neu starten“ klicken.':
@@ -3788,6 +3794,8 @@ EN = {
         "The marked subtitle ends at the playhead.",
     "Die Vorschau zeigt das fertige Hochformat mit Titel und Untertiteln – Zeichnungen und Zensur sind im Export drin, hier nicht zu sehen.":
         "The preview shows the finished vertical video with title and subtitles – drawings and censoring are in the export, not shown here.",
+    "Dieser Schnitt hat zu viele Teile, Zeichnungen oder Untertitel für einen Export – auf zwei Exporte verteilen.":
+        "This cut has too many parts, drawings or subtitles for one export – split it into two exports.",
     "Ein Short ist höchstens {limit} min lang, dieser Schnitt {seconds} s – kürzer schneiden.":
         "A short is at most {limit} min long, this cut {seconds} s – cut it shorter.",
     "Endet hier":
@@ -5467,6 +5475,10 @@ EN = {
         'A link stands under the name of the new file.',
     'die Datei ist nicht mehr die, die eingereiht wurde':
         'the file is no longer the one that was queued',
+    'der Clip ist vielleicht nicht geschnitten – bitte ansehen und von Hand neu einreihen':
+        'the clip may not have been cut – please have a look at it and queue it again by hand',
+    'die Datei ist inzwischen eine andere':
+        'the file is a different one by now',
     'die Datei liegt nicht im Aufnahmeordner':
         'the file is not in the recordings folder',
     'OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war schon zu Ende':
@@ -5739,4 +5751,61 @@ EN = {
         "Forward again, after going back (Alt+Right or the mouse's forward button).",
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         'This project has a zoom and censor boxes. Earlier versions showed the boxes in the wrong place there. Please check every box before you export.',
+    # FSC-0057: a second upload of a file that has a video
+    'Erneut auf YouTube hochladen …':
+        'Upload to YouTube again …',
+    'Erneut auf YouTube hochladen':
+        'Upload to YouTube again',
+    'Hochladen':
+        'Upload',
+    '{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.':
+        'Upload {file} once more?\n\nThe old video stays on YouTube if it is still there. The upload counts towards the daily limit. Once it is done, the link here leads to the new video.',
+    'Solange YouTube-Uploads warten, bleiben die Tonauswahl für Sofort-Clips und „Nur den hörbaren Ton hochladen“ so, wie sie jetzt sind.':
+        'As long as YouTube uploads are waiting, the sound chosen for instant clips and "Upload only the audible sound" stay as they are now.',
+    'Warteschlange nicht gespeichert ({error}) – bis es klappt, geht nichts hoch':
+        'queue not saved ({error}) – nothing goes up until it works',
+    'Warteschlange nicht lesbar ({error}) – bis es klappt, geht nichts hoch':
+        'queue not readable ({error}) – nothing goes up until it works',
+    'YouTube: {why}':
+        'YouTube: {why}',
+    'YouTube nimmt keine Daten mehr an':
+        'YouTube accepts no more data',
+    'YouTube: ein Video ist vielleicht schon oben – bitte auf YouTube nachsehen':
+        'YouTube: a video may already be up – please check on YouTube',
+    'wartet auf deine Antwort':
+        'waiting for your answer',
+    'YouTube bestätigt den Upload nicht':
+        'YouTube does not confirm the upload',
+    'die Datei ist gerade nicht lesbar':
+        'the file cannot be read right now',
+    'die Warteschlange ist gerade nicht lesbar':
+        'the queue cannot be read right now',
+    'YouTube: nicht eingereiht – {file}: {why}':
+        'YouTube: not queued – {file}: {why}',
+    'Wartende YouTube-Uploads':
+        'Waiting YouTube uploads',
+    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. Für den Ton gilt, was jetzt in den Einstellungen gewählt ist. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
+        'Uploads from earlier are still waiting ({n}):\n\n{files}\n\nShould they be uploaded to YouTube? None of them goes up until you answer. The sound follows what is chosen in the settings now. "Do not upload" takes them out of the queue, the files stay.',
+    '… und {n} weitere':
+        '… and {n} more',
+    'Nicht hochladen':
+        'Do not upload',
+    'YouTube: {n} Uploads von früher aus der Warteschlange genommen.':
+        'YouTube: uploads from earlier removed from the queue: {n}.',
+    'YouTube: {n} Uploads von früher freigegeben.':
+        'YouTube: uploads from earlier approved: {n}.',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, geht {file} nicht hoch.':
+        'YouTube: this is not saved yet. If Fog Scout ends before it is, {file} is not uploaded.',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start wieder in der Warteschlange.':
+        'YouTube: this is not saved yet. If Fog Scout ends before it is, {file} is in the queue again at the next start.',
+    'YouTube: Die Upload-Warteschlange war nicht lesbar und beginnt leer. Die alte Datei liegt als {file} daneben.':
+        'YouTube: the upload queue could not be read and starts empty. The old file is kept beside it as {file}.',
+    'YouTube: {file} ist vielleicht schon oben – bitte auf YouTube nachsehen. Von selbst lädt Fog Scout das Video nicht noch einmal hoch.':
+        'YouTube: {file} may already be up – please check on YouTube. Fog Scout does not upload the video again by itself.',
+    'YouTube: Die Warteschlange liess sich nicht leeren. Beim nächsten Start fragt Fog Scout, ob ihre Uploads hochgehen.':
+        'YouTube: the queue could not be emptied. At the next start Fog Scout asks whether its uploads go up.',
+    'In {files} lässt sich der Ton nicht trennen. Ausgeschaltet, dort aber vielleicht noch zu hören: {sources}.':
+        'The sound of {files} cannot be separated. Switched off, but perhaps still heard there: {sources}.',
+    'Trotzdem exportieren':
+        'Export anyway',
 }

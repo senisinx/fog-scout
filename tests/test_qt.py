@@ -1676,7 +1676,8 @@ def test_preview_draws_the_screen_and_posts_a_click(qapp, keep):
     assert view.heightForWidth(1000) == view.MAX_H + view._note_h()   # capped; 1.8.8: + the note strip (moving)
     shot = view.grab().toImage()                              # paints every layer (1.64: real pictures)
     ox, oy, s = view._frame()
-    assert shot.pixelColor(round(ox + 3300 * s), round(oy + 60 * s)).lightness() > 150     # the white "hud" layer
+    r = shot.devicePixelRatio()
+    assert shot.pixelColor(round((ox + 3300 * s) * r), round((oy + 60 * s) * r)).lightness() > 150     # the white "hud" layer
     assert set(view._pix) == {"map", "hud"}
     ox, oy, s = view._frame()
     QTest.mouseClick(view, Qt.LeftButton, Qt.NoModifier, QPoint(round(ox + 3000 * s), round(oy + 900 * s)))
@@ -3180,7 +3181,7 @@ def test_the_splash_screen_shows_the_start_and_fades_away(qapp, keep, tmp_path):
         s.progress("kaputt", "")
         assert s.fraction == 0.5
         pm = s.grab()
-        assert not pm.isNull() and pm.width() == splash.CARD_W + 2 * splash.MARGIN
+        assert not pm.isNull() and round(pm.deviceIndependentSize().width()) == splash.CARD_W + 2 * splash.MARGIN
         s.finish()
         assert s.fraction == 1.0
         deadline = time.time() + 10
@@ -3334,11 +3335,11 @@ def test_a_danger_button_is_readable_in_every_theme():
 
 def test_danger_buttons_get_their_style_from_the_model():
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
-    from PySide6.QtWidgets import QApplication
+    from fogscout.qt_app import application
     from fogscout import uimodel as ui
     from fogscout.app_qt import ui_state
     from fogscout.qt_pages import make_control, show_control
-    QApplication.instance() or QApplication([])
+    application()
     root = ui.Frame()
     plain, gone = ui.Button(root, text="Exportieren"), ui.danger(ui.Button(root, text="Verlauf löschen"))
     assert "danger" not in ui_state(plain) and ui_state(gone)["danger"] is True

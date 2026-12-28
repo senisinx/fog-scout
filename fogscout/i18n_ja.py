@@ -3395,6 +3395,14 @@ T = {
         'ラウンドを録画中（ロード画面から）',
     'OBS hat den Puffer nicht gespeichert':
         'OBS がバッファを保存しませんでした',
+    'Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}':
+        'インスタントクリップを切り出せませんでした。バッファ全体を残しました：{file}',
+    'YouTube: ein ganzer Puffer geht nicht von selbst hoch, nur von Hand.':
+        'YouTube：バッファ全体は自動ではアップロードされません（手動のみ）。',
+    'Clip nicht geschnitten':
+        'クリップを切り出せませんでした',
+    'Der ganze Puffer ist behalten: {file}':
+        'バッファ全体を残しました：{file}',
     'Sofort-Clip gespeichert ({n} s): {file}':
         'インスタントクリップを保存しました（{n} 秒）：{file}',
     'Ton in OBS einstellen, sobald DBD startet:':
@@ -3853,8 +3861,8 @@ T = {
         'YouTube：チャンネルに再生リストがありません – 先に YouTube で作成してください',
     'YouTube: Playlists nicht geladen – {why}':
         'YouTube：再生リストを読み込めませんでした – {why}',
-    'YouTube: {file} in Playlist „{name}“ einsortiert':
-        'YouTube：{file} を再生リスト「{name}」に振り分けました',
+    'YouTube: {file} in die Playlist einsortiert':
+        'YouTube：{file} を再生リストに振り分けました',
     'YouTube: {file} hochgeladen, aber nicht in die Playlist – {why}':
         'YouTube：{file} はアップロードされましたが、再生リストには追加されませんでした – {why}',
     'Berechtigung fehlt – noch einmal „Mit YouTube verbinden“ klicken':
@@ -4436,6 +4444,7 @@ T = {
         'GIF（音声なし）',
     'Ein GIF ist höchstens {limit} s lang, dieser Clip {seconds} s – kürzer schneiden oder als Video speichern.':
         'GIF は最大 {limit} 秒ですが、このクリップは {seconds} 秒です – 短くカットするか、動画として保存してください。',
+    'eine Aufnahme wurde inzwischen ersetzt': '録画がその間に置き換えられました',
     'beim Beenden abgebrochen':
         'プログラムの終了時に停止',
     'Update gesperrt: ein Clip wird noch gespeichert. Danach noch einmal auf „Aktualisieren und neu starten“ klicken.':
@@ -5130,6 +5139,8 @@ T = {
         '選択した字幕は再生ヘッドの位置で終わります。',
     'Die Vorschau zeigt das fertige Hochformat mit Titel und Untertiteln – Zeichnungen und Zensur sind im Export drin, hier nicht zu sehen.':
         'プレビューには、タイトルと字幕付きの完成した縦型動画が表示されます – 描画と検閲はエクスポートに含まれますが、ここには表示されません。',
+    'Dieser Schnitt hat zu viele Teile, Zeichnungen oder Untertitel für einen Export – auf zwei Exporte verteilen.':
+        'このカットはパート、描画、字幕が多すぎて一度に書き出せません – 2 回に分けて書き出してください。',
     'Ein Short ist höchstens {limit} min lang, dieser Schnitt {seconds} s – kürzer schneiden.':
         'ショートは最大 {limit} 分ですが、このカットは {seconds} 秒です – 短くカットしてください。',
     'Endet hier':
@@ -6997,6 +7008,10 @@ T = {
         '新しいファイルの名前の場所にリンクがあります。',
     'die Datei ist nicht mehr die, die eingereiht wurde':
         'キューに追加されたファイルとは別のファイルです',
+    'der Clip ist vielleicht nicht geschnitten – bitte ansehen und von Hand neu einreihen':
+        'クリップが切り出されていない可能性があります – 確認してから手動でもう一度キューに追加してください',
+    'die Datei ist inzwischen eine andere':
+        'その間に別のファイルに置き換わっています',
     'die Datei liegt nicht im Aufnahmeordner':
         'ファイルが録画フォルダー内にありません',
     'OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war schon zu Ende':
@@ -7269,4 +7284,60 @@ T = {
         '戻ったあと、もう一度先へ進みます（Alt+→ またはマウスの「進む」ボタン）。',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         'このプロジェクトにはズームと検閲枠があります。以前のバージョンでは、この場合に枠の位置が正しく表示されませんでした。エクスポートの前にすべての枠を確認してください。',
+    'Erneut auf YouTube hochladen …':
+        'YouTube に再アップロード …',
+    'Erneut auf YouTube hochladen':
+        'YouTube に再アップロード',
+    'Hochladen':
+        'アップロード',
+    '{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.':
+        '{file} をもう一度アップロードしますか？\n\n古い動画がまだあれば、YouTube に残ります。このアップロードは 1 日の上限に数えられます。完了すると、ここのリンクは新しい動画を指します。',
+    'Solange YouTube-Uploads warten, bleiben die Tonauswahl für Sofort-Clips und „Nur den hörbaren Ton hochladen“ so, wie sie jetzt sind.':
+        'YouTube へのアップロードが待機している間、インスタントクリップの音声の選択と「聞こえる音声だけをアップロード」は今の設定のままです。',
+    'Warteschlange nicht gespeichert ({error}) – bis es klappt, geht nichts hoch':
+        '待機リストを保存できません（{error}）– 保存できるまで何もアップロードしません',
+    'Warteschlange nicht lesbar ({error}) – bis es klappt, geht nichts hoch':
+        '待機リストを読み取れません（{error}）– 読み取れるまで何もアップロードしません',
+    'YouTube: {why}':
+        'YouTube：{why}',
+    'YouTube nimmt keine Daten mehr an':
+        'YouTube がデータを受け付けなくなりました',
+    'YouTube: ein Video ist vielleicht schon oben – bitte auf YouTube nachsehen':
+        'YouTube：動画がすでにアップロードされている可能性があります – YouTube で確認してください',
+    'wartet auf deine Antwort':
+        'あなたの回答を待っています',
+    'YouTube bestätigt den Upload nicht':
+        'YouTube がアップロードを確認しません',
+    'die Datei ist gerade nicht lesbar':
+        '今はファイルを読み取れません',
+    'die Warteschlange ist gerade nicht lesbar':
+        '今は待機リストを読み取れません',
+    'YouTube: nicht eingereiht – {file}: {why}':
+        'YouTube：待機リストに追加されませんでした – {file}：{why}',
+    'Wartende YouTube-Uploads':
+        '待機中の YouTube アップロード',
+    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. Für den Ton gilt, was jetzt in den Einstellungen gewählt ist. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
+        '以前のアップロードがまだ待機しています（{n}）：\n\n{files}\n\nYouTube にアップロードしますか？回答するまでどれもアップロードされません。音声には、設定で現在選択されている内容が使われます。「アップロードしない」で待機リストから外れます。ファイルは残ります。',
+    '… und {n} weitere':
+        '… 他 {n} 件',
+    'Nicht hochladen':
+        'アップロードしない',
+    'YouTube: {n} Uploads von früher aus der Warteschlange genommen.':
+        'YouTube：以前のアップロード {n} 件を待機リストから外しました。',
+    'YouTube: {n} Uploads von früher freigegeben.':
+        'YouTube：以前のアップロード {n} 件を許可しました。',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, geht {file} nicht hoch.':
+        'YouTube：この変更はまだ保存されていません。保存前に Fog Scout が終了すると、{file} はアップロードされません。',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start wieder in der Warteschlange.':
+        'YouTube：この変更はまだ保存されていません。保存前に Fog Scout が終了すると、次回起動時に {file} が待機リストに戻ります。',
+    'YouTube: Die Upload-Warteschlange war nicht lesbar und beginnt leer. Die alte Datei liegt als {file} daneben.':
+        'YouTube：アップロードの待機リストを読み取れなかったため、空の状態で始めます。古いファイルは {file} として隣に残っています。',
+    'YouTube: {file} ist vielleicht schon oben – bitte auf YouTube nachsehen. Von selbst lädt Fog Scout das Video nicht noch einmal hoch.':
+        'YouTube：{file} はすでにアップロードされている可能性があります – YouTube で確認してください。Fog Scout がこの動画を自動でもう一度アップロードすることはありません。',
+    'YouTube: Die Warteschlange liess sich nicht leeren. Beim nächsten Start fragt Fog Scout, ob ihre Uploads hochgehen.':
+        'YouTube：待機リストを空にできませんでした。次回起動時に、中の動画をアップロードするか Fog Scout が確認します。',
+    'In {files} lässt sich der Ton nicht trennen. Ausgeschaltet, dort aber vielleicht noch zu hören: {sources}.':
+        '{files} の音声は分離できません。オフにしても、そこではまだ聞こえる可能性があります：{sources}。',
+    'Trotzdem exportieren':
+        'それでも書き出す',
 }

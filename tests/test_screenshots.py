@@ -61,6 +61,11 @@ def test_no_page_is_wider_than_a_small_window(app_root):
         assert app.qt.minimumWidth() <= 560
         assert tool.too_wide(app, 1024, ["calc", "settings", "recordings", "timers"]) == []
         assert tool.too_wide(app, 560) == []
+        app.rec_folder_var.set("")                         # FSC-0061: a folder with a long name, through the settings
+        app.settings.set("rec_folder", "D:\\" + "Aufnahmen_von_Dead_by_Daylight_" * 4)
+        app._rec_setting(save=False)
+        assert app.rec_folder_var.get().replace("\u200b", "") == app.settings.get("rec_folder")
+        assert tool.too_wide(app, 560, ["setup", "settings"]) == []
     finally:
         app.quit()
 

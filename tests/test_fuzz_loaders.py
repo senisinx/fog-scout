@@ -201,24 +201,26 @@ def test_a_stored_layout_that_is_no_dict_changes_nothing():
 
 
 def test_an_upload_job_keeps_no_value_of_the_wrong_type():
-    """settings.json (youtube_queue) is the user's file: a job with ``rel`` 5 or ``size`` "x" stopped the uploader at
+    """The queue's file is the user's: a job with ``rel`` 5 or ``size`` "x" stopped the uploader at
     every tick with a TypeError and never left the queue."""
     assert ytupload.Job.from_dict({"rel": 5}) is None and ytupload.Job.from_dict({"rel": ["a.mkv"]}) is None
     j = ytupload.Job.from_dict({"rel": "Clips/a.mp4", "kind": 7, "title": None, "description": [], "added": "x",
                                 "session": 3, "size": "x", "attempts": -2, "video": {}})
-    assert j == ytupload.Job(rel="Clips/a.mp4", kind="round")               # FSC-0021: not known what it is – the stricter
+    assert j == ytupload.Job(rel="Clips/a.mp4", kind="round", look=True)    # FSC-0021: not known what it is – the stricter
     for added in (float("nan"), float("inf"), 10 ** 400, True):
         assert ytupload.Job.from_dict({"rel": "a.mkv", "added": added}).added == 0.0
     assert ytupload.Job.from_dict({"rel": "a.mkv", "kind": "other"}).kind == "round"
     good = {"rel": "Clips/a.mp4", "kind": "round", "title": "T", "description": "D", "added": 5.5, "size": 10,
             "attempts": 2, "video": "abc"}
     assert dataclasses.asdict(ytupload.Job.from_dict(good)) == dict(
-        good, session="", ident="", tracks=0, copy="", copy_ident="", copy_mix="", mix=False)                          # a good one as stored
+        good, session="", ident="", tracks=0, copy="", copy_ident="", copy_mix="", mix=False,
+        ended=False, held=False, look=True)               # a good one as stored; no mark: an older version's
     rnd = random.Random(20261204)
     seen = 0
     for _ in range(ROUNDS * 2):
         d = {k: _junk(rnd) for k in ("kind", "title", "description", "added", "session", "size", "attempts",
-                                     "video", "tracks", "copy", "copy_ident", "copy_mix", "mix") if rnd.random() < 0.7}
+                                     "video", "tracks", "copy", "copy_ident", "copy_mix", "mix", "ended", "held", "look")
+             if rnd.random() < 0.7}
         assert ytupload.Job.from_dict({**d, "rel": _junk(rnd)}) is None, d        # junk is no file name of a video …
         d["rel"] = "Clips/a.mp4"                                     # … FSC-0021: with one the checks below are reached
         for k, v in (("copy", rnd.choice(("0123456789abcdef.mkv", "-", "../a.mkv"))), ("kind", rnd.choice(("clip", "round")))):
@@ -228,14 +230,36 @@ def test_an_upload_job_keeps_no_value_of_the_wrong_type():
         assert j is not None, d
         seen += 1
         assert j.kind in ("clip", "round") and type(j.mix) is bool and (not j.mix or d["mix"] is True), d
+        for k in ("ended", "held"):                       # FSC-0032: anything but a clear no counts as a yes
+            assert getattr(j, k) is (k in d and d[k] is not False), d
         assert all(isinstance(v, str) for v in (j.rel, j.kind, j.title, j.description, j.session, j.video,
                                                   j.copy, j.copy_ident, j.copy_mix)), d
         assert type(j.tracks) is int and j.tracks >= 0 and (j.copy == "" or ytupload.COPY_RE.fullmatch(j.copy)), d
         assert type(j.size) is int and type(j.attempts) is int and j.size >= 0 and j.attempts >= 0, d
         assert isinstance(j.added, (int, float)) and math.isfinite(j.added), d
-        json.dumps(dataclasses.asdict(j), allow_nan=False)                # goes back into settings.json
+        json.dumps(dataclasses.asdict(j), allow_nan=False)                # goes back into its file
         ytupload.metadata(j, "private")
     assert seen == ROUNDS * 2
+
+
+def test_the_queues_file_may_hold_anything(tmp_path):
+    """FSC-0032: read by the app's thread when the program starts – it always starts, and what comes out is stored."""
+    rnd = random.Random(20261228)
+    store = tmp_path / ytupload.QUEUE_FILE
+    for i in range(ROUNDS // 4):
+        d = {"jobs": [{"rel": "Clips/a.mp4", **{k: _junk(rnd) for k in ("session", "size", "ended", "held")}}, _junk(rnd)],
+             "quota": {k: _junk(rnd) for k in ("day", "used", "uploads", "refused", "units_refused")}}
+        text = json.dumps(rnd.choice((d, _junk(rnd), {"jobs": _junk(rnd)}, {**d, "quota": _junk(rnd)})), default=str)
+        store.write_text(text[:rnd.randrange(len(text) + 1)] if i % 3 == 0 else text, encoding="utf-8")
+        up = ytupload.Uploader(lambda *a: None, store=str(store))
+        up.configure(False, "", "", "private", "")
+        assert up.ready and all(isinstance(j, ytupload.Job) for j in up.jobs), text
+        up.quota.allows(1.8e9)
+        up.diag_line()
+        assert up.clear(), text
+        again = ytupload.Uploader(lambda *a: None, store=str(store))
+        again.configure(False, "", "", "private", "")
+        assert again.ready and again.jobs == [], text
 
 
 # ------------------------------------------------------------------ backup archives

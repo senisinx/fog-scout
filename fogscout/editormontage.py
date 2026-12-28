@@ -17,14 +17,17 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import threading
 import time
 
-from . import clipedit, filehash, project, sequence
+from . import clipedit, filehash, obsrec, project, sequence
 from .i18n import _
 
+log = logging.getLogger("fogscout")
 THUMBS_PER_SOURCE = clipedit.THUMBS
+AGAIN_S = (0.1, 0.2, 0.4, 0.8, 1.6)      # a montage file that cannot be read while its save is running
 
 
 class MontageMixin:
@@ -40,6 +43,13 @@ class MontageMixin:
         self._src_marks = {}                     # {recording ≥ 1: F8 marks}
         self._missing = set()
         self._src_threads = set()
+        self._looking = False                    # a montage file and its recordings are being looked at
+        self._blank = None                       # the window's state before a montage was shown
+        self._opened_id = None                   # (project id,) of the file opened
+        self._heard_asked = None                 # 1.62.9: what the question about sources still heard is about (_heard) …
+        self._heard_ok = None                    # … what the user said yes to …
+        self._heard_saved = {}                   # … what the export just asked for is about …
+        self._heard_over = None                  # … and what the bar had said before it
 
     def _project_widgets(self, topbar_layout, index):
         super()._project_widgets(topbar_layout, index)
@@ -79,6 +89,68 @@ class MontageMixin:
         if self._montage:
             return _("Montage {date}", date=time.strftime("%Y-%m-%d %H-%M"))
         return super()._default_name()
+
+    def _heard(self) -> dict:
+        """1.62.9: {recording (its whole path): (sources, which file lies there)} – a montage has one mix, a recording may have
+        only one track: what is off may be heard there all the same."""
+        edit, mix, heard = self.edit_plan(), self.mix(), {}
+        if not edit.montage() or self.mode_box.currentData() == "gif":
+            return heard
+        for p in edit.parts:
+            sources = tuple(obsrec.heard_anyway(self._src_info(p).audio_tracks, mix)) if p.hold <= 0 else ()
+            if sources:
+                path = os.path.abspath(self._src_path(p))
+                heard[path] = (sources, obsrec._idents(path)[0])
+        return heard
+
+    @staticmethod
+    def _heard_question(heard: dict) -> str:
+        """The question about ``heard`` in words – shortened: two of them may read alike."""
+        from .qt_clip import SOURCE_LABELS
+        by_sources, lines = {}, []
+        for path, (sources, _ident) in heard.items():
+            by_sources.setdefault(sources, []).append(os.path.basename(path))
+        for sources, names in by_sources.items():
+            more = " " + _("… und {n} weitere", n=len(names) - 3) if len(names) > 3 else ""
+            lines.append(_("In {files} lässt sich der Ton nicht trennen. Ausgeschaltet, dort aber vielleicht noch zu hören: {sources}.",
+                           files=", ".join(names[:3]) + more, sources=", ".join(_(SOURCE_LABELS[s]) for s in sources)))
+        return "\n".join(lines)
+
+    def _heard_done(self):
+        """That question is no longer open: the bar says again what it had said before."""
+        if self.notice.key == "still_heard":
+            self.notice.clear()
+        over, self._heard_over = self._heard_over, None
+        if over is not None and self.notice.key is None:
+            self.notice.show_notice(*over)
+
+    def save(self):
+        """Asked once before the export: again only for other sources or recordings."""
+        heard = self._heard()
+        if heard and heard != self._heard_ok:
+            if self.notice.key not in (None, "still_heard"):
+                self._heard_over = self.notice.last
+            self._heard_asked = heard
+            self.notice.show_notice("still_heard", self._heard_question(heard), [("ignore", _("Abbrechen")),
+                                                              ("export_anyway", _("Trotzdem exportieren"))])
+            return
+        self._heard_done()
+        self._heard_saved = heard
+        super().save()
+
+    def _save_check(self):
+        heard = self._heard_saved
+        return lambda: all(obsrec._idents(path)[0] == ident for path, (_sources, ident) in heard.items())
+
+    def _saved(self, ok, out, why):
+        """Another recording took the place of one asked about while the export waited for its turn: nothing was written, the
+        question comes again."""
+        from .qt_clip import ASK_AGAIN
+        if why != ASK_AGAIN:
+            return super()._saved(ok, out, why)
+        super()._saved(False, out, _("eine Aufnahme wurde inzwischen ersetzt"))
+        if not self._closed:
+            self.save()
 
     # ---- the project hooks (ProjectMixin)
     def _project_folder(self) -> str:
@@ -302,6 +374,12 @@ class MontageMixin:
                                 [("src_readonly", _("Nur lesen")), ("src_use", _("Trotzdem verwenden"))])
 
     def _notice_choice(self, key, ident):
+        if key == "still_heard":
+            self._heard_done()
+            if ident == "export_anyway":
+                self._heard_ok = self._heard_asked           # what was shown – anything changed since is asked about again
+                self.save()
+            return
         if ident == "src_readonly":
             if self._slot is not None:
                 with self._slot.cv:
@@ -321,27 +399,92 @@ class MontageMixin:
             return self._montage_start()
         if not self._montage_file:
             return super()._project_begin()
+        self._blank = project.to_dict2(project.content_dict(self._state(), self._project_extra()), "", {}, {}, None)
+        self._montage_look()
+        self._status_timer.start()
+        self._safety.start()
+        self._status_tick()
+
+    def _montage_look(self, sources=None):
+        """Read the montage file and look at its recordings in a thread; ``sources`` = the ones to look at instead (a
+        newer state than the file's has them). Nothing is edited until the answer (_montage_opened): it would be replaced."""
         path, ffmpeg, b, first = self._montage_file, self.ffmpeg, self.bridge, self.path
+        self._looking = True
+        self._lock_editing(True)
 
         def load():
             try:
-                with open(path, "rb") as fh:
-                    raw = fh.read()
-                data = json.loads(raw.decode("utf-8"))
-                st = os.stat(path)
-            except (OSError, ValueError, UnicodeDecodeError):
+                look()
+            except Exception as e:                        # an answer in any case: it lets the window go
+                log.info("Montage nicht lesbar (%s)", type(e).__name__)
                 b.montage.emit("opened", path, None, None, None, None)
-                return
-            srcs = project.montage_sources(data) or [first]
+
+        def look():
+            for wait in AGAIN_S + (None,):
+                try:
+                    with open(path, "rb") as fh:
+                        raw = fh.read()
+                    data = json.loads(raw.decode("utf-8"))
+                    st = os.stat(path)
+                    break
+                except (OSError, ValueError):
+                    if wait is None:
+                        raise
+                    time.sleep(wait)                      # put aside by the write that is running
+            srcs = sources or project.montage_sources(data) or [first]
             infos = [None] + [clipedit.probe(p, ffmpeg) if os.path.isfile(p) else clipedit.Info(0, 0, 0, 0, 0)
                               for p in srcs[1:]]
             idents = [_identity(p, i if i is not None else None) for p, i in zip(srcs, infos)]
             entry = project.Entry(path, data, hashlib.sha256(raw).hexdigest(), st)
             b.montage.emit("opened", path, data, entry, srcs, (infos, idents))
         threading.Thread(target=load, name="montage-open", daemon=True).start()
-        self._status_timer.start()
-        self._safety.start()
-        self._status_tick()
+
+    def _same_project(self, entry, now, data) -> bool:
+        if not self._montage:
+            return super()._same_project(entry, now, data)
+        return now.ok and now.id == entry.id and self._first_is(project.montage_sources(data))
+
+    def _first_is(self, srcs) -> bool:
+        """The first of the recordings ``srcs`` is the window's own."""
+        first = lambda p: os.path.normcase(os.path.abspath(p))                          # noqa: E731
+        return not srcs or first(srcs[0]) == first(self.path)
+
+    def _edit_locked(self) -> bool:
+        return self._looking or super()._edit_locked()
+
+    def _montage_blank(self):
+        """The window as it was before a montage was shown: never the clips of one state with the recordings of another."""
+        self.sources, self.infos, self._items, self._saved_items = [self.path], [None], self._items[:1], []
+        self._missing, self._src_threads = set(), set()
+        self.timeline.set_missing(self._missing)
+        failed = getattr(self, "_apply_failed", False)
+        self._apply_data(self._blank)
+        self._apply_failed = failed
+        self.name_edit.setText(self._default_name())
+        self.name_edit.setModified(False)
+        self._pdirty = self._project_loaded = False
+        self._shown = None
+        self.notice.clear()
+        self.status.setText("")
+
+    def _start_new(self, quiet: bool = False, instead: bool = True):
+        if self._blank is not None:                        # a montage file that is not (or no more) to be shown
+            self._montage_blank()
+        super()._start_new(quiet, instead)
+
+    def _other_sources(self) -> bool:
+        """The state shown is a newer one than the recordings were looked at for: its clips would point at others. Let go
+        of the project and look again, at that state's recordings."""
+        srcs = project.montage_sources(self._shown) or [self.path]
+        if self._shown is None or srcs == self.sources:
+            return False
+        self._save_timer.stop()
+        self._max_timer.stop()
+        self._unbind()
+        self._montage_blank()
+        self._pstate = "loading"
+        self._montage_look(srcs)
+        return True
 
     def _montage_start(self):
         """A new montage: the first recording's clips (one around each mark, else all of it), the others appended
@@ -367,12 +510,19 @@ class MontageMixin:
         self._refresh()
 
     def _montage_opened(self, path, data, entry, srcs, probed):
-        self._montage = True
+        self._montage, self._looking = True, False
+        self._lock_editing(False)
         if data is None or not isinstance(data, dict) or data.get("format") != project.FORMAT:
             self._start_new(quiet=True)
             self.notice.show_notice("broken", _("Die Projektdatei ist unlesbar und wurde nicht geladen."),
                                     [("ignore", _("Neu beginnen"))])
             return
+        if self._opened_id not in (None, (entry.id,)) or not self._same_project(entry, entry, data) \
+                or not self._first_is(srcs):              # another project or first recording than the window's
+            self._start_new(quiet=True)
+            self.notice.show_notice("replaced", _("⚠ Projekt ausserhalb geändert"), [("ignore", _("Neu beginnen"))])
+            return
+        self._opened_id = (entry.id,)
         infos, idents = probed
         self.sources = list(srcs)
         self.infos = [None] + list(infos[1:])
@@ -386,6 +536,8 @@ class MontageMixin:
         for s in range(len(self.sources)):
             self._source_known(s)
         self._load_entry(entry, manual=False)
+        if self._other_sources():
+            return
         if self._missing:
             names = ", ".join(os.path.basename(self.sources[s]) for s in sorted(self._missing))
             self.notice.show_notice("src_missing", _("Nicht gefunden: {files} – ihre Clips sind rot, Exportieren "

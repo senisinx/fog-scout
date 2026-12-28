@@ -68,7 +68,7 @@ def _pil(image):
 
 def _drawn(win):
     """What the user sees: the preview with everything over it."""
-    return _pil(win.preview.grab().toImage())
+    return _pil(win.preview.grab().toImage().scaled(win.preview.size()))
 
 
 def _hidden(win):
@@ -82,10 +82,23 @@ def _picture(win):
     return _pil(win.preview._img)
 
 
+def _wishes(win):
+    """``win`` remembers the picture it asked for last: what _still waits for."""
+    ask = win._key_show
+
+    def wish(*a):
+        win.wished = a[-1]
+        ask(*a)
+    win._key_show = wish
+    return win
+
+
 def _still(qapp, win, seconds=0.7):
-    """Nothing is asked for any more: the last picture is the one of the last wish."""
+    """Nothing is asked for any more, and the picture on display is the one of the last wish – however long a busy computer
+    takes to read it (a fixed time alone was too short there)."""
     assert _pump(qapp, lambda: win._want is None, 20)
     _pump(qapp, lambda: False, seconds)
+    _pump(qapp, lambda: win.playing or win._want is None and win.preview.shown == getattr(win, "wished", win.preview.shown), 30)
 
 
 def _look(qapp, win, parts, at, style="black"):
@@ -132,7 +145,7 @@ def editor(qapp, reg, tmp_path):
     def make(path=None, **kw):
         win = test_montage._window(qapp, path or _video(str(tmp_path / "a.mkv")), tmp_path, reg, **kw)
         windows.append(win)
-        return win
+        return _wishes(win)
 
     def close(win):
         windows.remove(win)
@@ -688,6 +701,7 @@ def findings(qapp, montage, tmp_path):
     """A montage of two recordings that has been checked: finding 0 is one of the first, finding 1 one of the second."""
     paths = [test_check_pictures._recording(tmp_path, n, test_check_pictures.NORMAL) for n in "ab"]
     win, ask = montage(paths)
+    _wishes(win)
     ask(findings=[{"at": at, "kind": "name", "why": "", "box": [0.2, 0.2, 0.1, 0.1]} for at in (1.5, 5.5)])
     return win, paths
 
@@ -782,6 +796,7 @@ def test_a_picture_that_cannot_be_read_shows_no_suggestion(findings, qapp, monke
     reading.go.set()
     win.finding_pick(1)
     assert _pump(qapp, reading.asked.is_set, 20)
+    win.wished = win.preview.shown                                            # its picture never comes
     _still(qapp, win)
     assert _where(_drawn(win), PINK, 60) is None and not win.text_take_btn.isEnabled()
     win.take_text()

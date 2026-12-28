@@ -1,11 +1,12 @@
 """1.57.114: keep the download counts of the GitHub releases (.github/workflows/build.yml, job ``release``).
 
-    python tools/release_downloads.py RELEASES.json KEPT_DIR OUT.json NEW_TAG
+    python tools/release_downloads.py RELEASES.json KEPT_DIR OUT.md NEW_TAG
 
 The job removes every older ``build-<N>`` release once the new one exists (1.33.4) – and with it GitHub's download
 counts. Before that, this script carries them over: RELEASES.json is the answer of
-``GET /repos/{owner}/{repo}/releases``, KEPT_DIR holds the ``downloads.json`` of older releases (one file per release,
-any name), OUT.json becomes the ``downloads.json`` of the new release NEW_TAG. Every build keeps the highest count seen
+``GET /repos/{owner}/{repo}/releases``, OUT.md becomes the last line of the text of the new release NEW_TAG: a comment
+nobody sees on the page. Up to 1.61.13 the counts were a file of the release, ``downloads.json``, which people took for
+something to download; KEPT_DIR holds those of older releases (``<tag>.json``). Every build keeps the highest count seen
 for it (a count only grows); the new release counts on its own page until the next one carries it over. Prints the
 total of setup downloads. Standard library only; reads nothing but the given files, never the network."""
 import json
@@ -16,6 +17,7 @@ import sys
 FORMAT = "fogscout-downloads"
 TAG = re.compile(r"^build-([0-9]{1,9})$")
 SETUP = re.compile(r"^FogScout-Setup-([0-9][0-9.]{0,30})\.exe$")
+LINE = re.compile(r"^<!-- fogscout-downloads (\{[^\r\n]*\}) -->[ \t]*\r?$", re.M)
 MAX_COUNT = 10 ** 12
 
 
@@ -41,7 +43,7 @@ def _merge(builds: dict, tag: str, entry: dict) -> None:
 
 
 def read_kept(data) -> dict:
-    """The builds listed in an earlier downloads.json; anything not as this script writes it is left out."""
+    """The builds an earlier release lists; anything not as this script writes it is left out."""
     builds = {}
     if isinstance(data, dict) and data.get("format") == FORMAT and isinstance(data.get("builds"), dict):
         for tag, raw in data["builds"].items():
@@ -69,7 +71,7 @@ def from_release(release) -> tuple:
 
 
 def combine(releases, kept, new_tag: str) -> dict:
-    """downloads.json for ``new_tag``: the earlier files merged, then every other release's own counts."""
+    """The counts for ``new_tag``: the earlier ones merged, then every other release's own counts."""
     builds = {}
     for data in kept:
         for tag, entry in read_kept(data).items():
@@ -84,20 +86,63 @@ def combine(releases, kept, new_tag: str) -> dict:
             "total": sum(builds[t]["setup"] for t in order)}
 
 
+def from_notes(release):
+    """The counts an earlier release carries in its text (``line``); None: it has none. More than one, or one that cannot be
+    read, is an error: nothing goes on without the earlier counts."""
+    body = release.get("body")
+    found = LINE.findall(body) if isinstance(body, str) else []
+    if len(found) > 1:
+        raise ValueError("more than one line of counts")
+    data = json.loads(found[0]) if found else None
+    if found and (data.get("format") != FORMAT or not isinstance(data.get("builds"), dict)):
+        raise ValueError("not the counts of this program")
+    return data
+
+
+def line(result) -> str:
+    """The counts as the last line of the notes of a release: a comment, seen by nobody who reads the page."""
+    return "<!-- %s %s -->\n" % (FORMAT, json.dumps(result, separators=(",", ":")))
+
+
+def carried(releases, files: dict, new_tag: str) -> list:
+    """What the earlier releases hand over; ``files``: {tag: the downloads.json of a release from before}. One that hands over
+    nothing stops the job: it is deleted afterwards."""
+    kept = list(files.values())
+    for release in releases:
+        tag = release.get("tag_name") if isinstance(release, dict) else None
+        if not isinstance(tag, str) or not TAG.match(tag) or tag == new_tag:
+            continue
+        try:
+            data = from_notes(release)
+        except (ValueError, AttributeError) as e:
+            raise ValueError("%s: %s" % (tag, e)) from None
+        if data is None and tag not in files:
+            raise ValueError("%s: no counts in its text and no downloads.json" % tag)
+        if data is not None:
+            kept.append(data)
+    return kept
+
+
 def main(argv) -> int:
     if len(argv) != 4 or not TAG.match(argv[3]):
         print(__doc__, file=sys.stderr)
         return 2
     with open(argv[0], encoding="utf-8") as fh:
         releases = json.load(fh)
-    kept = []
+    if not isinstance(releases, list):
+        raise ValueError("no list of releases")
+    files = {}
     for name in sorted(os.listdir(argv[1])):
         with open(os.path.join(argv[1], name), encoding="utf-8") as fh:
-            kept.append(json.load(fh))         # a broken file stops the job: nothing is deleted then
-    result = combine(releases, kept, argv[3])
+            files[name[:-len(".json")]] = json.load(fh)       # a broken file stops the job: nothing is deleted then
+    try:
+        result = combine(releases, carried(releases, files, argv[3]), argv[3])
+    except ValueError as e:
+        print("::error::Download-Zahlen früherer Releases nicht lesbar (%s) – nichts veröffentlicht, nichts gelöscht" % e,
+              file=sys.stderr)
+        return 1
     with open(argv[2], "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(result, fh, indent=1, ensure_ascii=False)
-        fh.write("\n")
+        fh.write(line(result))
     print(result["total"])
     return 0
 

@@ -3395,6 +3395,14 @@ T = {
         'Запись раунда (с экрана загрузки)',
     'OBS hat den Puffer nicht gespeichert':
         'OBS не сохранил буфер',
+    'Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}':
+        'Мгновенный клип не вырезан – сохранён весь буфер: {file}',
+    'YouTube: ein ganzer Puffer geht nicht von selbst hoch, nur von Hand.':
+        'YouTube: весь буфер не загружается сам, только вручную.',
+    'Clip nicht geschnitten':
+        'Клип не вырезан',
+    'Der ganze Puffer ist behalten: {file}':
+        'Сохранён весь буфер: {file}',
     'Sofort-Clip gespeichert ({n} s): {file}':
         'Мгновенный клип сохранён ({n} с): {file}',
     'Ton in OBS einstellen, sobald DBD startet:':
@@ -3853,8 +3861,8 @@ T = {
         'YouTube: на канале нет плейлистов — сначала создайте плейлист на YouTube',
     'YouTube: Playlists nicht geladen – {why}':
         'YouTube: плейлисты не загружены — {why}',
-    'YouTube: {file} in Playlist „{name}“ einsortiert':
-        'YouTube: {file} добавлен в плейлист «{name}»',
+    'YouTube: {file} in die Playlist einsortiert':
+        'YouTube: {file} добавлен в плейлист',
     'YouTube: {file} hochgeladen, aber nicht in die Playlist – {why}':
         'YouTube: {file} загружен, но не в плейлист — {why}',
     'Berechtigung fehlt – noch einmal „Mit YouTube verbinden“ klicken':
@@ -4436,6 +4444,7 @@ T = {
         'GIF (без звука)',
     'Ein GIF ist höchstens {limit} s lang, dieser Clip {seconds} s – kürzer schneiden oder als Video speichern.':
         'GIF длится не более {limit} с, этот клип — {seconds} с: сократите его или сохраните как видео.',
+    'eine Aufnahme wurde inzwischen ersetzt': 'одна из записей за это время была заменена',
     'beim Beenden abgebrochen':
         'остановлено при выходе из программы',
     'Update gesperrt: ein Clip wird noch gespeichert. Danach noch einmal auf „Aktualisieren und neu starten“ klicken.':
@@ -5130,6 +5139,8 @@ T = {
         'Выбранный субтитр заканчивается на позиции воспроизведения.',
     'Die Vorschau zeigt das fertige Hochformat mit Titel und Untertiteln – Zeichnungen und Zensur sind im Export drin, hier nicht zu sehen.':
         'Предпросмотр показывает готовое вертикальное видео с заголовком и субтитрами — рисунки и цензура есть в экспорте, здесь не показываются.',
+    'Dieser Schnitt hat zu viele Teile, Zeichnungen oder Untertitel für einen Export – auf zwei Exporte verteilen.':
+        'В этом монтаже слишком много частей, рисунков или субтитров для одного экспорта: разделите его на два экспорта.',
     'Ein Short ist höchstens {limit} min lang, dieser Schnitt {seconds} s – kürzer schneiden.':
         'Short длится не более {limit} мин, этот монтаж — {seconds} с: сократите его.',
     'Endet hier':
@@ -6997,6 +7008,10 @@ T = {
         'Под именем нового файла находится ссылка.',
     'die Datei ist nicht mehr die, die eingereiht wurde':
         'это уже не тот файл, который был поставлен в очередь',
+    'der Clip ist vielleicht nicht geschnitten – bitte ansehen und von Hand neu einreihen':
+        'возможно, клип не был вырезан — посмотрите его и поставьте в очередь вручную',
+    'die Datei ist inzwischen eine andere':
+        'за это время файл стал другим',
     'die Datei liegt nicht im Aufnahmeordner':
         'файл не находится в папке записей',
     'OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war schon zu Ende':
@@ -7269,4 +7284,60 @@ T = {
         'Снова вперёд после возврата (Alt+→ или кнопка «Вперёд» на мыши).',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         'В этом проекте есть зум и области цензуры. Прежние версии показывали эти области не на том месте. Проверьте каждую область перед экспортом.',
+    'Erneut auf YouTube hochladen …':
+        'Загрузить на YouTube ещё раз …',
+    'Erneut auf YouTube hochladen':
+        'Загрузить на YouTube ещё раз',
+    'Hochladen':
+        'Загрузить',
+    '{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.':
+        'Загрузить {file} ещё раз?\n\nСтарое видео останется на YouTube, если оно ещё там. Загрузка учитывается в дневном лимите. Когда она завершится, ссылка здесь будет вести на новое видео.',
+    'Solange YouTube-Uploads warten, bleiben die Tonauswahl für Sofort-Clips und „Nur den hörbaren Ton hochladen“ so, wie sie jetzt sind.':
+        'Пока загрузки на YouTube ожидают, выбор звука для мгновенных клипов и «Загружать только слышимый звук» остаются такими, как сейчас.',
+    'Warteschlange nicht gespeichert ({error}) – bis es klappt, geht nichts hoch':
+        'очередь не сохранена ({error}) — пока это не удастся, ничего не загружается',
+    'Warteschlange nicht lesbar ({error}) – bis es klappt, geht nichts hoch':
+        'очередь не читается ({error}) — пока это не удастся, ничего не загружается',
+    'YouTube: {why}':
+        'YouTube: {why}',
+    'YouTube nimmt keine Daten mehr an':
+        'YouTube больше не принимает данные',
+    'YouTube: ein Video ist vielleicht schon oben – bitte auf YouTube nachsehen':
+        'YouTube: одно видео, возможно, уже загружено — проверьте на YouTube',
+    'wartet auf deine Antwort':
+        'ожидание вашего ответа',
+    'YouTube bestätigt den Upload nicht':
+        'YouTube не подтверждает загрузку',
+    'die Datei ist gerade nicht lesbar':
+        'файл сейчас не читается',
+    'die Warteschlange ist gerade nicht lesbar':
+        'очередь сейчас не читается',
+    'YouTube: nicht eingereiht – {file}: {why}':
+        'YouTube: не поставлено в очередь — {file}: {why}',
+    'Wartende YouTube-Uploads':
+        'Ожидающие загрузки на YouTube',
+    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. Für den Ton gilt, was jetzt in den Einstellungen gewählt ist. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
+        'Ещё ожидают прежние загрузки ({n}):\n\n{files}\n\nЗагрузить их на YouTube? До вашего ответа ни одна из них не загружается. Для звука действует то, что сейчас выбрано в настройках. «Не загружать» убирает их из очереди, файлы остаются.',
+    '… und {n} weitere':
+        '… и ещё {n}',
+    'Nicht hochladen':
+        'Не загружать',
+    'YouTube: {n} Uploads von früher aus der Warteschlange genommen.':
+        'YouTube: прежних загрузок убрано из очереди: {n}.',
+    'YouTube: {n} Uploads von früher freigegeben.':
+        'YouTube: прежних загрузок разрешено: {n}.',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, geht {file} nicht hoch.':
+        'YouTube: это ещё не сохранено. Если Fog Scout закроется раньше, {file} не будет загружен.',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start wieder in der Warteschlange.':
+        'YouTube: это ещё не сохранено. Если Fog Scout закроется раньше, при следующем запуске {file} снова будет в очереди.',
+    'YouTube: Die Upload-Warteschlange war nicht lesbar und beginnt leer. Die alte Datei liegt als {file} daneben.':
+        'YouTube: очередь загрузок не удалось прочитать, она начинается пустой. Старый файл сохранён рядом как {file}.',
+    'YouTube: {file} ist vielleicht schon oben – bitte auf YouTube nachsehen. Von selbst lädt Fog Scout das Video nicht noch einmal hoch.':
+        'YouTube: {file}, возможно, уже загружен — проверьте на YouTube. Сам Fog Scout это видео повторно не загружает.',
+    'YouTube: Die Warteschlange liess sich nicht leeren. Beim nächsten Start fragt Fog Scout, ob ihre Uploads hochgehen.':
+        'YouTube: не удалось очистить очередь. При следующем запуске Fog Scout спросит, загружать ли видео из неё.',
+    'In {files} lässt sich der Ton nicht trennen. Ausgeschaltet, dort aber vielleicht noch zu hören: {sources}.':
+        'Звук в {files} нельзя разделить. Выключено, но там, возможно, всё ещё слышно: {sources}.',
+    'Trotzdem exportieren':
+        'Всё равно экспортировать',
 }

@@ -291,12 +291,12 @@ def tiles(rounds, pairs, killer_name=None) -> list:
     bw = best_week(kills)
     out.append(Tile(_("Beste Woche als Killer"), _("Ø {kills} Kills", kills=f"{bw[1]:.2f}"),
                     _("ab {date} · {n} Runden", date=_date(bw[0]), n=bw[2]), frac=bw[1] / 4,
-                    open=week_rounds(kills, bw[0])) if bw
+                    open=week_rounds(kills, bw[0]), wrap=True) if bw
                else Tile(_("Beste Woche als Killer"), sub=_("ab {n} Killer-Runden in einer Woche", n=WEEK_MIN)))
     bw = best_week([(t, None if e is None else int(e)) for t, e in esc])
     out.append(Tile(_("Beste Woche als Survivor"), _("{share} entkommen", share=f"{bw[1]:.0%}"),
                     _("ab {date} · {n} Runden", date=_date(bw[0]), n=bw[2]), frac=bw[1],
-                    open=week_rounds(esc, bw[0])) if bw
+                    open=week_rounds(esc, bw[0]), wrap=True) if bw
                else Tile(_("Beste Woche als Survivor"), sub=_("ab {n} Survivor-Runden in einer Woche", n=WEEK_MIN)))
     day = busiest_day(rounds)
     if day:
