@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **The right editor project is saved 1.62.7** – If you open a recording again right after closing the editor, you get its latest state. If a recording has two projects, or you start a new one, your changes go into the project you opened and never into the one closed just before.
 - **The editor works on the picture you see 1.62.6** – Boxes, drawings and the crop frame in the clip editor belong to the picture on display, also right after a jump or while the clip plays. The preview shows the same picture that the finished clip holds.
 - **AI questions end when you do 1.62.5** – Close the window, press Esc or change the question, and a question that has not been sent yet does not go out any more. The same goes for its pictures as soon as you change what the censor boxes cover or what the cut shows. The costs per month stay when you reset all settings.
 - **Your account name stays out of the log 1.62.4** – The name of your Windows account is hidden more reliably in the log and in the diagnosis, in more ways of writing a path. Other paths stay readable.

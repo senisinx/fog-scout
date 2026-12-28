@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Viene salvato il progetto giusto 1.62.7** – Se riapri una registrazione subito dopo aver chiuso l'editor, ritrovi lo stato più recente. Se una registrazione ha due progetti, o se ne inizi uno nuovo, le modifiche finiscono nel progetto che hai aperto e mai in quello appena chiuso.
 - **L'editor lavora sull'immagine che vedi 1.62.6** – I riquadri, i disegni e la cornice di ritaglio nell'editor delle clip appartengono all'immagine mostrata, anche subito dopo un salto o durante la riproduzione. L'anteprima mostra la stessa immagine che contiene la clip finita.
 - **Le domande all'IA finiscono quando lo decidi tu 1.62.5** – Se chiudi la finestra, premi Esc o cambi la domanda, una domanda non ancora inviata non parte più. Lo stesso vale per le sue immagini appena cambi ciò che i riquadri di censura coprono o ciò che il montaggio mostra. I costi mensili restano anche se ripristini tutte le impostazioni.
 - **Il nome dell'account resta fuori dal registro 1.62.4** – Il nome del tuo account di Windows viene nascosto in modo più affidabile nel registro e nella diagnosi, anche quando un percorso è scritto in altri modi. Gli altri percorsi restano leggibili.
