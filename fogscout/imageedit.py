@@ -214,6 +214,13 @@ def censor_changed(before: tuple, now: tuple) -> bool:
     return bool(before[0] or now[0]) and before != now
 
 
+def shows_other(before: ImageEdit, now: ImageEdit) -> bool:
+    """FSC-0040: with ``now`` the picture shows or hides something else than with ``before``: other places hidden, another
+    crop, other drawings. Colours change nothing in that."""
+    return (before.crop, before.shapes) != (now.crop, now.shapes) or censor_changed(
+        *(censored(e.censor, e.censor_style, e.rotate, e.flip_h, e.flip_v) for e in (before, now)))
+
+
 def censor_area(img: Image.Image, box, style: str) -> Image.Image:
     """``img`` with ``box`` (fractions) made unreadable: coarse blocks, blurred or black."""
     x0, y0, x1, y1 = box_px(box, img.size)
