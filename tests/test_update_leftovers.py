@@ -1,6 +1,7 @@
 """FSC-0038: what an update does with files that are not its own, with one git had only begun to write, and what start.bat
 and the texts say then. The same throwaway repositories as test_update_broken.py; start.bat only with its dummy program."""
 import os
+import re
 import subprocess
 import sys
 import time
@@ -362,14 +363,75 @@ def test_the_way_out_keeps_the_users_own_change(folder, tmp_path, monkeypatch):
     _cut_off(folder, monkeypatch, act)
     code, msg = up.update(str(folder))
     assert code == 4
-    _said(msg, "kopieren", "„git stash -u“", "einzeln zurückkopieren", "Nicht „git stash pop“", "PC neu starten",
+    _said(msg, "kopieren", "„git checkout HEAD -- .gitignore“", "„git stash -u“", "„git stash list“", "einzeln zurückkopieren", "Nicht „git stash pop“", "PC neu starten",
           "index.lock löschen")
     (tmp_path / "own.py").write_bytes((folder / "own.py").read_bytes())            # now word for word
-    git(folder, "stash", "-u")
+    for command in _way_out(msg):
+        git(folder, *command.split())
     assert up.update(str(folder))[0] == 3
     (folder / "own.py").write_bytes((tmp_path / "own.py").read_bytes())
     assert (folder / "aaa.py").read_text() == "a = 2\n" and (folder / "own.py").read_bytes() == b"mine = 1\r\n"
     assert git(folder, "status", "--porcelain").stdout.split() == ["M", "own.py"]
+
+
+def _way_out(text):
+    """The commands ``text`` tells the user to run, in its order, up to the one that puts everything aside."""
+    commands = re.findall(r"[„“\"]git ([^„“”\"]+)[“”\"]", text)
+    return commands[:commands.index("stash -u") + 1]
+
+
+def _advice():
+    """The advice as it is given: the updater's in both languages, then start.bat's, which has both in one line."""
+    german = next(t for t in up.EN if "git stash -u" in t)
+    line = next(t for t in _read("start.bat").splitlines() if "git stash -u" in t)
+    at = line.index("Fog Scout does not start")
+    return [german, up.EN[german], line[:at], line[at:]]
+
+
+def test_the_way_out_is_the_same_wherever_it_is_said():
+    ways = [_way_out(text) for text in _advice()]
+    assert ways == [["checkout HEAD -- .gitignore", "stash -u"]] * 4
+    assert all("git stash list" in text for text in _advice())
+
+
+RUNTIME = ("settings.json", "rounds.jsonl", "official.jsonl", "youtube_queue.json", "fogscout.log", "user_maps/a.webp",
+           "backup/rounds.jsonl", "cache/maps_dark/a.webp", "debug/a.png", "corpus/a.txt", ".venv/installed.ok",
+           ".venv/Lib/site-packages/a/__init__.py")
+
+
+@pytest.mark.parametrize("left", [None, b"", b"# Py", "zeros"], ids=["missing", "empty", "half", "zeros"])
+def test_the_way_out_leaves_the_files_of_the_program_in_use(folder, monkeypatch, left):
+    """Whatever became of .gitignore: who does word for word what the message says keeps the settings, rounds and packages."""
+    _publish(folder, {".gitignore": _read(".gitignore")})
+    assert up.update(str(folder))[0] == 3
+    for n, name in enumerate(RUNTIME):
+        write(folder / name, f"{n}\n")
+    _publish(folder, {".gitignore": _read(".gitignore") + "more/\n"})
+
+    class Off(BaseException):
+        pass
+
+    def off(root):
+        raise Off
+    with monkeypatch.context() as m:                                               # through, but for its last step
+        m.setattr(up, "_drop_note", off)
+        with pytest.raises(Off):
+            up.update(str(folder))
+    ignore = folder / ".gitignore"
+    size = ignore.stat().st_size
+    ignore.unlink()
+    if left is not None:
+        ignore.write_bytes(b"\0" * size if left == "zeros" else left)
+    (folder / "own.py").write_bytes(b"mine = 1\r\n")
+    before = {name: (folder / name).read_bytes() for name in RUNTIME}
+    code, msg = up.update(str(folder))
+    assert code == 4 and (folder / ".venv" / NOTE).exists(), msg
+    for command in _way_out(msg):
+        git(folder, *command.split())
+    assert {name: (folder / name).read_bytes() for name in RUNTIME if (folder / name).exists()} == before
+    assert git(folder, "stash", "list").stdout.count("\n") == 1                    # and what was put aside is there
+    assert "mine = 1" in git(folder, "show", "stash@{0}:own.py").stdout
+    assert up.update(str(folder))[0] == 0 and not (folder / ".venv" / NOTE).exists()
 
 
 @windows
@@ -380,7 +442,8 @@ def test_the_way_out_is_said_also_when_the_updater_itself_is_half(start, folder,
     _said(out, "kopieren", "git stash -u", "PC neu starten", ".git\\index.lock", "copy", "git stash -u", "restart the PC",
           ".git\\index.lock")
     (folder / ".git" / "index.lock").unlink()                                     # the PC is new, no git runs
-    git(folder, "stash", "-u")
+    for command in _way_out(out):
+        git(folder, *command.split())
     code, out, started, _pip = start()
     assert code == 0 and started == ["2.0.0 "], out
 
