@@ -200,7 +200,8 @@ def test_the_short_name_of_the_home_folder_is_a_tilde_too(windows_home):
 
 # ---- FSC-0060: one way to find the folder, sign by sign – every mix of spellings, and the time grows with the text
 ACCOUNTS = ("Saru", "Jörg Müller", "Émile", "O'Neil", "xaver", "a%25b", "李雷", "Al😀", "x", "Ö1", "Dr. Jörg Ö. Müller", "a  b",
-            "İpek", "Işık", "ipek", "Straße", "Karl", "%2Fritz", "%5Cora", "%20x", "a%2Fb", "a%5Cb", "a%20b", "%2F", "%2F%5cö", "Ö%5C", "100%")
+            "İpek", "Işık", "ipek", "Straße", "Karl", "%2Fritz", "%5Cora", "%20x", "a%2Fb", "a%5Cb", "a%20b", "%2F", "%2F%5cö", "Ö%5C", "100%",
+            "Saru%25", "%2Fa%25b", "a%b", "50%x%2F")
 
 
 @pytest.mark.parametrize("name, text", [
@@ -213,6 +214,22 @@ def test_an_escape_in_capital_or_small_letters(windows_home, name, text):
     assert diagnose.home_masked("Datei " + text + "\\a") == "Datei ~\\a"
 
 
+@pytest.mark.parametrize("error", [ValueError, OverflowError])
+def test_a_number_no_character_has(windows_home, monkeypatch, error):
+    def sign(number):                                    # which of the two depends on the version of Python
+        if number > 0x10FFFF:
+            raise error
+        return chr(number)
+    monkeypatch.setattr(diagnose, "chr", sign, raising=False)
+    windows_home("J雪2024")
+    assert diagnose.home_masked("C:\\Users\\J\\u96ea2024\\a \\Uffffffff") == "~\\a \\Uffffffff"
+
+
+def test_a_copy_beside_a_folder_called_like_a_separator(windows_home):
+    windows_home("%2F")
+    assert diagnose.home_masked("C:\\Users\\%2F\\%2F.alt\\a") == "~\\%2F.alt\\a"
+
+
 @pytest.mark.parametrize("name, others", [
     ("İpek", ("ipek", "IPEK", "ıpek", "%C4%B0pek", "\\u0130pek")), ("ipek", ("İPEK", "Ipek")), ("Işık", ("işik", "IŞIK", "ışık")),
     ("Sara", ("ſara", "SARA")), ("Karl", ("\u212aarl", "kARL")), ("Groß", ("GROẞ", "groß"))])
@@ -222,7 +239,7 @@ def test_letters_that_are_the_same_but_for_the_case(windows_home, name, others):
         assert diagnose.home_masked(f"C:\\Users\\{other}\\a") == "~\\a", other
 
 
-@pytest.mark.parametrize("name", ["%2Fritz", "%5Cora", "%2F%5cx", "%2F", "%5C%2F", "a%2Fb", "x%5C", "%20x", "%2Fö", "%", "100%"])
+@pytest.mark.parametrize("name", ["%2Fritz", "%5Cora", "%2F%5cx", "%2F", "%5C%2F", "a%2Fb", "x%5C", "%20x", "%2Fö", "%", "100%", "Saru%25", "a%b", "a%25b"])
 def test_a_name_that_looks_like_a_separator(windows_home, monkeypatch, name):
     home = windows_home(name)
     quoted = urllib.parse.quote(home.replace("\\", "/"), safe="/:")

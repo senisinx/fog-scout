@@ -90,6 +90,7 @@ def home_short(path) -> str:
 # ffmpeg write "/", an address writes "%2F", "%20" and "%C3%B6", faulthandler "\xf6", JSON "\u00f6". FSC-0060: read sign by
 # sign from each separator on, so every mix of them counts and the time grows with the text only
 _SEPARATORS = re.compile(r"(?:[\\/]|%5[Cc]|%2[Ff])+")
+_GOES_ON = tuple("-.+~$#@&=")                             # "Saru.old", "Saru-PC": another folder
 _PERCENT = re.compile(r"(?:%[0-9A-Fa-f]{2}){1,4}")
 _ESCAPE = re.compile(r"\\+(?:[Xx]([0-9A-Fa-f]{2})|(['\"])|[Uu]([0-9A-Fa-f]{4})(?:([0-9A-Fa-f]{4})|\\+[Uu]([0-9A-Fa-f]{4}))?)")
 
@@ -124,7 +125,7 @@ def _signs(text: str, i: int) -> list:
                 out.append((chr(int(four + more, 16)), m.end()))
             elif low:
                 out.append((bytes.fromhex(four + low).decode("utf-16-be"), m.end()))
-        except ValueError:                              # no such character, no pair
+        except (ValueError, OverflowError):             # no such character, no pair
             pass
     return out
 
@@ -132,7 +133,7 @@ def _signs(text: str, i: int) -> list:
 def _read(text: str, i: int, name: str, win: bool) -> set:
     """Where the folder ``name`` ends that is written at ``i``, in whatever spelling; empty: another one stands there.
     One blank of the name is any number of blanks or line breaks."""
-    if text.startswith(name, i) and name[-1] != "%":     # as it is, by far the most (a last "%" may go on as "%25")
+    if "%" not in name and text.startswith(name, i):     # as it is, by far the most ("Saru%25" may go on as "Saru%2525")
         return {i + len(name)}
     c = text[i:i + 1]
     if c.isascii() and c.isalnum() and name[0].isascii() and c.lower() != name[0].lower():
@@ -251,9 +252,10 @@ def home_masked(text) -> str:
         at = {p: account for p, account in at.items() if not _word(text, p)}     # not the start of C:\Users\Saruman
         if not at:
             continue
-        end = max(at)
+        whole = [p for p in at if not (text[p:p + 1] in _GOES_ON and _word(text, p + 1))]
+        end = max(whole or at)
         start = _start(text, run, letter, IS_WIN)
-        if start is None or done and start <= done or end < len(text) and text[end] in "-.+~$#@&=" and _word(text, end + 1):
+        if start is None or done and start <= done or not whole:
             if len(names) == 1 and not IS_WIN:           # "/root" is no account's name in another path
                 continue
             start = at[end]
