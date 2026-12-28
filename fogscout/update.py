@@ -30,7 +30,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import secrets
 import shutil
 import subprocess
 import sys
@@ -676,7 +675,7 @@ def _contents(root: str, commit: str, wanted) -> dict:
     changed, so a word nobody can know is asked for after each file, and git says that it has no such thing."""
     if not wanted:
         return {}
-    word = secrets.token_hex(24)
+    word = os.urandom(24).hex()
     asked = "".join("%s %s\n%s%d -\n" % (known_id, path, word, i) for i, (path, known_id) in enumerate(wanted))
     code, out = _git(root, "cat-file", "--batch=%(objectname)", "--filters", raw=True, rules=commit, data=asked.encode(),
                      timeout=60)
