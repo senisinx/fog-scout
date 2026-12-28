@@ -1216,6 +1216,118 @@ def test_room_is_not_made_either_while_they_are_not_known(tmp_path):
     assert rec._prune(d.folder, recs, 1, "new.mkv")[1] == ["Farming/x.mkv"]
 
 
+class _Filing:
+    """A recorder (its thread not started) on a full drive with two old recordings; rounds are filed as after OBS."""
+
+    def __init__(self, tmp_path, monkeypatch):
+        self.folder, self.said, self.away = str(tmp_path / "rec"), [], False
+        self.rec = obsrec.Recorder(lambda kind, **d: self.said.append((kind, d)))
+        self.rec.cfg = obsrec.Config(on=True, folder=self.folder, farming_days=0)
+        self.rec.folder = lambda: None if self.away else self.folder
+        monkeypatch.setattr(obsrec.shutil, "disk_usage", lambda _p: types.SimpleNamespace(total=9 ** 12, used=9 ** 12, free=1))
+        self.index("waits.mkv", "old.mkv")
+        self.protect(None)
+
+    def index(self, *names):
+        for name in names:
+            _video(self.folder, name, 100)
+        obsrec.save_index(self.folder, obsrec.load_index(self.folder) + [
+            obsrec.Recording(t=1000.0 + i, end=1700.0 + i, file=name) for i, name in enumerate(names)])
+
+    def protect(self, names):
+        self.rec.protect(names)
+        self.rec._command(*self.rec.cmds.get_nowait())
+
+    def round(self, t):
+        """Filed as a farming round: of all recordings the first to go, was it not the new one."""
+        _video(self.folder, "obs.mkv", 100)
+        self.rec._file_away({"t": t, "since": t, "label": f"Map {t:.0f}", "map_id": "x", "farming": True, "marks": []},
+                            os.path.join(self.folder, "obs.mkv"))
+
+    def idle(self, n=1):
+        for _i in range(n):
+            self.rec._idle_work()
+
+    def left(self):
+        """The old ones still there, and how many rounds."""
+        recs = obsrec.load_index(self.folder)
+        assert all(os.path.exists(os.path.join(self.folder, *r.file.split("/"))) for r in recs)
+        return [r.file for r in recs if not r.farming], sum(r.farming for r in recs)
+
+    def deleted(self):
+        return [f for kind, d in self.said if kind == "deleted" for f in d["files"]]
+
+
+def test_room_not_made_while_they_were_not_known_is_made_once_they_are(tmp_path, monkeypatch):
+    """Without another round: on a full drive none is recorded."""
+    f = _Filing(tmp_path, monkeypatch)
+    f.round(5000.0)
+    f.idle(2)
+    assert f.left() == (["waits.mkv", "old.mkv"], 1) and not f.deleted()
+    [new] = [r for r in obsrec.load_index(f.folder) if r.farming]
+    recs = obsrec.load_index(f.folder)
+    os.replace(os.path.join(f.folder, *new.file.split("/")), os.path.join(f.folder, "named.mkv"))
+    for r in recs:                                            # it got another name since then
+        r.file = "named.mkv" if r.farming else r.file
+    obsrec.save_index(f.folder, recs)
+    f.protect(["waits.mkv"])
+    f.idle()
+    assert f.left() == (["waits.mkv"], 1) and f.deleted() == ["old.mkv"]
+    f.index("more.mkv")
+    f.idle(3)
+    assert f.left()[0] == ["waits.mkv", "more.mkv"]           # once, not at every idle look
+    f.protect([])
+    f.idle(3)
+    assert f.left()[0] == ["waits.mkv", "more.mkv"]
+
+
+def test_room_made_with_every_round_is_not_made_again(tmp_path, monkeypatch):
+    f = _Filing(tmp_path, monkeypatch)
+    f.protect(["waits.mkv"])
+    f.round(5000.0)
+    assert f.left() == (["waits.mkv"], 1)
+    f.index("more.mkv")
+    f.idle(3)
+    assert f.left() == (["waits.mkv", "more.mkv"], 1)
+
+
+def test_a_round_filed_in_between_makes_the_room_itself(tmp_path, monkeypatch):
+    f = _Filing(tmp_path, monkeypatch)
+    f.round(5000.0)
+    f.protect(["waits.mkv"])
+    f.round(6000.0)
+    assert f.left() == (["waits.mkv"], 1)
+    f.index("more.mkv")
+    f.idle(3)
+    assert f.left() == (["waits.mkv", "more.mkv"], 1)         # neither again nor at the cost of the newer round
+
+
+@pytest.mark.parametrize("why", ["drive", "index", "write", "off", "folder"])
+def test_room_that_cannot_be_made_yet_is_made_later(tmp_path, monkeypatch, why):
+    f = _Filing(tmp_path, monkeypatch)
+    f.round(5000.0)
+    f.protect(["waits.mkv"])
+    said = len(f.said)
+    with monkeypatch.context() as m:
+        if why == "drive":
+            f.away = True
+        elif why == "index":
+            m.setattr(obsrec, "load_index", lambda *_a, **_k: (_ for _ in ()).throw(PermissionError(13, "locked")))
+        elif why == "write":
+            m.setattr(obsrec, "save_index", lambda *_a: (_ for _ in ()).throw(PermissionError(13, "locked")))
+        elif why == "off":
+            f.rec.cfg.on = False
+        else:
+            m.setattr(f.rec, "folder", lambda: str(tmp_path / "other"))
+        f.idle(2)
+    assert not [d for kind, d in f.said[said:] if kind == "status"]                 # no step failed
+    if why != "write":
+        assert f.left() == (["waits.mkv", "old.mkv"], 1)
+    f.away, f.rec.cfg.on = False, True
+    f.idle(2)
+    assert f.left() == (["waits.mkv"], 1) and f.deleted() == ["old.mkv"]
+
+
 @pytest.mark.parametrize("known", [False, True])
 def test_a_recording_marked_as_farming_keeps_its_name_while_they_are_not_known(tmp_path, known):
     """Moved into the farming folder, the waiting upload would not find it."""

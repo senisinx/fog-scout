@@ -1162,6 +1162,7 @@ class Recorder(threading.Thread):
         self._quitting = False       # 1.55.1: "quit" came – files are filed and indexed, never joined (QUIT_RECORDER_S)
         self._leaving = threading.Event()   # … it was sent: known at once, also while the thread is at another command
         self._protected = frozenset()  # 1.55.1: files the app uses (upload queue, open editors) – never pruned
+        self._no_room = {}           # FSC-0032: folder -> start of the round filed last while they were not known (_make_room)
         self.start_obs = self._start_obs_process       # tests replace it
 
     @property
@@ -1342,7 +1343,7 @@ class Recorder(threading.Thread):
         # the thread for good: no recording ever again, a running OBS recording never filed, nothing in the
         # log. Every idle step is tried on its own; the thread never dies of one of them.
         for step in (self._due, self._anchor, self._watchdog, self._recheck, self._look_at_space,
-                     self._expire_farming, self._settle_parts, self._late_steps):
+                     self._expire_farming, self._make_room, self._settle_parts, self._late_steps):
             try:
                 step()
             except ObsError as e:
@@ -1748,10 +1749,36 @@ class Recorder(threading.Thread):
         self.space.broken = self.cfg.on and self.drive_broken
 
     def _prune(self, folder, recs, limit, new):
-        """Room for the next one (``prune``), never by the one just filed. Files in use not known: only measured."""
+        """Room for the next one (``prune``), never by the one just filed. Files in use not known: only measured,
+        made up for later (_make_room)."""
         if self._protected is None:
+            self._no_room[folder] = next((r.t for r in recs if r.file == new), None)
             return prune(folder, recs, 0, reserve=0)
+        self._no_room.pop(folder, None)
         return prune(folder, recs, limit, protect=self._protected | {new})
+
+    def _make_room(self):
+        """FSC-0032: once the files in use are known, the room that was not made meanwhile (_prune) – with a full drive no
+        round is recorded any more, so none would come to make it. Drive away or index locked: the next idle look."""
+        if not self._no_room or self._protected is None or not self.cfg.on:
+            return
+        folder = self.folder()
+        if folder not in self._no_room:
+            return
+        start, deleted = self._no_room.pop(folder), []
+        try:
+            recs = load_index(folder, strict=True)
+            new = {r.file for r in recs if r.t == start}       # it may have another name by now
+            left, deleted = prune(folder, recs, int(self.cfg.limit_gb) * 1024 ** 3, protect=self._protected | new)
+            if len(left) != len(recs):
+                save_index(folder, left)
+        except OSError as e:
+            log.info("Platz schaffen später: %s", type(e).__name__)
+            self._no_room[folder] = start
+        finally:
+            if deleted:
+                self._post("deleted", files=deleted)
+                self._look_at_space(force=True)
 
     def _expire_farming(self, force=False):
         """1.8.23: once an hour (and after each saved round) the farming recordings older than ``farming_days``
