@@ -269,6 +269,8 @@ def test_the_save_thread_gets_copies_of_the_drawings(qapp, clip, tmp_path, monke
     monkeypatch.setattr(qt_clip.clipedit, "export", export)
     try:
         win.goto(2.0)
+        # a new drawing belongs to the picture on display: wait for that of 2.0 s
+        assert _pump(qapp, lambda: win.preview.shown and abs(win.preview.shown.t - 2.0) < 0.05)
         win.preview._new_shape(annotate.Shape("text", [(0.3, 0.3)], annotate.COLOURS[0], annotate.TEXT_SIZE,
                                               "Killer hier"))
         plan = win.edit_plan()

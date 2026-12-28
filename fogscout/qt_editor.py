@@ -30,7 +30,7 @@ from .editormontage import MontageMixin
 from .editormusic import MusicMixin
 from .editorproject import ProjectMixin
 from .qt_clip import (CENSOR_LABELS, CONTENT_LABEL, CROP_LABELS, DRAW_TOOLS, MARK_AFTER_S, MARK_BEFORE_S, MIX_MAX,
-                      SHOW_FOR, SIZE_LABELS, SPEED_LABELS, STEP_BIG, STEP_SMALL, ClipBase, PreviewView, seg_part)
+                      SHOW_FOR, SIZE_LABELS, SPEED_LABELS, STEP_BIG, STEP_SMALL, ClipBase, PreviewView, Shown, seg_part)
 from .qt_common import OwnedLabel, guard_wheel
 from .qt_layouts import FlowRow
 from .qt_library import MediaLibrary
@@ -571,7 +571,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.preview.shape_picked.connect(self._draw_picked)
         self.preview.source_changed.connect(self._censor_hint)               # FSC-0039: do the suggestions belong to it?
         self.preview.new_times = self._times_from_here
-        self.preview.new_src = lambda: getattr(self._part_now(), "src", 0)   # 1.22: drawn on that recording
+        self.preview.new_src = lambda: self._picture_at()[1]                 # 1.22: drawn on that recording
+        self.preview.accepts = self._picture_fits
         row.addWidget(self.preview, 1)
         lay.addLayout(row, 1)
         lay.addWidget(self._build_transport(c))
@@ -1214,12 +1215,30 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.preview.set_whole(whole)
         return True
 
-    def _paint(self, img, path=None, seen=None):
+    def _picture_at(self) -> tuple:
+        """FSC-0045: (second, recording) of the picture on display – not the playhead's: the next one takes a moment to be
+        read, and a moment outside every clip is shown without the playhead."""
+        shown = self.preview.shown
+        return (shown.t, shown.src) if shown is not None else (self._src_pos(), getattr(self._part_now(), "src", 0))
+
+    def _picture_fits(self) -> bool:
+        """FSC-0045: whether a place on the picture on display is one for the tool that is on: never on a composed short, the
+        zoom frame only on the recording's whole picture, the crop frame on the clip's own (zoomed when the clip is)."""
+        shown = self.preview.shown
+        if shown is None or shown.short:
+            return False
+        if not self.preview.crop_edit:
+            return True                                       # _to_frac knows the picture's part
+        part = self._part_now()
+        zoomed = self._zoom_edit is None and part is not None and bool(part.zoom)
+        return (shown.seen is not None) == zoomed
+
+    def _paint(self, img, path=None, shown=None):
         if self._short_view and self._short is not None:          # the title and subtitles at the playhead
             from . import shorts
             img = shorts.paste_texts(img, self._short, self.pos)
         img = self._input_paint(img)                              # 1.39.1: the input card at the playhead
-        super()._paint(img, path, seen)
+        super()._paint(img, path, shown)
 
     def _section_marks(self, sec, mode):
         self.mark_list = QListWidget()
@@ -2094,10 +2113,10 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         if not (self.playing and self._mseg and self._seg is not None):
             return
         self._played_at(t)
-        self.preview.set_now(t, getattr(seg_part(self._seg), "src", 0))
+        part = seg_part(self._seg)
+        self.preview.set_now(t, getattr(part, "src", 0))
         self._show_pos()
-        self.preview.set_source(self._src_path(seg_part(self._seg)))
-        self.preview.set_frame(img)
+        self.preview.set_frame(img, self._src_path(part), Shown(t, getattr(part, "src", 0)))
 
     def _media_position(self, t):
         if self.playing and self._mseg and self._seg is not None:
@@ -2143,12 +2162,12 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
 
     _played_pic = False                 # FSC-0039: the picture on the screen is the player's, not the playhead's own
 
-    def _show_played(self, t, img, path=None, seen=None):
-        super()._show_played(t, img, path, seen)
+    def _show_played(self, t, img, path=None, shown=None):
+        super()._show_played(t, img, path, shown)
         self._played_pic = self._played_pic or self.playing
 
-    def _show_frame(self, t, img, path=None, seen=None):
-        super()._show_frame(t, img, path, seen)
+    def _show_frame(self, t, img, path=None, shown=None):
+        super()._show_frame(t, img, path, shown)
         self._played_pic = self._played_pic and self.playing
 
     def toggle_play(self):
@@ -2521,8 +2540,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
 
     def _times_from_here(self):
         dur = self.draw_when_box.currentData()
-        t = self._src_pos()
-        sdur = self._src_info(self._part_now()).duration
+        t, src = self._picture_at()
+        sdur = self._src_info(clipedit.Part(t, t, src=src)).duration
         return (None, None) if dur is None else (t, min(sdur or t + dur, t + float(dur)))
 
     def _draw_when(self, _i):
