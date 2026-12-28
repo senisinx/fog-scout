@@ -689,6 +689,14 @@ class Registry:
             newer = slot.latest is not None and (slot.latest_seq > slot.written_seq or slot.in_flight is not None)
             return slot, (slot.latest if newer else None)
 
+    def leave(self, keys):
+        """The project of a closed window is found by its own id only from now on – a window that opens or starts another
+        one for the same recording would go on writing into that one's file."""
+        with self.lock:
+            for s in self.slots:
+                if s.owner is None and s.pid:
+                    s.keys -= {k for k in keys if k and k != s.pid}
+
     def _known_seq(self, path: str, pid: str | None) -> int:
         """The highest ``seq`` among the project's backups and (with an id) its local copies – 0 when none."""
         best = 0

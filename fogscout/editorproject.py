@@ -17,6 +17,7 @@ import logging
 import os
 import threading
 import time
+from types import SimpleNamespace
 
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton
@@ -340,27 +341,31 @@ class ProjectMixin:
     def _load_entry(self, entry, manual: bool):
         raw, data = self._read_entry(entry)
         if data is None:
-            self._start_new(quiet=True)
+            self._start_new(quiet=True, instead=False)
             self.notice.show_notice("broken", _("Die Projektdatei ist unlesbar und wurde nicht geladen."),
                                     [("ignore", _("Neu beginnen"))])
             return
         view = self._apply_data(data)
         if view is None:
-            self._start_new(quiet=True)
+            self._start_new(quiet=True, instead=False)
             if self._apply_failed:                                # 1.57.70 (STAB-06): say it, as for an unreadable file
                 self.notice.show_notice("broken", _("Die Projektdatei ist unlesbar und wurde nicht geladen."),
                                         [("ignore", _("Neu beginnen"))])
             return
+        if projectsave.sha(raw) != entry.hash:                   # written since the folder was looked through
+            entry = project.Entry(entry.path, data, projectsave.sha(raw),
+                                  SimpleNamespace(st_size=len(raw), st_mtime_ns=entry.mtime_ns))
+        newer = None
         self._lock_editing(False)
         self.notice.clear()
         self._saved_at = entry.saved or None
         content = project.content_dict(self._state(), self._project_extra())
         newer_version = int(data.get("version") or 1) > project.CURRENT
         if entry.version >= project.VERSION2 and entry.id:
-            self._bind(entry.id, entry.path, base={"base_hash": entry.hash, "content_hash": project.content_hash(content),
-                                                   "view": data.get("view"), "baseline_hash": project.content_hash(content),
-                                                   "meta": projectsave.source_meta(entry.source),
-                                                   "seq": (entry.rev or {}).get("seq")})     # CR-002
+            base = {"base_hash": entry.hash, "content_hash": project.content_hash(content), "view": data.get("view"),
+                    "baseline_hash": project.content_hash(content), "meta": projectsave.source_meta(entry.source),
+                    "seq": (entry.rev or {}).get("seq")}                                  # CR-002
+            newer = self._bind(entry.id, entry.path, base=base)
             if manual and self._slot is not None:
                 self._reg.submit_fifo(self._slot, "vor-zuordnung", raw)
                 self._unverified = True
@@ -372,21 +377,23 @@ class ProjectMixin:
             self._unverified = True
             self._bind(None, "", base={"baseline_hash": None})
             self._pdirty = True
-        self._restore_view(view)
+        self._restore_view(newer or view)
         self.status.setText(_("Projekt geladen: {name}", name=self.name_edit.text() or entry.name))
         if self._pending_take_over is not None:
             self._offer_take_over()
         if self._pdirty:
             self._changed()
 
-    def _start_new(self, quiet: bool = False):
-        """No project (yet): the state at opening is the baseline – a file is made only for a real change."""
+    def _start_new(self, quiet: bool = False, instead: bool = True):
+        """No project (yet): the state at opening is the baseline – a file is made only for a real change. ``instead``: of
+        the one that was found, if any; False = that one could not be read, a closed window's state may still be there."""
         self._lock_editing(False)
         self._boxes_unchecked, self._check_open = False, None
         if not quiet:
             self.notice.clear()
         content = project.content_dict(self._state(), self._project_extra())
-        self._bind(None, "", base={"baseline_hash": project.content_hash(content)})
+        found = getattr(getattr(self, "_resolution", None), "kind", "none") != "none"
+        self._bind(None, "", base={"baseline_hash": project.content_hash(content)}, instead=instead and found)
         if self._pending_take_over is not None:
             start, end, pos = self._pending_take_over
             self._pending_take_over = None
@@ -417,17 +424,21 @@ class ProjectMixin:
         """What names this window's local copies before it has a project id (the recording; a montage: its own)."""
         return self.path
 
-    def _bind(self, pid, path, base):
+    def _bind(self, pid, path, base, instead=False) -> dict | None:
+        """The slot of project ``pid`` (None = none yet; ``instead`` = and not the one a closed window had). A state newer
+        than the one the window shows is shown – its view comes back."""
         self._unbind()
         self._forget_submitted()
         keys = self._bind_keys(pid)
+        if pid or instead:
+            self._reg.leave(keys)
         slot, memory = self._reg.claim(keys, self._token, path, pid, base=base)
         if memory is False:                                       # another window holds this project
             self._slot = None
             self._pstate = "unbound"
             self.notice.show_notice("open_elsewhere", _("Dieses Projekt ist schon in einem anderen Fenster offen – "
                                                         "hier wird nichts gespeichert."), [("ok", _("Verstanden"))])
-            return
+            return None
         self._slot = slot
         self._pstate = "bound"
         self._seen_written = slot.written_seq
@@ -435,6 +446,14 @@ class ProjectMixin:
             self._apply_data(dict(project.to_dict2(memory.content, slot.pid or "", {}, {}, memory.view,
                                                    memory.checked)))
             self._restore_view(memory.view or {})
+            return memory.view
+        if slot.has_file and slot.base_hash != base.get("base_hash"):       # … or was finished after the file was read
+            _raw, data = self._read_entry(slot)
+            if data is not None:
+                view = self._apply_data(data)
+                self._restore_view(view)
+                return view
+        return None
 
     def _forget_submitted(self):
         """1.57.173: what was handed over last counts for the project it went to only – bound to another one, or its
@@ -615,7 +634,7 @@ class ProjectMixin:
         """Leave the current project alone (deleted/foreign/ambiguous): the window goes on without one; the next
         save makes a new project with a new id (``message`` None: at once – the state is worth keeping)."""
         content = project.content_dict(self._state(), self._project_extra())
-        self._bind(None, "", base={"baseline_hash": project.content_hash(content) if message else None})
+        self._bind(None, "", base={"baseline_hash": project.content_hash(content) if message else None}, instead=True)
         if message:
             self.status.setText(message)
 

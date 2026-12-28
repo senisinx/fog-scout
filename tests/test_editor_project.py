@@ -262,6 +262,207 @@ def test_an_old_project_is_loaded_only_on_a_click_and_its_file_stays(qapp, clip,
         _close(qapp, win)
 
 
+def _clips(tmp_path):
+    return sorted(len(json.loads(_read(os.path.join(_folder(tmp_path), n)))["parts"]) for n in _files(tmp_path))
+
+
+def _saved(qapp, clip, tmp_path, reg, *cuts):
+    """A window that cut, saved and was closed."""
+    win = _window(qapp, clip, tmp_path, reg)
+    try:
+        for at in cuts:
+            _cut(win, at)
+        win.save_project()
+        assert _pump(qapp, lambda: win._slot.written_seq >= win._slot.latest_seq > 0)
+    finally:
+        _close(qapp, win)
+    assert reg.wait_idle(30)
+
+
+@pytest.mark.parametrize("first", [False, True])
+def test_a_save_that_ends_while_the_next_window_reads_is_shown(qapp, clip, tmp_path, monkeypatch, first):
+    """Neither in memory any more nor in what was read: the window showed the state before and wrote it back. ``first`` =
+    the project's first save, the folder was still empty when it was looked through."""
+    from fogscout import qt_editor
+    gate = threading.Event()
+    reg = projectsave.Registry(data_dir=str(tmp_path / "local"), sleep=lambda s: None)
+
+    def then_saved(real):
+        def call(*a):
+            got = real(*a)
+            if not first or threading.current_thread().name == "project-lookup":        # others look through the folder too
+                gate.set()
+                assert reg.wait_idle(30)
+            return got
+        return call
+    w1 = _window(qapp, clip, tmp_path, reg)
+    try:
+        assert _pump(qapp, lambda: (w1._rec or {}).get("sha256"))
+        _cut(w1)
+        if not first:
+            w1.save_project()
+            assert _idle(qapp, w1)
+        reg.hook = lambda _slot, n: gate.wait(60) if n == 0 else None
+        _cut(w1, 8.0)
+        w1.goto(6.0)
+        w1.save_project()
+    finally:
+        _close(qapp, w1)
+    if first:
+        monkeypatch.setattr(project, "scan", then_saved(project.scan))
+    else:
+        monkeypatch.setattr(qt_editor.EditorWindow, "_read_entry", then_saved(qt_editor.EditorWindow._read_entry))
+    w2 = _window(qapp, clip, tmp_path, reg)
+    try:
+        assert _pump(qapp, lambda: w2._slot is not None and w2._pstate == "bound")
+        assert gate.is_set() and len(w2.parts) == 3 and w2.pos == pytest.approx(6.0, abs=0.01)
+        _cut(w2, 10.0)
+        w2.save_project()
+        assert _idle(qapp, w2) and w2._slot.status == "saved" and _clips(tmp_path) == [4]
+    finally:
+        gate.set()
+        _close(qapp, w2)
+        reg.wait_idle(10)
+        reg.stop()
+
+
+@pytest.fixture
+def unhashed(clip, tmp_path):
+    """A copy of the recording whose hash stays unknown, as while a round is played."""
+    import shutil
+
+    from fogscout import filehash
+    filehash.hasher().set_paused(True)
+    yield shutil.copy(clip, str(tmp_path / "runde.mkv"))
+    filehash.hasher().set_paused(False)
+
+
+def test_begin_anew_leaves_the_project_that_was_found_alone(qapp, unhashed, tmp_path, reg):
+    """It was open a moment ago and is still known by the recording."""
+    _saved(qapp, unhashed, tmp_path, reg, 3.0, 8.0)
+    name = _files(tmp_path)[0]
+    old = _read(os.path.join(_folder(tmp_path), name))
+    win = _window(qapp, unhashed, tmp_path, reg)
+    try:
+        assert win.notice.key == "verify"
+        win.notice.choose("new")
+        assert len(win.parts) == 1
+        _cut(win, 5.0)
+        win.save_project()
+        assert _pump(qapp, lambda: win._slot.written_seq >= win._slot.latest_seq > 0)
+    finally:
+        _close(qapp, win)
+    assert reg.wait_idle(30)
+    assert _read(os.path.join(_folder(tmp_path), name)) == old and _clips(tmp_path) == [2, 3]
+
+
+def test_the_project_that_was_loaded_is_the_one_written(qapp, unhashed, tmp_path, reg):
+    """Two of one recording: loaded unchecked is the one that was not open a moment ago – and written anew is neither."""
+    _saved(qapp, unhashed, tmp_path, reg, 3.0, 8.0)
+    name = _files(tmp_path)[0]
+    old = _read(os.path.join(_folder(tmp_path), name))
+    closed = reg.slots[0]
+    data = json.loads(old)
+    data["id"], data["parts"] = project.new_id(), [[0.0, 6.0, 1.0]]
+    with open(os.path.join(_folder(tmp_path), "0" + project.EXT), "w", encoding="utf-8") as fh:      # the first in the folder
+        json.dump(data, fh)
+    win = _window(qapp, unhashed, tmp_path, reg)
+    try:
+        assert win.notice.key == "verify"
+        win.notice.choose("load_unverified")
+        assert len(win.parts) == 1 and win._slot.pid == data["id"]
+        _cut(win)
+        win.save_project()
+        assert _pump(qapp, lambda: win._slot.written_seq >= win._slot.latest_seq > 0)
+        assert _read(os.path.join(_folder(tmp_path), name)) == old and _clips(tmp_path) == [2, 3]
+        reg.slots[:] = [closed] + [s for s in reg.slots if s is not closed]
+        closed.retry_at = reg.clock() + 600                                   # it stays: a write is due once more
+        closed.keys.add("hash")                                               # known in the closed window, here since a moment
+        win._rec["sha256"] = "hash"
+        win._detach(None)
+        assert win._slot is not closed and win._slot.pid is None
+        win._rec["sha256"] = closed.retry_at = None
+    finally:
+        _close(qapp, win)
+
+
+def test_begin_anew_beside_an_open_window_saves_nothing(qapp, unhashed, tmp_path, reg):
+    """As before: only what closed windows left is let go."""
+    w1 = _window(qapp, unhashed, tmp_path, reg)
+    try:
+        _cut(w1)
+        w1.save_project()
+        assert _pump(qapp, lambda: w1._slot.written_seq >= w1._slot.latest_seq > 0)
+        w2 = _window(qapp, unhashed, tmp_path, reg)
+        try:
+            assert w2.notice.key == "verify"
+            w2.notice.choose("new")
+            assert w2.notice.key == "open_elsewhere" and w2._slot is None
+        finally:
+            _close(qapp, w2)
+        assert w1._slot in reg.slots and w1._src_key() in w1._slot.keys and _clips(tmp_path) == [2]
+    finally:
+        _close(qapp, w1)
+
+
+def test_a_file_written_after_the_folder_was_looked_through_is_saved_on(qapp, clip, tmp_path, reg, monkeypatch):
+    """What was read counts, not what the look through the folder saw: the save was refused as another hand's change."""
+    _saved(qapp, clip, tmp_path, reg, 3.0)
+    path = os.path.join(_folder(tmp_path), _files(tmp_path)[0])
+    real = project.scan
+
+    def scan(folder):
+        got = real(folder)
+        if threading.current_thread().name == "project-lookup":
+            data = json.loads(_read(path))
+            data["parts"] = [[0.0, 3.0, 1.0], [3.0, 8.0, 1.0], [8.0, 11.0, 1.0]]
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(data, fh)
+        return got
+    monkeypatch.setattr(project, "scan", scan)
+    reg.slots.clear()                                                         # nothing is left of the window before
+    win = _window(qapp, clip, tmp_path, reg)
+    try:
+        assert _pump(qapp, lambda: win._project_loaded) and len(win.parts) == 3
+        _cut(win, 10.0)
+        win.save_project()
+        assert _idle(qapp, win) and win._slot.status == "saved" and _clips(tmp_path) == [4]
+    finally:
+        _close(qapp, win)
+
+
+def test_a_file_that_cannot_be_read_just_now_is_still_the_closed_windows(qapp, clip, tmp_path, monkeypatch):
+    """A write puts the file aside for a moment: what is found then goes on with the state that is being written."""
+    from fogscout import qt_editor
+    gate, reached = threading.Event(), threading.Event()
+    reg = projectsave.Registry(data_dir=str(tmp_path / "local"), sleep=lambda s: None)
+    _saved(qapp, clip, tmp_path, reg, 3.0)
+
+    def hook(_slot, n):
+        if n == 0:
+            reached.set()
+            gate.wait(60)
+    w1 = _window(qapp, clip, tmp_path, reg)
+    try:
+        assert _pump(qapp, lambda: w1._project_loaded)
+        reg.hook = hook
+        _cut(w1, 8.0)
+        w1.save_project()
+        assert reached.wait(60)
+    finally:
+        _close(qapp, w1)
+    monkeypatch.setattr(qt_editor.EditorWindow, "_read_entry", lambda *_a: (None, None))
+    w2 = _window(qapp, clip, tmp_path, reg)
+    try:
+        assert _pump(qapp, lambda: w2._slot is not None and w2._pstate == "bound")
+        assert len(w2.parts) == 3
+    finally:
+        gate.set()
+        _close(qapp, w2)
+        reg.wait_idle(10)
+        reg.stop()
+
+
 def test_two_project_files_of_the_recording_open_none(qapp, clip, tmp_path, reg):
     win = _window(qapp, clip, tmp_path, reg)
     try:
