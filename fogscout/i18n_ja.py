@@ -3395,6 +3395,14 @@ T = {
         'ラウンドを録画中（ロード画面から）',
     'OBS hat den Puffer nicht gespeichert':
         'OBS がバッファを保存しませんでした',
+    'Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}':
+        'インスタントクリップを切り出せませんでした。バッファ全体を残しました：{file}',
+    'YouTube: ein ganzer Puffer geht nicht von selbst hoch, nur von Hand.':
+        'YouTube：バッファ全体は自動ではアップロードされません（手動のみ）。',
+    'Clip nicht geschnitten':
+        'クリップを切り出せませんでした',
+    'Der ganze Puffer ist behalten: {file}':
+        'バッファ全体を残しました：{file}',
     'Sofort-Clip gespeichert ({n} s): {file}':
         'インスタントクリップを保存しました（{n} 秒）：{file}',
     'Ton in OBS einstellen, sobald DBD startet:':

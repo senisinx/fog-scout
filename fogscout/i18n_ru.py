@@ -3395,6 +3395,14 @@ T = {
         'Запись раунда (с экрана загрузки)',
     'OBS hat den Puffer nicht gespeichert':
         'OBS не сохранил буфер',
+    'Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}':
+        'Мгновенный клип не вырезан – сохранён весь буфер: {file}',
+    'YouTube: ein ganzer Puffer geht nicht von selbst hoch, nur von Hand.':
+        'YouTube: весь буфер не загружается сам, только вручную.',
+    'Clip nicht geschnitten':
+        'Клип не вырезан',
+    'Der ganze Puffer ist behalten: {file}':
+        'Сохранён весь буфер: {file}',
     'Sofort-Clip gespeichert ({n} s): {file}':
         'Мгновенный клип сохранён ({n} с): {file}',
     'Ton in OBS einstellen, sobald DBD startet:':

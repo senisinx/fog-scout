@@ -1515,7 +1515,16 @@ class SettingsTab:
                 self._log(_("Aufnahmen gelöscht (Platz): {n}", n=len(d.get("files") or [])), "System")
             self._rec_dirty = True
         elif kind == "clip":                    # 1.6: F8 instant clip
-            if d.get("ok"):
+            if d.get("ok") and d.get("whole"):  # not cut: the whole buffer is kept – never uploaded by itself
+                self._log(_("Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}", file=d.get("file", "")),
+                          "Fehler")
+                if self.settings.get("youtube_on", False) and self._yt_ready():
+                    self._log(_("YouTube: ein ganzer Puffer geht nicht von selbst hoch, nur von Hand."), "System")
+                self._rec_dirty = True
+                self._clip_toast(_("Clip nicht geschnitten"), _("Der ganze Puffer ist behalten: {file}", file=d.get("file", "")),
+                                 5)
+                self._rec_card_clip_saved(d.get("file", ""))
+            elif d.get("ok"):
                 self._log(_("Sofort-Clip gespeichert ({n} s): {file}", n=d.get("seconds", 0), file=d.get("file", "")),
                           "System")
                 self._rec_dirty = True
