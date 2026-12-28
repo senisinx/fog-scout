@@ -799,4 +799,12 @@ def test_a_still_shows_the_picture_the_clip_holds(editor, qapp, tmp_path, ext, a
     win.goto(2.5)
     _still(qapp, win)
     assert clipedit.export(path, clipedit.Edit([parts[1]]), out, "exact", FF)[0]
-    assert windowed._number(_picture(win)) == windowed._number(windowed._pictures(out)[5])
+    held = windowed._number(windowed._pictures(out)[5])
+    assert windowed._number(_picture(win)) == held
+    win.preview.shown = None                                                  # … and while it is played
+    win.toggle_play()
+    try:
+        assert _pump(qapp, lambda: win.preview.shown is not None, 20) and win.playing
+        assert win.preview.shown.still and windowed._number(_picture(win)) == held
+    finally:
+        win.goto(2.5)

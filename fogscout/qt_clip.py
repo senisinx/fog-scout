@@ -2271,7 +2271,7 @@ class ClipBase(QWidget):
         shown = Shown(start, part.src, self._play_seen(seg, start, still=True), size is not None, info.fps or 30.0)
 
         def still():
-            img = clipedit.frame_at(path, start, clipedit.PREVIEW_H, info, ffmpeg, vf=vf, size=size)
+            img = clipedit.frame_at(path, start, clipedit.PREVIEW_H, info, ffmpeg, vf=vf, size=size, held=True)
             if img is not None and not holder.stopped:
                 b.played.emit(holder, start, img, path, shown)
         threading.Thread(target=still, name="clip-still", daemon=True).start()
