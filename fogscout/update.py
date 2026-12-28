@@ -474,11 +474,15 @@ def _lock(root, venv, wait=None):
 
 
 def _start_bat(root):
-    try:
-        with open(os.path.join(root, "start.bat"), "rb") as fh:
-            return fh.read()
-    except OSError:
-        return None
+    for pause in (0.1, 0.3, 0.6, 0):                         # another program may hold it for a moment
+        try:
+            with open(os.path.join(root, "start.bat"), "rb") as fh:
+                return fh.read()
+        except FileNotFoundError:
+            break
+        except OSError:
+            time.sleep(pause)
+    return None
 
 
 # ------------------------------------------------------------------ FSC-0024: an update that broke off
@@ -973,7 +977,7 @@ def _names(out: bytes) -> list:
     return out.decode("utf-8", "surrogateescape").split("\0")
 
 
-def _restore(root: str, note: dict):
+def _restore(root: str, note: dict, again: bool = True):
     """Back to the old version of ``note``, with the index held: (is the folder exactly that now?, was there anything to
     take back?)"""
     old, branch = note["old"], note["branch"]
@@ -1005,7 +1009,10 @@ def _restore(root: str, note: dict):
     _index(root, "update-index", "-q", "--refresh")
     _forget_sizes(root, [f[0] for i, (f, (what, _data), back) in enumerate(zip(files, looks, done))
                          if back and f[1] and (what not in ("old", "same") or i == half)])
-    return False not in done and _clean(root) and _at(root, branch, old), changed
+    whole = False not in done and _clean(root) and _at(root, branch, old)
+    if not whole and changed and again and {f[0].lower() for f in files if not f[1]} & {f[0].lower() for f in files if f[1]}:
+        return _restore(root, note, False)[0], True          # a name with only its case changed: the old one is written now
+    return whole, changed
 
 
 def _untouched(root: str, note: dict) -> bool:
@@ -1423,11 +1430,11 @@ def main(argv) -> int:
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     venv = os.path.join(root, ".venv")
     if "--repair" in argv:                           # the copy beside the note: only finish what broke off. What there is
-        try:                                         # to say about it, says the updater after it: the note is still there
+        before = _start_bat(root)                    # to say about it, says the updater after it: the note is still there.
+        try:                                         # start.bat is read before the wait: cmd is in this one already
             lock = _lock(root, venv)
         except OSError:
             lock = None
-        before = _start_bat(root)
         if lock:
             with lock:
                 _finish_earlier(root)

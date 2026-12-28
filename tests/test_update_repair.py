@@ -871,3 +871,121 @@ def test_start_bat_goes_on_when_only_the_case_of_its_name_changed(start, folder,
     code, out, started, _pip = start("tray")
     assert code == 0 and started == ["2.0.0 --tray"] and (folder / "start.bat").exists(), out
     assert not any(word in out for word in ("nicht gefunden", "falsch geschrieben", "cannot be found", "not recognized")), out
+
+
+def _new_case(folder, text=None):
+    """Two versions on: start.bat has another case in its name, and perhaps another content."""
+    dev = folder.parent / "dev"
+    git(dev, "mv", "start.bat", "between.bat")
+    _publish(folder)
+    git(dev, "mv", "between.bat", "Start.bat")
+    if text:
+        write(dev / "Start.bat", text)
+    _publish(folder)
+
+
+@windows
+def test_the_old_version_is_whole_again_when_the_case_of_a_name_changed(folder, monkeypatch):
+    assert up.update(str(folder))[0] == 3
+    old, text = head(folder), (folder / "start.bat").read_bytes()
+    _new_case(folder)
+    _breaks(monkeypatch, lambda: None)
+    up.update(str(folder))
+    assert (folder / "start.bat").read_bytes() == text
+    assert head(folder) == old and _free(folder) and git(folder, "status", "--porcelain").stdout == ""
+
+
+@windows
+def test_start_bat_is_there_after_an_update_that_could_not_write_a_file(start, folder):
+    """The case of its name changed, and another program has a file of the update open; the next start gets it all."""
+    assert up.update(str(folder))[0] == 3
+    _new_case(folder, _read("start.bat") + "rem end\n")
+    _publish(folder, {"zzz.py": "z = 3\n"})
+    with open(folder / "zzz.py", "rb"):
+        start("tray")
+    assert (folder / "start.bat").exists()
+    code, out, started, _pip = start("tray")
+    assert code == 0 and started == ["2.0.0 --tray"], out
+
+
+def _in_a_job(folder, seconds):
+    """start.bat, ended with all it started after ``seconds`` → (exit code or None, output)"""
+    k, nt = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("ntdll")
+    k.CreateJobObjectW.restype = ctypes.c_void_p
+    job, info = ctypes.c_void_p(k.CreateJobObjectW(None, None)), (ctypes.c_byte * 144)()
+    ctypes.c_uint32.from_buffer(info, 16).value = 0x2000                       # KILL_ON_JOB_CLOSE
+    assert k.SetInformationJobObject(job, 9, ctypes.byref(info), 144)
+    env = {n: v for n, v in os.environ.items() if not n.upper().startswith("DBDMS_")}
+    cmd = os.path.join(os.environ["SystemRoot"], "System32", "cmd.exe")
+    with open(folder.parent / "out.txt", "wb") as out:
+        p = subprocess.Popen([cmd, "/d", "/c", r".\start.bat", "tray"], cwd=folder, env=dict(env, DBDMS_LANG="de"),
+                             stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, creationflags=0x08000000 | 4)
+        assert k.AssignProcessToJobObject(job, ctypes.c_void_p(int(p._handle)))
+        nt.NtResumeProcess(ctypes.c_void_p(int(p._handle)))
+        try:
+            code = p.wait(seconds)
+        except subprocess.TimeoutExpired:
+            code = None
+        end = time.time() + 10                                                 # the program leaves its trace only then
+        while code == 0 and time.time() < end and not (folder / "started.txt").exists():
+            time.sleep(0.05)
+        time.sleep(0.2)
+        k.TerminateJobObject(job, 1)
+        k.CloseHandle(job)
+        p.wait(20)
+    return code, (folder.parent / "out.txt").read_text(encoding="utf-8", errors="replace")
+
+
+HELD = """
+_real_open, _held = open, []
+def open(path, *args, **kw):
+    if str(path).endswith("start.bat") and len(_held) < {times}:
+        _held.append(1)
+        raise PermissionError(path)
+    return _real_open(path, *args, **kw)
+"""
+ANOTHER_START = """
+_real_lock = _lock
+def _lock(root, venv, wait=None):
+    with open(os.path.join(root, "..", "old.bat"), "rb") as old, open(os.path.join(root, "start.bat"), "wb") as fh:
+        fh.write(old.read())
+    return _real_lock(root, venv, wait)
+"""
+KEEPS_THE_NOTE = "\n_drop_note = lambda root: False\n"
+
+
+def _new_start_bat(folder, monkeypatch, more, *extra):
+    """The update broke off with a start.bat longer at its beginning in place; the copy behaves as ``extra`` says."""
+    shutil.copy(folder / "start.bat", folder.parent / "old.bat")
+    text = _read("start.bat").replace("@echo off\n", "@echo off\n" + "rem new new new\n" * more, 1)
+    _publish(folder, {"start.bat": text + "rem end\n"})
+    _cut_off(folder, monkeypatch, lambda: (_put_new(folder, *NEW, "start.bat"), (folder / "gone.py").unlink()))
+    write(folder / ".git" / "info" / "exclude", "settings.json\n")
+    write(folder / "settings.json", '{"auto_update": false}')
+    text, main = (folder / ".venv" / HELPER).read_text(encoding="utf-8"), '\nif __name__ == "__main__":'
+    assert text.count(main) == 1
+    write(folder / ".venv" / HELPER, text.replace(main, "".join(extra) + main))
+
+
+@windows
+@pytest.mark.parametrize("more", [10, 40, 80])
+@pytest.mark.parametrize("what", ["held for a moment", "changed by another start"])
+def test_start_bat_begins_anew_when_the_copy_took_it_back(start, folder, monkeypatch, what, more):
+    extra = HELD.replace("{times}", "1") if what == "held for a moment" else ANOTHER_START
+    _new_start_bat(folder, monkeypatch, more, extra, KEEPS_THE_NOTE)
+    code, out = _in_a_job(folder, 60)
+    assert code == 0 and (folder / "started.txt").read_text().splitlines() == ["1.0.0 --tray"], out[-600:]
+    assert not any(word in out for word in ("nicht erkannt", "nicht gefunden", "not recognized", "falsch geschrieben")), out
+
+
+@windows
+@pytest.mark.parametrize("keeps", [False, True])
+def test_start_bat_comes_to_an_end_when_the_copy_can_never_read_it(start, folder, monkeypatch, keeps):
+    """Then it cannot say whether it changed it, and beginning anew each time would never end."""
+    _cut_off(folder, monkeypatch, lambda: _put_new(folder, "aaa.py"))
+    helper, main = folder / ".venv" / HELPER, '\nif __name__ == "__main__":'
+    text = helper.read_text(encoding="utf-8")
+    assert text.count(main) == 1
+    write(helper, text.replace(main, HELD.replace("{times}", "10 ** 9") + (KEEPS_THE_NOTE if keeps else "") + main))
+    code, out = _in_a_job(folder, 60)
+    assert code == 0 and (folder / "started.txt").exists(), (code, len(out.splitlines()), out[:600])
