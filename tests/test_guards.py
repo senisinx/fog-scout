@@ -203,3 +203,39 @@ def test_a_free_statistics_question_reaches_the_palette_handler():
                         _qt_refresh=lambda force=False: None)
     app_qt.QtShell._qt_event(s, "palette_ask_stats", "Wie läuft die Nurse?")
     assert seen == [("palette_ask_stats", "Wie läuft die Nurse?")]
+
+
+def _plain_slots(sources: dict) -> list:
+    """(file, class, method) for every bound method of a class without a Qt base that is a slot (``connect``) or a single
+    shot's target. A mixin of a Qt class counts as one."""
+    classes, uses = {}, []
+
+    def walk(node, cls, name):
+        for x in ast.iter_child_nodes(node):
+            inner = cls
+            if isinstance(x, ast.ClassDef):
+                classes.setdefault(x.name, set()).update(ast.unparse(b).split(".")[-1] for b in x.bases)
+                inner = x.name
+            elif isinstance(x, ast.Call) and isinstance(x.func, ast.Attribute) and x.func.attr in ("connect", "singleShot"):
+                uses.extend((name, cls, a.attr) for a in x.args if isinstance(a, ast.Attribute)
+                            and isinstance(a.value, ast.Name) and a.value.id == "self" and cls)
+            walk(x, inner, name)
+    for name, source in sources.items():
+        walk(ast.parse(source), None, name)
+    qt = {c for c, bases in classes.items() if any(re.match(r"Q[A-Z]", b) for b in bases)}
+    while True:
+        more = {c for c, bases in classes.items() if bases & qt} | {b for c in qt for b in classes[c] if b in classes}
+        if more <= qt:
+            return [u for u in uses if u[1] not in qt]
+        qt |= more
+
+
+def test_no_method_of_a_plain_object_is_a_slot():
+    """FSC-0045: PySide (6.11.2) disconnects such a slot in whichever thread lets go of the object last, without the GIL –
+    with the window's thread at work in Qt the program freezes or crashes. A method of a Qt object, a lambda or a plain
+    function is not affected."""
+    plain = "class Hold:\n def __init__(self, win):\n  self.timer = QTimer(win)\n  self.timer.timeout.connect(self._tick)\n"
+    assert _plain_slots({"a.py": plain}) == [("a.py", "Hold", "_tick")]
+    mixin = "class Mix:\n def a(self):\n  b.clicked.connect(self.x)\nclass Base(QWidget): pass\nclass Win(Mix, Base): pass\n"
+    assert _plain_slots({"a.py": mixin}) == []
+    assert _plain_slots({p.name: p.read_text(encoding="utf-8") for p in _sources()}) == []

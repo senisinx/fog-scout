@@ -314,6 +314,40 @@ def test_a_still_of_the_playback_before_is_not_shown(editor, qapp, slow):
     assert win.preview._img is before
 
 
+def test_the_thread_that_reads_a_still_holds_nothing_of_qt(editor, qapp, slow):
+    """It may be the last to let go of what it holds, while the window is closed. A slot of a plain object would be
+    disconnected there and then: PySide holds a lock of Qt and waits for the GIL, the window being deleted holds the GIL
+    and waits for that lock – the editor froze, or the program ended (Linux and Windows)."""
+    import weakref
+
+    from PySide6.QtCore import QObject
+    win = editor()
+    _look(qapp, win, [Part(1, 1, hold=2.0), Part(0, 4)], 0.0)
+    _hold(win, slow)
+    win.toggle_play()
+    reader, = (t for t in threading.enumerate() if t.name == "clip-still")
+    held = [c.cell_contents for c in reader._target.__closure__]
+    assert any(h is win.player for h in held)
+    for h in held:
+        assert not isinstance(h, QObject)
+        assert not any(isinstance(v, QObject) for v in getattr(h, "__dict__", {}).values()), type(h)
+    assert weakref.getweakrefcount(win.player) == 0                           # PySide's own, for a slot: none of its methods is one
+
+
+def test_stills_in_a_row_are_played_one_after_the_other(editor, qapp):
+    win = editor()
+    _look(qapp, win, [Part(1, 1, hold=0.4), Part(2, 2, hold=0.4), Part(0, 1)], 0.0)
+    win.toggle_play()
+    first = win.player
+    assert _pump(qapp, lambda: win.player is not None and win.player is not first, 20)
+    assert first.stopped and win.playing and win.pos > 0.39 and win._hold_timer.isActive()
+    assert _pump(qapp, lambda: win.pos > 0.9, 20)                             # and on into the clip after them
+    win._stop_player()
+    at = win.pos
+    _pump(qapp, lambda: False, 0.2)
+    assert not win._hold_timer.isActive() and win.pos == at
+
+
 def test_a_player_says_what_it_was_started_with(editor, qapp):
     """The part of the picture is the one its filters leave, whatever the tools say by the time it is read."""
     win = editor()
