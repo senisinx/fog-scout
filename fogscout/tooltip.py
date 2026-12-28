@@ -261,9 +261,9 @@ TIPS = {
     "Zeile FPS (HWiNFO)":
         "Zeile in den Systemwerten an/aus: die Bilder pro Sekunde, nur wenn HWiNFO sie misst (gelesen aus "
         "HWiNFOs Shared Memory, nie aus dem Spiel). Standard aus.",
-    "Als Vorlage merken":
-        "Merkt Position und Grösse aller Elemente unter dem eingegebenen Namen. Derselbe Name ersetzt die alte "
-        "Vorlage. Danach oben unter „Vorlage“ wählbar.",
+    "Als neue Vorlage speichern":                                                                # FSC-0082
+        "Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben "
+        "unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.",
     "Eigene Vorlage löschen":
         "Löscht die oben unter „Vorlage“ gewählte eigene Vorlage (oder die mit dem eingegebenen Namen).",
     "Vorlage anwenden":

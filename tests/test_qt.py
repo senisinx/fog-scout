@@ -2451,6 +2451,17 @@ def test_the_overlay_editor_has_a_tool_bar_list_canvas_and_inspector_in_three_wi
     ed = page.editor
     assert isinstance(ed, qt_overlay.OverlayEditor)
     assert ed.bar.isAncestorOf(page.controls["ov.edit"][1]) and ed.bar.isAncestorOf(page.controls["ov.focus_mode"][1])
+    # FSC-0082: "Speichern" beside "Vorlage anwenden", the presets' status line below the row – the bar's width
+    save, line, row = (page.controls[k][1] for k in ("ov.preset_save", "ov.preset_state", "ov.preset_apply"))
+    assert ed.bar.isAncestorOf(save) and ed.bar.isAncestorOf(line) and line.wordWrap()
+    page.resize(1500, 860)
+    page.show()
+    page.show_states({"ov.preset_state": {"visible": True, "text": "Layout für 1920×1080, automatisch geladen · "
+                                                                    "Vorlage: Breit · geändert, nicht gespeichert."},
+                      "ov.preset_save": {"visible": True, "text": "Speichern", "enabled": False}})
+    qapp.processEvents()
+    assert "automatisch geladen" in line.text() and not save.isEnabled()
+    assert line.geometry().top() >= row.geometry().bottom() and line.width() > ed.bar.width() * 0.8
     assert ed.rail.isAncestorOf(page.controls["ov.elements"][1])
     assert ed.canvas is page.controls["ov.preview"][1] and ed.canvas_box.isAncestorOf(ed.canvas)
     assert ed.inspector.isAncestorOf(page.controls["ov.anchors"][1])
@@ -2492,6 +2503,30 @@ def test_the_overlay_editor_has_a_tool_bar_list_canvas_and_inspector_in_three_wi
     keys = qt_window.page_keys("overlay")
     assert {"ov.preview", "ov.undo", "ov.elements", "ov.anchors", "ov.focus_mode", "ov.master"} <= keys
     assert "ov.sel" not in keys                                          # the list replaced the choice
+
+
+def test_the_presets_line_costs_the_preview_only_what_it_is_tall(qapp, keep):
+    """FSC-0082: the presets' status line wraps. The bar's size hint alone is the height of a narrow column of
+    text – the stage lost more than the line took and the editor ended above the page's lower edge; and a text
+    that grows by a line takes it from the preview, not from below the page."""
+    from fogscout import qt_window
+    page = keep(qt_window.FormPage(lambda a, arg=None: None, "Overlay", qt_window.SPECS["overlay"], "overlay"))
+    ed = page.editor
+    text = "Layout für 1920×1080, automatisch geladen · Vorlage: Breit · geändert, nicht gespeichert."
+
+    def heights(said):
+        page.show_states({"ov.preset_state": {"visible": True, "text": said}})
+        for _ in range(6):
+            qapp.processEvents()
+        assert ed.mode() == "stage"
+        return ed.bar.height(), ed.canvas_box.height(), ed.height()
+    page.resize(1024, 720)
+    page.show()
+    bar1, stage1, all1 = heights(text)
+    bar2, stage2, all2 = heights(text + " Eine Vorlage ändert sich nie von selbst – erst „Speichern“ schreibt die "
+                                        "jetzige Anordnung hinein." * 2)
+    assert bar2 > bar1 and bar1 + stage1 == bar2 + stage2 and all1 == all2, (bar1, stage1, all1, bar2, stage2, all2)
+    assert heights(text) == (bar1, stage1, all1)                         # and back
 
 
 def test_the_element_list_shows_the_state_and_posts_its_acts(qapp, keep):
@@ -2565,7 +2600,8 @@ def test_the_editor_canvas_says_what_the_mouse_does_and_tab_and_esc_work(qapp, k
                                                                 "selected": "map", "editing": True,
                                                                 "layout": "3440x1440"}}})
     qapp.processEvents()
-    assert "Anordnen aktiv" in ed.status.text() and ed.layout_label.text() == "Layout für 3440×1440"
+    assert "Anordnen aktiv" in ed.status.text()
+    assert not hasattr(ed, "layout_label")          # FSC-0082: the size stands in the presets' line, once
     assert ed.canvas_box.property("editing")
     ox, oy, s = view._frame()
     at = lambda x, y: QPoint(round(ox + x * s), round(oy + y * s))          # noqa: E731

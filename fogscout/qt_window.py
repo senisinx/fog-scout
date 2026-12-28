@@ -170,7 +170,8 @@ SPECS = {
         # settings tab – the tab row is hidden, the list picks the tab). Before: preview + tools | six tabs (1.11.14).
         ("editor",
          (("button", "ov.edit"), ("button", "ov.undo"), ("label", "ov.preset.label"), ("combo", "ov.preset"),
-          ("button", "ov.preset_apply"), ("button", "ov.test"), ("stretch",), ("button", "ov.focus_mode")),
+          ("button", "ov.preset_apply"), ("button", "ov.preset_save"), ("button", "ov.test"), ("stretch",),
+          ("button", "ov.focus_mode"), ("hint", "ov.preset_state")),     # FSC-0082: the hint stands below the row
          (("elements", "ov.elements"),),
          (("preview", "ov.preview"),),
          (("sub", N_("Schnellposition")), ("anchors", "ov.anchors"),
@@ -199,6 +200,7 @@ SPECS = {
                   ("sub", N_("Zeilen")), ("check", "ov.timer"),
                   ("check", "ov.record"), ("check", "ov.streak"), ("check", "ov.last_round"), ("check", "ov.score"),
                   ("row", (("label", "ov.score_style.label"), ("combo", "ov.score_style"), ("stretch",))),   # 1.57.64
+                  ("row", (("label", "ov.score_dir.label"), ("combo", "ov.score_dir"), ("stretch",))),      # FSC-0082
                   ("check", "ov.notes"))),
               ("ov.sys", N_("Systemwerte"), (
                   ("row", (("label", "ov.sysinfo.label"), ("combo", "ov.sysinfo"), ("stretch",))),
