@@ -19,7 +19,7 @@ from collections import OrderedDict
 from typing import NamedTuple
 import time
 
-from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
+from PySide6.QtCore import QPointF, QRectF, QSignalBlocker, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit,
                                QProgressBar, QPushButton, QSizePolicy, QSlider, QVBoxLayout, QWidget)
@@ -1674,7 +1674,16 @@ class ClipBase(QWidget):
 
     def _mix_fill(self):
         """Controls for the sources the file has on their own tracks; none → only the hint. A source whose track
-        is silent in the whole recording says so (1.8.18) – OBS recorded nothing there."""
+        is silent in the whole recording says so (1.8.18) – OBS recorded nothing there. Showing what is set is no
+        change of it: the first box shown would take the others from what the controls had before."""
+        quiet = [QSignalBlocker(w) for w in (*self.mix_boxes.values(), *self.mix_sliders.values())]
+        try:
+            self._mix_show()
+        finally:
+            for q in quiet:
+                q.unblock()
+
+    def _mix_show(self):
         self.mix_hint.setVisible(not self._sources or bool(self._silent))
         self._mix_place_hint()
         if self._silent:
