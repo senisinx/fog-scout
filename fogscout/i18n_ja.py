@@ -1220,8 +1220,6 @@ T = {
         'DBD ウィンドウ {size}：このサイズのレイアウトを読み込みました。',
     'DBD-Fenster {size}: neue Grösse – Layout wird ab jetzt dafür gemerkt.':
         'DBD ウィンドウ {size}：新しいサイズ – 今後はこのサイズのレイアウトを記憶します。',
-    'Aktuell: Layout für {size} · {n} Grössen gemerkt':
-        '現在：{size} のレイアウト · {n} 個のサイズを記憶中',
     'Position zurückgesetzt (automatisch).':
         '位置をリセットしました（自動）。',
     'keine Map':
@@ -2649,10 +2647,6 @@ T = {
         '上の「プリセット」で自分のプリセットを選んでください。',
     'Löscht die oben unter „Vorlage“ gewählte eigene Vorlage (oder die mit dem eingegebenen Namen).':
         '上の「プリセット」で選んだ自分のプリセット（または入力した名前のもの）を削除します。',
-    'Merkt Position und Grösse aller Elemente unter dem eingegebenen Namen. Derselbe Name ersetzt die alte Vorlage. Danach oben unter „Vorlage“ wählbar.':
-        'すべての要素の位置とサイズを入力した名前で記憶します。同じ名前なら古いプリセットを置き換えます。その後、上の「プリセット」で選べます。',
-    'Als Vorlage merken':
-        'プリセットとして保存',
     'Eigene Vorlage löschen':
         '自分のプリセットを削除',
     'Vorlage anwenden':
@@ -4458,6 +4452,7 @@ T = {
         'GIF（音声なし）',
     'Ein GIF ist höchstens {limit} s lang, dieser Clip {seconds} s – kürzer schneiden oder als Video speichern.':
         'GIF は最大 {limit} 秒ですが、このクリップは {seconds} 秒です – 短くカットするか、動画として保存してください。',
+    'eine Aufnahme wurde inzwischen ersetzt': '録画がその間に置き換えられました',
     'beim Beenden abgebrochen':
         'プログラムの終了時に停止',
     'Update gesperrt: ein Clip wird noch gespeichert. Danach noch einmal auf „Aktualisieren und neu starten“ klicken.':
@@ -5954,8 +5949,6 @@ T = {
         '中央',
     'Nach {where} legen (mit Rand)':
         '{where} に配置（余白付き）',
-    'Position und Grösse werden je DBD-Fenstergrösse gemerkt (Reiter Allgemein).':
-        '位置とサイズは DBD のウィンドウサイズごとに保持されます（「一般」タブ）。',
     'Runden und Zeit heute':
         '今日のラウンドと時間',
     'Schnellposition':
@@ -7353,4 +7346,42 @@ T = {
         '{files} の音声は分離できません。オフにしても、そこではまだ聞こえる可能性があります：{sources}。',
     'Trotzdem exportieren':
         'それでも書き出す',
+    'Als neue Vorlage speichern':
+        '新しいプリセットとして保存',
+    'Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.':
+        'すべての要素の位置とサイズを、入力した名前で新しいプリセットとして保存します。その後、上の「プリセット」で選べます。同じ名前がすでにある場合は、古いプリセットを置き換える前に確認します。',
+    'Schreibt die jetzige Anordnung – Position und Grösse aller Elemente – in die gewählte eigene Vorlage, nach einer Rückfrage. Nur für eigene Vorlagen: die mitgelieferten bleiben, wie sie sind. Ohne diesen Klick ändert sich eine Vorlage nie.':
+        '確認のうえ、現在の配置（すべての要素の位置とサイズ）を選択中の自分のプリセットに書き込みます。自分のプリセットのみ対象で、付属のプリセットはそのままです。このボタンを押さない限り、プリセットは変わりません。',
+    'Vorlage speichern':
+        'プリセットを保存',
+    'Die Vorlage „{name}“ mit der jetzigen Anordnung überschreiben? Was sie bisher enthielt, geht verloren.':
+        'プリセット「{name}」を現在の配置で上書きしますか？これまでの内容は失われます。',
+    'Überschreiben':
+        '上書き',
+    'Layout für {size}, automatisch geladen':
+        '{size} のレイアウト（自動で読み込み）',
+    'Vorlage: {name}':
+        'プリセット：{name}',
+    'Keine Vorlage angewendet':
+        'プリセット未適用',
+    'gespeichert':
+        '保存済み',
+    'geändert, nicht gespeichert':
+        '変更あり・未保存',
+    'geändert':
+        '変更あり',
+    'angewendet':
+        '適用済み',
+    'automatisch angewendet':
+        '自動で適用',
+    'Eine Vorlage ändert sich nie von selbst – erst „Speichern“ schreibt die jetzige Anordnung hinein.':
+        'プリセットが勝手に変わることはありません。「保存」を押したときだけ、現在の配置が書き込まれます。',
+    'Gemerkte Fenstergrössen: {n}':
+        '記憶しているウィンドウサイズ：{n}',
+    'Ausrichtung':
+        '向き',
+    'Quer (nebeneinander)':
+        '横（左右に並べる）',
+    'Hoch (untereinander)':
+        '縦（上下に並べる）',
 }

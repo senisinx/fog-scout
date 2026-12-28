@@ -266,9 +266,9 @@ TIPS = {
         "CPU-Last niedrig aussieht. Von HWiNFO, sonst von Windows. Gilt für jede Darstellung. Standard aus.",
     "CPU-Leistung in Watt (HWiNFO)":
         "Was der Prozessor gerade verbraucht, nur mit HWiNFO. Gilt für jede Darstellung. Standard aus.",
-    "Als Vorlage merken":
-        "Merkt Position und Grösse aller Elemente unter dem eingegebenen Namen. Derselbe Name ersetzt die alte "
-        "Vorlage. Danach oben unter „Vorlage“ wählbar.",
+    "Als neue Vorlage speichern":                                                                # FSC-0082
+        "Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben "
+        "unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.",
     "Eigene Vorlage löschen":
         "Löscht die oben unter „Vorlage“ gewählte eigene Vorlage (oder die mit dem eingegebenen Namen).",
     "Vorlage anwenden":

@@ -1220,8 +1220,6 @@ T = {
         'Finestra di DBD {size}: caricato il layout di questa dimensione.',
     'DBD-Fenster {size}: neue Grösse – Layout wird ab jetzt dafür gemerkt.':
         "Finestra di DBD {size}: nuova dimensione – d'ora in poi il layout viene memorizzato per essa.",
-    'Aktuell: Layout für {size} · {n} Grössen gemerkt':
-        'Ora: layout per {size} · {n} dimensioni memorizzate',
     'Position zurückgesetzt (automatisch).':
         'Posizione ripristinata (automatica).',
     'keine Map':
@@ -2649,10 +2647,6 @@ T = {
         'Scegli in alto sotto «Preset» uno dei tuoi preset.',
     'Löscht die oben unter „Vorlage“ gewählte eigene Vorlage (oder die mit dem eingegebenen Namen).':
         'Elimina il preset personale scelto in alto sotto «Preset» (o quello con il nome inserito).',
-    'Merkt Position und Grösse aller Elemente unter dem eingegebenen Namen. Derselbe Name ersetzt die alte Vorlage. Danach oben unter „Vorlage“ wählbar.':
-        'Memorizza posizione e dimensione di tutti gli elementi con il nome inserito. Lo stesso nome sostituisce il vecchio preset. Poi è selezionabile in alto sotto «Preset».',
-    'Als Vorlage merken':
-        'Salva come preset',
     'Eigene Vorlage löschen':
         'Elimina preset personale',
     'Vorlage anwenden':
@@ -4458,6 +4452,7 @@ T = {
         'GIF (senza audio)',
     'Ein GIF ist höchstens {limit} s lang, dieser Clip {seconds} s – kürzer schneiden oder als Video speichern.':
         'Una GIF dura al massimo {limit} s, questa clip {seconds} s – accorciala o salvala come video.',
+    'eine Aufnahme wurde inzwischen ersetzt': 'una registrazione è stata sostituita nel frattempo',
     'beim Beenden abgebrochen':
         'fermata alla chiusura del programma',
     'Update gesperrt: ein Clip wird noch gespeichert. Danach noch einmal auf „Aktualisieren und neu starten“ klicken.':
@@ -5954,8 +5949,6 @@ T = {
         'centro',
     'Nach {where} legen (mit Rand)':
         'Mettilo {where} (con un margine)',
-    'Position und Grösse werden je DBD-Fenstergrösse gemerkt (Reiter Allgemein).':
-        'Posizione e dimensione sono conservate per dimensione della finestra di DBD (scheda Generale).',
     'Runden und Zeit heute':
         'Round e tempo di oggi',
     'Schnellposition':
@@ -7353,4 +7346,42 @@ T = {
         'L’audio di {files} non si può separare. Disattivato, ma lì forse ancora udibile: {sources}.',
     'Trotzdem exportieren':
         'Esporta comunque',
+    'Als neue Vorlage speichern':
+        'Salva come nuovo preset',
+    'Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.':
+        'Salva posizione e dimensione di tutti gli elementi come nuovo preset con il nome inserito – poi è selezionabile in alto sotto «Preset». Se il nome esiste già, Fog Scout chiede prima di sostituire il vecchio preset.',
+    'Schreibt die jetzige Anordnung – Position und Grösse aller Elemente – in die gewählte eigene Vorlage, nach einer Rückfrage. Nur für eigene Vorlagen: die mitgelieferten bleiben, wie sie sind. Ohne diesen Klick ändert sich eine Vorlage nie.':
+        'Scrive la disposizione attuale – posizione e dimensione di tutti gli elementi – nel preset personale scelto, dopo una richiesta di conferma. Solo per i preset personali: quelli forniti restano come sono. Senza questo clic un preset non cambia mai.',
+    'Vorlage speichern':
+        'Salva preset',
+    'Die Vorlage „{name}“ mit der jetzigen Anordnung überschreiben? Was sie bisher enthielt, geht verloren.':
+        'Sovrascrivere il preset «{name}» con la disposizione attuale? Ciò che conteneva finora va perso.',
+    'Überschreiben':
+        'Sovrascrivi',
+    'Layout für {size}, automatisch geladen':
+        'Layout per {size}, caricato automaticamente',
+    'Vorlage: {name}':
+        'Preimpostazione: {name}',
+    'Keine Vorlage angewendet':
+        'Nessun preset applicato',
+    'gespeichert':
+        'salvato',
+    'geändert, nicht gespeichert':
+        'modificato, non salvato',
+    'geändert':
+        'modificato',
+    'angewendet':
+        'applicato',
+    'automatisch angewendet':
+        'applicato automaticamente',
+    'Eine Vorlage ändert sich nie von selbst – erst „Speichern“ schreibt die jetzige Anordnung hinein.':
+        'Un preset non cambia mai da solo – solo «Salva» vi scrive la disposizione attuale.',
+    'Gemerkte Fenstergrössen: {n}':
+        'Dimensioni della finestra memorizzate: {n}',
+    'Ausrichtung':
+        'Orientamento',
+    'Quer (nebeneinander)':
+        'Orizzontale (affiancati)',
+    'Hoch (untereinander)':
+        'Verticale (uno sotto l’altro)',
 }

@@ -888,7 +888,6 @@ EN = {
     "DBD-Fenster {size}: Layout für diese Grösse geladen.": "DBD window {size}: layout of this size loaded.",
     "DBD-Fenster {size}: neue Grösse – Layout wird ab jetzt dafür gemerkt.":
         "DBD window {size}: new size – the layout is remembered for it from now on.",
-    "Aktuell: Layout für {size} · {n} Grössen gemerkt": "Now: layout for {size} · {n} sizes remembered",
     "Position zurückgesetzt (automatisch).": "Position reset (automatic).",
     "keine Map": "no map",
     "ausgeblendet": "hidden",
@@ -2082,10 +2081,6 @@ EN = {
         'Pick one of your own presets above under “Preset”.',
     'Löscht die oben unter „Vorlage“ gewählte eigene Vorlage (oder die mit dem eingegebenen Namen).':
         'Deletes the own preset picked above under “Preset” (or the one with the name entered).',
-    'Merkt Position und Grösse aller Elemente unter dem eingegebenen Namen. Derselbe Name ersetzt die alte Vorlage. Danach oben unter „Vorlage“ wählbar.':
-        'Remembers the place and size of every element under the name entered. The same name replaces the old preset. Then it can be picked above under “Preset”.',
-    'Als Vorlage merken':
-        'Save as preset',
     'Eigene Vorlage löschen':
         'Delete own preset',
     'Vorlage anwenden': 'Apply preset',
@@ -3318,6 +3313,7 @@ EN = {
         'GIF (no sound)',
     'Ein GIF ist höchstens {limit} s lang, dieser Clip {seconds} s – kürzer schneiden oder als Video speichern.':
         'A GIF is at most {limit} s long, this clip {seconds} s – cut it shorter or save it as a video.',
+    'eine Aufnahme wurde inzwischen ersetzt': 'a recording has been replaced meanwhile',
     'beim Beenden abgebrochen':
         'stopped when the program quit',
     'Update gesperrt: ein Clip wird noch gespeichert. Danach noch einmal auf „Aktualisieren und neu starten“ klicken.':
@@ -4443,7 +4439,6 @@ EN = {
     'Läuft gerade': 'Now playing',
     'Mitte': 'centre',
     'Nach {where} legen (mit Rand)': 'Put it {where} (with a margin)',
-    'Position und Grösse werden je DBD-Fenstergrösse gemerkt (Reiter Allgemein).': 'Place and size are kept per DBD window size (tab General).',
     'Runden und Zeit heute': 'Rounds and time today',
     'Schnellposition': 'Quick place',
     'Sperren': 'Lock',
@@ -5819,4 +5814,42 @@ EN = {
         'The sound of {files} cannot be separated. Switched off, but perhaps still heard there: {sources}.',
     'Trotzdem exportieren':
         'Export anyway',
+    'Als neue Vorlage speichern':
+        'Save as new preset',
+    'Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.':
+        'Saves the place and size of every element as a new preset under the name entered – then it can be picked above under “Preset”. If the name is taken, Fog Scout asks before the old preset is replaced.',
+    'Schreibt die jetzige Anordnung – Position und Grösse aller Elemente – in die gewählte eigene Vorlage, nach einer Rückfrage. Nur für eigene Vorlagen: die mitgelieferten bleiben, wie sie sind. Ohne diesen Klick ändert sich eine Vorlage nie.':
+        'Writes the current arrangement – place and size of every element – into the own preset picked, after a question. Only for your own presets: the ones that come with the program stay as they are. Without this click a preset never changes.',
+    'Vorlage speichern':
+        'Save preset',
+    'Die Vorlage „{name}“ mit der jetzigen Anordnung überschreiben? Was sie bisher enthielt, geht verloren.':
+        'Overwrite the preset “{name}” with the current arrangement? What it held until now is lost.',
+    'Überschreiben':
+        'Overwrite',
+    'Layout für {size}, automatisch geladen':
+        'Layout for {size}, loaded automatically',
+    'Vorlage: {name}':
+        'Preset: {name}',
+    'Keine Vorlage angewendet':
+        'No preset applied',
+    'gespeichert':
+        'saved',
+    'geändert, nicht gespeichert':
+        'changed, not saved',
+    'geändert':
+        'changed',
+    'angewendet':
+        'applied',
+    'automatisch angewendet':
+        'applied automatically',
+    'Eine Vorlage ändert sich nie von selbst – erst „Speichern“ schreibt die jetzige Anordnung hinein.':
+        'A preset never changes by itself – only “Save” writes the current arrangement into it.',
+    'Gemerkte Fenstergrössen: {n}':
+        'Window sizes remembered: {n}',
+    'Ausrichtung':
+        'Orientation',
+    'Quer (nebeneinander)':
+        'Wide (side by side)',
+    'Hoch (untereinander)':
+        'Tall (one under the other)',
 }

@@ -1352,9 +1352,9 @@ def test_two_or_more_tiles_per_row_fill_the_row(tmp_path):
     """1.57.94 (review of the recordings page: a strip stayed empty beside the tiles): with two or more tiles per
     row they widen until the row ends at the edge; one tile per row still stops at GROW."""
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
-    from PySide6.QtWidgets import QApplication
+    from fogscout.qt_app import application
     from fogscout import qt_gallery
-    QApplication.instance() or QApplication([])
+    application()
     g = qt_gallery.ShotGallery(str(tmp_path / "cache"))
     try:
         least = qt_gallery.TILE_W + 2 * qt_gallery.PAD + qt_gallery.GAP
@@ -1413,9 +1413,9 @@ def test_the_tiles_of_videos_get_pictures_in_tile_size(tmp_path):
     stretched to ~390 px. The library keeps its small ones, and a small picture kept in memory is no answer for
     a tile."""
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
-    from PySide6.QtWidgets import QApplication
+    from fogscout.qt_app import application
     from fogscout import qt_gallery, qt_library
-    QApplication.instance() or QApplication([])
+    application()
     g = qt_gallery.ClipGallery(str(tmp_path / "cache"), None)
     try:
         ratio = g._ratio

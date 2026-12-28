@@ -393,3 +393,43 @@ def test_a_window_moved_after_the_picture_is_blacked_out_where_it_was():
     assert w._recent_boxes((200, 300), 0, 0, now=10.0 + RECENT_OWN_S + 0.1) == []
     w.loadouts_rect = (1050, 2010, 40, 20)              # screen pixels, picture at 1000/2000, clipped to it
     assert w._recent_boxes((30, 70), 1000, 2000, now=20.0) == [(50, 10, 70, 30)]
+
+
+def _white_rows(im):
+    """Rows of a picture with white text (the timer's digits) in them."""
+    import numpy as np
+    a = np.asarray(im.convert("RGBA")).astype(int)
+    rows = np.flatnonzero(((a[:, :, :3].min(axis=2) > 225) & (a[:, :, 3] > 200)).any(axis=1))
+    return int(rows[0]), int(rows[-1])
+
+
+@pytest.mark.parametrize("style", ["classic", "glass", "chips", "line"])
+def test_the_lines_drawn_with_the_map_are_a_part_of_its_layer_that_means_infos(style):
+    """FSC-0082 (user: "wenn man auf ein Element klickt, soll es mich auch dahinführen"): joined to the map
+    (``info_pos`` inside / inside_top) the lines are no layer of their own – a click on them picked "Karte". The
+    preview now says where in the map's layer they stand (``zones``): below the map, above it, with the dark area,
+    and all of the picture when the map itself is switched off."""
+    pic = Image.new("RGBA", (400, 500), (120, 120, 200, 255))
+
+    def look(show_map=True, **kw):
+        o, zones = _o(style=style, **kw), {}
+        layers, _r = preview.layers(W, H, o, "", None, None, pic if show_map else None, "", INFO, o["height"], None,
+                                    zones=zones)
+        return [n for n, *_x in layers], layers[0][1], zones.get("text")
+
+    for dark in (False, True):
+        names, im, zone = look(info_pos="inside", map_backdrop=dark)
+        assert names == ["map"] and zone[0] == "map" and zone[1] == 0 and zone[3] == im.width      # before: no zone
+        top, bottom = _white_rows(im)
+        assert im.height / 2 < zone[2] <= top and bottom < zone[2] + zone[4] <= im.height       # below the map
+        names, im, zone = look(info_pos="inside_top", map_backdrop=dark)
+        top, bottom = _white_rows(im)
+        assert names == ["map"] and 0 <= zone[2] <= top and bottom < zone[2] + zone[4] < im.height / 2   # above it
+    names, im, zone = look(info_pos="below")                        # an element of their own: a layer, no zone
+    assert names == ["map", "text"] and zone is None
+    names, im, zone = look(False, info_pos="inside")                # the map switched off: the lines are all of it
+    assert names == ["map"] and zone == ("map", 0, 0, im.width, im.height)
+    quiet = dict(INFO, timer="", record="")                         # no line to show: nothing to click
+    zones = {}
+    preview.layers(W, H, _o(style=style), "", None, None, pic, "", quiet, 0.36, None, zones=zones)
+    assert zones == {}

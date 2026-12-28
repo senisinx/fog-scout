@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 
 import pytest
 
@@ -577,6 +578,131 @@ def test_a_montage_changed_elsewhere_gets_the_clips_kept_here_only_when_asked(qa
         later.stop()
     assert _saved_montage(saved) == (paths, [0, 1, 2])
     assert not [n for n in os.listdir(tmp_path / "local") if ".rettung." in n]
+
+
+def _with_tracks(path, n):
+    subprocess.run([FF, "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=30:duration=4",
+                    "-f", "lavfi", "-i", "sine=duration=4", "-map", "0:v", *["-map", "1:a"] * n, "-c:v", "libx264", "-preset",
+                    "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", str(path)], check=True, timeout=120)
+    return str(path)
+
+
+def test_a_yes_counts_for_the_recordings_and_sources_that_were_shown(qapp, tmp_path, reg, monkeypatch):
+    """A source switched off, or another recording of the same name, between the question and the answer: asked again."""
+    for sub in ("one", "two", "three"):
+        (tmp_path / sub).mkdir()
+    a = _with_tracks(tmp_path / "a.mkv", 5)
+    same = [_with_tracks(tmp_path / sub / "b.mkv", 1) for sub in ("one", "two")]
+    more = [_with_tracks(tmp_path / "three" / f"{n}.mkv", 1) for n in "cde"]
+    made = []
+    monkeypatch.setattr(clipedit, "export", lambda path, edit, out, *a, **k: made.append(k["mix"]) or (False, "test"))
+    win = _window(qapp, a, tmp_path, reg)
+
+    def put_in(path):
+        n = len(win.parts)
+        win.timeline.dropped.emit(path)
+        assert _pump(qapp, lambda: len(win.parts) == n + 1)
+
+    def yes(goes):
+        n = len(made)
+        win.notice.choose("export_anyway")
+        if goes:
+            assert _pump(qapp, lambda: len(made) == n + 1, seconds=20)
+        else:
+            assert win.notice.key == "still_heard" and len(made) == n
+    try:
+        for key in obsrec.SOURCES:
+            win.mix_boxes[key].setChecked(key != "discord")
+        put_in(same[0])
+        win.save_btn.click()
+        assert win.notice.key == "still_heard"
+        win.mix_boxes["mic"].setChecked(False)
+        yes(False)
+        assert win.notice.text.text().endswith(": Discord, Mikrofon.")
+        yes(True)                                                           # the one shown now
+        texts = []
+        for path in same[1:] + more:
+            if path == more[-1]:                                            # in place of the one before
+                win.timeline.select(len(win.parts) - 1)
+                win.delete_selected()
+            put_in(path)
+            win.save_btn.click()
+            assert win.notice.key == "still_heard", path
+            texts.append(win.notice.text.text())
+            yes(True)
+        assert texts[-1] == texts[-2] and len(made) == 5                    # it reads alike and is about another one
+        win.save_btn.click()                                                # nothing new: not asked
+        assert win.notice.key != "still_heard" and _pump(qapp, lambda: len(made) == 6, seconds=20)
+    finally:
+        _close(qapp, win)
+
+
+@pytest.mark.parametrize("when", ["while asked", "while it waits", "while it waits, closed"])
+def test_a_yes_counts_for_the_files_that_lay_there(qapp, tmp_path, reg, monkeypatch, when):
+    """Another recording takes the place of the one asked about – same name, same folder."""
+    from fogscout import qt_clip
+    a, b = _with_tracks(tmp_path / "a.mkv", 5), _with_tracks(tmp_path / "b.mkv", 1)
+    new, made = _with_tracks(tmp_path / "new.mkv", 1), []
+    monkeypatch.setattr(clipedit, "export", lambda *a, **k: made.append(1) or (False, "test"))
+    win, enter = _window(qapp, a, tmp_path, reg), qt_clip.EXPORTS.enter
+
+    def swap(job=None):
+        while os.path.exists(new):
+            try:
+                os.replace(new, b)
+            except PermissionError:                                          # its pictures are being read
+                time.sleep(0.02)
+        if job is not None:
+            enter(job)
+    try:
+        for key in obsrec.SOURCES:
+            win.mix_boxes[key].setChecked(key != "discord")
+        win.timeline.dropped.emit(b)
+        assert _pump(qapp, lambda: len(win.parts) == 2)
+        win.save_btn.click()
+        assert win.notice.key == "still_heard"
+        if when == "while asked":
+            swap()
+            win.notice.choose("export_anyway")
+            assert win.notice.key == "still_heard"
+        else:
+            monkeypatch.setattr(qt_clip.EXPORTS, "enter", swap)              # its turn comes, and it is another file
+            win.notice.choose("export_anyway")
+            assert win.notice.key != "still_heard"
+            if when.endswith("closed"):
+                win._closed = True
+                assert _pump(qapp, lambda: not qt_clip._SAVES, seconds=20) and not made and win.notice.key != "still_heard"
+                return
+            assert _pump(qapp, lambda: win.notice.key == "still_heard", seconds=20)
+        assert not made and not qt_clip._SAVES
+        win.notice.choose("export_anyway")                                   # now it is about the one that lies there
+        assert _pump(qapp, lambda: made == [1] and not qt_clip._SAVES, seconds=20) and win.notice.key != "still_heard"
+    finally:
+        win._closed = False
+        _close(qapp, win)
+
+
+def test_opening_a_project_takes_its_sound_and_changes_no_setting(qapp, tmp_path, reg):
+    a, kept = _with_tracks(tmp_path / "a.mkv", 5), []
+    win = _window(qapp, a, tmp_path, reg)
+    try:
+        for key in obsrec.SOURCES:
+            win.mix_boxes[key].setChecked(True)
+            win.mix_sliders[key].setValue(120)
+        win._setting = lambda *a: kept.append(a)
+        on = {"dbd": True, "discord": False, "mic": False, "other": True}
+        vol = {"dbd": 50, "discord": 80, "mic": 30, "other": 100}
+        win._apply_project_extra({"mix_on": on, "mix_vol": vol})
+        assert (win._mix_on, win._mix_vol, kept) == (on, vol, [])
+        assert {k: b.isChecked() for k, b in win.mix_boxes.items()} == on
+        assert {k: s.value() for k, s in win.mix_sliders.items()} == vol
+        assert win.mix_values["mic"].text() == "30 %" and win.mix() == {"dbd": 0.5, "discord": 0.0, "mic": 0.0, "other": 1.0}
+        win.mix_boxes["mic"].setChecked(True)                               # by hand it counts and is remembered
+        assert win._mix_on["mic"] and dict(kept)["clip_mix_on"]["mic"] is True
+        win.mix_sliders["mic"].setValue(40)
+        assert win._mix_vol["mic"] == 40 and dict(kept)["clip_mix_vol"]["mic"] == 40
+    finally:
+        _close(qapp, win)
 
 
 def test_a_source_that_stays_audible_in_a_recording_is_asked_about_before_the_export(qapp, tmp_path, reg, monkeypatch):

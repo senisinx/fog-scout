@@ -1220,8 +1220,6 @@ T = {
         'DBD 窗口 {size}：已加载此大小的布局。',
     'DBD-Fenster {size}: neue Grösse – Layout wird ab jetzt dafür gemerkt.':
         'DBD 窗口 {size}：新的大小，从现在起会为它记住布局。',
-    'Aktuell: Layout für {size} · {n} Grössen gemerkt':
-        '当前：{size} 的布局 · 已记住 {n} 种大小',
     'Position zurückgesetzt (automatisch).':
         '位置已重置（自动）。',
     'keine Map':
@@ -2649,10 +2647,6 @@ T = {
         '请在上方“预设”中选择一个自定义预设。',
     'Löscht die oben unter „Vorlage“ gewählte eigene Vorlage (oder die mit dem eingegebenen Namen).':
         '删除上方“预设”中选中的自定义预设（或与输入名称相同的预设）。',
-    'Merkt Position und Grösse aller Elemente unter dem eingegebenen Namen. Derselbe Name ersetzt die alte Vorlage. Danach oben unter „Vorlage“ wählbar.':
-        '以输入的名称记住所有元素的位置和大小。同名会替换旧预设。之后可在上方“预设”中选择。',
-    'Als Vorlage merken':
-        '保存为预设',
     'Eigene Vorlage löschen':
         '删除自定义预设',
     'Vorlage anwenden':
@@ -4458,6 +4452,7 @@ T = {
         'GIF（无声音）',
     'Ein GIF ist höchstens {limit} s lang, dieser Clip {seconds} s – kürzer schneiden oder als Video speichern.':
         'GIF 最长 {limit} 秒，此片段为 {seconds} 秒，请剪短或保存为视频。',
+    'eine Aufnahme wurde inzwischen ersetzt': '其中一个录像在此期间被替换',
     'beim Beenden abgebrochen':
         '程序退出时已停止',
     'Update gesperrt: ein Clip wird noch gespeichert. Danach noch einmal auf „Aktualisieren und neu starten“ klicken.':
@@ -5954,8 +5949,6 @@ T = {
         '中间',
     'Nach {where} legen (mit Rand)':
         '放到{where}（留有边距）',
-    'Position und Grösse werden je DBD-Fenstergrösse gemerkt (Reiter Allgemein).':
-        '位置和大小按 DBD 窗口大小分别保存（“常规”选项卡）。',
     'Runden und Zeit heute':
         '今日对局和时间',
     'Schnellposition':
@@ -7353,4 +7346,42 @@ T = {
         '{files} 的声音无法分离。已关闭，但在其中可能仍会听到：{sources}。',
     'Trotzdem exportieren':
         '仍然导出',
+    'Als neue Vorlage speichern':
+        '保存为新预设',
+    'Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.':
+        '以输入的名称将所有元素的位置和大小保存为新预设——之后可在上方“预设”中选择。如果名称已存在，Fog Scout 会先询问再替换旧预设。',
+    'Schreibt die jetzige Anordnung – Position und Grösse aller Elemente – in die gewählte eigene Vorlage, nach einer Rückfrage. Nur für eigene Vorlagen: die mitgelieferten bleiben, wie sie sind. Ohne diesen Klick ändert sich eine Vorlage nie.':
+        '确认后，将当前排列（所有元素的位置和大小）写入所选的自定义预设。仅适用于自定义预设：自带的预设保持不变。不点击这里，预设绝不会改变。',
+    'Vorlage speichern':
+        '保存预设',
+    'Die Vorlage „{name}“ mit der jetzigen Anordnung überschreiben? Was sie bisher enthielt, geht verloren.':
+        '用当前排列覆盖预设“{name}”吗？它原来的内容将丢失。',
+    'Überschreiben':
+        '覆盖',
+    'Layout für {size}, automatisch geladen':
+        '{size} 的布局，已自动加载',
+    'Vorlage: {name}':
+        '预设：{name}',
+    'Keine Vorlage angewendet':
+        '未应用预设',
+    'gespeichert':
+        '已保存',
+    'geändert, nicht gespeichert':
+        '已更改，未保存',
+    'geändert':
+        '已更改',
+    'angewendet':
+        '已应用',
+    'automatisch angewendet':
+        '已自动应用',
+    'Eine Vorlage ändert sich nie von selbst – erst „Speichern“ schreibt die jetzige Anordnung hinein.':
+        '预设绝不会自行改变——只有点击“保存”才会把当前排列写入其中。',
+    'Gemerkte Fenstergrössen: {n}':
+        '已记住的窗口大小：{n}',
+    'Ausrichtung':
+        '方向',
+    'Quer (nebeneinander)':
+        '横向（左右排列）',
+    'Hoch (untereinander)':
+        '纵向（上下排列）',
 }

@@ -2598,7 +2598,13 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._censor_hint()
 
     def _add_names_box(self):
-        self.preview.add_box(clipedit.names_box(self.info.width, self.info.height))
+        box = clipedit.names_box(self.info.width, self.info.height)
+        if clipedit.has_box(self.preview.boxes, box):      # 1.62.11: pressed again – the box that is there is
+            self.preview.selected = next(i for i, b in enumerate(self.preview.boxes)       # marked, none added
+                                         if clipedit.has_box([b], box))
+            self.preview.update()
+        else:
+            self.preview.add_box(box)
         if not self.censor_box.isChecked():
             self.censor_box.setChecked(True)
 

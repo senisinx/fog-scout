@@ -1183,7 +1183,7 @@ def test_every_block_of_the_dashboard_has_details(qapp, keep):
     v.show()
     v.show_state({"data": dashboard.build(rs, []), "dark": True})
     qapp.processEvents()
-    assert v.trend_card.isVisible() and v.times_card.isVisible() and v.trend_title.text() == "VERLAUF – RUNDEN PRO TAG"
+    assert v.trend_card.isVisible() and v.times_card.isVisible() and v.trend_title.text() == "Verlauf – Runden pro Tag"
     v.trend.repaint()
     v.times.repaint()
     assert [t for _r, t in v.trend._hits] == ["Mo 02.11.: 1 Runden", "Di 03.11.: 0 Runden", "Mi 04.11.: 1 Runden"]
@@ -2451,6 +2451,17 @@ def test_the_overlay_editor_has_a_tool_bar_list_canvas_and_inspector_in_three_wi
     ed = page.editor
     assert isinstance(ed, qt_overlay.OverlayEditor)
     assert ed.bar.isAncestorOf(page.controls["ov.edit"][1]) and ed.bar.isAncestorOf(page.controls["ov.focus_mode"][1])
+    # FSC-0082: "Speichern" beside "Vorlage anwenden", the presets' status line below the row – the bar's width
+    save, line, row = (page.controls[k][1] for k in ("ov.preset_save", "ov.preset_state", "ov.preset_apply"))
+    assert ed.bar.isAncestorOf(save) and ed.bar.isAncestorOf(line) and line.wordWrap()
+    page.resize(1500, 860)
+    page.show()
+    page.show_states({"ov.preset_state": {"visible": True, "text": "Layout für 1920×1080, automatisch geladen · "
+                                                                    "Vorlage: Breit · geändert, nicht gespeichert."},
+                      "ov.preset_save": {"visible": True, "text": "Speichern", "enabled": False}})
+    qapp.processEvents()
+    assert "automatisch geladen" in line.text() and not save.isEnabled()
+    assert line.geometry().top() >= row.geometry().bottom() and line.width() > ed.bar.width() * 0.8
     assert ed.rail.isAncestorOf(page.controls["ov.elements"][1])
     assert ed.canvas is page.controls["ov.preview"][1] and ed.canvas_box.isAncestorOf(ed.canvas)
     assert ed.inspector.isAncestorOf(page.controls["ov.anchors"][1])
@@ -2492,6 +2503,30 @@ def test_the_overlay_editor_has_a_tool_bar_list_canvas_and_inspector_in_three_wi
     keys = qt_window.page_keys("overlay")
     assert {"ov.preview", "ov.undo", "ov.elements", "ov.anchors", "ov.focus_mode", "ov.master"} <= keys
     assert "ov.sel" not in keys                                          # the list replaced the choice
+
+
+def test_the_presets_line_costs_the_preview_only_what_it_is_tall(qapp, keep):
+    """FSC-0082: the presets' status line wraps. The bar's size hint alone is the height of a narrow column of
+    text – the stage lost more than the line took and the editor ended above the page's lower edge; and a text
+    that grows by a line takes it from the preview, not from below the page."""
+    from fogscout import qt_window
+    page = keep(qt_window.FormPage(lambda a, arg=None: None, "Overlay", qt_window.SPECS["overlay"], "overlay"))
+    ed = page.editor
+    text = "Layout für 1920×1080, automatisch geladen · Vorlage: Breit · geändert, nicht gespeichert."
+
+    def heights(said):
+        page.show_states({"ov.preset_state": {"visible": True, "text": said}})
+        for _ in range(6):
+            qapp.processEvents()
+        assert ed.mode() == "stage"
+        return ed.bar.height(), ed.canvas_box.height(), ed.height()
+    page.resize(1024, 720)
+    page.show()
+    bar1, stage1, all1 = heights(text)
+    bar2, stage2, all2 = heights(text + " Eine Vorlage ändert sich nie von selbst – erst „Speichern“ schreibt die "
+                                        "jetzige Anordnung hinein." * 2)
+    assert bar2 > bar1 and bar1 + stage1 == bar2 + stage2 and all1 == all2, (bar1, stage1, all1, bar2, stage2, all2)
+    assert heights(text) == (bar1, stage1, all1)                         # and back
 
 
 def test_the_element_list_shows_the_state_and_posts_its_acts(qapp, keep):
@@ -2565,7 +2600,8 @@ def test_the_editor_canvas_says_what_the_mouse_does_and_tab_and_esc_work(qapp, k
                                                                 "selected": "map", "editing": True,
                                                                 "layout": "3440x1440"}}})
     qapp.processEvents()
-    assert "Anordnen aktiv" in ed.status.text() and ed.layout_label.text() == "Layout für 3440×1440"
+    assert "Anordnen aktiv" in ed.status.text()
+    assert not hasattr(ed, "layout_label")          # FSC-0082: the size stands in the presets' line, once
     assert ed.canvas_box.property("editing")
     ox, oy, s = view._frame()
     at = lambda x, y: QPoint(round(ox + x * s), round(oy + y * s))          # noqa: E731
@@ -2975,7 +3011,7 @@ def test_the_overview_lists_what_is_new_until_it_is_understood(qapp, keep):
     assert o.news_since == "Neu seit 1.8.76" and len(o.news) == 2
     win.show_model(o)
     page = win.overview
-    assert not page.news_card.isHidden() and page.news_title.text() == "NEU SEIT 1.8.76"
+    assert not page.news_card.isHidden() and page.news_title.text() == "Neu seit 1.8.76"
     assert [h.text() for h, _b in page.news_rows] == ["1.8.78 – Navigation", "1.8.77 – Kurze Beschriftungen"]
     assert not page.news_rows[0][1].isHidden() and page.news_rows[1][1].isHidden()     # no detail: no empty line
     assert page.news_button.toolTip()
@@ -3033,7 +3069,7 @@ def test_the_overview_shows_the_quick_switches_and_posts_only_a_click(qapp, keep
                                          "Systemwerte im Spiel", "„Heute“ im Spiel",
                                          "Musik im Spiel", "Eingaben im Spiel", "Timer im Spiel", "1v1-Anzeigetafel"]
     # 1.57.128: a heading per group, every box in the grid of its group
-    assert [h.text() for h, _g in page.switch_grids] == ["ERKENNUNG UND AUFNAHME", "IM SPIEL SICHTBAR"]
+    assert [h.text() for h, _g in page.switch_grids] == ["Erkennung und Aufnahme", "Im Spiel sichtbar"]
     assert [g.count() for _h, g in page.switch_grids] == [3, 6]
     assert shown[0].isChecked() and not shown[1].isChecked() and "OBS" in shown[1].toolTip()
     shown[1].click()
@@ -3335,11 +3371,11 @@ def test_a_danger_button_is_readable_in_every_theme():
 
 def test_danger_buttons_get_their_style_from_the_model():
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
-    from PySide6.QtWidgets import QApplication
+    from fogscout.qt_app import application
     from fogscout import uimodel as ui
     from fogscout.app_qt import ui_state
     from fogscout.qt_pages import make_control, show_control
-    QApplication.instance() or QApplication([])
+    application()
     root = ui.Frame()
     plain, gone = ui.Button(root, text="Exportieren"), ui.danger(ui.Button(root, text="Verlauf löschen"))
     assert "danger" not in ui_state(plain) and ui_state(gone)["danger"] is True
@@ -3694,7 +3730,7 @@ def test_the_navigation_folds_to_its_icons_on_the_arrow_and_shows_obs_and_the_se
     win.show_status_rows([("OBS", "nimmt auf", "err"), ("Server", "Frankfurt · 28 ms", "ok")])
     foot = win.nav_foot
     shown = [(n.text(), w.text()) for _r, _d, n, w in foot.rows]
-    assert shown == [("OBS", "nimmt auf"), ("SERVER", "Frankfurt · 28 ms")]      # 1.57.92: headings, capitals
+    assert shown == [("OBS", "nimmt auf"), ("Server", "Frankfurt · 28 ms")]      # 1.57.92: headings
     assert all(r.isVisible() and w.isVisible() and not d.pixmap().isNull() for r, d, _n, w in foot.rows)
     assert foot.rows[0][2].isVisible()                       # the heading over the state
     win.show_status_rows([("OBS", "OBS nicht erreichbar – bitte den WebSocket-Server einschalten", "warn"),
@@ -4256,7 +4292,7 @@ def test_the_overview_shows_the_big_line_the_three_columns_and_switches(qapp, ke
     assert page.map_name.text() == "In der Lobby" and page.map_title.isHidden()
     assert not page.ops_card.isHidden() and len(page.op_views) == 3
     first, second, third = page.op_views
-    assert (first["title"].text(), first["state"].text(), first["state"].property("state")) == ("ERKENNUNG", "bereit", "ok")
+    assert (first["title"].text(), first["state"].text(), first["state"].property("state")) == ("Erkennung", "bereit", "ok")
     assert first["button"].isHidden() and first["rows"][0][1].text() == "3440 × 1440" and first["rows"][1][0].isHidden()
     second["button"].click()
     third["button"].click()
@@ -4304,7 +4340,7 @@ def test_the_foot_of_the_navigation_is_a_list_of_three_entries_with_a_small_head
     row, dot, name, words = foot.rows[0]
     assert (name.text(), words.text()) == ("OBS", "bereit") and name.property("class") == "navlab"
     assert not name.isHidden() and not words.isHidden() and not dot.pixmap().isNull()
-    assert foot.rows[1][3].text() == "Frankfurt · 28 ms" and foot.rows[1][2].text() == "SERVER"   # whole: own line
+    assert foot.rows[1][3].text() == "Frankfurt · 28 ms" and foot.rows[1][2].text() == "Server"   # whole: own line
     foot.show_rows([("OBS", "OBS nicht erreichbar – bitte den WebSocket-Server einschalten", "warn")], False, False,
                    True)
     assert words.text().endswith("…") and "WebSocket" in row.toolTip() and not name.isHidden()
@@ -4313,9 +4349,9 @@ def test_the_foot_of_the_navigation_is_a_list_of_three_entries_with_a_small_head
     assert name.isHidden() and words.isHidden() and foot.log_btn.isHidden() and foot.rows[1][0].isHidden()
     foot.show_rows([], False, False, True)
     assert foot.rows_box.isHidden()
-    st = qt_window.NavStatus(lambda: None)                   # the state: the same form, heading "STATUS"
+    st = qt_window.NavStatus(lambda: None)                   # the state: the same form, heading "Status"
     st.show_state("#4fd06a", "Im Match: Coal Tower", False)
-    assert st.label.text() == "STATUS" and not st.label.isHidden() and st.text.text() == "Im Match: Coal Tower"
+    assert st.label.text() == "Status" and not st.label.isHidden() and st.text.text() == "Im Match: Coal Tower"
     assert st.layout().contentsMargins().left() == foot._lay.contentsMargins().left()      # one column of signs
     st.show_state("#4fd06a", "Im Match: Coal Tower", True)
     assert st.label.isHidden() and st.text.isHidden()

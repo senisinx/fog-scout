@@ -46,7 +46,9 @@ class MontageMixin:
         self._looking = False                    # a montage file and its recordings are being looked at
         self._blank = None                       # the window's state before a montage was shown
         self._opened_id = None                   # (project id,) of the file opened
-        self._heard_ok = None                    # 1.62.9: the question about sources still heard the user said yes to …
+        self._heard_asked = None                 # 1.62.9: what the question about sources still heard is about (_heard) …
+        self._heard_ok = None                    # … what the user said yes to …
+        self._heard_saved = {}                   # … what the export just asked for is about …
         self._heard_over = None                  # … and what the bar had said before it
 
     def _project_widgets(self, topbar_layout, index):
@@ -88,19 +90,27 @@ class MontageMixin:
             return _("Montage {date}", date=time.strftime("%Y-%m-%d %H-%M"))
         return super()._default_name()
 
-    def _heard_question(self) -> str:
-        """1.62.9: a montage has one mix, a recording may have only one track: what is off may be heard there all the same."""
-        from .qt_clip import SOURCE_LABELS
+    def _heard(self) -> dict:
+        """1.62.9: {recording (its whole path): (sources, which file lies there)} – a montage has one mix, a recording may have
+        only one track: what is off may be heard there all the same."""
         edit, mix, heard = self.edit_plan(), self.mix(), {}
         if not edit.montage() or self.mode_box.currentData() == "gif":
-            return ""
+            return heard
         for p in edit.parts:
             sources = tuple(obsrec.heard_anyway(self._src_info(p).audio_tracks, mix)) if p.hold <= 0 else ()
             if sources:
-                heard.setdefault(sources, {})[os.path.basename(self._src_path(p))] = True
-        lines = []
-        for sources, files in heard.items():
-            names = list(files)
+                path = os.path.abspath(self._src_path(p))
+                heard[path] = (sources, obsrec._idents(path)[0])
+        return heard
+
+    @staticmethod
+    def _heard_question(heard: dict) -> str:
+        """The question about ``heard`` in words – shortened: two of them may read alike."""
+        from .qt_clip import SOURCE_LABELS
+        by_sources, lines = {}, []
+        for path, (sources, _ident) in heard.items():
+            by_sources.setdefault(sources, []).append(os.path.basename(path))
+        for sources, names in by_sources.items():
             more = " " + _("… und {n} weitere", n=len(names) - 3) if len(names) > 3 else ""
             lines.append(_("In {files} lässt sich der Ton nicht trennen. Ausgeschaltet, dort aber vielleicht noch zu hören: {sources}.",
                            files=", ".join(names[:3]) + more, sources=", ".join(_(SOURCE_LABELS[s]) for s in sources)))
@@ -116,15 +126,31 @@ class MontageMixin:
 
     def save(self):
         """Asked once before the export: again only for other sources or recordings."""
-        question = self._heard_question()
-        if question and question != self._heard_ok:
+        heard = self._heard()
+        if heard and heard != self._heard_ok:
             if self.notice.key not in (None, "still_heard"):
                 self._heard_over = self.notice.last
-            self.notice.show_notice("still_heard", question, [("ignore", _("Abbrechen")),
+            self._heard_asked = heard
+            self.notice.show_notice("still_heard", self._heard_question(heard), [("ignore", _("Abbrechen")),
                                                               ("export_anyway", _("Trotzdem exportieren"))])
             return
         self._heard_done()
+        self._heard_saved = heard
         super().save()
+
+    def _save_check(self):
+        heard = self._heard_saved
+        return lambda: all(obsrec._idents(path)[0] == ident for path, (_sources, ident) in heard.items())
+
+    def _saved(self, ok, out, why):
+        """Another recording took the place of one asked about while the export waited for its turn: nothing was written, the
+        question comes again."""
+        from .qt_clip import ASK_AGAIN
+        if why != ASK_AGAIN:
+            return super()._saved(ok, out, why)
+        super()._saved(False, out, _("eine Aufnahme wurde inzwischen ersetzt"))
+        if not self._closed:
+            self.save()
 
     # ---- the project hooks (ProjectMixin)
     def _project_folder(self) -> str:
@@ -351,7 +377,7 @@ class MontageMixin:
         if key == "still_heard":
             self._heard_done()
             if ident == "export_anyway":
-                self._heard_ok = self._heard_question()
+                self._heard_ok = self._heard_asked           # what was shown – anything changed since is asked about again
                 self.save()
             return
         if ident == "src_readonly":

@@ -61,6 +61,7 @@ DEFAULTS = {
         "show_last_round": False,       # "Zuletzt hier": date (+ official result) of the own last round on the map
         "show_score": True,             # 1.57.56: the points counted from the score events (scorecount.line)
         "score_style": "rings",         # 1.57.64: how they look – rings / bars / line (scoreview.STYLES)
+        "score_dir": "auto",            # FSC-0082: across / down (scoreview.DIRS); auto = as each look always was
         "show_map": True,               # off: overlay shows only the timer and its lines
         "show_info": True,              # 1.9.x: the element "Infos" (timer, server, record, last round, note) on/off
         "show_media": True,             # "Läuft gerade": music of the Windows media controls (1.64)
@@ -196,6 +197,7 @@ DEFAULTS = {
     "layout_auto_preset": True,         # 1.57.166: another kind of window (16:9 ↔ ultrawide, 1080p ↔ 2K ↔ 4K) seen for the first time starts with its preset
     "layouts": {},                      # {"3440x1440": layoutmem.snapshot(...)}
     "own_presets": {},                  # 1.57.42: the user's named layouts {name: layoutmem.snapshot(...)}
+    "preset_last": {},                  # FSC-0082: {window size or "": "own:<name>" / "std:<key>"} – the preset applied or saved last, this PC
     "layout_key": "",                   # the window size the current layout belongs to                   # control window: own order of the cards {page: {run: [card ids]}}
     "log_categories": ["Erkennung", "Overlay", "System", "Fehler"],
     "ocr_threads": 2,
@@ -460,7 +462,7 @@ def export_settings(data: dict, path: str) -> None:
 # per-PC values that must not come along from a backup (other folder / other machine)
 # FSC-0026: "rounds_deleted" = when and where the user played, only good beside this PC's own rounds.jsonl
 LOCAL_KEYS = ("rounds_deleted", "setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "layouts", "layout_key",
-              "rec_volume", "rec_rel", "rec_folder", "rec_password", "spotify_token", "seen_version",
+              "preset_last", "rec_volume", "rec_rel", "rec_folder", "rec_password", "spotify_token", "seen_version",
               "youtube_client_id", "youtube_client_secret", "youtube_token", "youtube_queue", "youtube_quota", "shots_folder",
               "editor_layout", "claude_key", "openai_key", "openai_spent", "openai_told",
               "gemini_key", "gemini_spent", "gemini_told", "palette_recent",

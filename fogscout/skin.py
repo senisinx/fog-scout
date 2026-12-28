@@ -776,7 +776,14 @@ def map_card(body, name: str, realm: str, timer: str, note: str, record: str, se
     im = base.copy()
     if spot is not None:
         _text(im, spot[0], spot[1], timer, tf, WHITE)
-    return _finish(im, style, u)
+    out = _finish(im, style, u)
+    rows = base.info.get(LINES)
+    if rows is not None:                                 # FSC-0082: the shadow's margin moves them down
+        out.info[LINES] = (rows[0] + (out.height - im.height) // 2, rows[1] + (out.height - im.height) // 2)
+    return out
+
+
+LINES = "fogscout_lines"      # FSC-0082: Image.info key of a map card – the rows (top, bottom) its lines stand in
 
 
 def _map_card_base(body, name, realm, timer, note, record, server, ping, status, text_h, style, accent, rec,
@@ -873,7 +880,10 @@ def _map_card_base(body, name, realm, timer, note, record, server, ping, status,
     h = pad + sum(bh + g for _k, bh, g in blocks) + pad
     im = _frame(w, h, style, u)
     y, spot = pad, None
+    rows = None                                      # FSC-0082: (top, bottom) of timer, chips, points and note
     for kind, bh, g in blocks:
+        if kind not in ("realm", "name", "body", "body_below"):
+            rows = (y + g // 2 if rows is None else rows[0], y + g + bh)
         y += g
         if kind == "realm":                          # 1.8.40 (user: "über der Map der name soll mittig sein"):
             _header(im, (w - _header_w(realm, u)) / 2 if body is not None else pad, y, realm, u, acc)   # centred
@@ -903,4 +913,6 @@ def _map_card_base(body, name, realm, timer, note, record, server, ping, status,
                 _hairline(im, pad, w - pad, y - g // 2)
             im.alpha_composite(row_pic, ((w - row_pic.width) // 2 if body is not None else pad, y))
         y += bh
+    if rows is not None:
+        im.info[LINES] = rows
     return im, spot, tf, u

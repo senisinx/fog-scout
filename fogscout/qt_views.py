@@ -8,14 +8,14 @@ import sys
 
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QContextMenuEvent, QPainter
-from PySide6.QtWidgets import (QAbstractItemView, QAbstractScrollArea, QHBoxLayout, QLabel, QPlainTextEdit, QProgressBar, QPushButton, QSizePolicy, QTreeWidget, QTreeWidgetItem,
+from PySide6.QtWidgets import (QAbstractItemView, QAbstractScrollArea, QHBoxLayout, QPlainTextEdit, QProgressBar, QPushButton, QSizePolicy, QTreeWidget, QTreeWidgetItem,
                                QVBoxLayout, QWidget, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QToolTip)
 
 from . import qt_icons, qt_theme
 from .catalog import shown
 from .qt_layouts import FlowRow, TileGrid
 from .i18n import _
-from .qt_common import _label, _card, _set, _tip
+from .qt_common import TitleRow, _label, _card, _set, _tip
 from .textnorm import fmt_duration
 
 
@@ -718,7 +718,8 @@ class Chart(QWidget):
     """The statistics charts (trendchart.TrendChart's data) drawn with Qt: columns, or a line for temperatures;
     hovering a column/point shows its tooltip text."""
 
-    PANEL_H = 180
+    PANEL_H = 190
+    TITLE_TOP, VALUE_H = 4, 22            # px above a panel's title; between its line and the plot (the newest value)
 
     def __init__(self):
         super().__init__()
@@ -751,27 +752,19 @@ class Chart(QWidget):
             if not d:
                 continue
             top = n * (self.PANEL_H + 10)
-            p.setPen(QColor(col["dim"]))               # 1.17: titled like the cards' headings
-            f = p.font()
-            f.setBold(True)
-            size, pixels = f.pointSizeF(), f.pixelSize()
-            if pixels > 0:                              # the style sheet sets sizes in px
-                f.setPixelSize(max(9, round(pixels * 0.85)))
-            elif size > 0:
-                f.setPointSizeF(size * 0.85)
-            f.setCapitalization(f.Capitalization.AllUppercase)
-            f.setLetterSpacing(f.SpacingType.AbsoluteSpacing, 0.8)
+            # titled like the cards (qt_common.TitleRow): 1.17, FSC-0081 – plain, a fine line over the whole width
+            look, f = qt_theme.colours(bool(st.get("dark", True))), p.font()
+            big = type(f)(f)
+            big.setPixelSize(qt_theme.type_px("title"))
+            p.setFont(big)
+            high = p.fontMetrics().height()
+            p.setPen(QColor(look["head"]))
+            p.drawText(0, top + self.TITLE_TOP, width, high, Qt.AlignLeft | Qt.AlignVCenter,
+                       p.fontMetrics().elidedText(d["title"], Qt.ElideRight, width))
+            rule = top + self.TITLE_TOP + high + TitleRow.LINE_GAP
+            p.fillRect(0, rule, width, 1, QColor(look["line"]))
             p.setFont(f)
-            p.drawText(8, top + 14, d["title"])
-            f.setBold(False)
-            if pixels > 0:
-                f.setPixelSize(pixels)
-            elif size > 0:
-                f.setPointSizeF(size)
-            f.setCapitalization(f.Capitalization.MixedCase)
-            f.setLetterSpacing(f.SpacingType.AbsoluteSpacing, 0)
-            p.setFont(f)
-            y0, y1 = top + TOP, top + self.PANEL_H - BOTTOM
+            y0, y1 = max(top + TOP, rule + 1 + self.VALUE_H), top + self.PANEL_H - BOTTOM
             bars = d["bars"]
             if not any(v is not None for v, _l, _t in bars):
                 p.setPen(QColor(col["dim"]))
@@ -1561,7 +1554,7 @@ class DashboardView(QWidget):
         # has "Details" – it opens the part of the statistics with the full view (App._dash_clicked, "open")
         self.details = {}
         self.trend_card, self.trend = self._chart_card(lay, "", CountBars(), "Verlauf")
-        self.trend_title = self.trend_card.findChild(QLabel)
+        self.trend_title = self.trend_card.findChild(TitleRow)
         self.maps_card, self.maps = self._chart_card(lay, _("Maps – am häufigsten gespielt"), MapBars(click), "Maps")
         # 1.57.99 (draft H): the killers too – a click on a row filters by that killer like a map row by its map
         self.killers_card, self.killers = self._chart_card(lay, _("Killer – am häufigsten"),
@@ -1584,18 +1577,16 @@ class DashboardView(QWidget):
         cl = QVBoxLayout(card)
         cl.setContentsMargins(*qt_theme.PAD_CARD)
         cl.setSpacing(8)
-        head = QHBoxLayout()
-        head.setContentsMargins(0, 0, 0, 0)
-        head.addWidget(_label(title.upper(), "h2", wrap=True), 1)     # 1.57.200: a long title held the page wide
+        head = TitleRow(title)                                       # 1.57.200: a long title held the page wide
         if part and self._post:
             b = QPushButton(_("Details"))
             b.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
             b.setCursor(Qt.PointingHandCursor)
             b.setToolTip(_("Öffnet die ausführliche Ansicht dazu."))
             b.clicked.connect(lambda _=False, part=part: self._click(("open", part)))
-            head.addWidget(b)
+            head.row.addWidget(b)
             self.details[part] = b
-        cl.addLayout(head)
+        cl.addWidget(head)
         cl.addWidget(widget)
         lay.addWidget(card)
         return card, widget
@@ -1614,7 +1605,7 @@ class DashboardView(QWidget):
             return
         times = getattr(d, "times", None)
         self.trend_card.setVisible(len(d.trend) > 1)             # one column says nothing the tiles do not
-        _set(self.trend_title, d.trend_title.upper())
+        _set(self.trend_title, d.trend_title)
         self.trend.set_rows(d.trend, dark)
         self.times_card.setVisible(times is not None and bool(times.rows))
         self.times.set_data(times, dark)
