@@ -14,7 +14,11 @@ these requests. Only files from the recordings folder (``Job.rel``) are uploaded
 - Uploads are **resumable** (one POST that opens a session, then PUTs of ``CHUNK`` bytes with ``Content-Range``;
   Google answers 308 with how far it got, the last PUT answers the video). A pause (a round is running: the
   upload would eat the game's bandwidth), a network error or a restart continue where Google says
-  (``resume_point``) – the session URI is kept in the queue, the queue in the settings.
+  (``resume_point``) – the session URI is kept in the queue.
+- **The queue** and the day's count lie in ``QUEUE_FILE`` in the data folder (FSC-0032; before, in the settings). One
+  list for the app's thread and this one, changed under ``Uploader._lock`` and written at once. Before anything is sent
+  that counts or cannot be taken back, the file says so: the count before the request, the session before its first
+  chunk, ``Job.ended`` before the last one. What cannot be written is not sent.
 - **Quota** (FSC-0020): Google's own numbers, no limit of ours. Since June 2026 ``videos.insert`` has a pool of its
   own, ``UPLOADS_DAY`` calls per project and day; the playlist calls take units from the general ``QUOTA_DAY``.
   ``Quota`` counts both (the day turns at Pacific midnight). ``quotaExceeded`` ends the day for the pool that was
@@ -31,6 +35,8 @@ from __future__ import annotations
 
 import calendar
 import contextlib
+import copy
+import http.client
 import json
 import logging
 import math
@@ -76,13 +82,16 @@ HTTP_TIMEOUT = 60.0               # a chunk of 8 MB needs a while on a slow line
 RETRY_S = 60.0                    # after a network error
 REFRESH_AHEAD_S = 60.0            # a token this close to expiry is refreshed first
 TICK_BUDGET_S = 2.0               # no further chunk is begun after this long in a tick (commands stay responsive)
+STUCK_MAX = 3                     # chunks in a row Google confirmed nothing new of: as a network error
 MAX_ATTEMPTS = 6                  # network errors per job before it is given up
 PRIVACY = (("private", N_("Privat")), ("unlisted", N_("Nicht gelistet")), ("public", N_("Öffentlich")))
 CATEGORY_GAMING = "20"
+QUEUE_FILE = "youtube_queue.json"   # FSC-0032: in the data folder: {"jobs": [Job], "quota": Quota}
+NO_ID = "noVideoId"               # YouTubeError.reason: done, and the answer names no video
 VIDEO_URL = "https://youtu.be/{id}"
 VIDEO_EXTS = (".mkv", ".mp4", ".mov", ".webm", ".avi", ".ts", ".m4v")
 PLAIN = "-"                        # Job.copy: the file itself, it has no track besides the audible one (looked at in this
-                                   # session; never believed from settings.json)
+                                   # session; never believed from the file)
 COPY_RE = re.compile(r"[0-9a-f]{16}\.(?:mp4|mkv|mov)")
 COPY_EXTS = (".mp4", ".mkv", ".mov")   # a copy keeps these, anything else becomes .mkv
 COPY_RESERVE = 2 << 30            # bytes that must stay free beside a copy
@@ -171,12 +180,12 @@ def _call(url: str, data: bytes | None = None, headers: dict | None = None, meth
     except urllib.error.HTTPError as e:
         try:
             body = spotify.read_capped(e, MAX_ERROR_BODY)
-        except (ValueError, OSError):
+        except (ValueError, OSError, http.client.HTTPException):
             body = b""
         if e.code == 308:
             return 308, {k.lower(): v for k, v in e.headers.items()}, body
         raise _error(e.code, body) from None
-    except (urllib.error.URLError, OSError, ValueError) as e:
+    except (urllib.error.URLError, OSError, ValueError, http.client.HTTPException) as e:      # … an answer that broke off
         raise YouTubeError(spotify.safe_text(getattr(e, "reason", None) or e), "net") from None
 
 
@@ -365,18 +374,20 @@ class Job:
     copy_ident: str = ""             # … which file that copy is
     copy_mix: str = ""               # … a round: the sources it was made for (another choice: made again)
     mix: bool = False                # … a clip: its first track is for certain the sound chosen for it (Clip.mix)
+    ended: bool = False              # FSC-0032: the last bytes went out – without Google's answer it may be up
+    held: bool = False               # … waits for the user's yes (queued by an older version, Uploader.held)
 
     @classmethod
     def from_dict(cls, d) -> "Job | None":
         if not isinstance(d, dict) or not str(d.get("rel") or ""):
             return None
-        if fsops.rel_path(".", str(d["rel"])) is None:     # 1.38.20 (audit): settings.json is user-writable – a
+        if fsops.rel_path(".", str(d["rel"])) is None:     # 1.38.20 (audit): the file is user-writable – a
             return None                                     # "../x" or "C:/x" never reaches os.path.join below
         fields = {k: v for k, v in d.items() if k in cls.__dataclass_fields__}
         if not valid_session(fields.get("session")):          # 1.38.57: the Bearer token goes only to Google
             fields["session"] = ""
         # audit (fuzzed): the stored types were taken as they came – {"rel": 5} or {"size": "x"} in a hand-edited
-        # or damaged settings.json made a Job the uploader failed on at every tick (TypeError, queue stuck).
+        # or damaged file made a Job the uploader failed on at every tick (TypeError, queue stuck).
         # No file name → no job; any other field of the wrong type starts as if it had not been stored.
         if not isinstance(d["rel"], str):
             return None
@@ -389,6 +400,9 @@ class Job:
             del fields["copy"]                             # a hand-edited name never leaves the cache folder; "needs no
         if fields.get("mix") is not True:                  # copy" is looked at again, not believed
             fields.pop("mix", None)
+        for key in ("ended", "held"):                      # anything but a clear no: the careful side
+            if key in fields:
+                fields[key] = fields[key] is not False
         for key in ("size", "attempts", "tracks"):
             v = fields.get(key)
             if key in fields and (isinstance(v, bool) or not isinstance(v, int) or v < 0):
@@ -400,6 +414,17 @@ class Job:
         if fields.get("kind") not in ("clip", "round"):
             fields["kind"] = "round"                       # the stricter one: needs the tracks of its index entry
         return cls(**fields)
+
+
+def _once(jobs) -> list:
+    """FSC-0032: each file once. Of several the one that may be up already: its video, then its session, else the first."""
+    out = {}
+    for j in jobs:
+        key = os.path.normcase(os.path.normpath(j.rel))
+        rank = (bool(j.video), j.ended or bool(j.session))
+        if key not in out or rank > out[key][0]:
+            out[key] = (rank, j)
+    return [j for _rank, j in out.values()]
 
 
 def identity(st) -> str:
@@ -421,6 +446,10 @@ def open_source(folder: str, path: str, ident: str = "", hold: bool = False):
         fh.close()
         raise OtherFile("another file under the queued name")
     return fh
+
+
+class NotStored(Exception):
+    """FSC-0032: the queue could not be written – what was to be sent stays here until it can."""
 
 
 class Interrupted(Exception):
@@ -510,7 +539,7 @@ def sound_unknown_text(why: str) -> str:
 
 def valid_session(uri) -> bool:
     """1.38.57 (security review): a resumable session URI gets the Bearer token – and it comes back from
-    settings.json (youtube_queue), which anything running as the user can write. Only one on Google's upload
+    ``QUEUE_FILE``, which anything running as the user can write. Only one on Google's upload
     host (scheme, host and port of ``ENDPOINTS["upload"]``: https://www.googleapis.com) is used, and only for uploads
     (FSC-0021: its path too – the token opens the rest of the API as well);
     any other is dropped and a new session opened."""
@@ -592,13 +621,14 @@ def send_chunk(access: str, session: str, path: str, start: int, size: int, chun
         return "more", _range_end(h)
     vid = str(_parse(body).get("id") or "")
     if not vid:
-        raise YouTubeError(_("Antwort ohne Video-ID"), "net")
+        raise YouTubeError(_("Antwort ohne Video-ID"), "net", NO_ID)
     return "done", vid
 
 
 def resume_point(access: str, session: str, size: int) -> tuple:
-    """Ask Google how far a session got: ("more", next_start), ("done", video id) or ("gone", 0) when the session
-    is no more (then a new one is opened – and counted again)."""
+    """Ask Google how far a session got: ("more", next_start), ("done", video id), ("lost", 0) when it is done and the
+    answer names no video, or ("gone", 0) when the session is no more (then a new one is opened – and counted again –
+    unless its last bytes were sent: Job.ended)."""
     headers = {"Authorization": f"Bearer {access}", "Content-Range": f"bytes */{size}"}
     try:
         status, h, body = _call(session, b"", headers, "PUT")
@@ -609,7 +639,18 @@ def resume_point(access: str, session: str, size: int) -> tuple:
     if status == 308:
         return "more", _range_end(h)
     vid = str(_parse(body).get("id") or "")
-    return ("done", vid) if vid else ("gone", 0)
+    return ("done", vid) if vid else ("lost", 0)
+
+
+def keep_sound(data: dict, current: dict, up) -> str:
+    """FSC-0032 (user): an import of settings changes nothing about whose voices the waiting uploads carry – ``data`` keeps
+    this PC's choice as long as ``up`` has some. The hint for the user, "" = nothing of the file was left out."""
+    if up is None or (up.ready and not up.unsaved and all(j.video for j in up.jobs)):    # unsaved: the file may name more
+        return ""
+    other = [k for k in ("rec_clip_sources", "youtube_one_sound") if k in current and data.get(k) != current[k]]
+    data.update({k: copy.deepcopy(current[k]) for k in other})
+    return _("Solange YouTube-Uploads warten, bleiben die Tonauswahl für Sofort-Clips und „Nur den hörbaren Ton "
+             "hochladen“ so, wie sie jetzt sind.") if other else ""
 
 
 def video_url(video_id: str) -> str:
@@ -617,13 +658,14 @@ def video_url(video_id: str) -> str:
 
 
 # ------------------------------------------------------------------ playlists (1.11, SCOPE_MANAGE)
-def list_playlists(access: str) -> tuple:
-    """The user's own playlists: ([(id, title), …], pages read). playlists.list mine=true, LIST_COST per page."""
+def list_playlists(access: str, count=lambda: None) -> list:
+    """The user's own playlists: [(id, title), …]. playlists.list mine=true; ``count()`` before each page (LIST_COST)."""
     out, token, pages = [], "", 0
     while pages < PLAYLIST_PAGES:
         q = {"part": "snippet", "mine": "true", "maxResults": "50"}
         if token:
             q["pageToken"] = token
+        count()
         _s, _h, body = _call(ENDPOINTS["playlists"] + "?" + urllib.parse.urlencode(q), None,
                              {"Authorization": f"Bearer {access}"})
         pages += 1
@@ -635,7 +677,7 @@ def list_playlists(access: str) -> tuple:
         token = str(d.get("nextPageToken") or "")
         if not token:
             break
-    return out, pages
+    return out
 
 
 def add_to_playlist(access: str, playlist_id: str, video_id: str):
@@ -650,11 +692,12 @@ def add_to_playlist(access: str, playlist_id: str, video_id: str):
 class Uploader(threading.Thread):
     """Keeps the login and works the queue: one job at a time, chunk by chunk, only while not ``paused`` (a round
     runs) and while the day's quota allows. ``post(kind, data)``: "status" -> (text, ok); "token" -> the protected
-    refresh token to keep ("" = forget); "queue" -> [job dicts] to keep whenever it changes; "quota" -> dict;
-    "progress" -> (rel, sent, size); "done" -> {rel, kind, id, url}; "failed" -> {rel, kind, why};
+    refresh token to keep ("" = forget); "queue" -> [job dicts] whenever it changes; "store" -> "ok" once the queue lies
+    in its file, "broken" when that could not be read; "progress" -> (rel, sent, size); "done" -> {rel, kind, id, url};
+    "failed" -> {rel, kind, why, maybe} (``maybe``: it may be up, only the answer is missing);
     1.11: "playlists" -> {ok, why, items: [[id, title], …]}; "playlist" -> {rel, kind, ok, playlist, why}."""
 
-    def __init__(self, post, opener=None, cache: str = ""):
+    def __init__(self, post, opener=None, cache: str = "", store: str = ""):
         super().__init__(name="youtube", daemon=True)
         self._post = post
         self._open = opener or launch.open_url
@@ -672,8 +715,17 @@ class Uploader(threading.Thread):
         self.sources = obsrec.DEFAULT_CLIP_SOURCES     # … with these sources (rounds)
         self.paused = False
         self.jobs: list = []
-        self._jobs_loaded = False         # the stored queue was taken over (first "config")
         self.quota = Quota()
+        self.store = store                # FSC-0032: the file of both ("" = only in memory, for the tests) …
+        self._jobs_loaded = False         # … was read, or there was none
+        self._old = None                  # … (jobs, count) of the settings, for as long as there is none
+        self.unsaved = ""                 # … why it could not be read or written the last time (an exception's name) …
+        self._save_at = 0.0               # … and when it is tried again
+        self._stored = False              # … "store" was told
+        self._hold_all = False            # what is read waits for the user's yes (hold)
+        self._sound = (False, obsrec.DEFAULT_CLIP_SOURCES)       # the choice of the sound the queue stands under (in its file) …
+        self._began = None                # … and the one this start came with
+        self._asked_at = 0.0              # when the last request went out: its answer counts for that day
         self.state = "off"                # off | no_id | login_needed | linking | linked | error
         self.status = _("YouTube: aus")
         self._token = spotify.Token()
@@ -685,14 +737,13 @@ class Uploader(threading.Thread):
         self._retry_at = 0.0
         self._expired_once = False        # 1.46.4: a 401 refreshes the token once; a second one counts as an error
         self._sent = {}                   # rel -> bytes Google confirmed (this session of the program)
-        self._quota_loaded = False        # the stored count was taken over
+        self._stuck = {}                  # rel -> (highest byte confirmed, chunks since that brought nothing new)
         self._untold = set()              # videos that were up when the program ended: told again once the folder is known
         self._waits = {}                  # rel -> (until, why, ok): this one waits (room, drive, its file), not the others
         self._checked = set()             # copies looked at in this session, each with what it was found right for
         self._swept = False               # copies nobody waits for were taken away (once, when the folder is known)
         self._trash, self._trash_at = set(), 0.0     # copies that could not be deleted yet, the next try
-        self._lock = threading.Lock()
-        self._waiting = []                # ("add", Job) / ("remove", rel) the thread has not come to yet (with_waiting)
+        self._lock = threading.RLock()    # jobs and quota with their file: the app's thread adds and takes out
         self._leaving = False
         self.told = {}                    # rel -> "done" event the app has not taken yet
         self.reason = ""                  # why the last try failed (YouTubeError.kind) – for the diagnosis
@@ -701,11 +752,16 @@ class Uploader(threading.Thread):
 
     # ---- UI thread
     def configure(self, on: bool, client_id: str, secret: str, privacy: str, stored_token="", jobs=None, quota=None,
-                  manage: bool = False, playlists=None, one_sound: bool = False):
+                  manage: bool = False, playlists=None, one_sound: bool = False, sources=None):
+        """``jobs``, ``quota``: what the settings hold from before the queue had its own file (_load). ``sources``: as
+        set_sources, for the first look at the queue."""
+        if self._began is None:
+            self._began = self._sound = self._choice(one_sound, sources)
+        self._load(jobs, quota)
         self.cmds.put(("config", (bool(on), str(client_id or "").strip(), str(secret or "").strip(),
-                                  str(privacy or "private"), str(stored_token or ""), list(jobs or []), quota,
-                                  bool(manage), {str(k): str(v or "") for k, v in dict(playlists or {}).items()},
+                                  str(privacy or "private"), str(stored_token or ""), bool(manage), {str(k): str(v or "") for k, v in dict(playlists or {}).items()},
                                   bool(one_sound))))
+        self._choose(one_sound, sources)
 
     def set_folder(self, folder):
         self.cmds.put(("folder", str(folder or "")))
@@ -713,6 +769,21 @@ class Uploader(threading.Thread):
     def set_sources(self, sources):
         """FSC-0021: the sources of a round's one sound (Config.clip_sources)."""
         self.cmds.put(("sources", tuple(sources)))
+        self._choose(None, sources)
+
+    def _choice(self, one_sound, sources) -> tuple:
+        return (self._sound[0] if one_sound is None else bool(one_sound),
+                self._sound[1] if sources is None else tuple(k for k in obsrec.SOURCES if k in sources))
+
+    def _choose(self, one_sound, sources):
+        """FSC-0032: the user's choice of the sound goes into the queue's file as well: when the settings lose it, the next
+        start sees that and asks (_load)."""
+        with self._lock:
+            now = self._choice(one_sound, sources)
+            if now != self._sound:
+                self._sound = now
+                if self._jobs_loaded and (self.jobs or self.unsaved):
+                    self._save()
 
     def set_paused(self, paused: bool):
         self.cmds.put(("pause", bool(paused)))
@@ -720,6 +791,7 @@ class Uploader(threading.Thread):
     def set_state(self, paused: bool, sources, folder):
         """FSC-0021: all three at once – between single ones the uploader worked with half of them."""
         self.cmds.put(("state", (bool(paused), tuple(sources), str(folder or ""))))
+        self._choose(None, sources)
 
     def login(self):
         self.cmds.put(("login", None))
@@ -731,34 +803,184 @@ class Uploader(threading.Thread):
         """1.11: fetch the channel's playlists once (LIST_COST) -> event "playlists"."""
         self.cmds.put(("playlists", None))
 
-    def add(self, job: Job):
-        job.added = job.added or time.time()
-        with self._lock:
-            self._waiting.append(("add", job))
-        self.cmds.put(("add", job))
+    @property
+    def ready(self) -> bool:
+        """The queue is known: something can be added."""
+        return self._jobs_loaded or not self.store
 
-    def remove(self, rel: str):
+    def add(self, job: Job) -> bool:
+        """``job`` into the queue (nothing twice), in its file at once – False: not there yet, it is sent only then."""
         with self._lock:
-            self._waiting.append(("remove", str(rel)))
-        self.cmds.put(("remove", str(rel)))
+            ok = self.ready
+            if ok and all(j.rel != job.rel for j in self.jobs):
+                job.added = job.added or time.time()
+                self.jobs = self.jobs + [job]
+                ok = self._queue_changed()
+        self.cmds.put(("add", None))                      # only wakes the thread
+        return ok
 
-    def with_waiting(self, rows) -> list:
-        """FSC-0021: the stored queue ``rows`` with what was added and taken out since and the thread has not come to
-        yet – a job taken back must not return from settings.json, one just added not be missing in it."""
-        rows = [r for r in rows or [] if isinstance(r, dict)]
+    def remove(self, *rels) -> bool:
+        """Out of the queue and its file, at once; the thread stops sending and deletes their copies. False: the file
+        still names them – tried again until it does not."""
         with self._lock:
-            waiting = list(self._waiting)
-        for cmd, arg in waiting:
-            if cmd == "remove":
-                rows = [r for r in rows if r.get("rel") != arg]
-            elif all(r.get("rel") != arg.rel for r in rows):
-                rows.append(asdict(arg))
-        return rows
+            gone = [j for j in self.jobs if j.rel in rels]
+            if not gone:
+                return not self.unsaved
+            self.jobs = [j for j in self.jobs if j.rel not in rels]
+            self._untold.difference_update(rels)
+            ok = self._queue_changed()
+            self.cmds.put(("remove", gone))
+        return ok
 
-    def state_now(self) -> tuple:
-        """(queue, day's count) as the thread has them – None each when it never took the stored ones over."""
-        return ([asdict(j) for j in self.jobs] if self._jobs_loaded else None,
-                asdict(self.quota) if self._quota_loaded else None)
+    def clear(self) -> bool:
+        """"Alle Einstellungen zurücksetzen": nothing waits any more. The day's count stays – it is Google's.
+        False: not stored – what the file still names waits for the user's yes, now and at the next start."""
+        with self._lock:
+            if self.ready and self.remove(*[j.rel for j in self.jobs]):
+                return True
+            self.hold()
+            return False
+
+    def hold(self):
+        """What is stored waits for the user's yes: the settings it was queued under are not there."""
+        with self._lock:
+            self._hold_all = True
+            if self.held() != [j.rel for j in self.jobs if not j.video]:
+                self._hold_jobs()
+                self._queue_changed()
+
+    def _hold_jobs(self):
+        for j in self.jobs:
+            j.held = j.held or not j.video                # one that is up only misses its playlist
+
+    def held(self) -> list:
+        """The names that wait for the user's yes."""
+        with self._lock:
+            return [j.rel for j in self.jobs if j.held]
+
+    def release(self, idents: dict) -> list:
+        """The user's yes to all that is held. ``idents``: rel -> which file it is now (``identity``), for those stored
+        without one; what has none even so goes out – returned."""
+        with self._lock:
+            for j in self.jobs:
+                if j.held:
+                    j.ident = j.ident or str(idents.get(j.rel) or "")
+                    j.held = not j.ident
+            lost = self.held()
+            if lost:
+                self.remove(*lost)
+            else:
+                self._queue_changed()
+        self.cmds.put(("add", None))
+        return lost
+
+    def rows(self) -> list:
+        """The queue as the "queue" event tells it."""
+        with self._lock:
+            return [asdict(j) for j in self.jobs]
+
+    def flush(self) -> bool:
+        """The program ends: what could not be written is tried once more."""
+        return not self.unsaved or self._save()
+
+    # ---- the file of the queue (both threads, under the lock)
+    def _load(self, rows=None, quota=None):
+        """Once. Without a file the old values of the settings are taken over: they go up only after the user's yes, and
+        a session among them may be one whose last bytes were sent. As soon as the file lies there it alone counts –
+        "store" tells the app to empty the old values. The user is asked too when the file was written under another
+        choice of the sound than the settings hold now, and for a row that does not say which file it meant.
+        Broken: kept as ``.broken``, starts empty. Not readable now
+        (locked): nothing is known, nothing is sent, tried again (_tick)."""
+        with self._lock:
+            if self._jobs_loaded:
+                return
+            if self._old is None:
+                self._old = (list(rows or []), quota)
+            (rows, quota), old, broken, sound = self._old, bool(self.store), False, None
+            try:
+                if self.store:
+                    with open(self.store, encoding="utf-8") as fh:
+                        d = json.load(fh)
+                    if not isinstance(d, dict) or not isinstance(d.get("jobs"), list):
+                        raise ValueError("no queue")
+                    rows, quota, old, sound = d["jobs"], d.get("quota"), False, d.get("sound")
+            except FileNotFoundError:
+                pass
+            except OSError as e:
+                self._trouble(e)
+                return
+            except (ValueError, RecursionError):
+                try:
+                    fsops.keep_copy(self.store, self.store + ".broken")
+                except OSError as e:                      # not written over without the copy
+                    self._trouble(e)
+                    return
+                rows, quota, old, broken = [], None, False, True
+            self.jobs = _once(j for j in (Job.from_dict(d) for d in rows) if j is not None)
+            self._jobs_loaded, self.unsaved = True, ""    # after the jobs: the app protects their files (_rec_protect)
+            self.quota = Quota.from_dict(quota)
+            self._untold = {j.rel for j in self.jobs if j.video}          # FSC-0021: the index may not have the link
+            if old:
+                for j in self.jobs:
+                    j.ended = bool(j.session)
+            if old or self._hold_all or (self.store and sound != self._sound_row(self._began)):
+                self._hold_jobs()
+            elif self.store:
+                for j in self.jobs:
+                    j.held = j.held or not (j.ident or j.video)
+            if broken:
+                self._tell("store", "broken")
+            if broken or self._hold_all or (old and (rows or quota)) or (self.jobs and self._sound != self._began):
+                self._save()
+            elif self.store and not old:
+                self._told_store()
+
+    @staticmethod
+    def _sound_row(choice) -> dict:
+        one_sound, sources = choice or (False, ())
+        return {"one_sound": one_sound, "sources": list(sources)}
+
+    def _trouble(self, e: Exception):
+        self.unsaved, self._save_at = e.__class__.__name__, time.time() + RETRY_S
+
+    def _told_store(self):
+        if not self._stored:
+            self._stored = True
+            self._tell("store", "ok")
+
+    def _save(self) -> bool:
+        with self._lock:
+            if not self.store:
+                return True
+            if not self._jobs_loaded:                     # what lies there is not known: never written over
+                return False
+            try:
+                fsops.write_atomic(self.store, json.dumps({"jobs": self.rows(), "quota": asdict(self.quota),
+                                                           "sound": self._sound_row(self._sound)}, indent=2).encode("utf-8"))
+            except (OSError, ValueError) as e:
+                self._trouble(e)
+                return False
+            self.unsaved = ""
+            self._told_store()
+            return True
+
+    def _has(self, job: Job) -> bool:
+        return any(j is job for j in self.jobs)
+
+    def _count(self, uploads: int, units: int = 0):
+        """Before a request that counts: counted and stored for the day it goes out. A refusal or an answer that never
+        comes has counted too – rather one too many. NotStored: it does not go out, and nothing was counted."""
+        with self._lock:
+            before, self._asked_at = asdict(self.quota), time.time()
+            self.quota.spend(self._asked_at, uploads, units)
+            if not self._save():
+                self.quota = Quota(**before)
+                raise NotStored()
+
+    def _refused(self, what: str):
+        with self._lock:
+            self.quota.refuse(self._asked_at or time.time(), what)
+            self._save()
 
     def quit(self):
         self._leaving = True
@@ -787,7 +1009,9 @@ class Uploader(threading.Thread):
         return bool(self._refresh)
 
     def diag_line(self) -> str:
-        return (f"YouTube: an={self.on}, Zustand={self.state}, Pause={self.paused}, Warteschlange={len(self.jobs)}, "
+        return (f"YouTube: an={self.on}, Zustand={self.state}, Pause={self.paused}, Warteschlange={len(self.jobs)} "
+                f"({'unbekannt' if not self.ready else 'nicht gespeichert' if self.unsaved else 'gespeichert'}, "
+                f"wartet auf Antwort={len(self.held())}), "
                 f"Playlists={self.manage}, Rechte={len(self._scopes)}, "
                 f"Uploads heute={self.quota.uploads}/{UPLOADS_DAY}, Einheiten={self.quota.used}/{QUOTA_DAY} "
                 f"({self.quota.day}), abgelehnt={self.quota.refused or self.quota.units_refused}, hochgeladen={self.uploaded}, "
@@ -816,7 +1040,7 @@ class Uploader(threading.Thread):
 
     def _command(self, cmd, arg):
         if cmd == "config":
-            on, cid, secret, privacy, stored, jobs, quota, manage, playlists, self.one_sound = arg
+            on, cid, secret, privacy, stored, manage, playlists, self.one_sound = arg
             # tokens belong to the client: a new one starts over – CR-016 (code review): the old client's stored token
             # is dropped too (settings and here) instead of being loaded again at once
             switched = bool(self.client_id) and (cid, secret) != (self.client_id, self.secret)
@@ -826,14 +1050,7 @@ class Uploader(threading.Thread):
             self.manage, self.playlists = manage, playlists
             if not self._refresh and not switched:
                 self._refresh = spotify.unprotect(stored)
-            if not self._jobs_loaded:                    # 1.57.190: only once – later the settings may lag behind the
-                self._jobs_loaded = True                 # thread, and a job done or taken out came back
-                self.jobs = [j for j in (Job.from_dict(d) for d in jobs) if j is not None]
-                self._untold = {j.rel for j in self.jobs if j.video}      # FSC-0021: the index may not have the link
-                self._folder_is(self.folder)
-            if quota is not None and not self._quota_loaded:      # FSC-0021: once as well – the settings lag behind the
-                self._quota_loaded = True                         # thread here too, an upload just counted was forgotten
-                self.quota = Quota.from_dict(quota)
+            self._folder_is(self.folder)                 # the queue is known (_load): copies, links not told yet
             self._retry_at = 0.0
             self._waits.clear()
         elif cmd == "state":
@@ -854,20 +1071,13 @@ class Uploader(threading.Thread):
             self._drop_tokens(tell=True)
             self.state = "login_needed"
             self._say(_("YouTube: nicht verbunden – „Mit YouTube verbinden“ klicken."), True)
-        elif cmd == "add":
-            job = arg
-            if job.rel and all(j.rel != job.rel for j in self.jobs):
-                job.added = job.added or time.time()
-                self.jobs = self.jobs + [job]
-                self._queue_changed()
-            self._came_to("add", job)
-        elif cmd == "remove":
-            if any(j.rel == arg for j in self.jobs):
-                self._drop_copies(arg)
-                self._forget(arg)
-                self._retry_at = 0.0                     # a wait was the removed job's
-                self._queue_changed()
-            self._came_to("remove", arg)
+        elif cmd == "remove":                            # taken out already (remove): what belonged to them goes
+            for job in arg:
+                self._drop_copy(job)
+                self._sent.pop(job.rel, None)
+                self._waits.pop(job.rel, None)
+                self._stuck.pop(job.rel, None)
+            self._retry_at = 0.0                         # a wait was the removed job's
 
     def _folder_is(self, folder: str):
         if folder != self.folder:
@@ -880,16 +1090,18 @@ class Uploader(threading.Thread):
                     self._tell_done(job)
             self._untold.clear()
 
-    def _forget(self, rel: str):
-        self.jobs = [j for j in self.jobs if j.rel != rel]
-        self._sent.pop(rel, None)
-        self._waits.pop(rel, None)
-        self._untold.discard(rel)
-
-    def _came_to(self, cmd, arg):
+    def _forget(self, job: Job):
         with self._lock:
-            if (cmd, arg) in self._waiting:
-                self._waiting.remove((cmd, arg))
+            self.jobs = [j for j in self.jobs if j is not job]
+        for known in (self._sent, self._waits, self._stuck):
+            known.pop(job.rel, None)
+        self._untold.discard(job.rel)
+
+    def _drop_session(self, job: Job):
+        """A new one is opened next time. Only one that Google was asked about goes: the video may be up."""
+        job.session, job.ended = "", False
+        self._sent.pop(job.rel, None)
+        self._stuck.pop(job.rel, None)
 
     def _say(self, text: str, ok: bool):
         if text != self.status:
@@ -902,8 +1114,11 @@ class Uploader(threading.Thread):
         except Exception:
             pass
 
-    def _queue_changed(self):
-        self._tell("queue", [asdict(j) for j in self.jobs])
+    def _queue_changed(self) -> bool:
+        with self._lock:                                  # told in the order of the changes
+            ok = self._save()
+            self._tell("queue", self.rows())
+        return ok
 
     def _drop_tokens(self, tell: bool):
         self._token, self._refresh, self._scopes, self._probed = spotify.Token(), "", (), False
@@ -970,7 +1185,7 @@ class Uploader(threading.Thread):
             self._keep_refresh(tok.refresh)
             if self.quota.refused == "channel":           # maybe another channel now: ask again
                 self.quota.refused = ""
-                self._tell("quota", asdict(self.quota))
+                self._save()
             self.state = "linked"
             self._say(self._linked_status(), True)
             if self.manage and self._has_manage():
@@ -1047,25 +1262,34 @@ class Uploader(threading.Thread):
             if not self._has_manage():
                 raise YouTubeError(_("Berechtigung fehlt – noch einmal „Mit YouTube verbinden“ klicken"), "forbidden",
                                    "insufficientPermissions")
-            items, pages = list_playlists(access)
+            items = list_playlists(access, lambda: self._count(0, LIST_COST))
+        except NotStored:
+            self._tell("playlists", {"ok": False, "why": self._store_text(), "items": []})
+            return
         except YouTubeError as e:
             if e.kind == "auth":
                 self._access_failed(e)
+            elif e.kind == "quota":
+                self._refused("units")
             self._tell("playlists", {"ok": False, "why": str(e), "items": []})
             return
-        self.quota.spend(time.time(), 0, LIST_COST * max(1, pages))
-        self._tell("quota", asdict(self.quota))
         self._tell("playlists", {"ok": True, "why": "", "items": [[pid, title] for pid, title in items]})
 
     def _playlist_step(self, job: Job, access: str):
         """After the upload: the video into its playlist (when one is chosen and the login allows), then the job
-        is done. Quota, expired token and network errors raise – the step is tried again, never the upload."""
+        is done. Quota, expired token and network errors raise – the step is tried again, never the upload. FSC-0032: a job
+        taken out while its last bytes were on their way ends here – it is up, nothing more is done with it."""
+        if not self._has(job):
+            return
         pid = self._playlist_for(job)
         note = {"rel": job.rel, "kind": job.kind, "ok": False, "playlist": pid, "why": ""}
         if pid and not self._has_manage():
             note["why"] = _("Berechtigung fehlt – noch einmal „Mit YouTube verbinden“ klicken")
             self._tell("playlist", note)
         elif pid:
+            self._count(0, PLAYLIST_COST)
+            if not self._has(job):
+                return
             try:
                 add_to_playlist(access, pid, job.video)
             except YouTubeError as e:
@@ -1074,18 +1298,21 @@ class Uploader(threading.Thread):
                 note["why"] = str(e)                      # no right, or the playlist is no more: the video stays up
                 self._tell("playlist", note)
             else:
-                self.quota.spend(time.time(), 0, PLAYLIST_COST)
-                self._tell("quota", asdict(self.quota))
                 note["ok"] = True
                 self._tell("playlist", note)
         self._done(job)
 
     def _done(self, job: Job):
         self._drop_copy(job)                              # FSC-0021: still there when the program ended after the upload
-        self._forget(job.rel)
+        self._forget(job)
         self._queue_changed()
 
     # ---- the work
+    def _store_text(self) -> str:
+        return (_("Warteschlange nicht gespeichert ({error}) – bis es klappt, geht nichts hoch", error=self.unsaved)
+                if self.ready else
+                _("Warteschlange nicht lesbar ({error}) – bis es klappt, geht nichts hoch", error=self.unsaved))
+
     def _tick(self):
         now = time.time()
         self._active = False
@@ -1094,7 +1321,21 @@ class Uploader(threading.Thread):
         if self._login is not None:
             self._finish_login()
             return
+        if self.unsaved and now >= self._save_at:
+            if self.ready:
+                self._save()
+            else:
+                self._load()
+                if self.ready:
+                    self._folder_is(self.folder)
+                    self._tell("queue", self.rows())
+        if self.unsaved:
+            if self.state != "off":
+                self.state = "error"                      # said anew once it works again
+            self._say(_("YouTube: {why}", why=self._store_text()), False)
+            return
         if not (self.on or self.jobs) and self.state == "off":
+            self._say(_("YouTube: aus"), True)
             return
         if not (valid_client_id(self.client_id) and self.secret):
             self.state = "no_id"
@@ -1124,9 +1365,11 @@ class Uploader(threading.Thread):
         if now < self._retry_at:
             return
         # FSC-0021 (user): one that waits – for room, its drive, its file – does not hold up the others
-        ready = [j for j in self.jobs if self._waits.get(j.rel, (0.0,))[0] <= now]
+        jobs = self.jobs                                  # the app's thread may take one out meanwhile
+        asked = [j for j in jobs if not j.held]
+        ready = [j for j in asked if self._waits.get(j.rel, (0.0,))[0] <= now]
         if not ready:
-            _until, why, ok = self._waits[self.jobs[0].rel]
+            _until, why, ok = self._waits[asked[0].rel] if asked else (0.0, _("wartet auf deine Antwort"), True)
             self._say(_("YouTube: {n} in der Warteschlange – {why}", n=len(self.jobs), why=why), ok)
             return
         job = next((j for j in ready if self._allowed(j, now)), None)
@@ -1149,6 +1392,8 @@ class Uploader(threading.Thread):
             self._give_up(job, _("die Datei ist nicht mehr die, die eingereiht wurde"), final=True)
         except obsrec.SoundUnknown as e:
             self._give_up(job, sound_unknown_text(e.args[0] if e.args else ""), final=True)
+        except NotStored:
+            pass                                          # said at the next tick, tried again in RETRY_S
         except Interrupted:
             self._active = True                           # the command that stopped it is waiting
         except fsops.NotInside:
@@ -1175,6 +1420,9 @@ class Uploader(threading.Thread):
     def _work(self, job: Job):
         if job.session and not (valid_session(job.session) and job.size > 0):   # 1.38.57: never the token to another host
             job.session = ""
+        if job.ended and not (job.session or job.video):  # nobody left to ask
+            self._session_gone(job)
+            return
         if job.rel in self._untold:                       # its end is told first: the job is all that knows the link
             self._give_up(job, _("Aufnahmeordner nicht da"), final=False)
             return
@@ -1190,14 +1438,19 @@ class Uploader(threading.Thread):
             # a session from before a restart: Google says where it got. FSC-0021: first of all, whatever became of the
             # file and its copy since – the program may have ended after the last bytes and before that was stored, and
             # the video went up a second time
+            self._asked_at = time.time()
             how, at = resume_point(access, job.session, job.size)
             if how == "done":
                 self._uploaded(job, at, access)
                 return
-            if how == "gone":
-                job.session = ""
-                self._queue_changed()
-                return                                    # the next tick opens a new session (counted again)
+            job.ended = job.ended or how == "lost"
+            if how != "more":
+                self._session_gone(job)
+                return
+            if at >= job.size:                            # it has everything and does not say what became of it
+                job.ended = True
+                raise YouTubeError(_("YouTube bestätigt den Upload nicht"), "net")
+            job.ended = False                             # for certain not up
             self._sent[job.rel] = at
             path = self._find(job)
             if not path:
@@ -1216,11 +1469,20 @@ class Uploader(threading.Thread):
                 if self._trash:                           # sent to the end: it could not go while it was held
                     self._empty_trash()
 
+    def _session_gone(self, job: Job):
+        """Google does not know the session any more: the next tick opens a new one (counted again) – FSC-0032 (user): not
+        when the last bytes were sent, then the video may be up and is never sent again by itself."""
+        if job.ended:
+            self._give_up(job, "", final=True)
+            return
+        self._drop_session(job)
+        self._queue_changed()
+
     def _send(self, job: Job, fh, ident: str):
         """The open file ``fh`` to Google, chunk by chunk until TICK_BUDGET_S is over."""
         size = os.fstat(fh.fileno()).st_size
         if job.session and job.size != size:                 # another length: the open session is of no use
-            job.session = ""
+            self._drop_session(job)
             self._queue_changed()
         if not self._allowed(job, time.time()):              # a session was dropped: a new one is an upload more (the
             return                                           # next tick waits); asked now – a copy can take past midnight
@@ -1229,11 +1491,13 @@ class Uploader(threading.Thread):
             if self._must_stop():
                 raise Interrupted()
             job.size = size
+            self._count(1)
+            if not self._has(job):                           # taken out while that was written
+                raise Interrupted()
             job.session = start_upload(access, size, metadata(job, self.privacy))
-            self.quota.spend(time.time())
-            self._tell("quota", asdict(self.quota))
             self._sent[job.rel] = 0
-            self._queue_changed()
+            if not self._queue_changed():                    # a session nobody remembers: the video went up twice
+                raise NotStored()
 
         def source():
             if identity(os.fstat(fh.fileno())) != ident:
@@ -1242,20 +1506,49 @@ class Uploader(threading.Thread):
         deadline = time.perf_counter() + TICK_BUDGET_S       # perf_counter: time.time()/monotonic() step 15 ms on Windows (3.12)
         while not self.paused and self.cmds.empty():
             start = self._sent[job.rel]
+            if start + CHUNK >= size and not job.ended:
+                job.ended = True
+                if not self._save():
+                    job.ended = False
+                    raise NotStored()
+            self._asked_at = time.time()
             try:
                 how, at = send_chunk(access, job.session, "", start, size, source=source, stop=self._must_stop)
-            except YouTubeError:                          # FSC-0021: Google may have it all, only the answer got lost –
+            except (Interrupted, OtherFile):              # stopped before it went out, for certain
+                job.ended = False
+                raise
+            except BaseException as e:                    # FSC-0021: Google may have it all, only the answer got lost –
                 self._sent.pop(job.rel, None)             # asked before anything else (_work), whatever is chosen by then
+                job.ended = job.ended or getattr(e, "reason", "") == NO_ID
                 raise
             if how == "done":
                 self._uploaded(job, at, access)
                 return
+            if at == size:                                # all of it, and no word about the video: asked first
+                self._sent.pop(job.rel, None)
+                raise YouTubeError(_("YouTube bestätigt den Upload nicht"), "net")
+            job.ended = False
+            at = self._progress(job, start, at, size)
             self._sent[job.rel] = at
             self._tell("progress", (job.rel, at, size))
             self._say(_("YouTube: lädt hoch ({pct} %)", pct=int(100 * at / max(1, size))), True)
             if time.perf_counter() > deadline:
                 self._active = True                       # more to send: the next tick must not wait
                 return
+
+    def _progress(self, job: Job, start: int, at: int, size: int) -> int:
+        """Where the next chunk begins after Google confirmed ``at``. STUCK_MAX in a row without a byte more than ever
+        confirmed: as a network error (waits, and is given up in the end)."""
+        best, times = self._stuck.get(job.rel, (start, 0))
+        if best < at < size:
+            self._stuck[job.rel] = (at, 0)
+            return at
+        self._stuck[job.rel] = (best, times + 1)
+        if times + 1 >= STUCK_MAX:
+            self._stuck.pop(job.rel)
+            self._sent.pop(job.rel, None)
+            raise YouTubeError(_("YouTube nimmt keine Daten mehr an"), "net")
+        return min(at, start)
 
     # ---- the copy with one audio track (FSC-0021)
     def _must_stop(self) -> bool:
@@ -1301,7 +1594,7 @@ class Uploader(threading.Thread):
             copy = os.path.join(self.cache, job.copy)
             try:
                 with open_source(self.cache, copy, job.copy_ident or "?", hold=True):
-                    if looked:                            # its name and identity came from settings.json
+                    if looked:                            # its name and identity came from the file
                         sound = looked[2]
                         if sound_tracks(copy, self._must_stop)[0] == (0 if sound and sound[1] is None else 1):
                             self._checked.add(key())
@@ -1313,11 +1606,11 @@ class Uploader(threading.Thread):
         seconds, only, sound = looked or original()
         if sound is None and only:                        # a session open for it sends this very file: it goes on
             job.copy, job.copy_mix = PLAIN, mix
-            self._queue_changed()
+            if not self._queue_changed():
+                raise NotStored()
             return False
         sound = sound or ("", "0:a:0")                    # something besides picture and sound in it: left out
-        job.session = ""                                  # of the whole file
-        self._sent.pop(job.rel, None)
+        self._drop_session(job)                           # of the whole file
         if not self._cache_ok() or not fsops.plain_dir(self.cache, 2):
             raise YouTubeError(_("der Ordner für die Kopie ist nicht benutzbar"), "wait")
         if shutil.disk_usage(self.cache).free < size + COPY_RESERVE:
@@ -1341,20 +1634,16 @@ class Uploader(threading.Thread):
             raise
         job.copy, job.copy_ident, job.copy_mix = name, ident, mix
         self._checked.add(key())
-        self._queue_changed()
+        if not self._queue_changed():
+            raise NotStored()
         return True
 
     def _drop_copy(self, job: Job):
         """The job's copy is no longer needed; a session that sent it is of no use then."""
         if job.copy not in ("", PLAIN):
             self._delete_copy(job.copy)
-            job.copy, job.copy_ident, job.session = "", "", ""
-            self._sent.pop(job.rel, None)
-
-    def _drop_copies(self, rel: str):
-        for job in self.jobs:
-            if job.rel == rel:
-                self._drop_copy(job)
+            job.copy, job.copy_ident = "", ""
+            self._drop_session(job)
 
     def _empty_trash(self):
         self._trash_at = time.time() + RETRY_S
@@ -1416,8 +1705,7 @@ class Uploader(threading.Thread):
     def _failed(self, job: Job, e: YouTubeError):
         self.reason = e.kind
         if e.kind in ("quota", "limit"):
-            self.quota.refuse(time.time(), "units" if job.video else "channel" if e.kind == "limit" else "quota")
-            self._tell("quota", asdict(self.quota))
+            self._refused("units" if job.video else "channel" if e.kind == "limit" else "quota")
             return                                        # the job waits for the next day
         if e.kind == "expired" and not self._expired_once:
             self._expired_once = True
@@ -1430,9 +1718,7 @@ class Uploader(threading.Thread):
             self._expired_once = False
             self._token = spotify.Token()
         if e.kind == "gone":
-            job.session = ""
-            self._sent.pop(job.rel, None)
-            self._queue_changed()
+            self._session_gone(job)
             return
         if e.kind == "auth":
             self.state = "login_needed"
@@ -1471,12 +1757,19 @@ class Uploader(threading.Thread):
         if not final:
             self._hold(job, why, True)
             return
+        there, maybe = self._has(job), job.ended and not job.video
+        if there:
+            self._forget(job)
+            self._queue_changed()                         # before its copy goes: with it the session and ``ended`` go
         self._drop_copy(job)
-        self._forget(job.rel)
-        self._queue_changed()
+        if not there:                                     # taken out meanwhile: nobody waits for it
+            return
         if job.video:                                     # FSC-0021: it is up – only its playlist did not work
             self._tell("playlist", {"rel": job.rel, "kind": job.kind, "ok": False, "playlist": self._playlist_for(job), "why": why})
             self._say(_("YouTube: hochgeladen, aber nicht in die Playlist – {why}", why=why), False)
             return
-        self._tell("failed", {"rel": job.rel, "kind": job.kind, "why": why})
+        self._tell("failed", {"rel": job.rel, "kind": job.kind, "why": why, "maybe": maybe})
+        if maybe:
+            self._say(_("YouTube: ein Video ist vielleicht schon oben – bitte auf YouTube nachsehen"), False)
+            return
         self._say(_("YouTube: nicht hochgeladen – {why}", why=why), False)

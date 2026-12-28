@@ -18,6 +18,8 @@ import sys
 from PySide6.QtCore import Q_ARG, QMetaObject, Qt, QTimer, QUrl, Signal, qVersion
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
+from .diagnose import head
+
 log = logging.getLogger(__name__)
 BACKEND = "windows"                 # Windows' Media Foundation (hardware decoding, no FFmpeg DLLs of Qt)
 SEEK_SLACK_S = 2.5                  # s: a position this close to a jump's target is the jump's (a key frame earlier)
@@ -357,8 +359,8 @@ class MediaView(QWidget):
             self._later("stop")
         except RuntimeError:                # the C++ side already went with the window
             return
-        log.info("Abspielen mit QtMultimedia nicht möglich (%s) – weiter über ffmpeg", reason[:80])
-        self.failed.emit(reason)
+        log.info("Abspielen mit QtMultimedia nicht möglich (%s) – weiter über ffmpeg", head(reason, 80))
+        self.failed.emit(head(reason, 400))
 
 
 QT_FFMPEG_DLLS = ("avcodec-61.dll", "avformat-61.dll", "avutil-59.dll", "swresample-5.dll", "swscale-8.dll")

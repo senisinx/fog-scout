@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 import os
 import threading
+from dataclasses import replace
 
 from PIL import Image
 from PySide6.QtCore import Qt, QTimer
@@ -96,7 +97,7 @@ class ImageWindow(QWidget):
         self.claude_key = lambda: ""       # 1.35: set by the App – the key while „Bilder an Claude“ is on, else ""
         self._claude_seq, self._claude_busy = 0, False
         self._claude_permit = None                       # FSC-0022: askai.Permit of the last question
-        self._claude_base = None                         # FSC-0040: what its picture hides
+        self._claude_base = None                         # FSC-0040: the edit its picture was made of
         self._claude_prop = None                         # FSC-0028 (8): askai.Shown – the answer on display
         self._claude_bridge = _ClaudeBridge()
         self._claude_bridge.answer.connect(self._claude_answer)
@@ -362,6 +363,7 @@ class ImageWindow(QWidget):
         self.cl_field.setPlaceholderText(_("z. B. Spielernamen verpixeln, auf 16:9 zuschneiden, etwas heller"))
         self.cl_field.setMaxLength(imageclaude.MAX_REQUEST)
         self.cl_field.returnPressed.connect(self.claude_ask)
+        self.cl_field.textEdited.connect(self._claude_stop)
         pl.addWidget(self.cl_field)
         r = QHBoxLayout()
         self.cl_ask_btn = self._btn(r, _("Vorschlagen"), self.claude_ask,
@@ -414,10 +416,22 @@ class ImageWindow(QWidget):
         dropped and the window is free again."""
         if not self._claude_busy or self._claude_permit is None or self._claude_permit.holds():
             return False
+        self._claude_free("changed")
+        return True
+
+    def _claude_free(self, why: str):
+        """Nobody waits for the answer to the question on its way any more."""
         self._claude_seq += 1
         self._claude_busy = False
-        self.cl_status.setText(askai.error_text("changed"))
-        return True
+        self.cl_status.setText(askai.error_text(why))
+
+    def _claude_stop(self, _text=""):
+        """FSC-0040: other words than the ones that were asked, as in the search: what did not go out yet does not go any
+        more, and an answer is only counted."""
+        if self._claude_busy and self._claude_permit is not None:
+            self._claude_permit.withdraw("closed")
+            self._claude_free("closed")
+            self._claude_refresh()
 
     @property
     def _claude_result(self):
@@ -435,17 +449,15 @@ class ImageWindow(QWidget):
             self.cl_status.setText(_("KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – das Ergebnis gilt "
                                      "nicht mehr. Bitte noch einmal fragen."))
 
-    def _claude_cover(self, boxes, edit=None):
-        """FSC-0040: the user hides other places than at the click: a picture that did not go out yet does not go any more.
-        Called before anything else is done with the change – until then it may go."""
-        e = edit or self.edit
-        if self._claude_base is not None and imageedit.censor_changed(
-                self._claude_base, imageedit.censored(boxes, e.censor_style, e.rotate, e.flip_h, e.flip_v)):
+    def _claude_cover(self, edit):
+        """FSC-0040: ``edit`` shows or hides something else than at the click: a picture that did not go out yet does not go
+        any more. Called before anything else is done with the change – until then it may go."""
+        if self._claude_base is not None and imageedit.shows_other(self._claude_base, edit):
             self._claude_permit.withdraw("covered")
 
     def _claude_follow(self):
         """… and is hidden while the picture is another one than it was given for (undo brings both back)."""
-        self._claude_cover(self.edit.censor)
+        self._claude_cover(self.edit)
         shown = self._claude_prop
         if shown is not None and shown.follow(self.edit, self.cl_status,
                                               _("Das Bild hat sich inzwischen geändert – bitte neu vorschlagen.")):
@@ -477,7 +489,7 @@ class ImageWindow(QWidget):
         self._claude_permit = permit
         self._claude_seq += 1
         seq, base, size = self._claude_seq, self.edit.copy(), self._turned_size()
-        self._claude_base = imageedit.censored(base.censor, base.censor_style, base.rotate, base.flip_h, base.flip_v)
+        self._claude_base = base
         self._claude_forget()
         self._claude_busy = True
         self.cl_ask_btn.setEnabled(False)
@@ -575,7 +587,7 @@ class ImageWindow(QWidget):
 
     def _change(self, new, step=None):
         """``new`` is the edit from now on, the one before it is kept for undo."""
-        self._claude_cover(new.censor, new)
+        self._claude_cover(new)
         self._snapshot(step)
         self.edit = new
 
@@ -587,11 +599,11 @@ class ImageWindow(QWidget):
 
     def _canvas_changed(self):
         """The canvas changed boxes, crop or drawings – into the edit (one undo step)."""
-        self._claude_cover(self.canvas.boxes)
         new = self.edit.copy()
         new.censor = [tuple(b) for b in self.canvas.boxes]
         new.crop = tuple(self.canvas.crop) if self.canvas.crop and self.crop_box.currentData() != "none" else None
         new.shapes = [annotate.Shape(s.kind, list(s.pts), s.colour, s.size, s.text) for s in self.canvas.shapes]
+        self._claude_cover(new)
         if new != self.edit:
             if self._next_step is None or self._next_step != self._step:
                 self._snapshot(self._next_step)
@@ -655,7 +667,7 @@ class ImageWindow(QWidget):
     def undo(self):
         if not self.undo_stack:
             return
-        self._claude_cover(self.undo_stack[-1].censor, self.undo_stack[-1])
+        self._claude_cover(self.undo_stack[-1])
         self.redo_stack.append(self.edit.copy())
         self.edit = self.undo_stack.pop()
         self._step = None                  # a slider moved or text typed next is a step of its own (code review 42)
@@ -665,7 +677,7 @@ class ImageWindow(QWidget):
     def redo(self):
         if not self.redo_stack:
             return
-        self._claude_cover(self.redo_stack[-1].censor, self.redo_stack[-1])
+        self._claude_cover(self.redo_stack[-1])
         self.undo_stack.append(self.edit.copy())
         self.edit = self.redo_stack.pop()
         self._step = None
@@ -726,16 +738,14 @@ class ImageWindow(QWidget):
             self._crop_pick = key
         if key == "none":
             if self.edit.crop is not None:
-                self._snapshot()
-                self.edit.crop = None
+                self._change(replace(self.edit, crop=None))
             self.crop_btn.setChecked(False)
             self.canvas.set_crop_edit(False)
         else:
             ratio = dict(imageedit.ASPECTS).get(key)
             box = imageedit.aspect_box(self.edit.crop if key == "free" and self.edit.crop else (0, 0, 1, 1), ratio,
                                        self._turned_size())
-            self._snapshot()
-            self.edit.crop = box
+            self._change(replace(self.edit, crop=box))
             self.crop_btn.setChecked(True)
             self.canvas.set_crop_edit(True)
         self._refresh()

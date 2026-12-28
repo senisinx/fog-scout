@@ -103,15 +103,17 @@ def test_the_app_queues_rounds_on_request_and_clips_by_themselves(app_root, tmp_
         app._rec_event("clip", {"ok": True, "file": "clip2.mp4", "seconds": 30, "label": "Coal Tower", "role": "killer",
                                 "killer": "The Nurse", "source": t})
         assert len(added) == 2
+        with open(os.path.join(folder, obsrec.CLIPS_DIR, "clip2.mp4"), "wb") as fh:      # FSC-0032: only a file that is there
+            fh.write(b"\0" * 1000)
         app.yt_on_var.set(True)
         app._youtube_setting()
         assert app.settings.get("youtube_on") is True
         # … and never a whole buffer whose cut failed: said, not queued (nothing for the next start either), by hand it goes
-        kept, shown = app.settings.get("youtube_queue"), []
+        kept, shown = app.youtube.rows(), []
         monkeypatch.setattr(app, "_clip_toast", lambda *a: shown.append(a))
         app._rec_event("clip", {"ok": True, "whole": True, "file": "all.mkv", "seconds": 300, "label": "Coal Tower",
                                 "role": "killer", "killer": "The Nurse", "source": t})
-        assert len(added) == 2 and app.settings.get("youtube_queue") == kept and "Clips/all.mkv" not in app._yt_queued
+        assert len(added) == 2 and app.youtube.rows() == kept and "Clips/all.mkv" not in app._yt_queued
         assert shown == [("Clip nicht geschnitten", "Der ganze Puffer ist behalten: all.mkv", 5)]
         assert any("ganze Puffer ist behalten: all.mkv" in str(e) for e in app._log_entries)
         assert any("nur von Hand" in str(e) for e in app._log_entries)
@@ -127,12 +129,11 @@ def test_the_app_queues_rounds_on_request_and_clips_by_themselves(app_root, tmp_
         assert links == [("clip", "Clips/clip1.mp4", "vid1")]
         assert any("clip1.mp4" in str(e) for e in app._log_entries)
         assert not any("vid1" in str(e) for e in app._log_entries)
-        # the queue the thread reports is kept in the settings and mirrored for the tables
+        # the queue the thread reports is mirrored for the tables; it lies in a file of its own, not in the settings
         app._youtube_event("queue", [{"rel": "Clips/clip2.mp4", "kind": "clip"}])
-        assert app.settings.get("youtube_queue") == [{"rel": "Clips/clip2.mp4", "kind": "clip"}]
+        assert app.settings.get("youtube_queue") == [] and app.settings.get("youtube_quota") == {}
+        assert app.youtube.store == os.path.join(app.data_dir, "youtube_queue.json")
         assert app._yt_queued == {"Clips/clip2.mp4"} and app._yt_mark("Clips/clip1.mp4", "") == ""
-        app._youtube_event("quota", {"day": "2026-10-17", "used": 1600})
-        assert app.settings.get("youtube_quota") == {"day": "2026-10-17", "used": 1600}
         # FSC-0021: a round asked for by right-click and not uploaded says why in the window; a clip by itself only the log
         told = []
         with monkeypatch.context() as m:                    # only here: the checks below look at the real message
@@ -231,7 +232,8 @@ def test_the_app_queues_rounds_on_request_and_clips_by_themselves(app_root, tmp_
         app._youtube_setting()
         assert app.settings.get("youtube_playlists") is True
         assert (app.settings.get("youtube_playlist_clip"), app.settings.get("youtube_playlist_round")) == ("PL1", "PL2")
-        assert cfg[-1][1] == {"manage": True, "playlists": {"clip": "PL1", "round": "PL2"}, "one_sound": True}
+        assert cfg[-1][1] == {"manage": True, "playlists": {"clip": "PL1", "round": "PL2"}, "one_sound": True,
+                               "sources": obsrec.SOURCES}
         app._yt_playlists_fill()                                                    # re-filled: the pick stays
         assert app.yt_pl_vars["round"].get() == "Runden"
         app._youtube_event("playlist", {"rel": "Clips/clip1.mp4", "kind": "clip", "ok": True, "playlist": "PL1", "why": ""})

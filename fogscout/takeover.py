@@ -20,6 +20,7 @@ import sys
 
 # settings.json last: pending() stops offering once it exists – a run that broke off earlier asks again (1.33.1)
 FILES = ("rounds.jsonl", "official.jsonl")
+QUEUE = "youtube_queue.json"                # ytupload.QUEUE_FILE: uploads still waiting (they stood in the settings before)
 LAST = "settings.json"
 DIRS = ("backup", "user_maps")
 SOURCE_FILE = "takeover-source.txt"         # written by --install-tasks: the start.bat folder
@@ -216,6 +217,9 @@ def copy(src: str, dst: str) -> list[str]:
                     copied = True
         if copied:
             done.append(name + "/")
+    s = os.path.join(src, QUEUE)
+    if os.path.isfile(s) and not _linked(s) and _copy_file(s, os.path.join(dst, QUEUE)):
+        done.append(QUEUE)
     s = os.path.join(src, LAST)
     if os.path.isfile(s) and not _linked(s) and _copy_file(s, os.path.join(dst, LAST)):
         done.append(LAST)

@@ -109,7 +109,9 @@ class ClaudeMixin:
         self._claude_talk_with = ()          # FSC-0022: askai.mark of the key it is held with – it goes to no other
         self._claude_permit = None           # FSC-0022: askai.Permit of the question on its way
         self._claude_line = "cl_status"      # … and where the window says how it goes
-        self._claude_base = None             # FSC-0040: … and what its pictures hide (None: it has none)
+        self._claude_base = None             # FSC-0040: … and what its pictures show (None: it has none)
+        self._claude_wished = False          # … and whether it is the text of the field
+        self._claude_resume = None           # … the answer in this talk (_claude_talk), which goes on when it is stopped
         self.templates_from = lambda: []     # 1.44: set by the App – the stored cut templates (settings)
         self._tpl_source = None              # 1.44: (state, ops, mode) of the last proposal taken – may become one
 
@@ -120,6 +122,7 @@ class ClaudeMixin:
         self.cl_field.setPlaceholderText(_(WISH_HINT))
         self.cl_field.setMaxLength(editcommands.MAX_REQUEST)
         self.cl_field.returnPressed.connect(self.claude_ask)
+        self.cl_field.textEdited.connect(self._claude_typed)
         sec.body.addWidget(self.cl_field)
         row = QHBoxLayout()
         row.setSpacing(6)
@@ -292,24 +295,33 @@ class ClaudeMixin:
         self.cl_status.setText(_("Vorlage „{name}“ gelöscht.", name=tpl["name"]))
 
     # ---- FSC-0022 (F04): a question belongs to the service, the key and the permission it was asked with
-    def _claude_ask_with(self, pictures: bool, line: str = "cl_status"):
+    def _claude_ask_with(self, pictures: bool, line: str = "cl_status", wish: bool = False):
         """The permit of the next question, bound to what is allowed now (None = not allowed). FSC-0040: the asking thread
         takes the key from it right before the request (``need``) and asks between its pictures (``check``)."""
         if pictures and not self.claude_frame():
             return None
         permit = self._claude_permit = askai.Permit(self.claude_key, self.claude_frame if pictures else None)
-        self._claude_line = line
-        self._claude_base = imageedit.censored(self.preview.boxes, self._censor_style) if pictures else None
+        self._claude_line, self._claude_wished, self._claude_resume = line, wish, None
+        self._claude_base = self._claude_seen() if pictures else None
         return permit if permit.key() else None
 
+    def _claude_seen(self, state=None) -> tuple:
+        """FSC-0040: all that decides what a picture of the cut shows: the places hidden, and – as ``_same_picture`` – the
+        clips, the crop and the recordings. ``state`` None: as it is now, also in the middle of a change."""
+        boxes, style, parts, crop, sources = (
+            (self.preview.boxes, self._censor_style, self.parts, self._crop_now(), self.sources if self._montage else [])
+            if state is None else (state.boxes, state.censor_style, state.parts, state.crop, state.sources))
+        return (imageedit.censored(boxes, style),
+                ([dataclasses.replace(p) for p in parts], tuple(crop) if crop else None, list(sources)))
+
     def _claude_cover(self, state=None):
-        """FSC-0040: the user hides other places than at the click (``state``: what comes now), and the pictures of the
-        question are made without that. The ones that did not go out yet do not go any more; the thread says so. Called
+        """FSC-0040: the cut shows or hides something else than at the click (``state``: what comes now), and the pictures of
+        the question are made without that. The ones that did not go out yet do not go any more; the thread says so. Called
         before anything else is done with the change: until then they may go."""
-        base = self._claude_base
-        if base is not None and imageedit.censor_changed(base, imageedit.censored(self.preview.boxes, self._censor_style)
-                                                         if state is None else
-                                                         imageedit.censored(state.boxes, state.censor_style)):
+        if self._claude_base is None:
+            return
+        (hidden, cut), (hides, now) = self._claude_base, self._claude_seen(state)
+        if cut != now or imageedit.censor_changed(hidden, hides):
             self._claude_permit.withdraw("covered")
 
     def _claude_leave(self):
@@ -322,13 +334,36 @@ class ClaudeMixin:
         its answer is dropped and the window is free again. A proposal shown beside it has a permit of its own."""
         if not self._claude_busy or self._claude_permit is None or self._claude_permit.holds():
             return False
+        self._claude_free("changed")
+        return True
+
+    def _claude_free(self, why: str):
+        """Nobody waits for the answer to the question on its way any more."""
         self._claude_seq += 1
         self._claude_busy = False
         label = getattr(self, self._claude_line)
         if label.owner is self._claude_permit:           # FSC-0028 (Codex 09): never over what another one says there
-            label.setText(_(ERROR_WORDS["changed"]))
+            label.setText(_(ERROR_WORDS[why]))
         self._censor_hint()
+
+    def _claude_stop(self) -> bool:
+        """FSC-0040: the user is done with the question on its way, as in the search: what did not go out yet does not go any
+        more, and an answer is only counted. False = there was none."""
+        if not self._claude_busy or self._claude_permit is None:
+            return False
+        self._claude_permit.withdraw("closed")
+        self._claude_free("closed")
+        if self._claude_resume is not None:              # the question asked back still waits for its answer
+            self._claude_talk, self._claude_resume = self._claude_resume, None
+            self.cl_field.setPlaceholderText(_("Deine Antwort …"))
+            self.cl_drop_btn.show()
+        self._claude_refresh()
         return True
+
+    def _claude_typed(self, _text):
+        """Other words than the ones that were asked – a question of another button is not about them."""
+        if self._claude_wished:
+            self._claude_stop()
 
     # ---- FSC-0028 (8): what an answer left in the window goes with its permit, and is hidden while the cut is another
     @property
@@ -499,12 +534,12 @@ class ClaudeMixin:
         if talk is not None and talk[0] != self._state():
             talk = None
         with_still = self.cl_frame_box.isChecked() and bool(self.claude_frame())
-        permit = self._claude_ask_with(pictures=with_still)        # a talk keeps its picture only while the box is ticked
+        permit = self._claude_ask_with(with_still, wish=True)      # a talk keeps its picture only while the box is ticked
         wish = self.cl_field.text().strip()
         if permit is None or not wish or self.history is None:
             self._claude_refresh()
             return
-        self._claude_talk = None
+        self._claude_talk, self._claude_resume = None, talk
         self._claude_seq += 1
         seq = self._claude_seq
         if talk is not None:                                       # 1.43.1: the answer to Claude's question

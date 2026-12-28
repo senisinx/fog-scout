@@ -116,7 +116,7 @@ class _App:
     def _rec_setting(self):
         pass
 
-    def _youtube_tick(self):
+    def _yt_sound_now(self):
         pass
 
     def _save_soon(self):
