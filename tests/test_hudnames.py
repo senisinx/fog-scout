@@ -51,7 +51,13 @@ def test_a_remembered_names_box_of_an_older_version_becomes_todays():
     sized = [0.004, 0.5, 0.26, 0.30]
     drawn = [0.5, 0.5, 0.2, 0.2]
     timed = [0.004, 0.5, 0.26, 0.32, 1.0, 2.0]
-    assert clipedit.renewed_boxes([moved, sized, drawn, timed]) == [moved, sized, drawn, timed]
+    assert clipedit.renewed_boxes([moved, sized, drawn]) == [moved, sized, drawn]
+    got = clipedit.renewed_boxes([timed])                    # a box limited to a while keeps its seconds
+    assert got[0][4:] == [1.0, 2.0] and got[0][:4] == clipedit.renewed_boxes([timed[:4]])[0]
+    assert clipedit.renewed_boxes([timed[:4], timed]) == clipedit.renewed_boxes([timed[:4]]) + got
+    new = list(clipedit.NAMES_BOX)
+    assert clipedit.has_box([drawn, new], [v + 0.0003 for v in new]) and not clipedit.has_box([drawn], new)
+    assert not clipedit.has_box([new + [1.0, 2.0]], new) and clipedit.has_box([new + [1.0, 2.0]], new + [1.0, 2.0])
     assert clipedit.renewed_boxes(None) == [] and clipedit.renewed_boxes([]) == []
     assert clipedit.renewed_boxes([[0.004, 0.5, 0, 0.32], ["a", 0.5, 0.26, 0.32]]) == [[0.004, 0.5, 0, 0.32],
                                                                                      ["a", 0.5, 0.26, 0.32]]

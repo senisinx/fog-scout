@@ -993,32 +993,36 @@ def names_box(width: int, height: int) -> tuple:
     return (off + x * gw / width, y, w * gw / width, h)
 
 
+def _numbers(box) -> bool:
+    return len(box) in (4, 6) and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in box)
+
+
+def has_box(boxes, box) -> bool:
+    """1.62.11: whether ``box`` is already among ``boxes`` – the same place and size (to the rounding it is saved
+    with) and the same time window, so that a button pressed twice puts one box, not two on each other."""
+    box = list(box)
+    return any(box == b or (_numbers(box) and _numbers(b) and len(b) == len(box)
+                            and all(abs(v - o) <= 0.0006 for v, o in zip(box, b))) for b in map(list, boxes or ()))
+
+
 def renewed_boxes(boxes) -> list:
-    """1.62.11: the remembered censor boxes (``clip_censor_boxes``) with the names box of older versions replaced by
-    today's – the editor puts remembered boxes on every next clip, and the old box left the first name of the
-    list readable. Only a box exactly where the button put it (OLD_NAMES_BOX in a frame of any width, rounded
-    as it is saved) is replaced; a box the user moved, sized or drew stays as it is. The new box is not added
-    beside one that is already there (the button pressed again after the update)."""
+    """1.62.11: censor boxes that were kept (``clip_censor_boxes``, a project) with the names box of older versions
+    replaced by today's – the editor puts remembered boxes on every next clip and a project keeps its own, and
+    the old box left the first name of the list readable. Only a box exactly where the button put it
+    (OLD_NAMES_BOX in a frame of any width, rounded as it is saved) is replaced, its time window kept; a box the
+    user moved, sized or drew stays as it is. The new box is not added beside one that is already there."""
     ox, oy, ow, oh = OLD_NAMES_BOX
     out = []
-
-    def plain(box):
-        return len(box) == 4 and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in box)
-
-    def there(box):
-        return any(box == b or (plain(box) and plain(b) and all(abs(v - o) <= 0.0006 for v, o in zip(box, b)))
-                   for b in out)
-
     for box in boxes or ():
         box = list(box)
-        if plain(box):
-            x, y, w, h = box
+        if _numbers(box):
+            x, y, w, h = box[:4]
             part = w / ow                              # the share of the frame the 16:9 game picture takes
             if (abs(y - oy) <= 0.0002 and abs(h - oh) <= 0.0002 and 0.3 <= part <= 1.001
                     and abs(x - ((1 - part) / 2 + ox * part)) <= 0.0006):
                 nx, ny, nw, nh = NAMES_BOX
-                box = [round((1 - part) / 2 + nx * part, 4), ny, round(nw * part, 4), nh]
-        if not there(box):
+                box = [round((1 - part) / 2 + nx * part, 4), ny, round(nw * part, 4), nh] + box[4:]
+        if not has_box(out, box):
             out.append(box)
     return out
 

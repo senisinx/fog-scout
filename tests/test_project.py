@@ -78,6 +78,22 @@ def _state():
                               [[0.0, 0.5, 0.26, 0.32]], True, "blur")
 
 
+def test_a_project_of_an_older_version_gets_todays_names_box():
+    """1.62.11: a clip's project keeps its censor boxes – the names box the button set before would leave the first
+    name readable in the next export. Both formats read it as today's box; other boxes stay."""
+    from dataclasses import replace
+    from fogscout import clipedit
+    old, drawn = [0.1309, 0.5, 0.1935, 0.32], [0.5, 0.5, 0.2, 0.2]          # the old box in a 3440×1440 recording
+    new = [round(v, 4) for v in clipedit.names_box(3440, 1440)]
+    state = replace(_state(), boxes=[old, drawn, old + [3.0, 9.0]])
+    got1, _extra = project.from_dict(project.to_dict(state, "", "Alt"), duration=40.0)
+    data = project.to_dict2(project.content_dict(state, {"name": "Clip"}), "pid", {}, {}, None)
+    got2 = project.validate(data, 60.0, [Part(0, 60)])[0]
+    for got in (got1, got2):
+        assert len(got.boxes) == 3 and got.boxes[1] == drawn and list(got.boxes[2][4:]) == [3.0, 9.0]
+        assert list(got.boxes[0]) == pytest.approx(new, abs=2e-4) and list(got.boxes[2][:4]) == pytest.approx(new, abs=2e-4)
+
+
 def _write2(folder, pid, source, content=None, name=None, rev=None):
     import json
     content = content or project.content_dict(_state(), {"name": "Clip"})
