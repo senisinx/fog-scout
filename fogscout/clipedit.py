@@ -1010,21 +1010,23 @@ def renewed_boxes(boxes) -> list:
     replaced by today's – the editor puts remembered boxes on every next clip and a project keeps its own, and
     the old box left the first name of the list readable. Only a box exactly where the button put it
     (OLD_NAMES_BOX in a frame of any width, rounded as it is saved) is replaced, its time window kept; a box the
-    user moved, sized or drew stays as it is. The new box is not added beside one that is already there."""
+    user moved, sized or drew stays as it is. The new box is not added beside one that is already there; every
+    other box stays, also one that is there twice (nothing of the user's is dropped)."""
     ox, oy, ow, oh = OLD_NAMES_BOX
-    out = []
+    out, renewed = [], []
     for box in boxes or ():
-        box = list(box)
+        box, new = list(box), False
         if _numbers(box):
             x, y, w, h = box[:4]
             part = w / ow                              # the share of the frame the 16:9 game picture takes
             if (abs(y - oy) <= 0.0002 and abs(h - oh) <= 0.0002 and 0.3 <= part <= 1.001
                     and abs(x - ((1 - part) / 2 + ox * part)) <= 0.0006):
                 nx, ny, nw, nh = NAMES_BOX
-                box = [round((1 - part) / 2 + nx * part, 4), ny, round(nw * part, 4), nh] + box[4:]
-        if not has_box(out, box):
-            out.append(box)
-    return out
+                box, new = [round((1 - part) / 2 + nx * part, 4), ny, round(nw * part, 4), nh] + box[4:], True
+        out.append(box)
+        renewed.append(new)
+    return [box for i, box in enumerate(out)
+            if not (renewed[i] and has_box([b for j, b in enumerate(out) if j < i or not renewed[j]], box))]
 
 
 def box_window(box):

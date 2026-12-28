@@ -52,6 +52,7 @@ def test_a_remembered_names_box_of_an_older_version_becomes_todays():
     drawn = [0.5, 0.5, 0.2, 0.2]
     timed = [0.004, 0.5, 0.26, 0.32, 1.0, 2.0]
     assert clipedit.renewed_boxes([moved, sized, drawn]) == [moved, sized, drawn]
+    assert clipedit.renewed_boxes([drawn] * 5 + [list(clipedit.NAMES_BOX)] * 2) == [drawn] * 5 + [list(clipedit.NAMES_BOX)] * 2
     got = clipedit.renewed_boxes([timed])                    # a box limited to a while keeps its seconds
     assert got[0][4:] == [1.0, 2.0] and got[0][:4] == clipedit.renewed_boxes([timed[:4]])[0]
     assert clipedit.renewed_boxes([timed[:4], timed]) == clipedit.renewed_boxes([timed[:4]]) + got
