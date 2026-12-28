@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QHBox
 
 from . import annotate, clipedit, encoders, fsops, imageedit, launch, obsrec, qt_media, qt_theme
 from .i18n import N_, _
-from .qt_common import Bridge, Channel, guard_wheel
+from .qt_common import Bridge, Channel, TitleRow, guard_wheel
 from .qt_layouts import FlowRow
 
 log = logging.getLogger("fogscout")
@@ -1370,7 +1370,8 @@ class ClipBase(QWidget):
         # from encoders.detect (once per program run, in a thread – the first editor shows the CPU until then)
         self._encoding = encoding if isinstance(encoding, encoders.Encoding) else encoders.Encoding(hw="auto")
         self._avail = encoders.known(self.ffmpeg)
-        self._censor_boxes = [list(b) for b in (censor_boxes or ()) if len(b) == 4]
+        self._censor_boxes = clipedit.renewed_boxes(           # 1.62.11: the names box of older versions is
+            [list(b) for b in (censor_boxes or ()) if len(b) == 4])            # today's (the first name too)
         self._mix_on = {k: bool((mix_on or {}).get(k, True)) for k in obsrec.SOURCES}     # 1.8.6: sound mix
         self._mix_vol = {k: int((mix_vol or {}).get(k, 100) or 0) for k in obsrec.SOURCES}
         self._sources = obsrec.track_sources(self.info.audio_tracks)
@@ -1453,7 +1454,7 @@ class ClipBase(QWidget):
 
     @staticmethod
     def _card(title, head=True):
-        """A card like the main window's, with a small heading (not on a tab page: the tab names it); returns
+        """A card like the main window's, with its title (not on a tab page: the tab names it); returns
         (frame, its layout)."""
         card = QFrame()
         card.setProperty("class", "card")
@@ -1461,9 +1462,7 @@ class ClipBase(QWidget):
         lay.setContentsMargins(14, 10 if head else 12, 14, 12)
         lay.setSpacing(8 if not head else 6)
         if head:
-            label = QLabel(title.upper())
-            label.setProperty("class", "sub")
-            lay.addWidget(label)
+            lay.addWidget(TitleRow(title))
         return card, lay
 
     @staticmethod

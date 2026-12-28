@@ -7,14 +7,14 @@ every control is still one of the page's ``controls`` – the search, ``open_tab
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QByteArray, QRectF, QSize, Qt, QTimer
+from PySide6.QtCore import QByteArray, QEvent, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QImage, QKeySequence, QPainter, QPixmap, QShortcut
 from PySide6.QtWidgets import (QAbstractButton, QBoxLayout, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea,
                                QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 from . import qt_icons, qt_theme
 from .i18n import N_, _
-from .qt_common import on_zoom
+from .qt_common import TitleRow, on_zoom
 
 # element -> its settings tab (appconst.ELEMENT_TABS; repeated here: the Qt side never imports the App's mixins)
 TABS = {"map": "ov.look", "text": "ov.info_f", "hud": "ov.sys", "today": "ov.today_f", "music": "ov.music_f",
@@ -401,6 +401,8 @@ class OverlayEditor(QWidget):
         bl = QVBoxLayout(self.bar)
         bl.setContentsMargins(10, 8, 10, 8)
         row = FlowRow()
+        notes = [c for c in toolbar if c[0] == "hint"]    # FSC-0082: a line of text below the row (the presets')
+        toolbar = [c for c in toolbar if c[0] != "hint"]
         cut = next((i for i, c in enumerate(toolbar) if c[0] == "stretch"), len(toolbar))
         row.right = len([c for c in toolbar[cut:] if c[0] != "stretch"])
         for c in toolbar:
@@ -409,6 +411,12 @@ class OverlayEditor(QWidget):
         from .qt_pages import _link_names                 # 1.55.7: the preset choice is named by its label
         _link_names(page.controls, [c[1] for c in toolbar if c[0] != "stretch"])
         bl.addLayout(row)
+        for c in notes:                                   # in a row of its own: the bar's whole width
+            line = QHBoxLayout()
+            page._add(c, line)
+            bl.addLayout(line)
+        if notes:
+            self.bar.installEventFilter(self)             # the line wraps: the stage follows the bar's height
         preset = page.controls.get("ov.preset")
         if preset is not None:                          # the presets' names are long: the bar stays one line
             on_zoom(preset[1], lambda z, w=preset[1]: w.setMaximumWidth(round(PRESET_W * z)))   # 1.55.7: and on a change
@@ -421,8 +429,7 @@ class OverlayEditor(QWidget):
         rl = QVBoxLayout(self.rail)
         rl.setContentsMargins(8, 10, 8, 10)
         rl.setSpacing(4)
-        self.rail_head = QLabel(_("Elemente").upper())
-        self.rail_head.setObjectName("ovsection")
+        self.rail_head = TitleRow(_("Elemente"))
         rl.addWidget(self.rail_head)
         page._items(rail, rl, page_key)
         rl.addStretch()
@@ -437,17 +444,10 @@ class OverlayEditor(QWidget):
             self.canvas.set_fill(True)
             self.canvas.status_changed.connect(self._status)
             cl.setStretchFactor(self.canvas, 1)
-        sl = QHBoxLayout()
-        sl.setSpacing(12)
-        self.status = QLabel("")
-        self.status.setObjectName("ovstatus")
-        self.status.setWordWrap(True)
-        self.layout_label = QLabel("")
-        self.layout_label.setObjectName("ovstatus")
-        self.layout_label.setToolTip(_("Position und Grösse werden je DBD-Fenstergrösse gemerkt (Reiter Allgemein)."))
-        sl.addWidget(self.status, 1)
-        sl.addWidget(self.layout_label, 0, Qt.AlignRight | Qt.AlignTop)
-        cl.addLayout(sl)
+        self.status = QLabel("")                       # FSC-0082: the window size whose layout is edited stood
+        self.status.setObjectName("ovstatus")          # at its right end – the presets' status line in the tool
+        self.status.setWordWrap(True)                  # bar names it now
+        cl.addWidget(self.status)
         self.inspector = QFrame()
         self.inspector.setObjectName("ovinspector")
         il = QVBoxLayout(self.inspector)
@@ -464,8 +464,7 @@ class OverlayEditor(QWidget):
         cl2 = QVBoxLayout(content)
         cl2.setContentsMargins(*qt_theme.PAD_CARD)
         cl2.setSpacing(6)
-        self.head = QLabel("")
-        self.head.setObjectName("ovhead")
+        self.head = TitleRow()
         self.subhead = QLabel("")
         self.subhead.setObjectName("ovrowinfo")
         cl2.addWidget(self.head)
@@ -588,11 +587,23 @@ class OverlayEditor(QWidget):
         """The stage: as tall as a 21:9 picture across the page – less where the settings below would not keep
         STAGE_SETTINGS_H of the editor's height, never under STAGE_MIN_H."""
         gap = self.body.spacing()
-        room = self._view_height() - self.bar.sizeHint().height() - 2 * gap - STAGE_SETTINGS_H
+        room = self._view_height() - self._bar_height() - 2 * gap - STAGE_SETTINGS_H
         wide = max(1, self.width() - self.rail.width() - gap)             # 1.57.106: the list stands beside it
         h = max(STAGE_MIN_H, min(round(wide * 9 / 21) + 40, room))
         if self.canvas_box.minimumHeight() != h or self.canvas_box.maximumHeight() != h:
             self.canvas_box.setFixedHeight(h)
+
+    def _bar_height(self) -> int:
+        """What the tool bar takes at the editor's width. FSC-0082: the presets' line below the row wraps – its size
+        hint alone is the height of a narrow column of text, the stage lost that much for nothing."""
+        h = self.bar.heightForWidth(self.width()) if self.bar.hasHeightForWidth() else -1
+        return h if h >= 0 else self.bar.sizeHint().height()
+
+    def eventFilter(self, obj, e):
+        if (obj is self.bar and e.type() == QEvent.Resize and e.size().height() != e.oldSize().height()
+                and self._wide == "stage"):
+            self._stage_canvas()                          # a line more or less of text (as in resizeEvent)
+        return super().eventFilter(obj, e)
 
     def _view_height(self) -> int:
         """The height the editor has on display: the page scrolls, so its own height is what it asks for – the
@@ -651,10 +662,6 @@ class OverlayEditor(QWidget):
                 self.canvas_box.setProperty("editing", self._editing)
                 self.canvas_box.style().unpolish(self.canvas_box)
                 self.canvas_box.style().polish(self.canvas_box)
-            key = data.get("layout") or ""
-            text = _("Layout für {size}", size=key.replace("x", "×")) if key else ""
-            if self.layout_label.text() != text:
-                self.layout_label.setText(text)
             self._head(data)
             if self.canvas is not None:
                 self._status(self.canvas.__dict__.get("_status") or {})

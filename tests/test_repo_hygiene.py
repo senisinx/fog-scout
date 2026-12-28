@@ -18,7 +18,7 @@ RUNTIME = re.compile(r"(^|/)((settings|youtube_queue)\.json(\.broken)?|\.youtube
                      r"(^|/)(debug|user_maps|cache|backup|\.venv)/|^corpus/")
 SECRET = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|"
                     r"github_pat_[A-Za-z0-9_]{40,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|"
-                    r"sk-ant-(?:api|admin)\d{2}-[A-Za-z0-9_-]{40,}|"      # review F-02: the user's own Claude key
+                    r"sk-ant-[a-z]{2,20}\d{0,3}-[A-Za-z0-9_-]{40,}|"      # review F-02: the user's own Claude key, of any kind
                     r"sk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{40,}|(?<![A-Za-z0-9-])sk-[A-Za-z0-9]{40,}")   # OpenAI's (FSC-0016)
 TEXT = (".py", ".js", ".md", ".bat", ".txt", ".json", ".yml", ".yaml", ".cfg", ".toml", ".ini")
 
@@ -64,6 +64,8 @@ def test_an_anthropic_key_is_recognised_but_not_the_prefix_in_texts():
     head = "sk-" + "ant-"
     assert SECRET.search(head + "api03-" + "A" * 80 + "-x_Q")
     assert SECRET.search("key = '" + head + "admin01-" + "b" * 48 + "'")
+    for kind in ("usr-", "usr01-", "oat01-"):                        # any kind, a login token as well
+        assert SECRET.search(head + kind + "A" * 80 + "-x_Q"), kind
     for harmless in (head, head + "api03-", "beginnt mit " + head + ".", head + "api03-" + "x" * 12,
                      "(" + head + "…)"):
         assert not SECRET.search(harmless), harmless

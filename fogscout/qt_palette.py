@@ -26,7 +26,7 @@ ROLE = Qt.UserRole + 1                 # an item's ("head", title) / ("entry", E
 
 
 class _Rows(QStyledItemDelegate):
-    """Group heads in small capitals; entries with the title, a dim line below and the key on the right."""
+    """Group heads small and grey; entries with the title, a dim line below and the key on the right."""
 
     def sizeHint(self, opt, index):
         kind = (index.data(ROLE) or ("entry",))[0]
@@ -39,11 +39,10 @@ class _Rows(QStyledItemDelegate):
         p.save()
         if kind == "head":
             f = opt.font
-            f.setBold(True)
-            f.setPointSizeF(max(7.0, f.pointSizeF() * 0.85))
+            f.setPixelSize(qt_theme.type_px("small"))
             p.setFont(f)
             p.setPen(QColor(c["dim"]))
-            p.drawText(r.adjusted(14, 0, -14, 0), Qt.AlignLeft | Qt.AlignBottom, str(value).upper())
+            p.drawText(r.adjusted(14, 0, -14, 0), Qt.AlignLeft | Qt.AlignBottom, str(value))
             p.restore()
             return
         selected = bool(opt.state & QStyle.State_Selected)

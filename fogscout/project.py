@@ -145,6 +145,7 @@ def from_dict(d, duration: float = 0.0) -> tuple[EditState, dict] | None:
         shapes = [s for s in (annotate.from_dict(x) for x in list(d.get("shapes") or [])[:MAX_SHAPES]) if s is not None]
         censor = d.get("censor") if isinstance(d.get("censor"), dict) else {}
         boxes = [b for b in (_box(x, timed=True) for x in list(censor.get("boxes") or [])[:MAX_BOXES]) if b is not None]
+        boxes = clipedit.renewed_boxes(boxes)       # 1.62.11: the names box of older versions is today's
         style = str(censor.get("style") or "pixel")
         state = EditState(parts, tuple(crop) if crop else None, str(d.get("crop_key") or ("free" if crop else "none")),
                           shapes, max(0.0, float(d.get("fade_in") or 0)), max(0.0, float(d.get("fade_out") or 0)),
@@ -382,7 +383,8 @@ def validate(d, duration: float, default_parts, durations=None) -> tuple[EditSta
     censor = d.get("censor") if isinstance(d.get("censor"), dict) else {}
     boxes = [b for b in (_box(x, timed=True) for x in list(censor.get("boxes") or [])[:MAX_BOXES]) if b is not None] \
         if isinstance(censor.get("boxes"), list) else []
-    style = str(censor.get("style") or "pixel")
+    boxes = clipedit.renewed_boxes(boxes)           # 1.62.11: the names box of older versions is today's (the
+    style = str(censor.get("style") or "pixel")    # project of a clip kept the old one, the first name readable)
     crop = _box(d.get("crop")) if d.get("crop") else None
     total = sum(clipedit.part_seconds(p) for p in parts)
     fades = []

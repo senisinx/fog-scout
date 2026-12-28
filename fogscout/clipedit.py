@@ -51,9 +51,13 @@ DURATION_RE = re.compile(rb"Duration: (\d+):(\d\d):(\d\d(?:\.\d+)?)")
 CLIPS_DIR = _CLIPS_DIR         # one place for the folder name (obsrec)
 CENSOR_STYLES = ("pixel", "blur", "black", "retouch")   # 1.7.2: how a censored area looks; 1.7.3 retouch = delogo
 EDGE_PX = 2                                # delogo refuses a box that touches the frame edge: keep this far away
-NAMES_BOX = (0.004, 0.50, 0.26, 0.32)      # DBD's survivor list bottom left (portraits + names + status text), as
-                                           # fractions of the 16:9 game picture – 1.7.4 after the user's screenshot:
-                                           # the list sits higher (≈ 50–82 % of the height) and long names reach further
+NAMES_BOX = (0.084, 0.375, 0.18, 0.345)    # the names in DBD's survivor list on the left (the own one too), as
+                                           # fractions of the 16:9 game picture – 1.62.11 (user: the top name stayed
+                                           # readable; "Charakter Bilder dürfen drin bleiben"): the four rows as
+                                           # loadouts.HUD_LIST measures them (≈ 40–69 % of the height) and a little
+                                           # room, from the portraits' right edge on (loadouts.HUD_NAME); before
+                                           # 50–82 % of the height from the left edge, which missed the first row
+OLD_NAMES_BOX = (0.004, 0.50, 0.26, 0.32)  # the box until 1.62.10 – renewed_boxes replaces a remembered one
 MODES = ("copy", "exact", "discord", "gif", "shorts")   # 1.20: shorts = 1080×1920 for YouTube Shorts / TikTok   # key frames, no re-encoding / frame exact / 1.6.1: fits a size
                                               # (Discord) / 1.12: an animated GIF (no sound)
 TARGETS_MB = (10, 25, 50, 500)  # 1.6.1: Discord's upload limits (free 10 MB, Nitro Basic 50, Nitro 500)
@@ -987,6 +991,42 @@ def names_box(width: int, height: int) -> tuple:
     off = (width - gw) / 2 / width
     x, y, w, h = NAMES_BOX
     return (off + x * gw / width, y, w * gw / width, h)
+
+
+def _numbers(box) -> bool:
+    return len(box) in (4, 6) and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in box)
+
+
+def has_box(boxes, box) -> bool:
+    """1.62.11: whether ``box`` is already among ``boxes`` – the same place and size (to the rounding it is saved
+    with) and the same time window, so that a button pressed twice puts one box, not two on each other."""
+    box = list(box)
+    return any(box == b or (_numbers(box) and _numbers(b) and len(b) == len(box)
+                            and all(abs(v - o) <= 0.0006 for v, o in zip(box, b))) for b in map(list, boxes or ()))
+
+
+def renewed_boxes(boxes) -> list:
+    """1.62.11: censor boxes that were kept (``clip_censor_boxes``, a project) with the names box of older versions
+    replaced by today's – the editor puts remembered boxes on every next clip and a project keeps its own, and
+    the old box left the first name of the list readable. Only a box exactly where the button put it
+    (OLD_NAMES_BOX in a frame of any width, rounded as it is saved) is replaced, its time window kept; a box the
+    user moved, sized or drew stays as it is. The new box is not added beside one that is already there; every
+    other box stays, also one that is there twice (nothing of the user's is dropped)."""
+    ox, oy, ow, oh = OLD_NAMES_BOX
+    out, renewed = [], []
+    for box in boxes or ():
+        box, new = list(box), False
+        if _numbers(box):
+            x, y, w, h = box[:4]
+            part = w / ow                              # the share of the frame the 16:9 game picture takes
+            if (abs(y - oy) <= 0.0002 and abs(h - oh) <= 0.0002 and 0.3 <= part <= 1.001
+                    and abs(x - ((1 - part) / 2 + ox * part)) <= 0.0006):
+                nx, ny, nw, nh = NAMES_BOX
+                box, new = [round((1 - part) / 2 + nx * part, 4), ny, round(nw * part, 4), nh] + box[4:], True
+        out.append(box)
+        renewed.append(new)
+    return [box for i, box in enumerate(out)
+            if not (renewed[i] and has_box([b for j, b in enumerate(out) if j < i or not renewed[j]], box))]
 
 
 def box_window(box):

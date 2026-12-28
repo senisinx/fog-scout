@@ -19,15 +19,68 @@ def _inside(rect_px, box, size):
     return bx * w <= x0 and by * h <= y0 and (bx + bw) * w >= x1 and (by + bh) * h >= y1
 
 
-def test_the_spectate_boxes_cover_the_names_of_the_users_screenshot_the_match_box_does_not():
+def test_the_spectate_and_the_match_boxes_cover_the_names_of_the_users_screenshot():
     from PIL import Image
     size = Image.open(DATA).size
     assert size == (1720, 720)
     left, top = hudnames.boxes("spectate", size)
     assert _inside(NAMES_PX, left, size) and _inside(TOP_NAME_PX, top, size)
     match, = hudnames.boxes("match", size)
-    assert not _inside(NAMES_PX, match, size)              # the upper names sit above the match box
+    assert _inside(NAMES_PX, match, size)                  # 1.62.11: before, the upper names sat above the match box
     assert match == pytest.approx(clipedit.names_box(*size), abs=1e-3)   # the same box as the clip editor's
+
+
+def test_a_remembered_names_box_of_an_older_version_becomes_todays():
+    """1.62.11: the editor puts remembered boxes on every next clip – the box the button set until 1.62.10 would
+    go on leaving the first name readable. It is replaced in a frame of any width; a box the user moved or drew
+    stays, and nothing appears twice."""
+    from fogscout import clipedit
+
+    def old(width, height):
+        gw = min(width, height * 16 / 9)
+        x, y, w, h = clipedit.OLD_NAMES_BOX
+        return [round(v, 4) for v in ((width - gw) / 2 / width + x * gw / width, y, w * gw / width, h)]
+
+    for size in ((1920, 1080), (2560, 1440), (3440, 1440), (5120, 1440), (1440, 1080)):
+        new = [round(v, 4) for v in clipedit.names_box(*size)]
+        got = clipedit.renewed_boxes([old(*size)])
+        assert len(got) == 1 and all(abs(a - b) <= 0.0002 for a, b in zip(got[0], new)), (size, got, new)
+        assert clipedit.renewed_boxes([old(*size), new]) == got, size       # never the same box twice
+        assert clipedit.renewed_boxes([new, old(*size)]) == [new], size
+    moved = [0.014, 0.5, 0.26, 0.32]
+    sized = [0.004, 0.5, 0.26, 0.30]
+    drawn = [0.5, 0.5, 0.2, 0.2]
+    timed = [0.004, 0.5, 0.26, 0.32, 1.0, 2.0]
+    assert clipedit.renewed_boxes([moved, sized, drawn]) == [moved, sized, drawn]
+    assert clipedit.renewed_boxes([drawn] * 5 + [list(clipedit.NAMES_BOX)] * 2) == [drawn] * 5 + [list(clipedit.NAMES_BOX)] * 2
+    got = clipedit.renewed_boxes([timed])                    # a box limited to a while keeps its seconds
+    assert got[0][4:] == [1.0, 2.0] and got[0][:4] == clipedit.renewed_boxes([timed[:4]])[0]
+    assert clipedit.renewed_boxes([timed[:4], timed]) == clipedit.renewed_boxes([timed[:4]]) + got
+    new = list(clipedit.NAMES_BOX)
+    assert clipedit.has_box([drawn, new], [v + 0.0003 for v in new]) and not clipedit.has_box([drawn], new)
+    assert not clipedit.has_box([new + [1.0, 2.0]], new) and clipedit.has_box([new + [1.0, 2.0]], new + [1.0, 2.0])
+    assert clipedit.renewed_boxes(None) == [] and clipedit.renewed_boxes([]) == []
+    assert clipedit.renewed_boxes([[0.004, 0.5, 0, 0.32], ["a", 0.5, 0.26, 0.32]]) == [[0.004, 0.5, 0, 0.32],
+                                                                                     ["a", 0.5, 0.26, 0.32]]
+
+
+def test_the_match_box_covers_every_row_of_the_survivor_list():
+    """1.62.11 (user: "den eigenen namen zensiert es nicht"): the box began at half the height, the list's first
+    row (the own name) lies above that. Both places are measured – this keeps them together: the name beside every
+    portrait of loadouts.HUD_LIST (loadouts.HUD_NAME, as high as the portrait) lies inside the box, in a 16:9 and in
+    an ultrawide picture – and the portraits stay free (user: "Charakter Bilder dürfen drin bleiben")."""
+    from fogscout import loadouts
+    x, y, step, side = loadouts.HUD_LIST
+    near, _up, far, _down = loadouts.HUD_NAME
+    for size in ((2560, 1440), (3440, 1440), (1920, 1080)):
+        w, h = size
+        gx, _gy, gw, _gh = hudnames.game_rect(w, h)
+        box, = hudnames.boxes("match", size)
+        for row in range(4):
+            cx, cy, s = gx + x * gw, (y + row * step) * h, side * h
+            assert _inside((cx + near * s, cy - s / 2, cx + far * s, cy + s / 2), box, size), (size, row)
+        assert box[0] * w >= gx + x * gw + side * h / 2 - 1, size               # right of the portraits
+    assert clipedit.NAMES_BOX[1] + clipedit.NAMES_BOX[3] <= 0.73       # … and it ends above the generator counter
 
 
 def test_the_boxes_follow_the_game_picture_in_any_window():
