@@ -57,8 +57,9 @@ jobs:
         run: python -m pyflakes fogscout tests tools
       - name: pytest
         # 1.50.4: in parallel on every core (pytest-xdist); Windows stays serial (native windows, hotkeys)
-        # 1.57.110: a hung test dumps its stack and names itself (300 s, a thread) – the job's 15 min cut it off silently
-        run: python -m pytest -q --timeout=300 --timeout-method=thread -n auto tests
+        # 1.57.110: a hung test dumps its stack and names itself (300 s, a thread) – the job's limit cut it off silently.
+        # faulthandler_timeout as on Windows: that thread says nothing while the hung one never lets Python go
+        run: python -m pytest -q --timeout=300 --timeout-method=thread -o faulthandler_timeout=200 -n auto tests
 
   windows:
     name: ${{ matrix.python == '3.12' && 'windows' || format('windows ({0})', matrix.python) }}
