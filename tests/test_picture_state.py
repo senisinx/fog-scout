@@ -256,8 +256,10 @@ def test_the_picture_changes_while_a_drawing_is_drawn(editor, qapp, tmp_path, sl
 # ------------------------------------------------------------------ the player
 def _play(qapp, win):
     win._media_off = True                     # the ffmpeg player is meant; Qt's plays plain stretches where it can
+    before = win.preview._img
     win.toggle_play()
-    assert _pump(qapp, lambda: win.player is not None and getattr(win.player, "pictured", False), 20)
+    assert _pump(qapp, lambda: win.player is not None and getattr(win.player, "pictured", False)
+                 and win.preview._img is not before, 20)                      # read, and shown: that comes a moment later
     return win.player
 
 
@@ -794,12 +796,12 @@ def test_a_box_from_a_kept_picture_on_hides_it(editor, qapp, tmp_path, ext, at):
 def test_a_still_shows_the_picture_the_clip_holds(editor, qapp, tmp_path, ext, at):
     """… also right after the pictures around it were read."""
     path, out = windowed._numbered(str(tmp_path / f"n.{ext}"), "30"), str(tmp_path / "o.mp4")
-    win, parts = editor(path), [Part(0, 2), Part(at, at, hold=1.0)]
+    win, parts = editor(path), [Part(0, 2), Part(at, at, hold=60.0)]         # still played when a busy PC has read it
     _look(qapp, win, parts, at)
     _still(qapp, win)
     win.goto(2.5)
     _still(qapp, win)
-    assert clipedit.export(path, clipedit.Edit([parts[1]]), out, "exact", FF)[0]
+    assert clipedit.export(path, clipedit.Edit([Part(at, at, hold=1.0)]), out, "exact", FF)[0]
     held = windowed._number(windowed._pictures(out)[5])
     assert windowed._number(_picture(win)) == held
     win.preview.shown = None                                                  # … and while it is played
