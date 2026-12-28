@@ -623,9 +623,9 @@ def _two(tmp_path, five_tracks, first="Clips/a.mkv"):
 
 
 def _run(s, n=30):
-    """The thread's rounds as they come – no wait is taken away, nor over meanwhile (the fixture's 0.3 s are, on a busy PC)."""
+    """The thread's rounds as they come – no wait is taken away, nor over meanwhile, however long the PC takes for them."""
     with pytest.MonkeyPatch.context() as m:
-        m.setattr(yt, "RETRY_S", 60.0)
+        m.setattr(yt, "RETRY_S", 1e9)
         for _i in range(n):
             s.up._command(*(s.up.cmds.get() if not s.up.cmds.empty() else (None, None)))
             s.up._tick()
