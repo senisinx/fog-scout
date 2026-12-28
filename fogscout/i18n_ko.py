@@ -4444,6 +4444,7 @@ T = {
         'GIF(소리 없음)',
     'Ein GIF ist höchstens {limit} s lang, dieser Clip {seconds} s – kürzer schneiden oder als Video speichern.':
         'GIF는 최대 {limit}초인데 이 클립은 {seconds}초입니다 – 더 짧게 자르거나 동영상으로 저장하세요.',
+    'eine Aufnahme wurde inzwischen ersetzt': '그사이에 녹화 파일이 바뀌었습니다',
     'beim Beenden abgebrochen':
         '프로그램이 종료되어 중지됨',
     'Update gesperrt: ein Clip wird noch gespeichert. Danach noch einmal auf „Aktualisieren und neu starten“ klicken.':
@@ -7335,4 +7336,8 @@ T = {
         'YouTube: {file}이(가) 이미 올라갔을 수 있습니다 – YouTube에서 확인하세요. Fog Scout가 이 동영상을 스스로 다시 업로드하지는 않습니다.',
     'YouTube: Die Warteschlange liess sich nicht leeren. Beim nächsten Start fragt Fog Scout, ob ihre Uploads hochgehen.':
         'YouTube: 대기열을 비울 수 없습니다. 다음에 시작할 때 Fog Scout가 업로드할지 묻습니다.',
+    'In {files} lässt sich der Ton nicht trennen. Ausgeschaltet, dort aber vielleicht noch zu hören: {sources}.':
+        '{files}의 소리는 분리할 수 없습니다. 꺼져 있지만 그 부분에서는 계속 들릴 수 있습니다: {sources}.',
+    'Trotzdem exportieren':
+        '그래도 내보내기',
 }

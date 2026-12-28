@@ -100,7 +100,7 @@ def _clip(obs, tmp_path, monkeypatch, streams, ok=True, ffmpeg="ffmpeg", profile
     later = time.monotonic() + 600                                           # the buffer holds nothing from before the set-up
     monkeypatch.setattr(time, "monotonic", lambda: later)
 
-    def run(args, timeout=0):
+    def run(args, timeout=0, stop=None):
         if args[-2] == "-i":
             return 1, b"  Duration: 00:00:20.00, start: 0.0\n" + b"".join(b"  Stream #0:%d: Audio: aac, 48000 Hz, stereo\n" % (n + 1) for n in range(streams))
         with open(args[-1], "wb") as f:

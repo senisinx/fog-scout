@@ -900,11 +900,14 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
     # CR-012 (code review): only the boxes that hide something in this stretch – one that ended before it made a
     # copy cut re-encode and flashed for a frame at its start (enable between 0 and 0)
     boxes = list(censor or ())
+    if (info is None or not info.ok) and any(box_window(b) for b in boxes):    # their seconds need the recording's own rate
+        info = probe(path, ffmpeg)
     fps = info.fps if info is not None and info.fps else 30.0
     censor = boxes_in(boxes, start, end, fps=fps)
     # 1.57.174 (audit): a copy begins at the key frame before ``start`` (and may run a few frames past ``end``) – it
     # showed what a box that ended there had hidden. With such a box the cut is frame exact, the box itself not needed.
-    near = boxes_in(boxes, max(0.0, start - max(COPY_LEAD_S, KEY_FRAMES / fps + 5.0)), end + 1.0, fps=fps)
+    near = boxes_in(boxes, max(0.0, start - max(COPY_LEAD_S, KEY_FRAMES / fps + 5.0)), end + 1.0 - 1.0 / fps - BOX_EDGE_S,
+                    fps=fps)                                       # (the picture after the end is within that second)
     if mode == "copy" and (censor or near or not copyable(path)):
         mode = "exact"
     if (censor or mix or (enc.height and mode == "exact")) and (info is None or not info.ok):
@@ -941,7 +944,8 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
     if graphs:
         args += ["-filter_complex", ";".join(graphs)]
     if censor or flt or amap != "0:a?":
-        args += ["-map", vmap] + (["-an"] if amap is None else ["-map", amap])
+        # as without a filter one track goes into the clip, never all of the recording's
+        args += ["-map", vmap] + (["-an"] if amap is None else ["-map", "0:a:0?" if amap == "0:a?" else amap])
     tmp, fmt = _writing(out)
     if fsops.foreign_name(tmp):          # 1.57.174 (audit): ffmpeg runs with -y and administrator rights – not onto a link
         return False, _("Unter dem Namen der neuen Datei steht eine Verknüpfung.")
@@ -1658,26 +1662,23 @@ def part_inputs(parts, join_gap: float | None = None, most: int | None = None) -
 
 def source_inputs(parts, join_gap: float | None = None, most: int | None = None) -> list:
     """1.22: part_inputs per montage source – [(source, start, end, part indices)]; parts of different recordings
-    never share an input. One recording: exactly part_inputs' inputs in its order."""
+    never share an input. One recording: exactly part_inputs' inputs in its order. 1.62.9: fewer than MAX_INPUTS only
+    for a recording whose scenes play in order (in_order) – one that does not keeps its own, the others still share."""
     out = []
     for s in sorted({getattr(p, "src", 0) for p in parts}):
         idx = [i for i, p in enumerate(parts) if getattr(p, "src", 0) == s]
-        for start, end, members in part_inputs([parts[i] for i in idx], join_gap, most):
+        mine = [parts[i] for i in idx]
+        for start, end, members in part_inputs(mine, join_gap, most if in_order(mine) else None):
             out.append((s, start, end, [idx[m] for m in members]))
     out.sort(key=lambda g: g[3][0])
     return out
 
 
 def in_order(parts) -> bool:
-    """1.62: every recording's scenes play in the order they lie in it. Read from one input, a scene that plays later
+    """1.62: the scenes of a recording play in the order they lie in it. Read from one input, a scene that plays later
     but lies before is kept as raw pictures until its turn (measured 2560x1440@60: 0.26 GB a second)."""
-    last = {}
-    for p in parts:
-        start = read_range(p)[0]
-        if start < last.get(p.src, 0.0):
-            return False
-        last[p.src] = start
-    return True
+    starts = [read_range(p)[0] for p in parts]
+    return starts == sorted(starts)
 
 
 def part_frames(parts, fps: float) -> list:
@@ -1694,6 +1695,12 @@ def part_frames(parts, fps: float) -> list:
         out.append(nxt - edge)
         edge = nxt
     return out
+
+
+def frames_length(parts, fps: float) -> float:
+    """1.62.9: the finished clip's seconds, on the frame grid (part_frames) – up to half a picture more or less than
+    Edit.seconds(). What is laid along the clip is asked for by this one length, for the inputs as for the filters."""
+    return sum(part_frames(parts, fps)) / (fps or 30.0)
 
 
 def fit_filter(w: int, h: int, fps: float) -> str:
@@ -1886,7 +1893,10 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
             chains.append(f"{cur}{','.join(zf)}[vz{i}]")
             cur = f"[vz{i}]"
         if multi:                                        # 1.22: the first recording's size and rate
-            chains.append(f"{cur}{fit_filter(w, h, fps)}[vn{i}]")
+            zero = ""                                    # 1.62.9: which pictures another rate takes counts from 0 – the
+            if shared and p.hold <= 0 and most is not None and most < MAX_INPUTS:      # scene's, as in its own input
+                zero = f"setpts=PTS-{round(r0, 3) - round(base, 3):.3f}/TB,"
+            chains.append(f"{cur}{zero}{fit_filter(w, h, fps)}[vn{i}]")
             cur = f"[vn{i}]"
         if edit.crop:
             cw, ch, cx, cy = crop_px(edit.crop, w, h)
@@ -1928,7 +1938,7 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
         vcur, acur = "[vcat]", "[acat]" if sound else None
     else:
         vcur, acur = "[vf0]", "[af0]" if sound else None
-    total = sum(counts) / fps                         # 1.55.8: the file's length – fades, music and the plan use it
+    total = frames_length(parts, fps)                 # 1.55.8: the file's length – fades, music and the plan use it
     # 1.21: the user's own track (A2) under the game sound – ducked, faded, mixed (musictrack.chain)
     music = getattr(edit, "music", None) if mode != "gif" else None
     if music is not None and music_input is not None:
@@ -2149,7 +2159,7 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
             if edit.music is not None and mode != "gif":         # 1.21: only the part of each file it plays
                 from . import musictrack
                 music_input = len(shape_inputs) + len(text_inputs)
-                others += musictrack.input_args(edit.music, 0.0, edit.seconds())
+                others += musictrack.input_args(edit.music, 0.0, frames_length(parts, info.fps))
             card_input = None
             if edit.card_on():                                   # 1.39.1: the input card, one PNG per state
                 card_input = (others.count("-i"),) + _card_pictures(edit, info, mode, tmpdir, others)
@@ -2164,7 +2174,7 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
                 *decoder_threads(len(inputs)), "-ss", f"{start:.3f}",
                 "-t", f"{end - start + (slack if len(members) > 1 else 0.0):.3f}",
                 *media_input(paths[s], kind=infos[s].kind))]
-            if not too_long(args + read + others, CMD_REST) or not in_order(parts):
+            if not too_long(args + read + others, CMD_REST):
                 break
         args += read + others
         n = len(inputs)                                          # … and now after them

@@ -19,7 +19,7 @@ from collections import OrderedDict
 from typing import NamedTuple
 import time
 
-from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
+from PySide6.QtCore import QPointF, QRectF, QSignalBlocker, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit,
                                QProgressBar, QPushButton, QSizePolicy, QSlider, QVBoxLayout, QWidget)
@@ -217,6 +217,7 @@ class _ExportQueue:
 
 
 EXPORTS = _ExportQueue()
+ASK_AGAIN = "ask again"           # why an export did not begin: what the user said yes to is no longer so (_save_check)
 _SAVES = []                       # the _SaveJob of every editor still running or not yet handed over (GUI thread)
 _closed_pumping = False
 
@@ -1674,7 +1675,16 @@ class ClipBase(QWidget):
 
     def _mix_fill(self):
         """Controls for the sources the file has on their own tracks; none → only the hint. A source whose track
-        is silent in the whole recording says so (1.8.18) – OBS recorded nothing there."""
+        is silent in the whole recording says so (1.8.18) – OBS recorded nothing there. Showing what is set is no
+        change of it: the first box shown would take the others from what the controls had before."""
+        quiet = [QSignalBlocker(w) for w in (*self.mix_boxes.values(), *self.mix_sliders.values())]
+        try:
+            self._mix_show()
+        finally:
+            for q in quiet:
+                q.unblock()
+
+    def _mix_show(self):
         self.mix_hint.setVisible(not self._sources or bool(self._silent))
         self._mix_place_hint()
         if self._silent:
@@ -2495,6 +2505,7 @@ class ClipBase(QWidget):
         if mode != "copy" or censor or not edit.simple():
             self.status.setText(_("Kodiere {file} … ({how}, dauert etwas)", file=os.path.basename(out),
                                   how=encoding.summary(_)))
+        still = self._save_check()
         job = _SaveJob(self, out)                         # outlives the window, stoppable on quit (_SaveJob)
         job.timeout = clipedit.export_timeout(edit.seconds())
         path, ffmpeg, bridge = self.path, self.ffmpeg, self.bridge
@@ -2507,6 +2518,8 @@ class ClipBase(QWidget):
                 EXPORTS.enter(job)
                 if job.stopped:
                     ok, why = False, ""
+                elif not still():                         # asked right before ffmpeg reads them
+                    ok, why = False, ASK_AGAIN
                 else:
                     if ahead:
                         bridge.save_turn.emit(out)
@@ -2522,6 +2535,10 @@ class ClipBase(QWidget):
         _SAVES.append(job)
         job.thread.start()
         self._saving(True)
+
+    def _save_check(self):
+        """What the export's thread asks right before it begins: is everything the user said yes to still so?"""
+        return lambda: True
 
     def _saving(self, on: bool):
         """A save started / ended: the subclass may show it (the editor's top bar)."""
