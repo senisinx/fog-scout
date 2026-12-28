@@ -2,6 +2,7 @@
 times): the export hides them only then (ffmpeg enable, a still: in or out), the preview shows them only then, the
 project keeps the window (format 8) and drops a box with a broken one, the editor sets it at the playhead."""
 import os
+import random
 import subprocess
 import sys
 
@@ -102,6 +103,34 @@ def _numbered(path, rate, seconds=2.4):
 
 def _number(img):
     return sum(1 << k for k in range(8) if img.convert("L").getpixel((img.width * (40 * k + 20) // 320, img.height * 3 // 4)) > 125)
+
+
+@pytest.fixture(scope="module", params=[(k, r) for k in ("mp4", "mkv", "remuxed") for r in ("24", "30", "30000/1001", "50", "60",
+                                                                                           "60000/1001", "120")],
+                ids=lambda p: "-".join(p).replace("/", "_"))
+def numbered(request, tmp_path_factory):
+    """(file, its frame rate). An .mkv keeps whole milliseconds, an .mp4 made from it as well, one of its own does not."""
+    kind, rate = request.param
+    folder = tmp_path_factory.mktemp("numbered")
+    path = _numbered(str(folder / ("a.mp4" if kind == "mp4" else "a.mkv")), rate)
+    if kind == "remuxed":
+        subprocess.run([FF, "-hide_banner", "-loglevel", "error", "-y", "-i", path, "-c", "copy", str(folder / "b.mp4")],
+                       check=True, timeout=120)
+        path = str(folder / "b.mp4")
+    return path, clipedit.probe(path, FF)
+
+
+def test_a_picture_is_the_one_its_number_names(numbered):
+    """The number is what the editor keeps a picture under: under its neighbour's it came back for another second, and a
+    box from there on left it bare. On a picture's own second, right beside it and anywhere between."""
+    path, info = numbered
+    fps, r = info.fps, random.Random(60)
+    seconds = [k / fps for k in (5, 8, 11, 14, 20)] + [k / fps + d for k in (5, 11) for d in (0.0004, -0.0004)]
+    for t in seconds + [r.uniform(0.0, 0.9) for _ in range(3)]:
+        got = [(k, _number(img)) for k, img in clipedit.frames_from(path, t, 3, 80, info, FF)]
+        assert got == [(clipedit.frame_key(t, fps) + i,) * 2 for i in range(3)], t
+    for t in seconds[1:7:2]:
+        assert _number(clipedit.frame_at(path, t, 80, info, FF)) == clipedit.frame_key(t, fps), t
 
 
 def _pictures(path):

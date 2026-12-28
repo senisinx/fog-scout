@@ -1892,6 +1892,11 @@ class ClipBase(QWidget):
                     self._ahead_read(*ahead)
                 continue
             t, quick, vf, size, path, info, shown = want
+            if shown is not None and shown.still:       # a still: the very picture the export holds, never a kept one
+                img = clipedit.frame_at(path, t, clipedit.PREVIEW_H, info, self.ffmpeg, vf=vf, size=size, held=True)
+                if img is not None and not self._closed:
+                    self.bridge.frame.emit(t, img, path, shown)
+                continue
             key = clipedit.frame_key(t, info.fps)
             with self._frames_lock:
                 cached = self._frames.get((path, vf, size, key))
@@ -2539,12 +2544,12 @@ class ClipBase(QWidget):
         # 1.57.174 (audit): what the boxes hide in the clip is hidden in its still too – the PNG showed the names
         hide = self._censor_args()
         boxes, style = clipedit.boxes_in(hide.get("censor") or (), t, t, still=True, fps=info.fps), hide.get("censor_style", "")
-        job = _SaveJob(self, out)
+        job, held = _SaveJob(self, out), getattr(part, "hold", 0) > 0
 
         def work():
             ok = False
             try:
-                img = clipedit.frame_at(path, t, info.height, info, ffmpeg, run=job.run_out)   # CR-018: stoppable
+                img = clipedit.frame_at(path, t, info.height, info, ffmpeg, run=job.run_out, held=held)   # CR-018: stoppable
                 if img is not None:
                     for box in boxes:
                         img = imageedit.censor_area(img, box,

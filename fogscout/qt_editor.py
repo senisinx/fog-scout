@@ -2691,7 +2691,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
 
         def work():
             try:
-                img = clipedit.frame_at(path, src_t, min(int(getattr(info, "height", 0) or 1080), 1440), info, ffmpeg)
+                img = clipedit.frame_at(path, src_t, min(int(getattr(info, "height", 0) or 1080), 1440), info, ffmpeg,
+                                        held=part.hold > 0)
                 found = finder.find(img, existing) if img is not None else None
             except Exception as e:                       # only the kind – nothing of the picture
                 log.warning("Text finden: unerwarteter Fehler %s", e.__class__.__name__)

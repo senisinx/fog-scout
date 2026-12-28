@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 from fogscout import clipedit, project, sequence, shorts  # noqa: E402
 from fogscout.clipedit import Part  # noqa: E402
 
+import test_censor_window as windowed  # noqa: E402
 import test_censor_zoom as zoomed  # noqa: E402
 from test_censor_zoom import AROUND, FF, FIXED, GREEN, MARK, _hint, _look, _picture, _project, _pump, _share, \
     _still, _video  # noqa: E402
@@ -681,3 +682,38 @@ def test_a_drag_ends_when_the_viewer_changes_its_size(editor, qapp, how, what):
     if what == "move":                                                        # the next drag is one again
         _drag(win, at(0.45, 0.45).toTuple(), at(0.55, 0.45).toTuple())
         assert win.preview.boxes[0][0] == pytest.approx(0.4, abs=0.02)
+
+
+# ------------------------------------------------------------------ the pictures kept for the next look
+@pytest.mark.parametrize("at", [1.0004, 0.3004, 5 / 30 + 0.0004])
+@pytest.mark.parametrize("ext", ["mp4", "mkv"])
+def test_a_box_from_a_kept_picture_on_hides_it(editor, qapp, tmp_path, ext, at):
+    path = windowed._numbered(str(tmp_path / f"n.{ext}"), "30")
+    win = editor(path)
+    _look(qapp, win, [Part(0, 2)], 0.6)
+    _timed(win)
+    with win._frames_lock:
+        win._frames.clear()
+    win._last_key = None
+    win.goto(at)
+    _still(qapp, win)
+    win.goto(clipedit.frame_key(at, 30) / 30)                                 # the next picture, kept from the read before
+    _still(qapp, win)
+    seen = windowed._number(_picture(win))
+    win.preview.selected = 0
+    win.box_from_here()
+    assert clipedit.box_hides(win.preview.boxes[0], 30.0)[0] <= seen / 30
+
+
+@pytest.mark.parametrize("at", [5 / 30, 7 / 30, 1.0004, 31 / 30 - 0.0004])
+@pytest.mark.parametrize("ext", ["mp4", "mkv"])
+def test_a_still_shows_the_picture_the_clip_holds(editor, qapp, tmp_path, ext, at):
+    """… also right after the pictures around it were read."""
+    path, out = windowed._numbered(str(tmp_path / f"n.{ext}"), "30"), str(tmp_path / "o.mp4")
+    win, parts = editor(path), [Part(0, 2), Part(at, at, hold=1.0)]
+    _look(qapp, win, parts, at)
+    _still(qapp, win)
+    win.goto(2.5)
+    _still(qapp, win)
+    assert clipedit.export(path, clipedit.Edit([parts[1]]), out, "exact", FF)[0]
+    assert windowed._number(_picture(win)) == windowed._number(windowed._pictures(out)[5])
