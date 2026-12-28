@@ -20,6 +20,8 @@ debug/
 user_maps/
 rounds.jsonl
 official.jsonl
+youtube_queue.json
+youtube_queue.json.broken
 rounds-archive.jsonl
 official-archive.jsonl
 backup/

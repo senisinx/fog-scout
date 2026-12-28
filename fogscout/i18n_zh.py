@@ -7287,4 +7287,46 @@ T = {
         '上传',
     '{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.':
         '再次上传 {file}？\n\n如果旧视频还在，它会保留在 YouTube 上。这次上传计入每日上限。完成后，这里的链接会指向新视频。',
+    'Solange YouTube-Uploads warten, bleiben die Tonauswahl für Sofort-Clips und „Nur den hörbaren Ton hochladen“ so, wie sie jetzt sind.':
+        '只要还有 YouTube 上传在等待，即时片段的声音选择和“仅上传可听到的声音”就保持现在的设置。',
+    'Warteschlange nicht gespeichert ({error}) – bis es klappt, geht nichts hoch':
+        '队列未保存（{error}）– 保存成功之前不会上传任何内容',
+    'Warteschlange nicht lesbar ({error}) – bis es klappt, geht nichts hoch':
+        '队列无法读取（{error}）– 读取成功之前不会上传任何内容',
+    'YouTube: {why}':
+        'YouTube：{why}',
+    'YouTube nimmt keine Daten mehr an':
+        'YouTube 不再接收数据',
+    'YouTube: ein Video ist vielleicht schon oben – bitte auf YouTube nachsehen':
+        'YouTube：有一个视频可能已经上传 – 请到 YouTube 上查看',
+    'wartet auf deine Antwort':
+        '等待你的回答',
+    'YouTube bestätigt den Upload nicht':
+        'YouTube 未确认上传',
+    'die Datei ist gerade nicht lesbar':
+        '文件目前无法读取',
+    'die Warteschlange ist gerade nicht lesbar':
+        '队列目前无法读取',
+    'YouTube: nicht eingereiht – {file}: {why}':
+        'YouTube：未加入队列 – {file}：{why}',
+    'Wartende YouTube-Uploads':
+        '等待中的 YouTube 上传',
+    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
+        '还有以前的上传在等待（{n}）：\n\n{files}\n\n要把它们上传到 YouTube 吗？在你回答之前都不会上传。“不上传”会将它们移出队列，文件会保留。',
+    '… und {n} weitere':
+        '……以及另外 {n} 个',
+    'Nicht hochladen':
+        '不上传',
+    'YouTube: {n} Uploads von früher aus der Warteschlange genommen.':
+        'YouTube：已将 {n} 个以前的上传移出队列。',
+    'YouTube: {n} Uploads von früher freigegeben.':
+        'YouTube：已允许 {n} 个以前的上传。',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start wieder in der Warteschlange.':
+        'YouTube：此更改尚未保存。如果 Fog Scout 在保存前退出，下次启动时 {file} 会重新出现在队列中。',
+    'YouTube: Die Upload-Warteschlange war nicht lesbar und beginnt leer. Die alte Datei liegt als {file} daneben.':
+        'YouTube：上传队列无法读取，现从空队列开始。旧文件以 {file} 的名称保存在旁边。',
+    'YouTube: {file} ist vielleicht schon oben – bitte auf YouTube nachsehen. Von selbst lädt Fog Scout das Video nicht noch einmal hoch.':
+        'YouTube：{file} 可能已经上传 – 请到 YouTube 上查看。Fog Scout 不会自行再次上传该视频。',
+    'YouTube: Die Warteschlange liess sich nicht leeren. Beim nächsten Start fragt Fog Scout, ob ihre Uploads hochgehen.':
+        'YouTube：无法清空队列。下次启动时，Fog Scout 会询问是否上传其中的内容。',
 }

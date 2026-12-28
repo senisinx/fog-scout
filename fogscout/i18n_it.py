@@ -7287,4 +7287,46 @@ T = {
         'Carica',
     '{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.':
         "Caricare di nuovo {file}?\n\nIl vecchio video resta su YouTube, se c'è ancora. Il caricamento conta per il limite giornaliero. Una volta completato, il link qui porta al nuovo video.",
+    'Solange YouTube-Uploads warten, bleiben die Tonauswahl für Sofort-Clips und „Nur den hörbaren Ton hochladen“ so, wie sie jetzt sind.':
+        'Finché ci sono caricamenti su YouTube in attesa, la scelta dell\'audio per le clip istantanee e "Carica solo l\'audio udibile" restano come sono adesso.',
+    'Warteschlange nicht gespeichert ({error}) – bis es klappt, geht nichts hoch':
+        'coda non salvata ({error}) – finché non riesce, non viene caricato nulla',
+    'Warteschlange nicht lesbar ({error}) – bis es klappt, geht nichts hoch':
+        'coda non leggibile ({error}) – finché non riesce, non viene caricato nulla',
+    'YouTube: {why}':
+        'YouTube: {why}',
+    'YouTube nimmt keine Daten mehr an':
+        'YouTube non accetta più dati',
+    'YouTube: ein Video ist vielleicht schon oben – bitte auf YouTube nachsehen':
+        'YouTube: un video forse è già online – controlla su YouTube',
+    'wartet auf deine Antwort':
+        'in attesa della tua risposta',
+    'YouTube bestätigt den Upload nicht':
+        'YouTube non conferma il caricamento',
+    'die Datei ist gerade nicht lesbar':
+        'al momento il file non è leggibile',
+    'die Warteschlange ist gerade nicht lesbar':
+        'al momento la coda non è leggibile',
+    'YouTube: nicht eingereiht – {file}: {why}':
+        'YouTube: non messo in coda – {file}: {why}',
+    'Wartende YouTube-Uploads':
+        'Caricamenti su YouTube in attesa',
+    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
+        'Ci sono ancora caricamenti precedenti in attesa ({n}):\n\n{files}\n\nCaricarli su YouTube? Finché non rispondi non ne viene caricato nessuno. "Non caricare" li toglie dalla coda, i file restano.',
+    '… und {n} weitere':
+        '… e altri {n}',
+    'Nicht hochladen':
+        'Non caricare',
+    'YouTube: {n} Uploads von früher aus der Warteschlange genommen.':
+        'YouTube: caricamenti precedenti rimossi dalla coda: {n}.',
+    'YouTube: {n} Uploads von früher freigegeben.':
+        'YouTube: caricamenti precedenti approvati: {n}.',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start wieder in der Warteschlange.':
+        'YouTube: non è ancora salvato. Se Fog Scout si chiude prima, al prossimo avvio {file} è di nuovo in coda.',
+    'YouTube: Die Upload-Warteschlange war nicht lesbar und beginnt leer. Die alte Datei liegt als {file} daneben.':
+        'YouTube: la coda dei caricamenti non era leggibile e riparte vuota. Il vecchio file resta accanto come {file}.',
+    'YouTube: {file} ist vielleicht schon oben – bitte auf YouTube nachsehen. Von selbst lädt Fog Scout das Video nicht noch einmal hoch.':
+        'YouTube: {file} forse è già online – controlla su YouTube. Fog Scout non carica di nuovo il video da solo.',
+    'YouTube: Die Warteschlange liess sich nicht leeren. Beim nächsten Start fragt Fog Scout, ob ihre Uploads hochgehen.':
+        'YouTube: non è stato possibile svuotare la coda. Al prossimo avvio Fog Scout chiede se caricarne i video.',
 }

@@ -7287,4 +7287,46 @@ T = {
         'アップロード',
     '{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.':
         '{file} をもう一度アップロードしますか？\n\n古い動画がまだあれば、YouTube に残ります。このアップロードは 1 日の上限に数えられます。完了すると、ここのリンクは新しい動画を指します。',
+    'Solange YouTube-Uploads warten, bleiben die Tonauswahl für Sofort-Clips und „Nur den hörbaren Ton hochladen“ so, wie sie jetzt sind.':
+        'YouTube へのアップロードが待機している間、インスタントクリップの音声の選択と「聞こえる音声だけをアップロード」は今の設定のままです。',
+    'Warteschlange nicht gespeichert ({error}) – bis es klappt, geht nichts hoch':
+        '待機リストを保存できません（{error}）– 保存できるまで何もアップロードしません',
+    'Warteschlange nicht lesbar ({error}) – bis es klappt, geht nichts hoch':
+        '待機リストを読み取れません（{error}）– 読み取れるまで何もアップロードしません',
+    'YouTube: {why}':
+        'YouTube：{why}',
+    'YouTube nimmt keine Daten mehr an':
+        'YouTube がデータを受け付けなくなりました',
+    'YouTube: ein Video ist vielleicht schon oben – bitte auf YouTube nachsehen':
+        'YouTube：動画がすでにアップロードされている可能性があります – YouTube で確認してください',
+    'wartet auf deine Antwort':
+        'あなたの回答を待っています',
+    'YouTube bestätigt den Upload nicht':
+        'YouTube がアップロードを確認しません',
+    'die Datei ist gerade nicht lesbar':
+        '今はファイルを読み取れません',
+    'die Warteschlange ist gerade nicht lesbar':
+        '今は待機リストを読み取れません',
+    'YouTube: nicht eingereiht – {file}: {why}':
+        'YouTube：待機リストに追加されませんでした – {file}：{why}',
+    'Wartende YouTube-Uploads':
+        '待機中の YouTube アップロード',
+    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
+        '以前のアップロードがまだ待機しています（{n}）：\n\n{files}\n\nYouTube にアップロードしますか？回答するまでどれもアップロードされません。「アップロードしない」で待機リストから外れます。ファイルは残ります。',
+    '… und {n} weitere':
+        '… 他 {n} 件',
+    'Nicht hochladen':
+        'アップロードしない',
+    'YouTube: {n} Uploads von früher aus der Warteschlange genommen.':
+        'YouTube：以前のアップロード {n} 件を待機リストから外しました。',
+    'YouTube: {n} Uploads von früher freigegeben.':
+        'YouTube：以前のアップロード {n} 件を許可しました。',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start wieder in der Warteschlange.':
+        'YouTube：この変更はまだ保存されていません。保存前に Fog Scout が終了すると、次回起動時に {file} が待機リストに戻ります。',
+    'YouTube: Die Upload-Warteschlange war nicht lesbar und beginnt leer. Die alte Datei liegt als {file} daneben.':
+        'YouTube：アップロードの待機リストを読み取れなかったため、空の状態で始めます。古いファイルは {file} として隣に残っています。',
+    'YouTube: {file} ist vielleicht schon oben – bitte auf YouTube nachsehen. Von selbst lädt Fog Scout das Video nicht noch einmal hoch.':
+        'YouTube：{file} はすでにアップロードされている可能性があります – YouTube で確認してください。Fog Scout がこの動画を自動でもう一度アップロードすることはありません。',
+    'YouTube: Die Warteschlange liess sich nicht leeren. Beim nächsten Start fragt Fog Scout, ob ihre Uploads hochgehen.':
+        'YouTube：待機リストを空にできませんでした。次回起動時に、中の動画をアップロードするか Fog Scout が確認します。',
 }

@@ -5754,4 +5754,46 @@ EN = {
         'Upload',
     '{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.':
         'Upload {file} once more?\n\nThe old video stays on YouTube if it is still there. The upload counts towards the daily limit. Once it is done, the link here leads to the new video.',
+    'Solange YouTube-Uploads warten, bleiben die Tonauswahl für Sofort-Clips und „Nur den hörbaren Ton hochladen“ so, wie sie jetzt sind.':
+        'As long as YouTube uploads are waiting, the sound chosen for instant clips and "Upload only the audible sound" stay as they are now.',
+    'Warteschlange nicht gespeichert ({error}) – bis es klappt, geht nichts hoch':
+        'queue not saved ({error}) – nothing goes up until it works',
+    'Warteschlange nicht lesbar ({error}) – bis es klappt, geht nichts hoch':
+        'queue not readable ({error}) – nothing goes up until it works',
+    'YouTube: {why}':
+        'YouTube: {why}',
+    'YouTube nimmt keine Daten mehr an':
+        'YouTube accepts no more data',
+    'YouTube: ein Video ist vielleicht schon oben – bitte auf YouTube nachsehen':
+        'YouTube: a video may already be up – please check on YouTube',
+    'wartet auf deine Antwort':
+        'waiting for your answer',
+    'YouTube bestätigt den Upload nicht':
+        'YouTube does not confirm the upload',
+    'die Datei ist gerade nicht lesbar':
+        'the file cannot be read right now',
+    'die Warteschlange ist gerade nicht lesbar':
+        'the queue cannot be read right now',
+    'YouTube: nicht eingereiht – {file}: {why}':
+        'YouTube: not queued – {file}: {why}',
+    'Wartende YouTube-Uploads':
+        'Waiting YouTube uploads',
+    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
+        'Uploads from earlier are still waiting ({n}):\n\n{files}\n\nShould they be uploaded to YouTube? None of them goes up until you answer. "Do not upload" takes them out of the queue, the files stay.',
+    '… und {n} weitere':
+        '… and {n} more',
+    'Nicht hochladen':
+        'Do not upload',
+    'YouTube: {n} Uploads von früher aus der Warteschlange genommen.':
+        'YouTube: uploads from earlier removed from the queue: {n}.',
+    'YouTube: {n} Uploads von früher freigegeben.':
+        'YouTube: uploads from earlier approved: {n}.',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start wieder in der Warteschlange.':
+        'YouTube: this is not saved yet. If Fog Scout ends before it is, {file} is in the queue again at the next start.',
+    'YouTube: Die Upload-Warteschlange war nicht lesbar und beginnt leer. Die alte Datei liegt als {file} daneben.':
+        'YouTube: the upload queue could not be read and starts empty. The old file is kept beside it as {file}.',
+    'YouTube: {file} ist vielleicht schon oben – bitte auf YouTube nachsehen. Von selbst lädt Fog Scout das Video nicht noch einmal hoch.':
+        'YouTube: {file} may already be up – please check on YouTube. Fog Scout does not upload the video again by itself.',
+    'YouTube: Die Warteschlange liess sich nicht leeren. Beim nächsten Start fragt Fog Scout, ob ihre Uploads hochgehen.':
+        'YouTube: the queue could not be emptied. At the next start Fog Scout asks whether its uploads go up.',
 }

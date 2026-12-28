@@ -7287,4 +7287,46 @@ T = {
         '업로드',
     '{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.':
         '{file}을(를) 다시 업로드할까요?\n\n이전 동영상이 아직 있다면 YouTube에 그대로 남습니다. 이 업로드는 일일 한도에 포함됩니다. 완료되면 여기의 링크가 새 동영상으로 연결됩니다.',
+    'Solange YouTube-Uploads warten, bleiben die Tonauswahl für Sofort-Clips und „Nur den hörbaren Ton hochladen“ so, wie sie jetzt sind.':
+        'YouTube 업로드가 대기 중인 동안에는 즉석 클립의 소리 선택과 ‘들리는 소리만 업로드’ 설정이 지금 그대로 유지됩니다.',
+    'Warteschlange nicht gespeichert ({error}) – bis es klappt, geht nichts hoch':
+        '대기열이 저장되지 않음({error}) – 저장될 때까지 아무것도 업로드하지 않습니다',
+    'Warteschlange nicht lesbar ({error}) – bis es klappt, geht nichts hoch':
+        '대기열을 읽을 수 없음({error}) – 읽을 수 있을 때까지 아무것도 업로드하지 않습니다',
+    'YouTube: {why}':
+        'YouTube: {why}',
+    'YouTube nimmt keine Daten mehr an':
+        'YouTube가 더 이상 데이터를 받지 않습니다',
+    'YouTube: ein Video ist vielleicht schon oben – bitte auf YouTube nachsehen':
+        'YouTube: 동영상이 이미 올라갔을 수 있습니다 – YouTube에서 확인하세요',
+    'wartet auf deine Antwort':
+        '답변을 기다리는 중',
+    'YouTube bestätigt den Upload nicht':
+        'YouTube가 업로드를 확인해 주지 않습니다',
+    'die Datei ist gerade nicht lesbar':
+        '지금은 파일을 읽을 수 없습니다',
+    'die Warteschlange ist gerade nicht lesbar':
+        '지금은 대기열을 읽을 수 없습니다',
+    'YouTube: nicht eingereiht – {file}: {why}':
+        'YouTube: 대기열에 추가되지 않음 – {file}: {why}',
+    'Wartende YouTube-Uploads':
+        '대기 중인 YouTube 업로드',
+    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
+        '이전 업로드가 아직 대기 중입니다({n}):\n\n{files}\n\nYouTube에 업로드할까요? 답변할 때까지 하나도 업로드되지 않습니다. ‘업로드 안 함’을 누르면 대기열에서 빠지고 파일은 그대로 남습니다.',
+    '… und {n} weitere':
+        '… 외 {n}개',
+    'Nicht hochladen':
+        '업로드 안 함',
+    'YouTube: {n} Uploads von früher aus der Warteschlange genommen.':
+        'YouTube: 이전 업로드 {n}개를 대기열에서 뺐습니다.',
+    'YouTube: {n} Uploads von früher freigegeben.':
+        'YouTube: 이전 업로드 {n}개를 허용했습니다.',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start wieder in der Warteschlange.':
+        'YouTube: 아직 저장되지 않았습니다. 저장되기 전에 Fog Scout가 종료되면 다음 시작 때 {file}이(가) 다시 대기열에 있습니다.',
+    'YouTube: Die Upload-Warteschlange war nicht lesbar und beginnt leer. Die alte Datei liegt als {file} daneben.':
+        'YouTube: 업로드 대기열을 읽을 수 없어 빈 상태로 시작합니다. 이전 파일은 옆에 {file}(으)로 남아 있습니다.',
+    'YouTube: {file} ist vielleicht schon oben – bitte auf YouTube nachsehen. Von selbst lädt Fog Scout das Video nicht noch einmal hoch.':
+        'YouTube: {file}이(가) 이미 올라갔을 수 있습니다 – YouTube에서 확인하세요. Fog Scout가 이 동영상을 스스로 다시 업로드하지는 않습니다.',
+    'YouTube: Die Warteschlange liess sich nicht leeren. Beim nächsten Start fragt Fog Scout, ob ihre Uploads hochgehen.':
+        'YouTube: 대기열을 비울 수 없습니다. 다음에 시작할 때 Fog Scout가 업로드할지 묻습니다.',
 }

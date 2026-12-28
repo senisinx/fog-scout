@@ -7287,4 +7287,46 @@ T = {
         'Загрузить',
     '{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.':
         'Загрузить {file} ещё раз?\n\nСтарое видео останется на YouTube, если оно ещё там. Загрузка учитывается в дневном лимите. Когда она завершится, ссылка здесь будет вести на новое видео.',
+    'Solange YouTube-Uploads warten, bleiben die Tonauswahl für Sofort-Clips und „Nur den hörbaren Ton hochladen“ so, wie sie jetzt sind.':
+        'Пока загрузки на YouTube ожидают, выбор звука для мгновенных клипов и «Загружать только слышимый звук» остаются такими, как сейчас.',
+    'Warteschlange nicht gespeichert ({error}) – bis es klappt, geht nichts hoch':
+        'очередь не сохранена ({error}) — пока это не удастся, ничего не загружается',
+    'Warteschlange nicht lesbar ({error}) – bis es klappt, geht nichts hoch':
+        'очередь не читается ({error}) — пока это не удастся, ничего не загружается',
+    'YouTube: {why}':
+        'YouTube: {why}',
+    'YouTube nimmt keine Daten mehr an':
+        'YouTube больше не принимает данные',
+    'YouTube: ein Video ist vielleicht schon oben – bitte auf YouTube nachsehen':
+        'YouTube: одно видео, возможно, уже загружено — проверьте на YouTube',
+    'wartet auf deine Antwort':
+        'ожидание вашего ответа',
+    'YouTube bestätigt den Upload nicht':
+        'YouTube не подтверждает загрузку',
+    'die Datei ist gerade nicht lesbar':
+        'файл сейчас не читается',
+    'die Warteschlange ist gerade nicht lesbar':
+        'очередь сейчас не читается',
+    'YouTube: nicht eingereiht – {file}: {why}':
+        'YouTube: не поставлено в очередь — {file}: {why}',
+    'Wartende YouTube-Uploads':
+        'Ожидающие загрузки на YouTube',
+    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
+        'Ещё ожидают прежние загрузки ({n}):\n\n{files}\n\nЗагрузить их на YouTube? До вашего ответа ни одна из них не загружается. «Не загружать» убирает их из очереди, файлы остаются.',
+    '… und {n} weitere':
+        '… и ещё {n}',
+    'Nicht hochladen':
+        'Не загружать',
+    'YouTube: {n} Uploads von früher aus der Warteschlange genommen.':
+        'YouTube: прежних загрузок убрано из очереди: {n}.',
+    'YouTube: {n} Uploads von früher freigegeben.':
+        'YouTube: прежних загрузок разрешено: {n}.',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start wieder in der Warteschlange.':
+        'YouTube: это ещё не сохранено. Если Fog Scout закроется раньше, при следующем запуске {file} снова будет в очереди.',
+    'YouTube: Die Upload-Warteschlange war nicht lesbar und beginnt leer. Die alte Datei liegt als {file} daneben.':
+        'YouTube: очередь загрузок не удалось прочитать, она начинается пустой. Старый файл сохранён рядом как {file}.',
+    'YouTube: {file} ist vielleicht schon oben – bitte auf YouTube nachsehen. Von selbst lädt Fog Scout das Video nicht noch einmal hoch.':
+        'YouTube: {file}, возможно, уже загружен — проверьте на YouTube. Сам Fog Scout это видео повторно не загружает.',
+    'YouTube: Die Warteschlange liess sich nicht leeren. Beim nächsten Start fragt Fog Scout, ob ihre Uploads hochgehen.':
+        'YouTube: не удалось очистить очередь. При следующем запуске Fog Scout спросит, загружать ли видео из неё.',
 }
