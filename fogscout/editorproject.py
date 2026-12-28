@@ -839,6 +839,11 @@ class ProjectMixin:
                 self._reg.rescue(slot, job, "wiederherstellung")
             self._pdirty = False
             return
+        if self._rescue_offer and not asked and slot.has_file and chash == slot.disk_content_hash:
+            # 1.62.9: a rescue copy is on offer and nothing but the view or a hash changed – written, the file counted as
+            # the newer one and the copy was never offered again. Once the question is answered, it is written
+            self._pdirty = False
+            return
         if slot.pid is None:
             if chash == slot.baseline_hash and not force:
                 self._pdirty = False

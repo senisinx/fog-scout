@@ -1284,6 +1284,23 @@ def test_a_rescue_copy_that_was_not_taken_stays(qapp, clip, tmp_path, monkeypatc
         assert sorted(x for x in _local(tmp_path) if ".rettung." in x) == copies
 
 
+def test_a_rescue_copy_nobody_answered_for_is_offered_again(qapp, clip, tmp_path, monkeypatch):
+    """The playhead alone was written on closing – the file counted as the newer one from then on."""
+    path, raw = _rescued(qapp, clip, tmp_path, monkeypatch, "conflict")
+    for _start in range(2):
+        reg = _again(tmp_path)
+        win = _window(qapp, clip, tmp_path, reg)
+        try:
+            assert _pump(qapp, lambda: win._project_loaded and win._pstate == "bound")
+            assert win.notice.key == "rescue"
+            win.goto(5.0)
+        finally:
+            _close(qapp, win)
+            assert reg.wait_idle(30)
+            reg.stop()
+        assert _read(path) == raw
+
+
 def test_a_rescue_copy_of_the_save_the_file_holds_is_no_news(qapp, clip, tmp_path, held):
     """Quitting during a slow save: the state goes to a rescue copy as well, then the save ends."""
     _saved(qapp, clip, tmp_path, held.reg, 3.0)
