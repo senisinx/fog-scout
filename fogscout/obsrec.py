@@ -678,13 +678,17 @@ PICTURE_FORMATS = "gif,png_pipe,image2"
 PICTURE_EXTS = (".gif", *STILL_EXTS)
 
 
-def media_input(path: str, parts: str | None = None) -> list[str]:
+def media_input(path: str, parts: str | None = None, kind: str = "") -> list[str]:
     """The ffmpeg arguments that open ``path`` (in place of ``-i path``): only as what its name stands for
     (MEDIA_FORMATS, for PICTURE_EXTS PICTURE_FORMATS). ``parts``: ``path`` is a concat list the program itself just
-    wrote, whose entries are opened only as these formats – never a file from elsewhere."""
+    wrote, whose entries are opened only as these formats – never a file from elsewhere. ``kind`` (1.62): what ffmpeg
+    found the file to be when it was opened with the whole list (clipedit.Info.kind) – then only that one, a kind that is
+    not on the list changes nothing: the list is most of a montage's command line, which Windows ends at 32767 characters."""
     if parts is not None:
         return ["-f", "concat", "-safe", "0", "-format_whitelist", "concat," + parts, "-i", path]
     formats = PICTURE_FORMATS if str(path).lower().endswith(PICTURE_EXTS) else MEDIA_FORMATS
+    if kind in formats.split(","):
+        formats = kind
     return ["-format_whitelist", formats, "-i", path]
 
 

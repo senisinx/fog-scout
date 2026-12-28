@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Montaggi con moltissime scene 1.62** – I montaggi con ben oltre cento scene si possono di nuovo salvare, e un'esportazione che legge molte scene usa meno memoria. Se un montaggio è comunque troppo grande per una sola esportazione, Fog Scout ora lo dice chiaramente invece di parlare di un nome di file troppo lungo: dividilo in due esportazioni.
 - **Testi interi nelle finestre piccole 1.61.15** – Nelle finestre piccole e con il testo grande, record, configurazione, resoconto della partita e scelta dei timer non vengono più tagliati.
 - **Il vecchio pulsante sulla barra delle applicazioni funziona di nuovo 1.61.14** – Se avevi aggiunto Fog Scout alla barra delle applicazioni molto tempo fa e il clic non faceva più nulla, il pulsante lo avvia di nuovo: apri Fog Scout una volta dal menu Start, il pulsante viene riparato da solo.
 - **Hartshorne Mall in altre lingue 1.61.13** – In giapponese, cinese semplificato e portoghese brasiliano la mappa e il suo reame hanno i nomi delle note ufficiali della patch; prima avevano solo quelli inglesi.

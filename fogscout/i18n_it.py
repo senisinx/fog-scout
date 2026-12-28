@@ -5130,6 +5130,8 @@ T = {
         'Il sottotitolo selezionato finisce alla testina.',
     'Die Vorschau zeigt das fertige Hochformat mit Titel und Untertiteln – Zeichnungen und Zensur sind im Export drin, hier nicht zu sehen.':
         "L'anteprima mostra il video verticale finito con titolo e sottotitoli – disegni e censura sono nell'esportazione, non mostrati qui.",
+    'Dieser Schnitt hat zu viele Teile, Zeichnungen oder Untertitel für einen Export – auf zwei Exporte verteilen.':
+        'Questo montaggio ha troppe parti, disegni o sottotitoli per una sola esportazione: dividilo in due esportazioni.',
     'Ein Short ist höchstens {limit} min lang, dieser Schnitt {seconds} s – kürzer schneiden.':
         'Uno short dura al massimo {limit} min, questo montaggio {seconds} s – accorcialo.',
     'Endet hier':

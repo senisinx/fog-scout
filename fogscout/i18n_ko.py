@@ -5130,6 +5130,8 @@ T = {
         '선택한 자막이 재생 헤드에서 끝납니다.',
     'Die Vorschau zeigt das fertige Hochformat mit Titel und Untertiteln – Zeichnungen und Zensur sind im Export drin, hier nicht zu sehen.':
         '미리 보기는 제목과 자막이 들어간 완성된 세로 동영상을 보여 줍니다 – 그림과 가리기는 내보내기에 들어가며 여기에는 표시되지 않습니다.',
+    'Dieser Schnitt hat zu viele Teile, Zeichnungen oder Untertitel für einen Export – auf zwei Exporte verteilen.':
+        '이 편집은 파트, 그림 또는 자막이 너무 많아 한 번에 내보낼 수 없습니다 – 두 번으로 나누어 내보내세요.',
     'Ein Short ist höchstens {limit} min lang, dieser Schnitt {seconds} s – kürzer schneiden.':
         '쇼츠는 최대 {limit}분인데 이 편집은 {seconds}초입니다 – 더 짧게 자르세요.',
     'Endet hier':
