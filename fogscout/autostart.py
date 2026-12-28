@@ -10,8 +10,9 @@ regions (hostsedit) and by the setup itself.
   shortcuts                 straight to FogScout.exe or, from a checkout, start.bat (minimised console)
   start with Windows        a shortcut in the user's Startup folder ("tray") – the user may change it without rights
   task "Fog Scout - <user>" on demand, normal rights: only made with administrator rights (the setup). The setup starts
-                            the program through it (never with its own rights), and taskbar buttons pinned before
-                            1.57.196 run it. The logon task of before is removed.
+                            the program through it (never with its own rights), and taskbar buttons pinned from 1.57.191 to
+                            1.57.195 run it. The logon task of before is removed, and so is the task "Fog Scout" of before
+                            1.57.191: a button pinned then is pointed at the program (repair_pins).
 
 From a checkout: cmd /d /c .\\start.bat [tray] in the program folder (working directory). 1.8.45: the folder is never
 part of the command line – cmd would read "&" in it as a second command and expand "%…%".
@@ -176,14 +177,19 @@ def relaunch_command() -> str:
 def shortcut_script(root: str, icon: str, folder: str = "Desktop", exe: str | None = None, tray: bool = False) -> str:
     """PowerShell: a shortcut in ``folder`` ("Desktop", "Programs" = Start menu, "Startup" = with Windows,
     "CommonPrograms" = for all users) straight to the program; ``tray``: starts in the notification area."""
+    return "\n".join(["$ErrorActionPreference = 'Stop'",
+                      f"$lnk = Join-Path ([Environment]::GetFolderPath({_q(folder)})) {_q(LINK_NAME)}",
+                      "$s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)",
+                      *_link_lines(root, icon, exe, tray)])
+
+
+def _link_lines(root: str, icon: str, exe: str | None, tray: bool = False) -> list:
+    """PowerShell: the shortcut ``$s`` (the file ``$lnk``) starts the program; saved, and its path written out."""
     if exe:
         target, args, root = os.path.abspath(exe), "--tray" if tray else "", os.path.dirname(os.path.abspath(exe))
     else:
         target, args = _system_exe("cmd.exe"), bat_args(tray)
     lines = [
-        "$ErrorActionPreference = 'Stop'",
-        f"$lnk = Join-Path ([Environment]::GetFolderPath({_q(folder)})) {_q(LINK_NAME)}",
-        "$s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)",
         f"$s.TargetPath = {_q(target)}",
         f"$s.Arguments = {_q(args)}",
         f"$s.WorkingDirectory = {_q(os.path.abspath(root))}",
@@ -192,8 +198,51 @@ def shortcut_script(root: str, icon: str, folder: str = "Desktop", exe: str | No
     ]
     if icon:
         lines.append(f"$s.IconLocation = {_q(os.path.abspath(icon) + ',0')}")
-    lines += ["$s.Save()", "Write-Output $lnk"]
-    return "\n".join(lines)
+    return lines + ["$s.Save()", "Write-Output $lnk"]
+
+
+def pins_script(links, tasks, root: str, icon: str, exe: str | None = None) -> str:
+    """PowerShell: those of the shortcuts ``links`` that do nothing but run one of ``tasks`` start the program itself."""
+    ours = ", ".join(_q(f'/run /tn "{name}"') for name in tasks)
+    return "\n".join(["$ErrorActionPreference = 'Stop'", "$shell = New-Object -ComObject WScript.Shell",
+                      f"foreach ($lnk in @({', '.join(map(_q, links))})) {{ try {{", "$s = $shell.CreateShortcut($lnk)",
+                      f"if ($s.TargetPath -ine {_q(_system_exe('schtasks.exe'))} -or @({ours}) -cnotcontains $s.Arguments.Trim()) "
+                      "{ continue }", *_link_lines(root, icon, exe), "} catch { } }"])
+
+
+def repair_pins(root: str, folder: str | None = None) -> list:
+    """A taskbar button is a shortcut of its own (User Pinned\\TaskBar). One pinned before 1.57.191 runs the task "Fog Scout",
+    which is gone since each account has its own: a click did nothing. Only shortcuts that run a task of ours which is not
+    there (any more) are changed, everything else in the folder is only looked at. Returns the changed ones."""
+    if folder is None:
+        from .paths import known_folder
+        pinned = known_folder("UserPinned")
+        folder = os.path.join(pinned, "TaskBar") if pinned else ""
+    if not IS_WIN or not folder:
+        return []
+    found = {}
+    try:
+        files = [e for e in os.scandir(folder) if e.name.lower().endswith(".lnk") and e.is_file(follow_symlinks=False)]
+    except OSError:
+        return []
+    names = dict.fromkeys((TASK, task_name(), OLD_TASK))
+    for entry in files:
+        try:
+            with open(entry.path, "rb") as fh:
+                data = fh.read(65536)
+        except OSError:
+            continue
+        runs = [n for n in names if f'/run /tn "{n}"'.encode("utf-16-le") in data]       # as Fog Scout wrote it
+        if runs:
+            found[entry.path] = runs
+    gone = [n for n in names if any(n in runs for runs in found.values()) and not task_exists(n)]
+    if not gone:
+        return []
+    ok, out = powershell(pins_script(sorted(found), gone, app_root(root), _icon_of(app_root(root)), frozen_exe()))
+    changed = [p for p in out.splitlines() if p in found] if ok else []
+    for path in changed:
+        set_link_app_id(path)
+    return changed
 
 
 def _system_exe(*parts: str) -> str:
