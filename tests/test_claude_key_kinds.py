@@ -62,6 +62,14 @@ def test_two_keys_in_a_row_are_none():
             for name in askai.SERVICES if _valid(name, a + b)] == []
 
 
+def test_the_beginning_in_front_of_another_key_makes_no_claude_key_of_it():
+    """Before: "sk" counted as a kind, so the whole key of another service went to Anthropic."""
+    behind = [k for keys in OTHERS.values() for k in keys if k.startswith("sk-")] + CLAUDE + [HEAD + "oat01-" + REST,
+                                                                                               "sk-" + REST]
+    assert [k[:13] for k in behind if _valid("claude", HEAD + k)] == []
+    assert _valid("claude", HEAD + "skx-" + REST) and _valid("claude", HEAD + "ask-" + REST)
+
+
 @pytest.mark.parametrize("key", [KNOWN, PERSONAL], ids=["api03", "usr"])
 @pytest.mark.parametrize("code", [400, 401, 403, 500])
 def test_the_key_is_in_no_log_error_or_diagnosis(card, monkeypatch, caplog, key, code):
