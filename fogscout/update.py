@@ -7,7 +7,8 @@ Run by start.bat with the program's Python, before the program starts:
         3     begin anew: the new version is there whole, or start.bat is another file than when this began
         4     stop, start nothing: the program files are not certain to be of one version
     python fogscout\\update.py --deps     install packages if requirements*.txt changed since last time; 4 as above
-    python .venv\\update_repair.py --repair     a copy of this file, there as long as the note below: only tidy up
+    python .venv\\update_repair.py --repair     a copy of this file, there as long as the note below: only tidy up; 3 =
+                                         start.bat is another file than before, 0 = anything else
 
 Standard library only (it runs before anything else and must not depend on the packages).
 Only safe updates: on branch main, no own changes to tracked files, fast-forward only.
@@ -113,6 +114,12 @@ EN = {
     "starten, dann diese Datei löschen.":
         "Update skipped: another git program is at work in the program folder (“{name}”). If none runs any more: restart the "
         "PC, then delete that file.",
+    "Update übersprungen: Der Ordner „{name}“ im Programmordner ist eine Verknüpfung zu einem anderen Ordner, und durch "
+    "eine Verknüpfung schreibt das Update nichts. Fog Scout läuft in der alten Version weiter. Für Updates bitte die "
+    "Verknüpfung entfernen und den echten Ordner mit seinem Inhalt an diese Stelle legen, dann Fog Scout noch einmal starten.":
+        "Update skipped: the folder “{name}” in the program folder is a link to another folder, and the update writes nothing "
+        "through a link. Fog Scout goes on in the old version. To get updates, please remove the link and put the real folder "
+        "with its contents in its place, then start Fog Scout again.",
     "Update übersprungen: „{name}“ hat eigene Änderungen, die git nicht beachten soll (skip-worktree oder "
     "assume-unchanged).":
         "Update skipped: “{name}” has changes of your own that git was told to overlook (skip-worktree or assume-unchanged).",
@@ -652,6 +659,14 @@ def _inside(root: str, path: str) -> bool:
     return os.path.normcase(real) == os.path.normcase(here)
 
 
+def _linked(root: str, files) -> str:
+    """The folder of the program that is a link or junction and has files of the update behind it, "" = none."""
+    for path in (f[0] for f in files):
+        if not _inside(root, path):
+            return next((path[:i] for i, c in enumerate(path) if c == "/" and not _inside(root, path[:i] + "/x")), path)
+    return ""
+
+
 def _read(root: str, path: str, most: int):
     """The bytes of the file as it is now, one more than ``most`` at the utmost; None = there is none. OSError: it cannot be
     read, is no file, or is not ours to touch."""
@@ -789,8 +804,6 @@ def _put_back(root: str, note: dict, path: str, old_id: str, what: str, seen, kn
     def still():
         return _read(root, path, len(seen or b"")) == seen
     if not old_id:
-        if what == "zeros" and len(seen) != len(_content(root, note, "new", path, known) or b""):
-            return True                                      # git gives it another length: somebody else made it
         return what == "gone" or _patiently(lambda: os.remove(full), still)
     data = _content(root, note, "old", path, known)
     return data is not None and _set(root, path, data, still, what == "gone")
@@ -970,6 +983,9 @@ def _restore(root: str, note: dict):
     files.sort(key=lambda f: (bool(f[2]), f[0].encode()))    # as git works: what goes, then what comes, by its name
     known = _known(root, note, files)
     looks = [_look(root, note, *f, known) for f in files]
+    looks = [("other", None) if what == "zeros" and not f[1]             # git gives a new file another length: somebody
+             and len(data) != len(_content(root, note, "new", f[0], known) or b"") else (what, data)     # else made it
+             for f, (what, data) in zip(files, looks)]
     if any(f[1] and what == "other" for f, (what, _data) in zip(files, looks)):        # other line ends since the clone
         kept = _as_written(root)
         looks = [("old", None) if f[1] and look[0] == "other" and f[0] in kept else look for f, look in zip(files, looks)]
@@ -1026,7 +1042,7 @@ def _damaged(root, path) -> bool:
 def _arrived(root: str, note: dict, held: bool) -> bool:
     """HEAD is the new version: are the files of the update as it has them? By their content – after a power cut a file may
     be nothing but zeros, with the size and time git remembers. Such a one is written again; any other content may be
-    somebody's. Files the update has nothing to do with do not count."""
+    somebody's. Files the update has nothing to do with do not count. Only on the note's own branch a file is changed."""
     every = _changed_files(root, note["old"], note["new"])
     if every is None:
         return False
@@ -1039,18 +1055,24 @@ def _arrived(root: str, note: dict, held: bool) -> bool:
         time.sleep(pause)                                    # perhaps only held open right now
     else:
         return False                                         # the next time
-    for path, old_id, new_id in every if held else ():       # one held open while git took it away: git only warns
+    ours = held and _at(root, note["branch"], note["new"])
+    came = {f[0].lower() for f in files}                     # a name with only its case changed is the new file here
+    for path, old_id, new_id in every if ours else ():       # one held open while git took it away: git only warns
         full = os.path.join(root, path)
-        if not new_id and os.path.lexists(full) and not _indexed(root, path):
-            _patiently(lambda: os.remove(full), lambda: _look(root, note, path, old_id, "", {})[0] == "old")
-    zeros = {path: seen for path, (what, seen) in looks.items() if what == "zeros"}
+
+        def still():
+            what, seen = _look(root, note, path, old_id, "", {})
+            return what == "old" and _read(root, path, len(seen)) == seen        # git took its time to compare
+        if not new_id and path.lower() not in came and os.path.lexists(full) and not _indexed(root, path):
+            _patiently(lambda: os.remove(full), still)
+    zeros = {path: seen for path, (what, seen) in looks.items() if what == "zeros" and ours}
     for path, seen in zeros.items():
         data = _content(root, note, "new", path, known)
-        if not held or data is None or not _set(root, path, data, lambda: _read(root, path, len(seen)) == seen):
+        if data is None or not _set(root, path, data, lambda: _read(root, path, len(seen)) == seen):
             return False
     if zeros:
         _index(root, "update-index", "-q", "--refresh")
-    strange = {path: what for path, (what, _data) in looks.items() if what not in ("new", "same", "zeros")}
+    strange = {path: what for path, (what, _data) in looks.items() if what not in ("new", "same") and path not in zeros}
     if strange:                                              # an own content git was told not to look at may stay, and in a
         told = _marked_files(root)                           # sparse checkout a file git leaves out may be missing
         sparse = "gone" if _git(root, "config", "--type=bool", "--get", "core.sparseCheckout") == (0, "true") else ""
@@ -1132,6 +1154,12 @@ def _obstacle(root, new, files) -> str:
     odd = odd or [_same_names(root, new)]
     if odd[0]:                                               # could not be written here, or not be taken back
         return _t(root, "Update fehlgeschlagen, alter Stand bleibt: {error}", error=repr(odd[0]))
+    link = _linked(root, files)
+    if link:                                                 # git would write through it, and nobody could take that back
+        return _t(root, "Update übersprungen: Der Ordner „{name}“ im Programmordner ist eine Verknüpfung zu einem anderen "
+                        "Ordner, und durch eine Verknüpfung schreibt das Update nichts. Fog Scout läuft in der alten "
+                        "Version weiter. Für Updates bitte die Verknüpfung entfernen und den echten Ordner mit seinem "
+                        "Inhalt an diese Stelle legen, dann Fog Scout noch einmal starten.", name=link)
     taken = _in_the_way(root, files)
     if taken:
         return _t(root, "Update übersprungen: Es bringt „{name}“, und etwas mit diesem Namen liegt schon im "
@@ -1399,10 +1427,11 @@ def main(argv) -> int:
             lock = _lock(root, venv)
         except OSError:
             lock = None
+        before = _start_bat(root)
         if lock:
             with lock:
                 _finish_earlier(root)
-        return 0
+        return UPDATED if before is not None and _start_bat(root) != before else 0       # cmd must not read on in it
     if "--deps" in argv:
         _write_status(venv, _packages(root, venv))
         if not os.path.lexists(_note_path(root)):

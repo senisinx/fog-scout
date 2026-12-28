@@ -436,7 +436,7 @@ def test_start_bat_stops_also_when_the_updater_itself_is_half_written(start, fol
 def test_start_bat_waits_for_a_key_before_its_window_closes(folder):
     line = next(t for t in _read("start.bat").splitlines() if "fogscout\\update.py\" &" in t)
     stop = line.index("pause")
-    assert line.index("errorlevel 4") < stop < line.index("exit /b 4") < line.index("errorlevel 3")
+    assert line.index("errorlevel 4") < stop < line.index("exit /b 4") < line.index("else if errorlevel 3")
 
 
 # ------------------------------------------------------------------ two starts at once

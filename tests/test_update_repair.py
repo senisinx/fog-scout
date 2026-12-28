@@ -656,3 +656,177 @@ def test_git_has_no_file_that_gitignore_names():
 
 def test_the_privacy_page_names_the_copy():
     assert _read("PRIVACY.md").count(HELPER) == 2                                  # German and English
+
+
+# ------------------------------------------------------------------ 8: names, links, other branches, cmd
+def _names(folder):
+    return sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*")
+                  if p.is_file() and not {".git", ".venv", "__pycache__"} & set(p.relative_to(folder).parts))
+
+
+@pytest.mark.parametrize("old,new", [("own.py", "Own.py"), ("docs", "Docs")], ids=["file", "folder"])
+def test_a_name_that_changed_only_its_case_since_is_there(folder, old, new):
+    """Over two releases, and the user leaves the one between out."""
+    dev = folder.parent / "dev"
+    _publish(folder, {"docs/a.txt": "1\n", "docs/b.txt": "1\n"})
+    assert up.update(str(folder))[0] == 3
+    git(dev, "mv", old, "between")
+    _publish(folder)
+    git(dev, "mv", "between", new)
+    _publish(folder)
+    assert up.update(str(folder))[0] == 3
+    assert _names(folder) == sorted(git(folder, "ls-files", "-z").stdout.strip("\0").split("\0"))
+    assert git(folder, "status", "--porcelain").stdout == "" and up.update(str(folder))[0] == 0
+
+
+def test_what_is_saved_while_git_compares_stays(folder, monkeypatch):
+    _came(folder, monkeypatch, lambda: _put(folder, "gone.py", b"g = 1\n"))        # other line ends: git has to compare
+    real, times = up._git, []
+
+    def saved(root, *args, **kw):
+        out = real(root, *args, **kw)
+        if args[0] == "hash-object" and "--path=gone.py" in args:
+            times.append(1)
+            _put(folder, "gone.py", b"MINE\r\n")
+        return out
+    monkeypatch.setattr(up, "_git", saved)
+    assert _whole(folder) and times and (folder / "gone.py").read_bytes() == b"MINE\r\n"
+
+
+@pytest.mark.parametrize("where", [["switch", "-c", "mine"], ["checkout", "--detach"]], ids=["branch", "detached"])
+@pytest.mark.parametrize("index", [True, False])
+def test_on_another_branch_no_file_is_changed(folder, monkeypatch, where, index):
+    old = (folder / "gone.py").read_bytes()
+    _came(folder, monkeypatch, index=index)
+    if index:
+        git(folder, *where)
+    else:                                                          # its index waits still, only HEAD goes elsewhere
+        git(folder, "branch", "mine")
+        (folder / ".git" / "HEAD").write_text("ref: refs/heads/mine\n" if where[0] == "switch" else head(folder) + "\n")
+    _put(folder, "gone.py", old)
+    assert _whole(folder) and _is_new(folder) and (folder / "gone.py").read_bytes() == old
+
+
+def test_zeros_on_another_branch_stay_and_the_way_out_helps(folder, monkeypatch):
+    _came(folder, monkeypatch, index=True)
+    git(folder, "switch", "-c", "mine")
+    _zeros(folder / "aaa.py")
+    code, msg = up._finish_earlier(str(folder))
+    assert code == 4 and not (folder / "aaa.py").read_bytes().strip(b"\0")
+    for command in _way_out(msg):
+        git(folder, *command.split())
+    assert _whole(folder) and _is_new(folder)
+
+
+@pytest.mark.parametrize("text", [b"b =", b""])
+@pytest.mark.parametrize("more", [-3, 90, 0])
+def test_only_zeros_of_the_length_git_gives_say_how_far_it_came(folder, monkeypatch, text, more):
+    assert up.update(str(folder))[0] == 3
+    _publish(folder, {"a.bin": "a = 1234567\n", "b.txt": "b = 1234567\n"})
+    _cut_off(folder, monkeypatch, lambda: None)
+    _put(folder, "a.bin", bytes(len(_new_bytes(folder, "a.bin")) + more))
+    _put(folder, "b.txt", text)
+    up._finish_earlier(str(folder))
+    assert ((folder / "a.bin").exists(), (folder / "b.txt").exists()) == (bool(more), bool(more))
+
+
+def _junction(at, to):
+    subprocess.run(["cmd", "/c", "mklink", "/J", str(at), str(to)], check=True, capture_output=True)
+
+
+@windows
+@pytest.mark.parametrize("lang", ["de", "en"])
+@pytest.mark.parametrize("name", ["docs/in/a.txt", "docs/in/b.txt"], ids=["changed file", "new file"])
+def test_a_folder_that_is_a_link_is_named_and_the_program_starts(folder, monkeypatch, name, lang):
+    monkeypatch.setattr(up, "_lang", lang)
+    _publish(folder, {"docs/in/a.txt": "1\n"})
+    assert up.update(str(folder))[0] == 3
+    away = folder.parent / "elsewhere"
+    (folder / "docs").rename(away)
+    _junction(folder / "docs", away)
+    try:
+        _publish(folder, {name: "2\n"})
+        before, at = {p.name: p.read_bytes() for p in (away / "in").iterdir()}, head(folder)
+        for _ in range(2):
+            code, msg = up.update(str(folder))
+            assert code == 1 and {"de": "Der Ordner „docs“", "en": "the folder “docs”"}[lang] in msg and "\n" not in msg, msg
+        state, msg, can = up.check(str(folder))
+        assert state == "available" and not can and "docs" in msg
+        assert head(folder) == at and _free(folder) and {p.name: p.read_bytes() for p in (away / "in").iterdir()} == before
+    finally:
+        os.rmdir(folder / "docs")                                                  # only the link
+    away.rename(folder / "docs")                                                   # what the message says
+    assert up.update(str(folder))[0] == 3 and (folder / name).read_text() == "2\n"
+
+
+@windows
+def test_nothing_is_written_through_a_link_in_the_place_of_a_new_folder(folder):
+    outside = folder.parent / "outside"
+    outside.mkdir()
+    _junction(folder / "new", outside)
+    try:
+        code, msg = up.update(str(folder))
+        assert code == 1 and "„new“" in msg and not list(outside.iterdir()) and _free(folder), msg
+    finally:
+        os.rmdir(folder / "new")
+    assert up.update(str(folder))[0] == 3
+
+
+@windows
+def test_a_link_the_update_has_nothing_to_do_with_does_not_matter(folder):
+    outside = folder.parent / "outside"
+    outside.mkdir()
+    write(folder / ".git" / "info" / "exclude", "user_maps\n")
+    _junction(folder / "user_maps", outside)
+    try:
+        assert up.update(str(folder))[0] == 3
+    finally:
+        os.rmdir(folder / "user_maps")
+
+
+@windows
+@pytest.mark.parametrize("more", [3, 10, 20, 40, 80])
+def test_start_bat_begins_anew_when_the_copy_changed_it_and_the_note_stays(start, folder, monkeypatch, more):
+    text = _read("start.bat").replace("@echo off\n", "@echo off\n" + "rem new new new\n" * more, 1)
+    _publish(folder, {"start.bat": text + "rem end\n"})
+    _cut_off(folder, monkeypatch, lambda: (_put_new(folder, *NEW, "start.bat"), (folder / "gone.py").unlink()))
+    write(folder / ".git" / "info" / "exclude", "settings.json\n")
+    write(folder / "settings.json", '{"auto_update": false}')
+    helper = folder / ".venv" / HELPER
+    whole = helper.read_text(encoding="utf-8")
+    write(helper, whole.replace('\nif __name__ == "__main__":', '\n_drop_note = lambda root: False\nif __name__ == "__main__":'))
+    code, out, started, pip = start("tray")
+    assert (code, started, len(pip)) == (0, ["1.0.0 --tray"], 1), out
+    assert not any(word in out for word in ("nicht erkannt", "nicht gefunden", "not recognized", "falsch geschrieben")), out
+
+
+@windows
+@pytest.mark.parametrize("what", ["start.bat", "aaa.py", "nothing"])
+def test_the_copy_says_whether_it_changed_start_bat(folder, monkeypatch, what):
+    _cut_off(folder, monkeypatch, lambda: _put_new(folder, *([what] if what != "nothing" else [])))
+    r = subprocess.run([sys.executable, "-I", str(folder / ".venv" / HELPER), "--repair"], capture_output=True, timeout=100)
+    assert r.returncode == (3 if what == "start.bat" else 0) and _free(folder), r
+
+
+@windows
+def test_the_copy_takes_no_module_from_beside_it(start, folder, monkeypatch):
+    _cut_off(folder, monkeypatch, lambda: _put_new(folder, "aaa.py"))
+    write(folder / ".venv" / "json.py", "raise SystemExit(0)\n")
+    code, out, started, _pip = start("tray")
+    assert code == 0 and started == ["2.0.0 --tray"] and TOLD not in out, out      # the copy did it, not the updater
+
+
+@windows
+def test_start_bat_starts_nothing_when_the_packages_were_left_out(start, folder):
+    """--deps answers 4, and right after that the other start is through."""
+    text = _read(UPDATER)
+    write(folder / UPDATER, text.replace('\nif __name__ == "__main__":',
+                                         '\n_show_console = lambda: os.remove(os.path.join(".venv", NOTE_FILE))\nif __name__ == "__main__":'))
+    write(folder / ".venv" / NOTE, "{}")
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("DBDMS_")}
+    cmd = os.path.join(os.environ["SystemRoot"], "System32", "cmd.exe")
+    r = subprocess.run([cmd, "/d", "/c", r".\start.bat"], cwd=folder, env=dict(env, DBDMS_LANG="de", DBDMS_UPDATED="1"),
+                       stdin=subprocess.DEVNULL, capture_output=True, timeout=100, creationflags=0x08000000)
+    out = r.stdout.decode("utf-8", "replace")
+    assert r.returncode == 4 and "noch einmal starten" in out and not (folder / ".venv" / NOTE).exists(), out
+    assert not (folder / "started.txt").exists() and not (folder / "pip.txt").exists()
