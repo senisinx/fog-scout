@@ -202,6 +202,18 @@ def box_px(box, size: tuple) -> tuple:
     return x0, y0, x1, y1
 
 
+def censored(boxes, *look) -> tuple:
+    """What a picture hides, to compare (``censor_changed``): the boxes and their ``look`` – the style (CENSOR_STYLES) and
+    how the picture is turned below them."""
+    return [list(b) for b in boxes], look
+
+
+def censor_changed(before: tuple, now: tuple) -> bool:
+    """FSC-0040: other places are hidden, or in another way. A box taken away counts too: the same one drawn again may lie
+    on something else by then."""
+    return bool(before[0] or now[0]) and before != now
+
+
 def censor_area(img: Image.Image, box, style: str) -> Image.Image:
     """``img`` with ``box`` (fractions) made unreadable: coarse blocks, blurred or black."""
     x0, y0, x1, y1 = box_px(box, img.size)

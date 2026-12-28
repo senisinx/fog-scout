@@ -94,6 +94,8 @@ def ui_layout(w, reg: dict):
             node["px"] = int(w._dbdms_px)
         if getattr(w, "_dbdms_px_max", None):        # 1.55: … that grows to this width where its row has room
             node["px_max"] = int(w._dbdms_px_max)
+        if getattr(w, "_dbdms_whole", None):         # FSC-0061: … and is never narrower than its longest entry
+            node["whole"] = True
         if getattr(w, "_dbdms_slot", None):          # 1.57.95: drawn as a place of a build (the calculator)
             node["slot"] = str(w._dbdms_slot)
         if getattr(w, "_dbdms_name", None):          # 1.55.7: the accessible name of a choice without a label

@@ -6,6 +6,7 @@ never carries the request's ``Authorization``/``Cookie`` along – urllib's own 
 request to the new address, so a token for Spotify, Google or Anthropic would go wherever a redirect pointed."""
 from __future__ import annotations
 
+import contextlib
 import functools
 import http.client
 import socket
@@ -145,6 +146,7 @@ class _Timed:
     back)."""
     ends = wanted = None
     came = False                                              # whether a byte of an answer did
+    ended = False                                             # the other side closed the line while more was read
     PIECE = 65536
 
     def _left(self):
@@ -157,7 +159,7 @@ class _Timed:
     def recv_into(self, *args, **kwargs):
         self._left()
         n = super().recv_into(*args, **kwargs)
-        self.came = self.came or n > 0
+        self.came, self.ended = self.came or n > 0, self.ended or n == 0
         return n
 
     def sendall(self, data, *args, **kwargs):           # through ``send`` for every piece, whatever socket is below
@@ -183,12 +185,30 @@ class TimedTcp(_Timed, socket.socket):
     pass
 
 
+class _Answer(http.client.HTTPResponse):
+    """FSC-0040: http.client closes the line by itself once it has read all of an answer – an error in that must not take
+    along what was read. ``cut``: an answer in chunks broke off in front of its last line, which http.client lets pass."""
+
+    def __init__(self, sock, *args, **kwargs):
+        super().__init__(sock, *args, **kwargs)
+        self._line = sock
+
+    @property
+    def cut(self) -> bool:
+        return bool(self.chunked) and getattr(self._line, "ended", False)
+
+    def _close_conn(self):
+        with contextlib.suppress(OSError):
+            super()._close_conn()
+
+
 class _TimedConnect:
     """An HTTP connection with a limit for the whole request: its timeout (so long an answer may take) and ``spare``
     seconds for connecting and sending. ``wanted``: see ``_Timed`` – asked from the first byte on. FSC-0029 (21): connecting
     counts from its beginning – every address of the host, a proxy's answer and the TLS handshake share what is left. Only
     the system's look-up of the name cannot be broken off (that would take a thread of its own); its time counts, and
     nothing begins after it when the limit is over."""
+    response_class = _Answer
 
     def __init__(self, *args, spare=15.0, wanted=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -260,6 +280,22 @@ class TimedHttps(urllib.request.HTTPSHandler):
                             context=self._context)
 
 
+class PlainProxyLogin(urllib.error.URLError):
+    """The name of this class is what the log says (askai._net_error)."""
+
+
+class _Proxy(urllib.request.ProxyHandler):
+    """FSC-0040: urllib talks to every proxy without TLS, also to one written as https://… . Its user name and password were
+    not meant to go out like that: nothing is sent then. One without a login, or written as http://…, works as before."""
+
+    def proxy_open(self, req, proxy, type):
+        done = super().proxy_open(req, proxy, type)           # no connection yet; no login where the proxy is not used
+        if str(proxy).lower().startswith("https:") and req.has_header("Proxy-authorization"):
+            raise PlainProxyLogin("login of a proxy without TLS")
+        return done
+
+
 def strict_opener():
-    """For the AI services: no redirect, one time limit for the whole request; proxy and certificates as ``opener``."""
-    return urllib.request.build_opener(NoRedirect, TimedHttps)
+    """For the AI services: no redirect, one time limit for the whole request; proxy and certificates as ``opener`` – but no
+    login goes to a proxy in the open that is meant to be asked with TLS."""
+    return urllib.request.build_opener(NoRedirect, TimedHttps, _Proxy)

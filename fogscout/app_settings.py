@@ -869,8 +869,10 @@ class SettingsTab:
                            error=e))
             return
         self._log(_("Einstellungen vor dem Zurücksetzen gesichert: {name}", name=os.path.basename(kept)), "System")
+        from . import askai
         old = self.settings.data
         self.settings.data = reset_data(old)
+        askai.book(old, self.settings.data)             # FSC-0036: the old ones stay when the new cannot be saved
         self._no_bar_defaults(self.settings.data)       # 1.46.8: the defaults of this screen, like a first start
         if not self._settings_replaced(old, _("Alle Einstellungen zurücksetzen")):
             return
@@ -938,6 +940,8 @@ class SettingsTab:
                          _("Die Einstellungen konnten nicht gesichert werden – nichts importiert ({error}).", error=e))
             return
         self._log(_("Einstellungen vor dem Import gesichert: {name}", name=os.path.basename(kept)), "System")
+        from . import askai
+        askai.book(self.settings.data)                      # FSC-0036: before this PC's values are taken over
         keep_local(data, self.settings.data)                # FSC-0022 (5): not as they were when the file was read
         from . import editcommands
         unclean = ""
@@ -1373,8 +1377,9 @@ class SettingsTab:
         self._rec_depends()
         if save and not self._voices_waiting:
             self._voices_check()
-        folder = cfg.folder
-        self.rec_folder_var.set(folder if folder else _("(kein Ordner gewählt)"))
+        from .qt_common import soft_wrap
+        folder = cfg.folder                    # FSC-0061: a long name in the path made the page wider than the window
+        self.rec_folder_var.set(soft_wrap(folder) if folder else _("(kein Ordner gewählt)"))
         self.rec_ffmpeg_var.set(_("ffmpeg fehlt (Paket imageio-ffmpeg) – start.bat installiert es beim nächsten Start; "
                                   "bis dahin bleibt der Vorlauf eine eigene Datei.")
                                 if cfg.merge and cfg.pre and obsrec.ffmpeg_exe() is None else "")
@@ -1514,7 +1519,16 @@ class SettingsTab:
                 self._log(_("Aufnahmen gelöscht (Platz): {n}", n=len(d.get("files") or [])), "System")
             self._rec_dirty = True
         elif kind == "clip":                    # 1.6: F8 instant clip
-            if d.get("ok"):
+            if d.get("ok") and d.get("whole"):  # not cut: the whole buffer is kept – never uploaded by itself
+                self._log(_("Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}", file=d.get("file", "")),
+                          "Fehler")
+                if self.settings.get("youtube_on", False) and self._yt_ready():
+                    self._log(_("YouTube: ein ganzer Puffer geht nicht von selbst hoch, nur von Hand."), "System")
+                self._rec_dirty = True
+                self._clip_toast(_("Clip nicht geschnitten"), _("Der ganze Puffer ist behalten: {file}", file=d.get("file", "")),
+                                 5)
+                self._rec_card_clip_saved(d.get("file", ""))
+            elif d.get("ok"):
                 self._log(_("Sofort-Clip gespeichert ({n} s): {file}", n=d.get("seconds", 0), file=d.get("file", "")),
                           "System")
                 self._rec_dirty = True
@@ -1736,6 +1750,10 @@ class SettingsTab:
                 res = (False, f"{type(e).__name__}: {e}")
             if res is not None:
                 self.events.put(("setup_done", res[0], res[1]))
+            try:
+                autostart.repair_pins(self.root_dir)            # after ensure: it may just have removed an old task
+            except Exception:
+                pass                                            # the other shortcuts start it all the same
             try:
                 auto = autostart.ensure_autostart(self.root_dir, self.settings.get("autostart", True),
                                                   renew=bool(res and res[0]))

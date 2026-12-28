@@ -340,7 +340,6 @@ REPLACE_PLACES = {               # (module, function): why it may rename/replace
     ("fsops", "rename_fallback"): "never over an existing name (project saving)",
     ("clipedit", "_publish"): "a finished ffmpeg output gets its name",
     ("obsrec", "_join"): "the joined recording (ffmpeg output) takes the round's name",
-    ("obsrec", "_move"): "a recording moved into its folder",
     ("recindex", "settle_parts"): "a whole clip left as .tmp by a quit gets its name",
     ("recindex", "adopt_old_file"): "an index of the old program name taken over once",
     ("diagnose", "keep_crash"): "the crash file of the last run kept",

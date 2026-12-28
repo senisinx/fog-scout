@@ -69,6 +69,7 @@ def test_the_tiles_of_the_records_tab(monkeypatch):
     assert tiles["Sieg-Serie (Killer)"].value == "3" and tiles["Sieg-Serie (Killer)"].sub.startswith("aktuell 2 ·")
     assert tiles["Entkommen-Serie"].value == "1" and "3 Runden" in tiles["Entkommen-Serie"].sub
     assert tiles["Beste Woche als Killer"].value == "Ø 3.67 Kills" and "6 Runden" in tiles["Beste Woche als Killer"].sub
+    assert tiles["Beste Woche als Killer"].wrap and not tiles["Sieg-Serie (Killer)"].wrap       # FSC-0061: words wrap
     assert tiles["Beste Woche als Survivor"].value == "–"           # three survivor rounds: fewer than WEEK_MIN
     assert tiles["Meiste Runden an einem Tag"].value == "6"
     assert tiles["Längste Sitzung"].sub.endswith("6 Runden")

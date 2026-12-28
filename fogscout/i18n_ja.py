@@ -3395,6 +3395,14 @@ T = {
         'ラウンドを録画中（ロード画面から）',
     'OBS hat den Puffer nicht gespeichert':
         'OBS がバッファを保存しませんでした',
+    'Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}':
+        'インスタントクリップを切り出せませんでした。バッファ全体を残しました：{file}',
+    'YouTube: ein ganzer Puffer geht nicht von selbst hoch, nur von Hand.':
+        'YouTube：バッファ全体は自動ではアップロードされません（手動のみ）。',
+    'Clip nicht geschnitten':
+        'クリップを切り出せませんでした',
+    'Der ganze Puffer ist behalten: {file}':
+        'バッファ全体を残しました：{file}',
     'Sofort-Clip gespeichert ({n} s): {file}':
         'インスタントクリップを保存しました（{n} 秒）：{file}',
     'Ton in OBS einstellen, sobald DBD startet:':
@@ -5130,6 +5138,8 @@ T = {
         '選択した字幕は再生ヘッドの位置で終わります。',
     'Die Vorschau zeigt das fertige Hochformat mit Titel und Untertiteln – Zeichnungen und Zensur sind im Export drin, hier nicht zu sehen.':
         'プレビューには、タイトルと字幕付きの完成した縦型動画が表示されます – 描画と検閲はエクスポートに含まれますが、ここには表示されません。',
+    'Dieser Schnitt hat zu viele Teile, Zeichnungen oder Untertitel für einen Export – auf zwei Exporte verteilen.':
+        'このカットはパート、描画、字幕が多すぎて一度に書き出せません – 2 回に分けて書き出してください。',
     'Ein Short ist höchstens {limit} min lang, dieser Schnitt {seconds} s – kürzer schneiden.':
         'ショートは最大 {limit} 分ですが、このカットは {seconds} 秒です – 短くカットしてください。',
     'Endet hier':
@@ -7269,4 +7279,12 @@ T = {
         '戻ったあと、もう一度先へ進みます（Alt+→ またはマウスの「進む」ボタン）。',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         'このプロジェクトにはズームと検閲枠があります。以前のバージョンでは、この場合に枠の位置が正しく表示されませんでした。エクスポートの前にすべての枠を確認してください。',
+    'Erneut auf YouTube hochladen …':
+        'YouTube に再アップロード …',
+    'Erneut auf YouTube hochladen':
+        'YouTube に再アップロード',
+    'Hochladen':
+        'アップロード',
+    '{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.':
+        '{file} をもう一度アップロードしますか？\n\n古い動画がまだあれば、YouTube に残ります。このアップロードは 1 日の上限に数えられます。完了すると、ここのリンクは新しい動画を指します。',
 }

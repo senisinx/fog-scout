@@ -46,6 +46,7 @@ CONTENT_SLACK = 0.02             # refine_box: how far a side may move on the sh
 FPS_CAP = 30.0                   # playback: at most this many frames a second (preview, not the file)
 SIZE_RE = re.compile(rb"Video: .*?, (\d{2,5})x(\d{2,5})")
 FPS_RE = re.compile(rb"(\d+(?:\.\d+)?) fps")
+KIND_RE = re.compile(rb"^Input #0, ([\w-]+)", re.M)                # the first name of the kind ffmpeg read the file as
 DURATION_RE = re.compile(rb"Duration: (\d+):(\d\d):(\d\d(?:\.\d+)?)")
 CLIPS_DIR = _CLIPS_DIR         # one place for the folder name (obsrec)
 CENSOR_STYLES = ("pixel", "blur", "black", "retouch")   # 1.7.2: how a censored area looks; 1.7.3 retouch = delogo
@@ -72,6 +73,7 @@ class Info:
     height: int = 0
     fps: float = 30.0
     audio_tracks: int = 0           # 1.8.5: OBS writes track 2 (without Discord) when set up for it
+    kind: str = ""                  # 1.62: what ffmpeg read it as ("matroska", "mov") – obsrec.media_input
 
     @property
     def ok(self) -> bool:
@@ -119,6 +121,9 @@ def _probe(path: str, ffmpeg: str) -> Info:
         return Info()
     err = p.stderr or b""
     info = Info()
+    m = KIND_RE.search(err)
+    if m:
+        info.kind = m.group(1).decode("ascii")
     m = DURATION_RE.search(err)
     if m:
         info.duration = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
@@ -941,7 +946,7 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
     try:
         rc, err = run(args)
     except (OSError, subprocess.TimeoutExpired) as e:
-        rc, err = 1, str(e).encode()
+        rc, err = 1, cannot_start(e).encode()
     finally:
         PARTS_WRITING.discard(key)
     ok = rc == 0 and os.path.exists(tmp) and os.path.getsize(tmp) > 0
@@ -999,10 +1004,12 @@ def box_hides(box, fps: float = 30.0) -> tuple | None:
 
 def boxes_in(boxes, start: float, end: float, still: bool = False, fps: float = 30.0) -> list:
     """1.41: the boxes that hide something between ``start`` and ``end`` of the recording (a still: at ``start``).
-    FSC-0039: as box_hides has it – ffmpeg reads up to 1 ms past ``end``, a box that begins there hides that picture."""
+    FSC-0039: as box_hides has it – a scene that ends between two pictures still shows the next one: a box that begins
+    there hides it."""
     if still:
         return [b for b in boxes if box_active(b, start)]
-    return [b for b in boxes if box_window(b) is None or (box_hides(b, fps)[1] > start and box_hides(b, fps)[0] < end)]
+    last = end + 1.0 / (fps or 30.0)
+    return [b for b in boxes if box_window(b) is None or (box_hides(b, fps)[1] > start and box_hides(b, fps)[0] < last)]
 
 
 def boxes_partly(boxes, parts) -> list:
@@ -1643,6 +1650,18 @@ def source_inputs(parts, join_gap: float | None = None, most: int | None = None)
     return out
 
 
+def in_order(parts) -> bool:
+    """1.62: every recording's scenes play in the order they lie in it. Read from one input, a scene that plays later
+    but lies before is kept as raw pictures until its turn (measured 2560x1440@60: 0.26 GB a second)."""
+    last = {}
+    for p in parts:
+        start = read_range(p)[0]
+        if start < last.get(p.src, 0.0):
+            return False
+        last[p.src] = start
+    return True
+
+
 def part_frames(parts, fps: float) -> list:
     """1.55.8: frames of the finished clip each part fills at ``fps`` – its edges on the timeline (output time,
     added up) rounded to the frame grid, at least one frame each. Cut per part, every part lost or gained up to a
@@ -1749,7 +1768,7 @@ def _card_pictures(edit: Edit, info: Info, mode: str, tmpdir: str, args: list) -
 def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = DEFAULT_TARGET_MB, censor=None,
                censor_style: str = "pixel", mix=None, shape_inputs=(), gif_h: int = DEFAULT_GIF_H,
                palette: int | None = None, encoding: Encoding | None = None, text_inputs=(),
-               music_input: int | None = None, infos=None, card_input=None):
+               music_input: int | None = None, infos=None, card_input=None, most: int | None = None):
     """The filter graph of ``edit`` (graph, video label, audio label or None, encoder arguments). The first inputs
     are the recording as part_inputs reads it (each seeked to its first part); an input that holds several parts is
     split and cut (trim) per part – the gaps are dropped right there, censor, drawings and crop work on the part
@@ -1761,8 +1780,8 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
     (``info`` = the first, the finished clip's size and rate); censor, drawings and zoom work on each part's own
     picture, then ``fit_filter`` makes it the first one's – a single recording keeps exactly the old graph.
     ``card_input`` (1.39.1) = (input index, x, y) of the input card (a concat list of its pictures in output time),
-    laid over the finished cut – after the shorts canvas, before frame rate, scaling and fades. Pure – tested
-    without ffmpeg."""
+    laid over the finished cut – after the shorts canvas, before frame rate, scaling and fades. ``most``: as in
+    source_inputs, the same as for the inputs. Pure – tested without ffmpeg."""
     w, h = info.width, info.height
     infos = list(infos) if infos else [info]
     multi = edit.montage() if hasattr(edit, "montage") else False
@@ -1780,7 +1799,7 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
     chains = []
     out_w, out_h = w, h
     where, vsrc, asrc = {}, {}, {}                   # part → (input, its start, shared); its picture / sound
-    for k, (s, start, _end, members) in enumerate(source_inputs(parts)):
+    for k, (s, start, _end, members) in enumerate(source_inputs(parts, most=most)):
         shared = len(members) > 1
         for i in members:
             where[i] = (k, start, shared)
@@ -1804,7 +1823,10 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
         cur = vsrc[i]
         r0, r1 = read_range(p)
         if shared:                                       # this part of the input (its times stay those of the input)
-            chains.append(f"{cur}trim=start={r0 - base:.3f}:end={r1 - base:.3f}[vt{i}]")
+            span = f"start={r0 - base:.3f}:end={r1 - base:.3f}"
+            if most is not None and most < MAX_INPUTS:   # 1.62: for want of room – to the picture what ``-ss`` and ``-t``
+                span = f"start={round(r0, 3) - round(base, 3):.3f}:duration={r1 - r0:.3f}"    # of an input of its own give
+            chains.append(f"{cur}trim={span}[vt{i}]")
             cur = f"[vt{i}]"
         if p.hold > 0:                                   # 1.19: a still – its first picture, held
             frames = max(1, int(round(p.hold * fps)))
@@ -1865,7 +1887,7 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
         if sound and i not in asrc:                              # 1.22: a recording without sound in a montage
             chains.append(f"anullsrc=r=48000:cl=stereo,atrim=duration={part_seconds(p):.3f}[a{i}]")
         elif sound:
-            trim = f"atrim=start={r0 - base:.3f}:end={r1 - base:.3f}," if shared else ""
+            trim = f"atrim={span}," if shared else ""
             if p.hold > 0:                                       # silence as long as the still (the part's own
                 chains.append(f"{asrc[i]}{trim}asetpts=PTS-STARTPTS,volume=0,"   # format, so concat takes it)
                               f"apad=whole_dur={p.hold:.3f},atrim=duration={p.hold:.3f}[a{i}]")
@@ -1968,6 +1990,29 @@ def _drop_dir(path: str):
 
 
 GRAPH_IN_FILE = 8000                 # characters of a filter graph that still go into the command itself (export)
+CMD_MAX = 32766 if os.name == "nt" else 0    # 1.62: characters a command line may have (CreateProcess); 0 = no such limit
+CMD_REST = 1500                      # … kept free for what follows the inputs: the filters' file, the encoder, the output
+
+
+def too_long(args, rest: int = 0) -> bool:
+    """1.62: Windows would not start the command ``args`` with ``rest`` more characters (it counts UTF-16 units)."""
+    return CMD_MAX > 0 and len(subprocess.list2cmdline(args).encode("utf-16-le", "surrogatepass")) // 2 + rest > CMD_MAX
+
+
+def decoder_threads(inputs: int) -> list:
+    """1.62: the ffmpeg option before each of many inputs. Every thread of a decoder keeps pictures of its own, and only
+    one input at a time is played (measured 2560x1440, 24 cores: 0.33 GB an input as ffmpeg chooses, 0.25 GB with 4 threads
+    at the same speed, 0.1 GB with one – with a busy 45 Mbit/s picture half as long again)."""
+    return [] if inputs <= 8 else ["-threads", "4" if inputs <= 24 else "1"]
+
+
+def cannot_start(e) -> str:
+    """What the user reads when ffmpeg did not start or took too long; Windows calls a command line that is too long a
+    file name that is too long (WinError 206)."""
+    if getattr(e, "winerror", None) == 206:
+        return _("Dieser Schnitt hat zu viele Teile, Zeichnungen oder Untertitel für einen Export – auf zwei Exporte "
+                 "verteilen.")
+    return str(e)
 
 
 def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | None = None, run=None,
@@ -1982,7 +2027,8 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
     the picture at their spot for their time – a full-size picture per drawing cost ffmpeg as much again as the
     drawing (measured: 10 s 1080p60, four drawings, 5.5 s → 4.2 s). A GIF is made in two runs (palette, then the
     GIF – memory stays flat) and is at most GIF_MAX_S long. ffmpeg writes ``out`` + PART_EXT, renamed to ``out``
-    once it succeeded. Returns (ok, ffmpeg's last words or the reason on failure)."""
+    once it succeeded. 1.62: when the command would be too long for Windows, the scenes of a recording share inputs across
+    longer gaps (decoded too: slower, the same pictures). Returns (ok, ffmpeg's last words or the reason on failure)."""
     ffmpeg = ffmpeg or ffmpeg_exe()
     if not ffmpeg:
         return False, "ffmpeg fehlt"
@@ -2041,13 +2087,13 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
         line ends at 32767 characters on Windows, and 50 clips with a ride were longer (WinError 206)."""
         filters = ["-filter_complex", g]
         try:
-            if len(g) > GRAPH_IN_FILE:
+            if len(g) > GRAPH_IN_FILE or too_long(before + filters + after):
                 filters = ["-/filter_complex", os.path.join(tmpdir, "filters.txt")]
                 with open(filters[1], "w", encoding="utf-8", newline="\n") as fh:
                     fh.write(g)
             return run(before + filters + after)
         except (OSError, subprocess.TimeoutExpired) as e:
-            return 1, str(e).encode()
+            return 1, cannot_start(e).encode()
     tmpdir = ""
     tmp, fmt = _writing(out)
     if fsops.foreign_name(tmp):
@@ -2058,9 +2104,7 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
         try:
             tmpdir = tempfile.mkdtemp(prefix="dbdms-edit-")
             args = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y"]
-            inputs = source_inputs(parts)
-            for s, start, end, _members in inputs:
-                args += ["-ss", f"{start:.3f}", "-t", f"{end - start:.3f}", *media_input(paths[s])]
+            others = []                                          # the inputs after the recordings', counted from 0 …
             shape_inputs = []
             if edit.shapes:
                 from . import annotate
@@ -2073,33 +2117,48 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
                     png = os.path.join(tmpdir, f"shape{len(shape_inputs)}.png")
                     pic.crop(box).save(png)
                     # read as one PNG – image2 would take a "%d" in %TEMP% for a numbered sequence and fail
-                    args += ["-f", "png_pipe", "-i", png]
-                    shape_inputs.append((len(inputs) + len(shape_inputs), shape.t0, shape.t1, box[0], box[1],
-                                         shape.src))
+                    others += ["-f", "png_pipe", "-i", png]
+                    shape_inputs.append((len(shape_inputs), shape.t0, shape.t1, box[0], box[1], shape.src))
             text_inputs = []
             if mode == "shorts":                                 # 1.20: title and subtitles, one PNG each
                 from . import shorts
                 for pic, x, y, t0, t1 in shorts.texts(edit.short):
                     png = os.path.join(tmpdir, f"text{len(text_inputs)}.png")
                     pic.save(png)
-                    args += ["-f", "png_pipe", "-i", png]
-                    text_inputs.append((len(inputs) + len(shape_inputs) + len(text_inputs), x, y, t0, t1))
+                    others += ["-f", "png_pipe", "-i", png]
+                    text_inputs.append((len(shape_inputs) + len(text_inputs), x, y, t0, t1))
             music_input = None
             if edit.music is not None and mode != "gif":         # 1.21: only the part of each file it plays
                 from . import musictrack
-                music_input = len(inputs) + len(shape_inputs) + len(text_inputs)
-                args += musictrack.input_args(edit.music, 0.0, edit.seconds())
+                music_input = len(shape_inputs) + len(text_inputs)
+                others += musictrack.input_args(edit.music, 0.0, edit.seconds())
             card_input = None
             if edit.card_on():                                   # 1.39.1: the input card, one PNG per state
-                card_input = (args.count("-i"),) + _card_pictures(edit, info, mode, tmpdir, args)
+                card_input = (others.count("-i"),) + _card_pictures(edit, info, mode, tmpdir, others)
             os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
         except OSError as e:                                     # %TEMP% full or not writable, the drive gone
             return False, str(e)
 
+        for most in range(MAX_INPUTS, 0, -1):                    # 1.62: fewer per recording only when there is no room
+            inputs = source_inputs(parts, most=most)
+            slack = 0.0 if most == MAX_INPUTS else 0.1           # edit_graph ends shared scenes: the last one needs all of it
+            read = [a for s, start, end, members in inputs for a in (
+                *decoder_threads(len(inputs)), "-ss", f"{start:.3f}",
+                "-t", f"{end - start + (slack if len(members) > 1 else 0.0):.3f}",
+                *media_input(paths[s], kind=infos[s].kind))]
+            if not too_long(args + read + others, CMD_REST) or not in_order(parts):
+                break
+        args += read + others
+        n = len(inputs)                                          # … and now after them
+        shape_inputs = [(n + i, *more) for i, *more in shape_inputs]
+        text_inputs = [(n + i, *more) for i, *more in text_inputs]
+        music_input = None if music_input is None else n + music_input
+        card_input = None if card_input is None else (n + card_input[0], *card_input[1:])
+
         def graph(palette=None):
             return edit_graph(edit, info, mode, target_mb, censor, censor_style, mix, shape_inputs, gif_h, palette,
                               encoding=encoding, text_inputs=text_inputs, music_input=music_input, infos=infos,
-                              card_input=card_input)
+                              card_input=card_input, most=most)
         if mode == "gif":
             pal = os.path.join(tmpdir, "palette.png")              # "-update 1": a file name, not a pattern
             rc, err = call(args, graph()[0], ["-map", "[vout]", "-frames:v", "1", "-update", "1", "-f", "image2", pal])

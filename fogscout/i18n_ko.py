@@ -3395,6 +3395,14 @@ T = {
         '라운드 녹화 중(로딩 화면부터)',
     'OBS hat den Puffer nicht gespeichert':
         'OBS가 버퍼를 저장하지 않았습니다',
+    'Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}':
+        '즉석 클립을 잘라내지 못했습니다 – 버퍼 전체를 보관했습니다: {file}',
+    'YouTube: ein ganzer Puffer geht nicht von selbst hoch, nur von Hand.':
+        'YouTube: 버퍼 전체는 자동으로 업로드되지 않으며 직접 올릴 수만 있습니다.',
+    'Clip nicht geschnitten':
+        '클립을 잘라내지 못함',
+    'Der ganze Puffer ist behalten: {file}':
+        '버퍼 전체를 보관했습니다: {file}',
     'Sofort-Clip gespeichert ({n} s): {file}':
         '즉석 클립 저장됨({n}초): {file}',
     'Ton in OBS einstellen, sobald DBD startet:':
@@ -5130,6 +5138,8 @@ T = {
         '선택한 자막이 재생 헤드에서 끝납니다.',
     'Die Vorschau zeigt das fertige Hochformat mit Titel und Untertiteln – Zeichnungen und Zensur sind im Export drin, hier nicht zu sehen.':
         '미리 보기는 제목과 자막이 들어간 완성된 세로 동영상을 보여 줍니다 – 그림과 가리기는 내보내기에 들어가며 여기에는 표시되지 않습니다.',
+    'Dieser Schnitt hat zu viele Teile, Zeichnungen oder Untertitel für einen Export – auf zwei Exporte verteilen.':
+        '이 편집은 파트, 그림 또는 자막이 너무 많아 한 번에 내보낼 수 없습니다 – 두 번으로 나누어 내보내세요.',
     'Ein Short ist höchstens {limit} min lang, dieser Schnitt {seconds} s – kürzer schneiden.':
         '쇼츠는 최대 {limit}분인데 이 편집은 {seconds}초입니다 – 더 짧게 자르세요.',
     'Endet hier':
@@ -7269,4 +7279,12 @@ T = {
         '뒤로 간 다음 다시 앞으로 갑니다(Alt+→ 또는 마우스의 앞으로 버튼).',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         '이 프로젝트에는 확대와 가리기 상자가 있습니다. 이전 버전에서는 이 경우 상자 위치가 잘못 표시되었습니다. 내보내기 전에 모든 상자를 확인하세요.',
+    'Erneut auf YouTube hochladen …':
+        'YouTube에 다시 업로드 …',
+    'Erneut auf YouTube hochladen':
+        'YouTube에 다시 업로드',
+    'Hochladen':
+        '업로드',
+    '{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.':
+        '{file}을(를) 다시 업로드할까요?\n\n이전 동영상이 아직 있다면 YouTube에 그대로 남습니다. 이 업로드는 일일 한도에 포함됩니다. 완료되면 여기의 링크가 새 동영상으로 연결됩니다.',
 }
