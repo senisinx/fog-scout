@@ -867,14 +867,47 @@ def _fake_ffmpeg(ok=True, duration=b"00:00:20.50"):
             return 1, b"Invalid data found when processing input"
         lst, out = args[args.index("-i") + 1], args[-1]
         with open(out, "wb") as o:
-            for line in open(lst, encoding="utf-8"):
-                if not line.startswith("file "):          # FSC-0049: behind each file the kinds it may be read as
-                    continue
-                path = line.strip()[6:-1].replace("'\\''", "'")
-                o.write(open(path, "rb").read())
+            with open(lst, encoding="utf-8") as fh:
+                lines = fh.read().splitlines()
+            files, kinds = lines[::2], lines[1::2]        # FSC-0049: behind each file the kinds it may be read as –
+            assert len(files) == len(kinds) >= 2, lines   # that and nothing else
+            assert set(kinds) == {"option format_whitelist " + obsrec.MEDIA_FORMATS}, lines
+            for line in files:
+                assert line.startswith("file '") and line.endswith("'"), lines
+                with open(line[6:-1].replace("'\\''", "'"), "rb") as part:
+                    o.write(part.read())
         joined[out] = b"00:00:41.00"                      # 1.57.190: as long as both parts
         return 0, b""
     return run, calls
+
+
+@pytest.mark.parametrize("err, whole, ok", [(b"", True, True), (b"[concat] Impossible to open 'b.mkv'\n", True, False),
+                                            (b"", False, False)], ids=["good", "a word of ffmpeg", "too short"])
+def test_each_reason_to_refuse_a_join_holds_alone(tmp_path, monkeypatch, err, whole, ok):
+    parts, out = [str(tmp_path / n) for n in ("a.mkv", "b.mkv")], str(tmp_path / "out.mkv")
+    for p in parts:
+        with open(p, "wb") as f:
+            f.write(bytes(1000))
+
+    def run(args, timeout=0):
+        with open(args[-1], "wb") as f:
+            f.write(bytes(2000))
+        return 0, err
+    monkeypatch.setattr(obsrec, "_joined_whole", lambda *a: whole)
+    assert obsrec.merge_files(parts, out, "ffmpeg", run=run) is ok and os.path.exists(out) is ok
+    assert all(os.path.getsize(p) == 1000 for p in parts)
+
+
+@pytest.mark.parametrize("seconds, size, whole", [((10, 5, 15), 2000, True), ((10, 5, 10), 2000, False),
+                                                  ((10, 5, None), 2000, False), ((None, 5, 15), 2000, True),
+                                                  ((None, 5, 15), 1000, False)])
+def test_the_length_and_the_size_refuse_a_join_each_alone(tmp_path, monkeypatch, seconds, size, whole):
+    names = [str(tmp_path / n) for n in ("a.mkv", "b.mkv", "out.mkv")]
+    for p, n in zip(names, (1000, 1000, size)):
+        with open(p, "wb") as f:
+            f.write(bytes(n))
+    monkeypatch.setattr(obsrec, "media_duration", lambda p, *a, **k: dict(zip(names, seconds))[p])
+    assert obsrec._joined_whole(names[:2], names[2], "ffmpeg") is whole
 
 
 def test_the_pre_roll_is_joined_into_the_round_file_and_marks_move_with_it(tmp_path, monkeypatch):
@@ -1628,6 +1661,8 @@ def test_f8_never_writes_over_a_file_that_took_the_clips_name(tmp_path, monkeypa
     cdir = os.path.join(str(tmp_path), obsrec.CLIPS_DIR)
     assert sorted(os.listdir(cdir)) == sorted([os.path.basename(taken[0]), d["file"], obsrec.CLIPS_INDEX])
     assert [c.file for c in obsrec.load_clips(cdir)] == [d["file"]]
+    shown = {c.file: c.adopted for c in obsrec.list_clips(cdir, [])}      # the page: the other one only by its name
+    assert shown == {d["file"]: False, os.path.basename(taken[0]): True}
     assert not [f for f in os.listdir(str(tmp_path)) if f.startswith("Replay_")]   # cut: the buffer goes
 
 
