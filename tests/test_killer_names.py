@@ -77,17 +77,14 @@ class Page(RecordingsTab, ScenesTab, YouTubeUpload, LobbyInfo):
         self.settings = {"killer_aliases": aliases or {}}
         self.recorder = N(folder=lambda: folder)
         self.rounds, self.jobs = rounds, []
-        self.youtube = N(add=self.jobs.append, linked=True)
+        self.youtube = N(add=self.jobs.append, linked=True, ready=True)
         self._yt_queued = set()
 
     def _joined(self):
         return N(rounds=self.rounds)
 
     def _yt_ident(self, rel):
-        return ""
-
-    def _yt_keep(self, rows):
-        return rows
+        return "1-1"
 
     def _log(self, *a):
         pass

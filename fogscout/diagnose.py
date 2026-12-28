@@ -556,6 +556,7 @@ def crash_lines(root: str) -> list:
 
 PREVIOUS_LOG = "fogscout.log.1"
 PREVIOUS_LINES = 12
+LOG_TROUBLE = re.compile(r"\S+ \S+ (WARNING|ERROR|CRITICAL) ")      # the level at its place (__main__._setup_logging)
 
 
 def previous_log_lines(root: str) -> list:
@@ -563,7 +564,7 @@ def previous_log_lines(root: str) -> list:
     overwritten) – a problem that ended with a restart still shows here. Masked like the rest (home folder)."""
     try:
         with open(os.path.join(root, PREVIOUS_LOG), encoding="utf-8", errors="replace") as fh:
-            bad = [ln.rstrip() for ln in fh if " WARNING " in ln or " ERROR " in ln or " CRITICAL " in ln]
+            bad = [ln.rstrip() for ln in fh if LOG_TROUBLE.match(ln)]
     except OSError:
         return ["Vorige Sitzung: kein Log"]
     if not bad:

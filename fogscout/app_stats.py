@@ -2352,6 +2352,7 @@ class StatsTab:
         except OSError as e:
             self._log(_("Rolle konnte nicht gespeichert werden: {error}", error=e), "Fehler")
             return
+        self._rec_protect()                                      # which files wait for an upload: they keep their names
         for r in done:
             self.recorder.set_farming(r.t, on, file)             # the recording moves into/out of "Farming"
         if len(done) == 1:
@@ -2446,6 +2447,7 @@ class StatsTab:
             return
         if farming:
             done = 0
+            self._rec_protect()
             try:
                 for r in history.set_farming_many(self._hist_path(), [r.t for r in rounds], True):   # 1.55.5 (F2)
                     self.recorder.set_farming(r.t, True)
@@ -2469,6 +2471,7 @@ class StatsTab:
                                       ok_text=_("Markieren")):
             return
         done = 0
+        self._rec_protect()
         try:
             for r in history.set_farming_many(self._hist_path(), [r.t for r in found], True):   # 1.55.5 (F2)
                 self.recorder.set_farming(r.t, True)
