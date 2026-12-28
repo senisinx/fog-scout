@@ -110,6 +110,16 @@ def too_wide(app, width: int, pages=None) -> list:
                 over = sa.horizontalScrollBar().maximum() if sa.isVisible() and sa.widget() is not None else 0
                 if over > 0:
                     found.append((*parts, over))
+    if not pages or "setup" in pages:                      # FSC-0061: the steps of the assistant too
+        q.show_setup(True)
+        for i, page in enumerate(q.setup.pages):
+            q.setup.go(i)
+            app._qt_refresh(force=True)
+            settle()
+            over = max((sa.horizontalScrollBar().maximum() for sa in page.findChildren(QScrollArea)), default=0)
+            if over > 0:
+                found.append(("setup", i + 1, over))
+        q.show_setup(False)
     return found
 
 

@@ -670,6 +670,7 @@ class TimersCard:
             cb = ui.Combobox(row, textvariable=var, state="readonly", width=38,
                              values=[_(t) for _k, t in timers.choices()])
             cb._dbdms_px, cb._dbdms_px_max, cb._dbdms_name = CHOICE_PX, CHOICE_PX_MAX, _("Timer {n}", n=i + 1)
+            cb._dbdms_whole = True             # "Защита после снятия с крюка (все выжившие)" was cut
             cb.pack(side="left", padx=6)
             cb.bind("<<ComboboxSelected>>", lambda e, n=i: self._timers_slot_changed(n))
             live = ui.StringVar(value="")

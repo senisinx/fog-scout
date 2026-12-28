@@ -5,13 +5,13 @@ from __future__ import annotations
 
 from PIL import Image, ImageDraw
 from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, QTimer
-from PySide6.QtGui import QColor, QFont, QGuiApplication, QIcon, QPainter, QPen
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QGuiApplication, QIcon, QPainter, QPen
 from PySide6.QtWidgets import (QAbstractItemView, QBoxLayout, QComboBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QProgressBar,
                                QPushButton, QRadioButton, QScrollArea, QSizePolicy, QSlider, QStackedWidget,
                                QStyle, QStyleOptionSlider, QTabWidget, QVBoxLayout, QWidget)
 
 from . import qt_theme
-from .qt_layouts import FlowRow, TileGrid, WrapCheck
+from .qt_layouts import FlowRow, TileGrid, WrapCheck, _natural
 from .i18n import N_, _
 from .qt_common import SLIDER_MAX, guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, page_head, set_glyph
 from .qt_views import FactBox, Table, LogView, HotkeyButton, Chart, SwatchView, TilesView, DashboardView
@@ -40,7 +40,7 @@ SETUP = (
     (N_("Sprache"), (
         ("note", N_("Das Programm liest beim Match-Start den Map-Namen aus dem Bild. Hake die Sprache an, in der "
                     "du Dead by Daylight spielst (mehrere gehen).")),
-        ("grid", 5, tuple(("check", f"det.lang.{code}") for code in GAME_LANGS)),
+        ("grid", 5, tuple(("check", f"det.lang.{code}") for code in GAME_LANGS), "fewer"),
         ("note", N_("Sprache dieses Programms:")),
         ("row", (("combo", "st.lang"), ("stretch",))), ("hint", "st.lang_note"))),
     (N_("Overlay"), (
@@ -89,7 +89,8 @@ SETUP = (
                  ("button", "st.more.rec_test"), ("stretch",))),
         ("hint", "st.more.obs_status"),
         ("note", N_("3. Einen Ordner für die Aufnahmen wählen und die Aufnahmen einschalten.")),
-        ("row", (("button", "st.more.rec_dir"), ("hint", "st.more.rec_folder"))),
+        ("row", (("button", "st.more.rec_dir"), ("stretch",))),
+        ("hint", "st.more.rec_folder"),                 # FSC-0061: under the button – a long path has the whole width
         ("check", "st.more.rec_on"), ("check", "st.more.rec_obs_start"),
         ("note", N_("Wie scharf OBS aufnimmt, zeigt danach die Karte „Aufnahme“ auf der Seite Aufnahmen – dort "
                     "auch „Qualität verbessern …“.")))),
@@ -1849,14 +1850,26 @@ def _accessible(text: str) -> str:
     return " ".join(text.split()).rstrip(":").strip()
 
 
-def _combo_px(w, zoom: float, px: int, top: int):
+def _combo_px(w, zoom: float, px: int, top: int, whole: bool = False):
     """A model choice ``px`` wide at 100 % (1.51), up to ``top`` where the row has room (1.55: FlowRow); 1.55.7: again
-    on every zoom change (qt_common.on_zoom)."""
-    w.setFixedWidth(round(px * zoom))
+    on every zoom change (qt_common.on_zoom). ``whole`` (FSC-0061): from the start as wide as its longest entry needs,
+    between the two."""
+    if whole:
+        w.setMinimumWidth(round(px * zoom))
+    else:
+        w.setFixedWidth(round(px * zoom))
     if top > px:                                  # a long name is cut less often
         w.setMaximumWidth(round(top * zoom))
         w._grow_to = w.maximumWidth()
     w.view().setMinimumWidth(round(260 * zoom))
+
+
+def _whole_combo(w) -> int:
+    """The width a choice needs for its longest entry. Qt's own size hint counts the drawn part of the letters only:
+    a full-width bracket at the end ("（全サバイバー）") was cut."""
+    fm, texts = w.fontMetrics(), [w.itemText(i) for i in range(w.count())]
+    more = max((fm.horizontalAdvance(t) for t in texts), default=0) - max((fm.boundingRect(t).width() for t in texts), default=0)
+    return min(w.maximumWidth(), w.sizeHint().width() + max(0, more))
 
 
 def _height_follows_width(w):
@@ -2208,6 +2221,7 @@ class FormPage(QWidget, _Arranged):
             lay.addLayout(row)
             return
         if kind == "grid":                          # ("grid", columns, rows): the rows side by side (hotkeys)
+            fewer = _CellGrid(item[1]) if item[3:] else None     # FSC-0061: "fewer" columns in a narrow window
             g = QGridLayout()
             g.setHorizontalSpacing(24)
             g.setVerticalSpacing(6)
@@ -2218,7 +2232,14 @@ class FormPage(QWidget, _Arranged):
                 cell = QVBoxLayout(box)
                 cell.setContentsMargins(0, 0, 0, 0)
                 self._add(c, cell)
-                g.addWidget(box, i % per, i // per)
+                if fewer is not None:
+                    fewer.cells.append(box)
+                else:
+                    g.addWidget(box, i % per, i // per)
+            if fewer is not None:
+                fewer.arrange(None)
+                lay.addWidget(fewer)
+                return
             g.setColumnStretch(cols, 1)               # the free room goes to the right, not between name and key
             lay.addLayout(g)
             return
@@ -2317,6 +2338,56 @@ class _GridCell(QWidget):
     def sizeHint(self):
         s = super().sizeHint()
         return QSize(max(s.width(), GRID_CELL_W), s.height())
+
+
+class _CellGrid(QWidget):
+    """FSC-0061: the cells of a FormPage grid marked "fewer", down the first column, then the next: a page too narrow
+    for all the columns takes fewer – the last of the five of the game languages was cut off in a small window."""
+
+    GAP = 24
+
+    def __init__(self, columns: int):
+        super().__init__()
+        self.columns = columns                # at most
+        self.cells = []
+        self.shown = 0                        # columns now
+        self.grid = QGridLayout(self)
+        self.grid.setContentsMargins(0, 0, 0, 0)
+        self.grid.setHorizontalSpacing(self.GAP)
+        self.grid.setVerticalSpacing(6)
+        _height_follows_width(self)
+
+    def _need(self, columns: int) -> int:
+        """The least width for that many columns; a tick box counts with its text on one line."""
+        per = -(-len(self.cells) // columns)
+        wide = []
+        for box in self.cells:
+            item = box.layout().itemAt(0)
+            wide.append(max(box.minimumSizeHint().width(), _natural(item) if isinstance(item.widget(), WrapCheck) else 0))
+        return sum(max(wide[i:i + per]) for i in range(0, len(wide), per)) + self.GAP * columns
+
+    def minimumSizeHint(self):
+        """Only what one column needs: else the page could never get narrow enough for fewer."""
+        return QSize(self._need(1), super().minimumSizeHint().height())
+
+    def resizeEvent(self, e):
+        self.arrange(self.width())
+        super().resizeEvent(e)
+
+    def arrange(self, width):
+        """As many columns as fit into ``width`` (None: all of them)."""
+        columns = next((n for n in range(self.columns, 1, -1) if width is None or self._need(n) <= width), 1)
+        if columns == self.shown:
+            return
+        for box in self.cells:
+            self.grid.removeWidget(box)
+        self.grid.setColumnStretch(self.shown, 0)
+        self.shown = columns
+        per = -(-len(self.cells) // columns)
+        for i, box in enumerate(self.cells):
+            self.grid.addWidget(box, i % per, i // per)
+        self.grid.setColumnStretch(columns, 1)        # the free room goes to the right, not between name and key
+        self.updateGeometry()
 
 
 ALIGN_LABEL_MAX = 220            # 1.8.8: a longer row label does not push the controls of its card further right
@@ -2537,9 +2608,13 @@ class AutoPage(QWidget, _Arranged):
             w._px = int(n["px"])
             on_zoom(w, lambda z, w=w, px=n["px"]: w.setFixedSize(round(px * z), round(px * z)))
         if kind == "combo" and n.get("px"):               # 1.51: as wide as the model says, whatever its longest
-            w.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)     # entry (the list shows all
-            w.view().setTextElideMode(Qt.ElideNone)                                     # of it: view at its own width)
-            on_zoom(w, lambda z, w=w, px=n["px"], top=n.get("px_max", 0): _combo_px(w, z, px, top))
+            if n.get("whole"):                             # entry (the list shows all of it: view at its own width)
+                w.natural_width = lambda w=w: _whole_combo(w)
+            else:
+                w.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            w.view().setTextElideMode(Qt.ElideNone)
+            on_zoom(w, lambda z, w=w, px=n["px"], top=n.get("px_max", 0), whole=bool(n.get("whole")):
+                    _combo_px(w, z, px, top, whole))
         if kind == "label" and n.get("px"):               # 1.52: names of one width – the choices beside them line up
             on_zoom(w, lambda z, w=w, px=n["px"]: w.setFixedWidth(round(px * z)))     # 1.55.7: and with the zoom
         if n.get("name"):                                 # 1.55.7: a choice without a label is named by the model
@@ -2741,7 +2816,7 @@ class MessageBox(QDialog):
 
 
 SETUP_OPTIONAL = ("Match-Daten", "Aufnahmen mit OBS", "Verbindungen", "Server")   # steps one can leave out
-SETUP_SIDE_W = 190                # px (logical) of the step list beside the assistant
+SETUP_SIDE_W = 190                # px (logical) of the step list beside the assistant, at least (its longest name)
 
 
 class StepRow(QPushButton):
@@ -2762,9 +2837,16 @@ class StepRow(QPushButton):
             self.done = done
             self.update()
 
+    def _bold(self) -> QFont:
+        f = QFont(self.font())
+        f.setBold(True)
+        return f
+
     def sizeHint(self):
-        fm = self.fontMetrics()
-        return QSize(fm.horizontalAdvance(self.text()) + 40, max(28, fm.height() + 12))
+        # FSC-0061: as wide as the name in bold (the step on display) – the list then takes the width it needs and
+        # keeps it from step to step; the name ended in "…" with large text
+        wide = max(self.fontMetrics().horizontalAdvance(self.text()), QFontMetrics(self._bold()).horizontalAdvance(self.text()))
+        return QSize(wide + 37, max(28, self.fontMetrics().height() + 12))
 
     def paintEvent(self, _event):
         c = qt_theme.colours(qt_theme.current_dark())
@@ -2791,13 +2873,10 @@ class StepRow(QPushButton):
             p.setBrush(Qt.NoBrush)
             p.setPen(QPen(QColor(c["accent"] if self.isChecked() else c["dim"]), 2 if self.isChecked() else 1.2))
             p.drawEllipse(box.adjusted(1, 1, -1, -1))
-        f = QFont(self.font())
-        if self.isChecked():
-            f.setBold(True)
-        p.setFont(f)
+        p.setFont(self._bold() if self.isChecked() else self.font())
         p.setPen(QColor(c["fg"] if self.isChecked() or not self.optional else c["dim"]))
         p.drawText(QRectF(32, 0, r.width() - 36, r.height()), Qt.AlignVCenter | Qt.AlignLeft | Qt.TextSingleLine,
-                   self.fontMetrics().elidedText(self.text(), Qt.ElideRight, r.width() - 36))
+                   p.fontMetrics().elidedText(self.text(), Qt.ElideRight, r.width() - 36))
         p.end()
 
 
@@ -2819,7 +2898,8 @@ class SetupPage(QWidget):
         body.setSpacing(0)
         side = QFrame()
         side.setObjectName("setupside")
-        side.setFixedWidth(SETUP_SIDE_W)
+        side.setMinimumWidth(SETUP_SIDE_W)
+        side.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Preferred)      # as wide as the longest line in it
         col = QVBoxLayout(side)
         col.setContentsMargins(0, 18, 0, 12)
         col.setSpacing(2)

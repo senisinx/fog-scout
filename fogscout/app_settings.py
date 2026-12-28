@@ -1373,8 +1373,9 @@ class SettingsTab:
         self._rec_depends()
         if save and not self._voices_waiting:
             self._voices_check()
-        folder = cfg.folder
-        self.rec_folder_var.set(folder if folder else _("(kein Ordner gewählt)"))
+        from .qt_common import soft_wrap
+        folder = cfg.folder                    # FSC-0061: a long name in the path made the page wider than the window
+        self.rec_folder_var.set(soft_wrap(folder) if folder else _("(kein Ordner gewählt)"))
         self.rec_ffmpeg_var.set(_("ffmpeg fehlt (Paket imageio-ffmpeg) – start.bat installiert es beim nächsten Start; "
                                   "bis dahin bleibt der Vorlauf eine eigene Datei.")
                                 if cfg.merge and cfg.pre and obsrec.ffmpeg_exe() is None else "")

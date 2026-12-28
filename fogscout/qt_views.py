@@ -1102,22 +1102,52 @@ class CourseView(QWidget):
         self._shown, self._d, self._dark, self._hits, self._x = None, None, True, [], (0.0, 1.0)
         self.setMouseTracking(True)
         self.setCursor(Qt.PointingHandCursor)
+        policy = self.sizePolicy()
+        policy.setHeightForWidth(True)                         # FSC-0061: a narrow page takes more lines of the legend
+        self.setSizePolicy(policy)
 
     def show_state(self, st):
         d, dark = st.get("data"), bool(st.get("dark", True))
         if self._shown is None or self._shown[0] is not d or self._shown[1] != dark:
             self._shown, self._d, self._dark = (d, dark), d, dark
-            self.setMinimumHeight(self._height())
+            self.setMinimumHeight(self._lanes() + self.FOOT + self.LANE if d is not None else 0)
             self.setAccessibleName(_("Verlauf der Runde"))
+            self.updateGeometry()
             self.update()
         self.setVisible(bool(st.get("visible", True)) and d is not None)
 
-    def _height(self):
+    def _lanes(self) -> int:
+        """The height of the lanes, without the minutes and the legend below them."""
         d = self._d
-        if d is None:
+        return len(d.rows) * self.LANE + (self.GAP if d.rows and d.points else 0) + len(d.points) * self.SMALL
+
+    def _left(self, fm, width) -> float:
+        """Where the lanes begin: right of their names."""
+        names = [n for n, *_r in self._d.rows] + [n for n, _p in self._d.points]
+        return min(width / 3, max((fm.horizontalAdvance(n) for n in names), default=0) + 14)
+
+    def _legend(self, fm, width) -> list:
+        """[(kind, word, x, line)]: the signs and their words, on as many lines as the width needs."""
+        from . import roundreport
+        d = self._d
+        left = x = self._left(fm, width)
+        out, line = [], 0
+        for kind, _c in self.SIGNS if d.rows else ():
+            if kind == "chase" and not any(k == "chase" for _n, ev, _h in d.rows for _t, k in ev):
+                continue
+            word = _(roundreport.KIND_NAMES[kind])
+            w = 2 * self.R + 6 + fm.horizontalAdvance(word)
+            if x > left and x + w > width:
+                x, line = left, line + 1
+            out.append((kind, word, x, line))
+            x += w + 16
+        return out
+
+    def heightForWidth(self, width):
+        if self._d is None:
             return 0
-        return (len(d.rows) * self.LANE + (self.GAP if d.rows and d.points else 0) + len(d.points) * self.SMALL
-                + self.FOOT + self.LANE)                                         # the last line: the legend
+        lines = max((e[3] for e in self._legend(self.fontMetrics(), width)), default=0) + 1
+        return self._lanes() + self.FOOT + lines * self.LANE
 
     def _sign(self, p, kind, x, y, colour):
         """■ hook · ○ off the hook · ● down · ◆ hit · ✕ dead/escaped · │ chase end."""
@@ -1155,12 +1185,11 @@ class CourseView(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         fm = p.fontMetrics()
-        names = [n for n, *_r in d.rows] + [n for n, _p in d.points]
-        left = min(self.width() / 3, max((fm.horizontalAdvance(n) for n in names), default=0) + 14)
+        left = self._left(fm, self.width())
         right = max(left + 1.0, self.width() - 2 * self.R - 4)
         self._x = (left, (right - left) / d.seconds)
         at = lambda t: left + min(t, d.seconds) * self._x[1]                     # noqa: E731
-        bottom = self._height() - self.FOOT - self.LANE
+        bottom = self._lanes()
         # minutes: as many labels as fit
         step = next((s for s in (60, 120, 300, 600, 1200) if s * self._x[1] >= 46), 3600)
         for k in range(int(d.seconds // step) + 1):
@@ -1203,15 +1232,11 @@ class CourseView(QWidget):
                 self._hits.append((at(t), y, self.SMALL, t, f"{fmt_duration(t)} · {name} +{n}"
                                    + (f" · {word}" if word else "")))
             y += self.SMALL
-        x, y = left, bottom + self.FOOT + self.LANE / 2
-        for kind, _c in self.SIGNS if d.rows else ():
-            if kind == "chase" and not any(k == "chase" for _n, ev, _h in d.rows for _t, k in ev):
-                continue
-            word = _(roundreport.KIND_NAMES[kind])
+        for kind, word, x, line in self._legend(fm, self.width()):
+            y = bottom + self.FOOT + (line + 0.5) * self.LANE
             self._sign(p, kind, x + self.R, y, colours[kind])
             p.setPen(QColor(c["dim"]))
             p.drawText(QPointF(x + 2 * self.R + 6, y + fm.ascent() / 2 - 1), word)
-            x += 2 * self.R + 6 + fm.horizontalAdvance(word) + 16
         p.end()
 
     def _hit(self, pos):
@@ -1233,7 +1258,7 @@ class CourseView(QWidget):
             return
         hit = self._hit(e.position())
         t = hit[3] if hit else (e.position().x() - self._x[0]) / self._x[1]
-        if hit or (0 <= t <= d.seconds and e.position().y() < self._height() - self.LANE):
+        if hit or (0 <= t <= d.seconds and e.position().y() < self._lanes() + self.FOOT):
             self._post("act", (self._key, float(t)))
 
 
@@ -1315,6 +1340,8 @@ class TilesView(QWidget):
         if data is self._shown:
             return
         self._shown = data
+        # FSC-0061: "83% entkommen" was cut in a narrow tile; in large text "entkommen" alone is wider than 150 px
+        self._grid.whole_words = any(getattr(t, "wrap", False) for t in data)
         while len(self._tiles) < len(data):
             card = _card()
             cl = QVBoxLayout(card)
@@ -1327,6 +1354,7 @@ class TilesView(QWidget):
         for i, (card, box) in enumerate(self._tiles):
             card.setVisible(i < len(data))
             if i < len(data):
+                box.value.setWordWrap(getattr(data[i], "wrap", False))
                 box.show_fact(data[i])
         self.setVisible(bool(data))
 

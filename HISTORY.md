@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Texts fit in small windows 1.61.15** – In small windows and with large text, records, setup, the round report and the timer choice are no longer cut off.
 - **Old taskbar button works again 1.61.14** – If you pinned Fog Scout to the taskbar long ago and a click did nothing any more, the button starts it again: open Fog Scout once from the Start menu, it repairs the button by itself.
 - **Hartshorne Mall in more languages 1.61.13** – In Japanese, Simplified Chinese and Brazilian Portuguese the map and its realm have the names of the official patch notes; before, they had only the English ones.
 - **A friendlier note about voices in recordings 1.61.12** – The note that others can be heard in your recordings is worded more kindly and appears after the start only once OBS is connected. The connections page says “AI service” until one is set up, and for Gemini it always says that it needs a paid API key and a minimum age of 18. After “Test connection” the state of OBS is right at once.
