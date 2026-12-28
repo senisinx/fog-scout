@@ -378,6 +378,70 @@ def test_the_costs_of_the_last_second_survive_a_reset(tmp_path, card, no_restart
     assert kept["claude_on"] is False and kept[name + "_spent"] == {MONTH: pytest.approx(cost)} and kept[name + "_unpriced"] == {MONTH: 1}
 
 
+@each_service
+def test_a_reset_keeps_what_was_booked_before(tmp_path, card, no_restart, no_costs, name):
+    """With what no tick has seen yet, and nothing twice."""
+    before = {f"{x}_{what}": {"2026-11": n + 1.5, MONTH: n + 2.5} if what == "spent" else {MONTH: n + 3}
+              for n, x in enumerate(askai.SERVICES) for what in ("spent", "unpriced")}
+    c = card(claude_on=True, **json.loads(json.dumps(before)))
+    c.data_dir = c.root_dir = str(tmp_path)
+    c._restart_blocked, c._quit_phase1, c._no_bar_defaults, c.quit = (lambda t: False), (lambda t: True), (lambda d: None), (lambda: None)
+    tab = app_settings.SettingsTab
+    c._settings_replaced = types.MethodType(tab._settings_replaced, c)
+    c._reset_all_settings_go = types.MethodType(tab._reset_all_settings_go, c)
+    before[name + "_spent"][MONTH] += _answered(name)
+    before[name + "_unpriced"][MONTH] += 1
+    c._reset_all_settings_go()
+    kept = _on_disk(c.settings)
+    assert kept["claude_on"] is False and askai.book(c.settings.data) is False
+    assert {k: kept[k] for k in before} == {k: pytest.approx(v) for k, v in before.items()}
+
+
+@pytest.mark.parametrize("odd", ["3.5", [1], None, 7])
+def test_a_reset_takes_no_total_that_is_none(odd):
+    names = [f"{x}_{what}" for x in askai.SERVICES for what in ("spent", "unpriced")]
+    data = config.reset_data(dict.fromkeys(names, odd))
+    assert all(data[k] == {} for k in names)
+
+
+def test_the_totals_are_no_part_of_a_file(tmp_path):
+    names = [f"{x}_{what}" for x in askai.SERVICES for what in ("spent", "unpriced")]
+    path = str(tmp_path / "s.json")
+    config.export_settings(dict(config.DEFAULTS, **{k: {MONTH: 9.0} for k in names}), path)
+    with open(path, encoding="utf-8") as f:
+        said = json.load(f)
+    assert not set(names) & set(said)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(dict(said, **{k: {MONTH: 9.0} for k in names}), f)
+    data = config.read_backup(path, dict(config.DEFAULTS, **{k: {MONTH: 1.0} for k in names}))
+    assert all(data[k] == {MONTH: 1.0} for k in names)
+
+
+# ------------------------------------------------------------------ which answer lets another model be asked
+@each_service
+@pytest.mark.parametrize("err", [{}, {"code": "model_not_found"}])
+@pytest.mark.parametrize("code, answered, kind, others", [
+    (403, False, "denied", False), (403, True, "denied", False), (400, False, "", True), (400, True, "request", False),
+    (404, False, "", True), (404, True, "", True)])
+def test_only_a_refused_model_lets_another_be_asked(api, monkeypatch, name, err, code, answered, kind, others):
+    """docs/regeln/claude.md: "abgelehnt (404, oder 400 bei einem Modell, das noch nie geantwortet hat)" – a right that is
+    missing is none of the model."""
+    pair = APIS[name].MODELS[APIS[name].DEFAULT], OLDER[name]                                # two of one line
+    monkeypatch.setitem(APIS[name].PRICES, pair[1], APIS[name].price(pair[0]))
+    first, second = pair[::-1] if name == "gemini" else pair                                 # a name with a number goes first
+    a = api(name, models=[first, second])
+    if answered:
+        test_ai_review._ask(name)
+        assert a.asked == [first]
+        a.asked.clear()
+    a.fails[first] = (code, err)
+    if kind:
+        assert test_ai_review._kind(name) == kind
+    else:
+        test_ai_review._ask(name)
+    assert a.asked == ([first, second] if others else [first])
+
+
 def test_costs_are_booked_once(tmp_path, no_costs):
     settings = config.Settings(str(tmp_path / "settings.json"))
     cost = _answered("claude")
