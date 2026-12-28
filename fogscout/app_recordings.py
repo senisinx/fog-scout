@@ -2471,7 +2471,12 @@ class RecordingsTab:
         """Recorder → "changed" (keep / delete from this tab): re-read on the next tick, log the deletion."""
         self._rec_dirty = True
         if d.get("what") == "link":
-            self.youtube.link_kept(str(d.get("file", "")), str(d.get("id", "")))
+            rel, video_id = str(d.get("file", "")), str(d.get("id", ""))
+            # FSC-0071: first the entries on display – until they are read again they offered a first upload, unasked
+            for x in ([c for c in self._clip_rows.values() if self._clip_rel(c) == rel] if d.get("item") == "clip"
+                      else [r for r in self._rec_rows.values() if r.file == rel]):
+                x.yt = video_id
+            self.youtube.link_kept(rel, video_id)
         if d.get("what") == "clip_delete":
             self._log(_("Clip gelöscht: {file}", file=d.get("file", "")), "System")
         if d.get("what") == "adopt":

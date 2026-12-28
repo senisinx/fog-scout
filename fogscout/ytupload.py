@@ -463,8 +463,8 @@ class Interrupted(Exception):
     """The copy was not finished: a round began, the job was taken out, the program ends."""
 
 
-def _ffmpeg(args: list, stop) -> tuple:
-    """(exit code, stderr) of an ffmpeg run that ``stop()`` ends (Interrupted)."""
+def _ffmpeg(args: list, stop, limit=COPY_MAX_S) -> tuple:
+    """(exit code, stderr) of an ffmpeg run that ``stop()`` ends (Interrupted); after ``limit`` seconds it hangs."""
     exe = obsrec.ffmpeg_exe()
     if not exe:
         raise YouTubeError(_("ffmpeg fehlt"), "wait")
@@ -475,7 +475,7 @@ def _ffmpeg(args: list, stop) -> tuple:
                              stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         _RUNNING.append(p)
-    end = time.monotonic() + COPY_MAX_S
+    end = time.monotonic() + limit
     try:
         if stop():                                         # while it started: Uploader.quit did not wait for that
             raise Interrupted()
@@ -502,10 +502,11 @@ def _ffmpeg(args: list, stop) -> tuple:
             _RUNNING.remove(p)
 
 
-def sound_tracks(path: str, stop=lambda: False) -> tuple:
+def sound_tracks(path: str, stop=lambda: False, *limit) -> tuple:
     """(audio tracks, seconds – 0.0 when the file does not say, whether it is nothing but one picture and those) of a
-    video. An error when ffmpeg did not list it to the end – never "no sound": the file would go up with every track."""
-    _rc, err = _ffmpeg(obsrec.media_input(path), stop)     # 1 also when all is well: no output was asked for …
+    video. An error when ffmpeg did not list it to the end – never "no sound": the file would go up with every track.
+    ``limit``: _ffmpeg's."""
+    _rc, err = _ffmpeg(obsrec.media_input(path), stop, *limit)     # 1 also when all is well: no output was asked for …
     length = obsrec.DURATION_RE.search(err)
     videos, streams = err.count(b" Video:"), len(re.findall(rb"^\s*Stream #0:\d+", err, re.M))
     if not videos or LISTED not in err:                    # … which it says after the list
@@ -1515,7 +1516,11 @@ class Uploader(threading.Thread):
             return True
         if clip is None or clip.seconds <= 0:
             return False
-        return 0 < sound_tracks(path, self._must_stop)[1] <= clip.seconds + obsrec.BUFFER_SLACK_S + obsrec.KEY_GAP_S
+        try:
+            length = sound_tracks(path, self._must_stop, obsrec.CLIP_LOOK_S)[1]
+        except YouTubeError:                              # no ffmpeg, too: not waited for without end as for a copy
+            return False
+        return 0 < length <= clip.seconds + obsrec.BUFFER_SLACK_S + obsrec.KEY_GAP_S
 
     def _session_gone(self, job: Job):
         """Google does not know the session any more: the next tick opens a new one (counted again) – FSC-0032 (user): not

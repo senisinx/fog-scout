@@ -1586,13 +1586,15 @@ class Recorder(threading.Thread):
         if folder is None:                                  # FSC-0071: the drive is away – not forgotten in this session
             self._later(lambda: self._set_link(kind, rel, video_id))
             return
+        there = readable(folder)
         try:
             found = self._link(kind, rel, video_id, folder)
         except OSError:                                     # 1.57.174: locked – the link of the upload was lost
             found = False
         else:
-            # no such entry and none on its way: done with it. FSC-0071: an index on a drive that is away reads as empty
-            found = found or (readable(folder) and all(x[2] != rel for x in self._late))
+            # no such entry and none on its way: done with it. FSC-0071: an index on a drive that is away reads as empty –
+            # it was there before and after
+            found = found or (there and readable(folder) and all(x[2] != rel for x in self._late))
         if not found:
             self._later(lambda: self._set_link(kind, rel, video_id, folder))
             return
