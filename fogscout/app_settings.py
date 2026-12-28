@@ -9,7 +9,7 @@ import os
 import sys
 import threading
 import time
-from . import __version__, backups, fsops, i18n, obsoverlay, obsrec, overview, qt_theme, regions, spotify, status, tooltip, whatsnew
+from . import __version__, backups, fsops, i18n, obsoverlay, obsrec, overview, qt_theme, regions, spotify, status, tooltip, whatsnew, ytupload
 from . import uimodel as ui
 from .capture import IS_WIN, foreground_root, is_game_window
 from . import autostart
@@ -877,6 +877,10 @@ class SettingsTab:
         if not self._settings_replaced(old, _("Alle Einstellungen zurücksetzen")):
             return
         self._log(_("Alle Einstellungen zurückgesetzt."), "System")
+        yt = getattr(self, "youtube", None)
+        if yt is not None and not yt.clear():            # FSC-0032: it stood in the settings before; the next start asks
+            self._log(_("YouTube: Die Warteschlange liess sich nicht leeren. Beim nächsten Start fragt Fog Scout, ob "
+                        "ihre Uploads hochgehen."), "Fehler")        # … as there is no client id (_youtube_init)
         from . import restart
         try:
             ok = restart.spawn_helper(self.root_dir)
@@ -896,6 +900,7 @@ class SettingsTab:
         try:
             data = read_backup(path, self.settings.data)
             askai.lines_only(data)
+            hint = ytupload.keep_sound(data, self.settings.data, getattr(self, "youtube", None))
         except ValueError as e:
             self._inform(_("Einstellungen importieren"),
                          _("Das ist keine Einstellungsdatei von Fog Scout ({error}).", error=e))
@@ -904,7 +909,7 @@ class SettingsTab:
                          _("Alle Einstellungen durch die aus der Datei ersetzen – auch deine Notizen je Map und "
                            "Killer, Favoriten und Schnitt-Vorlagen? Eine Kopie der jetzigen Einstellungen kommt "
                            "vorher nach {folder}. Das Programm startet danach neu.",
-                           folder=os.path.join(self.data_dir, "backup")),
+                           folder=os.path.join(self.data_dir, "backup")) + ("\n\n" + hint if hint else ""),
                          lambda: self._import_settings(path), ok_text=_("Importieren"), danger=True):
             return
         self._import_settings_go(path, data)
@@ -943,6 +948,9 @@ class SettingsTab:
         from . import askai
         askai.book(self.settings.data)                      # FSC-0036: before this PC's values are taken over
         keep_local(data, self.settings.data)                # FSC-0022 (5): not as they were when the file was read
+        hint = ytupload.keep_sound(data, self.settings.data, getattr(self, "youtube", None))
+        if hint:                                            # FSC-0032: queued since the question
+            self._log(hint, "System")
         from . import editcommands
         unclean = ""
         try:                    # FSC-0029 (16): what an answer had hidden in them goes now, not only at the next start
@@ -1394,8 +1402,8 @@ class SettingsTab:
 
     def _rec_clip_source_changed(self, key):
         """1.57.216: a source of the F8 clip – Discord or the microphone switched on: the note on consent (once)."""
+        self._yt_sound_now()                              # an upload under way must not go on with the old choice
         self._rec_setting()
-        self._youtube_tick()                              # FSC-0021: an upload under way must not go on with the old choice
         if key in VOICE_SOURCES and self.rec_clip_src_vars[key].get():
             self._voices_tell()
 

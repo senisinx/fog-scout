@@ -87,25 +87,81 @@ def home_short(path) -> str:
 
 
 # FSC-0049: how a path is written in the texts that are logged or copied – repr and JSON double the backslash, Qt and
-# ffmpeg write "/", an address writes "%2F", "%20" and "%C3%B6", faulthandler "\xf6", JSON "\u00f6"
-_SEPARATOR = r"(?:[\\/]|%5[Cc]|%2[Ff])+"
-_PLAIN = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+# ffmpeg write "/", an address writes "%2F", "%20" and "%C3%B6", faulthandler "\xf6", JSON "\u00f6". FSC-0060: read sign by
+# sign from each separator on, so every mix of them counts and the time grows with the text only
+_SEPARATORS = re.compile(r"(?:[\\/]|%5[Cc]|%2[Ff])+")
+_GOES_ON = tuple("-.+~$#@&=")                             # "Saru.old", "Saru-PC": another folder
+_PERCENT = re.compile(r"(?:%[0-9A-Fa-f]{2}){1,4}")
+_ESCAPE = re.compile(r"\\+(?:[Xx]([0-9A-Fa-f]{2})|(['\"])|[Uu]([0-9A-Fa-f]{4})(?:([0-9A-Fa-f]{4})|\\+[Uu]([0-9A-Fa-f]{4}))?)")
 
 
-def _spelled(name: str) -> str:
-    """The pattern for the folder ``name`` in each of these spellings, character by character."""
-    out = []
-    for c in name:
-        n, escaped = ord(c), []
-        if c not in _PLAIN:
-            escaped.append("".join(f"%{b:02x}" for b in c.encode("utf-8", "surrogatepass")))
-        if n > 0xFFFF:
-            pair = c.encode("utf-16-be", "surrogatepass")
-            escaped += [rf"\\+U{n:08x}", rf"\\+u{pair[:2].hex()}\\+u{pair[2:].hex()}"]
-        elif n > 0x7F:
-            escaped += [rf"\\+u{n:04x}"] + ([rf"\\+x{n:02x}"] if n <= 0xFF else [])
-        out.append(f"(?:{re.escape(c)}|(?i:{'|'.join(escaped)}))" if escaped else re.escape(c))
-    return "".join(out)
+@lru_cache(maxsize=256)
+def _like(sign: str):
+    """Whether another sign is ``sign`` but for the case – as ``re`` sees it: "ipek" is "İpek", "ſ" an "S"."""
+    return re.compile(re.escape(sign), re.IGNORECASE).fullmatch
+
+
+def _signs(text: str, i: int) -> list:
+    """What stands at ``i``: [(sign, where it ends)] – as it is written and, for an escape, the sign it means ("\\u00f6abcd"
+    may be four digits or eight)."""
+    c = text[i]
+    out = [(c, i + 1)]
+    if c == "%" and (m := _PERCENT.match(text, i)):
+        raw = bytes.fromhex(m.group().replace("%", ""))
+        n = 1 if raw[0] < 0x80 else 2 if raw[0] < 0xE0 else 3 if raw[0] < 0xF0 else 4
+        raw = raw[:n]
+        try:
+            out.append((raw.decode("utf-8"), i + 3 * n))
+        except UnicodeDecodeError:
+            pass
+    elif c == "\\" and (m := _ESCAPE.match(text, i)):
+        two, quote, four, more, low = m.groups()
+        if quote:
+            out.append((quote, m.end()))
+        else:
+            out.append((chr(int(two or four, 16)), m.end(1 if two else 3)))
+        try:
+            if more:
+                out.append((chr(int(four + more, 16)), m.end()))
+            elif low:
+                out.append((bytes.fromhex(four + low).decode("utf-16-be"), m.end()))
+        except (ValueError, OverflowError):             # no such character, no pair
+            pass
+    return out
+
+
+def _read(text: str, i: int, name: str, win: bool) -> set:
+    """Where the folder ``name`` ends that is written at ``i``, in whatever spelling; empty: another one stands there.
+    One blank of the name is any number of blanks or line breaks."""
+    if "%" not in name and text.startswith(name, i):     # as it is, by far the most ("Saru%25" may go on as "Saru%2525")
+        return {i + len(name)}
+    c = text[i:i + 1]
+    if c.isascii() and c.isalnum() and name[0].isascii() and c.lower() != name[0].lower():
+        return set()                                     # another folder, seen at its first letter
+    at = {i}
+    for want in name:
+        found = [(sign, end) for p in at if p < len(text) for sign, end in _signs(text, p)]
+        if want == " ":
+            at, more = set(), {end for sign, end in found if sign.isspace()}
+            while more:
+                at |= more
+                more = {end for p in more if p < len(text) for sign, end in _signs(text, p) if sign.isspace()} - at
+        else:
+            at = {end for sign, end in found if sign == want or win and (
+                sign.lower() == want.lower() if sign.isascii() and want.isascii() else _like(want)(sign))}
+        if not at:
+            break
+    return at
+
+
+def _name_starts(text: str, run: int, end: int, name: str):
+    """Where ``name`` may begin behind the separators ``run``..``end``: after them – the last one may be the backslash of
+    an escape ("Users\\\xf6…") or, for a folder called "%2Fritz", its own first signs look like some."""
+    yield end
+    if text[end - 1] == "\\":
+        yield end - 1
+    if _SEPARATORS.match(name):
+        yield from (i for i in range(run + 1, end) if text[i] == "%")
 
 
 def short_path(path: str) -> str:
@@ -124,46 +180,103 @@ def _folders(path: str, win: bool) -> tuple:
     """(drive letter or "", folder names) of ``path``."""
     names = [p for p in re.split(r"[\\/]+", path) if p]
     if win and names and re.fullmatch("[A-Za-z]:", names[0]):
-        return names[0][0], names[1:]
+        return names[0][0].lower(), names[1:]
     return "", names
 
 
 @lru_cache(maxsize=8)
-def _home_pattern(home: str, win: bool):
-    """What finds the home folder ``home`` in a text, built once per folder (None: no folder name to look for): its
-    folder names – on Windows also their 8.3 names – in every spelling (_spelled), between them one or more
-    separators, in front of them on Windows the drive as "C:", "C%3A", "C$" (a share), "/c" or not at all. Behind
-    the last name no letter, digit or "_": "C:\\Users\\Saru" never eats the start of "C:\\Users\\Saruman"."""
+def _home_names(home: str, win: bool) -> tuple:
+    """(drive letter or "", for each folder of ``home`` the names it goes by – on Windows also the 8.3 one)."""
     letter, names = _folders(home, win)
-    if not names:
-        return None
     short = _folders(short_path(home), win)[1] if win else names
-    if len(short) != len(names):
-        short = names
-    parts = [_spelled(a) if a == b else f"(?:{_spelled(a)}|{_spelled(b)})" for a, b in zip(names, short)]
-    drive = rf"(?:\b{letter}(?::|%3[Aa]|\$)|{_SEPARATOR}{letter}(?=[\\/%]))?" if letter else ""
-    # without a drive (Linux): a path from the root, not the rear of another one
-    return re.compile(drive + ("" if win else r"(?<![\w.-])") + _SEPARATOR + _SEPARATOR.join(parts) + r"(?!\w)",
-                      re.IGNORECASE if win else 0)
+    return letter, tuple({a, b} for a, b in zip(names, short if len(short) == len(names) else names))
+
+
+def _word(text: str, i: int) -> bool:
+    return 0 <= i < len(text) and (text[i].isalnum() or text[i] == "_")
+
+
+def _begins(text: str, i: int, win: bool) -> bool:
+    """Whether a path may begin at ``i`` – not the rear of another one."""
+    return i == 0 or not (_word(text, i - 1) or text[i - 1] in ("-.~$):" if win else "-."))
+
+
+def _start(text: str, i: int, letter: str, win: bool) -> int | None:
+    """Where the path begins whose first folder follows the separators at ``i``: at the drive of the home folder ("C:",
+    "C%3A", "C$" of a share, "/c") or, without one, at ``i``. None: another drive or another folder is in front."""
+    if letter:
+        for drive in (letter + ":", letter + "%3a", letter + "$"):
+            p = i - len(drive)
+            if p >= 0 and text[p:i].lower() == drive and not _word(text, p - 1):
+                return p
+        if text[max(0, i - 1):i].lower() == letter:
+            p = i - 1
+            while p and text[p - 1] in "\\/":
+                p -= 1
+            if p < i - 1 and _begins(text, p, win):
+                return p
+    return i if _begins(text, i, win) else None
 
 
 def home_masked(text) -> str:
     """1.38.57 (security review): the home folder as "~" anywhere in a text (log lines, crash stacks) – not only
     at the start like home_short. Case-insensitive on Windows; only whole folder names. FSC-0049: in every
-    spelling (_home_pattern), also at the end of a sentence or in brackets."""
+    spelling, also at the end of a sentence or in brackets. FSC-0060: a path that only looks like it (D:\\Users\\Saru,
+    C:\\Users\\Saru.old, a copy of the folder elsewhere) stays a path, with "~" for the account's name."""
     text = str(text or "")
     home = os.path.expanduser("~").rstrip("\\/")
     if home in ("", "~") or len(home) < 3:
         return text
-    pattern = _home_pattern(home, IS_WIN)
-    return pattern.sub("~", text) if pattern else text
+    letter, names = _home_names(home, IS_WIN)
+    runs = {m.start(): m.end() for m in _SEPARATORS.finditer(text)}
+    if not names:
+        return text
+    out, done = [], 0
+    for run, first in runs.items():
+        if first <= done:
+            continue
+        at = {run: 0}                                    # {where a folder's name ends: where the account's begins}
+        for k, spellings in enumerate(names):
+            found = {}
+            for p, account in at.items():
+                m = None if p in runs else _SEPARATORS.match(text, p)         # inside a run: the name ended in "%2F"
+                behind = m.end() if m else runs.get(p)
+                for name in spellings if behind else ():
+                    for i in _name_starts(text, p, behind, name):
+                        for end in _read(text, i, name, IS_WIN):
+                            begins = max(i, p + 1) if k < 2 else account
+                            found[end] = min(begins, found.get(end, begins))
+            at = found
+            if not at:
+                break
+        at = {p: account for p, account in at.items() if not _word(text, p)}     # not the start of C:\Users\Saruman
+        if not at:
+            continue
+        whole = [p for p in at if not (text[p:p + 1] in _GOES_ON and _word(text, p + 1))]
+        end = max(whole or at)
+        start = _start(text, run, letter, IS_WIN)
+        if start is None or done and start <= done or not whole:
+            if len(names) == 1 and not IS_WIN:           # "/root" is no account's name in another path
+                continue
+            start = at[end]
+        out += [text[done:start], "~"]
+        done = end
+    return "".join(out) + text[done:]
+
+
+def _text(data) -> str:
+    return home_masked((data.decode("utf-8", "replace") if isinstance(data, (bytes, bytearray)) else str(data or "")).strip())
 
 
 def tail(data, n: int) -> str:
     """FSC-0049: the last ``n`` characters of an error text (ffmpeg's words as bytes, a traceback) for the log, a
     window or the editor – masked before it is cut: of a home folder cut in two, home_masked knows neither half."""
-    text = data.decode("utf-8", "replace") if isinstance(data, (bytes, bytearray)) else str(data or "")
-    return home_masked(text.strip())[-n:].strip()
+    return _text(data)[-n:].strip()
+
+
+def head(data, n: int) -> str:
+    """FSC-0060: the first ``n`` characters of an error text, masked before it is cut (tail)."""
+    return _text(data)[:n].strip()
 
 
 def _qt_version() -> str:
@@ -443,6 +556,7 @@ def crash_lines(root: str) -> list:
 
 PREVIOUS_LOG = "fogscout.log.1"
 PREVIOUS_LINES = 12
+LOG_TROUBLE = re.compile(r"\S+ \S+ (WARNING|ERROR|CRITICAL) ")      # the level at its place (__main__._setup_logging)
 
 
 def previous_log_lines(root: str) -> list:
@@ -450,7 +564,7 @@ def previous_log_lines(root: str) -> list:
     overwritten) – a problem that ended with a restart still shows here. Masked like the rest (home folder)."""
     try:
         with open(os.path.join(root, PREVIOUS_LOG), encoding="utf-8", errors="replace") as fh:
-            bad = [ln.rstrip() for ln in fh if " WARNING " in ln or " ERROR " in ln or " CRITICAL " in ln]
+            bad = [ln.rstrip() for ln in fh if LOG_TROUBLE.match(ln)]
     except OSError:
         return ["Vorige Sitzung: kein Log"]
     if not bad:

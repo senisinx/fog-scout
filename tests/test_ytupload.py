@@ -364,7 +364,7 @@ def test_jobs_titles_and_metadata():
 
 
 def test_a_queued_name_never_reaches_outside_the_recordings_folder(fake, tmp_path):
-    """1.38.20 (audit SEC-6): ``rel`` comes from settings.json (youtube_queue), which the user – or anything running
+    """1.38.20 (audit SEC-6): ``rel`` comes from the queue's file, which the user – or anything running
     as the user – can edit; "../x" or an absolute path was joined as it was and would have read and uploaded any file.
     Loading drops such a job, and the tick itself resolves the name only inside the folder."""
     for bad in ("../a.mp4", "/etc/passwd", "C:/Users/x/a.mp4", "a/b/c.mp4", "Clips/../a.mp4", "a\x00.mp4"):
@@ -410,17 +410,23 @@ def test_the_resumable_protocol_in_chunks_and_the_resume_point(fake, tmp_path):
 
 
 # ------------------------------------------------------------------ the thread
-def _uploader(events, opener=None):
-    up = yt.Uploader(lambda kind, data: events.append((kind, data)), opener=opener or (lambda url: False))
+def _uploader(events, opener=None, store=""):
+    up = yt.Uploader(lambda kind, data: events.append((kind, data)), opener=opener or (lambda url: False), store=str(store))
     up.start()
     return up
+
+
+def _kept(store) -> dict:
+    """The queue's file as the next start reads it: {"jobs", "quota"}."""
+    with open(store, encoding="utf-8") as fh:
+        return json.load(fh)
 
 
 def test_the_thread_uploads_a_queued_clip_and_tells_the_app(fake, tmp_path):
     folder = str(tmp_path)
     path, data = _video(folder, "Clips/a.mp4", 300 * 1024)
-    events = []
-    up = _uploader(events)
+    events, store = [], tmp_path / "queue.json"
+    up = _uploader(events, store=store)
     try:
         up.configure(True, CID, SECRET, "unlisted", spotify.protect("ref-stored"), [], {})
         up.set_folder(folder)
@@ -432,8 +438,7 @@ def test_the_thread_uploads_a_queued_clip_and_tells_the_app(fake, tmp_path):
         meta = fake.sessions["s1"]["meta"]
         assert meta["snippet"]["title"] == "Clip: Coal Tower" and meta["status"]["privacyStatus"] == "unlisted"
         assert bytes(fake.sessions["s1"]["data"]) == data and os.path.exists(path)      # the local file stays
-        quotas = [d for k, d in events if k == "quota"]
-        assert quotas and (quotas[-1]["uploads"], quotas[-1]["used"]) == (1, 0)
+        assert (_kept(store)["quota"]["uploads"], _kept(store)["quota"]["used"]) == (1, 0)
         queues = [d for k, d in events if k == "queue"]
         assert queues[0][0]["rel"] == "Clips/a.mp4" and queues[-1] == []                 # kept while pending, then gone
         assert any(k == "progress" for k, _d in events) and up.uploaded == 1
@@ -538,7 +543,7 @@ def test_a_round_pauses_the_upload_and_a_restart_resumes_the_session(fake, tmp_p
         up2.set_folder(folder)
         assert _wait(lambda: any(k == "done" for k, _d in events2))
         assert fake.inserts == 1 and bytes(fake.sessions["s1"]["data"]) == data
-        assert not any(k == "quota" for k, _d in events2)           # nothing counted twice
+        assert (up2.quota.uploads, up2.quota.used) == (0, 0)         # nothing counted twice (another day's count is gone)
     finally:
         up2.quit()
         up2.join(timeout=3)
@@ -547,8 +552,8 @@ def test_a_round_pauses_the_upload_and_a_restart_resumes_the_session(fake, tmp_p
 def test_an_exhausted_quota_waits_for_the_next_day_and_a_dead_session_starts_over(fake, tmp_path):
     folder = str(tmp_path)
     _video(folder, "Clips/a.mp4", 100 * 1024)
-    events = []
-    up = _uploader(events)
+    events, store = [], tmp_path / "queue.json"
+    up = _uploader(events, store=store)
     try:
         fake.mode = "quota"
         up.configure(True, CID, SECRET, "private", spotify.protect("ref-stored"), [], {})
@@ -556,7 +561,7 @@ def test_an_exhausted_quota_waits_for_the_next_day_and_a_dead_session_starts_ove
         up.add(yt.Job(rel="Clips/a.mp4", title="T"))
         assert _wait(lambda: "Tageskontingent" in up.status)
         assert up.quota.refused == "quota" and up.jobs and fake.inserts == 1
-        assert [d for k, d in events if k == "quota"][-1]["refused"] == "quota"
+        assert _kept(store)["quota"]["refused"] == "quota"
         fake.mode = "ok"
         time.sleep(0.5)
         assert fake.inserts == 1                                    # still waiting for the day to turn
@@ -577,8 +582,8 @@ def test_the_channels_own_limit_waits_for_the_next_day_and_drops_no_video(fake, 
     folder = str(tmp_path)
     for name in ("a", "b"):
         _video(folder, f"Clips/{name}.mp4", 100 * 1024)
-    events = []
-    up = _uploader(events)
+    events, store = [], tmp_path / "queue.json"
+    up = _uploader(events, store=store)
     try:
         fake.mode = "channel"
         up.configure(True, CID, SECRET, "private", spotify.protect("ref-stored"), [], {})
@@ -589,7 +594,7 @@ def test_the_channels_own_limit_waits_for_the_next_day_and_drops_no_video(fake, 
         time.sleep(0.7)
         assert fake.inserts == 1 and [j.rel for j in up.jobs] == ["Clips/a.mp4", "Clips/b.mp4"]
         assert not any(k == "failed" for k, _d in events)
-        kept = [d for k, d in events if k == "quota"][-1]
+        kept = _kept(store)["quota"]
         assert kept["refused"] == "channel" and not yt.Quota.from_dict(kept).allows(time.time())       # after a restart too
         fake.mode = "ok"
         up.quota.day = "2026-01-01"                                 # the day turned
@@ -677,8 +682,8 @@ def test_playlists_take_the_uploaded_videos_only_with_the_wider_scope(fake, tmp_
     _video(folder, "Clips/a.mp4", 300 * 1024)
     _video(folder, "r.mkv", 300 * 1024)
     fake.scope = f"{yt.SCOPE} {yt.SCOPE_MANAGE}"
-    events = []
-    up = _uploader(events)
+    events, store = [], tmp_path / "queue.json"
+    up = _uploader(events, store=store)
     try:
         up.configure(True, CID, SECRET, "private", spotify.protect("ref-stored"), [], {}, manage=True,
                      playlists={"clip": "PL1", "round": "PL2"})
@@ -694,8 +699,8 @@ def test_playlists_take_the_uploaded_videos_only_with_the_wider_scope(fake, tmp_
         assert fake.playlist_items == [("PL1", "vids1"), ("PL2", "vids2")] and fake.inserts == 2
         assert [d["rel"] for k, d in events if k == "done"] == ["Clips/a.mp4", "r.mkv"]
         assert _wait(lambda: up.jobs == [])
-        quotas = [d for k, d in events if k == "quota"]
-        assert (quotas[-1]["uploads"], quotas[-1]["used"]) == (2, yt.LIST_COST + 2 * yt.PLAYLIST_COST)
+        assert (_kept(store)["quota"]["uploads"], _kept(store)["quota"]["used"]) == \
+            (2, yt.LIST_COST + 3 * yt.PLAYLIST_COST)               # FSC-0032: the insert that failed counts too
         assert "Playlists=True" in up.diag_line()
         assert _wait(lambda: up.status == "YouTube: verbunden")                    # no reconnect hint
     finally:
@@ -834,7 +839,8 @@ def test_a_stored_session_is_used_only_on_googles_upload_host(fake, tmp_path):
     up.folder = folder                                 # 1.57.174: read only inside the recordings folder
     fake.tokens.append("access-ok")
     up._token = spotify.Token("access-ok", "", time.time() + 3600)
-    up._work(yt.Job(rel="Clips/a.mp4", session="https://evil.example/s", size=len(data)))
+    up.jobs = [yt.Job(rel="Clips/a.mp4", session="https://evil.example/s", size=len(data))]
+    up._work(up.jobs[0])
     assert fake.inserts == 1
 
 

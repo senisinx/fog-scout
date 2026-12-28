@@ -3,6 +3,7 @@ window title, the home folder (with the account name) as "~"."""
 import glob
 import json
 import os
+import re
 import sys
 import types
 import urllib.parse
@@ -179,8 +180,13 @@ def test_a_home_folder_without_a_drive_is_a_path_from_the_root(monkeypatch):
     assert diagnose.home_masked('File "/home/testname/app.py", line 3') == 'File "~/app.py", line 3'
     assert diagnose.home_masked("[Errno 2] No such file: '/home/testname'.") == "[Errno 2] No such file: '~'."
     assert diagnose.home_masked("/home/testname") == "~" and diagnose.home_masked("=//home//testname/a") == "=~/a"
-    for text in ("/data/home/testname/a", "/home/testname2/a", "/home/Testname/a", "./home/testname", "home/testname"):
+    for text in ("/home/testname2/a", "/home/Testname/a", "home/testname"):
         assert diagnose.home_masked(text) == text
+    # FSC-0060: the rear of another path is none, but the account's name goes there too
+    assert diagnose.home_masked("/data/home/testname/a") == "/data/home/~/a"
+    assert diagnose.home_masked("./home/testname") == "./home/~"
+    monkeypatch.setattr(os.path, "expanduser", lambda p: "/root" if p == "~" else p)
+    assert diagnose.home_masked("/root/a /data/root/a") == "~/a /data/root/a"
 
 
 def test_the_short_name_of_the_home_folder_is_a_tilde_too(windows_home):
@@ -190,6 +196,232 @@ def test_the_short_name_of_the_home_folder_is_a_tilde_too(windows_home):
     assert diagnose.home_masked("'C:\\\\Users\\\\langer~1\\\\AppData'") == "'~\\\\AppData'"
     assert diagnose.home_masked("C:/Users/Langer Kontoname/Videos") == "~/Videos"
     assert diagnose.home_masked("C:\\Users\\LANGER~10\\AppData") == "C:\\Users\\LANGER~10\\AppData"   # another folder
+
+
+# ---- FSC-0060: one way to find the folder, sign by sign – every mix of spellings, and the time grows with the text
+ACCOUNTS = ("Saru", "Jörg Müller", "Émile", "O'Neil", "xaver", "a%25b", "李雷", "Al😀", "x", "Ö1", "Dr. Jörg Ö. Müller", "a  b",
+            "İpek", "Işık", "ipek", "Straße", "Karl", "%2Fritz", "%5Cora", "%20x", "a%2Fb", "a%5Cb", "a%20b", "%2F", "%2F%5cö", "Ö%5C", "100%",
+            "Saru%25", "%2Fa%25b", "a%b", "50%x%2F")
+
+
+@pytest.mark.parametrize("name, text", [
+    ("Jörg", "C:\\Users\\J\\Xf6rg"), ("Jörg", "C:\\Users\\J\\XF6rg"), ("Jörg", "C:\\Users\\J\\U00F6rg"),
+    ("Jörg", "C:\\\\Users\\\\J\\\\U00f6rg"), ("Jöab", "C:\\Users\\J\\u00f6ab"), ("Jö12345", "C:\\Users\\J\\u00f612345"),
+    ("Jö", "C:\\Users\\J\\u000000F6"), ("Al😀", "C:\\Users\\Al\\U0001F600"), ("Al😀", "C:\\Users\\Al\\u0001f600"),
+    ("Al😀", "C:\\Users\\Al\\UD83D\\UDE00"), ("Al😀", "C:\\Users\\Al\\ud83d\\ude00"), ("Jörg", "C:%5cUsers%5CJ%c3%B6rg")])
+def test_an_escape_in_capital_or_small_letters(windows_home, name, text):
+    windows_home(name)
+    assert diagnose.home_masked("Datei " + text + "\\a") == "Datei ~\\a"
+
+
+@pytest.mark.parametrize("error", [ValueError, OverflowError])
+def test_a_number_no_character_has(windows_home, monkeypatch, error):
+    def sign(number):                                    # which of the two depends on the version of Python
+        if number > 0x10FFFF:
+            raise error
+        return chr(number)
+    monkeypatch.setattr(diagnose, "chr", sign, raising=False)
+    windows_home("J雪2024")
+    assert diagnose.home_masked("C:\\Users\\J\\u96ea2024\\a \\Uffffffff") == "~\\a \\Uffffffff"
+
+
+def test_a_copy_beside_a_folder_called_like_a_separator(windows_home):
+    windows_home("%2F")
+    assert diagnose.home_masked("C:\\Users\\%2F\\%2F.alt\\a") == "~\\%2F.alt\\a"
+
+
+@pytest.mark.parametrize("name, others", [
+    ("İpek", ("ipek", "IPEK", "ıpek", "%C4%B0pek", "\\u0130pek")), ("ipek", ("İPEK", "Ipek")), ("Işık", ("işik", "IŞIK", "ışık")),
+    ("Sara", ("ſara", "SARA")), ("Karl", ("\u212aarl", "kARL")), ("Groß", ("GROẞ", "groß"))])
+def test_letters_that_are_the_same_but_for_the_case(windows_home, name, others):
+    windows_home(name)
+    for other in others:
+        assert diagnose.home_masked(f"C:\\Users\\{other}\\a") == "~\\a", other
+
+
+@pytest.mark.parametrize("name", ["%2Fritz", "%5Cora", "%2F%5cx", "%2F", "%5C%2F", "a%2Fb", "x%5C", "%20x", "%2Fö", "%", "100%", "Saru%25", "a%b", "a%25b"])
+def test_a_name_that_looks_like_a_separator(windows_home, monkeypatch, name):
+    home = windows_home(name)
+    quoted = urllib.parse.quote(home.replace("\\", "/"), safe="/:")
+    for text in (home, home.lower(), home.replace("\\", "\\\\"), home.replace("\\", "/"), quoted, ascii(home)[1:-1]):
+        for end in ("", "\\a", "/a", "\\\\a", "'", " fehlt"):
+            assert diagnose.home_masked("x " + text + end) == "x ~" + end, (text, end)
+    assert diagnose.home_masked(f"D:\\Users\\{name}\\a") == "D:\\Users\\~\\a"
+    assert diagnose.home_masked(f"{home}\\Users\\{name}") == "~\\Users\\~"
+    monkeypatch.setattr(os.path, "expanduser", lambda p: f"C:\\{name}\\{name}\\Saru" if p == "~" else p)
+    assert diagnose.home_masked(f"C:\\{name}\\{name}\\Saru\\a D:\\{name}\\{name}\\Saru\\a") == f"~\\a D:\\{name}\\~\\a"
+
+
+@pytest.mark.parametrize("name, spelled", [
+    ("Émile", lambda h: json.dumps(h.lower())[1:-1]),
+    ("Jörg Müller", lambda h: "file:///" + urllib.parse.quote(h.upper().replace("\\", "/"), safe="/:")),
+    ("Saru", lambda h: "file:///C:/Users/%53aru"),
+    ("O'Neil", lambda h: repr(str(FileNotFoundError(2, "weg", h + "\\a")))),
+    ("Jörg Müller", lambda h: "C:\\Users/J\\xf6rg%20M%C3%BCller"),
+    ("Örs", lambda h: ascii(h)[1:-1]),
+    ("Al😀", lambda h: json.dumps(h)[1:-1].upper().replace("\\U", "\\u")),
+    ("Νίκος", lambda h: h[:-5] + "ΝΊΚΟΣ"),
+    ("Groß", lambda h: h[:-4] + "GROẞ"),
+], ids=["json of lower case", "address of upper case", "a plain letter encoded", "apostrophe twice", "three in one",
+        "an escape at the start", "a pair in upper case", "a small letter with two forms",
+        "a capital letter of its own"])
+def test_the_home_folder_in_a_mix_of_spellings(windows_home, name, spelled):
+    text = spelled(windows_home(name))
+    got = diagnose.home_masked("Datei " + text + "/clip.mp4")
+    assert "~" in got and "users" not in got.lower() and got.endswith("/clip.mp4"), got
+
+
+@pytest.mark.parametrize("sign", ["\r\n", "\n\n", " \n", "\t", "%20", "%0D%0A", "%20 "])
+def test_a_blank_of_the_name_may_be_any_blanks(windows_home, sign):
+    from fogscout import obsrec
+    home = windows_home("Jörg Müller").replace(" ", sign)
+    assert diagnose.home_masked("Datei " + home + "\\a.mkv fehlt") == "Datei ~\\a.mkv fehlt"
+    assert obsrec.ObsClient.clean("Datei " + home + "\\a.mkv fehlt") == "Datei ~\\a.mkv fehlt"
+
+
+@pytest.mark.parametrize("text, masked", [
+    ("D:\\Users\\Saru\\clips", "D:\\Users\\~\\clips"),
+    ("C:\\Backup\\Users\\Saru\\clip", "C:\\Backup\\Users\\~\\clip"),
+    ("C:\\Users\\Saru-PC\\file", "C:\\Users\\~-PC\\file"),
+    ("C:\\Users\\Saru.alt\\file", "C:\\Users\\~.alt\\file"),
+    ("https://example.org/Users/Saru/list", "https://example.org/Users/~/list"),
+    ("D:/c/Users/Saru/a", "D:/c/Users/~/a"),
+    ("file:///D:/Users/%53aru/a", "file:///D:/Users/~/a"),
+    ("C:\\Users\\Saru\\Users\\Saru\\a", "~\\Users\\~\\a"),
+    ("C:\\Users\\Saru. Ende", "~. Ende"), ("(C:\\Users\\Saru)-", "(~)-")])
+def test_another_path_stays_one_without_the_accounts_name(windows_home, text, masked):
+    windows_home("Saru")
+    assert diagnose.home_masked(text) == masked
+
+
+def test_a_home_folder_at_the_root_of_its_drive(windows_home, monkeypatch):
+    windows_home("x")
+    monkeypatch.setattr(os.path, "expanduser", lambda p: "C:\\Saru" if p == "~" else p)
+    assert diagnose.home_masked("C:\\Saru\\a D:\\Saru\\a C:\\Sarum") == "~\\a D:\\~\\a C:\\Sarum"
+    # a folder of the same name inside it, and an account that is called like the drive
+    monkeypatch.setattr(os.path, "expanduser", lambda p: "C:\\a\\a" if p == "~" else p)
+    assert diagnose.home_masked("C:\\a\\a\\a") == "~\\a"
+    monkeypatch.setattr(os.path, "expanduser", lambda p: "C:\\Users\\C" if p == "~" else p)
+    assert diagnose.home_masked("\\Users\\C:\\Users\\C") == "~:\\Users\\~"
+
+
+@pytest.mark.parametrize("name", ["x", "Ö1", "Dr. Jörg Ö. Müller"])
+def test_a_very_short_name_and_one_of_many_signs(windows_home, name):
+    """One or two letters stand in every other word: only the whole folder in its place is masked."""
+    home = windows_home(name)
+    for what in SPELLINGS:
+        text, masked = _spelled(home, what)
+        for end in ENDS:
+            assert diagnose.home_masked(f"Datei {text}{end}") == f"Datei {masked}{end}", (what, end)
+    for text in (f"{name} {name}/{name}\\{name}", f"C:\\Users\\{name}y\\a", f"C:\\Users\\y{name}", f"C:\\{name}\\Users",
+                 f"D:\\Videos\\{name}\\a.mp4", "C:\\Users\\Public"):
+        assert diagnose.home_masked(text) == text
+
+
+def _until_1_61(home, win=True):
+    """The one pattern that found the home folder before FSC-0060 (without the 8.3 name)."""
+    sep = r"(?:[\\/]|%5[Cc]|%2[Ff])+"
+
+    def spelled(name):
+        out = []
+        for c in name:
+            n, esc = ord(c), []
+            if not (c.isascii() and (c.isalnum() or c in "-._~")):
+                esc.append("".join(f"%{b:02x}" for b in c.encode("utf-8")))
+            if n > 0xFFFF:
+                pair = c.encode("utf-16-be")
+                esc += [rf"\\+U{n:08x}", rf"\\+u{pair[:2].hex()}\\+u{pair[2:].hex()}"]
+            elif n > 0x7F:
+                esc += [rf"\\+u{n:04x}"] + ([rf"\\+x{n:02x}"] if n <= 0xFF else [])
+            out.append(f"(?:{re.escape(c)}|(?i:{'|'.join(esc)}))" if esc else re.escape(c))
+        return "".join(out)
+    names = home.split("\\")[1:]
+    drive = rf"(?:\bC(?::|%3[Aa]|\$)|{sep}C(?=[\\/%]))?"
+    return re.compile(drive + sep + sep.join(map(spelled, names)) + r"(?!\w)", re.IGNORECASE)
+
+
+def test_what_was_masked_before_still_is(windows_home):
+    """Made-up texts, the same ones in every run: where the pattern of before found the folder, its name is gone now too –
+    and in a path that begins with it the text is the same as before."""
+    import random
+    rnd, masked = random.Random(60), 0
+    ways = [lambda h: h, str.lower, str.upper, lambda h: h.replace("\\", "/"), lambda h: json.dumps(h)[1:-1],
+            lambda h: repr(h)[1:-1], lambda h: ascii(h)[1:-1], lambda h: json.dumps(json.dumps(h))[3:-3],
+            lambda h: urllib.parse.quote(h.replace("\\", "/"), safe="/:"), lambda h: urllib.parse.quote(h, safe=""),
+            lambda h: re.sub("%..", lambda m: m.group().lower(), urllib.parse.quote(h, safe="")), lambda h: ascii(h)[1:-1].upper(),
+            lambda h: json.dumps(h)[1:-1].upper(), lambda h: h.translate({ord("i"): "İ", ord("s"): "ſ", ord("K"): "\u212a"}),
+            lambda h: h.translate({ord("İ"): "i", ord("I"): "ı", ord("ı"): "I", ord("ß"): "ẞ"})]
+    fronts = ("", "Datei ", "'", "(", "file:///", "x=", "\t", "\\\\?\\", "D:", "D:\\alt", "/c", "\\\\pc\\C$")
+    for _i in range(6000):
+        name, front, way = rnd.choice(ACCOUNTS), rnd.choice(fronts), rnd.choice(ways)
+        home = windows_home(name)
+        bare = front in ("D:", "D:\\alt", "/c", "\\\\pc\\C$")
+        text = front + way(home[2:] if bare else home) + rnd.choice(("", "\\a.mkv", "/b c/d", "'", ")", ". Ende", ": fehlt",
+                                                                       "%2Fa", "\n", ".alt\\a", "-PC", "x\\a", "_1"))
+        was, now = _until_1_61(home).sub("~", text), diagnose.home_masked(text)
+        if was != text:
+            masked += 1
+            assert now != text and _until_1_61(home).search(now) is None, (text, was, now)
+            if not front.startswith("D:") and not text.endswith((".alt\\a", "-PC")):
+                assert now == was, (text, was, now)
+    assert masked > 3000
+
+
+@pytest.mark.parametrize("part", ["/", "\\", "%2F", "/Users", "\\Users\\Sar", "/Users/Saru", "/Users/", "%20", "\\u00f6",
+                                  "/Users/Saru\\"])
+def test_the_work_grows_with_the_text(windows_home, monkeypatch, part):
+    """Counted, not timed: how often a sign is looked at in a text four times as long."""
+    windows_home("Saru")
+    looks, real = [], diagnose._signs
+    monkeypatch.setattr(diagnose, "_signs", lambda text, i: looks.append(i) or real(text, i))
+
+    def work(n):
+        looks.clear()
+        diagnose.home_masked(part * n + "!")
+        return len(looks)
+    assert work(2000) <= 4 * work(500) + 40
+    assert work(2000) <= 4 * len(part) * 2000
+
+
+def test_a_long_run_of_blanks_or_backslashes_is_read_once(windows_home, monkeypatch):
+    windows_home("a b")
+    looks, real = [], diagnose._signs
+    monkeypatch.setattr(diagnose, "_signs", lambda text, i: looks.append(i) or real(text, i))
+    for text in ("/Users/a" + " " * 3000 + "c", "/Users/a" + "\\" * 3000, "/Users/a" + "%20" * 3000):
+        looks.clear()
+        assert diagnose.home_masked(text) == text and len(looks) < 7000
+
+
+def test_the_player_says_why_without_the_accounts_name(windows_home, caplog):
+    pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
+    import logging
+    from fogscout import qt_media
+    home, said = windows_home(NAMES[1]), []
+    front = "x" * (80 - len(home) + 3) + " "                                     # the cut lies in the name
+    player = types.SimpleNamespace(_broken=False, _watch=types.SimpleNamespace(stop=lambda: None), _later=lambda what: None,
+                                   failed=types.SimpleNamespace(emit=said.append))
+    with caplog.at_level(logging.INFO, logger="fogscout"):
+        qt_media.MediaView._fail(player, front + home + "\\a.mkv")
+    text = caplog.records[-1].getMessage()
+    assert "Users" not in text and _leaks(text) == [] and " ~\\" in text
+    assert said == [front + "~\\a.mkv"]
+
+
+def test_an_answer_of_obs_counts_by_its_code(windows_home):
+    """"not available" of a longer text comes within the clip once a path before it is short: the code says what it is."""
+    from fogscout import obsrec
+    home = windows_home("Ein sehr langer Kontoname")
+    client, rid = obsrec.ObsClient(1, ""), []
+    client._send = lambda m: rid.append(m["d"]["requestId"])
+
+    def asked(**status):
+        client._read = lambda: {"op": 7, "d": {"requestId": rid[-1], "requestStatus": {"result": False, **status}}}
+        with pytest.raises(obsrec.ObsError) as e:
+            client.request("GetReplayBufferStatus")
+        return obsrec.buffer_missing(e.value)
+    assert not asked(code=600, comment="x " * 40 + (home + " ") * 4 + "not available")
+    assert asked(code=604, comment="etwas anderes") and asked(comment="Replay buffer is not available.")
+    assert not asked(comment="etwas anderes")
 
 
 def _filtered(record) -> str:
@@ -312,9 +544,18 @@ def test_what_obs_says_about_an_error_is_masked_before_it_is_clipped(windows_hom
 
 
 def test_no_error_text_is_cut_before_it_is_masked():
-    """Guard: ``err[-300:].decode(…)`` is the cut before the mask – ffmpeg's words go through diagnose.tail."""
+    """Guard: ``err[-300:].decode(…)`` is the cut before the mask – ffmpeg's words go through diagnose.tail. FSC-0060: so
+    is ``str(…)[-400:]`` or ``reason[:80]`` in the player and in the measuring tool."""
     import ast
     found = []
+    for path in [os.path.join(ROOT, "fogscout", "qt_media.py"), os.path.join(ROOT, "tools", "measure_recordings.py")]:
+        with open(path, encoding="utf-8") as fh:
+            tree = ast.parse(fh.read())
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Slice) and (
+                    isinstance(node.value, ast.Name) and node.value.id in ("reason", "text", "error", "err")
+                    or isinstance(node.value, ast.Call) and getattr(node.value.func, "id", "") in ("str", "repr")):
+                found.append(f"{os.path.basename(path)}:{node.lineno}")
     for path in sorted(glob.glob(os.path.join(ROOT, "fogscout", "*.py"))):
         with open(path, encoding="utf-8") as fh:
             tree = ast.parse(fh.read())
