@@ -49,10 +49,14 @@ def _check_step():
     return next(s for s in _steps() if "tools/release_checks.py" in s and "run: |" in s)
 
 
+COUNTS = '<!-- fogscout-downloads {"format":"fogscout-downloads","builds":{%s}} -->\n'
+
+
 def _release(tag, **kw):
-    """A release as GitHub lists it, finished and with its three files."""
-    names = ("FogScout-Setup-1.2.3.exe", "FogScout-Setup-1.2.3.exe.sha256", "downloads.json")
+    """A release as GitHub lists it, finished, with its two files and the counts in its text."""
+    names = ("FogScout-Setup-1.2.3.exe", "FogScout-Setup-1.2.3.exe.sha256")
     return {"tag_name": tag, "draft": False, "prerelease": False,
+            "body": "text\n\n" + COUNTS % '"build-5":{"version":"1.1","setup":20,"sha256":0}',
             "assets": [{"name": n, "state": "uploaded", "download_count": 3} for n in names], **kw}
 
 
@@ -83,8 +87,8 @@ printf '%s\n' "gh $*" >> "$FAKE/calls"
 filter=.; for a in "$@"; do [ "$last" = -q ] && filter=$a; last=$a; done
 case "$*" in
   "release view --json name -q .name") echo "Fog Scout 1.2.2 (Build 11)"; exit 0 ;;
-  "release download "*) echo '{}' > "$7"; exit 0 ;;
-  "release create "*) exit 0 ;;
+  "release download "*) echo '{"format": "fogscout-downloads", "builds": {"build-4": {"setup": 100}}}' > "$7"; exit 0 ;;
+  "release create "*) cat notes.md > "$FAKE/notes"; exit 0 ;;
   "release delete "*) [ ! -f "$FAKE/keeps-$3" ]; exit ;;
   "api -X DELETE "*) exit 0 ;;
   "release list "*) jq -r '.[].tag_name' < "$(ls "$FAKE"/releases* | sed -n '$p')"; exit ;;
@@ -126,7 +130,7 @@ def shell(tmp_path):
         script = textwrap.dedent(step.split("run: |\n", 1)[1])
         # the runner's own way for "run:" without a shell named
         return subprocess.run([bash, "--noprofile", "--norc", "-e", "-c", script], cwd=tmp_path, capture_output=True,
-                              text=True, encoding="utf-8", timeout=60, env={**keep, **env, "PATH": str(bin_)})
+                              text=True, encoding="utf-8", timeout=60, env={**keep, "PYTHONUTF8": "1", **env, "PATH": str(bin_)})      # the runner is UTF-8
     return go
 
 
@@ -273,7 +277,6 @@ HALF = {
     "no files": {"assets": []},
     "no setup": {"assets": [a for a in _release("")["assets"] if a["name"] != SETUP]},
     "no checksum": {"assets": [a for a in _release("")["assets"] if a["name"] != SETUP + ".sha256"]},
-    "no counts": {"assets": [a for a in _release("")["assets"] if a["name"] != "downloads.json"]},
     "the checksum of another": {"assets": [{**a, "name": a["name"].replace("3.exe.sha", "4.exe.sha")}
                                            for a in _release("")["assets"]]},
     "not loaded up to its end": {"assets": [{**a, "state": "starter"} for a in _release("")["assets"]]},
@@ -309,7 +312,7 @@ def publish(tmp_path, shell):
         (tmp_path / "setup").mkdir()
         (tmp_path / "setup" / SETUP).write_bytes(b"MZ")
         for n, answer in enumerate(answers, 1):
-            text = answer if isinstance(answer, str) else json.dumps([_release(t) for t in answer])
+            text = answer if isinstance(answer, str) else json.dumps([t if isinstance(t, dict) else _release(t) for t in answer])
             (fake / f"releases{n}").write_text(text, encoding="utf-8")
         found = [{"ref": f"refs/tags/{t}", "object": {"type": "commit", "sha": OTHER}} for t in tags]
         (fake / "refs").write_text(json.dumps(found) if refs is None else refs, encoding="utf-8")
@@ -332,11 +335,33 @@ def _made(calls):
     return [c for c in calls if c.startswith("gh release create build-12 ")]
 
 
-def test_the_release_comes_out_and_only_older_ones_go(publish):
+def test_the_release_comes_out_and_only_older_ones_go(publish, tmp_path):
     code, out, calls = publish(("build-11", "build-9", "other", "build-1234567890"))
     assert code == 0 and len(_made(calls)) == 1, out
-    assert f"{SETUP} {SETUP}.sha256 downloads.json --target {SHA}" in _made(calls)[0]
+    assert f"create build-12 {SETUP} {SETUP}.sha256 --target {SHA}" in _made(calls)[0]      # nothing else to download
+    notes = (tmp_path / "fake" / "notes").read_text(encoding="utf-8")
+    assert "Downloads of earlier builds (setup): 26\n" in notes and "downloads.json" not in notes
+    assert notes.splitlines()[-2] == "" and json.loads(notes.splitlines()[-1][len("<!-- fogscout-downloads "):-len(" -->")])["builds"] == {
+        "build-5": {"version": "1.1", "setup": 20, "sha256": 0},
+        **{f"build-{n}": {"version": "1.2.3", "setup": 3, "sha256": 3} for n in (9, 11)}}
     assert _gone(calls) == (["build-11", "build-9"], ["build-9", "build-11"])           # never 13 or 120, nor other names
+
+
+def _with_file(tag, **kw):
+    """A release from up to 1.61.13: its counts are a file."""
+    r = _release(tag, body="text", **kw)
+    return {**r, "assets": [*r["assets"], {"name": "downloads.json", "state": "uploaded", "download_count": 1}]}
+
+
+def test_the_counts_of_a_release_that_still_has_the_file_go_on(publish, tmp_path):
+    code, out, calls = publish((_with_file("build-11"),))
+    assert code == 0 and "gh release download build-11 --pattern downloads.json --output kept/build-11.json" in calls, out
+    assert "(setup): 103\n" in (tmp_path / "fake" / "notes").read_text(encoding="utf-8") and _gone(calls)[0] == ["build-11"]
+
+
+def test_a_release_without_its_counts_stops_the_job_before_anything_goes(publish):
+    code, out, calls = publish((_release("build-11", body="somebody wrote it anew"),))
+    assert code != 0 and "::error::" in out and "build-11" in out and not _made(calls) and _gone(calls) == ([], []), out
 
 
 def test_a_newer_build_that_came_out_meanwhile_stays(publish):
@@ -345,7 +370,7 @@ def test_a_newer_build_that_came_out_meanwhile_stays(publish):
     assert code == 1 and "nicht neuer" in out and not _made(calls) and _gone(calls) == ([], [])
     code, out, calls = publish(("build-11",), ("build-11",), ("build-13", "build-12", "build-11"))
     assert code == 0 and _made(calls) and _gone(calls)[0] == ["build-11"] and "build-13" not in _gone(calls)[1], out
-    code, out, calls = publish(("build-13", "build-11"))
+    code, out, calls = publish((_with_file("build-13"), "build-11"))
     assert not [c for c in calls if c.startswith("gh release download build-13")]
 
 
