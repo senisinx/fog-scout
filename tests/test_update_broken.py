@@ -525,7 +525,7 @@ def test_a_start_that_waited_in_vain_starts_nothing_from_the_middle_of_an_update
     assert mod.main([]) == 4 and _state(folder) == before
     ran = []
     monkeypatch.setattr(mod.subprocess, "run", lambda *a, **kw: ran.append(a))
-    assert mod.main(["--deps"]) == 0 and not ran                           # nor two pips side by side
+    assert mod.main(["--deps"]) == 4 and not ran                           # nor two pips side by side
 
 
 @pytest.mark.parametrize("what", ["changed", "unreadable", "gone"])
