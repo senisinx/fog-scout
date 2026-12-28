@@ -3792,6 +3792,8 @@ EN = {
         "The marked subtitle ends at the playhead.",
     "Die Vorschau zeigt das fertige Hochformat mit Titel und Untertiteln – Zeichnungen und Zensur sind im Export drin, hier nicht zu sehen.":
         "The preview shows the finished vertical video with title and subtitles – drawings and censoring are in the export, not shown here.",
+    "Dieser Schnitt hat zu viele Teile, Zeichnungen oder Untertitel für einen Export – auf zwei Exporte verteilen.":
+        "This cut has too many parts, drawings or subtitles for one export – split it into two exports.",
     "Ein Short ist höchstens {limit} min lang, dieser Schnitt {seconds} s – kürzer schneiden.":
         "A short is at most {limit} min long, this cut {seconds} s – cut it shorter.",
     "Endet hier":

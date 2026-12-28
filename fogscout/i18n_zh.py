@@ -5138,6 +5138,8 @@ T = {
         '标记的字幕在播放头处结束。',
     'Die Vorschau zeigt das fertige Hochformat mit Titel und Untertiteln – Zeichnungen und Zensur sind im Export drin, hier nicht zu sehen.':
         '预览显示带标题和字幕的完成竖屏视频，绘图和打码在导出中生效，此处不显示。',
+    'Dieser Schnitt hat zu viele Teile, Zeichnungen oder Untertitel für einen Export – auf zwei Exporte verteilen.':
+        '此剪辑的片段、绘图或字幕太多，无法一次导出，请分成两次导出。',
     'Ein Short ist höchstens {limit} min lang, dieser Schnitt {seconds} s – kürzer schneiden.':
         '短视频最长 {limit} 分钟，此剪辑为 {seconds} 秒，请剪短。',
     'Endet hier':
