@@ -3395,6 +3395,14 @@ T = {
         'Registrazione del round (dalla schermata di caricamento)',
     'OBS hat den Puffer nicht gespeichert':
         'OBS non ha salvato il buffer',
+    'Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}':
+        "Clip istantanea non tagliata – l'intero buffer è stato conservato: {file}",
+    'YouTube: ein ganzer Puffer geht nicht von selbst hoch, nur von Hand.':
+        'YouTube: un buffer intero non viene caricato automaticamente, solo a mano.',
+    'Clip nicht geschnitten':
+        'Clip non tagliata',
+    'Der ganze Puffer ist behalten: {file}':
+        "L'intero buffer è stato conservato: {file}",
     'Sofort-Clip gespeichert ({n} s): {file}':
         'Clip istantanea salvata ({n} s): {file}',
     'Ton in OBS einstellen, sobald DBD startet:':
@@ -5130,6 +5138,8 @@ T = {
         'Il sottotitolo selezionato finisce alla testina.',
     'Die Vorschau zeigt das fertige Hochformat mit Titel und Untertiteln – Zeichnungen und Zensur sind im Export drin, hier nicht zu sehen.':
         "L'anteprima mostra il video verticale finito con titolo e sottotitoli – disegni e censura sono nell'esportazione, non mostrati qui.",
+    'Dieser Schnitt hat zu viele Teile, Zeichnungen oder Untertitel für einen Export – auf zwei Exporte verteilen.':
+        'Questo montaggio ha troppe parti, disegni o sottotitoli per una sola esportazione: dividilo in due esportazioni.',
     'Ein Short ist höchstens {limit} min lang, dieser Schnitt {seconds} s – kürzer schneiden.':
         'Uno short dura al massimo {limit} min, questo montaggio {seconds} s – accorcialo.',
     'Endet hier':
@@ -7269,4 +7279,12 @@ T = {
         'Di nuovo avanti, dopo essere tornati indietro (Alt+Freccia destra o il tasto Avanti del mouse).',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         'Questo progetto contiene uno zoom e riquadri di censura. Le versioni precedenti mostravano i riquadri nel punto sbagliato. Controlla ogni riquadro prima di esportare.',
+    'Erneut auf YouTube hochladen …':
+        'Carica di nuovo su YouTube …',
+    'Erneut auf YouTube hochladen':
+        'Carica di nuovo su YouTube',
+    'Hochladen':
+        'Carica',
+    '{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.':
+        "Caricare di nuovo {file}?\n\nIl vecchio video resta su YouTube, se c'è ancora. Il caricamento conta per il limite giornaliero. Una volta completato, il link qui porta al nuovo video.",
 }

@@ -29,6 +29,7 @@ class Tile:
     frac: float | None = None          # bar below the value (0..1), None = no bar
     colour: object = None              # value in this colour (None = text colour)
     open: str = ""                     # 1.38.54: a click shows what the tile counts (App._open_tile), "" = none
+    wrap: bool = False                 # FSC-0061: the value has words – wraps in a narrow tile instead of being cut
 
 
 def rounds_target(ts) -> str:
