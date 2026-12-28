@@ -433,6 +433,7 @@ def test_the_thread_uploads_a_queued_clip_and_tells_the_app(fake, tmp_path):
         assert _wait(lambda: up.state == "linked")
         up.add(yt.Job(rel="Clips/a.mp4", kind="clip", title="Clip: Coal Tower", description="D"))
         assert _wait(lambda: any(k == "done" for k, _d in events))
+        assert _wait(lambda: [d for k, d in events if k == "queue"][-1] == [])            # right after it
         done = next(d for k, d in events if k == "done")
         assert done == {"rel": "Clips/a.mp4", "kind": "clip", "id": "vids1", "url": "https://youtu.be/vids1"}
         meta = fake.sessions["s1"]["meta"]
@@ -464,7 +465,7 @@ def test_a_401_that_stays_after_a_fresh_token_waits_like_a_network_error(fake, t
         fake.mode = "401-always"
         up.add(yt.Job(rel="Clips/a.mp4", kind="clip", title="T"))
         assert _wait(lambda: up.jobs and up.jobs[0].attempts == 1)
-        assert "neuer Versuch" in up.status
+        assert _wait(lambda: "neuer Versuch" in up.status)
         assert _wait(lambda: any(k == "failed" for k, _d in events), timeout=12)      # given up, not looped
         assert not up.jobs and fake.puts <= 2 * yt.MAX_ATTEMPTS and fake.inserts == 1
         puts = fake.puts
@@ -599,7 +600,7 @@ def test_the_channels_own_limit_waits_for_the_next_day_and_drops_no_video(fake, 
         fake.mode = "ok"
         up.quota.day = "2026-01-01"                                 # the day turned
         assert _wait(lambda: sum(1 for k, _d in events if k == "done") == 2)
-        assert fake.inserts == 3 and up.jobs == []
+        assert fake.inserts == 3 and _wait(lambda: up.jobs == [])
     finally:
         up.quit()
         up.join(timeout=3)
@@ -659,7 +660,7 @@ def test_a_dead_refresh_token_and_a_missing_file_are_reported(fake, tmp_path):
         up.set_folder(folder)
         up.add(yt.Job(rel="Clips/a.mp4", title="T"))
         assert _wait(lambda: up.state == "login_needed" and ("token", "") in events)
-        assert "abgelaufen" in up.status and not up.linked and up.jobs      # the job waits for the new login
+        assert _wait(lambda: "abgelaufen" in up.status) and not up.linked and up.jobs      # the job waits for the new login
         # the login is back; the file is gone meanwhile: given up for good
         os.remove(path)
         up.configure(True, CID, SECRET, "private", spotify.protect("ref-ok"), [], {})
