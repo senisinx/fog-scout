@@ -7335,4 +7335,8 @@ T = {
         'YouTube: {file}, возможно, уже загружен — проверьте на YouTube. Сам Fog Scout это видео повторно не загружает.',
     'YouTube: Die Warteschlange liess sich nicht leeren. Beim nächsten Start fragt Fog Scout, ob ihre Uploads hochgehen.':
         'YouTube: не удалось очистить очередь. При следующем запуске Fog Scout спросит, загружать ли видео из неё.',
+    'In {files} lässt sich der Ton nicht trennen. Ausgeschaltet, dort aber vielleicht noch zu hören: {sources}.':
+        'Звук в {files} нельзя разделить. Выключено, но там, возможно, всё ещё слышно: {sources}.',
+    'Trotzdem exportieren':
+        'Всё равно экспортировать',
 }

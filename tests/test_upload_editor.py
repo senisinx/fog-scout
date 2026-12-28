@@ -97,9 +97,13 @@ def make(qapp, tmp_path):
     _pump(qapp, lambda: False, 0.1)
 
 
-def _save(qapp, app, win):
-    """Saved; whether the clip counts as certain – in the index and for the queue."""
+def _save(qapp, app, win, asked=False):
+    """Saved; whether the clip counts as certain – in the index and for the queue. ``asked``: first the question about a
+    source that is off and may be heard all the same, answered with yes."""
     win.save()
+    assert (getattr(getattr(win, "notice", None), "key", None) == "still_heard") is asked       # (a compact window has none)
+    if asked:
+        win._notice_choice("still_heard", "export_anyway")
     assert _pump(qapp, lambda: app.saved), win.status.text()
     [d] = app.saved
     assert app.queued == [d["mix"]]
@@ -163,7 +167,8 @@ ONE_CERTAIN = {"mix": True, "first_only": True}
 def test_5_a_montage_is_certain_only_when_every_part_is(qapp, make, five_tracks, first, second, off, certain, heard, tmp_path):
     app = make(clip_mix_on={k: k not in off for k in ALL})
     paths = [app.file(five_tracks, kind, f"{n}.mkv", **kw) for n, (kind, kw) in enumerate((first, second))]
-    mix, out = _save(qapp, app, _montage(qapp, app, *paths))
+    asked = bool(off) and any(kw.get("first_only") for _kind, kw in (first, second))
+    mix, out = _save(qapp, app, _montage(qapp, app, *paths), asked)
     assert mix is certain
     if heard is not None:                                        # the second part is what ends the clip
         tail = str(tmp_path / "tail.mkv")

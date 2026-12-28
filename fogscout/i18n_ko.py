@@ -7335,4 +7335,8 @@ T = {
         'YouTube: {file}이(가) 이미 올라갔을 수 있습니다 – YouTube에서 확인하세요. Fog Scout가 이 동영상을 스스로 다시 업로드하지는 않습니다.',
     'YouTube: Die Warteschlange liess sich nicht leeren. Beim nächsten Start fragt Fog Scout, ob ihre Uploads hochgehen.':
         'YouTube: 대기열을 비울 수 없습니다. 다음에 시작할 때 Fog Scout가 업로드할지 묻습니다.',
+    'In {files} lässt sich der Ton nicht trennen. Ausgeschaltet, dort aber vielleicht noch zu hören: {sources}.':
+        '{files}의 소리는 분리할 수 없습니다. 꺼져 있지만 그 부분에서는 계속 들릴 수 있습니다: {sources}.',
+    'Trotzdem exportieren':
+        '그래도 내보내기',
 }

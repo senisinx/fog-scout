@@ -577,3 +577,55 @@ def test_a_montage_changed_elsewhere_gets_the_clips_kept_here_only_when_asked(qa
         later.stop()
     assert _saved_montage(saved) == (paths, [0, 1, 2])
     assert not [n for n in os.listdir(tmp_path / "local") if ".rettung." in n]
+
+
+def test_a_source_that_stays_audible_in_a_recording_is_asked_about_before_the_export(qapp, tmp_path, reg, monkeypatch):
+    """The first recording has every source on its own track, the second only the mix: Discord is off, and there it is heard."""
+    a, b = str(tmp_path / "a.mkv"), str(tmp_path / "b.mkv")
+    for path, n in ((a, 5), (b, 1)):
+        subprocess.run([FF, "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=30:duration=4",
+                        "-f", "lavfi", "-i", "sine=duration=4", "-map", "0:v", *["-map", "1:a"] * n, "-c:v", "libx264", "-preset",
+                        "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", path], check=True, timeout=120)
+    made = []
+    monkeypatch.setattr(clipedit, "export", lambda path, edit, out, *a, **k: made.append(k["mix"]) or (False, "test"))
+    win = _window(qapp, a, tmp_path, reg)
+
+    def saved():
+        """Exports begun by a press on the button (none while the bar asks)."""
+        n = len(made)
+        win.save_btn.click()
+        asked = win.notice.key == "still_heard"
+        assert asked or _pump(qapp, lambda: len(made) > n, seconds=20)
+        return len(made) - n
+    try:
+        for key in obsrec.SOURCES:
+            win.mix_boxes[key].setChecked(key != "discord")
+        assert saved() == 1                                                 # one recording with all its tracks: no question
+        win.timeline.dropped.emit(b)
+        assert _pump(qapp, lambda: len(win.parts) == 2) and win.notice.key == "montage"
+        assert saved() == 0 and "b.mkv" in win.notice.text.text() and "a.mkv" not in win.notice.text.text()
+        assert win.notice.text.text().endswith(": Discord.") and list(win.notice.buttons)[0] == "ignore"
+        win.notice.choose("ignore")
+        assert win.notice.key == "montage"                                  # what the bar had said before is back
+        assert saved() == 0                                                 # not agreed to: asked again
+        win.notice.choose("export_anyway")
+        assert _pump(qapp, lambda: len(made) == 2, seconds=20) and made[-1]["discord"] == 0.0
+        assert saved() == 1                                                 # once is enough …
+        win.mix_boxes["mic"].setChecked(False)
+        assert saved() == 0 and win.notice.text.text().endswith(": Discord, Mikrofon.")            # … for this
+        win.mix_boxes["dbd"].setChecked(False)
+        win.mix_boxes["other"].setChecked(False)
+        assert saved() == 1 and win.notice.key == "montage"                 # nothing on: nothing is heard, no question
+        for key in obsrec.SOURCES:
+            win.mix_boxes[key].setChecked(True)
+        assert saved() == 1
+        win.mix_boxes["other"].setChecked(False)
+        win.mode_box.setCurrentIndex(win.mode_box.findData("gif"))
+        assert saved() == 1                                                 # a GIF has no sound
+        win.mode_box.setCurrentIndex(win.mode_box.findData("copy"))
+        assert saved() == 0
+        win.timeline.select(1)
+        win.delete_selected()
+        assert saved() == 1                                                 # that recording is no longer in it
+    finally:
+        _close(qapp, win)

@@ -7335,4 +7335,8 @@ T = {
         'YouTube：{file} 可能已经上传 – 请到 YouTube 上查看。Fog Scout 不会自行再次上传该视频。',
     'YouTube: Die Warteschlange liess sich nicht leeren. Beim nächsten Start fragt Fog Scout, ob ihre Uploads hochgehen.':
         'YouTube：无法清空队列。下次启动时，Fog Scout 会询问是否上传其中的内容。',
+    'In {files} lässt sich der Ton nicht trennen. Ausgeschaltet, dort aber vielleicht noch zu hören: {sources}.':
+        '{files} 的声音无法分离。已关闭，但在其中可能仍会听到：{sources}。',
+    'Trotzdem exportieren':
+        '仍然导出',
 }

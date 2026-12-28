@@ -22,7 +22,7 @@ import os
 import threading
 import time
 
-from . import clipedit, filehash, project, sequence
+from . import clipedit, filehash, obsrec, project, sequence
 from .i18n import _
 
 log = logging.getLogger("fogscout")
@@ -46,6 +46,8 @@ class MontageMixin:
         self._looking = False                    # a montage file and its recordings are being looked at
         self._blank = None                       # the window's state before a montage was shown
         self._opened_id = None                   # (project id,) of the file opened
+        self._heard_ok = None                    # 1.62.9: the question about sources still heard the user said yes to …
+        self._heard_over = None                  # … and what the bar had said before it
 
     def _project_widgets(self, topbar_layout, index):
         super()._project_widgets(topbar_layout, index)
@@ -85,6 +87,44 @@ class MontageMixin:
         if self._montage:
             return _("Montage {date}", date=time.strftime("%Y-%m-%d %H-%M"))
         return super()._default_name()
+
+    def _heard_question(self) -> str:
+        """1.62.9: a montage has one mix, a recording may have only one track: what is off may be heard there all the same."""
+        from .qt_clip import SOURCE_LABELS
+        edit, mix, heard = self.edit_plan(), self.mix(), {}
+        if not edit.montage() or self.mode_box.currentData() == "gif":
+            return ""
+        for p in edit.parts:
+            sources = tuple(obsrec.heard_anyway(self._src_info(p).audio_tracks, mix)) if p.hold <= 0 else ()
+            if sources:
+                heard.setdefault(sources, {})[os.path.basename(self._src_path(p))] = True
+        lines = []
+        for sources, files in heard.items():
+            names = list(files)
+            more = " " + _("… und {n} weitere", n=len(names) - 3) if len(names) > 3 else ""
+            lines.append(_("In {files} lässt sich der Ton nicht trennen. Ausgeschaltet, dort aber vielleicht noch zu hören: {sources}.",
+                           files=", ".join(names[:3]) + more, sources=", ".join(_(SOURCE_LABELS[s]) for s in sources)))
+        return "\n".join(lines)
+
+    def _heard_done(self):
+        """That question is no longer open: the bar says again what it had said before."""
+        if self.notice.key == "still_heard":
+            self.notice.clear()
+        over, self._heard_over = self._heard_over, None
+        if over is not None and self.notice.key is None:
+            self.notice.show_notice(*over)
+
+    def save(self):
+        """Asked once before the export: again only for other sources or recordings."""
+        question = self._heard_question()
+        if question and question != self._heard_ok:
+            if self.notice.key not in (None, "still_heard"):
+                self._heard_over = self.notice.last
+            self.notice.show_notice("still_heard", question, [("ignore", _("Abbrechen")),
+                                                              ("export_anyway", _("Trotzdem exportieren"))])
+            return
+        self._heard_done()
+        super().save()
 
     # ---- the project hooks (ProjectMixin)
     def _project_folder(self) -> str:
@@ -308,6 +348,12 @@ class MontageMixin:
                                 [("src_readonly", _("Nur lesen")), ("src_use", _("Trotzdem verwenden"))])
 
     def _notice_choice(self, key, ident):
+        if key == "still_heard":
+            self._heard_done()
+            if ident == "export_anyway":
+                self._heard_ok = self._heard_question()
+                self.save()
+            return
         if ident == "src_readonly":
             if self._slot is not None:
                 with self._slot.cv:

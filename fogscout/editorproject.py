@@ -47,6 +47,7 @@ class NoticeBar(QFrame):
         self.setAttribute(Qt.WA_StyledBackground, True)
         self.on_choice = on_choice
         self.key = None
+        self.last = None                 # the last show_notice, to say it again after a question took its place
         self.buttons = {}
         lay = QHBoxLayout(self)
         lay.setContentsMargins(12, 6, 12, 6)
@@ -63,7 +64,7 @@ class NoticeBar(QFrame):
             b.setParent(None)
             b.deleteLater()
         self.buttons = {}
-        self.key = key
+        self.key, self.last = key, (key, text, buttons)
         self.text.setText(text)
         for i, spec in enumerate(buttons):
             ident, label = spec[0], spec[1]
