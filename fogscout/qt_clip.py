@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QHBox
 
 from . import annotate, clipedit, encoders, fsops, imageedit, launch, obsrec, qt_media, qt_theme
 from .i18n import N_, _
-from .qt_common import Bridge, Channel, guard_wheel
+from .qt_common import Bridge, Channel, TitleRow, guard_wheel
 from .qt_layouts import FlowRow
 
 log = logging.getLogger("fogscout")
@@ -1454,7 +1454,7 @@ class ClipBase(QWidget):
 
     @staticmethod
     def _card(title, head=True):
-        """A card like the main window's, with a small heading (not on a tab page: the tab names it); returns
+        """A card like the main window's, with its title (not on a tab page: the tab names it); returns
         (frame, its layout)."""
         card = QFrame()
         card.setProperty("class", "card")
@@ -1462,9 +1462,7 @@ class ClipBase(QWidget):
         lay.setContentsMargins(14, 10 if head else 12, 14, 12)
         lay.setSpacing(8 if not head else 6)
         if head:
-            label = QLabel(title.upper())
-            label.setProperty("class", "sub")
-            lay.addWidget(label)
+            lay.addWidget(TitleRow(title))
         return card, lay
 
     @staticmethod

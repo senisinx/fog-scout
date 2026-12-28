@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QAbstractButton, QBoxLayout, QFrame, QGridLayout,
 
 from . import qt_icons, qt_theme
 from .i18n import N_, _
-from .qt_common import on_zoom
+from .qt_common import TitleRow, on_zoom
 
 # element -> its settings tab (appconst.ELEMENT_TABS; repeated here: the Qt side never imports the App's mixins)
 TABS = {"map": "ov.look", "text": "ov.info_f", "hud": "ov.sys", "today": "ov.today_f", "music": "ov.music_f",
@@ -429,8 +429,7 @@ class OverlayEditor(QWidget):
         rl = QVBoxLayout(self.rail)
         rl.setContentsMargins(8, 10, 8, 10)
         rl.setSpacing(4)
-        self.rail_head = QLabel(_("Elemente").upper())
-        self.rail_head.setObjectName("ovsection")
+        self.rail_head = TitleRow(_("Elemente"))
         rl.addWidget(self.rail_head)
         page._items(rail, rl, page_key)
         rl.addStretch()
@@ -465,8 +464,7 @@ class OverlayEditor(QWidget):
         cl2 = QVBoxLayout(content)
         cl2.setContentsMargins(*qt_theme.PAD_CARD)
         cl2.setSpacing(6)
-        self.head = QLabel("")
-        self.head.setObjectName("ovhead")
+        self.head = TitleRow()
         self.subhead = QLabel("")
         self.subhead.setObjectName("ovrowinfo")
         cl2.addWidget(self.head)

@@ -704,7 +704,7 @@ class NavStatus(QFrame):
         self.text.setObjectName("navstatustext")         # 1.24.5: lines made by _two_lines, no wrapping
         # 1.57.92 (user picked draft C "Liste mit Beschriftung"): a small heading over the words, as for OBS and
         # the server below – three entries, every sign on the icons' column
-        self.label = _label(_("Status").upper(), "navlab")
+        self.label = _label(_("Status"), "navlab")
         col = QVBoxLayout()
         col.setContentsMargins(0, 0, 0, 0)
         col.setSpacing(1)
@@ -858,7 +858,7 @@ class NavFoot(QFrame):
             title, text, level = data
             style = level if level in ("ok", "warn", "err") else "idle"
             dot.setPixmap(qt_icons.pixmap("record", qt_theme.dot_colour(style, dark), side, ratio))
-            _set(name, title.upper())
+            _set(name, title)
             words.ensurePolished()
             # the heading above, the state on a line of its own: "Frankfurt · 28 ms" fits; longer, it ends in "…"
             # (the tooltip has all of it)

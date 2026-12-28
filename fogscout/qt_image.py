@@ -23,7 +23,7 @@ from . import annotate, askai, hudnames, imageclaude, imageedit, launch, qt_them
 from .editcommands import plain
 from .i18n import N_, _
 from .qt_clip import DRAW_TOOLS, SIZE_LABELS, PreviewView
-from .qt_common import Bridge, PlainLabel, guard_wheel
+from .qt_common import Bridge, PlainLabel, TitleRow, guard_wheel
 from .qt_layouts import FlowRow
 from .pictures import open_picture
 
@@ -186,9 +186,7 @@ class ImageWindow(QWidget):
         ur.addStretch()
         side.addLayout(ur)
         out, ol = self._page()
-        head = QLabel(_("Speichern").upper())
-        head.setProperty("class", "sub")
-        ol.addWidget(head)
+        ol.addWidget(TitleRow(_("Speichern")))
         nr = QHBoxLayout()
         self.name_edit = QLineEdit(os.path.splitext(imageedit.out_name(self.path))[0])
         nr.addWidget(self.name_edit, 1)
