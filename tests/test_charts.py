@@ -229,7 +229,8 @@ def test_the_warning_colours_follow_the_rows_thresholds():
 
 @WHOLE_APP
 def test_the_app_draws_the_system_values_as_the_view_picked(tmp_path):
-    """The view replaces the text rows in the same window: shown in the bar at the view's size, and back to the rows."""
+    """The view replaces the text rows in the same window: shown in the bar at the view's size for the fields that have
+    a value (FSC-0074), and back to the rows."""
     import json
     from fogscout import sysinfo, sysview
     from fogscout.app import App
@@ -248,20 +249,22 @@ def test_the_app_draws_the_system_values_as_the_view_picked(tmp_path):
         app._force_until = time.time() + 30
         app._forced = True
         app.sysmon.snapshot = sysinfo.Snapshot(t=time.time(), cpu_load=40, gpu_temp=60, gpu_load=50)
+        fields = sysview.shown(sysinfo.fields_of(app.sysmon.snapshot))
+        assert fields == {"cpu_load", "gpu_temp", "gpu_load"}
         app.show_map("shattered-square", 1, "auto")
         for view in ("meters", "curves", "compact"):
             app.settings["overlay"]["hud_view"] = view
             app._hud_steady = None
             for _ in range(2):
                 app._place_overlay()
-            assert app.hud.shown and app.hud.size == sysview.size(view, int(1440 * sysview.WIDTH)), view
+            assert app.hud.shown and app.hud.size == sysview.size(view, int(1440 * sysview.WIDTH), fields), view
             x, y = app.hud.at
             assert x >= 3440 - layout.bar_width(3440, 1440) and x + app.hud.size[0] <= 3440
             assert any(n == "hud" and (w, h) == app.hud.size for n, _x, _y, w, h in app._preview_data()["layers"])
         app.settings["overlay"]["hud_view"] = "rows"
         app._hud_steady = None
         app._place_overlay()
-        assert app.hud.shown and app.hud.size != sysview.size("compact", int(1440 * sysview.WIDTH))
+        assert app.hud.shown and app.hud.size != sysview.size("compact", int(1440 * sysview.WIDTH), fields)
     finally:
         app.quit()
 
