@@ -87,6 +87,7 @@ def test_the_packaged_program_renews_its_own_tasks_and_checks_releases_not_git(p
     monkeypatch.setattr(app_settings.autostart, "ensure", lambda root, *a: calls.append(("ensure", root)))
     monkeypatch.setattr(app_settings.autostart, "ensure_autostart", lambda *a, **k: calls.append("auto"))
     monkeypatch.setattr(app_settings.autostart, "autostart_on", lambda: True)
+    monkeypatch.setattr(app_settings.autostart, "repair_pins", lambda root: calls.append(("pins", root)))
     monkeypatch.setattr(app_settings, "installed", lambda: True)
     monkeypatch.delenv("DBDMS_DATA_DIR", raising=False)
     monkeypatch.setattr(app_settings, "is_admin", lambda: False)          # 1.57.196: a normal start does it
@@ -110,7 +111,7 @@ def test_the_packaged_program_renews_its_own_tasks_and_checks_releases_not_git(p
 
     fake = Fake()
     fake._setup_then_read_autostart()
-    assert ("ensure", ROOT) in calls and "auto" in calls
+    assert ("ensure", ROOT) in calls and ("pins", ROOT) in calls and "auto" in calls
     (kind, exists, can_change, info), = events
     assert kind == "autostart" and exists is True and can_change is True
     calls.clear()                                                   # 1.33: the release check (no git) in a thread
