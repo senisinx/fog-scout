@@ -1004,10 +1004,12 @@ def box_hides(box, fps: float = 30.0) -> tuple | None:
 
 def boxes_in(boxes, start: float, end: float, still: bool = False, fps: float = 30.0) -> list:
     """1.41: the boxes that hide something between ``start`` and ``end`` of the recording (a still: at ``start``).
-    FSC-0039: as box_hides has it – ffmpeg reads up to 1 ms past ``end``, a box that begins there hides that picture."""
+    FSC-0039: as box_hides has it – a scene that ends between two pictures still shows the next one: a box that begins
+    there hides it."""
     if still:
         return [b for b in boxes if box_active(b, start)]
-    return [b for b in boxes if box_window(b) is None or (box_hides(b, fps)[1] > start and box_hides(b, fps)[0] < end)]
+    last = end + 1.0 / (fps or 30.0)
+    return [b for b in boxes if box_window(b) is None or (box_hides(b, fps)[1] > start and box_hides(b, fps)[0] < last)]
 
 
 def boxes_partly(boxes, parts) -> list:
