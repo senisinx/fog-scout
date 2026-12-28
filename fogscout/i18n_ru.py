@@ -7269,4 +7269,12 @@ T = {
         'Снова вперёд после возврата (Alt+→ или кнопка «Вперёд» на мыши).',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         'В этом проекте есть зум и области цензуры. Прежние версии показывали эти области не на том месте. Проверьте каждую область перед экспортом.',
+    'Erneut auf YouTube hochladen …':
+        'Загрузить на YouTube ещё раз …',
+    'Erneut auf YouTube hochladen':
+        'Загрузить на YouTube ещё раз',
+    'Hochladen':
+        'Загрузить',
+    '{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.':
+        'Загрузить {file} ещё раз?\n\nСтарое видео останется на YouTube, если оно ещё там. Загрузка учитывается в дневном лимите. Когда она завершится, ссылка здесь будет вести на новое видео.',
 }

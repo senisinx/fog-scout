@@ -7269,4 +7269,12 @@ T = {
         '戻ったあと、もう一度先へ進みます（Alt+→ またはマウスの「進む」ボタン）。',
     'Dieses Projekt hat Zoom und Zensurkästen. Frühere Versionen haben die Kästen dabei falsch angezeigt. Bitte prüfe jeden Kasten vor dem Export.':
         'このプロジェクトにはズームと検閲枠があります。以前のバージョンでは、この場合に枠の位置が正しく表示されませんでした。エクスポートの前にすべての枠を確認してください。',
+    'Erneut auf YouTube hochladen …':
+        'YouTube に再アップロード …',
+    'Erneut auf YouTube hochladen':
+        'YouTube に再アップロード',
+    'Hochladen':
+        'アップロード',
+    '{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.':
+        '{file} をもう一度アップロードしますか？\n\n古い動画がまだあれば、YouTube に残ります。このアップロードは 1 日の上限に数えられます。完了すると、ここのリンクは新しい動画を指します。',
 }
