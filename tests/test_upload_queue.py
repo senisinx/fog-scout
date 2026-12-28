@@ -1328,6 +1328,23 @@ def test_room_that_cannot_be_made_yet_is_made_later(tmp_path, monkeypatch, why):
     assert f.left() == (["waits.mkv"], 1) and f.deleted() == ["old.mkv"]
 
 
+@pytest.mark.parametrize("way", ["_stats_toggle_farming", "_stats_farm_pick", "_stats_farm_found"])
+def test_the_recorder_knows_the_waiting_files_before_a_round_is_marked(tmp_path, way):
+    """Else the recording would keep its place – it is moved only once they are known."""
+    from fogscout import history
+    from fogscout.app_stats import StatsTab
+    said, r = [], history.Round(t=5000.0, seconds=600, map_id="x", map="X")
+    path = str(tmp_path / "rounds.jsonl")
+    history.append(path, r)
+    app = types.SimpleNamespace(
+        recorder=types.SimpleNamespace(set_farming=lambda t, on, file="": said.append((t, on))),
+        _rec_protect=lambda: said.append("files"), _hist_path=lambda: path, _log=lambda *_a: None, _stats_render=lambda: None,
+        _stats_farm_candidates=lambda: [r], _stats_farm_reasons=lambda _f: "", _ask=lambda *_a, **_k: True, _update_record=lambda: None,
+        stats_farm_tree=types.SimpleNamespace(selection=lambda: [repr(r.t)]), _stats_farm_found=None, settings={})
+    getattr(StatsTab, way)(app, *{"_stats_toggle_farming": ([r.t],), "_stats_farm_pick": (True,)}.get(way, ()))
+    assert said == ["files", (r.t, True)]
+
+
 @pytest.mark.parametrize("known", [False, True])
 def test_a_recording_marked_as_farming_keeps_its_name_while_they_are_not_known(tmp_path, known):
     """Moved into the farming folder, the waiting upload would not find it."""

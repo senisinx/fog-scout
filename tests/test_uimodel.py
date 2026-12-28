@@ -251,6 +251,14 @@ def app_root(tmp_path):
     return tmp_path
 
 
+def _uploads_known(app):
+    """The uploads' thread has read its file (no recording is moved before)."""
+    deadline = time.time() + 10
+    while time.time() < deadline and not app.youtube.ready:
+        time.sleep(0.01)
+    assert app.youtube.ready
+
+
 def test_the_program_starts_shows_every_page_and_quits(app_root):
     """Smoke test of the whole program (Qt offscreen): every page and both dialogs are drawn from the model,
     clicks go through the event queue, nothing reports an error, quitting ends the loop."""
@@ -970,6 +978,7 @@ def test_several_rounds_can_be_marked_as_farming_at_once_and_the_recordings_foll
         t.selection_set(repr(t1), repr(t2))
         t.event_generate("<<TreeviewSelect>>")
         assert app.stats_delete_btn.cget("state") == "normal"
+        _uploads_known(app)
         app._stats_toggle_farming()
         rounds = history.load(str(app_root / "rounds.jsonl"))
         assert all(r.farming for r in rounds)
@@ -1777,6 +1786,7 @@ def test_recording_and_clip_menus_copy_mark_farming_and_go_to_the_round(app_root
         app._rec_menu_act("copy")
         urls = QGuiApplication.clipboard().mimeData().urls()
         assert [u.toLocalFile() for u in urls] == [str(folder / "one.mkv")]
+        _uploads_known(app)
         app._rec_menu_act("farming")
         assert history.load(str(app_root / "rounds.jsonl"))[0].farming
         deadline = time.time() + 5
