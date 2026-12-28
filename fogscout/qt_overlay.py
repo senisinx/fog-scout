@@ -7,7 +7,7 @@ every control is still one of the page's ``controls`` – the search, ``open_tab
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QByteArray, QRectF, QSize, Qt, QTimer
+from PySide6.QtCore import QByteArray, QEvent, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QImage, QKeySequence, QPainter, QPixmap, QShortcut
 from PySide6.QtWidgets import (QAbstractButton, QBoxLayout, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea,
                                QSizePolicy, QToolButton, QVBoxLayout, QWidget)
@@ -415,6 +415,8 @@ class OverlayEditor(QWidget):
             line = QHBoxLayout()
             page._add(c, line)
             bl.addLayout(line)
+        if notes:
+            self.bar.installEventFilter(self)             # the line wraps: the stage follows the bar's height
         preset = page.controls.get("ov.preset")
         if preset is not None:                          # the presets' names are long: the bar stays one line
             on_zoom(preset[1], lambda z, w=preset[1]: w.setMaximumWidth(round(PRESET_W * z)))   # 1.55.7: and on a change
@@ -587,11 +589,23 @@ class OverlayEditor(QWidget):
         """The stage: as tall as a 21:9 picture across the page – less where the settings below would not keep
         STAGE_SETTINGS_H of the editor's height, never under STAGE_MIN_H."""
         gap = self.body.spacing()
-        room = self._view_height() - self.bar.sizeHint().height() - 2 * gap - STAGE_SETTINGS_H
+        room = self._view_height() - self._bar_height() - 2 * gap - STAGE_SETTINGS_H
         wide = max(1, self.width() - self.rail.width() - gap)             # 1.57.106: the list stands beside it
         h = max(STAGE_MIN_H, min(round(wide * 9 / 21) + 40, room))
         if self.canvas_box.minimumHeight() != h or self.canvas_box.maximumHeight() != h:
             self.canvas_box.setFixedHeight(h)
+
+    def _bar_height(self) -> int:
+        """What the tool bar takes at the editor's width. FSC-0082: the presets' line below the row wraps – its size
+        hint alone is the height of a narrow column of text, the stage lost that much for nothing."""
+        h = self.bar.heightForWidth(self.width()) if self.bar.hasHeightForWidth() else -1
+        return h if h >= 0 else self.bar.sizeHint().height()
+
+    def eventFilter(self, obj, e):
+        if (obj is self.bar and e.type() == QEvent.Resize and e.size().height() != e.oldSize().height()
+                and self._wide == "stage"):
+            self._stage_canvas()                          # a line more or less of text (as in resizeEvent)
+        return super().eventFilter(obj, e)
 
     def _view_height(self) -> int:
         """The height the editor has on display: the page scrolls, so its own height is what it asks for – the

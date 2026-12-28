@@ -2505,6 +2505,30 @@ def test_the_overlay_editor_has_a_tool_bar_list_canvas_and_inspector_in_three_wi
     assert "ov.sel" not in keys                                          # the list replaced the choice
 
 
+def test_the_presets_line_costs_the_preview_only_what_it_is_tall(qapp, keep):
+    """FSC-0082: the presets' status line wraps. The bar's size hint alone is the height of a narrow column of
+    text – the stage lost more than the line took and the editor ended above the page's lower edge; and a text
+    that grows by a line takes it from the preview, not from below the page."""
+    from fogscout import qt_window
+    page = keep(qt_window.FormPage(lambda a, arg=None: None, "Overlay", qt_window.SPECS["overlay"], "overlay"))
+    ed = page.editor
+    text = "Layout für 1920×1080, automatisch geladen · Vorlage: Breit · geändert, nicht gespeichert."
+
+    def heights(said):
+        page.show_states({"ov.preset_state": {"visible": True, "text": said}})
+        for _ in range(6):
+            qapp.processEvents()
+        assert ed.mode() == "stage"
+        return ed.bar.height(), ed.canvas_box.height(), ed.height()
+    page.resize(1024, 720)
+    page.show()
+    bar1, stage1, all1 = heights(text)
+    bar2, stage2, all2 = heights(text + " Eine Vorlage ändert sich nie von selbst – erst „Speichern“ schreibt die "
+                                        "jetzige Anordnung hinein." * 2)
+    assert bar2 > bar1 and bar1 + stage1 == bar2 + stage2 and all1 == all2, (bar1, stage1, all1, bar2, stage2, all2)
+    assert heights(text) == (bar1, stage1, all1)                         # and back
+
+
 def test_the_element_list_shows_the_state_and_posts_its_acts(qapp, keep):
     """1.46: one row per element (+ "Allgemein"): its place and size, a lock and (1.57.49) an on / off switch – also
     for "Infos"; a click picks it."""
