@@ -119,6 +119,8 @@ class ProjectMixin:
         self._pstate = "loading"          # loading / verify / bound / unbound
         self._rec = None
         self._entries = []
+        self._known_before = []           # the recording's slots before the folder was looked through
+        self._shown = None                # the project data shown last
         self._autosave = bool(autosave)
         self._round_t = round_t
         self._pdirty = False
@@ -190,6 +192,7 @@ class ProjectMixin:
                 rec["sha256"] = cache.get(st)
             except OSError:
                 pass
+            self._known_before = self._reg.known([self._src_key(), rec["sha256"]])
             entries = project.scan(folder)
             b.project.emit(rec, entries)
         threading.Thread(target=lookup, name="project-lookup", daemon=True).start()
@@ -243,6 +246,10 @@ class ProjectMixin:
 
     def _resolve_now(self):
         res = project.resolve(self._rec, self._entries)
+        if res.kind == "auto":
+            unseen = self._unseen()
+            if unseen:                                            # not the only one of this recording
+                res = project.Resolution("ambiguous_recording", res.entries + unseen)
         self._resolution = res
         kind, entries = res.kind, res.entries
         if kind == "auto":
@@ -284,6 +291,18 @@ class ProjectMixin:
         self._offer_local()
         self._offer_interrupted()
         self._status_tick()
+
+    def _unseen(self) -> list:
+        """Projects of this recording that closed windows left and the look through the folder missed: a write puts the
+        file aside for a moment."""
+        seen, out = {e.id for e in self._entries}, []
+        for s in self._known_before:
+            job = s.latest
+            if s.owner is None and s.pid and s.pid not in seen and job is not None \
+                    and (self._reg.newer(s) is not None or os.path.isfile(s.path)):
+                data = project.to_dict2(job.content, s.pid, job.source, {"seq": job.seq}, job.view, job.checked)
+                out.append(project.Entry(s.path, data, "", SimpleNamespace(st_size=0, st_mtime_ns=0)))
+        return out
 
     def _edit_locked(self) -> bool:
         """While the recording is checked against a saved project, nothing may be edited (it would be replaced). The
@@ -334,17 +353,37 @@ class ProjectMixin:
             self._ploading = False
         if "parts" in notes:
             self.status.setText(_("Die Clips des Projekts waren unlesbar – der Standardclip wird gezeigt."))
-        self._project_loaded = True
+        self._project_loaded, self._shown = True, data
         self._boxes_unchecked, self._check_open = project.boxes_unchecked(data, state), None
         return view or {}
 
+    def _same_project(self, entry, now, data) -> bool:
+        """``now`` = what the file of ``entry`` holds since: still that project, of the same recording."""
+        rec = self._rec or {}
+        return now.ok and now.id == entry.id and not any(
+            now.source.get(k) and (entry.source.get(k) or rec.get(k))
+            and now.source[k] != (entry.source.get(k) or rec.get(k)) for k in ("sha256", "qfp", "size"))
+
     def _load_entry(self, entry, manual: bool):
         raw, data = self._read_entry(entry)
+        if data is None and any(s.owner is None and self._reg.newer(s) for s in self._reg.known([entry.id])):
+            self._lock_editing(False)                             # put aside by the write that is running: from memory
+            self.notice.clear()
+            self._bind(entry.id, entry.path, base={})
+            return
         if data is None:
             self._start_new(quiet=True, instead=False)
             self.notice.show_notice("broken", _("Die Projektdatei ist unlesbar und wurde nicht geladen."),
                                     [("ignore", _("Neu beginnen"))])
             return
+        if projectsave.sha(raw) != entry.hash:                   # written since the folder was looked through
+            now = project.Entry(entry.path, data, projectsave.sha(raw),
+                                SimpleNamespace(st_size=len(raw), st_mtime_ns=entry.mtime_ns))
+            if not self._same_project(entry, now, data):
+                self._start_new(quiet=True)
+                self.notice.show_notice("replaced", _("⚠ Projekt ausserhalb geändert"), [("ignore", _("Neu beginnen"))])
+                return
+            entry = now
         view = self._apply_data(data)
         if view is None:
             self._start_new(quiet=True, instead=False)
@@ -352,9 +391,6 @@ class ProjectMixin:
                 self.notice.show_notice("broken", _("Die Projektdatei ist unlesbar und wurde nicht geladen."),
                                         [("ignore", _("Neu beginnen"))])
             return
-        if projectsave.sha(raw) != entry.hash:                   # written since the folder was looked through
-            entry = project.Entry(entry.path, data, projectsave.sha(raw),
-                                  SimpleNamespace(st_size=len(raw), st_mtime_ns=entry.mtime_ns))
         newer = None
         self._lock_editing(False)
         self.notice.clear()
@@ -379,6 +415,7 @@ class ProjectMixin:
             self._pdirty = True
         self._restore_view(newer or view)
         self.status.setText(_("Projekt geladen: {name}", name=self.name_edit.text() or entry.name))
+        self._take_rescued()
         if self._pending_take_over is not None:
             self._offer_take_over()
         if self._pdirty:
@@ -443,17 +480,28 @@ class ProjectMixin:
         self._pstate = "bound"
         self._seen_written = slot.written_seq
         if memory is not None:                                    # a closing window's save is still running
-            self._apply_data(dict(project.to_dict2(memory.content, slot.pid or "", {}, {}, memory.view,
-                                                   memory.checked)))
-            self._restore_view(memory.view or {})
+            self._show_job(memory)
             return memory.view
         if slot.has_file and slot.base_hash != base.get("base_hash"):       # … or was finished after the file was read
-            _raw, data = self._read_entry(slot)
-            if data is not None:
+            raw, data = self._read_entry(slot)
+            if data is not None and projectsave.sha(raw) in (slot.base_hash, base.get("base_hash")):
                 view = self._apply_data(data)
-                self._restore_view(view)
-                return view
+                if view is not None:
+                    self._restore_view(view)
+                    return view
+            held = slot.latest
+            if held is not None and held.content_hash == slot.disk_content_hash and self._show_job(held):
+                return held.view
+            with slot.cv:                                         # what is shown is all a save may replace
+                slot.base_hash, slot.disk_content_hash = base.get("base_hash"), base.get("content_hash")
         return None
+
+    def _show_job(self, job) -> bool:
+        """Show a state the slot holds, with its view."""
+        if self._apply_data(project.to_dict2(job.content, self._slot.pid or "", {}, {}, job.view, job.checked)) is None:
+            return False
+        self._restore_view(job.view or {})
+        return True
 
     def _forget_submitted(self):
         """1.57.173: what was handed over last counts for the project it went to only – bound to another one, or its
@@ -487,9 +535,38 @@ class ProjectMixin:
         return {"pos": round(float(self.pos), 3), "span": round(tl._track_width() / max(tl.scale, 1e-6), 3),
                 "offset": round(float(tl.offset), 3)}
 
+    def _take_rescued(self):
+        """A rescue copy (4.3) newer than all the project's file and slot hold is taken over silently (it is the newer
+        state of this project) – with every project loaded: the next save removes it."""
+        slot = self._slot
+        if slot is None or not slot.pid:
+            return
+        have = max(slot.written_seq, slot.latest_seq)
+        path = next((p for seq, art, p in projectsave.local_candidates(
+            self._reg.local_folder(), projectsave.local_key(slot.pid, self._local_source_path()))
+            if art == "rettung" and seq > have), None)
+        if path is None:
+            return
+        try:
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except (OSError, ValueError):
+            return
+        # CR-002: only a copy saved after the project file is newer – an older one never rolls the file back
+        try:
+            rescued_at = float((data.get("rev") or {}).get("saved") or data.get("saved") or 0)
+        except (TypeError, ValueError, AttributeError):
+            rescued_at = 0.0
+        if not isinstance(data, dict) or (self._saved_at and not rescued_at > float(self._saved_at)):
+            return
+        view = self._apply_data(data)
+        if view is not None:
+            self._restore_view(view)
+            self.status.setText(_("Neuerer Stand aus der lokalen Rettungskopie geladen."))
+            self._pdirty = True
+
     def _offer_local(self):
-        """Local copies (4.3/4.5) newer than what was loaded: rescue copies are taken over silently (they are the
-        newer state of this project), copies of a deleted project and unsaved states are offered."""
+        """Local copies (4.3/4.5) of a deleted project and unsaved states are offered (rescue copies: _take_rescued)."""
         folder = self._reg.local_folder()
         pid = self._slot.pid if self._slot is not None else None
         key = projectsave.local_key(pid, self._local_source_path())
@@ -503,26 +580,6 @@ class ProjectMixin:
         if not cands:
             return
         seq, art, path = cands[0]
-        if self._slot is not None and art == "rettung" and seq > self._slot.written_seq and pid:
-            try:
-                with open(path, encoding="utf-8") as fh:
-                    data = json.load(fh)
-            except (OSError, ValueError):
-                return
-            # CR-002: only a copy saved after the project file is newer – an older one never rolls the file back
-            try:
-                rescued_at = float((data.get("rev") or {}).get("saved") or data.get("saved") or 0)
-            except (TypeError, ValueError, AttributeError):
-                rescued_at = 0.0
-            if not isinstance(data, dict) or (self._saved_at and not rescued_at > float(self._saved_at)):
-                return
-            view = self._apply_data(data)
-            if view is not None:
-                self._restore_view(view)
-                self.status.setText(_("Neuerer Stand aus der lokalen Rettungskopie geladen."))
-                self._pdirty = True
-                self._changed()
-            return
         if art == "fehlt" and pid and seq <= self._slot.written_seq:
             return                                                # the project was written again since then
         if art in ("fehlt", "wiederherstellung") or not pid:

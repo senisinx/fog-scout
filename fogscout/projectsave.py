@@ -682,12 +682,23 @@ class Registry:
                     slot.next_seq = max(seq, self._known_seq(path, pid)) + 1
                 self.slots.append(slot)
             slot.keys |= set(keys)
-        with slot.cv:
-            if slot.owner is not None and slot.owner != token:
-                return slot, False
-            slot.owner = token
-            newer = slot.latest is not None and (slot.latest_seq > slot.written_seq or slot.in_flight is not None)
-            return slot, (slot.latest if newer else None)
+            with slot.cv:                               # under both locks (always in this order): a slot without an owner
+                if slot.owner is not None and slot.owner != token:                        # is one _prune may take away
+                    return slot, False
+                slot.owner = token
+                return slot, self.newer(slot)
+
+    @staticmethod
+    def newer(slot: Slot) -> Job | None:
+        """The slot's newest state when the project file does not hold it yet."""
+        return slot.latest if slot.latest is not None and (slot.latest_seq > slot.written_seq
+                                                           or slot.in_flight is not None) else None
+
+    def known(self, keys) -> list:
+        """Every slot found by one of ``keys``."""
+        keys = {k for k in keys if k}
+        with self.lock:
+            return [s for s in self.slots if s.keys & keys]
 
     def leave(self, keys):
         """The project of a closed window is found by its own id only from now on – a window that opens or starts another
