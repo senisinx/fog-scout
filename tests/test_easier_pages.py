@@ -189,7 +189,7 @@ def test_the_overviews_switches_stand_under_the_heading_of_their_group(qapp, kee
     for _i in range(5):
         qapp.processEvents()
     heads = [h for h, _g in page.switch_grids]
-    assert [h.text() for h in heads] == ["ERKENNUNG UND AUFNAHME", "IM SPIEL SICHTBAR", "VERBINDUNGEN"]
+    assert [h.text() for h in heads] == ["Erkennung und Aufnahme", "Im Spiel sichtbar", "Verbindungen"]
     assert all(not h.isHidden() for h in heads)
     items = page.switch_items[:len(groups)]
     xs = sorted({it.x() for it in items})

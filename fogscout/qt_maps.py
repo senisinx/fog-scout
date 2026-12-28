@@ -17,7 +17,7 @@ from .qt_layouts import FlowRow, TileGrid
 from .i18n import N_, _
 from .mapnotes import MAX_CHARS as NOTE_CHARS
 from .qt_views import ElideButton, FactBox
-from .qt_common import guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, set_glyph
+from .qt_common import guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, set_glyph, TitleRow
 
 
 # px (logical) of a map tile on the maps page (1.2.18: + info line). 1.57.103 (user picked draft B "grosse Kacheln"):
@@ -623,7 +623,7 @@ class MapsPage(QWidget):
     def _add_group(self, heading, maps) -> tuple:
         """A heading and a TileGrid of tiles for ``maps`` [(label, key)] at the end of the grid (1.57.103: the tiles
         of a row share the whole width – before, fixed tiles left a third of the row empty)."""
-        head = _label(heading.upper(), "h2")
+        head = TitleRow(heading)
         self.grid_lay.insertWidget(self.grid_lay.count() - 1, head)
         flow = TileGrid(min_width=TILE_W, columns=TILE_COLS, spacing=12, stretch=False)
         tiles = []

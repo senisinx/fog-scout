@@ -837,6 +837,10 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                             _("Zeigt 10 s lang alles, was das Overlay im Match zeigt – Karte, Systemwerte, „Heute“ "
                               "und Musik (Beispielwerte, wenn nichts anliegt) – an den eingestellten Stellen, auch "
                               "ohne DBD. Nochmal drücken beendet den Test."))
+        if w is getattr(self, "preset_save_btn", None):                  # FSC-0082: "Speichern" names other buttons too
+            return _("Schreibt die jetzige Anordnung – Position und Grösse aller Elemente – in die gewählte eigene "
+                     "Vorlage, nach einer Rückfrage. Nur für eigene Vorlagen: die mitgelieferten bleiben, wie sie "
+                     "sind. Ohne diesen Klick ändert sich eine Vorlage nie.")
         if w is self.adv_btn:
             return _("Werkzeuge für die Fehlersuche ein- oder ausklappen: Live-Zustand der "
                      "Rundenende-Erkennung, Debug-Bilder, Bildschirm scannen.")
@@ -1636,7 +1640,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                 "record": _("Bilanz: Ø 2,8 Kills · 12 Runden") if on and o.get("show_record", False) else "",
                 "last": self._preview_last() if on and o.get("show_last_round", False) else (),
                 "score": scoreview.for_overlay({"brutality": 4300, "deviousness": 1450, "hunter": 8260, "sacrifice": 10000},
-                                               (), o.get("score_style", scoreview.DEFAULT_STYLE))
+                                               (), o.get("score_style", scoreview.DEFAULT_STYLE),
+                                               o.get("score_dir", "auto"))
                 if on and o.get("show_score", True) and self.settings.get("score_track", True) else (),   # 1.57.56
                 "memo": mapnotes.lines(mapnotes.get(self.settings.get(mapnotes.KEY), self.current[0]))
                 if on and self.current and o.get("show_notes", True) else (),   # 1.8.54: the own note
@@ -1685,13 +1690,14 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             # rendered at a smaller game height (everything scales with it) and drawn back at screen size
             f = min(1.0, preview.RENDER_H / max(1, gh))
             fits = {}                                    # 1.8.24: how much the bar holds each element back
+            zones = {}                                   # FSC-0082: the lines' part of the map's layer
             layers, rect = preview.layers(round(gw * f), round(gh * f), o, hud_side, rows,
                                           self.settings.get("sysinfo_pos"), pic, caption, info, self._map_height(),
                                           music, today_rows, bool(self.overlay.editing), accent, upnext, fits,
                                           inputs=layout_in, loadouts=layout_lo, charts=layout_ch, hud_pic=hud_pic,
-                                          timers=layout_ti, duel=layout_du)
-            self._preview_cache = cached = (key, layers, tuple(round(v / f) for v in rect), f, fits)
-        _key, layers, (x, y, w, h), f, fits = cached
+                                          timers=layout_ti, duel=layout_du, zones=zones)
+            self._preview_cache = cached = (key, layers, tuple(round(v / f) for v in rect), f, fits, zones)
+        _key, layers, (x, y, w, h), f, fits, zones = cached
         boxes = [(name, (round(lx / f), round(ly / f), round(img.width / f), round(img.height / f)))
                  for name, img, lx, ly in layers]
         return {"screen": (gw, gh), "bar": layout.bar_width(gw, gh), "rect": (x, y, w, h, h),
@@ -1699,6 +1705,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                 # 1.45: elements put on another by hand – allowed, shown red while moving
                 "overlaps": sorted(layout.own_overlaps(boxes, layout.own_places(o, hud_side))),
                 "pics": {name: img for name, img, _lx, _ly in layers}, "opacity": o["opacity"], "fits": dict(fits),
+                "zones": {n: (z[0],) + tuple(round(v / f) for v in z[1:]) for n, z in zones.items()},
                 "opacities": {n: float(o.get(k, o["opacity"])) for n, k in OPACITY_KEYS.items()},
                 "editing": bool(self.overlay.editing), "selected": getattr(self, "_sel", "map"),
                 # 1.8.14; 1.8.15 (user: "ich sehe die Balken nicht beim Bearbeiten"): while moving the lines show
@@ -2130,6 +2137,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         self._save_soon()
 
     def _save_soon(self):
+        self._preset_state_due = True             # FSC-0082: a setting changed – the presets' status line anew
         if self._save_job:
             self.root.after_cancel(self._save_job)
         self._save_job = self.root.after(600, self.settings.save)

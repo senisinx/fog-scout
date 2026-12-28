@@ -100,7 +100,7 @@ class PreviewView(QWidget):
             self.status_changed.emit(dict(st))
 
     def _locked(self, name) -> bool:
-        return name in (self._data.get("locked") or ())
+        return self._carrier(name) in (self._data.get("locked") or ())   # FSC-0082: joined lines – the map's lock
 
     def show_state(self, st):
         data = st.get("data") or {}
@@ -206,7 +206,7 @@ class PreviewView(QWidget):
                      for name, lx, ly, lw, lh in self._layers()}
             over = set(d.get("overlaps") or ())    # 1.45: put on another by hand – allowed, but shown
             for name, r in rects.items():
-                on = name == held or name == d.get("selected")
+                on = name in (self._carrier(held), self._carrier(d.get("selected")))
                 colour = QColor("#ef4444") if name in over else accent if on else QColor(255, 255, 255, 140)
                 p.setPen(QPen(colour, 2 if on or name in over else 1, Qt.SolidLine if on else Qt.DashLine))
                 p.setBrush(Qt.NoBrush)
@@ -247,10 +247,10 @@ class PreviewView(QWidget):
                 p.drawText(QRectF(screen.left(), screen.bottom() + 4, screen.width(), self.height() - screen.bottom() - 4),
                            Qt.AlignHCenter | Qt.AlignBottom, what)
         x, y, w, h, _mh = d.get("rect") or (0, 0, 0, 0, 0)
-        sel = self._layer(d.get("selected"))
+        sel = self._part(d.get("selected"))
         if sel:                                    # the element the size slider works on (1.64.9)
             _n, x, y, w, h = sel
-        hov = self._layer(self._hover) if self._fill and not d.get("editing") else None
+        hov = self._part(self._hover) if self._fill and not d.get("editing") else None
         if hov and hov[0] != d.get("selected"):     # 1.46: the element a click would pick
             p.setPen(QPen(QColor(255, 255, 255, 110), 1, Qt.DashLine))
             p.setBrush(Qt.NoBrush)
@@ -346,6 +346,38 @@ class PreviewView(QWidget):
 
     def _layer(self, name):
         return next((lay for lay in self._layers() if lay[0] == name), None)
+
+    def _zone(self, name):
+        """FSC-0082 (user: "wenn man auf ein Element klickt, soll es mich auch dahinführen"): an element drawn as
+        part of another's layer – the lines joined to the map – as (name, x, y, w, h, the layer's name), where the
+        layer is drawn now; None for one with a layer of its own."""
+        z = (self._data.get("zones") or {}).get(name)
+        lay = self._layer(z[0]) if z and self._layer(name) is None else None
+        return (name, lay[1] + z[1], lay[2] + z[2], z[3], z[4], lay[0]) if lay else None
+
+    def _part(self, name):
+        """(name, x, y, w, h) of an element: its layer, else the part of another's layer it is drawn in."""
+        lay = self._layer(name)
+        if lay is None and self._zone(name):
+            lay = self._zone(name)[:5]
+        return lay
+
+    def _carrier(self, name):
+        """The layer an element is drawn in: its own, or the map's for the lines joined to it."""
+        z = self._zone(name)
+        return z[5] if z else name
+
+    def pick_at(self, x, y):
+        """The element a click at screen point (x, y) means: the one of ``layer_at``, but "Infos" on the lines
+        drawn with the map (FSC-0082) – the layer grabbed stays the map's."""
+        hit = self.layer_at(x, y)
+        if hit is None:
+            return None
+        for name in self._data.get("zones") or {}:
+            z = self._zone(name)
+            if z and z[5] == hit[0] and z[1] <= x <= z[1] + z[3] and z[2] <= y <= z[2] + z[4]:
+                return name
+        return hit[0]
 
     LANDING_PX = 3                             # screen px: closer than this, the held place is where it lands
 
@@ -469,8 +501,9 @@ class PreviewView(QWidget):
             return
         pt = self._screen_pos(e)
         hit = self.layer_at(*pt) if pt else None
-        if hit and hit[0] != self._data.get("selected"):   # 1.64.9: picks it for the size slider (1.44.2: only a
-            self._post("act", (self._key, ("select", hit[0])))   # new pick – each click switched the tab before)
+        pick = self.pick_at(*pt) if hit else None          # FSC-0082: the lines joined to the map lead to "Infos"
+        if hit and pick != self._data.get("selected"):     # 1.64.9: picks it for the size slider (1.44.2: only a
+            self._post("act", (self._key, ("select", pick)))     # new pick – each click switched the tab before)
         if self._data.get("editing") and hit and not self._locked(hit[0]):   # 1.46: a locked one stays
             self._grab = hit
             self._snap_from = tuple(self._data.get("layers") or ())   # lines frozen for this drag (no flicker)
@@ -508,9 +541,9 @@ class PreviewView(QWidget):
                            Qt.OpenHandCursor if hit else Qt.PointingHandCursor)
         if not self._dragging and not self._sizing and not self._limit:
             pt = self._screen_pos(e)
-            hit = self.layer_at(*pt) if pt else None
-            if (hit[0] if hit else None) != self._hover:     # 1.46: also outside moving mode (status line)
-                self._hover = hit[0] if hit else None
+            over = self.pick_at(*pt) if pt else None
+            if over != self._hover:                          # 1.46: also outside moving mode (status line)
+                self._hover = over
                 self.update()
                 self._send_status()
 
