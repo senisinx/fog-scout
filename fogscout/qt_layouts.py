@@ -174,6 +174,12 @@ class TileGrid(_Layout):
         self.min_width = min_width
         self.columns = columns
         self.stretch = stretch      # 1.24.7: False = few tiles keep the width of a full row, not half the page
+        self.whole_words = False    # FSC-0061: fewer columns when a tile's longest word needs more than min_width
+
+    def _least(self) -> int:
+        if not self.whole_words:
+            return self.min_width
+        return max([self.min_width] + [it.minimumSize().width() for it in self._shown()])
 
     def minimumSize(self):
         items = self._shown()           # one row high, like FlowRow: heightForWidth gives the real height
@@ -188,7 +194,7 @@ class TileGrid(_Layout):
     def cols_for(self, width: int) -> int:
         """Columns for this width, evened out: four tiles 2 × 2 rather than 3 + 1, six 3 + 3 rather than 4 + 2."""
         n = len(self._shown())
-        fit = max(1, (width + self._gap) // (self.min_width + self._gap))
+        fit = max(1, (width + self._gap) // (self._least() + self._gap))
         if not self.stretch:
             return max(1, min(self.columns, fit))
         cols = max(1, min(n or 1, self.columns, fit))

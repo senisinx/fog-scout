@@ -367,7 +367,7 @@ def test_a_single_round_question_is_refused_with_words(tmp_path):
     assert not asked and errors and "Zu wenige Runden" in errors[-1] and str(statsclaude.MIN_GROUP) in errors[-1]
 
 
-def test_a_fixed_question_reopens_the_palette_and_sends_the_week(tmp_path):
+def test_a_fixed_question_reopens_the_palette_and_sends_the_week(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
     from fogscout import app_palette
@@ -396,7 +396,8 @@ def test_a_fixed_question_reopens_the_palette_and_sends_the_week(tmp_path):
     s._joined = lambda: SimpleNamespace(rounds=[], off={})
     s._palette_ask_fixed("week")
     assert shown[0][0] == "open" and "Woche" in shown[0][1] and shown[-1][0] == "error" and not asked
-    now = time.time()
+    now = history.period_start("week", time.time()) + 2.5 * 86400        # a Wednesday: "a minute ago" is this week
+    monkeypatch.setattr(app_palette, "time", SimpleNamespace(time=lambda: now, monotonic=time.monotonic))
     s._joined = lambda: SimpleNamespace(rounds=[_round(now - 60, "Coal Tower", "killer", "The Nurse")], off={})
     shown.clear()
     s._palette_ask_fixed("week")                       # 1.55.4 (audit SEC-4): one round is never sent
