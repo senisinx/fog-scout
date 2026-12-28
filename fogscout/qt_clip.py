@@ -1370,7 +1370,8 @@ class ClipBase(QWidget):
         # from encoders.detect (once per program run, in a thread – the first editor shows the CPU until then)
         self._encoding = encoding if isinstance(encoding, encoders.Encoding) else encoders.Encoding(hw="auto")
         self._avail = encoders.known(self.ffmpeg)
-        self._censor_boxes = [list(b) for b in (censor_boxes or ()) if len(b) == 4]
+        self._censor_boxes = clipedit.renewed_boxes(           # 1.62.11: the names box of older versions is
+            [list(b) for b in (censor_boxes or ()) if len(b) == 4])            # today's (the first name too)
         self._mix_on = {k: bool((mix_on or {}).get(k, True)) for k in obsrec.SOURCES}     # 1.8.6: sound mix
         self._mix_vol = {k: int((mix_vol or {}).get(k, 100) or 0) for k in obsrec.SOURCES}
         self._sources = obsrec.track_sources(self.info.audio_tracks)

@@ -30,6 +30,33 @@ def test_the_spectate_and_the_match_boxes_cover_the_names_of_the_users_screensho
     assert match == pytest.approx(clipedit.names_box(*size), abs=1e-3)   # the same box as the clip editor's
 
 
+def test_a_remembered_names_box_of_an_older_version_becomes_todays():
+    """1.62.11: the editor puts remembered boxes on every next clip – the box the button set until 1.62.10 would
+    go on leaving the first name readable. It is replaced in a frame of any width; a box the user moved or drew
+    stays, and nothing appears twice."""
+    from fogscout import clipedit
+
+    def old(width, height):
+        gw = min(width, height * 16 / 9)
+        x, y, w, h = clipedit.OLD_NAMES_BOX
+        return [round(v, 4) for v in ((width - gw) / 2 / width + x * gw / width, y, w * gw / width, h)]
+
+    for size in ((1920, 1080), (2560, 1440), (3440, 1440), (5120, 1440), (1440, 1080)):
+        new = [round(v, 4) for v in clipedit.names_box(*size)]
+        got = clipedit.renewed_boxes([old(*size)])
+        assert len(got) == 1 and all(abs(a - b) <= 0.0002 for a, b in zip(got[0], new)), (size, got, new)
+        assert clipedit.renewed_boxes([old(*size), new]) == got, size       # never the same box twice
+        assert clipedit.renewed_boxes([new, old(*size)]) == [new], size
+    moved = [0.014, 0.5, 0.26, 0.32]
+    sized = [0.004, 0.5, 0.26, 0.30]
+    drawn = [0.5, 0.5, 0.2, 0.2]
+    timed = [0.004, 0.5, 0.26, 0.32, 1.0, 2.0]
+    assert clipedit.renewed_boxes([moved, sized, drawn, timed]) == [moved, sized, drawn, timed]
+    assert clipedit.renewed_boxes(None) == [] and clipedit.renewed_boxes([]) == []
+    assert clipedit.renewed_boxes([[0.004, 0.5, 0, 0.32], ["a", 0.5, 0.26, 0.32]]) == [[0.004, 0.5, 0, 0.32],
+                                                                                     ["a", 0.5, 0.26, 0.32]]
+
+
 def test_the_match_box_covers_every_row_of_the_survivor_list():
     """1.62.11 (user: "den eigenen namen zensiert es nicht"): the box began at half the height, the list's first
     row (the own name) lies above that. Both places are measured – this keeps them together: the name beside every
