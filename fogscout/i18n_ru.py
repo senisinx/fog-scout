@@ -4861,6 +4861,14 @@ T = {
         'Область до сюда',
     'Kasten immer':
         'Область всегда',
+    'Gilt ab hier':
+        'Действует отсюда',
+    'Gilt bis hier':
+        'Действует до сюда',
+    'Gilt immer':
+        'Действует всегда',
+    'Art (alle Kästen)':
+        'Вид (все области)',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':
         'Выбранная область действует только с изображения в позиции воспроизведения — например, если имя появляется только позже.',
     'Der markierte Kasten gilt nur bis zum Bild am Abspielkopf.':

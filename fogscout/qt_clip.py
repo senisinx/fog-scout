@@ -492,6 +492,8 @@ class PreviewView(QWidget):
     shape_picked = Signal(int)            # 1.12: a drawing was clicked (-1: none)
     view_changed = Signal()               # 1.12.6: the part of the picture on display changed (zoom to the crop)
     source_changed = Signal()             # FSC-0039: the picture on display is one of another recording
+    box_pressed = Signal(int)             # FSC-0080 (``box_click``): a box was clicked without the tool – it is wanted
+    box_menu = Signal(int, object)        # … and right-clicked, at this place of the screen (QPoint)
     HANDLE = 10
     MIN_BOX = 0.01                        # fractions of the picture: smaller drags are dropped
 
@@ -512,6 +514,7 @@ class PreviewView(QWidget):
         self.style = "pixel"
         self.active = False               # boxes are applied when saving (and shown applied here)
         self.editing = False              # the tool is on: boxes can be drawn/moved
+        self.box_click = False            # FSC-0080: without a tool a click on a box counts too (the clip editor)
         self.selected = None
         self._drag = None                 # (kind, press point, original box)
         # 1.12: the crop box and the drawings (annotate.Shape), both in fractions of the picture
@@ -1016,6 +1019,40 @@ class PreviewView(QWidget):
                 return "move", i
         return None, None
 
+    def _box_at(self, pt):
+        """FSC-0080: the topmost box the user sees at ``pt`` (an index), None without one or while the crop or a drawing
+        tool is on – the mouse is theirs. Without the censor tool a box is seen only at its own time."""
+        if self._img is None or self.crop_edit or self.shape_tool or not self.overlays or not self.accepts() \
+                or not self.view_rect().contains(pt):
+            return None
+        for i in reversed(range(len(self.boxes))):
+            if self._box_rect(self.boxes[i]).contains(pt) and (self.editing or self._box_on(self.boxes[i])):
+                return i
+        return None
+
+    def contextMenuEvent(self, e):
+        """FSC-0080: right click on a box (``box_menu``); elsewhere there is none."""
+        i = self._box_at(QPointF(e.pos())) if self.box_click and not self._drag else None
+        if i is None:
+            super().contextMenuEvent(e)
+        else:
+            self.box_menu.emit(i, e.globalPos())
+
+    def _press_box(self, pt) -> bool:
+        """FSC-0080: a press without a tool – on a box it asks for the tool (``box_pressed``) and picks the box; True when
+        the same press may drag it. Not when the tool brought another picture (a zoomed clip shows its whole one with
+        it): under the mouse is something else then."""
+        i = self._box_at(pt) if self.box_click else None
+        if i is None:
+            return False
+        before = self.whole, self.recording_rect()
+        self.box_pressed.emit(i)
+        if not self.editing or i >= len(self.boxes):
+            return False
+        self.selected = i
+        self.update()
+        return (self.whole, self.recording_rect()) == before
+
     def _crop_hit(self, pt):
         if not self.crop:
             return None
@@ -1146,9 +1183,9 @@ class PreviewView(QWidget):
             return
         if self._press_extra(e.position()):
             return
-        if not self.editing:
-            return
         pt = e.position()
+        if not self.editing and not self._press_box(pt):
+            return
         kind, i = self._hit(pt)
         if kind is None:
             if not self.view_rect().contains(pt):
@@ -1165,6 +1202,8 @@ class PreviewView(QWidget):
         if self._move_extra(e.position()):
             return
         if not self.editing:
+            if self.box_click and not self.crop_edit and not self.shape_tool:
+                self.setCursor(Qt.ArrowCursor if self._box_at(e.position()) is None else Qt.SizeAllCursor)
             return
         if self._drag is None:
             kind, _i = self._hit(e.position())

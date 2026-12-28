@@ -4861,6 +4861,14 @@ T = {
         '여기까지 상자',
     'Kasten immer':
         '항상 상자',
+    'Gilt ab hier':
+        '여기부터 적용',
+    'Gilt bis hier':
+        '여기까지 적용',
+    'Gilt immer':
+        '항상 적용',
+    'Art (alle Kästen)':
+        '종류(모든 상자)',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':
         '선택한 상자는 재생 헤드 위치의 화면부터만 적용됩니다 – 예를 들어 이름이 나중에야 나타날 때.',
     'Der markierte Kasten gilt nur bis zum Bild am Abspielkopf.':

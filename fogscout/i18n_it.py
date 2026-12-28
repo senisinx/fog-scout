@@ -4861,6 +4861,14 @@ T = {
         'Riquadro fino a qui',
     'Kasten immer':
         'Riquadro sempre',
+    'Gilt ab hier':
+        'Vale da qui',
+    'Gilt bis hier':
+        'Vale fino a qui',
+    'Gilt immer':
+        'Vale sempre',
+    'Art (alle Kästen)':
+        'Tipo (tutti i riquadri)',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':
         "Il riquadro selezionato vale solo dall'immagine alla testina in poi – ad es. quando un nome compare solo più tardi.",
     'Der markierte Kasten gilt nur bis zum Bild am Abspielkopf.':
