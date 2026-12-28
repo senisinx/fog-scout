@@ -211,3 +211,110 @@ def test_a_drop_on_v1_makes_a_montage_that_saves_and_opens_again(qapp, tmp_path,
         gone._closing_asked = True
         gone.close()
         _pump(qapp, seconds=0.1)
+
+
+def _close(app, win):
+    win._closing_asked = True
+    win.close()
+    _pump(app, seconds=0.1)
+
+
+@pytest.fixture
+def three(qapp, tmp_path, reg):
+    """Three recordings and the saved montage of the first two: (paths, file)."""
+    paths = [str(tmp_path / f"{n}.mp4") for n in "abc"]
+    for p in paths:
+        _video(p, "320x180", 30, 4)
+    win = _window(qapp, paths[0], tmp_path, reg)
+    try:
+        win.timeline.dropped.emit(paths[1])
+        assert _pump(qapp, lambda: len(win.parts) == 2)
+        win.save_project()
+        assert _pump(qapp, lambda: win._slot.written_seq >= win._slot.latest_seq > 0)
+    finally:
+        _close(qapp, win)
+    assert reg.wait_idle(30)
+    return paths, _montage_files(tmp_path)[0]
+
+
+def _saved_montage(path):
+    with open(path, encoding="utf-8") as fh:
+        d = json.load(fh)
+    return d["sources"], [(p[3] if len(p) > 3 else {}).get("src", 0) for p in d["parts"]]
+
+
+@pytest.mark.parametrize("running", [False, True])
+def test_a_montage_shows_clips_and_recordings_of_one_state(qapp, tmp_path, reg, three, monkeypatch, running):
+    """A third recording is being saved while the montage is opened again: its save ends after the recordings were looked
+    at (``running``: only after the montage was loaded)."""
+    from fogscout import qt_editor
+    paths, saved = three
+    gate, reached = threading.Event(), threading.Event()
+
+    def hook(_slot, n):
+        if n == 0:
+            reached.set()
+            gate.wait(60)
+    win = _window(qapp, paths[0], tmp_path, reg, montage_file=saved)
+    try:
+        assert _pump(qapp, lambda: win._pstate == "bound" and len(win.parts) == 2)
+        reg.hook = hook
+        win.timeline.dropped.emit(paths[2])
+        assert _pump(qapp, lambda: len(win.parts) == 3)
+        win.save_project()
+        assert reached.wait(60)
+    finally:
+        _close(qapp, win)
+    real = qt_editor.EditorWindow._montage_opened
+
+    def opened(self, *a):
+        if not running:
+            gate.set()
+            assert reg.wait_idle(30)
+        real(self, *a)
+        gate.set()
+    monkeypatch.setattr(qt_editor.EditorWindow, "_montage_opened", opened)
+    again = _window(qapp, paths[0], tmp_path, reg, montage_file=saved)
+    try:
+        assert _pump(qapp, lambda: again._pstate == "bound" and len(again.parts) == 3)
+        assert again.sources == paths and [p.src for p in again.parts] == [0, 1, 2] and len(again.infos) == 3
+        again.goto(1.0)
+        again.split_at_playhead()
+        again.save_project()
+        assert _pump(qapp, lambda: again._slot.written_seq >= again._slot.latest_seq > 0)
+    finally:
+        gate.set()
+        _close(qapp, again)
+    assert reg.wait_idle(30) and _saved_montage(saved) == (paths, [0, 0, 1, 2])
+
+
+def test_a_montage_gets_its_newer_rescue_copy_with_its_recordings(qapp, tmp_path, reg, three, monkeypatch):
+    from types import SimpleNamespace
+
+    from fogscout import projectsave
+    paths, saved = three
+    win = _window(qapp, paths[0], tmp_path, reg, montage_file=saved)
+    try:
+        assert _pump(qapp, lambda: win._pstate == "bound" and len(win.parts) == 2)
+        with monkeypatch.context() as m:
+            m.setattr(projectsave, "write_guarded",
+                      lambda *a, **k: SimpleNamespace(kind="busy", tmp=None, error=None, backup=None))
+            win.timeline.dropped.emit(paths[2])
+            assert _pump(qapp, lambda: len(win.parts) == 3)
+            win.save_project()
+            assert _pump(qapp, lambda: win._slot.rescued_seq >= win._slot.latest_seq > 0)
+            reg.stop()                                                      # the program ends here
+    finally:
+        _close(qapp, win)
+    assert _saved_montage(saved) == (paths[:2], [0, 1])
+    later = projectsave.Registry(data_dir=str(tmp_path / "local"), sleep=lambda s: None)
+    again = _window(qapp, paths[0], tmp_path, later, montage_file=saved)
+    try:
+        assert _pump(qapp, lambda: again._pstate == "bound" and len(again.parts) == 3, seconds=20)
+        assert again.sources == paths and [p.src for p in again.parts] == [0, 1, 2]
+        assert _pump(qapp, lambda: again._slot.written_seq >= again._slot.latest_seq > 0)       # saved by itself
+    finally:
+        _close(qapp, again)
+        assert later.wait_idle(30)
+        later.stop()
+    assert _saved_montage(saved) == (paths, [0, 1, 2])

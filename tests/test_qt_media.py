@@ -267,7 +267,7 @@ def test_the_editor_plays_a_plain_stretch_through_qtmultimedia_into_its_own_prev
         win.goto(0.0)
         shown = []
         real = win.preview.set_frame
-        win.preview.set_frame = lambda img: (shown.append(img), real(img))
+        win.preview.set_frame = lambda img, *a: (shown.append(img), real(img, *a))
         win.toggle_play()
         assert win.playing and win._mseg and win.player is None and win._mplayer is not None
         assert _pump(qapp, lambda: len(shown) >= 3 and win.pos > 0.2)

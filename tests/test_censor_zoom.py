@@ -83,9 +83,11 @@ def _picture(win):
 
 
 def _still(qapp, win, seconds=0.7):
-    """Nothing is asked for any more: the last picture is the one of the last wish."""
+    """Nothing is asked for any more, and the picture on display is the one of the last wish – however long a busy computer
+    takes to read it (a fixed time alone was too short there)."""
     assert _pump(qapp, lambda: win._want is None, 20)
     _pump(qapp, lambda: False, seconds)
+    _pump(qapp, lambda: win.playing or win._want is None and win.preview.shown == getattr(win, "wished", win.preview.shown), 30)
 
 
 def _look(qapp, win, parts, at, style="black"):
@@ -132,6 +134,12 @@ def editor(qapp, reg, tmp_path):
     def make(path=None, **kw):
         win = test_montage._window(qapp, path or _video(str(tmp_path / "a.mkv")), tmp_path, reg, **kw)
         windows.append(win)
+        ask = win._key_show
+
+        def wish(*a):                                                         # what _still waits for
+            win.wished = a[-1]
+            ask(*a)
+        win._key_show = wish
         return win
 
     def close(win):

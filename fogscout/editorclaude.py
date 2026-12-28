@@ -29,6 +29,7 @@ from .qt_views import ElideButton
 log = logging.getLogger(__name__)
 
 ERROR_WORDS = {**askai.ERRORS,                                           # 1.38.3: the one table
+               "covered": N_("Der Schnitt hat sich inzwischen geändert – bitte noch einmal."),
                "still": N_("Das Standbild liess sich nicht lesen – nichts gesendet.")}
 
 
@@ -108,6 +109,9 @@ class ClaudeMixin:
         self._claude_talk_with = ()          # FSC-0022: askai.mark of the key it is held with – it goes to no other
         self._claude_permit = None           # FSC-0022: askai.Permit of the question on its way
         self._claude_line = "cl_status"      # … and where the window says how it goes
+        self._claude_base = None             # FSC-0040: … and what its pictures show (None: it has none)
+        self._claude_wished = False          # … and whether it is the text of the field
+        self._claude_resume = None           # … the answer in this talk (_claude_talk), which goes on when it is stopped
         self.templates_from = lambda: []     # 1.44: set by the App – the stored cut templates (settings)
         self._tpl_source = None              # 1.44: (state, ops, mode) of the last proposal taken – may become one
 
@@ -118,6 +122,7 @@ class ClaudeMixin:
         self.cl_field.setPlaceholderText(_(WISH_HINT))
         self.cl_field.setMaxLength(editcommands.MAX_REQUEST)
         self.cl_field.returnPressed.connect(self.claude_ask)
+        self.cl_field.textEdited.connect(self._claude_typed)
         sec.body.addWidget(self.cl_field)
         row = QHBoxLayout()
         row.setSpacing(6)
@@ -290,26 +295,75 @@ class ClaudeMixin:
         self.cl_status.setText(_("Vorlage „{name}“ gelöscht.", name=tpl["name"]))
 
     # ---- FSC-0022 (F04): a question belongs to the service, the key and the permission it was asked with
-    def _claude_ask_with(self, pictures: bool, line: str = "cl_status"):
-        """The key for the next question, bound to what is allowed now ("" = not allowed)."""
+    def _claude_ask_with(self, pictures: bool, line: str = "cl_status", wish: bool = False):
+        """The permit of the next question, bound to what is allowed now (None = not allowed). FSC-0040: the asking thread
+        takes the key from it right before the request (``need``) and asks between its pictures (``check``)."""
         if pictures and not self.claude_frame():
-            return ""
-        self._claude_permit = askai.Permit(self.claude_key, self.claude_frame if pictures else None)
-        self._claude_line = line
-        return self._claude_permit.key()
+            return None
+        permit = self._claude_permit = askai.Permit(self.claude_key, self.claude_frame if pictures else None)
+        self._claude_line, self._claude_wished, self._claude_resume = line, wish, None
+        self._claude_base = self._claude_seen() if pictures else None
+        return permit if permit.key() else None
+
+    def _claude_seen(self, state=None) -> tuple:
+        """FSC-0040: all that decides what a picture of the cut shows: the places hidden, and – as ``_same_picture`` – the
+        clips, the crop and the recordings. ``state`` None: as it is now, also in the middle of a change."""
+        boxes, style, parts, crop, sources = (
+            (self.preview.boxes, self._censor_style, self.parts, self._crop_now(), self.sources if self._montage else [])
+            if state is None else (state.boxes, state.censor_style, state.parts, state.crop, state.sources))
+        return (imageedit.censored(boxes, style),
+                ([dataclasses.replace(p) for p in parts], tuple(crop) if crop else None, list(sources)))
+
+    def _claude_cover(self, state=None):
+        """FSC-0040: the cut shows or hides something else than at the click (``state``: what comes now), and the pictures of
+        the question are made without that. The ones that did not go out yet do not go any more; the thread says so. Called
+        before anything else is done with the change: until then they may go."""
+        if self._claude_base is None:
+            return
+        (hidden, cut), (hides, now) = self._claude_base, self._claude_seen(state)
+        if cut != now or imageedit.censor_changed(hidden, hides):
+            self._claude_permit.withdraw("covered")
+
+    def _claude_leave(self):
+        """The window closes: what did not go out yet does not go any more (FSC-0040)."""
+        if self._claude_permit is not None:
+            self._claude_permit.withdraw("closed")
 
     def _claude_lapsed(self) -> bool:
         """The question on its way is no longer what the user allows (another service or key, pictures switched off):
         its answer is dropped and the window is free again. A proposal shown beside it has a permit of its own."""
         if not self._claude_busy or self._claude_permit is None or self._claude_permit.holds():
             return False
+        self._claude_free("changed")
+        return True
+
+    def _claude_free(self, why: str):
+        """Nobody waits for the answer to the question on its way any more."""
         self._claude_seq += 1
         self._claude_busy = False
         label = getattr(self, self._claude_line)
         if label.owner is self._claude_permit:           # FSC-0028 (Codex 09): never over what another one says there
-            label.setText(_(ERROR_WORDS["changed"]))
+            label.setText(_(ERROR_WORDS[why]))
         self._censor_hint()
+
+    def _claude_stop(self) -> bool:
+        """FSC-0040: the user is done with the question on its way, as in the search: what did not go out yet does not go any
+        more, and an answer is only counted. False = there was none."""
+        if not self._claude_busy or self._claude_permit is None:
+            return False
+        self._claude_permit.withdraw("closed")
+        self._claude_free("closed")
+        if self._claude_resume is not None:              # the question asked back still waits for its answer
+            self._claude_talk, self._claude_resume = self._claude_resume, None
+            self.cl_field.setPlaceholderText(_("Deine Antwort …"))
+            self.cl_drop_btn.show()
+        self._claude_refresh()
         return True
+
+    def _claude_typed(self, _text):
+        """Other words than the ones that were asked – a question of another button is not about them."""
+        if self._claude_wished:
+            self._claude_stop()
 
     # ---- FSC-0028 (8): what an answer left in the window goes with its permit, and is hidden while the cut is another
     @property
@@ -426,6 +480,7 @@ class ClaudeMixin:
         if getattr(self, "cl_field", None) is None:
             return
         self._claude_lapsed()
+        self._claude_cover()
         self._claude_outdated()
         on = bool(self.claude_key())
         sec = getattr(self, "sections", {}).get("claude")
@@ -479,12 +534,12 @@ class ClaudeMixin:
         if talk is not None and talk[0] != self._state():
             talk = None
         with_still = self.cl_frame_box.isChecked() and bool(self.claude_frame())
-        key = self._claude_ask_with(pictures=with_still)           # a talk keeps its picture only while the box is ticked
+        permit = self._claude_ask_with(with_still, wish=True)      # a talk keeps its picture only while the box is ticked
         wish = self.cl_field.text().strip()
-        if not key or not wish or self.history is None:
+        if permit is None or not wish or self.history is None:
             self._claude_refresh()
             return
-        self._claude_talk = None
+        self._claude_talk, self._claude_resume = None, talk
         self._claude_seq += 1
         seq = self._claude_seq
         if talk is not None:                                       # 1.43.1: the answer to Claude's question
@@ -512,7 +567,7 @@ class ClaudeMixin:
                 seen = picture or images != []
                 sent = history + [{"role": "user", "content": images + [{"type": "text", "text": text}]
                                    if images else text}]
-                emit((seq, base, mode, askai.request(key, editcommands.SYSTEM, text, editcommands.SCHEMA,
+                emit((seq, base, mode, askai.request(permit.need(), editcommands.SYSTEM, text, editcommands.SCHEMA,
                                                          images=images, history=history), seen, sent))
             except askai.AskError as e:
                 emit((seq, base, mode, None, e.kind))
@@ -615,8 +670,8 @@ class ClaudeMixin:
         censor boxes hidden in each, like the single still of a wish. Nothing changes before a picked range is taken."""
         if self._claude_busy or self.history is None:
             return
-        key = self._claude_ask_with(pictures=True)
-        if not key:
+        permit = self._claude_ask_with(pictures=True)
+        if permit is None:
             self._claude_refresh()
             return
         base = self._state()
@@ -648,6 +703,7 @@ class ClaudeMixin:
             try:
                 stills = []
                 for t, path, info, src_t in jobs:
+                    permit.check()
                     img = clipedit.frame_at(path, src_t, highlights.STILL_H, info, ffmpeg)
                     if img is None:
                         continue
@@ -656,7 +712,7 @@ class ClaudeMixin:
                     stills.append((t, askai.image_block(img, highlights.STILL_SIDE)))
                 if not stills:
                     raise _NoStill()
-                data = askai.request(key, highlights.SYSTEM,
+                data = askai.request(permit.need(), highlights.SYSTEM,
                                          highlights.blocks(length, marks, stills, language), highlights.SCHEMA)
                 emit(("hl", seq, base, mode, data, None))
             except askai.AskError as e:
@@ -729,8 +785,8 @@ class ClaudeMixin:
     def claude_check(self):
         if self._claude_busy or self.history is None:
             return
-        key = self._claude_ask_with(pictures=True)
-        if not key:
+        permit = self._claude_ask_with(pictures=True)
+        if permit is None:
             self._claude_refresh()
             return
         base = self._state()
@@ -756,6 +812,7 @@ class ClaudeMixin:
             try:
                 stills, sent = [], []
                 for t, path, info, src_t in jobs:
+                    permit.check()
                     img = picture(path, info, src_t, highlights.CHECK_H)
                     if img is not None:
                         stills.append((t, askai.image_block(img, highlights.CHECK_SIDE)))
@@ -763,7 +820,7 @@ class ClaudeMixin:
                         sent.append(_Still(t, sequence.source_at(base.parts, t)[0], path, src_t, crop, spot))
                 if not stills:
                     raise _NoStill()
-                data = askai.request(key, highlights.CHECK_SYSTEM,
+                data = askai.request(permit.need(), highlights.CHECK_SYSTEM,
                                          highlights.check_blocks(length, stills, language), highlights.CHECK_SCHEMA)
                 emit(("ck", seq, base, sent, len(jobs), data, None))
             except askai.AskError as e:
@@ -779,8 +836,8 @@ class ClaudeMixin:
     def claude_thumb(self):
         if self._claude_busy or self.history is None:
             return
-        key = self._claude_ask_with(pictures=True)
-        if not key:
+        permit = self._claude_ask_with(pictures=True)
+        if permit is None:
             self._claude_refresh()
             return
         base = self._state()
@@ -804,13 +861,14 @@ class ClaudeMixin:
             try:
                 stills, sent = [], []
                 for job in jobs:
+                    permit.check()
                     img = picture(job[1], job[2], job[3], highlights.CHECK_H)
                     if img is not None:
                         stills.append((job[0], askai.image_block(img, highlights.CHECK_SIDE)))
                         sent.append(job)
                 if not stills:
                     raise _NoStill()
-                data = askai.request(key, highlights.THUMB_SYSTEM,
+                data = askai.request(permit.need(), highlights.THUMB_SYSTEM,
                                          highlights.thumb_blocks(length, stills, language), highlights.THUMB_SCHEMA)
                 emit(("th", seq, base, sent, data, None))
             except askai.AskError as e:
@@ -983,11 +1041,12 @@ class ClaudeMixin:
 
     # ---- 1.41.1: „Claude: nur Namen“ – the still with the numbered text boxes, the answer only numbers
     def claude_text_names(self):
-        hits = [list(b) for b in self.preview.suggest]
-        if self._claude_busy or not hits or self._found_shown():     # a finding's is no text box (round 3: 5)
+        said = self.preview.suggest_of                   # asked again over an answer: about all of the user's own finds, as
+        hits = [list(b) for b in (self.preview.suggest if said is None else said.lines)]     # before it (FSC-0040)
+        if self._claude_busy or not self.preview.suggest or self._found_shown():     # a finding's is no text box (round 3: 5)
             return
-        key = self._claude_ask_with(pictures=True, line="status")
-        if not key:
+        permit = self._claude_ask_with(pictures=True, line="status")
+        if permit is None:
             self._censor_hint()
             return
         i, src_t = sequence.source_at(self.parts, self.pos)
@@ -1019,7 +1078,7 @@ class ClaudeMixin:
                 for b in boxes:                  # always hidden in what is sent – also while „anwenden“ is off
                     img = imageedit.censor_area(img, b, style)
                 block = askai.image_block(textfind.numbered(img, hits))
-                data = askai.request(key, textfind.SYSTEM, textfind.blocks(len(hits), block), textfind.SCHEMA)
+                data = askai.request(permit.need(), textfind.SYSTEM, textfind.blocks(len(hits), block), textfind.SCHEMA)
                 emit(("tx", seq, asked, base, spot, data, None))
             except askai.AskError as e:
                 emit(("tx", seq, asked, base, spot, None, e.kind))
@@ -1067,8 +1126,8 @@ class ClaudeMixin:
         Claude proposes a whole short as editcommands operations; shown like a wish, taken on „Übernehmen“."""
         if self._claude_busy or self.history is None:
             return
-        key = self._claude_ask_with(pictures=True)
-        if not key:
+        permit = self._claude_ask_with(pictures=True)
+        if permit is None:
             self._claude_refresh()
             return
         base = self._state()
@@ -1106,6 +1165,7 @@ class ClaudeMixin:
             try:
                 content = [{"type": "text", "text": text}]
                 for t, path, info, src_t in jobs:
+                    permit.check()
                     img = clipedit.frame_at(path, src_t, highlights.STILL_H, info, ffmpeg)
                     if img is None:
                         continue
@@ -1115,8 +1175,8 @@ class ClaudeMixin:
                                 askai.image_block(img, highlights.STILL_SIDE)]
                 if len(content) == 1:
                     raise _NoStill()
-                emit((seq, base, mode, askai.request(key, editcommands.SYSTEM, content, editcommands.SCHEMA),
-                      False))
+                emit((seq, base, mode, askai.request(permit.need(), editcommands.SYSTEM, content,
+                                                     editcommands.SCHEMA), False))
             except askai.AskError as e:
                 emit((seq, base, mode, None, e.kind))
             except _NoStill:

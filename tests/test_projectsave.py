@@ -750,3 +750,47 @@ def test_a_copy_asked_for_while_the_rescue_thread_ends_is_still_written(tmp_path
     reg._rescue_run()
     reg.rescue(slot, projectsave.Job(9, content("late"), None, False, {"file": "rec.mkv"}), "wiederherstellung")
     assert reg.wait_idle(10) and slot.rescued_seq == 9
+
+
+@pytest.mark.parametrize("known", [False, True])
+def test_a_slot_is_never_dropped_while_a_window_takes_it(tmp_path, monkeypatch, known):
+    """Another project's save tidies up between finding (or making) the slot and its owner: quitting would not see it."""
+    reg = make_registry(tmp_path)
+    path, threads = main_path(tmp_path), []
+
+    class Between:
+        """The slot's condition: the first time it is asked for, another thread tidies up."""
+
+        def __init__(self):
+            self.real, self.armed = threading.Condition(), True
+
+        def __enter__(self):
+            if self.armed:
+                self.armed = False
+                threads.append(threading.Thread(target=reg._prune, daemon=True))
+                threads[0].start()
+                threads[0].join(0.5)
+            return self.real.__enter__()
+
+        def __exit__(self, *a):
+            return self.real.__exit__(*a)
+
+        def __getattr__(self, name):
+            return getattr(self.real, name)
+    if known:
+        slot = projectsave.Slot(reg, path, "p" * 32, ["p" * 32])
+        slot.cv = Between()
+        reg.slots.append(slot)
+    else:
+        real = projectsave.Slot
+
+        def made(*a):
+            s = real(*a)
+            s.cv = Between()
+            return s
+        monkeypatch.setattr(projectsave, "Slot", made)
+    slot, _mem = reg.claim(["p" * 32], "w1", path, "p" * 32)
+    threads[0].join(10)
+    assert not threads[0].is_alive() and slot in reg.slots and slot.owner == "w1"
+    slot.latest_seq = 1
+    assert reg.unsecured() == [slot]

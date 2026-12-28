@@ -30,7 +30,7 @@ from .editormontage import MontageMixin
 from .editormusic import MusicMixin
 from .editorproject import ProjectMixin
 from .qt_clip import (CENSOR_LABELS, CONTENT_LABEL, CROP_LABELS, DRAW_TOOLS, MARK_AFTER_S, MARK_BEFORE_S, MIX_MAX,
-                      SHOW_FOR, SIZE_LABELS, SPEED_LABELS, STEP_BIG, STEP_SMALL, ClipBase, PreviewView, seg_part)
+                      SHOW_FOR, SIZE_LABELS, SPEED_LABELS, STEP_BIG, STEP_SMALL, ClipBase, PreviewView, Shown, seg_part)
 from .qt_common import OwnedLabel, guard_wheel
 from .qt_layouts import FlowRow
 from .qt_library import MediaLibrary
@@ -564,6 +564,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.preview = PreviewView(self.dark)
         self.preview.plain = True
         self.preview.setMinimumSize(320, 180)
+        self.preview.boxes_changed.connect(lambda: self._claude_cover())     # FSC-0040: first of all
         self.preview.boxes_changed.connect(self._boxes_changed)
         self.preview.boxes_changed.connect(lambda: self._commit())
         self.preview.crop_changed.connect(self._crop_moved)
@@ -571,7 +572,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.preview.shape_picked.connect(self._draw_picked)
         self.preview.source_changed.connect(self._censor_hint)               # FSC-0039: do the suggestions belong to it?
         self.preview.new_times = self._times_from_here
-        self.preview.new_src = lambda: getattr(self._part_now(), "src", 0)   # 1.22: drawn on that recording
+        self.preview.new_src = lambda: self._picture_at()[1]                 # 1.22: drawn on that recording
+        self.preview.accepts = self._picture_fits
         row.addWidget(self.preview, 1)
         lay.addLayout(row, 1)
         lay.addWidget(self._build_transport(c))
@@ -899,7 +901,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.parts = sequence.set_hold(self.parts, i, float(self.hold_box.currentData() or 2.0))
             self.timeline.set_parts(self.parts)
             self._commit()
-            self._refresh()
+            self.goto(self.pos)
 
     def insert_hold(self):
         """1.19 (P): a still of the picture at the playhead, as long as the box says."""
@@ -1214,12 +1216,32 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.preview.set_whole(whole)
         return True
 
-    def _paint(self, img, path=None, seen=None):
+    def _picture_at(self) -> tuple:
+        """FSC-0045: (second, recording) of the picture on display – not the playhead's: the next one takes a moment to be
+        read, and a moment outside every clip is shown without the playhead."""
+        shown = self.preview.shown
+        return (shown.t, shown.src) if shown is not None else (self._src_pos(), getattr(self._part_now(), "src", 0))
+
+    def _picture_fits(self) -> bool:
+        """FSC-0045: whether a place on the picture on display is one for the tool that is on: never on a composed short, the
+        zoom frame only on the recording's whole picture, the crop frame on the clip's own (zoomed when the clip is)."""
+        shown = self.preview.shown
+        if shown is None or shown.short:
+            return False
+        if self.preview.shape_tool and shown.t is None and self.draw_when_box.currentData() is not None:
+            return False                                      # a drawing for a while: from a second not known yet
+        if not self.preview.crop_edit:
+            return True                                       # _to_frac knows the picture's part
+        part = self._part_now()
+        zoomed = self._zoom_edit is None and part is not None and bool(part.zoom)
+        return (shown.seen is not None) == zoomed
+
+    def _paint(self, img, path=None, shown=None):
         if self._short_view and self._short is not None:          # the title and subtitles at the playhead
             from . import shorts
             img = shorts.paste_texts(img, self._short, self.pos)
         img = self._input_paint(img)                              # 1.39.1: the input card at the playhead
-        super()._paint(img, path, seen)
+        super()._paint(img, path, shown)
 
     def _section_marks(self, sec, mode):
         self.mark_list = QListWidget()
@@ -1684,10 +1706,12 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.library.pump()
 
     # ---- the state, undo and redo
-    def _state(self) -> sequence.EditState:
+    def _crop_now(self):
         crop = self.preview.crop if self._zoom_edit is None else self._crop_saved[0]   # 1.19: the zoom tool borrows it
-        return sequence.EditState([replace(p) for p in self.parts],
-                                  tuple(crop) if crop and self.crop_box.currentData() != "none" else None,
+        return tuple(crop) if crop and self.crop_box.currentData() != "none" else None
+
+    def _state(self) -> sequence.EditState:
+        return sequence.EditState([replace(p) for p in self.parts], self._crop_now(),
                                   str(self.crop_box.currentData() or "none"),
                                   [replace(s, pts=list(s.pts)) for s in self.preview.shapes],
                                   float(self.fade_in_box.currentData() or 0), float(self.fade_out_box.currentData() or 0),
@@ -1697,6 +1721,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
 
     def _apply(self, state: sequence.EditState):
         """Show ``state`` (undo/redo, a loaded project) without writing history."""
+        self._claude_cover(state)
         self._zoom_leave()
         self._short = state.short.copy() if getattr(state, "short", None) is not None else None
         self._applying = True
@@ -1744,6 +1769,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         """After a change: into the history, the window follows."""
         if self._applying or self.history is None:
             return
+        self._claude_cover()                             # FSC-0040: first of all
         if self.history.push(self._state(), key):
             self._refresh_undo()
             self._changed()
@@ -1880,7 +1906,6 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.timeline.ensure_visible(self.pos)
         i, src = sequence.source_at(self.parts, self.pos)
         part = self.parts[i] if i is not None else None
-        self.preview.set_now(src, getattr(part, "src", 0))
         self._show_pos()
         self._names_follow()
         drag = self.timeline.gesture_active() or None   # 1.40.1: while dragging the key frame at once, exact at rest
@@ -1942,12 +1967,10 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.goto(min(where, key=lambda t: abs(t - self.pos)))
         else:
             self.status.setText(_("{at} liegt in keinem Clip der Zeitleiste.", at=clipedit.fmt_pos(src)))
-            self.preview.set_now(src, source or 0)
             self._scrub(src, part=clipedit.Part(src, src, src=source or 0))
 
     def _scrub_edge(self, src, source: int = 0):
         """A trimmed edge: show that picture (the playhead stays)."""
-        self.preview.set_now(src, source)
         self._scrub(src, quick=True, part=clipedit.Part(src, src, src=source))
 
     def _apply_take_over(self, start: float, end: float, pos: float):
@@ -2094,10 +2117,10 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         if not (self.playing and self._mseg and self._seg is not None):
             return
         self._played_at(t)
-        self.preview.set_now(t, getattr(seg_part(self._seg), "src", 0))
+        part = seg_part(self._seg)
+        self.preview.set_now(t, getattr(part, "src", 0))
         self._show_pos()
-        self.preview.set_source(self._src_path(seg_part(self._seg)))
-        self.preview.set_frame(img)
+        self.preview.set_frame(img, self._src_path(part), Shown(t, getattr(part, "src", 0)))
 
     def _media_position(self, t):
         if self.playing and self._mseg and self._seg is not None:
@@ -2141,15 +2164,10 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             m.dispose()
         super()._release()
 
-    _played_pic = False                 # FSC-0039: the picture on the screen is the player's, not the playhead's own
-
-    def _show_played(self, t, img, path=None, seen=None):
-        super()._show_played(t, img, path, seen)
-        self._played_pic = self._played_pic or self.playing
-
-    def _show_frame(self, t, img, path=None, seen=None):
-        super()._show_frame(t, img, path, seen)
-        self._played_pic = self._played_pic and self.playing
+    def _show_played(self, t, img, path=None, shown=None):
+        super()._show_played(t, img, path, shown)
+        if self.playing and self.preview.shown is not None:     # FSC-0039: the player's picture, not the playhead's own
+            self.preview.shown = self.preview.shown._replace(head=self._src_pos())
 
     def toggle_play(self):
         """FSC-0039: a pause shows the playhead's own picture – the player's is up to two frames beside it, and a box limited
@@ -2342,6 +2360,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.parts = sequence.with_speed(self.parts, i, float(t))
             self.timeline.set_parts(self.parts)
             self._commit()
+            self.goto(self.pos)                                  # as _speed_picked: a playback goes by the cut before
         elif ident == "still":
             k, src = sequence.source_at(self.parts, t)
             self.save_still(src, self.parts[k] if k is not None else None)
@@ -2454,6 +2473,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             box = imageedit.aspect_box(base if key == "free" else (0.0, 0.0, 1.0, 1.0), ratio,
                                        (self.info.width or 16, self.info.height or 9))
             self.preview.set_crop(box, ratio)
+            self._claude_cover()                                # FSC-0040: before the tools follow
             self.crop_btn.setChecked(True)
             self.preview.set_crop_edit(True)
             if self.mode != "crop":
@@ -2521,13 +2541,13 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
 
     def _times_from_here(self):
         dur = self.draw_when_box.currentData()
-        t = self._src_pos()
-        sdur = self._src_info(self._part_now()).duration
+        t, src = self._picture_at()
+        sdur = self._src_info(clipedit.Part(t, t, src=src)).duration
         return (None, None) if dur is None else (t, min(sdur or t + dur, t + float(dur)))
 
     def _draw_when(self, _i):
         sel = self.preview.selected_shape()
-        if sel is not None:
+        if sel is not None and (self._picture_at()[0] is not None or self.draw_when_box.currentData() is None):
             sel.t0, sel.t1 = self._times_from_here()
             self.preview.replace_selected_shape(sel)
 
@@ -2565,6 +2585,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
 
     def _censor_style_changed(self, _i):
         self._censor_style = self.style_box.currentData() or "pixel"
+        self._claude_cover()
         self.preview.set_look(self._censor_on, self._censor_style)
         self._setting("clip_censor_style", self._censor_style)
         self._commit()
@@ -2603,15 +2624,18 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             return pv.selected
         return len(pv.boxes) - 1 if pv.boxes else None
 
-    def _box_now(self) -> tuple:
-        """The second a box begins („Ab hier“) and the one it ends („Bis hier“): the playhead's. FSC-0039: while the
-        player's picture is on the screen wider by a picture of the preview and, before it, one of the recording – so far
-        beside the playhead that one is (measured, 24 to 120 pictures a second); after it the export adds the latter."""
-        now = float(self.preview.now or 0.0)
-        if not self._played_pic:
-            return now, now
-        now, info = self._src_pos(), self._src_info(clipedit.Part(now, now, src=self.preview.now_src))
-        fps = info.fps or 30.0
+    def _box_now(self) -> tuple | None:
+        """The second a box begins („Ab hier“) and the one it ends („Bis hier“): that of the picture on display – the playhead
+        may be further by the time the next one is read; None while it is not known. FSC-0039: while the player's picture is
+        on the screen wider by a picture of the preview and, before it, one of the recording – so far beside the playhead that
+        one is (measured, 24 to 120 pictures a second); after it the export adds the latter."""
+        shown = self.preview.shown
+        if shown is None or shown.t is None:
+            return None
+        if shown.head is None:
+            return shown.t, shown.t
+        now = shown.head
+        fps = self._src_info(clipedit.Part(now, now, src=shown.src)).fps or 30.0
         beside = 1.0 / min(clipedit.FPS_CAP, fps)
         return max(0.0, now - beside - 1.0 / fps), now + beside
 
@@ -2626,19 +2650,19 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._censor_hint()
 
     def box_from_here(self):
-        i = self._box_target()
-        if i is None:
+        i, here = self._box_target(), self._box_now()
+        if i is None or here is None:
             return
-        now, win = self._box_now()[0], clipedit.box_window(self.preview.boxes[i])
+        now, win = here[0], clipedit.box_window(self.preview.boxes[i])
         length = float(getattr(self._src_info(clipedit.Part(now, now, src=self.preview.now_src)), "duration", 0) or 0)
         end = win[1] if win and win[1] > now + 0.05 else max(length, now + 0.1)
         self._set_box_window(i, (now, end))
 
     def box_until_here(self):
-        i = self._box_target()
-        if i is None:
+        i, here = self._box_target(), self._box_now()
+        if i is None or here is None:
             return
-        now, win = self._box_now()[1], clipedit.box_window(self.preview.boxes[i])
+        now, win = here[1], clipedit.box_window(self.preview.boxes[i])
         if now <= 0.05:
             self.status.setText(_("Am Anfang der Aufnahme gibt es kein „bis hier“."))
             return
@@ -2671,7 +2695,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
 
         def work():
             try:
-                img = clipedit.frame_at(path, src_t, min(int(getattr(info, "height", 0) or 1080), 1440), info, ffmpeg)
+                img = clipedit.frame_at(path, src_t, min(int(getattr(info, "height", 0) or 1080), 1440), info, ffmpeg,
+                                        held=part.hold > 0)
                 found = finder.find(img, existing) if img is not None else None
             except Exception as e:                       # only the kind – nothing of the picture
                 log.warning("Text finden: unerwarteter Fehler %s", e.__class__.__name__)
@@ -2807,6 +2832,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         elif k == Qt.Key_Question or e.text() == "?":
             self.toggle_help()
         elif k == Qt.Key_Escape and help_on:
+            self._claude_stop()
             self.key_help.hide()
         elif k == Qt.Key_Space:
             self.toggle_play()
@@ -2871,7 +2897,9 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
     def _escape(self):
         """1.18 (user: „Esc darf den Editor nie schliessen“): one step per press – the focus leaves a text field, else
         a drag under way is cancelled (nothing of it stays, no undo step), else the tool goes back to select, else the
-        selection goes, else the full screen ends. Nothing closes the window but × and Strg+W."""
+        selection goes, else the full screen ends. Nothing closes the window but × and Strg+W. FSC-0040: with any of them a
+        question on its way ends."""
+        stopped = self._claude_stop()
         fw = QApplication.focusWidget()
         if isinstance(fw, (QLineEdit, QAbstractSpinBox)) and self.isAncestorOf(fw):
             fw.clearFocus()
@@ -2894,7 +2922,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         if self._fullscreen is not None:
             self.toggle_fullscreen()
             return
-        if not getattr(self, "_esc_hinted", False):
+        if not stopped and not getattr(self, "_esc_hinted", False):
             self._esc_hinted = True
             self.status.setText(_("Esc schliesst den Editor nicht – schliessen mit × oder Strg+W."))
 
@@ -2924,6 +2952,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         return done
 
     def closeEvent(self, e):
+        self._claude_leave()                             # also when the bar asks: whoever closes waits for no answer
         if not self._project_close_ok():                 # 1.18.1: the notice bar asks first (never a modal dialog)
             e.ignore()
             return

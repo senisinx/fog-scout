@@ -97,7 +97,7 @@ def test_a_single_frame_comes_as_a_small_picture(clip):
     assert img is not None and img.size == (160, 90) and img.mode == "RGB"
     # quick because ffmpeg jumps there (-ss before -i) and reads one picture – not a time: the start alone can take 5 s
     (args,) = runs
-    assert args[args.index("-ss") + 1] == "7.500" and args.index("-ss") < args.index("-i")
+    assert 7.5 - clipedit.BOX_EDGE_S <= float(args[args.index("-ss") + 1]) <= 7.5 and args.index("-ss") < args.index("-i")
     assert args[args.index("-frames:v") + 1] == "1"
     assert clipedit.frame_at(clip, 7.5, info=clipedit.Info(), ffmpeg=FF) is None     # nothing known: no picture
     a, b = clipedit.frame_at(clip, 1.0, 90, info, FF), clipedit.frame_at(clip, 9.0, 90, info, FF)

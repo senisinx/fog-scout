@@ -2,6 +2,7 @@
 times): the export hides them only then (ffmpeg enable, a still: in or out), the preview shows them only then, the
 project keeps the window (format 8) and drops a box with a broken one, the editor sets it at the playhead."""
 import os
+import random
 import subprocess
 import sys
 
@@ -102,6 +103,42 @@ def _numbered(path, rate, seconds=2.4):
 
 def _number(img):
     return sum(1 << k for k in range(8) if img.convert("L").getpixel((img.width * (40 * k + 20) // 320, img.height * 3 // 4)) > 125)
+
+
+@pytest.fixture(scope="module", params=[(k, r) for k in ("mp4", "mkv", "remuxed") for r in ("24", "30", "30000/1001", "50", "60",
+                                                                                           "60000/1001", "120")],
+                ids=lambda p: "-".join(p).replace("/", "_"))
+def numbered(request, tmp_path_factory):
+    """(file, its frame rate). An .mkv keeps whole milliseconds, an .mp4 made from it as well, one of its own does not."""
+    kind, rate = request.param
+    folder = tmp_path_factory.mktemp("numbered")
+    path = _numbered(str(folder / ("a.mp4" if kind == "mp4" else "a.mkv")), rate)
+    if kind == "remuxed":
+        subprocess.run([FF, "-hide_banner", "-loglevel", "error", "-y", "-i", path, "-c", "copy", str(folder / "b.mp4")],
+                       check=True, timeout=120)
+        path = str(folder / "b.mp4")
+    return path, clipedit.probe(path, FF)
+
+
+def test_a_picture_is_the_one_its_number_names(numbered):
+    """The number is what the editor keeps a picture under: under its neighbour's it came back for another second, and a
+    box from there on left it bare. On a picture's own second, right beside it and anywhere between."""
+    path, info = numbered
+    fps, r = info.fps, random.Random(60)
+    seconds = [k / fps for k in (5, 8, 11, 14, 20)] + [k / fps + d for k in (5, 11) for d in (0.0004, -0.0004)]
+    for t in seconds + [r.uniform(0.0, 0.9) for _ in range(3)]:
+        got = [(k, _number(img)) for k, img in clipedit.frames_from(path, t, 3, 80, info, FF)]
+        assert got == [(clipedit.frame_key(t, fps) + i,) * 2 for i in range(3)], t
+    for t in seconds[1:7:2]:
+        assert _number(clipedit.frame_at(path, t, 80, info, FF)) == clipedit.frame_key(t, fps), t
+
+
+@pytest.mark.parametrize("fps", [0.0, 24.0, 29.97, 50.0, 60.0, 144.0])
+def test_a_picture_is_never_looked_for_before_a_box_reaches_it(fps):
+    """Also where the pictures are not evenly apart: one that much earlier would be bare under a box from that second on."""
+    r = random.Random(7)
+    for t in [0.0, 1.0, 1 / 3] + [r.uniform(0.0, 4000.0) for _ in range(500)]:
+        assert max(0.0, t - clipedit.BOX_EDGE_S) <= clipedit.picture_seek(t, fps) <= t + 0.5 / (fps or 30.0)
 
 
 def _pictures(path):
@@ -221,14 +258,22 @@ def test_the_editor_limits_the_marked_box_at_the_playhead_with_undo(qapp, clip, 
     while time.time() < deadline and win.preview._img is None:
         qapp.processEvents()
         time.sleep(0.01)
+
+    def goto(t):                                                                  # and its picture is there: that one counts
+        win.goto(t)
+        end = time.time() + 30
+        while time.time() < end and (win.preview.shown is None or win.preview.shown.t != t):
+            qapp.processEvents()
+            time.sleep(0.01)
+        assert win.preview.shown.t == t
     try:
         saved = []
         win.on_setting = lambda k, v: saved.append((k, v))
         win.preview.add_box([0.0, 0.0, 0.5, 0.5])
-        win.goto(3.0)
+        goto(3.0)
         win.box_from_here()
         assert win.preview.boxes[0] == [0.0, 0.0, 0.5, 0.5, 3.0, pytest.approx(info_len(win))]
-        win.goto(5.0)
+        goto(5.0)
         win.box_until_here()
         assert win.preview.boxes[0] == [0.0, 0.0, 0.5, 0.5, 3.0, 5.0]
         assert "0:05" in win.status.text()
@@ -239,7 +284,7 @@ def test_the_editor_limits_the_marked_box_at_the_playhead_with_undo(qapp, clip, 
         assert win.preview.boxes[0][4:] == [3.0, pytest.approx(info_len(win))]
         win.box_always()
         assert win.preview.boxes[0] == [0.0, 0.0, 0.5, 0.5]
-        win.goto(0.0)
+        goto(0.0)
         win.box_until_here()                                                      # nothing before the start
         assert win.preview.boxes[0] == [0.0, 0.0, 0.5, 0.5]
     finally:
@@ -305,7 +350,7 @@ def test_the_seconds_for_a_box_reach_the_picture_the_player_shows(qapp, tmp_path
     """Every picture of the player against the playhead of its moment: as long as it is on the screen, the seconds „Ab hier“ and
     „Bis hier“ take have it inside (box_hides) – clips beginning and ending between two frames."""
     import types
-    from fogscout import qt_editor
+    from fogscout import qt_clip, qt_editor
     path = _numbered(str(tmp_path / "n.mp4"), RATES[rate])
     info = clipedit.probe(path, FF)
     monkeypatch.setattr(clipedit, "time", types.SimpleNamespace(monotonic=lambda: 0.0))         # no picture is ever late
@@ -317,8 +362,8 @@ def test_the_seconds_for_a_box_reach_the_picture_the_player_shows(qapp, tmp_path
         count += len(shown)
         for t, n in shown:
             at = end - (t - start) if back else t
-            win = types.SimpleNamespace(_played_pic=True, _src_pos=lambda: at, _src_info=lambda _p: info,
-                                        preview=types.SimpleNamespace(now=at, now_src=0))
+            win = types.SimpleNamespace(_src_info=lambda _p: info,
+                                        preview=types.SimpleNamespace(shown=qt_clip.Shown(t, head=at)))
             since, until = qt_editor.EditorWindow._box_now(win)
             if not clipedit.box_hides([0, 0, 1, 1, since, 9.0], info.fps)[0] <= n / info.fps \
                     <= clipedit.box_hides([0, 0, 1, 1, 0.0, until], info.fps)[1]:

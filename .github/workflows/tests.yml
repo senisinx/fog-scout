@@ -23,7 +23,7 @@ jobs:
   pytest:
     name: ${{ matrix.python == '3.12' && 'pytest' || format('pytest ({0})', matrix.python) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25                  # a slow runner needs 15 for the whole suite (all green, then cut off)
     strategy:
       fail-fast: false
       matrix:

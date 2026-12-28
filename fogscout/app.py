@@ -72,24 +72,24 @@ STYLE_CACHE = os.path.join("cache", "maps_dark")      # below the program folder
 CATS = [N_("Erkennung"), N_("Overlay"), N_("System"), N_("Fehler")]   # log categories (keys; shown translated)
 
 
-NAMED_EVENTS = ("ui", "youtube", "spotify", "obs", "claude", "hotkey", "tray")     # their second word is one of the program's own
+NAMED_EVENTS = ("ui", "obs", "claude", "spotify", "youtube", "hotkey", "tray")      # (kind, the action's name, …)
 
 
 def _event_name(ev) -> str:
-    """Short name of an event for the lag list of the diagnosis ("ui page stats", "detected" …)."""
+    """Short name of an event for the lag list of the diagnosis ("ui page stats", "detected" …). FSC-0040: only what is
+    known to be a name of the program's own – an event's text can be a question to Claude, a search, a note, a key, a path."""
     if isinstance(ev, tuple):
-        parts = [str(x) for x in ev[:1]]
-        if parts and parts[0] in NAMED_EVENTS and isinstance(ev[1], str):
-            parts.append(ev[1])               # FSC-0071: of all others the first word only – a token, a file, a path follows
-        if parts and parts[0] == "call":
-            parts.append(getattr(ev[1], "__name__", ""))
-        if parts and parts[0] == "ui" and len(ev) >= 3:
-            # 1.57.174: its text can be a question to Claude, a search, a note, a key
-            if ev[1] == "page" and isinstance(ev[2], str):
-                parts.append(ev[2])
-            if isinstance(ev[2], tuple) and ev[2] and isinstance(ev[2][0], str):
-                parts.append(ev[2][0])        # 1.57.27: "ui act st.update_check" – the control, never its value
-        return " ".join(parts)[:60]
+        what, name, arg = (*ev, None, None, None)[:3]
+        parts = [what]
+        if what in NAMED_EVENTS:
+            parts.append(name)
+        elif what == "call":
+            parts.append(getattr(name, "__name__", None))
+        if what == "ui" and name == "page":
+            parts.append(arg)
+        elif what == "ui" and name == "act" and isinstance(arg, tuple) and arg:
+            parts.append(arg[0])              # 1.57.27: "ui act st.update_check" – the control, never its value
+        return " ".join(x for x in parts if isinstance(x, str))[:60]
     return str(getattr(ev, "kind", type(ev).__name__))
 
 
@@ -2235,6 +2235,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
     def quit(self):
         if self._quitting:                       # e.g. tray "Beenden" and the window's X in the same poll
             return
+        from . import askai
+        askai.end_questions()                    # FSC-0040: also while the editors are still being secured
         if not self._quit_phase1(self.quit):     # 1.18.1: the editors' states are safe first (the watchdog after)
             return
         self._quitting = True
@@ -2253,7 +2255,9 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             steps = [self._clip_saves_stop, self._tile_loaders_stop,   # 1.57.84: no ffmpeg for tiles after the end
                      self._hist_quit,                            # 1.38.24: an open round is noted as lost
                      self._yt_quit,                              # FSC-0021: before the save – its queue goes with it
-                     self._stage_close, self._qt_close, self.settings.save, self.tray.stop, self.sysmon.stop,
+                     self._stage_close, self._qt_close,
+                     lambda: askai.book(self.settings.data),          # FSC-0036: no tick comes any more
+                     self.settings.save, self.tray.stop, self.sysmon.stop,
                      self._inputs_quit,
                      self.media.stop, self.recorder.quit, self.spotify.quit,
                      lambda: getattr(self, "asker", None) is not None and self.asker.stop(),

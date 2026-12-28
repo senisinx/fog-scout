@@ -869,8 +869,10 @@ class SettingsTab:
                            error=e))
             return
         self._log(_("Einstellungen vor dem Zurücksetzen gesichert: {name}", name=os.path.basename(kept)), "System")
+        from . import askai
         old = self.settings.data
         self.settings.data = reset_data(old)
+        askai.book(old, self.settings.data)             # FSC-0036: the old ones stay when the new cannot be saved
         self._no_bar_defaults(self.settings.data)       # 1.46.8: the defaults of this screen, like a first start
         if not self._settings_replaced(old, _("Alle Einstellungen zurücksetzen")):
             return
@@ -943,6 +945,8 @@ class SettingsTab:
                          _("Die Einstellungen konnten nicht gesichert werden – nichts importiert ({error}).", error=e))
             return
         self._log(_("Einstellungen vor dem Import gesichert: {name}", name=os.path.basename(kept)), "System")
+        from . import askai
+        askai.book(self.settings.data)                      # FSC-0036: before this PC's values are taken over
         keep_local(data, self.settings.data)                # FSC-0022 (5): not as they were when the file was read
         hint = ytupload.keep_sound(data, self.settings.data, getattr(self, "youtube", None))
         if hint:                                            # FSC-0032: queued since the question
