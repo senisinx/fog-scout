@@ -234,6 +234,24 @@ def test_4_a_set_up_that_moves_something_during_the_round_makes_it_uncertain(obs
     assert _tracks_of_a_round(r, tmp_path, between) == 0
 
 
+@pytest.mark.parametrize("manual", [False, True])
+@pytest.mark.parametrize("change, tracks", [(True, 0), (False, 31)])
+def test_4_a_set_up_in_the_same_tick_of_the_clock_as_the_start_counts(obs, tmp_path, monkeypatch, manual, change, tracks):
+    """time.monotonic goes in steps of about 15 ms on Windows (Python 3.12). Control: one that changes nothing."""
+    monkeypatch.setattr(time, "monotonic", lambda: 1000.0)
+    r, _posted = _set_up(obs, tmp_path)
+    if manual:
+        r._manual_start({"label": "Coal Tower"})
+    else:
+        r._begin({"t": time.time(), "label": "Coal Tower"})
+    assert r.active["tracks"] == 31
+    if change:
+        obs.inputs["Spotify"] = {"muted": False}
+    _audio(r)
+    r._finish({})
+    assert obsrec.load_index(str(tmp_path))[-1].extra.get("tracks", 0) == tracks
+
+
 # ---- 1: the answer to somebody who asked for the upload
 def test_1_an_uncertain_clip_is_answered_in_the_window_when_it_was_asked_for(tmp_path):
     from fogscout.app_recordings import RecordingsTab

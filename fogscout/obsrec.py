@@ -2170,7 +2170,7 @@ class Recorder(threading.Thread):
                 except ObsError as e:
                     log.info("OBS: kein Vorlauf (%s)", e)
             tracks = self._written_tracks(c)
-            sure_s, begun = self._sure_for(saved), time.monotonic()
+            sure_s, steady = self._sure_for(saved), self._steady
             if c.closed:                               # FSC-0021: the look at the tracks took too long
                 c.connect()
             self._start_record(c)
@@ -2181,7 +2181,7 @@ class Recorder(threading.Thread):
             c.close()
         self._missed = None
         self._free_t = time.time()                      # as by hand: OBS's output is looked at from FREE_CHECK_S on
-        self.active = dict(meta, pre=pre, since=time.time(), marks=[], tracks=tracks, begun=begun, pre_sure_s=sure_s,
+        self.active = dict(meta, pre=pre, since=time.time(), marks=[], tracks=tracks, steady=steady, pre_sure_s=sure_s,
                            sources=sorted(self._routed) if self._routed is not None else None)    # 1.8.23
         if meta.get("early"):
             self._say(_("Nimmt auf – seit dem Ende des Ladebildschirms, wartet auf das Map-Banner"), True)
@@ -2301,7 +2301,8 @@ class Recorder(threading.Thread):
                         raise
                     path = ""                          # stopped without us: nothing of ours left to stop
                 if rec.get("tracks"):                  # FSC-0021: after the stop – nothing here may hold that up
-                    same = self._written_tracks(c) == rec["tracks"] and self._steady[0] <= rec.get("begun", 0.0)
+                    # FSC-0071: the very entry of the start, not its time – the clock may stand still for 15 ms
+                    same = self._written_tracks(c) == rec["tracks"] and self._steady is rec.get("steady")
                     if not same:
                         rec["tracks"] = 0              # changed or set up anew since the start: not known what is where
             finally:
@@ -2724,7 +2725,8 @@ class Recorder(threading.Thread):
                 c.request("SetRecordDirectory", {"recordDirectory": folder})
             except ObsError:
                 log.info("OBS: Aufnahmeordner nicht setzbar – OBS nimmt in seinen eigenen Ordner auf")
-            tracks, begun = self._written_tracks(c), time.monotonic()
+            tracks = self._written_tracks(c)
+            steady = self._steady
             if c.closed:                               # as in _begin
                 c.connect()
             self._start_record(c)
@@ -2734,7 +2736,7 @@ class Recorder(threading.Thread):
         meta.setdefault("t", time.time())
         meta.setdefault("label", _("Aufnahme"))
         self.active = dict(meta, manual=True, pre="", since=time.time(), marks=[], paused_s=0.0, paused_at=None,
-                           tracks=tracks, begun=begun,
+                           tracks=tracks, steady=steady,
                            sources=sorted(self._routed) if self._routed is not None else None)
         self.paused = False
         self._free_t = time.time()
