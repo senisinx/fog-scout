@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Le domande all'IA finiscono quando lo decidi tu 1.62.3** – Se chiudi la finestra, premi Esc o cambi la domanda, una domanda non ancora inviata non parte più. Lo stesso vale per le sue immagini appena cambi ciò che i riquadri di censura coprono. I costi mensili restano anche se ripristini tutte le impostazioni.
 - **Caricare di nuovo su YouTube 1.62.2** – Se hai eliminato un video su YouTube, puoi caricare di nuovo la clip o la registrazione: clic destro → «Carica di nuovo su YouTube …». Fog Scout chiede prima conferma; il vecchio video resta, se c'è ancora, e il caricamento conta per il limite giornaliero.
 - **Clip e registrazioni tengono separati i file 1.62.1** – Le registrazioni e le clip istantanee prendono sempre un nome libero e non sostituiscono mai un file già presente. Se una clip istantanea non è stata tagliata, Fog Scout lo dice, conserva l'intero buffer e non lo carica da solo, ma solo se lo scegli tu. Quando libera spazio, la registrazione appena archiviata resta.
 - **Montaggi con moltissime scene 1.62** – I montaggi con ben oltre cento scene si possono di nuovo salvare, e un'esportazione che legge molte scene usa meno memoria. Se un montaggio è comunque troppo grande per una sola esportazione, Fog Scout ora lo dice chiaramente invece di parlare di un nome di file troppo lungo: dividilo in due esportazioni.
