@@ -91,12 +91,18 @@ def home_short(path) -> str:
 # sign from each separator on, so every mix of them counts and the time grows with the text only
 _SEPARATORS = re.compile(r"(?:[\\/]|%5[Cc]|%2[Ff])+")
 _PERCENT = re.compile(r"(?:%[0-9A-Fa-f]{2}){1,4}")
-_ESCAPE = re.compile(r"\\+(?:U([0-9A-Fa-f]{8})|u([Dd][89ABab][0-9A-Fa-f]{2})\\+u([Dd][C-Fc-f][0-9A-Fa-f]{2})|u([0-9A-Fa-f]{4})"
-                     r"|x([0-9A-Fa-f]{2})|(['\"]))")
+_ESCAPE = re.compile(r"\\+(?:[Xx]([0-9A-Fa-f]{2})|(['\"])|[Uu]([0-9A-Fa-f]{4})(?:([0-9A-Fa-f]{4})|\\+[Uu]([0-9A-Fa-f]{4}))?)")
+
+
+@lru_cache(maxsize=256)
+def _like(sign: str):
+    """Whether another sign is ``sign`` but for the case – as ``re`` sees it: "ipek" is "İpek", "ſ" an "S"."""
+    return re.compile(re.escape(sign), re.IGNORECASE).fullmatch
 
 
 def _signs(text: str, i: int) -> list:
-    """What stands at ``i``: [(sign, where it ends)] – as it is written and, for an escape, the sign it means."""
+    """What stands at ``i``: [(sign, where it ends)] – as it is written and, for an escape, the sign it means ("\\u00f6abcd"
+    may be four digits or eight)."""
     c = text[i]
     out = [(c, i + 1)]
     if c == "%" and (m := _PERCENT.match(text, i)):
@@ -108,11 +114,17 @@ def _signs(text: str, i: int) -> list:
         except UnicodeDecodeError:
             pass
     elif c == "\\" and (m := _ESCAPE.match(text, i)):
-        long, high, low, four, two, quote = m.groups()
+        two, quote, four, more, low = m.groups()
+        if quote:
+            out.append((quote, m.end()))
+        else:
+            out.append((chr(int(two or four, 16)), m.end(1 if two else 3)))
         try:
-            out.append((quote or (bytes.fromhex(high + low).decode("utf-16-be") if high
-                                  else chr(int(long or four or two, 16))), m.end()))
-        except ValueError:                              # no such character
+            if more:
+                out.append((chr(int(four + more, 16)), m.end()))
+            elif low:
+                out.append((bytes.fromhex(four + low).decode("utf-16-be"), m.end()))
+        except ValueError:                              # no such character, no pair
             pass
     return out
 
@@ -120,6 +132,11 @@ def _signs(text: str, i: int) -> list:
 def _read(text: str, i: int, name: str, win: bool) -> set:
     """Where the folder ``name`` ends that is written at ``i``, in whatever spelling; empty: another one stands there.
     One blank of the name is any number of blanks or line breaks."""
+    if text.startswith(name, i) and name[-1] != "%":     # as it is, by far the most (a last "%" may go on as "%25")
+        return {i + len(name)}
+    c = text[i:i + 1]
+    if c.isascii() and c.isalnum() and name[0].isascii() and c.lower() != name[0].lower():
+        return set()                                     # another folder, seen at its first letter
     at = {i}
     for want in name:
         found = [(sign, end) for p in at if p < len(text) for sign, end in _signs(text, p)]
@@ -129,11 +146,21 @@ def _read(text: str, i: int, name: str, win: bool) -> set:
                 at |= more
                 more = {end for p in more if p < len(text) for sign, end in _signs(text, p) if sign.isspace()} - at
         else:
-            at = {end for sign, end in found if sign == want
-                  or win and (sign.lower() == want.lower() or sign.upper() == want.upper())}
+            at = {end for sign, end in found if sign == want or win and (
+                sign.lower() == want.lower() if sign.isascii() and want.isascii() else _like(want)(sign))}
         if not at:
             break
     return at
+
+
+def _name_starts(text: str, run: int, end: int, name: str):
+    """Where ``name`` may begin behind the separators ``run``..``end``: after them – the last one may be the backslash of
+    an escape ("Users\\\xf6…") or, for a folder called "%2Fritz", its own first signs look like some."""
+    yield end
+    if text[end - 1] == "\\":
+        yield end - 1
+    if _SEPARATORS.match(name):
+        yield from (i for i in range(run + 1, end) if text[i] == "%")
 
 
 def short_path(path: str) -> str:
@@ -201,30 +228,35 @@ def home_masked(text) -> str:
         return text
     letter, names = _home_names(home, IS_WIN)
     runs = {m.start(): m.end() for m in _SEPARATORS.finditer(text)}
-    if not names or len(runs) < len(names):
+    if not names:
         return text
     out, done = [], 0
     for run, first in runs.items():
-        if run < done:
+        if first <= done:
             continue
-        at, account = {first}, first
+        at = {run: 0}                                    # {where a folder's name ends: where the account's begins}
         for k, spellings in enumerate(names):
-            if k:
-                at = {runs[p] for p in at if p in runs}
-            if k == 1 and at:
-                account = min(at)
-            # the last separator may be the backslash of an escape: "Users\\\xf6…"
-            at = {end for p in at for i in ((p, p - 1) if text[p - 1] == "\\" else (p,)) for name in spellings
-                  for end in _read(text, i, name, IS_WIN)}
-        at = {p for p in at if not _word(text, p)}       # C:\Users\Saru is not the start of C:\Users\Saruman
+            found = {}
+            for p, account in at.items():
+                m = None if p in runs else _SEPARATORS.match(text, p)         # inside a run: the name ended in "%2F"
+                behind = m.end() if m else runs.get(p)
+                for name in spellings if behind else ():
+                    for i in _name_starts(text, p, behind, name):
+                        for end in _read(text, i, name, IS_WIN):
+                            begins = max(i, p + 1) if k < 2 else account
+                            found[end] = min(begins, found.get(end, begins))
+            at = found
+            if not at:
+                break
+        at = {p: account for p, account in at.items() if not _word(text, p)}     # not the start of C:\Users\Saruman
         if not at:
             continue
         end = max(at)
         start = _start(text, run, letter, IS_WIN)
-        if start is None or start < done or end < len(text) and text[end] in "-.+~$#@&=" and _word(text, end + 1):
+        if start is None or done and start <= done or end < len(text) and text[end] in "-.+~$#@&=" and _word(text, end + 1):
             if len(names) == 1 and not IS_WIN:           # "/root" is no account's name in another path
                 continue
-            start = account
+            start = at[end]
         out += [text[done:start], "~"]
         done = end
     return "".join(out) + text[done:]

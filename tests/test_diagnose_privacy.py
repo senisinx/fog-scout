@@ -199,7 +199,40 @@ def test_the_short_name_of_the_home_folder_is_a_tilde_too(windows_home):
 
 
 # ---- FSC-0060: one way to find the folder, sign by sign – every mix of spellings, and the time grows with the text
-ACCOUNTS = ("Saru", "Jörg Müller", "Émile", "O'Neil", "xaver", "a%25b", "李雷", "Al😀", "x", "Ö1", "Dr. Jörg Ö. Müller", "a  b")
+ACCOUNTS = ("Saru", "Jörg Müller", "Émile", "O'Neil", "xaver", "a%25b", "李雷", "Al😀", "x", "Ö1", "Dr. Jörg Ö. Müller", "a  b",
+            "İpek", "Işık", "ipek", "Straße", "Karl", "%2Fritz", "%5Cora", "%20x", "a%2Fb", "a%5Cb", "a%20b", "%2F", "%2F%5cö", "Ö%5C", "100%")
+
+
+@pytest.mark.parametrize("name, text", [
+    ("Jörg", "C:\\Users\\J\\Xf6rg"), ("Jörg", "C:\\Users\\J\\XF6rg"), ("Jörg", "C:\\Users\\J\\U00F6rg"),
+    ("Jörg", "C:\\\\Users\\\\J\\\\U00f6rg"), ("Jöab", "C:\\Users\\J\\u00f6ab"), ("Jö12345", "C:\\Users\\J\\u00f612345"),
+    ("Jö", "C:\\Users\\J\\u000000F6"), ("Al😀", "C:\\Users\\Al\\U0001F600"), ("Al😀", "C:\\Users\\Al\\u0001f600"),
+    ("Al😀", "C:\\Users\\Al\\UD83D\\UDE00"), ("Al😀", "C:\\Users\\Al\\ud83d\\ude00"), ("Jörg", "C:%5cUsers%5CJ%c3%B6rg")])
+def test_an_escape_in_capital_or_small_letters(windows_home, name, text):
+    windows_home(name)
+    assert diagnose.home_masked("Datei " + text + "\\a") == "Datei ~\\a"
+
+
+@pytest.mark.parametrize("name, others", [
+    ("İpek", ("ipek", "IPEK", "ıpek", "%C4%B0pek", "\\u0130pek")), ("ipek", ("İPEK", "Ipek")), ("Işık", ("işik", "IŞIK", "ışık")),
+    ("Sara", ("ſara", "SARA")), ("Karl", ("\u212aarl", "kARL")), ("Groß", ("GROẞ", "groß"))])
+def test_letters_that_are_the_same_but_for_the_case(windows_home, name, others):
+    windows_home(name)
+    for other in others:
+        assert diagnose.home_masked(f"C:\\Users\\{other}\\a") == "~\\a", other
+
+
+@pytest.mark.parametrize("name", ["%2Fritz", "%5Cora", "%2F%5cx", "%2F", "%5C%2F", "a%2Fb", "x%5C", "%20x", "%2Fö", "%", "100%"])
+def test_a_name_that_looks_like_a_separator(windows_home, monkeypatch, name):
+    home = windows_home(name)
+    quoted = urllib.parse.quote(home.replace("\\", "/"), safe="/:")
+    for text in (home, home.lower(), home.replace("\\", "\\\\"), home.replace("\\", "/"), quoted, ascii(home)[1:-1]):
+        for end in ("", "\\a", "/a", "\\\\a", "'", " fehlt"):
+            assert diagnose.home_masked("x " + text + end) == "x ~" + end, (text, end)
+    assert diagnose.home_masked(f"D:\\Users\\{name}\\a") == "D:\\Users\\~\\a"
+    assert diagnose.home_masked(f"{home}\\Users\\{name}") == "~\\Users\\~"
+    monkeypatch.setattr(os.path, "expanduser", lambda p: f"C:\\{name}\\{name}\\Saru" if p == "~" else p)
+    assert diagnose.home_masked(f"C:\\{name}\\{name}\\Saru\\a D:\\{name}\\{name}\\Saru\\a") == f"~\\a D:\\{name}\\~\\a"
 
 
 @pytest.mark.parametrize("name, spelled", [
@@ -297,7 +330,10 @@ def test_what_was_masked_before_still_is(windows_home):
     rnd, masked = random.Random(60), 0
     ways = [lambda h: h, str.lower, str.upper, lambda h: h.replace("\\", "/"), lambda h: json.dumps(h)[1:-1],
             lambda h: repr(h)[1:-1], lambda h: ascii(h)[1:-1], lambda h: json.dumps(json.dumps(h))[3:-3],
-            lambda h: urllib.parse.quote(h.replace("\\", "/"), safe="/:"), lambda h: urllib.parse.quote(h, safe="")]
+            lambda h: urllib.parse.quote(h.replace("\\", "/"), safe="/:"), lambda h: urllib.parse.quote(h, safe=""),
+            lambda h: re.sub("%..", lambda m: m.group().lower(), urllib.parse.quote(h, safe="")), lambda h: ascii(h)[1:-1].upper(),
+            lambda h: json.dumps(h)[1:-1].upper(), lambda h: h.translate({ord("i"): "İ", ord("s"): "ſ", ord("K"): "\u212a"}),
+            lambda h: h.translate({ord("İ"): "i", ord("I"): "ı", ord("ı"): "I", ord("ß"): "ẞ"})]
     fronts = ("", "Datei ", "'", "(", "file:///", "x=", "\t", "\\\\?\\", "D:", "D:\\alt", "/c", "\\\\pc\\C$")
     for _i in range(6000):
         name, front, way = rnd.choice(ACCOUNTS), rnd.choice(fronts), rnd.choice(ways)
