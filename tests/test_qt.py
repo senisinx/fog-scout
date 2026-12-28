@@ -3335,11 +3335,11 @@ def test_a_danger_button_is_readable_in_every_theme():
 
 def test_danger_buttons_get_their_style_from_the_model():
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
-    from PySide6.QtWidgets import QApplication
+    from fogscout.qt_app import application
     from fogscout import uimodel as ui
     from fogscout.app_qt import ui_state
     from fogscout.qt_pages import make_control, show_control
-    QApplication.instance() or QApplication([])
+    application()
     root = ui.Frame()
     plain, gone = ui.Button(root, text="Exportieren"), ui.danger(ui.Button(root, text="Verlauf löschen"))
     assert "danger" not in ui_state(plain) and ui_state(gone)["danger"] is True

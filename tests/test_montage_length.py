@@ -156,8 +156,7 @@ def test_scenes_played_against_their_order_do_not_share_an_input_for_room(record
     monkeypatch.setattr(clipedit, "CMD_MAX", _too_short_for(recordings, edit, tmp_path))
     _got, seen = _asked(recordings, edit, tmp_path)
     assert [a.count("-i") for a in seen] == [12]
-    assert clipedit.in_order([Part(5, 6), Part(1, 2, src=1), Part(7, 8), Part(3, 4, src=1)])
-    assert not clipedit.in_order([Part(5, 6), Part(1, 2, src=1), Part(3, 4)])
+    assert clipedit.in_order([Part(5, 6), Part(5, 5.5), Part(7, 8)]) and not clipedit.in_order([Part(5, 6), Part(3, 4)])
 
 
 @pytest.mark.parametrize("parts", [1, 3])

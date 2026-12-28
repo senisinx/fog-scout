@@ -182,9 +182,9 @@ def test_the_clip_window_mixes_the_sound_only_with_the_tracks_for_it(clip, four_
     """1.8.6: a four-track recording gets a box and a level per source (remembered, applied to the mix), a
     one-track recording only the hint."""
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
-    from PySide6.QtWidgets import QApplication
+    from fogscout.qt_app import application
     from fogscout import qt_editor
-    app = QApplication.instance() or QApplication([])
+    app = application()
     settings = {}
     win = qt_editor.EditorWindow(four_track, [], str(tmp_path / "Clips"), sound=False,
                              mix_on={"discord": False}, mix_vol={"dbd": 120},
@@ -266,9 +266,9 @@ def test_the_clip_window_shows_frames_cuts_at_the_marks_and_saves(clip, tmp_path
     the first mark, I/O set start/end, the clip is written into "Clips" and reported."""
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)     # platform: conftest (offscreen on Linux only –
     # setting it here too made the Win32 window tests after this file run offscreen on Windows CI)
-    from PySide6.QtWidgets import QApplication
+    from fogscout.qt_app import application
     from fogscout import qt_clip
-    app = QApplication.instance() or QApplication([])
+    app = application()
     saved, settings, logs = [], {}, []
     clips = str(tmp_path / "Clips")
     monkeypatch.setattr(qt_clip, "LOAD_TIMEOUT_MS", 1000 * BRAKE_S)      # it must go by itself, not given up after 30 s
@@ -334,9 +334,9 @@ def test_the_clip_window_offers_discord_and_plays_just_the_clip(clip, tmp_path):
     """1.6.1: the format list has "Für Discord" with a target size (remembered), the size line says what comes
     out, "Clip ansehen" plays the clip and lands on its start again, the saved clip can be shown."""
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
-    from PySide6.QtWidgets import QApplication
+    from fogscout.qt_app import application
     from fogscout import qt_clip
-    app = QApplication.instance() or QApplication([])
+    app = application()
     saved, settings = [], {}
     win = qt_clip.ClipWindow(clip, [], str(tmp_path / "Clips"), mode="discord", sound=False, on_saved=saved.append,
                              on_setting=lambda k, v: settings.__setitem__(k, v), target_mb=25, compact=True)
@@ -429,9 +429,9 @@ def test_the_clip_window_censors_with_remembered_boxes(clip, tmp_path):
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
     from PySide6.QtCore import QPointF, Qt
     from PySide6.QtGui import QMouseEvent
-    from PySide6.QtWidgets import QApplication
+    from fogscout.qt_app import application
     from fogscout import qt_clip, qt_editor
-    app = QApplication.instance() or QApplication([])
+    app = application()
     settings, saved = {}, []
     win = qt_editor.EditorWindow(clip, [], str(tmp_path / "Clips"), mode="copy", sound=False, on_saved=saved.append,
                                  on_setting=lambda k, v: settings.__setitem__(k, v), censor_on=False,
@@ -578,10 +578,10 @@ def test_the_timeline_menu_sets_start_and_end_and_saves_a_still(clip, tmp_path):
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
     from PySide6.QtCore import QPoint
     from PySide6.QtGui import QContextMenuEvent
-    from PySide6.QtWidgets import QApplication
+    from fogscout.qt_app import application
     from PIL import Image
     from fogscout import qt_clip
-    app = QApplication.instance() or QApplication([])
+    app = application()
     clips = str(tmp_path / "Clips")
     win = qt_clip.ClipWindow(clip, [], clips, sound=False, compact=True)
     try:
@@ -612,9 +612,9 @@ def test_a_source_obs_did_not_have_says_so_instead_of_silent(four_track, tmp_pat
     """1.8.23 (user's pick 3): the recording's index entry names the sources OBS had – a silent track of a source
     that was not there (microphone off, no background source) is not reported as "OBS recorded nothing"."""
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
-    from PySide6.QtWidgets import QApplication
+    from fogscout.qt_app import application
     from fogscout import qt_clip
-    app = QApplication.instance() or QApplication([])
+    app = application()
     win = qt_clip.ClipWindow(four_track, [], str(tmp_path / "Clips"), sound=False, sources=["dbd", "discord"],
                              compact=True)
     try:
@@ -877,9 +877,9 @@ def test_the_clip_window_saves_parts_with_tempo_a_crop_a_drawing_and_a_gif(clip,
     twice as fast), a 9:16 crop, an arrow from the playhead on, fades – the window's plan becomes one mp4 of the
     right length; a GIF too."""
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
-    from PySide6.QtWidgets import QApplication
+    from fogscout.qt_app import application
     from fogscout import annotate, qt_editor
-    app = QApplication.instance() or QApplication([])
+    app = application()
     saved = []
     win = qt_editor.EditorWindow(clip, [], str(tmp_path / "Clips"), mode="copy", sound=False, on_saved=saved.append)
     try:
@@ -928,9 +928,9 @@ def test_the_sound_line_beside_the_recordings_table_keeps_its_hint_below_the_sou
     item's tip. Every source box sits in the window – a box added to a layout after it was placed got no parent."""
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
     from PySide6.QtCore import Qt
-    from PySide6.QtWidgets import QApplication
+    from fogscout.qt_app import application
     from fogscout import qt_clip
-    app = QApplication.instance() or QApplication([])
+    app = application()
     win = qt_clip.ClipWindow(four_track, [], str(tmp_path / "Clips"), sound=False, compact=True)
     try:
         win.resize(600, 820)
@@ -1876,9 +1876,9 @@ def test_the_player_above_the_clip_tiles_plays_at_once(clip, tmp_path):
     """1.57.93 (user: "bei den Clips wenn ich auf eins klicke soll es direkt abspielen im fenster"): a compact
     editor made with ``autoplay`` plays as soon as the file is read; without it, it waits for the button."""
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
-    from PySide6.QtWidgets import QApplication
+    from fogscout.qt_app import application
     from fogscout import qt_clip
-    QApplication.instance() or QApplication([])
+    application()
     clips = str(tmp_path / "Clips")
     plain = qt_clip.ClipWindow(clip, [], clips, sound=False, compact=True)
     auto = qt_clip.ClipWindow(clip, [], clips, sound=False, compact=True, autoplay=True, player_only=True)

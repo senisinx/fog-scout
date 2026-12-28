@@ -160,9 +160,11 @@ def test_a_box_that_begins_where_a_scene_ends_hides_the_last_picture(tmp_path, m
     for a, b in ((12, 28), (15, 40), (31, 58)):                                   # from after picture a to before picture b
         start, end, first = (a + 0.2) / info.fps, (b - 0.2) / info.fps, b
         box = [0.8, 0.0, 0.2, 0.4, first / info.fps, 2.4]
-        parts = [Part(0.0, 0.1), Part(start, end)] if shared else [Part(start, end)]
+        # the whole picture as a crop: the export takes its filter graph for one scene too, not cut()
+        edit = clipedit.Edit([Part(0.0, 0.1), Part(start, end)] if shared else [Part(start, end)], crop=(0.0, 0.0, 1.0, 1.0))
+        assert not edit.simple()
         for how in ("export", "cut") if not shared else ("export",):
-            ok, why = (clipedit.export(path, clipedit.Edit(parts), out, "exact", FF, censor=[box], censor_style="black")
+            ok, why = (clipedit.export(path, edit, out, "exact", FF, censor=[box], censor_style="black")
                        if how == "export" else
                        clipedit.cut(path, start, end, out, "exact", FF, censor=[box], censor_style="black"))
             assert ok, why

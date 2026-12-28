@@ -47,6 +47,7 @@ class NoticeBar(QFrame):
         self.setAttribute(Qt.WA_StyledBackground, True)
         self.on_choice = on_choice
         self.key = None
+        self.last = None                 # the last show_notice, to say it again after a question took its place
         self.buttons = {}
         lay = QHBoxLayout(self)
         lay.setContentsMargins(12, 6, 12, 6)
@@ -63,7 +64,7 @@ class NoticeBar(QFrame):
             b.setParent(None)
             b.deleteLater()
         self.buttons = {}
-        self.key = key
+        self.key, self.last = key, (key, text, buttons)
         self.text.setText(text)
         for i, spec in enumerate(buttons):
             ident, label = spec[0], spec[1]
@@ -836,6 +837,11 @@ class ProjectMixin:
                                       checked=not self._boxes_unchecked)
                 self._local_kept = (slot, chash, job.seq)
                 self._reg.rescue(slot, job, "wiederherstellung")
+            self._pdirty = False
+            return
+        if self._rescue_offer and not asked and slot.has_file and chash == slot.disk_content_hash:
+            # 1.62.9: a rescue copy is on offer and nothing but the view or a hash changed – written, the file counted as
+            # the newer one and the copy was never offered again. Once the question is answered, it is written
             self._pdirty = False
             return
         if slot.pid is None:

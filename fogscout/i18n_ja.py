@@ -4444,6 +4444,7 @@ T = {
         'GIF（音声なし）',
     'Ein GIF ist höchstens {limit} s lang, dieser Clip {seconds} s – kürzer schneiden oder als Video speichern.':
         'GIF は最大 {limit} 秒ですが、このクリップは {seconds} 秒です – 短くカットするか、動画として保存してください。',
+    'eine Aufnahme wurde inzwischen ersetzt': '録画がその間に置き換えられました',
     'beim Beenden abgebrochen':
         'プログラムの終了時に停止',
     'Update gesperrt: ein Clip wird noch gespeichert. Danach noch einmal auf „Aktualisieren und neu starten“ klicken.':
@@ -7335,4 +7336,8 @@ T = {
         'YouTube：{file} はすでにアップロードされている可能性があります – YouTube で確認してください。Fog Scout がこの動画を自動でもう一度アップロードすることはありません。',
     'YouTube: Die Warteschlange liess sich nicht leeren. Beim nächsten Start fragt Fog Scout, ob ihre Uploads hochgehen.':
         'YouTube：待機リストを空にできませんでした。次回起動時に、中の動画をアップロードするか Fog Scout が確認します。',
+    'In {files} lässt sich der Ton nicht trennen. Ausgeschaltet, dort aber vielleicht noch zu hören: {sources}.':
+        '{files} の音声は分離できません。オフにしても、そこではまだ聞こえる可能性があります：{sources}。',
+    'Trotzdem exportieren':
+        'それでも書き出す',
 }

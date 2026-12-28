@@ -4444,6 +4444,7 @@ T = {
         'GIF (без звука)',
     'Ein GIF ist höchstens {limit} s lang, dieser Clip {seconds} s – kürzer schneiden oder als Video speichern.':
         'GIF длится не более {limit} с, этот клип — {seconds} с: сократите его или сохраните как видео.',
+    'eine Aufnahme wurde inzwischen ersetzt': 'одна из записей за это время была заменена',
     'beim Beenden abgebrochen':
         'остановлено при выходе из программы',
     'Update gesperrt: ein Clip wird noch gespeichert. Danach noch einmal auf „Aktualisieren und neu starten“ klicken.':
@@ -7335,4 +7336,8 @@ T = {
         'YouTube: {file}, возможно, уже загружен — проверьте на YouTube. Сам Fog Scout это видео повторно не загружает.',
     'YouTube: Die Warteschlange liess sich nicht leeren. Beim nächsten Start fragt Fog Scout, ob ihre Uploads hochgehen.':
         'YouTube: не удалось очистить очередь. При следующем запуске Fog Scout спросит, загружать ли видео из неё.',
+    'In {files} lässt sich der Ton nicht trennen. Ausgeschaltet, dort aber vielleicht noch zu hören: {sources}.':
+        'Звук в {files} нельзя разделить. Выключено, но там, возможно, всё ещё слышно: {sources}.',
+    'Trotzdem exportieren':
+        'Всё равно экспортировать',
 }
