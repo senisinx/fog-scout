@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Il nome dell'account resta fuori dal registro 1.62.4** – Il nome del tuo account di Windows viene nascosto in modo più affidabile nel registro e nella diagnosi, anche quando un percorso è scritto in altri modi. Gli altri percorsi restano leggibili.
 - **I caricamenti su YouTube in attesa resistono a un blocco 1.62.3** – I caricamenti ancora in attesa restano anche se Fog Scout o il PC si ferma all'improvviso, e nessun video viene caricato due volte per questo. Dopo questo aggiornamento, e ogni volta che la scelta dell'audio non corrisponde più, Fog Scout chiede una volta prima di continuare. Se un video è forse già su YouTube, lo dice e non lo carica di nuovo da solo.
 - **Caricare di nuovo su YouTube 1.62.2** – Se hai eliminato un video su YouTube, puoi caricare di nuovo la clip o la registrazione: clic destro → «Carica di nuovo su YouTube …». Fog Scout chiede prima conferma; il vecchio video resta, se c'è ancora, e il caricamento conta per il limite giornaliero.
 - **Clip e registrazioni tengono separati i file 1.62.1** – Le registrazioni e le clip istantanee prendono sempre un nome libero e non sostituiscono mai un file già presente. Se una clip istantanea non è stata tagliata, Fog Scout lo dice, conserva l'intero buffer e non lo carica da solo, ma solo se lo scegli tu. Quando libera spazio, la registrazione appena archiviata resta.
