@@ -202,9 +202,16 @@ def box_px(box, size: tuple) -> tuple:
     return x0, y0, x1, y1
 
 
-def hides_more(before, look_before: str, now, look_now: str) -> bool:
-    """FSC-0040: a censor box of ``now`` was not there ``before``, or they have another look (CENSOR_STYLES)."""
-    return any(b not in before for b in now) or bool(now) and look_now != look_before
+def censored(boxes, *look) -> tuple:
+    """What a picture hides, to compare (``censor_changed``): the boxes and their ``look`` – the style (CENSOR_STYLES) and
+    how the picture is turned below them."""
+    return [list(b) for b in boxes], look
+
+
+def censor_changed(before: tuple, now: tuple) -> bool:
+    """FSC-0040: other places are hidden, or in another way. A box taken away counts too: the same one drawn again may lie
+    on something else by then."""
+    return bool(before[0] or now[0]) and before != now
 
 
 def censor_area(img: Image.Image, box, style: str) -> Image.Image:

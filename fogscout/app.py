@@ -72,15 +72,24 @@ STYLE_CACHE = os.path.join("cache", "maps_dark")      # below the program folder
 CATS = [N_("Erkennung"), N_("Overlay"), N_("System"), N_("Fehler")]   # log categories (keys; shown translated)
 
 
+NAMED_EVENTS = ("ui", "obs", "claude", "spotify", "youtube", "hotkey", "tray")      # (kind, the action's name, …)
+
+
 def _event_name(ev) -> str:
-    """Short name of an event for the lag list of the diagnosis ("ui page stats", "detected" …)."""
+    """Short name of an event for the lag list of the diagnosis ("ui page stats", "detected" …). FSC-0040: only what is
+    known to be a name of the program's own – an event's text can be a question to Claude, a search, a note, a key, a path."""
     if isinstance(ev, tuple):
-        parts = [str(x) for x in ev[:3] if isinstance(x, str)]
-        if ev and str(ev[0]) == "ui":         # 1.57.174: the action only – its text can be a question to Claude, a search,
-            parts = parts[:2] + [x for x in parts[2:] if len(ev) > 1 and ev[1] == "page"]     # a note, a key
-        if len(ev) >= 3 and isinstance(ev[2], tuple) and ev[2] and isinstance(ev[2][0], str):
-            parts.append(ev[2][0])            # 1.57.27: "ui act st.update_check" – the control, never its value
-        return " ".join(parts)[:60]
+        what, name, arg = (*ev, None, None, None)[:3]
+        parts = [what]
+        if what in NAMED_EVENTS:
+            parts.append(name)
+        elif what == "call":
+            parts.append(getattr(name, "__name__", None))
+        if what == "ui" and name == "page":
+            parts.append(arg)
+        elif what == "ui" and name == "act" and isinstance(arg, tuple) and arg:
+            parts.append(arg[0])              # 1.57.27: "ui act st.update_check" – the control, never its value
+        return " ".join(x for x in parts if isinstance(x, str))[:60]
     return str(getattr(ev, "kind", type(ev).__name__))
 
 
@@ -2225,10 +2234,11 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
     def quit(self):
         if self._quitting:                       # e.g. tray "Beenden" and the window's X in the same poll
             return
+        from . import askai
+        askai.end_questions()                    # FSC-0040: also while the editors are still being secured
         if not self._quit_phase1(self.quit):     # 1.18.1: the editors' states are safe first (the watchdog after)
             return
         self._quitting = True
-        from . import askai
         if getattr(self, "exit_watchdog", False):  # 1.65.1: a step below that hangs must not keep the process
             t = threading.Timer(QUIT_WATCHDOG_S, lambda: os._exit(0))
             t.daemon = True

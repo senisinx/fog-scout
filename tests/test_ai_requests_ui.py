@@ -8,10 +8,14 @@ from PIL import Image
 
 pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
 
+import test_ai_exact  # noqa: E402
+import test_ai_exact_ui  # noqa: E402
 import test_ai_review_ui  # noqa: E402
 from fogscout import askai, clipedit  # noqa: E402
 from test_ai_review_ui import BUTTONS, CLAUDE, _pump  # noqa: E402
 
+ASK, REQUEST = askai.ask, askai.request
+search, card, window = test_ai_exact.search, test_ai_review_ui.card, test_ai_exact_ui.window
 qapp, held, editor = test_ai_review_ui.qapp, test_ai_review_ui.held, test_ai_review_ui.editor      # the fixtures
 
 FINDS = [[0.1, 0.1, 0.2, 0.05], [0.5, 0.5, 0.2, 0.05], [0.7, 0.2, 0.1, 0.05]]
@@ -87,14 +91,88 @@ def test_a_place_hidden_elsewhere_ends_it_too_and_for_good(qapp, editor, held, m
     assert held.bodies == [] and AGAIN in editor.cl_status.text()
 
 
-def test_what_hides_no_more_than_before_lets_it_go_out(qapp, editor, held, monkeypatch):
+def test_a_box_taken_away_ends_it_as_well(qapp, editor, held, monkeypatch):
+    """Drawn again it may hide something else."""
     held.said, reading = ASKS["claude_thumb"], _Reading(monkeypatch)
     _hide(editor, [BOX, OTHER])
     editor.claude_thumb()
     assert _pump(qapp, reading.asked.is_set)
-    _hide(editor, [BOX])                                                         # one is hidden in it that need not be
+    _hide(editor, [BOX])
+    _end(qapp, editor, reading)
+    assert held.bodies == [] and AGAIN in editor.cl_status.text()
+
+
+def test_another_change_of_the_cut_lets_it_go_out(qapp, editor, held, monkeypatch):
+    held.said, reading = ASKS["claude_thumb"], _Reading(monkeypatch)
+    _hide(editor, [BOX])
+    editor.claude_thumb()
+    assert _pump(qapp, reading.asked.is_set)
+    editor.fade_in_box.setCurrentIndex(editor.fade_in_box.count() - 1)
     _end(qapp, editor, reading)
     assert len(held.bodies) == 1
+
+
+@pytest.mark.parametrize("change", ["box", "undo", "redo", "look"])
+def test_it_ends_before_anything_else_is_done_with_the_change(qapp, editor, held, monkeypatch, change):
+    held.said, reading = ASKS["claude_check"], _Reading(monkeypatch)
+    _hide(editor, [BOX])
+    if change == "redo":
+        editor.undo()
+    editor.claude_check()
+    assert _pump(qapp, reading.asked.is_set)
+    permit, seen = editor._claude_permit, []
+    for name in ("_setting", "_show_size", "_state", "_zoom_leave", "_refresh"):
+        def first(*a, _real=getattr(editor, name), **k):
+            seen.append(permit.withdrawn)
+            return _real(*a, **k)
+        monkeypatch.setattr(editor, name, first)
+    if change == "box":
+        editor.preview.add_box(OTHER)
+    elif change == "look":
+        editor.style_box.setCurrentIndex(editor.style_box.findData("black"))
+    else:
+        getattr(editor, change)()
+    assert seen and set(seen) == {"covered"}
+    _end(qapp, editor, reading)
+    assert held.bodies == []
+
+
+# ------------------------------------------------------------------ closed
+@pytest.mark.parametrize("button", ASKS)
+def test_nothing_goes_out_for_a_window_that_was_closed(qapp, editor, held, monkeypatch, button):
+    held.said, reading = ASKS[button], _Reading(monkeypatch)
+    _click(qapp, editor, button)
+    assert _pump(qapp, reading.asked.is_set)
+    assert editor.close()
+    reading.go.set()
+    reading.thread.join(20)
+    assert not reading.thread.is_alive() and held.bodies == [] and reading.read == 1
+
+
+def test_a_window_that_stays_open_after_all_can_ask_again(qapp, editor, held, monkeypatch):
+    held.said, reading = ASKS["claude_check"], _Reading(monkeypatch)
+    editor.claude_check()
+    assert _pump(qapp, reading.asked.is_set)
+    with monkeypatch.context() as m:
+        m.setattr(editor, "_project_close_ok", lambda: False)
+        assert not editor.close()
+    _end(qapp, editor, reading)
+    assert held.bodies == [] and editor.isVisible() and editor.cl_status.text() == "Abgebrochen."
+    editor.claude_check()
+    assert _pump(qapp, lambda: editor._check_found) and len(held.bodies) == 1
+
+
+def test_an_answer_on_its_way_to_a_closed_window_is_counted(qapp, editor, held):
+    held.go.clear()
+    held.said = ASKS["claude_check"]
+    editor.claude_check()
+    assert _pump(qapp, lambda: held.bodies)
+    thread, meter = next(t for t in threading.enumerate() if t.name.startswith("claude-")), askai.service("claude").meter
+    meter.take()
+    editor.close()
+    held.go.set()
+    thread.join(20)
+    assert not thread.is_alive() and meter.take() > 0
 
 
 def test_a_question_without_a_picture_goes_out_whatever_is_hidden(qapp, editor, held, monkeypatch):
@@ -115,7 +193,13 @@ def test_a_question_without_a_picture_goes_out_whatever_is_hidden(qapp, editor, 
     assert _pump(qapp, lambda: not editor._claude_busy) and len(held.bodies) == 1
 
 
-@pytest.mark.parametrize("change", ["box", "look", "none"])
+CHANGES = {"box": lambda w: w.canvas.add_box(OTHER), "away": lambda w: w.canvas.clear_boxes(), "turn": lambda w: w.turn(1),
+           "mirror": lambda w: w.flip(True), "undo": lambda w: w.undo(), "redo": lambda w: w.redo(), "reset": lambda w: w.reset_all(),
+           "names": lambda w: w._names("match"), "look": lambda w: w.censor_style.setCurrentIndex(w.censor_style.findData("black")),
+           "closed": lambda w: w.close(), "colour": lambda w: w.sliders["contrast"][0].setValue(150), "none": lambda w: None}
+
+
+@pytest.mark.parametrize("change", CHANGES)
 def test_the_image_editor_does_the_same(qapp, tmp_path, held, monkeypatch, change):
     from fogscout.qt_image import ImageWindow
     Image.new("RGB", (320, 180), (40, 90, 160)).save(tmp_path / "a.png")
@@ -131,24 +215,106 @@ def test_the_image_editor_does_the_same(qapp, tmp_path, held, monkeypatch, chang
     win.show()
     try:
         win.claude_key = lambda: CLAUDE
-        win.canvas.boxes[:] = [list(BOX)]
-        win._canvas_changed()
+        win.canvas.add_box(BOX)
+        if change == "redo":
+            win.canvas.add_box(OTHER)
+            win.undo()
         win._claude_refresh()
         win.cl_field.setText("Namen")
         win.claude_ask()
         assert _pump(qapp, waits.is_set)
-        if change == "box":
-            win.canvas.boxes.append(list(OTHER))
-            win._canvas_changed()
-        elif change == "look":
-            win.censor_style.setCurrentIndex(win.censor_style.findData("black"))
+        thread = next(t for t in threading.enumerate() if t.name == "claude-image")
+        permit, seen, goes = win._claude_permit, [], change in ("none", "colour")
+        for name in ("_snapshot", "_turned_size", "_show_size", "_sync_crop_box", "_refresh", "_show_buttons"):
+            def first(*a, _real=getattr(win, name), _name=name, **k):
+                if not (change in ("turn", "mirror") and _name == "_turned_size"):      # needed to know the change
+                    seen.append(permit.withdrawn)
+                return _real(*a, **k)
+            monkeypatch.setattr(win, name, first)
+        CHANGES[change](win)
+        assert set(seen) == ({""} if change == "colour" else set() if change in ("none", "closed") else {"covered"})
         go.set()
-        assert _pump(qapp, lambda: not win._claude_busy)
-        assert len(held.bodies) == (change == "none")
-        assert ("Das Bild hat sich inzwischen geändert" in win.cl_status.text()) is (change != "none")
+        thread.join(20)
+        assert not thread.is_alive() and len(held.bodies) == goes
+        if change != "closed":
+            assert _pump(qapp, lambda: not win._claude_busy)
+            assert ("Das Bild hat sich inzwischen geändert" in win.cl_status.text()) is (change != "none")
     finally:
         go.set()
         win.close()
+
+
+@pytest.mark.parametrize("change", ["turn", "mirror"])
+def test_a_box_in_the_middle_hides_another_place_after_a_turn(qapp, tmp_path, held, change):
+    """Its numbers stay the same."""
+    from fogscout.qt_image import ImageWindow
+    Image.new("RGB", (320, 180), (40, 90, 160)).save(tmp_path / "a.png")
+    win = ImageWindow(str(tmp_path / "a.png"), str(tmp_path / "out"))
+    win.show()
+    try:
+        win.claude_key = lambda: CLAUDE
+        win.canvas.add_box([0.25, 0.25, 0.5, 0.5])
+        win._claude_refresh()
+        held.go.clear()
+        win.cl_field.setText("Namen")
+        win.claude_ask()
+        before, permit = [list(b) for b in win.edit.censor], win._claude_permit
+        CHANGES[change](win)
+        assert [list(b) for b in win.edit.censor] == before and permit.withdrawn == "covered"
+    finally:
+        held.go.set()
+        win.close()
+
+
+def test_a_box_drawn_again_after_the_picture_was_mirrored_is_another_place(qapp, tmp_path, held, monkeypatch):
+    from fogscout.qt_image import ImageWindow
+    Image.new("RGB", (320, 180), (40, 90, 160)).save(tmp_path / "a.png")
+    ask, waits, go = askai.request, threading.Event(), threading.Event()
+    monkeypatch.setattr(askai, "request", lambda *a, **k: (waits.set(), go.wait(120), ask(*a, **k))[2])
+    win = ImageWindow(str(tmp_path / "a.png"), str(tmp_path / "out"))
+    win.show()
+    try:
+        win.claude_key = lambda: CLAUDE
+        win.canvas.add_box(BOX)
+        win._claude_refresh()
+        win.cl_field.setText("Namen")
+        win.claude_ask()
+        assert _pump(qapp, waits.is_set)
+        win.canvas.clear_boxes()
+        win.flip(True)
+        win.canvas.add_box(BOX)
+        go.set()
+        assert _pump(qapp, lambda: not win._claude_busy) and held.bodies == []
+    finally:
+        go.set()
+        win.close()
+
+
+# ------------------------------------------------------------------ the search
+@pytest.mark.parametrize("kind", ["ask", "ask_stats"])
+@pytest.mark.parametrize("way", ["stays", "Esc", "typed on", "asked again", "opened again"])
+def test_a_question_of_the_search_ends_with_what_was_typed(window, held, monkeypatch, kind, way):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    monkeypatch.setattr(askai, "ask", ASK)
+    monkeypatch.setattr(askai, "request", REQUEST)
+    held.said = {"answer": "x", "ids": []}
+    window.click(kind)
+    what, key, *rest = window.job()                                              # the asking thread has it
+    if way == "Esc":
+        QTest.keyClick(window.p.field, Qt.Key_Escape)
+        assert not window.p.isVisible()
+    elif way == "typed on":
+        QTest.keyClicks(window.p.field, "x")
+    elif way == "asked again":
+        window.click(kind)
+    elif way == "opened again":
+        window.p.open([], [], claude=True)
+    window.c.asker._do(what, key, *rest)
+    assert len(held.bodies) == (way == "stays") and key.permit.withdrawn == ("" if way == "stays" else "closed")
+    if way == "asked again":
+        window.c.asker._do(*window.job())
+        assert len(held.bodies) == 1
 
 
 @pytest.mark.parametrize("button", ASKS)

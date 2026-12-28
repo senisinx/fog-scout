@@ -77,7 +77,7 @@ def test_the_question_that_fetched_the_list_looks_at_itself_first(api, monkeypat
         elif change == "pictures":
             allowed[0] = False
         else:
-            permit.covered = True
+            permit.withdraw("covered")
         return fetch(key)
     monkeypatch.setattr(APIS[name], "available", available)
     with pytest.raises(askai.AskError) as e:
@@ -128,7 +128,7 @@ def test_a_question_whose_pictures_are_outdated_sends_nothing(api, monkeypatch, 
     web = _Answers(monkeypatch, (_models(name), None), (_http(200, json.dumps(_answer(name, model)).encode()), None))
     permit = askai.Permit(lambda: KEYS[name])
     assert askai.ask(permit.need(), "q", [("a", "A")]) == ("ok", ["a"])
-    permit.covered = True
+    permit.withdraw("covered")
     assert permit.holds()                                                     # what the answer is asked with
     web.asked.clear()
     with pytest.raises(askai.AskError) as e:
@@ -136,12 +136,17 @@ def test_a_question_whose_pictures_are_outdated_sends_nothing(api, monkeypatch, 
     assert e.value.kind == "covered" and web.asked == []
 
 
-def test_what_counts_as_covered():
-    a, b = [0.1, 0.1, 0.2, 0.2], [0.5, 0.5, 0.2, 0.2]
-    more = imageedit.hides_more
-    assert more([], "pixel", [a], "pixel") and more([a], "pixel", [a, b], "pixel") and more([a], "pixel", [b], "pixel")
-    assert more([a], "pixel", [a], "black") and more([a], "pixel", [a + [1.0, 2.0]], "pixel")
-    assert not more([a, b], "pixel", [a], "pixel") and not more([a], "pixel", [], "black") and not more([a], "blur", [a], "blur")
+A, B = [0.1, 0.1, 0.2, 0.2], [0.5, 0.5, 0.2, 0.2]
+
+
+@pytest.mark.parametrize("before, now, changed", [
+    (([], "pixel"), ([A], "pixel"), True), (([A], "pixel"), ([A, B], "pixel"), True), (([A], "pixel"), ([B], "pixel"), True),
+    (([A, B], "pixel"), ([A], "pixel"), True), (([A], "pixel"), ([], "pixel"), True), (([A], "pixel"), ([A], "black"), True),
+    (([A], "pixel"), ([A + [1.0, 2.0]], "pixel"), True), (([A], "pixel", 0, False), ([A], "pixel", 0, True), True),
+    (([], "pixel", 0, False), ([A], "pixel", 0, True), True), (([A], "blur"), ([tuple(A)], "blur"), False),
+    (([], "pixel"), ([], "black"), False), (([], "pixel", 0, False), ([], "pixel", 1, True), False)])
+def test_what_counts_as_another_place_hidden(before, now, changed):
+    assert imageedit.censor_changed(imageedit.censored(*before), imageedit.censored(*now)) is changed
 
 
 # ------------------------------------------------------------------ the end of an answer
@@ -231,6 +236,87 @@ def test_the_smallest_finding_on_a_narrow_crop_is_still_a_box():
     for found in (whole, fitted):
         assert found == pytest.approx([(1000 + 17) / 3440, 0.4, 0.005 * 34 / 3440, 0.1], rel=1e-4)
         assert imageedit.box_px(found, (3440, 1440)) == (1017, 576, 1018, 720)
+
+
+def test_a_box_of_the_smallest_size_is_one_wherever_it_lies():
+    for x in (n / 1000 for n in range(0, 996, 5)):
+        assert highlights._box([x, 0.2, 0.005, 0.1]) == [x, 0.2, 0.005, 0.1], x
+        assert highlights._box([0.2, x, 0.1, 0.005]) == [0.2, x, 0.1, 0.005], x
+
+
+def test_a_smaller_one_or_none_at_all_is_not():
+    assert highlights._box([0.01, 0.2, 0.0049, 0.1]) is None and highlights._box([0.01, 0.2, 0.1, 0.00499]) is None
+    assert highlights.unfit([0.1, 0.2, 0.1, 0.1], (0.2, 0.0, 0.6, 1.0)) is None               # it only touches the picture
+    assert highlights._box([0.3, 0.2, 0.0, 0.1], 0.0, 9) is None and highlights._box([1.2, 0.2, 0.1, 0.1], 0.0, 9) is None
+
+
+# ------------------------------------------------------------------ what the diagnosis and the log say of an event
+TYPED = "Warum verliere ich gegen Xyz"
+
+
+def _found(*_a):
+    pass
+
+
+@pytest.mark.parametrize("ev, name", [
+    (("ui", "palette_ask", (TYPED, None)), "ui palette_ask"), (("ui", "palette_ask_stats", (TYPED, None)), "ui palette_ask_stats"),
+    (("ui", "palette_ask", TYPED), "ui palette_ask"), (("ui", "palette_pick", (TYPED, False)), "ui palette_pick"),
+    (("ui", "map_note", (TYPED, TYPED)), "ui map_note"), (("ui", "search", TYPED), "ui search"), (("ui", "file", TYPED), "ui file"),
+    (("ui", "answer", (True, (TYPED, TYPED))), "ui answer"), (("ui", "act_latest", (TYPED, "place")), "ui act_latest"),
+    (("ui", "act", ("st.more.cl_key", TYPED)), "ui act st.more.cl_key"), (("ui", "page", "stats"), "ui page stats"),
+    (("spotify", "token", TYPED), "spotify token"), (("youtube", "token", TYPED), "youtube token"),
+    (("spotify", "status", (TYPED, True)), "spotify status"), (("youtube", "status", (TYPED, False)), "youtube status"),
+    (("claude", "answer", {"question": TYPED}), "claude answer"), (("obs", "warn", {"text": TYPED}), "obs warn"),
+    (("call", _found, (TYPED, 1)), "call _found"), (("status_log", TYPED), "status_log"), (("upd_ready", TYPED, TYPED), "upd_ready"),
+    (("srv_job", TYPED, TYPED), "srv_job"), (("hotkey", "toggle"), "hotkey toggle"), (("ui",), "ui"), ((), "")])
+def test_an_event_is_named_by_the_programs_own_words_only(ev, name):
+    from fogscout.app import _event_name
+    assert _event_name(ev) == name
+
+
+def test_a_slow_question_is_not_in_the_diagnosis():
+    import queue
+    from fogscout import diagnose
+    from fogscout.app import App
+    from fogscout.mainloop import MainLoop
+    root = types.SimpleNamespace(slow=[], worst=[])
+    root.note = types.MethodType(MainLoop.note, root)
+    app = types.SimpleNamespace(events=queue.Queue(), root=root, _quitting=False, _qt_refresh=lambda: None,
+                                _dispatch=lambda ev: time.sleep(0.05))
+    app.events.put(("ui", "palette_ask", (TYPED, None)))
+    App._drain_events_now(app)
+    said = "\n".join(diagnose.lag_lines(root.slow, root.worst))
+    assert said.count("Ereignis ui palette_ask") == 2 and "Warum" not in said
+
+
+# ------------------------------------------------------------------ the end of the program
+@pytest.mark.parametrize("way", ["stop", "end"])
+def test_a_question_that_waits_does_not_outlive_the_program(monkeypatch, way):
+    sent, posted = [], []
+    monkeypatch.setattr(askai, "request", lambda key, *_a, **_k: sent.append(1))
+    permit = askai.Permit(lambda: KEYS["claude"])
+    asker = askai.Asker(lambda kind, **kw: posted.append(kind))
+    asker.ask(permit.key(), "q", [("a", "A")])
+    if way == "end":
+        askai.end_questions()
+        assert permit.withdrawn == "closed" and asker._jobs.empty()
+    asker.stop()
+    asker.start()
+    asker.join(20)
+    assert not asker.is_alive() and sent == [] and posted == []
+
+
+def test_the_end_of_the_program_ends_its_questions_first(tmp_path):
+    """Also while the editors are still being secured; when that is broken off the next question goes out as ever."""
+    from fogscout.app import App
+    permit, seen = askai.Permit(lambda: KEYS["claude"]), []
+    app = mock.MagicMock(settings=config.Settings(str(tmp_path / "settings.json")), _quitting=False)
+    app._quit_phase1 = lambda _then: bool(seen.append(permit.withdrawn))
+    App.quit(app)
+    with pytest.raises(askai.AskError) as e:
+        permit.need()
+    assert e.value.kind == "closed" and seen == ["closed"] and app._quitting is False
+    assert askai.Permit(lambda: KEYS["claude"]).need() == KEYS["claude"]
 
 
 # ------------------------------------------------------------------ FSC-0036: what the last answers cost

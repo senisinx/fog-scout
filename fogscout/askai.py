@@ -99,6 +99,7 @@ ERRORS = {"auth": N_("{ki}: Der API-Key wird nicht angenommen – unter Einstell
           "restart": N_("{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten."),
           "changed": N_("KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch "
                         "einmal fragen."),
+          "closed": N_("Abgebrochen."),
           "covered": N_("Das Bild hat sich inzwischen geändert – bitte neu vorschlagen."),
           "nokey": N_("Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen."),
           "net": N_("{ki} ist nicht erreichbar – keine Internetverbindung?")}
@@ -117,7 +118,7 @@ class AskError(Exception):
     FSC-0016: dearer (no model left that is not dearer than the picked one), told (the user has
     not confirmed yet where the questions go), nokey (the key was deleted meanwhile). FSC-0022: tries (MAX_TRIES models
     are gone, others are left for the next question), store (Google does not take "do not store"), restart (``block``),
-    changed (``Permit``: not what the user allowed when asking). FSC-0040: covered (``Permit.covered``);
+    changed (``Permit``: not what the user allowed when asking). FSC-0040: covered, closed (``Permit.withdraw``);
     gone = this model is not there – only between the adapters and ``Models.deliver``. ``code``: the HTTP status or 0."""
 
     def __init__(self, kind: str, detail: str = "", code: int = 0):
@@ -126,7 +127,8 @@ class AskError(Exception):
 
 
 # none of these gets better with another model, and none of them lets a question follow a refused list of models
-FINAL = ("auth", "denied", "models", "quota", "rate", "told", "nokey", "store", "restart", "changed", "covered")
+FINAL = ("auth", "denied", "models", "quota", "rate", "told", "nokey", "store", "restart", "changed", "covered",
+         "closed")
 
 
 class Key(str):
@@ -265,8 +267,8 @@ def _allowed(who: tuple, permit) -> None:
             raise AskError("nokey", "deleted")
     if permit is not None and not permit.holds():
         raise AskError("changed")
-    if getattr(permit, "covered", False):
-        raise AskError("covered")
+    if getattr(permit, "withdrawn", ""):
+        raise AskError(permit.withdrawn)
 
 
 def mark(key) -> tuple:
@@ -289,14 +291,24 @@ def recheck() -> None:
         p.holds()
 
 
+def end_questions() -> None:
+    """The program ends (FSC-0040): no question goes out any more, and none waits."""
+    with _services_lock:
+        known = list(_permits)
+    for p in known:
+        p.withdraw("closed")
+    for a in list(_askers):
+        a.clear()
+
+
 class Permit:
     """FSC-0022 (F04): what one question was allowed when the user asked it – this service, this key and, with
     ``pictures``, that pictures may go. It holds as long as nothing of that changes: asked before each request is sent
     (``_only_kept``) and again before its answer is used. Once it did not hold it never holds again (``recheck`` asks at
     each change, so also after there and back). ``key_of`` and ``pictures`` are the App's own functions, never ones of a
-    window (the asking thread would keep it alive). FSC-0040: ``covered`` – the window sets it when the user covers a
-    place after the click: pictures made before it are not sent any more. An answer to ones already sent still counts."""
-    covered = False
+    window (the asking thread would keep it alive). ``withdrawn`` (FSC-0040): what did not go out yet does not go any more,
+    while the answer to what is out already still counts."""
+    withdrawn = ""
 
     def __init__(self, key_of, pictures=None):
         self._key_of, self.pictures = key_of, pictures
@@ -326,6 +338,11 @@ class Permit:
         if not key:                                      # changed at this very moment
             raise AskError("changed")
         return key
+
+    def withdraw(self, why: str) -> None:
+        """The window: "covered" – the user hid something else than the pictures of the question do; "closed" – nobody waits
+        for its answer any more. For good; the first reason stays."""
+        self.withdrawn = self.withdrawn or why
 
     def holds(self) -> bool:
         if not self._over and (_blocked or not self.mark or mark(self._key_of()) != self.mark
@@ -708,7 +725,7 @@ class Models:
             # out without a list; after any other answer it does not – and the next question asks for the list again
             if e.kind != "busy" and (e.kind != "net" or e.code):
                 known = e.kind in FINAL or e.kind in ("bad", "request") or str(e) == "TimeoutError"
-                if e.kind not in ("changed", "nokey", "covered"):      # those are about this one question
+                if e.kind not in ("changed", "nokey", "covered", "closed"):      # those are about this one question
                     mine.error = e.kind if known else "bad", str(e), e.code
                 if known:
                     raise
@@ -877,12 +894,15 @@ class Asker(threading.Thread):
         for j in old:
             self._post("error", error="nokey", question=j[2], permit=getattr(j[1], "permit", None))
 
-    def _put(self, job):
-        while True:                                            # only the newest question counts
+    def clear(self):
+        while True:
             try:
                 self._jobs.get_nowait()
             except queue.Empty:
                 break
+
+    def _put(self, job):
+        self.clear()                                           # only the newest question counts
         self._jobs.put(job)
 
     def ask(self, key: str, question: str, catalogue):
@@ -893,7 +913,7 @@ class Asker(threading.Thread):
         self._put(("stats", key, question, data))
 
     def stop(self):
-        self._jobs.put(None)
+        self._put(None)                                        # FSC-0040: before it stood behind the question that waited
 
     def run(self):
         while True:

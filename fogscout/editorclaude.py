@@ -109,7 +109,7 @@ class ClaudeMixin:
         self._claude_talk_with = ()          # FSC-0022: askai.mark of the key it is held with – it goes to no other
         self._claude_permit = None           # FSC-0022: askai.Permit of the question on its way
         self._claude_line = "cl_status"      # … and where the window says how it goes
-        self._claude_base = None             # FSC-0040: … and the state its pictures are made of (None: it has none)
+        self._claude_base = None             # FSC-0040: … and what its pictures hide (None: it has none)
         self.templates_from = lambda: []     # 1.44: set by the App – the stored cut templates (settings)
         self._tpl_source = None              # 1.44: (state, ops, mode) of the last proposal taken – may become one
 
@@ -299,17 +299,23 @@ class ClaudeMixin:
             return None
         permit = self._claude_permit = askai.Permit(self.claude_key, self.claude_frame if pictures else None)
         self._claude_line = line
-        self._claude_base = self._state() if pictures and self.history is not None else None
+        self._claude_base = imageedit.censored(self.preview.boxes, self._censor_style) if pictures else None
         return permit if permit.key() else None
 
-    def _claude_covered(self):
-        """FSC-0040: the user hid something after the click, and the pictures of the question are made without it. The ones
-        that did not go out yet do not go any more; the thread says so."""
+    def _claude_cover(self, state=None):
+        """FSC-0040: the user hides other places than at the click (``state``: what comes now), and the pictures of the
+        question are made without that. The ones that did not go out yet do not go any more; the thread says so. Called
+        before anything else is done with the change: until then they may go."""
         base = self._claude_base
-        if self._claude_busy and base is not None:
-            now = self._state()
-            if imageedit.hides_more(base.boxes, base.censor_style, now.boxes, now.censor_style):
-                self._claude_permit.covered = True
+        if base is not None and imageedit.censor_changed(base, imageedit.censored(self.preview.boxes, self._censor_style)
+                                                         if state is None else
+                                                         imageedit.censored(state.boxes, state.censor_style)):
+            self._claude_permit.withdraw("covered")
+
+    def _claude_leave(self):
+        """The window closes: what did not go out yet does not go any more (FSC-0040)."""
+        if self._claude_permit is not None:
+            self._claude_permit.withdraw("closed")
 
     def _claude_lapsed(self) -> bool:
         """The question on its way is no longer what the user allows (another service or key, pictures switched off):
@@ -439,7 +445,7 @@ class ClaudeMixin:
         if getattr(self, "cl_field", None) is None:
             return
         self._claude_lapsed()
-        self._claude_covered()
+        self._claude_cover()
         self._claude_outdated()
         on = bool(self.claude_key())
         sec = getattr(self, "sections", {}).get("claude")

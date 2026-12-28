@@ -165,7 +165,7 @@ def _box(v, least=0.005, digits=4):
     x, y, w, h = (float(a) for a in v)
     x0, y0 = max(0.0, x), max(0.0, y)
     x1, y1 = min(1.0, x + w), min(1.0, y + h)
-    if x1 - x0 < least or y1 - y0 < least:
+    if min(x1 - x0, y1 - y0) < least - 1e-9:                # 0.01 + 0.005 - 0.01 is a little less than 0.005 (FSC-0040)
         return None
     box = [round(a, digits) for a in (x0, y0, x1 - x0, y1 - y0)]
     return box if min(box[2:]) > 0 else None

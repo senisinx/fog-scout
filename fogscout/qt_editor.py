@@ -564,6 +564,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.preview = PreviewView(self.dark)
         self.preview.plain = True
         self.preview.setMinimumSize(320, 180)
+        self.preview.boxes_changed.connect(lambda: self._claude_cover())     # FSC-0040: first of all
         self.preview.boxes_changed.connect(self._boxes_changed)
         self.preview.boxes_changed.connect(lambda: self._commit())
         self.preview.crop_changed.connect(self._crop_moved)
@@ -1697,6 +1698,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
 
     def _apply(self, state: sequence.EditState):
         """Show ``state`` (undo/redo, a loaded project) without writing history."""
+        self._claude_cover(state)
         self._zoom_leave()
         self._short = state.short.copy() if getattr(state, "short", None) is not None else None
         self._applying = True
@@ -2565,6 +2567,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
 
     def _censor_style_changed(self, _i):
         self._censor_style = self.style_box.currentData() or "pixel"
+        self._claude_cover()
         self.preview.set_look(self._censor_on, self._censor_style)
         self._setting("clip_censor_style", self._censor_style)
         self._commit()
@@ -2924,6 +2927,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         return done
 
     def closeEvent(self, e):
+        self._claude_leave()                             # also when the bar asks: whoever closes waits for no answer
         if not self._project_close_ok():                 # 1.18.1: the notice bar asks first (never a modal dialog)
             e.ignore()
             return
