@@ -2,8 +2,8 @@
 where Dead by Daylight's HUD shows player names – no network, no Claude, nothing read from the game.
 
 Two layouts, both measured on the user's own screenshots (names already pixelated there):
-- "match": the survivor list on the left while playing – clipedit.NAMES_BOX (1.62.11: the rows of
-  loadouts.HUD_LIST, ≈ 37.5–72 % of the height), the clip editor's „Namen links unten“ since 1.7.2.
+- "match": the names of the survivor list on the left while playing, beside the portraits – clipedit.NAMES_BOX
+  (1.62.11: the rows of loadouts.HUD_LIST, ≈ 37.5–72 % of the height), the clip editor's „Namen links unten“ since 1.7.2.
 - "spectate": while spectating the list sits at the same height – tests/data/end/spectate.jpg (3440×1440 at half
   size): the four names at x 336–432, y 297–497 of 1720×720 = 9.1–16.6 % of the 16:9 picture's width, 41–69 % of its
   height – and the watched player's name top centre (x 47–52 %, y 2–6 %). The boxes are a little larger: DBD's HUD
