@@ -346,7 +346,7 @@ jobs:
       # the proof of origin and the release step run with that word alone.
       # - Not there yet: the list says so. "gh release view" ends the same way for "no such release" and for "GitHub did
       #   not answer"; no answer, or one of another form (tools/release_answers.jq), stops the job here.
-      #   "There" is only a release that is out, with setup, checksum and downloads.json: gh makes a draft first and loads
+      #   "There" is only a release that is out, with setup and checksum: gh makes a draft first and loads
       #   the files up; broken off in between, a second try was green and nothing had come out. Nothing is deleted for it.
       # - Only a newer build: re-running an older run (Actions → "Re-run") has its old run number and commit – its
       #   tag was deleted with the release, so it would come back as the newest release and remove the real one.
@@ -372,11 +372,10 @@ jobs:
           there=$(jq -r --arg tag "$TAG" '[.[] | select(.tag_name == $tag)]
             | if length == 0 then "no" elif length > 1 or .[0].draft or .[0].prerelease then "half" else
                 [.[0].assets[] | select(.state == "uploaded") | .name] as $files
-                | if any($files[]; . == "downloads.json")
-                    and any($files[]; (. + ".sha256") as $sum
+                | if any($files[]; (. + ".sha256") as $sum
                       | test("^FogScout-Setup-[0-9][0-9.]*[.]exe$") and any($files[]; . == $sum)) then "whole" else "half" end end' <<< "$releases")
           if [ "$there" = half ]; then
-            echo "::error::$TAG gibt es schon, aber nicht als fertiges Release (Entwurf, Vorabversion, doppelt oder ohne Setup, Prüfsumme und downloads.json) – nichts veröffentlicht, nichts gelöscht; von Hand: zuerst auf der Release-Seite ansehen. Entfernt werden darf nur ein Entwurf ohne Downloads, alles andere bleibt stehen (seine Downloadzahlen gingen sonst verloren). Danach neu bauen (Run workflow, nicht diesen Lauf wiederholen): Der neue Lauf hat eine eigene Nummer."
+            echo "::error::$TAG gibt es schon, aber nicht als fertiges Release (Entwurf, Vorabversion, doppelt oder ohne Setup und Prüfsumme) – nichts veröffentlicht, nichts gelöscht; von Hand: zuerst auf der Release-Seite ansehen. Entfernt werden darf nur ein Entwurf ohne Downloads, alles andere bleibt stehen (seine Downloadzahlen gingen sonst verloren). Danach neu bauen (Run workflow, nicht diesen Lauf wiederholen): Der neue Lauf hat eine eigene Nummer."
             exit 1
           fi
           if [ "$there" = whole ]; then
@@ -425,8 +424,9 @@ jobs:
           # the version the newest release had ("Fog Scout 1.33.3 (Build 13)") – the notes list what came since
           prev=$(gh release view --json name -q .name 2>/dev/null | sed -n 's/^Fog Scout \([0-9][0-9.]*\) (Build [0-9]*)$/\1/p' || true)
           # 1.57.114 (Saru: "merke dir die Downloads von den releases damit wir die immer haben"): deleting a release
-          # loses GitHub's download counts – the new release carries them on in downloads.json. An older release that
-          # has the file must hand it over (no "|| true"): a failure stops the job before anything is deleted.
+          # loses GitHub's download counts – the new release carries them on in the last line of its text, a comment
+          # nobody sees (up to 1.61.13: a file downloads.json, which people downloaded). An older release that has neither, or
+          # does not hand it over (no "|| true"), stops the job before anything is deleted.
           releases=$(checked "releases?per_page=100" releases)
           printf '%s\n' "$releases" > releases.json
           mkdir kept
@@ -437,7 +437,7 @@ jobs:
             fi
           done
           cd setup
-          total=$(python3 ../tools/release_downloads.py ../releases.json ../kept downloads.json "$TAG")
+          total=$(python3 ../tools/release_downloads.py ../releases.json ../kept counts.md "$TAG")
           [[ "$total" =~ ^[0-9]{1,13}$ ]]
           setup=$(ls FogScout-Setup-*.exe)
           [ "$(ls FogScout-Setup-*.exe | wc -l)" -eq 1 ]
@@ -450,7 +450,7 @@ jobs:
             printf 'Fog Scout %s (Build %s), Commit %s\n\n' "$version" "$SHOWN" "$GITHUB_SHA"
             if [ -n "$news" ]; then printf '## What is new\n\n%s\n\n' "$news"; fi
             printf 'SHA-256 of %s: %s\n\n' "$setup" "$sum"
-            printf 'Downloads of earlier builds (setup): %s – per build in downloads.json\n\n' "$total"
+            printf 'Downloads of earlier builds (setup): %s\n\n' "$total"
             printf 'Not signed: Windows SmartScreen asks at the first start (More info → Run anyway). All versions: [HISTORY.md](https://github.com/%s/blob/%s/HISTORY.md)\n\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA"
             # 1.46.7 (Saru: "Anleitung auf english und deutsch"): install/update guide in both languages;
             # 1.57.115: everything in English first, then everything in German
@@ -459,6 +459,8 @@ jobs:
             if [ -n "$neu" ]; then printf '## Neu\n\n%s\n\n' "$neu"; fi
             printf 'Nicht signiert: Windows SmartScreen fragt beim ersten Start (Weitere Informationen → Trotzdem ausführen). Alle Versionen: [HISTORY.de.md](https://github.com/%s/blob/%s/HISTORY.de.md)\n\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA"
             cat ../tools/release_guide.de.md
+            printf '\n'
+            cat counts.md
           } > notes.md
           # once more, right before: this one gets --latest and would push out a build that is newer
           releases=$(checked "releases?per_page=100" releases)
@@ -468,10 +470,10 @@ jobs:
             echo "::error::Build $RUN ist nicht neuer als das neueste Release build-$newest – nichts veröffentlicht"
             exit 1
           fi
-          gh release create "$TAG" "$setup" "$setup.sha256" downloads.json --target "$GITHUB_SHA" \
+          gh release create "$TAG" "$setup" "$setup.sha256" --target "$GITHUB_SHA" \
             --title "Fog Scout $version (Build $SHOWN)" --notes-file notes.md --latest
           # 1.33.4 (Saru: "alte Builds entfernen"): only the newest release stays – Fog Scout only asks for it; its
-          # downloads.json (1.57.114) keeps the counts of the ones removed here.
+          # text (1.57.114) keeps the counts of the ones removed here.
           # Only our own build-<N> releases with a smaller number and their tags; a failure here leaves the new release.
           # FSC-0024: every list first into a variable – "for t in $(…)" goes on with nothing when the command fails.
           releases=$(checked "releases?per_page=100" releases)
