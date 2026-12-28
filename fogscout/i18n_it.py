@@ -7311,8 +7311,8 @@ T = {
         'YouTube: non messo in coda – {file}: {why}',
     'Wartende YouTube-Uploads':
         'Caricamenti su YouTube in attesa',
-    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
-        'Ci sono ancora caricamenti precedenti in attesa ({n}):\n\n{files}\n\nCaricarli su YouTube? Finché non rispondi non ne viene caricato nessuno. "Non caricare" li toglie dalla coda, i file restano.',
+    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. Für den Ton gilt, was jetzt in den Einstellungen gewählt ist. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
+        'Ci sono ancora caricamenti precedenti in attesa ({n}):\n\n{files}\n\nCaricarli su YouTube? Finché non rispondi non ne viene caricato nessuno. Per l\'audio vale ciò che è scelto ora nelle impostazioni. "Non caricare" li toglie dalla coda, i file restano.',
     '… und {n} weitere':
         '… e altri {n}',
     'Nicht hochladen':
@@ -7321,6 +7321,8 @@ T = {
         'YouTube: caricamenti precedenti rimossi dalla coda: {n}.',
     'YouTube: {n} Uploads von früher freigegeben.':
         'YouTube: caricamenti precedenti approvati: {n}.',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, geht {file} nicht hoch.':
+        'YouTube: non è ancora salvato. Se Fog Scout si chiude prima, {file} non viene caricato.',
     'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start wieder in der Warteschlange.':
         'YouTube: non è ancora salvato. Se Fog Scout si chiude prima, al prossimo avvio {file} è di nuovo in coda.',
     'YouTube: Die Upload-Warteschlange war nicht lesbar und beginnt leer. Die alte Datei liegt als {file} daneben.':

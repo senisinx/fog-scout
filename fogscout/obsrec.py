@@ -1303,8 +1303,9 @@ class Recorder(threading.Thread):
 
     def protect(self, names):
         """1.55.1 (audit E-1): the files the app uses now – queued for YouTube (index names as Job.rel) or open in
-        an editor (absolute paths). Pruning (room, farming days) skips their recordings; set whole on this thread."""
-        self.cmds.put(("protect", frozenset(str(n) for n in names or () if n)))
+        an editor (absolute paths). Pruning (room, farming days) skips their recordings; set whole on this thread.
+        FSC-0032: None = not known yet – no recording is pruned until they are."""
+        self.cmds.put(("protect", None if names is None else frozenset(str(n) for n in names if n)))
 
     def quit(self):
         self._leaving.set()
@@ -1541,7 +1542,7 @@ class Recorder(threading.Thread):
                                                     (rel_path(folder, n) for n in (hit.file, hit.pre) if n) if p}
         # 1.57.174 (audit): not while it waits for its upload or is open in an editor – both know the old name; the
         # flag alone is enough for the page and the cleanup
-        if self.cfg.farming_sub and not both and not in_use(folder, hit, protected_paths(folder, self._protected)):   # both parts
+        if self.cfg.farming_sub and not both and self._protected is not None and not in_use(folder, hit, protected_paths(folder, self._protected)):   # both parts
             dest = os.path.join(folder, FARMING_DIR) if on else folder
             prefix = FARMING_DIR + "/" if on else ""
             try:
@@ -1746,10 +1747,16 @@ class Recorder(threading.Thread):
         self.space = space(self.folder()) if self.cfg.on else Space(t=self._space_t)
         self.space.broken = self.cfg.on and self.drive_broken
 
+    def _prune(self, folder, recs, limit, new):
+        """Room for the next one (``prune``), never by the one just filed. Files in use not known: only measured."""
+        if self._protected is None:
+            return prune(folder, recs, 0, reserve=0)
+        return prune(folder, recs, limit, protect=self._protected | {new})
+
     def _expire_farming(self, force=False):
         """1.8.23: once an hour (and after each saved round) the farming recordings older than ``farming_days``
         go – index entries and their files, nothing else."""
-        if not self.cfg.on or not self.cfg.farming_days or (not force and time.time() - self._farming_t < FARMING_CHECK_S):
+        if self._protected is None or not self.cfg.on or not self.cfg.farming_days or (not force and time.time() - self._farming_t < FARMING_CHECK_S):
             return
         self._farming_t = time.time()
         folder = self.folder()
@@ -2377,7 +2384,7 @@ class Recorder(threading.Thread):
         try:
             save_index(folder, recs)     # 1.38.24 (review STAB-3): the round is in the index before anything is deleted
             # never the one just filed: "saved" is said of it below (it may go when the next one needs the room)
-            recs, deleted = prune(folder, recs, limit, protect=self._protected | {entry.file})
+            recs, deleted = self._prune(folder, recs, limit, entry.file)
             save_index(folder, recs)     # … and again with the sizes prune measured and without what it deleted
         except OSError as e:             # 1.57.174: locked during the join – the entry kept its marks from before it
             log.info("Aufnahme-Index gesperrt, wird nachgetragen: %s", e)
@@ -2449,8 +2456,7 @@ class Recorder(threading.Thread):
                 for k in ("file", "marks", "pre", "pre_s", "inputs", "events", "extra"):
                     setattr(hit, k, getattr(entry, k))
             save_index(folder, recs)
-            recs, deleted = prune(folder, recs, int(self.cfg.limit_gb) * 1024 ** 3,
-                                  protect=self._protected | {entry.file})
+            recs, deleted = self._prune(folder, recs, int(self.cfg.limit_gb) * 1024 ** 3, entry.file)
             save_index(folder, recs)
         except OSError:
             self._later(lambda: self._index_later(folder, entry, ident, first), entry.file)

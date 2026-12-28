@@ -232,7 +232,8 @@ def test_the_app_queues_rounds_on_request_and_clips_by_themselves(app_root, tmp_
         app._youtube_setting()
         assert app.settings.get("youtube_playlists") is True
         assert (app.settings.get("youtube_playlist_clip"), app.settings.get("youtube_playlist_round")) == ("PL1", "PL2")
-        assert cfg[-1][1] == {"manage": True, "playlists": {"clip": "PL1", "round": "PL2"}, "one_sound": True}
+        assert cfg[-1][1] == {"manage": True, "playlists": {"clip": "PL1", "round": "PL2"}, "one_sound": True,
+                               "sources": obsrec.SOURCES}
         app._yt_playlists_fill()                                                    # re-filled: the pick stays
         assert app.yt_pl_vars["round"].get() == "Runden"
         app._youtube_event("playlist", {"rel": "Clips/clip1.mp4", "kind": "clip", "ok": True, "playlist": "PL1", "why": ""})

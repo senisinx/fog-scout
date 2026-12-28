@@ -7311,8 +7311,8 @@ T = {
         'YouTube: 대기열에 추가되지 않음 – {file}: {why}',
     'Wartende YouTube-Uploads':
         '대기 중인 YouTube 업로드',
-    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
-        '이전 업로드가 아직 대기 중입니다({n}):\n\n{files}\n\nYouTube에 업로드할까요? 답변할 때까지 하나도 업로드되지 않습니다. ‘업로드 안 함’을 누르면 대기열에서 빠지고 파일은 그대로 남습니다.',
+    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. Für den Ton gilt, was jetzt in den Einstellungen gewählt ist. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
+        '이전 업로드가 아직 대기 중입니다({n}):\n\n{files}\n\nYouTube에 업로드할까요? 답변할 때까지 하나도 업로드되지 않습니다. 소리에는 지금 설정에서 선택한 내용이 적용됩니다. ‘업로드 안 함’을 누르면 대기열에서 빠지고 파일은 그대로 남습니다.',
     '… und {n} weitere':
         '… 외 {n}개',
     'Nicht hochladen':
@@ -7321,6 +7321,8 @@ T = {
         'YouTube: 이전 업로드 {n}개를 대기열에서 뺐습니다.',
     'YouTube: {n} Uploads von früher freigegeben.':
         'YouTube: 이전 업로드 {n}개를 허용했습니다.',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, geht {file} nicht hoch.':
+        'YouTube: 아직 저장되지 않았습니다. 저장되기 전에 Fog Scout가 종료되면 {file}은(는) 업로드되지 않습니다.',
     'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start wieder in der Warteschlange.':
         'YouTube: 아직 저장되지 않았습니다. 저장되기 전에 Fog Scout가 종료되면 다음 시작 때 {file}이(가) 다시 대기열에 있습니다.',
     'YouTube: Die Upload-Warteschlange war nicht lesbar und beginnt leer. Die alte Datei liegt als {file} daneben.':

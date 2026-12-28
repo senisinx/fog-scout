@@ -1,5 +1,6 @@
 """The repository is public (security check, Oct 2026): no runtime files and nothing that looks like a secret in the
 tracked files. A cheap guard, not a scanner – it only catches the obvious kinds again."""
+import fnmatch
 import os
 import re
 import shutil
@@ -11,7 +12,7 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # CLAUDE.md "Laufzeitdateien, nicht committen"
-RUNTIME = re.compile(r"(^|/)((settings|youtube_queue)\.json(\.broken)?|(fogscout|dbdmapscout)\.log|diagnose\.txt|rounds\.jsonl|"
+RUNTIME = re.compile(r"(^|/)((settings|youtube_queue)\.json(\.broken)?|\.youtube_queue\.json\..*\.tmp|(fogscout|dbdmapscout)\.log|diagnose\.txt|rounds\.jsonl|"
                      r"official\.jsonl|(rounds|official)-archive\.jsonl|update_status\.txt|(fogscout|dbdmapscout)-crash(-last)?\.txt|"
                      r"(fogscout|dbdmapscout)-matches.*\.json|(fogscout|dbdmapscout)-structure\.json)$|"
                      r"(^|/)(debug|user_maps|cache|backup|\.venv)/|^corpus/")
@@ -33,6 +34,15 @@ def _tracked():
 
 def test_no_runtime_file_is_tracked():
     assert [p for p in _tracked() if RUNTIME.search(p)] == []
+
+
+def test_what_a_broken_off_write_of_the_queue_leaves_is_known():
+    """FSC-0032: fsops.tmp_name beside youtube_queue.json – titles and upload addresses."""
+    from fogscout import fsops
+    name = os.path.basename(fsops.tmp_name("youtube_queue.json"))
+    assert RUNTIME.search(name) and RUNTIME.search("x/" + name)
+    with open(os.path.join(ROOT, ".gitignore"), encoding="utf-8") as fh:
+        assert any(fnmatch.fnmatch(name, line.strip()) for line in fh if line.startswith(".youtube"))
 
 
 def test_no_tracked_text_file_holds_a_key_or_token():

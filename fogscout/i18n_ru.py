@@ -7311,8 +7311,8 @@ T = {
         'YouTube: не поставлено в очередь — {file}: {why}',
     'Wartende YouTube-Uploads':
         'Ожидающие загрузки на YouTube',
-    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
-        'Ещё ожидают прежние загрузки ({n}):\n\n{files}\n\nЗагрузить их на YouTube? До вашего ответа ни одна из них не загружается. «Не загружать» убирает их из очереди, файлы остаются.',
+    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. Für den Ton gilt, was jetzt in den Einstellungen gewählt ist. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
+        'Ещё ожидают прежние загрузки ({n}):\n\n{files}\n\nЗагрузить их на YouTube? До вашего ответа ни одна из них не загружается. Для звука действует то, что сейчас выбрано в настройках. «Не загружать» убирает их из очереди, файлы остаются.',
     '… und {n} weitere':
         '… и ещё {n}',
     'Nicht hochladen':
@@ -7321,6 +7321,8 @@ T = {
         'YouTube: прежних загрузок убрано из очереди: {n}.',
     'YouTube: {n} Uploads von früher freigegeben.':
         'YouTube: прежних загрузок разрешено: {n}.',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, geht {file} nicht hoch.':
+        'YouTube: это ещё не сохранено. Если Fog Scout закроется раньше, {file} не будет загружен.',
     'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start wieder in der Warteschlange.':
         'YouTube: это ещё не сохранено. Если Fog Scout закроется раньше, при следующем запуске {file} снова будет в очереди.',
     'YouTube: Die Upload-Warteschlange war nicht lesbar und beginnt leer. Die alte Datei liegt als {file} daneben.':

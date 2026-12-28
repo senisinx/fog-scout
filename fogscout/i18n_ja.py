@@ -7311,8 +7311,8 @@ T = {
         'YouTube：待機リストに追加されませんでした – {file}：{why}',
     'Wartende YouTube-Uploads':
         '待機中の YouTube アップロード',
-    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
-        '以前のアップロードがまだ待機しています（{n}）：\n\n{files}\n\nYouTube にアップロードしますか？回答するまでどれもアップロードされません。「アップロードしない」で待機リストから外れます。ファイルは残ります。',
+    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. Für den Ton gilt, was jetzt in den Einstellungen gewählt ist. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
+        '以前のアップロードがまだ待機しています（{n}）：\n\n{files}\n\nYouTube にアップロードしますか？回答するまでどれもアップロードされません。音声には、設定で現在選択されている内容が使われます。「アップロードしない」で待機リストから外れます。ファイルは残ります。',
     '… und {n} weitere':
         '… 他 {n} 件',
     'Nicht hochladen':
@@ -7321,6 +7321,8 @@ T = {
         'YouTube：以前のアップロード {n} 件を待機リストから外しました。',
     'YouTube: {n} Uploads von früher freigegeben.':
         'YouTube：以前のアップロード {n} 件を許可しました。',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, geht {file} nicht hoch.':
+        'YouTube：この変更はまだ保存されていません。保存前に Fog Scout が終了すると、{file} はアップロードされません。',
     'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start wieder in der Warteschlange.':
         'YouTube：この変更はまだ保存されていません。保存前に Fog Scout が終了すると、次回起動時に {file} が待機リストに戻ります。',
     'YouTube: Die Upload-Warteschlange war nicht lesbar und beginnt leer. Die alte Datei liegt als {file} daneben.':

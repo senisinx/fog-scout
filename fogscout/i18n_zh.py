@@ -7311,8 +7311,8 @@ T = {
         'YouTube：未加入队列 – {file}：{why}',
     'Wartende YouTube-Uploads':
         '等待中的 YouTube 上传',
-    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
-        '还有以前的上传在等待（{n}）：\n\n{files}\n\n要把它们上传到 YouTube 吗？在你回答之前都不会上传。“不上传”会将它们移出队列，文件会保留。',
+    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. Für den Ton gilt, was jetzt in den Einstellungen gewählt ist. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
+        '还有以前的上传在等待（{n}）：\n\n{files}\n\n要把它们上传到 YouTube 吗？在你回答之前都不会上传。声音以设置中当前的选择为准。“不上传”会将它们移出队列，文件会保留。',
     '… und {n} weitere':
         '……以及另外 {n} 个',
     'Nicht hochladen':
@@ -7321,6 +7321,8 @@ T = {
         'YouTube：已将 {n} 个以前的上传移出队列。',
     'YouTube: {n} Uploads von früher freigegeben.':
         'YouTube：已允许 {n} 个以前的上传。',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, geht {file} nicht hoch.':
+        'YouTube：此更改尚未保存。如果 Fog Scout 在保存前退出，{file} 将不会上传。',
     'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start wieder in der Warteschlange.':
         'YouTube：此更改尚未保存。如果 Fog Scout 在保存前退出，下次启动时 {file} 会重新出现在队列中。',
     'YouTube: Die Upload-Warteschlange war nicht lesbar und beginnt leer. Die alte Datei liegt als {file} daneben.':

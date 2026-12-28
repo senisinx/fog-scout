@@ -5778,8 +5778,8 @@ EN = {
         'YouTube: not queued – {file}: {why}',
     'Wartende YouTube-Uploads':
         'Waiting YouTube uploads',
-    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
-        'Uploads from earlier are still waiting ({n}):\n\n{files}\n\nShould they be uploaded to YouTube? None of them goes up until you answer. "Do not upload" takes them out of the queue, the files stay.',
+    'Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen werden? Bis zu deiner Antwort geht keiner davon hoch. Für den Ton gilt, was jetzt in den Einstellungen gewählt ist. „Nicht hochladen“ nimmt sie aus der Warteschlange, die Dateien bleiben.':
+        'Uploads from earlier are still waiting ({n}):\n\n{files}\n\nShould they be uploaded to YouTube? None of them goes up until you answer. The sound follows what is chosen in the settings now. "Do not upload" takes them out of the queue, the files stay.',
     '… und {n} weitere':
         '… and {n} more',
     'Nicht hochladen':
@@ -5788,6 +5788,8 @@ EN = {
         'YouTube: uploads from earlier removed from the queue: {n}.',
     'YouTube: {n} Uploads von früher freigegeben.':
         'YouTube: uploads from earlier approved: {n}.',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, geht {file} nicht hoch.':
+        'YouTube: this is not saved yet. If Fog Scout ends before it is, {file} is not uploaded.',
     'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start wieder in der Warteschlange.':
         'YouTube: this is not saved yet. If Fog Scout ends before it is, {file} is in the queue again at the next start.',
     'YouTube: Die Upload-Warteschlange war nicht lesbar und beginnt leer. Die alte Datei liegt als {file} daneben.':

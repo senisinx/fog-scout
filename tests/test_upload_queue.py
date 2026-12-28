@@ -1,6 +1,7 @@
 """FSC-0032: the queue of the YouTube upload lies in a file of its own – one list, written before anything is sent that
 counts or cannot be taken back. Google is the fake one of test_ytupload; no thread: the steps are driven by hand."""
 import copy
+import http.client
 import inspect
 import json
 import os
@@ -12,6 +13,7 @@ import pytest
 
 from fogscout import config, diagnose, fsops, obsrec, spotify, takeover, ytupload as yt
 from fogscout.app_qt import QtShell
+from fogscout.app_recordings import RecordingsTab
 from fogscout.app_settings import SettingsTab
 from fogscout.app_youtube import YouTubeUpload
 import test_ytupload
@@ -29,14 +31,15 @@ class Crash(BaseException):
 class Desk:
     """An uploader with its file, the folder of the recordings and the events the app gets."""
 
-    def __init__(self, tmp_path, rows=(), quota=None, playlist=False, start=True):
+    def __init__(self, tmp_path, rows=(), quota=None, playlist=False, start=True, one_sound=False, sources=obsrec.SOURCES):
         self.root, self.store = str(tmp_path), str(tmp_path / yt.QUEUE_FILE)
         self.folder, self.events = str(tmp_path / "rec"), []
-        self.up = yt.Uploader(lambda kind, d: self.events.append((kind, d)), opener=lambda url: False, store=self.store)
+        self.up = yt.Uploader(lambda kind, d: self.events.append((kind, d)), opener=lambda url: False, store=self.store,
+                              cache=str(tmp_path / "cache" / "youtube"))
         if start:
             self.up.configure(True, CID, SECRET, "private", spotify.protect("ref-ok"), list(rows), quota, manage=playlist,
-                              playlists={"clip": "PL1"} if playlist else {})
-            self.up.set_state(False, obsrec.SOURCES, self.folder)
+                              playlists={"clip": "PL1"} if playlist else {}, one_sound=one_sound, sources=sources)
+            self.up.set_state(False, sources, self.folder)
             self.drain()
 
     def job(self, rel=REL, size=SIZE, **kw):
@@ -702,7 +705,7 @@ def test_a_locked_file_sends_nothing_until_it_can_be_read(small, tmp_path, monke
         assert not d.up.ready and small.inserts == 0 and "nicht lesbar (PermissionError)" in d.up.status
         app = _app(d)
         assert not app._yt_enqueue("round", REL, "", "", "", 0.0) and "Warteschlange ist gerade nicht lesbar" in app.informed[0]
-        assert not d.up.clear() and "unbekannt" in d.up.diag_line() and open(first.store, "rb").read() == before
+        assert "unbekannt" in d.up.diag_line() and open(first.store, "rb").read() == before
     d.run()
     assert [x["rel"] for x in d.told("done")] == [REL] and d.told("queue")[0][0]["rel"] == REL and _videos(small) == 1
 
@@ -858,3 +861,377 @@ def test_the_other_button_of_a_question_can_be_heard():
     s._ask("T", "X", lambda: said.append("yes"))
     s._qt_answer(False)
     assert said == ["no", "yes"]
+
+
+# ------------------------------------------------------------------ an answer that breaks off
+class _Breaks:
+    """Google's answers, the ``at``-th to a PUT broken off while it is read."""
+
+    def __init__(self, at):
+        self.at, self.puts, self.real = at, 0, yt.OPENER
+
+    def open(self, req, timeout=None):
+        try:
+            answer = self.real.open(req, timeout=timeout)
+        except Exception as e:                                # 308 comes as one
+            answer = e
+        if req.get_method() == "PUT":
+            self.puts += 1
+            if self.puts == self.at:
+                raise http.client.IncompleteRead(b"", 5)      # as from read(): inside _call either way
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+
+def _copies(monkeypatch):
+    """No ffmpeg: a round has five tracks, a copy one and as many bytes."""
+    monkeypatch.setattr(yt, "sound_tracks", lambda path, *_a: (1 if "cache" in path else 5, 5.0, True))
+
+    def write(_path, copy_path, *_a, **_k):
+        with open(copy_path, "r+b") as fh:
+            fh.write(b"c" * SIZE)
+        return yt.identity(os.stat(copy_path))
+    monkeypatch.setattr(yt, "write_copy", write)
+
+
+@pytest.mark.parametrize("then", ["goes on", "another sound", "restart"])
+@pytest.mark.parametrize("at", range(1, 6))
+def test_12_an_answer_that_breaks_off_at_any_put_makes_no_second_video(small, tmp_path, monkeypatch, at, then):
+    _copies(monkeypatch)
+    d = Desk(tmp_path, one_sound=True)
+    d.up.add(d.job("r.mkv", kind="round", tracks=0b11111))
+    line = _Breaks(at)
+    monkeypatch.setattr(yt, "OPENER", line)
+    for _i in range(20):
+        d.tick()
+        if line.puts >= at or not d.up.jobs:
+            break
+    assert line.puts == min(at, 3)                            # three chunks: at 4 and 5 nothing broke, the control
+    if at <= 3:
+        assert d.up.jobs[0].ended is (at == 3) and "r.mkv" not in d.up._sent
+    if then == "another sound":
+        d.up.set_sources(("dbd",))
+    elif then == "restart":
+        d.up.flush()
+        first, d = d, Desk(tmp_path, one_sound=True)
+        d.events += first.events
+    d.run()
+    assert _videos(small) == 1 == len(d.told("done")) and not d.told("failed") and d.stored() == []
+    assert small.inserts == (2 if then == "another sound" and at < 3 else 1)
+
+
+@pytest.mark.parametrize("error", [MemoryError, http.client.BadStatusLine, RuntimeError])
+def test_12_whatever_ends_the_last_chunk_google_is_asked_first(small, tmp_path, monkeypatch, error):
+    d = Desk(tmp_path)
+    d.up.add(d.job(size=100))
+    real = yt._call
+
+    def call(url, data=None, headers=None, method=None):
+        out = real(url, data, headers, method)
+        if method == "PUT" and not headers["Content-Range"].startswith("bytes */"):
+            raise error("x")
+        return out
+    monkeypatch.setattr(yt, "_call", call)
+    with pytest.raises(error):
+        d.tick()
+    assert d.up.jobs[0].ended and not d.up._sent
+    d.up._drop_session = lambda _job: pytest.fail("the session is all that knows")
+    d.run()
+    assert _videos(small) == 1 == len(d.told("done"))
+
+
+def test_12_a_last_chunk_stopped_before_it_went_out_is_not_noted_as_sent(small, tmp_path, monkeypatch):
+    """Control: only then is it certain."""
+    d = Desk(tmp_path)
+    d.up.add(d.job(size=100))
+    monkeypatch.setattr(yt, "send_chunk", lambda *_a, **_k: (_ for _ in ()).throw(yt.Interrupted()))
+    d.tick()
+    assert d.up.jobs[0].ended is False and d.up._sent == {REL: 0}
+
+
+def test_12_what_is_given_up_is_out_of_the_file_before_its_copy_goes(small, tmp_path, monkeypatch):
+    d = Desk(tmp_path)
+    d.up.add(d.job(session=small.base + "/upload/youtube/v3/videos?upload_id=old", ended=True))
+    d.up.jobs[0].size, d.up.jobs[0].copy = SIZE, "0" * 16 + ".mp4"
+    d.up._save()
+    seen = []
+
+    def delete(_name):
+        d.up.add(d.job("Clips/b.mp4"))                        # the app's thread writes the file meanwhile
+        seen.append([(r["rel"], r["ended"]) for r in _kept(d.store)["jobs"]])
+    monkeypatch.setattr(d.up, "_delete_copy", delete)
+    d.up._session_gone(d.up.jobs[0])
+    assert seen == [[("Clips/b.mp4", False)]] and d.told("failed")[0]["maybe"]
+
+
+@pytest.mark.parametrize("copied", [False, True])
+def test_11_nothing_is_sent_while_what_goes_up_is_not_stored(small, tmp_path, monkeypatch, copied):
+    """The choice between file and copy is part of the queue: once it could not be written, this turn ends."""
+    _copies(monkeypatch)
+    if not copied:
+        monkeypatch.setattr(yt, "sound_tracks", lambda *_a: (1, 5.0, True))
+    d = Desk(tmp_path, one_sound=True)
+    d.up.add(d.job(mix=True))
+    if not copied:                                            # goes on where an earlier start stopped
+        d.up.jobs[0].session, d.up.jobs[0].size = yt.start_upload(d.up._access(), SIZE, {}), SIZE
+        d.up._save()
+    before, failed = small.inserts, []
+    with monkeypatch.context() as m:
+        _refuse(m, lambda q: not failed and any(j["copy"] for j in q["jobs"]) and not failed.append(1))
+        d.tick()
+    assert failed and small.inserts == before and not any(s["data"] for s in small.sessions.values()) and d.up.unsaved
+    d.run()
+    assert _videos(small) == 1 == small.inserts
+
+
+# ------------------------------------------------------------------ what the file may say
+def _write(tmp_path, *rows, **more):
+    with open(tmp_path / yt.QUEUE_FILE, "w", encoding="utf-8") as fh:
+        json.dump({"jobs": list(rows), "quota": {}, "sound": {"one_sound": False, "sources": list(obsrec.SOURCES)}, **more}, fh)
+
+
+def test_f5_a_stored_row_that_does_not_say_which_file_waits_for_the_answer(small, tmp_path):
+    d = Desk(tmp_path, start=False)
+    known = d.job()
+    d.job("Clips/b.mp4")
+    _write(tmp_path, {"rel": REL, "ident": known.ident}, {"rel": "Clips/b.mp4"}, {"rel": "Clips/c.mp4", "video": "v"})
+    d = Desk(tmp_path)
+    d.tick(5)
+    assert d.up.held() == ["Clips/b.mp4"] == d.stored() and _videos(small) == 1 and d.told("store") == ["ok"]
+    app = _app(d)
+    app._youtube_event("store", "ok")
+    assert "b.mp4" in app._qt_question[1]
+    app._qt_answer(True)
+    d.run()
+    assert _videos(small) == 2 and d.stored() == []
+
+
+@pytest.mark.parametrize("old", [False, True])
+@pytest.mark.parametrize("other", ["Clips/a.mp4", "Clips//a.mp4"])
+def test_each_file_is_read_once(small, tmp_path, old, other):
+    ident = Desk(tmp_path, start=False).job().ident
+    rows = [{"rel": REL, "ident": ident, "title": "first"}, {"rel": other, "ident": ident, "title": "second"}]
+    if not old:
+        _write(tmp_path, *rows)
+    d = Desk(tmp_path, rows if old else ())
+    assert [j.title for j in d.up.jobs] == ["first"]
+    d.up.release({})
+    d.run()
+    assert _videos(small) == 1
+
+
+@pytest.mark.parametrize("more", [{"video": "v"}, {"session": "?"}, {"ended": True}])
+def test_of_two_rows_the_one_that_may_be_up_counts(small, tmp_path, more):
+    if "session" in more:
+        more = {"session": small.base + "/upload/youtube/v3/videos?upload_id=x"}
+    plain = {"rel": REL, "ident": "1-1"}
+    for rows in ([plain, {**plain, **more}], [{**plain, **more}, plain]):
+        _write(tmp_path, *rows)
+        [j] = Desk(tmp_path).up.jobs
+        assert all(getattr(j, k) == v for k, v in more.items())
+    _write(tmp_path, {**plain, **more}, {**plain, "video": "up"})
+    assert [j.video for j in Desk(tmp_path).up.jobs] == [more.get("video", "up")]
+
+
+# ------------------------------------------------------------------ the choice of the sound belongs to the queue
+MIC_OFF = ("dbd", "discord", "other")
+
+
+def _switch(app, what):
+    """The user takes the microphone out, or ticks the one sound."""
+    var = lambda v: types.SimpleNamespace(get=lambda: v)                  # noqa: E731
+    if what == "source":
+        app.rec_clip_src_vars = {k: var(k != "mic") for k in obsrec.SOURCES}
+        app._yt_sound_now()
+        return {"sources": MIC_OFF}
+    app.yt_on_var, app.yt_id_var, app.yt_secret_var, app.yt_pl_var = var(True), var(CID), var("s"), var(False)
+    app.yt_privacy_var, app._yt_privacies, app.yt_pl_vars, app._yt_secret_loaded = var("x"), [], {}, "s"
+    app._yt_voices_text = lambda: None
+    app.yt_sound_var = var(True)
+    app._youtube_setting()
+    return {"one_sound": True}
+
+
+@pytest.mark.parametrize("lost", ["settings", "queue", "nothing"])
+@pytest.mark.parametrize("what", ["source", "box"])
+def test_14_a_choice_that_reached_only_one_of_the_files_is_asked_about(small, tmp_path, monkeypatch, what, lost):
+    d = Desk(tmp_path)
+    d.up.add(d.job())
+    app = _app(d, rec_clip_sources=list(obsrec.SOURCES), youtube_one_sound=False, youtube_client_id=CID)
+    if lost == "settings":
+        app.settings.save = lambda: False
+    with monkeypatch.context() as m:
+        if lost == "queue":
+            _refuse(m, lambda q: True)
+        new = _switch(app, what)
+        if lost == "queue":
+            d.tick(3)
+            assert small.inserts == 0 and d.up.unsaved        # not stored: nothing goes up
+    d2 = Desk(tmp_path, **({} if lost == "settings" else new))            # the program ended; what the settings hold
+    if lost == "nothing":
+        assert not d2.up.held()
+        return
+    d2.tick(5)
+    assert small.inserts == 0 and d2.up.held() == [REL] and d2.told("store") == ["ok"]
+    app2 = _app(d2)
+    app2._youtube_event("store", "ok")
+    assert "Für den Ton gilt, was jetzt in den Einstellungen gewählt ist" in app2._qt_question[1]
+    app2._qt_answer(True)
+    assert not d2.up.held()
+    d3 = Desk(tmp_path, **({} if lost == "settings" else new))            # the answer counts for the choice of then
+    assert d3.up.jobs and not d3.up.held()
+
+
+@pytest.mark.parametrize("sound", [None, 5, {}, {"one_sound": False}, {"one_sound": False, "sources": ["dbd"]}])
+def test_14_a_file_that_does_not_name_this_choice(tmp_path, sound):
+    row, up = {"rel": REL, "ident": "1-1"}, {"rel": "Clips/b.mp4", "video": "v"}
+    _write(tmp_path, row, up, sound=sound)
+    assert Desk(tmp_path).up.held() == [REL]                  # not the one that is up
+    _write(tmp_path, sound=sound)
+    d = Desk(tmp_path)
+    app = _app(d)
+    app._youtube_event("store", "ok")
+    assert not d.up.held() and getattr(app, "_qt_question", None) is None          # nothing waits: nothing to ask
+    d.up.add(d.job())
+    assert not Desk(tmp_path).up.held()                       # queued under the choice of now
+
+
+def test_14_a_choice_made_while_the_queue_was_locked_is_no_deviation(tmp_path, monkeypatch):
+    first = Desk(tmp_path)
+    first.up.add(first.job())
+    with monkeypatch.context() as m:
+        m.setattr(yt, "open", lambda *a, **k: (_ for _ in ()).throw(PermissionError(13, "x")), raising=False)
+        d = Desk(tmp_path)
+        d.up.set_sources(MIC_OFF)
+    assert not d.up.ready
+    d.tick(0)
+    d.up._load()
+    assert d.up.ready and not d.up.held() and _kept(d.store)["sound"]["sources"] == list(MIC_OFF)
+
+
+def test_14_a_choice_makes_no_file_for_who_never_uploads(tmp_path):
+    d = Desk(tmp_path)
+    d.up.set_sources(("dbd",))
+    d.up.configure(False, "", "", "private", one_sound=True)
+    assert not os.path.exists(d.store)
+
+
+def test_14_an_import_after_a_removal_that_is_not_stored_keeps_the_sound(tmp_path, monkeypatch):
+    d = Desk(tmp_path)
+    d.up.add(d.job())
+    with monkeypatch.context() as m:
+        _refuse(m, lambda q: True)
+        assert not d.up.remove(REL) and not d.up.jobs and d.stored() == [REL]
+        data = copy.deepcopy(FILE)
+        assert yt.keep_sound(data, OWN, d.up) and data == OWN
+    assert d.up.flush()
+    data = copy.deepcopy(FILE)
+    assert yt.keep_sound(data, OWN, d.up) == "" and data == FILE
+
+
+def test_18_the_app_says_when_an_upload_is_not_stored(tmp_path, monkeypatch):
+    d = Desk(tmp_path)
+    app = _app(d)
+    d.job()
+    d.job("Clips/b.mp4")
+    assert app._yt_enqueue("clip", REL, "", "", "", 0.0) and len(app.logs) == 1
+    _refuse(monkeypatch, lambda q: True)
+    assert app._yt_enqueue("clip", "Clips/b.mp4", "", "", "", 0.0)
+    assert len(app.logs) == 3 and "noch nicht gespeichert" in app.logs[-1] and "b.mp4" in app.logs[-1]
+
+
+# ------------------------------------------------------------------ while the queue is not known
+def _locked(m, lock):
+    def look(path, *a, **k):
+        if lock[0] and str(path).endswith(yt.QUEUE_FILE):
+            raise PermissionError(13, "locked")
+        return open(path, *a, **k)
+    m.setattr(yt, "open", look, raising=False)
+
+
+def test_a_reset_that_could_not_empty_the_queue_lets_nothing_go_up_unasked(small, tmp_path, monkeypatch):
+    d, lock = Desk(tmp_path), [True]
+    d.up.add(d.job())
+    _locked(monkeypatch, lock)
+    d2, before = Desk(tmp_path), open(d.store, "rb").read()
+    assert not d2.up.clear() and open(d.store, "rb").read() == before
+    lock[0] = False                                           # the program goes on: the restart did not work
+    d2.tick(5)
+    assert d2.up.ready and small.inserts == 0 and d2.up.held() == [REL] and d2.told("store") == ["ok"]
+    assert _kept(d2.store)["jobs"][0]["held"] is True
+
+
+def _tidy(d, tmp_path):
+    """A recorder on the folder of ``d`` with one old farming recording, and the app's part that tells it what is used."""
+    rec = obsrec.Recorder(lambda *_a, **_k: None)
+    rec.cfg = obsrec.Config(on=True, folder=d.folder, farming_days=1, limit_gb=0)
+    rec.folder = lambda: d.folder
+    _video(d.folder, "Farming/x.mkv", 100)
+    obsrec.save_index(d.folder, [obsrec.Recording(t=1000.0, end=1700.0, file="Farming/x.mkv", farming=True)])
+    app = types.SimpleNamespace(youtube=d.up, _yt_queued=set(), recorder=rec, _clip_windows=[])
+
+    def look():
+        """The farming days, then room for a recording just made; is it still there?"""
+        RecordingsTab._rec_protect(app)
+        while not rec.cmds.empty():
+            rec._command(*rec.cmds.get())
+        rec._expire_farming(force=True)
+        if obsrec.load_index(d.folder):
+            rec._prune(d.folder, obsrec.load_index(d.folder), 1, "new.mkv")
+        return os.path.exists(os.path.join(d.folder, "Farming", "x.mkv"))
+    rec.protect(None)                                         # as App does before it starts it
+    return look
+
+
+def test_nothing_is_cleaned_up_before_the_waiting_uploads_are_known(small, tmp_path, monkeypatch):
+    d, lock = Desk(tmp_path), [True]
+    d.up.add(d.job("Farming/x.mkv", kind="round"))
+    _locked(monkeypatch, lock)
+    d2 = Desk(tmp_path)
+    look = _tidy(d2, tmp_path)
+    assert not d2.up.ready and look()
+    lock[0] = False
+    d2.up.paused = True
+    d2.tick()
+    assert d2.up.ready and look()                             # known now, and the app has not looked at its event yet
+    d2.up.remove("Farming/x.mkv")
+    assert not look()                                         # control: nobody waits for it any more
+
+
+def test_without_a_queue_the_cleaning_up_is_not_held_back(tmp_path):
+    """Who never uploads has no file: known at once."""
+    d = Desk(tmp_path)
+    assert not os.path.exists(d.store) and not _tidy(d, tmp_path)()
+
+
+def test_room_is_not_made_either_while_they_are_not_known(tmp_path):
+    d = Desk(tmp_path)
+    _tidy(d, tmp_path)
+    rec = obsrec.Recorder(lambda *_a, **_k: None)
+    recs = obsrec.load_index(d.folder)
+    rec._protected = None
+    assert rec._prune(d.folder, recs, 1, "new.mkv") == (recs, []) and recs[0].size == 100
+    rec._protected = frozenset()
+    assert rec._prune(d.folder, recs, 1, "new.mkv")[1] == ["Farming/x.mkv"]
+
+
+@pytest.mark.parametrize("known", [False, True])
+def test_a_recording_marked_as_farming_keeps_its_name_while_they_are_not_known(tmp_path, known):
+    """Moved into the farming folder, the waiting upload would not find it."""
+    d = Desk(tmp_path)
+    rec = obsrec.Recorder(lambda *_a, **_k: None)
+    rec.cfg = obsrec.Config(on=True, folder=d.folder, farming_sub=True)
+    rec.folder = lambda: d.folder
+    _video(d.folder, "x.mkv", 100)
+    obsrec.save_index(d.folder, [obsrec.Recording(t=1000.0, end=1700.0, file="x.mkv")])
+    rec._protected = frozenset() if known else None
+    rec._set_farming(1000.0, True)
+    [r] = obsrec.load_index(d.folder)
+    assert r.farming and r.file == ("Farming/x.mkv" if known else "x.mkv")
+
+
+def test_the_recorder_is_told_to_wait_before_it_starts():
+    from fogscout.app import App
+    src = inspect.getsource(App.__init__)
+    assert src.index("self.recorder.protect(None)") < src.index("self.recorder.start()")

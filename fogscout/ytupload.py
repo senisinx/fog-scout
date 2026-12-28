@@ -36,6 +36,7 @@ from __future__ import annotations
 import calendar
 import contextlib
 import copy
+import http.client
 import json
 import logging
 import math
@@ -179,12 +180,12 @@ def _call(url: str, data: bytes | None = None, headers: dict | None = None, meth
     except urllib.error.HTTPError as e:
         try:
             body = spotify.read_capped(e, MAX_ERROR_BODY)
-        except (ValueError, OSError):
+        except (ValueError, OSError, http.client.HTTPException):
             body = b""
         if e.code == 308:
             return 308, {k.lower(): v for k, v in e.headers.items()}, body
         raise _error(e.code, body) from None
-    except (urllib.error.URLError, OSError, ValueError) as e:
+    except (urllib.error.URLError, OSError, ValueError, http.client.HTTPException) as e:      # … an answer that broke off
         raise YouTubeError(spotify.safe_text(getattr(e, "reason", None) or e), "net") from None
 
 
@@ -415,6 +416,17 @@ class Job:
         return cls(**fields)
 
 
+def _once(jobs) -> list:
+    """FSC-0032: each file once. Of several the one that may be up already: its video, then its session, else the first."""
+    out = {}
+    for j in jobs:
+        key = os.path.normcase(os.path.normpath(j.rel))
+        rank = (bool(j.video), j.ended or bool(j.session))
+        if key not in out or rank > out[key][0]:
+            out[key] = (rank, j)
+    return [j for _rank, j in out.values()]
+
+
 def identity(st) -> str:
     """1.57.174 (audit): which file a queued name meant (os.stat_result → size and time of the last write). The name
     alone is relative to the recordings folder: with another folder chosen meanwhile, another video of the same name
@@ -633,7 +645,7 @@ def resume_point(access: str, session: str, size: int) -> tuple:
 def keep_sound(data: dict, current: dict, up) -> str:
     """FSC-0032 (user): an import of settings changes nothing about whose voices the waiting uploads carry – ``data`` keeps
     this PC's choice as long as ``up`` has some. The hint for the user, "" = nothing of the file was left out."""
-    if up is None or (up.ready and all(j.video for j in up.jobs)):
+    if up is None or (up.ready and not up.unsaved and all(j.video for j in up.jobs)):    # unsaved: the file may name more
         return ""
     other = [k for k in ("rec_clip_sources", "youtube_one_sound") if k in current and data.get(k) != current[k]]
     data.update({k: copy.deepcopy(current[k]) for k in other})
@@ -711,6 +723,8 @@ class Uploader(threading.Thread):
         self._save_at = 0.0               # … and when it is tried again
         self._stored = False              # … "store" was told
         self._hold_all = False            # what is read waits for the user's yes (hold)
+        self._sound = (False, obsrec.DEFAULT_CLIP_SOURCES)       # the choice of the sound the queue stands under (in its file) …
+        self._began = None                # … and the one this start came with
         self._asked_at = 0.0              # when the last request went out: its answer counts for that day
         self.state = "off"                # off | no_id | login_needed | linking | linked | error
         self.status = _("YouTube: aus")
@@ -738,12 +752,16 @@ class Uploader(threading.Thread):
 
     # ---- UI thread
     def configure(self, on: bool, client_id: str, secret: str, privacy: str, stored_token="", jobs=None, quota=None,
-                  manage: bool = False, playlists=None, one_sound: bool = False):
-        """``jobs``, ``quota``: what the settings hold from before the queue had its own file (_load)."""
+                  manage: bool = False, playlists=None, one_sound: bool = False, sources=None):
+        """``jobs``, ``quota``: what the settings hold from before the queue had its own file (_load). ``sources``: as
+        set_sources, for the first look at the queue."""
+        if self._began is None:
+            self._began = self._sound = self._choice(one_sound, sources)
         self._load(jobs, quota)
         self.cmds.put(("config", (bool(on), str(client_id or "").strip(), str(secret or "").strip(),
                                   str(privacy or "private"), str(stored_token or ""), bool(manage), {str(k): str(v or "") for k, v in dict(playlists or {}).items()},
                                   bool(one_sound))))
+        self._choose(one_sound, sources)
 
     def set_folder(self, folder):
         self.cmds.put(("folder", str(folder or "")))
@@ -751,6 +769,21 @@ class Uploader(threading.Thread):
     def set_sources(self, sources):
         """FSC-0021: the sources of a round's one sound (Config.clip_sources)."""
         self.cmds.put(("sources", tuple(sources)))
+        self._choose(None, sources)
+
+    def _choice(self, one_sound, sources) -> tuple:
+        return (self._sound[0] if one_sound is None else bool(one_sound),
+                self._sound[1] if sources is None else tuple(k for k in obsrec.SOURCES if k in sources))
+
+    def _choose(self, one_sound, sources):
+        """FSC-0032: the user's choice of the sound goes into the queue's file as well: when the settings lose it, the next
+        start sees that and asks (_load)."""
+        with self._lock:
+            now = self._choice(one_sound, sources)
+            if now != self._sound:
+                self._sound = now
+                if self._jobs_loaded and (self.jobs or self.unsaved):
+                    self._save()
 
     def set_paused(self, paused: bool):
         self.cmds.put(("pause", bool(paused)))
@@ -758,6 +791,7 @@ class Uploader(threading.Thread):
     def set_state(self, paused: bool, sources, folder):
         """FSC-0021: all three at once – between single ones the uploader worked with half of them."""
         self.cmds.put(("state", (bool(paused), tuple(sources), str(folder or ""))))
+        self._choose(None, sources)
 
     def login(self):
         self.cmds.put(("login", None))
@@ -799,9 +833,13 @@ class Uploader(threading.Thread):
         return ok
 
     def clear(self) -> bool:
-        """"Alle Einstellungen zurücksetzen": nothing waits any more. The day's count stays – it is Google's."""
+        """"Alle Einstellungen zurücksetzen": nothing waits any more. The day's count stays – it is Google's.
+        False: not stored – what the file still names waits for the user's yes, now and at the next start."""
         with self._lock:
-            return self.ready and self.remove(*[j.rel for j in self.jobs])
+            if self.ready and self.remove(*[j.rel for j in self.jobs]):
+                return True
+            self.hold()
+            return False
 
     def hold(self):
         """What is stored waits for the user's yes: the settings it was queued under are not there."""
@@ -849,21 +887,23 @@ class Uploader(threading.Thread):
     def _load(self, rows=None, quota=None):
         """Once. Without a file the old values of the settings are taken over: they go up only after the user's yes, and
         a session among them may be one whose last bytes were sent. As soon as the file lies there it alone counts –
-        "store" tells the app to empty the old values. Broken: kept as ``.broken``, starts empty. Not readable now
+        "store" tells the app to empty the old values. The user is asked too when the file was written under another
+        choice of the sound than the settings hold now, and for a row that does not say which file it meant.
+        Broken: kept as ``.broken``, starts empty. Not readable now
         (locked): nothing is known, nothing is sent, tried again (_tick)."""
         with self._lock:
             if self._jobs_loaded:
                 return
             if self._old is None:
                 self._old = (list(rows or []), quota)
-            (rows, quota), old, broken = self._old, bool(self.store), False
+            (rows, quota), old, broken, sound = self._old, bool(self.store), False, None
             try:
                 if self.store:
                     with open(self.store, encoding="utf-8") as fh:
                         d = json.load(fh)
                     if not isinstance(d, dict) or not isinstance(d.get("jobs"), list):
                         raise ValueError("no queue")
-                    rows, quota, old = d["jobs"], d.get("quota"), False
+                    rows, quota, old, sound = d["jobs"], d.get("quota"), False, d.get("sound")
             except FileNotFoundError:
                 pass
             except OSError as e:
@@ -876,21 +916,29 @@ class Uploader(threading.Thread):
                     self._trouble(e)
                     return
                 rows, quota, old, broken = [], None, False, True
-            self._jobs_loaded, self.unsaved = True, ""
-            self.jobs = [j for j in (Job.from_dict(d) for d in rows) if j is not None]
+            self.jobs = _once(j for j in (Job.from_dict(d) for d in rows) if j is not None)
+            self._jobs_loaded, self.unsaved = True, ""    # after the jobs: the app protects their files (_rec_protect)
             self.quota = Quota.from_dict(quota)
             self._untold = {j.rel for j in self.jobs if j.video}          # FSC-0021: the index may not have the link
             if old:
                 for j in self.jobs:
                     j.ended = bool(j.session)
-            if old or self._hold_all:
+            if old or self._hold_all or (self.store and sound != self._sound_row(self._began)):
                 self._hold_jobs()
+            elif self.store:
+                for j in self.jobs:
+                    j.held = j.held or not (j.ident or j.video)
             if broken:
                 self._tell("store", "broken")
-            if broken or self._hold_all or (old and (rows or quota)):
+            if broken or self._hold_all or (old and (rows or quota)) or (self.jobs and self._sound != self._began):
                 self._save()
             elif self.store and not old:
                 self._told_store()
+
+    @staticmethod
+    def _sound_row(choice) -> dict:
+        one_sound, sources = choice or (False, ())
+        return {"one_sound": one_sound, "sources": list(sources)}
 
     def _trouble(self, e: Exception):
         self.unsaved, self._save_at = e.__class__.__name__, time.time() + RETRY_S
@@ -907,8 +955,8 @@ class Uploader(threading.Thread):
             if not self._jobs_loaded:                     # what lies there is not known: never written over
                 return False
             try:
-                fsops.write_atomic(self.store, json.dumps({"jobs": self.rows(), "quota": asdict(self.quota)},
-                                                          indent=2).encode("utf-8"))
+                fsops.write_atomic(self.store, json.dumps({"jobs": self.rows(), "quota": asdict(self.quota),
+                                                           "sound": self._sound_row(self._sound)}, indent=2).encode("utf-8"))
             except (OSError, ValueError) as e:
                 self._trouble(e)
                 return False
@@ -1466,12 +1514,12 @@ class Uploader(threading.Thread):
             self._asked_at = time.time()
             try:
                 how, at = send_chunk(access, job.session, "", start, size, source=source, stop=self._must_stop)
-            except YouTubeError as e:                     # FSC-0021: Google may have it all, only the answer got lost –
-                self._sent.pop(job.rel, None)             # asked before anything else (_work), whatever is chosen by then
-                job.ended = job.ended or e.reason == NO_ID
-                raise
-            except BaseException:                         # stopped before it went out
+            except (Interrupted, OtherFile):              # stopped before it went out, for certain
                 job.ended = False
+                raise
+            except BaseException as e:                    # FSC-0021: Google may have it all, only the answer got lost –
+                self._sent.pop(job.rel, None)             # asked before anything else (_work), whatever is chosen by then
+                job.ended = job.ended or getattr(e, "reason", "") == NO_ID
                 raise
             if how == "done":
                 self._uploaded(job, at, access)
@@ -1558,7 +1606,8 @@ class Uploader(threading.Thread):
         seconds, only, sound = looked or original()
         if sound is None and only:                        # a session open for it sends this very file: it goes on
             job.copy, job.copy_mix = PLAIN, mix
-            self._queue_changed()
+            if not self._queue_changed():
+                raise NotStored()
             return False
         sound = sound or ("", "0:a:0")                    # something besides picture and sound in it: left out
         self._drop_session(job)                           # of the whole file
@@ -1585,7 +1634,8 @@ class Uploader(threading.Thread):
             raise
         job.copy, job.copy_ident, job.copy_mix = name, ident, mix
         self._checked.add(key())
-        self._queue_changed()
+        if not self._queue_changed():
+            raise NotStored()
         return True
 
     def _drop_copy(self, job: Job):
@@ -1708,11 +1758,12 @@ class Uploader(threading.Thread):
             self._hold(job, why, True)
             return
         there, maybe = self._has(job), job.ended and not job.video
+        if there:
+            self._forget(job)
+            self._queue_changed()                         # before its copy goes: with it the session and ``ended`` go
         self._drop_copy(job)
         if not there:                                     # taken out meanwhile: nobody waits for it
             return
-        self._forget(job)
-        self._queue_changed()
         if job.video:                                     # FSC-0021: it is up – only its playlist did not work
             self._tell("playlist", {"rel": job.rel, "kind": job.kind, "ok": False, "playlist": self._playlist_for(job), "why": why})
             self._say(_("YouTube: hochgeladen, aber nicht in die Playlist – {why}", why=why), False)

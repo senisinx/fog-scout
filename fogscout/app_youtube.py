@@ -16,6 +16,12 @@ from .lobby import killer_label_en
 FOLDER_EVERY_S = 5.0      # recorder.folder() asks every drive letter on Windows – not four times a second
 
 
+def sound_sources(settings) -> tuple:
+    """The sources chosen for the one sound of a round (the instant clips' own)."""
+    chosen = settings.get("rec_clip_sources") or ()
+    return tuple(k for k in obsrec.SOURCES if k in chosen)
+
+
 class YouTubeUpload:
     def _youtube_init(self):
         self.youtube = ytupload.Uploader(lambda kind, data: self.events.put(("youtube", kind, data)),
@@ -149,7 +155,7 @@ class YouTubeUpload:
             self.settings.set("youtube_one_sound", one_sound)
         self.youtube.configure(on, cid, secret, privacy, self.settings.get("youtube_token", ""),
                                self.settings.get("youtube_queue") or [], self.settings.get("youtube_quota") or {},
-                               manage=manage, playlists=playlists, one_sound=one_sound)
+                               manage=manage, playlists=playlists, one_sound=one_sound, sources=sound_sources(self.settings))
         if sound and not self.settings.save():               # FSC-0032: at once – the program may end before _save_soon
             self._save_soon()
         self._yt_mirror(self.youtube.rows())
@@ -158,7 +164,7 @@ class YouTubeUpload:
         """FSC-0032: a source for the one sound was ticked or taken out: the uploader learns it and the disk has it before
         anything that can take long – looking for the recordings folder took seconds, and the old choice went up."""
         self.settings.set("rec_clip_sources", [k for k in obsrec.SOURCES if self.rec_clip_src_vars[k].get()])
-        self.youtube.set_sources(self.settings.get("rec_clip_sources"))
+        self.youtube.set_sources(sound_sources(self.settings))
         if not self.settings.save():
             self._save_soon()
 
@@ -263,8 +269,7 @@ class YouTubeUpload:
         # 1.38.23 (PERF-7): off, nothing queued and no copy left over – no drive lookup
         if (yt.on or yt.jobs or yt.sweeping) and now - self._yt_folder_at >= FOLDER_EVERY_S:
             self._yt_folder, self._yt_folder_at = self.recorder.folder() or "", now
-        chosen = self.settings.get("rec_clip_sources") or ()
-        state = (self._yt_pause_wanted(), self._yt_folder, tuple(k for k in obsrec.SOURCES if k in chosen))
+        state = (self._yt_pause_wanted(), self._yt_folder, sound_sources(self.settings))
         if state != self._yt_sent:
             self._yt_sent = state
             yt.set_state(state[0], state[2], state[1])    # FSC-0021: at once, never half of it
@@ -357,7 +362,8 @@ class YouTubeUpload:
 
     def _yt_ask_held(self):
         """FSC-0032 (user): asked once, for all together, whether uploads of an older version (or of settings that are
-        gone, _youtube_init) still go up. Until then none of them does; the answer is kept in the queue. Closing the
+        gone, _youtube_init, or chose another sound, Uploader._load) still go up.
+        Until then none of them does; the answer is kept in the queue. Closing the
         question is a no: the files stay, and what is up cannot be taken back."""
         held = self.youtube.held()
         if not held:
@@ -367,7 +373,8 @@ class YouTubeUpload:
             names.append(_("… und {n} weitere", n=len(held) - len(names)))
         self._ask(_("Wartende YouTube-Uploads"),
                   _("Es warten noch Uploads von früher ({n}):\n\n{files}\n\nSollen sie zu YouTube hochgeladen "
-                    "werden? Bis zu deiner Antwort geht keiner davon hoch. „Nicht hochladen“ nimmt sie aus der "
+                    "werden? Bis zu deiner Antwort geht keiner davon hoch. Für den Ton gilt, was jetzt in den Einstellungen "
+                    "gewählt ist. „Nicht hochladen“ nimmt sie aus der "
                     "Warteschlange, die Dateien bleiben.", n=len(held), files="\n".join(names)),
                   lambda: self._yt_held_answer(True), ok_text=_("Hochladen"), cancel_text=_("Nicht hochladen"),
                   unasked=True, no=lambda: self._yt_held_answer(False))
@@ -434,13 +441,16 @@ class YouTubeUpload:
         rnd = next((r for r in self._joined().rounds if r.t == start), None) if start else None
         role, killer = self._who_played(SimpleNamespace(role=role, killer=killer), rnd)
         title, text = ytupload.describe(kind, label or "", self._yt_who(role, killer), t, seconds)
-        yt.add(ytupload.Job(rel=rel.replace(os.sep, "/"), kind=kind, title=title, description=text,
-                            ident=ident, tracks=tracks if type(tracks) is int and tracks > 0 else 0,
-                            mix=mix is True))
+        stored = yt.add(ytupload.Job(rel=rel.replace(os.sep, "/"), kind=kind, title=title, description=text,
+                                     ident=ident, tracks=tracks if type(tracks) is int and tracks > 0 else 0,
+                                     mix=mix is True))
         self._yt_queued.add(rel)
         self._yt_up = self._yt_up - {rel}
         self._rec_dirty = True
         self._log(_("YouTube: in die Warteschlange – {file}", file=os.path.basename(rel)), "System")
+        if not stored:
+            self._log(_("YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, geht {file} nicht hoch.",
+                        file=os.path.basename(rel)), "Fehler")
         return True
 
     def _yt_dequeue(self, rel: str):
