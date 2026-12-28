@@ -206,7 +206,7 @@ def test_an_upload_job_keeps_no_value_of_the_wrong_type():
     assert ytupload.Job.from_dict({"rel": 5}) is None and ytupload.Job.from_dict({"rel": ["a.mkv"]}) is None
     j = ytupload.Job.from_dict({"rel": "Clips/a.mp4", "kind": 7, "title": None, "description": [], "added": "x",
                                 "session": 3, "size": "x", "attempts": -2, "video": {}})
-    assert j == ytupload.Job(rel="Clips/a.mp4", kind="round")               # FSC-0021: not known what it is – the stricter
+    assert j == ytupload.Job(rel="Clips/a.mp4", kind="round", look=True)    # FSC-0021: not known what it is – the stricter
     for added in (float("nan"), float("inf"), 10 ** 400, True):
         assert ytupload.Job.from_dict({"rel": "a.mkv", "added": added}).added == 0.0
     assert ytupload.Job.from_dict({"rel": "a.mkv", "kind": "other"}).kind == "round"
@@ -214,12 +214,12 @@ def test_an_upload_job_keeps_no_value_of_the_wrong_type():
             "attempts": 2, "video": "abc"}
     assert dataclasses.asdict(ytupload.Job.from_dict(good)) == dict(
         good, session="", ident="", tracks=0, copy="", copy_ident="", copy_mix="", mix=False,
-        ended=False, held=False)                          # a good one as stored
+        ended=False, held=False, look=True)               # a good one as stored; no mark: an older version's
     rnd = random.Random(20261204)
     seen = 0
     for _ in range(ROUNDS * 2):
         d = {k: _junk(rnd) for k in ("kind", "title", "description", "added", "session", "size", "attempts",
-                                     "video", "tracks", "copy", "copy_ident", "copy_mix", "mix", "ended", "held")
+                                     "video", "tracks", "copy", "copy_ident", "copy_mix", "mix", "ended", "held", "look")
              if rnd.random() < 0.7}
         assert ytupload.Job.from_dict({**d, "rel": _junk(rnd)}) is None, d        # junk is no file name of a video …
         d["rel"] = "Clips/a.mp4"                                     # … FSC-0021: with one the checks below are reached

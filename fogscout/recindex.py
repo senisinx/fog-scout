@@ -250,6 +250,21 @@ def in_use(folder: str, r: Recording, paths: set) -> bool:
     return False
 
 
+def _used_now(folder: str, protect):
+    """FSC-0071: ``used(r)``, asked right before ``r`` is deleted. ``protect``: the names, or what tells them as they are now
+    (None = not known: nothing goes) – the app adds one while the files before it are being deleted. Their paths are worked
+    out again only when the names are others."""
+    known, paths = None, set()
+
+    def used(r: Recording) -> bool:
+        nonlocal known, paths
+        names = protect() if callable(protect) else protect
+        if names is not None and names != known:
+            known, paths = names, protected_paths(folder, names)
+        return names is None or in_use(folder, r, paths)
+    return used
+
+
 def used_bytes(recs) -> int:
     """What the recordings take on the disk: a video that two entries name counts once."""
     sizes = {}
@@ -292,12 +307,11 @@ def prune_farming(folder: str, recs: list[Recording], days: int, now: float | No
     """Delete the expired farming recordings (``expired_farming``) – only files named in the index, only inside
     ``folder``; 1.55.1: never one in ``protect`` (queued for upload, open in an editor – ``protected_paths``; it
     goes on a later look). Returns (entries left, files deleted)."""
-    paths = protected_paths(folder, protect)
-    gone = [r for r in expired_farming(recs, days, time.time() if now is None else now)
-            if not in_use(folder, r, paths)]
+    used = _used_now(folder, protect)
+    gone = [r for r in expired_farming(recs, days, time.time() if now is None else now) if not used(r)]
     deleted, failed = [], []
     keep = shared_files(folder, recs, gone)
-    gone_ids = {id(r) for r in gone if _delete_entry(folder, r, keep, deleted, failed)}
+    gone_ids = {id(r) for r in gone if not used(r) and _delete_entry(folder, r, keep, deleted, failed)}
     _failed("Farming-Aufnahmen aufräumen", failed)
     left = [r for r in recs if id(r) not in gone_ids]
     return left, deleted
@@ -336,16 +350,17 @@ def prune(folder: str, recs: list[Recording], limit: int, reserve: int = RESERVE
         except OSError:
             free = reserve
     total = sum(sizes.values())
-    paths = protected_paths(folder, protect)
-    failed = []
-    for r in sorted([r for r in left if not r.keep and not adopted(r) and not in_use(folder, r, paths)],
+    failed, used = [], _used_now(folder, protect)
+    for r in sorted([r for r in left if not r.keep and not adopted(r)],
                     key=lambda r: (prune_rank(r), r.t)):
         if (limit <= 0 or total <= limit) and free >= reserve:
             break
+        if used(r):
+            continue
         keep = shared_files(folder, left, [r])
         if os.path.normcase(os.path.abspath(rel_path(folder, r.file) or "")) in keep:
             continue                        # 1.57.174: another entry has the same video – no room to gain here
-        if not _delete_entry(folder, r, keep, deleted, failed):
+        if used(r) or not _delete_entry(folder, r, keep, deleted, failed):
             continue                        # 1.8.38: not deleted (open in a player): the entry stays and counts –
             #                                 dropped, the file was an orphan no later pass would ever remove
         freed = sum(sizes.pop(p, 0) for p in {os.path.normcase(os.path.abspath(p)) for p in

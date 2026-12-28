@@ -3861,8 +3861,8 @@ T = {
         'YouTube: на канале нет плейлистов — сначала создайте плейлист на YouTube',
     'YouTube: Playlists nicht geladen – {why}':
         'YouTube: плейлисты не загружены — {why}',
-    'YouTube: {file} in Playlist „{name}“ einsortiert':
-        'YouTube: {file} добавлен в плейлист «{name}»',
+    'YouTube: {file} in die Playlist einsortiert':
+        'YouTube: {file} добавлен в плейлист',
     'YouTube: {file} hochgeladen, aber nicht in die Playlist – {why}':
         'YouTube: {file} загружен, но не в плейлист — {why}',
     'Berechtigung fehlt – noch einmal „Mit YouTube verbinden“ klicken':
@@ -7007,6 +7007,10 @@ T = {
         'Под именем нового файла находится ссылка.',
     'die Datei ist nicht mehr die, die eingereiht wurde':
         'это уже не тот файл, который был поставлен в очередь',
+    'der Clip ist vielleicht nicht geschnitten – bitte ansehen und von Hand neu einreihen':
+        'возможно, клип не был вырезан — посмотрите его и поставьте в очередь вручную',
+    'die Datei ist inzwischen eine andere':
+        'за это время файл стал другим',
     'die Datei liegt nicht im Aufnahmeordner':
         'файл не находится в папке записей',
     'OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war schon zu Ende':

@@ -2815,7 +2815,8 @@ EN = {
     'YouTube: keine Playlists auf dem Kanal – zuerst auf YouTube eine anlegen':
         'YouTube: no playlists on the channel – create one on YouTube first',
     'YouTube: Playlists nicht geladen – {why}': 'YouTube: playlists not loaded – {why}',
-    'YouTube: {file} in Playlist „{name}“ einsortiert': 'YouTube: {file} sorted into playlist "{name}"',
+    'YouTube: {file} in die Playlist einsortiert':
+        'YouTube: {file} sorted into the playlist',
     'YouTube: {file} hochgeladen, aber nicht in die Playlist – {why}':
         'YouTube: {file} uploaded, but not into the playlist – {why}',
     'Berechtigung fehlt – noch einmal „Mit YouTube verbinden“ klicken':
@@ -5473,6 +5474,10 @@ EN = {
         'A link stands under the name of the new file.',
     'die Datei ist nicht mehr die, die eingereiht wurde':
         'the file is no longer the one that was queued',
+    'der Clip ist vielleicht nicht geschnitten – bitte ansehen und von Hand neu einreihen':
+        'the clip may not have been cut – please have a look at it and queue it again by hand',
+    'die Datei ist inzwischen eine andere':
+        'the file is a different one by now',
     'die Datei liegt nicht im Aufnahmeordner':
         'the file is not in the recordings folder',
     'OBS nimmt inzwischen etwas anderes auf – nicht angefasst, die eigene Aufnahme war schon zu Ende':

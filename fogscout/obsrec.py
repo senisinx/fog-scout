@@ -43,12 +43,12 @@ from .recindex import (  # 1.38.35: index, clips and pruning live there; every n
     CLIPS_DIR, CLIPS_INDEX, CLIP_EXTS, CLIP_KINDS, Clip, DEFAULT_FARMING_DAYS, FARMING_CHECK_S, FARMING_DAYS, INDEX,
     NAME_CHARS, OLD_CLIPS_INDEX, OLD_INDEX, PARTS_CHECK_S, PARTS_WRITING, PART_EXT, PART_STALE_S, RESERVE, Recording,
     SHORT_ROUND_S, STILL_EXTS, Space, VIDEO_EXTS, _COPY_RE, _SPACE, _STAMP_RE, _entry, _finite_num, _index_stamp, _kind_value,
-    _delete_entry, _failed, _open_index, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming,
+    _delete_entry, _failed, _open_index, _used_now, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming,
     own_files, file_name, in_use, list_clips, load_clips, load_index, part_key, protected_paths, prune, prune_farming, prune_rank, save_clips, save_index,
     select_clips, select_recordings, settle_parts, shared_files, space, used_bytes, whole,
     FARMING_SUB, FORECAST_MIN, UNINDEXED_MAX_AGE_S, UNINDEXED_QUIET_S, rounds_left, unindexed_videos, SORTS, sort_items,
     EVENTS_SUFFIX)
-_INDEX_NAMES = (EVENTS_SUFFIX, CLIPS_DIR, CLIPS_INDEX, CLIP_EXTS, CLIP_KINDS, Clip, DEFAULT_FARMING_DAYS, FARMING_CHECK_S, FARMING_DAYS, INDEX, NAME_CHARS, OLD_CLIPS_INDEX, OLD_INDEX, PARTS_CHECK_S, PARTS_WRITING, PART_EXT, PART_STALE_S, RESERVE, Recording, SHORT_ROUND_S, STILL_EXTS, Space, VIDEO_EXTS, _COPY_RE, _SPACE, _STAMP_RE, _entry, _finite_num, _index_stamp, _kind_value, _delete_entry, _open_index, shared_files, _failed, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming, own_files, file_name, in_use, list_clips, load_clips, load_index, part_key, protected_paths, prune, prune_farming, prune_rank, save_clips, save_index, select_clips, select_recordings, settle_parts, space, used_bytes, whole, FARMING_SUB, FORECAST_MIN, UNINDEXED_MAX_AGE_S, UNINDEXED_QUIET_S, rounds_left, unindexed_videos, SORTS, sort_items)   # re-exported
+_INDEX_NAMES = (EVENTS_SUFFIX, CLIPS_DIR, CLIPS_INDEX, CLIP_EXTS, CLIP_KINDS, Clip, DEFAULT_FARMING_DAYS, FARMING_CHECK_S, FARMING_DAYS, INDEX, NAME_CHARS, OLD_CLIPS_INDEX, OLD_INDEX, PARTS_CHECK_S, PARTS_WRITING, PART_EXT, PART_STALE_S, RESERVE, Recording, SHORT_ROUND_S, STILL_EXTS, Space, VIDEO_EXTS, _COPY_RE, _SPACE, _STAMP_RE, _entry, _finite_num, _index_stamp, _kind_value, _delete_entry, _open_index, shared_files, _failed, _used_now, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming, own_files, file_name, in_use, list_clips, load_clips, load_index, part_key, protected_paths, prune, prune_farming, prune_rank, save_clips, save_index, select_clips, select_recordings, settle_parts, space, used_bytes, whole, FARMING_SUB, FORECAST_MIN, UNINDEXED_MAX_AGE_S, UNINDEXED_QUIET_S, rounds_left, unindexed_videos, SORTS, sort_items)   # re-exported
 
 log = logging.getLogger("fogscout")
 
@@ -1306,9 +1306,16 @@ class Recorder(threading.Thread):
 
     def protect(self, names):
         """1.55.1 (audit E-1): the files the app uses now – queued for YouTube (index names as Job.rel) or open in
-        an editor (absolute paths). Pruning (room, farming days) skips their recordings; set whole on this thread.
-        FSC-0032: None = not known yet – no recording is pruned until they are."""
-        self.cmds.put(("protect", None if names is None else frozenset(str(n) for n in names if n)))
+        an editor (absolute paths). Pruning (room, farming days) skips their recordings. FSC-0032: None = not known
+        yet – no recording is pruned until they are. FSC-0071: counts at once, also for a cleaning up under way (_used)."""
+        self._protected = None if names is None else frozenset(str(n) for n in names if n)
+
+    def _used(self, new=()):
+        """For ``prune``/``prune_farming``: the files in use at the moment it is asked, and ``new``."""
+        def now():
+            names = self._protected
+            return None if names is None else names.union(new)
+        return now
 
     def quit(self):
         self._leaving.set()
@@ -1378,8 +1385,6 @@ class Recorder(threading.Thread):
                 if changed and self._game:         # 1.8.42 (user: "Fenster wurde nicht hinterlegt"): a setting
                     self._ready = False            # changed while DBD runs – OBS is set up again within seconds,
                     self._next_check = 0.0         # not only at the next DBD start
-            elif cmd == "protect":
-                self._protected = arg
             elif cmd == "test":
                 self._test(arg)
             elif cmd == "start":
@@ -1580,15 +1585,18 @@ class Recorder(threading.Thread):
 
     def _set_link(self, kind, rel, video_id, folder=None):
         folder = folder or self.folder()
-        if folder is None:
+        if folder is None:                                  # FSC-0071: the drive is away – not forgotten in this session
+            self._later(lambda: self._set_link(kind, rel, video_id))
             return
+        there = readable(folder)
         try:
             found = self._link(kind, rel, video_id, folder)
         except OSError:                                     # 1.57.174: locked – the link of the upload was lost
             found = False
         else:
-            if not found and all(x[2] != rel for x in self._late):
-                return                                      # no such entry, and none on its way
+            # no such entry and none on its way: done with it. FSC-0071: an index on a drive that is away reads as empty –
+            # it was there before and after
+            found = found or (there and readable(folder) and all(x[2] != rel for x in self._late))
         if not found:
             self._later(lambda: self._set_link(kind, rel, video_id, folder))
             return
@@ -1757,7 +1765,7 @@ class Recorder(threading.Thread):
             self._no_room[folder] = next((r.t for r in recs if r.file == new), None)
             return prune(folder, recs, 0, reserve=0)
         self._no_room.pop(folder, None)
-        return prune(folder, recs, limit, protect=self._protected | {new})
+        return prune(folder, recs, limit, protect=self._used({new}))
 
     def _make_room(self):
         """FSC-0032: once the files in use are known, the room that was not made meanwhile (_prune) – with a full drive no
@@ -1771,7 +1779,7 @@ class Recorder(threading.Thread):
         try:
             recs = load_index(folder, strict=True)
             new = {r.file for r in recs if r.t == start}       # it may have another name by now
-            left, deleted = prune(folder, recs, int(self.cfg.limit_gb) * 1024 ** 3, protect=self._protected | new)
+            left, deleted = prune(folder, recs, int(self.cfg.limit_gb) * 1024 ** 3, protect=self._used(new))
             if len(left) != len(recs):
                 save_index(folder, left)
         except OSError as e:
@@ -1792,7 +1800,7 @@ class Recorder(threading.Thread):
         if folder is None:
             return
         recs = load_index(folder, strict=True)
-        left, deleted = prune_farming(folder, recs, int(self.cfg.farming_days), protect=self._protected)
+        left, deleted = prune_farming(folder, recs, int(self.cfg.farming_days), protect=self._used())
         if len(left) != len(recs):
             save_index(folder, left)
         if deleted:
@@ -2166,7 +2174,7 @@ class Recorder(threading.Thread):
                 except ObsError as e:
                     log.info("OBS: kein Vorlauf (%s)", e)
             tracks = self._written_tracks(c)
-            sure_s, begun = self._sure_for(saved), time.monotonic()
+            sure_s, steady = self._sure_for(saved), self._steady
             if c.closed:                               # FSC-0021: the look at the tracks took too long
                 c.connect()
             self._start_record(c)
@@ -2177,7 +2185,7 @@ class Recorder(threading.Thread):
             c.close()
         self._missed = None
         self._free_t = time.time()                      # as by hand: OBS's output is looked at from FREE_CHECK_S on
-        self.active = dict(meta, pre=pre, since=time.time(), marks=[], tracks=tracks, begun=begun, pre_sure_s=sure_s,
+        self.active = dict(meta, pre=pre, since=time.time(), marks=[], tracks=tracks, steady=steady, pre_sure_s=sure_s,
                            sources=sorted(self._routed) if self._routed is not None else None)    # 1.8.23
         if meta.get("early"):
             self._say(_("Nimmt auf – seit dem Ende des Ladebildschirms, wartet auf das Map-Banner"), True)
@@ -2297,7 +2305,8 @@ class Recorder(threading.Thread):
                         raise
                     path = ""                          # stopped without us: nothing of ours left to stop
                 if rec.get("tracks"):                  # FSC-0021: after the stop – nothing here may hold that up
-                    same = self._written_tracks(c) == rec["tracks"] and self._steady[0] <= rec.get("begun", 0.0)
+                    # FSC-0071: the very entry of the start, not its time – the clock may stand still for 15 ms
+                    same = self._written_tracks(c) == rec["tracks"] and self._steady is rec.get("steady")
                     if not same:
                         rec["tracks"] = 0              # changed or set up anew since the start: not known what is where
             finally:
@@ -2720,7 +2729,8 @@ class Recorder(threading.Thread):
                 c.request("SetRecordDirectory", {"recordDirectory": folder})
             except ObsError:
                 log.info("OBS: Aufnahmeordner nicht setzbar – OBS nimmt in seinen eigenen Ordner auf")
-            tracks, begun = self._written_tracks(c), time.monotonic()
+            tracks = self._written_tracks(c)
+            steady = self._steady
             if c.closed:                               # as in _begin
                 c.connect()
             self._start_record(c)
@@ -2730,7 +2740,7 @@ class Recorder(threading.Thread):
         meta.setdefault("t", time.time())
         meta.setdefault("label", _("Aufnahme"))
         self.active = dict(meta, manual=True, pre="", since=time.time(), marks=[], paused_s=0.0, paused_at=None,
-                           tracks=tracks, begun=begun,
+                           tracks=tracks, steady=steady,
                            sources=sorted(self._routed) if self._routed is not None else None)
         self.paused = False
         self._free_t = time.time()

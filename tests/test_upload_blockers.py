@@ -234,6 +234,24 @@ def test_4_a_set_up_that_moves_something_during_the_round_makes_it_uncertain(obs
     assert _tracks_of_a_round(r, tmp_path, between) == 0
 
 
+@pytest.mark.parametrize("manual", [False, True])
+@pytest.mark.parametrize("change, tracks", [(True, 0), (False, 31)])
+def test_4_a_set_up_in_the_same_tick_of_the_clock_as_the_start_counts(obs, tmp_path, monkeypatch, manual, change, tracks):
+    """time.monotonic goes in steps of about 15 ms on Windows (Python 3.12). Control: one that changes nothing."""
+    monkeypatch.setattr(time, "monotonic", lambda: 1000.0)
+    r, _posted = _set_up(obs, tmp_path)
+    if manual:
+        r._manual_start({"label": "Coal Tower"})
+    else:
+        r._begin({"t": time.time(), "label": "Coal Tower"})
+    assert r.active["tracks"] == 31
+    if change:
+        obs.inputs["Spotify"] = {"muted": False}
+    _audio(r)
+    r._finish({})
+    assert obsrec.load_index(str(tmp_path))[-1].extra.get("tracks", 0) == tracks
+
+
 # ---- 1: the answer to somebody who asked for the upload
 def test_1_an_uncertain_clip_is_answered_in_the_window_when_it_was_asked_for(tmp_path):
     from fogscout.app_recordings import RecordingsTab
@@ -396,6 +414,7 @@ def test_6_and_13_a_copy_that_lost_the_sound_is_made_again(fake, tmp_path, five_
     job = {"rel": "Clips/a.mkv", "kind": "clip", "title": "T", "mix": True, "copy": os.path.basename(name),
            "copy_ident": yt.identity(os.stat(name))}
     s = _Sound(tmp_path, five_tracks, jobs=[job])
+    obsrec.save_clips(obsrec.clips_dir(s.folder), [obsrec.Clip(file="a.mkv", t=1.0)])      # made in the editor
     if known:
         s.up._checked.add(os.path.basename(name))
     s.tick()
@@ -689,6 +708,7 @@ def test_20_a_playlist_that_does_not_answer_does_not_hold_up_the_next(fake, tmp_
 def test_20_the_folder_that_comes_a_moment_after_the_start_costs_no_minute(fake, tmp_path):
     folder = str(tmp_path / "rec")
     test_ytupload._video(folder, "Clips/a.mkv", 1000)
+    obsrec.save_clips(obsrec.clips_dir(folder), [obsrec.Clip(file="a.mkv", t=1.0)])
     events = []
     up = yt.Uploader(lambda k, d: events.append((k, d)), cache=str(tmp_path / "c"))
     up.configure(True, test_ytupload.CID, test_ytupload.SECRET, "private", test_ytupload.spotify.protect("ref-ok"),

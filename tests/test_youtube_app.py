@@ -237,7 +237,8 @@ def test_the_app_queues_rounds_on_request_and_clips_by_themselves(app_root, tmp_
         app._yt_playlists_fill()                                                    # re-filled: the pick stays
         assert app.yt_pl_vars["round"].get() == "Runden"
         app._youtube_event("playlist", {"rel": "Clips/clip1.mp4", "kind": "clip", "ok": True, "playlist": "PL1", "why": ""})
-        assert any("clip1.mp4" in str(e) and "„Clips“" in str(e) for e in app._log_entries)
+        assert any("clip1.mp4" in str(e) and "in die Playlist" in str(e) for e in app._log_entries)
+        assert not any("„Clips“" in str(e) or "PL1" in str(e) for e in app._log_entries)       # never which one
         app._youtube_event("playlist", {"rel": "r.mkv", "kind": "round", "ok": False, "playlist": "PL2",
                                         "why": "Berechtigung fehlt"})
         assert any("Berechtigung fehlt" in str(e) for e in app._log_entries)

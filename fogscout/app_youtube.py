@@ -266,8 +266,8 @@ class YouTubeUpload:
         if yt is None:
             return
         now = time.time()
-        # 1.38.23 (PERF-7): off, nothing queued and no copy left over – no drive lookup
-        if (yt.on or yt.jobs or yt.sweeping) and now - self._yt_folder_at >= FOLDER_EVERY_S:
+        # 1.38.23 (PERF-7): off, nothing queued, no copy left over and no link to tell – no drive lookup
+        if (yt.on or yt.jobs or yt.sweeping or yt.told) and now - self._yt_folder_at >= FOLDER_EVERY_S:
             self._yt_folder, self._yt_folder_at = self.recorder.folder() or "", now
         state = (self._yt_pause_wanted(), self._yt_folder, sound_sources(self.settings))
         if state != self._yt_sent:
@@ -307,7 +307,6 @@ class YouTubeUpload:
                 self._yt_old_values()
                 self._yt_ask_held()
         elif kind == "done":
-            self.youtube.told.pop(data.get("rel", ""), None)
             self.recorder.set_link(data.get("kind", "clip"), data.get("rel", ""), data.get("id", ""))
             # 1.38.57 (security review): no video link in the log (it is pasted into issues; an unlisted/private
             # video stays findable) – the link is in the index, reachable per right-click
@@ -336,10 +335,9 @@ class YouTubeUpload:
             else:
                 self._log(_("YouTube: Playlists nicht geladen – {why}", why=data.get("why", "")), "Fehler")
         elif kind == "playlist":
-            file, pid = os.path.basename(data.get("rel", "")), str(data.get("playlist") or "")
+            file = os.path.basename(data.get("rel", ""))
             if data.get("ok"):
-                self._log(_("YouTube: {file} in Playlist „{name}“ einsortiert", file=file,
-                            name=self._yt_pl_names().get(pid, pid)), "System")
+                self._log(_("YouTube: {file} in die Playlist einsortiert", file=file), "System")     # FSC-0071: never its title
             else:
                 self._log(_("YouTube: {file} hochgeladen, aber nicht in die Playlist – {why}", file=file,
                             why=data.get("why", "")), "Fehler")
@@ -385,7 +383,8 @@ class YouTubeUpload:
             self.youtube.remove(*held)
             self._log(_("YouTube: {n} Uploads von früher aus der Warteschlange genommen.", n=len(held)), "System")
             return
-        lost = self.youtube.release({rel: self._yt_ident(rel) for rel in held})
+        folder = self.recorder.folder() or ""                      # FSC-0071: once – it asks every drive letter
+        lost = self.youtube.release({rel: self._yt_ident(rel, folder) for rel in held})
         if len(held) > len(lost):
             self._log(_("YouTube: {n} Uploads von früher freigegeben.", n=len(held) - len(lost)), "System")
         if lost:
@@ -407,7 +406,8 @@ class YouTubeUpload:
 
     def _yt_quit(self):
         """The thread is told to end and waited for a moment (it may still be sending then). Its queue is in its file
-        already; the links of videos that came up are stored here – its events are not looked at any more."""
+        already; the links of videos that came up are stored here – its events are not looked at any more. FSC-0071: they
+        stay in that file as well, and the next start tells them once more."""
         yt = self.youtube
         yt.quit()
         if yt.is_alive():
@@ -421,18 +421,18 @@ class YouTubeUpload:
         return killer_label_en(self._killer_of(killer)) if role == "killer" and killer else (self._role_name(role) or "")
 
     def _yt_enqueue(self, kind: str, rel: str, label: str, role: str, killer: str, t: float, seconds: float = 0.0,
-                    source: float = 0.0, tracks=0, mix=False):
+                    source: float = 0.0, tracks=0, mix=False, ident=""):
         """A file of the recordings folder into the upload queue (nothing twice). ``tracks``: the audio tracks OBS wrote
         into a round, as its index entry says (FSC-0021, 0/None = it does not). ``mix``: a clip's first track is for
         certain the sound chosen for it (Clip.mix). ``source``: the start of the round
         a clip came from (a round's own is ``t``) – 1.57.206: the title names the killer of that round, 1.57.208: and
-        its role (RecordingsTab._who_played)."""
+        its role (RecordingsTab._who_played). ``ident``: the file the user said yes to (_yt_ask_again)."""
         yt = getattr(self, "youtube", None)
         if yt is None or not rel or rel in self._yt_queued:
             return False
         if not self._yt_video(rel):
             return False
-        ident = self._yt_ident(rel)
+        ident = ident or self._yt_ident(rel)
         if not ident or not yt.ready:                             # FSC-0032: another file could go up under its name
             self._yt_not_queued(rel, self._yt_unread() if not ident else _("die Warteschlange ist gerade nicht lesbar"),
                                 show=kind == "round" or rel in self._yt_asked)
@@ -441,10 +441,11 @@ class YouTubeUpload:
         rnd = next((r for r in self._joined().rounds if r.t == start), None) if start else None
         role, killer = self._who_played(SimpleNamespace(role=role, killer=killer), rnd)
         title, text = ytupload.describe(kind, label or "", self._yt_who(role, killer), t, seconds)
+        self._yt_queued.add(rel)
+        self._rec_protect()                                       # FSC-0071: first – cleaning up may be under way
         stored = yt.add(ytupload.Job(rel=rel.replace(os.sep, "/"), kind=kind, title=title, description=text,
                                      ident=ident, tracks=tracks if type(tracks) is int and tracks > 0 else 0,
                                      mix=mix is True))
-        self._yt_queued.add(rel)
         self._yt_up = self._yt_up - {rel}
         self._rec_dirty = True
         self._log(_("YouTube: in die Warteschlange – {file}", file=os.path.basename(rel)), "System")
@@ -483,9 +484,10 @@ class YouTubeUpload:
         return bool(folder) and (os.path.normcase(os.path.abspath(os.path.dirname(path)))
                                  == os.path.normcase(os.path.abspath(obsrec.clips_dir(folder))))
 
-    def _yt_ident(self, rel: str) -> str:
-        """1.57.174: which file is queued (ytupload.identity); "" when it cannot be looked at now."""
-        folder = self.recorder.folder()
+    def _yt_ident(self, rel: str, folder: str | None = None) -> str:
+        """1.57.174: which file is queued (ytupload.identity); "" when it cannot be looked at now. ``folder``: the
+        recordings folder, if it was looked for already ("" = not there)."""
+        folder = self.recorder.folder() if folder is None else folder
         path = obsrec.rel_path(folder, rel) if folder else None
         try:
             return ytupload.identity(os.stat(path)) if path else ""
@@ -507,6 +509,10 @@ class YouTubeUpload:
             return "✓"
         return "…" if rel in self._yt_queued else ""
 
+    def _yt_linking(self, rel: str) -> bool:
+        """FSC-0071: the file's video is up and the index does not have its link yet: no other upload of it until then."""
+        return rel.replace(os.sep, "/") in self.youtube.told
+
     def _yt_waits(self, rel: str) -> bool:
         """The file is still to be sent (not: its video is up and only the playlist is missing)."""
         return rel in self._yt_queued and rel not in self._yt_up
@@ -526,12 +532,24 @@ class YouTubeUpload:
             items += [("youtube", _("Auf YouTube hochladen"), uploadable)]
         return items + [None]
 
-    def _yt_ask_again(self, rel: str, retry) -> bool:
-        """FSC-0057: before a file that has a video goes up once more. The video there stays as it is."""
-        return self._ask(_("Erneut auf YouTube hochladen"),
-                         _("{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. "
-                           "Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.",
-                           file=os.path.basename(rel)), retry, ok_text=_("Hochladen"))
+    def _yt_ask_again(self, rel: str, go):
+        """FSC-0057: before a file that has a video goes up once more. The video there stays as it is. FSC-0071: the yes is
+        for the file that lay there when it was asked: ``go(ident)`` queues that one."""
+        asked = self._yt_ident(rel)
+        if not asked:
+            self._yt_not_queued(rel, self._yt_unread())
+            return
+
+        def yes():
+            now = self._yt_ident(rel)
+            if now == asked:
+                go(asked)
+            else:
+                self._yt_not_queued(rel, _("die Datei ist inzwischen eine andere") if now else self._yt_unread())
+        self._ask(_("Erneut auf YouTube hochladen"),
+                  _("{file} noch einmal hochladen?\n\nDas alte Video bleibt auf YouTube, falls es noch da ist. "
+                    "Der Upload zählt zum Tageslimit. Ist er fertig, führt der Link hier zum neuen Video.",
+                    file=os.path.basename(rel)), yes, ok_text=_("Hochladen"))
 
     def _yt_copy_link(self, video_id: str):
         self.root.clipboard_set(ytupload.video_url(video_id))
