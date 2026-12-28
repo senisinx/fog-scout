@@ -42,9 +42,11 @@ def look_of(o: dict, accent) -> charts.Look:
                        bool(o.get("charts_dense", False)))
 
 
-def samples(o: dict) -> list:
-    """The charts picked, with made-up values (preview, "Overlay testen", moving)."""
-    return [charts.sample(c) for c in charts.picked(o)]
+def samples(o: dict, fields=None) -> list:
+    """The charts picked, with made-up values (preview, "Overlay testen", moving); ``fields``: the system values there
+    are (sysinfo.Places) – no chart of one that is missing (None: all)."""
+    return [charts.sample(c) for c in charts.picked(o)
+            if fields is None or c not in charts.SYSTEM or charts.SYSTEM_FIELDS[c] in fields]
 
 
 class ChartsCard:
@@ -116,6 +118,7 @@ class ChartsCard:
         past = self._charts_from_history(now) if any(c in ("kills", "form", "map", "wait", "time") for c in ids) \
             else {}
         hist = self._hist or {}
+        snap, fields = self._sys_now()
         out = []
         for cid in ids:
             if cid == "score":
@@ -126,7 +129,9 @@ class ChartsCard:
             elif cid == "bp":
                 out.append(charts.bp_chart(self.bloodpoints.balance))
             elif cid in charts.SYSTEM:
-                out.append(charts.system_chart(cid, self._charts_sys.values(cid)))
+                field = charts.SYSTEM_FIELDS[cid]
+                if field in fields:                            # FSC-0074: nobody measures it – no chart
+                    out.append(charts.system_chart(cid, self._charts_sys.values(cid), getattr(snap, field) is None))
             else:
                 out.append(past[cid])
         return out
@@ -149,7 +154,7 @@ class ChartsCard:
         possible = bool(self._media_ctx and (show or editing) and (self.game is not None or editing or forced)
                         and (bar >= layout.MIN_BAR or spot == "custom" or editing))
         sample = editing or (forced and self._hist is None)
-        items = (samples(o) if sample else self._charts_items(time.time())) if on and possible else []
+        items = (samples(o, self._sys_show()[1]) if sample else self._charts_items(time.time())) if on and possible else []
         if not items:
             self._fade_hide("charts", fade)
             self.worker.charts_rect = None

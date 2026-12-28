@@ -309,9 +309,10 @@ class OverlayTab:
                                                   state="readonly", width=38))
         cb.pack(side="left", padx=6)
         cb.bind("<<ComboboxSelected>>", lambda e: self._sysinfo_changed())
-        self._reg("ov.sys_text", ui.Label(sysf, text=_("Im schwarzen Rand, solange die Karte im Match zu sehen ist. GPU-Werte von NVIDIA "
-                               "(Treiber), CPU-Temperatur nur mit HWiNFO („Shared Memory Support“ an) – kein "
-                               "eigener Treiber."),
+        self._reg("ov.sys_text", ui.Label(sysf, text=_("Im schwarzen Rand, solange die Karte im Match zu sehen ist. Das meiste kommt von "
+                               "Windows und vom NVIDIA-Treiber. CPU-Temperatur, CPU-Leistung, Hotspot und FPS misst "
+                               "nur HWiNFO („Shared Memory Support“ an). Fehlt ein Wert, fehlt auch sein Feld. FPS "
+                               "zeigen auch Steam und die Xbox Game Bar, ohne HWiNFO."),
                   style="Dim.TLabel", wraplength=520)).pack(anchor="w", pady=(4, 0))
         self.sysinfo_hint_var = ui.StringVar(value="")
         self._reg("ov.sys_hint", ui.Label(sysf, textvariable=self.sysinfo_hint_var, style="Dim.TLabel",
@@ -343,6 +344,8 @@ class OverlayTab:
         self._reg("ov.hud_row_vram", row_check("vram", _(labels["vram"]))).pack(anchor="w", pady=(2, 0))
         self._reg("ov.hud_row_ram", row_check("ram", _(labels["ram"]))).pack(anchor="w", pady=(2, 0))
         self._reg("ov.hud_row_fps", row_check("fps", _(labels["fps"]))).pack(anchor="w", pady=(2, 0))
+        self._reg("ov.hud_row_core", row_check("core", _(labels["core"]))).pack(anchor="w", pady=(2, 0))    # FSC-0074
+        self._reg("ov.hud_row_power", row_check("power", _(labels["power"]))).pack(anchor="w", pady=(2, 0))
         # 1.2.12: "Heute" and the music each have their own frame (= tab of the Qt page)
         tf = self._reg("ov.today_f", ui.LabelFrame(f, text=_("Heute"), padding=8))
         tf.pack(fill="x", pady=(8, 0))

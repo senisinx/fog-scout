@@ -18,7 +18,8 @@ from .overlay_render import (INPUT_RATIO, add_info, backdrop, backdrop_pad, body
 
 SAMPLE_SNAPSHOT = dict(cpu_load=38, cpu_temp=64, gpu_temp=71, gpu_load=92, gpu_name="GPU",
                        vram_used=7.1, vram_total=16, ram_used=17.2, ram_total=32, gpu_power=241,
-                       fps=144.0)     # the FPS row shows in the preview only when switched on (hud_rows)
+                       fps=144.0, core_max=81, cpu_power=88)     # FPS, core and power: only when switched on (hud_rows)
+HWINFO_ONLY = ("cpu_temp", "cpu_power", "fps")      # of these, what only HWiNFO can tell
 
 
 RENDER_H = 1440              # pictures at this game height at most: smaller ones distort (fonts have a minimum size)
@@ -36,8 +37,9 @@ def sample_cover() -> Image.Image:
     return c
 
 
-def sample_snapshot():
-    return sysinfo.Snapshot(t=time.time(), **SAMPLE_SNAPSHOT)
+def sample_snapshot(hwinfo: bool = True):
+    """Made-up readings; without ``hwinfo`` none of the values only HWiNFO has."""
+    return sysinfo.Snapshot(t=time.time(), **{k: v for k, v in SAMPLE_SNAPSHOT.items() if hwinfo or k not in HWINFO_ONLY})
 
 
 def overlay_picture(pic, map_h: int, caption: str, transparent: bool, timer: str, server: str, ping, record: str,

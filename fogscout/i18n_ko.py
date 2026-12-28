@@ -1706,10 +1706,10 @@ T = {
         '{version} 이후 새로운 기능',
     'sofort':
         '즉시',
-    'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen.':
-        'HWiNFO가 실행 중이 아닙니다: CPU 온도, CPU 전력, 코어, FPS가 없습니다.',
-    'Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen in dieser Runde.':
-        '시스템 값: HWiNFO가 실행 중이 아닙니다 – 이번 라운드에는 CPU 온도, CPU 전력, 코어, FPS가 없습니다.',
+    'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung und FPS fehlen.':
+        'HWiNFO가 실행 중이 아닙니다: CPU 온도, CPU 전력, FPS가 없습니다.',
+    'Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung und FPS fehlen in dieser Runde.':
+        '시스템 값: HWiNFO가 실행 중이 아닙니다 – 이번 라운드에는 CPU 온도, CPU 전력, FPS가 없습니다.',
     'Vorwoche {value}':
         '지난주 {value}',
     '{n} Pkt.':
@@ -2853,8 +2853,22 @@ T = {
         '개별 크기와 회전 초기화',
     'Kartenbild ersetzen …':
         '맵 이미지 교체 …',
-    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. GPU-Werte von NVIDIA (Treiber), CPU-Temperatur nur mit HWiNFO („Shared Memory Support“ an) – kein eigener Treiber.':
-        '매치에서 맵이 화면에 있는 동안 검은 여백에 표시됩니다. GPU 값은 NVIDIA(드라이버)에서, CPU 온도는 HWiNFO(‘Shared Memory Support’ 켜기)가 있을 때만 – 자체 드라이버는 없습니다.',
+    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. Das meiste kommt von Windows und vom NVIDIA-Treiber. CPU-Temperatur, CPU-Leistung, Hotspot und FPS misst nur HWiNFO („Shared Memory Support“ an). Fehlt ein Wert, fehlt auch sein Feld. FPS zeigen auch Steam und die Xbox Game Bar, ohne HWiNFO.':
+        '매치에서 맵이 화면에 있는 동안 검은 여백에 표시됩니다. 대부분의 값은 Windows와 NVIDIA 드라이버에서 가져옵니다. CPU 온도, CPU 전력, 핫스팟, FPS는 HWiNFO만 측정합니다(‘Shared Memory Support’ 켜기). 값이 없으면 해당 항목도 표시되지 않습니다. FPS는 HWiNFO 없이도 Steam과 Xbox Game Bar에서 볼 수 있습니다.',
+    'Stärkster CPU-Kern (Last)':
+        '가장 바쁜 CPU 코어(부하)',
+    'CPU-Leistung in Watt (HWiNFO)':
+        'CPU 전력(와트, HWiNFO)',
+    'In jeder Darstellung':
+        '모든 표시 방식',
+    'KERN MAX':
+        '최대 코어',
+    '{n} % Leistung':
+        '전력 {n} %',
+    'Der Prozessorkern mit der meisten Last. DBD nutzt nur wenige Kerne – einer kann voll sein, während die CPU-Last niedrig aussieht. Von HWiNFO, sonst von Windows. Gilt für jede Darstellung. Standard aus.':
+        '부하가 가장 높은 프로세서 코어입니다. DBD는 적은 수의 코어만 사용하므로 CPU 부하가 낮아 보여도 코어 하나가 가득 찰 수 있습니다. HWiNFO에서, 없으면 Windows에서 가져옵니다. 모든 표시 방식에 적용됩니다. 기본값은 꺼짐입니다.',
+    'Was der Prozessor gerade verbraucht, nur mit HWiNFO. Gilt für jede Darstellung. Standard aus.':
+        '프로세서가 지금 소비하는 전력이며 HWiNFO가 있을 때만 표시됩니다. 모든 표시 방식에 적용됩니다. 기본값은 꺼짐입니다.',
     'Standard (wie ausgeliefert)':
         '표준(처음 상태)',
     'Fenster {size}':
@@ -6301,8 +6315,8 @@ T = {
         '최근 10분의 FPS – HWiNFO 실행 중일 때만(시스템 값과 동일).',
     'Die Kills jeder Killer-Runde von heute, die neueste hell – aus den Match-Daten der Stats-Seite.':
         '오늘 킬러 라운드별 킬 수, 최신은 밝게 – 통계 페이지의 매치 데이터에서.',
-    'Die Temperatur der Grafikkarte in den letzten zehn Minuten (NVIDIA).':
-        '최근 10분 동안의 그래픽 카드 온도(NVIDIA).',
+    'Die Temperatur der Grafikkarte in den letzten zehn Minuten.':
+        '최근 10분 동안의 그래픽 카드 온도.',
     'Die oben rechts gezählten Punkte je Kategorie deiner Rolle, voll bei 10 000 – braucht das Zählen der Punkte (Einstellungen → Erkennung).':
         '오른쪽 위에서 센 역할별 카테고리 점수, 10,000에서 가득 – 점수 집계가 필요합니다(설정 → 인식).',
     'Dunkle Fläche hinter den Diagrammen':

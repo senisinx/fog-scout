@@ -43,7 +43,7 @@ def test_a_card_never_breathes_whatever_its_values():
                  "kills": charts.kills_chart(()), "form": charts.form_chart(()), "map": charts.map_chart("killer", ()),
                  "wait": charts.wait_chart(()), "bp": charts.bp_chart(None), "fps": charts.system_chart("fps", ()),
                  "gpu": charts.system_chart("gpu", ()), "cpu": charts.system_chart("cpu", ())}[cid]
-        assert full.kind == empty.kind and empty.value == "–", cid
+        assert full.kind == empty.kind and empty.value == ("" if cid in charts.SYSTEM else "–"), cid
         assert charts.draw([full], 240).size == charts.draw([empty], 240).size == charts.card_size([full.kind], 240)
 
 
@@ -157,7 +157,7 @@ def test_the_app_shows_the_charts_in_a_bar_and_hides_them_with_the_switch(tmp_pa
         app._score_now = {"brutality": 2500}
         items = {c.id: c for c in app._charts_items(time.time())}
         assert list(items) == ["score", "kills", "gpu"]
-        assert items["score"].data[0] == 2500 and items["gpu"].value == "–"
+        assert items["score"].data[0] == 2500 and items["gpu"].value == "60 °C"
         app._hist = None
         app._el_show_switch("charts", False)
         assert app.settings["overlay"]["show_charts"] is False
@@ -206,9 +206,10 @@ def _snaps():
 
 
 def test_a_view_of_the_system_values_has_one_size_for_any_readings():
+    """… of the same fields (FSC-0074: a value nobody measures has none – tests/test_sysfields.py)."""
     from fogscout import sysview
     for view in sysview.VIEWS:
-        sizes = {sysview.draw(view, s, h, 240).size
+        sizes = {sysview.draw(view, s, h, 240, fields=sysview.ALL).size
                  for s, h in zip(_snaps(), (sysview.sample_history(), sysview.sample_history(), None))}
         assert sizes == {sysview.size(view, 240)}, view
     assert sysview.size("compact", 240)[1] < sysview.size("meters", 240)[1] < sysview.size("curves", 240)[1]

@@ -1706,10 +1706,10 @@ T = {
         'Novità dalla {version}',
     'sofort':
         'immediato',
-    'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen.':
-        'HWiNFO non è in esecuzione: mancano temperatura CPU, potenza CPU, core e FPS.',
-    'Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen in dieser Runde.':
-        'Valori di sistema: HWiNFO non è in esecuzione – in questo round mancano temperatura CPU, potenza CPU, core e FPS.',
+    'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung und FPS fehlen.':
+        'HWiNFO non è in esecuzione: mancano temperatura CPU, potenza CPU e FPS.',
+    'Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung und FPS fehlen in dieser Runde.':
+        'Valori di sistema: HWiNFO non è in esecuzione – in questo round mancano temperatura CPU, potenza CPU e FPS.',
     'Vorwoche {value}':
         'settimana scorsa {value}',
     '{n} Pkt.':
@@ -2853,8 +2853,22 @@ T = {
         'Ripristina dimensione e rotazione proprie',
     'Kartenbild ersetzen …':
         'Sostituisci immagine mappa …',
-    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. GPU-Werte von NVIDIA (Treiber), CPU-Temperatur nur mit HWiNFO („Shared Memory Support“ an) – kein eigener Treiber.':
-        'Nella barra nera mentre in partita la mappa è sullo schermo. Valori GPU da NVIDIA (driver), temperatura CPU solo con HWiNFO («Shared Memory Support» attivo) – nessun driver proprio.',
+    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. Das meiste kommt von Windows und vom NVIDIA-Treiber. CPU-Temperatur, CPU-Leistung, Hotspot und FPS misst nur HWiNFO („Shared Memory Support“ an). Fehlt ein Wert, fehlt auch sein Feld. FPS zeigen auch Steam und die Xbox Game Bar, ohne HWiNFO.':
+        'Nella barra nera mentre in partita la mappa è sullo schermo. La maggior parte viene da Windows e dal driver NVIDIA. Temperatura CPU, potenza CPU, hotspot e FPS li misura solo HWiNFO («Shared Memory Support» attivo). Se un valore manca, manca anche il suo campo. Gli FPS li mostrano anche Steam e la Xbox Game Bar, senza HWiNFO.',
+    'Stärkster CPU-Kern (Last)':
+        'Core CPU più carico (carico)',
+    'CPU-Leistung in Watt (HWiNFO)':
+        'Potenza CPU in watt (HWiNFO)',
+    'In jeder Darstellung':
+        'In ogni visualizzazione',
+    'KERN MAX':
+        'CORE MASSIMO',
+    '{n} % Leistung':
+        '{n} % potenza',
+    'Der Prozessorkern mit der meisten Last. DBD nutzt nur wenige Kerne – einer kann voll sein, während die CPU-Last niedrig aussieht. Von HWiNFO, sonst von Windows. Gilt für jede Darstellung. Standard aus.':
+        'Il core del processore con il carico maggiore. DBD usa solo pochi core: uno può essere al massimo mentre il carico CPU sembra basso. Da HWiNFO, altrimenti da Windows. Vale per ogni visualizzazione. Di norma disattivato.',
+    'Was der Prozessor gerade verbraucht, nur mit HWiNFO. Gilt für jede Darstellung. Standard aus.':
+        'Quanto consuma ora il processore, solo con HWiNFO. Vale per ogni visualizzazione. Di norma disattivato.',
     'Standard (wie ausgeliefert)':
         'Standard (come consegnato)',
     'Fenster {size}':
@@ -6301,8 +6315,8 @@ T = {
         'Gli FPS degli ultimi dieci minuti – solo se HWiNFO è in esecuzione (come per i valori di sistema).',
     'Die Kills jeder Killer-Runde von heute, die neueste hell – aus den Match-Daten der Stats-Seite.':
         'Le uccisioni di ogni round da killer di oggi, il più recente chiaro – dai dati delle partite della pagina statistiche.',
-    'Die Temperatur der Grafikkarte in den letzten zehn Minuten (NVIDIA).':
-        'La temperatura della scheda video negli ultimi dieci minuti (NVIDIA).',
+    'Die Temperatur der Grafikkarte in den letzten zehn Minuten.':
+        'La temperatura della scheda video negli ultimi dieci minuti.',
     'Die oben rechts gezählten Punkte je Kategorie deiner Rolle, voll bei 10 000 – braucht das Zählen der Punkte (Einstellungen → Erkennung).':
         'I punti contati in alto a destra per categoria del tuo ruolo, pieni a 10.000 – richiede il conteggio dei punti (Impostazioni → Riconoscimento).',
     'Dunkle Fläche hinter den Diagrammen':

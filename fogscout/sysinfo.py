@@ -2,10 +2,15 @@
 
 Sources (no driver of our own, nothing about the game process):
 - CPU load / RAM: GetSystemTimes / GlobalMemoryStatusEx (plain Windows functions).
+- Busiest CPU core (FSC-0074): the times per processor of NtQuerySystemInformation – that one class only
+  (CORE_TIMES); the same function would list processes.
+- Other graphics cards (FSC-0074): temperature and power share from D3DKMTQueryAdapterInfo (gdi32 of System32), the
+  values the Task Manager shows. A driver may answer without any (0): then there is none.
 - NVIDIA GPU: nvml.dll, installed with the NVIDIA driver (System32). Only device values (temperature,
   load, memory, power) – never the process lists NVML also offers.
 - CPU temperature: Windows has no driver-free way. Read from HWiNFO's shared memory when the user runs
-  HWiNFO with "Shared Memory Support" on (HWiNFO publishes its sensors there for other programs).
+  HWiNFO with "Shared Memory Support" on (HWiNFO publishes its sensors there for other programs). HWiNFO is an
+  extra: what it measures comes before the values of Windows, without it the fields only it can fill are not there.
   WinRing0/LibreHardwareMonitor would load a kernel driver: ruled out (anti-cheat, blocked driver).
 """
 from __future__ import annotations
@@ -17,7 +22,7 @@ import struct
 import sys
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .i18n import _
 
@@ -72,12 +77,13 @@ class Snapshot:
     gpu_name: str = ""
     gpu_load: float | None = None      # %
     gpu_temp: float | None = None      # °C
-    gpu_power: float | None = None     # W
+    gpu_power: float | None = None     # W (NVIDIA)
+    gpu_share: float | None = None     # % of the card's power limit (Windows, cards without a value in W)
     gpu_hot: float | None = None       # °C hot spot (HWiNFO)
     gpu_mem: float | None = None       # °C memory junction (HWiNFO)
     throttle: str = ""                 # "" | "thermal" | "hw" (NVML clock event reasons)
     cpu_power: float | None = None     # W package power (HWiNFO)
-    core_max: float | None = None      # % load of the busiest thread (HWiNFO): DBD runs on few cores
+    core_max: float | None = None      # % load of the busiest thread (HWiNFO, else Windows): DBD runs on few cores
     cpu_throttle: str = ""             # "" | "thermal" (HWiNFO Yes/No readings of the CPU)
     fps: float | None = None           # frames per second, HWiNFO's average over the last second
     vram_used: float | None = None     # GB
@@ -193,6 +199,17 @@ def _mapped_size(k, view) -> int:
     if not k.VirtualQuery(view, ctypes.byref(mbi), ctypes.sizeof(mbi)):
         return 0
     return int(mbi.RegionSize) - (int(view) - int(mbi.BaseAddress or 0))
+
+
+def hwinfo_shares() -> bool:
+    """HWiNFO shares its sensors right now (only asked whether the memory is there; True where nobody can tell)."""
+    if not IS_WIN:
+        return True
+    k = _kernel32()
+    h = k.OpenFileMappingW(0x0004, False, HWINFO_MAP)
+    if h:
+        k.CloseHandle(h)
+    return bool(h)
 
 
 def read_hwinfo() -> bytes | None:
@@ -313,6 +330,110 @@ def throttle_kind(bits: int) -> str:
     return ""
 
 
+# ------------------------------------------------------------------ other graphics cards (FSC-0074)
+class _Luid(ctypes.Structure):
+    _fields_ = [("low", ctypes.c_uint32), ("high", ctypes.c_int32)]
+
+
+class _Adapter(ctypes.Structure):                    # D3DKMT_ADAPTERINFO
+    _fields_ = [("handle", ctypes.c_uint32), ("luid", _Luid), ("sources", ctypes.c_uint32), ("moves", ctypes.c_int32)]
+
+
+class _Adapters(ctypes.Structure):                   # D3DKMT_ENUMADAPTERS (MAX_ENUM_ADAPTERS = 16)
+    _fields_ = [("count", ctypes.c_uint32), ("list", _Adapter * 16)]
+
+
+class _Query(ctypes.Structure):                      # D3DKMT_QUERYADAPTERINFO
+    _fields_ = [("handle", ctypes.c_uint32), ("type", ctypes.c_uint32), ("data", ctypes.c_void_p), ("size", ctypes.c_uint32)]
+
+
+class _CardName(ctypes.Structure):                   # D3DKMT_ADAPTERREGISTRYINFO
+    _fields_ = [(n, ctypes.c_wchar * 260) for n in ("name", "bios", "dac", "chip")]
+
+
+class _CardMemory(ctypes.Structure):                 # D3DKMT_SEGMENTSIZEINFO
+    _fields_ = [(n, ctypes.c_uint64) for n in ("own", "own_system", "shared")]
+
+
+class _CardValues(ctypes.Structure):                 # D3DKMT_ADAPTER_PERFDATA
+    _fields_ = [("index", ctypes.c_uint32), ("memory_hz", ctypes.c_uint64), ("memory_max", ctypes.c_uint64),
+                ("memory_oc", ctypes.c_uint64), ("memory_bytes", ctypes.c_uint64), ("pcie_bytes", ctypes.c_uint64),
+                ("fan", ctypes.c_uint32), ("power", ctypes.c_uint32), ("temperature", ctypes.c_uint32),
+                ("state", ctypes.c_uint8)]           # power and temperature in tenths (%, °C)
+
+
+class _Close(ctypes.Structure):
+    _fields_ = [("handle", ctypes.c_uint32)]
+
+
+CARD_MEMORY, CARD_NAME, CARD_TYPE, CARD_VALUES = 3, 8, 15, 62       # KMTQAITYPE_*
+SOFTWARE_CARD = 0x4                                                 # D3DKMT_ADAPTERTYPE.SoftwareDevice
+
+
+class WindowsGpu:
+    """Temperature and power share of a graphics card as Windows knows them (WDDM 2.4 drivers) – for a PC without an
+    NVIDIA card. Device values only. With several cards the one with the most memory of its own that has values; once
+    one had some, never one below it (a card asleep for a moment would let the values jump)."""
+
+    def __init__(self, dll=None):
+        self.dll, self.error, self.name = dll, "", ""
+        self.cards = None                            # [(handle, name)], the most memory first; None = not looked yet
+        self.best = None
+        if dll is None and IS_WIN:
+            from .paths import system_exe
+            try:
+                self.dll = ctypes.WinDLL(system_exe("gdi32.dll"))
+            except OSError as e:
+                self.error = type(e).__name__
+
+    def _ask(self, handle, kind, into) -> bool:
+        q = _Query(handle, kind, ctypes.cast(ctypes.byref(into), ctypes.c_void_p), ctypes.sizeof(into))
+        return self.dll.D3DKMTQueryAdapterInfo(ctypes.byref(q)) == 0
+
+    def _look(self):
+        self.close()
+        found, seen = [], _Adapters()
+        if self.dll.D3DKMTEnumAdapters(ctypes.byref(seen)) == 0:
+            for a in seen.list[:min(seen.count, len(seen.list))]:
+                kind, name, memory = ctypes.c_uint32(), _CardName(), _CardMemory()
+                if not self._ask(a.handle, CARD_TYPE, kind) or kind.value & SOFTWARE_CARD:
+                    self.dll.D3DKMTCloseAdapter(ctypes.byref(_Close(a.handle)))
+                    continue
+                self._ask(a.handle, CARD_NAME, name)
+                self._ask(a.handle, CARD_MEMORY, memory)
+                found.append((memory.own, a.handle, name.name.strip()))
+        found.sort(key=lambda c: -c[0])
+        self.cards = [(handle, name) for _own, handle, name in found]
+        self.name = self.cards[0][1] if self.cards else ""
+
+    def read(self, snap: Snapshot) -> None:
+        if self.dll is None:
+            return
+        if self.cards is None:
+            self._look()
+        for i, (handle, name) in enumerate(self.cards if self.best is None else self.cards[:self.best + 1]):
+            v = _CardValues()
+            if not self._ask(handle, CARD_VALUES, v):
+                if i == self.best:                   # the driver started anew: its handles are no good any more
+                    self.close()
+                    return
+                continue
+            temp, share = v.temperature / 10, v.power / 10
+            if 0 < temp < 150:                       # 0 with "success": the driver has no values (Intel Arc 140V)
+                self.best, self.name = i, name
+                if snap.gpu_temp is None:
+                    snap.gpu_temp = temp
+                if snap.gpu_power is None and 0 < share <= 200:
+                    snap.gpu_share = share
+                break
+        snap.gpu_name = snap.gpu_name or self.name
+
+    def close(self):
+        for handle, _name in self.cards or ():
+            self.dll.D3DKMTCloseAdapter(ctypes.byref(_Close(handle)))
+        self.cards = self.best = None
+
+
 # ------------------------------------------------------------------ CPU, RAM
 def cpu_load(prev, now_times):
     """CPU load in % between two (idle, kernel, user) readings of GetSystemTimes (kernel includes idle)."""
@@ -329,6 +450,36 @@ def _system_times():
     if not ctypes.windll.kernel32.GetSystemTimes(ctypes.byref(i), ctypes.byref(k), ctypes.byref(u)):
         return None
     return tuple((f.dwHighDateTime << 32) | f.dwLowDateTime for f in (i, k, u))
+
+
+CORE_TIMES = 8               # SystemProcessorPerformanceInformation – never another class (5 would be the process list)
+MAX_CORES = 256
+
+
+class _CoreTimes(ctypes.Structure):
+    _fields_ = [(n, ctypes.c_int64) for n in ("idle", "kernel", "user", "dpc", "interrupt")] + [("count", ctypes.c_uint32)]
+
+
+def _core_times():
+    """(idle, kernel, user) of every processor so far, as _system_times for all of them; None when not told."""
+    from .paths import system_exe
+    global _NTDLL
+    if _NTDLL is None:
+        _NTDLL = ctypes.WinDLL(system_exe("ntdll.dll"))
+    buf, size = (_CoreTimes * MAX_CORES)(), ctypes.c_uint32()
+    if _NTDLL.NtQuerySystemInformation(CORE_TIMES, buf, ctypes.sizeof(buf), ctypes.byref(size)) != 0:
+        return None
+    return tuple((c.idle, c.kernel, c.user) for c in buf[:size.value // ctypes.sizeof(_CoreTimes)])
+
+
+_NTDLL = None
+
+
+def busiest_core(prev, now_times):
+    """Load in % of the processor that did most between two readings of _core_times."""
+    if not prev or not now_times or len(prev) != len(now_times):
+        return None
+    return max((v for v in map(cpu_load, prev, now_times) if v is not None), default=None)
 
 
 def _memory():
@@ -355,23 +506,73 @@ def temp_colour(t: float, warm: float, hot: float):
     return GOOD if t <= warm else WARM if t <= hot else HOT
 
 
-HUD_ROW_KEYS = ("cpu", "gpu", "spot", "vram", "ram", "fps")     # rows the user may switch off (1.2.8)
-HUD_ROWS_OFF = ("fps",)      # rows shown only when switched on (the FPS: an extra wish, HWiNFO only)
+HUD_ROW_KEYS = ("cpu", "gpu", "spot", "vram", "ram", "fps", "core", "power")     # rows the user may switch off (1.2.8)
+HUD_ROWS_OFF = ("fps", "core", "power")      # shown only when switched on (the FPS: an extra wish, HWiNFO only)
+HUD_EXTRAS = {"core": "core_max", "power": "cpu_power"}      # FSC-0074: these two boxes count for every view (sysview)
 FPS_LABEL = "FPS "           # its label – overlay_render.FIXED_DIGITS measures its value as three digits
 
 
-def hud_rows(s: Snapshot, shown=None) -> list:
+# FSC-0074 (user: "Falls Angaben fehlen sollen die ausgeblendet werden damit nicht geister felder drin sind"): the fields
+# of the card and what of a Snapshot fills them. A field is there while its value is – and for a while longer, so that
+# a value missing for a moment moves nothing.
+FIELDS = {**{k: (k,) for k in ("cpu_temp", "cpu_load", "cpu_power", "core_max", "gpu_temp", "gpu_load", "gpu_hot", "gpu_mem",
+                               "fps")},
+          "vram": ("vram_used", "vram_total"), "ram": ("ram_used", "ram_total")}
+HOLD_VALUE_S = 5.0           # a missing value: the last one is shown this long …
+HOLD_PLACE_S = 60.0          # … then its place stays empty until here (or the next round), then the field is gone
+
+
+def fields_of(s: Snapshot) -> frozenset:
+    """The fields ``s`` has values for."""
+    return frozenset(f for f, keys in FIELDS.items() if all(getattr(s, k) is not None for k in keys))
+
+
+class Places:
+    """Which fields the system values have now, for every view and the charts alike (``view``)."""
+
+    def __init__(self):
+        self.seen = {}               # field -> (time of its last reading, the values of it)
+        self.t, self.round, self.last = 0.0, None, (Snapshot(), frozenset())
+
+    def view(self, snap: Snapshot, round_=None) -> tuple:
+        """(``snap`` with the values missing for a moment filled in, the fields that have a place). ``round_``: what tells
+        one round from another (None between rounds)."""
+        new_round = round_ is not None and round_ != self.round
+        self.round = round_ if round_ is not None else self.round
+        if snap.t == self.t and not new_round:
+            return self.last
+        if snap.t < self.t:                          # the clock was set back
+            self.seen = {}
+        self.t = snap.t
+        for f in fields_of(snap):
+            self.seen[f] = (snap.t, {k: getattr(snap, k) for k in FIELDS[f]})
+        keep = HOLD_VALUE_S if new_round else HOLD_PLACE_S
+        self.seen = {f: v for f, v in self.seen.items() if snap.t - v[0] <= keep}
+        fill = {k: v for t, values in self.seen.values() if t < snap.t and snap.t - t <= HOLD_VALUE_S
+                for k, v in values.items()}
+        self.last = (replace(snap, **fill) if fill else snap), frozenset(self.seen)
+        return self.last
+
+
+def hud_rows(s: Snapshot, shown=None, kept=()) -> list:
     """Rows for the HUD: [[(text, colour), ...], ...]; only values that were read. The GPU's power is not in the
     overlay (1.65.2, user's wish) – it is still recorded for the statistics. ``shown`` (1.2.8): {row key: bool}
     – rows switched off are left out (those in HUD_ROWS_OFF unless switched on); the throttling warnings always
     show. The FPS row (last) only when HWiNFO delivers frames per second (``s.fps``), as a whole number – the
-    card keeps the width of three digits (overlay_render.FIXED_DIGITS)."""
+    card keeps the width of three digits (overlay_render.FIXED_DIGITS). ``kept`` (Places): fields with a place – a row
+    whose values are all missing for the moment stays with its name alone."""
     shown = shown or {}
     rows = []
+
+    def on(key):
+        return shown.get(key, key not in HUD_ROWS_OFF)
+
+    def empty(name):
+        rows.append([(name, DIM), ("", WHITE)])
     for key, name, temp, load, warm, hot in (
             ("cpu", "CPU", s.cpu_temp, s.cpu_load, CPU_WARM, CPU_HOT),
             ("gpu", "GPU", s.gpu_temp, s.gpu_load, GPU_WARM, GPU_HOT)):
-        if not shown.get(key, True):
+        if not on(key):
             continue
         segs = []
         if temp is not None:
@@ -383,11 +584,19 @@ def hud_rows(s: Snapshot, shown=None) -> list:
             for i, seg in enumerate(segs):
                 row += ([(" · ", DIM)] if i else []) + [seg]
             rows.append(row)
-    spots = [(name, t) for name, t in (("HOTSPOT", s.gpu_hot), ("MEM", s.gpu_mem)) if t is not None]
-    if spots and shown.get("spot", True):                                   # hot spot / memory junction: only with HWiNFO
+        elif {f"{key}_temp", f"{key}_load"} & set(kept):
+            empty(name + " ")
+    if on("power") and (s.cpu_power is not None or "cpu_power" in kept):      # its own row: a tile has no room for it
+        rows.append([("CPU ", DIM), ("" if s.cpu_power is None else f"{s.cpu_power:.0f} W", WHITE)])
+    if on("core") and (s.core_max is not None or "core_max" in kept):
+        rows.append([(_("KERN MAX") + " ", DIM), ("" if s.core_max is None else f"{s.core_max:.0f} %", WHITE)])
+    spots = [(name, t) for name, t, field in (("HOTSPOT", s.gpu_hot, "gpu_hot"), ("MEM", s.gpu_mem, "gpu_mem"))
+             if t is not None or field in kept]
+    if spots and on("spot"):                                   # hot spot / memory junction: only with HWiNFO
         row = []
         for i, (name, t) in enumerate(spots):
             row += ([(" · ", DIM)] if i else []) + [(name + " ", DIM),
+                                                   ("", WHITE) if t is None else
                                                    (f"{t:.0f}°C", temp_colour(t, SPOT_WARM, SPOT_HOT))]
         rows.append(row)
     if s.cpu_throttle:
@@ -397,10 +606,12 @@ def hud_rows(s: Snapshot, shown=None) -> list:
                       _("GPU DROSSELT (HW)"), HOT)])
     for key, name, used, total in (("vram", "VRAM", s.vram_used, s.vram_total),
                                    ("ram", "RAM", s.ram_used, s.ram_total)):
-        if used is not None and total and shown.get(key, True):
+        if used is not None and total and on(key):
             rows.append([(name + " ", DIM), (f"{used:.1f} / {total:.0f} GB", WHITE)])
-    if s.fps is not None and shown.get("fps", "fps" not in HUD_ROWS_OFF):
-        rows.append([(FPS_LABEL, DIM), (f"{max(0.0, s.fps):.0f}", WHITE)])
+        elif key in kept and on(key):
+            empty(name + " ")
+    if on("fps") and (s.fps is not None or "fps" in kept):
+        rows.append([(FPS_LABEL, DIM), ("" if s.fps is None else f"{max(0.0, s.fps):.0f}", WHITE)])
     return rows
 
 
@@ -463,6 +674,8 @@ class SysMonitor:
         self.nvml_error = ""
         self.hwinfo_seen = False
         self.fps_rows = None               # 1.8.59: HWiNFO's frame readings as last read (None = HWiNFO not read)
+        self.windows_error = ""            # FSC-0074: what the values of Windows (busiest core, other cards) said
+        self._nvml = self._card = self._times = self._cores = None
         self._stop = threading.Event()
         self._thread = None
 
@@ -475,46 +688,78 @@ class SysMonitor:
         self._stop.set()
 
     def _run(self):
-        nvml = None
-        prev = None
         while not self._stop.wait(POLL_EVERY):
             if not self.active:
-                prev = None
+                self._times = self._cores = None
                 continue
-            snap = Snapshot(t=time.time())
+            if self._times is None and self._begin():       # a load needs two readings: none without it (a field more a
+                continue                                     # second later would let the card grow)
+            self.snapshot = self._reading(time.time())
+        for source in (self._nvml, self._card):
+            if source is not None:
+                source.close()
+
+    def _begin(self) -> bool:
+        try:
+            self._times, self._cores = _system_times(), _core_times()
+        except Exception as e:
+            self.windows_error = self.windows_error or f"{type(e).__name__}: {e}"
+        return self._times is not None
+
+    def _reading(self, now: float) -> Snapshot:
+        """One reading of every source: the NVIDIA driver, HWiNFO, and what is missing then from Windows (FSC-0074)."""
+        snap = Snapshot(t=now)
+        try:
+            times = _system_times()
+            snap.cpu_load = cpu_load(self._times, times) if times else None
+            self._times = times
+            ram = _memory()
+            if ram:
+                snap.ram_used, snap.ram_total = ram
+            if self._nvml is None:
+                self._nvml = Nvml()
+                self.nvml_error = self._nvml.error
+            self._nvml.read(snap)
+            hw = parse_hwinfo(read_hwinfo() or b"")
+            if hw:
+                snap.hwinfo = self.hwinfo_seen = True
+                snap.cpu_temp = hw["cpu_temp"]
+                snap.gpu_hot, snap.gpu_mem = hw["gpu_hot"], hw["gpu_mem"]
+                snap.cpu_power, snap.core_max = hw["cpu_power"], hw["core_max"]
+                snap.cpu_throttle = hw["cpu_throttle"]
+                snap.fps = hw["fps"]
+                self.fps_rows = hw["fps_rows"]
+                if snap.gpu_temp is None:
+                    snap.gpu_temp = hw["gpu_temp"]           # AMD/Intel: GPU temperature from HWiNFO
+        except Exception as e:                               # never kill the thread over one reading
+            self.nvml_error = self.nvml_error or f"{type(e).__name__}: {e}"
+        for source in (self._read_core, self._read_card):
             try:
-                times = _system_times()
-                snap.cpu_load = cpu_load(prev, times) if times else None
-                prev = times
-                ram = _memory()
-                if ram:
-                    snap.ram_used, snap.ram_total = ram
-                if nvml is None:
-                    nvml = Nvml()
-                    self.nvml_error = nvml.error
-                nvml.read(snap)
-                hw = parse_hwinfo(read_hwinfo() or b"")
-                if hw:
-                    snap.hwinfo = self.hwinfo_seen = True
-                    snap.cpu_temp = hw["cpu_temp"]
-                    snap.gpu_hot, snap.gpu_mem = hw["gpu_hot"], hw["gpu_mem"]
-                    snap.cpu_power, snap.core_max = hw["cpu_power"], hw["core_max"]
-                    snap.cpu_throttle = hw["cpu_throttle"]
-                    snap.fps = hw["fps"]
-                    self.fps_rows = hw["fps_rows"]
-                    if snap.gpu_temp is None:
-                        snap.gpu_temp = hw["gpu_temp"]           # AMD/Intel: GPU temperature from HWiNFO
-            except Exception as e:                               # never kill the thread over one reading
-                self.nvml_error = self.nvml_error or f"{type(e).__name__}: {e}"
-            self.snapshot = snap
-        if nvml is not None:
-            nvml.close()
+                source(snap)
+            except Exception as e:
+                self.windows_error = self.windows_error or f"{type(e).__name__}: {e}"
+        return snap
+
+    def _read_core(self, snap: Snapshot) -> None:
+        cores = _core_times()
+        if snap.core_max is None:
+            snap.core_max = busiest_core(self._cores, cores)
+        self._cores = cores
+
+    def _read_card(self, snap: Snapshot) -> None:
+        if self._nvml is not None and self._nvml.lib is not None:
+            return                                               # NVIDIA: its driver tells more
+        if self._card is None:
+            self._card = WindowsGpu()
+            self.windows_error = self.windows_error or self._card.error
+        self._card.read(snap)
 
     def diag_line(self) -> str:
         s = self.snapshot
         return (f"Systemwerte: aktiv={self.active} GPU={s.gpu_name or '—'} nvml={self.nvml_error or 'ok'} "
+                f"Windows={self.windows_error or 'ok'} "
                 f"HWiNFO={'ja' if s.hwinfo else ('früher ja' if self.hwinfo_seen else 'nein')} "
-                f"CPU={s.cpu_temp}°C/{s.cpu_load}% GPU={s.gpu_temp}°C/{s.gpu_load}% "
+                f"CPU={s.cpu_temp}°C/{s.cpu_load}% GPU={s.gpu_temp}°C/{s.gpu_load}% GPU-Leistung={s.gpu_share}% "
                 f"Hotspot={s.gpu_hot} Mem={s.gpu_mem} drosselt={s.throttle or 'nein'} "
                 f"CPU-Leistung={s.cpu_power}W Kern max={s.core_max}% CPU drosselt={s.cpu_throttle or 'nein'} "
                 f"FPS={s.fps} FPS-Zeilen von HWiNFO="

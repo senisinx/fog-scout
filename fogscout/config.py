@@ -78,7 +78,8 @@ DEFAULTS = {
         "map_backdrop": False,          # dark area with rounded corners behind the map and its lines (1.2.4)
         "hud_backdrop": False,          # … behind the system values / "today"
         "hud_rows": {"cpu": True, "gpu": True, "spot": True, "vram": True, "ram": True,   # rows shown (1.2.8)
-                     "fps": False},     # FPS from HWiNFO's shared memory (hard rule): an extra, off by default
+                     "fps": False,      # FPS from HWiNFO's shared memory (hard rule): an extra, off by default
+                     "core": False, "power": False},     # busiest core, CPU power: in every view, off by default
         "stack_gap": 8,                 # px at 1440p between stacked cards / above the map (1.2.8)
         "bar_align": "centre",
         "bar_limits_on": False,         # 1.8.14: limiter lines at the top/bottom of the black bars
