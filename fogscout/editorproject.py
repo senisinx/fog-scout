@@ -141,6 +141,8 @@ class ProjectMixin:
         self._closing_asked = False
         self._project_loaded = False
         self._boxes_unchecked = False     # FSC-0039: the loaded project's boxes are to be looked at – until „Verstanden“
+        self._rescue_offer = None         # a rescue copy the user is asked about …
+        self._rescue_chosen = None        # … and the one to take
         self._check_open = None           # FSC-0045: that answer is not in the file yet: the save it went with, 0 = none
 
     def _project_widgets(self, topbar_layout, index):
@@ -310,7 +312,7 @@ class ProjectMixin:
         return self._pstate == "verify"
 
     def _lock_editing(self, on: bool):
-        for w in (self.tl_panel, self.inspector):
+        for w in (self.tl_panel, self.inspector, self.name_edit):
             w.setEnabled(not on)
         for b in self.mode_btns.values():
             b.setEnabled(not on)
@@ -440,6 +442,8 @@ class ProjectMixin:
         """Give up the current slot: released, and no longer found by this recording (a project loaded or started
         instead gets a slot of its own)."""
         slot, self._slot = self._slot, None
+        self._rescue_offer = None                                 # that project's
+        self.notice.clear("rescue")
         if slot is None:
             return
         with self._reg.lock:
@@ -489,11 +493,13 @@ class ProjectMixin:
                 if view is not None:
                     self._restore_view(view)
                     return view
-            held = slot.latest
-            if held is not None and held.content_hash == slot.disk_content_hash and self._show_job(held):
+            held, read = slot.latest, projectsave._seq_of(base.get("seq"))
+            if held is not None and held.content_hash == slot.disk_content_hash and held.seq > read \
+                    and self._show_job(held):
                 return held.view
             with slot.cv:                                         # what is shown is all a save may replace
                 slot.base_hash, slot.disk_content_hash = base.get("base_hash"), base.get("content_hash")
+                slot.next_seq = max(slot.next_seq, read + 1)
         return None
 
     def _show_job(self, job) -> bool:
@@ -535,35 +541,60 @@ class ProjectMixin:
         return {"pos": round(float(self.pos), 3), "span": round(tl._track_width() / max(tl.scale, 1e-6), 3),
                 "offset": round(float(tl.offset), 3)}
 
+    def _other_sources(self) -> bool:
+        """A montage looks at the recordings of the state shown again (editormontage)."""
+        return False
+
     def _take_rescued(self):
         """A rescue copy (4.3) newer than all the project's file and slot hold is taken over silently (it is the newer
-        state of this project) – with every project loaded: the next save removes it."""
-        slot = self._slot
+        state of this project) – with every project loaded: the next save removes it. Only one that goes on from this very
+        file: of a file changed elsewhere, or when the copy does not say, it is offered (_rescue_notice) and stays."""
+        slot, chosen = self._slot, self._rescue_chosen
+        self._rescue_offer = self._rescue_chosen = None
         if slot is None or not slot.pid:
             return
-        have = max(slot.written_seq, slot.latest_seq)
-        path = next((p for seq, art, p in projectsave.local_candidates(
-            self._reg.local_folder(), projectsave.local_key(slot.pid, self._local_source_path()))
-            if art == "rettung" and seq > have), None)
-        if path is None:
+        have, newest, own = max(slot.written_seq, slot.latest_seq), None, set()
+        for seq, art, path in projectsave.local_candidates(
+                self._reg.local_folder(), projectsave.local_key(slot.pid, self._local_source_path())):
+            if art != "rettung":
+                continue
+            if newest is not None and seq <= have and chosen is None:
+                break
+            data, base, at = projectsave.read_rescue(path)
+            if data is None:
+                continue
+            if base is not None and base == slot.base_hash or chosen is not None and path <= chosen:
+                own.add(path)
+            if newest is None and (chosen is None or path == chosen):
+                newest = seq, path, data, base, at
+        with slot.cv:
+            slot.rescues.update(dict.fromkeys(own, slot.next_seq))        # gone with the next save, not with one under way
+        if newest is None:
             return
-        try:
-            with open(path, encoding="utf-8") as fh:
-                data = json.load(fh)
-        except (OSError, ValueError):
-            return
-        # CR-002: only a copy saved after the project file is newer – an older one never rolls the file back
-        try:
-            rescued_at = float((data.get("rev") or {}).get("saved") or data.get("saved") or 0)
-        except (TypeError, ValueError, AttributeError):
-            rescued_at = 0.0
-        if not isinstance(data, dict) or (self._saved_at and not rescued_at > float(self._saved_at)):
-            return
+        seq, path, data, base, at = newest
+        later = at > float(self._saved_at or 0)                   # CR-002: an older one never rolls the file back
+        if path != chosen:
+            if path not in own:
+                writer = ((self._shown or {}).get("rev") or {}).get("writer")
+                if seq > have or later and writer not in (None, "", self._reg.writer):     # counted elsewhere: by time
+                    self._rescue_offer = path
+                    self._rescue_notice()
+                return
+            if seq <= have or not later:
+                return
         view = self._apply_data(data)
         if view is not None:
             self._restore_view(view)
             self.status.setText(_("Neuerer Stand aus der lokalen Rettungskopie geladen."))
             self._pdirty = True
+
+    def _rescue_notice(self):
+        """Asked when the bar has nothing else to say, and again after something else took its place – until it is
+        answered."""
+        if self._rescue_offer and self.notice.key is None:
+            self.notice.show_notice("rescue", _("Ungespeicherte Änderungen von {when} gefunden.",
+                                                when=_when(_mtime(self._rescue_offer))),
+                                    [("ignore", _("Ignorieren")), ("restore_rescue", _("Wiederherstellen"))])
 
     def _offer_local(self):
         """Local copies (4.3/4.5) of a deleted project and unsaved states are offered (rescue copies: _take_rescued)."""
@@ -629,6 +660,8 @@ class ProjectMixin:
             elif key == "take_over":
                 self._pending_take_over = None
                 self.status.setText(_("Projekt geöffnet – der Bereich aus der Vorschau wurde nicht übernommen."))
+            elif key == "rescue":
+                self._rescue_offer = None
             elif key == "missing":
                 self._detach(_("Kein Projekt – Strg+S legt ein neues an."))
             return
@@ -665,6 +698,13 @@ class ProjectMixin:
             if view is not None:
                 self._restore_view(view)
                 self._pdirty = True
+                self._changed()
+        elif ident == "restore_rescue":
+            path = self._rescue_chosen = self._rescue_offer
+            self._take_rescued()
+            if self._other_sources():
+                self._rescue_chosen = path                        # taken again with its recordings
+            elif self._pdirty:
                 self._changed()
         elif ident == "restore_interrupted":
             self._restore_interrupted()
@@ -908,6 +948,7 @@ class ProjectMixin:
                 text = _("Autosave aus") + " · " + text
             if self._unverified:
                 text += " · " + _("Zuordnung nicht geprüft")
+        self._rescue_notice()
         self._boxes_notice()
         if self.save_status.text() != text:
             self.save_status.setText(text)
