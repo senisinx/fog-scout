@@ -605,6 +605,19 @@ def test_a_saved_picture_hides_what_the_box_hides_at_its_own_frame_rate(editor, 
     assert _pump(qapp, lambda: win._last_out, 20)
 
 
+@pytest.mark.parametrize("held", [False, True])
+def test_a_saved_picture_is_the_one_on_the_screen(editor, qapp, tmp_path, held):
+    """5/30 s of an .mp4: the export's whole milliseconds are the next picture there – of a still that one is shown."""
+    from PIL import Image
+    win, part = editor(windowed._numbered(str(tmp_path / "n.mp4"), "30")), Part(5 / 30, 5 / 30, hold=1.0) if held else Part(0, 2)
+    _look(qapp, win, [part], 0.5 if held else 5 / 30)
+    _still(qapp, win)
+    win.save_still(5 / 30, part)
+    assert _pump(qapp, lambda: win._last_out, 20)
+    with Image.open(win._last_out) as img:
+        assert windowed._number(img.convert("RGB")) == windowed._number(_picture(win)) == 5 + held
+
+
 @pytest.mark.parametrize("at, begin", [(1.033, 1.03333), (1.02, 1.03333), (1.067, 1.06667), (1.0, 1.03333)])
 def test_the_preview_and_the_clip_hide_the_same_on_a_still(editor, qapp, tmp_path, at, begin):
     win = editor()
@@ -652,6 +665,43 @@ def test_a_picture_asked_for_before_the_playback_is_not_shown_after_it(editor, q
     assert _pump(qapp, lambda: shown[-1] == pytest.approx(at + 0.1), 20)
 
 
+def test_nor_in_the_small_player(qapp, tmp_path):
+    """… whose playback has a view of its own; this one plays nothing (the real one is not for every version of Qt)."""
+    from PySide6.QtWidgets import QWidget
+
+    from fogscout import qt_clip
+
+    class View(QWidget):
+        def open(self, _path):
+            return True
+
+        def nothing(self, *_a):
+            pass
+        play = pause = set_sound = release = dispose = nothing
+    path = _video(str(tmp_path / "a.mkv"))
+    win = qt_clip.ClipWindow(path, [], str(tmp_path / "Clips"), sound=False, compact=True, player_only=True)
+    try:
+        win.resize(640, 480)
+        win.show()
+        if win.media is not None:
+            win.media.dispose()
+        win.media = View(win)
+        win.goto(1.0)
+        assert _pump(qapp, lambda: win.preview.shown is not None and win.preview.shown.t == 1.0, 20)
+        old, img = win.preview.shown, win._frames[next(reversed(win._frames))]
+        win.toggle_play()
+        assert win.playing and win.player is None
+        win.toggle_play()
+        win.goto(2.0)
+        assert _pump(qapp, lambda: win.preview.shown.t == 2.0, 20)
+        win._key_shown = None
+        win._show_frame(old.t, img, path, old)
+        assert win.preview.shown.t == 2.0
+    finally:
+        win.close()
+        qapp.processEvents()
+
+
 # ------------------------------------------------------------------ the cut changes while it plays
 @pytest.mark.parametrize("how", ["menu", "box", "still"])
 def test_a_box_after_the_lengths_changed_while_playing(editor, qapp, how):
@@ -673,9 +723,10 @@ def test_a_box_after_the_lengths_changed_while_playing(editor, qapp, how):
     assert abs(sequence.duration(win.parts) - sequence.duration(parts)) > 0.5
     _pump(qapp, lambda: False, 0.2)
     seen = win.preview.shown.t
-    win.preview.selected = 0
-    win.box_from_here()
-    assert len(win.preview.boxes[0]) == 6 and clipedit.box_active(win.preview.boxes[0], seen)
+    for button in (win.box_from_here, win.box_until_here):
+        _timed(win)
+        button()
+        assert len(win.preview.boxes[0]) == 6 and clipedit.box_active(win.preview.boxes[0], seen), button.__name__
 
 
 @pytest.mark.parametrize("what", ["move", "resize", "new", "draw"])

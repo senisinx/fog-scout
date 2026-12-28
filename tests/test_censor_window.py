@@ -133,6 +133,14 @@ def test_a_picture_is_the_one_its_number_names(numbered):
         assert _number(clipedit.frame_at(path, t, 80, info, FF)) == clipedit.frame_key(t, fps), t
 
 
+@pytest.mark.parametrize("fps", [0.0, 24.0, 29.97, 50.0, 60.0, 144.0])
+def test_a_picture_is_never_looked_for_before_a_box_reaches_it(fps):
+    """Also where the pictures are not evenly apart: one that much earlier would be bare under a box from that second on."""
+    r = random.Random(7)
+    for t in [0.0, 1.0, 1 / 3] + [r.uniform(0.0, 4000.0) for _ in range(500)]:
+        assert max(0.0, t - clipedit.BOX_EDGE_S) <= clipedit.picture_seek(t, fps) <= t + 0.5 / (fps or 30.0)
+
+
 def _pictures(path):
     from PIL import Image
     raw = subprocess.run([FF, "-hide_banner", "-loglevel", "error", "-i", path, "-an", "-fps_mode", "passthrough", "-f", "rawvideo",
