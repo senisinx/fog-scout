@@ -3306,6 +3306,7 @@ EN = {
         'GIF (no sound)',
     'Ein GIF ist höchstens {limit} s lang, dieser Clip {seconds} s – kürzer schneiden oder als Video speichern.':
         'A GIF is at most {limit} s long, this clip {seconds} s – cut it shorter or save it as a video.',
+    'eine Aufnahme wurde inzwischen ersetzt': 'a recording has been replaced meanwhile',
     'beim Beenden abgebrochen':
         'stopped when the program quit',
     'Update gesperrt: ein Clip wird noch gespeichert. Danach noch einmal auf „Aktualisieren und neu starten“ klicken.':
@@ -5803,4 +5804,8 @@ EN = {
         'YouTube: {file} may already be up – please check on YouTube. Fog Scout does not upload the video again by itself.',
     'YouTube: Die Warteschlange liess sich nicht leeren. Beim nächsten Start fragt Fog Scout, ob ihre Uploads hochgehen.':
         'YouTube: the queue could not be emptied. At the next start Fog Scout asks whether its uploads go up.',
+    'In {files} lässt sich der Ton nicht trennen. Ausgeschaltet, dort aber vielleicht noch zu hören: {sources}.':
+        'The sound of {files} cannot be separated. Switched off, but perhaps still heard there: {sources}.',
+    'Trotzdem exportieren':
+        'Export anyway',
 }

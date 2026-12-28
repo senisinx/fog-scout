@@ -4444,6 +4444,7 @@ T = {
         'GIF (senza audio)',
     'Ein GIF ist höchstens {limit} s lang, dieser Clip {seconds} s – kürzer schneiden oder als Video speichern.':
         'Una GIF dura al massimo {limit} s, questa clip {seconds} s – accorciala o salvala come video.',
+    'eine Aufnahme wurde inzwischen ersetzt': 'una registrazione è stata sostituita nel frattempo',
     'beim Beenden abgebrochen':
         'fermata alla chiusura del programma',
     'Update gesperrt: ein Clip wird noch gespeichert. Danach noch einmal auf „Aktualisieren und neu starten“ klicken.':
@@ -7335,4 +7336,8 @@ T = {
         'YouTube: {file} forse è già online – controlla su YouTube. Fog Scout non carica di nuovo il video da solo.',
     'YouTube: Die Warteschlange liess sich nicht leeren. Beim nächsten Start fragt Fog Scout, ob ihre Uploads hochgehen.':
         'YouTube: non è stato possibile svuotare la coda. Al prossimo avvio Fog Scout chiede se caricarne i video.',
+    'In {files} lässt sich der Ton nicht trennen. Ausgeschaltet, dort aber vielleicht noch zu hören: {sources}.':
+        'L’audio di {files} non si può separare. Disattivato, ma lì forse ancora udibile: {sources}.',
+    'Trotzdem exportieren':
+        'Esporta comunque',
 }

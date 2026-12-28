@@ -126,7 +126,7 @@ def test_2_with_the_sound_left_to_the_user_nothing_is_known(obs, tmp_path):
 # ---- 4: the sound from before
 def _ffmpeg(monkeypatch, seconds, streams=5):
     """ffmpeg as far as the recorder needs it: every video is ``seconds`` long (None: it does not say)."""
-    def run(args, timeout=0):
+    def run(args, timeout=0, stop=None):
         if args[-2] == "-i":
             length = b"" if seconds is None else b"  Duration: 00:00:%05.2f, start: 0.0\n" % seconds
             return 1, length + b"".join(b"  Stream #0:%d: Audio: aac, 48000 Hz, stereo\n" % (n + 1) for n in range(streams))
@@ -274,16 +274,20 @@ def test_1_an_uncertain_clip_is_answered_in_the_window_when_it_was_asked_for(tmp
 
 
 # ---- 13 (8/28): nothing to hear, as chosen
-def test_13_an_instant_clip_without_any_source_is_certain(obs, tmp_path, monkeypatch):
-    _ffmpeg(monkeypatch, 20.0)
+@pytest.mark.parametrize("streams", [0, 1, 5])
+def test_13_an_instant_clip_without_any_source_is_certain(obs, tmp_path, monkeypatch, streams):
+    """It is cut without sound, whatever the buffer has."""
+    _ffmpeg(monkeypatch, 20.0, streams)
     r, posted = _set_up(obs, tmp_path, clip_sources=())
     assert _f8(r, posted, tmp_path) is True
 
 
-@pytest.mark.parametrize("streams", [0, 1])
+@pytest.mark.parametrize("streams", [0, 1, 5])
 def test_13_an_instant_clip_whose_sound_could_not_be_left_out_is_not(obs, tmp_path, monkeypatch, streams):
-    """Control: one track is kept as it is, and none in a buffer that should have five is not a choice."""
+    """Control: not cut, the whole buffer is the clip – with the sound it has."""
     _ffmpeg(monkeypatch, 20.0, streams)
+    look = obsrec._run
+    monkeypatch.setattr(obsrec, "_run", lambda args, *a, **k: look(args, *a, **k) if args[-2] == "-i" else (1, b"failed"))
     r, posted = _set_up(obs, tmp_path, clip_sources=())
     assert _f8(r, posted, tmp_path) is False
 
