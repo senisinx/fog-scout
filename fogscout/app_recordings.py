@@ -762,8 +762,11 @@ class RecordingsTab:
     def _rec_protect(self):
         """1.55.1 (audit E-1): pruning (room, farming days) deleted recordings queued for YouTube or open in an editor.
         The recorder learns those files whenever they change: the upload queue's names and the editors' paths
-        (a montage: each of its sources)."""
-        names = set(getattr(self, "_yt_queued", ()) or ())
+        (a montage: each of its sources). FSC-0032: None until the queue could be read – nothing is cleaned up then."""
+        yt = getattr(self, "youtube", None)
+        if yt is not None and not yt.ready:
+            return                                       # said before the recorder started (App)
+        names = set(getattr(self, "_yt_queued", ()) or ()) | {j.rel for j in getattr(yt, "jobs", ())}      # not its event yet
         for w in self._clip_windows:
             names.update(p for p in [getattr(w, "path", None), *(getattr(w, "sources", None) or ())]
                          if isinstance(p, str) and p)
@@ -773,7 +776,7 @@ class RecordingsTab:
         if getattr(self, "_mark_job", None) is not None:
             names.add(self._mark_path)
         names = frozenset(names)
-        if names != getattr(self, "_rec_protected", frozenset()):
+        if names != getattr(self, "_rec_protected", None):
             self._rec_protected = names
             self.recorder.protect(names)
 
