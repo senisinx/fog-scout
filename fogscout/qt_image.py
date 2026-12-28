@@ -96,6 +96,7 @@ class ImageWindow(QWidget):
         self.claude_key = lambda: ""       # 1.35: set by the App – the key while „Bilder an Claude“ is on, else ""
         self._claude_seq, self._claude_busy = 0, False
         self._claude_permit = None                       # FSC-0022: askai.Permit of the last question
+        self._claude_base = None                         # FSC-0040: the edit its picture was made of
         self._claude_prop = None                         # FSC-0028 (8): askai.Shown – the answer on display
         self._claude_bridge = _ClaudeBridge()
         self._claude_bridge.answer.connect(self._claude_answer)
@@ -436,6 +437,10 @@ class ImageWindow(QWidget):
 
     def _claude_follow(self):
         """… and is hidden while the picture is another one than it was given for (undo brings both back)."""
+        base = self._claude_base
+        if self._claude_busy and imageedit.hides_more(base.censor, base.censor_style,
+                                                      self.edit.censor, self.edit.censor_style):
+            self._claude_permit.covered = True           # FSC-0040: a picture that did not go out yet does not go any more
         shown = self._claude_prop
         if shown is not None and shown.follow(self.edit, self.cl_status,
                                               _("Das Bild hat sich inzwischen geändert – bitte neu vorschlagen.")):
@@ -455,9 +460,8 @@ class ImageWindow(QWidget):
         if self._claude_busy or self.original is None:
             return
         permit = askai.Permit(self.claude_key)           # „Bilder im Bild-Editor“ off = no key here
-        key = permit.key()
         wish = self.cl_field.text().strip()
-        if not key or not wish:
+        if not permit.key() or not wish:
             self._claude_refresh()
             return
         try:
@@ -468,6 +472,7 @@ class ImageWindow(QWidget):
         self._claude_permit = permit
         self._claude_seq += 1
         seq, base, size = self._claude_seq, self.edit.copy(), self._turned_size()
+        self._claude_base = base
         self._claude_forget()
         self._claude_busy = True
         self.cl_ask_btn.setEnabled(False)
@@ -476,7 +481,7 @@ class ImageWindow(QWidget):
 
         def work():
             try:
-                emit((seq, base, size, askai.request(key, imageclaude.SYSTEM, text, imageclaude.SCHEMA,
+                emit((seq, base, size, askai.request(permit.need(), imageclaude.SYSTEM, text, imageclaude.SCHEMA,
                                                          images=[block]), None))
             except askai.AskError as e:
                 emit((seq, base, size, None, e.kind))

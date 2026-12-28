@@ -99,6 +99,7 @@ ERRORS = {"auth": N_("{ki}: Der API-Key wird nicht angenommen – unter Einstell
           "restart": N_("{ki}: Die Einstellungen wurden ersetzt – bitte zuerst Fog Scout neu starten."),
           "changed": N_("KI-Dienst, Key oder Freigabe haben sich inzwischen geändert – nichts davon benutzt. Bitte noch "
                         "einmal fragen."),
+          "covered": N_("Das Bild hat sich inzwischen geändert – bitte neu vorschlagen."),
           "nokey": N_("Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen."),
           "net": N_("{ki} ist nicht erreichbar – keine Internetverbindung?")}
 
@@ -116,7 +117,7 @@ class AskError(Exception):
     FSC-0016: dearer (no model left that is not dearer than the picked one), told (the user has
     not confirmed yet where the questions go), nokey (the key was deleted meanwhile). FSC-0022: tries (MAX_TRIES models
     are gone, others are left for the next question), store (Google does not take "do not store"), restart (``block``),
-    changed (``Permit``: not what the user allowed when asking);
+    changed (``Permit``: not what the user allowed when asking). FSC-0040: covered (``Permit.covered``);
     gone = this model is not there – only between the adapters and ``Models.deliver``. ``code``: the HTTP status or 0."""
 
     def __init__(self, kind: str, detail: str = "", code: int = 0):
@@ -125,7 +126,7 @@ class AskError(Exception):
 
 
 # none of these gets better with another model, and none of them lets a question follow a refused list of models
-FINAL = ("auth", "denied", "models", "quota", "rate", "told", "nokey", "store", "restart", "changed")
+FINAL = ("auth", "denied", "models", "quota", "rate", "told", "nokey", "store", "restart", "changed", "covered")
 
 
 class Key(str):
@@ -252,14 +253,20 @@ def keep(key) -> None:
 
 
 def _only_kept(key) -> None:
+    _allowed(_print(key), getattr(key, "permit", None))
+
+
+def _allowed(who: tuple, permit) -> None:
+    """AskError when nothing goes out any more with this key (``_print``) or for the question of this permit."""
     with _services_lock:
         if _blocked:
             raise AskError("restart")
-        if _deleted and _print(key) in _deleted:
+        if who in _deleted:
             raise AskError("nokey", "deleted")
-    permit = getattr(key, "permit", None)
     if permit is not None and not permit.holds():
         raise AskError("changed")
+    if getattr(permit, "covered", False):
+        raise AskError("covered")
 
 
 def mark(key) -> tuple:
@@ -287,7 +294,9 @@ class Permit:
     ``pictures``, that pictures may go. It holds as long as nothing of that changes: asked before each request is sent
     (``_only_kept``) and again before its answer is used. Once it did not hold it never holds again (``recheck`` asks at
     each change, so also after there and back). ``key_of`` and ``pictures`` are the App's own functions, never ones of a
-    window (the asking thread would keep it alive)."""
+    window (the asking thread would keep it alive). FSC-0040: ``covered`` – the window sets it when the user covers a
+    place after the click: pictures made before it are not sent any more. An answer to ones already sent still counts."""
+    covered = False
 
     def __init__(self, key_of, pictures=None):
         self._key_of, self.pictures = key_of, pictures
@@ -303,6 +312,19 @@ class Permit:
             return ""
         key = Key(service_of(key).name, key)
         key.permit = self
+        return key
+
+    def check(self) -> None:
+        """AskError when the question is over – asked between the pictures that are made for it (FSC-0040)."""
+        _allowed(self.mark[:2], self)
+
+    def need(self) -> Key:
+        """``key`` for the thread that asks, taken only right before the request: nothing holds it while the pictures are
+        made. AskError when the question is over."""
+        self.check()
+        key = self.key()
+        if not key:                                      # changed at this very moment
+            raise AskError("changed")
         return key
 
     def holds(self) -> bool:
@@ -414,6 +436,32 @@ class Meter:
         return n
 
 
+def amount(v):
+    """A stored counter (costs, requests) – 0 for anything that is none: another type, NaN, infinite, negative or absurdly
+    large (FSC-0022, 25)."""
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v < 1e9 else 0
+
+
+def book(*settings: dict) -> bool:
+    """What the requests cost since the last time, into this month's total (the settings of this PC). True = there was
+    something. FSC-0036: also called right before the settings are saved for the last time or replaced – what was answered
+    since the last tick was missing in the total. More than one: into each, when it is not known yet which will stay."""
+    month, asked = time.strftime("%Y-%m"), False
+    for name in SERVICES:                        # also one switched away from while its answer was on the way
+        meter = service(name).meter
+        for key, new in ((name + "_spent", meter.take()), (name + "_unpriced", meter.take_unpriced())):
+            if new <= 0:
+                continue
+            asked = True
+            for data in settings:
+                kept = data.get(key)
+                kept = {k: amount(v) for k, v in (kept if isinstance(kept, dict) else {}).items()
+                        if isinstance(k, str) and amount(v)}
+                kept[month] = kept.get(month, 0) + new
+                data[key] = dict(sorted(kept.items())[-12:])                       # the last twelve months
+    return asked
+
+
 def cached(text: str) -> dict:
     """1.36: a text block the API may keep for five minutes – the part of a request that does not change between
     questions (the search's catalogue, the statistics summary). A second question within five minutes reads it at a
@@ -483,9 +531,10 @@ def _json(raw: bytes):
     return json.loads(raw.decode("utf-8"), parse_constant=unknown)
 
 
-def _missing(answer) -> bool:
-    """Whether less came than the answer announced: http.client says nothing when it is read in parts."""
-    return bool(getattr(answer, "length", None))
+def _missing(answer, end: bool = True) -> bool:
+    """Whether less came than the answer announced: http.client says nothing when it is read in parts – nor (``end``) when
+    one that came in chunks breaks off right before its last line (net._Answer.cut, FSC-0040)."""
+    return bool(getattr(answer, "length", None)) or end and bool(getattr(answer, "cut", False))
 
 
 def _net_error(e, code: int = 0) -> AskError:
@@ -513,7 +562,8 @@ def _fetch(key, req, timeout) -> bytes:
         with _open(key, req, timeout) as r:
             code = getattr(r, "status", 200)
             data = r.read(MAX_BODY + 1)
-            missing = _missing(r)
+            # an answer to a question that is all there but for its last line is used: it was paid for
+            missing = _missing(r, end=req.get_method() == "GET")
         if len(data) > MAX_BODY:
             fault = AskError("net", "too large", code)
         elif missing:
@@ -653,11 +703,12 @@ class Models:
         try:
             found = self._api.available(key)
         except AskError as e:
+            _only_kept(key)                            # FSC-0040: over meanwhile – what the list said is no business of it
             # FSC-0022 (13): only without a connection (no HTTP code) or while the service is overloaded the question goes
             # out without a list; after any other answer it does not – and the next question asks for the list again
             if e.kind != "busy" and (e.kind != "net" or e.code):
                 known = e.kind in FINAL or e.kind in ("bad", "request") or str(e) == "TimeoutError"
-                if e.kind not in ("changed", "nokey"):                 # those two are about this one question
+                if e.kind not in ("changed", "nokey", "covered"):      # those are about this one question
                     mine.error = e.kind if known else "bad", str(e), e.code
                 if known:
                     raise
@@ -670,6 +721,7 @@ class Models:
         with self._lock:
             if turn == self._times:
                 self._listed, self._ask_again = found, self._clock() + REST_S
+        _only_kept(key)                                # FSC-0040: before a model is picked and the request made ready
         return turn
 
     def candidates(self, pick: str) -> list[str]:

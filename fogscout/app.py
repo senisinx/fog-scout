@@ -2228,6 +2228,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         if not self._quit_phase1(self.quit):     # 1.18.1: the editors' states are safe first (the watchdog after)
             return
         self._quitting = True
+        from . import askai
         if getattr(self, "exit_watchdog", False):  # 1.65.1: a step below that hangs must not keep the process
             t = threading.Timer(QUIT_WATCHDOG_S, lambda: os._exit(0))
             t.daemon = True
@@ -2243,7 +2244,9 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             steps = [self._clip_saves_stop, self._tile_loaders_stop,   # 1.57.84: no ffmpeg for tiles after the end
                      self._hist_quit,                            # 1.38.24: an open round is noted as lost
                      self._yt_quit,                              # FSC-0021: before the save – its queue goes with it
-                     self._stage_close, self._qt_close, self.settings.save, self.tray.stop, self.sysmon.stop,
+                     self._stage_close, self._qt_close,
+                     lambda: askai.book(self.settings.data),          # FSC-0036: no tick comes any more
+                     self.settings.save, self.tray.stop, self.sysmon.stop,
                      self._inputs_quit,
                      self.media.stop, self.recorder.quit, self.spotify.quit,
                      lambda: getattr(self, "asker", None) is not None and self.asker.stop(),
