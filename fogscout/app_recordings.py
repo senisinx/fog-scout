@@ -1690,6 +1690,11 @@ class RecordingsTab:
 
     def _preview_put(self, host, win):
         """``win`` (None: nothing) is the place's preview now; the recorder knows at once what is open and what no longer is."""
+        old = host.content
+        if old is not None and old is not win and getattr(old, "path", None):          # FSC-0080: what was drawn there …
+            big = self._editor_for(old.path)
+            if big is not None:                                                         # … is not lost for the open editor
+                big.boxes_from(old)
         host.set_content(win)
         if win is not None:
             self._rec_previews = [*getattr(self, "_rec_previews", ()), (host, win)]
@@ -2460,6 +2465,9 @@ class RecordingsTab:
         win.mix_now = self.settings.get
         win.round_now = lambda: bool(self._hist)
         win.uploads_now = lambda: self._yt_takes_clips()
+        if not getattr(win, "compact", True):                                 # FSC-0080: the previews of its recording
+            win.previews_now = lambda: [w for w in self._previews() if os.path.normcase(os.path.abspath(w.path))
+                                        == os.path.normcase(os.path.abspath(path))]
         if hasattr(win, "claude_key"):                                         # 1.27: „Mit Claude bearbeiten“
             win.claude_key = self._claude_editor_key
             win.claude_frame = lambda: bool(self.settings.get("claude_frame", False))   # 1.35: a still may go along

@@ -5041,6 +5041,9 @@ T = {
         '다시 확인',
     'Es gibt ein Projekt zu einer gleichnamigen, aber veränderten Aufnahme.':
         '같은 이름의 녹화에 대한 프로젝트가 있는데, 녹화가 바뀌었습니다.',
+    "In diesem Bild ist kein Kasten zu sehen.": "이 화면에는 보이는 상자가 없습니다.",
+    "Dieser Schnitt ist bearbeitet ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt ihn.": "이 컷은 편집되었습니다(클립 {n}개). 미리 보기의 범위({a}–{b})를 가져오면 바뀝니다.",
+    "Schnitt behalten": "컷 유지",
     'Für diese Aufnahme gibt es ein gespeichertes Projekt ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt seine Clips.':
         '이 녹화에는 저장된 프로젝트가 있습니다(클립 {n}개). 미리 보기의 범위({a}–{b})를 가져오면 프로젝트의 클립이 바뀝니다.',
     'Gespeichertes Projekt gefunden – die Aufnahme wird geprüft.':

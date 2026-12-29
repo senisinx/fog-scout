@@ -5041,6 +5041,9 @@ T = {
         '重新检查',
     'Es gibt ein Projekt zu einer gleichnamigen, aber veränderten Aufnahme.':
         '存在一个用于同名录像的项目，但该录像已更改。',
+    "In diesem Bild ist kein Kasten zu sehen.": "此画面中看不到任何框。",
+    "Dieser Schnitt ist bearbeitet ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt ihn.": "此剪辑已被编辑（{n} 个片段）。采用预览中的范围（{a}–{b}）将替换它。",
+    "Schnitt behalten": "保留剪辑",
     'Für diese Aufnahme gibt es ein gespeichertes Projekt ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt seine Clips.':
         '此录像有一个已保存的项目（{n} 个片段）。采用预览中的范围（{a}–{b}）将替换其片段。',
     'Gespeichertes Projekt gefunden – die Aufnahme wird geprüft.':

@@ -129,7 +129,8 @@ def _menu(win):
     win._export_menu()
     menu = win._menu
     top = [(a.text().split("\t")[0], a.isEnabled(), a) for a in menu.actions() if a.text()]
-    assert top.pop()[0] == "Vorher prüfen lassen: KI und Vorlagen …"           # FSC-0080: only the way there
+    if hasattr(win, "page_bar"):                                               # the big editor
+        assert top.pop()[0] == "Vorher prüfen lassen: KI und Vorlagen …"       # FSC-0080: only the way there
     files = [(a.text(), a.isEnabled(), a) for a in next(a for _t, _e, a in top if a.menu()).menu().actions() if a.text()]
     menu.hide()
     return top, files

@@ -3661,6 +3661,9 @@ EN = {
         "Check again",
     "Es gibt ein Projekt zu einer gleichnamigen, aber veränderten Aufnahme.":
         "There is a project for a recording of the same name that has changed.",
+    "In diesem Bild ist kein Kasten zu sehen.": "No box can be seen in this picture.",
+    "Dieser Schnitt ist bearbeitet ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt ihn.": "This cut has been edited ({n} clips). Taking over the range from the preview ({a}–{b}) replaces it.",
+    "Schnitt behalten": "Keep the cut",
     "Für diese Aufnahme gibt es ein gespeichertes Projekt ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt seine Clips.":
         "This recording has a saved project ({n} clips). Taking over the range from the preview ({a}–{b}) replaces its clips.",
     "Gespeichertes Projekt gefunden – die Aufnahme wird geprüft.":

@@ -404,6 +404,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
             self.parts = [clipedit.Part(max(0.0, first - MARK_BEFORE_S), min(self.info.duration, first + MARK_AFTER_S))]
         else:
             self.parts = [clipedit.Part(0.0, self.info.duration)]
+        self._parts_given = list(self.parts)                  # FSC-0080: the cut nobody has edited (_take_range)
         self.history = sequence.History(self._state())
         self.timeline.set_parts(self.parts)
         self._refresh()
@@ -714,6 +715,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
 
     def _section_clip(self, sec, mode):
         self.clip_title = QLabel("")
+        self.clip_title.setTextFormat(Qt.PlainText)
         self.clip_title.setProperty("class", "title")
         sec.body.addWidget(self.clip_title)
         self.clip_facts = QLabel("")
@@ -747,6 +749,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
     def _clip_for(self, sec):
         """FSC-0080: which clip the controls below are about."""
         lab = QLabel("")
+        lab.setTextFormat(Qt.PlainText)
         lab.setProperty("class", "dim")
         lab.setWordWrap(True)
         sec.body.addWidget(lab)
@@ -1684,6 +1687,9 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         if e.type() == QEvent.WindowActivate and getattr(self, "music_recent_row", None) is not None \
                 and not self._closed:
             self._music_recent_fill()                    # 1.22.1: a sound file just downloaded in the browser
+        if e.type() == QEvent.WindowActivate and getattr(self, "previews_now", None) is not None and not self._closed:
+            for seen in self.previews_now():
+                self.boxes_from(seen)
         if e.type() == QEvent.WindowActivate and getattr(self, "library", None) is not None and self._pumping_ok():
             self._fill_library()
         elif e.type() == QEvent.WindowDeactivate and not self._closed:
@@ -1742,8 +1748,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         try:
             self._music_apply(getattr(state, "music", None))     # 1.21
             self._input_apply(getattr(state, "inputs", None))     # 1.39.1
-            self.parts = [replace(p) for p in state.parts]
-            self.timeline.set_parts(self.parts)
+            self._parts_show([replace(p) for p in state.parts])
             self.timeline.set_subs([(x.t0, x.t1) for x in (self._short.subs if self._short else [])])  # 1.42.1: the
             key = state.crop_key if state.crop else "none"                    # bars show in every mode
             if key == "content" and self.crop_box.findData("content") < 0:
@@ -1781,6 +1786,13 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         self.pos = min(self.pos, self.timeline.total())
         self.goto(self.pos)
         self._refresh()
+
+    def _parts_show(self, parts):
+        """Another cut. FSC-0080: a clip stays marked only where it still is that one – Entf is for what the user marked."""
+        old, i, self.parts = self.parts, self.timeline.selection, parts
+        if i is not None and i < len(parts) and not sequence.same_clip(old, parts, i):
+            self.timeline.select(None)
+        self.timeline.set_parts(parts)
 
     def _commit(self, key=None):
         """After a change: into the history, the window follows."""
@@ -1867,6 +1879,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         self.save_btn.setEnabled(bool(self.parts) and self.info.ok         # 1.42.2: while one runs, a click queues
                                  and not self._export_blocked())
         self.export_btn.setEnabled(self.save_btn.isEnabled())
+        self.still_btn.setEnabled(not self._project_awaited())
 
     # ---- modes (the tool rail)
     def _set_mode(self, mode: str):
@@ -1997,9 +2010,11 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         ProjectMixin.take_over – once the project is known and the user agreed to replace its clips (F1)."""
         if not self.info.ok:
             return
-        self.parts = [clipedit.Part(max(0.0, start), min(self.info.duration, max(start + 0.1, end)))]
-        self.timeline.set_parts(self.parts)
-        self._commit()
+        if self._differs(start, end):                         # FSC-0080: the same range – the clip stays what was made of it
+            self.timeline.select(None)                        # the marked clip is gone
+            self._parts_show([clipedit.Part(max(0.0, start), min(self.info.duration, max(start + 0.1, end)))])
+            self._parts_given = list(self.parts)
+            self._commit()
         self.goto_src(min(max(start, pos), end))
 
     def step(self, seconds: float):
@@ -2645,6 +2660,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         self._censor_hint()
 
     def _add_names_box(self):
+        self._box_tool()
         box = clipedit.names_box(self.info.width, self.info.height)
         if clipedit.has_box(self.preview.boxes, box):      # 1.62.11: pressed again – the box that is there is
             self.preview.selected = next(i for i, b in enumerate(self.preview.boxes)       # marked, none added
@@ -2657,15 +2673,22 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
 
     def _add_spectate_boxes(self):
         """1.38: the name boxes of the spectating HUD (hudnames, measured on the user's screenshot)."""
+        self._box_tool()
         for box in hudnames.boxes("spectate", (self.info.width, self.info.height)):
             if not clipedit.has_box(self.preview.boxes, box):  # FSC-0080: pressed again – none twice
                 self.preview.add_box(box)
         if not self.censor_box.isChecked():
             self.censor_box.setChecked(True)
 
+    def _box_tool(self):
+        """FSC-0080: a marked box comes with its tool – it is seen, and Entf is for it."""
+        if not self.preview.editing:
+            self._set_mode("censor")
+
     def _remove_box(self):
-        if not self.preview.remove_selected() and self.preview.boxes:
-            self.preview.selected = len(self.preview.boxes) - 1
+        i = self._box_target()
+        if i is not None:
+            self.preview.selected = i
             self.preview.remove_selected()
 
     def _forget_box(self):
@@ -2683,10 +2706,12 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
 
     # ---- 1.41: a censor box for a while – seconds of the recording, like the drawings' times
     def _box_target(self):
+        """The marked box, else the last one – only one that is seen."""
         pv = self.preview
-        if pv.selected is not None and 0 <= pv.selected < len(pv.boxes):
-            return pv.selected
-        return len(pv.boxes) - 1 if pv.boxes else None
+        seen = pv.boxes_seen()
+        if not seen and pv.boxes:
+            self.status.setText(_("In diesem Bild ist kein Kasten zu sehen."))
+        return pv.selected if pv.selected in seen else seen[-1] if seen else None
 
     def _box_now(self) -> tuple | None:
         """The second a box begins („Ab hier“) and the one it ends („Bis hier“): that of the picture on display – the playhead
@@ -2704,6 +2729,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         return max(0.0, now - beside - 1.0 / fps), now + beside
 
     def _set_box_window(self, i, window):
+        if self.page == "censor":
+            self._box_tool()
         self.preview.selected = i
         self.preview.set_box_window(i, window)
         if window:

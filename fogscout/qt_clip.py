@@ -812,6 +812,10 @@ class PreviewView(QWidget):
         self.boxes_changed.emit()
         return True
 
+    def boxes_seen(self) -> list:
+        """FSC-0080: the boxes (indices) that are drawn now: with the tool all, else those of this moment; none on a short."""
+        return [i for i, b in enumerate(self.boxes) if self.editing or self._box_on(b)] if self.overlays else []
+
     def clear_boxes(self):
         if self.boxes:
             self.boxes, self.selected = [], None
@@ -1646,6 +1650,7 @@ class ClipBase(QWidget):
         self.preview.last_time = [list(b) for b in self._censor_boxes] if self._labels_boxes() else []
         self._boxes_seen = [list(b) for b in self.preview.boxes]
         self._boxes_given = [keptboxes.place(b) for b in self.preview.boxes]     # FSC-0080: … not drawn here (boxes_over)
+        self._censor_set = False            # hiding was switched on here since
         self.preview.set_look(self._censor_on, self._censor_style)
         self._boxes_to_check()
         if not self.info.ok or not self.ffmpeg:
@@ -2262,10 +2267,14 @@ class ClipBase(QWidget):
                 "kept_known": known + kept, "censor_on": on or self._censor_on, "censor_style": self._censor_style}
 
     def boxes_over(self) -> tuple:
-        """FSC-0080: … and the boxes made here since it was opened or last asked for them, as drawn; whether they hide."""
+        """FSC-0080: … and the boxes made here that no other window took yet, as drawn; whether hiding is to be on there (for
+        them, or since it was switched on here); what the other window calls once it has them."""
         new = [list(b) for b in self.preview.boxes if keptboxes.place(b) not in self._boxes_given]
-        self._boxes_given = [keptboxes.place(b) for b in self.preview.boxes]
-        return new, self._censor_on
+        places = [keptboxes.place(b) for b in self.preview.boxes]
+
+        def taken():
+            self._boxes_given, self._censor_set = places, False
+        return new, self._censor_on and bool(new or self._censor_set), taken
 
     def sound_over(self) -> tuple:
         """FSC-0080: … and with what sound (take_over): what is on, how loud, and which of it was chosen here since it was last
@@ -3620,7 +3629,7 @@ class ClipWindow(ClipBase):
 
     def share_censor(self, on: bool):
         """„Namen zensieren“: the setting of the big editor; without a box there comes one, so that on hides something."""
-        self._censor_on = bool(on)
+        self._censor_on = self._censor_set = bool(on)
         self._setting("clip_censor_on", self._censor_on)
         self.strip.answered()
         if on and not self.preview.boxes:

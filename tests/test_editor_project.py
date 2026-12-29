@@ -359,6 +359,28 @@ def test_begin_anew_leaves_the_project_that_was_found_alone(qapp, unhashed, tmp_
     assert _read(os.path.join(_folder(tmp_path), name)) == old and _clips(tmp_path) == [2, 3]
 
 
+def test_nothing_is_exported_before_the_project_is_known(qapp, unhashed, tmp_path, reg, monkeypatch):
+    _saved(qapp, unhashed, tmp_path, reg, 3.0, 8.0)
+    win = _window(qapp, unhashed, tmp_path, reg)
+    asked = []
+    monkeypatch.setattr(win, "_unhidden", lambda *a: asked.append(a) or True)          # stands right before the work
+    try:
+        assert win.notice.key == "verify"
+        win._inspector_refresh()
+        assert not any(b.isEnabled() for b in (win.save_btn, win.export_btn, win.still_btn))
+        win.export_for("set")
+        win.save()
+        win.save_still(1.0)
+        assert asked == []
+        win.notice.choose("load_unverified")
+        assert all(b.isEnabled() for b in (win.save_btn, win.export_btn, win.still_btn))
+        win.save_still(1.0)
+        assert len(asked) == 1
+    finally:
+        win._closing_asked = True
+        win.close()
+
+
 def test_the_project_that_was_loaded_is_the_one_written(qapp, unhashed, tmp_path, reg):
     """Two of one recording: loaded unchecked is the one that was not open a moment ago – and written anew is neither."""
     _saved(qapp, unhashed, tmp_path, reg, 3.0, 8.0)
