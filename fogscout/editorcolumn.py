@@ -3,7 +3,7 @@
 
 * whether a section is seen is decided in one place (``_section_show``): it is on the open page, and it fits just now
   (``_fit`` – a clip is marked, the recording has inputs …); a page without one that fits says why;
-* the page changes by a click or by a tool (the rail, a key, a box in the picture), never because an answer came;
+* the page changes by a click or by a tool (a key, a box in the picture), never because an answer came;
 * a tool ends with the page of its settings; ``editor_layout`` keeps the page, the project does not know it;
 * „Mehr“ is searched by what a function is called on the screen, in German or in English, and by the words people use for it
   (``ALSO``); up to ``PINS`` of its pages have a button of their own in a second row."""
@@ -22,11 +22,11 @@ BUTTONS = (("censor", N_("Zensieren"), "censor", N_("Namen und anderes im Bild v
            ("more", N_("Mehr"), "more", N_("Alle übrigen Funktionen")))
 MORE = ((N_("Clip"), (("speed", N_("Tempo und rückwärts")), ("colour", N_("Helligkeit und Farbe")),
                       ("picture", N_("Ausschnitt und Blenden")), ("hold", N_("Standbild")))),
-        (N_("Mehr Material"), (("inputs", N_("Eingaben einblenden")),)),
+        (N_("Mehr Material"), (("media", N_("Weitere Aufnahmen (Montage)")), ("inputs", N_("Eingaben einblenden")))),
         (N_("Finden"), (("find", N_("Marken und Momente")), ("ai", N_("KI und Vorlagen")))),
         (N_("Ausgabe"), (("short", N_("Short mit Untertiteln")), ("export", N_("Format und Qualität")))))
 SECTIONS = {"censor": ("censor",), "textzoom": ("draw", "zoom"), "sound": ("sound",), "more": (), "speed": ("clip",),
-            "colour": ("colour",), "picture": ("picture",), "hold": ("hold",), "inputs": ("inputs",),
+            "colour": ("colour",), "picture": ("picture",), "hold": ("hold",), "media": (), "inputs": ("inputs",),
             "find": ("marks", "moments"), "ai": ("claude",), "short": ("short",), "export": ("export",)}
 TITLES = {key: title for _group, rows in MORE for key, title in rows}
 PAGE_OF = {sec: page for page, secs in SECTIONS.items() for sec in secs}
@@ -34,12 +34,14 @@ FOLDS = SECTIONS["textzoom"]                        # below „Mehr“ nothing f
 TOOL_PAGE = {"crop": "picture", "draw": "textzoom", "censor": "censor"}      # a tool → the page of its settings
 OF_A_CLIP = ("speed", "colour")                     # picked by hand without a marked clip: the one under the playhead
 EMPTY = {"speed": N_("Einen Clip auf der Zeitleiste anklicken."), "colour": N_("Einen Clip auf der Zeitleiste anklicken."),
+         "media": N_("Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt."),
          "inputs": N_("Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben."),
          "find": N_("Keine Clips auf der Zeitleiste."),
          "short": N_("Diese Regler gelten für das Format „Short / TikTok (9:16)“.")}
 
 PINS = 2
-SHORT = {"speed": N_("Tempo"), "colour": N_("Farbe"), "picture": N_("Ausschnitt"), "hold": N_("Standbild"), "inputs": N_("Eingaben"),
+SHORT = {"speed": N_("Tempo"), "colour": N_("Farbe"), "picture": N_("Ausschnitt"), "hold": N_("Standbild"), "media": N_("Montage"),
+         "inputs": N_("Eingaben"),
          "find": N_("Marken"), "ai": N_("KI"), "short": N_("Short"), "export": N_("Format")}          # on the button of a pinned page
 # what people type that stands on no control: per page and language (searched: the language shown, German, English)
 ALSO = {
@@ -72,6 +74,12 @@ ALSO = {
                 "zh": "剪裁 边缘 过渡 淡入淡出 黑场", "ja": "トリミング 切り抜き 端 切り替え フェード 黒", "ko": "잘라내기 자르기 가장자리 전환 페이드 검은색"},
     "hold": {"de": "pause einfrieren anhalten foto", "en": "pause freeze frame stop still photo", "it": "pausa congelare fermare foto",
              "ru": "пауза заморозить остановить фото", "zh": "暂停 定格 冻结 照片", "ja": "一時停止 フリーズ 止める 写真", "ko": "일시정지 멈춤 고정 사진"},
+    "media": {"de": "bibliothek aufnahme video datei hinzufügen anhängen einfügen zusammenfügen verbinden mehrere",
+              "en": "library recording video file add append insert join combine merge several",
+              "it": "libreria registrazione video file aggiungere accodare unire combinare più",
+              "ru": "библиотека запись видео файл добавить вставить соединить объединить несколько",
+              "zh": "媒体库 素材库 录像 视频 文件 添加 插入 拼接 合并 多个", "ja": "ライブラリ 録画 動画 ファイル 追加 挿入 つなげる 結合 複数",
+              "ko": "라이브러리 녹화 동영상 파일 추가 삽입 이어붙이기 합치기 여러"},
     "inputs": {"de": "tastatur maus controller tastendruck wasd", "en": "keyboard mouse controller keys pressed wasd",
                "it": "tastiera mouse controller tasti wasd", "ru": "клавиатура мышь геймпад клавиши кнопки wasd",
                "zh": "键盘 鼠标 手柄 按键", "ja": "キーボード マウス コントローラー キー", "ko": "키보드 마우스 컨트롤러 키"},
@@ -212,6 +220,8 @@ class ColumnMixin:
         self._found = None                  # page → what the search knows of it (built with the first letter)
         kept = self._layout.get("page")
         self.page = kept if isinstance(kept, str) and kept in SECTIONS else "censor"
+        if self.page == "media":            # it is about the library, and that opens by a click only
+            self.page = "more"
         self._back = "more" if self.page in TITLES else None      # where „Zurück“ leads (None: one of the four)
         self._fits = {}                     # section → does it fit just now (without an entry: it always does)
 
@@ -429,7 +439,7 @@ class ColumnMixin:
             if fw is not None and self.insp_area.isAncestorOf(fw):
                 self.setFocus()                                    # a field goes away: the keys are the window's again
             if self.mode != "select" and TOOL_PAGE.get(self.mode) != page:
-                self.mode_btns["select"].setChecked(True)         # a tool ends where its settings are no longer seen
+                self._set_mode("select")         # a tool ends where its settings are no longer seen
             if page != "textzoom":
                 self._zoom_leave()
             self.insp_area.verticalScrollBar().setValue(0)
@@ -446,6 +456,13 @@ class ColumnMixin:
             self._mark_here()
         elif page == "short":
             self._short_mode()
+        elif page == "media":
+            self.lib_btn.setChecked(True)
+
+    def show_more(self):
+        """The column was folded away: with „Mehr“ in one click."""
+        self.insp_btn.setChecked(True)
+        self.set_page("more")
 
     def _page_back(self):
         """From „Short“ the format stays what it is – and that is said."""

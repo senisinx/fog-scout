@@ -4611,24 +4611,16 @@ T = {
         '타임라인에서 열기',
     'Aufnahme {start} – {end} · auf der Zeitleiste ab {at} · {length} s':
         '녹화 {start} – {end} · 타임라인 {at}부터 · {length}초',
-    'Auswahl':
-        '선택',
-    'Bereiche unkenntlich machen – Namen, Chat, Freundesliste (X).':
-        '영역 흐리게 – 이름, 채팅, 친구 목록(X).',
     'Bibliothek':
         '라이브러리',
     'Bibliothek ein-/ausblenden.':
         '라이브러리 표시/숨기기.',
-    'Bildausschnitt – den Rahmen in der Vorschau ziehen (C).':
-        '자르기 – 뷰어에서 프레임을 끄세요(C).',
     'Clip entfernt – die Aufnahme bleibt, wie sie ist.':
         '클립 제거됨 – 녹화는 그대로 유지됩니다.',
     'Clip geteilt – jetzt {n} Clips.':
         '클립 분할됨 – 이제 클립 {n}개.',
     'Clip {n} von {total}':
         '클립 {n}/{total}',
-    'Clips auf der Zeitleiste wählen, verschieben und trimmen (V).':
-        '타임라인에서 클립을 선택, 이동, 트리밍합니다(V).',
     'Den ganzen Schnitt einpassen (Strg+0).':
         '편집 전체를 맞춤(Ctrl+0).',
     'Der Clip unter dem Abspielkopf beginnt hier (Taste I).':
@@ -4675,8 +4667,6 @@ T = {
         '최신 순',
     'Pause (Leertaste)':
         '일시 정지(Space)',
-    'Pfeile, Rahmen, Freihand und Text ins Bild zeichnen (D).':
-        '화면에 화살표, 상자, 자유 곡선, 텍스트를 그립니다(D).',
     'Projekt':
         '프로젝트',
     'Projekt geladen: {name}':
@@ -7001,8 +6991,6 @@ T = {
         "모든 게임 이벤트",
     "Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen.":
         "타임라인에 표시하고 N / Shift+N으로 이동할 게임 이벤트.",
-    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
-        "타임라인: ■ 갈고리 · ○ 구출 · ● 쓰러짐 · ◆ 피격 · ✕ 사망/탈출 · │ 체이스 종료 – 마우스를 올리면 자세히",
     "Beste Serie":
         "최고 연승",
     "Aktuelle Serie":
@@ -7536,6 +7524,16 @@ T = {
     "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.": "{ki} 요청 결과: ‘더보기’ → ‘AI와 템플릿’.",
     "Vorher prüfen lassen: KI und Vorlagen …": "먼저 검사: AI와 템플릿 …",
     "Zensur-Kästen aus der Vorschau übernommen: {n}.": "미리보기에서 가져온 가리기 상자: {n}개.",
+    "Bild als Foto speichern": "화면을 사진으로 저장",
+    "1 Bild zurück": "1프레임 뒤로",
+    "1 Bild vor": "1프레임 앞으로",
+    "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":
+        "왼쪽 라이브러리에서 녹화를 타임라인으로 끌어오면 끝에 추가됩니다.",
+    "Montage": "몽타주",
+    "Weitere Aufnahmen (Montage)": "다른 녹화 (몽타주)",
+    "Zeichen auf der Zeitleiste": "타임라인의 기호",
+    "Zeichen auf der Zeitleiste erklären, ein/aus.": "타임라인 기호 설명 켜기/끄기.",
+    "{n} Textstellen gefunden – übernehmen oder verwerfen unter „Zensieren“.": "텍스트 위치 {n}곳 찾음 – ‘가리기’에서 적용하거나 버릴 수 있습니다.",
     # FSC-0096
     'Kontakt':
         '연락처',

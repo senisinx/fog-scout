@@ -212,7 +212,7 @@ def test_esc_still_does_what_it_did(qapp, editor, held, monkeypatch):
     held.said, reading = ASKS["claude_check"], _Reading(monkeypatch)
     editor.claude_check()
     assert _pump(qapp, reading.asked.is_set)
-    editor.mode_btns["draw"].setChecked(True)
+    editor._set_mode("draw")
     editor._escape()
     assert editor.mode == "select" and not editor._claude_busy
     _end(qapp, editor, reading)

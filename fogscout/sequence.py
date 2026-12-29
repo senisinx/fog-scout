@@ -282,6 +282,7 @@ class EditState:
     music: object = None                     # 1.21: musictrack.MusicSpec – the track A2 and how it mixes
     sources: list = field(default_factory=list)   # 1.22: a montage's recordings (paths, Part.src indexes them)
     inputs: object = None                    # 1.39.1: inputtrack.InputSpec – the burned-in input card
+    modes: tuple = field(default=(), compare=False)      # FSC-0080: (format before, after) where this step changed it as well
 
     def copy(self) -> "EditState":
         return EditState([replace(p) for p in self.parts], self.crop, self.crop_key,
@@ -289,7 +290,7 @@ class EditState:
                          [list(b) for b in self.boxes], self.censor_on, self.censor_style,
                          self.short.copy() if self.short is not None else None,
                          self.music.copy() if self.music is not None else None, list(self.sources),
-                         self.inputs.copy() if self.inputs is not None else None)
+                         self.inputs.copy() if self.inputs is not None else None, self.modes)
 
 
 class History:
@@ -306,10 +307,11 @@ class History:
     def current(self) -> EditState:
         return self._past[-1]
 
-    def push(self, state: EditState, key=None) -> bool:
-        """Remember ``state``; False when it equals the current one (nothing happened)."""
-        if state == self.current:
+    def push(self, state: EditState, key=None, modes=()) -> bool:
+        """Remember ``state``; False when it equals the current one (nothing happened, nor to the format: ``modes``)."""
+        if state == self.current and not modes:
             return False
+        state = replace(state, modes=tuple(modes))
         if key is not None and self._keys[-1] == key and len(self._past) > 1:
             self._past[-1] = state.copy()
         else:

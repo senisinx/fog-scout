@@ -59,7 +59,7 @@ def _moved(win, by, i=0):
 
 def test_a_click_on_a_box_takes_the_tool_and_marks_it(win):
     QTest.mouseClick(win.preview, Qt.LeftButton, Qt.NoModifier, _middle(win))
-    assert win.mode == "censor" and win.mode_btns["censor"].isChecked() and win.preview.editing
+    assert win.mode == "censor" and win.preview.editing
     assert win.preview.selected == 0 and win.preview.boxes == [BOX]
     assert win.sections["censor"].isVisibleTo(win)                                          # its section comes with it
 

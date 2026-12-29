@@ -528,7 +528,7 @@ def test_every_key_in_the_help_does_what_it_says(qapp, clip, tmp_path, monkeypat
                 for chk in checks:
                     target = chk[-1]
                     if target == "mode:select":
-                        win.mode_btns["crop"].setChecked(True)
+                        win._set_mode("crop")
                     calls.clear()
                     if len(chk) == 2:                          # a QShortcut
                         seq = QKeySequence(chk[0])
@@ -626,7 +626,7 @@ def test_esc_goes_one_step_per_press_and_never_closes_the_editor(qapp, clip, tmp
         win.goto(6.0)
         win.split_at_playhead()
         win.timeline.select(0)
-        win.mode_btns["draw"].setChecked(True)
+        win._set_mode("draw")
         win.toggle_fullscreen()
         assert win.mode == "draw" and win.timeline.selection == 0 and win._fullscreen is not None
         _press_esc(win)
@@ -682,7 +682,7 @@ def test_moving_a_drawing_or_a_box_changes_nothing_until_release_and_esc_drops_i
     win = _window(qapp, clip, tmp_path)
     pv = win.preview
     try:
-        win.mode_btns["draw"].setChecked(True)
+        win._set_mode("draw")
         win.draw_btns["rect"].setChecked(True)
         _on_picture(pv, "press", 0.2, 0.2)
         _on_picture(pv, "move", 0.5, 0.5)
@@ -703,7 +703,7 @@ def test_moving_a_drawing_or_a_box_changes_nothing_until_release_and_esc_drops_i
         _on_picture(pv, "release", 0.3, 0.45)
         assert pv.shapes[0].pts != pts and len(win.history._past) == steps + 1
         # a censor box
-        win.mode_btns["censor"].setChecked(True)
+        win._set_mode("censor")
         pv.add_box([0.1, 0.1, 0.2, 0.2])
         box = list(pv.boxes[-1])
         steps = len(win.history._past)
@@ -781,7 +781,7 @@ def test_no_key_but_ctrl_w_closes_the_editor(qapp, clip, tmp_path, monkeypatch):
         for mode in ("select", "crop", "draw", "censor"):
             for marked in (False, True):
                 for full in (False, True):
-                    win.mode_btns[mode].setChecked(True)
+                    win._set_mode(mode)
                     if not win.parts:
                         win.goto(0.0)
                         win.clip_around_mark()
@@ -1198,7 +1198,7 @@ def test_game_events_show_their_kind_jump_with_n_and_follow_the_filter(qapp, cli
         press(shift=True)                                         # before the first: round to the last
         assert win.pos == pytest.approx(9.0, abs=0.05)
         win.set_page("find")
-        assert win.game_filter_box.isVisible() and win.game_legend.isVisible()
+        assert win.game_filter_box.isVisible() and win.legend.kinds == ["hook", "down", "chase"]
         win.game_filter_box.setCurrentIndex(win.game_filter_box.findData("down"))
         assert tl.game_filter == "down" and [k for _t, k, _r, _m in tl.shown_game_marks()] == ["down"]
         win.goto(0.0)
@@ -1259,7 +1259,7 @@ def test_without_game_events_the_filter_and_legend_stay_hidden(qapp, clip, tmp_p
     win = _window(qapp, clip, tmp_path)
     try:
         win._moments_refresh()
-        assert not win.game_filter_box.isVisible() and not win.game_legend.isVisible()
+        assert not win.game_filter_box.isVisible() and not win.legend.isVisible() and not win.legend_btn.isVisible()
         before = win.pos
         win.next_game_event()
         assert win.pos == before
