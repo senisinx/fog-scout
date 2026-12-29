@@ -34,7 +34,7 @@ import sys
 import threading
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from . import filekey, fsops, launch, obsoverlay
 from .diagnose import home_masked, tail
@@ -45,12 +45,12 @@ from .recindex import (  # 1.38.35: index, clips and pruning live there; every n
     CLIPS_DIR, CLIPS_INDEX, CLIP_EXTS, CLIP_KINDS, Clip, DEFAULT_FARMING_DAYS, FARMING_CHECK_S, FARMING_DAYS, INDEX,
     NAME_CHARS, OLD_CLIPS_INDEX, OLD_INDEX, PARTS_CHECK_S, PARTS_WRITING, PART_EXT, PART_STALE_S, RESERVE, Recording,
     SHORT_ROUND_S, STILL_EXTS, Space, VIDEO_EXTS, _COPY_RE, _CUT_DIR, _SPACE, _STAMP_RE, _entry, _finite_num, _index_stamp, _kind_value,
-    _delete_entry, _failed, _free, _gone, _open_index, _settle_cuts, _used_now, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming,
+    _delete_entry, _failed, _free, _gone, _listed, _open_index, _settle_cuts, _used_now, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming,
     own_files, file_name, in_use, list_clips, load_clips, load_index, part_key, protected_paths, prune, prune_farming, prune_rank, save_clips, save_index,
     select_clips, select_recordings, settle_parts, shared_files, space, used_bytes, whole,
     FARMING_SUB, FORECAST_MIN, UNINDEXED_MAX_AGE_S, UNINDEXED_QUIET_S, rounds_left, unindexed_videos, SORTS, sort_items,
     EVENTS_SUFFIX)
-_INDEX_NAMES = (EVENTS_SUFFIX, CLIPS_DIR, CLIPS_INDEX, CLIP_EXTS, CLIP_KINDS, Clip, DEFAULT_FARMING_DAYS, FARMING_CHECK_S, FARMING_DAYS, INDEX, NAME_CHARS, OLD_CLIPS_INDEX, OLD_INDEX, PARTS_CHECK_S, PARTS_WRITING, PART_EXT, PART_STALE_S, RESERVE, Recording, SHORT_ROUND_S, STILL_EXTS, Space, VIDEO_EXTS, _COPY_RE, _CUT_DIR, _SPACE, _STAMP_RE, _entry, _finite_num, _index_stamp, _kind_value, _delete_entry, _open_index, _settle_cuts, shared_files, _failed, _free, _gone, _used_now, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming, own_files, file_name, in_use, list_clips, load_clips, load_index, part_key, protected_paths, prune, prune_farming, prune_rank, save_clips, save_index, select_clips, select_recordings, settle_parts, space, used_bytes, whole, FARMING_SUB, FORECAST_MIN, UNINDEXED_MAX_AGE_S, UNINDEXED_QUIET_S, rounds_left, unindexed_videos, SORTS, sort_items)   # re-exported
+_INDEX_NAMES = (EVENTS_SUFFIX, CLIPS_DIR, CLIPS_INDEX, CLIP_EXTS, CLIP_KINDS, Clip, DEFAULT_FARMING_DAYS, FARMING_CHECK_S, FARMING_DAYS, INDEX, NAME_CHARS, OLD_CLIPS_INDEX, OLD_INDEX, PARTS_CHECK_S, PARTS_WRITING, PART_EXT, PART_STALE_S, RESERVE, Recording, SHORT_ROUND_S, STILL_EXTS, Space, VIDEO_EXTS, _COPY_RE, _CUT_DIR, _SPACE, _STAMP_RE, _entry, _finite_num, _index_stamp, _kind_value, _delete_entry, _listed, _open_index, _settle_cuts, shared_files, _failed, _free, _gone, _used_now, _who, adopt_clip, adopt_old_file, adopted, clips_dir, deletable, expired_farming, own_files, file_name, in_use, list_clips, load_clips, load_index, part_key, protected_paths, prune, prune_farming, prune_rank, save_clips, save_index, select_clips, select_recordings, settle_parts, space, used_bytes, whole, FARMING_SUB, FORECAST_MIN, UNINDEXED_MAX_AGE_S, UNINDEXED_QUIET_S, rounds_left, unindexed_videos, SORTS, sort_items)   # re-exported
 
 log = logging.getLogger("fogscout")
 
@@ -1302,7 +1302,7 @@ class Recorder(threading.Thread):
         self._stopped = None         # (its mark, what _stop_output said) once it was stopped beside this thread
         self._at_quit = threading.Event()   # this thread has come to "quit": it stops OBS itself
         self._quit_waits = 0         # … and how often a rename has waited since (_wait_on)
-        self._filed = {}                    # 1.62.9: place (_place) -> index name of the round filed last there: cleaning up …
+        self._filed = {}                    # 1.62.9: place (filekey) -> index name of the round filed last there: cleaning up …
         #                                     … never takes it
         self._protected = frozenset()  # 1.55.1: files the app uses (upload queue, open editors) – never pruned
         self._shown = frozenset()      # FSC-0086: … and those open on its page (protect)
@@ -1498,9 +1498,15 @@ class Recorder(threading.Thread):
             return free
 
     def _clean(self, how, folder, recs, amount, at, protect):
-        """``prune``/``prune_farming`` with _claim – FSC-0087: and only while ``folder`` is the place ``at``."""
+        """``prune``/``prune_farming`` with _claim – FSC-0087: and only while ``folder`` is the place ``at``; once it was not, or could
+        not be told, nothing more goes: the next one is not deleted for the one that stayed."""
+        still = [True]
+
+        def here():
+            still[0] = still[0] and filekey.place_at(folder) == at
+            return still[0]
         try:
-            return how(folder, recs, amount, protect=protect, claim=self._claim, here=lambda: filekey.place_at(folder) == at)
+            return how(folder, recs, amount, protect=protect, claim=self._claim, here=here)
         finally:
             with self._use_lock:
                 self._going = frozenset()
@@ -1563,7 +1569,7 @@ class Recorder(threading.Thread):
 
     def _filed_last(self, folder) -> set:
         """What cleaning up in ``folder`` never takes: the index names of the round filed last there (_filed)."""
-        place = self._place(folder)
+        place = filekey.place_at(folder)
         return {n for p, n in self._filed.items() if filekey.maybe_same(p, place)}
 
     def quit(self):
@@ -1884,8 +1890,10 @@ class Recorder(threading.Thread):
                     continue
                 moved = self._move_new(src, dest, base, wait_on=self._wait_on)
                 if moved != src:
-                    if name in self._filed_last(folder):                    # still the one cleaning up never takes
-                        self._filed[self._place(folder)] = prefix + os.path.basename(moved)
+                    at = filekey.place_at(folder)
+                    for p, n in list(self._filed.items()):                  # still the one cleaning up never takes
+                        if n == name and filekey.maybe_same(p, at):
+                            self._filed[p] = prefix + os.path.basename(moved)
                     setattr(hit, attr, prefix + os.path.basename(moved))
         save_index(folder, recs)
         self._post("changed", what="farming", t=t, on=on, file=hit.file)
@@ -1937,7 +1945,7 @@ class Recorder(threading.Thread):
             save_clips(cdir, clips)
         else:
             recs = load_index(folder, strict=True)
-            hit = next((r for r in recs if r.file == rel), None)
+            hit = max((r for r in recs if r.file == rel), key=lambda r: r.t, default=None)      # the file is the last one's
             if hit is None:
                 return False
             hit.yt = video_id
@@ -2138,7 +2146,7 @@ class Recorder(threading.Thread):
         round is recorded any more, so none would come to make it. Drive away or index locked: the next idle look."""
         if not self._no_room or self._protected is None or not self.cfg.on:
             return
-        folder = self.folder()
+        folder = self._at(self.place)                       # asked anew: another drive may have its letter by now
         if folder not in self._no_room:
             return
         start, deleted = self._no_room.pop(folder), []
@@ -2164,7 +2172,7 @@ class Recorder(threading.Thread):
         if self._protected is None or not self.cfg.on or not self.cfg.farming_days or (not force and time.time() - self._farming_t < FARMING_CHECK_S):
             return
         self._farming_t = time.time()
-        folder = self.folder()
+        folder = self._at(self.place)                       # as in _make_room
         if folder is None:
             return
         at = filekey.place_at(folder)
@@ -2812,7 +2820,7 @@ class Recorder(threading.Thread):
         # – quitting mid-round waits app.QUIT_RECORDER_S for this thread, and a thread ended before the write left
         # both files outside the index for good (never listed, never pruned). The entry comes first now, with the
         # round and its pre-roll as two files; the join updates it. While quitting, nothing is joined.
-        filed = self._filed[self._place(folder)] = key.rel
+        filed = self._filed[at] = key.rel
         entry = Recording(t=float(rec.get("t") or time.time()), file=filed,
                           pre=pre_prefix + pre_name if pre_name else "", map_id=rec.get("map_id", ""),
                           label=rec.get("label", ""), role=rec.get("role", ""), killer=rec.get("killer", ""),
@@ -2846,7 +2854,7 @@ class Recorder(threading.Thread):
                 final, pre_name, pre_s, joined = self._join(dest, os.path.join(pre_dest, pre_name), final)
             if joined:
                 # another one when the round's file was swapped
-                self._filed[self._place(folder)] = entry.file = prefix + os.path.basename(final)
+                self._filed[at] = entry.file = prefix + os.path.basename(final)
                 key = filekey.of(folder, entry.file, at)     # the joined file is a new one
                 entry.marks = [round(m + pre_s, 1) for m in marks]
                 entry.pre_s = pre_s
@@ -2905,7 +2913,8 @@ class Recorder(threading.Thread):
     def _late_steps(self, force=False):
         now, waiting = time.monotonic(), self._late
         self._late = [x for x in waiting if not force and x[0] > now]
-        for _due, step, _file in [x for x in waiting if force or x[0] <= now]:
+        # the entries first: a link that is due with the entry of its file finds it there, or waiting again
+        for _due, step, _file in sorted((x for x in waiting if force or x[0] <= now), key=lambda x: x[2] is None):
             try:
                 step()                                      # locked still: it puts itself back
             except Exception:                               # one that fails for good takes no other with it
@@ -2987,6 +2996,16 @@ class Recorder(threading.Thread):
                 setattr(entry, k, (sub + "/" if sub else "") + name if name else "")
 
     @staticmethod
+    def _new_beside(path, data):
+        """fsops.write_new; what an earlier try wrote there, byte for byte, is ours already."""
+        try:
+            fsops.write_new(path, data)
+        except FileExistsError:
+            with open(path, "rb") as f:
+                if f.read(len(data) + 1) != data:
+                    raise
+
+    @staticmethod
     def _write_inputs(dest, video, events, shift):
         """1.39.1: the round's input changes next to its file ("<file>.inputs.json", seconds of the file – the
         pre-roll in front moves them like the marks). Never overwrites; returns the name or ""."""
@@ -2995,7 +3014,7 @@ class Recorder(threading.Thread):
         from .inputs import INPUTS_SUFFIX, dump
         name = os.path.basename(video) + INPUTS_SUFFIX
         try:
-            fsops.write_new(os.path.join(dest, name), dump([(t + shift, c) for t, c in events]))
+            Recorder._new_beside(os.path.join(dest, name), dump([(t + shift, c) for t, c in events]))
         except (OSError, fsops.UnsupportedFS) as e:
             log.warning("Eingaben der Runde nicht gespeichert (%s)", type(e).__name__)
             return ""
@@ -3010,7 +3029,7 @@ class Recorder(threading.Thread):
         from .moments import EVENTS_SUFFIX, dump_game
         name = os.path.basename(video) + EVENTS_SUFFIX
         try:
-            fsops.write_new(os.path.join(dest, name), dump_game([(t + shift, k, r) for t, k, r in events]))
+            Recorder._new_beside(os.path.join(dest, name), dump_game([(t + shift, k, r) for t, k, r in events]))
         except (OSError, fsops.UnsupportedFS) as e:
             log.warning("Spielereignisse der Runde nicht gespeichert (%s)", type(e).__name__)
             return ""
@@ -3953,18 +3972,27 @@ class Recorder(threading.Thread):
                 log.info("ffmpeg: Rest des Sofort-Clips nicht gelöscht (%s)", type(e).__name__)
         return out, length or 0.0
 
-    def _name_clip(self, part, clips, entry, said, folder):
+    @staticmethod
+    def _which(path) -> str:
+        try:
+            return fsops.identity(os.stat(path))
+        except OSError:
+            return NOT_SEEN
+
+    def _name_clip(self, part, clips, entry, said, folder, was):
         """The clip ``part``, cut a while ago and held by somebody then, gets its name now, or later. A program that ends before
-        leaves it to the next one (recindex.settle_parts)."""
-        at = filekey.place_at(folder)
+        leaves it to the next one (recindex.settle_parts). ``was``: which file was cut (_which) – another one is not entered as it."""
+        at, now = filekey.place_at(folder), self._which(part)
         out = self._move_new(part, clips, os.path.basename(part), 1, self._wait_on)
         if out == part and os.path.lexists(part):
-            self._later(lambda: self._name_clip(part, clips, entry, said, folder))
+            self._later(lambda: self._name_clip(part, clips, entry, said, folder, was))
             return
         PARTS_WRITING.discard(part_key(part))
         if out == part:                                      # gone, or its drive is
             return
         key = filekey.of_clip(out, at)
+        if now != was:
+            key = replace(key, ident=was)
         try:
             os.rmdir(os.path.dirname(part))
         except OSError as e:
@@ -4081,6 +4109,7 @@ class Recorder(threading.Thread):
         if os.path.dirname(os.path.dirname(out)) == clips:         # cut, and held by somebody just now
             log.info("Sofort-Clip: geschnitten, der Name folgt, sobald die Datei frei ist")
             PARTS_WRITING.add(part_key(out))
-            self._later(lambda: self._name_clip(out, clips, entry, said, folder))
+            was = self._which(out)
+            self._later(lambda: self._name_clip(out, clips, entry, said, folder, was))
             return
         self._clip_there(out, key, entry, said)

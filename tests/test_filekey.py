@@ -417,6 +417,139 @@ def test_what_is_protected_stays_so_when_its_folder_is_found_by_the_volume(tmp_p
     assert all(os.path.exists(os.path.join(now, e.file)) for e in obsrec.load_index(now))
 
 
+def _big(monkeypatch):
+    size = os.path.getsize
+    monkeypatch.setattr(os.path, "getsize", lambda p: 900 * 1024 ** 2 if str(p).endswith(".mkv") else size(p))
+
+
+def test_the_round_filed_last_stays_protected_when_an_older_one_is_moved(tmp_path, monkeypatch, sticks):
+    """The older one was filed while the folder was known by its path only."""
+    at, later = str(tmp_path / "E"), time.time()
+    os.makedirs(at)
+    r, on = _recorder(merge=False, limit_gb=1), _lock_index(monkeypatch, "save_index")
+    on[0], r.cfg = False, obsrec.Config(on=True, folder=at, merge=False)
+    monkeypatch.setattr(obsrec, "picture_check", lambda _p: None)
+    r._file_away(*_round(at, t=later - 7200, label="Coal Tower"))
+    sticks["V"], r.cfg = at, obsrec.Config(on=True, volume="V", rel="DBD", merge=False)
+    r._folder_hit, on[0] = None, True
+    r._file_away(*_round(at, t=later, label="Ormond"))        # waits
+    on[0] = False
+    r._file_away(*_round(at, t=later - 3600, label="Haddonfield"))
+    r._set_farming(later - 7200, True)
+    r.cfg = obsrec.Config(on=True, volume="V", rel="DBD", merge=False, limit_gb=1)
+    _big(monkeypatch)
+    _work(r)
+    assert {"Haddonfield", "Ormond"} <= {e.label for e in obsrec.load_index(at)} and not r._late
+    assert all(os.path.exists(os.path.join(at, *e.file.split("/"))) for e in obsrec.load_index(at))
+
+
+def test_the_round_filed_last_stays_protected_when_one_is_filed_on_another_drive(tmp_path, monkeypatch, sticks):
+    """The folder is known by its path only, and another drive has that path for a while."""
+    at, now, later = str(tmp_path / "E"), str(tmp_path / "G"), time.time()
+    os.makedirs(at)
+    sticks["V"], r, on = at, _recorder(), _lock_index(monkeypatch, "save_index")
+    r.cfg = obsrec.Config(on=True, folder=at, merge=False)
+    monkeypatch.setattr(obsrec, "picture_check", lambda _p: None)
+    r._file_away(*_round(at, t=later, label="Ormond"))        # waits
+    on[0] = False
+    r._file_away(*_round(at, t=later - 3600, label="Haddonfield"))
+    _moved(at, now)
+    os.makedirs(at)
+    sticks.update(V=now, W=at)
+    r._file_away(*_round(at, t=later - 60, label="Coal Tower"))
+    r.cfg = obsrec.Config(on=True, folder=at, merge=False, limit_gb=1)
+    _big(monkeypatch)
+    _work(r)
+    assert {e.label for e in obsrec.load_index(now)} == {"Haddonfield", "Ormond"} and not r._late
+    assert all(os.path.exists(os.path.join(now, e.file)) for e in obsrec.load_index(now))
+
+
+def test_nothing_more_is_deleted_once_the_folder_could_not_be_told(tmp_path, monkeypatch, sticks):
+    at, names = str(tmp_path / "E"), ["a.mkv", "b.mkv", "c.mkv"]
+    for n in names:
+        _file(os.path.join(at, n))
+    sticks["V"], r, recs = at, _recorder(), [obsrec.Recording(t=1.0 + i, file=n) for i, n in enumerate(names)]
+    _big(monkeypatch)
+    place, real, asked = filekey.place_at(at), filekey.place_at, []
+
+    def place_at(folder):
+        asked.append(1)
+        return "" if len(asked) == 1 else real(folder)
+    monkeypatch.setattr(filekey, "place_at", place_at)
+    left, deleted = r._clean(recindex.prune, at, recs, 2 * 1024 ** 3, place, r._used(at))
+    assert (left, deleted) == (recs, []) and all(os.path.exists(os.path.join(at, n)) for n in names)
+
+
+def test_cleaning_up_after_a_round_asks_which_drive_is_there(tmp_path, sticks):
+    """The drive went a moment ago; the one that got its letter has recordings of its own."""
+    at = str(tmp_path / "E")
+    os.makedirs(at)
+    sticks["V"], r = at, _recorder(farming_days=1)
+    assert r.folder() == at
+    _changed(tmp_path, sticks, at, "b.mkv")
+    recindex.save_index(at, [obsrec.Recording(t=1.0, file="b.mkv", farming=True)])
+    sticks["V"] = None
+    r._expire_farming(force=True)
+    assert os.path.exists(os.path.join(at, "b.mkv")) and len(obsrec.load_index(at)) == 1
+
+
+def test_what_was_written_beside_a_round_already_is_named_in_its_entry(tmp_path, monkeypatch, sticks):
+    """Its folder could not be told right after the first one was written."""
+    from fogscout import inputs, moments
+    at = str(tmp_path / "E")
+    os.makedirs(at)
+    sticks["V"], r = at, _recorder(merge=False)
+    rec, path = _round(at, **BESIDE)
+    monkeypatch.setattr(obsrec, "picture_check", lambda _p: None)
+    write, real, off = r._write_inputs, filekey.place_at, [False]
+
+    def written(*a):
+        name = write(*a)
+        off[0] = not seen
+        seen.append(1)
+        return name
+
+    def place_at(folder):
+        if off[0]:
+            off[0] = False
+            return ""
+        return real(folder)
+    seen = []
+    monkeypatch.setattr(r, "_write_inputs", written)
+    monkeypatch.setattr(filekey, "place_at", place_at)
+    r._file_away(rec, path)
+    assert len(r._late) == 1
+    _work(r)
+    [e] = obsrec.load_index(at)
+    assert inputs.load(os.path.join(at, e.inputs)) == BESIDE["inputs"] and moments.load_game(os.path.join(at, e.events)) == BESIDE["events"]
+    assert e.inputs and e.events and not r._late
+
+
+def test_a_link_that_is_due_with_the_entry_of_its_clip_finds_it(tmp_path, monkeypatch, sticks):
+    at = str(tmp_path / "E")
+    path = _file(os.path.join(at, "Clips", "a.mp4"))
+    sticks["V"], r, on = at, _recorder(), _lock_index(monkeypatch)
+    r.add_clip(filekey.of_clip(path, filekey.clip_place(path)), label="Ormond")
+    r.set_link("clip", "Clips/a.mp4", "vid")
+    _work(r)
+    r._late.sort(key=lambda x: x[2] is not None)              # the entry had to wait once more, behind the link
+    assert [x[2] is None for x in r._late] == [True, False]
+    on[0] = False
+    _work(r)
+    _work(r)
+    assert (_clips(at)["a.mp4"].label, _clips(at)["a.mp4"].yt) == ("Ormond", "vid") and not r._late
+
+
+def test_a_link_goes_to_the_last_recording_of_its_name(tmp_path, sticks):
+    at = str(tmp_path / "E")
+    path = _file(os.path.join(at, "a.mkv"))
+    sticks["V"], r = at, _recorder()
+    obsrec.save_index(at, [obsrec.Recording(t=1.0, file="a.mkv", yt="first"), obsrec.Recording(t=5.0, file="a.mkv")])
+    r.set_link("round", "a.mkv", "vid", fsops.identity(os.stat(path)))
+    _work(r)
+    assert [e.yt for e in obsrec.load_index(at)] == ["first", "vid"]
+
+
 # ------------------------------------------------------------------ F8, and what a program that ended left
 def _taken(tmp_path, monkeypatch):
     """Another file gets the name of the instant clip, between the cut and the entry."""
@@ -513,21 +646,44 @@ def _left_over(folder):
     return r
 
 
-@pytest.mark.parametrize("when", ["before", "while the index is locked"])
-def test_a_left_over_clip_never_takes_an_entry_that_is_there(tmp_path, monkeypatch, when):
+def test_a_left_over_clip_never_takes_an_entry_that_is_there(tmp_path, monkeypatch):
     folder = str(tmp_path)
     r, entry = _left_over(folder), obsrec.Clip(file=CUT, t=1.0, kind="clip", label="Ormond", seconds=9.0, mix=True, yt="link")
     save, on = obsrec.save_clips, _lock_index(monkeypatch)
-    on[0] = when != "before"
-    if not on[0]:
-        save(obsrec.clips_dir(folder), [entry])
     r._settle_parts()
-    if on[0]:
-        assert len(r._late) == 1
-        save(obsrec.clips_dir(folder), [entry])
-        on[0] = False
+    assert len(r._late) == 1
+    save(obsrec.clips_dir(folder), [entry])
+    on[0] = False
     _work(r)
     assert _clips(folder) == {CUT: entry} and os.path.exists(os.path.join(folder, "Clips", CUT)) and not r._late
+
+
+@pytest.mark.parametrize("what", ["editor", "instant"])
+def test_a_left_over_clip_gets_a_name_no_entry_has(tmp_path, monkeypatch, what):
+    """The file of the entry is gone; what is known of its sound says nothing of the new one."""
+    folder, clips, name = str(tmp_path), str(tmp_path / "Clips"), CUT
+    r = _left_over(folder)
+    if what == "instant":
+        name, own = "2026-12-01 20-00 Coal Tower (Sofort-Clip).mp4", os.path.join(clips, ".cut.77.0123abcd.tmp")
+        os.makedirs(own)
+        os.rename(os.path.join(clips, CUT + obsrec.PART_EXT), os.path.join(own, name))
+    entry = obsrec.Clip(file=name, t=1.0, kind="clip", label="Ormond", mix=True, yt="link")
+    obsrec.save_clips(clips, [entry])
+    real, locked = recindex._open_index, [True]
+
+    def opened(path, strict):
+        if locked[0] and strict and os.path.basename(path) == obsrec.CLIPS_INDEX:
+            raise PermissionError(13, "locked")
+        return real(path, strict)
+    monkeypatch.setattr(recindex, "_open_index", opened)
+    r._settle_parts()                                         # which names are taken is not known: not now
+    assert not [n for n in os.listdir(clips) if n.endswith(".mp4")] and not r._late
+    locked[0], r._parts_t = False, 0.0
+    r._settle_parts()
+    _work(r)
+    [c] = obsrec.list_clips(clips, obsrec.load_index(folder))
+    assert (c.file, c.mix, c.yt, c.label) == (name.replace(".mp4", " (2).mp4"), False, "", "Coal Tower")
+    assert _clips(folder)[name] == entry
 
 
 def test_a_left_over_clip_waits_for_the_index_that_names_its_round(tmp_path, monkeypatch):

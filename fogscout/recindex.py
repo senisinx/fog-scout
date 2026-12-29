@@ -648,6 +648,12 @@ def whole(path: str) -> bool | None:
         return None
 
 
+def _listed(cdir: str) -> set:
+    """The names in the clips' index, as the drive compares them. A clip that gets its name later gets none of these, also when that
+    file is gone: it would be taken for that clip, with its sound and its link. OSError = locked just now."""
+    return {os.path.normcase(c.file) for c in load_clips(cdir, strict=True)}
+
+
 def settle_parts(folder: str, now: float | None = None) -> list[str]:
     """1.12 review: a clip the editor was writing when the program ended (quit, update restart, crash) – ffmpeg may
     finish it on its own, but the rename after it never comes, so "<clip>.mp4.tmp" stayed unlisted for good. A ".tmp"
@@ -662,7 +668,7 @@ def settle_parts(folder: str, now: float | None = None) -> list[str]:
                  and os.path.splitext(n[:-len(PART_EXT)])[1].lower() in (".mp4", ".mov", ".gif")]
     except OSError:
         return []
-    recs, given = None, []
+    recs, listed, given = None, None, []
     for name in names:
         final, p = name[:-len(PART_EXT)], os.path.join(cdir, name)
         try:
@@ -681,9 +687,13 @@ def settle_parts(folder: str, now: float | None = None) -> list[str]:
                 pass
         if not done:
             continue
+        try:
+            listed = _listed(cdir) if listed is None else listed
+        except OSError:
+            break                                            # the next look
         stem, ext = os.path.splitext(final)
         target, n = os.path.join(cdir, final), 2
-        while os.path.exists(target) or (n > 2 and os.path.exists(target + PART_EXT)):
+        while os.path.exists(target) or os.path.normcase(os.path.basename(target)) in listed or (n > 2 and os.path.exists(target + PART_EXT)):
             target = os.path.join(cdir, f"{stem} ({n}){ext}")          # as unique_path: never a name being written
             n += 1
         try:
@@ -712,8 +722,8 @@ def _settle_cuts(folder: str, cdir: str, now: float) -> list[str]:
                 if (part_key(p) in PARTS_WRITING or fsops.is_link(p) or now - os.path.getmtime(p) < PART_STALE_S
                         or adopt_clip(name, []) is None or not whole(p)):
                     continue
-                (stem, ext), target, n = os.path.splitext(name), name, 2
-                while os.path.lexists(os.path.join(cdir, target)):
+                (stem, ext), target, n, listed = os.path.splitext(name), name, 2, _listed(cdir)
+                while os.path.lexists(os.path.join(cdir, target)) or os.path.normcase(target) in listed:
                     target, n = f"{stem} ({n}){ext}", n + 1
                 fsops.create_exclusive(p, os.path.join(cdir, target))
                 given.append(target)
