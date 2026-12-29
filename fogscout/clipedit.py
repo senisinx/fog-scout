@@ -999,10 +999,11 @@ def _numbers(box) -> bool:
 
 def has_box(boxes, box) -> bool:
     """1.62.11: whether ``box`` is already among ``boxes`` – the same place and size (to the rounding it is saved
-    with) and the same time window, so that a button pressed twice puts one box, not two on each other."""
+    with) and the same time window, so that a button pressed twice puts one box, not two on each other. FSC-0080: rounded
+    first – two boxes that were not the same place were it once they were saved."""
     box = list(box)
     return any(box == b or (_numbers(box) and _numbers(b) and len(b) == len(box)
-                            and all(abs(v - o) <= 0.0006 for v, o in zip(box, b))) for b in map(list, boxes or ()))
+                            and all(abs(round(v, 4) - round(o, 4)) <= 0.00065 for v, o in zip(box, b))) for b in map(list, boxes or ()))
 
 
 def renewed_boxes(boxes) -> list:

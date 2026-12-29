@@ -4861,6 +4861,16 @@ T = {
         '여기까지 적용',
     'Gilt immer':
         '항상 적용',
+    'vom letzten Mal':
+        '지난번 상자',
+    'Nicht mehr merken':
+        '더 이상 기억하지 않기',
+    'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
+        '이 클립에서만 제거합니다. 다음 클립에는 상자가 다시 나타납니다.',
+    'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
+        '이 클립에서만 상자를 제거했습니다. 다음 클립에는 다시 나타납니다.',
+    'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
+        '상자를 더 이상 기억하지 않습니다. ‘실행 취소’로 되돌릴 수 있습니다.',
     'Art (alle Kästen)':
         '종류(모든 상자)',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':

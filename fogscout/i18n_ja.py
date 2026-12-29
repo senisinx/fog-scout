@@ -4861,6 +4861,16 @@ T = {
         'ここまで有効',
     'Gilt immer':
         '常に有効',
+    'vom letzten Mal':
+        '前回の枠',
+    'Nicht mehr merken':
+        '記憶しない',
+    'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
+        'このクリップだけで削除します。次のクリップではまた表示されます。',
+    'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
+        'このクリップだけで枠を削除しました。次のクリップではまた表示されます。',
+    'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
+        '枠の記憶をやめました。「元に戻す」で戻せます。',
     'Art (alle Kästen)':
         '種類（すべての枠）',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':

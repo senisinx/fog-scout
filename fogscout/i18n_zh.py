@@ -4861,6 +4861,16 @@ T = {
         '到此处为止有效',
     'Gilt immer':
         '始终有效',
+    'vom letzten Mal':
+        '沿用上次',
+    'Nicht mehr merken':
+        '不再记住',
+    'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
+        '仅在此片段中移除，下一个片段中该框仍会出现。',
+    'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
+        '仅在此片段中移除了该框，下一个片段中仍会出现。',
+    'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
+        '不再记住该框，“撤销”可将其恢复。',
     'Art (alle Kästen)':
         '样式（所有框）',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':
