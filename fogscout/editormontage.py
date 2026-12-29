@@ -48,8 +48,7 @@ class MontageMixin:
         self._blank = None                       # the window's state before a montage was shown
         self._blank_last = []                    # … and which of its boxes are remembered ones (preview.last_time)
         self._opened_id = None                   # (project id,) of the file opened
-        self._heard_asked = None                 # 1.62.9: what the question about sources still heard is about (_heard) …
-        self._heard_ok = None                    # … what the user said yes to …
+        self._heard_asked = None                 # 1.62.9: what the question about sources still heard is about (_heard), (_heard_ok) …
         self._heard_saved = {}                   # … what the export just asked for is about …
         self._hide_again = None                  # FSC-0080: what the question about no box is about (_ask_hiding)
         self._asked_over = None                  # what the bar had said before one of these two
@@ -93,31 +92,18 @@ class MontageMixin:
             return _("Montage {date}", date=time.strftime("%Y-%m-%d %H-%M"))
         return super()._default_name()
 
-    def _heard(self, purpose=None) -> dict:
-        """1.62.9: {recording (its whole path): (sources, which file lies there)} – a montage has one mix, a recording may have
-        only one track: what is off may be heard there all the same. Not in an export without sound (a GIF)."""
-        edit, mix, heard = self.edit_plan(), self.mix(), {}
-        if not edit.montage() or self._export_as(purpose)[0] == "gif":
-            return heard
-        for p in edit.parts:
-            sources = tuple(obsrec.heard_anyway(self._src_info(p).audio_tracks, mix)) if p.hold <= 0 else ()
-            if sources:
-                path = os.path.abspath(self._src_path(p))
-                heard[path] = (sources, obsrec._idents(path)[0])
-        return heard
-
-    @staticmethod
-    def _heard_question(heard: dict) -> str:
-        """The question about ``heard`` in words – shortened: two of them may read alike."""
-        from .qt_clip import SOURCE_LABELS
-        by_sources, lines = {}, []
-        for path, (sources, _ident) in heard.items():
-            by_sources.setdefault(sources, []).append(os.path.basename(path))
-        for sources, names in by_sources.items():
-            more = " " + _("… und {n} weitere", n=len(names) - 3) if len(names) > 3 else ""
-            lines.append(_("In {files} lässt sich der Ton nicht trennen. Ausgeschaltet, dort aber vielleicht noch zu hören: {sources}.",
-                           files=", ".join(names[:3]) + more, sources=", ".join(_(SOURCE_LABELS[s]) for s in sources)))
-        return "\n".join(lines)
+    def _tracks_now(self) -> tuple:
+        """FSC-0076: a montage has a switch for every source that any recording on the timeline has apart; what the others let
+        be heard all the same is asked about (_heard)."""
+        used = sorted({self._src_of(p) for p in self.parts if p.hold <= 0} - self._missing) or [0]
+        apart, sound = {}, False
+        for s in used:
+            info = (self.infos[s] if s else self.info) or clipedit.Info()
+            sound |= info.audio_tracks > 0
+            for key, at in obsrec.track_sources(info.audio_tracks, self._mask(self.sources[s] if s else self.path)).items():
+                if apart.get(key, -1) < 0:                    # a track of its own rather than one with others in it
+                    apart[key] = at
+        return apart, sound, used == [0]
 
     def _ask(self, key, text, buttons):
         """A question before something is written, in the bar: what it says now comes back afterwards (_asked)."""

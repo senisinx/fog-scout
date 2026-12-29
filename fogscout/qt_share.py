@@ -57,6 +57,17 @@ class ShareStrip(QFrame):
         ask.addLayout(row)
         self.question.hide()
         lay.addWidget(self.question)
+        self.still = QWidget()                               # FSC-0076: what is off may be heard all the same
+        ask = QVBoxLayout(self.still)
+        ask.setContentsMargins(0, 0, 0, 0)
+        self.still_text = _label("", wrap=True)
+        ask.addWidget(self.still_text)
+        row = FlowRow()
+        win._btn(row, _("Trotzdem exportieren"), self._heard_yes)
+        win._btn(row, _("Abbrechen"), self.answered)
+        ask.addLayout(row)
+        self.still.hide()
+        lay.addWidget(self.still)
         self.uploads = _label(_("Der YouTube-Upload ist an: Exporte für YouTube, als Short oder als Datei („Schnell“, „Genau“) "
                                 "werden danach hochgeladen. Exporte für Discord und GIFs nicht."), wrap=True)
         lay.addWidget(self.uploads)
@@ -113,12 +124,31 @@ class ShareStrip(QFrame):
         self._uploads()
 
     def ask(self, again):
+        self.answered()
         self.again = again
         self.question.show()
 
-    def answered(self):
+    def ask_heard(self, text, again):
+        self.answered()
+        self.again = again
+        self.still_text.setText(text)
+        self.still.show()
+
+    def answered(self, *_a):
         self.again = None
         self.question.hide()
+        self.still.hide()
+
+    def sound_changed(self):
+        """The question about the sound was about another one."""
+        if not self.still.isHidden():
+            self.answered()
+
+    def _heard_yes(self):
+        again = self.again
+        self.answered()
+        if again is not None and self.win._as_asked():
+            again()
 
     def _uncensored(self):
         """The user's own yes: the switch goes off with it, so that the picture shows what is exported."""

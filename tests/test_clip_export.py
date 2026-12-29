@@ -105,8 +105,8 @@ def test_the_instant_clip_of_a_buffer_with_one_track_stays_as_it_is():
 @pytest.mark.parametrize("n, mix, heard", [
     (1, {**OFF, "dbd": 1.0}, ["discord", "mic", "other"]), (1, {"dbd": 1.0, "discord": 0.0}, ["discord"]),
     (1, dict.fromkeys(obsrec.SOURCES, 0.4), []), (1, OFF, []), (1, None, []), (0, {**OFF, "dbd": 1.0}, []),
-    (2, {**OFF, "dbd": 1.0}, ["mic", "other"]), (2, {**OFF, "discord": 1.0}, ["dbd", "mic", "other"]), (2, {**OFF, "mic": 1.0}, []),
-    (3, {**OFF, "dbd": 1.0}, []), (5, {**OFF, "dbd": 1.0}, [])])
+    (2, {**OFF, "dbd": 1.0}, ["discord", "mic", "other"]), (2, {**OFF, "discord": 1.0}, ["dbd", "mic", "other"]), (2, {**OFF, "mic": 1.0}, []),
+    (3, {**OFF, "dbd": 1.0}, ["discord", "mic", "other"]), (5, {**OFF, "dbd": 1.0}, [])])
 def test_what_is_switched_off_and_heard_all_the_same(n, mix, heard):
     assert obsrec.heard_anyway(n, mix) == heard
 

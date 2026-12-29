@@ -176,6 +176,7 @@ REC_TRACKS_NEEDED = 0b11111
 DEFAULT_CLIP_SOURCES = SOURCES                             # F8: 1.11.4 (user: "Discord sound etc. in clips too") every source;
                                                            # 1.8.6–1.11.3 only the game and the own voice
 LEGACY = -1                                                # 1.8.5 recordings: track 2 = everything but Discord
+WHOLE = -2                                                 # the game has no track of its own: it is in track 1, everything
 FARMING_DIR = FARMING_SUB         # 1.5.3 (user's wish): recordings of farming rounds go into this subfolder
                                   # (the name lives in recindex, whose unindexed_videos looks into it too)
 
@@ -835,10 +836,25 @@ def track_flags(tracks) -> dict:
     return {str(n): n in tracks for n in range(1, 6)}
 
 
-def track_sources(n_tracks: int) -> dict:
+def tracks_known(n_tracks: int, mask) -> bool:
+    """FSC-0076 (pure): ``mask`` (rec_track_mask, from the index) says which OBS tracks the ``n_tracks`` of a file are."""
+    return type(mask) is int and 0 < mask < 64 and bin(mask).count("1") == n_tracks
+
+
+def track_sources(n_tracks: int, mask: int = 0) -> dict:
     """Which sources a recording with ``n_tracks`` audio tracks carries on their own track, as 0-based stream
-    indexes: 3 or more tracks = the 1.8.6 layout (dbd 1, discord 2, mic 3, 1.8.19 background 4 when there),
-    exactly 2 = the 1.8.5 layout (track 2 = everything but Discord, marked LEGACY), otherwise nothing to pick."""
+    indexes. FSC-0076: by the tracks OBS wrote (``mask``) when they are known and as many – LEGACY and WHOLE mark what is
+    only in track 1, with everything else. Otherwise by their number: 3 or more tracks = the 1.8.6 layout (dbd 1, discord
+    2, mic 3, 1.8.19 background 4 when there), exactly 2 = the 1.8.5 layout (track 2 = everything but Discord, marked
+    LEGACY), otherwise nothing to pick. Below five that is what is usual, not what is known (heard_anyway)."""
+    if tracks_known(n_tracks, mask):
+        there = [t for t in range(1, 7) if mask >> (t - 1) & 1]
+        own = {s: there.index(SOURCE_TRACKS[s][1]) for s in SOURCES if SOURCE_TRACKS[s][1] in there}
+        if own and 1 in there and "dbd" not in own:
+            own["dbd"] = WHOLE
+        elif 1 in there and set(own) == {"dbd"}:
+            own["discord"] = LEGACY
+        return own
     if n_tracks >= 3:
         d = {"dbd": 1, "discord": 2}
         if n_tracks >= 4:
@@ -851,20 +867,22 @@ def track_sources(n_tracks: int) -> dict:
     return {}
 
 
-def audio_graph(n_tracks: int, mix, inp: int = 0, tag: str = "") -> tuple[str, str | None]:
+def audio_graph(n_tracks: int, mix, inp: int = 0, tag: str = "", mask: int = 0) -> tuple[str, str | None]:
     """(filter_complex part, ``-map`` value) for the wanted ``mix`` {source: volume, 1.0 = as recorded} of a file
     with ``n_tracks`` audio tracks: ("", "0:a?") = ffmpeg's default, nothing to mix; ("", None) = no sound at
     all; ("", "0:a:N") = one track as it is (stream copy possible); else a volume/amix graph ending in [aout]
     with map "[aout]" – the sound is then re-encoded. ``inp`` = the ffmpeg input the tracks come from and ``tag``
     = a suffix for the graph's labels (the clip editor mixes each part of a clip from an input of its own, one
-    graph each). Pure."""
+    graph each). ``mask``: as in track_sources. Pure."""
     vol = {k: max(0.0, float((mix or {}).get(k, 0) or 0)) for k in SOURCES}
     if mix is not None and not any(vol.values()):          # 1.62.9: also of a file that has only the mix
         return "", None
-    if mix is None or n_tracks < 2:
-        return "", f"{inp}:a?"
-    srcs = track_sources(n_tracks)
-    if srcs.get("discord") == LEGACY:                      # 1.8.5 file: all or all-but-Discord, one volume
+    srcs = track_sources(n_tracks, mask)
+    if mix is None or not srcs:
+        return "", f"{inp}:a?" if mix is None or n_tracks < 2 else f"{inp}:a:0"
+    if srcs.get("dbd") == WHOLE:                           # the game only with all the others
+        parts = [(0, vol["dbd"])] if vol["dbd"] > 0 else [(i, vol[name]) for name, i in srcs.items() if vol[name] > 0]
+    elif srcs.get("discord") == LEGACY:                      # 1.8.5 file: all or all-but-Discord, one volume
         if vol["discord"] > 0:
             parts = [(0, max(vol["dbd"], vol["discord"]))]
         else:
@@ -883,25 +901,34 @@ def audio_graph(n_tracks: int, mix, inp: int = 0, tag: str = "") -> tuple[str, s
     return chain, out
 
 
-def heard_anyway(n_tracks: int, mix) -> list:
+def heard_anyway(n_tracks: int, mix, mask: int = 0) -> list:
     """1.62.9 (pure): the sources switched off in ``mix`` that a file with ``n_tracks`` audio tracks lets be heard all the
-    same – they are in the track audio_graph takes: the one track of a file that has only the mix, one of the two of a 1.8.5
-    file. A montage has one mix for recordings of any kind."""
-    if mix is None or not 1 <= n_tracks <= 2 or audio_graph(n_tracks, mix)[1] is None:
+    same, or may – they are in the track audio_graph takes: the one track of a file that has only the mix, track 1 of one
+    where a wanted source is nowhere else. A montage has one mix for recordings of any kind. FSC-0076: with fewer than five
+    tracks and no ``mask`` that says which they are, any of them may be on any track."""
+    if mix is None or n_tracks < 1 or audio_graph(n_tracks, mix, mask=mask)[1] is None:
         return []
     off = [s for s in SOURCES if s in mix and not float(mix[s] or 0) > 0]
-    return [s for s in off if s != "discord"] if n_tracks == 2 else off        # track 2 is everything but Discord
+    srcs = track_sources(n_tracks, mask)
+    if srcs and (n_tracks >= 5 or tracks_known(n_tracks, mask)) \
+            and not any(srcs.get(s) in (LEGACY, WHOLE) and float(mix.get(s, 0) or 0) > 0 for s in SOURCES):
+        return []
+    return off
 
 
-def clip_sound_args(n_tracks: int, clip_sources) -> tuple[list, list]:
+def clip_sound_args(n_tracks: int, clip_sources, mask: int = 0) -> tuple[list, list]:
     """(map arguments, codec arguments) of ffmpeg for the instant clip cut from a buffer file with ``n_tracks``
     audio tracks (1.8.6, pure): the wanted ``clip_sources`` mixed from the file's own tracks (audio_graph) as the
     clip's first audio track – what every player and Discord play –, a file with one track as it is, no source =
     no sound, whatever the file has. 1.14.4 (user: "die normalen Videos haben mehrere Tonspuren, nur die Clips
     nicht"): the file's own tracks 2… follow as stream copies in their order (track_sources: the layout of a round's recording), so the
     clip editor mixes a clip like a round; only the first track is the default one (``-disposition``). The
-    picture is never re-encoded, the copies neither – only the mix, when it is one."""
-    flt, amap = audio_graph(n_tracks, {s: 1.0 for s in clip_sources})
+    picture is never re-encoded, the copies neither – only the mix, when it is one. FSC-0076: ``mask`` as in track_sources;
+    nobody can be asked here, so a game that is only in the track with everything is left out unless everything is wanted."""
+    wanted = {s: 1.0 for s in clip_sources}
+    if track_sources(n_tracks, mask).get("dbd") == WHOLE and not set(SOURCES) <= set(wanted):
+        wanted.pop("dbd", None)
+    flt, amap = audio_graph(n_tracks, wanted, mask=mask)
     if amap is None:                                       # first: also of a buffer with one track, or one nothing is known of
         return ["-map", "0:v", "-an"], ["-c", "copy"]
     if n_tracks < 2:
@@ -956,11 +983,11 @@ def one_sound(kind: str, n_tracks: int, wanted, mask: int = 0, mix: bool = False
     return None if n_tracks == 1 else audio_graph(n_tracks, {s: 1.0 for s in wanted})
 
 
-def edited_sound(n_tracks: int, mix, known) -> bool:
+def edited_sound(n_tracks: int, mix, known, mask: int = 0) -> bool:
     """FSC-0021 (pure): what the clip editor takes for ``mix`` (as audio_graph) from a file with ``n_tracks`` audio tracks is
     the chosen sound, as far as the indexes say what is on them. ``known``: ("clip", Clip.mix), ("round",
-    rec_track_mask), or None – no index knows the file."""
-    if audio_graph(n_tracks, mix)[1] is None:
+    rec_track_mask), or None – no index knows the file. ``mask``: the one the editor takes the tracks by."""
+    if audio_graph(n_tracks, mix, mask=mask)[1] is None:
         return True                                        # every source is off: nothing of the file is heard
     kind, proof = known or ("", 0)
     if kind == "clip":
@@ -3806,8 +3833,8 @@ class Recorder(threading.Thread):
             # are known for as long as the buffer reaches back (a single track only when no source is left out), or no
             # source is chosen and the clip has no sound
             n = audio_tracks(src, ffmpeg, run)
-            maps, codec = clip_sound_args(n, self.cfg.clip_sources)
-            mix = "-an" in maps or (tracks_fit(n, self.cfg.clip_sources, mask) and self._reaches(src, self._sure_for(saved), run))
+            maps, codec = clip_sound_args(n, self.cfg.clip_sources, mask)
+            mix = not set(SOURCES) & set(self.cfg.clip_sources) or (tracks_fit(n, self.cfg.clip_sources, mask) and self._reaches(src, self._sure_for(saved), run))
             out, length = self._cut_clip(ffmpeg, clips, name + ".mp4",
                                          ["-sseof", f"-{seconds}", *media_input(src), *maps, *codec], run, self._wait_on)
         most = seconds + BUFFER_SLACK_S
