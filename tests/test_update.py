@@ -700,4 +700,5 @@ def test_the_exit_codes_are_the_numbers_start_bat_knows():
     assert (up.NOTHING, up.SKIPPED, up.UPDATED, up.BROKEN) == (0, 1, 3, 4)
     with open(os.path.join(os.path.dirname(os.path.dirname(up.__file__)), "start.bat"), encoding="utf-8") as fh:
         line = next(t for t in fh if 'fogscout\\update.py" & ' in t)
+    line = line[line.index('fogscout\\update.py" & '):]                        # before it: the copy beside the note
     assert line.index("if errorlevel 4 ") < line.index(up.NOTE_FILE) < line.index("else if errorlevel 3 (")   # "at least"
