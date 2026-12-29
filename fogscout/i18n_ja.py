@@ -3395,8 +3395,8 @@ T = {
         'マイク',
     'Spiel':
         'ゲーム',
-    'Nimmt auf – seit dem Ende des Ladebildschirms, wartet auf das Map-Banner':
-        '録画中 – ロード画面の終了から、マップバナーを待機中',
+    'Nimmt auf – seit dem Ladebildschirm, wartet auf das Map-Banner':
+        '録画中 – ロード画面から、マップバナーを待機中',
     'Nimmt die Runde auf (seit dem Ladebildschirm)':
         'ラウンドを録画中（ロード画面から）',
     'OBS hat den Puffer nicht gespeichert':
@@ -3509,14 +3509,16 @@ T = {
         '{name} – 無音',
     'Nur der Ton von Dead by Daylight – OBS-Spur 2.':
         'Dead by Daylight の音声のみ – OBS トラック 2。',
+    'Match nicht gestartet':
+        'マッチ未開始',
     'Unbekannte Map':
         '不明なマップ',
     'Wiederholungspuffer in OBS läuft nicht':
         'OBS のリプレイバッファが実行されていません',
     'Übriger Desktop-Ton':
         'その他のデスクトップ音声',
-    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet OBS schon, wenn der Ladebildschirm nach der Lobby endet – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“.':
-        'マップバナーはスポーンの数秒後に表示されます。このチェックボックスを使うと、ロビー後のロード画面が終わるとすぐに OBS が録画を開始します – ロビーなし、スポーン込みです。録画の名前は後からバナーで付けられます。3 分間バナーがない場合、録画は終了し「不明なマップ」という名前になります。',
+    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet OBS schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.':
+        'マップバナーはスポーンの数秒後に表示されます。このチェックボックスを使うと、ロビー後にロード画面が表示されるとすぐに OBS が録画を開始します – ロビーなし、スポーン込みです。録画の名前は後からバナーで付けられます。ロード後 3 分間バナーがない場合、録画は終了し「不明なマップ」という名前になります。ロードからロビーに戻った場合は「マッチ未開始」として終了します。',
     'F8 sichert den Wiederholungspuffer von OBS und legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die Einzelspuren des Puffers für den Clip-Editor. Der Wiederholungspuffer muss in OBS eingerichtet sein. Die Marke in der Rundenaufnahme setzt F8 weiterhin.':
         'F8 で OBS のリプレイバッファを保存し、その直近の数秒を MP4 として「Clips」フォルダーに入れます – 映像は再エンコードなし、数秒の処理です。トラック 1 は下で選んだ音声ミックス（どこでも再生可能）で、その後ろにクリップエディター用のバッファ自体のトラックが続きます。リプレイバッファは OBS で設定する必要があります。F8 はラウンドの録画にもマークを設定します。',
     'Das Programm legt in der aktuellen OBS-Szene je eine Anwendungs-Audioaufnahme für DBD und Discord an (einmalig) und schaltet die Tonquellen wie gewählt stumm oder laut – beim Start von DBD und bei jeder Änderung hier, auch mitten in der Runde. Aufnehmen tut OBS, das Programm fasst DBD nicht an. Braucht OBS 28 oder neuer.':
@@ -7516,4 +7518,23 @@ T = {
     "Zeichen auf der Zeitleiste": "タイムラインの記号",
     "Zeichen auf der Zeitleiste erklären, ein/aus.": "タイムラインの記号の説明をオン/オフ。",
     "{n} Textstellen gefunden – übernehmen oder verwerfen unter „Zensieren“.": "テキスト箇所が {n} 個見つかりました – 「検閲」で採用または破棄できます。",
+    # FSC-0096
+    'Kontakt':
+        '連絡先',
+    'Fragen, Fehler und Ideen: auf Discord an {name} oder auf GitHub.':
+        '質問・不具合・提案：Discord の {name} または GitHub へ。',
+    'Namen kopieren':
+        '名前をコピー',
+    'Discord-Profil öffnen':
+        'Discord プロフィールを開く',
+    'GitHub öffnen':
+        'GitHub を開く',
+    'Kopiert: {name}':
+        'コピーしました：{name}',
+    'Kopiert den Discord-Namen. In Discord unter „Freunde hinzufügen“ einfügen.':
+        'Discord の名前をコピーします。Discord の「フレンドに追加」に貼り付けてください。',
+    'Öffnet das Discord-Profil im Browser. Du musst dort bei Discord angemeldet sein.':
+        'Discord のプロフィールをブラウザーで開きます。ブラウザーで Discord にログインしている必要があります。',
+    'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
+        '不具合と提案のための GitHub のページをブラウザーで開きます。「診断情報をコピー」（ログページ）のテキストが原因の特定に役立ちます。',
 }

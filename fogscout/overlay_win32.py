@@ -740,6 +740,18 @@ class PictureOverlay:
             self._info_key, self._info_pic = key, pic
         return self._info_pic
 
+    def info_size(self, text_h: int, score) -> tuple:
+        """FSC-0104: the size ``info_picture`` will have with the points ``score`` (``set_score``) – drawn once for
+        the lines on display, not again for every second of the timer or every ping."""
+        key = (int(text_h), len(self._timer), self._server, self._ping is None, self._note, self._record, self._memo,
+               bool(self._rec), self.skin, self.transparent, self.backdrop, self._last, score)
+        if getattr(self, "_room_key", None) != key:
+            self._room_key = key
+            self._room = info_card(self._timer, self._server, self._ping, self._note, self._record, int(text_h),
+                                   self.skin, self.accent, self.transparent, self.backdrop,
+                                   rec_phase() if self._rec else None, self._memo, self._last, score).size
+        return self._room
+
     def set_show_map(self, on: bool):
         self._show_map_wanted = bool(on)
         self.show_map = self._show_map_wanted and not self._no_picture

@@ -12,6 +12,7 @@ import socket
 import sys
 import warnings
 import threading
+import zlib
 
 import pytest
 
@@ -107,6 +108,32 @@ def _no_network():
     NET_ATTEMPTS.clear()
     if tried:
         pytest.fail("the test tried to reach the network: " + "; ".join(tried), pytrace=False)
+
+
+def pytest_addoption(parser):
+    parser.addoption("--part", default="", metavar="N/OF",
+                     help="only the tests of part N of OF (.github/workflows/tests.yml: one runner each)")
+
+
+def in_part(nodeid: str, part: int, parts: int) -> bool:
+    """Whether the test ``nodeid`` is in ``part`` (1 …) of ``parts``: by its name alone, so each test is in exactly one, whatever
+    else a runner collects or in which order."""
+    return zlib.crc32(nodeid.encode("utf-8")) % parts == part - 1
+
+
+def pytest_configure(config):
+    given = config.getoption("--part")
+    n, _slash, of = given.partition("/")
+    if given and not (n.isdecimal() and of.isdecimal() and 1 <= int(n) <= int(of)):
+        raise pytest.UsageError(f"--part={given}: N/OF, for example 1/3")
+
+
+def pytest_collection_modifyitems(config, items):
+    if config.getoption("--part"):
+        n, of = map(int, config.getoption("--part").split("/"))
+        others = [i for i in items if not in_part(i.nodeid, n, of)]
+        items[:] = [i for i in items if in_part(i.nodeid, n, of)]
+        config.hook.pytest_deselected(items=others)
 
 
 def pytest_sessionfinish(session, exitstatus):

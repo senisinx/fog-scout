@@ -622,26 +622,39 @@ def own_overlaps(boxes, keep) -> set:
     return {n for i, (n, b) in enumerate(own) for m, c in own if m != n and boxes_overlap(b, c)}
 
 
-def resolve(boxes, fixed, game, bands, gap: int, keep=()) -> dict:
+def held_at_list(o: dict, box, fixed, game) -> dict:
+    """FSC-0104 (user's 1987×1117 window: the points made the infos taller, they pushed the loadouts onto the names):
+    the loadouts stand at DBD's own list and are held there – what touches them makes way. {"loadouts": (box, side)}
+    for ``resolve``; ``side`` = where there is room beside them ("name": right of the row, "hud": left, away from
+    the list). {} at an own place, in a black bar and on a ``fixed`` box (the map: there they make way as before)."""
+    spot = o.get("loadouts_pos", "hud")
+    if not box or spot == "custom" or box_side(box, game) or any(f and boxes_overlap(box, f) for f in fixed):
+        return {}
+    return {"loadouts": (tuple(box), "left" if spot == "hud" else "right")}
+
+
+def resolve(boxes, fixed, game, bands, gap: int, keep=(), held=None) -> dict:
     """1.8.25 (user: "alle UI-Elemente beachten, damit es immer sauber aussieht"): {name: (dx, dy)} so that no box
     lies on an earlier one or on a ``fixed`` box (the map). ``boxes`` = [(name, (x, y, w, h))] in priority order;
     a box that collides moves up or down to the nearest free place in its bar between its lines (else on the
     screen) – without one, sideways within its bar (a narrow area reaching in from the game picture); with no
     free place at all it stays where it is. 1.45 (user: "fühlt sich eng an"): the names in ``keep`` (own places,
     see own_places) move only off a ``fixed`` box (the map) – not for another element; the others go around them.
-    (1.8.29–1.57.9 also around Discord's overlay areas – removed, user: "Drin soll nur Fog Scout sein".)"""
-    keep = set(keep)
+    (1.8.29–1.57.9 also around Discord's overlay areas – removed, user: "Drin soll nur Fog Scout sein".)
+    FSC-0104: ``held`` (held_at_list) stays put; the others, own places too, move off it like off the map."""
+    keep, held = set(keep), held or {}
+    boxes = [(n, b) for n, b in boxes if n not in held]
     first = {}
     for n, b in boxes:                                # own places: each moves off the map only (not off another)
         if n in keep and b:
-            first.update(_resolve([(n, b)], fixed, game, bands, gap))
+            first.update(_resolve([(n, b)], fixed, game, bands, gap, held=held))
     if first:
         boxes = [(n, (b[0] + first[n][0], b[1] + first[n][1], b[2], b[3]) if n in first else b) for n, b in boxes]
-    out = _resolve(boxes, fixed, game, bands, gap, keep)
+    out = _resolve(boxes, fixed, game, bands, gap, keep, held)
     return {**out, **first}
 
 
-def _resolve(boxes, fixed, game, bands, gap: int, keep=frozenset()) -> dict:
+def _resolve(boxes, fixed, game, bands, gap: int, keep=frozenset(), held=None) -> dict:
     gx, gy, gw, gh = game
     bar = bar_width(gw, gh)
     placed = [tuple(f) for f in fixed if f] + [tuple(b) for n, b in boxes if b and n in keep]
@@ -673,6 +686,19 @@ def _resolve(boxes, fixed, game, bands, gap: int, keep=frozenset()) -> dict:
                              if left <= c and c + w <= right and not taken((c, y, w, h))), None)
                 if spot is not None:
                     x = spot
+        for h_box, h_side in (held or {}).values():       # FSC-0104: off the held box the shortest way – aside to its
+            if boxes_overlap((x, y, w, h), h_box):          # free side, or up/down
+                side = box_side(box, game)
+                top, bottom = bands[side] if bands and side else (gy, gy + gh)
+                left, right = ((gx, gx + bar) if side == "left" else (gx + gw - bar, gx + gw)) if side \
+                    else (gx, gx + gw)
+                around = placed + [h_box]
+                ys = {y} | {c for p in around for c in (p[1] + p[3] + gap, p[1] - gap - h)}
+                aside = h_box[0] + h_box[2] + gap if h_side == "right" else h_box[0] - gap - w
+                free = [(cx, cy) for cx in (x, aside) for cy in ys
+                        if left <= cx and cx + w <= right and top <= cy and cy + h <= bottom
+                        and not any(boxes_overlap((cx, cy, w, h), p) for p in around)]
+                x, y = min(free, key=lambda c: (abs(c[0] - x) + abs(c[1] - y), c), default=(x, y))
         if (x, y) != tuple(box[:2]):
             out[name] = (int(x - box[0]), int(y - box[1]))
         placed.append((x, y, w, h))

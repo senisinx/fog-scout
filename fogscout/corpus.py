@@ -168,7 +168,8 @@ def check(data_dir: str, reader, stop=None) -> Report:
             canvas[y0:y0 + h, x0:x0 + w] = crop[:H - y0, :W - x0]
             bars = m.get("bars")
             sep, res = reader.read(canvas, int(m["frame"][0]), int(m["frame"][1]),
-                                   letterboxed=bool(m.get("letterboxed")), bars=tuple(bars) if bars else None)
+                                   letterboxed=bool(m.get("letterboxed")), bars=tuple(bars) if bars else None,
+                                   dim=True)
         except Exception:
             rep.broken += 1
             continue
