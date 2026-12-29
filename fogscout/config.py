@@ -92,7 +92,7 @@ DEFAULTS = {
         "media_fade": True,             # … fades in/out (also on a new song)
         "fade": True,                   # map, system values and "today" fade in/out too (1.2.9)
         "text_scale": 1.0,              # name/timer/info lines of the map, independent of its size (1.65)
-        "hud_view": "rows",             # 1.57.75: rows (text) / curves / meters / compact (sysview.VIEWS)
+        "hud_view": "rows",             # 1.57.75: rows (text) / curves / meters / compact / bar (sysview.VIEWS)
         "hud_scale": 1.0,               # size of the system values / "today" (60–200 %, 1.64.9)
         "show_today": True,             # block "today" (rounds, play time, kills/escaped, clock; 1.62)
         "today_pos": "below",           # 1.2.6: its own element – below the system values / bottom_right /
@@ -279,6 +279,8 @@ DEFAULTS = {
     "clip_mode": "copy",                # 1.5.1: clip editor – "copy" (key frames, fast) / "exact" (re-encoded)
     "clip_sound": True,                 # 1.5.1: clip editor plays the sound while previewing (Windows)
     "clip_target_mb": 10,               # 1.6.1: clip editor "Für Discord" – stays under this many MB
+    "clip_purpose": "",                 # FSC-0080: what the editor's last export was for (clipedit.PURPOSES, "set" = as set)
+    "clips_hide_shared": False,         # FSC-0080: the clips page without those exported for Discord
     "clip_codec": "h264",               # 1.15: clip editor, re-encoded clips – h264 | hevc
     "clip_quality": "balanced",         # … fast | balanced (= x264 CRF 18 as before) | high
     "clip_height": 0,                   # … picture height of the clip (0 = as recorded, else 1440/1080/720)

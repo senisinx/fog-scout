@@ -496,10 +496,14 @@ class YouTubeUpload:
             self._log(_("YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, steht {file} beim nächsten Start "
                         "wieder in der Warteschlange.", file=os.path.basename(rel)), "Fehler")
 
+    def _yt_takes_clips(self) -> bool:
+        """New clips go up by themselves – what _yt_auto_clip asks, and „Schnell teilen“, to say so before the export."""
+        return bool(self.settings.get("youtube_on", False) and getattr(self, "youtube", None) and self.youtube.linked)
+
     def _yt_auto_clip(self, name: str, label: str, role: str, killer: str, t: float, seconds: float = 0.0,
                       source: float = 0.0, mix=False):
         """1.10: a new clip (F8 / editor) – uploaded by itself when the box is ticked and the login is there."""
-        if not self.settings.get("youtube_on", False) or not getattr(self, "youtube", None) or not self.youtube.linked:
+        if not self._yt_takes_clips():
             return
         if os.path.isabs(name) and not self._in_clips(name):   # 1.57.174: an editor opened before the folder changed –
             return                                             # a video of the same name in the new one went up

@@ -487,6 +487,7 @@ class Clip:
     unread: bool = False         # FSC-0073: listed while the index could not be read: what it says is not known, never saved
     yt: str = ""                 # 1.10: the YouTube video id once uploaded (ytupload)
     mix: bool = False            # FSC-0021: its first audio track is for certain the sound chosen for it (obsrec.one_sound)
+    shared: bool = False         # FSC-0080: exported for Discord („geteilt“)
 
 
 def clips_dir(folder: str) -> str:
@@ -717,12 +718,14 @@ def _settle_cuts(folder: str, cdir: str, now: float) -> list[str]:
 
 
 def select_clips(clips: list[Clip], since: float | None = None, role: str | None = None, killer: str | None = None,
-                 kind: str | None = None, hide_farming: bool = False) -> list[Clip]:
+                 kind: str | None = None, hide_farming: bool = False, hide_shared: bool = False) -> list[Clip]:
     """1.8.13 (user: "filtern nach Killer/Survivor"): ``role`` like the recordings ("killer" / "survivor" /
     "farming"), ``killer`` = one killer (rounds as killer), ``kind`` clip / instant / still, ``hide_farming``
-    (1.11.5) as for the recordings."""
+    (1.11.5) as for the recordings, ``hide_shared`` (FSC-0080) without those exported for Discord."""
     out = []
     for c in clips:
+        if hide_shared and c.shared:
+            continue
         if since is not None and c.t < since:
             continue
         if hide_farming and c.farming:

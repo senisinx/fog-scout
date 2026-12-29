@@ -90,6 +90,55 @@ def test_a_remembered_box_that_lay_on_another_one_is_still_one_of_last_time():
     assert kept == [A, B]
 
 
+def _steps(keep, kept, *states):
+    for before, after in zip(states, states[1:]):
+        kept = keep.change(kept, before, after)
+    return kept
+
+
+@pytest.mark.parametrize("undone", [False, True])
+def test_a_box_that_was_there_for_a_while_only_is_still_one_of_last_time(undone):
+    """For a while, always again, another one dragged onto it and back: either of the two may be taken away here."""
+    a, b = [0.1, 0.7, 0.2, 0.1], [0.7, 0.7, 0.2, 0.1]
+    for taken in (a, b):
+        keep = keptboxes.KeptBoxes([a, b])
+        kept = _steps(keep, [a, b], [a, b], [a + AT, b], [a, b])
+        assert kept == [a, b]
+        if undone:
+            for now, then in (([a, b], [a + AT, b]), ([a + AT, b], [a, b])):
+                kept = keep.went(kept, now, then, True)
+            for now, then in (([a, b], [a + AT, b]), ([a + AT, b], [a, b])):
+                kept = keep.went(kept, now, then, False)
+        kept = _steps(keep, kept, [a, b], [a, a], [a, b], [c for c in (a, b) if c != taken])
+        assert sorted(kept) == [a, b]
+
+
+def test_a_box_for_a_while_that_comes_back_moves_with_its_entry():
+    keep = keptboxes.KeptBoxes([A, B])
+    kept = _steps(keep, [A, B], [A, B], [A + AT, B], [A, B], [C, B])
+    assert sorted(kept) == sorted([C, B]) and sorted(keep.change(kept, [C, B], [B])) == sorted([C, B])
+
+
+def test_of_two_for_a_while_at_one_place_the_first_that_comes_back_takes_nothing_along():
+    keep = keptboxes.KeptBoxes([A])
+    kept = _steps(keep, [A], [A], [A + AT], [A + AT, A], [A + AT, A + AT], [A + AT, A], [A + AT, C])
+    assert kept == [A, C]
+    assert sorted(_steps(keep, kept, [A + AT, C], [A, C], [C])) == [A, C]
+
+
+def test_another_box_where_one_for_a_while_was_takes_nothing_along():
+    keep = keptboxes.KeptBoxes([A])
+    kept = _steps(keep, [A], [A], [A + AT], [], [C + AT], [A + AT], [A], [B])
+    assert kept == [A, B]
+
+
+def test_of_an_own_box_on_a_remembered_one_neither_is_lost():
+    """Nobody can tell which of the two is dragged away: both stay."""
+    keep = keptboxes.KeptBoxes([A, B])
+    kept = _steps(keep, [A, B], [A, B], [A, B, C], [A, C, C], [A, C, B], [A, C])
+    assert sorted(kept) == sorted([A, B, C])
+
+
 def test_a_new_box_where_the_names_box_was_once_is_not_the_remembered_one():
     old = [round(v, 4) for v in (6 / 1600, 0.5, 416 / 1600, 288 / 900)]
     names, far = keptboxes.entry(old), [old[0] + 0.5, *old[1:]]
@@ -577,27 +626,28 @@ class _Clip:
                 if what == "drop" and box.then and len(box.at) == 4:
                     self.promised = box.at
             elif what == "move":
-                now[i] = _Box(rnd.choice(PLACES) + box.at[4:], box.listed, listed=box.listed, then=box.then)
-            else:
-                now[i] = _Box(box.at[:4] + ([1.0, 2.0] if what == "limit" else []), what == "always" or box.own, listed=box.listed)
+                now[i] = _Box(rnd.choice(PLACES) + box.at[4:], box.listed, listed=box.listed, then=box.then and len(box.at) == 4)
+            else:                                  # for a while and always again: still the same box
+                now[i] = _Box(box.at[:4] + ([1.0, 2.0] if what == "limit" else []), what == "always" or box.own, box.of, box.listed, box.then)
                 if what == "always" and len(box.at) == 4:
                     return kept
         after = [b.at for b in now]
         if after == before:
             return kept
-        for b in now:                              # of two on each other nobody can tell which one the next step means
-            if not all(o.then for o in now if o.at == b.at):
-                b.then = False
         if what == "move" and box.of and len(box.at) == 4:
             free(self, box.of, moved=True)
         elif what == "forget":
             self.forget(kept, box, free)
+        now = [_Box(b.at, b.own, b.of, b.listed,    # of two on each other nobody can tell which one the next step means: it stays
+                    (any if len(b.at) == 4 else all)([o.then for o in now if o.at == b.at])) for b in now]
         self.undo, self.redo, self.boxes = self.undo + [(self.boxes, box if what == "forget" else None)], [], now
         return self.keep.change(kept, before, after, what == "forget")
 
     def forget(self, kept, box, free):
         for b in [b for b in kept if clipedit.has_box([b], keptboxes.place(box.at))] + [box.of] * bool(box.of):
             free(self, b)
+            for o in self.boxes:                                                    # one for a while there is a new one from now on
+                o.then = o.then and not (len(o.at) > 4 and _near([b], o.at))
 
     def back(self, kept, undo, free=None):
         here, there = (self.undo, self.redo) if undo else (self.redo, self.undo)
@@ -699,6 +749,23 @@ def test_of_two_boxes_on_each_other_the_one_that_stays_is_remembered(opened, set
     win.preview.add_box(A)
     _limit(win, A)
     assert len(win.preview.boxes[0]) == 6 and win.preview.boxes[1] == A and _next(opened) == [A]
+
+
+@needs_ffmpeg
+def test_the_label_keeps_its_word_after_a_box_was_there_for_a_while_only(opened, settings):
+    """„Gilt ab hier“, „Gilt immer“, another one of last time's dragged onto it and back: its × is for this clip only."""
+    a, b = [0.1, 0.7, 0.2, 0.1], [0.7, 0.7, 0.2, 0.1]
+    win = opened([a, b])
+    _limit(win, a)
+    win.box_always()
+    assert win.preview.boxes == [a, b] and _tag(win, a)
+    _move(win, b, a)
+    win.preview.selected = 1
+    win.preview.boxes[1] = list(b)
+    win.preview.boxes_changed.emit()
+    _click(win, _tag(win, b)[1])
+    assert win.preview.boxes == [a] and "nur in diesem Clip" in win.status.text()
+    assert sorted(_kept(settings)) == [a, b] == sorted(_next(opened))
 
 
 @needs_ffmpeg

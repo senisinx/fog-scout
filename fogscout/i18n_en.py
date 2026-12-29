@@ -3445,8 +3445,6 @@ EN = {
         "Save the project (Ctrl+S) – cut, crop, drawings, censoring and export settings of this recording, to carry on later.",
     "Rückgängig (Strg+Z).": "Undo (Ctrl+Z).",
     "Rückgängig.": "Undone.",
-    "Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen (Strg+E) – Format und Kodierung im Inspector unter Export.":
-        "Writes the cut as a clip into the folder “Clips” next to the recordings (Ctrl+E) – format and encoding in the inspector under Export.",
     "Sichtbar": "Visible",
     "Sortierung der Bibliothek.": "Order of the library.",
     "Spielt den ganzen Schnitt von vorn ab und springt danach zurück.": "Plays the whole cut from the start and jumps back afterwards.",
@@ -3555,6 +3553,31 @@ EN = {
     "Gilt ab hier": "Applies from here",
     "Gilt bis hier": "Applies up to here",
     "Gilt immer": "Applies always",
+    "Datei …": "File …",
+    "Wie unter „Export“ eingestellt: {format}": "As set under “Export”: {format}",
+    "zu lang (höchstens {limit} min)": "too long ({limit} min at most)",
+    "Schnell teilen": "Quick share",
+    "Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor.": "Hide names, choose the sound and export the range right here – without the big editor.",
+    "Namen zensieren": "Hide names",
+    "Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.": "Covers the boxes in the clip. If there is none yet, one is put on the survivor names at the bottom left. In the picture: drag to move, the bottom-right corner resizes, Del removes.",
+    "Aus = der Clip hat keinen Ton.": "Off = the clip has no sound.",
+    "„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.": "“Hide names” is on, but there is no box in this clip. Nothing was exported.",
+    "Kasten auf die Namen setzen": "Put a box on the names",
+    "Ohne Zensur exportieren": "Export without hiding",
+    "Ton beim Abspielen": "Sound on playback",
+    "Ton der Aufnahme": "Sound of the recording",
+    "Der YouTube-Upload ist an: Exporte für YouTube, als Short oder als Datei („Schnell“, „Genau“) werden danach hochgeladen. Exporte für Discord und GIFs nicht.": "The YouTube upload is on: exports for YouTube, as a Short or as a file (“Fast”, “Exact”) are uploaded afterwards. Exports for Discord and GIFs are not.",
+    "Wofür ist der Clip? Die Wahl bestimmt Format und Grösse.": "What is the clip for? The choice sets format and size.",
+    "Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Das Programm verschickt nichts.": "What is the clip for? The choice sets format and size. The program sends nothing.",
+    "Exportieren wie zuletzt": "Export as last time",
+    "Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen.": "What is the clip for? The choice sets format and size. Ctrl+E takes the last choice. The clip goes into the folder “Clips” beside the recordings.",
+    "Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen – in dem Format, das hier eingestellt ist.": "Writes the cut as a clip into the folder “Clips” beside the recordings – in the format set here.",
+    "Kodiere {file} … {n} %": "Encoding {file} … {n}%",
+    "Kopiert: {file} ({mb} MB) – im Chat mit Strg+V einfügen. Die Zwischenablage ist überschrieben.": "Copied: {file} ({mb} MB) – paste it into the chat with Ctrl+V. The clipboard has been overwritten.",
+    "Gespeichert: {file} ({mb} MB) – nicht kopiert, die Zwischenablage ist belegt.": "Saved: {file} ({mb} MB) – not copied, the clipboard is in use.",
+    "geteilt": "shared",
+    "Geteilte ausblenden": "Hide shared",
+    "An: Clips, die der Editor für Discord exportiert hat, fehlen in der Liste. Sie tragen das Schild „geteilt“ und bleiben im Ordner „Clips“.": "On: clips the editor exported for Discord are left out of the list. They carry the label “shared” and stay in the folder “Clips”.",
     "vom letzten Mal": "from last time",
     "Nicht mehr merken": "Stop remembering",
     "Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.": "Remove in this clip only – the box is back in the next one.",
@@ -5867,4 +5890,12 @@ EN = {
         'Wide (side by side)',
     'Hoch (untereinander)':
         'Tall (one under the other)',
+    # FSC-0088
+    "Neben dem Spielbild ist hier kein schwarzer Rand: An diesem Platz sind die Systemwerte nicht zu sehen. Nimm „Direkt über der Karte“ oder „Eigene Position“.":
+        "There is no black bar beside the game picture here: at this place the system values are not visible. Pick “Right above the map” or “Own position”.",
+    "ohne schwarzen Rand nicht zu sehen – Platz wählen":
+        "not visible without a black bar – pick a place",
+    "Leiste (eine Zeile oben)": "Bar (one line at the top)",   # FSC-0089
+    "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
+        "The bar stands at the top in the middle. “Own position” puts it somewhere else.",
 }

@@ -4673,8 +4673,6 @@ T = {
         'Отменить (Ctrl+Z).',
     'Rückgängig.':
         'Отменено.',
-    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen (Strg+E) – Format und Kodierung im Inspector unter Export.':
-        'Записывает монтаж как клип в папку «Clips» рядом с записями (Ctrl+E) — формат и кодирование в инспекторе в разделе «Экспорт».',
     'Sichtbar':
         'Видимость',
     'Sortierung der Bibliothek.':
@@ -4875,6 +4873,56 @@ T = {
         'Действует до сюда',
     'Gilt immer':
         'Действует всегда',
+    'Datei …':
+        'Файл …',
+    'Wie unter „Export“ eingestellt: {format}':
+        'Как задано в разделе «Экспорт»: {format}',
+    'zu lang (höchstens {limit} min)':
+        'слишком длинный (не более {limit} мин)',
+    'Schnell teilen':
+        'Быстро поделиться',
+    'Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor.':
+        'Скрыть имена, выбрать звук и экспортировать отрезок прямо здесь – без большого редактора.',
+    'Namen zensieren':
+        'Скрыть имена',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
+        'Закрывает области в клипе. Если их ещё нет, одна ставится на имена выживших внизу слева. На изображении: перетаскивание двигает, правый нижний угол меняет размер, Del удаляет.',
+    'Aus = der Clip hat keinen Ton.':
+        'Выкл. = клип без звука.',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
+        '«Скрыть имена» включено, но в этом клипе нет ни одной области. Ничего не экспортировано.',
+    'Kasten auf die Namen setzen':
+        'Поставить область на имена',
+    'Ohne Zensur exportieren':
+        'Экспортировать без скрытия',
+    'Ton beim Abspielen':
+        'Звук при воспроизведении',
+    'Ton der Aufnahme':
+        'Звук записи',
+    'Der YouTube-Upload ist an: Exporte für YouTube, als Short oder als Datei („Schnell“, „Genau“) werden danach hochgeladen. Exporte für Discord und GIFs nicht.':
+        'Загрузка на YouTube включена: экспорт для YouTube, как Short или как файл («Быстро», «Точно») затем загружается. Экспорт для Discord и GIF – нет.',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse.':
+        'Для чего клип? Выбор задаёт формат и размер.',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Das Programm verschickt nichts.':
+        'Для чего клип? Выбор задаёт формат и размер. Программа ничего не отправляет.',
+    'Exportieren wie zuletzt':
+        'Экспорт как в прошлый раз',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen.':
+        'Для чего клип? Выбор задаёт формат и размер. Ctrl+E берёт последний выбор. Клип попадает в папку «Clips» рядом с записями.',
+    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen – in dem Format, das hier eingestellt ist.':
+        'Записывает монтаж как клип в папку «Clips» рядом с записями — в формате, заданном здесь.',
+    'Kodiere {file} … {n} %':
+        'Кодирование {file} … {n} %',
+    'Kopiert: {file} ({mb} MB) – im Chat mit Strg+V einfügen. Die Zwischenablage ist überschrieben.':
+        'Скопировано: {file} ({mb} МБ) — вставьте в чат через Ctrl+V. Буфер обмена перезаписан.',
+    'Gespeichert: {file} ({mb} MB) – nicht kopiert, die Zwischenablage ist belegt.':
+        'Сохранено: {file} ({mb} МБ) — не скопировано, буфер обмена занят.',
+    'geteilt':
+        'отправлен',
+    'Geteilte ausblenden':
+        'Скрыть отправленные',
+    'An: Clips, die der Editor für Discord exportiert hat, fehlen in der Liste. Sie tragen das Schild „geteilt“ und bleiben im Ordner „Clips“.':
+        'Вкл.: клипы, экспортированные редактором для Discord, не показываются в списке. На них метка «отправлен», файлы остаются в папке «Clips».',
     'vom letzten Mal':
         'с прошлого раза',
     'Nicht mehr merken':
@@ -7408,4 +7456,12 @@ T = {
         'Горизонтально (рядом)',
     'Hoch (untereinander)':
         'Вертикально (друг под другом)',
+    # FSC-0088
+    "Neben dem Spielbild ist hier kein schwarzer Rand: An diesem Platz sind die Systemwerte nicht zu sehen. Nimm „Direkt über der Karte“ oder „Eigene Position“.":
+        "Рядом с изображением игры здесь нет чёрной полосы: на этом месте системные данные не видны. Выберите «Прямо над картой» или «Своя позиция».",
+    "ohne schwarzen Rand nicht zu sehen – Platz wählen":
+        "не видно без чёрной полосы – выберите место",
+    "Leiste (eine Zeile oben)": "Полоса (одна строка сверху)",   # FSC-0089
+    "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
+        "Полоса стоит сверху посередине. «Своя позиция» ставит её в другое место.",
 }

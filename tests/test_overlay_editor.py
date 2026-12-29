@@ -4,6 +4,9 @@ game, the focus view, old settings without a lock, the switches that were never 
 import json
 import os
 import sys
+import time
+
+import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from fogscout import layout, layoutmem  # noqa: E402
@@ -268,3 +271,118 @@ def test_infos_off_hide_every_line_and_keep_them_for_later():
         ("3:28", "Frankfurt", 31, "Ø 2,8 Kills", ("Notiz",), ("Zuletzt hier",))
     o = {"info_pos": "below", "show_map": True}
     assert layout.info_apart(o) and not layout.info_apart(dict(o, show_info=False))   # no room kept for them
+
+
+@pytest.mark.parametrize("size", [(2560, 1440), (1920, 1080)])
+def test_system_values_without_a_black_bar_go_above_the_map_or_say_why_nothing_shows(app_root, size):
+    """FSC-0088: on 16:9 "Rechts oben" shows nothing in the match – the switches (list and overview) put them right
+    above the map, a place picked by hand says that it is not visible; on ultrawide everything stays."""
+    app = _app(app_root)
+    try:
+        app._game_rect = lambda: (0, 0, *size)
+        for last, want in (("", "above"), ("right", "above"), ("left", "above"), ("above", "above"),
+                           ("custom", "custom")):
+            for switch in (lambda: app._el_show_switch("hud", True), lambda: app.quick_switch("sysinfo", True)):
+                app.settings.set("sysinfo", "off")
+                app._sysinfo_last = last
+                switch()
+                assert app.settings["sysinfo"] == want, last
+        assert "schwarzer Rand" not in app.sysinfo_hint_var.get()
+        app.settings.set("sysinfo", "right")
+        app._sysinfo_status()
+        assert "kein schwarzer Rand" in app.sysinfo_hint_var.get()
+        app.settings["overlay"].update(show_today=True, show_media=True, today_pos="custom", show_charts=False)
+        rows = app._elements_data()["rows"]
+        assert rows["hud"]["nowhere"] and rows["music"]["nowhere"]
+        assert not rows["today"]["nowhere"]                      # its own place needs no bar
+        assert not rows["map"]["nowhere"] and not rows["charts"]["nowhere"]         # needs none / switched off
+        app._game_rect = lambda: GAME
+        app._bar_options_tick()                                  # another window: the hint goes by itself
+        assert "schwarzer Rand" not in app.sysinfo_hint_var.get()
+        assert not any(r["nowhere"] for r in app._elements_data()["rows"].values())
+        app.settings.set("sysinfo", "off")
+        app._sysinfo_last = "right"
+        app._el_show_switch("hud", True)
+        assert app.settings["sysinfo"] == "right"
+    finally:
+        app.quit()
+
+
+def test_system_values_switched_on_without_a_black_bar_are_really_shown(app_root):
+    """FSC-0088, with real drawing windows: "Rechts oben" is not shown on 2560×1440 (the case), the switch's place is."""
+    from fogscout import sysinfo
+    from test_info_apart import _DrawWin
+    app = _app(app_root)
+    try:
+        app._game_rect = lambda: (0, 0, 2560, 1440)
+        app.settings["overlay"]["fade"] = False
+        app.hud = _DrawWin("SYSTEM")
+        app._force_until, app._forced = time.time() + 30, True
+        app.sysmon.snapshot = sysinfo.Snapshot(t=time.time(), cpu_load=40, gpu_temp=60, gpu_load=50)
+        app.show_map("shattered-square", 1, "auto")
+        app.settings.set("sysinfo", "right")
+        for _ in range(3):
+            app._place_overlay()
+        assert not app.hud.shown
+        app._el_show_switch("hud", False)
+        app._el_show_switch("hud", True)
+        for _ in range(3):
+            app._place_overlay()
+        assert app.hud.shown and app.worker.hud_rect is not None
+        x, y, w, h = (*app.hud.at, *app.hud.size)
+        assert 0 <= x and x + w <= 2560 and 0 <= y and y + h <= 1440
+        assert not layout.boxes_overlap((x, y, w, h), app._last_place)
+    finally:
+        app.quit()
+
+
+@pytest.mark.parametrize("size", [(2560, 1440), (3440, 1440)])
+def test_the_flat_bar_stands_at_the_top_whatever_the_position_and_can_be_dragged(app_root, size):
+    """FSC-0089: with and without black bars; the setting "Position" stays for the other views, "Eigene Position" counts."""
+    from fogscout import sysinfo
+    from test_info_apart import _DrawWin
+    app = _app(app_root)
+    try:
+        app._game_rect = lambda: (0, 0, *size)
+        app.settings["overlay"].update(fade=False, hud_view="bar")
+        app.hud, app.today_win = _DrawWin("SYSTEM"), _DrawWin("HEUTE")
+        app._force_until, app._forced = time.time() + 30, True
+        app.sysmon.snapshot = sysinfo.Snapshot(t=time.time(), cpu_load=40, gpu_temp=60, gpu_load=50)
+        app.show_map("shattered-square", 1, "auto")
+        for side in ("right", "left", "above"):
+            app.settings.set("sysinfo", side)
+            for _ in range(3):
+                app._place_overlay()
+            x, y, w, h = (*app.hud.at, *app.hud.size)
+            assert app.hud.shown and abs(x + w / 2 - size[0] / 2) <= 1 and y < size[1] * 0.05, side
+            assert app.worker.hud_rect == (x, y, w, h)          # blacked out before the picture is read
+            assert not layout.boxes_overlap((x, y, w, h), app._last_place)
+            assert app.settings["sysinfo"] == side and not app._elements_data()["rows"]["hud"]["nowhere"]
+            if app.today_win.shown:
+                assert app.today_win.at[0] >= size[0] - layout.bar_width(*size)
+        assert "oben in der Mitte" in app.sysinfo_hint_var.get()
+        app._hud_own_place(0.0, 1.0)
+        for _ in range(3):
+            app._place_overlay()
+        assert app.hud.at[0] == 0 and app.hud.at[1] > size[1] * 0.9
+    finally:
+        app.quit()
+
+
+def test_the_preview_shows_the_system_values_above_the_map_without_black_bars():
+    from PIL import Image
+
+    from fogscout import preview
+    from fogscout.config import DEFAULTS
+    rows = [[("CPU ", (150, 156, 170, 255)), ("50 %", (255, 255, 255, 255))]]
+    o = dict(DEFAULTS["overlay"], show_map=True)
+
+    def names(side):
+        pic = Image.new("RGBA", (400, 400), (90, 90, 90, 255))
+        return [n for n, *_r in preview.layers(1280, 720, o, side, rows, None, pic, "", {}, 0.3)[0]]
+    assert "hud" in names("above") and "hud" not in names("right")
+
+
+def test_a_window_with_bars_above_and_below_is_not_without_bars():
+    assert layout.no_bars(2560, 1440) and layout.no_bars(1920, 1080) and layout.no_bars(1920, 1200)
+    assert not layout.no_bars(3440, 1440) and not layout.no_bars(1720, 1440) and not layout.no_bars(0, 0)

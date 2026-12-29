@@ -501,7 +501,7 @@ def test_every_key_in_the_help_does_what_it_says(qapp, clip, tmp_path, monkeypat
     from PySide6.QtGui import QKeyEvent, QKeySequence, QShortcut
     from fogscout import qt_editor, qt_timeline
     calls = []
-    quiet = {"save", "toggle_play", "toggle_fullscreen", "save_project", "close"}   # export / play / full screen / close
+    quiet = {"export_last", "toggle_play", "toggle_fullscreen", "save_project", "close"}   # export / play / full screen / close
 
     def spy(cls, name):
         orig = getattr(cls, name)
@@ -770,7 +770,7 @@ def test_no_key_but_ctrl_w_closes_the_editor(qapp, clip, tmp_path, monkeypatch):
     of the full screen – the window stays open. Exports, playback and project saves are stubbed."""
     from PySide6.QtGui import QKeyEvent, QKeySequence, QShortcut
     from fogscout import qt_editor
-    for name in ("save", "toggle_play", "save_project"):
+    for name in ("save", "export_last", "toggle_play", "save_project"):
         monkeypatch.setattr(qt_editor.EditorWindow, name, lambda self, *a, **k: None)
     win = _window(qapp, clip, tmp_path, marks=[3.0])
     try:

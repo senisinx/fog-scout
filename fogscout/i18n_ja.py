@@ -4673,8 +4673,6 @@ T = {
         '元に戻す（Ctrl+Z）。',
     'Rückgängig.':
         '元に戻しました。',
-    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen (Strg+E) – Format und Kodierung im Inspector unter Export.':
-        'カットをクリップとして録画の隣の「Clips」フォルダーに書き込みます（Ctrl+E）– 形式とエンコードはインスペクターの「エクスポート」で。',
     'Sichtbar':
         '表示',
     'Sortierung der Bibliothek.':
@@ -4875,6 +4873,56 @@ T = {
         'ここまで有効',
     'Gilt immer':
         '常に有効',
+    'Datei …':
+        'ファイル …',
+    'Wie unter „Export“ eingestellt: {format}':
+        '「エクスポート」の設定どおり：{format}',
+    'zu lang (höchstens {limit} min)':
+        '長すぎます（最長 {limit} 分）',
+    'Schnell teilen':
+        'クイック共有',
+    'Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor.':
+        '名前を隠し、音声を選んで、選択範囲をここで直接エクスポートします（大きなエディターは不要）。',
+    'Namen zensieren':
+        '名前を隠す',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
+        'クリップ内の枠を隠します。まだ枠がない場合は、左下のサバイバー名に枠を置きます。画面上では、ドラッグで移動、右下の角でサイズ変更、Del で削除します。',
+    'Aus = der Clip hat keinen Ton.':
+        'オフ = クリップに音声は入りません。',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
+        '「名前を隠す」がオンですが、このクリップには枠がありません。何もエクスポートされていません。',
+    'Kasten auf die Namen setzen':
+        '名前に枠を置く',
+    'Ohne Zensur exportieren':
+        '隠さずにエクスポート',
+    'Ton beim Abspielen':
+        '再生時の音声',
+    'Ton der Aufnahme':
+        '録画の音声',
+    'Der YouTube-Upload ist an: Exporte für YouTube, als Short oder als Datei („Schnell“, „Genau“) werden danach hochgeladen. Exporte für Discord und GIFs nicht.':
+        'YouTube アップロードがオンです：YouTube 用、ショート、ファイル（「高速」「正確」）で書き出したものは、その後アップロードされます。Discord 用と GIF はアップロードされません。',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse.':
+        'クリップの用途は？選択によって形式とサイズが決まります。',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Das Programm verschickt nichts.':
+        'クリップの用途は？選択によって形式とサイズが決まります。プログラムは何も送信しません。',
+    'Exportieren wie zuletzt':
+        '前回と同じ設定でエクスポート',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen.':
+        'クリップの用途は？選択に応じて形式とサイズが決まります。Ctrl+E は前回の選択を使います。クリップは録画の隣の「Clips」フォルダーに保存されます。',
+    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen – in dem Format, das hier eingestellt ist.':
+        '編集内容をクリップとして、録画の隣の「Clips」フォルダーに、ここで設定した形式でエクスポートします。',
+    'Kodiere {file} … {n} %':
+        '{file} をエンコード中 … {n}%',
+    'Kopiert: {file} ({mb} MB) – im Chat mit Strg+V einfügen. Die Zwischenablage ist überschrieben.':
+        'コピーしました：{file}（{mb} MB）。チャットで Ctrl+V を押して貼り付けてください。クリップボードは上書きされました。',
+    'Gespeichert: {file} ({mb} MB) – nicht kopiert, die Zwischenablage ist belegt.':
+        '保存しました：{file}（{mb} MB）。クリップボードが使用中のため、コピーしていません。',
+    'geteilt':
+        '共有済み',
+    'Geteilte ausblenden':
+        '共有済みを隠す',
+    'An: Clips, die der Editor für Discord exportiert hat, fehlen in der Liste. Sie tragen das Schild „geteilt“ und bleiben im Ordner „Clips“.':
+        'オン：エディターが Discord 用にエクスポートしたクリップを一覧に表示しません。「共有済み」の印が付き、ファイルは「Clips」フォルダーに残ります。',
     'vom letzten Mal':
         '前回の枠',
     'Nicht mehr merken':
@@ -7408,4 +7456,12 @@ T = {
         '横（左右に並べる）',
     'Hoch (untereinander)':
         '縦（上下に並べる）',
+    # FSC-0088
+    "Neben dem Spielbild ist hier kein schwarzer Rand: An diesem Platz sind die Systemwerte nicht zu sehen. Nimm „Direkt über der Karte“ oder „Eigene Position“.":
+        "ここではゲーム画面の横に黒帯がないため、この位置ではシステム値は表示されません。「マップのすぐ上」か「独自の位置」を選んでください。",
+    "ohne schwarzen Rand nicht zu sehen – Platz wählen":
+        "黒帯がないと表示されません – 位置を選択",
+    "Leiste (eine Zeile oben)": "バー（上部に1行）",   # FSC-0089
+    "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
+        "バーは上部中央に表示されます。「独自の位置」で別の場所に置けます。",
 }

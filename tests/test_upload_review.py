@@ -576,7 +576,7 @@ def test_3_the_clips_list_and_the_queue_take_over_what_is_certain(tmp_path):
     app = types.SimpleNamespace(recorder=types.SimpleNamespace(folder=lambda: None, add_clip=lambda **m: added.append(m["mix"])),
                                 _yt_auto_clip=lambda *a, **k: queued.append(k["mix"]))
     rec = obsrec.Recording(t=1.0, file="a.mkv")
-    win = types.SimpleNamespace(saved_seconds={}, saved_mix={"a.mp4": True, "b.mp4": False})
+    win = types.SimpleNamespace(saved_seconds={}, saved_mix={"a.mp4": True, "b.mp4": False}, saved_shared={})
     for out in ("a.mp4", "b.mp4", "c.mp4"):
         RecordingsTab._clip_saved(app, rec, out, win)
     assert added == queued == [True, False, False]

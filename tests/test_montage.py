@@ -614,7 +614,7 @@ def test_a_yes_counts_for_the_recordings_and_sources_that_were_shown(qapp, tmp_p
         for key in obsrec.SOURCES:
             win.mix_boxes[key].setChecked(key != "discord")
         put_in(same[0])
-        win.save_btn.click()
+        win.export_btn.click()
         assert win.notice.key == "still_heard"
         win.mix_boxes["mic"].setChecked(False)
         yes(False)
@@ -626,12 +626,12 @@ def test_a_yes_counts_for_the_recordings_and_sources_that_were_shown(qapp, tmp_p
                 win.timeline.select(len(win.parts) - 1)
                 win.delete_selected()
             put_in(path)
-            win.save_btn.click()
+            win.export_btn.click()
             assert win.notice.key == "still_heard", path
             texts.append(win.notice.text.text())
             yes(True)
         assert texts[-1] == texts[-2] and len(made) == 5                    # it reads alike and is about another one
-        win.save_btn.click()                                                # nothing new: not asked
+        win.export_btn.click()                                                # nothing new: not asked
         assert win.notice.key != "still_heard" and _pump(qapp, lambda: len(made) == 6, seconds=20)
     finally:
         _close(qapp, win)
@@ -659,7 +659,7 @@ def test_a_yes_counts_for_the_files_that_lay_there(qapp, tmp_path, reg, monkeypa
             win.mix_boxes[key].setChecked(key != "discord")
         win.timeline.dropped.emit(b)
         assert _pump(qapp, lambda: len(win.parts) == 2)
-        win.save_btn.click()
+        win.export_btn.click()
         assert win.notice.key == "still_heard"
         if when == "while asked":
             swap()
@@ -673,13 +673,144 @@ def test_a_yes_counts_for_the_files_that_lay_there(qapp, tmp_path, reg, monkeypa
                 win._closed = True
                 assert _pump(qapp, lambda: not qt_clip._SAVES, seconds=20) and not made and win.notice.key != "still_heard"
                 return
-            assert _pump(qapp, lambda: win.notice.key == "still_heard", seconds=20)
+            win.timeline.select(0)                                           # the timeline goes on while it waits: no export of that
+            win.delete_selected()
+            assert _pump(qapp, lambda: not qt_clip._SAVES, seconds=20) and not made and win.notice.key != "still_heard"
+            assert "eine Aufnahme wurde inzwischen ersetzt" in win.status.text()
+            win.undo()
+            win.export_btn.click()                                           # asked for again
+            assert win.notice.key == "still_heard"
         assert not made and not qt_clip._SAVES
         win.notice.choose("export_anyway")                                   # now it is about the one that lies there
         assert _pump(qapp, lambda: made == [1] and not qt_clip._SAVES, seconds=20) and win.notice.key != "still_heard"
     finally:
         win._closed = False
         _close(qapp, win)
+
+
+@pytest.fixture
+def beside(qapp, tmp_path, reg, monkeypatch):
+    """A saved montage in its window whose project file is changed (``conflict``) or gone (``missing``): (window, what was
+    exported, ``turn``: that happens, ``ticks``: the state is looked at again)."""
+    made, wins = [], []
+    monkeypatch.setattr(clipedit, "export", lambda *a, **k: made.append(1) or (False, "test"))
+    a, b = _with_tracks(tmp_path / "a.mkv", 5), _with_tracks(tmp_path / "b.mkv", 1)
+
+    def turn(win, how):
+        path = win._slot.path
+        if how == "missing":
+            os.remove(path)
+        else:
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
+            data["parts"][0][1] = 1.5
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(data, fh)
+        win.goto(1.0)
+        win.split_at_playhead()
+        win.save_project()
+        assert _pump(qapp, lambda: win._slot.status == how and win._slot.rescued_seq >= win._slot.latest_seq)
+
+    def make(censor, discord, **kw):
+        win = _window(qapp, a, tmp_path, reg, **kw)
+        wins.append(win)
+        for key in obsrec.SOURCES:
+            win.mix_boxes[key].setChecked(discord or key != "discord")
+        win.timeline.dropped.emit(b)
+        assert _pump(qapp, lambda: len(win.parts) == 2)
+        win.preview.boxes = []
+        win.censor_box.setChecked(censor)
+        win.save_project()
+        assert _pump(qapp, lambda: win._slot.written_seq >= win._slot.latest_seq > 0)
+        win.notice.clear()
+        return win, made, turn, lambda: [win._status_tick() for _n in range(3)]
+    yield make
+    for win in wins:
+        _close(qapp, win)
+
+
+YES = {"no_box": "unhidden", "still_heard": "export_anyway"}
+both = pytest.mark.parametrize("how", ["conflict", "missing"])
+
+
+@both
+@pytest.mark.parametrize("first", ["the project", "the question"])
+@pytest.mark.parametrize("key", list(YES))
+def test_what_the_project_has_to_say_waits_for_the_answer(beside, qapp, key, first, how):
+    """The question about the export stays until it is answered – with no or with yes –, then the bar speaks of the project."""
+    win, made, turn, ticks = beside(censor=key == "no_box", discord=key == "no_box")
+    if first == "the project":
+        turn(win, how)
+        ticks()
+        assert win.notice.key == how
+        win.export_btn.click()
+    else:
+        win.export_btn.click()
+        turn(win, how)
+    text = win.notice.text.text()
+    ticks()
+    assert win.notice.key == key and YES[key] in win.notice.buttons and win.notice.text.text() == text
+    win.notice.choose("ignore")
+    assert win.notice.key == how and win.notice.isVisibleTo(win) and not made
+    win.export_btn.click()
+    ticks()
+    win.notice.choose(YES[key])
+    assert win.notice.key == how
+    assert _pump(qapp, lambda: made == [1], seconds=20)
+    ticks()
+    assert win.notice.key == how and win._slot.status == how
+
+
+@both
+def test_two_questions_in_a_row_keep_what_the_project_has_to_say(beside, qapp, how):
+    win, made, turn, ticks = beside(censor=True, discord=False)
+    turn(win, how)
+    seen = []
+    win.export_btn.click()
+    while win.notice.key in YES and len(seen) < 3:
+        seen.append(win.notice.key)
+        ticks()
+        assert win.notice.key == seen[-1]
+        win.notice.choose(YES[seen[-1]])
+    assert sorted(seen) == sorted(YES) and win.notice.key == how
+    assert _pump(qapp, lambda: made == [1], seconds=20)
+
+
+def test_the_last_word_of_the_project_is_the_one_that_waits(beside):
+    win, _made, turn, ticks = beside(censor=True, discord=True)
+    turn(win, "conflict")
+    win.export_btn.click()
+    ticks()
+    win._slot.status = "missing"
+    ticks()
+    win.notice.choose("ignore")
+    assert win.notice.key == "missing" and "restore_file" in win.notice.buttons
+
+
+def test_what_was_settled_meanwhile_is_not_said_after_a_later_question(beside):
+    """The window was about to close while a question was open: what waited behind it is over then."""
+    win, _made, turn, ticks = beside(censor=True, discord=True, autosave=False)
+    turn(win, "conflict")
+    win.export_btn.click()
+    ticks()
+    assert not win._project_close_ok() and win.notice.key == "close"
+    win._slot.status = "saved"
+    win.notice.choose("ignore")
+    ticks()
+    assert win.notice.key is None
+    win.export_btn.click()
+    win.notice.choose("ignore")
+    assert win.notice.key is None
+
+
+@both
+def test_a_window_with_a_question_open_closes_as_before(beside, how):
+    win, made, turn, ticks = beside(censor=True, discord=True)
+    turn(win, how)
+    win.export_btn.click()
+    ticks()
+    assert win._project_close_ok() and not made
+    assert win._slot.rescued_seq >= win._slot.latest_seq and win._slot.status == how
 
 
 def test_opening_a_project_takes_its_sound_and_changes_no_setting(qapp, tmp_path, reg):
@@ -719,7 +850,7 @@ def test_a_source_that_stays_audible_in_a_recording_is_asked_about_before_the_ex
     def saved():
         """Exports begun by a press on the button (none while the bar asks)."""
         n = len(made)
-        win.save_btn.click()
+        win.export_btn.click()
         asked = win.notice.key == "still_heard"
         assert asked or _pump(qapp, lambda: len(made) > n, seconds=20)
         return len(made) - n
@@ -748,8 +879,17 @@ def test_a_source_that_stays_audible_in_a_recording_is_asked_about_before_the_ex
         win.mix_boxes["other"].setChecked(False)
         win.mode_box.setCurrentIndex(win.mode_box.findData("gif"))
         assert saved() == 1                                                 # a GIF has no sound
+        n = len(made)
+        for purpose in ("discord", "youtube", "short", "fast", "exact"):    # what is made counts, not the format set
+            win.export_for(purpose)
+            assert win.notice.key == "still_heard" and len(made) == n, purpose
+            win.notice.choose("ignore")
         win.mode_box.setCurrentIndex(win.mode_box.findData("copy"))
         assert saved() == 0
+        win.notice.choose("ignore")
+        n = len(made)
+        win.export_for("gif")
+        assert win.notice.key != "still_heard" and _pump(qapp, lambda: len(made) == n + 1, seconds=20)
         win.timeline.select(1)
         win.delete_selected()
         assert saved() == 1                                                 # that recording is no longer in it

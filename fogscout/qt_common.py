@@ -248,6 +248,19 @@ def _label(text="", cls=None, wrap=False):
     return w
 
 
+def copy_files(paths) -> bool:
+    """1.8.60: files onto the clipboard, as Explorer's "Copy" does – Ctrl+V in Discord or Explorer pastes them. FSC-0080:
+    False when they are not there afterwards (another program holds the clipboard)."""
+    from PySide6.QtCore import QMimeData, QUrl
+    from PySide6.QtGui import QGuiApplication
+    data, urls = QMimeData(), [QUrl.fromLocalFile(p) for p in paths]
+    data.setUrls(urls)
+    board = QGuiApplication.clipboard()
+    board.setMimeData(data)
+    there = board.mimeData()
+    return there is not None and there.urls() == urls
+
+
 class TitleRow(QFrame):
     """FSC-0081: the title of a card or of a part of a page, with the fine line of the style sheet under the whole row.
     What belongs beside the title (a button, a note, a card's grip) goes into ``row`` and so stands above the line.
