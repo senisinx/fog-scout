@@ -17,7 +17,7 @@ from types import SimpleNamespace
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from fogscout import obsrec, recquality  # noqa: E402
+from fogscout import filekey, obsrec, recquality  # noqa: E402
 
 ROOMY = SimpleNamespace(total=4 * 2 ** 40, used=2 ** 40, free=3 * 2 ** 40)
 
@@ -624,7 +624,7 @@ def test_the_folder_is_found_by_its_volume_or_the_last_path(tmp_path):
     assert obsrec.find_folder("", "", str(tmp_path)) == str(tmp_path)
     assert obsrec.find_folder("", "", str(tmp_path / "nope")) is None
     if sys.platform != "win32":
-        assert obsrec.volume_of(str(tmp_path)) == ("", str(tmp_path))
+        assert filekey.volume_of(str(tmp_path)) == ("", str(tmp_path))
 
 
 def test_the_recorder_asks_the_drive_letters_once_in_a_while_not_on_every_call(tmp_path, monkeypatch):
@@ -1930,9 +1930,10 @@ def test_only_the_programs_clips_are_deleted_and_saved_ones_join_the_list(tmp_pa
     r = obsrec.Recorder(lambda kind, **d: posted.append((kind, d)))
     posted = []
     r.folder = lambda: folder
-    r._add_clip({"file": "mine.mp4", "kind": "clip", "role": "survivor", "label": "Badham", "seconds": 8.0,
-                 "size": 999, "evil": 1})
-    r._add_clip({"file": "not-there.mp4"})                                       # not in Clips/: not listed
+    at = filekey.place_at(folder)
+    r._add_clip({"file": "other.mp4", "kind": "clip", "role": "survivor", "label": "Badham", "seconds": 8.0,
+                 "size": 999, "evil": 1}, filekey.of(folder, "Clips/mine.mp4", at))
+    r._add_clip({}, filekey.of(folder, "Clips/not-there.mp4", at))               # not in Clips/: not listed
     [c] = obsrec.load_clips(cdir)
     assert (c.file, c.role, c.label, c.seconds, c.size) == ("mine.mp4", "survivor", "Badham", 8.0, 1)
     assert ("changed", {"what": "clip", "file": "mine.mp4"}) in posted

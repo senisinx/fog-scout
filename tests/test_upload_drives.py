@@ -10,12 +10,12 @@ import types
 
 import pytest
 
-from fogscout import obsrec, recindex, ytupload as yt
+from fogscout import filekey, obsrec, recindex, ytupload as yt
 from fogscout.app_recordings import RecordingsTab
 from fogscout.worker import Event
 import test_upload_queue
 from test_upload_queue import REL, Desk, _clip_entry, _linking, _links, _measures, _videos, _yt_of
-from test_upload_rest import _lock_index, _put_in_its_place, _sounds, _stored, born
+from test_upload_rest import _key, _lock_index, _put_in_its_place, _sounds, _stored, born
 
 fake, small = test_upload_queue.fake, test_upload_queue.small
 MB = 1024 ** 2
@@ -27,7 +27,13 @@ def sticks(monkeypatch):
     where, real = {}, obsrec.find_folder
     monkeypatch.setattr(obsrec, "find_folder", lambda volume, rel, last:
                         next((where[v] for v in where if v.lower() == volume.lower()), None) if volume else real("", rel, last))
+    monkeypatch.setattr(filekey, "volume_of", lambda path: next(
+        ((v, "DBD") for v, f in where.items() if f and os.path.normcase(f) == os.path.normcase(path)), ("", path)))
     return where
+
+
+def _round_key(folder, name):
+    return filekey.of(folder, name, filekey.place_at(folder))
 
 
 def _recorder(volume="V", **cfg):
@@ -185,7 +191,7 @@ def test_the_recording_filed_last_stays_when_an_older_entry_follows_the_drive(tm
     for n in ("a.mkv", "b.mkv"):
         _file(os.path.join(old, n))
     sticks["V"], r, on = old, _recorder(limit_gb=1), _lock_index(monkeypatch, "save_index")
-    r._entry_later(r.folder(), obsrec.Recording(t=1.0, file="a.mkv"))
+    r._entry_later(_round_key(old, "a.mkv"), obsrec.Recording(t=1.0, file="a.mkv"))
     on[0] = False
     r._filed[r._place(r.folder())] = "b.mkv"                  # as _file_away notes it
     obsrec.save_index(old, [obsrec.Recording(t=2.0, file="b.mkv")])
@@ -203,7 +209,7 @@ def test_the_recording_filed_last_stays_when_another_folder_is_chosen_meanwhile(
         _file(os.path.join(old, n))
     sticks.update(V=old, W=str(tmp_path / "G"))
     r, on = _recorder(limit_gb=1), _lock_index(monkeypatch, "save_index")
-    r._entry_later(r.folder(), obsrec.Recording(t=1.0, file="a.mkv"))
+    r._entry_later(_round_key(old, "a.mkv"), obsrec.Recording(t=1.0, file="a.mkv"))
     on[0] = False
     r._filed[r._place(r.folder())] = "b.mkv"
     obsrec.save_index(old, [obsrec.Recording(t=2.0, file="b.mkv")])
@@ -225,9 +231,9 @@ def test_what_waits_for_a_drive_is_not_written_to_the_one_that_got_its_letter(tm
     sticks["V"], r, on = letter, _recorder(), _lock_index(monkeypatch, "save_index" if what == "round" else "save_clips")
     assert r.folder() == letter
     if what == "clip":
-        r.add_clip(file="a.mp4", path=os.path.join(letter, "Clips", "a.mp4"), kind="clip", label="Ormond")
+        r.add_clip(_key(os.path.join(letter, "Clips", "a.mp4")), kind="clip", label="Ormond")
     elif what == "round":
-        r._entry_later(r.folder(), obsrec.Recording(t=5.0, file="a.mkv"))
+        r._entry_later(_round_key(letter, "a.mkv"), obsrec.Recording(t=5.0, file="a.mkv"))
     else:
         r.set_link("clip", "Clips/a.mp4", "vid")
     _work(r)
@@ -264,15 +270,15 @@ def test_a_clip_saved_in_one_folder_never_replaces_the_one_of_another(tmp_path, 
     sticks.update(V=a, W=b)
     first, second = ((obsrec.Config(on=True, volume=v, rel="DBD") for v in "VW") if volumes else
                      (obsrec.Config(on=True, folder=f) for f in (a, b)))
-    r = _recorder()
+    r, key = _recorder(), _key(out)
     r.cfg = first
     assert r.folder() == a
     if seen:
-        r.add_clip(file="a.mp4", path=out, kind="clip", label="Ormond", mix=True)
+        r.add_clip(key, kind="clip", label="Ormond", mix=True)
     os.rename(a, off)
     sticks["V"] = None
     if not seen:
-        r.add_clip(file="a.mp4", path=out, kind="clip", label="Ormond", mix=True)
+        r.add_clip(key, kind="clip", label="Ormond", mix=True)
     _work(r)
     r.configure(second)
     _work(r)
@@ -291,13 +297,14 @@ def test_another_file_under_the_name_of_a_waiting_clip_keeps_its_own_entry(tmp_p
     out = _file(os.path.join(a, "Clips", "a.mp4"))
     sticks["V"], r = a, _recorder()
     r.folder()
+    key = _key(out)
     if seen:
-        r.add_clip(file="a.mp4", path=out, label="Ormond", mix=True)
+        r.add_clip(key, label="Ormond", mix=True)
     sticks["V"] = None
     r._folder_hit = None
     os.rename(a, a + " off")
     if not seen:
-        r.add_clip(file="a.mp4", path=out, label="Ormond", mix=True)
+        r.add_clip(key, label="Ormond", mix=True)
     _work(r)
     assert len(r._late) == 1
     os.rename(a + " off", a)
@@ -313,8 +320,9 @@ def test_a_clip_that_waits_keeps_the_time_it_was_saved_at(tmp_path, sticks, monk
     a, clock = str(tmp_path / "A"), [1000.0]
     out = _file(os.path.join(a, "Clips", "a.mp4"))
     monkeypatch.setattr(obsrec.time, "time", lambda: clock[0])
-    sticks["V"], r = None, _recorder()
-    r.add_clip(file="a.mp4", path=out)
+    sticks["V"] = a
+    key, sticks["V"], r = _key(out), None, _recorder()
+    r.add_clip(key)
     for clock[0] in (1020.0, 1060.0):
         _work(r)
     sticks["V"] = a

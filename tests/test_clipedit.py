@@ -1411,15 +1411,15 @@ def test_a_clip_left_as_tmp_by_a_quit_gets_its_name_or_goes(clip, tmp_path):
         r._settle_parts()                                                    # once a PARTS_CHECK_S
     finally:
         obsrec.PARTS_WRITING.discard(busy)
-    given = sorted(d["file"] for k, d in posted if k == "changed" and d.get("what") == "clip")
+    given = sorted({d["file"] for k, d in posted if k == "changed" and d.get("what") == "clip"})
     expect = sorted(os.path.basename(p) for p in (named(1, 3), named(4, 6, ".gif"),
                                                   named(5, 7)[:-len(".mp4")] + " (2).mp4"))
     assert given == expect
-    assert sorted(os.listdir(cdir)) == sorted(expect + [
+    assert sorted(os.listdir(cdir)) == sorted(expect + [obsrec.CLIPS_INDEX,
         os.path.basename(named(5, 7)), "holiday.mp4" + obsrec.PART_EXT,
         os.path.basename(named(2, 4)) + obsrec.PART_EXT, os.path.basename(named(3, 5)) + obsrec.PART_EXT])
     listed = {c.file: c for c in obsrec.list_clips(cdir, recs)}
-    assert set(expect) <= set(listed) and all(listed[n].adopted for n in expect)
+    assert set(expect) <= set(listed) and not any(listed[n].adopted for n in expect)        # FSC-0087: in the index now
 
 
 def test_a_finished_clip_is_renamed_again_when_the_drive_holds_it_for_a_moment(clip, tmp_path, monkeypatch):

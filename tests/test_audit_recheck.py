@@ -10,7 +10,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from fogscout import backups, catalog, clipedit, config, history, inputs, layout, obsrec, official  # noqa: E402
+from fogscout import backups, catalog, clipedit, config, filekey, history, inputs, layout, obsrec, official  # noqa: E402
 from fogscout import projectsave, recindex, statsclaude, takeover, ytupload as yt  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -123,10 +123,12 @@ def test_a_locked_clip_index_gets_the_clip_later(tmp_path, monkeypatch):
     (clips / "a.mp4").write_bytes(b"v")
     (clips / "b.mp4").write_bytes(b"v")
     r = _recorder(tmp_path)
-    r._add_clip({"file": "a.mp4"})
+    r.cfg = obsrec.Config(folder=str(tmp_path))
+    keys = {n: filekey.of_clip(str(clips / n), filekey.clip_place(str(clips / n))) for n in ("a.mp4", "b.mp4")}
+    r._add_clip({}, keys["a.mp4"])
     on = [True]
     _lock(monkeypatch, recindex.CLIPS_INDEX, on)
-    r._add_clip({"file": "b.mp4", "label": "x"})                                   # raised: no "clip saved" either
+    r._add_clip({"label": "x"}, keys["b.mp4"])                                     # raised: no "clip saved" either
     r._set_link("clip", "Clips/b.mp4", "vid")                                      # uploaded before it was entered
     on[0] = False
     r._late_steps(force=True)
@@ -139,7 +141,7 @@ def test_a_late_entry_is_measured_pruned_and_only_for_its_own_video(tmp_path):
     r = _recorder(tmp_path)
     for name in ("a.mkv", "b.mkv"):
         (tmp_path / name).write_bytes(b"v" * 100)
-        r._entry_later(str(tmp_path), recindex.Recording(t=T0, file=name))
+        r._entry_later(filekey.of(str(tmp_path), name, filekey.place_at(str(tmp_path))), recindex.Recording(t=T0, file=name))
     os.replace(tmp_path / "b.mkv", tmp_path / "moved.mkv")
     (tmp_path / "b.mkv").write_bytes(b"the user's own")
 

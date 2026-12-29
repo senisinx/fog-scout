@@ -8,7 +8,7 @@ import time
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from fogscout import fsops, obsrec  # noqa: E402
+from fogscout import filekey, fsops, obsrec  # noqa: E402
 from test_obsrec import FakeObs, _recorder  # noqa: E402
 
 R = obsrec.Recorder
@@ -262,7 +262,7 @@ def test_the_tail_and_an_entry_that_waits_are_brought_by_the_quit(obs, tmp_path,
     late = tmp_path / "late.mkv"
     late.write_bytes(b"late")
     _busy(r, gate, monkeypatch, "a rename")
-    r._entry_later(str(tmp_path), obsrec.Recording(t=6.0, file="late.mkv"))
+    r._entry_later(filekey.of(str(tmp_path), "late.mkv", filekey.place_at(str(tmp_path))), obsrec.Recording(t=6.0, file="late.mkv"))
     r._pending = ({"label": "The tail"}, time.time() - 1)
     r.quit()
     gate.open()

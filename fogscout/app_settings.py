@@ -9,7 +9,7 @@ import os
 import sys
 import threading
 import time
-from . import __version__, backups, fsops, i18n, obsoverlay, obsrec, overview, qt_theme, regions, spotify, status, tooltip, whatsnew, ytupload
+from . import __version__, backups, filekey, fsops, i18n, obsoverlay, obsrec, overview, qt_theme, regions, spotify, status, tooltip, whatsnew, ytupload
 from . import uimodel as ui
 from .capture import IS_WIN, foreground_root, is_game_window
 from . import autostart, launch
@@ -1504,7 +1504,7 @@ class SettingsTab:
     def _rec_folder_chosen(self, path):
         if not path or not os.path.isdir(path):
             return
-        volume, rel = obsrec.volume_of(path)
+        volume, rel = filekey.volume_of(path)
         self.settings.set("rec_volume", volume)
         self.settings.set("rec_rel", rel)
         self.settings.set("rec_folder", os.path.abspath(path))
@@ -1589,7 +1589,7 @@ class SettingsTab:
                 elif not quiet:
                     self._yt_auto_clip(d.get("path") or d.get("file", ""), d.get("label", ""), d.get("role", ""), d.get("killer", ""),
                                        float(d.get("source") or 0.0) or time.time(), float(d.get("seconds") or 0),   # 1.10
-                                       source=float(d.get("source") or 0.0), mix=d.get("mix") is True)
+                                       source=float(d.get("source") or 0.0), mix=d.get("mix") is True, key=d.get("key"))
             else:
                 self._log(_("Kein Sofort-Clip: {why}", why=d.get("why", "")), "Fehler")
                 self._clip_toast(_("Kein Clip"), d.get("why", ""), 5)

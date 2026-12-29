@@ -1801,20 +1801,19 @@ class RecordingsTab:
         return "round", tracks
 
     def _clip_saved(self, r, out, win):
-        """The editor saved a clip or a still of recording ``r``: into the clips index with its round."""
+        """The editor saved a clip or a still of recording ``r``: into the clips index with its round – FSC-0087: the index of the
+        folder it was saved in, whichever is chosen by now."""
         self._rec_dirty = True
-        if self.recorder.folder() and not self._in_clips(out):      # 1.57.174: the folder changed since the editor
-            return                                                  # opened: not a clip of the index of now
         still = os.path.splitext(out)[1].lower() in obsrec.STILL_EXTS
         mix = win.saved_mix.get(out) is True                        # FSC-0021: certain for all it was made of
         shared = win.saved_shared.get(out) is True                  # FSC-0080: made for Discord
-        self.recorder.add_clip(path=out, file=os.path.basename(out), kind="still" if still else "clip", source=r.t,
+        self.recorder.add_clip(key=win.saved_key[out], kind="still" if still else "clip", source=r.t,
                                map_id=r.map_id, label=r.label, role=r.role, killer=r.killer, farming=r.farming,
                                seconds=0.0 if still else float(win.saved_seconds.get(out, 0.0)), mix=mix,
                                shared=shared)
         if not still and not shared:                               # 1.10: by itself, when wanted – none made for a chat
             self._yt_auto_clip(out, r.label, r.role, r.killer, time.time(), float(win.saved_seconds.get(out, 0.0)),
-                               source=r.t, mix=mix)
+                               source=r.t, mix=mix, key=win.saved_key[out])
 
     def _who_played(self, r, rnd) -> tuple:
         """1.57.206 (the lobby's "Mephistussts" was the Nurse in the match data): (role, killer) of a recording or a
@@ -2125,15 +2124,16 @@ class RecordingsTab:
             self.events.put(("call", self._rec_marks_progress, (done, total)))
 
         def run():
+            keys = {}
             try:
                 info = clipedit.probe(path)
                 spans = clipedit.mark_spans(r.marks, clip_s, info.duration if info.ok else 0.0)
                 res = clipedit.cut_marks(path, spans, cdir, cancel=cancel, progress=progress,
-                                         taken=running_saves)
+                                         taken=running_saves, keys=keys)
             except Exception as e:                    # an answer, never a dead thread with the job still "running"
                 log.exception("Marken-Clips")
                 res = e
-            self.events.put(("call", self._rec_marks_done, (r, res, cancel.is_set())))
+            self.events.put(("call", self._rec_marks_done, (r, res, cancel.is_set(), keys)))
         threading.Thread(target=run, daemon=True, name="mark-clips").start()
 
     def _rec_marks_progress(self, done, total):
@@ -2146,7 +2146,7 @@ class RecordingsTab:
             job.set()
             self.rec_job_var.set(_("Marken-Clips werden abgebrochen …"))
 
-    def _rec_marks_done(self, r, res, cancelled):
+    def _rec_marks_done(self, r, res, cancelled, keys):
         self._mark_job = None
         self.rec_marks_btn.configure(state="normal")
         if self.rec_job_cancel_btn.winfo_manager():
@@ -2158,7 +2158,7 @@ class RecordingsTab:
             return
         made = [x for x in res if x[3] == "made"]
         for out, start, end, _state, _err in made:             # into the clips index through the recorder thread
-            self.recorder.add_clip(path=out, file=os.path.basename(out), kind="clip", source=r.t, map_id=r.map_id,
+            self.recorder.add_clip(key=keys[out], kind="clip", source=r.t, map_id=r.map_id,
                                    label=r.label, role=r.role, killer=r.killer, farming=r.farming,
                                    seconds=round(end - start, 1))
         failed = [x for x in res if x[3] == "failed"]

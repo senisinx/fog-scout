@@ -953,7 +953,9 @@ class ClaudeMixin:
                     img = highlights_thumbnail(img, title)
                     buf = io.BytesIO()
                     img.save(buf, "PNG")
+                    save.begins()
                     fsops.write_new(out, buf.getvalue())     # CR-017: whole or not at all, never over a file
+                    save.done()
                     ok = True
             except Exception:                    # OSError, PIL: a result in any case
                 log.exception("Vorschaubild speichern")

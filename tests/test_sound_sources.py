@@ -159,7 +159,7 @@ def _export(qapp, app, win, asked=None, about="Discord"):
         assert all(name in text for name in asked) and about in text and not app.saved[n:] and not win.saved_mix
         _yes(win)
     assert _pump(qapp, lambda: len(app.saved) > n), win.status.text()
-    out = os.path.join(obsrec.clips_dir(app.folder), app.saved[-1]["file"])
+    out = os.path.join(app.folder, app.saved[-1]["key"].rel)
     assert clipedit.probe(out, FF).audio_tracks == 1
     return {**{s: _heard(out, tone) for s, tone in TONES.items()}, "all": _heard(out, ALL_TRACKS)}
 
@@ -394,7 +394,7 @@ def test_a_wanted_source_without_a_track_is_said_and_asked_about(qapp, app, tmp_
     win.save()
     _yes(win)
     assert _pump(qapp, lambda: app.saved), win.status.text()
-    assert clipedit.probe(os.path.join(obsrec.clips_dir(app.folder), app.saved[-1]["file"]), FF).audio_tracks == 0
+    assert clipedit.probe(os.path.join(app.folder, app.saved[-1]["key"].rel), FF).audio_tracks == 0
 
 
 @needs_ffmpeg
@@ -755,5 +755,5 @@ def test_the_yes_to_a_missing_source_does_not_say_it_is_nowhere(qapp, app, tmp_p
     assert "Trotzdem exportieren" in [b.text() for b in win.notice.buttons.values()]
     _yes(win)
     assert _pump(qapp, lambda: app.saved)
-    out = os.path.join(obsrec.clips_dir(app.folder), app.saved[-1]["file"])
+    out = os.path.join(app.folder, app.saved[-1]["key"].rel)
     assert _heard(out, TONES["discord"]) > -40
