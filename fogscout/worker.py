@@ -988,6 +988,10 @@ class DetectionWorker(threading.Thread):
                     # survivors' offerings); 1.57.1: once the menu is shut, their portraits are looked for in the HUD's survivor list (where to draw them)
                     if obs is not None and foreground and "QUIT" in fold(obs.continue_text or ""):
                         quit_t = tick                     # 1.57.21: the pause menu without a pointer (controller)
+                    elif (obs is not None and foreground and not pointer and not obs.full_width and source is None
+                          and self.loadouts_wanted and loadout_votes.looks < LOADOUT_LOOKS
+                          and loadouts.dim_gamma(look) > 1.0 and out_of_match.dark_menu_quit(look)):
+                        quit_t = tick                     # 1.63.13: … in a dark picture, only for the loadouts
                     paused = bool(pointer) or (foreground and tick - quit_t <= MENU_QUIT_HOLD_S)
                     menu_open = paused or (source is not None)
                     self.menu_open = bool(paused)         # 1.57.2: the App hides the loadouts meanwhile

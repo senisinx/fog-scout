@@ -43,6 +43,7 @@ SEPARATOR_PASSES = ((12, 105), (25, 40))
 # first pass found the line of 3 of 10 real banners at gamma 1.3 and of none at 1.6, this one of all ten up to gamma 2.
 # So faint a line is also found where no banner is: it counts only with a clean name (``_dim_banner``)
 DIM_PASS = (8, 40)
+DIM_NAME_CHARS = 8           # … a shorter name only with its realm below it ("GAME" in a menu fits The Game cleanly)
 DIM_LIFT = 0.6               # … read as it is, then with the picture lifted by this gamma (the letters' faint edges)
 MAX_LINE = 0.80              # 1.49.2: longest banner line in 16:9 widths (was 0.60; Russian RPD ≈ 0.64)
 SMALL_PICTURE_H = 1200       # the second pass only for pictures below this height (1440p reads fine with the first)
@@ -70,21 +71,28 @@ class Separator:
         return self.x1 - self.x0
 
 
-def find_separator(img: np.ndarray, frame_w: int, frame_h: int, letterboxed: bool = False) -> Separator | None:
+def _line_picture(img: np.ndarray, frame_h: int) -> tuple:
+    """(grey picture at most 1080p high, its ridge, the scale) – what both line searches look at."""
+    s = min(1.0, 1080.0 / max(1, frame_h))
+    # 1.16.1 (audit, measured 3.7 → 1.7 ms on a 3440×1440 ROI): grey first, then one channel is scaled, not three
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    g = cv2.resize(gray, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s < 1.0 else gray
+    return g, _ridge(g), s
+
+
+def find_separator(img: np.ndarray, frame_w: int, frame_h: int, letterboxed: bool = False,
+                   pic: tuple | None = None) -> Separator | None:
     """Find the banner's separator line inside ``img`` (the captured ROI).
 
     ``frame_w``/``frame_h`` are the size of the whole game frame, needed to
     judge the line length independent of the capture region.
     ``letterboxed``: the picture has black bars above and below right now (a trial in a window narrower than
     16:9) – only then the second, tolerant pass may run (in lobby/menus it found lines in the UI, 1.44.1).
+    ``pic``: ``_line_picture`` of ``img`` when the caller has it already.
     """
     if img is None or img.size == 0:
         return None
-    s = min(1.0, 1080.0 / max(1, frame_h))
-    # 1.16.1 (audit, measured 3.7 → 1.7 ms on a 3440×1440 ROI): grey first, then one channel is scaled, not three
-    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    g = cv2.resize(gray, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s < 1.0 else gray
-    ridge = _ridge(g)
+    g, ridge, s = _line_picture(img, frame_h) if pic is None else pic
     tolerant = letterboxed and min(frame_h, frame_w * 9 / 16) < SMALL_PICTURE_H
     for ridge_min, bright_min in SEPARATOR_PASSES[:None if tolerant else 1]:
         sep = _separator_in(_separator_mask(g, ridge_min, bright_min, ridge), frame_w, frame_h, s)
@@ -93,14 +101,12 @@ def find_separator(img: np.ndarray, frame_w: int, frame_h: int, letterboxed: boo
     return None
 
 
-def dim_separator(img: np.ndarray, frame_w: int, frame_h: int) -> Separator | None:
+def dim_separator(img: np.ndarray, frame_w: int, frame_h: int, pic: tuple | None = None) -> Separator | None:
     """1.63.13: the banner line of a dark picture (``DIM_PASS``) – only a hint, see ``BannerReader._dim_banner``."""
     if img is None or img.size == 0:
         return None
-    s = min(1.0, 1080.0 / max(1, frame_h))
-    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    g = cv2.resize(gray, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s < 1.0 else gray
-    return _separator_in(_separator_mask(g, *DIM_PASS), frame_w, frame_h, s)
+    g, ridge, s = _line_picture(img, frame_h) if pic is None else pic
+    return _separator_in(_separator_mask(g, *DIM_PASS, ridge), frame_w, frame_h, s)
 
 
 def lifted(img: np.ndarray, gamma: float) -> np.ndarray:
@@ -515,6 +521,7 @@ class FrameResult:
     name_model: str = MAIN           # … and the model that read it: the limit is measured for the main model only
     realm_fit: float | None = None
     ms: float = 0.0
+    faint: bool = False              # 1.63.13: read at the faint line of a dark picture – one look alone decides nothing
 
 
 @dataclass
@@ -565,13 +572,13 @@ class BannerReader:
         _ = self.views
         return self
 
-    def score_lines(self, lines: TextLines) -> FrameResult | None:
+    def score_lines(self, lines: TextLines, main_only: bool = False) -> FrameResult | None:
         t0 = time.perf_counter()
         if lines.name is None or lines.name.size == 0:
             return None
         read = {}                        # model -> what it made of the two lines
         latin = lines
-        for view in self.views:
+        for view in ([self._main] if main_only else self.views):
             # the main model reads Latin capitals from the crop it always had; another script gets its own crop
             lines = latin if view.model == MAIN else self._wide_lines(latin)
             if lines.name is None or lines.name.size == 0:
@@ -668,10 +675,11 @@ class BannerReader:
         ``bars``: (top, bottom) black bars of a letterboxed trial – without a line the name is read where the banner
         sits (``anchored_separator``) and counts only when it fits a known name cleanly.
         ``dim`` (1.63.13): without a line, look for the faint one of a dark picture as well (not well into a round)."""
-        sep = find_separator(img, frame_w, frame_h, letterboxed)
+        pic = _line_picture(img, frame_h) if img is not None and img.size else None
+        sep = find_separator(img, frame_w, frame_h, letterboxed, pic)
         if sep is None:
             if dim:
-                found = self._dim_banner(img, frame_w, frame_h)
+                found = self._dim_banner(img, frame_w, frame_h, pic)
                 if found is not None:
                     return found
             sep = anchored_separator(frame_w, frame_h, bars) if letterboxed else None
@@ -686,16 +694,21 @@ class BannerReader:
         lines = locate_text(img, sep)
         return sep, self.score_lines(lines)
 
-    def _dim_banner(self, img, frame_w: int, frame_h: int):
+    def _dim_banner(self, img, frame_w: int, frame_h: int, pic=None):
         """1.63.13: (Separator, FrameResult) of a banner in a dark picture, or None. Only a name of the main model
-        that fits a known map cleanly counts – anything else is no banner (no message, no evidence)."""
-        sep = dim_separator(img, frame_w, frame_h)
+        that fits a known map cleanly counts, a short one only with its realm – anything else is no banner (no
+        message, no evidence)."""
+        sep = dim_separator(img, frame_w, frame_h, pic)
         if sep is None:
             return None
-        for picture in (img, lifted(img, DIM_LIFT)):
+        for gamma in (1.0, DIM_LIFT):
+            picture = img if gamma == 1.0 else lifted(img, gamma)
             self._seen, self._wide = (picture, sep), None
-            res = self.score_lines(locate_text(picture, sep))
-            if res is not None and res.name_model == MAIN and res.name_fit >= ANCHOR_FIT and reads_name(res):
+            res = self.score_lines(locate_text(picture, sep), main_only=True)
+            if (res is not None and res.name_fit >= ANCHOR_FIT and reads_name(res)
+                    and (name_chars(res.name_text) >= DIM_NAME_CHARS
+                         or (res.realm_fit is not None and res.realm_fit >= ANCHOR_FIT))):
+                res.faint = True
                 return sep, res
         self._seen = None                        # no banner: nothing for the other scripts' probe either
         return None
@@ -863,6 +876,7 @@ class Accumulator:
         if hold:
             return None
         fast = self.good_frames == 1 and p >= self.fast_prob and fr.name_fit >= self.fit_fast and not strict
+        fast = fast and not fr.faint
         steady = self.good_frames >= (self.strict_frames if strict else 2) and p >= self.min_prob
         if not (fast or steady):
             return None
@@ -1205,6 +1219,16 @@ class OutOfMatchWatcher:
             ob.reason = N_("Ladebildschirm")
         ob.ms = (time.perf_counter() - t0) * 1000
         return ob
+
+    def dark_menu_quit(self, frame: np.ndarray) -> bool:
+        """1.63.13: "QUIT" at the window's right edge – the pause menu of a dark picture on ultrawide. Its backdrop in
+        the bars is too dark there for ``fills_bars``, so ``observe`` looks at the edge of the 16:9 picture only.
+        Says nothing about the round's end; the worker opens the loadout look with it (a controller: no pointer)."""
+        H, W = frame.shape[:2]
+        if W * 9 <= H * 16 * 1.02:
+            return False
+        from .textnorm import fold
+        return "QUIT" in fold(self._continue_fit(_right_region(frame, 0.78, 0.86, 0.99, True), H)[1] or "")
 
     def _chains_in(self, img, frame_h, lo, hi, min_letters):
         L = 0.3338 * frame_h * 16 / 9

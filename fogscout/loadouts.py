@@ -439,7 +439,7 @@ def _diamond_mask(s: int) -> np.ndarray:
     return t
 
 
-def _dim_gamma(frame) -> float:
+def dim_gamma(frame) -> float:
     """1.63.13: the gamma that made the menu's backdrop as dark as it is in ``frame`` – 1.0 for a usual picture.
     Black pixels (bars, our own windows blacked out) don't count."""
     h = frame.shape[0]
@@ -454,7 +454,7 @@ def _dim_gamma(frame) -> float:
 
 def _lift_dim(frame):
     """``frame`` as it is, or – a dark one – a copy lifted to the usual brightness."""
-    gamma = _dim_gamma(frame)
+    gamma = dim_gamma(frame)
     if gamma == 1.0:
         return frame
     from .detector import lifted                 # here: the window imports this module, and needs no OpenCV to open
@@ -887,7 +887,16 @@ class Reader:
         sizes): the size of the last board read is tried first with its neighbours (``KNOWN_SPAN``) – DBD's UI size
         stays put; only when that gives no board of two rows are all sizes tried."""
         self._avoid = tuple(avoid or ())
-        frame = _lift_dim(frame)                       # 1.63.13: a low gamma undone, the look itself stays as it is
+        up = _lift_dim(frame)                          # 1.63.13: a low gamma undone, the look itself stays as it is
+        board = self._search(up, text)
+        if board is None and up is not frame:          # … dark only around the menu: as it is
+            board = self._search(frame, text)
+            if board is not None and not board.killer and all(sum(p is not None for p in r.perks) < 2
+                                                              for r in board.rows):
+                board = None                           # one perk "read" in a dark game picture is no menu
+        return board
+
+    def _search(self, frame, text) -> Board | None:
         board = self._again(frame, text)               # 1.57.33: the last grid, read directly
         if board is not None:
             return board
