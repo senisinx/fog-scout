@@ -49,9 +49,9 @@ def shared(qapp, tmp_path, settings, view):
     def make(path=None, share=True, player=view, **kw):
         path = path or zoom._video(str(tmp_path / "c.mkv"))
         win = qt_clip.ClipWindow(path, [], str(tmp_path / "Clips"), sound=False, player_only=player, censor_on=settings["clip_censor_on"],
-                                 censor_style=settings["clip_censor_style"], censor_boxes=settings["clip_censor_boxes"],
+                                 censor_style=settings["clip_censor_style"], censor_boxes=boxes._entries(settings),
                                  on_setting=settings.__setitem__, encoding=encoders.Encoding(), **kw)       # by the CPU
-        win.kept_now = lambda: settings["clip_censor_boxes"]
+        win.kept_now = lambda: boxes._entries(settings)
         win.purpose_now = lambda: settings["clip_purpose"]
         win._volume = 0.0                                                          # the tests are not heard
         win.resize(900, 800)
@@ -133,7 +133,7 @@ def test_the_remembered_boxes_are_the_ones_of_the_big_editor(shared, settings):
     settings.update(clip_censor_boxes=[list(zoom.AROUND)], clip_censor_on=True)
     win = shared(share=False)
     win.share_btn.click()
-    assert win.strip.censor.isChecked() and win.preview.boxes == [pytest.approx(zoom.AROUND)] and win.preview.active
+    assert win.strip.censor.isChecked() and win.preview.boxes == [pytest.approx(zoom.AROUND, abs=0.0001)] and win.preview.active
     assert len(win.preview._tags()) == 1                                           # it can be forgotten from here
 
 
@@ -234,7 +234,8 @@ def test_a_yes_counts_for_the_clip_that_was_asked_about(shared, settings, writte
 def test_the_question_leaves_the_sound_chosen_on_the_card(shared, settings, written, tmp_path, qapp, answer):
     """A quiet „Hintergrund“ has no switch in the strip, but on the card: the strip that opens for the question has it too."""
     settings["clip_censor_on"] = True
-    win = shared(sounds._recording(tmp_path / "round.mkv", tones=(300, *sounds.TONES.values()), seconds=3), share=False)
+    win = shared(sounds._recording(tmp_path / "round.mkv", tones=(300, *sounds.TONES.values()), seconds=3), share=False,
+                 sound_known=lambda p: ("round", 31))
     win._silent = {"other"}
     win._mix_fill()
     for key in ("dbd", "discord", "mic"):
@@ -349,7 +350,7 @@ def test_delete_never_reaches_the_page_while_the_strip_is_open(shared, qapp, on)
 @pytest.mark.parametrize("off", ["dbd", "discord", "mic", "other"])
 def test_a_source_that_is_off_is_not_in_the_clip(shared, qapp, tmp_path, off):
     path = sounds._recording(tmp_path / "round.mkv", tones=(300, *sounds.TONES.values()), seconds=3)
-    win = shared(path)
+    win = shared(path, sound_known=lambda p: ("round", 31))
     assert win.strip.sources["other"].isVisible() and not win.strip.sound.isVisible() and not win.strip.hint.isVisible()
     win.strip.sources[off].click()
     assert not win.mix_boxes[off].isChecked() and win.mix()[off] == 0

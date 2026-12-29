@@ -4929,6 +4929,8 @@ T = {
         'Non ricordare più',
     'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
         "Rimuovi solo in questa clip: nella prossima il riquadro c'è di nuovo.",
+    'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
+        "Un riquadro memorizzato viene da una versione precedente: controlla che qui sia nel punto giusto. Una volta spostato, vale per ogni formato dell'immagine.",
     'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
         "Riquadro rimosso solo in questa clip: nella prossima c'è di nuovo.",
     'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
@@ -5329,6 +5331,8 @@ T = {
         '{n} clip audio su A2.',
     'Als Montage öffnen …':
         'Apri come montaggio …',
+    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
+        "I riquadri di censura si trovano nello stesso punto dell'immagine in ogni registrazione – controllali qui.",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         "Dimensione diversa ({w}×{h}) – adattata con bordi neri nell'esportazione.",
     'Aufnahme fehlt oder ist nicht lesbar: {file}':
@@ -7418,6 +7422,20 @@ T = {
         'L’audio di {files} non si può separare. Disattivato, ma lì forse ancora udibile: {sources}.',
     'Trotzdem exportieren':
         'Esporta comunque',
+    'Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.':
+        'Una sola traccia audio: qui c’è anche {source}, che di solito disattivi.',
+    'Keine eigene Spur in {files}, von dort darum nicht im Clip: {sources}.':
+        'Nessuna traccia propria in {files}, quindi da lì non entra nella clip: {sources}.',
+    '{files} ist stumm, weil sich der Ton nicht sicher trennen liess. Beim Export wäre er wieder zu hören, auch was für diesen Clip ausgeschaltet war.':
+        "{files} è muta perché l'audio non si poteva separare con certezza. Nell'esportazione si sentirebbe di nuovo, anche ciò che era disattivato per questa clip.",
+    'Ohne diesen Ton exportieren':
+        'Esporta senza questo audio',
+    'Exportiert den Clip, die genannten Quellen fehlen darin.':
+        'Esporta la clip; le sorgenti indicate non ci saranno.',
+    'Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
+        'La clip istantanea è muta perché l’audio scelto non si può separare con certezza – nell’editor si può recuperare.',
+    'YouTube: ein stummer Sofort-Clip geht nicht von selbst hoch, nur von Hand.':
+        'YouTube: una clip istantanea muta non viene caricata da sola, solo a mano.',
     'Als neue Vorlage speichern':
         'Salva come nuovo preset',
     'Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.':
@@ -7464,4 +7482,5 @@ T = {
     "Leiste (eine Zeile oben)": "Barra (una riga in alto)",   # FSC-0089
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "La barra sta in alto al centro. «Posizione personalizzata» la mette altrove.",
+    "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "Nessun file eliminato: {file} non c'è più o nel frattempo è un altro file.",
 }

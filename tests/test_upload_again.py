@@ -35,7 +35,7 @@ class App(RecordingsTab, YouTubeUpload, LobbyInfo, QtShell):
         self.recorder = N(folder=lambda: folder, place="", deleting=lambda _rel: False,
                           set_link=lambda kind, rel, vid, *_a: (obsrec.Recorder._link(kind, rel, vid, folder),
                                                                    up.link_kept(rel, vid)),
-                          protect=lambda _names: None)
+                          protect=lambda *_a: None)
         self._clip_windows = []
         self.yt_status_var = N(set=lambda _t: None)
         self._joined = lambda: N(rounds=[])

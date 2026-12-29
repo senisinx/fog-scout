@@ -4929,6 +4929,8 @@ T = {
         '記憶しない',
     'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
         'このクリップだけで削除します。次のクリップではまた表示されます。',
+    'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
+        '記憶された枠の一つは以前のバージョンのものです。ここで正しい位置にあるか確認してください。一度動かすと、どの画面比率でも使えます。',
     'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
         'このクリップだけで枠を削除しました。次のクリップではまた表示されます。',
     'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
@@ -5329,6 +5331,8 @@ T = {
         'A2 にオーディオクリップ {n} 個。',
     'Als Montage öffnen …':
         'モンタージュとして開く…',
+    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
+        "モザイク枠はどの録画でも画面の同じ位置にあります – ここで確認してください。",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         'サイズが異なります（{w}×{h}）– エクスポートでは黒帯を付けて合わせます。',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':
@@ -7418,6 +7422,20 @@ T = {
         '{files} の音声は分離できません。オフにしても、そこではまだ聞こえる可能性があります：{sources}。',
     'Trotzdem exportieren':
         'それでも書き出す',
+    'Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.':
+        '音声トラックは1本です：ふだんオフにしている{source}もここに入っています。',
+    'Keine eigene Spur in {files}, von dort darum nicht im Clip: {sources}.':
+        '{files} に専用トラックがないため、この録画からはクリップに入りません：{sources}。',
+    '{files} ist stumm, weil sich der Ton nicht sicher trennen liess. Beim Export wäre er wieder zu hören, auch was für diesen Clip ausgeschaltet war.':
+        '{files} は音声を確実に分離できなかったため無音です。書き出すと、このクリップでオフにした音源も含めて再び聞こえます。',
+    'Ohne diesen Ton exportieren':
+        'この音声なしで書き出す',
+    'Exportiert den Clip, die genannten Quellen fehlen darin.':
+        'クリップを書き出します。挙げた音源は含まれません。',
+    'Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
+        '選んだ音声を確実に分離できないため、インスタントクリップは無音です – エディターで元に戻せます。',
+    'YouTube: ein stummer Sofort-Clip geht nicht von selbst hoch, nur von Hand.':
+        'YouTube：無音のインスタントクリップは自動ではアップロードされません。手動のみです。',
     'Als neue Vorlage speichern':
         '新しいプリセットとして保存',
     'Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.':
@@ -7464,4 +7482,5 @@ T = {
     "Leiste (eine Zeile oben)": "バー（上部に1行）",   # FSC-0089
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "バーは上部中央に表示されます。「独自の位置」で別の場所に置けます。",
+    "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "何も削除していません：{file} はもう存在しないか、別のファイルに変わっています。",
 }

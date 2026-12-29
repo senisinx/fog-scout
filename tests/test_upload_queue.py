@@ -1554,7 +1554,7 @@ def test_the_answer_looks_for_the_folder_once(tmp_path):
 def test_the_recorder_knows_a_file_as_soon_as_it_is_queued(tmp_path):
     d = Desk(tmp_path)
     app, said = _app(d), []
-    app._clip_windows, app.recorder.protect = [], said.append
+    app._clip_windows, app.recorder.protect = [], lambda names, _shown: said.append(names)
     app._rec_protect = types.MethodType(RecordingsTab._rec_protect, app)
     d.job("r.mkv")
     add, before = d.up.add, []

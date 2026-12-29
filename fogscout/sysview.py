@@ -275,11 +275,20 @@ def _compact(d, s, history, f, w, h, u, accent, back) -> None:
     pairs = _pairs(f)
     temps = any(line[1] in f for line in pairs)             # no temperature at all: the loads move up to the names
     cy = 20 * u
+    # the user, 29.12.2026 ("sehr unsauber"): without the FPS the lines have the whole card – the loads in a column of their
+    # own in the middle, so that a CPU without a temperature leaves no hole, and every value in one size
+    alone = "fps" not in f
+    if alone:
+        cy, plain = 22 * u, value_f
+    middle = (w + text_length(d, "100 %", plain)) / 2                 # their right edge: nothing moves with the digits
     for name, *_fields in pairs:
         temp, kind, load, mem, share = values[name]
         draw_text(d, (x, cy), name, name_f, DIM, anchor="lm")
         draw_text(d, (x + 28 * u, cy), _num(temp, "°"), value_f, colour(kind, temp), anchor="lm")
-        draw_text(d, (x + (57 if temps else 28) * u, cy), _num(load, " %"), plain, FG, anchor="lm")
+        if alone:
+            draw_text(d, (middle, cy), _num(load, " %"), plain, FG, anchor="rm")
+        else:
+            draw_text(d, (x + (57 if temps else 28) * u, cy), _num(load, " %"), plain, FG, anchor="lm")
         draw_text(d, (w - pad, cy), _num(mem, " GB", 1), plain, colour("full", share), anchor="rm")
         cy += 20 * u
     for field, name, value in (("core_max", _("KERN MAX"), _num(s.core_max, " %")),

@@ -4929,6 +4929,8 @@ T = {
         'Больше не запоминать',
     'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
         'Убрать только в этом клипе — в следующем область появится снова.',
+    'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
+        'Сохранённая область осталась от прежней версии — проверьте, на месте ли она здесь. После перемещения она подойдёт для любого формата кадра.',
     'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
         'Область убрана только в этом клипе — в следующем она появится снова.',
     'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
@@ -5329,6 +5331,8 @@ T = {
         'Аудиоклипов на A2: {n}.',
     'Als Montage öffnen …':
         'Открыть как монтаж…',
+    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
+        "Рамки цензуры находятся в одном и том же месте кадра в каждой записи – проверьте их здесь.",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         'Другой размер ({w}×{h}) — при экспорте вписывается с чёрными полосами.',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':
@@ -7418,6 +7422,20 @@ T = {
         'Звук в {files} нельзя разделить. Выключено, но там, возможно, всё ещё слышно: {sources}.',
     'Trotzdem exportieren':
         'Всё равно экспортировать',
+    'Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.':
+        'Одна звуковая дорожка: здесь есть и «{source}», хотя обычно вы это отключаете.',
+    'Keine eigene Spur in {files}, von dort darum nicht im Clip: {sources}.':
+        'Нет отдельной дорожки в {files}, поэтому оттуда не попадёт в клип: {sources}.',
+    '{files} ist stumm, weil sich der Ton nicht sicher trennen liess. Beim Export wäre er wieder zu hören, auch was für diesen Clip ausgeschaltet war.':
+        '{files}: без звука, потому что его не удалось надёжно разделить. При экспорте он снова будет слышен, включая то, что было выключено для этого клипа.',
+    'Ohne diesen Ton exportieren':
+        'Экспортировать без этого звука',
+    'Exportiert den Clip, die genannten Quellen fehlen darin.':
+        'Экспортирует клип; указанных источников в нём не будет.',
+    'Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
+        'Мгновенный клип без звука: выбранный звук нельзя надёжно отделить – его можно вернуть в редакторе.',
+    'YouTube: ein stummer Sofort-Clip geht nicht von selbst hoch, nur von Hand.':
+        'YouTube: мгновенный клип без звука не загружается сам, только вручную.',
     'Als neue Vorlage speichern':
         'Сохранить как новый шаблон',
     'Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.':
@@ -7464,4 +7482,5 @@ T = {
     "Leiste (eine Zeile oben)": "Полоса (одна строка сверху)",   # FSC-0089
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "Полоса стоит сверху посередине. «Своя позиция» ставит её в другое место.",
+    "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "Ничего не удалено: файла {file} больше нет или теперь это другой файл.",
 }
