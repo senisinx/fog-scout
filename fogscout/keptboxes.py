@@ -40,6 +40,11 @@ class _Link(NamedTuple):
     then: bool                   # remembered when the clip was opened: taking it away here is for this clip
 
 
+def _aside(box) -> list:
+    """Where the link of a remembered box is while that has a time window: no box of the clip is found there (_take)."""
+    return place(box) + ["for a while"]
+
+
 class KeptBoxes:
     def __init__(self, boxes=(), known=None):
         """``boxes`` = the remembered ones this clip got, ``known`` = all that were remembered when it was opened."""
@@ -63,8 +68,12 @@ class KeptBoxes:
     # ---- whose an entry is
     def _take(self, box, others) -> _Link | None:
         """The link of ``box``, no longer one of this clip's. Which of two on each other it was nobody can tell: the one with a
-        right goes first, its entry stays for the one of ``others`` there (_loose) – that one takes nothing along later."""
+        right goes first, its entry stays for the one of ``others`` there (_loose) – that one takes nothing along later. Was one
+        of them remembered when the clip was opened, both count as that: taken away here, they stay."""
         here = [k for k in self._links if k.at == place(box)]
+        if any(k.then for k in here) and not all(k.then for k in here):
+            here = [k._replace(then=True) for k in here]
+            self._links = [k for k in self._links if k.at != place(box)] + here
         link = next((k for k in here if k.right is not None and k.right.entry is not None), here[0] if here else None)
         if link is not None:
             self._links = [k for k in self._links if k is not link]
@@ -103,7 +112,8 @@ class KeptBoxes:
     # ---- a change of the clip's boxes
     def change(self, kept, before, after, forget=False) -> list:
         """The list after the clip's boxes went from ``before`` to ``after``; ``forget`` = the one taken away is not wanted
-        any more. A box with a time window is of this recording and never remembered."""
+        any more. A box with a time window is of this recording and never remembered; one of last time's that had one for a while
+        is that again afterwards."""
         before, after = [list(b) for b in before], [list(b) for b in after]
         if before == after:
             return kept
@@ -115,6 +125,8 @@ class KeptBoxes:
         always = [[b for b in boxes if box_window(b) is None] for boxes in (gone, came)]
         if len(gone) == len(came) == 1 and all(always):
             asked = [("move", gone[0], came[0])]
+        elif len(gone) == len(came) == 1 and any(always) and place(gone[0]) == place(came[0]):
+            asked = [("limit", gone[0], None) if always[0] else ("always", None, came[0])]
         else:
             asked = [("forget", b, None) for b in gone] if forget else [("drop", b, None) for b in always[0]]
             asked += [("add", None, b) for b in always[1]]
@@ -126,6 +138,8 @@ class KeptBoxes:
     def _do(self, kept, step, again=False) -> list:
         """What ``step`` asks for (``again``: a redo), as far as the list of now has it; the step keeps what was really done."""
         step[3], step[4] = [], (list(self._links), list(self.known))
+        aside = [_aside(b) for b in step[0] if box_window(b) is not None]          # one that was moved or removed is no longer it
+        self._links = [k for k in self._links if len(k.at) == 4 or k.at in aside]
         kept, done = [list(b) for b in kept], step[3]                    # [(entry taken out, entry put in, where, its right) …]
         for what, old, new in step[2]:
             others = [b for b in step[1] if box_window(b) is None]       # the clip's boxes afterwards, without the moved one
@@ -139,6 +153,16 @@ class KeptBoxes:
                 continue
             if what == "move" and link is None:                          # not a remembered one
                 continue
+            if what == "limit" and link is not None and link.then:       # its entry stays, and so does whose it is
+                self._links.append(link._replace(at=_aside(old)))
+                continue
+            back = what == "always" and next((k for k in self._links if k.at == _aside(new)), None)
+            if back and not any(b not in others and place(b) == place(new) for b in step[1]):       # else: whose it is, is not sure
+                self._links.remove(back)
+                if back.right is not None and back.right.entry in kept:
+                    self._shared([back.right.entry])
+                    self._links.append(back._replace(at=place(new)))
+                    continue
             if again and step[5] and (link.right is None or link.right.entry not in kept):
                 self._links.append(link._replace(at=place(new)))         # it stays where the other window put it
                 continue
@@ -149,9 +173,9 @@ class KeptBoxes:
                 for right in [r for r in list(_rights) if r.entry == gone and r.of is not self._me]:
                     right.moved = True
             if new is not None:
-                then = link is not None and link.then                    # one of last time's stays that at its new place
+                then = link.then if link is not None else bool(back) and has_box(kept, entry(new))
                 came = self._put(kept, new, len(kept) if gone is None else i, then)
-                if then:
+                if then:                                                 # one of last time's stays that at its new place
                     self.known.append(entry(new))
             if gone or came:
                 done.append((gone, came, kept.index(came) if came else i, self._links[-1].right if came else None))
