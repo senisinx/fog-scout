@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Loadouts with a smaller HUD 1.63.14** – The loadouts now also appear when the HUD size in Dead by Daylight is set below 100 %.
 - **Dark pictures: map and loadouts read again 1.63.13** – With a low gamma Fog Scout found neither the map's name nor the perks in the pause menu. Both are now read in a dark picture as well.
 - **Recordings and hidden names: safer 1.63.12** – When you delete a recording or a clip, exactly the file named in the question goes, and nothing if it has changed since. Automatic cleaning up leaves alone what is open on the Recordings page. A remembered censor box now covers the same spot of the game in every picture format, for example 21:9 and 16:9; for a box from an older version Fog Scout asks you to check it.
 - **System values in two lines, tidy without HWiNFO 1.63.11** – The look “Two lines (compact)” of the system values now has even columns and one text size when there is no FPS reading: no gap is left where the CPU temperature is missing.

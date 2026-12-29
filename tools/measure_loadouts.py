@@ -153,11 +153,11 @@ def name_fits(read: str, line: str, grid) -> bool:
     return votes.board().rows[0].hud is not None
 
 
-def list_row(at, width: int, height: int) -> tuple:
+def list_row(at, width: int, height: int, size: float = 1.0) -> tuple:
     """(the row of DBD's survivor list nearest to the place ``at``, how far off it in rows) – on the program's own
     grid (``loadouts.list_grid``); 0 is the top row."""
     from fogscout import loadouts
-    _gx, gy, step, _side = loadouts.list_grid(width, height)
+    _gx, gy, step, _side = loadouts.list_grid(width, height, size)
     k = round((at[1] - gy) / step)
     return int(k), round(abs(at[1] - (gy + k * step)) / step, 3)
 
@@ -450,7 +450,7 @@ class Watch:
             name = "own"                    # the top row, taken without looking for the portrait
         row = off = None
         if now is not None and self.hud_frame is not None:
-            row, off = list_row(now, self.hud_frame.shape[1], self.hud_frame.shape[0])
+            row, off = list_row(now, self.hud_frame.shape[1], self.hud_frame.shape[0], votes.size)
         entry = {"at": vt, "step": name, "twin": bool(twin), "look": r["hud"]["looks"],
                  "hud": None if now is None else [round(float(v), 4) for v in now], "row": row, "off": off,
                  "name": None if now is None else self._name_check(votes, i, now)}
@@ -477,7 +477,7 @@ class Watch:
             read = ""
         if not read:
             return {"read": False, "line": bool(line)}
-        grid = loadouts.list_grid(w, h)
+        grid = loadouts.list_grid(w, h, votes.size)
         others = [j + 1 for j, q in enumerate(votes._people)
                   if j != i and q.get("line") and name_fits(read, q["line"], grid)]
         return {"read": True, "line": bool(line), "fits": name_fits(read, line, grid), "others": others}
@@ -499,7 +499,7 @@ class Watch:
         """DBD's survivor list cut from the look, each survivor placed so far named beside its row."""
         from fogscout import loadouts
         h, w = frame.shape[:2]
-        gx, gy, step, side = loadouts.list_grid(w, h)
+        gx, gy, step, side = loadouts.list_grid(w, h, self.votes.size if self.votes is not None else 1.0)
         ys = [gy] + [p["hud"][1] for p in r["people"] if p["hud"]]
         part, _left, top = cut(frame, gx * w - 2.2 * side * h, (min(ys) - 1.4 * side) * h,
                                gx * w + 8.5 * side * h, (max(ys + [gy + 3 * step]) + 1.4 * side) * h)
