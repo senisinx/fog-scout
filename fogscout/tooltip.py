@@ -681,6 +681,10 @@ TIPS = {
     "Rechner": "Öffnet den Rechner: Reparatur-, Heil- und andere Zeiten aus Perks, Items und Add-ons.",
     "Stats-Seite öffnen": "Öffnet stats.deadbydaylight.com jetzt. Mit installiertem Userscript kommen die Matches "
                           "gleich danach an.",
+    "Namen kopieren": "Kopiert den Discord-Namen. In Discord unter „Freunde hinzufügen“ einfügen.",
+    "Discord-Profil öffnen": "Öffnet das Discord-Profil im Browser. Du musst dort bei Discord angemeldet sein.",
+    "GitHub öffnen": "Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) "
+                     "hilft beim Suchen.",
     "Alle löschen": "Alle eigenen Map-Zuordnungen löschen (die Namen werden dann wieder als unbekannt "
                     "gemeldet).",
     "Datenordner öffnen": "Öffnet den Ordner mit Einstellungen, Runden, Log und Sicherungen im Explorer.",

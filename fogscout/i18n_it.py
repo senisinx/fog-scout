@@ -7485,4 +7485,23 @@ T = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "La barra sta in alto al centro. «Posizione personalizzata» la mette altrove.",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "Nessun file eliminato: {file} non c'è più o nel frattempo è un altro file.",
+    # FSC-0096
+    'Kontakt':
+        'Contatti',
+    'Fragen, Fehler und Ideen: auf Discord an {name} oder auf GitHub.':
+        'Domande, errori e idee: su Discord a {name} oppure su GitHub.',
+    'Namen kopieren':
+        'Copia nome',
+    'Discord-Profil öffnen':
+        'Apri profilo Discord',
+    'GitHub öffnen':
+        'Apri GitHub',
+    'Kopiert: {name}':
+        'Copiato: {name}',
+    'Kopiert den Discord-Namen. In Discord unter „Freunde hinzufügen“ einfügen.':
+        'Copia il nome Discord. In Discord incollalo in «Aggiungi amico».',
+    'Öffnet das Discord-Profil im Browser. Du musst dort bei Discord angemeldet sein.':
+        "Apre il profilo Discord nel browser. Lì devi aver effettuato l'accesso a Discord.",
+    'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
+        'Apre nel browser la pagina GitHub per errori e idee. Il testo di «Copia diagnostica» (pagina Registro) aiuta a trovare la causa.',
 }

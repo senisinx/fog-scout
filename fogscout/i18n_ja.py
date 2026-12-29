@@ -7485,4 +7485,23 @@ T = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "バーは上部中央に表示されます。「独自の位置」で別の場所に置けます。",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "何も削除していません：{file} はもう存在しないか、別のファイルに変わっています。",
+    # FSC-0096
+    'Kontakt':
+        '連絡先',
+    'Fragen, Fehler und Ideen: auf Discord an {name} oder auf GitHub.':
+        '質問・不具合・提案：Discord の {name} または GitHub へ。',
+    'Namen kopieren':
+        '名前をコピー',
+    'Discord-Profil öffnen':
+        'Discord プロフィールを開く',
+    'GitHub öffnen':
+        'GitHub を開く',
+    'Kopiert: {name}':
+        'コピーしました：{name}',
+    'Kopiert den Discord-Namen. In Discord unter „Freunde hinzufügen“ einfügen.':
+        'Discord の名前をコピーします。Discord の「フレンドに追加」に貼り付けてください。',
+    'Öffnet das Discord-Profil im Browser. Du musst dort bei Discord angemeldet sein.':
+        'Discord のプロフィールをブラウザーで開きます。ブラウザーで Discord にログインしている必要があります。',
+    'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
+        '不具合と提案のための GitHub のページをブラウザーで開きます。「診断情報をコピー」（ログページ）のテキストが原因の特定に役立ちます。',
 }

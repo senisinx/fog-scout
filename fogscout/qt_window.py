@@ -446,7 +446,11 @@ SPECS = {
             # 1.57.85 (draft B): what the program is, its version and credits, and the check of the installation
             ("st.tab.about", N_("Über"), (
                 ("card", "st.about", (("hint", "st.version"),
-                                      ("row", (("button", "st.more.selftest"), ("hint", "st.more.selftest_state"))))),)),),
+                                      ("row", (("button", "st.more.selftest"), ("hint", "st.more.selftest_state"))))),
+                ("card", "st.contact", (("hint", "st.contact.text"),                       # FSC-0096
+                                        ("row", (("button", "st.contact.copy"), ("button", "st.contact.discord"),
+                                                 ("button", "st.contact.github"), ("stretch",))),
+                                        ("hint", "st.contact.said"))))),),
          "list",           # 1.57.78 (user picked draft B "Liste links"): the tabs as a list beside the open one
          (("server", N_("Server")),)),     # 1.57.81: under the list – pages reached from here (NAV_PARENT)
     ),

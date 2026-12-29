@@ -12,7 +12,7 @@ import time
 from . import __version__, backups, fsops, i18n, obsoverlay, obsrec, overview, qt_theme, regions, spotify, status, tooltip, whatsnew, ytupload
 from . import uimodel as ui
 from .capture import IS_WIN, foreground_root, is_game_window
-from . import autostart
+from . import autostart, launch
 from .launch import elevated as is_admin
 from .paths import frozen, installed
 from .i18n import N_, _
@@ -22,6 +22,10 @@ from .textnorm import fmt_duration
 log = logging.getLogger("fogscout")
 
 STORED_FORMS = ("dpapi:", "plain:")      # spotify.protect's encrypted form and the Base64 of before 1.28
+# FSC-0096: whom to write to (Settings › Über › Kontakt); a page opens on a click only
+DISCORD_NAME = "senisin"
+DISCORD_PROFILE = "https://discord.com/users/1179512486270095392"
+ISSUES = "https://github.com/senisinx/fog-scout/issues"
 MAX_LOAD_S = 900.0               # lobby found → end of the loading screen: longer is no loading time (a lobby is kept 15 min)
 
 
@@ -309,6 +313,18 @@ class SettingsTab:
         self._reg("st.link.claude.go", ui.Button(ls, text=_("Einrichten"), command=go("claude"))).pack()
         self._reg("st.tab.about", ui.Frame(f)).pack()               # 1.57.85: version, credits, "Installation prüfen"
         self._reg("st.about", ui.LabelFrame(f, text=_("Über Fog Scout"), padding=8)).pack()
+        ct = self._reg("st.contact", ui.LabelFrame(f, text=_("Kontakt"), padding=8))      # FSC-0096
+        ct.pack()
+        self.contact_var = ui.StringVar(value=_("Fragen, Fehler und Ideen: auf Discord an {name} oder auf GitHub.",
+                                                name=DISCORD_NAME))
+        self._reg("st.contact.text", ui.Label(ct, textvariable=self.contact_var, wraplength=420)).pack(anchor="w")
+        self._reg("st.contact.copy", ui.Button(ct, text=_("Namen kopieren"), command=self._contact_copy)).pack()
+        self._reg("st.contact.discord", ui.Button(ct, text=_("Discord-Profil öffnen"),
+                                                  command=lambda: launch.open_url(DISCORD_PROFILE))).pack()
+        self._reg("st.contact.github", ui.Button(ct, text=_("GitHub öffnen"),
+                                                 command=lambda: launch.open_url(ISSUES))).pack()
+        self.contact_said = ui.StringVar(value="")
+        self._reg("st.contact.said", ui.Label(ct, textvariable=self.contact_said, style="Dim.TLabel")).pack(anchor="w")
         own = self._reg("st.more.own", ui.LabelFrame(more, text=_("Eigene Map-Zuordnungen"), padding=8))
         own.pack(fill="x")
         self.alias_var = ui.StringVar(value="")
@@ -1106,6 +1122,10 @@ class SettingsTab:
         progress.set(_("Alle Schritte erledigt.") if nxt < 0 else
                      _("{done} von {total} Schritten erledigt", done=sum(done), total=len(done)))
         ui.level(head, "ok" if nxt < 0 else "")
+
+    def _contact_copy(self):
+        self.root.clipboard_set(DISCORD_NAME)
+        self.contact_said.set(_("Kopiert: {name}", name=DISCORD_NAME))
 
     def _guide_copy_uri(self):
         self.root.clipboard_set(spotify.REDIRECT_URI)
