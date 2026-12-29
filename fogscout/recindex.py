@@ -306,7 +306,9 @@ def _gone(folder: str, path: str) -> bool:
 def _delete_entry(folder: str, r: Recording, keep: set, deleted: list, failed: list) -> bool:
     """The files of one entry (``own_files``: the video first), none of ``keep``. 1.57.174 (audit): a video that is
     open somewhere stays – and its pre-roll, inputs and events with it (they went, the video without them stayed).
-    True when the video is gone or belongs to another entry too: the entry can go."""
+    True when the video is gone or belongs to another entry too: the entry can go. FSC-0073: a deletion that succeeded
+    counts itself – the name may be seen a moment longer (another program has the file open), or its folder not be listed."""
+    went = False
     for i, (n, ok) in enumerate(own_files(r)):
         p = rel_path(folder, n) if ok else None                       # only inside the folder, only recording files
         if not p or os.path.normcase(os.path.abspath(p)) in keep:
@@ -314,6 +316,7 @@ def _delete_entry(folder: str, r: Recording, keep: set, deleted: list, failed: l
         try:
             fsops.delete_inside(folder, p)                            # 1.33.5 (S2): and no link out of it
             deleted.append(n)
+            went = went or n == r.file
         except FileNotFoundError:
             pass
         except OSError as e:
@@ -321,7 +324,7 @@ def _delete_entry(folder: str, r: Recording, keep: set, deleted: list, failed: l
             if i == 0 and n == r.file:
                 return False
     main = rel_path(folder, r.file)
-    return not main or _gone(folder, main) or os.path.normcase(os.path.abspath(main)) in keep
+    return went or not main or _gone(folder, main) or os.path.normcase(os.path.abspath(main)) in keep
 
 
 def _free(r: Recording, used) -> bool:
@@ -394,8 +397,9 @@ def prune(folder: str, recs: list[Recording], limit: int, reserve: int = RESERVE
         if not claim(r, used) or not _delete_entry(folder, r, keep, deleted, failed):
             continue                        # 1.8.38: not deleted (open in a player): the entry stays and counts –
             #                                 dropped, the file was an orphan no later pass would ever remove
-        freed = sum(sizes.pop(p, 0) for p in {os.path.normcase(os.path.abspath(p)) for p in
-                    (rel_path(folder, n) for n in (r.file, r.pre) if n) if p} - keep if not os.path.exists(p))
+        # FSC-0073: what was deleted counts as free, even if it is seen a moment longer
+        gone = [p for n, p in ((n, rel_path(folder, n)) for n in (r.file, r.pre) if n) if p and (n in deleted or not os.path.exists(p))]
+        freed = sum(sizes.pop(p, 0) for p in {os.path.normcase(os.path.abspath(p)) for p in gone} - keep)
         total -= freed
         free += freed
         left.remove(r)

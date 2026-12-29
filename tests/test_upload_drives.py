@@ -4,6 +4,7 @@ one, no thread runs."""
 import json
 import os
 import queue
+import sys
 import types
 
 import pytest
@@ -83,6 +84,73 @@ def test_a_recording_whose_folder_was_deleted_is_gone(tmp_path):
     assert recindex.prune(folder, [obsrec.Recording(t=1.0, file="Farming/a.mkv")], limit=0, reserve=0, free=10 ** 9) == ([], [])
     assert recindex._gone(folder, os.path.join(folder, "Farming", "a.mkv"))
     assert not recindex._gone(str(tmp_path / "away"), str(tmp_path / "away" / "Farming" / "a.mkv"))
+
+
+def _held(path):
+    """Another program has the file open and lets it be deleted: the name stays until it closes it. Returns the closing."""
+    import ctypes
+    from ctypes import wintypes
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateFileW.restype = wintypes.HANDLE
+    k.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD, wintypes.DWORD,
+                              wintypes.HANDLE]
+    k.CloseHandle.argtypes = [wintypes.HANDLE]
+    h = k.CreateFileW(path, 0x80000000, 7, None, 3, 0, None)          # GENERIC_READ, shared for all, OPEN_EXISTING
+    assert h not in (None, wintypes.HANDLE(-1).value)
+    return lambda: k.CloseHandle(h)
+
+
+@pytest.mark.parametrize("how", ["prune", "prune_farming"])
+@pytest.mark.parametrize("why", ["its folder cannot be listed", pytest.param("it is open elsewhere", marks=pytest.mark.skipif(
+    sys.platform != "win32", reason="only Windows keeps the name of a deleted file that is open"))])
+def test_a_deletion_that_succeeded_counts_whatever_is_seen_afterwards(tmp_path, monkeypatch, how, why):
+    """No second recording goes for the room of the first one, and the first one's entry goes with it."""
+    folder, names, size = str(tmp_path / "rec"), ["Farming/a.mkv", "b.mkv", "c.mkv"], os.path.getsize
+    for n in names:
+        _file(os.path.join(folder, n))
+    monkeypatch.setattr(os.path, "getsize", lambda p: 45 * 1024 * MB if str(p).endswith(".mkv") else size(p))
+    recs = [obsrec.Recording(t=1.0 + i, file=n, farming=i == 0) for i, n in enumerate(names)]
+    close = _held(os.path.join(folder, names[0])) if why == "it is open elsewhere" else lambda: None
+    if why == "its folder cannot be listed":
+        listdir = os.listdir
+
+        def look(p="."):
+            if os.path.basename(str(p)) == "Farming":
+                raise PermissionError(5, "no access")
+            return listdir(p)
+        monkeypatch.setattr(os, "listdir", look)
+    try:
+        left, deleted = recindex.prune(folder, recs, limit=100 * 1024 * MB, reserve=0, free=10 ** 15) if how == "prune" else \
+            recindex.prune_farming(folder, recs, 7)
+    finally:
+        close()
+    assert deleted == names[:1] and [r.file for r in left] == names[1:]
+    assert [os.path.exists(os.path.join(folder, n)) for n in names] == [False, True, True]
+
+
+@pytest.mark.parametrize("how", ["prune", "prune_farming"])
+def test_a_recording_that_could_not_be_deleted_keeps_its_entry(tmp_path, monkeypatch, how):
+    """The drive drops out while it is deleted, or there is no access: nothing was deleted, no entry goes."""
+    folder = str(tmp_path / "rec")
+    for error in (FileNotFoundError(3, "the drive is away"), PermissionError(13, "no access")):
+        _file(os.path.join(folder, "a.mkv"))
+        recs, real, away = [obsrec.Recording(t=1.0, file="a.mkv", farming=True, yt="vid")], (os.stat, os.listdir), []
+
+        def delete(*_a):
+            away.append(1)
+            raise error
+
+        def look(p=".", *a, _real=None, **k):
+            if away and os.path.normcase(str(p)).startswith(os.path.normcase(folder)):
+                raise type(error)(*error.args)
+            return _real(p, *a, **k)
+        with monkeypatch.context() as m:
+            m.setattr(recindex.fsops, "delete_inside", delete)
+            m.setattr(os, "stat", lambda *a, **k: look(*a, _real=real[0], **k))
+            m.setattr(os, "listdir", lambda *a, **k: look(*a, _real=real[1], **k))
+            left, deleted = recindex.prune(folder, recs, limit=1, reserve=0, free=10 ** 15) if how == "prune" else \
+                recindex.prune_farming(folder, recs, 7)
+        assert away and not deleted and [(r.file, r.yt) for r in left] == [("a.mkv", "vid")]
 
 
 # ------------------------------------------------------------------ clips whose entry does not say their kind
