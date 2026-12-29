@@ -3775,6 +3775,24 @@ T = {
         '클라이언트 보안 비밀 없음',
     'Mit YouTube verbinden':
         'YouTube에 연결',
+    '{n} warten, bis ihr Aufnahmeordner wieder gewählt ist':
+        '{n}개는 해당 녹화 폴더를 다시 선택할 때까지 대기',
+    'Uploads anderer Ordner herausnehmen …':
+        '다른 폴더의 업로드 빼기 …',
+    'Diese Uploads gehören zu einem anderen Aufnahmeordner und warten, bis er wieder gewählt ist. Nimmt sie nach einer Rückfrage alle aus der Warteschlange; die Dateien selbst bleiben.':
+        '이 업로드는 다른 녹화 폴더에 속하며, 그 폴더를 다시 선택할 때까지 대기합니다. 확인 후 모두 대기열에서 뺍니다. 파일 자체는 남습니다.',
+    'Uploads anderer Ordner':
+        '다른 폴더의 업로드',
+    '{n} Uploads warten, bis ihr Aufnahmeordner wieder gewählt ist.\n\nAlle aus der Warteschlange nehmen? Die Dateien selbst bleiben, wo sie sind.':
+        '업로드 {n}개가 해당 녹화 폴더를 다시 선택할 때까지 대기 중입니다.\n\n모두 대기열에서 뺄까요? 파일 자체는 그대로 남습니다.',
+    'Herausnehmen':
+        '빼기',
+    'YouTube: {n} Uploads anderer Ordner aus der Warteschlange genommen.':
+        'YouTube: 다른 폴더의 업로드 {n}개를 대기열에서 뺐습니다.',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, stehen sie beim nächsten Start wieder in der Warteschlange.':
+        'YouTube: 아직 저장되지 않았습니다. 그 전에 Fog Scout가 종료되면 다음 시작 때 다시 대기열에 있습니다.',
+    'dieselbe Datei wartet schon, aus einem anderen Aufnahmeordner':
+        '같은 파일이 다른 녹화 폴더에서 이미 대기 중입니다',
     'YouTube-Verbindung trennen':
         'YouTube 연결 해제',
     'Auf YouTube hochladen':

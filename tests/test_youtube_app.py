@@ -55,9 +55,10 @@ def test_the_app_queues_rounds_on_request_and_clips_by_themselves(app_root, tmp_
         monkeypatch.setattr(app.youtube, "add", lambda job: added.append(job))
         # the settings card is there, every widget the page names was made
         for key in ("st.more.youtube", "st.more.yt_on", "st.more.yt_sound", "st.more.yt_voices", "st.more.yt_id", "st.more.yt_secret", "st.more.yt_privacy",
-                    "st.more.yt_login", "st.more.yt_logout", "st.more.yt_status", "st.more.yt_text", "st.more.yt_file",
+                    "st.more.yt_login", "st.more.yt_logout", "st.more.yt_status", "st.more.yt_elsewhere", "st.more.yt_text", "st.more.yt_file",
                     "st.more.yt_pl_on", "st.more.yt_pl_load", "st.more.yt_pl_clip", "st.more.yt_pl_round"):
             assert key in app._qt_reg, key
+        assert not app.yt_elsewhere_btn.winfo_manager()       # FSC-0087: there only while uploads wait for another folder
         # FSC-0021: one audio track goes up by default; the note on the voices says what the box does
         assert app.settings.get("youtube_one_sound") is True and "höchstens eine Tonspur" in app.yt_voices_var.get()
         app.yt_sound_var.set(False)
@@ -95,7 +96,7 @@ def test_the_app_queues_rounds_on_request_and_clips_by_themselves(app_root, tmp_
         cancel = ("yt_cancel", "Aus der YouTube-Warteschlange nehmen", True)
         assert cancel in app._clip_menu_items() and cancel in app._rec_menu_items()
         taken = []
-        monkeypatch.setattr(app.youtube, "remove", taken.append)
+        monkeypatch.setattr(app.youtube, "remove", lambda rel, only: taken.append(rel))
         app._clip_menu_act("yt_cancel")
         assert taken == ["Clips/clip1.mp4"] and cancel not in app._clip_menu_items()
         app._yt_queued.add("Clips/clip1.mp4")

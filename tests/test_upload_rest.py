@@ -269,9 +269,11 @@ def _moved_to(d, folder):
 
 
 @pytest.mark.parametrize("restart", [False, True])
-@pytest.mark.parametrize("same", [False, True])
-def test_a_link_goes_only_into_the_entry_of_its_own_file(small, tmp_path, monkeypatch, same, restart):
-    """Another folder is chosen while the link waits. ``same``: the file was copied there; else another one has its name."""
+@pytest.mark.parametrize("there", ["another file", "a copy", "a copy, and the first folder is gone"])
+def test_a_link_goes_only_into_the_entry_of_its_own_file(small, tmp_path, monkeypatch, there, restart):
+    """Another folder is chosen while the link waits, and ``there`` has its name in it. A copy gets it only when the file it
+    was uploaded from is not to be found."""
+    same = there != "another file"
     d = Desk(tmp_path)
     d.up.add(d.job())
     d.run()                                                   # up; the program did not come to writing the link
@@ -283,6 +285,9 @@ def test_a_link_goes_only_into_the_entry_of_its_own_file(small, tmp_path, monkey
     else:
         with open(os.path.join(other, REL), "wb") as fh:
             fh.write(b"another one")
+    if "gone" in there:
+        os.rename(first, first + " away")
+        same = "gone"
     if restart:
         d = Desk(tmp_path, start=False)
         d.up.configure(True, "", "", "private", "", one_sound=False, sources=obsrec.SOURCES)
@@ -292,14 +297,16 @@ def test_a_link_goes_only_into_the_entry_of_its_own_file(small, tmp_path, monkey
     app = _linking(d)
     _moved_to(d, other)
     app.pump()
-    assert _yt_of(d) == ("vids1" if same else "") and not app.recorder._late
+    assert _yt_of(d) == ("vids1" if same == "gone" else "") and not app.recorder._late
     assert not any("hochgeladen" in t for t in app.logs)      # it came up earlier, not now
-    assert _links(d) == ([] if same else [(REL, "clip", "vids1")])
-    if not same:
-        assert not d.up.linking(REL)                          # the other file can go up
+    assert _links(d) == ([] if same == "gone" else [(REL, "clip", "vids1")])
+    assert not d.up.linking(REL)                              # another file can go up
+    assert d.up.twin(REL, yt.identity(os.stat(os.path.join(other, REL)))) is (same is True)       # a copy cannot, unasked
+    if same == "gone":
+        os.rename(first + " away", first)
     _moved_to(d, first)
     app.pump()
-    assert _yt_of(d) == ("" if same else "vids1") and _links(d) == []
+    assert _yt_of(d) == ("" if same == "gone" else "vids1") and _links(d) == []
 
 
 def test_a_link_that_waited_without_a_folder_is_not_written_into_the_next_one(small, tmp_path):

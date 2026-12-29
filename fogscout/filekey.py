@@ -23,6 +23,11 @@ class FileKey:
     def seen(self) -> bool:
         return self.ident != NOT_SEEN
 
+    @property
+    def size(self) -> int:
+        """Its bytes, without asking the disk; 0 = not seen."""
+        return int(self.ident.split("-")[0]) if self.seen else 0
+
     def is_file(self, st) -> bool:
         """``st`` (os.stat_result) is this very file."""
         return self.seen and self.ident == fsops.identity(st)
@@ -71,6 +76,11 @@ def place_of(volume: str, rel: str, folder: str) -> str:
 def maybe_same(a: str, b: str) -> bool:
     """Two places may be one folder: also when only one of them names its volume – a path says nothing of the drive it was on."""
     return a == b or ("|" in a) != ("|" in b)
+
+
+def may_be(a: str, b: str) -> bool:
+    """``maybe_same``, and a place that is not known ("") may be any."""
+    return not (a and b) or maybe_same(a, b)
 
 
 def place_at(folder: str) -> str:

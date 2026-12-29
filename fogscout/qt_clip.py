@@ -3282,10 +3282,8 @@ class ClipBase(QWidget):
             self._saving(any(j.win is self and not j.out.lower().endswith(".png") for j in _SAVES))
             if ok:
                 self.show_btn.setEnabled(True)
-                try:
-                    mb = os.path.getsize(out) / 1024 ** 2
-                except OSError:
-                    mb = 0.0
+                key = self.saved_key.get(out)       # FSC-0087: not the disk, it may sleep
+                mb = (key.size if key is not None else 0) / 1024 ** 2
                 self.status.setText(self._saved_line(job, out, f"{mb:.1f}"))
             else:
                 self.status.setText(_("Clip nicht gespeichert: {why}", why=why or "ffmpeg"))

@@ -3775,6 +3775,24 @@ T = {
         'нет client secret',
     'Mit YouTube verbinden':
         'Подключить YouTube',
+    '{n} warten, bis ihr Aufnahmeordner wieder gewählt ist':
+        'ждут, пока снова не будет выбрана их папка записей: {n}',
+    'Uploads anderer Ordner herausnehmen …':
+        'Убрать загрузки других папок …',
+    'Diese Uploads gehören zu einem anderen Aufnahmeordner und warten, bis er wieder gewählt ist. Nimmt sie nach einer Rückfrage alle aus der Warteschlange; die Dateien selbst bleiben.':
+        'Эти загрузки относятся к другой папке записей и ждут, пока её снова не выберут. Убирает их все из очереди после вопроса; сами файлы остаются.',
+    'Uploads anderer Ordner':
+        'Загрузки других папок',
+    '{n} Uploads warten, bis ihr Aufnahmeordner wieder gewählt ist.\n\nAlle aus der Warteschlange nehmen? Die Dateien selbst bleiben, wo sie sind.':
+        'Загрузок, которые ждут, пока снова не будет выбрана их папка записей: {n}.\n\nУбрать их все из очереди? Сами файлы останутся на месте.',
+    'Herausnehmen':
+        'Убрать',
+    'YouTube: {n} Uploads anderer Ordner aus der Warteschlange genommen.':
+        'YouTube: загрузок других папок убрано из очереди: {n}.',
+    'YouTube: Das ist noch nicht gespeichert. Endet Fog Scout vorher, stehen sie beim nächsten Start wieder in der Warteschlange.':
+        'YouTube: это ещё не сохранено. Если Fog Scout закроется раньше, при следующем запуске они снова будут в очереди.',
+    'dieselbe Datei wartet schon, aus einem anderen Aufnahmeordner':
+        'этот же файл уже ждёт, из другой папки записей',
     'YouTube-Verbindung trennen':
         'Отключить YouTube',
     'Auf YouTube hochladen':
