@@ -178,6 +178,13 @@ def test_what_the_question_was_not_about_stays(small, tmp_path, two, card):
     assert d.stored() == [REL]
 
 
+def test_the_card_is_built_before_the_queue_is_there(small, tmp_path, two, card):
+    """At the start of the program."""
+    _d, app = _app_on(tmp_path, two[0])
+    del app.youtube
+    assert not card(app)()
+
+
 def test_the_button_is_in_the_card_and_explained():
     from fogscout.qt_window import SPECS
     assert "st.more.yt_elsewhere" in repr(SPECS["settings"])

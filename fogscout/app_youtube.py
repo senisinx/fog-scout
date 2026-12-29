@@ -379,7 +379,8 @@ class YouTubeUpload:
         btn = getattr(self, "yt_elsewhere_btn", None)
         if btn is None:
             return
-        if self.youtube.elsewhere():
+        yt = getattr(self, "youtube", None)                       # the page is built before the queue is there
+        if yt is not None and yt.elsewhere():
             btn.pack(side="left", pady=(4, 0))
         else:
             btn.pack_forget()
