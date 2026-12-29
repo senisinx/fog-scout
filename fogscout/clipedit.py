@@ -999,6 +999,12 @@ def names_box(width: int, height: int) -> tuple:
     return (off + x * gw / width, y, w * gw / width, h)
 
 
+def game_part(width: int, height: int) -> float | None:
+    """FSC-0086: the share of a picture's width the 16:9 game picture in it takes (detector.viewport): 1 up to 16:9, 0.7442 at
+    3440x1440. None = the size is not known."""
+    return round(min(1.0, height * 16 / 9 / width), 4) if width > 0 and height > 0 else None
+
+
 def _numbers(box) -> bool:
     return len(box) in (4, 6) and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in box)
 

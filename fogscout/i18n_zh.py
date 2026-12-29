@@ -4929,6 +4929,8 @@ T = {
         '不再记住',
     'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
         '仅在此片段中移除，下一个片段中该框仍会出现。',
+    'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
+        '有一个记住的框来自旧版本，请检查它在这里的位置是否正确。移动一次后，它就适用于所有画面比例。',
     'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
         '仅在此片段中移除了该框，下一个片段中仍会出现。',
     'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':

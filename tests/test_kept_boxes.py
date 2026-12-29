@@ -267,14 +267,22 @@ def opened(editor, qapp, settings):
     def make(boxes=None, path=None, project=False, **kw):
         if boxes is not None:
             settings["clip_censor_boxes"] = [list(b) for b in boxes]
+            info = clipedit.probe(path) if path else None                          # drawn on this format
+            part = clipedit.game_part(info.width, info.height) if path else 1.0
+            settings["clip_censor_formats"] = [[*keptboxes.place(b), part] for b in boxes]
         win = editor(path, censor_on=settings["clip_censor_on"], censor_style=settings["clip_censor_style"],
-                     censor_boxes=settings["clip_censor_boxes"], on_setting=settings.__setitem__, **kw)
-        win.kept_now = lambda: settings["clip_censor_boxes"]
+                     censor_boxes=_entries(settings), on_setting=settings.__setitem__, **kw)
+        win.kept_now = lambda: _entries(settings)
         if project:
             assert zoom._pump(qapp, lambda: win._project_loaded)
         zoom._look(qapp, win, [Part(0, 4)], 2.0)
         return win
     return make
+
+
+def _entries(settings):
+    """As the App reads it."""
+    return keptboxes.remembered(settings.get("clip_censor_boxes"), settings.get("clip_censor_formats"))
 
 
 def _kept(settings):
@@ -562,7 +570,7 @@ def test_the_compact_editor_has_the_label_and_the_cross(compact, settings):
     assert win.preview.boxes == [A, B] and win.preview.selected is None
     _click(win, cross)
     assert win.preview.boxes == [B] and _kept(settings) == [A, B]
-    assert win.hand_over([A, B, C], False)["censor_boxes"] == [B, C]
+    assert win.hand_over([A, B, C], False)["censor_boxes"] == [B + [1.0], C]
     assert win._censor_args()["censor"] == [tuple(B)] and "nur in diesem Clip" in win.status.text()
 
 
@@ -578,8 +586,8 @@ PLACES = [[0.1, 0.1, 0.1, 0.1], [0.3, 0.1, 0.1, 0.1], [0.5, 0.5, 0.1, 0.1], NOW,
           [0.1005, 0.1, 0.1, 0.1], [0.100625, 0.1, 0.1, 0.1], [0.3004, 0.1, 0.1, 0.1], [0.0835, 0.375, 0.18, 0.345], OLD]
 
 
-def _near(boxes, box):
-    return clipedit.has_box(boxes, keptboxes.entry(box))
+def _near(entries, box, part=None):
+    return clipedit.has_box([keptboxes.here(e, part) for e in entries], keptboxes.entry(box))
 
 
 class _Box:
@@ -593,10 +601,11 @@ class _Box:
 class _Clip:
     """The boxes of one window as the editor changes them. It shows some of the remembered ones, the others were taken away."""
 
-    def __init__(self, rnd, kept):
-        shown = [b for b in kept if rnd.random() < 0.6]
-        self.keep, self.undo, self.redo = keptboxes.KeptBoxes(shown, known=kept), [], []
-        self.boxes, self.promised = [_Box(b, of=list(b), then=True) for b in shown], None
+    def __init__(self, rnd, kept, part=None):
+        self.part, shown = part, keptboxes.shown([b for b in kept if rnd.random() < 0.6], part)
+        self.keep, self.undo, self.redo = keptboxes.KeptBoxes(shown, known=kept, part=part), [], []
+        self.promised = None
+        self.boxes = [_Box(b, of=next(e for e in reversed(kept) if keptboxes.here(e, part) == b), then=True) for b in shown]
 
     def places(self):
         return [b.at for b in self.boxes]
@@ -644,10 +653,10 @@ class _Clip:
         return self.keep.change(kept, before, after, what == "forget")
 
     def forget(self, kept, box, free):
-        for b in [b for b in kept if clipedit.has_box([b], keptboxes.place(box.at))] + [box.of] * bool(box.of):
+        for b in [b for b in kept if clipedit.has_box([keptboxes.here(b, self.part)], keptboxes.place(box.at))] + [box.of] * bool(box.of):
             free(self, b)
             for o in self.boxes:                                                    # one for a while there is a new one from now on
-                o.then = o.then and not (len(o.at) > 4 and _near([b], o.at))
+                o.then = o.then and not (len(o.at) > 4 and _near([b], o.at, self.part))
 
     def back(self, kept, undo, free=None):
         here, there = (self.undo, self.redo) if undo else (self.redo, self.undo)
@@ -662,34 +671,37 @@ class _Clip:
         return self.keep.went(kept, before, self.places(), undo)
 
 
+@pytest.mark.parametrize("parts", [(None,), (1.0, 0.7442, 0.5)], ids=["one format", "formats"])
 @pytest.mark.parametrize("windows, late", [(1, False), (3, False), (3, True)], ids=["one", "three", "opened later"])
-def test_no_order_of_changes_loses_a_box_or_puts_it_twice(windows, late):
+def test_no_order_of_changes_loses_a_box_or_puts_it_twice(windows, late, parts):
     """After every step: every box a window put or moved is remembered while it is there, and so is every box that was remembered
     at first and that nobody moved or forgot – wherever else a box was put or dragged, and whatever a clip shows of them. All
-    undone, what was remembered before is so again."""
+    undone, what was remembered before is so again. FSC-0086: also with recordings and entries of several formats."""
     for seed in range(3000):
         rnd = random.Random(seed)
         first = [list(b) for b in rnd.sample(PLACES[:6], rnd.randint(0, 4))]
+        if len(parts) > 1:                                                          # … also of a version that did not keep it
+            first = keptboxes.remembered([b + rnd.choice([[]] + [[p] for p in parts]) for b in first])
         kept, stay = [list(b) for b in first], [list(b) for b in first]
-        clips = [_Clip(rnd, kept) for _ in range(1 if late else windows)]
+        clips = [_Clip(rnd, kept, rnd.choice(parts)) for _ in range(1 if late else windows)]
 
         def free(by, entry, moved=False):
             stay[:] = [b for b in stay if b != entry]
             for c in [c for c in clips if c is not by]:
-                here = [b for b in c.everywhere() if _near([entry], b.at)]
+                here = [b for b in c.everywhere() if _near([entry], b.at, c.part)]
                 for box in c.everywhere() if here and moved else here:              # undone, it stays where ``by`` put it
                     box.own = box.then = False
         for n in range(20):
             if late and n % 6 == 5 and len(clips) < windows:
-                clips.append(_Clip(rnd, kept))
+                clips.append(_Clip(rnd, kept, rnd.choice(parts)))
             clip = rnd.choice(clips)
             was, kept = kept, clip.step(rnd, kept, free)
-            for box in [b for c in clips if c is not clip for b in c.everywhere()]:                # its window took it out
-                if box.then and _near([b for b in was if b not in kept], box.at):
+            for c, box in [(c, b) for c in clips if c is not clip for b in c.everywhere()]:        # its window took it out
+                if box.then and _near([b for b in was if b not in kept], box.at, c.part):
                     box.then = False
-            assert clip.promised is None or _near(kept, clip.promised), seed             # "beim nächsten ist er wieder da"
+            assert clip.promised is None or _near(kept, clip.promised, clip.part), seed             # "beim nächsten ist er wieder da"
             assert [b for b in stay if b not in kept] == [], seed
-            assert [b.at for c in clips for b in c.boxes if b.own and len(b.at) == 4 and not _near(kept, b.at)] == [], seed
+            assert [b.at for c in clips for b in c.boxes if b.own and len(b.at) == 4 and not _near(kept, b.at, c.part)] == [], seed
             assert all(b not in kept[:i] for i, b in enumerate(kept)), seed
         projects = any(not b.listed for c in clips for b in c.everywhere())
         for clip in clips:

@@ -4929,6 +4929,8 @@ T = {
         '더 이상 기억하지 않기',
     'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
         '이 클립에서만 제거합니다. 다음 클립에는 상자가 다시 나타납니다.',
+    'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
+        '기억된 상자 하나가 이전 버전에서 만들어졌습니다. 여기서 위치가 맞는지 확인하세요. 한 번 옮기면 모든 화면 비율에 적용됩니다.',
     'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
         '이 클립에서만 상자를 제거했습니다. 다음 클립에는 다시 나타납니다.',
     'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':

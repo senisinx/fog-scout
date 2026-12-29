@@ -3581,6 +3581,8 @@ EN = {
     "vom letzten Mal": "from last time",
     "Nicht mehr merken": "Stop remembering",
     "Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.": "Remove in this clip only – the box is back in the next one.",
+    "Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.":
+        "A remembered box comes from an older version – please check that it is in the right place here. Once moved, it fits every picture format.",
     "Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.": "Box removed in this clip only – it is back in the next one.",
     "Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.": "The box is no longer remembered – “Undo” brings it back.",
     "Art (alle Kästen)": "Style (all boxes)",

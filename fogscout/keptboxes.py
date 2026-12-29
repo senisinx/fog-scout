@@ -2,13 +2,21 @@
 The list belongs to every window. A window takes an entry out or moves it only when it put exactly this one there, or when its
 box was that very entry as the clip was opened (_Right) – never because two places are close to each other: that only says
 whether a box would be there twice. When in doubt an entry stays – a box too many in the next clip is seen and removed, a
-missing one shows a name. No window, no file: the list comes in and goes out."""
+missing one shows a name. No window, no file: the list comes in and goes out.
+FSC-0086: a fraction of a 21:9 picture is another place in a 16:9 one. An entry is [x, y, w, h, part]: where the box lies in
+the pictures it was made on, and what share of their width the 16:9 game picture takes (clipedit.game_part). A window shows it
+where the same of the game lies in its own recording (here) and never writes that back. Without ``part`` (versions before) it
+is not known where it belongs: it stays where it is and the window says so. The setting keeps the places as ever, so that
+older versions can read them, and [x, y, w, h, part] in ``clip_censor_formats``."""
 from __future__ import annotations
 
+import math
 import weakref
 from typing import NamedTuple
 
-from .clipedit import _numbers, box_window, has_box, renewed_boxes
+from .clipedit import NAMES_BOX, _numbers, box_window, has_box, renewed_boxes
+
+SAME_PART = 0.001                # so close two formats are the same (1366x768 is one of 16:9)
 
 _rights = weakref.WeakSet()      # what the windows of this run may still take out (_Right)
 
@@ -22,6 +30,72 @@ def place(box) -> list:
 def entry(box) -> list:
     """What the list has for a box: its place – at the names box of older versions today's, as reading the setting gives it."""
     return renewed_boxes([place(box)])[0]
+
+
+def _names_part(box) -> float | None:
+    """The names box is put by a button: its place says for which format."""
+    nx, ny, nw, nh = NAMES_BOX
+    part = box[2] / nw
+    fits = (abs(box[1] - ny) <= 0.0002 and abs(box[3] - nh) <= 0.0002 and 0.3 <= part <= 1.001
+            and abs(box[0] - ((1 - part) / 2 + nx * part)) <= 0.0006)
+    return min(1.0, round(part, 4)) if fits else None
+
+
+def remembered(boxes, formats=()) -> list:
+    """The entries of the setting: its ``boxes`` with what ``formats`` has for exactly this place. The names box of older
+    versions is today's (renewed_boxes), once."""
+    parts = {}
+    for f in formats or ():
+        if isinstance(f, (list, tuple)) and len(f) == 5 and _numbers(f[:4]) and _numbers([f[4]] * 4) and 0 < f[4] <= 1:
+            parts.setdefault(tuple(place(f)), []).append(round(float(f[4]), 4))
+    out = []                                                             # [(entry, was it an old names box) …]
+    for box in boxes or ():
+        at = place(box)
+        if len(at) != 4 or len(box) > 5:
+            continue
+        mine = [box[4]] if len(box) == 5 else parts.get(tuple(at), [])[:1] if _numbers(at) else []
+        if len(box) == 4 and mine:
+            parts[tuple(at)].pop(0)
+        new = renewed_boxes([at])[0]
+        if not mine and _numbers(new) and (part := _names_part(new)) is not None:
+            mine = [part]
+        out.append((new + mine, new != at))
+    return [e for i, (e, old) in enumerate(out)
+            if not (old and has_box([o[:4] for j, (o, was) in enumerate(out) if (j < i or not was) and o[4:] == e[4:]], e[:4]))]
+
+
+def saved(kept) -> tuple:
+    """(clip_censor_boxes, clip_censor_formats) for these entries."""
+    return [list(e[:4]) for e in kept], [list(e) for e in kept if len(e) == 5]
+
+
+def here(entry, part) -> list:
+    """Where the box of ``entry`` lies in a picture of the format ``part``: over the same of the game, rather a little more
+    than less. What lay mostly beside the game picture is no part of it – a window of another program keeps its distance from
+    the edge of the screen: both places are covered. What went to the edge does so here."""
+    box = list(entry[:4])
+    if part is None or len(entry) != 5 or abs(entry[4] - part) <= SAME_PART:
+        return box
+    (x, y, w, h), own = box, entry[4]
+    a, b = ((v - (1 - own) / 2) / own for v in (x, x + w))               # in the game picture
+    left, right = (1 - part) / 2 + a * part, (1 - part) / 2 + b * part
+    if (min(b, 1.0) - max(a, 0.0)) * own < w / 2:
+        far = part / own
+        ends = (x * far, (x + w) * far) if x + w / 2 < 0.5 else (1 - (1 - x) * far, 1 - (1 - x - w) * far)
+        left, right = min(left, ends[0]), max(right, ends[1])
+    left = 0.0 if x <= 0.0005 else max(0.0, math.floor(left * 1e4 + 1e-3) / 1e4)
+    right = 1.0 if x + w >= 0.9995 else min(1.0, math.ceil(right * 1e4 - 1e-3) / 1e4)
+    return [round(left, 4), y, round(right - left, 4), h]
+
+
+def shown(kept, part) -> list:
+    """The boxes a new clip of the format ``part`` gets: one for each place, though two formats have an entry for it."""
+    out = []
+    for e in kept:
+        box = here(e, part)
+        if not has_box([b for b, of in out if of != e[4:]], box):
+            out.append((box, e[4:]))
+    return [b for b, _of in out]
 
 
 class _Right:
@@ -46,13 +120,31 @@ def _aside(box) -> list:
 
 
 class KeptBoxes:
-    def __init__(self, boxes=(), known=None):
-        """``boxes`` = the remembered ones this clip got, ``known`` = all that were remembered when it was opened."""
-        boxes, self._me = list(boxes), object()
-        self.known = [entry(b) for b in (boxes if known is None else known)]    # what the window says of a box goes by these
-        self._opened = [_Link(place(b), _Right(entry(b), self._me) if entry(b) in self.known else None, True) for b in boxes]
+    def __init__(self, boxes=(), known=None, part=None):
+        """``boxes`` = the remembered ones this clip got, ``known`` = all entries there were when it was opened, ``part`` = the
+        format of its recording (None: the boxes are the entries)."""
+        boxes, self._me, self.part = list(boxes), object(), part
+        self.known = [self._entry(b) for b in boxes] if known is None else \
+            [list(e) if len(e) == 5 else entry(e) for e in known]                # what the window says of a box goes by these
+        self._opened = []
+        for b in boxes:
+            own = next((e for e in reversed(self.known) if here(e, part) in (place(b), entry(b))), None)
+            self._opened.append(_Link(place(b), None if own is None else _Right(own, self._me), True))
         self._links = list(self._opened)
         self._steps, self._undone = [], []      # [[before, after, what is asked, what was done, links and known before] …]
+
+    def _entry(self, box) -> list:
+        """What the list gets for a box of this clip."""
+        return entry(box) + ([] if self.part is None else [self.part])
+
+    def near(self, entries, box) -> list:
+        """Those of ``entries`` that put a box where ``box`` is in this clip."""
+        return [e for e in entries if has_box([here(e, self.part)], box)]
+
+    def unsure(self) -> bool:
+        """This clip has a box of which is not known for which format it is."""
+        return self.part is not None and any(k.right is not None and k.right.entry is not None and len(k.right.entry) == 4
+                                             for k in self._links)
 
     def shows(self, boxes):
         """The clip has other boxes now (a project's), only ``boxes`` are remembered ones, of those it was opened with. What the
@@ -94,15 +186,15 @@ class KeptBoxes:
             return None
         i = kept.index(what)
         rest = kept[:i] + kept[i + 1:]
-        for b in [entry(b) for b in others if has_box([what], entry(b))]:
-            if not has_box(rest, b):
+        for b in [entry(b) for b in others if self.near([what], entry(b))]:
+            if not self.near(rest, b):
                 return None
-            self._shared([k for k in rest if has_box([k], b)])
+            self._shared(self.near(rest, b))
         return i
 
     def _put(self, kept, box, i, then):
         """``box`` is remembered: by the entry that is there already, else by its own at ``i``. What was put in, or None."""
-        new, there = entry(box), [b for b in kept if has_box([b], entry(box))]
+        new, there = self._entry(box), self.near(kept, entry(box))
         self._shared(there or [new])
         if not there:
             kept.insert(i, new)
@@ -148,8 +240,10 @@ class KeptBoxes:
             link = None if old is None or box_window(old) is not None else self._take(old, others)
             if what == "forget":
                 gone = self._entry_of(kept, link, old)
-                while (i := self._loose(kept, gone, others)) is not None:
-                    done.append((kept.pop(i), None, i, None))
+                same = [] if gone is None else [e for e in self.near(kept, here(gone, self.part)) if e[4:] != gone[4:]]
+                for e in [gone, *same]:                                  # one of another format there would bring it back
+                    while (i := self._loose(kept, e, others)) is not None:
+                        done.append((kept.pop(i), None, i, None))
                 continue
             if what == "move" and link is None:                          # not a remembered one
                 continue
@@ -173,21 +267,20 @@ class KeptBoxes:
                 for right in [r for r in list(_rights) if r.entry == gone and r.of is not self._me]:
                     right.moved = True
             if new is not None:
-                then = link.then if link is not None else bool(back) and has_box(kept, entry(new))
+                then = link.then if link is not None else bool(back) and bool(self.near(kept, entry(new)))
                 came = self._put(kept, new, len(kept) if gone is None else i, then)
                 if then:                                                 # one of last time's stays that at its new place
-                    self.known.append(entry(new))
+                    self.known.append(self._entry(new))
             if gone or came:
                 done.append((gone, came, kept.index(came) if came else i, self._links[-1].right if came else None))
         return kept
 
-    @staticmethod
-    def _entry_of(kept, link, box):
+    def _entry_of(self, kept, link, box):
         """The entry a box that is not wanted any more stands for: its own, without one that at its place or beside it."""
         if link is not None and link.right is not None and link.right.entry is not None:
             return link.right.entry
-        near = [b for b in kept if has_box([b], place(box))]
-        return place(box) if place(box) in near else near[0] if near else None
+        near = self.near(kept, place(box))
+        return next((e for e in near if here(e, self.part) == place(box)), near[0] if near else None)
 
     def went(self, kept, before, now, back: bool) -> list:
         """Undo (``back``) or redo took the clip's boxes from ``before`` to ``now``: the list follows by the step recorded for

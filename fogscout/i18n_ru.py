@@ -4929,6 +4929,8 @@ T = {
         'Больше не запоминать',
     'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
         'Убрать только в этом клипе — в следующем область появится снова.',
+    'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
+        'Сохранённая область осталась от прежней версии — проверьте, на месте ли она здесь. После перемещения она подойдёт для любого формата кадра.',
     'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
         'Область убрана только в этом клипе — в следующем она появится снова.',
     'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':

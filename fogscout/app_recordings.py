@@ -2406,12 +2406,16 @@ class RecordingsTab:
             return None
         return path
 
+    def _boxes_kept(self) -> list:
+        from .keptboxes import remembered
+        return remembered(self.settings.get("clip_censor_boxes"), self.settings.get("clip_censor_formats"))
+
     def _clip_window(self, r, path, **extra):
         """The compact editor (``compact=True``, beside a table) or, 1.16, the full editor window
         (qt_editor.EditorWindow) for recording ``r`` at ``path``."""
         self._rec_protect(path)                                  # FSC-0086: before it is open, not at the next tick
-        from .clipedit import ANALYSIS_DIR, CLIPS_DIR, renewed_boxes
-        kept, on = renewed_boxes(self.settings.get("clip_censor_boxes")), bool(self.settings.get("clip_censor_on", False))   # 1.7.2
+        from .clipedit import ANALYSIS_DIR, CLIPS_DIR
+        kept, on = self._boxes_kept(), bool(self.settings.get("clip_censor_on", False))   # 1.7.2
         hide = {"censor_boxes": kept, "censor_on": on, "censor_style": str(self.settings.get("clip_censor_style", "pixel"))}
         seen = extra.pop("seen", None)                          # FSC-0080: the compact editor it goes on from
         if seen is not None:
@@ -2441,7 +2445,7 @@ class RecordingsTab:
                          encoding=encoders.from_settings(self.settings),                      # 1.15
                          sound_known=self._sound_known, **hide, **extra)                    # FSC-0021
         win.on_saved = lambda out: self._clip_saved(r, out, win)              # 1.8.13: into the clips list
-        win.kept_now = lambda: self.settings.get("clip_censor_boxes")          # FSC-0080: as it is at that moment
+        win.kept_now = self._boxes_kept                                       # FSC-0080: as it is at that moment
         win.purpose_now = lambda: self.settings.get("clip_purpose")
         win.mix_now = self.settings.get
         win.round_now = lambda: bool(self._hist)

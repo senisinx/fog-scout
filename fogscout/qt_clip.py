@@ -1598,12 +1598,13 @@ class ClipBase(QWidget):
         # from encoders.detect (once per program run, in a thread – the first editor shows the CPU until then)
         self._encoding = encoding if isinstance(encoding, encoders.Encoding) else encoders.Encoding(hw="auto")
         self._avail = encoders.known(self.ffmpeg)
-        self._censor_boxes = clipedit.renewed_boxes(           # 1.62.11: the names box of older versions is
-            [list(b) for b in (censor_boxes or ()) if len(b) == 4])            # today's (the first name too)
+        self._part = clipedit.game_part(self.info.width, self.info.height)    # FSC-0086: the boxes lie where they do …
+        entries = keptboxes.remembered(censor_boxes)                           # … in a recording of another format
+        self._censor_boxes = keptboxes.shown(entries, self._part)
         # FSC-0080: the boxes remembered for the next clip are changed, never replaced by this clip's (_boxes_changed)
         self.kept_now = None                # () → the setting as it is now: another editor may have changed it
-        self._kept = [list(b) for b in self._censor_boxes]                # … without that, as this window knows it
-        self._keep = keptboxes.KeptBoxes(self._censor_boxes, kept_known)  # … and which entries are this window's
+        self._kept = [list(e) for e in entries]                           # … without that, as this window knows it
+        self._keep = keptboxes.KeptBoxes(self._censor_boxes, entries if kept_known is None else kept_known, self._part)  # … whose
         self._boxes_seen, self._forgets = [], False
         self._mix_on = {k: bool((mix_on or {}).get(k, True)) for k in obsrec.SOURCES}     # 1.8.6: sound mix
         self._mix_vol = {k: int((mix_vol or {}).get(k, 100) or 0) for k in obsrec.SOURCES}
@@ -1634,6 +1635,7 @@ class ClipBase(QWidget):
         self.preview.last_time = [list(b) for b in self._censor_boxes] if self._labels_boxes() else []
         self._boxes_seen = [list(b) for b in self.preview.boxes]
         self.preview.set_look(self._censor_on, self._censor_style)
+        self._boxes_to_check()
         if not self.info.ok or not self.ffmpeg:
             self.status.setText(_("Datei nicht lesbar oder ffmpeg fehlt – keine Vorschau."))
             self.save_btn.setEnabled(False)
@@ -2162,21 +2164,29 @@ class ClipBase(QWidget):
         """FSC-0080: remembered boxes carry a label here."""
         return True
 
+    def _boxes_to_check(self):
+        """FSC-0086: nobody knows for which picture format a box of older versions was made – the user sees it."""
+        if self._labels_boxes() and self._keep.unsure():
+            self.status.setText(_("Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. "
+                                  "Einmal verschoben gilt er für jedes Bildformat."))
+
     def _kept_list(self) -> list:
-        kept = self.kept_now() if self.kept_now is not None else self._kept
-        return clipedit.renewed_boxes([list(b) for b in (kept or ()) if len(b) == 4])
+        """The entries (keptboxes.remembered)."""
+        return keptboxes.remembered(self.kept_now() if self.kept_now is not None else self._kept)
 
     def _keep_boxes(self, kept, new):
         if new != kept:
             self._kept = new
-            self._setting("clip_censor_boxes", [list(b) for b in new])
+            boxes, formats = keptboxes.saved(new)
+            self._setting("clip_censor_formats", formats)
+            self._setting("clip_censor_boxes", boxes)
 
     def _boxes_changed(self):
         before, after = self._boxes_seen, [list(b) for b in self.preview.boxes]
         kept = self._kept_list()
         new = self._keep.change(kept, before, after, self._forgets)
         if len(after) == len(before) - 1 and not self._forgets \
-                and any(b not in after and len(b) == 4 and clipedit.has_box(self._keep.known, b) and clipedit.has_box(new, b) for b in before):
+                and any(b not in after and len(b) == 4 and self._keep.near(self._keep.known, b) and self._keep.near(new, b) for b in before):
             self.status.setText(_("Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da."))
         self._boxes_seen = after
         self._keep_boxes(kept, new)
@@ -2233,8 +2243,9 @@ class ClipBase(QWidget):
     def hand_over(self, kept, on: bool) -> dict:
         """FSC-0080: how „Grosser Editor …“ opens this clip: with what is hidden here, and what was remembered elsewhere (``kept``
         = the setting of now, ``on`` = hiding is switched on there) since this one was opened."""
-        known = self._keep.known
-        return {"censor_boxes": [list(b) for b in self.preview.boxes] + [b for b in kept if not clipedit.has_box(known, b)],
+        known, own = self._keep.known, [] if self._part is None else [self._part]
+        return {"censor_boxes": [list(b) + own for b in self.preview.boxes]
+                + [e for e in kept if not self._keep.near(known, keptboxes.here(e, self._part))],
                 "kept_known": known + kept, "censor_on": on or self._censor_on, "censor_style": self._censor_style}
 
     def sound_over(self) -> tuple:
@@ -3565,6 +3576,7 @@ class ClipWindow(ClipBase):
         if self.sharing:
             self._view_timer.start()
         self.preview.last_time = [list(b) for b in self._censor_boxes] if self._labels_boxes() else []
+        self._boxes_to_check()
         self._share_look()
         if self.info.ok:
             self.goto(self.timeline.pos)                      # the paused picture of the player has no boxes on it

@@ -4929,6 +4929,8 @@ T = {
         'Non ricordare più',
     'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
         "Rimuovi solo in questa clip: nella prossima il riquadro c'è di nuovo.",
+    'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
+        "Un riquadro memorizzato viene da una versione precedente: controlla che qui sia nel punto giusto. Una volta spostato, vale per ogni formato dell'immagine.",
     'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
         "Riquadro rimosso solo in questa clip: nella prossima c'è di nuovo.",
     'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
