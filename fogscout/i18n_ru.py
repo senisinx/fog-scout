@@ -7397,6 +7397,8 @@ T = {
         'очередь сейчас не читается',
     'Tageskontingent aufgebraucht':
         'дневная квота исчерпана',
+    'YouTube: nicht herausgenommen – {file}: {why}':
+        'YouTube: не убрано из очереди — {file}: {why}',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube: не поставлено в очередь — {file}: {why}',
     'Wartende YouTube-Uploads':

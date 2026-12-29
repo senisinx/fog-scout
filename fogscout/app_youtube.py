@@ -3,6 +3,7 @@ secret, login, privacy, status), the events of the ``ytupload.Uploader`` thread,
 tab needs (enqueue a clip or a round, links of uploaded videos)."""
 from __future__ import annotations
 
+import dataclasses
 import os
 import time
 from types import SimpleNamespace
@@ -439,8 +440,10 @@ class YouTubeUpload:
             self.youtube.remove(*held, only=lambda j: j.held)
             self._log(_("YouTube: {n} Uploads von früher aus der Warteschlange genommen.", n=len(held)), "System")
             return
-        folder = self.recorder.folder() or ""                      # FSC-0071: once – it asks every drive letter
-        lost = self.youtube.release({rel: self._yt_ident(rel, folder) for rel in held})
+        place, folder = self.recorder.place, self.recorder.folder() or ""      # FSC-0071: once – it asks every drive letter
+        if place != self.recorder.place:                           # another one was chosen just then: which it was is not known
+            place = ""
+        lost = self.youtube.release({rel: self._yt_ident(rel, folder) for rel in held}, place)
         if len(held) > len(lost):
             self._log(_("YouTube: {n} Uploads von früher freigegeben.", n=len(held) - len(lost)), "System")
         if lost:
@@ -537,7 +540,18 @@ class YouTubeUpload:
         yt = getattr(self, "youtube", None)
         if yt is None or rel not in self._yt_queued:
             return
-        stored = yt.remove(rel.replace(os.sep, "/"), only=lambda j: yt.here(j.folder, self.recorder.place))
+        name = rel.replace(os.sep, "/")
+        meant = [j for j in yt.jobs if j.rel == name and self._yt_near(j.folder)]
+        if len(meant) > 1:                                        # FSC-0087: of several folders – the one of this very file
+            now = self._yt_ident(rel)
+            same = [j for j in meant if ytupload.alike(j.ident, now)] or meant
+            meant = same if len(same) == 1 else [j for j in same if yt.here(j.folder, self.recorder.place)]
+            if len(meant) != 1:
+                text = _("YouTube: nicht herausgenommen – {file}: {why}", file=os.path.basename(rel), why=self._yt_unread())
+                self._log(text, "Fehler")
+                self._inform(_("YouTube"), text)
+                return
+        stored = yt.remove(name, only=lambda j: any(j is m for m in meant))
         self._yt_queued.discard(rel)
         self._rec_dirty = True
         self._log(_("YouTube: aus der Warteschlange genommen – {file}", file=os.path.basename(rel)), "System")
@@ -560,9 +574,10 @@ class YouTubeUpload:
         # FSC-0087: nor one of a folder that only may be the one of now; its path is asked for right after another was chosen
         if key is None:
             meant = not os.path.isabs(name) or self._in_clips(name)
-        else:
-            meant = self.youtube.here(key.place, self.recorder.place) or \
-                self._yt_near(key.place) and os.path.isabs(name) and self._in_clips(name)
+        elif not (meant := self.youtube.here(key.place, self.recorder.place)):
+            meant = filekey.may_be(key.place, self.recorder.place) and os.path.isabs(name) and self._in_clips(name) and \
+                filekey.clip_place(name) == key.place
+            key = dataclasses.replace(key, place=self.recorder.place)      # by this name the uploads know it
         if not meant:
             return
         self._yt_enqueue("clip", f"{obsrec.CLIPS_DIR}/{os.path.basename(name)}", label, role, killer, t, seconds,

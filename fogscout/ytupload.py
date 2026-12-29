@@ -978,12 +978,14 @@ class Uploader(threading.Thread):
         with self._lock:
             return [j.rel for j in self.jobs if j.held]
 
-    def release(self, idents: dict) -> list:
+    def release(self, idents: dict, place: str = "") -> list:
         """The user's yes to all that is held. ``idents``: rel -> which file it is now (``identity``), for those stored
-        without one; what has none even so goes out – returned."""
+        without one; what has none even so goes out – returned. ``place``: the folder they were looked at in."""
         with self._lock:
             for j in self.jobs:
                 if j.held:
+                    if not (j.ident or j.folder) and idents.get(j.rel):
+                        j.folder = place
                     j.ident = j.ident or str(idents.get(j.rel) or "")
                     j.held = not j.ident
             lost = self.held()
@@ -1335,7 +1337,9 @@ class Uploader(threading.Thread):
             if not ident:                                 # nothing to compare: its path has to do
                 return "" if folder and folder == self._path else None
             own = obsrec.folder_at(folder) if folder and folder != self._path else None
-            return None if own and look(own, rel, ident) is not None else look(self.folder, rel, ident)
+            if own and ("|" in folder and filekey.place_at(own) != filekey.place_at(self.folder) or look(own, rel, ident) is not None):
+                return None                               # it is there, and another one
+            return look(self.folder, rel, ident)
         found = {d["id"]: now for d in list(self.told.values())
                  if (now := of_now(d.get("folder", ""), d["rel"], d.get("ident", ""))) is not None}
         jobs = [(j, now) for j in self.jobs if (now := of_now(j.folder, j.rel, j.ident)) is not None]

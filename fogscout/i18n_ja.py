@@ -7397,6 +7397,8 @@ T = {
         '今は待機リストを読み取れません',
     'Tageskontingent aufgebraucht':
         '1 日の割り当てを使い切りました',
+    'YouTube: nicht herausgenommen – {file}: {why}':
+        'YouTube：待機リストから削除されませんでした – {file}：{why}',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube：待機リストに追加されませんでした – {file}：{why}',
     'Wartende YouTube-Uploads':

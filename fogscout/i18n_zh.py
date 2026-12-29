@@ -7397,6 +7397,8 @@ T = {
         '队列目前无法读取',
     'Tageskontingent aufgebraucht':
         '每日配额已用完',
+    'YouTube: nicht herausgenommen – {file}: {why}':
+        'YouTube：未从队列中移除 – {file}：{why}',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube：未加入队列 – {file}：{why}',
     'Wartende YouTube-Uploads':

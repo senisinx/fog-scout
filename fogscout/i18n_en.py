@@ -5838,6 +5838,8 @@ EN = {
         'the queue cannot be read right now',
     'Tageskontingent aufgebraucht':
         'daily quota used up',
+    'YouTube: nicht herausgenommen – {file}: {why}':
+        'YouTube: not taken out – {file}: {why}',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube: not queued – {file}: {why}',
     'Wartende YouTube-Uploads':

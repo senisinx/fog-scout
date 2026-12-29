@@ -7397,6 +7397,8 @@ T = {
         'al momento la coda non è leggibile',
     'Tageskontingent aufgebraucht':
         'quota giornaliera esaurita',
+    'YouTube: nicht herausgenommen – {file}: {why}':
+        'YouTube: non rimosso dalla coda – {file}: {why}',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube: non messo in coda – {file}: {why}',
     'Wartende YouTube-Uploads':

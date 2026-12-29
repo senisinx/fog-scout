@@ -1900,14 +1900,15 @@ class Recorder(threading.Thread):
                    **({"old": old, "place": self._place(folder)} if hit.file != old else {}))
         self._look_at_space(force=True)
 
-    def _set_link(self, kind, rel, video_id, ident="", place=""):
-        copy, asked, place = bool(ident) and not place, place, place or self.place
+    def _set_link(self, kind, rel, video_id, ident="", place="", copy=None):
+        """``copy``: ``place`` is only where a copy of the file was looked for the first time – that folder, whatever is chosen since."""
+        copy, place = bool(ident) and not place if copy is None else copy, place or self.place
         if self._links.get((place, kind, rel), video_id) != video_id:      # FSC-0073: a newer upload of the file came up since
             return
         named = self._named(place)
         folder = self._at(named)
         if folder is None:                                  # FSC-0071: the drive is away – not forgotten in this session
-            self._later(lambda: self._set_link(kind, rel, video_id, ident, asked))      # FSC-0087: a copy stays one
+            self._later(lambda: self._set_link(kind, rel, video_id, ident, place, copy))
             return
         there, name = readable(folder), rel
         try:
@@ -1927,7 +1928,7 @@ class Recorder(threading.Thread):
             if copy and sure and not found:                 # another folder than it was uploaded from: it stays noted
                 return
         if not (found or sure):
-            self._later(lambda: self._set_link(kind, rel, video_id, ident, asked))
+            self._later(lambda: self._set_link(kind, rel, video_id, ident, place, copy))
             return
         self._post("changed", what="link", file=name or rel, item=kind, id=video_id,     # "kind" is the callback's own name
                    # FSC-0073: written in another folder than the one of now; FSC-0087: or nowhere, the name is another file's
@@ -1936,13 +1937,18 @@ class Recorder(threading.Thread):
     @staticmethod
     def _renamed(kind, rel, folder, ident) -> str | None:
         """FSC-0087: the name the recording has by now that was ``rel`` (moved into or out of FARMING_DIR, _set_farming): the same
-        but for the number _move_new may have given it. "" = none, None = several may be it."""
+        but for the numbers _move_new may have given it. "" = none, None = several may be it."""
         def base(name):
             stem, ext = os.path.splitext(os.path.basename(name))
-            return os.path.normcase(_COPY_RE.sub("", stem) + ext)
+            while _COPY_RE.search(stem):
+                stem = _COPY_RE.sub("", stem)
+            return os.path.normcase(stem + ext)
+
+        def other(name):                                    # in the other folder; in this one only with a full identity
+            return os.path.dirname(name) != os.path.dirname(rel) or ident.count("-") > 1
         hits = set()
         for name in {r.file for r in load_index(folder, strict=True) if r.file} - {rel} if kind != "clip" else ():
-            path = rel_path(folder, name) if base(name) == base(rel) else None
+            path = rel_path(folder, name) if base(name) == base(rel) and other(name) else None
             try:
                 if path and fsops.same_file(ident, fsops.identity(os.stat(path))):
                     hits.add(name)

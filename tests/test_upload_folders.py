@@ -232,6 +232,48 @@ def test_taking_one_out_never_takes_those_of_other_folders(small, tmp_path, thre
     assert len(d.up.jobs) == 2
 
 
+def test_taken_out_is_taken_out_right_after_the_drive_is_back(small, tmp_path, three, sticks):
+    """The folder is chosen by its path, the upload names the volume, and the thread has not looked again."""
+    a = three[0]
+    d, app = _app_on(tmp_path, a)
+    d.up.add(_job_in(a, filekey.place_at(a)))
+    d.up.set_state(False, obsrec.SOURCES, None, app.recorder.place)
+    d.drain()
+    app._yt_mirror(d.up.rows())
+    assert REL in app._yt_queued
+    app._yt_dequeue(REL)
+    assert not d.up.jobs and REL not in app._yt_queued
+
+
+def test_one_of_two_drives_with_one_letter_is_taken_out(small, tmp_path, three):
+    """One upload is known by the path only, the other by the volume that has this path now."""
+    a, b, _c = three
+    d, app = _app_on(tmp_path, b)
+    d.up.jobs = [_job_in(a, filekey.place_of("", "", b)), _job_in(b, filekey.place_at(b))]
+    app._yt_queued = {REL}
+    app._yt_dequeue(REL)
+    assert [j.ident for j in d.up.jobs] == [yt.identity(os.stat(os.path.join(a, REL)))]
+    d.up.jobs = [_job_in(a, filekey.place_of("", "", b)), _job_in(a, filekey.place_at(b))]
+    app._inform = lambda *_a: None
+    app._yt_queued = {REL}
+    app._yt_dequeue(REL)                                      # neither is this file: nothing is said to be done
+    assert len(d.up.jobs) == 2 and REL in app._yt_queued and "nicht herausgenommen" in app.logs[-1]
+
+
+def test_a_clip_goes_up_when_the_volume_was_not_known_at_first(small, tmp_path, three, sticks):
+    a = three[0]
+    sticks["V"] = None
+    d, app = _app_on(tmp_path, a)
+    sticks["V"] = a
+    app._yt_takes_clips = lambda: True
+    path = os.path.join(a, REL)
+    app._yt_auto_clip(path, "", "", "", 1.0, key=filekey.of_clip(path, filekey.clip_place(path)))
+    assert "|" in filekey.place_at(a) and [j.folder for j in d.up.jobs] == [app.recorder.place]
+    d.run()
+    app.pump()
+    assert _yt_in(a) == "vids1"
+
+
 @pytest.mark.parametrize("volumes", [True, False])
 def test_a_drive_that_is_away_is_not_another_folder(small, tmp_path, three, sticks, volumes):
     a = three[0]
@@ -264,6 +306,16 @@ def test_the_folder_a_job_turns_out_to_be_of_is_stored_at_once(small, tmp_path, 
     with open(os.path.join(a, REL), "rb") as fh:
         d.up._bind(job, "ident", fh)
     assert _kept(d.store)["jobs"][0]["folder"] == filekey.place_of("", "", a)
+
+
+def test_the_yes_to_an_old_upload_says_the_folder_too(small, tmp_path, two):
+    a, _b = two
+    _store(tmp_path, [_job_row(ident="", held=True)])
+    d, app = _app_on(tmp_path, a)
+    d.up.set_paused(True)
+    app._yt_held_answer(True)
+    [row] = _kept(d.store)["jobs"]
+    assert (row["folder"], row["ident"], row["held"]) == (filekey.place_of("", "", a), yt.identity(os.stat(os.path.join(a, REL))), False)
 
 
 def test_another_folder_is_told_to_the_uploads_at_once(small, tmp_path, two):
@@ -462,7 +514,8 @@ def test_a_link_follows_its_recording_into_the_farming_folder(small, tmp_path, m
 
 @pytest.mark.parametrize("others, name, left", [
     (["other.mkv"], "", 1), (["Farming/r.mkv"], "Farming/r.mkv", 0), (["other.mkv", "Farming/r (2).mkv"], "Farming/r (2).mkv", 0),
-    (["Farming/r.mkv", "Farming/r (2).mkv"], "", 1)])
+    (["Farming/r.mkv", "Farming/r (2).mkv"], "", 1), (["other.mkv", "Farming/r (2) (2).mkv"], "Farming/r (2) (2).mkv", 0),
+    (["other.mkv", "r (2).mkv"], "", 0)])
 def test_a_link_of_a_moved_recording_never_goes_to_another_round(small, tmp_path, others, name, left):
     """Same size and time, and the link is one of an older version: only the name tells them apart, or nothing does."""
     folder = str(tmp_path / "A")
@@ -488,8 +541,12 @@ def test_a_link_for_a_copy_is_no_other_after_the_drive_was_away(small, tmp_path,
     monkeypatch.setattr(rec, "_at", lambda _place: None)
     rec._set_link("clip", REL, "vid", ident, "")
     monkeypatch.setattr(rec, "_at", at)
+    os.makedirs(tmp_path / "C" / "Clips")
+    shutil.copy2(os.path.join(a, REL), str(tmp_path / "C" / "Clips"))
+    _clip_entry(_at(str(tmp_path / "C")), kind="clip")
+    app.recorder.cfg = _cfg(False, tmp_path / "C", "")        # chosen meanwhile: not asked about
     late.pop()()
-    assert not said and not late and _yt_in(b) == ""          # B has no copy of it: nothing is confirmed
+    assert not said and not late and _yt_in(b) == _yt_in(str(tmp_path / "C")) == ""      # B has no copy: nothing is confirmed
 
 
 # ------------------------------------------------------------------ queues an earlier version stored
