@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Clip nella cartella giusta 1.63.19** – Se cambi la cartella delle registrazioni mentre un clip viene esportato, ora il clip compare nella cartella in cui è stato salvato. Anche un clip terminato solo dopo la chiusura di Fog Scout ora compare con la sua partita.
 - **Loadout con HUD più piccolo 1.63.18** – I loadout ora compaiono anche quando la dimensione dell'HUD in Dead by Daylight è impostata sotto il 100 %.
 - **Contatti in Fog Scout 1.63.17** – Nelle impostazioni, nella sezione delle informazioni, ora trovi a chi scrivere per domande, errori e idee: il nome Discord da copiare, il profilo Discord e la pagina su GitHub.
 - **Coda di YouTube: conteggio giornaliero più preciso 1.63.16** – Un caricamento che non è nemmeno partito non conta più nella quota giornaliera. Inoltre piccole correzioni alla coda e alla cronologia delle partite.
