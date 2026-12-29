@@ -6,7 +6,7 @@ from __future__ import annotations
 import html
 import sys
 
-from PySide6.QtCore import QEvent, QSize, Qt, QTimer
+from PySide6.QtCore import QEvent, QSize, Qt
 from PySide6.QtGui import QColor, QContextMenuEvent, QPainter
 from PySide6.QtWidgets import (QAbstractItemView, QAbstractScrollArea, QHBoxLayout, QPlainTextEdit, QProgressBar, QPushButton, QSizePolicy, QTreeWidget, QTreeWidgetItem,
                                QVBoxLayout, QWidget, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QToolTip)
@@ -15,7 +15,7 @@ from . import qt_icons, qt_theme
 from .catalog import shown
 from .qt_layouts import FlowRow, TileGrid
 from .i18n import _
-from .qt_common import TitleRow, _label, _card, _set, _tip
+from .qt_common import TitleRow, later, _label, _card, _set, _tip
 from .textnorm import fmt_duration
 
 
@@ -1463,7 +1463,7 @@ class RegionCards(QWidget):
     def changeEvent(self, e):
         super().changeEvent(e)
         if e.type() in (QEvent.StyleChange, QEvent.FontChange):      # the text zoom sets a new style sheet
-            QTimer.singleShot(0, self, self._fit)
+            later(0, self, self._fit)
 
     def showEvent(self, e):
         super().showEvent(e)
