@@ -110,17 +110,22 @@ def nice_top(v: float, step: float, floor: float) -> float:
     return max(floor, math.ceil(max(0.0, v) / step) * step)
 
 
-def system_chart(cid: str, values) -> Chart:
+SYSTEM_FIELDS = {"fps": "fps", "gpu": "gpu_temp", "cpu": "cpu_load"}      # what fills them (sysinfo.FIELDS)
+
+
+def system_chart(cid: str, values, missing: bool = False) -> Chart:
+    """The readings so far; ``missing``: none right now – the curve stays, without a figure (FSC-0074: never "–")."""
     pts = buckets(values)
+    last = None if missing or not pts else pts[-1]
     if cid == "fps":
         hi = nice_top(max(pts), 30, 60) if pts else 60
-        c = Chart("fps", "line", pts, 0, hi, (0, hi / 2, hi), value=f"{pts[-1]:.0f}" if pts else "–")
+        c = Chart("fps", "line", pts, 0, hi, (0, hi / 2, hi), value="" if last is None else f"{last:.0f}")
     elif cid == "gpu":
         hi = nice_top(max(pts), 10, 90) if pts else 90
-        c = Chart("gpu", "line", pts, 30, hi, (30, hi), value=f"{pts[-1]:.0f} °C" if pts else "–")
+        c = Chart("gpu", "line", pts, 30, hi, (30, hi), value="" if last is None else f"{last:.0f} °C")
     else:
-        c = Chart("cpu", "line", pts, 0, 100, (0, 50, 100), value=f"{pts[-1]:.0f} %" if pts else "–")
-    return c if len(pts) >= 2 else Chart(c.id, "line", (), c.lo, c.hi, c.ticks)
+        c = Chart("cpu", "line", pts, 0, 100, (0, 50, 100), value="" if last is None else f"{last:.0f} %")
+    return c if len(pts) >= 2 else Chart(c.id, "line", (), c.lo, c.hi, c.ticks, value=c.value)
 
 
 def score_chart(totals: dict, role: str) -> Chart:

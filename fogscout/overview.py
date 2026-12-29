@@ -688,7 +688,8 @@ def _system_rows(app, now: float, is_win: bool) -> tuple[list, str]:
                                                ("GPU", s.gpu_temp, s.gpu_load, sysinfo.GPU_WARM, sysinfo.GPU_HOT,
                                                 s.gpu_power)):
         parts = ([f"{temp:.0f} °C"] if temp is not None else []) + ([f"{load:.0f} %"] if load is not None else []) \
-            + ([f"{power:.0f} W"] if power is not None else [])
+            + ([f"{power:.0f} W"] if power is not None else
+               [_("{n} % Leistung", n=f"{s.gpu_share:.0f}")] if name == "GPU" and s.gpu_share is not None else [])
         if parts:
             rows.append((name, " · ".join(parts), None if load is None else load / 100,
                          sysinfo.temp_colour(temp, warm, hot) if temp is not None else None))
@@ -702,7 +703,7 @@ def _system_rows(app, now: float, is_win: bool) -> tuple[list, str]:
     if s.throttle:
         note = _("GPU DROSSELT (TEMP.)") if s.throttle == "thermal" else _("GPU DROSSELT (HW)")
     if not s.hwinfo and not getattr(app.sysmon, "hwinfo_seen", False):     # 1.8.86: say what is missing, and why
-        hw = _("HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen.")
+        hw = _("HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung und FPS fehlen.")
         note = f"{note} · {hw}" if note else hw
     return rows, note
 

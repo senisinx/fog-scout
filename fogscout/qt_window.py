@@ -208,7 +208,8 @@ SPECS = {
                   ("hint", "ov.sys_text"), ("hint", "ov.sys_hint"), ("check", "ov.hud_backdrop"),
                   ("sub", N_("Zeilen")),
                   ("check", "ov.hud_row_cpu"), ("check", "ov.hud_row_gpu"), ("check", "ov.hud_row_spot"),
-                  ("check", "ov.hud_row_vram"), ("check", "ov.hud_row_ram"), ("check", "ov.hud_row_fps"))),
+                  ("check", "ov.hud_row_vram"), ("check", "ov.hud_row_ram"), ("check", "ov.hud_row_fps"),
+                  ("sub", N_("In jeder Darstellung")), ("check", "ov.hud_row_core"), ("check", "ov.hud_row_power"))),
               ("ov.today_f", N_("Heute"), (
                   ("row", (("label", "ov.today_pos.label"), ("combo", "ov.today_pos"), ("stretch",))),
                   ("check", "ov.today_backdrop"), ("check", "ov.today_streak"))),

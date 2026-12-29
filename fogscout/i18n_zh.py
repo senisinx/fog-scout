@@ -1704,10 +1704,10 @@ T = {
         '{version} 以来的新内容',
     'sofort':
         '即时',
-    'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen.':
-        'HWiNFO 未运行：缺少 CPU 温度、CPU 功耗、核心和 FPS。',
-    'Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen in dieser Runde.':
-        '系统数值：HWiNFO 未运行，本局缺少 CPU 温度、CPU 功耗、核心和 FPS。',
+    'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung und FPS fehlen.':
+        'HWiNFO 未运行：缺少 CPU 温度、CPU 功耗和 FPS。',
+    'Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung und FPS fehlen in dieser Runde.':
+        '系统数值：HWiNFO 未运行，本局缺少 CPU 温度、CPU 功耗和 FPS。',
     'Vorwoche {value}':
         '上周 {value}',
     '{n} Pkt.':
@@ -2847,8 +2847,22 @@ T = {
         '重置自定义大小和旋转',
     'Kartenbild ersetzen …':
         '替换地图图片…',
-    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. GPU-Werte von NVIDIA (Treiber), CPU-Temperatur nur mit HWiNFO („Shared Memory Support“ an) – kein eigener Treiber.':
-        '对局中地图显示在屏幕上时位于黑边中。GPU 数值来自 NVIDIA（驱动程序），CPU 温度仅在使用 HWiNFO 时提供（需开启“Shared Memory Support”），不安装任何自己的驱动程序。',
+    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. Das meiste kommt von Windows und vom NVIDIA-Treiber. CPU-Temperatur, CPU-Leistung, Hotspot und FPS misst nur HWiNFO („Shared Memory Support“ an). Fehlt ein Wert, fehlt auch sein Feld. FPS zeigen auch Steam und die Xbox Game Bar, ohne HWiNFO.':
+        '对局中地图显示在屏幕上时位于黑边中。大部分数值来自 Windows 和 NVIDIA 驱动程序。CPU 温度、CPU 功耗、热点温度和 FPS 只能由 HWiNFO 测量（需开启“Shared Memory Support”）。缺少的数值不会显示对应栏位。没有 HWiNFO 时，也可以用 Steam 和 Xbox Game Bar 查看 FPS。',
+    'Stärkster CPU-Kern (Last)':
+        '最忙的 CPU 核心（负载）',
+    'CPU-Leistung in Watt (HWiNFO)':
+        'CPU 功耗（瓦，HWiNFO）',
+    'In jeder Darstellung':
+        '所有显示方式',
+    'KERN MAX':
+        '最忙核心',
+    '{n} % Leistung':
+        '功耗 {n} %',
+    'Der Prozessorkern mit der meisten Last. DBD nutzt nur wenige Kerne – einer kann voll sein, während die CPU-Last niedrig aussieht. Von HWiNFO, sonst von Windows. Gilt für jede Darstellung. Standard aus.':
+        '负载最高的处理器核心。DBD 只使用少数核心，即使 CPU 负载看起来很低，也可能有一个核心已满载。数据来自 HWiNFO，没有时来自 Windows。适用于所有显示方式。默认关闭。',
+    'Was der Prozessor gerade verbraucht, nur mit HWiNFO. Gilt für jede Darstellung. Standard aus.':
+        '处理器当前的功耗，仅在使用 HWiNFO 时提供。适用于所有显示方式。默认关闭。',
     'Standard (wie ausgeliefert)':
         '标准（初始状态）',
     'Fenster {size}':
@@ -6312,8 +6326,8 @@ T = {
         '最近十分钟的 FPS——仅在 HWiNFO 运行时（与系统数值相同）。',
     'Die Kills jeder Killer-Runde von heute, die neueste hell – aus den Match-Daten der Stats-Seite.':
         '今天每局杀手对局的击杀数，最新一局为浅色——来自统计页面的比赛数据。',
-    'Die Temperatur der Grafikkarte in den letzten zehn Minuten (NVIDIA).':
-        '最近十分钟的显卡温度（NVIDIA）。',
+    'Die Temperatur der Grafikkarte in den letzten zehn Minuten.':
+        '最近十分钟的显卡温度。',
     'Die oben rechts gezählten Punkte je Kategorie deiner Rolle, voll bei 10 000 – braucht das Zählen der Punkte (Einstellungen → Erkennung).':
         '右上角按你角色的类别统计的分数，满分 10,000——需要开启分数统计（设置 → 识别）。',
     'Dunkle Fläche hinter den Diagrammen':
