@@ -111,6 +111,12 @@ def _no_network():
 
 def pytest_sessionfinish(session, exitstatus):
     """A thread that tried it after the last test."""
+    # files left on the clipboard of the "offscreen" platform crash PySide 6.11.2 when Python ends, after the last test (five
+    # lines without this program do). Never the clipboard of a real desktop; the program itself ends with os._exit
+    widgets = sys.modules.get("PySide6.QtWidgets")
+    app = widgets.QApplication.instance() if widgets else None
+    if app is not None and app.platformName() == "offscreen":
+        app.clipboard().clear()
     if NET_ATTEMPTS:
         print("\nnetwork tried after the last test: " + "; ".join(NET_ATTEMPTS))
         session.exitstatus = 1
