@@ -804,13 +804,14 @@ def test_what_was_settled_meanwhile_is_not_said_after_a_later_question(beside):
 
 
 @both
-def test_a_window_with_a_question_open_closes_as_before(beside, how):
+def test_a_window_with_a_question_open_closes_as_before(beside, qapp, how):
     win, made, turn, ticks = beside(censor=True, discord=True)
     turn(win, how)
     win.export_btn.click()
     ticks()
     assert win._project_close_ok() and not made
-    assert win._slot.rescued_seq >= win._slot.latest_seq and win._slot.status == how
+    # closing hands the last state to the thread that writes the local copy
+    assert _pump(qapp, lambda: win._slot.rescued_seq >= win._slot.latest_seq) and win._slot.status == how
 
 
 def test_opening_a_project_takes_its_sound_and_changes_no_setting(qapp, tmp_path, reg):

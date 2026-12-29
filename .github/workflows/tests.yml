@@ -64,8 +64,8 @@ jobs:
   windows:
     name: ${{ matrix.python == '3.12' && 'windows' || format('windows ({0})', matrix.python) }}
     runs-on: windows-latest
-    # the suite takes 20 to 35 minutes here, depending on the runner: at 35 two runs were cut off after the last test, all green
-    timeout-minutes: 44
+    # the suite takes 25 to 45 minutes here, depending on the runner: at 44 two runs were cut off at 98 %, all green
+    timeout-minutes: 60                  # tools/release_checks.py LIMIT waits for it
     strategy:
       fail-fast: false
       matrix:

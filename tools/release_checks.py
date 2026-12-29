@@ -18,9 +18,9 @@ import time
 
 WORKFLOW = ".github/workflows/tests.yml"
 JOBS = ("pytest", "pytest (3.13)", "pytest (3.14)", "windows", "windows (3.14)")   # test_release_checks compares them
-# How long to wait at most: the jobs of tests.yml run side by side and the longest may take 35 minutes (its
+# How long to wait at most: the jobs of tests.yml run side by side and the longest may take 60 minutes (its
 # timeout-minutes); 10 more for a runner to become free. After that something hangs, and waiting on helps nobody.
-LIMIT = 45 * 60
+LIMIT = 70 * 60
 PAUSE = 30                # s between two questions
 PER_PAGE = 100            # the most GitHub gives
 MAX_PAGES = 20
