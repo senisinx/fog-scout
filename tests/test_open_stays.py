@@ -120,8 +120,12 @@ def test_the_page_says_what_it_has_open_before_it_opens_it(page, qapp, monkeypat
     assert _left(app.folder) == ["a.mkv"]
     page.show(None)                                                                 # closed
     app._rec_protect()
-    app.recorder._expire_farming(force=True)
-    assert _left(app.folder) == []
+    assert app.recorder._shown == frozenset()
+
+    def gone():                                                                     # its ffmpeg may hold the file a moment longer
+        app.recorder._expire_farming(force=True)
+        return _left(app.folder) == []
+    assert test_kept_boxes.zoom._pump(qapp, gone, 20)
 
 
 @pytest.mark.skipif(test_kept_boxes.zoom.FF is None, reason="imageio-ffmpeg not installed")
