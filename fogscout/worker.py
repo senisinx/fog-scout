@@ -1078,6 +1078,8 @@ class DetectionWorker(threading.Thread):
                             self._report("Loadouts", traceback.format_exc())
                     events = tracker.update(Signals(t=tick, game=game, foreground=foreground, cursor=pointer,
                                                     banner=banner, obs=obs))
+                    if obs is not None and self._hooks is not None:       # FSC-0097: before a "match_end" below
+                        self._hooks[1].list_shown(not tracker.off_trial)
                     self.watch_status = tracker.describe()
                     interesting = obs is not None and (obs.reason or obs.continue_fit is not None
                                                        or obs.currency_groups or obs.loading)
@@ -1147,8 +1149,10 @@ class DetectionWorker(threading.Thread):
                 score_on = bool(self._score is not None and in_match and watching and not tracker.ended
                                 and self.settings.get("score_track", True)
                                 and (window is not None or source is not None))
-                # 1.57.121: … and the survivor list, when the app uses it (hook stages, unhook timers, chase stop)
+                # 1.57.121: … and the survivor list, when the app uses it (hook stages, unhook timers, chase stop);
+                # FSC-0097: no look while the picture fills the side bars – a trial never does, there is no list then
                 hook_on = bool(self.hook_wanted and self._hooks is not None and in_match and watching
+                               and not tracker.wide
                                and not tracker.ended and (window is not None or source is not None))
                 between = score_on or hook_on
                 deadline = tick + 1.0 / rate
