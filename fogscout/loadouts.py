@@ -135,6 +135,13 @@ HUD_SCALES = (0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.4, 1.6)   # HUD portrait / m
 # centre (x as share of the 16:9 picture's width, y of its height), the rows' step, a portrait's side (of the
 # height); measured on all of the user's HUD pictures (own 608 px, others 726 / 844 / 962 px, 72 px, x 612 px)
 HUD_LIST = (0.0672, 0.4222, 0.0819, 0.05)
+# 1.63.18 (a user's video: every perk read, nobody placed – their HUD is set to 70 %): DBD's own setting for the HUD's
+# size shrinks the list towards the bottom left corner of the picture. A size counts when LIST_ROWS portraits of the
+# menu each fit a row of their own there: this well and this much better than every other portrait. In the video
+# (recoloured by a filter as well) the right ones fit 0.87–0.92
+HUD_SIZES = (1.0, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7)
+LIST_FIT, LIST_LEAD, LIST_ROWS = 0.8, 0.1, 2
+LIST_ALL, LIST_SOME = 12, 4    # looks of a round that try every size: before DBD's list was seen, after it; then every 4th
 TWIN_LINE, TWIN_LEAD = 6, 3   # 1.57.211: alike survivors in the menu – a line of text this long tells them apart, when
                               # it (else the loadout) fits one by this many letters (slots) better than the other
 TWIN_FACE = 0.9               # 1.57.13: two survivors with the same look (user's real menus: 0.97–1.00; others ≤ 0.55)
@@ -1450,12 +1457,29 @@ class HudFinder:
         return out
 
 
-def list_grid(width: int, height: int):
-    """(x, y, step, side) of the own portrait in DBD's survivor list (shares of the picture) at the usual HUD size."""
+def list_grid(width: int, height: int, size: float = 1.0):
+    """(x, y, step, side) of the own portrait in DBD's survivor list (shares of the picture) at the HUD's ``size``
+    (DBD's setting, 1.0 = 100 %)."""
     vw = min(width, height * 16 / 9)
     vx = (width - vw) / 2
     x, y, step, side = HUD_LIST
-    return ((vx + x * vw) / width, y, step, side)
+    return ((vx + x * size * vw) / width, 1 - size * (1 - y), step * size, side * size)
+
+
+def list_rows(frame, faces: dict, size: float) -> dict:
+    """1.63.18: {row: (who, fit)} – the portraits that clearly stand on DBD's list, were the HUD of this ``size``."""
+    gx, gy, step, side = list_grid(frame.shape[1], frame.shape[0], size)
+    fits = {who: [score_at(frame, face, (gx, gy + k * step, side)) for k in range(4)] for who, face in faces.items()}
+    out = {}
+    for k in range(4):
+        order = sorted(fits, key=lambda who: -fits[who][k])
+        if not order or fits[order[0]][k] < LIST_FIT:
+            continue
+        if any(v >= fits[order[0]][k] for j, v in enumerate(fits[order[0]]) if j != k):
+            continue                                  # fits another row as well: says nothing
+        if len(order) < 2 or fits[order[0]][k] - fits[order[1]][k] >= LIST_LEAD:
+            out[k] = (order[0], fits[order[0]][k])
+    return out
 
 
 def list_box(grid, width: int, height: int) -> tuple:
@@ -1541,6 +1565,12 @@ class Votes:
         self._missed = 0                  # 1.57.7: HUD looks in a row that found nothing (at the remembered size)
         self._own_at = None               # 1.57.11: the own portrait's place in the HUD (kept across rounds)
         self._list_seen = False           # 1.57.12: portraits were found on DBD's usual list (kept across rounds)
+        self.size = 1.0                   # 1.63.18: the HUD's size (``HUD_SIZES``, kept across rounds) …
+        self._size_seen = None            # … the one the last look found, with who stood on which row there
+        self._rows_seen: dict = {}
+        self._sized = False               # … this round's portraits were found on the list of that size
+        self._top, self._top_seen = -1, -1     # who stands on the list's top row (two looks), who did in the last look
+        self._list_looks = 0
         self._row = None                  # 1.57.211: the menu row being counted (``_which_twin``)
         self._names_at = None             # 1.57.211: (y, step, {row: name}) read last beside DBD's list (memory only)
         self._twin_rows: dict = {}        # 1.57.13: rows of the list where one of two alike survivors was seen (count)
@@ -1742,6 +1772,8 @@ class Votes:
         left; its portrait need not be seen (hooked or downed all the time). 1.57.36: as the killer all four rows.
         1.57.45: also after a name placed someone (``place_by_names``)."""
         gx, gy, step, side = grid
+        if self._size_seen not in (None, self.size) or self.size != 1.0 and not self._sized:
+            return                                    # 1.63.18: it may be the wrong list (another HUD size)
         if (self._own(gold_only=True) >= 0 or self.killer) and len(self._people) == 4:
             twins = self.twins()
             left = [i for i, p in enumerate(self._people) if p["hud"] is None]
@@ -1915,6 +1947,67 @@ class Votes:
             out.append(f"S{i + 1}{' (eigener)' if row.own else ''}: {where}{fit}, Perks {read}/4, sonst {extra}/4")
         return " · ".join(out) or "–"
 
+    def find_list(self, frame) -> tuple:
+        """1.63.18: (grid of DBD's list, {who: place}) of one look at the HUD. Another size than the one known counts
+        after two looks in a row with the same survivors on the same rows; what was placed on the wrong list is placed again. The survivor on the top row is
+        the own one – also when a colour filter hides the menu's gold (``_own``)."""
+        h, w = frame.shape[:2]
+        faces = {i: p["face"] for i, p in enumerate(self._people) if p["face"] is not None}
+        best, rows = None, {}
+        self._list_looks += 1
+        seldom = self._list_looks % 4 != 0
+        few = self._size_seen is None and seldom and self._list_looks > (LIST_SOME if self._list_seen else LIST_ALL)
+        for size in (self.size,) + tuple(s for s in HUD_SIZES if s != self.size):
+            if size != self.size and (few or len(faces) < LIST_ROWS
+                                      or best == self.size and (self.size == 1.0 or seldom)):
+                break                                     # it stands where it was (a smaller one is checked now and then)
+            on = list_rows(frame, faces, size)
+            if len(on) >= LIST_ROWS and (len(on), sum(v for _w, v in on.values())) > (
+                    len(rows), sum(v for _w, v in rows.values())):
+                best, rows = size, on
+        seen, self._size_seen = self._size_seen, best
+        before, self._rows_seen = self._rows_seen, {k: who for k, (who, _v) in rows.items()}
+        if best is not None and best != self.size:
+            if seen != best or sum(before.get(k) == who for k, who in self._rows_seen.items()) < LIST_ROWS:
+                rows = {}
+            else:
+                self.size = best
+                self._hud_seen, self._own_at, self._list_seen, self._twin_rows = {}, None, False, {}
+                self._ratio, self._last_seen, self._missed = None, None, 0
+                self._names_at, self._name_seen = None, {}         # read beside the wrong list
+                self._top = self._top_seen = -1
+                for p in self._people:
+                    p["hud"] = None
+        self._sized = self._sized and best in (None, self.size) or best == self.size
+        self._note_top(rows[0][0] if 0 in rows and not self.killer else -1)
+        gx, gy, step, side = grid = list_grid(w, h, self.size)
+        if self.size == 1.0:                              # the usual list: found as ever (``HudFinder``)
+            return grid, {}
+        return grid, {who: (gx, gy + k * step, side) for k, (who, _v) in rows.items()}
+
+    def _note_top(self, who: int) -> None:
+        """``who`` stood on the list's top row in this look (-1: nobody for certain). Two looks agreeing make the own
+        survivor; never one whose portrait is another's as well – a hurt twin on another row left the wrong one."""
+        if who >= 0 and any(i != who and p["face"] is not None and hud_alike(self._people[who]["face"], p["face"]) >= HUD_TWIN
+                            for i, p in enumerate(self._people)):
+            who = -1
+        if who >= 0:
+            if self._top_seen == who:
+                self._top = who
+            self._top_seen = who
+
+    def agreed(self, found: dict, on_list: dict, grid) -> dict:
+        """The places of ``HudFinder`` and those of ``find_list`` in one look; where the two put different survivors
+        on one row, or one survivor on two rows, that look says nothing about them."""
+        half = 0.5 * grid[2]
+        out = {**found, **on_list}
+        for who, at in on_list.items():
+            for other, place in found.items():
+                if abs(place[0] - at[0]) <= HUD_COL and (other == who) == (abs(place[1] - at[1]) >= half):
+                    out.pop(who, None)
+                    out.pop(other, None)
+        return out
+
     def scales(self, height: int) -> tuple:
         """1.57.7 (user: "geht viel zu lange bis es angezeigt wird"; one look at all nine sizes took 0.48 s): once a
         portrait is placed, the HUD's size is known – only its nearest size in ``HUD_SCALES`` and the two beside it
@@ -1925,7 +2018,7 @@ class Votes:
         ratio = getattr(self, "_ratio", None)
         self._scale_looks = getattr(self, "_scale_looks", 0) + 1
         if ratio is None and self.side > 0 and self._scale_looks % 4:
-            ratio = HUD_LIST[3] * height / self.side     # 1.57.14: DBD's usual list first (every 4th look: all sizes)
+            ratio = HUD_LIST[3] * self.size * height / self.side     # 1.57.14: DBD's usual list first (every 4th look: all sizes)
         if ratio is None or self.side <= 0 or self._missed >= 2:
             return HUD_SCALES
         at = min(range(len(HUD_SCALES)), key=lambda i: abs(HUD_SCALES[i] - ratio))
@@ -1950,6 +2043,8 @@ class Votes:
         gold = [(p["own"], i) for i, p in enumerate(self._people) if p["own"] * 2 > p["seen"]]
         if gold:
             return max(gold)[1]
+        if 0 <= self._top < len(self._people) and not self.killer:
+            return self._top                          # 1.63.18: seen on the list's top row
         if gold_only or self.killer:                  # 1.57.36: the killer is none of the survivors
             return -1
         if self.placed and len(self._people) > 1:
@@ -1975,5 +2070,7 @@ class Votes:
         self._twin_rows = {}
         self._names_at = None
         self._name_seen = {}
+        self._size_seen, self._rows_seen, self._sized, self._list_looks = None, {}, False, 0
+        self._top = self._top_seen = -1
         self.killer = False
         self._people.clear()                  # (the HUD's size, ``_ratio``, stays for the next round)
