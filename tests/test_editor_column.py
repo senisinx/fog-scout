@@ -119,7 +119,7 @@ def test_a_tool_opens_the_page_of_its_settings_and_ends_with_it(win, tool, place
     from PySide6.QtCore import Qt
     key = {"crop": Qt.Key_C, "draw": Qt.Key_D, "censor": Qt.Key_X}[tool]
     win.sections["draw"].set_folded(True)
-    for take in (win.mode_btns[tool].click, lambda: _press(win, key)):
+    for take in (lambda: win._set_mode(tool), lambda: _press(win, key)):
         _open(win, "sound")
         assert win.mode == "select"
         take()
@@ -349,6 +349,7 @@ def test_a_box_is_handed_over_only_once_it_has_arrived(page):
     page.app._editor_for = lambda _path: first
     first.goto(1.0)
     first.split_at_playhead()
+    assert _pump(page.qapp, lambda: first._rec.get("sha256"), 30)                     # by it the project is found again
     first.save_project()
     first.project_flush()
     first._pstate = "verify"
@@ -460,6 +461,7 @@ def test_a_box_that_waits_outlives_both_windows(page, state):
     page.app._editor_for = lambda _path: first
     first.goto(1.0)
     first.split_at_playhead()
+    assert _pump(page.qapp, lambda: first._rec.get("sha256"), 30)                     # by it the project is found again
     first.save_project()
     first.project_flush()
     first._pstate = state

@@ -20,7 +20,7 @@ BEFORE = {
               "tpl_apply_btn tpl_del_btn cl_take_btn cl_drop_btn",
     "clip": "speed_box split_btn delete_btn",
     "fx": "fx_sliders:brightness fx_sliders:contrast fx_sliders:saturation fx_reset_btn fx_all_btn zoom_btns:0 zoom_btns:1 "
-          "zoom_clear_btn zoom_still reverse_box hold_box hold_btn",
+          "zoom_clear_btn zoom_still reverse_box hold_box hold_btn still_btn b_back1 b_fwd1",
     "marks": "mark_list around_btn mark_btn",
     "moments": "moment_list moment_clip_btn idle_btn dark_btn game_filter_box game_list",
     "picture": "crop_box crop_btn fade_in_box fade_out_box",
@@ -132,7 +132,7 @@ def test_every_function_the_column_had_is_reached_with_two_clicks(win, monkeypat
                 if folded:
                     home.set_folded(True)
     every_state(win, look, monkeypatch)
-    assert not missing and len(CONTROLS) == len(set(CONTROLS)) == 118
+    assert not missing and len(CONTROLS) == len(set(CONTROLS)) == 121
 
 
 def test_the_list_names_every_control_of_the_column(win, monkeypatch):

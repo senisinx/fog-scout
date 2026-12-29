@@ -398,7 +398,7 @@ def test_nothing_is_edited_while_a_montage_is_looked_at_again(qapp, tmp_path, re
         assert _whole(win)                                                  # an export has no half of it either
         assert win._edit_locked() and not win.undo_btn.isEnabled()
         assert not any(w.isEnabled() for w in (win.timeline, win.tl_split_btn, win.split_btn, win.inspector, win.name_edit,
-                                               win.music_add_btn, win.project_btn, *win.mode_btns.values()))
+                                               win.music_add_btn, win.project_btn, win.tool_btn, win.crop_btn, *win.draw_btns.values()))
         win.goto(1.0)
         for key in (Qt.Key_S, Qt.Key_I, Qt.Key_O, Qt.Key_P, Qt.Key_Delete):
             QTest.keyClick(win, key)
@@ -414,7 +414,7 @@ def test_nothing_is_edited_while_a_montage_is_looked_at_again(qapp, tmp_path, re
         real(win, *answers[1])
         assert not win._edit_locked() and win._pstate == "bound"
         assert all(w.isEnabled() for w in (win.timeline, win.inspector, win.name_edit, win.project_btn,
-                                           *win.mode_btns.values()))
+                                           win.tool_btn, win.crop_btn, *win.draw_btns.values()))
         assert len(win.parts) == (3 if end == "found" else 1)
         win.goto(1.0)
         QTest.keyClick(win, Qt.Key_S)

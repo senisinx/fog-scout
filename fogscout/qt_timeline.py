@@ -12,7 +12,7 @@ from dataclasses import replace
 
 from PySide6.QtCore import QMimeData, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen, QPixmap, QPolygonF
-from PySide6.QtWidgets import QApplication, QMenu, QSizePolicy, QToolTip, QWidget
+from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QMenu, QSizePolicy, QToolTip, QWidget
 
 from . import clipedit, qt_theme, sequence
 from .i18n import _
@@ -102,6 +102,48 @@ def paint_game(p, c, x, kind, y=GAME_Y):
         else:
             p.drawEllipse(QPointF(x, y), r, r)
     p.restore()
+
+
+MARK_KINDS = ("mark", *GAME_LOOK)             # FSC-0080: every sign of the ruler that is explained
+
+
+class MarkLegend(QFrame):
+    """FSC-0080 (user: "irgendwo die Symbole erklären die unten erscheinen"): the ruler's signs, each with its word – drawn as
+    there (paint_mark, paint_game), the words of editormoments.KIND_WORDS."""
+
+    def __init__(self, colours, ratio, kinds=(), bar=True):
+        super().__init__()
+        if bar:
+            self.setObjectName("legend")
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(*((10, 3, 10, 3) if bar else (5, 0, 0, 0)))
+        lay.setSpacing(4)
+        from .editormoments import KIND_WORDS
+        self.items = {}
+        for kind in MARK_KINDS:
+            pix = QPixmap(round(16 * ratio), round(16 * ratio))
+            pix.setDevicePixelRatio(ratio)
+            pix.fill(Qt.transparent)
+            p = QPainter(pix)
+            paint_mark(p, colours, 8, 4.5) if kind == "mark" else paint_game(p, colours, 8, kind, 8)
+            p.end()
+            sign, word = QLabel(), QLabel(_(KIND_WORDS[kind]))
+            sign.setPixmap(pix)
+            sign.setFixedSize(16, 16)
+            word.setTextFormat(Qt.PlainText)
+            word.setProperty("class", "dim")
+            word.setContentsMargins(0, 0, 10, 0)
+            lay.addWidget(sign)
+            lay.addWidget(word)
+            self.items[kind] = sign, word
+        lay.addStretch()
+        self.show_kinds(kinds)
+
+    def show_kinds(self, kinds):
+        self.kinds = list(kinds)
+        for kind, pair in self.items.items():
+            for w in pair:
+                w.setVisible(kind in self.kinds)
 
 
 def game_words(hit) -> str:

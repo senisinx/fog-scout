@@ -149,5 +149,5 @@ def test_the_short_section_title_subtitles_undo_and_preview(win):
     win.short_view_box.setChecked(True)                                     # the preview as the short
     assert not win.preview.overlays
     assert _pump(win.app, lambda: win.preview._img is not None and win.preview._img.height() > win.preview._img.width())
-    win.mode_btns["crop"].setChecked(True)                                  # a tool: back to the recording's picture
+    win._set_mode("crop")                                  # a tool: back to the recording's picture
     assert not win.short_view_box.isChecked() and win.preview.overlays

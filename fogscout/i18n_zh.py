@@ -4591,24 +4591,16 @@ T = {
         '在时间轴上打开',
     'Aufnahme {start} – {end} · auf der Zeitleiste ab {at} · {length} s':
         '录像 {start} – {end} · 在时间轴上从 {at} 起 · {length} 秒',
-    'Auswahl':
-        '选择',
-    'Bereiche unkenntlich machen – Namen, Chat, Freundesliste (X).':
-        '模糊区域：名称、聊天、好友列表（X）。',
     'Bibliothek':
         '媒体库',
     'Bibliothek ein-/ausblenden.':
         '显示/隐藏媒体库。',
-    'Bildausschnitt – den Rahmen in der Vorschau ziehen (C).':
-        '裁剪：在查看器中拖动画框（C）。',
     'Clip entfernt – die Aufnahme bleibt, wie sie ist.':
         '片段已移除，录像保持不变。',
     'Clip geteilt – jetzt {n} Clips.':
         '片段已分割，现在共 {n} 个片段。',
     'Clip {n} von {total}':
         '片段 {n}/{total}',
-    'Clips auf der Zeitleiste wählen, verschieben und trimmen (V).':
-        '在时间轴上选择、移动和修剪片段（V）。',
     'Den ganzen Schnitt einpassen (Strg+0).':
         '适应整个剪辑（Ctrl+0）。',
     'Der Clip unter dem Abspielkopf beginnt hier (Taste I).':
@@ -4655,8 +4647,6 @@ T = {
         '最新的在前',
     'Pause (Leertaste)':
         '暂停（Space）',
-    'Pfeile, Rahmen, Freihand und Text ins Bild zeichnen (D).':
-        '在画面上绘制箭头、方框、手绘和文字（D）。',
     'Projekt':
         '项目',
     'Projekt geladen: {name}':
@@ -6981,8 +6971,6 @@ T = {
         "所有游戏事件",
     "Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen.":
         "时间轴显示哪些游戏事件，以及 N / Shift+N 跳转到哪些。",
-    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
-        "时间轴：■ 挂钩 · ○ 被救下 · ● 倒地 · ◆ 命中 · ✕ 死亡/逃脱 · │ 追逐结束——鼠标悬停查看更多",
     "Beste Serie":
         "最佳连胜",
     "Aktuelle Serie":
@@ -7516,4 +7504,14 @@ T = {
     "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.": "向 {ki} 请求的结果：“更多”→“AI 和模板”。",
     "Vorher prüfen lassen: KI und Vorlagen …": "先进行检查：AI 和模板 …",
     "Zensur-Kästen aus der Vorschau übernommen: {n}.": "已从预览带入打码框：{n} 个。",
+    "Bild als Foto speichern": "将画面存为照片",
+    "1 Bild zurück": "后退 1 帧",
+        "1 Bild vor": "前进 1 帧",
+        "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":
+        "将左侧媒体库中的录像拖到时间轴上，即可追加到末尾。",
+    "Montage": "拼接",
+    "Weitere Aufnahmen (Montage)": "更多录像（拼接）",
+    "Zeichen auf der Zeitleiste": "时间轴上的符号",
+    "Zeichen auf der Zeitleiste erklären, ein/aus.": "时间轴符号说明，开/关。",
+    "{n} Textstellen gefunden – übernehmen oder verwerfen unter „Zensieren“.": "找到 {n} 处文字，可在“打码”中采用或放弃。",
 }

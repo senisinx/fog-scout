@@ -592,7 +592,8 @@ class ClaudeMixin:
             self._claude_refresh()
             return
         if item[0] != "tx" and self.page != "ai":        # FSC-0080: an answer never changes the page, it is only said
-            self.status.setText(_("Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“."))
+            told, said = self.status.text(), _("Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.")
+            self.status.setText(f"{told} · {said}" if told and told == self._save_failed else said)      # an export that failed stays
         if item and item[0] == "hl":                     # 1.37: the highlight search's answer
             self._highlights_answer(*item[1:])
             return
@@ -1025,7 +1026,7 @@ class ClaudeMixin:
         self.preview.set_suggest([box + [round(max(0.0, src_t - w), 2), round(src_t + w, 2)]], self._check_suggest,
                                  self._src_path(base.parts[i]))
         if self.mode != "censor":
-            self.mode_btns["censor"].setChecked(True)
+            self._set_mode("censor")
         self.set_page("censor", back="ai")               # where it is taken, and back to the other findings
         self.status.setText(_("Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.",
                               at=clipedit.fmt_pos(at)), self.preview.suggest_of)
@@ -1241,12 +1242,13 @@ class ClaudeMixin:
             self.claude_drop()
             self.cl_status.setText(_("Der Schnitt hat sich inzwischen geändert – bitte neu vorschlagen."))
             return
-        new, new_mode = shown.result
+        (new, new_mode), old_mode = shown.result, self.mode_box.currentData()
         self._claude_prop_drop()
         if new_mode is not None and new_mode != self.mode_box.currentData():   # 1.28: only an explicit mode step
             self.mode_box.setCurrentIndex(max(0, self.mode_box.findData(new_mode)))
         self._apply(new)
-        self._commit()                                   # one step back with Ctrl+Z
+        now = self.mode_box.currentData()
+        self._commit(modes=(old_mode, now) if now != old_mode else ())       # one step back with Ctrl+Z, the format too
         self._tpl_source = (shown.base, shown.ops, shown.mode)
         self._templates_refresh()
         self.cl_status.setText(_("Übernommen – Strg+Z macht es rückgängig."))

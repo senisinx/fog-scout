@@ -3402,15 +3402,11 @@ EN = {
     "5 Sekunden zurück (Shift+←).": "5 seconds back (Shift+←).",
     "Auf der Zeitleiste öffnen": "Open on the timeline",
     "Aufnahme {start} – {end} · auf der Zeitleiste ab {at} · {length} s": "Recording {start} – {end} · on the timeline from {at} · {length} s",
-    "Auswahl": "Select",
-    "Bereiche unkenntlich machen – Namen, Chat, Freundesliste (X).": "Blur out areas – names, chat, friends list (X).",
     "Bibliothek": "Library",
     "Bibliothek ein-/ausblenden.": "Show/hide the library.",
-    "Bildausschnitt – den Rahmen in der Vorschau ziehen (C).": "Crop – drag the frame in the viewer (C).",
     "Clip entfernt – die Aufnahme bleibt, wie sie ist.": "Clip removed – the recording stays as it is.",
     "Clip geteilt – jetzt {n} Clips.": "Clip split – {n} clips now.",
     "Clip {n} von {total}": "Clip {n} of {total}",
-    "Clips auf der Zeitleiste wählen, verschieben und trimmen (V).": "Select, move and trim clips on the timeline (V).",
     "Den ganzen Schnitt einpassen (Strg+0).": "Fit the whole cut (Ctrl+0).",
     "Der Clip unter dem Abspielkopf beginnt hier (Taste I).": "The clip under the playhead starts here (key I).",
     "Der Clip unter dem Abspielkopf endet hier (Taste O).": "The clip under the playhead ends here (key O).",
@@ -3435,7 +3431,6 @@ EN = {
     "Name des Projekts – auch der Name des exportierten Clips.": "Name of the project – also the name of the exported clip.",
     "Neueste zuerst": "Newest first",
     "Pause (Leertaste)": "Pause (Space)",
-    "Pfeile, Rahmen, Freihand und Text ins Bild zeichnen (D).": "Draw arrows, boxes, freehand and text onto the picture (D).",
     "Projekt": "Project",
     "Projekt geladen: {name}": "Project loaded: {name}",
     "Projekt gespeichert: {file}": "Project saved: {file}",
@@ -5416,8 +5411,6 @@ EN = {
         "All game events",
     "Welche Spielereignisse die Zeitleiste zeigt und N / Shift+N anspringen.":
         "Which game events the timeline shows and N / Shift+N jump to.",
-    "Zeitleiste: ■ Haken · ○ abgehängt · ● am Boden · ◆ Treffer · ✕ tot/entkommen · │ Chase-Ende – Maus darüber zeigt mehr":
-        "Timeline: ■ hook · ○ unhooked · ● downed · ◆ hit · ✕ dead/escaped · │ chase end – hover for more",
     "Beste Serie":
         "Best streak",
     "Aktuelle Serie":
@@ -5954,4 +5947,15 @@ EN = {
         "Result of the request to {ki}: under “More” → “AI and templates”.",
     "Vorher prüfen lassen: KI und Vorlagen …": "Have it checked first: AI and templates …",
     "Zensur-Kästen aus der Vorschau übernommen: {n}.": "Censor boxes taken over from the preview: {n}.",
+    "Bild als Foto speichern": "Save picture as photo",
+    "1 Bild zurück": "1 frame back",
+        "1 Bild vor": "1 frame on",
+        "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":
+        "Drag a recording from the library on the left onto the timeline: it is appended.",
+    "Montage": "Montage",
+    "Weitere Aufnahmen (Montage)": "More recordings (montage)",
+    "Zeichen auf der Zeitleiste": "Signs on the timeline",
+    "Zeichen auf der Zeitleiste erklären, ein/aus.": "Explain the signs on the timeline, on/off.",
+    "{n} Textstellen gefunden – übernehmen oder verwerfen unter „Zensieren“.":
+        "{n} text spots found – take or drop them under “Censor”.",
 }

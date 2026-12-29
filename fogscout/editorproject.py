@@ -351,8 +351,6 @@ class ProjectMixin:
     def _lock_editing(self, on: bool):
         for w in (self.tl_panel, self.inspector, self.name_edit):
             w.setEnabled(not on)
-        for b in self.mode_btns.values():
-            b.setEnabled(not on)
         self.project_btn.setEnabled(not on)
         self._inspector_refresh()
 
@@ -1104,10 +1102,8 @@ class ProjectMixin:
             if keptboxes.place(b) not in have:
                 new.append(b)
                 have.append(keptboxes.place(b))
-        if on and not self.censor_box.isChecked():
-            self.censor_box.setChecked(True)
-        for b in new:
-            self.preview.add_box(b, select=False)
+        if new or on and not self.censor_box.isChecked():
+            self._boxes_add(new, on)                              # FSC-0080: all of it one step back
         if taken is not None:
             taken()
         self._boxes_there = boxes, on, None
