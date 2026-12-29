@@ -7450,4 +7450,12 @@ T = {
         '가로 (옆으로)',
     'Hoch (untereinander)':
         '세로 (위아래로)',
+    # FSC-0088
+    "Neben dem Spielbild ist hier kein schwarzer Rand: An diesem Platz sind die Systemwerte nicht zu sehen. Nimm „Direkt über der Karte“ oder „Eigene Position“.":
+        "여기에는 게임 화면 옆에 검은 여백이 없어 이 위치에서는 시스템 값이 보이지 않습니다. ‘맵 바로 위’ 또는 ‘사용자 지정 위치’를 선택하세요.",
+    "ohne schwarzen Rand nicht zu sehen – Platz wählen":
+        "검은 여백이 없으면 보이지 않음 – 위치 선택",
+    "Leiste (eine Zeile oben)": "막대(위쪽 한 줄)",   # FSC-0089
+    "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
+        "막대는 위쪽 가운데에 있습니다. ‘사용자 지정 위치’로 다른 곳에 둘 수 있습니다.",
 }

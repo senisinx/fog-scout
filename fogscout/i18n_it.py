@@ -7450,4 +7450,12 @@ T = {
         'Orizzontale (affiancati)',
     'Hoch (untereinander)':
         'Verticale (uno sotto l’altro)',
+    # FSC-0088
+    "Neben dem Spielbild ist hier kein schwarzer Rand: An diesem Platz sind die Systemwerte nicht zu sehen. Nimm „Direkt über der Karte“ oder „Eigene Position“.":
+        "Qui non c'è una banda nera accanto all'immagine del gioco: in questa posizione i valori di sistema non si vedono. Scegli «Subito sopra la mappa» o «Posizione personalizzata».",
+    "ohne schwarzen Rand nicht zu sehen – Platz wählen":
+        "non visibile senza banda nera – scegli una posizione",
+    "Leiste (eine Zeile oben)": "Barra (una riga in alto)",   # FSC-0089
+    "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
+        "La barra sta in alto al centro. «Posizione personalizzata» la mette altrove.",
 }

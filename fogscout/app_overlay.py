@@ -530,6 +530,7 @@ class OverlayTab:
         key = dict((_(label), k) for k, label in HUD_VIEWS).get(self.hud_view_var.get(), "rows")
         self.settings["overlay"]["hud_view"] = key
         self._hud_steady = None                             # another view: another width
+        self._sysinfo_status()
         self._save_soon()
         self._tick_overlay(reschedule=False)
 
