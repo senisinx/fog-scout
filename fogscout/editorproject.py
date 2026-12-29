@@ -143,6 +143,7 @@ class ProjectMixin:
         self._pending_take_over = None
         self._sound_there = None          # FSC-0080: the sound of the preview it goes on from (_take_sound)
         self._boxes_there = [], False, None                    # … and the boxes made there (_take_boxes)
+        self._boxes_had = None            # what waited for a project and is here already
         self._manual_seq = None
         self._migrated_from = None
         self._closing_asked = False
@@ -1093,7 +1094,9 @@ class ProjectMixin:
         """FSC-0080: the boxes made in the preview are here too, whatever the project has; one that lies there already is not
         put there twice."""
         waiting = self._reg.boxes_waiting
-        there, held = waiting.get(self._src_key(), ((), False))
+        came = waiting.get(self._src_key())
+        there, held = came if came is not None and came is not self._boxes_had else ((), False)      # each only once
+        self._boxes_had = came
         if self._pstate == "bound":                               # a project has them now
             waiting.pop(self._src_key(), None)
         boxes, on, taken = [*there, *self._boxes_there[0]], held or self._boxes_there[1], self._boxes_there[2]
