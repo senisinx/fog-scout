@@ -11,9 +11,9 @@ from PySide6.QtWidgets import (QAbstractItemView, QBoxLayout, QComboBox, QDialog
                                QStyle, QStyleOptionSlider, QTabWidget, QVBoxLayout, QWidget)
 
 from . import qt_theme
-from .qt_layouts import FlowRow, TileGrid, WrapCheck, _natural
+from .qt_layouts import FlowRow, TileGrid, WrapCheck, _natural, forget_items
 from .i18n import N_, _
-from .qt_common import SLIDER_MAX, guard_wheel, later, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, page_head, set_glyph, TitleRow
+from .qt_common import SLIDER_MAX, guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, page_head, set_glyph, TitleRow
 from .qt_views import FactBox, Table, LogView, HotkeyButton, Chart, SwatchView, TilesView, DashboardView
 from .qt_views import HeatmapView, Heatmap, MapBars, CountBars
 from .overview import CHART_DAYS
@@ -778,6 +778,8 @@ class HintLabel(QLabel):
     def _decide(self):
         p = self.parentWidget()
         holder = _holder(p.layout(), self) if p is not None and p.layout() is not None else None
+        if holder is not None:
+            forget_items(p.layout())
         self._capped = isinstance(holder, QBoxLayout) and holder.direction() in (QBoxLayout.TopToBottom,
                                                                                 QBoxLayout.BottomToTop)
         self.setMaximumWidth(self._cap() if self._capped else 16777215)
@@ -1941,7 +1943,7 @@ class FitTabs(QTabWidget):
 
     def eventFilter(self, obj, e):
         if e.type() == QEvent.LayoutRequest and obj is self.currentWidget():
-            later(0, self, self._fit)    # 1.11.14: bound to self – dropped once the tabs are deleted
+            QTimer.singleShot(0, self, self._fit)    # 1.11.14: bound to self – dropped once the tabs are deleted
         return False
 
     def resizeEvent(self, e):
@@ -2355,6 +2357,7 @@ class _CellGrid(QWidget):
         for box in self.cells:
             item = box.layout().itemAt(0)
             wide.append(max(box.minimumSizeHint().width(), _natural(item) if isinstance(item.widget(), WrapCheck) else 0))
+            forget_items(box.layout())
         return sum(max(wide[i:i + per]) for i in range(0, len(wide), per)) + self.GAP * columns
 
     def minimumSizeHint(self):
@@ -2461,6 +2464,7 @@ class AutoPage(QWidget, _Arranged):
                             if w is not None:
                                 w.setSizePolicy(QSizePolicy.Expanding, w.sizePolicy().verticalPolicy())
                                 cell.setAlignment(w, Qt.Alignment())     # a choice box sits left otherwise
+                        forget_items(cell)
                 _link_names(self.controls, [c["key"] for c in sorted(kids, key=lambda c: tuple(c.get("cell", (0, 0))))])
                 for col in wide:
                     g.setColumnStretch(col, 1)
@@ -2701,7 +2705,7 @@ class DialogWindow(QDialog):
         # 1.8.8: as tall as its content (the "Zuordnen" dialog was mostly empty at a fixed 560 px); 1.8.91: the content's
         # own size up to the screen (the export dialog is 750 px tall – capped at 560 it needed a scrollbar), wider too
         self._fit()
-        later(0, self, self._fit)     # once laid out (wrapped labels report their real height then)
+        QTimer.singleShot(0, self, self._fit)     # once laid out (wrapped labels report their real height then)
 
     def _fit(self):
         """Size the window to its content, up to the screen; it only grows (the content scrolls anyway)."""

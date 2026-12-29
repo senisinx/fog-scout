@@ -24,7 +24,7 @@ from .status import DOT_STYLE
 from .i18n import N_, _
 from .qt_app import FIRA, application          # 1.14.2: made before the heavy imports (splash)
 from .qt_common import NAV_HIDDEN, NAV_PARENT                # 1.57.81: pages off the navigation
-from .qt_common import (SLIDER_MAX, PageHistory, WheelGuard, guard_wheel, later, pixmap_from_pil, rezoom, set_glyph, _label, _tip,
+from .qt_common import (SLIDER_MAX, PageHistory, WheelGuard, guard_wheel, pixmap_from_pil, rezoom, set_glyph, _label, _tip,
                         _card, _set, _scroll_page)
 from .qt_views import (FactBox, CHECKS, _check, Table, LogView, HotkeyButton, Chart, HEAT_RAMP,
                        heat_colour, ink_on, MapBars, Heatmap, SwatchView, TilesView, DashboardView)
@@ -1207,10 +1207,10 @@ class MainWindow(QMainWindow):
         self._came_new = self._unread = True
         self._led, self._goal = False, None
 
-        def seen(n=self._came):
+        def later(n=self._came):
             if n == self._came:
                 self._came_new = False
-        later(0, self, seen)
+        QTimer.singleShot(0, self, later)
         self._note_place()
 
     def _tab_opened(self, key):
@@ -1233,10 +1233,10 @@ class MainWindow(QMainWindow):
         else:
             self._note_place(correct=self._unread)
         if self._unread:
-            def seen(n=self._came):
+            def later(n=self._came):
                 if n == self._came:
                     self._unread = False
-            later(0, self, seen)
+            QTimer.singleShot(0, self, later)
 
     def can_go(self, step: int) -> bool:
         return not self._setup_on and self.history.find(step, self._leads) is not None
@@ -1540,8 +1540,8 @@ class MainWindow(QMainWindow):
                 target.style().unpolish(target)
                 target.style().polish(target)
             # 1.23.1: bound to the widget – Qt drops the timer with it (a closed window raised "already deleted")
-            later(FOUND_MS, target, done)
-        later(delay, self, scroll)
+            QTimer.singleShot(FOUND_MS, target, done)
+        QTimer.singleShot(delay, self, scroll)
 
     def show_states(self, page, states):
         if page == "setup":
@@ -1841,7 +1841,7 @@ class MainWindow(QMainWindow):
     def event(self, e):
         # 1.24.5 (review): another screen scale – the drawn signs again in its pixel ratio (they are pixmaps)
         if e.type() == QEvent.DevicePixelRatioChange:
-            later(0, self, self._signs_paint)
+            QTimer.singleShot(0, self, self._signs_paint)
         return super().event(e)
 
     def _signs_paint(self):

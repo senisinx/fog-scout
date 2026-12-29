@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QHBox
 
 from . import annotate, clipedit, encoders, fsops, imageedit, keptboxes, launch, moments, obsrec, qt_media, qt_theme
 from .i18n import N_, _
-from .qt_common import Bridge, Channel, TitleRow, _label, copy_files, guard_wheel, later
+from .qt_common import Bridge, Channel, TitleRow, _label, copy_files, guard_wheel
 from .qt_layouts import FlowRow
 
 log = logging.getLogger("fogscout")
@@ -294,7 +294,7 @@ def _watch_closed():
     global _closed_pumping
     if not _closed_pumping:
         _closed_pumping = True
-        later(CLOSED_PUMP_MS, None, _drain_closed)
+        QTimer.singleShot(CLOSED_PUMP_MS, _drain_closed)
 
 
 def _drain_closed():
@@ -307,7 +307,7 @@ def _drain_closed():
     for w in wins:
         w._drain()
     if any(job.win._closed for job in _SAVES):
-        later(CLOSED_PUMP_MS, None, _drain_closed)
+        QTimer.singleShot(CLOSED_PUMP_MS, _drain_closed)
     else:
         _closed_pumping = False
 
