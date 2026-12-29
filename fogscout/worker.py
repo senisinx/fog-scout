@@ -1041,6 +1041,7 @@ class DetectionWorker(threading.Thread):
                                   and (hud_looks < LOADOUT_HUD_LOOKS or tick - last_loadout >= LOADOUT_HUD_SLOW)):
                                 last_loadout, hud_looks = tick, hud_looks + 1
                                 finder = loadouts.HudFinder()
+                                shown = loadout_votes.board().key()     # before the look: ``find_list`` takes places back, too
                                 with self.times.measure("loadouts"):
                                     grid, on_list = loadout_votes.find_list(look)     # 1.63.14: the HUD's size
                                     # 1.57.32: once DBD's list was seen, only its column is searched
@@ -1048,8 +1049,7 @@ class DetectionWorker(threading.Thread):
                                            if loadout_votes.list_seen else None)
                                     found = finder.find(look, loadout_votes.faces(), loadout_votes.side,
                                                         loadout_votes.scales(look.shape[0]), box=box)
-                                    found.update(on_list)
-                                    changed = loadout_votes.place(found, grid)
+                                    loadout_votes.place(loadout_votes.agreed(found, on_list, grid), grid)
                                     rows = loadout_votes.name_rows(grid)
                                     if rows:                  # 1.57.29: alike portraits – their names below them
                                         gx, gy, step, side = grid
@@ -1059,17 +1059,17 @@ class DetectionWorker(threading.Thread):
                                                 (gx, gy + k * step, side), look.shape[1], look.shape[0]))
                                             if cut is not None:
                                                 read[k] = rec.text(rec.probs(cut))
-                                        changed |= loadout_votes.place_by_names(read, grid)
+                                        loadout_votes.place_by_names(read, grid)
                                     miss = loadout_votes.missing() if hud_looks >= LOADOUT_LAST_AFTER else None
                                     if miss:              # 1.57.4: the last one, only at the free row(s)
                                         face = loadout_votes.faces().get(miss[0])
-                                        changed |= loadout_votes.place_last(
+                                        loadout_votes.place_last(
                                             miss[0], {c: loadouts.score_at(look, face, c) for c in miss[1]})
                                 self.loadout_info = (f"{time.strftime('%H:%M:%S')} HUD-Blick {hud_looks}: "
                                                      f"{loadout_votes.describe(getattr(finder, 'scores', {}))}")
                                 if self.settings.get("save_debug_images"):
                                     self._save_loadout_look(look, "hud")
-                                if changed:
+                                if loadout_votes.board().key() != shown:
                                     self.post("loadouts", gen=gen, board=loadout_votes.board())
                         except Exception:
                             self._report("Loadouts", traceback.format_exc())
