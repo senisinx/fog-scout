@@ -170,7 +170,8 @@ SPECS = {
         # settings tab – the tab row is hidden, the list picks the tab). Before: preview + tools | six tabs (1.11.14).
         ("editor",
          (("button", "ov.edit"), ("button", "ov.undo"), ("label", "ov.preset.label"), ("combo", "ov.preset"),
-          ("button", "ov.preset_apply"), ("button", "ov.test"), ("stretch",), ("button", "ov.focus_mode")),
+          ("button", "ov.preset_apply"), ("button", "ov.preset_save"), ("button", "ov.test"), ("stretch",),
+          ("button", "ov.focus_mode"), ("hint", "ov.preset_state")),     # FSC-0082: the hint stands below the row
          (("elements", "ov.elements"),),
          (("preview", "ov.preview"),),
          (("sub", N_("Schnellposition")), ("anchors", "ov.anchors"),
@@ -199,6 +200,7 @@ SPECS = {
                   ("sub", N_("Zeilen")), ("check", "ov.timer"),
                   ("check", "ov.record"), ("check", "ov.streak"), ("check", "ov.last_round"), ("check", "ov.score"),
                   ("row", (("label", "ov.score_style.label"), ("combo", "ov.score_style"), ("stretch",))),   # 1.57.64
+                  ("row", (("label", "ov.score_dir.label"), ("combo", "ov.score_dir"), ("stretch",))),      # FSC-0082
                   ("check", "ov.notes"))),
               ("ov.sys", N_("Systemwerte"), (
                   ("row", (("label", "ov.sysinfo.label"), ("combo", "ov.sysinfo"), ("stretch",))),
@@ -206,7 +208,8 @@ SPECS = {
                   ("hint", "ov.sys_text"), ("hint", "ov.sys_hint"), ("check", "ov.hud_backdrop"),
                   ("sub", N_("Zeilen")),
                   ("check", "ov.hud_row_cpu"), ("check", "ov.hud_row_gpu"), ("check", "ov.hud_row_spot"),
-                  ("check", "ov.hud_row_vram"), ("check", "ov.hud_row_ram"), ("check", "ov.hud_row_fps"))),
+                  ("check", "ov.hud_row_vram"), ("check", "ov.hud_row_ram"), ("check", "ov.hud_row_fps"),
+                  ("sub", N_("In jeder Darstellung")), ("check", "ov.hud_row_core"), ("check", "ov.hud_row_power"))),
               ("ov.today_f", N_("Heute"), (
                   ("row", (("label", "ov.today_pos.label"), ("combo", "ov.today_pos"), ("stretch",))),
                   ("check", "ov.today_backdrop"), ("check", "ov.today_streak"))),
@@ -702,7 +705,7 @@ class NavStatus(QFrame):
         self.text.setObjectName("navstatustext")         # 1.24.5: lines made by _two_lines, no wrapping
         # 1.57.92 (user picked draft C "Liste mit Beschriftung"): a small heading over the words, as for OBS and
         # the server below – three entries, every sign on the icons' column
-        self.label = _label(_("Status").upper(), "navlab")
+        self.label = _label(_("Status"), "navlab")
         col = QVBoxLayout()
         col.setContentsMargins(0, 0, 0, 0)
         col.setSpacing(1)
@@ -856,7 +859,7 @@ class NavFoot(QFrame):
             title, text, level = data
             style = level if level in ("ok", "warn", "err") else "idle"
             dot.setPixmap(qt_icons.pixmap("record", qt_theme.dot_colour(style, dark), side, ratio))
-            _set(name, title.upper())
+            _set(name, title)
             words.ensurePolished()
             # the heading above, the state on a line of its own: "Frankfurt · 28 ms" fits; longer, it ends in "…"
             # (the tooltip has all of it)

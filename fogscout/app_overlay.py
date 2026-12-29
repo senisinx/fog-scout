@@ -7,7 +7,8 @@ from . import layout
 from . import uimodel as ui
 from .i18n import N_, _
 from .skin import STYLE_LABELS
-from .scoreview import DEFAULT_STYLE as SCORE_DEFAULT, STYLE_LABELS as SCORE_LOOKS
+from .scoreview import DEFAULT_STYLE as SCORE_DEFAULT, DIR_LABELS as SCORE_DIRS, STYLE_LABELS as SCORE_LOOKS
+from .scoreview import direction as score_direction
 from .appconst import (INPUT_LAYOUTS, INPUT_SPOTS, LOADOUT_LOOKS, LOADOUT_SPOTS, LOADOUT_STYLES, MEDIA_NEXT_N,
                        MEDIA_NEXT_SPOTS)
 from .appconst import MAP_SCREENS
@@ -113,9 +114,19 @@ class OverlayTab:
         pcb = self._reg("ov.preset", ui.Combobox(pr, textvariable=self.preset_var, state="readonly", width=30,
                                                   values=self._preset_values()))
         pcb.pack(side="left", padx=6)
+        pcb.bind("<<ComboboxSelected>>", lambda e: self._preset_picked())
         self.preset_cb = pcb
         self._reg("ov.preset_apply", ui.Button(pr, text=_("Vorlage anwenden"), command=self._preset_apply)
                   ).pack(side="left")
+        # FSC-0082 (user: "man versteht nicht ganz, wann ein Preset gespeichert wird – es soll einen Speicherknopf
+        # geben"): writes the layout in use into the own preset picked; below, which preset the layout came from
+        self.preset_save_btn = self._reg("ov.preset_save", ui.Button(pr, text=_("Speichern"),
+                                                                     command=self._preset_save))
+        self.preset_save_btn.pack(side="left", padx=(6, 0))
+        self._preset_show_last()                        # also: "Speichern" grey unless an own preset is picked
+        self.preset_state_var = ui.StringVar(value="")
+        self._reg("ov.preset_state", ui.Label(pos, textvariable=self.preset_state_var, style="Dim.TLabel",
+                                              wraplength=520)).pack(anchor="w")
         self.size_scope_var = ui.StringVar(value="")     # 1.65.5: this map only / all maps
         # 1.2.17: packed – unpacked, the Qt page counted both hints as hidden (never shown since the Qt window)
         self._reg("ov.size_scope", ui.Label(pos, textvariable=self.size_scope_var, style="Dim.TLabel")).pack(anchor="w")
@@ -169,7 +180,8 @@ class OverlayTab:
         self._reg("ov.own_preset.label", ui.Label(op, text=_("Name"), width=8)).pack(side="left")
         self.own_preset_var = ui.StringVar(value="")
         self._reg("ov.own_preset", ui.Entry(op, textvariable=self.own_preset_var, width=24)).pack(side="left", padx=6)
-        self._reg("ov.own_preset_save", ui.Button(op, text=_("Als Vorlage merken"), command=self._own_preset_save)
+        self._reg("ov.own_preset_save", ui.Button(op, text=_("Als neue Vorlage speichern"),
+                                                  command=self._own_preset_save)
                   ).pack(side="left")
         self._reg("ov.own_preset_delete", ui.Button(op, text=_("Eigene Vorlage löschen"), command=self._own_preset_delete)
                   ).pack(side="left", padx=(6, 0))
@@ -289,6 +301,17 @@ class OverlayTab:
                                                        width=24, values=[_(t) for _k, t in SCORE_LOOKS]))
         sscb.pack(side="left", padx=6)
         sscb.bind("<<ComboboxSelected>>", lambda e: self._score_style_changed())
+        # FSC-0082 (user: "Darstellung auch hoch und quer"): rings and bars side by side or one under the other
+        sr3 = ui.Frame(info)
+        sr3.pack(fill="x", pady=(2, 0))
+        self._reg("ov.score_dir.label", ui.Label(sr3, text=_("Ausrichtung"), width=12)).pack(side="left")
+        self.score_dir_var = ui.StringVar(value="")
+        self.score_dir_cb = self._reg("ov.score_dir", ui.Combobox(sr3, textvariable=self.score_dir_var,
+                                                                 state="readonly", width=24,
+                                                                 values=[_(t) for _k, t in SCORE_DIRS]))
+        self.score_dir_cb.pack(side="left", padx=6)
+        self.score_dir_cb.bind("<<ComboboxSelected>>", lambda e: self._score_dir_changed())
+        self._score_dir_sync()
         self.fade_var = ui.BooleanVar(value=o.get("fade", True))
         self._reg("ov.fade", ui.Checkbutton(look, text=_("Weich ein- und ausblenden"),
                                             variable=self.fade_var, command=self._look_flags_changed)
@@ -309,9 +332,10 @@ class OverlayTab:
                                                   state="readonly", width=38))
         cb.pack(side="left", padx=6)
         cb.bind("<<ComboboxSelected>>", lambda e: self._sysinfo_changed())
-        self._reg("ov.sys_text", ui.Label(sysf, text=_("Im schwarzen Rand, solange die Karte im Match zu sehen ist. GPU-Werte von NVIDIA "
-                               "(Treiber), CPU-Temperatur nur mit HWiNFO („Shared Memory Support“ an) – kein "
-                               "eigener Treiber."),
+        self._reg("ov.sys_text", ui.Label(sysf, text=_("Im schwarzen Rand, solange die Karte im Match zu sehen ist. Das meiste kommt von "
+                               "Windows und vom NVIDIA-Treiber. CPU-Temperatur, CPU-Leistung, Hotspot und FPS misst "
+                               "nur HWiNFO („Shared Memory Support“ an). Fehlt ein Wert, fehlt auch sein Feld. FPS "
+                               "zeigen auch Steam und die Xbox Game Bar, ohne HWiNFO."),
                   style="Dim.TLabel", wraplength=520)).pack(anchor="w", pady=(4, 0))
         self.sysinfo_hint_var = ui.StringVar(value="")
         self._reg("ov.sys_hint", ui.Label(sysf, textvariable=self.sysinfo_hint_var, style="Dim.TLabel",
@@ -343,6 +367,8 @@ class OverlayTab:
         self._reg("ov.hud_row_vram", row_check("vram", _(labels["vram"]))).pack(anchor="w", pady=(2, 0))
         self._reg("ov.hud_row_ram", row_check("ram", _(labels["ram"]))).pack(anchor="w", pady=(2, 0))
         self._reg("ov.hud_row_fps", row_check("fps", _(labels["fps"]))).pack(anchor="w", pady=(2, 0))
+        self._reg("ov.hud_row_core", row_check("core", _(labels["core"]))).pack(anchor="w", pady=(2, 0))    # FSC-0074
+        self._reg("ov.hud_row_power", row_check("power", _(labels["power"]))).pack(anchor="w", pady=(2, 0))
         # 1.2.12: "Heute" and the music each have their own frame (= tab of the Qt page)
         tf = self._reg("ov.today_f", ui.LabelFrame(f, text=_("Heute"), padding=8))
         tf.pack(fill="x", pady=(8, 0))
@@ -504,6 +530,7 @@ class OverlayTab:
         key = dict((_(label), k) for k, label in HUD_VIEWS).get(self.hud_view_var.get(), "rows")
         self.settings["overlay"]["hud_view"] = key
         self._hud_steady = None                             # another view: another width
+        self._sysinfo_status()
         self._save_soon()
         self._tick_overlay(reschedule=False)
 
@@ -911,6 +938,27 @@ class OverlayTab:
             return
         self._layout_mark()
         self.settings["overlay"]["score_style"] = key
+        self._score_dir_sync()
+        self._update_score()
+        self._save_soon()
+        self._tick_overlay(reschedule=False)
+
+    def _score_dir_sync(self):
+        """The choice "Ausrichtung" shows the direction the picked look is drawn in – grey for the one line (it
+        has no other; the setting stays for the next look)."""
+        o = self.settings["overlay"]
+        way = score_direction(o.get("score_style", SCORE_DEFAULT), o.get("score_dir", "auto"))
+        self.score_dir_var.set(_(dict(SCORE_DIRS)[way or "across"]))
+        self.score_dir_cb.configure(state="readonly" if way else "disabled")
+
+    def _score_dir_changed(self):
+        """FSC-0082: "Ausrichtung" picked – the points side by side or one under the other."""
+        key = dict((_(label), k) for k, label in SCORE_DIRS).get(self.score_dir_var.get())
+        o = self.settings["overlay"]
+        now = score_direction(o.get("score_style", SCORE_DEFAULT), o.get("score_dir", "auto"))
+        if key is None or now is None or now == key:        # nothing new, or the one line (it has no direction)
+            return
+        o["score_dir"] = key
         self._update_score()
         self._save_soon()
         self._tick_overlay(reschedule=False)

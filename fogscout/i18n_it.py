@@ -1220,8 +1220,6 @@ T = {
         'Finestra di DBD {size}: caricato il layout di questa dimensione.',
     'DBD-Fenster {size}: neue Grösse – Layout wird ab jetzt dafür gemerkt.':
         "Finestra di DBD {size}: nuova dimensione – d'ora in poi il layout viene memorizzato per essa.",
-    'Aktuell: Layout für {size} · {n} Grössen gemerkt':
-        'Ora: layout per {size} · {n} dimensioni memorizzate',
     'Position zurückgesetzt (automatisch).':
         'Posizione ripristinata (automatica).',
     'keine Map':
@@ -1706,10 +1704,10 @@ T = {
         'Novità dalla {version}',
     'sofort':
         'immediato',
-    'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen.':
-        'HWiNFO non è in esecuzione: mancano temperatura CPU, potenza CPU, core e FPS.',
-    'Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen in dieser Runde.':
-        'Valori di sistema: HWiNFO non è in esecuzione – in questo round mancano temperatura CPU, potenza CPU, core e FPS.',
+    'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung und FPS fehlen.':
+        'HWiNFO non è in esecuzione: mancano temperatura CPU, potenza CPU e FPS.',
+    'Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung und FPS fehlen in dieser Runde.':
+        'Valori di sistema: HWiNFO non è in esecuzione – in questo round mancano temperatura CPU, potenza CPU e FPS.',
     'Vorwoche {value}':
         'settimana scorsa {value}',
     '{n} Pkt.':
@@ -2649,10 +2647,6 @@ T = {
         'Scegli in alto sotto «Preset» uno dei tuoi preset.',
     'Löscht die oben unter „Vorlage“ gewählte eigene Vorlage (oder die mit dem eingegebenen Namen).':
         'Elimina il preset personale scelto in alto sotto «Preset» (o quello con il nome inserito).',
-    'Merkt Position und Grösse aller Elemente unter dem eingegebenen Namen. Derselbe Name ersetzt die alte Vorlage. Danach oben unter „Vorlage“ wählbar.':
-        'Memorizza posizione e dimensione di tutti gli elementi con il nome inserito. Lo stesso nome sostituisce il vecchio preset. Poi è selezionabile in alto sotto «Preset».',
-    'Als Vorlage merken':
-        'Salva come preset',
     'Eigene Vorlage löschen':
         'Elimina preset personale',
     'Vorlage anwenden':
@@ -2853,8 +2847,22 @@ T = {
         'Ripristina dimensione e rotazione proprie',
     'Kartenbild ersetzen …':
         'Sostituisci immagine mappa …',
-    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. GPU-Werte von NVIDIA (Treiber), CPU-Temperatur nur mit HWiNFO („Shared Memory Support“ an) – kein eigener Treiber.':
-        'Nella barra nera mentre in partita la mappa è sullo schermo. Valori GPU da NVIDIA (driver), temperatura CPU solo con HWiNFO («Shared Memory Support» attivo) – nessun driver proprio.',
+    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. Das meiste kommt von Windows und vom NVIDIA-Treiber. CPU-Temperatur, CPU-Leistung, Hotspot und FPS misst nur HWiNFO („Shared Memory Support“ an). Fehlt ein Wert, fehlt auch sein Feld. FPS zeigen auch Steam und die Xbox Game Bar, ohne HWiNFO.':
+        'Nella barra nera mentre in partita la mappa è sullo schermo. La maggior parte viene da Windows e dal driver NVIDIA. Temperatura CPU, potenza CPU, hotspot e FPS li misura solo HWiNFO («Shared Memory Support» attivo). Se un valore manca, manca anche il suo campo. Gli FPS li mostrano anche Steam e la Xbox Game Bar, senza HWiNFO.',
+    'Stärkster CPU-Kern (Last)':
+        'Core CPU più carico (carico)',
+    'CPU-Leistung in Watt (HWiNFO)':
+        'Potenza CPU in watt (HWiNFO)',
+    'In jeder Darstellung':
+        'In ogni visualizzazione',
+    'KERN MAX':
+        'CORE MASSIMO',
+    '{n} % Leistung':
+        '{n} % potenza',
+    'Der Prozessorkern mit der meisten Last. DBD nutzt nur wenige Kerne – einer kann voll sein, während die CPU-Last niedrig aussieht. Von HWiNFO, sonst von Windows. Gilt für jede Darstellung. Standard aus.':
+        'Il core del processore con il carico maggiore. DBD usa solo pochi core: uno può essere al massimo mentre il carico CPU sembra basso. Da HWiNFO, altrimenti da Windows. Vale per ogni visualizzazione. Di norma disattivato.',
+    'Was der Prozessor gerade verbraucht, nur mit HWiNFO. Gilt für jede Darstellung. Standard aus.':
+        'Quanto consuma ora il processore, solo con HWiNFO. Vale per ogni visualizzazione. Di norma disattivato.',
     'Standard (wie ausgeliefert)':
         'Standard (come consegnato)',
     'Fenster {size}':
@@ -4665,8 +4673,6 @@ T = {
         'Annulla (Ctrl+Z).',
     'Rückgängig.':
         'Annullato.',
-    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen (Strg+E) – Format und Kodierung im Inspector unter Export.':
-        "Scrive il montaggio come clip nella cartella «Clips» accanto alle registrazioni (Ctrl+E) – formato e codifica nell'ispettore in Esportazione.",
     'Sichtbar':
         'Visibile',
     'Sortierung der Bibliothek.':
@@ -4861,6 +4867,76 @@ T = {
         'Riquadro fino a qui',
     'Kasten immer':
         'Riquadro sempre',
+    'Gilt ab hier':
+        'Vale da qui',
+    'Gilt bis hier':
+        'Vale fino a qui',
+    'Gilt immer':
+        'Vale sempre',
+    'Datei …':
+        'Come file …',
+    'Wie unter „Export“ eingestellt: {format}':
+        'Come impostato in «Esporta»: {format}',
+    'zu lang (höchstens {limit} min)':
+        'troppo lunga (al massimo {limit} min)',
+    'Schnell teilen':
+        'Condivisione rapida',
+    'Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor.':
+        'Nascondi i nomi, scegli l’audio ed esporta l’intervallo direttamente qui – senza l’editor grande.',
+    'Namen zensieren':
+        'Nascondi nomi',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
+        'Copre i riquadri nella clip. Se non ce n’è ancora nessuno, ne viene messo uno sui nomi dei sopravvissuti in basso a sinistra. Nell’immagine: trascina per spostare, l’angolo in basso a destra ridimensiona, Canc rimuove.',
+    'Aus = der Clip hat keinen Ton.':
+        'Disattivato = la clip non ha audio.',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
+        '«Nascondi nomi» è attivo, ma in questa clip non c’è nessun riquadro. Non è stato esportato nulla.',
+    'Kasten auf die Namen setzen':
+        'Metti un riquadro sui nomi',
+    'Ohne Zensur exportieren':
+        'Esporta senza nascondere',
+    'Ton beim Abspielen':
+        'Audio in riproduzione',
+    'Ton der Aufnahme':
+        'Audio della registrazione',
+    'Der YouTube-Upload ist an: Exporte für YouTube, als Short oder als Datei („Schnell“, „Genau“) werden danach hochgeladen. Exporte für Discord und GIFs nicht.':
+        'Il caricamento su YouTube è attivo: le esportazioni per YouTube, come Short o come file («Veloce», «Preciso») vengono poi caricate. Quelle per Discord e le GIF no.',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse.':
+        'A cosa serve la clip? La scelta determina formato e dimensione.',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Das Programm verschickt nichts.':
+        'A cosa serve la clip? La scelta determina formato e dimensione. Il programma non invia nulla.',
+    'Exportieren wie zuletzt':
+        "Esporta come l'ultima volta",
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen.':
+        "A cosa serve la clip? La scelta determina formato e dimensione. Ctrl+E usa l'ultima scelta. La clip va nella cartella «Clips» accanto alle registrazioni.",
+    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen – in dem Format, das hier eingestellt ist.':
+        'Scrive il montaggio come clip nella cartella «Clips» accanto alle registrazioni, nel formato impostato qui.',
+    'Kodiere {file} … {n} %':
+        'Codifica di {file} … {n} %',
+    'Kopiert: {file} ({mb} MB) – im Chat mit Strg+V einfügen. Die Zwischenablage ist überschrieben.':
+        'Copiata: {file} ({mb} MB) – incollala nella chat con Ctrl+V. Gli appunti sono stati sovrascritti.',
+    'Gespeichert: {file} ({mb} MB) – nicht kopiert, die Zwischenablage ist belegt.':
+        'Salvata: {file} ({mb} MB) – non copiata, gli appunti sono occupati.',
+    'geteilt':
+        'condivisa',
+    'Geteilte ausblenden':
+        'Nascondi condivise',
+    'An: Clips, die der Editor für Discord exportiert hat, fehlen in der Liste. Sie tragen das Schild „geteilt“ und bleiben im Ordner „Clips“.':
+        "Attivo: le clip che l'editor ha esportato per Discord non compaiono nell'elenco. Hanno l'etichetta «condivisa» e restano nella cartella «Clips».",
+    'vom letzten Mal':
+        "dall'ultima volta",
+    'Nicht mehr merken':
+        'Non ricordare più',
+    'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
+        "Rimuovi solo in questa clip: nella prossima il riquadro c'è di nuovo.",
+    'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
+        "Un riquadro memorizzato viene da una versione precedente: controlla che qui sia nel punto giusto. Una volta spostato, vale per ogni formato dell'immagine.",
+    'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
+        "Riquadro rimosso solo in questa clip: nella prossima c'è di nuovo.",
+    'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
+        'Il riquadro non viene più ricordato: «Annulla» lo riporta.',
+    'Art (alle Kästen)':
+        'Tipo (tutti i riquadri)',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':
         "Il riquadro selezionato vale solo dall'immagine alla testina in poi – ad es. quando un nome compare solo più tardi.",
     'Der markierte Kasten gilt nur bis zum Bild am Abspielkopf.':
@@ -5255,6 +5331,8 @@ T = {
         '{n} clip audio su A2.',
     'Als Montage öffnen …':
         'Apri come montaggio …',
+    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
+        "I riquadri di censura si trovano nello stesso punto dell'immagine in ogni registrazione – controllali qui.",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         "Dimensione diversa ({w}×{h}) – adattata con bordi neri nell'esportazione.",
     'Aufnahme fehlt oder ist nicht lesbar: {file}':
@@ -5941,8 +6019,6 @@ T = {
         'centro',
     'Nach {where} legen (mit Rand)':
         'Mettilo {where} (con un margine)',
-    'Position und Grösse werden je DBD-Fenstergrösse gemerkt (Reiter Allgemein).':
-        'Posizione e dimensione sono conservate per dimensione della finestra di DBD (scheda Generale).',
     'Runden und Zeit heute':
         'Round e tempo di oggi',
     'Schnellposition':
@@ -6302,8 +6378,8 @@ T = {
         'Gli FPS degli ultimi dieci minuti – solo se HWiNFO è in esecuzione (come per i valori di sistema).',
     'Die Kills jeder Killer-Runde von heute, die neueste hell – aus den Match-Daten der Stats-Seite.':
         'Le uccisioni di ogni round da killer di oggi, il più recente chiaro – dai dati delle partite della pagina statistiche.',
-    'Die Temperatur der Grafikkarte in den letzten zehn Minuten (NVIDIA).':
-        'La temperatura della scheda video negli ultimi dieci minuti (NVIDIA).',
+    'Die Temperatur der Grafikkarte in den letzten zehn Minuten.':
+        'La temperatura della scheda video negli ultimi dieci minuti.',
     'Die oben rechts gezählten Punkte je Kategorie deiner Rolle, voll bei 10 000 – braucht das Zählen der Punkte (Einstellungen → Erkennung).':
         'I punti contati in alto a destra per categoria del tuo ruolo, pieni a 10.000 – richiede il conteggio dei punti (Impostazioni → Riconoscimento).',
     'Dunkle Fläche hinter den Diagrammen':
@@ -7310,8 +7386,14 @@ T = {
         'YouTube non conferma il caricamento',
     'die Datei ist gerade nicht lesbar':
         'al momento il file non è leggibile',
+    'der Aufnahme-Index ist gerade nicht lesbar':
+        'al momento l’indice delle registrazioni non è leggibile',
+    'wartet auf den YouTube-Upload oder ist in einem Editor offen':
+        'in attesa del caricamento su YouTube o aperto in un editor',
     'die Warteschlange ist gerade nicht lesbar':
         'al momento la coda non è leggibile',
+    'Tageskontingent aufgebraucht':
+        'quota giornaliera esaurita',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube: non messo in coda – {file}: {why}',
     'Wartende YouTube-Uploads':
@@ -7340,4 +7422,65 @@ T = {
         'L’audio di {files} non si può separare. Disattivato, ma lì forse ancora udibile: {sources}.',
     'Trotzdem exportieren':
         'Esporta comunque',
+    'Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.':
+        'Una sola traccia audio: qui c’è anche {source}, che di solito disattivi.',
+    'Keine eigene Spur in {files}, von dort darum nicht im Clip: {sources}.':
+        'Nessuna traccia propria in {files}, quindi da lì non entra nella clip: {sources}.',
+    '{files} ist stumm, weil sich der Ton nicht sicher trennen liess. Beim Export wäre er wieder zu hören, auch was für diesen Clip ausgeschaltet war.':
+        "{files} è muta perché l'audio non si poteva separare con certezza. Nell'esportazione si sentirebbe di nuovo, anche ciò che era disattivato per questa clip.",
+    'Ohne diesen Ton exportieren':
+        'Esporta senza questo audio',
+    'Exportiert den Clip, die genannten Quellen fehlen darin.':
+        'Esporta la clip; le sorgenti indicate non ci saranno.',
+    'Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
+        'La clip istantanea è muta perché l’audio scelto non si può separare con certezza – nell’editor si può recuperare.',
+    'YouTube: ein stummer Sofort-Clip geht nicht von selbst hoch, nur von Hand.':
+        'YouTube: una clip istantanea muta non viene caricata da sola, solo a mano.',
+    'Als neue Vorlage speichern':
+        'Salva come nuovo preset',
+    'Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.':
+        'Salva posizione e dimensione di tutti gli elementi come nuovo preset con il nome inserito – poi è selezionabile in alto sotto «Preset». Se il nome esiste già, Fog Scout chiede prima di sostituire il vecchio preset.',
+    'Schreibt die jetzige Anordnung – Position und Grösse aller Elemente – in die gewählte eigene Vorlage, nach einer Rückfrage. Nur für eigene Vorlagen: die mitgelieferten bleiben, wie sie sind. Ohne diesen Klick ändert sich eine Vorlage nie.':
+        'Scrive la disposizione attuale – posizione e dimensione di tutti gli elementi – nel preset personale scelto, dopo una richiesta di conferma. Solo per i preset personali: quelli forniti restano come sono. Senza questo clic un preset non cambia mai.',
+    'Vorlage speichern':
+        'Salva preset',
+    'Die Vorlage „{name}“ mit der jetzigen Anordnung überschreiben? Was sie bisher enthielt, geht verloren.':
+        'Sovrascrivere il preset «{name}» con la disposizione attuale? Ciò che conteneva finora va perso.',
+    'Überschreiben':
+        'Sovrascrivi',
+    'Layout für {size}, automatisch geladen':
+        'Layout per {size}, caricato automaticamente',
+    'Vorlage: {name}':
+        'Preimpostazione: {name}',
+    'Keine Vorlage angewendet':
+        'Nessun preset applicato',
+    'gespeichert':
+        'salvato',
+    'geändert, nicht gespeichert':
+        'modificato, non salvato',
+    'geändert':
+        'modificato',
+    'angewendet':
+        'applicato',
+    'automatisch angewendet':
+        'applicato automaticamente',
+    'Eine Vorlage ändert sich nie von selbst – erst „Speichern“ schreibt die jetzige Anordnung hinein.':
+        'Un preset non cambia mai da solo – solo «Salva» vi scrive la disposizione attuale.',
+    'Gemerkte Fenstergrössen: {n}':
+        'Dimensioni della finestra memorizzate: {n}',
+    'Ausrichtung':
+        'Orientamento',
+    'Quer (nebeneinander)':
+        'Orizzontale (affiancati)',
+    'Hoch (untereinander)':
+        'Verticale (uno sotto l’altro)',
+    # FSC-0088
+    "Neben dem Spielbild ist hier kein schwarzer Rand: An diesem Platz sind die Systemwerte nicht zu sehen. Nimm „Direkt über der Karte“ oder „Eigene Position“.":
+        "Qui non c'è una banda nera accanto all'immagine del gioco: in questa posizione i valori di sistema non si vedono. Scegli «Subito sopra la mappa» o «Posizione personalizzata».",
+    "ohne schwarzen Rand nicht zu sehen – Platz wählen":
+        "non visibile senza banda nera – scegli una posizione",
+    "Leiste (eine Zeile oben)": "Barra (una riga in alto)",   # FSC-0089
+    "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
+        "La barra sta in alto al centro. «Posizione personalizzata» la mette altrove.",
+    "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "Nessun file eliminato: {file} non c'è più o nel frattempo è un altro file.",
 }

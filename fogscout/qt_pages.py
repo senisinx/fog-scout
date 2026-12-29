@@ -11,9 +11,9 @@ from PySide6.QtWidgets import (QAbstractItemView, QBoxLayout, QComboBox, QDialog
                                QStyle, QStyleOptionSlider, QTabWidget, QVBoxLayout, QWidget)
 
 from . import qt_theme
-from .qt_layouts import FlowRow, TileGrid, WrapCheck, _natural
+from .qt_layouts import FlowRow, TileGrid, WrapCheck, _natural, forget_items
 from .i18n import N_, _
-from .qt_common import SLIDER_MAX, guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, page_head, set_glyph
+from .qt_common import SLIDER_MAX, guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, page_head, set_glyph, TitleRow
 from .qt_views import FactBox, Table, LogView, HotkeyButton, Chart, SwatchView, TilesView, DashboardView
 from .qt_views import HeatmapView, Heatmap, MapBars, CountBars
 from .overview import CHART_DAYS
@@ -164,7 +164,7 @@ class OverviewPage(QWidget):
         cl.addWidget(self.thumb, alignment=Qt.AlignTop)
         info = QVBoxLayout()
         info.setSpacing(4)
-        self.map_title = _label(_("Aktuelle Map").upper(), "h2")     # 1.57.76: only above a map's name
+        self.map_title = TitleRow(_("Aktuelle Map"))     # 1.57.76: only above a map's name
         info.addWidget(self.map_title)
         self.map_name = _label(cls="map", wrap=True)
         info.addWidget(self.map_name)
@@ -227,7 +227,7 @@ class OverviewPage(QWidget):
         swl.setContentsMargins(*qt_theme.PAD_CARD)
         swl.setSpacing(8)
         # 1.24 (phase 2): "Funktionen" – each box with what it does now below it (overview.switch_state)
-        swl.addWidget(_label(_("Funktionen").upper(), "h2"))
+        swl.addWidget(TitleRow(_("Funktionen")))
         # 1.28.3 (user: "nicht alles sauber in einer Reihe"): equal columns
         # 1.57.128 (draft E): a grid per group (overview.Switch.group) under its heading – the same columns in each
         self.switch_box = swl
@@ -243,15 +243,12 @@ class OverviewPage(QWidget):
         self.news_card = _card()
         self.news_lay = QVBoxLayout(self.news_card)
         self.news_lay.setContentsMargins(*qt_theme.PAD_CARD)
-        nh = QHBoxLayout()
-        self.news_title = _label(cls="h2")
-        nh.addWidget(self.news_title)
-        nh.addStretch()
+        self.news_title = TitleRow()
         self.news_button = QPushButton(_("Verstanden"))
         self.news_button.setToolTip(_tip("Verstanden"))
         self.news_button.clicked.connect(lambda _c=False: self._post("news_seen"))
-        nh.addWidget(self.news_button)
-        self.news_lay.addLayout(nh)
+        self.news_title.row.addWidget(self.news_button)
+        self.news_lay.addWidget(self.news_title)
         self.news_rows = []
         self.news_lay.addWidget(_label(_("Aus HISTORY.de.md, die neuesten zuerst."), "dim"))
         self.news_card.setVisible(False)
@@ -261,7 +258,7 @@ class OverviewPage(QWidget):
         self.disc_card = _card()
         dl = QVBoxLayout(self.disc_card)
         dl.setContentsMargins(*qt_theme.PAD_CARD)
-        self.disc_head = _label(_("Schon ausprobiert?").upper(), cls="h2")
+        self.disc_head = TitleRow(_("Schon ausprobiert?"))
         dl.addWidget(self.disc_head)
         self.disc_title = _label(wrap=True)
         self.disc_text = _label(cls="dim", wrap=True)
@@ -288,12 +285,10 @@ class OverviewPage(QWidget):
         # open again (user: "gefällt mir nicht das man es aufklappen muss … die option soll weg")
         page_top = page
         # today
-        head = QHBoxLayout()
-        head.addWidget(_label(_("Heute").upper(), "h2"))
-        head.addStretch()
+        head = TitleRow(_("Heute"))
         self.today_note = _label(cls="dim")
-        head.addWidget(self.today_note)
-        page.addLayout(head)
+        head.row.addWidget(self.today_note)
+        page.addWidget(head)
         self.today_grid = TileGrid(min_width=170, columns=5)
         self.tiles, self.tile_cards = [], []
         for _i in range(4):                       # 1.24.7: more on demand (_today_tile) – up to seven facts
@@ -301,13 +296,11 @@ class OverviewPage(QWidget):
         page.addLayout(self.today_grid)
 
         # 1.8.83: this week against the last one – shown only once a week has rounds
-        head = QHBoxLayout()
-        self.week_title = _label(_("Diese Woche").upper(), "h2")
-        head.addWidget(self.week_title)
-        head.addStretch()
+        self.week_title = TitleRow(_("Diese Woche"), wrap=False)
         self.week_note = _label(cls="dim", wrap=True)
-        head.addWidget(self.week_note, 1)
-        page.addLayout(head)
+        self.week_title.row.addSpacing(6)
+        self.week_title.row.addWidget(self.week_note, 1)
+        page.addWidget(self.week_title)
         wgrid = TileGrid(min_width=170, columns=5, stretch=False)   # 1.24.7: two tiles not half the page wide
         self.week_tiles, self.week_cards = [], []
         for _i in range(5):
@@ -330,7 +323,7 @@ class OverviewPage(QWidget):
         sysc = _card()
         self.sys_lay = QVBoxLayout(sysc)
         self.sys_lay.setContentsMargins(*qt_theme.PAD_CARD)
-        self.sys_lay.addWidget(_label(_("System").upper(), "h2"))
+        self.sys_lay.addWidget(TitleRow(_("System")))
         self.sys_rows = []
         self.sys_note = _label(cls="dim", wrap=True)
         self.sys_lay.addWidget(self.sys_note)
@@ -339,7 +332,7 @@ class OverviewPage(QWidget):
         last = _card()
         self.last_lay = QVBoxLayout(last)
         self.last_lay.setContentsMargins(*qt_theme.PAD_CARD)
-        self.last_lay.addWidget(_label(_("Letzte Runden").upper(), "h2"))
+        self.last_lay.addWidget(TitleRow(_("Letzte Runden")))
         self.last_rows = []
         self.last_empty = _label(_("Noch keine Runden gespeichert."), "dim")
         self.last_lay.addWidget(self.last_empty)
@@ -372,17 +365,15 @@ class OverviewPage(QWidget):
         cl = QVBoxLayout(card)
         cl.setContentsMargins(*qt_theme.PAD_CARD)
         cl.setSpacing(8)
-        head = QHBoxLayout()
-        head.setContentsMargins(0, 0, 0, 0)
-        head.addWidget(_label(title.upper(), "h2", wrap=True), 1)
+        head = TitleRow(title)
         b = QPushButton(_("Details"))                        # 1.57.96: to the statistics, where the full view is
         b.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
         b.setCursor(Qt.PointingHandCursor)
         b.setToolTip(_("Öffnet die Statistik."))
         b.clicked.connect(lambda _c=False: self._post("tile_open", "page:stats"))
-        head.addWidget(b)
+        head.row.addWidget(b)
         self.chart_details = getattr(self, "chart_details", []) + [b]
-        cl.addLayout(head)
+        cl.addWidget(head)
         cl.addWidget(widget)
         cl.addStretch()
         card.setVisible(False)
@@ -585,7 +576,7 @@ class OverviewPage(QWidget):
         for i, (head, grid) in enumerate(self.switch_grids):
             name = names[i] if i < len(names) else ""
             grid.stretch = len(names) == 1             # one group: rows evened out (3 × 3); more: the same columns
-            _set(head, name.upper())
+            _set(head, name)
             if head.isHidden() == bool(name):
                 head.setVisible(bool(name))
         for i, it in enumerate(items):
@@ -608,7 +599,7 @@ class OverviewPage(QWidget):
             col = QVBoxLayout(box)
             col.setContentsMargins(0, 0, 0, 0)
             col.setSpacing(4)
-            title, state = _label(cls="h2"), _label(cls="opstate", wrap=True)
+            title, state = TitleRow(), _label(cls="opstate", wrap=True)
             col.addWidget(title)
             col.addWidget(state)
             rows = []
@@ -633,7 +624,7 @@ class OverviewPage(QWidget):
             self.op_views.append(view)
         for view, op in zip(self.op_views, ops):
             view["op"] = op
-            _set(view["title"], op.title.upper())
+            _set(view["title"], op.title)
             _set(view["state"], op.state)
             state = view["state"]
             if state.__dict__.get("_level") != op.level:
@@ -670,7 +661,7 @@ class OverviewPage(QWidget):
                 version, title, detail = o.news[i]
                 _set(head, f"{version} – {title}")
                 _set(body, detail)
-        _set(self.news_title, o.news_since.upper())
+        _set(self.news_title, o.news_since)
         self.news_card.setVisible(bool(o.news))      # isVisible() lies while the window is hidden
         d = getattr(o, "discover", None)
         self._disc_key = d[0] if d else None
@@ -787,6 +778,8 @@ class HintLabel(QLabel):
     def _decide(self):
         p = self.parentWidget()
         holder = _holder(p.layout(), self) if p is not None and p.layout() is not None else None
+        if holder is not None:
+            forget_items(p.layout())
         self._capped = isinstance(holder, QBoxLayout) and holder.direction() in (QBoxLayout.TopToBottom,
                                                                                 QBoxLayout.BottomToTop)
         self.setMaximumWidth(self._cap() if self._capped else 16777215)
@@ -1344,7 +1337,7 @@ def show_control(kind, w, extra, st):
         pass
     else:                                                         # button, label, hint, value, title, big
         text = st.get("text", "")
-        _set(w, text.upper() if kind == "title" else text)
+        _set(w, text)
         _name_from(w, text)                                       # 1.55.7: the choices/entries this label names
 
 
@@ -1591,13 +1584,10 @@ class CardColumn(QWidget):
 
 
 def _card_head(card_layout):
-    """Title row of a card: (title label, row) – CardColumn puts its grip at the end of the row."""
-    row = QHBoxLayout()
-    row.setContentsMargins(0, 0, 0, 0)
-    head = _label(cls="h2", wrap=True)
-    row.addWidget(head, 1)
-    card_layout.addLayout(row)
-    return head, row
+    """Title row of a card: (TitleRow, its layout) – CardColumn puts its grip at the end of the row."""
+    head = TitleRow()
+    card_layout.addWidget(head)
+    return head, head.row
 
 
 class _Arranged:
@@ -1888,13 +1878,14 @@ class SideBySide(QWidget):
 
     BESIDE_FROM = 820                 # px (logical): from this width the cards sit side by side
 
-    def __init__(self, beside_from=None, weights=(3, 2), side_max=0):
+    def __init__(self, beside_from=None, weights=(3, 2), side_max=0, over=False):
         super().__init__()
+        self.over = over                     # FSC-0080: narrow, the second card is above the first and only as high as it needs
         if beside_from:
             self.BESIDE_FROM = beside_from
         self.weights = weights               # share of the width: first card, the others
         self.side_max = side_max             # 1.55: beside, the others are at most this wide (0 = no limit)
-        self.box = QBoxLayout(QBoxLayout.TopToBottom, self)
+        self.box = QBoxLayout(QBoxLayout.BottomToTop if over else QBoxLayout.TopToBottom, self)
         self.box.setContentsMargins(0, 0, 0, 0)
         self.box.setSpacing(10)
         self.cards = []
@@ -1902,7 +1893,7 @@ class SideBySide(QWidget):
     def add(self, card):
         self.cards.append(card)
         _height_follows_width(card)
-        self.box.addWidget(card, self.weights[0] if len(self.cards) == 1 else self.weights[1])
+        self.box.addWidget(card, self.weights[0] if len(self.cards) == 1 else self.weights[1] if not self.over or self.beside() else 0)
 
     def beside(self) -> bool:
         return self.box.direction() == QBoxLayout.LeftToRight
@@ -1923,9 +1914,11 @@ class SideBySide(QWidget):
     def arrange(self, width: int):
         """Side by side from BESIDE_FROM px on, else below each other (1.11.14: apart from resizeEvent, so a test
         does not depend on the screen size – a Windows runner's screen is smaller than a wide page)."""
-        want = QBoxLayout.LeftToRight if width >= self.BESIDE_FROM else QBoxLayout.TopToBottom
+        want = QBoxLayout.LeftToRight if width >= self.BESIDE_FROM else QBoxLayout.BottomToTop if self.over else QBoxLayout.TopToBottom
         if self.box.direction() != want:
             self.box.setDirection(want)
+            if self.over:
+                self.box.setStretch(1, self.weights[1] if self.beside() else 0)
             for i, card in enumerate(self.cards):       # beside: the short card hangs at the top, not stretched
                 self.box.setAlignment(card, Qt.AlignTop if want == QBoxLayout.LeftToRight and i else Qt.Alignment())
                 if i and self.side_max:
@@ -2247,7 +2240,7 @@ class FormPage(QWidget, _Arranged):
             lay.addStretch()
             return
         if kind == "sub":                           # a small heading inside a card (1.66.3: groups of tick boxes)
-            lay.addWidget(_label(_(item[1]).upper(), "sub"))
+            lay.addWidget(_label(_(item[1]), "sub"))
             return
         if kind == "indent":                        # 1.29.1: options that only count with the one above them
             box = QWidget()
@@ -2364,6 +2357,7 @@ class _CellGrid(QWidget):
         for box in self.cells:
             item = box.layout().itemAt(0)
             wide.append(max(box.minimumSizeHint().width(), _natural(item) if isinstance(item.widget(), WrapCheck) else 0))
+            forget_items(box.layout())
         return sum(max(wide[i:i + per]) for i in range(0, len(wide), per)) + self.GAP * columns
 
     def minimumSizeHint(self):
@@ -2470,6 +2464,7 @@ class AutoPage(QWidget, _Arranged):
                             if w is not None:
                                 w.setSizePolicy(QSizePolicy.Expanding, w.sizePolicy().verticalPolicy())
                                 cell.setAlignment(w, Qt.Alignment())     # a choice box sits left otherwise
+                        forget_items(cell)
                 _link_names(self.controls, [c["key"] for c in sorted(kids, key=lambda c: tuple(c.get("cell", (0, 0))))])
                 for col in wide:
                     g.setColumnStretch(col, 1)
@@ -2499,6 +2494,21 @@ class AutoPage(QWidget, _Arranged):
                 on_zoom(sb, lambda z, sb=sb, at=n["beside"]: sb.set_limits(round(at * z), round(BESIDE_MAX * z)))
                 v.addWidget(sb)
                 lay.addWidget(holder, 0)
+                self.controls[key] = (kind, holder, None)
+                return
+            if n.get("player"):
+                # FSC-0080: tiles and the player of the marked one: beside them from this page width on, else above them. Without
+                # a player the tiles have the whole width
+                sb = SideBySide(weights=(1, 1), over=True)
+                sb.setObjectName("player")
+                for c in kids:
+                    hw, _x = make_control("host", c["key"], self._post)
+                    self.controls[c["key"]] = ("host", hw, None)
+                    keys.append(c["key"])
+                    sb.add(hw)
+                on_zoom(sb, lambda z, sb=sb, at=n["player"]: sb.set_limits(round(at * z), 0))
+                v.addWidget(sb, 1)
+                lay.addWidget(holder, 1 if top and _grows(n) else 0)
                 self.controls[key] = (kind, holder, None)
                 return
             if n.get("row") and any(c["kind"] == "host" for c in kids):
@@ -2903,7 +2913,7 @@ class SetupPage(QWidget):
         col = QVBoxLayout(side)
         col.setContentsMargins(0, 18, 0, 12)
         col.setSpacing(2)
-        head = _label(_("Einrichtung").upper(), cls="navlab")
+        head = _label(_("Einrichtung"), cls="navlab")
         head.setContentsMargins(14, 0, 14, 0)
         col.addWidget(head)
         self.bar = QProgressBar()
@@ -2924,7 +2934,7 @@ class SetupPage(QWidget):
             optional = title in SETUP_OPTIONAL
             if optional and not opt_shown:
                 opt_shown = True
-                lab = _label(_("Optional").upper(), cls="navlab")
+                lab = _label(_("Optional"), cls="navlab")
                 lab.setContentsMargins(14, 10, 14, 2)
                 col.addWidget(lab)
             row = StepRow(_(title), optional)

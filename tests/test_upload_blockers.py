@@ -393,6 +393,8 @@ def _kept(s) -> list:
 def test_6_a_copy_is_not_sent_when_it_could_not_be_made_today(fake, tmp_path, five_tracks, monkeypatch, rel, change):
     kept = _kept(_half_sent(fake, monkeypatch, tmp_path, five_tracks, **({} if "/" in rel else {"rel": rel})))
     kept[0].update(change)
+    if rel == "r.mkv":                                        # and so says its entry
+        obsrec.save_index(str(tmp_path / "rec"), [obsrec.Recording(t=1.0, file=rel, extra=change)])
     s = _Sound(tmp_path, five_tracks, rel=rel, jobs=kept)
     s.tick()
     assert not s.told("done") and s.told("failed") and s.copies() == [] and fake.sessions["s1"]["done"] == ""
@@ -402,6 +404,7 @@ def test_6_a_copy_is_not_sent_when_it_could_not_be_made_today(fake, tmp_path, fi
 def test_6_a_copy_for_no_source_at_all_is_not_sent(fake, tmp_path, five_tracks, monkeypatch):
     kept = _kept(_half_sent(fake, monkeypatch, tmp_path, five_tracks, rel="r.mkv"))
     kept[0]["copy_mix"] = ""
+    obsrec.save_index(str(tmp_path / "rec"), [obsrec.Recording(t=1.0, file="r.mkv", extra={"tracks": 0b11111})])
     s = _Sound(tmp_path, five_tracks, rel="r.mkv", jobs=kept, sources=())
     s.tick()
     assert not s.told("done") and s.told("failed") and s.copies() == []
@@ -418,7 +421,7 @@ def test_6_and_13_a_copy_that_lost_the_sound_is_made_again(fake, tmp_path, five_
     job = {"rel": "Clips/a.mkv", "kind": "clip", "title": "T", "mix": True, "copy": os.path.basename(name),
            "copy_ident": yt.identity(os.stat(name))}
     s = _Sound(tmp_path, five_tracks, jobs=[job])
-    obsrec.save_clips(obsrec.clips_dir(s.folder), [obsrec.Clip(file="a.mkv", t=1.0)])      # made in the editor
+    obsrec.save_clips(obsrec.clips_dir(s.folder), [obsrec.Clip(file="a.mkv", t=1.0, mix=True)])      # made in the editor
     if known:
         s.up._checked.add(os.path.basename(name))
     s.tick()
@@ -814,8 +817,8 @@ def test_24_with_the_upload_switched_off_the_folder_is_still_told(tmp_path):
     from fogscout.app_youtube import YouTubeUpload
     up, path = _left(tmp_path, folder="")
     looked = []
-    app = types.SimpleNamespace(youtube=up, _yt_folder_at=0.0, _yt_folder="", _yt_sent=None, _yt_pause_wanted=lambda: False,
-                                recorder=types.SimpleNamespace(folder=lambda: looked.append(1) or str(tmp_path / "rec")),
+    app = types.SimpleNamespace(youtube=up, _yt_folder_at=0.0, _yt_folder=(None, ""), _yt_sent=None, _yt_pause_wanted=lambda: False,
+                                recorder=types.SimpleNamespace(where=lambda: (looked.append(1) or str(tmp_path / "rec"), "")),
                                 settings={"rec_clip_sources": list(ALL)})
     _later(up)
     YouTubeUpload._youtube_tick(app)

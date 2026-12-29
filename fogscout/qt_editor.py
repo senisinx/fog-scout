@@ -17,7 +17,7 @@ from dataclasses import replace
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QButtonGroup, QCheckBox, QFrame, QGridLayout,
-                               QHBoxLayout, QLabel, QLineEdit, QListWidget, QProgressBar, QPushButton, QScrollArea, QScrollBar, QSizePolicy, QSlider, QSplitter,
+                               QHBoxLayout, QLabel, QLineEdit, QListWidget, QMenu, QProgressBar, QPushButton, QScrollArea, QScrollBar, QSizePolicy, QSlider, QSplitter,
                                QToolButton, QVBoxLayout, QWidget)
 
 from . import annotate, clipedit, hudnames, imageedit, launch, medialib, obsrec, project, qt_icons, qt_theme, sequence
@@ -91,7 +91,7 @@ SHORTCUTS = (
     (N_("Projekt"), (
         (N_("Strg+Z / Strg+Y"), N_("Rückgängig / Wiederholen"), (("Ctrl+Z", "undo"), ("Ctrl+Y", "redo"))),
         (N_("Strg+S"), N_("Projekt speichern"), (("Ctrl+S", "save_project"),)),
-        (N_("Strg+E"), N_("Exportieren"), (("Ctrl+E", "save"),)),
+        (N_("Strg+E"), N_("Exportieren wie zuletzt"), (("Ctrl+E", "export_last"),)),
         (N_("Strg+W"), N_("Editor schliessen"), (("Ctrl+W", "close"),)),
         ("?", N_("Diese Übersicht ein / aus"), ((Qt.Key_Question, 0, "help"),)))),
 )
@@ -196,6 +196,13 @@ QFrame#panel {{ background: {c['panel']}; border: none; }}
 QFrame#panel QScrollArea, QFrame#panel QScrollArea > QWidget > QWidget {{ background: {c['panel']}; }}
 QFrame#viewer {{ background: {c['bg']}; border: none; }}
 QFrame#statusbar {{ background: {c['panel']}; border-top: 1px solid {c['border']}; }}
+QMenu {{ background: {c['panel']}; border: 1px solid {c['border']}; padding: 4px; }}   /* FSC-0080: a line that is off looks off */
+QMenu::item {{ color: {c['fg']}; background: transparent; padding: 6px 22px 6px 30px; border-radius: {RADIUS['s']}px; }}
+QMenu::item:selected {{ background: {c['hover']}; color: {c['head']}; }}
+QMenu::item:disabled {{ color: {c['fg_dis']}; background: transparent; }}
+QMenu::separator {{ height: 1px; background: {c['border']}; margin: 4px 8px; }}
+QMenu::indicator {{ width: 14px; height: 14px; left: 8px; }}
+QMenu::indicator:checked {{ image: url("{qt_theme.ui_icon('check', c['head'])}"); }}
 QFrame#tlbar {{ background: {c['panel']}; border-bottom: 1px solid {c['border']}; }}
 QLabel[class="section"] {{ color: {c['dim']}; font-size: {px(TYPE['label'])}; font-weight: 700; letter-spacing: 1px; }}
 QLabel[class="title"] {{ color: {c['head']}; font-size: {px(TYPE['body'])}; font-weight: 700; }}
@@ -521,13 +528,13 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         for b in (self.lib_btn, self.insp_btn, self.tl_btn):
             lay.addWidget(b)
         lay.addSpacing(8)
-        self.save_btn = QPushButton(_("Exportieren"))
+        self.save_btn = QPushButton(_("Exportieren") + " ▾")
         self.save_btn.setObjectName("primary")
         self.save_btn.setIcon(qt_icons.icon("export", c["on_accent"], size=16, ratio=self.ratio))
-        self.save_btn.setToolTip(_("Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen "
-                                   "(Strg+E) – Format und Kodierung im Inspector unter Export."))
+        self.save_btn.setToolTip(_("Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. "
+                                   "Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen."))
         self.save_btn.setFocusPolicy(Qt.NoFocus)
-        self.save_btn.clicked.connect(self.save)
+        self.save_btn.clicked.connect(self._export_menu)
         lay.addWidget(self.save_btn)
         return bar
 
@@ -573,7 +580,10 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.preview.source_changed.connect(self._censor_hint)               # FSC-0039: do the suggestions belong to it?
         self.preview.new_times = self._times_from_here
         self.preview.new_src = lambda: self._picture_at()[1]                 # 1.22: drawn on that recording
-        self.preview.accepts = self._picture_fits
+        self.preview.accepts = lambda: not self._edit_locked() and self._picture_fits()
+        self.preview.box_click = True                                        # FSC-0080: a click on a box takes the tool
+        self.preview.box_pressed.connect(lambda _i: self._set_mode("censor"))
+        self.preview.box_menu.connect(self._box_menu)
         row.addWidget(self.preview, 1)
         lay.addLayout(row, 1)
         lay.addWidget(self._build_transport(c))
@@ -1435,9 +1445,9 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.size_label.setWordWrap(True)
         sec.body.addWidget(self.size_label)
         row = FlowRow(spacing=6)
-        self.export_btn = self._btn(row, _("Exportieren"), self.save,
-                                    _("Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen "
-                                      "(Strg+E) – Format und Kodierung im Inspector unter Export."))
+        self.export_btn = self._btn(row, _("Exportieren"), lambda: self.export_for("set"),
+                                    _("Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen – in dem "
+                                      "Format, das hier eingestellt ist."))
         self.show_btn = self._btn(row, _("Im Explorer zeigen"), self._show_saved,
                                   _("Zeigt den zuletzt gespeicherten Clip im Explorer."))
         self.show_btn.setEnabled(False)
@@ -1533,7 +1543,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             return lambda: None if self._edit_locked() else fn()
         for std, extra, slot in ((QKeySequence.Undo, (), editing(self.undo)),
                                  (QKeySequence.Redo, ("Ctrl+Y",), editing(self.redo)),
-                                 (QKeySequence.Save, (), self.save_project), (None, ("Ctrl+E",), self.save),
+                                 (QKeySequence.Save, (), self.save_project), (None, ("Ctrl+E",), self.export_last),
                                  (None, ("Ctrl+0",), lambda: self.timeline.zoom_fit()),
                                  (None, ("Ctrl+B",), editing(self.split_at_playhead)),
                                  (None, ("Ctrl+W",), self.close)):             # 1.18: Esc no longer closes
@@ -1751,6 +1761,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
                 box.setCurrentIndex(max(0, box.findData(value)))
                 box.blockSignals(False)
             self.preview.set_boxes(state.boxes)
+            self._boxes_seen = [list(b) for b in self.preview.boxes]
             self._censor_on, self._censor_style = bool(state.censor_on), state.censor_style
             self.censor_box.blockSignals(True)
             self.censor_box.setChecked(self._censor_on)
@@ -1759,6 +1770,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.style_box.setCurrentIndex(max(0, self.style_box.findData(self._censor_style)))
             self.style_box.blockSignals(False)
             self.preview.set_look(self._censor_on, self._censor_style)
+            if not self._censor_on or self.preview.boxes:
+                self._hiding_answered()
         finally:
             self._applying = False
         self.pos = min(self.pos, self.timeline.total())
@@ -1783,14 +1796,18 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
 
     def undo(self):
         if self.history is not None and self.history.can_undo():
+            before = [list(b) for b in self.preview.boxes]
             self._apply(self.history.undo())
+            self._boxes_went(before, True)
             self._refresh_undo()
             self._changed()
             self.status.setText(_("Rückgängig."))
 
     def redo(self):
         if self.history is not None and self.history.can_redo():
+            before = [list(b) for b in self.preview.boxes]
             self._apply(self.history.redo())
+            self._boxes_went(before, False)
             self._refresh_undo()
             self._changed()
             self.status.setText(_("Wiederholt."))
@@ -1799,6 +1816,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         """Labels and sections after any change."""
         if self.history is None and not self.info.ok:
             return
+        self._tracks_follow()                                     # FSC-0076: before anything asks for the mix
         self._show_pos()
         self._show_size()
         self._inspector_refresh()
@@ -2437,7 +2455,29 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
                              self._input_burn())
 
     def _saving(self, on: bool):
+        self.busy.setRange(0, 0)
         self.busy.setVisible(on)                      # 1.42.2: the buttons stay – another export queues
+
+    def _save_progress(self, out, percent):
+        super()._save_progress(out, percent)
+        if not self._closed:
+            self.busy.setRange(0, 100)
+            self.busy.setValue(percent)
+
+    # ---- FSC-0080: what the export is for (ClipBase asks)
+    def _purposes_set(self):
+        return True
+
+    def _menu_btn(self):
+        return self.save_btn
+
+    def export_last(self):
+        """Ctrl+E: once more for what the last export was for – the first time the menu asks."""
+        last = self._last_purpose()
+        if last:
+            self.export_for(last)
+        elif self.save_btn.isEnabled():
+            self._export_menu()
 
     # ---- picture: crop (1.12) and black borders (1.12.6)
     def _content_found(self, box):
@@ -2581,6 +2621,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._censor_on = bool(on)
         self.preview.set_look(self._censor_on, self._censor_style)
         self._setting("clip_censor_on", self._censor_on)
+        if not on:
+            self._hiding_answered()
         self._commit()
 
     def _censor_style_changed(self, _i):
@@ -2611,7 +2653,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
     def _add_spectate_boxes(self):
         """1.38: the name boxes of the spectating HUD (hudnames, measured on the user's screenshot)."""
         for box in hudnames.boxes("spectate", (self.info.width, self.info.height)):
-            self.preview.add_box(box)
+            if not clipedit.has_box(self.preview.boxes, box):  # FSC-0080: pressed again – none twice
+                self.preview.add_box(box)
         if not self.censor_box.isChecked():
             self.censor_box.setChecked(True)
 
@@ -2619,6 +2662,16 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         if not self.preview.remove_selected() and self.preview.boxes:
             self.preview.selected = len(self.preview.boxes) - 1
             self.preview.remove_selected()
+
+    def _forget_box(self):
+        """FSC-0080: gone here and for the clips after this one; undo brings back both."""
+        self._forgets = True
+        try:
+            gone = self.preview.remove_selected()
+        finally:
+            self._forgets = False
+        if gone:
+            self.status.setText(_("Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück."))
 
     def _clear_boxes(self):
         self.preview.clear_boxes()
@@ -2678,6 +2731,45 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         i = self._box_target()
         if i is not None:
             self._set_box_window(i, None)
+
+    # ---- FSC-0080: the menu of a box – the section's own functions, where the box is
+    def _box_menu(self, i: int, at):
+        """Right click on box ``i``: the tool comes on with the box marked, a playback stops – „hier“ is the picture seen."""
+        if self.playing:
+            self._play_to = None
+            self._stop_player()
+        self._set_mode("censor")
+        self.preview.selected = i
+        self.preview.update()
+        self._censor_hint()
+        box, menu = list(self.preview.boxes[i]), QMenu(self)
+        menu.setAttribute(Qt.WA_DeleteOnClose)
+
+        def entry(label, run, on=True):
+            def act(_c=False):
+                if i < len(self.preview.boxes) and list(self.preview.boxes[i]) == box:       # still the one clicked
+                    self.preview.selected = i
+                    run()
+            line = menu.addAction(label)
+            line.setEnabled(on)
+            line.triggered.connect(act)
+        here = self._box_now() is not None
+        entry(_("Löschen"), self._remove_box)
+        if self._keep.near(self._keep.known, box[:4]) and self._keep.near(self._kept_list(), box[:4]):
+            entry(_("Nicht mehr merken"), self._forget_box)
+        menu.addSeparator()
+        entry(_("Gilt ab hier"), self.box_from_here, here)
+        entry(_("Gilt bis hier"), self.box_until_here, here)
+        entry(_("Gilt immer"), self.box_always, clipedit.box_window(box) is not None)
+        menu.addSeparator()
+        looks = menu.addMenu(_("Art (alle Kästen)"))
+        for n in range(self.style_box.count()):
+            line = looks.addAction(self.style_box.itemText(n))
+            line.setCheckable(True)
+            line.setChecked(n == self.style_box.currentIndex())
+            line.triggered.connect(lambda _c=False, n=n: self.style_box.setCurrentIndex(n))
+        self._menu = menu
+        menu.popup(at)
 
     # ---- 1.41.1: „Text finden“ – the local detector (textfind) on the picture at the playhead
     def find_text(self):
@@ -2785,7 +2877,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
                 "gif_h": int(self.gif_box.currentData() or clipedit.DEFAULT_GIF_H),
                 "encoding": {"codec": self._encoding.codec, "quality": self._encoding.quality,
                              "height": int(self._encoding.height), "hw": self._encoding.hw},
-                "mix_on": dict(self._mix_on), "mix_vol": dict(self._mix_vol)}
+                "mix_on": dict(self._mix_on), "mix_vol": dict(self._mix_vol),
+                **({"muted": True} if self._muted else {})}             # FSC-0080: only then – the older ones have no such key
 
     def _apply_project_extra(self, extra: dict):
         name = str(extra.get("name") or "")
@@ -2820,6 +2913,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
                             store[k] = max(0, min(MIX_MAX, int(val[k] or 0)))
                         except (TypeError, ValueError, OverflowError):
                             pass
+        self._muted = extra.get("muted") is True
         self._mix_fill()
 
     # ---- keys and closing

@@ -1220,8 +1220,6 @@ T = {
         'DBD 窗口 {size}：已加载此大小的布局。',
     'DBD-Fenster {size}: neue Grösse – Layout wird ab jetzt dafür gemerkt.':
         'DBD 窗口 {size}：新的大小，从现在起会为它记住布局。',
-    'Aktuell: Layout für {size} · {n} Grössen gemerkt':
-        '当前：{size} 的布局 · 已记住 {n} 种大小',
     'Position zurückgesetzt (automatisch).':
         '位置已重置（自动）。',
     'keine Map':
@@ -1706,10 +1704,10 @@ T = {
         '{version} 以来的新内容',
     'sofort':
         '即时',
-    'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen.':
-        'HWiNFO 未运行：缺少 CPU 温度、CPU 功耗、核心和 FPS。',
-    'Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen in dieser Runde.':
-        '系统数值：HWiNFO 未运行，本局缺少 CPU 温度、CPU 功耗、核心和 FPS。',
+    'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung und FPS fehlen.':
+        'HWiNFO 未运行：缺少 CPU 温度、CPU 功耗和 FPS。',
+    'Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung und FPS fehlen in dieser Runde.':
+        '系统数值：HWiNFO 未运行，本局缺少 CPU 温度、CPU 功耗和 FPS。',
     'Vorwoche {value}':
         '上周 {value}',
     '{n} Pkt.':
@@ -2649,10 +2647,6 @@ T = {
         '请在上方“预设”中选择一个自定义预设。',
     'Löscht die oben unter „Vorlage“ gewählte eigene Vorlage (oder die mit dem eingegebenen Namen).':
         '删除上方“预设”中选中的自定义预设（或与输入名称相同的预设）。',
-    'Merkt Position und Grösse aller Elemente unter dem eingegebenen Namen. Derselbe Name ersetzt die alte Vorlage. Danach oben unter „Vorlage“ wählbar.':
-        '以输入的名称记住所有元素的位置和大小。同名会替换旧预设。之后可在上方“预设”中选择。',
-    'Als Vorlage merken':
-        '保存为预设',
     'Eigene Vorlage löschen':
         '删除自定义预设',
     'Vorlage anwenden':
@@ -2853,8 +2847,22 @@ T = {
         '重置自定义大小和旋转',
     'Kartenbild ersetzen …':
         '替换地图图片…',
-    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. GPU-Werte von NVIDIA (Treiber), CPU-Temperatur nur mit HWiNFO („Shared Memory Support“ an) – kein eigener Treiber.':
-        '对局中地图显示在屏幕上时位于黑边中。GPU 数值来自 NVIDIA（驱动程序），CPU 温度仅在使用 HWiNFO 时提供（需开启“Shared Memory Support”），不安装任何自己的驱动程序。',
+    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. Das meiste kommt von Windows und vom NVIDIA-Treiber. CPU-Temperatur, CPU-Leistung, Hotspot und FPS misst nur HWiNFO („Shared Memory Support“ an). Fehlt ein Wert, fehlt auch sein Feld. FPS zeigen auch Steam und die Xbox Game Bar, ohne HWiNFO.':
+        '对局中地图显示在屏幕上时位于黑边中。大部分数值来自 Windows 和 NVIDIA 驱动程序。CPU 温度、CPU 功耗、热点温度和 FPS 只能由 HWiNFO 测量（需开启“Shared Memory Support”）。缺少的数值不会显示对应栏位。没有 HWiNFO 时，也可以用 Steam 和 Xbox Game Bar 查看 FPS。',
+    'Stärkster CPU-Kern (Last)':
+        '最忙的 CPU 核心（负载）',
+    'CPU-Leistung in Watt (HWiNFO)':
+        'CPU 功耗（瓦，HWiNFO）',
+    'In jeder Darstellung':
+        '所有显示方式',
+    'KERN MAX':
+        '最忙核心',
+    '{n} % Leistung':
+        '功耗 {n} %',
+    'Der Prozessorkern mit der meisten Last. DBD nutzt nur wenige Kerne – einer kann voll sein, während die CPU-Last niedrig aussieht. Von HWiNFO, sonst von Windows. Gilt für jede Darstellung. Standard aus.':
+        '负载最高的处理器核心。DBD 只使用少数核心，即使 CPU 负载看起来很低，也可能有一个核心已满载。数据来自 HWiNFO，没有时来自 Windows。适用于所有显示方式。默认关闭。',
+    'Was der Prozessor gerade verbraucht, nur mit HWiNFO. Gilt für jede Darstellung. Standard aus.':
+        '处理器当前的功耗，仅在使用 HWiNFO 时提供。适用于所有显示方式。默认关闭。',
     'Standard (wie ausgeliefert)':
         '标准（初始状态）',
     'Fenster {size}':
@@ -4665,8 +4673,6 @@ T = {
         '撤销（Ctrl+Z）。',
     'Rückgängig.':
         '已撤销。',
-    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen (Strg+E) – Format und Kodierung im Inspector unter Export.':
-        '将剪辑作为片段写入录像旁边的“Clips”文件夹（Ctrl+E），格式和编码在检查器的“导出”下设置。',
     'Sichtbar':
         '可见',
     'Sortierung der Bibliothek.':
@@ -4861,6 +4867,76 @@ T = {
         '框到此处为止',
     'Kasten immer':
         '框始终有效',
+    'Gilt ab hier':
+        '从此处起有效',
+    'Gilt bis hier':
+        '到此处为止有效',
+    'Gilt immer':
+        '始终有效',
+    'Datei …':
+        '文件 …',
+    'Wie unter „Export“ eingestellt: {format}':
+        '按“导出”中的设置：{format}',
+    'zu lang (höchstens {limit} min)':
+        '太长（最多 {limit} 分钟）',
+    'Schnell teilen':
+        '快速分享',
+    'Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor.':
+        '遮住名称、选择声音，并直接在这里导出所选范围，无需打开大编辑器。',
+    'Namen zensieren':
+        '遮住名称',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
+        '遮住片段中的框。如果还没有框，会在左下角的幸存者名称上放一个。在画面中：拖动可移动，右下角可调整大小，Del 键可删除。',
+    'Aus = der Clip hat keinen Ton.':
+        '关闭 = 片段没有声音。',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
+        '“遮住名称”已开启，但此片段中没有框。未导出任何内容。',
+    'Kasten auf die Namen setzen':
+        '在名称上放一个框',
+    'Ohne Zensur exportieren':
+        '不遮住直接导出',
+    'Ton beim Abspielen':
+        '播放时的声音',
+    'Ton der Aufnahme':
+        '录像的声音',
+    'Der YouTube-Upload ist an: Exporte für YouTube, als Short oder als Datei („Schnell“, „Genau“) werden danach hochgeladen. Exporte für Discord und GIFs nicht.':
+        'YouTube 上传已开启：为 YouTube 导出的、作为 Short 导出的或作为文件（“快速”、“精确”）导出的片段随后会被上传。为 Discord 导出的和 GIF 不会。',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse.':
+        '片段用于什么？所选用途决定格式和大小。',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Das Programm verschickt nichts.':
+        '片段用于什么？所选用途决定格式和大小。程序不会发送任何内容。',
+    'Exportieren wie zuletzt':
+        '按上次方式导出',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen.':
+        '这个片段用来做什么？所选项决定格式和大小。Ctrl+E 使用上次的选择。片段保存在录像旁的“Clips”文件夹中。',
+    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen – in dem Format, das hier eingestellt ist.':
+        '将剪辑写成片段，保存到录像旁的“Clips”文件夹，使用此处设置的格式。',
+    'Kodiere {file} … {n} %':
+        '正在编码 {file} … {n}%',
+    'Kopiert: {file} ({mb} MB) – im Chat mit Strg+V einfügen. Die Zwischenablage ist überschrieben.':
+        '已复制：{file}（{mb} MB），在聊天中按 Ctrl+V 粘贴。剪贴板内容已被覆盖。',
+    'Gespeichert: {file} ({mb} MB) – nicht kopiert, die Zwischenablage ist belegt.':
+        '已保存：{file}（{mb} MB），未复制，剪贴板正被占用。',
+    'geteilt':
+        '已分享',
+    'Geteilte ausblenden':
+        '隐藏已分享',
+    'An: Clips, die der Editor für Discord exportiert hat, fehlen in der Liste. Sie tragen das Schild „geteilt“ und bleiben im Ordner „Clips“.':
+        '开启：列表中不显示编辑器为 Discord 导出的片段。它们带有“已分享”标签，文件仍保留在“Clips”文件夹中。',
+    'vom letzten Mal':
+        '沿用上次',
+    'Nicht mehr merken':
+        '不再记住',
+    'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
+        '仅在此片段中移除，下一个片段中该框仍会出现。',
+    'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
+        '有一个记住的框来自旧版本，请检查它在这里的位置是否正确。移动一次后，它就适用于所有画面比例。',
+    'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
+        '仅在此片段中移除了该框，下一个片段中仍会出现。',
+    'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
+        '不再记住该框，“撤销”可将其恢复。',
+    'Art (alle Kästen)':
+        '样式（所有框）',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':
         '标记的框只从播放头处的画面起生效，例如某个名称较晚才出现时。',
     'Der markierte Kasten gilt nur bis zum Bild am Abspielkopf.':
@@ -5255,6 +5331,8 @@ T = {
         'A2 上有 {n} 个音频片段。',
     'Als Montage öffnen …':
         '作为合集打开…',
+    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
+        "遮挡框在每段录像中都位于画面的同一位置 – 请在此检查。",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         '尺寸不同（{w}×{h}），导出时会加黑边适配。',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':
@@ -5941,8 +6019,6 @@ T = {
         '中间',
     'Nach {where} legen (mit Rand)':
         '放到{where}（留有边距）',
-    'Position und Grösse werden je DBD-Fenstergrösse gemerkt (Reiter Allgemein).':
-        '位置和大小按 DBD 窗口大小分别保存（“常规”选项卡）。',
     'Runden und Zeit heute':
         '今日对局和时间',
     'Schnellposition':
@@ -6302,8 +6378,8 @@ T = {
         '最近十分钟的 FPS——仅在 HWiNFO 运行时（与系统数值相同）。',
     'Die Kills jeder Killer-Runde von heute, die neueste hell – aus den Match-Daten der Stats-Seite.':
         '今天每局杀手对局的击杀数，最新一局为浅色——来自统计页面的比赛数据。',
-    'Die Temperatur der Grafikkarte in den letzten zehn Minuten (NVIDIA).':
-        '最近十分钟的显卡温度（NVIDIA）。',
+    'Die Temperatur der Grafikkarte in den letzten zehn Minuten.':
+        '最近十分钟的显卡温度。',
     'Die oben rechts gezählten Punkte je Kategorie deiner Rolle, voll bei 10 000 – braucht das Zählen der Punkte (Einstellungen → Erkennung).':
         '右上角按你角色的类别统计的分数，满分 10,000——需要开启分数统计（设置 → 识别）。',
     'Dunkle Fläche hinter den Diagrammen':
@@ -7310,8 +7386,14 @@ T = {
         'YouTube 未确认上传',
     'die Datei ist gerade nicht lesbar':
         '文件目前无法读取',
+    'der Aufnahme-Index ist gerade nicht lesbar':
+        '录像索引目前无法读取',
+    'wartet auf den YouTube-Upload oder ist in einem Editor offen':
+        '正在等待上传到 YouTube，或已在编辑器中打开',
     'die Warteschlange ist gerade nicht lesbar':
         '队列目前无法读取',
+    'Tageskontingent aufgebraucht':
+        '每日配额已用完',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube：未加入队列 – {file}：{why}',
     'Wartende YouTube-Uploads':
@@ -7340,4 +7422,65 @@ T = {
         '{files} 的声音无法分离。已关闭，但在其中可能仍会听到：{sources}。',
     'Trotzdem exportieren':
         '仍然导出',
+    'Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.':
+        '只有一条音轨：这里也包含你平时关闭的{source}。',
+    'Keine eigene Spur in {files}, von dort darum nicht im Clip: {sources}.':
+        '{files} 中没有单独的音轨，因此片段里不会有来自该录像的：{sources}。',
+    '{files} ist stumm, weil sich der Ton nicht sicher trennen liess. Beim Export wäre er wieder zu hören, auch was für diesen Clip ausgeschaltet war.':
+        '{files} 是静音的，因为无法可靠地分离声音。导出时会重新听到声音，包括为此片段关闭的来源。',
+    'Ohne diesen Ton exportieren':
+        '不带此声音导出',
+    'Exportiert den Clip, die genannten Quellen fehlen darin.':
+        '导出片段，其中不包含所列的声音来源。',
+    'Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
+        '即时片段没有声音，因为所选声音无法可靠分离 – 可以在编辑器中恢复。',
+    'YouTube: ein stummer Sofort-Clip geht nicht von selbst hoch, nur von Hand.':
+        'YouTube：没有声音的即时片段不会自动上传，只能手动上传。',
+    'Als neue Vorlage speichern':
+        '保存为新预设',
+    'Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.':
+        '以输入的名称将所有元素的位置和大小保存为新预设——之后可在上方“预设”中选择。如果名称已存在，Fog Scout 会先询问再替换旧预设。',
+    'Schreibt die jetzige Anordnung – Position und Grösse aller Elemente – in die gewählte eigene Vorlage, nach einer Rückfrage. Nur für eigene Vorlagen: die mitgelieferten bleiben, wie sie sind. Ohne diesen Klick ändert sich eine Vorlage nie.':
+        '确认后，将当前排列（所有元素的位置和大小）写入所选的自定义预设。仅适用于自定义预设：自带的预设保持不变。不点击这里，预设绝不会改变。',
+    'Vorlage speichern':
+        '保存预设',
+    'Die Vorlage „{name}“ mit der jetzigen Anordnung überschreiben? Was sie bisher enthielt, geht verloren.':
+        '用当前排列覆盖预设“{name}”吗？它原来的内容将丢失。',
+    'Überschreiben':
+        '覆盖',
+    'Layout für {size}, automatisch geladen':
+        '{size} 的布局，已自动加载',
+    'Vorlage: {name}':
+        '预设：{name}',
+    'Keine Vorlage angewendet':
+        '未应用预设',
+    'gespeichert':
+        '已保存',
+    'geändert, nicht gespeichert':
+        '已更改，未保存',
+    'geändert':
+        '已更改',
+    'angewendet':
+        '已应用',
+    'automatisch angewendet':
+        '已自动应用',
+    'Eine Vorlage ändert sich nie von selbst – erst „Speichern“ schreibt die jetzige Anordnung hinein.':
+        '预设绝不会自行改变——只有点击“保存”才会把当前排列写入其中。',
+    'Gemerkte Fenstergrössen: {n}':
+        '已记住的窗口大小：{n}',
+    'Ausrichtung':
+        '方向',
+    'Quer (nebeneinander)':
+        '横向（左右排列）',
+    'Hoch (untereinander)':
+        '纵向（上下排列）',
+    # FSC-0088
+    "Neben dem Spielbild ist hier kein schwarzer Rand: An diesem Platz sind die Systemwerte nicht zu sehen. Nimm „Direkt über der Karte“ oder „Eigene Position“.":
+        "这里的游戏画面旁边没有黑边：系统数值在此位置不会显示。请选择“紧贴地图上方”或“自定义位置”。",
+    "ohne schwarzen Rand nicht zu sehen – Platz wählen":
+        "没有黑边时不显示 – 请选择位置",
+    "Leiste (eine Zeile oben)": "横条（顶部一行）",   # FSC-0089
+    "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
+        "横条位于顶部中间。“自定义位置”可将其放到别处。",
+    "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "未删除任何内容：{file} 已不存在，或现在已是另一个文件。",
 }

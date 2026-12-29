@@ -1220,8 +1220,6 @@ T = {
         'DBD 창 {size}: 이 크기의 레이아웃을 불러왔습니다.',
     'DBD-Fenster {size}: neue Grösse – Layout wird ab jetzt dafür gemerkt.':
         'DBD 창 {size}: 새 크기 – 이제부터 이 크기의 레이아웃을 기억합니다.',
-    'Aktuell: Layout für {size} · {n} Grössen gemerkt':
-        '현재: {size}의 레이아웃 · 크기 {n}개 기억됨',
     'Position zurückgesetzt (automatisch).':
         '위치가 초기화되었습니다(자동).',
     'keine Map':
@@ -1706,10 +1704,10 @@ T = {
         '{version} 이후 새로운 기능',
     'sofort':
         '즉시',
-    'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen.':
-        'HWiNFO가 실행 중이 아닙니다: CPU 온도, CPU 전력, 코어, FPS가 없습니다.',
-    'Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen in dieser Runde.':
-        '시스템 값: HWiNFO가 실행 중이 아닙니다 – 이번 라운드에는 CPU 온도, CPU 전력, 코어, FPS가 없습니다.',
+    'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung und FPS fehlen.':
+        'HWiNFO가 실행 중이 아닙니다: CPU 온도, CPU 전력, FPS가 없습니다.',
+    'Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung und FPS fehlen in dieser Runde.':
+        '시스템 값: HWiNFO가 실행 중이 아닙니다 – 이번 라운드에는 CPU 온도, CPU 전력, FPS가 없습니다.',
     'Vorwoche {value}':
         '지난주 {value}',
     '{n} Pkt.':
@@ -2649,10 +2647,6 @@ T = {
         '위의 「프리셋」에서 내 프리셋을 고르세요.',
     'Löscht die oben unter „Vorlage“ gewählte eigene Vorlage (oder die mit dem eingegebenen Namen).':
         '위의 「프리셋」에서 고른 내 프리셋(또는 입력한 이름의 프리셋)을 삭제합니다.',
-    'Merkt Position und Grösse aller Elemente unter dem eingegebenen Namen. Derselbe Name ersetzt die alte Vorlage. Danach oben unter „Vorlage“ wählbar.':
-        '모든 요소의 위치와 크기를 입력한 이름으로 기억합니다. 같은 이름이면 기존 프리셋을 바꿉니다. 이후 위의 「프리셋」에서 고를 수 있습니다.',
-    'Als Vorlage merken':
-        '프리셋으로 저장',
     'Eigene Vorlage löschen':
         '내 프리셋 삭제',
     'Vorlage anwenden':
@@ -2853,8 +2847,22 @@ T = {
         '개별 크기와 회전 초기화',
     'Kartenbild ersetzen …':
         '맵 이미지 교체 …',
-    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. GPU-Werte von NVIDIA (Treiber), CPU-Temperatur nur mit HWiNFO („Shared Memory Support“ an) – kein eigener Treiber.':
-        '매치에서 맵이 화면에 있는 동안 검은 여백에 표시됩니다. GPU 값은 NVIDIA(드라이버)에서, CPU 온도는 HWiNFO(‘Shared Memory Support’ 켜기)가 있을 때만 – 자체 드라이버는 없습니다.',
+    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. Das meiste kommt von Windows und vom NVIDIA-Treiber. CPU-Temperatur, CPU-Leistung, Hotspot und FPS misst nur HWiNFO („Shared Memory Support“ an). Fehlt ein Wert, fehlt auch sein Feld. FPS zeigen auch Steam und die Xbox Game Bar, ohne HWiNFO.':
+        '매치에서 맵이 화면에 있는 동안 검은 여백에 표시됩니다. 대부분의 값은 Windows와 NVIDIA 드라이버에서 가져옵니다. CPU 온도, CPU 전력, 핫스팟, FPS는 HWiNFO만 측정합니다(‘Shared Memory Support’ 켜기). 값이 없으면 해당 항목도 표시되지 않습니다. FPS는 HWiNFO 없이도 Steam과 Xbox Game Bar에서 볼 수 있습니다.',
+    'Stärkster CPU-Kern (Last)':
+        '가장 바쁜 CPU 코어(부하)',
+    'CPU-Leistung in Watt (HWiNFO)':
+        'CPU 전력(와트, HWiNFO)',
+    'In jeder Darstellung':
+        '모든 표시 방식',
+    'KERN MAX':
+        '최대 코어',
+    '{n} % Leistung':
+        '전력 {n} %',
+    'Der Prozessorkern mit der meisten Last. DBD nutzt nur wenige Kerne – einer kann voll sein, während die CPU-Last niedrig aussieht. Von HWiNFO, sonst von Windows. Gilt für jede Darstellung. Standard aus.':
+        '부하가 가장 높은 프로세서 코어입니다. DBD는 적은 수의 코어만 사용하므로 CPU 부하가 낮아 보여도 코어 하나가 가득 찰 수 있습니다. HWiNFO에서, 없으면 Windows에서 가져옵니다. 모든 표시 방식에 적용됩니다. 기본값은 꺼짐입니다.',
+    'Was der Prozessor gerade verbraucht, nur mit HWiNFO. Gilt für jede Darstellung. Standard aus.':
+        '프로세서가 지금 소비하는 전력이며 HWiNFO가 있을 때만 표시됩니다. 모든 표시 방식에 적용됩니다. 기본값은 꺼짐입니다.',
     'Standard (wie ausgeliefert)':
         '표준(처음 상태)',
     'Fenster {size}':
@@ -4665,8 +4673,6 @@ T = {
         '실행 취소(Ctrl+Z).',
     'Rückgängig.':
         '실행 취소됨.',
-    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen (Strg+E) – Format und Kodierung im Inspector unter Export.':
-        '편집 결과를 녹화 옆 ‘Clips’ 폴더에 클립으로 씁니다(Ctrl+E) – 형식과 인코딩은 인스펙터의 내보내기에서.',
     'Sichtbar':
         '표시',
     'Sortierung der Bibliothek.':
@@ -4861,6 +4867,76 @@ T = {
         '여기까지 상자',
     'Kasten immer':
         '항상 상자',
+    'Gilt ab hier':
+        '여기부터 적용',
+    'Gilt bis hier':
+        '여기까지 적용',
+    'Gilt immer':
+        '항상 적용',
+    'Datei …':
+        '파일 …',
+    'Wie unter „Export“ eingestellt: {format}':
+        '‘내보내기’에 설정된 대로: {format}',
+    'zu lang (höchstens {limit} min)':
+        '너무 김(최대 {limit}분)',
+    'Schnell teilen':
+        '빠른 공유',
+    'Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor.':
+        '이름을 가리고 소리를 고른 뒤 선택한 구간을 바로 여기서 내보냅니다. 큰 편집기가 필요 없습니다.',
+    'Namen zensieren':
+        '이름 가리기',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
+        '클립의 상자를 가립니다. 아직 상자가 없으면 왼쪽 아래 생존자 이름에 하나를 놓습니다. 화면에서 끌면 이동하고, 오른쪽 아래 모서리로 크기를 바꾸며, Del 키로 삭제합니다.',
+    'Aus = der Clip hat keinen Ton.':
+        '끔 = 클립에 소리가 없습니다.',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
+        '‘이름 가리기’가 켜져 있지만 이 클립에는 상자가 없습니다. 아무것도 내보내지 않았습니다.',
+    'Kasten auf die Namen setzen':
+        '이름에 상자 놓기',
+    'Ohne Zensur exportieren':
+        '가리지 않고 내보내기',
+    'Ton beim Abspielen':
+        '재생할 때 소리',
+    'Ton der Aufnahme':
+        '녹화의 소리',
+    'Der YouTube-Upload ist an: Exporte für YouTube, als Short oder als Datei („Schnell“, „Genau“) werden danach hochgeladen. Exporte für Discord und GIFs nicht.':
+        'YouTube 업로드가 켜져 있습니다. YouTube용, 쇼츠 또는 파일(“빠르게”, “정확하게”)로 내보낸 것은 이후 업로드됩니다. Discord용과 GIF는 업로드되지 않습니다.',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse.':
+        '클립을 어디에 쓰나요? 선택에 따라 형식과 크기가 정해집니다.',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Das Programm verschickt nichts.':
+        '클립을 어디에 쓰나요? 선택에 따라 형식과 크기가 정해집니다. 프로그램은 아무것도 보내지 않습니다.',
+    'Exportieren wie zuletzt':
+        '지난번처럼 내보내기',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen.':
+        '클립을 어디에 쓰나요? 선택에 따라 형식과 크기가 정해집니다. Ctrl+E는 마지막 선택을 사용합니다. 클립은 녹화 옆의 ‘Clips’ 폴더에 저장됩니다.',
+    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen – in dem Format, das hier eingestellt ist.':
+        '편집본을 여기에 설정된 형식의 클립으로 녹화 옆의 ‘Clips’ 폴더에 저장합니다.',
+    'Kodiere {file} … {n} %':
+        '{file} 인코딩 중 … {n}%',
+    'Kopiert: {file} ({mb} MB) – im Chat mit Strg+V einfügen. Die Zwischenablage ist überschrieben.':
+        '복사됨: {file} ({mb} MB) – 채팅에서 Ctrl+V로 붙여넣으세요. 클립보드 내용을 덮어썼습니다.',
+    'Gespeichert: {file} ({mb} MB) – nicht kopiert, die Zwischenablage ist belegt.':
+        '저장됨: {file} ({mb} MB) – 클립보드가 사용 중이라 복사하지 못했습니다.',
+    'geteilt':
+        '공유됨',
+    'Geteilte ausblenden':
+        '공유된 클립 숨기기',
+    'An: Clips, die der Editor für Discord exportiert hat, fehlen in der Liste. Sie tragen das Schild „geteilt“ und bleiben im Ordner „Clips“.':
+        '켜기: 편집기가 Discord용으로 내보낸 클립을 목록에서 뺍니다. ‘공유됨’ 표시가 붙으며 파일은 ‘Clips’ 폴더에 남습니다.',
+    'vom letzten Mal':
+        '지난번 상자',
+    'Nicht mehr merken':
+        '더 이상 기억하지 않기',
+    'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
+        '이 클립에서만 제거합니다. 다음 클립에는 상자가 다시 나타납니다.',
+    'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
+        '기억된 상자 하나가 이전 버전에서 만들어졌습니다. 여기서 위치가 맞는지 확인하세요. 한 번 옮기면 모든 화면 비율에 적용됩니다.',
+    'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
+        '이 클립에서만 상자를 제거했습니다. 다음 클립에는 다시 나타납니다.',
+    'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
+        '상자를 더 이상 기억하지 않습니다. ‘실행 취소’로 되돌릴 수 있습니다.',
+    'Art (alle Kästen)':
+        '종류(모든 상자)',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':
         '선택한 상자는 재생 헤드 위치의 화면부터만 적용됩니다 – 예를 들어 이름이 나중에야 나타날 때.',
     'Der markierte Kasten gilt nur bis zum Bild am Abspielkopf.':
@@ -5255,6 +5331,8 @@ T = {
         'A2에 오디오 클립 {n}개.',
     'Als Montage öffnen …':
         '몽타주로 열기 …',
+    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
+        "가림 상자는 모든 녹화에서 화면의 같은 위치에 있습니다 – 여기서 확인하세요.",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         '크기가 다릅니다({w}×{h}) – 내보낼 때 검은 테두리로 맞춥니다.',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':
@@ -5941,8 +6019,6 @@ T = {
         '가운데',
     'Nach {where} legen (mit Rand)':
         '{where}에 배치(여백 포함)',
-    'Position und Grösse werden je DBD-Fenstergrösse gemerkt (Reiter Allgemein).':
-        '위치와 크기는 DBD 창 크기별로 보관됩니다(일반 탭).',
     'Runden und Zeit heute':
         '오늘의 라운드와 시간',
     'Schnellposition':
@@ -6302,8 +6378,8 @@ T = {
         '최근 10분의 FPS – HWiNFO 실행 중일 때만(시스템 값과 동일).',
     'Die Kills jeder Killer-Runde von heute, die neueste hell – aus den Match-Daten der Stats-Seite.':
         '오늘 킬러 라운드별 킬 수, 최신은 밝게 – 통계 페이지의 매치 데이터에서.',
-    'Die Temperatur der Grafikkarte in den letzten zehn Minuten (NVIDIA).':
-        '최근 10분 동안의 그래픽 카드 온도(NVIDIA).',
+    'Die Temperatur der Grafikkarte in den letzten zehn Minuten.':
+        '최근 10분 동안의 그래픽 카드 온도.',
     'Die oben rechts gezählten Punkte je Kategorie deiner Rolle, voll bei 10 000 – braucht das Zählen der Punkte (Einstellungen → Erkennung).':
         '오른쪽 위에서 센 역할별 카테고리 점수, 10,000에서 가득 – 점수 집계가 필요합니다(설정 → 인식).',
     'Dunkle Fläche hinter den Diagrammen':
@@ -7310,8 +7386,14 @@ T = {
         'YouTube가 업로드를 확인해 주지 않습니다',
     'die Datei ist gerade nicht lesbar':
         '지금은 파일을 읽을 수 없습니다',
+    'der Aufnahme-Index ist gerade nicht lesbar':
+        '지금은 녹화 색인을 읽을 수 없습니다',
+    'wartet auf den YouTube-Upload oder ist in einem Editor offen':
+        'YouTube 업로드 대기 중이거나 편집기에서 열려 있음',
     'die Warteschlange ist gerade nicht lesbar':
         '지금은 대기열을 읽을 수 없습니다',
+    'Tageskontingent aufgebraucht':
+        '일일 할당량 소진',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube: 대기열에 추가되지 않음 – {file}: {why}',
     'Wartende YouTube-Uploads':
@@ -7340,4 +7422,65 @@ T = {
         '{files}의 소리는 분리할 수 없습니다. 꺼져 있지만 그 부분에서는 계속 들릴 수 있습니다: {sources}.',
     'Trotzdem exportieren':
         '그래도 내보내기',
+    'Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.':
+        '오디오 트랙이 하나입니다: 평소에 끄는 {source}도 여기에 들어 있습니다.',
+    'Keine eigene Spur in {files}, von dort darum nicht im Clip: {sources}.':
+        '{files}에 별도 트랙이 없어 이 녹화에서는 클립에 들어가지 않습니다: {sources}.',
+    '{files} ist stumm, weil sich der Ton nicht sicher trennen liess. Beim Export wäre er wieder zu hören, auch was für diesen Clip ausgeschaltet war.':
+        '{files}은(는) 소리를 확실히 분리할 수 없어 무음입니다. 내보내면 이 클립에서 껐던 소스까지 다시 들립니다.',
+    'Ohne diesen Ton exportieren':
+        '이 소리 없이 내보내기',
+    'Exportiert den Clip, die genannten Quellen fehlen darin.':
+        '클립을 내보냅니다. 표시된 소스는 들어가지 않습니다.',
+    'Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
+        '선택한 소리를 확실히 분리할 수 없어 인스턴트 클립에 소리가 없습니다 – 편집기에서 되살릴 수 있습니다.',
+    'YouTube: ein stummer Sofort-Clip geht nicht von selbst hoch, nur von Hand.':
+        'YouTube: 소리가 없는 인스턴트 클립은 자동으로 업로드되지 않고 직접 올려야 합니다.',
+    'Als neue Vorlage speichern':
+        '새 프리셋으로 저장',
+    'Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.':
+        '모든 요소의 위치와 크기를 입력한 이름의 새 프리셋으로 저장합니다. 이후 위의 「프리셋」에서 고를 수 있습니다. 같은 이름이 이미 있으면 기존 프리셋을 바꾸기 전에 Fog Scout가 물어봅니다.',
+    'Schreibt die jetzige Anordnung – Position und Grösse aller Elemente – in die gewählte eigene Vorlage, nach einer Rückfrage. Nur für eigene Vorlagen: die mitgelieferten bleiben, wie sie sind. Ohne diesen Klick ändert sich eine Vorlage nie.':
+        '확인을 거쳐 현재 배치(모든 요소의 위치와 크기)를 선택한 내 프리셋에 기록합니다. 내 프리셋에만 해당하며, 기본 제공 프리셋은 그대로입니다. 이 버튼을 누르지 않으면 프리셋은 바뀌지 않습니다.',
+    'Vorlage speichern':
+        '프리셋 저장',
+    'Die Vorlage „{name}“ mit der jetzigen Anordnung überschreiben? Was sie bisher enthielt, geht verloren.':
+        '프리셋 ‘{name}’을(를) 현재 배치로 덮어쓸까요? 기존 내용은 사라집니다.',
+    'Überschreiben':
+        '덮어쓰기',
+    'Layout für {size}, automatisch geladen':
+        '{size}의 레이아웃, 자동으로 불러옴',
+    'Vorlage: {name}':
+        '프리셋: {name}',
+    'Keine Vorlage angewendet':
+        '적용된 프리셋 없음',
+    'gespeichert':
+        '저장됨',
+    'geändert, nicht gespeichert':
+        '변경됨, 저장 안 됨',
+    'geändert':
+        '변경됨',
+    'angewendet':
+        '적용됨',
+    'automatisch angewendet':
+        '자동 적용됨',
+    'Eine Vorlage ändert sich nie von selbst – erst „Speichern“ schreibt die jetzige Anordnung hinein.':
+        '프리셋은 저절로 바뀌지 않습니다. 「저장」을 눌러야 현재 배치가 기록됩니다.',
+    'Gemerkte Fenstergrössen: {n}':
+        '기억된 창 크기: {n}',
+    'Ausrichtung':
+        '방향',
+    'Quer (nebeneinander)':
+        '가로 (옆으로)',
+    'Hoch (untereinander)':
+        '세로 (위아래로)',
+    # FSC-0088
+    "Neben dem Spielbild ist hier kein schwarzer Rand: An diesem Platz sind die Systemwerte nicht zu sehen. Nimm „Direkt über der Karte“ oder „Eigene Position“.":
+        "여기에는 게임 화면 옆에 검은 여백이 없어 이 위치에서는 시스템 값이 보이지 않습니다. ‘맵 바로 위’ 또는 ‘사용자 지정 위치’를 선택하세요.",
+    "ohne schwarzen Rand nicht zu sehen – Platz wählen":
+        "검은 여백이 없으면 보이지 않음 – 위치 선택",
+    "Leiste (eine Zeile oben)": "막대(위쪽 한 줄)",   # FSC-0089
+    "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
+        "막대는 위쪽 가운데에 있습니다. ‘사용자 지정 위치’로 다른 곳에 둘 수 있습니다.",
+    "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "삭제된 항목이 없습니다: {file}이(가) 더 이상 없거나 이제 다른 파일입니다.",
 }

@@ -111,6 +111,12 @@ def _no_network():
 
 def pytest_sessionfinish(session, exitstatus):
     """A thread that tried it after the last test."""
+    # files left on the clipboard of the "offscreen" platform crash PySide 6.11.2 when Python ends, after the last test (five
+    # lines without this program do). Never the clipboard of a real desktop; the program itself ends with os._exit
+    widgets = sys.modules.get("PySide6.QtWidgets")
+    app = widgets.QApplication.instance() if widgets else None
+    if app is not None and app.platformName() == "offscreen":
+        app.clipboard().clear()
     if NET_ATTEMPTS:
         print("\nnetwork tried after the last test: " + "; ".join(NET_ATTEMPTS))
         session.exitstatus = 1
@@ -345,6 +351,25 @@ def _no_question_stays_open_into_the_next_test(request):
             return
         warnings.warn(f"{request.node.nodeid} left {type(left).__name__} open: {left.windowTitle()!r}", stacklevel=1)
         left.hide()
+
+
+@pytest.fixture(autouse=True)
+def _no_mouse_button_stays_down_into_the_next_test(request):
+    """CI, 29.12.2026: a double click without its release left the button down for Qt, and a side button of the mouse in the
+    next test's window came with two buttons pressed, so it was not taken as "back". Released here, with the test's name."""
+    yield
+    widgets = sys.modules.get("PySide6.QtWidgets")
+    if widgets is None or not isinstance(widgets.QApplication.instance(), widgets.QApplication):
+        return
+    from PySide6.QtCore import Qt
+    down = [b for b in (Qt.LeftButton, Qt.RightButton, Qt.MiddleButton, Qt.BackButton, Qt.ForwardButton)
+            if widgets.QApplication.mouseButtons() & b]
+    if down:
+        from PySide6.QtTest import QTest
+        warnings.warn(f"{request.node.nodeid} left mouse buttons down: {down}", stacklevel=1)
+        nobody = widgets.QWidget()
+        for b in down:
+            QTest.mouseRelease(nobody, b)
 
 
 @pytest.fixture(autouse=True)

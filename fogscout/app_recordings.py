@@ -48,6 +48,7 @@ SECURE_NOTE_S = 1.0                  # … says so after this long
 SECURE_ASK_S = 10.0                  # … and asks after this long (never ends the process with a state unsaved)
 log = logging.getLogger("fogscout")
 SHOT_GALLERY_MIN_H = 460             # 1.12.2: px (logical) the gallery keeps on the scrolling page
+PLAYER_BESIDE_FROM = 1240            # FSC-0080: from this page width (px, logical) the player is beside the tiles, not above them
 
 
 def fmt_bytes(n: float) -> str:
@@ -342,8 +343,10 @@ class RecordingsTab:
         self.rec_adopt_btn = ui.Button(row, text=_("Aufnahmen nachtragen …"), command=self._rec_adopt_find)
         self.rec_adopt_btn.pack(side="right", padx=(0, 6))
 
-        self.rec_top_host = ui.Host(f)           # 1.57.94: a clicked round plays here, above the tiles (as the clips)
-        self.rec_tiles_host = ui.Host(f)         # 1.57.84: the tiles (qt_gallery.ClipGallery), put in by _rec_tiles_sync
+        row = ui.Frame(f)
+        row._dbdms_player = PLAYER_BESIDE_FROM
+        self.rec_tiles_host = ui.Host(row)       # 1.57.84: the tiles (qt_gallery.ClipGallery), put in by _rec_tiles_sync
+        self.rec_top_host = ui.Host(row)         # 1.57.94: a clicked round plays here, above the tiles (as the clips)
         self._rec_tiles, self._rec_tile_iid = [], {}
         tf = self.rec_table_frame = ui.Frame(f)
         tf.pack(fill="both", expand=True)
@@ -445,6 +448,9 @@ class RecordingsTab:
         cb._dbdms_name = _("Art")
         cb.pack(side="left", padx=(8, 0))
         cb.bind("<<ComboboxSelected>>", lambda e: self._clips_render())
+        self.clip_hide_shared_var = ui.BooleanVar(value=bool(self.settings.get("clips_hide_shared", False)))     # FSC-0080
+        ui.Checkbutton(fr, text=_("Geteilte ausblenden"), variable=self.clip_hide_shared_var,
+                       command=self._clip_hide_shared).pack(side="left", padx=(8, 0))
         self.clip_reset_btn = ui.Button(fr, text=_("Alle zeigen"), command=lambda: self._rec_filters_reset("clip"))
         self.clip_reset_btn.pack(side="left", padx=(8, 0))
         # 1.57.83 (user picked draft B "Kacheln"): the clips as tiles with a picture, or the table as before
@@ -497,8 +503,11 @@ class RecordingsTab:
         # 1.57.93 (user: "bei den Clips wenn ich auf eins klicke soll es direkt abspielen im fenster", then picked
         # draft B "Gross oben"): a clicked tile plays in ``clip_top_host`` – above the tiles, as wide as the page;
         # the table keeps its preview beside it (``clip_host``)
-        self.clip_top_host = ui.Host(f)
-        self.clip_tiles_host = ui.Host(f)        # 1.57.83: the tiles (qt_gallery.ClipGallery), put in by _clip_tiles_sync
+        # FSC-0080: on a wide page beside them, half of it each
+        row = ui.Frame(f)
+        row._dbdms_player = PLAYER_BESIDE_FROM
+        self.clip_tiles_host = ui.Host(row)      # 1.57.83: the tiles (qt_gallery.ClipGallery), put in by _clip_tiles_sync
+        self.clip_top_host = ui.Host(row)
         self._clip_tiles = []
         tf = self.clip_table_frame = ui.Frame(f)   # 1.57.96: the tiles stand alone again – in one row with the table
         tf.pack(fill="both", expand=True)          # and its preview they got only part of the width
@@ -759,10 +768,12 @@ class RecordingsTab:
             self._rec_render()
         self._rec_card_tick()
 
-    def _rec_protect(self):
+    def _rec_protect(self, opening=None):
         """1.55.1 (audit E-1): pruning (room, farming days) deleted recordings queued for YouTube or open in an editor.
         The recorder learns those files whenever they change: the upload queue's names and the editors' paths
-        (a montage: each of its sources). FSC-0032: None until the queue could be read – nothing is cleaned up then."""
+        (a montage: each of its sources). FSC-0032: None until the queue could be read – nothing is cleaned up then.
+        FSC-0086: and what is open on the page, paused or not; ``opening`` = the file a window is about to open,
+        ``_rec_opening`` = {kind: the file a preview is being read of} (_probe_then)."""
         yt = getattr(self, "youtube", None)
         if yt is not None and not yt.ready:
             return                                       # said before the recorder started (App)
@@ -775,10 +786,24 @@ class RecordingsTab:
             names |= editor.saving_sources()
         if getattr(self, "_mark_job", None) is not None:
             names.add(self._mark_path)
-        names = frozenset(names)
-        if names != getattr(self, "_rec_protected", None):
-            self._rec_protected = names
-            self.recorder.protect(names)
+        shown = frozenset([w.path for w in RecordingsTab._previews(self)] + ([opening] if opening else [])
+                          + list(getattr(self, "_rec_opening", {}).values()))
+        if (names, shown) != getattr(self, "_rec_protected", None):
+            self._rec_protected = frozenset(names), shown
+            self.recorder.protect(*self._rec_protected)
+
+    def _previews(self) -> list:
+        """FSC-0086: the small editors and players open on the page, from being put there until another takes the place."""
+        there = []
+        for host, w in getattr(self, "_rec_previews", ()):
+            try:
+                w.isVisible()
+            except RuntimeError:                               # gone with its page
+                continue
+            if host.content is w:
+                there.append((host, w))
+        self._rec_previews = there
+        return [w for _host, w in there]
 
     # ---- 1.15: the recording card
     def _rec_card_tick(self):
@@ -1197,7 +1222,8 @@ class RecordingsTab:
         kind = next((k for k, lbl in self._clip_kinds if lbl == self.clip_kind_var.get()), "all")
         since = history.period_start(period, time.time()) if period != "all" else None
         shown = obsrec.select_clips(clips, since=since, role=None if role == "all" else role, killer=killer,
-                                    kind=None if kind == "all" else kind, hide_farming=self._farming_hidden())
+                                    kind=None if kind == "all" else kind, hide_farming=self._farming_hidden(),
+                                    hide_shared=bool(self.clip_hide_shared_var.get()))
         named = sorted({c.label for c in clips if c.label and c.label not in ("Clip", _("Clip"))})   # 1.57.91
         maps = [(None, _("Alle Maps"))] + [(lbl, map_shown(lbl)) for lbl in named]
         if maps != self._clip_maps:
@@ -1234,7 +1260,7 @@ class RecordingsTab:
             label = map_shown(c.label) if c.label and c.label not in ("Clip", _("Clip")) else "–"    # an old clip without map
             t.insert("", "end", iid=c.file, values=(
                 time.strftime("%d.%m.%y %H:%M", time.localtime(c.t)), label, who,
-                _(CLIP_KIND_NAMES.get(c.kind, "Clip")), fmt_duration(c.seconds) if c.seconds else "–",
+                _(CLIP_KIND_NAMES.get(c.kind, "Clip")) + (" · " + _("geteilt") if c.shared else ""), fmt_duration(c.seconds) if c.seconds else "–",
                 fmt_bytes(c.size), self._rec_status(False, 0, self._yt_mark(self._clip_rel(c), c.yt)), c.file))
         keep = [i for i in keep if t.exists(i)]                 # 1.57.90: every marked row, not only the first
         if keep:
@@ -1245,21 +1271,23 @@ class RecordingsTab:
                              else _(CLIP_KIND_NAMES.get(c.kind, "Clip")),
                              " · ".join(x for x in (time.strftime("%d.%m.%y %H:%M", time.localtime(c.t)),
                                                     fmt_duration(c.seconds) if c.seconds else "") if x),
-                             _(CLIP_KIND_NAMES.get(c.kind, "Clip"))) for c in shown]
+                             _(CLIP_KIND_NAMES.get(c.kind, "Clip")), _("geteilt") if c.shared else "") for c in shown]
         self._clip_tiles_sync()
         self._clip_buttons()
 
     # ------------------------------------------------------------ 1.57.83/84: clips and rounds as tiles
-    def _tiles_show(self, host_w, frame, tiles: bool, items, selected, on_pick, on_open, menu, beside=None):
+    def _tiles_show(self, host_w, frame, tiles: bool, items, selected, on_pick, on_open, menu):
         """Tiles (``host_w``) or the table (``frame``) of a tab; the gallery is made once (nothing without the Qt
         window) and shows ``items`` with ``selected`` chosen."""
-        side = {"side": "left"} if beside is not None else {}       # in one row with the preview ``beside``
+        row = host_w.master                        # FSC-0080: the tiles and their player
         if tiles and not host_w.winfo_manager():
             frame.pack_forget()
-            host_w.pack(fill="both", expand=True, before=frame if beside is None else beside, **side)
+            row.pack(fill="both", expand=True)
+            host_w.pack(fill="both", expand=True)
         elif not tiles and not frame.winfo_manager():
             host_w.pack_forget()
-            frame.pack(fill="both", expand=True, before=beside, **side)
+            row.pack_forget()
+            frame.pack(fill="both", expand=True)
         if not tiles or self.qt is None:
             return
         host = self.qt.host(str(host_w))
@@ -1334,7 +1362,13 @@ class RecordingsTab:
                                 (self.clip_killer_var, self._clip_killers), (self.clip_map_var, self._clip_maps),
                                 (self.clip_kind_var, self._clip_kinds)):
                 var.set(values[0][1])
+            self.clip_hide_shared_var.set(False)
+            self.settings.set("clips_hide_shared", False)
         self._rec_render(force=True)
+
+    def _clip_hide_shared(self):
+        self.settings.set("clips_hide_shared", bool(self.clip_hide_shared_var.get()))
+        self._clips_render()
 
     def _tile_step(self, tab: str, step: int):
         """The player's ‹ / ›: the tile before or after the one playing (in the order shown); at an end, nothing."""
@@ -1385,13 +1419,13 @@ class RecordingsTab:
             host = self.qt.host(str(model)) if self.qt is not None else None
             if host is not None and host.content is not None:
                 host.content.stop()
-                host.set_content(None)
+                self._preview_put(host, None)
             model.pack_forget()
 
     def _rec_preview_place(self):
         """(model, how it is packed) of the rounds' preview now: above the tiles, or beside the table."""
         if self._recs_as_tiles():
-            return self.rec_top_host, {"fill": "x", "before": self.rec_tiles_host}
+            return self.rec_top_host, {"fill": "x"}
         return self.rec_host, {"side": "left", "fill": "both"}
 
     def _rec_tiles_sync(self):
@@ -1429,13 +1463,13 @@ class RecordingsTab:
             host = self.qt.host(str(model)) if self.qt is not None else None
             if host is not None and host.content is not None:
                 host.content.stop()
-                host.set_content(None)
+                self._preview_put(host, None)
             model.pack_forget()
 
     def _clip_preview_place(self):
         """(model, how it is packed) of the clips' preview now: above the tiles, or beside the table."""
         if self._clips_as_tiles():
-            return self.clip_top_host, {"fill": "x", "before": self.clip_tiles_host}
+            return self.clip_top_host, {"fill": "x"}
         return self.clip_host, {"side": "left", "fill": "both"}
 
     def _clip_tiles_sync(self):
@@ -1501,7 +1535,7 @@ class RecordingsTab:
 
     def _clip_uploadable(self, c, again=False) -> bool:
         """``again`` (FSC-0057): one more upload of a clip that has a video, instead of a first one."""
-        return c.kind != "still" and self._yt_video(c.file) and self._yt_ready() and bool(c.yt) is again and \
+        return c.kind != "still" and not c.unread and self._yt_video(c.file) and self._yt_ready() and bool(c.yt) is again and \
             self._clip_rel(c) not in self._yt_queued and not self._yt_linking(self._clip_rel(c))
 
     def _clip_menu_items(self):
@@ -1565,11 +1599,12 @@ class RecordingsTab:
             return
         self._open(path)
 
-    def _clip_edit(self, at=None):
+    def _clip_edit(self, at=None, seen=None, c=None):
         """1.8.60 (user: "Clip soll auch bearbeitbar sein"): a clip – editor clip or F8 instant clip – opens in the
         same editor as a recording. What it saves is a new clip of the round the clip came from; the clip itself
-        stays as it is. ``at`` (1.11.4) = (start, end, position) taken over from the compact preview."""
-        c = self._clip_selected()
+        stays as it is. ``at`` (1.11.4) = (start, end, position) taken over from the compact preview, FSC-0080:
+        that preview is ``seen`` and shows clip ``c`` – another one may be marked by now."""
+        c = c or self._clip_selected()
         if c is not None and c.kind == "still":                 # 1.12: a still opens in the picture editor
             path = self._clip_path(c)
             if path and os.path.exists(path):
@@ -1583,9 +1618,9 @@ class RecordingsTab:
             src = self._clip_source(c)
             if src is None:
                 return
-            win = self._clip_window(src, path)
+            win = self._clip_window(src, path, seen=seen)
         if at is not None and win.info.ok:
-            win.take_over(*at)
+            win.take_over(*at, sound=seen.sound_over() if seen is not None else None)
         self._editor_show(win)
 
     def _clip_editable(self, c, quiet=False):
@@ -1625,7 +1660,7 @@ class RecordingsTab:
             self._clip_preview_job = None
         path = self._clip_editable(c, quiet=True)
         if path is None:
-            host.set_content(None)
+            self._preview_put(host, None)
             model.pack_forget()
             return
         self._clip_preview_job = self.root.after(PREVIEW_DELAY_MS, lambda: self._clip_preview_build(host, c, path))
@@ -1643,15 +1678,22 @@ class RecordingsTab:
         if src is None:
             return
         win = self._clip_window(src, path, compact=True,
-                                parent=host, on_expand=lambda s, e, p: self._clip_edit(at=(s, e, p)), info=info,
+                                parent=host, on_expand=lambda s, e, p: self._clip_edit((s, e, p), win, c), info=info,
                                 autoplay=self._clips_as_tiles() and not self._hist and self._rec_on_display(),   # never beside a running round
                                 player_only=self._clips_as_tiles(), on_step=lambda d: self._tile_step("clip", d),
                                 on_close=lambda: self._tile_close("clip"))
         model, how = self._clip_preview_place()
         if self.qt.host(str(model)) is not host:               # the view changed while the file was read
             return
-        host.set_content(win)
+        self._preview_put(host, win)
         model.pack(**how)
+
+    def _preview_put(self, host, win):
+        """``win`` (None: nothing) is the place's preview now; the recorder knows at once what is open and what no longer is."""
+        host.set_content(win)
+        if win is not None:
+            self._rec_previews = [*getattr(self, "_rec_previews", ()), (host, win)]
+        self._rec_protect()
 
     def _copy_file(self, path, name):
         """1.8.60: the file onto the clipboard – Ctrl+V in Discord or Explorer pastes it."""
@@ -1703,14 +1745,20 @@ class RecordingsTab:
         except OSError as e:
             self._log(_("Kann {path} nicht öffnen: {error}", path=path, error=e), "Fehler")
 
-    def _clip_delete(self):
-        c = self._clip_selected()
-        if c is None:
-            return
-        if not self._ask(_("Clip löschen"), _("{file} von der Platte löschen?", file=c.file), self._clip_delete,
+    def _clip_delete(self, asked=None):
+        """``asked`` = (clip, Recorder.meant of its file): what the question named – the yes counts for exactly that, whatever is
+        marked by then."""
+        if asked is None:
+            c = self._clip_selected()
+            if c is None:
+                return
+            asked = c, self.recorder.meant(self._clip_rel(c))
+        c, meant = asked
+        if not self._ask(_("Clip löschen"), _("{file} von der Platte löschen?", file=c.file), lambda: self._clip_delete(asked),
                          ok_text=_("Löschen"), danger=True):
             return
-        self.recorder.delete_clip(c.file)
+        self._rec_protect()                              # FSC-0073: what is in use now, not at the last tick
+        self.recorder.delete_clip(c.file, meant)
 
     def _clip_open_folder(self):
         folder = self.recorder.folder()
@@ -1727,7 +1775,7 @@ class RecordingsTab:
 
     def _sound_known(self, path):
         """FSC-0021: what the indexes say of the audio tracks of ``path``, a file open in the clip editor (now, not when it
-        was opened): ("clip", Clip.mix), ("round", rec_track_mask) or None – no index knows it. A round with one track
+        was opened): ("clip", Clip.mix, obsrec.clip_mask), ("round", rec_track_mask) or None – no index knows it. A round with one track
         has everything in it: known only while no source is left out of the clips."""
         folder = self.recorder.folder()
         if not folder:
@@ -1737,9 +1785,9 @@ class RecordingsTab:
             file = obsrec.rel_path(where, name) if name else None
             return file is not None and os.path.normcase(os.path.abspath(file)) == os.path.normcase(os.path.abspath(path))
         cdir = obsrec.clips_dir(folder)
-        clips = [c.mix is True for c in obsrec.load_clips(cdir) if same(c.file, cdir)]
+        clips = [c for c in obsrec.load_clips(cdir) if same(c.file, cdir)]
         if clips:
-            return "clip", all(clips)
+            return "clip", all(c.mix is True for c in clips), obsrec.clip_mask(clips[0]) if len(clips) == 1 else 0
         rounds = [(r.extra or {}).get("tracks") for r in self._rec_index(folder)[0] if same(r.file, folder)]
         tracks = rounds[0] if len(rounds) == 1 else None
         if type(tracks) is not int or (tracks == 1 and
@@ -1754,10 +1802,12 @@ class RecordingsTab:
             return                                                  # opened: not a clip of the index of now
         still = os.path.splitext(out)[1].lower() in obsrec.STILL_EXTS
         mix = win.saved_mix.get(out) is True                        # FSC-0021: certain for all it was made of
-        self.recorder.add_clip(file=os.path.basename(out), kind="still" if still else "clip", source=r.t,
+        shared = win.saved_shared.get(out) is True                  # FSC-0080: made for Discord
+        self.recorder.add_clip(path=out, file=os.path.basename(out), kind="still" if still else "clip", source=r.t,
                                map_id=r.map_id, label=r.label, role=r.role, killer=r.killer, farming=r.farming,
-                               seconds=0.0 if still else float(win.saved_seconds.get(out, 0.0)), mix=mix)
-        if not still:                                                              # 1.10: by itself, when wanted
+                               seconds=0.0 if still else float(win.saved_seconds.get(out, 0.0)), mix=mix,
+                               shared=shared)
+        if not still and not shared:                               # 1.10: by itself, when wanted – none made for a chat
             self._yt_auto_clip(out, r.label, r.role, r.killer, time.time(), float(win.saved_seconds.get(out, 0.0)),
                                source=r.t, mix=mix)
 
@@ -1977,25 +2027,30 @@ class RecordingsTab:
             self._stats_toggle_farming([r.t], file=r.file)
             self._rec_dirty = True
 
-    def _rec_delete(self):
-        r = self._rec_selected()
-        if r is None:
-            return
-        if not self._ask(_("Aufnahme löschen"), _("{file} von der Platte löschen?", file=r.file), self._rec_delete,
+    def _rec_delete(self, asked=None):
+        """``asked`` as in _clip_delete."""
+        if asked is None:
+            r = self._rec_selected()
+            if r is None:
+                return
+            asked = r, self.recorder.meant(r.file)
+        r, meant = asked
+        if not self._ask(_("Aufnahme löschen"), _("{file} von der Platte löschen?", file=r.file), lambda: self._rec_delete(asked),
                          ok_text=_("Löschen"), danger=True):
             return
-        self.recorder.delete(r.t, r.file)
+        self._rec_protect()                              # (as in _clip_delete)
+        self.recorder.delete(r.t, r.file, meant)
 
-    def _rec_clip(self, at=None):
+    def _rec_clip(self, at=None, seen=None, r=None):
         """1.5.1: the clip editor for the marked recording (its own top-level window; several may be open).
-        ``at`` (1.8.8) = (start, end, position) taken over from the compact preview."""
-        r = self._rec_selected()
+        ``at`` (1.8.8) = (start, end, position) taken over from the compact preview ``seen`` of recording ``r`` (_clip_edit)."""
+        r = r or self._rec_selected()
         path = self._rec_editable(r)
         if path is None:
             return
-        win = self._editor_for(path) or self._clip_window(r, path)
+        win = self._editor_for(path) or self._clip_window(r, path, seen=seen)
         if at is not None and win.info.ok:
-            win.take_over(*at)
+            win.take_over(*at, sound=seen.sound_over() if seen is not None else None)
         self._editor_show(win)
 
     # ---- "Aufnahmen nachtragen …": videos in the folder that no index entry names
@@ -2098,7 +2153,7 @@ class RecordingsTab:
             return
         made = [x for x in res if x[3] == "made"]
         for out, start, end, _state, _err in made:             # into the clips index through the recorder thread
-            self.recorder.add_clip(file=os.path.basename(out), kind="clip", source=r.t, map_id=r.map_id,
+            self.recorder.add_clip(path=out, file=os.path.basename(out), kind="clip", source=r.t, map_id=r.map_id,
                                    label=r.label, role=r.role, killer=r.killer, farming=r.farming,
                                    seconds=round(end - start, 1))
         failed = [x for x in res if x[3] == "failed"]
@@ -2356,10 +2411,20 @@ class RecordingsTab:
             return None
         return path
 
+    def _boxes_kept(self) -> list:
+        from .keptboxes import remembered
+        return remembered(self.settings.get("clip_censor_boxes"), self.settings.get("clip_censor_formats"))
+
     def _clip_window(self, r, path, **extra):
         """The compact editor (``compact=True``, beside a table) or, 1.16, the full editor window
         (qt_editor.EditorWindow) for recording ``r`` at ``path``."""
+        self._rec_protect(path)                                  # FSC-0086: before it is open, not at the next tick
         from .clipedit import ANALYSIS_DIR, CLIPS_DIR
+        kept, on = self._boxes_kept(), bool(self.settings.get("clip_censor_on", False))   # 1.7.2
+        hide = {"censor_boxes": kept, "censor_on": on, "censor_style": str(self.settings.get("clip_censor_style", "pixel"))}
+        seen = extra.pop("seen", None)                          # FSC-0080: the compact editor it goes on from
+        if seen is not None:
+            hide = seen.hand_over(kept, on)
         if extra.pop("compact", False):
             from .qt_clip import ClipWindow as Window
         else:
@@ -2378,16 +2443,18 @@ class RecordingsTab:
                          dark=bool(self.settings.get("dark_mode", True)),
                          qss=getattr(self.qt, "_qss", "") if self.qt is not None else "",
                          target_mb=int(self.settings.get("clip_target_mb", 10) or 10),
-                         censor_on=bool(self.settings.get("clip_censor_on", False)),          # 1.7.2
-                         censor_style=str(self.settings.get("clip_censor_style", "pixel")),
-                         censor_boxes=self.settings.get("clip_censor_boxes") or [],
                          mix_on=self.settings.get("clip_mix_on") or {},                           # 1.8.6
                          mix_vol=self.settings.get("clip_mix_vol") or {},
                          sources=(r.extra or {}).get("sources"),                            # 1.8.23
                          analysis_dir=os.path.join(self.data_dir, ANALYSIS_DIR),            # 1.55.8
-                         encoding=encoders.from_settings(self.settings), **extra)           # 1.15
+                         encoding=encoders.from_settings(self.settings),                      # 1.15
+                         sound_known=self._sound_known, **hide, **extra)                    # FSC-0021
         win.on_saved = lambda out: self._clip_saved(r, out, win)              # 1.8.13: into the clips list
-        win.sound_known = self._sound_known                                    # FSC-0021
+        win.kept_now = self._boxes_kept                                       # FSC-0080: as it is at that moment
+        win.purpose_now = lambda: self.settings.get("clip_purpose")
+        win.mix_now = self.settings.get
+        win.round_now = lambda: bool(self._hist)
+        win.uploads_now = lambda: self._yt_takes_clips()
         if hasattr(win, "claude_key"):                                         # 1.27: „Mit Claude bearbeiten“
             win.claude_key = self._claude_editor_key
             win.claude_frame = lambda: bool(self.settings.get("claude_frame", False))   # 1.35: a still may go along
@@ -2419,7 +2486,7 @@ class RecordingsTab:
         path = self._rec_editable(r, quiet=True) if r is not None else None
         if path is None:
             self._rec_jump = None
-            host.set_content(None)
+            self._preview_put(host, None)
             model.pack_forget()
             return
         # 1.8.11: built a moment later – marking row after row (arrow keys, quick clicks) started ffmpeg for each
@@ -2441,11 +2508,11 @@ class RecordingsTab:
         tiles, at = self._recs_as_tiles(), self._rec_jump_take(r)
         self._rec_jump = None                                  # one for another recording is out of date by now
         win = self._clip_window(r, path, compact=True, parent=host,
-                                on_expand=lambda s, e, p: self._rec_clip(at=(s, e, p)), info=info,
+                                on_expand=lambda s, e, p: self._rec_clip((s, e, p), win, r), info=info,
                                 autoplay=(tiles or at is not None) and not self._hist and self._rec_on_display(),
                                 player_only=tiles, start_at=at,
                                 on_step=lambda d: self._tile_step("rec", d), on_close=lambda: self._tile_close("rec"))
-        host.set_content(win)
+        self._preview_put(host, win)
         model.pack(**how)
 
     def _probe_then(self, kind, path, done):
@@ -2454,9 +2521,19 @@ class RecordingsTab:
         only the newest probe of a ``kind`` counts (``seq``)."""
         from .clipedit import probe
         seq = self._probe_seq[kind] = self._probe_seq.get(kind, 0) + 1
+        self._rec_opening = {**getattr(self, "_rec_opening", {}), kind: path}      # FSC-0086: in use from here on
+        self._rec_protect()
+
+        def read(info, seq):
+            try:
+                done(info, seq)
+            finally:
+                if seq == self._probe_seq.get(kind):
+                    self._rec_opening = {k: p for k, p in self._rec_opening.items() if k != kind}
+                    self._rec_protect()
 
         def run():
-            self.events.put(("call", done, (probe(path), seq)))
+            self.events.put(("call", read, (probe(path), seq)))
         threading.Thread(target=run, daemon=True, name="clip-probe").start()
 
     def _rec_preview_stop(self):
@@ -2473,7 +2550,8 @@ class RecordingsTab:
         if d.get("what") == "link":
             rel, video_id = str(d.get("file", "")), str(d.get("id", ""))
             # FSC-0071: first the entries on display – until they are read again they offered a first upload, unasked
-            for x in ([c for c in self._clip_rows.values() if self._clip_rel(c) == rel] if d.get("item") == "clip"
+            for x in ([] if not d.get("here", True) else
+                      [c for c in self._clip_rows.values() if self._clip_rel(c) == rel] if d.get("item") == "clip"
                       else [r for r in self._rec_rows.values() if r.file == rel]):
                 x.yt = video_id
             self.youtube.link_kept(rel, video_id)

@@ -43,7 +43,7 @@ def test_a_card_never_breathes_whatever_its_values():
                  "kills": charts.kills_chart(()), "form": charts.form_chart(()), "map": charts.map_chart("killer", ()),
                  "wait": charts.wait_chart(()), "bp": charts.bp_chart(None), "fps": charts.system_chart("fps", ()),
                  "gpu": charts.system_chart("gpu", ()), "cpu": charts.system_chart("cpu", ())}[cid]
-        assert full.kind == empty.kind and empty.value == "–", cid
+        assert full.kind == empty.kind and empty.value == ("" if cid in charts.SYSTEM else "–"), cid
         assert charts.draw([full], 240).size == charts.draw([empty], 240).size == charts.card_size([full.kind], 240)
 
 
@@ -157,7 +157,7 @@ def test_the_app_shows_the_charts_in_a_bar_and_hides_them_with_the_switch(tmp_pa
         app._score_now = {"brutality": 2500}
         items = {c.id: c for c in app._charts_items(time.time())}
         assert list(items) == ["score", "kills", "gpu"]
-        assert items["score"].data[0] == 2500 and items["gpu"].value == "–"
+        assert items["score"].data[0] == 2500 and items["gpu"].value == "60 °C"
         app._hist = None
         app._el_show_switch("charts", False)
         assert app.settings["overlay"]["show_charts"] is False
@@ -206,13 +206,42 @@ def _snaps():
 
 
 def test_a_view_of_the_system_values_has_one_size_for_any_readings():
+    """… of the same fields (FSC-0074: a value nobody measures has none – tests/test_sysfields.py)."""
     from fogscout import sysview
     for view in sysview.VIEWS:
-        sizes = {sysview.draw(view, s, h, 240).size
+        sizes = {sysview.draw(view, s, h, 240, fields=sysview.ALL).size
                  for s, h in zip(_snaps(), (sysview.sample_history(), sysview.sample_history(), None))}
         assert sizes == {sysview.size(view, 240)}, view
     assert sysview.size("compact", 240)[1] < sysview.size("meters", 240)[1] < sysview.size("curves", 240)[1]
     assert sysview.size("curves", 480) == (480, 2 * sysview.size("curves", 240)[1])
+
+
+def test_two_lines_without_fps_have_even_columns():
+    """The user, 29.12.2026: without HWiNFO the view kept a hole beside "CPU" and an empty half. The loads stand in one
+    column in the middle, whatever their digits and whether a temperature is there; with the FPS nothing changed."""
+    import numpy as np
+    from fogscout import sysinfo, sysview
+
+    def columns(w=480, **values):
+        """[(left, right), …] of what is written, per line – gaps wider than a space of the text part them."""
+        snap = sysinfo.Snapshot(**{**dict(t=1, gpu_temp=80, gpu_load=96, vram_used=5.4, vram_total=12, cpu_load=62, ram_used=24.7,
+                                          ram_total=32), **values})
+        ink = np.asarray(sysview.draw("compact", snap, None, w))[..., :3].max(axis=2) > 90
+        out = []
+        for y in (22, 42):
+            xs = np.flatnonzero(ink[int((y - 7) * w / 240):int((y + 7) * w / 240)].any(axis=0))
+            cuts = np.flatnonzero(np.diff(xs) > 8 * w / 240)
+            out.append(list(zip(xs[np.r_[0, cuts + 1]], xs[np.r_[cuts, len(xs) - 1]])))
+        return out
+    gpu, cpu = columns()
+    assert len(gpu) == 3 or len(gpu) == 4                       # the temperature stands close to its name
+    assert len(cpu) == 3                                        # name, load, memory: no place for a temperature
+    assert abs(gpu[-2][1] - cpu[-2][1]) <= 2 and abs(sum(cpu[-2]) / 2 - 240) < 24    # one column, in the middle
+    few, _cpu = columns(gpu_load=5, cpu_load=9)
+    assert abs(few[-2][1] - gpu[-2][1]) <= 2                    # fewer digits: the same edge
+    full = columns(gpu_temp=100, gpu_load=100, vram_used=88.8, vram_total=96, cpu_load=100, ram_used=127.9, ram_total=128)
+    assert [len(line) for line in full] == [len(gpu), 3]         # the widest readings do not touch
+    assert sysview.size("compact", 240, {"gpu_temp", "gpu_load", "vram", "cpu_load", "ram"}) == (240, 64)
 
 
 def test_the_warning_colours_follow_the_rows_thresholds():
@@ -228,7 +257,8 @@ def test_the_warning_colours_follow_the_rows_thresholds():
 
 @WHOLE_APP
 def test_the_app_draws_the_system_values_as_the_view_picked(tmp_path):
-    """The view replaces the text rows in the same window: shown in the bar at the view's size, and back to the rows."""
+    """The view replaces the text rows in the same window: shown in the bar at the view's size for the fields that have
+    a value (FSC-0074), and back to the rows."""
     import json
     from fogscout import sysinfo, sysview
     from fogscout.app import App
@@ -247,20 +277,22 @@ def test_the_app_draws_the_system_values_as_the_view_picked(tmp_path):
         app._force_until = time.time() + 30
         app._forced = True
         app.sysmon.snapshot = sysinfo.Snapshot(t=time.time(), cpu_load=40, gpu_temp=60, gpu_load=50)
+        fields = sysview.shown(sysinfo.fields_of(app.sysmon.snapshot))
+        assert fields == {"cpu_load", "gpu_temp", "gpu_load"}
         app.show_map("shattered-square", 1, "auto")
         for view in ("meters", "curves", "compact"):
             app.settings["overlay"]["hud_view"] = view
             app._hud_steady = None
             for _ in range(2):
                 app._place_overlay()
-            assert app.hud.shown and app.hud.size == sysview.size(view, int(1440 * sysview.WIDTH)), view
+            assert app.hud.shown and app.hud.size == sysview.size(view, int(1440 * sysview.WIDTH), fields), view
             x, y = app.hud.at
             assert x >= 3440 - layout.bar_width(3440, 1440) and x + app.hud.size[0] <= 3440
             assert any(n == "hud" and (w, h) == app.hud.size for n, _x, _y, w, h in app._preview_data()["layers"])
         app.settings["overlay"]["hud_view"] = "rows"
         app._hud_steady = None
         app._place_overlay()
-        assert app.hud.shown and app.hud.size != sysview.size("compact", int(1440 * sysview.WIDTH))
+        assert app.hud.shown and app.hud.size != sysview.size("compact", int(1440 * sysview.WIDTH), fields)
     finally:
         app.quit()
 

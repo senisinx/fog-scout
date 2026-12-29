@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image, ImageDraw, ImageFont
 
-from fogscout import app_timers, charts, duel, i18n, overlay_render, shorts, sysview, timers
+from fogscout import app_timers, charts, duel, i18n, overlay_render, shorts, sysinfo, sysview, timers
 from fogscout.config import DEFAULTS
 from fogscout.i18n import _
 
@@ -79,9 +79,9 @@ def _duel(code):
 
 
 def _system(code):
-    snap = SimpleNamespace(fps=141.0, gpu_temp=77.0, gpu_hot=91.0, cpu_temp=63.0, gpu_load=97.0, cpu_load=41.0,
-                           vram_used=7.9, vram_total=12.0, ram_used=15.2, ram_total=32.0, throttle=True,
-                           cpu_throttle=True)
+    snap = sysinfo.Snapshot(fps=141.0, gpu_temp=77.0, gpu_hot=91.0, cpu_temp=63.0, gpu_load=97.0, cpu_load=41.0,
+                            vram_used=7.9, vram_total=12.0, ram_used=15.2, ram_total=32.0, throttle="thermal",
+                            cpu_throttle="thermal", gpu_power=212.0, cpu_power=88.0, core_max=93.0)
     for view in ("curves", "meters"):
         sysview.draw(view, snap, sysview.sample_history())
     return sysview.draw("compact", snap)

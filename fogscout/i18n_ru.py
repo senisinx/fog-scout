@@ -1220,8 +1220,6 @@ T = {
         'Окно DBD {size}: загружена раскладка для этого размера.',
     'DBD-Fenster {size}: neue Grösse – Layout wird ab jetzt dafür gemerkt.':
         'Окно DBD {size}: новый размер — отныне раскладка запоминается для него.',
-    'Aktuell: Layout für {size} · {n} Grössen gemerkt':
-        'Сейчас: раскладка для {size} · запомнено размеров: {n}',
     'Position zurückgesetzt (automatisch).':
         'Позиция сброшена (автоматически).',
     'keine Map':
@@ -1706,10 +1704,10 @@ T = {
         'Новое с версии {version}',
     'sofort':
         'сразу',
-    'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen.':
-        'HWiNFO не запущен: нет температуры CPU, мощности CPU, ядер и FPS.',
-    'Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen in dieser Runde.':
-        'Системные данные: HWiNFO не запущен — в этом раунде нет температуры CPU, мощности CPU, ядер и FPS.',
+    'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung und FPS fehlen.':
+        'HWiNFO не запущен: нет температуры CPU, мощности CPU и FPS.',
+    'Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung und FPS fehlen in dieser Runde.':
+        'Системные данные: HWiNFO не запущен — в этом раунде нет температуры CPU, мощности CPU и FPS.',
     'Vorwoche {value}':
         'прошлая неделя: {value}',
     '{n} Pkt.':
@@ -2649,10 +2647,6 @@ T = {
         'Выберите вверху в «Шаблон» один из своих шаблонов.',
     'Löscht die oben unter „Vorlage“ gewählte eigene Vorlage (oder die mit dem eingegebenen Namen).':
         'Удаляет свой шаблон, выбранный вверху в «Шаблон» (или с введённым именем).',
-    'Merkt Position und Grösse aller Elemente unter dem eingegebenen Namen. Derselbe Name ersetzt die alte Vorlage. Danach oben unter „Vorlage“ wählbar.':
-        'Запоминает положение и размер всех элементов под введённым именем. То же имя заменяет старый шаблон. Затем его можно выбрать вверху в «Шаблон».',
-    'Als Vorlage merken':
-        'Сохранить как шаблон',
     'Eigene Vorlage löschen':
         'Удалить свой шаблон',
     'Vorlage anwenden':
@@ -2853,8 +2847,22 @@ T = {
         'Сбросить свой размер и поворот',
     'Kartenbild ersetzen …':
         'Заменить изображение карты…',
-    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. GPU-Werte von NVIDIA (Treiber), CPU-Temperatur nur mit HWiNFO („Shared Memory Support“ an) – kein eigener Treiber.':
-        'В чёрной полосе, пока в матче на экране карта. Данные GPU — от NVIDIA (драйвер), температура CPU только с HWiNFO (включена «Shared Memory Support») — без собственного драйвера.',
+    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. Das meiste kommt von Windows und vom NVIDIA-Treiber. CPU-Temperatur, CPU-Leistung, Hotspot und FPS misst nur HWiNFO („Shared Memory Support“ an). Fehlt ein Wert, fehlt auch sein Feld. FPS zeigen auch Steam und die Xbox Game Bar, ohne HWiNFO.':
+        'В чёрной полосе, пока в матче на экране карта. Большая часть данных — от Windows и драйвера NVIDIA. Температуру CPU, мощность CPU, hotspot и FPS измеряет только HWiNFO (включена «Shared Memory Support»). Если значения нет, нет и его поля. FPS показывают также Steam и Xbox Game Bar, без HWiNFO.',
+    'Stärkster CPU-Kern (Last)':
+        'Самое загруженное ядро CPU (нагрузка)',
+    'CPU-Leistung in Watt (HWiNFO)':
+        'Мощность CPU в ваттах (HWiNFO)',
+    'In jeder Darstellung':
+        'В любом виде',
+    'KERN MAX':
+        'ЯДРО МАКС',
+    '{n} % Leistung':
+        '{n} % мощности',
+    'Der Prozessorkern mit der meisten Last. DBD nutzt nur wenige Kerne – einer kann voll sein, während die CPU-Last niedrig aussieht. Von HWiNFO, sonst von Windows. Gilt für jede Darstellung. Standard aus.':
+        'Ядро процессора с наибольшей нагрузкой. DBD использует лишь несколько ядер: одно может быть загружено полностью, хотя общая нагрузка CPU кажется низкой. Из HWiNFO, иначе из Windows. Действует для любого вида. По умолчанию выключено.',
+    'Was der Prozessor gerade verbraucht, nur mit HWiNFO. Gilt für jede Darstellung. Standard aus.':
+        'Сколько процессор потребляет сейчас, только с HWiNFO. Действует для любого вида. По умолчанию выключено.',
     'Standard (wie ausgeliefert)':
         'Стандарт (как в поставке)',
     'Fenster {size}':
@@ -4665,8 +4673,6 @@ T = {
         'Отменить (Ctrl+Z).',
     'Rückgängig.':
         'Отменено.',
-    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen (Strg+E) – Format und Kodierung im Inspector unter Export.':
-        'Записывает монтаж как клип в папку «Clips» рядом с записями (Ctrl+E) — формат и кодирование в инспекторе в разделе «Экспорт».',
     'Sichtbar':
         'Видимость',
     'Sortierung der Bibliothek.':
@@ -4861,6 +4867,76 @@ T = {
         'Область до сюда',
     'Kasten immer':
         'Область всегда',
+    'Gilt ab hier':
+        'Действует отсюда',
+    'Gilt bis hier':
+        'Действует до сюда',
+    'Gilt immer':
+        'Действует всегда',
+    'Datei …':
+        'Файл …',
+    'Wie unter „Export“ eingestellt: {format}':
+        'Как задано в разделе «Экспорт»: {format}',
+    'zu lang (höchstens {limit} min)':
+        'слишком длинный (не более {limit} мин)',
+    'Schnell teilen':
+        'Быстро поделиться',
+    'Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor.':
+        'Скрыть имена, выбрать звук и экспортировать отрезок прямо здесь – без большого редактора.',
+    'Namen zensieren':
+        'Скрыть имена',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
+        'Закрывает области в клипе. Если их ещё нет, одна ставится на имена выживших внизу слева. На изображении: перетаскивание двигает, правый нижний угол меняет размер, Del удаляет.',
+    'Aus = der Clip hat keinen Ton.':
+        'Выкл. = клип без звука.',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
+        '«Скрыть имена» включено, но в этом клипе нет ни одной области. Ничего не экспортировано.',
+    'Kasten auf die Namen setzen':
+        'Поставить область на имена',
+    'Ohne Zensur exportieren':
+        'Экспортировать без скрытия',
+    'Ton beim Abspielen':
+        'Звук при воспроизведении',
+    'Ton der Aufnahme':
+        'Звук записи',
+    'Der YouTube-Upload ist an: Exporte für YouTube, als Short oder als Datei („Schnell“, „Genau“) werden danach hochgeladen. Exporte für Discord und GIFs nicht.':
+        'Загрузка на YouTube включена: экспорт для YouTube, как Short или как файл («Быстро», «Точно») затем загружается. Экспорт для Discord и GIF – нет.',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse.':
+        'Для чего клип? Выбор задаёт формат и размер.',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Das Programm verschickt nichts.':
+        'Для чего клип? Выбор задаёт формат и размер. Программа ничего не отправляет.',
+    'Exportieren wie zuletzt':
+        'Экспорт как в прошлый раз',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen.':
+        'Для чего клип? Выбор задаёт формат и размер. Ctrl+E берёт последний выбор. Клип попадает в папку «Clips» рядом с записями.',
+    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen – in dem Format, das hier eingestellt ist.':
+        'Записывает монтаж как клип в папку «Clips» рядом с записями — в формате, заданном здесь.',
+    'Kodiere {file} … {n} %':
+        'Кодирование {file} … {n} %',
+    'Kopiert: {file} ({mb} MB) – im Chat mit Strg+V einfügen. Die Zwischenablage ist überschrieben.':
+        'Скопировано: {file} ({mb} МБ) — вставьте в чат через Ctrl+V. Буфер обмена перезаписан.',
+    'Gespeichert: {file} ({mb} MB) – nicht kopiert, die Zwischenablage ist belegt.':
+        'Сохранено: {file} ({mb} МБ) — не скопировано, буфер обмена занят.',
+    'geteilt':
+        'отправлен',
+    'Geteilte ausblenden':
+        'Скрыть отправленные',
+    'An: Clips, die der Editor für Discord exportiert hat, fehlen in der Liste. Sie tragen das Schild „geteilt“ und bleiben im Ordner „Clips“.':
+        'Вкл.: клипы, экспортированные редактором для Discord, не показываются в списке. На них метка «отправлен», файлы остаются в папке «Clips».',
+    'vom letzten Mal':
+        'с прошлого раза',
+    'Nicht mehr merken':
+        'Больше не запоминать',
+    'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
+        'Убрать только в этом клипе — в следующем область появится снова.',
+    'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
+        'Сохранённая область осталась от прежней версии — проверьте, на месте ли она здесь. После перемещения она подойдёт для любого формата кадра.',
+    'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
+        'Область убрана только в этом клипе — в следующем она появится снова.',
+    'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
+        'Область больше не запоминается — «Отменить» вернёт её.',
+    'Art (alle Kästen)':
+        'Вид (все области)',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':
         'Выбранная область действует только с изображения в позиции воспроизведения — например, если имя появляется только позже.',
     'Der markierte Kasten gilt nur bis zum Bild am Abspielkopf.':
@@ -5255,6 +5331,8 @@ T = {
         'Аудиоклипов на A2: {n}.',
     'Als Montage öffnen …':
         'Открыть как монтаж…',
+    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
+        "Рамки цензуры находятся в одном и том же месте кадра в каждой записи – проверьте их здесь.",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         'Другой размер ({w}×{h}) — при экспорте вписывается с чёрными полосами.',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':
@@ -5941,8 +6019,6 @@ T = {
         'по центру',
     'Nach {where} legen (mit Rand)':
         'Поставить: {where} (с отступом)',
-    'Position und Grösse werden je DBD-Fenstergrösse gemerkt (Reiter Allgemein).':
-        'Место и размер хранятся для каждого размера окна DBD (вкладка «Общие»).',
     'Runden und Zeit heute':
         'Раунды и время сегодня',
     'Schnellposition':
@@ -6302,8 +6378,8 @@ T = {
         'FPS за последние десять минут – только при запущенном HWiNFO (как у системных значений).',
     'Die Kills jeder Killer-Runde von heute, die neueste hell – aus den Match-Daten der Stats-Seite.':
         'Убийства в каждом раунде за убийцу сегодня, последний – светлым; из данных матчей страницы статистики.',
-    'Die Temperatur der Grafikkarte in den letzten zehn Minuten (NVIDIA).':
-        'Температура видеокарты за последние десять минут (NVIDIA).',
+    'Die Temperatur der Grafikkarte in den letzten zehn Minuten.':
+        'Температура видеокарты за последние десять минут.',
     'Die oben rechts gezählten Punkte je Kategorie deiner Rolle, voll bei 10 000 – braucht das Zählen der Punkte (Einstellungen → Erkennung).':
         'Очки, подсчитанные справа вверху, по категориям твоей роли, полные при 10 000 – нужен подсчёт очков (Настройки → Распознавание).',
     'Dunkle Fläche hinter den Diagrammen':
@@ -7310,8 +7386,14 @@ T = {
         'YouTube не подтверждает загрузку',
     'die Datei ist gerade nicht lesbar':
         'файл сейчас не читается',
+    'der Aufnahme-Index ist gerade nicht lesbar':
+        'индекс записей сейчас не читается',
+    'wartet auf den YouTube-Upload oder ist in einem Editor offen':
+        'ожидает загрузки на YouTube или открыт в редакторе',
     'die Warteschlange ist gerade nicht lesbar':
         'очередь сейчас не читается',
+    'Tageskontingent aufgebraucht':
+        'дневная квота исчерпана',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube: не поставлено в очередь — {file}: {why}',
     'Wartende YouTube-Uploads':
@@ -7340,4 +7422,65 @@ T = {
         'Звук в {files} нельзя разделить. Выключено, но там, возможно, всё ещё слышно: {sources}.',
     'Trotzdem exportieren':
         'Всё равно экспортировать',
+    'Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.':
+        'Одна звуковая дорожка: здесь есть и «{source}», хотя обычно вы это отключаете.',
+    'Keine eigene Spur in {files}, von dort darum nicht im Clip: {sources}.':
+        'Нет отдельной дорожки в {files}, поэтому оттуда не попадёт в клип: {sources}.',
+    '{files} ist stumm, weil sich der Ton nicht sicher trennen liess. Beim Export wäre er wieder zu hören, auch was für diesen Clip ausgeschaltet war.':
+        '{files}: без звука, потому что его не удалось надёжно разделить. При экспорте он снова будет слышен, включая то, что было выключено для этого клипа.',
+    'Ohne diesen Ton exportieren':
+        'Экспортировать без этого звука',
+    'Exportiert den Clip, die genannten Quellen fehlen darin.':
+        'Экспортирует клип; указанных источников в нём не будет.',
+    'Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
+        'Мгновенный клип без звука: выбранный звук нельзя надёжно отделить – его можно вернуть в редакторе.',
+    'YouTube: ein stummer Sofort-Clip geht nicht von selbst hoch, nur von Hand.':
+        'YouTube: мгновенный клип без звука не загружается сам, только вручную.',
+    'Als neue Vorlage speichern':
+        'Сохранить как новый шаблон',
+    'Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.':
+        'Сохраняет положение и размер всех элементов как новый шаблон под введённым именем – затем его можно выбрать вверху в «Шаблон». Если имя уже занято, Fog Scout спросит, прежде чем заменить старый шаблон.',
+    'Schreibt die jetzige Anordnung – Position und Grösse aller Elemente – in die gewählte eigene Vorlage, nach einer Rückfrage. Nur für eigene Vorlagen: die mitgelieferten bleiben, wie sie sind. Ohne diesen Klick ändert sich eine Vorlage nie.':
+        'Записывает текущее расположение – положение и размер всех элементов – в выбранный свой шаблон, после подтверждения. Только для своих шаблонов: встроенные остаются как есть. Без этого нажатия шаблон никогда не меняется.',
+    'Vorlage speichern':
+        'Сохранить шаблон',
+    'Die Vorlage „{name}“ mit der jetzigen Anordnung überschreiben? Was sie bisher enthielt, geht verloren.':
+        'Перезаписать шаблон «{name}» текущим расположением? Его прежнее содержимое будет потеряно.',
+    'Überschreiben':
+        'Перезаписать',
+    'Layout für {size}, automatisch geladen':
+        'Раскладка для {size}, загружена автоматически',
+    'Vorlage: {name}':
+        'Шаблон: {name}',
+    'Keine Vorlage angewendet':
+        'Шаблон не применён',
+    'gespeichert':
+        'сохранён',
+    'geändert, nicht gespeichert':
+        'изменён, не сохранён',
+    'geändert':
+        'изменён',
+    'angewendet':
+        'применён',
+    'automatisch angewendet':
+        'применён автоматически',
+    'Eine Vorlage ändert sich nie von selbst – erst „Speichern“ schreibt die jetzige Anordnung hinein.':
+        'Шаблон никогда не меняется сам – только «Сохранить» записывает в него текущее расположение.',
+    'Gemerkte Fenstergrössen: {n}':
+        'Запомнено размеров окна: {n}',
+    'Ausrichtung':
+        'Ориентация',
+    'Quer (nebeneinander)':
+        'Горизонтально (рядом)',
+    'Hoch (untereinander)':
+        'Вертикально (друг под другом)',
+    # FSC-0088
+    "Neben dem Spielbild ist hier kein schwarzer Rand: An diesem Platz sind die Systemwerte nicht zu sehen. Nimm „Direkt über der Karte“ oder „Eigene Position“.":
+        "Рядом с изображением игры здесь нет чёрной полосы: на этом месте системные данные не видны. Выберите «Прямо над картой» или «Своя позиция».",
+    "ohne schwarzen Rand nicht zu sehen – Platz wählen":
+        "не видно без чёрной полосы – выберите место",
+    "Leiste (eine Zeile oben)": "Полоса (одна строка сверху)",   # FSC-0089
+    "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
+        "Полоса стоит сверху посередине. «Своя позиция» ставит её в другое место.",
+    "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "Ничего не удалено: файла {file} больше нет или теперь это другой файл.",
 }

@@ -15,7 +15,8 @@ HUD_SIDES = [("off", N_("Aus")), ("above", N_("Direkt über der Karte (wandert m
 
 # from app_sysinfo (1.57.75): how the system values are drawn (sysview.VIEWS)
 HUD_VIEWS = [("rows", N_("Zeilen (wie bisher)")), ("curves", N_("Kurven (FPS, GPU, CPU)")),
-             ("meters", N_("Messleisten")), ("compact", N_("Zwei Zeilen (kompakt)"))]
+             ("meters", N_("Messleisten")), ("compact", N_("Zwei Zeilen (kompakt)")),
+             ("bar", N_("Leiste (eine Zeile oben)"))]
 
 # from app_sysinfo
 # 1.57.159: where the map is shown – with the game, or alone on another screen (counted from the left)
@@ -34,7 +35,8 @@ PRESET_LABELS = [("left", N_("Alles links")), ("right", N_("Alles rechts")),    
 # from app_sysinfo
 HUD_ROW_LABELS = [("cpu", N_("Zeile CPU (Temperatur, Last)")), ("gpu", N_("Zeile GPU (Temperatur, Last)")),
                   ("spot", N_("Zeile Hotspot / GPU-Speicher (HWiNFO)")), ("vram", N_("Zeile VRAM")),
-                  ("ram", N_("Zeile RAM")), ("fps", N_("Zeile FPS (HWiNFO)"))]
+                  ("ram", N_("Zeile RAM")), ("fps", N_("Zeile FPS (HWiNFO)")),
+                  ("core", N_("Stärkster CPU-Kern (Last)")), ("power", N_("CPU-Leistung in Watt (HWiNFO)"))]
 
 # from app_sysinfo
 MEDIA_SPOTS = [("below", N_("Unter den Systemwerten")), ("under_today", N_("Unter „Heute“")),

@@ -8,13 +8,15 @@ import threading
 from PIL import Image
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QImage, QPixmap
-from PySide6.QtWidgets import (QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QApplication, QComboBox, QFrame,
+from PySide6.QtWidgets import (QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QApplication, QComboBox, QFrame, QHBoxLayout,
                                QLabel, QScrollArea, QVBoxLayout, QWidget, QPushButton, QSizePolicy)
 
+from . import qt_layouts
 from . import qt_theme           # 1.24.6: at module level – an import statement in set_glyph cost ~1.9 µs per call
 from .i18n import N_, _
 
 log = logging.getLogger("fogscout")
+qt_layouts.layouts_forget()
 
 
 class Channel:
@@ -243,7 +245,45 @@ def _label(text="", cls=None, wrap=False):
         w.setProperty("class", cls)
     if wrap:
         w.setWordWrap(True)
+    if cls == "sub":
+        w.setIndent(0)                  # its padding gave it Qt's automatic indent: 3 px off the rows below
     return w
+
+
+def copy_files(paths) -> bool:
+    """1.8.60: files onto the clipboard, as Explorer's "Copy" does – Ctrl+V in Discord or Explorer pastes them. FSC-0080:
+    False when they are not there afterwards (another program holds the clipboard)."""
+    from PySide6.QtCore import QMimeData, QUrl
+    from PySide6.QtGui import QGuiApplication
+    data, urls = QMimeData(), [QUrl.fromLocalFile(p) for p in paths]
+    data.setUrls(urls)
+    board = QGuiApplication.clipboard()
+    board.setMimeData(data)
+    there = board.mimeData()
+    return there is not None and there.urls() == urls
+
+
+class TitleRow(QFrame):
+    """FSC-0081: the title of a card or of a part of a page, with the fine line of the style sheet under the whole row.
+    What belongs beside the title (a button, a note, a card's grip) goes into ``row`` and so stands above the line.
+    ``wrap``: a long title wraps and takes the free width; without it the free width is the caller's. Hidden and shown
+    as a whole; ``text``/``setText`` are the title's."""
+
+    LINE_GAP = 5                        # px between the row and its line
+
+    def __init__(self, text="", wrap=True):
+        super().__init__()
+        self.setProperty("class", "titlerow")
+        self.row = QHBoxLayout(self)
+        self.row.setContentsMargins(0, 0, 0, self.LINE_GAP + 1)
+        self.label = _label(text, "h2", wrap)
+        self.row.addWidget(self.label, 1 if wrap else 0)
+
+    def text(self) -> str:
+        return self.label.text()
+
+    def setText(self, text: str):                         # noqa: N802 – like QLabel
+        self.label.setText(text)
 
 
 def set_glyph(w, name, primary=False, tone="fg"):

@@ -122,6 +122,7 @@ class SysInfo:
     def _hud_init(self):
         self.sysmon = sysinfo.SysMonitor()
         self.sysmon.start()
+        self._sys_places = sysinfo.Places()           # FSC-0074: which values have a field, for card and charts
         self.selfload = selfload.SelfLoad()           # 1.11.3: what the program itself costs (own process only)
         self.media = media.MediaWatcher()
         self.media.start()
@@ -202,13 +203,35 @@ class SysInfo:
             self._hwinfo_since, self._hwinfo_told = now, False
         elif not getattr(self, "_hwinfo_told", False) and now - since >= HWINFO_WAIT_S:
             self._hwinfo_told = True
-            self._log(_("Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen in "
+            self._log(_("Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung und FPS fehlen in "
                         "dieser Runde."), "System")
+
+    def _sys_now(self) -> tuple:
+        """(the readings of now, the fields with a place – sysinfo.Places), the same for the card, the charts and the
+        preview."""
+        return self._sys_places.view(self.sysmon.snapshot, (self._hist or {}).get("t"))
+
+    def _sys_show(self) -> tuple:
+        """_sys_now, or made-up values while nothing is read (preview, "Overlay testen") – those of HWiNFO only
+        when it runs."""
+        if time.time() - self.sysmon.snapshot.t < 3:
+            return self._sys_now()
+        from .preview import sample_snapshot
+        snap = sample_snapshot(self.sysmon.hwinfo_seen or sysinfo.hwinfo_shares())
+        return snap, sysinfo.fields_of(snap)
+
+    def _hud_content(self, snap, fields) -> tuple:
+        """(text rows, fields of the view) of the system values; no rows: there is nothing to show."""
+        boxes = self.settings["overlay"].get("hud_rows")
+        view, fields = self._hud_view(), sysview.shown(fields, boxes)
+        if view == "rows":
+            return sysinfo.hud_rows(snap, boxes, fields), fields
+        return ([[(_("SYSTEMWERTE"), sysinfo.DIM)]] if sysview.size(view, 240, fields)[1] else []), fields
 
     def _hud_place(self, gx, gy, gw, gh, show: bool):
         """Show/hide the system values; returns (side, height) when they take the top of a bar."""
-        side = self.settings.get("sysinfo", "off")
-        sys_on = side in HUD_SHOWN
+        side = self._hud_side()
+        sys_on = side != "off"
         self._media_ctx = (gx, gy, gw, gh, show)            # "today" and the music card are placed after the map
         on = sys_on and self.hud is not None
         from .charts import needs_system                   # 1.57.73: a chart of the system values needs them too
@@ -220,11 +243,11 @@ class SysInfo:
         if self._hist is not None and self._sysrec is not None and sys_on and time.time() - snap.t < 3:
             self._sysrec.add(snap)
         forced = getattr(self, "_forced", False)            # "Overlay testen" (1.2.8): every element, sample values
-        if on and forced and time.time() - snap.t >= 3:
-            from .preview import sample_snapshot
-            snap = sample_snapshot()
-        rows = sysinfo.hud_rows(snap, self.settings["overlay"].get("hud_rows")) if on else []
-        self._hud_snap = snap                               # 1.57.75: what a picture view (sysview) draws
+        rows = []
+        if on:
+            snap, fields = self._sys_show() if forced else self._sys_now()
+            rows, fields = self._hud_content(snap, fields)
+            self._hud_shown = snap, fields                  # 1.57.75: what a picture view (sysview) draws
         if on and self._hud_view() == "curves":
             self._charts_sys.add(self.sysmon.snapshot)      # the last ten minutes of readings (charts.SystemHistory)
         editing = on and self.overlay.editing          # 1.64.1: always draggable while moving, like the music
@@ -233,12 +256,13 @@ class SysInfo:
         if editing and not rows:
             rows = [[(_("SYSTEMWERTE"), sysinfo.DIM)]]          # something to drag before the first reading
         vb = None if self._stage_live() else layout.vbars(self.worker.vbars, gw, gh, time.time())   # narrow window
+        top = side == "top"                                 # FSC-0089: the flat bar at the picture's top edge
         own = side == "custom" and not vb                   # own place: needs no black bar (over the game)
         follow = side == "above" and not vb                 # right above the map, wherever it is
         beside = side == "above" and bool(vb)               # narrow window: right of the map in the bottom bar
         self._hud_pending = ""
         fade = bool(self.settings["overlay"].get("fade", True)) and not editing
-        if not (on and (show or editing) and rows and (bar >= layout.MIN_BAR or vb or own or follow)
+        if not (on and (show or editing) and rows and (bar >= layout.MIN_BAR or vb or own or follow or top)
                 and (self.game is not None or editing or forced)):
             if self.hud is not None:
                 self._fade_hide("hud", fade)
@@ -248,6 +272,9 @@ class SysInfo:
         margin = int(gh * o["margin"])
         avail_w, avail_h = (gw / 2 - 2 * margin, vb[1 if beside else 0] - 2 * margin) if vb else \
             (layout.max_width(bar, margin) if bar >= layout.MIN_BAR else gw / 3, gh)
+        flat = self._hud_view() == "bar"
+        if flat:
+            avail_w = gw - 2 * margin
         self.hud.opacity = o.get("hud_opacity", o["opacity"])
         hh = int(gh * hud_scale(o))
         look = ("backdrop",) if o.get("hud_backdrop", False) else ()
@@ -260,7 +287,7 @@ class SysInfo:
             w, h = self._hud_render(rows, hh2, look, style)
         labels = tuple(r[0][0] for r in rows if r)
         self._hud_steady, sw = layout.steady_width(getattr(self, "_hud_steady", None), (side, hh, labels), w)
-        col = self._column_min_w("hud", sw, avail_w)        # 1.8.29: as wide as the other cards in its bar
+        col = 0 if flat else self._column_min_w("hud", sw, avail_w)     # 1.8.29: as wide as the other cards in its bar
         if max(sw, col) > w:
             w, h = self._hud_render(rows, hh2, look, style, min_w=int(max(sw, col)))
             sw = max(sw, w)
@@ -270,6 +297,8 @@ class SysInfo:
         if own:
             fx, fy = self.settings.get("sysinfo_pos") or (1.0, 0.0)
             x, y = gx + fx * max(0, gw - sw), gy + fy * max(0, gh - h)
+        elif top:
+            x, y = gx + (gw - w) / 2, gy + margin
         else:                                               # own place in the narrow window: the bar above
             x, y = layout.hud_x("left" if side == "left" else "right", gx, gw, margin, sw, 0 if vb else bar,
                                 o.get("bar_align", "centre")), gy + margin
@@ -279,33 +308,41 @@ class SysInfo:
         self._fade_show("hud", fade)
         self.worker.hud_rect = self._el_show("hud", self.hud, x, y, (w, h))
         self._hud_box = (int(x), self.worker.hud_rect[1], sw, h)    # steady box: the music card centres below it
-        return None if vb or own else (side, h)   # only at the top of a side bar does the map move below it
+        return None if vb or own or top else (side, h)   # only at the top of a side bar does the map move below it
 
     def _hud_view(self) -> str:
         """1.57.75: how the system values are drawn – "rows" (text rows, as before) or a sysview picture."""
         view = self.settings["overlay"].get("hud_view", "rows")
         return view if view in sysview.VIEWS else "rows"
 
+    def _hud_side(self) -> str:
+        """Where the system values stand: the setting – FSC-0089: the flat bar has its place at the top of the picture
+        ("top") unless it was put somewhere by hand; the setting stays for the other views."""
+        side = self.settings.get("sysinfo", "off")
+        if side not in HUD_SHOWN:
+            return "off"
+        return "top" if side != "custom" and self._hud_view() == "bar" else side
+
     def _hud_render(self, rows, height, look, style, min_w: int = 0):
         """The system values into their window at ``height`` (the size setting in px): the text rows, or the view
-        picked (sysview: Kurven / Messleisten / Zwei Zeilen – one size for a height, drawn again only when a value
+        picked (sysview: Kurven / Messleisten / Zwei Zeilen – one size for a height and its fields, drawn again only when a value
         shown, the size or the look changed). Returns (w, h)."""
         view = self._hud_view()
-        if view == "rows":
+        snap, fields = getattr(self, "_hud_shown", None) or self._sys_now()
+        if view == "rows" or not sysview.size(view, 240, fields)[1]:       # moving with nothing read yet: the name
             return self.hud.render(rows, height, look=look, min_w=min_w, **style)
-        snap = getattr(self, "_hud_snap", None) or self.sysmon.snapshot
         forced = getattr(self, "_forced", False) or self.overlay.editing
         hist = None
         if view == "curves":
             hist = self._charts_sys if len(self._charts_sys.rows) >= 2 or not forced else sysview.sample_history()
-        width = max(int(height * sysview.WIDTH), int(min_w))
+        width = max(int(height * sysview.WIDTH), 0 if view == "bar" else int(min_w))
         backdrop = True                                    # these views need their dark area to be read
-        key = ("sysview", view, width, repr(snap), len(hist.rows) if hist is not None else 0,
+        key = ("sysview", width, *sysview.look_key(view, snap, fields), len(hist.rows) if hist is not None else 0,
                hist.rows[-1][0] if hist is not None and hist.rows else 0, self.hud.editing, style.get("accent"))
         if key != getattr(self.hud, "_key", None):
             from .overlay_render import add_border
             from .skin import accent_rgba
-            pic = sysview.draw(view, snap, hist, width, backdrop, accent_rgba(style.get("accent")))
+            pic = sysview.draw(view, snap, hist, width, backdrop, accent_rgba(style.get("accent")), fields)
             if self.hud.editing:
                 pic = add_border(pic, self.hud.edit_label)
             self.hud.set_picture(pic, key)
@@ -352,6 +389,8 @@ class SysInfo:
         box = getattr(self, "_hud_box", None)
         if hud and box and box[:2] == hud[:2]:
             hud = box                                       # by its widest width: no wobble when values change
+        if self._hud_side() == "top":                       # FSC-0089: nothing hangs below the flat bar
+            hud = None
         cards = {"today": (sizes["today"], o.get("today_pos", "below"), o.get("today_xy")),
                  "music": (sizes["music"], o.get("media_pos", "below"), o.get("media_xy")),
                  "charts": (sizes["charts"], o.get("charts_pos", "under_music"), o.get("charts_xy")),   # 1.57.73
@@ -487,28 +526,68 @@ class SysInfo:
             box.configure(values=self._preset_values())
         if pick is not None:
             self.preset_var.set(pick)
+        self._preset_picked()
 
-    def _own_preset_save(self):
-        """1.57.42 (user: "Kannst du mir Preset möglichkeiten geben? … 1920x1080 oder meine normale Grösse" –
-        "Gerne"): the layout in use (place and size of every element, as kept per window size) under a name of the
-        user's choice; the same name again replaces it."""
-        from . import layoutmem
-        name = " ".join((self.own_preset_var.get() or "").split())[:40]
-        if not name:
-            self._inform(_("Eigene Vorlagen"), _("Gib zuerst einen Namen für die Vorlage ein."))
+    def _own_picked(self) -> str | None:
+        """The name of the own preset picked in the box "Vorlage" – None for one of the program's."""
+        return {self._own_label(n): n for n in self._own_presets()}.get(self.preset_var.get())
+
+    def _preset_picked(self):
+        """FSC-0082: "Speichern" only for an own preset – the program's presets are never written."""
+        btn = getattr(self, "preset_save_btn", None)
+        if btn is not None:
+            btn.state(["!disabled"] if self._own_picked() is not None else ["disabled"])
+
+    def _preset_save(self):
+        """FSC-0082 (user: "man versteht nicht ganz, wann ein Preset gespeichert wird – es soll einen Speicherknopf
+        geben"): the layout in use into the own preset picked in the box "Vorlage" – after a question, it replaces
+        what the preset held."""
+        name = self._own_picked()
+        if name is None:
+            self._inform(_("Eigene Vorlagen"), _("Wähle oben unter „Vorlage“ eine eigene Vorlage aus."))
             return
+        self._own_preset_replace(name)
+
+    def _own_preset_replace(self, name):
+        """Ask, then write the layout in use over the own preset ``name`` (the button "Speichern", or "Als neue
+        Vorlage speichern" with a name that is taken)."""
+        if name not in self._own_presets():                 # deleted while the question was open
+            return
+        if not self._ask(_("Vorlage speichern"),
+                         _("Die Vorlage „{name}“ mit der jetzigen Anordnung überschreiben? Was sie bisher enthielt, "
+                           "geht verloren.", name=name),
+                         lambda: self._own_preset_replace(name), ok_text=_("Überschreiben"), danger=True):
+            return
+        self._own_preset_write(name)
+
+    def _own_preset_write(self, name):
+        from . import layoutmem
         own = dict(self._own_presets())
         own[name] = layoutmem.snapshot(self.settings.data)
         self.settings.set("own_presets", own)
+        self._preset_remember("own:" + name)
         self._save_soon()
         self._preset_list_sync(self._own_label(name))
         self._log(_("Vorlage „{name}“ gespeichert.", name=name), "Overlay")
 
+    def _own_preset_save(self):
+        """1.57.42 (user: "Kannst du mir Preset möglichkeiten geben? … 1920x1080 oder meine normale Grösse" –
+        "Gerne"): the layout in use (place and size of every element, as kept per window size) under a name of the
+        user's choice. FSC-0082: a name that is taken replaces that preset only after the same question as
+        "Speichern"."""
+        name = " ".join((self.own_preset_var.get() or "").split())[:40]
+        if not name:
+            self._inform(_("Eigene Vorlagen"), _("Gib zuerst einen Namen für die Vorlage ein."))
+            return
+        if name in self._own_presets():
+            self._own_preset_replace(name)
+            return
+        self._own_preset_write(name)
+
     def _own_preset_delete(self):
         """1.57.42: the own preset picked in the box "Vorlage" (or named in the field) is removed."""
         own = dict(self._own_presets())
-        picked = {self._own_label(n): n for n in own}.get(self.preset_var.get())
-        name = picked or " ".join((self.own_preset_var.get() or "").split())
+        name = self._own_picked() or " ".join((self.own_preset_var.get() or "").split())
         if name not in own:
             self._inform(_("Eigene Vorlagen"), _("Wähle oben unter „Vorlage“ eine eigene Vorlage aus."))
             return
@@ -518,23 +597,104 @@ class SysInfo:
         self._preset_list_sync(_(PRESET_LABELS[0][1]))
         self._log(_("Vorlage „{name}“ gelöscht.", name=name), "Overlay")
 
+    @staticmethod
+    def _shipped_layout(key: str):
+        """The layout of one of the program's presets (appconst.PRESET_LABELS), None for an unknown key."""
+        from . import layoutmem
+        from .config import DEFAULTS
+        if key == layoutmem.STANDARD:
+            return layoutmem.standard_layout(DEFAULTS)
+        if key in layoutmem.RES_PRESETS:
+            return layoutmem.resolution_layout(key, DEFAULTS)
+        return layoutmem.PRESETS.get(key)
+
     def _preset_apply(self):
         """Button "Vorlage anwenden" (1.2.9): one of layoutmem.PRESETS as a layout change (undo works); 1.57.42: or
         one of the user's own presets."""
-        from . import layoutmem
-        from .config import DEFAULTS
-        own = {self._own_label(n): n for n in self._own_presets()}.get(self.preset_var.get())
+        own = self._own_picked()
         if own is not None:
             self._layout_mark()
             self._layout_apply(self._own_presets()[own])
+            self._layout_auto = None
+            self._preset_remember("own:" + own)
             self._log(_("Vorlage „{name}“ angewendet.", name=own), "Overlay")
             return
         key = dict((_(label), k) for k, label in PRESET_LABELS).get(self.preset_var.get(), "left")
         self._layout_mark()
-        self._layout_apply(layoutmem.standard_layout(DEFAULTS) if key == layoutmem.STANDARD
-                           else layoutmem.resolution_layout(key, DEFAULTS) if key in layoutmem.RES_PRESETS
-                           else layoutmem.PRESETS[key])
+        self._layout_apply(self._shipped_layout(key))
+        self._layout_auto = None                            # picked by hand: no longer what was loaded by itself
+        self._preset_remember("std:" + key)
         self._log(_("Vorlage „{name}“ angewendet.", name=self.preset_var.get()), "Overlay")
+
+    # ---- FSC-0082: which preset the layout in use came from, and whether it still is that preset
+    def _preset_slot(self) -> str:
+        """The key of ``preset_last`` for the layout in use: the DBD window size it belongs to ("" without one or
+        with one layout for every size)."""
+        key = self.settings.get("layout_key") if self.settings.get("layout_per_size", True) else ""
+        return key if isinstance(key, str) else ""
+
+    def _preset_remember(self, ident: str | None, slot: str | None = None):
+        """``ident`` ("own:<name>" / "std:<key>") is the preset applied or saved last for this window size."""
+        kept = self.settings.get("preset_last")
+        kept = dict(kept) if isinstance(kept, dict) else {}
+        slot = self._preset_slot() if slot is None else slot
+        if ident:
+            kept[slot] = ident
+        else:
+            kept.pop(slot, None)
+        self.settings.set("preset_last", kept)
+        self._preset_state_due = True
+
+    def _preset_last(self):
+        """(name shown, its layout, own preset?) of the preset remembered for the layout in use – None without one
+        or when it is gone (deleted, another PC's settings)."""
+        kept = self.settings.get("preset_last")
+        ident = kept.get(self._preset_slot()) if isinstance(kept, dict) else None
+        kind, _sep, key = ident.partition(":") if isinstance(ident, str) else ("", "", "")
+        if kind == "own" and isinstance(self._own_presets().get(key), dict):
+            return key, self._own_presets()[key], True
+        if kind == "std" and key in dict(PRESET_LABELS):
+            return _(dict(PRESET_LABELS)[key]), self._shipped_layout(key), False
+        return None
+
+    def _preset_show_last(self):
+        """At the start the box "Vorlage" shows the preset the layout in use came from – "Speichern" is ready."""
+        last = self._preset_last()
+        self._preset_list_sync((self._own_label(last[0]) if last[2] else last[0]) if last is not None else None)
+
+    def _preset_state_text(self) -> str:
+        """The line below the box "Vorlage": the DBD window size whose layout is in use (and that it was loaded by
+        itself), the preset it came from and whether it still is that preset – then the rule."""
+        from . import layoutmem
+        parts = []
+        size = self._preset_slot()
+        how = getattr(self, "_layout_auto", None)
+        how = how[1] if how and how[0] == size else None
+        if size:
+            shown = size.replace("x", "×")
+            parts.append(_("Layout für {size}, automatisch geladen", size=shown) if how == "loaded"
+                         else _("Layout für {size}", size=shown))
+        last = self._preset_last()
+        if last is None:
+            parts.append(_("Keine Vorlage angewendet"))
+        else:
+            name, snap, own = last
+            same = layoutmem.matches(self.settings.data, snap)
+            state = (_("gespeichert") if same else _("geändert, nicht gespeichert")) if own else \
+                (_("automatisch angewendet") if how == "preset" else _("angewendet")) if same else _("geändert")
+            parts.append(_("Vorlage: {name}", name=name))
+            parts.append(state)
+        return " · ".join(parts) + ". " + _("Eine Vorlage ändert sich nie von selbst – erst „Speichern“ schreibt "
+                                            "die jetzige Anordnung hinein.")
+
+    def _preset_state_tick(self):
+        """The line anew – only after something was changed (``_save_soon`` asks for it), never every tick."""
+        if not getattr(self, "_preset_state_due", True) or not hasattr(self, "preset_state_var"):
+            return
+        self._preset_state_due = False
+        text = self._preset_state_text()
+        if text != self.preset_state_var.get():
+            self.preset_state_var.set(text)
 
     def _hud_rows_changed(self):
         """Rows of the system values switched on/off (1.2.8)."""
@@ -1265,6 +1425,11 @@ class SysInfo:
             parts.append(_("CPU-Temperatur: aus HWiNFO"))
         if self.settings.get("sysinfo", "off") == "off":
             parts = []
+        elif self._hud_side() == "top":                      # FSC-0089
+            parts.insert(0, _("Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin."))
+        elif self._el_nowhere("hud"):                        # FSC-0088: say so instead of showing nothing
+            parts = [_("Neben dem Spielbild ist hier kein schwarzer Rand: An diesem Platz sind die Systemwerte nicht "
+                       "zu sehen. Nimm „Direkt über der Karte“ oder „Eigene Position“.")]
         text = " · ".join(p for p in parts if p)
         if text != self.sysinfo_hint_var.get():
             self.sysinfo_hint_var.set(text)

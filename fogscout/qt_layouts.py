@@ -3,8 +3,49 @@ off): a row that wraps when it does not fit (FlowRow), tiles that take fewer col
 whose text wraps (WrapCheck – Qt's QCheckBox keeps its text on one line and makes the page wider)."""
 from __future__ import annotations
 
+import functools
+
+import shiboken6
 from PySide6.QtCore import QPoint, QRect, QSize, Qt, Signal
-from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QLayout, QSizePolicy, QWidget
+from PySide6.QtWidgets import QBoxLayout, QCheckBox, QGridLayout, QHBoxLayout, QLabel, QLayout, QSizePolicy, QWidget
+
+
+def forget_items(layout):
+    """Every place that asks a layout of Qt's own for ``itemAt`` calls this when it is done with the items.
+    PySide (6.11.2, 6.12.1 and its main branch too) keeps the Python side of an item listed under its address for as long as
+    the layout lives. When its widget moves to another layout or is deleted, Qt deletes the item and nobody tells
+    PySide; a Python-made object that gets that very address later (a list's entry, a timer) then takes the whole
+    program down when Qt deletes it: Shiboken::Object::destroy finds "a" wrapper there and reads its own, freed one.
+    Forgotten at once, an item cannot be found there. The items themselves stay as they are."""
+    if isinstance(layout, _Layout):
+        return                                               # these are in use (_items): _Layout.invalidate
+    for i in range(layout.count()):
+        item = layout.itemAt(i)
+        inner = item.layout()
+        if inner is not None:
+            forget_items(inner)
+        else:
+            shiboken6.invalidate(item)
+
+
+def _forgetting(add):
+    """``add`` = addLayout/insertLayout: PySide itself asks for every item of the layout that is added."""
+    @functools.wraps(add)
+    def call(self, *args, **kw):
+        out = add(self, *args, **kw)
+        for a in (*args, *kw.values()):
+            if isinstance(a, QLayout):
+                forget_items(a)
+        return out
+    call.forgets = True
+    return call
+
+
+def layouts_forget():
+    """Once per program, before a window is built (qt_common): Qt's own addLayout for everybody, as nobody would think of it."""
+    for cls, name in ((QBoxLayout, "addLayout"), (QBoxLayout, "insertLayout"), (QGridLayout, "addLayout")):
+        if not hasattr(getattr(cls, name), "forgets"):
+            setattr(cls, name, _forgetting(getattr(cls, name)))
 
 
 def _height(item, width: int) -> int:
@@ -55,6 +96,7 @@ class _Layout(QLayout):
     def __init__(self, parent=None, spacing=8):
         super().__init__(parent)
         self._items = []
+        self._taken = []                     # taken out, until Qt has deleted them (invalidate)
         self._heights = {}                   # width -> height (heightForWidth), until invalidate()
         self._gap = spacing
         self.setContentsMargins(0, 0, 0, 0)
@@ -71,7 +113,10 @@ class _Layout(QLayout):
 
     def takeAt(self, i):
         self._heights.clear()
-        return self._items.pop(i) if 0 <= i < len(self._items) else None
+        if not 0 <= i < len(self._items):
+            return None
+        self._taken.append(self._items.pop(i))
+        return self._taken[-1]
 
     def _shown(self):
         return [it for it in self._items if not (it.widget() is not None and it.widget().isHidden())]
@@ -95,6 +140,8 @@ class _Layout(QLayout):
 
     def invalidate(self):
         self._heights.clear()
+        while self._taken:                   # Qt calls this right after it has deleted what it took (forget_items)
+            shiboken6.invalidate(self._taken.pop())
         super().invalidate()
 
     def setGeometry(self, rect):

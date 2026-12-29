@@ -36,6 +36,8 @@ class LayoutMemory:
     def _layout_init(self):
         self._undo = layoutmem.UndoStack()
         self._layout_seen = (None, 0.0)          # (window size, since) – a new size must settle first
+        self._layout_auto = None                 # FSC-0082: (window size, "loaded" / "preset") – how its layout came
+                                                 # into use at the last change of size (the presets' status line)
 
     # ---------------------------------------------------------------- undo
     def _layout_mark(self):
@@ -143,6 +145,7 @@ class LayoutMemory:
         q = getattr(self, "qt", None)                 # 1.16.1 (audit, 10–13 ms 4×/s): the slider's mark is for the
         if q is None or (q.current_key() == "overlay" and q.isVisible()):   # overlay page – computed only there
             self._size_cap_tick()
+            self._preset_state_tick()             # FSC-0082: only when something was changed since
         self._bar_options_tick()                  # 1.46.8: cheap (one comparison) – right before the page is opened
         scope = self._size_scope_text()
         if scope != self.size_scope_var.get():
@@ -163,6 +166,7 @@ class LayoutMemory:
             if cur:
                 store[cur] = layoutmem.snapshot(self.settings.data)
             self.settings.set("layout_key", key)
+            self._layout_auto = None
             if key in store and cur:
                 if isinstance(store[key], dict) and isinstance(store[key].get("overlay"), dict):
                     store[key]["overlay"].setdefault("same_size", False)     # stored before 1.57.161: off there
@@ -171,11 +175,16 @@ class LayoutMemory:
                 self._undo_btn_state()
                 self._log(_("DBD-Fenster {size}: Layout für diese Grösse geladen.", size=key.replace("x", "×")),
                           "Overlay")
+                self._layout_auto = (key, "loaded")
             elif self._layout_auto_preset(cur, key):
-                pass
+                self._layout_auto = (key, "preset")
+                self._preset_remember("std:" + layoutmem.class_of_key(key), key)
             elif cur:
                 self._log(_("DBD-Fenster {size}: neue Grösse – Layout wird ab jetzt dafür gemerkt.",
                             size=key.replace("x", "×")), "Overlay")
+            if self._layout_auto is None:        # FSC-0082: the layout in use goes on – with the preset it came from
+                kept = self.settings.get("preset_last")
+                self._preset_remember(kept.get(cur or "") if isinstance(kept, dict) else None, key)
             store[key] = layoutmem.snapshot(self.settings.data)
             self._save_soon()
             return
@@ -221,11 +230,12 @@ class LayoutMemory:
         self._save_soon()
 
     def _layout_size_text(self):
+        """Below the tick box: how many window sizes have a layout. FSC-0082: the size in use stands in the
+        presets' status line (``_preset_state_text``) – once, not here as well."""
         key = self.settings.get("layout_key")
         if not self.settings.get("layout_per_size", True) or not key:
             return ""
-        n = len(self.settings.get("layouts") or {})
-        return _("Aktuell: Layout für {size} · {n} Grössen gemerkt", size=key.replace("x", "×"), n=n)
+        return _("Gemerkte Fenstergrössen: {n}", n=len(self.settings.get("layouts") or {}))
 
     # ---------------------------------------------------------------- the bar limits the map
     def _size_cap_tick(self):
@@ -267,6 +277,7 @@ class LayoutMemory:
         if on == getattr(self, "_bar_options_on", None):
             return
         self._bar_options_on = on
+        self._sysinfo_status()                              # FSC-0088: "not to be seen at this place"
         reg = getattr(self, "_qt_reg", {})
         for key, usual in BAR_OPTIONS:
             if key in reg:
@@ -275,10 +286,17 @@ class LayoutMemory:
     # ---------------------------------------------------------------- arrow keys in the preview
     def _nudge(self, dx, dy):
         """Arrow keys on the preview (moving mode): the picked element by (dx, dy) screen pixels."""
-        lay = {n: (x, y) for n, x, y, _w, _h in self._preview_data()["layers"]}.get(getattr(self, "_sel", "map"))
+        data = self._preview_data()
+        name = getattr(self, "_sel", "map")
+        places = {n: (x, y) for n, x, y, _w, _h in data["layers"]}
+        if name not in places and name in data.get("zones", {}):     # FSC-0082: the lines joined to the map move
+            name = data["zones"][name][0]                            # with it
+            if self._el_locked(name):
+                return
+        lay = places.get(name)
         if lay is None:
             return
-        self._preview_pick_now(("place", self._sel, lay[0] + dx, lay[1] + dy))
+        self._preview_pick_now(("place", name, lay[0] + dx, lay[1] + dy))
 
     # ---------------------------------------------------------------- 1.46: the overlay editor
     def _locked_names(self) -> set:
@@ -319,6 +337,24 @@ class LayoutMemory:
                            "duel": "show_duel"}[name],
                           name not in ("inputs", "loadouts", "charts", "timers", "duel")))
 
+    def _el_nowhere(self, name) -> bool:
+        """FSC-0088 (a friend's 2560×1440: system values on, "Rechts oben", nothing in the match and no word why):
+        ``name`` is switched on at a place in a black bar, and this window has none – it is not shown."""
+        o, side = self.settings["overlay"], self._hud_side()
+        if name not in ("hud", "today", "music", "charts", "timers") or not self._el_shown(name):
+            return False
+        _gx, _gy, gw, gh = self._game_rect()
+        if name == "hud":
+            return side in ("left", "right") and layout.no_bars(gw, gh)
+        return gh > 0 and not layout.side_bars(gw, gh) and name not in layout.own_places(o, side)
+
+    def _sysinfo_side_on(self) -> str:
+        """Where the system values go when they are switched on: back to where they were – FSC-0088: without a black
+        bar to stand in right above the map, "Links oben" / "Rechts oben" show nothing there."""
+        side = getattr(self, "_sysinfo_last", "") or "right"
+        _gx, _gy, gw, gh = self._game_rect()
+        return "above" if side in ("left", "right") and layout.no_bars(gw, gh) else side
+
     def _el_place_text(self, name) -> str:
         o = self.settings["overlay"]
         if name == "map" and o.get("anchor", "auto") not in ("auto", "custom"):
@@ -338,7 +374,7 @@ class LayoutMemory:
             rows[name] = {"shown": self._el_shown(name), "own": name in own or (name == "map" and
                                                                                    o.get("anchor") == "custom"),
                           "place": self._el_place_text(name), "size": round(self._sel_range(name)[2]),
-                          "locked": name in locked}
+                          "locked": name in locked, "nowhere": self._el_nowhere(name)}
         key = self.settings.get("layout_key") if self.settings.get("layout_per_size", True) else ""
         return {"order": [n for n, _l in SELECTABLE], "rows": rows, "selected": getattr(self, "_sel", "map"),
                 "editing": bool(self.overlay.editing), "layout": key or ""}
@@ -377,7 +413,7 @@ class LayoutMemory:
             self._overlay_flags_changed()
         elif name == "hud":
             from .appconst import HUD_SIDES
-            side = (getattr(self, "_sysinfo_last", "") or "right") if on else "off"
+            side = self._sysinfo_side_on() if on else "off"
             self.sysinfo_var.set(_(dict(HUD_SIDES)[side]))
             self._sysinfo_changed()
         elif name == "today":

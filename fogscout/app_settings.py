@@ -55,6 +55,7 @@ def rec_status_level(text: str, ok: bool, err: bool = False) -> str:
         return "err"
     return "warn"
 
+CLIP_QUIET = N_("Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.")
 APPEARANCES = (("light", N_("Hell")), ("dark", N_("Dunkel")), ("oled", N_("OLED-Schwarz")))   # 1.57.85: one choice
 
 # 1.57.172 (Saru: "es ist nicht klar wie man sich mit diesen Diensten verbindet … ein neues Fenster … wo dich
@@ -1242,7 +1243,7 @@ class SettingsTab:
             self._notify_flags_changed()
         elif key == "sysinfo":
             from .appconst import HUD_SIDES
-            side = (getattr(self, "_sysinfo_last", "") or "right") if on else "off"   # back to where it was
+            side = self._sysinfo_side_on() if on else "off"                # back to where it was
             self.sysinfo_var.set(_(dict(HUD_SIDES)[side]))
             self._sysinfo_changed()
         elif key == "today":
@@ -1528,6 +1529,8 @@ class SettingsTab:
                 self._log(_("Aufnahmen gelöscht (Platz): {n}", n=len(d.get("files") or [])), "System")
             self._rec_dirty = True
         elif kind == "clip":                    # 1.6: F8 instant clip
+            if d.get("quiet"):
+                self._log(_(CLIP_QUIET), "System")
             if d.get("ok") and d.get("whole"):  # not cut: the whole buffer is kept – never uploaded by itself
                 self._log(_("Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}", file=d.get("file", "")),
                           "Fehler")
@@ -1541,11 +1544,16 @@ class SettingsTab:
                 self._log(_("Sofort-Clip gespeichert ({n} s): {file}", n=d.get("seconds", 0), file=d.get("file", "")),
                           "System")
                 self._rec_dirty = True
-                self._clip_toast(_("Clip gespeichert ✓"), _("{n} s · im Tab Aufnahmen → Clips", n=d.get("seconds", 0)))
+                quiet = d.get("quiet") is True
+                self._clip_toast(_("Clip gespeichert ✓"), _(CLIP_QUIET) if quiet
+                                 else _("{n} s · im Tab Aufnahmen → Clips", n=d.get("seconds", 0)), *([8] if quiet else []))
                 self._rec_card_clip_saved(d.get("file", ""))                                    # 1.15
-                self._yt_auto_clip(d.get("path") or d.get("file", ""), d.get("label", ""), d.get("role", ""), d.get("killer", ""),
-                                   float(d.get("source") or 0.0) or time.time(), float(d.get("seconds") or 0),   # 1.10
-                                   source=float(d.get("source") or 0.0), mix=d.get("mix") is True)
+                if quiet and self._yt_takes_clips():           # FSC-0076: what it plays is not what was wanted
+                    self._log(_("YouTube: ein stummer Sofort-Clip geht nicht von selbst hoch, nur von Hand."), "System")
+                elif not quiet:
+                    self._yt_auto_clip(d.get("path") or d.get("file", ""), d.get("label", ""), d.get("role", ""), d.get("killer", ""),
+                                       float(d.get("source") or 0.0) or time.time(), float(d.get("seconds") or 0),   # 1.10
+                                       source=float(d.get("source") or 0.0), mix=d.get("mix") is True)
             else:
                 self._log(_("Kein Sofort-Clip: {why}", why=d.get("why", "")), "Fehler")
                 self._clip_toast(_("Kein Clip"), d.get("why", ""), 5)

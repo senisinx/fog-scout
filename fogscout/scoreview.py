@@ -4,7 +4,9 @@ ans Spiel"): the counted points of the score events (scorecount) as a picture fo
 Three looks (setting ``overlay.score_style``): ``rings`` – one ring per category like the game's score events, its
 icon inside, the arc red as far as the category is full (10 000 points), the value below; ``bars`` – a row per
 category: icon in a small ring, a bar, the value; ``line`` – one line, a small ring before each value. A full category
-is a closed ring in gold with "MAX".
+is a closed ring in gold with "MAX". Rings and bars in two directions (setting ``overlay.score_dir``, FSC-0082):
+``across`` – the categories side by side (rings as before; bars standing, the value above, the icon below), ``down`` –
+one under the other (bars as before; rings with the value beside them). "auto" is the look each had before.
 
 The icons are drawn here (white, rough like the game's emblems: cracked skull, thorn knot, stag skull, hook – gear,
 heart, open hand, flame); not the game's pictures, which belong to Behaviour and do not go into this public repo.
@@ -25,6 +27,9 @@ from .scoreevents import CATEGORIES
 STYLES = ("rings", "bars", "line")
 STYLE_LABELS = (("rings", N_("Ringe mit Symbolen")), ("bars", N_("Balken")), ("line", N_("Eine Zeile")))
 DEFAULT_STYLE = "rings"
+DIRS = ("across", "down")         # FSC-0082 (user: "Darstellung auch hoch und quer")
+DIR_LABELS = (("across", N_("Quer (nebeneinander)")), ("down", N_("Hoch (untereinander)")))
+DEFAULT_DIR = {"rings": "across", "bars": "down"}       # the look each had before there was a choice; "line": none
 
 RED = (214, 32, 38, 255)          # the game's arc
 TRACK = (255, 255, 255, 46)       # the ring's empty part
@@ -162,13 +167,30 @@ def items(totals: dict, full=()) -> tuple:
     return tuple((c, int(totals[c]), c in full or totals[c] >= CAP) for c in CATEGORIES if c in totals)
 
 
-def for_overlay(totals: dict, full=(), style: str = DEFAULT_STYLE) -> tuple:
+def direction(style: str, wanted: str = "auto") -> str | None:
+    """The direction ``style`` is drawn in with the setting ``wanted``: "across" / "down", the look it always had
+    for "auto" (or nonsense), None for the one line (it has no other)."""
+    if style not in DEFAULT_DIR:
+        return None
+    return wanted if wanted in DIRS else DEFAULT_DIR[style]
+
+
+def look(style: str, wanted: str = "auto") -> str:
+    """The look ``picture`` draws: the style, with ":<direction>" when that is not the one it always had – so a
+    value made before there was a choice (and every cache key) means what it meant."""
+    style = style if style in STYLES else DEFAULT_STYLE
+    d = direction(style, wanted)
+    return style if d is None or d == DEFAULT_DIR[style] else f"{style}:{d}"
+
+
+def for_overlay(totals: dict, full=(), style: str = DEFAULT_STYLE, wanted: str = "auto") -> tuple:
     """What the overlay's ``set_score`` gets: (text, widest text, items, look) – the texts as before (scorecount.line),
-    the items and the look for ``picture``; () without points."""
+    the items and the look for ``picture`` (``look``: the style and, FSC-0082, its direction ``wanted``); ()
+    without points."""
     text = line(totals, full)
     if not text:
         return ()
-    return tuple(text) + (items(totals, full), style if style in STYLES else DEFAULT_STYLE, REV[0])
+    return tuple(text) + (items(totals, full), look(style, wanted), REV[0])
 
 
 def of(score) -> Image.Image | None:
@@ -225,14 +247,46 @@ def _w(font, text) -> int:
 
 @lru_cache(maxsize=32)
 def picture(entries: tuple, style: str = DEFAULT_STYLE, u: float = 1.0, rev: int = 0) -> Image.Image | None:
-    """The look ``style`` of ``entries`` (``items``) at unit ``u`` (1.0 = the size of a 14-px text line). ``rev``:
-    the icons' revision – only a part of the cache key."""
+    """The look ``style`` of ``entries`` (``items``) at unit ``u`` (1.0 = the size of a 14-px text line) – a style,
+    or ``look()``'s "style:direction". ``rev``: the icons' revision – only a part of the cache key. Every look is as
+    big as its widest values in either direction: a new value never resizes it."""
     if not entries:
         return None
+    style, _sep, way = style.partition(":")
     style = style if style in STYLES else DEFAULT_STYLE
+    way = direction(style, way)
     u = max(0.5, float(u))
     vf = _font(u, "SemiBold", 13)
     widest = max(_w(vf, "00.0k"), _w(vf, "MAX"))
+    if style == "rings" and way == "down":               # FSC-0082: one ring per row, its value beside it
+        d_ring, gap, row_gap = int(46 * u), int(8 * u), int(6 * u)
+        im = Image.new("RGBA", (d_ring + gap + widest, len(entries) * d_ring + (len(entries) - 1) * row_gap),
+                       (0, 0, 0, 0))
+        for i, (cat, pts, full) in enumerate(entries):
+            y = i * (d_ring + row_gap)
+            im.alpha_composite(_ring(d_ring, pts / CAP, full, 4.2 * u, glyph=cat), (0, y))
+            _text(im, (d_ring + gap, y + (d_ring - vf.size) // 2 - int(2 * u)), value(pts, full), vf,
+                  GOLD if full else WHITE)
+        return im
+    if style == "bars" and way == "across":              # FSC-0082: standing bars – value, bar, icon in a column
+        d_ring, bar_w, bar_h, gap = int(26 * u), max(3, int(6 * u)), int(44 * u), int(8 * u)
+        col, th = max(d_ring, widest), vf.size + int(4 * u)
+        im = Image.new("RGBA", (len(entries) * col + (len(entries) - 1) * gap, th + bar_h + int(4 * u) + d_ring),
+                       (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        for i, (cat, pts, full) in enumerate(entries):
+            x = i * (col + gap)
+            t = value(pts, full)
+            _text(im, (x + (col - _w(vf, t)) // 2, 0), t, vf, GOLD if full else WHITE)
+            bx = x + (col - bar_w) // 2
+            d.rounded_rectangle((bx, th, bx + bar_w, th + bar_h), bar_w // 2, fill=(255, 255, 255, 40))
+            fill_h = bar_h if full else int(bar_h * min(1.0, pts / CAP))
+            if fill_h > bar_w:
+                d.rounded_rectangle((bx, th + bar_h - fill_h, bx + bar_w, th + bar_h), bar_w // 2,
+                                    fill=GOLD if full else RED)
+            im.alpha_composite(_ring(d_ring, pts / CAP, full, 2.4 * u, glyph=cat),
+                               (x + (col - d_ring) // 2, th + bar_h + int(4 * u)))
+        return im
     if style == "rings":
         d_ring, gap = int(46 * u), int(8 * u)
         col = max(d_ring, widest)

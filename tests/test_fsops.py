@@ -243,9 +243,12 @@ RAW_DELETES = {
     ("restart", "staged_setup"),            # its own copy that failed the hash
     ("takeover", "_copy_file"), ("takeover", "finish"),   # its own .tmp; its note of the old folder
     # FSC-0024 (update.py runs on its own and cannot import fsops):
-    ("update", "_drop_note"),               # .venv/update_pending.json by its fixed name
+    ("update", "_drop_note"),               # .venv/update_pending.json and update_repair.py by their fixed names
     ("update", "_put_back"),                # a file only the broken off update made: exactly its content, not there before
-    #                                         it, never through a link or junction (_content_id); its own .tmp
+    #                                         it, never through a link or junction (_inside)
+    ("update", "_arrived"),                 # a file the update took away, still as the old version has it, not in the index
+    ("update", "_set"),                     # .venv/update_pending.json.file by its fixed name
+    ("update", "_fresh"),                   # the updater's own files by their fixed names, before each is written anew
     ("update", "_let_go"),                  # .git/index.lock, only with the update's own mark in it (never another git's)
     ("update", "_hold"),                    # .git/fogscout-index.mark by its fixed name, before it becomes that lock
     ("update", "_drop_index"),              # .git/fogscout-index and its .lock by their fixed names
@@ -351,8 +354,8 @@ REPLACE_PLACES = {               # (module, function): why it may rename/replace
     ("imageedit", "save"): "a copy the user saves; own temp name and cleanup",
     ("update", "_write_note"): "its note in .venv by a fixed name (runs on its own, no fsops)",
     ("update", "_hold"): "its marked lock gets git's name (.git/index.lock), never over one that is there",
-    ("update", "_take_index"): "the copy git's merge worked on becomes .git/index, with that lock held",
-    ("update", "_put_back"): "a program file of a broken off update as it was before (never through a junction)",
+    ("update", "act"): "_take_index: the copy git's merge worked on becomes .git/index, with that lock held",
+    ("update", "_set"): "a program file of an update as one of its two versions has it (never through a junction)",
 }
 
 

@@ -27,6 +27,7 @@ from .i18n import _
 
 log = logging.getLogger("fogscout")
 THUMBS_PER_SOURCE = clipedit.THUMBS
+QUESTIONS = ("still_heard", "no_box")    # asked before something is written
 AGAIN_S = (0.1, 0.2, 0.4, 0.8, 1.6)      # a montage file that cannot be read while its save is running
 
 
@@ -45,11 +46,11 @@ class MontageMixin:
         self._src_threads = set()
         self._looking = False                    # a montage file and its recordings are being looked at
         self._blank = None                       # the window's state before a montage was shown
+        self._blank_last = []                    # … and which of its boxes are remembered ones (preview.last_time)
         self._opened_id = None                   # (project id,) of the file opened
-        self._heard_asked = None                 # 1.62.9: what the question about sources still heard is about (_heard) …
-        self._heard_ok = None                    # … what the user said yes to …
-        self._heard_saved = {}                   # … what the export just asked for is about …
-        self._heard_over = None                  # … and what the bar had said before it
+        self._heard_asked = None                 # 1.62.9: what the question about sources still heard is about (_heard), (_heard_ok) …
+        self._hide_again = None                  # FSC-0080: what the question about no box is about (_ask_hiding)
+        self._asked_over = None                  # what the bar had said before one of these two
 
     def _project_widgets(self, topbar_layout, index):
         super()._project_widgets(topbar_layout, index)
@@ -90,67 +91,60 @@ class MontageMixin:
             return _("Montage {date}", date=time.strftime("%Y-%m-%d %H-%M"))
         return super()._default_name()
 
-    def _heard(self) -> dict:
-        """1.62.9: {recording (its whole path): (sources, which file lies there)} – a montage has one mix, a recording may have
-        only one track: what is off may be heard there all the same."""
-        edit, mix, heard = self.edit_plan(), self.mix(), {}
-        if not edit.montage() or self.mode_box.currentData() == "gif":
-            return heard
-        for p in edit.parts:
-            sources = tuple(obsrec.heard_anyway(self._src_info(p).audio_tracks, mix)) if p.hold <= 0 else ()
-            if sources:
-                path = os.path.abspath(self._src_path(p))
-                heard[path] = (sources, obsrec._idents(path)[0])
-        return heard
+    def _tracks_now(self) -> tuple:
+        """FSC-0076: a montage has a switch for every source that any recording on the timeline has apart; what the others let
+        be heard all the same is asked about (_heard)."""
+        used, apart, sound = self._used(), {}, False
+        for path, info in used:
+            sound |= info.audio_tracks > 0
+            for key, at in obsrec.track_sources(info.audio_tracks, self._mask(path)).items():
+                if apart.get(key, -1) < 0:                    # a track of its own rather than one with others in it
+                    apart[key] = at
+        return apart, sound, [path for path, _i in used] == [self.path]
 
-    @staticmethod
-    def _heard_question(heard: dict) -> str:
-        """The question about ``heard`` in words – shortened: two of them may read alike."""
-        from .qt_clip import SOURCE_LABELS
-        by_sources, lines = {}, []
-        for path, (sources, _ident) in heard.items():
-            by_sources.setdefault(sources, []).append(os.path.basename(path))
-        for sources, names in by_sources.items():
-            more = " " + _("… und {n} weitere", n=len(names) - 3) if len(names) > 3 else ""
-            lines.append(_("In {files} lässt sich der Ton nicht trennen. Ausgeschaltet, dort aber vielleicht noch zu hören: {sources}.",
-                           files=", ".join(names[:3]) + more, sources=", ".join(_(SOURCE_LABELS[s]) for s in sources)))
-        return "\n".join(lines)
+    def _used(self) -> list:
+        used = sorted({self._src_of(p) for p in self.parts if p.hold <= 0} - self._missing) or [0]
+        return [(self.sources[s], self.infos[s] or clipedit.Info()) if s else (self.path, self.info) for s in used]
 
-    def _heard_done(self):
+    def _ask(self, key, text, buttons):
+        """A question before something is written, in the bar: what it says now comes back afterwards (_asked)."""
+        if self.notice.key not in (None, *QUESTIONS):
+            self._asked_over = self.notice.last
+        self.notice.show_notice(key, text, buttons)
+
+    def _asked(self, *keys):
         """That question is no longer open: the bar says again what it had said before."""
-        if self.notice.key == "still_heard":
+        if self.notice.key in keys:
             self.notice.clear()
-        over, self._heard_over = self._heard_over, None
+        over, self._asked_over = self._asked_over, None
         if over is not None and self.notice.key is None:
             self.notice.show_notice(*over)
 
-    def save(self):
+    def _ask_hiding(self, again):
+        self._hide_again = again
+        self._ask("no_box", _("„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert."),
+                  [("names_box", _("Kasten auf die Namen setzen")), ("unhidden", _("Ohne Zensur exportieren")),
+                   ("ignore", _("Abbrechen"))])
+
+    def _hiding_answered(self):
+        if self.notice.key == "no_box":
+            self._asked("no_box")
+
+    def save(self, *, purpose=None):
         """Asked once before the export: again only for other sources or recordings."""
-        heard = self._heard()
+        self._masks_follow()
+        heard = self._heard(purpose)
         if heard and heard != self._heard_ok:
-            if self.notice.key not in (None, "still_heard"):
-                self._heard_over = self.notice.last
-            self._heard_asked = heard
-            self.notice.show_notice("still_heard", self._heard_question(heard), [("ignore", _("Abbrechen")),
-                                                              ("export_anyway", _("Trotzdem exportieren"))])
+            self._ask_heard(heard, purpose)
             return
-        self._heard_done()
-        self._heard_saved = heard
-        super().save()
+        self._asked(*QUESTIONS)
+        super().save(purpose=purpose)
 
-    def _save_check(self):
-        heard = self._heard_saved
-        return lambda: all(obsrec._idents(path)[0] == ident for path, (_sources, ident) in heard.items())
-
-    def _saved(self, ok, out, why):
-        """Another recording took the place of one asked about while the export waited for its turn: nothing was written, the
-        question comes again."""
-        from .qt_clip import ASK_AGAIN
-        if why != ASK_AGAIN:
-            return super()._saved(ok, out, why)
-        super()._saved(False, out, _("eine Aufnahme wurde inzwischen ersetzt"))
-        if not self._closed:
-            self.save()
+    def _ask_heard(self, heard, purpose):
+        self._heard_asked, self._heard_purpose = heard, purpose
+        self._asks_about(self._clip_of, purpose)
+        self._ask("still_heard", self._heard_question(heard), [("ignore", _("Abbrechen")),
+                                                               ("export_anyway", *self._heard_yes_text(heard))])
 
     # ---- the project hooks (ProjectMixin)
     def _project_folder(self) -> str:
@@ -200,11 +194,11 @@ class MontageMixin:
         if not self._montage:
             super()._library_flag()
 
-    def take_over(self, start: float, end: float, pos: float):
+    def take_over(self, start: float, end: float, pos: float, sound=None):
         if self._montage:
             self.status.setText(_("Eine Montage übernimmt keinen Bereich aus der Vorschau."))
             return
-        super().take_over(start, end, pos)
+        super().take_over(start, end, pos, sound)
 
     # ---- adding a recording (a drop on V1)
     def _montage_add(self, path, marks=()):
@@ -288,6 +282,9 @@ class MontageMixin:
         if (info.width, info.height) != (first.width, first.height):
             hint = " " + _("Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.",
                            w=info.width, h=info.height)
+        # FSC-0086: one place for all recordings of a montage – in another format it is not the same of the game
+        if self.preview.boxes and clipedit.game_part(info.width, info.height) != clipedit.game_part(first.width, first.height):
+            hint += " " + _("Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.")
         self.status.setText(_("{file}: {n} Clip(s) angehängt.", file=name, n=len(new)) + hint)
 
     def _become_montage(self):
@@ -374,11 +371,26 @@ class MontageMixin:
                                 [("src_readonly", _("Nur lesen")), ("src_use", _("Trotzdem verwenden"))])
 
     def _notice_choice(self, key, ident):
+        if key == "no_box":
+            again, self._hide_again = self._hide_again, None
+            self._asked(key)
+            if self._edit_locked():
+                return
+            if ident == "names_box":
+                self._add_names_box()
+            elif ident == "unhidden" and self._as_asked():
+                self.censor_box.setChecked(False)
+                again()
+            return
         if key == "still_heard":
-            self._heard_done()
-            if ident == "export_anyway":
+            self._asked(key)
+            if ident == "export_anyway" and self._as_asked():
                 self._heard_ok = self._heard_asked           # what was shown – anything changed since is asked about again
-                self.save()
+                self.save(purpose=self._heard_purpose)
+            elif ident == "export_anyway":
+                heard = self._heard(self._heard_purpose)
+                if heard:
+                    self._ask_heard(heard, self._heard_purpose)
             return
         if ident == "src_readonly":
             if self._slot is not None:
@@ -400,6 +412,7 @@ class MontageMixin:
         if not self._montage_file:
             return super()._project_begin()
         self._blank = project.to_dict2(project.content_dict(self._state(), self._project_extra()), "", {}, {}, None)
+        self._blank_last = self.preview.last_time
         self._montage_look()
         self._status_timer.start()
         self._safety.start()
@@ -459,6 +472,8 @@ class MontageMixin:
         self.timeline.set_missing(self._missing)
         failed = getattr(self, "_apply_failed", False)
         self._apply_data(self._blank)
+        self.preview.last_time = self._blank_last
+        self._keep.shows(self._blank_last)
         self._apply_failed = failed
         self.name_edit.setText(self._default_name())
         self.name_edit.setModified(False)

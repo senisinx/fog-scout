@@ -616,7 +616,8 @@ def test_undo_arrow_keys_and_a_layout_per_window_size(app_root, monkeypatch):
         app._layout_size_tick()                               # back: its own layout again
         assert o["height"] == 0.6 and app.size_var.get() == 60
         assert app.settings["layouts"]["1920x1080"]["overlay"]["height"] == 0.3
-        assert "3440×1440" in app.per_size_text.get()
+        assert app.per_size_text.get().startswith("Gemerkte Fenstergrössen: ")     # FSC-0082: the size in use …
+        assert "Layout für 3440×1440, automatisch geladen" in app._preset_state_text()   # … stands in the presets' line
         assert layoutmem.snapshot(app.settings.data) == app.settings["layouts"]["3440x1440"]
         app._select("map")
         app._size_cap_tick()                                  # 60 % in the 440-px bar: the bar holds it back
@@ -814,6 +815,7 @@ def test_the_clips_sub_tab_lists_filters_and_deletes_the_programs_clips(app_root
         class Win:                                             # what the editor reports after saving
             saved_seconds = {str(cdir / "cut.mp4"): 14.2}
             saved_mix = {}
+            saved_shared = {}
         (cdir / "cut.mp4").write_bytes(b"x" * 10)
         app._clip_saved(obsrec.load_index(str(folder))[0], str(cdir / "cut.mp4"), Win())
         deadline = time.time() + 5
@@ -2731,6 +2733,45 @@ def test_own_presets_are_saved_listed_applied_and_deleted(app_root):
         assert (o["loadouts_scale"], o["pos_x"]) == (0.8, 0.5)
         app._own_preset_delete()
         assert app.settings.get("own_presets") == {} and label not in app.preset_cb.cget("values")
+    finally:
+        app.quit()
+
+
+def test_the_presets_say_what_is_saved_and_the_points_take_a_direction(app_root):
+    """FSC-0082 on the whole program (the logic alone: tests/test_overlay_presets.py, test_scoreview.py): "Speichern"
+    is grey until an own preset is picked and asks before it writes; the line below the choice says whether the
+    layout still is that preset; "Ausrichtung" follows the look of the points and is grey for the one line."""
+    from fogscout import layoutmem
+    from fogscout.app import App
+    app = App(str(app_root), simulate=str(app_root / "sim"))
+    try:
+        for key in ("ov.preset_save", "ov.preset_state", "ov.score_dir", "ov.score_dir.label"):
+            assert key in app._qt_reg, key
+        asked = []
+        app._ask = lambda title, text, retry, **kw: asked.append(text) or True
+        assert app.preset_save_btn.instate(["disabled"])
+        app.own_preset_var.set("Turnier")
+        app._own_preset_save()
+        assert app.preset_save_btn.instate(["!disabled"]) and not asked
+        app._preset_state_tick()
+        assert "Vorlage: Turnier · gespeichert" in app.preset_state_var.get()
+        app._set_size("map", 55)
+        app._preset_state_tick()
+        assert "Vorlage: Turnier · geändert, nicht gespeichert" in app.preset_state_var.get()
+        app._preset_save()
+        app._preset_state_tick()
+        assert len(asked) == 1 and "Vorlage: Turnier · gespeichert" in app.preset_state_var.get()
+        assert layoutmem.matches(app.settings.data, app.settings.get("own_presets")["Turnier"])
+        assert app.score_dir_var.get() == "Quer (nebeneinander)" and app.settings["overlay"]["score_dir"] == "auto"
+        app.score_style_var.set("Balken")
+        app._score_style_changed()
+        assert app.score_dir_var.get() == "Hoch (untereinander)"
+        app.score_dir_var.set("Quer (nebeneinander)")
+        app._score_dir_changed()
+        assert app.settings["overlay"]["score_dir"] == "across"
+        app.score_style_var.set("Eine Zeile")
+        app._score_style_changed()
+        assert app.score_dir_cb.cget("state") == "disabled" and app.settings["overlay"]["score_dir"] == "across"
     finally:
         app.quit()
 

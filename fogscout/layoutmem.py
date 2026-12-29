@@ -105,6 +105,18 @@ def apply(data: dict, snap: dict) -> None:
             data[k] = copy.deepcopy(snap[k])
 
 
+def matches(data: dict, snap) -> bool:
+    """Is the layout in ``data`` the one ``snap`` holds – would ``apply(data, snap)`` change nothing? A partial
+    layout (PRESETS) is compared by its own keys only, and a key the layout got after ``snap`` was stored does not
+    count as a change. False for anything that is no layout."""
+    if not isinstance(snap, dict) or not isinstance(snap.get("overlay", {}), dict):
+        return False
+    now = snapshot(data)
+    then = copy.deepcopy(now)
+    apply(then, snap)
+    return then == now
+
+
 class UndoStack:
     """The layouts before the last changes. ``mark()`` before every change: the first one of a gesture keeps the
     state before it, the rest of the gesture (closer than GESTURE_GAP) adds nothing."""

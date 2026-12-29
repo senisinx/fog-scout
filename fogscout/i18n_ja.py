@@ -1220,8 +1220,6 @@ T = {
         'DBD ウィンドウ {size}：このサイズのレイアウトを読み込みました。',
     'DBD-Fenster {size}: neue Grösse – Layout wird ab jetzt dafür gemerkt.':
         'DBD ウィンドウ {size}：新しいサイズ – 今後はこのサイズのレイアウトを記憶します。',
-    'Aktuell: Layout für {size} · {n} Grössen gemerkt':
-        '現在：{size} のレイアウト · {n} 個のサイズを記憶中',
     'Position zurückgesetzt (automatisch).':
         '位置をリセットしました（自動）。',
     'keine Map':
@@ -1706,10 +1704,10 @@ T = {
         '{version} 以降の新機能',
     'sofort':
         '即時',
-    'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen.':
-        'HWiNFO が実行されていません：CPU 温度、CPU 電力、コア、FPS がありません。',
-    'Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen in dieser Runde.':
-        'システム値：HWiNFO が実行されていません – このラウンドでは CPU 温度、CPU 電力、コア、FPS がありません。',
+    'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung und FPS fehlen.':
+        'HWiNFO が実行されていません：CPU 温度、CPU 電力、FPS がありません。',
+    'Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung und FPS fehlen in dieser Runde.':
+        'システム値：HWiNFO が実行されていません – このラウンドでは CPU 温度、CPU 電力、FPS がありません。',
     'Vorwoche {value}':
         '先週 {value}',
     '{n} Pkt.':
@@ -2649,10 +2647,6 @@ T = {
         '上の「プリセット」で自分のプリセットを選んでください。',
     'Löscht die oben unter „Vorlage“ gewählte eigene Vorlage (oder die mit dem eingegebenen Namen).':
         '上の「プリセット」で選んだ自分のプリセット（または入力した名前のもの）を削除します。',
-    'Merkt Position und Grösse aller Elemente unter dem eingegebenen Namen. Derselbe Name ersetzt die alte Vorlage. Danach oben unter „Vorlage“ wählbar.':
-        'すべての要素の位置とサイズを入力した名前で記憶します。同じ名前なら古いプリセットを置き換えます。その後、上の「プリセット」で選べます。',
-    'Als Vorlage merken':
-        'プリセットとして保存',
     'Eigene Vorlage löschen':
         '自分のプリセットを削除',
     'Vorlage anwenden':
@@ -2853,8 +2847,22 @@ T = {
         '個別サイズと回転をリセット',
     'Kartenbild ersetzen …':
         'マップ画像を置き換え…',
-    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. GPU-Werte von NVIDIA (Treiber), CPU-Temperatur nur mit HWiNFO („Shared Memory Support“ an) – kein eigener Treiber.':
-        'マッチ中にマップが表示されている間、黒帯に表示されます。GPU の値は NVIDIA（ドライバー）から、CPU 温度は HWiNFO 使用時のみ（「Shared Memory Support」をオン）– 独自のドライバーは使用しません。',
+    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. Das meiste kommt von Windows und vom NVIDIA-Treiber. CPU-Temperatur, CPU-Leistung, Hotspot und FPS misst nur HWiNFO („Shared Memory Support“ an). Fehlt ein Wert, fehlt auch sein Feld. FPS zeigen auch Steam und die Xbox Game Bar, ohne HWiNFO.':
+        'マッチ中にマップが表示されている間、黒帯に表示されます。ほとんどの値は Windows と NVIDIA ドライバーから取得します。CPU 温度、CPU 電力、ホットスポット、FPS を測定できるのは HWiNFO だけです（「Shared Memory Support」をオン）。値がない項目は表示されません。FPS は HWiNFO がなくても Steam や Xbox Game Bar で表示できます。',
+    'Stärkster CPU-Kern (Last)':
+        '最も負荷の高い CPU コア（負荷）',
+    'CPU-Leistung in Watt (HWiNFO)':
+        'CPU 電力（ワット、HWiNFO）',
+    'In jeder Darstellung':
+        'すべての表示形式',
+    'KERN MAX':
+        '最大コア',
+    '{n} % Leistung':
+        '電力 {n} %',
+    'Der Prozessorkern mit der meisten Last. DBD nutzt nur wenige Kerne – einer kann voll sein, während die CPU-Last niedrig aussieht. Von HWiNFO, sonst von Windows. Gilt für jede Darstellung. Standard aus.':
+        '最も負荷の高いプロセッサーコアです。DBD は少数のコアしか使わないため、CPU 負荷が低く見えても 1 つのコアが限界のことがあります。HWiNFO から、なければ Windows から取得します。すべての表示形式に適用されます。初期設定はオフです。',
+    'Was der Prozessor gerade verbraucht, nur mit HWiNFO. Gilt für jede Darstellung. Standard aus.':
+        'プロセッサーの現在の消費電力です。HWiNFO 使用時のみ。すべての表示形式に適用されます。初期設定はオフです。',
     'Standard (wie ausgeliefert)':
         '標準（初期状態）',
     'Fenster {size}':
@@ -4665,8 +4673,6 @@ T = {
         '元に戻す（Ctrl+Z）。',
     'Rückgängig.':
         '元に戻しました。',
-    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen (Strg+E) – Format und Kodierung im Inspector unter Export.':
-        'カットをクリップとして録画の隣の「Clips」フォルダーに書き込みます（Ctrl+E）– 形式とエンコードはインスペクターの「エクスポート」で。',
     'Sichtbar':
         '表示',
     'Sortierung der Bibliothek.':
@@ -4861,6 +4867,76 @@ T = {
         'ここまで枠',
     'Kasten immer':
         '常に枠',
+    'Gilt ab hier':
+        'ここから有効',
+    'Gilt bis hier':
+        'ここまで有効',
+    'Gilt immer':
+        '常に有効',
+    'Datei …':
+        'ファイル …',
+    'Wie unter „Export“ eingestellt: {format}':
+        '「エクスポート」の設定どおり：{format}',
+    'zu lang (höchstens {limit} min)':
+        '長すぎます（最長 {limit} 分）',
+    'Schnell teilen':
+        'クイック共有',
+    'Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor.':
+        '名前を隠し、音声を選んで、選択範囲をここで直接エクスポートします（大きなエディターは不要）。',
+    'Namen zensieren':
+        '名前を隠す',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
+        'クリップ内の枠を隠します。まだ枠がない場合は、左下のサバイバー名に枠を置きます。画面上では、ドラッグで移動、右下の角でサイズ変更、Del で削除します。',
+    'Aus = der Clip hat keinen Ton.':
+        'オフ = クリップに音声は入りません。',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
+        '「名前を隠す」がオンですが、このクリップには枠がありません。何もエクスポートされていません。',
+    'Kasten auf die Namen setzen':
+        '名前に枠を置く',
+    'Ohne Zensur exportieren':
+        '隠さずにエクスポート',
+    'Ton beim Abspielen':
+        '再生時の音声',
+    'Ton der Aufnahme':
+        '録画の音声',
+    'Der YouTube-Upload ist an: Exporte für YouTube, als Short oder als Datei („Schnell“, „Genau“) werden danach hochgeladen. Exporte für Discord und GIFs nicht.':
+        'YouTube アップロードがオンです：YouTube 用、ショート、ファイル（「高速」「正確」）で書き出したものは、その後アップロードされます。Discord 用と GIF はアップロードされません。',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse.':
+        'クリップの用途は？選択によって形式とサイズが決まります。',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Das Programm verschickt nichts.':
+        'クリップの用途は？選択によって形式とサイズが決まります。プログラムは何も送信しません。',
+    'Exportieren wie zuletzt':
+        '前回と同じ設定でエクスポート',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen.':
+        'クリップの用途は？選択に応じて形式とサイズが決まります。Ctrl+E は前回の選択を使います。クリップは録画の隣の「Clips」フォルダーに保存されます。',
+    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen – in dem Format, das hier eingestellt ist.':
+        '編集内容をクリップとして、録画の隣の「Clips」フォルダーに、ここで設定した形式でエクスポートします。',
+    'Kodiere {file} … {n} %':
+        '{file} をエンコード中 … {n}%',
+    'Kopiert: {file} ({mb} MB) – im Chat mit Strg+V einfügen. Die Zwischenablage ist überschrieben.':
+        'コピーしました：{file}（{mb} MB）。チャットで Ctrl+V を押して貼り付けてください。クリップボードは上書きされました。',
+    'Gespeichert: {file} ({mb} MB) – nicht kopiert, die Zwischenablage ist belegt.':
+        '保存しました：{file}（{mb} MB）。クリップボードが使用中のため、コピーしていません。',
+    'geteilt':
+        '共有済み',
+    'Geteilte ausblenden':
+        '共有済みを隠す',
+    'An: Clips, die der Editor für Discord exportiert hat, fehlen in der Liste. Sie tragen das Schild „geteilt“ und bleiben im Ordner „Clips“.':
+        'オン：エディターが Discord 用にエクスポートしたクリップを一覧に表示しません。「共有済み」の印が付き、ファイルは「Clips」フォルダーに残ります。',
+    'vom letzten Mal':
+        '前回の枠',
+    'Nicht mehr merken':
+        '記憶しない',
+    'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
+        'このクリップだけで削除します。次のクリップではまた表示されます。',
+    'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
+        '記憶された枠の一つは以前のバージョンのものです。ここで正しい位置にあるか確認してください。一度動かすと、どの画面比率でも使えます。',
+    'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
+        'このクリップだけで枠を削除しました。次のクリップではまた表示されます。',
+    'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
+        '枠の記憶をやめました。「元に戻す」で戻せます。',
+    'Art (alle Kästen)':
+        '種類（すべての枠）',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':
         '選択した枠を再生ヘッドの位置の画像以降のみに適用します – 例：名前が後から表示される場合。',
     'Der markierte Kasten gilt nur bis zum Bild am Abspielkopf.':
@@ -5255,6 +5331,8 @@ T = {
         'A2 にオーディオクリップ {n} 個。',
     'Als Montage öffnen …':
         'モンタージュとして開く…',
+    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
+        "モザイク枠はどの録画でも画面の同じ位置にあります – ここで確認してください。",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         'サイズが異なります（{w}×{h}）– エクスポートでは黒帯を付けて合わせます。',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':
@@ -5941,8 +6019,6 @@ T = {
         '中央',
     'Nach {where} legen (mit Rand)':
         '{where} に配置（余白付き）',
-    'Position und Grösse werden je DBD-Fenstergrösse gemerkt (Reiter Allgemein).':
-        '位置とサイズは DBD のウィンドウサイズごとに保持されます（「一般」タブ）。',
     'Runden und Zeit heute':
         '今日のラウンドと時間',
     'Schnellposition':
@@ -6302,8 +6378,8 @@ T = {
         '直近 10 分間の FPS – HWiNFO が動いているときのみ（システム値と同じ）。',
     'Die Kills jeder Killer-Runde von heute, die neueste hell – aus den Match-Daten der Stats-Seite.':
         '今日のキラー各ラウンドのキル数、最新は明るい色 – 統計ページのマッチデータから。',
-    'Die Temperatur der Grafikkarte in den letzten zehn Minuten (NVIDIA).':
-        '直近 10 分間のグラフィックカード温度（NVIDIA）。',
+    'Die Temperatur der Grafikkarte in den letzten zehn Minuten.':
+        '直近 10 分間のグラフィックカード温度。',
     'Die oben rechts gezählten Punkte je Kategorie deiner Rolle, voll bei 10 000 – braucht das Zählen der Punkte (Einstellungen → Erkennung).':
         '右上で数えた役割別カテゴリーのポイント、10,000 で満タン – ポイント集計が必要（設定 → 認識）。',
     'Dunkle Fläche hinter den Diagrammen':
@@ -7310,8 +7386,14 @@ T = {
         'YouTube がアップロードを確認しません',
     'die Datei ist gerade nicht lesbar':
         '今はファイルを読み取れません',
+    'der Aufnahme-Index ist gerade nicht lesbar':
+        '今は録画の索引を読み取れません',
+    'wartet auf den YouTube-Upload oder ist in einem Editor offen':
+        'YouTube へのアップロード待ち、またはエディターで開かれています',
     'die Warteschlange ist gerade nicht lesbar':
         '今は待機リストを読み取れません',
+    'Tageskontingent aufgebraucht':
+        '1 日の割り当てを使い切りました',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube：待機リストに追加されませんでした – {file}：{why}',
     'Wartende YouTube-Uploads':
@@ -7340,4 +7422,65 @@ T = {
         '{files} の音声は分離できません。オフにしても、そこではまだ聞こえる可能性があります：{sources}。',
     'Trotzdem exportieren':
         'それでも書き出す',
+    'Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.':
+        '音声トラックは1本です：ふだんオフにしている{source}もここに入っています。',
+    'Keine eigene Spur in {files}, von dort darum nicht im Clip: {sources}.':
+        '{files} に専用トラックがないため、この録画からはクリップに入りません：{sources}。',
+    '{files} ist stumm, weil sich der Ton nicht sicher trennen liess. Beim Export wäre er wieder zu hören, auch was für diesen Clip ausgeschaltet war.':
+        '{files} は音声を確実に分離できなかったため無音です。書き出すと、このクリップでオフにした音源も含めて再び聞こえます。',
+    'Ohne diesen Ton exportieren':
+        'この音声なしで書き出す',
+    'Exportiert den Clip, die genannten Quellen fehlen darin.':
+        'クリップを書き出します。挙げた音源は含まれません。',
+    'Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
+        '選んだ音声を確実に分離できないため、インスタントクリップは無音です – エディターで元に戻せます。',
+    'YouTube: ein stummer Sofort-Clip geht nicht von selbst hoch, nur von Hand.':
+        'YouTube：無音のインスタントクリップは自動ではアップロードされません。手動のみです。',
+    'Als neue Vorlage speichern':
+        '新しいプリセットとして保存',
+    'Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.':
+        'すべての要素の位置とサイズを、入力した名前で新しいプリセットとして保存します。その後、上の「プリセット」で選べます。同じ名前がすでにある場合は、古いプリセットを置き換える前に確認します。',
+    'Schreibt die jetzige Anordnung – Position und Grösse aller Elemente – in die gewählte eigene Vorlage, nach einer Rückfrage. Nur für eigene Vorlagen: die mitgelieferten bleiben, wie sie sind. Ohne diesen Klick ändert sich eine Vorlage nie.':
+        '確認のうえ、現在の配置（すべての要素の位置とサイズ）を選択中の自分のプリセットに書き込みます。自分のプリセットのみ対象で、付属のプリセットはそのままです。このボタンを押さない限り、プリセットは変わりません。',
+    'Vorlage speichern':
+        'プリセットを保存',
+    'Die Vorlage „{name}“ mit der jetzigen Anordnung überschreiben? Was sie bisher enthielt, geht verloren.':
+        'プリセット「{name}」を現在の配置で上書きしますか？これまでの内容は失われます。',
+    'Überschreiben':
+        '上書き',
+    'Layout für {size}, automatisch geladen':
+        '{size} のレイアウト（自動で読み込み）',
+    'Vorlage: {name}':
+        'プリセット：{name}',
+    'Keine Vorlage angewendet':
+        'プリセット未適用',
+    'gespeichert':
+        '保存済み',
+    'geändert, nicht gespeichert':
+        '変更あり・未保存',
+    'geändert':
+        '変更あり',
+    'angewendet':
+        '適用済み',
+    'automatisch angewendet':
+        '自動で適用',
+    'Eine Vorlage ändert sich nie von selbst – erst „Speichern“ schreibt die jetzige Anordnung hinein.':
+        'プリセットが勝手に変わることはありません。「保存」を押したときだけ、現在の配置が書き込まれます。',
+    'Gemerkte Fenstergrössen: {n}':
+        '記憶しているウィンドウサイズ：{n}',
+    'Ausrichtung':
+        '向き',
+    'Quer (nebeneinander)':
+        '横（左右に並べる）',
+    'Hoch (untereinander)':
+        '縦（上下に並べる）',
+    # FSC-0088
+    "Neben dem Spielbild ist hier kein schwarzer Rand: An diesem Platz sind die Systemwerte nicht zu sehen. Nimm „Direkt über der Karte“ oder „Eigene Position“.":
+        "ここではゲーム画面の横に黒帯がないため、この位置ではシステム値は表示されません。「マップのすぐ上」か「独自の位置」を選んでください。",
+    "ohne schwarzen Rand nicht zu sehen – Platz wählen":
+        "黒帯がないと表示されません – 位置を選択",
+    "Leiste (eine Zeile oben)": "バー（上部に1行）",   # FSC-0089
+    "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
+        "バーは上部中央に表示されます。「独自の位置」で別の場所に置けます。",
+    "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "何も削除していません：{file} はもう存在しないか、別のファイルに変わっています。",
 }

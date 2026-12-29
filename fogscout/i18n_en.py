@@ -888,7 +888,6 @@ EN = {
     "DBD-Fenster {size}: Layout für diese Grösse geladen.": "DBD window {size}: layout of this size loaded.",
     "DBD-Fenster {size}: neue Grösse – Layout wird ab jetzt dafür gemerkt.":
         "DBD window {size}: new size – the layout is remembered for it from now on.",
-    "Aktuell: Layout für {size} · {n} Grössen gemerkt": "Now: layout for {size} · {n} sizes remembered",
     "Position zurückgesetzt (automatisch).": "Position reset (automatic).",
     "keine Map": "no map",
     "ausgeblendet": "hidden",
@@ -1289,10 +1288,10 @@ EN = {
     "Noch keine offiziellen Daten.": "No official data yet.",
     "Neu seit {version}": "New since {version}",
     "sofort": "instant",
-    "HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen.":
-        "HWiNFO is not running: CPU temperature, CPU power, cores and FPS are missing.",
-    "Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen in dieser Runde.":
-        "System values: HWiNFO is not running – CPU temperature, CPU power, cores and FPS are missing in this round.",
+    'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung und FPS fehlen.':
+        'HWiNFO is not running: CPU temperature, CPU power and FPS are missing.',
+    'Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung und FPS fehlen in dieser Runde.':
+        'System values: HWiNFO is not running – CPU temperature, CPU power and FPS are missing in this round.',
     "Vorwoche {value}": "last week {value}",
     "{n} Pkt.": "{n} pts",
     "Montag bis jetzt gegenüber der Vorwoche (Mo–So); Custom und Farming zählen nicht.":
@@ -2082,10 +2081,6 @@ EN = {
         'Pick one of your own presets above under “Preset”.',
     'Löscht die oben unter „Vorlage“ gewählte eigene Vorlage (oder die mit dem eingegebenen Namen).':
         'Deletes the own preset picked above under “Preset” (or the one with the name entered).',
-    'Merkt Position und Grösse aller Elemente unter dem eingegebenen Namen. Derselbe Name ersetzt die alte Vorlage. Danach oben unter „Vorlage“ wählbar.':
-        'Remembers the place and size of every element under the name entered. The same name replaces the old preset. Then it can be picked above under “Preset”.',
-    'Als Vorlage merken':
-        'Save as preset',
     'Eigene Vorlage löschen':
         'Delete own preset',
     'Vorlage anwenden': 'Apply preset',
@@ -2234,10 +2229,22 @@ EN = {
     'Eigene Einstellungen dieser Map: {what}': 'Own settings of this map: {what}',
     'Eigene Grösse und Drehung zurücksetzen': 'Reset own size and rotation',
     'Kartenbild ersetzen …': 'Replace map picture …',
-    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. GPU-Werte von NVIDIA (Treiber), CPU-Temperatur nur '
-    'mit HWiNFO („Shared Memory Support“ an) – kein eigener Treiber.':
-        'In the black bar while the map is on screen in the match. GPU values from NVIDIA (driver), CPU temperature '
-        'only with HWiNFO ("Shared Memory Support" on) – no driver of its own.',
+    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. Das meiste kommt von Windows und vom NVIDIA-Treiber. CPU-Temperatur, CPU-Leistung, Hotspot und FPS misst nur HWiNFO („Shared Memory Support“ an). Fehlt ein Wert, fehlt auch sein Feld. FPS zeigen auch Steam und die Xbox Game Bar, ohne HWiNFO.':
+        'In the black bar while the map is on screen in the match. Most of it comes from Windows and the NVIDIA driver. CPU temperature, CPU power, hot spot and FPS are measured by HWiNFO only ("Shared Memory Support" on). A value that is missing has no field. Steam and the Xbox Game Bar show FPS too, without HWiNFO.',
+    'Stärkster CPU-Kern (Last)':
+        'Busiest CPU core (load)',
+    'CPU-Leistung in Watt (HWiNFO)':
+        'CPU power in watts (HWiNFO)',
+    'In jeder Darstellung':
+        'In every look',
+    'KERN MAX':
+        'CORE MAX',
+    '{n} % Leistung':
+        '{n} % power',
+    'Der Prozessorkern mit der meisten Last. DBD nutzt nur wenige Kerne – einer kann voll sein, während die CPU-Last niedrig aussieht. Von HWiNFO, sonst von Windows. Gilt für jede Darstellung. Standard aus.':
+        'The processor core with the most load. DBD uses only a few cores – one can be full while the CPU load looks low. From HWiNFO, else from Windows. Counts for every look. Off by default.',
+    'Was der Prozessor gerade verbraucht, nur mit HWiNFO. Gilt für jede Darstellung. Standard aus.':
+        'What the processor draws right now, only with HWiNFO. Counts for every look. Off by default.',
     'Standard (wie ausgeliefert)': 'Standard (as delivered)',
     'Fenster {size}': 'window {size}',
     'alle Fenstergrössen': 'all window sizes',
@@ -3438,8 +3445,6 @@ EN = {
         "Save the project (Ctrl+S) – cut, crop, drawings, censoring and export settings of this recording, to carry on later.",
     "Rückgängig (Strg+Z).": "Undo (Ctrl+Z).",
     "Rückgängig.": "Undone.",
-    "Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen (Strg+E) – Format und Kodierung im Inspector unter Export.":
-        "Writes the cut as a clip into the folder “Clips” next to the recordings (Ctrl+E) – format and encoding in the inspector under Export.",
     "Sichtbar": "Visible",
     "Sortierung der Bibliothek.": "Order of the library.",
     "Spielt den ganzen Schnitt von vorn ab und springt danach zurück.": "Plays the whole cut from the start and jumps back afterwards.",
@@ -3545,6 +3550,42 @@ EN = {
     "Kasten ab hier": "Box from here",
     "Kasten bis hier": "Box until here",
     "Kasten immer": "Box always",
+    "Gilt ab hier": "Applies from here",
+    "Gilt bis hier": "Applies up to here",
+    "Gilt immer": "Applies always",
+    "Datei …": "File …",
+    "Wie unter „Export“ eingestellt: {format}": "As set under “Export”: {format}",
+    "zu lang (höchstens {limit} min)": "too long ({limit} min at most)",
+    "Schnell teilen": "Quick share",
+    "Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor.": "Hide names, choose the sound and export the range right here – without the big editor.",
+    "Namen zensieren": "Hide names",
+    "Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.": "Covers the boxes in the clip. If there is none yet, one is put on the survivor names at the bottom left. In the picture: drag to move, the bottom-right corner resizes, Del removes.",
+    "Aus = der Clip hat keinen Ton.": "Off = the clip has no sound.",
+    "„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.": "“Hide names” is on, but there is no box in this clip. Nothing was exported.",
+    "Kasten auf die Namen setzen": "Put a box on the names",
+    "Ohne Zensur exportieren": "Export without hiding",
+    "Ton beim Abspielen": "Sound on playback",
+    "Ton der Aufnahme": "Sound of the recording",
+    "Der YouTube-Upload ist an: Exporte für YouTube, als Short oder als Datei („Schnell“, „Genau“) werden danach hochgeladen. Exporte für Discord und GIFs nicht.": "The YouTube upload is on: exports for YouTube, as a Short or as a file (“Fast”, “Exact”) are uploaded afterwards. Exports for Discord and GIFs are not.",
+    "Wofür ist der Clip? Die Wahl bestimmt Format und Grösse.": "What is the clip for? The choice sets format and size.",
+    "Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Das Programm verschickt nichts.": "What is the clip for? The choice sets format and size. The program sends nothing.",
+    "Exportieren wie zuletzt": "Export as last time",
+    "Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen.": "What is the clip for? The choice sets format and size. Ctrl+E takes the last choice. The clip goes into the folder “Clips” beside the recordings.",
+    "Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen – in dem Format, das hier eingestellt ist.": "Writes the cut as a clip into the folder “Clips” beside the recordings – in the format set here.",
+    "Kodiere {file} … {n} %": "Encoding {file} … {n}%",
+    "Kopiert: {file} ({mb} MB) – im Chat mit Strg+V einfügen. Die Zwischenablage ist überschrieben.": "Copied: {file} ({mb} MB) – paste it into the chat with Ctrl+V. The clipboard has been overwritten.",
+    "Gespeichert: {file} ({mb} MB) – nicht kopiert, die Zwischenablage ist belegt.": "Saved: {file} ({mb} MB) – not copied, the clipboard is in use.",
+    "geteilt": "shared",
+    "Geteilte ausblenden": "Hide shared",
+    "An: Clips, die der Editor für Discord exportiert hat, fehlen in der Liste. Sie tragen das Schild „geteilt“ und bleiben im Ordner „Clips“.": "On: clips the editor exported for Discord are left out of the list. They carry the label “shared” and stay in the folder “Clips”.",
+    "vom letzten Mal": "from last time",
+    "Nicht mehr merken": "Stop remembering",
+    "Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.": "Remove in this clip only – the box is back in the next one.",
+    "Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.":
+        "A remembered box comes from an older version – please check that it is in the right place here. Once moved, it fits every picture format.",
+    "Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.": "Box removed in this clip only – it is back in the next one.",
+    "Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.": "The box is no longer remembered – “Undo” brings it back.",
+    "Art (alle Kästen)": "Style (all boxes)",
     "Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.": "The marked box applies only from the picture at the playhead on – e.g. when a name appears only later.",
     "Der markierte Kasten gilt nur bis zum Bild am Abspielkopf.": "The marked box applies only up to the picture at the playhead.",
     "Der markierte Kasten gilt wieder für die ganze Aufnahme.": "The marked box applies to the whole recording again.",
@@ -3910,6 +3951,8 @@ EN = {
         "{n} audio clip(s) on A2.",
     "Als Montage öffnen …":
         "Open as montage …",
+    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
+        "The censor boxes lie at the same place of the picture in every recording – please check them here.",
     "Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.":
         "Different size ({w}×{h}) – fitted with black borders in the export.",
     "Aufnahme fehlt oder ist nicht lesbar: {file}":
@@ -4432,7 +4475,6 @@ EN = {
     'Läuft gerade': 'Now playing',
     'Mitte': 'centre',
     'Nach {where} legen (mit Rand)': 'Put it {where} (with a margin)',
-    'Position und Grösse werden je DBD-Fenstergrösse gemerkt (Reiter Allgemein).': 'Place and size are kept per DBD window size (tab General).',
     'Runden und Zeit heute': 'Rounds and time today',
     'Schnellposition': 'Quick place',
     'Sperren': 'Lock',
@@ -4769,8 +4811,8 @@ EN = {
         'The FPS of the last ten minutes – only while HWiNFO runs (as with the system values).',
     'Die Kills jeder Killer-Runde von heute, die neueste hell – aus den Match-Daten der Stats-Seite.':
         "The kills of every killer round today, the newest light – from the stats page's match data.",
-    'Die Temperatur der Grafikkarte in den letzten zehn Minuten (NVIDIA).':
-        "The graphics card's temperature over the last ten minutes (NVIDIA).",
+    'Die Temperatur der Grafikkarte in den letzten zehn Minuten.':
+        'The graphics card\'s temperature over the last ten minutes.',
     'Die oben rechts gezählten Punkte je Kategorie deiner Rolle, voll bei 10 000 – braucht das Zählen der Punkte (Einstellungen → Erkennung).':
         'The points counted top right per category of your role, full at 10,000 – needs point counting (Settings → Detection).',
     'Dunkle Fläche hinter den Diagrammen':
@@ -5778,8 +5820,14 @@ EN = {
         'YouTube does not confirm the upload',
     'die Datei ist gerade nicht lesbar':
         'the file cannot be read right now',
+    'der Aufnahme-Index ist gerade nicht lesbar':
+        'the recordings index cannot be read right now',
+    'wartet auf den YouTube-Upload oder ist in einem Editor offen':
+        'it waits for its YouTube upload or is open in an editor',
     'die Warteschlange ist gerade nicht lesbar':
         'the queue cannot be read right now',
+    'Tageskontingent aufgebraucht':
+        'daily quota used up',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube: not queued – {file}: {why}',
     'Wartende YouTube-Uploads':
@@ -5808,4 +5856,65 @@ EN = {
         'The sound of {files} cannot be separated. Switched off, but perhaps still heard there: {sources}.',
     'Trotzdem exportieren':
         'Export anyway',
+    'Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.':
+        'One audio track: {source} is in here too, although you usually switch it off.',
+    'Keine eigene Spur in {files}, von dort darum nicht im Clip: {sources}.':
+        'No track of its own in {files}, so not in the clip from there: {sources}.',
+    '{files} ist stumm, weil sich der Ton nicht sicher trennen liess. Beim Export wäre er wieder zu hören, auch was für diesen Clip ausgeschaltet war.':
+        '{files} is silent because its sound could not be told apart for certain. In the export it would be heard again, including what was switched off for this clip.',
+    'Ohne diesen Ton exportieren':
+        'Export without this sound',
+    'Exportiert den Clip, die genannten Quellen fehlen darin.':
+        'Exports the clip; the sources named are missing in it.',
+    'Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
+        'The instant clip is silent because the chosen sound cannot be separated for certain – the editor can bring it back.',
+    'YouTube: ein stummer Sofort-Clip geht nicht von selbst hoch, nur von Hand.':
+        'YouTube: a silent instant clip does not go up by itself, only by hand.',
+    'Als neue Vorlage speichern':
+        'Save as new preset',
+    'Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.':
+        'Saves the place and size of every element as a new preset under the name entered – then it can be picked above under “Preset”. If the name is taken, Fog Scout asks before the old preset is replaced.',
+    'Schreibt die jetzige Anordnung – Position und Grösse aller Elemente – in die gewählte eigene Vorlage, nach einer Rückfrage. Nur für eigene Vorlagen: die mitgelieferten bleiben, wie sie sind. Ohne diesen Klick ändert sich eine Vorlage nie.':
+        'Writes the current arrangement – place and size of every element – into the own preset picked, after a question. Only for your own presets: the ones that come with the program stay as they are. Without this click a preset never changes.',
+    'Vorlage speichern':
+        'Save preset',
+    'Die Vorlage „{name}“ mit der jetzigen Anordnung überschreiben? Was sie bisher enthielt, geht verloren.':
+        'Overwrite the preset “{name}” with the current arrangement? What it held until now is lost.',
+    'Überschreiben':
+        'Overwrite',
+    'Layout für {size}, automatisch geladen':
+        'Layout for {size}, loaded automatically',
+    'Vorlage: {name}':
+        'Preset: {name}',
+    'Keine Vorlage angewendet':
+        'No preset applied',
+    'gespeichert':
+        'saved',
+    'geändert, nicht gespeichert':
+        'changed, not saved',
+    'geändert':
+        'changed',
+    'angewendet':
+        'applied',
+    'automatisch angewendet':
+        'applied automatically',
+    'Eine Vorlage ändert sich nie von selbst – erst „Speichern“ schreibt die jetzige Anordnung hinein.':
+        'A preset never changes by itself – only “Save” writes the current arrangement into it.',
+    'Gemerkte Fenstergrössen: {n}':
+        'Window sizes remembered: {n}',
+    'Ausrichtung':
+        'Orientation',
+    'Quer (nebeneinander)':
+        'Wide (side by side)',
+    'Hoch (untereinander)':
+        'Tall (one under the other)',
+    # FSC-0088
+    "Neben dem Spielbild ist hier kein schwarzer Rand: An diesem Platz sind die Systemwerte nicht zu sehen. Nimm „Direkt über der Karte“ oder „Eigene Position“.":
+        "There is no black bar beside the game picture here: at this place the system values are not visible. Pick “Right above the map” or “Own position”.",
+    "ohne schwarzen Rand nicht zu sehen – Platz wählen":
+        "not visible without a black bar – pick a place",
+    "Leiste (eine Zeile oben)": "Bar (one line at the top)",   # FSC-0089
+    "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
+        "The bar stands at the top in the middle. “Own position” puts it somewhere else.",
+    "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "Nothing deleted: {file} is no longer there or is a different file by now.",
 }

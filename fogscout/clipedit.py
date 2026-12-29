@@ -62,6 +62,11 @@ MODES = ("copy", "exact", "discord", "gif", "shorts")   # 1.20: shorts = 1080×1
                                               # (Discord) / 1.12: an animated GIF (no sound)
 TARGETS_MB = (10, 25, 50, 500)  # 1.6.1: Discord's upload limits (free 10 MB, Nitro Basic 50, Nitro 500)
 DEFAULT_TARGET_MB = 10
+MAX_VIDEO_KBPS = 20000          # FSC-0080: room for more makes a short clip only larger (10 s for 500 MB: 95 MB from 25)
+# FSC-0080 „Wofür?“: what a clip is exported for → (mode, target in MB or None)
+PURPOSES = {"discord": ("discord", 10), "nitro": ("discord", 500), "youtube": ("exact", None), "short": ("shorts", None),
+            "fast": ("copy", None), "exact": ("exact", None), "discord25": ("discord", 25), "discord50": ("discord", 50),
+            "gif": ("gif", None)}
 AUDIO_KBPS = 96                 # sound of a size-fitted clip
 SIZE_MARGIN = 0.90              # aim this far below the limit (container overhead, rate control)
 MIN_VIDEO_KBPS = 150            # discord_plan never goes below this picture rate
@@ -78,6 +83,7 @@ class Info:
     fps: float = 30.0
     audio_tracks: int = 0           # 1.8.5: OBS writes track 2 (without Discord) when set up for it
     kind: str = ""                  # 1.62: what ffmpeg read it as ("matroska", "mov") – obsrec.media_input
+    mask: int = 0                   # FSC-0076: the OBS tracks its audio tracks are (obsrec.track_sources); export sets it
 
     @property
     def ok(self) -> bool:
@@ -916,7 +922,7 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
         mode = "exact"
     if (censor or mix or (enc.height and mode == "exact")) and (info is None or not info.ok):
         info = probe(path, ffmpeg)
-    flt, amap = audio_graph(info.audio_tracks if info else 0, mix)
+    flt, amap = audio_graph(info.audio_tracks if info else 0, mix, mask=info.mask if info else 0)
     try:
         os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     except OSError as e:                                        # the drive is gone: an answer, not a dead thread
@@ -993,16 +999,23 @@ def names_box(width: int, height: int) -> tuple:
     return (off + x * gw / width, y, w * gw / width, h)
 
 
+def game_part(width: int, height: int) -> float | None:
+    """FSC-0086: the share of a picture's width the 16:9 game picture in it takes (detector.viewport): 1 up to 16:9, 0.7442 at
+    3440x1440. None = the size is not known."""
+    return round(min(1.0, height * 16 / 9 / width), 4) if width > 0 and height > 0 else None
+
+
 def _numbers(box) -> bool:
     return len(box) in (4, 6) and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in box)
 
 
 def has_box(boxes, box) -> bool:
     """1.62.11: whether ``box`` is already among ``boxes`` – the same place and size (to the rounding it is saved
-    with) and the same time window, so that a button pressed twice puts one box, not two on each other."""
+    with) and the same time window, so that a button pressed twice puts one box, not two on each other. FSC-0080: rounded
+    first – two boxes that were not the same place were it once they were saved."""
     box = list(box)
     return any(box == b or (_numbers(box) and _numbers(b) and len(b) == len(box)
-                            and all(abs(v - o) <= 0.0006 for v, o in zip(box, b))) for b in map(list, boxes or ()))
+                            and all(abs(round(v, 4) - round(o, 4)) <= 0.00065 for v, o in zip(box, b))) for b in map(list, boxes or ()))
 
 
 def renewed_boxes(boxes) -> list:
@@ -1153,6 +1166,17 @@ def discord_too_long(seconds: float, target_mb: float) -> str:
              "ein grösseres Ziel wählen.", mb=f"{target_mb:g}", limit=f"{int(limit)}", seconds=f"{seconds:.0f}")
 
 
+def purpose_max_s(purpose: str) -> float:
+    """FSC-0080: the longest clip ``purpose`` (PURPOSES) takes, in seconds; inf without a limit."""
+    mode, target = PURPOSES[purpose]
+    if mode == "discord":
+        return discord_max_seconds(target)
+    if mode == "shorts":
+        from . import shorts
+        return shorts.MAX_S
+    return GIF_MAX_S if mode == "gif" else math.inf
+
+
 def _over_size(tmp: str, limit_mb: float) -> str:
     """After the second try: the file is still over the limit – removed, and the reason."""
     _remove(tmp)
@@ -1166,7 +1190,7 @@ def discord_plan(seconds: float, target_mb: float, info: Info | None = None) -> 
     ~6000 kbit/s, 1080p30 ~4000, 720p30 ~2000, 480p30 ~900)."""
     seconds = max(1.0, float(seconds))
     total = target_mb * 8 * 1024 * SIZE_MARGIN / seconds          # kbit/s for picture + sound
-    video = max(MIN_VIDEO_KBPS, int(total - AUDIO_KBPS))
+    video = min(MAX_VIDEO_KBPS, max(MIN_VIDEO_KBPS, int(total - AUDIO_KBPS)))
     src_h = info.height if info and info.height else 1080
     src_fps = info.fps if info and info.fps else 30.0
     if video >= 6000:
@@ -1184,16 +1208,16 @@ def discord_plan(seconds: float, target_mb: float, info: Info | None = None) -> 
 
 def sound_wav(path: str, start: float, end: float, ffmpeg: str | None = None, mix=None,
               n_tracks: int = 0, speed: float = 1.0, volume: float = 1.0, reverse: bool = False,
-              music=None) -> str | None:
+              music=None, mask: int = 0) -> str | None:
     """The sound of ``start``..``end`` as a temporary WAV (for winsound while the preview plays); None on failure
-    or when the ``mix`` (1.8.6, as in cut(); ``n_tracks`` = the file's audio tracks) leaves no sound. 1.16:
+    or when the ``mix`` (1.8.6, as in cut(); ``n_tracks`` = the file's audio tracks, ``mask`` = which) leaves no sound. 1.16:
     ``speed`` = the part's tempo (atempo, as the saved clip has it), ``volume`` = the preview's own level (0–1)."""
     ffmpeg = ffmpeg or ffmpeg_exe()
     if not ffmpeg or end <= start:
         return None
     if music is not None:                                    # 1.21: the stretch with the user's own track under it
-        return _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, music)
-    flt, amap = audio_graph(n_tracks, mix)
+        return _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, music, mask)
+    flt, amap = audio_graph(n_tracks, mix, mask=mask)
     if amap is None or volume <= 0:
         return None
     post = [f for f in ("areverse" if reverse else "",              # 1.19: a clip played backwards
@@ -1257,14 +1281,14 @@ def sound_chunks(start: float, end: float, speed: float = 1.0, reverse: bool = F
     return out
 
 
-def _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, music):
+def _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, music, mask=0):
     """sound_wav for a stretch whose output window ``music`` = (MusicSpec, window start, window length, total)
     has the user's track: the game sound of start..end (mix, backwards, tempo) and musictrack.chain over it."""
     from . import musictrack
     spec, w0, wl, total = music
     if volume <= 0:
         return None
-    flt, amap = audio_graph(n_tracks, mix)
+    flt, amap = audio_graph(n_tracks, mix, mask=mask)
     parts = [flt] if flt else []
     game = None
     if amap is not None and n_tracks > 0:
@@ -1274,7 +1298,7 @@ def _sound_with_music(path, start, end, ffmpeg, mix, n_tracks, speed, volume, re
         game = "[gpre]"
     mflt, mlabel = musictrack.chain(spec, w0, wl, total, 1, game, tag="p")
     if not mflt:
-        return sound_wav(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse)
+        return sound_wav(path, start, end, ffmpeg, mix, n_tracks, speed, volume, reverse, mask=mask)
     parts.append(mflt)
     parts.append(f"{mlabel}volume={volume:.3f}[aout]")
     fd, tmp = tempfile.mkstemp(prefix="dbdms-clip-", suffix=".wav")
@@ -1859,7 +1883,7 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
     parts = edit.parts
     n = len(parts)
     def has_sound(i):
-        return audio_graph(i.audio_tracks, mix)[1] is not None and i.audio_tracks > 0
+        return audio_graph(i.audio_tracks, mix, mask=i.mask)[1] is not None and i.audio_tracks > 0
     sound = mode != "gif" and any(has_sound(src_info(getattr(p, "src", 0))) for p in parts)
     chains = []
     out_w, out_h = w, h
@@ -1872,7 +1896,7 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
             chains.append(f"[{k}:v]split={len(members)}" + "".join(f"[sv{i}]" for i in members))
         vsrc.update({i: f"[sv{i}]" if shared else f"[{k}:v]" for i in members})
         if sound and has_sound(src_info(s)):              # 1.22: a montage recording without sound gets silence
-            flt, amap = audio_graph(src_info(s).audio_tracks, mix, inp=k, tag=f"_i{k}")   # (censor_graph: "_{part}")
+            flt, amap = audio_graph(src_info(s).audio_tracks, mix, inp=k, tag=f"_i{k}", mask=src_info(s).mask)  # (censor_graph: "_{part}")
             if flt:
                 chains.append(flt)
             a = amap if flt else (f"[{amap}]" if amap != f"{k}:a?" else f"[{k}:a:0]")
@@ -2086,7 +2110,7 @@ def cannot_start(e) -> str:
 def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | None = None, run=None,
            target_mb: float = DEFAULT_TARGET_MB, info: Info | None = None, censor=None, censor_style: str = "pixel",
            mix=None, gif_h: int = DEFAULT_GIF_H, retry: bool = True,
-           encoding: Encoding | None = None, limit_mb: float | None = None) -> tuple[bool, str]:
+           encoding: Encoding | None = None, limit_mb: float | None = None, masks=None) -> tuple[bool, str]:
     """1.12: write ``edit`` of ``path`` to ``out`` (mp4, or gif in mode "gif"). A simple edit (one part, nothing
     else) goes through cut() – stream copy stays possible; anything else re-encodes (mode "copy" becomes "exact").
     The recording is read as part_inputs says (input seeking: overlapping parts from inputs of their own, the gaps
@@ -2096,14 +2120,15 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
     drawing (measured: 10 s 1080p60, four drawings, 5.5 s → 4.2 s). A GIF is made in two runs (palette, then the
     GIF – memory stays flat) and is at most GIF_MAX_S long. ffmpeg writes ``out`` + PART_EXT, renamed to ``out``
     once it succeeded. 1.62: when the command would be too long for Windows, the scenes of a recording share inputs across
-    longer gaps (decoded too: slower, the same pictures). Returns (ok, ffmpeg's last words or the reason on failure)."""
+    longer gaps (decoded too: slower, the same pictures). FSC-0076: ``masks`` = {recording: Info.mask}. Returns (ok, ffmpeg's last words or the reason on failure)."""
     ffmpeg = ffmpeg or ffmpeg_exe()
     if not ffmpeg:
         return False, "ffmpeg fehlt"
     if info is None or not info.ok:
         info = probe(path, ffmpeg)
     paths = list(getattr(edit, "sources", None) or []) or [path]   # 1.22: a montage reads several recordings
-    infos = [info] + [probe(p, ffmpeg) for p in paths[1:]]
+    infos = [replace(i, mask=(masks or {}).get(p, 0)) for p, i in zip(paths, [info] + [probe(p, ffmpeg) for p in paths[1:]])]
+    info = infos[0]
     if edit.montage():
         for s in sorted({p.src for p in edit.parts}):
             if s >= len(paths) or not infos[s].ok:
@@ -2249,5 +2274,5 @@ def export(path: str, edit: Edit, out: str, mode: str = "exact", ffmpeg: str | N
             return False, _over_size(tmp, limit_mb)
         _remove(tmp)
         return export(path, edit, out, mode, ffmpeg, run, target_mb * 0.8, info, censor, censor_style, mix, gif_h,
-                      retry=False, encoding=encoding, limit_mb=limit_mb)
+                      retry=False, encoding=encoding, limit_mb=limit_mb, masks=masks)
     return _publish(tmp, out)

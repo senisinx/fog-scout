@@ -13,11 +13,11 @@ from PySide6.QtWidgets import (QApplication, QBoxLayout, QButtonGroup, QComboBox
                                QGridLayout, QSizePolicy, QVBoxLayout, QWidget)
 
 from . import i18n, mapprofile, qt_theme, thumbs
-from .qt_layouts import FlowRow, TileGrid
+from .qt_layouts import FlowRow, TileGrid, forget_items
 from .i18n import N_, _
 from .mapnotes import MAX_CHARS as NOTE_CHARS
 from .qt_views import ElideButton, FactBox
-from .qt_common import guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, set_glyph
+from .qt_common import guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, set_glyph, TitleRow
 
 
 # px (logical) of a map tile on the maps page (1.2.18: + info line). 1.57.103 (user picked draft B "grosse Kacheln"):
@@ -71,6 +71,7 @@ class _Buttons(QWidget):
 
     def _wanted(self) -> int:
         items = [self.lay.itemAt(i).widget() for i in range(self.lay.count())]
+        forget_items(self.lay)
         shown = [w for w in items if w is not None and not w.isHidden()]
         return sum(w.sizeHint().width() for w in shown) + self.lay.spacing() * max(0, len(shown) - 1)
 
@@ -623,7 +624,7 @@ class MapsPage(QWidget):
     def _add_group(self, heading, maps) -> tuple:
         """A heading and a TileGrid of tiles for ``maps`` [(label, key)] at the end of the grid (1.57.103: the tiles
         of a row share the whole width – before, fixed tiles left a third of the row empty)."""
-        head = _label(heading.upper(), "h2")
+        head = TitleRow(heading)
         self.grid_lay.insertWidget(self.grid_lay.count() - 1, head)
         flow = TileGrid(min_width=TILE_W, columns=TILE_COLS, spacing=12, stretch=False)
         tiles = []

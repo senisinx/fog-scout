@@ -61,6 +61,7 @@ DEFAULTS = {
         "show_last_round": False,       # "Zuletzt hier": date (+ official result) of the own last round on the map
         "show_score": True,             # 1.57.56: the points counted from the score events (scorecount.line)
         "score_style": "rings",         # 1.57.64: how they look – rings / bars / line (scoreview.STYLES)
+        "score_dir": "auto",            # FSC-0082: across / down (scoreview.DIRS); auto = as each look always was
         "show_map": True,               # off: overlay shows only the timer and its lines
         "show_info": True,              # 1.9.x: the element "Infos" (timer, server, record, last round, note) on/off
         "show_media": True,             # "Läuft gerade": music of the Windows media controls (1.64)
@@ -78,7 +79,8 @@ DEFAULTS = {
         "map_backdrop": False,          # dark area with rounded corners behind the map and its lines (1.2.4)
         "hud_backdrop": False,          # … behind the system values / "today"
         "hud_rows": {"cpu": True, "gpu": True, "spot": True, "vram": True, "ram": True,   # rows shown (1.2.8)
-                     "fps": False},     # FPS from HWiNFO's shared memory (hard rule): an extra, off by default
+                     "fps": False,      # FPS from HWiNFO's shared memory (hard rule): an extra, off by default
+                     "core": False, "power": False},     # busiest core, CPU power: in every view, off by default
         "stack_gap": 8,                 # px at 1440p between stacked cards / above the map (1.2.8)
         "bar_align": "centre",
         "bar_limits_on": False,         # 1.8.14: limiter lines at the top/bottom of the black bars
@@ -90,7 +92,7 @@ DEFAULTS = {
         "media_fade": True,             # … fades in/out (also on a new song)
         "fade": True,                   # map, system values and "today" fade in/out too (1.2.9)
         "text_scale": 1.0,              # name/timer/info lines of the map, independent of its size (1.65)
-        "hud_view": "rows",             # 1.57.75: rows (text) / curves / meters / compact (sysview.VIEWS)
+        "hud_view": "rows",             # 1.57.75: rows (text) / curves / meters / compact / bar (sysview.VIEWS)
         "hud_scale": 1.0,               # size of the system values / "today" (60–200 %, 1.64.9)
         "show_today": True,             # block "today" (rounds, play time, kills/escaped, clock; 1.62)
         "today_pos": "below",           # 1.2.6: its own element – below the system values / bottom_right /
@@ -195,6 +197,7 @@ DEFAULTS = {
     "layout_auto_preset": True,         # 1.57.166: another kind of window (16:9 ↔ ultrawide, 1080p ↔ 2K ↔ 4K) seen for the first time starts with its preset
     "layouts": {},                      # {"3440x1440": layoutmem.snapshot(...)}
     "own_presets": {},                  # 1.57.42: the user's named layouts {name: layoutmem.snapshot(...)}
+    "preset_last": {},                  # FSC-0082: {window size or "": "own:<name>" / "std:<key>"} – the preset applied or saved last, this PC
     "layout_key": "",                   # the window size the current layout belongs to                   # control window: own order of the cards {page: {run: [card ids]}}
     "log_categories": ["Erkennung", "Overlay", "System", "Fehler"],
     "ocr_threads": 2,
@@ -276,6 +279,8 @@ DEFAULTS = {
     "clip_mode": "copy",                # 1.5.1: clip editor – "copy" (key frames, fast) / "exact" (re-encoded)
     "clip_sound": True,                 # 1.5.1: clip editor plays the sound while previewing (Windows)
     "clip_target_mb": 10,               # 1.6.1: clip editor "Für Discord" – stays under this many MB
+    "clip_purpose": "",                 # FSC-0080: what the editor's last export was for (clipedit.PURPOSES, "set" = as set)
+    "clips_hide_shared": False,         # FSC-0080: the clips page without those exported for Discord
     "clip_codec": "h264",               # 1.15: clip editor, re-encoded clips – h264 | hevc
     "clip_quality": "balanced",         # … fast | balanced (= x264 CRF 18 as before) | high
     "clip_height": 0,                   # … picture height of the clip (0 = as recorded, else 1440/1080/720)
@@ -283,6 +288,7 @@ DEFAULTS = {
     "clip_censor_on": False,            # 1.7.2: clip editor hides the censor boxes when saving
     "clip_censor_style": "pixel",       # pixel | blur | black
     "clip_censor_boxes": [],            # [[x, y, w, h] …] as fractions of the picture (the names stay put)
+    "clip_censor_formats": [],          # FSC-0086: … [x, y, w, h, part]: for which picture format each is (keptboxes)
     "clip_mix_on": {"dbd": True, "discord": True, "mic": True},     # 1.8.6: clip editor sound mix – source on/off
     "clip_mix_vol": {"dbd": 100, "discord": 100, "mic": 100},       # and its level in percent (MIX_MAX 150)
     "editor_layout": {},                # 1.16: the editor window's panels (splitter sizes, library/inspector shown)
@@ -459,7 +465,7 @@ def export_settings(data: dict, path: str) -> None:
 # per-PC values that must not come along from a backup (other folder / other machine)
 # FSC-0026: "rounds_deleted" = when and where the user played, only good beside this PC's own rounds.jsonl
 LOCAL_KEYS = ("rounds_deleted", "setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "layouts", "layout_key",
-              "rec_volume", "rec_rel", "rec_folder", "rec_password", "spotify_token", "seen_version",
+              "preset_last", "rec_volume", "rec_rel", "rec_folder", "rec_password", "spotify_token", "seen_version",
               "youtube_client_id", "youtube_client_secret", "youtube_token", "youtube_queue", "youtube_quota", "shots_folder",
               "editor_layout", "claude_key", "openai_key", "openai_spent", "openai_told",
               "gemini_key", "gemini_spent", "gemini_told", "palette_recent",

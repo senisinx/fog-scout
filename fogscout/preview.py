@@ -12,13 +12,14 @@ from PIL import Image, ImageDraw
 from . import layout, media, sysinfo
 from . import skin
 from .i18n import _
-from .overlay_render import (INPUT_RATIO, add_info, backdrop, backdrop_pad, body_cols, compose, info_card,
+from .overlay_render import (INPUT_RATIO, _content_bottom, add_info, backdrop, backdrop_pad, body_cols, compose, info_card,
                             input_card, lines_above, map_backdrop, map_body, music_body, music_card, music_fit_height,
                             music_full_width, pad_to, render_hud, Same)
 
 SAMPLE_SNAPSHOT = dict(cpu_load=38, cpu_temp=64, gpu_temp=71, gpu_load=92, gpu_name="GPU",
                        vram_used=7.1, vram_total=16, ram_used=17.2, ram_total=32, gpu_power=241,
-                       fps=144.0)     # the FPS row shows in the preview only when switched on (hud_rows)
+                       fps=144.0, core_max=81, cpu_power=88)     # FPS, core and power: only when switched on (hud_rows)
+HWINFO_ONLY = ("cpu_temp", "cpu_power", "fps")      # of these, what only HWiNFO can tell
 
 
 RENDER_H = 1440              # pictures at this game height at most: smaller ones distort (fonts have a minimum size)
@@ -36,8 +37,9 @@ def sample_cover() -> Image.Image:
     return c
 
 
-def sample_snapshot():
-    return sysinfo.Snapshot(t=time.time(), **SAMPLE_SNAPSHOT)
+def sample_snapshot(hwinfo: bool = True):
+    """Made-up readings; without ``hwinfo`` none of the values only HWiNFO has."""
+    return sysinfo.Snapshot(t=time.time(), **{k: v for k, v in SAMPLE_SNAPSHOT.items() if hwinfo or k not in HWINFO_ONLY})
 
 
 def overlay_picture(pic, map_h: int, caption: str, transparent: bool, timer: str, server: str, ping, record: str,
@@ -49,19 +51,33 @@ def overlay_picture(pic, map_h: int, caption: str, transparent: bool, timer: str
     text_h = max(40, text_h or map_h)
     if style != "classic":                           # 1.8.27: one card for every modern style
         body = map_body(pic, map_h, _split(pic)) if pic is not None else None
-        return skin.map_card(body, name, realm, timer, "", record, server, ping, (), text_h, style, accent,
+        card = skin.map_card(body, name, realm, timer, "", record, server, ping, (), text_h, style, accent,
                              lines_top=lines_top, memo=memo, last=last, score=score)
+        if body is None and skin.LINES in card.info:   # the lines alone: all of it
+            card.info[skin.LINES] = (0, card.height)
+        return card
     base = compose(pic, map_h, caption, transparent, False, text_h, _split(pic), _cols(pic), title) \
         if pic is not None else Image.new("RGBA", (1, 1), (0, 0, 0, 0))
+    rows = None                                      # FSC-0082: the rows the lines stand in (skin.LINES)
     if (timer or server or record or memo or last or score) and lines_top and pic is not None:      # 1.8.34
-        base = lines_above(base, add_info(Image.new("RGBA", (1, 1), (0, 0, 0, 0)), timer, server, text_h,
-                                          backdrop=not transparent, ping=ping, record=record, memo=memo, last=last,
-                                          score=score),
-                           text_h)
+        block = add_info(Image.new("RGBA", (1, 1), (0, 0, 0, 0)), timer, server, text_h,
+                         backdrop=not transparent, ping=ping, record=record, memo=memo, last=last, score=score)
+        base = lines_above(base, block, text_h)
+        rows = (0, block.height)
     elif timer or server or record or memo or last or score:
+        below = _content_bottom(base) if pic is not None else 0
         base = add_info(base, timer, server, text_h, backdrop=not transparent, ping=ping, record=record, memo=memo,
                         last=last, score=score)
-    return map_backdrop([base], text_h)[0] if dark_area else base
+        rows = (below, base.height)
+    if dark_area:
+        box = base.getchannel("A").getbbox() if rows else None
+        base = map_backdrop([base], text_h)[0]
+        if box:                                      # cut to what shows, then the area's edge around it
+            shift = backdrop_pad(text_h) - box[1]
+            rows = (max(0, rows[0] + shift), min(base.height, rows[1] + shift))
+    if rows:
+        base.info[skin.LINES] = rows
+    return base
 
 
 _SPLITS: dict = {}
@@ -151,7 +167,8 @@ def music_rows(now: media.NowPlaying, wall: float):
 
 def layers(gw: int, gh: int, o: dict, hud_side: str, hud_rows: list, hud_own, map_pic, caption: str,
            info: dict, height_frac: float, music=None, today=None, editing: bool = False, accent=None,
-           upnext=None, fits=None, inputs=None, loadouts=None, charts=None, hud_pic=None, timers=None, duel=None):
+           upnext=None, fits=None, inputs=None, loadouts=None, charts=None, hud_pic=None, timers=None, duel=None,
+           zones=None):
     """[(name, picture, x, y)] in screen pixels, bottom to top, + the map's (x, y, w, h) for clicks.
     ``o`` = settings["overlay"], ``hud_side`` = settings["sysinfo"] ("" for none), ``info`` = timer/server/ping/
     record lines, ``music`` = (rows, cover) or None, ``today`` = rows of "today" (its own card, 1.2.6) or None,
@@ -162,7 +179,9 @@ def layers(gw: int, gh: int, o: dict, hud_side: str, hud_rows: list, hud_own, ma
     ``charts`` = ``f(game height, room)`` -> the charts' card (1.57.73, app_charts.picture with made-up values) or None,
     ``timers`` = the same for the countdowns' card (1.57.116, app_timers.picture) or None,
     ``upnext`` = (label, items) of the Spotify queue on the music card (1.8) or None, ``fits`` (1.8.24): a dict
-    that gets {element: shown size / asked size} – "map", "text", "hud", "today", "music"."""
+    that gets {element: shown size / asked size} – "map", "text", "hud", "today", "music". ``zones`` (FSC-0082): a
+    dict that gets {"text": ("map", dx, dy, w, h)} while the lines are drawn with the map – the part of the layer
+    "map" they stand in (a click there means the element "Infos", the layer is still the map's)."""
     fits = {} if fits is None else fits
     margin = int(gh * o["margin"])
     bar = layout.bar_width(gw, gh)
@@ -171,7 +190,7 @@ def layers(gw: int, gh: int, o: dict, hud_side: str, hud_rows: list, hud_own, ma
     out = []
     hud = None
     if bar < layout.MIN_BAR and not editing:                # like the App: without black bars only own places
-        hud_side = hud_side if hud_side == "custom" else ""   # (in the move mode everything shows, to drag it)
+        hud_side = hud_side if hud_side in ("custom", "above", "top") else ""   # (in the move mode everything shows, to drag it)
         today = today if o.get("today_pos", "below") == "custom" else None
         music = music if o.get("media_pos", "below") == "custom" else None
         charts = charts if o.get("charts_pos", "under_music") == "custom" else None
@@ -188,7 +207,9 @@ def layers(gw: int, gh: int, o: dict, hud_side: str, hud_rows: list, hud_own, ma
             hh = int(gh * min(2.0, max(0.6, float(o.get("hud_scale", 1.0)))))      # its own size (1.64.9)
             boxed = bool(o.get("hud_backdrop", False))
             mw = mins.get("hud", 0)
-            hud = fitted((lambda h: hud_pic[0](h, mw)), hh, avail, ("hud", "pic", hud_pic[1], mw), fits) \
+            hud_bar = o.get("hud_view", "rows") == "bar"    # FSC-0089: in no column, as wide as its readings
+            hud = fitted((lambda h: hud_pic[0](h, mw)), hh,
+                         gw - 2 * margin if hud_bar else avail, ("hud", "pic", hud_pic[1], mw), fits) \
                 if hud_pic is not None else fitted((lambda h: skin.card(hud_rows, h, style, accent, _("SYSTEM"), min_w=mw)) if modern else
                          (lambda h: backdrop(pad_to(render_hud(hud_rows, h), mw), h) if boxed
                           else pad_to(render_hud(hud_rows, h), mw)), hh, avail,
@@ -252,7 +273,7 @@ def layers(gw: int, gh: int, o: dict, hud_side: str, hud_rows: list, hud_own, ma
         spots = {n: c[1] for n, c in cards.items()}
         free = {n: (c[0].size, c[1], c[2]) for n, c in cards.items()
                 if hud_side != "above" or not layout.hangs_on_hud(n, spots)}  # the rest waits for the values
-        return hud_rect, spots, layout.place_cards(game, free, hud_rect, margin, align, gap, bands=bands,
+        return hud_rect, spots, layout.place_cards(game, free, hud_rect if hud_side != "top" else None, margin, align, gap, bands=bands,
                                                    own_lines=layout.own_bands(o, bands))
 
     hud, cards = render_cards({})
@@ -353,6 +374,9 @@ def layers(gw: int, gh: int, o: dict, hud_side: str, hud_rows: list, hud_own, ma
             my = layout.clamp_box((mx, my - own[1], over.width, over.height + own[0]), game, bands)[1] + own[1]
     map_rect = (mx, my, over.width, over.height)
     out.append(("map", over, mx, my))
+    rows = over.info.get(skin.LINES) if not apart else None
+    if zones is not None and rows and rows[1] > rows[0]:
+        zones["text"] = ("map", 0, rows[0], over.width, rows[1] - rows[0])
     block = map_rect                                    # what hangs above/below the map goes around both
     if info_pic is not None:
         ix, iy = layout.info_xy(ispot, map_rect, info_pic.size, game, gap, margin, o.get("info_xy"), align, bands,

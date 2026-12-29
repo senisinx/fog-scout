@@ -1,11 +1,13 @@
 tests/test_clip_window.py
 tests/test_editor.py
+tests/test_export_for.py
 tests/test_guards.py
 tests/test_image_window.py
 tests/test_imageedit.py
 tests/test_inputs.py
 tests/test_qt.py
 tests/test_qt_media.py
+tests/test_quick_share.py
 tests/test_uimodel.py
 tests/test_window_history.py
 tests/test_windows.py

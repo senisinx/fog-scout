@@ -25,6 +25,7 @@ from . import askai, clipedit, editcommands, highlights, i18n, imageedit, moment
 from .i18n import N_, _
 from .qt_common import PlainLabel, plain_tip
 from .qt_views import ElideButton
+from .qt_layouts import forget_items
 
 log = logging.getLogger(__name__)
 
@@ -444,6 +445,7 @@ class ClaudeMixin:
             w = self.cl_hl_rows.itemAt(i).widget()
             w.setVisible(self._claude_rows is not None and self._claude_rows.on)
             w.setEnabled(not self._claude_busy)
+        forget_items(self.cl_hl_rows)
 
     def _claude_rows_hold(self) -> bool:
         """Whether the results above the status may still be used – asked at every click on one."""
@@ -931,7 +933,7 @@ class ClaudeMixin:
         """1.43: the picked still in full size as a PNG next to the clips – every censor box hidden and cut like the
         export, the proposed title drawn in the lower part (shorts.text_picture). Saved like a still (_SaveJob,
         the clips list); nothing is uploaded."""
-        if not self._claude_rows_hold() or not self._thumb or self._thumb[1] is None:
+        if not self._claude_rows_hold() or not self._thumb or self._thumb[1] is None or self._box_in_hand():
             return
         title, job, base = self._thumb
         _t, path, info, src_t = job
