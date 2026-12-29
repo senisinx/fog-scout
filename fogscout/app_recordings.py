@@ -1755,7 +1755,7 @@ class RecordingsTab:
             return                                                  # opened: not a clip of the index of now
         still = os.path.splitext(out)[1].lower() in obsrec.STILL_EXTS
         mix = win.saved_mix.get(out) is True                        # FSC-0021: certain for all it was made of
-        self.recorder.add_clip(file=os.path.basename(out), kind="still" if still else "clip", source=r.t,
+        self.recorder.add_clip(path=out, file=os.path.basename(out), kind="still" if still else "clip", source=r.t,
                                map_id=r.map_id, label=r.label, role=r.role, killer=r.killer, farming=r.farming,
                                seconds=0.0 if still else float(win.saved_seconds.get(out, 0.0)), mix=mix)
         if not still:                                                              # 1.10: by itself, when wanted
@@ -2099,7 +2099,7 @@ class RecordingsTab:
             return
         made = [x for x in res if x[3] == "made"]
         for out, start, end, _state, _err in made:             # into the clips index through the recorder thread
-            self.recorder.add_clip(file=os.path.basename(out), kind="clip", source=r.t, map_id=r.map_id,
+            self.recorder.add_clip(path=out, file=os.path.basename(out), kind="clip", source=r.t, map_id=r.map_id,
                                    label=r.label, role=r.role, killer=r.killer, farming=r.farming,
                                    seconds=round(end - start, 1))
         failed = [x for x in res if x[3] == "failed"]
@@ -2477,7 +2477,8 @@ class RecordingsTab:
         if d.get("what") == "link":
             rel, video_id = str(d.get("file", "")), str(d.get("id", ""))
             # FSC-0071: first the entries on display – until they are read again they offered a first upload, unasked
-            for x in ([c for c in self._clip_rows.values() if self._clip_rel(c) == rel] if d.get("item") == "clip"
+            for x in ([] if not d.get("here", True) else
+                      [c for c in self._clip_rows.values() if self._clip_rel(c) == rel] if d.get("item") == "clip"
                       else [r for r in self._rec_rows.values() if r.file == rel]):
                 x.yt = video_id
             self.youtube.link_kept(rel, video_id)

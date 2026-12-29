@@ -298,6 +298,7 @@ def test_a_link_that_waited_without_a_folder_is_not_written_into_the_next_one(sm
     d = Desk(tmp_path)
     d.up.add(d.job())
     d.run()
+    _clip_entry(d)
     app, other = _linking(d), str(tmp_path / "other")
     app.away = True
     app.pump()
@@ -310,7 +311,9 @@ def test_a_link_that_waited_without_a_folder_is_not_written_into_the_next_one(sm
     app.away, app.recorder.cfg = False, obsrec.Config(on=True, folder=other)
     _moved_to(d, other)
     app.pump()
-    assert _yt_of(d) == "" and _links(d) == [(REL, "clip", "vids1")] and first != other
+    assert _yt_of(d) == "" and _links(d) == []                # … but into the one it waited for
+    d.folder = first
+    assert _yt_of(d) == "vids1"
 
 
 # ------------------------------------------------------------------ the file that was meant
