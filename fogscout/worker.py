@@ -747,7 +747,7 @@ class DetectionWorker(threading.Thread):
                         mid = self.map_on_screen and tracker.in_trial and tick - trial_since >= MID_MATCH_AFTER
                         bars = self._vbar_looks[-1][:2] if boxed and not mid else None
                         with self.times.measure("banner"):
-                            sep, res = reader.read(img, fw, fh, letterboxed=boxed, bars=bars)
+                            sep, res = reader.read(img, fw, fh, letterboxed=boxed, bars=bars, dim=not mid)
                     if sep is not None:
                         if not session:
                             session, session_frames, session_t, session_saved = True, [], tick, None
@@ -762,7 +762,9 @@ class DetectionWorker(threading.Thread):
                             session_said = False
                         last_seen = tick
                         if res is not None:
-                            session_named = session_named or name_chars(res.name_text) >= MIN_NAME_CHARS
+                            # 1.63.13: one look at a faint line is no proof of a trial (it arms a hand-picked map)
+                            session_named = session_named or (name_chars(res.name_text) >= MIN_NAME_CHARS
+                                                              and (not res.faint or acc.good_frames > 0))
                             # 1.57.149 (the user's logs: 31 "banner" lines for 10 maps): a line with no text under
                             # it – the Rift's paths, a frame in a menu – is no banner; "reading …" is said with
                             # the first look that reads a name
@@ -988,6 +990,16 @@ class DetectionWorker(threading.Thread):
                     # survivors' offerings); 1.57.1: once the menu is shut, their portraits are looked for in the HUD's survivor list (where to draw them)
                     if obs is not None and foreground and "QUIT" in fold(obs.continue_text or ""):
                         quit_t = tick                     # 1.57.21: the pause menu without a pointer (controller)
+                    elif (obs is not None and foreground and not pointer and not obs.full_width and source is None
+                          and self.loadouts_wanted and loadout_votes.looks < LOADOUT_LOOKS
+                          and fw * 9 > fh * 16 * 1.02):
+                        try:                              # 1.63.13: … in a dark picture, only for the loadouts
+                            with self.times.measure("loadouts"):
+                                gamma = loadouts.dim_gamma(look)
+                                if gamma > 1.0 and out_of_match.dark_menu_quit(look, gamma):
+                                    quit_t = tick
+                        except Exception:                 # the round's end below goes on with what it saw
+                            self._report("Loadouts", traceback.format_exc())
                     paused = bool(pointer) or (foreground and tick - quit_t <= MENU_QUIT_HOLD_S)
                     menu_open = paused or (source is not None)
                     self.menu_open = bool(paused)         # 1.57.2: the App hides the loadouts meanwhile
