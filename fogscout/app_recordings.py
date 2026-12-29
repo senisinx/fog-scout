@@ -768,29 +768,32 @@ class RecordingsTab:
             self._rec_render()
         self._rec_card_tick()
 
-    def _rec_protect(self, opening=None):
+    def _rec_protect(self, *opening) -> bool:
         """1.55.1 (audit E-1): pruning (room, farming days) deleted recordings queued for YouTube or open in an editor.
         The recorder learns those files whenever they change: the upload queue's names and the editors' paths
         (a montage: each of its sources). FSC-0032: None until the queue could be read – nothing is cleaned up then.
-        FSC-0086: and what is open on the page, paused or not; ``opening`` = the file a window is about to open,
-        ``_rec_opening`` = {kind: the file a preview is being read of} (_probe_then)."""
+        FSC-0086: and what is open on the page, paused or not; ``opening`` = the files a window is about to open,
+        ``_rec_opening`` = {kind: the file a preview is being read of} (_probe_then). FSC-0087: each upload with its folder; True =
+        too late, one of ``opening`` is being deleted already."""
         yt = getattr(self, "youtube", None)
         if yt is not None and not yt.ready:
-            return                                       # said before the recorder started (App)
-        names = set(getattr(self, "_yt_queued", ()) or ()) | {j.rel for j in getattr(yt, "jobs", ())}      # not its event yet
-        for w in self._clip_windows:
-            names.update(p for p in [getattr(w, "path", None), *(getattr(w, "sources", None) or ())]
+            return False                                 # said before the recorder started (App)
+        names = {(self.recorder.place, rel) for rel in getattr(self, "_yt_queued", ()) or ()}      # not its event yet
+        names |= {(j.folder, j.rel) for j in getattr(yt, "jobs", ())}
+        for w in self._clip_windows:                     # wanted: what a montage is still reading
+            names.update(p for p in [getattr(w, "path", None), *(getattr(w, "sources", None) or ()), *(getattr(w, "wanted", None) or ())]
                          if isinstance(p, str) and p)
         editor = sys.modules.get(__package__ + ".qt_clip")                # loaded with the first editor only
         if editor is not None:
             names |= editor.saving_sources()
         if getattr(self, "_mark_job", None) is not None:
             names.add(self._mark_path)
-        shown = frozenset([w.path for w in RecordingsTab._previews(self)] + ([opening] if opening else [])
+        shown = frozenset([w.path for w in RecordingsTab._previews(self)] + list(opening)
                           + list(getattr(self, "_rec_opening", {}).values()))
         if (names, shown) != getattr(self, "_rec_protected", None):
             self._rec_protected = frozenset(names), shown
             self.recorder.protect(*self._rec_protected)
+        return any(self.recorder.deleting(p) for p in opening)
 
     def _previews(self) -> list:
         """FSC-0086: the small editors and players open on the page, from being put there until another takes the place."""
@@ -1619,6 +1622,8 @@ class RecordingsTab:
             if src is None:
                 return
             win = self._clip_window(src, path, seen=seen)
+            if win is None:
+                return
         if at is not None and win.info.ok:
             win.take_over(*at, **self._seen_over(seen))
         self._editor_show(win)
@@ -1683,6 +1688,10 @@ class RecordingsTab:
                                 player_only=self._clips_as_tiles(), on_step=lambda d: self._tile_step("clip", d),
                                 on_close=lambda: self._tile_close("clip"))
         model, how = self._clip_preview_place()
+        if win is None:
+            self._preview_put(host, None)
+            model.pack_forget()
+            return
         if self.qt.host(str(model)) is not host:               # the view changed while the file was read
             return
         self._preview_put(host, win)
@@ -1873,8 +1882,9 @@ class RecordingsTab:
             self._log(_("Für eine Montage mindestens zwei Videos markieren."), "System")
             return
         path, _marks, r = files[0]
-        win = self._clip_window(r, path, montage_new=[(p, m) for p, m, _r in files[1:]])
-        self._editor_show(win)
+        win = self._clip_window(r, path, montage_new=[(p, m) for p, m, _r in files[1:]], others=[p for p, _m, _r in files[1:]])
+        if win is not None:
+            self._editor_show(win)
 
     def _rec_buttons(self):
         r = self._rec_selected()
@@ -2053,6 +2063,8 @@ class RecordingsTab:
         if path is None:
             return
         win = self._editor_for(path) or self._clip_window(r, path, seen=seen)
+        if win is None:
+            return
         if at is not None and win.info.ok:
             win.take_over(*at, **self._seen_over(seen))
         self._editor_show(win)
@@ -2113,6 +2125,10 @@ class RecordingsTab:
         cdir = obsrec.clips_dir(folder)
         cancel = self._mark_job = threading.Event()
         self._mark_path = path
+        if self._rec_protect(path):                        # FSC-0087: now, not at the next tick – and too late
+            self._mark_job = None
+            self._too_late(path)
+            return
         from .qt_clip import running_saves
         self.rec_marks_btn.configure(state="disabled")                     # 1.57.131: one job at a time
         # 1.57.136: no total yet – the clips are the marks' stretches (clipedit.mark_spans), which can be fewer
@@ -2377,7 +2393,8 @@ class RecordingsTab:
             self._editor_show(found)
             return
         win = self._clip_window(r, item.path)
-        self._editor_show(win, replacing)
+        if win is not None:
+            self._editor_show(win, replacing)
 
     def _montage_open(self, project_file, replacing=None):
         found = self._montage_window(project_file)
@@ -2397,8 +2414,9 @@ class RecordingsTab:
             return
         r = SimpleNamespace(t=0.0, marks=[], extra={}, map_id="", label=os.path.basename(project_file), role="",
                             killer="", farming=False)
-        win = self._clip_window(r, srcs[0], montage_file=project_file)
-        self._editor_show(win, replacing)
+        win = self._clip_window(r, srcs[0], montage_file=project_file, others=srcs[1:])
+        if win is not None:
+            self._editor_show(win, replacing)
 
     def _rec_editable(self, r, quiet=False):
         """The path of recording ``r`` if a clip can be made of it, else None (logged unless ``quiet``)."""
@@ -2425,10 +2443,19 @@ class RecordingsTab:
         """FSC-0080: what an editor goes on with from the preview ``seen``, also one that is open already."""
         return {} if seen is None else {"sound": seen.sound_over(), "boxes": seen.boxes_over()}
 
-    def _clip_window(self, r, path, **extra):
+    def _too_late(self, path):
+        """FSC-0087: ``path`` is being deleted, and was not opened: it is in use no more, and he is told."""
+        self._rec_protect()
+        self._log(_("Datei fehlt: {file}", file=os.path.basename(path)), "Fehler")
+
+    def _clip_window(self, r, path, others=(), **extra):
         """The compact editor (``compact=True``, beside a table) or, 1.16, the full editor window
-        (qt_editor.EditorWindow) for recording ``r`` at ``path``."""
-        self._rec_protect(path)                                  # FSC-0086: before it is open, not at the next tick
+        (qt_editor.EditorWindow) for recording ``r`` at ``path``. ``others``: the other recordings of a montage. FSC-0087: None = one
+        of them is being deleted (told)."""
+        files = [path, *(p for p in others if isinstance(p, str) and p)]
+        if self._rec_protect(*files):                            # FSC-0086: before it is open, not at the next tick
+            self._too_late(path)
+            return None
         from .clipedit import ANALYSIS_DIR, CLIPS_DIR
         kept, on = self._boxes_kept(), bool(self.settings.get("clip_censor_on", False))   # 1.7.2
         hide = {"censor_boxes": kept, "censor_on": on, "censor_style": str(self.settings.get("clip_censor_style", "pixel"))}
@@ -2459,6 +2486,8 @@ class RecordingsTab:
                          analysis_dir=os.path.join(self.data_dir, ANALYSIS_DIR),            # 1.55.8
                          encoding=encoders.from_settings(self.settings),                      # 1.15
                          sound_known=self._sound_known, **hide, **extra)                    # FSC-0021
+        if others:
+            win.wanted = [*(getattr(win, "wanted", None) or ()), *files]        # until its sources name them
         win.on_saved = lambda out: self._clip_saved(r, out, win)              # 1.8.13: into the clips list
         win.kept_now = self._boxes_kept                                       # FSC-0080: as it is at that moment
         win.purpose_now = lambda: self.settings.get("clip_purpose")
@@ -2525,6 +2554,10 @@ class RecordingsTab:
                                 autoplay=(tiles or at is not None) and not self._hist and self._rec_on_display(),
                                 player_only=tiles, start_at=at,
                                 on_step=lambda d: self._tile_step("rec", d), on_close=lambda: self._tile_close("rec"))
+        if win is None:
+            self._preview_put(host, None)
+            model.pack_forget()
+            return
         self._preview_put(host, win)
         model.pack(**how)
 

@@ -38,6 +38,7 @@ class MontageMixin:
         self._montage_new = list(montage_new) if montage_new is not None else None   # [(path, marks)] to append
         self._montage_id = project.new_id()      # names its local copies until it has a project id
         self.sources = [path]
+        self.wanted = []                         # FSC-0087: paths to be added that are read still: in use from then on
         self.infos = [None]                      # [0] is self.info once probed
         self._items = [{}]                       # identity of each recording (size, qfp, sha256, duration, …)
         self._saved_items = []                   # the identities a loaded montage file holds
@@ -223,6 +224,7 @@ class MontageMixin:
             self.status.setText(_("Höchstens {n} Aufnahmen in einer Montage.", n=project.MAX_SOURCES))
             return
         self.status.setText(_("Lese {file} …", file=os.path.basename(todo[0][0])))
+        self.wanted = [*self.wanted, *(p for p, _m in todo)]
         ffmpeg, b, first, info0 = self.ffmpeg, self.bridge, (self.path if not self._items[0] else None), self.info
 
         def run():

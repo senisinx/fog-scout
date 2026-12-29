@@ -1562,7 +1562,7 @@ def test_the_recorder_knows_a_file_as_soon_as_it_is_queued(tmp_path):
     d.job("r.mkv")
     add, before = d.up.add, []
     d.up.add = lambda job: before.extend(said) or add(job)
-    assert app._yt_enqueue("round", "r.mkv", "", "", "", 0.0) and said == before == [frozenset({"r.mkv"})]
+    assert app._yt_enqueue("round", "r.mkv", "", "", "", 0.0) and said == before == [frozenset({("", "r.mkv")})]
 
 
 def test_22_a_day_that_ends_while_the_count_is_written_counts_in_the_new_one(small, tmp_path, monkeypatch):

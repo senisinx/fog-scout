@@ -506,7 +506,7 @@ class YouTubeUpload:
             return False
         self._yt_queued.add(rel)
         self._rec_protect()                                       # FSC-0071: first – cleaning up may be under way …
-        now = "" if self.recorder.deleting(rel) else self._yt_ident(rel) if key is None else \
+        now = "" if self.recorder.deleting((self.recorder.place, rel)) else self._yt_ident(rel) if key is None else \
             key.ident if key.seen else ""                         # … FSC-0073: and may have been faster
         if not now:                                               # FSC-0032: another file could go up under its name
             self._yt_queued.discard(rel)

@@ -1215,13 +1215,13 @@ def test_the_recorder_learns_the_files_in_use_only_when_they_change():
     recorder, which never prunes them – sent once per change, not on every tick."""
     from types import SimpleNamespace
     sent = []
-    app = SimpleNamespace(_yt_queued={"Farming/up.mkv"}, recorder=SimpleNamespace(protect=lambda names, _shown: sent.append(names)),
+    app = SimpleNamespace(_yt_queued={"Farming/up.mkv"}, recorder=SimpleNamespace(place="V|dbd", protect=lambda names, _shown: sent.append(names)),
                           _clip_windows=[SimpleNamespace(path="/rec/a.mkv"),
                                          SimpleNamespace(path="/rec/b.mkv", sources=["/rec/b.mkv", "/rec/c.mkv"]),
                                          SimpleNamespace()])
     RecordingsTab._rec_protect(app)
     RecordingsTab._rec_protect(app)
-    assert sent == [frozenset({"Farming/up.mkv", "/rec/a.mkv", "/rec/b.mkv", "/rec/c.mkv"})]
+    assert sent == [frozenset({("V|dbd", "Farming/up.mkv"), "/rec/a.mkv", "/rec/b.mkv", "/rec/c.mkv"})]
     app._yt_queued, app._clip_windows = set(), []
     RecordingsTab._rec_protect(app)
     assert sent[-1] == frozenset() and len(sent) == 2

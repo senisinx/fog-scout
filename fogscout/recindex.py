@@ -308,14 +308,15 @@ def _delete_entry(folder: str, r: Recording, keep: set, deleted: list, failed: l
     open somewhere stays – and its pre-roll, inputs and events with it (they went, the video without them stayed).
     True when the video is gone or belongs to another entry too: the entry can go. FSC-0073: a deletion that succeeded
     counts itself – the name may be seen a moment longer (another program has the file open), or its folder not be listed.
-    ``here()``, asked before each file: ``folder`` is still the one that is meant."""
+    ``here()``, asked before each file: ``folder`` is still the one that is meant. FSC-0087: once it is not, the entry stays,
+    also when the video is gone by then – what is left beside it goes later (delete_rest)."""
     went = False
     for i, (n, ok) in enumerate(own_files(r)):
         p = rel_path(folder, n) if ok else None                       # only inside the folder, only recording files
         if not p or os.path.normcase(os.path.abspath(p)) in keep:
             continue
         if here is not None and not here():
-            return went
+            return False
         try:
             fsops.delete_inside(folder, p)                            # 1.33.5 (S2): and no link out of it
             deleted.append(n)
@@ -334,6 +335,19 @@ def _free(r: Recording, used) -> bool:
     """``claim`` of prune/prune_farming, asked last before ``r`` is deleted: may it go? The recorder answers together with
     whoever wants to use the file (Recorder._claim)."""
     return not used(r)
+
+
+def delete_rest(folder: str, recs: list[Recording], half, protect=(), claim=_free, here=None):
+    """FSC-0087: what was left beside the videos ``half`` (index names) when cleaning up had to stop right after deleting them
+    (_delete_entry). Nothing where a video is there again, and as little as in ``prune`` what is kept or in use. Returns
+    (entries left, files deleted)."""
+    left, deleted, failed, used = list(recs), [], [], _used_now(folder, protect)
+    for r in [r for r in recs if r.file in half and not r.keep and not adopted(r)]:
+        if _gone(folder, rel_path(folder, r.file) or folder) and claim(r, used) and \
+                _delete_entry(folder, r, shared_files(folder, left, [r]), deleted, failed, here):
+            left.remove(r)
+    _failed("Aufräumen nachgeholt", failed)
+    return left, deleted
 
 
 def prune_farming(folder: str, recs: list[Recording], days: int, now: float | None = None, protect=(), claim=_free,
