@@ -278,6 +278,8 @@ DEFAULTS = {
     "clip_mode": "copy",                # 1.5.1: clip editor – "copy" (key frames, fast) / "exact" (re-encoded)
     "clip_sound": True,                 # 1.5.1: clip editor plays the sound while previewing (Windows)
     "clip_target_mb": 10,               # 1.6.1: clip editor "Für Discord" – stays under this many MB
+    "clip_purpose": "",                 # FSC-0080: what the editor's last export was for (clipedit.PURPOSES, "set" = as set)
+    "clips_hide_shared": False,         # FSC-0080: the clips page without those exported for Discord
     "clip_codec": "h264",               # 1.15: clip editor, re-encoded clips – h264 | hevc
     "clip_quality": "balanced",         # … fast | balanced (= x264 CRF 18 as before) | high
     "clip_height": 0,                   # … picture height of the clip (0 = as recorded, else 1440/1080/720)

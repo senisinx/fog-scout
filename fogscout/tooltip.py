@@ -333,6 +333,8 @@ TIPS = {
     "Farming ausblenden": "An: Farming-Runden (Crossplay aus, Farming-Region, Farming-Gegner) bleiben aus Statistik, "
                           "Aufnahmen und Clips draussen – ein Schalter für alle drei. Aus: sie zählen wie jede andere "
                           "Runde. Der Reiter Statistik → Farming zeigt sie immer.",
+    "Geteilte ausblenden": "An: Clips, die der Editor für Discord exportiert hat, fehlen in der Liste. Sie tragen das "
+                           "Schild „geteilt“ und bleiben im Ordner „Clips“.",                                # FSC-0080
     "Runden ohne Crossplay als Farming zählen": "Zeigt die Lobby die Weltkugel mit rotem Kreuz (Crossplay aus), "
                                                  "zählt die nächste Runde als Farming-Runde.",
     # 1.8: "Als nächstes" from Spotify

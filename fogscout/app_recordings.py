@@ -445,6 +445,9 @@ class RecordingsTab:
         cb._dbdms_name = _("Art")
         cb.pack(side="left", padx=(8, 0))
         cb.bind("<<ComboboxSelected>>", lambda e: self._clips_render())
+        self.clip_hide_shared_var = ui.BooleanVar(value=bool(self.settings.get("clips_hide_shared", False)))     # FSC-0080
+        ui.Checkbutton(fr, text=_("Geteilte ausblenden"), variable=self.clip_hide_shared_var,
+                       command=self._clip_hide_shared).pack(side="left", padx=(8, 0))
         self.clip_reset_btn = ui.Button(fr, text=_("Alle zeigen"), command=lambda: self._rec_filters_reset("clip"))
         self.clip_reset_btn.pack(side="left", padx=(8, 0))
         # 1.57.83 (user picked draft B "Kacheln"): the clips as tiles with a picture, or the table as before
@@ -1197,7 +1200,8 @@ class RecordingsTab:
         kind = next((k for k, lbl in self._clip_kinds if lbl == self.clip_kind_var.get()), "all")
         since = history.period_start(period, time.time()) if period != "all" else None
         shown = obsrec.select_clips(clips, since=since, role=None if role == "all" else role, killer=killer,
-                                    kind=None if kind == "all" else kind, hide_farming=self._farming_hidden())
+                                    kind=None if kind == "all" else kind, hide_farming=self._farming_hidden(),
+                                    hide_shared=bool(self.clip_hide_shared_var.get()))
         named = sorted({c.label for c in clips if c.label and c.label not in ("Clip", _("Clip"))})   # 1.57.91
         maps = [(None, _("Alle Maps"))] + [(lbl, map_shown(lbl)) for lbl in named]
         if maps != self._clip_maps:
@@ -1234,7 +1238,7 @@ class RecordingsTab:
             label = map_shown(c.label) if c.label and c.label not in ("Clip", _("Clip")) else "–"    # an old clip without map
             t.insert("", "end", iid=c.file, values=(
                 time.strftime("%d.%m.%y %H:%M", time.localtime(c.t)), label, who,
-                _(CLIP_KIND_NAMES.get(c.kind, "Clip")), fmt_duration(c.seconds) if c.seconds else "–",
+                _(CLIP_KIND_NAMES.get(c.kind, "Clip")) + (" · " + _("geteilt") if c.shared else ""), fmt_duration(c.seconds) if c.seconds else "–",
                 fmt_bytes(c.size), self._rec_status(False, 0, self._yt_mark(self._clip_rel(c), c.yt)), c.file))
         keep = [i for i in keep if t.exists(i)]                 # 1.57.90: every marked row, not only the first
         if keep:
@@ -1245,7 +1249,7 @@ class RecordingsTab:
                              else _(CLIP_KIND_NAMES.get(c.kind, "Clip")),
                              " · ".join(x for x in (time.strftime("%d.%m.%y %H:%M", time.localtime(c.t)),
                                                     fmt_duration(c.seconds) if c.seconds else "") if x),
-                             _(CLIP_KIND_NAMES.get(c.kind, "Clip"))) for c in shown]
+                             _(CLIP_KIND_NAMES.get(c.kind, "Clip")), _("geteilt") if c.shared else "") for c in shown]
         self._clip_tiles_sync()
         self._clip_buttons()
 
@@ -1334,7 +1338,13 @@ class RecordingsTab:
                                 (self.clip_killer_var, self._clip_killers), (self.clip_map_var, self._clip_maps),
                                 (self.clip_kind_var, self._clip_kinds)):
                 var.set(values[0][1])
+            self.clip_hide_shared_var.set(False)
+            self.settings.set("clips_hide_shared", False)
         self._rec_render(force=True)
+
+    def _clip_hide_shared(self):
+        self.settings.set("clips_hide_shared", bool(self.clip_hide_shared_var.get()))
+        self._clips_render()
 
     def _tile_step(self, tab: str, step: int):
         """The player's ‹ / ›: the tile before or after the one playing (in the order shown); at an end, nothing."""
@@ -1755,10 +1765,12 @@ class RecordingsTab:
             return                                                  # opened: not a clip of the index of now
         still = os.path.splitext(out)[1].lower() in obsrec.STILL_EXTS
         mix = win.saved_mix.get(out) is True                        # FSC-0021: certain for all it was made of
+        shared = win.saved_shared.get(out) is True                  # FSC-0080: made for Discord
         self.recorder.add_clip(file=os.path.basename(out), kind="still" if still else "clip", source=r.t,
                                map_id=r.map_id, label=r.label, role=r.role, killer=r.killer, farming=r.farming,
-                               seconds=0.0 if still else float(win.saved_seconds.get(out, 0.0)), mix=mix)
-        if not still:                                                              # 1.10: by itself, when wanted
+                               seconds=0.0 if still else float(win.saved_seconds.get(out, 0.0)), mix=mix,
+                               shared=shared)
+        if not still and not shared:                               # 1.10: by itself, when wanted – none made for a chat
             self._yt_auto_clip(out, r.label, r.role, r.killer, time.time(), float(win.saved_seconds.get(out, 0.0)),
                                source=r.t, mix=mix)
 
@@ -2391,6 +2403,7 @@ class RecordingsTab:
                          encoding=encoders.from_settings(self.settings), **extra)           # 1.15
         win.on_saved = lambda out: self._clip_saved(r, out, win)              # 1.8.13: into the clips list
         win.kept_now = lambda: self.settings.get("clip_censor_boxes")          # FSC-0080: as it is at that moment
+        win.purpose_now = lambda: self.settings.get("clip_purpose")
         win.sound_known = self._sound_known                                    # FSC-0021
         if hasattr(win, "claude_key"):                                         # 1.27: „Mit Claude bearbeiten“
             win.claude_key = self._claude_editor_key

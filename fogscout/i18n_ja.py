@@ -4659,8 +4659,6 @@ T = {
         '元に戻す（Ctrl+Z）。',
     'Rückgängig.':
         '元に戻しました。',
-    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen (Strg+E) – Format und Kodierung im Inspector unter Export.':
-        'カットをクリップとして録画の隣の「Clips」フォルダーに書き込みます（Ctrl+E）– 形式とエンコードはインスペクターの「エクスポート」で。',
     'Sichtbar':
         '表示',
     'Sortierung der Bibliothek.':
@@ -4861,6 +4859,30 @@ T = {
         'ここまで有効',
     'Gilt immer':
         '常に有効',
+    'Datei …':
+        'ファイル …',
+    'Wie unter „Export“ eingestellt: {format}':
+        '「エクスポート」の設定どおり：{format}',
+    'zu lang (höchstens {limit} min)':
+        '長すぎます（最長 {limit} 分）',
+    'Exportieren wie zuletzt':
+        '前回と同じ設定でエクスポート',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen.':
+        'クリップの用途は？選択に応じて形式とサイズが決まります。Ctrl+E は前回の選択を使います。クリップは録画の隣の「Clips」フォルダーに保存されます。',
+    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen – in dem Format, das hier eingestellt ist.':
+        '編集内容をクリップとして、録画の隣の「Clips」フォルダーに、ここで設定した形式でエクスポートします。',
+    'Kodiere {file} … {n} %':
+        '{file} をエンコード中 … {n}%',
+    'Kopiert: {file} ({mb} MB) – im Chat mit Strg+V einfügen. Die Zwischenablage ist überschrieben.':
+        'コピーしました：{file}（{mb} MB）。チャットで Ctrl+V を押して貼り付けてください。クリップボードは上書きされました。',
+    'Gespeichert: {file} ({mb} MB) – nicht kopiert, die Zwischenablage ist belegt.':
+        '保存しました：{file}（{mb} MB）。クリップボードが使用中のため、コピーしていません。',
+    'geteilt':
+        '共有済み',
+    'Geteilte ausblenden':
+        '共有済みを隠す',
+    'An: Clips, die der Editor für Discord exportiert hat, fehlen in der Liste. Sie tragen das Schild „geteilt“ und bleiben im Ordner „Clips“.':
+        'オン：エディターが Discord 用にエクスポートしたクリップを一覧に表示しません。「共有済み」の印が付き、ファイルは「Clips」フォルダーに残ります。',
     'vom letzten Mal':
         '前回の枠',
     'Nicht mehr merken':

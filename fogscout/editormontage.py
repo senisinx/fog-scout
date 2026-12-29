@@ -125,9 +125,9 @@ class MontageMixin:
         if over is not None and self.notice.key is None:
             self.notice.show_notice(*over)
 
-    def save(self):
+    def save(self, *, purpose=None):
         """Asked once before the export: again only for other sources or recordings."""
-        heard = self._heard()
+        heard, self._heard_purpose = self._heard(), purpose
         if heard and heard != self._heard_ok:
             if self.notice.key not in (None, "still_heard"):
                 self._heard_over = self.notice.last
@@ -137,7 +137,7 @@ class MontageMixin:
             return
         self._heard_done()
         self._heard_saved = heard
-        super().save()
+        super().save(purpose=purpose)
 
     def _save_check(self):
         heard = self._heard_saved
@@ -146,12 +146,13 @@ class MontageMixin:
     def _saved(self, ok, out, why):
         """Another recording took the place of one asked about while the export waited for its turn: nothing was written, the
         question comes again."""
-        from .qt_clip import ASK_AGAIN
+        from .qt_clip import _SAVES, ASK_AGAIN
         if why != ASK_AGAIN:
             return super()._saved(ok, out, why)
+        purpose = next((job.purpose for job in _SAVES if job.win is self and job.out == out), None)
         super()._saved(False, out, _("eine Aufnahme wurde inzwischen ersetzt"))
         if not self._closed:
-            self.save()
+            self.save(purpose=purpose)
 
     # ---- the project hooks (ProjectMixin)
     def _project_folder(self) -> str:
@@ -379,7 +380,7 @@ class MontageMixin:
             self._heard_done()
             if ident == "export_anyway":
                 self._heard_ok = self._heard_asked           # what was shown – anything changed since is asked about again
-                self.save()
+                self.save(purpose=self._heard_purpose)
             return
         if ident == "src_readonly":
             if self._slot is not None:

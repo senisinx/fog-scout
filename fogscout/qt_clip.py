@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QHBox
 
 from . import annotate, clipedit, encoders, fsops, imageedit, launch, obsrec, qt_media, qt_theme
 from .i18n import N_, _
-from .qt_common import Bridge, Channel, TitleRow, guard_wheel
+from .qt_common import Bridge, Channel, TitleRow, copy_files, guard_wheel
 from .qt_layouts import FlowRow
 
 log = logging.getLogger("fogscout")
@@ -57,6 +57,9 @@ MODE_TIPS = {"copy": N_("Schnell (an Schlüsselbildern, Anfang bis zu ein paar S
              "discord": N_("Für Discord (passt unter die Zielgrösse)"),
              "gif": N_("GIF (ohne Ton, für Chats)"),                                    # 1.12
              "shorts": N_("Hochformat 1080×1920 für YouTube Shorts und TikTok, höchstens 3 min")}      # 1.20
+PURPOSE_LABELS = {"discord": "Discord, 10 MB", "nitro": "Discord Nitro, 500 MB", "youtube": "YouTube", "short": "Short",   # FSC-0080
+                  "fast": MODE_LABELS["copy"], "exact": MODE_LABELS["exact"],
+                  "discord25": "Discord, 25 MB", "discord50": "Discord, 50 MB", "gif": MODE_LABELS["gif"]}
 HEIGHT_LABELS = {0: N_("Wie aufgenommen"), 1440: "1440p", 1080: "1080p", 720: "720p"}   # 1.15: export height
 SPEED_LABELS = {0.25: "×0.25", 0.5: "×0.5", 0.75: "×0.75", 1.0: N_("normal"), 1.5: "×1.5", 2.0: "×2", 4.0: "×4"}
 CONTENT_LABEL = N_("Ohne schwarze Ränder")      # 1.12.6: crop to the game part, offered when the recording has borders
@@ -115,9 +118,10 @@ class _Bridge(Bridge):
              "claude",       # 1.27: Claude's answer to a wish in the editor (editorclaude)
              "moments",      # 1.39.2: the dark pictures at the start/end looked at (editormoments)
              "textfind",     # 1.41.1: text boxes found on the still at the playhead (textfind) or why not
+             "save_progress",  # FSC-0080: how far the running export is (path, percent)
              "save_turn",    # 1.42.2: a queued export's turn came (path) – ffmpeg starts now
              "library")      # CR-011: the names of the recordings with a project file (qt_editor, read in a thread)
-    LATEST = ("frame", "played")      # pictures: only the newest of a batch is drawn
+    LATEST = ("frame", "played", "save_progress")      # only the newest of a batch is drawn
     AFTER_CLOSE = ("saved", "still")  # a save that ends after the window closed still reaches the clips list
     LABEL = "Clip-Editor"
 
@@ -135,16 +139,37 @@ class _SaveJob:
         self.thread = None
         self.stopped = False
         self.timeout = SAVE_TIMEOUT_S                     # 1.50.6: longer for a long result (clipedit.export_timeout)
+        self.purpose = None                               # FSC-0080: what it is for (clipedit.PURPOSES), None = as set
+        self.copies = False                               # … its file goes onto the clipboard once it is there
+        self.seconds, self.on_progress = 0.0, None        # … (percent) of a result this long, called from a thread
         self._proc = None
         self._lock = threading.Lock()
 
+    def _read_progress(self, out):
+        """FSC-0080: what ffmpeg's ``-progress`` writes, as percent of the result."""
+        last = None
+        with out:
+            for line in out:
+                key, _sep, value = line.decode("ascii", "replace").strip().partition("=")
+                if key == "out_time_us" and value.isdigit():               # "N/A" before the first picture
+                    now = min(99, int(int(value) / 1e4 / self.seconds))
+                    if now != last:
+                        last = now
+                        self.on_progress(now)
+
     def run(self, args):
+        told = self.on_progress is not None and self.seconds > 0
+        if told:
+            args = [args[0], "-progress", "pipe:1", "-nostats", *args[1:]]
         with self._lock:
             if self.stopped:
                 return 1, b""
-            self._proc = proc = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                                 stderr=subprocess.PIPE,
+            self._proc = proc = subprocess.Popen(args, stdin=subprocess.DEVNULL,
+                                                 stdout=subprocess.PIPE if told else subprocess.DEVNULL, stderr=subprocess.PIPE,
                                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if told:                                        # read over there, communicate() has the rest
+            out, proc.stdout = proc.stdout, None
+            threading.Thread(target=self._read_progress, args=(out,), name="clip-progress", daemon=True).start()
         try:
             _out, err = proc.communicate(timeout=self.timeout)
         except subprocess.TimeoutExpired:
@@ -1434,6 +1459,9 @@ class ClipBase(QWidget):
         self.path, self.marks, self.clips_dir = path, sorted(float(m) for m in marks or ()), clips_dir
         self.on_saved, self.on_setting, self.log = on_saved, on_setting, (log or (lambda text, kind="System": None))
         self.saved_seconds = {}           # 1.8.13: out path -> length of the clip (the clips list shows it)
+        self.saved_shared = {}            # FSC-0080: out path -> exported for Discord
+        self.purpose_now = None           # FSC-0080: () → the setting clip_purpose, as another editor may have changed it
+        self._purpose, self._save_line = "", None        # … without that; the line about the export the status shows
         self.saved_mix = {}               # FSC-0021: out path -> its sound is certainly the chosen one (_sound_certain)
         self.sound_known = None           # … (path) -> what the indexes say of its tracks (the App: _sound_known)
         self.dark = dark
@@ -1932,6 +1960,7 @@ class ClipBase(QWidget):
         b.ended.connect(self._player_ended)
         b.saved.connect(self._saved)
         b.save_turn.connect(self._save_turn)
+        b.save_progress.connect(self._save_progress)
         b.still.connect(self._still_saved)
         b.sound.connect(self._sound_ready)
         b.chunk.connect(self._chunk_ready)
@@ -2631,9 +2660,10 @@ class ClipBase(QWidget):
                 return False
         return bool(edit.parts)
 
-    def save(self):
+    def save(self, *, purpose=None):
+        """Export the clip: in the format set, or (FSC-0080) for ``purpose`` (clipedit.PURPOSES) – what is set stays."""
         name = clipedit.NAME_CHARS.sub("", self.name_edit.text()).strip() or self._default_name()
-        mode = self.mode_box.currentData() or "copy"
+        mode, target = clipedit.PURPOSES.get(purpose) or (self.mode_box.currentData() or "copy", None)
         edit = self.edit_plan()                                   # 1.12: parts, tempo, crop, drawings, fades
         if not edit.parts:
             self.status.setText(_("Keine Clips auf der Zeitleiste."))
@@ -2648,8 +2678,9 @@ class ClipBase(QWidget):
         self.status.setText(_("Schreibe {file} …", file=os.path.basename(out)))
         self.saved_seconds[out] = round(edit.seconds(), 1)
 
-        target, info, mix = self._target_mb, self.info, self.mix()
+        target, info, mix = target or self._target_mb, self.info, self.mix()
         self.saved_mix[out] = self._sound_certain(edit, mix)
+        self.saved_shared[out] = mode == "discord"
         censor = self._censor_args()
         gif_h = int(self.gif_box.currentData() or clipedit.DEFAULT_GIF_H)
         encoding = self.encoding()                                # 1.15: resolved now, the thread keeps it
@@ -2666,10 +2697,13 @@ class ClipBase(QWidget):
         still = self._save_check()
         job = _SaveJob(self, out)                         # outlives the window, stoppable on quit (_SaveJob)
         job.timeout = clipedit.export_timeout(edit.seconds())
+        job.purpose, job.copies, job.seconds = purpose, purpose is not None and mode == "discord", edit.seconds()
         path, ffmpeg, bridge = self.path, self.ffmpeg, self.bridge
+        job.on_progress = lambda percent: bridge.save_progress.emit(out, percent)
         ahead = EXPORTS.join(job)                         # 1.42.2: after the exports asked for before it
         if ahead:
             self.status.setText(_("{file} wartet – {n} Export(e) davor.", file=os.path.basename(out), n=ahead))
+        self._save_line = self.status.text()
 
         def work():
             try:
@@ -2759,7 +2793,14 @@ class ClipBase(QWidget):
     def _save_turn(self, out):
         """1.42.2: a queued export starts now."""
         if not self._closed:
-            self.status.setText(_("Kodiere {file} …", file=os.path.basename(out)))
+            self._save_line = _("Kodiere {file} …", file=os.path.basename(out))
+            self.status.setText(self._save_line)
+
+    def _save_progress(self, out, percent):
+        """FSC-0080: how far the export is – in the status only while that still speaks of it."""
+        if not self._closed and self.status.text() == self._save_line and any(job.out == out for job in _SAVES):
+            self._save_line = _("Kodiere {file} … {n} %", file=os.path.basename(out), n=percent)
+            self.status.setText(self._save_line)
 
     def _saved(self, ok, out, why):
         job = _forget_save(self, out)
@@ -2775,7 +2816,7 @@ class ClipBase(QWidget):
                     mb = os.path.getsize(out) / 1024 ** 2
                 except OSError:
                     mb = 0.0
-                self.status.setText(_("Gespeichert: {file} ({mb} MB)", file=os.path.basename(out), mb=f"{mb:.1f}"))
+                self.status.setText(self._saved_line(job, out, f"{mb:.1f}"))
             else:
                 self.status.setText(_("Clip nicht gespeichert: {why}", why=why or "ffmpeg"))
         if ok:
@@ -2784,6 +2825,15 @@ class ClipBase(QWidget):
                 self.on_saved(out)
         else:
             self.log(_("Clip nicht gespeichert: {why}", why=why or "ffmpeg"), "Fehler")
+
+    def _saved_line(self, job, out, mb) -> str:
+        """What the status says of a clip that was written; FSC-0080: one for Discord is on the clipboard now."""
+        file = os.path.basename(out)
+        if job is None or not job.copies:
+            return _("Gespeichert: {file} ({mb} MB)", file=file, mb=mb)
+        if copy_files([out]):
+            return _("Kopiert: {file} ({mb} MB) – im Chat mit Strg+V einfügen. Die Zwischenablage ist überschrieben.", file=file, mb=mb)
+        return _("Gespeichert: {file} ({mb} MB) – nicht kopiert, die Zwischenablage ist belegt.", file=file, mb=mb)
 
     def _show_saved(self):
         if not self._last_out:

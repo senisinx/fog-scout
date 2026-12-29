@@ -614,7 +614,7 @@ def test_a_yes_counts_for_the_recordings_and_sources_that_were_shown(qapp, tmp_p
         for key in obsrec.SOURCES:
             win.mix_boxes[key].setChecked(key != "discord")
         put_in(same[0])
-        win.save_btn.click()
+        win.export_btn.click()
         assert win.notice.key == "still_heard"
         win.mix_boxes["mic"].setChecked(False)
         yes(False)
@@ -626,12 +626,12 @@ def test_a_yes_counts_for_the_recordings_and_sources_that_were_shown(qapp, tmp_p
                 win.timeline.select(len(win.parts) - 1)
                 win.delete_selected()
             put_in(path)
-            win.save_btn.click()
+            win.export_btn.click()
             assert win.notice.key == "still_heard", path
             texts.append(win.notice.text.text())
             yes(True)
         assert texts[-1] == texts[-2] and len(made) == 5                    # it reads alike and is about another one
-        win.save_btn.click()                                                # nothing new: not asked
+        win.export_btn.click()                                                # nothing new: not asked
         assert win.notice.key != "still_heard" and _pump(qapp, lambda: len(made) == 6, seconds=20)
     finally:
         _close(qapp, win)
@@ -659,7 +659,7 @@ def test_a_yes_counts_for_the_files_that_lay_there(qapp, tmp_path, reg, monkeypa
             win.mix_boxes[key].setChecked(key != "discord")
         win.timeline.dropped.emit(b)
         assert _pump(qapp, lambda: len(win.parts) == 2)
-        win.save_btn.click()
+        win.export_btn.click()
         assert win.notice.key == "still_heard"
         if when == "while asked":
             swap()
@@ -719,7 +719,7 @@ def test_a_source_that_stays_audible_in_a_recording_is_asked_about_before_the_ex
     def saved():
         """Exports begun by a press on the button (none while the bar asks)."""
         n = len(made)
-        win.save_btn.click()
+        win.export_btn.click()
         asked = win.notice.key == "still_heard"
         assert asked or _pump(qapp, lambda: len(made) > n, seconds=20)
         return len(made) - n

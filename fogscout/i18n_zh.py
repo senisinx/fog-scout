@@ -4659,8 +4659,6 @@ T = {
         '撤销（Ctrl+Z）。',
     'Rückgängig.':
         '已撤销。',
-    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen (Strg+E) – Format und Kodierung im Inspector unter Export.':
-        '将剪辑作为片段写入录像旁边的“Clips”文件夹（Ctrl+E），格式和编码在检查器的“导出”下设置。',
     'Sichtbar':
         '可见',
     'Sortierung der Bibliothek.':
@@ -4861,6 +4859,30 @@ T = {
         '到此处为止有效',
     'Gilt immer':
         '始终有效',
+    'Datei …':
+        '文件 …',
+    'Wie unter „Export“ eingestellt: {format}':
+        '按“导出”中的设置：{format}',
+    'zu lang (höchstens {limit} min)':
+        '太长（最多 {limit} 分钟）',
+    'Exportieren wie zuletzt':
+        '按上次方式导出',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen.':
+        '这个片段用来做什么？所选项决定格式和大小。Ctrl+E 使用上次的选择。片段保存在录像旁的“Clips”文件夹中。',
+    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen – in dem Format, das hier eingestellt ist.':
+        '将剪辑写成片段，保存到录像旁的“Clips”文件夹，使用此处设置的格式。',
+    'Kodiere {file} … {n} %':
+        '正在编码 {file} … {n}%',
+    'Kopiert: {file} ({mb} MB) – im Chat mit Strg+V einfügen. Die Zwischenablage ist überschrieben.':
+        '已复制：{file}（{mb} MB），在聊天中按 Ctrl+V 粘贴。剪贴板内容已被覆盖。',
+    'Gespeichert: {file} ({mb} MB) – nicht kopiert, die Zwischenablage ist belegt.':
+        '已保存：{file}（{mb} MB），未复制，剪贴板正被占用。',
+    'geteilt':
+        '已分享',
+    'Geteilte ausblenden':
+        '隐藏已分享',
+    'An: Clips, die der Editor für Discord exportiert hat, fehlen in der Liste. Sie tragen das Schild „geteilt“ und bleiben im Ordner „Clips“.':
+        '开启：列表中不显示编辑器为 Discord 导出的片段。它们带有“已分享”标签，文件仍保留在“Clips”文件夹中。',
     'vom letzten Mal':
         '沿用上次',
     'Nicht mehr merken':

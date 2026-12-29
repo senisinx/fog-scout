@@ -10,11 +10,12 @@ game – only the recording files the user picked."""
 from __future__ import annotations
 
 import logging
+import math
 import os
 import threading
 from dataclasses import replace
 
-from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QPoint, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QButtonGroup, QCheckBox, QFrame, QGridLayout,
                                QHBoxLayout, QLabel, QLineEdit, QListWidget, QMenu, QProgressBar, QPushButton, QScrollArea, QScrollBar, QSizePolicy, QSlider, QSplitter,
@@ -30,7 +31,7 @@ from .editormontage import MontageMixin
 from .editormusic import MusicMixin
 from .editorproject import ProjectMixin
 from .qt_clip import (CENSOR_LABELS, CONTENT_LABEL, CROP_LABELS, DRAW_TOOLS, MARK_AFTER_S, MARK_BEFORE_S, MIX_MAX,
-                      SHOW_FOR, SIZE_LABELS, SPEED_LABELS, STEP_BIG, STEP_SMALL, ClipBase, PreviewView, Shown, seg_part)
+                      PURPOSE_LABELS, SHOW_FOR, SIZE_LABELS, SPEED_LABELS, STEP_BIG, STEP_SMALL, ClipBase, PreviewView, Shown, seg_part)
 from .qt_common import OwnedLabel, guard_wheel
 from .qt_layouts import FlowRow
 from .qt_library import MediaLibrary
@@ -91,7 +92,7 @@ SHORTCUTS = (
     (N_("Projekt"), (
         (N_("Strg+Z / Strg+Y"), N_("Rückgängig / Wiederholen"), (("Ctrl+Z", "undo"), ("Ctrl+Y", "redo"))),
         (N_("Strg+S"), N_("Projekt speichern"), (("Ctrl+S", "save_project"),)),
-        (N_("Strg+E"), N_("Exportieren"), (("Ctrl+E", "save"),)),
+        (N_("Strg+E"), N_("Exportieren wie zuletzt"), (("Ctrl+E", "export_last"),)),
         (N_("Strg+W"), N_("Editor schliessen"), (("Ctrl+W", "close"),)),
         ("?", N_("Diese Übersicht ein / aus"), ((Qt.Key_Question, 0, "help"),)))),
 )
@@ -528,13 +529,13 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         for b in (self.lib_btn, self.insp_btn, self.tl_btn):
             lay.addWidget(b)
         lay.addSpacing(8)
-        self.save_btn = QPushButton(_("Exportieren"))
+        self.save_btn = QPushButton(_("Exportieren") + " ▾")
         self.save_btn.setObjectName("primary")
         self.save_btn.setIcon(qt_icons.icon("export", c["on_accent"], size=16, ratio=self.ratio))
-        self.save_btn.setToolTip(_("Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen "
-                                   "(Strg+E) – Format und Kodierung im Inspector unter Export."))
+        self.save_btn.setToolTip(_("Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. "
+                                   "Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen."))
         self.save_btn.setFocusPolicy(Qt.NoFocus)
-        self.save_btn.clicked.connect(self.save)
+        self.save_btn.clicked.connect(self._export_menu)
         lay.addWidget(self.save_btn)
         return bar
 
@@ -1445,9 +1446,9 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.size_label.setWordWrap(True)
         sec.body.addWidget(self.size_label)
         row = FlowRow(spacing=6)
-        self.export_btn = self._btn(row, _("Exportieren"), self.save,
-                                    _("Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen "
-                                      "(Strg+E) – Format und Kodierung im Inspector unter Export."))
+        self.export_btn = self._btn(row, _("Exportieren"), lambda: self.export_for("set"),
+                                    _("Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen – in dem "
+                                      "Format, das hier eingestellt ist."))
         self.show_btn = self._btn(row, _("Im Explorer zeigen"), self._show_saved,
                                   _("Zeigt den zuletzt gespeicherten Clip im Explorer."))
         self.show_btn.setEnabled(False)
@@ -1543,7 +1544,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             return lambda: None if self._edit_locked() else fn()
         for std, extra, slot in ((QKeySequence.Undo, (), editing(self.undo)),
                                  (QKeySequence.Redo, ("Ctrl+Y",), editing(self.redo)),
-                                 (QKeySequence.Save, (), self.save_project), (None, ("Ctrl+E",), self.save),
+                                 (QKeySequence.Save, (), self.save_project), (None, ("Ctrl+E",), self.export_last),
                                  (None, ("Ctrl+0",), lambda: self.timeline.zoom_fit()),
                                  (None, ("Ctrl+B",), editing(self.split_at_playhead)),
                                  (None, ("Ctrl+W",), self.close)):             # 1.18: Esc no longer closes
@@ -2452,7 +2453,73 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
                              self._input_burn())
 
     def _saving(self, on: bool):
+        self.busy.setRange(0, 0)
         self.busy.setVisible(on)                      # 1.42.2: the buttons stay – another export queues
+
+    def _save_progress(self, out, percent):
+        super()._save_progress(out, percent)
+        if not self._closed:
+            self.busy.setRange(0, 100)
+            self.busy.setValue(percent)
+
+    # ---- FSC-0080: what the export is for
+    def _purpose_text(self, purpose: str) -> str:
+        if purpose == "set":
+            text = self.mode_box.currentText()
+            if self.mode_box.currentData() == "discord":
+                text += f", {self._target_mb} MB"
+            return _("Wie unter „Export“ eingestellt: {format}", format=text)
+        return _(PURPOSE_LABELS[purpose])
+
+    def _last_purpose(self) -> str:
+        last = self.purpose_now() if self.purpose_now is not None else self._purpose
+        return last if last == "set" or last in clipedit.PURPOSES else ""
+
+    def export_for(self, purpose: str):
+        """Export for ``purpose`` (clipedit.PURPOSES, "set" = in the format of the section Export), the next Ctrl+E too."""
+        if not self.save_btn.isEnabled():
+            return
+        self._purpose = purpose
+        self._setting("clip_purpose", purpose)
+        self.save(purpose=None if purpose == "set" else purpose)
+
+    def export_last(self):
+        """Ctrl+E: once more for what the last export was for – the first time the menu asks."""
+        last = self._last_purpose()
+        if last:
+            self.export_for(last)
+        elif self.save_btn.isEnabled():
+            self._export_menu()
+
+    def _export_menu(self):
+        """„Exportieren“: the last choice first, then what clips are made for, the formats under „Datei …“."""
+        menu, seconds, last = QMenu(self), self.edit_plan().seconds(), self._last_purpose()
+        menu.setAttribute(Qt.WA_DeleteOnClose)
+
+        def entry(to, purpose, key=""):
+            text = self._purpose_text(purpose)
+            most = clipedit.purpose_max_s(purpose) if purpose != "set" else math.inf
+            fits = seconds <= most + 0.05
+            if not fits:
+                text += " – " + _("zu lang (höchstens {limit} min)", limit=clipedit.fmt_pos(int(most))[:-2])
+            line = to.addAction(text.replace("&", "&&") + ("\t" + key if key else ""))
+            line.setEnabled(fits)
+            line.triggered.connect(lambda _c=False: self.export_for(purpose))
+        if last:
+            entry(menu, last, _("Strg+E"))
+            menu.addSeparator()
+        for purpose in ("discord", "nitro", "youtube", "short"):
+            if purpose != last:
+                entry(menu, purpose)
+        menu.addSeparator()
+        files = menu.addMenu(_("Datei …"))
+        entry(files, "set")
+        files.addSeparator()
+        for purpose in ("fast", "exact", "discord25", "discord50", "gif"):
+            entry(files, purpose)
+        self._menu = menu
+        at = self.save_btn.mapToGlobal(self.save_btn.rect().bottomRight())
+        menu.popup(QPoint(at.x() - menu.sizeHint().width(), at.y() + 3))
 
     # ---- picture: crop (1.12) and black borders (1.12.6)
     def _content_found(self, box):

@@ -30,7 +30,7 @@ PIX_KEPT = 240                     # pixmaps kept at most (≈ 40 MB at 322×135
 VIDEO_THUMB = (528, 297)           # px (logical) a video's tile picture is made in – the widest a tile's picture gets
 VIDEO_PIX_KEPT = 80                # … and fewer of them are kept (≈ 50 MB at 100 %)
 PATH_ROLE = Qt.UserRole
-INFO_ROLE = Qt.UserRole + 1        # (caption, line below, badge or "")
+INFO_ROLE = Qt.UserRole + 1        # (caption, line below, badge or "", FSC-0080: quiet badge on the right or "")
 
 
 def _smaller(font: QFont, share: float = 0.88) -> QFont:
@@ -80,7 +80,7 @@ class _TileDelegate(QStyledItemDelegate):
                 p.setFont(_smaller(option.font))
                 p.setPen(QColor("#9ba1a9"))                    # on black in every theme
                 p.drawText(pic.adjusted(8, 8, -8, -8), Qt.AlignCenter | Qt.TextWordWrap, note)
-        caption, sub, badge = index.data(INFO_ROLE) or ("", "", "")
+        caption, sub, badge, quiet = index.data(INFO_ROLE) or ("", "", "", "")
         f = QFont(option.font)
         f.setWeight(QFont.DemiBold)
         p.setFont(f)
@@ -90,20 +90,22 @@ class _TileDelegate(QStyledItemDelegate):
         p.setFont(_smaller(option.font))
         p.setPen(QColor(c["dim"]))
         p.drawText(text_r.translated(0, 19), Qt.AlignLeft | Qt.AlignVCenter, sub)
-        if badge:                                              # "Bearbeitet": a small pill on the picture
+        for text, right in ((badge, False), (quiet, True)):    # "Bearbeitet": a small pill on the picture
+            if not text:
+                continue
             fm = p.fontMetrics()
-            bw = fm.horizontalAdvance(badge) + 14
-            br = QRectF(pic.left() + 6, pic.top() + 6, bw, fm.height() + 4)
+            bw = fm.horizontalAdvance(text) + 14
+            br = QRectF(pic.right() - 6 - bw if right else pic.left() + 6, pic.top() + 6, bw, fm.height() + 4)
             p.setPen(Qt.NoPen)
-            p.setBrush(QColor(c["accent"]))
+            p.setBrush(QColor(18, 20, 24, 225) if right else QColor(c["accent"]))      # on a picture, in every theme
             p.drawRoundedRect(br, br.height() / 2, br.height() / 2)
-            p.setPen(QColor(c["on_accent"]))
-            p.drawText(br, Qt.AlignCenter, badge)
+            p.setPen(QColor("#f2f3f5") if right else QColor(c["on_accent"]))
+            p.drawText(br, Qt.AlignCenter, text)
         p.restore()
 
 
 class ShotGallery(QListWidget):
-    """The tiles; ``set_items([(path, caption, line below, badge)])`` keeps the scroll position and the choice
+    """The tiles; ``set_items([(path, caption, line below, badge[, quiet badge])])`` keeps the scroll position and the choice
     when the list is the same."""
 
     def __init__(self, cache_dir: str | None, dark=True, on_pick=None, on_open=None, on_menu=None):
@@ -175,10 +177,10 @@ class ShotGallery(QListWidget):
             self._key = key
             self.blockSignals(True)
             self.clear()
-            for path, caption, sub, badge in items:
+            for path, caption, sub, badge, *quiet in items:
                 it = QListWidgetItem()
                 it.setData(PATH_ROLE, path)
-                it.setData(INFO_ROLE, (caption, sub, badge))
+                it.setData(INFO_ROLE, (caption, sub, badge, quiet[0] if quiet else ""))
                 it.setToolTip(path)
                 self.addItem(it)
             self.blockSignals(False)

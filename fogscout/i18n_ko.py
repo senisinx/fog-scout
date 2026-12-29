@@ -4659,8 +4659,6 @@ T = {
         '실행 취소(Ctrl+Z).',
     'Rückgängig.':
         '실행 취소됨.',
-    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen (Strg+E) – Format und Kodierung im Inspector unter Export.':
-        '편집 결과를 녹화 옆 ‘Clips’ 폴더에 클립으로 씁니다(Ctrl+E) – 형식과 인코딩은 인스펙터의 내보내기에서.',
     'Sichtbar':
         '표시',
     'Sortierung der Bibliothek.':
@@ -4861,6 +4859,30 @@ T = {
         '여기까지 적용',
     'Gilt immer':
         '항상 적용',
+    'Datei …':
+        '파일 …',
+    'Wie unter „Export“ eingestellt: {format}':
+        '‘내보내기’에 설정된 대로: {format}',
+    'zu lang (höchstens {limit} min)':
+        '너무 김(최대 {limit}분)',
+    'Exportieren wie zuletzt':
+        '지난번처럼 내보내기',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen.':
+        '클립을 어디에 쓰나요? 선택에 따라 형식과 크기가 정해집니다. Ctrl+E는 마지막 선택을 사용합니다. 클립은 녹화 옆의 ‘Clips’ 폴더에 저장됩니다.',
+    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen – in dem Format, das hier eingestellt ist.':
+        '편집본을 여기에 설정된 형식의 클립으로 녹화 옆의 ‘Clips’ 폴더에 저장합니다.',
+    'Kodiere {file} … {n} %':
+        '{file} 인코딩 중 … {n}%',
+    'Kopiert: {file} ({mb} MB) – im Chat mit Strg+V einfügen. Die Zwischenablage ist überschrieben.':
+        '복사됨: {file} ({mb} MB) – 채팅에서 Ctrl+V로 붙여넣으세요. 클립보드 내용을 덮어썼습니다.',
+    'Gespeichert: {file} ({mb} MB) – nicht kopiert, die Zwischenablage ist belegt.':
+        '저장됨: {file} ({mb} MB) – 클립보드가 사용 중이라 복사하지 못했습니다.',
+    'geteilt':
+        '공유됨',
+    'Geteilte ausblenden':
+        '공유된 클립 숨기기',
+    'An: Clips, die der Editor für Discord exportiert hat, fehlen in der Liste. Sie tragen das Schild „geteilt“ und bleiben im Ordner „Clips“.':
+        '켜기: 편집기가 Discord용으로 내보낸 클립을 목록에서 뺍니다. ‘공유됨’ 표시가 붙으며 파일은 ‘Clips’ 폴더에 남습니다.',
     'vom letzten Mal':
         '지난번 상자',
     'Nicht mehr merken':

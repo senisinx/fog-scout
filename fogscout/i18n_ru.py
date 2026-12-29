@@ -4659,8 +4659,6 @@ T = {
         'Отменить (Ctrl+Z).',
     'Rückgängig.':
         'Отменено.',
-    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen (Strg+E) – Format und Kodierung im Inspector unter Export.':
-        'Записывает монтаж как клип в папку «Clips» рядом с записями (Ctrl+E) — формат и кодирование в инспекторе в разделе «Экспорт».',
     'Sichtbar':
         'Видимость',
     'Sortierung der Bibliothek.':
@@ -4861,6 +4859,30 @@ T = {
         'Действует до сюда',
     'Gilt immer':
         'Действует всегда',
+    'Datei …':
+        'Файл …',
+    'Wie unter „Export“ eingestellt: {format}':
+        'Как задано в разделе «Экспорт»: {format}',
+    'zu lang (höchstens {limit} min)':
+        'слишком длинный (не более {limit} мин)',
+    'Exportieren wie zuletzt':
+        'Экспорт как в прошлый раз',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen.':
+        'Для чего клип? Выбор задаёт формат и размер. Ctrl+E берёт последний выбор. Клип попадает в папку «Clips» рядом с записями.',
+    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen – in dem Format, das hier eingestellt ist.':
+        'Записывает монтаж как клип в папку «Clips» рядом с записями — в формате, заданном здесь.',
+    'Kodiere {file} … {n} %':
+        'Кодирование {file} … {n} %',
+    'Kopiert: {file} ({mb} MB) – im Chat mit Strg+V einfügen. Die Zwischenablage ist überschrieben.':
+        'Скопировано: {file} ({mb} МБ) — вставьте в чат через Ctrl+V. Буфер обмена перезаписан.',
+    'Gespeichert: {file} ({mb} MB) – nicht kopiert, die Zwischenablage ist belegt.':
+        'Сохранено: {file} ({mb} МБ) — не скопировано, буфер обмена занят.',
+    'geteilt':
+        'отправлен',
+    'Geteilte ausblenden':
+        'Скрыть отправленные',
+    'An: Clips, die der Editor für Discord exportiert hat, fehlen in der Liste. Sie tragen das Schild „geteilt“ und bleiben im Ordner „Clips“.':
+        'Вкл.: клипы, экспортированные редактором для Discord, не показываются в списке. На них метка «отправлен», файлы остаются в папке «Clips».',
     'vom letzten Mal':
         'с прошлого раза',
     'Nicht mehr merken':
