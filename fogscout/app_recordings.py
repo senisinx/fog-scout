@@ -768,10 +768,11 @@ class RecordingsTab:
             self._rec_render()
         self._rec_card_tick()
 
-    def _rec_protect(self):
+    def _rec_protect(self, opening=None):
         """1.55.1 (audit E-1): pruning (room, farming days) deleted recordings queued for YouTube or open in an editor.
         The recorder learns those files whenever they change: the upload queue's names and the editors' paths
-        (a montage: each of its sources). FSC-0032: None until the queue could be read – nothing is cleaned up then."""
+        (a montage: each of its sources). FSC-0032: None until the queue could be read – nothing is cleaned up then.
+        FSC-0086: and what is open on the page, paused or not; ``opening`` = the file a window is about to open."""
         yt = getattr(self, "youtube", None)
         if yt is not None and not yt.ready:
             return                                       # said before the recorder started (App)
@@ -784,10 +785,23 @@ class RecordingsTab:
             names |= editor.saving_sources()
         if getattr(self, "_mark_job", None) is not None:
             names.add(self._mark_path)
-        names = frozenset(names)
-        if names != getattr(self, "_rec_protected", None):
-            self._rec_protected = names
-            self.recorder.protect(names)
+        shown = frozenset([w.path for w in RecordingsTab._previews(self)] + ([opening] if opening else []))
+        if (names, shown) != getattr(self, "_rec_protected", None):
+            self._rec_protected = frozenset(names), shown
+            self.recorder.protect(*self._rec_protected)
+
+    def _previews(self) -> list:
+        """FSC-0086: the small editors and players open on the page, from being put there until another takes the place."""
+        there = []
+        for host, w in getattr(self, "_rec_previews", ()):
+            try:
+                w.isVisible()
+            except RuntimeError:                               # gone with its page
+                continue
+            if host.content is w:
+                there.append((host, w))
+        self._rec_previews = there
+        return [w for _host, w in there]
 
     # ---- 1.15: the recording card
     def _rec_card_tick(self):
@@ -1669,8 +1683,12 @@ class RecordingsTab:
         model, how = self._clip_preview_place()
         if self.qt.host(str(model)) is not host:               # the view changed while the file was read
             return
-        host.set_content(win)
+        self._preview_put(host, win)
         model.pack(**how)
+
+    def _preview_put(self, host, win):
+        host.set_content(win)
+        self._rec_previews = [*getattr(self, "_rec_previews", ()), (host, win)]
 
     def _copy_file(self, path, name):
         """1.8.60: the file onto the clipboard – Ctrl+V in Discord or Explorer pastes it."""
@@ -2391,6 +2409,7 @@ class RecordingsTab:
     def _clip_window(self, r, path, **extra):
         """The compact editor (``compact=True``, beside a table) or, 1.16, the full editor window
         (qt_editor.EditorWindow) for recording ``r`` at ``path``."""
+        self._rec_protect(path)                                  # FSC-0086: before it is open, not at the next tick
         from .clipedit import ANALYSIS_DIR, CLIPS_DIR, renewed_boxes
         kept, on = renewed_boxes(self.settings.get("clip_censor_boxes")), bool(self.settings.get("clip_censor_on", False))   # 1.7.2
         hide = {"censor_boxes": kept, "censor_on": on, "censor_style": str(self.settings.get("clip_censor_style", "pixel"))}
@@ -2484,7 +2503,7 @@ class RecordingsTab:
                                 autoplay=(tiles or at is not None) and not self._hist and self._rec_on_display(),
                                 player_only=tiles, start_at=at,
                                 on_step=lambda d: self._tile_step("rec", d), on_close=lambda: self._tile_close("rec"))
-        host.set_content(win)
+        self._preview_put(host, win)
         model.pack(**how)
 
     def _probe_then(self, kind, path, done):

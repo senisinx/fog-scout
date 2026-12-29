@@ -1351,6 +1351,7 @@ class Recorder(threading.Thread):
         self._filed = {}                    # 1.62.9: place (_place) -> index name of the round filed last there: cleaning up …
         #                                     … never takes it
         self._protected = frozenset()  # 1.55.1: files the app uses (upload queue, open editors) – never pruned
+        self._shown = frozenset()      # FSC-0086: … and those open on its page (protect)
         self._use_lock = threading.Lock()    # FSC-0073: _protected and _going change together – never held at the disk
         self._going = frozenset()    # … names of the recording that cleaning up deletes now (_claim)
         self._volumes = {}           # … path of a folder -> the place (place_of) it was found for last (_place)
@@ -1515,13 +1516,15 @@ class Recorder(threading.Thread):
         """1.29: put back what apply_quality changed (``before`` from its event)."""
         self.cmds.put(("quality", dict(before or {}, restore=True)))
 
-    def protect(self, names):
+    def protect(self, names, shown=()):
         """1.55.1 (audit E-1): the files the app uses now – queued for YouTube (index names as Job.rel) or open in
         an editor (absolute paths). Pruning (room, farming days) skips their recordings. FSC-0032: None = not known
-        yet – no recording is pruned until they are. FSC-0071: counts at once, also for a cleaning up under way (_used)."""
+        yet – no recording is pruned until they are. FSC-0071: counts at once, also for a cleaning up under way (_used).
+        ``shown`` (FSC-0086): files open on the recordings page, in the small editor or the player above the tiles. Pruning
+        skips them too; by hand they can be deleted – what is marked there is always open."""
         names = None if names is None else frozenset(str(n) for n in names if n)
         with self._use_lock:
-            self._protected = names
+            self._protected, self._shown = names, frozenset(str(n) for n in shown if n)
 
     def deleting(self, name: str) -> bool:
         """FSC-0073: cleaning up has begun to delete the recording ``name``: whoever protected it just now came too late."""
@@ -1575,7 +1578,7 @@ class Recorder(threading.Thread):
         """For ``prune``/``prune_farming``: the files in use at the moment it is asked, and ``new``."""
         def now():
             names = self._protected
-            return None if names is None else names.union(new)
+            return None if names is None else names.union(new, self._shown)
         return now
 
     def quit(self):
@@ -1962,7 +1965,7 @@ class Recorder(threading.Thread):
     def _by_hand(self, folder, r, refused) -> bool:
         """FSC-0073: may ``r`` go, which the user deletes by hand? Not while it waits for its upload or is open in an editor
         (protect, _claim) – then he is told so: ``refused`` with the reason. After True: _by_hand_done."""
-        if self._claim(r, _used_now(folder, self._used())):
+        if self._claim(r, _used_now(folder, lambda: self._protected)):
             return True
         self._warn(_(refused, file=os.path.basename(r.file), error=_("die Warteschlange ist gerade nicht lesbar")
                      if self._protected is None else _("wartet auf den YouTube-Upload oder ist in einem Editor offen")))
