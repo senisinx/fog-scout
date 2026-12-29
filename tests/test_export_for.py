@@ -55,7 +55,7 @@ def test_a_clip_for_discord_is_marked_and_not_uploaded_by_itself(tmp_path, share
     app = SimpleNamespace(recorder=SimpleNamespace(folder=lambda: str(tmp_path), add_clip=lambda **m: added.append(m)),
                           _in_clips=lambda _p: True, _yt_auto_clip=lambda name, *a, **k: sent.append(name))
     r = SimpleNamespace(t=1.0, map_id="", label="", role="", killer="", farming=False)
-    win = SimpleNamespace(saved_mix={}, saved_seconds={out: 3.0}, saved_shared={out: shared})
+    win = SimpleNamespace(saved_mix={}, saved_seconds={out: 3.0}, saved_shared={out: shared}, saved_key={out: None})
     RecordingsTab._clip_saved(app, r, out, win)
     assert added[0]["shared"] is shared and sent == ([] if shared else [out])
 

@@ -109,7 +109,7 @@ def _save(qapp, app, win, asked=False):
     assert _pump(qapp, lambda: app.saved), win.status.text()
     [d] = app.saved
     assert app.queued == [d["mix"]]
-    return d["mix"], os.path.join(obsrec.clips_dir(app.folder), d["file"])
+    return d["mix"], os.path.join(app.folder, d["key"].rel)
 
 
 @pytest.mark.parametrize("kind, kw, certain", [
