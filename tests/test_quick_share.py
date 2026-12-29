@@ -593,6 +593,18 @@ def test_without_encoding_is_for_the_whole_recording_only(shared, settings, writ
     assert names() == []
     win.timeline.set_range(0.0, win.info.duration)
     assert len(names()) == 2
+    for key, mods in ((Qt.Key_End, Qt.NoModifier), (Qt.Key_Left, Qt.ControlModifier), (Qt.Key_O, Qt.NoModifier)):
+        QTest.keyClick(win, key, mods)
+    assert win.timeline.end == pytest.approx(win.info.duration - 1 / 30) and names() == []       # one picture is off
+    win.timeline.set_range(0.0, win.info.duration)
+    for key, mods in ((Qt.Key_Home, Qt.NoModifier), (Qt.Key_Right, Qt.ControlModifier), (Qt.Key_I, Qt.NoModifier)):
+        QTest.keyClick(win, key, mods)
+    assert names() == []
+    QTest.keyClick(win, Qt.Key_Home)
+    QTest.keyClick(win, Qt.Key_I)
+    QTest.keyClick(win, Qt.Key_End)
+    QTest.keyClick(win, Qt.Key_O)
+    assert len(names()) == 2
     assert [m for m, _t, _n in written.calls] == ["copy", "exact"]
 
 

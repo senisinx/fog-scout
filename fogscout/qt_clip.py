@@ -3356,8 +3356,8 @@ class ClipWindow(ClipBase):
         super()._export_menu()
 
     def _whole(self) -> bool:
-        """The clip is the whole recording."""
-        return self.timeline.start <= 0.001 and self.timeline.end >= (self.info.duration or 0.0) - 0.05
+        """The clip is the whole recording – all of it: a picture that was left off is one nobody wants in the file."""
+        return self.timeline.start <= 0.001 and self.timeline.end >= (self.info.duration or 0.0) - 0.001
 
     def _offers(self, purpose):
         """Copied without encoding, a stretch begins at the key frame before it: with pictures and sound nobody looked at."""
