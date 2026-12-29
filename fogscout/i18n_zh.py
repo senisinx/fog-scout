@@ -3397,8 +3397,8 @@ T = {
         '麦克风',
     'Spiel':
         '游戏',
-    'Nimmt auf – seit dem Ende des Ladebildschirms, wartet auf das Map-Banner':
-        '录制中：自加载界面结束起，正在等待地图横幅',
+    'Nimmt auf – seit dem Ladebildschirm, wartet auf das Map-Banner':
+        '录制中：自加载界面起，正在等待地图横幅',
     'Nimmt die Runde auf (seit dem Ladebildschirm)':
         '正在录制对局（自加载界面起）',
     'OBS hat den Puffer nicht gespeichert':
@@ -3511,14 +3511,16 @@ T = {
         '{name} – 无声',
     'Nur der Ton von Dead by Daylight – OBS-Spur 2.':
         '只有 Dead by Daylight 的声音 – OBS 音轨 2。',
+    'Match nicht gestartet':
+        '对局未开始',
     'Unbekannte Map':
         '未知地图',
     'Wiederholungspuffer in OBS läuft nicht':
         'OBS 的回放缓存未运行',
     'Übriger Desktop-Ton':
         '其他桌面声音',
-    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet OBS schon, wenn der Ladebildschirm nach der Lobby endet – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“.':
-        '地图横幅在出生几秒后才出现。勾选此框后，大厅之后的加载界面一结束 OBS 就开始录制，不含大厅，包含出生画面。之后由横幅为录像命名。如果 3 分钟内没有横幅，录制结束并命名为“未知地图”。',
+    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet OBS schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.':
+        '地图横幅在出生几秒后才出现。勾选此框后，大厅之后的加载界面一出现 OBS 就开始录制，不含大厅，包含出生画面。之后由横幅为录像命名。如果加载后 3 分钟内没有横幅，录制结束并命名为“未知地图”。如果加载后返回大厅，录像命名为“对局未开始”。',
     'F8 sichert den Wiederholungspuffer von OBS und legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die Einzelspuren des Puffers für den Clip-Editor. Der Wiederholungspuffer muss in OBS eingerichtet sein. Die Marke in der Rundenaufnahme setzt F8 weiterhin.':
         'F8 保存 OBS 的回放缓存，并将其最后几秒作为 MP4 放入“Clips”文件夹，画面不重新编码，几秒钟即可完成。音轨 1 是下面选择的混音（在任何地方都能播放），其后是缓存自身的音轨，供片段编辑器使用。回放缓存需要在 OBS 中设置。F8 仍会在对局录像中设置标记。',
     'Das Programm legt in der aktuellen OBS-Szene je eine Anwendungs-Audioaufnahme für DBD und Discord an (einmalig) und schaltet die Tonquellen wie gewählt stumm oder laut – beim Start von DBD und bei jeder Änderung hier, auch mitten in der Runde. Aufnehmen tut OBS, das Programm fasst DBD nicht an. Braucht OBS 28 oder neuer.':

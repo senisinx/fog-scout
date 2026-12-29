@@ -3397,8 +3397,8 @@ T = {
         'Microfono',
     'Spiel':
         'Gioco',
-    'Nimmt auf – seit dem Ende des Ladebildschirms, wartet auf das Map-Banner':
-        'Registrazione – dalla fine della schermata di caricamento, in attesa del banner della mappa',
+    'Nimmt auf – seit dem Ladebildschirm, wartet auf das Map-Banner':
+        'Registrazione – dalla schermata di caricamento, in attesa del banner della mappa',
     'Nimmt die Runde auf (seit dem Ladebildschirm)':
         'Registrazione del round (dalla schermata di caricamento)',
     'OBS hat den Puffer nicht gespeichert':
@@ -3511,14 +3511,16 @@ T = {
         '{name} – muto',
     'Nur der Ton von Dead by Daylight – OBS-Spur 2.':
         "Solo l'audio di Dead by Daylight – traccia OBS 2.",
+    'Match nicht gestartet':
+        'Partita non iniziata',
     'Unbekannte Map':
         'Mappa sconosciuta',
     'Wiederholungspuffer in OBS läuft nicht':
         'Il buffer di replay di OBS non è attivo',
     'Übriger Desktop-Ton':
         'Altro audio desktop',
-    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet OBS schon, wenn der Ladebildschirm nach der Lobby endet – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“.':
-        'Il banner della mappa arriva qualche secondo dopo lo spawn. Con questa casella OBS parte appena finisce la schermata di caricamento dopo la lobby – niente lobby, con lo spawn. Il banner dà poi il nome alla registrazione. Senza banner per 3 minuti la registrazione termina e si chiama «Mappa sconosciuta».',
+    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet OBS schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.':
+        'Il banner della mappa arriva qualche secondo dopo lo spawn. Con questa casella OBS parte appena compare la schermata di caricamento dopo la lobby – niente lobby, con lo spawn. Il banner dà poi il nome alla registrazione. Senza banner per 3 minuti dopo il caricamento la registrazione termina e si chiama «Mappa sconosciuta». Se il caricamento riporta alla lobby, termina come «Partita non iniziata».',
     'F8 sichert den Wiederholungspuffer von OBS und legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die Einzelspuren des Puffers für den Clip-Editor. Der Wiederholungspuffer muss in OBS eingerichtet sein. Die Marke in der Rundenaufnahme setzt F8 weiterhin.':
         "F8 salva il buffer di replay di OBS e mette i suoi ultimi secondi come MP4 nella cartella «Clips» – immagine senza ricodifica, pochi secondi di lavoro. La traccia 1 è il mix audio scelto sotto (si riproduce ovunque), dietro ci sono le tracce del buffer per l'editor di clip. Il buffer di replay va configurato in OBS. F8 imposta comunque il segno nella registrazione del round.",
     'Das Programm legt in der aktuellen OBS-Szene je eine Anwendungs-Audioaufnahme für DBD und Discord an (einmalig) und schaltet die Tonquellen wie gewählt stumm oder laut – beim Start von DBD und bei jeder Änderung hier, auch mitten in der Runde. Aufnehmen tut OBS, das Programm fasst DBD nicht an. Braucht OBS 28 oder neuer.':
