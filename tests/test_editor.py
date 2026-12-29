@@ -831,7 +831,7 @@ def test_editor_sliders_draw_a_thin_track_not_a_grey_box(qapp):
             filled = {img.pixelColor(round(10 * r), y).name() for y in range(img.height())}
             frame.close()
             assert 0 < track <= 6 * r < img.height(), (dark, enabled, track, img.height(), r)
-            assert (c["accent"] if enabled else c["border"]) in filled
+            assert (c["dim"] if enabled else c["border"]) in filled                          # FSC-0080: filled with the accent is only the export
 
 
 def test_stepping_on_shows_cached_pictures_without_a_new_decode(qapp, clip, tmp_path, monkeypatch):

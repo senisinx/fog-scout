@@ -26,6 +26,7 @@ from .i18n import N_, _
 from .editorclaude import ClaudeMixin
 from .editorcolumn import FOLDS, SECTIONS, TOOL_PAGE, ColumnMixin, column_qss
 from .editorinputs import InputMixin
+from .editorinsert import InsertMixin, PictureMenu
 from .editormoments import MomentsMixin
 from .editormontage import MontageMixin
 from .editormusic import MusicMixin
@@ -39,7 +40,7 @@ from .qt_timeline import MARK_KINDS, MarkLegend, SequenceTimeline
 
 log = logging.getLogger(__name__)
 LIB_W, INSP_W = 270, 330            # px: the side panels at first
-TL_H = 215                          # px: the timeline panel at first
+TL_H = 230                          # px: the timeline panel at first: its three tracks whole, over the scroll bar
 MIN_W, MIN_H = 1024, 640
 SHUTTLE_MAX = 4.0                   # 1.40: L pressed again doubles the preview's tempo up to this
 TOOL_ICONS = {"arrow": "arrow", "line": "line", "rect": "rect", "ellipse": "ellipse", "free": "free", "text": "text"}
@@ -230,6 +231,8 @@ QFrame#viewer {{ background: {c['bg']}; border: none; }}
 QFrame#statusbar {{ background: {c['panel']}; border-top: 1px solid {c['border']}; }}
 QMenu {{ background: {c['panel']}; border: 1px solid {c['border']}; padding: 4px; }}   /* FSC-0080: a line that is off looks off */
 QMenu::item {{ color: {c['fg']}; background: transparent; padding: 6px 22px 6px 30px; border-radius: {RADIUS['s']}px; }}
+QMenu#insert::item {{ padding-left: 10px; }}
+QMenu#insert::icon {{ padding-left: 12px; }}
 QMenu::item:selected {{ background: {c['hover']}; color: {c['head']}; }}
 QMenu::item:disabled {{ color: {c['fg_dis']}; background: transparent; }}
 QMenu::separator {{ height: 1px; background: {c['border']}; margin: 4px 8px; }}
@@ -252,21 +255,21 @@ QLineEdit#search:focus {{ border-color: {c['accent']}; }}  /* 1.22.3: the ID rul
 QToolButton#toolbtn {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['m']}px; padding: 3px; color: {c['fg']}; }}
 QToolButton#toolbtn:hover {{ background: {c['hover']}; }}
 QToolButton#toolbtn:pressed {{ background: {c['press']}; }}
-QToolButton#toolbtn:checked {{ background: {c['accent']}; border-color: {c['accent']}; }}
+QToolButton#toolbtn:checked {{ background: {c['btn']}; border-color: {c['accent']}; }}
 QToolButton#toolbtn:disabled {{ background: transparent; color: {c['fg_dis']}; }}
 QToolButton#toolbtn::menu-indicator {{ image: none; }}
 QToolButton#quietbtn {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['m']}px; padding: 3px; }}
 QToolButton#quietbtn:hover {{ background: {c['hover']}; }}
 QToolButton#quietbtn:checked {{ background: {c['field']}; border-color: {c['border']}; }}
-QToolButton#playbtn {{ background: {c['accent']}; border: 1px solid {c['accent']}; border-radius: 18px; padding: 0; }}
-QToolButton#playbtn:hover {{ background: {c['accent_hover']}; }}
+QToolButton#playbtn {{ background: {c['btn']}; border: 1px solid {c['border']}; border-radius: 18px; padding: 0; }}
+QToolButton#playbtn:hover {{ background: {c['btn_hover']}; }}
 QToolButton#playbtn:disabled {{ background: {c['btn_dis']}; border-color: {c['border']}; }}
 QSplitter::handle {{ background: {c['border']}; }}
 QSplitter::handle:horizontal {{ width: 1px; }}
 QSplitter::handle:vertical {{ height: 1px; }}
-QSplitter::handle:hover {{ background: {c['accent']}; }}
+QSplitter::handle:hover {{ background: {c['handle']}; }}
 QFrame#noticebar {{ background: {c['field']}; border: none; border-bottom: 1px solid {c['border']};
-    border-left: 3px solid {c['accent']}; }}
+    border-left: 3px solid {c['line']}; }}
 QFrame#noticebar QLabel {{ color: {c['head']}; }}
 QLabel#savestatus {{ color: {c['dim']}; padding: 0 4px; }}
 QFrame#keyhelp {{ background: {c['panel']}; border: 1px solid {c['border']}; border-radius: {RADIUS['xl']}px; }}
@@ -279,11 +282,19 @@ QFrame#inspector QPushButton, QFrame#panel QPushButton {{ padding: 4px 10px; }}
 QFrame#inspector QComboBox {{ padding: 3px 26px 3px 8px; }}
 QFrame#inspector QLineEdit {{ padding: 4px 8px; }}
 QSlider::groove:horizontal {{ height: 4px; background: {c['border']}; border-radius: {RADIUS['xs']}px; }}
-QSlider::sub-page:horizontal {{ background: {c['accent']}; border-radius: {RADIUS['xs']}px; }}
+QSlider::sub-page:horizontal {{ background: {c['dim']}; border-radius: {RADIUS['xs']}px; }}
 QSlider::handle:horizontal {{ width: 14px; height: 14px; margin: -5px 0; border-radius: 7px; background: {c['head']};
     border: 1px solid {c['border']}; }}
-QSlider::handle:horizontal:hover {{ background: {c['accent']}; }}
+QSlider::handle:horizontal:hover {{ background: {c['fg']}; }}
 QSlider::sub-page:horizontal:disabled {{ background: {c['border']}; }}
+QPushButton[class="seg"] {{ background: {c['btn']}; color: {c['fg']}; border-color: {c['border']}; }}  /* FSC-0080: a button like the others */
+QPushButton[class="seg"]:hover {{ background: {c['btn_hover']}; }}
+QPushButton[class="seg"]:checked {{ background: {c['btn']}; color: {c['head']}; border-color: {c['accent']}; }}
+QPushButton[class="seg"]:disabled {{ background: {c['btn_dis']}; color: {c['fg_dis']}; }}
+QFrame#panel QPushButton#primary:enabled, QFrame#noticebar QPushButton#primary:enabled {{ background: {c['btn']}; color: {c['head']};
+    border-color: {c['accent']}; }}  /* filled is only the export */
+QFrame#panel QPushButton#primary:hover, QFrame#noticebar QPushButton#primary:hover {{ background: {c['btn_hover']}; }}
+QCheckBox::indicator:checked:enabled {{ background: transparent; image: url("{qt_theme.ui_icon('check', c['accent'])}"); }}
 QListView#media {{ background: transparent; border: none; outline: 0; }}
 QListWidget#marks {{ background: {c['field']}; border: 1px solid {c['border']}; border-radius: {RADIUS['m']}px; padding: 2px; outline: 0; }}
 QListWidget#marks::item {{ padding: 4px 6px; border-radius: {RADIUS['s']}px; }}
@@ -370,7 +381,7 @@ class Section(QFrame):
         return r
 
 
-class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMixin, MusicMixin, ProjectMixin, ClipBase):
+class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMixin, MontageMixin, MusicMixin, ProjectMixin, ClipBase):
     """The full editor – see the module's docstring. ``media`` = the App's list of MediaItems for the library
     (callable), ``on_open(item, window)`` = the App opens another recording (a new window; ``window`` = this one, to
     be replaced when nothing was edited here), ``cache_dir`` = where the library's pictures are kept,
@@ -424,6 +435,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
     # ---- set-up
     def _ready(self, ok: bool):
         self.timeline.set_duration(self.info.duration, self.info.fps)
+        self.timeline.set_source(0, name=os.path.splitext(os.path.basename(self.path))[0])   # FSC-0080: its name on the clips
         self.timeline.set_marks(self.marks)
         self._input_timeline(0)                          # 1.39.1: how busy the keys were
         if not ok:
@@ -504,7 +516,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         c = self.colours
         b = QToolButton()
         b.setObjectName("quietbtn" if quiet else "toolbtn")
-        b.setIcon(qt_icons.icon(name, c["fg"], c["head"], c["fg_dis"], c["accent"] if quiet else c["on_accent"],
+        b.setIcon(qt_icons.icon(name, c["fg"], c["head"], c["fg_dis"], c["head"],
                                 size=size, ratio=self.ratio))
         b.setIconSize(QSize(size, size))
         b.setToolTip(tip)
@@ -523,7 +535,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         lay.setContentsMargins(12, 0, 12, 0)
         lay.setSpacing(6)
         logo = QLabel()
-        logo.setPixmap(qt_icons.pixmap("compass", c["accent"], 20, self.ratio))
+        logo.setPixmap(qt_icons.pixmap("compass", c["head"], 20, self.ratio))
         logo.setFixedSize(22, 22)
         lay.addWidget(logo)
         brand = QLabel(_("Fog Scout · Editor"))
@@ -603,6 +615,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         self.preview.drawing_ended.connect(lambda: self.tool_btn.setChecked(False))
         self.preview.beside_boxes.connect(lambda: self._set_mode("select"))
         self.preview.box_menu.connect(self._box_menu)
+        self._insert_init()                                                  # FSC-0080: a click on free picture
         lay.addWidget(self.preview, 1)
         lay.addWidget(self._build_transport(c))
         return box
@@ -640,8 +653,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         self.play_btn.setFocusPolicy(Qt.NoFocus)
         self.play_btn.setToolTip(_("Abspielen / Pause (Leertaste)"))
         self.play_btn.clicked.connect(self.toggle_play)
-        self._play_icons = (qt_icons.icon("play", c["on_accent"], size=20, ratio=self.ratio),
-                            qt_icons.icon("pause", c["on_accent"], size=20, ratio=self.ratio))
+        self._play_icons = (qt_icons.icon("play", c["head"], size=20, ratio=self.ratio),
+                            qt_icons.icon("pause", c["head"], size=20, ratio=self.ratio))
         self.play_btn.setIcon(self._play_icons[0])
         self.b_fwd5 = self._tool("forward", _("5 Sekunden vor (Shift+→)."), lambda: self.step(STEP_BIG))
         self.b_end = self._tool("to_end", _("Zum Ende (Ende)."), lambda: self.goto(self.timeline.total()))
@@ -943,10 +956,13 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
 
     def insert_hold(self):
         """1.19 (P): a still of the picture at the playhead, as long as the box says."""
+        self._hold_at(self.pos)
+
+    def _hold_at(self, at: float):
         if not self.parts:
             return
         seconds = float(self.hold_box.currentData() or 2.0)
-        parts, j = sequence.insert_hold(self.parts, self.pos, seconds)
+        parts, j = sequence.insert_hold(self.parts, at, seconds)
         if j is None:
             return
         self.parts = parts
@@ -1994,6 +2010,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
             self._zoom_leave()
             if self._short_view:                              # 1.20: tools work on the recording's picture
                 self.short_view_box.setChecked(False)
+        if mode == "select" != self.mode:
+            self.preview.mark_shape(None)                     # FSC-0080: with the pointer only what is taken there is marked
         self.mode = mode
         if mode != "crop" and self.crop_btn.isChecked():
             self.crop_btn.setChecked(False)
@@ -2475,6 +2493,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
     def _clip_selected(self, i):
         if self._zoom_edit is not None and self._zoom_edit[0] != i:
             self._zoom_leave()                          # 1.19: the zoom frame belongs to the clip it was opened on
+        if i is not None and self.mode == "select":
+            self.preview.mark_shape(None)               # FSC-0080: Entf means the clip now
         self._inspector_refresh()
 
     def _timeline_pick(self, ident, t, i):
@@ -2689,7 +2709,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         for c, b in self.colour_btns.items():
             b.setChecked(c == colour)
         self.preview.pen["colour"] = colour
-        sel = self.preview.selected_shape()
+        sel = self.preview.shape_marked()
         if sel is not None:
             sel.colour = colour
             self.preview.replace_selected_shape(sel)
@@ -2698,7 +2718,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         i = int(self.draw_size_box.currentData() or 0)
         self.preview.pen["size"] = annotate.SIZES[i]
         self.preview.pen["text_size"] = annotate.TEXT_SIZES[i]
-        sel = self.preview.selected_shape()
+        sel = self.preview.shape_marked()
         if sel is not None:
             sel.size = annotate.TEXT_SIZES[i] if sel.kind == "text" else annotate.SIZES[i]
             self.preview.replace_selected_shape(sel)
@@ -2710,26 +2730,27 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         return (None, None) if dur is None else (t, min(sdur or t + dur, t + float(dur)))
 
     def _draw_when(self, _i):
-        sel = self.preview.selected_shape()
+        sel = self.preview.shape_marked()
         if sel is not None and (self._picture_at()[0] is not None or self.draw_when_box.currentData() is None):
             sel.t0, sel.t1 = self._times_from_here()
             self.preview.replace_selected_shape(sel)
 
     def _draw_text_edited(self, text):
         self.preview.pen["text"] = text
-        sel = self.preview.selected_shape()
+        sel = self.preview.shape_marked()
         if sel is not None and sel.kind == "text":
             sel.text = text or " "
             self._commit_key = ("text", self.preview.shape_sel)
             self.preview.replace_selected_shape(sel)
 
     def _draw_picked(self, i):
-        sel = self.preview.selected_shape()
+        sel = self.preview.shape_marked()
         if sel is not None and sel.kind == "text":
             self.draw_text.setText(sel.text)
 
     def _draw_remove(self):
-        self.preview.remove_selected_shape()
+        if self.preview.shape_marked() is not None:                 # FSC-0080: never one that is not seen
+            self.preview.remove_selected_shape()
 
     def _draw_clear(self):
         if self.preview.shapes:
@@ -2883,8 +2904,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         self.preview.selected = i
         self.preview.update()
         self._censor_hint()
-        box, menu = list(self.preview.boxes[i]), QMenu(self)
-        menu.setAttribute(Qt.WA_DeleteOnClose)
+        box, menu = list(self.preview.boxes[i]), PictureMenu(self)
 
         def entry(label, run, on=True):
             def act(_c=False):
@@ -3132,7 +3152,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         elif k in (Qt.Key_Minus, Qt.Key_Underscore):
             self.timeline.zoom_out()
         elif k in (Qt.Key_Delete, Qt.Key_Backspace):
-            if self.preview.shape_tool and self.preview.selected_shape():
+            if self.preview.shape_marked() is not None:
                 self.preview.remove_selected_shape()                # 1.12: a drawing
             elif self.preview.editing and self.preview.selected is not None:
                 self.preview.remove_selected()

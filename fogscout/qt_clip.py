@@ -614,6 +614,7 @@ class PreviewView(QWidget):
     source_changed = Signal()             # FSC-0039: the picture on display is one of another recording
     box_pressed = Signal(int)             # FSC-0080 (``box_click``): a box was clicked without the tool – it is wanted
     box_menu = Signal(int, object)        # … and right-clicked, at this place of the screen (QPoint)
+    free_click = Signal(object, object)   # … free picture was clicked: what ``new_spot`` said of it, the place (QPoint)
     HANDLE = 10
     MIN_BOX = 0.01                        # fractions of the picture: smaller drags are dropped
 
@@ -654,6 +655,9 @@ class PreviewView(QWidget):
         self.new_times = lambda: (None, None)   # (t0, t1) a new drawing gets (the clip editor: from the picture shown)
         self.new_src = lambda: 0                # 1.22: the montage recording a new drawing belongs to
         self.now_src = 0                        # 1.22: the recording shown (drawings of others stay hidden)
+        self.new_spot = lambda place, room: None   # FSC-0080: what a click on free picture means (None: nothing)
+        self.closing = None               # (time, place on the screen) of the press that closed a menu over the picture
+        self._free = None                 # (press point, spot) of a press on free picture, until the button is let go
         self._layer = None                # (key, QImage) of the drawings at the drawn size
         self.source_size = None           # (w, h) of the real picture when the frame is a smaller copy of it
         self.plain = False                # 1.16: the editor's viewer – a flat dark area instead of the card frame
@@ -720,6 +724,7 @@ class PreviewView(QWidget):
     def cancel_gesture(self) -> bool:
         """1.18 (Esc): a drag under way ends and leaves nothing behind – no signal, so no undo step; False when there
         was none. The release that follows finds no drag and does nothing."""
+        self._free = None
         if not self._drag:
             return False
         self._drag = None
@@ -762,7 +767,10 @@ class PreviewView(QWidget):
             r = self._box_rect(box)
             if i == moved or len(box) != 4 or not r.intersects(view) or not clipedit.has_box(self.last_time, box):
                 continue
-            top = r.top() - tall if r.top() - tall >= view.top() else min(max(r.top(), view.top()), view.bottom() - tall)
+            top = r.top() - tall
+            if top < view.top():                                 # no room above: in the box, below a small one
+                small = r.height() < tall + 3 * self.HANDLE and r.bottom() + self.HANDLE + tall <= view.bottom()
+                top = r.bottom() + self.HANDLE if small else min(max(r.top(), view.top()), view.bottom() - tall)
             tag = QRectF(max(view.left(), min(r.left(), view.right() - wide)), top, wide, tall)
             out.append((i, tag, QRectF(tag.right() - tall, top, tall, tall)))
         return out
@@ -927,6 +935,20 @@ class PreviewView(QWidget):
             self._layer = None
             self.update()
             self.shapes_changed.emit()
+
+    def shape_marked(self):
+        """FSC-0080: the picked drawing as far as it is marked in the picture: with a drawing tool, with the pointer only at
+        its own time – Entf never takes one that is not seen."""
+        sel = self.selected_shape()
+        if sel is None or self.shape_tool:
+            return sel
+        free = self.box_click and self.overlays and not self.editing and not self.crop_edit
+        return sel if free and any(s is sel for s in self._shown_shapes()) else None
+
+    def mark_shape(self, i):
+        if i != self.shape_sel:
+            self.shape_sel = i
+            self.update()
 
     def remove_selected_shape(self) -> bool:
         if self.selected_shape() is None:
@@ -1154,7 +1176,7 @@ class PreviewView(QWidget):
         if active is not None and any(s is active for s in shown):
             self._draw_layer(p, f, rec, self._shape_image(size, [active]))
         sel = active if active is not None and self._drag and self._drag[0] == "shape_move" else self.selected_shape()
-        if sel is not None and self.shape_tool is not None:
+        if sel is not None and (sel is active or self.shape_marked() is not None):
             x0, y0, x1, y1 = annotate.bounds(sel, int(f.width()), int(f.height()))
             kx, ky = rec.width() / max(1.0, f.width()), rec.height() / max(1.0, f.height())
             p.setPen(QPen(accent, 1, Qt.DashLine))
@@ -1242,14 +1264,40 @@ class PreviewView(QWidget):
 
     def contextMenuEvent(self, e):
         """FSC-0080: right click on a box (``box_menu``); elsewhere there is none."""
-        i = None
+        i, spot = None, None
         if self.box_click and not self._drag:
             tag = self._tag_at(QPointF(e.pos())) if self.accepts() else None
             i = tag[0] if tag else self._box_at(QPointF(e.pos()))
-        if i is None:
-            super().contextMenuEvent(e)
-        else:
+            spot = self._spot_at(QPointF(e.pos())) if i is None else None
+        if i is not None:
             self.box_menu.emit(i, e.globalPos())
+        elif spot is not None:
+            self.free_click.emit(spot, e.globalPos())
+        else:
+            super().contextMenuEvent(e)
+
+    def _spot_at(self, pt):
+        """FSC-0080: ``new_spot`` of the picture at ``pt``; None beside it, while the crop or a drawing tool is on and when
+        nothing can be put on this picture."""
+        view = self.view_rect()
+        if self._img is None or self.crop_edit or self.shape_tool or not self.overlays or not self.accepts() \
+                or not view.contains(pt):
+            return None
+        rec = self.recording_rect()
+        room = view.intersected(rec)
+        return self.new_spot(self._to_frac(pt), ((room.left() - rec.left()) / rec.width(), (room.top() - rec.top()) / rec.height(),
+                                                 room.width() / rec.width(), room.height() / rec.height()))
+
+    def _press_shape(self, pt) -> bool:
+        """FSC-0080: a press on a drawing with the pointer takes it: marked, and moved by the same press."""
+        i = self._shape_hit(pt) if self.box_click and self.overlays and self.shapes and self.view_rect().contains(pt) else None
+        if i is None:
+            return False
+        self.shape_sel = i
+        self._drag = ("shape_move", self._to_frac(pt), self.shapes[i], self.shapes[i])
+        self.shape_picked.emit(i)
+        self.update()
+        return True
 
     def _press_box(self, pt) -> bool:
         """FSC-0080: a press without a tool – on a box it asks for the tool (``box_pressed``) and picks the box; True when
@@ -1320,6 +1368,10 @@ class PreviewView(QWidget):
             self.update()
             return True
         return False
+
+    def put_shape(self, shape, src):
+        """FSC-0080: a finished drawing of the recording ``src``, marked."""
+        self._new_shape(shape, ((shape.t0, shape.t1), src))
 
     def _new_shape(self, shape, of=None):
         times, src = of or (self.new_times(), self.new_src())
@@ -1392,12 +1444,23 @@ class PreviewView(QWidget):
         return True
 
     def mousePressEvent(self, e):
+        closing, self.closing = self.closing, None
         if e.button() != Qt.LeftButton or self._img is None or not self.accepts():
+            return
+        if closing == (e.timestamp(), e.globalPosition().toPoint()):
             return
         if self._press_extra(e.position()) or self._press_tag(e.position()):
             return
         pt, picked = e.position(), None
+        self._free = None
         if not self.editing:
+            if self._press_shape(pt):
+                return
+            if self.box_click and self._box_at(pt) is None:
+                self.mark_shape(None)
+                spot = self._spot_at(pt)
+                self._free = (pt, spot) if spot is not None else None
+                return
             if not self._press_box(pt):
                 return
             picked = self.selected                  # the box seen when it was pressed: the tool shows those of other times too
@@ -1423,7 +1486,9 @@ class PreviewView(QWidget):
             if self._over_tag(e.position()):
                 return
             if (self.box_click or self.last_time) and not self.crop_edit and not self.shape_tool:
-                over = self.box_click and self._box_at(e.position()) is not None
+                pt = e.position()
+                over = self.box_click and (self._box_at(pt) is not None or bool(self.shapes) and self.overlays
+                                           and self.accepts() and self._shape_hit(pt) is not None)
                 self.setCursor(Qt.SizeAllCursor if over else Qt.ArrowCursor)
             return
         if self._drag is None:
@@ -1450,6 +1515,11 @@ class PreviewView(QWidget):
         self.update()
 
     def mouseReleaseEvent(self, e):
+        free, self._free = self._free, None
+        if free is not None and e.button() == Qt.LeftButton and self.accepts() and self._drag is None \
+                and (e.position() - free[0]).manhattanLength() < QApplication.startDragDistance():
+            self.free_click.emit(free[1], e.globalPosition().toPoint())
+            return
         if self._drag is not None and not self.accepts():     # FSC-0045: another picture or tool came under the mouse
             self._drag = self._preview_new = None
             self.update()

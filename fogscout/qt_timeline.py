@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import replace
+from functools import lru_cache
 
 from PySide6.QtCore import QMimeData, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen, QPixmap, QPolygonF
@@ -45,6 +46,15 @@ SKIM_HALF = 44                                 # 1.57.108: px left/right of the 
 CLIP_COLOURS = {True: {"video": "#355a80", "audio": "#2f6b4c", "text": "#ffffff", "label": QColor(0, 0, 0, 110)},
                 False: {"video": "#a9c4e2", "audio": "#b4dac2", "text": "#17191c", "label": QColor(255, 255, 255, 140)}}
 MUSIC_COLOURS = {True: "#6a4c93", False: "#cdb8e8"}   # 1.21: the clips on A2
+WAVE_CONTRAST = 4.0                            # FSC-0080: the waveform on its clip (was 2.1 dark, 1.3 light)
+
+
+@lru_cache(maxsize=2)
+def wave_colour(dark: bool) -> str:
+    """The clip's text colour over its strip, only as strong as WAVE_CONTRAST needs."""
+    cc = CLIP_COLOURS[bool(dark)]
+    mixes = (qt_theme.blend(cc["text"], cc["audio"], step / 100) for step in range(30, 100, 5))
+    return next((m for m in mixes if qt_theme.contrast(m, cc["audio"]) >= WAVE_CONTRAST), cc["text"])
 
 
 def _qimage(img) -> QImage:
@@ -747,9 +757,7 @@ class SequenceTimeline(QWidget):
         for x, (_t, kind, _row) in self.game_spots():                  # 1.57.135/137: the game's moments
             paint_game(p, c, x, kind)
         if self.subs:                                                 # 1.20: the short's subtitles
-            sub = QColor(c["accent"])
-            sub.setAlpha(170)
-            p.setBrush(sub)
+            p.setBrush(QColor(c["dim"]))
             for k, (a, b) in enumerate(self._shown_subs()):
                 xa, xb = self._x(a), self._x(b)
                 grabbed = self._drag is not None and self._drag[0].startswith("s_") and self._drag[1] == k
@@ -769,7 +777,7 @@ class SequenceTimeline(QWidget):
         if not faded:
             self._paint_thumbs(p, vrect, part)
             if part.hold <= 0:                                        # 1.19: a still is silent
-                self._paint_wave(p, arect, part, audio)
+                self._paint_wave(p, arect, part)
                 self._paint_inputs(p, arect, part)                    # 1.39.1
         if part.hold > 0:                                             # 1.19: a still – stripes over its picture
             p.save()
@@ -834,15 +842,13 @@ class SequenceTimeline(QWidget):
             j += 1
         p.setClipRect(QRectF(HEAD_W, 0, self._track_width(), self.height()))
 
-    def _paint_wave(self, p, r, part, fill):
+    def _paint_wave(self, p, r, part):
         wave = self.wave if part.src == 0 else self.src_wave.get(part.src, [])   # 1.22: its own recording's
         if not wave or r.width() < 2:
             return
         mid = r.center().y()
         half = r.height() / 2 - 3
-        col = QColor(fill).lighter(160 if self.dark else 85)
-        col.setAlpha(230)
-        p.setPen(QPen(col, 1))
+        p.setPen(QPen(QColor(wave_colour(bool(self.dark))), 1))
         left, right = max(int(r.left()) + 1, HEAD_W), min(int(r.right()), self.width())
         per_px = part.speed / self.scale                              # source seconds under one pixel
         n = len(wave)
@@ -866,7 +872,7 @@ class SequenceTimeline(QWidget):
         if not bins or r.width() < 2:
             return
         top = r.bottom() - self.INPUT_STRIP_H - 1
-        accent = QColor(qt_theme.colours(self.dark)["accent"])
+        busy = QColor(CLIP_COLOURS[bool(self.dark)]["text"])
         left, right = max(int(r.left()) + 1, HEAD_W), min(int(r.right()), self.width())
         per_px = part.speed / self.scale
         n = len(bins)
@@ -881,7 +887,7 @@ class SequenceTimeline(QWidget):
             v = max(bins[max(0, b0):min(n, b1)], default=0.0)
             if v <= 0:
                 continue
-            c = QColor(accent)
+            c = QColor(busy)
             c.setAlpha(int(70 + 185 * v))
             p.setBrush(c)
             p.drawRect(QRectF(x, top, 1, self.INPUT_STRIP_H))
