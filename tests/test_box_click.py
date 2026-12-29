@@ -83,7 +83,9 @@ def test_a_click_beside_the_box_changes_nothing(win):
 def test_a_box_that_is_not_seen_now_is_not_clicked(win):
     win.preview.set_box_window(0, (3.0, 4.0))                                               # the picture is second 2
     QTest.mouseClick(win.preview, Qt.LeftButton, Qt.NoModifier, _middle(win))
-    assert win.mode == "select" and _menu(win, _middle(win)) is None
+    assert win.mode == "select" and win.preview.selected is None and win.preview.boxes == [[*BOX, 3.0, 4.0]]
+    entries = _menu(win, _middle(win))                        # that of free picture, not that of the box
+    assert "Zensurkasten" in entries and not {"Löschen", "Gilt ab hier"} & entries.keys()
 
 
 @pytest.mark.parametrize("mode", ["draw", "crop"])
