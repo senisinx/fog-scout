@@ -283,14 +283,24 @@ def shared_files(folder: str, recs, gone) -> set:
 
 
 def _gone(folder: str, path: str) -> bool:
-    """FSC-0073: ``path`` is not there although its drive answers – with the drive away for a moment nothing is known of
-    its files, and the index would lose their entries for good."""
+    """FSC-0073: ``path`` is certainly not there: its folder can be listed and does not have it, or is itself missing in
+    ``folder``, which can. With the drive away for a moment, or no access, nothing is known – and the index would lose
+    the entry for good."""
+    folder, path = os.path.abspath(folder), os.path.abspath(path)
     try:
-        with os.scandir(folder) as it:
-            next(it, None)
+        os.stat(path)
+        return False
+    except FileNotFoundError:
+        pass
     except OSError:
         return False
-    return not os.path.exists(path)
+    where, name = os.path.split(path)
+    try:
+        return os.path.normcase(name) not in {os.path.normcase(n) for n in os.listdir(where)}
+    except FileNotFoundError:
+        return os.path.normcase(where) != os.path.normcase(folder) and _gone(folder, where)
+    except OSError:
+        return False
 
 
 def _delete_entry(folder: str, r: Recording, keep: set, deleted: list, failed: list) -> bool:
@@ -720,7 +730,7 @@ def select_clips(clips: list[Clip], since: float | None = None, role: str | None
             continue
         if killer and (c.role != "killer" or c.killer != killer):
             continue
-        if kind and c.kind != kind:
+        if kind and (c.kind or "clip") != kind:              # not said (load_clips): listed as what it is shown as
             continue
         out.append(c)
     return sorted(out, key=lambda c: c.t, reverse=True)
