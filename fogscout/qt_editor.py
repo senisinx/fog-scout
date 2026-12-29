@@ -31,7 +31,7 @@ from .editormusic import MusicMixin
 from .editorproject import ProjectMixin
 from .qt_clip import (CENSOR_LABELS, CONTENT_LABEL, CROP_LABELS, DRAW_TOOLS, MARK_AFTER_S, MARK_BEFORE_S, MIX_MAX,
                       SHOW_FOR, SIZE_LABELS, SPEED_LABELS, STEP_BIG, STEP_SMALL, ClipBase, PreviewView, Shown, seg_part)
-from .qt_common import OwnedLabel, guard_wheel, later
+from .qt_common import OwnedLabel, guard_wheel
 from .qt_layouts import FlowRow
 from .qt_library import MediaLibrary
 from .qt_timeline import SequenceTimeline
@@ -410,7 +410,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._refresh()
         self.goto(0.0)
         self._project_begin()                            # 1.18.1: the project is looked up in a thread
-        later(self.MEDIA_WARM_MS, self, self._media_warm)     # 1.57.149: the player loads the file now
+        QTimer.singleShot(self.MEDIA_WARM_MS, self, self._media_warm)     # 1.57.149: the player loads the file now
 
     def _build(self, mode, sound):
         c = self.colours = qt_theme.colours(self.dark)
@@ -1534,7 +1534,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
-        later(0, self, self._hint_fit)
+        QTimer.singleShot(0, self, self._hint_fit)
         if getattr(self, "key_help", None) is not None and not self.key_help.isHidden():
             self.key_help.place()
 
