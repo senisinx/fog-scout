@@ -748,8 +748,17 @@ def test_a_source_that_stays_audible_in_a_recording_is_asked_about_before_the_ex
         win.mix_boxes["other"].setChecked(False)
         win.mode_box.setCurrentIndex(win.mode_box.findData("gif"))
         assert saved() == 1                                                 # a GIF has no sound
+        n = len(made)
+        for purpose in ("discord", "youtube", "short", "fast", "exact"):    # what is made counts, not the format set
+            win.export_for(purpose)
+            assert win.notice.key == "still_heard" and len(made) == n, purpose
+            win.notice.choose("ignore")
         win.mode_box.setCurrentIndex(win.mode_box.findData("copy"))
         assert saved() == 0
+        win.notice.choose("ignore")
+        n = len(made)
+        win.export_for("gif")
+        assert win.notice.key != "still_heard" and _pump(qapp, lambda: len(made) == n + 1, seconds=20)
         win.timeline.select(1)
         win.delete_selected()
         assert saved() == 1                                                 # that recording is no longer in it

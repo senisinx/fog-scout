@@ -81,6 +81,15 @@ def test_a_box_dragged_onto_one_that_was_taken_away_here_and_back_leaves_it():
     assert kept == [a] and keep.went(kept, [beside], [b], True) == [a, b]
 
 
+def test_a_remembered_box_that_lay_on_another_one_is_still_one_of_last_time():
+    """B dragged onto A and back, then taken away here: it is there again in the next clip, as the status says."""
+    keep = keptboxes.KeptBoxes([A, B])
+    kept = keep.change([A, B], [A, B], [A, A])
+    kept = keep.change(kept, [A, A], [A, B])
+    kept = keep.change(kept, [A, B], [A])
+    assert kept == [A, B]
+
+
 def test_a_new_box_where_the_names_box_was_once_is_not_the_remembered_one():
     old = [round(v, 4) for v in (6 / 1600, 0.5, 416 / 1600, 288 / 900)]
     names, far = keptboxes.entry(old), [old[0] + 0.5, *old[1:]]
@@ -158,6 +167,14 @@ def test_not_to_be_remembered_any_more_leaves_the_one_beside_it():
     a, b = [0.1, 0.1, 0.2, 0.1], [0.1005, 0.1, 0.2, 0.1]
     keep = keptboxes.KeptBoxes([a, b])
     assert keep.change([a, b], [a, b], [b], forget=True) == [b]
+
+
+def test_not_to_be_remembered_where_the_names_box_was_once_leaves_the_one_of_today():
+    old = [round(v, 4) for v in (6 / 1600, 0.5, 416 / 1600, 288 / 900)]
+    names = keptboxes.entry(old)
+    keep = keptboxes.KeptBoxes([], known=[names])
+    kept = keep.change([names], [], [old])
+    assert keep.change(kept, [old], [], forget=True) == [names]
 
 
 def test_undo_of_a_move_onto_the_old_names_box():
@@ -306,6 +323,20 @@ def test_two_editors_do_not_take_each_others_boxes(opened, settings):
     one.preview.add_box(B)
     two.preview.add_box(C)
     assert _kept(settings) == [A, B, C]
+
+
+@needs_ffmpeg
+def test_the_status_promises_a_box_only_that_is_still_remembered(opened, settings):
+    """Another window put it there and took it away again."""
+    one = opened()
+    one.preview.add_box(B)
+    two = opened()
+    one.preview.selected = 0
+    one.preview.remove_selected()
+    assert _kept(settings) == [] and two.preview.boxes == [B]
+    two.preview.selected = 0
+    two.preview.remove_selected()
+    assert two.preview.boxes == [] and "nur in diesem Clip" not in two.status.text()
 
 
 @needs_ffmpeg
@@ -503,10 +534,11 @@ def _near(boxes, box):
 
 
 class _Box:
-    """``own``: put or moved by its window, so it has to be in the list; ``of``: the entry it came from, unmoved since."""
+    """``own``: put or moved by its window, so it has to be in the list; ``of``: the entry it came from, unmoved since;
+    ``then``: remembered when the clip was opened, wherever it is now – taken away, it is back in the next clip."""
 
-    def __init__(self, at, own=False, of=None, listed=True):
-        self.at, self.own, self.of, self.listed = list(at), own, of, listed         # not listed: a project's
+    def __init__(self, at, own=False, of=None, listed=True, then=False):
+        self.at, self.own, self.of, self.listed, self.then = list(at), own, of, listed, then         # not listed: a project's
 
 
 class _Clip:
@@ -515,7 +547,7 @@ class _Clip:
     def __init__(self, rnd, kept):
         shown = [b for b in kept if rnd.random() < 0.6]
         self.keep, self.undo, self.redo = keptboxes.KeptBoxes(shown, known=kept), [], []
-        self.boxes = [_Box(b, of=list(b)) for b in shown]
+        self.boxes, self.promised = [_Box(b, of=list(b), then=True) for b in shown], None
 
     def places(self):
         return [b.at for b in self.boxes]
@@ -525,6 +557,7 @@ class _Clip:
 
     def step(self, rnd, kept, free):
         """``free`` = called with an entry that may go now: moved or forgotten by the user."""
+        self.promised = None
         what, before, now = rnd.choice("add add drop move move limit always forget undo undo redo project".split()), self.places(), list(self.boxes)
         if what in ("undo", "redo"):
             return self.back(kept, what == "undo", free)
@@ -541,8 +574,10 @@ class _Clip:
             box = now[i]
             if what in ("drop", "forget"):
                 del now[i]
+                if what == "drop" and box.then and len(box.at) == 4:
+                    self.promised = box.at
             elif what == "move":
-                now[i] = _Box(rnd.choice(PLACES) + box.at[4:], box.listed, listed=box.listed)
+                now[i] = _Box(rnd.choice(PLACES) + box.at[4:], box.listed, listed=box.listed, then=box.then)
             else:
                 now[i] = _Box(box.at[:4] + ([1.0, 2.0] if what == "limit" else []), what == "always" or box.own, listed=box.listed)
                 if what == "always" and len(box.at) == 4:
@@ -550,6 +585,9 @@ class _Clip:
         after = [b.at for b in now]
         if after == before:
             return kept
+        for b in now:                              # of two on each other nobody can tell which one the next step means
+            if not all(o.then for o in now if o.at == b.at):
+                b.then = False
         if what == "move" and box.of and len(box.at) == 4:
             free(self, box.of, moved=True)
         elif what == "forget":
@@ -558,7 +596,7 @@ class _Clip:
         return self.keep.change(kept, before, after, what == "forget")
 
     def forget(self, kept, box, free):
-        for b in [b for b in kept if _near([b], box.at)] + [box.of] * bool(box.of):
+        for b in [b for b in kept if clipedit.has_box([b], keptboxes.place(box.at))] + [box.of] * bool(box.of):
             free(self, b)
 
     def back(self, kept, undo, free=None):
@@ -590,11 +628,16 @@ def test_no_order_of_changes_loses_a_box_or_puts_it_twice(windows, late):
             for c in [c for c in clips if c is not by]:
                 here = [b for b in c.everywhere() if _near([entry], b.at)]
                 for box in c.everywhere() if here and moved else here:              # undone, it stays where ``by`` put it
-                    box.own = False
+                    box.own = box.then = False
         for n in range(20):
             if late and n % 6 == 5 and len(clips) < windows:
                 clips.append(_Clip(rnd, kept))
-            kept = rnd.choice(clips).step(rnd, kept, free)
+            clip = rnd.choice(clips)
+            was, kept = kept, clip.step(rnd, kept, free)
+            for box in [b for c in clips if c is not clip for b in c.everywhere()]:                # its window took it out
+                if box.then and _near([b for b in was if b not in kept], box.at):
+                    box.then = False
+            assert clip.promised is None or _near(kept, clip.promised), seed             # "beim nächsten ist er wieder da"
             assert [b for b in stay if b not in kept] == [], seed
             assert [b.at for c in clips for b in c.boxes if b.own and len(b.at) == 4 and not _near(kept, b.at)] == [], seed
             assert all(b not in kept[:i] for i, b in enumerate(kept)), seed

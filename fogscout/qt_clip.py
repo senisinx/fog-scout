@@ -1928,11 +1928,12 @@ class ClipBase(QWidget):
     def _boxes_changed(self):
         before, after = self._boxes_seen, [list(b) for b in self.preview.boxes]
         kept = self._kept_list()
+        new = self._keep.change(kept, before, after, self._forgets)
         if len(after) == len(before) - 1 and not self._forgets \
-                and any(b not in after and len(b) == 4 and clipedit.has_box(self._keep.known, b) for b in before):
+                and any(b not in after and len(b) == 4 and clipedit.has_box(self._keep.known, b) and clipedit.has_box(new, b) for b in before):
             self.status.setText(_("Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da."))
         self._boxes_seen = after
-        self._keep_boxes(kept, self._keep.change(kept, before, after, self._forgets))
+        self._keep_boxes(kept, new)
         self._show_size()
 
     def _boxes_went(self, before, back: bool):
@@ -2726,12 +2727,17 @@ class ClipBase(QWidget):
         at = btn.mapToGlobal(btn.rect().bottomRight())
         menu.popup(QPoint(at.x() - menu.sizeHint().width(), at.y() + 3))
 
+    def _export_as(self, purpose=None) -> tuple:
+        """(format, target size) of an export for ``purpose`` – without one, as set in the section Export. Whoever asks what will
+        be written asks here, not the format box."""
+        return clipedit.PURPOSES.get(purpose) or (self.mode_box.currentData() or "copy", None)
+
     def save(self, *, purpose=None):
         """Export the clip: in the format set, or (FSC-0080) for ``purpose`` (clipedit.PURPOSES) – what is set stays."""
         if self._box_in_hand():
             return
         name = clipedit.NAME_CHARS.sub("", self.name_edit.text()).strip() or self._default_name()
-        mode, target = clipedit.PURPOSES.get(purpose) or (self.mode_box.currentData() or "copy", None)
+        mode, target = self._export_as(purpose)
         edit = self.edit_plan()                                   # 1.12: parts, tempo, crop, drawings, fades
         if not edit.parts:
             self.status.setText(_("Keine Clips auf der Zeitleiste."))
