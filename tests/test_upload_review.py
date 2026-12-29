@@ -514,8 +514,9 @@ def test_17_pause_sources_and_folder_come_together():
                                 recorder=types.SimpleNamespace(where=lambda: ("R", "volume|r")), settings={"rec_clip_sources": ["dbd"]})
     up.on = True
     YouTubeUpload._youtube_tick(app)
-    assert up.cmds.qsize() == 1
-    up._command(*up.cmds.get())
+    told = [up.cmds.get() for _i in range(up.cmds.qsize())]
+    assert [cmd for cmd, _arg in told] == ["pause", "state"]                 # FSC-0073: the pause before the folder is looked for
+    up._command(*told[1])
     assert (up.paused, up.sources, up.folder, up.place) == (True, ("dbd",), "R", "volume|r")
 
 

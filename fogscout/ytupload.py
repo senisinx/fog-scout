@@ -767,6 +767,8 @@ class Uploader(threading.Thread):
         self.one_sound = False            # … wanted …
         self.sources = obsrec.DEFAULT_CLIP_SOURCES     # … with these sources (rounds)
         self.paused = False
+        self.hold_back = lambda: False    # FSC-0073: the app's word whether a lobby or a round has begun, asked on this thread …
+        #                                   … right before anything goes out: ``paused`` is told only with the window's next tick
         self.jobs: list = []
         self.quota = Quota()
         self.store = store                # FSC-0032: the file of both ("" = only in memory, for the tests) …
@@ -1485,7 +1487,7 @@ class Uploader(threading.Thread):
                 self.state = "linked"
                 self._say(text, True)
             return
-        if self.paused:
+        if self.paused or self.hold_back():
             self._say(_("YouTube: {n} in der Warteschlange – wartet, bis Lobby und Runde vorbei sind", n=len(self.jobs)), True)
             return
         if now < self._retry_at:
@@ -1690,7 +1692,7 @@ class Uploader(threading.Thread):
                 raise Interrupted()
             job.size = size
             self._count(1)
-            if not self._has(job):                           # taken out while that was written
+            if not self._has(job) or self._must_stop():      # taken out, or a round began, while that was written
                 raise Interrupted()
             job.session = start_upload(access, size, metadata(job, self.privacy))
             self._sent[job.rel] = 0
@@ -1702,7 +1704,7 @@ class Uploader(threading.Thread):
                 raise OtherFile("changed while it was sent")
             return contextlib.nullcontext(fh)
         deadline = time.perf_counter() + TICK_BUDGET_S       # perf_counter: time.time()/monotonic() step 15 ms on Windows (3.12)
-        while not self.paused and self.cmds.empty():
+        while not self.paused and self.cmds.empty() and not self.hold_back():
             start = self._sent[job.rel]
             if start + CHUNK >= size and not job.ended:
                 job.ended = True
@@ -1753,8 +1755,8 @@ class Uploader(threading.Thread):
 
     # ---- the copy with one audio track (FSC-0021)
     def _must_stop(self) -> bool:
-        """A command waits that can change what is sent, or whether; the program ends."""
-        if self._leaving:
+        """A command waits that can change what is sent, or whether; a round has begun; the program ends."""
+        if self._leaving or self.hold_back():
             return True
         with self.cmds.mutex:
             return any(cmd not in ("add", "playlists") for cmd, _arg in self.cmds.queue)

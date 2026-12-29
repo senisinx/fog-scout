@@ -30,6 +30,7 @@ class YouTubeUpload:
         self._yt_sent = None                 # (paused, sources, (folder, place)) last given to the thread
         self._yt_folder, self._yt_folder_at = (None, ""), 0.0
         self._yt_queued = set()              # rels waiting (mirror of the thread's queue, for the tables)
+        self.youtube.hold_back = self._yt_round_runs
         self._youtube_setting(save=False)    # reads the queue, before the thread looks for work
         if not self.settings.get("youtube_client_id"):
             self.youtube.hold()              # started over or not readable: the choice of the sound was another one
@@ -265,11 +266,13 @@ class YouTubeUpload:
         yt = getattr(self, "youtube", None)
         if yt is None:
             return
-        now = time.time()
+        now, pause = time.time(), self._yt_pause_wanted()
+        if pause and not (self._yt_sent and self._yt_sent[0]):
+            yt.set_paused(True)                           # FSC-0073: before the drive is asked – that can take its time
         # 1.38.23 (PERF-7): off, nothing queued, no copy left over and no link to tell – no drive lookup
         if (yt.on or yt.jobs or yt.sweeping or yt.told) and now - self._yt_folder_at >= FOLDER_EVERY_S:
             self._yt_folder, self._yt_folder_at = self.recorder.where(), now
-        state = (self._yt_pause_wanted(), sound_sources(self.settings), self._yt_folder)
+        state = (pause, sound_sources(self.settings), self._yt_folder)
         if state != self._yt_sent:
             self._yt_sent = state
             yt.set_state(*state[:2], *state[2])           # FSC-0021: at once, never half of it
@@ -280,6 +283,16 @@ class YouTubeUpload:
             return True
         in_game = getattr(self, "game", None) is not None
         return in_game and str((getattr(self, "_queue", None) or {}).get("state", "idle")) != "idle"
+
+    def _yt_round_runs(self) -> bool:
+        """FSC-0073: asked by the upload thread itself (Uploader.hold_back). The window may be held up, by a drive for one:
+        then what the detection has found since still waits for it, and counts all the same."""
+        if self._yt_pause_wanted():
+            return True
+        with self.events.mutex:
+            waiting = [e for e in self.events.queue if not isinstance(e, tuple)]       # worker.Event
+        return any(e.kind in ("detected", "match_start") or e.kind == "queue" and e.data.get("what") in ("search", "found")
+                   for e in waiting)
 
     _yt_up = frozenset()                 # rels in the queue whose video is up: only the playlist is still to come
     _yt_asked = frozenset()              # clips put into the queue by hand (a new one goes by itself, quietly)

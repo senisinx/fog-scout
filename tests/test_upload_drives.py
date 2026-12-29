@@ -3,11 +3,13 @@ when the drive gets another letter, another folder is chosen, an index cannot be
 one, no thread runs."""
 import json
 import os
+import queue
 import types
 
 import pytest
 
 from fogscout import obsrec, recindex, ytupload as yt
+from fogscout.worker import Event
 import test_upload_queue
 from test_upload_queue import REL, Desk, _clip_entry, _linking, _links, _measures, _videos, _yt_of
 from test_upload_rest import _lock_index, _put_in_its_place, _sounds, _stored, born
@@ -524,3 +526,73 @@ def test_a_copy_stored_with_less_of_its_file_is_bound_to_the_very_file_too(small
     job.copy_ident = "-".join(full.split("-")[:2])
     d.tick()
     assert job.copy_ident == full and len(made) == 1 and small.inserts == 1
+
+
+# ------------------------------------------------------------------ no upload begins once a round has begun
+def _playing(d, state="idle"):
+    """The app beside the game: ``state`` as the detection told it last; what it found since lies in ``events``."""
+    app = _ticking(d, _cfg(False, d.folder, ""))
+    app.game, app._queue, app.events = object(), {"state": state}, queue.Queue()
+    d.up.hold_back = app._yt_round_runs
+    return app
+
+
+def test_the_pause_is_told_before_the_drive_is_asked(small, tmp_path):
+    d = _desk(tmp_path, tmp_path / "rec")
+    d.up.add(d.job())
+    app = _playing(d)
+    d.up.hold_back = lambda: False                            # only what the tick itself tells
+    app._queue, real = {"state": "lobby"}, app.recorder.where
+
+    def slow():
+        d.run(5)                                              # the thread goes on meanwhile
+        return real()
+    app.recorder.where = slow
+    app._yt_folder_at = 0.0
+    app._youtube_tick()
+    d.run(5)
+    assert small.inserts == 0 and d.up.paused and d.up.folder == d.folder
+    app._queue = {"state": "idle"}
+    app.tick()
+    d.run()
+    assert _videos(small) == 1
+
+
+@pytest.mark.parametrize("how", ["told", "found"])
+def test_a_round_that_begins_while_the_upload_is_counted_stops_it(small, tmp_path, monkeypatch, how):
+    d = _desk(tmp_path, tmp_path / "rec")
+    d.up.add(d.job())
+    app, count = _playing(d), d.up._count
+
+    def counting(*a):
+        count(*a)
+        if not small.inserts and d.up.quota.uploads == 1:
+            d.up.set_paused(True) if how == "told" else app.events.put(Event("detected", {}))
+    monkeypatch.setattr(d.up, "_count", counting)
+    d.run(5)
+    assert small.inserts == 0 and len(d.up.jobs) == 1 and not d.told("failed")
+    app.events = queue.Queue()
+    d.up.set_paused(False)
+    d.run()
+    assert _videos(small) == 1
+
+
+@pytest.mark.parametrize("found", [Event("detected", {}), Event("match_start", {}), Event("queue", {"what": "search"}),
+                                   Event("queue", {"what": "found"})])
+def test_what_the_detection_found_counts_before_the_window_comes_to_it(small, tmp_path, monkeypatch, found):
+    d = _desk(tmp_path, tmp_path / "rec")
+    d.up.add(d.job())
+    app = _playing(d)
+    app.events.put(("ui", "x"))
+    app.events.put(Event("queue", {"what": "cancel"}))        # nothing of a round: the first pieces go out
+    monkeypatch.setattr(yt, "TICK_BUDGET_S", 0.0)
+    d.tick()
+    [job] = d.up.jobs
+    sent = d.up._sent[job.rel]
+    assert small.inserts == 1 and sent > 0
+    app.events.put(found)
+    d.run(5)
+    assert d.up._sent[job.rel] == sent and job.session and not d.told("failed")
+    app.events = queue.Queue()
+    d.run()
+    assert _videos(small) == 1 == small.inserts
