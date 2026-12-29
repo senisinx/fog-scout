@@ -115,6 +115,7 @@ def test_the_label_grows_with_the_text_size(opened, monkeypatch):
     assert big.height() == 1.5 * small.height() == cross.width() and big.width() > 1.3 * small.width()
 
 
+@needs_ffmpeg
 def test_redo_takes_the_step_that_was_undone(opened, settings):
     """The same box taken away twice: here only, then for good."""
     win = opened([A])
@@ -134,6 +135,7 @@ def test_redo_takes_the_step_that_was_undone(opened, settings):
     assert win.preview.boxes == [] and _kept(settings) == []
 
 
+@needs_ffmpeg
 def test_the_labels_are_back_when_a_montage_cannot_be_shown(opened):
     win = opened([A])
     win._blank, win._blank_last = project.to_dict2(project.content_dict(win._state(), win._project_extra()), "", {}, {}, None), [A]
@@ -143,6 +145,7 @@ def test_the_labels_are_back_when_a_montage_cannot_be_shown(opened):
     assert win.preview.boxes == [A] and len(win.preview._tags()) == 1
 
 
+@needs_ffmpeg
 def test_a_clip_with_a_project_does_not_replace_the_remembered_boxes(opened, settings, editor, qapp):
     own = [0.3, 0.3, 0.1, 0.1]
     first = opened([C])
@@ -291,14 +294,26 @@ def test_with_another_tool_there_is_no_label_in_the_way(opened, qapp, mode):
 
 
 @needs_ffmpeg
-def test_the_saved_clip_shows_what_the_editor_shows(opened, settings, tmp_path, qapp):
+@pytest.mark.parametrize("size", [(640, 360), (860, 360)], ids=["16:9", "ultrawide"])
+def test_the_saved_clip_shows_what_the_editor_shows(opened, settings, tmp_path, qapp, size):
     """The green mark as a name: hidden by the remembered box, bare after the ×, hidden again after undo – at the pixel."""
-    win = opened([MARKED])
+    win = opened([MARKED], zoom._video(str(tmp_path / "wide.mkv"), size))
     assert zoom._where(zoom._export(win, tmp_path, [2.0])[0], zoom.GREEN) is None
     _click(win, _tag(win, MARKED)[1])
     assert zoom._where(zoom._export(win, tmp_path, [2.0])[0], zoom.GREEN)
     win.undo()
     assert zoom._where(zoom._export(win, tmp_path, [2.0])[0], zoom.GREEN) is None
+
+
+@needs_ffmpeg
+def test_with_censoring_off_the_boxes_are_remembered_all_the_same(opened, settings, tmp_path):
+    win = opened([MARKED, B])
+    win.censor_box.setChecked(False)
+    assert len(win.preview._tags()) == 2 and settings["clip_censor_on"] is False    # drawn as outlines: labelled too
+    assert zoom._where(zoom._export(win, tmp_path, [2.0])[0], zoom.GREEN)
+    _click(win, _tag(win, B)[1])
+    win.preview.add_box(C)
+    assert win.preview.boxes == [MARKED, C] and _kept(settings) == [MARKED, B, C]
 
 
 # ---- the compact editor
