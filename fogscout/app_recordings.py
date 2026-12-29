@@ -1620,7 +1620,7 @@ class RecordingsTab:
                 return
             win = self._clip_window(src, path, seen=seen)
         if at is not None and win.info.ok:
-            win.take_over(*at, sound=seen.sound_over() if seen is not None else None)
+            win.take_over(*at, **self._seen_over(seen))
         self._editor_show(win)
 
     def _clip_editable(self, c, quiet=False):
@@ -1690,6 +1690,11 @@ class RecordingsTab:
 
     def _preview_put(self, host, win):
         """``win`` (None: nothing) is the place's preview now; the recorder knows at once what is open and what no longer is."""
+        old = host.content
+        if old is not None and old is not win and getattr(old, "path", None):          # FSC-0080: what was drawn there …
+            big = self._editor_for(old.path)
+            if big is not None:                                                         # … is not lost for the open editor
+                big.boxes_from(old)
         host.set_content(win)
         if win is not None:
             self._rec_previews = [*getattr(self, "_rec_previews", ()), (host, win)]
@@ -2049,7 +2054,7 @@ class RecordingsTab:
             return
         win = self._editor_for(path) or self._clip_window(r, path, seen=seen)
         if at is not None and win.info.ok:
-            win.take_over(*at, sound=seen.sound_over() if seen is not None else None)
+            win.take_over(*at, **self._seen_over(seen))
         self._editor_show(win)
 
     # ---- "Aufnahmen nachtragen …": videos in the folder that no index entry names
@@ -2415,6 +2420,11 @@ class RecordingsTab:
         from .keptboxes import remembered
         return remembered(self.settings.get("clip_censor_boxes"), self.settings.get("clip_censor_formats"))
 
+    @staticmethod
+    def _seen_over(seen) -> dict:
+        """FSC-0080: what an editor goes on with from the preview ``seen``, also one that is open already."""
+        return {} if seen is None else {"sound": seen.sound_over(), "boxes": seen.boxes_over()}
+
     def _clip_window(self, r, path, **extra):
         """The compact editor (``compact=True``, beside a table) or, 1.16, the full editor window
         (qt_editor.EditorWindow) for recording ``r`` at ``path``."""
@@ -2455,6 +2465,9 @@ class RecordingsTab:
         win.mix_now = self.settings.get
         win.round_now = lambda: bool(self._hist)
         win.uploads_now = lambda: self._yt_takes_clips()
+        if not getattr(win, "compact", True):                                 # FSC-0080: the previews of its recording
+            win.previews_now = lambda: [w for w in self._previews() if os.path.normcase(os.path.abspath(w.path))
+                                        == os.path.normcase(os.path.abspath(path))]
         if hasattr(win, "claude_key"):                                         # 1.27: „Mit Claude bearbeiten“
             win.claude_key = self._claude_editor_key
             win.claude_frame = lambda: bool(self.settings.get("claude_frame", False))   # 1.35: a still may go along

@@ -2336,14 +2336,12 @@ T = {
         '{ki}：リクエストが多すぎます – しばらくしてからもう一度お試しください。',
     'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
         'API キーがありません – 「設定」→「接続」→「{ki}」で入力してください。',
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        '大きなクリップエディターに「{ki} で編集」セクションを表示します：カットに対して行いたいことを書くと、{ki} が手順を提案し、適用するか破棄するかを選べます。送信されるのは要望と、数値で表したカットのみ – 画像もファイル名も送信しません。ご自身の API キーが必要です。',
+    'Im grossen Clip-Editor unter „Mehr“ › „KI und Vorlagen“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        '大きなクリップエディターの「その他」›「AIとテンプレート」：カットに対して行いたいことを書くと、{ki} が手順を提案し、適用するか破棄するかを選べます。送信されるのは要望と、数値で表したカットのみ – 画像もファイル名も送信しません。ご自身の API キーが必要です。',
     '{ki}':
         '{ki}',
     'Im Clip-Editor {ki} nutzen':
         'クリップエディターで {ki} を使用する',
-    'Mit {ki} bearbeiten':
-        '{ki} で編集',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         '例：最初の 10 秒を削除、0:40 から 2 倍速、ショートとして',
     'Vorschlagen':
@@ -4278,8 +4276,10 @@ T = {
         '独自のフォルダー',
     'Eigener Ordner nicht gefunden: {path}':
         '独自のフォルダーが見つかりません：{path}',
-    'Einblenden':
+    'Am Anfang einblenden':
         'フェードイン',
+    'Am Ende ausblenden':
+        'フェードアウト',
     'Entfernt den markierten Kasten (Entf).':
         '選択した枠を削除します（Del）。',
     'Entfernt die markierte Zeichnung (Entf).':
@@ -4625,8 +4625,6 @@ T = {
         '1 フレーム戻る（Ctrl+←）。← で 1 秒。',
     'Entfernt den markierten Clip von der Zeitleiste (Entf) – die Aufnahme bleibt.':
         '選択したクリップをタイムラインから削除します（Del）– 録画は残ります。',
-    'Export':
-        'エクスポート',
     'Exportieren':
         'エクスポート',
     'Fog Scout · Editor':
@@ -4635,8 +4633,6 @@ T = {
         'ここでは分割するものがありません – 再生ヘッドがクリップの端にあります。',
     'Hier teilen':
         'ここで分割',
-    'Inspector':
-        'インスペクター',
     'Inspector ein-/ausblenden.':
         'インスペクターを表示/非表示にします。',
     'Keine Aufnahmen – OBS-Aufnahmen und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
@@ -4877,8 +4873,8 @@ T = {
         '常に有効',
     'Datei …':
         'ファイル …',
-    'Wie unter „Export“ eingestellt: {format}':
-        '「エクスポート」の設定どおり：{format}',
+    'Wie unter „Format und Qualität“ eingestellt: {format}':
+        '「形式と画質」の設定どおり：{format}',
     'zu lang (höchstens {limit} min)':
         '長すぎます（最長 {limit} 分）',
     'Schnell teilen':
@@ -5049,6 +5045,9 @@ T = {
         '再確認',
     'Es gibt ein Projekt zu einer gleichnamigen, aber veränderten Aufnahme.':
         '同じ名前の録画用のプロジェクトがありますが、録画が変更されています。',
+    "In diesem Bild ist kein Kasten zu sehen.": "この画面には枠が見えません。",
+    "Dieser Schnitt ist bearbeitet ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt ihn.": "このカットは編集済みです（{n} クリップ）。プレビューの範囲（{a}–{b}）を採用すると置き換えられます。",
+    "Schnitt behalten": "カットを残す",
     'Für diese Aufnahme gibt es ein gespeichertes Projekt ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt seine Clips.':
         'この録画には保存されたプロジェクトがあります（{n} クリップ）。プレビューの範囲（{a}–{b}）を採用すると、そのクリップが置き換えられます。',
     'Gespeichertes Projekt gefunden – die Aufnahme wird geprüft.':
@@ -5153,8 +5152,6 @@ T = {
         'プレビューでクリップの終了時点のフレームをドラッグしてください。',
     'Der Clip zeigt wieder das ganze Bild.':
         'クリップは再び画像全体を表示します。',
-    'Effekte':
-        'エフェクト',
     'Effekte entfernen':
         'エフェクトを削除',
     'Ein fester Ausschnitt: Start und Ende gleich – der End-Ausschnitt folgt dem Start.':
@@ -5233,8 +5230,6 @@ T = {
         'YouTube ショートと TikTok 用の縦型 1080×1920、最大 3 分',
     'Schriftgrösse des Titels.':
         'タイトルのフォントサイズ。',
-    'Short (9:16)':
-        'ショート（9:16）',
     'Short / TikTok (9:16)':
         'ショート / TikTok（9:16）',
     'Short 1080×1920, {fps} fps':
@@ -7485,6 +7480,44 @@ T = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "バーは上部中央に表示されます。「独自の位置」で別の場所に置けます。",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "何も削除していません：{file} はもう存在しないか、別のファイルに変わっています。",
+    # FSC-0080: the column on the right of the big editor
+    "Text & Zoom": "文字とズーム",
+    "Mehr": "その他",
+    "Namen und anderes im Bild verdecken": "画面の名前などを隠す",
+    "Text, Pfeile und Formen, dazu die Kamerafahrt": "文字、矢印、図形とカメラの動き",
+    "Tonquellen und Musik": "音源と音楽",
+    "Alle übrigen Funktionen": "そのほかのすべての機能",
+    "Tempo und rückwärts": "速度と逆再生",
+    "Helligkeit und Farbe": "明るさと色",
+    "Ausschnitt und Blenden": "切り抜きとフェード",
+    "Mehr Material": "素材を追加",
+    "Eingaben einblenden": "入力を表示",
+    "Finden": "探す",
+    "Marken und Momente": "マークと場面",
+    "KI und Vorlagen": "AIとテンプレート",
+    "Ausgabe": "出力",
+    "Short mit Untertiteln": "字幕つきショート",
+    "Format und Qualität": "形式と画質",
+    "Einen Clip auf der Zeitleiste anklicken.": "タイムラインのクリップをクリックしてください。",
+    "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "この録画には入力の記録がありません。",
+    "Diese Regler gelten für das Format „Short / TikTok (9:16)“.": "これらの設定は「ショート / TikTok（9:16）」形式用です。",
+    "Format „Short / TikTok (9:16)“ einstellen": "「ショート / TikTok（9:16）」にする",
+    "Funktion suchen": "機能を検索",
+    "Funktion suchen …": "機能を検索 …",
+    "Findet jede Funktion rechts, auch unter anderen Wörtern (Strg+F).": "右側のすべての機能を、別の言い方でも見つけます（Ctrl+F）。",
+    "Oben anheften: eigener Knopf unter den vier": "上に固定：4つのボタンの下に専用ボタン",
+    "Oben nicht mehr anheften": "固定を解除",
+    "Höchstens zwei – zuerst eine andere Nadel lösen.": "最大2つまで。先に別の固定を解除してください。",
+    "Marken": "マーク",
+    "KI": "AI",
+    "Short": "ショート",
+    "Entfernt alle Kästen dieses Clips (Strg+Z holt sie zurück).": "このクリップの枠をすべて削除します（Ctrl+Z で元に戻せます）。",
+    "Das Format bleibt „Short / TikTok (9:16)“ – ändern unter „Format und Qualität“.": "形式は「ショート / TikTok（9:16）」のままです。変更は「形式と画質」で。",
+    "Gilt für Clip {n}.": "クリップ {n} に適用。",
+    "Gilt für den Clip unter dem Abspielkopf.": "再生ヘッドの下のクリップに適用。",
+    "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.": "{ki} への依頼の結果：「その他」→「AIとテンプレート」。",
+    "Vorher prüfen lassen: KI und Vorlagen …": "先に確認：AIとテンプレート …",
+    "Zensur-Kästen aus der Vorschau übernommen: {n}.": "プレビューから引き継いだ検閲枠：{n}。",
     # FSC-0096
     'Kontakt':
         '連絡先',

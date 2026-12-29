@@ -53,6 +53,7 @@ def test_04_the_box_of_the_still_waits_while_a_request_is_under_way(qapp, editor
     held.go.clear()
     getattr(editor, button)()
     assert _pump(qapp, lambda: held.bodies)
+    editor.set_page("ai")
     assert editor.cl_frame_box.isVisible() and not editor.cl_frame_box.isEnabled()
     held.go.set()
     assert _pump(qapp, lambda: not editor._claude_busy)

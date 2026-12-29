@@ -190,6 +190,7 @@ def _pump(app, until, seconds=30):
 
 
 def test_adding_moving_trimming_and_undo_on_a2(win):
+    win.set_page("sound")
     tl = win.timeline
     assert win._music is None and win.edit_plan().music is None
     win.goto(2.0)
@@ -263,6 +264,7 @@ def test_a_download_shows_up_in_the_sound_section_and_one_click_lays_it_on_a2(wi
     downloads.mkdir()
     monkeypatch.setattr(official, "downloads_dir", lambda: str(downloads))
     win._music_recent_fill()
+    win.set_page("sound")
     assert not win.music_recent_btns and not win.music_recent_label.isVisibleTo(win)
     os.replace(win.song, str(downloads / "Epic Chase.wav"))                # "downloaded from the audio library"
     win._music_recent_fill()

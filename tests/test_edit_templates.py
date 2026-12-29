@@ -61,6 +61,7 @@ def test_the_editor_saves_a_taken_proposal_and_applies_it_without_a_request(qapp
         win.on_setting = lambda k, v: store.__setitem__(k, json.loads(json.dumps(v)))
         win.templates_from = lambda: store.get("edit_templates") or []
         win._templates_refresh()
+        win.set_page("ai")
         assert not win.tpl_box.isVisible() and not win.tpl_save_btn.isVisible()     # nothing stored, nothing taken
         win.claude_key = lambda: KEY
         win._claude_refresh()

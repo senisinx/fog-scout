@@ -2336,14 +2336,12 @@ T = {
         '{ki}: 요청이 너무 많습니다 – 잠시 후 다시 시도하세요.',
     'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
         'API 키 없음 – 설정 → 연결 → {ki}에서 입력하세요.',
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        '큰 클립 편집기에 ‘{ki}로 편집’ 섹션을 표시합니다: 편집에 원하는 내용을 쓰면 {ki}가 단계를 제안하고, 적용하거나 버릴 수 있습니다. 요청과 숫자로 된 편집 정보만 전송됩니다 – 이미지나 파일 이름은 보내지 않습니다. 본인의 API 키가 필요합니다.',
+    'Im grossen Clip-Editor unter „Mehr“ › „KI und Vorlagen“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        '큰 클립 편집기의 ‘더보기’ › ‘AI와 템플릿’: 편집에 원하는 내용을 쓰면 {ki}가 단계를 제안하고, 적용하거나 버릴 수 있습니다. 요청과 숫자로 된 편집 정보만 전송됩니다 – 이미지나 파일 이름은 보내지 않습니다. 본인의 API 키가 필요합니다.',
     '{ki}':
         '{ki}',
     'Im Clip-Editor {ki} nutzen':
         '클립 편집기에서 {ki} 사용',
-    'Mit {ki} bearbeiten':
-        '{ki}로 편집',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         '예: 처음 10초 삭제, 0:40부터 2배속, 쇼츠로',
     'Vorschlagen':
@@ -4278,8 +4276,10 @@ T = {
         '내 폴더',
     'Eigener Ordner nicht gefunden: {path}':
         '내 폴더를 찾을 수 없습니다: {path}',
-    'Einblenden':
+    'Am Anfang einblenden':
         '페이드 인',
+    'Am Ende ausblenden':
+        '페이드 아웃',
     'Entfernt den markierten Kasten (Entf).':
         '선택한 상자를 제거합니다(Del).',
     'Entfernt die markierte Zeichnung (Entf).':
@@ -4625,8 +4625,6 @@ T = {
         '한 프레임 뒤로(Ctrl+←). ←는 1초.',
     'Entfernt den markierten Clip von der Zeitleiste (Entf) – die Aufnahme bleibt.':
         '선택한 클립을 타임라인에서 제거합니다(Del) – 녹화는 유지됩니다.',
-    'Export':
-        '내보내기',
     'Exportieren':
         '내보내기',
     'Fog Scout · Editor':
@@ -4635,8 +4633,6 @@ T = {
         '여기서는 분할할 것이 없습니다 – 재생 헤드가 클립 가장자리에 있습니다.',
     'Hier teilen':
         '여기서 분할',
-    'Inspector':
-        '인스펙터',
     'Inspector ein-/ausblenden.':
         '인스펙터 표시/숨기기.',
     'Keine Aufnahmen – OBS-Aufnahmen und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
@@ -4877,8 +4873,8 @@ T = {
         '항상 적용',
     'Datei …':
         '파일 …',
-    'Wie unter „Export“ eingestellt: {format}':
-        '‘내보내기’에 설정된 대로: {format}',
+    'Wie unter „Format und Qualität“ eingestellt: {format}':
+        '‘형식과 화질’에 설정된 대로: {format}',
     'zu lang (höchstens {limit} min)':
         '너무 김(최대 {limit}분)',
     'Schnell teilen':
@@ -5049,6 +5045,9 @@ T = {
         '다시 확인',
     'Es gibt ein Projekt zu einer gleichnamigen, aber veränderten Aufnahme.':
         '같은 이름의 녹화에 대한 프로젝트가 있는데, 녹화가 바뀌었습니다.',
+    "In diesem Bild ist kein Kasten zu sehen.": "이 화면에는 보이는 상자가 없습니다.",
+    "Dieser Schnitt ist bearbeitet ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt ihn.": "이 컷은 편집되었습니다(클립 {n}개). 미리 보기의 범위({a}–{b})를 가져오면 바뀝니다.",
+    "Schnitt behalten": "컷 유지",
     'Für diese Aufnahme gibt es ein gespeichertes Projekt ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt seine Clips.':
         '이 녹화에는 저장된 프로젝트가 있습니다(클립 {n}개). 미리 보기의 범위({a}–{b})를 가져오면 프로젝트의 클립이 바뀝니다.',
     'Gespeichertes Projekt gefunden – die Aufnahme wird geprüft.':
@@ -5153,8 +5152,6 @@ T = {
         '미리 보기에서 클립 끝 지점의 프레임을 끄세요.',
     'Der Clip zeigt wieder das ganze Bild.':
         '클립이 다시 화면 전체를 표시합니다.',
-    'Effekte':
-        '효과',
     'Effekte entfernen':
         '효과 제거',
     'Ein fester Ausschnitt: Start und Ende gleich – der End-Ausschnitt folgt dem Start.':
@@ -5233,8 +5230,6 @@ T = {
         'YouTube Shorts와 TikTok용 세로 1080×1920, 최대 3분',
     'Schriftgrösse des Titels.':
         '제목의 글꼴 크기.',
-    'Short (9:16)':
-        '쇼츠(9:16)',
     'Short / TikTok (9:16)':
         '쇼츠 / TikTok(9:16)',
     'Short 1080×1920, {fps} fps':
@@ -7485,6 +7480,44 @@ T = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "막대는 위쪽 가운데에 있습니다. ‘사용자 지정 위치’로 다른 곳에 둘 수 있습니다.",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "삭제된 항목이 없습니다: {file}이(가) 더 이상 없거나 이제 다른 파일입니다.",
+    # FSC-0080: the column on the right of the big editor
+    "Text & Zoom": "텍스트·확대",
+    "Mehr": "더보기",
+    "Namen und anderes im Bild verdecken": "화면의 이름 등을 가립니다",
+    "Text, Pfeile und Formen, dazu die Kamerafahrt": "텍스트, 화살표, 도형과 카메라 이동",
+    "Tonquellen und Musik": "소리 소스와 음악",
+    "Alle übrigen Funktionen": "나머지 모든 기능",
+    "Tempo und rückwärts": "속도와 역재생",
+    "Helligkeit und Farbe": "밝기와 색",
+    "Ausschnitt und Blenden": "자르기와 페이드",
+    "Mehr Material": "추가 자료",
+    "Eingaben einblenden": "입력 표시",
+    "Finden": "찾기",
+    "Marken und Momente": "표시와 순간",
+    "KI und Vorlagen": "AI와 템플릿",
+    "Ausgabe": "출력",
+    "Short mit Untertiteln": "자막 있는 쇼츠",
+    "Format und Qualität": "형식과 화질",
+    "Einen Clip auf der Zeitleiste anklicken.": "타임라인에서 클립을 클릭하세요.",
+    "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "이 녹화에는 기록된 입력이 없습니다.",
+    "Diese Regler gelten für das Format „Short / TikTok (9:16)“.": "이 설정은 ‘쇼츠 / TikTok(9:16)’ 형식에 적용됩니다.",
+    "Format „Short / TikTok (9:16)“ einstellen": "‘쇼츠 / TikTok(9:16)’로 설정",
+    "Funktion suchen": "기능 검색",
+    "Funktion suchen …": "기능 검색 …",
+    "Findet jede Funktion rechts, auch unter anderen Wörtern (Strg+F).": "오른쪽의 모든 기능을 다른 말로도 찾습니다(Ctrl+F).",
+    "Oben anheften: eigener Knopf unter den vier": "위에 고정: 네 버튼 아래에 전용 버튼",
+    "Oben nicht mehr anheften": "고정 해제",
+    "Höchstens zwei – zuerst eine andere Nadel lösen.": "최대 두 개입니다. 먼저 다른 고정을 해제하세요.",
+    "Marken": "표시",
+    "KI": "AI",
+    "Short": "쇼츠",
+    "Entfernt alle Kästen dieses Clips (Strg+Z holt sie zurück).": "이 클립의 상자를 모두 제거합니다(Ctrl+Z로 되돌리기).",
+    "Das Format bleibt „Short / TikTok (9:16)“ – ändern unter „Format und Qualität“.": "형식은 ‘쇼츠 / TikTok(9:16)’로 유지됩니다. ‘형식과 화질’에서 바꿀 수 있습니다.",
+    "Gilt für Clip {n}.": "클립 {n}에 적용됩니다.",
+    "Gilt für den Clip unter dem Abspielkopf.": "재생 헤드 아래의 클립에 적용됩니다.",
+    "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.": "{ki} 요청 결과: ‘더보기’ → ‘AI와 템플릿’.",
+    "Vorher prüfen lassen: KI und Vorlagen …": "먼저 검사: AI와 템플릿 …",
+    "Zensur-Kästen aus der Vorschau übernommen: {n}.": "미리보기에서 가져온 가리기 상자: {n}개.",
     # FSC-0096
     'Kontakt':
         '연락처',

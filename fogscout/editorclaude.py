@@ -25,7 +25,7 @@ from . import askai, clipedit, editcommands, highlights, i18n, imageedit, moment
 from .i18n import N_, _
 from .qt_common import PlainLabel, plain_tip
 from .qt_views import ElideButton
-from .qt_layouts import forget_items
+from .qt_layouts import FlowRow, forget_items
 
 log = logging.getLogger(__name__)
 
@@ -101,7 +101,6 @@ class _Still(typing.NamedTuple):
 class ClaudeMixin:
     def _claude_init(self):
         self.claude_key = lambda: ""         # set by the App: the key while the user allows Claude in the editor
-        self._claude_off = None              # 1.57.108: off and no templates – its section was folded for that
         self._claude_seq = 0                 # number of the last wish sent (older answers are dropped)
         self._claude_prop = self._claude_rows = None     # FSC-0028 (8): askai.Shown – the proposal; the results above it
         self._claude_busy = False            # 1.28 (audit F3): a wish is on its way – no second (paid) request
@@ -125,8 +124,7 @@ class ClaudeMixin:
         self.cl_field.returnPressed.connect(self.claude_ask)
         self.cl_field.textEdited.connect(self._claude_typed)
         sec.body.addWidget(self.cl_field)
-        row = QHBoxLayout()
-        row.setSpacing(6)
+        row = FlowRow(spacing=6)
         self.cl_ask_btn = QPushButton(_("Vorschlagen"))
         self.cl_ask_btn.setToolTip(_("Schickt deine Bitte und den Schnitt als Zahlen (Zeiten, Tempo, Blenden – kein "
                                      "Bild, kein Dateiname) an {ki}; nichts wird geändert, bevor du übernimmst."))
@@ -137,7 +135,6 @@ class ClaudeMixin:
                                        "zensierte Bereiche bleiben zensiert) – damit kann {ki} z. B. Namen "
                                        "zensieren. Das Bild kann Spielernamen zeigen."))
         row.addWidget(self.cl_frame_box)
-        row.addStretch()
         sec.body.addLayout(row)
         self.cl_hl_btn = QPushButton(_("Highlights finden"))      # 1.37: only with stills allowed
         self.cl_hl_btn.setToolTip(_("Schickt kleine Standbilder des Schnitts (gleichmässig verteilt und an den "
@@ -156,19 +153,17 @@ class ClaudeMixin:
                                        "Namen oder Chat und anderes, das so nicht geteilt werden sollte. Ein Klick auf "
                                        "einen Fund springt hin und schlägt einen Zensurkasten vor."))
         self.cl_check_btn.clicked.connect(self.claude_check)
-        self.cl_thumb_btn = QPushButton(_("Titel & Vorschaubild"))   # 1.43: proposed, saved only on a click
+        self.cl_thumb_btn = QPushButton(_("Titel & Vorschaubild").replace("&", "&&"))   # 1.43: proposed, saved only on a click
         self.cl_thumb_btn.setToolTip(_("Schickt dieselben acht Standbilder wie „Export prüfen“ an {ki}; {ki} wählt "
                                        "das beste Vorschaubild und schlägt einen Titel vor. Den Titel übernimmst du "
                                        "selbst, das Vorschaubild wird nur als Bild in „Clips“ gespeichert – nichts "
                                        "wird hochgeladen."))
         self.cl_thumb_btn.clicked.connect(self.claude_thumb)
-        hl_row = QHBoxLayout()
-        hl_row.setSpacing(6)
+        hl_row = FlowRow(spacing=6)
         hl_row.addWidget(self.cl_hl_btn)
         hl_row.addWidget(self.cl_short_btn)
         hl_row.addWidget(self.cl_check_btn)
         hl_row.addWidget(self.cl_thumb_btn)
-        hl_row.addStretch()
         sec.body.addLayout(hl_row)
         self.cl_hl_rows = QVBoxLayout()                           # one button per highlight Claude named
         self.cl_hl_rows.setSpacing(4)
@@ -214,9 +209,9 @@ class ClaudeMixin:
         save.addWidget(self.tpl_name, 1)
         save.addWidget(self.tpl_save_btn)
         sec.body.addLayout(save)
-        use = QHBoxLayout()
-        use.setSpacing(6)
         self.tpl_box = self._choice()                 # no focus, no wheel – like every box of the editor
+        sec.body.addWidget(self.tpl_box)
+        use = FlowRow(spacing=6)
         self.tpl_apply_btn = QPushButton(_("Vorlage anwenden"))
         self.tpl_apply_btn.setToolTip(_("Schlägt die Schritte der Vorlage für diesen Schnitt vor – ohne {ki}, "
                                         "kostenlos; erst „Übernehmen“ ändert den Schnitt."))
@@ -224,7 +219,6 @@ class ClaudeMixin:
         self.tpl_del_btn = QPushButton(_("Vorlage löschen"))
         self.tpl_del_btn.setToolTip(_("Entfernt die gewählte Vorlage."))
         self.tpl_del_btn.clicked.connect(self.template_delete)
-        use.addWidget(self.tpl_box, 1)
         use.addWidget(self.tpl_apply_btn)
         use.addWidget(self.tpl_del_btn)
         sec.body.addLayout(use)
@@ -485,13 +479,6 @@ class ClaudeMixin:
         self._claude_cover()
         self._claude_outdated()
         on = bool(self.claude_key())
-        sec = getattr(self, "sections", {}).get("claude")
-        if sec is not None:                  # 1.57.108: off and without templates (they work without Claude) the
-            idle = not on and not self.tpl_box.count()           # section folds by itself – only on a change, so a
-            if idle != self._claude_off:                         # click on its heading still opens it
-                self._claude_off = idle
-                sec.set_folded(idle or "claude" in self._user_folded)
-            sec.set_note("" if on else _("aus"))
         frame_ok = on and bool(self.claude_frame())
         self.cl_frame_box.setVisible(frame_ok)
         if not frame_ok:
@@ -604,6 +591,8 @@ class ClaudeMixin:
         if self._claude_lapsed():
             self._claude_refresh()
             return
+        if item[0] != "tx" and self.page != "ai":        # FSC-0080: an answer never changes the page, it is only said
+            self.status.setText(_("Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“."))
         if item and item[0] == "hl":                     # 1.37: the highlight search's answer
             self._highlights_answer(*item[1:])
             return
@@ -1039,6 +1028,7 @@ class ClaudeMixin:
                                  self._src_path(base.parts[i]))
         if self.mode != "censor":
             self.mode_btns["censor"].setChecked(True)
+        self.set_page("censor", back="ai")               # where it is taken, and back to the other findings
         self.status.setText(_("Vorschlag bei {at} – „Vorschläge übernehmen“ verdeckt die Stelle.",
                               at=clipedit.fmt_pos(at)), self.preview.suggest_of)
         self._censor_hint()

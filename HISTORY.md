@@ -4,7 +4,8 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
-- **Clips in the right folder 1.63.19** – If you change the recordings folder while a clip is being exported, the clip is now listed in the folder it was saved in. A clip finished only after Fog Scout was closed is now listed with its round, too.
+- **Clips in the right folder 1.63.20** – If you change the recordings folder while a clip is being exported, the clip is now listed in the folder it was saved in. A clip finished only after Fog Scout was closed is now listed with its round, too.
+- **Big clip editor: four buttons instead of a long list 1.63.19** – On the right there are now four buttons: Censor, Text & zoom, Sound and More, and below them only what you picked. Under More you search for any function (Ctrl+F) and pin up to two at the top. Censor boxes and sound you set in the small preview come along into the big editor.
 - **Loadouts with a smaller HUD 1.63.18** – The loadouts now also appear when the HUD size in Dead by Daylight is set below 100 %.
 - **Contact inside Fog Scout 1.63.17** – Settings › About now says whom to write to with questions, bugs and ideas: the Discord name to copy, the Discord profile and the page on GitHub.
 - **YouTube queue: a more exact daily count 1.63.16** – An upload that never got going no longer counts towards the daily quota. Plus small corrections to the queue and the round history.

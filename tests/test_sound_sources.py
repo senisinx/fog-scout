@@ -122,6 +122,8 @@ def _open(qapp, app, path, compact=False):
     win.resize(1400, 860)
     win.show()
     assert _pump(qapp, lambda: win.preview._img is not None and getattr(win, "_pstate", "") != "loading")
+    if not compact:
+        win.set_page("sound")                                         # FSC-0080: the column shows one page at a time
     return win
 
 

@@ -170,6 +170,16 @@ def set_hold(parts, i: int, seconds: float) -> list:
     return out
 
 
+def same_clip(old, new, i) -> bool:
+    """FSC-0080: ``new[i]`` is the clip ``old[i]``: the cut is built as before, and it is unchanged, or one of its ends moved or
+    its effects changed. When in doubt it is not."""
+    a, b = old[i], new[i]
+    if len(old) != len(new) or any((p.src, p.start, p.end) != (q.src, q.start, q.end)
+                                   for j, (p, q) in enumerate(zip(old, new)) if j != i):
+        return False
+    return a == b or a not in new and b not in old and a.src == b.src and (a.start == b.start or a.end == b.end)
+
+
 def with_effects(parts, i: int, **fields) -> list:
     """1.19: part ``i`` with ``color``/``zoom``/``reverse`` set (clipedit cleans the values)."""
     out = list(parts)

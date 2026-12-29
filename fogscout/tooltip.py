@@ -392,7 +392,7 @@ TIPS = {
                                          "Braucht einen eigenen API-Key.",
     "Key prüfen": "Schickt eine kleine Probefrage an {ki} und sagt, ob der API-Key angenommen wird (kostet "
                   "einen kleinen Betrag deines API-Guthabens).",
-    "Im Clip-Editor {ki} nutzen": "Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was "
+    "Im Clip-Editor {ki} nutzen": "Im grossen Clip-Editor unter „Mehr“ › „KI und Vorlagen“: Du schreibst, was "
                                     "mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder "
                                     "verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein "
                                     "Bild, kein Dateiname. Braucht einen eigenen API-Key.",

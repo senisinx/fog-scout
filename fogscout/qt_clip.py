@@ -93,6 +93,16 @@ def _qimage(img) -> QImage:
 _Channel = Channel                # 1.38.3: moved to qt_common (the image editor uses it too)
 
 
+class Choice(QComboBox):
+    """A choice box whose open list is as wide as its longest entry (FSC-0080: the box itself may be narrower)."""
+
+    def showPopup(self):
+        view = self.view()
+        view.ensurePolished()
+        view.setMinimumWidth(view.sizeHintForColumn(0) + 2 * view.frameWidth() + view.verticalScrollBar().sizeHint().width())
+        super().showPopup()
+
+
 class _Bridge(Bridge):
     """What the worker threads hand to the window. 1.8.66 (user: "das Programm crasht ab und zu, wenn ich Videos
     öffne"): this was a QObject whose signals the threads emitted – a window closed (another recording picked in
@@ -809,6 +819,13 @@ class PreviewView(QWidget):
         self.update()
         self.boxes_changed.emit()
         return True
+
+    def boxes_seen(self) -> list:
+        """FSC-0080: the boxes (indices) that are drawn now, in the part of the picture that is shown: with the tool all of them,
+        else those of this moment; none on a short."""
+        view = self.view_rect()
+        return [i for i, b in enumerate(self.boxes)
+                if (self.editing or self._box_on(b)) and self._box_rect(b).intersects(view)] if self.overlays else []
 
     def clear_boxes(self):
         if self.boxes:
@@ -1644,6 +1661,8 @@ class ClipBase(QWidget):
         self.preview.set_boxes(self._censor_boxes)
         self.preview.last_time = [list(b) for b in self._censor_boxes] if self._labels_boxes() else []
         self._boxes_seen = [list(b) for b in self.preview.boxes]
+        self._boxes_given = [keptboxes.place(b) for b in self.preview.boxes]     # FSC-0080: … not drawn here (boxes_over)
+        self._censor_set = self._censor_said = 0      # how often hiding was switched on here; … when another window heard of it
         self.preview.set_look(self._censor_on, self._censor_style)
         self._boxes_to_check()
         if not self.info.ok or not self.ffmpeg:
@@ -1721,7 +1740,7 @@ class ClipBase(QWidget):
         """A choice box: no mouse wheel (guard_wheel), no keyboard focus – like the buttons the keys stay with the
         window. A box picked with the mouse kept the focus and took the window's keys: Home/End set the tempo to
         ×0.25/×4 or the crop to none/4:5, letters picked an item ("A" on a fade: "aus"), Space opened it."""
-        box = guard_wheel(QComboBox())
+        box = guard_wheel(Choice())
         box.setFocusPolicy(Qt.NoFocus)
         return box
 
@@ -2199,6 +2218,8 @@ class ClipBase(QWidget):
                 and any(b not in after and len(b) == 4 and self._keep.near(self._keep.known, b) and self._keep.near(new, b) for b in before):
             self.status.setText(_("Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da."))
         self._boxes_seen = after
+        there = [keptboxes.place(b) for b in after]
+        self._boxes_given = [p for p in self._boxes_given if p in there]           # FSC-0080: set there again it is a new one
         self._keep_boxes(kept, new)
         if after:
             self._hiding_answered()
@@ -2258,6 +2279,19 @@ class ClipBase(QWidget):
         return {"censor_boxes": [list(b) + own for b in self.preview.boxes]
                 + [e for e in kept if not self._keep.near(there, keptboxes.here(e, self._part))],
                 "kept_known": known + kept, "censor_on": on or self._censor_on, "censor_style": self._censor_style}
+
+    def boxes_over(self) -> tuple:
+        """FSC-0080: … and the boxes made here that no other window took yet, as drawn; whether hiding is to be on there (for
+        them, or since it was switched on here); what the other window calls once it has them."""
+        new = [list(b) for b in self.preview.boxes if keptboxes.place(b) not in self._boxes_given]
+        places = [keptboxes.place(b) for b in self.preview.boxes]
+
+        def taken(said=self._censor_set):
+            """Only what went over: what was done here since is still to come."""
+            there = [keptboxes.place(b) for b in self.preview.boxes]
+            self._boxes_given = [p for p in self._boxes_given + places if p in there]
+            self._censor_said = max(self._censor_said, said)
+        return new, self._censor_on and bool(new or self._censor_set > self._censor_said), taken
 
     def sound_over(self) -> tuple:
         """FSC-0080: … and with what sound (take_over): what is on, how loud, and which of it was chosen here since it was last
@@ -3008,7 +3042,7 @@ class ClipBase(QWidget):
             text = self.mode_box.currentText()
             if self.mode_box.currentData() == "discord":
                 text += f", {self._target_mb} MB"
-            return _("Wie unter „Export“ eingestellt: {format}", format=text)
+            return _("Wie unter „Format und Qualität“ eingestellt: {format}", format=text)
         return _(PURPOSE_LABELS[purpose])
 
     def _last_purpose(self) -> str:
@@ -3056,9 +3090,13 @@ class ClipBase(QWidget):
         for purpose in ("fast", "exact", "discord25", "discord50", "gif"):
             if self._offers(purpose):
                 entry(files, purpose)
+        self._menu_more(menu)
         self._menu, btn = menu, self._menu_btn()
         at = btn.mapToGlobal(btn.rect().bottomRight())
         menu.popup(QPoint(at.x() - menu.sizeHint().width(), at.y() + 3))
+
+    def _menu_more(self, menu):
+        """A subclass adds what else belongs before sharing (the editor: where its check is)."""
 
     def _export_as(self, purpose=None) -> tuple:
         """(format, target size) of an export for ``purpose`` – without one, as set in the section Export. Whoever asks what will
@@ -3614,6 +3652,7 @@ class ClipWindow(ClipBase):
     def share_censor(self, on: bool):
         """„Namen zensieren“: the setting of the big editor; without a box there comes one, so that on hides something."""
         self._censor_on = bool(on)
+        self._censor_set += self._censor_on
         self._setting("clip_censor_on", self._censor_on)
         self.strip.answered()
         if on and not self.preview.boxes:

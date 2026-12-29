@@ -219,7 +219,7 @@ SAME_AS_ENGLISH = {
     "{ki}", "DBD", "Discord", "Lobby", "Spotify", "YouTube", "YouTube: {why}", "Steam (F12)", "RAM", "VRAM", "P100", "4K", "OK", "Ping", "1v1",
     "BP", "{bp} BP", "+{n} P", "{n} K", "{n} S", "{n}M", "≤ {n} MB", "({how})", "S{n}: {v} c/s", "GPU: {name}",
     "CPU, GPU, RAM", "CPU (x264/x265)", "FPS low", "Short (9:16)", "Short / TikTok (9:16)",
-    "Short 1080×1920, {fps} fps",
+    "Short 1080×1920, {fps} fps", "Short", "AI",
     "Ctrl", "Ctrl+0", "Ctrl+E", "Ctrl+F", "Ctrl+S", "Ctrl+W", "Ctrl+Z / Ctrl+Y", "Ctrl+{n}", "Ctrl+← / →  ·  , / .",
     "Shift+← / →", "Home", "N / Shift+N",                    # 1.57.138: key caps
     "FPS", "CPU", "GPU", "PING"}    # 1.57.73: the charts' titles – the same in every Latin-script UI
@@ -328,3 +328,10 @@ def test_a_text_with_the_ai_field_is_always_shown_through_the_translation():
     from fogscout import overview
     rows = overview.connections(SimpleNamespace(settings={}), is_win=False)
     assert [name for _k, name, _w, _l in rows] == ["OBS", "Spotify", "YouTube", "KI-Dienst"]      # 1.61.12: no service is set up
+
+
+def test_a_clip_that_fades_out_is_not_hidden():
+    """FSC-0080: the fade at the end had the word of a switch that hides something."""
+    for code in i18n.CODES[1:]:
+        words = i18n.table(code)
+        assert words["Am Ende ausblenden"] not in (words["Ausblenden"], words["Am Anfang einblenden"]), code

@@ -68,6 +68,7 @@ def _window(app, clip, tmp_path):
     win.show()
     assert _pump(app, lambda: win.preview._img is not None and (win.loading is None or win.loading.finished)
                  and win._pstate != "loading")
+    win.set_page("ai")
     return win
 
 
