@@ -19,13 +19,9 @@ jobs:
           - {set: "all", run: 1}
           - {set: "all", run: 2}
           - {set: "all", run: 3}
-          - {set: "quick", run: 1}
-          - {set: "quick", run: 2}
-          - {set: "export", run: 1}
-          - {set: "editor", run: 1}
-          - {set: "qt", run: 1}
-          - {set: "without quick", run: 1}
-          - {set: "without quick", run: 2}
+          - {set: "all", run: 4}
+          - {set: "all", run: 5}
+          - {set: "all", run: 6}
     defaults:
       run:
         shell: bash
@@ -65,4 +61,8 @@ jobs:
           echo "RESULT ${{ matrix.set }}: $bad crashes in $n rounds"
           ls -la dumps
           cdb="/c/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe"; ls -la "$cdb" || true
-          for d in dumps/*.dmp; do [ -f "$d" ] && [ -f "$cdb" ] && "$cdb" -z "$(cygpath -w "$d")" -c ".ecxr; kn 60; q" 2>&1 | tail -80 | cut -c1-200; done || true
+          for d in dumps/*.dmp; do
+            [ -f "$d" ] && [ -f "$cdb" ] || continue
+            "$cdb" -z "$(cygpath -w "$d")" -c ".lines; .ecxr; r; u @rip L4; kn 45; q" > cdb.txt 2>&1
+            echo "=== $d"; grep -vE "NatVis|^$" cdb.txt | grep -nE "" | sed -n '1,400p' | grep -vE "ModLoad" | cut -c1-190 | head -130
+          done || true
