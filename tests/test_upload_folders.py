@@ -201,7 +201,119 @@ def test_a_clip_of_one_folder_is_taken_out_alone(small, tmp_path, two):
     assert [j.folder for j in d.up.jobs] == [filekey.place_of("", "", a)]
 
 
+# ------------------------------------------------------------------ folders known by their volume, and one by its path only
+@pytest.fixture
+def three(tmp_path, sticks):
+    """A and B on drives of their own, C on one that does not say its volume: each with another clip of the same name."""
+    folders = [str(tmp_path / name) for name in "ABC"]
+    for i, folder in enumerate(folders):
+        _file(os.path.join(folder, REL), 600 + i)
+        _clip_entry(_at(folder), kind="clip")
+    sticks["V"], sticks["W"] = folders[:2]
+    return folders
+
+
+def _job_in(folder, place):
+    return yt.Job(rel=REL, title="T", ident=yt.identity(os.stat(os.path.join(folder, REL))), folder=place)
+
+
+def test_taking_one_out_never_takes_those_of_other_folders(small, tmp_path, three):
+    a, b, c = three
+    d, app = _app_on(tmp_path, c)
+    for folder in (a, b):
+        d.up.add(_job_in(folder, filekey.place_at(folder)))
+    app._yt_mirror(d.up.rows())
+    assert REL not in app._yt_queued                          # the clip of C is another one
+    assert app._yt_enqueue("clip", REL, "", "", "", 0.0) and len(d.up.jobs) == 3
+    app._yt_dequeue(REL)
+    assert [j.folder for j in d.up.jobs] == [filekey.place_at(a), filekey.place_at(b)]
+    app._yt_queued = {REL}                                    # the tables were not up to date
+    app._yt_dequeue(REL)
+    assert len(d.up.jobs) == 2
+
+
+@pytest.mark.parametrize("volumes", [True, False])
+def test_a_drive_that_is_away_is_not_another_folder(small, tmp_path, three, sticks, volumes):
+    a = three[0]
+    d, app = _app_on(tmp_path, a, _cfg(volumes, a, "V") if not volumes else obsrec.Config(on=True, volume="V", rel="A"))
+    sticks["V"] = a
+    d.up.add(_job_in(a, app.recorder.place))
+    os.rename(a, a + " off")
+    sticks["V"] = None
+    d.up.set_state(False, obsrec.SOURCES, None, app.recorder.place)      # what the app says then (Recorder.where)
+    d.tick(2)
+    assert not d.up.elsewhere() and d.stored() == [REL] and not d.told("failed")
+
+
+def test_a_file_moved_to_another_folder_stays_the_upload_of_its_own(small, tmp_path, three, sticks):
+    a, b, _c = three
+    d, app = _app_on(tmp_path, a)
+    place = filekey.place_at(a)
+    d.up.add(_job_in(a, place))
+    os.replace(os.path.join(a, REL), os.path.join(b, REL))
+    app.choose(_cfg(False, b, ""))                            # by its path; the drive says its volume
+    d.tick(3)
+    assert "|" in place and [j.folder for j in d.up.jobs] == [place] and small.inserts == 0
+
+
+def test_the_folder_a_job_turns_out_to_be_of_is_stored_at_once(small, tmp_path, two):
+    a, _b = two
+    d, _app = _app_on(tmp_path, a)
+    d.up.add(yt.Job(rel=REL, title="T", ident=yt.identity(os.stat(os.path.join(a, REL)))))
+    [job] = d.up.jobs
+    with open(os.path.join(a, REL), "rb") as fh:
+        d.up._bind(job, "ident", fh)
+    assert _kept(d.store)["jobs"][0]["folder"] == filekey.place_of("", "", a)
+
+
+def test_another_folder_is_told_to_the_uploads_at_once(small, tmp_path, two):
+    a, b = two
+    _d, app = _app_on(tmp_path, a)
+    app._youtube_tick()
+    app.recorder.cfg = _cfg(False, b, "")
+    app._youtube_tick()                                       # the look-up of a moment ago was the other folder's
+    assert app._yt_sent[2] == (b, filekey.place_of("", "", b))
+
+
+def test_a_clip_of_the_folder_before_is_not_sent_by_itself(small, tmp_path, three, monkeypatch):
+    a, _b, c = three
+    d, app = _app_on(tmp_path, a)
+    app._yt_takes_clips = lambda: True
+    path = os.path.join(a, REL)
+    app.recorder.cfg = _cfg(False, c, "")                     # chosen, and the thread has not heard of it
+    app._yt_auto_clip(path, "", "", "", 1.0, key=filekey.of_clip(path, filekey.clip_place(path)))
+    assert not d.up.jobs
+    app.tick()
+    app._yt_auto_clip(path, "", "", "", 1.0, key=filekey.of_clip(path, filekey.clip_place(path)))
+    assert not d.up.jobs
+
+
+def test_what_is_to_do_is_seen_in_one_look(small, tmp_path, two, monkeypatch):
+    """The window adds an upload of another folder just then."""
+    a, b = two
+    d, _app = _app_on(tmp_path, a)
+    d.up.add(_job_in(a, filekey.place_of("", "", a)))
+    late, real = _job_in(b, filekey.place_of("", "", b)), d.up._away
+
+    def away(job):
+        if late not in d.up.jobs:
+            d.up.jobs = d.up.jobs + [late]
+        return real(job)
+    monkeypatch.setattr(d.up, "_away", away)
+    assert late not in d.up._mine()
+
+
 # ------------------------------------------------------------------ one file, one upload
+def test_a_copy_does_not_go_up_while_the_last_answer_for_its_twin_is_due(small, tmp_path, two):
+    a, b = two
+    shutil.copy2(os.path.join(a, REL), os.path.join(b, REL))
+    d, app = _app_on(tmp_path, a)
+    job = _job_in(a, filekey.place_of("", "", a))
+    job.ended, d.up._busy = True, job                         # taken out of the queue meanwhile
+    app.choose(_cfg(False, b, ""))
+    assert not _queue(app) and not d.up.jobs
+
+
 @pytest.mark.parametrize("when", ["queued", "up, its link waits"])
 def test_a_copy_in_another_folder_does_not_go_up_unasked(small, tmp_path, two, monkeypatch, when):
     a, b = two
@@ -346,6 +458,38 @@ def test_a_link_follows_its_recording_into_the_farming_folder(small, tmp_path, m
     app.pump()
     [r] = obsrec.load_index(folder)
     assert (r.file, r.yt) == ("Farming/r.mkv", "vid") and _links(d) == []
+
+
+@pytest.mark.parametrize("others, name, left", [
+    (["other.mkv"], "", 1), (["Farming/r.mkv"], "Farming/r.mkv", 0), (["other.mkv", "Farming/r (2).mkv"], "Farming/r (2).mkv", 0),
+    (["Farming/r.mkv", "Farming/r (2).mkv"], "", 1)])
+def test_a_link_of_a_moved_recording_never_goes_to_another_round(small, tmp_path, others, name, left):
+    """Same size and time, and the link is one of an older version: only the name tells them apart, or nothing does."""
+    folder = str(tmp_path / "A")
+    for rel in others:
+        path = _file(os.path.join(folder, *rel.split("/")), 600)
+        os.utime(path, ns=(THEN, THEN))
+    obsrec.save_index(folder, [obsrec.Recording(t=5.0 + i, file=rel) for i, rel in enumerate(others)])
+    place = filekey.place_of("", "", folder)
+    _store(tmp_path, links=[{"rel": "r.mkv", "kind": "round", "id": "vid", "ident": OLD, "folder": place}])
+    d, app = _app_on(tmp_path, folder)
+    app.pump()
+    assert {r.file: r.yt for r in obsrec.load_index(folder)} == {rel: "vid" if rel == name else "" for rel in others}
+    assert len(_links(d)) == (left if len(others) > 1 else 0)
+
+
+def test_a_link_for_a_copy_is_no_other_after_the_drive_was_away(small, tmp_path, two, monkeypatch):
+    a, b = two
+    d, app = _app_on(tmp_path, b)
+    rec, late, said = app.recorder, [], []
+    monkeypatch.setattr(rec, "_later", lambda job, *_a: late.append(job))
+    monkeypatch.setattr(rec, "_post", lambda *a, **k: said.append(k))
+    ident, at = yt.identity(os.stat(os.path.join(a, REL))), rec._at
+    monkeypatch.setattr(rec, "_at", lambda _place: None)
+    rec._set_link("clip", REL, "vid", ident, "")
+    monkeypatch.setattr(rec, "_at", at)
+    late.pop()()
+    assert not said and not late and _yt_in(b) == ""          # B has no copy of it: nothing is confirmed
 
 
 # ------------------------------------------------------------------ queues an earlier version stored

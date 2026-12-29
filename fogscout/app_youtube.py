@@ -275,7 +275,8 @@ class YouTubeUpload:
         if pause and not (self._yt_sent and self._yt_sent[0]):
             yt.set_paused(True)                           # FSC-0073: before the drive is asked – that can take its time
         # 1.38.23 (PERF-7): off, nothing queued, no copy left over and no link to tell – no drive lookup
-        if (yt.on or yt.jobs or yt.sweeping or yt.told) and now - self._yt_folder_at >= FOLDER_EVERY_S:
+        if (yt.on or yt.jobs or yt.sweeping or yt.told) and (now - self._yt_folder_at >= FOLDER_EVERY_S
+                                                              or self._yt_folder[1] != self.recorder.place):      # FSC-0087: at once
             self._yt_folder, self._yt_folder_at = self.recorder.where(), now
         state = (pause, sound_sources(self.settings), self._yt_folder)
         if state != self._yt_sent:
@@ -372,8 +373,10 @@ class YouTubeUpload:
 
     # FSC-0087 (user): uploads of another recordings folder wait until that is chosen again
     def _yt_near(self, folder) -> bool:
-        """``folder`` (filekey.place_of, "" = not known) may be the recordings folder of now."""
-        return filekey.may_be(folder or "", self.recorder.place)
+        """``folder`` (filekey.place_of, "" = not known) may be the recordings folder of now. The uploader knows more of it,
+        as soon as it was told which one is chosen."""
+        yt, place = self.youtube, self.recorder.place
+        return not yt.other(folder or "") if yt.place == place else filekey.may_be(folder or "", place)
 
     def _yt_elsewhere_show(self):
         btn = getattr(self, "yt_elsewhere_btn", None)
@@ -534,7 +537,7 @@ class YouTubeUpload:
         yt = getattr(self, "youtube", None)
         if yt is None or rel not in self._yt_queued:
             return
-        stored = yt.remove(rel.replace(os.sep, "/"), only=lambda j: self._yt_near(j.folder))
+        stored = yt.remove(rel.replace(os.sep, "/"), only=lambda j: yt.here(j.folder, self.recorder.place))
         self._yt_queued.discard(rel)
         self._rec_dirty = True
         self._log(_("YouTube: aus der Warteschlange genommen – {file}", file=os.path.basename(rel)), "System")
@@ -554,7 +557,13 @@ class YouTubeUpload:
         if not self._yt_takes_clips():
             return
         # 1.57.174: an editor opened before the folder changed – a video of the same name in the new one went up
-        if not self._yt_near(key.place) if key is not None else os.path.isabs(name) and not self._in_clips(name):
+        # FSC-0087: nor one of a folder that only may be the one of now; its path is asked for right after another was chosen
+        if key is None:
+            meant = not os.path.isabs(name) or self._in_clips(name)
+        else:
+            meant = self.youtube.here(key.place, self.recorder.place) or \
+                self._yt_near(key.place) and os.path.isabs(name) and self._in_clips(name)
+        if not meant:
             return
         self._yt_enqueue("clip", f"{obsrec.CLIPS_DIR}/{os.path.basename(name)}", label, role, killer, t, seconds,
                          source=source, mix=mix, key=key or filekey.FileKey("", "", filekey.NOT_SEEN))

@@ -916,9 +916,18 @@ class Uploader(threading.Thread):
 
     # ---- FSC-0087: uploads of another recordings folder than the one of now wait until that is chosen again
     def _away(self, job: Job) -> bool:
-        if not (job.folder and self.place) or job.folder in self._names or job.folder == self._path:
+        return self.other(job.folder)
+
+    def here(self, folder: str, place: str) -> bool:
+        """``folder`` (Job.folder, FileKey.place) is for certain the chosen one, which the app knows as ``place``. Not as long as
+        this thread has not heard of that choice and the two texts differ."""
+        return folder in ("", place) or self.place == place and (folder in self._names or folder == self._path)
+
+    def other(self, folder: str) -> bool:
+        """``folder`` is not the one chosen. One that is not there now says too little of itself to rule out those it may be."""
+        if not (folder and self.place) or folder in self._names or folder in (self._path, self.place):
             return False
-        return not (self._gone and filekey.maybe_same(job.folder, self.place))
+        return not (self._gone and filekey.maybe_same(folder, self.place))
 
     def _id(self, job: Job):
         """What is known of ``job`` in this session goes by its name – of a file in another folder by both."""
@@ -931,8 +940,7 @@ class Uploader(threading.Thread):
 
     def _mine(self) -> list:
         """The others: what there is to do now."""
-        away = self.elsewhere()
-        return [j for j in self.jobs if not any(j is a for a in away)]
+        return [j for j in self.jobs if j.video or j.ended or not self._away(j)]      # one look: the window adds some meanwhile
 
     def take_elsewhere(self, asked: list) -> tuple:
         """Those of ``asked`` (elsewhere) that wait for their folder still, out of the queue: (how many, stored)."""
@@ -1017,7 +1025,8 @@ class Uploader(threading.Thread):
 
     def twin(self, rel: str, ident: str) -> bool:
         """FSC-0087: the same file as ``ident`` waits for its upload, or its video for its link, in whatever folder it was queued."""
-        return any(j.rel == rel and alike(j.ident, ident) for j in self.jobs) or \
+        busy = self._busy                                 # taken out while Google's last answer is due: it may be up
+        return any(j.rel == rel and alike(j.ident, ident) for j in self.jobs + ([busy] if busy is not None and busy.ended else [])) or \
             any(d["rel"] == rel and alike(d.get("ident", ""), ident) for d in list(self.told.values()))
 
     def _note(self, new: dict):
@@ -1279,7 +1288,7 @@ class Uploader(threading.Thread):
             self._waits.clear()                          # FSC-0021: it was not known yet, or is there again – at once
         real = filekey.place_at(folder) if folder and "|" not in place else ""      # what the key of a file in there says
         names = frozenset({place, real} - {""}) if folder else frozenset()
-        gone = bool(folder) and not any("|" in n for n in names) and not obsrec.readable(folder)
+        gone = not folder or not any("|" in n for n in names) and not obsrec.readable(folder)
         with self._lock:
             other = names != self._names
             self.folder, self.place, self._path, self._names, self._gone = folder, place, path, names, gone
@@ -1316,6 +1325,8 @@ class Uploader(threading.Thread):
         def of_now(folder, rel, ident):
             """The identity of the file here, None = nothing to settle, or not known."""
             if not self.folder or folder in self._names or not filekey.may_be(folder, self.place):
+                return None
+            if "|" in folder and any("|" in n for n in self._names):          # both name their volume: another one
                 return None
             if not ident:                                 # nothing to compare: its path has to do
                 return "" if folder and folder == self._path else None
@@ -1742,12 +1753,12 @@ class Uploader(threading.Thread):
         """FSC-0073: the open file was found to be the one of ``job`` – from now on, and in the queue's file, everything that
         is known of it counts: an older version stored less (fsops.same_file)."""
         now = identity(os.fstat(fh.fileno()))
-        if which == "ident" and job.folder not in self._names:        # FSC-0087: and it is in this folder; stored with
-            job.folder = self.place                       # the next change, before anything of it goes out
-        if getattr(job, which) != now:
-            setattr(job, which, now)
-            if not self._queue_changed():
-                raise NotStored()
+        before = job.folder, getattr(job, which)
+        if which == "ident" and job.folder not in self._names:        # FSC-0087: and it is in this folder
+            job.folder = self.place
+        setattr(job, which, now)
+        if (job.folder, now) != before and not self._queue_changed():
+            raise NotStored()
 
     def _index(self, clip: bool) -> list:
         """FSC-0073: the entries of the index of the clips or the recordings. One that is locked, or not there now, is no
