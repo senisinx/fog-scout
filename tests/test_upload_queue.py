@@ -139,6 +139,7 @@ def test_the_moments_are_all_of_them(small, tmp_path, monkeypatch):
     w = ["write", "written"]
     put = ["put", "put-answered"]
     assert seen == (w                                         # queued
+                    + w                                       # the folder its file was found in
                     + w + ["open", "open-answered"] + w       # counted before the request, the session after it …
                     + put * 2 + w + put                       # … before the first chunk; the end noted before the last one
                     + w                                       # it is up
@@ -834,7 +835,9 @@ def test_the_reset_empties_the_queue_and_keeps_the_days_count(small, tmp_path):
     d = Desk(tmp_path)
     d.up.add(d.job())
     d.up.quota.spend(time.time(), 2)
-    assert d.up.clear() and d.stored() == [] and _kept(d.store)["quota"]["uploads"] == 2
+    before = tmp_path / (yt.QUEUE_FILE + yt.QUEUE_BEFORE)     # FSC-0087: what an older version had stored
+    before.write_text("{}", encoding="utf-8")
+    assert d.up.clear() and d.stored() == [] and _kept(d.store)["quota"]["uploads"] == 2 and not before.exists()
     d.tick(3)
     assert small.inserts == 0
     src = inspect.getsource(SettingsTab._reset_all_settings_go)

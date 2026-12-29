@@ -78,7 +78,7 @@ class Page(RecordingsTab, ScenesTab, YouTubeUpload, LobbyInfo):
         self.recorder = N(folder=lambda: folder, place="", deleting=lambda _rel: False)
         self.rounds, self.jobs = rounds, []
         self.youtube = N(add=self.jobs.append, linked=True, ready=True, linking=lambda _rel, _place: False,
-                         twin=lambda _rel, _ident: False)
+                         twin=lambda _rel, _ident: False, here=lambda _folder, _place: True)
         self._yt_queued = set()
 
     def _joined(self):

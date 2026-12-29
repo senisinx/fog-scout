@@ -953,6 +953,10 @@ class Uploader(threading.Thread):
         False: not stored – what the file still names waits for the user's yes, now and at the next start."""
         with self._lock:
             if self.ready and self._take(self.jobs):
+                try:                                      # FSC-0087: it names the uploads of then, with their sessions
+                    fsops.delete_inside(os.path.dirname(self.store), self.store + QUEUE_BEFORE)
+                except OSError:
+                    pass
                 return True
             self.hold()
             return False
