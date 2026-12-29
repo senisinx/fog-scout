@@ -688,6 +688,131 @@ def test_a_yes_counts_for_the_files_that_lay_there(qapp, tmp_path, reg, monkeypa
         _close(qapp, win)
 
 
+@pytest.fixture
+def beside(qapp, tmp_path, reg, monkeypatch):
+    """A saved montage in its window whose project file is changed (``conflict``) or gone (``missing``): (window, what was
+    exported, ``turn``: that happens, ``ticks``: the state is looked at again)."""
+    made, wins = [], []
+    monkeypatch.setattr(clipedit, "export", lambda *a, **k: made.append(1) or (False, "test"))
+    a, b = _with_tracks(tmp_path / "a.mkv", 5), _with_tracks(tmp_path / "b.mkv", 1)
+
+    def turn(win, how):
+        path = win._slot.path
+        if how == "missing":
+            os.remove(path)
+        else:
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
+            data["parts"][0][1] = 1.5
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(data, fh)
+        win.goto(1.0)
+        win.split_at_playhead()
+        win.save_project()
+        assert _pump(qapp, lambda: win._slot.status == how and win._slot.rescued_seq >= win._slot.latest_seq)
+
+    def make(censor, discord, **kw):
+        win = _window(qapp, a, tmp_path, reg, **kw)
+        wins.append(win)
+        for key in obsrec.SOURCES:
+            win.mix_boxes[key].setChecked(discord or key != "discord")
+        win.timeline.dropped.emit(b)
+        assert _pump(qapp, lambda: len(win.parts) == 2)
+        win.preview.boxes = []
+        win.censor_box.setChecked(censor)
+        win.save_project()
+        assert _pump(qapp, lambda: win._slot.written_seq >= win._slot.latest_seq > 0)
+        win.notice.clear()
+        return win, made, turn, lambda: [win._status_tick() for _n in range(3)]
+    yield make
+    for win in wins:
+        _close(qapp, win)
+
+
+YES = {"no_box": "unhidden", "still_heard": "export_anyway"}
+both = pytest.mark.parametrize("how", ["conflict", "missing"])
+
+
+@both
+@pytest.mark.parametrize("first", ["the project", "the question"])
+@pytest.mark.parametrize("key", list(YES))
+def test_what_the_project_has_to_say_waits_for_the_answer(beside, qapp, key, first, how):
+    """The question about the export stays until it is answered – with no or with yes –, then the bar speaks of the project."""
+    win, made, turn, ticks = beside(censor=key == "no_box", discord=key == "no_box")
+    if first == "the project":
+        turn(win, how)
+        ticks()
+        assert win.notice.key == how
+        win.export_btn.click()
+    else:
+        win.export_btn.click()
+        turn(win, how)
+    text = win.notice.text.text()
+    ticks()
+    assert win.notice.key == key and YES[key] in win.notice.buttons and win.notice.text.text() == text
+    win.notice.choose("ignore")
+    assert win.notice.key == how and win.notice.isVisibleTo(win) and not made
+    win.export_btn.click()
+    ticks()
+    win.notice.choose(YES[key])
+    assert win.notice.key == how
+    assert _pump(qapp, lambda: made == [1], seconds=20)
+    ticks()
+    assert win.notice.key == how and win._slot.status == how
+
+
+@both
+def test_two_questions_in_a_row_keep_what_the_project_has_to_say(beside, qapp, how):
+    win, made, turn, ticks = beside(censor=True, discord=False)
+    turn(win, how)
+    seen = []
+    win.export_btn.click()
+    while win.notice.key in YES and len(seen) < 3:
+        seen.append(win.notice.key)
+        ticks()
+        assert win.notice.key == seen[-1]
+        win.notice.choose(YES[seen[-1]])
+    assert sorted(seen) == sorted(YES) and win.notice.key == how
+    assert _pump(qapp, lambda: made == [1], seconds=20)
+
+
+def test_the_last_word_of_the_project_is_the_one_that_waits(beside):
+    win, _made, turn, ticks = beside(censor=True, discord=True)
+    turn(win, "conflict")
+    win.export_btn.click()
+    ticks()
+    win._slot.status = "missing"
+    ticks()
+    win.notice.choose("ignore")
+    assert win.notice.key == "missing" and "restore_file" in win.notice.buttons
+
+
+def test_what_was_settled_meanwhile_is_not_said_after_a_later_question(beside):
+    """The window was about to close while a question was open: what waited behind it is over then."""
+    win, _made, turn, ticks = beside(censor=True, discord=True, autosave=False)
+    turn(win, "conflict")
+    win.export_btn.click()
+    ticks()
+    assert not win._project_close_ok() and win.notice.key == "close"
+    win._slot.status = "saved"
+    win.notice.choose("ignore")
+    ticks()
+    assert win.notice.key is None
+    win.export_btn.click()
+    win.notice.choose("ignore")
+    assert win.notice.key is None
+
+
+@both
+def test_a_window_with_a_question_open_closes_as_before(beside, how):
+    win, made, turn, ticks = beside(censor=True, discord=True)
+    turn(win, how)
+    win.export_btn.click()
+    ticks()
+    assert win._project_close_ok() and not made
+    assert win._slot.rescued_seq >= win._slot.latest_seq and win._slot.status == how
+
+
 def test_opening_a_project_takes_its_sound_and_changes_no_setting(qapp, tmp_path, reg):
     a, kept = _with_tracks(tmp_path / "a.mkv", 5), []
     win = _window(qapp, a, tmp_path, reg)
