@@ -1841,14 +1841,12 @@ EN = {
     'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
         'No API key – enter one under Settings → Connections → {ki}.',
     # 1.27: Claude in the clip editor
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        'Shows the section “Edit with {ki}” in the big clip editor: you write what should happen to the cut, {ki} suggests steps, you apply or discard them. Only your wish and the cut as numbers are sent – no picture, no file name. Needs your own API key.',
+    'Im grossen Clip-Editor unter „Mehr“ › „KI und Vorlagen“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        'In the big clip editor under “More” › “AI and templates”: you write what should happen to the cut, {ki} suggests steps, you apply or discard them. Only your wish and the cut as numbers are sent – no picture, no file name. Needs your own API key.',
     '{ki}':
         '{ki}',
     'Im Clip-Editor {ki} nutzen':
         'Use {ki} in the clip editor',
-    'Mit {ki} bearbeiten':
-        'Edit with {ki}',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         'e.g. drop the first 10 s, double speed from 0:40, as a short',
     'Vorschlagen':
@@ -3418,7 +3416,6 @@ EN = {
     "Ein Bild vor (Strg+→); → eine Sekunde.": "One frame forward (Ctrl+→); → one second.",
     "Ein Bild zurück (Strg+←); ← eine Sekunde.": "One frame back (Ctrl+←); ← one second.",
     "Entfernt den markierten Clip von der Zeitleiste (Entf) – die Aufnahme bleibt.": "Removes the marked clip from the timeline (Del) – the recording stays.",
-    "Export": "Export",
     "Exportieren": "Export",
     "Fog Scout · Editor": "Fog Scout · Editor",
     "Hier lässt sich nichts teilen – der Abspielkopf steht auf einer Clip-Grenze.": "Nothing to split here – the playhead sits on a clip edge.",
@@ -3553,7 +3550,7 @@ EN = {
     "Gilt bis hier": "Applies up to here",
     "Gilt immer": "Applies always",
     "Datei …": "File …",
-    "Wie unter „Export“ eingestellt: {format}": "As set under “Export”: {format}",
+    "Wie unter „Format und Qualität“ eingestellt: {format}": "As set under “Format and quality”: {format}",
     "zu lang (höchstens {limit} min)": "too long ({limit} min at most)",
     "Schnell teilen": "Quick share",
     "Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor.": "Hide names, choose the sound and export the range right here – without the big editor.",
@@ -3848,8 +3845,6 @@ EN = {
         "Vertical 1080×1920 for YouTube Shorts and TikTok, at most 3 min",
     "Schriftgrösse des Titels.":
         "Font size of the title.",
-    "Short (9:16)":
-        "Short (9:16)",
     "Short / TikTok (9:16)":
         "Short / TikTok (9:16)",
     "Short 1080×1920, {fps} fps":
@@ -5934,10 +5929,11 @@ EN = {
     "Format und Qualität": "Format and quality",
     "Einen Clip auf der Zeitleiste anklicken.": "Click a clip on the timeline.",
     "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "There are no recorded inputs for this recording.",
-    "Diese Regler gelten für das Format „Short (9:16)“.": "These controls are for the format “Short (9:16)”.",
-    "Format „Short (9:16)“ einstellen": "Set format “Short (9:16)”",
-    "Das Format bleibt „Short (9:16)“ – ändern unter „Format und Qualität“.":
-        "The format stays “Short (9:16)” – change it under “Format and quality”.",
+    "Diese Regler gelten für das Format „Short / TikTok (9:16)“.": "These controls are for the format “Short / TikTok (9:16)”.",
+    "Format „Short / TikTok (9:16)“ einstellen": "Set format “Short / TikTok (9:16)”",
+    "Entfernt alle Kästen dieses Clips (Strg+Z holt sie zurück).": "Removes all boxes of this clip (Ctrl+Z brings them back).",
+    "Das Format bleibt „Short / TikTok (9:16)“ – ändern unter „Format und Qualität“.":
+        "The format stays “Short / TikTok (9:16)” – change it under “Format and quality”.",
     "Gilt für Clip {n}.": "Applies to clip {n}.",
     "Gilt für den Clip unter dem Abspielkopf.": "Applies to the clip under the playhead.",
     "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.":

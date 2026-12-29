@@ -2336,14 +2336,12 @@ T = {
         '{ki}: слишком много запросов — повторите чуть позже.',
     'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
         'Нет ключа API — введите его в «Настройки → Подключения → {ki}».',
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        'Показывает раздел «Правка с {ki}» в большом редакторе клипов: вы пишете, что сделать с монтажом, {ki} предлагает шаги, вы применяете или отбрасываете их. Отправляются только ваше пожелание и монтаж в виде чисел — без изображения, без имени файла. Нужен свой ключ API.',
+    'Im grossen Clip-Editor unter „Mehr“ › „KI und Vorlagen“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        'В большом редакторе клипов, «Ещё» › «ИИ и шаблоны»: вы пишете, что сделать с монтажом, {ki} предлагает шаги, вы применяете или отбрасываете их. Отправляются только ваше пожелание и монтаж в виде чисел — без изображения, без имени файла. Нужен свой ключ API.',
     '{ki}':
         '{ki}',
     'Im Clip-Editor {ki} nutzen':
         '{ki} в редакторе клипов',
-    'Mit {ki} bearbeiten':
-        'Правка с {ki}',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         'например, убрать первые 10 с, двойная скорость с 0:40, как Short',
     'Vorschlagen':
@@ -4623,8 +4621,6 @@ T = {
         'На кадр назад (Ctrl+←); ← на секунду.',
     'Entfernt den markierten Clip von der Zeitleiste (Entf) – die Aufnahme bleibt.':
         'Удаляет выбранный клип со шкалы времени (Del) — запись остаётся.',
-    'Export':
-        'Экспорт',
     'Exportieren':
         'Экспорт',
     'Fog Scout · Editor':
@@ -4873,8 +4869,8 @@ T = {
         'Действует всегда',
     'Datei …':
         'Файл …',
-    'Wie unter „Export“ eingestellt: {format}':
-        'Как задано в разделе «Экспорт»: {format}',
+    'Wie unter „Format und Qualität“ eingestellt: {format}':
+        'Как задано в разделе «Формат и качество»: {format}',
     'zu lang (höchstens {limit} min)':
         'слишком длинный (не более {limit} мин)',
     'Schnell teilen':
@@ -5227,8 +5223,6 @@ T = {
         'Вертикальное 1080×1920 для YouTube Shorts и TikTok, не более 3 мин',
     'Schriftgrösse des Titels.':
         'Размер шрифта заголовка.',
-    'Short (9:16)':
-        'Short (9:16)',
     'Short / TikTok (9:16)':
         'Short / TikTok (9:16)',
     'Short 1080×1920, {fps} fps':
@@ -7499,10 +7493,11 @@ T = {
     "Format und Qualität": "Формат и качество",
     "Einen Clip auf der Zeitleiste anklicken.": "Щёлкните клип на шкале времени.",
     "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "Для этой записи нет записанных нажатий.",
-    "Diese Regler gelten für das Format „Short (9:16)“.": "Эти настройки относятся к формату «Short (9:16)».",
-    "Format „Short (9:16)“ einstellen": "Выбрать «Short (9:16)»",
-    "Das Format bleibt „Short (9:16)“ – ändern unter „Format und Qualität“.":
-        "Формат остаётся «Short (9:16)» – изменить можно в «Формат и качество».",
+    "Diese Regler gelten für das Format „Short / TikTok (9:16)“.": "Эти настройки относятся к формату «Short / TikTok (9:16)».",
+    "Format „Short / TikTok (9:16)“ einstellen": "Выбрать «Short / TikTok (9:16)»",
+    "Entfernt alle Kästen dieses Clips (Strg+Z holt sie zurück).": "Удаляет все области этого клипа (Ctrl+Z вернёт их).",
+    "Das Format bleibt „Short / TikTok (9:16)“ – ändern unter „Format und Qualität“.":
+        "Формат остаётся «Short / TikTok (9:16)» – изменить можно в «Формат и качество».",
     "Gilt für Clip {n}.": "Относится к клипу {n}.",
     "Gilt für den Clip unter dem Abspielkopf.": "Относится к клипу под указателем воспроизведения.",
     "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.": "Результат запроса к {ki}: «Ещё» → «ИИ и шаблоны».",

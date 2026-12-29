@@ -2336,14 +2336,12 @@ T = {
         '{ki}：请求过多，请稍后再试。',
     'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
         '没有 API 密钥，请在“设置 → 连接 → {ki}”中输入。',
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        '在大片段编辑器中显示“用 {ki} 编辑”部分：你写下希望对剪辑做什么，{ki} 建议步骤，你可以应用或丢弃。只发送你的要求和以数字表示的剪辑，不发送图片和文件名。需要你自己的 API 密钥。',
+    'Im grossen Clip-Editor unter „Mehr“ › „KI und Vorlagen“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        '在大片段编辑器的“更多”›“AI 和模板”中：你写下希望对剪辑做什么，{ki} 建议步骤，你可以应用或丢弃。只发送你的要求和以数字表示的剪辑，不发送图片和文件名。需要你自己的 API 密钥。',
     '{ki}':
         '{ki}',
     'Im Clip-Editor {ki} nutzen':
         '在片段编辑器中使用 {ki}',
-    'Mit {ki} bearbeiten':
-        '用 {ki} 编辑',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         '例如：去掉前 10 秒，从 0:40 起两倍速，做成短视频',
     'Vorschlagen':
@@ -4623,8 +4621,6 @@ T = {
         '后退一帧（Ctrl+←）；← 后退一秒。',
     'Entfernt den markierten Clip von der Zeitleiste (Entf) – die Aufnahme bleibt.':
         '从时间轴上移除标记的片段（Del），录像保留。',
-    'Export':
-        '导出',
     'Exportieren':
         '导出',
     'Fog Scout · Editor':
@@ -4873,8 +4869,8 @@ T = {
         '始终有效',
     'Datei …':
         '文件 …',
-    'Wie unter „Export“ eingestellt: {format}':
-        '按“导出”中的设置：{format}',
+    'Wie unter „Format und Qualität“ eingestellt: {format}':
+        '按“格式和质量”中的设置：{format}',
     'zu lang (höchstens {limit} min)':
         '太长（最多 {limit} 分钟）',
     'Schnell teilen':
@@ -5227,8 +5223,6 @@ T = {
         '竖屏 1080×1920，用于 YouTube Shorts 和 TikTok，最长 3 分钟',
     'Schriftgrösse des Titels.':
         '标题的字号。',
-    'Short (9:16)':
-        '短视频（9:16）',
     'Short / TikTok (9:16)':
         '短视频 / TikTok（9:16）',
     'Short 1080×1920, {fps} fps':
@@ -7499,9 +7493,10 @@ T = {
     "Format und Qualität": "格式和质量",
     "Einen Clip auf der Zeitleiste anklicken.": "请点击时间轴上的一个片段。",
     "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "此录像没有记录按键操作。",
-    "Diese Regler gelten für das Format „Short (9:16)“.": "这些设置用于“短视频（9:16）”格式。",
-    "Format „Short (9:16)“ einstellen": "设为“短视频（9:16）”",
-    "Das Format bleibt „Short (9:16)“ – ändern unter „Format und Qualität“.": "格式仍为“短视频（9:16）”，可在“格式和质量”中更改。",
+    "Diese Regler gelten für das Format „Short / TikTok (9:16)“.": "这些设置用于“短视频 / TikTok（9:16）”格式。",
+    "Format „Short / TikTok (9:16)“ einstellen": "设为“短视频 / TikTok（9:16）”",
+    "Entfernt alle Kästen dieses Clips (Strg+Z holt sie zurück).": "移除此片段的所有框（Ctrl+Z 可恢复）。",
+    "Das Format bleibt „Short / TikTok (9:16)“ – ändern unter „Format und Qualität“.": "格式仍为“短视频 / TikTok（9:16）”，可在“格式和质量”中更改。",
     "Gilt für Clip {n}.": "应用于片段 {n}。",
     "Gilt für den Clip unter dem Abspielkopf.": "应用于播放头所在的片段。",
     "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.": "向 {ki} 请求的结果：“更多”→“AI 和模板”。",

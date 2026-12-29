@@ -3016,7 +3016,7 @@ class ClipBase(QWidget):
             text = self.mode_box.currentText()
             if self.mode_box.currentData() == "discord":
                 text += f", {self._target_mb} MB"
-            return _("Wie unter „Export“ eingestellt: {format}", format=text)
+            return _("Wie unter „Format und Qualität“ eingestellt: {format}", format=text)
         return _(PURPOSE_LABELS[purpose])
 
     def _last_purpose(self) -> str:

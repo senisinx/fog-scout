@@ -915,6 +915,7 @@ def test_the_clip_window_saves_parts_with_tempo_a_crop_a_drawing_and_a_gif(clip,
         assert info.duration == pytest.approx(4.0, abs=0.3) and info.height == 180 and info.width < 120
         assert win.saved_seconds[saved[0]] == pytest.approx(4.0)
         win.mode_box.setCurrentIndex(win.mode_box.findData("gif"))
+        win.set_page("export")
         assert win.gif_box.isVisibleTo(win) and "GIF" in win.size_label.text()
         win.save()
         _until(app, lambda: len(saved) >= 2)

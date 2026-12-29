@@ -348,14 +348,14 @@ def test_no_word_is_cut_off_in_the_narrowest_column(qapp, clip, tmp_path, code, 
                 opt = QStyleOptionComboBox()
                 x.initStyleOption(opt)
                 field = x.style().subControlRect(QStyle.CC_ComboBox, opt, QStyle.SC_ComboBoxEditField, x).width()
-                need = [x.fontMetrics().horizontalAdvance(x.itemText(i)) for i in range(x.count())]
-                if not x.isVisible() or max(need) <= field + 2:                # 2 px: the last letter's own margin
+                need = [x.fontMetrics().boundingRect(x.itemText(i)).width() for i in range(x.count())]     # what is drawn
+                if not x.isVisible() or max(need) <= field + 1:
                     continue
                 assert x.sizeHint().width() > room - 40, (place, x.currentText())     # only what no room is wide enough for
                 x.showPopup()
                 assert x.view().viewport().width() >= max(need), (place, x.currentText())
                 x.hidePopup()
-                out += [x.currentText()] * (need[x.currentIndex()] > field + 2)       # the first choice is read whole
+                out += [x.currentText()] * (need[x.currentIndex()] > field + 1)       # the first choice is read whole
             bad += [(place, o) for o in out]
         assert not bad
     finally:

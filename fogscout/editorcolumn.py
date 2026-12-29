@@ -33,7 +33,7 @@ OF_A_CLIP = ("speed", "colour")                     # picked by hand without a m
 EMPTY = {"speed": N_("Einen Clip auf der Zeitleiste anklicken."), "colour": N_("Einen Clip auf der Zeitleiste anklicken."),
          "inputs": N_("Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben."),
          "find": N_("Keine Clips auf der Zeitleiste."),
-         "short": N_("Diese Regler gelten für das Format „Short (9:16)“.")}
+         "short": N_("Diese Regler gelten für das Format „Short / TikTok (9:16)“.")}
 
 
 def column_qss(c: dict, px, radius: int) -> str:
@@ -145,7 +145,7 @@ class ColumnMixin:
         self.page_empty.setProperty("class", "dim")
         self.page_empty.setWordWrap(True)
         self.page_empty.setContentsMargins(14, 10, 14, 6)
-        self.short_mode_btn = QPushButton(_("Format „Short (9:16)“ einstellen"))
+        self.short_mode_btn = QPushButton(_("Format „Short / TikTok (9:16)“ einstellen"))
         self.short_mode_btn.setFocusPolicy(Qt.NoFocus)
         self.short_mode_btn.clicked.connect(self._short_mode)
         line = QHBoxLayout()
@@ -218,7 +218,7 @@ class ColumnMixin:
     def _page_back(self):
         """From „Short“ the format stays what it is – and that is said."""
         if self.page == "short" and self.mode_box.currentData() == "shorts":
-            self.status.setText(_("Das Format bleibt „Short (9:16)“ – ändern unter „Format und Qualität“."))
+            self.status.setText(_("Das Format bleibt „Short / TikTok (9:16)“ – ändern unter „Format und Qualität“."))
         self.set_page(self._back or "more")
 
     def _mark_here(self):

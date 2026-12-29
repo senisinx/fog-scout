@@ -2336,14 +2336,12 @@ T = {
         '{ki}: troppe richieste – riprova tra un momento.',
     'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
         'Nessuna chiave API – inseriscila in Impostazioni → Connessioni → {ki}.',
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        'Mostra la sezione «Modifica con {ki}» nel grande editor di clip: scrivi cosa deve succedere al montaggio, {ki} suggerisce i passi, tu li applichi o li scarti. Vengono inviati solo la tua richiesta e il montaggio come numeri – nessuna immagine, nessun nome di file. Richiede una tua chiave API.',
+    'Im grossen Clip-Editor unter „Mehr“ › „KI und Vorlagen“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        'Nel grande editor di clip, in «Altro» › «IA e modelli»: scrivi cosa deve succedere al montaggio, {ki} suggerisce i passi, tu li applichi o li scarti. Vengono inviati solo la tua richiesta e il montaggio come numeri – nessuna immagine, nessun nome di file. Richiede una tua chiave API.',
     '{ki}':
         '{ki}',
     'Im Clip-Editor {ki} nutzen':
         "Usa {ki} nell'editor di clip",
-    'Mit {ki} bearbeiten':
-        'Modifica con {ki}',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         'ad es. togli i primi 10 s, velocità doppia da 0:40, come short',
     'Vorschlagen':
@@ -4623,8 +4621,6 @@ T = {
         'Un fotogramma indietro (Ctrl+←); ← un secondo.',
     'Entfernt den markierten Clip von der Zeitleiste (Entf) – die Aufnahme bleibt.':
         'Rimuove la clip selezionata dalla timeline (Canc) – la registrazione resta.',
-    'Export':
-        'Esporta',
     'Exportieren':
         'Esportazione',
     'Fog Scout · Editor':
@@ -4873,8 +4869,8 @@ T = {
         'Vale sempre',
     'Datei …':
         'Come file …',
-    'Wie unter „Export“ eingestellt: {format}':
-        'Come impostato in «Esporta»: {format}',
+    'Wie unter „Format und Qualität“ eingestellt: {format}':
+        'Come impostato in «Formato e qualità»: {format}',
     'zu lang (höchstens {limit} min)':
         'troppo lunga (al massimo {limit} min)',
     'Schnell teilen':
@@ -5227,8 +5223,6 @@ T = {
         'Verticale 1080×1920 per YouTube Shorts e TikTok, al massimo 3 min',
     'Schriftgrösse des Titels.':
         'Dimensione carattere del titolo.',
-    'Short (9:16)':
-        'Short (9:16)',
     'Short / TikTok (9:16)':
         'Short / TikTok (9:16)',
     'Short 1080×1920, {fps} fps':
@@ -7499,10 +7493,11 @@ T = {
     "Format und Qualität": "Formato e qualità",
     "Einen Clip auf der Zeitleiste anklicken.": "Fai clic su una clip nella timeline.",
     "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "Per questa registrazione non ci sono input registrati.",
-    "Diese Regler gelten für das Format „Short (9:16)“.": "Questi comandi valgono per il formato «Short (9:16)».",
-    "Format „Short (9:16)“ einstellen": "Imposta «Short (9:16)»",
-    "Das Format bleibt „Short (9:16)“ – ändern unter „Format und Qualität“.":
-        "Il formato resta «Short (9:16)» – si cambia in «Formato e qualità».",
+    "Diese Regler gelten für das Format „Short / TikTok (9:16)“.": "Questi comandi valgono per il formato «Short / TikTok (9:16)».",
+    "Format „Short / TikTok (9:16)“ einstellen": "Imposta «Short / TikTok (9:16)»",
+    "Entfernt alle Kästen dieses Clips (Strg+Z holt sie zurück).": "Rimuove tutti i riquadri di questa clip (Ctrl+Z li ripristina).",
+    "Das Format bleibt „Short / TikTok (9:16)“ – ändern unter „Format und Qualität“.":
+        "Il formato resta «Short / TikTok (9:16)» – si cambia in «Formato e qualità».",
     "Gilt für Clip {n}.": "Vale per la clip {n}.",
     "Gilt für den Clip unter dem Abspielkopf.": "Vale per la clip sotto l'indicatore di riproduzione.",
     "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.":

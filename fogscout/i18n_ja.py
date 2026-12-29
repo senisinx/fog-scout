@@ -2336,14 +2336,12 @@ T = {
         '{ki}：リクエストが多すぎます – しばらくしてからもう一度お試しください。',
     'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
         'API キーがありません – 「設定」→「接続」→「{ki}」で入力してください。',
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        '大きなクリップエディターに「{ki} で編集」セクションを表示します：カットに対して行いたいことを書くと、{ki} が手順を提案し、適用するか破棄するかを選べます。送信されるのは要望と、数値で表したカットのみ – 画像もファイル名も送信しません。ご自身の API キーが必要です。',
+    'Im grossen Clip-Editor unter „Mehr“ › „KI und Vorlagen“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        '大きなクリップエディターの「その他」›「AIとテンプレート」：カットに対して行いたいことを書くと、{ki} が手順を提案し、適用するか破棄するかを選べます。送信されるのは要望と、数値で表したカットのみ – 画像もファイル名も送信しません。ご自身の API キーが必要です。',
     '{ki}':
         '{ki}',
     'Im Clip-Editor {ki} nutzen':
         'クリップエディターで {ki} を使用する',
-    'Mit {ki} bearbeiten':
-        '{ki} で編集',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         '例：最初の 10 秒を削除、0:40 から 2 倍速、ショートとして',
     'Vorschlagen':
@@ -4623,8 +4621,6 @@ T = {
         '1 フレーム戻る（Ctrl+←）。← で 1 秒。',
     'Entfernt den markierten Clip von der Zeitleiste (Entf) – die Aufnahme bleibt.':
         '選択したクリップをタイムラインから削除します（Del）– 録画は残ります。',
-    'Export':
-        'エクスポート',
     'Exportieren':
         'エクスポート',
     'Fog Scout · Editor':
@@ -4873,8 +4869,8 @@ T = {
         '常に有効',
     'Datei …':
         'ファイル …',
-    'Wie unter „Export“ eingestellt: {format}':
-        '「エクスポート」の設定どおり：{format}',
+    'Wie unter „Format und Qualität“ eingestellt: {format}':
+        '「形式と画質」の設定どおり：{format}',
     'zu lang (höchstens {limit} min)':
         '長すぎます（最長 {limit} 分）',
     'Schnell teilen':
@@ -5227,8 +5223,6 @@ T = {
         'YouTube ショートと TikTok 用の縦型 1080×1920、最大 3 分',
     'Schriftgrösse des Titels.':
         'タイトルのフォントサイズ。',
-    'Short (9:16)':
-        'ショート（9:16）',
     'Short / TikTok (9:16)':
         'ショート / TikTok（9:16）',
     'Short 1080×1920, {fps} fps':
@@ -7499,9 +7493,10 @@ T = {
     "Format und Qualität": "形式と画質",
     "Einen Clip auf der Zeitleiste anklicken.": "タイムラインのクリップをクリックしてください。",
     "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "この録画には入力の記録がありません。",
-    "Diese Regler gelten für das Format „Short (9:16)“.": "これらの設定は「ショート（9:16）」形式用です。",
-    "Format „Short (9:16)“ einstellen": "「ショート（9:16）」にする",
-    "Das Format bleibt „Short (9:16)“ – ändern unter „Format und Qualität“.": "形式は「ショート（9:16）」のままです。変更は「形式と画質」で。",
+    "Diese Regler gelten für das Format „Short / TikTok (9:16)“.": "これらの設定は「ショート / TikTok（9:16）」形式用です。",
+    "Format „Short / TikTok (9:16)“ einstellen": "「ショート / TikTok（9:16）」にする",
+    "Entfernt alle Kästen dieses Clips (Strg+Z holt sie zurück).": "このクリップの枠をすべて削除します（Ctrl+Z で元に戻せます）。",
+    "Das Format bleibt „Short / TikTok (9:16)“ – ändern unter „Format und Qualität“.": "形式は「ショート / TikTok（9:16）」のままです。変更は「形式と画質」で。",
     "Gilt für Clip {n}.": "クリップ {n} に適用。",
     "Gilt für den Clip unter dem Abspielkopf.": "再生ヘッドの下のクリップに適用。",
     "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.": "{ki} への依頼の結果：「その他」→「AIとテンプレート」。",

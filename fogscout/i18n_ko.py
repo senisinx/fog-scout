@@ -2336,14 +2336,12 @@ T = {
         '{ki}: 요청이 너무 많습니다 – 잠시 후 다시 시도하세요.',
     'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
         'API 키 없음 – 설정 → 연결 → {ki}에서 입력하세요.',
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        '큰 클립 편집기에 ‘{ki}로 편집’ 섹션을 표시합니다: 편집에 원하는 내용을 쓰면 {ki}가 단계를 제안하고, 적용하거나 버릴 수 있습니다. 요청과 숫자로 된 편집 정보만 전송됩니다 – 이미지나 파일 이름은 보내지 않습니다. 본인의 API 키가 필요합니다.',
+    'Im grossen Clip-Editor unter „Mehr“ › „KI und Vorlagen“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        '큰 클립 편집기의 ‘더보기’ › ‘AI와 템플릿’: 편집에 원하는 내용을 쓰면 {ki}가 단계를 제안하고, 적용하거나 버릴 수 있습니다. 요청과 숫자로 된 편집 정보만 전송됩니다 – 이미지나 파일 이름은 보내지 않습니다. 본인의 API 키가 필요합니다.',
     '{ki}':
         '{ki}',
     'Im Clip-Editor {ki} nutzen':
         '클립 편집기에서 {ki} 사용',
-    'Mit {ki} bearbeiten':
-        '{ki}로 편집',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         '예: 처음 10초 삭제, 0:40부터 2배속, 쇼츠로',
     'Vorschlagen':
@@ -4623,8 +4621,6 @@ T = {
         '한 프레임 뒤로(Ctrl+←). ←는 1초.',
     'Entfernt den markierten Clip von der Zeitleiste (Entf) – die Aufnahme bleibt.':
         '선택한 클립을 타임라인에서 제거합니다(Del) – 녹화는 유지됩니다.',
-    'Export':
-        '내보내기',
     'Exportieren':
         '내보내기',
     'Fog Scout · Editor':
@@ -4873,8 +4869,8 @@ T = {
         '항상 적용',
     'Datei …':
         '파일 …',
-    'Wie unter „Export“ eingestellt: {format}':
-        '‘내보내기’에 설정된 대로: {format}',
+    'Wie unter „Format und Qualität“ eingestellt: {format}':
+        '‘형식과 화질’에 설정된 대로: {format}',
     'zu lang (höchstens {limit} min)':
         '너무 김(최대 {limit}분)',
     'Schnell teilen':
@@ -5227,8 +5223,6 @@ T = {
         'YouTube Shorts와 TikTok용 세로 1080×1920, 최대 3분',
     'Schriftgrösse des Titels.':
         '제목의 글꼴 크기.',
-    'Short (9:16)':
-        '쇼츠(9:16)',
     'Short / TikTok (9:16)':
         '쇼츠 / TikTok(9:16)',
     'Short 1080×1920, {fps} fps':
@@ -7499,9 +7493,10 @@ T = {
     "Format und Qualität": "형식과 화질",
     "Einen Clip auf der Zeitleiste anklicken.": "타임라인에서 클립을 클릭하세요.",
     "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "이 녹화에는 기록된 입력이 없습니다.",
-    "Diese Regler gelten für das Format „Short (9:16)“.": "이 설정은 ‘쇼츠(9:16)’ 형식에 적용됩니다.",
-    "Format „Short (9:16)“ einstellen": "‘쇼츠(9:16)’로 설정",
-    "Das Format bleibt „Short (9:16)“ – ändern unter „Format und Qualität“.": "형식은 ‘쇼츠(9:16)’로 유지됩니다. ‘형식과 화질’에서 바꿀 수 있습니다.",
+    "Diese Regler gelten für das Format „Short / TikTok (9:16)“.": "이 설정은 ‘쇼츠 / TikTok(9:16)’ 형식에 적용됩니다.",
+    "Format „Short / TikTok (9:16)“ einstellen": "‘쇼츠 / TikTok(9:16)’로 설정",
+    "Entfernt alle Kästen dieses Clips (Strg+Z holt sie zurück).": "이 클립의 상자를 모두 제거합니다(Ctrl+Z로 되돌리기).",
+    "Das Format bleibt „Short / TikTok (9:16)“ – ändern unter „Format und Qualität“.": "형식은 ‘쇼츠 / TikTok(9:16)’로 유지됩니다. ‘형식과 화질’에서 바꿀 수 있습니다.",
     "Gilt für Clip {n}.": "클립 {n}에 적용됩니다.",
     "Gilt für den Clip unter dem Abspielkopf.": "재생 헤드 아래의 클립에 적용됩니다.",
     "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.": "{ki} 요청 결과: ‘더보기’ → ‘AI와 템플릿’.",

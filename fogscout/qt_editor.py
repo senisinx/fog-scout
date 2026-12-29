@@ -1396,7 +1396,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
                                         "links weiter oben und den Namen oben in der Mitte – bei Bedarf verschieben."))
         self.remove_btn = self._btn(zb, _("Kasten entfernen"), self._remove_box,
                                     _("Entfernt den markierten Kasten (Taste Entf)."))
-        self.clear_btn = self._btn(zb, _("Alle entfernen"), self._clear_boxes, "")
+        self.clear_btn = self._btn(zb, _("Alle entfernen"), self._clear_boxes,
+                                   _("Entfernt alle Kästen dieses Clips (Strg+Z holt sie zurück)."))
         sec.body.addLayout(zb)
         wb = FlowRow(spacing=6)                                 # 1.41: a box only for a while (seconds of the recording)
         self.box_from_btn = self._btn(wb, _("Kasten ab hier"), self.box_from_here,
