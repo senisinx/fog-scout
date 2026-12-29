@@ -1444,12 +1444,30 @@ class SettingsTab:
         self._save_soon()
         self._inform(_("Stimmen in der Aufnahme"), VOICES_NOTE())
 
-    def _match_started(self, d):
-        """1.6: worker – the loading screen after a found lobby is over: OBS records from the spawn on."""
+    def _record_early(self, d, **more):
+        """1.6: OBS records before the banner names the round."""
+        if not (self.settings.get("rec_on") and self.settings.get("rec_early", True)):
+            return
         q = self._queue
         f = q.get("found")
         farming = bool(f is not None and f.crossplay_off and not f.custom
                        and self.settings.get("farming_crossplay", True))
+        self.recorder.start_early(t=d.get("t") or time.time(), role=(f.role if f else "") or q.get("role") or "",
+                                  killer=(f.killer if f else "") or "", farming=farming, **more)
+
+    def _match_loading(self, d):
+        """FSC-0102: worker – the loading screen after a found lobby is there: recording from here on, the spawn is in it."""
+        self._scene_hold = time.time() + self.SCENE_HOLD_S           # OBS's match scene from the first picture on
+        self._record_early(d)
+
+    def _match_back(self):
+        """FSC-0102: worker – that loading screen led back to a lobby (somebody left)."""
+        self._scene_hold = 0.0
+        self.recorder.stop_early()
+
+    def _match_started(self, d):
+        """1.6: worker – the loading screen after a found lobby is over."""
+        f = self._queue.get("found")
         self._log(_("Ladebildschirm vorbei – das Match beginnt."), "Erkennung")
         self._scene_hold = time.time() + self.SCENE_HOLD_S           # 1.57.119: OBS's match scene from the spawn on
         # the loading time (lobby found → end of the loading screen) for the round the banner opens next; a custom
@@ -1457,9 +1475,7 @@ class SettingsTab:
         t = d.get("t") or time.time()
         load = t - f.t if f is not None and not f.custom else None
         self._match_load = (t, round(load, 1)) if load is not None and 0 < load <= MAX_LOAD_S else None
-        if self.settings.get("rec_on") and self.settings.get("rec_early", True):
-            self.recorder.start_early(t=d.get("t") or time.time(), role=(f.role if f else "") or q.get("role") or "",
-                                      killer=(f.killer if f else "") or "", farming=farming)
+        self._record_early(d, spawn=True)
 
     def _rec_pick_folder(self):
         self._qt_file("dir", _("Ordner für die Aufnahmen (z. B. auf der externen Platte)"),
