@@ -5,6 +5,7 @@ import json
 import os
 import queue
 import sys
+import time
 import types
 
 import pytest
@@ -631,11 +632,12 @@ def test_the_pause_is_told_before_the_drive_is_asked(small, tmp_path):
 def test_a_round_that_begins_while_the_upload_is_counted_stops_it(small, tmp_path, monkeypatch, how):
     d = _desk(tmp_path, tmp_path / "rec")
     d.up.add(d.job())
-    app, count = _playing(d), d.up._count
+    app, count, began = _playing(d), d.up._count, []
 
     def counting(*a):
         count(*a)
-        if not small.inserts and d.up.quota.uploads == 1:
+        if not began:
+            began.append(1)
             d.up.set_paused(True) if how == "told" else app.events.put(Event("detected", {}))
     monkeypatch.setattr(d.up, "_count", counting)
     d.run(5)
@@ -731,3 +733,124 @@ def test_the_recorder_knows_what_is_in_use_before_it_deletes(kind):
         _clip_delete=None, _rec_delete=None)
     (RecordingsTab._clip_delete if kind == "clip" else RecordingsTab._rec_delete)(app)
     assert order == ["in use", "delete"]
+
+
+# ------------------------------------------------------------------ FSC-0087: what is decided at once, and what is asked first
+@pytest.mark.parametrize("look", [False, True])
+@pytest.mark.parametrize("how", ["no index", "locked", "read"])
+def test_a_stored_clip_whose_sound_is_not_certain_ends_without_the_index(small, tmp_path, monkeypatch, how, look):
+    made = _sounds(monkeypatch)
+    d = _stored(tmp_path, REL, kind="clip", mix=False, look=look)
+    if how != "no index":
+        d.index("clip", os.path.basename(REL), mix=True)
+    d = Desk(tmp_path, one_sound=True, sources=("dbd",))
+    if how == "locked":
+        monkeypatch.setattr(recindex, "_open_index", lambda *a: (_ for _ in ()).throw(PermissionError(13, "locked")))
+    d.tick(2)
+    [told] = d.told("failed")
+    assert told["rel"] == REL and told["why"] == yt.sound_unknown_text("clip") and not told["maybe"]
+    assert not d.up.jobs and d.stored() == [] and small.inserts == 0 and not made
+
+
+def test_without_the_box_a_stored_clip_goes_up_with_all_its_sound(small, tmp_path):
+    _stored(tmp_path, REL, kind="clip", mix=False)
+    d = Desk(tmp_path)
+    if d.up.held():                                           # stored under another choice of the sound
+        test_upload_queue._app(d)._yt_held_answer(True)
+    d.run()
+    assert _videos(small) == 1 and not d.told("failed")
+
+
+@born
+@pytest.mark.parametrize("less", [True, False], ids=["stored with less", "stored in full"])
+def test_a_copy_replaced_after_it_was_looked_at_is_not_sent(small, tmp_path, monkeypatch, less):
+    _sounds(monkeypatch)
+    d = Desk(tmp_path, one_sound=True, sources=("dbd",))
+    d.index("round", "r.mkv", extra={"tracks": 0b11111})
+    monkeypatch.setattr(yt, "TICK_BUDGET_S", 0.0)
+    d.up.add(d.job("r.mkv", kind="round", tracks=0b11111))
+    copied, swapped, looked = d.up._sound_copy, [], []
+
+    def copy(job, *a):
+        if not looked:                                        # made, and the program ends before anything is sent
+            looked.append(copied(job, *a))
+            if less:
+                job.copy_ident = "-".join(job.copy_ident.split("-")[:2])
+            d.up._checked.clear()
+        ready = copied(job, *a)
+        if not swapped:
+            swapped.append(job.copy)
+            _put_in_its_place(os.path.join(d.up.cache, job.copy))
+        return ready
+    monkeypatch.setattr(d.up, "_sound_copy", copy)
+    sent = []
+    real = yt.send_chunk
+    monkeypatch.setattr(yt, "send_chunk", lambda *a, **k: sent.append(d.up.jobs[0].copy) or real(*a, **k))
+    d.tick()
+    assert swapped and not sent and small.inserts == 0
+
+
+def test_a_round_that_began_before_the_upload_went_out_costs_none_of_the_day(small, tmp_path, monkeypatch):
+    d = _desk(tmp_path, tmp_path / "rec")
+    d.up.add(d.job())
+    app, count = _playing(d), d.up._count
+
+    def counting(*a):
+        count(*a)
+        assert json.load(open(d.store, encoding="utf-8"))["quota"]["uploads"] == 1                # stored before it would go out
+        app.events.put(Event("detected", {}))
+    monkeypatch.setattr(d.up, "_count", counting)
+    d.tick()
+    assert small.inserts == 0 and d.up.quota.uploads == 0 and len(d.up.jobs) == 1
+    assert json.load(open(d.store, encoding="utf-8"))["quota"]["uploads"] == 0
+    monkeypatch.setattr(d.up, "_count", count)
+    app.events = queue.Queue()
+    d.run()
+    assert _videos(small) == 1 == d.up.quota.uploads
+
+
+def test_an_upload_taken_back_from_the_count_that_cannot_be_stored_has_counted(small, tmp_path, monkeypatch):
+    d = _desk(tmp_path, tmp_path / "rec")
+    d.up.add(d.job())
+    app, count, write = _playing(d), d.up._count, yt.fsops.write_atomic
+
+    def full(path, data):
+        raise OSError(28, "no room")
+
+    def counting(*a):
+        count(*a)
+        app.events.put(Event("detected", {}))
+        monkeypatch.setattr(yt.fsops, "write_atomic", full)
+    monkeypatch.setattr(d.up, "_count", counting)
+    d.tick()
+    assert small.inserts == 0 and d.up.quota.uploads == 1 and d.up.unsaved
+    monkeypatch.setattr(yt.fsops, "write_atomic", write)
+    d.tick()
+    assert json.load(open(d.store, encoding="utf-8"))["quota"]["uploads"] == 1
+
+
+@pytest.mark.parametrize("old", [None, "just begun", "lost"])
+def test_a_round_is_known_before_the_history_is_written(small, tmp_path, monkeypatch, old):
+    """The window is at the detected round and waits for the history's file: the upload waits as well."""
+    from fogscout.app_stats import StatsTab
+    d = _desk(tmp_path, tmp_path / "rec")
+    d.up.add(d.job())
+    app, seen = _playing(d), []
+
+    def write():
+        seen.append(app._yt_round_runs())
+        d.run(5)
+    now = time.time()
+    app._hist = None if old is None else {"t": now - (5 if old == "just begun" else 900), "map": "Ormond", "map_id": "ormond", "source": "auto"}
+    app._round_running = lambda: app._hist is not None
+    app._hist_unsaved = [(now - 3600, False, write)]
+    path = str(tmp_path / "rounds.jsonl")
+    app.__dict__.update(
+        catalog=types.SimpleNamespace(maps={}), _update_score=lambda: None, _sysrec=None, _hist_path=lambda: path, _log=lambda *a: None,
+        bloodpoints=types.SimpleNamespace(round_started=lambda t: (_ for _ in ()).throw(StopIteration)))
+    for name in ("_hist_write", "_hist_retry"):
+        setattr(app, name, getattr(StatsTab, name).__get__(app))
+    with pytest.raises(StopIteration):                        # what follows is about the lobby
+        StatsTab._hist_open(app, "coal-tower", 1, "auto")
+    assert seen == [True] and app._hist["map_id"] == "coal-tower" and app._hist_unsaved == []
+    assert small.inserts == 0 and len(d.up.jobs) == 1

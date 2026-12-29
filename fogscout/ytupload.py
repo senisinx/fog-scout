@@ -1091,6 +1091,14 @@ class Uploader(threading.Thread):
                 if quota_day(time.time()) == quota_day(self._asked_at):
                     return
 
+    def _not_sent(self, before: dict):
+        """FSC-0087: the request that was counted (_count) did not go out, for certain: the count is what it was ``before``. That
+        cannot be stored now: it has counted."""
+        with self._lock:
+            counted, self.quota = self.quota, Quota(**before)
+            if not self._save():
+                self.quota = counted
+
     def _refused(self, what: str):
         with self._lock:
             self.quota.refuse(self._asked_at or time.time(), what)
@@ -1641,9 +1649,11 @@ class Uploader(threading.Thread):
         if not self.one_sound:                            # the whole file goes up
             return
         if clip:
+            if not job.mix:                               # FSC-0087: no entry can prove it any more: nothing to wait for
+                raise obsrec.SoundUnknown("clip")
             name = os.path.basename(job.rel)
             of = [c for c in self._index(True) if c.file == name]
-            job.mix = job.mix and bool(of) and all(c.mix for c in of)
+            job.mix = bool(of) and all(c.mix for c in of)
         else:
             of = [(r.extra or {}).get("tracks") for r in self._index(False) if r.file == job.rel]
             sure = bool(of) and type(of[0]) is int and of[0] > 0 and all(n == of[0] for n in of)
@@ -1691,8 +1701,10 @@ class Uploader(threading.Thread):
             if self._must_stop():
                 raise Interrupted()
             job.size = size
+            before = asdict(self.quota)
             self._count(1)
             if not self._has(job) or self._must_stop():      # taken out, or a round began, while that was written
+                self._not_sent(before)
                 raise Interrupted()
             job.session = start_upload(access, size, metadata(job, self.privacy))
             self._sent[job.rel] = 0
@@ -1796,7 +1808,8 @@ class Uploader(threading.Thread):
         if job.copy:
             copy = os.path.join(self.cache, job.copy)
             try:
-                with open_source(self.cache, copy, job.copy_ident or "?", hold=True):
+                with open_source(self.cache, copy, job.copy_ident or "?", hold=True) as fh:
+                    self._bind(job, "copy_ident", fh)     # FSC-0087: what is looked at here is what goes out
                     if looked:                            # its name and identity came from the file
                         sound = looked[2]
                         if sound_tracks(copy, self._must_stop)[0] == (0 if sound and sound[1] is None else 1):
