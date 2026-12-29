@@ -117,6 +117,30 @@ def test_the_upper_one_of_two_boxes_is_meant(win):
     assert win.preview.selected == 1
 
 
+def test_the_box_seen_is_taken_not_one_of_another_time_above_it(win):
+    """With the tool on every box is there, also one that does not apply at this second: the press took that one."""
+    later = [0.35, 0.35, 0.3, 0.3, 3.0, 4.0]                         # the picture is the one at second 2
+    win.preview.add_box(later)
+    win.preview.selected = None
+    at = _middle(win)
+    assert win.preview._box_rect(later).contains(QPointF(at))
+    zoom._drag(win, (at.x(), at.y()), (at.x() + 40, at.y() + 20))
+    assert win.preview.selected == 0 and _moved(win, (40, 20)) and win.preview.boxes[1] == later
+    win.preview.remove_selected()
+    assert win.preview.boxes == [later]
+
+
+def test_nothing_is_taken_while_the_recording_is_checked_against_a_project(win):
+    """The project's boxes replace these in a moment: a change made meanwhile would be gone without a word."""
+    win._pstate = "verify"
+    at = _middle(win)
+    zoom._drag(win, (at.x(), at.y()), (at.x() + 40, at.y() + 20))
+    assert win.mode == "select" and win.preview.boxes == [BOX] and _menu(win, at) is None
+    win._pstate = "bound"
+    QTest.mouseClick(win.preview, Qt.LeftButton, Qt.NoModifier, at)
+    assert win.mode == "censor"
+
+
 def test_the_menu_is_the_one_of_the_upper_box(win):
     win.preview.add_box([0.35, 0.35, 0.2, 0.2])
     _menu(win, win.preview._box_rect([0.4, 0.4, 0.0, 0.0]).topLeft().toPoint())["Löschen"].trigger()

@@ -1010,8 +1010,8 @@ class PreviewView(QWidget):
         p.drawImage(QRectF(src).translated(f.left(), f.top()).topLeft(), look)
 
     # ---- mouse (tool on)
-    def _hit(self, pt):
-        for i in reversed(range(len(self.boxes))):
+    def _hit(self, pt, only=None):
+        for i in reversed(range(len(self.boxes))) if only is None else (only,):
             r = self._box_rect(self.boxes[i])
             if QRectF(r.right() - self.HANDLE, r.bottom() - self.HANDLE, 2 * self.HANDLE, 2 * self.HANDLE).contains(pt):
                 return "resize", i
@@ -1183,10 +1183,12 @@ class PreviewView(QWidget):
             return
         if self._press_extra(e.position()):
             return
-        pt = e.position()
-        if not self.editing and not self._press_box(pt):
-            return
-        kind, i = self._hit(pt)
+        pt, picked = e.position(), None
+        if not self.editing:
+            if not self._press_box(pt):
+                return
+            picked = self.selected                  # the box seen when it was pressed: the tool shows those of other times too
+        kind, i = self._hit(pt, picked)
         if kind is None:
             if not self.view_rect().contains(pt):
                 return
