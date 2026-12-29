@@ -64,6 +64,20 @@ def test_one_change_takes_one_entry_and_the_nearest_one():
     assert keep.change([a, b], [a, b], [C, b]) == [C, b]
 
 
+def test_a_box_that_came_from_elsewhere_is_not_taken_away():
+    """Nobody here put it there and it was not remembered at opening: this window's box only lies at the same place."""
+    for after, now in (([], [A]), ([A + AT], [A]), ([C], [A])):
+        assert keptboxes.KeptBoxes([]).change([A], [A], after) == now
+
+
+def test_undo_of_a_move_onto_the_old_names_box():
+    """The setting has today's names box at that place at once (renewed_boxes): undo finds it there."""
+    box, old = [0.024, 0.5, 0.26, 0.32], list(clipedit.OLD_NAMES_BOX)
+    names, keep = keptboxes.place(clipedit.NAMES_BOX), keptboxes.KeptBoxes([box])
+    kept = clipedit.renewed_boxes(keep.change([box], [box], [old]))
+    assert kept == [names] and keep.went(kept, [old], [box], True) == [box]
+
+
 @pytest.mark.parametrize("a, b, same", [(0.1, 0.100625, True), (0.1, 0.1006, True), (0.1, 0.1007, False)])
 def test_two_places_are_the_same_as_they_are_saved(a, b, same):
     one, two = [a, 0.1, 0.1, 0.1], [b, 0.1, 0.1, 0.1]
@@ -166,13 +180,15 @@ def test_redo_takes_the_step_that_was_undone(opened, settings):
 
 
 @needs_ffmpeg
-def test_the_labels_are_back_when_a_montage_cannot_be_shown(opened):
+def test_the_labels_are_back_when_a_montage_cannot_be_shown(opened, settings):
     win = opened([A])
     win._blank, win._blank_last = project.to_dict2(project.content_dict(win._state(), win._project_extra()), "", {}, {}, None), [A]
     win._apply_data(project.to_dict2(project.content_dict(win._state(), {}), "", {}, {}, None))
     assert win.preview._tags() == []
     win._montage_blank()
     assert win.preview.boxes == [A] and len(win.preview._tags()) == 1
+    _move(win, A, C)                                                               # … and it is the remembered one again
+    assert _kept(settings) == [C]
 
 
 @needs_ffmpeg
@@ -553,6 +569,19 @@ def test_the_box_of_a_project_is_not_the_one_another_window_added(opened, settin
 
 
 @needs_ffmpeg
+def test_the_box_of_a_project_is_not_the_remembered_one(opened, settings, editor, qapp):
+    first = opened([])
+    first.preview.add_box(A)
+    path = first.path
+    first.save_project()
+    assert zoom._pump(qapp, lambda: not first._pdirty and (first._rec or {}).get("sha256"))
+    editor.close(first)
+    win = opened([A], path, project=True)
+    _move(win, A, C)
+    assert win.preview.boxes == [C] and _next(opened) == [A]
+
+
+@needs_ffmpeg
 def test_a_box_dragged_next_to_another_one_takes_only_its_own_place_along(opened, settings, qapp):
     a, b = [0.1, 0.1, 0.1, 0.1], [0.3, 0.1, 0.1, 0.1]
     win = opened([a, b])
@@ -717,18 +746,22 @@ def test_no_cross_outside_the_picture(opened, settings, monkeypatch):
     assert view.contains(tag) and view.contains(cross)
     for x in range(int(view.right()) + 1, pv.width()):
         assert pv._tag_at(QPointF(x, cross.center().y())) is None
+    monkeypatch.setattr(qt_clip.PreviewView, "_box_rect", lambda self, _b: QRectF(305, 100, 10, 20))
+    assert len(pv._tags()) == 1
     view = QRectF(300, 40, 20, 176)                                                # not even room for the ×
     assert pv._tags() == []
 
 
 @needs_ffmpeg
-@pytest.mark.parametrize("what", ["save", "save_still"])
+@pytest.mark.parametrize("what", ["save", "save_still", "thumb_save"])
 def test_nothing_is_exported_while_a_box_is_dragged(opened, monkeypatch, qapp, what):
     win = opened([A])
     zoom._mode(qapp, win, "censor")
     jobs = []
     monkeypatch.setattr(qt_clip, "_SaveJob", lambda *a: jobs.append(a) or 1 / 0)
-    export = win.save if what == "save" else lambda: win.save_still(1.0)
+    monkeypatch.setattr(win, "_claude_rows_hold", lambda: True)
+    win._thumb = ("", (1.0, win.path, win.info, 1.0), win._state())                 # a picture was proposed
+    export = (lambda: win.save_still(1.0)) if what == "save_still" else getattr(win, what)
     at = win.preview._box_rect(A).center().toPoint()
     QTest.mousePress(win.preview, Qt.LeftButton, Qt.NoModifier, at)
     QTest.mouseMove(win.preview, at + QPoint(60, 40))

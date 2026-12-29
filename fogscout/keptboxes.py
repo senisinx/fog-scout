@@ -6,16 +6,16 @@ from __future__ import annotations
 
 import itertools
 
-from .clipedit import _numbers, box_window, has_box
+from .clipedit import _numbers, box_window, has_box, renewed_boxes
 
 _serial = itertools.count(1)
 _holds = []             # [(serial, window, place) …] – entries a window of this run put into the list, moved or found there
 
 
 def place(box) -> list:
-    """Where the box is, as the setting has it (four digits, no time window)."""
+    """Where the box is, as the setting has it: four digits, no time window, the names box of older versions as today's."""
     box = list(box)[:4]
-    return [round(float(v), 4) for v in box] if _numbers(box) else box
+    return renewed_boxes([[round(float(v), 4) for v in box]])[0] if _numbers(box) else box
 
 
 def _at(boxes, box):
@@ -47,7 +47,7 @@ class KeptBoxes:
         self.last = [place(b) for b in boxes]                            # boxes of this clip that stand for an entry of then
         self.known = [place(b) for b in (boxes if known is None else known)]    # taking one away here is for this clip
         self._born = next(_serial)
-        self._steps, self._undone = [], []                               # [[before, after, what is asked, what was done, whose the entries were]]
+        self._steps, self._undone = [], []      # [[before, after, what is asked, what was done, whose the entries were] …]
 
     def shows(self, boxes):
         """The clip has other boxes now (a project's), only ``boxes`` stand for remembered ones; no step leads back."""
