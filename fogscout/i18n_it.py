@@ -3273,8 +3273,7 @@ T = {
         "Apre l'editor di clip per la registrazione selezionata: anteprima, timeline con segni, imposta inizio/fine, salva il taglio come MP4 nella cartella «Clips».",
     'Clip bearbeiten – {name}':
         'Modifica clip – {name}',
-    'Schnell (an Schlüsselbildern, Anfang bis zu ein paar Sekunden früher)':
-        "Veloce (sui fotogrammi chiave, l'inizio può essere qualche secondo prima)",
+    "Schnell (die ganze Aufnahme ohne Neukodieren, Gekürztes wird genau geschnitten)": "Veloce (tutta la registrazione senza ricodifica, ciò che è accorciato viene tagliato con precisione)",
     'Genau (Bild neu kodiert, dauert etwas)':
         'Preciso (immagine ricodificata, richiede un momento)',
     '5 Sekunden vor (Shift+→)':
@@ -4951,8 +4950,7 @@ T = {
         'Dividi la clip alla testina',
     'Entf':
         'Canc',
-    'Markierten Clip löschen':
-        'Elimina la clip selezionata',
+    "Markierten Clip oder Bereich löschen": "Elimina la clip o l’intervallo selezionato",
     'Hinein- / herauszoomen':
         'Zoom avanti / indietro',
     'Strg+0':
@@ -7509,6 +7507,20 @@ T = {
     "Vorher prüfen lassen: KI und Vorlagen …": "Prima far controllare: IA e modelli …",
     "Zensur-Kästen aus der Vorschau übernommen: {n}.": "Riquadri di censura ripresi dall'anteprima: {n}.",
     "Bild als Foto speichern": "Salva l'immagine come foto",
+    "Bereich herausgeschnitten.": "Intervallo tagliato via.",
+    "Das wäre der ganze Schnitt – mindestens ein Stück muss bleiben.": "Sarebbe l’intero montaggio: almeno un pezzo deve restare.",
+    "Der Bereich ist zu kurz.": "L’intervallo è troppo breve.",
+    "Dieses Tempo hat der Bereich schon, oder er ist zu kurz dafür.": "L’intervallo ha già questa velocità oppure è troppo breve.",
+    "Einen Bereich markieren: über die Zeitleiste ziehen (geht auch mit Shift ohne diesen Knopf). Danach rausschneiden, nur ihn behalten oder sein Tempo ändern.": "Segna un intervallo: trascina sulla timeline (funziona anche con Shift, senza questo pulsante). Poi taglialo via, tieni solo quello o cambiane la velocità.",
+    "Nur das behalten": "Tieni solo questo",
+    "Nur der Bereich ist geblieben.": "È rimasto solo l’intervallo.",
+    "Rausschneiden": "Taglia via",
+    "Tempo des Bereichs geändert.": "Velocità dell’intervallo modificata.",
+    "Tempo ändern": "Cambia velocità",
+    "Untertitel darin, die mit weg sind: {n}.": "Sottotitoli al suo interno, eliminati anch’essi: {n}.",
+    "gekürzt, wird darum genau geschnitten: Speichern dauert länger": "accorciato, quindi tagliato con precisione: il salvataggio dura di più",
+    "Über die Zeitleiste ziehen, um einen Bereich zu markieren.": "Trascina sulla timeline per segnare un intervallo.",
+    "Bereich|Zeitleiste": "Intervallo",
     "Hier einfügen": "Inserisci qui",
     "Zensurkasten": "Riquadro di censura",
     "1 Bild zurück": "1 fotogramma indietro",

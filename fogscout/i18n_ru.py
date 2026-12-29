@@ -3273,8 +3273,7 @@ T = {
         'Открывает редактор клипов для выбранной записи: предпросмотр, шкала времени с метками, задать начало/конец, сохранить отрезок как MP4 в папку «Clips».',
     'Clip bearbeiten – {name}':
         'Изменить клип — {name}',
-    'Schnell (an Schlüsselbildern, Anfang bis zu ein paar Sekunden früher)':
-        'Быстро (по ключевым кадрам, начало может быть на несколько секунд раньше)',
+    "Schnell (die ganze Aufnahme ohne Neukodieren, Gekürztes wird genau geschnitten)": "Быстро (вся запись без перекодирования, укороченное режется точно)",
     'Genau (Bild neu kodiert, dauert etwas)':
         'Точно (изображение перекодируется, занимает время)',
     '5 Sekunden vor (Shift+→)':
@@ -4951,8 +4950,7 @@ T = {
         'Разрезать клип на позиции воспроизведения',
     'Entf':
         'Del',
-    'Markierten Clip löschen':
-        'Удалить выбранный клип',
+    "Markierten Clip oder Bereich löschen": "Удалить отмеченный клип или диапазон",
     'Hinein- / herauszoomen':
         'Приблизить / отдалить',
     'Strg+0':
@@ -7508,6 +7506,20 @@ T = {
     "Vorher prüfen lassen: KI und Vorlagen …": "Сначала проверить: ИИ и шаблоны …",
     "Zensur-Kästen aus der Vorschau übernommen: {n}.": "Области цензуры взяты из предпросмотра: {n}.",
     "Bild als Foto speichern": "Сохранить кадр как фото",
+    "Bereich herausgeschnitten.": "Диапазон вырезан.",
+    "Das wäre der ganze Schnitt – mindestens ein Stück muss bleiben.": "Это был бы весь монтаж – хотя бы один фрагмент должен остаться.",
+    "Der Bereich ist zu kurz.": "Диапазон слишком короткий.",
+    "Dieses Tempo hat der Bereich schon, oder er ist zu kurz dafür.": "У диапазона уже эта скорость, или он для неё слишком короткий.",
+    "Einen Bereich markieren: über die Zeitleiste ziehen (geht auch mit Shift ohne diesen Knopf). Danach rausschneiden, nur ihn behalten oder sein Tempo ändern.": "Отметить диапазон: протяните по шкале времени (можно и с Shift, без этой кнопки). Затем вырежьте его, оставьте только его или измените его скорость.",
+    "Nur das behalten": "Оставить только это",
+    "Nur der Bereich ist geblieben.": "Остался только диапазон.",
+    "Rausschneiden": "Вырезать",
+    "Tempo des Bereichs geändert.": "Скорость диапазона изменена.",
+    "Tempo ändern": "Изменить скорость",
+    "Untertitel darin, die mit weg sind: {n}.": "Субтитры внутри него тоже удалены: {n}.",
+    "gekürzt, wird darum genau geschnitten: Speichern dauert länger": "укорочено, поэтому режется точно: сохранение займёт больше времени",
+    "Über die Zeitleiste ziehen, um einen Bereich zu markieren.": "Протяните по шкале времени, чтобы отметить диапазон.",
+    "Bereich|Zeitleiste": "Диапазон",
     "Hier einfügen": "Вставить сюда",
     "Zensurkasten": "Область цензуры",
     "1 Bild zurück": "1 кадр назад",

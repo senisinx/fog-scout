@@ -151,8 +151,9 @@ def _pictures(path):
 @pytest.mark.parametrize("shared", [False, True], ids=["own input", "shared input"])
 @pytest.mark.parametrize("rate", RATES)
 def test_a_box_that_begins_where_a_scene_ends_hides_the_last_picture(tmp_path, monkeypatch, rate, shared):
-    """A scene that ends between two pictures still shows the next one. The box that begins right there was left out: that
-    picture was bare – in a clip of one scene as in a montage whose scenes share an input for want of room."""
+    """A scene that ends between two pictures showed the next one too, and a box that begins right there was left out. FSC-0080:
+    that picture is not written any more – in a clip of one scene as in a montage whose scenes share an input for want of
+    room – and the box counts as before, should it ever come along."""
     path = _numbered(str(tmp_path / "n.mkv"), RATES[rate])
     info, out = clipedit.probe(path, FF), str(tmp_path / "o.mp4")
     if shared:
@@ -168,8 +169,8 @@ def test_a_box_that_begins_where_a_scene_ends_hides_the_last_picture(tmp_path, m
                        if how == "export" else
                        clipedit.cut(path, start, end, out, "exact", FF, censor=[box], censor_style="black"))
             assert ok, why
-            last = _pictures(out)[-1]
-            assert _number(last) == first and last.getpixel((290, 10)) < 60, (how, start, end, _number(last))
+            assert _number(_pictures(out)[-1]) == first - 1, (how, start, end)
+        assert clipedit.boxes_in([box], start, end, fps=info.fps) == [box]
 
 
 @pytest.mark.parametrize("ending", ["mkv", "mp4"])
@@ -232,15 +233,15 @@ def test_no_picture_of_a_window_is_bare_at_the_edge_of_a_clip(tmp_path, rate, en
     assert {k - 1, k, k + 1} <= seen
 
 
-def test_a_window_that_begins_where_the_clip_ends_hides_what_ffmpeg_still_takes(tmp_path):
-    """ffmpeg is told milliseconds: a clip up to 1.01667 s goes to 1.017 – one picture more than was asked for."""
+def test_a_clip_ends_before_the_picture_that_begins_at_its_end(tmp_path):
+    """ffmpeg is told milliseconds: a clip up to 1.01667 s went to 1.017 – one picture more than was asked for."""
     path = _numbered(str(tmp_path / "n.mp4"), "60")
     out, end = str(tmp_path / "o.mp4"), 61 / 60
     ok, why = clipedit.cut(path, 0.0, end, out, "exact", FF, info=clipedit.probe(path, FF), censor=[[0.0, 0.0, 0.2, 0.4, end, 2.4]],
                            censor_style="black")
     assert ok, why
-    last = _pictures(out)[-2:]
-    assert [(_number(p), p.getpixel((30, 14)) < 125) for p in last] == [(60, False), (61, True)]
+    assert _number(_pictures(out)[-1]) == 60
+    assert clipedit.boxes_in([[0.0, 0.0, 0.2, 0.4, end, 2.4]], 0.0, end, fps=60.0)              # it would be hidden all the same
 
 
 # ---- the editor

@@ -27,6 +27,7 @@ from .editorclaude import ClaudeMixin
 from .editorcolumn import FOLDS, SECTIONS, TOOL_PAGE, ColumnMixin, column_qss
 from .editorinputs import InputMixin
 from .editorinsert import InsertMixin, PictureMenu
+from .editorrange import RangeMixin
 from .editormoments import MomentsMixin
 from .editormontage import MontageMixin
 from .editormusic import MusicMixin
@@ -74,7 +75,7 @@ SHORTCUTS = (
         ("I / O", N_("Clip beginnt / endet am Abspielkopf"), ((Qt.Key_I, 0, "set_start"), (Qt.Key_O, 0, "set_end"))),
         (N_("S oder Strg+B"), N_("Clip am Abspielkopf teilen"),
          ((Qt.Key_S, 0, "split_at_playhead"), ("Ctrl+B", "split_at_playhead"))),
-        (N_("Entf"), N_("Markierten Clip löschen"), ((Qt.Key_Delete, 0, "delete_selected"),)),
+        (N_("Entf"), N_("Markierten Clip oder Bereich löschen"), ((Qt.Key_Delete, 0, "delete_selected"),)),
         ("P", N_("Standbild am Abspielkopf einfügen"), ((Qt.Key_P, 0, "insert_hold"),)),
         ("+ / −", N_("Hinein- / herauszoomen"), ((Qt.Key_Plus, 0, "tl:zoom_in"), (Qt.Key_Minus, 0, "tl:zoom_out"))),
         (N_("Strg+0"), N_("Ganze Zeitleiste zeigen"), (("Ctrl+0", "tl:zoom_fit"),)))),
@@ -381,7 +382,7 @@ class Section(QFrame):
         return r
 
 
-class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMixin, MontageMixin, MusicMixin, ProjectMixin, ClipBase):
+class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMixin, MontageMixin, MusicMixin, ProjectMixin, RangeMixin, ClipBase):
     """The full editor – see the module's docstring. ``media`` = the App's list of MediaItems for the library
     (callable), ``on_open(item, window)`` = the App opens another recording (a new window; ``window`` = this one, to
     be replaced when nothing was edited here), ``cache_dir`` = where the library's pictures are kept,
@@ -1525,7 +1526,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         menu.aboutToShow.connect(self._speed_menu)
         self.tl_speed_btn.setMenu(menu)
         self.tl_speed_btn.setPopupMode(QToolButton.InstantPopup)
-        for b, word in ((self.tl_split_btn, _("Teilen")), (self.tl_delete_btn, _("Löschen")), (self.tl_speed_btn, _("Tempo") + " ▾")):
+        for b, word in ((self.tl_split_btn, _("Teilen")), (self.tl_delete_btn, _("Löschen")), (self.tl_speed_btn, _("Tempo") + " ▾"),
+                        (self._range_button(), _("Bereich|Zeitleiste").split("|")[0])):     # „Bereich“ alone is the calculator's
             b.setText(word)
             b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
             bl.addWidget(b)
@@ -1557,6 +1559,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         self.timeline.edited.connect(self._timeline_edited)
         self.timeline.picked.connect(self._timeline_pick)
         self.timeline.dropped.connect(self._dropped)
+        self._range_wire(self.timeline)                      # FSC-0080
         self._music_wire(self.timeline)                      # 1.21: the own audio track A2
         self.timeline.viewed.connect(self._sync_scroll)
         lay.addWidget(self.timeline)
@@ -1991,7 +1994,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         if self.mode == "draw":                                 # 1.57.108: a tool's section is never folded away
             self.sections["draw"].set_folded(False)
         self.delete_btn.setEnabled(sel is not None)
-        self.tl_delete_btn.setEnabled(sel is not None)
+        self.tl_delete_btn.setEnabled(sel is not None or self.timeline.range is not None)
+        self.tl_range_btn.setEnabled(bool(self.parts))
         self.split_btn.setEnabled(bool(self.parts))
         self.tl_split_btn.setEnabled(bool(self.parts))
         self.tl_speed_btn.setEnabled(bool(self.parts))
@@ -2422,6 +2426,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
 
     def delete_selected(self):
         if self.timeline.music_sel is not None and self._music_remove():   # 1.21: a clip on A2
+            return
+        if self.range_cut():                                               # FSC-0080: a marked stretch
             return
         i = self.timeline.selection
         if i is None:
@@ -3183,7 +3189,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
             self.goto(self.pos)                                  # a trim showed its edge: back to the playhead
             self.status.setText(_("Abgebrochen."))
             return
-        if self._zoom_leave():                                   # 1.19: the zoom frame counts as a tool
+        if self._range_leave() or self._zoom_leave():            # 1.19: the zoom frame counts as a tool
             return
         if self.mode != "select":
             self._set_mode("select")
@@ -3199,7 +3205,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
 
     def _clear_selection(self) -> bool:
         """1.18: the marked clip, drawing, censor box and mark are unmarked; False when nothing was marked."""
-        done = False
+        done = self.timeline.range is not None
+        self.timeline.set_range(None)
         if self.timeline.selection is not None:
             self.timeline.select(None)
             done = True

@@ -791,9 +791,9 @@ def test_the_graph_cuts_parts_crops_draws_and_fades_in_that_order():
     assert "[sa1]atrim=start=4.000:end=8.000,asetpts=PTS-STARTPTS,atempo=2[a1]" in g and "concat=n=2:v=1:a=1" in g
     far, _v, _a, _e = clipedit.edit_graph(clipedit.Edit([clipedit.Part(0, 2), clipedit.Part(9, 11)]), info,
                                           shape_inputs=[(2, 1.0, 9.5)])
-    assert "split" not in far and "trim=start" not in far                     # 7 s apart: an input each, as it is
-    assert "[0:v][2:v]overlay=0:0:format=auto:enable='between(t,1.000,9.500)'" in far
-    assert "[1:v][2:v]overlay=0:0:format=auto:enable='between(t,0.000,0.500)'" in far   # that input starts at 9 s
+    assert "split" not in far and "trim=start" not in far                     # 7 s apart: an input each, to its end
+    assert "[0:v]trim=end=2.000000[vt0];[vt0][2:v]overlay=0:0:format=auto:enable='between(t,1.000,9.500)'" in far
+    assert "[vt1][2:v]overlay=0:0:format=auto:enable='between(t,0.000,0.500)'" in far   # that input starts at 9 s
     assert "fade=t=in:st=0:d=0.500" in g and "fade=t=out:st=3.000:d=1.000" in g and "afade=t=out" in g
     gif, _v, a2, enc2 = clipedit.edit_graph(e, info, mode="gif")
     assert a2 is None and "palettegen" in gif and enc2 == [] and "asetpts" not in gif
@@ -869,10 +869,12 @@ def test_a_gif_and_a_simple_edit(clip, tmp_path):
     real = clipedit.cut
     try:
         clipedit.cut = lambda *a, **k: calls.append(a[4]) or real(*a, **k)
+        ok, why = clipedit.export(clip, clipedit.Edit([clipedit.Part(0, clipedit.probe(clip, FF).duration)]), simple, "copy", FF)
+        assert ok and calls == ["copy"]                                      # the whole recording: stream copy as before
         ok, why = clipedit.export(clip, clipedit.Edit([clipedit.Part(2, 5)]), simple, "copy", FF)
     finally:
         clipedit.cut = real
-    assert ok and calls == ["copy"]                                          # one part: stream copy as before
+    assert ok and calls == ["copy", "exact"]                                 # FSC-0080: shortened, so exactly
 
 
 def test_the_clip_window_saves_parts_with_tempo_a_crop_a_drawing_and_a_gif(clip, tmp_path):
@@ -951,7 +953,7 @@ def test_the_sound_line_beside_the_recordings_table_keeps_its_hint_below_the_sou
         assert win.mix_hint.width() > 300 and win.mix_hint.height() < 4 * win.fontMetrics().height()
         box = win.mode_box
         assert box.currentText() == qt_clip._(qt_clip.MODE_LABELS["copy"]) == "Schnell (ohne Neukodieren)"
-        assert box.itemData(0, Qt.ToolTipRole).startswith("Schnell (an Schlüsselbildern")
+        assert box.itemData(0, Qt.ToolTipRole).startswith("Schnell (die ganze Aufnahme ohne Neukodieren")
         assert box.fontMetrics().horizontalAdvance(box.currentText()) < box.width()   # not cut off
     finally:
         win.close()
