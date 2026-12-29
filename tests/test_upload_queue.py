@@ -412,7 +412,7 @@ def _app(d, **settings):
             self.youtube, self.qt, self.game, self.simulate = d.up, None, None, None
             self.settings = _Settings(settings)
             self.logs, self.informed, self.links = [], [], []
-            self.recorder = types.SimpleNamespace(folder=lambda: d.folder, set_link=lambda *a: self.links.append(a),
+            self.recorder = types.SimpleNamespace(folder=lambda: d.folder, place="", where=lambda: (self.recorder.folder(), ""), set_link=lambda *a: self.links.append(a),
                                                   deleting=lambda _rel: False)
             self.yt_status_var = types.SimpleNamespace(set=lambda _t: None)
             self._yt_queued = {j.rel for j in d.up.jobs}
@@ -1464,7 +1464,7 @@ def test_the_folder_is_looked_for_while_a_link_waits(tmp_path):
     asked = []
     app = _app(d)
     app.recorder.folder = lambda: asked.append(1) or d.folder
-    app._yt_folder, app._yt_folder_at, app._yt_sent, app._yt_pause_wanted = "", 0.0, None, lambda: False
+    app._yt_folder, app._yt_folder_at, app._yt_sent, app._yt_pause_wanted = (None, ""), 0.0, None, lambda: False
     app._youtube_tick()
     assert not asked
     d.up.told[REL] = {"rel": REL, "kind": "clip", "id": "v", "url": ""}

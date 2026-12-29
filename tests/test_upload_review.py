@@ -419,7 +419,7 @@ class _App(YouTubeUpload):
         self.settings = _Settings()
         self._yt_ident = lambda rel: "1-1"
         self.links = []
-        self.recorder = types.SimpleNamespace(folder=lambda: None, set_link=lambda *a: self.links.append(a),
+        self.recorder = types.SimpleNamespace(folder=lambda: None, place="", set_link=lambda *a: self.links.append(a),
                                               deleting=lambda _rel: False)
         self._log = self._rec_protect = lambda *a: None
         self._role_name = lambda role: ""
@@ -471,7 +471,7 @@ def test_15_the_last_state_is_stored_when_the_program_ends(tmp_path):
     up.told["Clips/c.mp4"] = yt._done_event(yt.Job(rel="Clips/c.mp4", kind="clip", video="v"))
     app._yt_quit()
     assert not up.is_alive() and [r["rel"] for r in _stored(store)] == ["Clips/b.mp4"]
-    assert app.links == [("clip", "Clips/c.mp4", "v", "")]
+    assert app.links == [("clip", "Clips/c.mp4", "v", "", "")]
 
 
 def test_15_a_thread_that_never_took_the_queue_over_empties_nothing(tmp_path):
@@ -510,13 +510,13 @@ def test_17_a_folder_that_is_gone_drops_no_job(fake, tmp_path):
 
 def test_17_pause_sources_and_folder_come_together():
     up = yt.Uploader(lambda *a: None)
-    app = types.SimpleNamespace(youtube=up, _yt_folder_at=0.0, _yt_folder="", _yt_sent=None, _yt_pause_wanted=lambda: True,
-                                recorder=types.SimpleNamespace(folder=lambda: "R"), settings={"rec_clip_sources": ["dbd"]})
+    app = types.SimpleNamespace(youtube=up, _yt_folder_at=0.0, _yt_folder=(None, ""), _yt_sent=None, _yt_pause_wanted=lambda: True,
+                                recorder=types.SimpleNamespace(where=lambda: ("R", "volume|r")), settings={"rec_clip_sources": ["dbd"]})
     up.on = True
     YouTubeUpload._youtube_tick(app)
     assert up.cmds.qsize() == 1
     up._command(*up.cmds.get())
-    assert (up.paused, up.sources, up.folder) == (True, ("dbd",), "R")
+    assert (up.paused, up.sources, up.folder, up.place) == (True, ("dbd",), "R", "volume|r")
 
 
 # ------------------------------------------------------------------ 18: the day's count

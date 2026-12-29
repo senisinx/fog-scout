@@ -170,7 +170,7 @@ def test_the_app_queues_rounds_on_request_and_clips_by_themselves(app_root, tmp_
             time.sleep(0.02)
         assert app.youtube.on
         monkeypatch.setattr(app.youtube, "set_state",               # FSC-0021: all three at once
-                            lambda p, _sources, f: sent.extend((("pause", p), ("folder", f))))
+                            lambda p, _sources, f, _place: sent.extend((("pause", p), ("folder", f))))
         app._youtube_tick()
         app._youtube_tick()
         assert sent == [("pause", False), ("folder", folder)]

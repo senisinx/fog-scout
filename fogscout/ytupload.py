@@ -441,9 +441,26 @@ class Job:
 
 
 def _done_event(job: Job, folder="") -> dict:
-    """``folder``: the recordings folder it was uploaded from ("" = not known) – its index gets the link."""
+    """``folder``: the recordings folder it was uploaded from (obsrec.place_of, "" = not known) – its index gets the link."""
     return {"rel": job.rel, "kind": job.kind, "id": job.video, "url": video_url(job.video), "ident": job.ident,
             "folder": folder if isinstance(folder, str) else ""}
+
+
+def _unborn(ident: str) -> str:
+    """An identity without the time the file was made: a copy is made later."""
+    return "-".join(ident.split("-")[:2])
+
+
+def _one_entry(a: dict, b: dict) -> bool:
+    """FSC-0073: two "done" events mean one entry of one index – the same name in the same folder – or one file, as far as
+    both say it: only the newer link counts."""
+    if a["rel"] != b["rel"]:
+        return False
+    if a.get("folder") and a.get("folder") == b.get("folder"):
+        return True
+    if a.get("ident") and b.get("ident"):
+        return _unborn(a["ident"]) == _unborn(b["ident"])
+    return not (a.get("folder") and b.get("folder"))
 
 
 def _once(jobs) -> list:
@@ -774,16 +791,17 @@ class Uploader(threading.Thread):
         self._expired_once = False        # 1.46.4: a 401 refreshes the token once; a second one counts as an error
         self._sent = {}                   # rel -> bytes Google confirmed (this session of the program)
         self._stuck = {}                  # rel -> (highest byte confirmed, chunks since that brought nothing new)
-        self._told_in = ""                # the folder the waiting links were told for last
+        self.place = ""                   # FSC-0073: which folder that is, whatever letter its drive has (obsrec.place_of)
+        self._told_in = ("", "")          # (folder, place) the waiting links were told for last
         self._busy = None                 # the job the thread works on now
-        self._untold = set()              # videos that were up when the program ended: told again once the folder is known
+        self._untold = set()              # ids of videos that were up when the program ended: told again once the folder is known
         self._waits = {}                  # rel -> (until, why, ok): this one waits (room, drive, its file), not the others
         self._checked = set()             # copies looked at in this session, each with what it was found right for
         self._swept = False               # copies nobody waits for were taken away (once, when the folder is known)
         self._trash, self._trash_at = set(), 0.0     # copies that could not be deleted yet, the next try
         self._lock = threading.RLock()    # jobs and quota with their file: the app's thread adds and takes out
         self._leaving = False
-        self.told = {}                    # rel -> "done" event whose link the index does not have yet (in the file, too)
+        self.told = {}                    # video id -> "done" event whose link the index does not have yet (in the file, too)
         self.reason = ""                  # why the last try failed (YouTubeError.kind) – for the diagnosis
         self._active = False              # 1.11.2: a chunk loop stopped only because its tick budget was up
         self.uploaded = 0                 # videos done since start (diagnosis)
@@ -826,9 +844,10 @@ class Uploader(threading.Thread):
     def set_paused(self, paused: bool):
         self.cmds.put(("pause", bool(paused)))
 
-    def set_state(self, paused: bool, sources, folder):
-        """FSC-0021: all three at once – between single ones the uploader worked with half of them."""
-        self.cmds.put(("state", (bool(paused), tuple(sources), str(folder or ""))))
+    def set_state(self, paused: bool, sources, folder, place=""):
+        """FSC-0021: all at once – between single ones the uploader worked with half of them. ``place``: which folder it is
+        (Recorder.place), "" = its path says it."""
+        self.cmds.put(("state", (bool(paused), tuple(sources), str(folder or ""), str(place or ""))))
         self._choose(None, sources)
 
     def login(self):
@@ -916,29 +935,42 @@ class Uploader(threading.Thread):
         with self._lock:
             return [asdict(j) for j in self.jobs]
 
-    def links(self, rels=None) -> list:
+    def links(self, ids=None) -> list:
         """FSC-0073: the "done" events of links the index does not have yet. One uploaded from another folder than the one of
-        now (``_told_in``) says which file it was: only that one's entry gets it (Recorder.set_link). Without the lock."""
-        return [{**{k: d[k] for k in ("rel", "kind", "id", "url")},
-                 "ident": "" if self._here(d) else "-".join(d["ident"].split("-")[:2])}      # a copy is made later
-                for rel, d in list(self.told.items()) if rels is None or rel in rels]
+        now (``_told_in``) says which file it was: only that one's entry gets it, else it is for the entry of that name in
+        ``place`` (Recorder.set_link). Without the lock."""
+        out = []
+        for d in list(self.told.values()):
+            here = self._here(d, self._told_in[1])
+            if (ids is None or d["id"] in ids) and (here or d.get("ident")):      # (else it waits for its own folder)
+                out.append({**{k: d[k] for k in ("rel", "kind", "id", "url")}, "ident": "" if here else _unborn(d["ident"]),
+                            "place": d.get("folder", "") if here else ""})
+        return out
 
-    def _here(self, d: dict) -> bool:
-        """The link ``d`` belongs to the folder of now, as far as is known."""
-        a, b = d.get("folder"), self._told_in
-        return not (a and b and d.get("ident")) or os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+    @staticmethod
+    def _here(d: dict, place: str) -> bool:
+        """The link ``d`` belongs to the folder ``place``, as far as is known."""
+        return not (d.get("folder") and place) or d["folder"] == place
 
-    def linking(self, rel: str) -> bool:
+    def linking(self, rel: str, place: str = "") -> bool:
         """The file is up, or its last bytes are out and Google's answer is due, and the index has no link yet: no first
-        upload of it now. Asked by the window, so without the lock (it is held while the queue is written)."""
-        job, d = self._busy, self.told.get(rel)
-        return (d is not None and self._here(d)) or (job is not None and job.rel == rel and job.ended and not self._has(job))
+        upload of it now. ``place``: the folder it is in, "" = the one told last. Asked by the window, so without the lock (it
+        is held while the queue is written)."""
+        job, place = self._busy, place or self._told_in[1]
+        return any(d["rel"] == rel and self._here(d, place) for d in list(self.told.values())) or \
+            (job is not None and job.rel == rel and job.ended and not self._has(job))
+
+    def _note(self, new: dict):
+        """A link more to be told; an older one for the same entry is not any more."""
+        with self._lock:
+            self.told = {**{k: d for k, d in self.told.items() if not _one_entry(new, d)}, new["id"]: new}
 
     def link_kept(self, rel: str, video_id: str):
         """FSC-0071: the index has this link, or has no such entry: it is not told again."""
         with self._lock:
-            if self.told.get(rel, {}).get("id") == video_id:      # else a newer upload's is still to come
-                del self.told[rel]
+            left = {k: d for k, d in self.told.items() if (d["rel"], d["id"]) != (rel, video_id)}
+            if len(left) < len(self.told):
+                self.told = left
                 self._save()
 
     def flush(self) -> bool:
@@ -988,10 +1020,10 @@ class Uploader(threading.Thread):
             self.quota = Quota.from_dict(quota)
             links = [(Job.from_dict({**d, "video": d.get("id")}), d.get("folder")) for d in (links if isinstance(links, list) else [])
                      if isinstance(d, dict)]
-            self.told = {j.rel: _done_event(j, f) for j, f in links if j is not None and j.video}
-            for j in self.jobs:
-                if j.video and self.told.get(j.rel, {}).get("id") != j.video:      # the newer one
-                    self.told[j.rel] = _done_event(j)
+            self.told = {}
+            for j, f in links + [(j, "") for j in self.jobs]:       # the newer ones last
+                if j is not None and j.video and j.video not in self.told:
+                    self._note(_done_event(j, f))
             self._jobs_loaded, self.unsaved = True, ""    # after both: the app protects the jobs' files (_rec_protect)
             self._untold = set(self.told)                 # FSC-0021: the index may not have the link
             if old:
@@ -1130,12 +1162,12 @@ class Uploader(threading.Thread):
             self.manage, self.playlists = manage, playlists
             if not self._refresh and not switched:
                 self._refresh = spotify.unprotect(stored)
-            self._folder_is(self.folder)                 # the queue is known (_load): copies, links not told yet
+            self._folder_is(self.folder, self.place)     # the queue is known (_load): copies, links not told yet
             self._retry_at = 0.0
             self._waits.clear()
         elif cmd == "state":
-            self.paused, self.sources, folder = arg
-            self._folder_is(folder)
+            self.paused, self.sources, folder, place = arg
+            self._folder_is(folder, place)
         elif cmd == "folder":
             self._folder_is(arg)
         elif cmd == "sources":
@@ -1159,13 +1191,17 @@ class Uploader(threading.Thread):
                 self._stuck.pop(job.rel, None)
             self._retry_at = 0.0                         # a wait was the removed job's
 
-    def _folder_is(self, folder: str):
+    def _folder_is(self, folder: str, place: str = ""):
+        path = obsrec.place_of("", "", folder)
         if folder != self.folder:
             self._waits.clear()                          # FSC-0021: it was not known yet, or is there again – at once
-        self.folder = folder
+        self.folder, self.place = folder, place or path
         self._sweep_copies()
-        if folder and folder != self._told_in:           # another one, or the drive has another letter
-            self._told_in = folder
+        if folder and (folder, self.place) != self._told_in:       # another one, or the drive has another letter
+            self._told_in = (folder, self.place)
+            for d in list(self.told.values()):           # FSC-0073: noted by its path (before the volume was)
+                if d.get("folder") and obsrec.place_of("", "", d["folder"]) == path:
+                    d["folder"] = self.place
             self._untold = set(self.told)
         if folder and self._untold:                      # not before: without the folder the link would go nowhere
             links = self.links(self._untold)
@@ -1417,7 +1453,7 @@ class Uploader(threading.Thread):
             else:
                 self._load()
                 if self.ready:
-                    self._folder_is(self.folder)
+                    self._folder_is(self.folder, self.place)
                     self._tell("queue", self.rows())
         if self.unsaved:
             if self.state != "off":
@@ -1516,7 +1552,7 @@ class Uploader(threading.Thread):
         if job.ended and not (job.session or job.video):  # nobody left to ask
             self._session_gone(job)
             return
-        if job.rel in self._untold:                       # its end is told first: the job is all that knows the link
+        if job.video in self._untold:                     # its end is told first: the job is all that knows the link
             self._give_up(job, _("Aufnahmeordner nicht da"), final=False)
             return
         ask = bool(job.session) and job.rel not in self._sent
@@ -1829,13 +1865,13 @@ class Uploader(threading.Thread):
         """The video is up: the app learns the id at once; the playlist step follows (and finishes the job)."""
         job.video = video_id
         with self._lock:
-            self.told[job.rel] = _done_event(job, self.folder)      # stored with it: the link outlives this start (FSC-0071)
+            self._note(_done_event(job, self.folder and self.place))      # stored with it: the link outlives this start (FSC-0071)
             self._queue_changed()                         # before the copy goes
         self._drop_copy(job)
         self._sent.pop(job.rel, None)
         self.uploaded += 1
         self.reason = ""
-        for done in self.links((job.rel,)):
+        for done in self.links((video_id,)):
             self._tell("done", done)
         self._say(_("YouTube: hochgeladen"), True)
         self._playlist_step(job, access)

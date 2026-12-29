@@ -27,8 +27,8 @@ class YouTubeUpload:
         self.youtube = ytupload.Uploader(lambda kind, data: self.events.put(("youtube", kind, data)),
                                          cache=os.path.join(self.data_dir, "cache", "youtube"),
                                          store=os.path.join(self.data_dir, ytupload.QUEUE_FILE))
-        self._yt_sent = None                 # (paused, folder, sources) last given to the thread
-        self._yt_folder, self._yt_folder_at = "", 0.0
+        self._yt_sent = None                 # (paused, sources, (folder, place)) last given to the thread
+        self._yt_folder, self._yt_folder_at = (None, ""), 0.0
         self._yt_queued = set()              # rels waiting (mirror of the thread's queue, for the tables)
         self._youtube_setting(save=False)    # reads the queue, before the thread looks for work
         if not self.settings.get("youtube_client_id"):
@@ -268,11 +268,11 @@ class YouTubeUpload:
         now = time.time()
         # 1.38.23 (PERF-7): off, nothing queued, no copy left over and no link to tell – no drive lookup
         if (yt.on or yt.jobs or yt.sweeping or yt.told) and now - self._yt_folder_at >= FOLDER_EVERY_S:
-            self._yt_folder, self._yt_folder_at = self.recorder.folder() or "", now
-        state = (self._yt_pause_wanted(), self._yt_folder, sound_sources(self.settings))
+            self._yt_folder, self._yt_folder_at = self.recorder.where(), now
+        state = (self._yt_pause_wanted(), sound_sources(self.settings), self._yt_folder)
         if state != self._yt_sent:
             self._yt_sent = state
-            yt.set_state(state[0], state[2], state[1])    # FSC-0021: at once, never half of it
+            yt.set_state(*state[:2], *state[2])           # FSC-0021: at once, never half of it
 
     def _yt_pause_wanted(self) -> bool:
         """A round runs, or DBD is open and the lobby state is not idle (search / lobby / custom)."""
@@ -307,7 +307,8 @@ class YouTubeUpload:
                 self._yt_old_values()
                 self._yt_ask_held()
         elif kind == "done":
-            self.recorder.set_link(data.get("kind", "clip"), data.get("rel", ""), data.get("id", ""), data.get("ident", ""))
+            self.recorder.set_link(data.get("kind", "clip"), data.get("rel", ""), data.get("id", ""), data.get("ident", ""),
+                                   data.get("place", ""))
             if data.get("ident"):                             # FSC-0073: of another folder, said when it came up
                 return
             # 1.38.57 (security review): no video link in the log (it is pasted into issues; an unlisted/private
@@ -416,7 +417,7 @@ class YouTubeUpload:
             yt.join(timeout=self.YT_QUIT_S)
         yt.flush()
         for d in yt.links():                                      # up, and the index does not have the link yet
-            self.recorder.set_link(d["kind"], d["rel"], d["id"], d["ident"])
+            self.recorder.set_link(d["kind"], d["rel"], d["id"], d["ident"], d["place"])
 
     # ---------------------------------------------------------- what the recordings tab asks for
     def _yt_who(self, role, killer) -> str:
@@ -537,7 +538,7 @@ class YouTubeUpload:
 
     def _yt_linking(self, rel: str) -> bool:
         """FSC-0071: the file's video is up and the index does not have its link yet: no other upload of it until then."""
-        return self.youtube.linking(rel.replace(os.sep, "/"))
+        return self.youtube.linking(rel.replace(os.sep, "/"), self.recorder.place)
 
     def _yt_waits(self, rel: str) -> bool:
         """The file is still to be sent (not: its video is up and only the playlist is missing)."""

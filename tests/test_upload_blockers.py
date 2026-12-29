@@ -814,8 +814,8 @@ def test_24_with_the_upload_switched_off_the_folder_is_still_told(tmp_path):
     from fogscout.app_youtube import YouTubeUpload
     up, path = _left(tmp_path, folder="")
     looked = []
-    app = types.SimpleNamespace(youtube=up, _yt_folder_at=0.0, _yt_folder="", _yt_sent=None, _yt_pause_wanted=lambda: False,
-                                recorder=types.SimpleNamespace(folder=lambda: looked.append(1) or str(tmp_path / "rec")),
+    app = types.SimpleNamespace(youtube=up, _yt_folder_at=0.0, _yt_folder=(None, ""), _yt_sent=None, _yt_pause_wanted=lambda: False,
+                                recorder=types.SimpleNamespace(where=lambda: (looked.append(1) or str(tmp_path / "rec"), "")),
                                 settings={"rec_clip_sources": list(ALL)})
     _later(up)
     YouTubeUpload._youtube_tick(app)

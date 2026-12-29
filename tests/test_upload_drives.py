@@ -7,10 +7,12 @@ import types
 
 import pytest
 
-from fogscout import obsrec, recindex
-from test_upload_queue import _clip_entry
+from fogscout import obsrec, recindex, ytupload as yt
+import test_upload_queue
+from test_upload_queue import REL, Desk, _clip_entry, _linking, _links, _yt_of
 from test_upload_rest import _lock_index
 
+fake, small = test_upload_queue.fake, test_upload_queue.small
 MB = 1024 ** 2
 
 
@@ -246,3 +248,169 @@ def test_a_clip_that_waits_keeps_the_time_it_was_saved_at(tmp_path, sticks, monk
     sticks["V"] = a
     _work(r)
     assert _clips(a)["a.mp4"].t == 1000.0
+
+
+# ------------------------------------------------------------------ the link of an upload
+def _desk(tmp_path, folder, **kw):
+    d = Desk(tmp_path, start=False)
+    d.folder = str(folder)
+    d.up.configure(True, test_upload_queue.CID, test_upload_queue.SECRET, "private", test_upload_queue.spotify.protect("ref-ok"),
+                   sources=obsrec.SOURCES, **kw)
+    return d
+
+
+def _ticking(d, cfg):
+    """The app with the real recorder and its look-up of the folder; ``choose(cfg)``: other settings."""
+    app = _linking(d)
+    app._yt_sent, app._yt_folder, app._yt_folder_at = None, (None, ""), 0.0
+    app._round_running = lambda: False
+    del app.recorder.folder
+
+    def tick():
+        app._yt_folder_at = 0.0
+        app._youtube_tick()
+        d.drain()
+
+    def choose(new):
+        app.recorder.cfg = new
+        d.folder = app.recorder.folder()
+        tick()
+    app.tick, app.choose = tick, choose
+    choose(cfg)
+    return app
+
+
+def _cfg(volumes, folder, volume):
+    return obsrec.Config(on=True, volume=volume, rel="DBD") if volumes else obsrec.Config(on=True, folder=str(folder))
+
+
+@pytest.mark.parametrize("restart", [False, True])
+def test_a_file_whose_link_waits_is_not_queued_under_the_new_letter_of_its_drive(small, tmp_path, monkeypatch, sticks, restart):
+    old, new = tmp_path / "E", tmp_path / "F"
+    _file(str(old / REL), 1000)
+    _clip_entry(_at(str(old)), kind="clip")
+    sticks["V"], d, on = str(old), _desk(tmp_path, old), _lock_index(monkeypatch)
+    app = _ticking(d, _cfg(True, old, "V"))
+    d.up.add(d.job())
+    d.run()
+    app.pump()
+    os.rename(old, new)
+    sticks["V"] = str(new)
+    if restart:
+        d = _desk(tmp_path, new)
+        app = _ticking(d, _cfg(True, new, "V"))
+    d.folder = str(new)
+    app._yt_queued = set()
+    app.tick()
+    app.pump()
+    assert app._yt_linking(REL) and app._yt_enqueue("clip", REL, "", "", "", 0.0) is False and not d.up.jobs
+    on[0] = False
+    app.pump()
+    app.pump()
+    assert _yt_of(d) == "vids1" and _links(d) == [] and not app._yt_linking(REL) and small.inserts == 1
+
+
+@pytest.mark.parametrize("volumes", [True, False])
+@pytest.mark.parametrize("restart", [False, True])
+def test_two_files_of_the_same_name_in_two_folders_both_get_their_link(small, tmp_path, monkeypatch, sticks, volumes, restart):
+    a, b = tmp_path / "A", tmp_path / "B"
+    for f, size in ((a, 1000), (b, 1100)):
+        _file(str(f / REL), size)
+        _clip_entry(_at(str(f)), kind="clip")
+    sticks.update(V=str(a), W=str(b))
+    d, on = _desk(tmp_path, a), _lock_index(monkeypatch)
+    app = _ticking(d, _cfg(volumes, a, "V"))
+    d.up.add(d.job())
+    d.run()
+    app.pump()
+    app.choose(_cfg(volumes, b, "W"))
+    app.pump()
+    assert not app._yt_linking(REL)                           # another file: it can go up
+    d.up.add(d.job())
+    d.run()
+    app.pump()
+    assert sorted(x[2] for x in _links(d)) == ["vids1", "vids2"]
+    if restart:
+        d = _desk(tmp_path, b)
+        app = _ticking(d, _cfg(volumes, b, "W"))
+    app.pump()
+    on[0] = False
+    app.pump()
+    if restart:                                               # the first one waits until its folder is chosen again
+        assert [x[2] for x in _links(d)] == ["vids1"]
+        app.choose(_cfg(volumes, a, "V"))
+        app.pump()
+    assert [_clips(str(f))["a.mp4"].yt for f in (a, b)] == ["vids1", "vids2"] and _links(d) == []
+
+
+def test_a_folder_chosen_again_has_its_waiting_link_at_once(small, tmp_path, monkeypatch):
+    """Before the upload thread has been told of the change."""
+    a, b = tmp_path / "A", tmp_path / "B"
+    for f in (a, b):
+        _file(str(f / REL), 1000)
+        _clip_entry(_at(str(f)), kind="clip")
+    _lock_index(monkeypatch)
+    d = _desk(tmp_path, a)
+    app = _ticking(d, _cfg(False, a, ""))
+    d.up.add(d.job())
+    d.run()
+    app.choose(_cfg(False, b, ""))
+    assert not app._yt_linking(REL)
+    app.recorder.cfg = _cfg(False, a, "")
+    assert app._yt_linking(REL)
+
+
+def test_a_link_for_another_folder_is_not_shown_at_the_file_of_the_same_name(small, tmp_path, monkeypatch):
+    a, b = tmp_path / "A", tmp_path / "B"
+    for f, size in ((a, 1000), (b, 1100)):
+        _file(str(f / REL), size)
+        _clip_entry(_at(str(f)), kind="clip")
+    d, on = _desk(tmp_path, a), _lock_index(monkeypatch)
+    app = _ticking(d, _cfg(False, a, ""))
+    d.up.add(d.job())
+    d.run()
+    app.pump()
+    app.choose(_cfg(False, b, ""))
+    app._clip_rows = {"row": _clips(str(b))["a.mp4"]}
+    on[0] = False
+    app.pump()
+    assert app._clip_rows["row"].yt == "" == _clips(str(b))["a.mp4"].yt and _clips(str(a))["a.mp4"].yt == "vids1"
+
+
+@pytest.mark.parametrize("row", ["path", "no folder"])
+def test_links_stored_by_an_earlier_version_are_still_written(small, tmp_path, monkeypatch, sticks, row):
+    old, new = tmp_path / "E", tmp_path / "F"
+    path = _file(str(old / REL), 1000)
+    _clip_entry(_at(str(old)), kind="clip")
+    kept = {"rel": REL, "kind": "clip", "id": "vid"}
+    if row == "path":
+        kept.update(ident=yt.identity(os.stat(path)), folder=str(old))
+    with open(tmp_path / yt.QUEUE_FILE, "w", encoding="utf-8") as fh:
+        json.dump({"jobs": [], "quota": {}, "links": [kept]}, fh)
+    sticks["V"], d, on = str(old), _desk(tmp_path, old), _lock_index(monkeypatch)
+    app = _ticking(d, _cfg(True, old, "V"))
+    assert app._yt_linking(REL)
+    os.rename(old, new)                                       # the letter changes while it waits
+    sticks["V"], d.folder = str(new), str(new)
+    app.tick()
+    app.pump()
+    assert app._yt_linking(REL)
+    on[0] = False
+    app.pump()
+    assert _yt_of(d) == "vid" and _links(d) == []
+
+
+def test_a_stored_link_that_does_not_say_which_file_waits_for_its_own_folder(small, tmp_path):
+    a, b = tmp_path / "A", tmp_path / "B"
+    for f in (a, b):
+        _file(str(f / REL))
+        _clip_entry(_at(str(f)), kind="clip")
+    with open(tmp_path / yt.QUEUE_FILE, "w", encoding="utf-8") as fh:
+        json.dump({"jobs": [], "quota": {}, "links": [{"rel": REL, "kind": "clip", "id": "vid", "folder": str(a)}]}, fh)
+    d = _desk(tmp_path, b)
+    app = _ticking(d, _cfg(False, b, ""))
+    app.pump()
+    assert _yt_of(d) == "" and len(_links(d)) == 1 and not app._yt_linking(REL)
+    app.choose(_cfg(False, a, ""))
+    app.pump()
+    assert _yt_of(d) == "vid" and _links(d) == []

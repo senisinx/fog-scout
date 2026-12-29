@@ -1418,6 +1418,11 @@ class Recorder(threading.Thread):
         cfg = self.cfg
         return place_of(cfg.volume, cfg.rel, cfg.folder)
 
+    def where(self) -> tuple:
+        """(folder now or None, its place), both of the same choice."""
+        place, folder = self.place, self.folder()
+        return (folder, place) if place == self.place else (None, self.place)
+
     def _place(self, folder) -> str:
         """The place (place_of) of a path that ``folder`` or ``_at`` gave."""
         path = place_of("", "", folder)
