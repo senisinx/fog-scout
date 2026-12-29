@@ -216,6 +216,34 @@ def test_a_view_of_the_system_values_has_one_size_for_any_readings():
     assert sysview.size("curves", 480) == (480, 2 * sysview.size("curves", 240)[1])
 
 
+def test_two_lines_without_fps_have_even_columns():
+    """The user, 29.12.2026: without HWiNFO the view kept a hole beside "CPU" and an empty half. The loads stand in one
+    column in the middle, whatever their digits and whether a temperature is there; with the FPS nothing changed."""
+    import numpy as np
+    from fogscout import sysinfo, sysview
+
+    def columns(w=480, **values):
+        """[(left, right), …] of what is written, per line – gaps wider than a space of the text part them."""
+        snap = sysinfo.Snapshot(**{**dict(t=1, gpu_temp=80, gpu_load=96, vram_used=5.4, vram_total=12, cpu_load=62, ram_used=24.7,
+                                          ram_total=32), **values})
+        ink = np.asarray(sysview.draw("compact", snap, None, w))[..., :3].max(axis=2) > 90
+        out = []
+        for y in (22, 42):
+            xs = np.flatnonzero(ink[int((y - 7) * w / 240):int((y + 7) * w / 240)].any(axis=0))
+            cuts = np.flatnonzero(np.diff(xs) > 8 * w / 240)
+            out.append(list(zip(xs[np.r_[0, cuts + 1]], xs[np.r_[cuts, len(xs) - 1]])))
+        return out
+    gpu, cpu = columns()
+    assert len(gpu) == 3 or len(gpu) == 4                       # the temperature stands close to its name
+    assert len(cpu) == 3                                        # name, load, memory: no place for a temperature
+    assert abs(gpu[-2][1] - cpu[-2][1]) <= 2 and abs(sum(cpu[-2]) / 2 - 240) < 24    # one column, in the middle
+    few, _cpu = columns(gpu_load=5, cpu_load=9)
+    assert abs(few[-2][1] - gpu[-2][1]) <= 2                    # fewer digits: the same edge
+    full = columns(gpu_temp=100, gpu_load=100, vram_used=88.8, vram_total=96, cpu_load=100, ram_used=127.9, ram_total=128)
+    assert [len(line) for line in full] == [len(gpu), 3]         # the widest readings do not touch
+    assert sysview.size("compact", 240, {"gpu_temp", "gpu_load", "vram", "cpu_load", "ram"}) == (240, 64)
+
+
 def test_the_warning_colours_follow_the_rows_thresholds():
     from fogscout import sysinfo, sysview
     assert [sysview.level("gpu", t) for t in (sysinfo.GPU_WARM - 1, sysinfo.GPU_WARM, sysinfo.GPU_HOT)] == [0, 1, 2]
