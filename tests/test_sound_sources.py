@@ -207,11 +207,13 @@ def test_a_clip_without_sound_stays_one_when_a_recording_joins(qapp, app, tmp_pa
 
 
 @needs_ffmpeg
-def test_what_is_silent_in_one_recording_is_not_called_silent_beside_another(qapp, app, tmp_path):
+def test_what_is_silent_in_one_recording_is_not_called_silent_beside_another(qapp, app, tmp_path, monkeypatch):
+    levels = {**dict.fromkeys(range(5), -20.0), 3: -91.0}              # what the window's own measurement finds
+    monkeypatch.setattr(clipedit, "track_levels", lambda *a, **k: levels)
     a, b = _rec(app, tmp_path, "a.mkv", 31), _rec(app, tmp_path, "b.mkv", 31)
     win = _open(qapp, app, a)
-    win._show_levels({**dict.fromkeys(range(5), -20.0), 3: -91.0})
-    assert "still" in win.mix_boxes["mic"].text() and win.mix_hint.isVisibleTo(win) and "(Spur 4)" in win.mix_hint.text()
+    assert _pump(qapp, lambda: "still" in win.mix_boxes["mic"].text())
+    assert win.mix_hint.isVisibleTo(win) and "(Spur 4)" in win.mix_hint.text()
     _add(qapp, win, b)
     assert "still" not in win.mix_boxes["mic"].text() and not win.mix_hint.isVisibleTo(win)
     win.undo()
