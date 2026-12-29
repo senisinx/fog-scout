@@ -890,10 +890,15 @@ class Reader:
         up = _lift_dim(frame)                          # 1.63.13: a low gamma undone, the look itself stays as it is
         board = self._search(up, text)
         if board is None and up is not frame:          # … dark only around the menu: as it is
+            kept = {k: v for k, v in vars(self).items() if k in ("_known", "_grid", "_vain")}
             board = self._search(frame, text)
             if board is not None and not board.killer and all(sum(p is not None for p in r.perks) < 2
                                                               for r in board.rows):
-                board = None                           # one perk "read" in a dark game picture is no menu
+                board = None                           # one perk "read" in a dark game picture is no menu,
+                self.last = "dunkles Bild, kein Menü"  # … and its size and grid are not remembered
+                for k in ("_known", "_grid", "_vain"):
+                    vars(self).pop(k, None)
+                vars(self).update(kept)
         return board
 
     def _search(self, frame, text) -> Board | None:

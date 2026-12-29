@@ -689,6 +689,10 @@ class BannerReader:
             res = self.score_lines(locate_text(img, sep))
             if res is None or res.name_fit < ANCHOR_FIT or not reads_name(res):
                 return None, None
+            if dim and dim_separator(img, frame_w, frame_h, pic) is not None:
+                if not faint_name(res):          # 1.63.13: the faint line's name again, refused above
+                    return None, None
+                res.faint = True
             return sep, res
         self._seen, self._wide = (img, sep), None
         lines = locate_text(img, sep)
@@ -705,13 +709,17 @@ class BannerReader:
             picture = img if gamma == 1.0 else lifted(img, gamma)
             self._seen, self._wide = (picture, sep), None
             res = self.score_lines(locate_text(picture, sep), main_only=True)
-            if (res is not None and res.name_fit >= ANCHOR_FIT and reads_name(res)
-                    and (name_chars(res.name_text) >= DIM_NAME_CHARS
-                         or (res.realm_fit is not None and res.realm_fit >= ANCHOR_FIT))):
+            if res is not None and res.name_fit >= ANCHOR_FIT and reads_name(res) and faint_name(res):
                 res.faint = True
                 return sep, res
         self._seen = None                        # no banner: nothing for the other scripts' probe either
         return None
+
+
+def faint_name(res: FrameResult) -> bool:
+    """1.63.13: a name at a faint line is long enough to count, or its realm is read below it."""
+    return (name_chars(res.name_text) >= DIM_NAME_CHARS
+            or (res.realm_fit is not None and res.realm_fit >= ANCHOR_FIT))
 
 
 def anchored_separator(frame_w: int, frame_h: int, bars) -> Separator | None:
@@ -1220,15 +1228,17 @@ class OutOfMatchWatcher:
         ob.ms = (time.perf_counter() - t0) * 1000
         return ob
 
-    def dark_menu_quit(self, frame: np.ndarray) -> bool:
+    def dark_menu_quit(self, frame: np.ndarray, gamma: float) -> bool:
         """1.63.13: "QUIT" at the window's right edge – the pause menu of a dark picture on ultrawide. Its backdrop in
         the bars is too dark there for ``fills_bars``, so ``observe`` looks at the edge of the 16:9 picture only.
+        The corner is lifted by ``gamma`` (``loadouts.dim_gamma``): the button is grey, in a dark picture no text.
         Says nothing about the round's end; the worker opens the loadout look with it (a controller: no pointer)."""
         H, W = frame.shape[:2]
         if W * 9 <= H * 16 * 1.02:
             return False
         from .textnorm import fold
-        return "QUIT" in fold(self._continue_fit(_right_region(frame, 0.78, 0.86, 0.99, True), H)[1] or "")
+        corner = lifted(np.ascontiguousarray(_right_region(frame, 0.78, 0.86, 0.99, True)), 1 / gamma)
+        return "QUIT" in fold(self._continue_fit(corner, H)[1] or "")
 
     def _chains_in(self, img, frame_h, lo, hi, min_letters):
         L = 0.3338 * frame_h * 16 / 9

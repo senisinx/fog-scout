@@ -98,26 +98,29 @@ def test_the_quit_of_a_dark_ultrawide_menu_is_found_without_ending_the_round(gam
     """Codex review: with a controller (no pointer) the pause menu is known by "QUIT" – in a dark picture the bars
     count as black, and the look stopped at the edge of the 16:9 picture."""
     pytest.importorskip("onnxruntime")
-    from PIL import Image, ImageDraw, ImageFont
     from fogscout.ocr import Recognizer
-    menu = cv2.resize(cv2.imread(os.path.join(DATA, "loadouts", "menu_3440_survivor.jpg")), (3440, 1440))
-    font = ImageFont.truetype(os.path.join(ROOT, "fogscout", "fonts", "Inter-Bold.otf"), 34)
-
-    def corner(text):
-        y0, y1, x0 = 1290, 1375, 3080
-        img = Image.fromarray(np.full((y1 - y0, 3440 - x0, 3), 40, np.uint8))
-        ImageDraw.Draw(img).text((150, 20), text, font=font, fill=(255, 255, 255))
-        out = menu.copy()
-        out[y0:y1, x0:] = np.array(img)
-        return _dark(out, gamma)
+    menu = cv2.imread(os.path.join(DATA, "loadouts", "menu_3440_survivor.jpg"))       # its own grey "QUIT"
     watcher = detector.OutOfMatchWatcher(Recognizer(os.path.join(ROOT, "models", "ch_PP-OCRv4_rec_infer.onnx")))
-    dark = corner("QUIT")
-    assert loadouts.dim_gamma(dark) > 1.0
+    dark = _dark(menu, gamma)
+    lift = loadouts.dim_gamma(dark)
+    assert lift > 1.0
     ob = watcher.observe(dark)
     assert not ob.full_width and "QUIT" not in (ob.continue_text or "") and ob.reason is None
-    assert watcher.dark_menu_quit(dark)
-    assert not watcher.dark_menu_quit(corner("BACK"))
-    assert not watcher.dark_menu_quit(dark[:, 440:3000])          # a 16:9 window: observe reads the corner itself
+    assert watcher.dark_menu_quit(dark, lift)
+    gone = dark.copy()
+    h, w = gone.shape[:2]
+    gone[int(.86 * h):, int(.8 * w):] = gone[int(.5 * h), int(.9 * w)]
+    assert not watcher.dark_menu_quit(gone, lift)
+    assert not watcher.dark_menu_quit(dark[:, :int(h * 16 / 9)], lift)    # a 16:9 window: observe reads the corner itself
+
+
+def test_the_anchor_does_not_let_a_refused_short_name_in(reader, monkeypatch):
+    """Codex review, second round: refused at the faint line, "GAME" was read again at a letterboxed picture's anchor."""
+    roi = _screen("GAME")
+    sep = detector.dim_separator(roi, 3440, 1440)
+    monkeypatch.setattr(detector, "anchored_separator", lambda *a: sep)
+    assert reader.read(roi, 3440, 1440, letterboxed=True, bars=(1, 1), dim=True) == (None, None)
+    assert reader.read(roi, 3440, 1440, letterboxed=True, bars=(1, 1))[1] is not None         # as before without dim
 
 
 def _menu_1080():
@@ -159,8 +162,19 @@ def test_one_perk_in_a_dark_picture_is_no_menu(monkeypatch, perks, counts):
     row = loadouts.Row(perks=perks)
     board = loadouts.Board(rows=(row,), size=37.0, pitch=42.0)
     dark = np.full((720, 1280, 3), 5, np.uint8)
-    monkeypatch.setattr(loadouts.Reader, "_search", lambda self, frame, text: board if frame is dark else None)
-    assert (loadouts.Reader().read(dark) is board) == counts
+    reader = loadouts.Reader()
+    before = dict(vars(reader), last="")
+
+    def search(self, frame, text):
+        if frame is not dark:
+            return None
+        self._known, self._grid = 99, "wrong"
+        return board
+    monkeypatch.setattr(loadouts.Reader, "_search", search)
+    assert (reader.read(dark) is board) == counts
+    if not counts:                                      # its size and grid are not remembered either
+        assert not hasattr(reader, "_grid") or reader._grid == before.get("_grid")
+        assert reader.read(dark) is None and getattr(reader, "_known", None) != 99
 
 
 def test_a_usual_menu_is_not_touched():
