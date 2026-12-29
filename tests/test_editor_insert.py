@@ -80,13 +80,15 @@ def test_a_click_on_free_picture_opens_the_menu(win):
     win._menu.close()
 
 
-def test_a_drag_or_a_click_beside_the_picture_opens_none(win):
+def test_a_drag_or_a_click_beside_the_picture_opens_none(win, qapp):
     at = _at(win)
     win._menu = None
     zoom._drag(win, (at.x(), at.y()), (at.x() + 60, at.y() + 5))
     assert win._menu is None and win.preview.boxes == []
+    win.resize(win.width() + 200, win.height())               # wide enough for a black bar beside the picture
+    qapp.processEvents()
     v = win.preview.view_rect()
-    beside = QPoint(int(v.center().x()), int(v.top()) - 6) if v.top() > 8 else QPoint(int(v.left()) - 6, int(v.center().y()))
+    beside = QPoint(int(v.left()) - 6, int(v.center().y()))
     assert win.preview.rect().contains(beside)
     assert _click(win, beside) is None and _right(win, beside) is None
 
