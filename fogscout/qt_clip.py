@@ -1469,7 +1469,7 @@ class ClipBase(QWidget):
                  on_saved=None, on_setting=None, log=None, dark=True, qss: str = "", title: str = "",
                  target_mb: int = clipedit.DEFAULT_TARGET_MB, censor_on: bool = False, censor_style: str = "pixel",
                  censor_boxes=(), kept_known=None, mix_on=None, mix_vol=None, parent=None, sources=None, info=None, encoding=None,
-                 flags=Qt.Window, analysis_dir: str | None = None, muted: bool = False):
+                 flags=Qt.Window, analysis_dir: str | None = None):
         super().__init__(parent, flags)
         self._analysis_dir = analysis_dir   # 1.55.8: waveform and track levels kept there (clipedit._analysis_file)
         self.path, self.marks, self.clips_dir = path, sorted(float(m) for m in marks or ()), clips_dir
@@ -1537,7 +1537,8 @@ class ClipBase(QWidget):
         self._boxes_seen, self._forgets = [], False
         self._mix_on = {k: bool((mix_on or {}).get(k, True)) for k in obsrec.SOURCES}     # 1.8.6: sound mix
         self._mix_vol = {k: int((mix_vol or {}).get(k, 100) or 0) for k in obsrec.SOURCES}
-        self._muted = bool(muted)           # FSC-0080: a recording with one track: this clip has no sound (clip_sound)
+        self._muted = False                 # FSC-0080: a recording with one track: this clip has no sound (clip_sound)
+        self._sound_set = set()             # … what was chosen in this window: sources, "clip" = clip_sound (sound_over)
         self._sources = obsrec.track_sources(self.info.audio_tracks)
         self._silent = set()                # 1.8.18: sources whose own track holds nothing in this recording
         # 1.8.23: the sources OBS had on their own track when the round was recorded (None = not known: older
@@ -1905,8 +1906,11 @@ class ClipBase(QWidget):
             return
         for key in obsrec.SOURCES:
             if key in self._sources:
+                was = self._mix_on[key], self._mix_vol[key]
                 self._mix_on[key] = self.mix_boxes[key].isChecked()
                 self._mix_vol[key] = self.mix_sliders[key].value()
+                if was != (self._mix_on[key], self._mix_vol[key]):
+                    self._sound_set.add(key)
         self._setting("clip_mix_on", dict(self._mix_on))
         self._setting("clip_mix_vol", dict(self._mix_vol))
         self._show_size()
@@ -1918,8 +1922,9 @@ class ClipBase(QWidget):
 
     def _clip_sound_set(self, on):
         """FSC-0080: the sound of a recording with one track goes into the clip or not. It belongs to this clip – the big editor
-        gets it (hand_over), its project keeps it –, the next one has its sound again."""
+        gets it (sound_over), its project keeps it –, the next one has its sound again."""
         self._muted = not on
+        self._sound_set.add("clip")
         self._show_size()
         self._changed()
         if self.playing and self._sound_wanted():
@@ -2024,8 +2029,13 @@ class ClipBase(QWidget):
         = the setting of now, ``on`` = hiding is switched on there) since this one was opened."""
         known = self._keep.known
         return {"censor_boxes": [list(b) for b in self.preview.boxes] + [b for b in kept if not clipedit.has_box(known, b)],
-                "kept_known": known + kept, "censor_on": on or self._censor_on, "censor_style": self._censor_style,
-                "muted": self._muted}
+                "kept_known": known + kept, "censor_on": on or self._censor_on, "censor_style": self._censor_style}
+
+    def sound_over(self) -> tuple:
+        """FSC-0080: … and with what sound (take_over): what is on, how loud, and which of it was chosen here since it was last
+        asked for – the rest is what the last clip had."""
+        chosen, self._sound_set = self._sound_set, set()
+        return {**self._mix_on, "clip": not self._muted}, dict(self._mix_vol), chosen
 
     # ---- threads
     def _start_threads(self):

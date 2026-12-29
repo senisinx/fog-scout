@@ -217,11 +217,11 @@ class MontageMixin:
         if not self._montage:
             super()._library_flag()
 
-    def take_over(self, start: float, end: float, pos: float):
+    def take_over(self, start: float, end: float, pos: float, sound=None):
         if self._montage:
             self.status.setText(_("Eine Montage übernimmt keinen Bereich aus der Vorschau."))
             return
-        super().take_over(start, end, pos)
+        super().take_over(start, end, pos, sound)
 
     # ---- adding a recording (a drop on V1)
     def _montage_add(self, path, marks=()):

@@ -1,5 +1,6 @@
 """FSC-0080 package I: „Schnell teilen“ – names hidden or not, which sounds, what for, without the big editor. What the strip
 shows and plays is what the file has: compared are pictures and tones of finished clips. Generated recordings; nothing is sent."""
+import json
 import os
 import sys
 import threading
@@ -19,10 +20,12 @@ from fogscout import qt_clip  # noqa: E402
 import test_censor_zoom as zoom  # noqa: E402
 import test_clip_export as sounds  # noqa: E402
 import test_export_for as purposes  # noqa: E402
+import test_kept_boxes as boxes  # noqa: E402
 
 FF = obsrec.ffmpeg_exe()
 needs_ffmpeg = pytest.mark.skipif(FF is None, reason="imageio-ffmpeg not installed")
 qapp, reg, editor, written, board = zoom.qapp, zoom.reg, zoom.editor, purposes.written, purposes.board      # the fixtures
+page = boxes.page
 _done, _heard = purposes._done, purposes._heard
 NAMES = [round(v, 4) for v in clipedit.NAMES_BOX]
 
@@ -393,28 +396,186 @@ def test_the_sound_that_is_off_stays_off_when_the_strip_is_closed(shared, qapp, 
     win.save_btn.click()
     _done(qapp, win)
     assert (sounds._loud(win._last_out, 0, 3) or -91) <= -80
-    assert win.hand_over([], False)["muted"] is True
+    assert win.sound_over()[0]["clip"] is False
     win.clip_sound.click()
     win.save_btn.click()
     _done(qapp, win)
     assert _heard(win._last_out, 500) > -30
     win.share_btn.click()
-    assert win.strip.sound.isChecked() and win.hand_over([], False)["muted"] is False
+    assert win.strip.sound.isChecked() and win.sound_over()[0]["clip"] is True
 
 
 @needs_ffmpeg
-def test_the_big_editor_goes_on_with_the_sound_that_is_off(qapp, tmp_path, editor):
-    path = sounds._recording(tmp_path / "one.mkv", tones=(500,), seconds=3)
-    win = editor(path, muted=True)
-    assert not win.clip_sound.isHidden() and not win.clip_sound.isChecked() and not any(win.mix().values())
-    win._apply_project_extra({"mix_on": {}})                                       # the project of before: off all the same
-    assert not win.clip_sound.isChecked() and win._project_extra()["muted"] is True
-    win.clip_sound.setChecked(True)
+def test_a_project_keeps_whether_the_clip_has_sound(tmp_path, editor):
+    win = editor(sounds._recording(tmp_path / "one.mkv", tones=(500,), seconds=3))
     assert win.mix() is None and "muted" not in win._project_extra()               # as the projects of before have it
     win._apply_project_extra({"muted": True})
-    assert not win.clip_sound.isChecked()
-    win._apply_project_extra({})
+    assert not win.clip_sound.isHidden() and not win.clip_sound.isChecked() and not any(win.mix().values())
+    assert win._project_extra()["muted"] is True
+    win._apply_project_extra({"mix_on": {}})
     assert win.clip_sound.isChecked()
+
+
+# ---- „Grosser Editor …“: the sound chosen in the preview goes along
+def _with_sound(page, tones=(500,)):
+    """The App's recording a has these tones."""
+    path = next(p for p in (os.path.join(d, "a.mkv") for d in (page.app.folder, obsrec.clips_dir(page.app.folder)))
+                if os.path.exists(p))
+    return sounds._recording(path, tones=tones, seconds=3)
+
+
+def _saved(page, win):
+    win.save_project()
+    assert zoom._pump(page.qapp, lambda: win._slot.has_file and win._slot.written_seq >= win._slot.latest_seq and not win._pdirty, 20)
+    with open(win._slot.path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def _closed(page, win):
+    win._closing_asked = True
+    win.close()
+    assert zoom._pump(page.qapp, lambda: win._closed, 5) and win._reg.wait_idle(20)
+    page.app.wins.remove(win)
+
+
+def _project(page, change):
+    """A project of recording a from before, with ``change`` made in it."""
+    win = page.big(page.beside(page.a))
+    change(win)
+    data = _saved(page, win)
+    reg = win._reg
+    _closed(page, win)
+    reg.slots.clear()                                                              # as after a new start of the program
+    return data
+
+
+def _again(page):
+    """Recording a opened in the big editor from the table, not from the preview."""
+    app = page.app
+    path = next(p for p in (os.path.join(d, "a.mkv") for d in (app.folder, obsrec.clips_dir(app.folder))) if os.path.exists(p))
+    win = app._clip_window(page.a, path)
+    app.wins.append(win)
+    assert zoom._pump(page.qapp, lambda: win._pstate == "bound", 30)
+    return win
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("before", [False, True], ids=["no project", "a project"])
+@pytest.mark.parametrize("autosave", [False, True], ids=["by hand", "by itself"])
+def test_the_sound_that_is_off_in_the_preview_is_a_change_of_the_project(page, settings, before, autosave):
+    settings["editor_autosave"] = autosave
+    _with_sound(page)
+    if before:
+        assert "muted" not in str(_project(page, lambda win: win.name_edit.setText("Vorher") or win.name_edit.setModified(True)))
+    compact = page.beside(page.a)
+    compact.clip_sound.click()
+    win = page.big(compact)
+    assert not win.clip_sound.isChecked() and not any(win.mix().values()) and win._project_loaded is before
+    if autosave:
+        assert zoom._pump(page.qapp, lambda: win._slot.has_file and not win._pdirty and win._slot.written_seq >= win._slot.latest_seq, 20)
+        with open(win._slot.path, encoding="utf-8") as fh:
+            assert '"muted": true' in fh.read()
+    else:
+        win._submit(view_event=False)                                              # as after a while …
+        win._baseline_moved()                                                      # … and then black borders are found
+        assert not win._project_close_ok()                                         # it says that something is not saved
+        win.notice.clear()
+        assert '"muted": true' in json.dumps(_saved(page, win))
+    _closed(page, win)
+    win = _again(page)
+    assert win._project_loaded and not win.clip_sound.isChecked()
+    if before:
+        assert win.name_edit.text() == "Vorher"
+
+
+@needs_ffmpeg
+def test_all_of_the_sound_goes_along(page, settings):
+    """Which sources, how loud – not what was set elsewhere since."""
+    settings.update(clip_mix_on={"mic": False}, clip_mix_vol={"dbd": 40})
+    _with_sound(page, (300, *sounds.TONES.values()))
+    compact = page.beside(page.a)
+    compact.mix_boxes["discord"].click()
+    chosen = compact.mix()
+    assert chosen == {"dbd": 0.4, "discord": 0, "mic": 0, "other": 1}
+    settings.update(clip_mix_on={}, clip_mix_vol={})
+    assert page.big(compact).mix() == chosen and settings["clip_mix_on"] == {}
+
+
+@needs_ffmpeg
+def test_what_the_project_has_and_nobody_touched_stays(page, settings):
+    """The preview shows the last choice made anywhere, not the project's: only what was chosen in it counts, and what is off."""
+    def change(win):
+        win.mix_boxes["dbd"].click()
+        win.mix_sliders["mic"].setValue(70)
+        win.mix_sliders["other"].setValue(60)
+    _with_sound(page, (300, *sounds.TONES.values()))
+    _project(page, change)
+    settings.update(clip_mix_on={"other": False}, clip_mix_vol={})
+    compact = page.beside(page.a)
+    compact.mix_boxes["discord"].click()
+    win = page.big(compact)
+    assert win.mix() == {"dbd": 0, "discord": 0, "mic": 0.7, "other": 0}
+    _saved(page, win)
+    _closed(page, win)
+    settings.update(clip_mix_on={}, clip_mix_vol={})
+    assert _again(page).mix() == {"dbd": 0, "discord": 0, "mic": 0.7, "other": 0}       # opened from the table: the project's
+    compact.mix_boxes["discord"].click()
+    page.app._editor_for = lambda _p: page.app.wins[-1]
+    assert page.big(compact).mix() == {"dbd": 0, "discord": 1, "mic": 0.7, "other": 0}  # on again in the preview: on
+
+
+@needs_ffmpeg
+def test_a_big_editor_that_is_open_gets_the_sound_too(page, settings):
+    _with_sound(page)
+    compact = page.beside(page.a)
+    win = page.big(compact)
+    page.app._editor_for = lambda _p: win
+    assert win.clip_sound.isChecked()
+    compact.clip_sound.click()
+    assert page.big(compact) is win and not win.clip_sound.isChecked()
+    win.clip_sound.click()                                                         # chosen here since: once is enough
+    assert page.big(compact) is win and win.clip_sound.isChecked()
+    compact.clip_sound.click()
+    compact.clip_sound.click()
+    assert page.big(compact) is win and not win.clip_sound.isChecked()
+
+
+@needs_ffmpeg
+def test_a_state_taken_from_the_bar_gets_the_sound_of_the_preview(page, settings, tmp_path):
+    """Not the project that opens by itself, but one the user picks a moment later."""
+    _with_sound(page)
+    data = _project(page, lambda win: win.name_edit.setText("Vorher") or win.name_edit.setModified(True))
+    compact = page.beside(page.a)
+    compact.clip_sound.click()
+    win = page.big(compact)
+    win._local_offer = str(tmp_path / "local.json")
+    with open(win._local_offer, "w", encoding="utf-8") as fh:
+        json.dump(data, fh)
+    win._notice_choice("local", "restore_local")
+    assert not win.clip_sound.isChecked()
+    win._start_new()
+    assert not win.clip_sound.isChecked()
+    win.clip_sound.click()
+    win._notice_choice("local", "restore_local")                                   # chosen in the big editor since
+    assert win.clip_sound.isChecked()
+
+
+@needs_ffmpeg
+def test_a_project_that_is_just_being_written_takes_range_and_sound_too(page, settings, monkeypatch):
+    from types import SimpleNamespace as N
+    _with_sound(page)
+    _project(page, lambda win: win.name_edit.setText("Vorher") or win.name_edit.setModified(True))
+    win = _again(page)
+    monkeypatch.setattr(win, "_read_entry", lambda _e: (None, None))
+    monkeypatch.setattr(win._reg, "known", lambda _k: [N(owner=None)])
+    monkeypatch.setattr(win._reg, "newer", lambda s, newer=win._reg.newer: isinstance(s, N) or newer(s))
+    entry, win._pstate = win._resolution.entries[0], "loading"
+    compact = page.beside(page.a)
+    compact.clip_sound.click()
+    win.take_over(1.0, 2.0, 1.0, sound=compact.sound_over())
+    assert win.clip_sound.isChecked()                                              # not before its state is known
+    win._load_entry(entry, manual=False)
+    assert win.notice.key == "take_over" and not win.clip_sound.isChecked()
 
 
 @needs_ffmpeg

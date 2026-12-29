@@ -1604,7 +1604,7 @@ class RecordingsTab:
                 return
             win = self._clip_window(src, path, seen=seen)
         if at is not None and win.info.ok:
-            win.take_over(*at)
+            win.take_over(*at, sound=seen.sound_over() if seen is not None else None)
         self._editor_show(win)
 
     def _clip_editable(self, c, quiet=False):
@@ -2016,7 +2016,7 @@ class RecordingsTab:
             return
         win = self._editor_for(path) or self._clip_window(r, path, seen=seen)
         if at is not None and win.info.ok:
-            win.take_over(*at)
+            win.take_over(*at, sound=seen.sound_over() if seen is not None else None)
         self._editor_show(win)
 
     # ---- "Aufnahmen nachtragen …": videos in the folder that no index entry names

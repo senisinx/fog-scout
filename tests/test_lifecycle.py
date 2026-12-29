@@ -116,6 +116,6 @@ def test_a_projects_broken_mix_level_is_clamped_or_skipped():
     """CR-018: "mix_vol" of a project file went through int() unguarded (a crash on "x") and unclamped."""
     from fogscout import obsrec, qt_editor
     src = list(obsrec.SOURCES)
-    s = SimpleNamespace(_mix_on={}, _mix_vol={k: 100 for k in src}, _mix_fill=lambda: None, _muted_there=False)
+    s = SimpleNamespace(_mix_on={}, _mix_vol={k: 100 for k in src}, _mix_fill=lambda: None)
     qt_editor.EditorWindow._apply_project_extra(s, {"mix_vol": {src[0]: "x", src[1]: 900, src[2]: -5}})
     assert s._mix_vol[src[0]] == 100 and s._mix_vol[src[1]] == qt_editor.MIX_MAX and s._mix_vol[src[2]] == 0
