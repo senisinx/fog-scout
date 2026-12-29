@@ -252,21 +252,21 @@ QLineEdit#search:focus {{ border-color: {c['accent']}; }}  /* 1.22.3: the ID rul
 QToolButton#toolbtn {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['m']}px; padding: 3px; color: {c['fg']}; }}
 QToolButton#toolbtn:hover {{ background: {c['hover']}; }}
 QToolButton#toolbtn:pressed {{ background: {c['press']}; }}
-QToolButton#toolbtn:checked {{ background: {c['accent']}; border-color: {c['accent']}; }}
+QToolButton#toolbtn:checked {{ background: {c['btn']}; border-color: {c['accent']}; }}
 QToolButton#toolbtn:disabled {{ background: transparent; color: {c['fg_dis']}; }}
 QToolButton#toolbtn::menu-indicator {{ image: none; }}
 QToolButton#quietbtn {{ background: transparent; border: 1px solid transparent; border-radius: {RADIUS['m']}px; padding: 3px; }}
 QToolButton#quietbtn:hover {{ background: {c['hover']}; }}
 QToolButton#quietbtn:checked {{ background: {c['field']}; border-color: {c['border']}; }}
-QToolButton#playbtn {{ background: {c['accent']}; border: 1px solid {c['accent']}; border-radius: 18px; padding: 0; }}
-QToolButton#playbtn:hover {{ background: {c['accent_hover']}; }}
+QToolButton#playbtn {{ background: {c['btn']}; border: 1px solid {c['border']}; border-radius: 18px; padding: 0; }}
+QToolButton#playbtn:hover {{ background: {c['btn_hover']}; }}
 QToolButton#playbtn:disabled {{ background: {c['btn_dis']}; border-color: {c['border']}; }}
 QSplitter::handle {{ background: {c['border']}; }}
 QSplitter::handle:horizontal {{ width: 1px; }}
 QSplitter::handle:vertical {{ height: 1px; }}
-QSplitter::handle:hover {{ background: {c['accent']}; }}
+QSplitter::handle:hover {{ background: {c['handle']}; }}
 QFrame#noticebar {{ background: {c['field']}; border: none; border-bottom: 1px solid {c['border']};
-    border-left: 3px solid {c['accent']}; }}
+    border-left: 3px solid {c['line']}; }}
 QFrame#noticebar QLabel {{ color: {c['head']}; }}
 QLabel#savestatus {{ color: {c['dim']}; padding: 0 4px; }}
 QFrame#keyhelp {{ background: {c['panel']}; border: 1px solid {c['border']}; border-radius: {RADIUS['xl']}px; }}
@@ -279,11 +279,19 @@ QFrame#inspector QPushButton, QFrame#panel QPushButton {{ padding: 4px 10px; }}
 QFrame#inspector QComboBox {{ padding: 3px 26px 3px 8px; }}
 QFrame#inspector QLineEdit {{ padding: 4px 8px; }}
 QSlider::groove:horizontal {{ height: 4px; background: {c['border']}; border-radius: {RADIUS['xs']}px; }}
-QSlider::sub-page:horizontal {{ background: {c['accent']}; border-radius: {RADIUS['xs']}px; }}
+QSlider::sub-page:horizontal {{ background: {c['dim']}; border-radius: {RADIUS['xs']}px; }}
 QSlider::handle:horizontal {{ width: 14px; height: 14px; margin: -5px 0; border-radius: 7px; background: {c['head']};
     border: 1px solid {c['border']}; }}
-QSlider::handle:horizontal:hover {{ background: {c['accent']}; }}
+QSlider::handle:horizontal:hover {{ background: {c['fg']}; }}
 QSlider::sub-page:horizontal:disabled {{ background: {c['border']}; }}
+QPushButton[class="seg"] {{ background: {c['btn']}; color: {c['fg']}; border-color: {c['border']}; }}  /* FSC-0080: a button like the others */
+QPushButton[class="seg"]:hover {{ background: {c['btn_hover']}; }}
+QPushButton[class="seg"]:checked {{ background: {c['btn']}; color: {c['head']}; border-color: {c['accent']}; }}
+QPushButton[class="seg"]:disabled {{ background: {c['btn_dis']}; color: {c['fg_dis']}; }}
+QFrame#panel QPushButton#primary:enabled, QFrame#noticebar QPushButton#primary:enabled {{ background: {c['btn']}; color: {c['head']};
+    border-color: {c['accent']}; }}  /* filled is only the export */
+QFrame#panel QPushButton#primary:hover, QFrame#noticebar QPushButton#primary:hover {{ background: {c['btn_hover']}; }}
+QCheckBox::indicator:checked:enabled {{ background: transparent; image: url("{qt_theme.ui_icon('check', c['accent'])}"); }}
 QListView#media {{ background: transparent; border: none; outline: 0; }}
 QListWidget#marks {{ background: {c['field']}; border: 1px solid {c['border']}; border-radius: {RADIUS['m']}px; padding: 2px; outline: 0; }}
 QListWidget#marks::item {{ padding: 4px 6px; border-radius: {RADIUS['s']}px; }}
@@ -424,6 +432,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
     # ---- set-up
     def _ready(self, ok: bool):
         self.timeline.set_duration(self.info.duration, self.info.fps)
+        self.timeline.set_source(0, name=os.path.splitext(os.path.basename(self.path))[0])   # FSC-0080: its name on the clips
         self.timeline.set_marks(self.marks)
         self._input_timeline(0)                          # 1.39.1: how busy the keys were
         if not ok:
@@ -504,7 +513,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         c = self.colours
         b = QToolButton()
         b.setObjectName("quietbtn" if quiet else "toolbtn")
-        b.setIcon(qt_icons.icon(name, c["fg"], c["head"], c["fg_dis"], c["accent"] if quiet else c["on_accent"],
+        b.setIcon(qt_icons.icon(name, c["fg"], c["head"], c["fg_dis"], c["head"],
                                 size=size, ratio=self.ratio))
         b.setIconSize(QSize(size, size))
         b.setToolTip(tip)
@@ -523,7 +532,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         lay.setContentsMargins(12, 0, 12, 0)
         lay.setSpacing(6)
         logo = QLabel()
-        logo.setPixmap(qt_icons.pixmap("compass", c["accent"], 20, self.ratio))
+        logo.setPixmap(qt_icons.pixmap("compass", c["head"], 20, self.ratio))
         logo.setFixedSize(22, 22)
         lay.addWidget(logo)
         brand = QLabel(_("Fog Scout · Editor"))
@@ -640,8 +649,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         self.play_btn.setFocusPolicy(Qt.NoFocus)
         self.play_btn.setToolTip(_("Abspielen / Pause (Leertaste)"))
         self.play_btn.clicked.connect(self.toggle_play)
-        self._play_icons = (qt_icons.icon("play", c["on_accent"], size=20, ratio=self.ratio),
-                            qt_icons.icon("pause", c["on_accent"], size=20, ratio=self.ratio))
+        self._play_icons = (qt_icons.icon("play", c["head"], size=20, ratio=self.ratio),
+                            qt_icons.icon("pause", c["head"], size=20, ratio=self.ratio))
         self.play_btn.setIcon(self._play_icons[0])
         self.b_fwd5 = self._tool("forward", _("5 Sekunden vor (Shift+→)."), lambda: self.step(STEP_BIG))
         self.b_end = self._tool("to_end", _("Zum Ende (Ende)."), lambda: self.goto(self.timeline.total()))
