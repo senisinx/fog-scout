@@ -3158,7 +3158,9 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         elif k in (Qt.Key_Minus, Qt.Key_Underscore):
             self.timeline.zoom_out()
         elif k in (Qt.Key_Delete, Qt.Key_Backspace):
-            if self.preview.shape_marked() is not None:
+            if self.timeline.gesture_active():
+                pass                                                # FSC-0080: during a drag what it marks is not marked yet
+            elif self.preview.shape_marked() is not None:
                 self.preview.remove_selected_shape()                # 1.12: a drawing
             elif self.preview.editing and self.preview.selected is not None:
                 self.preview.remove_selected()

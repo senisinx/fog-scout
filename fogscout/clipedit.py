@@ -926,6 +926,8 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
         mode = "exact"
     if (censor or mix or (enc.height and mode == "exact")) and (info is None or not info.ok):
         info = probe(path, ffmpeg)
+    if info is not None and info.ok:
+        enc = enc.fit(info.width, info.height)                  # FSC-0080: a small picture – the CPU encodes, as in edit_graph
     flt, amap = audio_graph(info.audio_tracks if info else 0, mix, mask=info.mask if info else 0)
     try:
         os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
@@ -1060,7 +1062,7 @@ def box_active(box, t: float) -> bool:
     return win is None or win[0] - 1e-6 <= float(t) <= win[1] + 1e-6
 
 
-WHOLE_EPS = 0.001                    # s: a clip that leaves off no more than this is the whole recording
+WHOLE_EPS = 0.001                    # s: a clip that leaves off no more than this at its end is the whole recording
 COPY_LEAD_S = 25.0                   # a stream copy may begin this much early: OBS takes a key frame distance of up to 20 s
 KEY_FRAMES = 250                     # … and without one the encoders put a key frame every 250 frames
 
@@ -1643,7 +1645,7 @@ class Edit:
     def copies(self, duration: float) -> bool:
         """FSC-0080: "copy" may stay one. Only the whole recording (``duration`` seconds) can: a copy begins at the key frame before
         its start and runs some pictures past its end – what was cut off would be seen."""
-        return self.simple() and self.parts[0].start <= WHOLE_EPS and self.parts[0].end >= duration - WHOLE_EPS > 0
+        return self.simple() and round(self.parts[0].start, 3) <= 0 and self.parts[0].end >= duration - WHOLE_EPS > 0
 
     def montage(self) -> bool:
         """1.22: parts from another recording than the first – each is fitted to the first one's picture."""
@@ -1931,9 +1933,9 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
         cur = vsrc[i]
         r0, r1 = read_range(p)
         if shared:                                       # this part of the input (its times stay those of the input)
-            span = f"start={r0 - base:.3f}:end={r1 - base:.3f}"
-            if most is not None and most < MAX_INPUTS:   # 1.62: for want of room – to the picture what ``-ss`` and ``-t``
-                span = f"start={round(r0, 3) - round(base, 3):.3f}:end={r1 - round(base, 3):.6f}"    # of an input of its own give
+            # FSC-0080: to the picture what an input of its own gives – ``-ss`` was told ``base`` in milliseconds, so that is where
+            # its times count from (rounded together, a still showed the picture after its own, an end let one more in)
+            span = f"start={round(r0, 3) - round(base, 3):.3f}:end={r1 - round(base, 3):.6f}"
             chains.append(f"{cur}trim={span}[vt{i}]")
             cur = f"[vt{i}]"
         elif p.hold <= 0:
@@ -1960,7 +1962,7 @@ def edit_graph(edit: Edit, info: Info, mode: str = "exact", target_mb: float = D
                 if (t1 is not None and t1 < p.start) or (t0 is not None and t0 > p.start):
                     continue
                 when = ""
-            elif (t1 is not None and t1 <= p.start) or (t0 is not None and t0 >= p.end):
+            elif (t1 is not None and t1 < p.start - 1e-6) or (t0 is not None and t0 >= p.end):
                 continue                                         # not shown in this part
             else:
                 when = ""

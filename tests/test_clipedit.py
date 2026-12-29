@@ -781,14 +781,14 @@ def test_the_graph_cuts_parts_crops_draws_and_fades_in_that_order():
     # the parts are 2 s apart: one input from 2 s, split and cut per part; the drawing at 3–5 s of the recording
     # shows from 1 s of that input, in part 1 (2–4 s) and not at all in part 2 (6–10 s)
     assert "[0:v]split=2[sv0][sv1]" in g and "[0:a:0]asplit=2[sa0][sa1]" in g
-    assert "[sv0]trim=start=0.000:end=2.000[vt0]" in g and "[sv1]trim=start=4.000:end=8.000[vt1]" in g
+    assert "[sv0]trim=start=0.000:end=2.000000[vt0]" in g and "[sv1]trim=start=4.000:end=8.000000[vt1]" in g
     assert "[vt0][1:v]overlay=0:0:format=auto:enable='between(t,1.000,3.000)'" in g and "[vt1][1:v]" not in g
     placed, _v, _a, _e = clipedit.edit_graph(e, info, shape_inputs=[(1, None, None, 40, 12)])
     assert "[vt0][1:v]overlay=40:12:format=auto[vs0_0]" in placed             # a drawing cut to its size, at its spot
     assert "[vt1][1:v]overlay=40:12:format=auto[vs1_0]" in placed             # … in every part when always shown
     assert g.index("[vt0][1:v]overlay") < g.index("crop=160:180:80:0[vcr0]") < g.index("[vcr0]setpts")   # drawn on
     assert "[vcr0]setpts=(PTS-STARTPTS)/1[v0]" in g and "[vcr1]setpts=(PTS-STARTPTS)/2[v1]" in g   # the whole picture
-    assert "[sa1]atrim=start=4.000:end=8.000,asetpts=PTS-STARTPTS,atempo=2[a1]" in g and "concat=n=2:v=1:a=1" in g
+    assert "[sa1]atrim=start=4.000:end=8.000000,asetpts=PTS-STARTPTS,atempo=2[a1]" in g and "concat=n=2:v=1:a=1" in g
     far, _v, _a, _e = clipedit.edit_graph(clipedit.Edit([clipedit.Part(0, 2), clipedit.Part(9, 11)]), info,
                                           shape_inputs=[(2, 1.0, 9.5)])
     assert "split" not in far and "trim=start" not in far                     # 7 s apart: an input each, to its end
@@ -1459,7 +1459,7 @@ def test_parts_keep_their_play_order_and_still_share_inputs(clip, tmp_path):
     assert clipedit.part_inputs(later_first) == [(1, 10, [1, 0])]           # one input, both parts from it
     info = clipedit.Info(12, 320, 180, 30, 1)
     g, _v, _a, _e = clipedit.edit_graph(clipedit.Edit(later_first), info)
-    assert "[sv0]trim=start=7.000:end=9.000[vt0]" in g and "[sv1]trim=start=0.000:end=2.000[vt1]" in g
+    assert "[sv0]trim=start=7.000:end=9.000000[vt0]" in g and "[sv1]trim=start=0.000:end=2.000000[vt1]" in g
     assert "[vf0][af0][vf1][af1]concat=n=2" in g                            # part 0 (8–10 s) plays first
     out = str(tmp_path / "reordered.mp4")
     ok, why = clipedit.export(clip, clipedit.Edit(later_first), out, "exact", FF)

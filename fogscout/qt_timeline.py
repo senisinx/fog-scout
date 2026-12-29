@@ -229,7 +229,9 @@ class SequenceTimeline(QWidget):
 
     # ---- data
     def set_parts(self, parts, keep_selection=True):
-        if self.range is not None and list(parts) != self.parts:
+        if list(parts) != self.parts:
+            if self._drag is not None and self._drag[0] == "range":
+                self.cancel_gesture()
             self.set_range(None)                        # its seconds are others now
         self.parts = list(parts)
         if self.selection is not None and self.selection >= len(self.parts):

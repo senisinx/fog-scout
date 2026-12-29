@@ -41,6 +41,8 @@ class RangeMixin:
     def _range_changed(self):
         if self.timeline.range is not None:
             self.preview.mark_shape(None)                 # one thing is marked at a time: Entf means the stretch now
+            self.preview.selected = None                  # … no censor box either
+            self.preview.update()
         self._inspector_refresh()
 
     def _range_icon(self, glyph):
@@ -127,6 +129,7 @@ class RangeMixin:
             for sub, span in zip(spec.subs, sequence.move_spans(moves, total, [(s.t0, s.t1) for s in spec.subs])):
                 if span is not None:
                     sub.t0, sub.t1 = (round(t, 2) for t in span)
+                    sub.t1 = max(sub.t1, round(sub.t0 + 0.01, 2))
                     left.append(sub)
             gone, spec.subs = len(spec.subs) - len(left), left
             self._short = None if spec.empty() else spec

@@ -15,7 +15,7 @@ from PySide6.QtCore import QPoint, Qt  # noqa: E402
 from PySide6.QtGui import QContextMenuEvent, QKeyEvent  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 
-from fogscout import annotate, clipedit, musictrack, qt_clip, qt_theme, qt_timeline, sequence, shorts  # noqa: E402
+from fogscout import annotate, clipedit, musictrack, project, qt_clip, qt_theme, qt_timeline, sequence, shorts  # noqa: E402
 from fogscout.clipedit import Edit, Part  # noqa: E402
 
 import test_editor  # noqa: E402
@@ -270,6 +270,30 @@ def test_del_means_the_drawing_again_once_the_stretch_is_left(win):
 
 
 @needs_ffmpeg
+def test_del_cuts_the_stretch_and_leaves_the_censor_box_marked_before(win):
+    win._set_mode("censor")
+    win.preview.add_box([0.1, 0.1, 0.2, 0.2])
+    win.preview.add_box([0.6, 0.6, 0.2, 0.2])
+    assert win.preview.editing and win.preview.selected is not None
+    boxes = [list(b) for b in win.preview.boxes]
+    _mark(win, 1.0, 3.0)
+    assert win.preview.selected is None
+    _key(win, Qt.Key_Delete)
+    assert len(win.parts) == 2 and [list(b) for b in win.preview.boxes] == boxes
+
+
+@needs_ffmpeg
+def test_del_and_a_change_during_the_drag_take_nothing_with_them(win):
+    win.timeline.select(0)
+    before = win._state()
+    _drag(win, 2.0, 6.0, release=False)
+    _key(win, Qt.Key_Delete)
+    assert win._state() == before and win.timeline.gesture_active()
+    win.timeline.set_parts([Part(0, 1)])                                                    # its seconds are others now
+    assert not win.timeline.gesture_active() and win.timeline.range is None
+
+
+@needs_ffmpeg
 def test_a_stretch_over_everything_never_empties_the_timeline(win):
     before = win._state()
     win.timeline.set_range((0.0, win.timeline.total()))
@@ -468,3 +492,84 @@ def test_the_window_says_so_before_it_saves(qapp, clip, tmp_path, small):
     finally:
         w._closing_asked = True
         w.close()
+
+
+def test_the_right_side_begins_after_a_picture_that_began_before_the_edge():
+    """The export is told milliseconds: 2.0004 s went out as 2.000 – with the picture that begins there, seen in the stretch."""
+    assert sequence.take_out([Part(0, 4)], 0.0, 2.0004)[0][0].start == pytest.approx(2.001)
+    for at in (2.0, 31 / 30, 1.033, 2.5):                                                   # the picture at the playhead stays
+        assert sequence.take_out([Part(0, 4)], 0.0, at)[0][0].start == at
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("ext", ["mkv", "mp4"])
+def test_the_picture_before_the_right_side_is_not_written(counted, tmp_path, ext):
+    new, _m = sequence.take_out([Part(0, 4)], 0.0, 2.0004)
+    out = str(tmp_path / "o.mp4")
+    gone = [k for k, t in enumerate(_begins(counted[ext])) if t < 2.0004]
+    ok, why = clipedit.export(counted[ext], Edit(new), out, "copy", FF)
+    assert ok, why
+    assert min(_numbers(out)) == gone[-1] + 1
+
+
+@needs_ffmpeg
+def test_a_still_keeps_its_picture_when_the_clip_before_it_was_shortened(counted, tmp_path):
+    """Both are read from one input: its start and the still's second were rounded together, and the next picture was held."""
+    out, at = str(tmp_path / "o.mp4"), 31 / 30
+    parts, _m = sequence.take_out([Part(0, at), Part(at, at, hold=1.0), Part(at, 3)], 0.0, 5 / 30)
+    assert len(parts) == 3 and len(clipedit.source_inputs(parts)) < 3
+    ok, why = clipedit.export(counted["mp4"], Edit(parts), out, "exact", FF)
+    assert ok, why
+    got = _numbers(out)
+    held = got.index(31)
+    assert sorted(set(got[:held]))[-20:] == list(range(11, 31)) and got[held:held + 32] == [31] * 31 + [32]
+
+
+@needs_ffmpeg
+def test_played_backwards_in_two_tempos_it_does_not_begin_with_the_picture_past_its_end(counted, tmp_path):
+    out, end = str(tmp_path / "o.mp4"), 62 / 30                                             # 2.066667 s: rounded it was 2.067
+    parts, _m = sequence.range_speed([Part(0, end, reverse=True)], end / 2, end, 2.0)
+    assert len(parts) == 2 and len(clipedit.source_inputs(parts)) == 1
+    ok, why = clipedit.export(counted["mp4"], Edit(parts), out, "exact", FF)
+    assert ok, why
+    assert _numbers(out)[0] == max(_numbers(out)) == 61
+
+
+def test_a_project_keeps_the_end_as_fine_as_the_export_takes_it():
+    row = project._part_row(Part(1 / 3, 61 / 60))
+    assert row[:2] == pytest.approx([1 / 3, 61 / 60], abs=1e-6)
+
+
+def test_a_subtitle_made_short_by_a_tempo_is_still_there_after_opening():
+    spec = shorts.ShortSpec(subs=[shorts.Sub(4.0, 4.08, "a"), shorts.Sub(5.0, 5.01, "b")])
+    assert [(s.t0, s.t1, s.text) for s in shorts.from_dict(shorts.to_dict(spec)).subs] == [(4.0, 4.08, "a"), (5.0, 5.01, "b")]
+
+
+@needs_ffmpeg
+def test_no_subtitle_is_without_length_after_a_tempo(win):
+    win._short = shorts.ShortSpec(subs=[shorts.Sub(4.0, 4.01, "a")])
+    win.timeline.set_range((3.0, 6.0))
+    win.range_tempo(4.0)
+    sub = win._short.subs[0]
+    assert sub.t1 - sub.t0 >= 0.0099 and shorts.from_dict(shorts.to_dict(win._short)).subs
+
+
+def test_a_drawing_is_on_its_last_picture_also_where_a_tempo_begins():
+    info = clipedit.Info(4.0, 640, 272, 30.0, 0)
+    parts, _m = sequence.range_speed([Part(0, 4)], 0.0, 1.0, 2.0)
+    g = clipedit.edit_graph(Edit(parts), info, shape_inputs=[(1, 0.0, 1.0)])[0]
+    assert g.count("overlay=") == 2                                                         # shown_at takes the last moment in
+    assert clipedit.edit_graph(Edit(parts), info, shape_inputs=[(1, 0.0, 0.9)])[0].count("overlay=") == 1
+
+
+def test_a_small_picture_goes_to_the_cpu_also_when_it_was_only_shortened(tmp_path):
+    calls = []
+
+    def run(args):
+        calls.append(args)
+        return 1, b""
+
+    for w, h, coder in ((100, 180, "libx264"), (1280, 720, "h264_nvenc")):
+        clipedit.cut(str(tmp_path / "a.mp4"), 1.0, 3.0, str(tmp_path / "o.mp4"), "exact", "ffmpeg", run=run, info=clipedit.Info(4.0, w, h, 30.0, 1),
+                     encoding=clipedit.Encoding(hw="nvenc"))
+        assert calls[-1][calls[-1].index("-c:v") + 1] == coder
