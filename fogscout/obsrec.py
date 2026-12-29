@@ -1794,7 +1794,7 @@ class Recorder(threading.Thread):
             self._later(lambda: self._set_link(kind, rel, video_id, ident, place))
             return
         self._post("changed", what="link", file=rel, item=kind, id=video_id,     # "kind" is the callback's own name
-                   here=place == self.place)                # FSC-0073: … in the folder of now
+                   **({} if place == self.place else {"here": False}))      # FSC-0073: written in another folder than the one of now
 
     @staticmethod
     def _link(kind, rel, video_id, folder, ident="") -> bool:
