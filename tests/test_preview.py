@@ -144,6 +144,12 @@ def test_opencv_shares_its_work_between_two_threads_only():
             "t.start(); t.join()")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=root)
     assert out.stdout.strip() in ("1", "2"), out.stderr
+    # … and before the first window capture: with a pool of 24, first started in the capture's own thread, the next capture
+    # crashed (Windows, 21 of 174 restarts; with two threads none of 125). Only the worker captures windows.
+    import glob
+    users = [os.path.basename(p) for p in glob.glob(os.path.join(root, "fogscout", "*.py"))
+             if "WindowCapture(" in open(p, encoding="utf-8").read()]
+    assert users == ["worker.py"]
 
 
 def test_system_values_keep_their_place_while_values_change_width():
