@@ -22,7 +22,7 @@ import time
 from PySide6.QtCore import QPoint, QPointF, QRectF, QSignalBlocker, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu,
-                               QProgressBar, QPushButton, QSizePolicy, QSlider, QVBoxLayout, QWidget)
+                               QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSlider, QVBoxLayout, QWidget)
 
 from . import annotate, clipedit, encoders, fsops, imageedit, keptboxes, launch, obsrec, qt_media, qt_theme
 from .i18n import N_, _
@@ -3197,12 +3197,22 @@ class ClipWindow(ClipBase):
                 self._save_row.addWidget(self.status, 1)
             for b in (self.share_btn, self.expand_btn):       # a widget that gets another parent is hidden by Qt
                 b.show()
+        if self.sharing:
+            QTimer.singleShot(50, self.strip, self._strip_in_view)       # once the page has made room for it
         self.preview.last_time = [list(b) for b in self._censor_boxes] if self._labels_boxes() else []
         self._share_look()
         if self.info.ok:
             self.goto(self.timeline.pos)                      # the paused picture of the player has no boxes on it
             if playing and not (self.round_now is not None and self.round_now()):
                 self.toggle_play()
+
+    def _strip_in_view(self):
+        """On a small window the strip opens below what is seen of the page."""
+        page = self.parentWidget()
+        while page is not None and not isinstance(page, QScrollArea):
+            page = page.parentWidget()
+        if page is not None and self.sharing:
+            page.ensureWidgetVisible(self.strip, 0, 10)
 
     def _share_look(self):
         self.preview.set_look(self._censor_on, self._censor_style)

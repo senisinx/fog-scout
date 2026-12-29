@@ -7,12 +7,12 @@ import threading
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from fogscout import clipedit, obsrec  # noqa: E402
+from fogscout import clipedit, encoders, obsrec  # noqa: E402
 
 pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
 from PySide6.QtCore import QPoint, Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
-from PySide6.QtWidgets import QHBoxLayout, QWidget  # noqa: E402
+from PySide6.QtWidgets import QHBoxLayout, QScrollArea, QWidget  # noqa: E402
 
 from fogscout import qt_clip  # noqa: E402
 
@@ -46,7 +46,7 @@ def shared(qapp, tmp_path, settings, view):
         path = path or zoom._video(str(tmp_path / "c.mkv"))
         win = qt_clip.ClipWindow(path, [], str(tmp_path / "Clips"), sound=False, player_only=player, censor_on=settings["clip_censor_on"],
                                  censor_style=settings["clip_censor_style"], censor_boxes=settings["clip_censor_boxes"],
-                                 on_setting=settings.__setitem__, **kw)
+                                 on_setting=settings.__setitem__, encoding=encoders.Encoding(), **kw)       # by the CPU
         win.kept_now = lambda: settings["clip_censor_boxes"]
         win.purpose_now = lambda: settings["clip_purpose"]
         win.resize(900, 800)
@@ -349,6 +349,27 @@ def test_the_menu_of_the_strip_has_no_format_of_a_section_it_does_not_have(share
 
 
 # ---- the page
+@needs_ffmpeg
+def test_the_strip_is_seen_when_it_opens_below_the_edge_of_the_page(shared, qapp):
+    """On a small window the player fills the page: the strip opened below what is seen."""
+    win, page = shared(share=False), QScrollArea()
+    try:
+        page.setWidgetResizable(True)
+        page.setWidget(win)
+        page.resize(900, 420)
+        page.show()
+        zoom._pump(qapp, lambda: False, 0.1)
+        for _ in range(2):
+            win.share_btn.click()
+            assert zoom._pump(qapp, lambda: page.viewport().rect().contains(win.strip.mapTo(page.viewport(), win.strip.rect().bottomLeft())), 3)
+            win.share_btn.click()
+            page.verticalScrollBar().setValue(0)
+        assert not win.strip.isVisible()
+    finally:
+        page.takeWidget()
+        page.close()
+
+
 def test_the_player_is_beside_the_tiles_on_a_wide_page_only(qapp):
     from fogscout.qt_pages import SideBySide
     row, tiles, player = SideBySide(1240, weights=(1, 1), over=True), QWidget(), QWidget()
