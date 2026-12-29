@@ -7402,4 +7402,12 @@ T = {
         'Горизонтально (рядом)',
     'Hoch (untereinander)':
         'Вертикально (друг под другом)',
+    # FSC-0088
+    "Neben dem Spielbild ist hier kein schwarzer Rand: An diesem Platz sind die Systemwerte nicht zu sehen. Nimm „Direkt über der Karte“ oder „Eigene Position“.":
+        "Рядом с изображением игры здесь нет чёрной полосы: на этом месте системные данные не видны. Выберите «Прямо над картой» или «Своя позиция».",
+    "ohne schwarzen Rand nicht zu sehen – Platz wählen":
+        "не видно без чёрной полосы – выберите место",
+    "Leiste (eine Zeile oben)": "Полоса (одна строка сверху)",   # FSC-0089
+    "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
+        "Полоса стоит сверху посередине. «Своя позиция» ставит её в другое место.",
 }

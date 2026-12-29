@@ -1242,7 +1242,7 @@ class SettingsTab:
             self._notify_flags_changed()
         elif key == "sysinfo":
             from .appconst import HUD_SIDES
-            side = (getattr(self, "_sysinfo_last", "") or "right") if on else "off"   # back to where it was
+            side = self._sysinfo_side_on() if on else "off"                # back to where it was
             self.sysinfo_var.set(_(dict(HUD_SIDES)[side]))
             self._sysinfo_changed()
         elif key == "today":

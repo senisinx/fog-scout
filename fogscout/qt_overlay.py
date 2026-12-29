@@ -680,6 +680,8 @@ class OverlayEditor(QWidget):
             sub = _("gesperrt") if row.get("locked") else ""
             place = (_("eigener Platz") if row.get("own") else _("automatisch")) if row.get("shown", True) \
                 else _("ausgeblendet")
+            if row.get("nowhere"):                          # FSC-0088: on, but its place is in a black bar
+                place = _("ohne schwarzen Rand nicht zu sehen – Platz wählen")
             sub = " · ".join(p for p in (place, sub) if p)
         if self.head.text() != head:
             self.head.setText(head)

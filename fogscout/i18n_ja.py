@@ -7402,4 +7402,12 @@ T = {
         '横（左右に並べる）',
     'Hoch (untereinander)':
         '縦（上下に並べる）',
+    # FSC-0088
+    "Neben dem Spielbild ist hier kein schwarzer Rand: An diesem Platz sind die Systemwerte nicht zu sehen. Nimm „Direkt über der Karte“ oder „Eigene Position“.":
+        "ここではゲーム画面の横に黒帯がないため、この位置ではシステム値は表示されません。「マップのすぐ上」か「独自の位置」を選んでください。",
+    "ohne schwarzen Rand nicht zu sehen – Platz wählen":
+        "黒帯がないと表示されません – 位置を選択",
+    "Leiste (eine Zeile oben)": "バー（上部に1行）",   # FSC-0089
+    "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
+        "バーは上部中央に表示されます。「独自の位置」で別の場所に置けます。",
 }

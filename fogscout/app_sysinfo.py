@@ -230,8 +230,8 @@ class SysInfo:
 
     def _hud_place(self, gx, gy, gw, gh, show: bool):
         """Show/hide the system values; returns (side, height) when they take the top of a bar."""
-        side = self.settings.get("sysinfo", "off")
-        sys_on = side in HUD_SHOWN
+        side = self._hud_side()
+        sys_on = side != "off"
         self._media_ctx = (gx, gy, gw, gh, show)            # "today" and the music card are placed after the map
         on = sys_on and self.hud is not None
         from .charts import needs_system                   # 1.57.73: a chart of the system values needs them too
@@ -256,12 +256,13 @@ class SysInfo:
         if editing and not rows:
             rows = [[(_("SYSTEMWERTE"), sysinfo.DIM)]]          # something to drag before the first reading
         vb = None if self._stage_live() else layout.vbars(self.worker.vbars, gw, gh, time.time())   # narrow window
+        top = side == "top"                                 # FSC-0089: the flat bar at the picture's top edge
         own = side == "custom" and not vb                   # own place: needs no black bar (over the game)
         follow = side == "above" and not vb                 # right above the map, wherever it is
         beside = side == "above" and bool(vb)               # narrow window: right of the map in the bottom bar
         self._hud_pending = ""
         fade = bool(self.settings["overlay"].get("fade", True)) and not editing
-        if not (on and (show or editing) and rows and (bar >= layout.MIN_BAR or vb or own or follow)
+        if not (on and (show or editing) and rows and (bar >= layout.MIN_BAR or vb or own or follow or top)
                 and (self.game is not None or editing or forced)):
             if self.hud is not None:
                 self._fade_hide("hud", fade)
@@ -271,6 +272,9 @@ class SysInfo:
         margin = int(gh * o["margin"])
         avail_w, avail_h = (gw / 2 - 2 * margin, vb[1 if beside else 0] - 2 * margin) if vb else \
             (layout.max_width(bar, margin) if bar >= layout.MIN_BAR else gw / 3, gh)
+        flat = self._hud_view() == "bar"
+        if flat:
+            avail_w = gw - 2 * margin
         self.hud.opacity = o.get("hud_opacity", o["opacity"])
         hh = int(gh * hud_scale(o))
         look = ("backdrop",) if o.get("hud_backdrop", False) else ()
@@ -283,7 +287,7 @@ class SysInfo:
             w, h = self._hud_render(rows, hh2, look, style)
         labels = tuple(r[0][0] for r in rows if r)
         self._hud_steady, sw = layout.steady_width(getattr(self, "_hud_steady", None), (side, hh, labels), w)
-        col = self._column_min_w("hud", sw, avail_w)        # 1.8.29: as wide as the other cards in its bar
+        col = 0 if flat else self._column_min_w("hud", sw, avail_w)     # 1.8.29: as wide as the other cards in its bar
         if max(sw, col) > w:
             w, h = self._hud_render(rows, hh2, look, style, min_w=int(max(sw, col)))
             sw = max(sw, w)
@@ -293,6 +297,8 @@ class SysInfo:
         if own:
             fx, fy = self.settings.get("sysinfo_pos") or (1.0, 0.0)
             x, y = gx + fx * max(0, gw - sw), gy + fy * max(0, gh - h)
+        elif top:
+            x, y = gx + (gw - w) / 2, gy + margin
         else:                                               # own place in the narrow window: the bar above
             x, y = layout.hud_x("left" if side == "left" else "right", gx, gw, margin, sw, 0 if vb else bar,
                                 o.get("bar_align", "centre")), gy + margin
@@ -302,12 +308,20 @@ class SysInfo:
         self._fade_show("hud", fade)
         self.worker.hud_rect = self._el_show("hud", self.hud, x, y, (w, h))
         self._hud_box = (int(x), self.worker.hud_rect[1], sw, h)    # steady box: the music card centres below it
-        return None if vb or own else (side, h)   # only at the top of a side bar does the map move below it
+        return None if vb or own or top else (side, h)   # only at the top of a side bar does the map move below it
 
     def _hud_view(self) -> str:
         """1.57.75: how the system values are drawn – "rows" (text rows, as before) or a sysview picture."""
         view = self.settings["overlay"].get("hud_view", "rows")
         return view if view in sysview.VIEWS else "rows"
+
+    def _hud_side(self) -> str:
+        """Where the system values stand: the setting – FSC-0089: the flat bar has its place at the top of the picture
+        ("top") unless it was put somewhere by hand; the setting stays for the other views."""
+        side = self.settings.get("sysinfo", "off")
+        if side not in HUD_SHOWN:
+            return "off"
+        return "top" if side != "custom" and self._hud_view() == "bar" else side
 
     def _hud_render(self, rows, height, look, style, min_w: int = 0):
         """The system values into their window at ``height`` (the size setting in px): the text rows, or the view
@@ -321,7 +335,7 @@ class SysInfo:
         hist = None
         if view == "curves":
             hist = self._charts_sys if len(self._charts_sys.rows) >= 2 or not forced else sysview.sample_history()
-        width = max(int(height * sysview.WIDTH), int(min_w))
+        width = max(int(height * sysview.WIDTH), 0 if view == "bar" else int(min_w))
         backdrop = True                                    # these views need their dark area to be read
         key = ("sysview", width, *sysview.look_key(view, snap, fields), len(hist.rows) if hist is not None else 0,
                hist.rows[-1][0] if hist is not None and hist.rows else 0, self.hud.editing, style.get("accent"))
@@ -375,6 +389,8 @@ class SysInfo:
         box = getattr(self, "_hud_box", None)
         if hud and box and box[:2] == hud[:2]:
             hud = box                                       # by its widest width: no wobble when values change
+        if self._hud_side() == "top":                       # FSC-0089: nothing hangs below the flat bar
+            hud = None
         cards = {"today": (sizes["today"], o.get("today_pos", "below"), o.get("today_xy")),
                  "music": (sizes["music"], o.get("media_pos", "below"), o.get("media_xy")),
                  "charts": (sizes["charts"], o.get("charts_pos", "under_music"), o.get("charts_xy")),   # 1.57.73
@@ -1409,6 +1425,11 @@ class SysInfo:
             parts.append(_("CPU-Temperatur: aus HWiNFO"))
         if self.settings.get("sysinfo", "off") == "off":
             parts = []
+        elif self._hud_side() == "top":                      # FSC-0089
+            parts.insert(0, _("Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin."))
+        elif self._el_nowhere("hud"):                        # FSC-0088: say so instead of showing nothing
+            parts = [_("Neben dem Spielbild ist hier kein schwarzer Rand: An diesem Platz sind die Systemwerte nicht "
+                       "zu sehen. Nimm „Direkt über der Karte“ oder „Eigene Position“.")]
         text = " · ".join(p for p in parts if p)
         if text != self.sysinfo_hint_var.get():
             self.sysinfo_hint_var.set(text)

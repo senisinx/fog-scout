@@ -8,13 +8,15 @@ values. A field nobody measures (no HWiNFO: FPS, CPU temperature, hot spot) is n
 """
 from __future__ import annotations
 
+from functools import lru_cache
+
 from PIL import Image, ImageDraw
 
 from . import charts, sysinfo
-from .i18n import _
+from .i18n import N_, _
 from .overlay_render import draw_text, text_length
 
-VIEWS = ("curves", "meters", "compact")
+VIEWS = ("curves", "meters", "compact", "bar")
 WIDTH = 0.165                # the card's width as a share of the system values' height setting (≈ 238 px at 1440)
 
 FG = (232, 233, 235, 255)
@@ -84,6 +86,45 @@ def _pairs(f) -> list:
             if set(line[1:]) & f]
 
 
+# FSC-0089 (user: "die Art, wie AMD es anzeigt, finde ich auch cool"): the bar – every reading in one flat line. A
+# value has the room of its widest reading, so the line never breathes: (name, ((field, that reading), …))
+BAR_H, BAR_PAD, BAR_GAP = 32, 15, 17         # px at width 240: height, edge, on both sides of a dividing line
+BAR = (("FPS", (("fps", "888"),)), ("GPU", (("gpu_load", "100 %"), ("gpu_temp", "888 °C"))),
+       ("HOTSPOT", (("gpu_hot", "888 °C"),)), ("VRAM", (("vram", "88,8 GB"),)),
+       ("CPU", (("cpu_load", "100 %"), ("cpu_temp", "888 °C"), ("cpu_power", "888 W"))),
+       (N_("KERN MAX"), (("core_max", "100 %"),)), ("RAM", (("ram", "888,8 GB"),)))
+
+
+def _bar_fonts(u: float) -> tuple:
+    return charts._font(max(6, int(12 * u)), True), charts._font(max(7, int(16 * u)), True)
+
+
+@lru_cache(maxsize=64)
+def _bar_cells(width: int, f: frozenset, lang: str) -> tuple:
+    """((name, x, ((field, right edge), …), dividing line's x or None), …) and the whole width; ``lang`` = the word
+    for the busiest core, the one name that is translated."""
+    u = width / 240
+    name_f, value_f = _bar_fonts(u)
+    d = ImageDraw.Draw(Image.new("L", (1, 1)))
+    out, x = [], BAR_PAD * u
+    for name, values in BAR:
+        values = [(k, widest) for k, widest in values if k in f]
+        if not values:
+            continue
+        line = None
+        if out:
+            line = x + BAR_GAP * u
+            x += 2 * BAR_GAP * u
+        start = x
+        x += text_length(d, _(name), name_f)
+        edges = []
+        for k, widest in values:
+            x += 9 * u + text_length(d, widest, value_f)
+            edges.append((k, x))
+        out.append((_(name), start, tuple(edges), line))
+    return tuple(out), int(x + BAR_PAD * u) if out else 0
+
+
 def look_key(view: str, snap, fields, *rest) -> tuple:
     """What a picture of ``view`` depends on – hashable: the preview keeps its pictures under it."""
     return (view, repr(snap), tuple(sorted(fields)), *rest)
@@ -93,6 +134,9 @@ def size(view: str, width: int, fields=ALL) -> tuple:
     """(w, h) of ``view`` at ``width`` px with ``fields`` – for any readings; the height is 0 when none of them is one
     the view draws."""
     w, f = max(120, int(width)), frozenset(fields)
+    if view == "bar":                                       # as wide as its readings: ``width`` is the size of its text
+        long = _bar_cells(w, f, _("KERN MAX"))[1]
+        return long or w, int(BAR_H * w / 240) if long else 0
     if view == "curves":
         plots, lines = len(_plots(f)), len(_lines(f))
         h = 12 + 76 * plots + (4 + 18 * lines if lines else 0) if plots or lines else 0
@@ -116,11 +160,11 @@ def draw(view: str, snap, history=None, width: int = 240, backdrop: bool = True,
     if not h:
         return pic
     d = ImageDraw.Draw(pic)
-    u = w / 240
+    u = max(120, int(width)) / 240 if view == "bar" else w / 240
     if backdrop:
         d.rounded_rectangle((0, 0, w - 1, h - 1), radius=max(3, int(8 * u)), fill=BACK)
     back = BACK if backdrop else (0, 0, 0, 0)
-    {"curves": _curves, "meters": _meters}.get(view, _compact)(d, snap, history, f, w, h, u, accent, back)
+    {"curves": _curves, "meters": _meters, "bar": _bar}.get(view, _compact)(d, snap, history, f, w, h, u, accent, back)
     return pic
 
 
@@ -246,6 +290,24 @@ def _compact(d, s, history, f, w, h, u, accent, back) -> None:
             cy += 20 * u
     if s.throttle or s.cpu_throttle:
         draw_text(d, (w - pad, h - 8 * u), _("gedrosselt"), charts._font(int(9 * u), True), BAD, anchor="rm")
+
+
+def _bar(d, s, history, f, w, h, u, accent, back) -> None:
+    name_f, value_f = _bar_fonts(u)
+    texts = {"fps": (_num(s.fps), colour("fps", s.fps)), "gpu_load": (_num(s.gpu_load, " %"), FG),
+             "gpu_temp": (_num(s.gpu_temp, " °C"), colour("gpu", s.gpu_temp)),
+             "gpu_hot": (_num(s.gpu_hot, " °C"), colour("spot", s.gpu_hot)),
+             "vram": (_num(s.vram_used, " GB", 1), colour("full", _share(s.vram_used, s.vram_total))),
+             "cpu_load": (_num(s.cpu_load, " %"), FG), "cpu_temp": (_num(s.cpu_temp, " °C"), colour("cpu", s.cpu_temp)),
+             "cpu_power": (_num(s.cpu_power, " W"), FG), "core_max": (_num(s.core_max, " %"), FG),
+             "ram": (_num(s.ram_used, " GB", 1), colour("full", _share(s.ram_used, s.ram_total)))}
+    cy = h / 2
+    for name, x, edges, line in _bar_cells(int(round(u * 240)), f, _("KERN MAX"))[0]:
+        if line is not None:
+            d.line((line, h * 0.28, line, h * 0.72), fill=GRID, width=max(1, int(u)))
+        draw_text(d, (x, cy), name, name_f, DIM, anchor="lm")
+        for k, edge in edges:
+            draw_text(d, (edge, cy), texts[k][0], value_f, texts[k][1], anchor="rm")
 
 
 def sample_history():
