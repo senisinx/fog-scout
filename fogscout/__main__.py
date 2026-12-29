@@ -289,7 +289,7 @@ def run_test(paths, languages):
             continue
         h, w = img.shape[:2]
         roi = img[int(ROI[1] * h):int(ROI[3] * h), int(ROI[0] * w):int(ROI[2] * w)]
-        sep, res = reader.read(roi, w, h)
+        sep, res = reader.read(roi, w, h, dim=True)
         if sep is None:
             print(f"{os.path.basename(f)}: kein Map-Banner gefunden")
         elif res is None:

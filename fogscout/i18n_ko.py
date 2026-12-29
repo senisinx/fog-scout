@@ -3395,8 +3395,8 @@ T = {
         '마이크',
     'Spiel':
         '게임',
-    'Nimmt auf – seit dem Ende des Ladebildschirms, wartet auf das Map-Banner':
-        '녹화 중 – 로딩 화면이 끝난 후부터, 맵 배너를 기다리는 중',
+    'Nimmt auf – seit dem Ladebildschirm, wartet auf das Map-Banner':
+        '녹화 중 – 로딩 화면부터, 맵 배너를 기다리는 중',
     'Nimmt die Runde auf (seit dem Ladebildschirm)':
         '라운드 녹화 중(로딩 화면부터)',
     'OBS hat den Puffer nicht gespeichert':
@@ -3509,14 +3509,16 @@ T = {
         '{name} – 무음',
     'Nur der Ton von Dead by Daylight – OBS-Spur 2.':
         'Dead by Daylight의 소리만 – OBS 트랙 2.',
+    'Match nicht gestartet':
+        '매치 시작 안 됨',
     'Unbekannte Map':
         '알 수 없는 맵',
     'Wiederholungspuffer in OBS läuft nicht':
         'OBS 리플레이 버퍼가 실행 중이 아닙니다',
     'Übriger Desktop-Ton':
         '기타 데스크톱 소리',
-    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet OBS schon, wenn der Ladebildschirm nach der Lobby endet – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“.':
-        '맵 배너는 스폰 몇 초 후에 나옵니다. 이 상자를 켜면 로비 다음 로딩 화면이 끝나는 즉시 OBS가 시작합니다 – 로비 없이, 스폰 포함. 녹화 이름은 나중에 배너로 정해집니다. 3분 동안 배너가 없으면 녹화가 끝나고 ‘알 수 없는 맵’이라는 이름이 붙습니다.',
+    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet OBS schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.':
+        '맵 배너는 스폰 몇 초 후에 나옵니다. 이 상자를 켜면 로비 다음 로딩 화면이 나타나는 즉시 OBS가 시작합니다 – 로비 없이, 스폰 포함. 녹화 이름은 나중에 배너로 정해집니다. 로딩 후 3분 동안 배너가 없으면 녹화가 끝나고 ‘알 수 없는 맵’이라는 이름이 붙습니다. 로딩 후 로비로 돌아가면 ‘매치 시작 안 됨’으로 끝납니다.',
     'F8 sichert den Wiederholungspuffer von OBS und legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die Einzelspuren des Puffers für den Clip-Editor. Der Wiederholungspuffer muss in OBS eingerichtet sein. Die Marke in der Rundenaufnahme setzt F8 weiterhin.':
         'F8은 OBS 리플레이 버퍼를 저장하고 마지막 몇 초를 MP4로 ‘Clips’ 폴더에 넣습니다 – 화면은 재인코딩 없이, 몇 초면 끝납니다. 트랙 1은 아래에서 선택한 소리 믹스(어디서나 재생)이고, 그 뒤에 클립 편집기용 버퍼 자체 트랙이 있습니다. OBS에서 리플레이 버퍼를 설정해야 합니다. F8은 라운드 녹화에 표시도 설정합니다.',
     'Das Programm legt in der aktuellen OBS-Szene je eine Anwendungs-Audioaufnahme für DBD und Discord an (einmalig) und schaltet die Tonquellen wie gewählt stumm oder laut – beim Start von DBD und bei jeder Änderung hier, auch mitten in der Runde. Aufnehmen tut OBS, das Programm fasst DBD nicht an. Braucht OBS 28 oder neuer.':
@@ -7506,12 +7508,31 @@ T = {
     "Zensur-Kästen aus der Vorschau übernommen: {n}.": "미리보기에서 가져온 가리기 상자: {n}개.",
     "Bild als Foto speichern": "화면을 사진으로 저장",
     "1 Bild zurück": "1프레임 뒤로",
-        "1 Bild vor": "1프레임 앞으로",
-        "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":
+    "1 Bild vor": "1프레임 앞으로",
+    "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":
         "왼쪽 라이브러리에서 녹화를 타임라인으로 끌어오면 끝에 추가됩니다.",
     "Montage": "몽타주",
     "Weitere Aufnahmen (Montage)": "다른 녹화 (몽타주)",
     "Zeichen auf der Zeitleiste": "타임라인의 기호",
     "Zeichen auf der Zeitleiste erklären, ein/aus.": "타임라인 기호 설명 켜기/끄기.",
     "{n} Textstellen gefunden – übernehmen oder verwerfen unter „Zensieren“.": "텍스트 위치 {n}곳 찾음 – ‘가리기’에서 적용하거나 버릴 수 있습니다.",
+    # FSC-0096
+    'Kontakt':
+        '연락처',
+    'Fragen, Fehler und Ideen: auf Discord an {name} oder auf GitHub.':
+        '질문, 오류, 아이디어: Discord의 {name} 또는 GitHub로 알려 주세요.',
+    'Namen kopieren':
+        '이름 복사',
+    'Discord-Profil öffnen':
+        'Discord 프로필 열기',
+    'GitHub öffnen':
+        'GitHub 열기',
+    'Kopiert: {name}':
+        '복사됨: {name}',
+    'Kopiert den Discord-Namen. In Discord unter „Freunde hinzufügen“ einfügen.':
+        'Discord 이름을 복사합니다. Discord의 ‘친구 추가’에 붙여 넣으세요.',
+    'Öffnet das Discord-Profil im Browser. Du musst dort bei Discord angemeldet sein.':
+        '브라우저에서 Discord 프로필을 엽니다. 브라우저에서 Discord에 로그인되어 있어야 합니다.',
+    'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
+        '브라우저에서 오류와 아이디어를 위한 GitHub 페이지를 엽니다. ‘진단 정보 복사’(로그 페이지)의 텍스트가 원인을 찾는 데 도움이 됩니다.',
 }

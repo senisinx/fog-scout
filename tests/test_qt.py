@@ -2410,13 +2410,13 @@ def test_the_settings_page_is_split_into_tabs_with_its_cards(qapp, keep):
                      **{k: "Aufnahmen" for k in recs},
                      "st.more.obs": "Verbindungen", "st.more.spotify": "Verbindungen",
                      "st.more.youtube": "Verbindungen", "st.more.claude": "Verbindungen",                                                 # 1.10
-                     "st.about": "Über", "st.links": "Verbindungen"}                                                                                                  # 1.57.85
+                     "st.about": "Über", "st.contact": "Über", "st.links": "Verbindungen"}                                                                                                  # 1.57.85
     assert [col.ids() for col in page.columns] == [
         ["st.look", "st.start", "st.updates", "st.more.backup"],
         ["st.detect", "st.det_tech", "st.langs", "st.more.own", "st.notify"], ["st.hotkeys"],
         ["st.more.official", "st.more.farming"], recs,
         ["st.links", "st.more.obs", "st.more.spotify", "st.more.youtube", "st.more.claude"],
-        ["st.about"]]
+        ["st.about", "st.contact"]]
     # 1.29.1 (user: "unübersichtlich, was gehört zu was"): six OBS cards instead of one with five sub-headings;
     # an option that only counts with the one above sits indented under it
     from PySide6.QtWidgets import QLabel, QWidget

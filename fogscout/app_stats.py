@@ -2624,11 +2624,10 @@ class StatsTab:
                                                                             "banner", **known)):
                 self._log(_("Runde auf {map} nicht gezählt: ihr Ende wurde nicht erkannt.", map=old["map"]),
                           "Erkennung")
-        else:
-            self._hist_retry()
         self._game_log = []                          # 1.57.135: the game's events of this round (TimersCard._game_note)
         self._hist = {"t": now, "map_id": map_id, "map": m.label(variant) if m else map_id,
                       "region": "", "source": source}
+        self._hist_retry()                           # FSC-0087: the round is known first – that can take its time
         self._sysrec = sysinfo.SysRecorder()          # system values during this round
         self.bloodpoints.round_started(now)           # 1.13: the balance read in the lobby is the one before
         f = self._queue.get("found")                  # the lobby this match came from (once, max. 15 min old)
