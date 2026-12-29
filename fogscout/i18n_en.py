@@ -5816,8 +5816,14 @@ EN = {
         'YouTube does not confirm the upload',
     'die Datei ist gerade nicht lesbar':
         'the file cannot be read right now',
+    'der Aufnahme-Index ist gerade nicht lesbar':
+        'the recordings index cannot be read right now',
+    'wartet auf den YouTube-Upload oder ist in einem Editor offen':
+        'it waits for its YouTube upload or is open in an editor',
     'die Warteschlange ist gerade nicht lesbar':
         'the queue cannot be read right now',
+    'Tageskontingent aufgebraucht':
+        'daily quota used up',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube: not queued – {file}: {why}',
     'Wartende YouTube-Uploads':

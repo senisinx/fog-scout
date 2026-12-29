@@ -7382,8 +7382,14 @@ T = {
         'YouTube non conferma il caricamento',
     'die Datei ist gerade nicht lesbar':
         'al momento il file non è leggibile',
+    'der Aufnahme-Index ist gerade nicht lesbar':
+        'al momento l’indice delle registrazioni non è leggibile',
+    'wartet auf den YouTube-Upload oder ist in einem Editor offen':
+        'in attesa del caricamento su YouTube o aperto in un editor',
     'die Warteschlange ist gerade nicht lesbar':
         'al momento la coda non è leggibile',
+    'Tageskontingent aufgebraucht':
+        'quota giornaliera esaurita',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube: non messo in coda – {file}: {why}',
     'Wartende YouTube-Uploads':

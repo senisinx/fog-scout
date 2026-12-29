@@ -83,6 +83,19 @@ def rel_path(folder: str, name: str) -> str | None:
     return os.path.join(folder, *parts)
 
 
+def identity(st) -> str:
+    """Which file it is (os.stat_result): size, time of the last write and – FSC-0073, where the system says it (Windows) –
+    when it was made: another file put in its place may have the first two in common. No file number: it is not certain
+    that every file system keeps it."""
+    born = getattr(st, "st_birthtime_ns", None)
+    return f"{st.st_size}-{st.st_mtime_ns}" + (f"-{born}" if born else "")
+
+
+def same_file(ident: str, now: str) -> bool:
+    """``now`` (identity) is the file of ``ident`` – one noted without the time it was made is compared without."""
+    return ident == now or (ident.count("-") == 1 and now.startswith(ident + "-"))
+
+
 def is_link(path: str) -> bool:
     """1.55.4 (audit SEC-5): ``path`` itself is a symlink, a directory junction or any other reparse point (Windows) –
     a folder the elevated program must not write through (the same test as ``takeover._linked``). A missing path is

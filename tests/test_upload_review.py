@@ -160,7 +160,7 @@ def test_8_a_round_without_a_chosen_source_stays_here(fake, tmp_path, five_track
 def test_4_a_stored_needs_no_copy_is_looked_at_again(fake, tmp_path, five_tracks):
     job = {"rel": "Clips/a.mkv", "kind": "clip", "title": "T", "copy": "-", "mix": True}
     s = _Sound(tmp_path, five_tracks, jobs=[job])
-    obsrec.save_clips(obsrec.clips_dir(s.folder), [obsrec.Clip(file="a.mkv", t=1.0)])      # made in the editor
+    obsrec.save_clips(obsrec.clips_dir(s.folder), [obsrec.Clip(file="a.mkv", t=1.0, mix=True)])      # made in the editor
     s.tick()
     assert s.told("done") and yt.sound_tracks(_sent(fake, tmp_path))[0] == 1
 
@@ -174,7 +174,7 @@ def test_4_a_stored_copy_with_every_track_is_made_again(fake, tmp_path, five_tra
     job = {"rel": "Clips/a.mkv", "kind": "clip", "title": "T", "mix": True, "copy": os.path.basename(name),
            "copy_ident": yt.identity(os.stat(name))}
     s = _Sound(tmp_path, five_tracks, jobs=[job])
-    obsrec.save_clips(obsrec.clips_dir(s.folder), [obsrec.Clip(file="a.mkv", t=1.0)])      # made in the editor
+    obsrec.save_clips(obsrec.clips_dir(s.folder), [obsrec.Clip(file="a.mkv", t=1.0, mix=True)])      # made in the editor
     s.tick()
     assert s.told("done") and yt.sound_tracks(_sent(fake, tmp_path))[0] == 1 and s.copies() == []
 
@@ -393,6 +393,7 @@ def test_14_a_file_that_needs_no_copy_goes_on_after_a_restart(fake, tmp_path, fi
     monkeypatch.setattr(yt, "CHUNK", 16 * 1024)
     monkeypatch.setattr(yt, "TICK_BUDGET_S", 0.0)
     s = _Sound(tmp_path, one)
+    obsrec.save_clips(obsrec.clips_dir(s.folder), [obsrec.Clip(file="a.mkv", t=1.0, mix=True)])
     s.add(kind="clip")
     s.tick(until=lambda: s.told("progress"))
     s2 = _Sound(tmp_path, one, jobs=json.loads(json.dumps(s.told("queue")[-1])))
@@ -418,7 +419,8 @@ class _App(YouTubeUpload):
         self.settings = _Settings()
         self._yt_ident = lambda rel: "1-1"
         self.links = []
-        self.recorder = types.SimpleNamespace(folder=lambda: None, set_link=lambda *a: self.links.append(a))
+        self.recorder = types.SimpleNamespace(folder=lambda: None, place="", set_link=lambda *a: self.links.append(a),
+                                              deleting=lambda _rel: False)
         self._log = self._rec_protect = lambda *a: None
         self._role_name = lambda role: ""
         self._joined = lambda: types.SimpleNamespace(rounds=[])
@@ -466,10 +468,10 @@ def test_15_the_last_state_is_stored_when_the_program_ends(tmp_path):
     up.start()
     app = _App(up, [row])
     up.remove("Clips/a.mp4")
-    up.told["Clips/c.mp4"] = {"rel": "Clips/c.mp4", "kind": "clip", "id": "v"}
+    up.told["Clips/c.mp4"] = yt._done_event(yt.Job(rel="Clips/c.mp4", kind="clip", video="v"))
     app._yt_quit()
     assert not up.is_alive() and [r["rel"] for r in _stored(store)] == ["Clips/b.mp4"]
-    assert app.links == [("clip", "Clips/c.mp4", "v")]
+    assert app.links == [("clip", "Clips/c.mp4", "v", "", "")]
 
 
 def test_15_a_thread_that_never_took_the_queue_over_empties_nothing(tmp_path):
@@ -508,13 +510,14 @@ def test_17_a_folder_that_is_gone_drops_no_job(fake, tmp_path):
 
 def test_17_pause_sources_and_folder_come_together():
     up = yt.Uploader(lambda *a: None)
-    app = types.SimpleNamespace(youtube=up, _yt_folder_at=0.0, _yt_folder="", _yt_sent=None, _yt_pause_wanted=lambda: True,
-                                recorder=types.SimpleNamespace(folder=lambda: "R"), settings={"rec_clip_sources": ["dbd"]})
+    app = types.SimpleNamespace(youtube=up, _yt_folder_at=0.0, _yt_folder=(None, ""), _yt_sent=None, _yt_pause_wanted=lambda: True,
+                                recorder=types.SimpleNamespace(where=lambda: ("R", "volume|r")), settings={"rec_clip_sources": ["dbd"]})
     up.on = True
     YouTubeUpload._youtube_tick(app)
-    assert up.cmds.qsize() == 1
-    up._command(*up.cmds.get())
-    assert (up.paused, up.sources, up.folder) == (True, ("dbd",), "R")
+    told = [up.cmds.get() for _i in range(up.cmds.qsize())]
+    assert [cmd for cmd, _arg in told] == ["pause", "state"]                 # FSC-0073: the pause before the folder is looked for
+    up._command(*told[1])
+    assert (up.paused, up.sources, up.folder, up.place) == (True, ("dbd",), "R", "volume|r")
 
 
 # ------------------------------------------------------------------ 18: the day's count

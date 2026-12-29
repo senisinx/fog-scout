@@ -7382,8 +7382,14 @@ T = {
         'YouTube がアップロードを確認しません',
     'die Datei ist gerade nicht lesbar':
         '今はファイルを読み取れません',
+    'der Aufnahme-Index ist gerade nicht lesbar':
+        '今は録画の索引を読み取れません',
+    'wartet auf den YouTube-Upload oder ist in einem Editor offen':
+        'YouTube へのアップロード待ち、またはエディターで開かれています',
     'die Warteschlange ist gerade nicht lesbar':
         '今は待機リストを読み取れません',
+    'Tageskontingent aufgebraucht':
+        '1 日の割り当てを使い切りました',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube：待機リストに追加されませんでした – {file}：{why}',
     'Wartende YouTube-Uploads':

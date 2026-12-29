@@ -315,7 +315,7 @@ jobs:
     needs: exe
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 60    # FSC-0024: up to 45 of them wait for the tests of this commit (tools/release_checks.py)
+    timeout-minutes: 85    # FSC-0024: up to 70 of them wait for the tests of this commit (tools/release_checks.py)
     permissions:
       contents: write
       actions: read        # FSC-0024: the run of tests.yml for this commit and its jobs (instead of checks: read)

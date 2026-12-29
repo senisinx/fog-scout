@@ -1519,7 +1519,7 @@ class RecordingsTab:
 
     def _clip_uploadable(self, c, again=False) -> bool:
         """``again`` (FSC-0057): one more upload of a clip that has a video, instead of a first one."""
-        return c.kind != "still" and self._yt_video(c.file) and self._yt_ready() and bool(c.yt) is again and \
+        return c.kind != "still" and not c.unread and self._yt_video(c.file) and self._yt_ready() and bool(c.yt) is again and \
             self._clip_rel(c) not in self._yt_queued and not self._yt_linking(self._clip_rel(c))
 
     def _clip_menu_items(self):
@@ -1729,6 +1729,7 @@ class RecordingsTab:
         if not self._ask(_("Clip löschen"), _("{file} von der Platte löschen?", file=c.file), self._clip_delete,
                          ok_text=_("Löschen"), danger=True):
             return
+        self._rec_protect()                              # FSC-0073: what is in use now, not at the last tick
         self.recorder.delete_clip(c.file)
 
     def _clip_open_folder(self):
@@ -1774,7 +1775,7 @@ class RecordingsTab:
         still = os.path.splitext(out)[1].lower() in obsrec.STILL_EXTS
         mix = win.saved_mix.get(out) is True                        # FSC-0021: certain for all it was made of
         shared = win.saved_shared.get(out) is True                  # FSC-0080: made for Discord
-        self.recorder.add_clip(file=os.path.basename(out), kind="still" if still else "clip", source=r.t,
+        self.recorder.add_clip(path=out, file=os.path.basename(out), kind="still" if still else "clip", source=r.t,
                                map_id=r.map_id, label=r.label, role=r.role, killer=r.killer, farming=r.farming,
                                seconds=0.0 if still else float(win.saved_seconds.get(out, 0.0)), mix=mix,
                                shared=shared)
@@ -2005,6 +2006,7 @@ class RecordingsTab:
         if not self._ask(_("Aufnahme löschen"), _("{file} von der Platte löschen?", file=r.file), self._rec_delete,
                          ok_text=_("Löschen"), danger=True):
             return
+        self._rec_protect()                              # (as in _clip_delete)
         self.recorder.delete(r.t, r.file)
 
     def _rec_clip(self, at=None, seen=None, r=None):
@@ -2119,7 +2121,7 @@ class RecordingsTab:
             return
         made = [x for x in res if x[3] == "made"]
         for out, start, end, _state, _err in made:             # into the clips index through the recorder thread
-            self.recorder.add_clip(file=os.path.basename(out), kind="clip", source=r.t, map_id=r.map_id,
+            self.recorder.add_clip(path=out, file=os.path.basename(out), kind="clip", source=r.t, map_id=r.map_id,
                                    label=r.label, role=r.role, killer=r.killer, farming=r.farming,
                                    seconds=round(end - start, 1))
         failed = [x for x in res if x[3] == "failed"]
@@ -2500,7 +2502,8 @@ class RecordingsTab:
         if d.get("what") == "link":
             rel, video_id = str(d.get("file", "")), str(d.get("id", ""))
             # FSC-0071: first the entries on display – until they are read again they offered a first upload, unasked
-            for x in ([c for c in self._clip_rows.values() if self._clip_rel(c) == rel] if d.get("item") == "clip"
+            for x in ([] if not d.get("here", True) else
+                      [c for c in self._clip_rows.values() if self._clip_rel(c) == rel] if d.get("item") == "clip"
                       else [r for r in self._rec_rows.values() if r.file == rel]):
                 x.yt = video_id
             self.youtube.link_kept(rel, video_id)

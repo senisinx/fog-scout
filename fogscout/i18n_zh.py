@@ -7382,8 +7382,14 @@ T = {
         'YouTube 未确认上传',
     'die Datei ist gerade nicht lesbar':
         '文件目前无法读取',
+    'der Aufnahme-Index ist gerade nicht lesbar':
+        '录像索引目前无法读取',
+    'wartet auf den YouTube-Upload oder ist in einem Editor offen':
+        '正在等待上传到 YouTube，或已在编辑器中打开',
     'die Warteschlange ist gerade nicht lesbar':
         '队列目前无法读取',
+    'Tageskontingent aufgebraucht':
+        '每日配额已用完',
     'YouTube: nicht eingereiht – {file}: {why}':
         'YouTube：未加入队列 – {file}：{why}',
     'Wartende YouTube-Uploads':
