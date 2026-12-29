@@ -7507,6 +7507,8 @@ T = {
     "Vorher prüfen lassen: KI und Vorlagen …": "先に確認：AIとテンプレート …",
     "Zensur-Kästen aus der Vorschau übernommen: {n}.": "プレビューから引き継いだ検閲枠：{n}。",
     "Bild als Foto speichern": "画面を写真として保存",
+    "Hier einfügen": "ここに挿入",
+    "Zensurkasten": "検閲枠",
     "1 Bild zurück": "1フレーム戻る",
     "1 Bild vor": "1フレーム進む",
     "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":

@@ -7509,6 +7509,8 @@ T = {
     "Vorher prüfen lassen: KI und Vorlagen …": "Prima far controllare: IA e modelli …",
     "Zensur-Kästen aus der Vorschau übernommen: {n}.": "Riquadri di censura ripresi dall'anteprima: {n}.",
     "Bild als Foto speichern": "Salva l'immagine come foto",
+    "Hier einfügen": "Inserisci qui",
+    "Zensurkasten": "Riquadro di censura",
     "1 Bild zurück": "1 fotogramma indietro",
     "1 Bild vor": "1 fotogramma avanti",
     "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":

@@ -73,15 +73,19 @@ def test_the_same_press_moves_the_box_one_undo_step(win):
 
 
 def test_a_click_beside_the_box_changes_nothing(win):
+    """It opens «Hier einfügen» (test_editor_insert) – the box, the tool and the selection stay."""
     f = win.preview.view_rect()
     QTest.mouseClick(win.preview, Qt.LeftButton, Qt.NoModifier, QPoint(int(f.right()) - 20, int(f.bottom()) - 20))
+    win._menu.close()
     assert win.mode == "select" and win.preview.boxes == [BOX] and win.preview.selected is None
 
 
 def test_a_box_that_is_not_seen_now_is_not_clicked(win):
     win.preview.set_box_window(0, (3.0, 4.0))                                               # the picture is second 2
     QTest.mouseClick(win.preview, Qt.LeftButton, Qt.NoModifier, _middle(win))
-    assert win.mode == "select" and _menu(win, _middle(win)) is None
+    assert win.mode == "select" and win.preview.selected is None and win.preview.boxes == [[*BOX, 3.0, 4.0]]
+    entries = _menu(win, _middle(win))                        # that of free picture, not that of the box
+    assert "Zensurkasten" in entries and not {"Löschen", "Gilt ab hier"} & entries.keys()
 
 
 @pytest.mark.parametrize("mode", ["draw", "crop"])
@@ -190,12 +194,14 @@ def test_a_menu_left_open_never_changes_another_box(win):
     assert win.preview.boxes == [[0.1, 0.1, 0.1, 0.1]]
 
 
-def test_there_is_no_menu_beside_the_boxes(win):
+def test_beside_the_boxes_there_is_no_menu_of_a_box(win):
     f = win.preview.view_rect()
     at = QPoint(int(f.right()) - 20, int(f.bottom()) - 20)
-    assert _menu(win, at) is None
-    win._set_mode("censor")
-    assert _menu(win, at) is None
+    assert "Gilt ab hier" in _menu(win, _middle(win))
+    win._set_mode("select")
+    for mode in ("select", "censor"):
+        win._set_mode(mode)
+        assert "Gilt ab hier" not in _menu(win, at) and "Standbild" in _menu(win, at)
 
 
 def test_a_line_that_is_off_looks_off(win):

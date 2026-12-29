@@ -7507,6 +7507,8 @@ T = {
     "Vorher prüfen lassen: KI und Vorlagen …": "先进行检查：AI 和模板 …",
     "Zensur-Kästen aus der Vorschau übernommen: {n}.": "已从预览带入打码框：{n} 个。",
     "Bild als Foto speichern": "将画面存为照片",
+    "Hier einfügen": "在此处插入",
+    "Zensurkasten": "打码框",
     "1 Bild zurück": "后退 1 帧",
     "1 Bild vor": "前进 1 帧",
     "Eine Aufnahme aus der Bibliothek links auf die Zeitleiste ziehen: Sie wird angehängt.":
