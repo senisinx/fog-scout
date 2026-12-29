@@ -413,7 +413,7 @@ def test_a_tile_carries_both_labels(qapp, tmp_path):
         def picture(*labels):
             g.set_items([(path, "Map", "heute", *labels)])
             g.show()
-            assert zoom._pump(qapp, lambda: False, 0.05) is False
+            assert zoom._pump(qapp, lambda: path in g._pix)            # „Kein Vorschaubild“, no longer „Bild wird erstellt …“
             return g.grab().toImage()
         none, kind, both = picture("", ""), picture("Clip", ""), picture("Clip", "geteilt")
         assert g.item(0).data(qt_gallery.INFO_ROLE) == ("Map", "heute", "Clip", "geteilt")
