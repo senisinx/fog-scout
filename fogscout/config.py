@@ -288,6 +288,7 @@ DEFAULTS = {
     "clip_censor_on": False,            # 1.7.2: clip editor hides the censor boxes when saving
     "clip_censor_style": "pixel",       # pixel | blur | black
     "clip_censor_boxes": [],            # [[x, y, w, h] …] as fractions of the picture (the names stay put)
+    "clip_censor_formats": [],          # FSC-0086: … [x, y, w, h, part]: for which picture format each is (keptboxes)
     "clip_mix_on": {"dbd": True, "discord": True, "mic": True},     # 1.8.6: clip editor sound mix – source on/off
     "clip_mix_vol": {"dbd": 100, "discord": 100, "mic": 100},       # and its level in percent (MIX_MAX 150)
     "editor_layout": {},                # 1.16: the editor window's panels (splitter sizes, library/inspector shown)

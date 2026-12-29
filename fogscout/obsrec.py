@@ -1351,6 +1351,7 @@ class Recorder(threading.Thread):
         self._filed = {}                    # 1.62.9: place (_place) -> index name of the round filed last there: cleaning up …
         #                                     … never takes it
         self._protected = frozenset()  # 1.55.1: files the app uses (upload queue, open editors) – never pruned
+        self._shown = frozenset()      # FSC-0086: … and those open on its page (protect)
         self._use_lock = threading.Lock()    # FSC-0073: _protected and _going change together – never held at the disk
         self._going = frozenset()    # … names of the recording that cleaning up deletes now (_claim)
         self._volumes = {}           # … path of a folder -> the place (place_of) it was found for last (_place)
@@ -1417,9 +1418,24 @@ class Recorder(threading.Thread):
         """1.5: "behalten" – never deleted for room. ``file``: which entry, when two have one start (``_entry_of``). Index writes stay on this thread."""
         self.cmds.put(("keep", (float(t), bool(on), str(file))))
 
-    def delete(self, t: float, file: str = ""):
-        """1.5: remove one recording (its files from the index only) and its index entry; ``file`` as in set_keep."""
-        self.cmds.put(("delete", (float(t), str(file))))
+    def meant(self, rel: str) -> tuple:
+        """Which file ``rel`` (its name in the recordings folder) is now: (the folder's place, fsops.identity) – "" = there is
+        none, NOT_SEEN = it could not be looked at. Taken when the user is asked, compared before anything is deleted."""
+        folder, where = self.where()
+        path = rel_path(folder, rel) if folder else None
+        if path is None:
+            return where, NOT_SEEN
+        try:
+            return where, fsops.identity(os.stat(path))
+        except FileNotFoundError:
+            return where, ""
+        except OSError:
+            return where, NOT_SEEN
+
+    def delete(self, t: float, file: str = "", meant=None):
+        """1.5: remove one recording (its files from the index only) and its index entry; ``file`` as in set_keep. ``meant`` =
+        meant(file) when the user was asked: another file, or none any more, and nothing is deleted."""
+        self.cmds.put(("delete", (float(t), str(file), meant)))
 
     def add_clip(self, path="", **meta):
         """1.8.13: the editor saved a clip / still – into the clips index (written on this thread only). ``path``: the file as
@@ -1437,9 +1453,9 @@ class Recorder(threading.Thread):
         map – never renamed, never deleted here. Index writes stay on this thread."""
         self.cmds.put(("adopt", tuple(str(n) for n in names or () if n)))
 
-    def delete_clip(self, name: str):
-        """1.8.13: remove one clip – only a file of the clips index (or one the program made before it)."""
-        self.cmds.put(("clip_delete", str(name)))
+    def delete_clip(self, name: str, meant=None):
+        """1.8.13: remove one clip – only a file of the clips index (or one the program made before it). ``meant`` as in delete."""
+        self.cmds.put(("clip_delete", (str(name), meant)))
 
     def set_farming(self, t: float, on: bool, file: str = ""):
         """1.5.4: the statistics marked the round as farming (or not): the recording follows – flag in the index,
@@ -1500,13 +1516,15 @@ class Recorder(threading.Thread):
         """1.29: put back what apply_quality changed (``before`` from its event)."""
         self.cmds.put(("quality", dict(before or {}, restore=True)))
 
-    def protect(self, names):
+    def protect(self, names, shown=()):
         """1.55.1 (audit E-1): the files the app uses now – queued for YouTube (index names as Job.rel) or open in
         an editor (absolute paths). Pruning (room, farming days) skips their recordings. FSC-0032: None = not known
-        yet – no recording is pruned until they are. FSC-0071: counts at once, also for a cleaning up under way (_used)."""
+        yet – no recording is pruned until they are. FSC-0071: counts at once, also for a cleaning up under way (_used).
+        ``shown`` (FSC-0086): files open on the recordings page, in the small editor or the player above the tiles. Pruning
+        skips them too; by hand they can be deleted – what is marked there is always open."""
         names = None if names is None else frozenset(str(n) for n in names if n)
         with self._use_lock:
-            self._protected = names
+            self._protected, self._shown = names, frozenset(str(n) for n in shown if n)
 
     def deleting(self, name: str) -> bool:
         """FSC-0073: cleaning up has begun to delete the recording ``name``: whoever protected it just now came too late."""
@@ -1560,7 +1578,7 @@ class Recorder(threading.Thread):
         """For ``prune``/``prune_farming``: the files in use at the moment it is asked, and ``new``."""
         def now():
             names = self._protected
-            return None if names is None else names.union(new)
+            return None if names is None else names.union(new, self._shown)
         return now
 
     def quit(self):
@@ -1734,7 +1752,7 @@ class Recorder(threading.Thread):
             elif cmd == "clip_add":
                 self._add_clip(*arg)
             elif cmd == "clip_delete":
-                self._delete_clip(arg)
+                self._delete_clip(*arg)
             elif cmd == "unindexed":
                 self._find_unindexed()
             elif cmd == "adopt":
@@ -1937,10 +1955,17 @@ class Recorder(threading.Thread):
             save_index(folder, recs)
         return True
 
+    def _still_meant(self, rel, meant) -> bool:
+        """The yes counts for the file it was asked about (meant): it is still that one, in the folder of then. Else he is told."""
+        if meant is None or meant[1] != NOT_SEEN and meant == self.meant(rel):
+            return True
+        self._warn(_("Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.", file=os.path.basename(rel)))
+        return False
+
     def _by_hand(self, folder, r, refused) -> bool:
         """FSC-0073: may ``r`` go, which the user deletes by hand? Not while it waits for its upload or is open in an editor
         (protect, _claim) – then he is told so: ``refused`` with the reason. After True: _by_hand_done."""
-        if self._claim(r, _used_now(folder, self._used())):
+        if self._claim(r, _used_now(folder, lambda: self._protected)):
             return True
         self._warn(_(refused, file=os.path.basename(r.file), error=_("die Warteschlange ist gerade nicht lesbar")
                      if self._protected is None else _("wartet auf den YouTube-Upload oder ist in einem Editor offen")))
@@ -1950,10 +1975,12 @@ class Recorder(threading.Thread):
         with self._use_lock:
             self._going = frozenset()
 
-    def _delete_one(self, t, file=""):
+    def _delete_one(self, t, file="", meant=None):
         folder = self.folder()
         if folder is None:
             self._warn(_("Aufnahme-Laufwerk nicht angeschlossen."))
+            return
+        if not self._still_meant(file, meant):
             return
         recs = load_index(folder, strict=True)
         hit = self._entry_of(recs, t, file)
@@ -2022,7 +2049,7 @@ class Recorder(threading.Thread):
             return
         self._post("changed", what="clip", file=name)
 
-    def _delete_clip(self, name):
+    def _delete_clip(self, name, meant=None):
         folder = self.folder()
         if folder is None:
             self._warn(_("Aufnahme-Laufwerk nicht angeschlossen."))
@@ -2030,6 +2057,8 @@ class Recorder(threading.Thread):
         cdir = clips_dir(folder)
         if os.path.basename(name) != name or name in (CLIPS_INDEX, OLD_CLIPS_INDEX, ""):
             return                                          # only a plain name inside Clips/
+        if not self._still_meant(f"{CLIPS_DIR}/{name}", meant):
+            return
         hit = next((c for c in list_clips(cdir, load_index(folder)) if c.file == name), None)
         if hit is None or not name.lower().endswith(CLIP_EXTS):
             return                                          # someone else's file: never

@@ -4929,6 +4929,8 @@ T = {
         '不再记住',
     'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
         '仅在此片段中移除，下一个片段中该框仍会出现。',
+    'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
+        '有一个记住的框来自旧版本，请检查它在这里的位置是否正确。移动一次后，它就适用于所有画面比例。',
     'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
         '仅在此片段中移除了该框，下一个片段中仍会出现。',
     'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
@@ -5329,6 +5331,8 @@ T = {
         'A2 上有 {n} 个音频片段。',
     'Als Montage öffnen …':
         '作为合集打开…',
+    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
+        "遮挡框在每段录像中都位于画面的同一位置 – 请在此检查。",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         '尺寸不同（{w}×{h}），导出时会加黑边适配。',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':
@@ -7478,4 +7482,5 @@ T = {
     "Leiste (eine Zeile oben)": "横条（顶部一行）",   # FSC-0089
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "横条位于顶部中间。“自定义位置”可将其放到别处。",
+    "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "未删除任何内容：{file} 已不存在，或现在已是另一个文件。",
 }

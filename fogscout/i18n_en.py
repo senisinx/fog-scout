@@ -3581,6 +3581,8 @@ EN = {
     "vom letzten Mal": "from last time",
     "Nicht mehr merken": "Stop remembering",
     "Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.": "Remove in this clip only – the box is back in the next one.",
+    "Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.":
+        "A remembered box comes from an older version – please check that it is in the right place here. Once moved, it fits every picture format.",
     "Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.": "Box removed in this clip only – it is back in the next one.",
     "Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.": "The box is no longer remembered – “Undo” brings it back.",
     "Art (alle Kästen)": "Style (all boxes)",
@@ -3949,6 +3951,8 @@ EN = {
         "{n} audio clip(s) on A2.",
     "Als Montage öffnen …":
         "Open as montage …",
+    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
+        "The censor boxes lie at the same place of the picture in every recording – please check them here.",
     "Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.":
         "Different size ({w}×{h}) – fitted with black borders in the export.",
     "Aufnahme fehlt oder ist nicht lesbar: {file}":
@@ -5912,4 +5916,5 @@ EN = {
     "Leiste (eine Zeile oben)": "Bar (one line at the top)",   # FSC-0089
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "The bar stands at the top in the middle. “Own position” puts it somewhere else.",
+    "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "Nothing deleted: {file} is no longer there or is a different file by now.",
 }

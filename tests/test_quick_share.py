@@ -49,9 +49,9 @@ def shared(qapp, tmp_path, settings, view):
     def make(path=None, share=True, player=view, **kw):
         path = path or zoom._video(str(tmp_path / "c.mkv"))
         win = qt_clip.ClipWindow(path, [], str(tmp_path / "Clips"), sound=False, player_only=player, censor_on=settings["clip_censor_on"],
-                                 censor_style=settings["clip_censor_style"], censor_boxes=settings["clip_censor_boxes"],
+                                 censor_style=settings["clip_censor_style"], censor_boxes=boxes._entries(settings),
                                  on_setting=settings.__setitem__, encoding=encoders.Encoding(), **kw)       # by the CPU
-        win.kept_now = lambda: settings["clip_censor_boxes"]
+        win.kept_now = lambda: boxes._entries(settings)
         win.purpose_now = lambda: settings["clip_purpose"]
         win._volume = 0.0                                                          # the tests are not heard
         win.resize(900, 800)
@@ -133,7 +133,7 @@ def test_the_remembered_boxes_are_the_ones_of_the_big_editor(shared, settings):
     settings.update(clip_censor_boxes=[list(zoom.AROUND)], clip_censor_on=True)
     win = shared(share=False)
     win.share_btn.click()
-    assert win.strip.censor.isChecked() and win.preview.boxes == [pytest.approx(zoom.AROUND)] and win.preview.active
+    assert win.strip.censor.isChecked() and win.preview.boxes == [pytest.approx(zoom.AROUND, abs=0.0001)] and win.preview.active
     assert len(win.preview._tags()) == 1                                           # it can be forgotten from here
 
 

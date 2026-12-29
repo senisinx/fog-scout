@@ -39,7 +39,9 @@ class _App(RecordingsTab, YouTubeUpload):
         self.settings = _Settings({"clip_mode": "copy", "rec_clip_sources": list(ALL), **settings})
         self.data_dir, self.root_dir, self.qt = str(tmp_path / "data"), str(tmp_path), None
         self.recs, self.clips, self.saved, self.queued, self.wins = [], [], [], [], []
-        self.recorder = types.SimpleNamespace(folder=lambda: self.folder, add_clip=lambda **m: self.saved.append(m))
+        self.recorder = types.SimpleNamespace(folder=lambda: self.folder, add_clip=lambda **m: self.saved.append(m),
+                                              protect=lambda *_a: None)
+        self._clip_windows = []
 
     def _log(self, *_a):
         pass

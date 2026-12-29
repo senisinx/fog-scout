@@ -4929,6 +4929,8 @@ T = {
         '더 이상 기억하지 않기',
     'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
         '이 클립에서만 제거합니다. 다음 클립에는 상자가 다시 나타납니다.',
+    'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
+        '기억된 상자 하나가 이전 버전에서 만들어졌습니다. 여기서 위치가 맞는지 확인하세요. 한 번 옮기면 모든 화면 비율에 적용됩니다.',
     'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
         '이 클립에서만 상자를 제거했습니다. 다음 클립에는 다시 나타납니다.',
     'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
@@ -5329,6 +5331,8 @@ T = {
         'A2에 오디오 클립 {n}개.',
     'Als Montage öffnen …':
         '몽타주로 열기 …',
+    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
+        "가림 상자는 모든 녹화에서 화면의 같은 위치에 있습니다 – 여기서 확인하세요.",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         '크기가 다릅니다({w}×{h}) – 내보낼 때 검은 테두리로 맞춥니다.',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':
@@ -7478,4 +7482,5 @@ T = {
     "Leiste (eine Zeile oben)": "막대(위쪽 한 줄)",   # FSC-0089
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "막대는 위쪽 가운데에 있습니다. ‘사용자 지정 위치’로 다른 곳에 둘 수 있습니다.",
+    "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "삭제된 항목이 없습니다: {file}이(가) 더 이상 없거나 이제 다른 파일입니다.",
 }

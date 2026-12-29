@@ -4929,6 +4929,8 @@ T = {
         'Больше не запоминать',
     'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
         'Убрать только в этом клипе — в следующем область появится снова.',
+    'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
+        'Сохранённая область осталась от прежней версии — проверьте, на месте ли она здесь. После перемещения она подойдёт для любого формата кадра.',
     'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
         'Область убрана только в этом клипе — в следующем она появится снова.',
     'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
@@ -5329,6 +5331,8 @@ T = {
         'Аудиоклипов на A2: {n}.',
     'Als Montage öffnen …':
         'Открыть как монтаж…',
+    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
+        "Рамки цензуры находятся в одном и том же месте кадра в каждой записи – проверьте их здесь.",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         'Другой размер ({w}×{h}) — при экспорте вписывается с чёрными полосами.',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':
@@ -7478,4 +7482,5 @@ T = {
     "Leiste (eine Zeile oben)": "Полоса (одна строка сверху)",   # FSC-0089
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "Полоса стоит сверху посередине. «Своя позиция» ставит её в другое место.",
+    "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "Ничего не удалено: файла {file} больше нет или теперь это другой файл.",
 }

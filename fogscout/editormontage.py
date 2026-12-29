@@ -282,6 +282,9 @@ class MontageMixin:
         if (info.width, info.height) != (first.width, first.height):
             hint = " " + _("Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.",
                            w=info.width, h=info.height)
+        # FSC-0086: one place for all recordings of a montage – in another format it is not the same of the game
+        if self.preview.boxes and clipedit.game_part(info.width, info.height) != clipedit.game_part(first.width, first.height):
+            hint += " " + _("Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.")
         self.status.setText(_("{file}: {n} Clip(s) angehängt.", file=name, n=len(new)) + hint)
 
     def _become_montage(self):

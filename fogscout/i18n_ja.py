@@ -4929,6 +4929,8 @@ T = {
         '記憶しない',
     'Nur in diesem Clip entfernen – beim nächsten ist der Kasten wieder da.':
         'このクリップだけで削除します。次のクリップではまた表示されます。',
+    'Ein gemerkter Kasten stammt aus einer älteren Version – bitte prüfen, ob er hier richtig liegt. Einmal verschoben gilt er für jedes Bildformat.':
+        '記憶された枠の一つは以前のバージョンのものです。ここで正しい位置にあるか確認してください。一度動かすと、どの画面比率でも使えます。',
     'Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da.':
         'このクリップだけで枠を削除しました。次のクリップではまた表示されます。',
     'Kasten wird nicht mehr gemerkt – „Rückgängig“ holt ihn zurück.':
@@ -5329,6 +5331,8 @@ T = {
         'A2 にオーディオクリップ {n} 個。',
     'Als Montage öffnen …':
         'モンタージュとして開く…',
+    "Die Zensur-Kästen liegen in jeder Aufnahme an derselben Stelle des Bilds – bitte hier prüfen.":
+        "モザイク枠はどの録画でも画面の同じ位置にあります – ここで確認してください。",
     'Andere Grösse ({w}×{h}) – im Export mit schwarzen Rändern eingepasst.':
         'サイズが異なります（{w}×{h}）– エクスポートでは黒帯を付けて合わせます。',
     'Aufnahme fehlt oder ist nicht lesbar: {file}':
@@ -7478,4 +7482,5 @@ T = {
     "Leiste (eine Zeile oben)": "バー（上部に1行）",   # FSC-0089
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "バーは上部中央に表示されます。「独自の位置」で別の場所に置けます。",
+    "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "何も削除していません：{file} はもう存在しないか、別のファイルに変わっています。",
 }
