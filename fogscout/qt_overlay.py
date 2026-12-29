@@ -7,14 +7,14 @@ every control is still one of the page's ``controls`` – the search, ``open_tab
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QByteArray, QEvent, QRectF, QSize, Qt, QTimer
+from PySide6.QtCore import QByteArray, QEvent, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QImage, QKeySequence, QPainter, QPixmap, QShortcut
 from PySide6.QtWidgets import (QAbstractButton, QBoxLayout, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea,
                                QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 from . import qt_icons, qt_theme
 from .i18n import N_, _
-from .qt_common import TitleRow, on_zoom
+from .qt_common import TitleRow, later, on_zoom
 
 # element -> its settings tab (appconst.ELEMENT_TABS; repeated here: the Qt side never imports the App's mixins)
 TABS = {"map": "ov.look", "text": "ov.info_f", "hud": "ov.sys", "today": "ov.today_f", "music": "ov.music_f",
@@ -630,7 +630,7 @@ class OverlayEditor(QWidget):
             # never re-arrange inside a resize: removing and adding the parts makes the layout resize again (it
             # crashed Qt) – once, right after this event
             self._arranging = True
-            QTimer.singleShot(0, self, self._arrange_now)
+            later(0, self, self._arrange_now)
         elif self._wide == "narrow":
             self._narrow_canvas()
         elif self._wide == "stage":
@@ -642,7 +642,7 @@ class OverlayEditor(QWidget):
         if self._wide is not None and not self._arranging:
             self._wide = self._beside = None
             self._arranging = True
-            QTimer.singleShot(0, self, self._arrange_now)
+            later(0, self, self._arrange_now)
 
     def _arrange_now(self):
         self._arranging = False

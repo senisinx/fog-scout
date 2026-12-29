@@ -2,11 +2,18 @@
 """
 from __future__ import annotations
 
+import heapq
 import logging
+import math
+import sys
 import threading
+import time
+import types
+import weakref
 
+import shiboken6
 from PIL import Image
-from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtCore import QEvent, QMetaObject, QObject, Qt, QTimer, Slot
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QApplication, QComboBox, QFrame, QHBoxLayout,
                                QLabel, QScrollArea, QVBoxLayout, QWidget, QPushButton, QSizePolicy)
@@ -15,6 +22,69 @@ from . import qt_theme           # 1.24.6: at module level – an import stateme
 from .i18n import N_, _
 
 log = logging.getLogger("fogscout")
+
+
+class _Later(QObject):
+    """The one timer behind ``later``: what is due, in order."""
+
+    def __init__(self):
+        super().__init__()
+        self._due = []                      # heap of (moment, number, owner, what to call)
+        self._n = 0
+        self._queued = False
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.setTimerType(Qt.PreciseTimer)
+        self._timer.timeout.connect(self._fire)
+
+    def add(self, ms, owner, fn):
+        self._n += 1
+        call = weakref.WeakMethod(fn) if isinstance(fn, types.MethodType) else lambda: fn
+        heapq.heappush(self._due, (time.perf_counter() + max(0, ms) / 1000, self._n, None if owner is None else weakref.ref(owner), call))
+        self._arm()
+
+    def _arm(self):
+        if not self._due:
+            return
+        ms = math.ceil((self._due[0][0] - time.perf_counter()) * 1000)
+        if ms > 0:
+            self._timer.start(ms)
+        elif not self._queued:              # at once: in the queue with Qt's own events, as QTimer.singleShot(0) – a timer's
+            self._queued = True             # turn comes after the drawing, a pass later
+            QMetaObject.invokeMethod(self, "_fire", Qt.QueuedConnection)
+
+    @Slot()
+    def _fire(self):
+        self._queued = False
+        now, last = time.perf_counter(), self._n                    # what is asked for from here on waits for the next pass
+        while self._due and self._due[0][0] <= now and self._due[0][1] <= last:
+            _at, _n, owner, call = heapq.heappop(self._due)
+            self._arm()                                             # a call may run an event loop of its own
+            fn = call()
+            if fn is None or owner is not None and not _alive(owner()) or not _alive(getattr(fn, "__self__", None), True):
+                continue
+            try:
+                fn()
+            except Exception:
+                sys.excepthook(*sys.exc_info())                     # as Qt's own: the others still come
+        self._arm()
+
+
+def _alive(obj, other=False) -> bool:
+    """Python and Qt still have ``obj``; ``other``: what is no Qt object counts too."""
+    return shiboken6.isValid(obj) if isinstance(obj, QObject) else other
+
+
+_LATER: list = []
+
+
+def later(ms: int, owner, fn):
+    """Call ``fn`` in ``ms`` milliseconds, in the GUI thread, unless ``owner`` (a QObject, or None) is gone by then. In place of
+    QTimer.singleShot: that makes a timer per call, and when Qt deleted one, PySide 6.11.2 went down with the whole program now
+    and then (FSC-0080: Linux and Windows CI, native stack ~QTimer → Shiboken releaseWrapper). Here one timer stays for good."""
+    if not _LATER or not shiboken6.isValid(_LATER[0]):
+        _LATER[:] = [_Later()]
+    _LATER[0].add(ms, owner, fn)
 
 
 class Channel:

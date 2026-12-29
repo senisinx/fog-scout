@@ -230,6 +230,14 @@ def _plain_slots(sources: dict) -> list:
         qt |= more
 
 
+def test_a_single_call_later_makes_no_timer_of_its_own():
+    """FSC-0080: PySide 6.11.2 crashed now and then when Qt deleted the timer of a QTimer.singleShot – qt_common.later has one
+    that stays."""
+    calls = [(p.name, x.lineno) for p in _sources() for x in ast.walk(ast.parse(p.read_text(encoding="utf-8")))
+             if isinstance(x, ast.Attribute) and x.attr == "singleShot"]
+    assert calls == []
+
+
 def test_no_method_of_a_plain_object_is_a_slot():
     """FSC-0045: PySide (6.11.2) disconnects such a slot in whichever thread lets go of the object last, without the GIL –
     with the window's thread at work in Qt the program freezes or crashes. A method of a Qt object, a lambda or a plain
