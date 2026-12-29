@@ -2667,12 +2667,17 @@ class ClipBase(QWidget):
         self.status.setText(_("Gerade nicht möglich – erst die laufende Bearbeitung beenden."))
         return True
 
+    def _export_as(self, purpose=None) -> tuple:
+        """(format, target size) of an export for ``purpose`` – without one, as set in the section Export. Whoever asks what will
+        be written asks here, not the format box."""
+        return clipedit.PURPOSES.get(purpose) or (self.mode_box.currentData() or "copy", None)
+
     def save(self, *, purpose=None):
         """Export the clip: in the format set, or (FSC-0080) for ``purpose`` (clipedit.PURPOSES) – what is set stays."""
         if self._box_in_hand():
             return
         name = clipedit.NAME_CHARS.sub("", self.name_edit.text()).strip() or self._default_name()
-        mode, target = clipedit.PURPOSES.get(purpose) or (self.mode_box.currentData() or "copy", None)
+        mode, target = self._export_as(purpose)
         edit = self.edit_plan()                                   # 1.12: parts, tempo, crop, drawings, fades
         if not edit.parts:
             self.status.setText(_("Keine Clips auf der Zeitleiste."))

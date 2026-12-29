@@ -250,7 +250,7 @@ def test_an_export_stopped_by_quitting_leaves_the_clipboard(opened, written, qap
 def test_the_question_about_the_sound_keeps_what_the_export_is_for(opened, written, qapp, monkeypatch):
     win = opened()
     heard = {win.path: (("mic",), (1, 2))}
-    monkeypatch.setattr(win, "_heard", lambda: heard)
+    monkeypatch.setattr(win, "_heard", lambda purpose: heard)
     monkeypatch.setattr(win, "_save_check", lambda: lambda: True)
     win.export_for("discord")
     assert written.calls == [] and win.notice.key == "still_heard"

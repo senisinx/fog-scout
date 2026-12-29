@@ -91,11 +91,11 @@ class MontageMixin:
             return _("Montage {date}", date=time.strftime("%Y-%m-%d %H-%M"))
         return super()._default_name()
 
-    def _heard(self) -> dict:
+    def _heard(self, purpose=None) -> dict:
         """1.62.9: {recording (its whole path): (sources, which file lies there)} – a montage has one mix, a recording may have
-        only one track: what is off may be heard there all the same."""
+        only one track: what is off may be heard there all the same. Not in an export without sound (a GIF)."""
         edit, mix, heard = self.edit_plan(), self.mix(), {}
-        if not edit.montage() or self.mode_box.currentData() == "gif":
+        if not edit.montage() or self._export_as(purpose)[0] == "gif":
             return heard
         for p in edit.parts:
             sources = tuple(obsrec.heard_anyway(self._src_info(p).audio_tracks, mix)) if p.hold <= 0 else ()
@@ -127,7 +127,7 @@ class MontageMixin:
 
     def save(self, *, purpose=None):
         """Asked once before the export: again only for other sources or recordings."""
-        heard, self._heard_purpose = self._heard(), purpose
+        heard, self._heard_purpose = self._heard(purpose), purpose
         if heard and heard != self._heard_ok:
             if self.notice.key not in (None, "still_heard"):
                 self._heard_over = self.notice.last
