@@ -39,6 +39,11 @@ ROI = (0.0, 0.52, 0.80, 0.99)
 # screenshot 1718×1360 → picture ~858 px high) draws the hairline below one pixel, it comes out at grey ~55
 # on a dark map instead of > 105. Unknown text still never maps to a wrong map (lexicon scoring).
 SEPARATOR_PASSES = ((12, 105), (25, 40))
+# 1.63.13 (user, low gamma: "erkennt es auch nicht die map"): the hairline's grey sinks with the picture's gamma – the
+# first pass found the line of 3 of 10 real banners at gamma 1.3 and of none at 1.6, this one of all ten up to gamma 2.
+# So faint a line is also found where no banner is: it counts only with a clean name (``_dim_banner``)
+DIM_PASS = (8, 40)
+DIM_LIFT = 0.6               # … read as it is, then with the picture lifted by this gamma (the letters' faint edges)
 MAX_LINE = 0.80              # 1.49.2: longest banner line in 16:9 widths (was 0.60; Russian RPD ≈ 0.64)
 SMALL_PICTURE_H = 1200       # the second pass only for pictures below this height (1440p reads fine with the first)
 # 1.8.62: where the banner sits in a letterboxed picture when no line is found at all (user screenshot 1714×1360,
@@ -86,6 +91,21 @@ def find_separator(img: np.ndarray, frame_w: int, frame_h: int, letterboxed: boo
         if sep is not None:
             return sep
     return None
+
+
+def dim_separator(img: np.ndarray, frame_w: int, frame_h: int) -> Separator | None:
+    """1.63.13: the banner line of a dark picture (``DIM_PASS``) – only a hint, see ``BannerReader._dim_banner``."""
+    if img is None or img.size == 0:
+        return None
+    s = min(1.0, 1080.0 / max(1, frame_h))
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    g = cv2.resize(gray, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s < 1.0 else gray
+    return _separator_in(_separator_mask(g, *DIM_PASS), frame_w, frame_h, s)
+
+
+def lifted(img: np.ndarray, gamma: float) -> np.ndarray:
+    """``img`` with every value v (of 1) as v ** ``gamma`` – below 1 the dark parts come up, white stays white."""
+    return cv2.LUT(img, (255 * (np.arange(256) / 255) ** gamma + 0.5).astype(np.uint8))
 
 
 def _ridge(g: np.ndarray, k: int = 3) -> np.ndarray:
@@ -642,12 +662,18 @@ class BannerReader:
             out.append((rec.text(rec.probs(lines.name)), realm))
         return out
 
-    def read(self, img: np.ndarray, frame_w: int, frame_h: int, letterboxed: bool = False, bars=None):
+    def read(self, img: np.ndarray, frame_w: int, frame_h: int, letterboxed: bool = False, bars=None,
+             dim: bool = False):
         """Full pipeline on one captured ROI. Returns (Separator|None, FrameResult|None).
         ``bars``: (top, bottom) black bars of a letterboxed trial – without a line the name is read where the banner
-        sits (``anchored_separator``) and counts only when it fits a known name cleanly."""
+        sits (``anchored_separator``) and counts only when it fits a known name cleanly.
+        ``dim`` (1.63.13): without a line, look for the faint one of a dark picture as well (not well into a round)."""
         sep = find_separator(img, frame_w, frame_h, letterboxed)
         if sep is None:
+            if dim:
+                found = self._dim_banner(img, frame_w, frame_h)
+                if found is not None:
+                    return found
             sep = anchored_separator(frame_w, frame_h, bars) if letterboxed else None
             if sep is None:
                 return None, None
@@ -659,6 +685,20 @@ class BannerReader:
         self._seen, self._wide = (img, sep), None
         lines = locate_text(img, sep)
         return sep, self.score_lines(lines)
+
+    def _dim_banner(self, img, frame_w: int, frame_h: int):
+        """1.63.13: (Separator, FrameResult) of a banner in a dark picture, or None. Only a name of the main model
+        that fits a known map cleanly counts – anything else is no banner (no message, no evidence)."""
+        sep = dim_separator(img, frame_w, frame_h)
+        if sep is None:
+            return None
+        for picture in (img, lifted(img, DIM_LIFT)):
+            self._seen, self._wide = (picture, sep), None
+            res = self.score_lines(locate_text(picture, sep))
+            if res is not None and res.name_model == MAIN and res.name_fit >= ANCHOR_FIT and reads_name(res):
+                return sep, res
+        self._seen = None                        # no banner: nothing for the other scripts' probe either
+        return None
 
 
 def anchored_separator(frame_w: int, frame_h: int, bars) -> Separator | None:

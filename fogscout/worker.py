@@ -747,7 +747,7 @@ class DetectionWorker(threading.Thread):
                         mid = self.map_on_screen and tracker.in_trial and tick - trial_since >= MID_MATCH_AFTER
                         bars = self._vbar_looks[-1][:2] if boxed and not mid else None
                         with self.times.measure("banner"):
-                            sep, res = reader.read(img, fw, fh, letterboxed=boxed, bars=bars)
+                            sep, res = reader.read(img, fw, fh, letterboxed=boxed, bars=bars, dim=not mid)
                     if sep is not None:
                         if not session:
                             session, session_frames, session_t, session_saved = True, [], tick, None

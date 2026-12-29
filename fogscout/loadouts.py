@@ -44,6 +44,12 @@ GLYPH = 32                    # side of the compared drawings
 LOCATE_H = 720                # the picture is searched for diamonds at this height
 FILL_VAL = 90                 # a slot (rarity fill + white drawing) is brighter than this; the menu's backdrop and the
                               # own row's gold are darker (user's 3440×1440 menu: 45–80, diamonds ≥ 100)
+# 1.63.13 (user report "die loadout erkennung funktioniert nicht", rebuilt with a low gamma): FILL_VAL is a fixed
+# brightness – the 1080p menu was unread from gamma 1.3 on. The menu's own backdrop tells how dark the picture is: its
+# median is 35–45 on every menu in tests/data/loadouts (three sizes, survivor and killer), 26 on the user's dark ones
+BACKDROP = 42                 # … the usual median of the menu's brightness
+BACKDROP_DIM = 33             # below: a dark picture, lifted by the gamma that brings the backdrop back to BACKDROP …
+LIFT_MAX = 2.6                # … at most this one (darker: no menu, or nothing left to read)
 SIZES = range(14, 64, 2)      # diamond sizes tried at LOCATE_H (≈ 2–9 % of the height)
 KNOWN_SPAN = 4                # 1.57.32: after a board, first only the sizes this close to its size (at LOCATE_H)
 MIN_FIT = 0.5                 # the best diamond: its share of bright pixels where they should be
@@ -431,6 +437,28 @@ def _diamond_mask(s: int) -> np.ndarray:
     t[(d <= 0.95) & (d >= 0.62)] = 1
     t[(d > 1.0) & (d <= 1.4)] = -1
     return t
+
+
+def _dim_gamma(frame) -> float:
+    """1.63.13: the gamma that made the menu's backdrop as dark as it is in ``frame`` – 1.0 for a usual picture.
+    Black pixels (bars, our own windows blacked out) don't count."""
+    h = frame.shape[0]
+    v = frame[int(0.1 * h):int(0.75 * h):4, ::4, :3].max(axis=2)
+    v = v[v > 0]
+    mid = float(np.median(v)) if v.size else 0.0
+    if not 0 < mid < BACKDROP_DIM:
+        return 1.0
+    gamma = float(np.log(mid / 255) / np.log(BACKDROP / 255))
+    return gamma if gamma <= LIFT_MAX else 1.0
+
+
+def _lift_dim(frame):
+    """``frame`` as it is, or – a dark one – a copy lifted to the usual brightness."""
+    gamma = _dim_gamma(frame)
+    if gamma == 1.0:
+        return frame
+    from .detector import lifted                 # here: the window imports this module, and needs no OpenCV to open
+    return lifted(frame, 1 / gamma)
 
 
 def _diamonds(frame, sizes: int = 1, more: int = 0, only=None, black: tuple | None = None) -> list:
@@ -859,6 +887,7 @@ class Reader:
         sizes): the size of the last board read is tried first with its neighbours (``KNOWN_SPAN``) – DBD's UI size
         stays put; only when that gives no board of two rows are all sizes tried."""
         self._avoid = tuple(avoid or ())
+        frame = _lift_dim(frame)                       # 1.63.13: a low gamma undone, the look itself stays as it is
         board = self._again(frame, text)               # 1.57.33: the last grid, read directly
         if board is not None:
             return board

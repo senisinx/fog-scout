@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Immagini scure: mappa e loadout di nuovo letti 1.63.13** – Con un gamma basso Fog Scout non trovava né il nome della mappa né i perk nel menu di pausa. Ora legge entrambi anche in un'immagine scura.
 - **Registrazioni e nomi nascosti: più sicuri 1.63.12** – Quando elimini una registrazione o una clip, sparisce esattamente il file indicato nella domanda, e nulla se nel frattempo è cambiato. La pulizia automatica non tocca ciò che è aperto nella pagina Registrazioni. Un riquadro di censura ricordato ora copre lo stesso punto del gioco in ogni formato, per esempio 21:9 e 16:9; per un riquadro di una versione precedente Fog Scout ti chiede di controllarlo.
 - **Valori di sistema su due righe, ordinati senza HWiNFO 1.63.11** – L'aspetto «Due righe (compatto)» dei valori di sistema ora ha colonne regolari e una sola dimensione del testo quando mancano gli FPS: non resta più un vuoto al posto della temperatura della CPU.
 - **Audio delle clip: nessuna voce disattivata 1.63.10** – L'editor delle clip ora sa quale traccia audio contiene quale sorgente e chiede conferma prima che una voce disattivata possa sentirsi nella clip. Se per una clip istantanea (F8) l'audio non si può separare con certezza, la clip è muta e l'editor permette di recuperare l'audio.
