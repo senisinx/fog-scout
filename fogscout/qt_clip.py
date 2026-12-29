@@ -3088,16 +3088,16 @@ class ClipWindow(ClipBase):
         self.start_at = start_at              # 1.57.176: a moment of the round report – shown first, not the F8 mark
         self.on_step, self.on_close = on_step, on_close      # 1.57.96: the player's ‹ › and × (the page's tiles)
         self.autoplay = bool(autoplay)        # 1.57.93: above the clip tiles – plays as soon as the file is read
-        self.sharing = False                  # FSC-0080: „Schnell teilen“ is open (qt_share.ShareStrip) …
-        self._view_timer = QTimer(self)       # … and comes into view once the page has made room for it. One timer of the window:
-        self._view_timer.setSingleShot(True)  # those of QTimer.singleShot crashed under Linux when Qt deleted them, every third
-        self._view_timer.setInterval(50)      # run of these tests (releaseWrapper, PySide 6.11.2)
-        self._view_timer.timeout.connect(self._strip_in_view)
+        self.sharing = False                  # FSC-0080: „Schnell teilen“ is open (qt_share.ShareStrip)
         self.round_now = None                 # … () → a round is running: nothing starts by itself beside it
         self.uploads_now = None               # … () → videos of here go up to YouTube by themselves (_yt_takes_clips)
         self.player_only = bool(player_only)  # … and is only a player: the picture, the strip, playback, "Grosser
         #                                       Editor …" – the cards for cutting and saving stay away
         super().__init__(path, marks, clips_dir, mode, sound, parent=parent, flags=Qt.Widget, **kw)
+        self._view_timer = QTimer(self)       # FSC-0080: the strip comes into view once the page has made room for it. One
+        self._view_timer.setSingleShot(True)  # timer of the window: those of QTimer.singleShot crashed under Linux when Qt
+        self._view_timer.setInterval(50)      # deleted them, in about every third run of the tests (PySide 6.11.2)
+        self._view_timer.timeout.connect(self._strip_in_view)
 
     def _ready(self, ok: bool):
         if not ok:
