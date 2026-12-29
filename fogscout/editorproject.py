@@ -23,6 +23,7 @@ from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton
 
 from . import filehash, project, projectsave, sequence
+from .editormontage import QUESTIONS
 from .projectsave import source_meta
 from .i18n import _
 
@@ -970,19 +971,30 @@ class ProjectMixin:
             lib.view.viewport().update()
 
     def _notice_from_slot(self, slot):
-        if slot.status == "missing" and self.notice.key != "missing":
+        """What became of the project file, in the bar. A question about an export (QUESTIONS) stays there until it is answered:
+        this waits behind it (_asked_over) and is said then."""
+        asked = self.notice.key in QUESTIONS
+        if not asked:
+            self._asked_over = None                      # its question is gone without an answer: said here again if still so
+        said = self._asked_over[0] if self._asked_over else self.notice.key
+
+        def say(*notice):
+            if asked:
+                self._asked_over = notice
+            else:
+                self.notice.show_notice(*notice)
+        if slot.status == "missing" and said != "missing":
             if slot.reason == "renamed":
                 text = _("Die Projektdatei wurde umbenannt. Dein Stand ist lokal gesichert.")
             else:
                 text = _("Die Projektdatei wurde ausserhalb von Fog Scout gelöscht oder verschoben. Dein Stand ist "
                          "lokal gesichert.")
-            self.notice.show_notice("missing", text, [("ignore", _("Nicht wiederherstellen")),
-                                                      ("restore_file", _("Projekt wiederherstellen")),
-                                                      ("as_new", _("Als neues Projekt speichern"))])
-        elif slot.status in ("conflict", "ambiguous") and self.notice.key != "conflict":
-            self.notice.show_notice("conflict", _("Das Projekt wurde ausserhalb geändert oder liegt doppelt vor. "
-                                                  "Deine Fassung liegt unter Sicherungen und lokal."),
-                                    [("nothing", _("Nichts tun")), ("as_new", _("Als neues Projekt speichern"))])
+            say("missing", text, [("ignore", _("Nicht wiederherstellen")), ("restore_file", _("Projekt wiederherstellen")),
+                                  ("as_new", _("Als neues Projekt speichern"))])
+        elif slot.status in ("conflict", "ambiguous") and said != "conflict":
+            say("conflict", _("Das Projekt wurde ausserhalb geändert oder liegt doppelt vor. "
+                              "Deine Fassung liegt unter Sicherungen und lokal."),
+                [("nothing", _("Nichts tun")), ("as_new", _("Als neues Projekt speichern"))])
 
     # ---- the hand-over from the compact editor (F1, 6.2)
     def take_over(self, start: float, end: float, pos: float):
