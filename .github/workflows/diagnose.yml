@@ -22,6 +22,12 @@ jobs:
           - {set: "all", run: 4}
           - {set: "all", run: 5}
           - {set: "all", run: 6}
+          - {set: "all", run: 7}
+          - {set: "all", run: 8}
+          - {set: "all", run: 9}
+          - {set: "all", run: 10}
+          - {set: "all", run: 11}
+          - {set: "all", run: 12}
     defaults:
       run:
         shell: bash
