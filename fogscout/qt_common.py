@@ -13,7 +13,7 @@ import weakref
 
 import shiboken6
 from PIL import Image
-from PySide6.QtCore import QEvent, QObject, Qt, QTimer
+from PySide6.QtCore import QEvent, QMetaObject, QObject, Qt, QTimer, Slot
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QApplication, QComboBox, QFrame, QHBoxLayout,
                                QLabel, QScrollArea, QVBoxLayout, QWidget, QPushButton, QSizePolicy)
@@ -31,6 +31,7 @@ class _Later(QObject):
         super().__init__()
         self._due = []                      # heap of (moment, number, owner, what to call)
         self._n = 0
+        self._queued = False
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setTimerType(Qt.PreciseTimer)
@@ -43,10 +44,18 @@ class _Later(QObject):
         self._arm()
 
     def _arm(self):
-        if self._due:
-            self._timer.start(max(0, math.ceil((self._due[0][0] - time.perf_counter()) * 1000)))
+        if not self._due:
+            return
+        ms = math.ceil((self._due[0][0] - time.perf_counter()) * 1000)
+        if ms > 0:
+            self._timer.start(ms)
+        elif not self._queued:              # at once: in the queue with Qt's own events, as QTimer.singleShot(0) – a timer's
+            self._queued = True             # turn comes after the drawing, a pass later
+            QMetaObject.invokeMethod(self, "_fire", Qt.QueuedConnection)
 
+    @Slot()
     def _fire(self):
+        self._queued = False
         now, last = time.perf_counter(), self._n                    # what is asked for from here on waits for the next pass
         while self._due and self._due[0][0] <= now and self._due[0][1] <= last:
             _at, _n, owner, call = heapq.heappop(self._due)
