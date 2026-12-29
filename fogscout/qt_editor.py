@@ -17,7 +17,7 @@ from dataclasses import replace
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QButtonGroup, QCheckBox, QFrame, QGridLayout,
-                               QHBoxLayout, QLabel, QLineEdit, QListWidget, QProgressBar, QPushButton, QScrollArea, QScrollBar, QSizePolicy, QSlider, QSplitter,
+                               QHBoxLayout, QLabel, QLineEdit, QListWidget, QMenu, QProgressBar, QPushButton, QScrollArea, QScrollBar, QSizePolicy, QSlider, QSplitter,
                                QToolButton, QVBoxLayout, QWidget)
 
 from . import annotate, clipedit, hudnames, imageedit, launch, medialib, obsrec, project, qt_icons, qt_theme, sequence
@@ -196,6 +196,13 @@ QFrame#panel {{ background: {c['panel']}; border: none; }}
 QFrame#panel QScrollArea, QFrame#panel QScrollArea > QWidget > QWidget {{ background: {c['panel']}; }}
 QFrame#viewer {{ background: {c['bg']}; border: none; }}
 QFrame#statusbar {{ background: {c['panel']}; border-top: 1px solid {c['border']}; }}
+QMenu {{ background: {c['panel']}; border: 1px solid {c['border']}; padding: 4px; }}   /* FSC-0080: a line that is off looks off */
+QMenu::item {{ color: {c['fg']}; background: transparent; padding: 6px 22px 6px 30px; border-radius: {RADIUS['s']}px; }}
+QMenu::item:selected {{ background: {c['hover']}; color: {c['head']}; }}
+QMenu::item:disabled {{ color: {c['fg_dis']}; background: transparent; }}
+QMenu::separator {{ height: 1px; background: {c['border']}; margin: 4px 8px; }}
+QMenu::indicator {{ width: 14px; height: 14px; left: 8px; }}
+QMenu::indicator:checked {{ image: url("{qt_theme.ui_icon('check', c['head'])}"); }}
 QFrame#tlbar {{ background: {c['panel']}; border-bottom: 1px solid {c['border']}; }}
 QLabel[class="section"] {{ color: {c['dim']}; font-size: {px(TYPE['label'])}; font-weight: 700; letter-spacing: 1px; }}
 QLabel[class="title"] {{ color: {c['head']}; font-size: {px(TYPE['body'])}; font-weight: 700; }}
@@ -573,7 +580,10 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.preview.source_changed.connect(self._censor_hint)               # FSC-0039: do the suggestions belong to it?
         self.preview.new_times = self._times_from_here
         self.preview.new_src = lambda: self._picture_at()[1]                 # 1.22: drawn on that recording
-        self.preview.accepts = self._picture_fits
+        self.preview.accepts = lambda: not self._edit_locked() and self._picture_fits()
+        self.preview.box_click = True                                        # FSC-0080: a click on a box takes the tool
+        self.preview.box_pressed.connect(lambda _i: self._set_mode("censor"))
+        self.preview.box_menu.connect(self._box_menu)
         row.addWidget(self.preview, 1)
         lay.addLayout(row, 1)
         lay.addWidget(self._build_transport(c))
@@ -2678,6 +2688,43 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         i = self._box_target()
         if i is not None:
             self._set_box_window(i, None)
+
+    # ---- FSC-0080: the menu of a box – the section's own functions, where the box is
+    def _box_menu(self, i: int, at):
+        """Right click on box ``i``: the tool comes on with the box marked, a playback stops – „hier“ is the picture seen."""
+        if self.playing:
+            self._play_to = None
+            self._stop_player()
+        self._set_mode("censor")
+        self.preview.selected = i
+        self.preview.update()
+        self._censor_hint()
+        box, menu = list(self.preview.boxes[i]), QMenu(self)
+        menu.setAttribute(Qt.WA_DeleteOnClose)
+
+        def entry(label, run, on=True):
+            def act(_c=False):
+                if i < len(self.preview.boxes) and list(self.preview.boxes[i]) == box:       # still the one clicked
+                    self.preview.selected = i
+                    run()
+            line = menu.addAction(label)
+            line.setEnabled(on)
+            line.triggered.connect(act)
+        here = self._box_now() is not None
+        entry(_("Löschen"), self._remove_box)
+        menu.addSeparator()
+        entry(_("Gilt ab hier"), self.box_from_here, here)
+        entry(_("Gilt bis hier"), self.box_until_here, here)
+        entry(_("Gilt immer"), self.box_always, clipedit.box_window(box) is not None)
+        menu.addSeparator()
+        looks = menu.addMenu(_("Art (alle Kästen)"))
+        for n in range(self.style_box.count()):
+            line = looks.addAction(self.style_box.itemText(n))
+            line.setCheckable(True)
+            line.setChecked(n == self.style_box.currentIndex())
+            line.triggered.connect(lambda _c=False, n=n: self.style_box.setCurrentIndex(n))
+        self._menu = menu
+        menu.popup(at)
 
     # ---- 1.41.1: „Text finden“ – the local detector (textfind) on the picture at the playhead
     def find_text(self):

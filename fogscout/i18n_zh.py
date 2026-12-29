@@ -4855,6 +4855,14 @@ T = {
         '框到此处为止',
     'Kasten immer':
         '框始终有效',
+    'Gilt ab hier':
+        '从此处起有效',
+    'Gilt bis hier':
+        '到此处为止有效',
+    'Gilt immer':
+        '始终有效',
+    'Art (alle Kästen)':
+        '样式（所有框）',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':
         '标记的框只从播放头处的画面起生效，例如某个名称较晚才出现时。',
     'Der markierte Kasten gilt nur bis zum Bild am Abspielkopf.':

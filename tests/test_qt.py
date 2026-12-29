@@ -3471,6 +3471,7 @@ def test_a_double_click_or_enter_on_a_row_posts_open_only_where_the_model_has_an
         qapp.processEvents()
         pos = t.visualItemRect(t.topLevelItem(1)).center()
         QTest.mouseDClick(t.viewport(), Qt.LeftButton, Qt.NoModifier, pos)
+        QTest.mouseRelease(t.viewport(), Qt.LeftButton, Qt.NoModifier, pos)      # else it stays down for the next test
         opened = [arg for a, arg in posted if a == "act" and arg[1][0] == "open"]
         assert opened == ([(".nb.f9.treeview2", ("open", "b"))] if open_on else []), posted
 

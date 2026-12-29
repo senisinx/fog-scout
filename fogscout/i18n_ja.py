@@ -4855,6 +4855,14 @@ T = {
         'ここまで枠',
     'Kasten immer':
         '常に枠',
+    'Gilt ab hier':
+        'ここから有効',
+    'Gilt bis hier':
+        'ここまで有効',
+    'Gilt immer':
+        '常に有効',
+    'Art (alle Kästen)':
+        '種類（すべての枠）',
     'Der markierte Kasten gilt erst ab dem Bild am Abspielkopf – z. B. wenn ein Name erst später erscheint.':
         '選択した枠を再生ヘッドの位置の画像以降のみに適用します – 例：名前が後から表示される場合。',
     'Der markierte Kasten gilt nur bis zum Bild am Abspielkopf.':

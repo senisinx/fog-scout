@@ -348,6 +348,25 @@ def _no_question_stays_open_into_the_next_test(request):
 
 
 @pytest.fixture(autouse=True)
+def _no_mouse_button_stays_down_into_the_next_test(request):
+    """CI, 29.12.2026: a double click without its release left the button down for Qt, and a side button of the mouse in the
+    next test's window came with two buttons pressed, so it was not taken as "back". Released here, with the test's name."""
+    yield
+    widgets = sys.modules.get("PySide6.QtWidgets")
+    if widgets is None or not isinstance(widgets.QApplication.instance(), widgets.QApplication):
+        return
+    from PySide6.QtCore import Qt
+    down = [b for b in (Qt.LeftButton, Qt.RightButton, Qt.MiddleButton, Qt.BackButton, Qt.ForwardButton)
+            if widgets.QApplication.mouseButtons() & b]
+    if down:
+        from PySide6.QtTest import QTest
+        warnings.warn(f"{request.node.nodeid} left mouse buttons down: {down}", stacklevel=1)
+        nobody = widgets.QWidget()
+        for b in down:
+            QTest.mouseRelease(nobody, b)
+
+
+@pytest.fixture(autouse=True)
 def _no_quit_waits_into_the_next_test():
     """1.57.110 (CI): a test that quits an App with an editor still unsaved leaves a waiting quit behind
     (app_recordings._quit_phase1, a timer); it fired in a later test of the same worker and stopped that test's
