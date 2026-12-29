@@ -436,7 +436,7 @@ def test_start_bat_stops_also_when_the_updater_itself_is_half_written(start, fol
 def test_start_bat_waits_for_a_key_before_its_window_closes(folder):
     line = next(t for t in _read("start.bat").splitlines() if "fogscout\\update.py\" &" in t)
     stop = line.index("pause")
-    assert line.index("errorlevel 4") < stop < line.index("exit /b 4") < line.index("errorlevel 3")
+    assert line.index("errorlevel 4") < stop < line.index("exit /b 4") < line.index("else if errorlevel 3")
 
 
 # ------------------------------------------------------------------ two starts at once
@@ -525,7 +525,7 @@ def test_a_start_that_waited_in_vain_starts_nothing_from_the_middle_of_an_update
     assert mod.main([]) == 4 and _state(folder) == before
     ran = []
     monkeypatch.setattr(mod.subprocess, "run", lambda *a, **kw: ran.append(a))
-    assert mod.main(["--deps"]) == 0 and not ran                           # nor two pips side by side
+    assert mod.main(["--deps"]) == 4 and not ran                           # nor two pips side by side
 
 
 @pytest.mark.parametrize("what", ["changed", "unreadable", "gone"])

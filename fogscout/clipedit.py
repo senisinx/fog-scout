@@ -1004,10 +1004,11 @@ def _numbers(box) -> bool:
 
 def has_box(boxes, box) -> bool:
     """1.62.11: whether ``box`` is already among ``boxes`` – the same place and size (to the rounding it is saved
-    with) and the same time window, so that a button pressed twice puts one box, not two on each other."""
+    with) and the same time window, so that a button pressed twice puts one box, not two on each other. FSC-0080: rounded
+    first – two boxes that were not the same place were it once they were saved."""
     box = list(box)
     return any(box == b or (_numbers(box) and _numbers(b) and len(b) == len(box)
-                            and all(abs(v - o) <= 0.0006 for v, o in zip(box, b))) for b in map(list, boxes or ()))
+                            and all(abs(round(v, 4) - round(o, 4)) <= 0.00065 for v, o in zip(box, b))) for b in map(list, boxes or ()))
 
 
 def renewed_boxes(boxes) -> list:
@@ -1032,38 +1033,6 @@ def renewed_boxes(boxes) -> list:
         renewed.append(new)
     return [box for i, box in enumerate(out)
             if not (renewed[i] and has_box([b for j, b in enumerate(out) if j < i or not renewed[j]], box))]
-
-
-def kept_changes(kept, before, after, known=(), forget=False) -> list:
-    """FSC-0080: what a change of a clip's censor boxes from ``before`` to ``after`` does to the boxes remembered for the
-    next clip (``kept``, as they are now): [(box that goes or None, box that comes or None) …] for swap_kept. The list is
-    changed, never replaced by the clip's: that lost the boxes this clip does not have. ``known`` = remembered when the clip
-    was opened: one of those that is removed here, or gets a time window, is gone here only – unless the user wants it
-    forgotten (``forget``). A box with a window is of this recording and never remembered."""
-    before, after = [list(b) for b in before], [list(b) for b in after]
-    other = [i for i, (a, b) in enumerate(zip(before, after)) if a != b]
-    if len(before) == len(after) and len(other) == 1:                      # one box, moved, sized or with another window
-        old, new = before[other[0]], after[other[0]]
-        if box_window(old) is None and box_window(new) is None:
-            return [(old, new)] if has_box(kept, old) else []
-        gone, came = [old], [new]
-    else:
-        gone, came = [b for b in before if b not in after], [b for b in after if b not in before]
-    if forget:
-        return [(b[:4], None) for b in gone if has_box(kept, b[:4])]
-    return [(b, None) for b in gone if box_window(b) is None and not has_box(known, b) and has_box(kept, b)] \
-        + [(None, b) for b in came if box_window(b) is None and not has_box(kept, b)]
-
-
-def swap_kept(kept, changes) -> list:
-    """FSC-0080: the remembered boxes after ``changes`` (kept_changes); a box that is there already is not added."""
-    kept = [list(b) for b in kept]
-    for old, new in changes:
-        at = next((i for i, b in enumerate(kept) if old and has_box([b], old)), len(kept))
-        kept = [b for b in kept if not (old and has_box([b], old))]
-        if new and not has_box(kept, new):
-            kept.insert(at, [round(float(v), 4) for v in new])
-    return kept
 
 
 def box_window(box):

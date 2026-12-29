@@ -425,6 +425,11 @@ def test_the_way_out_leaves_the_files_of_the_program_in_use(folder, monkeypatch,
     (folder / "own.py").write_bytes(b"mine = 1\r\n")
     before = {name: (folder / name).read_bytes() for name in RUNTIME}
     code, msg = up.update(str(folder))
+    if left == "zeros":                                                            # nobody's work: written again
+        assert code == 1 and "eigene Änderungen" in msg and not (folder / ".venv" / NOTE).exists(), msg
+        assert ignore.stat().st_size == size and (folder / "own.py").read_bytes() == b"mine = 1\r\n"
+        assert {name: (folder / name).read_bytes() for name in RUNTIME} == before
+        return
     assert code == 4 and (folder / ".venv" / NOTE).exists(), msg
     for command in _way_out(msg):
         git(folder, *command.split())
@@ -441,7 +446,7 @@ def test_the_way_out_is_said_also_when_the_updater_itself_is_half(start, folder,
     assert code == 4 and not started
     _said(out, "kopieren", "git stash -u", "PC neu starten", ".git\\index.lock", "copy", "git stash -u", "restart the PC",
           ".git\\index.lock")
-    (folder / ".git" / "index.lock").unlink()                                     # the PC is new, no git runs
+    assert not (folder / ".git" / "index.lock").exists()                          # the copy beside the note let it go
     for command in _way_out(out):
         git(folder, *command.split())
     code, out, started, _pip = start()
@@ -460,7 +465,7 @@ def test_the_documents_name_the_stop_and_the_files_of_an_open_update():
         text = " ".join(_read(name).split())
         assert all(w in text for w in words), name
     text = " ".join(_read("PRIVACY.md").split())
-    for word in ("update_pending.json", "update.lock", "update_git.run", "update_status.txt", "fogscout-index",
+    for word in ("update_pending.json", "update_repair.py", "update.lock", "update_git.run", "update_status.txt", "fogscout-index",
                  "index.lock"):
         assert text.count(word) >= 2, word                                        # German and English
     assert "solange ein Update offen ist" in text and "while an update is open" in text

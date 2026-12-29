@@ -49,7 +49,7 @@ def test_every_python_the_starters_run_ignores_python_environment_variables():
     the updater, every Python they start ignores PYTHONPATH/PYTHONHOME of the user: the launcher probe, the venv
     creation and the first pip installs (``-I``: pip needs no current folder), the task setup (``-E``: ``-m
     fogscout.autostart`` needs the program folder on sys.path)."""
-    for name, count in (("start.bat", 9), ("verknuepfung_erstellen.bat", 1)):
+    for name, count in (("start.bat", 10), ("verknuepfung_erstellen.bat", 1)):
         runs = []
         for line in _read(name).splitlines():
             if re.match(r"\s*(rem|echo)\b", line, re.I):                   # comments and texts
