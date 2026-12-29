@@ -1106,17 +1106,21 @@ class SysInfo:
             win = getattr(self, attr, None)
             if win is not None and win.shown and name in orig:
                 boxes.append((name, orig[name]))
-        boxes = self._el_priority(boxes)
+        room = getattr(self, "_el_room", {})               # FSC-0104: the infos with the points still to come
+        cards = dict(boxes)
+        boxes = self._el_priority([(n, room.get(n, b)) for n, b in boxes])
         own = layout.own_places(o, self.settings.get("sysinfo", "off"))     # 1.45: put there by hand – they stay
+        held = layout.held_at_list(o, cards.get("loadouts") or self._loadouts_usual(game),
+                                   [self.worker.overlay_rect], game) if gh else {}
         shift = layout.resolve(boxes, [self.worker.overlay_rect], game, self._bands(gx, gy, gw, gh),
-                               layout.stack_gap(o, gh), keep=own) if gh else {}
+                               layout.stack_gap(o, gh), keep=own, held=held) if gh else {}
         # 1.8.29: which cards stand in the same bar – next tick they are drawn at the widest natural width
-        self._col_min = layout.column_widths({n: b for n, b in boxes if n in self.CARDS}, game,
+        self._col_min = layout.column_widths({n: b for n, b in cards.items() if n in self.CARDS}, game,
                                              getattr(self, "_col_nat", {})) if gh else {}
         if shift != self._el_shift:
             self._el_shift = shift
             for name, attr, rect in self.ELEMENT_WINDOWS:
-                if name in orig and dict(boxes).get(name):
+                if name in orig and cards.get(name):
                     if getattr(getattr(self, attr), "dragging", False):
                         continue                          # 1.44.1: held by the mouse – not moved now
                     x, y, w, h = orig[name]
@@ -1132,7 +1136,7 @@ class SysInfo:
                         self._charts_box = box
                     elif name == "timers":
                         self._timers_box = box
-        self._el_orig = {}
+        self._el_orig, self._el_room = {}, {}
 
     # 1.45.1: comfort while dragging in the game – the same snap lines as the preview, Ctrl+Z, arrow keys
     SNAP_RECTS = (("map", "overlay_rect"), ("hud", "hud_rect"), ("text", "info_rect"), ("today", "today_rect"),

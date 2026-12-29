@@ -87,6 +87,7 @@ Fog Scout 会在对局开始时识别 Dead by Daylight 的地图，并在游戏�
 ## 报告问题
 
 - **错误和建议：** [提交 issue](https://github.com/senisinx/fog-scout/issues)，并粘贴“复制诊断信息”（日志页面）得到的文本。
+- **联系方式：** Discord 上的 `senisin`，或上面的页面。
 - **调试图片** 可能显示玩家名字。分享之前请先查看。
 - **安全问题：** 请私下报告，见 [`SECURITY.md`](SECURITY.md)。
 

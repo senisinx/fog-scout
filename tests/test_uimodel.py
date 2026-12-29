@@ -1023,8 +1023,14 @@ def test_the_match_start_and_f8_reach_the_recorder(app_root):
     app.recorder.apply_audio = lambda: calls.append(("audio", {}))
     try:
         app._queue = {"state": "lobby", "found": Found(time.time(), 12.0, "survivor", crossplay_off=True)}
+        lobby = {"role": "survivor", "killer": "", "farming": True}
+        app._dispatch(Event("match_loading", {"t": 100.0}))                       # FSC-0102: from the loading screen on
+        assert calls.pop() == ("early", {"t": 100.0, **lobby}) and app._scene_state(time.time()) == "match"
+        app.recorder.stop_early = lambda: calls.append(("off", {}))
+        app._dispatch(Event("match_back", {"t": 110.0}))
+        assert calls.pop() == ("off", {}) and app._scene_state(time.time()) == "lobby"
         app._dispatch(Event("match_start", {"t": 123.0}))
-        assert calls[0] == ("early", {"t": 123.0, "role": "survivor", "killer": "", "farming": True})
+        assert calls[0] == ("early", {"t": 123.0, **lobby, "spawn": True})
         toasts = []
         app.toast.show = lambda title, text, seconds=8.0: toasts.append((title, text, seconds))
         app._hist = {"t": 99.0, "map": "Coal Tower", "map_id": "coal", "role": "killer", "killer": "Nurse",
@@ -1050,6 +1056,7 @@ def test_the_match_start_and_f8_reach_the_recorder(app_root):
         assert app._rec_cfg().audio_mic and app._rec_cfg().early and app._rec_cfg().clip_s == 30
         app.rec_early_var.set(False)
         app._rec_setting()
+        app._dispatch(Event("match_loading", {"t": 190.0}))
         app._dispatch(Event("match_start", {"t": 200.0}))
         assert len([c for c in calls if c[0] == "early"]) == 1
     finally:

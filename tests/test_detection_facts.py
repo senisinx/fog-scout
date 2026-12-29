@@ -204,6 +204,45 @@ def test_the_hint_comes_once_and_only_without_a_banner_or_a_map():
         assert w._banner_due is None
 
 
+@pytest.mark.parametrize("after, told", [("match", ["match_loading", "match_start"]), ("lobby", ["match_loading", "match_back"])])
+def test_the_loading_screen_is_told_before_it_ends(tmp_path, monkeypatch, after, told):
+    """FSC-0102: the real loop, only what a look finds is given: two looks at the loading screen, then the match or a lobby."""
+    from types import SimpleNamespace
+    from fogscout import config, worker
+    from fogscout.catalog import Catalog
+    looks = []
+
+    def bar(_look):
+        looks.append(1)
+        if len(looks) > 3 and after == "lobby":
+            wk.queue.found = None
+            wk._queue_event(("left",), time.time())
+        return len(looks) <= 3
+    game = SimpleNamespace(hwnd=1, left=0, top=0, width=1280, height=720, minimized=False)
+    monkeypatch.setattr(worker, "ScreenGrabber", lambda *a, **k: SimpleNamespace(
+        grab=lambda left, top, width, height: np.full((height, width, 3), 90, np.uint8)))
+    for name, value in {"find_game_window": lambda *a, **k: game, "foreground_root": lambda: 1, "cursor_state": lambda: None,
+                        "has_loading_bar": bar, "is_dark": lambda _look: len(looks) <= 3, "START_LOOK_INTERVAL": 0.05}.items():
+        monkeypatch.setattr(worker, name, value)
+    events = queue.Queue()
+    wk = worker.DetectionWorker(ROOT, config.Settings(str(tmp_path / "settings.json")), Catalog(ROOT, ["en"]), events,
+                                data_dir=str(tmp_path))
+    wk.match_start.arm(time.time())
+    kinds = []
+    wk.start()
+    try:
+        deadline = time.time() + 60
+        while time.time() < deadline and told[-1] not in kinds:
+            try:
+                kinds.append(events.get(timeout=0.1).kind)
+            except queue.Empty:
+                pass
+    finally:
+        wk.stop()
+        wk.join(timeout=10)
+    assert [k for k in kinds if k.startswith("match_")] == told
+
+
 def test_the_worker_hints_after_a_match_start_without_a_banner_and_not_in_a_custom_game(tmp_path, monkeypatch):
     """The real loop with a fake screen: the loading screen ends (match_start), no banner follows → one
     banner_missed after BANNER_MISS_S (shortened here); a match from a custom lobby gives none."""

@@ -92,7 +92,7 @@ STATUS_POLL_S = 2.0             # 1.15: the recordings page asks OBS for its sta
 PROFILE_EVERY_S = 30.0          # … the slow-changing values (encoder, buffer length, output size) only this often
 FREE_CHECK_S = 10.0             # 1.15: while recording, the drive's free space is looked at this often (MIN_FREE)
 FOLDER_TTL_S = 5.0              # 1.22.4: Recorder.folder() asks the drive letters at most this often (find_folder)
-EARLY_WAIT_S = 180              # 1.6: started at the end of the loading screen – no banner within this: filed as it is
+EARLY_WAIT_S = 180              # 1.6: no banner within this from the end of the loading screen on: filed as it is
 CLIP_SECONDS = (15, 30, 45, 60, 90, 120, 180, 300)   # 1.6: F8 instant clip – the last n seconds of the replay buffer
                                                      # (1.15: up to 5 min; the card warns when OBS's buffer is shorter)
 DEFAULT_CLIP_S = 30
@@ -1187,7 +1187,7 @@ class Config:
     buffer_auto: bool = True         # 1.4.1: start OBS's replay buffer with DBD, stop it when DBD is gone
     merge: bool = True               # 1.4.2: pre-roll + round → one file (ffmpeg, stream copy)
     farming_sub: bool = True         # 1.5.3: farming rounds into the subfolder FARMING_DIR
-    early: bool = True               # 1.6: start at the end of the loading screen (spawn), the banner names it
+    early: bool = True               # 1.6: start at the loading screen, the banner names it
     instant: bool = True             # 1.6: F8 saves the last clip_s seconds of the replay buffer as a clip
     clip_s: int = DEFAULT_CLIP_S
     audio: bool = True               # 1.6: set OBS's audio sources (below) when DBD starts
@@ -1381,8 +1381,13 @@ class Recorder(threading.Thread):
         self.cmds.put(("relabel", meta))
 
     def start_early(self, **meta):
-        """1.6: the loading screen ended – record from the spawn on; the banner (start_round) names the round."""
+        """1.6: record before the banner (start_round) names the round. FSC-0102: from the loading screen on, and once
+        more with ``spawn`` when it is over."""
         self.cmds.put(("early", meta))
+
+    def stop_early(self):
+        """FSC-0102: the loading screen led to no match."""
+        self.cmds.put(("early_off", None))
 
     def instant_clip(self, **meta):
         """1.6: F8 – the last clip_s seconds of OBS's replay buffer as a clip in Clips/."""
@@ -1705,6 +1710,8 @@ class Recorder(threading.Thread):
                 self._begin(arg)
             elif cmd == "early":
                 self._begin_early(arg)
+            elif cmd == "early_off":
+                self._end_early()
             elif cmd == "relabel":
                 if self.active is not None:
                     self.active.update({k: v for k, v in arg.items() if k in ("map_id", "label") and v})
@@ -2489,10 +2496,27 @@ class Recorder(threading.Thread):
             self._lost(*missed)
 
     def _begin_early(self, meta):
-        """1.6: recording from the end of the loading screen on, before any banner: provisional until _begin."""
-        if self.active is not None or not self.cfg.on or not self.cfg.early:
+        """1.6: recording before any banner: provisional until _begin. FSC-0102: on air since the loading screen, the
+        ``spawn`` only starts the wait for the banner; when OBS was not ready then, the recording starts now."""
+        a = self.active
+        if a is not None and a.get("early") and self._pending is None and meta.get("spawn"):
+            a["spawn"] = time.time()
+        if a is not None or not self.cfg.on or not self.cfg.early:
             return
-        self._begin(dict(meta, early=True), pre_roll=False)
+        self._begin(dict(meta, early=True, spawn=time.time() if meta.get("spawn") else None), pre_roll=False)
+
+    def _end_early(self):
+        """FSC-0102: back in a lobby from the loading screen: what was recorded is filed under its own name (nothing is
+        deleted). Not a recording by hand, nor one whose match has begun."""
+        self._missed = None
+        a = self.active
+        if a is not None and a.get("early") and not a.get("spawn") and self._pending is None:
+            self._finish({"label": _("Match nicht gestartet")})
+
+    @staticmethod
+    def _early_age(a) -> float:
+        """Seconds a recording has waited for its banner: from the spawn on, before it from its start."""
+        return time.time() - (a.get("spawn") or a.get("since", 0))
 
     def _begin(self, meta, pre_roll=True):
         a = self.active
@@ -2507,7 +2531,7 @@ class Recorder(threading.Thread):
             self._post("started", t=meta.get("t"), manual=True)
             return
         if (a is not None and a.get("early") and not meta.get("early") and self._pending is None
-                and time.time() - a.get("since", 0) <= EARLY_WAIT_S):
+                and self._early_age(a) <= EARLY_WAIT_S):
             # 1.6: the banner of the round recorded since the loading screen: it names it, nothing restarts
             marks = a.get("marks", [])
             merged = dict(a)
@@ -2567,7 +2591,7 @@ class Recorder(threading.Thread):
                            sources=sorted(self._routed) if self._routed is not None else None)    # 1.8.23
         self._on_air()
         if meta.get("early"):
-            self._say(_("Nimmt auf – seit dem Ende des Ladebildschirms, wartet auf das Map-Banner"), True)
+            self._say(_("Nimmt auf – seit dem Ladebildschirm, wartet auf das Map-Banner"), True)
             self._post("started", t=meta.get("t"), early=True)
             return
         self._say(_("Nimmt die Runde auf"), True)
@@ -3111,7 +3135,7 @@ class Recorder(threading.Thread):
                 log.info("OBS: Aufnahme von Hand läuft seit %d s – beendet", MAX_MANUAL_S)
                 self._finish({})
             return
-        if a.get("early") and age > EARLY_WAIT_S:
+        if a.get("early") and self._early_age(a) > EARLY_WAIT_S:
             log.info("OBS: kein Map-Banner %d s nach dem Ladebildschirm – Aufnahme beendet", EARLY_WAIT_S)
             self._finish({"label": a.get("label") or _("Unbekannte Map")})
         elif age > MAX_ROUND_S:

@@ -55,6 +55,7 @@ def test_no_kind_of_key_follows_to_another_host(header, add):
 # Every address the program's code names, by module (FSC-0016). A new one is a decision of the user (CLAUDE.md, "Harte
 # Regeln"), so it is added here by hand. The languages (i18n_*) only hold texts.
 HOSTS = {
+    "app_settings": {"discord.com", "github.com"},                             # contact: pages the user opens (1.63.17)
     "askclaude": {"api.anthropic.com", "platform.claude.com"},                 # requests · pages the user opens
     "askgemini": {"generativelanguage.googleapis.com", "aistudio.google.com"},
     "askopenai": {"api.openai.com", "platform.openai.com"},
