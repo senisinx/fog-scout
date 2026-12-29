@@ -19,12 +19,12 @@ from collections import OrderedDict
 from typing import NamedTuple
 import time
 
-from PySide6.QtCore import QPoint, QPointF, QRectF, QSignalBlocker, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, QSignalBlocker, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu,
-                               QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSlider, QVBoxLayout, QWidget)
+                               QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSlider, QToolTip, QVBoxLayout, QWidget)
 
-from . import annotate, clipedit, encoders, fsops, imageedit, keptboxes, launch, obsrec, qt_media, qt_theme
+from . import annotate, clipedit, encoders, fsops, imageedit, keptboxes, launch, moments, obsrec, qt_media, qt_theme
 from .i18n import N_, _
 from .qt_common import Bridge, Channel, TitleRow, _label, copy_files, guard_wheel
 from .qt_layouts import FlowRow
@@ -318,6 +318,10 @@ class Timeline(QWidget):
     click to seek, wheel = ±1 s (Ctrl: ±0.1 s)."""
     HANDLE = 7
     TOP = 12
+    SIGN_W = 16                           # FSC-0080: px of a sign, or of the number that stands for several
+    SIGN_H = 18                           # … of their row above the strip
+    SIGNS_TOLD = 12                       # … lines in the tooltip of a number
+    marked = Signal(float, float)         # … a sign was clicked: the seconds of its first and last event
     changed = Signal()                    # start/end moved
     seek = Signal(float)                  # the user wants this moment
     picked = Signal(str, float)           # 1.8.10: a line of the right-click menu, at that moment
@@ -327,7 +331,7 @@ class Timeline(QWidget):
         self.duration = 1.0
         self.pos = 0.0
         self.start, self.end = 0.0, 1.0
-        self.marks = []
+        self.marks, self.game = [], []    # … game: [(second, kind, row)] (moments.load_game)
         self.parts = []                   # 1.12: [(start, end)] of the parts kept – bands above the strip
         self.thumbs = {}
         self.n_thumbs = clipedit.THUMBS
@@ -345,6 +349,45 @@ class Timeline(QWidget):
         self.duration = max(0.1, float(d))
         self.end = min(self.end, self.duration) if self.end > 0 else self.duration
         self.update()
+
+    def set_signs(self, marks, game):
+        """FSC-0080: the F8 marks and what the game showed, a row above the strip while there are any."""
+        self.marks, self.game = list(marks), list(game)
+        self.TOP = self.SIGN_H + 5 if self.marks or self.game else type(self).TOP
+        self.setMinimumHeight(clipedit.THUMB_H + self.TOP + 4)
+        self.update()
+
+    def signs(self) -> list:
+        """[(x, [(second, kind, row)])] from left to right; kind "mark" = an F8 mark. Those that would touch are one."""
+        out = []
+        for hit in sorted([(m, "mark", 0) for m in self.marks] + self.game):
+            if not 0 <= hit[0] <= self.duration:
+                continue
+            if out and self._x(hit[0]) - out[-1][0] < self.SIGN_W:
+                group = out[-1][1] + [hit]
+                out[-1] = ((self._x(group[0][0]) + self._x(hit[0])) / 2, group)
+            else:
+                out.append((self._x(hit[0]), [hit]))
+        return out
+
+    def sign_at(self, x: float, y: float):
+        """The events of the sign under (x, y), or None."""
+        near = [(abs(at - x), hits) for at, hits in self.signs() if abs(at - x) <= self.SIGN_W / 2] if 0 <= y < self.SIGN_H else []
+        return min(near, key=lambda n: n[0])[1] if near else None
+
+    def event(self, e):
+        if e.type() == QEvent.ToolTip:
+            hits = self.sign_at(e.pos().x(), e.pos().y())
+            if hits:
+                from .qt_timeline import game_words
+                lines = [game_words(h) for h in hits[:self.SIGNS_TOLD]]
+                if len(hits) > self.SIGNS_TOLD:
+                    lines.append(_("+ {n} weitere", n=len(hits) - self.SIGNS_TOLD))
+                QToolTip.showText(e.globalPos(), "\n".join(lines), self)
+            else:
+                QToolTip.hideText()
+            return True
+        return super().event(e)
 
     def set_range(self, start: float, end: float):
         start = min(max(0.0, start), self.duration)
@@ -421,12 +464,9 @@ class Timeline(QWidget):
         band.setAlpha(150)
         for a, b in self.parts:                               # 1.12: the parts kept, a band each at the top
             p.fillRect(QRectF(self._x(a), r.top() - 5, max(2.0, self._x(b) - self._x(a)), 4), band)
+        self._paint_signs(p, c)
         p.setPen(QPen(accent, 2))
         p.setBrush(accent)
-        for m in self.marks:                                  # marks: small triangles above the strip
-            x = self._x(m)
-            p.drawPolygon([QRectF(x - 4, 0, 8, self.TOP - 2).topLeft(), QRectF(x - 4, 0, 8, self.TOP - 2).topRight(),
-                           QRectF(x - 4, 0, 8, self.TOP - 2).center() + (QRectF(0, 0, 0, self.TOP - 2).bottomLeft())])
         for t in (self.start, self.end):                      # handles
             x = self._x(t)
             p.drawRoundedRect(QRectF(x - self.HANDLE / 2, r.top() - 2, self.HANDLE, r.height() + 4), 2, 2)
@@ -437,6 +477,26 @@ class Timeline(QWidget):
         x = self._x(self.pos)
         p.drawLine(x, r.top() - 4, x, r.bottom() + 2)
         p.end()
+
+    def _paint_signs(self, p, c):
+        """FSC-0080: the shapes and colours of the big editor's ruler; a number for those too close to each other."""
+        from .qt_timeline import paint_game, paint_mark
+        middle, font = self.SIGN_H / 2, QFont(self.font())
+        font.setPixelSize(10)
+        font.setBold(True)
+        for x, hits in self.signs():
+            if len(hits) > 1:
+                p.setPen(QPen(QColor(c["dim"]), 1))
+                p.setBrush(QColor(c["panel"]))
+                box = QRectF(x - self.SIGN_W / 2 + 0.5, middle - 7, self.SIGN_W - 1, 14)
+                p.drawRoundedRect(box, 4, 4)
+                p.setPen(QColor(c["fg"]))
+                p.setFont(font)
+                p.drawText(box, Qt.AlignCenter, str(len(hits)) if len(hits) < 100 else "+")
+            elif hits[0][1] == "mark":
+                paint_mark(p, c, x, middle - 3.5)
+            else:
+                paint_game(p, c, x, hits[0][1], middle)
 
     # ---- mouse
     def _hit(self, x: float):
@@ -465,6 +525,10 @@ class Timeline(QWidget):
 
     def mousePressEvent(self, e):
         if e.button() != Qt.LeftButton:
+            return
+        hits = self.sign_at(e.position().x(), e.position().y())
+        if hits:                                              # FSC-0080: a handle may be right under it
+            self.marked.emit(hits[0][0], hits[-1][0])
             return
         self._drag, self._before = self._hit(e.position().x()), (self.start, self.end, self.pos)
         self.mouseMoveEvent(e)
@@ -3062,7 +3126,7 @@ class ClipWindow(ClipBase):
         if not ok:
             return
         self.timeline.set_duration(self.info.duration)
-        self.timeline.marks = self.marks
+        self.timeline.set_signs(self.marks, moments.load_game(self.path + moments.EVENTS_SUFFIX))   # an exported clip has none
         self.timeline.set_range(0.0, self.info.duration)
         first = self.marks[0] if self.marks else 0.0
         if self.marks and self.start_at is None:              # a mark: the clip starts 20 s before it, ends 10 s after
@@ -3134,6 +3198,7 @@ class ClipWindow(ClipBase):
         self.timeline.seek.connect(self.goto)
         self.timeline.picked.connect(self._timeline_pick)
         self.timeline.changed.connect(self._show_range)
+        self.timeline.marked.connect(self.range_around)
         row = self._transport_row()
         clip_card = self._clip_card()
         export_card = self._save_card(mode)
@@ -3497,6 +3562,11 @@ class ClipWindow(ClipBase):
         self.goto(tl.start)
         self._play_to = tl.start
         self.toggle_play()
+
+    def range_around(self, first: float, last: float):
+        """FSC-0080: a sign was clicked – the clip starts 20 s before it and ends 10 s after, as with a mark on opening."""
+        self.timeline.set_range(first - MARK_BEFORE_S, last + MARK_AFTER_S)
+        self.goto(self.timeline.start)
 
     def _timeline_pick(self, ident, t):
         """1.8.10: the right-click menu of the strip."""
