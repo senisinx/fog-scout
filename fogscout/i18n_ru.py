@@ -3397,8 +3397,8 @@ T = {
         'Микрофон',
     'Spiel':
         'Игра',
-    'Nimmt auf – seit dem Ende des Ladebildschirms, wartet auf das Map-Banner':
-        'Запись — с конца экрана загрузки, ожидание баннера карты',
+    'Nimmt auf – seit dem Ladebildschirm, wartet auf das Map-Banner':
+        'Запись — с экрана загрузки, ожидание баннера карты',
     'Nimmt die Runde auf (seit dem Ladebildschirm)':
         'Запись раунда (с экрана загрузки)',
     'OBS hat den Puffer nicht gespeichert':
@@ -3511,14 +3511,16 @@ T = {
         '{name} — тишина',
     'Nur der Ton von Dead by Daylight – OBS-Spur 2.':
         'Только звук Dead by Daylight — дорожка OBS 2.',
+    'Match nicht gestartet':
+        'Матч не начался',
     'Unbekannte Map':
         'Неизвестная карта',
     'Wiederholungspuffer in OBS läuft nicht':
         'Буфер повтора OBS не работает',
     'Übriger Desktop-Ton':
         'Прочий звук рабочего стола',
-    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet OBS schon, wenn der Ladebildschirm nach der Lobby endet – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“.':
-        'Баннер карты появляется через несколько секунд после появления в игре. С этим флажком OBS начинает запись, как только заканчивается экран загрузки после лобби — без лобби, с появлением. Баннер потом даёт записи имя. Если баннера нет 3 минуты, запись заканчивается и называется «Неизвестная карта».',
+    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet OBS schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.':
+        'Баннер карты появляется через несколько секунд после появления в игре. С этим флажком OBS начинает запись, как только после лобби появляется экран загрузки — без лобби, с появлением. Баннер потом даёт записи имя. Если после загрузки баннера нет 3 минуты, запись заканчивается и называется «Неизвестная карта». Если загрузка возвращает в лобби, запись получает имя «Матч не начался».',
     'F8 sichert den Wiederholungspuffer von OBS und legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die Einzelspuren des Puffers für den Clip-Editor. Der Wiederholungspuffer muss in OBS eingerichtet sein. Die Marke in der Rundenaufnahme setzt F8 weiterhin.':
         'F8 сохраняет буфер повтора OBS и кладёт его последние секунды как MP4 в папку «Clips» — изображение без перекодирования, секунды работы. Дорожка 1 — выбранное ниже сведение звука (играет везде), за ней идут собственные дорожки буфера для редактора клипов. Буфер повтора нужно настроить в OBS. F8 по-прежнему ставит метку в записи раунда.',
     'Das Programm legt in der aktuellen OBS-Szene je eine Anwendungs-Audioaufnahme für DBD und Discord an (einmalig) und schaltet die Tonquellen wie gewählt stumm oder laut – beim Start von DBD und bei jeder Änderung hier, auch mitten in der Runde. Aufnehmen tut OBS, das Programm fasst DBD nicht an. Braucht OBS 28 oder neuer.':
@@ -7483,4 +7485,23 @@ T = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "Полоса стоит сверху посередине. «Своя позиция» ставит её в другое место.",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "Ничего не удалено: файла {file} больше нет или теперь это другой файл.",
+    # FSC-0096
+    'Kontakt':
+        'Контакты',
+    'Fragen, Fehler und Ideen: auf Discord an {name} oder auf GitHub.':
+        'Вопросы, ошибки и идеи: в Discord пользователю {name} или на GitHub.',
+    'Namen kopieren':
+        'Копировать имя',
+    'Discord-Profil öffnen':
+        'Открыть профиль Discord',
+    'GitHub öffnen':
+        'Открыть GitHub',
+    'Kopiert: {name}':
+        'Скопировано: {name}',
+    'Kopiert den Discord-Namen. In Discord unter „Freunde hinzufügen“ einfügen.':
+        'Копирует имя в Discord. В Discord вставьте его в «Добавить друга».',
+    'Öffnet das Discord-Profil im Browser. Du musst dort bei Discord angemeldet sein.':
+        'Открывает профиль Discord в браузере. Там нужно войти в Discord.',
+    'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
+        'Открывает в браузере страницу GitHub для ошибок и идей. Текст из «Копировать диагностику» (страница «Журнал») помогает найти причину.',
 }

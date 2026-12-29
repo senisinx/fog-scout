@@ -4,7 +4,11 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
-- **Loadout con HUD più piccolo 1.63.14** – I loadout ora compaiono anche quando la dimensione dell'HUD in Dead by Daylight è impostata sotto il 100 %.
+- **Loadout con HUD più piccolo 1.63.18** – I loadout ora compaiono anche quando la dimensione dell'HUD in Dead by Daylight è impostata sotto il 100 %.
+- **Contatti in Fog Scout 1.63.17** – Nelle impostazioni, nella sezione delle informazioni, ora trovi a chi scrivere per domande, errori e idee: il nome Discord da copiare, il profilo Discord e la pagina su GitHub.
+- **Coda di YouTube: conteggio giornaliero più preciso 1.63.16** – Un caricamento che non è nemmeno partito non conta più nella quota giornaliera. Inoltre piccole correzioni alla coda e alla cronologia delle partite.
+- **I loadout restano accanto ai nomi 1.63.15** – Nelle finestre piccole i loadout scivolavano sui nomi dei sopravvissuti appena la scheda delle informazioni diventava più alta. Ora restano accanto all'elenco e sono gli altri elementi a spostarsi.
+- **Registrazione già dalla schermata di caricamento 1.63.14** – Con l'avvio alla schermata di caricamento, la registrazione ora parte appena questa compare dopo la lobby e non solo alla sua fine: lo spawn non manca più. Se il caricamento riporta alla lobby, la registrazione termina come partita non iniziata.
 - **Immagini scure: mappa e loadout di nuovo letti 1.63.13** – Con un gamma basso Fog Scout non trovava né il nome della mappa né i perk nel menu di pausa. Ora legge entrambi anche in un'immagine scura.
 - **Registrazioni e nomi nascosti: più sicuri 1.63.12** – Quando elimini una registrazione o una clip, sparisce esattamente il file indicato nella domanda, e nulla se nel frattempo è cambiato. La pulizia automatica non tocca ciò che è aperto nella pagina Registrazioni. Un riquadro di censura ricordato ora copre lo stesso punto del gioco in ogni formato, per esempio 21:9 e 16:9; per un riquadro di una versione precedente Fog Scout ti chiede di controllarlo.
 - **Valori di sistema su due righe, ordinati senza HWiNFO 1.63.11** – L'aspetto «Due righe (compatto)» dei valori di sistema ora ha colonne regolari e una sola dimensione del testo quando mancano gli FPS: non resta più un vuoto al posto della temperatura della CPU.

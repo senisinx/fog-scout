@@ -8,7 +8,8 @@ from . import uimodel as ui
 from .i18n import N_, _
 from .skin import STYLE_LABELS
 from .scoreview import DEFAULT_STYLE as SCORE_DEFAULT, DIR_LABELS as SCORE_DIRS, STYLE_LABELS as SCORE_LOOKS
-from .scoreview import direction as score_direction
+from .scorecount import SURVIVOR
+from .scoreview import direction as score_direction, for_overlay as score_for_overlay
 from .appconst import (INPUT_LAYOUTS, INPUT_SPOTS, LOADOUT_LOOKS, LOADOUT_SPOTS, LOADOUT_STYLES, MEDIA_NEXT_N,
                        MEDIA_NEXT_SPOTS)
 from .appconst import MAP_SCREENS
@@ -997,7 +998,19 @@ class OverlayTab:
             pic = add_border(pic.copy(), win.edit_label)
         win.opacity = float(o.get("info_opacity", o["opacity"]))
         self._info_size = win.set_picture(pic, key)
+        self._info_room = None if avail is not None or editing else self._info_with_points(text_h)
         return self._info_size
+
+    def _info_with_points(self, text_h):
+        """FSC-0104: the card's size with the row of points that comes during the round (nothing counted yet) – the
+        infos beside the loadouts take that room from the start, so nothing jumps then; None when none will come."""
+        o = self.settings["overlay"]
+        if (self.overlay._score or not self._loadouts_on() or o.get("loadouts_pos", "hud") == "custom"
+                or not (o.get("show_score", True) and self.settings.get("score_track", True))):
+            return None
+        points = score_for_overlay(dict.fromkeys(SURVIVOR, 0), (), o.get("score_style", SCORE_DEFAULT),
+                                   o.get("score_dir", "auto"))
+        return self.overlay.info_size(text_h, points)
 
     def _info_place(self, rect, gx, gy, gw, gh, margin, fade):
         """Show the lines right below / above the map ``rect`` (or at their own place); returns their box."""
@@ -1009,6 +1022,15 @@ class OverlayTab:
                               layout.stack_gap(o, gh), margin, o.get("info_xy"), o.get("bar_align", "centre"),
                               self._bands(gx, gy, gw, gh),
                               own_lines=layout.own_bands(o, self._bands(gx, gy, gw, gh)))      # 1.45
+        room = getattr(self, "_info_room", None)
+        if room:                                            # FSC-0104: the points to come: grows in place, not up
+            rx, ry = layout.info_xy(o.get("info_pos", "below"), rect, room, (gx, gy, gw, gh),
+                                    layout.stack_gap(o, gh), margin, o.get("info_xy"), o.get("bar_align", "centre"),
+                                    self._bands(gx, gy, gw, gh),
+                                    own_lines=layout.own_bands(o, self._bands(gx, gy, gw, gh)))
+            if o.get("info_pos", "below") == "custom":
+                x, y = rx + (room[0] - self._info_size[0]) // 2, ry
+            self._el_room = {"text": (rx, ry, *room)}
         self._fade_show("info", fade)
         self.worker.info_rect = self._el_show("text", self.info_win, x, y, self._info_size)
         return self.worker.info_rect

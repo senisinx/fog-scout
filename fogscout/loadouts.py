@@ -135,7 +135,7 @@ HUD_SCALES = (0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.4, 1.6)   # HUD portrait / m
 # centre (x as share of the 16:9 picture's width, y of its height), the rows' step, a portrait's side (of the
 # height); measured on all of the user's HUD pictures (own 608 px, others 726 / 844 / 962 px, 72 px, x 612 px)
 HUD_LIST = (0.0672, 0.4222, 0.0819, 0.05)
-# 1.63.14 (a user's video: every perk read, nobody placed – their HUD is set to 70 %): DBD's own setting for the HUD's
+# 1.63.18 (a user's video: every perk read, nobody placed – their HUD is set to 70 %): DBD's own setting for the HUD's
 # size shrinks the list towards the bottom left corner of the picture. A size counts when LIST_ROWS portraits of the
 # menu each fit a row of their own there: this well and this much better than every other portrait. In the video
 # (recoloured by a filter as well) the right ones fit 0.87–0.92
@@ -1467,7 +1467,7 @@ def list_grid(width: int, height: int, size: float = 1.0):
 
 
 def list_rows(frame, faces: dict, size: float) -> dict:
-    """1.63.14: {row: (who, fit)} – the portraits that clearly stand on DBD's list, were the HUD of this ``size``."""
+    """1.63.18: {row: (who, fit)} – the portraits that clearly stand on DBD's list, were the HUD of this ``size``."""
     gx, gy, step, side = list_grid(frame.shape[1], frame.shape[0], size)
     fits = {who: [score_at(frame, face, (gx, gy + k * step, side)) for k in range(4)] for who, face in faces.items()}
     out = {}
@@ -1565,7 +1565,7 @@ class Votes:
         self._missed = 0                  # 1.57.7: HUD looks in a row that found nothing (at the remembered size)
         self._own_at = None               # 1.57.11: the own portrait's place in the HUD (kept across rounds)
         self._list_seen = False           # 1.57.12: portraits were found on DBD's usual list (kept across rounds)
-        self.size = 1.0                   # 1.63.14: the HUD's size (``HUD_SIZES``, kept across rounds) …
+        self.size = 1.0                   # 1.63.18: the HUD's size (``HUD_SIZES``, kept across rounds) …
         self._size_seen = None            # … the one the last look found, with who stood on which row there
         self._rows_seen: dict = {}
         self._sized = False               # … this round's portraits were found on the list of that size
@@ -1948,7 +1948,7 @@ class Votes:
         return " · ".join(out) or "–"
 
     def find_list(self, frame) -> tuple:
-        """1.63.14: (grid of DBD's list, {who: place}) of one look at the HUD. Another size than the one known counts
+        """1.63.18: (grid of DBD's list, {who: place}) of one look at the HUD. Another size than the one known counts
         after two looks in a row with the same survivors on the same rows; what was placed on the wrong list is placed again. The survivor on the top row is
         the own one – also when a colour filter hides the menu's gold (``_own``)."""
         h, w = frame.shape[:2]
@@ -2044,7 +2044,7 @@ class Votes:
         if gold:
             return max(gold)[1]
         if 0 <= self._top < len(self._people) and not self.killer:
-            return self._top                          # 1.63.14: seen on the list's top row
+            return self._top                          # 1.63.18: seen on the list's top row
         if gold_only or self.killer:                  # 1.57.36: the killer is none of the survivors
             return -1
         if self.placed and len(self._people) > 1:

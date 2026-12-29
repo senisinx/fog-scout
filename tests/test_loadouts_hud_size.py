@@ -1,4 +1,4 @@
-"""The loadouts with DBD's HUD set below 100 % (1.63.14; a user's video: every perk read, nobody placed – their HUD at
+"""The loadouts with DBD's HUD set below 100 % (1.63.18; a user's video: every perk read, nobody placed – their HUD at
 70 %). DBD shrinks the survivor list towards the picture's bottom left corner. The pictures are those of
 test_loadouts.py, the HUD shrunk the same way."""
 import dataclasses

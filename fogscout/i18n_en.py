@@ -2545,7 +2545,7 @@ EN = {
     'Ladebildschirm vorbei – das Match beginnt.': 'Loading screen over – the match begins.',
     'Mikrofon': 'Microphone',
     'Spiel': 'Game',
-    'Nimmt auf – seit dem Ende des Ladebildschirms, wartet auf das Map-Banner': 'Recording – since the end of the loading screen, waiting for the map banner',
+    'Nimmt auf – seit dem Ladebildschirm, wartet auf das Map-Banner': 'Recording – since the loading screen, waiting for the map banner',
     'Nimmt die Runde auf (seit dem Ladebildschirm)': 'Recording the round (since the loading screen)',
     'OBS hat den Puffer nicht gespeichert': 'OBS did not save the buffer',
     'Sofort-Clip nicht geschnitten – der ganze Puffer ist behalten: {file}': 'Instant clip not cut – the whole buffer is kept: {file}',
@@ -2619,10 +2619,12 @@ EN = {
     'Still in dieser Aufnahme: {names} – OBS hat dort nichts aufgenommen. In OBS prüfen: Quelle in der Szene der Aufnahme, nicht stumm, Spur angehakt.': 'Silent in this recording: {names} – OBS recorded nothing there. Check in OBS: source in the scene being recorded, not muted, track ticked.',
     '{name} – still': '{name} – silent',
     'Nur der Ton von Dead by Daylight – OBS-Spur 2.': 'Only the sound of Dead by Daylight – OBS track 2.',
+    'Match nicht gestartet':
+        'Match not started',
     'Unbekannte Map': 'Unknown map',
     'Wiederholungspuffer in OBS läuft nicht': "OBS's replay buffer is not running",
     'Übriger Desktop-Ton': 'Other desktop sound',
-    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet OBS schon, wenn der Ladebildschirm nach der Lobby endet – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“.': 'The map banner comes a few seconds after the spawn. With this box OBS starts as soon as the loading screen after the lobby ends – no lobby, with the spawn. The banner names the recording afterwards. Without a banner for 3 minutes the recording ends and is called "Unknown map".',
+    'Das Map-Banner kommt erst einige Sekunden nach dem Spawn. Mit diesem Häkchen startet OBS schon, wenn nach der Lobby der Ladebildschirm kommt – ohne Lobby, mit Spawn. Das Banner benennt die Aufnahme danach. Kommt nach dem Laden 3 Minuten lang kein Banner, endet die Aufnahme und heisst „Unbekannte Map“. Führt das Laden zurück in die Lobby, endet sie als „Match nicht gestartet“.': 'The map banner comes a few seconds after the spawn. With this box OBS starts as soon as the loading screen comes after the lobby – no lobby, with the spawn. The banner names the recording afterwards. Without a banner for 3 minutes after loading the recording ends and is called "Unknown map". If loading leads back to the lobby, it ends as "Match not started".',
     'F8 sichert den Wiederholungspuffer von OBS und legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die Einzelspuren des Puffers für den Clip-Editor. Der Wiederholungspuffer muss in OBS eingerichtet sein. Die Marke in der Rundenaufnahme setzt F8 weiterhin.': 'F8 saves OBS\'s replay buffer and puts its last seconds as an MP4 into the folder "Clips" – picture without re-encoding, seconds of work. Track 1 is the sound mix chosen below (plays everywhere), behind it lie the buffer\'s own tracks for the clip editor. The replay buffer has to be set up in OBS. F8 still sets the mark in the round recording.',
     'Das Programm legt in der aktuellen OBS-Szene je eine Anwendungs-Audioaufnahme für DBD und Discord an (einmalig) und schaltet die Tonquellen wie gewählt stumm oder laut – beim Start von DBD und bei jeder Änderung hier, auch mitten in der Runde. Aufnehmen tut OBS, das Programm fasst DBD nicht an. Braucht OBS 28 oder neuer.': 'The program creates one application audio capture each for DBD and Discord in the current OBS scene (once) and mutes or unmutes the sound sources as chosen – when DBD starts and on every change here, also mid-round. OBS does the capture, the program does not touch DBD. Needs OBS 28 or newer.',
     'Ton des Spiels in der Aufnahme.': "The game's sound in the recording.",
@@ -5917,4 +5919,23 @@ EN = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "The bar stands at the top in the middle. “Own position” puts it somewhere else.",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "Nothing deleted: {file} is no longer there or is a different file by now.",
+    # FSC-0096
+    'Kontakt':
+        'Contact',
+    'Fragen, Fehler und Ideen: auf Discord an {name} oder auf GitHub.':
+        'Questions, bugs and ideas: on Discord to {name} or on GitHub.',
+    'Namen kopieren':
+        'Copy name',
+    'Discord-Profil öffnen':
+        'Open Discord profile',
+    'GitHub öffnen':
+        'Open GitHub',
+    'Kopiert: {name}':
+        'Copied: {name}',
+    'Kopiert den Discord-Namen. In Discord unter „Freunde hinzufügen“ einfügen.':
+        'Copies the Discord name. In Discord, paste it under “Add Friend”.',
+    'Öffnet das Discord-Profil im Browser. Du musst dort bei Discord angemeldet sein.':
+        'Opens the Discord profile in the browser. You must be signed in to Discord there.',
+    'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
+        'Opens the page for bugs and ideas on GitHub in the browser. The text from “Copy diagnostics” (Log page) helps to find the cause.',
 }

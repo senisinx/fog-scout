@@ -903,12 +903,15 @@ class DetectionWorker(threading.Thread):
                             dark = bool((bar or (ms.armed and ms.loading >= LOADING_LOOKS)) and is_dark(look))
                             if bar and dark:
                                 last_loading = tick
+                            loaded = ms.loaded
                             if ms.armed and ms.update(tick, bar, dark, tick - lobby_button_t < START_LOOK_INTERVAL * 1.5):
                                 log.info("Ladebildschirm vorbei – das Match beginnt")
                                 self.post("match_start", t=tick)
                                 found = self.queue.found          # the lobby that armed it (custom known here)
                                 self._banner_due = (None if found is not None and found.custom
                                                     else tick + BANNER_MISS_S)
+                            elif ms.loaded != loaded:            # FSC-0102: the recording starts here already, or ends
+                                self.post("match_loading" if ms.loaded else "match_back", t=tick)
                     except Exception:
                         self._report("Matchbeginn", traceback.format_exc())
                 self._banner_check(tick, session, auto and (source is not None or window is not None))
@@ -1043,7 +1046,7 @@ class DetectionWorker(threading.Thread):
                                 finder = loadouts.HudFinder()
                                 shown = loadout_votes.board().key()     # before the look: ``find_list`` takes places back, too
                                 with self.times.measure("loadouts"):
-                                    grid, on_list = loadout_votes.find_list(look)     # 1.63.14: the HUD's size
+                                    grid, on_list = loadout_votes.find_list(look)     # 1.63.18: the HUD's size
                                     # 1.57.32: once DBD's list was seen, only its column is searched
                                     box = (loadouts.list_box(grid, look.shape[1], look.shape[0])
                                            if loadout_votes.list_seen else None)
@@ -1207,6 +1210,8 @@ class DetectionWorker(threading.Thread):
         """QueueTracker events -> UI: what=search | cancel | role | found."""
         if ev[0] in ("search", "cancel", "left", "found"):
             self._banner_due = None              # back in the lobby screens: that match is over (or never began)
+        if ev[0] in ("cancel", "left", "found") and self.match_start.loaded:
+            self.post("match_back", t=tick)      # FSC-0102: the loading screen led to no match
         if ev[0] == "search":
             self.post("queue", what="search", since=self.queue.search_start, role=self.queue.role,
                       killer=self.queue.killer, crossplay_off=self.queue.crossplay_off)
