@@ -1,13 +1,19 @@
 """FSC-0080: „Mehr“ in the big editor is searched, and up to two of its pages have a button of their own."""
 import pytest
+import test_editor
+import test_editor_functions
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QApplication
-from test_editor import FF, _pump, _window, clip, qapp  # noqa: F401
-from test_editor_functions import CONTROLS, control, every_state, win  # noqa: F401
+from test_editor import FF, _pump, _window
+from test_editor_functions import CONTROLS, control, every_state
 
 from fogscout import i18n, qt_theme
 from fogscout.editorcolumn import ALSO, BUTTONS, PINS, SECTIONS, SHORT, TITLES
+
+clip = test_editor.clip
+qapp = test_editor.qapp
+win = test_editor_functions.win
 
 pytestmark = pytest.mark.skipif(FF is None, reason="imageio-ffmpeg not installed")
 PAGES = [p for p in SECTIONS if p != "more"]
@@ -34,7 +40,7 @@ def _key(w, key, mods=Qt.NoModifier):
 
 
 # ------------------------------------------------------------------ the search
-def test_every_function_of_the_column_is_found(win, monkeypatch):  # noqa: F811
+def test_every_function_of_the_column_is_found(win, monkeypatch):
     """By the word on the control or of its row – a function that comes later and is on a page is found by itself."""
     home = {sec: page for page, secs in SECTIONS.items() for sec in secs}
     words, missing = {}, []
@@ -71,7 +77,7 @@ def test_every_page_has_its_words_in_every_language():
     ("it", {"rallentatore": "speed", "slow motion": "speed", "Zeitlupe": "speed", "musica": "sound", "sottotitoli": "short"}),
     ("ru", {"замедление": "speed", "музыка": "sound", "субтитры": "short"}), ("zh", {"慢动作": "speed", "音乐": "sound", "马赛克": "censor"}),
     ("ja", {"スローモーション": "speed", "音楽": "sound", "モザイク": "censor"}), ("ko", {"슬로모션": "speed", "음악": "sound", "모자이크": "censor"})])
-def test_a_word_people_use_finds_its_page_first(qapp, clip, tmp_path, code, asked):  # noqa: F811
+def test_a_word_people_use_finds_its_page_first(qapp, clip, tmp_path, code, asked):
     i18n.set_language(code)
     w = None
     try:
@@ -85,7 +91,7 @@ def test_a_word_people_use_finds_its_page_first(qapp, clip, tmp_path, code, aske
             w.close()
 
 
-def test_what_was_found_opens_and_the_list_is_whole_again(win):  # noqa: F811
+def test_what_was_found_opens_and_the_list_is_whole_again(win):
     win.set_page("more")
     whole = [b.isVisibleTo(win) for b in win.more_btns.values()]
     assert all(whole) and not any(b.isVisibleTo(win) for b in win.found_btns.values()) and not win.more_none.isVisibleTo(win)
@@ -107,7 +113,7 @@ def test_what_was_found_opens_and_the_list_is_whole_again(win):  # noqa: F811
     assert win.page == "speed" and win.timeline.selection is not None
 
 
-def test_a_text_of_the_user_is_not_a_word_of_the_search(win):  # noqa: F811
+def test_a_text_of_the_user_is_not_a_word_of_the_search(win):
     win.templates_from = lambda: [{"name": "Zwiebelkuchen", "ops": [{"op": "fade", "in": 1.0}]}]
     win._templates_refresh()
     win.set_page("more")
@@ -115,7 +121,7 @@ def test_a_text_of_the_user_is_not_a_word_of_the_search(win):  # noqa: F811
 
 
 # ------------------------------------------------------------------ Strg+F
-def test_ctrl_f_searches_and_f_is_still_the_full_screen(win):  # noqa: F811
+def test_ctrl_f_searches_and_f_is_still_the_full_screen(win):
     win.insp_btn.setChecked(False)
     _key(win, Qt.Key_F, Qt.ControlModifier)
     assert win._fullscreen is None and win.page == "more" and win.insp_btn.isChecked()
@@ -134,7 +140,7 @@ def _pinned(w):
     return [k for k, b in w.pin_bar.btns.items() if b.isVisibleTo(w)]
 
 
-def test_two_pages_at_most_have_a_button_of_their_own(win):  # noqa: F811
+def test_two_pages_at_most_have_a_button_of_their_own(win):
     win.set_page("more")
     assert not win.pin_bar.isVisibleTo(win) and list(win.pin_btns) == list(win.more_btns)
     four = [(b.x(), b.y(), b.width()) for b in win.page_bar.btns.values()]
@@ -159,7 +165,7 @@ def test_two_pages_at_most_have_a_button_of_their_own(win):  # noqa: F811
 
 @pytest.mark.parametrize("kept, pins", [(["hold", "ai"], ["hold", "ai"]), (["hold", "hold", "weg", 3, "ai", "find"], ["hold", "ai"]),
                                         ("hold", []), (None, []), (["censor", ["ai"]], [])])
-def test_the_pins_are_remembered_and_strange_ones_are_not_taken(qapp, clip, tmp_path, kept, pins):  # noqa: F811
+def test_the_pins_are_remembered_and_strange_ones_are_not_taken(qapp, clip, tmp_path, kept, pins):
     saved = {}
     w = _window(qapp, clip, tmp_path, layout={"pins": kept})
     try:
@@ -178,7 +184,7 @@ def test_the_pins_are_remembered_and_strange_ones_are_not_taken(qapp, clip, tmp_
 
 @pytest.mark.parametrize("zoom", [1.0, 1.5])
 @pytest.mark.parametrize("code", i18n.CODES)
-def test_the_second_row_and_the_list_are_read_whole_in_the_narrowest_column(qapp, clip, tmp_path, code, zoom):  # noqa: F811
+def test_the_second_row_and_the_list_are_read_whole_in_the_narrowest_column(qapp, clip, tmp_path, code, zoom):
     dark, was, w = qt_theme.current_dark(), qt_theme.current_zoom(), None
     try:
         i18n.set_language(code)

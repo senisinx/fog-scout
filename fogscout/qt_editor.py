@@ -2932,7 +2932,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
                 self._encoding = encoders.Encoding(str(enc.get("codec") or "h264"), str(enc.get("quality") or "balanced"),
                                                    int(enc.get("height") or 0), str(enc.get("hw") if enc.get("hw") is not None else "auto"))
                 self._encoding_fill()
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 pass
         for key, store in (("mix_on", self._mix_on), ("mix_vol", self._mix_vol)):
             val = extra.get(key)

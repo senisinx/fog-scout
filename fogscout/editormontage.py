@@ -522,7 +522,7 @@ class MontageMixin:
             self._montage_add_many(todo)
         else:
             self._changed()
-        self._refresh()
+        self._refresh()                                           # … and the export is free (_project_awaited)
 
     def _montage_opened(self, path, data, entry, srcs, probed):
         self._montage, self._looking = True, False

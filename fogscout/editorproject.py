@@ -201,8 +201,12 @@ class ProjectMixin:
                 rec["sha256"] = cache.get(st)
             except OSError:
                 pass
-            self._known_before = self._reg.known([self._src_key(), rec["sha256"]])
-            entries = project.scan(folder)
+            try:
+                self._known_before = self._reg.known([self._src_key(), rec["sha256"]])
+                entries = project.scan(folder)
+            except Exception:                                    # FSC-0080: the window waits for this – it goes on without
+                log.exception("Projektsuche")
+                entries = None
             b.project.emit(rec, entries)
         threading.Thread(target=lookup, name="project-lookup", daemon=True).start()
         self._status_timer.start()
@@ -220,10 +224,18 @@ class ProjectMixin:
     def _project_found(self, rec, entries):
         if self._closed:
             return
-        self._rec, self._entries = rec, entries
+        self._rec, self._entries = rec, entries or []
         if not rec.get("sha256"):
             self._request_hash()
-        self._resolve_now()
+        if entries is None:
+            self._not_readable()
+        else:
+            self._resolve_now()
+
+    def _not_readable(self):
+        self._start_new(quiet=True, instead=False)
+        self.notice.show_notice("broken", _("Die Projektdatei ist unlesbar und wurde nicht geladen."),
+                                [("ignore", _("Neu beginnen"))])
 
     def _hash_event(self, result):
         if self._closed or self._rec is None:
@@ -319,8 +331,8 @@ class ProjectMixin:
         return self._pstate == "verify"
 
     def _project_awaited(self) -> bool:
-        """FSC-0080: the clip is not known yet – its project is checked, or boxes of the preview wait for it: no export, no still."""
-        return self._pstate == "verify" or self._pstate == "loading" and any(self._boxes_there[:2])
+        """FSC-0080: the clip is not known yet – its project is looked for or checked: no export, no still."""
+        return self._pstate in ("loading", "verify")
 
     def _export_ready(self) -> bool:
         if self._project_awaited():
@@ -367,7 +379,7 @@ class ProjectMixin:
         if got is None:
             return None
         state, extra, view, notes = got
-        self._ploading = True
+        self._ploading, before = True, (self._state(), self._project_extra())
         try:
             self._apply_project_extra(extra)
             if state.crop_key == "content" and self.crop_box.findData("content") < 0:
@@ -380,6 +392,12 @@ class ProjectMixin:
             self._crop_chosen = True                              # a project's crop (or none) is the user's choice
             self.history = sequence.History(self._state())
             self._refresh_undo()
+        except Exception:                                         # FSC-0080: as a file that cannot be read, and nothing half done
+            log.exception("Projektdatei nicht anwendbar")
+            self._apply_failed = True
+            self._apply_project_extra(before[1])
+            self._apply(before[0])
+            return None
         finally:
             self._ploading = False
         if "parts" in notes:
@@ -406,9 +424,7 @@ class ProjectMixin:
             self._take_sound()
             return
         if data is None:
-            self._start_new(quiet=True, instead=False)
-            self.notice.show_notice("broken", _("Die Projektdatei ist unlesbar und wurde nicht geladen."),
-                                    [("ignore", _("Neu beginnen"))])
+            self._not_readable()
             return
         if projectsave.sha(raw) != entry.hash:                   # written since the folder was looked through
             now = project.Entry(entry.path, data, projectsave.sha(raw),
@@ -1060,8 +1076,9 @@ class ProjectMixin:
     def _boxes_come(self, boxes, waits: bool):
         there, on, _taken = self._boxes_there if waits else ((), False, None)
         self._boxes_there = [*there, *boxes[0]], on or boxes[1], boxes[2]
-        if waits:
-            self._inspector_refresh()
+        if waits and any(boxes[:2]):                              # this window may close before: the next one has them
+            there, on = self._reg.boxes_waiting.get(self._src_key(), ((), False))
+            self._reg.boxes_waiting[self._src_key()] = [*there, *boxes[0]], on or boxes[1]
 
     def boxes_from(self, seen):
         """FSC-0080: this window comes to the front, or the preview ``seen`` of its recording goes: what was made there
@@ -1077,7 +1094,11 @@ class ProjectMixin:
     def _take_boxes(self):
         """FSC-0080: the boxes made in the preview are here too, whatever the project has; one that lies there already is not
         put there twice."""
-        boxes, on, taken = self._boxes_there
+        waiting = self._reg.boxes_waiting
+        there, held = waiting.get(self._src_key(), ((), False))
+        if self._pstate == "bound":                               # a project has them now
+            waiting.pop(self._src_key(), None)
+        boxes, on, taken = [*there, *self._boxes_there[0]], held or self._boxes_there[1], self._boxes_there[2]
         have, new = [keptboxes.place(b) for b in self.preview.boxes if clipedit.box_window(b) is None], []
         for b in boxes:
             if keptboxes.place(b) not in have:
@@ -1089,7 +1110,7 @@ class ProjectMixin:
             self.preview.add_box(b, select=False)
         if taken is not None:
             taken()
-            self._boxes_there = boxes, on, None
+        self._boxes_there = boxes, on, None
         if new:
             self.status.setText(_("Zensur-Kästen aus der Vorschau übernommen: {n}.", n=len(new)))
         self._inspector_refresh()
@@ -1121,8 +1142,10 @@ class ProjectMixin:
             self._heard_anew()
 
     def _differs(self, start, end) -> bool:
-        return not (len(self.parts) == 1 and abs(self.parts[0].start - start) < 0.05
-                    and abs(self.parts[0].end - end) < 0.05)
+        """Another range than the one clip there is – as exact as a project keeps it (milliseconds)."""
+        end = min(self.info.duration, end)
+        return not (len(self.parts) == 1 and abs(self.parts[0].start - start) < 0.00051
+                    and abs(self.parts[0].end - end) < 0.00051)
 
     def _offer_take_over(self):
         start, end, _pos = self._pending_take_over
