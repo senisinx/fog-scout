@@ -3423,7 +3423,6 @@ EN = {
     "Fog Scout · Editor": "Fog Scout · Editor",
     "Hier lässt sich nichts teilen – der Abspielkopf steht auf einer Clip-Grenze.": "Nothing to split here – the playhead sits on a clip edge.",
     "Hier teilen": "Split here",
-    "Inspector": "Inspector",
     "Inspector ein-/ausblenden.": "Show/hide the inspector.",
     "Keine Aufnahmen – OBS-Aufnahmen und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.": "No recordings – OBS recordings and clips appear here, “Import” brings in another video file.",
     "Keine Clips auf der Zeitleiste.": "No clips on the timeline.",
@@ -3770,8 +3769,6 @@ EN = {
         "Drag the frame at the clip's end in the preview.",
     "Der Clip zeigt wieder das ganze Bild.":
         "The clip shows the whole picture again.",
-    "Effekte":
-        "Effects",
     "Effekte entfernen":
         "Remove effects",
     "Ein fester Ausschnitt: Start und Ende gleich – der End-Ausschnitt folgt dem Start.":
@@ -5917,4 +5914,34 @@ EN = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "The bar stands at the top in the middle. “Own position” puts it somewhere else.",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "Nothing deleted: {file} is no longer there or is a different file by now.",
+    # FSC-0080: the column on the right of the big editor
+    "Text & Zoom": "Text & zoom",
+    "Mehr": "More",
+    "Namen und anderes im Bild verdecken": "Cover names and other things in the picture",
+    "Text, Pfeile und Formen, dazu die Kamerafahrt": "Text, arrows and shapes, and the camera move",
+    "Tonquellen und Musik": "Sound sources and music",
+    "Alle übrigen Funktionen": "All other functions",
+    "Tempo und rückwärts": "Speed and reverse",
+    "Helligkeit und Farbe": "Brightness and colour",
+    "Ausschnitt und Blenden": "Crop and fades",
+    "Mehr Material": "More material",
+    "Eingaben einblenden": "Show inputs",
+    "Finden": "Find",
+    "Marken und Momente": "Marks and moments",
+    "KI und Vorlagen": "AI and templates",
+    "Ausgabe": "Output",
+    "Short mit Untertiteln": "Short with subtitles",
+    "Format und Qualität": "Format and quality",
+    "Einen Clip auf der Zeitleiste anklicken.": "Click a clip on the timeline.",
+    "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "There are no recorded inputs for this recording.",
+    "Diese Regler gelten für das Format „Short (9:16)“.": "These controls are for the format “Short (9:16)”.",
+    "Format „Short (9:16)“ einstellen": "Set format “Short (9:16)”",
+    "Das Format bleibt „Short (9:16)“ – ändern unter „Format und Qualität“.":
+        "The format stays “Short (9:16)” – change it under “Format and quality”.",
+    "Gilt für Clip {n}.": "Applies to clip {n}.",
+    "Gilt für den Clip unter dem Abspielkopf.": "Applies to the clip under the playhead.",
+    "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.":
+        "Result of the request to {ki}: under “More” → “AI and templates”.",
+    "Vorher prüfen lassen: KI und Vorlagen …": "Have it checked first: AI and templates …",
+    "Zensur-Kästen aus der Vorschau übernommen: {n}.": "Censor boxes taken over from the preview: {n}.",
 }

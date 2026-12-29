@@ -1620,7 +1620,7 @@ class RecordingsTab:
                 return
             win = self._clip_window(src, path, seen=seen)
         if at is not None and win.info.ok:
-            win.take_over(*at, sound=seen.sound_over() if seen is not None else None)
+            win.take_over(*at, **self._seen_over(seen))
         self._editor_show(win)
 
     def _clip_editable(self, c, quiet=False):
@@ -2050,7 +2050,7 @@ class RecordingsTab:
             return
         win = self._editor_for(path) or self._clip_window(r, path, seen=seen)
         if at is not None and win.info.ok:
-            win.take_over(*at, sound=seen.sound_over() if seen is not None else None)
+            win.take_over(*at, **self._seen_over(seen))
         self._editor_show(win)
 
     # ---- "Aufnahmen nachtragen …": videos in the folder that no index entry names
@@ -2414,6 +2414,11 @@ class RecordingsTab:
     def _boxes_kept(self) -> list:
         from .keptboxes import remembered
         return remembered(self.settings.get("clip_censor_boxes"), self.settings.get("clip_censor_formats"))
+
+    @staticmethod
+    def _seen_over(seen) -> dict:
+        """FSC-0080: what an editor goes on with from the preview ``seen``, also one that is open already."""
+        return {} if seen is None else {"sound": seen.sound_over(), "boxes": seen.boxes_over()}
 
     def _clip_window(self, r, path, **extra):
         """The compact editor (``compact=True``, beside a table) or, 1.16, the full editor window

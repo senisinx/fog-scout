@@ -232,6 +232,7 @@ def test_the_tempo_box_shows_the_tempo_of_the_marked_clip(qapp, clip, tmp_path):
     clip section is not shown at all."""
     win = _window(qapp, clip, tmp_path)
     try:
+        win.set_page("speed")
         win.goto(4.0)
         win.split_at_playhead()
         assert win.timeline.selection == 1 and win.sections["clip"].isVisibleTo(win)
@@ -459,6 +460,8 @@ def test_the_editor_has_library_viewer_inspector_and_timeline(qapp, clip, tmp_pa
             assert win.timeline.mapTo(win, win.timeline.rect().topLeft()).y() > win.preview.mapTo(win, win.preview.rect().bottomLeft()).y()
             assert win.preview.width() >= 400 and win.timeline._track_width() >= 500
             inside(win)
+        win.set_page("sound")
+        _pump(qapp, lambda: False, 0.3)
         shown = [k for k in win.mix_boxes if win.mix_boxes[k].isVisibleTo(win)]
         box_y = [win.mix_boxes[k].mapTo(win, win.mix_boxes[k].rect().topLeft()).y() for k in shown]
         assert len(shown) >= 3 and len(set(box_y)) == len(box_y)                          # one source per line

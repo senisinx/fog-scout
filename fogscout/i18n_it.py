@@ -4633,8 +4633,6 @@ T = {
         'Niente da dividere qui – la testina è sul bordo di una clip.',
     'Hier teilen':
         'Dividi qui',
-    'Inspector':
-        'Ispettore',
     'Inspector ein-/ausblenden.':
         "Mostra/nascondi l'ispettore.",
     'Keine Aufnahmen – OBS-Aufnahmen und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
@@ -5151,8 +5149,6 @@ T = {
         "Trascina la cornice alla fine della clip nell'anteprima.",
     'Der Clip zeigt wieder das ganze Bild.':
         "La clip mostra di nuovo l'intera immagine.",
-    'Effekte':
-        'Effetti',
     'Effekte entfernen':
         'Rimuovi effetti',
     'Ein fester Ausschnitt: Start und Ende gleich – der End-Ausschnitt folgt dem Start.':
@@ -5922,7 +5918,7 @@ T = {
     'Eine halb durchsichtige dunkle Fläche hinter der Karte.':
         "Un'area scura semitrasparente dietro la scheda.",
     'Eingaben im Export zeigen':
-        "Mostra gli input nell'esportazione",
+        "Input nell'esportazione",
     'Höhe der Karte im Verhältnis zur Bildhöhe.':
         "Altezza della scheda rispetto all'altezza dell'immagine.",
     'Welche Ansicht die Karte zeigt – automatisch das Gerät, das gerade benutzt wurde.':
@@ -5948,7 +5944,7 @@ T = {
     'Kein Leerlauf gefunden.':
         'Nessun tratto inattivo trovato.',
     'Ladebildschirm abschneiden':
-        'Taglia la schermata di caricamento',
+        'Taglia il caricamento',
     'Leerlauf kürzen':
         'Taglia i tempi morti',
     'Momente':
@@ -7483,4 +7479,34 @@ T = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "La barra sta in alto al centro. «Posizione personalizzata» la mette altrove.",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "Nessun file eliminato: {file} non c'è più o nel frattempo è un altro file.",
+    # FSC-0080: the column on the right of the big editor
+    "Text & Zoom": "Testo e zoom",
+    "Mehr": "Altro",
+    "Namen und anderes im Bild verdecken": "Copre nomi e altro nell'immagine",
+    "Text, Pfeile und Formen, dazu die Kamerafahrt": "Testo, frecce e forme, più il movimento di camera",
+    "Tonquellen und Musik": "Sorgenti audio e musica",
+    "Alle übrigen Funktionen": "Tutte le altre funzioni",
+    "Tempo und rückwärts": "Velocità e riproduzione inversa",
+    "Helligkeit und Farbe": "Luminosità e colore",
+    "Ausschnitt und Blenden": "Ritaglio e dissolvenze",
+    "Mehr Material": "Altro materiale",
+    "Eingaben einblenden": "Mostra gli input",
+    "Finden": "Trova",
+    "Marken und Momente": "Marcatori e momenti",
+    "KI und Vorlagen": "IA e modelli",
+    "Ausgabe": "Uscita",
+    "Short mit Untertiteln": "Short con sottotitoli",
+    "Format und Qualität": "Formato e qualità",
+    "Einen Clip auf der Zeitleiste anklicken.": "Fai clic su una clip nella timeline.",
+    "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "Per questa registrazione non ci sono input registrati.",
+    "Diese Regler gelten für das Format „Short (9:16)“.": "Questi comandi valgono per il formato «Short (9:16)».",
+    "Format „Short (9:16)“ einstellen": "Imposta «Short (9:16)»",
+    "Das Format bleibt „Short (9:16)“ – ändern unter „Format und Qualität“.":
+        "Il formato resta «Short (9:16)» – si cambia in «Formato e qualità».",
+    "Gilt für Clip {n}.": "Vale per la clip {n}.",
+    "Gilt für den Clip unter dem Abspielkopf.": "Vale per la clip sotto l'indicatore di riproduzione.",
+    "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.":
+        "Risultato della richiesta a {ki}: in «Altro» → «IA e modelli».",
+    "Vorher prüfen lassen: KI und Vorlagen …": "Prima far controllare: IA e modelli …",
+    "Zensur-Kästen aus der Vorschau übernommen: {n}.": "Riquadri di censura ripresi dall'anteprima: {n}.",
 }

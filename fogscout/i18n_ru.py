@@ -4219,15 +4219,15 @@ T = {
     '{when}: {n} Runden ({k} Killer, {s} Survivor)':
         '{when}: раунды: {n} (убийца {k}, выживший {s})',
     '1 s ab Abspielkopf':
-        '1 с от позиции воспроизведения',
+        '1 с отсюда',
     '10 s ab Abspielkopf':
-        '10 с от позиции воспроизведения',
+        '10 с отсюда',
     '100 % = unverändert.':
         '100 % = без изменений.',
     '3 s ab Abspielkopf':
-        '3 с от позиции воспроизведения',
+        '3 с отсюда',
     '5 s ab Abspielkopf':
-        '5 с от позиции воспроизведения',
+        '5 с отсюда',
     '9:16 (Hochformat)':
         '9:16 (вертикально)',
     'Alle Bilder':
@@ -4633,8 +4633,6 @@ T = {
         'Здесь нечего разрезать — позиция воспроизведения на краю клипа.',
     'Hier teilen':
         'Разрезать здесь',
-    'Inspector':
-        'Инспектор',
     'Inspector ein-/ausblenden.':
         'Показать/скрыть инспектор.',
     'Keine Aufnahmen – OBS-Aufnahmen und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
@@ -5151,8 +5149,6 @@ T = {
         'Тяните рамку в конце клипа в предпросмотре.',
     'Der Clip zeigt wieder das ganze Bild.':
         'Клип снова показывает всё изображение.',
-    'Effekte':
-        'Эффекты',
     'Effekte entfernen':
         'Удалить эффекты',
     'Ein fester Ausschnitt: Start und Ende gleich – der End-Ausschnitt folgt dem Start.':
@@ -7483,4 +7479,33 @@ T = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "Полоса стоит сверху посередине. «Своя позиция» ставит её в другое место.",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "Ничего не удалено: файла {file} больше нет или теперь это другой файл.",
+    # FSC-0080: the column on the right of the big editor
+    "Text & Zoom": "Текст и зум",
+    "Mehr": "Ещё",
+    "Namen und anderes im Bild verdecken": "Скрыть имена и другое на картинке",
+    "Text, Pfeile und Formen, dazu die Kamerafahrt": "Текст, стрелки и фигуры, а также движение камеры",
+    "Tonquellen und Musik": "Источники звука и музыка",
+    "Alle übrigen Funktionen": "Все остальные функции",
+    "Tempo und rückwärts": "Скорость и обратный ход",
+    "Helligkeit und Farbe": "Яркость и цвет",
+    "Ausschnitt und Blenden": "Кадрирование и переходы",
+    "Mehr Material": "Ещё материал",
+    "Eingaben einblenden": "Показать нажатия",
+    "Finden": "Поиск",
+    "Marken und Momente": "Метки и моменты",
+    "KI und Vorlagen": "ИИ и шаблоны",
+    "Ausgabe": "Вывод",
+    "Short mit Untertiteln": "Short с субтитрами",
+    "Format und Qualität": "Формат и качество",
+    "Einen Clip auf der Zeitleiste anklicken.": "Щёлкните клип на шкале времени.",
+    "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "Для этой записи нет записанных нажатий.",
+    "Diese Regler gelten für das Format „Short (9:16)“.": "Эти настройки относятся к формату «Short (9:16)».",
+    "Format „Short (9:16)“ einstellen": "Выбрать «Short (9:16)»",
+    "Das Format bleibt „Short (9:16)“ – ändern unter „Format und Qualität“.":
+        "Формат остаётся «Short (9:16)» – изменить можно в «Формат и качество».",
+    "Gilt für Clip {n}.": "Относится к клипу {n}.",
+    "Gilt für den Clip unter dem Abspielkopf.": "Относится к клипу под указателем воспроизведения.",
+    "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.": "Результат запроса к {ki}: «Ещё» → «ИИ и шаблоны».",
+    "Vorher prüfen lassen: KI und Vorlagen …": "Сначала проверить: ИИ и шаблоны …",
+    "Zensur-Kästen aus der Vorschau übernommen: {n}.": "Области цензуры взяты из предпросмотра: {n}.",
 }

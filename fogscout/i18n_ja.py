@@ -4633,8 +4633,6 @@ T = {
         'ここでは分割するものがありません – 再生ヘッドがクリップの端にあります。',
     'Hier teilen':
         'ここで分割',
-    'Inspector':
-        'インスペクター',
     'Inspector ein-/ausblenden.':
         'インスペクターを表示/非表示にします。',
     'Keine Aufnahmen – OBS-Aufnahmen und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
@@ -5151,8 +5149,6 @@ T = {
         'プレビューでクリップの終了時点のフレームをドラッグしてください。',
     'Der Clip zeigt wieder das ganze Bild.':
         'クリップは再び画像全体を表示します。',
-    'Effekte':
-        'エフェクト',
     'Effekte entfernen':
         'エフェクトを削除',
     'Ein fester Ausschnitt: Start und Ende gleich – der End-Ausschnitt folgt dem Start.':
@@ -7483,4 +7479,32 @@ T = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "バーは上部中央に表示されます。「独自の位置」で別の場所に置けます。",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "何も削除していません：{file} はもう存在しないか、別のファイルに変わっています。",
+    # FSC-0080: the column on the right of the big editor
+    "Text & Zoom": "文字とズーム",
+    "Mehr": "その他",
+    "Namen und anderes im Bild verdecken": "画面の名前などを隠す",
+    "Text, Pfeile und Formen, dazu die Kamerafahrt": "文字、矢印、図形とカメラの動き",
+    "Tonquellen und Musik": "音源と音楽",
+    "Alle übrigen Funktionen": "そのほかのすべての機能",
+    "Tempo und rückwärts": "速度と逆再生",
+    "Helligkeit und Farbe": "明るさと色",
+    "Ausschnitt und Blenden": "切り抜きとフェード",
+    "Mehr Material": "素材を追加",
+    "Eingaben einblenden": "入力を表示",
+    "Finden": "探す",
+    "Marken und Momente": "マークと場面",
+    "KI und Vorlagen": "AIとテンプレート",
+    "Ausgabe": "出力",
+    "Short mit Untertiteln": "字幕つきショート",
+    "Format und Qualität": "形式と画質",
+    "Einen Clip auf der Zeitleiste anklicken.": "タイムラインのクリップをクリックしてください。",
+    "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "この録画には入力の記録がありません。",
+    "Diese Regler gelten für das Format „Short (9:16)“.": "これらの設定は「ショート（9:16）」形式用です。",
+    "Format „Short (9:16)“ einstellen": "「ショート（9:16）」にする",
+    "Das Format bleibt „Short (9:16)“ – ändern unter „Format und Qualität“.": "形式は「ショート（9:16）」のままです。変更は「形式と画質」で。",
+    "Gilt für Clip {n}.": "クリップ {n} に適用。",
+    "Gilt für den Clip unter dem Abspielkopf.": "再生ヘッドの下のクリップに適用。",
+    "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.": "{ki} への依頼の結果：「その他」→「AIとテンプレート」。",
+    "Vorher prüfen lassen: KI und Vorlagen …": "先に確認：AIとテンプレート …",
+    "Zensur-Kästen aus der Vorschau übernommen: {n}.": "プレビューから引き継いだ検閲枠：{n}。",
 }

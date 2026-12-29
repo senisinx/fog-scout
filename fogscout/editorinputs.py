@@ -22,7 +22,7 @@ from .qt_common import guard_wheel
 
 CORNER_LABELS = {"bottom_left": N_("unten links"), "bottom_right": N_("unten rechts"), "top_left": N_("oben links"),
                  "top_right": N_("oben rechts")}
-LAYOUT_LABELS = {"auto": N_("Automatisch (zuletzt benutztes Gerät)"), "keyboard": N_("Tastatur und Maus"),
+LAYOUT_LABELS = {"auto": N_("Automatisch"), "keyboard": N_("Tastatur und Maus"),
                  "gamepad": N_("Gamepad")}
 
 

@@ -1,5 +1,6 @@
 tests/test_clip_window.py
 tests/test_editor.py
+tests/test_editor_column.py
 tests/test_export_for.py
 tests/test_guards.py
 tests/test_image_window.py

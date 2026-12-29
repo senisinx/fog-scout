@@ -4633,8 +4633,6 @@ T = {
         '此处无法分割：播放头位于片段边缘。',
     'Hier teilen':
         '在此分割',
-    'Inspector':
-        '检查器',
     'Inspector ein-/ausblenden.':
         '显示/隐藏检查器。',
     'Keine Aufnahmen – OBS-Aufnahmen und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
@@ -5151,8 +5149,6 @@ T = {
         '在预览中拖动片段结束处的画框。',
     'Der Clip zeigt wieder das ganze Bild.':
         '片段重新显示整个画面。',
-    'Effekte':
-        '效果',
     'Effekte entfernen':
         '移除效果',
     'Ein fester Ausschnitt: Start und Ende gleich – der End-Ausschnitt folgt dem Start.':
@@ -7483,4 +7479,32 @@ T = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "横条位于顶部中间。“自定义位置”可将其放到别处。",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "未删除任何内容：{file} 已不存在，或现在已是另一个文件。",
+    # FSC-0080: the column on the right of the big editor
+    "Text & Zoom": "文字和缩放",
+    "Mehr": "更多",
+    "Namen und anderes im Bild verdecken": "遮住画面中的名字等内容",
+    "Text, Pfeile und Formen, dazu die Kamerafahrt": "文字、箭头和形状，以及镜头移动",
+    "Tonquellen und Musik": "声音来源和音乐",
+    "Alle übrigen Funktionen": "所有其他功能",
+    "Tempo und rückwärts": "速度和倒放",
+    "Helligkeit und Farbe": "亮度和颜色",
+    "Ausschnitt und Blenden": "裁剪和淡入淡出",
+    "Mehr Material": "更多素材",
+    "Eingaben einblenden": "显示按键操作",
+    "Finden": "查找",
+    "Marken und Momente": "标记和精彩时刻",
+    "KI und Vorlagen": "AI 和模板",
+    "Ausgabe": "输出",
+    "Short mit Untertiteln": "带字幕的短视频",
+    "Format und Qualität": "格式和质量",
+    "Einen Clip auf der Zeitleiste anklicken.": "请点击时间轴上的一个片段。",
+    "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "此录像没有记录按键操作。",
+    "Diese Regler gelten für das Format „Short (9:16)“.": "这些设置用于“短视频（9:16）”格式。",
+    "Format „Short (9:16)“ einstellen": "设为“短视频（9:16）”",
+    "Das Format bleibt „Short (9:16)“ – ändern unter „Format und Qualität“.": "格式仍为“短视频（9:16）”，可在“格式和质量”中更改。",
+    "Gilt für Clip {n}.": "应用于片段 {n}。",
+    "Gilt für den Clip unter dem Abspielkopf.": "应用于播放头所在的片段。",
+    "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.": "向 {ki} 请求的结果：“更多”→“AI 和模板”。",
+    "Vorher prüfen lassen: KI und Vorlagen …": "先进行检查：AI 和模板 …",
+    "Zensur-Kästen aus der Vorschau übernommen: {n}.": "已从预览带入打码框：{n} 个。",
 }

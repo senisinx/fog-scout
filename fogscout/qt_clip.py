@@ -93,6 +93,16 @@ def _qimage(img) -> QImage:
 _Channel = Channel                # 1.38.3: moved to qt_common (the image editor uses it too)
 
 
+class Choice(QComboBox):
+    """A choice box whose open list is as wide as its longest entry (FSC-0080: the box itself may be narrower)."""
+
+    def showPopup(self):
+        view = self.view()
+        view.ensurePolished()
+        view.setMinimumWidth(view.sizeHintForColumn(0) + 2 * view.frameWidth() + view.verticalScrollBar().sizeHint().width())
+        super().showPopup()
+
+
 class _Bridge(Bridge):
     """What the worker threads hand to the window. 1.8.66 (user: "das Programm crasht ab und zu, wenn ich Videos
     öffne"): this was a QObject whose signals the threads emitted – a window closed (another recording picked in
@@ -1635,6 +1645,7 @@ class ClipBase(QWidget):
         self.preview.set_boxes(self._censor_boxes)
         self.preview.last_time = [list(b) for b in self._censor_boxes] if self._labels_boxes() else []
         self._boxes_seen = [list(b) for b in self.preview.boxes]
+        self._boxes_given = [keptboxes.place(b) for b in self.preview.boxes]     # FSC-0080: … not drawn here (boxes_over)
         self.preview.set_look(self._censor_on, self._censor_style)
         self._boxes_to_check()
         if not self.info.ok or not self.ffmpeg:
@@ -1712,7 +1723,7 @@ class ClipBase(QWidget):
         """A choice box: no mouse wheel (guard_wheel), no keyboard focus – like the buttons the keys stay with the
         window. A box picked with the mouse kept the focus and took the window's keys: Home/End set the tempo to
         ×0.25/×4 or the crop to none/4:5, letters picked an item ("A" on a fade: "aus"), Space opened it."""
-        box = guard_wheel(QComboBox())
+        box = guard_wheel(Choice())
         box.setFocusPolicy(Qt.NoFocus)
         return box
 
@@ -2249,6 +2260,12 @@ class ClipBase(QWidget):
         return {"censor_boxes": [list(b) + own for b in self.preview.boxes]
                 + [e for e in kept if not self._keep.near(there, keptboxes.here(e, self._part))],
                 "kept_known": known + kept, "censor_on": on or self._censor_on, "censor_style": self._censor_style}
+
+    def boxes_over(self) -> tuple:
+        """FSC-0080: … and the boxes made here since it was opened or last asked for them, as drawn; whether they hide."""
+        new = [list(b) for b in self.preview.boxes if keptboxes.place(b) not in self._boxes_given]
+        self._boxes_given = [keptboxes.place(b) for b in self.preview.boxes]
+        return new, self._censor_on
 
     def sound_over(self) -> tuple:
         """FSC-0080: … and with what sound (take_over): what is on, how loud, and which of it was chosen here since it was last
@@ -3047,9 +3064,13 @@ class ClipBase(QWidget):
         for purpose in ("fast", "exact", "discord25", "discord50", "gif"):
             if self._offers(purpose):
                 entry(files, purpose)
+        self._menu_more(menu)
         self._menu, btn = menu, self._menu_btn()
         at = btn.mapToGlobal(btn.rect().bottomRight())
         menu.popup(QPoint(at.x() - menu.sizeHint().width(), at.y() + 3))
+
+    def _menu_more(self, menu):
+        """A subclass adds what else belongs before sharing (the editor: where its check is)."""
 
     def _export_as(self, purpose=None) -> tuple:
         """(format, target size) of an export for ``purpose`` – without one, as set in the section Export. Whoever asks what will

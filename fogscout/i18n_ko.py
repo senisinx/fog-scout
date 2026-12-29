@@ -4633,8 +4633,6 @@ T = {
         '여기서는 분할할 것이 없습니다 – 재생 헤드가 클립 가장자리에 있습니다.',
     'Hier teilen':
         '여기서 분할',
-    'Inspector':
-        '인스펙터',
     'Inspector ein-/ausblenden.':
         '인스펙터 표시/숨기기.',
     'Keine Aufnahmen – OBS-Aufnahmen und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
@@ -5151,8 +5149,6 @@ T = {
         '미리 보기에서 클립 끝 지점의 프레임을 끄세요.',
     'Der Clip zeigt wieder das ganze Bild.':
         '클립이 다시 화면 전체를 표시합니다.',
-    'Effekte':
-        '효과',
     'Effekte entfernen':
         '효과 제거',
     'Ein fester Ausschnitt: Start und Ende gleich – der End-Ausschnitt folgt dem Start.':
@@ -7483,4 +7479,32 @@ T = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "막대는 위쪽 가운데에 있습니다. ‘사용자 지정 위치’로 다른 곳에 둘 수 있습니다.",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "삭제된 항목이 없습니다: {file}이(가) 더 이상 없거나 이제 다른 파일입니다.",
+    # FSC-0080: the column on the right of the big editor
+    "Text & Zoom": "텍스트·확대",
+    "Mehr": "더보기",
+    "Namen und anderes im Bild verdecken": "화면의 이름 등을 가립니다",
+    "Text, Pfeile und Formen, dazu die Kamerafahrt": "텍스트, 화살표, 도형과 카메라 이동",
+    "Tonquellen und Musik": "소리 소스와 음악",
+    "Alle übrigen Funktionen": "나머지 모든 기능",
+    "Tempo und rückwärts": "속도와 역재생",
+    "Helligkeit und Farbe": "밝기와 색",
+    "Ausschnitt und Blenden": "자르기와 페이드",
+    "Mehr Material": "추가 자료",
+    "Eingaben einblenden": "입력 표시",
+    "Finden": "찾기",
+    "Marken und Momente": "표시와 순간",
+    "KI und Vorlagen": "AI와 템플릿",
+    "Ausgabe": "출력",
+    "Short mit Untertiteln": "자막 있는 쇼츠",
+    "Format und Qualität": "형식과 화질",
+    "Einen Clip auf der Zeitleiste anklicken.": "타임라인에서 클립을 클릭하세요.",
+    "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "이 녹화에는 기록된 입력이 없습니다.",
+    "Diese Regler gelten für das Format „Short (9:16)“.": "이 설정은 ‘쇼츠(9:16)’ 형식에 적용됩니다.",
+    "Format „Short (9:16)“ einstellen": "‘쇼츠(9:16)’로 설정",
+    "Das Format bleibt „Short (9:16)“ – ändern unter „Format und Qualität“.": "형식은 ‘쇼츠(9:16)’로 유지됩니다. ‘형식과 화질’에서 바꿀 수 있습니다.",
+    "Gilt für Clip {n}.": "클립 {n}에 적용됩니다.",
+    "Gilt für den Clip unter dem Abspielkopf.": "재생 헤드 아래의 클립에 적용됩니다.",
+    "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.": "{ki} 요청 결과: ‘더보기’ → ‘AI와 템플릿’.",
+    "Vorher prüfen lassen: KI und Vorlagen …": "먼저 검사: AI와 템플릿 …",
+    "Zensur-Kästen aus der Vorschau übernommen: {n}.": "미리보기에서 가져온 가리기 상자: {n}개.",
 }

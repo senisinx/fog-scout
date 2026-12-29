@@ -22,7 +22,7 @@ from types import SimpleNamespace
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton
 
-from . import filehash, project, projectsave, sequence
+from . import clipedit, filehash, keptboxes, project, projectsave, sequence
 from .editormontage import QUESTIONS
 from .projectsave import source_meta
 from .i18n import _
@@ -142,6 +142,7 @@ class ProjectMixin:
         self._local_kept = None           # (slot, content hash, seq) last handed to the local copies (Autosave off)
         self._pending_take_over = None
         self._sound_there = None          # FSC-0080: the sound of the preview it goes on from (_take_sound)
+        self._boxes_there = [], False     # … and the boxes made there (_take_boxes)
         self._manual_seq = None
         self._migrated_from = None
         self._closing_asked = False
@@ -1009,8 +1010,8 @@ class ProjectMixin:
                 [("nothing", _("Nichts tun")), ("as_new", _("Als neues Projekt speichern"))])
 
     # ---- the hand-over from the compact editor (F1, 6.2)
-    def take_over(self, start: float, end: float, pos: float, sound=None):
-        """The preview's range, and its ``sound`` (sound_over) – both once the project is known."""
+    def take_over(self, start: float, end: float, pos: float, sound=None, boxes=None):
+        """The preview's range, its ``sound`` (sound_over) and ``boxes`` (boxes_over) – all once the project is known."""
         if not self.info.ok:
             return
         waits = self._pstate in ("loading", "verify")
@@ -1020,6 +1021,8 @@ class ProjectMixin:
                 chosen = chosen | self._sound_there[2]
             self._sound_there = on, vol, chosen
             self._sound_set -= chosen
+        if boxes is not None:
+            self._boxes_there = [*(self._boxes_there[0] if waits else ()), *boxes[0]], boxes[1]
         if waits:
             self._pending_take_over = (start, end, pos)
             return
@@ -1031,10 +1034,25 @@ class ProjectMixin:
             return
         self._apply_take_over(start, end, pos)
 
+    def _take_boxes(self):
+        """FSC-0080: the boxes made in the preview are here too, whatever the project has; one that lies there already is not
+        put there twice."""
+        boxes, on = self._boxes_there
+        have = [keptboxes.place(b) for b in self.preview.boxes if clipedit.box_window(b) is None]
+        new = [b for b in boxes if keptboxes.place(b) not in have]
+        if not new:
+            return
+        if on and not self.censor_box.isChecked():
+            self.censor_box.setChecked(True)
+        for b in new:
+            self.preview.add_box(b, select=False)
+        self.status.setText(_("Zensur-Kästen aus der Vorschau übernommen: {n}.", n=len(new)))
+
     def _take_sound(self, new=False):
         """FSC-0080: the sound of the preview, for the state shown now – after its baseline is known: a change of it, to be saved.
         Without a project (``new``) all of it; a project keeps its own but for what was chosen in the preview, and what is off
         there is off. What was chosen in this window since stays."""
+        self._take_boxes()
         if self._sound_there is None or self._montage:            # by now it has other recordings too
             return
         on, vol, chosen = self._sound_there

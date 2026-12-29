@@ -63,11 +63,17 @@ def control(w, name):
 
 
 def ways(w):
-    """Every place of the column, opened as a hand does; a folded part of it costs the second click."""
-    for b in w.mode_btns.values():
+    """(place of the column, clicks it took): the four buttons, and what „Mehr“ lists."""
+    for b in w.page_bar.btns.values():
         b.click()
-        w.app.processEvents()
-        yield b
+        yield b, 1
+    for b in w.more_btns.values():
+        w.page_bar.btns["more"].click()
+        assert b.isVisibleTo(w)
+        mode = w.mode_box.currentIndex()
+        b.click()
+        yield b, 2
+        w.mode_box.setCurrentIndex(mode)                  # „Short“ sets its format
 
 
 def every_state(w, look, monkeypatch):
@@ -105,7 +111,7 @@ def test_every_function_the_column_had_is_reached_with_two_clicks(win, monkeypat
     def look():
         for sec in win.sections.values():                                # the worst case: all folded
             sec.set_folded(True)
-        for _place in ways(win):
+        for _place, clicks in ways(win):
             for name in sorted(missing):
                 try:
                     w = control(win, name)
@@ -117,7 +123,7 @@ def test_every_function_the_column_had_is_reached_with_two_clicks(win, monkeypat
                 folded = home.is_folded()
                 if folded:
                     home.head.click()
-                if w.isVisibleTo(win):
+                if w.isVisibleTo(win) and clicks + folded <= 2:
                     missing.discard(name)
                 if folded:
                     home.set_folded(True)
@@ -139,6 +145,7 @@ def test_the_list_names_every_control_of_the_column(win, monkeypatch):
                 pass
         for sec in win.sections.values():
             known.add(sec.head)
+        known |= {*win.page_bar.btns.values(), *win.more_btns.values(), win.back_btn, win.short_mode_btn}      # the ways there
         for kind in (QAbstractButton, QAbstractSlider, QComboBox, QLineEdit, QListWidget):
             for w in win.inspector.findChildren(kind):
                 inner = any(isinstance(p, (QComboBox, QListWidget)) for p in _parents(w)) or w.metaObject().className() == "QScrollBar"
