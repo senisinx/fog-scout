@@ -231,7 +231,7 @@ def test_without_discord_the_editors_file_has_none_and_the_f8_clip_keeps_its_tra
     mix = {"dbd": 1.0, "discord": 0.0, "mic": 1.0, "other": 1.0}
     graph, amap = obsrec.audio_graph(5, mix)
     assert amap == "[aout]" and "[0:a:2]" not in graph and "[0:a:0]" not in graph and graph.count("[0:a:") == 3
-    maps, _codec = obsrec.clip_sound_args(5, ("dbd", "mic", "other"))
+    maps, _codec = obsrec.clip_sound_args(5, ("dbd", "mic", "other"), 31)
     assert "[0:a:2]" not in maps[1] and "0:a:2" in maps
 
 

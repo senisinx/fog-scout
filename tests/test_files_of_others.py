@@ -350,6 +350,7 @@ def test_quitting_does_not_wait_for_an_ffmpeg_that_hangs(tmp_path, monkeypatch, 
     clip all the same, whole when it was not cut."""
     monkeypatch.setattr(obsrec, "CLIP_QUIT_S", 0.5, raising=False)
     monkeypatch.setattr(obsrec, "tracks_fit", lambda *a: True)
+    monkeypatch.setattr(R, "_written_tracks", lambda self, c: 31)
     monkeypatch.setattr(R, "_sure_for", lambda self, t: 900.0)
     monkeypatch.setattr(obsrec, "ffmpeg_exe", lambda: "ffmpeg")
     real, started = subprocess.Popen, []

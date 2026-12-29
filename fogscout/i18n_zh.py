@@ -7418,6 +7418,18 @@ T = {
         '{files} 的声音无法分离。已关闭，但在其中可能仍会听到：{sources}。',
     'Trotzdem exportieren':
         '仍然导出',
+    'Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.':
+        '只有一条音轨：这里也包含你平时关闭的{source}。',
+    'Keine eigene Spur in {files}, darum nicht im Clip: {sources}.':
+        '{files} 中没有单独的音轨，因此不会出现在片段里：{sources}。',
+    'Ohne diesen Ton exportieren':
+        '不带此声音导出',
+    'Exportiert den Clip, die genannten Quellen fehlen darin.':
+        '导出片段，其中不包含所列的声音来源。',
+    'Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
+        '即时片段没有声音，因为所选声音无法可靠分离 – 可以在编辑器中恢复。',
+    'YouTube: ein stummer Sofort-Clip geht nicht von selbst hoch, nur von Hand.':
+        'YouTube：没有声音的即时片段不会自动上传，只能手动上传。',
     'Als neue Vorlage speichern':
         '保存为新预设',
     'Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.':

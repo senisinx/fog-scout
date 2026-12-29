@@ -1816,6 +1816,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         """Labels and sections after any change."""
         if self.history is None and not self.info.ok:
             return
+        self._tracks_follow()                                     # FSC-0076: before anything asks for the mix
         self._show_pos()
         self._show_size()
         self._inspector_refresh()

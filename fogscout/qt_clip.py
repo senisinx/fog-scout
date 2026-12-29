@@ -28,6 +28,7 @@ from . import annotate, clipedit, encoders, fsops, imageedit, keptboxes, launch,
 from .i18n import N_, _
 from .qt_common import Bridge, Channel, TitleRow, _label, copy_files, guard_wheel
 from .qt_layouts import FlowRow
+from .qt_share import ONE_TRACK
 
 log = logging.getLogger("fogscout")
 
@@ -1533,7 +1534,7 @@ class ClipBase(QWidget):
                  on_saved=None, on_setting=None, log=None, dark=True, qss: str = "", title: str = "",
                  target_mb: int = clipedit.DEFAULT_TARGET_MB, censor_on: bool = False, censor_style: str = "pixel",
                  censor_boxes=(), kept_known=None, mix_on=None, mix_vol=None, parent=None, sources=None, info=None, encoding=None,
-                 flags=Qt.Window, analysis_dir: str | None = None):
+                 flags=Qt.Window, analysis_dir: str | None = None, sound_known=None):
         super().__init__(parent, flags)
         self._analysis_dir = analysis_dir   # 1.55.8: waveform and track levels kept there (clipedit._analysis_file)
         self.path, self.marks, self.clips_dir = path, sorted(float(m) for m in marks or ()), clips_dir
@@ -1543,7 +1544,12 @@ class ClipBase(QWidget):
         self.purpose_now = None           # FSC-0080: () → the setting clip_purpose, as another editor may have changed it
         self._purpose, self._save_line = "", None        # … without that; the line about the export the status shows
         self.saved_mix = {}               # FSC-0021: out path -> its sound is certainly the chosen one (_sound_certain)
-        self.sound_known = None           # … (path) -> what the indexes say of its tracks (the App: _sound_known)
+        self.sound_known = sound_known    # … (path) -> what the indexes say of its tracks (the App: _sound_known)
+        self._masks = {}                  # FSC-0076: {recording: the OBS tracks it has, as this window reads them} (_mask) …
+        self._masks_of = {}               # … (which file lay there then, is it a clip with a certain sound) …
+        self._moved = set()               # … and the recordings the index said something else of later (_masks_follow)
+        self.mix_now = None               # (key) → the setting clip_mix_on / clip_mix_vol, as another editor may have changed it
+        self._heard_ok = None             # 1.62.9: what may be heard though it is off, as the user said yes to it (_heard)
         self.dark = dark
         self.info = info if info is not None else clipedit.probe(path)   # 1.12.3: the previews probe in a thread
         self.ffmpeg = clipedit.ffmpeg_exe()
@@ -1601,9 +1607,11 @@ class ClipBase(QWidget):
         self._boxes_seen, self._forgets = [], False
         self._mix_on = {k: bool((mix_on or {}).get(k, True)) for k in obsrec.SOURCES}     # 1.8.6: sound mix
         self._mix_vol = {k: int((mix_vol or {}).get(k, 100) or 0) for k in obsrec.SOURCES}
-        self._muted = False                 # FSC-0080: a recording with one track: this clip has no sound (clip_sound)
+        self._muted = self._plays_quiet()   # FSC-0080: a recording with one track: this clip has no sound (clip_sound)
         self._sound_set = set()             # … what was chosen in this window: sources, "clip" = clip_sound (sound_over)
-        self._sources = obsrec.track_sources(self.info.audio_tracks)
+        self._own = obsrec.track_sources(self.info.audio_tracks, self._mask(path))      # the sources of the window's recording …
+        self._sources, self._has_sound, self._alone = self._own, self.info.audio_tracks > 0, True     # … and of all (_tracks_now)
+        self._own_quiet = set(), set()      # _silent and _absent of the window's recording
         self._silent = set()                # 1.8.18: sources whose own track holds nothing in this recording
         # 1.8.23: the sources OBS had on their own track when the round was recorded (None = not known: older
         # recordings) – a silent track of a source that was not there says "keine Quelle", not "still"
@@ -1851,8 +1859,7 @@ class ClipBase(QWidget):
                 line.addWidget(sl, 1)
                 line.addWidget(val)
                 lines.addLayout(line)
-            self.mix_hint = QLabel(_("Eine Tonspur – zum Mischen nimmt OBS mit Spur 1–4 auf (Einstellungen → "
-                                     "Aufnahmen)."))
+            self.mix_hint = QLabel(_(ONE_TRACK))
             self.mix_hint.setProperty("class", "dim")
             self.mix_hint.setWordWrap(True)
             lines.addWidget(self.clip_sound)
@@ -1881,7 +1888,7 @@ class ClipBase(QWidget):
             row.addWidget(sl)
             row.addWidget(val)
             row.addSpacing(8)
-        self.mix_hint = QLabel(_("Eine Tonspur – zum Mischen nimmt OBS mit Spur 1–4 auf (Einstellungen → Aufnahmen)."))
+        self.mix_hint = QLabel(_(ONE_TRACK))
         self.mix_hint.setProperty("class", "dim")
         self.mix_hint.setWordWrap(True)
         row.addStretch()
@@ -1921,23 +1928,16 @@ class ClipBase(QWidget):
                 q.unblock()
 
     def _mix_show(self):
-        self.clip_sound.setVisible(self._one_track())
+        self.clip_sound.setVisible(self._one_track() or self._muted)      # off stays off, and seen, when others join
         self.clip_sound.setChecked(not self._muted)
-        self.mix_hint.setVisible(not self._sources or bool(self._silent))
         self._mix_place_hint()
-        if self._silent:
-            names = ", ".join(_("{name} (Spur {n})", name=_(SOURCE_LABELS[k]), n=self._sources[k] + 1)
-                              for k in obsrec.SOURCES if k in self._silent)
-            self.mix_hint.setText(_("Still in dieser Aufnahme: {names} – OBS hat dort nichts aufgenommen. In OBS "
-                                    "prüfen: Quelle in der Szene der Aufnahme, nicht stumm, Spur angehakt.",
-                                    names=names))
         legacy = self._sources.get("discord") == obsrec.LEGACY
         for key in obsrec.SOURCES:
             box, sl, val = self.mix_boxes[key], self.mix_sliders[key], self.mix_values[key]
             have = key in self._sources
             for w in (box, sl, val):
                 w.setVisible(bool(self._sources) and (w is box or not self.compact))   # compact: on/off only
-                w.setEnabled(have)
+                w.setEnabled(have and not self._muted)
             box.setChecked(have and self._mix_on[key])
             silent = key in self._silent
             if key in self._absent:                                # 1.8.23: nothing there to record
@@ -1946,12 +1946,50 @@ class ClipBase(QWidget):
                 box.setToolTip(_(ABSENT_TIPS.get(key, ABSENT_TIPS["dbd"])))
             else:
                 box.setText(_("{name} – still", name=_(SOURCE_LABELS[key])) if silent else _(SOURCE_LABELS[key]))
-                box.setToolTip(_("Auf Spur {n} ist in der ganzen Aufnahme nichts zu hören.", n=self._sources[key] + 1)
+                box.setToolTip(_("Auf Spur {n} ist in der ganzen Aufnahme nichts zu hören.", n=obsrec.SOURCE_TRACKS[key][1])
                                if silent else _(SOURCE_TIPS[key]))
             sl.setValue(self._mix_vol[key] if have else 100)
             if legacy and key == "discord":                       # 1.8.5 file: Discord only on or off
                 sl.setEnabled(False)
             val.setText(f"{sl.value()} %" if have else "")
+        self._mix_note()
+
+    def _mix_note(self):
+        """The line about the sound, by the switches as they are now."""
+        lines = self.sound_notes()
+        if self._silent:
+            names = ", ".join(_("{name} (Spur {n})", name=_(SOURCE_LABELS[k]), n=obsrec.SOURCE_TRACKS[k][1])
+                              for k in obsrec.SOURCES if k in self._silent)
+            lines.append(_("Still in dieser Aufnahme: {names} – OBS hat dort nichts aufgenommen. In OBS "
+                           "prüfen: Quelle in der Szene der Aufnahme, nicht stumm, Spur angehakt.", names=names))
+        elif not lines and not self._sources:
+            lines.append(_(ONE_TRACK))
+        self.mix_hint.setText("\n".join(lines))
+        self.mix_hint.setVisible(bool(lines))
+
+    def sound_notes(self) -> list:
+        """FSC-0076: a sentence for each source that is off otherwise, has no switch here and is in the sound all the same."""
+        there = {s for path, info in self._used() for s in self._mixed_in(path, info)}
+        return [_("Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.", source=_(SOURCE_LABELS[s]))
+                for s in obsrec.SOURCES if s in there]
+
+    def _mixed_in(self, path, info) -> list:
+        """The sources that are off and without a switch, but in what is taken of ``path`` (obsrec.mixed_in). Of a clip whose sound
+        is certain nothing is said: it was made of what was chosen."""
+        mask = self._mask(path)
+        if self._masks_of.get(path, (None, False))[1]:
+            return []
+        off = self._off()
+        return [s for s in obsrec.mixed_in(info.audio_tracks, self.mix(), mask) if s in off and s not in self._sources]
+
+    def _off(self) -> set:
+        """The sources that are switched off, whether there is a switch for them now or not."""
+        return {s for s in obsrec.SOURCES if not self._mix_on[s] or self._mix_vol[s] <= 0}
+
+    def _plays_quiet(self) -> bool:
+        """FSC-0076: an instant clip that plays silent (obsrec.Behind) is opened as it is: its sound comes back with
+        „Ton der Aufnahme“."""
+        return isinstance(self._mask(self.path), obsrec.Behind) and not getattr(self, "_montage", False)
 
     def _mix_slid(self, key):
         self.mix_values[key].setText(f"{self.mix_sliders[key].value()} %")
@@ -1960,35 +1998,133 @@ class ClipBase(QWidget):
 
     def mix(self):
         """{source: volume} for cut()/sound_wav() – None when the recording has no tracks to pick from (and its one is on)."""
+        if self._muted and self._has_sound:
+            return dict.fromkeys(obsrec.SOURCES, 0.0)
         if not self._sources:
-            return dict.fromkeys(obsrec.SOURCES, 0.0) if self._muted and self._one_track() else None
+            return None
         return {k: (self.mix_sliders[k].value() / 100.0 if self.mix_boxes[k].isChecked() else 0.0)
                 for k in obsrec.SOURCES if k in self._sources}
 
     def _mix_changed(self, *_a):
+        """What was changed here goes into the settings, and only that: another window may have changed the rest."""
         if not self._sources:
             return
-        for key in obsrec.SOURCES:
-            if key in self._sources:
-                was = self._mix_on[key], self._mix_vol[key]
-                self._mix_on[key] = self.mix_boxes[key].isChecked()
-                self._mix_vol[key] = self.mix_sliders[key].value()
-                if was != (self._mix_on[key], self._mix_vol[key]):
-                    self._sound_set.add(key)
-        self._setting("clip_mix_on", dict(self._mix_on))
-        self._setting("clip_mix_vol", dict(self._mix_vol))
+        for setting, have, shown in (("clip_mix_on", self._mix_on, {k: b.isChecked() for k, b in self.mix_boxes.items()}),
+                                     ("clip_mix_vol", self._mix_vol, {k: s.value() for k, s in self.mix_sliders.items()})):
+            new = {k: v for k, v in shown.items() if k in self._sources and v != have[k]}
+            if new:
+                have.update(new)
+                self._sound_set.update(new)
+                self._setting(setting, {**(have if self.mix_now is None else self.mix_now(setting) or {}), **new})
+        self._mix_note()
         self._show_size()
         if self.playing and self._sound_wanted():                 # hear the change at once
             self._heard_anew()
 
     def _one_track(self) -> bool:
-        return not self._sources and self.info.audio_tracks > 0
+        return not self._sources and self._has_sound
+
+    def _mask(self, path) -> int:
+        """FSC-0076: which OBS tracks ``path`` has, as the index says (obsrec.track_sources), 0 = not known."""
+        if path not in self._masks and self.sound_known is not None:
+            at = obsrec._idents(path)[0]
+            self._masks[path], certain = self._mask_now(path)
+            self._masks_of[path] = at, certain
+        return self._masks.get(path, 0)
+
+    def _mask_now(self, path) -> tuple:
+        """(which tracks the index says now, is it a clip with a certain sound)."""
+        kind, proof, *more = self.sound_known(path) or ("", 0)
+        return (proof, False) if kind == "round" else (more[0] if more else 0, kind == "clip" and proof is True)
+
+    def _masks_follow(self):
+        """Before an export: a recording the index says other tracks of by now is taken by those, in the mix and in the question
+        about it (_heard) – but its sound is not certain any more. What the index no longer says stays as it was."""
+        for path in self._masks if self.sound_known is not None else ():
+            now = self._mask_now(path)[0]
+            if now and (type(now), now) != (type(self._masks[path]), self._masks[path]):
+                self._masks[path] = now
+                self._moved.add(path)
+                if path == self.path:
+                    self._own = obsrec.track_sources(self.info.audio_tracks, now)
+        self._tracks_follow()
+
+    def _used(self) -> list:
+        """[(recording, its info)] of what the clip is made of now."""
+        return [(self.path, self.info)]
+
+    def _tracks_now(self) -> tuple:
+        """(the sources there are switches for, is there any sound, is it the window's recording alone)."""
+        return self._own, self.info.audio_tracks > 0, True
+
+    def _tracks_follow(self):
+        """The switches are those of the recordings the clip is made of now."""
+        now = self._tracks_now()
+        if now != (self._sources, self._has_sound, self._alone):
+            self._sources, self._has_sound, self._alone = now
+            self._quiet_follow()
+        else:
+            self._mix_note()
+
+    def _quiet_follow(self):
+        """What is silent in the window's recording may be heard in another one: said only while there is no other."""
+        self._silent, self._absent = self._own_quiet if self._alone else (set(), set())
+        self._mix_fill()
+
+    def _heard(self, purpose=None) -> dict:
+        """1.62.9: {recording (its whole path): (sources, others, which file lies there)}: what is off may be heard there all the
+        same – a montage has one mix, a recording may have only one track, or (FSC-0076) nobody knows what is on its tracks –,
+        and the ``others`` are on, but the recording has them on no track of their own. What is off counts without a switch
+        for it too. Not in an export without sound (a GIF, „Ton der Aufnahme“ off)."""
+        mix, heard = self.mix(), {}
+        if self._export_as(purpose)[0] == "gif" or mix is None or self._muted:
+            return heard
+        off = self._off()
+        whole = {**dict.fromkeys(off, 0.0), **mix}
+        for p in self.edit_plan().parts:
+            if p.hold > 0:
+                continue
+            at, n = self._src_path(p), self._src_info(p).audio_tracks
+            mask = self._mask(at)
+            sources = (tuple(obsrec.heard_anyway(n, whole, mask)),
+                       tuple(obsrec.not_there(n, mix, set(obsrec.SOURCES) - off, mask)))
+            if any(sources):
+                path = os.path.abspath(at)
+                heard[path] = (*sources, obsrec._idents(path)[0])
+        return heard
+
+    @staticmethod
+    def _heard_question(heard: dict) -> str:
+        """The question about ``heard`` in words – shortened: two of them may read alike."""
+        by_sources, lines = {}, []
+        for k in (0, 1):
+            for path, about in heard.items():
+                if about[k]:
+                    by_sources.setdefault((k, about[k]), []).append(os.path.basename(path))
+        for (k, sources), names in by_sources.items():
+            more = " " + _("… und {n} weitere", n=len(names) - 3) if len(names) > 3 else ""
+            said = {"files": ", ".join(names[:3]) + more, "sources": ", ".join(_(SOURCE_LABELS[s]) for s in sources)}
+            lines.append(_("Keine eigene Spur in {files}, darum nicht im Clip: {sources}.", **said) if k else
+                         _("In {files} lässt sich der Ton nicht trennen. Ausgeschaltet, dort aber vielleicht noch zu hören: {sources}.",
+                           **said))
+        return "\n".join(lines)
+
+    @staticmethod
+    def _heard_yes_text(heard: dict) -> tuple:
+        """The button that says yes to it, and its info text."""
+        if any(about[0] for about in heard.values()):
+            return _("Trotzdem exportieren"), ""
+        return _("Ohne diesen Ton exportieren"), _("Exportiert den Clip, die genannten Quellen fehlen darin.")
 
     def _clip_sound_set(self, on):
         """FSC-0080: the sound of a recording with one track goes into the clip or not. It belongs to this clip – the big editor
         gets it (sound_over), its project keeps it –, the next one has its sound again."""
         self._muted = not on
         self._sound_set.add("clip")
+        if self._sources:                                         # others joined it: their switches count again
+            self._mix_fill()
+        else:
+            self._mix_note()
         self._show_size()
         self._changed()
         if self.playing and self._sound_wanted():
@@ -2125,7 +2261,7 @@ class ClipBase(QWidget):
         # and the waveform, which each read the whole file): those wait until the strip is there (_strip_wait)
         self._strip_over = threading.Event()
         threading.Thread(target=self._scrub_loop, name="clip-scrub", daemon=True).start()
-        if any(i >= 0 for i in self._sources.values()):
+        if any(i >= 0 for i in self._own.values()):
             threading.Thread(target=self._level_loop, name="clip-levels", daemon=True).start()
         threading.Thread(target=self._thumb_loop, name="clip-thumbs", daemon=True).start()
         threading.Thread(target=self._key_loop, name="clip-keys", daemon=True).start()
@@ -2323,13 +2459,13 @@ class ClipBase(QWidget):
 
     def _show_levels(self, levels):
         """1.8.18: mark the sources whose own track is silent (a 1.8.5 file's Discord has no track of its own)."""
-        silent = {k for k, i in self._sources.items()
+        silent = {k for k, i in self._own.items()
                   if i >= 0 and levels.get(i) is not None and levels[i] <= clipedit.SILENT_DB}
-        self._absent = {k for k in silent if self._recorded is not None and k not in self._recorded}
-        self._silent = silent - self._absent
-        if self._silent:
-            log.info("Clip: stille Spuren in %s: %s", os.path.basename(self.path), ", ".join(sorted(self._silent)))
-        self._mix_fill()
+        absent = {k for k in silent if self._recorded is not None and k not in self._recorded}
+        self._own_quiet = silent - absent, absent
+        if silent - absent:
+            log.info("Clip: stille Spuren in %s: %s", os.path.basename(self.path), ", ".join(sorted(silent - absent)))
+        self._quiet_follow()
 
     def _thumb_loop(self):
         try:
@@ -2486,10 +2622,11 @@ class ClipBase(QWidget):
             spec, w0, _wl, total = music
             music = (spec, w0 + off, (b - a) / max(speed, 1e-6), total)
         path, ffmpeg, back = self._src_path(part), self.ffmpeg, bool(part is not None and part.reverse)
+        mask = self._mask(path)
 
         def job():
             return clipedit.sound_wav(path, a, b, ffmpeg, mix=mix, n_tracks=n, speed=speed, volume=vol, reverse=back,
-                                      music=music)
+                                      music=music, mask=mask)
         return job
 
     def _fetch_chunk(self, k):
@@ -2767,9 +2904,12 @@ class ClipBase(QWidget):
             w, h, _x, _y = clipedit.crop_px(edit.crop, self.info.width, self.info.height)
             parts.append(_("Ausschnitt {w}×{h}", w=w, h=h))
         if mode == "copy" and hasattr(self, "mix_boxes"):          # 1.8.6: a mix re-encodes only the sound
-            flt, amap = obsrec.audio_graph(self.info.audio_tracks, self.mix())
-            if flt or amap is None:
-                parts.append(_("ohne Ton") if amap is None else _("Ton neu gemischt"))
+            took = [obsrec.audio_graph(info.audio_tracks, self.mix(), mask=self._mask(path))      # … of every recording in it
+                    for path, info in self._used() if info.audio_tracks > 0]
+            if took and all(amap is None for _flt, amap in took):
+                parts.append(_("ohne Ton"))
+            elif any(flt for flt, _amap in took):
+                parts.append(_("Ton neu gemischt"))
         reencoded = mode in ("exact", "discord", "shorts") or (mode == "copy" and (self._censor_args() or not edit.simple()))
         if reencoded and hasattr(self, "hw_box"):                  # 1.15: what will encode it
             parts.append(self.encoding().summary(_))
@@ -2808,7 +2948,11 @@ class ClipBase(QWidget):
                 return False
             if path not in known:
                 known[path] = self.sound_known(path) if self.sound_known is not None else None
-            if not obsrec.edited_sound(info.audio_tracks, mix, known[path]):
+            if not obsrec.edited_sound(info.audio_tracks, mix, known[path], self._mask(path)):
+                return False
+            if path in self._moved or path in self._masks_of and self._masks_of[path][0] != obsrec._idents(path)[0]:
+                return False                                      # FSC-0076: another choice, or another file, than was looked at
+            if self._mixed_in(path, info):
                 return False
         return bool(edit.parts)
 
@@ -2917,6 +3061,9 @@ class ClipBase(QWidget):
         self.saved_mix[out] = self._sound_certain(edit, mix)
         self.saved_shared[out] = mode == "discord"
         censor = self._censor_args()
+        masks = {p: m for p in map(self._src_path, edit.parts) if (m := self._mask(p))}
+        if masks:                                                 # FSC-0076: which tracks the recordings have
+            censor = {**censor, "masks": masks}
         gif_h = int(self.gif_box.currentData() or clipedit.DEFAULT_GIF_H)
         encoding = self.encoding()                                # 1.15: resolved now, the thread keeps it
         if mode == "shorts":                                      # 1.20: refused before ffmpeg starts
@@ -2964,8 +3111,11 @@ class ClipBase(QWidget):
         self._saving(True)
 
     def _save_check(self):
-        """What the export's thread asks right before it begins: is everything the user said yes to still so?"""
-        return lambda: True
+        """What the export's thread asks right before it begins: are the recordings still the files they were when it was asked
+        for? What the user said yes to, and what is known of their tracks, is about those."""
+        used = list(dict.fromkeys(os.path.abspath(self._src_path(p)) for p in self.edit_plan().parts))
+        there = obsrec._idents(*used)
+        return lambda: obsrec._idents(*used) == there
 
     def _saving(self, on: bool):
         """A save started / ended: the subclass may show it (the editor's top bar)."""
@@ -3042,6 +3192,8 @@ class ClipBase(QWidget):
         job = _forget_save(self, out)
         if job is not None and job.stopped and not ok:
             why = _("beim Beenden abgebrochen")
+        elif why == REPLACED:                       # asked for anew by the user only: the timeline may be another one by now
+            why = _("eine Aufnahme wurde inzwischen ersetzt")
         if ok:
             self._last_out = out
         if not self._closed:                        # closed: a compact editor may be deleted, widgets and all
@@ -3446,15 +3598,33 @@ class ClipWindow(ClipBase):
         return super()._export_as(purpose if purpose is None or self._offers(purpose) else "exact")
 
     def _ask_hiding(self, again):
-        """In the strip: it opens for it, beside the picture and the switch the question is about – and with the sound of the
-        card the question came from."""
+        """In the strip: it opens for it, beside the picture and the switch the question is about."""
+        self._open_strip()
+        self.strip.ask(again)
+
+    def _open_strip(self):
+        """… with the sound of the card the question came from."""
         if not self.sharing:
             self.strip.as_card = not self.player_only
             self.share(True)
-        self.strip.ask(again)
 
     def _hiding_answered(self):
         self.strip.answered()
+
+    def save(self, *, purpose=None):
+        """FSC-0076: a source that is off may be heard all the same (_heard): asked in the strip, as about the names."""
+        self._masks_follow()
+        heard = self._heard(purpose)
+        if heard and heard != self._heard_ok:
+            self._asks_about(self._clip_of, purpose)
+
+            def again():
+                self._heard_ok = heard
+                self.save(purpose=purpose)
+            self._open_strip()
+            self.strip.ask_heard(self._heard_question(heard), again, *self._heard_yes_text(heard))
+            return
+        super().save(purpose=purpose)
 
     def _mix_show(self):
         super()._mix_show()
@@ -3463,6 +3633,7 @@ class ClipWindow(ClipBase):
 
     def _mix_changed(self, *a):
         super()._mix_changed(*a)
+        self.strip.sound_changed()
         self.strip.sync()
 
     def _clip_sound_set(self, on):

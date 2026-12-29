@@ -855,6 +855,7 @@ def test_a_source_that_stays_audible_in_a_recording_is_asked_about_before_the_ex
         assert asked or _pump(qapp, lambda: len(made) > n, seconds=20)
         return len(made) - n
     try:
+        win.sound_known = lambda path: ("round", 31 if path == a else 1)
         for key in obsrec.SOURCES:
             win.mix_boxes[key].setChecked(key != "discord")
         assert saved() == 1                                                 # one recording with all its tracks: no question
