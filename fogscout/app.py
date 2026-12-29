@@ -1655,7 +1655,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             psnap, pfields = self._sys_show()             # FSC-0074: the fields the overlay has now
             rows, pfields = self._hud_content(psnap, pfields)
         today_rows = self._today_rows(now) if today else None
-        hud_side = side if sys_on else ""
+        hud_side = self._hud_side() if sys_on else ""
         music = preview.music_rows(self.media.now, now) if o.get("show_media", True) else None
         upnext = self._upnext(self.media.now, sample=True) if music else None      # 1.8: the Spotify queue
         accent = self._skin_accent()                     # 1.3: the modern styles use the theme's colour

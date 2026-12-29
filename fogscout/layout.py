@@ -26,6 +26,12 @@ def side_bars(gw: float, gh: float) -> bool:
     return gh > 0 and bar_width(gw, gh) >= MIN_BAR
 
 
+def no_bars(gw: float, gh: float) -> bool:
+    """FSC-0088: the 16:9 picture fills this window – no black bar to stand in, neither beside it nor (a narrower
+    window) above and below it."""
+    return gh > 0 and not side_bars(gw, gh) and (gh - gw * 9 / 16) / 2 < MIN_VBAR
+
+
 def bar_side(anchor: str, x: float, w: float, gx: float, gw: float, bar: float):
     """'left', 'right' or None (no bar to stay in)."""
     if bar < MIN_BAR:
@@ -273,6 +279,8 @@ def hud_preview_xy(side: str, gw: int, gh: int, margin: int, size, own=None, map
                    gap=None, top: int = 0):
     """Top-left corner of the system values on a full-screen DBD (App._hud_place / _hud_follow_map, 1.64)."""
     w, h = size
+    if side == "top":                                       # FSC-0089: the flat bar, over the picture's top edge
+        return int((gw - w) / 2), margin
     if side == "custom":
         fx, fy = own or (1.0, 0.0)
         return int(fx * max(0, gw - w)), int(fy * max(0, gh - h))

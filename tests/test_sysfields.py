@@ -10,6 +10,7 @@ import pytest
 
 from fogscout import app_charts, charts, preview, sysinfo, sysview
 from fogscout.config import DEFAULTS
+from fogscout.overlay_render import text_length
 from fogscout.sysinfo import HOLD_PLACE_S, HOLD_VALUE_S, Places, Snapshot
 
 BARE = dict(cpu_load=38, ram_used=12, ram_total=32)
@@ -118,7 +119,7 @@ def test_a_view_has_no_field_for_a_value_nobody_measures(monkeypatch, view):
         assert "–" not in seen and "" not in seen or view == "compact"          # compact: a blank in its column
         assert {t.split()[0] for t in seen if t.split() and t.split()[0] in ("CPU", "GPU", "FPS")} == names
         assert pic.size == sysview.size(view, 240, sysview.shown(sysinfo.fields_of(Snapshot(**snap))))
-        heights.append(pic.height)
+        heights.append(pic.width if view == "bar" else pic.height)               # the bar grows to the side
     assert heights == sorted(heights) and heights[0] < heights[2]
     assert sysview.size(view, 240, ())[1] == 0
     assert drawn(monkeypatch, view, Snapshot())[0] == []
@@ -141,7 +142,8 @@ def test_the_two_extras_are_in_every_view_only_when_switched_on(monkeypatch, vie
     assert on - off == {"core_max", "cpu_power"}
     assert "88 W" not in drawn(monkeypatch, view, snap, off)[0]
     seen, pic = drawn(monkeypatch, view, snap, on)
-    assert {"KERN MAX", "81 %", "88 W"} <= set(seen) and pic.height > sysview.size(view, 240, off)[1]
+    assert {"KERN MAX", "81 %", "88 W"} <= set(seen)
+    assert pic.width * pic.height > sysview.size(view, 240, off)[0] * sysview.size(view, 240, off)[1]
 
 
 def test_the_meters_show_the_cpus_load_where_no_temperature_is_measured(monkeypatch):
@@ -453,3 +455,51 @@ def test_the_overview_names_the_share_of_the_cards_power():
     rows, note = overview._system_rows(app, time.time(), True)
     assert ("GPU", "56 °C · 28 % Leistung") in [r[:2] for r in rows]
     assert "HWiNFO" in note and "Kerne" not in note
+
+
+# ------------------------------------------------------------------ FSC-0089: the flat bar
+@pytest.mark.parametrize("width", (150, 237, 356))
+def test_the_bar_has_room_for_every_reading_and_nothing_touches(monkeypatch, width):
+    """One size for every reading (100 %, three digits), each text right of the one before it and inside the bar."""
+    fields = frozenset(sysinfo.FIELDS)
+    top = Snapshot(fps=888, gpu_load=100, gpu_temp=108, gpu_hot=110, vram_used=23.9, vram_total=24, cpu_load=100,
+                   cpu_temp=105, cpu_power=253, core_max=100, ram_used=127.4, ram_total=128)
+    size = sysview.size("bar", width, fields)
+    for snap in (top, Snapshot(**HWINFO), Snapshot()):
+        spans = []
+
+        def note(d, xy, text, font, *a, anchor="lm", **k):
+            long = text_length(d, text, font)
+            if text:
+                spans.append((xy[0], xy[0] + long) if anchor == "lm" else (xy[0] - long, xy[0]))
+        monkeypatch.setattr(sysview, "draw_text", note)
+        assert sysview.draw("bar", snap, None, width, fields=fields).size == size
+        assert spans == sorted(spans) and spans[0][0] > 0 and spans[-1][1] < size[0]
+        assert all(a[1] < b[0] for a, b in zip(spans, spans[1:]))
+
+
+@pytest.mark.parametrize("screen", ((2560, 1440), (1920, 1080), (3440, 1440)))
+def test_the_preview_puts_the_bar_at_the_top_and_no_card_below_it(screen):
+    from PIL import Image
+    snap = Snapshot(t=1, **HWINFO)
+    fields = sysinfo.fields_of(snap)
+    o = dict(DEFAULTS["overlay"], hud_view="bar", today_pos="below")
+    gw, gh = screen
+    out, _rect = preview.layers(gw, gh, o, "top", [[("SYSTEM", sysinfo.DIM)]], None, Image.new("RGBA", (400, 400), (90, 90, 90, 255)),
+                                "", {}, 0.36, today=[[("HEUTE", sysinfo.DIM)]],
+                                hud_pic=(lambda h, mw: sysview.draw("bar", snap, None, int(h * sysview.WIDTH), fields=fields),
+                                         sysview.look_key("bar", snap, fields, gw)))
+    boxes = {n: (x, y, img.width, img.height) for n, img, x, y in out}
+    x, y, w, h = boxes["hud"]
+    assert abs(x + w / 2 - gw / 2) <= 1 and 0 <= y < gh * 0.05 and h < gh * 0.03 and w < gw * 0.6
+    if gw == 3440:                                           # "today" stands in its black bar, not under the flat one
+        assert boxes["today"][0] >= 3440 - (3440 - 2560) / 2
+
+
+def test_the_bar_at_its_biggest_ends_above_what_is_read_from_the_picture():
+    """The score events and the result's heading start at 0.06 of the height (worker.SCORE_BOX, detector.HEADING_BOX)."""
+    from fogscout.detector import HEADING_BOX
+    from fogscout.worker import SCORE_BOX
+    for gh in (1080, 1440, 2160):
+        high = sysview.size("bar", int(2 * gh * sysview.WIDTH), sysinfo.FIELDS)[1]
+        assert gh * DEFAULTS["overlay"]["margin"] + high < gh * min(SCORE_BOX[1], HEADING_BOX[1]), gh

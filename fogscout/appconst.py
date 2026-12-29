@@ -15,7 +15,8 @@ HUD_SIDES = [("off", N_("Aus")), ("above", N_("Direkt über der Karte (wandert m
 
 # from app_sysinfo (1.57.75): how the system values are drawn (sysview.VIEWS)
 HUD_VIEWS = [("rows", N_("Zeilen (wie bisher)")), ("curves", N_("Kurven (FPS, GPU, CPU)")),
-             ("meters", N_("Messleisten")), ("compact", N_("Zwei Zeilen (kompakt)"))]
+             ("meters", N_("Messleisten")), ("compact", N_("Zwei Zeilen (kompakt)")),
+             ("bar", N_("Leiste (eine Zeile oben)"))]
 
 # from app_sysinfo
 # 1.57.159: where the map is shown – with the game, or alone on another screen (counted from the left)
