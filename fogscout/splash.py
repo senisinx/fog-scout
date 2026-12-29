@@ -22,8 +22,10 @@ from PySide6.QtGui import (QColor, QFont, QGuiApplication, QLinearGradient, QPai
                            QRadialGradient)
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout, QWidget
 
-from . import icon, qt_icons, qt_theme
+from . import icon, qt_icons, qt_layouts, qt_theme
 from .i18n import _
+
+qt_layouts.layouts_forget()
 
 log = logging.getLogger("fogscout")
 
