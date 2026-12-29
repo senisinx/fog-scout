@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Valori di sistema su due righe, ordinati senza HWiNFO 1.63.11** – L'aspetto «Due righe (compatto)» dei valori di sistema ora ha colonne regolari e una sola dimensione del testo quando mancano gli FPS: non resta più un vuoto al posto della temperatura della CPU.
 - **Audio delle clip: nessuna voce disattivata 1.63.10** – L'editor delle clip ora sa quale traccia audio contiene quale sorgente e chiede conferma prima che una voce disattivata possa sentirsi nella clip. Se per una clip istantanea (F8) l'audio non si può separare con certezza, la clip è muta e l'editor permette di recuperare l'audio.
 - **Meno carico sulla CPU durante il gioco 1.63.9** – Fog Scout usa molta meno CPU mentre Dead by Daylight è in esecuzione, soprattutto sui processori con molti core. Ciò che riconosce e la velocità restano uguali.
 - **Coda di YouTube: più sicura con file e unità 1.63.8** – Una registrazione o una clip in attesa del caricamento o aperta in un editor non viene più eliminata, né dalla pulizia automatica né a mano. Il link al video caricato arriva alla registrazione giusta anche se nel frattempo l'unità ha un'altra lettera. Nessun caricamento parte quando una lobby o un round è già iniziato, e se l'elenco delle registrazioni non è leggibile per un momento la coda aspetta invece di rinunciare.
