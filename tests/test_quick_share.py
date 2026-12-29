@@ -66,7 +66,7 @@ def shared(qapp, tmp_path, settings, view):
     for win in made:
         win.close()
     zoom._pump(qapp, lambda: not qt_clip._SAVES, 30)
-    for win in made:                    # else they live until Python ends, where Qt is gone first: a crash after the last test
+    for win in made:                    # else some 2000 windows stay for the tests after these
         if shiboken6.isValid(win):
             shiboken6.delete(win)
 
