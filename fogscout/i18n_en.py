@@ -5884,4 +5884,12 @@ EN = {
         'Wide (side by side)',
     'Hoch (untereinander)':
         'Tall (one under the other)',
+    # FSC-0088
+    "Neben dem Spielbild ist hier kein schwarzer Rand: An diesem Platz sind die Systemwerte nicht zu sehen. Nimm „Direkt über der Karte“ oder „Eigene Position“.":
+        "There is no black bar beside the game picture here: at this place the system values are not visible. Pick “Right above the map” or “Own position”.",
+    "ohne schwarzen Rand nicht zu sehen – Platz wählen":
+        "not visible without a black bar – pick a place",
+    "Leiste (eine Zeile oben)": "Bar (one line at the top)",   # FSC-0089
+    "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
+        "The bar stands at the top in the middle. “Own position” puts it somewhere else.",
 }

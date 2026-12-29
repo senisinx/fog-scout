@@ -64,6 +64,57 @@ def clip_label(i: int, part, name: str = "") -> str:
     return f"{i + 1}  {where}{clipedit.fmt_pos(part.start)} – {clipedit.fmt_pos(part.end)}{tempo}{marks}"
 
 
+def paint_mark(p, c, x, top):
+    """An F8 mark: a triangle that points down at ``x``."""
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor(c["mark"]))                                     # 1.22.3: readable on light pages
+    p.drawPolygon(QPolygonF([QPointF(x - 4, top), QPointF(x + 4, top), QPointF(x, top + 7)]))
+
+
+def paint_game(p, c, x, kind, y=GAME_Y):
+    """1.57.138: one game event as its shape (GAME_LOOK), its middle at (``x``, ``y``)."""
+    shape, colour = GAME_LOOK.get(kind, ("dot", "accent"))
+    col = QColor(c.get(colour, c["accent"]))
+    p.save()
+    p.setRenderHint(QPainter.Antialiasing, True)
+    r = GAME_R
+    if shape in ("ring", "cross", "bar"):
+        p.setPen(QPen(col, 2.0))
+        p.setBrush(Qt.NoBrush)
+        if shape == "ring":
+            p.drawEllipse(QPointF(x, y), r - 0.5, r - 0.5)
+        elif shape == "cross":
+            p.drawLine(QPointF(x - r + 0.5, y - r + 0.5), QPointF(x + r - 0.5, y + r - 0.5))
+            p.drawLine(QPointF(x - r + 0.5, y + r - 0.5), QPointF(x + r - 0.5, y - r + 0.5))
+        else:
+            p.drawLine(QPointF(x, y - r - 1), QPointF(x, y + r + 1))
+    else:
+        # a dark rim keeps the filled shapes apart from the ruler's ticks and from each other
+        rim = QColor(c.get("bg", "#000000"))
+        p.setPen(QPen(rim, 1.0))
+        p.setBrush(col)
+        if shape == "square":
+            p.drawRect(QRectF(x - r + 0.5, y - r + 0.5, 2 * r - 1, 2 * r - 1))
+        elif shape == "diamond":                       # 1.57.139
+            d = r + 1.2
+            p.drawPolygon(QPolygonF([QPointF(x, y - d), QPointF(x + d, y), QPointF(x, y + d),
+                                     QPointF(x - d, y)]))
+        else:
+            p.drawEllipse(QPointF(x, y), r, r)
+    p.restore()
+
+
+def game_words(hit) -> str:
+    """1.57.138: "Haken · Survivor 2 · 3:41" for an event (t, kind, row) – the words of editormoments.KIND_WORDS."""
+    from .editormoments import KIND_WORDS
+    t, kind, row = hit
+    parts = [_(KIND_WORDS[kind]) if kind in KIND_WORDS else _("Spielereignis")]
+    if row:
+        parts.append(_("Survivor {n}", n=row))
+    parts.append(clipedit.fmt_pos(t))
+    return " · ".join(parts)
+
+
 class SequenceTimeline(QWidget):
     seek = Signal(float)              # the playhead wanted at this output time
     scrubbed = Signal(float, int)     # show this source second (a trimmed edge) of that recording (1.22)
@@ -645,17 +696,14 @@ class SequenceTimeline(QWidget):
         xe = self._x(total)
         p.setPen(QPen(QColor(c["dim"]), 1, Qt.DotLine))
         p.drawLine(QPointF(xe, RULER_H), QPointF(xe, self.height()))
-        mark = QColor(c["mark"])                                       # 1.22.3: readable on light pages
-        p.setPen(Qt.NoPen)
-        p.setBrush(mark)
         marks = [(0, m) for m in self.marks] + [(s, m) for s, ms in self.src_marks.items() for m in ms]
         for s, m in marks:                                            # F8 marks wherever their moment plays
             for t in sequence.occurrences(self.parts, m, source=s):
                 x = self._x(t)
                 top = GAME_Y - GAME_R - 9                             # 1.57.143: right above the game shapes
-                p.drawPolygon(QPolygonF([QPointF(x - 4, top), QPointF(x + 4, top), QPointF(x, top + 7)]))
+                paint_mark(p, c, x, top)
         for x, (_t, kind, _row) in self.game_spots():                  # 1.57.135/137: the game's moments
-            self._paint_game(p, c, x, kind)
+            paint_game(p, c, x, kind)
         if self.subs:                                                 # 1.20: the short's subtitles
             sub = QColor(c["accent"])
             sub.setAlpha(170)
@@ -1083,48 +1131,8 @@ class SequenceTimeline(QWidget):
         elif kind == "s_body" and i is not None:
             self.seek.emit(self.subs[i][0])
 
-    def _paint_game(self, p, c, x, kind):
-        """1.57.138: one game event as its shape (GAME_LOOK) at ruler position ``x``."""
-        shape, colour = GAME_LOOK.get(kind, ("dot", "accent"))
-        col = QColor(c.get(colour, c["accent"]))
-        y = GAME_Y
-        p.save()
-        p.setRenderHint(QPainter.Antialiasing, True)
-        r = GAME_R
-        if shape in ("ring", "cross", "bar"):
-            p.setPen(QPen(col, 2.0))
-            p.setBrush(Qt.NoBrush)
-            if shape == "ring":
-                p.drawEllipse(QPointF(x, y), r - 0.5, r - 0.5)
-            elif shape == "cross":
-                p.drawLine(QPointF(x - r + 0.5, y - r + 0.5), QPointF(x + r - 0.5, y + r - 0.5))
-                p.drawLine(QPointF(x - r + 0.5, y + r - 0.5), QPointF(x + r - 0.5, y - r + 0.5))
-            else:
-                p.drawLine(QPointF(x, y - r - 1), QPointF(x, y + r + 1))
-        else:
-            # a dark rim keeps the filled shapes apart from the ruler's ticks and from each other
-            rim = QColor(c.get("bg", "#000000"))
-            p.setPen(QPen(rim, 1.0))
-            p.setBrush(col)
-            if shape == "square":
-                p.drawRect(QRectF(x - r + 0.5, y - r + 0.5, 2 * r - 1, 2 * r - 1))
-            elif shape == "diamond":                       # 1.57.139
-                d = r + 1.2
-                p.drawPolygon(QPolygonF([QPointF(x, y - d), QPointF(x + d, y), QPointF(x, y + d),
-                                         QPointF(x - d, y)]))
-            else:
-                p.drawEllipse(QPointF(x, y), r, r)
-        p.restore()
-
     def game_tip(self, hit) -> str:
-        """1.57.138: "Haken · Survivor 2 · 3:41" for an event (t, kind, row) – the words of editormoments.KIND_WORDS."""
-        from .editormoments import KIND_WORDS
-        t, kind, row = hit
-        parts = [_(KIND_WORDS[kind]) if kind in KIND_WORDS else _("Spielereignis")]
-        if row:
-            parts.append(_("Survivor {n}", n=row))
-        parts.append(clipedit.fmt_pos(t))
-        return " · ".join(parts)
+        return game_words(hit)
 
     def leaveEvent(self, e):
         self._skim_to(None)

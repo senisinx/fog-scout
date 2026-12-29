@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QBoxLayout, QComboBox, QDialog
 from . import qt_theme
 from .qt_layouts import FlowRow, TileGrid, WrapCheck, _natural
 from .i18n import N_, _
-from .qt_common import SLIDER_MAX, guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, page_head, set_glyph, TitleRow
+from .qt_common import SLIDER_MAX, guard_wheel, later, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, page_head, set_glyph, TitleRow
 from .qt_views import FactBox, Table, LogView, HotkeyButton, Chart, SwatchView, TilesView, DashboardView
 from .qt_views import HeatmapView, Heatmap, MapBars, CountBars
 from .overview import CHART_DAYS
@@ -1941,7 +1941,7 @@ class FitTabs(QTabWidget):
 
     def eventFilter(self, obj, e):
         if e.type() == QEvent.LayoutRequest and obj is self.currentWidget():
-            QTimer.singleShot(0, self, self._fit)    # 1.11.14: bound to self – dropped once the tabs are deleted
+            later(0, self, self._fit)    # 1.11.14: bound to self – dropped once the tabs are deleted
         return False
 
     def resizeEvent(self, e):
@@ -2701,7 +2701,7 @@ class DialogWindow(QDialog):
         # 1.8.8: as tall as its content (the "Zuordnen" dialog was mostly empty at a fixed 560 px); 1.8.91: the content's
         # own size up to the screen (the export dialog is 750 px tall – capped at 560 it needed a scrollbar), wider too
         self._fit()
-        QTimer.singleShot(0, self, self._fit)     # once laid out (wrapped labels report their real height then)
+        later(0, self, self._fit)     # once laid out (wrapped labels report their real height then)
 
     def _fit(self):
         """Size the window to its content, up to the screen; it only grows (the content scrolls anyway)."""

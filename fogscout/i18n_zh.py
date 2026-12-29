@@ -7450,4 +7450,12 @@ T = {
         '横向（左右排列）',
     'Hoch (untereinander)':
         '纵向（上下排列）',
+    # FSC-0088
+    "Neben dem Spielbild ist hier kein schwarzer Rand: An diesem Platz sind die Systemwerte nicht zu sehen. Nimm „Direkt über der Karte“ oder „Eigene Position“.":
+        "这里的游戏画面旁边没有黑边：系统数值在此位置不会显示。请选择“紧贴地图上方”或“自定义位置”。",
+    "ohne schwarzen Rand nicht zu sehen – Platz wählen":
+        "没有黑边时不显示 – 请选择位置",
+    "Leiste (eine Zeile oben)": "横条（顶部一行）",   # FSC-0089
+    "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
+        "横条位于顶部中间。“自定义位置”可将其放到别处。",
 }

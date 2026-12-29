@@ -277,6 +277,7 @@ class LayoutMemory:
         if on == getattr(self, "_bar_options_on", None):
             return
         self._bar_options_on = on
+        self._sysinfo_status()                              # FSC-0088: "not to be seen at this place"
         reg = getattr(self, "_qt_reg", {})
         for key, usual in BAR_OPTIONS:
             if key in reg:
@@ -336,6 +337,24 @@ class LayoutMemory:
                            "duel": "show_duel"}[name],
                           name not in ("inputs", "loadouts", "charts", "timers", "duel")))
 
+    def _el_nowhere(self, name) -> bool:
+        """FSC-0088 (a friend's 2560×1440: system values on, "Rechts oben", nothing in the match and no word why):
+        ``name`` is switched on at a place in a black bar, and this window has none – it is not shown."""
+        o, side = self.settings["overlay"], self._hud_side()
+        if name not in ("hud", "today", "music", "charts", "timers") or not self._el_shown(name):
+            return False
+        _gx, _gy, gw, gh = self._game_rect()
+        if name == "hud":
+            return side in ("left", "right") and layout.no_bars(gw, gh)
+        return gh > 0 and not layout.side_bars(gw, gh) and name not in layout.own_places(o, side)
+
+    def _sysinfo_side_on(self) -> str:
+        """Where the system values go when they are switched on: back to where they were – FSC-0088: without a black
+        bar to stand in right above the map, "Links oben" / "Rechts oben" show nothing there."""
+        side = getattr(self, "_sysinfo_last", "") or "right"
+        _gx, _gy, gw, gh = self._game_rect()
+        return "above" if side in ("left", "right") and layout.no_bars(gw, gh) else side
+
     def _el_place_text(self, name) -> str:
         o = self.settings["overlay"]
         if name == "map" and o.get("anchor", "auto") not in ("auto", "custom"):
@@ -355,7 +374,7 @@ class LayoutMemory:
             rows[name] = {"shown": self._el_shown(name), "own": name in own or (name == "map" and
                                                                                    o.get("anchor") == "custom"),
                           "place": self._el_place_text(name), "size": round(self._sel_range(name)[2]),
-                          "locked": name in locked}
+                          "locked": name in locked, "nowhere": self._el_nowhere(name)}
         key = self.settings.get("layout_key") if self.settings.get("layout_per_size", True) else ""
         return {"order": [n for n, _l in SELECTABLE], "rows": rows, "selected": getattr(self, "_sel", "map"),
                 "editing": bool(self.overlay.editing), "layout": key or ""}
@@ -394,7 +413,7 @@ class LayoutMemory:
             self._overlay_flags_changed()
         elif name == "hud":
             from .appconst import HUD_SIDES
-            side = (getattr(self, "_sysinfo_last", "") or "right") if on else "off"
+            side = self._sysinfo_side_on() if on else "off"
             self.sysinfo_var.set(_(dict(HUD_SIDES)[side]))
             self._sysinfo_changed()
         elif name == "today":

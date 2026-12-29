@@ -221,6 +221,7 @@ def test_the_menu_stops_the_playback_at_the_picture_seen(win, qapp):
     assert win.playing and zoom._pump(qapp, lambda: win.pos > 0.8, 30)
     lines = _menu(win, _middle(win), close=False)
     assert not win.playing
+    win._menu.setAttribute(Qt.WA_DeleteOnClose, False)               # a window of another program closes an open menu
     zoom._still(qapp, win)
     lines["Gilt ab hier"].trigger()
     begins = clipedit.box_window(win.preview.boxes[0])[0]

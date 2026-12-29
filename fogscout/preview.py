@@ -190,7 +190,7 @@ def layers(gw: int, gh: int, o: dict, hud_side: str, hud_rows: list, hud_own, ma
     out = []
     hud = None
     if bar < layout.MIN_BAR and not editing:                # like the App: without black bars only own places
-        hud_side = hud_side if hud_side == "custom" else ""   # (in the move mode everything shows, to drag it)
+        hud_side = hud_side if hud_side in ("custom", "above", "top") else ""   # (in the move mode everything shows, to drag it)
         today = today if o.get("today_pos", "below") == "custom" else None
         music = music if o.get("media_pos", "below") == "custom" else None
         charts = charts if o.get("charts_pos", "under_music") == "custom" else None
@@ -207,7 +207,9 @@ def layers(gw: int, gh: int, o: dict, hud_side: str, hud_rows: list, hud_own, ma
             hh = int(gh * min(2.0, max(0.6, float(o.get("hud_scale", 1.0)))))      # its own size (1.64.9)
             boxed = bool(o.get("hud_backdrop", False))
             mw = mins.get("hud", 0)
-            hud = fitted((lambda h: hud_pic[0](h, mw)), hh, avail, ("hud", "pic", hud_pic[1], mw), fits) \
+            hud_bar = o.get("hud_view", "rows") == "bar"    # FSC-0089: in no column, as wide as its readings
+            hud = fitted((lambda h: hud_pic[0](h, mw)), hh,
+                         gw - 2 * margin if hud_bar else avail, ("hud", "pic", hud_pic[1], mw), fits) \
                 if hud_pic is not None else fitted((lambda h: skin.card(hud_rows, h, style, accent, _("SYSTEM"), min_w=mw)) if modern else
                          (lambda h: backdrop(pad_to(render_hud(hud_rows, h), mw), h) if boxed
                           else pad_to(render_hud(hud_rows, h), mw)), hh, avail,
@@ -271,7 +273,7 @@ def layers(gw: int, gh: int, o: dict, hud_side: str, hud_rows: list, hud_own, ma
         spots = {n: c[1] for n, c in cards.items()}
         free = {n: (c[0].size, c[1], c[2]) for n, c in cards.items()
                 if hud_side != "above" or not layout.hangs_on_hud(n, spots)}  # the rest waits for the values
-        return hud_rect, spots, layout.place_cards(game, free, hud_rect, margin, align, gap, bands=bands,
+        return hud_rect, spots, layout.place_cards(game, free, hud_rect if hud_side != "top" else None, margin, align, gap, bands=bands,
                                                    own_lines=layout.own_bands(o, bands))
 
     hud, cards = render_cards({})

@@ -424,7 +424,13 @@ def _with_sound(page, tones=(500,)):
     return sounds._recording(path, tones=tones, seconds=3)
 
 
+def _checked(page, win):
+    """The recording's hash is known: a project saved by hand before that has none, and is only offered the next time."""
+    assert zoom._pump(page.qapp, lambda: (win._rec or {}).get("sha256"), 20)
+
+
 def _saved(page, win):
+    _checked(page, win)
     win.save_project()
     assert zoom._pump(page.qapp, lambda: win._slot.has_file and win._slot.written_seq >= win._slot.latest_seq and not win._pdirty, 20)
     with open(win._slot.path, encoding="utf-8") as fh:
@@ -472,6 +478,7 @@ def test_the_sound_that_is_off_in_the_preview_is_a_change_of_the_project(page, s
     win = page.big(compact)
     assert not win.clip_sound.isChecked() and not any(win.mix().values()) and win._project_loaded is before
     if autosave:
+        _checked(page, win)
         assert zoom._pump(page.qapp, lambda: win._slot.has_file and not win._pdirty and win._slot.written_seq >= win._slot.latest_seq, 20)
         with open(win._slot.path, encoding="utf-8") as fh:
             assert '"muted": true' in fh.read()
