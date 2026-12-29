@@ -5043,6 +5043,9 @@ T = {
         'Controlla di nuovo',
     'Es gibt ein Projekt zu einer gleichnamigen, aber veränderten Aufnahme.':
         'Esiste un progetto per una registrazione con lo stesso nome che è cambiata.',
+    "In diesem Bild ist kein Kasten zu sehen.": "In questa immagine non si vede nessun riquadro.",
+    "Dieser Schnitt ist bearbeitet ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt ihn.": "Questo montaggio è stato modificato ({n} clip). Prendere l'intervallo dall'anteprima ({a}–{b}) lo sostituisce.",
+    "Schnitt behalten": "Mantieni il montaggio",
     'Für diese Aufnahme gibt es ein gespeichertes Projekt ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt seine Clips.':
         "Questa registrazione ha un progetto salvato ({n} clip). Prendere l'intervallo dall'anteprima ({a}–{b}) sostituisce le sue clip.",
     'Gespeichertes Projekt gefunden – die Aufnahme wird geprüft.':

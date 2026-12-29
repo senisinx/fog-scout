@@ -5043,6 +5043,9 @@ T = {
         'Проверить снова',
     'Es gibt ein Projekt zu einer gleichnamigen, aber veränderten Aufnahme.':
         'Есть проект для записи с тем же именем, которая изменилась.',
+    "In diesem Bild ist kein Kasten zu sehen.": "На этом кадре не видно ни одной области.",
+    "Dieser Schnitt ist bearbeitet ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt ihn.": "Этот монтаж изменён (клипов: {n}). Если взять диапазон из предпросмотра ({a}–{b}), он будет заменён.",
+    "Schnitt behalten": "Оставить монтаж",
     'Für diese Aufnahme gibt es ein gespeichertes Projekt ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt seine Clips.':
         'У этой записи есть сохранённый проект (клипов: {n}). Если взять диапазон из предпросмотра ({a}–{b}), он заменит его клипы.',
     'Gespeichertes Projekt gefunden – die Aufnahme wird geprüft.':

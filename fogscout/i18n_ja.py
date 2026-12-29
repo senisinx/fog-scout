@@ -5043,6 +5043,9 @@ T = {
         '再確認',
     'Es gibt ein Projekt zu einer gleichnamigen, aber veränderten Aufnahme.':
         '同じ名前の録画用のプロジェクトがありますが、録画が変更されています。',
+    "In diesem Bild ist kein Kasten zu sehen.": "この画面には枠が見えません。",
+    "Dieser Schnitt ist bearbeitet ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt ihn.": "このカットは編集済みです（{n} クリップ）。プレビューの範囲（{a}–{b}）を採用すると置き換えられます。",
+    "Schnitt behalten": "カットを残す",
     'Für diese Aufnahme gibt es ein gespeichertes Projekt ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt seine Clips.':
         'この録画には保存されたプロジェクトがあります（{n} クリップ）。プレビューの範囲（{a}–{b}）を採用すると、そのクリップが置き換えられます。',
     'Gespeichertes Projekt gefunden – die Aufnahme wird geprüft.':

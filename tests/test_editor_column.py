@@ -309,6 +309,167 @@ def test_what_the_preview_has_waits_until_the_project_is_known(page):  # noqa: F
     assert big.preview.boxes == [BOX, OTHER]
 
 
+def _switched_on(w):
+    """The window comes to the front, as with a click on it or Alt+Tab."""
+    from PySide6.QtCore import QEvent
+    w.event(QEvent(QEvent.WindowActivate))
+
+
+def test_a_box_made_here_is_there_once_the_open_editor_comes_to_the_front(page, settings):  # noqa: F811
+    compact = page.beside(page.a)
+    big = page.big(compact)
+    page.app._editor_for = lambda _path: big
+    compact.share_censor(True)
+    compact.preview.add_box(list(BOX))
+    _switched_on(big)
+    assert BOX in big.preview.boxes and big._censor_on
+    n = len(big.preview.boxes)
+    _switched_on(big)
+    assert len(big.preview.boxes) == n
+    big.preview.selected = big.preview.boxes.index(BOX)
+    big.preview.remove_selected()                                        # taken away here on purpose
+    _switched_on(big)
+    assert BOX not in big.preview.boxes
+    compact.preview.add_box(list(OTHER))
+    page.beside(page.b)                                                  # the next row is marked, this preview goes
+    assert OTHER in big.preview.boxes and BOX not in big.preview.boxes
+
+
+def test_a_box_is_handed_over_only_once_it_has_arrived(page):  # noqa: F811
+    compact = page.beside(page.a)
+    first = page.big(compact)
+    page.app._editor_for = lambda _path: first
+    first.goto(1.0)
+    first.split_at_playhead()
+    first.save_project()
+    first.project_flush()
+    first._pstate = "verify"
+    compact.preview.add_box(list(BOX))
+    compact._expand()
+    compact._expand()
+    first._closing_asked = True
+    first.close()
+    page.app._editor_for = lambda _path: None
+    again = page.big(compact)
+    assert len(again.parts) == 2 and again.preview.boxes == [BOX]
+    assert compact.boxes_over()[0] == []
+
+
+def test_switching_it_on_in_the_preview_counts_also_for_a_box_that_is_there(page):  # noqa: F811
+    compact = page.beside(page.a)
+    big = page.big(compact)
+    page.app._editor_for = lambda _path: big
+    big._add_names_box()
+    big.censor_box.setChecked(False)
+    compact.share_censor(True)
+    compact._expand()
+    assert big._censor_on and big.censor_box.isChecked() and len(big.preview.boxes) == 1
+    big.censor_box.setChecked(False)
+    compact._expand()
+    assert not big._censor_on                                            # nothing new was said there
+    compact.share_censor(False)
+    compact.share_censor(True)
+    compact._expand()
+    assert big._censor_on and len(big.preview.boxes) == 1
+
+
+def test_the_range_of_the_preview_leaves_an_edited_cut_alone(page):  # noqa: F811
+    compact = page.beside(page.a)
+    big = page.big(compact)
+    page.app._editor_for = lambda _path: big
+    big._autosave = False
+    big.timeline.select(0)
+    big.speed_box.setCurrentIndex(big.speed_box.findData(2.0))
+    big.fx_sliders["brightness"].setValue(20)
+    edited = list(big.parts)
+    assert edited[0].speed == 2.0
+    compact._expand()                                                    # the same range
+    assert big.parts == edited and big.notice.key != "take_over"
+    compact.timeline.start = 0.5
+    compact._expand()                                                    # another one: asked, saved or not
+    assert big.parts == edited and big.notice.key == "take_over"
+    big.notice.choose("keep")
+    assert big.parts == edited
+    compact._expand()
+    big.notice.choose("take")
+    assert [(p.start, p.speed) for p in big.parts] == [(0.5, 1.0)] and big.timeline.selection is None
+    compact.timeline.start = 0.8
+    compact._expand()                                                    # nothing edited since: no question
+    assert big.parts[0].start == 0.8
+
+
+# ------------------------------------------------------------------ what a key or a button is about
+def test_entf_takes_the_box_that_was_just_set(win):  # noqa: F811
+    from PySide6.QtCore import Qt
+    _two(win)
+    for add, there in ((win._add_names_box, False), (win._add_names_box, True), (win._add_spectate_boxes, False)):
+        win.preview.clear_boxes()
+        if there:
+            add()
+        _open(win, "speed")
+        assert win.timeline.selection is not None
+        _open(win, "censor")
+        add()
+        n = len(win.preview.boxes)
+        assert n and win.preview.selected is not None
+        _press(win, Qt.Key_Delete)
+        assert len(win.preview.boxes) == n - 1 and len(win.parts) == 2
+    win.preview.set_boxes([BOX])
+    _open(win, "speed")
+    _open(win, "censor")
+    win._set_box_window(0, (0.0, 3.0))
+    _press(win, Qt.Key_Delete)
+    assert win.preview.boxes == [] and len(win.parts) == 2
+
+
+def test_the_page_censoring_is_about_the_boxes_that_are_seen(win):  # noqa: F811
+    _format(win, "shorts")
+    win.preview.add_box(list(BOX))
+    win.preview.add_box(list(OTHER))
+    _open(win, "short")
+    win.short_view_box.setChecked(True)
+    assert not win.preview.overlays
+    _open(win, "censor")
+    assert win.preview.overlays and not win.short_view_box.isChecked()
+    win.preview.overlays, win.preview.selected = False, None
+    for act in (win._remove_box, win.box_from_here, win.box_until_here, win.box_always):
+        act()
+        assert win.preview.boxes == [BOX, OTHER]
+    win.preview.overlays = True
+    win.preview.set_boxes([BOX, [*OTHER, 8.0, 9.0]])
+    win.goto(2.0)
+    assert _pump(win.app, lambda: win._box_now() is not None and win._box_now()[0] < 3, 20)
+    win._remove_box()                                                    # the other one is not in this picture
+    assert win.preview.boxes == [[*OTHER, 8.0, 9.0]]
+
+
+def test_undo_marks_no_other_clip(win):  # noqa: F811
+    from PySide6.QtCore import Qt
+
+    from fogscout import sequence
+    _two(win)
+    a, b = win.parts
+    win.timeline.selection = 0
+    win.timeline.edited.emit("move", sequence.move(win.parts, 1, 0))
+    win.timeline.selected.emit(0)
+    assert win.parts == [b, a] and win.timeline.selection == 0
+    win.undo()
+    assert win.parts == [a, b] and win.timeline.selection is None and not win.delete_btn.isEnabled()
+    _press(win, Qt.Key_Delete)
+    assert win.parts == [a, b]
+    win.timeline.select(1)
+    win.speed_box.setCurrentIndex(win.speed_box.findData(2.0))
+    win.undo()
+    assert win.parts == [a, b] and win.timeline.selection == 1           # still the same clip
+
+
+def test_the_words_of_the_column_are_plain_text(win):  # noqa: F811
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QLabel
+    labels = [win.page_title, win.page_empty, win.clip_title, win.colour_for, win.zoom_for, *win.more_list.findChildren(QLabel)]
+    assert all(x.textFormat() == Qt.PlainText for x in labels)
+
+
 # ------------------------------------------------------------------ the languages
 @pytest.mark.parametrize("code", LANGS)
 @pytest.mark.parametrize("zoom", [1.0, 1.5])

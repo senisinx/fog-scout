@@ -170,6 +170,15 @@ def set_hold(parts, i: int, seconds: float) -> list:
     return out
 
 
+def same_clip(old, new, i) -> bool:
+    """FSC-0080: ``new[i]`` is the clip ``old[i]`` – unchanged, or changed where it stands."""
+    a, b = old[i], new[i]
+    if a == b:
+        return True
+    return len(old) == len(new) and a not in new and b not in old and a.src == b.src \
+        and max(a.start, b.start) <= min(a.end, b.end)
+
+
 def with_effects(parts, i: int, **fields) -> list:
     """1.19: part ``i`` with ``color``/``zoom``/``reverse`` set (clipedit cleans the values)."""
     out = list(parts)

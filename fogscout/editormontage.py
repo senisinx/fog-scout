@@ -78,7 +78,7 @@ class MontageMixin:
         return rows
 
     def _export_blocked(self) -> bool:
-        return any(getattr(p, "src", 0) in self._missing for p in self.parts)
+        return self._project_awaited() or any(getattr(p, "src", 0) in self._missing for p in self.parts)
 
     def _durations(self):
         if not self._montage:

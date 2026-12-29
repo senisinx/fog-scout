@@ -231,6 +231,7 @@ class ColumnMixin:
         self.back_btn.setCursor(Qt.PointingHandCursor)
         self.back_btn.clicked.connect(self._page_back)
         self.page_title = QLabel("")
+        self.page_title.setTextFormat(Qt.PlainText)
         self.page_title.setProperty("class", "title")
         self.page_title.setContentsMargins(6, 2, 0, 0)
         self.page_title.setWordWrap(True)
@@ -258,6 +259,7 @@ class ColumnMixin:
         rows.addLayout(line)
         for group, entries in MORE:
             head = QLabel(_(group).upper())
+            head.setTextFormat(Qt.PlainText)
             head.setProperty("class", "section")
             head.setContentsMargins(6, 10, 0, 4)
             rows.addWidget(head)
@@ -274,6 +276,7 @@ class ColumnMixin:
         self._more_show()
         self._pins_show()
         self.page_empty = QLabel("")
+        self.page_empty.setTextFormat(Qt.PlainText)
         self.page_empty.setProperty("class", "dim")
         self.page_empty.setWordWrap(True)
         self.page_empty.setContentsMargins(14, 10, 14, 6)
@@ -430,6 +433,8 @@ class ColumnMixin:
                 self._zoom_leave()
             self.insp_area.verticalScrollBar().setValue(0)
             self._layout_changed()
+        if page == "censor" and self._short_view:
+            self.short_view_box.setChecked(False)                  # the boxes are on the recording's picture
         self._page_show()
 
     def pick_page(self, page: str):
