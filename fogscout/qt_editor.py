@@ -26,7 +26,7 @@ from .i18n import N_, _
 from .editorclaude import ClaudeMixin
 from .editorcolumn import FOLDS, SECTIONS, TOOL_PAGE, ColumnMixin, column_qss
 from .editorinputs import InputMixin
-from .editorinsert import InsertMixin
+from .editorinsert import InsertMixin, PictureMenu
 from .editormoments import MomentsMixin
 from .editormontage import MontageMixin
 from .editormusic import MusicMixin
@@ -231,6 +231,8 @@ QFrame#viewer {{ background: {c['bg']}; border: none; }}
 QFrame#statusbar {{ background: {c['panel']}; border-top: 1px solid {c['border']}; }}
 QMenu {{ background: {c['panel']}; border: 1px solid {c['border']}; padding: 4px; }}   /* FSC-0080: a line that is off looks off */
 QMenu::item {{ color: {c['fg']}; background: transparent; padding: 6px 22px 6px 30px; border-radius: {RADIUS['s']}px; }}
+QMenu#insert::item {{ padding-left: 10px; }}
+QMenu#insert::icon {{ padding-left: 12px; }}
 QMenu::item:selected {{ background: {c['hover']}; color: {c['head']}; }}
 QMenu::item:disabled {{ color: {c['fg_dis']}; background: transparent; }}
 QMenu::separator {{ height: 1px; background: {c['border']}; margin: 4px 8px; }}
@@ -2902,9 +2904,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, InsertMixin, MomentsMix
         self.preview.selected = i
         self.preview.update()
         self._censor_hint()
-        box, menu = list(self.preview.boxes[i]), QMenu(self)
-        menu.setAttribute(Qt.WA_DeleteOnClose)
-        menu.setAttribute(Qt.WA_NoMouseReplay)                # a click beside it only closes it
+        box, menu = list(self.preview.boxes[i]), PictureMenu(self)
 
         def entry(label, run, on=True):
             def act(_c=False):

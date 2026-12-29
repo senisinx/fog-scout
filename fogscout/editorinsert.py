@@ -18,6 +18,22 @@ ARROW = (0.10, 0.14)
 NEAR_S = 0.25                       # a playback shows a picture up to this far beside the playhead's own
 
 
+class PictureMenu(QMenu):
+    """A menu over the picture that a click beside it only closes. Windows hands that same press on to what lies under
+    the menu, whatever WA_NoMouseReplay says: the picture is told which one it was (PreviewView.closing)."""
+
+    def __init__(self, window):
+        super().__init__(window)
+        self._picture = window.preview
+        self.setAttribute(Qt.WA_DeleteOnClose)
+        self.setAttribute(Qt.WA_NoMouseReplay)
+
+    def mousePressEvent(self, e):
+        if not self.rect().contains(e.position().toPoint()):
+            self._picture.closing = e.timestamp(), e.globalPosition().toPoint()
+        super().mousePressEvent(e)
+
+
 class Spot(NamedTuple):
     """Where and when the picture was clicked."""
     place: tuple                    # (x, y), shares of the recording's picture
@@ -65,9 +81,8 @@ class InsertMixin:
         if self.playing:
             self._play_to = None
             self._stop_player()
-        menu = QMenu(self)
-        menu.setAttribute(Qt.WA_DeleteOnClose)
-        menu.setAttribute(Qt.WA_NoMouseReplay)        # a click beside it only closes it
+        menu = PictureMenu(self)
+        menu.setObjectName("insert")
         head = QLabel(_("Hier einfügen"))
         head.setProperty("class", "dim")
         head.setContentsMargins(10, 4, 10, 4)

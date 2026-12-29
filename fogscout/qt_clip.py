@@ -656,6 +656,7 @@ class PreviewView(QWidget):
         self.new_src = lambda: 0                # 1.22: the montage recording a new drawing belongs to
         self.now_src = 0                        # 1.22: the recording shown (drawings of others stay hidden)
         self.new_spot = lambda place, room: None   # FSC-0080: what a click on free picture means (None: nothing)
+        self.closing = None               # (time, place on the screen) of the press that closed a menu over the picture
         self._free = None                 # (press point, spot) of a press on free picture, until the button is let go
         self._layer = None                # (key, QImage) of the drawings at the drawn size
         self.source_size = None           # (w, h) of the real picture when the frame is a smaller copy of it
@@ -1443,7 +1444,10 @@ class PreviewView(QWidget):
         return True
 
     def mousePressEvent(self, e):
+        closing, self.closing = self.closing, None
         if e.button() != Qt.LeftButton or self._img is None or not self.accepts():
+            return
+        if closing == (e.timestamp(), e.globalPosition().toPoint()):
             return
         if self._press_extra(e.position()) or self._press_tag(e.position()):
             return

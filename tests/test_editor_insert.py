@@ -7,7 +7,7 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
-from PySide6.QtCore import QPoint, QPointF, Qt  # noqa: E402
+from PySide6.QtCore import QEvent, QPoint, QPointF, Qt  # noqa: E402
 from PySide6.QtGui import QContextMenuEvent, QMouseEvent  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication, QLabel, QWidgetAction  # noqa: E402
@@ -310,6 +310,33 @@ def test_a_click_beside_the_open_menu_only_closes_it(win, qapp):
     for menu in (_click(win, _at(win)), (win.preview.add_box([0.1, 0.1, 0.2, 0.2]), _right(win, _at(win, (0.2, 0.2))))[1]):
         assert menu.testAttribute(Qt.WA_NoMouseReplay)
         menu.close()
+
+
+@pytest.mark.parametrize("of_a_box", [False, True])
+def test_the_press_that_closes_a_menu_does_nothing_to_the_picture(win, of_a_box):
+    """Windows gives one press to the open menu and then, the same one, to what lies under it."""
+    if of_a_box:
+        win.preview.add_box([0.1, 0.1, 0.2, 0.2])
+    spot = _at(win, (0.1, 0.9))
+    menu = _right(win, _at(win, (0.2, 0.2))) if of_a_box else _click(win, _at(win))
+    mode, boxes, marked, glob = win.mode, [list(b) for b in win.preview.boxes], win.preview.selected, win.preview.mapToGlobal(spot)
+    win._menu = None
+
+    def press(widget, when, kind=QEvent.MouseButtonPress, held=Qt.LeftButton):
+        e = QMouseEvent(kind, QPointF(widget.mapFromGlobal(glob)), QPointF(glob), Qt.LeftButton, held, Qt.NoModifier)
+        e.setTimestamp(when)
+        QApplication.sendEvent(widget, e)
+
+    press(menu, 5000)
+    assert not menu.isVisible()
+    press(win.preview, 5000)
+    press(win.preview, 5090, QEvent.MouseButtonRelease, Qt.NoButton)
+    assert win._menu is None and (win.mode, win.preview.boxes, win.preview.selected) == (mode, boxes, marked)
+    win._set_mode("select")
+    press(win.preview, 5400)                                                                # the next one is a click again
+    press(win.preview, 5490, QEvent.MouseButtonRelease, Qt.NoButton)
+    assert win._menu is not None
+    win._menu.close()
 
 
 def test_the_mouse_shows_what_can_be_taken(win):
