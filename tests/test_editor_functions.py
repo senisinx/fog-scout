@@ -4,10 +4,14 @@ import os
 import shutil
 
 import pytest
-from test_editor import FF, _window, clip, qapp  # noqa: F401
+import test_editor
+from test_editor import FF, _window
 from test_editor_claude import KEY
 
 from fogscout import annotate, obsrec
+
+clip = test_editor.clip
+qapp = test_editor.qapp
 
 pytestmark = pytest.mark.skipif(FF is None, reason="imageio-ffmpeg not installed")
 
@@ -38,7 +42,7 @@ KEYS = ("Leertaste|← / →|Shift+← / →|Strg+← / →  ·  , / .|Pos1 / En
 
 
 @pytest.fixture
-def win(qapp, clip, tmp_path):  # noqa: F811
+def win(qapp, clip, tmp_path):
     """A recording with marks, inputs and events of the game; the service allowed, stills too."""
     from fogscout import inputs, moments
     video = str(tmp_path / os.path.basename(clip))

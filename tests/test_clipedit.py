@@ -908,6 +908,7 @@ def test_the_clip_window_saves_parts_with_tempo_a_crop_a_drawing_and_a_gif(clip,
         plan = win.edit_plan()
         assert plan.crop and len(plan.shapes) == 1 and plan.fade_out == 0.5 and not plan.simple()
         assert "neu kodiert" in win.size_label.text() and "Ausschnitt" in win.size_label.text()
+        _until(app, lambda: win._pstate != "loading")                     # FSC-0080: no export before the project is known
         win.save()
         _until(app, lambda: saved)
         assert saved and saved[0].endswith(".mp4"), win.status.text()

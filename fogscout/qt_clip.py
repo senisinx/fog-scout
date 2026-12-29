@@ -813,8 +813,11 @@ class PreviewView(QWidget):
         return True
 
     def boxes_seen(self) -> list:
-        """FSC-0080: the boxes (indices) that are drawn now: with the tool all, else those of this moment; none on a short."""
-        return [i for i, b in enumerate(self.boxes) if self.editing or self._box_on(b)] if self.overlays else []
+        """FSC-0080: the boxes (indices) that are drawn now, in the part of the picture that is shown: with the tool all of them,
+        else those of this moment; none on a short."""
+        view = self.view_rect()
+        return [i for i, b in enumerate(self.boxes)
+                if (self.editing or self._box_on(b)) and self._box_rect(b).intersects(view)] if self.overlays else []
 
     def clear_boxes(self):
         if self.boxes:
@@ -1650,7 +1653,7 @@ class ClipBase(QWidget):
         self.preview.last_time = [list(b) for b in self._censor_boxes] if self._labels_boxes() else []
         self._boxes_seen = [list(b) for b in self.preview.boxes]
         self._boxes_given = [keptboxes.place(b) for b in self.preview.boxes]     # FSC-0080: … not drawn here (boxes_over)
-        self._censor_set = False            # hiding was switched on here since
+        self._censor_set = self._censor_said = 0      # how often hiding was switched on here; … when another window heard of it
         self.preview.set_look(self._censor_on, self._censor_style)
         self._boxes_to_check()
         if not self.info.ok or not self.ffmpeg:
@@ -2206,6 +2209,8 @@ class ClipBase(QWidget):
                 and any(b not in after and len(b) == 4 and self._keep.near(self._keep.known, b) and self._keep.near(new, b) for b in before):
             self.status.setText(_("Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da."))
         self._boxes_seen = after
+        there = [keptboxes.place(b) for b in after]
+        self._boxes_given = [p for p in self._boxes_given if p in there]           # FSC-0080: set there again it is a new one
         self._keep_boxes(kept, new)
         if after:
             self._hiding_answered()
@@ -2272,9 +2277,12 @@ class ClipBase(QWidget):
         new = [list(b) for b in self.preview.boxes if keptboxes.place(b) not in self._boxes_given]
         places = [keptboxes.place(b) for b in self.preview.boxes]
 
-        def taken():
-            self._boxes_given, self._censor_set = places, False
-        return new, self._censor_on and bool(new or self._censor_set), taken
+        def taken(said=self._censor_set):
+            """Only what went over: what was done here since is still to come."""
+            there = [keptboxes.place(b) for b in self.preview.boxes]
+            self._boxes_given = [p for p in self._boxes_given + places if p in there]
+            self._censor_said = max(self._censor_said, said)
+        return new, self._censor_on and bool(new or self._censor_set > self._censor_said), taken
 
     def sound_over(self) -> tuple:
         """FSC-0080: … and with what sound (take_over): what is on, how loud, and which of it was chosen here since it was last
@@ -3629,7 +3637,8 @@ class ClipWindow(ClipBase):
 
     def share_censor(self, on: bool):
         """„Namen zensieren“: the setting of the big editor; without a box there comes one, so that on hides something."""
-        self._censor_on = self._censor_set = bool(on)
+        self._censor_on = bool(on)
+        self._censor_set += self._censor_on
         self._setting("clip_censor_on", self._censor_on)
         self.strip.answered()
         if on and not self.preview.boxes:

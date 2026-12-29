@@ -1,13 +1,21 @@
 """FSC-0080 (KONZEPT-002): the big editor's column on the right – four buttons, „Mehr“ with all the rest. That nothing got lost
 is asked in test_editor_functions.py."""
 import pytest
-from test_editor import FF, _pump, _window, clip, qapp  # noqa: F401
+import test_editor
+import test_editor_functions
+import test_kept_boxes
+from test_editor import FF, _pump, _window
 from test_editor_claude import KEY, FakeOpener
-from test_editor_functions import win  # noqa: F401
-from test_kept_boxes import page, reg, settings  # noqa: F401
 
 from fogscout import askai, i18n
 from fogscout.editorcolumn import BUTTONS, EMPTY, MORE, PAGE_OF, SECTIONS, TITLES
+
+clip = test_editor.clip
+qapp = test_editor.qapp
+win = test_editor_functions.win
+page = test_kept_boxes.page
+reg = test_kept_boxes.reg
+settings = test_kept_boxes.settings
 
 pytestmark = pytest.mark.skipif(FF is None, reason="imageio-ffmpeg not installed")
 LANGS = ["de", "en", "it", "ru", "zh", "ja", "ko"]
@@ -39,7 +47,7 @@ def _press(w, key):
 
 
 # ------------------------------------------------------------------ the pages
-def test_every_section_is_on_exactly_one_page_and_every_page_has_its_button(win):  # noqa: F811
+def test_every_section_is_on_exactly_one_page_and_every_page_has_its_button(win):
     listed = [s for secs in SECTIONS.values() for s in secs]
     assert sorted(listed) == sorted(win.sections) and len(set(listed)) == len(listed)
     assert list(win.page_bar.btns) == [b[0] for b in BUTTONS] == ["censor", "textzoom", "sound", "more"]
@@ -53,7 +61,7 @@ def test_every_section_is_on_exactly_one_page_and_every_page_has_its_button(win)
         assert win.back_btn.isVisibleTo(win) == win.page_title.isVisibleTo(win) == (place in win.more_btns)
 
 
-def test_back_leads_to_the_list(win):  # noqa: F811
+def test_back_leads_to_the_list(win):
     for place in win.more_btns:
         _open(win, place)
         assert win.page_title.text() == i18n._(TITLES[place]) and win.back_btn.text() == "Zurück zu Mehr"
@@ -61,7 +69,7 @@ def test_back_leads_to_the_list(win):  # noqa: F811
         assert win.page == "more" and win.more_list.isVisibleTo(win) and not _shown(win)
 
 
-def test_the_page_is_remembered_and_a_strange_one_is_not_taken(win, clip, tmp_path):  # noqa: F811
+def test_the_page_is_remembered_and_a_strange_one_is_not_taken(win, clip, tmp_path):
     saved = {}
     win._setting = lambda key, value: saved.__setitem__(key, value)
     _open(win, "find")
@@ -78,7 +86,7 @@ def test_the_page_is_remembered_and_a_strange_one_is_not_taken(win, clip, tmp_pa
             other.close()
 
 
-def test_a_page_with_nothing_to_show_says_why(win):  # noqa: F811
+def test_a_page_with_nothing_to_show_says_why(win):
     _format(win, "exact")
     win._input_events = {}
     win.timeline.select(None)
@@ -94,7 +102,7 @@ def test_a_page_with_nothing_to_show_says_why(win):  # noqa: F811
     assert _shown(win) == ["short"] and not win.page_empty.isVisibleTo(win)
 
 
-def test_a_field_that_goes_away_leaves_the_keys_to_the_window(win):  # noqa: F811
+def test_a_field_that_goes_away_leaves_the_keys_to_the_window(win):
     from PySide6.QtWidgets import QApplication
     win.activateWindow()
     _open(win, "ai")
@@ -107,7 +115,7 @@ def test_a_field_that_goes_away_leaves_the_keys_to_the_window(win):  # noqa: F81
 
 # ------------------------------------------------------------------ the tools
 @pytest.mark.parametrize("tool, place", [("crop", "picture"), ("draw", "textzoom"), ("censor", "censor")])
-def test_a_tool_opens_the_page_of_its_settings_and_ends_with_it(win, tool, place):  # noqa: F811
+def test_a_tool_opens_the_page_of_its_settings_and_ends_with_it(win, tool, place):
     from PySide6.QtCore import Qt
     key = {"crop": Qt.Key_C, "draw": Qt.Key_D, "censor": Qt.Key_X}[tool]
     win.sections["draw"].set_folded(True)
@@ -129,7 +137,7 @@ def test_a_tool_opens_the_page_of_its_settings_and_ends_with_it(win, tool, place
 PAGE_KEY = {"crop": "picture", "draw": "draw", "censor": "censor"}
 
 
-def test_only_a_click_or_a_tool_changes_the_page(win):  # noqa: F811
+def test_only_a_click_or_a_tool_changes_the_page(win):
     win.preview.set_boxes([[0.4, 0.4, 0.2, 0.2]])
     _open(win, "sound")
     win.timeline.select(0)
@@ -153,7 +161,7 @@ def _two(w):
 
 
 @pytest.mark.parametrize("place", ["speed", "colour"])
-def test_opened_by_hand_the_page_marks_the_clip_under_the_playhead(win, place):  # noqa: F811
+def test_opened_by_hand_the_page_marks_the_clip_under_the_playhead(win, place):
     _two(win)
     _open(win, place)
     assert win.timeline.selection == 1 and _shown(win) == list(SECTIONS[place])
@@ -164,7 +172,7 @@ def test_opened_by_hand_the_page_marks_the_clip_under_the_playhead(win, place): 
 
 
 @pytest.mark.parametrize("place", ["speed", "colour"])
-def test_opened_with_the_page_of_last_time_no_clip_is_marked(win, clip, tmp_path, place):  # noqa: F811
+def test_opened_with_the_page_of_last_time_no_clip_is_marked(win, clip, tmp_path, place):
     from PySide6.QtCore import Qt
     other = _window(win.app, clip, tmp_path, layout={"page": place})
     try:
@@ -178,7 +186,7 @@ def test_opened_with_the_page_of_last_time_no_clip_is_marked(win, clip, tmp_path
         other.close()
 
 
-def test_the_zoom_marks_the_clip_it_is_for(win):  # noqa: F811
+def test_the_zoom_marks_the_clip_it_is_for(win):
     _two(win)
     _open(win, "textzoom")
     assert win.timeline.selection is None and "Abspielkopf" in win.zoom_for.text() and not win.zoom_clear_btn.isEnabled()
@@ -189,7 +197,7 @@ def test_the_zoom_marks_the_clip_it_is_for(win):  # noqa: F811
 
 
 # ------------------------------------------------------------------ Short
-def test_short_sets_its_format_and_the_way_back_leaves_it(win):  # noqa: F811
+def test_short_sets_its_format_and_the_way_back_leaves_it(win):
     from fogscout import shorts
     _format(win, "exact")
     state = win._state()
@@ -219,13 +227,13 @@ def _ask(w, monkeypatch, button, said, during=lambda: None):
     w.app.processEvents()
 
 
-def test_everything_that_asks_the_service_is_on_one_page(win):  # noqa: F811
+def test_everything_that_asks_the_service_is_on_one_page(win):
     parts = [n for n in vars(win) if n.startswith(("cl_", "tpl_")) and hasattr(getattr(win, n), "isAncestorOf")]
     assert {"cl_check_btn", "cl_thumb_btn", "cl_take_btn", "tpl_box"} <= set(parts)
     assert [n for n in parts if not win.sections["claude"].isAncestorOf(getattr(win, n))] == ["cl_names_btn"]
 
 
-def test_an_answer_never_changes_the_page_and_nothing_is_done_before_the_yes(win, monkeypatch):  # noqa: F811
+def test_an_answer_never_changes_the_page_and_nothing_is_done_before_the_yes(win, monkeypatch):
     _open(win, "ai")
     before = win._state()
     win.cl_field.setText("Anfang weg")
@@ -238,7 +246,7 @@ def test_an_answer_never_changes_the_page_and_nothing_is_done_before_the_yes(win
     assert win._state() != before
 
 
-def test_a_finding_opens_censoring_and_the_way_back_to_the_others(win, monkeypatch):  # noqa: F811
+def test_a_finding_opens_censoring_and_the_way_back_to_the_others(win, monkeypatch):
     _open(win, "ai")
     _ask(win, monkeypatch, "cl_check_btn", FOUND)
     for _again in range(2):
@@ -251,7 +259,7 @@ def test_a_finding_opens_censoring_and_the_way_back_to_the_others(win, monkeypat
     assert not win.back_btn.isVisibleTo(win)
 
 
-def test_exporting_has_only_the_way_to_the_check(win):  # noqa: F811
+def test_exporting_has_only_the_way_to_the_check(win):
     win.insp_btn.setChecked(False)
     win._export_menu()
     way = [a for a in win._menu.actions() if "KI und Vorlagen" in a.text()]
@@ -262,7 +270,7 @@ def test_exporting_has_only_the_way_to_the_check(win):  # noqa: F811
 
 
 # ------------------------------------------------------------------ the project, the preview
-def test_no_page_is_a_change_of_the_project(win):  # noqa: F811
+def test_no_page_is_a_change_of_the_project(win):
     from fogscout import project
     _format(win, "shorts")
     win.timeline.select(0)
@@ -272,7 +280,7 @@ def test_no_page_is_a_change_of_the_project(win):  # noqa: F811
     assert win._state() == before and win.history.can_undo() == steps and project.CURRENT == 8
 
 
-def test_an_editor_that_is_open_goes_on_with_what_the_preview_has(page, settings):  # noqa: F811
+def test_an_editor_that_is_open_goes_on_with_what_the_preview_has(page, settings):
     compact = page.beside(page.a)
     compact.preview.add_box(list(BOX))
     big = page.big(compact)
@@ -294,7 +302,7 @@ def test_an_editor_that_is_open_goes_on_with_what_the_preview_has(page, settings
     assert big.preview.boxes == [BOX, OTHER]
 
 
-def test_what_the_preview_has_waits_until_the_project_is_known(page):  # noqa: F811
+def test_what_the_preview_has_waits_until_the_project_is_known(page):
     compact = page.beside(page.a)
     big = page.big(compact)
     page.app._editor_for = lambda _path: big
@@ -315,7 +323,7 @@ def _switched_on(w):
     w.event(QEvent(QEvent.WindowActivate))
 
 
-def test_a_box_made_here_is_there_once_the_open_editor_comes_to_the_front(page, settings):  # noqa: F811
+def test_a_box_made_here_is_there_once_the_open_editor_comes_to_the_front(page, settings):
     compact = page.beside(page.a)
     big = page.big(compact)
     page.app._editor_for = lambda _path: big
@@ -335,7 +343,7 @@ def test_a_box_made_here_is_there_once_the_open_editor_comes_to_the_front(page, 
     assert OTHER in big.preview.boxes and BOX not in big.preview.boxes
 
 
-def test_a_box_is_handed_over_only_once_it_has_arrived(page):  # noqa: F811
+def test_a_box_is_handed_over_only_once_it_has_arrived(page):
     compact = page.beside(page.a)
     first = page.big(compact)
     page.app._editor_for = lambda _path: first
@@ -355,7 +363,7 @@ def test_a_box_is_handed_over_only_once_it_has_arrived(page):  # noqa: F811
     assert compact.boxes_over()[0] == []
 
 
-def test_switching_it_on_in_the_preview_counts_also_for_a_box_that_is_there(page):  # noqa: F811
+def test_switching_it_on_in_the_preview_counts_also_for_a_box_that_is_there(page):
     compact = page.beside(page.a)
     big = page.big(compact)
     page.app._editor_for = lambda _path: big
@@ -373,7 +381,7 @@ def test_switching_it_on_in_the_preview_counts_also_for_a_box_that_is_there(page
     assert big._censor_on and len(big.preview.boxes) == 1
 
 
-def test_the_range_of_the_preview_leaves_an_edited_cut_alone(page):  # noqa: F811
+def test_the_range_of_the_preview_leaves_an_edited_cut_alone(page):
     compact = page.beside(page.a)
     big = page.big(compact)
     page.app._editor_for = lambda _path: big
@@ -398,8 +406,152 @@ def test_the_range_of_the_preview_leaves_an_edited_cut_alone(page):  # noqa: F81
     assert big.parts[0].start == 0.8
 
 
+def test_a_few_pictures_less_are_a_range_of_their_own(page):
+    compact = page.beside(page.a)
+    big = page.big(compact)
+    page.app._editor_for = lambda _path: big
+    compact.timeline.start = 2 / 60
+    compact._expand()
+    assert big.parts[0].start == pytest.approx(2 / 60)
+    part = big.parts[0]
+    assert not big._differs(round(part.start, 3), round(part.end, 3))     # as a project keeps it
+    assert big._differs(part.start + 0.002, part.end)
+    big.timeline.select(0)
+    big.speed_box.setCurrentIndex(big.speed_box.findData(2.0))
+    edited = list(big.parts)
+    compact._expand()
+    assert big.parts == edited
+
+
+def test_a_box_set_anew_where_one_was_arrives_too(page):
+    compact = page.beside(page.a)
+    big = page.big(compact)
+    page.app._editor_for = lambda _path: big
+    compact.share_censor(True)
+    names = [list(b) for b in compact.preview.boxes]
+    _switched_on(big)
+    assert big.preview.boxes == names
+    big.preview.boxes[0] = list(OTHER)                                   # moved there
+    big.preview.boxes_changed.emit()
+    _switched_on(big)
+    assert big.preview.boxes == [OTHER]
+    compact.preview.selected = 0
+    compact.preview.remove_selected()
+    compact.share_censor(False)
+    compact.share_censor(True)
+    assert compact.preview.boxes == names
+    _switched_on(big)
+    assert big.preview.boxes == [OTHER, *names]
+    compact.preview.boxes[0] = list(BOX)                                 # moved here, and back
+    compact.preview.boxes_changed.emit()
+    _switched_on(big)
+    big.preview.set_boxes([])
+    big.preview.boxes_changed.emit()
+    compact.preview.boxes[0] = list(names[0])
+    compact.preview.boxes_changed.emit()
+    _switched_on(big)
+    assert big.preview.boxes == names
+
+
+@pytest.mark.parametrize("state", ["loading", "verify"])
+def test_a_box_that_waits_outlives_both_windows(page, state):
+    compact = page.beside(page.a)
+    first = page.big(compact)
+    page.app._editor_for = lambda _path: first
+    first.goto(1.0)
+    first.split_at_playhead()
+    first.save_project()
+    first.project_flush()
+    first._pstate = state
+    compact.share_censor(True)
+    compact.preview.remove_selected()
+    compact.preview.clear_boxes()
+    compact.preview.add_box(list(BOX))
+    page.beside(page.b)                                                  # its preview goes …
+    first._closing_asked = True
+    first.close()                                                        # … and the window it went to
+    page.app._editor_for = lambda _path: None
+    again = page.big(page.beside(page.a))
+    assert len(again.parts) == 2 and again.preview.boxes == [BOX] and again._censor_on
+    again.preview.clear_boxes()                                          # taken: it does not come a second time
+    again.project_flush()
+    again._closing_asked = True
+    again.close()
+    last = page.big(page.app.host.content)
+    assert last.preview.boxes == []
+
+
+def test_what_was_switched_on_meanwhile_is_not_taken_for_said(page, settings):
+    settings.update(clip_censor_boxes=[list(BOX)], clip_censor_on=False)
+    compact = page.beside(page.a)
+    big = page.big(compact)
+    page.app._editor_for = lambda _path: big
+    assert big.preview.boxes == [BOX] and not big._censor_on
+    big._pstate, known = "verify", big._pstate
+    compact._expand()
+    compact.share_censor(True)                                           # after that, and the check ends
+    big._pstate = known
+    big._take_sound()
+    _switched_on(big)
+    assert big._censor_on and big.preview.boxes == [BOX]
+
+
 # ------------------------------------------------------------------ what a key or a button is about
-def test_entf_takes_the_box_that_was_just_set(win):  # noqa: F811
+def test_a_box_beside_the_zoomed_picture_is_not_seen(win):
+    from dataclasses import replace
+    corner = (0.0, 0.0, 0.5, 0.5)
+    win.parts = [replace(p, zoom=(corner, corner)) for p in win.parts]
+    win.timeline.set_parts(win.parts)
+    win._commit()
+    inside, beside = [0.1, 0.1, 0.2, 0.2], [0.7, 0.7, 0.2, 0.2]
+    win.preview.set_boxes([inside, beside])
+    _open(win, "censor")
+    win.goto(2.0)
+    assert _pump(win.app, lambda: win._box_now() is not None and win._box_now()[0] > 1
+                 and not win.preview._box_rect(beside).intersects(win.preview.view_rect()), 20)
+    assert not win.preview.editing
+    for _n in range(2):
+        win._remove_box()
+        assert win.preview.boxes == [beside]
+    for act in (win.box_from_here, win.box_until_here):
+        act()
+        assert win.preview.boxes == [beside]
+    win._set_mode("censor")                                              # with the tool the whole picture is seen
+    assert _pump(win.app, lambda: win.preview._box_rect(beside).intersects(win.preview.view_rect()), 20)
+    win.preview.selected = 0
+    win._remove_box()
+    assert win.preview.boxes == []
+
+
+def test_a_cut_built_anew_marks_no_clip(win):
+    from PySide6.QtCore import Qt
+
+    from fogscout.clipedit import Part
+    a, b, b1, b2 = Part(0, 4), Part(4, 8), Part(4, 6), Part(6, 8)
+    for parts in ([a, b], [b1, b2]):
+        state = win._state()
+        state.parts = parts
+        win._apply(state)
+        win._commit()
+    win.timeline.select(0)
+    win.undo()
+    assert win.parts == [a, b] and win.timeline.selection is None
+    _press(win, Qt.Key_Delete)
+    assert win.parts == [a, b]
+
+
+def test_only_a_clip_changed_where_it_stands_is_the_same(win):
+    from fogscout.clipedit import Part
+    from fogscout.sequence import same_clip
+    a, b, c = Part(0, 4), Part(4, 8), Part(8, 12)
+    fast = Part(4, 8, speed=2.0)
+    assert same_clip([a, b, c], [a, fast, c], 1) and same_clip([a, b], [a, Part(5, 8)], 1) and same_clip([a, b], [a, Part(4, 7)], 1)
+    for old, new, i in (([a, b], [b, a], 0), ([b, fast], [fast, b], 0), ([a, b], [a, b, c], 1), ([a, b], [a, Part(5, 7)], 1),
+                        ([a, b], [a, c], 1), ([a, b], [a, Part(4, 8, src=1)], 1), ([Part(4, 6), Part(6, 8)], [a, b], 0)):
+        assert not same_clip(old, new, i), (old, new)
+
+
+def test_entf_takes_the_box_that_was_just_set(win):
     from PySide6.QtCore import Qt
     _two(win)
     for add, there in ((win._add_names_box, False), (win._add_names_box, True), (win._add_spectate_boxes, False)):
@@ -422,7 +574,7 @@ def test_entf_takes_the_box_that_was_just_set(win):  # noqa: F811
     assert win.preview.boxes == [] and len(win.parts) == 2
 
 
-def test_the_page_censoring_is_about_the_boxes_that_are_seen(win):  # noqa: F811
+def test_the_page_censoring_is_about_the_boxes_that_are_seen(win):
     _format(win, "shorts")
     win.preview.add_box(list(BOX))
     win.preview.add_box(list(OTHER))
@@ -443,7 +595,7 @@ def test_the_page_censoring_is_about_the_boxes_that_are_seen(win):  # noqa: F811
     assert win.preview.boxes == [[*OTHER, 8.0, 9.0]]
 
 
-def test_undo_marks_no_other_clip(win):  # noqa: F811
+def test_undo_marks_no_other_clip(win):
     from PySide6.QtCore import Qt
 
     from fogscout import sequence
@@ -463,7 +615,7 @@ def test_undo_marks_no_other_clip(win):  # noqa: F811
     assert win.parts == [a, b] and win.timeline.selection == 1           # still the same clip
 
 
-def test_the_words_of_the_column_are_plain_text(win):  # noqa: F811
+def test_the_words_of_the_column_are_plain_text(win):
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QLabel
     labels = [win.page_title, win.page_empty, win.clip_title, win.colour_for, win.zoom_for, *win.more_list.findChildren(QLabel)]
@@ -473,7 +625,7 @@ def test_the_words_of_the_column_are_plain_text(win):  # noqa: F811
 # ------------------------------------------------------------------ the languages
 @pytest.mark.parametrize("code", LANGS)
 @pytest.mark.parametrize("zoom", [1.0, 1.5])
-def test_no_word_is_cut_off_in_the_narrowest_column(qapp, clip, tmp_path, code, zoom):  # noqa: F811
+def test_no_word_is_cut_off_in_the_narrowest_column(qapp, clip, tmp_path, code, zoom):
     from PySide6.QtWidgets import (QAbstractButton, QComboBox, QLabel, QLineEdit, QPushButton, QSlider, QStyle,
                                    QStyleOptionComboBox)
 
