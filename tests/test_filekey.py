@@ -9,13 +9,15 @@ import types
 
 import pytest
 
-from fogscout import clipedit, fsops, obsrec
+from fogscout import clipedit, filekey, fsops, obsrec, recindex
 from fogscout.app_recordings import RecordingsTab
 import test_clip_window
 import test_files_of_others
 import test_upload_drives
 from test_obsrec import _drain, _instant
 from test_upload_drives import _clips, _file, _recorder, _work
+from test_upload_queue import Desk, _linking
+from test_upload_rest import _lock_index, _put_in_its_place
 
 sticks, clip, qapp, _no_save_left = (test_upload_drives.sticks, test_clip_window.clip, test_clip_window.qapp,
                                      test_clip_window._no_save_left)
@@ -210,7 +212,6 @@ def test_the_index_of_a_drive_that_took_the_letter_stays_as_it_is(tmp_path, monk
 
 @pytest.mark.parametrize("there", [True, False])
 def test_a_round_that_could_not_be_looked_at_never_takes_another_entry(tmp_path, sticks, there):
-    from fogscout import filekey
     at = str(tmp_path / "E")
     _file(os.path.join(at, "a.mkv"))
     sticks["V"], r = at, _recorder()
@@ -218,12 +219,207 @@ def test_a_round_that_could_not_be_looked_at_never_takes_another_entry(tmp_path,
         obsrec.save_index(at, [obsrec.Recording(t=1.0, file="a.mkv", label="Haddonfield")])
     r._entry_later(filekey.FileKey(filekey.place_at(at), "a.mkv", filekey.NOT_SEEN), obsrec.Recording(t=5.0, file="a.mkv", label="Ormond"))
     _work(r)
-    assert [e.label for e in obsrec.load_index(at)] == ["Haddonfield" if there else "Ormond"] and not r._late
+    [e] = obsrec.load_index(at)
+    assert e.label == ("Haddonfield" if there else "Ormond") and not r._late
+    assert obsrec.adopted(e) is not there                     # … and is only cleaned up when it is known to be the one
+
+
+def _full(folder):
+    """The drive is full: cleaning up takes all it may."""
+    obsrec.prune(folder, obsrec.load_index(folder), limit=1, reserve=0, free=10 ** 9)
+    return sorted(n for n in os.listdir(folder) if n.endswith(".mkv"))
+
+
+@pytest.mark.parametrize("why", ["not looked at", "another number", "not looked at, entered at once"])
+def test_a_recording_that_is_not_known_for_certain_is_listed_and_never_cleaned_up(tmp_path, monkeypatch, sticks, why):
+    at = str(tmp_path / "E")
+    sticks["V"], r, extra = at, _recorder(merge=False), {"sources": ["dbd"], "tracks": 31}
+    if why == "not looked at, entered at once":
+        rec, path = _round(at, sources=["dbd"], tracks=31)
+        monkeypatch.setattr(filekey, "of", lambda _f, rel, before: filekey.FileKey(before, rel, filekey.NOT_SEEN))
+        monkeypatch.setattr(obsrec, "picture_check", lambda _p: None)
+        r._file_away(rec, path)
+    else:
+        path = _file(os.path.join(at, "a.mkv"))
+        if why == "another number":                           # all else is the same
+            monkeypatch.setattr(fsops, "identity", lambda st: f"{st.st_size}-{st.st_mtime_ns}")
+            key = filekey.of(at, "a.mkv", filekey.place_at(at))
+            _put_in_its_place(path)
+        else:
+            key = filekey.FileKey(filekey.place_at(at), "a.mkv", filekey.NOT_SEEN)
+        r._entry_later(key, obsrec.Recording(t=5.0, file="a.mkv", label="Ormond", marks=[3.0], extra=extra))
+        _work(r)
+    [e] = obsrec.load_index(at)
+    assert (e.label, e.marks, e.extra) == ("Ormond", [3.0], {"sources": ["dbd"], "adopted": True}) and not r._late
+    assert _full(at) == [e.file]
+
+
+@pytest.mark.parametrize("known", [True, False])
+def test_an_entry_that_waited_leaves_the_others_of_its_name_as_they_are(tmp_path, sticks, known):
+    """The video was taken in by hand meanwhile, or an old entry names it."""
+    at = str(tmp_path / "E")
+    _file(os.path.join(at, "a.mkv"))
+    sticks["V"], r = at, _recorder(limit_gb=1)
+    key = filekey.of(at, "a.mkv", filekey.place_at(at)) if known else filekey.FileKey(filekey.place_at(at), "a.mkv", filekey.NOT_SEEN)
+    theirs = obsrec.Recording(t=1.0, file="a.mkv", marks=[7.0], yt="link", extra={"adopted": True})
+    obsrec.save_index(at, [theirs])
+    r._entry_later(key, obsrec.Recording(t=5.0, file="a.mkv", label="Ormond", marks=[3.0]))
+    _work(r)
+    first, *ours = obsrec.load_index(at)
+    assert (first.t, first.marks, first.yt, first.extra) == (1.0, [7.0], "link", {"adopted": True})
+    assert [(e.label, e.marks) for e in ours] == ([("Ormond", [3.0])] if known else []) and not r._late
+    assert _full(at) == ["a.mkv"]
+
+
+def test_an_entry_that_waited_keeps_what_was_said_of_its_first_version(tmp_path, sticks):
+    at = str(tmp_path / "E")
+    _file(os.path.join(at, "a.mkv"))
+    sticks["V"], r = at, _recorder()
+    obsrec.save_index(at, [obsrec.Recording(t=5.0, file="a.mkv", keep=True, yt="link", extra={"adopted": True})])
+    r._entry_later(filekey.of(at, "a.mkv", filekey.place_at(at)), obsrec.Recording(t=5.0, file="a.mkv", marks=[3.0], extra={"tracks": 1}))
+    _work(r)
+    [e] = obsrec.load_index(at)
+    assert (e.keep, e.yt, e.marks, e.extra) == (True, "link", [3.0], {"adopted": True, "tracks": 1})
+
+
+# ------------------------------------------------------------------ the drive changes while a round is filed
+def _changed(tmp_path, sticks, at, *files):
+    """Another drive has the letter from now on, with ``files`` and an index of its own. Returns the round's folder now."""
+    now = str(tmp_path / "G")
+    _moved(at, now)
+    os.makedirs(at)
+    for n in files:
+        _file(os.path.join(at, n), 50)
+    recindex.save_index(at, [obsrec.Recording(t=1.0, file="b.mkv", label="Haddonfield", yt="link")])
+    sticks.update(V=now, W=at)
+    return now
+
+
+BESIDE = {"inputs": [(1.0, 5)], "events": [(2.0, "hook", 1)]}
+
+
+@pytest.mark.parametrize("taken", [False, True])
+@pytest.mark.parametrize("when", ["before the entry", "while it is joined"])
+def test_what_belongs_to_a_round_is_written_beside_it(tmp_path, monkeypatch, sticks, when, taken):
+    """``taken``: files of those names are there already, and are somebody else's."""
+    from fogscout import inputs, moments
+    at = str(tmp_path / "E")
+    pre = _file(os.path.join(at, "Replay_1.mkv"), 300000, b"\x1aE\xdf\xa3")
+    sticks["V"], r = at, _recorder(merge=True)
+    rec, path = _round(at, pre=pre, **BESIDE)
+    if taken:
+        name = obsrec.file_name(rec["t"], "Ormond", "", ".mkv")
+        for end in (inputs.INPUTS_SUFFIX, moments.EVENTS_SUFFIX):
+            _file(os.path.join(at, name + end), 7)
+
+    def look(_p):
+        if when == "before the entry":
+            _changed(tmp_path, sticks, at)
+
+    def join(_dest, pre_path, final):
+        if when == "while it is joined":
+            _changed(tmp_path, sticks, at)
+        return final, os.path.basename(pre_path), 0.0, False
+    monkeypatch.setattr(obsrec, "picture_check", look)
+    monkeypatch.setattr(r, "_join", join)
+    r._file_away(rec, path)
+    now = str(tmp_path / "G")
+    _work(r)
+    assert os.listdir(at) == [obsrec.INDEX] and not r._late
+    [e] = obsrec.load_index(now)
+    beside = {n: os.path.getsize(os.path.join(now, n)) for n in os.listdir(now) if n.endswith(".json")}
+    if taken:
+        assert (e.inputs, e.events) == ("", "") and list(beside.values()) == [7, 7]
+    else:
+        assert beside.keys() == {e.inputs, e.events} and inputs.load(os.path.join(now, e.inputs)) == BESIDE["inputs"]
+        assert moments.load_game(os.path.join(now, e.events)) == BESIDE["events"]
+
+
+@pytest.mark.parametrize("when", ["after the entry", "while it is deleted"])
+@pytest.mark.parametrize("how", ["filed", "made up for", "farming days"])
+def test_cleaning_up_stops_when_another_drive_gets_the_letter(tmp_path, monkeypatch, sticks, how, when):
+    at, now, old = str(tmp_path / "E"), str(tmp_path / "G"), ["b.mkv", "c.mkv"]
+    for n in old:
+        _file(os.path.join(at, n))
+    sticks["V"], r = at, _recorder(merge=False, limit_gb=1, farming_days=7)
+    r._farming_t = 0.0 if how == "farming days" else time.time()
+    monkeypatch.setattr(r, "_expire_farming", r._expire_farming if how == "farming days" else lambda **_k: None)
+    monkeypatch.setattr(obsrec, "picture_check", lambda _p: None)
+    obsrec.save_index(at, [obsrec.Recording(t=1.0 + i, file=n, farming=True) for i, n in enumerate(old)])
+    done, size, delete, save, load = [], os.path.getsize, fsops.delete_inside, obsrec.save_index, obsrec.load_index
+    monkeypatch.setattr(os.path, "getsize", lambda p: 900 * 1024 ** 2 if str(p).endswith(".mkv") else size(p))
+
+    def change():
+        if sticks["V"] == at:
+            _changed(tmp_path, sticks, at, *old)
+
+    def deleting(folder, path):
+        delete(folder, path)
+        if when == "while it is deleted":
+            change()
+
+    def after(real):
+        def do(*a, **k):
+            out = real(*a, **k)
+            done.append(1)
+            if when == "after the entry" and len(done) == (2 if how == "filed" else 1):      # (a round is entered twice)
+                change()
+            return out
+        return do
+    monkeypatch.setattr(fsops, "delete_inside", deleting)
+    if how == "farming days":                                 # nothing is written before it
+        monkeypatch.setattr(obsrec, "load_index", after(load))
+        r._expire_farming(force=True)
+    else:
+        rec, path = _round(at)
+        if how == "made up for":
+            os.rename(path, os.path.join(at, "a.mkv"))
+            r._entry_later(filekey.of(at, "a.mkv", filekey.place_at(at)), obsrec.Recording(t=5.0, file="a.mkv", label="Ormond"))
+        monkeypatch.setattr(obsrec, "save_index", after(save))
+        if how == "made up for":
+            r._late_steps(force=True)
+        else:
+            r._file_away(rec, path)
+    assert sticks["V"] == now and [(e.file, e.label, e.yt) for e in load(at)] == [("b.mkv", "Haddonfield", "link")]
+    assert [n for n in old if os.path.exists(os.path.join(at, n))] == old
+    _work(r)
+    r._folder_hit = None
+    r._expire_farming(force=True)
+    assert [e.label for e in load(now)] == ([] if how == "farming days" else ["Ormond"]) and not r._late
+    assert [n for n in old if os.path.exists(os.path.join(at, n))] == old
+
+
+@pytest.mark.parametrize("what", ["filed last", "open in an editor"])
+def test_what_is_protected_stays_so_when_its_folder_is_found_by_the_volume(tmp_path, monkeypatch, sticks, what):
+    """The folder was chosen without its volume; its drive comes back with another letter."""
+    at, now = str(tmp_path / "E"), str(tmp_path / "G")
+    r, on = _recorder(merge=False, limit_gb=1), _lock_index(monkeypatch, "save_index")
+    r.cfg = obsrec.Config(on=True, folder=at, merge=False, limit_gb=1)
+    os.makedirs(at)
+    sticks["V"], size = at, os.path.getsize
+    monkeypatch.setattr(obsrec, "picture_check", lambda _p: None)
+    first = time.time()
+    r._file_away(*_round(at, t=first, label="Ormond"))
+    on[0] = False
+    monkeypatch.setattr(os.path, "getsize", lambda p: 900 * 1024 ** 2 if str(p).endswith(".mkv") else size(p))
+    if what == "open in an editor":
+        _file(os.path.join(at, "c.mkv"))
+        obsrec.save_index(at, [obsrec.Recording(t=1.0, file="c.mkv", label="Coal Tower")])
+        r.protect({os.path.join(at, "c.mkv")})
+    else:
+        r._file_away(*_round(at, t=first - 60, label="Haddonfield"))
+    assert len(r._late) == 1
+    before = {e.label for e in obsrec.load_index(at)}
+    _moved(at, now)
+    sticks["V"] = now
+    _work(r)
+    assert not r._late and {e.label for e in obsrec.load_index(now)} == before | {"Ormond"}
+    assert all(os.path.exists(os.path.join(now, e.file)) for e in obsrec.load_index(now))
 
 
 # ------------------------------------------------------------------ F8, and what a program that ended left
-def test_a_file_that_took_the_name_of_an_instant_clip_is_not_entered_as_the_clip(tmp_path, monkeypatch):
-    """Replaced between the cut and the entry."""
+def _taken(tmp_path, monkeypatch):
+    """Another file gets the name of the instant clip, between the cut and the entry."""
     real, clips = fsops.delete_inside, tmp_path / "Clips"
 
     def delete(folder, path):                                 # the buffer goes, between the two
@@ -232,6 +428,11 @@ def test_a_file_that_took_the_name_of_an_instant_clip_is_not_entered_as_the_clip
                 _file(str(clips / n), 77)
         return real(folder, path)
     monkeypatch.setattr(fsops, "delete_inside", delete)
+
+
+def test_a_file_that_took_the_name_of_an_instant_clip_is_not_entered_as_the_clip(tmp_path, monkeypatch):
+    clips = tmp_path / "Clips"
+    _taken(tmp_path, monkeypatch)
     posted, _calls = _instant(tmp_path, monkeypatch, "ffmpeg")
     [d] = [d for k, d in _drain(posted) if k == "clip"]
     assert d["ok"] and os.path.getsize(d["path"]) == 77 and obsrec.load_clips(str(clips)) == []
@@ -242,6 +443,36 @@ def test_an_instant_clip_that_is_not_touched_is_entered(tmp_path, monkeypatch):
     [d] = [d for k, d in _drain(posted) if k == "clip"]
     [c] = obsrec.load_clips(str(tmp_path / "Clips"))
     assert (c.file, c.kind) == (d["file"], "instant")
+
+
+@pytest.mark.parametrize("what", ["instant", "editor"])
+@pytest.mark.parametrize("then", ["as it was made", "another file", "not looked at"])
+def test_only_the_clip_that_was_made_goes_up_by_itself(tmp_path, monkeypatch, what, then):
+    from fogscout.app_settings import SettingsTab
+    d = Desk(tmp_path)
+    d.folder = str(tmp_path)
+    app = _linking(d)
+    app.settings["youtube_on"], app._yt_asked = True, set()
+    app._killer_of = str
+    app._clip_toast = app._rec_card_clip_saved = lambda *_a: None
+    if then == "not looked at":
+        monkeypatch.setattr(filekey, "of", lambda _f, rel, before: filekey.FileKey(before, rel, filekey.NOT_SEEN))
+    if what == "instant":
+        if then == "another file":
+            _taken(tmp_path, monkeypatch)
+        posted, _calls = _instant(tmp_path, monkeypatch, "ffmpeg")
+        [said] = [x for k, x in _drain(posted) if k == "clip"]
+        SettingsTab._rec_event(app, "clip", said)
+        name = said["file"]
+    else:
+        name, out = "a.mp4", _file(str(tmp_path / "Clips" / "a.mp4"))
+        win = types.SimpleNamespace(saved_mix={out: True}, saved_shared={}, saved_seconds={out: 3.0},
+                                    saved_key={out: filekey.of_clip(out, filekey.clip_place(out))})
+        if then == "another file":
+            _file(out, 77)
+        RecordingsTab._clip_saved(app, obsrec.Recording(t=5.0, file="r.mkv"), out, win)
+    assert [j.rel for j in d.up.jobs] == ([f"Clips/{name}"] if then == "as it was made" else [])
+    assert any("nicht eingereiht" in t and name in t for t in app.logs) is (then != "as it was made")
 
 
 def test_a_clip_finished_after_the_program_had_ended_gets_an_entry(tmp_path, monkeypatch):
@@ -266,9 +497,69 @@ def test_a_clip_finished_after_the_program_had_ended_gets_an_entry(tmp_path, mon
     assert _clips(folder)[cut].yt == "vid"
 
 
+CUT = "2026-12-01 20-00 Coal Tower – Clip 0m01s-0m03s.mp4"
+
+
+def _left_over(folder):
+    """A clip the program did not come to naming, and its round. Returns the recorder that will."""
+    old, path = time.time() - obsrec.PART_STALE_S - 60, _file(os.path.join(folder, "Clips", CUT + obsrec.PART_EXT))
+    obsrec.save_index(folder, [obsrec.Recording(t=5.0, file="2026-12-01 20-00 Coal Tower.mkv", label="Coal Tower", map_id="coal-tower",
+                                                farming=True)])
+    with open(path, "wb") as fh:
+        fh.write(test_files_of_others.MP4)
+    os.utime(path, (old, old))
+    r = _recorder()
+    r.cfg = obsrec.Config(on=True, folder=folder)
+    return r
+
+
+@pytest.mark.parametrize("when", ["before", "while the index is locked"])
+def test_a_left_over_clip_never_takes_an_entry_that_is_there(tmp_path, monkeypatch, when):
+    folder = str(tmp_path)
+    r, entry = _left_over(folder), obsrec.Clip(file=CUT, t=1.0, kind="clip", label="Ormond", seconds=9.0, mix=True, yt="link")
+    save, on = obsrec.save_clips, _lock_index(monkeypatch)
+    on[0] = when != "before"
+    if not on[0]:
+        save(obsrec.clips_dir(folder), [entry])
+    r._settle_parts()
+    if on[0]:
+        assert len(r._late) == 1
+        save(obsrec.clips_dir(folder), [entry])
+        on[0] = False
+    _work(r)
+    assert _clips(folder) == {CUT: entry} and os.path.exists(os.path.join(folder, "Clips", CUT)) and not r._late
+
+
+def test_a_left_over_clip_waits_for_the_index_that_names_its_round(tmp_path, monkeypatch):
+    folder, real, locked = str(tmp_path), recindex._open_index, [True]
+    r = _left_over(folder)
+
+    def opened(path, strict):
+        if locked[0] and os.path.basename(path) == obsrec.INDEX:
+            raise PermissionError(13, "locked")
+        return real(path, strict)
+    monkeypatch.setattr(recindex, "_open_index", opened)
+    r._settle_parts()
+    _work(r)
+    locked[0] = False
+    _work(r)
+    [c] = obsrec.list_clips(obsrec.clips_dir(folder), obsrec.load_index(folder))
+    assert (c.file, c.source, c.map_id, c.farming) == (CUT, 5.0, "coal-tower", True) and not r._late
+    assert CUT in _clips(folder)
+
+
+def test_a_left_over_clip_gets_no_entry_through_a_linked_folder(tmp_path, dir_link):
+    folder, target = str(tmp_path / "rec"), str(tmp_path / "target")
+    r = _left_over(folder)
+    os.rename(os.path.join(folder, "Clips"), target)
+    dir_link(target, os.path.join(folder, "Clips"))
+    r._settle_parts()
+    _work(r)
+    assert os.listdir(target) == [CUT] and not r._late        # it has its name, as before
+
+
 # ------------------------------------------------------------------ the key
 def test_a_key_is_only_certain_for_a_file_in_the_folder_it_was_written_to(tmp_path, sticks):
-    from fogscout import filekey
     a = str(tmp_path / "A")
     path = _file(os.path.join(a, "Clips", "a.mp4"))
     sticks["V"] = a
@@ -284,7 +575,6 @@ def test_a_key_is_only_certain_for_a_file_in_the_folder_it_was_written_to(tmp_pa
 
 def test_a_key_names_the_folder_as_the_settings_do(tmp_path):
     """With this system's own volumes."""
-    from fogscout import filekey
     folder = str(tmp_path)
     r = _recorder()
     volume, rel = filekey.volume_of(folder)
@@ -300,10 +590,9 @@ def test_a_key_names_the_folder_as_the_settings_do(tmp_path):
 
 
 def test_a_link_waits_for_the_entry_of_its_clip_in_a_folder_known_by_its_path(tmp_path, monkeypatch):
-    from fogscout import filekey
     folder = str(tmp_path)
     path = _file(os.path.join(folder, "Clips", "a.mp4"))
-    r, on = _recorder(), test_upload_drives._lock_index(monkeypatch)
+    r, on = _recorder(), _lock_index(monkeypatch)
     r.cfg = obsrec.Config(on=True, folder=folder)
     r.add_clip(filekey.of_clip(path, filekey.clip_place(path)), label="Ormond")
     r.set_link("clip", "Clips/a.mp4", "vid")
@@ -312,3 +601,48 @@ def test_a_link_waits_for_the_entry_of_its_clip_in_a_folder_known_by_its_path(tm
     _work(r)
     _work(r)
     assert (_clips(folder)["a.mp4"].label, _clips(folder)["a.mp4"].yt) == ("Ormond", "vid") and not r._late
+
+
+@pytest.mark.parametrize("then", ["there", "another letter"])
+def test_a_link_waits_for_the_entry_of_a_clip_whose_volume_was_not_read(tmp_path, monkeypatch, sticks, then):
+    """The settings know it."""
+    at, now = str(tmp_path / "E"), str(tmp_path / "G")
+    path = _file(os.path.join(at, "Clips", "a.mp4"))
+    key = filekey.of_clip(path, filekey.clip_place(path))
+    assert "|" not in key.place
+    sticks["V"], r, on = at, _recorder(), _lock_index(monkeypatch)
+    assert r.folder() == at
+    r.add_clip(key, label="Ormond")
+    r.set_link("clip", "Clips/a.mp4", "vid")
+    _work(r)
+    assert not [d for k, d in r.said if d.get("what") == "link"]
+    if then == "another letter":
+        _moved(at, now)
+        sticks["V"] = now
+    on[0] = False
+    _work(r)
+    _work(r)
+    c = _clips(sticks["V"])["a.mp4"]
+    assert (c.label, c.yt) == ("Ormond", "vid") and not r._late
+
+
+def test_a_link_waits_while_another_drive_has_the_path_its_folder_is_known_by(tmp_path, sticks):
+    at, off = str(tmp_path / "E"), str(tmp_path / "off")
+    path = _file(os.path.join(at, "Clips", "a.mp4"))
+    sticks["V"], r = at, _recorder()
+    r.cfg = obsrec.Config(on=True, folder=at)
+    key = filekey.of_clip(path, filekey.clip_place(path))
+    assert "|" in key.place
+    _moved(at, off)                                           # pulled, and another one is there
+    os.makedirs(os.path.join(at, "Clips"))
+    sticks.update(V=None, W=at)
+    r.add_clip(key, label="Ormond")
+    r.set_link("clip", "Clips/a.mp4", "vid")
+    _work(r)
+    assert len(r._late) == 2 and not _clips(at)
+    shutil.rmtree(at)
+    _moved(off, at)
+    sticks.update(V=at, W=None)
+    _work(r)
+    _work(r)
+    assert (_clips(at)["a.mp4"].label, _clips(at)["a.mp4"].yt) == ("Ormond", "vid") and not r._late

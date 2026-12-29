@@ -214,8 +214,8 @@ FARMING_CHECK_S = 3600.0              # how often the recorder thread looks for 
 
 def adopted(r: Recording) -> bool:
     """A recording taken in with "Aufnahmen nachtragen …": a video Fog Scout did not make itself (it may be one the
-    user recorded by hand), so no automatic cleanup ever deletes it – only the user, from the page
-    (docs/regeln/obs.md)."""
+    user recorded by hand), or one that cannot be told to be the recorded one (Recorder._unproven), so no automatic
+    cleanup ever deletes it – only the user, from the page (docs/regeln/obs.md)."""
     return bool((r.extra or {}).get("adopted"))
 
 
@@ -303,16 +303,19 @@ def _gone(folder: str, path: str) -> bool:
         return False
 
 
-def _delete_entry(folder: str, r: Recording, keep: set, deleted: list, failed: list) -> bool:
+def _delete_entry(folder: str, r: Recording, keep: set, deleted: list, failed: list, here=None) -> bool:
     """The files of one entry (``own_files``: the video first), none of ``keep``. 1.57.174 (audit): a video that is
     open somewhere stays – and its pre-roll, inputs and events with it (they went, the video without them stayed).
     True when the video is gone or belongs to another entry too: the entry can go. FSC-0073: a deletion that succeeded
-    counts itself – the name may be seen a moment longer (another program has the file open), or its folder not be listed."""
+    counts itself – the name may be seen a moment longer (another program has the file open), or its folder not be listed.
+    ``here()``, asked before each file: ``folder`` is still the one that is meant."""
     went = False
     for i, (n, ok) in enumerate(own_files(r)):
         p = rel_path(folder, n) if ok else None                       # only inside the folder, only recording files
         if not p or os.path.normcase(os.path.abspath(p)) in keep:
             continue
+        if here is not None and not here():
+            return went
         try:
             fsops.delete_inside(folder, p)                            # 1.33.5 (S2): and no link out of it
             deleted.append(n)
@@ -333,15 +336,16 @@ def _free(r: Recording, used) -> bool:
     return not used(r)
 
 
-def prune_farming(folder: str, recs: list[Recording], days: int, now: float | None = None, protect=(), claim=_free):
+def prune_farming(folder: str, recs: list[Recording], days: int, now: float | None = None, protect=(), claim=_free,
+                  here=None):
     """Delete the expired farming recordings (``expired_farming``) – only files named in the index, only inside
     ``folder``; 1.55.1: never one in ``protect`` (queued for upload, open in an editor – ``protected_paths``; it
-    goes on a later look). Returns (entries left, files deleted)."""
+    goes on a later look). ``here`` as in _delete_entry. Returns (entries left, files deleted)."""
     used = _used_now(folder, protect)
     gone = [r for r in expired_farming(recs, days, time.time() if now is None else now) if not used(r)]
     deleted, failed = [], []
     keep = shared_files(folder, recs, gone)
-    gone_ids = {id(r) for r in gone if claim(r, used) and _delete_entry(folder, r, keep, deleted, failed)}
+    gone_ids = {id(r) for r in gone if claim(r, used) and _delete_entry(folder, r, keep, deleted, failed, here)}
     _failed("Farming-Aufnahmen aufräumen", failed)
     left = [r for r in recs if id(r) not in gone_ids]
     return left, deleted
@@ -358,13 +362,13 @@ def prune_rank(r: Recording) -> int:
 
 
 def prune(folder: str, recs: list[Recording], limit: int, reserve: int = RESERVE,
-          free=None, protect=(), claim=_free) -> tuple[list[Recording], list[str]]:
+          free=None, protect=(), claim=_free, here=None) -> tuple[list[Recording], list[str]]:
     """Keep the folder's recordings under ``limit`` bytes (0 = the whole drive) and ``reserve`` bytes free on
     the drive: delete not-kept ones of the index in ``prune_rank`` order (farming/short first, marked last,
     oldest first) – only files named in it, only inside ``folder``; 1.55.1: never one in ``protect`` (like kept);
     never a taken-in one (``adopted``).
     Entries whose files are gone drop out (_gone), never one in ``protect``. ``free`` = bytes free now (measured when None).
-    Returns (entries left, files deleted)."""
+    ``here`` as in _delete_entry. Returns (entries left, files deleted)."""
     left, deleted, sizes = [], [], {}          # sizes: normalised path -> bytes (a video two entries name counts once)
     seen, used = [], _used_now(folder, protect)
     for r in recs:
@@ -394,7 +398,7 @@ def prune(folder: str, recs: list[Recording], limit: int, reserve: int = RESERVE
         keep = shared_files(folder, left, [r])
         if os.path.normcase(os.path.abspath(rel_path(folder, r.file) or "")) in keep:
             continue                        # 1.57.174: another entry has the same video – no room to gain here
-        if not claim(r, used) or not _delete_entry(folder, r, keep, deleted, failed):
+        if not claim(r, used) or not _delete_entry(folder, r, keep, deleted, failed, here):
             continue                        # 1.8.38: not deleted (open in a player): the entry stays and counts –
             #                                 dropped, the file was an orphan no later pass would ever remove
         # FSC-0073: what was deleted counts as free, even if it is seen a moment longer

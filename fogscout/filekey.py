@@ -17,6 +17,7 @@ class FileKey:
     place: str                   # its recordings folder (place_of)
     rel: str                     # its name in there as the indexes have it: "/" on every system
     ident: str                   # which file that is (fsops.identity), or NOT_SEEN
+    number: int = 0              # its number on the drive (st_ino): only for proves(), never stored
 
     @property
     def seen(self) -> bool:
@@ -25,6 +26,10 @@ class FileKey:
     def is_file(self, st) -> bool:
         """``st`` (os.stat_result) is this very file."""
         return self.seen and self.ident == fsops.identity(st)
+
+    def proves(self, st) -> bool:
+        """… and for certain, as far as this session can tell: it has its number still."""
+        return self.is_file(st) and self.number == st.st_ino
 
 
 def _kernel32():
@@ -63,6 +68,11 @@ def place_of(volume: str, rel: str, folder: str) -> str:
     return os.path.normcase(os.path.abspath(folder)) if folder else ""
 
 
+def maybe_same(a: str, b: str) -> bool:
+    """Two places may be one folder: also when only one of them names its volume – a path says nothing of the drive it was on."""
+    return a == b or ("|" in a) != ("|" in b)
+
+
 def place_at(folder: str) -> str:
     """The place (place_of) of the folder that has this path now. A network folder has no volume: its path."""
     return place_of(*volume_of(folder), folder)
@@ -72,10 +82,10 @@ def of(folder: str, rel: str, before: str) -> FileKey:
     """The key of ``rel`` in ``folder``, a file just finished. ``before``: place_at(folder) right before it was written – when the
     folder is another one by now, or the file cannot be looked at, the key names that place and is not ``seen``."""
     try:
-        ident = fsops.identity(os.stat(os.path.join(folder, *rel.split("/"))))
+        st = os.stat(os.path.join(folder, *rel.split("/")))
     except (OSError, ValueError):
-        ident = NOT_SEEN
-    return FileKey(before, rel, ident if place_at(folder) == before else NOT_SEEN)
+        return FileKey(before, rel, NOT_SEEN)
+    return FileKey(before, rel, fsops.identity(st), st.st_ino) if place_at(folder) == before else FileKey(before, rel, NOT_SEEN)
 
 
 def clip_place(path: str) -> str:
