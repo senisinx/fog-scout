@@ -3088,7 +3088,11 @@ class ClipWindow(ClipBase):
         self.start_at = start_at              # 1.57.176: a moment of the round report – shown first, not the F8 mark
         self.on_step, self.on_close = on_step, on_close      # 1.57.96: the player's ‹ › and × (the page's tiles)
         self.autoplay = bool(autoplay)        # 1.57.93: above the clip tiles – plays as soon as the file is read
-        self.sharing = False                  # FSC-0080: „Schnell teilen“ is open (qt_share.ShareStrip)
+        self.sharing = False                  # FSC-0080: „Schnell teilen“ is open (qt_share.ShareStrip) …
+        self._view_timer = QTimer(self)       # … and comes into view once the page has made room for it. One timer of the window:
+        self._view_timer.setSingleShot(True)  # those of QTimer.singleShot crashed under Linux when Qt deleted them, every third
+        self._view_timer.setInterval(50)      # run of these tests (releaseWrapper, PySide 6.11.2)
+        self._view_timer.timeout.connect(self._strip_in_view)
         self.round_now = None                 # … () → a round is running: nothing starts by itself beside it
         self.uploads_now = None               # … () → videos of here go up to YouTube by themselves (_yt_takes_clips)
         self.player_only = bool(player_only)  # … and is only a player: the picture, the strip, playback, "Grosser
@@ -3325,7 +3329,7 @@ class ClipWindow(ClipBase):
             for b in (self.share_btn, self.expand_btn):       # a widget that gets another parent is hidden by Qt
                 b.show()
         if self.sharing:
-            QTimer.singleShot(50, self.strip, self._strip_in_view)       # once the page has made room for it
+            self._view_timer.start()
         self.preview.last_time = [list(b) for b in self._censor_boxes] if self._labels_boxes() else []
         self._share_look()
         if self.info.ok:
@@ -3490,6 +3494,7 @@ class ClipWindow(ClipBase):
                 self.goto(self.timeline.pos)
 
     def _release(self):
+        self._view_timer.stop()
         if getattr(self, "media", None) is not None:          # 1.57.137: the player outlives the window until it
             m, self.media = self.media, None                  # has let the file go (qt_media.MediaView.dispose)
             m.dispose()
