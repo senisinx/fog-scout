@@ -109,6 +109,15 @@ def test_signs_too_close_are_one_with_a_number(strip):
     assert [len(hits) for _x, hits in tl.signs()] == [1] * 6
 
 
+def test_the_row_is_above_the_pictures_and_a_number_in_the_middle_of_its_events(strip):
+    tl = strip(1200, marks=[100.0, 112.0], game=[(1300.0, "hit", 1)])              # what is after the recording's end is not shown
+    (x, hits), = tl.signs()
+    assert [h[0] for h in hits] == [100.0, 112.0] and x == pytest.approx((tl._x(100.0) + tl._x(112.0)) / 2)
+    assert tl._strip().top() >= tl.SIGN_H and tl.minimumHeight() - tl.TOP == strip(1200).minimumHeight() - qt_clip.Timeline.TOP
+    tl.set_signs([], [])
+    assert tl.TOP == qt_clip.Timeline.TOP
+
+
 @pytest.mark.parametrize("every", [1, 4, 7, 19, 33])
 def test_in_a_long_round_no_sign_lies_on_another_and_none_is_lost(strip, every):
     game = [(float(t), "hit", 1) for t in range(0, 1200, every)]
