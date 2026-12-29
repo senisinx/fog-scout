@@ -245,3 +245,19 @@ def test_what_was_pressed_is_seen_on_the_sound(qapp, dark):
     k = img.width() / tl.width()
     x, y = round((qt_timeline.HEAD_W + 100) * k), round((r.bottom() - 4) * k)
     assert qt_theme.contrast(img.pixelColor(x, y).name(), qt_timeline.CLIP_COLOURS[dark]["audio"]) >= 4.0
+
+
+@pytest.mark.skipif(test_editor.FF is None, reason="imageio-ffmpeg not installed")
+def test_the_three_tracks_are_whole_when_the_editor_first_opens(qapp, clip, tmp_path):
+    """No layout is kept yet: the music's track ends above the scroll bar, with the line of the signs and without it."""
+    w = test_editor._window(qapp, clip, tmp_path, marks=[1.0], qss=qt_theme.stylesheet(True))
+    try:
+        for legend in (True, False, True):
+            w.legend_btn.setChecked(legend)
+            test_montage._pump(qapp, lambda: False, 0.1)
+            foot = w.timeline.mapTo(w.tl_panel, QPoint(0, round(w.timeline._m_rect().bottom()))).y()
+            bar = w.tl_scroll.geometry()
+            assert foot <= bar.top() and bar.bottom() < w.tl_panel.height(), (legend, foot, bar, w.tl_panel.height())
+    finally:
+        w._closing_asked = True
+        w.close()

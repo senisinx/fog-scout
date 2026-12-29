@@ -40,7 +40,7 @@ from .qt_timeline import MARK_KINDS, MarkLegend, SequenceTimeline
 
 log = logging.getLogger(__name__)
 LIB_W, INSP_W = 270, 330            # px: the side panels at first
-TL_H = 215                          # px: the timeline panel at first
+TL_H = 230                          # px: the timeline panel at first: its three tracks whole, over the scroll bar
 MIN_W, MIN_H = 1024, 640
 SHUTTLE_MAX = 4.0                   # 1.40: L pressed again doubles the preview's tempo up to this
 TOOL_ICONS = {"arrow": "arrow", "line": "line", "rect": "rect", "ellipse": "ellipse", "free": "free", "text": "text"}
