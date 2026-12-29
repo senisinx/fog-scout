@@ -4881,6 +4881,14 @@ T = {
         '이름에 상자 놓기',
     'Ohne Zensur exportieren':
         '가리지 않고 내보내기',
+    'Ton beim Abspielen':
+        '재생할 때 소리',
+    'Ton der Aufnahme':
+        '녹화의 소리',
+    'Der YouTube-Upload ist an: Exporte für YouTube, als Short oder als Datei („Schnell“, „Genau“) werden danach hochgeladen. Exporte für Discord und GIFs nicht.':
+        'YouTube 업로드가 켜져 있습니다. YouTube용, 쇼츠 또는 파일(“빠르게”, “정확하게”)로 내보낸 것은 이후 업로드됩니다. Discord용과 GIF는 업로드되지 않습니다.',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse.':
+        '클립을 어디에 쓰나요? 선택에 따라 형식과 크기가 정해집니다.',
     'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Das Programm verschickt nichts.':
         '클립을 어디에 쓰나요? 선택에 따라 형식과 크기가 정해집니다. 프로그램은 아무것도 보내지 않습니다.',
     'Exportieren wie zuletzt':

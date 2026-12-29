@@ -4881,6 +4881,14 @@ T = {
         '在名称上放一个框',
     'Ohne Zensur exportieren':
         '不遮住直接导出',
+    'Ton beim Abspielen':
+        '播放时的声音',
+    'Ton der Aufnahme':
+        '录像的声音',
+    'Der YouTube-Upload ist an: Exporte für YouTube, als Short oder als Datei („Schnell“, „Genau“) werden danach hochgeladen. Exporte für Discord und GIFs nicht.':
+        'YouTube 上传已开启：为 YouTube 导出的、作为 Short 导出的或作为文件（“快速”、“精确”）导出的片段随后会被上传。为 Discord 导出的和 GIF 不会。',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse.':
+        '片段用于什么？所选用途决定格式和大小。',
     'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Das Programm verschickt nichts.':
         '片段用于什么？所选用途决定格式和大小。程序不会发送任何内容。',
     'Exportieren wie zuletzt':

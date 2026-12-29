@@ -368,6 +368,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._fullscreen = None             # what to restore when leaving the full screen
         self._layout_timer = None
         self._applying = False
+        self._muted_there = bool(kw.get("muted"))        # FSC-0080: in the compact editor this one goes on from
         self._zoom_edit = None              # 1.19: (clip index, 0 start / 1 end) while the zoom frame is edited
         self._short = None                  # 1.20: shorts.ShortSpec of this cut (layout, title, subtitles)
         self._music_init()                  # 1.21: the own audio track A2 (editormusic)
@@ -1770,6 +1771,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.style_box.setCurrentIndex(max(0, self.style_box.findData(self._censor_style)))
             self.style_box.blockSignals(False)
             self.preview.set_look(self._censor_on, self._censor_style)
+            if not self._censor_on or self.preview.boxes:
+                self._hiding_answered()
         finally:
             self._applying = False
         self.pos = min(self.pos, self.timeline.total())
@@ -2618,6 +2621,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._censor_on = bool(on)
         self.preview.set_look(self._censor_on, self._censor_style)
         self._setting("clip_censor_on", self._censor_on)
+        if not on:
+            self._hiding_answered()
         self._commit()
 
     def _censor_style_changed(self, _i):
@@ -2872,7 +2877,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
                 "gif_h": int(self.gif_box.currentData() or clipedit.DEFAULT_GIF_H),
                 "encoding": {"codec": self._encoding.codec, "quality": self._encoding.quality,
                              "height": int(self._encoding.height), "hw": self._encoding.hw},
-                "mix_on": dict(self._mix_on), "mix_vol": dict(self._mix_vol)}
+                "mix_on": dict(self._mix_on), "mix_vol": dict(self._mix_vol),
+                **({"muted": True} if self._muted else {})}             # FSC-0080: only then – the older ones have no such key
 
     def _apply_project_extra(self, extra: dict):
         name = str(extra.get("name") or "")
@@ -2907,6 +2913,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
                             store[k] = max(0, min(MIX_MAX, int(val[k] or 0)))
                         except (TypeError, ValueError, OverflowError):
                             pass
+        # FSC-0080: switched off in „Schnell teilen“ just now, it is off with a project of before too; from then on the project's
+        self._muted, self._muted_there = extra.get("muted") is True or self._muted_there, False
         self._mix_fill()
 
     # ---- keys and closing

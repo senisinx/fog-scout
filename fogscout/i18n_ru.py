@@ -4881,6 +4881,14 @@ T = {
         'Поставить область на имена',
     'Ohne Zensur exportieren':
         'Экспортировать без скрытия',
+    'Ton beim Abspielen':
+        'Звук при воспроизведении',
+    'Ton der Aufnahme':
+        'Звук записи',
+    'Der YouTube-Upload ist an: Exporte für YouTube, als Short oder als Datei („Schnell“, „Genau“) werden danach hochgeladen. Exporte für Discord und GIFs nicht.':
+        'Загрузка на YouTube включена: экспорт для YouTube, как Short или как файл («Быстро», «Точно») затем загружается. Экспорт для Discord и GIF – нет.',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse.':
+        'Для чего клип? Выбор задаёт формат и размер.',
     'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Das Programm verschickt nichts.':
         'Для чего клип? Выбор задаёт формат и размер. Программа ничего не отправляет.',
     'Exportieren wie zuletzt':

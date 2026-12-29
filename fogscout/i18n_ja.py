@@ -4881,6 +4881,14 @@ T = {
         '名前に枠を置く',
     'Ohne Zensur exportieren':
         '隠さずにエクスポート',
+    'Ton beim Abspielen':
+        '再生時の音声',
+    'Ton der Aufnahme':
+        '録画の音声',
+    'Der YouTube-Upload ist an: Exporte für YouTube, als Short oder als Datei („Schnell“, „Genau“) werden danach hochgeladen. Exporte für Discord und GIFs nicht.':
+        'YouTube アップロードがオンです：YouTube 用、ショート、ファイル（「高速」「正確」）で書き出したものは、その後アップロードされます。Discord 用と GIF はアップロードされません。',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse.':
+        'クリップの用途は？選択によって形式とサイズが決まります。',
     'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Das Programm verschickt nichts.':
         'クリップの用途は？選択によって形式とサイズが決まります。プログラムは何も送信しません。',
     'Exportieren wie zuletzt':

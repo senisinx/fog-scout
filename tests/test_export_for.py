@@ -247,6 +247,40 @@ def test_an_export_stopped_by_quitting_leaves_the_clipboard(opened, written, qap
 
 
 @needs_ffmpeg
+@pytest.mark.parametrize("way", ["menu", "again", "still"])
+def test_nothing_is_written_while_no_box_hides_the_names(opened, settings, written, qapp, way):
+    settings["clip_purpose"] = "youtube"
+    win = opened(censor_on=True)
+    win.notice.show_notice("zoom_boxes", "Vorher.", [("ok", "Verstanden")])
+
+    def go():
+        {"menu": lambda: win.export_for("discord"), "again": win.export_last, "still": lambda: win.save_still(1.5)}[way]()
+
+    go()
+    assert win.notice.key == "no_box" and not qt_clip._SAVES and settings["clip_purpose"] == "youtube"
+    win.notice.choose("ignore")
+    assert win.notice.key == "zoom_boxes" and not qt_clip._SAVES                    # what the bar had said before
+    go()
+    win.notice.choose("names_box")
+    assert len(win.preview.boxes) == 1 and win.notice.key == "zoom_boxes" and not qt_clip._SAVES
+    win.preview.selected = 0
+    win.preview.remove_selected()
+    go()
+    assert win.notice.key == "no_box"
+    win.undo()                                                                      # a box again: nothing to ask
+    assert len(win.preview.boxes) == 1 and win.notice.key == "zoom_boxes"
+    win.preview.selected = 0
+    win.preview.remove_selected()
+    go()
+    win.notice.choose("unhidden")
+    assert not win.censor_box.isChecked()
+    assert zoom._pump(qapp, lambda: not qt_clip._SAVES, 30)
+    done = [f for f in os.listdir(win.clips_dir) if os.path.isfile(os.path.join(win.clips_dir, f))]
+    assert len(done) == 1 and ("0-01" in done[0]) is (way == "still")
+    assert [m for m, _t, _n in written.calls] == {"menu": ["discord"], "again": ["exact"], "still": []}[way]
+
+
+@needs_ffmpeg
 def test_the_question_about_the_sound_keeps_what_the_export_is_for(opened, written, qapp, monkeypatch):
     win = opened()
     heard = {win.path: (("mic",), (1, 2))}

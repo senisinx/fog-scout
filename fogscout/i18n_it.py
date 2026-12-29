@@ -4881,6 +4881,14 @@ T = {
         'Metti un riquadro sui nomi',
     'Ohne Zensur exportieren':
         'Esporta senza nascondere',
+    'Ton beim Abspielen':
+        'Audio in riproduzione',
+    'Ton der Aufnahme':
+        'Audio della registrazione',
+    'Der YouTube-Upload ist an: Exporte für YouTube, als Short oder als Datei („Schnell“, „Genau“) werden danach hochgeladen. Exporte für Discord und GIFs nicht.':
+        'Il caricamento su YouTube è attivo: le esportazioni per YouTube, come Short o come file («Veloce», «Preciso») vengono poi caricate. Quelle per Discord e le GIF no.',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse.':
+        'A cosa serve la clip? La scelta determina formato e dimensione.',
     'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Das Programm verschickt nichts.':
         'A cosa serve la clip? La scelta determina formato e dimensione. Il programma non invia nulla.',
     'Exportieren wie zuletzt':

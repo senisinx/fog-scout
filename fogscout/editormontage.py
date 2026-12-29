@@ -27,6 +27,7 @@ from .i18n import _
 
 log = logging.getLogger("fogscout")
 THUMBS_PER_SOURCE = clipedit.THUMBS
+QUESTIONS = ("still_heard", "no_box")    # asked before something is written
 AGAIN_S = (0.1, 0.2, 0.4, 0.8, 1.6)      # a montage file that cannot be read while its save is running
 
 
@@ -50,7 +51,8 @@ class MontageMixin:
         self._heard_asked = None                 # 1.62.9: what the question about sources still heard is about (_heard) …
         self._heard_ok = None                    # … what the user said yes to …
         self._heard_saved = {}                   # … what the export just asked for is about …
-        self._heard_over = None                  # … and what the bar had said before it
+        self._hide_again = None                  # FSC-0080: what the question about no box is about (_ask_hiding)
+        self._asked_over = None                  # what the bar had said before one of these two
 
     def _project_widgets(self, topbar_layout, index):
         super()._project_widgets(topbar_layout, index)
@@ -117,25 +119,39 @@ class MontageMixin:
                            files=", ".join(names[:3]) + more, sources=", ".join(_(SOURCE_LABELS[s]) for s in sources)))
         return "\n".join(lines)
 
-    def _heard_done(self):
+    def _ask(self, key, text, buttons):
+        """A question before something is written, in the bar: what it says now comes back afterwards (_asked)."""
+        if self.notice.key not in (None, *QUESTIONS):
+            self._asked_over = self.notice.last
+        self.notice.show_notice(key, text, buttons)
+
+    def _asked(self, *keys):
         """That question is no longer open: the bar says again what it had said before."""
-        if self.notice.key == "still_heard":
+        if self.notice.key in keys:
             self.notice.clear()
-        over, self._heard_over = self._heard_over, None
+        over, self._asked_over = self._asked_over, None
         if over is not None and self.notice.key is None:
             self.notice.show_notice(*over)
+
+    def _ask_hiding(self, again):
+        self._hide_again = again
+        self._ask("no_box", _("„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert."),
+                  [("names_box", _("Kasten auf die Namen setzen")), ("unhidden", _("Ohne Zensur exportieren")),
+                   ("ignore", _("Abbrechen"))])
+
+    def _hiding_answered(self):
+        if self.notice.key == "no_box":
+            self._asked("no_box")
 
     def save(self, *, purpose=None):
         """Asked once before the export: again only for other sources or recordings."""
         heard, self._heard_purpose = self._heard(purpose), purpose
         if heard and heard != self._heard_ok:
-            if self.notice.key not in (None, "still_heard"):
-                self._heard_over = self.notice.last
             self._heard_asked = heard
-            self.notice.show_notice("still_heard", self._heard_question(heard), [("ignore", _("Abbrechen")),
-                                                              ("export_anyway", _("Trotzdem exportieren"))])
+            self._ask("still_heard", self._heard_question(heard), [("ignore", _("Abbrechen")),
+                                                                   ("export_anyway", _("Trotzdem exportieren"))])
             return
-        self._heard_done()
+        self._asked(*QUESTIONS)
         self._heard_saved = heard
         super().save(purpose=purpose)
 
@@ -376,8 +392,19 @@ class MontageMixin:
                                 [("src_readonly", _("Nur lesen")), ("src_use", _("Trotzdem verwenden"))])
 
     def _notice_choice(self, key, ident):
+        if key == "no_box":
+            again, self._hide_again = self._hide_again, None
+            self._asked(key)
+            if self._edit_locked():
+                return
+            if ident == "names_box":
+                self._add_names_box()
+            elif ident == "unhidden":
+                self.censor_box.setChecked(False)
+                again()
+            return
         if key == "still_heard":
-            self._heard_done()
+            self._asked(key)
             if ident == "export_anyway":
                 self._heard_ok = self._heard_asked           # what was shown – anything changed since is asked about again
                 self.save(purpose=self._heard_purpose)

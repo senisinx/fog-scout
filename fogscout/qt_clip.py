@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QHBox
 
 from . import annotate, clipedit, encoders, fsops, imageedit, keptboxes, launch, obsrec, qt_media, qt_theme
 from .i18n import N_, _
-from .qt_common import Bridge, Channel, TitleRow, copy_files, guard_wheel
+from .qt_common import Bridge, Channel, TitleRow, _label, copy_files, guard_wheel
 from .qt_layouts import FlowRow
 
 log = logging.getLogger("fogscout")
@@ -334,6 +334,7 @@ class Timeline(QWidget):
         self.view = None                  # 1.12.6: the game part of each picture (x, y, w, h), None = all of it
         self.dark = dark
         self._drag = None                 # "start" / "end" / "pos"
+        self._before = None               # … and (start, end, pos) at the press
         self.setMinimumHeight(clipedit.THUMB_H + self.TOP + 4)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.setCursor(Qt.PointingHandCursor)
@@ -465,8 +466,18 @@ class Timeline(QWidget):
     def mousePressEvent(self, e):
         if e.button() != Qt.LeftButton:
             return
-        self._drag = self._hit(e.position().x())
+        self._drag, self._before = self._hit(e.position().x()), (self.start, self.end, self.pos)
         self.mouseMoveEvent(e)
+
+    def cancel_gesture(self) -> bool:
+        """FSC-0080 (Esc): the drag under way ends, all is where it was at the press; False when there was none."""
+        if self._drag is None:
+            return False
+        self._drag = None
+        start, end, pos = self._before
+        self.set_range(start, end)
+        self.seek.emit(pos)
+        return True
 
     def mouseMoveEvent(self, e):
         if self._drag is None:
@@ -1459,7 +1470,7 @@ class ClipBase(QWidget):
                  on_saved=None, on_setting=None, log=None, dark=True, qss: str = "", title: str = "",
                  target_mb: int = clipedit.DEFAULT_TARGET_MB, censor_on: bool = False, censor_style: str = "pixel",
                  censor_boxes=(), kept_known=None, mix_on=None, mix_vol=None, parent=None, sources=None, info=None, encoding=None,
-                 flags=Qt.Window, analysis_dir: str | None = None):
+                 flags=Qt.Window, analysis_dir: str | None = None, muted: bool = False):
         super().__init__(parent, flags)
         self._analysis_dir = analysis_dir   # 1.55.8: waveform and track levels kept there (clipedit._analysis_file)
         self.path, self.marks, self.clips_dir = path, sorted(float(m) for m in marks or ()), clips_dir
@@ -1527,6 +1538,7 @@ class ClipBase(QWidget):
         self._boxes_seen, self._forgets = [], False
         self._mix_on = {k: bool((mix_on or {}).get(k, True)) for k in obsrec.SOURCES}     # 1.8.6: sound mix
         self._mix_vol = {k: int((mix_vol or {}).get(k, 100) or 0) for k in obsrec.SOURCES}
+        self._muted = bool(muted)           # FSC-0080: a recording with one track: this clip has no sound (clip_sound)
         self._sources = obsrec.track_sources(self.info.audio_tracks)
         self._silent = set()                # 1.8.18: sources whose own track holds nothing in this recording
         # 1.8.23: the sources OBS had on their own track when the round was recorded (None = not known: older
@@ -1538,7 +1550,7 @@ class ClipBase(QWidget):
         self.setWindowTitle(title or _("Clip bearbeiten – {name}", name=os.path.basename(path)))
         if qss:
             self.setStyleSheet(qss)
-        self.sound_box = QCheckBox(_("Ton"))
+        self.sound_box = QCheckBox(_("Ton beim Abspielen"))
         self.sound_box.setChecked(bool(sound))
         self.sound_box.setToolTip(_("Beim Abspielen den Ton der Aufnahme mitlaufen lassen (Windows)."))
         self.sound_box.toggled.connect(lambda v: self._setting("clip_sound", bool(v)))
@@ -1751,6 +1763,10 @@ class ClipBase(QWidget):
         lines.setSpacing(4 if stacked else 2)
         self.mix_label = QLabel(_("Ton im Clip"))
         self.mix_boxes, self.mix_sliders, self.mix_values = {}, {}, {}
+        self.clip_sound = QCheckBox(_("Ton der Aufnahme"))       # FSC-0080: with one track there is nothing to mix: on or off
+        self.clip_sound.setFocusPolicy(Qt.NoFocus)
+        self.clip_sound.setToolTip(_("Aus = der Clip hat keinen Ton."))
+        self.clip_sound.toggled.connect(self._clip_sound_set)
         if stacked:
             self._mix_top = self._mix_below = None        # the hint stays below
             lines.addWidget(self.mix_label)
@@ -1775,6 +1791,7 @@ class ClipBase(QWidget):
                                      "Aufnahmen)."))
             self.mix_hint.setProperty("class", "dim")
             self.mix_hint.setWordWrap(True)
+            lines.addWidget(self.clip_sound)
             lines.addWidget(self.mix_hint)
             self._mix_fill()
             for key in obsrec.SOURCES:
@@ -1784,6 +1801,7 @@ class ClipBase(QWidget):
             return lines
         row = self._mix_top = QHBoxLayout()
         row.addWidget(self.mix_label)
+        row.addWidget(self.clip_sound)
         for key in obsrec.SOURCES:
             box = QCheckBox(_(SOURCE_LABELS[key]))
             box.setToolTip(_(SOURCE_TIPS[key]))
@@ -1831,7 +1849,7 @@ class ClipBase(QWidget):
         """Controls for the sources the file has on their own tracks; none → only the hint. A source whose track
         is silent in the whole recording says so (1.8.18) – OBS recorded nothing there. Showing what is set is no
         change of it: the first box shown would take the others from what the controls had before."""
-        quiet = [QSignalBlocker(w) for w in (*self.mix_boxes.values(), *self.mix_sliders.values())]
+        quiet = [QSignalBlocker(w) for w in (*self.mix_boxes.values(), *self.mix_sliders.values(), self.clip_sound)]
         try:
             self._mix_show()
         finally:
@@ -1839,6 +1857,8 @@ class ClipBase(QWidget):
                 q.unblock()
 
     def _mix_show(self):
+        self.clip_sound.setVisible(self._one_track())
+        self.clip_sound.setChecked(not self._muted)
         self.mix_hint.setVisible(not self._sources or bool(self._silent))
         self._mix_place_hint()
         if self._silent:
@@ -1875,9 +1895,9 @@ class ClipBase(QWidget):
             self._mix_changed()
 
     def mix(self):
-        """{source: volume} for cut()/sound_wav() – None when the recording has no tracks to pick from."""
+        """{source: volume} for cut()/sound_wav() – None when the recording has no tracks to pick from (and its one is on)."""
         if not self._sources:
-            return None
+            return dict.fromkeys(obsrec.SOURCES, 0.0) if self._muted and self._one_track() else None
         return {k: (self.mix_sliders[k].value() / 100.0 if self.mix_boxes[k].isChecked() else 0.0)
                 for k in obsrec.SOURCES if k in self._sources}
 
@@ -1892,10 +1912,26 @@ class ClipBase(QWidget):
         self._setting("clip_mix_vol", dict(self._mix_vol))
         self._show_size()
         if self.playing and self._sound_wanted():                 # hear the change at once
-            back = self._play_to
-            self._stop_player()
-            self._play_to = back
-            self.toggle_play()
+            self._heard_anew()
+
+    def _one_track(self) -> bool:
+        return not self._sources and self.info.audio_tracks > 0
+
+    def _clip_sound_set(self, on):
+        """FSC-0080: the sound of a recording with one track goes into the clip or not. It belongs to this clip – the big editor
+        gets it (hand_over), its project keeps it –, the next one has its sound again."""
+        self._muted = not on
+        self._show_size()
+        self._changed()
+        if self.playing and self._sound_wanted():
+            self._heard_anew()
+
+    def _heard_anew(self):
+        """What plays goes on with the sound that is chosen now."""
+        back = self._play_to
+        self._stop_player()
+        self._play_to = back
+        self.toggle_play()
 
     def _setting(self, key, value):
         if self.on_setting:
@@ -1934,6 +1970,23 @@ class ClipBase(QWidget):
             self.status.setText(_("Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da."))
         self._boxes_seen = after
         self._keep_boxes(kept, new)
+        if after:
+            self._hiding_answered()
+
+    def _unhidden(self, again) -> bool:
+        """FSC-0080: names are to be hidden and there is no box: nothing is written, the user is asked. ``again`` does what was
+        to be done, after their yes to what is not hidden."""
+        if self._censor_on and not self.preview.boxes:
+            self._ask_hiding(again)
+            return True
+        self._hiding_answered()
+        return False
+
+    def _ask_hiding(self, again):
+        raise NotImplementedError
+
+    def _hiding_answered(self):
+        """That question is over: something hides them now, or nothing is to be hidden any more."""
         self._show_size()
 
     def _boxes_went(self, before, back: bool):
@@ -1946,7 +1999,8 @@ class ClipBase(QWidget):
         = the setting of now, ``on`` = hiding is switched on there) since this one was opened."""
         known = self._keep.known
         return {"censor_boxes": [list(b) for b in self.preview.boxes] + [b for b in kept if not clipedit.has_box(known, b)],
-                "kept_known": known + kept, "censor_on": on or self._censor_on, "censor_style": self._censor_style}
+                "kept_known": known + kept, "censor_on": on or self._censor_on, "censor_style": self._censor_style,
+                "muted": self._muted}
 
     # ---- threads
     def _start_threads(self):
@@ -2686,11 +2740,15 @@ class ClipBase(QWidget):
 
     def _last_purpose(self) -> str:
         last = self.purpose_now() if self.purpose_now is not None else self._purpose
-        return last if last in clipedit.PURPOSES or last == "set" and self._purposes_set() else ""
+        return last if last in clipedit.PURPOSES and self._offers(last) or last == "set" and self._purposes_set() else ""
+
+    def _offers(self, purpose: str) -> bool:
+        """The menu has a line for ``purpose``."""
+        return True
 
     def export_for(self, purpose: str):
         """Export for ``purpose`` (clipedit.PURPOSES, "set" = in the format of the section Export), the next Ctrl+E too."""
-        if not self.save_btn.isEnabled():
+        if not self.save_btn.isEnabled() or self._box_in_hand() or self._unhidden(lambda: self.export_for(purpose)):
             return
         self._purpose = purpose
         self._setting("clip_purpose", purpose)
@@ -2722,7 +2780,8 @@ class ClipBase(QWidget):
             entry(files, "set")
             files.addSeparator()
         for purpose in ("fast", "exact", "discord25", "discord50", "gif"):
-            entry(files, purpose)
+            if self._offers(purpose):
+                entry(files, purpose)
         self._menu, btn = menu, self._menu_btn()
         at = btn.mapToGlobal(btn.rect().bottomRight())
         menu.popup(QPoint(at.x() - menu.sizeHint().width(), at.y() + 3))
@@ -2741,6 +2800,8 @@ class ClipBase(QWidget):
         edit = self.edit_plan()                                   # 1.12: parts, tempo, crop, drawings, fades
         if not edit.parts:
             self.status.setText(_("Keine Clips auf der Zeitleiste."))
+            return
+        if self._unhidden(lambda: self.save(purpose=purpose)):
             return
         try:
             os.makedirs(self.clips_dir, exist_ok=True)
@@ -2813,7 +2874,7 @@ class ClipBase(QWidget):
         """1.8.10: the picture at source second ``t`` in full size as PNG next to the clips (Clips/<round> – Bild
         m:ss.png). 1.12.7: cut like the clip when a crop is chosen – "Ohne schwarze Ränder" kept the borders. 1.22:
         of ``part``'s recording (a montage)."""
-        if not self.info.ok or not self.ffmpeg or self._box_in_hand():
+        if not self.info.ok or not self.ffmpeg or self._box_in_hand() or self._unhidden(lambda: self.save_still(t, part)):
             return
         crop = self.edit_plan().crop
         name = clipedit.NAME_CHARS.sub("", "{} – {} {}".format(
@@ -2992,6 +3053,7 @@ class ClipWindow(ClipBase):
         self.autoplay = bool(autoplay)        # 1.57.93: above the clip tiles – plays as soon as the file is read
         self.sharing = False                  # FSC-0080: „Schnell teilen“ is open (qt_share.ShareStrip)
         self.round_now = None                 # … () → a round is running: nothing starts by itself beside it
+        self.uploads_now = None               # … () → videos of here go up to YouTube by themselves (_yt_takes_clips)
         self.player_only = bool(player_only)  # … and is only a player: the picture, the strip, playback, "Grosser
         #                                       Editor …" – the cards for cutting and saving stay away
         super().__init__(path, marks, clips_dir, mode, sound, parent=parent, flags=Qt.Widget, **kw)
@@ -3016,10 +3078,32 @@ class ClipWindow(ClipBase):
     def mix(self):
         """1.57.203: the player above the tiles has no mix controls – the recording's own full sound (track 1), as
         with QtMultimedia; the mix is for exports, a source switched off there went silent here. FSC-0080: while „Schnell
-        teilen“ is open it plays what will be exported: the switches there, never track 1 beside them."""
-        if self.sharing and not self._sources:
-            return None if self.strip.sound.isChecked() else {"dbd": 0.0}
-        return None if self.player_only and not self.sharing else super().mix()
+        teilen“ is open it plays what will be exported: the switches there, never track 1 beside them. A source that has no
+        switch there is off, whatever is remembered for it."""
+        if self.player_only and not self.sharing:
+            return None
+        mix = super().mix()
+        if self.sharing and self._sources:
+            mix.update((key, 0.0) for key in mix if not self.strip.offers(key))
+        return mix
+
+    def _sound_wanted(self) -> bool:
+        """„Schnell teilen“ plays what will be exported: „Ton beim Abspielen“ of the card, which is not seen there, does not
+        make a clip with sound a silent one."""
+        if not self.sharing:
+            return super()._sound_wanted()
+        return os.name == "nt" and self._volume > 0
+
+    def _may_start(self) -> bool:
+        """Playback may begin by itself: not beside a running round."""
+        return self.round_now is None or not self.round_now()
+
+    def _heard_anew(self):
+        if self._may_start():
+            super()._heard_anew()
+        else:
+            self._play_to = None
+            self.goto(self.timeline.pos)
 
     def _loaded(self, what):
         """1.57.203: a player is ready with its first picture – the loading screen lay over the running video until
@@ -3156,9 +3240,7 @@ class ClipWindow(ClipBase):
         self.expand_btn = self._btn(row3, _("Grosser Editor …"), self._expand,
                                     _("Öffnet den Clip im eigenen Fenster – mit Zensieren, Lautstärke je Tonquelle "
                                       "und allen Tasten."))
-        self.status = QLabel("")
-        self.status.setProperty("class", "dim")
-        self.status.setWordWrap(True)
+        self.status = _label(cls="dim", wrap=True)
         row3.addWidget(self.status, 1)
         el.addLayout(row3)
         return export_card
@@ -3186,6 +3268,7 @@ class ClipWindow(ClipBase):
             self._play_to = None
             self._stop_player()
         self.sharing = bool(on)
+        self.strip.sync()
         self.share_btn.setChecked(self.sharing)
         self.share_btn.setText(_("Schnell teilen") + (" ▴" if self.sharing else " ▾"))
         self.strip.answered()
@@ -3209,7 +3292,7 @@ class ClipWindow(ClipBase):
         self._share_look()
         if self.info.ok:
             self.goto(self.timeline.pos)                      # the paused picture of the player has no boxes on it
-            if playing and not (self.round_now is not None and self.round_now()):
+            if playing and self._may_start():
                 self.toggle_play()
 
     def _strip_in_view(self):
@@ -3237,29 +3320,32 @@ class ClipWindow(ClipBase):
     def share_names_box(self):
         self.preview.add_box(clipedit.names_box(self.info.width, self.info.height))
 
-    def sound_changed(self):
-        """Heard at once, as with the sources (_mix_changed)."""
-        if self.playing:
-            back = self._play_to
-            self._stop_player()
-            self._play_to = back
-            self.toggle_play()
-
     def _menu_btn(self):
         return self.strip.export_btn
 
-    def export_for(self, purpose: str):
-        """Nothing is exported while names are to be hidden and nothing hides them: the strip asks."""
-        if self._censor_on and not self.preview.boxes:
-            self.strip.ask(purpose)
-            return
-        self.strip.answered()
-        super().export_for(purpose)
+    def _export_menu(self):
+        self.strip.sync()                                     # the upload may have been switched on or off meanwhile
+        super()._export_menu()
 
-    def _boxes_changed(self):
-        super()._boxes_changed()
-        if self.preview.boxes:
-            self.strip.answered()
+    def _whole(self) -> bool:
+        """The clip is the whole recording."""
+        return self.timeline.start <= 0.001 and self.timeline.end >= (self.info.duration or 0.0) - 0.05
+
+    def _offers(self, purpose):
+        """Copied without encoding, a stretch begins at the key frame before it: with pictures and sound nobody looked at."""
+        return purpose != "fast" or self._whole()
+
+    def _export_as(self, purpose=None):
+        return super()._export_as(purpose if purpose is None or self._offers(purpose) else "exact")
+
+    def _ask_hiding(self, again):
+        """In the strip: it opens for it, beside the picture and the switch the question is about."""
+        if not self.sharing:
+            self.share(True)
+        self.strip.ask(again)
+
+    def _hiding_answered(self):
+        self.strip.answered()
 
     def _mix_show(self):
         super()._mix_show()
@@ -3268,6 +3354,10 @@ class ClipWindow(ClipBase):
 
     def _mix_changed(self, *a):
         super()._mix_changed(*a)
+        self.strip.sync()
+
+    def _clip_sound_set(self, on):
+        super()._clip_sound_set(on)
         self.strip.sync()
 
     def _saved(self, ok, out, why):
@@ -3443,8 +3533,13 @@ class ClipWindow(ClipBase):
             self.goto(0.0)
         elif k == Qt.Key_End:
             self.goto(self.info.duration)
-        elif k == Qt.Key_Escape:
-            self.close()
+        elif k == Qt.Key_Escape:                              # one step per press; the page's player is not closed by it
+            if self.preview.cancel_gesture() or self.timeline.cancel_gesture():
+                pass
+            elif self.sharing:
+                self.share(False)
+            elif self.isWindow():
+                self.close()
         elif k == Qt.Key_Delete and self.sharing:             # never passed on: beside the tiles it deletes the clip
             self.preview.remove_selected()
         else:

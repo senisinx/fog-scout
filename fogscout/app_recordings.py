@@ -2413,6 +2413,7 @@ class RecordingsTab:
         win.kept_now = lambda: self.settings.get("clip_censor_boxes")          # FSC-0080: as it is at that moment
         win.purpose_now = lambda: self.settings.get("clip_purpose")
         win.round_now = lambda: bool(self._hist)
+        win.uploads_now = self._yt_takes_clips
         win.sound_known = self._sound_known                                    # FSC-0021
         if hasattr(win, "claude_key"):                                         # 1.27: „Mit Claude bearbeiten“
             win.claude_key = self._claude_editor_key

@@ -22,7 +22,7 @@ import test_export_for as purposes  # noqa: E402
 
 FF = obsrec.ffmpeg_exe()
 needs_ffmpeg = pytest.mark.skipif(FF is None, reason="imageio-ffmpeg not installed")
-qapp, written, board = zoom.qapp, purposes.written, purposes.board                          # the fixtures
+qapp, reg, editor, written, board = zoom.qapp, zoom.reg, zoom.editor, purposes.written, purposes.board      # the fixtures
 _done, _heard = purposes._done, purposes._heard
 NAMES = [round(v, 4) for v in clipedit.NAMES_BOX]
 
@@ -49,6 +49,7 @@ def shared(qapp, tmp_path, settings, view):
                                  on_setting=settings.__setitem__, encoding=encoders.Encoding(), **kw)       # by the CPU
         win.kept_now = lambda: settings["clip_censor_boxes"]
         win.purpose_now = lambda: settings["clip_purpose"]
+        win._volume = 0.0                                                          # the tests are not heard
         win.resize(900, 800)
         win.show()
         made.append(win)
@@ -150,6 +151,47 @@ def test_without_a_box_nothing_is_exported_until_it_is_answered(shared, settings
     _done(qapp, win)
     assert [m for m, _t, _n in written.calls] == ["exact", "gif"]
     assert settings["clip_censor_on"] is False and not win.strip.censor.isChecked() and not win.strip.question.isVisible()
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("way", ["save", "a still"])
+def test_every_way_to_a_file_asks_when_no_box_hides_the_names(shared, settings, written, qapp, way):
+    """Also with the strip closed: it opens for the question. A still is of the moment it was asked for."""
+    settings["clip_censor_on"] = True
+    win = shared(share=False)
+
+    def go():
+        win._timeline_pick("still", 1.5) if way == "a still" else win.save_btn.click()
+    before = set(_files(win))
+    go()
+    assert win.sharing and win.strip.question.isVisible() and not qt_clip._SAVES and written.calls == []
+    _button(win, "Kasten auf die Namen setzen").click()
+    assert not win.strip.question.isVisible() and not qt_clip._SAVES                         # asked for again, not by itself
+    win.preview.selected = 0
+    win.preview.remove_selected()
+    win.share_btn.click()
+    go()
+    win.goto(0.2)
+    _button(win, "Ohne Zensur exportieren").click()
+    assert zoom._pump(qapp, lambda: not qt_clip._SAVES, 30)
+    new = set(_files(win)) - before
+    assert len(new) == 1 and settings["clip_censor_on"] is False
+    assert way != "a still" or "0-01" in new.pop()
+
+
+def _files(win):
+    return os.listdir(win.clips_dir) if os.path.isdir(win.clips_dir) else []
+
+
+@needs_ffmpeg
+def test_the_question_is_over_when_the_strip_closes(shared, settings, written):
+    settings["clip_censor_on"] = True
+    win = shared()
+    win.export_for("youtube")
+    assert win.strip.question.isVisible()
+    win.share_btn.click()
+    win.share_btn.click()
+    assert not win.strip.question.isVisible() and win.strip.again is None and written.calls == []
 
 
 def _button(win, text):
@@ -277,6 +319,68 @@ def test_one_track_is_on_or_off(shared, qapp, tmp_path):
 
 
 @needs_ffmpeg
+def test_the_sound_that_is_off_stays_off_when_the_strip_is_closed(shared, qapp, tmp_path):
+    """One choice for the clip: the card, the strip and the big editor it goes on to have the same."""
+    path = sounds._recording(tmp_path / "one.mkv", tones=(500,), seconds=3)
+    win = shared(path, player=False)
+    win.strip.sound.click()
+    win.share_btn.click()
+    assert win.clip_sound.isVisible() and not win.clip_sound.isChecked()
+    win.save_btn.click()
+    _done(qapp, win)
+    assert (sounds._loud(win._last_out, 0, 3) or -91) <= -80
+    assert win.hand_over([], False)["muted"] is True
+    win.clip_sound.click()
+    win.save_btn.click()
+    _done(qapp, win)
+    assert _heard(win._last_out, 500) > -30
+    win.share_btn.click()
+    assert win.strip.sound.isChecked() and win.hand_over([], False)["muted"] is False
+
+
+@needs_ffmpeg
+def test_the_big_editor_goes_on_with_the_sound_that_is_off(qapp, tmp_path, editor):
+    path = sounds._recording(tmp_path / "one.mkv", tones=(500,), seconds=3)
+    win = editor(path, muted=True)
+    assert not win.clip_sound.isHidden() and not win.clip_sound.isChecked() and not any(win.mix().values())
+    win._apply_project_extra({"mix_on": {}})                                       # the project of before: off all the same
+    assert not win.clip_sound.isChecked() and win._project_extra()["muted"] is True
+    win.clip_sound.setChecked(True)
+    assert win.mix() is None and "muted" not in win._project_extra()               # as the projects of before have it
+    win._apply_project_extra({"muted": True})
+    assert not win.clip_sound.isChecked()
+    win._apply_project_extra({})
+    assert win.clip_sound.isChecked()
+
+
+@needs_ffmpeg
+def test_the_strip_plays_the_sound_the_clip_will_have(shared, tmp_path, monkeypatch):
+    """„Ton beim Abspielen“ is a switch of the card: while that is not seen it does not make the clip a silent one."""
+    win = shared(sounds._recording(tmp_path / "one.mkv", tones=(500,), seconds=3), share=False)
+    win._volume = 1.0
+    assert win.sound_box.text() == "Ton beim Abspielen" and not win.sound_box.isChecked() and not win._sound_wanted()
+    win.share_btn.click()
+    assert win._sound_wanted() is (os.name == "nt") and win.mix() is None
+    win.strip.sound.click()
+    assert not any(win.mix().values())
+    win.share_btn.click()
+    assert not win._sound_wanted()
+
+
+@needs_ffmpeg
+def test_a_source_without_a_switch_is_not_in_the_clip(shared, settings, tmp_path):
+    path = sounds._recording(tmp_path / "round.mkv", tones=(300, *sounds.TONES.values()), seconds=3)
+    win = shared(path)
+    win._silent = {"other"}
+    win._mix_show()
+    assert win.mix()["other"] == 0 and win.mix()["dbd"] == 1
+    for key in ("dbd", "discord", "mic"):
+        win.strip.sources[key].click()
+    assert not any(win.mix().values()) and obsrec.audio_graph(5, win.mix()) == ("", None)
+    assert win.mix_boxes["other"].isChecked() and settings["clip_mix_on"]["other"] is True      # what is remembered stays
+
+
+@needs_ffmpeg
 def test_a_recording_without_sound_offers_none(shared):
     win = shared()
     assert not win.strip.sound.isVisible() and not win.strip.hint.isVisible() and not any(b.isVisible() for b in win.strip.sources.values())
@@ -317,6 +421,123 @@ def test_the_player_goes_on_with_what_the_clip_will_have(shared, qapp, tmp_path,
         win.toggle_play()
     win.share_btn.click()
     assert win._media_ok() and win.mix() is None and not win.preview.editing
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("tracks", [1, 5], ids=["one track", "sources"])
+def test_the_sound_is_changed_and_nothing_starts_beside_a_round(shared, qapp, tmp_path, tracks):
+    tones = (300, *sounds.TONES.values())[:tracks]
+    win, running = shared(sounds._recording(tmp_path / "round.mkv", tones=tones, seconds=6)), []
+    win.round_now = lambda: bool(running)
+    win._sound_wanted = lambda: True
+    win._sound_file = None
+    switch = win.strip.sound if tracks == 1 else win.strip.sources["mic"]
+    for beside in (False, True):
+        running[:] = [1] * beside
+        win.goto(1.0)
+        win.playing, began = True, []
+        win.toggle_play = lambda: began.append(1)
+        switch.click()
+        del win.toggle_play
+        assert bool(began) is not beside and win._play_to is None
+    assert not win.playing
+
+
+@needs_ffmpeg
+def test_esc_takes_back_one_thing_at_a_time_and_leaves_the_player(shared, qapp):
+    from fogscout.qt_pages import HostView
+    win, host = shared(), HostView()
+    try:
+        host.set_content(win)
+        host.resize(900, 800)
+        host.show()
+        zoom._pump(qapp, lambda: False, 0.1)
+        win.strip.censor.click()
+        zoom._still(qapp, zoom._wishes(win), 0.2)
+        f, box = win.preview.view_rect(), list(win.preview.boxes[0])
+        at = QPoint(int(f.left() + (box[0] + box[2] / 2) * f.width()), int(f.top() + (box[1] + box[3] / 2) * f.height()))
+        QTest.mousePress(win.preview, Qt.LeftButton, Qt.NoModifier, at)
+        QTest.mouseMove(win.preview, at - QPoint(0, 60))
+        assert win.preview.gesture_active()
+        QTest.keyClick(win, Qt.Key_Escape)
+        QTest.mouseRelease(win.preview, Qt.LeftButton, Qt.NoModifier, at - QPoint(0, 60))
+        assert win.sharing and win.preview.boxes == [box] and not win.preview.gesture_active()
+        tl = win.timeline
+        tl.set_range(0.5, 3.0)
+        edge, y = QPoint(int(tl._x(3.0)), tl.height() // 2), tl.height() // 2
+        QTest.mousePress(tl, Qt.LeftButton, Qt.NoModifier, edge)
+        QTest.mouseMove(tl, QPoint(int(tl._x(2.0)), y))
+        assert tl.end < 2.5
+        QTest.keyClick(win, Qt.Key_Escape)
+        QTest.mouseRelease(tl, Qt.LeftButton, Qt.NoModifier, QPoint(int(tl._x(2.0)), y))
+        assert (tl.start, tl.end) == (0.5, 3.0) and win.sharing
+        QTest.keyClick(win, Qt.Key_Escape)
+        assert not win.sharing
+        QTest.keyClick(win, Qt.Key_Escape)
+        assert not win._closed and win.isVisible() and host.content is win
+        win.toggle_play()
+        assert win.playing
+        win.toggle_play()
+    finally:
+        host.box.removeWidget(win)
+        win.setParent(None)
+        host.close()
+
+
+@needs_ffmpeg
+def test_what_the_youtube_upload_takes_is_said_before_the_export(shared):
+    win, on = shared(share=False), [True]
+    win.uploads_now = lambda: on[0]
+    win.share_btn.click()
+    assert win.strip.uploads.isVisible() and "hochgeladen" in win.strip.uploads.text()
+    assert "verschickt nichts" not in win.strip.export_btn.toolTip()
+    on[0] = False
+    purposes._menu(win)
+    assert not win.strip.uploads.isVisible() and "verschickt nichts" in win.strip.export_btn.toolTip()
+    on[0] = True
+    win.hide()
+    win.show()
+    assert win.strip.uploads.isVisible()
+
+
+@pytest.mark.parametrize("on, linked, said", [(True, True, True), (True, False, False), (False, True, False)])
+def test_what_is_said_of_the_upload_is_what_it_does(monkeypatch, on, linked, said):
+    from types import SimpleNamespace
+    from fogscout.app_youtube import YouTubeUpload
+    app = SimpleNamespace(settings={"youtube_on": on}, youtube=SimpleNamespace(linked=linked), _in_clips=lambda _p: True, sent=[])
+    app._yt_enqueue = lambda *a, **k: app.sent.append(a)
+    app._yt_takes_clips = lambda: YouTubeUpload._yt_takes_clips(app)
+    YouTubeUpload._yt_auto_clip(app, "c.mp4", "", "", "", 1.0)
+    assert app._yt_takes_clips() is said and bool(app.sent) is said
+
+
+@needs_ffmpeg
+def test_without_encoding_is_for_the_whole_recording_only(shared, settings, written, qapp):
+    """A stretch would begin at the key frame before it, with what nobody looked at."""
+    def names():
+        top, files = purposes._menu(win)
+        return [t for t, _e, _a in top + files if t.startswith("Schnell")]
+    win, settings["clip_purpose"] = shared(), "fast"
+    assert len(names()) == 2                                                       # the last choice, and among the files
+    win.export_for("fast")
+    _done(qapp, win)
+    win.timeline.set_range(0.5, win.info.duration)
+    assert names() == []
+    win.export_for("fast")                                                         # asked for before it was cut
+    _done(qapp, win)
+    win.timeline.set_range(0.0, win.info.duration - 0.5)
+    assert names() == []
+    win.timeline.set_range(0.0, win.info.duration)
+    assert len(names()) == 2
+    assert [m for m, _t, _n in written.calls] == ["copy", "exact"]
+
+
+@needs_ffmpeg
+def test_the_labels_show_their_text_as_it_is(shared):
+    from PySide6.QtWidgets import QLabel
+    win = shared()
+    assert {w.textFormat() for w in win.strip.findChildren(QLabel)} == {Qt.PlainText}
+    assert win.status.textFormat() == Qt.PlainText
 
 
 @needs_ffmpeg
