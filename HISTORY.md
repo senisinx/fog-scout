@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Recordings and hidden names: safer 1.63.12** – When you delete a recording or a clip, exactly the file named in the question goes, and nothing if it has changed since. Automatic cleaning up leaves alone what is open on the Recordings page. A remembered censor box now covers the same spot of the game in every picture format, for example 21:9 and 16:9; for a box from an older version Fog Scout asks you to check it.
 - **System values in two lines, tidy without HWiNFO 1.63.11** – The look “Two lines (compact)” of the system values now has even columns and one text size when there is no FPS reading: no gap is left where the CPU temperature is missing.
 - **Clip sound: no voice you switched off 1.63.10** – The clip editor now knows which audio track holds which source and asks before a voice you switched off could be heard in the clip. If an instant clip (F8) cannot separate the sound for certain, it plays silent and the clip editor brings the sound back.
 - **Less CPU load during the game 1.63.9** – Fog Scout needs clearly less CPU while Dead by Daylight is running, most of all on processors with many cores. What it recognises and how fast stay the same.
