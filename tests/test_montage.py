@@ -673,7 +673,13 @@ def test_a_yes_counts_for_the_files_that_lay_there(qapp, tmp_path, reg, monkeypa
                 win._closed = True
                 assert _pump(qapp, lambda: not qt_clip._SAVES, seconds=20) and not made and win.notice.key != "still_heard"
                 return
-            assert _pump(qapp, lambda: win.notice.key == "still_heard", seconds=20)
+            win.timeline.select(0)                                           # the timeline goes on while it waits: no export of that
+            win.delete_selected()
+            assert _pump(qapp, lambda: not qt_clip._SAVES, seconds=20) and not made and win.notice.key != "still_heard"
+            assert "eine Aufnahme wurde inzwischen ersetzt" in win.status.text()
+            win.undo()
+            win.export_btn.click()                                           # asked for again
+            assert win.notice.key == "still_heard"
         assert not made and not qt_clip._SAVES
         win.notice.choose("export_anyway")                                   # now it is about the one that lies there
         assert _pump(qapp, lambda: made == [1] and not qt_clip._SAVES, seconds=20) and win.notice.key != "still_heard"

@@ -139,8 +139,7 @@ class _SaveJob:
         self.thread = None
         self.stopped = False
         self.timeout = SAVE_TIMEOUT_S                     # 1.50.6: longer for a long result (clipedit.export_timeout)
-        self.purpose = None                               # FSC-0080: what it is for (clipedit.PURPOSES), None = as set
-        self.copies = False                               # … its file goes onto the clipboard once it is there
+        self.copies = False                               # FSC-0080: its file goes onto the clipboard once it is there
         self.seconds, self.on_progress = 0.0, None        # … (percent) of a result this long, called from a thread
         self._proc = None
         self._lock = threading.Lock()
@@ -242,7 +241,7 @@ class _ExportQueue:
 
 
 EXPORTS = _ExportQueue()
-ASK_AGAIN = "ask again"           # why an export did not begin: what the user said yes to is no longer so (_save_check)
+REPLACED = "replaced"             # why an export did not begin: what the user said yes to is no longer so (_save_check)
 _SAVES = []                       # the _SaveJob of every editor still running or not yet handed over (GUI thread)
 _closed_pumping = False
 
@@ -1973,10 +1972,36 @@ class ClipBase(QWidget):
         if after:
             self._hiding_answered()
 
-    def _unhidden(self, again) -> bool:
+    # ---- FSC-0080: a yes counts for what was asked about
+    def _asks_about(self, made_of, *what):
+        """A question comes up before a file is written: ``made_of(*what)`` = all that goes into it, as it is now."""
+        self._question = made_of, what, made_of(*what)
+
+    def _as_asked(self) -> bool:
+        """Their yes: is it still the same file? Else nothing is written, the status says so."""
+        made_of, what, then = self._question
+        if made_of(*what) == then:
+            return True
+        self.status.setText(_("Der Schnitt hat sich inzwischen geändert – bitte noch einmal."))
+        return False
+
+    def _clip_of(self, purpose=None) -> tuple:
+        """What an export for ``purpose`` is made of: the cut, the recordings, the format, the sound and what is hidden."""
+        edit, (mode, target) = self.edit_plan(), self._export_as(purpose)
+        files = [self._src_path(p) for p in edit.parts]
+        return (edit, files, obsrec._idents(*files), mode, target or self._target_mb, self.gif_box.currentData(), self._encoding,
+                self.mix(), self._censor_args())
+
+    def _still_of(self, t, part=None) -> tuple:
+        """The same for the picture at ``t``."""
+        path = self._src_path(part)
+        return t, path, obsrec._idents(path), self.edit_plan().crop, self._censor_args()
+
+    def _unhidden(self, again, made_of, *what) -> bool:
         """FSC-0080: names are to be hidden and there is no box: nothing is written, the user is asked. ``again`` does what was
-        to be done, after their yes to what is not hidden."""
+        to be done, after their yes to what is not hidden (_asks_about)."""
         if self._censor_on and not self.preview.boxes:
+            self._asks_about(made_of, *what)
             self._ask_hiding(again)
             return True
         self._hiding_answered()
@@ -2748,7 +2773,8 @@ class ClipBase(QWidget):
 
     def export_for(self, purpose: str):
         """Export for ``purpose`` (clipedit.PURPOSES, "set" = in the format of the section Export), the next Ctrl+E too."""
-        if not self.save_btn.isEnabled() or self._box_in_hand() or self._unhidden(lambda: self.export_for(purpose)):
+        if not self.save_btn.isEnabled() or self._box_in_hand() \
+                or self._unhidden(lambda: self.export_for(purpose), self._clip_of, purpose):
             return
         self._purpose = purpose
         self._setting("clip_purpose", purpose)
@@ -2801,7 +2827,7 @@ class ClipBase(QWidget):
         if not edit.parts:
             self.status.setText(_("Keine Clips auf der Zeitleiste."))
             return
-        if self._unhidden(lambda: self.save(purpose=purpose)):
+        if self._unhidden(lambda: self.save(purpose=purpose), self._clip_of, purpose):
             return
         try:
             os.makedirs(self.clips_dir, exist_ok=True)
@@ -2832,7 +2858,7 @@ class ClipBase(QWidget):
         still = self._save_check()
         job = _SaveJob(self, out)                         # outlives the window, stoppable on quit (_SaveJob)
         job.timeout = clipedit.export_timeout(edit.seconds())
-        job.purpose, job.copies, job.seconds = purpose, purpose is not None and mode == "discord", edit.seconds()
+        job.copies, job.seconds = purpose is not None and mode == "discord", edit.seconds()
         path, ffmpeg, bridge = self.path, self.ffmpeg, self.bridge
         job.on_progress = lambda percent: bridge.save_progress.emit(out, percent)
         ahead = EXPORTS.join(job)                         # 1.42.2: after the exports asked for before it
@@ -2846,7 +2872,7 @@ class ClipBase(QWidget):
                 if job.stopped:
                     ok, why = False, ""
                 elif not still():                         # asked right before ffmpeg reads them
-                    ok, why = False, ASK_AGAIN
+                    ok, why = False, REPLACED
                 else:
                     if ahead:
                         bridge.save_turn.emit(out)
@@ -2874,7 +2900,8 @@ class ClipBase(QWidget):
         """1.8.10: the picture at source second ``t`` in full size as PNG next to the clips (Clips/<round> – Bild
         m:ss.png). 1.12.7: cut like the clip when a crop is chosen – "Ohne schwarze Ränder" kept the borders. 1.22:
         of ``part``'s recording (a montage)."""
-        if not self.info.ok or not self.ffmpeg or self._box_in_hand() or self._unhidden(lambda: self.save_still(t, part)):
+        if not self.info.ok or not self.ffmpeg or self._box_in_hand() \
+                or self._unhidden(lambda: self.save_still(t, part), self._still_of, t, part):
             return
         crop = self.edit_plan().crop
         name = clipedit.NAME_CHARS.sub("", "{} – {} {}".format(
@@ -3268,6 +3295,7 @@ class ClipWindow(ClipBase):
             self._play_to = None
             self._stop_player()
         self.sharing = bool(on)
+        self.strip.as_card &= self.sharing
         self.strip.sync()
         self.share_btn.setChecked(self.sharing)
         self.share_btn.setText(_("Schnell teilen") + (" ▴" if self.sharing else " ▾"))
@@ -3339,8 +3367,10 @@ class ClipWindow(ClipBase):
         return super()._export_as(purpose if purpose is None or self._offers(purpose) else "exact")
 
     def _ask_hiding(self, again):
-        """In the strip: it opens for it, beside the picture and the switch the question is about."""
+        """In the strip: it opens for it, beside the picture and the switch the question is about – and with the sound of the
+        card the question came from."""
         if not self.sharing:
+            self.strip.as_card = not self.player_only
             self.share(True)
         self.strip.ask(again)
 

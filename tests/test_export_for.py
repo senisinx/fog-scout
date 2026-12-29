@@ -92,11 +92,12 @@ def opened(editor, settings):
 def written(monkeypatch):
     """Exports that only write a file, each when ``go`` lets it; [(mode, target, name)]. ``fail``: with this reason."""
     import threading
-    state = SimpleNamespace(calls=[], fail="", go=threading.Event())
+    state = SimpleNamespace(calls=[], mixes=[], fail="", go=threading.Event())
     state.go.set()
 
     def export(path, edit, out, mode="exact", ffmpeg=None, run=None, target_mb=None, **kw):
         state.calls.append((mode, target_mb, os.path.basename(out)))
+        state.mixes.append(kw["mix"])
         state.go.wait(20)
         if state.fail:
             return False, state.fail
@@ -292,11 +293,69 @@ def test_the_question_about_the_sound_keeps_what_the_export_is_for(opened, writt
     win._notice_choice("still_heard", "export_anyway")
     _done(qapp, win)
     assert [(m, t) for m, t, _n in written.calls] == [("discord", 10)]
-    checks = iter([False, True])                                                   # replaced while it waited: asked, once more
-    monkeypatch.setattr(win, "_save_check", lambda: lambda: next(checks))
+    monkeypatch.setattr(win, "_save_check", lambda: lambda: False)                 # replaced while it waited: it ends there
     win.export_for("discord25")
     _done(qapp, win)
-    assert [(m, t) for m, t, _n in written.calls][1:] == [("discord", 25)]
+    assert len(written.calls) == 1 and "inzwischen ersetzt" in win.status.text()
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("what", ["the cut", "handed over", "the sound", "the format", "the target size", "nothing"])
+@pytest.mark.parametrize("question", ["no_box", "still_heard"])
+def test_a_yes_counts_for_the_export_that_was_asked_about(opened, settings, written, qapp, tmp_path, monkeypatch, question, what):
+    settings["clip_mode"] = "gif" if what == "the format" else "discord"
+    path = sounds._recording(tmp_path / "one.mkv", tones=(500,), seconds=6)
+    win = opened(path, censor_on=question == "no_box")
+    if question == "still_heard":
+        monkeypatch.setattr(win, "_heard", lambda purpose: {path: (("mic",), (1, 2))})
+        monkeypatch.setattr(win, "_save_check", lambda: lambda: True)
+    assert zoom._pump(qapp, lambda: win._pstate == "bound", 20)
+    win.take_over(1.0, 3.0, 1.0)
+    win.clip_sound.click()
+    win.export_btn.click()
+    assert win.notice.key == question and written.calls == []
+    if what == "the cut":
+        win.timeline.select(0)
+        win.goto(1.0)
+        win.split_at_playhead()
+    elif what == "handed over":
+        win.take_over(5.0, 5.8, 5.0)
+    elif what == "the sound":
+        win.clip_sound.click()
+    elif what == "the format":
+        win.mode_box.setCurrentIndex(win.mode_box.findData("exact"))
+    elif what == "the target size":
+        win.target_box.setCurrentIndex(win.target_box.findData(10))
+    yes = {"no_box": "unhidden", "still_heard": "export_anyway"}[question]
+    win.notice.choose(yes)
+    if what != "nothing":
+        assert not qt_clip._SAVES and written.calls == [] and win.censor_box.isChecked() is (question == "no_box")
+        assert win.status.text() == "Der Schnitt hat sich inzwischen geändert – bitte noch einmal."
+        if question == "no_box":
+            assert win.notice.key != question
+            win.export_btn.click()
+        assert win.notice.key == question and written.calls == []                   # asked again, about what it is now
+        win.notice.choose(yes)
+    _done(qapp, win)
+    assert len(written.calls) == 1
+
+
+@needs_ffmpeg
+def test_a_yes_to_a_still_counts_for_that_picture(opened, settings, qapp):
+    """The moment is the one it was asked for; the cut has no say in it, a frame has."""
+    win = opened(censor_on=True)
+    assert zoom._pump(qapp, lambda: win._pstate == "bound", 20)
+    win.save_still(1.5)
+    win.take_over(2.0, 3.0, 2.5)
+    win.notice.choose("unhidden")
+    assert zoom._pump(qapp, lambda: not qt_clip._SAVES, 30)
+    assert ["0-01" in f for f in os.listdir(win.clips_dir) if f.endswith(".png")] == [True]
+    win.censor_box.setChecked(True)
+    win.save_still(1.5)
+    win.preview.crop, now = (0.1, 0.1, 0.5, 0.5), win.crop_box
+    now.setCurrentIndex(next(i for i in range(now.count()) if now.itemData(i) not in ("none", "content")))
+    win.notice.choose("unhidden")
+    assert not qt_clip._SAVES and win.censor_box.isChecked() and win.notice.key != "no_box"
 
 
 def _heard(path, tone):

@@ -183,6 +183,70 @@ def _files(win):
     return os.listdir(win.clips_dir) if os.path.isdir(win.clips_dir) else []
 
 
+CHANGED = "Der Schnitt hat sich inzwischen geändert – bitte noch einmal."
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("what", ["the range", "the sound", "the format", "the file", "nothing"])
+@pytest.mark.parametrize("way", ["export", "save"])
+def test_a_yes_counts_for_the_clip_that_was_asked_about(shared, settings, written, tmp_path, qapp, way, what):
+    settings["clip_censor_on"] = True
+    win = shared(sounds._recording(tmp_path / "one.mkv", tones=(500,), seconds=6))
+    win.timeline.set_range(1.0, 3.0)
+    win.strip.sound.click()
+
+    def go():
+        win.export_for("youtube") if way == "export" else win.save_btn.click()
+    go()
+    assert win.strip.question.isVisible()
+    if what == "the range":
+        win.timeline.set_range(2.0, 3.0)
+    elif what == "the sound":
+        win.strip.sound.click()
+    elif what == "the format":
+        win.mode_box.setCurrentIndex(win.mode_box.findData("gif"))
+    elif what == "the file":
+        os.utime(win.path, (1, 1))
+    _button(win, "Ohne Zensur exportieren").click()
+    if what == "nothing" or (what, way) == ("the format", "export"):                # for YouTube, whatever the card has
+        _done(qapp, win)
+        assert len(written.calls) == 1 and settings["clip_censor_on"] is False
+        return
+    assert not qt_clip._SAVES and written.calls == [] and win.status.text() == CHANGED
+    assert settings["clip_censor_on"] is True and win.strip.censor.isChecked() and not win.strip.question.isVisible()
+    go()
+    assert win.strip.question.isVisible() and written.calls == []
+    _button(win, "Ohne Zensur exportieren").click()
+    _done(qapp, win)
+    assert len(written.calls) == 1
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("answer", ["Ohne Zensur exportieren", "Kasten auf die Namen setzen"])
+@pytest.mark.parametrize("view", [False], indirect=True, ids=["list"])
+def test_the_question_leaves_the_sound_chosen_on_the_card(shared, settings, written, tmp_path, qapp, answer):
+    """A quiet „Hintergrund“ has no switch in the strip, but on the card: the strip that opens for the question has it too."""
+    settings["clip_censor_on"] = True
+    win = shared(sounds._recording(tmp_path / "round.mkv", tones=(300, *sounds.TONES.values()), seconds=3), share=False)
+    win._silent = {"other"}
+    win._mix_fill()
+    for key in ("dbd", "discord", "mic"):
+        win.mix_boxes[key].click()
+    chosen = win.mix()
+    assert chosen == {"dbd": 0, "discord": 0, "mic": 0, "other": 1}
+    win.save_btn.click()
+    assert win.strip.question.isVisible() and win.mix() == chosen and win.strip.sources["other"].isVisible()
+    _button(win, answer).click()
+    if answer.startswith("Kasten"):
+        win.export_for("youtube")
+    _done(qapp, win)
+    assert written.mixes == [chosen]
+    win.share_btn.click()
+    assert win.mix() == chosen
+    win.share_btn.click()                                                           # opened by hand: without that switch, as before
+    assert not win.strip.sources["other"].isVisible() and not any(win.mix().values())
+
+
 @needs_ffmpeg
 def test_the_question_is_over_when_the_strip_closes(shared, settings, written):
     settings["clip_censor_on"] = True
