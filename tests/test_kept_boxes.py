@@ -169,6 +169,14 @@ def test_not_to_be_remembered_any_more_leaves_the_one_beside_it():
     assert keep.change([a, b], [a, b], [b], forget=True) == [b]
 
 
+def test_not_to_be_remembered_where_the_names_box_was_once_leaves_the_one_of_today():
+    old = [round(v, 4) for v in (6 / 1600, 0.5, 416 / 1600, 288 / 900)]
+    names = keptboxes.entry(old)
+    keep = keptboxes.KeptBoxes([], known=[names])
+    kept = keep.change([names], [], [old])
+    assert keep.change(kept, [old], [], forget=True) == [names]
+
+
 def test_undo_of_a_move_onto_the_old_names_box():
     """The setting has today's names box at that place at once (renewed_boxes): undo finds it there."""
     box, old = [0.024, 0.5, 0.26, 0.32], list(clipedit.OLD_NAMES_BOX)
@@ -588,7 +596,7 @@ class _Clip:
         return self.keep.change(kept, before, after, what == "forget")
 
     def forget(self, kept, box, free):
-        for b in [b for b in kept if _near([b], box.at)] + [box.of] * bool(box.of):
+        for b in [b for b in kept if clipedit.has_box([b], keptboxes.place(box.at))] + [box.of] * bool(box.of):
             free(self, b)
 
     def back(self, kept, undo, free=None):

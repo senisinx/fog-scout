@@ -162,8 +162,8 @@ class KeptBoxes:
         """The entry a box that is not wanted any more stands for: its own, without one that at its place or beside it."""
         if link is not None and link.right is not None and link.right.entry is not None:
             return link.right.entry
-        near = [b for b in kept if has_box([b], entry(box))]
-        return entry(box) if entry(box) in near else near[0] if near else None
+        near = [b for b in kept if has_box([b], place(box))]
+        return place(box) if place(box) in near else near[0] if near else None
 
     def went(self, kept, before, now, back: bool) -> list:
         """Undo (``back``) or redo took the clip's boxes from ``before`` to ``now``: the list follows by the step recorded for
