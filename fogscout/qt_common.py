@@ -11,10 +11,12 @@ from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QApplication, QComboBox, QFrame, QHBoxLayout,
                                QLabel, QScrollArea, QVBoxLayout, QWidget, QPushButton, QSizePolicy)
 
+from . import qt_layouts
 from . import qt_theme           # 1.24.6: at module level – an import statement in set_glyph cost ~1.9 µs per call
 from .i18n import N_, _
 
 log = logging.getLogger("fogscout")
+qt_layouts.layouts_forget()
 
 
 class Channel:
@@ -246,6 +248,19 @@ def _label(text="", cls=None, wrap=False):
     if cls == "sub":
         w.setIndent(0)                  # its padding gave it Qt's automatic indent: 3 px off the rows below
     return w
+
+
+def copy_files(paths) -> bool:
+    """1.8.60: files onto the clipboard, as Explorer's "Copy" does – Ctrl+V in Discord or Explorer pastes them. FSC-0080:
+    False when they are not there afterwards (another program holds the clipboard)."""
+    from PySide6.QtCore import QMimeData, QUrl
+    from PySide6.QtGui import QGuiApplication
+    data, urls = QMimeData(), [QUrl.fromLocalFile(p) for p in paths]
+    data.setUrls(urls)
+    board = QGuiApplication.clipboard()
+    board.setMimeData(data)
+    there = board.mimeData()
+    return there is not None and there.urls() == urls
 
 
 class TitleRow(QFrame):

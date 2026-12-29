@@ -815,6 +815,7 @@ def test_the_clips_sub_tab_lists_filters_and_deletes_the_programs_clips(app_root
         class Win:                                             # what the editor reports after saving
             saved_seconds = {str(cdir / "cut.mp4"): 14.2}
             saved_mix = {}
+            saved_shared = {}
         (cdir / "cut.mp4").write_bytes(b"x" * 10)
         app._clip_saved(obsrec.load_index(str(folder))[0], str(cdir / "cut.mp4"), Win())
         deadline = time.time() + 5

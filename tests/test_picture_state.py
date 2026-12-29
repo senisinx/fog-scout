@@ -648,6 +648,7 @@ def test_a_saved_picture_is_the_one_on_the_screen(editor, qapp, tmp_path, held):
     from PIL import Image
     win, part = editor(windowed._numbered(str(tmp_path / "n.mp4"), "30")), Part(5 / 30, 5 / 30, hold=1.0) if held else Part(0, 2)
     _look(qapp, win, [part], 0.5 if held else 5 / 30)
+    win._censor_on = False                                                    # on, without a box, it asks first
     _still(qapp, win)
     win.save_still(5 / 30, part)
     assert _pump(qapp, lambda: win._last_out, 20)

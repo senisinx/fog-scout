@@ -4673,8 +4673,6 @@ T = {
         '撤销（Ctrl+Z）。',
     'Rückgängig.':
         '已撤销。',
-    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen (Strg+E) – Format und Kodierung im Inspector unter Export.':
-        '将剪辑作为片段写入录像旁边的“Clips”文件夹（Ctrl+E），格式和编码在检查器的“导出”下设置。',
     'Sichtbar':
         '可见',
     'Sortierung der Bibliothek.':
@@ -4875,6 +4873,56 @@ T = {
         '到此处为止有效',
     'Gilt immer':
         '始终有效',
+    'Datei …':
+        '文件 …',
+    'Wie unter „Export“ eingestellt: {format}':
+        '按“导出”中的设置：{format}',
+    'zu lang (höchstens {limit} min)':
+        '太长（最多 {limit} 分钟）',
+    'Schnell teilen':
+        '快速分享',
+    'Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor.':
+        '遮住名称、选择声音，并直接在这里导出所选范围，无需打开大编辑器。',
+    'Namen zensieren':
+        '遮住名称',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
+        '遮住片段中的框。如果还没有框，会在左下角的幸存者名称上放一个。在画面中：拖动可移动，右下角可调整大小，Del 键可删除。',
+    'Aus = der Clip hat keinen Ton.':
+        '关闭 = 片段没有声音。',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
+        '“遮住名称”已开启，但此片段中没有框。未导出任何内容。',
+    'Kasten auf die Namen setzen':
+        '在名称上放一个框',
+    'Ohne Zensur exportieren':
+        '不遮住直接导出',
+    'Ton beim Abspielen':
+        '播放时的声音',
+    'Ton der Aufnahme':
+        '录像的声音',
+    'Der YouTube-Upload ist an: Exporte für YouTube, als Short oder als Datei („Schnell“, „Genau“) werden danach hochgeladen. Exporte für Discord und GIFs nicht.':
+        'YouTube 上传已开启：为 YouTube 导出的、作为 Short 导出的或作为文件（“快速”、“精确”）导出的片段随后会被上传。为 Discord 导出的和 GIF 不会。',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse.':
+        '片段用于什么？所选用途决定格式和大小。',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Das Programm verschickt nichts.':
+        '片段用于什么？所选用途决定格式和大小。程序不会发送任何内容。',
+    'Exportieren wie zuletzt':
+        '按上次方式导出',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen.':
+        '这个片段用来做什么？所选项决定格式和大小。Ctrl+E 使用上次的选择。片段保存在录像旁的“Clips”文件夹中。',
+    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen – in dem Format, das hier eingestellt ist.':
+        '将剪辑写成片段，保存到录像旁的“Clips”文件夹，使用此处设置的格式。',
+    'Kodiere {file} … {n} %':
+        '正在编码 {file} … {n}%',
+    'Kopiert: {file} ({mb} MB) – im Chat mit Strg+V einfügen. Die Zwischenablage ist überschrieben.':
+        '已复制：{file}（{mb} MB），在聊天中按 Ctrl+V 粘贴。剪贴板内容已被覆盖。',
+    'Gespeichert: {file} ({mb} MB) – nicht kopiert, die Zwischenablage ist belegt.':
+        '已保存：{file}（{mb} MB），未复制，剪贴板正被占用。',
+    'geteilt':
+        '已分享',
+    'Geteilte ausblenden':
+        '隐藏已分享',
+    'An: Clips, die der Editor für Discord exportiert hat, fehlen in der Liste. Sie tragen das Schild „geteilt“ und bleiben im Ordner „Clips“.':
+        '开启：列表中不显示编辑器为 Discord 导出的片段。它们带有“已分享”标签，文件仍保留在“Clips”文件夹中。',
     'vom letzten Mal':
         '沿用上次',
     'Nicht mehr merken':

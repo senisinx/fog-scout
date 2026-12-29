@@ -4673,8 +4673,6 @@ T = {
         '실행 취소(Ctrl+Z).',
     'Rückgängig.':
         '실행 취소됨.',
-    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen (Strg+E) – Format und Kodierung im Inspector unter Export.':
-        '편집 결과를 녹화 옆 ‘Clips’ 폴더에 클립으로 씁니다(Ctrl+E) – 형식과 인코딩은 인스펙터의 내보내기에서.',
     'Sichtbar':
         '표시',
     'Sortierung der Bibliothek.':
@@ -4875,6 +4873,56 @@ T = {
         '여기까지 적용',
     'Gilt immer':
         '항상 적용',
+    'Datei …':
+        '파일 …',
+    'Wie unter „Export“ eingestellt: {format}':
+        '‘내보내기’에 설정된 대로: {format}',
+    'zu lang (höchstens {limit} min)':
+        '너무 김(최대 {limit}분)',
+    'Schnell teilen':
+        '빠른 공유',
+    'Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor.':
+        '이름을 가리고 소리를 고른 뒤 선택한 구간을 바로 여기서 내보냅니다. 큰 편집기가 필요 없습니다.',
+    'Namen zensieren':
+        '이름 가리기',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
+        '클립의 상자를 가립니다. 아직 상자가 없으면 왼쪽 아래 생존자 이름에 하나를 놓습니다. 화면에서 끌면 이동하고, 오른쪽 아래 모서리로 크기를 바꾸며, Del 키로 삭제합니다.',
+    'Aus = der Clip hat keinen Ton.':
+        '끔 = 클립에 소리가 없습니다.',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
+        '‘이름 가리기’가 켜져 있지만 이 클립에는 상자가 없습니다. 아무것도 내보내지 않았습니다.',
+    'Kasten auf die Namen setzen':
+        '이름에 상자 놓기',
+    'Ohne Zensur exportieren':
+        '가리지 않고 내보내기',
+    'Ton beim Abspielen':
+        '재생할 때 소리',
+    'Ton der Aufnahme':
+        '녹화의 소리',
+    'Der YouTube-Upload ist an: Exporte für YouTube, als Short oder als Datei („Schnell“, „Genau“) werden danach hochgeladen. Exporte für Discord und GIFs nicht.':
+        'YouTube 업로드가 켜져 있습니다. YouTube용, 쇼츠 또는 파일(“빠르게”, “정확하게”)로 내보낸 것은 이후 업로드됩니다. Discord용과 GIF는 업로드되지 않습니다.',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse.':
+        '클립을 어디에 쓰나요? 선택에 따라 형식과 크기가 정해집니다.',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Das Programm verschickt nichts.':
+        '클립을 어디에 쓰나요? 선택에 따라 형식과 크기가 정해집니다. 프로그램은 아무것도 보내지 않습니다.',
+    'Exportieren wie zuletzt':
+        '지난번처럼 내보내기',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen.':
+        '클립을 어디에 쓰나요? 선택에 따라 형식과 크기가 정해집니다. Ctrl+E는 마지막 선택을 사용합니다. 클립은 녹화 옆의 ‘Clips’ 폴더에 저장됩니다.',
+    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen – in dem Format, das hier eingestellt ist.':
+        '편집본을 여기에 설정된 형식의 클립으로 녹화 옆의 ‘Clips’ 폴더에 저장합니다.',
+    'Kodiere {file} … {n} %':
+        '{file} 인코딩 중 … {n}%',
+    'Kopiert: {file} ({mb} MB) – im Chat mit Strg+V einfügen. Die Zwischenablage ist überschrieben.':
+        '복사됨: {file} ({mb} MB) – 채팅에서 Ctrl+V로 붙여넣으세요. 클립보드 내용을 덮어썼습니다.',
+    'Gespeichert: {file} ({mb} MB) – nicht kopiert, die Zwischenablage ist belegt.':
+        '저장됨: {file} ({mb} MB) – 클립보드가 사용 중이라 복사하지 못했습니다.',
+    'geteilt':
+        '공유됨',
+    'Geteilte ausblenden':
+        '공유된 클립 숨기기',
+    'An: Clips, die der Editor für Discord exportiert hat, fehlen in der Liste. Sie tragen das Schild „geteilt“ und bleiben im Ordner „Clips“.':
+        '켜기: 편집기가 Discord용으로 내보낸 클립을 목록에서 뺍니다. ‘공유됨’ 표시가 붙으며 파일은 ‘Clips’ 폴더에 남습니다.',
     'vom letzten Mal':
         '지난번 상자',
     'Nicht mehr merken':

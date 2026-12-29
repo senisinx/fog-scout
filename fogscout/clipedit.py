@@ -62,6 +62,11 @@ MODES = ("copy", "exact", "discord", "gif", "shorts")   # 1.20: shorts = 1080×1
                                               # (Discord) / 1.12: an animated GIF (no sound)
 TARGETS_MB = (10, 25, 50, 500)  # 1.6.1: Discord's upload limits (free 10 MB, Nitro Basic 50, Nitro 500)
 DEFAULT_TARGET_MB = 10
+MAX_VIDEO_KBPS = 20000          # FSC-0080: room for more makes a short clip only larger (10 s for 500 MB: 95 MB from 25)
+# FSC-0080 „Wofür?“: what a clip is exported for → (mode, target in MB or None)
+PURPOSES = {"discord": ("discord", 10), "nitro": ("discord", 500), "youtube": ("exact", None), "short": ("shorts", None),
+            "fast": ("copy", None), "exact": ("exact", None), "discord25": ("discord", 25), "discord50": ("discord", 50),
+            "gif": ("gif", None)}
 AUDIO_KBPS = 96                 # sound of a size-fitted clip
 SIZE_MARGIN = 0.90              # aim this far below the limit (container overhead, rate control)
 MIN_VIDEO_KBPS = 150            # discord_plan never goes below this picture rate
@@ -1154,6 +1159,17 @@ def discord_too_long(seconds: float, target_mb: float) -> str:
              "ein grösseres Ziel wählen.", mb=f"{target_mb:g}", limit=f"{int(limit)}", seconds=f"{seconds:.0f}")
 
 
+def purpose_max_s(purpose: str) -> float:
+    """FSC-0080: the longest clip ``purpose`` (PURPOSES) takes, in seconds; inf without a limit."""
+    mode, target = PURPOSES[purpose]
+    if mode == "discord":
+        return discord_max_seconds(target)
+    if mode == "shorts":
+        from . import shorts
+        return shorts.MAX_S
+    return GIF_MAX_S if mode == "gif" else math.inf
+
+
 def _over_size(tmp: str, limit_mb: float) -> str:
     """After the second try: the file is still over the limit – removed, and the reason."""
     _remove(tmp)
@@ -1167,7 +1183,7 @@ def discord_plan(seconds: float, target_mb: float, info: Info | None = None) -> 
     ~6000 kbit/s, 1080p30 ~4000, 720p30 ~2000, 480p30 ~900)."""
     seconds = max(1.0, float(seconds))
     total = target_mb * 8 * 1024 * SIZE_MARGIN / seconds          # kbit/s for picture + sound
-    video = max(MIN_VIDEO_KBPS, int(total - AUDIO_KBPS))
+    video = min(MAX_VIDEO_KBPS, max(MIN_VIDEO_KBPS, int(total - AUDIO_KBPS)))
     src_h = info.height if info and info.height else 1080
     src_fps = info.fps if info and info.fps else 30.0
     if video >= 6000:

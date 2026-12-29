@@ -137,6 +137,8 @@ def ui_layout(w, reg: dict):
             "row": not grid and any(n["side"] in ("left", "right") for n in nodes)}
     if getattr(w, "_dbdms_beside", None) and len(nodes) == 2:    # 1.55: two columns beside each other on a wide
         node["beside"] = int(w._dbdms_beside)                    # page (the calculator: choices | result)
+    if getattr(w, "_dbdms_player", None):        # FSC-0080: tiles and a player, beside each other from this page width on
+        node["player"] = int(w._dbdms_player)
     if getattr(w, "_dbdms_wrap", False):         # 1.57.200: a row of small groups that wraps like one of controls
         node["wrap"] = True
     return node

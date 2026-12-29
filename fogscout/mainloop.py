@@ -103,11 +103,9 @@ class MainLoop:
         QGuiApplication.clipboard().setText(text)
 
     def clipboard_files(self, paths):
-        """1.8.60: files onto the clipboard, as Explorer's "Copy" does – Ctrl+V in Discord or Explorer pastes them."""
-        from PySide6.QtCore import QMimeData, QUrl
-        data = QMimeData()
-        data.setUrls([QUrl.fromLocalFile(p) for p in paths])
-        QGuiApplication.clipboard().setMimeData(data)
+        """1.8.60: files onto the clipboard (qt_common.copy_files)."""
+        from .qt_common import copy_files
+        copy_files(paths)
 
     def bell(self):
         if IS_WIN:

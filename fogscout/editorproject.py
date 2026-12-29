@@ -23,6 +23,7 @@ from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton
 
 from . import filehash, project, projectsave, sequence
+from .editormontage import QUESTIONS
 from .projectsave import source_meta
 from .i18n import _
 
@@ -137,6 +138,7 @@ class ProjectMixin:
         self._unverified = False
         self._local_kept = None           # (slot, content hash, seq) last handed to the local copies (Autosave off)
         self._pending_take_over = None
+        self._sound_there = None          # FSC-0080: the sound of the preview it goes on from (_take_sound)
         self._manual_seq = None
         self._migrated_from = None
         self._closing_asked = False
@@ -375,6 +377,9 @@ class ProjectMixin:
             self._lock_editing(False)                             # put aside by the write that is running: from memory
             self.notice.clear()
             self._bind(entry.id, entry.path, base={})
+            if self._pending_take_over is not None:
+                self._offer_take_over()
+            self._take_sound()
             return
         if data is None:
             self._start_new(quiet=True, instead=False)
@@ -423,6 +428,7 @@ class ProjectMixin:
         self._take_rescued()
         if self._pending_take_over is not None:
             self._offer_take_over()
+        self._take_sound()
         if self._pdirty:
             self._changed()
 
@@ -435,7 +441,9 @@ class ProjectMixin:
             self.notice.clear()
         content = project.content_dict(self._state(), self._project_extra())
         found = getattr(getattr(self, "_resolution", None), "kind", "none") != "none"
+        shown = self._shown
         self._bind(None, "", base={"baseline_hash": project.content_hash(content)}, instead=instead and found)
+        self._take_sound(new=self._shown is shown)                # else a closed window's state is there
         if self._pending_take_over is not None:
             start, end, pos = self._pending_take_over
             self._pending_take_over = None
@@ -700,6 +708,7 @@ class ProjectMixin:
             view = self._apply_data(data)
             if view is not None:
                 self._restore_view(view)
+                self._take_sound()
                 self._pdirty = True
                 self._changed()
         elif ident == "restore_rescue":
@@ -708,6 +717,7 @@ class ProjectMixin:
             if self._other_sources():
                 self._rescue_chosen = path                        # taken again with its recordings
             elif self._pdirty:
+                self._take_sound()
                 self._changed()
         elif ident == "restore_interrupted":
             self._restore_interrupted()
@@ -741,7 +751,7 @@ class ProjectMixin:
     def _baseline_moved(self):
         """The window changed its state by itself (black borders found → their crop): no project file for that."""
         slot = self._slot
-        if slot is not None and slot.pid is None and not self._pdirty:
+        if slot is not None and slot.pid is None and not self._pdirty and self._local_kept is None:     # nor a change so far
             slot.baseline_hash = project.content_hash(project.content_dict(self._state(), self._project_extra()))
 
     def _boxes_notice(self):
@@ -970,33 +980,77 @@ class ProjectMixin:
             lib.view.viewport().update()
 
     def _notice_from_slot(self, slot):
-        if slot.status == "missing" and self.notice.key != "missing":
+        """What became of the project file, in the bar. A question about an export (QUESTIONS) stays there until it is answered:
+        this waits behind it (_asked_over) and is said then."""
+        asked = self.notice.key in QUESTIONS
+        if not asked:
+            self._asked_over = None                      # its question is gone without an answer: said here again if still so
+        said = self._asked_over[0] if self._asked_over else self.notice.key
+
+        def say(*notice):
+            if asked:
+                self._asked_over = notice
+            else:
+                self.notice.show_notice(*notice)
+        if slot.status == "missing" and said != "missing":
             if slot.reason == "renamed":
                 text = _("Die Projektdatei wurde umbenannt. Dein Stand ist lokal gesichert.")
             else:
                 text = _("Die Projektdatei wurde ausserhalb von Fog Scout gelöscht oder verschoben. Dein Stand ist "
                          "lokal gesichert.")
-            self.notice.show_notice("missing", text, [("ignore", _("Nicht wiederherstellen")),
-                                                      ("restore_file", _("Projekt wiederherstellen")),
-                                                      ("as_new", _("Als neues Projekt speichern"))])
-        elif slot.status in ("conflict", "ambiguous") and self.notice.key != "conflict":
-            self.notice.show_notice("conflict", _("Das Projekt wurde ausserhalb geändert oder liegt doppelt vor. "
-                                                  "Deine Fassung liegt unter Sicherungen und lokal."),
-                                    [("nothing", _("Nichts tun")), ("as_new", _("Als neues Projekt speichern"))])
+            say("missing", text, [("ignore", _("Nicht wiederherstellen")), ("restore_file", _("Projekt wiederherstellen")),
+                                  ("as_new", _("Als neues Projekt speichern"))])
+        elif slot.status in ("conflict", "ambiguous") and said != "conflict":
+            say("conflict", _("Das Projekt wurde ausserhalb geändert oder liegt doppelt vor. "
+                              "Deine Fassung liegt unter Sicherungen und lokal."),
+                [("nothing", _("Nichts tun")), ("as_new", _("Als neues Projekt speichern"))])
 
     # ---- the hand-over from the compact editor (F1, 6.2)
-    def take_over(self, start: float, end: float, pos: float):
+    def take_over(self, start: float, end: float, pos: float, sound=None):
+        """The preview's range, and its ``sound`` (sound_over) – both once the project is known."""
         if not self.info.ok:
             return
-        if self._pstate in ("loading", "verify"):
+        waits = self._pstate in ("loading", "verify")
+        if sound is not None:
+            on, vol, chosen = sound
+            if waits and self._sound_there is not None:
+                chosen = chosen | self._sound_there[2]
+            self._sound_there = on, vol, chosen
+            self._sound_set -= chosen
+        if waits:
             self._pending_take_over = (start, end, pos)
             return
+        self._take_sound()
         saved = self._project_loaded or (self._slot is not None and self._slot.pid)
         if saved and self._differs(start, end):
             self._pending_take_over = (start, end, pos)
             self._offer_take_over()
             return
         self._apply_take_over(start, end, pos)
+
+    def _take_sound(self, new=False):
+        """FSC-0080: the sound of the preview, for the state shown now – after its baseline is known: a change of it, to be saved.
+        Without a project (``new``) all of it; a project keeps its own but for what was chosen in the preview, and what is off
+        there is off. What was chosen in this window since stays."""
+        if self._sound_there is None or self._montage:            # by now it has other recordings too
+            return
+        on, vol, chosen = self._sound_there
+        before = dict(self._mix_on), dict(self._mix_vol), self._muted
+        for key in ({"clip"} if self._one_track() else set(self._sources)) - self._sound_set:
+            whole = new or key in chosen
+            if key == "clip":
+                self._muted = not on[key] or self._muted and not whole
+                continue
+            self._mix_on[key] = on[key] and (self._mix_on[key] or whole)
+            if whole:
+                self._mix_vol[key] = vol[key]
+        if before == (self._mix_on, self._mix_vol, self._muted):
+            return
+        self._mix_fill()
+        self._show_size()
+        self._changed()
+        if self.playing and self._sound_wanted():
+            self._heard_anew()
 
     def _differs(self, start, end) -> bool:
         return not (len(self.parts) == 1 and abs(self.parts[0].start - start) < 0.05

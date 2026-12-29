@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (QApplication, QBoxLayout, QButtonGroup, QComboBox
                                QGridLayout, QSizePolicy, QVBoxLayout, QWidget)
 
 from . import i18n, mapprofile, qt_theme, thumbs
-from .qt_layouts import FlowRow, TileGrid
+from .qt_layouts import FlowRow, TileGrid, forget_items
 from .i18n import N_, _
 from .mapnotes import MAX_CHARS as NOTE_CHARS
 from .qt_views import ElideButton, FactBox
@@ -71,6 +71,7 @@ class _Buttons(QWidget):
 
     def _wanted(self) -> int:
         items = [self.lay.itemAt(i).widget() for i in range(self.lay.count())]
+        forget_items(self.lay)
         shown = [w for w in items if w is not None and not w.isHidden()]
         return sum(w.sizeHint().width() for w in shown) + self.lay.spacing() * max(0, len(shown) - 1)
 

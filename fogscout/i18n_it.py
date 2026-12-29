@@ -4673,8 +4673,6 @@ T = {
         'Annulla (Ctrl+Z).',
     'Rückgängig.':
         'Annullato.',
-    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen (Strg+E) – Format und Kodierung im Inspector unter Export.':
-        "Scrive il montaggio come clip nella cartella «Clips» accanto alle registrazioni (Ctrl+E) – formato e codifica nell'ispettore in Esportazione.",
     'Sichtbar':
         'Visibile',
     'Sortierung der Bibliothek.':
@@ -4875,6 +4873,56 @@ T = {
         'Vale fino a qui',
     'Gilt immer':
         'Vale sempre',
+    'Datei …':
+        'Come file …',
+    'Wie unter „Export“ eingestellt: {format}':
+        'Come impostato in «Esporta»: {format}',
+    'zu lang (höchstens {limit} min)':
+        'troppo lunga (al massimo {limit} min)',
+    'Schnell teilen':
+        'Condivisione rapida',
+    'Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor.':
+        'Nascondi i nomi, scegli l’audio ed esporta l’intervallo direttamente qui – senza l’editor grande.',
+    'Namen zensieren':
+        'Nascondi nomi',
+    'Verdeckt die Kästen im Clip. Ist noch keiner da, kommt einer auf die Survivor-Namen links unten. Im Bild: ziehen verschiebt, die Ecke unten rechts ändert die Grösse, Entf entfernt.':
+        'Copre i riquadri nella clip. Se non ce n’è ancora nessuno, ne viene messo uno sui nomi dei sopravvissuti in basso a sinistra. Nell’immagine: trascina per spostare, l’angolo in basso a destra ridimensiona, Canc rimuove.',
+    'Aus = der Clip hat keinen Ton.':
+        'Disattivato = la clip non ha audio.',
+    '„Namen zensieren“ ist an, aber in diesem Clip ist kein Kasten. Es wurde nichts exportiert.':
+        '«Nascondi nomi» è attivo, ma in questa clip non c’è nessun riquadro. Non è stato esportato nulla.',
+    'Kasten auf die Namen setzen':
+        'Metti un riquadro sui nomi',
+    'Ohne Zensur exportieren':
+        'Esporta senza nascondere',
+    'Ton beim Abspielen':
+        'Audio in riproduzione',
+    'Ton der Aufnahme':
+        'Audio della registrazione',
+    'Der YouTube-Upload ist an: Exporte für YouTube, als Short oder als Datei („Schnell“, „Genau“) werden danach hochgeladen. Exporte für Discord und GIFs nicht.':
+        'Il caricamento su YouTube è attivo: le esportazioni per YouTube, come Short o come file («Veloce», «Preciso») vengono poi caricate. Quelle per Discord e le GIF no.',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse.':
+        'A cosa serve la clip? La scelta determina formato e dimensione.',
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Das Programm verschickt nichts.':
+        'A cosa serve la clip? La scelta determina formato e dimensione. Il programma non invia nulla.',
+    'Exportieren wie zuletzt':
+        "Esporta come l'ultima volta",
+    'Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen.':
+        "A cosa serve la clip? La scelta determina formato e dimensione. Ctrl+E usa l'ultima scelta. La clip va nella cartella «Clips» accanto alle registrazioni.",
+    'Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen – in dem Format, das hier eingestellt ist.':
+        'Scrive il montaggio come clip nella cartella «Clips» accanto alle registrazioni, nel formato impostato qui.',
+    'Kodiere {file} … {n} %':
+        'Codifica di {file} … {n} %',
+    'Kopiert: {file} ({mb} MB) – im Chat mit Strg+V einfügen. Die Zwischenablage ist überschrieben.':
+        'Copiata: {file} ({mb} MB) – incollala nella chat con Ctrl+V. Gli appunti sono stati sovrascritti.',
+    'Gespeichert: {file} ({mb} MB) – nicht kopiert, die Zwischenablage ist belegt.':
+        'Salvata: {file} ({mb} MB) – non copiata, gli appunti sono occupati.',
+    'geteilt':
+        'condivisa',
+    'Geteilte ausblenden':
+        'Nascondi condivise',
+    'An: Clips, die der Editor für Discord exportiert hat, fehlen in der Liste. Sie tragen das Schild „geteilt“ und bleiben im Ordner „Clips“.':
+        "Attivo: le clip che l'editor ha esportato per Discord non compaiono nell'elenco. Hanno l'etichetta «condivisa» e restano nella cartella «Clips».",
     'vom letzten Mal':
         "dall'ultima volta",
     'Nicht mehr merken':

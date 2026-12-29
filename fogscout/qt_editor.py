@@ -91,7 +91,7 @@ SHORTCUTS = (
     (N_("Projekt"), (
         (N_("Strg+Z / Strg+Y"), N_("Rückgängig / Wiederholen"), (("Ctrl+Z", "undo"), ("Ctrl+Y", "redo"))),
         (N_("Strg+S"), N_("Projekt speichern"), (("Ctrl+S", "save_project"),)),
-        (N_("Strg+E"), N_("Exportieren"), (("Ctrl+E", "save"),)),
+        (N_("Strg+E"), N_("Exportieren wie zuletzt"), (("Ctrl+E", "export_last"),)),
         (N_("Strg+W"), N_("Editor schliessen"), (("Ctrl+W", "close"),)),
         ("?", N_("Diese Übersicht ein / aus"), ((Qt.Key_Question, 0, "help"),)))),
 )
@@ -528,13 +528,13 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         for b in (self.lib_btn, self.insp_btn, self.tl_btn):
             lay.addWidget(b)
         lay.addSpacing(8)
-        self.save_btn = QPushButton(_("Exportieren"))
+        self.save_btn = QPushButton(_("Exportieren") + " ▾")
         self.save_btn.setObjectName("primary")
         self.save_btn.setIcon(qt_icons.icon("export", c["on_accent"], size=16, ratio=self.ratio))
-        self.save_btn.setToolTip(_("Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen "
-                                   "(Strg+E) – Format und Kodierung im Inspector unter Export."))
+        self.save_btn.setToolTip(_("Wofür ist der Clip? Die Wahl bestimmt Format und Grösse. Strg+E nimmt die letzte Wahl. "
+                                   "Der Clip kommt in den Ordner „Clips“ neben den Aufnahmen."))
         self.save_btn.setFocusPolicy(Qt.NoFocus)
-        self.save_btn.clicked.connect(self.save)
+        self.save_btn.clicked.connect(self._export_menu)
         lay.addWidget(self.save_btn)
         return bar
 
@@ -1445,9 +1445,9 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.size_label.setWordWrap(True)
         sec.body.addWidget(self.size_label)
         row = FlowRow(spacing=6)
-        self.export_btn = self._btn(row, _("Exportieren"), self.save,
-                                    _("Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen "
-                                      "(Strg+E) – Format und Kodierung im Inspector unter Export."))
+        self.export_btn = self._btn(row, _("Exportieren"), lambda: self.export_for("set"),
+                                    _("Schreibt den Schnitt als Clip in den Ordner „Clips“ neben den Aufnahmen – in dem "
+                                      "Format, das hier eingestellt ist."))
         self.show_btn = self._btn(row, _("Im Explorer zeigen"), self._show_saved,
                                   _("Zeigt den zuletzt gespeicherten Clip im Explorer."))
         self.show_btn.setEnabled(False)
@@ -1543,7 +1543,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             return lambda: None if self._edit_locked() else fn()
         for std, extra, slot in ((QKeySequence.Undo, (), editing(self.undo)),
                                  (QKeySequence.Redo, ("Ctrl+Y",), editing(self.redo)),
-                                 (QKeySequence.Save, (), self.save_project), (None, ("Ctrl+E",), self.save),
+                                 (QKeySequence.Save, (), self.save_project), (None, ("Ctrl+E",), self.export_last),
                                  (None, ("Ctrl+0",), lambda: self.timeline.zoom_fit()),
                                  (None, ("Ctrl+B",), editing(self.split_at_playhead)),
                                  (None, ("Ctrl+W",), self.close)):             # 1.18: Esc no longer closes
@@ -1770,6 +1770,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.style_box.setCurrentIndex(max(0, self.style_box.findData(self._censor_style)))
             self.style_box.blockSignals(False)
             self.preview.set_look(self._censor_on, self._censor_style)
+            if not self._censor_on or self.preview.boxes:
+                self._hiding_answered()
         finally:
             self._applying = False
         self.pos = min(self.pos, self.timeline.total())
@@ -2452,7 +2454,29 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
                              self._input_burn())
 
     def _saving(self, on: bool):
+        self.busy.setRange(0, 0)
         self.busy.setVisible(on)                      # 1.42.2: the buttons stay – another export queues
+
+    def _save_progress(self, out, percent):
+        super()._save_progress(out, percent)
+        if not self._closed:
+            self.busy.setRange(0, 100)
+            self.busy.setValue(percent)
+
+    # ---- FSC-0080: what the export is for (ClipBase asks)
+    def _purposes_set(self):
+        return True
+
+    def _menu_btn(self):
+        return self.save_btn
+
+    def export_last(self):
+        """Ctrl+E: once more for what the last export was for – the first time the menu asks."""
+        last = self._last_purpose()
+        if last:
+            self.export_for(last)
+        elif self.save_btn.isEnabled():
+            self._export_menu()
 
     # ---- picture: crop (1.12) and black borders (1.12.6)
     def _content_found(self, box):
@@ -2596,6 +2620,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._censor_on = bool(on)
         self.preview.set_look(self._censor_on, self._censor_style)
         self._setting("clip_censor_on", self._censor_on)
+        if not on:
+            self._hiding_answered()
         self._commit()
 
     def _censor_style_changed(self, _i):
@@ -2850,7 +2876,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
                 "gif_h": int(self.gif_box.currentData() or clipedit.DEFAULT_GIF_H),
                 "encoding": {"codec": self._encoding.codec, "quality": self._encoding.quality,
                              "height": int(self._encoding.height), "hw": self._encoding.hw},
-                "mix_on": dict(self._mix_on), "mix_vol": dict(self._mix_vol)}
+                "mix_on": dict(self._mix_on), "mix_vol": dict(self._mix_vol),
+                **({"muted": True} if self._muted else {})}             # FSC-0080: only then – the older ones have no such key
 
     def _apply_project_extra(self, extra: dict):
         name = str(extra.get("name") or "")
@@ -2885,6 +2912,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
                             store[k] = max(0, min(MIX_MAX, int(val[k] or 0)))
                         except (TypeError, ValueError, OverflowError):
                             pass
+        self._muted = extra.get("muted") is True
         self._mix_fill()
 
     # ---- keys and closing
