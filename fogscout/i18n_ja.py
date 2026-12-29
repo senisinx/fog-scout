@@ -4274,8 +4274,10 @@ T = {
         '独自のフォルダー',
     'Eigener Ordner nicht gefunden: {path}':
         '独自のフォルダーが見つかりません：{path}',
-    'Einblenden':
+    'Am Anfang einblenden':
         'フェードイン',
+    'Am Ende ausblenden':
+        'フェードアウト',
     'Entfernt den markierten Kasten (Entf).':
         '選択した枠を削除します（Del）。',
     'Entfernt die markierte Zeichnung (Entf).':

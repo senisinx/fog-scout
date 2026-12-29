@@ -3135,8 +3135,10 @@ EN = {
         'Own folder',
     'Eigener Ordner nicht gefunden: {path}':
         'Own folder not found: {path}',
-    'Einblenden':
+    'Am Anfang einblenden':
         'Fade in',
+    'Am Ende ausblenden':
+        'Fade out',
     'Entfernt den markierten Kasten (Entf).':
         'Removes the marked box (Del).',
     'Entfernt die markierte Zeichnung (Entf).':

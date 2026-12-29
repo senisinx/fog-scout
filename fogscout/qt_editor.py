@@ -1318,8 +1318,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
                                        lambda _i: self._commit())
         self.fade_out_box = self._combo(None, fades, 0.0, _("Der Clip endet in Schwarz, der Ton wird leiser."),
                                         lambda _i: self._commit())
-        sec.row(_("Einblenden"), self.fade_in_box, stretch=False)
-        sec.row(_("Ausblenden"), self.fade_out_box, stretch=False)
+        sec.row(_("Am Anfang einblenden"), self.fade_in_box, stretch=False)
+        sec.row(_("Am Ende ausblenden"), self.fade_out_box, stretch=False)
 
     def _section_draw(self, sec, mode):
         tr = FlowRow(spacing=4)

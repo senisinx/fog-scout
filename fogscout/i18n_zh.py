@@ -4274,8 +4274,10 @@ T = {
         '自己的文件夹',
     'Eigener Ordner nicht gefunden: {path}':
         '未找到自己的文件夹：{path}',
-    'Einblenden':
+    'Am Anfang einblenden':
         '淡入',
+    'Am Ende ausblenden':
+        '淡出',
     'Entfernt den markierten Kasten (Entf).':
         '移除标记的框（Del）。',
     'Entfernt die markierte Zeichnung (Entf).':

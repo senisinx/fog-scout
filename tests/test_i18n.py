@@ -328,3 +328,10 @@ def test_a_text_with_the_ai_field_is_always_shown_through_the_translation():
     from fogscout import overview
     rows = overview.connections(SimpleNamespace(settings={}), is_win=False)
     assert [name for _k, name, _w, _l in rows] == ["OBS", "Spotify", "YouTube", "KI-Dienst"]      # 1.61.12: no service is set up
+
+
+def test_a_clip_that_fades_out_is_not_hidden():
+    """FSC-0080: the fade at the end had the word of a switch that hides something."""
+    for code in i18n.CODES[1:]:
+        words = i18n.table(code)
+        assert words["Am Ende ausblenden"] not in (words["Ausblenden"], words["Am Anfang einblenden"]), code

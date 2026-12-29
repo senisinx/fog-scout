@@ -4274,8 +4274,10 @@ T = {
         '내 폴더',
     'Eigener Ordner nicht gefunden: {path}':
         '내 폴더를 찾을 수 없습니다: {path}',
-    'Einblenden':
+    'Am Anfang einblenden':
         '페이드 인',
+    'Am Ende ausblenden':
+        '페이드 아웃',
     'Entfernt den markierten Kasten (Entf).':
         '선택한 상자를 제거합니다(Del).',
     'Entfernt die markierte Zeichnung (Entf).':

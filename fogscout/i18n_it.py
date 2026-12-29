@@ -4274,8 +4274,10 @@ T = {
         'Cartella propria',
     'Eigener Ordner nicht gefunden: {path}':
         'Cartella propria non trovata: {path}',
-    'Einblenden':
+    'Am Anfang einblenden':
         'Dissolvenza in entrata',
+    'Am Ende ausblenden':
+        'Dissolvenza in uscita',
     'Entfernt den markierten Kasten (Entf).':
         'Rimuove il riquadro selezionato (Canc).',
     'Entfernt die markierte Zeichnung (Entf).':

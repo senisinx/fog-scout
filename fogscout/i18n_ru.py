@@ -4274,8 +4274,10 @@ T = {
         'Своя папка',
     'Eigener Ordner nicht gefunden: {path}':
         'Своя папка не найдена: {path}',
-    'Einblenden':
+    'Am Anfang einblenden':
         'Появление',
+    'Am Ende ausblenden':
+        'Затухание',
     'Entfernt den markierten Kasten (Entf).':
         'Удаляет выбранную область (Del).',
     'Entfernt die markierte Zeichnung (Entf).':
