@@ -270,6 +270,7 @@ class ColumnMixin:
             self._more_row(key, _(word), self.found_btns)
         self._more_order = [rows.itemAt(i).widget() for i in range(1, rows.count())]
         self.more_none = QLabel(_("Nichts gefunden"))
+        self.more_none.setTextFormat(Qt.PlainText)
         self.more_none.setProperty("class", "dim")
         self.more_none.setContentsMargins(6, 12, 6, 0)
         rows.addWidget(self.more_none)
