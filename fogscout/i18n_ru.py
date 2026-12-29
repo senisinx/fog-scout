@@ -2336,14 +2336,12 @@ T = {
         '{ki}: слишком много запросов — повторите чуть позже.',
     'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
         'Нет ключа API — введите его в «Настройки → Подключения → {ki}».',
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        'Показывает раздел «Правка с {ki}» в большом редакторе клипов: вы пишете, что сделать с монтажом, {ki} предлагает шаги, вы применяете или отбрасываете их. Отправляются только ваше пожелание и монтаж в виде чисел — без изображения, без имени файла. Нужен свой ключ API.',
+    'Im grossen Clip-Editor unter „Mehr“ › „KI und Vorlagen“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        'В большом редакторе клипов, «Ещё» › «ИИ и шаблоны»: вы пишете, что сделать с монтажом, {ki} предлагает шаги, вы применяете или отбрасываете их. Отправляются только ваше пожелание и монтаж в виде чисел — без изображения, без имени файла. Нужен свой ключ API.',
     '{ki}':
         '{ki}',
     'Im Clip-Editor {ki} nutzen':
         '{ki} в редакторе клипов',
-    'Mit {ki} bearbeiten':
-        'Правка с {ki}',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         'например, убрать первые 10 с, двойная скорость с 0:40, как Short',
     'Vorschlagen':
@@ -4221,15 +4219,15 @@ T = {
     '{when}: {n} Runden ({k} Killer, {s} Survivor)':
         '{when}: раунды: {n} (убийца {k}, выживший {s})',
     '1 s ab Abspielkopf':
-        '1 с от позиции воспроизведения',
+        '1 с отсюда',
     '10 s ab Abspielkopf':
-        '10 с от позиции воспроизведения',
+        '10 с отсюда',
     '100 % = unverändert.':
         '100 % = без изменений.',
     '3 s ab Abspielkopf':
-        '3 с от позиции воспроизведения',
+        '3 с отсюда',
     '5 s ab Abspielkopf':
-        '5 с от позиции воспроизведения',
+        '5 с отсюда',
     '9:16 (Hochformat)':
         '9:16 (вертикально)',
     'Alle Bilder':
@@ -4278,8 +4276,10 @@ T = {
         'Своя папка',
     'Eigener Ordner nicht gefunden: {path}':
         'Своя папка не найдена: {path}',
-    'Einblenden':
+    'Am Anfang einblenden':
         'Появление',
+    'Am Ende ausblenden':
+        'Затухание',
     'Entfernt den markierten Kasten (Entf).':
         'Удаляет выбранную область (Del).',
     'Entfernt die markierte Zeichnung (Entf).':
@@ -4625,8 +4625,6 @@ T = {
         'На кадр назад (Ctrl+←); ← на секунду.',
     'Entfernt den markierten Clip von der Zeitleiste (Entf) – die Aufnahme bleibt.':
         'Удаляет выбранный клип со шкалы времени (Del) — запись остаётся.',
-    'Export':
-        'Экспорт',
     'Exportieren':
         'Экспорт',
     'Fog Scout · Editor':
@@ -4635,8 +4633,6 @@ T = {
         'Здесь нечего разрезать — позиция воспроизведения на краю клипа.',
     'Hier teilen':
         'Разрезать здесь',
-    'Inspector':
-        'Инспектор',
     'Inspector ein-/ausblenden.':
         'Показать/скрыть инспектор.',
     'Keine Aufnahmen – OBS-Aufnahmen und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
@@ -4877,8 +4873,8 @@ T = {
         'Действует всегда',
     'Datei …':
         'Файл …',
-    'Wie unter „Export“ eingestellt: {format}':
-        'Как задано в разделе «Экспорт»: {format}',
+    'Wie unter „Format und Qualität“ eingestellt: {format}':
+        'Как задано в разделе «Формат и качество»: {format}',
     'zu lang (höchstens {limit} min)':
         'слишком длинный (не более {limit} мин)',
     'Schnell teilen':
@@ -5049,6 +5045,9 @@ T = {
         'Проверить снова',
     'Es gibt ein Projekt zu einer gleichnamigen, aber veränderten Aufnahme.':
         'Есть проект для записи с тем же именем, которая изменилась.',
+    "In diesem Bild ist kein Kasten zu sehen.": "На этом кадре не видно ни одной области.",
+    "Dieser Schnitt ist bearbeitet ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt ihn.": "Этот монтаж изменён (клипов: {n}). Если взять диапазон из предпросмотра ({a}–{b}), он будет заменён.",
+    "Schnitt behalten": "Оставить монтаж",
     'Für diese Aufnahme gibt es ein gespeichertes Projekt ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt seine Clips.':
         'У этой записи есть сохранённый проект (клипов: {n}). Если взять диапазон из предпросмотра ({a}–{b}), он заменит его клипы.',
     'Gespeichertes Projekt gefunden – die Aufnahme wird geprüft.':
@@ -5153,8 +5152,6 @@ T = {
         'Тяните рамку в конце клипа в предпросмотре.',
     'Der Clip zeigt wieder das ganze Bild.':
         'Клип снова показывает всё изображение.',
-    'Effekte':
-        'Эффекты',
     'Effekte entfernen':
         'Удалить эффекты',
     'Ein fester Ausschnitt: Start und Ende gleich – der End-Ausschnitt folgt dem Start.':
@@ -5233,8 +5230,6 @@ T = {
         'Вертикальное 1080×1920 для YouTube Shorts и TikTok, не более 3 мин',
     'Schriftgrösse des Titels.':
         'Размер шрифта заголовка.',
-    'Short (9:16)':
-        'Short (9:16)',
     'Short / TikTok (9:16)':
         'Short / TikTok (9:16)',
     'Short 1080×1920, {fps} fps':
@@ -7485,6 +7480,45 @@ T = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "Полоса стоит сверху посередине. «Своя позиция» ставит её в другое место.",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "Ничего не удалено: файла {file} больше нет или теперь это другой файл.",
+    # FSC-0080: the column on the right of the big editor
+    "Text & Zoom": "Текст и зум",
+    "Mehr": "Ещё",
+    "Namen und anderes im Bild verdecken": "Скрыть имена и другое на картинке",
+    "Text, Pfeile und Formen, dazu die Kamerafahrt": "Текст, стрелки и фигуры, а также движение камеры",
+    "Tonquellen und Musik": "Источники звука и музыка",
+    "Alle übrigen Funktionen": "Все остальные функции",
+    "Tempo und rückwärts": "Скорость и обратный ход",
+    "Helligkeit und Farbe": "Яркость и цвет",
+    "Ausschnitt und Blenden": "Кадрирование и переходы",
+    "Mehr Material": "Ещё материал",
+    "Eingaben einblenden": "Показать нажатия",
+    "Finden": "Поиск",
+    "Marken und Momente": "Метки и моменты",
+    "KI und Vorlagen": "ИИ и шаблоны",
+    "Ausgabe": "Вывод",
+    "Short mit Untertiteln": "Short с субтитрами",
+    "Format und Qualität": "Формат и качество",
+    "Einen Clip auf der Zeitleiste anklicken.": "Щёлкните клип на шкале времени.",
+    "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "Для этой записи нет записанных нажатий.",
+    "Diese Regler gelten für das Format „Short / TikTok (9:16)“.": "Эти настройки относятся к формату «Short / TikTok (9:16)».",
+    "Format „Short / TikTok (9:16)“ einstellen": "Выбрать «Short / TikTok (9:16)»",
+    "Funktion suchen": "Найти функцию",
+    "Funktion suchen …": "Найти функцию …",
+    "Findet jede Funktion rechts, auch unter anderen Wörtern (Strg+F).": "Находит любую функцию справа, в том числе по другим словам (Ctrl+F).",
+    "Oben anheften: eigener Knopf unter den vier": "Закрепить сверху: своя кнопка под четырьмя",
+    "Oben nicht mehr anheften": "Открепить",
+    "Höchstens zwei – zuerst eine andere Nadel lösen.": "Не больше двух — сначала открепите другую.",
+    "Marken": "Метки",
+    "KI": "ИИ",
+    "Short": "Short",
+    "Entfernt alle Kästen dieses Clips (Strg+Z holt sie zurück).": "Удаляет все области этого клипа (Ctrl+Z вернёт их).",
+    "Das Format bleibt „Short / TikTok (9:16)“ – ändern unter „Format und Qualität“.":
+        "Формат остаётся «Short / TikTok (9:16)» – изменить можно в «Формат и качество».",
+    "Gilt für Clip {n}.": "Относится к клипу {n}.",
+    "Gilt für den Clip unter dem Abspielkopf.": "Относится к клипу под указателем воспроизведения.",
+    "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.": "Результат запроса к {ki}: «Ещё» → «ИИ и шаблоны».",
+    "Vorher prüfen lassen: KI und Vorlagen …": "Сначала проверить: ИИ и шаблоны …",
+    "Zensur-Kästen aus der Vorschau übernommen: {n}.": "Области цензуры взяты из предпросмотра: {n}.",
     # FSC-0096
     'Kontakt':
         'Контакты',

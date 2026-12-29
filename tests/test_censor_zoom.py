@@ -323,7 +323,8 @@ def test_the_boxes_of_the_buttons_lie_in_the_preview_where_the_clip_has_them(edi
     win = editor()
     _look(qapp, win, [Part(0, 4, zoom=(zoom, zoom))], 2.0)
     getattr(win, button).click()
-    assert win.preview.boxes
+    assert win.preview.boxes and win.preview.editing                          # FSC-0080: marked, with its tool
+    win._set_mode("select")
     _still(qapp, win)
     assert _hidden(win) == pytest.approx(_share(_export(win, tmp_path, [2.0])[0], BLACK, 40), abs=0.012)
 

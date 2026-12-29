@@ -278,6 +278,7 @@ def test_the_clip_editor_sends_a_still_only_when_allowed_and_ticked(qapp, tmp_pa
     try:
         assert _pump(qapp, lambda: win.preview._img is not None and (win.loading is None or win.loading.finished)
                      and win._pstate != "loading")
+        win.set_page("ai")
         win.claude_key = lambda: KEY
         win._claude_refresh()
         assert not win.cl_frame_box.isVisible()                    # the App has not allowed stills
@@ -460,6 +461,7 @@ def test_the_editor_finds_highlights_from_stills_and_keeps_one_on_take(qapp, tmp
     try:
         assert _pump(qapp, lambda: win.preview._img is not None and (win.loading is None or win.loading.finished)
                      and win._pstate != "loading")
+        win.set_page("ai")
         win.claude_key = lambda: KEY
         win._claude_refresh()
         assert not win.cl_hl_btn.isVisible()                      # stills not allowed by the App

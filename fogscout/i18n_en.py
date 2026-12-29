@@ -1841,14 +1841,12 @@ EN = {
     'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
         'No API key – enter one under Settings → Connections → {ki}.',
     # 1.27: Claude in the clip editor
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        'Shows the section “Edit with {ki}” in the big clip editor: you write what should happen to the cut, {ki} suggests steps, you apply or discard them. Only your wish and the cut as numbers are sent – no picture, no file name. Needs your own API key.',
+    'Im grossen Clip-Editor unter „Mehr“ › „KI und Vorlagen“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        'In the big clip editor under “More” › “AI and templates”: you write what should happen to the cut, {ki} suggests steps, you apply or discard them. Only your wish and the cut as numbers are sent – no picture, no file name. Needs your own API key.',
     '{ki}':
         '{ki}',
     'Im Clip-Editor {ki} nutzen':
         'Use {ki} in the clip editor',
-    'Mit {ki} bearbeiten':
-        'Edit with {ki}',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         'e.g. drop the first 10 s, double speed from 0:40, as a short',
     'Vorschlagen':
@@ -3139,8 +3137,10 @@ EN = {
         'Own folder',
     'Eigener Ordner nicht gefunden: {path}':
         'Own folder not found: {path}',
-    'Einblenden':
+    'Am Anfang einblenden':
         'Fade in',
+    'Am Ende ausblenden':
+        'Fade out',
     'Entfernt den markierten Kasten (Entf).':
         'Removes the marked box (Del).',
     'Entfernt die markierte Zeichnung (Entf).':
@@ -3420,12 +3420,10 @@ EN = {
     "Ein Bild vor (Strg+→); → eine Sekunde.": "One frame forward (Ctrl+→); → one second.",
     "Ein Bild zurück (Strg+←); ← eine Sekunde.": "One frame back (Ctrl+←); ← one second.",
     "Entfernt den markierten Clip von der Zeitleiste (Entf) – die Aufnahme bleibt.": "Removes the marked clip from the timeline (Del) – the recording stays.",
-    "Export": "Export",
     "Exportieren": "Export",
     "Fog Scout · Editor": "Fog Scout · Editor",
     "Hier lässt sich nichts teilen – der Abspielkopf steht auf einer Clip-Grenze.": "Nothing to split here – the playhead sits on a clip edge.",
     "Hier teilen": "Split here",
-    "Inspector": "Inspector",
     "Inspector ein-/ausblenden.": "Show/hide the inspector.",
     "Keine Aufnahmen – OBS-Aufnahmen und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.": "No recordings – OBS recordings and clips appear here, “Import” brings in another video file.",
     "Keine Clips auf der Zeitleiste.": "No clips on the timeline.",
@@ -3556,7 +3554,7 @@ EN = {
     "Gilt bis hier": "Applies up to here",
     "Gilt immer": "Applies always",
     "Datei …": "File …",
-    "Wie unter „Export“ eingestellt: {format}": "As set under “Export”: {format}",
+    "Wie unter „Format und Qualität“ eingestellt: {format}": "As set under “Format and quality”: {format}",
     "zu lang (höchstens {limit} min)": "too long ({limit} min at most)",
     "Schnell teilen": "Quick share",
     "Namen zensieren, Ton wählen und den Ausschnitt gleich hier exportieren – ohne den grossen Editor.": "Hide names, choose the sound and export the range right here – without the big editor.",
@@ -3667,6 +3665,9 @@ EN = {
         "Check again",
     "Es gibt ein Projekt zu einer gleichnamigen, aber veränderten Aufnahme.":
         "There is a project for a recording of the same name that has changed.",
+    "In diesem Bild ist kein Kasten zu sehen.": "No box can be seen in this picture.",
+    "Dieser Schnitt ist bearbeitet ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt ihn.": "This cut has been edited ({n} clips). Taking over the range from the preview ({a}–{b}) replaces it.",
+    "Schnitt behalten": "Keep the cut",
     "Für diese Aufnahme gibt es ein gespeichertes Projekt ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt seine Clips.":
         "This recording has a saved project ({n} clips). Taking over the range from the preview ({a}–{b}) replaces its clips.",
     "Gespeichertes Projekt gefunden – die Aufnahme wird geprüft.":
@@ -3772,8 +3773,6 @@ EN = {
         "Drag the frame at the clip's end in the preview.",
     "Der Clip zeigt wieder das ganze Bild.":
         "The clip shows the whole picture again.",
-    "Effekte":
-        "Effects",
     "Effekte entfernen":
         "Remove effects",
     "Ein fester Ausschnitt: Start und Ende gleich – der End-Ausschnitt folgt dem Start.":
@@ -3853,8 +3852,6 @@ EN = {
         "Vertical 1080×1920 for YouTube Shorts and TikTok, at most 3 min",
     "Schriftgrösse des Titels.":
         "Font size of the title.",
-    "Short (9:16)":
-        "Short (9:16)",
     "Short / TikTok (9:16)":
         "Short / TikTok (9:16)",
     "Short 1080×1920, {fps} fps":
@@ -5919,6 +5916,46 @@ EN = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "The bar stands at the top in the middle. “Own position” puts it somewhere else.",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "Nothing deleted: {file} is no longer there or is a different file by now.",
+    # FSC-0080: the column on the right of the big editor
+    "Text & Zoom": "Text & zoom",
+    "Mehr": "More",
+    "Namen und anderes im Bild verdecken": "Cover names and other things in the picture",
+    "Text, Pfeile und Formen, dazu die Kamerafahrt": "Text, arrows and shapes, and the camera move",
+    "Tonquellen und Musik": "Sound sources and music",
+    "Alle übrigen Funktionen": "All other functions",
+    "Tempo und rückwärts": "Speed and reverse",
+    "Helligkeit und Farbe": "Brightness and colour",
+    "Ausschnitt und Blenden": "Crop and fades",
+    "Mehr Material": "More material",
+    "Eingaben einblenden": "Show inputs",
+    "Finden": "Find",
+    "Marken und Momente": "Marks and moments",
+    "KI und Vorlagen": "AI and templates",
+    "Ausgabe": "Output",
+    "Short mit Untertiteln": "Short with subtitles",
+    "Format und Qualität": "Format and quality",
+    "Einen Clip auf der Zeitleiste anklicken.": "Click a clip on the timeline.",
+    "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "There are no recorded inputs for this recording.",
+    "Diese Regler gelten für das Format „Short / TikTok (9:16)“.": "These controls are for the format “Short / TikTok (9:16)”.",
+    "Format „Short / TikTok (9:16)“ einstellen": "Set format “Short / TikTok (9:16)”",
+    "Funktion suchen": "Search for a function",
+    "Funktion suchen …": "Find a function …",
+    "Findet jede Funktion rechts, auch unter anderen Wörtern (Strg+F).": "Finds every function on the right, also by other words (Ctrl+F).",
+    "Oben anheften: eigener Knopf unter den vier": "Pin at the top: its own button below the four",
+    "Oben nicht mehr anheften": "Unpin from the top",
+    "Höchstens zwei – zuerst eine andere Nadel lösen.": "Two at most – unpin another one first.",
+    "Marken": "Marks",
+    "KI": "AI",
+    "Short": "Short",
+    "Entfernt alle Kästen dieses Clips (Strg+Z holt sie zurück).": "Removes all boxes of this clip (Ctrl+Z brings them back).",
+    "Das Format bleibt „Short / TikTok (9:16)“ – ändern unter „Format und Qualität“.":
+        "The format stays “Short / TikTok (9:16)” – change it under “Format and quality”.",
+    "Gilt für Clip {n}.": "Applies to clip {n}.",
+    "Gilt für den Clip unter dem Abspielkopf.": "Applies to the clip under the playhead.",
+    "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.":
+        "Result of the request to {ki}: under “More” → “AI and templates”.",
+    "Vorher prüfen lassen: KI und Vorlagen …": "Have it checked first: AI and templates …",
+    "Zensur-Kästen aus der Vorschau übernommen: {n}.": "Censor boxes taken over from the preview: {n}.",
     # FSC-0096
     'Kontakt':
         'Contact',

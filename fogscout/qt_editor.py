@@ -24,6 +24,7 @@ from . import annotate, clipedit, hudnames, imageedit, launch, medialib, obsrec,
 from . import qt_media, textfind
 from .i18n import N_, _
 from .editorclaude import ClaudeMixin
+from .editorcolumn import FOLDS, SECTIONS, TOOL_PAGE, ColumnMixin, column_qss
 from .editorinputs import InputMixin
 from .editormoments import MomentsMixin
 from .editormontage import MontageMixin
@@ -86,6 +87,7 @@ SHORTCUTS = (
         ("C", N_("Bildausschnitt"), ((Qt.Key_C, 0, "mode:crop"),)),
         ("D", N_("Zeichnen"), ((Qt.Key_D, 0, "mode:draw"),)),
         ("X", N_("Zensieren"), ((Qt.Key_X, 0, "mode:censor"),)),
+        (N_("Strg+F"), N_("Funktion suchen"), ((Qt.Key_F, _CT, "search_functions"),)),                      # FSC-0080
         ("Esc", N_("Abbrechen, Werkzeug oder Auswahl aufheben – schliesst nie"),
          ((Qt.Key_Escape, 0, "mode:select"),)))),
     (N_("Projekt"), (
@@ -263,18 +265,19 @@ QToolButton#sechead {{ background: transparent; border: none; padding: 4px 0; co
 QToolButton#sechead:hover {{ color: {c['head']}; }}
 QPushButton[class="swatch"] {{ border: 2px solid {c['border']}; border-radius: 11px; padding: 0; }}
 QPushButton[class="swatch"]:checked {{ border: 2px solid {c['head']}; }}
-"""
+""" + column_qss(c, px(TYPE['small']), RADIUS['m'])
 
 
 class Section(QFrame):
     """One block of the inspector: a heading and a body; ``show_if`` hides the whole block. 1.57.108: the heading is
     a button that folds the body away (as the inspectors of DaVinci Resolve and Premiere) – ``folded`` says when
-    the user did it, ``set_note`` puts a short dim word beside the heading (Claude: „aus“)."""
+    the user did it. FSC-0080: ``folds`` False = the heading only names it, ``title`` "" = the page has the name."""
 
-    def __init__(self, title: str, icons=None):
+    def __init__(self, title: str, icons=None, folds=True):
         super().__init__()
         self.setObjectName("section")
-        self._icons = icons                                 # (open, folded) QIcons, None in a bare test
+        self._icons = icons if folds else None              # (open, folded) QIcons, None in a bare test
+        self.folds = folds
         lay = QVBoxLayout(self)
         lay.setContentsMargins(14, 8, 14, 10)
         lay.setSpacing(6)
@@ -288,13 +291,13 @@ class Section(QFrame):
         self.head.setIconSize(QSize(12, 12))
         self.head.setCursor(Qt.PointingHandCursor)
         self.head.setFocusPolicy(Qt.NoFocus)
-        self.head.setToolTip(_("Klicken klappt diesen Abschnitt ein oder aus."))
+        if folds:
+            self.head.setToolTip(_("Klicken klappt diesen Abschnitt ein oder aus."))
+        else:
+            self.head.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self.head.setVisible(bool(title))
         self.head.clicked.connect(lambda: self.set_folded(not self.is_folded(), by_user=True))
         top.addWidget(self.head)
-        self.note = QLabel("")
-        self.note.setProperty("class", "dim")
-        self.note.hide()
-        top.addWidget(self.note)
         top.addStretch()
         lay.addLayout(top)
         self.content = QWidget()
@@ -309,38 +312,34 @@ class Section(QFrame):
         return self.content.isHidden()
 
     def set_folded(self, on: bool, by_user: bool = False):
-        if bool(on) == self.is_folded():
+        if bool(on) == self.is_folded() or not self.folds:
             return
         self.content.setVisible(not on)
         self._show_icon()
         if by_user and self.folded is not None:
             self.folded(self, bool(on))
 
-    def set_note(self, text: str):
-        self.note.setText(text)
-        self.note.setVisible(bool(text))
-
     def _show_icon(self):
         if self._icons:
             self.head.setIcon(self._icons[1 if self.is_folded() else 0])
 
     def row(self, label: str, widget=None, stretch=True):
-        """A form row: dim label left, the widget right."""
-        r = QHBoxLayout()
-        r.setSpacing(8)
+        """A form row: dim label left, the widget right – or below it where both do not fit (FSC-0080)."""
+        r = FlowRow(spacing=8)
+        r.fill_lines = True
         lab = QLabel(label)
         lab.setProperty("class", "label")
         lab.setMinimumWidth(78)
         r.addWidget(lab)
         if widget is not None:
-            r.addWidget(widget, 1 if stretch else 0)
-        if not stretch:
-            r.addStretch()
+            r.addWidget(widget)
+            if stretch:
+                widget._grow_to = 16777215
         self.body.addLayout(r)
         return r
 
 
-class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMixin, ProjectMixin, ClipBase):
+class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMixin, MusicMixin, ProjectMixin, ClipBase):
     """The full editor – see the module's docstring. ``media`` = the App's list of MediaItems for the library
     (callable), ``on_open(item, window)`` = the App opens another recording (a new window; ``window`` = this one, to
     be replaced when nothing was edited here), ``cache_dir`` = where the library's pictures are kept,
@@ -358,6 +357,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._montage_init(path, montage_file, montage_new)  # 1.22: a montage of several recordings
         self.media, self.on_open, self.cache_dir = media, on_open, cache_dir
         self._layout = dict(layout or {})
+        self._column_init()                 # FSC-0080: the page of the column on the right (editorcolumn)
         self.parts = []
         self.pos = 0.0
         self.mode = "select"
@@ -405,6 +405,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.parts = [clipedit.Part(max(0.0, first - MARK_BEFORE_S), min(self.info.duration, first + MARK_AFTER_S))]
         else:
             self.parts = [clipedit.Part(0.0, self.info.duration)]
+        self._parts_given = list(self.parts)                  # FSC-0080: the cut nobody has edited (_take_range)
         self.history = sequence.History(self._state())
         self.timeline.set_parts(self.parts)
         self._refresh()
@@ -673,21 +674,13 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
     def _build_inspector(self, c, mode):
         panel = QFrame()
         panel.setObjectName("panel")
-        panel.setMinimumWidth(260)
+        panel.setMinimumWidth(max(260, round(244 * qt_theme.current_zoom())))      # FSC-0080: no button cut off at 150 %
         pl = QVBoxLayout(panel)
         pl.setContentsMargins(0, 0, 0, 0)
         pl.setSpacing(0)
-        head = QFrame()
-        head.setObjectName("tlbar")
-        hl = QHBoxLayout(head)
-        hl.setContentsMargins(14, 0, 10, 0)
-        head.setFixedHeight(34)
-        self.insp_title = QLabel(_("Inspector"))
-        self.insp_title.setProperty("class", "section")
-        hl.addWidget(self.insp_title)
-        hl.addStretch()
-        pl.addWidget(head)
-        area = QScrollArea()
+        for part in self._column_head(c):
+            pl.addWidget(part)
+        area = self.insp_area = QScrollArea()
         area.setWidgetResizable(True)
         area.setFrameShape(QFrame.NoFrame)
         area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -696,38 +689,34 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         bl = QVBoxLayout(body)
         bl.setContentsMargins(0, 0, 0, 0)
         bl.setSpacing(0)
+        self._column_body(bl)
         self.sections = {}
         icons = (qt_icons.icon("chevron_down", c["dim"], c["head"], size=12, ratio=self.ratio),
                  qt_icons.icon("chevron_right", c["dim"], c["head"], size=12, ratio=self.ratio))
-        self._user_folded = {str(k) for k in self._layout.get("folded") or () if isinstance(k, str)}   # 1.57.108
-        for key, title, build in (("claude", _("Mit {ki} bearbeiten"), self._section_claude),   # 1.27
-                                  ("clip", _("Clip"), self._section_clip), ("fx", _("Effekte"), self._section_fx),
-                                  ("marks", _("Marken (F8)"), self._section_marks),
-                                  ("moments", _("Momente"), self._section_moments),          # 1.39.2
-                                  ("draw", _("Zeichnen"), self._section_draw), ("censor", _("Zensieren"), self._section_censor),
-                                  ("picture", _("Bild"), self._section_picture),
-                                  ("inputs", _("Eingaben"), self._section_inputs),           # 1.39.1
-                                  ("sound", _("Ton"), self._section_sound),
-                                  ("export", _("Export"), self._section_export),
-                                  ("short", _("Short (9:16)"), self._section_short)):
-            sec = Section(title, icons)
+        self._user_folded = {k for k in FOLDS if k in (self._layout.get("folded") or ())}              # 1.57.108
+        titles = {"marks": _("Marken (F8)"), "moments": _("Momente"), "draw": _("Zeichnen"), "zoom": _("Zoom")}
+        for key in (sec for secs in SECTIONS.values() for sec in secs):
+            build = getattr(self, "_section_" + key)
+            sec = Section(titles.get(key, ""), icons, key in FOLDS)
             sec.key = key
             build(sec, mode)
             sec.set_folded(key in self._user_folded)
             sec.folded = self._section_folded
             self.sections[key] = sec
             bl.addWidget(sec)
+        self._page_show()
         bl.addStretch()
         area.setWidget(body)
         pl.addWidget(area, 1)
         from PySide6.QtWidgets import QComboBox
-        for box in body.findChildren(QComboBox):               # a long entry never widens the panel: it elides
-            box.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
-            box.setMinimumContentsLength(9)
+        for box in body.findChildren(QComboBox):               # a long entry never widens the panel; FSC-0080: where there
+            box.setSizeAdjustPolicy(QComboBox.AdjustToContents)                                 # is room it is read whole
+            box.setMinimumWidth(100)
         return panel
 
     def _section_clip(self, sec, mode):
         self.clip_title = QLabel("")
+        self.clip_title.setTextFormat(Qt.PlainText)
         self.clip_title.setProperty("class", "title")
         sec.body.addWidget(self.clip_title)
         self.clip_facts = QLabel("")
@@ -739,6 +728,13 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
                                      _("Zeitlupe oder Zeitraffer für den markierten Clip. Der Ton läuft mit."),
                                      self._speed_picked)
         sec.row(_("Tempo"), self.speed_box, stretch=False)
+        self.reverse_box = QCheckBox(_("Rückwärts"))
+        self.reverse_box.toggled.connect(self._reverse_toggled)
+        sec.body.addWidget(self.reverse_box)
+        self.reverse_hint = QLabel("")
+        self.reverse_hint.setProperty("class", "dim")
+        self.reverse_hint.setWordWrap(True)
+        sec.body.addWidget(self.reverse_hint)
         row = FlowRow(spacing=6)
         self.split_btn = self._btn(row, _("Teilen"), self.split_at_playhead,
                                    _("Teilt den Clip unter dem Abspielkopf in zwei (Taste S)."))
@@ -751,7 +747,17 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
     FX_SLIDERS = (("brightness", N_("Helligkeit"), -50, 50, 0), ("contrast", N_("Kontrast"), 50, 200, 100),
                   ("saturation", N_("Sättigung"), 0, 200, 100))
 
-    def _section_fx(self, sec, mode):
+    def _clip_for(self, sec):
+        """FSC-0080: which clip the controls below are about."""
+        lab = QLabel("")
+        lab.setTextFormat(Qt.PlainText)
+        lab.setProperty("class", "dim")
+        lab.setWordWrap(True)
+        sec.body.addWidget(lab)
+        return lab
+
+    def _section_colour(self, sec, mode):
+        self.colour_for = self._clip_for(sec)
         self.fx_sliders, self.fx_values = {}, {}
         tips = {"brightness": _("Heller oder dunkler – nur dieser Clip."),
                 "contrast": _("Mehr oder weniger Kontrast – nur dieser Clip."),
@@ -782,9 +788,9 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
                                     _("Übernimmt Helligkeit, Kontrast und Sättigung dieses Clips für alle Clips auf der "
                                       "Zeitleiste (ein Schritt, Strg+Z macht ihn rückgängig)."))
         sec.body.addLayout(row)
-        zl = QLabel(_("Zoom"))
-        zl.setProperty("class", "label")
-        sec.body.addWidget(zl)
+
+    def _section_zoom(self, sec, mode):
+        self.zoom_for = self._clip_for(sec)
         row = FlowRow(spacing=6)
         self.zoom_btns = {}
         for which, text, tip in ((0, _("Start-Ausschnitt"), _("Den Ausschnitt am Anfang des Clips in der Vorschau "
@@ -801,17 +807,12 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.zoom_still.setToolTip(_("Ein fester Ausschnitt: Start und Ende gleich – der End-Ausschnitt folgt dem Start."))
         self.zoom_still.toggled.connect(self._zoom_still_toggled)
         sec.body.addWidget(self.zoom_still)
-        self.reverse_box = QCheckBox(_("Rückwärts"))
-        self.reverse_box.toggled.connect(self._reverse_toggled)
-        sec.body.addWidget(self.reverse_box)
-        self.reverse_hint = QLabel("")
-        self.reverse_hint.setProperty("class", "dim")
-        self.reverse_hint.setWordWrap(True)
-        sec.body.addWidget(self.reverse_hint)
+
+    def _section_hold(self, sec, mode):
         holds = [(v, f"{v:g} s") for v in clipedit.HOLDS]
         self.hold_box = self._combo(None, holds, 2.0, _("Wie lange ein Standbild steht – für ein neues, oder für das "
                                                         "markierte Standbild."), self._hold_picked)
-        sec.row(_("Standbild"), self.hold_box, stretch=False)
+        sec.row(_("Dauer"), self.hold_box, stretch=False)
         row = FlowRow(spacing=6)
         self.hold_btn = self._btn(row, _("Standbild einfügen"), self.insert_hold,
                                   _("Hält das Bild am Abspielkopf so lange an wie eingestellt (Taste P) – ohne Ton."))
@@ -834,14 +835,21 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             sl.setValue(int(round(v * 100)))
             sl.blockSignals(False)
             self.fx_values[key].setText(f"{int(round(v * 100)):+d}" if key == "brightness" else f"{int(round(v * 100))} %")
+        self.colour_for.setText("" if p is None else _("Gilt für Clip {n}.", n=i + 1))
+        self.zoom_for.setText(_("Gilt für Clip {n}.", n=i + 1) if p is not None else
+                              _("Gilt für den Clip unter dem Abspielkopf.") if self.parts else _("Keine Clips auf der Zeitleiste."))
+        for b in self.zoom_btns.values():                       # FSC-0080: without a marked clip they mark one
+            b.setEnabled(bool(self.parts))
+        self.hold_btn.setEnabled(bool(self.parts))
         if p is None:
+            self.zoom_clear_btn.setEnabled(False)
+            self.zoom_still.setEnabled(False)
             return
         still = p.hold > 0
         for w in (*self.fx_sliders.values(), self.fx_reset_btn, self.fx_all_btn):
             w.setEnabled(True)
         self.fx_reset_btn.setEnabled(bool(p.color))
-        for b in (*self.zoom_btns.values(), self.zoom_still):
-            b.setEnabled(True)
+        self.zoom_still.setEnabled(True)
         self.zoom_clear_btn.setEnabled(bool(p.zoom))
         self.zoom_still.blockSignals(True)
         self.zoom_still.setChecked(bool(p.zoom) and p.zoom[0] == p.zoom[1])
@@ -865,7 +873,6 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
                 idx = self.hold_box.count() - 1
             self.hold_box.setCurrentIndex(idx)
         self.hold_box.blockSignals(False)
-        self.hold_btn.setEnabled(bool(self.parts))
 
     def _fx_set(self, i, key, **fields):
         """Change clip ``i`` and commit (``key`` merges a slider's drag into one undo step)."""
@@ -935,7 +942,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
 
     # ---- 1.19: the zoom tool (the crop frame of the preview, borrowed for the clip's start/end box)
     def _zoom_tool(self, which):
-        i, p = self._fx_part()
+        i, p = self._mark_here()
         if p is None:
             return
         if self._zoom_edit == (i, which):
@@ -1315,8 +1322,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
                                        lambda _i: self._commit())
         self.fade_out_box = self._combo(None, fades, 0.0, _("Der Clip endet in Schwarz, der Ton wird leiser."),
                                         lambda _i: self._commit())
-        sec.row(_("Einblenden"), self.fade_in_box, stretch=False)
-        sec.row(_("Ausblenden"), self.fade_out_box, stretch=False)
+        sec.row(_("Am Anfang einblenden"), self.fade_in_box, stretch=False)
+        sec.row(_("Am Ende ausblenden"), self.fade_out_box, stretch=False)
 
     def _section_draw(self, sec, mode):
         tr = FlowRow(spacing=4)
@@ -1393,7 +1400,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
                                         "links weiter oben und den Namen oben in der Mitte – bei Bedarf verschieben."))
         self.remove_btn = self._btn(zb, _("Kasten entfernen"), self._remove_box,
                                     _("Entfernt den markierten Kasten (Taste Entf)."))
-        self.clear_btn = self._btn(zb, _("Alle entfernen"), self._clear_boxes, "")
+        self.clear_btn = self._btn(zb, _("Alle entfernen"), self._clear_boxes,
+                                   _("Entfernt alle Kästen dieses Clips (Strg+Z holt sie zurück)."))
         sec.body.addLayout(zb)
         wb = FlowRow(spacing=6)                                 # 1.41: a box only for a while (seconds of the recording)
         self.box_from_btn = self._btn(wb, _("Kasten ab hier"), self.box_from_here,
@@ -1577,7 +1585,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             return
         data = {"h": self.hsplit.sizes(), "v": self.vsplit.sizes(), "lib": self.lib_btn.isChecked(),
                 "insp": self.insp_btn.isChecked(),
-                "folded": sorted(self._user_folded),
+                "folded": sorted(self._user_folded), "page": self.page, "pins": list(self.pins),
                 "game_filter": getattr(self.timeline, "game_filter", "")}                     # 1.57.138
         if all(v > 0 for v in data["v"]) and data != self._layout:
             self._layout = data
@@ -1680,6 +1688,9 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         if e.type() == QEvent.WindowActivate and getattr(self, "music_recent_row", None) is not None \
                 and not self._closed:
             self._music_recent_fill()                    # 1.22.1: a sound file just downloaded in the browser
+        if e.type() == QEvent.WindowActivate and getattr(self, "previews_now", None) is not None and not self._closed:
+            for seen in self.previews_now():
+                self.boxes_from(seen)
         if e.type() == QEvent.WindowActivate and getattr(self, "library", None) is not None and self._pumping_ok():
             self._fill_library()
         elif e.type() == QEvent.WindowDeactivate and not self._closed:
@@ -1738,8 +1749,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         try:
             self._music_apply(getattr(state, "music", None))     # 1.21
             self._input_apply(getattr(state, "inputs", None))     # 1.39.1
-            self.parts = [replace(p) for p in state.parts]
-            self.timeline.set_parts(self.parts)
+            self._parts_show([replace(p) for p in state.parts])
             self.timeline.set_subs([(x.t0, x.t1) for x in (self._short.subs if self._short else [])])  # 1.42.1: the
             key = state.crop_key if state.crop else "none"                    # bars show in every mode
             if key == "content" and self.crop_box.findData("content") < 0:
@@ -1777,6 +1787,13 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.pos = min(self.pos, self.timeline.total())
         self.goto(self.pos)
         self._refresh()
+
+    def _parts_show(self, parts):
+        """Another cut. FSC-0080: a clip stays marked only where it still is that one – Entf is for what the user marked."""
+        old, i, self.parts = self.parts, self.timeline.selection, parts
+        if i is not None and i < len(parts) and not sequence.same_clip(old, parts, i):
+            self.timeline.select(None)
+        self.timeline.set_parts(parts)
 
     def _commit(self, key=None):
         """After a change: into the history, the window follows."""
@@ -1832,17 +1849,14 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
     def _inspector_refresh(self):
         sel = self.timeline.selection
         self._claude_refresh()                                    # 1.27: the App may switch Claude meanwhile
-        secs = self.sections
-        secs["clip"].setVisible(sel is not None)
-        secs["fx"].setVisible(sel is not None)
-        secs["short"].setVisible(self.mode_box.currentData() == "shorts")     # 1.20
-        if secs["short"].isVisibleTo(self):
+        self._fit("clip", sel is not None)
+        self._fit("colour", sel is not None)
+        self._fit("short", self.mode_box.currentData() == "shorts")              # 1.20
+        if self._fits["short"]:                                                   # its texts are on the timeline too
             self._short_show()
-        secs["marks"].setVisible(bool(self._mark_rows()))
-        secs["inputs"].setVisible(self._input_has())                            # 1.39.1
+        self._fit("marks", bool(self._mark_rows()))
+        self._fit("inputs", self._input_has())                                  # 1.39.1
         self._moments_refresh()                                                  # 1.39.2
-        secs["draw"].setVisible(self.mode == "draw")
-        secs["censor"].setVisible(self.mode == "censor")
         if sel is not None and sel < len(self.parts):
             p = self.parts[sel]
             st = sequence.starts(self.parts)
@@ -1856,11 +1870,9 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
                 self.clip_title.setText(_("Standbild – Clip {n} von {total}", n=sel + 1, total=len(self.parts)))
                 self.clip_facts.setText(_("Bild bei {at} der Aufnahme · {length} s ohne Ton",
                                           at=clipedit.fmt_pos(p.start), length=f"{p.hold:g}"))
-            self._fx_show()
-        if self.mode in ("draw", "censor"):                     # 1.57.108: a tool's section is never folded away
-            secs[self.mode].set_folded(False)
-        self.insp_title.setText({"select": _("Inspector"), "crop": _("Ausschnitt"), "draw": _("Zeichnen"),
-                                 "censor": _("Zensieren")}[self.mode])
+        self._fx_show()
+        if self.mode == "draw":                                 # 1.57.108: a tool's section is never folded away
+            self.sections["draw"].set_folded(False)
         self.delete_btn.setEnabled(sel is not None)
         self.tl_delete_btn.setEnabled(sel is not None)
         self.split_btn.setEnabled(bool(self.parts))
@@ -1868,6 +1880,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self.save_btn.setEnabled(bool(self.parts) and self.info.ok         # 1.42.2: while one runs, a click queues
                                  and not self._export_blocked())
         self.export_btn.setEnabled(self.save_btn.isEnabled())
+        self.still_btn.setEnabled(not self._project_awaited())
 
     # ---- modes (the tool rail)
     def _set_mode(self, mode: str):
@@ -1900,6 +1913,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         elif mode == "censor" and not self.tool_btn.isChecked():
             self.tool_btn.setChecked(True)
             self._tool_toggled()
+        if mode in TOOL_PAGE and self.page != TOOL_PAGE[mode]:      # FSC-0080: the rail, a key, a box in the picture
+            self.set_page(TOOL_PAGE[mode])
         self._inspector_refresh()
         if self._whole_follow():                              # FSC-0039
             self.goto(self.pos)
@@ -1996,9 +2011,11 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         ProjectMixin.take_over – once the project is known and the user agreed to replace its clips (F1)."""
         if not self.info.ok:
             return
-        self.parts = [clipedit.Part(max(0.0, start), min(self.info.duration, max(start + 0.1, end)))]
-        self.timeline.set_parts(self.parts)
-        self._commit()
+        if self._differs(start, end):                         # FSC-0080: the same range – the clip stays what was made of it
+            self.timeline.select(None)                        # the marked clip is gone
+            self._parts_show([clipedit.Part(max(0.0, start), min(self.info.duration, max(start + 0.1, end)))])
+            self._parts_given = list(self.parts)
+            self._commit()
         self.goto_src(min(max(start, pos), end))
 
     def step(self, seconds: float):
@@ -2465,6 +2482,10 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.busy.setValue(percent)
 
     # ---- FSC-0080: what the export is for (ClipBase asks)
+    def _menu_more(self, menu):
+        menu.addSeparator()
+        menu.addAction(_("Vorher prüfen lassen: KI und Vorlagen …")).triggered.connect(lambda _c=False: self.show_ai())
+
     def _purposes_set(self):
         return True
 
@@ -2640,6 +2661,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         self._censor_hint()
 
     def _add_names_box(self):
+        self._box_tool()
         box = clipedit.names_box(self.info.width, self.info.height)
         if clipedit.has_box(self.preview.boxes, box):      # 1.62.11: pressed again – the box that is there is
             self.preview.selected = next(i for i, b in enumerate(self.preview.boxes)       # marked, none added
@@ -2652,15 +2674,22 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
 
     def _add_spectate_boxes(self):
         """1.38: the name boxes of the spectating HUD (hudnames, measured on the user's screenshot)."""
+        self._box_tool()
         for box in hudnames.boxes("spectate", (self.info.width, self.info.height)):
             if not clipedit.has_box(self.preview.boxes, box):  # FSC-0080: pressed again – none twice
                 self.preview.add_box(box)
         if not self.censor_box.isChecked():
             self.censor_box.setChecked(True)
 
+    def _box_tool(self):
+        """FSC-0080: a marked box comes with its tool – it is seen, and Entf is for it."""
+        if not self.preview.editing:
+            self._set_mode("censor")
+
     def _remove_box(self):
-        if not self.preview.remove_selected() and self.preview.boxes:
-            self.preview.selected = len(self.preview.boxes) - 1
+        i = self._box_target()
+        if i is not None:
+            self.preview.selected = i
             self.preview.remove_selected()
 
     def _forget_box(self):
@@ -2678,10 +2707,12 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
 
     # ---- 1.41: a censor box for a while – seconds of the recording, like the drawings' times
     def _box_target(self):
+        """The marked box, else the last one – only one that is seen."""
         pv = self.preview
-        if pv.selected is not None and 0 <= pv.selected < len(pv.boxes):
-            return pv.selected
-        return len(pv.boxes) - 1 if pv.boxes else None
+        seen = pv.boxes_seen()
+        if not seen and pv.boxes:
+            self.status.setText(_("In diesem Bild ist kein Kasten zu sehen."))
+        return pv.selected if pv.selected in seen else seen[-1] if seen else None
 
     def _box_now(self) -> tuple | None:
         """The second a box begins („Ab hier“) and the one it ends („Bis hier“): that of the picture on display – the playhead
@@ -2699,6 +2730,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         return max(0.0, now - beside - 1.0 / fps), now + beside
 
     def _set_box_window(self, i, window):
+        if self.page == "censor":
+            self._box_tool()
         self.preview.selected = i
         self.preview.set_box_window(i, window)
         if window:
@@ -2899,7 +2932,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
                 self._encoding = encoders.Encoding(str(enc.get("codec") or "h264"), str(enc.get("quality") or "balanced"),
                                                    int(enc.get("height") or 0), str(enc.get("hw") if enc.get("hw") is not None else "auto"))
                 self._encoding_fill()
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 pass
         for key, store in (("mix_on", self._mix_on), ("mix_vol", self._mix_vol)):
             val = extra.get(key)
@@ -2968,6 +3001,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             self.goto(0.0)
         elif k == Qt.Key_End:
             self.goto(self.timeline.total())
+        elif k == Qt.Key_F and frame:                             # FSC-0080: it was the full screen, by mistake
+            self.search_functions()
         elif k == Qt.Key_F:
             self.toggle_fullscreen()
         elif k == Qt.Key_V:
@@ -3002,6 +3037,8 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
         stopped = self._claude_stop()
         fw = QApplication.focusWidget()
         if isinstance(fw, (QLineEdit, QAbstractSpinBox)) and self.isAncestorOf(fw):
+            if fw is self.more_search:
+                fw.clear()                                       # FSC-0080: the whole list again
             fw.clearFocus()
             self.setFocus()
             return

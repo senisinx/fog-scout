@@ -2336,14 +2336,12 @@ T = {
         '{ki}：请求过多，请稍后再试。',
     'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
         '没有 API 密钥，请在“设置 → 连接 → {ki}”中输入。',
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        '在大片段编辑器中显示“用 {ki} 编辑”部分：你写下希望对剪辑做什么，{ki} 建议步骤，你可以应用或丢弃。只发送你的要求和以数字表示的剪辑，不发送图片和文件名。需要你自己的 API 密钥。',
+    'Im grossen Clip-Editor unter „Mehr“ › „KI und Vorlagen“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        '在大片段编辑器的“更多”›“AI 和模板”中：你写下希望对剪辑做什么，{ki} 建议步骤，你可以应用或丢弃。只发送你的要求和以数字表示的剪辑，不发送图片和文件名。需要你自己的 API 密钥。',
     '{ki}':
         '{ki}',
     'Im Clip-Editor {ki} nutzen':
         '在片段编辑器中使用 {ki}',
-    'Mit {ki} bearbeiten':
-        '用 {ki} 编辑',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         '例如：去掉前 10 秒，从 0:40 起两倍速，做成短视频',
     'Vorschlagen':
@@ -4278,8 +4276,10 @@ T = {
         '自己的文件夹',
     'Eigener Ordner nicht gefunden: {path}':
         '未找到自己的文件夹：{path}',
-    'Einblenden':
+    'Am Anfang einblenden':
         '淡入',
+    'Am Ende ausblenden':
+        '淡出',
     'Entfernt den markierten Kasten (Entf).':
         '移除标记的框（Del）。',
     'Entfernt die markierte Zeichnung (Entf).':
@@ -4625,8 +4625,6 @@ T = {
         '后退一帧（Ctrl+←）；← 后退一秒。',
     'Entfernt den markierten Clip von der Zeitleiste (Entf) – die Aufnahme bleibt.':
         '从时间轴上移除标记的片段（Del），录像保留。',
-    'Export':
-        '导出',
     'Exportieren':
         '导出',
     'Fog Scout · Editor':
@@ -4635,8 +4633,6 @@ T = {
         '此处无法分割：播放头位于片段边缘。',
     'Hier teilen':
         '在此分割',
-    'Inspector':
-        '检查器',
     'Inspector ein-/ausblenden.':
         '显示/隐藏检查器。',
     'Keine Aufnahmen – OBS-Aufnahmen und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
@@ -4877,8 +4873,8 @@ T = {
         '始终有效',
     'Datei …':
         '文件 …',
-    'Wie unter „Export“ eingestellt: {format}':
-        '按“导出”中的设置：{format}',
+    'Wie unter „Format und Qualität“ eingestellt: {format}':
+        '按“格式和质量”中的设置：{format}',
     'zu lang (höchstens {limit} min)':
         '太长（最多 {limit} 分钟）',
     'Schnell teilen':
@@ -5049,6 +5045,9 @@ T = {
         '重新检查',
     'Es gibt ein Projekt zu einer gleichnamigen, aber veränderten Aufnahme.':
         '存在一个用于同名录像的项目，但该录像已更改。',
+    "In diesem Bild ist kein Kasten zu sehen.": "此画面中看不到任何框。",
+    "Dieser Schnitt ist bearbeitet ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt ihn.": "此剪辑已被编辑（{n} 个片段）。采用预览中的范围（{a}–{b}）将替换它。",
+    "Schnitt behalten": "保留剪辑",
     'Für diese Aufnahme gibt es ein gespeichertes Projekt ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt seine Clips.':
         '此录像有一个已保存的项目（{n} 个片段）。采用预览中的范围（{a}–{b}）将替换其片段。',
     'Gespeichertes Projekt gefunden – die Aufnahme wird geprüft.':
@@ -5153,8 +5152,6 @@ T = {
         '在预览中拖动片段结束处的画框。',
     'Der Clip zeigt wieder das ganze Bild.':
         '片段重新显示整个画面。',
-    'Effekte':
-        '效果',
     'Effekte entfernen':
         '移除效果',
     'Ein fester Ausschnitt: Start und Ende gleich – der End-Ausschnitt folgt dem Start.':
@@ -5233,8 +5230,6 @@ T = {
         '竖屏 1080×1920，用于 YouTube Shorts 和 TikTok，最长 3 分钟',
     'Schriftgrösse des Titels.':
         '标题的字号。',
-    'Short (9:16)':
-        '短视频（9:16）',
     'Short / TikTok (9:16)':
         '短视频 / TikTok（9:16）',
     'Short 1080×1920, {fps} fps':
@@ -7485,6 +7480,44 @@ T = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "横条位于顶部中间。“自定义位置”可将其放到别处。",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "未删除任何内容：{file} 已不存在，或现在已是另一个文件。",
+    # FSC-0080: the column on the right of the big editor
+    "Text & Zoom": "文字和缩放",
+    "Mehr": "更多",
+    "Namen und anderes im Bild verdecken": "遮住画面中的名字等内容",
+    "Text, Pfeile und Formen, dazu die Kamerafahrt": "文字、箭头和形状，以及镜头移动",
+    "Tonquellen und Musik": "声音来源和音乐",
+    "Alle übrigen Funktionen": "所有其他功能",
+    "Tempo und rückwärts": "速度和倒放",
+    "Helligkeit und Farbe": "亮度和颜色",
+    "Ausschnitt und Blenden": "裁剪和淡入淡出",
+    "Mehr Material": "更多素材",
+    "Eingaben einblenden": "显示按键操作",
+    "Finden": "查找",
+    "Marken und Momente": "标记和精彩时刻",
+    "KI und Vorlagen": "AI 和模板",
+    "Ausgabe": "输出",
+    "Short mit Untertiteln": "带字幕的短视频",
+    "Format und Qualität": "格式和质量",
+    "Einen Clip auf der Zeitleiste anklicken.": "请点击时间轴上的一个片段。",
+    "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "此录像没有记录按键操作。",
+    "Diese Regler gelten für das Format „Short / TikTok (9:16)“.": "这些设置用于“短视频 / TikTok（9:16）”格式。",
+    "Format „Short / TikTok (9:16)“ einstellen": "设为“短视频 / TikTok（9:16）”",
+    "Funktion suchen": "搜索功能",
+    "Funktion suchen …": "搜索功能 …",
+    "Findet jede Funktion rechts, auch unter anderen Wörtern (Strg+F).": "可找到右侧的所有功能，也可用其他说法搜索（Ctrl+F）。",
+    "Oben anheften: eigener Knopf unter den vier": "固定到顶部：在四个按钮下方单独显示",
+    "Oben nicht mehr anheften": "取消固定",
+    "Höchstens zwei – zuerst eine andere Nadel lösen.": "最多两个，请先取消固定另一个。",
+    "Marken": "标记",
+    "KI": "AI",
+    "Short": "短视频",
+    "Entfernt alle Kästen dieses Clips (Strg+Z holt sie zurück).": "移除此片段的所有框（Ctrl+Z 可恢复）。",
+    "Das Format bleibt „Short / TikTok (9:16)“ – ändern unter „Format und Qualität“.": "格式仍为“短视频 / TikTok（9:16）”，可在“格式和质量”中更改。",
+    "Gilt für Clip {n}.": "应用于片段 {n}。",
+    "Gilt für den Clip unter dem Abspielkopf.": "应用于播放头所在的片段。",
+    "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.": "向 {ki} 请求的结果：“更多”→“AI 和模板”。",
+    "Vorher prüfen lassen: KI und Vorlagen …": "先进行检查：AI 和模板 …",
+    "Zensur-Kästen aus der Vorschau übernommen: {n}.": "已从预览带入打码框：{n} 个。",
     # FSC-0096
     'Kontakt':
         '联系方式',

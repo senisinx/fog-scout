@@ -78,7 +78,7 @@ class MontageMixin:
         return rows
 
     def _export_blocked(self) -> bool:
-        return any(getattr(p, "src", 0) in self._missing for p in self.parts)
+        return self._project_awaited() or any(getattr(p, "src", 0) in self._missing for p in self.parts)
 
     def _durations(self):
         if not self._montage:
@@ -194,11 +194,11 @@ class MontageMixin:
         if not self._montage:
             super()._library_flag()
 
-    def take_over(self, start: float, end: float, pos: float, sound=None):
+    def take_over(self, start: float, end: float, pos: float, sound=None, boxes=None):
         if self._montage:
             self.status.setText(_("Eine Montage übernimmt keinen Bereich aus der Vorschau."))
             return
-        super().take_over(start, end, pos, sound)
+        super().take_over(start, end, pos, sound, boxes)
 
     # ---- adding a recording (a drop on V1)
     def _montage_add(self, path, marks=()):
@@ -522,7 +522,7 @@ class MontageMixin:
             self._montage_add_many(todo)
         else:
             self._changed()
-        self._refresh()
+        self._refresh()                                           # … and the export is free (_project_awaited)
 
     def _montage_opened(self, path, data, entry, srcs, probed):
         self._montage, self._looking = True, False

@@ -124,6 +124,7 @@ def _pump(app, until, seconds=30):
 
 
 def test_the_short_section_title_subtitles_undo_and_preview(win):
+    win.set_page("short")
     assert not win.sections["short"].isVisibleTo(win)
     win.mode_box.setCurrentIndex(win.mode_box.findData("shorts"))
     assert win.sections["short"].isVisibleTo(win) and "1080×1920" in win.size_label.text()

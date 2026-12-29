@@ -2336,14 +2336,12 @@ T = {
         '{ki}: troppe richieste – riprova tra un momento.',
     'Kein API-Key – unter Einstellungen → Verbindungen → {ki} eintragen.':
         'Nessuna chiave API – inseriscila in Impostazioni → Connessioni → {ki}.',
-    'Zeigt im grossen Clip-Editor den Abschnitt „Mit {ki} bearbeiten“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
-        'Mostra la sezione «Modifica con {ki}» nel grande editor di clip: scrivi cosa deve succedere al montaggio, {ki} suggerisce i passi, tu li applichi o li scarti. Vengono inviati solo la tua richiesta e il montaggio come numeri – nessuna immagine, nessun nome di file. Richiede una tua chiave API.',
+    'Im grossen Clip-Editor unter „Mehr“ › „KI und Vorlagen“: Du schreibst, was mit dem Schnitt passieren soll, {ki} schlägt Schritte vor, du übernimmst oder verwirfst sie. Gesendet werden nur deine Bitte und der Schnitt als Zahlen – kein Bild, kein Dateiname. Braucht einen eigenen API-Key.':
+        'Nel grande editor di clip, in «Altro» › «IA e modelli»: scrivi cosa deve succedere al montaggio, {ki} suggerisce i passi, tu li applichi o li scarti. Vengono inviati solo la tua richiesta e il montaggio come numeri – nessuna immagine, nessun nome di file. Richiede una tua chiave API.',
     '{ki}':
         '{ki}',
     'Im Clip-Editor {ki} nutzen':
         "Usa {ki} nell'editor di clip",
-    'Mit {ki} bearbeiten':
-        'Modifica con {ki}',
     'z. B. erste 10 s weg, ab 0:40 doppelt so schnell, als Short':
         'ad es. togli i primi 10 s, velocità doppia da 0:40, come short',
     'Vorschlagen':
@@ -4278,8 +4276,10 @@ T = {
         'Cartella propria',
     'Eigener Ordner nicht gefunden: {path}':
         'Cartella propria non trovata: {path}',
-    'Einblenden':
+    'Am Anfang einblenden':
         'Dissolvenza in entrata',
+    'Am Ende ausblenden':
+        'Dissolvenza in uscita',
     'Entfernt den markierten Kasten (Entf).':
         'Rimuove il riquadro selezionato (Canc).',
     'Entfernt die markierte Zeichnung (Entf).':
@@ -4625,8 +4625,6 @@ T = {
         'Un fotogramma indietro (Ctrl+←); ← un secondo.',
     'Entfernt den markierten Clip von der Zeitleiste (Entf) – die Aufnahme bleibt.':
         'Rimuove la clip selezionata dalla timeline (Canc) – la registrazione resta.',
-    'Export':
-        'Esporta',
     'Exportieren':
         'Esportazione',
     'Fog Scout · Editor':
@@ -4635,8 +4633,6 @@ T = {
         'Niente da dividere qui – la testina è sul bordo di una clip.',
     'Hier teilen':
         'Dividi qui',
-    'Inspector':
-        'Ispettore',
     'Inspector ein-/ausblenden.':
         "Mostra/nascondi l'ispettore.",
     'Keine Aufnahmen – OBS-Aufnahmen und Clips erscheinen hier, „Importieren“ holt eine andere Videodatei.':
@@ -4877,8 +4873,8 @@ T = {
         'Vale sempre',
     'Datei …':
         'Come file …',
-    'Wie unter „Export“ eingestellt: {format}':
-        'Come impostato in «Esporta»: {format}',
+    'Wie unter „Format und Qualität“ eingestellt: {format}':
+        'Come impostato in «Formato e qualità»: {format}',
     'zu lang (höchstens {limit} min)':
         'troppo lunga (al massimo {limit} min)',
     'Schnell teilen':
@@ -5049,6 +5045,9 @@ T = {
         'Controlla di nuovo',
     'Es gibt ein Projekt zu einer gleichnamigen, aber veränderten Aufnahme.':
         'Esiste un progetto per una registrazione con lo stesso nome che è cambiata.',
+    "In diesem Bild ist kein Kasten zu sehen.": "In questa immagine non si vede nessun riquadro.",
+    "Dieser Schnitt ist bearbeitet ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt ihn.": "Questo montaggio è stato modificato ({n} clip). Prendere l'intervallo dall'anteprima ({a}–{b}) lo sostituisce.",
+    "Schnitt behalten": "Mantieni il montaggio",
     'Für diese Aufnahme gibt es ein gespeichertes Projekt ({n} Clips). Den Bereich aus der Vorschau ({a}–{b}) übernehmen ersetzt seine Clips.':
         "Questa registrazione ha un progetto salvato ({n} clip). Prendere l'intervallo dall'anteprima ({a}–{b}) sostituisce le sue clip.",
     'Gespeichertes Projekt gefunden – die Aufnahme wird geprüft.':
@@ -5153,8 +5152,6 @@ T = {
         "Trascina la cornice alla fine della clip nell'anteprima.",
     'Der Clip zeigt wieder das ganze Bild.':
         "La clip mostra di nuovo l'intera immagine.",
-    'Effekte':
-        'Effetti',
     'Effekte entfernen':
         'Rimuovi effetti',
     'Ein fester Ausschnitt: Start und Ende gleich – der End-Ausschnitt folgt dem Start.':
@@ -5233,8 +5230,6 @@ T = {
         'Verticale 1080×1920 per YouTube Shorts e TikTok, al massimo 3 min',
     'Schriftgrösse des Titels.':
         'Dimensione carattere del titolo.',
-    'Short (9:16)':
-        'Short (9:16)',
     'Short / TikTok (9:16)':
         'Short / TikTok (9:16)',
     'Short 1080×1920, {fps} fps':
@@ -5924,7 +5919,7 @@ T = {
     'Eine halb durchsichtige dunkle Fläche hinter der Karte.':
         "Un'area scura semitrasparente dietro la scheda.",
     'Eingaben im Export zeigen':
-        "Mostra gli input nell'esportazione",
+        "Input nell'esportazione",
     'Höhe der Karte im Verhältnis zur Bildhöhe.':
         "Altezza della scheda rispetto all'altezza dell'immagine.",
     'Welche Ansicht die Karte zeigt – automatisch das Gerät, das gerade benutzt wurde.':
@@ -5950,7 +5945,7 @@ T = {
     'Kein Leerlauf gefunden.':
         'Nessun tratto inattivo trovato.',
     'Ladebildschirm abschneiden':
-        'Taglia la schermata di caricamento',
+        'Taglia il caricamento',
     'Leerlauf kürzen':
         'Taglia i tempi morti',
     'Momente':
@@ -7485,6 +7480,46 @@ T = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "La barra sta in alto al centro. «Posizione personalizzata» la mette altrove.",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "Nessun file eliminato: {file} non c'è più o nel frattempo è un altro file.",
+    # FSC-0080: the column on the right of the big editor
+    "Text & Zoom": "Testo e zoom",
+    "Mehr": "Altro",
+    "Namen und anderes im Bild verdecken": "Copre nomi e altro nell'immagine",
+    "Text, Pfeile und Formen, dazu die Kamerafahrt": "Testo, frecce e forme, più il movimento di camera",
+    "Tonquellen und Musik": "Sorgenti audio e musica",
+    "Alle übrigen Funktionen": "Tutte le altre funzioni",
+    "Tempo und rückwärts": "Velocità e riproduzione inversa",
+    "Helligkeit und Farbe": "Luminosità e colore",
+    "Ausschnitt und Blenden": "Ritaglio e dissolvenze",
+    "Mehr Material": "Altro materiale",
+    "Eingaben einblenden": "Mostra gli input",
+    "Finden": "Trova",
+    "Marken und Momente": "Marcatori e momenti",
+    "KI und Vorlagen": "IA e modelli",
+    "Ausgabe": "Uscita",
+    "Short mit Untertiteln": "Short con sottotitoli",
+    "Format und Qualität": "Formato e qualità",
+    "Einen Clip auf der Zeitleiste anklicken.": "Fai clic su una clip nella timeline.",
+    "Zu dieser Aufnahme gibt es keine aufgezeichneten Eingaben.": "Per questa registrazione non ci sono input registrati.",
+    "Diese Regler gelten für das Format „Short / TikTok (9:16)“.": "Questi comandi valgono per il formato «Short / TikTok (9:16)».",
+    "Format „Short / TikTok (9:16)“ einstellen": "Imposta «Short / TikTok (9:16)»",
+    "Funktion suchen": "Cerca una funzione",
+    "Funktion suchen …": "Cerca funzione …",
+    "Findet jede Funktion rechts, auch unter anderen Wörtern (Strg+F).": "Trova ogni funzione a destra, anche con altre parole (Ctrl+F).",
+    "Oben anheften: eigener Knopf unter den vier": "Fissa in alto: un pulsante proprio sotto i quattro",
+    "Oben nicht mehr anheften": "Non fissare più in alto",
+    "Höchstens zwei – zuerst eine andere Nadel lösen.": "Al massimo due: prima togline un'altra.",
+    "Marken": "Segni",
+    "KI": "IA",
+    "Short": "Short",
+    "Entfernt alle Kästen dieses Clips (Strg+Z holt sie zurück).": "Rimuove tutti i riquadri di questa clip (Ctrl+Z li ripristina).",
+    "Das Format bleibt „Short / TikTok (9:16)“ – ändern unter „Format und Qualität“.":
+        "Il formato resta «Short / TikTok (9:16)» – si cambia in «Formato e qualità».",
+    "Gilt für Clip {n}.": "Vale per la clip {n}.",
+    "Gilt für den Clip unter dem Abspielkopf.": "Vale per la clip sotto l'indicatore di riproduzione.",
+    "Ergebnis der Anfrage an {ki}: unter „Mehr“ → „KI und Vorlagen“.":
+        "Risultato della richiesta a {ki}: in «Altro» → «IA e modelli».",
+    "Vorher prüfen lassen: KI und Vorlagen …": "Prima far controllare: IA e modelli …",
+    "Zensur-Kästen aus der Vorschau übernommen: {n}.": "Riquadri di censura ripresi dall'anteprima: {n}.",
     # FSC-0096
     'Kontakt':
         'Contatti',

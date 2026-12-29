@@ -188,9 +188,7 @@ class MomentsMixin:
         self.moment_clip_btn.setEnabled(bool(found) and not getattr(self, "_montage", False))
         self.idle_btn.setEnabled(has_inputs and bool(self.parts))
         self.dark_btn.setEnabled(bool(self.parts) and not self._dark_busy)
-        sec = getattr(self, "sections", {}).get("moments")
-        if sec is not None:
-            sec.setVisible(bool(self.parts) and self.info.ok)
+        self._fit("moments", bool(self.parts) and self.info.ok)
 
     def _moment_row(self):
         row = self.moment_list.currentRow()

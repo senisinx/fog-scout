@@ -220,6 +220,8 @@ def test_08_the_findings_stay_while_they_are_worked_off(qapp, editor, held):
     for n in (0, 1):
         editor.finding_pick(n)
         editor.take_text()
+        assert editor.page == "censor"                               # FSC-0080: where it is taken …
+        editor.back_btn.click()                                      # … and back to the other findings
     assert len(editor.preview.boxes) == 2 and len(_rows(editor)) == 2 and editor.cl_status.text() == "S"
 
 

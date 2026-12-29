@@ -91,6 +91,7 @@ def test_the_timeline_selects_trims_moves_splits_and_deletes_with_undo(qapp, cli
         r0 = tl.clip_rect(0)
         _mouse(tl, "press", r0.center().x(), r0.center().y())
         _mouse(tl, "release", r0.center().x(), r0.center().y())
+        win.set_page("speed")
         assert tl.selection == 0 and win.sections["clip"].isVisibleTo(win) and "Clip 1 von 3" in win.clip_title.text()
         # 1.57.170: … and puts the playhead where the click was (it stood at 8 s); a drag does not
         assert win.pos == pytest.approx(tl._t(r0.center().x()), abs=1e-6) and 1.0 < win.pos < 3.0
@@ -1108,23 +1109,25 @@ def test_up_and_down_go_from_cut_to_cut(qapp, clip, tmp_path):
 
 def test_inspector_sections_fold_by_their_heading_and_the_fold_is_remembered(qapp, clip, tmp_path):
     """1.57.108 (inspector as in DaVinci Resolve): a click on a heading folds the body away (the section itself stays
-    – its heading is there), the choice goes into editor_layout and a new editor starts with it; Claude off folds its
-    section by itself (note „aus“) without remembering that, a key opens it again; a tool opens its section."""
+    – its heading is there), the choice goes into editor_layout and a new editor starts with it; a tool opens its
+    section. FSC-0080: only where a page has more than one; with Claude off its page says so."""
     saved = {}
     win = _window(qapp, clip, tmp_path, marks=[3.0])
     try:
         win._setting = lambda key, value: saved.__setitem__(key, value)
         claude = win.sections["claude"]
-        assert claude.is_folded() and claude.note.text() == "aus"           # Claude off
+        win.set_page("ai")
+        assert win.cl_status.isVisible() and win.cl_status.text().startswith("Aus") and not win.cl_field.isEnabled()
         win.claude_key = lambda: "sk-test"
         win._claude_refresh()
-        assert not claude.is_folded() and not claude.note.isVisibleTo(win)
-        marks = win.sections["marks"]
-        marks.head.click()
-        assert marks.is_folded() and marks.isVisibleTo(win) and not marks.content.isVisibleTo(win)
+        assert not win.cl_status.text() and win.cl_field.isEnabled() and claude.content.isVisible()
+        win.set_page("textzoom")
+        zoom = win.sections["zoom"]
+        zoom.head.click()
+        assert zoom.is_folded() and zoom.isVisibleTo(win) and not zoom.content.isVisibleTo(win)
         win.sections["draw"].head.click()
         win._layout_save()
-        assert saved["editor_layout"]["folded"] == ["draw", "marks"]          # Claude's own fold is not in it
+        assert saved["editor_layout"]["folded"] == ["draw", "zoom"]
         win._set_mode("draw")
         assert not win.sections["draw"].is_folded()
         layout = saved["editor_layout"]
@@ -1132,7 +1135,7 @@ def test_inspector_sections_fold_by_their_heading_and_the_fold_is_remembered(qap
         win.close()
     again = _window(qapp, clip, tmp_path, layout=layout)
     try:
-        assert again.sections["marks"].is_folded() and again.sections["draw"].is_folded()
+        assert again.sections["zoom"].is_folded() and again.sections["draw"].is_folded()
         assert not again.sections["clip"].is_folded()
     finally:
         again.close()
@@ -1194,6 +1197,7 @@ def test_game_events_show_their_kind_jump_with_n_and_follow_the_filter(qapp, cli
         assert win.pos == pytest.approx(2.0, abs=0.05)
         press(shift=True)                                         # before the first: round to the last
         assert win.pos == pytest.approx(9.0, abs=0.05)
+        win.set_page("find")
         assert win.game_filter_box.isVisible() and win.game_legend.isVisible()
         win.game_filter_box.setCurrentIndex(win.game_filter_box.findData("down"))
         assert tl.game_filter == "down" and [k for _t, k, _r, _m in tl.shown_game_marks()] == ["down"]
