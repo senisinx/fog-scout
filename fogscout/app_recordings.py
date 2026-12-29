@@ -1711,6 +1711,7 @@ class RecordingsTab:
         if not self._ask(_("Clip löschen"), _("{file} von der Platte löschen?", file=c.file), self._clip_delete,
                          ok_text=_("Löschen"), danger=True):
             return
+        self._rec_protect()                              # FSC-0073: what is in use now, not at the last tick
         self.recorder.delete_clip(c.file)
 
     def _clip_open_folder(self):
@@ -1985,6 +1986,7 @@ class RecordingsTab:
         if not self._ask(_("Aufnahme löschen"), _("{file} von der Platte löschen?", file=r.file), self._rec_delete,
                          ok_text=_("Löschen"), danger=True):
             return
+        self._rec_protect()                              # (as in _clip_delete)
         self.recorder.delete(r.t, r.file)
 
     def _rec_clip(self, at=None, seen=None, r=None):

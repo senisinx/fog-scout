@@ -7336,6 +7336,8 @@ T = {
         'файл сейчас не читается',
     'der Aufnahme-Index ist gerade nicht lesbar':
         'индекс записей сейчас не читается',
+    'wartet auf den YouTube-Upload oder ist in einem Editor offen':
+        'ожидает загрузки на YouTube или открыт в редакторе',
     'die Warteschlange ist gerade nicht lesbar':
         'очередь сейчас не читается',
     'Tageskontingent aufgebraucht':

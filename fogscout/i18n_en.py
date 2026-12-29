@@ -5795,6 +5795,8 @@ EN = {
         'the file cannot be read right now',
     'der Aufnahme-Index ist gerade nicht lesbar':
         'the recordings index cannot be read right now',
+    'wartet auf den YouTube-Upload oder ist in einem Editor offen':
+        'it waits for its YouTube upload or is open in an editor',
     'die Warteschlange ist gerade nicht lesbar':
         'the queue cannot be read right now',
     'Tageskontingent aufgebraucht':

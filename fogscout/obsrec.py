@@ -39,7 +39,7 @@ from dataclasses import dataclass
 from . import fsops, launch, obsoverlay
 from .diagnose import home_masked, tail
 from .fsops import rel_path   # noqa: F401 – 1.38.20: lives in fsops now (ytupload shares it); callers keep obsrec.rel_path
-from .i18n import _
+from .i18n import N_, _
 from .recindex import (  # 1.38.35: index, clips and pruning live there; every name stays importable from here
     CLIPS_DIR, CLIPS_INDEX, CLIP_EXTS, CLIP_KINDS, Clip, DEFAULT_FARMING_DAYS, FARMING_CHECK_S, FARMING_DAYS, INDEX,
     NAME_CHARS, OLD_CLIPS_INDEX, OLD_INDEX, PARTS_CHECK_S, PARTS_WRITING, PART_EXT, PART_STALE_S, RESERVE, Recording,
@@ -1821,6 +1821,19 @@ class Recorder(threading.Thread):
             save_index(folder, recs)
         return True
 
+    def _by_hand(self, folder, r, refused) -> bool:
+        """FSC-0073: may ``r`` go, which the user deletes by hand? Not while it waits for its upload or is open in an editor
+        (protect, _claim) – then he is told so: ``refused`` with the reason. After True: _by_hand_done."""
+        if self._claim(r, _used_now(folder, self._used())):
+            return True
+        self._warn(_(refused, file=os.path.basename(r.file), error=_("die Warteschlange ist gerade nicht lesbar")
+                     if self._protected is None else _("wartet auf den YouTube-Upload oder ist in einem Editor offen")))
+        return False
+
+    def _by_hand_done(self):
+        with self._use_lock:
+            self._going = frozenset()
+
     def _delete_one(self, t, file=""):
         folder = self.folder()
         if folder is None:
@@ -1828,22 +1841,23 @@ class Recorder(threading.Thread):
             return
         recs = load_index(folder, strict=True)
         hit = self._entry_of(recs, t, file)
-        if hit is None:
+        if hit is None or not self._by_hand(folder, hit, N_("Aufnahme nicht gelöscht ({error}): {file}")):
             return
         gone, shared = [], shared_files(folder, recs, [hit])
-        for n, own in own_files(hit):
-            if n in (hit.inputs, hit.events) and not own:
-                continue                                                  # 1.39.1: only our own input file
-            p = rel_path(folder, n) if n else None                        # only inside the folder
-            if p and os.path.normcase(os.path.abspath(p)) not in shared:  # 1.57.174: another entry has it too
-                try:
-                    fsops.delete_inside(folder, p)                        # 1.33.5 (S2): and no link out of it
-                    gone.append(n)
-                except FileNotFoundError:
-                    pass
-                except OSError as e:
-                    self._warn(_("Aufnahme nicht gelöscht ({error}): {file}", error=e.__class__.__name__, file=n))
-                    return
+        try:
+            for n, own in own_files(hit):
+                p = rel_path(folder, n) if own else None                  # only inside the folder, only our kinds of files
+                if p and os.path.normcase(os.path.abspath(p)) not in shared:                # 1.57.174: another entry has it too
+                    try:
+                        fsops.delete_inside(folder, p)                    # 1.33.5 (S2): and no link out of it
+                        gone.append(n)
+                    except FileNotFoundError:
+                        pass
+                    except OSError as e:
+                        self._warn(_("Aufnahme nicht gelöscht ({error}): {file}", error=e.__class__.__name__, file=n))
+                        return
+        finally:
+            self._by_hand_done()
         recs.remove(hit)
         save_index(folder, recs)
         self._post("changed", what="delete", t=t, file=hit.file)
@@ -1901,8 +1915,10 @@ class Recorder(threading.Thread):
         if os.path.basename(name) != name or name in (CLIPS_INDEX, OLD_CLIPS_INDEX, ""):
             return                                          # only a plain name inside Clips/
         hit = next((c for c in list_clips(cdir, load_index(folder)) if c.file == name), None)
-        if hit is None:
+        if hit is None or not name.lower().endswith(CLIP_EXTS):
             return                                          # someone else's file: never
+        if not self._by_hand(folder, Recording(t=hit.t, file=f"{CLIPS_DIR}/{name}"), N_("Clip nicht gelöscht ({error}): {file}")):
+            return
         try:
             fsops.delete_inside(folder, os.path.join(cdir, name))        # 1.33.5 (S2): Clips/ no link either
         except FileNotFoundError:
@@ -1910,6 +1926,8 @@ class Recorder(threading.Thread):
         except OSError as e:
             self._warn(_("Clip nicht gelöscht ({error}): {file}", error=e.__class__.__name__, file=name))
             return
+        finally:
+            self._by_hand_done()
         clips = load_clips(cdir, strict=True)
         if any(c.file == name for c in clips):
             save_clips(cdir, [c for c in clips if c.file != name])

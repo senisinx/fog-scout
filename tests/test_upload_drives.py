@@ -9,6 +9,7 @@ import types
 import pytest
 
 from fogscout import obsrec, recindex, ytupload as yt
+from fogscout.app_recordings import RecordingsTab
 from fogscout.worker import Event
 import test_upload_queue
 from test_upload_queue import REL, Desk, _clip_entry, _linking, _links, _measures, _videos, _yt_of
@@ -596,3 +597,69 @@ def test_what_the_detection_found_counts_before_the_window_comes_to_it(small, tm
     app.events = queue.Queue()
     d.run()
     assert _videos(small) == 1 == small.inserts
+
+
+# ------------------------------------------------------------------ deleting by hand
+def _by_hand(tmp_path):
+    """A recorder that is not started, with one round (and its pre-roll) and one clip; ``said`` = its events."""
+    folder = tmp_path / "rec"
+    for n in ("r.mkv", "pre.mkv", REL):
+        _file(str(folder / n))
+    said = []
+    r = obsrec.Recorder(lambda kind, **d: said.append((kind, d)))
+    r.cfg = obsrec.Config(on=True, folder=str(folder))
+    r._look_at_space = lambda **_k: None
+    obsrec.save_index(str(folder), [obsrec.Recording(t=1.0, file="r.mkv", pre="pre.mkv")])
+    obsrec.save_clips(obsrec.clips_dir(str(folder)), [obsrec.Clip(file="a.mp4", t=1.0, kind="clip")])
+    return r, folder, said
+
+
+def _entries(folder):
+    return ([x.file for x in obsrec.load_index(str(folder))], [c.file for c in obsrec.load_clips(obsrec.clips_dir(str(folder)))])
+
+
+@pytest.mark.parametrize("which", ["queued", "open", "not known yet"])
+@pytest.mark.parametrize("rel", ["r.mkv", "pre.mkv", REL])
+def test_a_file_in_use_is_not_deleted_by_hand(tmp_path, rel, which):
+    r, folder, said = _by_hand(tmp_path)
+    r.protect({"queued": [rel], "open": [str(folder / rel)], "not known yet": None}[which])
+    r._command(*(("clip_delete", "a.mp4") if rel == REL else ("delete", (1.0, "r.mkv"))))
+    assert all((folder / n).exists() for n in ("r.mkv", "pre.mkv", REL)) and _entries(folder) == (["r.mkv"], ["a.mp4"])
+    [d] = [d for kind, d in said if kind == "warn"]
+    assert ("a.mp4" if rel == REL else "r.mkv") in d["text"]
+    assert ("Warteschlange" if which == "not known yet" else "Editor") in d["text"]
+    r.protect(())
+    r._command(*(("clip_delete", "a.mp4") if rel == REL else ("delete", (1.0, "r.mkv"))))
+    assert not (folder / rel).exists() and _entries(folder) == (([], ["a.mp4"]), (["r.mkv"], []))[rel == REL]
+
+
+@pytest.mark.parametrize("rel", ["r.mkv", REL])
+def test_a_file_that_is_just_being_deleted_by_hand_is_not_queued(tmp_path, monkeypatch, rel):
+    r, _folder, _said = _by_hand(tmp_path)
+    seen, delete = [], recindex.fsops.delete_inside
+    monkeypatch.setattr(recindex.fsops, "delete_inside", lambda *a: (seen.append(r.deleting(rel)), delete(*a)))
+    r._command(*(("clip_delete", "a.mp4") if rel == REL else ("delete", (1.0, "r.mkv"))))
+    assert seen and all(seen) and not r.deleting(rel)
+
+
+def test_by_hand_only_files_of_the_programs_kinds_are_deleted(tmp_path):
+    r, folder, _said = _by_hand(tmp_path)
+    for n in ("notes.txt", "Clips/notes.txt", "x.mkv"):
+        _file(str(folder / n))
+    obsrec.save_index(str(folder), [obsrec.Recording(t=1.0, file="notes.txt"), obsrec.Recording(t=2.0, file="x.mkv", pre="notes.txt")])
+    obsrec.save_clips(obsrec.clips_dir(str(folder)), [obsrec.Clip(file="notes.txt", t=1.0, kind="clip")])
+    r._command("delete", (1.0, "notes.txt"))
+    r._command("delete", (2.0, "x.mkv"))
+    r._command("clip_delete", "notes.txt")
+    assert (folder / "notes.txt").exists() and (folder / "Clips" / "notes.txt").exists() and not (folder / "x.mkv").exists()
+
+
+@pytest.mark.parametrize("kind", ["clip", "round"])
+def test_the_recorder_knows_what_is_in_use_before_it_deletes(kind):
+    order = []
+    app = types.SimpleNamespace(_ask=lambda *a, **k: True, _rec_protect=lambda: order.append("in use"), recorder=types.SimpleNamespace(
+        delete=lambda *a: order.append("delete"), delete_clip=lambda *a: order.append("delete")),
+        _clip_selected=lambda: obsrec.Clip(file="a.mp4"), _rec_selected=lambda: obsrec.Recording(t=1.0, file="r.mkv"),
+        _clip_delete=None, _rec_delete=None)
+    (RecordingsTab._clip_delete if kind == "clip" else RecordingsTab._rec_delete)(app)
+    assert order == ["in use", "delete"]
