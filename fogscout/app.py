@@ -1413,7 +1413,11 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             self._score_event(d)
         elif k == "score_icon":                   # 1.57.67: the game's own icon of a category, taken from the screen
             self._score_icons_load()
-        elif k == "match_start":                  # 1.6: end of the loading screen (recording from the spawn)
+        elif k == "match_loading":                # FSC-0102: the loading screen after the lobby (recording from here on)
+            self._match_loading(d)
+        elif k == "match_back":                   # … led back to a lobby: no match
+            self._match_back()
+        elif k == "match_start":                  # 1.6: end of the loading screen
             self._match_started(d)
         elif k == "match_end":
             self._clear_unsure()                  # a whole round on that map: it was real
