@@ -4,6 +4,8 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Editor grande: barre più chiare 1.63.21** – Dividi, elimina e velocità ora stanno sopra la timeline con il loro nome; la barra degli strumenti a sinistra non c’è più. Una riga sopra la timeline spiega i simboli di questa registrazione, come colpi, atterramenti e ganci. La libreria parte chiusa, così l’immagine è più grande.
+- **Clip nella cartella giusta 1.63.20** – Se cambi la cartella delle registrazioni mentre un clip viene esportato, ora il clip compare nella cartella in cui è stato salvato. Anche un clip terminato solo dopo la chiusura di Fog Scout ora compare con la sua partita.
 - **Editor grande: quattro pulsanti invece di una lunga lista 1.63.19** – A destra ora ci sono quattro pulsanti: “Censura”, “Testo e zoom”, “Suono”, “Altro”, e sotto solo ciò che hai scelto. In “Altro” cerchi qualsiasi funzione (Ctrl+F) e ne fissi in alto fino a due. I riquadri di censura e l’audio impostati nell’anteprima piccola passano nell’editor grande.
 - **Loadout con HUD più piccolo 1.63.18** – I loadout ora compaiono anche quando la dimensione dell'HUD in Dead by Daylight è impostata sotto il 100 %.
 - **Contatti in Fog Scout 1.63.17** – Nelle impostazioni, nella sezione delle informazioni, ora trovi a chi scrivere per domande, errori e idee: il nome Discord da copiare, il profilo Discord e la pagina su GitHub.

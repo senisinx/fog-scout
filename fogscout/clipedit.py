@@ -21,7 +21,7 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass, field, replace
 
-from . import fsops
+from . import filekey, fsops
 from .diagnose import tail
 from .encoders import Encoding
 from .i18n import _
@@ -822,12 +822,13 @@ def mark_spans(marks, clip_s: float, duration: float = 0.0) -> list:
 
 
 def cut_marks(path: str, spans, cdir: str, ffmpeg: str | None = None, run=None, cancel=None,
-              progress=None, taken=None) -> list:
+              progress=None, taken=None, keys: dict | None = None) -> list:
     """One copy-mode ``cut`` per span of ``path`` into ``cdir``, named ``clip_name`` + ".mp4" – a span whose clip
     is there already (or being written) is skipped, so a second run makes only what is missing. ``cancel`` (a
     threading.Event) stops before the next cut; ``progress(done, total)`` after each span. Returns
     [(out, start, end, state, error)] with state "made" / "there" / "failed" (spans not reached are left out).
-    ``taken()``: files other exports will write (1.57.174: waiting in the queue, they do not exist yet)."""
+    ``taken()``: files other exports will write (1.57.174: waiting in the queue, they do not exist yet). ``keys``: gets the
+    filekey of each clip made, as ``keys[out]``."""
     done = []
     spans = list(spans)
     for i, (start, end) in enumerate(spans):
@@ -838,7 +839,10 @@ def cut_marks(path: str, spans, cdir: str, ffmpeg: str | None = None, run=None, 
         if os.path.exists(out) or os.path.exists(out + PART_EXT) or os.path.normcase(os.path.abspath(out)) in busy:
             done.append((out, start, end, "there", ""))
         else:
+            at = filekey.clip_place(out)
             ok, err = cut(path, start, end, out, "copy", ffmpeg=ffmpeg, run=run)
+            if ok and keys is not None:
+                keys[out] = filekey.of_clip(out, at)
             done.append((out, start, end, "made" if ok else "failed", err))
         if progress is not None:
             progress(i + 1, len(spans))

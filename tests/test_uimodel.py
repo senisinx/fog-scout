@@ -751,7 +751,7 @@ def test_the_clips_sub_tab_lists_filters_and_deletes_the_programs_clips(app_root
     the program's clips with their round, filters for role / killer / kind, a right-click menu, deleting through
     the recorder; a clip the editor saves joins the list with the recording's round."""
     import json
-    from fogscout import obsrec
+    from fogscout import filekey, obsrec
     from fogscout.app import App
     folder = app_root / "rec"
     cdir = folder / obsrec.CLIPS_DIR
@@ -816,7 +816,9 @@ def test_the_clips_sub_tab_lists_filters_and_deletes_the_programs_clips(app_root
             saved_seconds = {str(cdir / "cut.mp4"): 14.2}
             saved_mix = {}
             saved_shared = {}
+            saved_key = {}
         (cdir / "cut.mp4").write_bytes(b"x" * 10)
+        Win.saved_key[str(cdir / "cut.mp4")] = filekey.of_clip(str(cdir / "cut.mp4"), filekey.clip_place(str(cdir / "cut.mp4")))
         app._clip_saved(obsrec.load_index(str(folder))[0], str(cdir / "cut.mp4"), Win())
         deadline = time.time() + 5
         while time.time() < deadline and not obsrec.load_clips(str(cdir)):

@@ -24,7 +24,7 @@ from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPen, Q
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu,
                                QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSlider, QToolTip, QVBoxLayout, QWidget)
 
-from . import annotate, clipedit, encoders, fsops, imageedit, keptboxes, launch, moments, obsrec, qt_media, qt_theme
+from . import annotate, clipedit, encoders, filekey, fsops, imageedit, keptboxes, launch, moments, obsrec, qt_media, qt_theme
 from .i18n import N_, _
 from .qt_common import Bridge, Channel, TitleRow, _label, copy_files, guard_wheel
 from .qt_layouts import FlowRow
@@ -150,10 +150,18 @@ class _SaveJob:
         self.thread = None
         self.stopped = False
         self.timeout = SAVE_TIMEOUT_S                     # 1.50.6: longer for a long result (clipedit.export_timeout)
+        self._at = ""                                     # FSC-0087: clip_place(out) right before it is written
         self.copies = False                               # FSC-0080: its file goes onto the clipboard once it is there
         self.seconds, self.on_progress = 0.0, None        # … (percent) of a result this long, called from a thread
         self._proc = None
         self._lock = threading.Lock()
+
+    def begins(self):
+        """FSC-0087: the file is written now (its thread says so, and ``done`` when it has its name)."""
+        self._at = filekey.clip_place(self.out)
+
+    def done(self):
+        self.win.saved_key[self.out] = filekey.of_clip(self.out, self._at)
 
     def _read_progress(self, out):
         """FSC-0080: what ffmpeg's ``-progress`` writes, as percent of the result."""
@@ -1641,6 +1649,7 @@ class ClipBase(QWidget):
         self.on_saved, self.on_setting, self.log = on_saved, on_setting, (log or (lambda text, kind="System": None))
         self.saved_seconds = {}           # 1.8.13: out path -> length of the clip (the clips list shows it)
         self.saved_shared = {}            # FSC-0080: out path -> exported for Discord
+        self.saved_key = {}               # FSC-0087: out path -> which file it is (filekey), set by the thread that wrote it
         self.purpose_now = None           # FSC-0080: () → the setting clip_purpose, as another editor may have changed it
         self._save_failed = None                         # what the status said of the last export that failed
         self._purpose, self._save_line = "", None        # … without that; the line about the export the status shows
@@ -3240,8 +3249,11 @@ class ClipBase(QWidget):
                 else:
                     if ahead:
                         bridge.save_turn.emit(out)
+                    job.begins()
                     ok, why = clipedit.export(path, edit, out, mode, ffmpeg, run=job.run, target_mb=target,
                                               info=info, mix=mix, gif_h=gif_h, encoding=encoding, **censor)
+                    if ok:
+                        job.done()
             except Exception as e:                        # a result in any case: the save must not hang on
                 log.exception("Clip speichern")
                 ok, why = False, f"{type(e).__name__}: {e}"
@@ -3306,7 +3318,9 @@ class ClipBase(QWidget):
                     if crop:                              # the same pixels as the clip's crop filter
                         w, h, x, y = clipedit.crop_px(crop, img.width, img.height)
                         img = img.crop((x, y, x + w, y + h))
+                    job.begins()
                     fsops.write_atomic_stream(out, lambda fh: img.save(fh, "PNG"))
+                    job.done()
                     ok = True
             except Exception:                             # OSError, PIL: a result in any case
                 log.exception("Standbild speichern")

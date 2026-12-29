@@ -10,7 +10,7 @@ import types
 
 import pytest
 
-from fogscout import fsops, obsrec, recindex, ytupload as yt
+from fogscout import filekey, fsops, obsrec, recindex, ytupload as yt
 from fogscout.app_recordings import RecordingsTab
 import test_upload_queue
 from test_upload_queue import (REL, Desk, _app, _clip_entry, _copies, _entry_again, _linking, _links, _measures, _videos, _write,
@@ -41,6 +41,11 @@ def drive(monkeypatch):
             return _real(path, *a, **k)
         monkeypatch.setattr(mod, name, look)
     return d
+
+
+def _key(path):
+    """The key of the clip ``path`` as the thread that wrote it makes it."""
+    return filekey.of_clip(path, filekey.clip_place(path))
 
 
 def _lock_index(monkeypatch, name="save_clips"):
@@ -165,10 +170,10 @@ def test_a_clip_saved_while_the_drive_is_away_gets_its_entry_later(tmp_path, dri
     """``known``: the folder was found, and does not answer; else it was not found."""
     d = Desk(tmp_path)
     d.job()
-    app = _linking(d)
+    app, key = _linking(d), _key(os.path.join(d.folder, REL))
     drive.off.add(d.folder)
     app.away = not known
-    app.recorder.add_clip(file="a.mp4", kind="clip", label="Coal Tower", seconds=12.0, mix=True)
+    app.recorder.add_clip(key, kind="clip", label="Coal Tower", seconds=12.0, mix=True)
     app.pump()
     app.recorder.set_link("clip", REL, "vid")                 # uploaded meanwhile: waits for the entry
     app.pump()
@@ -179,17 +184,19 @@ def test_a_clip_saved_while_the_drive_is_away_gets_its_entry_later(tmp_path, dri
     [c] = obsrec.load_clips(obsrec.clips_dir(d.folder))
     assert (c.file, c.kind, c.label, c.seconds, c.mix, c.yt) == ("a.mp4", "clip", "Coal Tower", 12.0, True, "vid")
     assert abs(c.t - time.time()) < 60 and not app.recorder._late
-    app.recorder.add_clip(file="none.mp4")                    # control: not there, and the drive answers
+    app.recorder.add_clip(_key(os.path.join(d.folder, "Clips", "none.mp4")))                    # control: not there, and the drive answers
     app.pump()
     assert not app.recorder._late and len(obsrec.load_clips(obsrec.clips_dir(d.folder))) == 1
 
 
 def test_without_a_folder_chosen_no_clip_waits(tmp_path):
+    """It is in the Clips folder beside its recording, and so is its entry."""
+    d = Desk(tmp_path)
+    d.job()
     r = obsrec.Recorder(lambda *_a, **_k: None)
     r.cfg = obsrec.Config(on=True)
-    r.folder = lambda: None
-    r._add_clip({"file": "a.mp4"})
-    assert not r._late
+    r._add_clip({}, _key(os.path.join(d.folder, REL)))
+    assert not r._late and [c.file for c in obsrec.load_clips(obsrec.clips_dir(d.folder))] == ["a.mp4"]
 
 
 @pytest.mark.parametrize("what", ["link", "clip", "round"])
@@ -202,13 +209,14 @@ def test_what_waits_for_an_index_follows_the_drive_to_its_new_letter(tmp_path, m
     r = obsrec.Recorder(lambda *_a, **_k: None)
     r.cfg, r._look_at_space = obsrec.Config(on=True, volume="Stick", rel="DBD"), lambda **_k: None
     monkeypatch.setattr(obsrec, "find_folder", lambda *_a: next((f for f in (d.folder, new) if os.path.isdir(f)), None))
+    monkeypatch.setattr(filekey, "volume_of", lambda _path: ("Stick", "DBD"))
     on = _lock_index(monkeypatch, "save_index" if what == "round" else "save_clips")
     if what == "link":
         r._set_link("clip", REL, "vid")
     elif what == "clip":
-        r._add_clip({"file": "a.mp4"})
+        r._add_clip({}, _key(os.path.join(d.folder, REL)))
     else:
-        r._entry_later(r.folder(), obsrec.Recording(t=5.0, file="r.mkv"))
+        r._entry_later(filekey.of(d.folder, "r.mkv", filekey.place_at(d.folder)), obsrec.Recording(t=5.0, file="r.mkv"))
     assert len(r._late) == 1
     os.rename(d.folder, new)
     on[0] = False

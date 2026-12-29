@@ -437,12 +437,13 @@ class YouTubeUpload:
         return killer_label_en(self._killer_of(killer)) if role == "killer" and killer else (self._role_name(role) or "")
 
     def _yt_enqueue(self, kind: str, rel: str, label: str, role: str, killer: str, t: float, seconds: float = 0.0,
-                    source: float = 0.0, tracks=0, mix=False, ident=""):
+                    source: float = 0.0, tracks=0, mix=False, ident="", only=""):
         """A file of the recordings folder into the upload queue (nothing twice). ``tracks``: the audio tracks OBS wrote
         into a round, as its index entry says (FSC-0021, 0/None = it does not). ``mix``: a clip's first track is for
         certain the sound chosen for it (Clip.mix). ``source``: the start of the round
         a clip came from (a round's own is ``t``) – 1.57.206: the title names the killer of that round, 1.57.208: and
-        its role (RecordingsTab._who_played). ``ident``: the file the user said yes to (_yt_ask_again)."""
+        its role (RecordingsTab._who_played). ``ident``: the file the user said yes to (_yt_ask_again).
+        ``only``: the file that was just made (_yt_auto_clip) – another one under its name is not queued."""
         yt = getattr(self, "youtube", None)
         if yt is None or not rel or rel in self._yt_queued:
             return False
@@ -461,7 +462,7 @@ class YouTubeUpload:
         self._yt_queued.add(rel)
         self._rec_protect()                                       # FSC-0071: first – cleaning up may be under way …
         now = "" if self.recorder.deleting(rel) else self._yt_ident(rel)     # … FSC-0073: and may have been faster
-        if not now:                                               # FSC-0032: another file could go up under its name
+        if not now or only and only != now:                       # FSC-0032: another file could go up under its name
             self._yt_queued.discard(rel)
             self._rec_protect()
             self._yt_not_queued(rel, self._yt_unread(), show=show)
@@ -501,14 +502,15 @@ class YouTubeUpload:
         return bool(self.settings.get("youtube_on", False) and getattr(self, "youtube", None) and self.youtube.linked)
 
     def _yt_auto_clip(self, name: str, label: str, role: str, killer: str, t: float, seconds: float = 0.0,
-                      source: float = 0.0, mix=False):
-        """1.10: a new clip (F8 / editor) – uploaded by itself when the box is ticked and the login is there."""
+                      source: float = 0.0, mix=False, key=None):
+        """1.10: a new clip (F8 / editor) – uploaded by itself when the box is ticked and the login is there. ``key`` (filekey): the
+        file as it was finished; only that one goes up, and none when it is not known."""
         if not self._yt_takes_clips():
             return
         if os.path.isabs(name) and not self._in_clips(name):   # 1.57.174: an editor opened before the folder changed –
             return                                             # a video of the same name in the new one went up
         self._yt_enqueue("clip", f"{obsrec.CLIPS_DIR}/{os.path.basename(name)}", label, role, killer, t, seconds,
-                         source=source, mix=mix)
+                         source=source, mix=mix, only=key.ident if key is not None else obsrec.NOT_SEEN)
 
     def _in_clips(self, path: str) -> bool:
         """``path`` lies in the Clips folder of the recordings folder of now."""
