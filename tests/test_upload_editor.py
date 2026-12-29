@@ -153,8 +153,9 @@ ONE_CERTAIN = {"mix": True, "first_only": True}
 
 
 @pytest.mark.parametrize("first, second, off, certain, heard", [
-    # no controls for a first file with one track: of the second its first track plays – everything, Discord too
-    (("clip", ONE_CERTAIN), ("round", {"tracks": 31}), (), False, {"all"}),
+    # the first file has one track, the second is mixed from its own all the same: never its first one, with everything
+    (("clip", ONE_CERTAIN), ("round", {"tracks": 31}), (), True, {"dbd", "discord", "mic", "other"}),
+    (("clip", ONE_CERTAIN), ("round", {"tracks": 31}), ("discord",), False, {"dbd", "mic", "other"}),
     # its track cannot be taken apart: Discord, switched off here, may be in it
     (("round", {"tracks": 31}), ("clip", ONE_CERTAIN), ("discord",), False, None),
     (("round", {"tracks": 31}), ("round", {"first_only": True}), (), False, None),
@@ -162,7 +163,7 @@ ONE_CERTAIN = {"mix": True, "first_only": True}
     # control
     (("round", {"tracks": 31}), ("clip", {"mix": True}), ("discord",), True, {"dbd", "mic", "other"}),
     (("round", {"tracks": 31}), ("clip", ONE_CERTAIN), (), True, None),
-    (("clip", ONE_CERTAIN), ("clip", {"mix": True}), (), True, {"all"}),
+    (("clip", ONE_CERTAIN), ("clip", {"mix": True}), (), True, {"dbd", "discord", "mic", "other"}),
 ])
 def test_5_a_montage_is_certain_only_when_every_part_is(qapp, make, five_tracks, first, second, off, certain, heard, tmp_path):
     app = make(clip_mix_on={k: k not in off for k in ALL})

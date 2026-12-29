@@ -5852,6 +5852,20 @@ EN = {
         'The sound of {files} cannot be separated. Switched off, but perhaps still heard there: {sources}.',
     'Trotzdem exportieren':
         'Export anyway',
+    'Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.':
+        'One audio track: {source} is in here too, although you usually switch it off.',
+    'Keine eigene Spur in {files}, von dort darum nicht im Clip: {sources}.':
+        'No track of its own in {files}, so not in the clip from there: {sources}.',
+    '{files} ist stumm, weil sich der Ton nicht sicher trennen liess. Beim Export wäre er wieder zu hören, auch was für diesen Clip ausgeschaltet war.':
+        '{files} is silent because its sound could not be told apart for certain. In the export it would be heard again, including what was switched off for this clip.',
+    'Ohne diesen Ton exportieren':
+        'Export without this sound',
+    'Exportiert den Clip, die genannten Quellen fehlen darin.':
+        'Exports the clip; the sources named are missing in it.',
+    'Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
+        'The instant clip is silent because the chosen sound cannot be separated for certain – the editor can bring it back.',
+    'YouTube: ein stummer Sofort-Clip geht nicht von selbst hoch, nur von Hand.':
+        'YouTube: a silent instant clip does not go up by itself, only by hand.',
     'Als neue Vorlage speichern':
         'Save as new preset',
     'Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.':

@@ -134,7 +134,7 @@ def _entry(cls, d):
             kind = f.default_factory()
         else:
             kind = {"t": 0.0, "file": ""}.get(k) if f.default is MISSING else f.default   # Recording.t/file
-        v = _kind_value(kind, d[k])
+        v = _kind_value(kind, d[k]) if k != "tracks" or type(d[k]) is int else None    # a mask: 3.8 is not 3
         if v is not None:
             kw[k] = v
         elif f.default is MISSING and f.default_factory is MISSING:
@@ -488,6 +488,8 @@ class Clip:
     yt: str = ""                 # 1.10: the YouTube video id once uploaded (ytupload)
     mix: bool = False            # FSC-0021: its first audio track is for certain the sound chosen for it (obsrec.one_sound)
     shared: bool = False         # FSC-0080: exported for Discord („geteilt“)
+    tracks: int = 0              # FSC-0076: the OBS tracks its audio tracks are, the first one its own mix (obsrec.clip_tracks), 0 = not known
+    quiet: bool = False          # … it plays silent: the first track is, those of ``tracks`` are behind it (obsrec.Behind)
 
 
 def clips_dir(folder: str) -> str:

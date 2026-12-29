@@ -1604,7 +1604,11 @@ def test_the_buffer_runs_for_instant_clips_without_a_pre_roll(obs, tmp_path):
     assert obs.replay and r._buffer_ours
 
 
-def _instant(tmp_path, monkeypatch, ffmpeg, streams=1, cut=None, length=b"  Duration: 00:00:45.00, start: 0.0\n", **kw):
+def _instant(tmp_path, monkeypatch, ffmpeg, streams=1, cut=None, length=b"  Duration: 00:00:45.00, start: 0.0\n", mask=0, **kw):
+    """``mask``: the tracks OBS is known to write, for long enough."""
+    if mask:
+        monkeypatch.setattr(obsrec.Recorder, "_written_tracks", lambda self, c: mask)
+        monkeypatch.setattr(obsrec.Recorder, "_sure_for", lambda self, t: 900.0)
     obs = FakeObs(record_dir=str(tmp_path), replay=True)
     obs.start()
     try:
@@ -1768,7 +1772,7 @@ def test_the_f8_clip_mixes_its_sources_from_the_buffer_files_tracks(tmp_path, mo
                          "-map", "0:a:4", "-c", "copy", "-c:a:0", "aac", "-b:a:0", "160k",
                          "-disposition:a:1", "0", "-disposition:a:2", "0", "-disposition:a:3", "0",
                          "-disposition:a:4", "0", "-disposition:a:0", "default"]
-    posted, calls = _instant(tmp_path, monkeypatch, "ffmpeg", streams=4, clip_sources=("dbd", "mic"))
+    posted, calls = _instant(tmp_path, monkeypatch, "ffmpeg", streams=4, mask=15, clip_sources=("dbd", "mic"))
     cut = calls[-1]
     assert _drain(posted)[-1][1]["ok"] and calls[0][-2:] == ["-i", cut[cut.index("-i") + 1]]   # looked at the file
     i = cut.index("-filter_complex")
@@ -1776,7 +1780,7 @@ def test_the_f8_clip_mixes_its_sources_from_the_buffer_files_tracks(tmp_path, mo
     assert rest(cut) == ["-map", "0:v", "-map", "[aout]", "-map", "0:a:1", "-map", "0:a:2", "-map", "0:a:3",
                          "-c", "copy", "-c:a:0", "aac", "-b:a:0", "160k", "-disposition:a:1", "0",
                          "-disposition:a:2", "0", "-disposition:a:3", "0", "-disposition:a:0", "default"]
-    posted, calls = _instant(tmp_path, monkeypatch, "ffmpeg", streams=4, clip_sources=("dbd",))
+    posted, calls = _instant(tmp_path, monkeypatch, "ffmpeg", streams=4, mask=15, clip_sources=("dbd",))
     cut = calls[-1]                                              # one source: a plain copy, then the tracks
     assert "-filter_complex" not in cut
     assert rest(cut) == ["-map", "0:v", "-map", "0:a:1", "-map", "0:a:1", "-map", "0:a:2", "-map", "0:a:3",
@@ -1789,7 +1793,7 @@ def test_the_f8_clip_mixes_its_sources_from_the_buffer_files_tracks(tmp_path, mo
     cut = calls[-1]                                                                 # (Discord wanted since 1.11.4)
     assert rest(cut) == ["-map", "0:v", "-map", "0:a:0", "-map", "0:a:1", "-c", "copy", "-disposition:a:1", "0",
                          "-disposition:a:0", "default"]
-    posted, calls = _instant(tmp_path, monkeypatch, "ffmpeg", streams=2, clip_sources=("dbd", "mic"))
+    posted, calls = _instant(tmp_path, monkeypatch, "ffmpeg", streams=2, mask=3, clip_sources=("dbd", "mic"))
     cut = calls[-1]                                                                 # all but Discord
     assert rest(cut)[:4] == ["-map", "0:v", "-map", "0:a:1"]
     assert obsrec.clip_sound_args(1, obsrec.SOURCES) == (["-map", "0"], ["-c", "copy"])

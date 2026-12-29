@@ -285,7 +285,7 @@ def test_nothing_is_written_while_no_box_hides_the_names(opened, settings, writt
 @needs_ffmpeg
 def test_the_question_about_the_sound_keeps_what_the_export_is_for(opened, written, qapp, monkeypatch):
     win = opened()
-    heard = {win.path: (("mic",), (1, 2))}
+    heard = {win.path: (("mic",), (), (1, 2), False)}
     monkeypatch.setattr(win, "_heard", lambda purpose: heard)
     monkeypatch.setattr(win, "_save_check", lambda: lambda: True)
     win.export_for("discord")
@@ -307,7 +307,7 @@ def test_a_yes_counts_for_the_export_that_was_asked_about(opened, settings, writ
     path = sounds._recording(tmp_path / "one.mkv", tones=(500,), seconds=6)
     win = opened(path, censor_on=question == "no_box")
     if question == "still_heard":
-        monkeypatch.setattr(win, "_heard", lambda purpose: {path: (("mic",), (1, 2))})
+        monkeypatch.setattr(win, "_heard", lambda purpose: {path: (("mic",), (), (1, 2), False)})
         monkeypatch.setattr(win, "_save_check", lambda: lambda: True)
     assert zoom._pump(qapp, lambda: win._pstate == "bound", 20)
     win.take_over(1.0, 3.0, 1.0)
@@ -370,7 +370,7 @@ def _heard(path, tone):
 @pytest.mark.parametrize("purpose", ["discord", "nitro", "youtube", "short", "fast"])
 def test_a_clip_has_one_sound_track_with_what_is_switched_on(opened, qapp, tmp_path, purpose):
     path = sounds._recording(tmp_path / "round.mkv", tones=(300, *sounds.TONES.values()), seconds=3)
-    win = opened(path, mix_on={"dbd": True, "discord": False, "mic": False, "other": False})
+    win = opened(path, mix_on={"dbd": True, "discord": False, "mic": False, "other": False}, sound_known=lambda p: ("round", 31))
     win.parts = [Part(0, 2)]
     win.export_for(purpose)
     _done(qapp, win)

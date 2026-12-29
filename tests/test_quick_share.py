@@ -234,7 +234,8 @@ def test_a_yes_counts_for_the_clip_that_was_asked_about(shared, settings, writte
 def test_the_question_leaves_the_sound_chosen_on_the_card(shared, settings, written, tmp_path, qapp, answer):
     """A quiet „Hintergrund“ has no switch in the strip, but on the card: the strip that opens for the question has it too."""
     settings["clip_censor_on"] = True
-    win = shared(sounds._recording(tmp_path / "round.mkv", tones=(300, *sounds.TONES.values()), seconds=3), share=False)
+    win = shared(sounds._recording(tmp_path / "round.mkv", tones=(300, *sounds.TONES.values()), seconds=3), share=False,
+                 sound_known=lambda p: ("round", 31))
     win._silent = {"other"}
     win._mix_fill()
     for key in ("dbd", "discord", "mic"):
@@ -349,7 +350,7 @@ def test_delete_never_reaches_the_page_while_the_strip_is_open(shared, qapp, on)
 @pytest.mark.parametrize("off", ["dbd", "discord", "mic", "other"])
 def test_a_source_that_is_off_is_not_in_the_clip(shared, qapp, tmp_path, off):
     path = sounds._recording(tmp_path / "round.mkv", tones=(300, *sounds.TONES.values()), seconds=3)
-    win = shared(path)
+    win = shared(path, sound_known=lambda p: ("round", 31))
     assert win.strip.sources["other"].isVisible() and not win.strip.sound.isVisible() and not win.strip.hint.isVisible()
     win.strip.sources[off].click()
     assert not win.mix_boxes[off].isChecked() and win.mix()[off] == 0

@@ -7418,6 +7418,20 @@ T = {
         '{files} の音声は分離できません。オフにしても、そこではまだ聞こえる可能性があります：{sources}。',
     'Trotzdem exportieren':
         'それでも書き出す',
+    'Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.':
+        '音声トラックは1本です：ふだんオフにしている{source}もここに入っています。',
+    'Keine eigene Spur in {files}, von dort darum nicht im Clip: {sources}.':
+        '{files} に専用トラックがないため、この録画からはクリップに入りません：{sources}。',
+    '{files} ist stumm, weil sich der Ton nicht sicher trennen liess. Beim Export wäre er wieder zu hören, auch was für diesen Clip ausgeschaltet war.':
+        '{files} は音声を確実に分離できなかったため無音です。書き出すと、このクリップでオフにした音源も含めて再び聞こえます。',
+    'Ohne diesen Ton exportieren':
+        'この音声なしで書き出す',
+    'Exportiert den Clip, die genannten Quellen fehlen darin.':
+        'クリップを書き出します。挙げた音源は含まれません。',
+    'Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
+        '選んだ音声を確実に分離できないため、インスタントクリップは無音です – エディターで元に戻せます。',
+    'YouTube: ein stummer Sofort-Clip geht nicht von selbst hoch, nur von Hand.':
+        'YouTube：無音のインスタントクリップは自動ではアップロードされません。手動のみです。',
     'Als neue Vorlage speichern':
         '新しいプリセットとして保存',
     'Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.':

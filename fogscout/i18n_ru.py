@@ -7418,6 +7418,20 @@ T = {
         'Звук в {files} нельзя разделить. Выключено, но там, возможно, всё ещё слышно: {sources}.',
     'Trotzdem exportieren':
         'Всё равно экспортировать',
+    'Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.':
+        'Одна звуковая дорожка: здесь есть и «{source}», хотя обычно вы это отключаете.',
+    'Keine eigene Spur in {files}, von dort darum nicht im Clip: {sources}.':
+        'Нет отдельной дорожки в {files}, поэтому оттуда не попадёт в клип: {sources}.',
+    '{files} ist stumm, weil sich der Ton nicht sicher trennen liess. Beim Export wäre er wieder zu hören, auch was für diesen Clip ausgeschaltet war.':
+        '{files}: без звука, потому что его не удалось надёжно разделить. При экспорте он снова будет слышен, включая то, что было выключено для этого клипа.',
+    'Ohne diesen Ton exportieren':
+        'Экспортировать без этого звука',
+    'Exportiert den Clip, die genannten Quellen fehlen darin.':
+        'Экспортирует клип; указанных источников в нём не будет.',
+    'Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
+        'Мгновенный клип без звука: выбранный звук нельзя надёжно отделить – его можно вернуть в редакторе.',
+    'YouTube: ein stummer Sofort-Clip geht nicht von selbst hoch, nur von Hand.':
+        'YouTube: мгновенный клип без звука не загружается сам, только вручную.',
     'Als neue Vorlage speichern':
         'Сохранить как новый шаблон',
     'Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.':
