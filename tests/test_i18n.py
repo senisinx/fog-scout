@@ -219,7 +219,7 @@ SAME_AS_ENGLISH = {
     "{ki}", "DBD", "Discord", "Lobby", "Spotify", "YouTube", "YouTube: {why}", "Steam (F12)", "RAM", "VRAM", "P100", "4K", "OK", "Ping", "1v1",
     "BP", "{bp} BP", "+{n} P", "{n} K", "{n} S", "{n}M", "≤ {n} MB", "({how})", "S{n}: {v} c/s", "GPU: {name}",
     "CPU, GPU, RAM", "CPU (x264/x265)", "FPS low", "Short (9:16)", "Short / TikTok (9:16)",
-    "Short 1080×1920, {fps} fps",
+    "Short 1080×1920, {fps} fps", "Short", "AI",
     "Ctrl", "Ctrl+0", "Ctrl+E", "Ctrl+F", "Ctrl+S", "Ctrl+W", "Ctrl+Z / Ctrl+Y", "Ctrl+{n}", "Ctrl+← / →  ·  , / .",
     "Shift+← / →", "Home", "N / Shift+N",                    # 1.57.138: key caps
     "FPS", "CPU", "GPU", "PING"}    # 1.57.73: the charts' titles – the same in every Latin-script UI

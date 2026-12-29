@@ -34,7 +34,7 @@ BEFORE = {
               "box_always_btn text_find_btn text_take_btn text_drop_btn cl_names_btn"}
 CONTROLS = [name for names in BEFORE.values() for name in names.split()]
 KEYS = ("Leertaste|← / →|Shift+← / →|Strg+← / →  ·  , / .|Pos1 / Ende|J / K / L|↑ / ↓|M|N / Shift+N|F|I / O|S oder Strg+B|Entf|P|"
-        "+ / −|Strg+0|V|C|D|X|Esc|Strg+Z / Strg+Y|Strg+S|Strg+E|Strg+W|?").split("|")
+        "+ / −|Strg+0|V|C|D|X|Strg+F|Esc|Strg+Z / Strg+Y|Strg+S|Strg+E|Strg+W|?").split("|")
 
 
 @pytest.fixture
@@ -146,6 +146,8 @@ def test_the_list_names_every_control_of_the_column(win, monkeypatch):
         for sec in win.sections.values():
             known.add(sec.head)
         known |= {*win.page_bar.btns.values(), *win.more_btns.values(), win.back_btn, win.short_mode_btn}      # the ways there
+        known |= {win.more_search, *win.found_btns.values(), *win.pin_btns.values(), *win.pin_bar.btns.values()}
+        known |= {w for w in win.more_search.children() if isinstance(w, QAbstractButton)}                # its ×
         for kind in (QAbstractButton, QAbstractSlider, QComboBox, QLineEdit, QListWidget):
             for w in win.inspector.findChildren(kind):
                 inner = any(isinstance(p, (QComboBox, QListWidget)) for p in _parents(w)) or w.metaObject().className() == "QScrollBar"

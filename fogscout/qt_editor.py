@@ -87,6 +87,7 @@ SHORTCUTS = (
         ("C", N_("Bildausschnitt"), ((Qt.Key_C, 0, "mode:crop"),)),
         ("D", N_("Zeichnen"), ((Qt.Key_D, 0, "mode:draw"),)),
         ("X", N_("Zensieren"), ((Qt.Key_X, 0, "mode:censor"),)),
+        (N_("Strg+F"), N_("Funktion suchen"), ((Qt.Key_F, _CT, "search_functions"),)),                      # FSC-0080
         ("Esc", N_("Abbrechen, Werkzeug oder Auswahl aufheben – schliesst nie"),
          ((Qt.Key_Escape, 0, "mode:select"),)))),
     (N_("Projekt"), (
@@ -1581,7 +1582,7 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
             return
         data = {"h": self.hsplit.sizes(), "v": self.vsplit.sizes(), "lib": self.lib_btn.isChecked(),
                 "insp": self.insp_btn.isChecked(),
-                "folded": sorted(self._user_folded), "page": self.page,
+                "folded": sorted(self._user_folded), "page": self.page, "pins": list(self.pins),
                 "game_filter": getattr(self.timeline, "game_filter", "")}                     # 1.57.138
         if all(v > 0 for v in data["v"]) and data != self._layout:
             self._layout = data
@@ -2973,6 +2974,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
             self.goto(0.0)
         elif k == Qt.Key_End:
             self.goto(self.timeline.total())
+        elif k == Qt.Key_F and frame:                             # FSC-0080: it was the full screen, by mistake
+            self.search_functions()
         elif k == Qt.Key_F:
             self.toggle_fullscreen()
         elif k == Qt.Key_V:
@@ -3007,6 +3010,8 @@ class EditorWindow(ClaudeMixin, ColumnMixin, InputMixin, MomentsMixin, MontageMi
         stopped = self._claude_stop()
         fw = QApplication.focusWidget()
         if isinstance(fw, (QLineEdit, QAbstractSpinBox)) and self.isAncestorOf(fw):
+            if fw is self.more_search:
+                fw.clear()                                       # FSC-0080: the whole list again
             fw.clearFocus()
             self.setFocus()
             return

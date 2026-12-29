@@ -4,13 +4,16 @@
 * whether a section is seen is decided in one place (``_section_show``): it is on the open page, and it fits just now
   (``_fit`` – a clip is marked, the recording has inputs …); a page without one that fits says why;
 * the page changes by a click or by a tool (the rail, a key, a box in the picture), never because an answer came;
-* a tool ends with the page of its settings; ``editor_layout`` keeps the page, the project does not know it."""
+* a tool ends with the page of its settings; ``editor_layout`` keeps the page, the project does not know it;
+* „Mehr“ is searched by what a function is called on the screen, in German or in English, and by the words people use for it
+  (``ALSO``); up to ``PINS`` of its pages have a button of their own in a second row."""
 from __future__ import annotations
 
 from PySide6.QtCore import QSize, Qt
-from PySide6.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QToolButton, QVBoxLayout
+from PySide6.QtWidgets import (QAbstractButton, QButtonGroup, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSizePolicy,
+                               QToolButton, QVBoxLayout)
 
-from . import qt_icons
+from . import i18n, palette, qt_icons
 from .i18n import N_, _
 
 BUTTONS = (("censor", N_("Zensieren"), "censor", N_("Namen und anderes im Bild verdecken")),
@@ -35,6 +38,81 @@ EMPTY = {"speed": N_("Einen Clip auf der Zeitleiste anklicken."), "colour": N_("
          "find": N_("Keine Clips auf der Zeitleiste."),
          "short": N_("Diese Regler gelten für das Format „Short / TikTok (9:16)“.")}
 
+PINS = 2
+SHORT = {"speed": N_("Tempo"), "colour": N_("Farbe"), "picture": N_("Ausschnitt"), "hold": N_("Standbild"), "inputs": N_("Eingaben"),
+         "find": N_("Marken"), "ai": N_("KI"), "short": N_("Short"), "export": N_("Format")}          # on the button of a pinned page
+# what people type that stands on no control: per page and language (searched: the language shown, German, English)
+ALSO = {
+    "censor": {"de": "verpixeln unkenntlich schwärzen abdecken verstecken anonym name chat datenschutz",
+               "en": "blur pixelate hide redact cover anonymous name chat privacy",
+               "it": "sfocare pixelare nascondere coprire oscurare anonimo nome chat privacy",
+               "ru": "размыть пикселизация скрыть закрыть замазать анонимно имя ник чат",
+               "zh": "模糊 马赛克 遮挡 隐藏 匿名 名字 聊天 隐私", "ja": "ぼかし モザイク 隠す 匿名 名前 チャット プライバシー",
+               "ko": "흐리게 모자이크 숨기기 익명 이름 채팅 개인정보"},
+    "textzoom": {"de": "beschriften schreiben pfeil malen einkreisen markieren kreis kamerafahrt vergrössern heranzoomen",
+                 "en": "caption write arrow paint circle highlight annotate camera enlarge magnify",
+                 "it": "scritta scrivere freccia dipingere cerchio evidenziare annotare camera ingrandire",
+                 "ru": "надпись писать стрелка рисунок круг выделить камера увеличить приблизить",
+                 "zh": "标注 写字 箭头 画 圆圈 标记 镜头 放大", "ja": "書く 注釈 矢印 描く 丸 強調 カメラ 拡大",
+                 "ko": "글자 쓰기 화살표 그리기 원 강조 카메라 확대"},
+    "sound": {"de": "audio lautstärke leiser lauter stumm lied song stimme mikro",
+              "en": "audio volume quieter louder mute song voice mic",
+              "it": "audio volume muto canzone voce micro", "ru": "аудио громкость тише громче песня голос микрофон",
+              "zh": "音频 音量 静音 歌曲 语音 麦克风", "ja": "オーディオ 音量 ミュート 曲 声 マイク", "ko": "오디오 음량 볼륨 음소거 노래 목소리 마이크"},
+    "speed": {"de": "geschwindigkeit zeitlupe zeitraffer schneller langsamer umkehren rückwärts",
+              "en": "slow motion slowmo timelapse faster slower reverse backwards",
+              "it": "rallentatore accelerare rallentare veloce lento inverso contrario",
+              "ru": "замедление ускорение быстрее медленнее обратно задом наперёд", "zh": "慢动作 快进 加速 减速 倒放 反向",
+              "ja": "スローモーション 早送り 速く 遅く 逆再生", "ko": "슬로모션 빨리감기 빠르게 느리게 역재생 거꾸로"},
+    "colour": {"de": "heller dunkler licht filter schwarzweiss farbkorrektur", "en": "brighter darker light filter black white grading color",
+               "it": "chiaro scuro luce filtro bianco nero", "ru": "светлее темнее свет фильтр чёрно-белый цветокоррекция",
+               "zh": "变亮 变暗 光线 滤镜 黑白 调色", "ja": "明るく 暗く 光 フィルター 白黒 色補正", "ko": "밝게 어둡게 빛 필터 흑백 색보정"},
+    "picture": {"de": "zuschneiden beschneiden rand übergang fade schwarz", "en": "trim cut edges crop transition fade black",
+                "it": "tagliare bordi transizione dissolvenza nero", "ru": "обрезать кадрирование края переход затемнение чёрный",
+                "zh": "剪裁 边缘 过渡 淡入淡出 黑场", "ja": "トリミング 切り抜き 端 切り替え フェード 黒", "ko": "잘라내기 자르기 가장자리 전환 페이드 검은색"},
+    "hold": {"de": "pause einfrieren anhalten foto", "en": "pause freeze frame stop still photo", "it": "pausa congelare fermare foto",
+             "ru": "пауза заморозить остановить фото", "zh": "暂停 定格 冻结 照片", "ja": "一時停止 フリーズ 止める 写真", "ko": "일시정지 멈춤 고정 사진"},
+    "inputs": {"de": "tastatur maus controller tastendruck wasd", "en": "keyboard mouse controller keys pressed wasd",
+               "it": "tastiera mouse controller tasti wasd", "ru": "клавиатура мышь геймпад клавиши кнопки wasd",
+               "zh": "键盘 鼠标 手柄 按键", "ja": "キーボード マウス コントローラー キー", "ko": "키보드 마우스 컨트롤러 키"},
+    "find": {"de": "f8 haken down jagd ereignis lesezeichen springen langweilig ladezeit", "en": "f8 hook down chase event bookmark jump boring loading",
+             "it": "f8 gancio a terra inseguimento evento segnalibro saltare noioso caricamento",
+             "ru": "f8 крюк погоня событие закладка перейти скучно загрузка", "zh": "f8 挂钩 倒地 追逐 事件 书签 跳转 加载",
+             "ja": "f8 フック ダウン チェイス イベント ブックマーク ジャンプ ロード", "ko": "f8 갈고리 다운 추격 이벤트 북마크 이동 로딩"},
+    "ai": {"de": "chatgpt claude gemini automatisch assistent thumbnail überschrift beste", "en": "chatgpt claude gemini automatic assistant thumbnail headline best",
+           "it": "chatgpt claude gemini automatico assistente miniatura titolo migliori", "ru": "chatgpt claude gemini нейросеть автоматически помощник превью заголовок лучшее",
+           "zh": "chatgpt claude gemini 人工智能 自动 助手 缩略图 标题 精彩", "ja": "chatgpt claude gemini 人工知能 自動 アシスタント サムネイル タイトル 名場面",
+           "ko": "chatgpt claude gemini 인공지능 자동 도우미 썸네일 제목 하이라이트"},
+    "short": {"de": "tiktok reels youtube instagram hochkant hochformat handy", "en": "tiktok reels youtube instagram vertical portrait phone captions",
+              "it": "tiktok reels youtube instagram verticale telefono didascalie", "ru": "tiktok reels youtube instagram вертикальный телефон титры",
+              "zh": "抖音 tiktok reels youtube instagram 竖屏 手机", "ja": "tiktok reels youtube instagram 縦 スマホ テロップ",
+              "ko": "틱톡 tiktok reels youtube instagram 세로 휴대폰 자막"},
+    "export": {"de": "speichern rendern auflösung dateigrösse mb qualität discord ordner", "en": "save render resolution file size mb quality discord folder",
+               "it": "salvare renderizzare risoluzione dimensione file mb qualità discord cartella",
+               "ru": "сохранить рендер разрешение размер файла мб качество discord папка", "zh": "保存 渲染 分辨率 文件大小 质量 文件夹",
+               "ja": "保存 書き出し 解像度 ファイルサイズ 画質 フォルダー", "ko": "저장 렌더링 해상도 파일 크기 화질 폴더"}}
+
+
+def also(page: str) -> str:
+    """The other words for ``page``: the language shown, German and English."""
+    return " ".join(ALSO[page][code] for code in dict.fromkeys((i18n.current(), "de", "en")))
+
+
+def search(query: str, entries) -> list:
+    """The pages (palette.Entry) that ``query`` finds, best first: a hit in the title counts twice, and what only looks like a
+    typo is left out where something really has the word."""
+    memo, found, need = {}, [], (len(query.split()) + 1) // 2
+    for least in dict.fromkeys((0, need)):                 # nothing has every word: half of them
+        for i, e in enumerate(entries):
+            s = palette.score(query, e, memo, least)
+            if s:
+                title = palette.score(query, palette.Entry(e.kind, e.id, e.title, words=i18n.other(e.title)), memo)
+                found.append((s >= 2 or least, s + title, -i, e.id))
+        if found:
+            break
+    sure = [f for f in found if f[0]] or found
+    return [key for _sure, _s, _i, key in sorted(sure, key=lambda f: f[1:3], reverse=True)]
+
 
 def column_qss(c: dict, px, radius: int) -> str:
     return f"""
@@ -47,11 +125,13 @@ QToolButton#page:checked {{ color: {c['head']}; border-bottom-color: {c['accent'
 QFrame#panel QPushButton#entry {{ background: transparent; border: none; border-radius: {radius}px; padding: 7px 8px; text-align: left;
     color: {c['fg']}; }}
 QFrame#panel QPushButton#entry:hover {{ background: {c['hover']}; color: {c['head']}; }}
+QToolButton#pin {{ background: transparent; border: none; border-radius: {radius}px; padding: 6px; }}
+QToolButton#pin:hover {{ background: {c['hover']}; }}
 """
 
 
 class PageButton(QToolButton):
-    """One of the four: sign above word."""
+    """One of the four: sign above word; or of the pinned ones: the word."""
 
     def __init__(self, word: str, tip: str):
         super().__init__()
@@ -97,16 +177,48 @@ class PageBar(QFrame):
             self._lay.setStretchFactor(b, b.need())
 
 
+class PinBar(QFrame):
+    """The pinned pages in a second row, so the four above never move."""
+
+    def __init__(self, group, picked):
+        super().__init__()
+        self.setObjectName("pages")
+        self.btns = {}
+        self._lay = QHBoxLayout(self)
+        self._lay.setContentsMargins(4, 0, 4, 0)
+        self._lay.setSpacing(0)
+        for key, word in SHORT.items():
+            b = self.btns[key] = PageButton(_(word), _(TITLES[key]))
+            b.setParent(self)
+            b.setToolButtonStyle(Qt.ToolButtonTextOnly)
+            b.clicked.connect(lambda _c=False, k=key: picked(k))
+            b.hide()
+            group.addButton(b)
+
+    def show_pins(self, pins):
+        for b in self.btns.values():
+            self._lay.removeWidget(b)
+            b.hide()
+        for key in pins:
+            self._lay.addWidget(self.btns[key], 1)
+            self.btns[key].show()
+        self.setVisible(bool(pins))
+
+
 class ColumnMixin:
     def _column_init(self):
+        kept = self._layout.get("pins")
+        self.pins = list(dict.fromkeys(k for k in kept if isinstance(k, str) and k in TITLES))[:PINS] if isinstance(kept, list) else []
+        self._found = None                  # page → what the search knows of it (built with the first letter)
         kept = self._layout.get("page")
         self.page = kept if isinstance(kept, str) and kept in SECTIONS else "censor"
         self._back = "more" if self.page in TITLES else None      # where „Zurück“ leads (None: one of the four)
         self._fits = {}                     # section → does it fit just now (without an entry: it always does)
 
     def _column_head(self, colours):
-        """The four buttons, and below them the head of a page of „Mehr“."""
+        """The four buttons, the pinned ones, and below them the head of a page of „Mehr“."""
         self.page_bar = PageBar(colours, self.ratio, self.pick_page)
+        self.pin_bar = PinBar(self.page_bar.group, self.pick_page)
         self.page_head = QFrame()
         self.page_head.setObjectName("pagehead")
         lay = QVBoxLayout(self.page_head)
@@ -124,23 +236,43 @@ class ColumnMixin:
         self.page_title.setWordWrap(True)
         lay.addWidget(self.back_btn)
         lay.addWidget(self.page_title)
-        return self.page_bar, self.page_head
+        return self.page_bar, self.pin_bar, self.page_head
 
     def _column_body(self, lay):
         """The list of „Mehr“, and what a page says that has nothing to show."""
-        self.more_list, self.more_btns = QFrame(), {}
-        rows = QVBoxLayout(self.more_list)
-        rows.setContentsMargins(8, 4, 8, 10)
+        self.more_list, self.more_btns, self.pin_btns, self.found_btns = QFrame(), {}, {}, {}
+        self._more_rows, self._more_heads = {}, []
+        rows = self._more_lay = QVBoxLayout(self.more_list)
+        rows.setContentsMargins(8, 10, 8, 10)
         rows.setSpacing(0)
+        self.more_search = QLineEdit()
+        self.more_search.setPlaceholderText(_("Funktion suchen …"))
+        self.more_search.setToolTip(_("Findet jede Funktion rechts, auch unter anderen Wörtern (Strg+F)."))
+        self.more_search.setClearButtonEnabled(True)
+        self.more_search.setFocusPolicy(Qt.ClickFocus)
+        self.more_search.textChanged.connect(self._more_show)
+        self.more_search.returnPressed.connect(self._more_first)
+        line = QHBoxLayout()
+        line.setContentsMargins(6, 0, 6, 0)
+        line.addWidget(self.more_search)
+        rows.addLayout(line)
         for group, entries in MORE:
             head = QLabel(_(group).upper())
             head.setProperty("class", "section")
             head.setContentsMargins(6, 10, 0, 4)
             rows.addWidget(head)
+            self._more_heads.append(head)
             for key, title in entries:
-                b = self.more_btns[key] = self._btn(rows, _(title), lambda _c=False, k=key: self.pick_page(k))
-                b.setObjectName("entry")
-                b.setCursor(Qt.PointingHandCursor)
+                self._more_row(key, _(title), self.more_btns)
+        for key, word, _sign, _tip in BUTTONS[:-1]:                # found by the search, not listed: they have their button
+            self._more_row(key, _(word), self.found_btns)
+        self._more_order = [rows.itemAt(i).widget() for i in range(1, rows.count())]
+        self.more_none = QLabel(_("Nichts gefunden"))
+        self.more_none.setProperty("class", "dim")
+        self.more_none.setContentsMargins(6, 12, 6, 0)
+        rows.addWidget(self.more_none)
+        self._more_show()
+        self._pins_show()
         self.page_empty = QLabel("")
         self.page_empty.setProperty("class", "dim")
         self.page_empty.setWordWrap(True)
@@ -155,6 +287,97 @@ class ColumnMixin:
         lay.addWidget(self.more_list)
         lay.addWidget(self.page_empty)
         lay.addLayout(line)
+
+    def _more_row(self, key, title, btns):
+        """One line of the list: the page, and the pin at its end."""
+        row = self._more_rows[key] = QFrame()
+        lay = QHBoxLayout(row)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(0)
+        b = btns[key] = self._btn(lay, title.replace("&", "&&"), lambda _c=False, k=key: self.pick_page(k))
+        b.setObjectName("entry")
+        b.setCursor(Qt.PointingHandCursor)
+        b.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        if key in TITLES:
+            pin = self.pin_btns[key] = QToolButton()
+            pin.setObjectName("pin")
+            pin.setIconSize(QSize(14, 14))
+            pin.setFocusPolicy(Qt.NoFocus)
+            pin.setCursor(Qt.PointingHandCursor)
+            pin.clicked.connect(lambda _c=False, k=key: self.toggle_pin(k))
+            lay.addWidget(pin)
+        self._more_lay.addWidget(row)
+
+    # ---- the search
+    def _more_entries(self) -> list:
+        """What the search knows of each page: its title, the program's own words on its controls (never a text of the user's) and
+        the words of ``ALSO`` – so a control is found from the day it is there."""
+        if self._found is None:
+            self._found = []
+            for key in (k for k in SECTIONS if k in self._more_rows):              # the first four win where two are as good
+                title = _(TITLES[key]) if key in TITLES else self.page_bar.btns[key].word
+                words = {also(key), i18n.other(title)}
+                for sec in (self.sections[s] for s in SECTIONS[key]):
+                    for w in sec.findChildren(QAbstractButton) + sec.findChildren(QLabel) + sec.findChildren(QComboBox):
+                        if isinstance(w, QLabel) and w.wordWrap():
+                            continue                               # an explanation, not a name
+                        for text in ([w.itemText(i) for i in range(w.count())] if isinstance(w, QComboBox) else [w.text() or w.toolTip().split(" – ")[0]]):
+                            text = text.replace("&&", "&")
+                            if i18n.is_program_text(text):
+                                words |= {text, i18n.other(text)}
+                self._found.append(palette.Entry("page", key, title, words=" ".join(sorted(words))).prepare())
+        return self._found
+
+    def _more_show(self, *_a):
+        """The list in its groups – or, while something is typed, what was found, best first."""
+        query = self.more_search.text().strip()
+        hits = self.more_hits = search(query, self._more_entries()) if query else []
+        for w in self._more_order:
+            self._more_lay.removeWidget(w)
+        order = [self._more_rows[k] for k in hits] if query else self._more_order
+        for i, w in enumerate(order + [w for w in self._more_order if w not in order], 1):
+            self._more_lay.insertWidget(i, w)
+        for head in self._more_heads:
+            head.setVisible(not query)
+        for key, row in self._more_rows.items():
+            row.setVisible(key in hits if query else key in TITLES)
+        self.more_none.setVisible(bool(query) and not hits)
+
+    def _more_first(self):
+        if self.more_hits:
+            self.pick_page(self.more_hits[0])
+
+    def search_functions(self):
+        """Strg+F: the search of „Mehr“, wherever the user is."""
+        if self._fullscreen is not None:
+            self.toggle_fullscreen()
+        self.insp_btn.setChecked(True)
+        self.set_page("more")
+        self.insp_area.verticalScrollBar().setValue(0)
+        self.more_search.setFocus()
+        self.more_search.selectAll()
+
+    # ---- the pins
+    def toggle_pin(self, key: str):
+        if key in self.pins:
+            self.pins.remove(key)
+        elif key in TITLES and len(self.pins) < PINS:
+            self.pins.append(key)
+        self._pins_show()
+        self._layout_changed()
+
+    def _pins_show(self):
+        self.pin_bar.show_pins(self.pins)
+        full = len(self.pins) >= PINS
+        for key, b in self.pin_btns.items():
+            on = key in self.pins
+            b.setIcon(qt_icons.icon("pinned" if on else "pin", self.colours["head" if on else "dim"], self.colours["head"],
+                                    self.colours["fg_dis"], size=14, ratio=self.ratio))
+            b.setEnabled(on or not full)
+            tip = (_("Oben nicht mehr anheften") if on else _("Höchstens zwei – zuerst eine andere Nadel lösen.") if full
+                   else _("Oben anheften: eigener Knopf unter den vier"))
+            b.setToolTip(tip)
+            b.setAccessibleName(f"{_(TITLES[key])} – {tip}")
 
     # ---- what is seen
     def _fit(self, key: str, on: bool):
@@ -177,7 +400,10 @@ class ColumnMixin:
     def _page_show(self):
         for key in self.sections:
             self._section_show(key)
-        self.page_bar.btns[self.page if self.page in self.page_bar.btns else "more"].setChecked(True)
+        own = self.pin_bar.btns if self.page in self.pins else self.page_bar.btns
+        own[self.page if self.page in own else "more"].setChecked(True)
+        if self.page != "more":
+            self.more_search.clear()
         self.more_list.setVisible(self.page == "more")
         self.page_title.setText(_(TITLES.get(self.page, "")) if self.page in TITLES else "")
         self.page_title.setVisible(self.page in TITLES)
