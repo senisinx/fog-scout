@@ -176,6 +176,7 @@ class LoadoutsCard:
         self._loadout_board = None           # the board of the round on display (loadouts.Board) or None
         self._loadout_gen = None             # … read for this map (worker.watch_gen)
         self._loadout_key, self._loadout_at = None, None     # (picture, x, y) for the last board / window / settings
+        self._loadout_usual = None           # FSC-0104: (what it holds for, box) where they last stood at DBD's list
         self.loadouts_win = None
         if IS_WIN:
             try:
@@ -266,6 +267,18 @@ class LoadoutsCard:
         win.set_picture(pic, key)
         win.opacity = o.get("loadouts_opacity", o["opacity"])
         self.worker.loadouts_rect = self._el_show("loadouts", win, x, y, win.size)
+        if not sample:
+            self._loadout_usual = (self._loadouts_where(game), (int(x), int(y), *win.size))
+
+    def _loadouts_where(self, game) -> tuple:
+        o = self.settings["overlay"]
+        return (game, o.get("loadouts_pos", "hud"), o.get("loadouts_scale"), o.get("loadouts_style"), extras_of(o))
+
+    def _loadouts_usual(self, game):
+        """FSC-0104: where the loadouts will stand once they are read, as in the last round (the same window and
+        settings) – what is in their way there stands aside from the start instead of jumping then; or None."""
+        known = getattr(self, "_loadout_usual", None)
+        return known[1] if known and self._loadouts_on() and known[0] == self._loadouts_where(game) else None
 
     # ---- settings and dragging
     def _loadouts_dragged(self, x, y) -> None:
