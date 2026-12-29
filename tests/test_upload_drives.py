@@ -691,13 +691,13 @@ def _entries(folder):
 def test_a_file_in_use_is_not_deleted_by_hand(tmp_path, rel, which):
     r, folder, said = _by_hand(tmp_path)
     r.protect({"queued": [rel], "open": [str(folder / rel)], "not known yet": None}[which])
-    r._command(*(("clip_delete", "a.mp4") if rel == REL else ("delete", (1.0, "r.mkv"))))
+    r._command(*(("clip_delete", ("a.mp4",)) if rel == REL else ("delete", (1.0, "r.mkv"))))
     assert all((folder / n).exists() for n in ("r.mkv", "pre.mkv", REL)) and _entries(folder) == (["r.mkv"], ["a.mp4"])
     [d] = [d for kind, d in said if kind == "warn"]
     assert ("a.mp4" if rel == REL else "r.mkv") in d["text"]
     assert ("Warteschlange" if which == "not known yet" else "Editor") in d["text"]
     r.protect(())
-    r._command(*(("clip_delete", "a.mp4") if rel == REL else ("delete", (1.0, "r.mkv"))))
+    r._command(*(("clip_delete", ("a.mp4",)) if rel == REL else ("delete", (1.0, "r.mkv"))))
     assert not (folder / rel).exists() and _entries(folder) == (([], ["a.mp4"]), (["r.mkv"], []))[rel == REL]
 
 
@@ -706,7 +706,7 @@ def test_a_file_that_is_just_being_deleted_by_hand_is_not_queued(tmp_path, monke
     r, _folder, _said = _by_hand(tmp_path)
     seen, delete = [], recindex.fsops.delete_inside
     monkeypatch.setattr(recindex.fsops, "delete_inside", lambda *a: (seen.append(r.deleting(rel)), delete(*a)))
-    r._command(*(("clip_delete", "a.mp4") if rel == REL else ("delete", (1.0, "r.mkv"))))
+    r._command(*(("clip_delete", ("a.mp4",)) if rel == REL else ("delete", (1.0, "r.mkv"))))
     assert seen and all(seen) and not r.deleting(rel)
 
 
@@ -718,7 +718,7 @@ def test_by_hand_only_files_of_the_programs_kinds_are_deleted(tmp_path):
     obsrec.save_clips(obsrec.clips_dir(str(folder)), [obsrec.Clip(file="notes.txt", t=1.0, kind="clip")])
     r._command("delete", (1.0, "notes.txt"))
     r._command("delete", (2.0, "x.mkv"))
-    r._command("clip_delete", "notes.txt")
+    r._command("clip_delete", ("notes.txt",))
     assert (folder / "notes.txt").exists() and (folder / "Clips" / "notes.txt").exists() and not (folder / "x.mkv").exists()
 
 
@@ -726,8 +726,8 @@ def test_by_hand_only_files_of_the_programs_kinds_are_deleted(tmp_path):
 def test_the_recorder_knows_what_is_in_use_before_it_deletes(kind):
     order = []
     app = types.SimpleNamespace(_ask=lambda *a, **k: True, _rec_protect=lambda: order.append("in use"), recorder=types.SimpleNamespace(
-        delete=lambda *a: order.append("delete"), delete_clip=lambda *a: order.append("delete")),
-        _clip_selected=lambda: obsrec.Clip(file="a.mp4"), _rec_selected=lambda: obsrec.Recording(t=1.0, file="r.mkv"),
+        meant=lambda _rel: None, delete=lambda *a: order.append("delete"), delete_clip=lambda *a: order.append("delete")),
+        _clip_rel=RecordingsTab._clip_rel, _clip_selected=lambda: obsrec.Clip(file="a.mp4"), _rec_selected=lambda: obsrec.Recording(t=1.0, file="r.mkv"),
         _clip_delete=None, _rec_delete=None)
     (RecordingsTab._clip_delete if kind == "clip" else RecordingsTab._rec_delete)(app)
     assert order == ["in use", "delete"]

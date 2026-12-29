@@ -7478,4 +7478,5 @@ T = {
     "Leiste (eine Zeile oben)": "バー（上部に1行）",   # FSC-0089
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "バーは上部中央に表示されます。「独自の位置」で別の場所に置けます。",
+    "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "何も削除していません：{file} はもう存在しないか、別のファイルに変わっています。",
 }

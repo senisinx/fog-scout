@@ -1722,15 +1722,20 @@ class RecordingsTab:
         except OSError as e:
             self._log(_("Kann {path} nicht öffnen: {error}", path=path, error=e), "Fehler")
 
-    def _clip_delete(self):
-        c = self._clip_selected()
-        if c is None:
-            return
-        if not self._ask(_("Clip löschen"), _("{file} von der Platte löschen?", file=c.file), self._clip_delete,
+    def _clip_delete(self, asked=None):
+        """``asked`` = (clip, Recorder.meant of its file): what the question named – the yes counts for exactly that, whatever is
+        marked by then."""
+        if asked is None:
+            c = self._clip_selected()
+            if c is None:
+                return
+            asked = c, self.recorder.meant(self._clip_rel(c))
+        c, meant = asked
+        if not self._ask(_("Clip löschen"), _("{file} von der Platte löschen?", file=c.file), lambda: self._clip_delete(asked),
                          ok_text=_("Löschen"), danger=True):
             return
         self._rec_protect()                              # FSC-0073: what is in use now, not at the last tick
-        self.recorder.delete_clip(c.file)
+        self.recorder.delete_clip(c.file, meant)
 
     def _clip_open_folder(self):
         folder = self.recorder.folder()
@@ -1999,15 +2004,19 @@ class RecordingsTab:
             self._stats_toggle_farming([r.t], file=r.file)
             self._rec_dirty = True
 
-    def _rec_delete(self):
-        r = self._rec_selected()
-        if r is None:
-            return
-        if not self._ask(_("Aufnahme löschen"), _("{file} von der Platte löschen?", file=r.file), self._rec_delete,
+    def _rec_delete(self, asked=None):
+        """``asked`` as in _clip_delete."""
+        if asked is None:
+            r = self._rec_selected()
+            if r is None:
+                return
+            asked = r, self.recorder.meant(r.file)
+        r, meant = asked
+        if not self._ask(_("Aufnahme löschen"), _("{file} von der Platte löschen?", file=r.file), lambda: self._rec_delete(asked),
                          ok_text=_("Löschen"), danger=True):
             return
         self._rec_protect()                              # (as in _clip_delete)
-        self.recorder.delete(r.t, r.file)
+        self.recorder.delete(r.t, r.file, meant)
 
     def _rec_clip(self, at=None, seen=None, r=None):
         """1.5.1: the clip editor for the marked recording (its own top-level window; several may be open).
