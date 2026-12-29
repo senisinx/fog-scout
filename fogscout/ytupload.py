@@ -1028,7 +1028,7 @@ class Uploader(threading.Thread):
             self._untold = set(self.told)                 # FSC-0021: the index may not have the link
             if old:
                 for j in self.jobs:
-                    j.ended = bool(j.session)
+                    j.ended = j.ended or bool(j.session)
             if old or self._hold_all or (self.store and sound != self._sound_row(self._began)):
                 self._hold_jobs()
             elif self.store:
@@ -1585,23 +1585,49 @@ class Uploader(threading.Thread):
             if not path:
                 return
         with open_source(self.folder, path, job.ident, hold=True) as fh:
-            st = os.fstat(fh.fileno())
-            job.ident = job.ident or identity(st)
+            self._bind(job, "ident", fh)
             self._proof(job)
             if job.look:
                 if not self._length_fits(job, path):
                     raise YouTubeError(_("der Clip ist vielleicht nicht geschnitten – bitte ansehen und von Hand neu einreihen"), "file")
                 job.look = False
-            copied = self._sound_copy(job, path, st.st_size)
+            copied = self._sound_copy(job, path, os.fstat(fh.fileno()).st_size)
             if not copied:                                # the file that was looked at, still held
                 self._send(job, fh, job.ident)
         if copied:
             try:
                 with open_source(self.cache, os.path.join(self.cache, job.copy), job.copy_ident, hold=True) as fh:
+                    self._bind(job, "copy_ident", fh)
                     self._send(job, fh, job.copy_ident)
             finally:
                 if self._trash:                           # sent to the end: it could not go while it was held
                     self._empty_trash()
+
+    def _bind(self, job: Job, which: str, fh):
+        """FSC-0073: the open file was found to be the one of ``job`` – from now on, and in the queue's file, everything that
+        is known of it counts: an older version stored less (fsops.same_file)."""
+        now = identity(os.fstat(fh.fileno()))
+        if getattr(job, which) != now:
+            setattr(job, which, now)
+            if not self._queue_changed():
+                raise NotStored()
+
+    def _index(self, clip: bool) -> list:
+        """FSC-0073: the entries of the index of the clips or the recordings. One that is locked, or not there now, is no
+        answer: the job waits for it, however long."""
+        try:
+            if clip:
+                path = os.path.join(obsrec.clips_dir(self.folder), obsrec.CLIPS_INDEX)
+                entries = obsrec.load_clips(obsrec.clips_dir(self.folder), strict=True)
+            else:
+                path = os.path.join(self.folder, obsrec.INDEX)
+                entries = obsrec.load_index(self.folder, strict=True)
+            if entries or not os.stat(path).st_size:      # (read as empty, but not empty: it was away for a moment)
+                return entries
+        except OSError:
+            pass
+        raise YouTubeError(_("der Aufnahme-Index ist gerade nicht lesbar") if self._folder_answers() else
+                           _("Aufnahmeordner nicht da"), "wait")
 
     def _proof(self, job: Job):
         """FSC-0073: what the queue's file says of the sound of an earlier start's upload is not believed: the index
@@ -1614,10 +1640,10 @@ class Uploader(threading.Thread):
             return
         if clip:
             name = os.path.basename(job.rel)
-            of = [c for c in obsrec.load_clips(obsrec.clips_dir(self.folder), strict=True) if c.file == name]
+            of = [c for c in self._index(True) if c.file == name]
             job.mix = job.mix and bool(of) and all(c.mix for c in of)
         else:
-            of = [(r.extra or {}).get("tracks") for r in obsrec.load_index(self.folder, strict=True) if r.file == job.rel]
+            of = [(r.extra or {}).get("tracks") for r in self._index(False) if r.file == job.rel]
             sure = bool(of) and type(of[0]) is int and of[0] > 0 and all(n == of[0] for n in of)
             job.tracks = of[0] if sure else 0
         job.known = True
@@ -1629,7 +1655,7 @@ class Uploader(threading.Thread):
         if job.kind != "clip":
             return True
         name = os.path.basename(job.rel)
-        clips = [c for c in obsrec.load_clips(obsrec.clips_dir(self.folder), strict=True) if c.file == name]
+        clips = [c for c in self._index(True) if c.file == name]
         if clips and all(c.kind == "clip" for c in clips):      # its length was chosen in the editor
             return True
         seconds = min((c.seconds for c in clips), default=0)    # FSC-0073: entries that differ: the shortest one counts

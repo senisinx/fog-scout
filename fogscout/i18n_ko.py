@@ -7334,6 +7334,8 @@ T = {
         'YouTube가 업로드를 확인해 주지 않습니다',
     'die Datei ist gerade nicht lesbar':
         '지금은 파일을 읽을 수 없습니다',
+    'der Aufnahme-Index ist gerade nicht lesbar':
+        '지금은 녹화 색인을 읽을 수 없습니다',
     'die Warteschlange ist gerade nicht lesbar':
         '지금은 대기열을 읽을 수 없습니다',
     'Tageskontingent aufgebraucht':

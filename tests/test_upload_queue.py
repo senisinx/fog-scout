@@ -1704,7 +1704,7 @@ def test_an_upload_of_now_is_not_measured_and_the_mark_outlives_a_start(small, t
     assert _videos(small) == 1 and not d.told("failed")
 
 
-@pytest.mark.parametrize("how", [{"kind": None}, {"seconds": 0.0}, {"entry": "A.mp4"}])
+@pytest.mark.parametrize("how", [{"seconds": 0.0}, {"entry": "b.mp4"}, {"entry": "A.mp4"}])
 def test_an_old_clip_without_a_length_to_compare_with_stays(small, tmp_path, monkeypatch, how):
     d = _older(tmp_path, monkeypatch, 15.0, **how)
     d.run()

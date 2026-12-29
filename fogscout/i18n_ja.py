@@ -7334,6 +7334,8 @@ T = {
         'YouTube がアップロードを確認しません',
     'die Datei ist gerade nicht lesbar':
         '今はファイルを読み取れません',
+    'der Aufnahme-Index ist gerade nicht lesbar':
+        '今は録画の索引を読み取れません',
     'die Warteschlange ist gerade nicht lesbar':
         '今は待機リストを読み取れません',
     'Tageskontingent aufgebraucht':

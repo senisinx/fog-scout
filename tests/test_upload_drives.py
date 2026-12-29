@@ -9,8 +9,8 @@ import pytest
 
 from fogscout import obsrec, recindex, ytupload as yt
 import test_upload_queue
-from test_upload_queue import REL, Desk, _clip_entry, _linking, _links, _yt_of
-from test_upload_rest import _lock_index
+from test_upload_queue import REL, Desk, _clip_entry, _linking, _links, _measures, _videos, _yt_of
+from test_upload_rest import _lock_index, _put_in_its_place, _sounds, _stored, born
 
 fake, small = test_upload_queue.fake, test_upload_queue.small
 MB = 1024 ** 2
@@ -414,3 +414,113 @@ def test_a_stored_link_that_does_not_say_which_file_waits_for_its_own_folder(sma
     app.choose(_cfg(False, a, ""))
     app.pump()
     assert _yt_of(d) == "vid" and _links(d) == []
+
+
+# ------------------------------------------------------------------ an index that cannot be read says nothing
+ROUND = ("round", "r.mkv", {"tracks": 0b11111}, {"extra": {"tracks": 0b11111}}, {"extra": {}})
+CLIP = ("clip", REL, {"mix": True}, {"mix": True}, {"mix": False})
+
+
+@pytest.mark.parametrize("how", ["locked", "missing", "gone while it is read"])
+@pytest.mark.parametrize("kind, rel, row, entry, other", [ROUND, CLIP])
+def test_a_stored_upload_waits_for_an_index_that_cannot_be_read(small, tmp_path, monkeypatch, kind, rel, row, entry, other, how):
+    made = _sounds(monkeypatch)
+    _stored(tmp_path, rel, kind=kind, **row).index(kind, os.path.basename(rel), **entry)
+    d = Desk(tmp_path, one_sound=True, sources=("dbd",))
+    away, real = [True], recindex._open_index
+
+    def look(path, strict):
+        if away[0]:
+            raise PermissionError(13, "locked") if how == "locked" else FileNotFoundError(2, "gone")
+        return real(path, strict)
+    monkeypatch.setattr(recindex, "_open_index", look)
+    index = os.path.join(d.folder, obsrec.INDEX) if kind == "round" else \
+        os.path.join(obsrec.clips_dir(d.folder), obsrec.CLIPS_INDEX)
+    if how == "missing":
+        os.rename(index, index + ".x")
+    for _i in range(3 * yt.MAX_ATTEMPTS):
+        d.tick()
+    [job] = d.up.jobs
+    assert job.attempts == 0 and small.inserts == 0 and not made and not d.told("failed") and "Index" in d.up.status
+    away[0] = False
+    if how == "missing":
+        os.rename(index + ".x", index)
+    d.run()
+    assert _videos(small) == 1 == len(made)
+
+
+@pytest.mark.parametrize("kind, rel, row, entry, other", [ROUND, CLIP])
+@pytest.mark.parametrize("empty", [False, True])
+def test_an_index_that_can_be_read_and_proves_no_sound_ends_the_upload(small, tmp_path, monkeypatch, kind, rel, row, entry, other, empty):
+    made = _sounds(monkeypatch)
+    _stored(tmp_path, rel, kind=kind, **row).index(kind, *(() if empty else (os.path.basename(rel),)), **other)
+    d = Desk(tmp_path, one_sound=True, sources=("dbd",))
+    d.run()
+    assert small.inserts == 0 and not made and not d.up.jobs and [x["rel"] for x in d.told("failed")] == [rel]
+
+
+def test_the_length_of_a_clip_waits_for_its_index_too(small, tmp_path, monkeypatch):
+    _measures(monkeypatch, 15.0)
+    d, real, away = Desk(tmp_path), obsrec.load_clips, [True]
+    os.makedirs(obsrec.clips_dir(d.folder))
+    _clip_entry(d, kind="instant", seconds=15.0)
+    d.up.add(d.job(kind="clip", look=True))
+
+    def load(*a, **k):
+        if away[0]:
+            raise PermissionError(13, "locked")
+        return real(*a, **k)
+    monkeypatch.setattr(obsrec, "load_clips", load)
+    for _i in range(3 * yt.MAX_ATTEMPTS):
+        d.tick()
+    assert d.up.jobs[0].attempts == 0 and small.inserts == 0
+    away[0] = False
+    d.run()
+    assert _videos(small) == 1
+
+
+# ------------------------------------------------------------------ what an earlier version stored
+@pytest.mark.parametrize("turned", [False, True])
+def test_uploads_taken_over_from_the_settings_keep_that_their_end_went_out(small, tmp_path, turned):
+    rows = [{"rel": REL, "ident": "1-1", "session": "https://www.googleapis.com/upload/youtube/v3/videos?upload_id=x", "size": 9},
+            {"rel": REL, "ident": "1-1", "ended": True}]
+    d = Desk(tmp_path, rows[::-1] if turned else rows)
+    assert [(j.rel, j.ended) for j in d.up.jobs] == [(REL, True)]
+    d.up.release({REL: d.job().ident})
+    d.run()
+    assert small.inserts == 0 and [x["maybe"] for x in d.told("failed")] == [True]
+
+
+@born
+def test_an_upload_stored_with_less_of_its_file_is_bound_to_the_very_file_from_the_first_piece_on(small, tmp_path, monkeypatch):
+    d = Desk(tmp_path)
+    full = d.job().ident
+    d.up.add(d.job(ident="-".join(full.split("-")[:2])))
+    seen, send = [], yt.start_upload
+
+    def start(*a):
+        with open(d.store, encoding="utf-8") as fh:
+            seen.append(json.load(fh)["jobs"][0]["ident"])
+        return send(*a)
+    monkeypatch.setattr(yt, "start_upload", start)
+    monkeypatch.setattr(yt, "TICK_BUDGET_S", 0.0)             # one piece at a time
+    d.tick()
+    assert seen == [full] and d.up.jobs and small.inserts == 1
+    _put_in_its_place(os.path.join(d.folder, REL))
+    d.run()
+    assert not _videos(small) and [x["rel"] for x in d.told("failed")] == [REL]
+
+
+@born
+def test_a_copy_stored_with_less_of_its_file_is_bound_to_the_very_file_too(small, tmp_path, monkeypatch):
+    made = _sounds(monkeypatch)
+    d = Desk(tmp_path, one_sound=True, sources=("dbd",))
+    d.index("round", "r.mkv", extra={"tracks": 0b11111})
+    monkeypatch.setattr(yt, "TICK_BUDGET_S", 0.0)
+    d.up.add(d.job("r.mkv", kind="round", tracks=0b11111))
+    d.tick()
+    [job] = d.up.jobs
+    full = job.copy_ident
+    job.copy_ident = "-".join(full.split("-")[:2])
+    d.tick()
+    assert job.copy_ident == full and len(made) == 1 and small.inserts == 1

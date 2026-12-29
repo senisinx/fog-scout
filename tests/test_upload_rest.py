@@ -431,8 +431,7 @@ def test_the_sound_of_a_stored_round_is_the_one_of_its_entry(small, tmp_path, mo
 def test_a_stored_upload_whose_entry_proves_no_sound_stays(small, tmp_path, monkeypatch, kind, rel, row, entry):
     made = _sounds(monkeypatch)
     d = _stored(tmp_path, rel, kind=kind, **row)
-    if entry is not None:
-        d.index(kind, os.path.basename(rel), **entry)
+    d.index(kind, os.path.basename(rel) if entry is not None else "other" + os.path.splitext(rel)[1], **(entry or {}))
     d = Desk(tmp_path, one_sound=True, sources=("dbd",))
     d.run()
     assert small.inserts == 0 and not made and [x["rel"] for x in d.told("failed")] == [rel]

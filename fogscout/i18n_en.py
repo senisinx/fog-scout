@@ -5793,6 +5793,8 @@ EN = {
         'YouTube does not confirm the upload',
     'die Datei ist gerade nicht lesbar':
         'the file cannot be read right now',
+    'der Aufnahme-Index ist gerade nicht lesbar':
+        'the recordings index cannot be read right now',
     'die Warteschlange ist gerade nicht lesbar':
         'the queue cannot be read right now',
     'Tageskontingent aufgebraucht':

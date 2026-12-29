@@ -393,6 +393,8 @@ def _kept(s) -> list:
 def test_6_a_copy_is_not_sent_when_it_could_not_be_made_today(fake, tmp_path, five_tracks, monkeypatch, rel, change):
     kept = _kept(_half_sent(fake, monkeypatch, tmp_path, five_tracks, **({} if "/" in rel else {"rel": rel})))
     kept[0].update(change)
+    if rel == "r.mkv":                                        # and so says its entry
+        obsrec.save_index(str(tmp_path / "rec"), [obsrec.Recording(t=1.0, file=rel, extra=change)])
     s = _Sound(tmp_path, five_tracks, rel=rel, jobs=kept)
     s.tick()
     assert not s.told("done") and s.told("failed") and s.copies() == [] and fake.sessions["s1"]["done"] == ""
@@ -402,6 +404,7 @@ def test_6_a_copy_is_not_sent_when_it_could_not_be_made_today(fake, tmp_path, fi
 def test_6_a_copy_for_no_source_at_all_is_not_sent(fake, tmp_path, five_tracks, monkeypatch):
     kept = _kept(_half_sent(fake, monkeypatch, tmp_path, five_tracks, rel="r.mkv"))
     kept[0]["copy_mix"] = ""
+    obsrec.save_index(str(tmp_path / "rec"), [obsrec.Recording(t=1.0, file="r.mkv", extra={"tracks": 0b11111})])
     s = _Sound(tmp_path, five_tracks, rel="r.mkv", jobs=kept, sources=())
     s.tick()
     assert not s.told("done") and s.told("failed") and s.copies() == []

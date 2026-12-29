@@ -7334,6 +7334,8 @@ T = {
         'YouTube не подтверждает загрузку',
     'die Datei ist gerade nicht lesbar':
         'файл сейчас не читается',
+    'der Aufnahme-Index ist gerade nicht lesbar':
+        'индекс записей сейчас не читается',
     'die Warteschlange ist gerade nicht lesbar':
         'очередь сейчас не читается',
     'Tageskontingent aufgebraucht':
