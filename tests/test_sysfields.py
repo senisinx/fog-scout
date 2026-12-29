@@ -241,6 +241,28 @@ def test_the_preview_shows_the_overlays_fields_else_made_up_ones_without_hwinfo(
     assert set(preview.HWINFO_ONLY) <= set(preview.SAMPLE_SNAPSHOT)
 
 
+@pytest.mark.parametrize("view", sysview.VIEWS)
+def test_the_preview_keeps_the_picture_of_a_view_until_its_fields_change(view):
+    """The preview of the overlay page stopped with an error for every view that is a picture: its key held a list."""
+    o, drawn_with = dict(DEFAULTS["overlay"]), []
+
+    def shown(snap):
+        fields = sysview.shown(sysinfo.fields_of(snap))
+
+        def pic(h, mw):
+            drawn_with.append(fields)
+            return sysview.draw(view, snap, None, max(int(h * sysview.WIDTH), int(mw)), fields=fields)
+        out, _rect = preview.layers(1720, 720, o, "right", [[("SYSTEM", sysinfo.DIM)]], None, None, "", {}, 0.36,
+                                    hud_pic=(pic, sysview.look_key(view, snap, fields, None, 0)))
+        return next(img for name, img, _x, _y in out if name == "hud")
+
+    preview._CACHE.pop("hud", None)
+    small = shown(Snapshot(t=1, **BARE))
+    times = len(drawn_with)
+    assert times and shown(Snapshot(t=1, **BARE)).size == small.size and len(drawn_with) == times      # kept
+    assert shown(Snapshot(t=1, **NVIDIA)).size != small.size and len(drawn_with) > times                # other fields
+
+
 # ------------------------------------------------------------------ what Windows tells
 class FakeGdi:
     """gdi32 with made-up cards: {handle: (name, own memory, adapter type, temperature, power) or None (asked: error)}."""

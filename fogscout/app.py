@@ -1669,7 +1669,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             phist = self._charts_sys if len(self._charts_sys.rows) >= 2 else sysview.sample_history()
             hud_pic = ((lambda h, mw: sysview.draw(view, psnap, phist if view == "curves" else None,
                                                    max(int(h * sysview.WIDTH), int(mw)), True, accent_rgba(accent), pfields)),
-                       (view, repr(psnap), sorted(pfields), accent, len(phist.rows)))
+                       sysview.look_key(view, psnap, pfields, accent, len(phist.rows)))
         chart_items = charts_samples(o, self._sys_show()[1]) if o.get("show_charts", False) else []       # 1.57.73: made-up values
         layout_ch = ((lambda gh, avail: charts_picture(o, chart_items, gh, avail, accent, bool(self.overlay.editing)))
                      if chart_items else None)

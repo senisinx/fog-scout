@@ -323,7 +323,7 @@ class SysInfo:
             hist = self._charts_sys if len(self._charts_sys.rows) >= 2 or not forced else sysview.sample_history()
         width = max(int(height * sysview.WIDTH), int(min_w))
         backdrop = True                                    # these views need their dark area to be read
-        key = ("sysview", view, width, repr(snap), sorted(fields), len(hist.rows) if hist is not None else 0,
+        key = ("sysview", width, *sysview.look_key(view, snap, fields), len(hist.rows) if hist is not None else 0,
                hist.rows[-1][0] if hist is not None and hist.rows else 0, self.hud.editing, style.get("accent"))
         if key != getattr(self.hud, "_key", None):
             from .overlay_render import add_border

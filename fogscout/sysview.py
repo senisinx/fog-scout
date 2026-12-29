@@ -84,6 +84,11 @@ def _pairs(f) -> list:
             if set(line[1:]) & f]
 
 
+def look_key(view: str, snap, fields, *rest) -> tuple:
+    """What a picture of ``view`` depends on – hashable: the preview keeps its pictures under it."""
+    return (view, repr(snap), tuple(sorted(fields)), *rest)
+
+
 def size(view: str, width: int, fields=ALL) -> tuple:
     """(w, h) of ``view`` at ``width`` px with ``fields`` – for any readings; the height is 0 when none of them is one
     the view draws."""
