@@ -15,8 +15,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.12", "3.14"]
-        part: [1, 2, 3]
+        python: ["3.12"]
+        variant: ["as is", "window", "plain", "none"]
+        part: [1, 2]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
@@ -31,10 +32,18 @@ jobs:
           python -m pip install --require-hashes --only-binary=:all: -r requirements-pip.txt
           python -m pip install --require-hashes --only-binary=:all: -r requirements.txt
           python -m pip install -r requirements-dev.txt
+      - name: variant
+        run: |
+          case "${{ matrix.variant }}" in
+            window) sed -i 's/QTimer.singleShot(50, self.strip, self._strip_in_view)/QTimer.singleShot(50, self, self._strip_in_view)/' fogscout/qt_clip.py;;
+            plain) sed -i 's/QTimer.singleShot(50, self.strip, self._strip_in_view)/QTimer.singleShot(50, self._strip_in_view)/' fogscout/qt_clip.py;;
+            none) sed -i 's/QTimer.singleShot(50, self.strip, self._strip_in_view)/pass/' fogscout/qt_clip.py;;
+          esac
+          git diff --stat -- fogscout; grep -n "_strip_in_view)" fogscout/qt_clip.py || true
       - name: repeat
         run: |
           ulimit -c unlimited
-          end=$((SECONDS + 900)); n=0
+          end=$((SECONDS + 660)); n=0
           while [ $SECONDS -lt $end ] && [ -z "$(ls /tmp/core.* 2>/dev/null)" ]; do
             n=$((n + 1))
             python -m pytest -q --timeout=300 --timeout-method=thread -n 4 tests/test_quick_share.py tests/test_export_for.py \
