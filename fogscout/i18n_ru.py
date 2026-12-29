@@ -7485,4 +7485,23 @@ T = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "Полоса стоит сверху посередине. «Своя позиция» ставит её в другое место.",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "Ничего не удалено: файла {file} больше нет или теперь это другой файл.",
+    # FSC-0096
+    'Kontakt':
+        'Контакты',
+    'Fragen, Fehler und Ideen: auf Discord an {name} oder auf GitHub.':
+        'Вопросы, ошибки и идеи: в Discord пользователю {name} или на GitHub.',
+    'Namen kopieren':
+        'Копировать имя',
+    'Discord-Profil öffnen':
+        'Открыть профиль Discord',
+    'GitHub öffnen':
+        'Открыть GitHub',
+    'Kopiert: {name}':
+        'Скопировано: {name}',
+    'Kopiert den Discord-Namen. In Discord unter „Freunde hinzufügen“ einfügen.':
+        'Копирует имя в Discord. В Discord вставьте его в «Добавить друга».',
+    'Öffnet das Discord-Profil im Browser. Du musst dort bei Discord angemeldet sein.':
+        'Открывает профиль Discord в браузере. Там нужно войти в Discord.',
+    'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
+        'Открывает в браузере страницу GitHub для ошибок и идей. Текст из «Копировать диагностику» (страница «Журнал») помогает найти причину.',
 }

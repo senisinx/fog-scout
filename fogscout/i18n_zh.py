@@ -7485,4 +7485,23 @@ T = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "横条位于顶部中间。“自定义位置”可将其放到别处。",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "未删除任何内容：{file} 已不存在，或现在已是另一个文件。",
+    # FSC-0096
+    'Kontakt':
+        '联系方式',
+    'Fragen, Fehler und Ideen: auf Discord an {name} oder auf GitHub.':
+        '问题、错误和建议：在 Discord 上联系 {name}，或在 GitHub 上反馈。',
+    'Namen kopieren':
+        '复制名称',
+    'Discord-Profil öffnen':
+        '打开 Discord 个人资料',
+    'GitHub öffnen':
+        '打开 GitHub',
+    'Kopiert: {name}':
+        '已复制：{name}',
+    'Kopiert den Discord-Namen. In Discord unter „Freunde hinzufügen“ einfügen.':
+        '复制 Discord 名称。在 Discord 的“添加好友”中粘贴。',
+    'Öffnet das Discord-Profil im Browser. Du musst dort bei Discord angemeldet sein.':
+        '在浏览器中打开 Discord 个人资料。需要先在那里登录 Discord。',
+    'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
+        '在浏览器中打开 GitHub 上反馈错误和建议的页面。“复制诊断信息”（日志页面）的文本有助于查找原因。',
 }

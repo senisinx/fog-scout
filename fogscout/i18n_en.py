@@ -5919,4 +5919,23 @@ EN = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "The bar stands at the top in the middle. “Own position” puts it somewhere else.",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "Nothing deleted: {file} is no longer there or is a different file by now.",
+    # FSC-0096
+    'Kontakt':
+        'Contact',
+    'Fragen, Fehler und Ideen: auf Discord an {name} oder auf GitHub.':
+        'Questions, bugs and ideas: on Discord to {name} or on GitHub.',
+    'Namen kopieren':
+        'Copy name',
+    'Discord-Profil öffnen':
+        'Open Discord profile',
+    'GitHub öffnen':
+        'Open GitHub',
+    'Kopiert: {name}':
+        'Copied: {name}',
+    'Kopiert den Discord-Namen. In Discord unter „Freunde hinzufügen“ einfügen.':
+        'Copies the Discord name. In Discord, paste it under “Add Friend”.',
+    'Öffnet das Discord-Profil im Browser. Du musst dort bei Discord angemeldet sein.':
+        'Opens the Discord profile in the browser. You must be signed in to Discord there.',
+    'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
+        'Opens the page for bugs and ideas on GitHub in the browser. The text from “Copy diagnostics” (Log page) helps to find the cause.',
 }

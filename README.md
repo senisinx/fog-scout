@@ -85,6 +85,7 @@ If you record other people's voices, for example from Discord, everyone in the c
 ## Report a problem
 
 - **Bugs and ideas:** [open an issue](https://github.com/senisinx/fog-scout/issues) and paste the text from "Copy diagnostics" (Log page).
+- **Contact:** `senisin` on Discord, or the page above.
 - **Debug pictures** can show player names. Look at them before you share them.
 - **Security problems:** please report them privately, see [`SECURITY.md`](SECURITY.md).
 

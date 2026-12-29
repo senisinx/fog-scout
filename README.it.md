@@ -87,6 +87,7 @@ Se registri le voci di altre persone, per esempio da Discord, tutti i partecipan
 ## Segnalare un problema
 
 - **Errori e idee:** [apri una issue](https://github.com/senisinx/fog-scout/issues) e incolla il testo di «Copia diagnostica» (pagina Registro).
+- **Contatti:** `senisin` su Discord oppure la pagina qui sopra.
 - **Le immagini di debug** possono mostrare nomi di giocatori. Guardale prima di condividerle.
 - **Problemi di sicurezza:** segnalali in privato, vedi [`SECURITY.md`](SECURITY.md).
 

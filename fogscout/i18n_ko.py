@@ -7485,4 +7485,23 @@ T = {
     "Die Leiste steht oben in der Mitte. „Eigene Position“ stellt sie woanders hin.":
         "막대는 위쪽 가운데에 있습니다. ‘사용자 지정 위치’로 다른 곳에 둘 수 있습니다.",
     "Nichts gelöscht: {file} ist nicht mehr da oder inzwischen eine andere Datei.": "삭제된 항목이 없습니다: {file}이(가) 더 이상 없거나 이제 다른 파일입니다.",
+    # FSC-0096
+    'Kontakt':
+        '연락처',
+    'Fragen, Fehler und Ideen: auf Discord an {name} oder auf GitHub.':
+        '질문, 오류, 아이디어: Discord의 {name} 또는 GitHub로 알려 주세요.',
+    'Namen kopieren':
+        '이름 복사',
+    'Discord-Profil öffnen':
+        'Discord 프로필 열기',
+    'GitHub öffnen':
+        'GitHub 열기',
+    'Kopiert: {name}':
+        '복사됨: {name}',
+    'Kopiert den Discord-Namen. In Discord unter „Freunde hinzufügen“ einfügen.':
+        'Discord 이름을 복사합니다. Discord의 ‘친구 추가’에 붙여 넣으세요.',
+    'Öffnet das Discord-Profil im Browser. Du musst dort bei Discord angemeldet sein.':
+        '브라우저에서 Discord 프로필을 엽니다. 브라우저에서 Discord에 로그인되어 있어야 합니다.',
+    'Öffnet die Seite für Fehler und Ideen auf GitHub im Browser. Der Text aus „Diagnose kopieren“ (Seite Log) hilft beim Suchen.':
+        '브라우저에서 오류와 아이디어를 위한 GitHub 페이지를 엽니다. ‘진단 정보 복사’(로그 페이지)의 텍스트가 원인을 찾는 데 도움이 됩니다.',
 }
