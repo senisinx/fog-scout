@@ -648,7 +648,7 @@ def test_a_round_that_begins_while_the_upload_is_counted_stops_it(small, tmp_pat
     assert _videos(small) == 1
 
 
-@pytest.mark.parametrize("found", [Event("detected", {}), Event("match_start", {}), Event("queue", {"what": "search"}),
+@pytest.mark.parametrize("found", [Event("detected", {}), Event("match_loading", {}), Event("match_start", {}), Event("queue", {"what": "search"}),
                                    Event("queue", {"what": "found"})])
 def test_what_the_detection_found_counts_before_the_window_comes_to_it(small, tmp_path, monkeypatch, found):
     d = _desk(tmp_path, tmp_path / "rec")

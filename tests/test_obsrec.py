@@ -1406,6 +1406,37 @@ def test_the_banner_names_the_recording_started_at_the_loading_screen(obs, tmp_p
     assert r.active is None
 
 
+def test_the_recording_starts_with_the_loading_screen_and_waits_for_the_banner_from_the_spawn_on(obs, tmp_path):
+    """FSC-0102: with the replay buffer running OBS begins the file seconds after the start – they are in the loading screen."""
+    r, _posted = _recorder(obs, str(tmp_path), pre=False)
+    starts = lambda: [k for k, _d in obs.requests].count("StartRecord")      # noqa: E731
+    r._command("early", {"t": 100.0})
+    assert starts() == 1 and r.active["early"]
+    r.active["since"] -= obsrec.EARLY_WAIT_S - 5                              # a long loading screen
+    r._command("early", {"t": 130.0, "spawn": True})
+    r.active["since"] -= 60
+    r._watchdog()
+    r._command("early_off", None)                                             # the match has begun: a lobby look means nothing
+    r._command("start", {"t": 160.0, "label": "Coal Tower"})
+    assert starts() == 1 and not r.active["early"] and r.active["t"] == 160.0
+    r._finish({})
+    assert [x.label for x in obsrec.load_index(str(tmp_path))] == ["Coal Tower"]
+    r._command("early", {"t": 300.0, "spawn": True})                          # OBS was not there at the loading screen
+    assert starts() == 2 and r.active["spawn"]
+
+
+def test_a_loading_screen_that_leads_back_to_the_lobby_ends_its_recording(obs, tmp_path):
+    r, _posted = _recorder(obs, str(tmp_path), pre=False)
+    r._command("early_off", None)                                             # nothing on air
+    r._command("early", {"t": 100.0, "role": "killer"})
+    r._command("early_off", None)
+    [rec] = obsrec.load_index(str(tmp_path))
+    assert r.active is None and rec.label == "Match nicht gestartet" and os.path.exists(os.path.join(str(tmp_path), rec.file))
+    r._command("start", {"t": 200.0, "label": "A"})                           # a round on air is not touched
+    r._command("early_off", None)
+    assert r.active["label"] == "A"
+
+
 def test_a_recording_from_the_loading_screen_without_a_banner_is_filed_as_it_is(obs, tmp_path, monkeypatch):
     folder = str(tmp_path)
     r, posted = _recorder(obs, folder, pre=False)

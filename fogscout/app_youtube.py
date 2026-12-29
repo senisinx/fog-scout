@@ -291,7 +291,7 @@ class YouTubeUpload:
             return True
         with self.events.mutex:
             waiting = [e for e in self.events.queue if not isinstance(e, tuple)]       # worker.Event
-        return any(e.kind in ("detected", "match_start") or e.kind == "queue" and e.data.get("what") in ("search", "found")
+        return any(e.kind in ("detected", "match_loading", "match_start") or e.kind == "queue" and e.data.get("what") in ("search", "found")
                    for e in waiting)
 
     _yt_up = frozenset()                 # rels in the queue whose video is up: only the playlist is still to come
