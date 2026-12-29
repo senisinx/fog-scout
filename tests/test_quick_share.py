@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from fogscout import clipedit, encoders, obsrec  # noqa: E402
 
 pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
+import shiboken6  # noqa: E402
 from PySide6.QtCore import QPoint, Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QHBoxLayout, QScrollArea, QWidget  # noqa: E402
@@ -65,6 +66,9 @@ def shared(qapp, tmp_path, settings, view):
     for win in made:
         win.close()
     zoom._pump(qapp, lambda: not qt_clip._SAVES, 30)
+    for win in made:                    # else they live until Python ends, where Qt is gone first: a crash after the last test
+        if shiboken6.isValid(win):
+            shiboken6.delete(win)
 
 
 def _frames(path, *seconds):
