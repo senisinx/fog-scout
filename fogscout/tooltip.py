@@ -240,7 +240,7 @@ TIPS = {
     "FPS-Verlauf (HWiNFO)":
         "Die FPS der letzten zehn Minuten – nur, wenn HWiNFO läuft (wie bei den Systemwerten).",
     "GPU-Temperatur":
-        "Die Temperatur der Grafikkarte in den letzten zehn Minuten (NVIDIA).",
+        "Die Temperatur der Grafikkarte in den letzten zehn Minuten.",
     "CPU-Last":
         "Die Auslastung des Prozessors in den letzten zehn Minuten.",
     "„Läuft gerade“: Titel, Interpret und Cover":
@@ -261,6 +261,11 @@ TIPS = {
     "Zeile FPS (HWiNFO)":
         "Zeile in den Systemwerten an/aus: die Bilder pro Sekunde, nur wenn HWiNFO sie misst (gelesen aus "
         "HWiNFOs Shared Memory, nie aus dem Spiel). Standard aus.",
+    "Stärkster CPU-Kern (Last)":
+        "Der Prozessorkern mit der meisten Last. DBD nutzt nur wenige Kerne – einer kann voll sein, während die "
+        "CPU-Last niedrig aussieht. Von HWiNFO, sonst von Windows. Gilt für jede Darstellung. Standard aus.",
+    "CPU-Leistung in Watt (HWiNFO)":
+        "Was der Prozessor gerade verbraucht, nur mit HWiNFO. Gilt für jede Darstellung. Standard aus.",
     "Als neue Vorlage speichern":                                                                # FSC-0082
         "Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben "
         "unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.",

@@ -1704,10 +1704,10 @@ T = {
         'Новое с версии {version}',
     'sofort':
         'сразу',
-    'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen.':
-        'HWiNFO не запущен: нет температуры CPU, мощности CPU, ядер и FPS.',
-    'Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen in dieser Runde.':
-        'Системные данные: HWiNFO не запущен — в этом раунде нет температуры CPU, мощности CPU, ядер и FPS.',
+    'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung und FPS fehlen.':
+        'HWiNFO не запущен: нет температуры CPU, мощности CPU и FPS.',
+    'Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung und FPS fehlen in dieser Runde.':
+        'Системные данные: HWiNFO не запущен — в этом раунде нет температуры CPU, мощности CPU и FPS.',
     'Vorwoche {value}':
         'прошлая неделя: {value}',
     '{n} Pkt.':
@@ -2847,8 +2847,22 @@ T = {
         'Сбросить свой размер и поворот',
     'Kartenbild ersetzen …':
         'Заменить изображение карты…',
-    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. GPU-Werte von NVIDIA (Treiber), CPU-Temperatur nur mit HWiNFO („Shared Memory Support“ an) – kein eigener Treiber.':
-        'В чёрной полосе, пока в матче на экране карта. Данные GPU — от NVIDIA (драйвер), температура CPU только с HWiNFO (включена «Shared Memory Support») — без собственного драйвера.',
+    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. Das meiste kommt von Windows und vom NVIDIA-Treiber. CPU-Temperatur, CPU-Leistung, Hotspot und FPS misst nur HWiNFO („Shared Memory Support“ an). Fehlt ein Wert, fehlt auch sein Feld. FPS zeigen auch Steam und die Xbox Game Bar, ohne HWiNFO.':
+        'В чёрной полосе, пока в матче на экране карта. Большая часть данных — от Windows и драйвера NVIDIA. Температуру CPU, мощность CPU, hotspot и FPS измеряет только HWiNFO (включена «Shared Memory Support»). Если значения нет, нет и его поля. FPS показывают также Steam и Xbox Game Bar, без HWiNFO.',
+    'Stärkster CPU-Kern (Last)':
+        'Самое загруженное ядро CPU (нагрузка)',
+    'CPU-Leistung in Watt (HWiNFO)':
+        'Мощность CPU в ваттах (HWiNFO)',
+    'In jeder Darstellung':
+        'В любом виде',
+    'KERN MAX':
+        'ЯДРО МАКС',
+    '{n} % Leistung':
+        '{n} % мощности',
+    'Der Prozessorkern mit der meisten Last. DBD nutzt nur wenige Kerne – einer kann voll sein, während die CPU-Last niedrig aussieht. Von HWiNFO, sonst von Windows. Gilt für jede Darstellung. Standard aus.':
+        'Ядро процессора с наибольшей нагрузкой. DBD использует лишь несколько ядер: одно может быть загружено полностью, хотя общая нагрузка CPU кажется низкой. Из HWiNFO, иначе из Windows. Действует для любого вида. По умолчанию выключено.',
+    'Was der Prozessor gerade verbraucht, nur mit HWiNFO. Gilt für jede Darstellung. Standard aus.':
+        'Сколько процессор потребляет сейчас, только с HWiNFO. Действует для любого вида. По умолчанию выключено.',
     'Standard (wie ausgeliefert)':
         'Стандарт (как в поставке)',
     'Fenster {size}':
@@ -6360,8 +6374,8 @@ T = {
         'FPS за последние десять минут – только при запущенном HWiNFO (как у системных значений).',
     'Die Kills jeder Killer-Runde von heute, die neueste hell – aus den Match-Daten der Stats-Seite.':
         'Убийства в каждом раунде за убийцу сегодня, последний – светлым; из данных матчей страницы статистики.',
-    'Die Temperatur der Grafikkarte in den letzten zehn Minuten (NVIDIA).':
-        'Температура видеокарты за последние десять минут (NVIDIA).',
+    'Die Temperatur der Grafikkarte in den letzten zehn Minuten.':
+        'Температура видеокарты за последние десять минут.',
     'Die oben rechts gezählten Punkte je Kategorie deiner Rolle, voll bei 10 000 – braucht das Zählen der Punkte (Einstellungen → Erkennung).':
         'Очки, подсчитанные справа вверху, по категориям твоей роли, полные при 10 000 – нужен подсчёт очков (Настройки → Распознавание).',
     'Dunkle Fläche hinter den Diagrammen':

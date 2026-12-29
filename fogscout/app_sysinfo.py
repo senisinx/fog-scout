@@ -122,6 +122,7 @@ class SysInfo:
     def _hud_init(self):
         self.sysmon = sysinfo.SysMonitor()
         self.sysmon.start()
+        self._sys_places = sysinfo.Places()           # FSC-0074: which values have a field, for card and charts
         self.selfload = selfload.SelfLoad()           # 1.11.3: what the program itself costs (own process only)
         self.media = media.MediaWatcher()
         self.media.start()
@@ -202,8 +203,30 @@ class SysInfo:
             self._hwinfo_since, self._hwinfo_told = now, False
         elif not getattr(self, "_hwinfo_told", False) and now - since >= HWINFO_WAIT_S:
             self._hwinfo_told = True
-            self._log(_("Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen in "
+            self._log(_("Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung und FPS fehlen in "
                         "dieser Runde."), "System")
+
+    def _sys_now(self) -> tuple:
+        """(the readings of now, the fields with a place – sysinfo.Places), the same for the card, the charts and the
+        preview."""
+        return self._sys_places.view(self.sysmon.snapshot, (self._hist or {}).get("t"))
+
+    def _sys_show(self) -> tuple:
+        """_sys_now, or made-up values while nothing is read (preview, "Overlay testen") – those of HWiNFO only
+        when it runs."""
+        if time.time() - self.sysmon.snapshot.t < 3:
+            return self._sys_now()
+        from .preview import sample_snapshot
+        snap = sample_snapshot(self.sysmon.hwinfo_seen or sysinfo.hwinfo_shares())
+        return snap, sysinfo.fields_of(snap)
+
+    def _hud_content(self, snap, fields) -> tuple:
+        """(text rows, fields of the view) of the system values; no rows: there is nothing to show."""
+        boxes = self.settings["overlay"].get("hud_rows")
+        view, fields = self._hud_view(), sysview.shown(fields, boxes)
+        if view == "rows":
+            return sysinfo.hud_rows(snap, boxes, fields), fields
+        return ([[(_("SYSTEMWERTE"), sysinfo.DIM)]] if sysview.size(view, 240, fields)[1] else []), fields
 
     def _hud_place(self, gx, gy, gw, gh, show: bool):
         """Show/hide the system values; returns (side, height) when they take the top of a bar."""
@@ -220,11 +243,11 @@ class SysInfo:
         if self._hist is not None and self._sysrec is not None and sys_on and time.time() - snap.t < 3:
             self._sysrec.add(snap)
         forced = getattr(self, "_forced", False)            # "Overlay testen" (1.2.8): every element, sample values
-        if on and forced and time.time() - snap.t >= 3:
-            from .preview import sample_snapshot
-            snap = sample_snapshot()
-        rows = sysinfo.hud_rows(snap, self.settings["overlay"].get("hud_rows")) if on else []
-        self._hud_snap = snap                               # 1.57.75: what a picture view (sysview) draws
+        rows = []
+        if on:
+            snap, fields = self._sys_show() if forced else self._sys_now()
+            rows, fields = self._hud_content(snap, fields)
+            self._hud_shown = snap, fields                  # 1.57.75: what a picture view (sysview) draws
         if on and self._hud_view() == "curves":
             self._charts_sys.add(self.sysmon.snapshot)      # the last ten minutes of readings (charts.SystemHistory)
         editing = on and self.overlay.editing          # 1.64.1: always draggable while moving, like the music
@@ -288,24 +311,24 @@ class SysInfo:
 
     def _hud_render(self, rows, height, look, style, min_w: int = 0):
         """The system values into their window at ``height`` (the size setting in px): the text rows, or the view
-        picked (sysview: Kurven / Messleisten / Zwei Zeilen – one size for a height, drawn again only when a value
+        picked (sysview: Kurven / Messleisten / Zwei Zeilen – one size for a height and its fields, drawn again only when a value
         shown, the size or the look changed). Returns (w, h)."""
         view = self._hud_view()
-        if view == "rows":
+        snap, fields = getattr(self, "_hud_shown", None) or self._sys_now()
+        if view == "rows" or not sysview.size(view, 240, fields)[1]:       # moving with nothing read yet: the name
             return self.hud.render(rows, height, look=look, min_w=min_w, **style)
-        snap = getattr(self, "_hud_snap", None) or self.sysmon.snapshot
         forced = getattr(self, "_forced", False) or self.overlay.editing
         hist = None
         if view == "curves":
             hist = self._charts_sys if len(self._charts_sys.rows) >= 2 or not forced else sysview.sample_history()
         width = max(int(height * sysview.WIDTH), int(min_w))
         backdrop = True                                    # these views need their dark area to be read
-        key = ("sysview", view, width, repr(snap), len(hist.rows) if hist is not None else 0,
+        key = ("sysview", width, *sysview.look_key(view, snap, fields), len(hist.rows) if hist is not None else 0,
                hist.rows[-1][0] if hist is not None and hist.rows else 0, self.hud.editing, style.get("accent"))
         if key != getattr(self.hud, "_key", None):
             from .overlay_render import add_border
             from .skin import accent_rgba
-            pic = sysview.draw(view, snap, hist, width, backdrop, accent_rgba(style.get("accent")))
+            pic = sysview.draw(view, snap, hist, width, backdrop, accent_rgba(style.get("accent")), fields)
             if self.hud.editing:
                 pic = add_border(pic, self.hud.edit_label)
             self.hud.set_picture(pic, key)

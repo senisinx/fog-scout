@@ -84,7 +84,8 @@ def opened(editor, settings):
         win = editor(path, mode=settings["clip_mode"], target_mb=settings["clip_target_mb"], on_setting=settings.__setitem__, **kw)
         win.purpose_now = lambda: settings["clip_purpose"]
         return win
-    return make
+    yield make
+    QGuiApplication.clipboard().clear()      # a file left there outlives the QApplication: Python crashed at its end
 
 
 @pytest.fixture

@@ -1623,7 +1623,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         """What the overlay tab's preview draws (1.64: every element, rendered like in the game): the screen DBD
         runs on (full screen) with the map + timer/record, the system values with "today" and the music
         card where the game would show them (preview.layers). Rendered again only when something changed."""
-        from . import preview, sysinfo
+        from . import preview
         o = self.settings["overlay"]
         _gx, _gy, gw, gh = self._game_rect()
         pic = None
@@ -1652,8 +1652,8 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         now = time.time()
         rows = []
         if sys_on:
-            snap = self.sysmon.snapshot
-            rows = sysinfo.hud_rows(snap if now - snap.t < 3 else preview.sample_snapshot(), o.get("hud_rows"))
+            psnap, pfields = self._sys_show()             # FSC-0074: the fields the overlay has now
+            rows, pfields = self._hud_content(psnap, pfields)
         today_rows = self._today_rows(now) if today else None
         hud_side = side if sys_on else ""
         music = preview.music_rows(self.media.now, now) if o.get("show_media", True) else None
@@ -1664,13 +1664,13 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         layout_lo = ((lambda oo, game: loadouts_placed(oo, game, LOADOUT_SAMPLE, bool(self.overlay.editing), True))
                      if o.get("show_loadouts", False) else None)    # 1.57: the loadouts with a made-up board
         hud_pic = None                                    # 1.57.75: the system values as a picture (sysview)
-        if sys_on and self._hud_view() != "rows":
-            view, psnap = self._hud_view(), (snap if now - snap.t < 3 else preview.sample_snapshot())
+        if rows and self._hud_view() != "rows":
+            view = self._hud_view()
             phist = self._charts_sys if len(self._charts_sys.rows) >= 2 else sysview.sample_history()
             hud_pic = ((lambda h, mw: sysview.draw(view, psnap, phist if view == "curves" else None,
-                                                   max(int(h * sysview.WIDTH), int(mw)), True, accent_rgba(accent))),
-                       (view, repr(psnap), accent, len(phist.rows)))
-        chart_items = charts_samples(o) if o.get("show_charts", False) else []       # 1.57.73: made-up values
+                                                   max(int(h * sysview.WIDTH), int(mw)), True, accent_rgba(accent), pfields)),
+                       sysview.look_key(view, psnap, pfields, accent, len(phist.rows)))
+        chart_items = charts_samples(o, self._sys_show()[1]) if o.get("show_charts", False) else []       # 1.57.73: made-up values
         layout_ch = ((lambda gh, avail: charts_picture(o, chart_items, gh, avail, accent, bool(self.overlay.editing)))
                      if chart_items else None)
         timer_items = (timers.sample(o) + ([timers.hook_sample()] if o.get("hook_row") else [])   # 1.57.116/121

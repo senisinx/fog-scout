@@ -1704,10 +1704,10 @@ T = {
         '{version} 以降の新機能',
     'sofort':
         '即時',
-    'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen.':
-        'HWiNFO が実行されていません：CPU 温度、CPU 電力、コア、FPS がありません。',
-    'Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen in dieser Runde.':
-        'システム値：HWiNFO が実行されていません – このラウンドでは CPU 温度、CPU 電力、コア、FPS がありません。',
+    'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung und FPS fehlen.':
+        'HWiNFO が実行されていません：CPU 温度、CPU 電力、FPS がありません。',
+    'Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung und FPS fehlen in dieser Runde.':
+        'システム値：HWiNFO が実行されていません – このラウンドでは CPU 温度、CPU 電力、FPS がありません。',
     'Vorwoche {value}':
         '先週 {value}',
     '{n} Pkt.':
@@ -2847,8 +2847,22 @@ T = {
         '個別サイズと回転をリセット',
     'Kartenbild ersetzen …':
         'マップ画像を置き換え…',
-    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. GPU-Werte von NVIDIA (Treiber), CPU-Temperatur nur mit HWiNFO („Shared Memory Support“ an) – kein eigener Treiber.':
-        'マッチ中にマップが表示されている間、黒帯に表示されます。GPU の値は NVIDIA（ドライバー）から、CPU 温度は HWiNFO 使用時のみ（「Shared Memory Support」をオン）– 独自のドライバーは使用しません。',
+    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. Das meiste kommt von Windows und vom NVIDIA-Treiber. CPU-Temperatur, CPU-Leistung, Hotspot und FPS misst nur HWiNFO („Shared Memory Support“ an). Fehlt ein Wert, fehlt auch sein Feld. FPS zeigen auch Steam und die Xbox Game Bar, ohne HWiNFO.':
+        'マッチ中にマップが表示されている間、黒帯に表示されます。ほとんどの値は Windows と NVIDIA ドライバーから取得します。CPU 温度、CPU 電力、ホットスポット、FPS を測定できるのは HWiNFO だけです（「Shared Memory Support」をオン）。値がない項目は表示されません。FPS は HWiNFO がなくても Steam や Xbox Game Bar で表示できます。',
+    'Stärkster CPU-Kern (Last)':
+        '最も負荷の高い CPU コア（負荷）',
+    'CPU-Leistung in Watt (HWiNFO)':
+        'CPU 電力（ワット、HWiNFO）',
+    'In jeder Darstellung':
+        'すべての表示形式',
+    'KERN MAX':
+        '最大コア',
+    '{n} % Leistung':
+        '電力 {n} %',
+    'Der Prozessorkern mit der meisten Last. DBD nutzt nur wenige Kerne – einer kann voll sein, während die CPU-Last niedrig aussieht. Von HWiNFO, sonst von Windows. Gilt für jede Darstellung. Standard aus.':
+        '最も負荷の高いプロセッサーコアです。DBD は少数のコアしか使わないため、CPU 負荷が低く見えても 1 つのコアが限界のことがあります。HWiNFO から、なければ Windows から取得します。すべての表示形式に適用されます。初期設定はオフです。',
+    'Was der Prozessor gerade verbraucht, nur mit HWiNFO. Gilt für jede Darstellung. Standard aus.':
+        'プロセッサーの現在の消費電力です。HWiNFO 使用時のみ。すべての表示形式に適用されます。初期設定はオフです。',
     'Standard (wie ausgeliefert)':
         '標準（初期状態）',
     'Fenster {size}':
@@ -6360,8 +6374,8 @@ T = {
         '直近 10 分間の FPS – HWiNFO が動いているときのみ（システム値と同じ）。',
     'Die Kills jeder Killer-Runde von heute, die neueste hell – aus den Match-Daten der Stats-Seite.':
         '今日のキラー各ラウンドのキル数、最新は明るい色 – 統計ページのマッチデータから。',
-    'Die Temperatur der Grafikkarte in den letzten zehn Minuten (NVIDIA).':
-        '直近 10 分間のグラフィックカード温度（NVIDIA）。',
+    'Die Temperatur der Grafikkarte in den letzten zehn Minuten.':
+        '直近 10 分間のグラフィックカード温度。',
     'Die oben rechts gezählten Punkte je Kategorie deiner Rolle, voll bei 10 000 – braucht das Zählen der Punkte (Einstellungen → Erkennung).':
         '右上で数えた役割別カテゴリーのポイント、10,000 で満タン – ポイント集計が必要（設定 → 認識）。',
     'Dunkle Fläche hinter den Diagrammen':

@@ -1288,10 +1288,10 @@ EN = {
     "Noch keine offiziellen Daten.": "No official data yet.",
     "Neu seit {version}": "New since {version}",
     "sofort": "instant",
-    "HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen.":
-        "HWiNFO is not running: CPU temperature, CPU power, cores and FPS are missing.",
-    "Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung, Kerne und FPS fehlen in dieser Runde.":
-        "System values: HWiNFO is not running – CPU temperature, CPU power, cores and FPS are missing in this round.",
+    'HWiNFO läuft nicht: CPU-Temperatur, CPU-Leistung und FPS fehlen.':
+        'HWiNFO is not running: CPU temperature, CPU power and FPS are missing.',
+    'Systemwerte: HWiNFO läuft nicht – CPU-Temperatur, CPU-Leistung und FPS fehlen in dieser Runde.':
+        'System values: HWiNFO is not running – CPU temperature, CPU power and FPS are missing in this round.',
     "Vorwoche {value}": "last week {value}",
     "{n} Pkt.": "{n} pts",
     "Montag bis jetzt gegenüber der Vorwoche (Mo–So); Custom und Farming zählen nicht.":
@@ -2229,10 +2229,22 @@ EN = {
     'Eigene Einstellungen dieser Map: {what}': 'Own settings of this map: {what}',
     'Eigene Grösse und Drehung zurücksetzen': 'Reset own size and rotation',
     'Kartenbild ersetzen …': 'Replace map picture …',
-    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. GPU-Werte von NVIDIA (Treiber), CPU-Temperatur nur '
-    'mit HWiNFO („Shared Memory Support“ an) – kein eigener Treiber.':
-        'In the black bar while the map is on screen in the match. GPU values from NVIDIA (driver), CPU temperature '
-        'only with HWiNFO ("Shared Memory Support" on) – no driver of its own.',
+    'Im schwarzen Rand, solange die Karte im Match zu sehen ist. Das meiste kommt von Windows und vom NVIDIA-Treiber. CPU-Temperatur, CPU-Leistung, Hotspot und FPS misst nur HWiNFO („Shared Memory Support“ an). Fehlt ein Wert, fehlt auch sein Feld. FPS zeigen auch Steam und die Xbox Game Bar, ohne HWiNFO.':
+        'In the black bar while the map is on screen in the match. Most of it comes from Windows and the NVIDIA driver. CPU temperature, CPU power, hot spot and FPS are measured by HWiNFO only ("Shared Memory Support" on). A value that is missing has no field. Steam and the Xbox Game Bar show FPS too, without HWiNFO.',
+    'Stärkster CPU-Kern (Last)':
+        'Busiest CPU core (load)',
+    'CPU-Leistung in Watt (HWiNFO)':
+        'CPU power in watts (HWiNFO)',
+    'In jeder Darstellung':
+        'In every look',
+    'KERN MAX':
+        'CORE MAX',
+    '{n} % Leistung':
+        '{n} % power',
+    'Der Prozessorkern mit der meisten Last. DBD nutzt nur wenige Kerne – einer kann voll sein, während die CPU-Last niedrig aussieht. Von HWiNFO, sonst von Windows. Gilt für jede Darstellung. Standard aus.':
+        'The processor core with the most load. DBD uses only a few cores – one can be full while the CPU load looks low. From HWiNFO, else from Windows. Counts for every look. Off by default.',
+    'Was der Prozessor gerade verbraucht, nur mit HWiNFO. Gilt für jede Darstellung. Standard aus.':
+        'What the processor draws right now, only with HWiNFO. Counts for every look. Off by default.',
     'Standard (wie ausgeliefert)': 'Standard (as delivered)',
     'Fenster {size}': 'window {size}',
     'alle Fenstergrössen': 'all window sizes',
@@ -4795,8 +4807,8 @@ EN = {
         'The FPS of the last ten minutes – only while HWiNFO runs (as with the system values).',
     'Die Kills jeder Killer-Runde von heute, die neueste hell – aus den Match-Daten der Stats-Seite.':
         "The kills of every killer round today, the newest light – from the stats page's match data.",
-    'Die Temperatur der Grafikkarte in den letzten zehn Minuten (NVIDIA).':
-        "The graphics card's temperature over the last ten minutes (NVIDIA).",
+    'Die Temperatur der Grafikkarte in den letzten zehn Minuten.':
+        'The graphics card\'s temperature over the last ten minutes.',
     'Die oben rechts gezählten Punkte je Kategorie deiner Rolle, voll bei 10 000 – braucht das Zählen der Punkte (Einstellungen → Erkennung).':
         'The points counted top right per category of your role, full at 10,000 – needs point counting (Settings → Detection).',
     'Dunkle Fläche hinter den Diagrammen':
