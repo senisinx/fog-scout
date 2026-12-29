@@ -2,18 +2,27 @@
 none is lost without a word, none is there twice – and a remembered box says so. The real windows, generated recordings;
 nothing is sent."""
 import os
+import random
 import sys
 
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from fogscout import clipedit, hudnames, obsrec  # noqa: E402
+from fogscout import clipedit, hudnames, keptboxes, obsrec  # noqa: E402
 
 A, B, C = [0.1, 0.1, 0.2, 0.1], [0.5, 0.5, 0.2, 0.2], [0.6, 0.1, 0.1, 0.1]
 AT = [1.0, 2.0]
 
 
 # ---- the rules, without a window
+def _kept_by(before, known=(), own=()):
+    """A window that opened with ``known``, shows ``before`` and put ``own`` into the list itself."""
+    keep = keptboxes.KeptBoxes([b for b in before if b in known], known)
+    keep.change(list(known), [b for b in before if b not in own], before)
+    keep.shows(keep.last)
+    return keep
+
+
 @pytest.mark.parametrize("kept, before, after, known, wanted", [
     ([A], [A], [A, B], [A], [A, B]),                       # drawn: remembered too
     ([A, C], [], [B], [A, C], [A, C, B]),                  # … beside those this clip does not have
@@ -32,19 +41,40 @@ AT = [1.0, 2.0]
 ], ids=str)
 def test_what_a_change_in_the_clip_does_to_the_remembered_boxes(kept, before, after, known, wanted):
     copy = [list(b) for b in kept]
-    assert clipedit.swap_kept(kept, clipedit.kept_changes(kept, before, after, known)) == wanted
-    assert kept == copy
+    own = [b for b in kept if b not in known]
+    keep = _kept_by(before, known, own)
+    new = keep.change(kept, before, after)
+    assert new == wanted and kept == copy
+    back = keep.went(new, after, before, True)                                      # undo: as before, redo: the same again
+    assert back == copy and keep.went(back, before, after, False) == wanted
 
 
 @pytest.mark.parametrize("before", [[A, B], [A + AT, B]], ids=["always", "for a while"])
 def test_a_box_that_is_not_wanted_any_more_goes(before):
-    assert clipedit.swap_kept([A, B, A], clipedit.kept_changes([A, B, A], before, [B], [A, B], forget=True)) == [B]
+    keep = keptboxes.KeptBoxes([A, B])
+    assert keep.change([A, B, A], before, [B], forget=True) == [B]
+    assert sorted(keep.went([B], [B], before, True)) == [A, B]                      # back, and not twice
+
+
+def test_one_change_takes_one_entry_and_the_nearest_one():
+    a, b = [0.1, 0.1, 0.2, 0.1], [0.1005, 0.1, 0.2, 0.1]
+    keep = keptboxes.KeptBoxes([a, b])
+    assert keep.change([a, b], [a, b], [a, C]) == [a, C]
+    keep = keptboxes.KeptBoxes([a, b])
+    assert keep.change([a, b], [a, b], [C, b]) == [C, b]
+
+
+@pytest.mark.parametrize("a, b, same", [(0.1, 0.100625, True), (0.1, 0.1006, True), (0.1, 0.1007, False)])
+def test_two_places_are_the_same_as_they_are_saved(a, b, same):
+    one, two = [a, 0.1, 0.1, 0.1], [b, 0.1, 0.1, 0.1]
+    assert clipedit.has_box([one], two) is clipedit.has_box([keptboxes.place(one)], keptboxes.place(two)) is same
 
 
 # ---- the windows
 pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
 from PySide6.QtCore import QPoint, Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
+from PySide6.QtWidgets import QVBoxLayout, QWidget  # noqa: E402
 
 from fogscout import project, qt_clip  # noqa: E402
 from fogscout.clipedit import Part  # noqa: E402
@@ -345,7 +375,8 @@ def test_the_compact_editor_has_the_label_and_the_cross(compact, settings):
     _click(win, middle)
     assert win.preview.boxes == [A, B] and win.preview.selected is None
     _click(win, cross)
-    assert win.preview.boxes == [B] and _kept(settings) == [A, B] and win.left_out() == [A]
+    assert win.preview.boxes == [B] and _kept(settings) == [A, B]
+    assert win.hand_over([A, B, C], False)["censor_boxes"] == [B, C]
     assert win._censor_args()["censor"] == [tuple(B)] and "nur in diesem Clip" in win.status.text()
 
 
@@ -354,21 +385,357 @@ def test_the_player_above_the_tiles_has_none(compact):
     assert compact([A], player_only=True).preview._tags() == []
 
 
-def test_the_big_editor_opens_without_what_the_compact_one_left_out(monkeypatch):
-    """„Grosser Editor …“ is the same clip."""
-    from types import SimpleNamespace
-    from fogscout import app_recordings, encoders, qt_editor
-    got = {}
+# ---- any order of changes, undo and redo
+PLACES = [[0.1, 0.1, 0.1, 0.1], [0.3, 0.1, 0.1, 0.1], [0.5, 0.5, 0.1, 0.1], [0.1005, 0.1, 0.1, 0.1], [0.100625, 0.1, 0.1, 0.1]]
 
-    class Window:
-        def __init__(self, *_a, **kw):
-            got.update(kw)
-    monkeypatch.setattr(qt_editor, "EditorWindow", Window)
-    monkeypatch.setattr(encoders, "from_settings", lambda _s: None)
-    memory = {"clip_censor_boxes": [A, B]}
-    app = SimpleNamespace(settings=SimpleNamespace(get=lambda k, d=None: memory.get(k, d), set=memory.__setitem__), qt=None,
-                          data_dir=".", root_dir=".", recorder=SimpleNamespace(folder=lambda: "."), _media_items=None,
-                          _editor_open=None, _log=None, _sound_known=None)
-    cls = next(c for c in vars(app_recordings).values() if isinstance(c, type) and "_clip_window" in vars(c))
-    win = cls._clip_window(app, SimpleNamespace(marks=[], extra={}, t=0), "a.mkv", without=[A])
-    assert got["censor_boxes"] == [B] and win.kept_now() == [A, B]
+
+class _Clip:
+    """The boxes of one window as the editor changes them; ``owned`` = the ones that have to be in the list."""
+
+    def __init__(self, kept):
+        self.keep, self.boxes, self.undo, self.redo = keptboxes.KeptBoxes(kept), [(list(b), None) for b in kept], [], []
+
+    def places(self):
+        return [b for b, _own in self.boxes]
+
+    def step(self, rnd, kept):
+        what, before, now = rnd.choice("add add drop move limit always undo undo redo".split()), self.places(), list(self.boxes)
+        if what in ("undo", "redo"):
+            here, there = (self.undo, self.redo) if what == "undo" else (self.redo, self.undo)
+            if not here:
+                return kept
+            there.append(self.boxes)
+            self.boxes = here.pop()
+            return self.keep.went(kept, before, self.places(), what == "undo")
+        if what == "add":
+            now.append((list(rnd.choice(PLACES)), True))
+        elif now:
+            i = rnd.randrange(len(now))
+            box, own = now[i]
+            if what == "drop":
+                del now[i]
+            elif what == "move":
+                listed = len(box) == 4 and clipedit.has_box(kept, keptboxes.place(box))
+                now[i] = (list(rnd.choice(PLACES)) + box[4:], own or listed or None)
+            else:
+                now[i] = (box[:4] + ([1.0, 2.0] if what == "limit" else []), own)
+        after = [b for b, _own in now]
+        if after == before:
+            return kept
+        self.undo, self.redo, self.boxes = self.undo + [self.boxes], [], now
+        return self.keep.change(kept, before, after)
+
+
+@pytest.mark.parametrize("windows", [1, 3])
+def test_no_order_of_changes_loses_a_box_or_puts_it_twice(monkeypatch, windows):
+    """Every box a window put or moved is remembered while it is there; all undone, what was remembered before is so again."""
+    for seed in range(1500):
+        monkeypatch.setattr(keptboxes, "_holds", [])
+        rnd = random.Random(seed)
+        first = [list(b) for b in rnd.sample(PLACES[:3], rnd.randint(0, 3))]
+        kept, clips = [list(b) for b in first], []
+        clips = [_Clip(kept) for _ in range(windows)]
+        for _ in range(16):
+            kept = rnd.choice(clips).step(rnd, kept)
+            missing = [b for c in clips for b, own in c.boxes if own and len(b) == 4 and not clipedit.has_box(kept, keptboxes.place(b))]
+            assert missing == [] and all(b not in kept[:i] for i, b in enumerate(kept)), seed
+        for clip in clips:
+            while clip.undo:
+                before, clip.boxes = clip.places(), clip.undo.pop()
+                kept = clip.keep.went(kept, before, clip.places(), True)
+        assert all(clipedit.has_box(kept, b) for b in first), seed
+        assert windows > 1 or kept == first, seed
+
+
+# ---- several boxes on each other, several windows
+def _index(win, box):
+    return next(i for i, b in enumerate(win.preview.boxes) if clipedit.has_box([b], box))
+
+
+def _delete(win, box):
+    win.preview.selected = _index(win, box)
+    win._remove_box()
+
+
+def _move(win, box, to):
+    """As the release of the mouse leaves it."""
+    i = _index(win, box)
+    win.preview.selected = i
+    win.preview.boxes[i] = list(to)
+    win.preview.boxes_changed.emit()
+
+
+def _next(opened):
+    return [[round(v, 4) for v in b] for b in opened().preview.boxes]
+
+
+@needs_ffmpeg
+def test_undo_of_a_box_dragged_onto_another_one_brings_back_both(opened, settings, qapp):
+    a, b = [0.3, 0.3, 0.1, 0.1], [0.0, 0.0, 0.1, 0.1]
+    win = opened([a, b])
+    zoom._mode(qapp, win, "censor")
+    at = win.preview._box_rect(a).center().toPoint()
+    zoom._drag(win, (at.x(), at.y()), (at.x() - 600, at.y() - 400))                 # into the corner, where the other one is
+    assert win.preview.boxes == [b, b] and _kept(settings) == [b]
+    win.undo()
+    assert win.preview.boxes == [a, b] and _next(opened) == [a, b]
+    win.redo()
+    assert _kept(settings) == [b]
+    win.undo()
+    assert _kept(settings) == [a, b]
+
+
+@needs_ffmpeg
+def test_of_two_boxes_on_each_other_the_one_that_stays_is_remembered(opened, settings):
+    win = opened([A])
+    win.preview.add_box(A)
+    _move(win, A, B)
+    assert win.preview.boxes == [B, A] and _next(opened) == [A, B]
+    win = opened([])
+    win.preview.add_box(A)
+    win.preview.add_box(A)
+    _limit(win, A)
+    assert len(win.preview.boxes[0]) == 6 and win.preview.boxes[1] == A and _next(opened) == [A]
+
+
+@needs_ffmpeg
+def test_undo_in_one_window_leaves_what_another_one_added(opened, settings):
+    one, two = opened([]), opened()
+    one._add_names_box()
+    names = _kept(settings)[0]
+    one.undo()
+    assert _kept(settings) == []
+    two._add_names_box()
+    one.redo()
+    one.undo()
+    assert two.preview.boxes and _next(opened) == [names]
+    one.redo()
+    two._remove_box()                                                              # now the first one has it still
+    assert one.preview.boxes and _next(opened) == [names]
+
+
+@needs_ffmpeg
+def test_undo_of_a_move_does_not_bring_back_what_another_window_moved_on(opened, settings):
+    one = opened([A])
+    _move(one, A, B)
+    two = opened()
+    _move(two, B, C)
+    assert _kept(settings) == [C]
+    one.undo()
+    assert one.preview.boxes == [A] and _next(opened) == [C]
+    one.redo()
+    assert _next(opened) == [C]
+
+
+@needs_ffmpeg
+def test_undo_leaves_a_box_that_another_window_moved_to_the_same_place(opened, settings):
+    one, two = opened([A]), opened()
+    one.preview.add_box(B)
+    _move(two, A, B)
+    one.undo()
+    assert two.preview.boxes == [B] and _next(opened) == [B]
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("change", [_delete, _limit, lambda win, box: _move(win, box, C)], ids=["deleted", "for a while", "moved"])
+def test_the_box_of_a_project_is_not_the_one_another_window_added(opened, settings, editor, qapp, change):
+    first = opened([])
+    first.preview.add_box(A)
+    path = first.path
+    first.save_project()
+    assert zoom._pump(qapp, lambda: not first._pdirty and (first._rec or {}).get("sha256"))
+    editor.close(first)
+    win = opened([], path, project=True)
+    assert win.preview.boxes == [A] and _kept(settings) == []
+    opened().preview.add_box(A)
+    change(win, A)
+    assert _next(opened) == [A]
+
+
+@needs_ffmpeg
+def test_a_box_dragged_next_to_another_one_takes_only_its_own_place_along(opened, settings, qapp):
+    a, b = [0.1, 0.1, 0.1, 0.1], [0.3, 0.1, 0.1, 0.1]
+    win = opened([a, b])
+    beside = [0.100625, 0.1, 0.1, 0.1]                                              # 319 of 1600 pixels to the left
+    _move(win, b, beside)
+    assert _next(opened) == [a]                                                    # to four digits the same place
+    win.preview.selected = 1
+    win.preview.boxes[1] = list(C)
+    win.preview.boxes_changed.emit()
+    assert _next(opened) == [a, C]
+
+
+# ---- from the compact editor into the big one
+class _App:
+    """As much of the App as shows a recording beside the table and opens the big editor from there."""
+
+    def __new__(cls, *_a):
+        from fogscout.app_recordings import RecordingsTab
+        return object.__new__(type("App", (cls, RecordingsTab), {}))
+
+    def __init__(self, tmp_path, settings):
+        from types import SimpleNamespace as N
+        self.settings = type("Settings", (dict,), {"set": lambda s, k, v: settings.__setitem__(k, v),
+                                                   "get": lambda s, k, d=None: settings.get(k, d)})()
+        self.folder = str(tmp_path / "rec")
+        os.makedirs(obsrec.clips_dir(self.folder))
+        self.data_dir, self.root_dir, self.wins = str(tmp_path / "data"), str(tmp_path), []
+        self.recorder = N(folder=lambda: self.folder)
+        self.host = QWidget()
+        QVBoxLayout(self.host)
+        self.host.content, self.host.set_content = None, self._show_beside
+        self.host.resize(900, 700)
+        self.host.show()
+        self.qt = N(host=lambda _m: self.host, _qss="")
+        self._hist, self._probe_seq, self.marked = None, {}, None
+        self._rec_jump = None
+
+    _claude_editor_key = _log = _rec_dirty = lambda self, *_a: None
+    _rec_on_display = _clips_as_tiles = _recs_as_tiles = lambda self: False
+    _rec_selected = _clip_selected = lambda self: self.marked
+    _editor_for = _rec_jump_take = lambda self, *_a: None
+    _clip_source = lambda self, c: c
+
+    def _show_beside(self, win):
+        self.host.content = win
+        self.host.layout().addWidget(win)
+
+    def _place(self):
+        from types import SimpleNamespace as N
+        return N(pack=lambda **_k: None), {}
+    _rec_preview_place = _clip_preview_place = _place
+
+    def _editor_show(self, win, *_a):
+        self.wins.append(win)
+
+    def beside(self, r, kind):
+        """The compact editor of ``r``, as the page builds it once its row is marked."""
+        self.marked = r
+        self._rec_preview_t, self._clip_preview_key = (r.t, r.file), r.file
+        path = os.path.join(obsrec.clips_dir(self.folder) if kind == "clip" else self.folder, r.file)
+        info = clipedit.probe(path)
+        if kind == "rec":
+            self._rec_preview_build(self.host, r, path, info)
+        else:
+            self._clip_preview_build(self.host, r, path, info)
+        return self.host.content
+
+
+@pytest.fixture(params=["rec", "clip"])
+def page(request, qapp, tmp_path, settings, monkeypatch, reg):
+    """(the App, its recordings a and b, a function: the compact editor's „Grosser Editor …“ → the big editor)."""
+    from types import SimpleNamespace as N
+    from fogscout import qt_editor
+    real = qt_editor.EditorWindow
+    monkeypatch.setattr(qt_editor, "EditorWindow", lambda *a, **kw: real(*a, registry=reg, **kw))
+    app, rows = _App(tmp_path, settings), []
+    for n, name in enumerate("ab"):
+        folder = obsrec.clips_dir(app.folder) if request.param == "clip" else app.folder
+        zoom._video(os.path.join(folder, name + ".mkv"))
+        rows.append(N(t=100.0 + n, file=name + ".mkv", marks=[], extra={}, kind="clip"))
+    made = []
+
+    def beside(r):
+        win = app.beside(r, request.param)
+        made.append(win)
+        assert zoom._pump(qapp, lambda: win.preview._img is not None, 30)
+        return win
+
+    def big(compact):
+        n = len(app.wins)
+        compact._expand()
+        assert len(app.wins) == n + 1
+        win = app.wins[-1]
+        assert zoom._pump(qapp, lambda: win._pstate not in ("loading", "verify") and win.preview._img is not None, 30)
+        return win
+    yield N(app=app, a=rows[0], b=rows[1], beside=beside, big=big, qapp=qapp)
+    for win in app.wins:
+        win._closing_asked = True
+    for win in app.wins + made + [app.host]:
+        win.close()
+    zoom._pump(qapp, lambda: False, 0.2)
+    assert reg.wait_idle(20)
+
+
+@needs_ffmpeg
+def test_the_big_editor_opens_the_recording_that_is_shown(page, settings):
+    """Another row is marked, the compact editor still shows the one before it."""
+    settings["clip_censor_boxes"] = [A, B]
+    compact = page.beside(page.a)
+    _click(compact, _tag(compact, A)[1])
+    page.app.marked = page.b
+    win = page.big(compact)
+    assert os.path.basename(win.path) == "a.mkv" and win.preview.boxes == [B]
+    assert page.big(page.beside(page.b)).preview.boxes == [A, B]
+
+
+@needs_ffmpeg
+def test_a_box_that_was_left_out_and_put_back_is_still_remembered(page, settings):
+    names = [round(v, 4) for v in clipedit.NAMES_BOX]
+    settings["clip_censor_boxes"] = [names]
+    compact = page.beside(page.a)
+    _click(compact, _tag(compact, names)[1])
+    win = page.big(compact)
+    assert win.preview.boxes == []
+    win._add_names_box()
+    win.goto(2.0)
+    assert zoom._pump(page.qapp, lambda: win._box_now() is not None, 20)
+    win.box_from_here()
+    assert len(win.preview.boxes[0]) == 6 and _kept(settings) == [names]
+    win.undo()
+    _move(win, names, C)
+    assert _kept(settings) == [names, C]
+
+
+@needs_ffmpeg
+def test_the_big_editor_hides_what_the_compact_one_hides(page, settings):
+    settings["clip_censor_boxes"] = [A, C]
+    compact = page.beside(page.a)
+    _click(compact, _tag(compact, C)[1])
+    settings.update(clip_censor_boxes=[B, C], clip_censor_on=False, clip_censor_style="pixel")     # meanwhile, elsewhere
+    win = page.big(compact)
+    assert win.preview.boxes == [A, B]                                             # what is seen there, and the new one
+    assert win._censor_args() == {"censor": [tuple(A), tuple(B)], "censor_style": "black"} and win.censor_box.isChecked()
+    assert _tag(win, A) and _kept(settings) == [B, C]
+    win.preview.selected = 0
+    win._remove_box()
+    assert _kept(settings) == [B, C]
+
+
+# ---- the label and the mouse
+@needs_ffmpeg
+def test_no_cross_outside_the_picture(opened, settings, monkeypatch):
+    """A narrow picture, a large text: the label is as wide as the picture at most, its × in it."""
+    from PySide6.QtCore import QPointF, QRectF
+    win = opened([[0.4, 0.4, 0.2, 0.1]])
+    pv = win.preview
+    view = QRectF(300, 40, 99, 176)
+    monkeypatch.setattr(qt_clip.PreviewView, "view_rect", lambda self: view)
+    monkeypatch.setattr(qt_clip.qt_theme, "_zoom", 1.5)
+    monkeypatch.setattr(qt_clip.PreviewView, "_box_rect", lambda self, _b: QRectF(330, 100, 40, 20))
+    (_i, tag, cross), = pv._tags()
+    assert view.contains(tag) and view.contains(cross)
+    for x in range(int(view.right()) + 1, pv.width()):
+        assert pv._tag_at(QPointF(x, cross.center().y())) is None
+    view = QRectF(300, 40, 20, 176)                                                # not even room for the ×
+    assert pv._tags() == []
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("what", ["save", "save_still"])
+def test_nothing_is_exported_while_a_box_is_dragged(opened, monkeypatch, qapp, what):
+    win = opened([A])
+    zoom._mode(qapp, win, "censor")
+    jobs = []
+    monkeypatch.setattr(qt_clip, "_SaveJob", lambda *a: jobs.append(a) or 1 / 0)
+    export = win.save if what == "save" else lambda: win.save_still(1.0)
+    at = win.preview._box_rect(A).center().toPoint()
+    QTest.mousePress(win.preview, Qt.LeftButton, Qt.NoModifier, at)
+    QTest.mouseMove(win.preview, at + QPoint(60, 40))
+    assert win.preview._boxes_shown() != win.preview.boxes
+    export()
+    assert jobs == [] and "Gerade nicht möglich" in win.status.text()
+    QTest.mouseRelease(win.preview, Qt.LeftButton, Qt.NoModifier, at + QPoint(60, 40))
+    with pytest.raises(ZeroDivisionError):
+        export()
+    assert len(jobs) == 1 and win.preview.boxes[0] != A

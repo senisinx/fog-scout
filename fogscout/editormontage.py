@@ -462,6 +462,7 @@ class MontageMixin:
         failed = getattr(self, "_apply_failed", False)
         self._apply_data(self._blank)
         self.preview.last_time = self._blank_last
+        self._keep.shows(self._blank_last)
         self._apply_failed = failed
         self.name_edit.setText(self._default_name())
         self.name_edit.setModified(False)

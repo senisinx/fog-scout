@@ -2728,7 +2728,7 @@ class EditorWindow(ClaudeMixin, InputMixin, MomentsMixin, MontageMixin, MusicMix
             line.triggered.connect(act)
         here = self._box_now() is not None
         entry(_("Löschen"), self._remove_box)
-        if clipedit.has_box(self._kept_known, box[:4]) and clipedit.has_box(self._kept_list(), box[:4]):
+        if clipedit.has_box(self._keep.known, box[:4]) and clipedit.has_box(self._kept_list(), box[:4]):
             entry(_("Nicht mehr merken"), self._forget_box)
         menu.addSeparator()
         entry(_("Gilt ab hier"), self.box_from_here, here)

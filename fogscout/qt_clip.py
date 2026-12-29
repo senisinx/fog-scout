@@ -24,7 +24,7 @@ from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPen, Q
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit,
                                QProgressBar, QPushButton, QSizePolicy, QSlider, QVBoxLayout, QWidget)
 
-from . import annotate, clipedit, encoders, fsops, imageedit, launch, obsrec, qt_media, qt_theme
+from . import annotate, clipedit, encoders, fsops, imageedit, keptboxes, launch, obsrec, qt_media, qt_theme
 from .i18n import N_, _
 from .qt_common import Bridge, Channel, TitleRow, guard_wheel
 from .qt_layouts import FlowRow
@@ -625,13 +625,15 @@ class PreviewView(QWidget):
         if not self.last_time or self._img is None or not self.overlays or self.crop_edit or self.shape_tool:
             return []
         view, out, tall = self.view_rect(), [], qt_theme.icon_px(self.TAG)
-        wide = QFontMetrics(self._tag_font()).horizontalAdvance(_("vom letzten Mal")) + 12 + tall
+        wide = min(view.width(), QFontMetrics(self._tag_font()).horizontalAdvance(_("vom letzten Mal")) + 12 + tall)
+        if tall > min(wide, view.height()):                      # no room for the × in the picture
+            return []
         moved = self.selected if self._drag and self._drag[0] in ("move", "resize") and len(self._drag) > 3 else None
         for i, box in enumerate(self.boxes):
             r = self._box_rect(box)
             if i == moved or len(box) != 4 or not r.intersects(view) or not clipedit.has_box(self.last_time, box):
                 continue
-            top = r.top() - tall if r.top() - tall >= view.top() else max(r.top(), view.top())
+            top = r.top() - tall if r.top() - tall >= view.top() else min(max(r.top(), view.top()), view.bottom() - tall)
             tag = QRectF(max(view.left(), min(r.left(), view.right() - wide)), top, wide, tall)
             out.append((i, tag, QRectF(tag.right() - tall, top, tall, tall)))
         return out
@@ -652,7 +654,9 @@ class PreviewView(QWidget):
             p.drawRoundedRect(tag, 4, 4)
             p.setPen(QColor("#f2f3f5"))
             p.setFont(self._tag_font())
-            p.drawText(tag.adjusted(7, 0, -cross.width(), 0), Qt.AlignVCenter | Qt.AlignLeft, _("vom letzten Mal"))
+            text = tag.adjusted(7, 0, -cross.width(), 0)
+            p.drawText(text, Qt.AlignVCenter | Qt.AlignLeft,
+                       QFontMetrics(self._tag_font()).elidedText(_("vom letzten Mal"), Qt.ElideRight, int(text.width()) + 1))
             c = cross.center()
             p.setPen(QPen(QColor("#f2f3f5"), 1.4))
             p.drawLine(QPointF(c.x() - 3.5, c.y() - 3.5), QPointF(c.x() + 3.5, c.y() + 3.5))
@@ -1427,7 +1431,7 @@ class ClipBase(QWidget):
     def __init__(self, path: str, marks: list, clips_dir: str, mode: str = "copy", sound: bool = True,
                  on_saved=None, on_setting=None, log=None, dark=True, qss: str = "", title: str = "",
                  target_mb: int = clipedit.DEFAULT_TARGET_MB, censor_on: bool = False, censor_style: str = "pixel",
-                 censor_boxes=(), mix_on=None, mix_vol=None, parent=None, sources=None, info=None, encoding=None,
+                 censor_boxes=(), kept_known=None, mix_on=None, mix_vol=None, parent=None, sources=None, info=None, encoding=None,
                  flags=Qt.Window, analysis_dir: str | None = None):
         super().__init__(parent, flags)
         self._analysis_dir = analysis_dir   # 1.55.8: waveform and track levels kept there (clipedit._analysis_file)
@@ -1489,8 +1493,7 @@ class ClipBase(QWidget):
         # FSC-0080: the boxes remembered for the next clip are changed, never replaced by this clip's (_boxes_changed)
         self.kept_now = None                # () → the setting as it is now: another editor may have changed it
         self._kept = [list(b) for b in self._censor_boxes]                # … without that, as this window knows it
-        self._kept_known = [list(b) for b in self._censor_boxes]          # remembered when the clip was opened, and since moved
-        self._kept_steps, self._kept_undone = [], []     # [(boxes before, after, changes) …] for undo and redo
+        self._keep = keptboxes.KeptBoxes(self._censor_boxes, kept_known)  # … and which entries are this window's
         self._boxes_seen, self._forgets = [], False
         self._mix_on = {k: bool((mix_on or {}).get(k, True)) for k in obsrec.SOURCES}     # 1.8.6: sound mix
         self._mix_vol = {k: int((mix_vol or {}).get(k, 100) or 0) for k in obsrec.SOURCES}
@@ -1887,39 +1890,32 @@ class ClipBase(QWidget):
         kept = self.kept_now() if self.kept_now is not None else self._kept
         return clipedit.renewed_boxes([list(b) for b in (kept or ()) if len(b) == 4])
 
-    def _keep_boxes(self, kept, changes):
-        new = clipedit.swap_kept(kept, changes)
+    def _keep_boxes(self, kept, new):
         if new != kept:
             self._kept = new
             self._setting("clip_censor_boxes", [list(b) for b in new])
 
     def _boxes_changed(self):
         before, after = self._boxes_seen, [list(b) for b in self.preview.boxes]
-        kept, known = self._kept_list(), self._kept_known
-        changes = clipedit.kept_changes(kept, before, after, known, self._forgets)
+        kept = self._kept_list()
         if len(after) == len(before) - 1 and not self._forgets \
-                and any(b not in after and len(b) == 4 and clipedit.has_box(known, b) for b in before):
+                and any(b not in after and len(b) == 4 and clipedit.has_box(self._keep.known, b) for b in before):
             self.status.setText(_("Kasten nur in diesem Clip entfernt – beim nächsten ist er wieder da."))
-        known.extend(list(new) for old, new in changes if old and new and clipedit.has_box(known, old))
         self._boxes_seen = after
-        if before != after:
-            self._kept_steps, self._kept_undone = self._kept_steps[-499:] + [(before, after, changes)], []
-        self._keep_boxes(kept, changes)
+        self._keep_boxes(kept, self._keep.change(kept, before, after, self._forgets))
         self._show_size()
 
     def _boxes_went(self, before, back: bool):
-        """FSC-0080: undo (``back``) or redo took the boxes from ``before`` to where they are now: the remembered ones follow
-        by the step that was recorded. Without one (an AI edit) they were not changed by it either."""
-        now = [list(b) for b in self.preview.boxes]
-        steps, other = (self._kept_steps, self._kept_undone) if back else (self._kept_undone, self._kept_steps)
-        if before != now and steps and steps[-1][:2] == ((now, before) if back else (before, now)):
-            other.append(steps.pop())
-            changes = other[-1][2]
-            self._keep_boxes(self._kept_list(), [(b, a) for a, b in reversed(changes)] if back else changes)
+        """FSC-0080: undo (``back``) or redo took the boxes from ``before`` to where they are now: the remembered ones follow."""
+        kept = self._kept_list()
+        self._keep_boxes(kept, self._keep.went(kept, before, self.preview.boxes, back))
 
-    def left_out(self) -> list:
-        """FSC-0080: the remembered boxes this clip got and does not have any more."""
-        return [b for b in self.preview.last_time if not clipedit.has_box(self.preview.boxes, b)]
+    def hand_over(self, kept, on: bool) -> dict:
+        """FSC-0080: how „Grosser Editor …“ opens this clip: with what is hidden here, and what was remembered elsewhere (``kept``
+        = the setting of now, ``on`` = hiding is switched on there) since this one was opened."""
+        known = self._keep.known
+        return {"censor_boxes": [list(b) for b in self.preview.boxes] + [b for b in kept if not clipedit.has_box(known, b)],
+                "kept_known": known + kept, "censor_on": on or self._censor_on, "censor_style": self._censor_style}
 
     # ---- threads
     def _start_threads(self):
@@ -2631,7 +2627,17 @@ class ClipBase(QWidget):
                 return False
         return bool(edit.parts)
 
+    def _box_in_hand(self) -> bool:
+        """A box, crop or drawing is being dragged: the picture shows it where the mouse has it, an export would take the place
+        before. Said in the status."""
+        if not self.preview.gesture_active():
+            return False
+        self.status.setText(_("Gerade nicht möglich – erst die laufende Bearbeitung beenden."))
+        return True
+
     def save(self):
+        if self._box_in_hand():
+            return
         name = clipedit.NAME_CHARS.sub("", self.name_edit.text()).strip() or self._default_name()
         mode = self.mode_box.currentData() or "copy"
         edit = self.edit_plan()                                   # 1.12: parts, tempo, crop, drawings, fades
@@ -2705,7 +2711,7 @@ class ClipBase(QWidget):
         """1.8.10: the picture at source second ``t`` in full size as PNG next to the clips (Clips/<round> – Bild
         m:ss.png). 1.12.7: cut like the clip when a crop is chosen – "Ohne schwarze Ränder" kept the borders. 1.22:
         of ``part``'s recording (a montage)."""
-        if not self.info.ok or not self.ffmpeg:
+        if not self.info.ok or not self.ffmpeg or self._box_in_hand():
             return
         crop = self.edit_plan().crop
         name = clipedit.NAME_CHARS.sub("", "{} – {} {}".format(
