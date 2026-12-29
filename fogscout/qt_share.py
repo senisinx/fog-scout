@@ -8,9 +8,12 @@ from PySide6.QtCore import QSignalBlocker, Qt
 from PySide6.QtWidgets import QCheckBox, QFrame, QHBoxLayout, QVBoxLayout, QWidget
 
 from . import obsrec
-from .i18n import _
+from .i18n import N_, _
 from .qt_common import TitleRow, _label
 from .qt_layouts import FlowRow
+
+
+ONE_TRACK = N_("Eine Tonspur – zum Mischen nimmt OBS mit Spur 1–4 auf (Einstellungen → Aufnahmen).")
 
 
 class ShareStrip(QFrame):
@@ -45,7 +48,7 @@ class ShareStrip(QFrame):
         self.sound = self._check(row, win.clip_sound.text(), win.clip_sound.toolTip())
         self.sound.toggled.connect(win.clip_sound.setChecked)
         lay.addLayout(row)
-        self.hint = _label(_("Eine Tonspur – zum Mischen nimmt OBS mit Spur 1–4 auf (Einstellungen → Aufnahmen)."), "dim", True)
+        self.hint = _label(_(ONE_TRACK), "dim", True)
         lay.addWidget(self.hint)
         self.question = QWidget()
         ask = QVBoxLayout(self.question)
@@ -63,7 +66,7 @@ class ShareStrip(QFrame):
         self.still_text = _label("", wrap=True)
         ask.addWidget(self.still_text)
         row = FlowRow()
-        win._btn(row, _("Trotzdem exportieren"), self._heard_yes)
+        self.still_btn = win._btn(row, _("Trotzdem exportieren"), self._heard_yes)
         win._btn(row, _("Abbrechen"), self.answered)
         ask.addLayout(row)
         self.still.hide()
@@ -119,8 +122,10 @@ class ShareStrip(QFrame):
         quiet = QSignalBlocker(self.sound)
         self.sound.setChecked(win.clip_sound.isChecked())
         quiet.unblock()
-        self.sound.setVisible(win._one_track())
-        self.hint.setVisible(win._one_track())
+        self.sound.setVisible(win._one_track() or win._muted)
+        notes = win.sound_notes()
+        self.hint.setText("\n".join(notes) or _(ONE_TRACK))
+        self.hint.setVisible(win._one_track() or bool(notes))
         self._uploads()
 
     def ask(self, again):
@@ -128,10 +133,12 @@ class ShareStrip(QFrame):
         self.again = again
         self.question.show()
 
-    def ask_heard(self, text, again):
+    def ask_heard(self, text, again, yes, tip=""):
         self.answered()
         self.again = again
         self.still_text.setText(text)
+        self.still_btn.setText(yes)
+        self.still_btn.setToolTip(tip)
         self.still.show()
 
     def answered(self, *_a):

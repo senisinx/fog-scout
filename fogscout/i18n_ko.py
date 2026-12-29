@@ -7418,6 +7418,18 @@ T = {
         '{files}의 소리는 분리할 수 없습니다. 꺼져 있지만 그 부분에서는 계속 들릴 수 있습니다: {sources}.',
     'Trotzdem exportieren':
         '그래도 내보내기',
+    'Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.':
+        '오디오 트랙이 하나입니다: 평소에 끄는 {source}도 여기에 들어 있습니다.',
+    'Keine eigene Spur in {files}, darum nicht im Clip: {sources}.':
+        '{files}에 별도 트랙이 없어 클립에 들어가지 않습니다: {sources}.',
+    'Ohne diesen Ton exportieren':
+        '이 소리 없이 내보내기',
+    'Exportiert den Clip, die genannten Quellen fehlen darin.':
+        '클립을 내보냅니다. 표시된 소스는 들어가지 않습니다.',
+    'Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
+        '선택한 소리를 확실히 분리할 수 없어 인스턴트 클립에 소리가 없습니다 – 편집기에서 되살릴 수 있습니다.',
+    'YouTube: ein stummer Sofort-Clip geht nicht von selbst hoch, nur von Hand.':
+        'YouTube: 소리가 없는 인스턴트 클립은 자동으로 업로드되지 않고 직접 올려야 합니다.',
     'Als neue Vorlage speichern':
         '새 프리셋으로 저장',
     'Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.':

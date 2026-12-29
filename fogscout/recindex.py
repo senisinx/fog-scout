@@ -488,6 +488,8 @@ class Clip:
     yt: str = ""                 # 1.10: the YouTube video id once uploaded (ytupload)
     mix: bool = False            # FSC-0021: its first audio track is for certain the sound chosen for it (obsrec.one_sound)
     shared: bool = False         # FSC-0080: exported for Discord („geteilt“)
+    tracks: int = 0              # FSC-0076: the OBS tracks its audio tracks are, the first one its own mix (obsrec.clip_tracks), 0 = not known
+    quiet: bool = False          # … it plays silent: the first track is, those of ``tracks`` are behind it (obsrec.Behind)
 
 
 def clips_dir(folder: str) -> str:

@@ -7418,6 +7418,18 @@ T = {
         'L’audio di {files} non si può separare. Disattivato, ma lì forse ancora udibile: {sources}.',
     'Trotzdem exportieren':
         'Esporta comunque',
+    'Eine Tonspur: {source} ist hier mit drin, obwohl du es sonst ausschaltest.':
+        'Una sola traccia audio: qui c’è anche {source}, che di solito disattivi.',
+    'Keine eigene Spur in {files}, darum nicht im Clip: {sources}.':
+        'Nessuna traccia propria in {files}, quindi non nella clip: {sources}.',
+    'Ohne diesen Ton exportieren':
+        'Esporta senza questo audio',
+    'Exportiert den Clip, die genannten Quellen fehlen darin.':
+        'Esporta la clip; le sorgenti indicate non ci saranno.',
+    'Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
+        'La clip istantanea è muta perché l’audio scelto non si può separare con certezza – nell’editor si può recuperare.',
+    'YouTube: ein stummer Sofort-Clip geht nicht von selbst hoch, nur von Hand.':
+        'YouTube: una clip istantanea muta non viene caricata da sola, solo a mano.',
     'Als neue Vorlage speichern':
         'Salva come nuovo preset',
     'Speichert Position und Grösse aller Elemente als neue Vorlage unter dem eingegebenen Namen – danach oben unter „Vorlage“ wählbar. Gibt es den Namen schon, fragt Fog Scout, bevor die alte Vorlage ersetzt wird.':

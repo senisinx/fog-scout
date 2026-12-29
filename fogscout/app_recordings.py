@@ -1747,7 +1747,7 @@ class RecordingsTab:
 
     def _sound_known(self, path):
         """FSC-0021: what the indexes say of the audio tracks of ``path``, a file open in the clip editor (now, not when it
-        was opened): ("clip", Clip.mix), ("round", rec_track_mask) or None – no index knows it. A round with one track
+        was opened): ("clip", Clip.mix, obsrec.clip_mask), ("round", rec_track_mask) or None – no index knows it. A round with one track
         has everything in it: known only while no source is left out of the clips."""
         folder = self.recorder.folder()
         if not folder:
@@ -1757,9 +1757,9 @@ class RecordingsTab:
             file = obsrec.rel_path(where, name) if name else None
             return file is not None and os.path.normcase(os.path.abspath(file)) == os.path.normcase(os.path.abspath(path))
         cdir = obsrec.clips_dir(folder)
-        clips = [c.mix is True for c in obsrec.load_clips(cdir) if same(c.file, cdir)]
+        clips = [c for c in obsrec.load_clips(cdir) if same(c.file, cdir)]
         if clips:
-            return "clip", all(clips)
+            return "clip", all(c.mix is True for c in clips), obsrec.clip_mask(clips[0]) if len(clips) == 1 else 0
         rounds = [(r.extra or {}).get("tracks") for r in self._rec_index(folder)[0] if same(r.file, folder)]
         tracks = rounds[0] if len(rounds) == 1 else None
         if type(tracks) is not int or (tracks == 1 and
@@ -2415,6 +2415,7 @@ class RecordingsTab:
         win.on_saved = lambda out: self._clip_saved(r, out, win)              # 1.8.13: into the clips list
         win.kept_now = lambda: self.settings.get("clip_censor_boxes")          # FSC-0080: as it is at that moment
         win.purpose_now = lambda: self.settings.get("clip_purpose")
+        win.mix_now = self.settings.get
         win.round_now = lambda: bool(self._hist)
         win.uploads_now = lambda: self._yt_takes_clips()
         if hasattr(win, "claude_key"):                                         # 1.27: „Mit Claude bearbeiten“

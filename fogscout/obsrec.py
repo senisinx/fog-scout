@@ -836,6 +836,15 @@ def track_flags(tracks) -> dict:
     return {str(n): n in tracks for n in range(1, 6)}
 
 
+class Behind(int):
+    """FSC-0076: the audio tracks of an instant clip that plays silent (told_apart): a silent track first, behind it the
+    buffer's own – the value says which OBS tracks those are, 0 = not known. Goes wherever a ``mask`` goes."""
+    __slots__ = ()
+
+    def __bool__(self):
+        return True
+
+
 def tracks_known(n_tracks: int, mask) -> bool:
     """FSC-0076 (pure): ``mask`` (rec_track_mask, from the index) says which OBS tracks the ``n_tracks`` of a file are."""
     return type(mask) is int and 0 < mask < 64 and bin(mask).count("1") == n_tracks
@@ -846,7 +855,9 @@ def track_sources(n_tracks: int, mask: int = 0) -> dict:
     indexes. FSC-0076: by the tracks OBS wrote (``mask``) when they are known and as many – LEGACY and WHOLE mark what is
     only in track 1, with everything else. Otherwise by their number: 3 or more tracks = the 1.8.6 layout (dbd 1, discord
     2, mic 3, 1.8.19 background 4 when there), exactly 2 = the 1.8.5 layout (track 2 = everything but Discord, marked
-    LEGACY), otherwise nothing to pick. Below five that is what is usual, not what is known (heard_anyway)."""
+    LEGACY), otherwise nothing to pick. That is what is usual, not what is known (heard_anyway). ``mask`` may be a Behind."""
+    if isinstance(mask, Behind):
+        return {s: i + 1 if i >= 0 else i for s, i in track_sources(n_tracks - 1, int(mask)).items()}
     if tracks_known(n_tracks, mask):
         there = [t for t in range(1, 7) if mask >> (t - 1) & 1]
         own = {s: there.index(SOURCE_TRACKS[s][1]) for s in SOURCES if SOURCE_TRACKS[s][1] in there}
@@ -878,15 +889,16 @@ def audio_graph(n_tracks: int, mix, inp: int = 0, tag: str = "", mask: int = 0) 
     if mix is not None and not any(vol.values()):          # 1.62.9: also of a file that has only the mix
         return "", None
     srcs = track_sources(n_tracks, mask)
+    first = 1 if isinstance(mask, Behind) and n_tracks > 1 else 0
     if mix is None or not srcs:
-        return "", f"{inp}:a?" if mix is None or n_tracks < 2 else f"{inp}:a:0"
+        return "", f"{inp}:a:{first}" if first or mix is not None and n_tracks > 1 else f"{inp}:a?"
     if srcs.get("dbd") == WHOLE:                           # the game only with all the others
-        parts = [(0, vol["dbd"])] if vol["dbd"] > 0 else [(i, vol[name]) for name, i in srcs.items() if vol[name] > 0]
+        parts = [(first, vol["dbd"])] if vol["dbd"] > 0 else [(i, vol[name]) for name, i in srcs.items() if vol[name] > 0]
     elif srcs.get("discord") == LEGACY:                      # 1.8.5 file: all or all-but-Discord, one volume
         if vol["discord"] > 0:
-            parts = [(0, max(vol["dbd"], vol["discord"]))]
+            parts = [(first, max(vol["dbd"], vol["discord"]))]
         else:
-            parts = [(1, vol["dbd"])] if vol["dbd"] > 0 else []
+            parts = [(first + 1, vol["dbd"])] if vol["dbd"] > 0 else []
     else:
         parts = [(idx, vol[name]) for name, idx in srcs.items() if vol[name] > 0]
     if not parts:
@@ -904,16 +916,87 @@ def audio_graph(n_tracks: int, mix, inp: int = 0, tag: str = "", mask: int = 0) 
 def heard_anyway(n_tracks: int, mix, mask: int = 0) -> list:
     """1.62.9 (pure): the sources switched off in ``mix`` that a file with ``n_tracks`` audio tracks lets be heard all the
     same, or may – they are in the track audio_graph takes: the one track of a file that has only the mix, track 1 of one
-    where a wanted source is nowhere else. A montage has one mix for recordings of any kind. FSC-0076: with fewer than five
-    tracks and no ``mask`` that says which they are, any of them may be on any track."""
+    where a wanted source is nowhere else. A montage has one mix for recordings of any kind. FSC-0076: without a ``mask``
+    that says which tracks they are, any source may be on any of them, however many there are."""
     if mix is None or n_tracks < 1 or audio_graph(n_tracks, mix, mask=mask)[1] is None:
         return []
     off = [s for s in SOURCES if s in mix and not float(mix[s] or 0) > 0]
     srcs = track_sources(n_tracks, mask)
-    if srcs and (n_tracks >= 5 or tracks_known(n_tracks, mask)) \
-            and not any(srcs.get(s) in (LEGACY, WHOLE) and float(mix.get(s, 0) or 0) > 0 for s in SOURCES):
+    if srcs and _sure_tracks(n_tracks, mask) and not _takes_all(srcs, mix):
         return []
     return off
+
+
+def _sure_tracks(n_tracks: int, mask) -> bool:
+    """tracks_known, also for a file with a silent track first (Behind)."""
+    return tracks_known(n_tracks - 1, int(mask)) if isinstance(mask, Behind) else tracks_known(n_tracks, mask)
+
+
+def _takes_all(srcs: dict, mix) -> bool:
+    """audio_graph takes the track with everything for ``mix``."""
+    return any(srcs.get(s) in (LEGACY, WHOLE) and float(mix.get(s, 0) or 0) > 0 for s in SOURCES)
+
+
+def mixed_in(n_tracks: int, mix, mask: int = 0) -> list:
+    """FSC-0076 (pure): the sources there is no switch for in a file with ``n_tracks`` audio tracks (track_sources) that are in
+    what is taken of it for ``mix`` all the same: of its one track, of the one with everything, of "all but Discord"."""
+    own = n_tracks - 1 if isinstance(mask, Behind) else n_tracks
+    if own < 1 or audio_graph(n_tracks, mix, mask=mask)[1] is None:
+        return []
+    srcs = track_sources(n_tracks, mask)
+    if srcs and not _takes_all(srcs, mix) and (own != 2 or _sure_tracks(n_tracks, mask)):
+        return []
+    return [s for s in SOURCES if s not in srcs]
+
+
+def not_there(n_tracks: int, mix, wished=(), mask: int = 0) -> list:
+    """FSC-0076 (pure): the sources switched on in ``mix`` that a file with ``n_tracks`` audio tracks has on no track of their own
+    and that are not in what is taken of it either. ``wished``: what is on without a switch – it counts when nothing at all
+    is taken. A file without sound, or with one track, lacks nothing that could be said of it."""
+    srcs = track_sources(n_tracks, mask)
+    if mix is None or not srcs:
+        return []
+    on = [s for s in SOURCES if float(mix.get(s, 0) or 0) > 0]
+    if audio_graph(n_tracks, mix, mask=mask)[1] is None:
+        return [s for s in SOURCES if (s in on or s in wished and s not in mix) and s not in srcs]
+    there = [*srcs, *mixed_in(n_tracks, mix, mask)]
+    return [s for s in on if s not in there]
+
+
+def told_apart(n_tracks: int, clip_sources, mask: int = 0) -> bool:
+    """FSC-0076 (pure): the instant clip can have the sources ``clip_sources`` and for certain no other one. Always when all are
+    wanted, or none, or there is no sound; else the tracks have to be known, and nothing wanted may be only in the track
+    with everything. What has no track of its own beside others that have one is left out. ``n_tracks`` -1: not read."""
+    wanted = set(SOURCES) & set(clip_sources)
+    if not n_tracks or not wanted or wanted == set(SOURCES):
+        return True
+    srcs = track_sources(n_tracks, mask)
+    took = [srcs[s] for s in wanted if s in srcs]
+    return tracks_known(n_tracks, mask) and bool(took) and min(took) >= 0
+
+
+def clip_tracks(n_tracks: int, clip_sources, mask: int = 0) -> int:
+    """FSC-0076 (pure): the ``mask`` of the clip that clip_sound_args makes: its first track stands where the one with
+    everything would be. 0 = not known, a Behind for one that plays silent."""
+    known = mask if tracks_known(n_tracks, mask) else 0
+    wanted = set(SOURCES) & set(clip_sources)
+    if not told_apart(n_tracks, clip_sources, mask):
+        return Behind(known)
+    if not known or not wanted or n_tracks < 2:
+        return known if wanted else 0
+    return 1 | (known if _keeps_first(clip_sources, known) else known & (known - 1))
+
+
+def _keeps_first(clip_sources, mask) -> bool:
+    """The buffer's first track is one source's, and not all are wanted: it goes along too, else it is only in the mix."""
+    return mask & 1 == 0 and not set(SOURCES) <= set(clip_sources)
+
+
+def clip_mask(clip) -> int:
+    """FSC-0076: the ``mask`` of a clip of the index (Clip.tracks, Clip.quiet). One made before they were noted: a clip with
+    its sources' tracks whose sound is certain (Clip.mix) had them all."""
+    own = clip.tracks if type(clip.tracks) is int and 0 < clip.tracks < 64 else 0
+    return Behind(own) if clip.quiet is True else own or (REC_TRACKS_NEEDED if clip.mix is True else 0)
 
 
 def clip_sound_args(n_tracks: int, clip_sources, mask: int = 0) -> tuple[list, list]:
@@ -924,20 +1007,22 @@ def clip_sound_args(n_tracks: int, clip_sources, mask: int = 0) -> tuple[list, l
     nicht"): the file's own tracks 2… follow as stream copies in their order (track_sources: the layout of a round's recording), so the
     clip editor mixes a clip like a round; only the first track is the default one (``-disposition``). The
     picture is never re-encoded, the copies neither – only the mix, when it is one. FSC-0076: ``mask`` as in track_sources;
-    nobody can be asked here, so a game that is only in the track with everything is left out unless everything is wanted."""
-    wanted = {s: 1.0 for s in clip_sources}
-    if track_sources(n_tracks, mask).get("dbd") == WHOLE and not set(SOURCES) <= set(wanted):
-        wanted.pop("dbd", None)
-    flt, amap = audio_graph(n_tracks, wanted, mask=mask)
+    nobody can be asked here, so where the wanted sources cannot be told apart from the others (told_apart) the clip plays
+    silent: a silent track first, all of the buffer's behind it, for the clip editor."""
+    if not told_apart(n_tracks, clip_sources, mask):
+        return (["-filter_complex", "[0:a:0]volume=0[aout]", "-map", "0:v", "-map", "[aout]", "-map", "0:a"],
+                ["-c", "copy", "-c:a:0", "aac", "-b:a:0", "64k", "-disposition:a", "0", "-disposition:a:0", "default"])
+    flt, amap = audio_graph(n_tracks, {s: 1.0 for s in clip_sources}, mask=mask)
     if amap is None:                                       # first: also of a buffer with one track, or one nothing is known of
         return ["-map", "0:v", "-an"], ["-c", "copy"]
     if n_tracks < 2:
         return ["-map", "0"], ["-c", "copy"]
     maps = (["-filter_complex", flt] if flt else []) + ["-map", "0:v", "-map", amap]
     codec = ["-c", "copy"] + (["-c:a:0", "aac", "-b:a:0", "160k"] if flt else [])
-    for i in range(1, n_tracks):
+    behind = range(0 if tracks_known(n_tracks, mask) and _keeps_first(clip_sources, mask) else 1, n_tracks)
+    for k, i in enumerate(behind, 1):
         maps += ["-map", f"0:a:{i}"]
-        codec += [f"-disposition:a:{i}", "0"]
+        codec += [f"-disposition:a:{k}", "0"]
     return maps, codec + ["-disposition:a:0", "default"]
 
 
@@ -959,11 +1044,13 @@ class SoundUnknown(ValueError):
 def tracks_fit(n_tracks: int, wanted, mask: int) -> bool:
     """FSC-0021 (pure): the ``n_tracks`` audio tracks of a file are as many as OBS wrote and in the places track_sources
     takes them for, and ``wanted`` can be mixed from them. ``mask``: the tracks OBS wrote (rec_track_mask), 0 = not
-    known. By number and place only: that each source was on its track is _written_tracks' word (the mask is 0
-    otherwise)."""
+    known or not a mask (tracks_known). By number and place only: that each source was on its track is _written_tracks' word
+    (the mask is 0 otherwise)."""
+    if not tracks_known(n_tracks, mask):
+        return False
     if n_tracks == 1:                                      # everything, the desktop sound too: no source may be left out
         return mask == 1 and set(SOURCES) <= set(wanted)
-    return bool(set(SOURCES) & set(wanted)) and mask & REC_TRACKS_NEEDED == REC_TRACKS_NEEDED and bin(mask).count("1") == n_tracks
+    return bool(set(SOURCES) & set(wanted)) and mask & REC_TRACKS_NEEDED == REC_TRACKS_NEEDED
 
 
 def one_sound(kind: str, n_tracks: int, wanted, mask: int = 0, mix: bool = False) -> tuple[str, str | None] | None:
@@ -985,11 +1072,12 @@ def one_sound(kind: str, n_tracks: int, wanted, mask: int = 0, mix: bool = False
 
 def edited_sound(n_tracks: int, mix, known, mask: int = 0) -> bool:
     """FSC-0021 (pure): what the clip editor takes for ``mix`` (as audio_graph) from a file with ``n_tracks`` audio tracks is
-    the chosen sound, as far as the indexes say what is on them. ``known``: ("clip", Clip.mix), ("round",
-    rec_track_mask), or None – no index knows the file. ``mask``: the one the editor takes the tracks by."""
+    the chosen sound, as far as the indexes say what is on them. ``known``: ("clip", Clip.mix, …), ("round",
+    rec_track_mask), or None – no index knows the file. ``mask``: the one the editor takes the tracks by; FSC-0076: with
+    several tracks it has to fit too."""
     if audio_graph(n_tracks, mix, mask=mask)[1] is None:
         return True                                        # every source is off: nothing of the file is heard
-    kind, proof = known or ("", 0)
+    kind, proof = (known or ("", 0))[:2]
     if kind == "clip":
         if not proof:
             return False
@@ -999,16 +1087,17 @@ def edited_sound(n_tracks: int, mix, known, mask: int = 0) -> bool:
         return mix is None or n_tracks == 0 or all(float(mix.get(s, 0) or 0) > 0 for s in SOURCES)
     if mix is None:                                        # its first track: a clip's mix, but a round's everything
         return kind == "clip"
-    return n_tracks >= 5
+    return tracks_fit(n_tracks, SOURCES, mask)
 
 
-def audio_tracks(path: str, ffmpeg: str | None = None, run=None) -> int:
-    """1.8.5: how many audio streams a video has (``ffmpeg -i``); 0 without ffmpeg or on failure."""
+def audio_tracks(path: str, ffmpeg: str | None = None, run=None, unread: int = 0) -> int:
+    """1.8.5: how many audio streams a video has (``ffmpeg -i``); 0 without ffmpeg. ``unread`` when ffmpeg said nothing of the
+    file."""
     ffmpeg = ffmpeg or ffmpeg_exe()
     if not ffmpeg:
         return 0
     _rc, err = (run or _run)([ffmpeg, "-hide_banner", *media_input(path)], timeout=30)
-    return len(AUDIO_STREAM_RE.findall(err))
+    return len(AUDIO_STREAM_RE.findall(err)) or (0 if b"Duration:" in err else unread)
 
 
 JOIN_SLACK_S, JOIN_SLACK = 2.0, 0.005      # how much shorter than its parts a joined video may be: seconds + share
@@ -3824,17 +3913,20 @@ class Recorder(threading.Thread):
         who = meta.get("killer") or {"killer": "Killer", "survivor": "Survivor"}.get(meta.get("role") or "", "")
         name = file_name(time.time(), meta.get("label") or _("Clip"), who, "", " " + _("(Sofort-Clip)"))
         ffmpeg = ffmpeg_exe()
-        out, mix, seconds, whole = None, False, int(self.cfg.clip_s), False
+        out, mix, seconds, whole, layout, known = None, False, int(self.cfg.clip_s), False, 0, 0
         run = functools.partial(_run, stop=self._must_end)
         read = _idents(src)
         if ffmpeg:
             # the sources of Config.clip_sources mixed from the buffer file's own tracks as the first track, the tracks
             # themselves behind it; ``mix`` (FSC-0021): that is certain – the file has the tracks OBS writes, and they
             # are known for as long as the buffer reaches back (a single track only when no source is left out), or no
-            # source is chosen and the clip has no sound
-            n = audio_tracks(src, ffmpeg, run)
-            maps, codec = clip_sound_args(n, self.cfg.clip_sources, mask)
-            mix = not set(SOURCES) & set(self.cfg.clip_sources) or (tracks_fit(n, self.cfg.clip_sources, mask) and self._reaches(src, self._sure_for(saved), run))
+            # source is chosen and the clip has no sound. FSC-0076: what is not that certain cannot leave a source out (told_apart)
+            wanted = self.cfg.clip_sources
+            n = audio_tracks(src, ffmpeg, run, unread=-1)
+            known = mask if tracks_known(n, mask) and self._reaches(src, self._sure_for(saved), run) else 0
+            maps, codec = clip_sound_args(n, wanted, mask if set(SOURCES) <= set(wanted) else known)
+            layout = clip_tracks(n, wanted, known)
+            mix = not set(SOURCES) & set(wanted) or tracks_fit(n, wanted, known)
             out, length = self._cut_clip(ffmpeg, clips, name + ".mp4",
                                          ["-sseof", f"-{seconds}", *media_input(src), *maps, *codec], run, self._wait_on)
         most = seconds + BUFFER_SLACK_S
@@ -3864,13 +3956,15 @@ class Recorder(threading.Thread):
             self._post("clip", ok=False, why=_("Clip nicht geschnitten"))
             return
         else:                                            # no ffmpeg / cut failed: the whole buffer is the clip
-            whole, mix, seconds = True, False, int(length)
+            whole, mix, seconds, layout = True, False, int(length), known
             out = (self._move_new(src, clips, name + (os.path.splitext(src)[1] or ".mkv"), wait_on=self._wait_on)
                    if obs_file(src, inside=folder, since=asked, strict=True) else src)
-        entry = {"t": time.time(), "kind": "instant", "seconds": float(seconds), "mix": mix,
+        quiet = isinstance(layout, Behind)
+        entry = {"t": time.time(), "kind": "instant", "seconds": float(seconds), "mix": mix, "tracks": int(layout), "quiet": quiet,
                  **{k: meta[k] for k in ("source", "map_id", "label", "role", "killer", "farming") if k in meta}}
         said = dict(seconds=seconds, whole=whole, label=meta.get("label") or "", role=meta.get("role") or "",
-                    killer=meta.get("killer") or "", source=float(meta.get("source") or 0.0), mix=mix)   # 1.10: the YouTube title
+                    killer=meta.get("killer") or "", source=float(meta.get("source") or 0.0), mix=mix,   # 1.10: the YouTube title
+                    **({"quiet": True} if quiet else {}))
         if os.path.dirname(os.path.dirname(out)) == clips:         # cut, and held by somebody just now
             log.info("Sofort-Clip: geschnitten, der Name folgt, sobald die Datei frei ist")
             PARTS_WRITING.add(part_key(out))

@@ -49,7 +49,6 @@ class MontageMixin:
         self._blank_last = []                    # … and which of its boxes are remembered ones (preview.last_time)
         self._opened_id = None                   # (project id,) of the file opened
         self._heard_asked = None                 # 1.62.9: what the question about sources still heard is about (_heard), (_heard_ok) …
-        self._heard_saved = {}                   # … what the export just asked for is about …
         self._hide_again = None                  # FSC-0080: what the question about no box is about (_ask_hiding)
         self._asked_over = None                  # what the bar had said before one of these two
 
@@ -95,15 +94,17 @@ class MontageMixin:
     def _tracks_now(self) -> tuple:
         """FSC-0076: a montage has a switch for every source that any recording on the timeline has apart; what the others let
         be heard all the same is asked about (_heard)."""
-        used = sorted({self._src_of(p) for p in self.parts if p.hold <= 0} - self._missing) or [0]
-        apart, sound = {}, False
-        for s in used:
-            info = (self.infos[s] if s else self.info) or clipedit.Info()
+        used, apart, sound = self._used(), {}, False
+        for path, info in used:
             sound |= info.audio_tracks > 0
-            for key, at in obsrec.track_sources(info.audio_tracks, self._mask(self.sources[s] if s else self.path)).items():
+            for key, at in obsrec.track_sources(info.audio_tracks, self._mask(path)).items():
                 if apart.get(key, -1) < 0:                    # a track of its own rather than one with others in it
                     apart[key] = at
-        return apart, sound, used == [0]
+        return apart, sound, [path for path, _i in used] == [self.path]
+
+    def _used(self) -> list:
+        used = sorted({self._src_of(p) for p in self.parts if p.hold <= 0} - self._missing) or [0]
+        return [(self.sources[s], self.infos[s] or clipedit.Info()) if s else (self.path, self.info) for s in used]
 
     def _ask(self, key, text, buttons):
         """A question before something is written, in the bar: what it says now comes back afterwards (_asked)."""
@@ -131,29 +132,19 @@ class MontageMixin:
 
     def save(self, *, purpose=None):
         """Asked once before the export: again only for other sources or recordings."""
+        self._masks_follow()
         heard = self._heard(purpose)
         if heard and heard != self._heard_ok:
             self._ask_heard(heard, purpose)
             return
         self._asked(*QUESTIONS)
-        self._heard_saved = heard
         super().save(purpose=purpose)
 
     def _ask_heard(self, heard, purpose):
         self._heard_asked, self._heard_purpose = heard, purpose
         self._asks_about(self._clip_of, purpose)
         self._ask("still_heard", self._heard_question(heard), [("ignore", _("Abbrechen")),
-                                                               ("export_anyway", _("Trotzdem exportieren"))])
-
-    def _save_check(self):
-        heard = self._heard_saved
-        return lambda: all(obsrec._idents(path)[0] == ident for path, (_sources, ident) in heard.items())
-
-    def _saved(self, ok, out, why):
-        """Another recording took the place of one asked about while the export waited for its turn: nothing was written. It is
-        asked for anew by the user only – the timeline may be another one by now."""
-        from .qt_clip import REPLACED
-        super()._saved(ok, out, _("eine Aufnahme wurde inzwischen ersetzt") if why == REPLACED else why)
+                                                               ("export_anyway", *self._heard_yes_text(heard))])
 
     # ---- the project hooks (ProjectMixin)
     def _project_folder(self) -> str:

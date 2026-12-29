@@ -97,16 +97,17 @@ def test_an_instant_clip_without_a_source_is_silent_whatever_the_buffer_has(n):
 
 
 def test_the_instant_clip_of_a_buffer_with_one_track_stays_as_it_is():
-    """With any source chosen: the one track holds them all."""
-    for sources in (obsrec.SOURCES, ("dbd",), ("mic",)):
-        assert obsrec.clip_sound_args(1, sources) == (["-map", "0"], ["-c", "copy"])
+    """With every source chosen: the one track holds them all. FSC-0076: with some, it plays silent and has the track behind."""
+    assert obsrec.clip_sound_args(1, obsrec.SOURCES) == (["-map", "0"], ["-c", "copy"])
+    for sources in (("dbd",), ("mic",)):
+        assert obsrec.clip_sound_args(1, sources)[0] == ["-filter_complex", "[0:a:0]volume=0[aout]", "-map", "0:v", "-map", "[aout]", "-map", "0:a"]
 
 
 @pytest.mark.parametrize("n, mix, heard", [
     (1, {**OFF, "dbd": 1.0}, ["discord", "mic", "other"]), (1, {"dbd": 1.0, "discord": 0.0}, ["discord"]),
     (1, dict.fromkeys(obsrec.SOURCES, 0.4), []), (1, OFF, []), (1, None, []), (0, {**OFF, "dbd": 1.0}, []),
     (2, {**OFF, "dbd": 1.0}, ["discord", "mic", "other"]), (2, {**OFF, "discord": 1.0}, ["dbd", "mic", "other"]), (2, {**OFF, "mic": 1.0}, []),
-    (3, {**OFF, "dbd": 1.0}, ["discord", "mic", "other"]), (5, {**OFF, "dbd": 1.0}, [])])
+    (3, {**OFF, "dbd": 1.0}, ["discord", "mic", "other"]), (5, {**OFF, "dbd": 1.0}, ["discord", "mic", "other"])])
 def test_what_is_switched_off_and_heard_all_the_same(n, mix, heard):
     assert obsrec.heard_anyway(n, mix) == heard
 

@@ -39,7 +39,8 @@ STATUS_MS = 400
 
 class NoticeBar(QFrame):
     """One question at a time under the top bar: text and up to three buttons (the first is the safe choice), or a
-    button with a menu. ``show_notice(key, text, buttons)`` – buttons = [(id, label) | (id, label, [(sub_id, sub_label)])];
+    button with a menu. ``show_notice(key, text, buttons)`` – buttons = [(id, label) | (id, label, info text) |
+    (id, label, [(sub_id, sub_label)])];
     ``on_choice(key, id)``; ``choose(id)`` for tests. Esc never answers it."""
 
     def __init__(self, on_choice):
@@ -73,7 +74,9 @@ class NoticeBar(QFrame):
             btn.setFocusPolicy(Qt.NoFocus)
             if i == 0:
                 btn.setObjectName("primary")
-            if len(spec) > 2:
+            if len(spec) > 2 and isinstance(spec[2], str):
+                btn.setToolTip(spec[2])
+            if len(spec) > 2 and not isinstance(spec[2], str):
                 menu = QMenu(btn)
                 for sub, sub_label in spec[2]:
                     menu.addAction(sub_label).triggered.connect(lambda _c=False, s=sub: self.choose(s))
@@ -1036,7 +1039,8 @@ class ProjectMixin:
             return
         on, vol, chosen = self._sound_there
         before = dict(self._mix_on), dict(self._mix_vol), self._muted
-        for key in ({"clip"} if self._one_track() else set(self._sources)) - self._sound_set:
+        keys = {"clip"} if self._one_track() else {*self._sources, *(("clip",) if self._plays_quiet() else ())}
+        for key in keys - self._sound_set:
             whole = new or key in chosen
             if key == "clip":
                 self._muted = not on[key] or self._muted and not whole
