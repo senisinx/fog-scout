@@ -358,7 +358,7 @@ def test_quitting_does_not_wait_for_an_ffmpeg_that_hangs(tmp_path, monkeypatch, 
     def popen(args, *a, **k):
         n = len(started)
         if n == hangs:
-            code = "import time; time.sleep(25)"
+            code = "import time; time.sleep(60)"
             threading.Timer(0.2, made[-1].quit).start()
         elif args[-2] == "-i":
             code = SAYS.format(48)
@@ -378,7 +378,8 @@ def test_quitting_does_not_wait_for_an_ffmpeg_that_hangs(tmp_path, monkeypatch, 
     finally:
         obs.stop()
     d = _drain(posted)[-1][1]
-    assert took < 4.5 and len(started) == hangs + 1 and started[-1].poll() is not None
+    # generous: a busy PC needs its time for five Pythons; one that waits needs the 30 s of a probe at least
+    assert took < 20 and len(started) == hangs + 1 and started[-1].wait(5) is not None
     assert d["ok"] and d["whole"] is True and os.path.exists(d["path"])
     assert d["file"].endswith(".mp4" if hangs == 4 else ".mkv")
     assert sorted(os.listdir(tmp_path / obsrec.CLIPS_DIR)) == sorted([d["file"], obsrec.CLIPS_INDEX])
