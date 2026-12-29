@@ -51,7 +51,7 @@ def test_the_app_queues_rounds_on_request_and_clips_by_themselves(app_root, tmp_
     added, links = [], []
     try:
         monkeypatch.setattr(app.recorder, "folder", lambda: folder)
-        monkeypatch.setattr(app.recorder, "set_link", lambda kind, rel, vid: links.append((kind, rel, vid)))
+        monkeypatch.setattr(app.recorder, "set_link", lambda kind, rel, vid, *_a: links.append((kind, rel, vid)))
         monkeypatch.setattr(app.youtube, "add", lambda job: added.append(job))
         # the settings card is there, every widget the page names was made
         for key in ("st.more.youtube", "st.more.yt_on", "st.more.yt_sound", "st.more.yt_voices", "st.more.yt_id", "st.more.yt_secret", "st.more.yt_privacy",
