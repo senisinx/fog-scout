@@ -418,8 +418,16 @@ def _uploader(events, opener=None, store=""):
 
 def _kept(store) -> dict:
     """The queue's file as the next start reads it: {"jobs", "quota"}."""
-    with open(store, encoding="utf-8") as fh:
-        return json.load(fh)
+    for left in range(50, -1, -1):          # Windows refuses the reader while the uploader's thread puts the new file in its place
+        try:
+            with open(store, encoding="utf-8") as fh:
+                text = fh.read()
+            break
+        except PermissionError:
+            if not left:
+                raise
+            time.sleep(0.02)
+    return json.loads(text)
 
 
 def test_the_thread_uploads_a_queued_clip_and_tells_the_app(fake, tmp_path):
