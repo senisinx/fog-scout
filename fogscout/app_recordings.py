@@ -1565,11 +1565,12 @@ class RecordingsTab:
             return
         self._open(path)
 
-    def _clip_edit(self, at=None):
+    def _clip_edit(self, at=None, seen=None, c=None):
         """1.8.60 (user: "Clip soll auch bearbeitbar sein"): a clip – editor clip or F8 instant clip – opens in the
         same editor as a recording. What it saves is a new clip of the round the clip came from; the clip itself
-        stays as it is. ``at`` (1.11.4) = (start, end, position) taken over from the compact preview."""
-        c = self._clip_selected()
+        stays as it is. ``at`` (1.11.4) = (start, end, position) taken over from the compact preview, FSC-0080:
+        that preview is ``seen`` and shows clip ``c`` – another one may be marked by now."""
+        c = c or self._clip_selected()
         if c is not None and c.kind == "still":                 # 1.12: a still opens in the picture editor
             path = self._clip_path(c)
             if path and os.path.exists(path):
@@ -1583,7 +1584,7 @@ class RecordingsTab:
             src = self._clip_source(c)
             if src is None:
                 return
-            win = self._clip_window(src, path)
+            win = self._clip_window(src, path, seen=seen)
         if at is not None and win.info.ok:
             win.take_over(*at)
         self._editor_show(win)
@@ -1643,7 +1644,7 @@ class RecordingsTab:
         if src is None:
             return
         win = self._clip_window(src, path, compact=True,
-                                parent=host, on_expand=lambda s, e, p: self._clip_edit(at=(s, e, p)), info=info,
+                                parent=host, on_expand=lambda s, e, p: self._clip_edit((s, e, p), win, c), info=info,
                                 autoplay=self._clips_as_tiles() and not self._hist and self._rec_on_display(),   # never beside a running round
                                 player_only=self._clips_as_tiles(), on_step=lambda d: self._tile_step("clip", d),
                                 on_close=lambda: self._tile_close("clip"))
@@ -1986,14 +1987,14 @@ class RecordingsTab:
             return
         self.recorder.delete(r.t, r.file)
 
-    def _rec_clip(self, at=None):
+    def _rec_clip(self, at=None, seen=None, r=None):
         """1.5.1: the clip editor for the marked recording (its own top-level window; several may be open).
-        ``at`` (1.8.8) = (start, end, position) taken over from the compact preview."""
-        r = self._rec_selected()
+        ``at`` (1.8.8) = (start, end, position) taken over from the compact preview ``seen`` of recording ``r`` (_clip_edit)."""
+        r = r or self._rec_selected()
         path = self._rec_editable(r)
         if path is None:
             return
-        win = self._editor_for(path) or self._clip_window(r, path)
+        win = self._editor_for(path) or self._clip_window(r, path, seen=seen)
         if at is not None and win.info.ok:
             win.take_over(*at)
         self._editor_show(win)
@@ -2359,7 +2360,12 @@ class RecordingsTab:
     def _clip_window(self, r, path, **extra):
         """The compact editor (``compact=True``, beside a table) or, 1.16, the full editor window
         (qt_editor.EditorWindow) for recording ``r`` at ``path``."""
-        from .clipedit import ANALYSIS_DIR, CLIPS_DIR
+        from .clipedit import ANALYSIS_DIR, CLIPS_DIR, renewed_boxes
+        kept, on = renewed_boxes(self.settings.get("clip_censor_boxes")), bool(self.settings.get("clip_censor_on", False))   # 1.7.2
+        hide = {"censor_boxes": kept, "censor_on": on, "censor_style": str(self.settings.get("clip_censor_style", "pixel"))}
+        seen = extra.pop("seen", None)                          # FSC-0080: the compact editor it goes on from
+        if seen is not None:
+            hide = seen.hand_over(kept, on)
         if extra.pop("compact", False):
             from .qt_clip import ClipWindow as Window
         else:
@@ -2378,15 +2384,13 @@ class RecordingsTab:
                          dark=bool(self.settings.get("dark_mode", True)),
                          qss=getattr(self.qt, "_qss", "") if self.qt is not None else "",
                          target_mb=int(self.settings.get("clip_target_mb", 10) or 10),
-                         censor_on=bool(self.settings.get("clip_censor_on", False)),          # 1.7.2
-                         censor_style=str(self.settings.get("clip_censor_style", "pixel")),
-                         censor_boxes=self.settings.get("clip_censor_boxes") or [],
                          mix_on=self.settings.get("clip_mix_on") or {},                           # 1.8.6
                          mix_vol=self.settings.get("clip_mix_vol") or {},
                          sources=(r.extra or {}).get("sources"),                            # 1.8.23
                          analysis_dir=os.path.join(self.data_dir, ANALYSIS_DIR),            # 1.55.8
-                         encoding=encoders.from_settings(self.settings), **extra)           # 1.15
+                         encoding=encoders.from_settings(self.settings), **hide, **extra)           # 1.15
         win.on_saved = lambda out: self._clip_saved(r, out, win)              # 1.8.13: into the clips list
+        win.kept_now = lambda: self.settings.get("clip_censor_boxes")          # FSC-0080: as it is at that moment
         win.sound_known = self._sound_known                                    # FSC-0021
         if hasattr(win, "claude_key"):                                         # 1.27: „Mit Claude bearbeiten“
             win.claude_key = self._claude_editor_key
@@ -2441,7 +2445,7 @@ class RecordingsTab:
         tiles, at = self._recs_as_tiles(), self._rec_jump_take(r)
         self._rec_jump = None                                  # one for another recording is out of date by now
         win = self._clip_window(r, path, compact=True, parent=host,
-                                on_expand=lambda s, e, p: self._rec_clip(at=(s, e, p)), info=info,
+                                on_expand=lambda s, e, p: self._rec_clip((s, e, p), win, r), info=info,
                                 autoplay=(tiles or at is not None) and not self._hist and self._rec_on_display(),
                                 player_only=tiles, start_at=at,
                                 on_step=lambda d: self._tile_step("rec", d), on_close=lambda: self._tile_close("rec"))

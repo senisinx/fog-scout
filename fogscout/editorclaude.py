@@ -931,7 +931,7 @@ class ClaudeMixin:
         """1.43: the picked still in full size as a PNG next to the clips – every censor box hidden and cut like the
         export, the proposed title drawn in the lower part (shorts.text_picture). Saved like a still (_SaveJob,
         the clips list); nothing is uploaded."""
-        if not self._claude_rows_hold() or not self._thumb or self._thumb[1] is None:
+        if not self._claude_rows_hold() or not self._thumb or self._thumb[1] is None or self._box_in_hand():
             return
         title, job, base = self._thumb
         _t, path, info, src_t = job
