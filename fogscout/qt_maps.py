@@ -17,7 +17,7 @@ from .qt_layouts import FlowRow, TileGrid
 from .i18n import N_, _
 from .mapnotes import MAX_CHARS as NOTE_CHARS
 from .qt_views import ElideButton, FactBox
-from .qt_common import guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, set_glyph, TitleRow
+from .qt_common import guard_wheel, later, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, set_glyph, TitleRow
 
 
 # px (logical) of a map tile on the maps page (1.2.18: + info line). 1.57.103 (user picked draft B "grosse Kacheln"):
@@ -935,7 +935,7 @@ class MapsPage(QWidget):
                                and self._profile_beside(beside) == (self.p_media.direction() == QBoxLayout.LeftToRight)):
             return
         self._arranging = True
-        QTimer.singleShot(0, self, self._arrange_now)
+        later(0, self, self._arrange_now)
 
     def _arrange_now(self):
         try:

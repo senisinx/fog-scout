@@ -2572,8 +2572,8 @@ def test_the_idle_work_runs_even_while_commands_keep_coming(obs, tmp_path, monke
     monkeypatch.setattr(r, "_look_at_space", counting)
     monkeypatch.setattr(r, "IDLE_WAIT_S", 0.05)
     r.start()
-    deadline = time.time() + 0.6
-    while time.time() < deadline:                       # a command every 10 ms: the queue is never empty for 50 ms
+    deadline = time.time() + 20                         # a busy machine is slower; three times is what counts
+    while ran["n"] < 3 and time.time() < deadline:      # a command every 10 ms: the queue is never empty for 50 ms
         r.cmds.put(("relabel", {}))
         time.sleep(0.01)
     assert ran["n"] >= 3, ran

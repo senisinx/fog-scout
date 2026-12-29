@@ -19,6 +19,7 @@ from PySide6.QtCore import Q_ARG, QMetaObject, Qt, QTimer, QUrl, Signal, qVersio
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from .diagnose import head
+from .qt_common import later
 
 log = logging.getLogger(__name__)
 BACKEND = "windows"                 # Windows' Media Foundation (hardware decoding, no FFmpeg DLLs of Qt)
@@ -246,7 +247,7 @@ class MediaView(QWidget):
         _PARKED.append(self)
         no_media = self._mm.QMediaPlayer.MediaStatus.NoMedia
         self.player.mediaStatusChanged.connect(lambda s: s == no_media and self._disposed())
-        QTimer.singleShot(int(DISPOSE_WAIT_S * 1000), self._disposed)
+        later(int(DISPOSE_WAIT_S * 1000), self, self._disposed)
 
     def _disposed(self):
         if self in _PARKED:
